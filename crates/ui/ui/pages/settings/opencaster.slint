@@ -792,7 +792,7 @@ export component ProtectionSection inherits VerticalLayout {
             spacing: Theme.s2;
             horizontal-stretch: 1;
             Note {
-                text: @tr("Run this command in a terminal, then restart the computer.");
+                text: @tr("Run this command in a terminal. If it changes the kernel setting, restart the computer.");
             }
 
             HorizontalLayout {
@@ -815,16 +815,16 @@ export component ProtectionSection inherits VerticalLayout {
         }
     }
     if Ui.advanced: Row {
-        label: @tr("Kernel parameter");
+        label: @tr("Held by the kernel");
         Legend {
             text: PrefsPage.protection-parameter;
             vertical-alignment: center;
-            overflow: elide;
+            wrap: word-wrap;
             horizontal-stretch: 1;
         }
     }
     Aside {
-        text: @tr("The console freezes when a program stops listening to it. A kernel setting keeps it answering, so OpenCaster waits for it before talking to the console.");
+        text: @tr("The console freezes when a program stops listening to it. The guard installed with OpenCaster listens all the time, and a kernel setting can do the same. OpenCaster waits for one of them before talking to the console.");
     }
 }
 

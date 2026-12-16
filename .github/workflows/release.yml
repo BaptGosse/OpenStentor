@@ -96,7 +96,7 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal
           rustup default stable
-          cargo build --release --locked -p opencaster
+          cargo build --release --locked -p opencaster -p opencaster-device
       - name: Package
         env:
           VERSION: ${{ needs.meta.outputs.version }}

@@ -175,7 +175,7 @@ pub fn show_connection(ui: &AppWindow, info: &ConnectionInfo) {
     page.set_attempt(info.attempt as i32);
     page.set_retry_seconds(info.retry_in.map_or(0, |d| d.as_secs_f32().ceil() as i32));
     page.set_choices(model(info.choices.iter().map(console_choice).collect()));
-    crate::pages::app_settings::show_protection(ui, info.protection);
+    crate::pages::app_settings::show_protection(ui, info.protection, info.remedy.as_ref());
     CHOICES.set(info.choices.iter().map(|c| c.key).collect());
     if info.dropped_commands > 0 && info.link == Link::Connected {
         let text = match info.dropped_commands {

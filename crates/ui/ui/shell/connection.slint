@@ -106,7 +106,7 @@ export component ConnectionView inherits VerticalLayout {
         text: @tr("Unplug its USB cable, wait a few seconds and plug it back. If the screen of the console is frozen, restart the console.");
     }
     if root.status == Status.protection-needed: Note {
-        text: @tr("The console freezes when a program stops listening to it: faders and mutes no longer answer until it is restarted. A setting of the Linux kernel prevents this, so OpenCaster waits for it before talking to the console.");
+        text: @tr("The console freezes when a program stops listening to it: faders and mutes no longer answer until it is restarted. Something has to listen all the time, so OpenCaster waits for it before talking to the console.");
     }
     if root.choices.length > 0: Well {
         VerticalLayout {

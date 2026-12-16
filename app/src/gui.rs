@@ -48,15 +48,12 @@ pub fn parse_size(text: &str) -> Option<(u32, u32)> {
     Some((w.parse().ok().filter(|w| *w > 0)?, h.parse().ok().filter(|h| *h > 0)?))
 }
 
-/// The command that enables freeze protection on this system, or the grubby one when the boot
-/// loader is not recognised.
+/// The command that enables freeze protection on this system for a Pro II, until a console is
+/// known. Empty when there is no command for this system.
 fn freeze_command() -> String {
-    use opencaster_device::discovery::known_product_ids;
+    use opencaster_device::discovery::protection_ids;
     use opencaster_device::safety::{BootEnv, freeze_remedy};
-    freeze_remedy(&BootEnv::probe(), &known_product_ids()).commands().first().map_or_else(
-        || format!("sudo grubby --update-kernel=ALL --args='{KERNEL_PARAMETER}'"),
-        |c| c.to_string(),
-    )
+    freeze_remedy(&BootEnv::probe(), &protection_ids(0x0094)).commands().join(" && ")
 }
 
 pub fn prepare(ui: &AppWindow, shows_dir: &Path) {

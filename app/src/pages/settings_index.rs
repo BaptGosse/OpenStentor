@@ -133,7 +133,7 @@ pub const ENTRIES: &[Entry] = &[
     entry("osc", "OSC", "open sound control udp port feedback", Section::Remote),
     entry("midi-bindings", "MIDI bindings", "pad press learn action shortcut program", Section::Midi),
     entry("midi-enabled", "Run MIDI bindings", "usb port", Section::Midi),
-    entry("protection", "Freeze protection", "kernel quirk freeze hang usbhid", Section::Protection),
+    entry("protection", "Freeze protection", "guard kernel quirk freeze hang usbhid", Section::Protection),
     entry(
         "physical-level",
         "Level of physical channels",

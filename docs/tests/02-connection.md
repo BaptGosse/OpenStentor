@@ -24,10 +24,12 @@ Nothing below has been run yet.
 | E02-11 | unit | `cargo test -p opencaster-device discovery` | descriptor matching (vendor page 0xFF00, reports 1 to 4); known ids give model and mode; unknown id needs the descriptor and is "compatible, untested"; known id with a foreign interface refused; identity never shows the serial; choice rules; presence differences; remembered console file; polling watcher wakes only on change | to run |
 | E02-12 | unit | `cargo test -p opencaster-device transport::hidraw` | fake sysfs tree: only RØDE consoles listed, sorted by port, two consoles distinct, foreign interface ignored, empty tree is not an error, inotify watcher wakes when a `hidraw*` node appears and stops when dropped | to run |
 | E02-13 | unit | `cargo test -p opencaster-device transport::tests` | open errors sorted into no access, busy, gone, other; raw codes understood; disconnects recognised | to run |
-| E02-14 | unit | `cargo test -p opencaster-device safety` | quirk list parsing (flags, case, wrong vendor); boot loader detection; exact command for rpm-ostree, grubby, GRUB, systemd-boot (kernelstub, `/etc/kernel/cmdline`, manual), unknown; temporary command always offered | to run |
+| E02-14 | unit | `cargo test -p opencaster-device safety` | boot loader detection; exact command for rpm-ostree, grubby, GRUB, systemd-boot (kernelstub, `/etc/kernel/cmdline`, manual), unknown; no command ever writes more than four entries, the entries of other devices are kept and an older parameter is replaced; without a free place the remedy says so; nothing pretends to work before the restart | to run |
 | E02-15 | unit | `cargo test -p opencaster-device remedy` | the udev command contains every line of `packaging/linux/70-opencaster.rules`; every remedy has a title and steps | to run |
 | E02-16 | unit | `cargo test -p opencaster-device diagnostics` | report content; no serial or key; injected user name, host name and home paths removed; the real report of the test machine holds none of its personal values; only the last 10 errors kept | to run |
 | E02-17 | unit | `cargo test -p opencaster` (module `connection`, `backend`) | the crate still passes after the `Update` and `Link` changes | to run |
+| E02-18 | unit | `cargo test -p opencaster-device quirks` | the kernel's own reading: four places, `(null)` for a free one, a second parameter written over the first, `0x` required; the connected id first, then the normal modes; a boot line that is too long is reported unless a prepared line corrects it; the helper script works out the same value | to run |
+| E02-19 | unit | `cargo test -p opencaster-device --test protect_script` | the helper on an invented system: both lines of GRUB counted together, one parameter of four entries at most, state taken from the running kernel, nothing changed without a free place, a microphone is not a console | to run |
 
 ## Integration (simulated consoles)
 
@@ -61,7 +63,7 @@ real worker through a scripted bus and checks the updates the interface receives
 | E02-37 | unit | `switching_the_usb_mode_reconnects_with_the_new_mode` | Resyncing with reason mode-changed, Connected in standard mode | to run |
 | E02-38 | unit | `a_missing_udev_rule_is_explained_with_the_exact_remedy` | NoAccess with commands naming `/etc/udev/rules.d/` and `udevadm`; connects when access is granted, without restart | to run |
 | E02-39 | unit | `a_console_held_by_another_program_is_busy_then_connects_when_released` | Busy with the program name in the first step | to run |
-| E02-40 | unit | `missing_freeze_protection_comes_with_the_command_to_run` | ProtectionNeeded, text contains the kernel parameter, temporary command offered, console never opened | to run |
+| E02-40 | unit | `missing_freeze_protection_comes_with_the_command_to_run` | ProtectionNeeded, text contains the kernel parameter, nothing offered as working before a restart, console never opened | to run |
 | E02-41 | unit | `several_consoles_ask_once_then_remember` | ChoiceNeeded with two entries; after `ChooseConsole` Connected; a new worker connects without asking | to run |
 | E02-42 | unit | `commands_sent_during_a_gap_are_dropped_with_a_notice_not_applied_late` | five commands dropped and counted in the Connected state, none reaches the console, the save request is refused with an error | to run |
 | E02-43 | unit | `i8_a_transfer_mode_opencaster_did_not_start_is_left_alone_until_the_user_agrees` | nothing written, the interface gets a question, transfer mode off after the answer | to run |
@@ -69,6 +71,10 @@ real worker through a scripted bus and checks the updates the interface receives
 | E02-45 | unit | `i8_a_transfer_started_elsewhere_while_connected_is_not_taken_for_ours` | no marker for a transfer mode started by something else; still left alone after unplug and replug | to run |
 | E02-46 | unit | `the_diagnostics_report_has_no_personal_data`, `the_report_is_available_without_a_console` | counters, reasons and mode in the text; no serial; no user name or home path | to run |
 | E02-47 | unit | `an_unsupported_system_says_so_and_still_stops`, `stopping_while_waiting_for_a_console_is_immediate` | Unsupported; the worker joins in under 3 s | to run |
+| E02-48 | unit | `cargo test -p opencaster --test connection a_guard_that_is_not_listening`, `cargo test -p opencaster --test connection another_program_that_listens` | the console is not opened before the guard listens; the command starts the guard of that node; connects by itself afterwards, protection "guarded" | to run |
+| E02-49 | unit | `cargo test -p opencaster --test connection the_console_is_not_let_go` | closing OpenCaster while the guard is away waits for it, and not for ever | to run |
+| E02-77 | unit | `cargo test -p opencaster-device freeze_guard` | reads until the device is gone; a console counts as guarded only while the guard runs, for that plug and that node; two consoles, two guards; a device that is not a console is never opened | to run |
+| E02-78 | unit | `cargo test -p opencaster-device --test guard_program` | refuses any path but `/dev/hidrawN`; the unit gives it one device, read-only, and no capability; the rule has no list of products | to run |
 
 ## End to end (demo mode)
 
@@ -89,8 +95,8 @@ Read-only unless flagged **care**.
 | E02-63 | hardware | Switch the console's USB mode on its screen (multitrack and the other mode), back and forth | OpenCaster reports the mode change, reconnects, shows the new mode; the freeze protection stays satisfied in both modes | to run |
 | E02-64 | hardware | **care** Restart the console from its menu (about 8 s) | OpenCaster goes through searching or resyncing and reconnects alone | to run |
 | E02-65 | hardware | Suspend the computer for 30 s with the console on, then resume. Move a fader during the sleep if the console stays powered | after resume OpenCaster reports the sleep, reconnects, state correct | to run |
-| E02-66 | hardware | `cat /sys/module/usbhid/parameters/quirks` while OpenCaster is connected | contains `0x19f7:0x0094:0x00000400` | to run |
-| E02-67 | hardware | **care** Remove the kernel parameter on a spare boot entry (or reboot without it), start OpenCaster | status "protection needed" with the command for this system (grubby on Fedora); OpenCaster does not open the console; the temporary command followed by unplugging and replugging the console makes it connect (to confirm: that the quirk is applied at the next device probe) | to run |
+| E02-66 | hardware | `cat /sys/module/usbhid/parameters/quirks` while OpenCaster is connected | four places at most, the one of the current USB id (`lsusb -d 19f7:`) among them with `0x00000400`; free places show `(null)` | to run |
+| E02-67 | hardware | **care** Reboot without the kernel parameter (spare boot entry), start OpenCaster | status "protection needed" with the command for this system (grubby on Fedora) and at most four entries; OpenCaster does not open the console; after the command and a restart it connects | to run |
 | E02-68 | hardware | **care** Temporarily move `/etc/udev/rules.d/70-opencaster.rules` away if installed, replug | status "no access" with the exact commands; running them makes OpenCaster connect without restarting it. Put the rule back afterwards | to run |
 | E02-69 | hardware | After installing the updated rule: `cat /sys/bus/usb/devices/<port>/power/control` | `on` | to run |
 | E02-70 | hardware | **care** Start a sound assignment to a pad, kill OpenCaster with `kill -9` while the file is copying, start it again | the console leaves transfer mode (its storage disappears from the file manager); no marker file remains | to run |
@@ -100,6 +106,22 @@ Read-only unless flagged **care**.
 | E02-74 | hardware | macOS, `hidapi`: same as E02-73 | same | to run |
 | E02-75 | hardware | A write to a frozen console, if one is ever observed: check that OpenCaster still stops when asked | the window can close; if it blocks, report it, as a blocking `write` on hidraw cannot be interrupted | to run |
 | E02-76 | hardware | `opencaster raw watch` for 45 s without touching the console | the console answers the idle question every 4 s, sends no full state, and its controls keep working | to run |
+
+## The freeze guard on a real console
+
+In this order. Nothing here changes a setting of the console. Stop any recording first: the last two can freeze the console, which
+then needs a restart.
+
+| Id | Kind | Check | Expected | Result |
+|----|------|-------|----------|--------|
+| E02-80 | hardware | Install the package with the console plugged in, then `systemctl list-units 'opencaster-guard@*'` | one unit, active (running), and the console answers as before. If it failed: `journalctl -u 'opencaster-guard@*'` | to run |
+| E02-81 | hardware | `cat /run/opencaster-guard/hidrawN/console`, then `readlink /sys/class/hidraw/hidrawN/device`, with the number of the unit | the same name, `0003:19F7:` then the product id and the number of the plug | to run |
+| E02-82 | hardware | Unplug the console, plug it in again, then change its USB mode on its screen | each time the old unit is gone and a new one is active within a second | to run |
+| E02-83 | hardware | Open and close OpenCaster three times while moving a fader | OpenCaster follows the fader each time; the guard keeps the same process number (`systemctl show -p MainPID`) | to run |
+| E02-84 | hardware | Suspend the computer for 30 s, resume, move the faders | the guard has the same process number, the console answers | to run |
+| E02-85 | hardware | **care** Start the computer once without the kernel parameter (remove `usbhid.quirks=...` from the line in the boot menu, nothing is saved), then `opencaster info` | "active (the guard is listening to the console)" | to run |
+| E02-86 | hardware | **care** Same start: use OpenCaster, close it, then move every fader and mute for a minute; unplug and plug the console in again, and do the same | the console answers all along. If it freezes, restart it: the guard does not protect it, say at which moment | to run |
+| E02-87 | hardware | **care**, last, on purpose: same start, OpenCaster used then closed, `sudo systemctl stop` the unit, move a fader until the console freezes, then start the unit again | tells whether a console comes back when a reader returns; if not, restart the console | to run |
 
 The Windows and macOS transport (`crates/device/src/transport/hid.rs`) is about 100 lines and
 cannot be built or run on the development machine. Only E02-04, E02-73 and E02-74 cover it.

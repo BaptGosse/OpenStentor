@@ -25,6 +25,7 @@ use std::time::{Duration, Instant};
 
 use opencaster_device::diagnostics::{ConsoleFacts, Counters, Diagnostics, ErrorEntry, System};
 use opencaster_device::discovery::{self, Bus, Choice, Console, ConsoleKey, Memory};
+use opencaster_device::quirks;
 use opencaster_device::reconnect::{Backoff, Clock, Patience, Reason, SystemClock, Watchdog};
 use opencaster_device::remedy::{self, Remedy};
 use opencaster_device::safety::{self, BootEnv, Protection};
@@ -60,7 +61,8 @@ pub struct Timings {
     pub settle: Duration,
     /// Safety net: rescan this often while waiting for a console, in case an event was missed.
     pub rescan: Duration,
-    /// Pause before looking again at a console that is refused or unprotected.
+    /// Pause before looking again at a console that is refused or unprotected, and time given to the
+    /// freeze guard to listen to a console that was just plugged in.
     pub recheck: Duration,
     /// A connection that ends sooner than this counts as a failure: the retry delay keeps growing.
     pub stable: Duration,
@@ -187,6 +189,7 @@ impl ConnectionInfo {
             && self.reason == other.reason
             && self.console.as_ref().map(|c| c.key) == other.console.as_ref().map(|c| c.key)
             && self.remedy.as_ref().map(|r| r.problem) == other.remedy.as_ref().map(|r| r.problem)
+            && self.protection == other.protection
             && self.choices.len() == other.choices.len()
             && self.dropped_commands == other.dropped_commands
     }
@@ -693,7 +696,9 @@ impl Loop<'_> {
     }
 
     fn boot_env(&mut self) -> BootEnv {
-        self.boot.get_or_insert_with(BootEnv::probe).clone()
+        let mut env = self.boot.get_or_insert_with(BootEnv::probe).clone();
+        env.lines = quirks::boot_lines();
+        env
     }
 
     fn choose(&mut self, key: ConsoleKey) {
@@ -822,6 +827,15 @@ impl Loop<'_> {
         }
     }
 
+    /// Waits for something else to listen to the console before letting go of it: its guard may be
+    /// starting again. The open transport reads in the meantime.
+    fn keep_listening(&self, console: &Console) {
+        let deadline = Instant::now() + self.platform.timings.recheck;
+        while !self.platform.bus.protection(console).is_safe() && Instant::now() < deadline {
+            std::thread::sleep(PERMISSION_RETRY);
+        }
+    }
+
     fn connect(&mut self, console: &Console) -> Attempt {
         let timings = self.platform.timings.clone();
         let reason = match self.last {
@@ -830,9 +844,24 @@ impl Loop<'_> {
             }
             _ => self.loss,
         };
-        if !self.platform.bus.protection(console).is_safe() {
+        let mut protection = self.platform.bus.protection(console);
+        while protection == Protection::GuardStopped && self.presence_at.elapsed() < timings.recheck {
+            match self.wait(PERMISSION_RETRY) {
+                Wait::Stop => return Attempt::Stopped,
+                Wait::Elapsed => protection = self.platform.bus.protection(console),
+                Wait::Presence => return Attempt::Retry(Duration::ZERO),
+                Wait::Choose(key) => {
+                    self.choose(key);
+                    return Attempt::Retry(Duration::ZERO);
+                }
+            }
+        }
+        if !protection.is_safe() {
+            let env = self.boot_env();
+            let ids = console.protection_ids();
             let mut info = self.info(Link::ProtectionNeeded, console, reason);
-            info.remedy = Some(safety::freeze_remedy(&self.boot_env(), &console.protection_ids()));
+            info.protection = Some(protection);
+            info.remedy = Some(safety::refusal_remedy(&env, protection, &console.node, &ids));
             info.retry_in = Some(timings.recheck);
             self.show(info);
             return Attempt::Retry(timings.recheck);
@@ -902,10 +931,7 @@ impl Loop<'_> {
         }
         let mut info = self.info(Link::Connected, console, None);
         info.protection = Some(protection);
-        if protection == Protection::Incomplete {
-            let missing = safety::missing_ids(&safety::running_quirks(), console.product_id);
-            info.remedy = Some(safety::completion_remedy(&self.boot_env(), console.product_id, &missing));
-        }
+        info.remedy = safety::advice(&self.boot_env(), protection, console.product_id);
         self.loss = None;
         let device = backend.device().to_string();
         self.show_with(info, device);
@@ -928,6 +954,9 @@ impl Loop<'_> {
         let ended =
             serve(&mut backend, self.rx, self.notify, self.ctx, &*self.platform.storage, transfers, tick);
         let health = backend.health();
+        if !matches!(ended, Ended::Lost(_)) {
+            self.keep_listening(console);
+        }
         drop(backend);
         match ended {
             Ended::Lost(loss) => {

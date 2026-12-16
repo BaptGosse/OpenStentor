@@ -1,0 +1,21 @@
+#!/bin/sh
+# Takes the installed udev rules and the guard unit into account, then announces the consoles already
+# plugged in, so that their guard starts now. Run as root by the packages, or by hand after copying the
+# files.
+#
+# It never stops nor restarts a guard that runs: a console must not be left without a reader.
+set -u
+
+if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload || :
+fi
+if [ ! -e /run/udev/control ] || ! command -v udevadm >/dev/null 2>&1; then
+    exit 0
+fi
+udevadm control --reload || :
+for device in /sys/class/hidraw/hidraw*; do
+    if grep -qs '^HID_ID=0003:000019F7:' "$device/device/uevent"; then
+        udevadm trigger --action=change "$device" || :
+    fi
+done
+exit 0

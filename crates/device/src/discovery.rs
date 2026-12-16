@@ -123,8 +123,8 @@ const fn id(product_id: u16, model: Model, mode: UsbMode, support: Support, evid
 /// the sources of `docs/protocol/values.md`, never tried here.
 ///
 /// `0x0030` is `LegacyToComputer` in `alsa-ucm-conf`, while the protocol notes list it as the
-/// firmware update mode: it is protected either way. `0x0073` and `0x004f` are the Duo's
-/// counterparts of `0x0072` and `0x0030` by analogy only.
+/// firmware update mode: either way it comes after the normal modes in [`protection_ids`].
+/// `0x0073` and `0x004f` are the Duo's counterparts of `0x0072` and `0x0030` by analogy only.
 pub const USB_IDS: &[UsbId] = &[
     id(0x0026, Model::ProII, UsbMode::SecondPort, Support::CompatibleUntested, Certainty::Confirmed),
     id(0x0030, Model::ProII, UsbMode::LegacyToComputer, Support::CompatibleUntested, Certainty::Likely),
@@ -165,20 +165,44 @@ pub fn usb_id(product_id: u16) -> Option<&'static UsbId> {
     USB_IDS.iter().find(|k| k.product_id == product_id)
 }
 
-/// Every product id of the established models, sorted: the freeze protection of a package that
-/// does not know which console will be plugged in.
+/// Every product id of the established models, sorted. Far more than the kernel parameter can
+/// hold: see [`protection_ids`].
 pub fn known_product_ids() -> Vec<u16> {
     USB_IDS.iter().map(|k| k.product_id).collect()
 }
 
-/// Every product id of the model behind `product_id`, in every USB mode, sorted: what the freeze
-/// protection must cover for that console, because a mode change gives it another id. An id that
-/// is not in the table is only itself.
+/// The USB modes of current firmware, the most common first.
+const NORMAL_MODES: [UsbMode; 4] =
+    [UsbMode::Standard, UsbMode::MultitrackToComputer, UsbMode::MultitrackFromComputer, UsbMode::Multitrack];
+
+/// The product ids the freeze protection should cover for the console that shows `product_id`,
+/// the most useful first, because the kernel parameter only holds
+/// [`PLACES`](crate::quirks::PLACES) entries: the connected id, then the normal modes of the same
+/// model, which a mode change gives it. The second port, which takes no command, and the mode of a
+/// firmware update come after them. An id that is not in the table is only itself.
 pub fn protection_ids(product_id: u16) -> Vec<u16> {
-    match usb_id(product_id) {
-        Some(known) => USB_IDS.iter().filter(|k| k.model == known.model).map(|k| k.product_id).collect(),
-        None => vec![product_id],
+    let Some(known) = usb_id(product_id) else { return vec![product_id] };
+    let normal = NORMAL_MODES.iter().filter_map(|mode| {
+        USB_IDS.iter().find(|k| k.model == known.model && k.mode == *mode).map(|k| k.product_id)
+    });
+    let mut ids: Vec<u16> = normal.filter(|id| *id != product_id).collect();
+    let last = matches!(known.mode, UsbMode::SecondPort | UsbMode::LegacyToComputer);
+    ids.insert(if last { ids.len() } else { 0 }, product_id);
+    ids
+}
+
+/// [`protection_ids`] for several connected consoles: every connected id, then one mode of each in
+/// turn.
+pub fn protection_order(connected: &[u16]) -> Vec<u16> {
+    let lists: Vec<Vec<u16>> = connected.iter().map(|id| protection_ids(*id)).collect();
+    let longest = lists.iter().map(Vec::len).max().unwrap_or_default();
+    let mut order: Vec<u16> = Vec::new();
+    for id in (0..longest).flat_map(|i| lists.iter().filter_map(move |l| l.get(i))) {
+        if !order.contains(id) {
+            order.push(*id);
+        }
     }
+    order
 }
 
 /// How a platform describes the HID interface of a candidate device.
@@ -367,7 +391,7 @@ impl Console {
         usb_id(self.product_id)
     }
 
-    /// Every USB id the freeze protection must cover for this console, whatever its USB mode.
+    /// The USB ids the freeze protection should cover for this console, the most useful first.
     pub fn protection_ids(&self) -> Vec<u16> {
         protection_ids(self.product_id)
     }
@@ -697,13 +721,23 @@ mod tests {
     }
 
     #[test]
-    fn protection_covers_every_id_of_the_model_and_never_the_other_one() {
-        assert_eq!(protection_ids(0x0094), vec![0x0026, 0x0030, 0x0037, 0x0072, 0x0078, 0x0092, 0x0094]);
-        assert_eq!(protection_ids(0x0050), vec![0x004e, 0x004f, 0x0050, 0x0073, 0x0079, 0x0093, 0x0095]);
-        assert_eq!(protection_ids(0x0095), protection_ids(0x0050));
-        assert_eq!(protection_ids(0x0abc), vec![0x0abc]);
-        assert_eq!(known_product_ids().len(), 14);
-        assert_eq!(console(0x0093, "D", "1-1").protection_ids(), protection_ids(0x0050));
+    fn protection_starts_with_the_connected_id_then_the_normal_modes_of_the_model() {
+        assert_eq!(protection_ids(0x0094), [0x0094, 0x0037, 0x0092, 0x0078]);
+        assert_eq!(protection_ids(0x0092), [0x0092, 0x0037, 0x0078, 0x0094]);
+        assert_eq!(protection_ids(0x0050), [0x0050, 0x0093, 0x0079, 0x0095]);
+        assert_eq!(protection_ids(0x0095), [0x0095, 0x0050, 0x0093, 0x0079]);
+        assert_eq!(protection_ids(0x0026), [0x0037, 0x0092, 0x0078, 0x0094, 0x0026], "second port last");
+        assert_eq!(protection_ids(0x004f), [0x0050, 0x0093, 0x0079, 0x0095, 0x004f], "update mode last");
+        assert_eq!(protection_ids(0x0abc), [0x0abc]);
+        assert_eq!(console(0x0093, "D", "1-1").protection_ids(), protection_ids(0x0093));
+    }
+
+    #[test]
+    fn several_consoles_put_their_connected_ids_first() {
+        assert_eq!(protection_order(&[0x0094]), protection_ids(0x0094));
+        assert_eq!(protection_order(&[0x0094, 0x0050])[..4], [0x0094, 0x0050, 0x0037, 0x0093]);
+        assert_eq!(protection_order(&[0x0094, 0x0094]), protection_ids(0x0094));
+        assert!(protection_order(&[]).is_empty());
     }
 
     #[test]

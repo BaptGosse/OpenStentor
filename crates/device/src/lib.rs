@@ -13,6 +13,8 @@ pub mod codes;
 pub mod controls;
 pub mod diagnostics;
 pub mod discovery;
+#[cfg(target_os = "linux")]
+pub mod freeze_guard;
 pub mod guard;
 pub mod inputs;
 pub mod layout;
@@ -20,6 +22,7 @@ pub mod level;
 pub mod mixes;
 pub mod pads;
 pub mod processing;
+pub mod quirks;
 pub mod recfiles;
 pub mod reconnect;
 pub mod recordings;

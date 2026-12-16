@@ -2,11 +2,12 @@
 //! Pro II. Nothing here was checked on a real Duo: the figures come from `docs/protocol/values.md`.
 
 use opencaster_device::controls::{self, Button};
-use opencaster_device::discovery::{self, Model as UsbModel, Support, UsbMode};
+use opencaster_device::discovery::{self, Support, UsbMode};
 use opencaster_device::layout::{Layout, Model};
 use opencaster_device::mixes;
 use opencaster_device::pads::ops::{self, OpError, PadOperation};
 use opencaster_device::pads::{self, BANKS, Grid, NewPad, PadType};
+use opencaster_device::quirks::Plan;
 use opencaster_device::restore;
 use opencaster_device::safety;
 use opencaster_device::transfer;
@@ -139,19 +140,21 @@ fn the_simulated_duo_looks_like_a_duo() {
 }
 
 #[test]
-fn every_usb_id_of_both_models_is_protected_and_the_other_model_is_not_needed() {
-    for model in [UsbModel::ProII, UsbModel::Duo] {
-        let own: Vec<u16> =
-            discovery::USB_IDS.iter().filter(|k| k.model == model).map(|k| k.product_id).collect();
-        for id in &own {
-            assert_eq!(discovery::protection_ids(*id), own, "{model:?} {id:04x}");
+fn the_normal_modes_of_each_model_fit_in_the_four_places_of_the_kernel() {
+    for known in discovery::USB_IDS {
+        let ids = discovery::protection_ids(known.product_id);
+        let placed = Plan::new(&[], &ids).console;
+        assert_eq!(placed.len(), 4, "{:04x}", known.product_id);
+        for entry in &placed {
+            let model = discovery::usb_id(entry.product).map(|k| k.model);
+            assert_eq!(model, Some(known.model), "never an id of the other model");
         }
     }
     let listed = "0x19f7:0x0095:0x00000400";
-    assert_eq!(safety::missing_ids(listed, 0x0095).len(), 6);
-    let full = safety::quirks_value(&discovery::protection_ids(0x0095));
+    assert_eq!(safety::missing_ids(listed, 0x0095), [0x0050, 0x0093, 0x0079]);
+    let full = Plan::new(&[], &discovery::protection_ids(0x0095)).value();
     assert!(safety::missing_ids(&full, 0x0095).is_empty());
-    assert_eq!(safety::missing_ids(&full, 0x0094).len(), 7, "a Duo's quirk list protects no Pro II id");
+    assert_eq!(safety::missing_ids(&full, 0x0094).len(), 4, "a Duo's entries protect no Pro II");
 }
 
 #[test]

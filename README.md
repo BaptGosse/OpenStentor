@@ -25,44 +25,26 @@ Restoring a saved show to the console, pad management and editing settings are n
 Once a program has opened a session with the console, the console waits for each of its
 updates to be read. If the program then closes the control interface and nothing reads from it
 anymore, the console waits forever: faders and mute buttons stop responding until it is
-restarted. The kernel quirk `HID_QUIRK_ALWAYS_POLL` keeps the interface drained at all times.
+restarted.
 
-OpenStentor refuses to open the console until the quirk is active. With the console plugged in, run the
-helper, which shows its plan, keeps the entries of your other devices and asks before it changes anything,
-then restart your computer:
+The packages (rpm, deb, Arch, NixOS) install a guard against this, with nothing to set up and no
+restart: a tiny service that udev starts for each console that is plugged in, and that reads its control
+interface until it is unplugged. It never writes to the console, has no network access and can open
+nothing else. [How it works, how to check it, how to remove it](docs/install.md#freeze-protection).
+
+OpenStentor refuses to open a console that nothing protects.
+
+Without the guard (AppImage, Flatpak, systems without systemd), the kernel can do the same with the quirk
+`HID_QUIRK_ALWAYS_POLL`. With the console plugged in, run the helper, which shows its plan, keeps the
+entries of your other devices and asks before it changes anything, then restart your computer:
 
 ```sh
 sudo packaging/linux/opencaster-protect apply
 ```
 
-Or set the parameter yourself, for a Pro II:
-
-```
-usbhid.quirks=0x19f7:0x0094:0x00000400,0x19f7:0x0037:0x00000400,0x19f7:0x0092:0x00000400,0x19f7:0x0078:0x00000400
-```
-
-for a Duo:
-
-```
-usbhid.quirks=0x19f7:0x0095:0x00000400,0x19f7:0x0050:0x00000400,0x19f7:0x0093:0x00000400,0x19f7:0x0079:0x00000400
-```
-
-- **Never more than four entries in all, every device together.** The kernel ignores the rest, and where
-  `usbhid` is a module (Debian, Ubuntu) a longer list keeps the driver from starting: USB keyboards and
-  mice stop working. If you already have `usbhid.quirks` entries, put the USB id the console shows now
-  first (`lsusb -d 19f7:`) and leave out the last ones.
-- The four ids are the normal USB modes of the model: a mode change gives the console another id.
-- One `usbhid.quirks` only: a second one is written over the first.
-- Nothing applies it before the restart: the kernel reads this setting only while it starts, and its file
-  in `/sys` is read-only.
-
-Where to write it:
-
-- Fedora and other systems with grubby: `sudo grubby --update-kernel=ALL --args='usbhid.quirks=…'`, which
-  replaces the previous one.
-- GRUB elsewhere: in `GRUB_CMDLINE_LINUX`, in `/etc/default/grub`, then regenerate the configuration
-  (`update-grub` or `grub2-mkconfig`).
-- systemd-boot: in `/etc/kernel/cmdline`, then reinstall the kernel entries.
+Or set the parameter yourself, as described in
+[docs/install.md](docs/install.md#kernel-parameter). **Never more than four entries in all, every device
+together**: the kernel ignores the rest, and on some systems USB keyboards stop working.
 
 `opencaster info` tells you whether the protection is active.
 
@@ -78,11 +60,11 @@ cargo build --release
 ./target/release/opencaster
 ```
 
-To let your user talk to the console without root, install the udev rule:
+To install it for every user under `/usr/local`, with the udev rules that let you talk to the console
+without root and the freeze guard:
 
 ```sh
-sudo install -m 644 packaging/linux/70-opencaster.rules /etc/udev/rules.d/
-sudo udevadm control --reload && sudo udevadm trigger
+just install      # and just uninstall
 ```
 
 ## Usage

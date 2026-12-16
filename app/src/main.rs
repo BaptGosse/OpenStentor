@@ -92,8 +92,11 @@ fn device_backend(report: &mut String) -> Result<AnyBackend, String> {
         console.label(),
         match protection {
             Protection::KernelQuirk => "active (kernel parameter)",
+            Protection::Guarded => "active (the guard is listening to the console)",
+            Protection::GuardStopped =>
+                "missing (the guard is installed but is not listening to the console)",
             Protection::Incomplete => "incomplete (kernel parameter missing for other USB modes)",
-            Protection::SharedReader => "temporary (another program keeps the console open)",
+            Protection::SharedReader => "missing (another program keeps the console open for now)",
             Protection::SystemDrains => "provided by the system",
             Protection::Unprotected => "missing",
         }
@@ -101,15 +104,12 @@ fn device_backend(report: &mut String) -> Result<AnyBackend, String> {
     if !protection.is_safe() {
         return Err(format!(
             "freeze protection is not active, so OpenCaster will not open the console.\n{}",
-            safety::freeze_remedy(&BootEnv::probe(), &console.protection_ids()).to_text()
+            safety::refusal_remedy(&BootEnv::probe(), protection, &console.node, &console.protection_ids())
+                .to_text()
         ));
     }
-    if protection == Protection::Incomplete {
-        let missing = safety::missing_ids(&safety::running_quirks(), console.product_id);
-        report.push_str(&format!(
-            "Warning:     the protection does not cover every USB mode of this console.\n{}\n",
-            safety::completion_remedy(&BootEnv::probe(), console.product_id, &missing).to_text()
-        ));
+    if let Some(advice) = safety::advice(&BootEnv::probe(), protection, console.product_id) {
+        report.push_str(&format!("Warning:     {}\n", advice.to_text()));
     }
     let transport = bus.open(&console).map_err(|e| match e {
         OpenError::NoAccess => remedy::no_access().to_text(),

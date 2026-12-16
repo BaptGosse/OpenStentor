@@ -35,7 +35,7 @@
           inherit version;
           src = pkgs.lib.cleanSource ./.;
           cargoLock.lockFile = ./Cargo.lock;
-          cargoBuildFlags = [ "-p" "opencaster" ];
+          cargoBuildFlags = [ "-p" "opencaster" "-p" "opencaster-device" ];
           doCheck = false;
 
           nativeBuildInputs = [ pkgs.pkg-config pkgs.makeWrapper ];
@@ -43,9 +43,8 @@
 
           installPhase = ''
             runHook preInstall
-            patchShebangs packaging/linux/stage.sh packaging/linux/opencaster-protect
-            UDEVDIR=$out/lib/udev/rules.d \
-              packaging/linux/stage.sh target/${pkgs.stdenv.hostPlatform.rust.rustcTarget}/release/opencaster $out $out
+            patchShebangs packaging/linux/stage.sh packaging/linux/opencaster-protect packaging/linux/opencaster-guard-reload
+            packaging/linux/stage.sh target/${pkgs.stdenv.hostPlatform.rust.rustcTarget}/release/opencaster / $out
             wrapProgram $out/bin/opencaster \
               --prefix PATH : ${pkgs.lib.makeBinPath (toolsFor pkgs)} \
               --prefix LD_LIBRARY_PATH : ${pkgs.lib.makeLibraryPath (libsFor pkgs)}
@@ -87,8 +86,16 @@
               type = lib.types.bool;
               default = true;
               description = ''
-                Add the usbhid kernel parameter that keeps the console from freezing
-                (HID_QUIRK_ALWAYS_POLL). Takes effect after a reboot.
+                Run the freeze guard: a small service, started when a console is plugged in, that keeps
+                listening to it so that it never freezes.
+              '';
+            };
+            kernelParameter = lib.mkOption {
+              type = lib.types.bool;
+              default = false;
+              description = ''
+                Also add the usbhid kernel parameter that makes the kernel itself listen to the console
+                (HID_QUIRK_ALWAYS_POLL). Takes effect after a reboot. Not needed with the guard.
               '';
             };
             console = lib.mkOption {
@@ -110,18 +117,25 @@
           config = lib.mkIf cfg.enable {
             environment.systemPackages = [ cfg.package ];
             services.udev.packages = [ cfg.package ];
-            boot.kernelParams = lib.optional cfg.freezeProtection
+            # A guard that runs is left alone when the system is switched: a console with an open
+            # session and no reader freezes.
+            systemd.packages = lib.optional cfg.freezeProtection cfg.package;
+            systemd.services."opencaster-guard@" = lib.mkIf cfg.freezeProtection {
+              overrideStrategy = "asDropin";
+              restartIfChanged = false;
+            };
+            boot.kernelParams = lib.optional cfg.kernelParameter
               ("usbhid.quirks=" + lib.concatStringsSep "," (
                 map (id: "0x19f7:0x${id}:0x00000400")
                   (lib.take (places - builtins.length cfg.otherQuirks) usbModes.${cfg.console})
                 ++ cfg.otherQuirks));
             assertions = [
               {
-                assertion = !cfg.freezeProtection || builtins.length cfg.otherQuirks < places;
+                assertion = !cfg.kernelParameter || builtins.length cfg.otherQuirks < places;
                 message = "programs.opencaster.otherQuirks: the kernel takes ${toString places} usbhid.quirks entries in all, so at most ${toString (places - 1)} for other devices.";
               }
               {
-                assertion = !cfg.freezeProtection
+                assertion = !cfg.kernelParameter
                   || lib.count (lib.hasPrefix "usbhid.quirks=") config.boot.kernelParams == 1;
                 message = "Several usbhid.quirks are set and the kernel writes one over the other: move your entries to programs.opencaster.otherQuirks.";
               }

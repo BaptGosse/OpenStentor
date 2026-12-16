@@ -29,9 +29,9 @@ Requires:       hicolor-icon-theme
 OpenCaster controls a RØDECaster Pro II from your desktop: mixer, pads, recordings and backup
 of your shows. Independent project, not affiliated with RØDE.
 
-The package installs a udev rule that gives the logged-in user access to the console. It does
-not change any boot parameter. To add the kernel parameter that prevents console freezes, run
-"sudo /usr/libexec/opencaster/opencaster-protect" yourself.
+The package installs a udev rule that gives the logged-in user access to the console, and a small
+guard, started when a console is plugged in, that keeps it from freezing. It does not change any
+boot parameter.
 
 %prep
 %autosetup -n opencaster-%{version}
@@ -39,11 +39,11 @@ tar -xzf %{SOURCE1} --strip-components=1
 
 %build
 export CARGO_HOME=%{_builddir}/cargo-home
-cargo build --release --frozen --offline -p opencaster
+cargo build --release --frozen --offline -p opencaster -p opencaster-device
 
 %install
-packaging/linux/stage.sh target/release/opencaster %{buildroot} %{_prefix}
-install -Dm644 packaging/linux/70-opencaster.rules %{buildroot}%{_udevrulesdir}/70-opencaster.rules
+UDEVDIR=%{_udevrulesdir} UNITDIR=%{_unitdir} \
+    packaging/linux/stage.sh target/release/opencaster %{buildroot} %{_prefix}
 
 for f in %{_mandir}/man1/opencaster.1 \
          %{_datadir}/bash-completion/completions/opencaster \
@@ -57,9 +57,16 @@ touch optional.files
 desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.baptgosse.OpenCaster.desktop
 appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/io.github.baptgosse.OpenCaster.metainfo.xml || :
 
+# The guard is never restarted by an update nor stopped by a removal: a console with an open session
+# and no reader freezes. A running guard ends when its console is unplugged.
 %post
-udevadm control --reload-rules >/dev/null 2>&1 || :
-udevadm trigger --subsystem-match=hidraw --attr-match=idVendor=19f7 >/dev/null 2>&1 || :
+%{_libexecdir}/opencaster/opencaster-guard-reload >/dev/null 2>&1 || :
+
+%postun
+if [ "$1" -eq 0 ]; then
+    systemctl daemon-reload >/dev/null 2>&1 || :
+    udevadm control --reload >/dev/null 2>&1 || :
+fi
 
 %files -f optional.files
 %license %{_datadir}/licenses/opencaster/LICENSE
@@ -67,6 +74,8 @@ udevadm trigger --subsystem-match=hidraw --attr-match=idVendor=19f7 >/dev/null 2
 %{_bindir}/opencaster
 %{_libexecdir}/opencaster/
 %{_udevrulesdir}/70-opencaster.rules
+%{_udevrulesdir}/71-opencaster-guard.rules
+%{_unitdir}/opencaster-guard@.service
 %{_datadir}/applications/io.github.baptgosse.OpenCaster.desktop
 %{_metainfodir}/io.github.baptgosse.OpenCaster.metainfo.xml
 %{_datadir}/icons/hicolor/scalable/apps/io.github.baptgosse.OpenCaster.svg

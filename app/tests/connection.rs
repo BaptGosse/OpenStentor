@@ -334,11 +334,48 @@ fn missing_freeze_protection_comes_with_the_command_to_run() {
     let remedy = info.remedy.expect("remedy");
     assert_eq!(remedy.problem, Problem::Unprotected);
     assert!(remedy.to_text().contains("0x19f7:0x0094:0x00000400"));
-    assert!(!remedy.temporary.is_empty());
+    assert!(remedy.temporary.is_empty(), "nothing applies the parameter before a restart");
     assert_eq!(_device.opens(), 0, "an unprotected console is never opened");
     bus.set_protection(Protection::KernelQuirk);
     rig.connected();
     rig.stop();
+}
+
+#[test]
+fn a_guard_that_is_not_listening_is_started_and_the_console_connects_by_itself() {
+    let (bus, device) = plugged();
+    bus.set_protection(Protection::GuardStopped);
+    let mut rig = Rig::start(bus.clone());
+    let info = rig.link(Link::ProtectionNeeded);
+    assert_eq!(info.protection, Some(Protection::GuardStopped));
+    let remedy = info.remedy.expect("remedy");
+    assert!(remedy.commands()[0].starts_with("sudo systemctl start opencaster-guard@"));
+    assert_eq!(device.opens(), 0, "never opened before the guard listens");
+    bus.set_protection(Protection::Guarded);
+    assert_eq!(rig.connected().protection, Some(Protection::Guarded));
+    rig.stop();
+}
+
+#[test]
+fn another_program_that_listens_is_not_a_protection() {
+    let (bus, device) = plugged();
+    bus.set_protection(Protection::SharedReader);
+    let mut rig = Rig::start(bus.clone());
+    rig.link(Link::ProtectionNeeded);
+    assert_eq!(device.opens(), 0);
+    rig.stop();
+}
+
+#[test]
+fn the_console_is_not_let_go_while_its_guard_starts_again() {
+    let (bus, _device) = plugged();
+    bus.set_protection(Protection::Guarded);
+    let mut rig = Rig::start(bus.clone());
+    rig.connected();
+    bus.set_protection(Protection::GuardStopped);
+    let started = Instant::now();
+    rig.stop();
+    assert!(started.elapsed() >= timings().recheck, "it waited for the guard, and not for ever");
 }
 
 #[test]

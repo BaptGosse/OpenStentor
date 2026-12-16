@@ -94,7 +94,9 @@ fn protection_screen_shows_the_kernel_parameter() {
     gui::prepare(&ui, dir.path());
     bridge::apply(&ui, Update::Link { link: Link::ProtectionNeeded, detail: String::new() }, dir.path());
     assert_eq!(ui.get_status(), Status::ProtectionNeeded);
-    assert!(ui.get_kernel_command().starts_with("sudo grubby --update-kernel=ALL --args="));
+    assert_eq!(ui.get_kernel_parameter().matches("0x19f7:").count(), 4, "what the kernel takes");
+    let command = ui.get_kernel_command();
+    assert!(command.is_empty() || command.contains("usbhid.quirks="), "{command}");
 }
 
 #[test]

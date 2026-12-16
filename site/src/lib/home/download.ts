@@ -1,4 +1,4 @@
-import { COMPATIBLE, NAME, SLUG } from '#lib/brand.ts';
+import { COMPATIBLE, NAME } from '#lib/brand.ts';
 import type { Family, Processor, System } from '#lib/downloads.ts';
 import type { Lang } from './copy.ts';
 
@@ -30,8 +30,6 @@ export interface DownloadCopy {
 	compatible: { title: string; rows: [string, string][]; state: string; features: string; tests: string };
 }
 
-const PROTECT = `sudo /usr/libexec/${SLUG}/${SLUG}-protect apply`;
-
 export const DOWNLOAD: Record<Lang, DownloadCopy> = {
 	en: {
 		button: { plain: 'Download', soon: 'Coming soon', file: (name) => `Download for ${name}` },
@@ -53,10 +51,10 @@ export const DOWNLOAD: Record<Lang, DownloadCopy> = {
 		checksum: 'Checksum',
 		copy: 'Copy',
 		copied: 'Copied',
-		next: 'Then, two things',
+		next: 'Then',
 		steps: [
-			{ title: 'Plug it in', text: 'Connect the USB 1 port of the console to the computer.' },
-			{ title: 'Protect the console', text: `Without this setting, the console freezes when a program stops listening to it. Run this once, restart the computer, then open ${NAME}. It finds the console by itself.`, code: PROTECT }
+			{ title: 'Plug it in', text: `Connect the USB 1 port of the console to the computer and open ${NAME}. It finds the console by itself.` },
+			{ title: 'Nothing else', text: `A console freezes when a program stops listening to it. The package installs a small guard that keeps listening, so there is nothing to set up. The AppImage cannot install it: ${NAME} then tells you what to do.` }
 		],
 		guide: 'Installation guide',
 		every: 'Every file',
@@ -95,10 +93,10 @@ export const DOWNLOAD: Record<Lang, DownloadCopy> = {
 		checksum: 'Somme de contrôle',
 		copy: 'Copier',
 		copied: 'Copié',
-		next: 'Ensuite, deux gestes',
+		next: 'Ensuite',
 		steps: [
-			{ title: 'Branchez la console', text: 'Reliez son port USB 1 à l’ordinateur.' },
-			{ title: 'Protégez-la', text: `Sans ce réglage, elle se fige dès qu’un programme cesse de l’écouter. Lancez cette commande une fois, redémarrez l’ordinateur, puis ouvrez ${NAME}. Il la trouve tout seul.`, code: PROTECT }
+			{ title: 'Branchez la console', text: `Reliez son port USB 1 à l’ordinateur et ouvrez ${NAME}. Il la trouve tout seul.` },
+			{ title: 'Rien d’autre', text: `Une console se fige dès qu’un programme cesse de l’écouter. Le paquet installe un petit gardien qui l’écoute en permanence : vous n’avez rien à régler. L’AppImage ne peut pas l’installer : ${NAME} vous dit alors quoi faire.` }
 		],
 		guide: 'Guide d’installation (en anglais)',
 		every: 'Tous les fichiers',

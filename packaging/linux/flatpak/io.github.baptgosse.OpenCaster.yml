@@ -5,8 +5,12 @@
 # What the sandbox allows, and what it does not:
 #   --device=all           the only way to reach /dev/hidraw* from a Flatpak. It also exposes
 #                          every other device node, which is why Flathub shows a warning.
-#                          The host still needs the udev rule (the sandbox cannot install it)
-#                          and the usbhid kernel parameter (see opencaster-protect).
+#                          The sandbox can install neither the udev rule nor the freeze guard:
+#                          the host needs both (docs/install.md), or the usbhid kernel parameter
+#                          in place of the guard.
+#   /run/opencaster-guard  read-only: how the application knows that a guard of the host listens to
+#                          the console. /sys/module/usbhid, read-only: the kernel parameter, which
+#                          a sandbox does not see otherwise.
 #   --socket=wayland, x11  window. --device=dri: GPU rendering.
 #   xdg-run/pipewire-0     PipeWire socket for the sound meters and the console audio devices.
 #   UDisks2 system bus     lets the application see and mount the console's storage over D-Bus.
@@ -30,6 +34,8 @@ finish-args:
   - --device=all
   - --filesystem=xdg-run/pipewire-0
   - --filesystem=/run/media
+  - --filesystem=/run/opencaster-guard:ro
+  - --filesystem=/sys/module/usbhid:ro
   - --system-talk-name=org.freedesktop.UDisks2
   - --filesystem=xdg-documents
   - --filesystem=xdg-download
@@ -41,6 +47,7 @@ modules:
       env:
         CARGO_HOME: /run/build/opencaster/cargo
         UDEVDIR: /app/share/opencaster/udev
+        GUARD: 'no'
     build-commands:
       - cargo --offline build --release --locked -p opencaster
       - packaging/linux/stage.sh target/release/opencaster / /app

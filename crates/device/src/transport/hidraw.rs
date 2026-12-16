@@ -42,7 +42,7 @@ fn read_trimmed(path: &Path) -> Option<String> {
 }
 
 /// `HID_ID=0003:000019F7:00000094` gives `(0x19f7, 0x0094)`.
-fn hid_ids(uevent: &str) -> Option<(u16, u16)> {
+pub(crate) fn hid_ids(uevent: &str) -> Option<(u16, u16)> {
     let line = uevent.lines().find_map(|l| l.strip_prefix(HID_ID_PREFIX))?;
     let (vendor, product) = line.split_once(':')?;
     Some((u16::from_str_radix(vendor.trim(), 16).ok()?, u16::from_str_radix(product.trim(), 16).ok()?))

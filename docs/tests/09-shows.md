@@ -81,7 +81,7 @@ the next ones rely on it. Keep the backups folder; every restore can be undone f
 | E09-44 | hardware | On the console change the multitrack mode, reconnect, compare | the mode is in "Also different", with the advice to change it on the console | to run |
 | E09-45 | hardware | `opencaster raw watch`: take the SD card out, then put it back | `recordState` is 3 without the card and 0 with it | to run |
 | E09-46 | hardware | `opencaster raw watch`: delete an effect pad on the console, then a mixer pad | note every message and index: one `ChildRemoved` under `SOUNDPADS`, then one under `PADEFFECTS` for the effect pad; whether the mixer pad gives one too | to run |
-| E09-47 | hardware | Note `outputMultiMode`, then `cat /sys/module/usbhid/parameters/quirks` | the quirk names every product id of the console (0037, 0078, 0092, 0094), not only the current one | to run |
+| E09-47 | hardware | Note `outputMultiMode`, then `cat /sys/module/usbhid/parameters/quirks` | the list names the four normal product ids of the console (0037, 0078, 0092, 0094), or as many as other devices leave room for, the current one among them | to run |
 
 ### 2. First writes, one at a time
 

@@ -21,7 +21,7 @@ Nothing below has been run yet.
 | 4 physical + 5 virtual faders, 6 pads per bank, 42 user pads | confirmed | values.md, `alsa-ucm-conf` (settles the contradiction of reference-values.md: five virtual faders) |
 | Pad numbering is column by column on both models | to confirm | drawing and numbering to check on a real Duo |
 | The Duo's state tree keeps the Pro II's node counts (702 root nodes, four `HEADPHONE` nodes) | likely | values.md; the engine counts headphones from the model, not from the nodes |
-| `0030` of the Pro II is a legacy multitrack mode in `alsa-ucm-conf` but "updating" in values.md | disputed | both protected, shown as legacy mode |
+| `0030` of the Pro II is a legacy multitrack mode in `alsa-ucm-conf` but "updating" in values.md | disputed | shown as legacy mode; no place in the kernel parameter, which holds four entries |
 
 ## Static
 
@@ -30,13 +30,13 @@ Nothing below has been run yet.
 | E20-01 | static | `cargo clippy --workspace --all-targets -- -D warnings` | no warning | to run |
 | E20-02 | static | `cargo fmt --check` | clean | to run |
 | E20-03 | static | `sh -n packaging/linux/opencaster-protect` | no syntax error | to run |
-| E20-04 | static | `grep -rn "0x0094:0x00000400,0x19f7:0x0037" README.md docs/install.md flake.nix packaging site/src` | no match: the parameter lists every id everywhere it is written | to run |
+| E20-04 | static | `grep -rnE "(0x19f7:0x00[0-9a-f]{2}:0x0+400,){4}" README.md docs/install.md flake.nix packaging site/src` | no match: nowhere more than the four entries the kernel takes | to run |
 
 ## Unit
 
 | Id | Kind | Check | Expected | Result |
 |----|------|-------|----------|--------|
-| E20-10 | unit | `cargo test -p opencaster-device safety` | the constant equals the parameter built from every known id; a quirk with one id is incomplete for the Pro II and for the Duo, with the missing ids listed; the completion remedy names the gap and gives `sudo opencaster-protect apply` then the full parameter of the model | to run |
+| E20-10 | unit | `cargo test -p opencaster-device safety` | a quirk with one id is incomplete for the Pro II and for the Duo, with the missing normal modes listed; the completion remedy names the gap and puts the connected id first | to run |
 | E20-11 | unit | `cargo test -p opencaster-device discovery` | each of the 7 Duo ids gives the Duo and its mode, "compatible, untested"; only `0037` and `0094` are "supported"; each model has the 7 modes; the table is sorted; protection ids are the model's, never the other's; a simulated Duo is named a Duo | to run |
 | E20-12 | unit | `cargo test -p opencaster-device layout` | the model decides the headphones whatever the node count; both models have nine faders | to run |
 | E20-13 | unit | `cargo test -p opencaster-device pads` | grid of 6 and of 8, last slot, bank indices, display order for any number of columns; group by grid | to run |
@@ -77,8 +77,8 @@ your user name and any serial number replaced by `xxx`.
 | Id | Kind | Check | Expected | Result |
 |----|------|-------|----------|--------|
 | E20-40 | hardware | `lsusb -d 19f7:` with the console on, note the console's firmware and its USB output setting | one line `19f7:0050` with the multitrack output off, `19f7:0095` or `19f7:0093` with it on; send the line | to run |
-| E20-41 | hardware | `sudo opencaster-protect` (it only shows its plan) | says whether the protection is active, incomplete or missing for the 14 ids of the Pro II and the Duo; send the text | to run |
-| E20-42 | hardware | **care** (boot parameters of your computer, not of the console): if step 41 says incomplete or missing, `sudo opencaster-protect apply`, restart, then step 41 again | active; `sudo opencaster-protect undo` removes it | to run |
+| E20-41 | hardware | `sudo /usr/libexec/opencaster/opencaster-protect` with the console plugged in (it only shows its plan) | says what the running kernel holds, whether the protection is active, incomplete or missing for the four normal USB modes of the Duo, and plans four entries at most, starting with the id of step 40; send the text | to run |
+| E20-42 | hardware | **care** (boot parameters of your computer, not of the console): if step 41 says incomplete or missing, `sudo /usr/libexec/opencaster/opencaster-protect apply`, restart, then step 41 again | active; the same command with `undo` removes it | to run |
 | E20-43 | hardware | `opencaster info` | RØDECaster Duo, "compatible, untested", your USB mode, protection active; send the text | to run |
 | E20-44 | hardware | `opencaster raw resync` | "Full state received again in N ms, identical" or "with changes"; send the line | to run |
 | E20-45 | hardware | `opencaster --json state`, count the channels and the pads of bank 1 | 9 channels (1 to 4, V1 to V5) and 6 pads; send the numbers | to run |

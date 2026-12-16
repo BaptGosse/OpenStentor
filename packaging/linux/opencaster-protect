@@ -1,5 +1,6 @@
 #!/bin/sh
-# opencaster-protect: sets the kernel parameter that keeps the console from freezing.
+# opencaster-protect: sets the kernel parameter that keeps the console from freezing, for computers
+# without the freeze guard of the packages.
 #
 # Run it yourself with sudo, with the console plugged in. Packages never run it and never touch
 # boot parameters.
@@ -40,7 +41,7 @@ say() { printf '%s\n' "$*"; }
 die() { printf 'opencaster-protect: %s\n' "$*" >&2; exit 1; }
 
 usage() {
-    sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 lower() { printf '%s' "$1" | tr 'A-F' 'a-f'; }
@@ -425,7 +426,7 @@ if [ "$ACTION" != undo ]; then
     others=$(count_entries "$OTHERS")
     if [ "$others" -ge "$PLACES" ]; then
         say "The kernel takes $PLACES entries in all, and your other devices use $others: $OTHERS"
-        die "there is no place for the console, nothing was changed. Remove an entry you no longer need, then run this again."
+        die "there is no place for the console, nothing was changed. Use the freeze guard of the packages, or remove an entry you no longer need and run this again."
     fi
     covered=$((PLACES - others))
     left=$(printf '%s\n' $WANTED | sed "1,${covered}d" | paste -s -d ' ' -)

@@ -10,7 +10,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use opencaster_device::safety::{KERNEL_PARAMETER, Protection};
+use opencaster_device::remedy::{Problem, Remedy};
+use opencaster_device::safety::{self, Protection};
 use slint::{CloseRequestResponse, ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::api::Service;
@@ -102,11 +103,13 @@ fn repository() -> String {
 pub fn protection_text(protection: Option<Protection>) -> (&'static str, bool) {
     match protection {
         Some(Protection::KernelQuirk) => ("Protected by the kernel setting", true),
-        Some(Protection::Incomplete) => {
-            ("Protected in this USB mode only: the kernel setting misses the other modes", false)
+        Some(Protection::Guarded) => ("Protected: its guard is listening", true),
+        Some(Protection::GuardStopped) => {
+            ("Not protected: its guard is installed but is not listening", false)
         }
+        Some(Protection::Incomplete) => ("Protected in this USB mode, but not in every other one", false),
         Some(Protection::SharedReader) => {
-            ("Protected for now, while another program keeps the console open", true)
+            ("Not protected: another program listens to the console, and may stop", false)
         }
         Some(Protection::SystemDrains) => ("Protected by the system", true),
         Some(Protection::Unprotected) => {
@@ -116,19 +119,25 @@ pub fn protection_text(protection: Option<Protection>) -> (&'static str, bool) {
     }
 }
 
-/// Shows the freeze protection of the console in use, and the command that provides it.
-pub fn show_protection(ui: &AppWindow, protection: Option<Protection>) {
+/// Shows the freeze protection of the console in use, and the command of `remedy` that provides or
+/// completes it.
+pub fn show_protection(ui: &AppWindow, protection: Option<Protection>, remedy: Option<&Remedy>) {
     let page = ui.global::<PrefsPage>();
-    let (text, ok) = protection_text(protection);
+    let remedy = remedy.filter(|r| r.problem == Problem::Unprotected);
+    let (text, ok) = match remedy {
+        Some(r) if protection_text(protection).1 => (r.title.as_str(), false),
+        _ => protection_text(protection),
+    };
     page.set_protection_state(text.into());
     page.set_protection_ok(ok);
-    let command = if matches!(protection, Some(Protection::Unprotected | Protection::Incomplete)) {
-        ui.get_kernel_command()
-    } else {
-        SharedString::new()
-    };
-    page.set_protection_command(command);
-    page.set_protection_parameter(KERNEL_PARAMETER.into());
+    page.set_protection_command(remedy.map(|r| r.commands().join(" && ")).unwrap_or_default().into());
+    page.set_protection_parameter(kernel_list(&safety::running_quirks()).into());
+}
+
+/// The entries the running kernel holds, for the advanced view.
+fn kernel_list(list: &str) -> String {
+    let entries: Vec<&str> = list.trim().split(',').filter(|e| !e.is_empty() && *e != "(null)").collect();
+    if entries.is_empty() { "Not set".into() } else { entries.join(", ") }
 }
 
 /// Puts the page in a state named on the command line, for screenshots: `section=N`,
@@ -546,7 +555,7 @@ pub fn wire(
     page.set_socket_path(crate::api::socket::socket_path(false).to_string_lossy().as_ref().into());
     page.set_version(env!("CARGO_PKG_VERSION").into());
     page.set_repository(repository().into());
-    show_protection(ui, None);
+    show_protection(ui, None, None);
     shared.show();
     page.set_tray_ok(false);
 
@@ -738,8 +747,13 @@ mod tests {
     #[test]
     fn protection_is_described_in_words() {
         assert!(protection_text(Some(Protection::KernelQuirk)).1);
+        assert!(protection_text(Some(Protection::Guarded)).1);
+        assert!(!protection_text(Some(Protection::GuardStopped)).1);
+        assert!(!protection_text(Some(Protection::SharedReader)).1);
         assert!(!protection_text(Some(Protection::Unprotected)).1);
         assert!(!protection_text(None).1);
+        assert_eq!(kernel_list("a,b,(null),(null)\n"), "a, b");
+        assert_eq!(kernel_list("(null),(null),(null),(null)\n"), "Not set");
         assert_eq!(language_index("en"), 1);
         assert_eq!(language_index("fr"), 0);
     }
