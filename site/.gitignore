@@ -5,3 +5,4 @@ data/
 screenshots/*.png
 static/screenshots/
 static/evidence/
+.kept/
