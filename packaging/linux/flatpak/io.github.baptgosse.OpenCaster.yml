@@ -1,0 +1,50 @@
+# Flatpak manifest. Build and install locally:
+#   ./generate-sources.sh PATH_TO_flatpak-cargo-generator.py   (see docs/install.md)
+#   flatpak-builder --user --install --force-clean build-dir io.github.baptgosse.OpenCaster.yml
+#
+# What the sandbox allows, and what it does not:
+#   --device=all           the only way to reach /dev/hidraw* from a Flatpak. It also exposes
+#                          every other device node, which is why Flathub shows a warning.
+#                          The host still needs the udev rule (the sandbox cannot install it)
+#                          and the usbhid kernel parameter (see opencaster-protect).
+#   --socket=wayland, x11  window. --device=dri: GPU rendering.
+#   xdg-run/pipewire-0     PipeWire socket for the sound meters and the console audio devices.
+#   UDisks2 system bus     lets the application see and mount the console's storage over D-Bus.
+#                          Mounts appear under /run/media, which is granted below.
+#   Not available inside the runtime: pw-dump, pw-record, pw-play, udisksctl, ffmpeg, zenity,
+#   kdialog. Features that call them (audio capture and playback, recording import, file
+#   dialogs through those tools) do not work in this build until a module provides them.
+#   The native packages and the AppImage do not have this limit.
+app-id: io.github.baptgosse.OpenCaster
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: opencaster
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --device=all
+  - --filesystem=xdg-run/pipewire-0
+  - --filesystem=/run/media
+  - --system-talk-name=org.freedesktop.UDisks2
+  - --filesystem=xdg-documents
+  - --filesystem=xdg-download
+modules:
+  - name: opencaster
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/rust-stable/bin
+      env:
+        CARGO_HOME: /run/build/opencaster/cargo
+        UDEVDIR: /app/share/opencaster/udev
+    build-commands:
+      - cargo --offline build --release --locked -p opencaster
+      - packaging/linux/stage.sh target/release/opencaster / /app
+    sources:
+      - type: dir
+        path: ../../..
+      - cargo-sources.json

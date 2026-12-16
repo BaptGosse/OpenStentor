@@ -1,9 +1,12 @@
 [Desktop Entry]
 Type=Application
 Name=OpenCaster
-Comment=Companion for RØDECaster Pro II consoles
+GenericName=Mixer companion
+Comment=Control and back up your RØDECaster Pro II
 Exec=opencaster
+Icon=io.github.baptgosse.OpenCaster
 Terminal=false
 Categories=AudioVideo;Audio;Mixer;
-Keywords=RODECaster;RØDECaster;podcast;mixer;console;
+Keywords=RODECaster;RØDECaster;podcast;mixer;console;soundpad;
+StartupNotify=true
 StartupWMClass=opencaster

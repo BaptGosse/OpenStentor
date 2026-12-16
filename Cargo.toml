@@ -44,4 +44,8 @@ debug = "line-tables-only"
 debug = false
 
 [profile.release]
-lto = "thin"
+# One codegen unit and fat LTO: smaller and faster, paid once by package builds. Unwinding stays
+# on: after a panic, the transfer code still has to take the console out of transfer mode.
+lto = "fat"
+codegen-units = 1
+strip = "symbols"

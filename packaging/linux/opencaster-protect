@@ -1,0 +1,303 @@
+#!/bin/sh
+# opencaster-protect: adds the kernel parameter that keeps the console from freezing.
+#
+# Run it yourself with sudo. Packages never run it and never touch boot parameters.
+#
+#   sudo opencaster-protect            show what is configured and what would change
+#   sudo opencaster-protect apply      show the change, ask, apply it
+#   sudo opencaster-protect undo       show the change, ask, remove only our entries
+#
+# Options: --yes (do not ask, the plan is still printed), --method NAME
+# (grubby, rpm-ostree, grub, systemd-boot) to skip detection.
+#
+# It never deletes a file. Files it edits get a one-time copy next to them
+# (*.opencaster.bak, never overwritten). Other usbhid.quirks entries are kept.
+
+set -eu
+
+PARAM=usbhid.quirks
+ENTRY_A=0x19f7:0x0094:0x00000400
+ENTRY_B=0x19f7:0x0037:0x00000400
+GRUB_DEFAULTS=/etc/default/grub
+KERNEL_CMDLINE=/etc/kernel/cmdline
+
+say() { printf '%s\n' "$*"; }
+die() { printf 'opencaster-protect: %s\n' "$*" >&2; exit 1; }
+
+usage() {
+    sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+lower() { printf '%s' "$1" | tr 'A-F' 'a-f'; }
+
+is_ours() {
+    candidate=$(lower "$1")
+    [ "$candidate" = "$(lower "$ENTRY_A")" ] || [ "$candidate" = "$(lower "$ENTRY_B")" ]
+}
+
+has_our_key() {
+    key=$(lower "${1%:*}")
+    [ "$key" = "$(lower "${ENTRY_A%:*}")" ] || [ "$key" = "$(lower "${ENTRY_B%:*}")" ]
+}
+
+# merge_apply VALUE: other entries first, then ours.
+merge_apply() {
+    kept=$(printf '%s\n' "$1" | tr ',' '\n' | while IFS= read -r entry; do
+        [ -n "$entry" ] || continue
+        has_our_key "$entry" || printf '%s\n' "$entry"
+    done)
+    printf '%s\n%s\n%s\n' "$kept" "$ENTRY_A" "$ENTRY_B" | sed '/^$/d' | paste -s -d ,
+}
+
+# merge_undo VALUE: everything except our exact entries.
+merge_undo() {
+    printf '%s\n' "$1" | tr ',' '\n' | while IFS= read -r entry; do
+        [ -n "$entry" ] || continue
+        is_ours "$entry" || printf '%s\n' "$entry"
+    done | paste -s -d ,
+}
+
+# rewrite_line CMDLINE VALUE: command line without our parameter, plus VALUE when not empty.
+rewrite_line() {
+    printf '%s\n' "$1" | awk -v value="$2" -v param="$PARAM" '
+        {
+            out = ""
+            n = split($0, words, " ")
+            for (i = 1; i <= n; i++) {
+                if (index(words[i], param "=") == 1) continue
+                out = (out == "") ? words[i] : out " " words[i]
+            }
+            if (value != "") out = (out == "") ? param "=" value : out " " param "=" value
+            print out
+        }'
+}
+
+extract_value() {
+    printf '%s\n' "$1" | tr ' ' '\n' | sed -n "s/^$PARAM=//p" | head -n 1 | tr -d '"'
+}
+
+running_status() {
+    if [ -r /proc/cmdline ]; then
+        current=$(cat /proc/cmdline)
+        value=$(extract_value "$current")
+        have=0
+        for want in "$ENTRY_A" "$ENTRY_B"; do
+            case ",$(lower "$value")," in
+                *",$(lower "$want"),"*) have=$((have + 1)) ;;
+            esac
+        done
+        if [ "$have" -eq 2 ]; then
+            say "Running kernel: protection active."
+        else
+            say "Running kernel: protection NOT active."
+        fi
+    fi
+}
+
+detect_method() {
+    if [ -e /run/ostree-booted ] && command -v rpm-ostree >/dev/null 2>&1; then
+        say rpm-ostree
+    elif command -v grubby >/dev/null 2>&1; then
+        say grubby
+    elif [ -f "$GRUB_DEFAULTS" ]; then
+        say grub
+    elif [ -f "$KERNEL_CMDLINE" ]; then
+        say systemd-boot
+    else
+        say none
+    fi
+}
+
+grub_cfg_path() {
+    for candidate in /boot/grub2/grub.cfg /boot/grub/grub.cfg; do
+        if [ -f "$candidate" ]; then
+            say "$candidate"
+            return 0
+        fi
+    done
+    return 1
+}
+
+read_grub_line() {
+    count=$(grep -c '^GRUB_CMDLINE_LINUX=' "$GRUB_DEFAULTS" || true)
+    [ "$count" -eq 1 ] || die "expected exactly one GRUB_CMDLINE_LINUX line in $GRUB_DEFAULTS, found $count. Edit it by hand."
+    line=$(sed -n 's/^GRUB_CMDLINE_LINUX="\(.*\)"[[:space:]]*$/\1/p' "$GRUB_DEFAULTS")
+    [ -n "$line" ] || [ "$(grep -c '^GRUB_CMDLINE_LINUX=""' "$GRUB_DEFAULTS" || true)" -eq 1 ] ||
+        die "GRUB_CMDLINE_LINUX in $GRUB_DEFAULTS is not a plain double-quoted line. Edit it by hand."
+    case "$line" in
+        *\\*) die "GRUB_CMDLINE_LINUX in $GRUB_DEFAULTS contains backslashes. Edit it by hand." ;;
+    esac
+    printf '%s\n' "$line"
+}
+
+read_current_value() {
+    case "$1" in
+        grubby)
+            info=$(grubby --info=DEFAULT) || die "grubby could not read the default entry."
+            args=$(printf '%s\n' "$info" | sed -n 's/^args="\(.*\)"$/\1/p' | head -n 1)
+            extract_value "$args"
+            ;;
+        rpm-ostree)
+            args=$(rpm-ostree kargs) || die "rpm-ostree kargs failed."
+            extract_value "$args"
+            ;;
+        grub)
+            extract_value "$(read_grub_line)"
+            ;;
+        systemd-boot)
+            extract_value "$(cat "$KERNEL_CMDLINE")"
+            ;;
+    esac
+}
+
+backup_once() {
+    if [ ! -e "$1.opencaster.bak" ]; then
+        cp -p "$1" "$1.opencaster.bak"
+        say "Copy of $1 kept as $1.opencaster.bak"
+    fi
+}
+
+describe_plan() {
+    method=$1
+    old=$2
+    new=$3
+    say "Method:   $method"
+    if [ -n "$old" ]; then
+        say "Current:  $PARAM=$old"
+    else
+        say "Current:  (no $PARAM)"
+    fi
+    if [ -n "$new" ]; then
+        say "Planned:  $PARAM=$new"
+    else
+        say "Planned:  (no $PARAM)"
+    fi
+    case "$method" in
+        grubby) say "Action:   grubby --update-kernel=ALL on every installed kernel entry" ;;
+        rpm-ostree) say "Action:   rpm-ostree kargs, staged for the next deployment" ;;
+        grub) say "Action:   edit GRUB_CMDLINE_LINUX in $GRUB_DEFAULTS, then regenerate the GRUB configuration" ;;
+        systemd-boot) say "Action:   edit $KERNEL_CMDLINE (picked up by kernel entries installed afterwards)" ;;
+    esac
+    say "A restart is needed afterwards."
+}
+
+apply_change() {
+    method=$1
+    old=$2
+    new=$3
+    case "$method" in
+        grubby)
+            if [ -n "$new" ]; then
+                grubby --update-kernel=ALL --args="$PARAM=$new"
+            else
+                grubby --update-kernel=ALL --remove-args="$PARAM"
+            fi
+            ;;
+        rpm-ostree)
+            if [ -n "$old" ] && [ -n "$new" ]; then
+                rpm-ostree kargs --delete="$PARAM=$old" --append="$PARAM=$new"
+            elif [ -n "$new" ]; then
+                rpm-ostree kargs --append="$PARAM=$new"
+            else
+                rpm-ostree kargs --delete="$PARAM=$old"
+            fi
+            ;;
+        grub)
+            cfg=$(grub_cfg_path) || die "no grub.cfg found under /boot/grub2 or /boot/grub. Regenerate your GRUB configuration by hand after editing $GRUB_DEFAULTS."
+            current_line=$(read_grub_line)
+            rewritten=$(rewrite_line "$current_line" "$new")
+            backup_once "$GRUB_DEFAULTS"
+            edited=$(awk -v line="GRUB_CMDLINE_LINUX=\"$rewritten\"" '
+                /^GRUB_CMDLINE_LINUX=/ { print line; next }
+                { print }' "$GRUB_DEFAULTS")
+            printf '%s\n' "$edited" >"$GRUB_DEFAULTS"
+            if command -v update-grub >/dev/null 2>&1; then
+                update-grub
+            elif command -v grub2-mkconfig >/dev/null 2>&1; then
+                grub2-mkconfig -o "$cfg"
+            elif command -v grub-mkconfig >/dev/null 2>&1; then
+                grub-mkconfig -o "$cfg"
+            else
+                die "$GRUB_DEFAULTS is updated, but no tool to regenerate $cfg was found. Regenerate it by hand."
+            fi
+            ;;
+        systemd-boot)
+            current_line=$(cat "$KERNEL_CMDLINE")
+            rewritten=$(rewrite_line "$current_line" "$new")
+            backup_once "$KERNEL_CMDLINE"
+            printf '%s\n' "$rewritten" >"$KERNEL_CMDLINE"
+            say "Entries already installed keep their old command line. Reinstall your kernel"
+            say "entries with the tool of your distribution (for example kernel-install or"
+            say "reinstall-kernels) so the new line is written to them."
+            ;;
+    esac
+}
+
+confirm() {
+    if [ "$ASSUME_YES" -eq 1 ]; then
+        return 0
+    fi
+    [ -t 0 ] || die "not a terminal: nothing was changed. Re-run from a terminal, or add --yes."
+    printf 'Apply this change? [y/N] '
+    read -r answer
+    case "$answer" in
+        y | Y | yes | YES) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+ACTION=status
+ASSUME_YES=0
+METHOD=
+while [ $# -gt 0 ]; do
+    case "$1" in
+        status | apply | undo) ACTION=$1 ;;
+        --yes | -y) ASSUME_YES=1 ;;
+        --method)
+            [ $# -ge 2 ] || die "--method needs a value."
+            METHOD=$2
+            shift
+            ;;
+        -h | --help | help)
+            usage
+            exit 0
+            ;;
+        *) die "unknown argument: $1 (try --help)" ;;
+    esac
+    shift
+done
+
+[ "$(id -u)" -eq 0 ] || die "run it with sudo: sudo opencaster-protect $ACTION"
+
+[ -n "$METHOD" ] || METHOD=$(detect_method)
+case "$METHOD" in
+    grubby | rpm-ostree | grub | systemd-boot) ;;
+    none) die "no supported boot loader tool found (grubby, rpm-ostree, $GRUB_DEFAULTS, $KERNEL_CMDLINE). Add $PARAM=$ENTRY_A,$ENTRY_B to your kernel command line by hand." ;;
+    *) die "unknown method: $METHOD" ;;
+esac
+
+OLD_VALUE=$(read_current_value "$METHOD")
+case "$ACTION" in
+    undo) NEW_VALUE=$(merge_undo "$OLD_VALUE") ;;
+    *) NEW_VALUE=$(merge_apply "$OLD_VALUE") ;;
+esac
+
+running_status
+describe_plan "$METHOD" "$OLD_VALUE" "$NEW_VALUE"
+
+if [ "$OLD_VALUE" = "$NEW_VALUE" ]; then
+    say "Nothing to do: the configuration already matches."
+    exit 0
+fi
+
+if [ "$ACTION" = status ]; then
+    say "Nothing was changed. Run 'sudo opencaster-protect apply' to apply the plan above."
+    exit 0
+fi
+
+if confirm; then
+    apply_change "$METHOD" "$OLD_VALUE" "$NEW_VALUE"
+    say "Done. Restart your computer for it to take effect."
+else
+    say "Cancelled, nothing was changed."
+fi

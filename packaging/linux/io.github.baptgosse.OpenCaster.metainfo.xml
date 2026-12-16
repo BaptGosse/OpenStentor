@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.baptgosse.OpenCaster</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MPL-2.0</project_license>
+  <name>OpenCaster</name>
+  <summary>Unofficial companion for the RØDECaster Pro II</summary>
+  <developer id="io.github.baptgosse">
+    <name>BaptGosse</name>
+  </developer>
+  <description>
+    <p>
+      OpenCaster controls a RØDECaster Pro II from your Linux desktop: mixer, pads, recordings,
+      backup and restore of your shows. It talks to the console directly and does not need any
+      other software.
+    </p>
+    <p>
+      The interface is simple by default and gives access to every setting in advanced mode.
+      A demo mode lets you try everything without a console.
+    </p>
+    <p>
+      OpenCaster is an independent project. It is not affiliated with, endorsed by or sponsored
+      by RØDE.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.baptgosse.OpenCaster.desktop</launchable>
+  <provides>
+    <binary>opencaster</binary>
+  </provides>
+  <url type="homepage">https://github.com/BaptGosse/OpenCaster</url>
+  <url type="bugtracker">https://github.com/BaptGosse/OpenCaster/issues</url>
+  <url type="vcs-browser">https://github.com/BaptGosse/OpenCaster</url>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+    <category>Mixer</category>
+  </categories>
+  <keywords>
+    <keyword>podcast</keyword>
+    <keyword>mixer</keyword>
+    <keyword>console</keyword>
+  </keywords>
+  <content_rating type="oars-1.1"/>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+  <!-- TODO(screenshots): capture the demo-mode screenshots listed in docs/tests/14-packages.md
+       (mixer, pads, recordings, advanced mode, light and dark), publish them under
+       docs/screenshots/ and replace the placeholders below. AppStream needs reachable URLs. -->
+  <screenshots>
+    <screenshot type="default">
+      <caption>Mixer page (placeholder, to do)</caption>
+      <image type="source">https://raw.githubusercontent.com/BaptGosse/OpenCaster/main/docs/screenshots/mixer.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Pads page (placeholder, to do)</caption>
+      <image type="source">https://raw.githubusercontent.com/BaptGosse/OpenCaster/main/docs/screenshots/pads.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Advanced mode (placeholder, to do)</caption>
+      <image type="source">https://raw.githubusercontent.com/BaptGosse/OpenCaster/main/docs/screenshots/advanced.png</image>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="0.1.0" date="2026-12-16">
+      <description>
+        <p>First public version: live mixer, pads, recordings and show backup.</p>
+      </description>
+    </release>
+  </releases>
+</component>
