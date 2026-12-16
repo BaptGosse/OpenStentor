@@ -151,6 +151,12 @@ export global MixesPage {
     in property <bool> emergency-mute;
     in property <bool> can-undo;
     in property <string> undo-label;
+    /// Channels in listen mode.
+    in property <int> listen-count;
+    /// What the output shown is: 0 neither, 1 headphones, 2 the speakers.
+    in property <int> listen-kind;
+    /// The same for the output the Check tab looks at.
+    in property <int> check-listen-kind;
 
     in property <[MixOutput]> outputs;
     /// How many of `outputs` are headphones (0 to 3) and callers (10 to 12), for the brackets.
@@ -248,4 +254,13 @@ export global MixesPage {
     callback recording-mode-selected(int);
     callback ducker-depth-changed(float);
     callback preset-selected(int);
+    /// Turns the listen mode of the channels that are in it off; Undo turns it on again.
+    callback stop-listening();
+
+    public pure function listen-sentence(kind: int, count: int) -> string {
+        if kind == 2 {
+            return @tr("Listen is on for {n} channel: the speakers may play it instead of this mix." | "Listen is on for {n} channels: the speakers may play them instead of this mix." % count);
+        }
+        return @tr("Listen is on for {n} channel: these headphones may play it instead of this mix." | "Listen is on for {n} channels: these headphones may play them instead of this mix." % count);
+    }
 }

@@ -1,4 +1,4 @@
-import { Theme, Hardware, Ui, Icon, Icons, Legend, Rule, KeyFace, ChannelKey, Plate, FocusRing, IconButton, ButtonKind } from "../../components.slint";
+import { Theme, Ui, Icon, Icons, Legend, Rule, KeyFace, ChannelKey, Plate, FocusRing, IconButton, ButtonKind } from "../../components.slint";
 import { FaderStrip } from "../strip.slint";
 import { ComputerPage, AppItem, Lane } from "data.slint";
 import { AppIcon, MenuRow } from "parts.slint";
@@ -39,7 +39,7 @@ component AppKey inherits Rectangle {
     }
     if root.lifted: Rectangle {
         border-radius: 6px;
-        background: Theme.glass-line;
+        background: Theme.tray-step;
         border-width: 1.5px;
         border-color: Theme.edge;
     }
@@ -227,7 +227,7 @@ component AppCell inherits Rectangle {
         y: root.head + 12px;
         width: parent.width - 8px;
         text: root.item.conflict != "" ? @tr("Ignores its rule") : @tr("Own output");
-        color: Theme.orange;
+        color: Theme.orange-text;
         font-size: Theme.text-small;
         font-weight: Theme.bold;
         horizontal-alignment: center;
@@ -242,7 +242,7 @@ component AppCell inherits Rectangle {
         height: 8px + 26px + root.text-room + (root.item.own-device == "" ? 22px + ComputerPage.lanes.length * 30px : 0px) + (root.item.lane >= 1 && root.item.own-device == "" ? 9px + 30px : 0px) + 8px;
         close-policy: close-on-click-outside;
         Rectangle {
-            background: Theme.well;
+            background: Theme.menu;
             border-radius: Theme.radius;
             border-width: 1px;
             border-color: Theme.edge;
@@ -301,7 +301,7 @@ component AppCell inherits Rectangle {
                 if root.item.conflict != "": Text {
                     height: root.text-room;
                     text: root.item.conflict;
-                    color: Theme.orange;
+                    color: Theme.orange-text;
                     font-size: Theme.text-small;
                     wrap: word-wrap;
                     vertical-alignment: top;
@@ -383,7 +383,7 @@ component LaneHead inherits Rectangle {
             ChannelKey {
                 enabled: false;
                 label: root.lane.fader;
-                colour: root.lane.has-colour ? root.lane.colour : Theme.key;
+                colour: root.lane.has-colour ? root.lane.colour : Theme.blank-key;
                 text: root.lane.label;
                 selected: root.ringed;
                 width: Ui.compact ? 30px : 40px;
@@ -464,7 +464,7 @@ component LaneStrip inherits Rectangle {
     Rectangle {
         x: 0px;
         width: 1.6px;
-        background: Hardware.print;
+        background: Theme.lane;
     }
 
     VerticalLayout {
@@ -575,7 +575,7 @@ export component Board inherits Rectangle {
     Rectangle {
         x: parent.width - 1.6px;
         width: 1.6px;
-        background: Hardware.print;
+        background: Theme.lane;
     }
 
     if root.lifted != "": Rectangle {
@@ -589,7 +589,7 @@ export component Board inherits Rectangle {
             width: 60px;
             height: 60px;
             border-radius: 8px;
-            background: #00000080;
+            background: Theme.lifted-shadow;
         }
 
         AppKey {

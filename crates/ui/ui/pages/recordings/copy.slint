@@ -1,4 +1,4 @@
-import { Hardware, Theme, Ui, Button, ButtonKind, Icon, Icons, ScrollArea } from "../../components.slint";
+import { Theme, Ui, Button, ButtonKind, Icon, Icons, ScrollArea } from "../../components.slint";
 import { RecordingsPage, CopyRow } from "state.slint";
 import { CopyRing } from "dial.slint";
 import { RoomBar, Notice } from "parts.slint";
@@ -34,7 +34,7 @@ component CopyLine inherits VerticalLayout {
 
     RoomBar {
         value: root.good ? 1 : root.entry.progress;
-        tint: root.good ? Theme.green : root.bad ? Theme.red : Hardware.print;
+        tint: root.good ? Theme.green : root.bad ? Theme.red : Theme.print;
         label: @tr("Copy of {}", root.entry.name);
     }
 
@@ -74,7 +74,7 @@ export component CopySide inherits HorizontalLayout {
                 y: (parent.height - self.height) / 2;
                 value: RecordingsPage.copy-busy ? RecordingsPage.copy-progress : 1;
                 label: @tr("Copy progress");
-                lit: !RecordingsPage.copy-finished ? Hardware.print : RecordingsPage.copy-outcome == 1 ? Theme.green : RecordingsPage.copy-outcome == 2 ? Theme.orange : Theme.red;
+                lit: !RecordingsPage.copy-finished ? Theme.print : RecordingsPage.copy-outcome == 1 ? Theme.green : RecordingsPage.copy-outcome == 2 ? Theme.orange : Theme.red;
                 lit-count: RecordingsPage.copy-finished && RecordingsPage.copy-outcome == 1 ? 60 : floor(RecordingsPage.copy-progress * 60 + 0.5);
                 big: RecordingsPage.copy-busy ? round(RecordingsPage.copy-progress * 100) + " %" : RecordingsPage.copy-outcome == 1 ? @tr("Done") : RecordingsPage.copy-outcome == 2 ? @tr("Stopped") : @tr("Failed");
                 sub: RecordingsPage.copy-busy ? RecordingsPage.copy-left : "";

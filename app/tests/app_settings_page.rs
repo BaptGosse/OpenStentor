@@ -136,6 +136,6 @@ fn the_page_shows_what_each_control_does() {
     assert_eq!(page.get_folders().row_count(), 5);
     assert!(!page.get_version().is_empty());
     assert!(page.get_protection_state().contains("once a console is connected"));
-    ui.global::<openstentor_app::SettingsPage>().set_section(13);
+    ui.global::<openstentor_app::SettingsPage>().set_section(14);
     assert!(ElementHandle::find_by_accessible_label(&*ui, "Prepare the report").next().is_some());
 }

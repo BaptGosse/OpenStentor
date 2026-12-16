@@ -1,4 +1,4 @@
-import { Theme, Hardware, Ui, ChannelKey, Touchable, TextField, Icon, Icons } from "../../components.slint";
+import { Theme, Ui, ChannelKey, Touchable, TextField, Icon, Icons } from "../../components.slint";
 import { ChannelsPage, ChannelTab } from "state.slint";
 
 /// The lit key of the channel, before its name. Pressing it opens the colours of the channel; in
@@ -14,7 +14,7 @@ export component ColourKey inherits Rectangle {
     ChannelKey {
         width: root.size;
         height: root.size;
-        colour: root.tab.has-colour ? root.tab.colour : Theme.key;
+        colour: root.tab.has-colour ? root.tab.colour : Theme.blank-key;
         text: root.tab.label;
         text-size: root.text-size;
         enabled: ChannelsPage.has-input;
@@ -35,7 +35,7 @@ export component ColourKey inherits Rectangle {
             background: Theme.sheet;
             border-radius: Theme.radius-dialog;
             border-width: 1px;
-            border-color: Theme.line;
+            border-color: Theme.sheet-edge;
             clip: true;
             accessible-role: groupbox;
             accessible-label: @tr("Colour of channel {}", root.tab.label);
@@ -94,6 +94,8 @@ export component ColourKey inherits Rectangle {
                         height: 36px;
                         border-radius: Theme.radius;
                         background: colour;
+                        border-width: Theme.light ? 1.5px : 0px;
+                        border-color: Theme.gap(colour);
                         label: i < ChannelsPage.palette-names.length ? ChannelsPage.palette-names[i] : @tr("Colour {}", i + 1);
                         accessible-checkable: true;
                         accessible-checked: i == ChannelsPage.palette-current;
@@ -116,7 +118,7 @@ export component ColourKey inherits Rectangle {
                             height: parent.height + 8px;
                             border-radius: Theme.radius + 4px;
                             border-width: 2px;
-                            border-color: Hardware.print;
+                            border-color: Theme.print;
                         }
                     }
                 }

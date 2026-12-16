@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { SOURCE_PUBLIC } from '../src/lib/config.ts';
 import { guide, pieces } from '../src/lib/guides/index.ts';
 import { notice } from '../src/lib/legal/index.ts';
 import { HOST, type Publisher } from '../src/lib/legal/publisher.ts';
@@ -110,7 +111,7 @@ test('the contact address is a link that works without a script, in every part t
 			const text = JSON.stringify(section);
 			expect(text).toContain('[contact@example.org](mailto:contact@example.org)');
 		}
-		expect(JSON.stringify(page)).not.toContain('open an issue');
+		expect(JSON.stringify(page).includes('open an issue')).toBe(SOURCE_PUBLIC && lang === 'en');
 		expect(JSON.stringify(notice(lang, { form: 'named', name: 'Ada Example' }, true))).not.toContain('mailto:');
 	}
 });

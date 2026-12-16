@@ -128,8 +128,8 @@ console in a state that only a restart cures. So:
 
 ## Translations
 
-The interface and the website are being translated. How a language is added and checked, how to read a
-translation file and how to test it in the application: [docs/translating.md](docs/translating.md). A native
+The website is being translated into nine languages, and the interface comes next. The guide for translators arrives
+with them. A native
 speaker who reads a translation is worth more than a new language.
 
 ## Licence of your contribution

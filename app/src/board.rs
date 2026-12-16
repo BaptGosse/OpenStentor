@@ -748,6 +748,17 @@ impl ExportJob {
 /// Result of a board command, reported by the worker.
 #[derive(Clone, Debug, PartialEq)]
 pub enum BoardUpdate {
-    Exported { id: u64, result: Result<(PathBuf, ExportSummary), String> },
-    Preview { id: u64, result: Result<Box<ImportPreview>, String> },
+    Exported {
+        id: u64,
+        result: Result<(PathBuf, ExportSummary), String>,
+    },
+    Preview {
+        id: u64,
+        result: Result<Box<ImportPreview>, String>,
+    },
+    /// The sounds of a save to this computer are written, or why not.
+    PadsSaved {
+        id: u64,
+        result: Result<crate::pad_save::Saved, String>,
+    },
 }

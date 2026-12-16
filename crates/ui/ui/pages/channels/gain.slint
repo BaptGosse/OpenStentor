@@ -1,4 +1,4 @@
-import { Theme, Ui, Pages, Button, ButtonKind, IconButton, Icons, GainDial, Glass, LevelGauge, ProgressBar, Legend } from "../../components.slint";
+import { Hardware, Theme, Ui, Pages, Button, ButtonKind, IconButton, Icons, GainDial, Glass, LevelGauge, ProgressBar, Legend } from "../../components.slint";
 import { ChannelsPage } from "state.slint";
 
 /// The gain knob with the live level of the channel around it, and the two keys under it.
@@ -214,7 +214,7 @@ export component LevelBlock inherits VerticalLayout {
             alignment: center;
             Text {
                 text: ChannelsPage.live-known && ChannelsPage.live-hold > 0.02 ? (ChannelsPage.live-hold * 60 - 60).to-fixed(0) : "–";
-                color: ChannelsPage.live-clip ? Theme.red : Theme.legend;
+                color: ChannelsPage.live-clip ? Hardware.red : Hardware.glass-text;
                 font-size: root.small ? 64px : Theme.text-readout;
                 font-weight: Theme.heavy;
                 letter-spacing: Theme.tracking-readout * self.font-size;
@@ -225,7 +225,7 @@ export component LevelBlock inherits VerticalLayout {
 
             Text {
                 text: ChannelsPage.live-known ? @tr("dB, held peak") : @tr("No level");
-                color: Theme.legend-soft;
+                color: Hardware.glass-soft;
                 font-size: Theme.text-body;
                 horizontal-alignment: center;
             }
@@ -239,6 +239,7 @@ export component LevelBlock inherits VerticalLayout {
                 clipping: ChannelsPage.live-clip;
                 known: ChannelsPage.live-known;
                 has-zone: false;
+                on-black: true;
             }
         }
     }

@@ -81,7 +81,7 @@ export component ScrollArea inherits Rectangle {
             width: 5px;
             height: bar.thumb;
             border-radius: Theme.radius-inner;
-            background: handle.has-hover || handle.pressed ? Theme.edge-hover : Theme.key;
+            background: handle.has-hover || handle.pressed ? Theme.scroll-hover : Theme.scroll;
         }
 
         handle := TouchArea {
@@ -210,8 +210,10 @@ export component Fact inherits HorizontalLayout {
 
 /// A well that holds a list, a matrix or a display.
 export component Well inherits Rectangle {
-    background: Theme.well;
+    background: Theme.field;
     border-radius: Theme.radius;
+    border-width: Theme.light ? 1px : 0px;
+    border-color: Theme.line;
     clip: true;
 }
 
@@ -228,7 +230,7 @@ export component ListRow inherits Touchable {
     accessible-description: root.detail;
     height: Theme.row;
     horizontal-stretch: 1;
-    background: root.selected ? Theme.key : root.pressed ? Theme.key-pressed : transparent;
+    background: root.selected ? Theme.plate : root.pressed ? Theme.plate-pressed : transparent;
     HorizontalLayout {
         padding-left: Theme.s3;
         padding-right: Theme.s2;
@@ -240,6 +242,8 @@ export component ListRow inherits Touchable {
                 height: 12px;
                 border-radius: Theme.radius-inner;
                 background: root.mark;
+                border-width: Theme.light ? 1px : 0px;
+                border-color: Theme.gap(root.mark);
             }
         }
         Text {
@@ -278,7 +282,7 @@ export component Lamp inherits HorizontalLayout {
             width: 9px;
             height: 9px;
             border-radius: 5px;
-            background: root.lit ? root.lamp : Theme.well;
+            background: root.lit ? root.lamp : Theme.lamp-unlit;
             border-width: root.lit ? 0px : 1px;
             border-color: Theme.edge;
         }
@@ -296,7 +300,7 @@ export component Lamp inherits HorizontalLayout {
 /// A state written on a small plate, for lists and headers.
 export component Tag inherits VerticalLayout {
     in property <string> text;
-    in property <color> fill: Theme.key;
+    in property <color> fill: Theme.plate;
     alignment: center;
     horizontal-stretch: 0;
     Rectangle {

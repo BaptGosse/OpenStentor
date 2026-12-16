@@ -68,6 +68,7 @@ winresource = { version = "0.1", default-features = false }
 
 [dev-dependencies]
 i-slint-backend-testing = "=1.18.1"
+i-slint-core = { version = "=1.18.1", default-features = false }
 openstentor-ui = { workspace = true, features = ["test-ids"] }
 tempfile = "3"
 

@@ -1,6 +1,6 @@
 import { Theme, Ui, ToastKind, ButtonKind, IconButton, Icons, Tabs, Banner, EmptyState, Dialog } from "../components.slint";
 import { MixesPage } from "mixes/state.slint";
-import { EmergencyLamp } from "mixes/parts.slint";
+import { EmergencyLamp, ListenNotice } from "mixes/parts.slint";
 import { OutputBar, OutputsBody } from "mixes/outputs.slint";
 import { SourceBar, SourcesBody } from "mixes/sources.slint";
 import { CheckTab } from "mixes/check.slint";
@@ -95,6 +95,9 @@ export component MixesView inherits Rectangle {
                     }
                 }
             }
+        }
+        if MixesPage.has-data && root.shown == 0 && MixesPage.listen-count > 0 && MixesPage.listen-kind > 0: ListenNotice {
+            kind: MixesPage.listen-kind;
         }
         if MixesPage.has-data && root.shown == 0: OutputsBody {
             vertical-stretch: 1;

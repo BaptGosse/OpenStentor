@@ -131,7 +131,7 @@ export component WaveGlass inherits Glass {
             viewbox-height: 200;
             fit: fill;
             commands: root.bars;
-            stroke: #5a5a5a;
+            stroke: Hardware.glass-wave-rest;
             stroke-width: root.bar-w;
         }
         if root.bars != "": Rectangle {
@@ -156,7 +156,7 @@ export component WaveGlass inherits Glass {
         if root.bars == "": Rectangle {
             y: root.wave-top + root.wave-height / 2;
             height: 1px;
-            background: Theme.glass-zero;
+            background: Hardware.glass-zero;
         }
         Path {
             width: parent.width;
@@ -210,7 +210,7 @@ export component WaveGlass inherits Glass {
                 glyph: Icons.right;
                 size: 18px;
                 weight: 2.6;
-                tint: Theme.ink;
+                tint: Hardware.key-ink;
             }
         }
         Rectangle {
@@ -226,7 +226,7 @@ export component WaveGlass inherits Glass {
                 glyph: Icons.left;
                 size: 18px;
                 weight: 2.6;
-                tint: Theme.ink;
+                tint: Hardware.key-ink;
             }
         }
         for dot in 2: Rectangle {
@@ -250,6 +250,7 @@ export component WaveGlass inherits Glass {
         }
         if root.grab >= 0: Plate {
             large: true;
+            on-black: true;
             text: PadsPage.position-text(root.grab-value, root.duration);
             x: max(0px, min(parent.width - self.width, root.px(root.grab-value) - self.width / 2));
             y: root.grab == 1 || root.grab == 2 ? root.dot-y + 26px : root.flag-y - self.height - 10px;
@@ -327,27 +328,27 @@ export component WaveGlass inherits Glass {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         border-radius: Theme.radius;
-        background: Theme.glass.with-alpha(0.94);
+        background: Hardware.glass.with-alpha(0.94);
         message := VerticalLayout {
             padding: Theme.s4;
             spacing: Theme.s2;
             alignment: center;
             if root.loading: Text {
                 text: @tr("Reading the sound file…");
-                color: Theme.legend-soft;
+                color: Hardware.glass-soft;
                 font-size: Theme.text-body;
                 horizontal-alignment: center;
             }
             if root.mine && PadsPage.wave-state == 3: Text {
                 text: @tr("The sound file could not be read: {}", PadsPage.wave-detail);
-                color: Theme.red-text;
+                color: Hardware.glass-red;
                 font-size: Theme.text-small;
                 wrap: word-wrap;
                 horizontal-alignment: center;
             }
             if !root.loading: Text {
                 text: @tr("This sound is only on the console. Load it to see its waveform and to cut it by time. The console's controls pause for a few seconds; nothing on it is changed.");
-                color: Theme.legend-soft;
+                color: Hardware.glass-soft;
                 font-size: Theme.text-body;
                 wrap: word-wrap;
                 horizontal-alignment: center;
@@ -365,7 +366,7 @@ export component WaveGlass inherits Glass {
                 alignment: center;
                 Text {
                     text: PadsPage.fetch-text(PadsPage.fetch-stage) + (PadsPage.fetch-detail != "" ? ": " + PadsPage.fetch-detail : "");
-                    color: PadsPage.fetch-stage == 7 ? Theme.red-text : Theme.legend-soft;
+                    color: PadsPage.fetch-stage == 7 ? Hardware.glass-red : Hardware.glass-soft;
                     font-size: Theme.text-small;
                     wrap: word-wrap;
                     vertical-alignment: center;

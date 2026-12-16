@@ -19,6 +19,7 @@ mod demo;
 pub mod moves;
 pub mod options;
 pub mod picker;
+pub mod save;
 pub mod session;
 pub mod sounds;
 
@@ -655,6 +656,25 @@ pub fn wire_transfer(ui: &AppWindow, send: Sender, picker: Option<Picker>) {
     page.on_export_board(move |all| {
         if let Some(ui) = weak.upgrade() {
             boards::export(&ui, &s, all);
+        }
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    page.on_save_sound(move |index, cut| {
+        if let (Some(ui), true) = (weak.upgrade(), valid(&weak, index)) {
+            save::start(&ui, &s, crate::pad_save::Target::Pad(index), cut);
+        }
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    page.on_save_bank(move |cut| {
+        let Some(ui) = weak.upgrade() else { return };
+        if let Ok(bank) = usize::try_from(ui.global::<PadsPage>().get_bank()) {
+            save::start(&ui, &s, crate::pad_save::Target::Bank(bank), cut);
+        }
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    page.on_save_board(move |cut| {
+        if let Some(ui) = weak.upgrade() {
+            save::start(&ui, &s, crate::pad_save::Target::All, cut);
         }
     });
     let (weak, s) = (ui.as_weak(), send.clone());

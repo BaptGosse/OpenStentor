@@ -1,9 +1,9 @@
-import { Hardware, Theme, Ui, Button, ButtonKind, Icon, Icons, Touchable, TextField, TextArea, SearchField, ScrollArea, Fact, Label, Legend, EmptyState, Banner, Dialog, ToastKind } from "../../components.slint";
+import { Theme, Ui, Button, ButtonKind, Icon, Icons, Touchable, TextField, TextArea, SearchField, ScrollArea, Fact, Label, Legend, EmptyState, Banner, Dialog, ToastKind } from "../../components.slint";
 import { ShowsPage, ShowRestore, ShowEntry, ShowKind } from "state.slint";
 import { ShowConsole } from "console.slint";
 
 /// A show of the shelf: the picture of its console, its name and when it was saved. The open one
-/// is ringed in printed white.
+/// is ringed with a printed line.
 component ShowRow inherits Touchable {
     in property <ShowEntry> entry;
     in property <bool> selected;
@@ -14,7 +14,7 @@ component ShowRow inherits Touchable {
     accessible-description: root.entry.date;
     height: root.picture * 1443 / 1626 + 20px;
     border-radius: 8px;
-    background: !root.selected && root.pressed ? Theme.key-pressed.with-alpha(0.5) : !root.selected && root.hovered ? Theme.key.with-alpha(0.35) : transparent;
+    background: !root.selected && root.pressed ? Theme.plate-pressed.with-alpha(0.5) : !root.selected && root.hovered ? Theme.plate.with-alpha(0.35) : transparent;
     HorizontalLayout {
         padding-left: Theme.s3;
         padding-right: Theme.s3;
@@ -65,7 +65,7 @@ component ShowRow inherits Touchable {
 
                 Text {
                     text: @tr("Passwords");
-                    color: Theme.orange;
+                    color: Theme.orange-text;
                     font-size: Theme.text-small;
                     vertical-alignment: center;
                 }
@@ -76,7 +76,7 @@ component ShowRow inherits Touchable {
     if root.selected: Rectangle {
         border-radius: 8px;
         border-width: 2.2px;
-        border-color: Hardware.print;
+        border-color: Theme.print;
     }
 }
 

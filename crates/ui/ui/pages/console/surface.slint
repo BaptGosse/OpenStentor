@@ -28,7 +28,7 @@ component Chassis inherits Rectangle {
         y: 15 * root.u;
         width: 220 * root.u;
         height: 6 * root.u;
-        background: #1a1a1a;
+        background: Hardware.slit;
     }
 
     Path {
@@ -38,7 +38,7 @@ component Chassis inherits Rectangle {
         height: 18 * root.u;
         viewbox-width: 54;
         viewbox-height: 18;
-        fill: @linear-gradient(180deg, #ff6a60 0%, #e02a20 55%, #9c140e 100%);
+        fill: Hardware.red-tab;
         commands: "M0 18 C4 7 14 2 27 1 C40 2 50 7 54 18 Z";
     }
 
@@ -47,7 +47,7 @@ component Chassis inherits Rectangle {
         height: 100%;
         viewbox-width: 1626;
         viewbox-height: 1443;
-        fill: @linear-gradient(180deg, #2b2b2b 0%, #1d1d1d 10%, #1a1a1a 92%, #0b0b0b 98%, #050505 100%);
+        fill: Hardware.side;
         commands: "M77 20 H1552 C1580 20 1594 34 1612 58 C1622 70 1626 80 1626 100 V1366 A77 77 0 0 1 1549 1443 H77 A77 77 0 0 1 0 1366 V100 C0 80 4 70 14 58 C32 34 48 20 77 20 Z";
     }
     Path {
@@ -55,7 +55,7 @@ component Chassis inherits Rectangle {
         height: 100%;
         viewbox-width: 1626;
         viewbox-height: 1443;
-        fill: @linear-gradient(90deg, #1b1b1b 0%, #626262 3%, #868686 5%, #555555 9%, #4a4a4a 22%, #303030 55%, #272727 90%, #2d2d2d 94%, #5c5c5c 96.5%, #1c1c1c 100%);
+        fill: Hardware.slope;
         commands: "M77 22 H1552 C1579 22 1592 35 1610 59 C1620 71 1624 80 1624 100 V150 H2 V100 C2 80 6 71 16 59 C34 35 48 22 77 22 Z";
     }
     Rectangle {
@@ -64,9 +64,9 @@ component Chassis inherits Rectangle {
         width: 1610 * root.u;
         height: 1355 * root.u;
         border-radius: 72 * root.u;
-        background: @linear-gradient(180deg, #353535 0%, #2c2c2c 8%, #313131 100%);
+        background: Hardware.top;
         border-width: max(1px, 2 * root.u);
-        border-color: @linear-gradient(180deg, #202020 0%, #404040 6%, #3c3c3c 90%, #2a2a2a 100%);
+        border-color: Hardware.top-edge;
     }
 
     Path {
@@ -74,8 +74,8 @@ component Chassis inherits Rectangle {
         height: 100%;
         viewbox-width: 1626;
         viewbox-height: 1443;
-        fill: @linear-gradient(135deg, #212121 0%, #282828 40%, #323232 100%);
-        stroke: #131313;
+        fill: Hardware.deck;
+        stroke: Hardware.deck-edge;
         stroke-width: max(1px, 2 * root.u);
         commands: "M19 148 A59 59 0 0 1 78 89 H208 A30 30 0 0 1 238 119 V500 A32 32 0 0 0 270 532 H970 A32 32 0 0 0 1002 500 V119 A30 30 0 0 1 1032 89 H1548 A59 59 0 0 1 1607 148 V1364 A59 59 0 0 1 1548 1423 H78 A59 59 0 0 1 19 1364 Z";
     }
@@ -85,9 +85,9 @@ component Chassis inherits Rectangle {
         width: 746 * root.u;
         height: 434 * root.u;
         border-radius: 24 * root.u;
-        background: @linear-gradient(180deg, #333333 0%, #2b2b2b 9%, #232323 60%, #1a1a1a 94%, #121212 100%);
+        background: Hardware.frame;
         border-width: max(1px, 3 * root.u);
-        border-color: @linear-gradient(180deg, #4a4a4a 0%, #5a5a5a 20%, #3a3a3a 70%, #161616 100%);
+        border-color: Hardware.frame-edge;
     }
 
     Rectangle {
@@ -96,9 +96,9 @@ component Chassis inherits Rectangle {
         width: 714 * root.u;
         height: 388 * root.u;
         border-radius: 11 * root.u;
-        background: #000000;
+        background: Hardware.screen;
         border-width: max(1.5px, 5 * root.u);
-        border-color: @linear-gradient(180deg, #6a6a6a 0%, #444444 12%, #333333 80%, #1c1c1c 100%);
+        border-color: Hardware.bezel-edge;
     }
 
     Rectangle {
@@ -175,6 +175,18 @@ export component ConsoleSurface inherits Rectangle {
     width: (root.duo ? DuoPlan.width : 1626) * root.u;
     height: (root.duo ? DuoPlan.height : 1443) * root.u;
 
+    if Theme.light: Rectangle {
+        x: (root.duo ? 4 : 2) * root.u;
+        y: 60 * root.u;
+        width: parent.width - 2 * self.x;
+        height: parent.height - self.y;
+        border-radius: (root.duo ? 110 : 77) * root.u;
+        background: Hardware.slit;
+        drop-shadow-color: Theme.body-shadow;
+        drop-shadow-blur: 28 * root.u;
+        drop-shadow-offset-y: 16 * root.u;
+    }
+
     if !root.duo: Chassis {
         u: root.u;
         width: 100%;
@@ -190,9 +202,9 @@ export component ConsoleSurface inherits Rectangle {
         cx: 128 * root.u;
         cy: 225 * root.u;
         radius: 15 * root.u;
-        background: Ui.status == Status.connected ? Theme.green : Ui.status == Status.demo ? #8a8a8a : Hardware.unlit;
+        background: Ui.status == Status.connected ? Hardware.green : Ui.status == Status.demo ? Hardware.status : Hardware.unlit;
         border-width: max(1px, 1.5 * root.u);
-        border-color: #101010;
+        border-color: Hardware.status-edge;
     }
 
     if !root.duo: RecordKey {

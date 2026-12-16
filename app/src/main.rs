@@ -235,7 +235,13 @@ impl Caller {
 
     fn call(&mut self, command: &Command) -> Result<Json, ApiError> {
         match self {
-            Caller::Remote { client, console } => client.call_on(console.as_deref(), command),
+            Caller::Remote { client, console } => {
+                if matches!(command, Command::PadSave { .. }) {
+                    let wait = openstentor_app::api::dispatch::PAD_SAVE_TIMEOUT + Duration::from_secs(30);
+                    let _ = client.set_timeout(Some(wait));
+                }
+                client.call_on(console.as_deref(), command)
+            }
             Caller::Direct { local, .. } => local.call(command),
         }
     }
@@ -334,6 +340,7 @@ fn confirmation(command: &Command) -> String {
         }
         Command::ChannelLevel { channel, level } => format!("Channel {channel} level set to {level:.2}."),
         Command::PadPress { bank, pad } => format!("Pad {pad} of bank {bank} pressed."),
+        Command::PadSave { bank, pad, .. } => format!("The sound of pad {pad} of bank {bank} is saved."),
         Command::BankSelect { bank } => format!("Bank {bank} selected."),
         Command::BankStep { .. } => "Bank changed.".into(),
         Command::RecorderStart => "Recording started.".into(),
@@ -423,6 +430,16 @@ fn format_result(command: &Command, value: &Json) -> Result<String, String> {
         ),
         Command::ShowSave { .. } => {
             format!("{}\n", plain(value.get("path").filter(|p| !p.is_null()).unwrap_or(&value["file"])))
+        }
+        Command::PadSave { .. } => {
+            let mut out = String::new();
+            for file in value["files"].as_array().into_iter().flatten() {
+                out.push_str(&format!("{}\n", plain(file)));
+            }
+            for left in value["skipped"].as_array().into_iter().flatten() {
+                out.push_str(&format!("not saved: {}: {}\n", plain(&left["name"]), plain(&left["reason"])));
+            }
+            out
         }
         other => format!("{}\n", confirmation(other)),
     })

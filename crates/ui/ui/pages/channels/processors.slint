@@ -82,7 +82,7 @@ component StageDrawing inherits Rectangle {
     in property <int> stage;
     in property <color> tint;
     in property <bool> off;
-    property <color> ink: root.off ? Theme.legend-off : root.tint;
+    property <color> ink: root.off ? Hardware.glass-off : root.tint;
 
     if root.stage == 0: Rectangle {
         for param[i] in ChannelsPage.section-values[2]: Rectangle {
@@ -92,10 +92,11 @@ component StageDrawing inherits Rectangle {
             height: parent.height - 24px;
             Rectangle {
                 x: 10px;
+                y: 0px;
                 width: 70px;
                 height: parent.height - 50px;
                 border-radius: Theme.radius;
-                background: Hardware.dial-unlit;
+                background: Hardware.bar-unlit;
                 Rectangle {
                     y: parent.height - self.height;
                     height: parent.height * max(0, min(1, param.raw));
@@ -109,7 +110,7 @@ component StageDrawing inherits Rectangle {
                 width: parent.width;
                 height: 24px;
                 text: param.label;
-                color: root.off ? Theme.legend-off : Theme.legend;
+                color: root.off ? Hardware.glass-off : Hardware.glass-text;
                 font-size: Theme.text-body;
                 font-weight: Theme.bold;
                 horizontal-alignment: center;
@@ -121,7 +122,7 @@ component StageDrawing inherits Rectangle {
                 width: parent.width;
                 height: 22px;
                 text: param.value;
-                color: Theme.legend-soft;
+                color: Hardware.glass-soft;
                 font-size: Theme.text-small;
                 horizontal-alignment: center;
                 vertical-alignment: center;
@@ -136,7 +137,7 @@ component StageDrawing inherits Rectangle {
             width: parent.width - 120px;
             height: 3px;
             border-radius: 1.5px;
-            background: Theme.glass-zero;
+            background: Hardware.glass-zero;
             for param in ChannelsPage.section-values[1]: Rectangle {
                 x: (parent.width - self.width) * max(0, min(1, param.raw));
                 y: (parent.height - self.height) / 2;
@@ -153,7 +154,7 @@ component StageDrawing inherits Rectangle {
             width: 40px;
             height: 28px;
             text: @tr("L");
-            color: Theme.legend-soft;
+            color: Hardware.glass-soft;
             font-size: Theme.text-body;
             font-weight: Theme.bold;
             horizontal-alignment: center;
@@ -166,7 +167,7 @@ component StageDrawing inherits Rectangle {
             width: 40px;
             height: 28px;
             text: @tr("R");
-            color: Theme.legend-soft;
+            color: Hardware.glass-soft;
             font-size: Theme.text-body;
             font-weight: Theme.bold;
             horizontal-alignment: center;
@@ -179,7 +180,7 @@ component StageDrawing inherits Rectangle {
             width: parent.width / 2 - 20px;
             height: 28px;
             text: param.label + "  " + param.value;
-            color: Theme.legend;
+            color: Hardware.glass-text;
             font-size: Theme.text-body;
             horizontal-alignment: center;
             vertical-alignment: center;
@@ -204,7 +205,7 @@ component StageDrawing inherits Rectangle {
 
         Text {
             text: root.stage == 6 ? @tr("The Exciter adds brightness above the voice, Big Bottom adds weight below it.") : @tr("Evens out the level of the main output. It is shared by all channels.");
-            color: Theme.legend-soft;
+            color: Hardware.glass-soft;
             font-size: Theme.text-body;
             wrap: word-wrap;
             horizontal-alignment: center;
@@ -224,7 +225,7 @@ component EffectRows inherits ScrollArea {
         label: @tr("{}, shown below", effect.title);
         accessible-checkable: true;
         accessible-checked: i == ChannelsPage.effect-selected;
-        background: i == ChannelsPage.effect-selected ? Theme.sheet : self.hovered ? Theme.glass-line : transparent;
+        background: i == ChannelsPage.effect-selected ? Hardware.glass-plate : self.hovered ? Hardware.glass-hover : transparent;
         clicked => {
             ChannelsPage.effect-selected = i;
         }
@@ -234,7 +235,7 @@ component EffectRows inherits ScrollArea {
             spacing: 10px;
             Text {
                 text: effect.title;
-                color: effect.present ? Theme.legend : Theme.legend-off;
+                color: effect.present ? Hardware.glass-text : Hardware.glass-off;
                 font-size: Theme.text-strong;
                 font-weight: Theme.heavy;
                 vertical-alignment: center;
@@ -244,6 +245,7 @@ component EffectRows inherits ScrollArea {
             VerticalLayout {
                 alignment: center;
                 Switch {
+                    on-black: true;
                     small: true;
                     label: effect.title;
                     text: "";
@@ -256,6 +258,7 @@ component EffectRows inherits ScrollArea {
             }
 
             IconButton {
+                on-black: true;
                 small: true;
                 icon: Icons.refresh;
                 label: @tr("Reset {} to its factory values", effect.title);
@@ -266,6 +269,7 @@ component EffectRows inherits ScrollArea {
             }
 
             IconButton {
+                on-black: true;
                 small: true;
                 icon: Icons.copy;
                 label: @tr("Copy {}", effect.title);
@@ -276,6 +280,7 @@ component EffectRows inherits ScrollArea {
             }
 
             IconButton {
+                on-black: true;
                 small: true;
                 icon: Icons.download;
                 label: @tr("Paste {}", effect.title);
@@ -300,7 +305,7 @@ component StageHeader inherits HorizontalLayout {
     spacing: 12px;
     Text {
         text: root.stage == 9 ? @tr("Effects") : root.info.title;
-        color: Theme.legend;
+        color: Hardware.glass-text;
         font-size: root.narrow ? Theme.text-section-advanced : 24px;
         font-weight: Theme.heavy;
         vertical-alignment: center;
@@ -314,6 +319,7 @@ component StageHeader inherits HorizontalLayout {
     if root.stage != 0 && root.stage != 9 && root.info.has-switch: VerticalLayout {
         alignment: center;
         Switch {
+            on-black: true;
             label: root.info.title;
             text: "";
             checked: root.info.on;
@@ -330,6 +336,7 @@ component StageHeader inherits HorizontalLayout {
     if root.stage != 9: VerticalLayout {
         alignment: center;
         IconButton {
+            on-black: true;
             small: true;
             icon: Icons.refresh;
             label: @tr("Reset {} to its factory values", root.info.title);
@@ -342,6 +349,7 @@ component StageHeader inherits HorizontalLayout {
     if root.stage != 9: VerticalLayout {
         alignment: center;
         IconButton {
+            on-black: true;
             small: true;
             icon: Icons.copy;
             label: @tr("Copy {}", root.info.title);
@@ -354,6 +362,7 @@ component StageHeader inherits HorizontalLayout {
     if root.stage != 9: VerticalLayout {
         alignment: center;
         IconButton {
+            on-black: true;
             small: true;
             icon: Icons.download;
             label: @tr("Paste {}", root.info.title);
@@ -528,7 +537,7 @@ export component AdvancedPanel inherits VerticalLayout {
 
             Rectangle {
                 height: 1px;
-                background: Theme.line;
+                background: Hardware.glass-rule;
             }
 
             StageHeader {

@@ -126,7 +126,10 @@ export const noticeEn: Write = (publisher, held, source) => {
 				title: 'RØDE and RØDECaster',
 				blocks: [
 					{ p: WORDS_EN.independence },
-					{ p: 'The console shown on this site is a product of RØDE Microphones, and its design belongs to them. The project drew it itself, without any logo, to show which hardware the application works with.' }
+					{ p: '**The console and its display.** The RØDECaster Pro II and the RØDECaster Duo are designed and made by RØDE. OpenStentor draws them, without any logo, so that people recognise the RØDE device they control. The display shown is not RØDE’s: the project composed its own. The licence of OpenStentor gives no right over the appearance of these devices.' },
+					{ p: '**Talking to the console.** We wanted to use our own console on Linux. We studied how it communicates, for the sole purpose of making software that is compatible with it.' },
+					{ p: '**What the project contains.** OpenStentor contains no code, picture or sound of RØDE’s application. The names and values that the console uses to communicate are there, because it understands no others.' },
+					{ p: `**Do you hold a right here?** ${mail ? `Write to ${mailto(mail)}` : 'Write to the project ([Writing and reporting](#contact))'} and say which page or which file. We will answer you, and we will remove what must be removed.` }
 				]
 			},
 			{

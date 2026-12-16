@@ -47,7 +47,7 @@ export component ContextMenu inherits Rectangle {
             background: Theme.sheet;
             border-radius: Theme.radius-dialog;
             border-width: 1px;
-            border-color: Theme.line;
+            border-color: Theme.sheet-edge;
             clip: true;
             accessible-role: groupbox;
             box := VerticalLayout {
@@ -67,7 +67,7 @@ export component ContextMenu inherits Rectangle {
                         label: entry.text;
                         tip: !entry.enabled ? entry.reason : "";
                         border-radius: Theme.radius;
-                        background: self.pressed ? Theme.key-pressed : self.hovered ? Theme.key : transparent;
+                        background: self.pressed ? Theme.plate-pressed : self.hovered ? Theme.plate : transparent;
                         clicked => {
                             popup.close();
                             root.chosen(entry.id);

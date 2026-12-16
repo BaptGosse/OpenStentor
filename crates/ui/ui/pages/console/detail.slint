@@ -1,4 +1,4 @@
-import { Theme, Hardware, Ui, Icons, Button, ButtonKind, IconButton, Key, ChannelKey, Switch, Slider, Select, Fader, Meter, Fact, Reading, Legend, Rule, ScrollArea, GainDial } from "../../components.slint";
+import { SoundColours, Theme, Hardware, Ui, Icons, Button, ButtonKind, IconButton, Key, ChannelKey, Switch, Slider, Select, Fader, Meter, Fact, Reading, Legend, Rule, ScrollArea, GainDial } from "../../components.slint";
 import { Strip } from "../../state.slint";
 import { ChannelsPage } from "../channels.slint";
 
@@ -19,12 +19,18 @@ export component ChannelDetail inherits Rectangle {
     callback hand-back();
     callback closed();
     callback opened();
-    property <color> tint: root.strip.has-colour ? root.strip.colour : Theme.legend;
+    property <color> tint: root.strip.has-colour ? root.strip.colour : SoundColours.colourless;
     property <bool> by-hand: !root.is-virtual && !root.can-move;
     property <bool> lying: root.is-virtual || root.can-move;
     property <bool> dial: ChannelsPage.has-input && ChannelsPage.has-preamp && ChannelsPage.gain-known;
     width: 272px;
     background: Theme.cheek;
+    Rectangle {
+        x: 0px;
+        width: 1px;
+        background: Theme.seam;
+    }
+
     accessible-role: groupbox;
     accessible-label: @tr("Details of channel {}", root.strip.label);
     VerticalLayout {
@@ -36,7 +42,7 @@ export component ChannelDetail inherits Rectangle {
             padding-right: 20px;
             spacing: 14px;
             ChannelKey {
-                colour: root.strip.has-colour ? root.strip.colour : Theme.console-key;
+                colour: root.strip.has-colour ? root.strip.colour : Theme.blank-panel-key;
                 text: root.strip.label;
                 text-size: 20px;
                 width: 40px;
@@ -186,7 +192,7 @@ export component ChannelDetail inherits Rectangle {
                         label: @tr("Mute channel {}", root.strip.label);
                         icon: Icons.muted;
                         on: root.strip.muted;
-                        lamp: Theme.console-red-key;
+                        lamp: Hardware.red-lit;
                         clicked => {
                             root.mute-toggled();
                         }
@@ -246,7 +252,7 @@ export component ChannelDetail inherits Rectangle {
                         label-width: 110px;
                         label: @tr("Physical fader");
                         value: Ui.level-text(root.strip.anchor);
-                        value-color: root.strip.detached ? Theme.orange : Theme.legend;
+                        value-color: root.strip.detached ? Theme.orange-text : Theme.legend;
                     }
                     if Ui.advanced: Fact {
                         label-width: 110px;
@@ -290,7 +296,7 @@ export component ChannelDetail inherits Rectangle {
                         accessible-checkable: true;
                         accessible-checked: ChannelsPage.phantom;
                         on: ChannelsPage.phantom;
-                        lamp: Theme.console-red-key;
+                        lamp: Hardware.red-lit;
                         clicked => {
                             if ChannelsPage.phantom {
                                 ChannelsPage.phantom-changed(root.index, false);

@@ -51,9 +51,9 @@ export component DuoChassis inherits Rectangle {
         width: 1434 * root.u;
         height: 1478 * root.u;
         border-radius: 110 * root.u;
-        background: @linear-gradient(180deg, #343434 0%, #303030 4%, #1a1a1a 6%, #151515 50%, #191919 100%);
+        background: Hardware.duo-side;
         border-width: max(1px, 1.5 * root.u);
-        border-color: @linear-gradient(180deg, #7a7a7a 0%, #484848 8%, #3a3a3a 92%, #8a8a8a 100%);
+        border-color: Hardware.duo-side-edge;
     }
 
     for x in [540, 647]: Rectangle {
@@ -62,7 +62,7 @@ export component DuoChassis inherits Rectangle {
         width: 52 * root.u;
         height: max(2px, 4.5 * root.u);
         border-radius: 1.5 * root.u;
-        background: @linear-gradient(180deg, #ffffff 0%, #ececec 60%, #8c8c8c 100%);
+        background: Hardware.duo-tab;
     }
 
     Rectangle {
@@ -70,7 +70,7 @@ export component DuoChassis inherits Rectangle {
         y: 21.5 * root.u;
         width: 90 * root.u;
         height: max(1px, 1.2 * root.u);
-        background: #a82118;
+        background: Hardware.duo-red;
     }
 
     Path {
@@ -80,7 +80,7 @@ export component DuoChassis inherits Rectangle {
         height: 17 * root.u;
         viewbox-width: 54;
         viewbox-height: 18;
-        fill: @linear-gradient(180deg, #ff6a60 0%, #e02a20 55%, #9c140e 100%);
+        fill: Hardware.red-tab;
         commands: "M0 18 C4 7 14 2 27 1 C40 2 50 7 54 18 Z";
     }
 
@@ -90,7 +90,7 @@ export component DuoChassis inherits Rectangle {
         width: 1411 * root.u;
         height: 1460 * root.u;
         border-radius: 100 * root.u;
-        background: @linear-gradient(180deg, #313131 0%, #303030 4%, #222222 4.4%, #222222 5.2%, #262626 5.6%, #242424 100%);
+        background: Hardware.duo-top;
     }
 
     Rectangle {
@@ -100,7 +100,7 @@ export component DuoChassis inherits Rectangle {
         height: 1375 * root.u;
         border-radius: 85 * root.u;
         border-width: max(1px, 1.8 * root.u);
-        border-color: @linear-gradient(180deg, #2c2c2c 0%, #5c5c5c 15%, #5a5a5a 80%, #3a3a3a 100%);
+        border-color: Hardware.duo-top-edge;
     }
 
     Rectangle {
@@ -109,7 +109,7 @@ export component DuoChassis inherits Rectangle {
         width: 1381.5 * root.u;
         height: 1370 * root.u;
         border-radius: 82 * root.u;
-        background: #050505;
+        background: Hardware.duo-groove;
     }
 
     Rectangle {
@@ -118,7 +118,7 @@ export component DuoChassis inherits Rectangle {
         width: 1374.5 * root.u;
         height: 1363 * root.u;
         border-radius: 78 * root.u;
-        background: @linear-gradient(180deg, #262626 0%, #222222 35%, #232323 100%);
+        background: Hardware.duo-deck;
     }
 
     Rectangle {
@@ -127,9 +127,9 @@ export component DuoChassis inherits Rectangle {
         width: 883.5 * root.u;
         height: 525.5 * root.u;
         border-radius: 24 * root.u;
-        background: #151515;
+        background: Hardware.duo-frame;
         border-width: max(1px, 3 * root.u);
-        border-color: @linear-gradient(180deg, #6a6a6a 0%, #4c4c4c 18%, #2e2e2e 70%, #101010 100%);
+        border-color: Hardware.duo-frame-edge;
     }
 
     Rectangle {
@@ -138,9 +138,9 @@ export component DuoChassis inherits Rectangle {
         width: 853 * root.u;
         height: 468 * root.u;
         border-radius: 11 * root.u;
-        background: #202020;
+        background: Hardware.duo-panel;
         border-width: max(1px, 2.5 * root.u);
-        border-color: @linear-gradient(180deg, #6a6a6a 0%, #3c3c3c 20%, #262626 70%, #121212 100%);
+        border-color: Hardware.duo-panel-edge;
     }
 
     Rectangle {
@@ -149,9 +149,9 @@ export component DuoChassis inherits Rectangle {
         width: DuoPlan.glass-w * root.u;
         height: DuoPlan.glass-h * root.u;
         border-radius: 8 * root.u;
-        background: #1d1d1d;
+        background: Hardware.duo-glass;
         border-width: max(1.5px, 4 * root.u);
-        border-color: @linear-gradient(180deg, #6a6a6a 0%, #444444 12%, #333333 80%, #1c1c1c 100%);
+        border-color: Hardware.bezel-edge;
     }
 
     Rectangle {

@@ -35,7 +35,7 @@ use crate::worker::{Command, Link, Update};
 use crate::{
     AppWindow, BoardStep, ChannelsPage, ComputerPage, Connection, ConsoleAlarm, ConsoleTab, Consoles,
     MixesPage, PadConfirm, PadsPage, RecordingsPage, ShowRestore, ShowsPage, StorageQuestion, Theme,
-    ToastKind, Ui, bridge, cli, gui, meters, platform,
+    ToastKind, Ui, bridge, cli, gui, meters, platform, theme,
 };
 
 #[allow(clippy::all)]
@@ -189,6 +189,7 @@ pub struct Desk {
     changing: Cell<bool>,
     /// The desktop asks for less motion.
     still: Cell<bool>,
+    theme: Cell<theme::Choice>,
 }
 
 impl Desk {
@@ -202,6 +203,7 @@ impl Desk {
             glance: Timer::default(),
             changing: Cell::new(false),
             still: Cell::new(false),
+            theme: Cell::default(),
         });
         DESK.set(Rc::downgrade(&desk));
         desk.add_pane()?;
@@ -212,6 +214,8 @@ impl Desk {
         let window = Component::new()?;
         gui::dress(&window);
         window.global::<Theme>().set_reduced_motion(self.still.get());
+        theme::apply(&window, self.theme.get());
+        theme::keep_frame(&window);
         gui::wire_preferences(&window, self.setup.preferences.clone(), self.setup.advanced);
         if let Some((w, h)) = self.setup.size {
             window.window().set_size(slint::LogicalSize::new(w as f32, h as f32));
@@ -278,6 +282,12 @@ impl Desk {
     pub fn set_reduced_motion(&self, reduced: bool) {
         self.still.set(reduced);
         self.each_window(|window| window.global::<Theme>().set_reduced_motion(reduced));
+    }
+
+    /// Light, dark or as the desktop, in every window to come as well.
+    pub fn set_theme(&self, choice: theme::Choice) {
+        self.theme.set(choice);
+        self.each_window(|window| theme::apply(window, choice));
     }
 
     // ---- What happens to the sessions

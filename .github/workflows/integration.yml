@@ -62,27 +62,47 @@ jobs:
       - name: Take pictures in demo mode
         if: ${{ !cancelled() }}
         run: |
-          sudo apt-get install -y libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 xvfb xauth
+          test -x target/fast/openstentor || { echo "nothing was built"; exit 0; }
+          sudo apt-get install -y libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 xvfb
           mkdir -p pictures xdg/config xdg/data xdg/cache
           export XDG_CONFIG_HOME="$PWD/xdg/config" XDG_DATA_HOME="$PWD/xdg/data" XDG_CACHE_HOME="$PWD/xdg/cache"
+          Xvfb :99 -screen 0 1920x2000x24 & xvfb=$!
+          export DISPLAY=:99
+          sleep 2
           shot() {
             name="$1"; shift
-            xvfb-run -a -s "-screen 0 1920x2000x24" timeout 120 target/fast/openstentor --demo "$@" --screenshot "pictures/$name.png" || echo "no picture: $name"
+            timeout 60 target/fast/openstentor "--demo=${MODEL:-pro-ii}" "$@" --screenshot "pictures/$name.png" || echo "no picture: $name"
           }
-          shot gallery-1280 --page=gallery --size=1280x1700
-          shot gallery-900 --page=gallery --size=900x1750
-          shot console-1280 --page=console --size=1280x800
-          shot console-900 --page=console --size=900x600
-          shot channels-1280 --page=channels --size=1280x800
-          shot channels-900 --page=channels --size=900x600
-          shot channels-adv-1280 --page=channels --size=1280x800 --advanced
-          shot pads-1280 --page=pads --size=1280x800
-          shot pads-900 --page=pads --size=900x600
-          shot alone-1280 --size=1280x800
-          shot two-1280 --demo=duo --size=1280x800
-          shot two-900 --demo=duo --size=900x600
-          shot two-duo-shown --demo=duo --console=duo --page=channels --size=1280x800
-          ls -la pictures
+          for theme in light dark; do
+            for page in console channels pads mixes recordings shows computer settings about; do
+              for size in 1280x800 900x600; do
+                name="$theme-$page-${size%%x*}"
+                shot "$name" --theme "$theme" --page="$page" --size="$size"
+                shot "$name-adv" --theme "$theme" --page="$page" --size="$size" --advanced
+              done
+            done
+            shot "$theme-gallery-1280" --theme "$theme" --page=gallery --size=1280x1700
+            shot "$theme-gallery-900" --theme "$theme" --page=gallery --size=900x1750
+            shot "$theme-console-busy" --theme "$theme" --page=console --size=1280x800 --busy
+            shot "$theme-mixes-busy" --theme "$theme" --page=mixes --size=1280x800 --busy
+            shot "$theme-recordings-busy" --theme "$theme" --page=recordings --size=1280x800 --busy
+            MODEL=duo shot "$theme-duo" --theme "$theme" --page=console --size=1280x800 --busy
+            shot "$theme-two-1280" --theme "$theme" --demo=duo --size=1280x800
+            shot "$theme-two-900" --theme "$theme" --demo=duo --size=900x600
+            shot "$theme-two-duo-shown" --theme "$theme" --demo=duo --console=duo --page=channels --size=1280x800
+            shot "$theme-shows-plan" --theme "$theme" --page=shows --size=1280x800 --shows-state plan
+            shot "$theme-shows-result" --theme "$theme" --page=shows --size=1280x800 --shows-state result
+            shot "$theme-computer-tools" --theme "$theme" --page=computer --size=1280x800 --computer-state tools
+            shot "$theme-settings-appearance" --theme "$theme" --page=settings --size=1280x800 --state section=7
+            shot "$theme-settings-remote" --theme "$theme" --page=settings --size=1280x800 --advanced --state section=10
+            shot "$theme-settings-binding" --theme "$theme" --page=settings --size=1280x800 --state section=11 --state editor
+            shot "$theme-settings-report" --theme "$theme" --page=settings --size=1280x800 --state section=14 --state report
+            shot "$theme-settings-search" --theme "$theme" --page=settings --size=1280x800 --state search=night
+          done
+          shot system-console-1280 --theme system --page=console --size=1280x800
+          shot default-channels-1280 --page=channels --size=1280x800
+          kill "$xvfb"
+          ls pictures | wc -l
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:

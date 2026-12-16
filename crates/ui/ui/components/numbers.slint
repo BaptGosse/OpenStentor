@@ -1,4 +1,4 @@
-import { Hardware, Theme } from "../theme.slint";
+import { Hardware, SoundColours, Theme } from "../theme.slint";
 import { FocusRing } from "touch.slint";
 import { IconButton, ButtonKind } from "buttons.slint";
 import { GhostCap, RingKnob, SideCap } from "hardware.slint";
@@ -25,6 +25,8 @@ export component Reading inherits Rectangle {
     in property <color> tint: Theme.legend;
     in property <length> tracking;
     in property <TextHorizontalAlignment> alignment: right;
+    /// Written on a knob or on black glass, which are the same in every theme.
+    in property <bool> on-black;
     /// A large number written on a knob: a line under it says it can be typed, never a box.
     in property <bool> bare;
     out property <string> shown: root.level ? Ui.level-text(root.value) : root.display != "" ? root.display : root.value.to-fixed(root.decimals) + (root.unit == "" ? "" : " " + root.unit);
@@ -35,9 +37,9 @@ export component Reading inherits Rectangle {
     height: Theme.control-small;
     horizontal-stretch: 0;
     border-radius: Theme.radius;
-    background: root.bare ? transparent : root.editing ? Theme.well : touch.has-hover && root.editable ? Theme.key-pressed : transparent;
+    background: root.bare ? transparent : root.editing ? (root.on-black ? Hardware.slot : Theme.field) : touch.has-hover && root.editable ? (root.on-black ? Hardware.reading-hover : Theme.field-hover) : transparent;
     border-width: root.editing && !root.bare ? 1px : 0px;
-    border-color: Theme.legend;
+    border-color: root.on-black ? Hardware.glass-text : Theme.focus;
     forward-focus: scope;
 
     /// Starts typing, as a click does.
@@ -90,7 +92,8 @@ export component Reading inherits Rectangle {
         width: parent.width * 0.4;
         height: max(2px, parent.height * 0.03);
         border-radius: self.height / 2;
-        background: root.editing ? Theme.legend : Theme.legend.with-alpha(0.5);
+        property <color> ink: root.on-black ? Hardware.glass-text : Theme.legend;
+        background: root.editing ? self.ink : self.ink.with-alpha(0.5);
     }
 
     if !root.editing: Text {
@@ -112,9 +115,9 @@ export component Reading inherits Rectangle {
         width: parent.width - self.x - 6px;
         height: 100%;
         single-line: true;
-        color: Theme.legend;
-        selection-background-color: root.bare ? transparent : Theme.legend;
-        selection-foreground-color: root.bare ? Theme.legend : Theme.ink;
+        color: root.on-black ? Hardware.glass-text : Theme.legend;
+        selection-background-color: root.bare ? transparent : root.on-black ? Hardware.glass-text : Theme.selection;
+        selection-foreground-color: root.bare ? self.color : root.on-black ? Hardware.key-ink : Theme.on-selection;
         font-size: root.font-size;
         font-weight: root.font-weight;
         letter-spacing: root.tracking;
@@ -163,7 +166,7 @@ export component NumberField inherits Rectangle {
     min-width: 132px;
     horizontal-stretch: 0;
     border-radius: Theme.radius;
-    background: Theme.well;
+    background: Theme.trough;
     accessible-role: spinbox;
     accessible-label: root.label;
     accessible-value: reading.shown;
@@ -248,7 +251,7 @@ export component Control inherits Rectangle {
     /// The value is a fader position, read in decibels.
     in property <bool> level;
     in property <string> label;
-    in property <color> tint: Theme.legend;
+    in property <color> tint: SoundColours.colourless;
     in property <bool> enabled: true;
     /// Keeps its colours but cannot be moved, for what only the hardware sets.
     in property <bool> read-only;
@@ -434,7 +437,7 @@ export component Slider inherits HorizontalLayout {
     in property <string> unit;
     in property <string> display;
     in property <string> label;
-    in property <color> tint: Theme.legend;
+    in property <color> tint: SoundColours.colourless;
     in property <bool> enabled: true;
     in property <bool> show-reading: true;
     /// A smaller cap, for rows of parameters.
@@ -460,6 +463,7 @@ export component Slider inherits HorizontalLayout {
         property <length> inset: 60 * self.u;
         property <length> run: self.width - 2 * self.inset;
         property <length> mid: 20px;
+        property <bool> plain: root.tint == SoundColours.colourless;
         property <float> origin-fraction: root.maximum <= root.minimum ? 0 : max(0, min(1, (root.origin - root.minimum) / (root.maximum - root.minimum)));
         min-width: 96px;
         height: root.graduations > 0 ? 50px : Theme.control;
@@ -492,7 +496,7 @@ export component Slider inherits HorizontalLayout {
             width: 100%;
             height: 8px;
             border-radius: 4px;
-            background: @linear-gradient(180deg, #101010 0%, #1e1e1e 50%, #4a4a4a 100%);
+            background: control.plain ? Theme.plain-slot : Hardware.slot-lying;
         }
 
         Rectangle {
@@ -502,7 +506,7 @@ export component Slider inherits HorizontalLayout {
             width: self.whole ? control.inset - 2px + control.run * control.fraction : control.run * abs(control.fraction - control.origin-fraction);
             height: 4px;
             border-radius: 2px;
-            background: root.enabled ? root.tint : Theme.legend-off;
+            background: !root.enabled ? Hardware.dead : control.plain ? Theme.plain-fill : root.tint;
         }
 
         for k in root.graduations: Rectangle {
@@ -511,7 +515,7 @@ export component Slider inherits HorizontalLayout {
             y: control.mid + 18px;
             width: self.major ? 2px : 1px;
             height: self.major ? 7px : 4px;
-            background: self.major ? Hardware.print : Hardware.screen-soft;
+            background: self.major ? Theme.print : Theme.print-minor;
         }
 
         SideCap {
@@ -590,7 +594,7 @@ export component Knob inherits VerticalLayout {
     in property <string> unit;
     in property <string> display;
     in property <string> label;
-    in property <color> tint: Theme.legend;
+    in property <color> tint: SoundColours.colourless;
     in property <bool> enabled: true;
     in property <bool> wheel;
     in property <bool> show-text: true;
@@ -709,7 +713,7 @@ export component CapFader inherits Control {
             y: root.top + root.run * k / 10 - self.height / 2;
             width: k == 3 ? 16px : 11px;
             height: k == 0 || k == 3 || k == 10 ? 3.2px : 1.2px;
-            background: root.enabled ? Hardware.print : Theme.glass-zero;
+            background: root.enabled ? Theme.print : Theme.print-off;
         }
     }
 
@@ -719,7 +723,7 @@ export component CapFader inherits Control {
         width: 7px;
         height: root.run + 24px;
         border-radius: 3.5px;
-        background: @linear-gradient(90deg, #3e3e3e 0%, #565656 30%, #4a4a4a 45%, #1e1e1e 70%, #101010 100%);
+        background: Hardware.slot-standing;
     }
 
     @children
@@ -749,7 +753,7 @@ export component CapFader inherits Control {
         height: 120 * root.u + 8px;
         border-radius: 12 * root.u + 4px;
         border-width: 1.5px;
-        border-color: Hardware.print;
+        border-color: Theme.print;
     }
 }
 
@@ -788,7 +792,7 @@ export component Fader inherits Control {
         width: root.slot-width;
         height: root.run + 6px;
         border-radius: self.width / 2;
-        background: Theme.well;
+        background: Hardware.slot;
     }
 
     Rectangle {
@@ -797,7 +801,7 @@ export component Fader inherits Control {
         width: root.slot-width;
         height: root.run * root.fraction + 3px;
         border-radius: self.width / 2;
-        background: root.enabled ? root.tint : Theme.legend-off;
+        background: root.enabled ? root.tint : Hardware.dead;
     }
 
     if root.has-marker: Rectangle {
@@ -814,18 +818,18 @@ export component Fader inherits Control {
         width: root.cap-width;
         height: root.cap-height;
         border-radius: Theme.radius-inner;
-        background: !root.enabled ? Theme.legend-off : Theme.white-key;
+        background: !root.enabled ? Theme.thumb-off : Theme.main-key;
         Rectangle {
             width: parent.width - 8px;
             height: 2px;
-            background: Theme.ink;
+            background: Theme.on-main;
         }
 
         if root.focused: FocusRing { }
     }
 }
 
-/// A level meter over 60 dB, with a held peak and a clip lamp. `scale` prints the dB marks.
+/// A level meter over 60 dB: lamps in a black slot, with a held peak and a clip lamp. `scale` prints the dB marks.
 export component Meter inherits Rectangle {
     in property <float> level;
     in property <float> hold;
@@ -835,7 +839,7 @@ export component Meter inherits Rectangle {
     in property <length> thickness: 8px;
     /// Greyed out, for a muted channel.
     in property <bool> muted;
-    in property <color> track: Theme.well;
+    in property <color> track: Hardware.slot;
     property <length> run: root.horizontal ? bar.width : bar.height;
     min-width: root.horizontal ? 40px : root.thickness + (root.scale ? 26px : 0px);
     min-height: root.horizontal ? root.thickness : 40px;
@@ -848,9 +852,9 @@ export component Meter inherits Rectangle {
         border-radius: Theme.radius-inner;
         background: root.track;
         for zone in [
-            { from: 0.0, to: 0.8, lamp: Theme.green },
-            { from: 0.8, to: 0.95, lamp: Theme.orange },
-            { from: 0.95, to: 1.0, lamp: Theme.red },
+            { from: 0.0, to: 0.8, lamp: Hardware.green },
+            { from: 0.8, to: 0.95, lamp: Hardware.orange },
+            { from: 0.95, to: 1.0, lamp: Hardware.red },
         ]: Rectangle {
             property <float> lit: max(0, min(zone.to, root.level) - zone.from);
             x: root.horizontal ? root.run * zone.from : 0px;
@@ -858,7 +862,7 @@ export component Meter inherits Rectangle {
             width: root.horizontal ? root.run * self.lit : bar.width;
             height: root.horizontal ? bar.height : root.run * self.lit;
             visible: self.lit > 0;
-            background: root.muted ? Theme.legend-off : root.clipping ? Theme.red : zone.lamp;
+            background: root.muted ? Hardware.dead : root.clipping ? Hardware.red : zone.lamp;
         }
 
         if root.hold > 0.01 && !root.muted: Rectangle {
@@ -866,7 +870,7 @@ export component Meter inherits Rectangle {
             y: root.horizontal ? 0px : (root.run - 2px) * (1 - min(1, root.hold));
             width: root.horizontal ? 2px : bar.width;
             height: root.horizontal ? bar.height : 2px;
-            background: Theme.legend;
+            background: Hardware.hold;
         }
     }
 

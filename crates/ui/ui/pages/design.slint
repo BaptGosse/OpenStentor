@@ -1,4 +1,4 @@
-import { Hardware, Theme, Ui, Icons, Key, IconButton, ButtonKind, ChannelKey, Switch, Segmented, Select, Tabs, TextField, SearchField, Slider, Knob, RingKnob, GainDial, CapFader, Cap, SideCap, GhostCap, Glass, CurveView, CurvePoint, FocusRing, Plate, Touchable, ExtraIcons, RecordDial, RecordMode, VoiceMeter } from "../components.slint";
+import { SoundColours, Hardware, Theme, Ui, Icons, Key, IconButton, ButtonKind, ChannelKey, Switch, Segmented, Select, Tabs, TextField, SearchField, Slider, Knob, RingKnob, GainDial, CapFader, Cap, SideCap, GhostCap, Glass, CurveView, CurvePoint, FocusRing, Plate, Touchable, ExtraIcons, RecordDial, RecordMode, VoiceMeter } from "../components.slint";
 import { BridgeChannel } from "../shell/bridge.slint";
 
 component Caption inherits Text {
@@ -37,9 +37,9 @@ component Ringed inherits Rectangle {
 /// Black glass, the channel bar and the plates, in a column of their own.
 component GlassBlock inherits VerticalLayout {
     property <[CurvePoint]> bands: [
-        { x: 0.17, y: 0.62, label: "Low band", value: "Low band, 100 Hz, +3.5 dB", colour: #d43580, enabled: true },
-        { x: 0.5, y: 0.34, label: "Mid band", value: "Mid band, 420 Hz, -3.5 dB", colour: #d43580, enabled: true },
-        { x: 0.86, y: 0.8, label: "High band", value: "High band, 6800 Hz, +5.0 dB", colour: #d43580, enabled: false },
+        { x: 0.17, y: 0.62, label: "Low band", value: "Low band, 100 Hz, +3.5 dB", colour: SoundColours.pink, enabled: true },
+        { x: 0.5, y: 0.34, label: "Mid band", value: "Mid band, 420 Hz, -3.5 dB", colour: SoundColours.pink, enabled: true },
+        { x: 0.86, y: 0.8, label: "High band", value: "High band, 6800 Hz, +5.0 dB", colour: SoundColours.pink, enabled: false },
     ];
     horizontal-stretch: 1;
     spacing: 8px;
@@ -49,7 +49,7 @@ component GlassBlock inherits VerticalLayout {
         height: 236px;
         CurveView {
             label: "Equaliser";
-            tint: #d43580;
+            tint: SoundColours.pink;
             selected: 1;
             background: transparent;
             reading: "420 Hz, -3.5 dB";
@@ -65,7 +65,7 @@ component GlassBlock inherits VerticalLayout {
     }
     Rectangle {
         height: 64px;
-        background: Theme.black;
+        background: Theme.bar;
         HorizontalLayout {
             alignment: start;
             Rectangle {
@@ -74,7 +74,7 @@ component GlassBlock inherits VerticalLayout {
                     selected: true;
                     has-strip: true;
                     shortcut: "F1";
-                    channel: { label: "1", source: "Input 1", colour: #d43580, has-colour: true };
+                    channel: { label: "1", source: "Input 1", colour: SoundColours.pink, has-colour: true };
                     strip: { meter: 0.72, meter-hold: 0.8, muted: false };
                 }
             }
@@ -84,7 +84,7 @@ component GlassBlock inherits VerticalLayout {
                 BridgeChannel {
                     has-strip: true;
                     shortcut: "F2";
-                    channel: { label: "2", source: "Music", colour: #ffe600, has-colour: true };
+                    channel: { label: "2", source: "Music", colour: SoundColours.yellow, has-colour: true };
                     strip: { meter: 0.5, meter-hold: 0.6, muted: true };
                 }
             }
@@ -95,7 +95,7 @@ component GlassBlock inherits VerticalLayout {
                     min-width: 0px;
                     has-strip: true;
                     shortcut: "F3";
-                    channel: { label: "3", source: "Input 3", colour: #00c0e0, has-colour: true };
+                    channel: { label: "3", source: "Input 3", colour: SoundColours.cyan, has-colour: true };
                     strip: { meter: 0.9, meter-hold: 0.97, meter-clip: true, muted: false };
                 }
             }
@@ -137,7 +137,7 @@ export component DesignScreens inherits VerticalLayout {
                 Key { text: "Play"; white: true; }
             }
             Line {
-                Key { text: "48 V on"; tone: Theme.red-key; }
+                Key { text: "48 V on"; tone: Hardware.red-key; }
                 Key { text: "Not now"; flat: true; }
             }
             Caption { text: "Hover, pressed, focus"; }
@@ -176,13 +176,13 @@ export component DesignScreens inherits VerticalLayout {
                 alignment: start;
                 padding-left: 6px;
                 padding-top: 6px;
-                ChannelKey { colour: #d43580; text: "1"; }
-                ChannelKey { colour: #ffe600; text: "2"; selected: true; }
-                ChannelKey { colour: #00c0e0; text: "3"; cut: true; }
+                ChannelKey { colour: SoundColours.pink; text: "1"; }
+                ChannelKey { colour: SoundColours.yellow; text: "2"; selected: true; }
+                ChannelKey { colour: SoundColours.cyan; text: "3"; cut: true; }
                 VerticalLayout {
                     alignment: start;
                     padding-top: 12px;
-                    ChannelKey { colour: #9b59d0; text: "V1"; small: true; width: 30px; height: 24px; text-size: Theme.text-small; }
+                    ChannelKey { colour: SoundColours.purple; text: "V1"; small: true; width: 30px; height: 24px; text-size: Theme.text-small; }
                 }
             }
         }
@@ -213,8 +213,8 @@ export component DesignScreens inherits VerticalLayout {
             SearchField { text: "night"; }
             SearchField { large: true; text: "bright"; }
             TextField { label: "Name"; text: "Applause"; }
-            Slider { value: root.slide; has-default: true; default-value: 0.5; label: "Brightness"; display: round(root.slide * 100) + " %"; tint: #d43580; graduations: 11; moved(v) => { root.slide = v; } }
-            Slider { value: root.tone; minimum: -12; maximum: 12; origin: 0; decimals: 1; unit: "dB"; label: "Tone"; tint: #00c0e0; small: true; moved(v) => { root.tone = v; } }
+            Slider { value: root.slide; has-default: true; default-value: 0.5; label: "Brightness"; display: round(root.slide * 100) + " %"; tint: SoundColours.pink; graduations: 11; moved(v) => { root.slide = v; } }
+            Slider { value: root.tone; minimum: -12; maximum: 12; origin: 0; decimals: 1; unit: "dB"; label: "Tone"; tint: SoundColours.cyan; small: true; moved(v) => { root.tone = v; } }
             Slider { value: 0.4; display: "40 %"; enabled: false; label: "Off"; }
         }
 
@@ -255,7 +255,7 @@ export component DesignScreens inherits VerticalLayout {
                     alignment: start;
                     GhostCap { u: 0.43px; }
                 }
-                CapFader { value: root.slide; ghost: false; width: 66px; height: 260px; label: "Level"; tint: #d43580; moved(v) => { root.slide = v; } }
+                CapFader { value: root.slide; ghost: false; width: 66px; height: 260px; label: "Level"; tint: SoundColours.pink; moved(v) => { root.slide = v; } }
                 CapFader { value: 0.3; ghost: true; width: 66px; height: 260px; label: "Follows"; }
                 CapFader { value: 0.6; enabled: false; width: 66px; height: 260px; label: "Off"; }
             }
@@ -264,10 +264,10 @@ export component DesignScreens inherits VerticalLayout {
                 height: 150px;
                 alignment: start;
                 spacing: 6px;
-                RingKnob { u: 0.8px; tint: #d43580; end: 0.6; pointer: 0.6; }
-                RingKnob { u: 0.8px; tint: #00c0e0; end: 0.72; pointer: 0.72; over: true; }
-                RingKnob { u: 0.8px; tint: #ffe600; start: 0.5; end: 0.8; pointer: 0.8; }
-                RingKnob { u: 0.8px; tint: #d43580; end: 0.45; pointer: 0.45; enabled: false; }
+                RingKnob { u: 0.8px; tint: SoundColours.pink; end: 0.6; pointer: 0.6; }
+                RingKnob { u: 0.8px; tint: SoundColours.cyan; end: 0.72; pointer: 0.72; over: true; }
+                RingKnob { u: 0.8px; tint: SoundColours.yellow; start: 0.5; end: 0.8; pointer: 0.8; }
+                RingKnob { u: 0.8px; tint: SoundColours.pink; end: 0.45; pointer: 0.45; enabled: false; }
             }
         }
 
@@ -280,16 +280,16 @@ export component DesignScreens inherits VerticalLayout {
             HorizontalLayout {
                 spacing: 0px;
                 alignment: start;
-                GainDial { zoom: root.dial-zoom; show-scale: true; scale-size: 13px; value: root.gain; tint: #d43580; has-default: true; default-value: 30; meter: 0.5; meter-hold: 0.55; moved(v) => { root.gain = v; } }
-                GainDial { zoom: root.dial-zoom; show-scale: true; scale-size: 13px; value: root.gain; tint: #00c0e0; meter: 0.78; meter-hold: 0.8; moved(v) => { root.gain = v; } }
-                GainDial { zoom: root.dial-zoom; show-scale: true; scale-size: 13px; value: 52; tint: #ffe600; meter: 0.9; meter-hold: 0.92; }
+                GainDial { zoom: root.dial-zoom; show-scale: true; scale-size: 13px; value: root.gain; tint: SoundColours.pink; has-default: true; default-value: 30; meter: 0.5; meter-hold: 0.55; moved(v) => { root.gain = v; } }
+                GainDial { zoom: root.dial-zoom; show-scale: true; scale-size: 13px; value: root.gain; tint: SoundColours.cyan; meter: 0.78; meter-hold: 0.8; moved(v) => { root.gain = v; } }
+                GainDial { zoom: root.dial-zoom; show-scale: true; scale-size: 13px; value: 52; tint: SoundColours.yellow; meter: 0.9; meter-hold: 0.92; }
             }
             HorizontalLayout {
                 spacing: 0px;
                 alignment: start;
-                GainDial { zoom: root.dial-zoom; show-scale: true; scale-size: 13px; value: 61; tint: #9b59d0; meter: 1; meter-hold: 1; meter-clip: true; }
-                GainDial { zoom: root.dial-zoom; show-scale: true; scale-size: 13px; value: 12; tint: #4dd4ac; meter-known: false; }
-                GainDial { zoom: root.dial-zoom * 1.1; value: 39; tint: #d43580; meter: 0.78; meter-hold: 0.8; }
+                GainDial { zoom: root.dial-zoom; show-scale: true; scale-size: 13px; value: 61; tint: SoundColours.purple; meter: 1; meter-hold: 1; meter-clip: true; }
+                GainDial { zoom: root.dial-zoom; show-scale: true; scale-size: 13px; value: 12; tint: SoundColours.mint; meter-known: false; }
+                GainDial { zoom: root.dial-zoom * 1.1; value: 39; tint: SoundColours.pink; meter: 0.78; meter-hold: 0.8; }
             }
             Caption { text: "Record dial: at rest, recording, paused, copying. The Voice, whole and as the main mix speaks."; wrap: word-wrap; }
             HorizontalLayout {

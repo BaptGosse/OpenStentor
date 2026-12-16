@@ -114,6 +114,9 @@ export global SettingsPage {
 
 /// Settings of OpenStentor itself.
 export global PrefsPage {
+    /// 0 follows the system, 1 is light, 2 is dark.
+    in property <int> theme;
+    in property <[string]> theme-choices;
     in property <int> language;
     in property <[string]> language-choices;
     in property <bool> auto-backup;
@@ -184,6 +187,7 @@ export global PrefsPage {
     /// File with the notices of the third-party code, empty when it is not where a package puts it.
     in property <string> notices;
 
+    callback theme-selected(int);
     callback language-selected(int);
     callback auto-backup-toggled(bool);
     callback backups-kept-changed(int);

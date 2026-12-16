@@ -1,4 +1,4 @@
-import { Hardware, Theme, Ui, Button, ButtonKind, Icon, Icons, Checkbox, Segmented, Switch, KeyFace, LitKey, Lamp, Label, Legend, Note } from "../../components.slint";
+import { Theme, Ui, Button, ButtonKind, Icon, Icons, Checkbox, Segmented, Switch, KeyFace, LitKey, Lamp, Label, Legend, Note } from "../../components.slint";
 import { ShowRestore, RestoreStage, RestoreStageState, RestoreRisk, RestoreHand } from "state.slint";
 
 export global Words {
@@ -21,7 +21,7 @@ export global Words {
     }
 }
 
-/// The main key of a page, at its bottom right: white, with its words large enough to read at
+/// The main key of a page, at its bottom right, with its words large enough to read at
 /// arm's length.
 export component MainKey inherits LitKey {
     in property <string> text;
@@ -29,8 +29,8 @@ export component MainKey inherits LitKey {
     corner: Theme.radius + 1px;
     bevel: 1.5px;
     inset: 1.5px;
-    face: root.enabled ? Theme.white-key : Theme.key;
-    heart: root.enabled ? 0.5 : 0;
+    face: root.enabled ? Theme.main-key : Theme.key-disabled;
+    heart: root.enabled ? Theme.main-heart : 0;
     label: root.text;
     width: max(222px, words.preferred-width + 56px);
     height: 56px;
@@ -39,7 +39,7 @@ export component MainKey inherits LitKey {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         text: root.text;
-        color: root.enabled ? Theme.ink : Theme.legend-off;
+        color: root.enabled ? Theme.on-main : Theme.legend-off;
         font-size: 19px;
         font-weight: Theme.heavy;
         horizontal-alignment: center;
@@ -52,7 +52,7 @@ export component Chip inherits Rectangle {
     in property <string> text;
     in property <color> colour;
     in property <bool> has-colour: true;
-    property <color> face: root.has-colour ? root.colour : Theme.key;
+    property <color> face: root.has-colour ? root.colour : Theme.blank-key;
     width: max(30px, words.preferred-width + 16px);
     height: 28px;
     horizontal-stretch: 0;
@@ -101,7 +101,7 @@ export component StageRow inherits HorizontalLayout {
 
     state := Label {
         horizontal-stretch: 1;
-        color: root.caution ? Theme.orange : Theme.legend-soft;
+        color: root.caution ? Theme.orange-text : Theme.legend-soft;
         wrap: word-wrap;
         text: root.entry.state == RestoreStageState.waiting ? (ShowRestore.finished ? @tr("Not started") : @tr("Waiting"))
             : root.entry.state == RestoreStageState.writing ? (ShowRestore.paused ? @tr("Paused") : @tr("Writing"))

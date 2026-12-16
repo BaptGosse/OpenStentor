@@ -83,9 +83,10 @@ component PadKey inherits Rectangle {
 
         key := LitKey {
             u: root.u;
+            on-black: true;
             width: 100%;
             height: 100%;
-            face: !root.pad.assigned ? Hardware.unlit : root.pad.active ? root.pad.colour.mix(#ffffff, 0.55) : root.pad.colour;
+            face: !root.pad.assigned ? Hardware.unlit : root.pad.active ? root.pad.colour.mix(Hardware.white, 0.55) : root.pad.colour;
             heart: root.pad.active ? 0.6 : 0;
             rim: root.pad.assigned ? 0.2 : 0.04;
             label: @tr("Pad {}", root.index + 1);
@@ -146,7 +147,8 @@ component BankKey inherits LitKey {
     in property <bool> tall;
     width: 88 * root.u;
     height: (root.tall ? 60 : 51) * root.u;
-    face: #d2d2d2;
+    face: Hardware.bank-key;
+    on-black: true;
     heart: 0.6;
     label: root.forward ? @tr("Next bank") : @tr("Previous bank");
     Icon {

@@ -125,7 +125,7 @@ fn main() {
     std::fs::write(out.join("ring_bars.slint"), ring_bars()).expect("the ring bars must be written");
     let test_ids = std::env::var_os("CARGO_FEATURE_TEST_IDS").is_some();
     let config = slint_build::CompilerConfiguration::new()
-        .with_style("fluent-dark".into())
+        .with_style("fluent".into())
         .with_debug_info(test_ids)
         .with_include_paths(vec![out]);
     slint_build::compile_with_config("ui/app.slint", config).expect("the Slint interface must compile");

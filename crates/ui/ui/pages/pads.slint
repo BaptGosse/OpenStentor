@@ -32,6 +32,7 @@ export component PadsView inherits Rectangle {
     property <bool> sound-open: root.selected-index >= 0 && root.selected-pad.present && root.selected-pad.kind == 1;
     property <bool> other-open: root.selected-index >= 0 && root.selected-pad.present && root.selected-pad.kind > 1;
     property <bool> empty-open: root.selected-index >= 0 && !(root.selected-pad.present && root.selected-pad.kind != 0);
+    property <bool> sound-copied: PadsPage.wave-pad == root.selected-index && PadsPage.wave-state == 2;
     changed selected-index => { root.colour-open = false; }
     changed height => { root.room-height = root.height; }
     init => {
@@ -187,8 +188,12 @@ export component PadsView inherits Rectangle {
                                 horizontal-stretch: 1;
                             }
                             PadActions {
+                                can-save: !PadsPage.library-open && root.sound-open && root.selected-pad.file-path != "";
                                 board-pressed(x, y) => {
-                                    board-menu.open(min(x - root.absolute-position.x, root.width - 248px), y - root.absolute-position.y);
+                                    board-menu.open(min(x - root.absolute-position.x, root.width - 336px), y - root.absolute-position.y);
+                                }
+                                save-pressed(x, y) => {
+                                    save-menu.open(min(x - root.absolute-position.x, root.width - 336px), y - root.absolute-position.y);
                                 }
                             }
                         }
@@ -242,7 +247,7 @@ export component PadsView inherits Rectangle {
                         background: Theme.sheet;
                         border-radius: Theme.radius-dialog;
                         border-width: 1px;
-                        border-color: Theme.line;
+                        border-color: Theme.sheet-edge;
                         accessible-role: groupbox;
                         accessible-label: @tr("Pad colour");
                         palette-box := VerticalLayout {
@@ -342,9 +347,42 @@ export component PadsView inherits Rectangle {
         }
     }
 
+    save-menu := ContextMenu {
+        x: 0px;
+        y: 0px;
+        menu-width: 320px;
+        entries: [
+            { id: 0, text: @tr("Whole sound"), glyph: Icons.download, enabled: !PadsPage.session-active, reason: @tr("Wait for the current transfer to end.") },
+            { id: 1, text: @tr("Cut at its limits"), glyph: Icons.download, enabled: !PadsPage.session-active, reason: @tr("Wait for the current transfer to end.") },
+        ];
+        chosen(id) => { PadsPage.save-sound(root.selected-index, id == 1); }
+        VerticalLayout {
+            padding-left: Theme.s3;
+            padding-right: Theme.s3;
+            padding-top: Theme.s2;
+            padding-bottom: Theme.s2;
+            spacing: Theme.s1;
+            Rectangle {
+                height: 1px;
+                background: Theme.line;
+            }
+            Text {
+                text: @tr("Fades, gain and speed are not applied.");
+                color: Theme.legend-soft;
+                font-size: Theme.text-small;
+            }
+            if !root.sound-copied: Text {
+                text: @tr("Reading it pauses the console's controls.");
+                color: Theme.legend-soft;
+                font-size: Theme.text-small;
+            }
+        }
+    }
+
     board-menu := ContextMenu {
         x: 0px;
         y: 0px;
+        menu-width: 320px;
         entries: [
             { id: 0, text: @tr("Export this bank…"), glyph: Icons.download, enabled: true },
             { id: 1, text: @tr("Export the whole board…"), glyph: Icons.download, enabled: true },
@@ -356,6 +394,89 @@ export component PadsView inherits Rectangle {
             if id == 1 { PadsPage.export-board(true); }
             if id == 2 { PadsPage.import-board(); }
             if id == 3 { PadsPage.list-unused(); }
+        }
+        VerticalLayout {
+            padding-left: Theme.s3;
+            padding-right: Theme.s3;
+            padding-top: Theme.s2;
+            padding-bottom: Theme.s2;
+            spacing: Theme.s2;
+            Rectangle {
+                height: 1px;
+                background: Theme.line;
+            }
+            Legend {
+                text: @tr("Save the sounds to this computer");
+            }
+            HorizontalLayout {
+                spacing: Theme.s2;
+                Text {
+                    text: @tr("This bank");
+                    color: Theme.legend;
+                    font-size: Theme.text-body;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                Button {
+                    small: true;
+                    text: @tr("Whole");
+                    label: @tr("Save the sounds of this bank, whole");
+                    tip: @tr("Every sound of this bank as the console holds it.");
+                    enabled: !PadsPage.session-active;
+                    clicked => {
+                        board-menu.close();
+                        PadsPage.save-bank(false);
+                    }
+                }
+                Button {
+                    small: true;
+                    text: @tr("Cut");
+                    label: @tr("Save the sounds of this bank, cut at their limits");
+                    tip: @tr("Every sound of this bank, cut at the start and the stop of its pad.");
+                    enabled: !PadsPage.session-active;
+                    clicked => {
+                        board-menu.close();
+                        PadsPage.save-bank(true);
+                    }
+                }
+            }
+            HorizontalLayout {
+                spacing: Theme.s2;
+                Text {
+                    text: @tr("The whole board");
+                    color: Theme.legend;
+                    font-size: Theme.text-body;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                Button {
+                    small: true;
+                    text: @tr("Whole");
+                    label: @tr("Save every sound of the board, whole");
+                    tip: @tr("Every sound of the board as the console holds it.");
+                    enabled: !PadsPage.session-active;
+                    clicked => {
+                        board-menu.close();
+                        PadsPage.save-board(false);
+                    }
+                }
+                Button {
+                    small: true;
+                    text: @tr("Cut");
+                    label: @tr("Save every sound of the board, cut at their limits");
+                    tip: @tr("Every sound of the board, cut at the start and the stop of its pad.");
+                    enabled: !PadsPage.session-active;
+                    clicked => {
+                        board-menu.close();
+                        PadsPage.save-board(true);
+                    }
+                }
+            }
+            Text {
+                text: @tr("Fades, gain and speed are not applied.");
+                color: Theme.legend-soft;
+                font-size: Theme.text-small;
+            }
         }
     }
 

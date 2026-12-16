@@ -11,6 +11,7 @@ pub enum Section {
     Calls,
     Sync,
     Firmware,
+    Appearance,
     General,
     Background,
     Remote,
@@ -22,7 +23,7 @@ pub enum Section {
 }
 
 impl Section {
-    pub const ALL: [Section; 15] = [
+    pub const ALL: [Section; 16] = [
         Section::Screen,
         Section::Behaviour,
         Section::Storage,
@@ -30,6 +31,7 @@ impl Section {
         Section::Calls,
         Section::Sync,
         Section::Firmware,
+        Section::Appearance,
         Section::General,
         Section::Background,
         Section::Remote,
@@ -49,6 +51,7 @@ impl Section {
             Section::Calls => "Calls",
             Section::Sync => "RØDECaster Sync",
             Section::Firmware => "Firmware",
+            Section::Appearance => "Appearance and language",
             Section::General => "General",
             Section::Background => "Background",
             Section::Remote => "Remote control",
@@ -112,8 +115,14 @@ pub const ENTRIES: &[Entry] = &[
     entry("sync", "RØDECaster Sync", "video paired", Section::Sync),
     entry("firmware", "Firmware version", "update installed latest", Section::Firmware),
     entry("updater", "Firmware update", "rode central install", Section::Firmware),
-    entry("interface-mode", "Interface mode", "simple advanced", Section::General),
-    entry("app-language", "Language of OpenStentor", "english french system", Section::General),
+    entry(
+        "app-theme",
+        "Theme of OpenStentor",
+        "light dark white black night appearance colour system",
+        Section::Appearance,
+    ),
+    entry("app-language", "Language of OpenStentor", "english french system", Section::Appearance),
+    entry("interface-mode", "Interface mode", "simple advanced", Section::Appearance),
     entry("auto-backup", "Automatic backups", "show save connect", Section::General),
     entry("backups-kept", "Backups kept", "history trash", Section::General),
     entry("folders", "Folders", "data config cache shows open", Section::General),
@@ -205,7 +214,7 @@ mod tests {
         for (i, s) in Section::ALL.iter().enumerate() {
             assert_eq!(*s as usize, i);
         }
-        assert!(Section::Firmware.is_console() && !Section::General.is_console());
+        assert!(Section::Firmware.is_console() && !Section::Appearance.is_console());
         assert!(Section::ALL.iter().all(|s| ENTRIES.iter().any(|e| e.section == *s)));
     }
 
@@ -221,6 +230,7 @@ mod tests {
         assert!(keys("zzzz").is_empty());
         assert!(keys("   ").is_empty());
         assert!(keys("obs").contains(&"websocket"));
+        assert_eq!(keys("dark theme").first(), Some(&"app-theme"));
     }
 
     #[test]

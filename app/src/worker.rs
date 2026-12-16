@@ -193,6 +193,8 @@ pub enum Command {
         path: PathBuf,
         options: ImportOptions,
     },
+    /// Saves the sound of a pad, of a bank or of the board to this computer.
+    SavePadSounds(crate::pad_save::Request),
     CancelTransfer,
     /// The user answered [`StorageLent::question`]: unmount the console's storage and give it
     /// back. `even_if_mounted` skips the check that nothing uses it here.
@@ -664,6 +666,9 @@ fn serve_loop<T: Transport>(
                 }
                 Ok(Command::ExportBoard { id, scope, destination }) => {
                     transfers.export_board(backend, id, scope, destination, ctx, storage, notify)
+                }
+                Ok(Command::SavePadSounds(request)) => {
+                    transfers.save_pad_sounds(backend, request, ctx, storage, notify)
                 }
                 Ok(Command::PreviewBoard { id, path, options }) => {
                     Transfers::preview_board(backend, id, &path, &options, notify)

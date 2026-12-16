@@ -10,7 +10,7 @@ export component Combo inherits Rectangle {
         height: 100%;
         viewbox-width: 132;
         viewbox-height: 20;
-        fill: @linear-gradient(180deg, #4e4e4e 0%, #2a2a2a 50%, #161616 100%);
+        fill: Hardware.socket;
         commands: "M0 20 V16 L14 12 H104 L110 16 V20 Z";
     }
 
@@ -19,7 +19,7 @@ export component Combo inherits Rectangle {
         height: 100%;
         viewbox-width: 132;
         viewbox-height: 20;
-        fill: @linear-gradient(180deg, #747474 0%, #3a3a3a 35%, #1c1c1c 100%);
+        fill: Hardware.socket-lid;
         commands: "M16 15 L20 6 Q54 -2 92 5 L98 15 Z";
     }
 
@@ -29,9 +29,9 @@ export component Combo inherits Rectangle {
         width: 22 * root.u;
         height: 8 * root.u;
         border-radius: 2 * root.u;
-        background: #141414;
+        background: Hardware.socket-latch;
         border-width: max(1px, 1 * root.u);
-        border-color: #5e5e5e;
+        border-color: Hardware.socket-latch-edge;
     }
 
     Rectangle {
@@ -40,7 +40,7 @@ export component Combo inherits Rectangle {
         width: 20 * root.u;
         height: 8 * root.u;
         border-radius: 3 * root.u;
-        background: @linear-gradient(90deg, #8a8a8a 0%, #e6e6e6 45%, #6a6a6a 100%);
+        background: Hardware.socket-pin;
     }
 }
 

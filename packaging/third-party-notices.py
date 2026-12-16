@@ -32,18 +32,18 @@ EXCEPTIONS = {
 
 # What is in the programs without being a crate.
 OTHERS = [
-    (
-        "rodecaster-protocol, followed by the USB framing",
-        "MIT",
-        "https://github.com/Yeradon/rodecaster-protocol",
-        TEXTS / "rodecaster-protocol.txt",
-    ),
     ("Rust standard library", "MIT OR Apache-2.0", "https://github.com/rust-lang/rust", TEXTS / "rust.txt"),
     (
         "Radio Canada, the typeface",
         "OFL-1.1",
         "https://github.com/cbcrc/radiocanadafonts",
         ROOT / "crates" / "ui" / "ui" / "fonts" / "OFL.txt",
+    ),
+    (
+        "rodecaster-protocol, followed by the USB framing",
+        "MIT",
+        "https://github.com/Yeradon/rodecaster-protocol",
+        TEXTS / "rodecaster-protocol.txt",
     ),
 ]
 

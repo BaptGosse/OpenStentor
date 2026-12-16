@@ -35,7 +35,7 @@ component ConsoleRow inherits Touchable {
     accessible-item-selected: root.here;
     height: Ui.compact ? 44px : box.preferred-height;
     border-radius: Theme.radius;
-    background: root.here ? Theme.key : root.hovered ? Theme.key.with-alpha(0.5) : transparent;
+    background: root.here ? Theme.plate : root.hovered ? Theme.plate.with-alpha(0.5) : transparent;
     secondary-clicked => {
         root.more();
     }

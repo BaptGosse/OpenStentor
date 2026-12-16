@@ -1,4 +1,4 @@
-import { Theme, Icon, Icons, Glyph, Touchable, FocusRing, Control } from "../../components.slint";
+import { Hardware, SoundColours, Theme, Icon, Icons, Glyph, Touchable, FocusRing, Control } from "../../components.slint";
 
 /// The icon of an application from the icon theme, or its first letter.
 export component AppIcon inherits Rectangle {
@@ -6,7 +6,7 @@ export component AppIcon inherits Rectangle {
     in property <bool> has-icon;
     in property <string> letter;
     in property <length> size: 22px;
-    in property <color> plate: Theme.well;
+    in property <color> plate: Theme.trough;
     width: root.size;
     height: root.size;
     border-radius: Theme.radius;
@@ -29,7 +29,7 @@ export component AppIcon inherits Rectangle {
 
 /// A thin level control for crowded places: the whole range, no reading.
 export component LineSlider inherits Control {
-    in property <color> fill: Theme.legend;
+    in property <color> fill: SoundColours.colourless;
     height: 22px;
     min-width: 28px;
     travel: max(1px, self.width - 10px);
@@ -40,7 +40,7 @@ export component LineSlider inherits Control {
         width: 100%;
         height: 4px;
         border-radius: Theme.radius-inner;
-        background: Theme.well;
+        background: Hardware.slot;
     }
 
     Rectangle {
@@ -49,7 +49,7 @@ export component LineSlider inherits Control {
         width: 5px + (parent.width - 10px) * root.fraction;
         height: 4px;
         border-radius: Theme.radius-inner;
-        background: root.enabled ? root.fill : Theme.legend-off;
+        background: root.enabled ? root.fill : Hardware.dead;
     }
 
     Rectangle {
@@ -58,7 +58,7 @@ export component LineSlider inherits Control {
         width: 10px;
         height: parent.height - 6px;
         border-radius: Theme.radius-inner;
-        background: !root.enabled ? Theme.legend-off : root.dragging ? Theme.white-key-hover : Theme.white-key;
+        background: !root.enabled ? Theme.thumb-off : root.dragging ? Theme.main-key-hover : Theme.main-key;
         if root.focused: FocusRing { }
     }
 }
@@ -67,7 +67,7 @@ export component LineSlider inherits Control {
 export component MiniKey inherits Touchable {
     in property <Glyph> icon;
     in property <bool> on;
-    in property <color> lamp: Theme.red-key;
+    in property <color> lamp: Hardware.red-key;
     width: 26px;
     height: 24px;
     border-radius: Theme.radius;
@@ -92,7 +92,7 @@ export component MenuRow inherits Touchable {
     height: 30px;
     horizontal-stretch: 1;
     border-radius: Theme.radius-inner;
-    background: root.pressed ? Theme.key-pressed : root.cursor || root.hovered ? Theme.key : transparent;
+    background: root.pressed ? Theme.plate-pressed : root.cursor || root.hovered ? Theme.plate : transparent;
     label: root.text;
     accessible-role: AccessibleRole.list-item;
     accessible-description: root.detail;
@@ -108,8 +108,8 @@ export component MenuRow inherits Touchable {
                 height: 12px;
                 border-radius: Theme.radius-inner;
                 background: root.has-mark ? root.mark : transparent;
-                border-width: root.has-mark ? 0px : 1px;
-                border-color: Theme.edge;
+                border-width: root.has-mark && !Theme.light ? 0px : 1px;
+                border-color: root.has-mark ? Theme.gap(root.mark) : Theme.edge;
             }
         }
 
@@ -157,6 +157,8 @@ export component SourcePicker inherits Touchable {
     horizontal-stretch: 1;
     border-radius: Theme.radius;
     background: root.enabled ? (root.pressed ? Theme.key-pressed : root.hovered ? Theme.key-hover : Theme.key) : Theme.key.with-alpha(0.5);
+    border-width: Theme.light ? 1px : 0px;
+    border-color: root.enabled ? Theme.edge : Theme.line;
     accessible-role: combobox;
     accessible-value: root.current >= 0 && root.current < root.names.length ? root.names[root.current] : root.placeholder;
     accessible-expandable: true;
@@ -203,7 +205,7 @@ export component SourcePicker inherits Touchable {
         height: min(300px, 8px + root.names.length * 44px);
         close-policy: close-on-click-outside;
         Rectangle {
-            background: Theme.well;
+            background: Theme.menu;
             border-radius: Theme.radius;
             border-width: 1px;
             border-color: Theme.edge;
@@ -246,7 +248,7 @@ export component SourcePicker inherits Touchable {
                     width: parent.width - 8px;
                     height: 44px;
                     border-radius: Theme.radius-inner;
-                    background: i == root.current ? Theme.white-key : hit.has-hover || i == root.cursor ? Theme.key : transparent;
+                    background: i == root.current ? Theme.main-key : hit.has-hover || i == root.cursor ? Theme.plate : transparent;
                     accessible-role: list-item;
                     accessible-label: name;
                     accessible-description: i < root.details.length ? root.details[i] : "";
@@ -264,7 +266,7 @@ export component SourcePicker inherits Touchable {
                         width: parent.width - 16px;
                         height: 20px;
                         text: name;
-                        color: i == root.current ? Theme.ink : Theme.legend;
+                        color: i == root.current ? Theme.on-main : Theme.legend;
                         font-size: Theme.text-body;
                         font-weight: i == root.current ? Theme.bold : Theme.regular;
                         vertical-alignment: center;
@@ -277,7 +279,7 @@ export component SourcePicker inherits Touchable {
                         width: parent.width - 16px;
                         height: 16px;
                         text: i < root.details.length ? root.details[i] : "";
-                        color: i == root.current ? Theme.ink : Theme.legend-faint;
+                        color: i == root.current ? Theme.on-main : Theme.legend-faint;
                         font-size: Theme.text-small;
                         vertical-alignment: center;
                         overflow: elide;

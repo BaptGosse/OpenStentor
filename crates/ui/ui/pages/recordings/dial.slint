@@ -6,10 +6,10 @@ import { RingBars } from "ring_bars.slint";
 /// with the colour of the state, and the time inside. `u` is one unit of a drawing 520 wide.
 export component DialFace inherits Rectangle {
     in property <length> u: 0.93px;
-    in property <color> lamp: #c8291e;
+    in property <color> lamp: Hardware.rec-rest;
     /// The grey ring of a copy, in place of the lit one.
     in property <bool> plain;
-    in property <color> lit: Hardware.rec;
+    in property <color> lit: Theme.rec-bar;
     in property <color> ink: Hardware.print-soft;
     in property <string> big;
     in property <string> sub;
@@ -24,7 +24,7 @@ export component DialFace inherits Rectangle {
         height: 100%;
         viewbox-width: 520;
         viewbox-height: 520;
-        stroke: Hardware.dial-unlit;
+        stroke: Theme.dial-unlit;
         stroke-width: 8.6 * root.u;
         stroke-line-cap: round;
         commands: RingBars.unlit;
@@ -35,7 +35,7 @@ export component DialFace inherits Rectangle {
         height: 100%;
         viewbox-width: 520;
         viewbox-height: 520;
-        stroke: Hardware.dial-zone;
+        stroke: Theme.dial-zone;
         stroke-width: 8.6 * root.u;
         stroke-line-cap: round;
         commands: RingBars.long;
@@ -56,14 +56,14 @@ export component DialFace inherits Rectangle {
         cx: 260 * root.u;
         cy: 260 * root.u;
         radius: 198 * root.u;
-        background: @linear-gradient(180deg, #050505 0%, #0d0d0d 60%, #3c3c3c 100%);
+        background: Hardware.rec-rim;
     }
 
     if root.plain: Disc {
         cx: 260 * root.u;
         cy: 260 * root.u;
         radius: 191 * root.u;
-        background: @linear-gradient(120deg, #242424 0%, #3c3c3c 100%);
+        background: Hardware.plain-ring;
     }
 
     if !root.plain: Disc {
@@ -77,7 +77,7 @@ export component DialFace inherits Rectangle {
         cx: 260 * root.u;
         cy: 260 * root.u;
         radius: 156 * root.u;
-        background: #070707;
+        background: Hardware.pit;
     }
 
     Text {
@@ -103,7 +103,7 @@ export component DialFace inherits Rectangle {
         width: 312 * root.u;
         height: 40 * root.u;
         text: root.sub;
-        color: Theme.legend-soft;
+        color: Hardware.glass-soft;
         font-size: max(Theme.text-small, 20 * root.u);
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -127,7 +127,7 @@ export component RecordDial inherits Rectangle {
     property <bool> recording: RecordingsPage.recording;
     property <bool> paused: RecordingsPage.paused;
     property <bool> usable: RecordingsPage.can-record;
-    property <color> lamp: !root.usable ? #2d2d2d : root.paused ? Hardware.rec-paused : root.recording ? Hardware.rec : #c8291e;
+    property <color> lamp: !root.usable ? Hardware.rec-absent : root.paused ? Hardware.rec-paused : root.recording ? Hardware.rec : Hardware.rec-rest;
     property <bool> down: (touch.pressed && touch.inside) || scope.held;
     /// The key is set so that a short press ends the recording instead of pausing it.
     property <bool> short-stops: RecordingsPage.key-mode == 1 && root.recording && !root.paused;
@@ -150,7 +150,7 @@ export component RecordDial inherits Rectangle {
     DialFace {
         u: root.u;
         lamp: root.lamp;
-        lit: root.lamp;
+        lit: root.paused ? Theme.rec-bar-paused : Theme.rec-bar;
         ink: root.recording ? Hardware.print : Hardware.print-soft;
         big: RecordingsPage.elapsed;
         glyph: root.short-stops ? Icons.stop : root.recording && !root.paused ? Icons.pause : root.usable ? Icons.record : Icons.none;
@@ -223,14 +223,14 @@ export component RecordDial inherits Rectangle {
     }
 }
 
-/// The ring of a copy: the same bars, white while the copy runs, and the progress inside.
+/// The ring of a copy: the same bars, printed while the copy runs, and the progress inside.
 export component CopyRing inherits Rectangle {
     in property <length> u: 0.93px;
     in property <string> big;
     in property <string> sub;
     in property <Glyph> glyph;
     in property <int> lit-count;
-    in property <color> lit: Hardware.print;
+    in property <color> lit: Theme.print;
     in property <float> value;
     in property <string> label;
     width: 520 * root.u;

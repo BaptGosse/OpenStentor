@@ -14,7 +14,7 @@ component NavItem inherits Touchable {
     accessible-item-selected: root.here;
     height: 36px;
     border-radius: Theme.console-radius;
-    background: root.here ? Theme.nav-key : transparent;
+    background: root.here ? Theme.nav-plate : transparent;
     clicked => {
         Ui.page = root.page;
     }
@@ -59,6 +59,12 @@ export component Navigation inherits Rectangle {
         : @tr("No console");
     width: Ui.compact ? 72px : 184px;
     background: Theme.cheek;
+    Rectangle {
+        x: parent.width - 1px;
+        width: 1px;
+        background: Theme.seam;
+    }
+
     VerticalLayout {
         padding: Ui.compact ? 6px : 9px;
         padding-top: 14px;
@@ -160,7 +166,7 @@ export component Navigation inherits Rectangle {
         if Ui.compact: mode := Touchable {
             height: 46px;
             border-radius: Theme.radius;
-            background: Ui.advanced ? Theme.white-key : self.hovered ? Theme.console-key-hover : Theme.nav-key;
+            background: Ui.advanced ? Theme.main-key : self.hovered ? Theme.nav-plate-hover : Theme.nav-plate;
             label: @tr("Advanced interface");
             tip: Ui.advanced ? @tr("Back to the simple interface") : @tr("Show every parameter");
             accessible-checkable: true;
@@ -172,7 +178,7 @@ export component Navigation inherits Rectangle {
                 y: 6px;
                 glyph: Icons.knob;
                 size: 18px;
-                tint: Ui.advanced ? Theme.ink : Theme.legend;
+                tint: Ui.advanced ? Theme.on-main : Theme.legend;
             }
 
             Text {
@@ -180,7 +186,7 @@ export component Navigation inherits Rectangle {
                 width: parent.width;
                 horizontal-alignment: center;
                 text: Ui.advanced ? @tr("Advanced") : @tr("Simple");
-                color: Ui.advanced ? Theme.ink : Theme.legend;
+                color: Ui.advanced ? Theme.on-main : Theme.legend;
                 font-size: Theme.nav-small;
             }
         }

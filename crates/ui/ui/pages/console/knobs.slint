@@ -14,9 +14,9 @@ export component RecordKey inherits Rectangle {
     width: 112 * root.u;
     height: 112 * root.u;
     border-radius: 56 * root.u;
-    background: @linear-gradient(180deg, #050505 0%, #0d0d0d 60%, #3c3c3c 100%);
+    background: Hardware.rec-rim;
     border-width: max(1px, 1.5 * root.u);
-    border-color: #3a3a3a;
+    border-color: Hardware.rec-edge;
     accessible-role: button;
     accessible-label: @tr("Record");
     accessible-description: root.paused ? @tr("Paused") : root.recording ? @tr("Recording") : @tr("Stopped");
@@ -108,7 +108,7 @@ export component RecordKey inherits Rectangle {
             cx: 56 * root.u;
             cy: 56 * root.u;
             radius: 27 * root.u;
-            background: #070707;
+            background: Hardware.pit;
             Text {
                 text: "REC";
                 color: root.recording ? root.lamp : Hardware.rec;
@@ -195,12 +195,12 @@ export component HeadphoneKnob inherits Rectangle {
         cx: 70 * root.u;
         cy: 70 * root.u;
         radius: 39 * root.u;
-        background: @linear-gradient(120deg, #1b1b1b 0%, #2c2c2c 55%, #383838 100%);
+        background: Hardware.headphone;
         Disc {
             cx: 39 * root.u;
             cy: 39 * root.u;
             radius: 26 * root.u;
-            background: @linear-gradient(100deg, #343434 0%, #202020 60%, #171717 100%);
+            background: Hardware.knob-dish;
         }
 
         Path {
@@ -256,21 +256,21 @@ export component Encoder inherits Control {
         cx: 68 * root.u;
         cy: 68 * root.u;
         radius: 67 * root.u;
-        background: root.enabled ? #f6f6f6 : Hardware.unlit;
+        background: root.enabled ? Hardware.bright : Hardware.unlit;
     }
 
     Disc {
         cx: 68 * root.u;
         cy: 68 * root.u;
         radius: root.cap * root.u;
-        background: @linear-gradient(120deg, #151515 0%, #262626 50%, #343434 100%);
+        background: Hardware.encoder;
         border-width: max(1px, 2 * root.u);
-        border-color: #0a0a0a;
+        border-color: Hardware.ink;
         Disc {
             cx: root.cap * root.u;
             cy: root.cap * root.u;
             radius: 33 * root.u;
-            background: @linear-gradient(100deg, #2e2e2e 0%, #1d1d1d 70%, #181818 100%);
+            background: Hardware.encoder-dish;
         }
     }
 

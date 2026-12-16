@@ -56,6 +56,10 @@ impl<T: Transport> Local<T> {
                 MidiOut.play_note(self.owner.as_ref(), channel, note, velocity, duration_ms)?;
                 Ok(serde_json::json!({ "ok": true }))
             }
+            Outcome::PadSave { .. } => Err(ApiError::new(
+                ErrorCode::NotRunning,
+                "saving the sound of a pad needs the application, which reads it from the console when this computer has no copy of it: open OpenStentor first",
+            )),
             Outcome::Consoles | Outcome::AppShow => Err(ApiError::new(
                 ErrorCode::NotRunning,
                 "only the application answers this, and it is not running",

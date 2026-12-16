@@ -41,6 +41,8 @@ pub enum Kind {
     ListUnused,
     DeleteUnused,
     Undo,
+    /// Sounds read from the console to be saved to this computer.
+    Save,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -631,7 +633,7 @@ pub fn on_batch(ui: &AppWindow, update: BatchUpdate) {
             with(ui, |s| {
                 if let Some(r) = s.running.as_mut().filter(|r| r.id == id) {
                     r.stage = Some(stage);
-                    r.panel |= matches!(r.kind, Kind::Operation | Kind::Export);
+                    r.panel |= matches!(r.kind, Kind::Operation | Kind::Export | Kind::Save);
                 }
             });
             show_running(ui);
@@ -663,6 +665,14 @@ pub fn on_batch(ui: &AppWindow, update: BatchUpdate) {
             show_running(ui);
         }
         BatchUpdate::Finished(report) => finish(ui, report),
+    }
+}
+
+/// The waveform of the pad shown is looked for again: its sound may have been read from the console.
+pub fn refresh_waveform(ui: &AppWindow) {
+    let pad = ui.global::<PadsPage>().get_wave_pad();
+    if pad >= 0 {
+        reset_waveform_of(ui, pad);
     }
 }
 
@@ -742,7 +752,7 @@ fn finish(ui: &AppWindow, report: BatchReport) {
         }
         _ => None,
     };
-    if running.kind == Kind::Export {
+    if matches!(running.kind, Kind::Export | Kind::Save) {
         page.set_session_open(false);
     } else if running.panel {
         page.set_session_open(true);
@@ -778,6 +788,11 @@ fn finish(ui: &AppWindow, report: BatchReport) {
                     &failure_text.unwrap_or_else(|| "The export did not finish.".into()),
                 );
             }
+        }
+        (BatchStatus::Done, Kind::Save) => {}
+        (BatchStatus::Cancelled, Kind::Save) => toast(ui, ToastKind::Info, "Cancelled. Nothing was saved."),
+        (BatchStatus::Failed(_), Kind::Save) => {
+            toast(ui, ToastKind::Error, &failure_text.unwrap_or_else(|| "The sounds were not saved.".into()));
         }
         (BatchStatus::Done, Kind::DeleteUnused) => super::boards::unused_deleted(ui, &report),
         (BatchStatus::Done, _) if undoable => toast_undo(ui, &summary),
@@ -886,8 +901,11 @@ pub fn close_panel(ui: &AppWindow) {
 
 /// `Undo` on the message that offers it.
 pub fn toast_action(ui: &AppWindow, send: &Sender) {
-    if ui.global::<Ui>().get_toast_action() == UNDO_ACTION {
+    let action = ui.global::<Ui>().get_toast_action();
+    if action == UNDO_ACTION {
         undo(ui, send);
+    } else if action == super::save::OPEN_FOLDER {
+        super::save::open_folder(ui);
     }
 }
 

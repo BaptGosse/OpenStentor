@@ -1,7 +1,8 @@
 # The freeze guard
 
 Why it exists and how to check it: [docs/install.md](../install.md#freeze-protection). This page says what it
-rests on, with the lines of the Linux source (master, December 2026), and what happens at each moment.
+rests on, with the lines of the Linux source (master, December 2026), and what happens at each moment. Linux is
+under the GPL, version 2; the excerpts are short and quoted only to explain.
 
 ## What the kernel does
 

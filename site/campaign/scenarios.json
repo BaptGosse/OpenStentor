@@ -4,6 +4,7 @@
 			"name": "Console page",
 			"args": [
 				"--demo",
+				"--theme=dark",
 				"--page=console",
 				"--size",
 				"2560x1600"
@@ -15,6 +16,7 @@
 			"name": "Channels page",
 			"args": [
 				"--demo",
+				"--theme=dark",
 				"--page=channels",
 				"--size",
 				"2560x1600"
@@ -26,6 +28,7 @@
 			"name": "Channels page, advanced",
 			"args": [
 				"--demo",
+				"--theme=dark",
 				"--page=channels",
 				"--advanced",
 				"--size",
@@ -38,6 +41,7 @@
 			"name": "Pads page",
 			"args": [
 				"--demo",
+				"--theme=dark",
 				"--page=pads",
 				"--size",
 				"2560x1600"
@@ -49,6 +53,7 @@
 			"name": "Mixes page",
 			"args": [
 				"--demo",
+				"--theme=dark",
 				"--page=mixes",
 				"--size",
 				"2560x1600"
@@ -60,6 +65,7 @@
 			"name": "Recordings page",
 			"args": [
 				"--demo",
+				"--theme=dark",
 				"--page=recordings",
 				"--size",
 				"2560x1600"
@@ -71,6 +77,7 @@
 			"name": "Shows page",
 			"args": [
 				"--demo",
+				"--theme=dark",
 				"--page=shows",
 				"--size",
 				"2560x1600",
@@ -83,6 +90,7 @@
 			"name": "Settings page",
 			"args": [
 				"--demo",
+				"--theme=dark",
 				"--page=settings",
 				"--size",
 				"2560x1600"
@@ -94,6 +102,7 @@
 			"name": "Computer page",
 			"args": [
 				"--demo",
+				"--theme=dark",
 				"--page=computer",
 				"--size",
 				"2560x1600"

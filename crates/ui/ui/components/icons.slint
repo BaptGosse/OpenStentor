@@ -1,3 +1,5 @@
+import { Theme } from "../theme.slint";
+
 /// Icons drawn for OpenStentor on a 24 by 24 grid, with a 1.8 stroke and round ends.
 export struct Glyph {
     line: string,
@@ -62,7 +64,7 @@ export global Icons {
 export component Icon inherits Rectangle {
     in property <Glyph> glyph;
     in property <length> size: 16px;
-    in property <color> tint: #f2f2f2;
+    in property <color> tint: Theme.legend;
     in property <float> weight: 1.8;
     width: root.size;
     height: root.size;

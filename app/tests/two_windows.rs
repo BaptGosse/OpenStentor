@@ -180,6 +180,22 @@ fn switching_shows_everything_of_the_other_and_comes_back_to_the_same_place() {
 }
 
 #[test]
+fn every_window_takes_the_theme_those_to_come_too() {
+    use openstentor_app::Theme;
+    use openstentor_app::theme::Choice;
+    let rig = Rig::pro_and_duo();
+    rig.desk.set_theme(Choice::Dark);
+    turn();
+    let light = |console| rig.ui(console).global::<Theme>().get_light();
+    assert!(!light(0) && !light(1));
+    rig.choose(1);
+    assert!(!rig.main().global::<Theme>().get_light(), "changing console changes nothing");
+    rig.desk.set_theme(Choice::Light);
+    turn();
+    assert!(light(0) && light(1));
+}
+
+#[test]
 fn the_window_acts_on_the_console_it_shows() {
     let rig = Rig::pro_and_duo();
     let before = [rig.muted(0, 0), rig.muted(1, 0)];

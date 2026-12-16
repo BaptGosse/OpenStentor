@@ -253,6 +253,12 @@ export global PadsPage {
     callback library-queue(string);
 
     callback export-board(bool);
+    /// Saves the sound of a pad to this computer, whole or cut at its limits.
+    callback save-sound(int, bool);
+    /// Saves the sounds of the bank shown, whole or cut at their limits.
+    callback save-bank(bool);
+    /// Saves every sound of the board, whole or cut at their limits.
+    callback save-board(bool);
     callback import-board();
     callback import-options-changed();
     callback import-confirm();

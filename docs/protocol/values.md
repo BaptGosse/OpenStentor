@@ -28,7 +28,8 @@ these short names:
 | CasterManager | ernestoacostame/CasterManager (MIT) |
 | alsa-ucm-conf | alsa-project/alsa-ucm-conf (BSD-3-Clause) |
 
-"Writable" below means that one of these sources writes the property and that the console acts on it.
+"Writable" below means that one of these sources writes the property and that the console acts on it. The projects are
+thanked in [CREDITS.md](../../CREDITS.md).
 
 The program knows a few more values. They are in the code, marked `Decoded` or `Likely` until a console confirms them.
 
@@ -182,6 +183,21 @@ The trigger format is described in section 9.
 | `recordingMultitrackMode` | 0, 1, 2 | off, pre-fader, post-fader | confirmed | [AC]; dump: 2 |
 | `recordingCompressionQuality` | 0 observed | | unknown | dump |
 | `headphoneType` | 0, 1, 2 | RØDE NTH-100, high sensitivity, low sensitivity; writable. 1 raises the output | confirmed | [AC]; capture: 0, 1 and 2 written |
+
+#### Listen mode and the headphone mixes (likely)
+
+| property | code | meaning | certainty | can be checked with |
+|---|---|---|---|---|
+| `channelCueEnable` | bool | the channel is in listen mode, its Listen key is lit; the key writes `soloPressed` on the matching `SOLOMUTEBUTTON` | confirmed | dump; our own console, December 2026 |
+| effect on an output | | while at least one channel is in listen mode, headphones and speakers may play the listened channels instead of their mix | likely | one observation, below |
+
+Observed on a Pro II by its owner, December 2026: Headphones 1 set to its own mix (`outputMixMinus` = 2), the cell
+unlinked with an own level written and received (read back correctly), and nothing was heard while six channels had
+`channelCueEnable` true. Likely: these headphones played the listened channels instead of the mix. `outputPrefader` is
+the setting that tells where the listened signal is taken, after or before its fader. Not settled: which outputs are
+concerned (the four headphones, the speakers, others), and whether the mix returns the moment listen is off. The
+check is in [hardware-checks.md](hardware-checks.md), "Listen mode and the mixes". OpenStentor says it in one line on
+Headphones and Speakers, and offers "Turn listening off" with an undo; it never changes the listen mode by itself.
 
 Changing `outputMultiMode` makes the console leave the USB bus and come back with another product id (section 10).
 

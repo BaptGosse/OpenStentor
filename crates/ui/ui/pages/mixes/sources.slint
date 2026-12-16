@@ -1,4 +1,4 @@
-import { Theme, Hardware, Ui, Icon, Touchable, LitKey, ChannelKey } from "../../components.slint";
+import { SoundColours, Theme, Ui, Icon, Touchable, LitKey, ChannelKey } from "../../components.slint";
 import { FaderStrip } from "../strip.slint";
 import { MixesPage, MixSourceItem } from "state.slint";
 import { OutputLook, StripScroller, ScrollKeys, AllSources, Unreported } from "parts.slint";
@@ -36,7 +36,7 @@ component SourceCell inherits Touchable {
         Text {
             height: 36px;
             text: root.item.name;
-            color: root.selected ? Hardware.print : Hardware.print-soft;
+            color: root.selected ? Theme.print : Theme.print-soft;
             font-size: Theme.text-small;
             font-weight: root.selected ? Theme.heavy : Theme.regular;
             horizontal-alignment: center;
@@ -125,7 +125,7 @@ export component SourcesBody inherits VerticalLayout {
             faint: hearer.state == 2;
             has-follow: hearer.state == 1;
             follow: hearer.fader;
-            tint: Theme.legend;
+            tint: SoundColours.colourless;
             has-restore: hearer.state == 1;
             restore-label: @tr("Follow the fader again on {}", hearer.name);
             has-why: !hearer.heard && hearer.on;
@@ -157,7 +157,7 @@ export component SourcesBody inherits VerticalLayout {
                         bevel: 2px;
                         inset: 1.5px;
                         heart: 0.18;
-                        face: hearer.on ? hearer.colour : hearer.colour.mix(#292929, 0.28);
+                        face: hearer.on ? hearer.colour : hearer.colour.mix(Theme.cut-ground, 0.28);
                         width: Ui.compact ? 34px : 44px;
                         height: self.width;
                         Icon {
@@ -165,7 +165,7 @@ export component SourcesBody inherits VerticalLayout {
                             y: (parent.height - self.height) / 2;
                             glyph: OutputLook.glyph(hearer.output);
                             size: parent.width * 0.5;
-                            tint: Theme.ink-on(hearer.colour);
+                            tint: Theme.ink-on(Theme.light ? parent.face : hearer.colour);
                         }
                     }
                 }

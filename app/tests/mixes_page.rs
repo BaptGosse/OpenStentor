@@ -322,3 +322,94 @@ fn a_bare_tree_shows_empty_states() {
     assert_eq!(g.get_outputs().row_count(), 0);
     assert!(!g.get_check().ok);
 }
+
+fn with_listen_buttons(tree: &mut Node, cued: &[usize]) {
+    let (panel, _) = tree.children_named("PHYSICALINTERFACE").next().expect("panel");
+    for _ in 0..2 {
+        tree.children[panel].children.push(node("SOLOMUTEBUTTON", &[("soloPressed", Value::Bool(false))]));
+    }
+    let channels: Vec<usize> = tree.children_named("CHANNEL").map(|(i, _)| i).collect();
+    for strip in cued {
+        tree.children[channels[*strip]].set("channelCueEnable", Value::Bool(true));
+    }
+}
+
+fn set_listening(tree: &mut Node, strips: &[usize], on: bool) {
+    let channels: Vec<usize> = tree.children_named("CHANNEL").map(|(i, _)| i).collect();
+    for strip in strips {
+        tree.children[channels[*strip]].set("channelCueEnable", Value::Bool(on));
+    }
+}
+
+#[test]
+fn listen_mode_is_told_where_the_headphones_and_the_speakers_may_play_it() {
+    let (ui, _) = harness();
+    let mut tree = console();
+    let g = ui.global::<MixesPage>();
+    page::apply(&ui, &tree);
+    assert_eq!((g.get_listen_count(), g.get_listen_kind()), (0, 0), "nothing is listened to");
+    with_listen_buttons(&mut tree, &[0, 1]);
+    page::apply(&ui, &tree);
+    assert_eq!(g.get_listen_count(), 2);
+    assert_eq!(g.get_listen_kind(), 1, "headphones 1 is shown");
+    g.set_selected_output(4);
+    g.invoke_refresh();
+    assert_eq!(g.get_listen_kind(), 2, "the speakers");
+    g.set_selected_output(7);
+    g.invoke_refresh();
+    assert_eq!(g.get_listen_kind(), 0, "the computer plays the mix whatever is listened to");
+    g.set_check_output(0);
+    g.invoke_refresh();
+    assert_eq!(g.get_check_listen_kind(), 1);
+    assert_eq!(
+        g.invoke_listen_sentence(1, 6).as_str(),
+        "Listen is on for 6 channels: these headphones may play them instead of this mix."
+    );
+    assert_eq!(
+        g.invoke_listen_sentence(2, 1).as_str(),
+        "Listen is on for 1 channel: the speakers may play it instead of this mix."
+    );
+}
+
+#[test]
+fn turning_listening_off_touches_the_listened_channels_only_and_can_be_undone() {
+    let (ui, queue) = harness();
+    let mut tree = console();
+    with_listen_buttons(&mut tree, &[1]);
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    g.invoke_stop_listening();
+    let (changes, dangers) = run(&queue, &mut tree);
+    assert_eq!(names(&changes), ["soloPressed", "soloPressed"], "one button, pressed and released");
+    assert!(dangers.is_empty());
+    assert!(ui.global::<Ui>().get_toast_text().contains("Listening is off for 1 channel"));
+    set_listening(&mut tree, &[1], false);
+    page::apply(&ui, &tree);
+    assert_eq!(g.get_listen_count(), 0);
+    assert!(g.get_can_undo());
+    assert_eq!(g.get_undo_label().as_str(), "Turn listening off");
+    g.invoke_undo();
+    let (changes, _) = run(&queue, &mut tree);
+    assert_eq!(names(&changes), ["soloPressed", "soloPressed"]);
+    g.invoke_stop_listening();
+    assert!(run(&queue, &mut tree).0.is_empty(), "nothing is in listen mode here: nothing is pressed");
+}
+
+#[test]
+fn an_undo_of_listening_leaves_a_channel_that_was_set_listening_since() {
+    let (ui, queue) = harness();
+    let mut tree = console();
+    with_listen_buttons(&mut tree, &[0]);
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    g.invoke_stop_listening();
+    run(&queue, &mut tree);
+    set_listening(&mut tree, &[0], false);
+    page::apply(&ui, &tree);
+    set_listening(&mut tree, &[0], true);
+    page::apply(&ui, &tree);
+    g.invoke_undo();
+    let (changes, _) = run(&queue, &mut tree);
+    assert!(changes.is_empty(), "the channel is listened to again: nothing to bring back");
+    assert!(ui.global::<Ui>().get_toast_text().contains("changed since"));
+}

@@ -318,6 +318,73 @@ pub fn write_section(input: &Path, points: [f64; 4], output: &Path) -> io::Resul
     Ok(frames)
 }
 
+/// Frames `first..last` that the fractions `start` and `stop` of a file of `frames` frames stand
+/// for, rounded to the nearest frame like the points of [`Section`].
+pub fn cut_frames(frames: u64, start: f64, stop: f64) -> (u64, u64) {
+    let section = Section::from_fractions(frames, [start, start, stop, stop]);
+    (section.start, section.stop)
+}
+
+/// Header of a WAV file that has the channels, rate and depth of `info`, as PCM or as float.
+fn layout_header(info: &WavInfo, data_len: u32) -> io::Result<[u8; 44]> {
+    let block = u16::try_from(info.block_align()).map_err(|_| invalid("too many channels"))?;
+    let tag = match info.encoding {
+        Encoding::Pcm => PCM,
+        Encoding::Float => FLOAT,
+    };
+    let riff = data_len.saturating_add(36).saturating_add(data_len & 1);
+    let mut h = [0u8; 44];
+    h[..4].copy_from_slice(b"RIFF");
+    h[4..8].copy_from_slice(&riff.to_le_bytes());
+    h[8..16].copy_from_slice(b"WAVEfmt ");
+    h[16..20].copy_from_slice(&16u32.to_le_bytes());
+    h[20..22].copy_from_slice(&tag.to_le_bytes());
+    h[22..24].copy_from_slice(&info.channels.to_le_bytes());
+    h[24..28].copy_from_slice(&info.sample_rate.to_le_bytes());
+    h[28..32].copy_from_slice(&info.sample_rate.saturating_mul(u32::from(block)).to_le_bytes());
+    h[32..34].copy_from_slice(&block.to_le_bytes());
+    h[34..36].copy_from_slice(&info.bits_per_sample.to_le_bytes());
+    h[36..40].copy_from_slice(b"data");
+    h[40..44].copy_from_slice(&data_len.to_le_bytes());
+    Ok(h)
+}
+
+/// The frames `first..last` of `input` that the fractions `start` and `stop` of its length stand
+/// for. Reads the header only.
+pub fn cut_range(input: &Path, start: f64, stop: f64) -> io::Result<(u64, u64)> {
+    let info = info(input)?;
+    Ok(cut_frames(info.frames(), start, stop))
+}
+
+/// Writes the frames between the fractions `start` and `stop` of `input` to `out` as a WAV file of
+/// the same channels, rate and depth: the samples are copied as they are, with no conversion, no
+/// fade and no gain. Returns the number of frames written; a cut with no frame is an error.
+pub fn write_cut<W: Write>(input: &Path, start: f64, stop: f64, out: &mut W) -> io::Result<u64> {
+    let mut reader = BufReader::new(File::open(input)?);
+    let info = read_info(&mut reader)?;
+    let (first, last) = cut_frames(info.frames(), start, stop);
+    let frames = last - first;
+    if frames == 0 {
+        return Err(invalid("the cut has no frame"));
+    }
+    let block = info.block_align();
+    let data_len = frames
+        .checked_mul(block)
+        .and_then(|n| u32::try_from(n).ok())
+        .filter(|n| *n <= u32::MAX - 38)
+        .ok_or_else(|| invalid("the cut is too long for a WAV file"))?;
+    out.write_all(&layout_header(&info, data_len)?)?;
+    reader.seek(SeekFrom::Start(info.data_offset + first * block))?;
+    let copied = io::copy(&mut reader.by_ref().take(u64::from(data_len)), out)?;
+    if copied != u64::from(data_len) {
+        return Err(invalid("the sound file is shorter than its header says"));
+    }
+    if data_len % 2 == 1 {
+        out.write_all(&[0])?;
+    }
+    Ok(frames)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -474,5 +541,84 @@ mod tests {
         std::fs::write(&output, b"old content that is longer than nothing").expect("write");
         assert_eq!(write_section(&input, [0.0, 0.0, 1.0, 1.0], &output).expect("again"), 100);
         assert_eq!(super::info(&output).expect("info").frames(), 100);
+    }
+    #[test]
+    fn a_cut_takes_the_frames_between_the_limits_and_nothing_else() {
+        assert_eq!(cut_frames(203_504, 0.11, 0.60), (22_385, 122_102));
+        assert_eq!(cut_frames(100, 0.0, 1.0), (0, 100));
+        assert_eq!(cut_frames(100, 0.7, 0.2), (70, 70));
+        assert_eq!(cut_frames(100, f64::NAN, 2.0), (0, 100));
+        let dir = tempfile::tempdir().expect("temp dir");
+        let input = dir.path().join("in.wav");
+        let data: Vec<u8> = (0..203_504u32).flat_map(|i| (i as u16).to_le_bytes()).collect();
+        std::fs::write(&input, wav(&[chunk(b"fmt ", &fmt(PCM, 1, 44_100, 16)), chunk(b"data", &data)]))
+            .expect("write");
+        assert_eq!(cut_range(&input, 0.11, 0.60).expect("range"), (22_385, 122_102));
+        let mut out = Vec::new();
+        assert_eq!(write_cut(&input, 0.11, 0.60, &mut out).expect("cut"), 99_717);
+        let info = read_info(&mut Cursor::new(&out)).expect("info");
+        assert_eq!(
+            (info.encoding, info.channels, info.sample_rate, info.bits_per_sample, info.frames()),
+            (Encoding::Pcm, 1, 44_100, 16, 99_717)
+        );
+        assert_eq!(out.len(), 44 + 99_717 * 2);
+        assert_eq!(&out[44..46], &(22_385u16).to_le_bytes());
+        assert_eq!(&out[out.len() - 2..], &(122_101u32 as u16).to_le_bytes());
+    }
+
+    #[test]
+    fn a_cut_of_an_odd_length_is_padded_to_an_even_chunk() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let input = dir.path().join("in.wav");
+        std::fs::write(
+            &input,
+            wav(&[chunk(b"fmt ", &fmt(PCM, 1, 8_000, 8)), chunk(b"data", &[10, 20, 30, 40, 50])]),
+        )
+        .expect("write");
+        let mut out = Vec::new();
+        assert_eq!(write_cut(&input, 0.2, 0.8, &mut out).expect("cut"), 3);
+        assert_eq!(&out[44..47], &[20, 30, 40]);
+        assert_eq!(out.len(), 48);
+        assert_eq!(out[47], 0);
+        assert_eq!(u32::from_le_bytes([out[4], out[5], out[6], out[7]]), 40);
+        assert_eq!(u32::from_le_bytes([out[40], out[41], out[42], out[43]]), 3);
+        assert_eq!(read_info(&mut Cursor::new(&out)).expect("info").frames(), 3);
+    }
+
+    #[test]
+    fn a_cut_keeps_the_depth_the_channels_and_the_float_format() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let input = dir.path().join("in.wav");
+        let frames: Vec<(i32, i32)> = (0..10).map(|i| (i * 1000, -i * 1000)).collect();
+        std::fs::write(&input, console_file(&frames)).expect("write");
+        let mut out = Vec::new();
+        assert_eq!(write_cut(&input, 0.3, 0.7, &mut out).expect("cut"), 4);
+        let info = read_info(&mut Cursor::new(&out)).expect("info");
+        assert_eq!((info.channels, info.sample_rate, info.bits_per_sample), (2, 48_000, 24));
+        assert_eq!(&out[44..50], &[s24(3000), s24(-3000)].concat()[..]);
+        assert_eq!(out.len(), 44 + 4 * 6);
+
+        let float = dir.path().join("float.wav");
+        let data: Vec<u8> = [0.1f32, 0.2, 0.3, 0.4].iter().flat_map(|v| v.to_le_bytes()).collect();
+        std::fs::write(&float, wav(&[chunk(b"fmt ", &fmt(FLOAT, 2, 96_000, 32)), chunk(b"data", &data)]))
+            .expect("write");
+        let mut out = Vec::new();
+        assert_eq!(write_cut(&float, 0.5, 1.0, &mut out).expect("cut"), 1);
+        let info = read_info(&mut Cursor::new(&out)).expect("info");
+        assert_eq!(
+            (info.encoding, info.channels, info.sample_rate, info.bits_per_sample),
+            (Encoding::Float, 2, 96_000, 32)
+        );
+    }
+
+    #[test]
+    fn a_cut_with_no_frame_is_refused_before_anything_is_written() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let input = dir.path().join("in.wav");
+        std::fs::write(&input, console_file(&[(1, 1), (2, 2), (3, 3), (4, 4)])).expect("write");
+        let mut out = Vec::new();
+        assert!(write_cut(&input, 0.5, 0.5, &mut out).is_err());
+        assert!(out.is_empty());
+        assert_eq!(cut_range(&input, 0.5, 0.5).expect("range"), (2, 2));
     }
 }

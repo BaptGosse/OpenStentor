@@ -4,7 +4,7 @@ import { ChannelsPage, ChannelTab } from "../pages/channels.slint";
 import { RecordingsPage } from "../pages/recordings.slint";
 
 /// One channel of the bar: a meter, the whole name, its key and its mute. Selected on the
-/// Channels page, the cell takes a lighter black. Under 84 px the name goes to the tooltip.
+/// Channels page, the cell takes a plate. Under 84 px the name goes to the tooltip.
 export component BridgeChannel inherits Touchable {
     in property <ChannelTab> channel;
     in property <Strip> strip;
@@ -12,7 +12,7 @@ export component BridgeChannel inherits Touchable {
     in property <string> shortcut;
     in property <bool> selected;
     callback mute-toggled();
-    property <color> tint: root.channel.has-colour ? root.channel.colour : Theme.key;
+    property <color> tint: root.channel.has-colour ? root.channel.colour : Theme.blank-key;
     property <bool> named: root.width >= 84px;
     property <length> key-x: root.named ? 22px : 19px;
     property <length> key-width: root.named ? 30px : 27px;
@@ -24,14 +24,14 @@ export component BridgeChannel inherits Touchable {
     tip: root.named ? "" : root.channel.source;
     min-width: 66px;
     horizontal-stretch: 1;
-    background: root.selected ? #242424 : root.hovered ? #141414 : transparent;
+    background: root.selected ? Theme.bar-selected : root.hovered ? Theme.bar-hover : transparent;
     Meter {
         x: 8px;
         y: 8px;
         width: 6px;
         height: 48px;
         thickness: 6px;
-        track: #232323;
+        track: Theme.bar-slot;
         level: root.strip.meter;
         hold: root.strip.meter-hold;
         clipping: root.strip.meter-clip;
@@ -44,7 +44,7 @@ export component BridgeChannel inherits Touchable {
         width: parent.width - 26px;
         height: 22px;
         text: root.channel.source;
-        color: root.selected ? Hardware.print : #cfcfcf;
+        color: root.selected ? Theme.print : Theme.bar-text;
         font-size: Theme.text-small;
         font-weight: root.selected ? Theme.heavy : Theme.regular;
         vertical-alignment: center;
@@ -99,15 +99,15 @@ export component BridgeChannel inherits Touchable {
 
 /// The record key of the console, 40 across, drawn like the one on the console page.
 component RecKey inherits Touchable {
-    property <color> lamp: !RecordingsPage.can-record ? Theme.key
-        : !RecordingsPage.recording ? Theme.console-red-key
-        : RecordingsPage.paused ? Theme.orange
-        : #ff3b30;
+    property <color> lamp: !RecordingsPage.can-record ? Hardware.zone
+        : !RecordingsPage.recording ? Hardware.red-lit
+        : RecordingsPage.paused ? Hardware.orange
+        : Hardware.rec-live;
     width: 40px;
     height: 40px;
     border-radius: 20px;
     ring-radius: 20px;
-    background: @linear-gradient(180deg, #050505 0%, #0d0d0d 60%, #3c3c3c 100%);
+    background: Hardware.rec-rim;
     Disc {
         cx: 20px;
         cy: 20px;
@@ -119,7 +119,7 @@ component RecKey inherits Touchable {
         cx: 20px;
         cy: 20px;
         radius: 9.6px;
-        background: #070707;
+        background: Hardware.pit;
     }
 
     Icon {
@@ -127,19 +127,26 @@ component RecKey inherits Touchable {
         y: 20px - self.height / 2;
         size: 12px;
         glyph: RecordingsPage.recording && !RecordingsPage.paused ? Icons.pause : Icons.record;
-        tint: RecordingsPage.recording ? Theme.legend : Hardware.rec;
+        tint: RecordingsPage.recording ? Hardware.glass-text : Hardware.rec;
     }
 }
 
 /// The channels and the recorder, above every page but the console itself: their levels are
-/// always visible, and mute and record are always one press away. Black glass, 64 high.
+/// always visible, and mute and record are always one press away. 64 high. Black glass on a dark desk;
+/// on a light one it is white like the navigation, and only the slots of its meters stay black.
 export component Bridge inherits Rectangle {
     in property <[Strip]> physical-strips;
     in property <[Strip]> virtual-strips;
     callback mute-toggled(int);
     height: Theme.bridge;
     vertical-stretch: 0;
-    background: Theme.black;
+    background: Theme.bar;
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.seam;
+    }
+
     HorizontalLayout {
         padding-left: 4px;
         HorizontalLayout {
@@ -190,7 +197,7 @@ export component Bridge inherits Rectangle {
                     width: 100%;
                     height: 100%;
                     text: RecordingsPage.elapsed;
-                    color: RecordingsPage.recording ? Hardware.print : parent.hovered ? Theme.legend : #b5b5b5;
+                    color: RecordingsPage.recording ? Theme.print : parent.hovered ? Theme.legend : Theme.bar-clock;
                     font-size: Theme.text-clock;
                     font-weight: Theme.heavy;
                     vertical-alignment: center;

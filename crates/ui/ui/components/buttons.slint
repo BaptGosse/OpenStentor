@@ -1,4 +1,4 @@
-import { Theme } from "../theme.slint";
+import { Hardware, Theme } from "../theme.slint";
 import { Touchable, FocusRing, Tip } from "touch.slint";
 import { Key } from "hardware.slint";
 
@@ -12,21 +12,21 @@ export component Button inherits Key {
     in property <ButtonKind> kind;
     /// Lights the key, for buttons that stay on.
     in property <bool> on;
-    in property <color> lamp: Theme.white-key;
+    in property <color> lamp: Theme.main-key;
     white: root.kind == ButtonKind.main && !root.on;
     flat: root.kind == ButtonKind.quiet && !root.on;
     bold: root.kind == ButtonKind.danger;
-    tone: root.on ? root.lamp : root.kind == ButtonKind.danger ? Theme.red-key : Theme.key;
+    tone: root.on ? root.lamp : root.kind == ButtonKind.danger ? Hardware.red-key : Theme.key;
 }
 
 /// A square key with an icon. `label` is required: it is read aloud and shown as the tooltip.
 export component IconButton inherits Key {
     in property <ButtonKind> kind: ButtonKind.quiet;
     in property <bool> on;
-    in property <color> lamp: Theme.white-key;
+    in property <color> lamp: Theme.main-key;
     white: root.kind == ButtonKind.main && !root.on;
     flat: root.kind == ButtonKind.quiet && !root.on;
-    tone: root.on ? root.lamp : root.kind == ButtonKind.danger ? Theme.red-key : Theme.key;
+    tone: root.on ? root.lamp : root.kind == ButtonKind.danger ? Hardware.red-key : Theme.key;
     tip: root.label;
     width: root.small ? Theme.control-small : Theme.control;
 }

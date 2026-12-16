@@ -1,4 +1,4 @@
-import { Theme, Ui, Button, ButtonKind, IconButton, Icons, Icon, Touchable, Segmented, SearchField, TextField, ScrollArea, Legend, EmptyState, Glass } from "../../components.slint";
+import { Theme, Ui, Button, ButtonKind, IconButton, Icons, Icon, Touchable, Segmented, SearchField, TextField, ScrollArea, Legend, EmptyState, Tray } from "../../components.slint";
 import { PadsPage, LibrarySound } from "model.slint";
 
 component SoundRow inherits DragArea {
@@ -17,7 +17,7 @@ component SoundRow inherits DragArea {
         accessible-checkable: true;
         accessible-checked: root.selected;
         border-radius: Theme.radius;
-        background: root.selected ? Theme.key : row.pressed ? Theme.key-pressed : row.hovered ? Theme.key.with-alpha(0.5) : transparent;
+        background: root.selected ? Theme.plate : row.pressed ? Theme.plate-pressed : row.hovered ? Theme.plate.with-alpha(0.5) : transparent;
         clicked => { root.chosen(); }
         HorizontalLayout {
             padding-left: Theme.s2;
@@ -142,7 +142,7 @@ export component LibraryPanel inherits VerticalLayout {
                 }
             }
         }
-        Glass {
+        Tray {
             vertical-stretch: 1;
             min-height: 120px;
             if PadsPage.library-rows.length == 0: EmptyState {

@@ -17,9 +17,11 @@ against the built-in simulated console; what was tried on a real one is listed i
 - Channels: sources, microphone gain, 48 V with a warning, the gain assistant, and every voice processor with its
   curve, presets saved on the computer, and a comparison before and after.
 - Pads: every pad type, sounds sent from the computer and converted to the console's format, trim and fades,
-  boards to copy, move, swap, import and export, a sound library with preview.
+  boards to copy, move, swap, import and export, a sound library with preview, and the sound of a pad, a bank or
+  the whole board saved to the computer, whole or cut at the limits of the pad (`openstentor pad save`).
 - Mixes: the routing of every output, custom mixes, headphones, monitor and Bluetooth, ducker, emergency mute,
-  output delay and multitrack options.
+  output delay and multitrack options, and a line that says when the listen mode may hide a mix from the
+  headphones or the speakers, with a key to turn it off.
 - Recordings: record, pause, marker and stop, copy to the computer with a check of every file, multitrack
   tracks, export as FLAC or MP3, recording the console's USB multitrack on the computer.
 - Shows: save the console to a file without credentials, a library with notes and tags, comparison, automatic

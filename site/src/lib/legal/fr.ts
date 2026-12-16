@@ -126,7 +126,10 @@ export const noticeFr: Write = (publisher, held, source) => {
 				title: 'RØDE et RØDECaster',
 				blocks: [
 					{ p: WORDS_FR.independence },
-					{ p: 'La console montrée sur ce site est un produit de RØDE Microphones, et son dessin lui appartient. Le projet l’a représentée lui-même, sans logo, pour montrer avec quel matériel le logiciel fonctionne.' }
+					{ p: '**La console et son écran.** La RØDECaster Pro II et la RØDECaster Duo sont conçues et fabriquées par RØDE. OpenStentor les dessine, sans logo, pour que chacun reconnaisse l’appareil de RØDE qu’il commande. L’écran affiché n’est pas celui de RØDE : le projet a composé le sien. La licence d’OpenStentor ne donne aucun droit sur l’apparence de ces appareils.' },
+					{ p: '**Parler à la console.** Nous voulions utiliser notre propre console sous Linux. Nous avons étudié la façon dont elle communique, dans le seul but de rendre un logiciel compatible avec elle.' },
+					{ p: '**Ce que contient le projet.** OpenStentor ne contient ni code, ni image, ni son de l’application de RØDE. Les noms et les valeurs que la console utilise pour communiquer y figurent, car elle n’en comprend pas d’autres.' },
+					{ p: `**Vous détenez un droit ?** ${mail ? `Écrivez à ${mailto(mail)}` : 'Écrivez au projet ([Écrire et signaler](#contact))'} en précisant la page ou le fichier. Nous vous répondrons, et nous retirerons ce qui doit l’être.` }
 				]
 			},
 			{

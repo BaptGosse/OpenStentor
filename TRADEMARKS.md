@@ -25,4 +25,4 @@ You may not, without written permission:
 - suggest that the project supports or approves your product.
 
 RØDE and RØDECaster are trademarks of their owner. OpenStentor is an independent project, not
-affiliated with, endorsed by or supported by RØDE Microphones.
+affiliated with, endorsed by or supported by RØDE Microphones: see [RODE.md](RODE.md).

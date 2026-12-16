@@ -12,7 +12,7 @@ component LocalLine inherits Touchable {
     accessible-description: root.entry.date;
     height: Ui.compact ? 60px : 64px;
     border-radius: Theme.radius;
-    background: root.open ? Theme.console-key : root.hovered ? Theme.console-key.with-alpha(0.5) : transparent;
+    background: root.open ? Theme.nav-plate : root.hovered ? Theme.nav-plate.with-alpha(0.5) : transparent;
     VerticalLayout {
         padding-left: Theme.s3;
         padding-right: Theme.s3;
@@ -50,7 +50,7 @@ component LocalLine inherits Touchable {
 
             if root.entry.recovered: Text {
                 text: @tr("Recovered");
-                color: Theme.orange;
+                color: Theme.orange-text;
                 font-size: Theme.text-small;
                 font-weight: Theme.bold;
                 horizontal-stretch: 0;
@@ -276,7 +276,7 @@ component Sound inherits Glass {
         }
         if !root.ready: Text {
             text: RecordingsPage.wave-state == 1 ? @tr("Reading the audio…") : RecordingsPage.wave-state == 3 ? @tr("This file cannot be drawn") : @tr("Choose a track to see it");
-            color: Theme.legend-soft;
+            color: Hardware.glass-soft;
             font-size: Theme.text-body;
             horizontal-alignment: center;
             vertical-alignment: center;
@@ -286,7 +286,7 @@ component Sound inherits Glass {
     if root.shows-head: Rectangle {
         x: host.x + root.head * host.width;
         width: parent.width - self.x;
-        background: Theme.glass.with-alpha(0.58);
+        background: Hardware.glass.with-alpha(0.58);
     }
     if root.shows-head: Rectangle {
         x: host.x + root.head * host.width - 1.25px;
@@ -297,6 +297,7 @@ component Sound inherits Glass {
     }
     if root.shows-head && !root.scrubbing: Plate {
         large: true;
+        on-black: true;
         text: RecordingsPage.play-position;
         x: max(4px, min(parent.width - self.width - 4px, host.x + root.head * host.width - self.width / 2));
         y: 10px;

@@ -362,6 +362,35 @@ fn edge_writes(tree: &Node, button: Button, edges: &[bool]) -> Vec<Change> {
     writes
 }
 
+fn is_listening(tree: &Node, strip: &Strip) -> bool {
+    strip
+        .channel
+        .as_ref()
+        .and_then(|c| tree.at(c))
+        .and_then(|c| c.prop("channelCueEnable"))
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
+}
+
+/// The physical strips in listen mode (`channelCueEnable`): the headphones and the speakers play
+/// these channels instead of their mix. Likely, not yet confirmed on every output: see
+/// `docs/protocol/values.md`.
+pub fn listened(tree: &Node) -> Vec<usize> {
+    strips(tree).iter().filter(|s| !s.is_virtual && is_listening(tree, s)).map(|s| s.index).collect()
+}
+
+/// The presses of the listen buttons that bring each of `wanted` to `on`. A strip that is already
+/// there, a virtual one and any strip not listed are left alone.
+pub fn listen_writes(tree: &Node, wanted: &[usize], on: bool) -> Vec<Change> {
+    let all = strips(tree);
+    wanted
+        .iter()
+        .filter_map(|i| all.get(*i))
+        .filter(|s| !s.is_virtual && is_listening(tree, s) != on)
+        .flat_map(|s| press_writes(tree, Button::Listen(s.index)))
+        .collect()
+}
+
 pub fn mute_write(strip: &Strip, muted: bool) -> Option<Change> {
     Some(Change::PropertyChanged {
         path: strip.channel.clone()?,
@@ -683,5 +712,51 @@ mod tests {
         assert!(matches!(&writes[0], Change::PropertyChanged { path: p, name, value: Value::String(t) }
                 if *p == path && name == "mixLevelWithAnchor" && t == "0.3|0.5"));
         assert_eq!(crate::guard::check(Some(&tree), &writes[0]), Ok(()), "an unlinked cell needs no permit");
+    }
+
+    fn with_listen_buttons(mut tree: Node, cued: &[usize]) -> Node {
+        for _ in 0..9 {
+            let mut b = Node::new("SOLOMUTEBUTTON");
+            b.set("soloPressed", Value::Bool(false));
+            tree.children[0].children.push(b);
+        }
+        for strip in cued {
+            tree.children[2 + strip].set("channelCueEnable", Value::Bool(true));
+        }
+        tree
+    }
+
+    #[test]
+    fn listen_mode_is_read_from_the_physical_channels_only() {
+        let tree = with_listen_buttons(tree(), &[1, 3, 7]);
+        assert_eq!(listened(&tree), vec![1, 3]);
+        assert!(listened(&self::tree()).is_empty());
+    }
+
+    #[test]
+    fn listen_off_presses_the_buttons_of_the_listened_channels_only() {
+        let tree = with_listen_buttons(tree(), &[1, 3]);
+        let writes = listen_writes(&tree, &listened(&tree), false);
+        let pressed: Vec<(&Vec<usize>, bool)> = writes
+            .iter()
+            .map(|c| match c {
+                Change::PropertyChanged { path, name, value } => {
+                    assert_eq!(name, "soloPressed");
+                    (path, value.as_bool().expect("flag"))
+                }
+                other => panic!("unexpected write {other:?}"),
+            })
+            .collect();
+        assert_eq!(
+            pressed,
+            vec![(&vec![0, 11], true), (&vec![0, 11], false), (&vec![0, 13], true), (&vec![0, 13], false)]
+        );
+        assert!(listen_writes(&tree, &[0, 2, 6], false).is_empty(), "nothing else is touched");
+        assert!(listen_writes(&tree, &[1], true).is_empty(), "already listening");
+        assert_eq!(
+            listen_writes(&tree, &[0, 1], true).len(),
+            2,
+            "listening again presses the ones that are off"
+        );
     }
 }

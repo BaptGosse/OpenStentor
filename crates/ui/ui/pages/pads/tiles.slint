@@ -12,7 +12,7 @@ component PadFace inherits LitKey {
     property <color> ink: Theme.ink-on(root.pad.colour);
     property <bool> playing: root.pad.present && root.pad.active;
     u: self.width / 84;
-    face: root.pad.present ? root.pad.colour : Hardware.unlit;
+    face: root.pad.present ? root.pad.colour : Theme.empty-pad;
     heart: root.pad.present && (root.playing || root.pressed) ? 0.6 : 0;
     rim: root.pad.present ? 0.2 : 0;
     opacity: root.lifted ? 0.5 : 1;
@@ -79,7 +79,7 @@ component PadFace inherits LitKey {
     if root.target && !root.pad.present: Rectangle {
         border-radius: root.corner;
         border-width: 2px;
-        border-color: Hardware.print;
+        border-color: Theme.print;
     }
     if root.selected: Rectangle {
         x: -5px;
@@ -88,7 +88,7 @@ component PadFace inherits LitKey {
         height: parent.height + 10px;
         border-radius: root.corner + 4px;
         border-width: 2.4px;
-        border-color: Hardware.print;
+        border-color: Theme.print;
     }
 }
 
@@ -178,17 +178,26 @@ export component BankChip inherits DropArea {
             x: (parent.width - self.width) / 2;
             width: root.mini-w + 12px;
             border-radius: 5px;
-            background: root.has-drag ? Theme.key : key.pressed ? Theme.key-pressed : key.hovered ? Theme.key.with-alpha(0.5) : transparent;
+            background: root.has-drag ? Theme.plate : key.pressed ? Theme.plate-pressed : key.hovered ? Theme.plate.with-alpha(0.5) : transparent;
             border-width: root.selected ? 2px : 0px;
-            border-color: Hardware.print;
+            border-color: Theme.print;
         }
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: root.top - 2px;
+            width: root.mini-w + 4px;
+            height: root.mini-h + 4px;
+            border-radius: 3px;
+            background: Theme.cell-slot;
+        }
+
         for filled[slot] in root.info.filled: Rectangle {
             x: (parent.width - root.mini-w) / 2 + floor(slot / root.rows) * (root.cell-w + root.gap);
             y: root.top + mod(slot, root.rows) * (root.cell-h + root.gap);
             width: root.cell-w;
             height: root.cell-h;
             border-radius: 1.5px;
-            background: filled ? root.info.colours[slot] : #454545;
+            background: filled ? root.info.colours[slot] : Hardware.unlit-slot;
         }
         HorizontalLayout {
             y: root.top + root.mini-h + 1px;
@@ -206,7 +215,7 @@ export component BankChip inherits DropArea {
             }
             Text {
                 text: root.info.index + 1;
-                color: root.selected ? Hardware.print : Theme.legend-soft;
+                color: root.selected ? Theme.print : Theme.legend-soft;
                 font-size: Ui.compact ? Theme.text-small : Theme.text-body - 1px;
                 font-weight: root.selected ? Theme.heavy : Theme.regular;
                 vertical-alignment: center;
@@ -237,7 +246,7 @@ export component PadBoard inherits Rectangle {
     height: root.pd + root.rows * root.pad-size + max(0, root.rows - 1) * root.gy + root.below;
     border-radius: Theme.radius-frame;
     border-width: Ui.compact ? 2px : 2.2px;
-    border-color: Hardware.print;
+    border-color: Theme.print;
     accessible-role: groupbox;
     accessible-label: @tr("Pads");
 

@@ -80,6 +80,18 @@ pub enum Command {
     /// Presses a pad; `bank` and `pad` count from 1.
     #[serde(rename = "pad.press")]
     PadPress { bank: u8, pad: u8 },
+    /// Saves the sound of a pad to this computer, whole or cut at its limits; `bank` and `pad`
+    /// count from 1. The sound is read from the console when this computer has no copy of it.
+    #[serde(rename = "pad.save")]
+    PadSave {
+        bank: u8,
+        pad: u8,
+        #[serde(default)]
+        cut: bool,
+        /// Folder to save into instead of the default one; refused from the network.
+        #[serde(default)]
+        output: Option<PathBuf>,
+    },
     #[serde(rename = "bank.select")]
     BankSelect { bank: u8 },
     #[serde(rename = "bank.step")]

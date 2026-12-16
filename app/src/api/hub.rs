@@ -18,8 +18,11 @@ use super::error::{ApiError, ErrorCode};
 use super::exec::Snapshot;
 use super::read;
 use super::types::{ChannelInfo, Event, MeterInfo, MetersInfo, RecorderInfo, Topic};
+use crate::board::BoardUpdate;
 use crate::fleet::SessionId;
 use crate::meters::Level;
+use crate::pad_save;
+use crate::transfers::{BatchStatus, BatchUpdate};
 use crate::view::ConsoleState;
 use crate::worker::Update;
 
@@ -93,6 +96,9 @@ struct Saved {
     count: u64,
     last: Option<Result<PathBuf, String>>,
 }
+
+/// Answers of the saves of pad sounds that nobody collected yet.
+const PADS_SAVED_KEPT: usize = 16;
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|e| e.into_inner())
@@ -184,6 +190,8 @@ pub struct Hub {
     snapshot: Mutex<Snapshot>,
     saved: Mutex<Saved>,
     saved_changed: Condvar,
+    pads_saved: Mutex<Vec<(u64, Result<pad_save::Saved, String>)>>,
+    pads_saved_changed: Condvar,
 }
 
 fn level_info(level: &Level) -> MeterInfo {
@@ -201,6 +209,8 @@ impl Hub {
             snapshot: Mutex::new(Snapshot::empty()),
             saved: Mutex::new(Saved::default()),
             saved_changed: Condvar::new(),
+            pads_saved: Mutex::new(Vec::new()),
+            pads_saved_changed: Condvar::new(),
         })
     }
 
@@ -258,6 +268,14 @@ impl Hub {
                 saved.last = Some(result.clone());
                 self.saved_changed.notify_all();
             }
+            Update::Board(BoardUpdate::PadsSaved { id, result }) => self.note_pads_saved(*id, result.clone()),
+            Update::Batch(BatchUpdate::Finished(report)) => match &report.status {
+                BatchStatus::Failed(why) => self.note_pads_saved(report.id, Err(why.clone())),
+                BatchStatus::Cancelled => {
+                    self.note_pads_saved(report.id, Err("the transfer was cancelled".into()));
+                }
+                BatchStatus::Done => {}
+            },
             Update::Compared { .. }
             | Update::Transfer(_)
             | Update::Shows(_)
@@ -285,6 +303,33 @@ impl Hub {
     fn emit_to(&self, event: Event, followers: bool) {
         let label = lock(&self.label).clone();
         self.feed.emit(self.id, &label, event, followers);
+    }
+
+    fn note_pads_saved(&self, id: u64, result: Result<pad_save::Saved, String>) {
+        let mut list = lock(&self.pads_saved);
+        if list.len() >= PADS_SAVED_KEPT {
+            drop(list.remove(0));
+        }
+        list.push((id, result));
+        self.pads_saved_changed.notify_all();
+    }
+
+    /// Waits for the answer to the save of pad sounds numbered `id`: the files it wrote, or why
+    /// it could not, such as the console recording.
+    pub fn wait_pads_saved(&self, id: u64, timeout: Duration) -> Result<pad_save::Saved, ApiError> {
+        let deadline = Instant::now() + timeout;
+        let mut list = lock(&self.pads_saved);
+        loop {
+            if let Some(at) = list.iter().position(|(got, _)| *got == id) {
+                let (_, result) = list.remove(at);
+                return result.map_err(|why| ApiError::new(ErrorCode::Failed, why));
+            }
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return Err(ApiError::new(ErrorCode::Timeout, "the sound was not saved in time"));
+            }
+            list = self.pads_saved_changed.wait_timeout(list, left).unwrap_or_else(|e| e.into_inner()).0;
+        }
     }
 
     /// Marker to give to [`Hub::wait_saved`] before asking the worker to save a show.

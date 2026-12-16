@@ -1,7 +1,7 @@
 import { NAME } from './brand.ts';
 
 /** Whether the source repository can be read by anyone. While it is not, the site links to nothing in it. */
-export const SOURCE_PUBLIC = false;
+export const SOURCE_PUBLIC = true;
 
 /** The only place that names the repository and the address of the site. */
 export const REPOSITORY = `BaptGosse/${NAME}`;

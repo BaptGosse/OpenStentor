@@ -1,4 +1,4 @@
-import { Theme, Touchable } from "../../components.slint";
+import { Hardware, Theme, Touchable } from "../../components.slint";
 import { ChannelsPage } from "state.slint";
 
 /// A drawing of a processor in a cell of the chain: the live curve of the plot, in a 1000 by 1000 box.
@@ -11,7 +11,7 @@ component MiniCurve inherits Path {
     viewbox-width: 1000;
     viewbox-height: 1000;
     fit: fill;
-    stroke: root.off ? Theme.legend-off : root.tint;
+    stroke: root.off ? Hardware.glass-off : root.tint;
     stroke-width: 2.6px;
     stroke-line-cap: round;
     stroke-line-join: round;
@@ -28,7 +28,7 @@ export component MiniShape inherits Path {
     viewbox-width: 60;
     viewbox-height: 34;
     fit: fill;
-    stroke: root.off ? Theme.legend-off : root.tint;
+    stroke: root.off ? Hardware.glass-off : root.tint;
     stroke-width: 2.6px;
     stroke-line-cap: round;
     stroke-line-join: round;
@@ -46,7 +46,7 @@ component ChainCell inherits Touchable {
     accessible-checkable: true;
     accessible-checked: root.selected;
     horizontal-stretch: 1;
-    background: root.selected ? Theme.sheet : root.hovered ? Theme.glass-line : transparent;
+    background: root.selected ? Hardware.glass-plate : root.hovered ? Hardware.glass-hover : transparent;
     Rectangle {
         x: 14px;
         y: root.show-name ? 16px : 14px;
@@ -62,7 +62,7 @@ component ChainCell inherits Touchable {
         width: parent.width - 4px;
         height: 22px;
         text: root.name;
-        color: root.selected ? Theme.legend : root.off ? Theme.legend-off : Theme.legend-soft;
+        color: root.selected ? Hardware.glass-text : root.off ? Hardware.glass-off : Hardware.glass-soft;
         font-size: Theme.text-small;
         font-weight: root.selected ? Theme.heavy : Theme.regular;
         horizontal-alignment: center;
@@ -99,7 +99,7 @@ export component ChainStrip inherits HorizontalLayout {
             width: 8px;
             height: parent.height * max(0.08, min(1, param.raw));
             y: parent.height - self.height;
-            background: ChannelsPage.bypass ? Theme.legend-off : root.ink;
+            background: ChannelsPage.bypass ? Hardware.glass-off : root.ink;
         }
     }
 
@@ -205,7 +205,7 @@ export component ChainStrip inherits HorizontalLayout {
             y: parent.height / 2 - 1px;
             height: 2.4px;
             border-radius: 1.2px;
-            background: Theme.legend-off;
+            background: Hardware.glass-off;
         }
 
         for param in ChannelsPage.section-values[1]: Rectangle {
@@ -214,7 +214,7 @@ export component ChainStrip inherits HorizontalLayout {
             width: 10px;
             height: 10px;
             border-radius: 5px;
-            background: root.dim(6) ? Theme.legend-off : root.ink;
+            background: root.dim(6) ? Hardware.glass-off : root.ink;
         }
     }
 
@@ -243,7 +243,7 @@ export component ChainStrip inherits HorizontalLayout {
         }
         Text {
             text: root.effects-on > 0 ? @tr("{} on", root.effects-on) : @tr("Off");
-            color: root.effects-on > 0 ? Theme.legend : Theme.legend-off;
+            color: root.effects-on > 0 ? Hardware.glass-text : Hardware.glass-off;
             font-size: Theme.text-small;
             font-weight: Theme.bold;
             horizontal-alignment: center;

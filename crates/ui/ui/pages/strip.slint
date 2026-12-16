@@ -1,4 +1,4 @@
-import { Theme, Hardware, Ui, Icons, CapFader, LampKey, IconButton, Button, ButtonKind } from "../components.slint";
+import { SoundColours, Theme, Hardware, Ui, Icons, CapFader, LampKey, IconButton, Button, ButtonKind } from "../components.slint";
 
 /// A strip of the console seen from the front, between two printed lines: what it is at the top
 /// (the children), a fader with the cap of the console, its reading, and a mute key. Mixes and
@@ -24,7 +24,7 @@ export component FaderStrip inherits Rectangle {
     in property <bool> faint;
     in property <bool> has-follow;
     in property <float> follow;
-    in property <color> tint: Theme.legend;
+    in property <color> tint: SoundColours.colourless;
     in property <bool> has-restore;
     in property <string> restore-label;
     /// Replaces the reading by a "Why?" key.
@@ -53,7 +53,7 @@ export component FaderStrip inherits Rectangle {
     if root.line: Rectangle {
         x: 0px;
         width: 1.6px;
-        background: Hardware.print;
+        background: Theme.lane;
     }
 
     VerticalLayout {
@@ -93,11 +93,13 @@ export component FaderStrip inherits Rectangle {
             }
             if root.has-follow && root.fader-enabled: Rectangle {
                 x: fader.middle + 8px;
-                y: fader.top + fader.run * (1 - root.follow-fraction) - 2px;
+                y: fader.top + fader.run * (1 - root.follow-fraction) - self.height / 2;
                 width: 18px;
-                height: 4px;
+                height: Theme.light ? 6px : 4px;
                 border-radius: 1px;
                 background: root.tint;
+                border-width: Theme.light ? 1px : 0px;
+                border-color: Theme.gap(root.tint);
             }
         }
 
@@ -141,7 +143,8 @@ export component FaderStrip inherits Rectangle {
                 u: 1px;
                 on: root.mute-on;
                 lit: Hardware.mute;
-                unlit: Hardware.mute-off;
+                unlit: Theme.mute-off;
+                unlit-drawing: Theme.mute-off-drawing;
                 icon: Icons.muted;
                 label: root.mute-label;
                 enabled: root.mute-enabled;

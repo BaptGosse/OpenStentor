@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::time::Duration;
 
@@ -15,11 +15,14 @@ use super::hub::{Feed, Filter, Whose};
 use super::midi::MidiOut;
 use super::roster::{Entry, Roster};
 use super::types::Command;
+use crate::pad_save;
 use crate::shows;
 use crate::worker::Command as WorkerCommand;
 
 /// How long a request may wait for the worker to save a show.
 const SAVE_TIMEOUT: Duration = Duration::from_secs(10);
+/// How long a request may wait for the sound of a pad to be read from the console and saved.
+pub const PAD_SAVE_TIMEOUT: Duration = Duration::from_secs(300);
 /// Messages kept for a client before it is considered too slow and dropped.
 pub const QUEUE: usize = 256;
 
@@ -83,6 +86,7 @@ pub struct Api {
     shows_dir: PathBuf,
     show_window: Box<dyn Fn() + Send + Sync>,
     midi: MidiOut,
+    pad_saves: AtomicU64,
 }
 
 fn error_response(id: Json, error: &ApiError) -> String {
@@ -127,7 +131,13 @@ impl Api {
         shows_dir: PathBuf,
         show_window: impl Fn() + Send + Sync + 'static,
     ) -> Arc<Api> {
-        Arc::new(Api { roster, shows_dir, show_window: Box::new(show_window), midi: MidiOut::default() })
+        Arc::new(Api {
+            roster,
+            shows_dir,
+            show_window: Box::new(show_window),
+            midi: MidiOut::default(),
+            pad_saves: AtomicU64::new(pad_save::API_ID_BASE),
+        })
     }
 
     pub fn roster(&self) -> &Arc<Roster> {
@@ -233,6 +243,14 @@ impl Api {
                 };
                 Ok(saved_json(&path, access))
             }
+            Outcome::PadSave { index, cut, output } => {
+                let folder = output.unwrap_or_else(pad_save::default_folder);
+                let id = self.pad_saves.fetch_add(1, Ordering::Relaxed);
+                let request = pad_save::Request { id, target: pad_save::Target::Pad(index), cut, folder };
+                send(&entry, WorkerCommand::SavePadSounds(request))?;
+                let saved = entry.hub.wait_pads_saved(id, PAD_SAVE_TIMEOUT)?;
+                pads_saved_json(&saved, access)
+            }
             Outcome::AppShow => {
                 (self.show_window)();
                 Ok(json!({ "ok": true }))
@@ -297,6 +315,31 @@ fn subscription_needs_connection() -> ApiError {
 pub fn saved_json(path: &Path, access: Access) -> Json {
     let file = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     json!({ "file": file, "path": (access == Access::Local).then(|| path.display().to_string()) })
+}
+
+/// The answer of a save of pad sounds: the folder and the files (paths on the local socket only),
+/// and what was not saved. Nothing saved at all is a failure.
+pub fn pads_saved_json(saved: &pad_save::Saved, access: Access) -> Result<Json, ApiError> {
+    if saved.files.is_empty() {
+        return Err(ApiError::new(ErrorCode::Failed, saved.message()));
+    }
+    let local = access == Access::Local;
+    let files: Vec<Json> = saved
+        .files
+        .iter()
+        .map(|path| {
+            if local {
+                json!(path.display().to_string())
+            } else {
+                json!(path.file_name().map(|n| n.to_string_lossy().into_owned()))
+            }
+        })
+        .collect();
+    let skipped: Vec<Json> =
+        saved.skipped.iter().map(|s| json!({ "name": s.name, "reason": s.why })).collect();
+    Ok(
+        json!({ "folder": local.then(|| saved.folder.display().to_string()), "files": files, "skipped": skipped }),
+    )
 }
 
 /// Saves the show held in `snap` into `dir`.

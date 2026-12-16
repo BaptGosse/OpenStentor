@@ -1,24 +1,25 @@
-import { Theme, Ui, Pages, Button, ButtonKind, IconButton, Icons, Segmented, Switch, Select, NumberField, TextField, Checkbox, Lamp, Legend, SideSheet, ToastKind, Glass } from "../../components.slint";
+import { Theme, Ui, Pages, Button, ButtonKind, IconButton, Icons, Segmented, Switch, Select, NumberField, TextField, Checkbox, Lamp, Legend, SideSheet, ToastKind, Tray } from "../../components.slint";
 import { PrefsPage, BindingRow, FolderRow } from "state.slint";
 import { Findable, Row, ToggleRow, SectionTitle, Warning } from "parts.slint";
 import { UnderTest } from "../../state.slint";
 
-export component GeneralSection inherits VerticalLayout {
+/// How OpenStentor looks and speaks. Both follow the computer until something else is chosen here.
+export component AppearanceSection inherits VerticalLayout {
     spacing: 0px;
     SectionTitle {
-        text: @tr("General");
+        text: @tr("Appearance and language");
     }
 
     Row {
-        key: "interface-mode";
-        label: @tr("Interface mode");
-        tip: @tr("Advanced adds every parameter and the stored values.");
+        key: "app-theme";
+        label: @tr("Theme");
+        tip: @tr("System follows the light or dark setting of this computer. When it has none, the theme is light.");
         Segmented {
-            label: @tr("Interface mode");
-            options: [@tr("Simple"), @tr("Advanced")];
-            current: Ui.advanced ? 1 : 0;
+            label: @tr("Theme");
+            options: PrefsPage.theme-choices;
+            current: PrefsPage.theme;
             selected(i) => {
-                Ui.set-advanced(i == 1);
+                PrefsPage.theme-selected(i);
             }
         }
     }
@@ -37,6 +38,27 @@ export component GeneralSection inherits VerticalLayout {
                 PrefsPage.language-selected(i);
             }
         }
+    }
+
+    Row {
+        key: "interface-mode";
+        label: @tr("Interface mode");
+        tip: @tr("Advanced adds every parameter and the stored values.");
+        Segmented {
+            label: @tr("Interface mode");
+            options: [@tr("Simple"), @tr("Advanced")];
+            current: Ui.advanced ? 1 : 0;
+            selected(i) => {
+                Ui.set-advanced(i == 1);
+            }
+        }
+    }
+}
+
+export component GeneralSection inherits VerticalLayout {
+    spacing: 0px;
+    SectionTitle {
+        text: @tr("General");
     }
 
     ToggleRow {
@@ -806,7 +828,7 @@ export component UnderTestSection inherits VerticalLayout {
         padding-left: Theme.s3;
         padding-top: Theme.s2;
         Warning {
-            color: Theme.orange;
+            color: Theme.orange-text;
             text: @tr("Setting the level of a physical channel from the computer is not checked yet on a real console. Writing it once cut the sound. Leave it off unless you are helping to test it.");
         }
     }
@@ -845,7 +867,7 @@ export component UnderTestSection inherits VerticalLayout {
         padding-left: Theme.s3;
         padding-top: Theme.s2;
         Warning {
-            color: Theme.orange;
+            color: Theme.orange-text;
             text: @tr("These three write a lot to the console and have only been tried on a simulated one. Save your show on the console itself before you turn one on. Seeing what a restore or an import would change is always possible: it writes nothing.");
         }
     }
@@ -904,7 +926,7 @@ export component DiagnosticsSection inherits VerticalLayout {
             }
             if PrefsPage.report != "": Rectangle {
                 height: 280px;
-                Glass {
+                Tray {
                     Flickable {
                         content-height: preview.preferred-height + 2 * Theme.s3;
                         preview := Text {

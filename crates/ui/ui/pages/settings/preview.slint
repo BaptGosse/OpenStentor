@@ -1,10 +1,9 @@
-import { Hardware, Theme, Glass, KeyFace, Icon, Icons } from "../../components.slint";
+import { SoundColours, Hardware, Theme, Glass, KeyFace, Icon, Icons } from "../../components.slint";
 
 /// The display of the console, drawn at the light it is set to: `level` goes from 0 (the lowest
 /// the console accepts) to 1.
 export component ScreenPicture inherits Rectangle {
     in property <float> level: 1;
-    property <[color]> colours: [#d6348a, #ffd400, #00b9e8, #00b9e8, #ffd400, #9b59d6, #d6348a, #8f8bff, #3fd1a5];
     property <[string]> numbers: ["1", "2", "3", "4", "5", "6", "V1", "V2", "V3"];
     property <[float]> levels: [0.9, 0.72, 0.6, 0.55, 0.62, 0.38, 0.85, 0.5, 0.5];
     width: 308px;
@@ -77,7 +76,7 @@ export component ScreenPicture inherits Rectangle {
             tint: Hardware.screen-text;
         }
 
-        for colour[i] in root.colours: Rectangle {
+        for colour[i] in SoundColours.example: Rectangle {
             x: 13px + i * 31.4px;
             y: 112px;
             width: 26.5px;
@@ -94,7 +93,7 @@ export component ScreenPicture inherits Rectangle {
             Rectangle {
                 y: parent.height - 17px - (parent.height - 17px) * root.levels[i] - 1.5px;
                 height: 3px;
-                background: #ffffff;
+                background: Hardware.white;
             }
 
             Text {
@@ -118,6 +117,15 @@ export component KeysPicture inherits Rectangle {
     in property <float> level: 1;
     width: 162px;
     height: 192px;
+    /// The keys are set into the black body: dimmed, they go towards it and not towards the page.
+    for k in 2: Rectangle {
+        x: k * 86px;
+        y: 48px;
+        width: 76px;
+        height: 76px;
+        border-radius: 7px;
+        background: Theme.key-bed;
+    }
     for k in 2: Rectangle {
         x: k * 86px;
         y: 48px;
@@ -129,6 +137,7 @@ export component KeysPicture inherits Rectangle {
             width: 100%;
             height: 100%;
             u: 1.2px;
+            on-black: true;
             face: k == 0 ? (root.lit ? Hardware.listen : Hardware.listen-off) : (root.lit ? Hardware.mute : Hardware.mute-off);
             heart: root.lit ? 0.12 : 0;
         }

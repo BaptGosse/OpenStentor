@@ -26,7 +26,9 @@ use crate::pages::settings::open_url;
 use crate::prefs::Preferences;
 use crate::window::{self, At, Component};
 use crate::worker::Command;
-use crate::{AppWindow, BindingRow, FolderRow, PrefsPage, ToastKind, Ui, UnderTest, paths};
+use crate::{
+    AppWindow, BindingRow, FolderRow, PrefsPage, Theme, ThemeChoice, ToastKind, Ui, UnderTest, paths, theme,
+};
 
 /// Longest wait for a pad press while the editor learns a trigger.
 const LEARN_TIMEOUT: Duration = Duration::from_secs(20);
@@ -86,6 +88,16 @@ fn strings(items: impl IntoIterator<Item = String>) -> ModelRc<SharedString> {
 
 fn language_index(language: &str) -> i32 {
     LANGUAGES.iter().position(|(code, _)| *code == language).map_or(0, |i| i as i32)
+}
+
+/// The choice in force, which a command line may have set over the saved one.
+fn theme_index(ui: &Component) -> i32 {
+    match ui.global::<Theme>().get_choice() {
+        ThemeChoice::System => theme::Choice::System,
+        ThemeChoice::Light => theme::Choice::Light,
+        ThemeChoice::Dark => theme::Choice::Dark,
+    }
+    .index()
 }
 
 fn folder_list() -> Vec<(&'static str, PathBuf)> {
@@ -274,6 +286,7 @@ impl Shared {
         };
         self.everywhere(|ui| {
             let page = ui.global::<PrefsPage>();
+            page.set_theme(theme_index(ui));
             page.set_language(language_index(&prefs.language));
             page.set_auto_backup(prefs.auto_backup);
             page.set_backups_kept(prefs.backups_kept as i32);
@@ -565,6 +578,7 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
     shared.windows.borrow_mut().push(component.as_weak());
     let shared = Panel { shared: shared.clone(), window: component.as_weak() };
     let page = ui.global::<PrefsPage>();
+    page.set_theme_choices(strings(theme::CHOICES.iter().map(|(_, _, name)| (*name).to_string())));
     page.set_language_choices(strings(LANGUAGES.iter().map(|(_, name)| (*name).to_string())));
     page.set_kind_choices(strings(KINDS.iter().map(|k| kind_label(*k).to_string())));
     page.set_action_choices(strings(ActionKind::CHOICES.iter().map(|k| k.label().to_string())));
@@ -588,6 +602,13 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
     shared.show();
     page.set_tray_ok(false);
 
+    let s = shared.clone();
+    page.on_theme_selected(move |i| {
+        let choice = theme::Choice::from_index(i);
+        s.with_ui(|ui| theme::apply(ui, choice));
+        crate::desk::with(|desk| desk.set_theme(choice));
+        s.change(|p| p.theme = choice.saved().to_string());
+    });
     let s = shared.clone();
     page.on_language_selected(move |i| {
         let code = usize::try_from(i).ok().and_then(|i| LANGUAGES.get(i)).map_or("", |(c, _)| *c);

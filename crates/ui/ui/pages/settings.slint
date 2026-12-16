@@ -2,7 +2,7 @@ import { Theme, Ui, Button, Dialog, ScrollArea } from "../components.slint";
 import { SettingsPage, PrefsPage, SearchHit, SettingsRow, SettingsVolume, BindingRow, FolderRow } from "settings/state.slint";
 import { NavRow, GroupHeader, SectionPicker, SettingsSearch, HitRow } from "settings/parts.slint";
 import { ScreenSection, BehaviourSection, StorageSection, NetworkSection, CallsSection, SyncSection, FirmwareSection } from "settings/console.slint";
-import { GeneralSection, BackgroundSection, RemoteSection, MidiSection, BindingEditor, ProtectionSection, UnderTestSection, DiagnosticsSection, AboutSection } from "settings/openstentor.slint";
+import { AppearanceSection, GeneralSection, BackgroundSection, RemoteSection, MidiSection, BindingEditor, ProtectionSection, UnderTestSection, DiagnosticsSection, AboutSection } from "settings/openstentor.slint";
 
 export { SettingsPage, PrefsPage, SearchHit, SettingsRow, SettingsVolume, BindingRow, FolderRow }
 
@@ -53,7 +53,7 @@ component SettingsList inherits ScrollArea {
 
     if root.shown > 6: VerticalLayout {
         spacing: 2px;
-        for name[i] in [@tr("General"), @tr("Background"), @tr("Remote control"), @tr("MIDI bindings"), @tr("Freeze protection"), @tr("Under test"), @tr("Diagnostics"), @tr("About")]: NavRow {
+        for name[i] in [@tr("Appearance and language"), @tr("General"), @tr("Background"), @tr("Remote control"), @tr("MIDI bindings"), @tr("Freeze protection"), @tr("Under test"), @tr("Diagnostics"), @tr("About")]: NavRow {
             text: name;
             selected: root.shown == 7 + i;
             clicked => {
@@ -116,19 +116,20 @@ component SectionPane inherits ScrollArea {
     if SettingsPage.has-data && root.shown == 4: CallsSection { }
     if SettingsPage.has-data && root.shown == 5: SyncSection { }
     if SettingsPage.has-data && root.shown == 6: FirmwareSection { }
-    if root.shown == 7: GeneralSection { }
-    if root.shown == 8: BackgroundSection { }
-    if root.shown == 9: RemoteSection { }
-    if root.shown == 10: MidiSection { }
-    if root.shown == 11: ProtectionSection { }
-    if root.shown == 12: UnderTestSection { }
-    if root.shown == 13: DiagnosticsSection { }
-    if root.shown == 14: AboutSection { }
+    if root.shown == 7: AppearanceSection { }
+    if root.shown == 8: GeneralSection { }
+    if root.shown == 9: BackgroundSection { }
+    if root.shown == 10: RemoteSection { }
+    if root.shown == 11: MidiSection { }
+    if root.shown == 12: ProtectionSection { }
+    if root.shown == 13: UnderTestSection { }
+    if root.shown == 14: DiagnosticsSection { }
+    if root.shown == 15: AboutSection { }
 }
 
 /// Settings of the console, then those of OpenStentor, under a search that takes the keyboard.
 export component SettingsView inherits Rectangle {
-    property <[string]> names: [@tr("Screen and lights"), @tr("Behaviour"), @tr("Storage"), @tr("Network and Bluetooth"), @tr("Calls"), @tr("RØDECaster Sync"), @tr("Firmware"), @tr("General"), @tr("Background"), @tr("Remote control"), @tr("MIDI bindings"), @tr("Freeze protection"), @tr("Under test"), @tr("Diagnostics"), @tr("About")];
+    property <[string]> names: [@tr("Screen and lights"), @tr("Behaviour"), @tr("Storage"), @tr("Network and Bluetooth"), @tr("Calls"), @tr("RØDECaster Sync"), @tr("Firmware"), @tr("Appearance and language"), @tr("General"), @tr("Background"), @tr("Remote control"), @tr("MIDI bindings"), @tr("Freeze protection"), @tr("Under test"), @tr("Diagnostics"), @tr("About")];
     property <int> shown: SettingsPage.section >= 0 ? SettingsPage.section : SettingsPage.has-data ? 0 : 7;
     property <bool> searching: SettingsPage.query != "";
     property <bool> list-open;

@@ -2,6 +2,7 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
 use openstentor_device::codes::{Certainty, Coded};
+use openstentor_device::controls;
 use openstentor_device::guard::{Danger, Plan};
 use openstentor_device::inputs::{self, NO_SOURCE};
 use openstentor_device::layout::Layout;
@@ -27,6 +28,9 @@ use crate::{
 const NEUTRAL: u32 = 0xff6e_6e6e;
 const UNDO_DEPTH: usize = 20;
 const TAB_CHECK: i32 = 2;
+/// `listen-kind`: the output shown is a pair of headphones, or the speakers.
+const LISTEN_HEADPHONES: i32 = 1;
+const LISTEN_SPEAKERS: i32 = 2;
 
 #[derive(Clone, Debug, PartialEq)]
 struct UndoEntry {
@@ -35,6 +39,8 @@ struct UndoEntry {
     memos: Vec<OutputMemo>,
     /// The outputs as the edit left them. The step is only taken back while they are still so.
     left: Vec<OutputMemo>,
+    /// Strips whose listen mode the step turned off; undoing it turns it on again.
+    listen: Vec<usize>,
 }
 
 impl UndoEntry {
@@ -42,11 +48,17 @@ impl UndoEntry {
     fn of(label: String, tree: &Node, outputs: &[usize], changes: &[Change]) -> UndoEntry {
         let after = mixes::carried_out(tree, changes);
         let memos = |t: &Node| outputs.iter().filter_map(|o| mixes::output_memo(t, *o)).collect();
-        UndoEntry { label, memos: memos(tree), left: memos(&after) }
+        UndoEntry { label, memos: memos(tree), left: memos(&after), listen: Vec::new() }
+    }
+
+    /// The step that turns the listen mode of `strips` off.
+    fn listening_off(label: String, strips: Vec<usize>) -> UndoEntry {
+        UndoEntry { label, memos: Vec::new(), left: Vec::new(), listen: strips }
     }
 
     fn still_there(&self, tree: &Node) -> bool {
-        self.left.iter().all(|memo| memo.holds(tree))
+        let listening = controls::listened(tree);
+        self.left.iter().all(|memo| memo.holds(tree)) && self.listen.iter().all(|s| !listening.contains(s))
     }
 }
 
@@ -459,6 +471,14 @@ fn render(ui: &AppWindow) {
     let check_source =
         usize::try_from(sel.check_source).unwrap_or(0).min(all_sources.len().saturating_sub(1));
     let check_output = usize::try_from(sel.check_output).unwrap_or(0).min(outputs.len().saturating_sub(1));
+    let kind_code = |kind: OutputKind| match kind {
+        OutputKind::Headphones(_) => LISTEN_HEADPHONES,
+        OutputKind::Monitor => LISTEN_SPEAKERS,
+        _ => 0,
+    };
+    g.set_listen_count(i32::try_from(controls::listened(tree).len()).unwrap_or(0));
+    g.set_listen_kind(selected_output.map_or(0, |o| kind_code(o.kind)));
+    g.set_check_listen_kind(outputs.get(check_output).map_or(0, |o| kind_code(o.kind)));
     if let Some(v) = update(g.get_check_sources(), source_names) {
         g.set_check_sources(v);
     }
@@ -803,6 +823,8 @@ fn push_undo(undo: &Undo, tree: &Node, entry: UndoEntry) {
             && last.still_there(tree)
         {
             last.left = entry.left;
+            let more: Vec<usize> = entry.listen.into_iter().filter(|s| !last.listen.contains(s)).collect();
+            last.listen.extend(more);
             return;
         }
         stack.push(entry);
@@ -1063,6 +1085,30 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
     });
 
     let (w, c) = (weak.clone(), ctx.clone());
+    g.on_stop_listening(move || {
+        let Some(ui) = w.upgrade() else { return };
+        let Some(tree) = tree_now(&ui) else { return };
+        let listened = controls::listened(&tree);
+        if listened.is_empty() {
+            return;
+        }
+        let count = listened.len();
+        let undo = c.undo.clone();
+        c.send(move |tree| {
+            let changes = controls::listen_writes(tree, &listened, false);
+            if changes.is_empty() {
+                return (Vec::new(), Vec::new());
+            }
+            let entry = UndoEntry::listening_off("Turn listening off".into(), listened);
+            push_undo(&undo, tree, entry);
+            (changes, Vec::new())
+        });
+        let channels = if count == 1 { "1 channel".to_string() } else { format!("{count} channels") };
+        notify(&ui, ToastKind::Info, format!("Listening is off for {channels}. Undo brings it back."));
+        render(&ui);
+    });
+
+    let (w, c) = (weak.clone(), ctx.clone());
     g.on_undo(move || {
         let entry = c.undo.lock().ok().and_then(|mut u| u.pop());
         let current = tree_now(&w).is_some_and(|t| entry.as_ref().is_none_or(|e| e.still_there(&t)));
@@ -1084,6 +1130,7 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
                     edit.changes.extend(part.changes);
                     edit.cell_levels |= part.cell_levels;
                 }
+                edit.changes.extend(controls::listen_writes(tree, &entry.listen, true));
                 let dangers = edit.dangers();
                 (edit.changes, dangers)
             });

@@ -20,7 +20,8 @@ use crate::prefs::{self, Preferences};
 use crate::window::{At, Component};
 use crate::worker::{Command, Source};
 use crate::{
-    AppWindow, ComputerPage, PadsPage, Selection, StorageQuestion, ToastKind, Ui, api, pages, paths, platform,
+    AppWindow, ComputerPage, PadsPage, Selection, StorageQuestion, ToastKind, Ui, api, pages, paths,
+    platform, theme,
 };
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -36,6 +37,8 @@ pub struct Options {
     pub size: Option<(u32, u32)>,
     /// Opens in advanced mode, whatever the saved preference.
     pub advanced: bool,
+    /// The theme of this session, whatever the saved one.
+    pub theme: Option<crate::theme::Choice>,
     pub renderer: Renderer,
     /// Records, plays, listens and mutes on the demo console, to show its lamps lit.
     pub busy: bool,
@@ -268,6 +271,8 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
     })?;
     // The desktop finds the name and the icon of the window through this identifier.
     slint::set_xdg_app_id(APP_ID)?;
+    let pictured = demo || options.screenshot.is_some();
+    desk.set_theme(theme::Choice::at_start(options.theme, pictured, &prefs.theme));
     std::thread::spawn(|| {
         let reduced = platform::reduced_motion();
         let _ = slint::invoke_from_event_loop(move || {

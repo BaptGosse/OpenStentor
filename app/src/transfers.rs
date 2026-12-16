@@ -38,6 +38,7 @@ use crate::backend::Backend;
 use crate::board::{self, BoardUpdate, ExportJob, ImportOptions, Scope};
 use crate::connection::{self, LentWhy, StorageLent, TransferMarker};
 use crate::kept;
+use crate::pad_save;
 use crate::worker::{Command, Context, Update};
 
 pub(crate) const ENTER_TIMEOUT: Duration = Duration::from_secs(10);
@@ -234,6 +235,8 @@ pub enum Then {
     Apply(Plan),
     /// Writes a board file from sounds the batch read.
     Export(ExportJob),
+    /// Saves pad sounds to this computer once the batch has read the ones it did not hold.
+    Save(pad_save::Plan),
 }
 
 pub struct BatchRequest {
@@ -847,10 +850,11 @@ impl Transfers {
             .collect();
         let read_only = !volume.writable() || !items.iter().any(Item::writes);
         let cancel = Arc::new(AtomicBool::new(false));
-        let (plan, export) = match then {
-            Then::Nothing => (None, None),
-            Then::Apply(plan) => (Some(plan), None),
-            Then::Export(job) => (None, Some(job)),
+        let (plan, export, save) = match then {
+            Then::Nothing => (None, None, None),
+            Then::Apply(plan) => (Some(plan), None, None),
+            Then::Export(job) => (None, Some(job), None),
+            Then::Save(plan) => (None, None, Some(plan)),
         };
         let pad_index = legacy.map(|(p, _)| p).or_else(|| sends.first().map(|s| s.pad_index)).unwrap_or(-1);
         let job = JobContext {
@@ -863,6 +867,7 @@ impl Transfers {
             cancel: cancel.clone(),
             jobs: ctx.jobs.clone(),
             export,
+            save,
         };
         let storage = storage(volume, read_only);
         let handle = thread::spawn(move || run_job(job, storage));
@@ -963,6 +968,40 @@ impl Transfers {
             return;
         }
         let request = BatchRequest { then: Then::Export(job), ..BatchRequest::new(id, items) };
+        self.launch(backend, request, None, ctx, storage, notify);
+    }
+
+    /// Saves the sounds of `request` to this computer. The sounds the cache holds are copied at
+    /// once; the others are read from the console in one session first, as "Load waveform from
+    /// console" does, which is refused while the console records.
+    pub(crate) fn save_pad_sounds<T: Transport>(
+        &mut self,
+        backend: &Backend<T>,
+        request: pad_save::Request,
+        ctx: &Context,
+        storage: StorageFactory,
+        notify: &dyn Fn(Update),
+    ) {
+        let id = request.id;
+        let failed = |why: String| notify(Update::Board(BoardUpdate::PadsSaved { id, result: Err(why) }));
+        let Some(tree) = backend.tree() else {
+            return failed("the console state is not available yet".into());
+        };
+        let plan = match pad_save::plan(tree, &request, &ctx.convert_dir()) {
+            Ok(plan) => plan,
+            Err(why) => return failed(why),
+        };
+        let items = plan.fetch_items();
+        if items.is_empty() {
+            let jobs = ctx.jobs.clone();
+            thread::spawn(move || {
+                let result = plan.run();
+                let _ =
+                    jobs.send(Command::Job(Job(JobMessage::Board(BoardUpdate::PadsSaved { id, result }))));
+            });
+            return;
+        }
+        let request = BatchRequest { then: Then::Save(plan), ..BatchRequest::new(id, items) };
         self.launch(backend, request, None, ctx, storage, notify);
     }
 
@@ -1339,6 +1378,7 @@ struct JobContext {
     cancel: Arc<AtomicBool>,
     jobs: Sender<Command>,
     export: Option<ExportJob>,
+    save: Option<pad_save::Plan>,
 }
 
 /// Sends the outcome exactly once, also when the transfer thread unwinds.
@@ -1379,6 +1419,14 @@ fn run_job(mut job: JobContext, mut storage: Box<dyn Storage>) {
         };
         let _ =
             job.jobs.send(Command::Job(Job(JobMessage::Board(BoardUpdate::Exported { id: job.id, result }))));
+    }
+    if let Some(save) = job.save.take()
+        && done
+    {
+        let result = save.run();
+        let _ = job
+            .jobs
+            .send(Command::Job(Job(JobMessage::Board(BoardUpdate::PadsSaved { id: job.id, result }))));
     }
 }
 
@@ -2850,6 +2898,16 @@ mod tests {
             self.backend.pump(Duration::from_millis(5)).expect("pump");
         }
 
+        /// The answer to the save of pad sounds numbered `id`, once it came.
+        fn saved(&self, id: u64) -> Option<Result<pad_save::Saved, String>> {
+            self.updates.lock().ok()?.iter().find_map(|u| match u {
+                Update::Board(BoardUpdate::PadsSaved { id: got, result }) if *got == id => {
+                    Some(result.clone())
+                }
+                _ => None,
+            })
+        }
+
         /// Every reason a transfer gave for failing.
         fn failures(&self) -> Vec<String> {
             let reason = |u: &Update| match u {
@@ -2937,5 +2995,88 @@ mod tests {
         let report = h.run(list_unused_request(3));
         assert!(matches!(report.status, BatchStatus::Failed(_)), "{:?}", report.status);
         assert_eq!(h.mode(), Some(transfer::TRANSFER_ON));
+    }
+
+    #[test]
+    fn saving_a_pad_sound_reads_it_in_one_visit_and_is_refused_while_the_console_records() {
+        let mut h = Harness::new();
+        let pad = h
+            .backend
+            .tree()
+            .and_then(|t| {
+                pads::pads(t).into_iter().find(|p| p.kind == PadType::Sound && !p.file_path.is_empty())
+            })
+            .expect("a sound pad");
+        let folder = h.ctx.home.shows.join("saved");
+        let ask = |id: u64, cut: bool| pad_save::Request {
+            id,
+            target: pad_save::Target::Pad(pad.index),
+            cut,
+            folder: folder.clone(),
+        };
+        h.record_state(2);
+        let (notify, factory) = (h.notify(), h.factory());
+        h.transfers.save_pad_sounds(&h.backend, ask(120, false), &h.ctx, &factory, &notify);
+        assert!(!h.transfers.is_busy());
+        assert_eq!(h.finished(120).expect("report").status, BatchStatus::Failed(RECORDING.into()));
+        assert!(!folder.exists(), "nothing was written");
+        assert_eq!((h.mode(), h.stages(Stage::Entering)), (Some(transfer::TRANSFER_OFF), 0));
+        h.record_state(0);
+
+        h.transfers.save_pad_sounds(&h.backend, ask(121, false), &h.ctx, &factory, &notify);
+        h.pump_until(|h| h.saved(121).is_some());
+        let saved = h.saved(121).expect("answer").expect("saved");
+        let name = format!("{}.wav", pad_save::file_stem(&pad.name, false));
+        assert_eq!(saved.files, [folder.join(&name)]);
+        let local = audio_cache::find(&h.ctx.convert_dir(), pad.index, &pad.file_path).expect("copy");
+        assert_eq!(std::fs::read(&saved.files[0]).expect("saved"), std::fs::read(&local).expect("copy"));
+        assert_eq!((h.mode(), h.stages(Stage::Entering)), (Some(transfer::TRANSFER_OFF), 1));
+
+        h.transfers.save_pad_sounds(&h.backend, ask(122, true), &h.ctx, &factory, &notify);
+        h.pump_until(|h| h.saved(122).is_some());
+        let cut = h.saved(122).expect("answer").expect("saved");
+        let name = format!("{}.wav", pad_save::file_stem(&pad.name, true));
+        assert_eq!(cut.files, [folder.join(name)]);
+        let (first, last) =
+            openstentor_device::audio::cut_range(&local, pad.envelope.start, pad.envelope.stop)
+                .expect("range");
+        let frames = openstentor_device::audio::info(&cut.files[0]).expect("info").frames();
+        assert_eq!(frames, last - first);
+        assert_eq!(
+            h.stages(Stage::Entering),
+            1,
+            "the copy on this computer is used, the console is left alone"
+        );
+
+        h.transfers.save_pad_sounds(&h.backend, ask(123, false), &h.ctx, &factory, &notify);
+        h.pump_until(|h| h.saved(123).is_some());
+        let again = h.saved(123).expect("answer").expect("saved");
+        assert_eq!(again.files.len(), 1);
+        assert_ne!(again.files[0], saved.files[0], "a file is never replaced");
+        assert!(saved.files[0].is_file());
+    }
+
+    #[test]
+    fn saving_a_bank_reads_every_missing_sound_in_one_visit() {
+        let mut h = Harness::new();
+        let tree = h.backend.tree().expect("tree").clone();
+        let grid = pads::Grid::of(&tree);
+        let wanted = grid
+            .bank_indices(0)
+            .into_iter()
+            .filter_map(|i| pads::find_pad(&tree, i))
+            .filter(|p| p.kind == PadType::Sound && !p.file_path.is_empty())
+            .count();
+        assert!(wanted >= 2, "the simulated console has several sounds in its first bank");
+        let folder = h.ctx.home.shows.join("bank");
+        let request = pad_save::Request { id: 130, target: pad_save::Target::Bank(0), cut: false, folder };
+        let (notify, factory) = (h.notify(), h.factory());
+        h.transfers.save_pad_sounds(&h.backend, request, &h.ctx, &factory, &notify);
+        h.pump_until(|h| h.saved(130).is_some());
+        let saved = h.saved(130).expect("answer").expect("saved");
+        assert_eq!(saved.files.len() + saved.skipped.len(), wanted, "{saved:?}");
+        assert!(!saved.files.is_empty());
+        assert_eq!(h.stages(Stage::Entering), 1, "one visit to transfer mode for every sound");
+        assert_eq!(h.mode(), Some(transfer::TRANSFER_OFF));
     }
 }

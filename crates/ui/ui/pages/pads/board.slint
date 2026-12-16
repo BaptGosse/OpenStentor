@@ -1,4 +1,4 @@
-import { Theme, Dialog, Segmented, Switch, Checkbox, ScrollArea, Legend, Note, Glass, Label, Tag, Field } from "../../components.slint";
+import { Theme, Dialog, Segmented, Switch, Checkbox, ScrollArea, Legend, Note, Tray, Label, Tag, Field } from "../../components.slint";
 import { PadsPage, ImportRow, UnusedRow, BoardStep, PadConfirm } from "model.slint";
 import { UnderTest } from "../../state.slint";
 
@@ -9,7 +9,7 @@ component ImportLine inherits HorizontalLayout {
     Tag {
         width: 76px;
         text: root.line.action == 0 ? @tr("Add") : root.line.action == 1 ? @tr("Replace") : @tr("Empty");
-        fill: root.line.action == 2 ? Theme.red-off : root.line.action == 1 ? Theme.orange-off : Theme.green-off;
+        fill: root.line.action == 2 ? Theme.error-ground : root.line.action == 1 ? Theme.warning-ground : Theme.success-ground;
     }
     Text {
         width: 76px;
@@ -70,7 +70,7 @@ export component ImportDialog inherits Dialog {
                 PadsPage.import-options-changed();
             }
         }
-        if PadsPage.import-error == "": Glass {
+        if PadsPage.import-error == "": Tray {
             height: min(240px, max(40px, PadsPage.import-rows.length * 28px + 16px));
             ScrollArea {
                 width: 100%;
@@ -110,7 +110,7 @@ export component UnusedDialog inherits Dialog {
             text: @tr("Only the pads of the current show are looked at. Sounds played by other shows stored on the console may be listed here.");
             font-size: Theme.text-small;
         }
-        if PadsPage.unused-rows.length > 0: Glass {
+        if PadsPage.unused-rows.length > 0: Tray {
             height: min(260px, PadsPage.unused-rows.length * 36px + 16px);
             ScrollArea {
                 width: 100%;

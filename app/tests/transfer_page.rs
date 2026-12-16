@@ -5,6 +5,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
+use openstentor_app::board::BoardUpdate;
+use openstentor_app::pad_save::{Saved, Target};
 use openstentor_app::pages::pads::session;
 use openstentor_app::pages::{Editor, pads as page};
 use openstentor_app::transfers::{
@@ -13,7 +15,7 @@ use openstentor_app::transfers::{
 use openstentor_app::worker::{
     AssignSound, Command, Source, Stage, TransferKind, TransferUpdate, Update, Worker,
 };
-use openstentor_app::{AppWindow, PadsPage};
+use openstentor_app::{AppWindow, PadsPage, Ui};
 use openstentor_device::audio_cache;
 use openstentor_device::pads::ops::PadOperation;
 use openstentor_device::pads::{self, PadType};
@@ -194,6 +196,58 @@ fn a_finished_move_can_be_undone() {
     page.invoke_undo();
     assert!(matches!(rx.try_recv(), Ok(Command::PadOperation { operation, .. }) if operation == inverse));
     assert_eq!(page.get_undo_label(), "");
+}
+
+#[test]
+fn the_save_keys_ask_the_session_for_the_pad_the_bank_or_the_board() {
+    let (ui, rx) = setup();
+    let page = ui.global::<PadsPage>();
+    let asked = |rx: &Receiver<Command>| match rx.try_recv() {
+        Ok(Command::SavePadSounds(request)) => request,
+        Ok(_) => panic!("unexpected command"),
+        Err(e) => panic!("no command: {e}"),
+    };
+    page.invoke_save_sound(0, true);
+    let request = asked(&rx);
+    assert_eq!((request.target, request.cut), (Target::Pad(0), true));
+    assert!(request.folder.ends_with("Pad sounds"), "{:?}", request.folder);
+    assert!(page.get_session_active());
+
+    page.invoke_save_sound(0, false);
+    assert!(rx.try_recv().is_err(), "a second save waits for the first");
+    assert!(ui.global::<Ui>().get_toast_text().contains("Another transfer is running"));
+
+    let saved = Saved {
+        folder: PathBuf::from("/music/Pad sounds"),
+        files: vec![PathBuf::from("/music/Pad sounds/Applause (cut).wav")],
+        skipped: Vec::new(),
+    };
+    page::boards::on_board(&ui, BoardUpdate::PadsSaved { id: request.id, result: Ok(saved) });
+    assert!(!page.get_session_active());
+    let messages = ui.global::<Ui>();
+    assert_eq!(messages.get_toast_text(), "Saved Applause (cut).wav in Pad sounds.");
+    assert_eq!(messages.get_toast_action(), "Open folder");
+
+    page.invoke_save_bank(false);
+    let request = asked(&rx);
+    assert_eq!((request.target, request.cut), (Target::Bank(0), false));
+    page::boards::on_board(
+        &ui,
+        BoardUpdate::PadsSaved { id: request.id, result: Err("the console is recording".into()) },
+    );
+    assert!(messages.get_toast_text().starts_with("Not saved: the console is recording"));
+    assert_eq!(messages.get_toast_action(), "");
+
+    page.invoke_save_board(true);
+    let request = asked(&rx);
+    assert_eq!((request.target, request.cut), (Target::All, true));
+}
+
+#[test]
+fn a_sound_pad_offers_to_be_saved_whole_or_cut() {
+    let (ui, _rx) = setup();
+    ui.global::<PadsPage>().set_selected_slot(0);
+    assert!(control(&ui, "Save to this computer").is_some(), "the key is on the page of a sound pad");
 }
 
 fn console_wav(path: &Path, frames: u32) {

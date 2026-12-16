@@ -26,6 +26,15 @@ Before starting: save the current show on the console, and turn the monitors dow
 - [ ] **W** Fader 1 at half, quiet sound playing: send `mixUnlinkRequest` on its 13 cells, then levels 0.4 and 0.6 with the
       current anchor, then `mixLinkRequest`: expect smooth level changes, no cut, and a return to the fader level at the end.
 
+- [ ] **W** Listen mode and the mixes. Headphones 1 in "My own choice" (`outputMixMinus` = 2), a source that makes sound
+      with its own level (cell unlinked, level written and read back), then press Listen on one channel: expect
+      `channelCueEnable` true on it, and note what Headphones 1 plays. Repeat for Headphones 2, 3 and 4, the speakers,
+      Bluetooth, the computer outputs and Recording, with several channels listened and with the output in main mix.
+      Settles which outputs play the listened channels instead of their mix. Then change `outputPrefader` and press
+      Listen again: note whether the listened channel is taken before or after its fader. Release Listen: expect the
+      mix back at once. Last, "Turn listening off" in the Mixes page with several channels listened: expect every
+      `channelCueEnable` false and no other change, then Undo to light them again.
+
 ## Processing
 
 - [ ] Pan input 1 fully left, then 50 % right: expect `channelPan` = 0.0, then 0.75.

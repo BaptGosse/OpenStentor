@@ -21,6 +21,8 @@ pub struct Preferences {
     pub advanced: bool,
     /// Interface language as a BCP 47 tag; empty to follow the system.
     pub language: String,
+    /// `light` or `dark`; empty to follow the system.
+    pub theme: String,
     /// Saves the show each time a console connects.
     pub auto_backup: bool,
     /// Automatic backups kept; older ones are moved to the trash.
@@ -58,6 +60,7 @@ impl Default for Preferences {
         Preferences {
             advanced: false,
             language: String::new(),
+            theme: String::new(),
             auto_backup: true,
             backups_kept: 20,
             keep_in_background: false,
@@ -130,7 +133,12 @@ mod tests {
         let dir = tempfile::tempdir().expect("temp dir");
         let path = dir.path().join("openstentor").join(FILE);
         assert_eq!(Preferences::load(&path), Preferences::default());
-        let prefs = Preferences { advanced: true, language: "fr".into(), ..Preferences::default() };
+        let prefs = Preferences {
+            advanced: true,
+            language: "fr".into(),
+            theme: "dark".into(),
+            ..Preferences::default()
+        };
         prefs.save(&path).expect("save");
         assert_eq!(Preferences::load(&path), prefs);
         fs::write(&path, r#"{ "advanced": true, "from_the_future": 3 }"#).expect("write");

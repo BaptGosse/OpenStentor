@@ -13,7 +13,7 @@ export const WORDS_FR: Words = {
 	checked: 'Dernière vérification',
 	independence: `${NAME} est un projet indépendant. Il n’est ni affilié à RØDE Microphones, ni approuvé ou pris en charge par cette société. RØDE et RØDECaster sont des marques de leur propriétaire, citées ici seulement pour dire avec quoi le logiciel fonctionne.`,
 	more: 'Le reste',
-	moreText: 'L’installation, l’automatisation et le protocole sont dans les pages d’aide. Chaque fonction et son état sont dans la liste des fonctions.',
+	moreText: 'L’installation et l’automatisation sont dans les pages d’aide. Chaque fonction et son état sont dans la liste des fonctions.',
 	status: `${NAME} est en développement. Ses fonctions sont en cours de vérification sur une vraie ${COMPATIBLE} : chaque page dit où elle en est.`,
 	back: 'Tous les guides'
 };

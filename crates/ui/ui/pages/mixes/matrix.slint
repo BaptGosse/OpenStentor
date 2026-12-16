@@ -1,4 +1,4 @@
-import { Theme, Ui, ToastKind, Button, ButtonKind, IconButton, Icons, Switch, Slider, NumberField, Reading, Touchable, Segmented, Tabs, Select, Lamp, Tag, Label, Legend, Note, Heading, Rule, Page, PageHeader, ScrollArea, Section, Field, Fact, EmptyState, Well, Glass, ListRow, Banner, Dialog } from "../../components.slint";
+import { Theme, Ui, ToastKind, Button, ButtonKind, IconButton, Icons, Switch, Slider, NumberField, Reading, Touchable, Segmented, Tabs, Select, Lamp, Tag, Label, Legend, Note, Heading, Rule, Page, PageHeader, ScrollArea, Section, Field, Fact, EmptyState, Well, ListRow, Banner, Dialog } from "../../components.slint";
 import { MixesPage, MixCellView } from "state.slint";
 import { Unreported } from "parts.slint";
 
@@ -7,6 +7,8 @@ component Mark inherits Rectangle {
     width: 4px;
     border-radius: Theme.radius-inner;
     background: root.colour;
+    border-width: Theme.light ? 1px : 0px;
+    border-color: Theme.gap(root.colour);
 }
 
 component MatrixCell inherits Rectangle {
@@ -31,7 +33,7 @@ component MatrixCell inherits Rectangle {
         root.activated();
     }
     if root.highlight: Rectangle {
-        background: Theme.key.with-alpha(0.35);
+        background: Theme.plate.with-alpha(0.35);
     }
     TouchArea {
         enabled: root.cell.present;
@@ -46,10 +48,15 @@ component MatrixCell inherits Rectangle {
         width: parent.width - 6px;
         height: parent.height - 6px;
         border-radius: Theme.radius-inner;
-        background: root.cell.cut ? Theme.red-off : root.cell.state == 2 ? transparent : Theme.glass-line;
+        background: root.cell.cut ? Theme.error-ground : root.cell.state == 2 ? transparent : Theme.tray-step;
         border-width: root.cell.state == 1 ? 1px : 0px;
         border-color: root.cell.ignored ? Theme.legend-off : Theme.legend-soft;
         clip: true;
+        if root.cell.state == 0 && root.cell.heard: Rectangle {
+            y: parent.height - 3px;
+            height: 3px;
+            background: Theme.cell-slot;
+        }
         if root.cell.state == 0 && root.cell.heard: Rectangle {
             x: 0px;
             y: parent.height - self.height;
@@ -72,7 +79,7 @@ component MatrixCell inherits Rectangle {
         y: 2px;
         width: parent.width - 4px;
         height: parent.height - 4px;
-        background: Theme.well;
+        background: Theme.field;
         border-width: 1px;
         border-color: Theme.legend;
         border-radius: Theme.radius-inner;
@@ -84,8 +91,8 @@ component MatrixCell inherits Rectangle {
             font-size: Theme.text-small;
             horizontal-alignment: center;
             vertical-alignment: center;
-            selection-background-color: Theme.legend;
-            selection-foreground-color: Theme.ink;
+            selection-background-color: Theme.selection;
+            selection-foreground-color: Theme.on-selection;
             accessible-label: root.name;
             init => {
                 self.text = root.cell.text;
@@ -157,7 +164,7 @@ component MatrixView inherits VerticalLayout {
     }
 
     Well {
-        background: Theme.glass;
+        background: Theme.tray;
         border-radius: Theme.radius-glass;
         scope := FocusScope {
             key-pressed(event) => {
@@ -210,7 +217,7 @@ component MatrixView inherits VerticalLayout {
                         min-width: 44px;
                         height: 40px;
                         horizontal-stretch: 1;
-                        background: col == root.mark-col ? Theme.key.with-alpha(0.35) : transparent;
+                        background: col == root.mark-col ? Theme.plate.with-alpha(0.35) : transparent;
                         VerticalLayout {
                             alignment: center;
                             Legend {
@@ -233,7 +240,7 @@ component MatrixView inherits VerticalLayout {
                 for row[r] in MixesPage.rows: HorizontalLayout {
                     Rectangle {
                         width: 136px;
-                        background: r == root.mark-row ? Theme.key.with-alpha(0.35) : transparent;
+                        background: r == root.mark-row ? Theme.plate.with-alpha(0.35) : transparent;
                         HorizontalLayout {
                             padding-left: Theme.s1;
                             padding-right: Theme.s2;

@@ -19,6 +19,7 @@ Examples:
   openstentor channel 3 mute           Mute channel 3 (a number or a name such as V1)
   openstentor channel V2 level 80%     Move a virtual fader
   openstentor pad press 1 4            Press pad 4 of bank 1
+  openstentor pad save 1 4 --cut       Save the sound of pad 4 of bank 1, cut at its limits
   openstentor record start             Start recording
   openstentor watch --topic pad        Print pad events as they happen
   openstentor consoles                 List the consoles that are connected
@@ -92,6 +93,9 @@ pub struct Cli {
     /// Save a PNG of the window shortly after start-up, then quit (without a command)
     #[arg(long, value_name = "FILE")]
     pub screenshot: Option<PathBuf>,
+    /// Theme of this session, whatever the saved one; `--demo` and `--screenshot` are light without it
+    #[arg(long, value_enum, value_name = "THEME")]
+    pub theme: Option<crate::theme::Choice>,
     /// Window size as WIDTHxHEIGHT, for screenshots
     #[arg(long, hide = true, value_parser = window_size)]
     pub size: Option<(u32, u32)>,
@@ -276,6 +280,17 @@ pub struct PadArgs {
 pub enum PadAction {
     /// Press a pad; bank and pad count from 1
     Press { bank: u8, pad: u8 },
+    /// Save the sound of a pad to this computer, reading it from the console when needed
+    Save {
+        bank: u8,
+        pad: u8,
+        /// Only what lies between the start and the stop of the pad, without fades, gain or speed
+        #[arg(long)]
+        cut: bool,
+        /// Folder to save into; by default Music/OpenStentor/Pad sounds
+        #[arg(long, value_name = "DIR")]
+        output: Option<PathBuf>,
+    },
 }
 
 #[derive(Args, Debug)]
@@ -562,6 +577,9 @@ fn task(command: Cmd) -> Result<Option<Task>, clap::Error> {
             }),
         })),
         Cmd::Pad(PadArgs { action: PadAction::Press { bank, pad } }) => call(Command::PadPress { bank, pad }),
+        Cmd::Pad(PadArgs { action: PadAction::Save { bank, pad, cut, output } }) => {
+            call(Command::PadSave { bank, pad, cut, output })
+        }
         Cmd::Bank(BankArgs { action }) => call(match action {
             BankAction::Select { bank } => Command::BankSelect { bank },
             BankAction::Next => Command::BankStep { step: 1 },
@@ -631,6 +649,7 @@ pub fn parse<S: AsRef<str>>(args: &[S]) -> Result<Action, clap::Error> {
         json,
         page,
         screenshot,
+        theme,
         size,
         advanced,
         renderer,
@@ -648,6 +667,7 @@ pub fn parse<S: AsRef<str>>(args: &[S]) -> Result<Action, clap::Error> {
             screenshot,
             size,
             advanced,
+            theme,
             renderer,
             busy,
             state,
@@ -727,6 +747,22 @@ mod tests {
     }
 
     #[test]
+    fn the_theme_of_a_session_is_named_on_the_command_line() {
+        use crate::theme::Choice;
+        for (word, choice) in [("light", Choice::Light), ("dark", Choice::Dark), ("system", Choice::System)] {
+            assert_eq!(
+                parse(&["--demo", "--theme", word]).expect("parse"),
+                Action::Gui(gui::Options {
+                    demo: vec![DemoModel::ProII],
+                    theme: Some(choice),
+                    ..Default::default()
+                })
+            );
+        }
+        assert!(parse(&["--theme", "sepia"]).is_err());
+    }
+
+    #[test]
     fn the_existing_commands_still_work() {
         assert_eq!(
             run(&["save-show", "--include-credentials", "--output", "/tmp/x"]).task,
@@ -771,6 +807,15 @@ mod tests {
     #[test]
     fn pads_banks_recorder_and_shows() {
         assert_eq!(run(&["pad", "press", "2", "5"]).task, Task::Call(Command::PadPress { bank: 2, pad: 5 }));
+        assert_eq!(
+            run(&["pad", "save", "2", "5"]).task,
+            Task::Call(Command::PadSave { bank: 2, pad: 5, cut: false, output: None })
+        );
+        assert_eq!(
+            run(&["pad", "save", "1", "4", "--cut", "--output", "/tmp/x"]).task,
+            Task::Call(Command::PadSave { bank: 1, pad: 4, cut: true, output: Some("/tmp/x".into()) })
+        );
+        assert!(parse(&["pad", "save", "1"]).is_err());
         assert_eq!(run(&["bank", "previous"]).task, Task::Call(Command::BankStep { step: -1 }));
         assert_eq!(run(&["record", "marker"]).task, Task::Call(Command::RecorderMarker));
         assert_eq!(run(&["show", "list"]).task, Task::Call(Command::Shows));

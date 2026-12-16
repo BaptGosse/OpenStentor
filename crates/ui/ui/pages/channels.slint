@@ -1,4 +1,4 @@
-import { Theme, Ui, ScrollArea, Dialog } from "../components.slint";
+import { SoundColours, Theme, Ui, ScrollArea, Dialog } from "../components.slint";
 import { ChannelsPage, ChannelTab } from "channels/state.slint";
 import { ChannelHeader } from "channels/header.slint";
 import { Findings } from "channels/findings.slint";
@@ -16,7 +16,7 @@ export { ChannelsPage, ChannelTab, ChannelParam, ChannelProcessor, ChannelPlot, 
 export component ChannelsView inherits Rectangle {
     property <int> channel: ChannelsPage.selected;
     property <ChannelTab> tab: root.channel < ChannelsPage.tabs.length ? ChannelsPage.tabs[root.channel] : { };
-    property <color> tint: root.tab.has-colour ? root.tab.colour : Theme.legend;
+    property <color> tint: root.tab.has-colour ? root.tab.colour : SoundColours.colourless;
     property <bool> narrow: Ui.compact;
     property <bool> advanced: Ui.advanced;
     property <bool> inline-advanced: root.advanced && root.narrow;

@@ -290,7 +290,7 @@ export component RestoreView inherits Rectangle {
                 text: ShowRestore.with-console
                     ? @tr("The show was saved with firmware {} and the console runs {}. What one of them does not know is left as it is.", ShowRestore.show-firmware, ShowRestore.console-firmware)
                     : @tr("They were saved with different firmware: {} and {}.", ShowRestore.show-firmware, ShowRestore.console-firmware);
-                color: Theme.orange;
+                color: Theme.orange-text;
                 font-size: Theme.text-body;
                 wrap: word-wrap;
                 horizontal-stretch: 1;
@@ -348,6 +348,7 @@ export component RestoreView inherits Rectangle {
                 }
 
                 if ShowRestore.risks.length == 0: ScrollArea {
+                    y: 0px;
                     height: parent.height - (ShowRestore.hands.length > 0 ? hands.height + Theme.s6 : 0px);
                     space-right: 14px;
                     space-below: 0px;

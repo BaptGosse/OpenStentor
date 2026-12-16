@@ -1,4 +1,4 @@
-import { Hardware, Theme } from "../theme.slint";
+import { Hardware, SoundColours, Theme } from "../theme.slint";
 import { FocusRing } from "touch.slint";
 import { Plate } from "hardware.slint";
 
@@ -26,7 +26,7 @@ export component CurveView inherits Rectangle {
     in property <string> area;
     /// A second, thin curve, such as the live spectrum or the curve before the change.
     in property <string> reference;
-    in property <color> tint: Theme.legend;
+    in property <color> tint: SoundColours.colourless;
     in property <[CurvePoint]> points;
     in property <[CurveMark]> columns;
     in property <[CurveMark]> rows;
@@ -47,7 +47,7 @@ export component CurveView inherits Rectangle {
     min-height: 160px;
     min-width: 240px;
     horizontal-stretch: 1;
-    background: Theme.glass;
+    background: Hardware.glass;
     border-radius: Theme.radius-glass;
     clip: true;
     accessible-role: groupbox;
@@ -56,7 +56,7 @@ export component CurveView inherits Rectangle {
     for mark in root.columns: Rectangle {
         x: parent.width * mark.at;
         width: 1px;
-        background: mark.strong ? Theme.glass-zero : Theme.glass-line;
+        background: mark.strong ? Hardware.glass-zero : Hardware.glass-line;
         Text {
             x: 5px;
             y: root.height - self.height - 4px;
@@ -69,7 +69,7 @@ export component CurveView inherits Rectangle {
     for mark in root.rows: Rectangle {
         y: parent.height * (1 - mark.at);
         height: 1px;
-        background: mark.strong ? Theme.glass-zero : Theme.glass-line;
+        background: mark.strong ? Hardware.glass-zero : Hardware.glass-line;
         Text {
             x: 5px;
             y: 2px;
@@ -104,7 +104,7 @@ export component CurveView inherits Rectangle {
         viewbox-width: 1000;
         viewbox-height: 1000;
         fit: fill;
-        stroke: root.enabled ? root.tint : Theme.legend-off;
+        stroke: root.enabled ? root.tint : Hardware.glass-off;
         stroke-width: 4.5px;
         stroke-line-join: round;
         commands: root.curve;
@@ -113,7 +113,7 @@ export component CurveView inherits Rectangle {
     if root.has-marker: Rectangle {
         x: root.width * max(0, min(1, root.marker-x)) - 0.5px;
         width: 1px;
-        background: Theme.legend.with-alpha(0.55);
+        background: Hardware.glass-text.with-alpha(0.55);
     }
     if root.has-marker: Rectangle {
         x: root.width * max(0, min(1, root.marker-x)) - 4px;
@@ -121,7 +121,7 @@ export component CurveView inherits Rectangle {
         width: 8px;
         height: 8px;
         border-radius: 4px;
-        background: Theme.legend;
+        background: Hardware.glass-text;
     }
 
     for point[i] in root.points: handle := Rectangle {
@@ -197,21 +197,22 @@ export component CurveView inherits Rectangle {
             width: 32px;
             height: 32px;
             border-radius: 16px;
-            background: root.selected == i ? Hardware.print : Theme.glass;
+            background: root.selected == i ? Hardware.print : Hardware.glass;
             border-width: 3.5px;
-            border-color: handle.usable ? Hardware.print : Theme.legend-off;
+            border-color: handle.usable ? Hardware.print : Hardware.glass-off;
             Rectangle {
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
                 width: 12px;
                 height: 12px;
                 border-radius: 6px;
-                background: root.selected == i ? Hardware.ink : handle.usable ? Hardware.print : Theme.legend-off;
+                background: root.selected == i ? Hardware.ink : handle.usable ? Hardware.print : Hardware.glass-off;
             }
         }
 
         if root.selected == i && root.reading != "": Plate {
             large: true;
+            on-black: true;
             text: root.reading;
             x: (parent.width - self.width) / 2;
             y: -self.height + 2px;

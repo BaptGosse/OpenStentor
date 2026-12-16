@@ -1,4 +1,4 @@
-import { Theme, Ui, Button, ButtonKind, IconButton, Icons, ScrollArea, Legend, Heading, Note, ProgressBar, Glass, KeyFace } from "../../components.slint";
+import { Theme, Ui, Button, ButtonKind, IconButton, Icons, ScrollArea, Legend, Heading, Note, ProgressBar, Tray, KeyFace } from "../../components.slint";
 import { PadsPage, SessionItem, WaitingSound } from "model.slint";
 
 component SessionLine inherits VerticalLayout {
@@ -16,7 +16,7 @@ component SessionLine inherits VerticalLayout {
                 background: root.item.state == 4 ? Theme.green
                     : root.item.state == 5 ? Theme.red
                     : root.item.state >= 1 && root.item.state <= 3 ? Theme.orange
-                    : Theme.glass;
+                    : Theme.tray;
                 border-width: root.item.state == 0 || root.item.state == 6 ? 1px : 0px;
                 border-color: Theme.edge;
             }
@@ -45,7 +45,7 @@ component SessionLine inherits VerticalLayout {
                 : root.item.state == 4 ? (root.item.message != "" ? root.item.message : @tr("Done"))
                 : root.item.state == 5 ? @tr("Failed")
                 : @tr("Cancelled");
-            color: root.item.state == 5 ? Theme.red-text : root.item.state == 4 ? Theme.green : Theme.legend-soft;
+            color: root.item.state == 5 ? Theme.red-text : root.item.state == 4 ? Theme.green-text : Theme.legend-soft;
             font-size: Theme.text-small;
             vertical-alignment: center;
             horizontal-alignment: right;
@@ -75,7 +75,7 @@ export component SessionPanel inherits Rectangle {
     background: Theme.sheet;
     border-radius: Theme.radius-dialog;
     border-width: 1px;
-    border-color: Theme.line;
+    border-color: Theme.sheet-edge;
     height: box.preferred-height;
     accessible-role: groupbox;
     accessible-label: PadsPage.session-title;
@@ -126,7 +126,7 @@ export component SessionPanel inherits Rectangle {
             text: @tr("The console's controls are paused while sounds are copied. They come back by themselves.");
             font-size: Theme.text-small;
         }
-        Glass {
+        Tray {
             height: min(150px, max(34px, PadsPage.session-items.length * 30px + 12px + (PadsPage.session-failed ? 36px : 0px)));
             ScrollArea {
                 width: 100%;
@@ -142,9 +142,9 @@ export component SessionPanel inherits Rectangle {
     }
 }
 
-/// Sounds chosen and not sent yet, on a strip of black glass along the bottom of the page. Each
+/// Sounds chosen and not sent yet, on a strip along the bottom of the page. Each
 /// one can be dragged onto a pad, or all of them can be sent to the pads that are free.
-export component WaitingTray inherits Glass {
+export component WaitingTray inherits Tray {
     in property <int> free-slots;
     in property <int> bank;
     height: Ui.compact ? 64px : 72px;

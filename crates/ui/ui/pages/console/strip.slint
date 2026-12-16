@@ -25,7 +25,7 @@ export component HardwareStrip inherits Rectangle {
     callback hand-back();
     /// A drag just set this physical channel apart from its fader.
     callback set-apart();
-    property <color> tint: root.strip.has-colour ? root.strip.colour : #9a9a9a;
+    property <color> tint: root.strip.has-colour ? root.strip.colour : Hardware.colourless;
     property <length> cx: 81 * root.u;
     property <length> top: 149 * root.u;
     property <length> run: root.travel * root.u;
@@ -110,6 +110,7 @@ export component HardwareStrip inherits Rectangle {
             border-color: Hardware.print;
         }
         key := LitKey {
+            on-black: true;
             u: root.u;
             x: root.cx - 34 * root.u;
             y: 0px;
@@ -153,17 +154,17 @@ export component HardwareStrip inherits Rectangle {
             width: 14 * root.u;
             height: (root.travel + 54) * root.u;
             border-radius: 7 * root.u;
-            background: @linear-gradient(90deg, #3e3e3e 0%, #565656 30%, #4a4a4a 45%, #1e1e1e 70%, #101010 100%);
+            background: Hardware.slot-standing;
             Rectangle {
                 y: 13 * root.u;
                 height: max(1px, 1.5 * root.u);
-                background: #6f6f6f;
+                background: Hardware.slot-screw;
             }
 
             Rectangle {
                 y: parent.height - 15 * root.u;
                 height: max(1px, 1.5 * root.u);
-                background: #6f6f6f;
+                background: Hardware.slot-screw;
             }
 
             if root.apart: Rectangle {
@@ -188,7 +189,7 @@ export component HardwareStrip inherits Rectangle {
             width: max(4px, 10 * root.u);
             height: root.run;
             thickness: self.width;
-            track: #0a0a0a;
+            track: Hardware.slot-deep;
             level: root.strip.meter;
             hold: root.strip.meter-hold;
             clipping: root.strip.meter-clip;
@@ -235,6 +236,7 @@ export component HardwareStrip inherits Rectangle {
             }
             Cap {
                 u: root.u;
+                on-black: true;
                 x: 19 * root.u;
                 y: 29 * root.u + root.run * (1 - root.position) - self.height / 2;
                 animate y { duration: Theme.normal; easing: ease-out; }
@@ -251,6 +253,7 @@ export component HardwareStrip inherits Rectangle {
 
         LampKey {
             u: root.u;
+            on-black: true;
             x: root.cx - 61 * root.u;
             y: (root.travel + 234) * root.u;
             width: 52 * root.u;
@@ -267,6 +270,7 @@ export component HardwareStrip inherits Rectangle {
 
         LampKey {
             u: root.u;
+            on-black: true;
             x: root.cx + 11 * root.u;
             y: (root.travel + 234) * root.u;
             width: 52 * root.u;

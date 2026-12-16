@@ -1,4 +1,4 @@
-import { Theme, Ui, Button, Icon, Icons, Select, Fact, Legend, Note } from "../../components.slint";
+import { Hardware, Theme, Ui, Button, Icon, Icons, Select, Fact, Legend, Note } from "../../components.slint";
 import { ChannelsPage } from "state.slint";
 
 /// Which source plays on the channel.
@@ -21,7 +21,7 @@ export component PhantomKey inherits Button {
     text: ChannelsPage.phantom ? @tr("48 V on") : @tr("48 V off");
     label: @tr("Phantom power 48 volts");
     on: ChannelsPage.phantom;
-    lamp: Theme.red-key;
+    lamp: Hardware.red-key;
     tip: ChannelsPage.phantom-advice;
     width: 112px;
     height: 42px;
@@ -89,7 +89,7 @@ export component PhantomAdvice inherits HorizontalLayout {
     }
     Text {
         text: ChannelsPage.phantom-advice;
-        color: ChannelsPage.phantom-caution ? Theme.orange : Theme.legend-soft;
+        color: ChannelsPage.phantom-caution ? Theme.orange-text : Theme.legend-soft;
         font-size: Theme.text-small;
         wrap: word-wrap;
         horizontal-stretch: 1;

@@ -7,9 +7,10 @@ import { DialBars, RecordBars } from "dial_bars.slint";
 
 /// The gain knob of the Channels page, with the live level of the channel around it: sixty-one
 /// bars, one per decibel from -60 to 0, and the ten from -18 to -9 are longer, because that is
-/// where a voice should peak. Lit bars take the verdict of a `LevelGauge`: soft white under the
+/// where a voice should peak. Lit bars take the verdict of a `LevelGauge`: soft grey under the
 /// zone, green inside, orange over it, red when the channel clipped. Seen from two metres, a
-/// green ring says the gain is right.
+/// green ring says the gain is right. The knob is the one of the console in every theme; the bars
+/// are printed on the desk around it and take the colours of the theme.
 ///
 /// Drawing cost: the unlit bars and the bars of the zone are two constant paths, and the lit bars
 /// are one path whose commands are picked from a table built when the application is compiled
@@ -59,7 +60,7 @@ export component GainDial inherits Control {
         height: 100%;
         viewbox-width: 600;
         viewbox-height: 600;
-        stroke: Hardware.dial-unlit;
+        stroke: Theme.dial-unlit;
         stroke-width: 8.6 * root.s;
         stroke-line-cap: round;
         commands: DialBars.unlit;
@@ -70,7 +71,7 @@ export component GainDial inherits Control {
         height: 100%;
         viewbox-width: 600;
         viewbox-height: 600;
-        stroke: Hardware.dial-zone;
+        stroke: Theme.dial-zone;
         stroke-width: 8.6 * root.s;
         stroke-line-cap: round;
         commands: DialBars.zone;
@@ -92,7 +93,7 @@ export component GainDial inherits Control {
         height: 100%;
         viewbox-width: 600;
         viewbox-height: 600;
-        stroke: Hardware.print;
+        stroke: Theme.print;
         stroke-width: 8.6 * root.s;
         stroke-line-cap: round;
         MoveTo {
@@ -123,7 +124,7 @@ export component GainDial inherits Control {
         cx: 300 * root.s;
         cy: 300 * root.s;
         radius: 185 * root.s;
-        background: #101010;
+        background: Hardware.knob-ground;
     }
 
     Disc {
@@ -131,7 +132,7 @@ export component GainDial inherits Control {
         cy: 300 * root.s;
         radius: 181 * root.s;
         border-width: 20 * root.s;
-        border-color: root.tint.mix(#141414, 0.28);
+        border-color: root.tint.mix(Hardware.ring-shade, 0.28);
     }
 
     if root.shown-fraction > 0.004: Sweep {
@@ -149,7 +150,7 @@ export component GainDial inherits Control {
         cx: 300 * root.s;
         cy: 300 * root.s;
         radius: 156 * root.s;
-        background: #070707;
+        background: Hardware.pit;
     }
 
     KnobCap {
@@ -188,6 +189,8 @@ export component GainDial inherits Control {
         font-size: 112 * root.s;
         font-weight: Theme.heavy;
         tracking: Theme.tracking-readout * self.font-size;
+        tint: Hardware.glass-text;
+        on-black: true;
         value: root.shown;
         minimum: root.minimum;
         maximum: root.maximum;
@@ -204,7 +207,7 @@ export component GainDial inherits Control {
         width: 200 * root.s;
         height: 30 * root.s;
         text: "dB";
-        color: Theme.legend-soft;
+        color: Hardware.glass-soft;
         font-size: 24 * root.s;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -215,7 +218,7 @@ export component GainDial inherits Control {
         cy: 300 * root.s;
         radius: 189 * root.s;
         border-width: max(1.5px, 3 * root.s);
-        border-color: Hardware.print.with-alpha(0.7);
+        border-color: Theme.print.with-alpha(0.7);
     }
 
     if root.focused: Rectangle {
@@ -253,12 +256,12 @@ export component RecordDial inherits Rectangle {
     callback clicked();
     property <length> s: 1px * root.zoom;
     property <bool> plain: root.mode == RecordMode.copying || root.mode == RecordMode.playing;
-    property <color> body: root.mode == RecordMode.recording ? #ff3b30 : root.mode == RecordMode.paused ? Theme.orange : #c8291e;
-    property <color> lamp: root.mode == RecordMode.recording ? #ff3b30
+    property <color> body: root.mode == RecordMode.recording ? Hardware.rec-live : root.mode == RecordMode.paused ? Hardware.orange : Hardware.rec-rest;
+    property <color> lamp: root.mode == RecordMode.recording ? Theme.rec-bar-live
         : root.mode == RecordMode.paused ? Theme.orange
-        : root.mode == RecordMode.copying ? Hardware.print
+        : root.mode == RecordMode.copying ? Theme.print
         : root.mode == RecordMode.playing ? Theme.green
-        : Hardware.dial-unlit;
+        : Theme.dial-unlit;
     property <int> lit: root.mode == RecordMode.rest ? 0 : max(0, min(60, root.bars));
     width: 600 * root.s;
     height: 600 * root.s;
@@ -267,7 +270,7 @@ export component RecordDial inherits Rectangle {
         height: 100%;
         viewbox-width: 600;
         viewbox-height: 600;
-        stroke: Hardware.dial-unlit;
+        stroke: Theme.dial-unlit;
         stroke-width: 8.6 * root.s;
         stroke-line-cap: round;
         commands: RecordBars.unlit;
@@ -278,7 +281,7 @@ export component RecordDial inherits Rectangle {
         height: 100%;
         viewbox-width: 600;
         viewbox-height: 600;
-        stroke: Hardware.dial-zone;
+        stroke: Theme.dial-zone;
         stroke-width: 8.6 * root.s;
         stroke-line-cap: round;
         commands: RecordBars.long;
@@ -299,14 +302,14 @@ export component RecordDial inherits Rectangle {
         cx: 300 * root.s;
         cy: 300 * root.s;
         radius: 198 * root.s;
-        background: @linear-gradient(180deg, #050505 0%, #0d0d0d 60%, #3c3c3c 100%);
+        background: Hardware.rec-rim;
     }
 
     Disc {
         cx: 300 * root.s;
         cy: 300 * root.s;
         radius: 191 * root.s;
-        background: root.plain ? @linear-gradient(120deg, #242424 0%, #3c3c3c 100%)
+        background: root.plain ? Hardware.plain-ring
             : @radial-gradient(circle, root.body.brighter(0.16) 0%, root.body.brighter(0.12) 58%, root.body 65%, root.body.darker(0.2) 71%);
     }
 
@@ -314,7 +317,7 @@ export component RecordDial inherits Rectangle {
         cx: 300 * root.s;
         cy: 300 * root.s;
         radius: 156 * root.s;
-        background: #070707;
+        background: Hardware.pit;
     }
 
     Text {
@@ -323,7 +326,7 @@ export component RecordDial inherits Rectangle {
         width: 360 * root.s;
         height: 130 * root.s;
         text: root.time;
-        color: root.mode == RecordMode.rest ? #b4b4b4 : Hardware.print;
+        color: root.mode == RecordMode.rest ? Hardware.print-soft : Hardware.print;
         font-size: (root.time.character-count > 5 ? 86 : 110) * root.s;
         font-weight: Theme.heavy;
         letter-spacing: -0.035 * self.font-size;
@@ -337,7 +340,7 @@ export component RecordDial inherits Rectangle {
         width: 360 * root.s;
         height: 30 * root.s;
         text: root.sub;
-        color: Theme.legend-soft;
+        color: Hardware.glass-soft;
         font-size: max(13px, 20 * root.s);
         horizontal-alignment: center;
         vertical-alignment: center;

@@ -1,5 +1,8 @@
 # Installing OpenStentor
 
+**The packages are not out yet.** This page is written for the first version: until then only
+[building from source](#building-from-source) works, and the files and repositories named here do not exist.
+
 [Windows](#windows), [macOS](#macos), or Linux below. What works on each system is in
 [platforms.md](platforms.md).
 
@@ -358,7 +361,7 @@ packaging/linux/stage.sh target/release/openstentor "$PWD/stage" /usr   # option
 ```
 
 The release profile uses fat LTO, one codegen unit, and stripped symbols: the link
-takes a few minutes and uses several gigabytes of memory. For quick local builds use
+takes from a few minutes to half an hour and needs about 7 GB of free memory. For quick local builds use
 `cargo build -p openstentor`.
 
 ## Uninstalling

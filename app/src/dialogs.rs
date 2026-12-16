@@ -25,6 +25,10 @@ pub enum Request {
     RecordingsFolder {
         start: PathBuf,
     },
+    /// The folder the sounds of the pads are saved to, looked for from `start`.
+    PadSounds {
+        start: PathBuf,
+    },
     OpenShow,
     SaveShow {
         name: String,
@@ -69,6 +73,7 @@ impl Request {
             Request::SaveBoard { .. } => "Save the board",
             Request::OpenBoard => "Choose a board file",
             Request::RecordingsFolder { .. } => "Choose a folder for the recordings",
+            Request::PadSounds { .. } => "Choose a folder for the pad sounds",
             Request::OpenShow => "Import a show",
             Request::SaveShow { .. } => "Export the show",
             Request::OpenPreset => "Import a voice preset",
@@ -80,7 +85,7 @@ impl Request {
         match self {
             Request::Sound | Request::OpenBoard | Request::OpenShow | Request::OpenPreset => Wanted::File,
             Request::Sounds => Wanted::Files,
-            Request::Folder | Request::RecordingsFolder { .. } => Wanted::Folder,
+            Request::Folder | Request::RecordingsFolder { .. } | Request::PadSounds { .. } => Wanted::Folder,
             Request::SaveBoard { name } | Request::SaveShow { name } | Request::SavePreset { name } => {
                 Wanted::NewFile(name)
             }
@@ -95,7 +100,7 @@ impl Request {
             Request::SaveShow { .. } => ("Shows", &["osshow", "json"]),
             Request::OpenShow => ("Shows", &["osshow", "json", FORMER_ARCHIVE_EXTENSION]),
             Request::OpenPreset | Request::SavePreset { .. } => ("Voice presets", &["json"]),
-            Request::Folder | Request::RecordingsFolder { .. } => return None,
+            Request::Folder | Request::RecordingsFolder { .. } | Request::PadSounds { .. } => return None,
         };
         Some(FileKind { name, extensions })
     }
@@ -103,7 +108,7 @@ impl Request {
     /// The folder to start from, when it is not the one of the user.
     pub fn start(&self) -> Option<&PathBuf> {
         match self {
-            Request::RecordingsFolder { start } => Some(start),
+            Request::RecordingsFolder { start } | Request::PadSounds { start } => Some(start),
             _ => None,
         }
     }
@@ -149,7 +154,11 @@ mod tests {
             assert!(request.kind().is_some_and(|k| !k.extensions.is_empty()), "{request:?}");
         }
         let start = PathBuf::from("/music");
-        for folder in [Request::Folder, Request::RecordingsFolder { start }] {
+        for folder in [
+            Request::Folder,
+            Request::RecordingsFolder { start: start.clone() },
+            Request::PadSounds { start },
+        ] {
             assert_eq!((folder.kind(), folder.wanted()), (None, Wanted::Folder));
         }
     }

@@ -7,7 +7,7 @@ export component Findable inherits Rectangle {
     in property <string> key;
     property <bool> found: root.key != "" && SettingsPage.highlight == root.key;
     border-radius: Theme.radius;
-    background: root.found ? Theme.key : transparent;
+    background: root.found ? Theme.plate : transparent;
     animate background { duration: Theme.normal; }
     changed found => {
         if root.found {
@@ -27,7 +27,7 @@ export component Findable inherits Rectangle {
     if root.found: Rectangle {
         x: 0px;
         width: 3px;
-        background: Theme.white-key;
+        background: Theme.main-key;
         border-radius: Theme.radius-inner;
     }
     @children
@@ -138,7 +138,7 @@ export component ReadRow inherits Row {
         horizontal-stretch: 1;
         Text {
             text: root.entry.value;
-            color: root.entry.warn ? Theme.orange : Theme.legend;
+            color: root.entry.warn ? Theme.orange-text : Theme.legend;
             font-size: Theme.text-value;
             wrap: word-wrap;
         }
@@ -190,7 +190,7 @@ export component NavRow inherits Touchable {
     accessible-item-selected: root.selected;
     height: 38px;
     border-radius: Theme.radius;
-    background: root.selected ? Theme.key : root.pressed ? Theme.key-pressed : root.hovered ? Theme.key.with-alpha(0.45) : transparent;
+    background: root.selected ? Theme.plate : root.pressed ? Theme.plate-pressed : root.hovered ? Theme.plate.with-alpha(0.45) : transparent;
     HorizontalLayout {
         padding-left: 14px;
         padding-right: Theme.s2;
@@ -217,7 +217,7 @@ export component GroupHeader inherits Touchable {
     accessible-description: root.has-lamp && root.lit ? @tr("Connected") : "";
     height: 44px;
     border-radius: Theme.radius;
-    background: root.folded && root.hovered ? Theme.key.with-alpha(0.45) : transparent;
+    background: root.folded && root.hovered ? Theme.plate.with-alpha(0.45) : transparent;
     HorizontalLayout {
         padding-left: 14px;
         padding-right: Theme.s2;
@@ -272,7 +272,7 @@ export component SectionPicker inherits Touchable {
     accessible-expanded: root.open;
     height: 56px;
     border-radius: Theme.radius;
-    background: root.hovered ? Theme.key.with-alpha(0.35) : transparent;
+    background: root.hovered ? Theme.plate.with-alpha(0.35) : transparent;
     HorizontalLayout {
         padding-left: Theme.s3;
         padding-right: Theme.s3;
@@ -303,7 +303,7 @@ export component SectionPicker inherits Touchable {
     }
 }
 
-/// The search: black glass, the first object of the page.
+/// The search, the first object of the page.
 export component SettingsSearch inherits Rectangle {
     in-out property <string> text;
     callback edited(string);
@@ -313,7 +313,7 @@ export component SettingsSearch inherits Rectangle {
     }
     height: 64px;
     border-radius: Theme.radius-frame;
-    background: Theme.glass;
+    background: Theme.search;
     border-width: input.has-focus ? 2px : 1.5px;
     border-color: input.has-focus ? Theme.legend : Theme.edge;
     forward-focus: input;
@@ -365,8 +365,8 @@ export component SettingsSearch inherits Rectangle {
                     text <=> root.text;
                     single-line: true;
                     color: Theme.legend;
-                    selection-background-color: Theme.legend;
-                    selection-foreground-color: Theme.ink;
+                    selection-background-color: Theme.selection;
+                    selection-foreground-color: Theme.on-selection;
                     font-size: Theme.text-large;
                     vertical-alignment: center;
                     accessible-label: @tr("Search settings");
@@ -407,7 +407,7 @@ export component HitRow inherits Touchable {
     accessible-item-selected: root.first;
     height: 72px;
     border-radius: Theme.radius;
-    background: root.pressed ? Theme.key-pressed : root.first ? Theme.key : root.hovered ? Theme.key.with-alpha(0.5) : transparent;
+    background: root.pressed ? Theme.plate-pressed : root.first ? Theme.plate : root.hovered ? Theme.plate.with-alpha(0.5) : transparent;
     HorizontalLayout {
         padding-left: Ui.compact ? 14px : 20px;
         padding-right: Ui.compact ? 14px : 20px;

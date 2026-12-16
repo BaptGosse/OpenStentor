@@ -112,3 +112,23 @@ Run in demo mode; `OPENSTENTOR_PADS_STATE` takes `library`, `tray`, `send`, `ses
 | E07-61 | hardware | Press pads on the page while a sound plays, and while the console is in transfer mode | the page plays and stops pads; during a transfer the pads say the controls are paused | to run |
 | E07-62 | hardware | Change the type of a pad and undo | the console shows the new type, then the old pad with its settings | to run |
 | E07-63 | hardware | **care** Move a pad across banks with the mouse, swap two pads, copy with Ctrl | the console follows each; the sounds play from their new folders | to run |
+
+## Saving the sounds of the pads to this computer
+
+The key "Save sound" next to the title of a sound pad (a key with a download sign in a small window), "Whole sound"
+or "Cut at its limits"; "Save the sounds to this computer" in the Board menu for a bank or the whole board;
+`openstentor pad save BANK PAD [--cut] [--output DIR]`. Default folder: `Music/OpenStentor/Pad sounds`.
+
+| Id | Kind | Check | Expected | Result |
+|----|------|-------|----------|--------|
+| E07-90 | unit | `cargo test -p openstentor-device audio::tests::a_cut` | the cut is the frames between the limits and nothing else: 0.11 to 0.60 of 203504 frames gives frames 22385 to 122102 (99717 frames), an odd length is padded to an even chunk, the rate, channels and depth are kept (mono 16 bits, stereo 24 bits, float), a cut with no frame is refused before anything is written | to run |
+| E07-91 | unit | `cargo test -p openstentor pad_save` | names are cleaned for every system and get " (cut)", a second save is numbered and the first file stays, a sound whose pad changed on the console since its copy was read is refused with the reason, a bank takes its sounds only and names unnamed pads by place, a cut whose limits are at one place leaves no empty file, the music folder is read from the user directories | to run |
+| E07-92 | unit | `cargo test -p openstentor transfers::tests::saving_` | one visit to transfer mode reads every sound this computer does not hold, a copy already here is used without touching the console, a save is refused with the reason while the console records, nothing is written then | to run |
+| E07-93 | unit | `cargo test -p openstentor --test transfer_page the_save_keys` and `cargo test -p openstentor --test transfer_page a_sound_pad_offers` | the keys ask the session for the pad, the bank or the board and whether to cut, a second save waits for the first, the message names the file and offers "Open folder", a refusal says why | to run |
+| E07-94 | unit | `cargo test -p openstentor cli::tests::pads_banks_recorder_and_shows` | `pad save BANK PAD [--cut] [--output DIR]` is read, a missing pad number is a usage error | to run |
+| E07-95 | e2e | `openstentor --demo --page pads`, choose a sound pad, "Save sound", "Cut at its limits", choose a folder, press "Open folder" in the message. In both themes, at 900x600 and 1280x800, in Simple and in Advanced, with the keyboard only | the key is reachable and named, the menu says in one line that fades, gain and speed are not applied and that reading the sound pauses the console when this computer has no copy, the file "NAME (cut).wav" is in the folder, nothing is cut or hidden at any size | to run |
+| E07-96 | e2e | `openstentor --demo --page pads`, "Board", "Save the sounds to this computer", "This bank", "Whole", then "The whole board", "Cut" | one visit to transfer mode for every sound that has no copy, the progress panel counts them, the message tells how many were saved, none are replaced when it is done twice | to run |
+| E07-97 | e2e | `openstentor --demo pad save 1 1 --cut --output DIR` with the application open, then with it closed | open: the path of the file is printed, "(cut)" is in its name. Closed: the command says that the application is needed and why | to run |
+| E07-98 | hardware | **care** On a pad whose sound was never loaded, "Save sound", "Whole sound", then "Cut at its limits" after setting its limits on the page | the console's controls pause for a few seconds once, the whole file is the file of the pad (same size, plays the same), the cut starts and ends where the two white flags are and has (stop minus start) times the length in frames, in the same format. The pad itself is not changed | to run |
+| E07-99 | hardware | Start a recording, then ask to save a sound that is not on this computer, then one that is | the first is refused with "Stop the recording first" and nothing is written; the second is saved without touching the console | to run |
+

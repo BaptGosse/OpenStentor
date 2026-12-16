@@ -1,4 +1,4 @@
-import { Theme, Ui, Status, ToastKind, Icon, Icons, Glyph, Button, ButtonKind, IconButton, Tip, Switch, Checkbox, Segmented, Tabs, Reading, NumberField, Slider, Knob, Fader, Meter, TextField, SearchField, Select, Palette, Label, Legend, Note, Heading, Rule, ScrollArea, PageHeader, Page, Section, Field, Fact, Well, ListRow, Lamp, Tag, Dialog, SideSheet, Toast, Banner, ProgressBar, EmptyState, CurveView, CurvePoint } from "../components.slint";
+import { SoundColours, Hardware, Theme, Ui, Status, ToastKind, Icon, Icons, Glyph, Button, ButtonKind, IconButton, Tip, Switch, Checkbox, Segmented, Tabs, Reading, NumberField, Slider, Knob, Fader, Meter, TextField, SearchField, Select, Palette, Label, Legend, Note, Heading, Rule, ScrollArea, PageHeader, Page, Section, Field, Fact, Well, ListRow, Lamp, Tag, Dialog, SideSheet, Toast, Banner, ProgressBar, EmptyState, CurveView, CurvePoint } from "../components.slint";
 import { ConnectionView } from "../shell/connection.slint";
 import { PadsPage } from "pads.slint";
 import { DesignScreens } from "design.slint";
@@ -22,9 +22,9 @@ export component GalleryPage inherits Rectangle {
     property <bool> sheet;
     property <bool> asking;
     property <[CurvePoint]> bands: [
-        { x: 0.18, y: 0.62, label: "L", value: "Low band, 110 Hz, +3 dB", colour: #ff2e93, enabled: true },
-        { x: 0.5, y: 0.36, label: "M", value: "Mid band, 1 kHz, -4 dB", colour: #ffd400, enabled: true },
-        { x: 0.82, y: 0.58, label: "H", value: "High band, 8 kHz, +2 dB", colour: #00b4ff, enabled: false },
+        { x: 0.18, y: 0.62, label: "L", value: "Low band, 110 Hz, +3 dB", colour: SoundColours.rose, enabled: true },
+        { x: 0.5, y: 0.36, label: "M", value: "Mid band, 1 kHz, -4 dB", colour: SoundColours.sun, enabled: true },
+        { x: 0.82, y: 0.58, label: "H", value: "High band, 8 kHz, +2 dB", colour: SoundColours.blue, enabled: false },
     ];
     Page {
         PageHeader {
@@ -45,7 +45,7 @@ export component GalleryPage inherits Rectangle {
                     Button { text: "Clear pad"; kind: ButtonKind.danger; }
                     Button { text: "Export"; icon: Icons.upload; }
                     Button { text: "Listening"; icon: Icons.listen; on: true; lamp: Theme.green; }
-                    Button { text: "Muted"; icon: Icons.muted; on: true; lamp: Theme.red-key; }
+                    Button { text: "Muted"; icon: Icons.muted; on: true; lamp: Hardware.red-key; }
                 }
                 Row {
                     Button { text: "Save show"; kind: ButtonKind.main; enabled: false; }
@@ -86,11 +86,11 @@ export component GalleryPage inherits Rectangle {
                 title: "Numbers";
                 Field {
                     label: "Microphone gain";
-                    Slider { value: root.gain; maximum: 76; step: 1; unit: "dB"; label: "Gain"; tint: #ff2e93; has-default: true; default-value: 30; graduations: 11; moved(v) => { root.gain = v; } }
+                    Slider { value: root.gain; maximum: 76; step: 1; unit: "dB"; label: "Gain"; tint: SoundColours.rose; has-default: true; default-value: 30; graduations: 11; moved(v) => { root.gain = v; } }
                 }
                 Field {
                     label: "Tone";
-                    Slider { value: root.tone; minimum: -12; maximum: 12; origin: 0; decimals: 1; unit: "dB"; label: "Tone"; tint: #00b4ff; moved(v) => { root.tone = v; } }
+                    Slider { value: root.tone; minimum: -12; maximum: 12; origin: 0; decimals: 1; unit: "dB"; label: "Tone"; tint: SoundColours.blue; moved(v) => { root.tone = v; } }
                 }
                 Field {
                     label: "Unavailable";
@@ -105,11 +105,11 @@ export component GalleryPage inherits Rectangle {
                     Rectangle { }
                 }
                 Row {
-                    Knob { label: "Pan"; value: root.tone; minimum: -12; maximum: 12; origin: 0; tint: #ffd400; decimals: 1; moved(v) => { root.tone = v; } }
-                    Knob { label: "Send"; value: root.level; tint: #2bd456; display: round(root.level * 100) + " %"; moved(v) => { root.level = v; } }
+                    Knob { label: "Pan"; value: root.tone; minimum: -12; maximum: 12; origin: 0; tint: SoundColours.sun; decimals: 1; moved(v) => { root.tone = v; } }
+                    Knob { label: "Send"; value: root.level; tint: SoundColours.leaf; display: round(root.level * 100) + " %"; moved(v) => { root.level = v; } }
                     Knob { label: "Off"; value: 0.3; enabled: false; display: "30 %"; }
-                    Fader { height: 190px; value: root.level; tint: #ff2e93; label: "Level"; marker: 0.4; has-marker: true; moved(v) => { root.level = v; } }
-                    Fader { height: 190px; value: 0.3; tint: #ffd400; label: "Level"; }
+                    Fader { height: 190px; value: root.level; tint: SoundColours.rose; label: "Level"; marker: 0.4; has-marker: true; moved(v) => { root.level = v; } }
+                    Fader { height: 190px; value: 0.3; tint: SoundColours.sun; label: "Level"; }
                     Fader { height: 190px; value: 0.5; enabled: false; label: "Level"; }
                     Meter { height: 190px; level: 0.7; hold: 0.82; scale: true; thickness: 12px; }
                     Meter { height: 190px; level: 0.93; hold: 0.97; thickness: 12px; }
@@ -131,14 +131,14 @@ export component GalleryPage inherits Rectangle {
                     Select { width: 220px; options: ["None", "Combo 1", "Combo 2", "Bluetooth"]; current: root.choice; label: "Source"; selected(i) => { root.choice = i; } }
                     Select { width: 160px; options: ["None"]; label: "Source"; enabled: false; }
                 }
-                Palette { columns: 12; colours: [#dd1919, #ff7a00, #ffb800, #ffe600, #7ecc00, #00b800, #00daa6, #00cbf8, #0047ff, #7000ff, #ad00ff, #ff00e5]; current: root.colour; selected(i) => { root.colour = i; } }
+                Palette { columns: 12; colours: SoundColours.pads; current: root.colour; selected(i) => { root.colour = i; } }
             }
             Section {
                 title: "Curve";
                 CurveView {
                     height: 220px;
                     label: "Equaliser";
-                    tint: #ff2e93;
+                    tint: SoundColours.rose;
                     selected: 0;
                     points: root.bands;
                     columns: [{ at: 0.1, text: "50" }, { at: 0.3, text: "200" }, { at: 0.5, text: "1 k", strong: true }, { at: 0.7, text: "5 k" }, { at: 0.9, text: "15 k" }];
@@ -152,9 +152,9 @@ export component GalleryPage inherits Rectangle {
                 title: "Lists";
                 Well {
                     VerticalLayout {
-                        ListRow { text: "Combo 1"; detail: "Fader 1"; has-mark: true; mark: #ff2e93; selected: true; }
+                        ListRow { text: "Combo 1"; detail: "Fader 1"; has-mark: true; mark: SoundColours.rose; selected: true; }
                         Rule { }
-                        ListRow { text: "Bluetooth"; detail: "Fader 2"; has-mark: true; mark: #00b4ff; Tag { text: "Live"; fill: Theme.green; } }
+                        ListRow { text: "Bluetooth"; detail: "Fader 2"; has-mark: true; mark: SoundColours.blue; Tag { text: "Live"; fill: Theme.green; } }
                         Rule { }
                         ListRow { text: "USB 2"; detail: "Not connected"; enabled: false; }
                     }
@@ -165,7 +165,7 @@ export component GalleryPage inherits Rectangle {
                     Lamp { text: "Paused"; lamp: Theme.orange; }
                     Lamp { text: "Stopped"; lit: false; }
                     Tag { text: "Default"; }
-                    Tag { text: "Clipping"; fill: Theme.red-key; }
+                    Tag { text: "Clipping"; fill: Hardware.red-key; }
                 }
                 Fact { label: "Firmware"; value: "1.7.7"; }
             }

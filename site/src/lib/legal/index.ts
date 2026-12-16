@@ -8,7 +8,7 @@ import type { Notice, Write } from './types.ts';
 const WRITE: Record<Language, Write> = { en: noticeEn, fr: noticeFr };
 
 /** Day of the last change of the text. */
-export const MODIFIED = '2026-12-16';
+export const MODIFIED = '2026-12-17';
 
 export const legalPath = (lang: Language): string => (lang === 'fr' ? '/fr/mentions-legales/' : '/legal/');
 

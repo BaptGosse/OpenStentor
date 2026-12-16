@@ -79,6 +79,12 @@ pub enum Outcome {
         velocity: u8,
         duration_ms: u32,
     },
+    /// Saves the sound of the pad `index` to this computer, into `output` or the default folder.
+    PadSave {
+        index: i32,
+        cut: bool,
+        output: Option<PathBuf>,
+    },
     Subscribe(Filter),
     Unsubscribe,
 }
@@ -335,6 +341,35 @@ fn plan_for(cmd: &Command, snap: &Snapshot, ctx: &Context) -> Result<Option<Plan
     Ok(Some(plan))
 }
 
+fn pad_save(
+    snap: &Snapshot,
+    ctx: &Context,
+    (bank, pad, cut): (u8, u8, bool),
+    output: Option<&PathBuf>,
+) -> Result<Outcome, ApiError> {
+    if output.is_some() && ctx.access != Access::Local {
+        return Err(ApiError::new(ErrorCode::NotAllowed, "choosing the folder is only possible locally"));
+    }
+    let tree = snap.tree()?;
+    let bank = bank_index(bank)?;
+    let grid = pads::Grid::of(tree);
+    let slot = usize::from(pad)
+        .checked_sub(1)
+        .filter(|s| *s < grid.per_bank())
+        .ok_or_else(|| invalid(format!("pad must be between 1 and {}", grid.per_bank())))?;
+    let index = grid.pad_index(bank, slot).ok_or_else(|| invalid("no such pad"))?;
+    let found = pads::find_pad(tree, index).ok_or_else(|| {
+        ApiError::new(ErrorCode::UnknownPad, format!("pad {} of bank {} is empty", slot + 1, bank + 1))
+    })?;
+    if found.kind != pads::PadType::Sound || found.file_path.is_empty() {
+        return Err(ApiError::new(
+            ErrorCode::UnknownPad,
+            format!("pad {} of bank {} has no sound to save", slot + 1, bank + 1),
+        ));
+    }
+    Ok(Outcome::PadSave { index, cut, output: output.cloned() })
+}
+
 fn record_plan(snap: &Snapshot, action: Record) -> Result<Plan, ApiError> {
     record_check(snap.tree()?, action)?;
     Ok(Plan::Record(action))
@@ -439,6 +474,9 @@ pub fn run(cmd: &Command, snap: &Snapshot, ctx: &Context) -> Result<Outcome, Api
             })
         }
         Command::AppShow => Ok(Outcome::AppShow),
+        Command::PadSave { bank, pad, cut, output } => {
+            pad_save(snap, ctx, (*bank, *pad, *cut), output.as_ref())
+        }
         Command::Subscribe(params) => Ok(Outcome::Subscribe(filter_for(params, snap)?)),
         Command::Unsubscribe => Ok(Outcome::Unsubscribe),
         _ => Err(ApiError::new(ErrorCode::Internal, "command without an implementation")),

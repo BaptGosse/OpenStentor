@@ -248,6 +248,7 @@ pub fn on_board(ui: &AppWindow, update: BoardUpdate) {
                 }
             }
         }
+        BoardUpdate::PadsSaved { id, result } => super::save::on_saved(ui, id, result),
         BoardUpdate::Preview { id, result } => {
             if with(ui, |s| s.import.as_ref().map(|i| i.id)) != Some(id) {
                 return;

@@ -22,6 +22,7 @@ slint = { version = "1.18", default-features = false, features = [
     "backend-winit",
     "renderer-femtovg",
     "renderer-software",
+    "unstable-winit-030",
 ] }
 serde_json = { version = "1", features = ["preserve_order"] }
 base64 = "0.22"

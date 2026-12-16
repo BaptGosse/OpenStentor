@@ -4,12 +4,12 @@ import { AppIcon, SourcePicker } from "parts.slint";
 
 /// A jack of the patch. `fill` is the colour of the cable that ends in it, black when none does.
 component Jack inherits Rectangle {
-    in property <color> fill: #000000;
+    in property <color> fill: Hardware.jack-hole;
     in property <bool> plugged;
     width: 28px;
     height: 28px;
     border-radius: 14px;
-    background: #0b0b0b;
+    background: Hardware.jack;
     Rectangle {
         x: 1.2px;
         y: 1.2px;
@@ -17,7 +17,7 @@ component Jack inherits Rectangle {
         height: parent.height - 2.4px;
         border-radius: self.width / 2;
         border-width: 2.4px;
-        border-color: @linear-gradient(180deg, #8a8a8a 0%, #3a3a3a 100%);
+        border-color: Hardware.jack-edge;
     }
 
     Rectangle {
@@ -105,7 +105,7 @@ component SourceLine inherits Rectangle {
         width: root.text-width;
         height: 20px;
         text: root.source.status-text;
-        color: Theme.orange;
+        color: Theme.orange-text;
         font-size: Theme.text-small;
         font-weight: Theme.bold;
         overflow: elide;
@@ -154,7 +154,7 @@ component KeyLine inherits Rectangle {
         height: root.key;
         enabled: false;
         label: item.name;
-        colour: item.has-colour ? item.colour : Theme.key;
+        colour: item.has-colour ? item.colour : Theme.blank-key;
         text: item.label;
         text-size: Ui.compact ? 12px : 15px;
     }
@@ -177,7 +177,7 @@ component ListenCard inherits Rectangle {
     property <bool> pulling;
     property <length> pull-x;
     property <length> pull-y;
-    property <color> cable: root.item.warning != "" ? Theme.orange : #ffffff;
+    property <color> cable: root.item.warning != "" ? Hardware.orange : Hardware.cable;
     height: column.preferred-height;
     accessible-role: groupbox;
     accessible-label: root.item.name;
@@ -188,7 +188,7 @@ component ListenCard inherits Rectangle {
         x1: root.pulling ? root.pull-x - root.absolute-position.x : root.target-x - root.absolute-position.x;
         y1: root.pulling ? root.pull-y - root.absolute-position.y : root.target-y - root.absolute-position.y;
         thickness: 12px;
-        stroke: #0d0d0d;
+        stroke: Hardware.cable-edge;
     }
     if root.plugged || root.pulling: CableLine {
         x0: root.jack-dx;
@@ -209,7 +209,7 @@ component ListenCard inherits Rectangle {
     Jack {
         x: root.jack-dx - 14px;
         y: root.jack-dy - 14px;
-        fill: root.own ? Theme.legend-off : root.plugged || root.pulling ? root.cable : #000000;
+        fill: root.own ? Hardware.dead : root.plugged || root.pulling ? root.cable : Hardware.jack-hole;
         plugged: root.plugged || root.pulling;
         accessible-role: AccessibleRole.text;
         accessible-label: root.own ? @tr("{} chooses its own input", root.item.name) : @tr("Cable of {}", root.item.name);
@@ -353,7 +353,7 @@ component ListenCard inherits Rectangle {
 
         if root.warn-text != "": Text {
             text: root.warn-text;
-            color: Theme.orange;
+            color: Theme.orange-text;
             font-size: Theme.text-body;
             wrap: word-wrap;
         }
@@ -463,6 +463,7 @@ export component CaptureTab inherits Rectangle {
 
         if ComputerPage.listeners.length == 0: EmptyState {
             x: root.apps-x;
+            y: 0px;
             width: parent.width - root.apps-x;
             height: 200px;
             title: @tr("No application is listening");

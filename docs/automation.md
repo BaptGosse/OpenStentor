@@ -22,6 +22,7 @@ openstentor channel 3 unmute
 openstentor channel 2 listen [on|off|toggle]    physical channels only
 openstentor channel V2 level 80%                virtual faders only (7 to 9); 0.8 works too
 openstentor pad press BANK PAD
+openstentor pad save BANK PAD [--cut] [--output DIR]   save the sound of a pad to this computer
 openstentor bank select N | next | previous
 openstentor record start|pause|resume|stop|marker|status
 openstentor show list | save [--include-credentials] [--output DIR]   (also: save-show)
@@ -41,7 +42,8 @@ openstentor man                                         manual page on standard 
 consoles](#several-consoles). `--json` prints the result of any command as JSON, `--demo` uses the simulated console (`--demo duo` the simulated RØDECaster Duo, `--demo pro-ii` or `--demo` alone the Pro II) (and the
 application's demo socket, if a demo application runs). Repeat `--demo` to simulate several
 consoles at once: `--demo pro-ii --demo duo`. Exit codes: 0 success, 1 failure, 2 wrong
-usage. `--page PAGE` and `--screenshot FILE` still apply to the application without a command.
+usage. `--page PAGE`, `--screenshot FILE` and `--theme light|dark|system` still apply to the application
+without a command. `--demo` and `--screenshot` are light without `--theme`, whatever the computer.
 
 Install completions and the manual page, for example:
 
@@ -84,6 +86,7 @@ supported.
 | `channel.level` | `channel`, `level` 0 to 1 (virtual faders only) | `{ok}` |
 | `pads.list` | none | `[{bank, pad, kind, name, active, file}]` |
 | `pad.press` | `bank` 1 to 8, `pad` 1 to 8 | `{ok}` |
+| `pad.save` | `bank`, `pad`, `cut` (false), `output` (local socket only) | `{folder, files[], skipped[]}`; paths on the local socket only |
 | `bank.select` / `bank.step` | `bank` / `step` (+1, -1) | `{ok}` |
 | `recorder.get` | none | `{state, elapsed_ms, destination, remaining_s}` |
 | `recorder.start` `pause` `resume` `stop` `marker` | none | `{ok}` |

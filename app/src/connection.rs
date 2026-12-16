@@ -293,6 +293,10 @@ pub(crate) fn decline(notify: &dyn Fn(Update), command: Command, why: &str) -> b
             notify(Update::Board(BoardUpdate::Preview { id, result: Err(why.into()) }));
             false
         }
+        Command::SavePadSounds(request) => {
+            notify(Update::Board(BoardUpdate::PadsSaved { id: request.id, result: Err(why.into()) }));
+            false
+        }
         Command::Restore(_) => {
             restore(false);
             true

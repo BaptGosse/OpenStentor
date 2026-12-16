@@ -15,6 +15,8 @@
   </picture>
 </p>
 
+<p align="center"><sub>Console drawn: RØDECaster Pro II, designed and made by RØDE. The display is our own.</sub></p>
+
 <p align="center"><a href="https://openstentor.baptgosse.eu">Website</a> | <a href="docs/install.md">Install</a> | <a href="docs/automation.md">Automation</a> | <a href="ROADMAP.md">Roadmap</a> | <a href="SUPPORT.md">Help</a></p>
 
 OpenStentor is made for people who podcast and stream, and it is open to developers too. It runs on Linux
@@ -84,6 +86,10 @@ Details per system: [docs/platforms.md](docs/platforms.md). What comes next: [RO
 
 ## Install
 
+**The packages are not out yet.** They come once the freeze guard, the pads and the restoring of shows have been
+tried on a real console. Until then, [build from source](docs/install.md#building-from-source): the repositories and
+files named below do not exist yet.
+
 Fedora, Nobara and other rpm systems:
 
 ```sh
@@ -151,6 +157,12 @@ the system says nothing, and your own choice will win and be kept.
   [code of conduct](CODE_OF_CONDUCT.md).
 - Guides about the console itself (Linux, pads, recordings): [openstentor.baptgosse.eu](https://openstentor.baptgosse.eu).
 
+## Thanks
+
+OpenStentor owes much to people who shared their work on these consoles, first of all AccessCaster by Shaun Preece, whose
+measurements give the decibels of the faders, and rodecaster-protocol by Yeradon, whose framing of the USB messages is
+followed here. Everyone is named in [CREDITS.md](CREDITS.md). Thank you.
+
 ## Licence
 
 OpenStentor is free software under the [Mozilla Public License 2.0](LICENSE). Use it, change it and share it; the
@@ -162,7 +174,8 @@ name and the logo are not part of the licence: see [TRADEMARKS.md](TRADEMARKS.md
 
 OpenStentor is an independent project. It is not affiliated with, endorsed by or supported by RØDE Microphones.
 RØDE and RØDECaster are trademarks of their owner, named here only to say what the software works with. Firmware
-updates stay with RØDE's own tools.
+updates stay with RØDE's own tools. What belongs to RØDE, what belongs to this project and how to write to us about it:
+[RODE.md](RODE.md).
 
 ## The name
 
