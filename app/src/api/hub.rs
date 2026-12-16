@@ -148,7 +148,10 @@ impl Hub {
                 saved.last = Some(result.clone());
                 self.saved_changed.notify_all();
             }
-            Update::Compared { .. } | Update::Transfer(_) => {}
+            Update::Compared { .. }
+            | Update::Transfer(_)
+            | Update::Connection(_)
+            | Update::Diagnostics(_) => {}
         }
     }
 

@@ -128,7 +128,7 @@ notifications `{"jsonrpc":"2.0","method":"event","params":{"topic":...}}`:
 
 | Topic | Fields | When |
 |---|---|---|
-| `connection` | `state`, `detail` | link to the console changes |
+| `connection` | `state`, `detail` | link to the console changes: `searching`, `connecting`, `resyncing`, `connected`, `demo`, `choice_needed`, `no_access`, `busy`, `protection_needed`, `unsupported`, `failed` |
 | `channel` | the whole channel as in `channels.list` | mute, listen, level (changes above 0.4 %) or name |
 | `pad` | `bank`, `pad`, `name`, `active` | a pad starts or stops, or is renamed |
 | `bank` | `bank` | the bank shown on the console changes |
