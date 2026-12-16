@@ -285,6 +285,9 @@ pub enum RawAction {
     },
     /// Print every property change sent by the console (needs the console to itself)
     Watch,
+    /// Ask the console for its whole state again on the open connection, and compare it with the
+    /// state already known. Nothing is changed
+    Resync,
 }
 
 #[derive(Args, Debug)]
@@ -338,6 +341,7 @@ pub enum Task {
     Realign,
     Watch(SubscribeParams),
     RawWatch,
+    RawResync,
     MidiDevices,
     MidiMonitor,
 }
@@ -482,6 +486,7 @@ fn task(command: Cmd) -> Result<Option<Task>, clap::Error> {
                 allow_unsafe,
             }),
             RawAction::Watch => Ok(Some(Task::RawWatch)),
+            RawAction::Resync => Ok(Some(Task::RawResync)),
         },
         Cmd::Midi(MidiArgs { action }) => match action {
             MidiAction::Devices => Ok(Some(Task::MidiDevices)),

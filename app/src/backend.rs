@@ -29,6 +29,10 @@ impl<T: Transport> Backend<T> {
         Ok(Backend { session, device, firmware, diagnose: None })
     }
 
+    pub fn session_mut(&mut self) -> &mut Session<T> {
+        &mut self.session
+    }
+
     /// Replaces the session watchdog (delays, clock).
     pub fn set_watchdog(&mut self, watchdog: Watchdog) {
         self.session.set_watchdog(watchdog);

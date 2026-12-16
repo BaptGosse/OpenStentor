@@ -385,6 +385,7 @@ fn execute(run: Run) -> Result<(), String> {
         Task::Watch(params) => watch(&run, params),
         Task::Realign => realign(run.demo),
         Task::RawWatch => raw_watch(run.demo),
+        Task::RawResync => raw_resync(run.demo),
         Task::MidiDevices => match midi::find_device() {
             Some(path) => say(&format!("RØDECaster Pro II MIDI port: {}\n", path.display())),
             None => Err("the console's MIDI port was not found; check that it is connected over USB".into()),
@@ -471,6 +472,20 @@ fn describe(tree: Option<&opencaster_protocol::Node>, path: &[usize]) -> String 
         out.push_str(&format!("/{name}[{i}]"));
     }
     out
+}
+
+fn raw_resync(demo: bool) -> Result<(), String> {
+    use opencaster_device::restore::execute::resync;
+    let mut local = Caller::exclusive(demo, "a new synchronisation needs the console to itself")?;
+    let before = local.backend.tree().cloned();
+    let started = std::time::Instant::now();
+    resync(local.backend.session_mut(), Duration::from_secs(10)).map_err(|e| e.to_string())?;
+    let same = before.as_ref() == local.backend.tree();
+    say(&format!(
+        "Full state received again in {} ms, {}.\n",
+        started.elapsed().as_millis(),
+        if same { "identical" } else { "with changes" }
+    ))
 }
 
 fn raw_watch(demo: bool) -> Result<(), String> {
