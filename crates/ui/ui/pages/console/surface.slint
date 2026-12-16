@@ -241,6 +241,7 @@ export component ConsoleSurface inherits Rectangle {
         y: 153 * root.u;
         index: i;
         ring: i < MixesPage.headphones.length ? MixesPage.headphones[i].colour : Hardware.unlit;
+        position: i < MixesPage.headphones.length ? MixesPage.headphones[i].knob : -1;
     }
 
     for strip[i] in root.physical-strips: HardwareStrip {

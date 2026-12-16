@@ -146,16 +146,20 @@ component Marks inherits Rectangle {
     }
 }
 
-/// A headphone knob. The console does not report its volume: the pointer is only drawn.
+/// A headphone knob. It follows the real one, which only a hand can turn.
 export component HeadphoneKnob inherits Rectangle {
     in property <length> u;
     in property <int> index;
     in property <color> ring;
+    in property <float> position: -1;
+    property <bool> known: root.position >= 0;
+    property <angle> a: root.known ? 135deg + root.position * 270deg : 270deg;
     width: 140 * root.u;
     height: 140 * root.u;
     accessible-role: image;
     accessible-label: @tr("Headphones {}", root.index + 1);
-    accessible-description: @tr("Turned on the console only, which does not report the volume.");
+    accessible-value: root.known ? @tr("{} %", round(root.position * 100)) : "";
+    accessible-description: @tr("Turned on the console only.");
     Marks {
         u: root.u;
     }
@@ -179,18 +183,28 @@ export component HeadphoneKnob inherits Rectangle {
             background: @linear-gradient(100deg, #343434 0%, #202020 60%, #171717 100%);
         }
 
-        Rectangle {
-            y: 7 * root.u;
-            width: max(1.5px, 4.5 * root.u);
-            height: 19 * root.u;
-            border-radius: self.width / 2;
-            background: Hardware.print;
+        Path {
+            width: 78 * root.u;
+            height: 78 * root.u;
+            viewbox-width: 78;
+            viewbox-height: 78;
+            stroke: Hardware.print;
+            stroke-width: max(1.5px, 4.5 * root.u);
+            MoveTo {
+                x: 39 + 14 * cos(root.a);
+                y: 39 + 14 * sin(root.a);
+            }
+
+            LineTo {
+                x: 39 + 31 * cos(root.a);
+                y: 39 + 31 * sin(root.a);
+            }
         }
     }
 
     Tooltip {
         Tip {
-            text: @tr("Headphones {}: turned on the console only, which does not report the volume.", root.index + 1);
+            text: root.known ? @tr("Headphones {}: {} %, turned on the console only", root.index + 1, round(root.position * 100)) : @tr("Headphones {}: turned on the console only", root.index + 1);
         }
     }
 }

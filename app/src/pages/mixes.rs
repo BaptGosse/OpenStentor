@@ -255,6 +255,7 @@ pub fn apply(ui: &AppWindow, tree: &Node) {
             colour: color(h.colour.unwrap_or(NEUTRAL)),
             detail: h.kind.map_or("Type not reported", |k| k.label()).into(),
             sources: *n,
+            knob: h.knob.map_or(-1.0, |k| k as f32),
         })
         .collect();
     if let Some(fresh) = update(g.get_headphones(), phones) {
