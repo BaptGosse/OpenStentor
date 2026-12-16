@@ -133,7 +133,7 @@ export const noticeFr: Write = (publisher, held, source) => {
 				id: 'components',
 				title: 'Les logiciels et la police utilisés',
 				blocks: [
-					{ p: 'Les pages contiennent three.js, Svelte, SvelteKit, devalue et clsx, sous licence MIT, et la police Radio Canada, sous licence SIL Open Font License 1.1. Merci à leurs auteurs. [Lire le texte de ces licences](licences), en anglais.' }
+					{ p: 'Les pages contiennent three.js, Svelte, SvelteKit, devalue et clsx, sous licence MIT, et la police Radio Canada, sous licence SIL Open Font License 1.1. Merci à leurs auteurs. [Lire le texte de ces licences](licences).' }
 				]
 			},
 			{
