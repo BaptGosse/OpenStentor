@@ -248,7 +248,7 @@ export const GUIDES_EN: Library = {
 				id: 'transfer',
 				title: 'Transfer mode, over USB',
 				blocks: [
-					{ p: 'Plug the console into the computer’s USB 1 port. The console has to be asked to lend its card: that is “transfer mode”, which RØDE’s app does on Windows and macOS. The card then appears on the computer as a separate USB disk labelled `RodeCaster`, with the same exFAT format and the same folders as above.' },
+					{ p: 'Connect the console’s USB 1 port to the computer. The console has to be asked to lend its card: that is “transfer mode”, which RØDE’s app does on Windows and macOS. The card then appears on the computer as a separate USB disk labelled `RodeCaster`, with the same exFAT format and the same folders as above.' },
 					{ p: 'While it is lent, the console behaves as if the card were out and pauses its audio, so do not do it during a show. If you unplug the cable halfway, plug it in and start again.' }
 				]
 			},

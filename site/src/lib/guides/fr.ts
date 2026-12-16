@@ -248,7 +248,7 @@ export const GUIDES_FR: Library = {
 				id: 'transfer',
 				title: 'Le mode de transfert, par USB',
 				blocks: [
-					{ p: 'Branchez la console sur le port USB 1 de l’ordinateur. Il faut demander à la console de prêter sa carte : c’est le « mode de transfert », que l’application de RØDE déclenche sous Windows et macOS. La carte apparaît alors sur l’ordinateur comme un disque USB à part, nommé `RodeCaster`, avec le même format exFAT et les mêmes dossiers que ci-dessus.' },
+					{ p: 'Reliez le port USB 1 de la console à l’ordinateur. Il faut demander à la console de prêter sa carte : c’est le « mode de transfert », que l’application de RØDE déclenche sous Windows et macOS. La carte apparaît alors sur l’ordinateur comme un disque USB à part, nommé `RodeCaster`, avec le même format exFAT et les mêmes dossiers que ci-dessus.' },
 					{ p: 'Tant qu’elle est prêtée, la console se comporte comme si la carte était retirée et suspend son audio : ne le faites pas pendant une émission. Si vous débranchez le câble en route, rebranchez-le et recommencez.' }
 				]
 			},
