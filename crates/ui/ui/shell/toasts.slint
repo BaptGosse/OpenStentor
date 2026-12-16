@@ -3,7 +3,7 @@ import { Theme, Ui, Toast } from "../components.slint";
 /// Shows the latest message of `Ui.notify` for a few seconds, longer when it is long or can be
 /// acted on, and as long as the pointer is over it.
 export component Toasts inherits Rectangle {
-    property <bool> open;
+    property <bool> open <=> Ui.toast-open;
     property <int> serial: Ui.toast-serial;
     visible: root.open;
     width: toast.width;

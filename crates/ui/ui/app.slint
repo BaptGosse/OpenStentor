@@ -1,8 +1,9 @@
-import { Theme, Ui, Pages, Connection, Banner, Button, ButtonKind, IconButton, Icons, ToastKind } from "components.slint";
+import { Theme, Ui, Pages, Connection, Selection, Banner, Button, ButtonKind, IconButton, Icons, ToastKind } from "components.slint";
 import { Status, Strip, Pad, ShowEntry, ConnectionStep, ConsoleChoice } from "state.slint";
 import { Navigation } from "shell/navigation.slint";
 import { Bridge } from "shell/bridge.slint";
 import { Toasts } from "shell/toasts.slint";
+import { SelectionSync } from "shell/selection.slint";
 import { ConsolePage } from "pages/console.slint";
 import { ChannelsPage, ChannelsView } from "pages/channels.slint";
 import { PadsPage, PadsView } from "pages/pads.slint";
@@ -13,7 +14,7 @@ import { ShowsPage, ShowRestore } from "pages/shows.slint";
 import { AboutPage } from "pages/about.slint";
 import { GalleryPage } from "pages/gallery.slint";
 
-export { Theme, Ui, Pages, Connection, ConnectionStep, ConsoleChoice, Status, Strip, Pad, ShowEntry, ToastKind }
+export { Theme, Ui, Pages, Connection, ConnectionStep, ConsoleChoice, Status, Strip, Pad, ShowEntry, ToastKind, Selection }
 export { ChannelsPage, PadsPage, MixesPage, SettingsPage, RecordingsPage, ShowRestore }
 
 /// The window: navigation, banner, meter bridge, then the current page.
@@ -41,6 +42,8 @@ export component AppWindow inherits Window {
     in property <int> pad-bank: 0;
     in property <float> main-level;
     in property <bool> recording: false;
+    /// The software may set the level of physical channels.
+    in property <bool> physical-level: false;
     in property <[ShowEntry]> shows;
     in property <string> kernel-parameter;
     in property <string> kernel-command;
@@ -54,6 +57,8 @@ export component AppWindow inherits Window {
     callback mute-toggled(int);
     callback listen-toggled(int);
     callback pad-pressed(int);
+    callback pad-held(int, bool);
+    callback hand-back(int);
     callback pad-bank-previous();
     callback pad-bank-next();
     callback record-pressed();
@@ -89,6 +94,10 @@ export component AppWindow inherits Window {
     keys := FocusScope {
         focus-on-tab-navigation: false;
         key-pressed(event) => {
+            if event.text == Key.Escape && Ui.page == Pages.console && Selection.panel && !Ui.advanced {
+                Selection.panel = false;
+                return accept;
+            }
             if !event.repeat && root.shortcut(event.text) {
                 return accept;
             }
@@ -160,6 +169,7 @@ export component AppWindow inherits Window {
                     pad-bank: root.pad-bank;
                     main-level: root.main-level;
                     recording: root.recording;
+                    physical-level: root.physical-level;
                     kernel-parameter: root.kernel-parameter;
                     kernel-command: root.kernel-command;
                     level-changed(strip, level) => {
@@ -173,6 +183,12 @@ export component AppWindow inherits Window {
                     }
                     pad-pressed(pad) => {
                         root.pad-pressed(pad);
+                    }
+                    pad-held(pad, down) => {
+                        root.pad-held(pad, down);
+                    }
+                    hand-back(strip) => {
+                        root.hand-back(strip);
                     }
                     pad-bank-previous => {
                         root.pad-bank-previous();
@@ -225,6 +241,8 @@ export component AppWindow inherits Window {
         }
 
     }
+
+    SelectionSync { }
 
     Toasts {
         x: (parent.width - self.width) / 2;

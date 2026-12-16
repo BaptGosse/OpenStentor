@@ -107,6 +107,8 @@ fn pad(p: &PadState) -> Pad {
         assigned: p.assigned,
         active: p.active,
         progress: p.progress,
+        hold: p.hold,
+        latched: p.latched,
     }
 }
 

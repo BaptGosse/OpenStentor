@@ -1,4 +1,4 @@
-import { Hardware, Theme, Icons, Touchable, Meter, Ui, Pages, ToastKind } from "../../components.slint";
+import { Hardware, Theme, Icons, Touchable, Control, Meter, Ui, Pages, ToastKind } from "../../components.slint";
 import { Strip } from "../../state.slint";
 import { Print, LampKey, LitKey, Cap, Plate } from "parts.slint";
 
@@ -11,16 +11,24 @@ export component HardwareStrip inherits Rectangle {
     in property <Strip> strip;
     in property <bool> listening;
     in property <bool> selected;
+    /// The software may set the level of this physical fader (`PhysicalLevel`).
+    in property <bool> can-move;
     callback picked();
     callback opened();
     callback mute-toggled();
     callback listen-toggled();
+    callback level-changed(float);
+    callback hand-back();
+    /// A drag just set this physical channel apart from its fader.
+    callback set-apart();
     property <color> tint: root.strip.has-colour ? root.strip.colour : #9a9a9a;
     property <length> cx: 81 * root.u;
     property <length> top: 149 * root.u;
     property <length> run: 536 * root.u;
     property <float> position: root.strip.has-anchor ? root.strip.anchor : root.strip.level;
-    property <bool> apart: root.strip.has-anchor && root.strip.detached;
+    property <float> heard: rail.shown;
+    property <bool> apart: root.strip.has-anchor && (root.strip.detached || (rail.dragging && abs(root.heard - root.strip.anchor) > 0.02));
+    property <bool> hinted;
     width: 164 * root.u;
     height: 824 * root.u;
 
@@ -45,6 +53,14 @@ export component HardwareStrip inherits Rectangle {
                 title: root.listening ? @tr("Stop listening") : @tr("Listen");
                 activated => {
                     root.listen-toggled();
+                }
+            }
+
+            MenuItem {
+                title: @tr("Give back to the fader");
+                enabled: root.apart;
+                activated => {
+                    root.hand-back();
                 }
             }
 
@@ -146,16 +162,16 @@ export component HardwareStrip inherits Rectangle {
             }
 
             if root.apart: Rectangle {
-                y: 26 * root.u + root.run * (1 - max(root.strip.anchor, root.strip.level));
+                y: 26 * root.u + root.run * (1 - max(root.strip.anchor, root.heard));
                 width: 100%;
-                height: root.run * abs(root.strip.anchor - root.strip.level);
+                height: root.run * abs(root.strip.anchor - root.heard);
                 background: root.tint;
             }
         }
 
         if root.apart: Rectangle {
             x: root.cx + 10 * root.u;
-            y: root.top + root.run * (1 - root.strip.level) - self.height / 2;
+            y: root.top + root.run * (1 - root.heard) - self.height / 2;
             width: 26 * root.u;
             height: max(3px, 8 * root.u);
             border-radius: 2.5 * root.u;
@@ -183,31 +199,49 @@ export component HardwareStrip inherits Rectangle {
             text: Ui.level-text(root.strip.level);
             color: root.apart ? root.tint : Hardware.print;
         }
-        Rectangle {
-            x: root.cx - 29 * root.u;
-            y: root.top;
-            width: 58 * root.u;
-            height: root.run;
-            accessible-role: slider;
-            accessible-label: @tr("Fader {}", root.strip.label);
-            accessible-description: root.strip.name;
-            accessible-value: Ui.level-text(root.strip.level);
-            accessible-value-minimum: 0;
-            accessible-value-maximum: 100;
-            accessible-read-only: true;
-            Cap {
-                u: root.u;
-                x: 0px;
-                y: root.run * (1 - root.position) - self.height / 2;
-                animate y { duration: Theme.normal; easing: ease-out; }
-            }
-        }
-
-        rail := TouchArea {
+        rail := Control {
             x: root.cx - 48 * root.u;
             y: 120 * root.u;
             width: 96 * root.u;
             height: 600 * root.u;
+            vertical: true;
+            wheel: root.can-move;
+            read-only: !root.can-move;
+            reports-presses: true;
+            key-step: 0.02;
+            travel: max(1px, root.run);
+            value: root.strip.level;
+            label: @tr("Fader {}", root.strip.label);
+            accessible-description: root.strip.name;
+            level: true;
+            accessible-value-maximum: 100;
+            accessible-value-step: 1;
+            accessible-action-set-value(v) => {
+                self.put(v.to-float() / 100);
+            }
+            moved(v) => {
+                root.level-changed(v);
+            }
+            refused => {
+                root.hinted = true;
+            }
+            released(v) => {
+                root.set-apart();
+            }
+            Cap {
+                u: root.u;
+                x: 19 * root.u;
+                y: 29 * root.u + root.run * (1 - root.position) - self.height / 2;
+                animate y { duration: Theme.normal; easing: ease-out; }
+            }
+        }
+
+        Timer {
+            interval: 3500ms;
+            running: root.hinted;
+            triggered => {
+                root.hinted = false;
+            }
         }
 
         LampKey {
@@ -242,10 +276,10 @@ export component HardwareStrip inherits Rectangle {
             }
         }
 
-        if rail.has-hover: Plate {
-            x: root.cx + 36 * root.u;
+        if rail.hovered || rail.dragging || root.hinted: Plate {
+            x: root.index < 3 ? root.cx + 36 * root.u : root.cx - 36 * root.u - self.width;
             y: root.top + root.run * (1 - root.position) - self.height / 2;
-            text: root.apart ? @tr("Heard at {}, fader at {}: set apart by software", Ui.level-text(root.strip.level), Ui.level-text(root.strip.anchor)) : Ui.level-text(root.strip.level);
+            text: root.hinted ? @tr("Physical fader: move it by hand on the console") : root.apart ? @tr("Heard at {}, fader at {}: set apart by software", Ui.level-text(root.heard), Ui.level-text(root.strip.anchor)) : Ui.level-text(root.heard);
         }
     }
 }

@@ -249,6 +249,36 @@ fn pad_presses_play_the_pad() {
 }
 
 #[test]
+fn a_hold_pad_stops_on_release() {
+    let mut session = connected();
+    let (path, _) = session.tree().expect("tree").find("SOUNDPADS").expect("pads");
+    let pads = session.tree().expect("tree").at(&path).expect("node").children.len();
+    assert!(pads > 0);
+    let hold = {
+        let tree = session.tree().expect("tree");
+        let pad = tree
+            .at(&path)
+            .expect("node")
+            .children
+            .iter()
+            .position(|p| p.prop("padIdx").and_then(Value::as_i64) == Some(0));
+        let mut child = path.clone();
+        child.push(pad.expect("pad 0"));
+        child
+    };
+    session.set_property(hold, "padPlayMode", Value::Int(1)).expect("mode");
+    drain(&mut session);
+    let down = controls::hold_writes(session.tree().expect("tree"), Button::Pad(0), true);
+    send(&mut session, down);
+    let pad = read_pads(session.tree().expect("tree")).into_iter().find(|p| p.index == 0).expect("pad");
+    assert!(pad.active, "it plays while the key is down");
+    let up = controls::hold_writes(session.tree().expect("tree"), Button::Pad(0), false);
+    send(&mut session, up);
+    let pad = read_pads(session.tree().expect("tree")).into_iter().find(|p| p.index == 0).expect("pad");
+    assert!(!pad.active, "it stops on release");
+}
+
+#[test]
 fn listen_presses_toggle_the_cue() {
     let mut session = connected();
     let cue = |s: &Session<SimulatedConsole>| {

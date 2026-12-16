@@ -1,4 +1,4 @@
-import { Hardware, Theme, Ui, Pages, Status, Icon, Icons } from "../../components.slint";
+import { Hardware, Theme, Ui, Pages, Status, Icon, Icons, Selection } from "../../components.slint";
 import { Strip, Pad } from "../../state.slint";
 import { Print, Disc, Plate } from "parts.slint";
 import { HardwareStrip } from "strip.slint";
@@ -183,16 +183,30 @@ export component ConsoleSurface inherits Rectangle {
     in property <float> main-level;
     in property <bool> recording;
     in property <int> selected: -1;
+    /// The software may set the level of physical channels (`PhysicalLevel`).
+    in property <bool> physical-level;
+    /// A press on a channel key, a strip of the display or the encoder: select it, or close its panel.
     callback channel-picked(int);
+    /// Open the full settings of the channel.
     callback channel-opened(int);
+    /// A drag set a physical channel apart from its fader: show its panel, with the way back.
+    callback channel-set-apart(int);
     callback level-changed(int, float);
     callback mute-toggled(int);
     callback listen-toggled(int);
+    callback hand-back(int);
     callback pad-pressed(int);
+    callback pad-held(int, bool);
     callback pad-bank-previous();
     callback pad-bank-next();
     callback record-pressed();
+    callback speaker-pressed();
     property <int> turned: 0;
+    changed selected => {
+        if root.selected >= root.physical-strips.length && root.selected < root.physical-strips.length + root.virtual-strips.length {
+            root.turned = root.selected - root.physical-strips.length;
+        }
+    }
     property <Strip> turned-strip: root.turned < root.virtual-strips.length ? root.virtual-strips[root.turned] : { };
     width: 1626 * root.u;
     height: 1443 * root.u;
@@ -242,6 +256,9 @@ export component ConsoleSurface inherits Rectangle {
         index: i;
         ring: i < MixesPage.headphones.length ? MixesPage.headphones[i].colour : Hardware.unlit;
         position: i < MixesPage.headphones.length ? MixesPage.headphones[i].knob : -1;
+        clicked => {
+            Selection.open-output(i);
+        }
     }
 
     for strip[i] in root.physical-strips: HardwareStrip {
@@ -251,9 +268,19 @@ export component ConsoleSurface inherits Rectangle {
         index: i;
         strip: strip;
         selected: i == root.selected;
+        can-move: root.physical-level && strip.has-anchor;
         listening: i < root.listening.length ? root.listening[i] : false;
         picked => {
             root.channel-picked(i);
+        }
+        level-changed(level) => {
+            root.level-changed(i, level);
+        }
+        hand-back => {
+            root.hand-back(i);
+        }
+        set-apart => {
+            root.channel-set-apart(i);
         }
         opened => {
             root.channel-opened(i);
@@ -274,6 +301,9 @@ export component ConsoleSurface inherits Rectangle {
         bank: root.pad-bank;
         pad-pressed(i) => {
             root.pad-pressed(i);
+        }
+        pad-held(i, down) => {
+            root.pad-held(i, down);
         }
         bank-previous => {
             root.pad-bank-previous();
@@ -320,6 +350,9 @@ export component ConsoleSurface inherits Rectangle {
         moved(v) => {
             root.level-changed(root.physical-strips.length + root.turned, v);
         }
+        tapped => {
+            root.channel-picked(root.physical-strips.length + root.turned);
+        }
     }
 
     Display {
@@ -328,20 +361,34 @@ export component ConsoleSurface inherits Rectangle {
         y: 131 * root.u;
         physical-strips: root.physical-strips;
         virtual-strips: root.virtual-strips;
-        pads: root.pads;
+        listening: root.listening;
         main-level: root.main-level;
         turned: root.turned;
+        selected: root.selected;
+        physical-level: root.physical-level;
         virtual-touched(i) => {
             root.turned = i;
         }
-        virtual-opened(i) => {
-            root.channel-opened(root.physical-strips.length + i);
+        channel-picked(strip) => {
+            root.channel-picked(strip);
+        }
+        channel-opened(strip) => {
+            root.channel-opened(strip);
+        }
+        channel-set-apart(strip) => {
+            root.channel-set-apart(strip);
         }
         level-changed(strip, level) => {
             root.level-changed(strip, level);
         }
         mute-toggled(strip) => {
             root.mute-toggled(strip);
+        }
+        record-pressed => {
+            root.record-pressed();
+        }
+        speaker-pressed => {
+            root.speaker-pressed();
         }
     }
 

@@ -51,6 +51,10 @@ export struct Pad {
     active: bool,
     /// Playback position, from 0 to 1.
     progress: float,
+    /// Plays only while pressed.
+    hold: bool,
+    /// Stays on after the press, with no playback position: an effect or a mixer action.
+    latched: bool,
 }
 
 export struct ShowEntry {
@@ -123,6 +127,8 @@ export global Ui {
     in-out property <string> toast-action;
     in-out property <ToastKind> toast-kind;
     in-out property <int> toast-serial;
+    /// The message is on screen.
+    in-out property <bool> toast-open;
 
     /// Fader position of 0 dB.
     out property <float> unity: 0.709;
@@ -155,5 +161,49 @@ export global Ui {
     public function notify-action(kind: ToastKind, text: string, action: string) {
         root.notify(kind, text);
         root.toast-action = action;
+    }
+}
+
+/// What is selected, shared by every page so that opening a channel, a pad or an output from one
+/// page lands on the same object on the next. A page that has its own selection follows these
+/// properties; the console page and the meter bridge write them.
+export global Selection {
+    /// Index among the physical channels, then the virtual ones.
+    in-out property <int> channel;
+    /// Slot of the pad in the bank shown, or -1.
+    in-out property <int> pad: -1;
+    /// Output as numbered by the console (0 to 3 headphones, 4 speakers, 6 Bluetooth), or -1 for
+    /// the main mix.
+    in-out property <int> output: -1;
+    /// The channel panel of the console page is open (simple mode; in advanced mode it always is).
+    in-out property <bool> panel;
+    out property <int> monitor: 4;
+    out property <int> bluetooth: 6;
+
+    /// Opens the panel beside the console on `index`, or closes it when it already shows it.
+    public function toggle-panel(index: int) {
+        if Ui.advanced {
+            root.channel = index;
+        } else if root.panel && root.channel == index {
+            root.panel = false;
+        } else {
+            root.channel = index;
+            root.panel = true;
+        }
+    }
+
+    public function open-channel(index: int) {
+        root.channel = index;
+        Ui.page = Pages.channels;
+    }
+
+    public function open-pad(slot: int) {
+        root.pad = slot;
+        Ui.page = Pages.pads;
+    }
+
+    public function open-output(output: int) {
+        root.output = output;
+        Ui.page = Pages.mixes;
     }
 }

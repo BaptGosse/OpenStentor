@@ -1,18 +1,27 @@
-import { Hardware, Theme, Ui, Pages, Icon, Icons } from "../../components.slint";
+import { Hardware, Theme, Ui, Pages, Icon, Icons, Selection } from "../../components.slint";
 import { Pad } from "../../state.slint";
-import { LitKey } from "parts.slint";
+import { LitKey, PadTouch } from "parts.slint";
 import { PadsPage, PadConfirm } from "../pads.slint";
 
 component PadKey inherits Rectangle {
     in property <length> u;
     in property <int> index;
     in property <Pad> pad;
+    /// A whole press and release: a tap by keyboard or assistive technology.
     callback pressed();
+    callback held(bool);
     property <int> global-index: PadsPage.bank * PadsPage.pads-per-bank + root.index;
     property <[string]> colour-names: [@tr("Red"), @tr("Orange"), @tr("Amber"), @tr("Yellow"), @tr("Lime"), @tr("Green"), @tr("Turquoise"), @tr("Sky blue"), @tr("Blue"), @tr("Violet"), @tr("Purple"), @tr("Pink")];
     function edit() {
         PadsPage.selected-slot = root.index;
-        Ui.page = Pages.pads;
+        Selection.open-pad(root.index);
+    }
+    function tap() {
+        if root.pad.assigned {
+            root.pressed();
+        } else {
+            root.edit();
+        }
     }
     width: 142 * root.u;
     height: 142 * root.u;
@@ -79,11 +88,13 @@ component PadKey inherits Rectangle {
             heart: root.pad.active ? 0.6 : 0;
             rim: root.pad.assigned ? 0.2 : 0.04;
             label: @tr("Pad {}", root.index + 1);
-            accessible-description: root.pad.assigned ? root.pad.label : @tr("Empty");
+            accessible-description: !root.pad.assigned ? @tr("Empty, press to add a sound") : root.pad.active ? (root.pad.latched ? @tr("{}, on", root.pad.label) : @tr("{}, playing", root.pad.label)) : root.pad.hold ? @tr("{}, plays while pressed", root.pad.label) : root.pad.label;
             accessible-checkable: true;
             accessible-checked: root.pad.active;
+            over: touch.has-hover;
+            down: touch.pressed;
             clicked => {
-                root.pressed();
+                root.tap();
             }
             if root.pad.assigned: Text {
                 x: 10 * root.u;
@@ -107,8 +118,21 @@ component PadKey inherits Rectangle {
                 background: Hardware.ink.with-alpha(0.3);
                 Rectangle {
                     x: 0px;
-                    width: parent.width * max(0.02, min(1, root.pad.progress));
+                    width: parent.width * (root.pad.latched ? 1 : max(0.02, min(1, root.pad.progress)));
                     background: Hardware.ink;
+                }
+            }
+            touch := PadTouch {
+                assigned: root.pad.assigned;
+                hold: root.pad.hold;
+                tapped => {
+                    root.pressed();
+                }
+                held(down) => {
+                    root.held(down);
+                }
+                edit => {
+                    root.edit();
                 }
             }
         }
@@ -138,13 +162,55 @@ export component PadPanel inherits Rectangle {
     /// Four on a Pro II, three on a Duo.
     property <int> rows: max(1, ceil(root.pads.length / 2));
     callback pad-pressed(int);
+    callback pad-held(int, bool);
     callback bank-previous();
     callback bank-next();
+    property <bool> cooling;
     width: 370 * root.u;
     height: 866 * root.u;
     border-radius: 15 * root.u;
     border-width: max(1px, 3 * root.u);
     border-color: Hardware.print;
+
+    cool := Timer {
+        interval: 300ms;
+        running: root.cooling;
+        triggered => {
+            root.cooling = false;
+        }
+    }
+
+    swipe := TouchArea {
+        property <length> from;
+        pointer-event(event) => {
+            if event.button == PointerEventButton.left && event.kind == PointerEventKind.down {
+                self.from = self.mouse-x;
+            }
+            if event.button == PointerEventButton.left && event.kind == PointerEventKind.up {
+                if self.mouse-x - self.from > 36px {
+                    root.bank-previous();
+                } else if self.mouse-x - self.from < -36px {
+                    root.bank-next();
+                }
+            }
+        }
+        scroll-event(event) => {
+            if root.cooling {
+                return accept;
+            }
+            let way = abs(event.delta-x) > abs(event.delta-y) ? -event.delta-x : -event.delta-y;
+            if way == 0 {
+                return reject;
+            }
+            root.cooling = true;
+            if way > 0 {
+                root.bank-next();
+            } else {
+                root.bank-previous();
+            }
+            accept
+        }
+    }
 
     for pad[i] in root.pads: PadKey {
         u: root.u;
@@ -154,6 +220,9 @@ export component PadPanel inherits Rectangle {
         pad: pad;
         pressed => {
             root.pad-pressed(i);
+        }
+        held(down) => {
+            root.pad-held(i, down);
         }
     }
 

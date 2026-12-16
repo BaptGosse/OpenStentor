@@ -512,6 +512,8 @@ fn param_get(snap: &Snapshot, name: &str) -> Result<Json, ApiError> {
                 assigned: true,
                 active: p.active,
                 progress: p.progress as f32,
+                hold: false,
+                latched: false,
             },
             None => crate::view::PadState {
                 label: String::new(),
@@ -519,6 +521,8 @@ fn param_get(snap: &Snapshot, name: &str) -> Result<Json, ApiError> {
                 assigned: false,
                 active: false,
                 progress: 0.0,
+                hold: false,
+                latched: false,
             },
         })
     };

@@ -38,6 +38,10 @@ pub struct PadState {
     pub active: bool,
     /// Playback position, from 0 to 1.
     pub progress: f32,
+    /// Plays only while pressed: a sound pad in hold mode, or a momentary effect.
+    pub hold: bool,
+    /// Stays on after the press and has no playback position: an effect, mixer or trigger pad.
+    pub latched: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -54,7 +58,7 @@ pub struct ConsoleState {
 
 /// The eight pads of the selected bank.
 pub fn pads(tree: &Node) -> (usize, Vec<PadState>) {
-    use opencaster_device::pads::{self, PadColour};
+    use opencaster_device::pads::{self, PadColour, PadType};
     let bank = pads::selected_bank(tree).unwrap_or(0);
     let banks = pads::banks(tree);
     let slots = banks.into_iter().find(|b| b.index == bank).map(|b| b.slots);
@@ -73,10 +77,22 @@ pub fn pads(tree: &Node) -> (usize, Vec<PadState>) {
                 assigned: pad.is_some(),
                 active: pad.is_some_and(|p| p.active),
                 progress: pad.map_or(0.0, |p| p.progress.clamp(0.0, 1.0) as f32),
+                hold: pad.is_some_and(is_hold),
+                latched: pad.is_some_and(|p| p.active && !matches!(p.kind, PadType::Sound)),
             }
         })
         .collect();
     (bank, states)
+}
+
+/// Whether the pad plays only while its key is down. `padEffectTriggerMode` 0 is momentary.
+fn is_hold(pad: &opencaster_device::pads::Pad) -> bool {
+    use opencaster_device::pads::{PadType, PlayMode};
+    match pad.kind {
+        PadType::Sound => pad.play_mode == PlayMode::Hold,
+        PadType::Effect => pad.effect_trigger_mode == 0,
+        _ => false,
+    }
 }
 
 /// Parses an `AARRGGBB` colour; black means "no colour" on the console.

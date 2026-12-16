@@ -126,6 +126,24 @@ pub fn detached_cells(tree: &Node, strip: &Strip) -> Vec<Vec<usize>> {
         .collect()
 }
 
+/// Writes that put every cell already detached by [`Detach`] at `position` (0 to 1), keeping its
+/// anchor. They need no permit: a cell that is not linked takes a level freely. Used while a drag
+/// goes on after the first move unlinked the cells.
+pub fn detached_level_writes(tree: &Node, strip: &Strip, position: f32) -> Vec<Change> {
+    let position = position.clamp(0.0, 1.0);
+    detached_cells(tree, strip)
+        .into_iter()
+        .filter_map(|path| {
+            let at = Anchored::from_node(tree.at(&path)?)?;
+            Some(Change::PropertyChanged {
+                path,
+                name: "mixLevelWithAnchor".into(),
+                value: at.with_level(position).value(),
+            })
+        })
+        .collect()
+}
+
 /// Writes that give a physical strip back to its fader: `mixLinkRequest` on every detached cell,
 /// and the level put back on the fader position for linked cells set apart from it.
 pub fn realign_writes(tree: &Node, strip: &Strip) -> Vec<Change> {
@@ -297,6 +315,16 @@ pub enum Button {
 /// The pad buttons are the eight pads of the bank shown on the console, so pressing a pad of
 /// another bank first selects that bank.
 pub fn press_writes(tree: &Node, button: Button) -> Vec<Change> {
+    edge_writes(tree, button, &[true, false])
+}
+
+/// The write for one edge of `button`: its press when `down`, its release otherwise. A hold pad
+/// plays between the two, so the interface sends them as the mouse button goes down and up.
+pub fn hold_writes(tree: &Node, button: Button, down: bool) -> Vec<Change> {
+    edge_writes(tree, button, &[down])
+}
+
+fn edge_writes(tree: &Node, button: Button, edges: &[bool]) -> Vec<Change> {
     let Some((panel_path, panel)) = tree.find("PHYSICALINTERFACE") else { return Vec::new() };
     let mut writes = Vec::new();
     let (node, index, property) = match button {
@@ -305,7 +333,8 @@ pub fn press_writes(tree: &Node, button: Button) -> Vec<Change> {
             if bank >= crate::pads::BANKS {
                 return Vec::new();
             }
-            if crate::pads::selected_bank(tree) != Some(bank)
+            if edges.contains(&true)
+                && crate::pads::selected_bank(tree) != Some(bank)
                 && let Some(change) = crate::pads::selected_bank_write(tree, bank)
             {
                 writes.push(change);
@@ -317,10 +346,10 @@ pub fn press_writes(tree: &Node, button: Button) -> Vec<Change> {
     let Some((child, _)) = panel.children_named(node).nth(index) else { return Vec::new() };
     let mut path = panel_path;
     path.push(child);
-    writes.extend([true, false].into_iter().map(|pressed| Change::PropertyChanged {
+    writes.extend(edges.iter().map(|pressed| Change::PropertyChanged {
         path: path.clone(),
         name: property.into(),
-        value: Value::Bool(pressed),
+        value: Value::Bool(*pressed),
     }));
     writes
 }
@@ -583,5 +612,39 @@ mod tests {
             matches!(&other_bank[0], Change::PropertyChanged { name, value: Value::Int(1), .. } if name == "selectedBank")
         );
         assert!(matches!(&other_bank[1], Change::PropertyChanged { path, .. } if path == &vec![0, 11]));
+    }
+
+    #[test]
+    fn a_hold_sends_one_edge_at_a_time() {
+        let mut tree = tree();
+        for _ in 0..3 {
+            tree.children[0].children.push(Node::new("PADBUTTON"));
+        }
+        let mut gui = Node::new("GUI");
+        gui.set("selectedBank", Value::Int(0));
+        tree.children.push(gui);
+        let down = hold_writes(&tree, Button::Pad(2), true);
+        let up = hold_writes(&tree, Button::Pad(2), false);
+        assert_eq!(down.len(), 1);
+        assert_eq!(up.len(), 1);
+        assert!(matches!(&down[0], Change::PropertyChanged { value: Value::Bool(true), .. }));
+        assert!(matches!(&up[0], Change::PropertyChanged { value: Value::Bool(false), .. }));
+        let other_bank = hold_writes(&tree, Button::Pad(8 + 1), true);
+        assert_eq!(other_bank.len(), 2, "the bank is brought to the front before the press");
+        assert_eq!(hold_writes(&tree, Button::Pad(8 + 1), false).len(), 1, "a release never changes bank");
+    }
+
+    #[test]
+    fn a_drag_goes_on_through_the_cells_it_already_unlinked() {
+        let mut tree = tree();
+        let strip = strips(&tree)[0].clone();
+        assert!(detached_level_writes(&tree, &strip, 0.3).is_empty(), "nothing is detached yet");
+        let path = strip.mixes[1].clone();
+        tree.at_mut(&path).expect("cell").set("mixLink", Value::Bool(false));
+        let writes = detached_level_writes(&tree, &strip, 0.3);
+        assert_eq!(writes.len(), 1);
+        assert!(matches!(&writes[0], Change::PropertyChanged { path: p, name, value: Value::String(t) }
+                if *p == path && name == "mixLevelWithAnchor" && t == "0.3|0.5"));
+        assert_eq!(crate::guard::check(Some(&tree), &writes[0]), Ok(()), "an unlinked cell needs no permit");
     }
 }

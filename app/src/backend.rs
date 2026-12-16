@@ -3,7 +3,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use opencaster_device::reconnect::{Patience, Watchdog};
-use opencaster_device::{Event, ExportOptions, Health, Session, SessionError, Show, Transport, controls};
+use opencaster_device::{
+    Capabilities, Event, ExportOptions, Health, Session, SessionError, Show, Transport, controls,
+};
 use opencaster_protocol::{Change, Node};
 
 use crate::shows;
@@ -18,6 +20,7 @@ pub struct Backend<T: Transport> {
     device: String,
     firmware: Option<String>,
     diagnose: Option<Diagnose>,
+    capabilities: Capabilities,
 }
 
 impl<T: Transport> Backend<T> {
@@ -26,11 +29,21 @@ impl<T: Transport> Backend<T> {
         session.start()?;
         session.wait_full_sync(timeout)?;
         let device = session.name().unwrap_or("RØDECaster").to_string();
-        Ok(Backend { session, device, firmware, diagnose: None })
+        Ok(Backend { session, device, firmware, diagnose: None, capabilities: Capabilities::from_env() })
     }
 
     pub fn session_mut(&mut self) -> &mut Session<T> {
         &mut self.session
+    }
+
+    /// Behaviour that is off until it has been checked on a console, read from
+    /// `OPENCASTER_CAPABILITIES` when connecting.
+    pub fn capabilities(&self) -> Capabilities {
+        self.capabilities
+    }
+
+    pub fn set_capabilities(&mut self, capabilities: Capabilities) {
+        self.capabilities = capabilities;
     }
 
     /// Replaces the session watchdog (delays, clock).
@@ -71,16 +84,28 @@ impl<T: Transport> Backend<T> {
         self.session.drain(wait)
     }
 
-    /// Sets a strip's level (0 to 1) on the console.
+    /// Sets a strip's level (0 to 1) on the console. A virtual strip moves its fader. A physical
+    /// strip is detached from its fader on the first call (its cells are unlinked) and keeps
+    /// the level it is given until it is handed back, and only when
+    /// [`Capability::PhysicalLevel`](opencaster_device::Capability::PhysicalLevel) is on.
     pub fn set_level(&mut self, strip: usize, level: f32) -> Result<(), SessionError> {
         let Some(tree) = self.session.tree() else { return Ok(()) };
         let Some(target) = controls::strips(tree).into_iter().nth(strip) else { return Ok(()) };
-        if !target.is_virtual && !target.mixes.is_empty() {
+        if target.is_virtual {
+            for change in controls::level_writes(tree, &target, level) {
+                self.apply(change)?;
+            }
             return Ok(());
         }
-        for change in controls::level_writes(tree, &target, level) {
+        let Ok((detach, mut changes)) = controls::Detach::begin(tree, &target, &self.capabilities) else {
+            return Ok(());
+        };
+        changes.extend(detach.write(tree, level));
+        changes.extend(controls::detached_level_writes(tree, &target, level));
+        for change in changes {
             self.apply(change)?;
         }
+        drop(detach);
         Ok(())
     }
 

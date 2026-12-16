@@ -223,5 +223,17 @@ navigation), `page` with the numbers of `Pages`, `status`, `live`, `wide`, `comp
 `level-text(position)`, `level-number(position)`,
 `parse-level(text)`, `unity` (0 dB), `notify(kind, text)`, `notify-action(kind, text, action)` with `toast-activated()`.
 
+`Selection` (shared by every page, from `components.slint`): `channel` (physical channels, then virtual),
+`pad` (slot in the bank shown, -1 for none), `output` (0 to 3 headphones, 4 speakers, 6 Bluetooth, -1 main
+mix), `panel` (console panel open in simple mode), and `open-channel(i)`, `open-pad(slot)`,
+`open-output(o)` which set the selection and change the page. `shell/selection.slint` keeps
+`ChannelsPage.selected` and `PadsPage.selected-slot` in step with it, both ways; a page that has a
+selection of outputs reads and writes `Selection.output`, and one that opens an object calls the
+functions above instead of setting `Ui.page` itself.
+
+`Control` also reports `tapped()` (press and release without moving), `refused()` (press on a
+`read-only` control with `reports-presses`) and `refused-drag()`, so that nothing that looks like a
+control is dead: say why where it was pressed.
+
 To add a page: a number in `Pages`, a `NavItem` in `shell/navigation.slint`, a line in `app.slint` and in
 `Page` of `app/src/cli.rs`. `--page gallery` shows every component in every state.

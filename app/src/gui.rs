@@ -4,16 +4,18 @@ use std::io::{self, BufWriter};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use opencaster_device::Show;
 use opencaster_device::level;
 use opencaster_device::safety::KERNEL_PARAMETER;
+use opencaster_device::{Capabilities, Capability, Show};
 use slint::{ComponentHandle, Rgba8Pixel, SharedPixelBuffer};
 
 use std::os::unix::net::UnixListener;
 
 use crate::prefs::{self, Preferences};
 use crate::worker::{Command, Purpose, Source, Worker};
-use crate::{AppWindow, Connection, PadsPage, ShowRestore, Theme, ToastKind, Ui, api, bridge, paths, shows};
+use crate::{
+    AppWindow, Connection, PadsPage, Selection, ShowRestore, Theme, ToastKind, Ui, api, bridge, paths, shows,
+};
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Options {
@@ -53,6 +55,59 @@ pub fn prepare(ui: &AppWindow, shows_dir: &Path) {
     ui.set_kernel_command(freeze_command().into());
     shows::set_library_dir(shows_dir);
     bridge::refresh_shows(ui, shows_dir);
+}
+
+/// Connects the drawn console: levels, mutes, listen, record, pads and banks become commands for
+/// the console. Pads send their press and release as the mouse button goes down and up, so that
+/// a hold pad plays only while it is held.
+pub fn wire_console(ui: &AppWindow, send: std::rc::Rc<dyn Fn(Command)>) {
+    use opencaster_device::controls::{self, Button};
+    use opencaster_device::pads::PADS_PER_BANK;
+    ui.set_physical_level(Capabilities::from_env().has(Capability::PhysicalLevel));
+    let s = send.clone();
+    ui.on_level_changed(move |strip, level| {
+        if let Ok(strip) = usize::try_from(strip) {
+            s(Command::SetLevel { strip, level });
+        }
+    });
+    let s = send.clone();
+    ui.on_pad_pressed(move |slot| {
+        if let Ok(slot) = usize::try_from(slot) {
+            s(Command::Press(Button::Pad(slot)));
+        }
+    });
+    let s = send.clone();
+    ui.on_pad_held(move |slot, down| {
+        if let Ok(slot) = usize::try_from(slot) {
+            s(Command::Edit(Box::new(move |tree| {
+                let bank = opencaster_device::pads::selected_bank(tree).unwrap_or(0);
+                controls::hold_writes(tree, Button::Pad(bank * PADS_PER_BANK + slot), down)
+            })));
+        }
+    });
+    let s = send.clone();
+    ui.on_listen_toggled(move |strip| {
+        if let Ok(strip) = usize::try_from(strip) {
+            s(Command::Press(Button::Listen(strip)));
+        }
+    });
+    let s = send.clone();
+    ui.on_pad_bank_previous(move || s(Command::StepBank(-1)));
+    let s = send.clone();
+    ui.on_pad_bank_next(move || s(Command::StepBank(1)));
+    let s = send.clone();
+    ui.on_mute_toggled(move |strip| {
+        if let Ok(strip) = usize::try_from(strip) {
+            s(Command::ToggleMute { strip });
+        }
+    });
+    ui.on_hand_back(move |strip| {
+        if let Ok(strip) = usize::try_from(strip) {
+            send(Command::Edit(Box::new(move |tree| {
+                controls::strips(tree).get(strip).map(|s| controls::hand_back(tree, s)).unwrap_or_default()
+            })));
+        }
+    });
 }
 
 /// Gives the interface the fader scale of the console: positions shown and typed in decibels.
@@ -200,12 +255,6 @@ pub fn run(options: Options) -> Result<(), Box<dyn Error>> {
         let _ = commands.send(command);
     });
     let commands = worker.sender();
-    ui.on_level_changed(move |strip, level| {
-        if let Ok(strip) = usize::try_from(strip) {
-            let _ = commands.send(Command::SetLevel { strip, level });
-        }
-    });
-    let commands = worker.sender();
     let editor: crate::pages::Editor = std::rc::Rc::new(move |edit| {
         let _ = commands.send(Command::Edit(edit));
     });
@@ -227,31 +276,12 @@ pub fn run(options: Options) -> Result<(), Box<dyn Error>> {
     );
     crate::pages::pads::wire_transfer(&ui, sender, crate::pages::pads::Picker::find());
     let commands = worker.sender();
-    ui.on_pad_pressed(move |slot| {
-        if let Ok(slot) = usize::try_from(slot) {
-            let _ = commands.send(Command::Press(opencaster_device::controls::Button::Pad(slot)));
-        }
-    });
-    let commands = worker.sender();
-    ui.on_listen_toggled(move |strip| {
-        if let Ok(strip) = usize::try_from(strip) {
-            let _ = commands.send(Command::Press(opencaster_device::controls::Button::Listen(strip)));
-        }
-    });
-    let commands = worker.sender();
-    ui.on_pad_bank_previous(move || {
-        let _ = commands.send(Command::StepBank(-1));
-    });
-    let commands = worker.sender();
-    ui.on_pad_bank_next(move || {
-        let _ = commands.send(Command::StepBank(1));
-    });
-    let commands = worker.sender();
-    ui.on_mute_toggled(move |strip| {
-        if let Ok(strip) = usize::try_from(strip) {
-            let _ = commands.send(Command::ToggleMute { strip });
-        }
-    });
+    wire_console(
+        &ui,
+        std::rc::Rc::new(move |command| {
+            let _ = commands.send(command);
+        }),
+    );
     let weak = ui.as_weak();
     let dir = shows_dir.clone();
     ui.on_open_shows_folder(move || {
@@ -273,6 +303,7 @@ pub fn run(options: Options) -> Result<(), Box<dyn Error>> {
                 ui.invoke_mute_toggled(7);
                 ui.invoke_pad_pressed(6);
                 ui.global::<PadsPage>().set_selected_slot(6);
+                ui.global::<Selection>().set_panel(true);
             }
         });
     }

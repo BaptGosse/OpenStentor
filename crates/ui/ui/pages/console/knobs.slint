@@ -146,20 +146,32 @@ component Marks inherits Rectangle {
     }
 }
 
-/// A headphone knob. It follows the real one, which only a hand can turn.
+/// A headphone knob. It follows the real one, which only a hand can turn; pressing it opens the
+/// settings of that output.
 export component HeadphoneKnob inherits Rectangle {
     in property <length> u;
     in property <int> index;
     in property <color> ring;
     in property <float> position: -1;
+    callback clicked();
     property <bool> known: root.position >= 0;
     property <angle> a: root.known ? 135deg + root.position * 270deg : 270deg;
     width: 140 * root.u;
     height: 140 * root.u;
-    accessible-role: image;
+    accessible-role: button;
     accessible-label: @tr("Headphones {}", root.index + 1);
     accessible-value: root.known ? @tr("{} %", round(root.position * 100)) : "";
-    accessible-description: @tr("Turned on the console only.");
+    accessible-description: @tr("Turned on the console only. Press to open its settings.");
+    accessible-action-default => {
+        root.clicked();
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+
     Marks {
         u: root.u;
     }
@@ -202,6 +214,15 @@ export component HeadphoneKnob inherits Rectangle {
         }
     }
 
+    Disc {
+        cx: 70 * root.u;
+        cy: 70 * root.u;
+        radius: 62 * root.u;
+        border-width: touch.pressed ? max(2px, 5 * root.u) : touch.has-hover ? max(1.5px, 3 * root.u) : 0px;
+        border-color: Hardware.print;
+        background: touch.pressed ? Hardware.print.with-alpha(0.18) : transparent;
+    }
+
     Tooltip {
         Tip {
             text: root.known ? @tr("Headphones {}: {} %, turned on the console only", root.index + 1, round(root.position * 100)) : @tr("Headphones {}: turned on the console only", root.index + 1);
@@ -218,6 +239,9 @@ export component Encoder inherits Control {
     wheel: true;
     travel: 260 * root.u;
     key-step: 0.02;
+    accessible-action-default => {
+        root.tapped();
+    }
     Disc {
         cx: 68 * root.u;
         cy: 68 * root.u;

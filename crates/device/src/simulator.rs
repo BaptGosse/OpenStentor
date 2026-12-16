@@ -757,6 +757,12 @@ impl SimulatedConsole {
                     self.press_pad(bank * crate::pads::PADS_PER_BANK + slot);
                 }
             }
+            "padButtonPressed" if value.as_bool() == Some(false) => {
+                if let Some(slot) = position("PADBUTTON") {
+                    let bank = self.tree.as_ref().and_then(crate::pads::selected_bank).unwrap_or(0);
+                    self.release_pad(bank * crate::pads::PADS_PER_BANK + slot);
+                }
+            }
             "soloPressed" if value.as_bool() == Some(true) => {
                 if let Some(index) = position("SOLOMUTEBUTTON") {
                     self.toggle_cue(index);
@@ -786,6 +792,26 @@ impl SimulatedConsole {
         self.playing.retain(|(p, _)| *p != path);
         self.playing.push((path.clone(), Instant::now()));
         self.set(&path, "padActive", Value::Bool(true));
+        self.set(&path, "padProgress", Value::Double(0.0));
+    }
+
+    /// A hold pad (`padPlayMode` 1) stops when its key is released.
+    fn release_pad(&mut self, index: usize) {
+        let Some(tree) = self.tree.as_ref() else { return };
+        let Some((pads_path, pads)) = tree.find("SOUNDPADS") else { return };
+        let Some((child, pad)) = pads
+            .children_named("PAD")
+            .find(|(_, p)| p.prop("padIdx").and_then(Value::as_i64) == Some(index as i64))
+        else {
+            return;
+        };
+        if pad.prop("padPlayMode").and_then(Value::as_i64) != Some(1) {
+            return;
+        }
+        let mut path = pads_path;
+        path.push(child);
+        self.playing.retain(|(p, _)| *p != path);
+        self.set(&path, "padActive", Value::Bool(false));
         self.set(&path, "padProgress", Value::Double(0.0));
     }
 

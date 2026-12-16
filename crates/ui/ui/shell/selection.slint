@@ -1,0 +1,34 @@
+import { Selection } from "../components.slint";
+import { ChannelsPage } from "../pages/channels.slint";
+import { PadsPage } from "../pages/pads.slint";
+
+/// Keeps the shared selection and the selection of each page in step, in both directions, so
+/// that a channel or a pad opened from one page is the one shown on the next.
+export component SelectionSync inherits Rectangle {
+    property <int> channel: Selection.channel;
+    property <int> channels-selected: ChannelsPage.selected;
+    property <int> pad: Selection.pad;
+    property <int> pads-selected: PadsPage.selected-slot;
+    width: 0px;
+    height: 0px;
+    changed channel => {
+        if ChannelsPage.selected != root.channel {
+            ChannelsPage.select(root.channel);
+        }
+    }
+    changed channels-selected => {
+        if Selection.channel != root.channels-selected {
+            Selection.channel = root.channels-selected;
+        }
+    }
+    changed pad => {
+        if PadsPage.selected-slot != root.pad {
+            PadsPage.selected-slot = root.pad;
+        }
+    }
+    changed pads-selected => {
+        if Selection.pad != root.pads-selected {
+            Selection.pad = root.pads-selected;
+        }
+    }
+}
