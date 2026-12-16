@@ -164,7 +164,7 @@ factory reset: Settings, System, Information, View Device Information, Erase and
 
 | Item | Value | Source |
 |---|---|---|
-| Dim timer choices written by OpenCaster | never, 30 s, 1, 5, 15, 30 min (not documented by RØDE) | OpenCaster code |
+| Dim timer choices written by OpenCaster | never, 30 s, 1, 5, 15, 30 min (not documented by RØDE: see [values.md](protocol/values.md#8-settings)) | OpenCaster code |
 | Screen and button brightness | percentages; documented only as "brightness" | S9 |
 | Theme count written by OpenCaster | 2 | OpenCaster code |
 | Time and date | set at first boot, NTP synchronisation, optional display on the home screen | S1, S14 |
