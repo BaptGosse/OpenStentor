@@ -60,38 +60,56 @@ fn demo_backend() -> Result<AnyBackend, String> {
     Backend::connect(console, Some("1.7.7".into()), TIMEOUT).map_err(|e| e.to_string())
 }
 
-#[cfg(target_os = "linux")]
 fn device_backend(report: &mut String) -> Result<AnyBackend, String> {
-    use opencaster_device::safety::{self, KERNEL_PARAMETER, Protection};
-    use opencaster_device::transport::hidraw::{self, Hidraw};
+    use opencaster_device::discovery::{self, Choice, Memory, known_product_ids};
+    use opencaster_device::remedy;
+    use opencaster_device::safety::{self, BootEnv, Protection};
+    use opencaster_device::transport::OpenError;
 
-    let path = hidraw::find().ok_or("no RØDECaster found; check that it is connected over USB")?;
-    let protection = safety::check(&path);
+    let bus = discovery::system_bus();
+    if !bus.supported() {
+        return Err("OpenCaster cannot reach the console on this system yet".into());
+    }
+    let found = bus.scan();
+    let console = match discovery::choose(&found, Memory::new(&paths::state_dir()).load()) {
+        Choice::Nobody => return Err(remedy::gone().to_text()),
+        Choice::Ask(list) => {
+            let names: Vec<String> = list.iter().map(|c| c.label()).collect();
+            return Err(format!(
+                "several consoles are connected:\n  {}\nUnplug the others, or start OpenCaster and choose one.",
+                names.join("\n  ")
+            ));
+        }
+        Choice::Use(console) => console.clone(),
+    };
+    let protection = bus.protection(&console);
     report.push_str(&format!(
-        "Interface:   {}\nProtection:  {}\n",
-        path.display(),
+        "Console:     {}\nProtection:  {}\n",
+        console.label(),
         match protection {
             Protection::KernelQuirk => "active (kernel parameter)",
             Protection::SharedReader => "temporary (another program keeps the console open)",
+            Protection::SystemDrains => "provided by the system",
             Protection::Unprotected => "missing",
         }
     ));
     if !protection.is_safe() {
+        let mut ids = known_product_ids();
+        if !ids.contains(&console.product_id) {
+            ids.push(console.product_id);
+        }
         return Err(format!(
-            "freeze protection is not active, so OpenCaster will not open the console.\n\
-             Add this kernel parameter, then restart your computer:\n  {KERNEL_PARAMETER}"
+            "freeze protection is not active, so OpenCaster will not open the console.\n{}",
+            safety::freeze_remedy(&BootEnv::probe(), &ids).to_text()
         ));
     }
-    let transport: Box<dyn Transport> =
-        Box::new(Hidraw::open(&path).map_err(|e| {
-            format!("cannot open {}: {e} (see the README for the udev rule)", path.display())
-        })?);
-    Backend::connect(transport, hidraw::firmware_version(), TIMEOUT).map_err(|e| e.to_string())
-}
-
-#[cfg(not(target_os = "linux"))]
-fn device_backend(_report: &mut String) -> Result<AnyBackend, String> {
-    Err("OpenCaster can only reach the console on Linux for now".into())
+    let transport = bus.open(&console).map_err(|e| match e {
+        OpenError::NoAccess => remedy::no_access().to_text(),
+        OpenError::Busy => remedy::busy(&bus.holders(&console)).to_text(),
+        OpenError::Gone => remedy::gone().to_text(),
+        other => other.to_string(),
+    })?;
+    Backend::connect(transport, console.firmware.clone(), TIMEOUT).map_err(|e| e.to_string())
 }
 
 /// The running application, or a console opened by this process.

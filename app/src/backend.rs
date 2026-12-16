@@ -1,17 +1,23 @@
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Duration;
 
-use opencaster_device::{Event, ExportOptions, Session, SessionError, Show, Transport, controls};
+use opencaster_device::reconnect::{Patience, Watchdog};
+use opencaster_device::{Event, ExportOptions, Health, Session, SessionError, Show, Transport, controls};
 use opencaster_protocol::{Change, Node};
 
 use crate::shows;
 use crate::view::{self, ConsoleState};
+
+/// Renders the diagnostics report for the session it is called with.
+pub type Diagnose = Arc<dyn Fn(Health) -> String + Send + Sync>;
 
 /// A connected console with an up-to-date mirror of its state.
 pub struct Backend<T: Transport> {
     session: Session<T>,
     device: String,
     firmware: Option<String>,
+    diagnose: Option<Diagnose>,
 }
 
 impl<T: Transport> Backend<T> {
@@ -20,7 +26,34 @@ impl<T: Transport> Backend<T> {
         session.start()?;
         session.wait_full_sync(timeout)?;
         let device = session.name().unwrap_or("RØDECaster").to_string();
-        Ok(Backend { session, device, firmware })
+        Ok(Backend { session, device, firmware, diagnose: None })
+    }
+
+    /// Replaces the session watchdog (delays, clock).
+    pub fn set_watchdog(&mut self, watchdog: Watchdog) {
+        self.session.set_watchdog(watchdog);
+    }
+
+    pub fn set_patience(&mut self, patience: Patience) {
+        self.session.set_patience(patience);
+    }
+
+    pub fn patience(&self) -> Patience {
+        self.session.patience()
+    }
+
+    pub fn health(&self) -> Health {
+        self.session.health()
+    }
+
+    /// Sets what [`Backend::diagnose`] answers with.
+    pub fn set_diagnose(&mut self, diagnose: Diagnose) {
+        self.diagnose = Some(diagnose);
+    }
+
+    /// The diagnostics report, when the connection loop provides one.
+    pub fn diagnose(&self) -> Option<String> {
+        self.diagnose.as_ref().map(|d| d(self.session.health()))
     }
 
     /// Applies pending changes; returns true when the console state changed.

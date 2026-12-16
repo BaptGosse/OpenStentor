@@ -22,7 +22,9 @@ fn status(link: Link) -> Status {
         Link::Connected => Status::Connected,
         Link::Demo => Status::Demo,
         Link::Unsupported => Status::Unsupported,
-        Link::Failed => Status::Failed,
+        Link::Failed | Link::NoAccess | Link::Busy => Status::Failed,
+        Link::Resyncing => Status::Connecting,
+        Link::ChoiceNeeded => Status::Searching,
     }
 }
 
@@ -205,6 +207,7 @@ pub fn apply(ui: &AppWindow, update: Update, shows_dir: &Path) {
             ui.set_status(status(link));
             ui.set_status_detail(detail.into());
         }
+        Update::Connection(_) | Update::Diagnostics(_) => {}
         Update::State(state) => {
             ui.set_device_name(state.device.into());
             ui.set_firmware(state.firmware.unwrap_or_default().into());

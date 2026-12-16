@@ -1,10 +1,12 @@
 use std::fmt;
 use std::io;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use opencaster_protocol::usb::{self, REPORT_SIZE, Reassembler};
 use opencaster_protocol::{Change, DecodeError, Node, Value, apply, decode, encode};
 
+use crate::reconnect::{Patience, Stall, SystemClock, Watch, Watchdog};
 use crate::transport::Transport;
 
 const DRAIN_LIMIT: usize = 1024;
@@ -24,6 +26,8 @@ pub enum SessionError {
     Io(io::Error),
     Decode(DecodeError),
     Timeout,
+    /// The session is open but the console can no longer be trusted: reconnect.
+    Stalled(Stall),
 }
 
 impl fmt::Display for SessionError {
@@ -32,6 +36,7 @@ impl fmt::Display for SessionError {
             SessionError::Io(e) => write!(f, "I/O error: {e}"),
             SessionError::Decode(e) => write!(f, "invalid message: {e}"),
             SessionError::Timeout => f.write_str("the console did not answer in time"),
+            SessionError::Stalled(stall) => fmt::Display::fmt(stall, f),
         }
     }
 }
@@ -57,11 +62,60 @@ pub struct Session<T: Transport> {
     tree: Option<Node>,
     name: Option<String>,
     rejected: usize,
+    watchdog: Watchdog,
+}
+
+/// Counters that tell whether a session is still trustworthy.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Health {
+    /// Messages skipped since the session started.
+    pub rejected: usize,
+    /// Consecutive messages skipped right now.
+    pub decode_streak: usize,
+    /// Harmless requests sent because the console was silent.
+    pub probes: u32,
+    /// True once a sleep of the computer was noticed.
+    pub slept: bool,
 }
 
 impl<T: Transport> Session<T> {
     pub fn new(transport: T) -> Self {
-        Session { transport, reassembler: Reassembler::default(), tree: None, name: None, rejected: 0 }
+        Session {
+            transport,
+            reassembler: Reassembler::default(),
+            tree: None,
+            name: None,
+            rejected: 0,
+            watchdog: Watchdog::new(Patience::default(), Arc::new(SystemClock)),
+        }
+    }
+
+    /// Replaces the watchdog, for example to use shorter delays or another clock.
+    pub fn set_watchdog(&mut self, watchdog: Watchdog) {
+        self.watchdog = watchdog;
+    }
+
+    pub fn set_patience(&mut self, patience: Patience) {
+        self.watchdog.set_patience(patience);
+    }
+
+    pub fn patience(&self) -> Patience {
+        self.watchdog.patience()
+    }
+
+    pub fn health(&self) -> Health {
+        Health {
+            rejected: self.rejected,
+            decode_streak: self.watchdog.streak(),
+            probes: self.watchdog.probes(),
+            slept: self.watchdog.slept(),
+        }
+    }
+
+    /// Sends the harmless name request the console always answers.
+    pub fn probe(&mut self) -> Result<(), SessionError> {
+        self.transport.write_report(&usb::name_request())?;
+        Ok(())
     }
 
     /// Sends the name request and opens the session; the console answers with a full sync.
@@ -96,20 +150,32 @@ impl<T: Transport> Session<T> {
             match self.handle(&report) {
                 Ok(Some(event)) => events.push(event),
                 Ok(None) => {}
-                Err(SessionError::Decode(_)) => self.rejected += 1,
+                Err(SessionError::Decode(_)) => {
+                    self.rejected += 1;
+                    self.watchdog.decoded(false);
+                }
                 Err(e) => return Err(e),
             }
         }
-        Ok(events)
+        match self.watchdog.check() {
+            Watch::Quiet => Ok(events),
+            Watch::Probe => {
+                self.probe()?;
+                Ok(events)
+            }
+            Watch::Stall(stall) => Err(SessionError::Stalled(stall)),
+        }
     }
 
     fn handle(&mut self, report: &[u8]) -> Result<Option<Event>, SessionError> {
+        self.watchdog.heard();
         if let Some(name) = usb::name_reply(report) {
             self.name = Some(name.clone());
             return Ok(Some(Event::Name(name)));
         }
         let Some(message) = self.reassembler.push(report) else { return Ok(None) };
         let change = decode(&message)?;
+        self.watchdog.decoded(true);
         apply(&mut self.tree, &change);
         Ok(Some(match change {
             Change::FullSync(_) => Event::FullSync,

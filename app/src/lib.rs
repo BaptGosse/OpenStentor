@@ -7,6 +7,7 @@ pub mod api;
 pub mod backend;
 pub mod bridge;
 pub mod cli;
+pub mod connection;
 pub mod gui;
 pub mod meters;
 pub mod pages;

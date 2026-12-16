@@ -3,21 +3,22 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
+use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use opencaster_device::audio_cache;
+use opencaster_device::discovery::ConsoleKey;
 use opencaster_device::transfer::{self, Placed, Speed, Storage};
 use opencaster_device::{SessionError, SimulatedConsole, SimulatedVolume, Transport};
 
 use crate::backend::Backend;
+use crate::connection::{self, ConnectionInfo, Loss, Platform};
 use crate::meters::{FLOOR_DB, Level, Source as MeterSource, Track};
 use crate::shows::Comparison;
 use crate::view::ConsoleState;
 
-const FRAME: Duration = Duration::from_millis(33);
-const RETRY: Duration = Duration::from_secs(2);
+pub(crate) const FRAME: Duration = Duration::from_millis(33);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 const ENTER_TIMEOUT: Duration = Duration::from_secs(10);
 const ATTACH_TIMEOUT: Duration = Duration::from_secs(45);
@@ -31,10 +32,18 @@ pub enum Link {
     Searching,
     ProtectionNeeded,
     Connecting,
+    /// Getting the console back after an interruption: the whole state is read again.
+    Resyncing,
     Connected,
     Demo,
     Unsupported,
     Failed,
+    /// The system refuses to open the console (udev rule missing).
+    NoAccess,
+    /// Another program holds the console.
+    Busy,
+    /// Several consoles are connected and none was chosen yet.
+    ChoiceNeeded,
 }
 
 /// Audio levels: one per strip (physical then virtual) and the main mix.
@@ -46,11 +55,22 @@ pub struct MeterFrame {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Update {
-    Link { link: Link, detail: String },
+    Link {
+        link: Link,
+        detail: String,
+    },
+    /// Structured state of the connection: reason, remedy, consoles to choose from.
+    Connection(ConnectionInfo),
+    /// The plain text diagnostics report asked with [`Command::Diagnose`].
+    Diagnostics(String),
     State(ConsoleState),
     Meters(MeterFrame),
     Saved(Result<PathBuf, String>),
-    Compared { path: PathBuf, purpose: Purpose, result: Result<Box<Comparison>, String> },
+    Compared {
+        path: PathBuf,
+        purpose: Purpose,
+        result: Result<Box<Comparison>, String>,
+    },
     Transfer(TransferUpdate),
 }
 
@@ -171,6 +191,12 @@ pub enum Command {
     },
     CancelTransfer,
     Job(Job),
+    /// A console may have been plugged, unplugged or changed mode.
+    Presence,
+    /// Use this console from now on (and next time).
+    ChooseConsole(ConsoleKey),
+    /// Produces the diagnostics report as [`Update::Diagnostics`].
+    Diagnose,
     Stop,
 }
 
@@ -204,8 +230,29 @@ impl Worker {
             let ctx = Context { shows_dir, cache_dir, jobs };
             match source {
                 Source::Demo => run_demo(&rx, &notify, &ctx),
-                Source::Device => run_device(&rx, &notify, &ctx),
+                Source::Device => {
+                    connection::run(Platform::system(), crate::paths::state_dir(), &rx, &notify, &ctx)
+                }
             }
+        });
+        Worker { commands, thread: Some(thread) }
+    }
+
+    /// Like [`Worker::spawn_with`], on a console bus, clock and storage of the caller's choice
+    /// (a simulated bus in tests), keeping the memory of the last console and the transfer
+    /// marker in `state_dir`.
+    pub fn spawn_on(
+        platform: Platform,
+        shows_dir: PathBuf,
+        cache_dir: PathBuf,
+        state_dir: PathBuf,
+        notify: impl Fn(Update) + Send + 'static,
+    ) -> Worker {
+        let (commands, rx) = mpsc::channel();
+        let jobs = commands.clone();
+        let thread = thread::spawn(move || {
+            let ctx = Context { shows_dir, cache_dir, jobs };
+            connection::run(platform, state_dir, &rx, &notify, &ctx);
         });
         Worker { commands, thread: Some(thread) }
     }
@@ -226,28 +273,17 @@ fn link(notify: &dyn Fn(Update), link: Link, detail: impl Into<String>) {
     notify(Update::Link { link, detail: detail.into() });
 }
 
-/// Waits for `delay` unless a stop is requested; returns true to stop.
-fn pause(rx: &Receiver<Command>, delay: Duration) -> bool {
-    let deadline = Instant::now() + delay;
-    loop {
-        let left = deadline.saturating_duration_since(Instant::now());
-        match rx.recv_timeout(left) {
-            Ok(Command::Stop) | Err(RecvTimeoutError::Disconnected) => return true,
-            Ok(_) => {}
-            Err(RecvTimeoutError::Timeout) => return false,
-        }
-    }
-}
-
-enum Ended {
+pub(crate) enum Ended {
     Stopped,
-    Lost(String),
+    Lost(Loss),
+    /// The user chose another console.
+    Switch(ConsoleKey),
 }
 
-struct Context {
+pub(crate) struct Context {
     shows_dir: PathBuf,
     cache_dir: PathBuf,
-    jobs: Sender<Command>,
+    pub(crate) jobs: Sender<Command>,
 }
 
 impl Context {
@@ -261,7 +297,7 @@ impl Context {
 }
 
 /// Makes the storage of a transfer; the argument is true when the storage is only read.
-type StorageFactory<'a> = &'a dyn Fn(bool) -> Box<dyn Storage>;
+pub(crate) type StorageFactory<'a> = &'a dyn Fn(bool) -> Box<dyn Storage>;
 
 struct ActiveTransfer {
     pad_index: i32,
@@ -710,7 +746,7 @@ fn enter_and_attach(job: &mut JobContext) -> Result<PathBuf, Outcome> {
     }
 }
 
-fn serve<T: Transport>(
+pub(crate) fn serve<T: Transport>(
     backend: &mut Backend<T>,
     rx: &Receiver<Command>,
     notify: &dyn Fn(Update),
@@ -723,7 +759,7 @@ fn serve<T: Transport>(
     {
         let writes = transfer::leave_writes(tree);
         if let Err(SessionError::Io(e)) = send_all(backend, writes) {
-            return Ended::Lost(e.to_string());
+            return Ended::Lost(Loss::from(&e));
         }
     }
     let mut transfers = Transfers::default();
@@ -752,7 +788,7 @@ fn serve_loop<T: Transport>(
     loop {
         match backend.pump(Duration::from_millis(10)) {
             Ok(changed) => dirty |= changed,
-            Err(SessionError::Io(e)) => return Ended::Lost(e.to_string()),
+            Err(e @ (SessionError::Io(_) | SessionError::Stalled(_))) => return Ended::Lost(Loss::from(&e)),
             Err(_) => {}
         }
         tick(backend);
@@ -779,25 +815,25 @@ fn serve_loop<T: Transport>(
                 }
                 Ok(Command::Press(button)) => {
                     if let Err(SessionError::Io(e)) = backend.press(button) {
-                        return Ended::Lost(e.to_string());
+                        return Ended::Lost(Loss::from(&e));
                     }
                     dirty = true;
                 }
                 Ok(Command::Edit(edit)) => {
                     if let Err(SessionError::Io(e)) = backend.edit(edit) {
-                        return Ended::Lost(e.to_string());
+                        return Ended::Lost(Loss::from(&e));
                     }
                     dirty = true;
                 }
                 Ok(Command::StepBank(step)) => {
                     if let Err(SessionError::Io(e)) = backend.step_bank(step) {
-                        return Ended::Lost(e.to_string());
+                        return Ended::Lost(Loss::from(&e));
                     }
                     dirty = true;
                 }
                 Ok(Command::ToggleMute { strip }) => {
                     if let Err(SessionError::Io(e)) = backend.toggle_mute(strip) {
-                        return Ended::Lost(e.to_string());
+                        return Ended::Lost(Loss::from(&e));
                     }
                     dirty = true;
                 }
@@ -809,9 +845,16 @@ fn serve_loop<T: Transport>(
                     transfers.fetch(backend, pad_index, ctx, storage, notify)
                 }
                 Ok(Command::CancelTransfer) => transfers.cancel(),
+                Ok(Command::Presence) => {}
+                Ok(Command::ChooseConsole(key)) => return Ended::Switch(key),
+                Ok(Command::Diagnose) => {
+                    if let Some(report) = backend.diagnose() {
+                        notify(Update::Diagnostics(report));
+                    }
+                }
                 Ok(Command::Job(Job(message))) => {
                     if let Err(SessionError::Io(e)) = transfers.handle(backend, message, notify) {
-                        return Ended::Lost(e.to_string());
+                        return Ended::Lost(Loss::from(&e));
                     }
                     dirty = true;
                 }
@@ -820,11 +863,11 @@ fn serve_loop<T: Transport>(
             }
         }
         if let Err(SessionError::Io(e)) = transfers.watch(backend, notify) {
-            return Ended::Lost(e.to_string());
+            return Ended::Lost(Loss::from(&e));
         }
         for (strip, level) in levels {
             if let Err(SessionError::Io(e)) = backend.set_level(strip, level) {
-                return Ended::Lost(e.to_string());
+                return Ended::Lost(Loss::from(&e));
             }
             dirty = true;
         }
@@ -889,62 +932,6 @@ impl Storage for Unavailable {
     }
 }
 
-#[cfg(target_os = "linux")]
-fn run_device(rx: &Receiver<Command>, notify: &dyn Fn(Update), ctx: &Context) {
-    use opencaster_device::safety;
-    use opencaster_device::transport::hidraw::{self, Hidraw};
-
-    loop {
-        let Some(path) = hidraw::find() else {
-            link(notify, Link::Searching, "");
-            if pause(rx, Duration::from_secs(1)) {
-                return;
-            }
-            continue;
-        };
-        if !safety::check(&path).is_safe() {
-            link(notify, Link::ProtectionNeeded, "");
-            if pause(rx, RETRY) {
-                return;
-            }
-            continue;
-        }
-        link(notify, Link::Connecting, "");
-        let connected =
-            Hidraw::open(&path).map_err(|e| format!("Cannot open {}: {e}", path.display())).and_then(|t| {
-                Backend::connect(t, hidraw::firmware_version(), CONNECT_TIMEOUT).map_err(|e| e.to_string())
-            });
-        let mut backend = match connected {
-            Ok(b) => b,
-            Err(e) => {
-                link(notify, Link::Failed, e);
-                if pause(rx, RETRY) {
-                    return;
-                }
-                continue;
-            }
-        };
-        link(notify, Link::Connected, backend.device());
-        let meters = start_meters();
-        let mut next_meter = Instant::now();
-        let tick = |_: &mut Backend<Hidraw>| {
-            let Some((meters, tracks)) = meters.as_ref() else { return };
-            if Instant::now() < next_meter {
-                return;
-            }
-            next_meter = Instant::now() + FRAME;
-            notify(Update::Meters(meter_frame(tracks, &meters.snapshot().levels)));
-        };
-        let storage = |read_only: bool| -> Box<dyn Storage> {
-            Box::new(if read_only { transfer::Udisks::read_only() } else { transfer::Udisks::new() })
-        };
-        match serve(&mut backend, rx, notify, ctx, &storage, tick) {
-            Ended::Stopped => return,
-            Ended::Lost(reason) => link(notify, Link::Searching, reason),
-        }
-    }
-}
-
 /// Maps capture tracks to strips (6 physical, then 3 virtual) and the main mix.
 pub fn meter_frame(tracks: &[Track], levels: &[Level]) -> MeterFrame {
     let mut frame = MeterFrame { strips: vec![Level::SILENT; 9], main: Level::SILENT };
@@ -960,18 +947,20 @@ pub fn meter_frame(tracks: &[Track], levels: &[Level]) -> MeterFrame {
     frame
 }
 
+/// Starts measuring the console's audio levels; each call of the returned function gives the
+/// latest frame. `None` when the audio cannot be captured.
 #[cfg(target_os = "linux")]
-fn start_meters() -> Option<(crate::meters::Meters, Vec<Track>)> {
+pub(crate) fn meter_source() -> Option<Box<dyn FnMut() -> MeterFrame>> {
     use crate::meters::{Ballistics, CaptureKind, Meters, find_captures};
     let capture = find_captures().ok()?.into_iter().find(|c| c.kind == CaptureKind::Multitrack)?;
     let meters = Meters::start_with(&capture, Ballistics::default(), None).ok()?;
-    Some((meters, capture.tracks()))
+    let tracks = capture.tracks();
+    Some(Box::new(move || meter_frame(&tracks, &meters.snapshot().levels)))
 }
 
 #[cfg(not(target_os = "linux"))]
-fn run_device(rx: &Receiver<Command>, notify: &dyn Fn(Update), _ctx: &Context) {
-    link(notify, Link::Unsupported, "");
-    while !pause(rx, Duration::from_secs(3600)) {}
+pub(crate) fn meter_source() -> Option<Box<dyn FnMut() -> MeterFrame>> {
+    None
 }
 
 #[cfg(test)]

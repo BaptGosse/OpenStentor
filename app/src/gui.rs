@@ -22,10 +22,21 @@ pub struct Options {
     pub screenshot: Option<PathBuf>,
 }
 
+/// The command that enables freeze protection on this system, or the grubby one when the boot
+/// loader is not recognised.
+fn freeze_command() -> String {
+    use opencaster_device::discovery::known_product_ids;
+    use opencaster_device::safety::{BootEnv, freeze_remedy};
+    freeze_remedy(&BootEnv::probe(), &known_product_ids()).commands().first().map_or_else(
+        || format!("sudo grubby --update-kernel=ALL --args='{KERNEL_PARAMETER}'"),
+        |c| c.to_string(),
+    )
+}
+
 pub fn prepare(ui: &AppWindow, shows_dir: &Path) {
     ui.set_version(env!("CARGO_PKG_VERSION").into());
     ui.set_kernel_parameter(KERNEL_PARAMETER.into());
-    ui.set_kernel_command(format!("sudo grubby --update-kernel=ALL --args=\"{KERNEL_PARAMETER}\"").into());
+    ui.set_kernel_command(freeze_command().into());
     bridge::refresh_shows(ui, shows_dir);
 }
 

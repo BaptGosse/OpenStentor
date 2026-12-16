@@ -52,6 +52,22 @@ pub fn config_dir() -> PathBuf {
     base.join("opencaster")
 }
 
+/// Per-user state folder (what to remember between runs, not user data): `$XDG_STATE_HOME/opencaster`
+/// on Linux, the platform equivalent elsewhere.
+pub fn state_dir() -> PathBuf {
+    let base = if cfg!(target_os = "windows") {
+        env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(home)
+    } else if cfg!(target_os = "macos") {
+        home().join("Library/Application Support")
+    } else {
+        env::var_os("XDG_STATE_HOME")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .unwrap_or_else(|| home().join(".local/state"))
+    };
+    base.join("opencaster")
+}
+
 /// Where shows are saved. `OPENCASTER_SHOWS_DIR` overrides it.
 pub fn shows_dir() -> PathBuf {
     env::var_os("OPENCASTER_SHOWS_DIR").map(PathBuf::from).unwrap_or_else(|| data_dir().join("shows"))

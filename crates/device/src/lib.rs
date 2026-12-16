@@ -8,11 +8,15 @@
 pub mod audio;
 pub mod audio_cache;
 pub mod controls;
+pub mod diagnostics;
+pub mod discovery;
 pub mod inputs;
 pub mod mixes;
 pub mod pads;
 pub mod processing;
+pub mod reconnect;
 pub mod recordings;
+pub mod remedy;
 pub mod restore;
 pub mod safety;
 pub mod session;
@@ -22,7 +26,7 @@ pub mod snapshot;
 pub mod transfer;
 pub mod transport;
 
-pub use session::{Event, Session, SessionError};
+pub use session::{Event, Health, Session, SessionError};
 pub use simulator::{SimulatedConsole, SimulatedVolume};
 pub use snapshot::{ExportOptions, Show, is_sensitive};
 pub use transport::Transport;

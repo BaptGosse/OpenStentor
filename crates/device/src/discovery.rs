@@ -1,0 +1,654 @@
+//! Finding consoles, recognising their model and USB mode, choosing one when several are
+//! connected, and noticing when one appears or goes away.
+//!
+//! A console is recognised by its HID interface (vendor page `0xFF00`, reports 1 to 4), never by
+//! its USB id alone. Ids of known models give a name and a mode; any other RØDE device whose
+//! interface matches is offered as "compatible, untested".
+//!
+//! The serial number is read once to derive an opaque [`ConsoleKey`] and is never kept.
+
+use std::fmt;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::thread::{self, JoinHandle};
+use std::time::Duration;
+
+use crate::safety::Protection;
+use crate::transport::{OpenError, Transport};
+
+pub const VENDOR_ID: u16 = 0x19f7;
+/// Vendor-defined usage page of the console's control interface.
+pub const VENDOR_PAGE: u16 = 0xFF00;
+/// Report ids the control interface must declare.
+pub const REPORT_IDS: [u8; 4] = [1, 2, 3, 4];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Model {
+    ProII,
+    /// A RØDE device whose interface matches, with a product id that is not in the table.
+    Other,
+}
+
+impl Model {
+    pub fn name(self) -> &'static str {
+        match self {
+            Model::ProII => "RØDECaster Pro II",
+            Model::Other => "RØDE console",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UsbMode {
+    /// Dynamic multitrack USB audio (Pro II product id `0x0094`).
+    Multitrack,
+    /// Any other USB mode (Pro II product id `0x0037`).
+    Standard,
+    Unknown,
+}
+
+impl UsbMode {
+    pub fn label(self) -> &'static str {
+        match self {
+            UsbMode::Multitrack => "multitrack",
+            UsbMode::Standard => "standard",
+            UsbMode::Unknown => "unknown mode",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Support {
+    Supported,
+    /// The HID interface matches but the model was never tried.
+    CompatibleUntested,
+}
+
+impl Support {
+    pub fn label(self) -> &'static str {
+        match self {
+            Support::Supported => "supported",
+            Support::CompatibleUntested => "compatible, untested",
+        }
+    }
+}
+
+struct Known {
+    product_id: u16,
+    model: Model,
+    mode: UsbMode,
+}
+
+/// Product ids whose model and mode are established.
+const KNOWN: &[Known] = &[
+    Known { product_id: 0x0094, model: Model::ProII, mode: UsbMode::Multitrack },
+    Known { product_id: 0x0037, model: Model::ProII, mode: UsbMode::Standard },
+];
+
+/// Product ids of the established models, used for the freeze protection.
+pub fn known_product_ids() -> Vec<u16> {
+    KNOWN.iter().map(|k| k.product_id).collect()
+}
+
+/// How a platform describes the HID interface of a candidate device.
+#[derive(Clone, Copy, Debug)]
+pub enum Interface<'a> {
+    /// The raw report descriptor.
+    Descriptor(&'a [u8]),
+    /// Only the top-level usage page is available.
+    UsagePage(u16),
+    Unreadable,
+}
+
+/// Decides whether a RØDE device is a console and, if so, what it is.
+pub fn recognise(product_id: u16, interface: Interface) -> Option<(Model, UsbMode, Support)> {
+    let known = KNOWN.iter().find(|k| k.product_id == product_id);
+    let matches = match interface {
+        Interface::Descriptor(bytes) => Some(is_console_descriptor(bytes)),
+        Interface::UsagePage(page) => Some(page == VENDOR_PAGE),
+        Interface::Unreadable => None,
+    };
+    match (known, matches) {
+        (Some(k), Some(true) | None) => Some((k.model, k.mode, Support::Supported)),
+        (None, Some(true)) => Some((Model::Other, UsbMode::Unknown, Support::CompatibleUntested)),
+        _ => None,
+    }
+}
+
+/// True when a HID report descriptor declares the vendor usage page and reports 1 to 4.
+pub fn is_console_descriptor(descriptor: &[u8]) -> bool {
+    let mut vendor_page = false;
+    let mut ids = Vec::new();
+    let mut i = 0;
+    while i < descriptor.len() {
+        let prefix = descriptor[i];
+        if prefix == 0xFE {
+            let Some(&len) = descriptor.get(i + 1) else { break };
+            i += 3 + usize::from(len);
+            continue;
+        }
+        let size = match prefix & 3 {
+            3 => 4,
+            n => usize::from(n),
+        };
+        let Some(data) = descriptor.get(i + 1..i + 1 + size) else { break };
+        let value = data.iter().rev().fold(0u32, |acc, b| (acc << 8) | u32::from(*b));
+        let (kind, tag) = ((prefix >> 2) & 3, prefix >> 4);
+        if kind == 1 {
+            match tag {
+                0 => vendor_page |= value == u32::from(VENDOR_PAGE),
+                8 => ids.push(value),
+                _ => {}
+            }
+        }
+        i += 1 + size;
+    }
+    vendor_page && REPORT_IDS.iter().all(|id| ids.contains(&u32::from(*id)))
+}
+
+/// `bcdDevice` as a firmware version: `0x0177` is `1.7.7`.
+pub fn firmware_from_bcd(bcd: u16) -> Option<String> {
+    let digit = |shift: u32| u32::from((bcd >> shift) & 0xF);
+    let (a, b, c, d) = (digit(12), digit(8), digit(4), digit(0));
+    if [a, b, c, d].iter().any(|n| *n > 9) {
+        return None;
+    }
+    Some(format!("{}.{c}.{d}", a * 10 + b))
+}
+
+/// Opaque identity of one physical console, stable across plugs, ports and USB modes. It is a
+/// hash of the serial number; the serial itself is never stored.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ConsoleKey(u64);
+
+impl ConsoleKey {
+    fn derive(parts: &[&str]) -> ConsoleKey {
+        let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+        for byte in "opencaster-console-v1"
+            .bytes()
+            .chain(parts.iter().flat_map(|p| p.bytes().chain(std::iter::once(0))))
+        {
+            hash ^= u64::from(byte);
+            hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        ConsoleKey(hash)
+    }
+
+    pub fn to_hex(self) -> String {
+        format!("{:016x}", self.0)
+    }
+
+    pub fn from_hex(text: &str) -> Option<ConsoleKey> {
+        u64::from_str_radix(text.trim(), 16).ok().map(ConsoleKey)
+    }
+}
+
+impl fmt::Debug for ConsoleKey {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        f.write_str("ConsoleKey(..)")
+    }
+}
+
+/// What a platform tells about one candidate device.
+#[derive(Clone, Copy, Debug)]
+pub struct Candidate<'a> {
+    pub product_id: u16,
+    pub product: &'a str,
+    /// USB topology, for example `8-1.1`.
+    pub port: &'a str,
+    pub bcd_device: Option<u16>,
+    pub serial: Option<&'a str>,
+    pub node: &'a Path,
+    pub interface: Interface<'a>,
+}
+
+/// One connected console.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Console {
+    pub model: Model,
+    pub mode: UsbMode,
+    pub support: Support,
+    pub product_id: u16,
+    /// Product name from the USB descriptor, sanitised.
+    pub product: String,
+    /// USB topology, for example `8-1.1`.
+    pub port: String,
+    pub firmware: Option<String>,
+    /// Platform handle used to open the console (`/dev/hidrawN` on Linux).
+    pub node: PathBuf,
+    key: ConsoleKey,
+}
+
+impl Console {
+    /// Builds a console from a candidate, or `None` when its interface does not match.
+    pub fn from_candidate(c: &Candidate) -> Option<Console> {
+        let (model, mode, support) = recognise(c.product_id, c.interface)?;
+        let key = match c.serial.filter(|s| !s.is_empty()) {
+            Some(serial) => ConsoleKey::derive(&["serial", serial]),
+            None => ConsoleKey::derive(&["port", model.name(), c.port]),
+        };
+        Some(Console {
+            model,
+            mode,
+            support,
+            product_id: c.product_id,
+            product: sanitise(c.product),
+            port: c.port.to_string(),
+            firmware: c.bcd_device.and_then(firmware_from_bcd),
+            node: c.node.to_path_buf(),
+            key,
+        })
+    }
+
+    /// A console that exists only in a simulation, with the same identity rules as a real one.
+    pub fn simulated(product_id: u16, serial: &str, port: &str, node: PathBuf) -> Console {
+        let candidate = Candidate {
+            product_id,
+            product: "RODECaster Pro II",
+            port,
+            bcd_device: Some(0x0177),
+            serial: Some(serial),
+            node: &node,
+            interface: Interface::UsagePage(VENDOR_PAGE),
+        };
+        Console::from_candidate(&candidate).unwrap_or_else(|| Console {
+            model: Model::Other,
+            mode: UsbMode::Unknown,
+            support: Support::CompatibleUntested,
+            product_id,
+            product: String::new(),
+            port: port.to_string(),
+            firmware: None,
+            node,
+            key: ConsoleKey::derive(&["serial", serial]),
+        })
+    }
+
+    pub fn key(&self) -> ConsoleKey {
+        self.key
+    }
+
+    /// Name to show: the model, or the USB product name of an untested one.
+    pub fn name(&self) -> String {
+        match self.model {
+            Model::Other if !self.product.is_empty() => self.product.clone(),
+            model => model.name().to_string(),
+        }
+    }
+
+    /// For example `RØDECaster Pro II, multitrack mode, usb 8-1.1`.
+    pub fn label(&self) -> String {
+        let mode = match self.mode {
+            UsbMode::Unknown => String::new(),
+            mode => format!(", {} mode", mode.label()),
+        };
+        let support = match self.support {
+            Support::Supported => "",
+            Support::CompatibleUntested => ", compatible, untested",
+        };
+        format!("{}{mode}{support}, usb {}", self.name(), self.port)
+    }
+}
+
+fn sanitise(text: &str) -> String {
+    text.chars().filter(|c| !c.is_control()).take(48).collect::<String>().trim().to_string()
+}
+
+/// What the worker does with the consoles it found.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Choice<'a> {
+    Nobody,
+    Use(&'a Console),
+    /// Several consoles and none is remembered: the user must pick one.
+    Ask(Vec<&'a Console>),
+}
+
+/// A single console is used. With several, the remembered one is used when present, otherwise
+/// the user is asked: writing to the wrong console would be worse than waiting.
+pub fn choose(found: &[Console], remembered: Option<ConsoleKey>) -> Choice<'_> {
+    match found {
+        [] => Choice::Nobody,
+        [one] => Choice::Use(one),
+        many => match remembered.and_then(|k| many.iter().find(|c| c.key == k)) {
+            Some(c) => Choice::Use(c),
+            None => Choice::Ask(many.iter().collect()),
+        },
+    }
+}
+
+/// A change in the set of connected consoles.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Presence {
+    Appeared(Console),
+    Disappeared(Console),
+    ModeChanged { from: Console, to: Console },
+}
+
+/// Differences between two scans, matching consoles by identity.
+pub fn diff(old: &[Console], new: &[Console]) -> Vec<Presence> {
+    let mut out = Vec::new();
+    for o in old {
+        match new.iter().find(|n| n.key == o.key) {
+            None => out.push(Presence::Disappeared(o.clone())),
+            Some(n) if n.product_id != o.product_id => {
+                out.push(Presence::ModeChanged { from: o.clone(), to: n.clone() })
+            }
+            Some(_) => {}
+        }
+    }
+    out.extend(new.iter().filter(|n| old.iter().all(|o| o.key != n.key)).cloned().map(Presence::Appeared));
+    out
+}
+
+/// The console chosen last time, kept in the state folder so that it is preferred next time.
+#[derive(Clone, Debug)]
+pub struct Memory {
+    file: PathBuf,
+}
+
+impl Memory {
+    pub fn new(state_dir: &Path) -> Memory {
+        Memory { file: state_dir.join("last-console") }
+    }
+
+    pub fn load(&self) -> Option<ConsoleKey> {
+        ConsoleKey::from_hex(&std::fs::read_to_string(&self.file).ok()?)
+    }
+
+    pub fn save(&self, key: ConsoleKey) -> io::Result<()> {
+        if let Some(dir) = self.file.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        std::fs::write(&self.file, key.to_hex())
+    }
+}
+
+/// Keeps a presence watcher alive; dropping it stops the watcher.
+pub struct WatchGuard {
+    _inner: Box<dyn Send>,
+}
+
+impl WatchGuard {
+    pub fn new(inner: impl Send + 'static) -> WatchGuard {
+        WatchGuard { _inner: Box::new(inner) }
+    }
+}
+
+/// Callback run, from another thread, when the set of consoles may have changed.
+pub type Wake = Arc<dyn Fn() + Send + Sync>;
+
+/// Where consoles come from: the operating system, or a simulation.
+pub trait Bus: Send + Sync {
+    /// False on systems that have no implementation.
+    fn supported(&self) -> bool {
+        true
+    }
+
+    /// Every console currently connected, sorted by port.
+    fn scan(&self) -> Vec<Console>;
+
+    fn open(&self, console: &Console) -> Result<Box<dyn Transport>, OpenError>;
+
+    /// Runs `wake` whenever a console may have appeared, disappeared or changed permissions,
+    /// without polling when the platform can say so.
+    fn watch(&self, wake: Wake) -> WatchGuard;
+
+    /// Freeze protection for this console.
+    fn protection(&self, console: &Console) -> Protection;
+
+    /// Names of other programs that keep the console open, when the platform can tell.
+    fn holders(&self, _console: &Console) -> Vec<String> {
+        Vec::new()
+    }
+}
+
+/// Watcher for platforms without hotplug notifications: rescans every `interval` and wakes only
+/// when the set of consoles changed.
+pub fn poll_watch(
+    interval: Duration,
+    scan: impl Fn() -> Vec<Console> + Send + 'static,
+    wake: Wake,
+) -> WatchGuard {
+    let (stop, stopped) = mpsc::channel::<()>();
+    let thread = thread::spawn(move || {
+        let signature = |list: &[Console]| -> Vec<(ConsoleKey, u16, PathBuf)> {
+            list.iter().map(|c| (c.key, c.product_id, c.node.clone())).collect()
+        };
+        let mut last = signature(&scan());
+        while let Err(RecvTimeoutError::Timeout) = stopped.recv_timeout(interval) {
+            let now = signature(&scan());
+            if now != last {
+                last = now;
+                wake();
+            }
+        }
+    });
+    WatchGuard::new(PollThread { stop: Some(stop), thread: Some(thread) })
+}
+
+struct PollThread {
+    stop: Option<mpsc::Sender<()>>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl Drop for PollThread {
+    fn drop(&mut self) {
+        self.stop.take();
+        if let Some(t) = self.thread.take() {
+            let _ = t.join();
+        }
+    }
+}
+
+/// The bus of the running system.
+pub fn system_bus() -> Arc<dyn Bus> {
+    #[cfg(target_os = "linux")]
+    {
+        Arc::new(crate::transport::hidraw::LinuxBus::system())
+    }
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    {
+        Arc::new(crate::transport::hid::HidapiBus)
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
+    {
+        Arc::new(NoBus)
+    }
+}
+
+/// Bus of a system without an implementation.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct NoBus;
+
+impl Bus for NoBus {
+    fn supported(&self) -> bool {
+        false
+    }
+
+    fn scan(&self) -> Vec<Console> {
+        Vec::new()
+    }
+
+    fn open(&self, _: &Console) -> Result<Box<dyn Transport>, OpenError> {
+        Err(OpenError::Gone)
+    }
+
+    fn watch(&self, _: Wake) -> WatchGuard {
+        WatchGuard::new(())
+    }
+
+    fn protection(&self, _: &Console) -> Protection {
+        Protection::Unprotected
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Descriptor of the Pro II control interface, as read from a real console.
+    const PRO_II: [u8; 46] = [
+        0x06, 0x00, 0xff, 0x09, 0x01, 0xa1, 0x01, 0x75, 0x08, 0x15, 0x00, 0x25, 0xff, 0x09, 0x02, 0x85, 0x01,
+        0x95, 0x3f, 0x91, 0x02, 0x09, 0x03, 0x85, 0x02, 0x95, 0x3f, 0x81, 0x02, 0x09, 0x04, 0x85, 0x03, 0x95,
+        0xff, 0x91, 0x02, 0x09, 0x05, 0x85, 0x04, 0x95, 0xff, 0x81, 0x02, 0xc0,
+    ];
+
+    fn candidate<'a>(pid: u16, serial: Option<&'a str>, port: &'a str, node: &'a Path) -> Candidate<'a> {
+        Candidate {
+            product_id: pid,
+            product: "RODECaster Pro II",
+            port,
+            bcd_device: Some(0x0177),
+            serial,
+            node,
+            interface: Interface::Descriptor(&PRO_II),
+        }
+    }
+
+    fn console(pid: u16, serial: &str, port: &str) -> Console {
+        Console::from_candidate(&candidate(pid, Some(serial), port, Path::new("/dev/hidraw0")))
+            .expect("console")
+    }
+
+    #[test]
+    fn the_pro_ii_descriptor_matches_and_others_do_not() {
+        assert!(is_console_descriptor(&PRO_II));
+        let keyboard = [0x05, 0x01, 0x09, 0x06, 0xa1, 0x01, 0x85, 0x01, 0xc0];
+        assert!(!is_console_descriptor(&keyboard));
+        let missing_report = [0x06, 0x00, 0xff, 0x85, 0x01, 0x85, 0x02, 0x85, 0x03];
+        assert!(!is_console_descriptor(&missing_report));
+        let wrong_page = [0x06, 0x01, 0xff, 0x85, 0x01, 0x85, 0x02, 0x85, 0x03, 0x85, 0x04];
+        assert!(!is_console_descriptor(&wrong_page));
+        assert!(!is_console_descriptor(&[]));
+        assert!(!is_console_descriptor(&[0x06, 0x00]), "truncated items are ignored");
+    }
+
+    #[test]
+    fn known_ids_give_model_and_mode() {
+        let a = console(0x0094, "S1", "8-1.1");
+        assert_eq!((a.model, a.mode, a.support), (Model::ProII, UsbMode::Multitrack, Support::Supported));
+        let b = console(0x0037, "S1", "8-1.1");
+        assert_eq!((b.model, b.mode), (Model::ProII, UsbMode::Standard));
+        assert_eq!(a.key(), b.key(), "the same console in its other mode keeps its identity");
+        assert_eq!(a.firmware.as_deref(), Some("1.7.7"));
+    }
+
+    #[test]
+    fn an_unknown_id_needs_the_descriptor_and_is_untested() {
+        let node = Path::new("/dev/hidraw3");
+        let other = Console::from_candidate(&candidate(0x0ABC, Some("X"), "1-2", node)).expect("other");
+        assert_eq!((other.model, other.support), (Model::Other, Support::CompatibleUntested));
+        assert!(other.label().contains("compatible, untested"));
+        let mut c = candidate(0x0ABC, Some("X"), "1-2", node);
+        c.interface = Interface::Unreadable;
+        assert!(Console::from_candidate(&c).is_none(), "never by id alone");
+        c.interface = Interface::Descriptor(&[0x05, 0x01]);
+        assert!(Console::from_candidate(&c).is_none());
+        c.interface = Interface::UsagePage(VENDOR_PAGE);
+        assert!(Console::from_candidate(&c).is_some());
+    }
+
+    #[test]
+    fn a_known_id_with_a_foreign_interface_is_refused() {
+        let mut c = candidate(0x0094, Some("S"), "1-1", Path::new("/dev/hidraw1"));
+        c.interface = Interface::Descriptor(&[0x05, 0x01, 0x09, 0x06]);
+        assert!(Console::from_candidate(&c).is_none());
+        c.interface = Interface::Unreadable;
+        assert!(Console::from_candidate(&c).is_some(), "a known id whose descriptor cannot be read is kept");
+    }
+
+    #[test]
+    fn identity_never_shows_the_serial() {
+        let c = console(0x0094, "GV0123456", "8-1.1");
+        let shown = format!("{c:?} {} {} {:?}", c.label(), c.name(), c.key());
+        assert!(!shown.contains("GV0123456"));
+        assert!(!c.key().to_hex().contains("GV0123456"));
+    }
+
+    #[test]
+    fn without_a_serial_the_port_identifies_the_console() {
+        let node = Path::new("/dev/hidraw0");
+        let a = Console::from_candidate(&candidate(0x0094, None, "1-2", node)).expect("a");
+        let b = Console::from_candidate(&candidate(0x0094, None, "1-3", node)).expect("b");
+        assert_ne!(a.key(), b.key());
+    }
+
+    #[test]
+    fn firmware_comes_from_bcd() {
+        assert_eq!(firmware_from_bcd(0x0177).as_deref(), Some("1.7.7"));
+        assert_eq!(firmware_from_bcd(0x1203).as_deref(), Some("12.0.3"));
+        assert_eq!(firmware_from_bcd(0x01a7), None);
+    }
+
+    #[test]
+    fn one_console_is_used_and_several_need_a_choice() {
+        let a = console(0x0094, "A", "1-1");
+        let b = console(0x0094, "B", "1-2");
+        assert_eq!(choose(&[], None), Choice::Nobody);
+        assert_eq!(choose(std::slice::from_ref(&a), Some(b.key())), Choice::Use(&a));
+        let both = [a.clone(), b.clone()];
+        assert_eq!(choose(&both, None), Choice::Ask(vec![&both[0], &both[1]]));
+        assert_eq!(choose(&both, Some(b.key())), Choice::Use(&both[1]));
+        let stranger = console(0x0094, "C", "1-3");
+        assert!(matches!(choose(&both, Some(stranger.key())), Choice::Ask(_)));
+    }
+
+    #[test]
+    fn presence_differences() {
+        let a = console(0x0094, "A", "1-1");
+        let a_other_mode = console(0x0037, "A", "1-1");
+        let b = console(0x0094, "B", "1-2");
+        assert_eq!(diff(&[], std::slice::from_ref(&a)), vec![Presence::Appeared(a.clone())]);
+        assert_eq!(diff(std::slice::from_ref(&a), &[]), vec![Presence::Disappeared(a.clone())]);
+        assert_eq!(
+            diff(std::slice::from_ref(&a), std::slice::from_ref(&a_other_mode)),
+            vec![Presence::ModeChanged { from: a.clone(), to: a_other_mode }]
+        );
+        assert!(diff(std::slice::from_ref(&a), std::slice::from_ref(&a)).is_empty());
+        let moved = console(0x0094, "A", "1-4");
+        assert!(
+            diff(std::slice::from_ref(&a), std::slice::from_ref(&moved)).is_empty(),
+            "another port is the same console"
+        );
+        assert_eq!(diff(std::slice::from_ref(&a), &[b.clone()]).len(), 2);
+    }
+
+    #[test]
+    fn the_remembered_console_survives_a_restart() {
+        let dir = tempfile::tempdir().expect("dir");
+        let memory = Memory::new(&dir.path().join("state"));
+        assert_eq!(memory.load(), None);
+        let c = console(0x0094, "A", "1-1");
+        memory.save(c.key()).expect("save");
+        assert_eq!(memory.load(), Some(c.key()));
+        std::fs::write(dir.path().join("state/last-console"), "not hex").expect("write");
+        assert_eq!(memory.load(), None);
+    }
+
+    #[test]
+    fn polling_watch_wakes_only_on_change() {
+        use std::sync::Mutex;
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let present = Arc::new(Mutex::new(Vec::<Console>::new()));
+        let woken = Arc::new(AtomicUsize::new(0));
+        let p = present.clone();
+        let w = woken.clone();
+        let guard = poll_watch(
+            Duration::from_millis(5),
+            move || p.lock().map(|l| l.clone()).unwrap_or_default(),
+            Arc::new(move || {
+                w.fetch_add(1, Ordering::SeqCst);
+            }),
+        );
+        thread::sleep(Duration::from_millis(40));
+        assert_eq!(woken.load(Ordering::SeqCst), 0);
+        if let Ok(mut list) = present.lock() {
+            list.push(console(0x0094, "A", "1-1"));
+        }
+        thread::sleep(Duration::from_millis(60));
+        assert_eq!(woken.load(Ordering::SeqCst), 1);
+        drop(guard);
+    }
+}

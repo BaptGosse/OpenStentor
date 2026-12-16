@@ -1,2 +1,4 @@
 # Gives the logged-in user access to the control interface of RØDE consoles.
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="19f7", TAG+="uaccess"
+# Keeps the console out of USB autosuspend so that it never stalls after a pause.
+ACTION=="add|change", SUBSYSTEM=="usb", ATTR{idVendor}=="19f7", TEST=="power/control", ATTR{power/control}="on"
