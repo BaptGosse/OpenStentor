@@ -1,0 +1,775 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+
+export struct MixOutputColumn {
+    name: string,
+    short: string,
+    certain: bool,
+    mix-minus: bool,
+    mix-minus-known: bool,
+}
+
+export struct MixCellView {
+    level: float,
+    audible: bool,
+    off: bool,
+    muted: bool,
+    disabled: bool,
+    linked: bool,
+    present: bool,
+}
+
+export struct MixSourceRow {
+    source: int,
+    name: string,
+    detail: string,
+    colour: color,
+    cells: [MixCellView],
+}
+
+export struct MixHeadphone {
+    name: string,
+    colour: color,
+    detail: string,
+    sources: int,
+}
+
+export struct MixPreset {
+    index: int,
+    name: string,
+    created: bool,
+    active: bool,
+}
+
+export struct MixInfoRow {
+    label: string,
+    value: string,
+}
+
+export global MixesPage {
+    in property <bool> has-data;
+    in property <bool> has-matrix;
+    in property <[MixOutputColumn]> outputs;
+    in property <[MixSourceRow]> rows;
+    in-out property <bool> show-all-sources;
+    in property <int> source-count;
+
+    in property <[MixHeadphone]> headphones;
+    in property <bool> headphones-disabled;
+
+    in property <bool> has-output;
+    in property <string> monitor-level;
+    in property <bool> monitor-muted;
+    in property <bool> monitor-auto-mute;
+    in property <bool> monitor-auto-mute-active;
+    in property <bool> monitor-fixed;
+    in property <float> bluetooth-level;
+    in property <bool> bluetooth-muted;
+    in property <bool> bluetooth-auto-mute;
+    in property <bool> bluetooth-auto-mute-active;
+    in property <[MixInfoRow]> output-rows;
+
+    in property <bool> has-master;
+    in property <[MixInfoRow]> master-rows;
+
+    in property <bool> has-ducker;
+    in property <float> ducker-depth;
+    in property <bool> has-emergency-mute;
+    in property <bool> emergency-mute;
+
+    in property <[MixPreset]> presets;
+    in property <string> streamer-summary;
+    in property <string> sync-summary;
+
+    callback cell-clicked(int, int);
+    callback mix-minus-clicked(int);
+    callback monitor-mute-clicked();
+    callback monitor-auto-mute-clicked();
+    callback bluetooth-mute-clicked();
+    callback bluetooth-auto-mute-clicked();
+    callback bluetooth-level-changed(float);
+    callback ducker-depth-changed(float);
+    callback preset-selected(int);
+}
+
+component Card inherits Rectangle {
+    in property <string> title;
+    in property <string> note;
+    background: Theme.panel;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: Theme.line;
+    VerticalLayout {
+        padding: 16px;
+        spacing: 10px;
+        alignment: start;
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                text: root.title;
+                color: Theme.text;
+                font-size: 14px;
+                font-weight: 600;
+                vertical-alignment: center;
+            }
+
+            Text {
+                text: root.note;
+                color: Theme.faint;
+                font-size: 11px;
+                vertical-alignment: center;
+                horizontal-alignment: right;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+        }
+
+        @children
+    }
+}
+
+component InfoLine inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> value;
+    spacing: 8px;
+    Text {
+        text: root.label;
+        color: Theme.secondary;
+        font-size: 12px;
+        vertical-alignment: center;
+        horizontal-stretch: 1;
+        overflow: elide;
+    }
+
+    Text {
+        text: root.value;
+        color: Theme.text;
+        font-size: 12px;
+        vertical-alignment: center;
+        horizontal-alignment: right;
+    }
+}
+
+component Unreported inherits Text {
+    text: @tr("Not reported by this console.");
+    color: Theme.faint;
+    font-size: 12px;
+}
+
+component Switch inherits Rectangle {
+    in property <string> label;
+    in property <bool> on;
+    in property <bool> warn;
+    callback clicked();
+    height: 28px;
+    border-radius: 5px;
+    background: touch.has-hover ? Theme.hover : Theme.raised;
+    border-width: 1px;
+    border-color: root.on ? (root.warn ? Theme.mute : Theme.accent) : Theme.line;
+    accessible-role: checkbox;
+    accessible-label: root.label;
+    accessible-checked: root.on;
+    accessible-action-default => {
+        root.clicked();
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 8px;
+        alignment: start;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 8px;
+                height: 8px;
+                border-radius: 4px;
+                background: root.on ? (root.warn ? Theme.mute : Theme.accent) : Theme.faint;
+            }
+        }
+
+        Text {
+            text: root.label;
+            color: Theme.text;
+            font-size: 12px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+component StepButton inherits Rectangle {
+    in property <string> label;
+    in property <string> glyph;
+    callback clicked();
+    width: 28px;
+    height: 28px;
+    border-radius: 5px;
+    background: touch.pressed ? Theme.line : touch.has-hover ? Theme.hover : Theme.raised;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => {
+        root.clicked();
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+
+    Text {
+        text: root.glyph;
+        color: Theme.text;
+        font-size: 15px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+component Stepper inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> value;
+    callback down();
+    callback up();
+    spacing: 6px;
+    Text {
+        text: root.label;
+        color: Theme.secondary;
+        font-size: 12px;
+        vertical-alignment: center;
+        horizontal-stretch: 1;
+    }
+
+    StepButton {
+        label: root.label + " " + @tr("down");
+        glyph: "−";
+        clicked => {
+            root.down();
+        }
+    }
+
+    Text {
+        text: root.value;
+        color: Theme.text;
+        font-size: 13px;
+        min-width: 56px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        accessible-role: text;
+        accessible-label: root.label;
+        accessible-value: root.value;
+    }
+
+    StepButton {
+        label: root.label + " " + @tr("up");
+        glyph: "+";
+        clicked => {
+            root.up();
+        }
+    }
+}
+
+component MeterBar inherits Rectangle {
+    in property <float> value;
+    in property <color> fill: Theme.secondary;
+    height: 3px;
+    border-radius: 1.5px;
+    background: Theme.line;
+    Rectangle {
+        x: 0;
+        width: parent.width * max(0, min(1, root.value));
+        height: parent.height;
+        border-radius: 1.5px;
+        background: root.fill;
+    }
+}
+
+component Cell inherits Rectangle {
+    in property <MixCellView> cell;
+    in property <string> label;
+    callback clicked();
+    property <string> state: !root.cell.present ? @tr("missing") : root.cell.disabled ? @tr("disabled") : root.cell.muted ? @tr("muted") : root.cell.off ? @tr("off") : round(root.cell.level * 100) + "%";
+    min-width: 34px;
+    height: 30px;
+    horizontal-stretch: 1;
+    border-radius: 4px;
+    background: touch.has-hover && root.cell.present ? Theme.hover : root.cell.audible ? Theme.raised : transparent;
+    border-width: 1px;
+    border-color: root.cell.muted ? Theme.mute : Theme.line;
+    accessible-role: checkbox;
+    accessible-label: root.label;
+    accessible-checked: root.cell.present && !root.cell.muted;
+    accessible-value: root.state;
+    accessible-action-default => {
+        if root.cell.present {
+            root.clicked();
+        }
+    }
+    touch := TouchArea {
+        enabled: root.cell.present;
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+
+    VerticalLayout {
+        padding-left: 4px;
+        padding-right: 4px;
+        padding-top: 3px;
+        padding-bottom: 5px;
+        spacing: 2px;
+        Text {
+            text: root.cell.muted ? "M" : root.cell.disabled ? "–" : root.cell.off || !root.cell.present ? "·" : round(root.cell.level * 100);
+            color: root.cell.muted ? Theme.mute : root.cell.audible ? Theme.text : Theme.faint;
+            font-size: 11px;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            vertical-stretch: 1;
+        }
+
+        MeterBar {
+            value: root.cell.off || root.cell.muted ? 0 : root.cell.level;
+            fill: root.cell.linked ? Theme.secondary : Theme.accent;
+        }
+    }
+}
+
+component Matrix inherits VerticalLayout {
+    spacing: 2px;
+    HorizontalLayout {
+        spacing: 2px;
+        Text {
+            width: 140px;
+            text: @tr("Source");
+            color: Theme.faint;
+            font-size: 11px;
+            vertical-alignment: bottom;
+        }
+
+        for column in MixesPage.outputs: Text {
+            min-width: 34px;
+            horizontal-stretch: 1;
+            text: column.certain ? column.short : column.short + "?";
+            color: column.certain ? Theme.secondary : Theme.faint;
+            font-size: 11px;
+            horizontal-alignment: center;
+            vertical-alignment: bottom;
+            overflow: elide;
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 2px;
+        padding-bottom: 6px;
+        Text {
+            width: 140px;
+            text: @tr("Mix-minus");
+            color: Theme.faint;
+            font-size: 11px;
+            vertical-alignment: center;
+        }
+
+        for column[index] in MixesPage.outputs: Rectangle {
+            min-width: 34px;
+            height: 22px;
+            horizontal-stretch: 1;
+            border-radius: 4px;
+            background: mm.has-hover && column.mix-minus-known ? Theme.hover : column.mix-minus ? Theme.raised : transparent;
+            border-width: 1px;
+            border-color: column.mix-minus ? Theme.accent : Theme.line;
+            accessible-role: checkbox;
+            accessible-label: @tr("Mix-minus on {}", column.name);
+            accessible-checked: column.mix-minus;
+            accessible-enabled: column.mix-minus-known;
+            accessible-action-default => {
+                if column.mix-minus-known {
+                    MixesPage.mix-minus-clicked(index);
+                }
+            }
+            mm := TouchArea {
+                enabled: column.mix-minus-known;
+                mouse-cursor: pointer;
+                clicked => {
+                    MixesPage.mix-minus-clicked(index);
+                }
+            }
+
+            Text {
+                text: !column.mix-minus-known ? "" : column.mix-minus ? @tr("on") : @tr("off");
+                color: column.mix-minus ? Theme.accent : Theme.faint;
+                font-size: 10px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    for row in MixesPage.rows: HorizontalLayout {
+        spacing: 2px;
+        HorizontalLayout {
+            width: 140px;
+            spacing: 8px;
+            padding-right: 6px;
+            Rectangle {
+                width: 3px;
+                border-radius: 1px;
+                background: row.colour;
+            }
+
+            VerticalLayout {
+                alignment: center;
+                Text {
+                    text: row.name;
+                    color: Theme.text;
+                    font-size: 12px;
+                    overflow: elide;
+                }
+
+                Text {
+                    text: row.detail;
+                    color: Theme.faint;
+                    font-size: 10px;
+                    overflow: elide;
+                }
+            }
+        }
+
+        for cell[output] in row.cells: Cell {
+            cell: cell;
+            label: row.name + " to " + (output < MixesPage.outputs.length ? MixesPage.outputs[output].name : output + 1);
+            clicked => {
+                MixesPage.cell-clicked(row.source, output);
+            }
+        }
+    }
+}
+
+component HeadphoneTile inherits Rectangle {
+    in property <MixHeadphone> phone;
+    background: Theme.raised;
+    border-radius: 6px;
+    horizontal-stretch: 1;
+    min-width: 120px;
+    VerticalLayout {
+        padding: 12px;
+        spacing: 6px;
+        HorizontalLayout {
+            spacing: 8px;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 10px;
+                    height: 10px;
+                    border-radius: 5px;
+                    background: root.phone.colour;
+                }
+            }
+
+            Text {
+                text: root.phone.name;
+                color: Theme.text;
+                font-size: 13px;
+                font-weight: 600;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+
+        Text {
+            text: @tr("{} sources heard", root.phone.sources);
+            color: Theme.secondary;
+            font-size: 12px;
+        }
+
+        Text {
+            text: root.phone.detail;
+            color: Theme.faint;
+            font-size: 11px;
+            overflow: elide;
+        }
+    }
+}
+
+component PresetButton inherits Rectangle {
+    in property <MixPreset> preset;
+    height: 30px;
+    min-width: 60px;
+    horizontal-stretch: 1;
+    border-radius: 5px;
+    background: touch.has-hover && root.preset.created ? Theme.hover : root.preset.active ? Theme.raised : transparent;
+    border-width: 1px;
+    border-color: root.preset.active ? Theme.accent : Theme.line;
+    accessible-role: button;
+    accessible-label: @tr("Stream mix preset {}", root.preset.index + 1);
+    accessible-value: root.preset.name;
+    accessible-checked: root.preset.active;
+    accessible-enabled: root.preset.created;
+    accessible-action-default => {
+        if root.preset.created {
+            MixesPage.preset-selected(root.preset.index);
+        }
+    }
+    touch := TouchArea {
+        enabled: root.preset.created;
+        mouse-cursor: pointer;
+        clicked => {
+            MixesPage.preset-selected(root.preset.index);
+        }
+    }
+
+    Text {
+        text: root.preset.created ? root.preset.name : @tr("Empty");
+        color: root.preset.active ? Theme.text : root.preset.created ? Theme.secondary : Theme.faint;
+        font-size: 11px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+export component MixesView inherits VerticalLayout {
+    padding: 28px;
+    padding-bottom: 0;
+    spacing: 16px;
+
+    HorizontalLayout {
+        spacing: 12px;
+        VerticalLayout {
+            spacing: 4px;
+            horizontal-stretch: 1;
+            Text {
+                text: @tr("Mixes");
+                color: Theme.text;
+                font-size: 24px;
+                font-weight: 700;
+            }
+
+            Text {
+                text: @tr("What each output receives. Levels follow the console faders and are read-only here.");
+                color: Theme.secondary;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+        }
+
+        if MixesPage.has-emergency-mute: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 170px;
+                height: 30px;
+                border-radius: 6px;
+                background: MixesPage.emergency-mute ? Theme.mute : Theme.raised;
+                accessible-role: text;
+                accessible-label: @tr("Emergency mute");
+                accessible-value: MixesPage.emergency-mute ? @tr("active") : @tr("inactive");
+                Text {
+                    text: MixesPage.emergency-mute ? @tr("Emergency mute on") : @tr("Emergency mute off");
+                    color: MixesPage.emergency-mute ? Theme.text : Theme.secondary;
+                    font-size: 12px;
+                    font-weight: MixesPage.emergency-mute ? 700 : 400;
+                }
+            }
+        }
+    }
+
+    if !MixesPage.has-data: Text {
+        text: @tr("Waiting for the console state.");
+        color: Theme.faint;
+        font-size: 13px;
+        vertical-stretch: 1;
+        vertical-alignment: top;
+    }
+
+    if MixesPage.has-data: ScrollView {
+        vertical-stretch: 1;
+        VerticalLayout {
+            padding-bottom: 28px;
+            spacing: 16px;
+            alignment: start;
+
+            HorizontalLayout {
+                spacing: 16px;
+                Card {
+                    title: @tr("Monitor");
+                    note: MixesPage.monitor-auto-mute-active ? @tr("auto-muted") : "";
+                    horizontal-stretch: 1;
+                    if !MixesPage.has-output: Unreported { }
+                    if MixesPage.has-output: Switch {
+                        label: @tr("Monitor mute");
+                        on: MixesPage.monitor-muted;
+                        warn: true;
+                        clicked => {
+                            MixesPage.monitor-mute-clicked();
+                        }
+                    }
+                    if MixesPage.has-output: Switch {
+                        label: @tr("Auto-mute with live mics");
+                        on: MixesPage.monitor-auto-mute;
+                        clicked => {
+                            MixesPage.monitor-auto-mute-clicked();
+                        }
+                    }
+                    if MixesPage.has-output: InfoLine {
+                        label: @tr("Monitor level");
+                        value: MixesPage.monitor-level;
+                    }
+                    if MixesPage.has-output: InfoLine {
+                        label: @tr("Fixed level");
+                        value: MixesPage.monitor-fixed ? @tr("on") : @tr("off");
+                    }
+                }
+
+                Card {
+                    title: @tr("Bluetooth");
+                    note: MixesPage.bluetooth-auto-mute-active ? @tr("auto-muted") : "";
+                    horizontal-stretch: 1;
+                    if !MixesPage.has-output: Unreported { }
+                    if MixesPage.has-output: Stepper {
+                        label: @tr("Bluetooth level");
+                        value: round(MixesPage.bluetooth-level * 100) + "%";
+                        down => {
+                            MixesPage.bluetooth-level-changed(max(0, MixesPage.bluetooth-level - 0.05));
+                        }
+                        up => {
+                            MixesPage.bluetooth-level-changed(min(1, MixesPage.bluetooth-level + 0.05));
+                        }
+                    }
+                    if MixesPage.has-output: Switch {
+                        label: @tr("Bluetooth mute");
+                        on: MixesPage.bluetooth-muted;
+                        warn: true;
+                        clicked => {
+                            MixesPage.bluetooth-mute-clicked();
+                        }
+                    }
+                    if MixesPage.has-output: Switch {
+                        label: @tr("Bluetooth auto-mute");
+                        on: MixesPage.bluetooth-auto-mute;
+                        clicked => {
+                            MixesPage.bluetooth-auto-mute-clicked();
+                        }
+                    }
+                }
+
+                Card {
+                    title: @tr("Ducker");
+                    horizontal-stretch: 1;
+                    if !MixesPage.has-ducker: Unreported { }
+                    if MixesPage.has-ducker: Stepper {
+                        label: @tr("Ducker depth");
+                        value: round(MixesPage.ducker-depth) + " dB";
+                        down => {
+                            MixesPage.ducker-depth-changed(MixesPage.ducker-depth - 1);
+                        }
+                        up => {
+                            MixesPage.ducker-depth-changed(MixesPage.ducker-depth + 1);
+                        }
+                    }
+                    if MixesPage.has-ducker: Text {
+                        text: @tr("How far other sources drop while the ducker is active.");
+                        color: Theme.faint;
+                        font-size: 11px;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            Card {
+                title: @tr("Headphones");
+                note: MixesPage.headphones-disabled ? @tr("All headphone outputs are disabled on the console") : @tr("Volume is set with the console knobs");
+                if MixesPage.headphones.length == 0: Text {
+                    text: @tr("No headphone outputs reported.");
+                    color: Theme.faint;
+                    font-size: 12px;
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    for phone in MixesPage.headphones: HeadphoneTile {
+                        phone: phone;
+                    }
+                }
+            }
+
+            Card {
+                title: @tr("Routing");
+                note: @tr("Click a cell to mute a source on one output. Names marked ? are inferred.");
+                if !MixesPage.has-matrix: Text {
+                    text: @tr("This console reports no mix blocks.");
+                    color: Theme.faint;
+                    font-size: 12px;
+                }
+                if MixesPage.has-matrix: VerticalLayout {
+                    spacing: 12px;
+                    Matrix { }
+                    HorizontalLayout {
+                        alignment: start;
+                        Switch {
+                            width: 200px;
+                            label: @tr("Show all {} sources", MixesPage.source-count);
+                            on: MixesPage.show-all-sources;
+                            clicked => {
+                                MixesPage.show-all-sources = !MixesPage.show-all-sources;
+                            }
+                        }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 16px;
+                Card {
+                    title: @tr("Master");
+                    note: @tr("Read-only summary");
+                    horizontal-stretch: 1;
+                    if !MixesPage.has-master: Unreported { }
+                    for line in MixesPage.master-rows: InfoLine {
+                        label: line.label;
+                        value: line.value;
+                    }
+                }
+
+                Card {
+                    title: @tr("Outputs and recording");
+                    note: @tr("Read-only");
+                    horizontal-stretch: 1;
+                    if MixesPage.output-rows.length == 0: Unreported { }
+                    for line in MixesPage.output-rows: InfoLine {
+                        label: line.label;
+                        value: line.value;
+                    }
+                }
+            }
+
+            Card {
+                title: @tr("Streamer X");
+                note: MixesPage.streamer-summary;
+                if MixesPage.presets.length == 0: Text {
+                    text: @tr("No stream mix presets reported.");
+                    color: Theme.faint;
+                    font-size: 12px;
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    for preset in MixesPage.presets: PresetButton {
+                        preset: preset;
+                    }
+                }
+
+                Text {
+                    text: MixesPage.sync-summary;
+                    color: Theme.faint;
+                    font-size: 11px;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+}

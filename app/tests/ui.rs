@@ -1,0 +1,140 @@
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::time::Duration;
+
+use i_slint_backend_testing::ElementHandle;
+use opencaster_app::backend::Backend;
+use opencaster_app::worker::{Link, Update};
+use opencaster_app::{AppWindow, Status, bridge, gui};
+use opencaster_device::SimulatedConsole;
+use opencaster_protocol::{Change, Value};
+use slint::{ComponentHandle, Model};
+
+fn click(ui: &AppWindow, label: &str) {
+    let element = ElementHandle::find_by_accessible_label(ui, label).next();
+    element.unwrap_or_else(|| panic!("no element labelled {label}")).invoke_accessible_default_action();
+}
+
+#[test]
+fn simulated_console_drives_the_window() {
+    i_slint_backend_testing::init_no_event_loop();
+    let dir = tempfile::tempdir().expect("temp dir");
+    let shows_dir = dir.path().to_path_buf();
+    let ui = AppWindow::new().expect("window");
+    gui::prepare(&ui, &shows_dir);
+    assert_eq!(ui.get_status(), Status::Searching);
+    assert!(ui.get_kernel_parameter().contains("0x19f7:0x0094"));
+    assert_eq!(ui.get_shows().row_count(), 0);
+
+    let console = SimulatedConsole::sample();
+    let backend = Backend::connect(console, Some("1.7.7".into()), Duration::from_secs(1)).expect("connect");
+    let backend = Rc::new(RefCell::new(backend));
+    bridge::apply(&ui, Update::Link { link: Link::Demo, detail: String::new() }, &shows_dir);
+    bridge::apply(&ui, Update::State(backend.borrow().state()), &shows_dir);
+    assert_eq!(ui.get_status(), Status::Demo);
+    assert_eq!(ui.get_show_name(), "Studio");
+    assert_eq!(ui.get_firmware(), "1.7.7");
+
+    let physical = ui.get_physical_strips();
+    assert_eq!(physical.row_count(), 6);
+    assert_eq!(ui.get_virtual_strips().row_count(), 3);
+    assert!(physical.row_data(1).expect("strip").muted);
+    let fader = ElementHandle::find_by_accessible_label(&ui, "Fader 1").next().expect("fader 1");
+    assert_eq!(fader.accessible_value().as_deref(), Some("50%"));
+
+    backend.borrow_mut().transport_mut().change(Change::PropertyChanged {
+        path: vec![0, 0],
+        name: "faderLevel".into(),
+        value: Value::Int(127),
+    });
+    assert!(backend.borrow_mut().pump(Duration::from_millis(5)).expect("pump"));
+    bridge::apply(&ui, Update::State(backend.borrow().state()), &shows_dir);
+    let level = physical.row_data(0).expect("strip").level;
+    assert!((level - 1.0).abs() < f32::EPSILON, "rows are updated in place");
+    assert_eq!(fader.accessible_value().as_deref(), Some("100%"));
+
+    let weak = ui.as_weak();
+    let dir_for_save = shows_dir.clone();
+    let backend_for_save = backend.clone();
+    ui.on_save_show(move |include_sensitive| {
+        let result = backend_for_save.borrow().export(&dir_for_save, include_sensitive);
+        if let Some(ui) = weak.upgrade() {
+            bridge::apply(&ui, Update::Saved(result), &dir_for_save);
+        }
+    });
+
+    click(&ui, "Shows");
+    assert_eq!(ui.get_page(), 1);
+    click(&ui, "Save show");
+    let shows = ui.get_shows();
+    assert_eq!(shows.row_count(), 1);
+    let entry = shows.row_data(0).expect("show");
+    assert_eq!(entry.name, "Studio");
+    assert!(entry.redacted);
+    assert!(ui.get_message().starts_with("Saved to "));
+
+    click(&ui, "About");
+    assert_eq!(ui.get_page(), 2);
+    assert_eq!(ui.get_version(), env!("CARGO_PKG_VERSION"));
+
+    click(&ui, "Console");
+    assert_eq!(ui.get_page(), 0);
+}
+
+#[test]
+fn protection_screen_shows_the_kernel_parameter() {
+    i_slint_backend_testing::init_no_event_loop();
+    let dir = tempfile::tempdir().expect("temp dir");
+    let ui = AppWindow::new().expect("window");
+    gui::prepare(&ui, dir.path());
+    bridge::apply(&ui, Update::Link { link: Link::ProtectionNeeded, detail: String::new() }, dir.path());
+    assert_eq!(ui.get_status(), Status::ProtectionNeeded);
+    assert!(ui.get_kernel_command().starts_with("sudo grubby --update-kernel=ALL --args="));
+}
+
+#[test]
+fn strips_drive_the_console() {
+    i_slint_backend_testing::init_no_event_loop();
+    let dir = tempfile::tempdir().expect("temp dir");
+    let shows_dir = dir.path().to_path_buf();
+    let ui = AppWindow::new().expect("window");
+    gui::prepare(&ui, &shows_dir);
+    let console = SimulatedConsole::sample();
+    let backend = Backend::connect(console, None, Duration::from_secs(1)).expect("connect");
+    let backend = Rc::new(RefCell::new(backend));
+    bridge::apply(&ui, Update::Link { link: Link::Demo, detail: String::new() }, &shows_dir);
+    bridge::apply(&ui, Update::State(backend.borrow().state()), &shows_dir);
+
+    let (weak, b, d) = (ui.as_weak(), backend.clone(), shows_dir.clone());
+    ui.on_mute_toggled(move |strip| {
+        b.borrow_mut().toggle_mute(strip as usize).expect("mute");
+        if let Some(ui) = weak.upgrade() {
+            bridge::apply(&ui, Update::State(b.borrow().state()), &d);
+        }
+    });
+    let (weak, b, d) = (ui.as_weak(), backend.clone(), shows_dir.clone());
+    ui.on_level_changed(move |strip, level| {
+        b.borrow_mut().set_level(strip as usize, level).expect("level");
+        if let Some(ui) = weak.upgrade() {
+            bridge::apply(&ui, Update::State(b.borrow().state()), &d);
+        }
+    });
+
+    click(&ui, "Mute 1");
+    assert!(ui.get_physical_strips().row_data(0).expect("strip").muted);
+    click(&ui, "Mute 1");
+    assert!(!ui.get_physical_strips().row_data(0).expect("strip").muted);
+
+    let v1 = ElementHandle::find_by_accessible_label(&ui, "Fader V1").next().expect("fader V1");
+    v1.set_accessible_value("25");
+    let level = ui.get_virtual_strips().row_data(0).expect("strip").level;
+    assert!((level - 32.0 / 127.0).abs() < 1e-6, "level {level}");
+
+    let console = &mut *backend.borrow_mut();
+    let received = &console.transport_mut().received;
+    assert_eq!(received.len(), 3);
+    assert_eq!(
+        received[2],
+        Change::PropertyChanged { path: vec![0, 6], name: "faderLevel".into(), value: Value::Int(32) }
+    );
+}

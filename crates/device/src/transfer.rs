@@ -1,0 +1,819 @@
+//! Sending a sound file from the computer to a pad.
+//!
+//! With `SYSTEM.transferModeType = 2` the console exposes its pad storage as a USB mass-storage
+//! device (vendor `Linux`, model `File-Stor Gadget`): a FAT32 volume holding `pads/N/*.wav`, where
+//! `N` is `padIdx + 1`. Its own controls are blocked until `transferModeType` goes back to 0, so
+//! every sequence that enters transfer mode must end with [`leave_writes`] or [`finish_writes`].
+//! `SYSTEM.remountPadStorage = true` is sent after changing files.
+//!
+//! Nothing here deletes files: a new file never replaces an existing one, it gets a free name.
+
+use std::ffi::OsString;
+use std::fmt;
+use std::fs::{self, File};
+use std::io::{self, BufWriter, Read, Seek, SeekFrom, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
+
+use opencaster_protocol::{Change, Node, Value};
+
+use crate::pads::{self, NewPad, PAD_STORAGE_ROOT, Pad, PadType};
+
+pub const TRANSFER_ON: i32 = 2;
+pub const TRANSFER_OFF: i32 = 0;
+
+/// Format of the console's own pad files: PCM, 48 kHz, 24 bits, stereo.
+pub const SAMPLE_RATE: u32 = 48_000;
+pub const BITS_PER_SAMPLE: u16 = 24;
+pub const CHANNELS: u16 = 2;
+const PCM: u16 = 1;
+
+pub const GADGET_VENDOR: &str = "Linux";
+pub const GADGET_MODEL: &str = "File-Stor Gadget";
+/// Folder of the pad files at the root of the volume.
+pub const PADS_DIR: &str = "pads";
+
+const MAX_STEM: usize = 48;
+const MAX_NAME: usize = 32;
+const MAX_COPIES: u32 = 999;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Error {
+    InvalidPad(String),
+    Console(String),
+    MissingTool { tool: &'static str, why: &'static str },
+    Conversion(String),
+    VolumeNotFound,
+    Ambiguous(Vec<String>),
+    NotPadStorage(PathBuf),
+    Command(String),
+    Io(String),
+    Cancelled,
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Error::InvalidPad(why) | Error::Console(why) | Error::Command(why) | Error::Io(why) => {
+                f.write_str(why)
+            }
+            Error::MissingTool { tool, why } => write!(f, "{tool} is not installed: {why}"),
+            Error::Conversion(why) => write!(f, "the file could not be converted: {why}"),
+            Error::VolumeNotFound => f.write_str(
+                "the console's storage did not appear on this computer. Check the USB cable and that \
+                 the console is connected directly",
+            ),
+            Error::Ambiguous(devices) => {
+                write!(f, "several consoles expose their storage ({}); connect only one", devices.join(", "))
+            }
+            Error::NotPadStorage(path) => {
+                write!(f, "{} does not look like the console's pad storage", path.display())
+            }
+            Error::Cancelled => f.write_str("cancelled"),
+        }
+    }
+}
+
+impl std::error::Error for Error {}
+
+fn io_error(what: &str, path: &Path, e: &io::Error) -> Error {
+    Error::Io(format!("{what} {}: {e}", path.display()))
+}
+
+/// `SYSTEM.transferModeType`.
+pub fn transfer_mode(tree: &Node) -> Option<i32> {
+    let (_, system) = tree.find("SYSTEM")?;
+    system.prop("transferModeType").and_then(Value::as_i64).and_then(|v| i32::try_from(v).ok())
+}
+
+/// The pad that receives the file: `None` for an empty slot. Only sound pads, pads without a
+/// type and empty slots can receive a file.
+pub fn check_target(tree: &Node, pad_index: i32) -> Result<Option<Pad>, Error> {
+    if pads::slot_of(pad_index).is_none() {
+        return Err(Error::InvalidPad(format!("there is no pad {pad_index}")));
+    }
+    match pads::find_pad(tree, pad_index) {
+        Some(pad) if !matches!(pad.kind, PadType::Sound | PadType::Empty) => {
+            Err(Error::InvalidPad("only sound pads can play a file".into()))
+        }
+        found => Ok(found),
+    }
+}
+
+fn is_default_sound_name(name: &str, pad_index: i32) -> bool {
+    name == pads::default_name(PadType::Sound, pad_index)
+        || name == format!("Sound{}", i64::from(pad_index) + 1)
+}
+
+fn truncate(text: &str, max: usize) -> String {
+    text.chars().take(max).collect::<String>().trim().to_string()
+}
+
+/// Pad name after an assignment: the name typed by the user, unless it is empty or the console's
+/// default (`Sound 17`), in which case the file name.
+pub fn pad_name(pad_index: i32, typed: &str, source: &Path) -> String {
+    let typed = typed.trim();
+    if !typed.is_empty() && !is_default_sound_name(typed, pad_index) {
+        return truncate(typed, MAX_NAME);
+    }
+    let stem = source.file_stem().map(|s| s.to_string_lossy().replace('_', " ")).unwrap_or_default();
+    let name = truncate(stem.trim(), MAX_NAME);
+    if name.is_empty() { pads::default_name(PadType::Sound, pad_index) } else { name }
+}
+
+const RESERVED: [&str; 22] = [
+    "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+    "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+];
+
+/// A FAT32-safe file stem: spaces become underscores like in the console's own files
+/// (`Music_Bed.wav`), anything but ASCII letters, digits, `-` and `_` becomes `_`.
+pub fn file_stem_for(name: &str) -> String {
+    let mut out = String::new();
+    for c in name.trim().chars() {
+        let c = if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' };
+        if c == '_' && out.ends_with('_') {
+            continue;
+        }
+        out.push(c);
+    }
+    let mut stem: String = out.trim_matches('_').chars().take(MAX_STEM).collect();
+    stem = stem.trim_end_matches('_').to_string();
+    if stem.is_empty() {
+        return "Sound".into();
+    }
+    if RESERVED.iter().any(|r| r.eq_ignore_ascii_case(&stem)) {
+        stem.push('_');
+    }
+    stem
+}
+
+/// `pads/N` under the volume root.
+pub fn volume_dir(root: &Path, pad_index: i32) -> PathBuf {
+    root.join(PADS_DIR).join((i64::from(pad_index) + 1).to_string())
+}
+
+/// `stem.wav`, or `stem_2.wav` and so on when a file of that name (any case, FAT32 ignores it)
+/// already exists in `dir`.
+pub fn free_file_name(dir: &Path, stem: &str) -> Result<String, Error> {
+    let taken: Vec<String> = match fs::read_dir(dir) {
+        Ok(entries) => {
+            entries.filter_map(Result::ok).map(|e| e.file_name().to_string_lossy().to_lowercase()).collect()
+        }
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Vec::new(),
+        Err(e) => return Err(io_error("cannot read", dir, &e)),
+    };
+    (1..=MAX_COPIES)
+        .map(|n| if n == 1 { format!("{stem}.wav") } else { format!("{stem}_{n}.wav") })
+        .find(|name| !taken.contains(&name.to_lowercase()))
+        .ok_or_else(|| Error::Io(format!("too many files named {stem} in {}", dir.display())))
+}
+
+/// A file copied onto the console's volume.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Placed {
+    pub file_name: String,
+    pub volume_path: PathBuf,
+    /// `padFilePath` as the console sees it.
+    pub console_path: String,
+}
+
+/// True for a folder holding `pads/` whose subfolders, if any, include numbered ones.
+pub fn looks_like_pad_storage(root: &Path) -> bool {
+    let Ok(entries) = fs::read_dir(root.join(PADS_DIR)) else { return false };
+    let dirs: Vec<String> = entries
+        .filter_map(Result::ok)
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .collect();
+    dirs.is_empty() || dirs.iter().any(|d| !d.is_empty() && d.chars().all(|c| c.is_ascii_digit()))
+}
+
+/// Copies `source` into the pad's folder of the volume mounted at `root`, under a free name
+/// derived from `stem`, then flushes it to the device. Existing files are never touched.
+pub fn copy_to_volume(root: &Path, pad_index: i32, source: &Path, stem: &str) -> Result<Placed, Error> {
+    if pads::slot_of(pad_index).is_none() {
+        return Err(Error::InvalidPad(format!("there is no pad {pad_index}")));
+    }
+    if !looks_like_pad_storage(root) {
+        return Err(Error::NotPadStorage(root.to_path_buf()));
+    }
+    let dir = volume_dir(root, pad_index);
+    if !dir.is_dir() {
+        fs::create_dir(&dir).map_err(|e| io_error("cannot create", &dir, &e))?;
+    }
+    let file_name = free_file_name(&dir, &file_stem_for(stem))?;
+    let target = dir.join(&file_name);
+    let expected = fs::metadata(source).map_err(|e| io_error("cannot read", source, &e))?.len();
+    let copied = fs::copy(source, &target).map_err(|e| {
+        Error::Io(format!("copy to {} failed (a partial file may remain): {e}", target.display()))
+    })?;
+    File::open(&target).and_then(|f| f.sync_all()).map_err(|e| io_error("cannot flush", &target, &e))?;
+    if copied != expected {
+        return Err(Error::Io(format!("{} is incomplete ({copied} of {expected} bytes)", target.display())));
+    }
+    Ok(Placed {
+        console_path: pads::storage_file_path(pad_index, &file_name),
+        file_name,
+        volume_path: target,
+    })
+}
+
+fn set(path: &[usize], name: &str, value: Value) -> Change {
+    Change::PropertyChanged { path: path.to_vec(), name: name.into(), value }
+}
+
+/// Enters transfer mode, then creates a sound pad named `name` when the slot is empty or the
+/// pad has no type.
+pub fn enter_writes(tree: &Node, pad_index: i32, name: &str) -> Result<Vec<Change>, Error> {
+    let existing = check_target(tree, pad_index)?;
+    let mut out = vec![
+        pads::transfer_mode_write(tree, TRANSFER_ON)
+            .ok_or_else(|| Error::Console("the console state has no SYSTEM node".into()))?,
+    ];
+    let new = NewPad {
+        index: pad_index,
+        kind: PadType::Sound,
+        name: name.to_string(),
+        colour: pads::default_colour(pad_index),
+    };
+    let creation = match &existing {
+        None => pads::create_pad_writes(tree, &new),
+        Some(old) if old.kind == PadType::Empty => pads::replace_pad_writes(tree, old, &new),
+        Some(_) => Some(Vec::new()),
+    };
+    out.extend(creation.ok_or_else(|| Error::Console("the console state has no SOUNDPADS node".into()))?);
+    Ok(out)
+}
+
+/// Enters transfer mode without creating or changing any pad, to read a file.
+pub fn enter_read_writes(tree: &Node) -> Result<Vec<Change>, Error> {
+    pads::transfer_mode_write(tree, TRANSFER_ON)
+        .map(|w| vec![w])
+        .ok_or_else(|| Error::Console("the console state has no SYSTEM node".into()))
+}
+
+/// Storage remount, then transfer mode off. Always safe to send.
+pub fn leave_writes(tree: &Node) -> Vec<Change> {
+    pads::remount_pad_storage_write(tree)
+        .into_iter()
+        .chain(pads::transfer_mode_write(tree, TRANSFER_OFF))
+        .collect()
+}
+
+/// Points the pad at the copied file and renames it (when `placed` is given), then
+/// [`leave_writes`].
+pub fn finish_writes(tree: &Node, pad_index: i32, placed: Option<(&str, &str)>) -> Vec<Change> {
+    let mut out = Vec::new();
+    if let Some((console_path, name)) = placed
+        && let Some(pad) = pads::find_pad(tree, pad_index)
+    {
+        if pad.file_path != console_path {
+            out.push(set(&pad.path, "padFilePath", Value::String(console_path.into())));
+        }
+        if pad.name != name {
+            out.push(pads::rename_write(&pad, name));
+        }
+    }
+    out.extend(leave_writes(tree));
+    out
+}
+
+/// Maps a `padFilePath` to the file on a volume mounted at `root`.
+pub fn volume_file(root: &Path, console_path: &str) -> Option<PathBuf> {
+    let rest = console_path.strip_prefix(PAD_STORAGE_ROOT)?.strip_prefix('/')?;
+    if rest.split('/').any(|part| part.is_empty() || part == "..") {
+        return None;
+    }
+    Some(root.join(PADS_DIR).join(rest))
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WavFormat {
+    pub tag: u16,
+    pub channels: u16,
+    pub sample_rate: u32,
+    pub bits_per_sample: u16,
+}
+
+impl WavFormat {
+    pub const CONSOLE: WavFormat = WavFormat {
+        tag: PCM,
+        channels: CHANNELS,
+        sample_rate: SAMPLE_RATE,
+        bits_per_sample: BITS_PER_SAMPLE,
+    };
+
+    pub fn is_console_format(&self) -> bool {
+        *self == WavFormat::CONSOLE
+    }
+}
+
+/// Format of a RIFF/WAVE file; `None` if it is not one.
+pub fn wav_format(path: &Path) -> io::Result<Option<WavFormat>> {
+    let mut file = File::open(path)?;
+    let mut header = [0u8; 12];
+    if file.read_exact(&mut header).is_err() || &header[..4] != b"RIFF" || &header[8..] != b"WAVE" {
+        return Ok(None);
+    }
+    loop {
+        let mut chunk = [0u8; 8];
+        if file.read_exact(&mut chunk).is_err() {
+            return Ok(None);
+        }
+        let size = u32::from_le_bytes([chunk[4], chunk[5], chunk[6], chunk[7]]);
+        if &chunk[..4] == b"fmt " {
+            if size < 16 {
+                return Ok(None);
+            }
+            let mut fmt = [0u8; 16];
+            file.read_exact(&mut fmt)?;
+            let u16_at = |i: usize| u16::from_le_bytes([fmt[i], fmt[i + 1]]);
+            return Ok(Some(WavFormat {
+                tag: u16_at(0),
+                channels: u16_at(2),
+                sample_rate: u32::from_le_bytes([fmt[4], fmt[5], fmt[6], fmt[7]]),
+                bits_per_sample: u16_at(14),
+            }));
+        }
+        file.seek(SeekFrom::Current(i64::from(size) + i64::from(size & 1)))?;
+    }
+}
+
+/// A 44-byte header of a WAV file in the console format holding `data_len` bytes of samples.
+pub fn wav_header(data_len: u32) -> [u8; 44] {
+    let block = CHANNELS * BITS_PER_SAMPLE / 8;
+    let mut h = [0u8; 44];
+    h[..4].copy_from_slice(b"RIFF");
+    h[4..8].copy_from_slice(&data_len.saturating_add(36).to_le_bytes());
+    h[8..16].copy_from_slice(b"WAVEfmt ");
+    h[16..20].copy_from_slice(&16u32.to_le_bytes());
+    h[20..22].copy_from_slice(&PCM.to_le_bytes());
+    h[22..24].copy_from_slice(&CHANNELS.to_le_bytes());
+    h[24..28].copy_from_slice(&SAMPLE_RATE.to_le_bytes());
+    h[28..32].copy_from_slice(&(SAMPLE_RATE * u32::from(block)).to_le_bytes());
+    h[32..34].copy_from_slice(&block.to_le_bytes());
+    h[34..36].copy_from_slice(&BITS_PER_SAMPLE.to_le_bytes());
+    h[36..40].copy_from_slice(b"data");
+    h[40..44].copy_from_slice(&data_len.to_le_bytes());
+    h
+}
+
+/// A program found in `PATH`.
+pub fn find_program(name: &str) -> Option<PathBuf> {
+    let path = std::env::var_os("PATH")?;
+    std::env::split_paths(&path).map(|dir| dir.join(name)).find(|p| p.is_file())
+}
+
+/// ffmpeg arguments that decode `input` to raw 48 kHz 24-bit stereo samples on stdout.
+pub fn ffmpeg_args(input: &Path) -> Vec<OsString> {
+    ffmpeg_args_with(input, None)
+}
+
+/// Like [`ffmpeg_args`], with the audio passed through the ffmpeg filter graph `filter`.
+pub fn ffmpeg_args_with(input: &Path, filter: Option<&str>) -> Vec<OsString> {
+    let mut args: Vec<OsString> =
+        ["-hide_banner", "-nostdin", "-loglevel", "error", "-i"].iter().map(OsString::from).collect();
+    args.push(input.as_os_str().to_owned());
+    args.push("-vn".into());
+    if let Some(filter) = filter.filter(|f| !f.is_empty()) {
+        args.push("-af".into());
+        args.push(filter.into());
+    }
+    args.extend(
+        ["-ac", "2", "-ar", "48000", "-c:a", "pcm_s24le", "-f", "s24le", "pipe:1"].iter().map(OsString::from),
+    );
+    args
+}
+
+/// Playback speed of a pad sound rendered again on this computer. The console has no speed
+/// setting of its own.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Speed {
+    /// 1 plays the sound as recorded, 2 twice as fast.
+    pub factor: f64,
+    /// Changes the tempo only; otherwise the pitch follows the speed, like a tape.
+    pub keep_pitch: bool,
+}
+
+impl Speed {
+    pub const MIN: f64 = 0.5;
+    pub const MAX: f64 = 2.0;
+    pub const STEP: f64 = 0.05;
+    pub const NORMAL: Speed = Speed { factor: 1.0, keep_pitch: true };
+
+    /// `factor` clamped to [`Speed::MIN`]..=[`Speed::MAX`] and rounded to [`Speed::STEP`]; a
+    /// non-finite factor is the normal speed.
+    pub fn new(factor: f64, keep_pitch: bool) -> Speed {
+        let factor = if factor.is_finite() { factor.clamp(Speed::MIN, Speed::MAX) } else { 1.0 };
+        Speed { factor: (factor / Speed::STEP).round() * Speed::STEP, keep_pitch }
+    }
+
+    pub fn is_normal(&self) -> bool {
+        (self.factor - 1.0).abs() < 1e-6
+    }
+
+    /// Length of a sound of `seconds` once played at this speed.
+    pub fn length(&self, seconds: f64) -> f64 {
+        if self.factor > 0.0 { seconds / self.factor } else { seconds }
+    }
+}
+
+fn decimal(value: f64) -> String {
+    let text = format!("{value:.6}");
+    text.trim_end_matches('0').trim_end_matches('.').to_string()
+}
+
+/// ffmpeg filter graph that plays a sound at `speed`; `None` at the normal speed. Keeping the
+/// pitch chains `atempo` filters, each limited to 0.5..=2; otherwise the samples are read at a
+/// different rate and resampled to 48 kHz.
+pub fn speed_filter(speed: Speed) -> Option<String> {
+    if speed.is_normal() || !speed.factor.is_finite() || speed.factor <= 0.0 {
+        return None;
+    }
+    if !speed.keep_pitch {
+        let rate = (f64::from(SAMPLE_RATE) * speed.factor).round() as u64;
+        return Some(format!("aresample={SAMPLE_RATE},asetrate={rate},aresample={SAMPLE_RATE}"));
+    }
+    let mut left = speed.factor;
+    let mut stages = Vec::new();
+    while left > 2.0 {
+        stages.push("atempo=2".to_string());
+        left /= 2.0;
+    }
+    while left < 0.5 {
+        stages.push("atempo=0.5".to_string());
+        left /= 0.5;
+    }
+    stages.push(format!("atempo={}", decimal(left)));
+    Some(stages.join(","))
+}
+
+/// Converts `input` with ffmpeg into a WAV file in the console format at `output`, which is
+/// created or overwritten.
+pub fn convert(ffmpeg: &Path, input: &Path, output: &Path) -> Result<(), Error> {
+    convert_with(ffmpeg, input, output, None)
+}
+
+/// Like [`convert`], with the audio passed through the ffmpeg filter graph `filter`.
+pub fn convert_with(ffmpeg: &Path, input: &Path, output: &Path, filter: Option<&str>) -> Result<(), Error> {
+    let mut child = Command::new(ffmpeg)
+        .args(ffmpeg_args_with(input, filter))
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| Error::Conversion(format!("cannot start ffmpeg: {e}")))?;
+    let mut stderr = child.stderr.take();
+    let errors = std::thread::spawn(move || {
+        let mut text = String::new();
+        if let Some(s) = stderr.as_mut() {
+            let _ = s.read_to_string(&mut text);
+        }
+        text
+    });
+    let written = (|| -> io::Result<u64> {
+        let mut out = BufWriter::new(File::create(output)?);
+        out.write_all(&wav_header(0))?;
+        let mut samples = child.stdout.take().ok_or_else(|| io::Error::other("no output from ffmpeg"))?;
+        let n = io::copy(&mut samples, &mut out)?;
+        let mut file = out.into_inner().map_err(|e| e.into_error())?;
+        if let Ok(len) = u32::try_from(n)
+            && len <= u32::MAX - 36
+        {
+            file.seek(SeekFrom::Start(0))?;
+            file.write_all(&wav_header(len))?;
+        }
+        file.sync_all()?;
+        Ok(n)
+    })();
+    let status = child.wait().map_err(|e| Error::Conversion(e.to_string()))?;
+    let errors = errors.join().unwrap_or_default();
+    if !status.success() {
+        let detail = errors.lines().last().unwrap_or("ffmpeg failed").trim().to_string();
+        return Err(Error::Conversion(detail));
+    }
+    let n = written.map_err(|e| Error::Conversion(e.to_string()))?;
+    if n == 0 {
+        return Err(Error::Conversion("the file has no audio".into()));
+    }
+    if u32::try_from(n).map_or(true, |len| len > u32::MAX - 36) {
+        return Err(Error::Conversion("the sound is too long for a WAV file".into()));
+    }
+    Ok(())
+}
+
+pub const FFMPEG_MISSING: &str = "the file must be converted to a 48 kHz 24-bit stereo WAV first. Install \
+     ffmpeg (Fedora: sudo dnf install ffmpeg-free, Debian and Ubuntu: sudo apt install ffmpeg) or choose a \
+     WAV file in that format";
+
+/// The file to copy for `source`: the file itself when it already is a WAV in the console
+/// format, otherwise a conversion written to `cache_dir/pad-N.wav` (overwritten each time).
+pub fn prepare_audio(source: &Path, cache_dir: &Path, pad_index: i32) -> Result<PathBuf, Error> {
+    if !source.is_file() {
+        return Err(Error::Io(format!("{} is not a file", source.display())));
+    }
+    let format = wav_format(source).map_err(|e| io_error("cannot read", source, &e))?;
+    if format.is_some_and(|f| f.is_console_format()) {
+        return Ok(source.to_path_buf());
+    }
+    fs::create_dir_all(cache_dir).map_err(|e| io_error("cannot create", cache_dir, &e))?;
+    let output = cache_dir.join(format!("pad-{}.wav", i64::from(pad_index) + 1));
+    render(source, &output, None)?;
+    Ok(output)
+}
+
+pub const FFMPEG_SPEED_MISSING: &str = "changing the speed of a sound needs it. Install ffmpeg (Fedora: \
+     sudo dnf install ffmpeg-free, Debian and Ubuntu: sudo apt install ffmpeg)";
+
+/// Converts `source` with ffmpeg into a WAV file in the console format at `output`, played at
+/// `speed` when given. `output` is created or overwritten.
+pub fn render(source: &Path, output: &Path, speed: Option<Speed>) -> Result<(), Error> {
+    let filter = speed.and_then(speed_filter);
+    let why = if filter.is_some() { FFMPEG_SPEED_MISSING } else { FFMPEG_MISSING };
+    let ffmpeg = find_program("ffmpeg").ok_or(Error::MissingTool { tool: "ffmpeg", why })?;
+    convert_with(&ffmpeg, source, output, filter.as_deref())?;
+    match wav_format(output) {
+        Ok(Some(f)) if f.is_console_format() => Ok(()),
+        _ => Err(Error::Conversion("ffmpeg produced an unexpected file".into())),
+    }
+}
+
+/// Where the console's storage appears on this computer.
+pub trait Storage: Send {
+    /// Waits until the volume is mounted, mounting it if needed, and returns its root.
+    fn attach(&mut self, timeout: Duration, cancelled: &dyn Fn() -> bool) -> Result<PathBuf, Error>;
+    /// Unmounts the volume so that the console can take it back.
+    fn detach(&mut self) -> Result<(), Error>;
+}
+
+/// The console's filesystem as `lsblk` lists it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Gadget {
+    pub device: String,
+    pub mountpoint: Option<PathBuf>,
+}
+
+fn field<'a>(device: &'a serde_json::Value, name: &str) -> &'a str {
+    device.get(name).and_then(serde_json::Value::as_str).map(str::trim).unwrap_or_default()
+}
+
+fn gadget(device: &serde_json::Value) -> Gadget {
+    let mountpoint = field(device, "mountpoint");
+    Gadget {
+        device: field(device, "path").to_string(),
+        mountpoint: (!mountpoint.is_empty()).then(|| PathBuf::from(mountpoint)),
+    }
+}
+
+/// Finds the console's FAT filesystem in the output of
+/// `lsblk -J -o PATH,TYPE,MODEL,VENDOR,FSTYPE,MOUNTPOINT`. `None` while it has not appeared.
+pub fn find_gadget(lsblk_json: &str) -> Result<Option<Gadget>, Error> {
+    let json: serde_json::Value = serde_json::from_str(lsblk_json)
+        .map_err(|e| Error::Command(format!("cannot read the output of lsblk: {e}")))?;
+    let mut found = Vec::new();
+    for disk in json.get("blockdevices").and_then(serde_json::Value::as_array).into_iter().flatten() {
+        if field(disk, "model") != GADGET_MODEL || field(disk, "vendor") != GADGET_VENDOR {
+            continue;
+        }
+        let children = disk.get("children").and_then(serde_json::Value::as_array);
+        for candidate in std::iter::once(disk).chain(children.into_iter().flatten()) {
+            if field(candidate, "fstype") == "vfat" && !field(candidate, "path").is_empty() {
+                found.push(gadget(candidate));
+            }
+        }
+    }
+    match found.len() {
+        0 => Ok(None),
+        1 => Ok(found.pop()),
+        _ => Err(Error::Ambiguous(found.into_iter().map(|g| g.device).collect())),
+    }
+}
+
+const POLL: Duration = Duration::from_millis(250);
+const AUTOMOUNT_GRACE: Duration = Duration::from_secs(3);
+const UNMOUNT_ATTEMPTS: u32 = 5;
+
+fn run(program: &str, args: &[&str]) -> Result<String, Error> {
+    let tool = find_program(program).ok_or(Error::MissingTool {
+        tool: if program == "lsblk" { "lsblk" } else { "udisksctl" },
+        why: "it is needed to reach the console's storage (packages util-linux and udisks2)",
+    })?;
+    let output = Command::new(tool)
+        .args(args)
+        .stdin(Stdio::null())
+        .output()
+        .map_err(|e| Error::Command(format!("cannot run {program}: {e}")))?;
+    if output.status.success() {
+        Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+    } else {
+        let err = String::from_utf8_lossy(&output.stderr);
+        Err(Error::Command(format!("{program} failed: {}", err.trim())))
+    }
+}
+
+fn list_gadget() -> Result<Option<Gadget>, Error> {
+    find_gadget(&run("lsblk", &["-J", "-o", "PATH,TYPE,MODEL,VENDOR,FSTYPE,MOUNTPOINT"])?)
+}
+
+/// The console's volume reached through `lsblk` and `udisksctl`: mounted by the desktop or,
+/// failing that, by `udisksctl mount`, and always unmounted by [`Storage::detach`].
+#[derive(Debug, Default)]
+pub struct Udisks {
+    device: Option<String>,
+    read_only: bool,
+}
+
+impl Udisks {
+    pub fn new() -> Self {
+        Udisks::default()
+    }
+
+    /// Mounts the volume read-only when it has to mount it itself.
+    pub fn read_only() -> Self {
+        Udisks { device: None, read_only: true }
+    }
+
+    /// `udisksctl` arguments that mount `device`.
+    pub fn mount_args(&self, device: &str) -> Vec<String> {
+        let mut args: Vec<String> =
+            ["mount", "--no-user-interaction", "-b", device].iter().map(|s| s.to_string()).collect();
+        if self.read_only {
+            args.extend(["-o".to_string(), "ro".to_string()]);
+        }
+        args
+    }
+}
+
+impl Storage for Udisks {
+    fn attach(&mut self, timeout: Duration, cancelled: &dyn Fn() -> bool) -> Result<PathBuf, Error> {
+        let deadline = Instant::now() + timeout;
+        let mut first_seen: Option<Instant> = None;
+        let mut mount_tried = false;
+        loop {
+            if cancelled() {
+                return Err(Error::Cancelled);
+            }
+            if let Some(g) = list_gadget()? {
+                self.device = Some(g.device.clone());
+                match g.mountpoint {
+                    Some(root) if looks_like_pad_storage(&root) => return Ok(root),
+                    Some(root) => return Err(Error::NotPadStorage(root)),
+                    None => {
+                        let seen = *first_seen.get_or_insert_with(Instant::now);
+                        if !mount_tried && seen.elapsed() >= AUTOMOUNT_GRACE {
+                            mount_tried = true;
+                            let args = self.mount_args(&g.device);
+                            let args: Vec<&str> = args.iter().map(String::as_str).collect();
+                            run("udisksctl", &args)?;
+                        }
+                    }
+                }
+            }
+            if Instant::now() >= deadline {
+                return Err(Error::VolumeNotFound);
+            }
+            std::thread::sleep(POLL);
+        }
+    }
+
+    fn detach(&mut self) -> Result<(), Error> {
+        let Some(device) = self.device.clone() else { return Ok(()) };
+        let mut last = Ok(());
+        for attempt in 0..UNMOUNT_ATTEMPTS {
+            match list_gadget()? {
+                Some(g) if g.device == device && g.mountpoint.is_some() => {}
+                _ => return Ok(()),
+            }
+            if attempt > 0 {
+                std::thread::sleep(Duration::from_secs(1));
+            }
+            last = run("udisksctl", &["unmount", "--no-user-interaction", "-b", &device]).map(|_| ());
+            if last.is_ok() {
+                return Ok(());
+            }
+        }
+        last
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stems_are_fat_safe() {
+        assert_eq!(file_stem_for("Music Bed"), "Music_Bed");
+        assert_eq!(file_stem_for("  Épique: intro / v2?.mp3 "), "pique_intro_v2_mp3");
+        assert_eq!(file_stem_for("***"), "Sound");
+        assert_eq!(file_stem_for("con"), "con_");
+        assert_eq!(file_stem_for(&"a".repeat(80)).len(), MAX_STEM);
+    }
+
+    #[test]
+    fn header_is_the_console_format() {
+        let h = wav_header(600);
+        assert_eq!(&h[..4], b"RIFF");
+        assert_eq!(u32::from_le_bytes([h[4], h[5], h[6], h[7]]), 636);
+        assert_eq!(u32::from_le_bytes([h[28], h[29], h[30], h[31]]), 288_000);
+        assert_eq!(u16::from_le_bytes([h[32], h[33]]), 6);
+    }
+
+    #[test]
+    fn speed_filters() {
+        assert_eq!(speed_filter(Speed::NORMAL), None);
+        assert_eq!(speed_filter(Speed::new(1.0, false)), None);
+        assert_eq!(speed_filter(Speed::new(1.25, true)).as_deref(), Some("atempo=1.25"));
+        assert_eq!(speed_filter(Speed::new(0.5, true)).as_deref(), Some("atempo=0.5"));
+        assert_eq!(speed_filter(Speed::new(2.0, true)).as_deref(), Some("atempo=2"));
+        assert_eq!(
+            speed_filter(Speed { factor: 3.0, keep_pitch: true }).as_deref(),
+            Some("atempo=2,atempo=1.5")
+        );
+        assert_eq!(
+            speed_filter(Speed { factor: 0.2, keep_pitch: true }).as_deref(),
+            Some("atempo=0.5,atempo=0.5,atempo=0.8")
+        );
+        assert_eq!(
+            speed_filter(Speed::new(1.25, false)).as_deref(),
+            Some("aresample=48000,asetrate=60000,aresample=48000")
+        );
+        assert_eq!(
+            speed_filter(Speed::new(0.75, false)).as_deref(),
+            Some("aresample=48000,asetrate=36000,aresample=48000")
+        );
+    }
+
+    #[test]
+    fn speeds_snap_to_the_steps() {
+        assert_eq!(Speed::new(1.234, true).factor, 1.25);
+        assert_eq!(Speed::new(9.0, false), Speed { factor: 2.0, keep_pitch: false });
+        assert_eq!(Speed::new(0.1, true).factor, 0.5);
+        assert_eq!(Speed::new(f64::NAN, true), Speed::NORMAL);
+        assert!(Speed::new(1.01, false).is_normal());
+        assert!((Speed::new(1.25, true).length(2.5) - 2.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn ffmpeg_gets_the_filter_before_the_output_format() {
+        let args = ffmpeg_args_with(Path::new("/in.wav"), Some("atempo=1.5"));
+        let args: Vec<&str> = args.iter().filter_map(|a| a.to_str()).collect();
+        let at = args.iter().position(|a| *a == "-af").expect("filter option");
+        assert_eq!(args[at + 1], "atempo=1.5");
+        assert!(at > args.iter().position(|a| *a == "/in.wav").expect("input"));
+        assert!(at < args.iter().position(|a| *a == "pipe:1").expect("output"));
+        assert_eq!(ffmpeg_args_with(Path::new("/in.wav"), None), ffmpeg_args(Path::new("/in.wav")));
+        assert!(!ffmpeg_args(Path::new("/in.wav")).iter().any(|a| a == "-af"));
+    }
+
+    fn tone(path: &Path, frames: usize) {
+        let mut data = Vec::with_capacity(frames * 6);
+        for i in 0..frames {
+            let v = ((i as f64 * 0.05).sin() * 3_000_000.0) as i32;
+            let b = v.to_le_bytes();
+            data.extend_from_slice(&[b[0], b[1], b[2], b[0], b[1], b[2]]);
+        }
+        let mut bytes = wav_header(data.len() as u32).to_vec();
+        bytes.extend_from_slice(&data);
+        fs::write(path, bytes).expect("write wav");
+    }
+
+    #[test]
+    fn ffmpeg_renders_a_sound_twice_as_fast() {
+        if find_program("ffmpeg").is_none() {
+            eprintln!("ffmpeg is not installed: skipped");
+            return;
+        }
+        let dir = tempfile::tempdir().expect("temp dir");
+        let source = dir.path().join("tone.wav");
+        tone(&source, 48_000);
+        for keep_pitch in [true, false] {
+            let output = dir.path().join(format!("fast-{keep_pitch}.wav"));
+            render(&source, &output, Some(Speed::new(2.0, keep_pitch))).expect("render");
+            assert_eq!(wav_format(&output).expect("read"), Some(WavFormat::CONSOLE));
+            let frames = crate::audio::info(&output).expect("info").frames();
+            assert!((22_800..=25_200).contains(&frames), "{frames} frames at 2x, keep pitch {keep_pitch}");
+        }
+    }
+
+    #[test]
+    fn read_only_storage_mounts_read_only() {
+        assert_eq!(
+            Udisks::new().mount_args("/dev/sdz1"),
+            ["mount", "--no-user-interaction", "-b", "/dev/sdz1"]
+        );
+        assert_eq!(Udisks::read_only().mount_args("/dev/sdz1").last().map(String::as_str), Some("ro"));
+    }
+
+    #[test]
+    fn volume_files_stay_inside_the_pads_folder() {
+        let root = Path::new("/mnt/x");
+        assert_eq!(
+            volume_file(root, "/Application/emmc-data/pads/3/a.wav"),
+            Some(PathBuf::from("/mnt/x/pads/3/a.wav"))
+        );
+        assert_eq!(volume_file(root, "/Application/emmc-data/pads/../etc"), None);
+        assert_eq!(volume_file(root, "/other/3/a.wav"), None);
+    }
+}

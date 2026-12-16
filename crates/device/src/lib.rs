@@ -1,0 +1,28 @@
+//! Connection to RØDECaster Pro II consoles: transports, live session, freeze-safety checks,
+//! a protocol-accurate simulator and show snapshots.
+//!
+//! Not affiliated with or endorsed by RØDE.
+
+#![forbid(unsafe_code)]
+
+pub mod audio;
+pub mod audio_cache;
+pub mod controls;
+pub mod inputs;
+pub mod mixes;
+pub mod pads;
+pub mod processing;
+pub mod recordings;
+pub mod restore;
+pub mod safety;
+pub mod session;
+pub mod settings;
+pub mod simulator;
+pub mod snapshot;
+pub mod transfer;
+pub mod transport;
+
+pub use session::{Event, Session, SessionError};
+pub use simulator::{SimulatedConsole, SimulatedVolume};
+pub use snapshot::{ExportOptions, Show, is_sensitive};
+pub use transport::Transport;

@@ -1,0 +1,31 @@
+[workspace]
+resolver = "3"
+members = ["crates/protocol", "crates/device", "app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+license = "MPL-2.0"
+repository = "https://github.com/BaptGosse/OpenCaster"
+authors = ["BaptGosse"]
+
+[workspace.dependencies]
+opencaster-protocol = { path = "crates/protocol" }
+opencaster-device = { path = "crates/device" }
+serde_json = { version = "1", features = ["preserve_order"] }
+base64 = "0.22"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"
+print_stdout = "warn"
+
+[profile.release]
+lto = "thin"

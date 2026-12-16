@@ -1,0 +1,168 @@
+use jiff::Timestamp;
+use jiff::tz::TimeZone;
+use opencaster_device::recordings::{
+    self, Player, PlayerState, Recorder, RecorderState, Recording, Totals, Volume,
+};
+use opencaster_protocol::Node;
+use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
+
+use crate::pages::Editor;
+use crate::pages::settings::size_text;
+use crate::{AppWindow, RecordingRow, RecordingVolume, RecordingsPage};
+
+/// `mm:ss`, or `h:mm:ss` from one hour.
+pub fn clock_text(ms: i64) -> String {
+    let s = ms.max(0) / 1000;
+    let (h, m, s) = (s / 3600, (s % 3600) / 60, s % 60);
+    if h > 0 { format!("{h}:{m:02}:{s:02}") } else { format!("{m:02}:{s:02}") }
+}
+
+/// Recording time left, rounded down to the minute.
+pub fn remaining_text(seconds: u64) -> String {
+    let (h, m) = (seconds / 3600, (seconds % 3600) / 60);
+    match (h, m) {
+        (0, 0) => "Less than a minute left".into(),
+        (0, m) => format!("{m} min left"),
+        (h, m) => format!("{h} h {m:02} min left"),
+    }
+}
+
+/// Creation date in `tz`, such as `4 Nov 2026, 00:59`.
+pub fn date_text(created_ms: Option<i64>, tz: &TimeZone) -> String {
+    created_ms
+        .and_then(|ms| Timestamp::from_millisecond(ms).ok())
+        .map(|t| t.to_zoned(tz.clone()).strftime("%-d %b %Y, %H:%M").to_string())
+        .unwrap_or_default()
+}
+
+fn state_text(r: &Recorder) -> &'static str {
+    match r.state {
+        RecorderState::Idle => "Ready to record",
+        RecorderState::Recording => "Recording",
+        RecorderState::Paused => "Paused",
+        RecorderState::Unavailable => "No storage to record to",
+        RecorderState::Unknown => "Recorder state unknown",
+    }
+}
+
+fn volume_row(v: &Volume) -> RecordingVolume {
+    RecordingVolume {
+        name: v.kind.label().into(),
+        detail: format!("{} free of {}", size_text(v.free), size_text(v.capacity)).into(),
+        used: v.used_fraction(),
+        present: v.present,
+        destination: v.is_rec_destination,
+    }
+}
+
+fn recording_row(r: &Recording, tz: &TimeZone, player: &Player) -> RecordingRow {
+    let path = r.path.clone().unwrap_or_default();
+    let loaded = !path.is_empty() && player.path.as_deref() == Some(path.as_str());
+    RecordingRow {
+        playing: loaded && player.state == PlayerState::Playing,
+        paused: loaded && player.state == PlayerState::Paused,
+        progress: if loaded { player.progress as f32 } else { 0.0 },
+        path: path.into(),
+        name: r.name.as_str().into(),
+        date: date_text(r.created_ms, tz).into(),
+        duration: r.duration_s.map(|d| clock_text((d * 1000.0) as i64)).unwrap_or_default().into(),
+        folder: r.folder.clone().unwrap_or_default().into(),
+    }
+}
+
+pub fn totals_text(totals: Totals, list: &[Recording]) -> String {
+    let count = totals.count.unwrap_or(list.len() as i64);
+    let seconds = totals.duration_s.unwrap_or_else(|| list.iter().filter_map(|r| r.duration_s).sum());
+    let noun = if count == 1 { "recording" } else { "recordings" };
+    format!("{count} {noun}, {}", clock_text((seconds * 1000.0) as i64))
+}
+
+fn set_rows<T: Clone + PartialEq + 'static>(current: ModelRc<T>, rows: Vec<T>, set: impl FnOnce(ModelRc<T>)) {
+    let same = current.row_count() == rows.len()
+        && rows.iter().enumerate().all(|(i, r)| current.row_data(i).as_ref() == Some(r));
+    if !same {
+        set(ModelRc::new(VecModel::from(rows)));
+    }
+}
+
+pub fn apply(ui: &AppWindow, tree: &Node) {
+    apply_in(ui, tree, &TimeZone::system());
+}
+
+/// Like [`apply`], showing dates in `tz`.
+pub fn apply_in(ui: &AppWindow, tree: &Node, tz: &TimeZone) {
+    let page = ui.global::<RecordingsPage>();
+    let recorder = recordings::recorder(tree);
+    let running = recorder.state.is_running();
+    page.set_has_data(true);
+    page.set_recording(running);
+    page.set_paused(recorder.state == RecorderState::Paused);
+    ui.set_recording(running);
+    page.set_can_record(running || recorder.destination.is_some());
+    page.set_state_text(state_text(&recorder).into());
+    page.set_elapsed(clock_text(recorder.elapsed_ms).into());
+    page.set_destination(recorder.destination.map(|k| k.label()).unwrap_or_default().into());
+    page.set_remaining(recorder.remaining_s.map(remaining_text).map(SharedString::from).unwrap_or_default());
+
+    let volumes: Vec<RecordingVolume> = recordings::volumes(tree).iter().map(volume_row).collect();
+    set_rows(page.get_volumes(), volumes, |m| page.set_volumes(m));
+    let list = recordings::recordings(tree);
+    let player = recordings::player(tree);
+    let rows: Vec<RecordingRow> = list.iter().map(|r| recording_row(r, tz, &player)).collect();
+    set_rows(page.get_recordings(), rows, |m| page.set_recordings(m));
+    page.set_totals(totals_text(recordings::totals(tree), &list).into());
+}
+
+pub fn wire(ui: &AppWindow, edit: Editor) {
+    let page = ui.global::<RecordingsPage>();
+    let send = edit.clone();
+    page.on_record_pressed(move || send(Box::new(recordings::record_press_writes)));
+    let send = edit.clone();
+    ui.on_record_pressed(move || send(Box::new(recordings::record_press_writes)));
+    let send = edit.clone();
+    page.on_stop_pressed(move || send(Box::new(|tree| recordings::stop_write(tree).into_iter().collect())));
+    let send = edit.clone();
+    page.on_record_held(move |down| {
+        send(Box::new(move |tree| recordings::record_button_write(tree, down).into_iter().collect()))
+    });
+    let send = edit.clone();
+    page.on_play_pressed(move |file| {
+        let file = file.to_string();
+        send(Box::new(move |tree| recordings::play_writes(tree, &file)))
+    });
+    let send = edit.clone();
+    page.on_play_stopped(move || send(Box::new(recordings::player_stop_writes)));
+    page.on_marker_pressed(move || {
+        edit(Box::new(|tree| recordings::marker_write(tree).into_iter().collect()))
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn times_read_well() {
+        assert_eq!(clock_text(0), "00:00");
+        assert_eq!(clock_text(7_443), "00:07");
+        assert_eq!(clock_text(65_000), "01:05");
+        assert_eq!(clock_text(3_725_000), "1:02:05");
+        assert_eq!(clock_text(-5), "00:00");
+        assert_eq!(remaining_text(30), "Less than a minute left");
+        assert_eq!(remaining_text(600), "10 min left");
+        assert_eq!(remaining_text(128_151_715_840 / 384_000), "92 h 42 min left");
+    }
+
+    #[test]
+    fn dates_are_local_and_readable() {
+        assert_eq!(date_text(Some(1_793_750_373_509), &TimeZone::UTC), "3 Nov 2026, 23:59");
+        assert_eq!(date_text(None, &TimeZone::UTC), "");
+        assert_eq!(date_text(Some(i64::MAX), &TimeZone::UTC), "");
+    }
+
+    #[test]
+    fn totals_fall_back_to_the_list() {
+        assert_eq!(totals_text(Totals { count: Some(1), duration_s: Some(7.44) }, &[]), "1 recording, 00:07");
+        assert_eq!(totals_text(Totals::default(), &[]), "0 recordings, 00:00");
+    }
+}

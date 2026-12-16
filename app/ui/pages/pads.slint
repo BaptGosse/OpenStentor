@@ -1,0 +1,1246 @@
+import { Theme } from "../theme.slint";
+import { LineEdit, Slider, SpinBox, ScrollView } from "std-widgets.slint";
+
+export struct PadInfo {
+    index: int,
+    present: bool,
+    name: string,
+    kind: int,
+    colour: color,
+    colour-index: int,
+    active: bool,
+    progress: float,
+    play-mode: int,
+    looped: bool,
+    replay: bool,
+    gain: float,
+    env-start: float,
+    env-fade-in: float,
+    env-fade-out: float,
+    env-stop: float,
+    file-name: string,
+    file-path: string,
+    trigger-mode: int,
+    trigger-send: int,
+    trigger-type: int,
+    trigger-custom: bool,
+    trigger-control: int,
+    trigger-channel: int,
+    trigger-on: int,
+    trigger-off: int,
+}
+
+export enum PadConfirm { none, create, clear }
+
+export global PadsPage {
+    in property <[PadInfo]> pads;
+    in property <[color]> palette;
+    in-out property <int> console-bank: -1;
+    in-out property <int> bank: 0;
+    in-out property <int> selected-slot: -1;
+    out property <[int]> grid-slots: [0, 4, 1, 5, 2, 6, 3, 7];
+    out property <int> banks: 8;
+    out property <int> pads-per-bank: 8;
+    out property <float> gain-min: -60;
+    out property <float> gain-max: 0;
+    in-out property <PadConfirm> confirm: PadConfirm.none;
+    in-out property <int> confirm-index: -1;
+    in-out property <int> confirm-kind: 0;
+    in property <bool> can-browse: false;
+    in property <int> transfer-pad: -1;
+    in property <int> transfer-stage: 0;
+    in property <string> transfer-detail;
+    in property <bool> transfer-busy: false;
+    in property <int> wave-pad: -1;
+    in property <string> wave-file;
+    in property <int> wave-state: 0;
+    in property <string> wave-detail;
+    in property <string> wave-path;
+    in property <float> wave-columns: 1;
+    in property <float> wave-duration: 0;
+    in property <int> fetch-pad: -1;
+    in property <int> fetch-stage: 0;
+    in property <string> fetch-detail;
+    in property <int> preview-pad: -1;
+    in property <string> preview-error;
+    in property <float> wave-speed: 1;
+    in property <bool> wave-keep-pitch: true;
+    out property <float> speed-min: 0.5;
+    out property <float> speed-max: 2;
+    out property <float> speed-step: 0.05;
+
+    callback select-bank(int);
+    callback press(int);
+    callback rename(int, string);
+    callback set-colour(int, int);
+    callback set-play-mode(int, int);
+    callback set-loop(int, bool);
+    callback set-replay(int, bool);
+    callback set-gain(int, float);
+    callback set-envelope(int, int, float);
+    callback set-trigger(int, int, int);
+    callback create(int, int);
+    callback clear(int);
+    callback browse(int, string);
+    callback assign-path(int, string, string);
+    callback cancel-transfer();
+    callback inspect(int, string);
+    callback fetch-waveform(int);
+    callback commit-envelope(int, float, float, float, float);
+    callback commit-position(int, int, string, float);
+    callback preview(int, float, float, float, float, float, bool);
+    callback apply-speed(int, float, bool);
+    pure callback position-text(float, float) -> string;
+    pure callback speed-text(float) -> string;
+
+    public pure function fetch-text(stage: int) -> string {
+        if stage == 1 || stage == 2 { return @tr("Entering transfer mode…"); }
+        if stage == 3 { return @tr("Waiting for the console's storage…"); }
+        if stage == 4 { return @tr("Reading the sound file from the console…"); }
+        if stage == 5 { return @tr("Leaving transfer mode…"); }
+        if stage == 6 { return @tr("Done"); }
+        if stage == 7 { return @tr("Could not load the waveform"); }
+        if stage == 8 { return @tr("Cancelled"); }
+        return "";
+    }
+
+    public pure function stage-text(stage: int) -> string {
+        if stage == 1 { return @tr("Preparing the sound file…"); }
+        if stage == 2 { return @tr("Entering transfer mode…"); }
+        if stage == 3 { return @tr("Waiting for the console's storage…"); }
+        if stage == 4 { return @tr("Copying…"); }
+        if stage == 5 { return @tr("Leaving transfer mode…"); }
+        if stage == 6 { return @tr("Done"); }
+        if stage == 7 { return @tr("Failed"); }
+        if stage == 8 { return @tr("Cancelled"); }
+        return "";
+    }
+
+    public pure function kind-name(kind: int) -> string {
+        if kind == 0 { return @tr("No type"); }
+        if kind == 1 { return @tr("Sound"); }
+        if kind == 2 { return @tr("Effect"); }
+        if kind == 3 { return @tr("Mixer"); }
+        if kind == 4 { return @tr("Trigger"); }
+        if kind == 6 { return @tr("Video"); }
+        return @tr("Type {}", kind);
+    }
+
+    public pure function play-mode-name(mode: int) -> string {
+        if mode == 0 { return @tr("One shot"); }
+        if mode == 1 { return @tr("Toggle"); }
+        if mode == 2 { return @tr("Hold"); }
+        return @tr("Mode {}", mode);
+    }
+}
+
+component Choice inherits Rectangle {
+    in property <string> text;
+    in property <bool> selected;
+    in property <bool> enabled: true;
+    callback clicked;
+    height: 30px;
+    min-width: 40px;
+    border-radius: 4px;
+    background: root.selected ? Theme.hover : touch.has-hover && root.enabled ? Theme.raised : transparent;
+    border-width: 1px;
+    border-color: root.selected ? Theme.secondary : Theme.line;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-checked: root.selected;
+    accessible-action-default => { if root.enabled { root.clicked(); } }
+    Text {
+        text: root.text;
+        color: !root.enabled ? Theme.faint : root.selected ? Theme.text : Theme.secondary;
+        font-size: 13px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component Toggle inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    callback toggled(bool);
+    height: 30px;
+    accessible-role: checkbox;
+    accessible-label: root.text;
+    accessible-checked: root.on;
+    accessible-action-default => { root.toggled(!root.on); }
+    HorizontalLayout {
+        spacing: 8px;
+        Rectangle {
+            width: 32px;
+            Rectangle {
+                width: 32px;
+                height: 18px;
+                border-radius: 9px;
+                background: root.on ? Theme.secondary : Theme.raised;
+                border-width: 1px;
+                border-color: Theme.line;
+                Rectangle {
+                    width: 12px;
+                    height: 12px;
+                    border-radius: 6px;
+                    x: root.on ? parent.width - self.width - 3px : 3px;
+                    background: root.on ? Theme.window : Theme.faint;
+                    animate x { duration: 120ms; }
+                }
+            }
+        }
+        Text {
+            text: root.text;
+            color: Theme.text;
+            font-size: 13px;
+            vertical-alignment: center;
+        }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(!root.on); }
+    }
+}
+
+component ValueSlider inherits HorizontalLayout {
+    in property <string> label;
+    in property <float> source;
+    in property <float> minimum: 0;
+    in property <float> maximum: 1;
+    in property <float> step: 1;
+    in property <string> display;
+    callback committed(float);
+    spacing: 12px;
+    changed source => { slider.value = root.source; }
+    init => { slider.value = root.source; }
+    Text {
+        width: 96px;
+        text: root.label;
+        color: Theme.secondary;
+        font-size: 13px;
+        vertical-alignment: center;
+    }
+    slider := Slider {
+        minimum: root.minimum;
+        maximum: root.maximum;
+        step: root.step;
+        accessible-label: root.label;
+        changed(v) => { root.committed(v); }
+    }
+    Text {
+        width: 72px;
+        text: root.display;
+        color: Theme.text;
+        font-size: 13px;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
+}
+
+component NumberField inherits VerticalLayout {
+    in property <string> label;
+    in property <int> source;
+    in property <int> minimum: 0;
+    in property <int> maximum: 127;
+    callback committed(int);
+    spacing: 4px;
+    changed source => { box.value = root.source; }
+    init => { box.value = root.source; }
+    Text {
+        text: root.label;
+        color: Theme.secondary;
+        font-size: 12px;
+    }
+    box := SpinBox {
+        minimum: root.minimum;
+        maximum: root.maximum;
+        accessible-label: root.label;
+        edited(v) => { root.committed(v); }
+    }
+}
+
+component SectionTitle inherits Text {
+    color: Theme.faint;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+}
+
+component PadTile inherits Rectangle {
+    in property <PadInfo> pad;
+    in property <int> slot;
+    in property <bool> selected;
+    callback clicked;
+    callback play;
+    border-radius: 6px;
+    background: root.pad.present && root.pad.active ? root.pad.colour.with-alpha(0.16) : touch.has-hover ? Theme.hover : Theme.raised;
+    border-width: root.selected ? 2px : 1px;
+    border-color: root.selected ? Theme.text : root.pad.present && root.pad.active ? root.pad.colour : Theme.line;
+    accessible-role: button;
+    accessible-label: @tr("Pad {}", root.slot + 1);
+    accessible-description: root.pad.present ? root.pad.name : @tr("Empty");
+    accessible-checked: root.selected;
+    accessible-action-default => { root.clicked(); }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    if root.pad.present: Rectangle {
+        x: 0;
+        width: 6px;
+        height: parent.height;
+        border-top-left-radius: 6px;
+        border-bottom-left-radius: 6px;
+        background: root.pad.colour;
+    }
+    Text {
+        x: 16px;
+        y: 10px;
+        text: root.slot + 1;
+        color: Theme.faint;
+        font-size: 12px;
+        font-weight: 700;
+    }
+    if root.pad.present: Text {
+        x: 16px;
+        y: 30px;
+        width: parent.width - 64px;
+        text: root.pad.name == "" ? @tr("Untitled") : root.pad.name;
+        color: root.pad.name == "" ? Theme.secondary : Theme.text;
+        font-size: 15px;
+        font-weight: 600;
+        overflow: elide;
+    }
+    if root.pad.present: Text {
+        x: 16px;
+        y: 52px;
+        width: parent.width - 64px;
+        text: root.pad.kind == 1 ? PadsPage.kind-name(root.pad.kind) + " · " + PadsPage.play-mode-name(root.pad.play-mode) + (root.pad.looped ? " · " + @tr("Loop") : "") : PadsPage.kind-name(root.pad.kind);
+        color: Theme.secondary;
+        font-size: 12px;
+        overflow: elide;
+    }
+    if !root.pad.present: Text {
+        x: 16px;
+        y: 30px;
+        text: @tr("Empty");
+        color: Theme.faint;
+        font-size: 14px;
+    }
+    if root.pad.present: Rectangle {
+        x: parent.width - self.width - 10px;
+        y: (parent.height - self.height) / 2;
+        width: 36px;
+        height: 36px;
+        border-radius: 18px;
+        background: play-touch.has-hover ? Theme.hover : Theme.panel;
+        border-width: 1px;
+        border-color: root.pad.active ? root.pad.colour : Theme.line;
+        accessible-role: button;
+        accessible-label: root.pad.active ? @tr("Stop pad {}", root.slot + 1) : @tr("Play pad {}", root.slot + 1);
+        accessible-action-default => { root.play(); }
+        if !root.pad.active: Path {
+            width: 12px;
+            height: 14px;
+            x: 13px;
+            y: 11px;
+            fill: Theme.text;
+            commands: "M 0 0 L 12 7 L 0 14 Z";
+        }
+        if root.pad.active: Rectangle {
+            width: 12px;
+            height: 12px;
+            background: Theme.text;
+        }
+        play-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.play(); }
+        }
+    }
+    if root.pad.present && root.pad.active: Rectangle {
+        x: 6px;
+        y: parent.height - 4px;
+        height: 3px;
+        width: (parent.width - 12px) * clamp(root.pad.progress, 0, 1);
+        background: root.pad.colour;
+    }
+}
+
+component Dialog inherits Rectangle {
+    in property <string> title;
+    in property <string> message;
+    in property <string> confirm-text;
+    callback accepted;
+    callback cancelled;
+    background: #000000a0;
+    TouchArea { }
+    Rectangle {
+        width: min(440px, parent.width - 48px);
+        height: box.preferred-height;
+        background: Theme.panel;
+        border-radius: 8px;
+        border-width: 1px;
+        border-color: Theme.line;
+        box := VerticalLayout {
+            padding: 24px;
+            spacing: 14px;
+            Text {
+                text: root.title;
+                color: Theme.text;
+                font-size: 17px;
+                font-weight: 700;
+            }
+            Text {
+                text: root.message;
+                color: Theme.secondary;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 8px;
+                Choice {
+                    width: 96px;
+                    text: @tr("Cancel");
+                    clicked => { root.cancelled(); }
+                }
+                Choice {
+                    width: 120px;
+                    text: root.confirm-text;
+                    accessible-label: @tr("Confirm");
+                    selected: true;
+                    clicked => { root.accepted(); }
+                }
+            }
+        }
+    }
+}
+
+component SoundFile inherits VerticalLayout {
+    in property <int> index;
+    in property <string> typed-name;
+    property <bool> mine: PadsPage.transfer-pad == root.index && PadsPage.transfer-stage > 0;
+    spacing: 8px;
+    if PadsPage.can-browse: HorizontalLayout {
+        spacing: 8px;
+        alignment: start;
+        Choice {
+            width: 168px;
+            text: @tr("Assign sound file…");
+            enabled: !PadsPage.transfer-busy;
+            clicked => { PadsPage.browse(root.index, root.typed-name); }
+        }
+    }
+    if !PadsPage.can-browse: HorizontalLayout {
+        spacing: 8px;
+        path-edit := LineEdit {
+            accessible-label: @tr("Sound file path");
+            placeholder-text: @tr("Path of a sound file on this computer");
+            accepted(text) => {
+                if !PadsPage.transfer-busy && text != "" { PadsPage.assign-path(root.index, root.typed-name, text); }
+            }
+        }
+        Choice {
+            width: 88px;
+            text: @tr("Assign");
+            accessible-label: @tr("Assign sound file");
+            enabled: !PadsPage.transfer-busy && path-edit.text != "";
+            clicked => { PadsPage.assign-path(root.index, root.typed-name, path-edit.text); }
+        }
+    }
+    if root.mine: HorizontalLayout {
+        spacing: 8px;
+        Text {
+            text: PadsPage.stage-text(PadsPage.transfer-stage) + (PadsPage.transfer-detail != "" ? ": " + PadsPage.transfer-detail : "");
+            color: PadsPage.transfer-stage == 7 ? Theme.mute : PadsPage.transfer-stage == 6 ? Theme.live : Theme.secondary;
+            font-size: 12px;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            accessible-role: text;
+            accessible-label: @tr("Transfer status");
+        }
+        if PadsPage.transfer-busy && PadsPage.transfer-stage <= 3: Choice {
+            width: 80px;
+            text: @tr("Cancel");
+            accessible-label: @tr("Cancel transfer");
+            clicked => { PadsPage.cancel-transfer(); }
+        }
+    }
+    if !root.mine || PadsPage.transfer-busy: Text {
+        text: @tr("The console's controls are paused while a file is sent to it.");
+        color: Theme.faint;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+}
+
+component PositionField inherits VerticalLayout {
+    in property <string> label;
+    in property <string> field-label;
+    in property <string> shown;
+    callback committed(string);
+    spacing: 4px;
+    horizontal-stretch: 1;
+    changed shown => { edit.text = root.shown; }
+    init => { edit.text = root.shown; }
+    Text {
+        text: root.label;
+        color: Theme.secondary;
+        font-size: 12px;
+        overflow: elide;
+    }
+    edit := LineEdit {
+        min-width: 84px;
+        accessible-label: root.field-label;
+        accepted(text) => {
+            root.committed(text);
+            edit.text = root.shown;
+        }
+    }
+}
+
+component TrimEditor inherits VerticalLayout {
+    in property <PadInfo> pad;
+    property <int> index: root.pad.index;
+    property <string> key: root.pad.index + "|" + root.pad.file-path;
+    property <bool> mine: PadsPage.wave-pad == root.index && PadsPage.wave-file == root.pad.file-path;
+    property <bool> ready: root.mine && PadsPage.wave-state == 2;
+    property <bool> loading: root.mine && PadsPage.wave-state == 1;
+    property <float> duration: root.ready ? PadsPage.wave-duration : 0;
+    property <bool> fetching: PadsPage.fetch-pad == root.index && PadsPage.fetch-stage > 0 && PadsPage.fetch-stage < 6;
+    property <bool> fetch-ended: PadsPage.fetch-pad == root.index && PadsPage.fetch-stage >= 6;
+    property <float> s: clamp(root.pad.env-start, 0, 1);
+    property <float> fi: clamp(root.pad.env-fade-in, root.s, 1);
+    property <float> fo: clamp(root.pad.env-fade-out, root.fi, 1);
+    property <float> e: clamp(root.pad.env-stop, root.fo, 1);
+    property <int> grab: -1;
+    property <bool> dragged: false;
+    property <float> src-start: root.pad.env-start;
+    property <float> src-fade-in: root.pad.env-fade-in;
+    property <float> src-fade-out: root.pad.env-fade-out;
+    property <float> src-stop: root.pad.env-stop;
+    property <float> speed: 1;
+    property <bool> keep-pitch: true;
+    property <float> applied-speed: root.mine ? PadsPage.wave-speed : 1;
+    property <bool> applied-keep-pitch: root.mine ? PadsPage.wave-keep-pitch : true;
+    property <bool> speed-changed: abs(root.speed - root.applied-speed) > 0.001 || (abs(root.speed - 1) > 0.001 && root.keep-pitch != root.applied-keep-pitch);
+    property <float> speed-duration: root.duration * root.applied-speed / max(root.speed, 0.01);
+    changed applied-speed => { root.sync-speed(); }
+    changed applied-keep-pitch => { root.sync-speed(); }
+    changed src-start => { if root.grab < 0 { root.reset(); } }
+    changed src-fade-in => { if root.grab < 0 { root.reset(); } }
+    changed src-fade-out => { if root.grab < 0 { root.reset(); } }
+    changed src-stop => { if root.grab < 0 { root.reset(); } }
+    changed key => {
+        root.grab = -1;
+        root.reset();
+        PadsPage.inspect(root.pad.index, root.pad.file-path);
+        root.sync-speed();
+    }
+    init => {
+        PadsPage.inspect(root.pad.index, root.pad.file-path);
+        root.sync-speed();
+    }
+    spacing: 10px;
+
+    function sync-speed() {
+        root.speed = root.applied-speed;
+        root.keep-pitch = root.applied-keep-pitch;
+    }
+
+    function reset() {
+        root.s = clamp(root.pad.env-start, 0, 1);
+        root.fi = clamp(root.pad.env-fade-in, root.s, 1);
+        root.fo = clamp(root.pad.env-fade-out, root.fi, 1);
+        root.e = clamp(root.pad.env-stop, root.fo, 1);
+    }
+
+    function pick(x: float, top: bool) -> int {
+        if top {
+            if abs(x - root.fi) < abs(x - root.fo) { return 1; }
+            if abs(x - root.fo) < abs(x - root.fi) { return 2; }
+            return x < root.fi ? 1 : x > root.fo ? 2 : x < 0.5 ? 1 : 2;
+        }
+        if abs(x - root.s) < abs(x - root.e) { return 0; }
+        if abs(x - root.e) < abs(x - root.s) { return 3; }
+        return x < root.s ? 0 : x > root.e ? 3 : x < 0.5 ? 0 : 3;
+    }
+
+    function drag(point: int, value: float) {
+        if point == 0 {
+            root.s = value;
+            root.fi = max(root.fi, value);
+            root.fo = max(root.fo, value);
+            root.e = max(root.e, value);
+        } else if point == 1 {
+            root.fi = value;
+            root.s = min(root.s, value);
+            root.fo = max(root.fo, value);
+            root.e = max(root.e, value);
+        } else if point == 2 {
+            root.fo = value;
+            root.s = min(root.s, value);
+            root.fi = min(root.fi, value);
+            root.e = max(root.e, value);
+        } else if point == 3 {
+            root.e = value;
+            root.s = min(root.s, value);
+            root.fi = min(root.fi, value);
+            root.fo = min(root.fo, value);
+        }
+    }
+
+    SectionTitle { text: @tr("TRIM AND FADES"); }
+    Text {
+        text: root.ready
+            ? @tr("File length {} · plays {} ({} to {})", PadsPage.position-text(1, root.duration), PadsPage.position-text(root.e - root.s, root.duration), PadsPage.position-text(root.s, root.duration), PadsPage.position-text(root.e, root.duration))
+            : @tr("Length unknown: positions are shown as a percentage of the file.");
+        color: root.ready ? Theme.secondary : Theme.warning;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+    if !root.ready && !root.loading: VerticalLayout {
+        spacing: 8px;
+        if root.mine && PadsPage.wave-state == 3: Text {
+            text: @tr("The sound file could not be read: {}", PadsPage.wave-detail);
+            color: Theme.mute;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+        Text {
+            text: @tr("To see the waveform and times in seconds, OpenCaster needs a copy of the sound. Sounds sent from this computer are known; others can be read from the console.");
+            color: Theme.faint;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+        if !root.fetching: HorizontalLayout {
+            alignment: start;
+            Choice {
+                width: 220px;
+                text: @tr("Load waveform from console");
+                enabled: !PadsPage.transfer-busy && root.pad.file-path != "";
+                clicked => { PadsPage.fetch-waveform(root.index); }
+            }
+        }
+        if root.fetching || root.fetch-ended: HorizontalLayout {
+            spacing: 8px;
+            Text {
+                text: PadsPage.fetch-text(PadsPage.fetch-stage) + (PadsPage.fetch-detail != "" ? ": " + PadsPage.fetch-detail : "");
+                color: PadsPage.fetch-stage == 7 ? Theme.mute : Theme.secondary;
+                font-size: 12px;
+                wrap: word-wrap;
+                vertical-alignment: center;
+                accessible-role: text;
+                accessible-label: @tr("Waveform download status");
+            }
+            if root.fetching && PadsPage.fetch-stage <= 3: Choice {
+                width: 80px;
+                text: @tr("Cancel");
+                accessible-label: @tr("Cancel waveform download");
+                clicked => { PadsPage.cancel-transfer(); }
+            }
+        }
+        Text {
+            text: @tr("The console's controls pause for a few seconds while its storage is read. Nothing on the console is changed.");
+            color: Theme.faint;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+    }
+    wave := Rectangle {
+        height: 128px;
+        background: Theme.window;
+        border-radius: 4px;
+        border-width: 1px;
+        border-color: Theme.line;
+        clip: true;
+        accessible-role: image;
+        accessible-label: @tr("Waveform");
+        accessible-description: @tr("Drag the markers: start and stop at the bottom, fade in and fade out at the top.");
+        if !root.ready: Rectangle {
+            y: parent.height / 2;
+            height: 1px;
+            background: Theme.line;
+        }
+        if root.ready: Path {
+            width: parent.width;
+            height: parent.height;
+            viewbox-width: PadsPage.wave-columns;
+            viewbox-height: 200;
+            fit: fill;
+            commands: PadsPage.wave-path;
+            fill: Theme.accent;
+        }
+        if !root.ready: Text {
+            text: root.loading ? @tr("Reading the sound file…") : @tr("No waveform");
+            color: Theme.faint;
+            font-size: 12px;
+        }
+        Rectangle {
+            x: 0;
+            width: root.s * parent.width;
+            background: #000000b0;
+        }
+        Rectangle {
+            x: root.e * parent.width;
+            width: parent.width - self.x;
+            background: #000000b0;
+        }
+        Path {
+            width: parent.width;
+            height: parent.height;
+            viewbox-width: 1000;
+            viewbox-height: 100;
+            fit: fill;
+            stroke: Theme.text;
+            stroke-width: 1.5px;
+            MoveTo {
+                x: root.s * 1000;
+                y: 100;
+            }
+            LineTo {
+                x: root.fi * 1000;
+                y: 3;
+            }
+            LineTo {
+                x: root.fo * 1000;
+                y: 3;
+            }
+            LineTo {
+                x: root.e * 1000;
+                y: 100;
+            }
+        }
+        Rectangle {
+            x: root.s * parent.width - 1px;
+            width: 2px;
+            background: Theme.live;
+        }
+        Rectangle {
+            x: root.s * parent.width;
+            y: parent.height - self.height;
+            width: 12px;
+            height: 18px;
+            background: Theme.live;
+        }
+        Rectangle {
+            x: root.e * parent.width - 1px;
+            width: 2px;
+            background: Theme.mute;
+        }
+        Rectangle {
+            x: root.e * parent.width - self.width;
+            y: parent.height - self.height;
+            width: 12px;
+            height: 18px;
+            background: Theme.mute;
+        }
+        Rectangle {
+            x: root.fi * parent.width - self.width / 2;
+            y: 0;
+            width: 12px;
+            height: 12px;
+            border-radius: 6px;
+            background: Theme.text;
+        }
+        Rectangle {
+            x: root.fo * parent.width - self.width / 2;
+            y: 0;
+            width: 12px;
+            height: 12px;
+            border-radius: 6px;
+            background: Theme.text;
+        }
+        touch := TouchArea {
+            mouse-cursor: ew-resize;
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                    root.grab = root.pick(self.pressed-x / self.width, self.pressed-y < self.height / 2);
+                    root.dragged = false;
+                } else if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
+                    if root.grab >= 0 && root.dragged {
+                        PadsPage.commit-envelope(root.index, root.s, root.fi, root.fo, root.e);
+                    }
+                    root.grab = -1;
+                    root.dragged = false;
+                }
+            }
+            moved => {
+                if root.grab >= 0 {
+                    root.drag(root.grab, clamp(self.mouse-x / self.width, 0, 1));
+                    root.dragged = true;
+                }
+            }
+        }
+    }
+    Rectangle {
+        height: 16px;
+        Text {
+            x: 0;
+            width: 80px;
+            text: PadsPage.position-text(0, root.duration);
+            color: Theme.faint;
+            font-size: 11px;
+        }
+        Text {
+            x: parent.width - self.width;
+            width: 80px;
+            text: PadsPage.position-text(1, root.duration);
+            color: Theme.faint;
+            font-size: 11px;
+            horizontal-alignment: right;
+        }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        PositionField {
+            label: @tr("Start");
+            field-label: @tr("Start position");
+            shown: PadsPage.position-text(root.s, root.duration);
+            committed(text) => { PadsPage.commit-position(root.index, 0, text, root.duration); }
+        }
+        PositionField {
+            label: @tr("Fade in until");
+            field-label: @tr("Fade-in end");
+            shown: PadsPage.position-text(root.fi, root.duration);
+            committed(text) => { PadsPage.commit-position(root.index, 1, text, root.duration); }
+        }
+        PositionField {
+            label: @tr("Fade out from");
+            field-label: @tr("Fade-out start");
+            shown: PadsPage.position-text(root.fo, root.duration);
+            committed(text) => { PadsPage.commit-position(root.index, 2, text, root.duration); }
+        }
+        PositionField {
+            label: @tr("Stop");
+            field-label: @tr("Stop position");
+            shown: PadsPage.position-text(root.e, root.duration);
+            committed(text) => { PadsPage.commit-position(root.index, 3, text, root.duration); }
+        }
+    }
+    ValueSlider {
+        label: @tr("Speed");
+        source: root.speed;
+        minimum: PadsPage.speed-min;
+        maximum: PadsPage.speed-max;
+        step: PadsPage.speed-step;
+        display: PadsPage.speed-text(root.speed);
+        committed(v) => { root.speed = clamp(round(v / PadsPage.speed-step) * PadsPage.speed-step, PadsPage.speed-min, PadsPage.speed-max); }
+    }
+    HorizontalLayout {
+        spacing: 16px;
+        alignment: start;
+        Toggle {
+            text: @tr("Keep pitch");
+            on: root.keep-pitch;
+            toggled(v) => { root.keep-pitch = v; }
+        }
+        Choice {
+            width: 120px;
+            text: @tr("Apply speed");
+            enabled: root.ready && !PadsPage.transfer-busy && root.speed-changed;
+            clicked => { PadsPage.apply-speed(root.index, root.speed, root.keep-pitch); }
+        }
+    }
+    Text {
+        text: !root.ready
+            ? @tr("Changing the speed needs a copy of the sound on this computer: use \"Load waveform from console\" first.")
+            : root.speed-changed
+            ? @tr("Plays {} at {} once applied. The sound is rendered again on this computer from the original and sent to the pad.", PadsPage.position-text(root.e - root.s, root.speed-duration), PadsPage.speed-text(root.speed))
+            : @tr("Plays {} at {}.", PadsPage.position-text(root.e - root.s, root.speed-duration), PadsPage.speed-text(root.speed));
+        color: root.ready ? Theme.secondary : Theme.faint;
+        font-size: 12px;
+        wrap: word-wrap;
+        accessible-role: text;
+        accessible-label: @tr("Speed result");
+        accessible-value: self.text;
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: start;
+        Choice {
+            width: 128px;
+            text: PadsPage.preview-pad == root.index ? @tr("Stop preview") : @tr("Preview");
+            accessible-label: @tr("Preview on this computer");
+            enabled: root.ready || PadsPage.preview-pad == root.index;
+            clicked => { PadsPage.preview(root.index, root.s, root.fi, root.fo, root.e, root.speed, root.keep-pitch); }
+        }
+        Choice {
+            width: 140px;
+            text: root.pad.active ? @tr("Stop on console") : @tr("Play on console");
+            clicked => { PadsPage.press(root.index); }
+        }
+    }
+    if PadsPage.preview-error != "": Text {
+        text: PadsPage.preview-error;
+        color: Theme.mute;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+}
+
+component PadDetail inherits VerticalLayout {
+    in property <PadInfo> pad;
+    in property <int> slot;
+    spacing: 14px;
+    property <string> source-name: root.pad.name;
+    property <int> source-index: root.pad.index;
+    changed source-name => { name-edit.text = root.source-name; }
+    changed source-index => { name-edit.text = root.source-name; }
+    init => { name-edit.text = root.source-name; }
+
+    HorizontalLayout {
+        spacing: 12px;
+        Rectangle {
+            width: 14px;
+            Rectangle {
+                width: 14px;
+                height: 14px;
+                border-radius: 3px;
+                background: root.pad.colour;
+            }
+        }
+        VerticalLayout {
+            Text {
+                text: @tr("Bank {} · Pad {}", PadsPage.bank + 1, root.slot + 1);
+                color: Theme.faint;
+                font-size: 12px;
+            }
+            Text {
+                text: PadsPage.kind-name(root.pad.kind) + (root.pad.file-name != "" ? " · " + root.pad.file-name : "");
+                color: Theme.secondary;
+                font-size: 13px;
+                overflow: elide;
+            }
+        }
+        Choice {
+            width: 80px;
+            text: root.pad.active ? @tr("Stop") : @tr("Play");
+            clicked => { PadsPage.press(root.pad.index); }
+        }
+        Choice {
+            width: 88px;
+            text: @tr("Clear pad");
+            clicked => {
+                PadsPage.confirm-index = root.pad.index;
+                PadsPage.confirm = PadConfirm.clear;
+            }
+        }
+    }
+
+    SectionTitle { text: @tr("NAME"); }
+    name-edit := LineEdit {
+        accessible-label: @tr("Pad name");
+        placeholder-text: @tr("Untitled");
+        accepted(text) => { PadsPage.rename(root.pad.index, text); }
+    }
+
+    SectionTitle { text: @tr("COLOUR"); }
+    HorizontalLayout {
+        spacing: 6px;
+        alignment: start;
+        for c[i] in PadsPage.palette: Rectangle {
+            width: 26px;
+            height: 26px;
+            border-radius: 4px;
+            background: c;
+            border-width: root.pad.colour-index == i ? 2px : 0px;
+            border-color: Theme.text;
+            accessible-role: button;
+            accessible-label: @tr("Colour {}", i + 1);
+            accessible-checked: root.pad.colour-index == i;
+            accessible-action-default => { PadsPage.set-colour(root.pad.index, i); }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { PadsPage.set-colour(root.pad.index, i); }
+            }
+        }
+    }
+
+    if root.pad.kind == 1: VerticalLayout {
+        spacing: 14px;
+        SectionTitle { text: @tr("PLAYBACK"); }
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            for mode in [0, 1, 2]: Choice {
+                width: 96px;
+                text: PadsPage.play-mode-name(mode);
+                selected: root.pad.play-mode == mode;
+                clicked => { PadsPage.set-play-mode(root.pad.index, mode); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 24px;
+            alignment: start;
+            Toggle {
+                text: @tr("Loop");
+                on: root.pad.looped;
+                toggled(v) => { PadsPage.set-loop(root.pad.index, v); }
+            }
+            Toggle {
+                text: @tr("Replay");
+                on: root.pad.replay;
+                toggled(v) => { PadsPage.set-replay(root.pad.index, v); }
+            }
+        }
+        ValueSlider {
+            label: @tr("Gain");
+            source: root.pad.gain;
+            minimum: PadsPage.gain-min;
+            maximum: PadsPage.gain-max;
+            display: (round(root.pad.gain * 10) / 10) + " dB";
+            committed(v) => { PadsPage.set-gain(root.pad.index, round(v * 10) / 10); }
+        }
+
+        TrimEditor { pad: root.pad; }
+        SectionTitle { text: @tr("SOUND FILE"); }
+        Text {
+            text: root.pad.file-name == "" ? @tr("No sound file yet.") : @tr("File: {}", root.pad.file-name);
+            color: Theme.faint;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+        SoundFile {
+            index: root.pad.index;
+            typed-name: name-edit.text;
+        }
+    }
+
+    SectionTitle { text: @tr("MIDI TRIGGER"); }
+    Toggle {
+        text: @tr("Custom MIDI message");
+        on: root.pad.trigger-custom;
+        toggled(v) => { PadsPage.set-trigger(root.pad.index, 3, v ? 1 : 0); }
+    }
+    HorizontalLayout {
+        spacing: 10px;
+        NumberField {
+            label: @tr("Channel");
+            source: root.pad.trigger-channel;
+            minimum: 1;
+            maximum: 16;
+            committed(v) => { PadsPage.set-trigger(root.pad.index, 5, v); }
+        }
+        NumberField {
+            label: @tr("Note / CC");
+            source: root.pad.trigger-control;
+            committed(v) => { PadsPage.set-trigger(root.pad.index, 4, v); }
+        }
+    }
+    HorizontalLayout {
+        spacing: 10px;
+        NumberField {
+            label: @tr("On value");
+            source: root.pad.trigger-on;
+            committed(v) => { PadsPage.set-trigger(root.pad.index, 6, v); }
+        }
+        NumberField {
+            label: @tr("Off value");
+            source: root.pad.trigger-off;
+            committed(v) => { PadsPage.set-trigger(root.pad.index, 7, v); }
+        }
+    }
+    HorizontalLayout {
+        spacing: 10px;
+        NumberField {
+            label: @tr("Message type");
+            source: root.pad.trigger-type;
+            maximum: 15;
+            committed(v) => { PadsPage.set-trigger(root.pad.index, 2, v); }
+        }
+        NumberField {
+            label: @tr("Trigger mode");
+            source: root.pad.trigger-mode;
+            maximum: 15;
+            committed(v) => { PadsPage.set-trigger(root.pad.index, 0, v); }
+        }
+    }
+    HorizontalLayout {
+        spacing: 10px;
+        NumberField {
+            label: @tr("Send");
+            source: root.pad.trigger-send;
+            maximum: 15;
+            committed(v) => { PadsPage.set-trigger(root.pad.index, 1, v); }
+        }
+        Rectangle { }
+    }
+}
+
+component EmptyDetail inherits VerticalLayout {
+    in property <PadInfo> pad;
+    in property <int> index;
+    in property <int> slot;
+    spacing: 14px;
+    alignment: start;
+    Text {
+        text: @tr("Bank {} · Pad {}", PadsPage.bank + 1, root.slot + 1);
+        color: Theme.faint;
+        font-size: 12px;
+    }
+    Text {
+        text: root.pad.present ? @tr("This pad has no type yet.") : @tr("This pad is empty.");
+        color: Theme.text;
+        font-size: 15px;
+    }
+    SectionTitle { text: @tr("CREATE A PAD"); }
+    HorizontalLayout {
+        spacing: 6px;
+        alignment: start;
+        for kind in [1, 2, 3, 4]: Choice {
+            width: 96px;
+            text: PadsPage.kind-name(kind);
+            accessible-label: @tr("Create {} pad", PadsPage.kind-name(kind));
+            clicked => {
+                PadsPage.confirm-index = root.index;
+                PadsPage.confirm-kind = kind;
+                PadsPage.confirm = PadConfirm.create;
+            }
+        }
+    }
+    SectionTitle { text: @tr("OR SEND A SOUND FILE"); }
+    SoundFile {
+        index: root.index;
+        typed-name: "";
+    }
+    if root.pad.present: HorizontalLayout {
+        alignment: start;
+        Choice {
+            width: 96px;
+            text: @tr("Clear pad");
+            clicked => {
+                PadsPage.confirm-index = root.index;
+                PadsPage.confirm = PadConfirm.clear;
+            }
+        }
+    }
+}
+
+export component PadsView inherits Rectangle {
+    property <int> selected-index: PadsPage.selected-slot < 0 ? -1 : PadsPage.bank * PadsPage.pads-per-bank + PadsPage.selected-slot;
+    property <PadInfo> selected-pad: PadsPage.pads[max(0, root.selected-index)];
+    property <PadInfo> confirm-pad: PadsPage.pads[max(0, PadsPage.confirm-index)];
+    property <int> confirm-slot: mod(max(0, PadsPage.confirm-index), PadsPage.pads-per-bank);
+    property <int> confirm-bank: floor(max(0, PadsPage.confirm-index) / PadsPage.pads-per-bank);
+
+    VerticalLayout {
+        padding: 32px;
+        spacing: 20px;
+        HorizontalLayout {
+            spacing: 16px;
+            Text {
+                text: @tr("Pads");
+                color: Theme.text;
+                font-size: 24px;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+            Rectangle { }
+            Text {
+                text: @tr("Bank");
+                color: Theme.faint;
+                font-size: 12px;
+                vertical-alignment: center;
+            }
+            HorizontalLayout {
+                spacing: 4px;
+                for b in PadsPage.banks: Choice {
+                    width: 36px;
+                    text: b + 1;
+                    accessible-label: @tr("Bank {}", b + 1);
+                    selected: PadsPage.bank == b;
+                    clicked => {
+                        PadsPage.bank = b;
+                        PadsPage.select-bank(b);
+                    }
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 24px;
+            VerticalLayout {
+                min-width: 250px;
+                max-width: 340px;
+                horizontal-stretch: 0.6;
+                spacing: 10px;
+                for row in PadsPage.grid-slots.length / 2: HorizontalLayout {
+                    spacing: 10px;
+                    for col in 2: PadTile {
+                        property <int> grid-slot: PadsPage.grid-slots[row * 2 + col];
+                        property <int> global-index: PadsPage.bank * PadsPage.pads-per-bank + self.grid-slot;
+                        min-height: 84px;
+                        slot: self.grid-slot;
+                        pad: PadsPage.pads[self.global-index];
+                        selected: PadsPage.selected-slot == self.grid-slot;
+                        clicked => { PadsPage.selected-slot = self.grid-slot; }
+                        play => { PadsPage.press(self.global-index); }
+                    }
+                }
+            }
+            Rectangle {
+                min-width: 300px;
+                horizontal-stretch: 1;
+                background: Theme.panel;
+                border-radius: 8px;
+                border-width: 1px;
+                border-color: Theme.line;
+                if root.selected-index < 0: Text {
+                    text: PadsPage.pads.length == 0 ? @tr("Waiting for the console's pads.") : @tr("Select a pad to edit it.");
+                    color: Theme.faint;
+                    font-size: 14px;
+                }
+                if root.selected-index >= 0 && root.selected-pad.present && root.selected-pad.kind != 0: detail-scroll := ScrollView {
+                    content-width: detail-scroll.visible-width;
+                    content-height: detail-body.preferred-height;
+                    horizontal-scrollbar-policy: always-off;
+                    detail-body := VerticalLayout {
+                        width: detail-scroll.visible-width;
+                        padding: 20px;
+                        PadDetail {
+                            pad: root.selected-pad;
+                            slot: PadsPage.selected-slot;
+                        }
+                    }
+                }
+                if root.selected-index >= 0 && !(root.selected-pad.present && root.selected-pad.kind != 0): VerticalLayout {
+                    padding: 20px;
+                    EmptyDetail {
+                        pad: root.selected-pad;
+                        index: root.selected-index;
+                        slot: PadsPage.selected-slot;
+                    }
+                }
+            }
+        }
+    }
+
+    if PadsPage.confirm == PadConfirm.create: Dialog {
+        title: @tr("Create a {} pad?", PadsPage.kind-name(PadsPage.confirm-kind));
+        message: root.confirm-pad.present
+            ? @tr("Bank {} · Pad {} is replaced on the console by a new {} pad with default settings.", root.confirm-bank + 1, root.confirm-slot + 1, PadsPage.kind-name(PadsPage.confirm-kind))
+            : @tr("A new {} pad with default settings is created on the console in bank {}, pad {}.", PadsPage.kind-name(PadsPage.confirm-kind), root.confirm-bank + 1, root.confirm-slot + 1);
+        confirm-text: @tr("Create");
+        accepted => {
+            PadsPage.confirm = PadConfirm.none;
+            PadsPage.create(PadsPage.confirm-index, PadsPage.confirm-kind);
+        }
+        cancelled => { PadsPage.confirm = PadConfirm.none; }
+    }
+    if PadsPage.confirm == PadConfirm.clear: Dialog {
+        title: @tr("Clear this pad?");
+        message: @tr("“{}” (bank {}, pad {}) and all its settings are removed from the console. This cannot be undone.", root.confirm-pad.name == "" ? @tr("Untitled") : root.confirm-pad.name, root.confirm-bank + 1, root.confirm-slot + 1);
+        confirm-text: @tr("Clear pad");
+        accepted => {
+            PadsPage.confirm = PadConfirm.none;
+            PadsPage.clear(PadsPage.confirm-index);
+        }
+        cancelled => { PadsPage.confirm = PadConfirm.none; }
+    }
+}

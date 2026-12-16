@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=OpenCaster
+Comment=Companion for RØDECaster Pro II consoles
+Exec=opencaster
+Terminal=false
+Categories=AudioVideo;Audio;Mixer;
+Keywords=RODECaster;RØDECaster;podcast;mixer;console;
+StartupWMClass=opencaster

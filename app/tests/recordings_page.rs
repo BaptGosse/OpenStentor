@@ -1,0 +1,234 @@
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::time::Duration;
+
+use i_slint_backend_testing::{AccessibleRole, ElementHandle};
+use jiff::tz::TimeZone;
+use opencaster_app::backend::Backend;
+use opencaster_app::pages::{EditFn, Editor, recordings as page};
+use opencaster_app::{AppWindow, RecordingsPage};
+use opencaster_device::SimulatedConsole;
+use opencaster_device::recordings;
+use opencaster_protocol::{Change, Node, Value};
+use slint::{ComponentHandle, Model};
+
+type Console = Rc<RefCell<Backend<SimulatedConsole>>>;
+
+fn window() -> AppWindow {
+    i_slint_backend_testing::init_no_event_loop();
+    let ui = AppWindow::new().expect("window");
+    ui.window().set_size(slint::LogicalSize::new(1120.0, 760.0));
+    ui.set_page(7);
+    ui
+}
+
+fn connected() -> (AppWindow, Console) {
+    let ui = window();
+    let backend =
+        Backend::connect(SimulatedConsole::realistic(), None, Duration::from_secs(1)).expect("connect");
+    let backend: Console = Rc::new(RefCell::new(backend));
+    let b = backend.clone();
+    let editor: Editor = Rc::new(move |edit| b.borrow_mut().edit(edit).expect("edit"));
+    page::wire(&ui, editor);
+    refresh(&ui, &backend);
+    (ui, backend)
+}
+
+fn refresh(ui: &AppWindow, backend: &Console) {
+    while backend.borrow_mut().pump(Duration::from_millis(5)).expect("pump") {}
+    page::apply_in(ui, backend.borrow().tree().expect("tree"), &TimeZone::UTC);
+}
+
+fn control(ui: &AppWindow, label: &str) -> ElementHandle {
+    ElementHandle::find_by_accessible_label(ui, label)
+        .find(|e| e.accessible_role() == Some(AccessibleRole::Button))
+        .unwrap_or_else(|| panic!("no button labelled {label}"))
+}
+
+fn enabled(ui: &AppWindow, label: &str) -> bool {
+    control(ui, label).accessible_enabled() == Some(true)
+}
+
+fn shows_text(ui: &AppWindow, text: &str) -> bool {
+    ElementHandle::find_by_accessible_label(ui, text).next().is_some()
+}
+
+fn with(name: &str, props: &[(&str, Value)]) -> Node {
+    let mut n = Node::new(name);
+    for (k, v) in props {
+        n.set(k, v.clone());
+    }
+    n
+}
+
+/// A console without SD card, as read before one was inserted.
+fn no_card() -> Node {
+    let mut root = Node::new("Rodecaster");
+    root.children.push(with("RECBUTTON", &[("recButtonPressed", Value::Int(0))]));
+    root.children.push(with(
+        "RECORDER",
+        &[
+            ("recordState", Value::Int(3)),
+            ("recordTimeMs", Value::Int(0)),
+            ("requestRecordState", Value::Int(255)),
+            ("requestDropMarker", Value::Int(0)),
+            ("recordBytesPerSecond", Value::Int(384_000)),
+        ],
+    ));
+    let mut system = Node::new("SYSTEM");
+    for (state, destination) in
+        [("0|0|0|0|0", true), ("0|0|0|0|0", false), ("5277638656|5241630720|0|1|1", false)]
+    {
+        system.children.push(with(
+            "STORAGEVOLUME",
+            &[
+                ("storageVolumeState", Value::String(state.into())),
+                ("storageVolumeRecDestination", Value::Bool(destination)),
+            ],
+        ));
+    }
+    root.children.push(system);
+    root.children.push(with(
+        "RECORDINGS",
+        &[("recordingTotalCount", Value::Int(0)), ("recordingTotalDuration", Value::Int(0))],
+    ));
+    root
+}
+
+#[test]
+fn the_table_lists_the_recordings() {
+    let (ui, _backend) = connected();
+    let page = ui.global::<RecordingsPage>();
+    assert!(page.get_has_data());
+    let rows = page.get_recordings();
+    assert_eq!(rows.row_count(), 3);
+    let first = rows.row_data(0).expect("row");
+    assert_eq!(first.name, "Recording 1");
+    assert_eq!(first.duration, "00:07");
+    assert_eq!(first.folder, "1 - 27 Oct 2026");
+    assert_eq!(first.date, "27 Oct 2026, 20:55");
+    assert_eq!(rows.row_data(2).expect("row").duration, "52:01");
+    assert_eq!(page.get_totals(), "3 recordings, 1:22:52");
+    assert!(shows_text(&ui, "Recording 3"));
+
+    let volumes = page.get_volumes();
+    assert_eq!(volumes.row_count(), 3);
+    let sd = volumes.row_data(0).expect("sd");
+    assert!(sd.present && sd.destination);
+    assert_eq!(sd.name, "SD card");
+    assert!(!volumes.row_data(1).expect("usb").present);
+    assert_eq!(page.get_destination(), "SD card");
+    assert_eq!(page.get_remaining(), "92 h 42 min left");
+    assert!(shows_text(&ui, "Recording destination"));
+    assert!(shows_text(&ui, "No card"));
+}
+
+#[test]
+fn marker_is_disabled_while_idle() {
+    let (ui, backend) = connected();
+    let page = ui.global::<RecordingsPage>();
+    assert!(!page.get_recording());
+    assert_eq!(page.get_elapsed(), "00:00");
+    assert!(!enabled(&ui, "Marker"));
+    control(&ui, "Marker").invoke_accessible_default_action();
+    assert!(backend.borrow_mut().transport_mut().received.is_empty());
+}
+
+#[test]
+fn the_record_button_drives_the_console() {
+    let (ui, backend) = connected();
+    let page = ui.global::<RecordingsPage>();
+    assert!(enabled(&ui, "Start recording"));
+    control(&ui, "Start recording").invoke_accessible_default_action();
+    let sent = std::mem::take(&mut backend.borrow_mut().transport_mut().received);
+    let press = |v: i32| Change::PropertyChanged {
+        path: vec![2],
+        name: "recButtonPressed".into(),
+        value: Value::Int(v),
+    };
+    assert_eq!(sent, vec![press(1), press(0)]);
+
+    refresh(&ui, &backend);
+    assert!(page.get_recording() && ui.get_recording());
+    assert_eq!(page.get_state_text(), "Recording");
+    assert!(enabled(&ui, "Marker"));
+    backend.borrow_mut().transport_mut().tick(std::time::Instant::now() + Duration::from_secs(65));
+    refresh(&ui, &backend);
+    assert_eq!(page.get_elapsed(), "01:05");
+
+    control(&ui, "Marker").invoke_accessible_default_action();
+    refresh(&ui, &backend);
+    assert_eq!(backend.borrow_mut().transport_mut().markers(), 1);
+
+    control(&ui, "Stop recording").invoke_accessible_default_action();
+    refresh(&ui, &backend);
+    assert!(!page.get_recording());
+    assert_eq!(page.get_recordings().row_count(), 4);
+    assert_eq!(page.get_recordings().row_data(3).expect("new").duration, "01:05");
+    assert_eq!(page.get_totals(), "4 recordings, 1:23:57");
+}
+
+#[test]
+fn without_a_card_nothing_can_be_recorded() {
+    let ui = window();
+    let queued: Rc<RefCell<Vec<EditFn>>> = Rc::default();
+    let sink = queued.clone();
+    page::wire(&ui, Rc::new(move |edit| sink.borrow_mut().push(edit)));
+    let tree = no_card();
+    page::apply_in(&ui, &tree, &TimeZone::UTC);
+    let page = ui.global::<RecordingsPage>();
+    assert!(!page.get_can_record());
+    assert_eq!(page.get_state_text(), "No storage to record to");
+    assert_eq!(page.get_destination(), "");
+    assert_eq!(page.get_recordings().row_count(), 0);
+    assert_eq!(page.get_totals(), "0 recordings, 00:00");
+    assert!(!page.get_volumes().row_data(0).expect("sd").present);
+    assert!(shows_text(&ui, "No card"));
+    assert!(shows_text(&ui, "No storage to record to"));
+    assert!(shows_text(&ui, "No recording on the console."));
+    assert!(!enabled(&ui, "Start recording"));
+    control(&ui, "Start recording").invoke_accessible_default_action();
+    assert!(queued.borrow().is_empty());
+
+    ui.invoke_record_pressed();
+    let edits: Vec<EditFn> = queued.borrow_mut().drain(..).collect();
+    let changes: Vec<Change> = edits.into_iter().flat_map(|e| e(&tree)).collect();
+    assert_eq!(changes, recordings::record_press_writes(&tree));
+}
+
+#[test]
+fn recordings_play_pause_and_stop_on_the_console() {
+    let (ui, backend) = connected();
+    let page = ui.global::<RecordingsPage>();
+    let first = page.get_recordings().row_data(0).expect("row");
+    let label = format!("Play {}", first.name);
+    control(&ui, &label).invoke_accessible_default_action();
+    let sent = std::mem::take(&mut backend.borrow_mut().transport_mut().received);
+    let names: Vec<(String, Value)> = sent
+        .into_iter()
+        .filter_map(|c| match c {
+            Change::PropertyChanged { name, value, .. } => Some((name, value)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        names,
+        vec![
+            ("playerFilePath".to_string(), Value::String(first.path.to_string())),
+            ("playerState".to_string(), Value::Int(2)),
+        ]
+    );
+    refresh(&ui, &backend);
+    let row = page.get_recordings().row_data(0).expect("row");
+    assert!(row.playing && !row.paused);
+
+    control(&ui, &format!("Pause {}", first.name)).invoke_accessible_default_action();
+    refresh(&ui, &backend);
+    assert!(page.get_recordings().row_data(0).expect("row").paused);
+
+    control(&ui, &format!("Stop {}", first.name)).invoke_accessible_default_action();
+    refresh(&ui, &backend);
+    let row = page.get_recordings().row_data(0).expect("row");
+    assert!(!row.playing && !row.paused);
+    assert_eq!(recordings::player(backend.borrow().tree().expect("tree")).path, None);
+}

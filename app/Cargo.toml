@@ -1,0 +1,43 @@
+[package]
+name = "opencaster"
+description = "Unofficial desktop companion for RØDECaster Pro II consoles"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+build = "build.rs"
+
+[lib]
+name = "opencaster_app"
+path = "src/lib.rs"
+
+[[bin]]
+name = "opencaster"
+path = "src/main.rs"
+
+[dependencies]
+opencaster-device.workspace = true
+opencaster-protocol.workspace = true
+jiff = "0.2"
+png = "0.18"
+serde_json.workspace = true
+slint = { version = "1.18", default-features = false, features = [
+    "std",
+    "compat-1-2",
+    "accessibility",
+    "backend-winit",
+    "renderer-femtovg",
+    "renderer-software",
+] }
+
+[build-dependencies]
+slint-build = "1.18"
+
+[dev-dependencies]
+i-slint-backend-testing = "=1.18.1"
+tempfile = "3"
+
+[lints]
+workspace = true
