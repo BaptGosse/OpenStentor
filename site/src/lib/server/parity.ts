@@ -5,6 +5,13 @@ import { ROOT } from '#lib/campaign/load.ts';
 import type { Feature, FeatureGroup, FeatureState } from '#lib/parity.ts';
 import { inline } from './markdown.ts';
 
+/** Notes say what the console does. Sentences about other software stay in the repository. */
+const ours = (notes: string) =>
+	notes
+		.split(/(?<=\.)\s+/)
+		.filter((sentence) => !/official|RØDE|roadmap|\bplan\b|\bE\d+\b/i.test(sentence))
+		.join(' ');
+
 const FILE = 'docs/feature-parity.md';
 
 function stateOf(value: string, notes: string): FeatureState | null {
@@ -45,7 +52,7 @@ export function parity(): { groups: FeatureGroup[]; notReproduced: string } {
 				simulated: /\(sim\)/.test(today),
 				where,
 				since: since === '-' ? '' : since,
-				notes: inline([detail && `${detail.charAt(0).toUpperCase()}${detail.slice(1)}.`, notes].filter(Boolean).join(' '))
+				notes: inline([detail && `${detail.charAt(0).toUpperCase()}${detail.slice(1)}.`, ours(notes)].filter(Boolean).join(' '))
 			};
 			group.features.push(feature);
 		});

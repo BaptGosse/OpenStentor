@@ -1,5 +1,5 @@
 {
-  "name": "opencaster-site",
+  "name": "openstentor-site",
   "private": true,
   "type": "module",
   "imports": {
@@ -7,10 +7,12 @@
   },
   "scripts": {
     "dev": "vite dev",
-    "build": "vite build",
+    "build": "bun campaign/pictures.ts && vite build",
     "preview": "vite preview",
     "check": "svelte-kit sync && svelte-check --fail-on-warnings",
     "book": "bun campaign/book.ts",
+    "pictures": "bun campaign/pictures.ts",
+    "stills": "bun campaign/stills.ts",
     "campaign:static": "bun campaign/static.ts",
     "campaign:e2e": "bun campaign/e2e.ts",
     "campaign:collect": "bun campaign/collect.ts"
@@ -21,10 +23,12 @@
     "@sveltejs/kit": "^3.5.3",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@types/bun": "^1.4.5",
+    "@types/three": "0.187.0",
     "fast-xml-parser": "^5.12.1",
     "marked": "^18.4.2",
     "svelte": "^5.61.1",
     "svelte-check": "^4.8.1",
+    "three": "0.187.0",
     "typescript": "6",
     "vite": "^8.4.4",
     "yaml": "^2.9.1"

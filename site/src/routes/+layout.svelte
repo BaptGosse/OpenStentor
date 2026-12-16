@@ -3,16 +3,34 @@
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import Motto from '#lib/components/Motto.svelte';
+	import { NAME } from '#lib/brand.ts';
 	import { fileUrl, REPOSITORY_URL } from '#lib/config.ts';
+	import { CHROME } from '#lib/home/chrome.ts';
 
 	let { children }: { children: Snippet } = $props();
 
-	const links = [
-		{ href: resolve('/features'), label: 'Features', colour: 'var(--pink)' },
-		{ href: resolve('/docs'), label: 'Docs', colour: 'var(--teal)' },
-		{ href: resolve('/downloads'), label: 'Downloads', colour: 'var(--periwinkle)' },
-		{ href: resolve('/tests'), label: 'Tests', colour: 'var(--mint)' }
-	];
+	const lang = $derived(page.route.id?.startsWith('/fr') ? 'fr' : 'en');
+	const text = $derived(CHROME[lang]);
+	const home = $derived(lang === 'fr' ? resolve('/fr') : resolve('/'));
+	const other = $derived(lang === 'fr' ? resolve('/') : resolve('/fr'));
+	const links = $derived([
+		{ href: resolve('/features'), label: text.features },
+		{ href: resolve('/docs'), label: text.docs },
+		{ href: resolve('/tests'), label: text.tests }
+	]);
+	const remember = (code: string) => {
+		try {
+			localStorage.setItem('site-language', code);
+		} catch {
+			return;
+		}
+	};
+
+	$effect(() => {
+		document.documentElement.lang = lang;
+	});
+
 	const isCurrent = (href: string) => page.url.pathname.startsWith(href.replace(/\/$/, ''));
 </script>
 
@@ -20,34 +38,34 @@
 	<link rel="icon" href={resolve('/icon.svg')} type="image/svg+xml" />
 </svelte:head>
 
-<a class="skip" href="#content">Skip to the content</a>
+<a class="skip" href="#content">{text.skip}</a>
 
 <header>
-	<a class="home" href={resolve('/')}>
-		<img src={resolve('/icon.svg')} alt="" width="28" height="28" />
-		OpenCaster
-	</a>
-	<nav aria-label="Main">
+	<a class="home" href={home}><img src={resolve('/icon.svg')} alt="" width="26" height="26" />{NAME}</a>
+	<nav aria-label={text.main}>
 		{#each links as link (link.href)}
-			<a href={link.href} aria-current={isCurrent(link.href) ? 'page' : undefined} style:--colour={link.colour}>{link.label}</a>
+			<a href={link.href} aria-current={isCurrent(link.href) ? 'page' : undefined}>{link.label}</a>
 		{/each}
-		<a href={REPOSITORY_URL}>Source</a>
+		<a href={other} hreflang={text.otherCode} lang={text.otherCode} onclick={() => remember(text.otherCode)}>{text.other}</a>
 	</nav>
+	<a class="action" href={`${home}#downloads`}>{text.download}</a>
 </header>
 
 <main id="content" tabindex="-1">
 	{@render children()}
 </main>
 
+<Motto motto={text.motto} story={text.story} />
+
 <footer>
-	<p>
-		OpenCaster is unofficial. It is not affiliated with, endorsed by or supported by RØDE Microphones. RØDE and RØDECaster are
-		trademarks of their respective owner.
-	</p>
-	<p>
-		Free software under the <a href={fileUrl('LICENSE')}>Mozilla Public License 2.0</a>. The name and the logo are
-		<a href={fileUrl('TRADEMARKS.md')}>reserved</a>. The interface is made with <a href="https://slint.dev">Slint</a>.
-	</p>
+	<p class="logo"><img src={resolve('/icon.svg')} alt="" width="44" height="44" />{NAME}</p>
+	<nav aria-label={text.more}>
+		{#each links as link (link.href)}<a href={link.href}>{link.label}</a>{/each}
+		<a href={REPOSITORY_URL}>{text.source}</a>
+		<a href={other} hreflang={text.otherCode} lang={text.otherCode} onclick={() => remember(text.otherCode)}>{text.other}</a>
+	</nav>
+	<p>{text.legal}</p>
+	<p>{text.licence[0]} <a href={fileUrl('LICENSE')}>{text.licence[1]}</a>. <a href={fileUrl('TRADEMARKS.md')}>{text.reserved}</a></p>
 </footer>
 
 <style>
@@ -55,8 +73,9 @@
 		position: absolute;
 		left: var(--gutter);
 		top: -4rem;
-		z-index: 2;
+		z-index: 12;
 		padding: 0.5rem 1rem;
+		border-radius: 99px;
 		background: var(--ink);
 		color: var(--ground);
 	}
@@ -66,43 +85,56 @@
 	}
 
 	header {
+		position: sticky;
+		top: 0;
+		z-index: 10;
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
-		justify-content: space-between;
-		gap: 0 2rem;
-		padding-inline: var(--gutter);
+		gap: clamp(1rem, 2.4vw, 2rem);
+		height: var(--bar);
+		margin-bottom: calc(-1 * var(--bar));
+		padding-inline: max(var(--gutter), (100% - var(--wide)) / 2);
+		background: var(--ground);
+		font-size: 0.9375rem;
+	}
+
+	header ~ main {
+		padding-top: var(--bar);
 	}
 
 	.home {
 		display: flex;
 		align-items: center;
-		gap: 0.625rem;
-		padding-block: 0.875rem;
-		font-size: 1.125rem;
-		font-weight: 600;
-		letter-spacing: -0.01em;
+		gap: 0.5rem;
+		margin-inline-end: auto;
+		color: var(--ink);
+		font-size: 1.1875rem;
+		font-weight: 700;
+		letter-spacing: -0.02em;
 		text-decoration: none;
+	}
+
+	footer nav {
+		flex-wrap: wrap;
 	}
 
 	nav {
 		display: flex;
-		gap: clamp(0.875rem, 2.5vw, 1.75rem);
+		gap: clamp(1rem, 2.4vw, 2rem);
 	}
 
 	nav a {
-		padding-block: 0.875rem 0.625rem;
-		border-bottom: 4px solid transparent;
+		color: var(--ink-2);
 		text-decoration: none;
 	}
 
-	nav a:hover {
-		text-decoration: underline;
+	nav a:hover,
+	nav a[aria-current] {
+		color: var(--ink);
 	}
 
-	nav a[aria-current] {
-		border-color: var(--colour);
-		font-weight: 600;
+	main {
+		display: block;
 	}
 
 	main:focus {
@@ -111,28 +143,47 @@
 
 	footer {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-		gap: 1rem 3rem;
-		padding: 2rem var(--gutter) 3rem;
-		border-top: 1px solid var(--line);
-		font-size: 0.9375rem;
+		gap: 1.125rem;
+		padding: 3.5rem max(var(--gutter), (100% - var(--wide)) / 2) 4rem;
+		background: var(--mist);
 		color: var(--ink-2);
+		font-size: 0.875rem;
 	}
 
-	@media (max-width: 46rem) {
+	footer p {
+		max-width: 78ch;
+	}
+
+	footer a {
+		color: inherit;
+	}
+
+	.logo {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin-bottom: 0.5rem;
+		color: var(--ink);
+		font-size: 1.875rem;
+		font-weight: 700;
+		letter-spacing: -0.025em;
+	}
+
+	@media (max-width: 44rem) {
+		header nav {
+			display: none;
+		}
+	}
+
+	@media (max-width: 22rem) {
 		header {
-			padding-top: 0.25rem;
+			gap: 0.5rem;
+			padding-inline: 0.875rem;
 		}
 
 		.home {
-			padding-block: 0.5rem 0;
-			width: 100%;
-		}
-
-		nav {
-			width: 100%;
-			justify-content: space-between;
-			font-size: 1rem;
+			gap: 0.375rem;
+			font-size: 1.0625rem;
 		}
 	}
 </style>

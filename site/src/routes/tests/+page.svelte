@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { NAME } from '#lib/brand.ts';
 		import Choice from '#lib/components/Choice.svelte';
 	import Lamp from '#lib/components/Lamp.svelte';
 	import Meta from '#lib/components/Meta.svelte';
@@ -57,7 +58,7 @@
 	}
 </script>
 
-<Meta title="Tests" description="Every check planned for OpenCaster, with the result of the last test campaign." />
+<Meta title="Tests" description={`Every check planned for ${NAME}, with the result of the last test campaign.`} />
 
 <div class="page">
 	<h1>Tests</h1>
@@ -260,8 +261,8 @@
 		width: fit-content;
 		max-width: 100%;
 		margin-top: 2rem;
-		border: 1px solid var(--line);
-		background: var(--plate);
+		border-radius: 18px;
+		background: var(--mist);
 	}
 
 	.bay table {
@@ -270,22 +271,16 @@
 
 	.bay th,
 	.bay td {
-		padding: 0.75rem;
-		border-inline-start: 1px solid var(--line);
+		padding: 0.875rem 1rem;
+		border: 0;
 	}
 
 	.bay tr > :first-child {
 		position: sticky;
 		inset-inline-start: 0;
 		z-index: 1;
-		border-inline: 0 1px solid var(--line);
-		border-inline-start: 0;
-		background: var(--plate);
+		background: var(--mist);
 		white-space: nowrap;
-	}
-
-	.bay tr > :nth-child(2) {
-		border-inline-start: 1px solid var(--line);
 	}
 
 	.bay thead th {
@@ -297,6 +292,7 @@
 	}
 
 	.bay thead a {
+		color: inherit;
 		text-decoration: none;
 	}
 
@@ -357,7 +353,7 @@
 	}
 
 	section {
-		margin-top: 2.5rem;
+		margin-top: 4rem;
 	}
 
 	section header {
@@ -366,8 +362,7 @@
 		justify-content: space-between;
 		align-items: baseline;
 		gap: 0.25rem 1.5rem;
-		padding-bottom: 0.5rem;
-		border-bottom: 2px solid var(--ink);
+		padding-bottom: 0.75rem;
 	}
 
 	section header p {
@@ -377,12 +372,12 @@
 	}
 
 	h2 {
-		font-size: 1.25rem;
+		font-size: 1.625rem;
 		font-variant-numeric: tabular-nums;
 	}
 
 	details {
-		border-bottom: 1px solid var(--line);
+		border-top: 1px solid var(--line);
 		font-size: 0.9375rem;
 		line-height: 1.45;
 	}
@@ -392,7 +387,7 @@
 		grid-template-columns: 12px 4.25rem 5.5rem minmax(0, 1fr) 6rem 0.5rem;
 		gap: 0.75rem;
 		align-items: baseline;
-		padding-block: 0.4375rem;
+		padding-block: 0.625rem;
 		list-style: none;
 		cursor: pointer;
 	}
@@ -403,7 +398,7 @@
 
 	summary:hover,
 	details[open] > summary {
-		background: var(--plate);
+		background: var(--mist);
 	}
 
 	summary :global(svg) {
@@ -497,7 +492,7 @@
 
 	.runs img {
 		max-width: min(100%, 40rem);
-		border: 1px solid var(--line);
+		border-radius: 10px;
 	}
 
 	.nothing {
@@ -514,8 +509,7 @@
 	}
 
 	.records h2 {
-		padding-bottom: 0.5rem;
-		border-bottom: 2px solid var(--ink);
+		padding-bottom: 0.75rem;
 	}
 
 	.records p {
@@ -540,8 +534,10 @@
 	.bar {
 		display: flex;
 		gap: 1px;
-		height: 12px;
-		outline: 1px solid var(--edge);
+		height: 10px;
+		border-radius: 99px;
+		overflow: hidden;
+		background: var(--raised);
 	}
 
 	.bar .passed {
@@ -549,7 +545,7 @@
 	}
 
 	.bar .failed {
-		background: repeating-linear-gradient(135deg, var(--failed) 0 3px, var(--plate) 3px 5px);
+		background: repeating-linear-gradient(135deg, var(--failed) 0 3px, var(--ground) 3px 5px);
 	}
 
 	@media (max-width: 60rem) {

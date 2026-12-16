@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { NAME } from '#lib/brand.ts';
 	import Choice from '#lib/components/Choice.svelte';
 	import FeatureMark from '#lib/components/FeatureMark.svelte';
+	import Looks from './Looks.svelte';
 	import Meta from '#lib/components/Meta.svelte';
 	import { STATE_LABELS, STATES, type Feature, type FeatureState } from '#lib/parity.ts';
 	import { plural } from '#lib/format.ts';
@@ -23,28 +25,28 @@
 	const groups = $derived(data.groups.map((g) => ({ ...g, features: g.features.filter(keep) })).filter((g) => g.features.length));
 	const shown = $derived(groups.reduce((n, g) => n + g.features.length, 0));
 
-	const WHERE: Record<string, string> = {
-		console: 'Only on the console',
-		app: 'Only in the official application',
-		none: 'In neither the console nor the official application'
-	};
-
 	function origin(feature: Feature): string {
 		const since = /^\d/.test(feature.since) && feature.since !== '1.0.0' ? `firmware ${feature.since}` : '';
-		return [WHERE[feature.where], since].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase());
+		return [feature.where === 'console' ? 'On the console itself' : '', since].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase());
 	}
 </script>
 
-<Meta title="Features" description="What the RØDECaster Pro II can do, and how much of it OpenCaster covers today." />
+<Meta title="Features" description={`What the console can do, and how much of it ${NAME} covers today.`} />
 
 <div class="page">
 	<h1>Features</h1>
 	<p class="lead">
-		Everything RØDE documents for the RØDECaster Pro II, and where OpenCaster stands on each point. “Simulator” means the feature
+		What the console can do, and where {NAME} stands on each point. “Simulator” means the feature
 		works with the built-in simulated console and has yet to be confirmed on a real one. “Console only”
 		means there is nothing for a computer to do.
 	</p>
 
+</div>
+
+<Looks views={data.views} />
+
+<div class="page">
+	<h2 class="title" id="points">Point by point</h2>
 	<div class="filters">
 		<Choice legend="State" {options} bind:value={filter} />
 		<label class="find">
@@ -59,7 +61,7 @@
 			<h2 id={group.id}>{group.title}</h2>
 			<table>
 				<thead class="visually-hidden">
-					<tr><th scope="col">Feature</th><th scope="col">State in OpenCaster</th><th scope="col">Notes</th></tr>
+					<tr><th scope="col">Feature</th><th scope="col">State in {NAME}</th><th scope="col">Notes</th></tr>
 				</thead>
 				<tbody>
 					{#each group.features as feature (feature.name)}
@@ -96,8 +98,17 @@
 </div>
 
 <style>
+	.page:first-of-type {
+		padding-bottom: 0;
+	}
+
+	.title {
+		margin: 0;
+		font-size: clamp(2rem, 1.4rem + 2.2vw, 3rem);
+	}
+
 	.filters {
-		margin-top: 2rem;
+		margin-top: 1.5rem;
 	}
 
 	.find {
@@ -110,13 +121,11 @@
 	}
 
 	section {
-		margin-top: 3rem;
+		margin-top: 4.5rem;
 	}
 
 	h2 {
-		padding-bottom: 0.625rem;
-		border-bottom: 2px solid var(--ink);
-		font-size: 1.375rem;
+		margin-bottom: 1.25rem;
 	}
 
 	table {

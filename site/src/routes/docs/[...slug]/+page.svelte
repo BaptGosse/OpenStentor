@@ -30,8 +30,9 @@
 	nav ul {
 		columns: 2 16rem;
 		margin: 1.5rem 0 0;
-		padding: 0.875rem 0;
-		border-block: 1px solid var(--line);
+		padding: 1.125rem 1.375rem;
+		border-radius: 14px;
+		background: var(--mist);
 		list-style: none;
 		font-size: 0.9375rem;
 	}
@@ -60,6 +61,7 @@
 		h2 a,
 		h3 a,
 		h4 a {
+			color: inherit;
 			text-decoration: none;
 		}
 

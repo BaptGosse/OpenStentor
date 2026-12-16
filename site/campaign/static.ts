@@ -12,7 +12,7 @@ const ALWAYS = [
 	'cargo fmt --all -- --check',
 	'cargo clippy --workspace --all-targets --locked -- -D warnings',
 	'cargo deny check',
-	'cargo +1.92 check -p opencaster-protocol -p opencaster-device --locked'
+	'cargo +1.92 check -p openstentor-protocol -p openstentor-device --locked'
 ];
 const ALIASES: Record<string, string[]> = {
 	'just lint': ALWAYS.slice(0, 2),

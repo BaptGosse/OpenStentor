@@ -1,7 +1,8 @@
 {
 	"scenarios": [
 		{ "name": "Console page", "args": ["--demo", "--page", "console"], "screenshot": "console" },
-		{ "name": "Channels page", "args": ["--demo", "--page", "channels"], "screenshot": "channels" },
+		{ "name": "Channels page", "args": ["--demo", "--page", "channels", "--size", "2560x1600"], "scale": 2, "screenshot": "channels" },
+		{ "name": "Channels page, advanced", "args": ["--demo", "--page", "channels", "--advanced", "--size", "2560x1600"], "scale": 2, "screenshot": "channels-advanced" },
 		{ "name": "Pads page", "args": ["--demo", "--page", "pads"], "screenshot": "pads" },
 		{ "name": "Mixes page", "args": ["--demo", "--page", "mixes"], "screenshot": "mixes" },
 		{ "name": "Recordings page", "args": ["--demo", "--page", "recordings"], "screenshot": "recordings" },

@@ -1,4 +1,4 @@
-/** The console drawn on the home page: its controls, its colours and the signal in its meters. */
+/** The console of the home page: its controls, its colours and the signal in its meters. */
 export interface Channel {
 	name: string;
 	label: string;
@@ -77,21 +77,6 @@ export function clock(seconds: number): string {
 	const whole = Math.floor(seconds);
 	return [whole / 3600, (whole / 60) % 60, whole % 60].map((n) => String(Math.floor(n)).padStart(2, '0')).join(':');
 }
-
-export const PARTS = ['display', 'strips', 'pads', 'headphones', 'record', 'desk'] as const;
-export type Part = (typeof PARTS)[number];
-
-const box = (x: number, y: number, w: number, h: number, r: number) =>
-	`M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h - 2 * r)}a${r} ${r} 0 0 1 ${r} ${-r}z`;
-
-/** Outline of each part that the page can point at. The whole desk needs none. */
-export const OUTLINES: Record<Exclude<Part, 'desk'>, string> = {
-	display: box(320, 82, 775, 455, 28),
-	strips: box(200, 546, 996, 854, 18),
-	pads: box(1247, 523, 394, 890, 24),
-	headphones: box(1112, 102, 560, 196, 24),
-	record: box(148, 334, 136, 136, 68)
-};
 
 export const BODY =
 	'M165 20H1640C1676 22 1712 48 1714 84V1368a75 75 0 0 1-75 75H163a75 75 0 0 1-75-75V84C90 48 126 22 165 20z';

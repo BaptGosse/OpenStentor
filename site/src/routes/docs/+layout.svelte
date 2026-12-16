@@ -7,7 +7,7 @@
 
 	let { data, children }: LayoutProps = $props();
 
-	const GROUPS = ['Using OpenCaster', 'Protocol', 'Project'] as const;
+	const GROUPS = ['Using it', 'Protocol', 'Project'] as const;
 
 	let query = $state('');
 	let entries = $state.raw<SearchEntry[]>([]);
@@ -84,11 +84,11 @@
 
 	aside {
 		position: sticky;
-		top: 1.5rem;
+		top: calc(var(--bar) + 2rem);
 	}
 
 	aside h2 {
-		margin-top: 1.5rem;
+		margin-top: calc(var(--bar) + 2rem);
 		font-size: 0.9375rem;
 		letter-spacing: 0;
 	}
@@ -101,19 +101,16 @@
 
 	aside a {
 		display: block;
-		padding: 0.25rem 0 0.25rem 0.75rem;
-		border-inline-start: 3px solid transparent;
+		padding: 0.3125rem 0;
 		color: var(--ink-2);
 		text-decoration: none;
 	}
 
 	aside a:hover {
 		color: var(--ink);
-		text-decoration: underline;
 	}
 
 	aside a[aria-current] {
-		border-color: var(--teal);
 		color: var(--ink);
 		font-weight: 600;
 	}
@@ -154,13 +151,9 @@
 			gap: 0 1.25rem;
 		}
 
-		aside a {
-			padding-inline-start: 0;
-			border: 0;
-		}
 
 		aside a[aria-current] {
-			text-decoration: underline 3px var(--teal);
+			text-decoration: underline;
 		}
 	}
 </style>

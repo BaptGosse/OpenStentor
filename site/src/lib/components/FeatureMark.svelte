@@ -31,6 +31,6 @@
 	}
 
 	.partial {
-		color: light-dark(#5b3ea8, #b9a8ff);
+		color: var(--link);
 	}
 </style>

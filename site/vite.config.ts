@@ -1,12 +1,13 @@
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
+import { NAME } from './src/lib/brand.ts';
 
 export default defineConfig({
 	plugins: [
 		sveltekit({
 			adapter: adapter(),
-			paths: { base: process.argv.includes('dev') ? '' : '/OpenCaster', relative: false },
+			paths: { base: process.argv.includes('dev') ? '' : `/${NAME}`, relative: false },
 			csp: {
 				mode: 'hash',
 				directives: {

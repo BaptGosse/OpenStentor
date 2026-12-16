@@ -3,58 +3,66 @@
 		legend: string;
 		options: { value: T; label: string; count?: number }[];
 		value: T;
+		/** Shows the legend above the options. */
+		titled?: boolean;
 	}
 
-	let { legend, options, value = $bindable() }: Props = $props();
+	let { legend, options, value = $bindable(), titled = false }: Props = $props();
 	const name = $props.id();
 </script>
 
 <fieldset>
-	<legend class="visually-hidden">{legend}</legend>
-	{#each options as option (option.value)}
-		<label>
-			<input type="radio" {name} value={option.value} bind:group={value} />
-			<span>{option.label}</span>
-			{#if option.count !== undefined}<span class="count">{option.count}</span>{/if}
-		</label>
-	{/each}
+	<legend class={titled ? '' : 'visually-hidden'}>{legend}</legend>
+	<div>
+		{#each options as option (option.value)}
+			<label>
+				<input type="radio" {name} value={option.value} bind:group={value} />
+				<span>{option.label}</span>
+				{#if option.count !== undefined}<span class="count">{option.count}</span>{/if}
+			</label>
+		{/each}
+	</div>
 </fieldset>
 
 <style>
 	fieldset {
-		display: flex;
-		flex-wrap: wrap;
+		min-width: 0;
 		margin: 0;
 		padding: 0;
 		border: 0;
 	}
 
+	legend {
+		margin-bottom: 0.5rem;
+		padding: 0;
+		font-weight: 600;
+	}
+
+	div {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.375rem;
+	}
+
 	label {
 		position: relative;
 		display: flex;
-		gap: 0.375rem;
+		gap: 0.4375rem;
 		align-items: baseline;
-		padding: 0.375rem 0.75rem;
-		border: 1px solid var(--edge);
-		margin-inline-end: -1px;
-		margin-block-end: -1px;
-		background: var(--plate);
+		padding: 0.4375rem 1rem;
+		border-radius: 99px;
+		background: var(--mist);
+		color: var(--ink-2);
 		font-size: 0.9375rem;
 		cursor: pointer;
-	}
-
-	label:first-of-type {
-		border-start-start-radius: 4px;
-		border-end-start-radius: 4px;
-	}
-
-	label:last-of-type {
-		border-start-end-radius: 4px;
-		border-end-end-radius: 4px;
+		transition:
+			background-color var(--os-duration-key),
+			color var(--os-duration-key);
 	}
 
 	label:hover {
 		background: var(--raised);
+		color: var(--ink);
 	}
 
 	label:has(:checked) {
@@ -63,8 +71,7 @@
 	}
 
 	label:has(:focus-visible) {
-		z-index: 1;
-		outline: 2px solid var(--focus);
+		outline: 3px solid var(--link);
 		outline-offset: 2px;
 	}
 
@@ -79,6 +86,5 @@
 	.count {
 		font-size: 0.8125rem;
 		font-variant-numeric: tabular-nums;
-		opacity: 0.8;
 	}
 </style>

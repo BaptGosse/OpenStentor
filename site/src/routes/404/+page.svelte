@@ -1,9 +1,10 @@
 <script lang="ts">
+	import { NAME } from '#lib/brand.ts';
 	import { resolve } from '$app/paths';
 </script>
 
 <svelte:head>
-	<title>Page not found | OpenCaster</title>
+	<title>Page not found | {NAME}</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 

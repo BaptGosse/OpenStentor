@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { COMPATIBLE, NAME } from '#lib/brand.ts';
 	import { resolve } from '$app/paths';
 	import Meta from '#lib/components/Meta.svelte';
 	import type { PageProps } from './$types';
@@ -6,7 +7,7 @@
 	let { data }: PageProps = $props();
 </script>
 
-<Meta title="Docs" description="Installing and using OpenCaster, and the values that RØDE documents for the console." />
+<Meta title="Docs" description={`Installing and using ${NAME}, and what is known about the ${COMPATIBLE} protocol.`} />
 
 <h1>Docs</h1>
 <dl>

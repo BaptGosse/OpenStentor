@@ -44,7 +44,7 @@ const coverage = get('coverage').flatMap((f) => read<CoverageLine[]>(f, parseCov
 
 const epics = loadBook();
 const campaign: Campaign = {
-	format: 'opencaster-campaign',
+	format: 'openstentor-campaign',
 	version: 1,
 	id,
 	date,

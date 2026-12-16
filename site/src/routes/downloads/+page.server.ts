@@ -1,13 +1,12 @@
-import { REPOSITORY_URL } from '#lib/config.ts';
-import { installOptions } from '#lib/install.ts';
-import { docs } from '#lib/server/docs.ts';
 import { latestRelease, type Asset } from '#lib/server/releases.ts';
 
 const FAMILIES: [string, RegExp][] = [
 	['Fedora and other RPM distributions', /\.rpm$/],
 	['Debian, Ubuntu and derivatives', /\.deb$/],
-	['Any distribution', /\.(AppImage|flatpak)$/],
-	['Source', /\.(tar\.\w+|zip)$/]
+	['Any Linux distribution', /\.(AppImage|flatpak)$/],
+	['Windows', /\.(msi|exe)$/],
+	['macOS', /\.dmg$/],
+	['Source and archives', /\.(tar\.\w+|zip)$/]
 ];
 
 function grouped(assets: Asset[]) {
@@ -22,12 +21,6 @@ function grouped(assets: Asset[]) {
 }
 
 export async function load() {
-	const state = await latestRelease();
-	const release = state.status === 'released' ? state.release : null;
-	return {
-		status: state.status,
-		release: release && { version: release.version, date: release.date, url: release.url, groups: grouped(release.assets) },
-		source: installOptions(null, REPOSITORY_URL),
-		installDoc: docs().some((d) => d.slug === 'install') ? 'install' : 'overview'
-	};
+	const release = await latestRelease();
+	return { release, groups: release.status === 'released' ? grouped(release.release.assets) : [] };
 }

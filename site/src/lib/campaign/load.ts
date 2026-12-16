@@ -5,9 +5,9 @@ import { latestHardware, parseHardware } from './reports.ts';
 import type { Campaign, Epic, Run } from './types.ts';
 
 /** Root of the repository: every command of the site runs from `site/`. */
-export const ROOT = resolve(process.env['OPENCASTER_ROOT'] ?? '..');
+export const ROOT = resolve(process.env['OPENSTENTOR_ROOT'] ?? '..');
 /** Checkout of the data branch, see docs/tests/README.md. */
-export const DATA = resolve(process.env['OPENCASTER_RESULTS'] ?? 'data');
+export const DATA = resolve(process.env['OPENSTENTOR_RESULTS'] ?? 'data');
 
 export function loadBook(): Epic[] {
 	const dir = join(ROOT, 'docs/tests');
@@ -39,7 +39,7 @@ export function loadCampaigns(): Campaign[] {
 		.filter((name) => name.endsWith('.json'))
 		.map((name) => {
 			const campaign = JSON.parse(readFileSync(join(dir, name), 'utf8')) as Campaign;
-			if (campaign.format !== 'opencaster-campaign' || campaign.version !== 1) {
+			if (campaign.format !== 'openstentor-campaign' || campaign.version !== 1) {
 				throw new Error(`${join(dir, name)}: unknown campaign format`);
 			}
 			return campaign;

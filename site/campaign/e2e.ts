@@ -14,6 +14,8 @@ interface Scenario {
 	args: string[];
 	/** File name without extension; the page must be drawn, not blank. */
 	screenshot?: string;
+	/** Pixels for one unit of the interface, for pictures that are shown large. */
+	scale?: number;
 	/** Regular expression the standard output must match. */
 	stdout?: string;
 	exitCode?: 'failure';
@@ -22,13 +24,13 @@ interface Scenario {
 }
 
 const get = options(['binary', 'out', 'screenshots-only']);
-const binary = resolve(get('binary')[0] ?? '../target/debug/opencaster');
+const binary = resolve(get('binary')[0] ?? '../target/debug/openstentor');
 const out = resolve(get('out')[0] ?? 'e2e');
 const screenshotsOnly = get('screenshots-only')[0] === 'yes';
 mkdirSync(out, { recursive: true });
 
 const { scenarios } = JSON.parse(readFileSync(new URL('scenarios.json', import.meta.url), 'utf8')) as { scenarios: Scenario[] };
-const home = mkdtempSync(join(tmpdir(), 'opencaster-e2e-'));
+const home = mkdtempSync(join(tmpdir(), 'openstentor-e2e-'));
 const environment = {
 	...process.env,
 	XDG_CACHE_HOME: join(home, 'cache'),
@@ -42,7 +44,7 @@ function play(scenario: Scenario): Run {
 	const image = scenario.screenshot ? join(out, `${scenario.screenshot}.png`) : null;
 	if (image) args.push('--screenshot', image);
 	const start = performance.now();
-	const result = Bun.spawnSync([binary, ...args], { env: environment, stdout: 'pipe', stderr: 'pipe', timeout: 60_000 });
+	const result = Bun.spawnSync([binary, ...args], { env: { ...environment, SLINT_SCALE_FACTOR: String(scenario.scale ?? 1) }, stdout: 'pipe', stderr: 'pipe', timeout: 60_000 });
 	const problems: string[] = [];
 	if (result.exitCode === null || (result.exitCode !== 0) !== (scenario.exitCode === 'failure')) {
 		problems.push(`exit code ${result.exitCode ?? 'none (stopped after 60 s)'}`, result.stderr.toString().trim());
@@ -59,7 +61,7 @@ function play(scenario: Scenario): Run {
 		kind: 'e2e',
 		suite: 'demo mode',
 		name: scenario.name,
-		command: `opencaster ${scenario.args.join(' ')}`,
+		command: `openstentor ${scenario.args.join(' ')}`,
 		outcome: problems.length ? 'failed' : 'passed',
 		ms: Math.round(performance.now() - start)
 	};

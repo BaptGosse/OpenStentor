@@ -63,7 +63,7 @@ export interface Tally {
 
 /** File written by the Tests workflow, one per campaign. */
 export interface Campaign {
-	format: 'opencaster-campaign';
+	format: 'openstentor-campaign';
 	version: 1;
 	id: string;
 	date: string;

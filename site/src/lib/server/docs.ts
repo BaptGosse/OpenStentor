@@ -9,7 +9,7 @@ export interface DocPage extends Rendered {
 	slug: string;
 	title: string;
 	file: string;
-	group: 'Using OpenCaster' | 'Protocol' | 'Project';
+	group: 'Using it' | 'Protocol' | 'Project';
 }
 
 /** Order of the pages that have one; the others follow in alphabetical order. */
@@ -58,7 +58,7 @@ export function docs(): DocPage[] {
 			slug: slugOf(file),
 			title: TITLES[file] ?? rendered.headings.find((h) => h.depth === 1)?.text ?? slugOf(file),
 			file,
-			group: file.startsWith('docs/protocol/') ? 'Protocol' : file === 'CONTRIBUTING.md' ? 'Project' : 'Using OpenCaster'
+			group: file.startsWith('docs/protocol/') ? 'Protocol' : file === 'CONTRIBUTING.md' ? 'Project' : 'Using it'
 		};
 	});
 	return cache;

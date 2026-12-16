@@ -1,15 +1,16 @@
-# OpenCaster logo
+# OpenStentor logo
 
 A knob and its sound: thirteen bars in the colours of the pads, open where the knob points.
 
 | File | Use |
 |------|-----|
-| `opencaster-horizontal-*` | the mark and the name, first choice everywhere there is room |
-| `opencaster-stacked-*` | the same, for square places |
-| `opencaster-mark.svg` | the mark alone, from 40 px |
-| `opencaster-mark-small.svg` | the mark under 40 px: fewer, thicker bars |
-| `opencaster-mark-one-colour.svg` | engraving, stamps, one-colour printing |
-| `opencaster-mark-animated.svg` | opening of the application or of a video, 1.2 s |
+| `openstentor-horizontal-*` | the mark and the name, first choice everywhere there is room |
+| `openstentor-stacked-*` | the same, for square places |
+| `openstentor-mark.svg` | the mark alone, from 40 px |
+| `openstentor-mark-small.svg` | the mark under 40 px: fewer, thicker bars |
+| `openstentor-mark-one-colour.svg` | engraving, stamps, one-colour printing |
+| `openstentor-mark-animated.svg` | opening of the application or of a video, 1.2 s |
+| `openstentor-voice.svg` | the Voice: fifty bars for the fifty men of Stentor, with the motto or alone |
 | `tokens.css`, `tokens.json` | colours, type, shapes, durations |
 
 Pick the `light` or `dark` file after the background. Keep one bar's length of free space around

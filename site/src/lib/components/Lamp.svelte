@@ -8,7 +8,7 @@
 	{#if state === 'failed'}
 		<path d="M2 2l8 8M10 2l-8 8" />
 	{:else}
-		<rect x="1.5" y="1.5" width="9" height="9" rx="1" />
+		<rect x="1.5" y="1.5" width="9" height="9" rx="2.6" />
 	{/if}
 </svg>
 
