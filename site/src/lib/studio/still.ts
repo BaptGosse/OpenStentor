@@ -1,4 +1,3 @@
-import { CHROME } from '#lib/home/chrome.ts';
 import type { Lang } from '#lib/home/copy.ts';
 import { NAME } from '#lib/brand.ts';
 import { DeskState } from '#lib/desk.svelte.ts';
@@ -140,6 +139,6 @@ export async function social(lang: Lang): Promise<string> {
 	c.font = "400 32px 'Radio Canada Variable'";
 	c.textAlign = 'center';
 	c.fillStyle = '#6e6e73';
-	c.fillText(CHROME[lang].motto.join(' '), 600, 196);
+	c.fillText(lang === 'fr' ? 'Pour la RØDECaster Pro II de RØDE. Projet indépendant.' : 'For the RØDECaster Pro II by RØDE. Independent project.', 600, 196);
 	return out.toDataURL('image/jpeg', 0.9);
 }
