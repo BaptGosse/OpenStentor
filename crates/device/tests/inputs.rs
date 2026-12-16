@@ -1,10 +1,11 @@
 use std::time::Duration;
 
+use opencaster_device::codes::Certainty;
 use opencaster_device::controls::strips;
 use opencaster_device::inputs::{
-    self, INPUT_TYPE_MICROPHONE, MICROPHONE_GAIN_DB, NO_SOURCE, channel_source_write, colour_write,
-    input_type_write, microphone_gain_write, microphone_type_write, nudge_microphone_gain,
-    phantom_power_write, phase_flip_write,
+    self, MICROPHONE_GAIN_DB, MicrophoneType, NO_SOURCE, Phantom, SignalPath, channel_source_write,
+    colour_write, microphone_gain_write, microphone_type_plan, nudge_microphone_gain, phantom_power_write,
+    phase_flip_write,
 };
 use opencaster_device::{Session, SimulatedConsole};
 use opencaster_protocol::{Change, Node, Value, apply};
@@ -83,7 +84,9 @@ fn every_source_parses_with_its_id() {
     assert_eq!(combo.microphone_gain, Some(39));
     assert_eq!(combo.digital_gain, Some(-12));
     assert_eq!(combo.instrument_gain, Some(0));
-    assert_eq!(combo.microphone_type, Some(3));
+    assert_eq!(combo.microphone_type, Some(MicrophoneType::Condenser));
+    assert_eq!(combo.power, Some(Phantom::On));
+    assert_eq!(combo.signal_path, Some(SignalPath::Microphone));
     assert_eq!(combo.phase_flip, Some(false));
     assert_eq!(combo.receiver_source_type, Some(-1));
     let usb = inputs::input(&tree, 9).expect("source 10");
@@ -116,17 +119,15 @@ fn strips_and_channels_lead_to_their_source() {
 }
 
 #[test]
-fn labels_use_the_live_call_slot() {
+fn labels_name_every_source_and_say_how_sure_they_are() {
     let tree = console();
     let label = |id| inputs::input(&tree, id).expect("input").label();
-    assert_eq!(label(1).text, "Combo 2");
-    assert!(label(1).certain);
-    let call = label(17);
-    assert_eq!(call.text, "Call 2");
-    assert!(call.certain);
-    let unknown = label(19);
-    assert_eq!(unknown.text, "Source 20");
-    assert!(!unknown.certain);
+    assert_eq!(label(1).text, "Input 2");
+    assert_eq!(label(1).certainty, Certainty::Confirmed);
+    assert_eq!(label(17).text, "CallMe 2");
+    assert_eq!(label(19).text, "Wireless 1");
+    assert_eq!(label(14).text, "Virtual A");
+    assert_eq!(label(14).certainty, Certainty::Decoded);
 }
 
 #[test]
@@ -188,20 +189,31 @@ fn phantom_power_only_where_available() {
 }
 
 #[test]
-fn phase_type_and_microphone_writes() {
+fn phase_and_microphone_type_writes() {
     let tree = console();
     let flip = phase_flip_write(&tree, 9, true).expect("flip");
     assert_eq!(inputs::input(&applied(&tree, &flip), 9).and_then(|i| i.phase_flip), Some(true));
 
-    let mic = microphone_type_write(&tree, 0, 11).expect("mic type");
-    assert_eq!(inputs::input(&applied(&tree, &mic), 0).and_then(|i| i.microphone_type), Some(11));
-    assert_eq!(microphone_type_write(&tree, 0, -1), None);
-    assert_eq!(microphone_type_write(&tree, 9, 0), None);
+    let plan = microphone_type_plan(&tree, 0, MicrophoneType::Sm7b).expect("plan");
+    let mut after = tree.clone();
+    for change in &plan.changes {
+        after = applied(&after, change);
+    }
+    let input = inputs::input(&after, 0).expect("input");
+    assert_eq!(input.microphone_type, Some(MicrophoneType::Sm7b));
+    assert_eq!(input.microphone_gain, Some(55));
+    assert!(microphone_type_plan(&tree, 9, MicrophoneType::Dynamic).is_none(), "no preamp");
+    assert!(microphone_type_plan(&tree, 0, MicrophoneType::Wireless).is_none());
+}
 
-    let kind = input_type_write(&tree, 1, INPUT_TYPE_MICROPHONE).expect("type");
-    assert_eq!(inputs::input(&applied(&tree, &kind), 1).and_then(|i| i.input_type), Some(0));
-    assert_eq!(input_type_write(&tree, 1, -1), None);
-    assert_eq!(input_type_write(&tree, 9, 0), None);
+#[test]
+fn the_signal_path_is_never_written_by_the_session() {
+    let mut session = Session::new(SimulatedConsole::sample());
+    session.start().expect("start");
+    session.wait_full_sync(Duration::from_secs(1)).expect("full sync");
+    let path = inputs::input_path(session.tree().expect("tree"), 0).expect("path");
+    let result = session.set_property(path, "inputType", Value::Int(0));
+    assert!(result.is_err(), "the guard refuses inputType");
 }
 
 #[test]

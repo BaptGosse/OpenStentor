@@ -1,10 +1,10 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use opencaster_device::controls::PHYSICAL_FADERS;
 use opencaster_device::inputs::{self, NO_SOURCE};
+use opencaster_device::layout::Layout;
 use opencaster_device::mixes::{self, Mixes, OutputSwitch};
-use opencaster_device::processing::{self, Confidence};
+use opencaster_device::processing;
 use opencaster_protocol::{Change, Node, Value};
 use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
@@ -57,30 +57,31 @@ fn percent(v: f64) -> String {
     format!("{}%", (v * 100.0).round())
 }
 
-fn fader_name(index: usize) -> String {
-    if index < PHYSICAL_FADERS {
+fn fader_name(index: usize, physical: usize) -> String {
+    if index < physical {
         format!("Fader {}", index + 1)
     } else {
-        format!("Virtual {}", index - PHYSICAL_FADERS + 1)
+        format!("Virtual {}", index - physical + 1)
     }
 }
 
 fn cell_view(cell: Option<&mixes::MixCell>) -> MixCellView {
     match cell {
         Some(c) => MixCellView {
-            level: c.magnitude(),
+            level: c.position(),
             audible: c.audible(),
-            off: c.off(),
+            off: c.silent(),
             muted: c.muted,
-            disabled: c.disabled,
-            linked: c.linked,
-            present: c.level.is_some(),
+            disabled: c.disabled(),
+            linked: c.linked(),
+            present: c.value.is_some(),
         },
         None => MixCellView::default(),
     }
 }
 
 fn rows(tree: &Node, m: &Mixes, show_all: bool) -> Vec<Row> {
+    let physical = Layout::of(tree).physical_faders;
     let outputs = m.matrix.first().map(|s| s.cells.len()).unwrap_or(0);
     let mut faders: Vec<(i64, usize)> = Vec::new();
     for (index, (_, channel)) in tree.children_named("CHANNEL").enumerate() {
@@ -106,7 +107,7 @@ fn rows(tree: &Node, m: &Mixes, show_all: bool) -> Vec<Row> {
             let input = inputs::input(tree, source);
             let name = input.as_ref().map(|i| i.label()).unwrap_or_else(|| inputs::source_label(source)).text;
             let on: Vec<String> =
-                faders.iter().filter(|(s, _)| *s == source).map(|(_, f)| fader_name(*f)).collect();
+                faders.iter().filter(|(s, _)| *s == source).map(|(_, f)| fader_name(*f, physical)).collect();
             let detail = if on.is_empty() { "Not on a fader".to_owned() } else { on.join(", ") };
             let block = m.matrix.iter().find(|s| s.source == source);
             Row {
@@ -124,16 +125,16 @@ fn master(tree: &Node) -> Option<Vec<(String, String)>> {
     let path = processing::master_path(tree)?;
     let node = tree.at(&path)?;
     let p = processing::read_master(node);
-    let delay = processing::param("masterDelaySeconds")
-        .and_then(|param| param.to_display(p.delay_seconds))
-        .map(|ms| format!("{} ms", ms.round()))
-        .unwrap_or_else(|| format!("{:.3} s", p.delay_seconds));
+    let show = |name: &str, raw: f64| {
+        processing::param(name).map_or_else(|| percent(raw), |param| param.format(raw))
+    };
+    let delay = show("masterDelaySeconds", p.delay_seconds);
     Some(vec![
         ("Compellor".into(), on_off(Some(p.compellor.on))),
-        ("Threshold".into(), percent(p.compellor.threshold)),
-        ("Attack".into(), percent(p.compellor.attack)),
-        ("Release".into(), percent(p.compellor.release)),
-        ("Gain".into(), percent(p.compellor.gain)),
+        ("Threshold".into(), show("masterCompellorThreshold", p.compellor.threshold)),
+        ("Attack".into(), show("masterCompellorAttack", p.compellor.attack)),
+        ("Release".into(), show("masterCompellorRelease", p.compellor.release)),
+        ("Gain".into(), show("masterCompellorGain", p.compellor.gain)),
         ("Output delay".into(), if p.delay_on { delay } else { "off".into() }),
     ])
 }
@@ -193,8 +194,8 @@ pub fn apply(ui: &AppWindow, tree: &Node) {
             MixOutputColumn {
                 name: info.name.into(),
                 short: info.short.into(),
-                certain: info.confidence >= Confidence::Medium,
-                mix_minus: minus.is_some_and(|x| x.enabled),
+                certain: info.certainty.is_established(),
+                mix_minus: minus.is_some_and(|x| x.is_mix_minus()),
                 mix_minus_known: minus.is_some(),
             }
         })
@@ -252,7 +253,7 @@ pub fn apply(ui: &AppWindow, tree: &Node) {
         .map(|(h, n)| MixHeadphone {
             name: format!("Headphones {}", h.index + 1).into(),
             colour: color(h.colour.unwrap_or(NEUTRAL)),
-            detail: format!("Type {}", raw(h.kind)).into(),
+            detail: h.kind.map_or("Type not reported", |k| k.label()).into(),
             sources: *n,
         })
         .collect();
@@ -274,10 +275,13 @@ pub fn apply(ui: &AppWindow, tree: &Node) {
     g.set_bluetooth_auto_mute_active(o.bluetooth.auto_mute_active == Some(true));
     let output_rows = if o.path.is_some() {
         vec![
-            ("USB multitrack mode".into(), raw(o.multitrack_mode)),
+            ("USB multitrack mode".into(), o.multitrack.map_or("n/a".into(), |m| m.label().to_string())),
             ("Multitrack processing bypass".into(), on_off(o.multitrack_bypass)),
-            ("Pre-fader multitrack".into(), on_off(o.prefader)),
-            ("Recording multitrack mode".into(), raw(o.recording_multitrack_mode)),
+            ("Solo heard before the fader".into(), on_off(o.prefader)),
+            (
+                "Recording multitrack mode".into(),
+                o.recording_multitrack.map_or("n/a".into(), |m| m.label().to_string()),
+            ),
             ("Recording compression".into(), raw(o.recording_compression_quality)),
             ("Recording processing bypass".into(), on_off(o.recording_processing_bypass)),
         ]
@@ -331,7 +335,7 @@ pub fn apply(ui: &AppWindow, tree: &Node) {
             "Console sync mirror: {} sources × {} outputs, {} with mix-minus, state {}.",
             rc.blocks.len(),
             rc.mix_minuses.len(),
-            rc.mix_minuses.iter().filter(|x| x.enabled).count(),
+            rc.mix_minuses.iter().filter(|x| x.is_mix_minus()).count(),
             raw(rc.state)
         )
     };

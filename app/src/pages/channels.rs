@@ -2,8 +2,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use opencaster_device::controls::PHYSICAL_FADERS;
-use opencaster_device::inputs::{self, Input, MICROPHONE_GAIN_DB, NO_SOURCE};
-use opencaster_device::processing::{self, Confidence, Kind, Mode, Param, ParamValue, Scope, Section, Unit};
+use opencaster_device::inputs::{self, Input, MICROPHONE_GAIN_DB, MicrophoneType, NO_SOURCE, SignalPath};
+use opencaster_device::layout::Layout;
+use opencaster_device::processing::{self, Kind, Mode, Param, ParamValue, Scope, Section};
 use opencaster_protocol::{Change, Node, Value};
 use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
@@ -81,9 +82,15 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     });
     let e = edit.clone();
     page.on_mic_type_changed(move |channel, code| {
-        send(&e, channel, move |tree, channel| {
-            inputs::microphone_type_write(tree, inputs::channel_source(tree, channel)?, code)
-        });
+        let Ok(channel) = usize::try_from(channel) else { return };
+        e(Box::new(move |tree| {
+            inputs::channel_source(tree, channel)
+                .and_then(|id| {
+                    inputs::microphone_type_plan(tree, id, MicrophoneType::from_code(i64::from(code)))
+                })
+                .map(|plan| plan.changes)
+                .unwrap_or_default()
+        }));
     });
     let e = edit.clone();
     page.on_colour_changed(move |channel, text| {
@@ -162,10 +169,7 @@ pub fn preset_change(tree: &Node, channel: usize, index: i32) -> Option<Change> 
 /// `None` for an unknown name, a missing node or a property the console does not report.
 pub fn param_change(tree: &Node, channel: usize, name: &str, value: ParamValue) -> Option<Change> {
     let param = processing::param(name)?;
-    let path = match param.scope() {
-        Scope::Channel => inputs::channel_path(tree, channel)?,
-        Scope::Master => processing::master_path(tree)?,
-    };
+    let path = processing::scope_path(tree, param.scope(), channel)?;
     let current = param.read(tree.at(&path)?)?;
     let value = param.coerce(value);
     if value == param.coerce(current) {
@@ -183,10 +187,15 @@ pub fn parse_hex(text: &str) -> Option<u32> {
     }
 }
 
+/// Label of channel `index` on a Pro II (six sliders and three virtual faders).
 pub fn channel_label(index: usize) -> String {
-    let virtuals = PHYSICAL_FADERS..PHYSICAL_FADERS + 3;
-    if virtuals.contains(&index) {
-        format!("V{}", index - PHYSICAL_FADERS + 1)
+    channel_label_for(index, PHYSICAL_FADERS)
+}
+
+/// Label of channel `index` on a console with `physical` sliders.
+pub fn channel_label_for(index: usize, physical: usize) -> String {
+    if (physical..physical + 5).contains(&index) && index < 9 {
+        format!("V{}", index - physical + 1)
     } else {
         format!("{}", index + 1)
     }
@@ -273,6 +282,7 @@ fn text(s: impl Into<SharedString>) -> SharedString {
 
 fn render(ui: &AppWindow, tree: &Node) {
     let page = ui.global::<ChannelsPage>();
+    let physical = Layout::of(tree).physical_faders;
     let channels: Vec<&Node> = tree.children_named("CHANNEL").map(|(_, n)| n).collect();
     let all = sorted_inputs(tree);
 
@@ -289,7 +299,7 @@ fn render(ui: &AppWindow, tree: &Node) {
             };
             let argb = input.and_then(|x| x.colour);
             ChannelTab {
-                label: channel_label(i).into(),
+                label: channel_label_for(i, physical).into(),
                 source: name.into(),
                 colour: argb.map(colour).unwrap_or_default(),
                 has_colour: argb.is_some(),
@@ -330,7 +340,7 @@ fn render_input(page: &ChannelsPage<'_>, input: Option<&Input>, all: &[Input]) {
         text(label.as_ref().map(|l| l.text.clone()).unwrap_or_default())
     );
     let hint = match &label {
-        Some(l) if !l.certain => "name unverified",
+        Some(l) if !l.certainty.is_established() => "name not confirmed",
         _ => "",
     };
     put!(page, get_source_hint, set_source_hint, text(hint));
@@ -368,14 +378,14 @@ fn render_input(page: &ChannelsPage<'_>, input: Option<&Input>, all: &[Input]) {
     let phase = input.and_then(|i| i.phase_flip);
     put!(page, get_phase_known, set_phase_known, phase.is_some());
     put!(page, get_phase, set_phase, phase.unwrap_or(false));
-    let mic = input.and_then(|i| i.microphone_type).filter(|t| *t >= 0 && preamp);
+    let mic = input.and_then(|i| i.microphone_type).filter(|_| preamp);
     put!(page, get_mic_type_known, set_mic_type_known, mic.is_some());
-    put!(page, get_mic_type, set_mic_type, mic.unwrap_or(0) as i32);
-    let input_type = match input.and_then(|i| i.input_type) {
+    put!(page, get_mic_type, set_mic_type, mic.map_or(0, |t| i32::try_from(t.code()).unwrap_or(0)));
+    put!(page, get_mic_type_name, set_mic_type_name, text(mic.map_or("", MicrophoneType::label)));
+    let input_type = match input.and_then(|i| i.signal_path) {
         None => "Not reported".to_string(),
-        Some(inputs::NOT_APPLICABLE) => "No preamp".to_string(),
-        Some(code) if code == i64::from(inputs::INPUT_TYPE_MICROPHONE) => format!("Microphone (code {code})"),
-        Some(code) => format!("Code {code}, meaning unverified"),
+        Some(SignalPath::Unknown(code)) => format!("Code {code}"),
+        Some(path) => path.label().to_string(),
     };
     put!(page, get_input_type, set_input_type, text(input_type));
     let raw = |v: Option<i64>| text(v.map_or_else(|| "n/a".to_string(), |v| v.to_string()));
@@ -408,12 +418,13 @@ fn render_processing(page: &ChannelsPage<'_>, tree: &Node, node: Option<&Node>) 
         Some(i) => entries.iter().position(|(idx, _)| *idx == i).map_or(-1, |p| p as i32 + 1),
     };
     put!(page, get_preset_index, set_preset_index, preset_index);
-    put!(page, get_preset_hint, set_preset_hint, text("effect on values unverified"));
+    put!(page, get_preset_hint, set_preset_hint, text(""));
 
     let master = processing::master_path(tree).and_then(|p| tree.at(&p));
     let mut sections = Vec::new();
     let mut params = Vec::new();
-    for section in Section::ALL.into_iter().filter(|s| *s != Section::General) {
+    let shown = |s: &Section| *s != Section::General && matches!(s.scope(), Scope::Channel | Scope::Master);
+    for section in Section::ALL.into_iter().filter(shown) {
         let source = if section.scope() == Scope::Master { master } else { node };
         let first = params.len() as i32;
         params.extend(processing::section_params(section).map(|p| param_row(p, source)));
@@ -440,7 +451,7 @@ fn render_processing(page: &ChannelsPage<'_>, tree: &Node, node: Option<&Node>) 
 fn param_row(param: &Param, node: Option<&Node>) -> ChannelParam {
     let read = node.and_then(|n| param.read(n)).map(|v| param.coerce(v));
     let present = read.is_some();
-    let value = read.or_else(|| param.default_value()).unwrap_or(ParamValue::Float(param.min));
+    let value = read.unwrap_or_else(|| param.default_value());
     let raw = value.as_f64();
     let is_bool = param.kind == Kind::Bool;
     let shown = if !present {
@@ -450,17 +461,7 @@ fn param_row(param: &Param, node: Option<&Node>) -> ChannelParam {
     } else {
         format_value(param, raw)
     };
-    let hint = if is_bool || param.verified {
-        ""
-    } else if !param.has_display() {
-        "raw, unverified"
-    } else {
-        match param.confidence {
-            Confidence::High => "unverified",
-            Confidence::Medium => "estimate, unverified",
-            Confidence::Low | Confidence::None => "guess, unverified",
-        }
-    };
+    let hint = if is_bool || param.certainty.is_established() { "" } else { "not confirmed" };
     ChannelParam {
         name: param.name.into(),
         label: param_label(param.name).into(),
@@ -475,20 +476,9 @@ fn param_row(param: &Param, node: Option<&Node>) -> ChannelParam {
     }
 }
 
-/// Display text of a raw value: converted with its unit when the curve is known, raw otherwise.
+/// Display text of a stored value, in the console's unit and with its rounding.
 pub fn format_value(param: &Param, raw: f64) -> String {
-    let Some(d) = param.to_display(raw) else { return format!("{raw:.3}") };
-    match param.unit {
-        Unit::Ratio => format!("{d:.1}:1"),
-        Unit::Db => format!("{d:+.1} dB"),
-        Unit::DbPerOctave => format!("{d:.0} dB/oct"),
-        Unit::Hz => format!("{d:.0} Hz"),
-        Unit::Ms => format!("{d:.0} ms"),
-        Unit::Percent => format!("{d:.0}%"),
-        Unit::None if param.kind == Kind::Int => format!("{d:.0}"),
-        Unit::None => format!("{d:.2}"),
-        Unit::Unknown => format!("{raw:.3}"),
-    }
+    param.format(raw)
 }
 
 /// Human label of a processing property.

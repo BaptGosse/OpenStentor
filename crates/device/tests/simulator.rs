@@ -1,6 +1,10 @@
 use std::time::{Duration, Instant};
 
-use opencaster_device::controls::{self, Button};
+use opencaster_device::controls::{self, Button, Detach};
+use opencaster_device::guard::{Capabilities, Capability, Refusal};
+use opencaster_device::layout::{Layout, Model};
+use opencaster_device::level::Anchored;
+use opencaster_device::mixes::{self, CellState, OutputMode};
 use opencaster_device::pads::pads as read_pads;
 use opencaster_device::recordings::{self, RecorderState, VolumeKind};
 use opencaster_device::{Event, Session, SimulatedConsole, is_sensitive};
@@ -362,4 +366,116 @@ fn record_presses_start_and_stop_a_recording() {
     assert_eq!(recordings::totals(tree).count, Some(4));
     assert!(recordings::volumes(tree)[0].free < free_before);
     assert_eq!(recordings::marker_write(tree), None);
+}
+
+fn physical_level(tree: &Node, strip: &controls::Strip, output: usize) -> Anchored {
+    Anchored::from_node(tree.at(&strip.mixes[output]).expect("cell")).expect("level")
+}
+
+fn send_changes(session: &mut Session<SimulatedConsole>, writes: Vec<Change>) {
+    for change in writes {
+        session.send_change(change).expect("write");
+    }
+    drain(session);
+}
+
+#[test]
+fn the_duo_variant_has_the_layout_of_a_duo() {
+    let console = SimulatedConsole::duo();
+    let tree = console.tree.expect("tree");
+    let layout = Layout::of(&tree);
+    assert_eq!(layout.model, Model::Duo);
+    assert_eq!((layout.physical_faders, layout.virtual_faders), (4, 5));
+    assert_eq!((layout.headphones, layout.pads_per_bank, layout.combo_inputs), (2, 6, 2));
+    assert_eq!((layout.channels, layout.sources, layout.outputs), (10, 30, 13));
+    assert_eq!(tree.children_named("HEADPHONE").count(), 2);
+    let panel = tree.find("PHYSICALINTERFACE").expect("panel").1;
+    assert_eq!(panel.children_named("POT").count(), 2);
+    assert_eq!(panel.children_named("PADBUTTON").count(), 48);
+    let strips = controls::strips(&tree);
+    assert_eq!(strips.iter().filter(|s| s.is_virtual).count(), 5);
+    for strip in &strips {
+        let cell = physical_level(&tree, strip, 0);
+        assert!(cell.follows_fader() || strip.index == 4 && !strip.is_virtual, "strip {}", strip.index);
+    }
+    assert_eq!(mixes::available_outputs(&layout).len(), 11);
+}
+
+#[test]
+fn a_duo_session_moves_its_virtual_faders() {
+    let mut session = Session::new(SimulatedConsole::duo());
+    session.start().expect("start");
+    session.wait_full_sync(Duration::from_secs(1)).expect("full sync");
+    let strip = controls::strips(session.tree().expect("tree")).swap_remove(4);
+    assert!(strip.is_virtual);
+    let writes = controls::level_writes(session.tree().expect("tree"), &strip, 1.0);
+    send_changes(&mut session, writes);
+    let tree = session.tree().expect("tree");
+    assert_eq!(controls::mix_level(tree, &strip), Some((1.0, 1.0)));
+}
+
+#[test]
+fn the_physical_level_sequence_reaches_the_console_and_hands_the_strip_back() {
+    let mut session = connected();
+    let tree = session.tree().expect("tree").clone();
+    let strip = controls::strips(&tree).swap_remove(0);
+    let anchor = physical_level(&tree, &strip, 0).anchor;
+    let on = Capabilities::none().with(Capability::PhysicalLevel);
+
+    let (detach, unlink) = Detach::begin(&tree, &strip, &on).expect("begin");
+    send_changes(&mut session, unlink);
+    let tree = session.tree().expect("tree").clone();
+    assert!(strip.detached(session.transport_mut().tree.as_ref().expect("console")));
+    let level = detach.write(&tree, 0.2);
+    send_changes(&mut session, level);
+    {
+        let console = session.transport_mut().tree.clone().expect("console");
+        let cell = physical_level(&console, &strip, 0);
+        assert!((cell.level - 0.2).abs() < 1e-6 && (cell.anchor - anchor).abs() < 1e-6);
+    }
+    let tree = session.tree().expect("tree").clone();
+    let back = detach.finish(&tree);
+    send_changes(&mut session, back);
+    let console = session.transport_mut().tree.clone().expect("console");
+    let cell = physical_level(&console, &strip, 0);
+    assert!(cell.follows_fader() && (cell.level - anchor).abs() < 1e-6);
+    assert!(!strip.detached(&console));
+}
+
+#[test]
+fn a_level_written_on_a_cell_that_follows_its_fader_is_refused() {
+    let mut session = connected();
+    let tree = session.tree().expect("tree").clone();
+    let strip = controls::strips(&tree).swap_remove(0);
+    let cell = &strip.mixes[0];
+    let result = session.set_property(cell.clone(), "mixLevelWithAnchor", Value::String("0.1|0.5".into()));
+    assert!(result.is_err());
+    let refusal = Refusal::LinkedCell { property: "mixLevelWithAnchor".into() };
+    assert!(result.expect_err("refused").to_string().contains(&refusal.to_string()));
+    assert!(session.set_property(vec![0], "mixLink", Value::Bool(false)).is_err());
+}
+
+#[test]
+fn custom_cells_follow_the_three_state_cycle_and_hold_their_own_level() {
+    let mut session = connected();
+    let output = 5;
+    let source = 7;
+    let mode =
+        mixes::output_mode_write(session.tree().expect("tree"), output, OutputMode::Custom).expect("mode");
+    send_changes(&mut session, vec![mode]);
+    for expected in [CellState::Unlinked, CellState::Disabled, CellState::Linked] {
+        let writes = mixes::cell_cycle_writes(session.tree().expect("tree"), source, output);
+        send_changes(&mut session, writes);
+        let console = session.transport_mut().tree.clone().expect("console");
+        let path = mixes::mix_path(&console, source, output).expect("cell");
+        assert_eq!(mixes::cell_state(console.at(&path).expect("cell")), expected);
+    }
+    let unlink = mixes::cell_state_writes(session.tree().expect("tree"), source, output, CellState::Unlinked);
+    send_changes(&mut session, unlink);
+    let level = mixes::cell_level_write(session.tree().expect("tree"), source, output, 0.3).expect("level");
+    send_changes(&mut session, vec![level]);
+    let console = session.transport_mut().tree.clone().expect("console");
+    let path = mixes::mix_path(&console, source, output).expect("cell");
+    let cell = Anchored::from_node(console.at(&path).expect("cell")).expect("level");
+    assert!((cell.level - 0.3).abs() < 1e-6);
 }

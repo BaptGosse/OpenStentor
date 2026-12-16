@@ -14,7 +14,7 @@ type Queue = Rc<RefCell<Vec<EditFn>>>;
 fn defaults(name: &str, scope: Scope) -> Node {
     let mut node = Node::new(name);
     for p in processing::scope_params(scope) {
-        node.set(p.name, p.default_value().expect(p.name).to_value());
+        node.set(p.name, p.default_value().to_value());
     }
     node
 }
@@ -115,11 +115,12 @@ fn apply_fills_the_page() {
     assert_eq!(tabs.row_count(), 10);
     let labels: Vec<String> = tabs.iter().map(|t| t.label.to_string()).collect();
     assert_eq!(labels, ["1", "2", "3", "4", "5", "6", "V1", "V2", "V3", "10"]);
-    assert_eq!(tabs.row_data(0).expect("tab").source, "Combo 1");
+    assert_eq!(tabs.row_data(0).expect("tab").source, "Input 1");
     assert_eq!(tabs.row_data(2).expect("tab").source, "No source");
 
     assert!(page.get_has_input());
-    assert_eq!(page.get_source_label(), "Combo 1");
+    assert_eq!(page.get_source_label(), "Input 1");
+    assert_eq!(page.get_mic_type_name(), "Condenser");
     assert_eq!(page.get_source_index(), 1);
     assert_eq!(page.get_sources().row_count(), 3);
     assert!(page.get_has_preamp() && page.get_gain_known());
@@ -134,16 +135,18 @@ fn apply_fills_the_page() {
     assert_eq!(page.get_preset_index(), 2);
 
     let sections = page.get_sections();
-    assert_eq!(sections.row_count(), Section::ALL.len() - 1);
+    let on_page = |s: &Section| *s != Section::General && matches!(s.scope(), Scope::Channel | Scope::Master);
+    assert_eq!(sections.row_count(), Section::ALL.iter().filter(|s| on_page(s)).count());
     let params = page.get_params();
-    let general = processing::section_params(Section::General).count();
-    assert_eq!(params.row_count(), processing::PARAMS.len() - general);
+    let shown = processing::PARAMS.iter().filter(|p| on_page(&p.section)).count();
+    assert_eq!(params.row_count(), shown);
     assert!(params.iter().all(|p| p.present));
     let ratio = params.iter().find(|p| p.name == "compressorRatio").expect("ratio");
-    assert_eq!(ratio.value, "2.5:1");
-    assert_eq!(ratio.hint, "guess, unverified");
+    assert_eq!(ratio.value, "2.0:1");
+    assert_eq!(ratio.hint, "");
     let threshold = params.iter().find(|p| p.name == "noiseGateThreshold").expect("threshold");
-    assert_eq!(threshold.hint, "raw, unverified");
+    assert_eq!(threshold.value, "-45.0 dB");
+    assert_eq!(threshold.hint, "");
     let simple = sections.iter().find(|s| s.title == "Simple").expect("simple");
     let hpf = sections.iter().find(|s| s.title == "High-pass filter").expect("hpf");
     assert!(simple.active && !hpf.active);
@@ -305,9 +308,9 @@ fn helpers() {
     assert_eq!(channels::param_label("eqMidQ"), "Mid Q");
     assert_eq!(channels::param_label("eqLowGain"), "Low gain");
     let gain = processing::param("eqLowGain").expect("gain");
-    assert_eq!(channels::format_value(gain, 0.5875), "+3.5 dB");
+    assert_eq!(channels::format_value(gain, 0.5875), "+2.2 dB");
     let attack = processing::param("compressorAttack").expect("attack");
-    assert_eq!(channels::format_value(attack, 0.4226), "0.423");
+    assert_eq!(channels::format_value(attack, 0.4226), "0.7 ms");
     let tree = tree();
     assert_eq!(
         channels::source_change(&tree, 0, 0),

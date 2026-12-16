@@ -41,7 +41,7 @@ fn state_text(r: &Recorder) -> &'static str {
         RecorderState::Recording => "Recording",
         RecorderState::Paused => "Paused",
         RecorderState::Unavailable => "No storage to record to",
-        RecorderState::Unknown => "Recorder state unknown",
+        RecorderState::Unknown(_) => "Recorder state unknown",
     }
 }
 

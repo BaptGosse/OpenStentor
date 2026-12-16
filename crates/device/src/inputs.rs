@@ -1,40 +1,288 @@
 //! Input sources (`INPUTSOURCE`) and the writes that set them up.
 //!
-//! The console has 30 input sources, identified by `inputId` (0 to 29). Each `CHANNEL`, in
-//! fader order, plays one of them through `channelInputSource` (`-1` when it plays nothing).
-//! Preamp settings live on the source, not on the channel. Inputs are always located by
-//! `inputId`, never by position among the root's children.
-//!
-//! Values observed on firmware 1.7.7: `inputPower` and `inputType` are `-1` on sources with
-//! no preamp, `inputPower` is `1` with phantom power on, `inputSipCallSlot` is `0` to `2` on
-//! the three call sources and `-1` elsewhere.
+//! The console has 30 input sources, identified by `inputId` (0 to 29, see [`Source`]). Each
+//! `CHANNEL`, in fader order, plays one of them through `channelInputSource` (`-1` when it plays
+//! nothing). Preamp settings live on the source, not on the channel. Inputs are always located
+//! by `inputId`, never by position among the root's children.
 
 use std::ops::RangeInclusive;
 
 use opencaster_protocol::{Change, Node, Value};
 
+use crate::codes::{Certainty, Coded, coded_enum};
 use crate::controls::Strip;
+use crate::guard::{Plan, Risk};
+use crate::layout::Layout;
 
-/// Number of input sources on a RØDECaster Pro II.
+/// Number of input sources.
 pub const INPUT_SOURCES: i64 = 30;
 
-/// Combo inputs (XLR and jack) on the rear panel, ids `0..COMBO_INPUTS`.
+/// Combo inputs (XLR and jack) on the rear panel of a Pro II, ids `0..COMBO_INPUTS`.
 pub const COMBO_INPUTS: i64 = 4;
 
 /// Value of `channelInputSource` for a channel that plays no source.
 pub const NO_SOURCE: i64 = -1;
 
-/// Microphone preamp gain range, in dB, one step per integer.
-///
-/// Unverified on hardware: the console stores an integer (39, 40 and 50 observed), one
-/// step for each dB. The upper bound follows the published preamp gain of 76 dB.
+/// Microphone preamp gain range, in dB, one step per integer. The upper bound is the published
+/// preamp range.
 pub const MICROPHONE_GAIN_DB: RangeInclusive<i32> = 0..=76;
 
-/// `inputType` of a source used as a microphone input (observed with phantom power on).
-pub const INPUT_TYPE_MICROPHONE: i32 = 0;
+/// Range of `inputDigitalGain` seen on a console, in dB. The limits themselves are not known.
+pub const DIGITAL_GAIN_OBSERVED_DB: RangeInclusive<i32> = -12..=25;
 
-/// `inputType` and `inputPower` of a source without preamp.
+/// Gain the console sets on the instrument input when the type becomes Instrument.
+pub const INSTRUMENT_GAIN_DB: i32 = 20;
+
+/// A gain increase of at least this many dB is announced as a [`Risk`].
+pub const GAIN_CONFIRM_DB: i32 = 6;
+
+/// `inputPower` and `inputType` of a source without preamp.
 pub const NOT_APPLICABLE: i64 = -1;
+
+coded_enum! {
+    /// `inputMicrophoneType`: the setting the user chooses. `inputType` follows from it.
+    pub enum MicrophoneType {
+        0 => LineIn, "Line in", Confirmed;
+        1 => Instrument, "Instrument", Confirmed;
+        2 => Dynamic, "Dynamic", Confirmed;
+        3 => Condenser, "Condenser", Confirmed;
+        4 => PodMic, "PodMic", Confirmed;
+        5 => Broadcaster, "Broadcaster", Confirmed;
+        6 => Procaster, "Procaster", Confirmed;
+        7 => Nt1, "NT1", Confirmed;
+        8 => Nt1A, "NT1-A", Confirmed;
+        9 => Re20, "RE20", Confirmed;
+        10 => Sm7b, "SM7B", Confirmed;
+        /// Set by the console for a paired transmitter, never offered.
+        11 => Wireless, "Wireless", Confirmed;
+    }
+}
+
+impl MicrophoneType {
+    /// The types the user may choose, in menu order.
+    pub const OFFERED: [MicrophoneType; 11] = [
+        MicrophoneType::LineIn,
+        MicrophoneType::Instrument,
+        MicrophoneType::Dynamic,
+        MicrophoneType::Condenser,
+        MicrophoneType::PodMic,
+        MicrophoneType::Broadcaster,
+        MicrophoneType::Procaster,
+        MicrophoneType::Nt1,
+        MicrophoneType::Nt1A,
+        MicrophoneType::Re20,
+        MicrophoneType::Sm7b,
+    ];
+
+    /// Preamp gain the console applies when this type is chosen (confirmed). Line in leaves the
+    /// gain alone and Instrument uses [`INSTRUMENT_GAIN_DB`] on its own gain.
+    pub fn preset_gain_db(self) -> Option<i32> {
+        match self {
+            MicrophoneType::Dynamic => Some(45),
+            MicrophoneType::Condenser => Some(25),
+            MicrophoneType::PodMic => Some(50),
+            MicrophoneType::Broadcaster => Some(27),
+            MicrophoneType::Procaster => Some(50),
+            MicrophoneType::Nt1 => Some(30),
+            MicrophoneType::Nt1A => Some(31),
+            MicrophoneType::Re20 => Some(51),
+            MicrophoneType::Sm7b => Some(55),
+            _ => None,
+        }
+    }
+
+    /// Condenser microphones need phantom power, and use the second set of depth, sparkle and
+    /// punch of an effect preset.
+    pub fn is_condenser(self) -> bool {
+        matches!(
+            self,
+            MicrophoneType::Condenser
+                | MicrophoneType::Broadcaster
+                | MicrophoneType::Nt1
+                | MicrophoneType::Nt1A
+        )
+    }
+
+    /// Whether the user may choose it.
+    pub fn is_offered(self) -> bool {
+        Self::OFFERED.contains(&self)
+    }
+}
+
+coded_enum! {
+    /// `inputType`: the signal path the console derived from the microphone type. Never written.
+    pub enum SignalPath {
+        -1 => None, "No preamp", Confirmed;
+        0 => Microphone, "Microphone", Confirmed;
+        1 => Instrument, "Instrument", Confirmed;
+        2 => Line, "Line", Confirmed;
+        3 => Wireless, "Wireless", Confirmed;
+    }
+}
+
+coded_enum! {
+    /// `inputPower`: 48 V phantom power.
+    pub enum Phantom {
+        -1 => Unavailable, "Not available", Confirmed;
+        0 => Off, "Off", Confirmed;
+        1 => On, "48 V", Confirmed;
+    }
+}
+
+coded_enum! {
+    /// `txGainAssist` of a wireless transmitter.
+    pub enum GainAssist {
+        0 => Auto, "Auto", Decoded;
+        1 => Dynamic, "Dynamic", Decoded;
+        2 => Off, "Off", Decoded;
+    }
+}
+
+coded_enum! {
+    /// `txDeviceType`: the model of a paired wireless transmitter.
+    pub enum TransmitterModel {
+        -1 => None, "None", Confirmed;
+        0 => WirelessGoII, "Wireless GO II", Likely;
+        1 => WirelessPro, "Wireless PRO", Likely;
+        2 => WirelessMe, "Wireless ME", Likely;
+        3 => InterviewPro, "Interview PRO", Likely;
+        4 => WirelessGo, "Wireless GO", Likely;
+    }
+}
+
+/// What an input id is. Ids 0 to 3 are the combo inputs; the others follow the table of
+/// `docs/protocol/values.md`, section 2.1.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Source {
+    /// No source on the channel (`-1`).
+    None,
+    /// Combo input 1 to 4, stored as 0 to 3. On a Duo, input 2 is the headset input.
+    Combo(u8),
+    /// Stereo pair of inputs 1+2, 2+3 or 3+4, stored as 4 to 6 (first input 1 to 3). Only the
+    /// first is valid on a Duo.
+    Pair(u8),
+    /// USB 1 main (System when virtual devices are on).
+    Usb1,
+    Usb1Chat,
+    Usb2,
+    Bluetooth,
+    Pads,
+    /// Virtual devices: Game, Music, A, B (1 to 4, ids 12 to 15).
+    Virtual(u8),
+    /// CallMe 1 to 3, stored as 16 to 18.
+    CallMe(u8),
+    /// Wireless transmitter 1 or 2, stored as 19 and 20.
+    Wireless(u8),
+    /// Channel 1 to 9 of a paired RØDECaster Video, stored as 21 to 29.
+    Video(u8),
+    Unknown(i64),
+}
+
+impl Source {
+    pub fn from_id(id: i64) -> Source {
+        match id {
+            NO_SOURCE => Source::None,
+            0..=3 => Source::Combo(id as u8 + 1),
+            4..=6 => Source::Pair(id as u8 - 3),
+            7 => Source::Usb1,
+            8 => Source::Usb1Chat,
+            9 => Source::Usb2,
+            10 => Source::Bluetooth,
+            11 => Source::Pads,
+            12..=15 => Source::Virtual(id as u8 - 11),
+            16..=18 => Source::CallMe(id as u8 - 15),
+            19 | 20 => Source::Wireless(id as u8 - 18),
+            21..=29 => Source::Video(id as u8 - 20),
+            other => Source::Unknown(other),
+        }
+    }
+
+    pub fn id(self) -> i64 {
+        match self {
+            Source::None => NO_SOURCE,
+            Source::Combo(n) => i64::from(n) - 1,
+            Source::Pair(n) => i64::from(n) + 3,
+            Source::Usb1 => 7,
+            Source::Usb1Chat => 8,
+            Source::Usb2 => 9,
+            Source::Bluetooth => 10,
+            Source::Pads => 11,
+            Source::Virtual(n) => i64::from(n) + 11,
+            Source::CallMe(n) => i64::from(n) + 15,
+            Source::Wireless(n) => i64::from(n) + 18,
+            Source::Video(n) => i64::from(n) + 20,
+            Source::Unknown(id) => id,
+        }
+    }
+
+    pub fn certainty(self) -> Certainty {
+        match self {
+            Source::Virtual(3 | 4) | Source::Video(_) => Certainty::Decoded,
+            Source::Unknown(_) => Certainty::Unknown,
+            _ => Certainty::Confirmed,
+        }
+    }
+
+    /// Whether the source is a combo input or a pair of them.
+    pub fn is_microphone_input(self) -> bool {
+        matches!(self, Source::Combo(_) | Source::Pair(_))
+    }
+
+    /// Name on the console's screen.
+    pub fn name(self) -> String {
+        match self {
+            Source::None => "None".into(),
+            Source::Combo(n) => format!("Input {n}"),
+            Source::Pair(n) => format!("Inputs {n}+{}", n + 1),
+            Source::Usb1 => "USB 1".into(),
+            Source::Usb1Chat => "USB 1 chat".into(),
+            Source::Usb2 => "USB 2".into(),
+            Source::Bluetooth => "Bluetooth".into(),
+            Source::Pads => "Sound pads".into(),
+            Source::Virtual(1) => "Game".into(),
+            Source::Virtual(2) => "Music".into(),
+            Source::Virtual(3) => "Virtual A".into(),
+            Source::Virtual(4) => "Virtual B".into(),
+            Source::Virtual(n) => format!("Virtual {n}"),
+            Source::CallMe(n) => format!("CallMe {n}"),
+            Source::Wireless(n) => format!("Wireless {n}"),
+            Source::Video(n) => format!("Video channel {n}"),
+            Source::Unknown(id) => format!("Source {}", id + 1),
+        }
+    }
+
+    /// [`Source::name`], with the headset input of a Duo named as such.
+    pub fn name_on(self, layout: &Layout) -> String {
+        match self {
+            Source::Combo(2) if layout.model == crate::layout::Model::Duo => "Headset".into(),
+            other => other.name(),
+        }
+    }
+
+    /// Whether the console of `layout` has this source: a Duo has two combo inputs and only the
+    /// first stereo pair.
+    pub fn exists_on(self, layout: &Layout) -> bool {
+        match self {
+            Source::Combo(n) => usize::from(n) <= layout.combo_inputs,
+            Source::Pair(n) => usize::from(n) < layout.combo_inputs,
+            Source::Unknown(_) => false,
+            _ => true,
+        }
+    }
+}
+
+/// A human name for an input id, and how sure the mapping is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SourceLabel {
+    pub text: String,
+    pub certainty: Certainty,
+}
+
+/// Name of an input id, from the id alone.
+pub fn source_label(id: i64) -> SourceLabel {
+    let source = Source::from_id(id);
+    SourceLabel { text: source.name(), certainty: source.certainty() }
+}
 
 /// A typed view of one `INPUTSOURCE` node. Missing properties are `None`.
 #[derive(Clone, PartialEq)]
@@ -46,14 +294,14 @@ pub struct Input {
     pub digital_gain: Option<i64>,
     pub instrument_gain: Option<i64>,
     pub microphone_gain: Option<i64>,
-    /// Raw `inputPower`: `1` phantom on, `0` off, `-1` not available.
-    pub power: Option<i64>,
-    pub input_type: Option<i64>,
+    pub power: Option<Phantom>,
+    pub signal_path: Option<SignalPath>,
     pub phase_flip: Option<bool>,
-    pub microphone_type: Option<i64>,
+    pub microphone_type: Option<MicrophoneType>,
     /// Serial number of a paired wireless transmitter. Sensitive: hidden from `Debug`.
     pub wireless_serial: Option<String>,
     pub sip_call_slot: Option<i64>,
+    /// `inputRcvAudioSourceType`: audio source of a paired video unit. Codes unknown.
     pub receiver_source_type: Option<i64>,
 }
 
@@ -68,7 +316,7 @@ impl std::fmt::Debug for Input {
             .field("instrument_gain", &self.instrument_gain)
             .field("microphone_gain", &self.microphone_gain)
             .field("power", &self.power)
-            .field("input_type", &self.input_type)
+            .field("signal_path", &self.signal_path)
             .field("phase_flip", &self.phase_flip)
             .field("microphone_type", &self.microphone_type)
             .field("wireless_serial", &serial)
@@ -92,32 +340,36 @@ impl Input {
             digital_gain: int("inputDigitalGain"),
             instrument_gain: int("inputInstrumentGain"),
             microphone_gain: int("inputMicrophoneGain"),
-            power: int("inputPower"),
-            input_type: int("inputType"),
+            power: Phantom::read(node, "inputPower"),
+            signal_path: SignalPath::read(node, "inputType"),
             phase_flip: node.prop("inputPhaseFlip").and_then(Value::as_bool),
-            microphone_type: int("inputMicrophoneType"),
+            microphone_type: MicrophoneType::read(node, "inputMicrophoneType"),
             wireless_serial: node.prop("inputWirelessSN").and_then(Value::as_str).map(str::to_string),
             sip_call_slot: int("inputSipCallSlot"),
             receiver_source_type: int("inputRcvAudioSourceType"),
         })
     }
 
+    pub fn source(&self) -> Source {
+        Source::from_id(self.id)
+    }
+
     pub fn is_combo(&self) -> bool {
-        (0..COMBO_INPUTS).contains(&self.id)
+        matches!(self.source(), Source::Combo(_))
     }
 
     /// Whether the source has phantom power at all (`inputPower` present and not `-1`).
     pub fn phantom_available(&self) -> bool {
-        matches!(self.power, Some(p) if p != NOT_APPLICABLE)
+        matches!(self.power, Some(p) if p != Phantom::Unavailable)
     }
 
     pub fn phantom_on(&self) -> bool {
-        self.power == Some(1)
+        self.power == Some(Phantom::On)
     }
 
     /// Whether the source has a preamp (`inputType` present and not `-1`).
     pub fn has_preamp(&self) -> bool {
-        matches!(self.input_type, Some(t) if t != NOT_APPLICABLE)
+        matches!(self.signal_path, Some(p) if p != SignalPath::None)
     }
 
     /// Call slot (0 to 2) of a call source.
@@ -125,34 +377,8 @@ impl Input {
         self.sip_call_slot.filter(|s| *s >= 0)
     }
 
-    /// Human name, using what the console itself says about the source when it can.
     pub fn label(&self) -> SourceLabel {
-        match self.call_slot() {
-            Some(slot) => SourceLabel { text: format!("Call {}", slot + 1), certain: true },
-            None => source_label(self.id),
-        }
-    }
-}
-
-/// A human name for an input id, and whether the mapping is known for sure.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SourceLabel {
-    pub text: String,
-    /// `false` when the name is a guess or a generic placeholder.
-    pub certain: bool,
-}
-
-/// Best-effort name for an input id, from the id alone.
-///
-/// Only the combo inputs (ids 0 to 3) are certain. Ids 16 to 18 carried call slots 0 to 2 on
-/// the one console examined, so they are named after them but kept uncertain; [`Input::label`]
-/// confirms them from the live tree. Every other id gets a generic `"Source N"` (1-based).
-pub fn source_label(id: i64) -> SourceLabel {
-    match id {
-        NO_SOURCE => SourceLabel { text: "None".into(), certain: true },
-        0..COMBO_INPUTS => SourceLabel { text: format!("Combo {}", id + 1), certain: true },
-        16..=18 => SourceLabel { text: format!("Call {}", id - 15), certain: false },
-        _ => SourceLabel { text: format!("Source {}", id + 1), certain: false },
+        source_label(self.id)
     }
 }
 
@@ -212,12 +438,33 @@ fn write(path: Vec<usize>, name: &str, value: Value) -> Change {
     Change::PropertyChanged { path, name: name.into(), value }
 }
 
+fn clamp_gain(db: i32) -> i32 {
+    db.clamp(*MICROPHONE_GAIN_DB.start(), *MICROPHONE_GAIN_DB.end())
+}
+
 /// Sets the microphone gain, clamped to [`MICROPHONE_GAIN_DB`]. `None` if the input does not
 /// exist or has no preamp.
 pub fn microphone_gain_write(tree: &Node, id: i64, db: i32) -> Option<Change> {
     let input = input(tree, id).filter(Input::has_preamp)?;
-    let db = db.clamp(*MICROPHONE_GAIN_DB.start(), *MICROPHONE_GAIN_DB.end());
-    Some(write(input.path, "inputMicrophoneGain", Value::Int(db)))
+    Some(write(input.path, "inputMicrophoneGain", Value::Int(clamp_gain(db))))
+}
+
+fn gain_risk(id: i64, from: Option<i64>, to: i64) -> Option<Risk> {
+    let from = from?;
+    (to - from >= i64::from(GAIN_CONFIRM_DB)).then_some(Risk::GainIncrease {
+        input: id,
+        from_db: from,
+        to_db: to,
+    })
+}
+
+/// [`microphone_gain_write`], announcing a [`Risk::GainIncrease`] when the gain rises by
+/// [`GAIN_CONFIRM_DB`] or more.
+pub fn microphone_gain_plan(tree: &Node, id: i64, db: i32) -> Option<Plan> {
+    let change = microphone_gain_write(tree, id, db)?;
+    let from = input(tree, id)?.microphone_gain;
+    let risks = gain_risk(id, from, i64::from(clamp_gain(db))).into_iter().collect();
+    Some(Plan { changes: vec![change], risks })
 }
 
 /// Moves the microphone gain by `delta_db` from its current value (keyboard and wheel).
@@ -233,10 +480,27 @@ pub fn nudge_microphone_gain(tree: &Node, id: i64, delta_db: i32) -> Option<Chan
     microphone_gain_write(tree, id, i32::try_from(target).ok()?)
 }
 
+/// Sets the level of a line or digital source (USB, Bluetooth, chat), in dB. The limits are not
+/// known: the value is kept within what was observed ([`DIGITAL_GAIN_OBSERVED_DB`]).
+pub fn digital_gain_write(tree: &Node, id: i64, db: i32) -> Option<Change> {
+    let input = input(tree, id).filter(|i| i.digital_gain.is_some())?;
+    let db = db.clamp(*DIGITAL_GAIN_OBSERVED_DB.start(), *DIGITAL_GAIN_OBSERVED_DB.end());
+    Some(write(input.path, "inputDigitalGain", Value::Int(db)))
+}
+
 /// Turns phantom power on or off. `None` if the input does not exist or has no phantom power.
 pub fn phantom_power_write(tree: &Node, id: i64, on: bool) -> Option<Change> {
     let input = input(tree, id).filter(Input::phantom_available)?;
-    Some(write(input.path, "inputPower", Value::Int(i32::from(on))))
+    let power = if on { Phantom::On } else { Phantom::Off };
+    Some(write(input.path, "inputPower", power.value()))
+}
+
+/// [`phantom_power_write`], announcing [`Risk::PhantomPowerOn`] when it goes from off to on.
+pub fn phantom_power_plan(tree: &Node, id: i64, on: bool) -> Option<Plan> {
+    let change = phantom_power_write(tree, id, on)?;
+    let was_on = input(tree, id)?.phantom_on();
+    let risks = if on && !was_on { vec![Risk::PhantomPowerOn { input: id }] } else { Vec::new() };
+    Some(Plan { changes: vec![change], risks })
 }
 
 pub fn phase_flip_write(tree: &Node, id: i64, flipped: bool) -> Option<Change> {
@@ -244,25 +508,31 @@ pub fn phase_flip_write(tree: &Node, id: i64, flipped: bool) -> Option<Change> {
     Some(write(input.path, "inputPhaseFlip", Value::Bool(flipped)))
 }
 
-/// Sets `inputMicrophoneType`, the console's microphone preset index (0, 3, 4 and 11 observed;
-/// their meaning is unverified). `None` for a negative index, a missing input or no preamp.
-pub fn microphone_type_write(tree: &Node, id: i64, microphone_type: i32) -> Option<Change> {
-    if microphone_type < 0 {
+/// Chooses the microphone type, then writes the gain the console applies with it: the console
+/// changes the gain on its own, so the gain is written after the type to keep both sides equal.
+///
+/// Line in leaves the gain alone, Instrument sets the instrument gain to [`INSTRUMENT_GAIN_DB`].
+/// On a Duo the type also sets the phantom power; the plan announces it for condenser types. A
+/// large gain increase is announced too. `None` for the wireless type (set by the console), a
+/// missing input or a source without preamp.
+pub fn microphone_type_plan(tree: &Node, id: i64, microphone_type: MicrophoneType) -> Option<Plan> {
+    if microphone_type == MicrophoneType::Wireless || matches!(microphone_type, MicrophoneType::Unknown(_)) {
         return None;
     }
     let input = input(tree, id).filter(Input::has_preamp)?;
-    Some(write(input.path, "inputMicrophoneType", Value::Int(microphone_type)))
-}
-
-/// Sets `inputType`. Only [`INPUT_TYPE_MICROPHONE`] is identified; 2 and 3 have been observed
-/// on other sources with unverified meaning. `None` for a negative code (sources without
-/// preamp report `-1`), a missing input or one without preamp.
-pub fn input_type_write(tree: &Node, id: i64, input_type: i32) -> Option<Change> {
-    if input_type < 0 {
-        return None;
+    let mut changes = vec![write(input.path.clone(), "inputMicrophoneType", microphone_type.value())];
+    let mut risks = Vec::new();
+    if let Some(gain) = microphone_type.preset_gain_db() {
+        changes.push(write(input.path.clone(), "inputMicrophoneGain", Value::Int(gain)));
+        risks.extend(gain_risk(id, input.microphone_gain, i64::from(gain)));
     }
-    let input = input(tree, id).filter(Input::has_preamp)?;
-    Some(write(input.path, "inputType", Value::Int(input_type)))
+    if microphone_type == MicrophoneType::Instrument {
+        changes.push(write(input.path.clone(), "inputInstrumentGain", Value::Int(INSTRUMENT_GAIN_DB)));
+    }
+    if Layout::of(tree).model.type_sets_phantom() && microphone_type.is_condenser() && !input.phantom_on() {
+        risks.push(Risk::PhantomPowerOn { input: id });
+    }
+    Some(Plan { changes, risks })
 }
 
 /// Sets the input colour from `0xAARRGGBB`.
@@ -285,6 +555,41 @@ pub fn channel_source_write(tree: &Node, channel: usize, source: Option<i64>) ->
     Some(write(path, "channelInputSource", Value::Int(value)))
 }
 
+/// Links two neighbouring channels into one stereo pair:
+/// `-1` on both channels, then the pair's id on the lower one. `pair` is the id of a
+/// [`Source::Pair`]. `None` if the channels or the pair do not exist.
+pub fn pair_channels_writes(tree: &Node, lower_channel: usize, pair: i64) -> Option<Vec<Change>> {
+    if !matches!(Source::from_id(pair), Source::Pair(_)) {
+        return None;
+    }
+    Some(vec![
+        channel_source_write(tree, lower_channel, None)?,
+        channel_source_write(tree, lower_channel + 1, None)?,
+        channel_source_write(tree, lower_channel, Some(pair))?,
+    ])
+}
+
+/// A paired wireless transmitter, from `RADIO/RADIOTX`. Serial numbers are never read.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Transmitter {
+    pub index: usize,
+    pub model: TransmitterModel,
+    pub gain_assist: Option<GainAssist>,
+}
+
+pub fn transmitters(tree: &Node) -> Vec<Transmitter> {
+    let Some((_, radio)) = tree.find("RADIO") else { return Vec::new() };
+    radio
+        .children_named("RADIOTX")
+        .enumerate()
+        .map(|(index, (_, node))| Transmitter {
+            index,
+            model: TransmitterModel::read(node, "txDeviceType").unwrap_or(TransmitterModel::None),
+            gain_assist: GainAssist::read(node, "txGainAssist"),
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -293,7 +598,7 @@ mod tests {
         let mut s = Node::new("INPUTSOURCE");
         s.set("inputId", Value::Int(id));
         s.set("inputColour", Value::String("ff00cbf8".into()));
-        s.set("inputMicrophoneGain", Value::Int(50));
+        s.set("inputMicrophoneGain", Value::Int(30));
         s.set("inputPower", Value::Int(power));
         s.set("inputType", Value::Int(input_type));
         s.set("inputPhaseFlip", Value::Bool(false));
@@ -311,8 +616,18 @@ mod tests {
             root.children.push(c);
         }
         root.children.push(source(7, -1, -1));
-        root.children.push(source(0, 1, 0));
+        root.children.push(source(0, 0, 0));
         root
+    }
+
+    fn names(plan: &Plan) -> Vec<&str> {
+        plan.changes
+            .iter()
+            .filter_map(|c| match c {
+                Change::PropertyChanged { name, .. } => Some(name.as_str()),
+                _ => None,
+            })
+            .collect()
     }
 
     #[test]
@@ -331,18 +646,169 @@ mod tests {
         assert_eq!(channel_input_path(&tree, 0), Some(vec![5]));
         assert_eq!(channel_input_path(&tree, 1), Some(vec![4]));
         assert_eq!(channel_source(&tree, 2), None);
-        assert_eq!(channel_input_path(&tree, 2), None);
         assert_eq!(channel_path(&tree, 3), None);
     }
 
     #[test]
-    fn gain_is_clamped() {
+    fn every_id_has_a_name_and_round_trips() {
+        for id in -1..30 {
+            let source = Source::from_id(id);
+            assert_eq!(source.id(), id, "{id}");
+            assert!(!matches!(source, Source::Unknown(_)), "{id}");
+        }
+        assert_eq!(Source::from_id(30), Source::Unknown(30));
+        assert_eq!(Source::from_id(30).id(), 30);
+        let name = |id| source_label(id).text;
+        assert_eq!(name(0), "Input 1");
+        assert_eq!(name(5), "Inputs 2+3");
+        assert_eq!(name(7), "USB 1");
+        assert_eq!(name(8), "USB 1 chat");
+        assert_eq!(name(12), "Game");
+        assert_eq!(name(13), "Music");
+        assert_eq!(name(14), "Virtual A");
+        assert_eq!(name(17), "CallMe 2");
+        assert_eq!(name(20), "Wireless 2");
+        assert_eq!(name(29), "Video channel 9");
+        assert_eq!(source_label(14).certainty, Certainty::Decoded);
+        assert_eq!(source_label(9).certainty, Certainty::Confirmed);
+        assert_eq!(source_label(77).certainty, Certainty::Unknown);
+    }
+
+    #[test]
+    fn a_duo_names_its_headset_and_lacks_the_other_inputs() {
+        let mut tree = tree();
+        let mut system = Node::new("SYSTEM");
+        system.set("boardType", Value::Int(1));
+        tree.children.push(system);
+        let layout = Layout::of(&tree);
+        assert_eq!(Source::Combo(2).name_on(&layout), "Headset");
+        assert_eq!(Source::Combo(1).name_on(&layout), "Input 1");
+        assert!(!Source::Combo(3).exists_on(&layout));
+        assert!(Source::Pair(1).exists_on(&layout) && !Source::Pair(2).exists_on(&layout));
+        assert!(Source::Usb1.exists_on(&layout));
+    }
+
+    #[test]
+    fn microphone_types_have_codes_gains_and_an_open_ended_unknown() {
+        assert_eq!(MicrophoneType::KNOWN.len(), 12);
+        assert_eq!(MicrophoneType::from_code(10), MicrophoneType::Sm7b);
+        assert_eq!(MicrophoneType::from_code(12), MicrophoneType::Unknown(12));
+        assert_eq!(MicrophoneType::Unknown(12).value(), Value::Int(12));
+        let gains: Vec<Option<i32>> = MicrophoneType::OFFERED.iter().map(|t| t.preset_gain_db()).collect();
+        assert_eq!(
+            gains,
+            [
+                None,
+                None,
+                Some(45),
+                Some(25),
+                Some(50),
+                Some(27),
+                Some(50),
+                Some(30),
+                Some(31),
+                Some(51),
+                Some(55)
+            ]
+        );
+        assert!(!MicrophoneType::Wireless.is_offered());
+        assert!(MicrophoneType::Nt1A.is_condenser() && !MicrophoneType::Sm7b.is_condenser());
+    }
+
+    #[test]
+    fn typed_codes_read_from_the_tree() {
         let tree = tree();
-        let gain = |db| microphone_gain_write(&tree, 0, db);
-        assert_eq!(gain(200), Some(write(vec![5], "inputMicrophoneGain", Value::Int(76))));
-        assert_eq!(gain(-5), Some(write(vec![5], "inputMicrophoneGain", Value::Int(0))));
-        assert_eq!(gain(39), Some(write(vec![5], "inputMicrophoneGain", Value::Int(39))));
+        let combo = input(&tree, 0).expect("combo 1");
+        assert_eq!(combo.microphone_type, Some(MicrophoneType::PodMic));
+        assert_eq!(combo.signal_path, Some(SignalPath::Microphone));
+        assert_eq!(combo.power, Some(Phantom::Off));
+        assert!(combo.phantom_available() && !combo.phantom_on() && combo.has_preamp() && combo.is_combo());
+        let usb = input(&tree, 7).expect("usb");
+        assert!(!usb.phantom_available() && !usb.has_preamp());
+        assert_eq!(SignalPath::from_code(9), SignalPath::Unknown(9));
+    }
+
+    #[test]
+    fn choosing_a_type_writes_the_type_then_its_gain() {
+        let tree = tree();
+        let plan = microphone_type_plan(&tree, 0, MicrophoneType::Sm7b).expect("plan");
+        assert_eq!(names(&plan), ["inputMicrophoneType", "inputMicrophoneGain"]);
+        assert_eq!(plan.changes[1], write(vec![5], "inputMicrophoneGain", Value::Int(55)));
+        assert_eq!(plan.risks, vec![Risk::GainIncrease { input: 0, from_db: 30, to_db: 55 }]);
+
+        let line = microphone_type_plan(&tree, 0, MicrophoneType::LineIn).expect("line");
+        assert_eq!(names(&line), ["inputMicrophoneType"]);
+        assert!(line.is_safe());
+
+        let instrument = microphone_type_plan(&tree, 0, MicrophoneType::Instrument).expect("instrument");
+        assert_eq!(names(&instrument), ["inputMicrophoneType", "inputInstrumentGain"]);
+
+        let lower = microphone_type_plan(&tree, 0, MicrophoneType::Condenser).expect("condenser");
+        assert!(lower.is_safe(), "25 dB is below the current 30 dB");
+        assert!(microphone_type_plan(&tree, 0, MicrophoneType::Wireless).is_none());
+        assert!(microphone_type_plan(&tree, 0, MicrophoneType::Unknown(40)).is_none());
+        assert!(microphone_type_plan(&tree, 7, MicrophoneType::Dynamic).is_none(), "no preamp");
+    }
+
+    #[test]
+    fn on_a_duo_a_condenser_type_announces_phantom_power() {
+        let mut tree = tree();
+        let mut system = Node::new("SYSTEM");
+        system.set("boardType", Value::Int(1));
+        tree.children.push(system);
+        let plan = microphone_type_plan(&tree, 0, MicrophoneType::Nt1).expect("plan");
+        assert!(plan.risks.contains(&Risk::PhantomPowerOn { input: 0 }));
+        let dynamic = microphone_type_plan(&tree, 0, MicrophoneType::Dynamic).expect("plan");
+        assert!(!dynamic.risks.contains(&Risk::PhantomPowerOn { input: 0 }));
+    }
+
+    #[test]
+    fn phantom_power_and_big_gain_steps_are_risks() {
+        let tree = tree();
+        let on = phantom_power_plan(&tree, 0, true).expect("on");
+        assert_eq!(on.risks, vec![Risk::PhantomPowerOn { input: 0 }]);
+        assert_eq!(on.changes, vec![write(vec![5], "inputPower", Value::Int(1))]);
+        assert!(phantom_power_plan(&tree, 0, false).expect("off").is_safe());
+        assert!(phantom_power_plan(&tree, 7, true).is_none());
+
+        assert!(microphone_gain_plan(&tree, 0, 35).expect("small").is_safe());
+        let big = microphone_gain_plan(&tree, 0, 60).expect("big");
+        assert_eq!(big.risks, vec![Risk::GainIncrease { input: 0, from_db: 30, to_db: 60 }]);
+        assert!(big.risks[0].describe().contains("30 dB"));
+        let capped = microphone_gain_plan(&tree, 0, 500).expect("capped");
+        assert_eq!(capped.changes, vec![write(vec![5], "inputMicrophoneGain", Value::Int(76))]);
+    }
+
+    #[test]
+    fn gain_is_clamped_and_nudged() {
+        let tree = tree();
+        assert_eq!(
+            microphone_gain_write(&tree, 0, -5),
+            Some(write(vec![5], "inputMicrophoneGain", Value::Int(0)))
+        );
         assert_eq!(microphone_gain_write(&tree, 7, 40), None);
+        assert_eq!(
+            nudge_microphone_gain(&tree, 0, -1),
+            Some(write(vec![5], "inputMicrophoneGain", Value::Int(29)))
+        );
+        assert_eq!(nudge_microphone_gain(&tree, 7, 1), None);
+    }
+
+    #[test]
+    fn pairs_are_linked_the_way_the_official_app_does() {
+        let mut tree = tree();
+        tree.children.push(source(4, 0, 0));
+        let writes = pair_channels_writes(&tree, 0, 4).expect("pair");
+        let values: Vec<_> = writes
+            .iter()
+            .map(|c| match c {
+                Change::PropertyChanged { path, value: Value::Int(v), .. } => (path.clone(), *v),
+                other => panic!("{other:?}"),
+            })
+            .collect();
+        assert_eq!(values, [(vec![1], -1), (vec![2], -1), (vec![1], 4)]);
+        assert!(pair_channels_writes(&tree, 0, 7).is_none());
+        assert!(pair_channels_writes(&tree, 2, 4).is_none());
     }
 
     #[test]
@@ -355,20 +821,31 @@ mod tests {
     }
 
     #[test]
-    fn labels_stay_generic_when_unsure() {
-        assert_eq!(source_label(0), SourceLabel { text: "Combo 1".into(), certain: true });
-        assert_eq!(source_label(3).text, "Combo 4");
-        assert_eq!(source_label(6), SourceLabel { text: "Source 7".into(), certain: false });
-        assert!(!source_label(17).certain);
-        assert_eq!(source_label(-1).text, "None");
-    }
-
-    #[test]
     fn debug_hides_the_wireless_serial() {
         let mut node = source(19, 0, 3);
         node.set("inputWirelessSN", Value::String("SERIAL123".into()));
         let input = Input::from_node(vec![0], &node).expect("input");
         assert_eq!(input.wireless_serial.as_deref(), Some("SERIAL123"));
         assert!(!format!("{input:?}").contains("SERIAL123"));
+    }
+
+    #[test]
+    fn transmitters_are_read_without_their_serial() {
+        let mut root = Node::new("Rodecaster");
+        let mut radio = Node::new("RADIO");
+        let mut tx = Node::new("RADIOTX");
+        tx.set("txDeviceType", Value::Int(1));
+        tx.set("txGainAssist", Value::Int(2));
+        tx.set("txDeviceSN", Value::String("SERIAL123".into()));
+        radio.children.push(tx);
+        let mut empty = Node::new("RADIOTX");
+        empty.set("txDeviceType", Value::Int(-1));
+        radio.children.push(empty);
+        root.children.push(radio);
+        let found = transmitters(&root);
+        assert_eq!(found[0].model, TransmitterModel::WirelessPro);
+        assert_eq!(found[0].gain_assist, Some(GainAssist::Off));
+        assert_eq!(found[1].model, TransmitterModel::None);
+        assert!(!format!("{found:?}").contains("SERIAL123"));
     }
 }

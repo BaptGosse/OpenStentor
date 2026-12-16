@@ -197,7 +197,7 @@ fn without_a_card_nothing_can_be_recorded() {
 }
 
 #[test]
-fn recordings_play_pause_and_stop_on_the_console() {
+fn recordings_play_and_stop_on_the_console() {
     let (ui, backend) = connected();
     let page = ui.global::<RecordingsPage>();
     let first = page.get_recordings().row_data(0).expect("row");
@@ -224,7 +224,8 @@ fn recordings_play_pause_and_stop_on_the_console() {
 
     control(&ui, &format!("Pause {}", first.name)).invoke_accessible_default_action();
     refresh(&ui, &backend);
-    assert!(page.get_recordings().row_data(0).expect("row").paused);
+    let row = page.get_recordings().row_data(0).expect("row");
+    assert!(!row.playing && !row.paused, "the pause code is never written: the player stops");
 
     control(&ui, &format!("Stop {}", first.name)).invoke_accessible_default_action();
     refresh(&ui, &backend);

@@ -31,7 +31,7 @@ fn console() -> Node {
         ],
     ));
     root.children
-        .push(with("RECORDER", &[("recordState", Value::Int(1)), ("recordTimeMs", Value::Int(65_000))]));
+        .push(with("RECORDER", &[("recordState", Value::Int(2)), ("recordTimeMs", Value::Int(65_000))]));
     let mut system = with(
         "SYSTEM",
         &[
@@ -132,12 +132,12 @@ fn settings_page_reads_and_writes_safely() {
     assert_eq!(page.get_addresses().row_count(), 0);
 
     click(&ui, "1 min");
-    assert_eq!(page.get_dim_index(), 1);
+    assert_eq!(page.get_dim_index(), 2);
     click(&ui, "Theme 2");
     slider(&ui, "Screen brightness").set_accessible_value("50");
     assert_eq!(page.get_brightness(), 50);
     slider(&ui, "Screen brightness").set_accessible_value("0");
-    assert_eq!(page.get_brightness(), 10);
+    assert_eq!(page.get_brightness(), 3);
     slider(&ui, "Inactive button brightness").set_accessible_value("100");
 
     let edits: Vec<EditFn> = queued.borrow_mut().drain(..).collect();
@@ -157,8 +157,8 @@ fn settings_page_reads_and_writes_safely() {
             prop(vec![6], "themeId", Value::Int(1)),
             prop(vec![0], "hwScreenBrightness", Value::Int(128)),
             prop(vec![1], "screenBrightness", Value::Int(128)),
-            prop(vec![0], "hwScreenBrightness", Value::Int(26)),
-            prop(vec![1], "screenBrightness", Value::Int(26)),
+            prop(vec![0], "hwScreenBrightness", Value::Int(8)),
+            prop(vec![1], "screenBrightness", Value::Int(8)),
             prop(vec![1], "inactiveButtonsBrightness", Value::Int(255)),
         ]
     );
@@ -168,7 +168,7 @@ fn settings_page_reads_and_writes_safely() {
     }
     tree.children[1].set("screenDimAfterSeconds", Value::Int(60));
     settings::apply(&ui, &tree);
-    assert_eq!(page.get_dim_index(), 1);
+    assert_eq!(page.get_dim_index(), 2);
 }
 
 #[test]

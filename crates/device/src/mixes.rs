@@ -1,71 +1,217 @@
-//! Mixes and outputs: the source × output matrix (`MIX`), mix-minus per output (`MIXMINUSES`),
+//! Mixes and outputs: the source × output matrix (`MIX`), the mode of each output (`MIXMINUSES`),
 //! headphone outputs (`HEADPHONE`), monitor and Bluetooth outputs (`OUTPUT`), the ducker
 //! (`DUCKER`), emergency mute (`EMERGENCYMUTE`), Streamer X mixes (`STREAMERXMIXPRESET`,
 //! `STREAMERXSTREAMMIX`, `AUDIO.activeStreamerXMixPreset`) and the RØDECaster sync mirror
 //! (`RCSYNCMIX`, `RCSYNCMIXMINUES`).
 //!
-//! `MIX` nodes come in one block per input source, in `inputId` order, with one node per output.
-//! On firmware 1.7.7 there are 30 sources × 13 outputs. Each node holds `"level|anchor"`: the
-//! anchor follows the hardware fader, the level is what the output receives. A negative level
-//! reads as "off" (an unassigned source holds `-1|0`); its magnitude is the stored level.
+//! `MIX` nodes come in one block per input source, in `inputId` order, with one node per output
+//! (13 on firmware 1.7.7, see [`OutputKind`]). Each node holds `"level|anchor"` (see
+//! [`crate::level::Anchored`]): the anchor is the position of the fader, the level is what the
+//! output receives. A level below zero is an offset that ends below zero, heard as silence.
 //!
-//! Writing `mixLevelWithAnchor` of a physical channel cut the sound on a real console until
-//! the fader was released, so this module never builds such writes: every level here is
-//! read-only. Writes are only offered for switches and settings that are not channel levels;
-//! none of them has been checked on hardware yet.
+//! A cell is linked (it follows the fader), unlinked (its level is its own) or disabled (the
+//! source is left out of the output). One button cycles a cell through those three states:
+//! [`cell_cycle_writes`] gives the requests of one press. A custom cell has no audible effect unless
+//! its output is in custom mode.
 
 use opencaster_protocol::{Change, Node, Value};
 
-use crate::controls::parse_mix;
+use crate::codes::{Certainty, Coded, coded_enum};
+use crate::controls::trigger_change;
 use crate::inputs;
-use crate::processing::Confidence;
+use crate::level::Anchored;
 
 /// Outputs per source on firmware 1.7.7.
 pub const OUTPUTS: usize = 13;
 
-/// Assumed range of `DUCKER.duckerDepth`, in dB. Only `-9.0` has been observed.
-pub const DUCKER_DEPTH_DB: (f64, f64) = (-30.0, 0.0);
+/// Range of `DUCKER.duckerDepth` offered, in dB. The console accepts lower values.
+pub const DUCKER_DEPTH_DB: (f64, f64) = (-12.0, 0.0);
 
-/// What one column of the matrix is believed to feed.
+/// Step of the ducker depth, in dB.
+pub const DUCKER_STEP_DB: f64 = 0.1;
+
+coded_enum! {
+    /// `outputMixMinus`: what an output plays.
+    pub enum OutputMode {
+        0 => MainMix, "Main mix", Confirmed;
+        1 => MixMinus, "Mix-minus", Confirmed;
+        2 => Custom, "Custom mix", Confirmed;
+    }
+}
+
+coded_enum! {
+    /// `outputMultiMode`: USB 1 multitrack, with the standard or the expanded USB 1 input.
+    pub enum MultitrackMode {
+        0 => Off, "Off", Confirmed;
+        1 => PreFader, "Pre-fader", Confirmed;
+        2 => PostFader, "Post-fader", Confirmed;
+        3 => OffExpanded, "Off, expanded inputs", Confirmed;
+        4 => PreFaderExpanded, "Pre-fader, expanded inputs", Confirmed;
+        5 => PostFaderExpanded, "Post-fader, expanded inputs", Confirmed;
+    }
+}
+
+impl MultitrackMode {
+    pub fn is_expanded(self) -> bool {
+        matches!(self.code(), 3..=5)
+    }
+
+    pub fn is_pre_fader(self) -> bool {
+        matches!(self.code(), 1 | 4)
+    }
+}
+
+coded_enum! {
+    /// `recordingMultitrackMode`: tracks recorded one by one.
+    pub enum RecordingMultitrack {
+        0 => Off, "Off", Confirmed;
+        1 => PreFader, "Pre-fader", Confirmed;
+        2 => PostFader, "Post-fader", Confirmed;
+    }
+}
+
+coded_enum! {
+    /// `headphoneType`.
+    pub enum HeadphoneType {
+        0 => Nth100, "RØDE NTH-100", Confirmed;
+        1 => HighSensitivity, "High sensitivity", Confirmed;
+        2 => LowSensitivity, "Low sensitivity", Confirmed;
+    }
+}
+
+/// What one column of the matrix feeds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OutputKind {
+    /// Headphones 1 to 4 (a Duo has the first two and keeps the numbering).
+    Headphones(u8),
+    Monitor,
+    Recording,
+    Bluetooth,
+    Usb1,
+    Usb1Chat,
+    Usb2,
+    /// CallMe 1 to 3.
+    CallMe(u8),
+    /// An output beyond the 13 known ones.
+    Other(usize),
+}
+
+impl OutputKind {
+    pub fn from_index(index: usize) -> OutputKind {
+        match index {
+            0..=3 => OutputKind::Headphones(index as u8 + 1),
+            4 => OutputKind::Monitor,
+            5 => OutputKind::Recording,
+            6 => OutputKind::Bluetooth,
+            7 => OutputKind::Usb1,
+            8 => OutputKind::Usb1Chat,
+            9 => OutputKind::Usb2,
+            10..=12 => OutputKind::CallMe(index as u8 - 9),
+            other => OutputKind::Other(other),
+        }
+    }
+
+    pub fn index(self) -> usize {
+        match self {
+            OutputKind::Headphones(n) => usize::from(n) - 1,
+            OutputKind::Monitor => 4,
+            OutputKind::Recording => 5,
+            OutputKind::Bluetooth => 6,
+            OutputKind::Usb1 => 7,
+            OutputKind::Usb1Chat => 8,
+            OutputKind::Usb2 => 9,
+            OutputKind::CallMe(n) => usize::from(n) + 9,
+            OutputKind::Other(i) => i,
+        }
+    }
+
+    pub fn certainty(self) -> Certainty {
+        match self {
+            OutputKind::CallMe(2 | 3) => Certainty::Likely,
+            OutputKind::Other(_) => Certainty::Unknown,
+            _ => Certainty::Confirmed,
+        }
+    }
+}
+
+/// Name of one column of the matrix.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OutputInfo {
     pub index: usize,
+    pub kind: OutputKind,
     pub name: &'static str,
     pub short: &'static str,
-    pub confidence: Confidence,
+    pub certainty: Certainty,
 }
 
-/// Output names, inferred from the order of `PAD.padMixerBackChannel*` (Mic2, Mic3, Mic4,
-/// Usb1Comms, Usb2Main, Bluetooth, CallMe1 to 3) and from the default `MIXMINUSES` pattern
-/// (mix-minus on 6 and 8 to 12). The thirteenth output is not identified.
-pub const OUTPUT_INFO: [OutputInfo; OUTPUTS] = [
-    info(0, "Main", "Main", Confidence::Low),
-    info(1, "Headphones 1", "HP 1", Confidence::Medium),
-    info(2, "Headphones 2", "HP 2", Confidence::Medium),
-    info(3, "Headphones 3", "HP 3", Confidence::Medium),
-    info(4, "Headphones 4", "HP 4", Confidence::Medium),
-    info(5, "USB 1 Main", "USB 1", Confidence::Low),
-    info(6, "USB 1 Chat", "Chat", Confidence::Medium),
-    info(7, "USB 2", "USB 2", Confidence::Medium),
-    info(8, "Bluetooth", "BT", Confidence::Medium),
-    info(9, "Call 1", "Call 1", Confidence::Medium),
-    info(10, "Call 2", "Call 2", Confidence::Medium),
-    info(11, "Call 3", "Call 3", Confidence::Medium),
-    info(12, "Output 13", "Out 13", Confidence::None),
+const NAMES: [(&str, &str); OUTPUTS] = [
+    ("Headphones 1", "HP 1"),
+    ("Headphones 2", "HP 2"),
+    ("Headphones 3", "HP 3"),
+    ("Headphones 4", "HP 4"),
+    ("Monitor", "Mon"),
+    ("Recording", "Rec"),
+    ("Bluetooth", "BT"),
+    ("USB 1", "USB 1"),
+    ("USB 1 chat", "Chat"),
+    ("USB 2", "USB 2"),
+    ("CallMe 1", "Call 1"),
+    ("CallMe 2", "Call 2"),
+    ("CallMe 3", "Call 3"),
 ];
-
-const fn info(index: usize, name: &'static str, short: &'static str, confidence: Confidence) -> OutputInfo {
-    OutputInfo { index, name, short, confidence }
-}
 
 /// Name of output `index`; outputs beyond the known 13 get a generic name.
 pub fn output_info(index: usize) -> OutputInfo {
-    OUTPUT_INFO.get(index).copied().unwrap_or(OutputInfo {
-        index,
-        name: "Output",
-        short: "Out",
-        confidence: Confidence::None,
-    })
+    let kind = OutputKind::from_index(index);
+    let (name, short) = NAMES.get(index).copied().unwrap_or(("Output", "Out"));
+    OutputInfo { index, kind, name, short, certainty: kind.certainty() }
+}
+
+/// Which of the outputs the console has, for a layout (a Duo lacks headphones 3 and 4).
+pub fn available_outputs(layout: &crate::layout::Layout) -> Vec<OutputInfo> {
+    (0..layout.outputs).filter(|i| layout.has_output(*i)).map(output_info).collect()
+}
+
+/// State of one cell of the matrix.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CellState {
+    /// Follows the fader (`mixLink`).
+    Linked,
+    /// Has its own level.
+    Unlinked,
+    /// The source is left out of this output (`mixDisabled`).
+    Disabled,
+}
+
+impl CellState {
+    pub fn label(self) -> &'static str {
+        match self {
+            CellState::Linked => "Follows the fader",
+            CellState::Unlinked => "Own level",
+            CellState::Disabled => "Off",
+        }
+    }
+
+    /// The state after one press of the cell's button.
+    pub fn next(self) -> CellState {
+        match self {
+            CellState::Linked => CellState::Unlinked,
+            CellState::Unlinked => CellState::Disabled,
+            CellState::Disabled => CellState::Linked,
+        }
+    }
+}
+
+/// State of a `MIX` (or `RCSYNCMIX`) node: disabled wins, then unlinked; a missing `mixLink` is
+/// linked.
+pub fn cell_state(node: &Node) -> CellState {
+    if flag(node, "mixDisabled") == Some(true) {
+        CellState::Disabled
+    } else if flag(node, "mixLink") == Some(false) {
+        CellState::Unlinked
+    } else {
+        CellState::Linked
+    }
 }
 
 /// One `MIX` (or `RCSYNCMIX`) node.
@@ -73,45 +219,50 @@ pub fn output_info(index: usize) -> OutputInfo {
 pub struct MixCell {
     pub path: Vec<usize>,
     pub output: usize,
-    /// Raw level of `mixLevelWithAnchor`. Read-only.
-    pub level: Option<f32>,
-    /// Hardware fader anchor of `mixLevelWithAnchor`. Read-only.
-    pub anchor: Option<f32>,
-    /// `mixLink`: the output follows the fader. Read-only (the console uses request flags).
-    pub linked: bool,
+    /// `mixLevelWithAnchor`; `None` when missing or unreadable.
+    pub value: Option<Anchored>,
+    pub state: CellState,
     /// `mixMute`.
     pub muted: bool,
-    /// `mixDisabled`.
-    pub disabled: bool,
 }
 
 impl MixCell {
     fn from_node(path: Vec<usize>, output: usize, node: &Node) -> MixCell {
-        let parsed = node.prop("mixLevelWithAnchor").and_then(Value::as_str).and_then(parse_mix);
         MixCell {
             path,
             output,
-            level: parsed.map(|p| p.0),
-            anchor: parsed.map(|p| p.1),
-            linked: flag(node, "mixLink").unwrap_or(true),
+            value: Anchored::from_node(node),
+            state: cell_state(node),
             muted: flag(node, "mixMute").unwrap_or(false),
-            disabled: flag(node, "mixDisabled").unwrap_or(false),
         }
     }
 
-    /// Whether the output receives the source: a positive level, not muted, not disabled.
+    pub fn linked(&self) -> bool {
+        self.state == CellState::Linked
+    }
+
+    pub fn disabled(&self) -> bool {
+        self.state == CellState::Disabled
+    }
+
+    /// Level the output receives, 0 to 1 (silence is 0), for drawing.
+    pub fn position(&self) -> f32 {
+        self.value.map_or(0.0, Anchored::position)
+    }
+
+    /// Level in decibels, `-inf` for silence.
+    pub fn db(&self) -> f64 {
+        self.value.map_or(f64::NEG_INFINITY, Anchored::db)
+    }
+
+    /// The level is zero or below: nothing is heard whatever the other flags say.
+    pub fn silent(&self) -> bool {
+        self.value.is_none_or(Anchored::silent)
+    }
+
+    /// Whether the output receives the source: audible level, not muted, not disabled.
     pub fn audible(&self) -> bool {
-        self.level.is_some_and(|l| l > 0.0) && !self.muted && !self.disabled
-    }
-
-    /// Stored level, 0 to 1, whatever its sign.
-    pub fn magnitude(&self) -> f32 {
-        self.level.map(|l| l.abs().clamp(0.0, 1.0)).unwrap_or(0.0)
-    }
-
-    /// A negative level: the output is off for this source.
-    pub fn off(&self) -> bool {
-        self.level.is_some_and(|l| l < 0.0)
+        !self.silent() && !self.muted && !self.disabled()
     }
 }
 
@@ -168,46 +319,84 @@ pub fn mix_path(tree: &Node, source: i64, output: usize) -> Option<Vec<usize>> {
 
 /// `MIXMINUSES.outputMixMinus` of one output.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct MixMinus {
+pub struct OutputRouting {
     pub path: Vec<usize>,
     pub output: usize,
-    pub enabled: bool,
+    pub mode: Option<OutputMode>,
 }
 
-fn mix_minus_list(tree: &Node, name: &str) -> Vec<MixMinus> {
+/// Former name of [`OutputRouting`].
+pub type MixMinus = OutputRouting;
+
+impl OutputRouting {
+    pub fn is_mix_minus(&self) -> bool {
+        self.mode == Some(OutputMode::MixMinus)
+    }
+
+    pub fn is_custom(&self) -> bool {
+        self.mode == Some(OutputMode::Custom)
+    }
+}
+
+fn routing_list(tree: &Node, name: &str) -> Vec<OutputRouting> {
     tree.children_named(name)
         .enumerate()
-        .map(|(output, (i, node))| MixMinus {
+        .map(|(output, (i, node))| OutputRouting {
             path: vec![i],
             output,
-            enabled: node.prop("outputMixMinus").and_then(as_switch).unwrap_or(false),
+            mode: node.prop("outputMixMinus").and_then(Value::as_i64).map(OutputMode::from_code),
         })
         .collect()
 }
 
-pub fn mix_minuses(tree: &Node) -> Vec<MixMinus> {
-    mix_minus_list(tree, "MIXMINUSES")
+pub fn mix_minuses(tree: &Node) -> Vec<OutputRouting> {
+    routing_list(tree, "MIXMINUSES")
 }
 
-/// One `HEADPHONE` node. No headphone level is stored in the tree: the knobs are physical.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// Mode of output `output`.
+pub fn output_mode(tree: &Node, output: usize) -> Option<OutputMode> {
+    tree.children_named("MIXMINUSES")
+        .nth(output)?
+        .1
+        .prop("outputMixMinus")?
+        .as_i64()
+        .map(OutputMode::from_code)
+}
+
+/// One `HEADPHONE` node.
+#[derive(Clone, Debug, PartialEq)]
 pub struct Headphone {
     pub path: Vec<usize>,
     pub index: usize,
-    /// Raw `headphoneType`. Read-only, meaning unknown (0 observed).
-    pub kind: Option<i64>,
+    pub kind: Option<HeadphoneType>,
     /// `headphoneColour` as `0xAARRGGBB`.
     pub colour: Option<u32>,
+    /// Position of the matching knob, 0 to 1 (`POT.potLevel` over `potMax`, likely).
+    pub knob: Option<f64>,
 }
 
 pub fn headphones(tree: &Node) -> Vec<Headphone> {
+    let pots: Vec<f64> = tree
+        .find("PHYSICALINTERFACE")
+        .map(|(_, panel)| {
+            panel
+                .children_named("POT")
+                .map(|(_, pot)| {
+                    let level = number(pot, "potLevel").unwrap_or(0.0);
+                    let max = number(pot, "potMax").filter(|m| *m > 0.0).unwrap_or(127.0);
+                    (level / max).clamp(0.0, 1.0)
+                })
+                .collect()
+        })
+        .unwrap_or_default();
     tree.children_named("HEADPHONE")
         .enumerate()
         .map(|(index, (i, node))| Headphone {
             path: vec![i],
             index,
-            kind: node.prop("headphoneType").and_then(Value::as_i64),
+            kind: HeadphoneType::read(node, "headphoneType"),
             colour: node.prop("headphoneColour").and_then(Value::as_str).and_then(inputs::parse_colour),
+            knob: pots.get(index).copied(),
         })
         .collect()
 }
@@ -215,14 +404,14 @@ pub fn headphones(tree: &Node) -> Vec<Headphone> {
 /// Monitor (speaker) output, from `OUTPUT.outputMon*`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Monitor {
-    /// `outputMonLevel`, 0 to 1. Read-only: set by the monitor knob.
+    /// `outputMonLevel`, 0 to 1.
     pub level: Option<f64>,
     pub muted: Option<bool>,
     /// Mute the monitors while a microphone is live (setting).
     pub auto_mute: Option<bool>,
-    /// The auto-mute is currently in effect. Read-only.
+    /// The auto-mute is currently in effect.
     pub auto_mute_active: Option<bool>,
-    /// `outputMonFixed`. Read-only: a fixed level could be loud.
+    /// `outputMonFixed`. Read-only: writing it can open the speakers.
     pub fixed: Option<bool>,
 }
 
@@ -233,20 +422,20 @@ pub struct BluetoothOut {
     pub level: Option<f64>,
     pub muted: Option<bool>,
     pub auto_mute: Option<bool>,
-    /// Read-only.
     pub auto_mute_active: Option<bool>,
 }
 
-/// The `OUTPUT` node. Multitrack and recording settings are read-only.
+/// The `OUTPUT` node.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Outputs {
     pub path: Option<Vec<usize>>,
     pub monitor: Monitor,
     pub bluetooth: BluetoothOut,
-    pub multitrack_mode: Option<i64>,
+    pub multitrack: Option<MultitrackMode>,
     pub multitrack_bypass: Option<bool>,
+    /// `outputPrefader`: solo is heard before the fader.
     pub prefader: Option<bool>,
-    pub recording_multitrack_mode: Option<i64>,
+    pub recording_multitrack: Option<RecordingMultitrack>,
     pub recording_compression_quality: Option<i64>,
     pub recording_processing_bypass: Option<bool>,
 }
@@ -268,10 +457,10 @@ pub fn outputs(tree: &Node) -> Outputs {
             auto_mute: flag(node, "outputBTAutoMute"),
             auto_mute_active: flag(node, "outputBTAutoMuteActive"),
         },
-        multitrack_mode: node.prop("outputMultiMode").and_then(Value::as_i64),
+        multitrack: MultitrackMode::read(node, "outputMultiMode"),
         multitrack_bypass: flag(node, "outputMultiBypass"),
         prefader: flag(node, "outputPrefader"),
-        recording_multitrack_mode: node.prop("recordingMultitrackMode").and_then(Value::as_i64),
+        recording_multitrack: RecordingMultitrack::read(node, "recordingMultitrackMode"),
         recording_compression_quality: node.prop("recordingCompressionQuality").and_then(Value::as_i64),
         recording_processing_bypass: flag(node, "recordingProcessingBypass"),
     }
@@ -335,7 +524,7 @@ pub fn streamer_x(tree: &Node) -> StreamerX {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct RcSync {
     /// One per sync output (`RCSYNCMIXMINUES`, spelled as on the console).
-    pub mix_minuses: Vec<MixMinus>,
+    pub mix_minuses: Vec<OutputRouting>,
     /// `RCSYNCMIX` blocks, one per sync source, `mix_minuses.len()` outputs each.
     pub blocks: Vec<SourceMix>,
     /// `SYSTEM.rcSyncState`.
@@ -343,7 +532,7 @@ pub struct RcSync {
 }
 
 pub fn rc_sync(tree: &Node) -> RcSync {
-    let mix_minuses = mix_minus_list(tree, "RCSYNCMIXMINUES");
+    let mix_minuses = routing_list(tree, "RCSYNCMIXMINUES");
     let outputs = mix_minuses.len();
     let count = tree.children_named("RCSYNCMIX").count();
     let blocks = if outputs > 0 && count.is_multiple_of(outputs) {
@@ -362,7 +551,7 @@ pub fn rc_sync(tree: &Node) -> RcSync {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Mixes {
     pub matrix: Vec<SourceMix>,
-    pub mix_minuses: Vec<MixMinus>,
+    pub mix_minuses: Vec<OutputRouting>,
     pub headphones: Vec<Headphone>,
     pub outputs: Outputs,
     pub ducker_depth: Option<f64>,
@@ -387,7 +576,6 @@ pub fn read(tree: &Node) -> Mixes {
 }
 
 /// Mutes `source` on `output` (`mixMute`). Not a level: the stored level is left alone.
-/// Unverified on hardware.
 pub fn mix_mute_write(tree: &Node, source: i64, output: usize, muted: bool) -> Option<Change> {
     let path = mix_path(tree, source, output)?;
     Some(Change::PropertyChanged { path, name: "mixMute".into(), value: Value::Bool(muted) })
@@ -400,20 +588,91 @@ pub fn mix_mute_toggle(tree: &Node, source: i64, output: usize) -> Option<Change
     mix_mute_write(tree, source, output, !muted)
 }
 
-/// Turns mix-minus on or off for `output`, keeping the stored value kind (`0`/`1` observed).
-/// Unverified on hardware.
-pub fn mix_minus_write(tree: &Node, output: usize, enabled: bool) -> Option<Change> {
-    let (i, node) = tree.children_named("MIXMINUSES").nth(output)?;
-    Some(Change::PropertyChanged {
-        path: vec![i],
-        name: "outputMixMinus".into(),
-        value: switch_value(node.prop("outputMixMinus"), enabled),
-    })
+fn property(path: &[usize], name: &str, value: Value) -> Change {
+    Change::PropertyChanged { path: path.to_vec(), name: name.into(), value }
 }
 
+/// The requests that leave `from`, one press of the cell button.
+fn leave(tree: &Node, path: &[usize], from: CellState) -> Vec<Change> {
+    match from {
+        CellState::Linked => vec![trigger_change(tree, path, "mixUnlinkRequest", Value::Bool(true))],
+        CellState::Unlinked => vec![property(path, "mixDisabled", Value::Bool(true))],
+        CellState::Disabled => vec![
+            trigger_change(tree, path, "mixLinkRequest", Value::Bool(true)),
+            property(path, "mixDisabled", Value::Bool(false)),
+        ],
+    }
+}
+
+/// One press of a cell's button: linked to unlinked (`mixUnlinkRequest`), unlinked to disabled
+/// (`mixDisabled` true), disabled to linked (`mixLinkRequest`, then `mixDisabled` false).
+pub fn cell_cycle_writes(tree: &Node, source: i64, output: usize) -> Vec<Change> {
+    let Some(path) = mix_path(tree, source, output) else { return Vec::new() };
+    let Some(node) = tree.at(&path) else { return Vec::new() };
+    leave(tree, &path, cell_state(node))
+}
+
+/// The presses needed to bring a cell to `target`, at most two. Nothing when it is there.
+pub fn cell_state_writes(tree: &Node, source: i64, output: usize, target: CellState) -> Vec<Change> {
+    let Some(path) = mix_path(tree, source, output) else { return Vec::new() };
+    let Some(node) = tree.at(&path) else { return Vec::new() };
+    let mut state = cell_state(node);
+    let mut writes = Vec::new();
+    while state != target {
+        writes.extend(leave(tree, &path, state));
+        state = state.next();
+    }
+    writes
+}
+
+/// Sets the level of an unlinked cell of a custom mix to `position` (0 to 1), keeping its anchor.
+/// `None` unless the cell exists and has its own level.
+pub fn cell_level_write(tree: &Node, source: i64, output: usize, position: f32) -> Option<Change> {
+    let path = mix_path(tree, source, output)?;
+    let node = tree.at(&path)?;
+    if cell_state(node) != CellState::Unlinked {
+        return None;
+    }
+    let at = Anchored::from_node(node)?;
+    Some(property(&path, "mixLevelWithAnchor", at.with_level(position.clamp(0.0, 1.0)).value()))
+}
+
+/// Writes `mode` to output `output`, keeping the number kind the console stores.
+pub fn output_mode_write(tree: &Node, output: usize, mode: OutputMode) -> Option<Change> {
+    if matches!(mode, OutputMode::Unknown(_)) {
+        return None;
+    }
+    let (i, node) = tree.children_named("MIXMINUSES").nth(output)?;
+    let value = match node.prop("outputMixMinus") {
+        Some(Value::Double(_)) => Value::Double(mode.code() as f64),
+        Some(Value::Int64(_)) => Value::Int64(mode.code()),
+        _ => mode.value(),
+    };
+    Some(property(&[i], "outputMixMinus", value))
+}
+
+/// Switches an output between the main mix and mix-minus (a custom mix goes back to the main mix).
 pub fn mix_minus_toggle(tree: &Node, output: usize) -> Option<Change> {
-    let enabled = mix_minuses(tree).get(output)?.enabled;
-    mix_minus_write(tree, output, !enabled)
+    let mode = if output_mode(tree, output) == Some(OutputMode::MixMinus) {
+        OutputMode::MainMix
+    } else {
+        OutputMode::MixMinus
+    };
+    output_mode_write(tree, output, mode)
+}
+
+/// Sets the type of headphones plugged into `index`, announcing the types that raise the output.
+pub fn headphone_type_plan(tree: &Node, index: usize, kind: HeadphoneType) -> Option<crate::guard::Plan> {
+    if matches!(kind, HeadphoneType::Unknown(_)) {
+        return None;
+    }
+    let (i, _) = tree.children_named("HEADPHONE").nth(index)?;
+    let risks = if kind == HeadphoneType::HighSensitivity {
+        vec![crate::guard::Risk::LouderHeadphones { output: index }]
+    } else {
+        Vec::new()
+    };
+    Some(crate::guard::Plan { changes: vec![property(&[i], "headphoneType", kind.value())], risks })
 }
 
 /// Switches of the `OUTPUT` node that may be written.
@@ -423,6 +682,8 @@ pub enum OutputSwitch {
     MonitorAutoMute,
     BluetoothMute,
     BluetoothAutoMute,
+    /// `outputPrefader`: solo is heard before the fader.
+    SoloPrefader,
 }
 
 impl OutputSwitch {
@@ -432,11 +693,11 @@ impl OutputSwitch {
             OutputSwitch::MonitorAutoMute => "outputMonAutoMute",
             OutputSwitch::BluetoothMute => "outputBTMute",
             OutputSwitch::BluetoothAutoMute => "outputBTAutoMute",
+            OutputSwitch::SoloPrefader => "outputPrefader",
         }
     }
 }
 
-/// Unverified on hardware.
 pub fn output_switch_write(tree: &Node, switch: OutputSwitch, on: bool) -> Option<Change> {
     let (path, node) = child(tree, "OUTPUT")?;
     let name = switch.property();
@@ -448,25 +709,25 @@ pub fn output_switch_toggle(tree: &Node, switch: OutputSwitch) -> Option<Change>
     output_switch_write(tree, switch, !on)
 }
 
-/// Bluetooth output level, 0 to 1. An output level with no physical control, unlike the
-/// monitor level. Unverified on hardware.
+/// Bluetooth output level, 0 to 1.
 pub fn bluetooth_level_write(tree: &Node, level: f64) -> Option<Change> {
     let (path, _) = child(tree, "OUTPUT")?;
     let level = if level.is_finite() { level.clamp(0.0, 1.0) } else { return None };
     Some(Change::PropertyChanged { path, name: "outputBTLevel".into(), value: Value::Double(level) })
 }
 
-/// Ducker depth in dB, clamped to [`DUCKER_DEPTH_DB`]. Unverified on hardware.
+/// Ducker depth in dB, clamped to [`DUCKER_DEPTH_DB`] and rounded to [`DUCKER_STEP_DB`].
 pub fn ducker_depth_write(tree: &Node, db: f64) -> Option<Change> {
     let (path, _) = child(tree, "DUCKER")?;
     if !db.is_finite() {
         return None;
     }
-    let db = db.clamp(DUCKER_DEPTH_DB.0, DUCKER_DEPTH_DB.1).round();
+    let db = (db.clamp(DUCKER_DEPTH_DB.0, DUCKER_DEPTH_DB.1) / DUCKER_STEP_DB).round() * DUCKER_STEP_DB;
+    let db = (db * 10.0).round() / 10.0;
     Some(Change::PropertyChanged { path, name: "duckerDepth".into(), value: Value::Double(db) })
 }
 
-/// Selects a Streamer X preset; `None` for an empty slot. Unverified on hardware.
+/// Selects a Streamer X preset; `None` for an empty slot.
 pub fn streamer_preset_write(tree: &Node, index: usize) -> Option<Change> {
     let preset = streamer_x(tree).presets.into_iter().nth(index).filter(|p| p.created)?;
     let (path, node) = child(tree, "AUDIO")?;
@@ -506,6 +767,8 @@ fn switch_value(current: Option<&Value>, on: bool) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::controls::{trigger_flag, trigger_request};
+    use crate::guard::Risk;
 
     fn mix(text: &str) -> Node {
         let mut m = Node::new("MIX");
@@ -534,6 +797,16 @@ mod tests {
         root
     }
 
+    fn names(changes: &[Change]) -> Vec<&str> {
+        changes
+            .iter()
+            .filter_map(|c| match c {
+                Change::PropertyChanged { name, .. } => Some(name.as_str()),
+                _ => None,
+            })
+            .collect()
+    }
+
     #[test]
     fn blocks_follow_sources() {
         let tree = tree();
@@ -541,7 +814,7 @@ mod tests {
         let m = matrix(&tree);
         assert_eq!(m.len(), 2);
         assert!(m[0].cells.iter().all(MixCell::audible));
-        assert!(m[1].cells.iter().all(|c| c.off() && !c.audible()));
+        assert!(m[1].cells.iter().all(|c| c.silent() && !c.audible()));
         assert_eq!(m[1].cells[3].path, vec![2 + OUTPUTS + 3]);
         assert_eq!(mix_path(&tree, 1, 3), Some(vec![2 + OUTPUTS + 3]));
         assert_eq!(mix_path(&tree, 1, OUTPUTS), None);
@@ -556,29 +829,182 @@ mod tests {
     }
 
     #[test]
-    fn mix_minus_keeps_the_integer_kind() {
+    fn outputs_follow_the_console_order() {
+        let kinds: Vec<_> = (0..OUTPUTS).map(|i| output_info(i).kind).collect();
+        assert_eq!(kinds[0], OutputKind::Headphones(1));
+        assert_eq!(kinds[3], OutputKind::Headphones(4));
+        assert_eq!(kinds[4], OutputKind::Monitor);
+        assert_eq!(kinds[6], OutputKind::Bluetooth);
+        assert_eq!(kinds[8], OutputKind::Usb1Chat);
+        assert_eq!(kinds[12], OutputKind::CallMe(3));
+        for i in 0..40 {
+            assert_eq!(OutputKind::from_index(i).index(), i);
+        }
+        assert_eq!(output_info(4).name, "Monitor");
+        assert_eq!(output_info(5).name, "Recording");
+        assert_eq!(output_info(11).certainty, Certainty::Likely);
+        assert_eq!(output_info(10).certainty, Certainty::Confirmed);
+        assert_eq!(output_info(20).certainty, Certainty::Unknown);
+    }
+
+    #[test]
+    fn a_negative_level_is_silence_not_a_magnitude() {
+        let cell = MixCell::from_node(vec![0], 0, &mix("-0.921266|0.503937"));
+        assert!(cell.silent() && !cell.audible());
+        assert_eq!(cell.position(), 0.0);
+        assert_eq!(cell.db(), f64::NEG_INFINITY);
+        let loud = MixCell::from_node(vec![0], 0, &mix("0.5|0.5"));
+        assert!((loud.db() + 6.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn output_modes_are_typed_and_written_with_the_stored_kind() {
         let tree = tree();
-        assert!(mix_minuses(&tree)[6].enabled);
+        assert_eq!(output_mode(&tree, 6), Some(OutputMode::MixMinus));
+        assert_eq!(output_mode(&tree, 0), Some(OutputMode::MainMix));
+        assert_eq!(output_mode(&tree, 40), None);
+        assert!(mix_minuses(&tree)[6].is_mix_minus());
+        let base = 2 + 2 * OUTPUTS;
+        assert_eq!(
+            output_mode_write(&tree, 4, OutputMode::Custom),
+            Some(Change::PropertyChanged {
+                path: vec![base + 4],
+                name: "outputMixMinus".into(),
+                value: Value::Int(2)
+            })
+        );
+        assert_eq!(output_mode_write(&tree, 4, OutputMode::Unknown(9)), None);
         assert_eq!(
             mix_minus_toggle(&tree, 6),
             Some(Change::PropertyChanged {
-                path: vec![2 + 2 * OUTPUTS + 6],
+                path: vec![base + 6],
                 name: "outputMixMinus".into(),
                 value: Value::Int(0)
             })
         );
+        assert_eq!(OutputMode::from_code(5), OutputMode::Unknown(5));
     }
 
     #[test]
-    fn names_cover_every_output() {
-        assert!(OUTPUT_INFO.iter().enumerate().all(|(i, o)| o.index == i));
-        assert_eq!(output_info(20).confidence, Confidence::None);
+    fn a_cell_button_cycles_linked_unlinked_disabled() {
+        let mut tree = tree();
+        let path = mix_path(&tree, 0, 4).expect("cell");
+        let linked = cell_cycle_writes(&tree, 0, 4);
+        assert_eq!(names(&linked), ["mixUnlinkRequest"]);
+        let Change::PropertyChanged { value, .. } = &linked[0] else { panic!("write") };
+        assert_eq!(trigger_request(value), Some(Value::Bool(true)));
+        assert_eq!(trigger_flag(value), Some(true));
+
+        tree.at_mut(&path).expect("cell").set("mixLink", Value::Bool(false));
+        let unlinked = cell_cycle_writes(&tree, 0, 4);
+        assert_eq!(
+            unlinked,
+            vec![Change::PropertyChanged {
+                path: path.clone(),
+                name: "mixDisabled".into(),
+                value: Value::Bool(true)
+            }]
+        );
+
+        tree.at_mut(&path).expect("cell").set("mixDisabled", Value::Bool(true));
+        let disabled = cell_cycle_writes(&tree, 0, 4);
+        assert_eq!(names(&disabled), ["mixLinkRequest", "mixDisabled"]);
+        assert!(matches!(&disabled[1], Change::PropertyChanged { value: Value::Bool(false), .. }));
+        assert_eq!(cell_state(tree.at(&path).expect("cell")), CellState::Disabled);
+        assert!(cell_cycle_writes(&tree, 9, 4).is_empty());
     }
 
     #[test]
-    fn negative_levels_are_off_with_their_magnitude() {
-        let cell = MixCell::from_node(vec![0], 0, &mix("-0.921266|0.503937"));
-        assert!(cell.off());
-        assert!((cell.magnitude() - 0.921_266).abs() < 1e-6);
+    fn a_target_state_takes_at_most_two_presses() {
+        let tree = tree();
+        assert!(cell_state_writes(&tree, 0, 4, CellState::Linked).is_empty());
+        assert_eq!(names(&cell_state_writes(&tree, 0, 4, CellState::Unlinked)), ["mixUnlinkRequest"]);
+        assert_eq!(
+            names(&cell_state_writes(&tree, 0, 4, CellState::Disabled)),
+            ["mixUnlinkRequest", "mixDisabled"]
+        );
+        assert_eq!(CellState::Linked.next().next().next(), CellState::Linked);
+    }
+
+    #[test]
+    fn triggers_flip_between_two_writes_of_the_same_request() {
+        let mut tree = tree();
+        let path = mix_path(&tree, 0, 4).expect("cell");
+        let first = cell_cycle_writes(&tree, 0, 4);
+        let Change::PropertyChanged { value: first_value, .. } = &first[0] else { panic!("write") };
+        tree.at_mut(&path).expect("cell").set("mixUnlinkRequest", first_value.clone());
+        let second = cell_cycle_writes(&tree, 0, 4);
+        let Change::PropertyChanged { value: second_value, .. } = &second[0] else { panic!("write") };
+        assert_ne!(first_value, second_value);
+        assert_eq!(trigger_flag(second_value), Some(false));
+    }
+
+    #[test]
+    fn only_an_unlinked_cell_takes_its_own_level() {
+        let mut tree = tree();
+        let path = mix_path(&tree, 0, 4).expect("cell");
+        assert_eq!(cell_level_write(&tree, 0, 4, 0.3), None);
+        tree.at_mut(&path).expect("cell").set("mixLink", Value::Bool(false));
+        assert_eq!(
+            cell_level_write(&tree, 0, 4, 0.3),
+            Some(Change::PropertyChanged {
+                path: path.clone(),
+                name: "mixLevelWithAnchor".into(),
+                value: Value::String("0.3|0.5".into())
+            })
+        );
+        let write = cell_level_write(&tree, 0, 4, 7.0).expect("clamped");
+        assert_eq!(crate::guard::check(Some(&tree), &write), Ok(()));
+    }
+
+    #[test]
+    fn headphone_types_announce_the_louder_one() {
+        let mut tree = tree();
+        tree.children.push(Node::new("HEADPHONE"));
+        let loud = headphone_type_plan(&tree, 0, HeadphoneType::HighSensitivity).expect("plan");
+        assert_eq!(loud.risks, vec![Risk::LouderHeadphones { output: 0 }]);
+        assert!(headphone_type_plan(&tree, 0, HeadphoneType::Nth100).expect("plan").is_safe());
+        assert!(headphone_type_plan(&tree, 1, HeadphoneType::Nth100).is_none());
+        assert_eq!(HeadphoneType::from_code(2).label(), "Low sensitivity");
+    }
+
+    #[test]
+    fn the_ducker_depth_stays_within_the_app_range() {
+        let mut tree = Node::new("Rodecaster");
+        let mut ducker = Node::new("DUCKER");
+        ducker.set("duckerDepth", Value::Double(-9.0));
+        tree.children.push(ducker);
+        let depth = |db| match ducker_depth_write(&tree, db) {
+            Some(Change::PropertyChanged { value: Value::Double(v), .. }) => v,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(depth(-9.04), -9.0);
+        assert_eq!(depth(-30.0), -12.0);
+        assert_eq!(depth(3.0), 0.0);
+        assert_eq!(depth(-0.26), -0.3);
+        assert!(ducker_depth_write(&tree, f64::NAN).is_none());
+    }
+
+    #[test]
+    fn multitrack_modes_split_timing_and_inputs() {
+        assert!(MultitrackMode::from_code(5).is_expanded());
+        assert!(!MultitrackMode::from_code(5).is_pre_fader());
+        assert!(MultitrackMode::from_code(4).is_pre_fader());
+        assert_eq!(MultitrackMode::from_code(6), MultitrackMode::Unknown(6));
+        assert_eq!(RecordingMultitrack::from_code(2).label(), "Post-fader");
+    }
+
+    #[test]
+    fn a_duo_lacks_two_headphone_outputs() {
+        use crate::layout::Layout;
+        let mut tree = tree();
+        let mut system = Node::new("SYSTEM");
+        system.set("boardType", Value::Int(1));
+        tree.children.push(system);
+        tree.children.push(Node::new("HEADPHONE"));
+        tree.children.push(Node::new("HEADPHONE"));
+        let available = available_outputs(&Layout::of(&tree));
+        assert_eq!(available.len(), OUTPUTS - 2);
+        assert!(available.iter().all(|o| o.index != 2 && o.index != 3));
     }
 }

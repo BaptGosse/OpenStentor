@@ -2,12 +2,17 @@
 //!
 //! Reads never return credentials or identifying data: the network summary only holds flags,
 //! and IP addresses come from [`revealed_addresses`], whose result hides them from `Debug`.
-//! Writes are limited to the screen and button brightness, the dim timer and the theme.
+//! Writes are limited to the screen, the buttons, the haptics, the meters and the theme.
 
 use std::cmp::Ordering;
 use std::fmt;
 
 use opencaster_protocol::{Change, Node, Value};
+
+use crate::codes::{Coded, coded_enum};
+use crate::recordings::{RecordButton, parse_volume_state};
+
+pub use crate::recordings::RecorderState as RecordState;
 
 /// Latest firmware this version of OpenCaster knows about.
 pub const KNOWN_LATEST_FIRMWARE: &str = "1.7.7";
@@ -15,15 +20,127 @@ pub const KNOWN_LATEST_FIRMWARE: &str = "1.7.7";
 /// Official application that installs firmware updates.
 pub const UPDATER_URL: &str = "https://rode.com/en/apps/rode-central";
 
-/// Lowest screen brightness OpenCaster will write, so the screen never goes dark.
-pub const MIN_SCREEN_BRIGHTNESS: i32 = 26;
+/// Lowest brightness offered for the screen and the buttons.
+pub const MIN_SCREEN_BRIGHTNESS: i32 = 8;
 pub const MAX_BRIGHTNESS: i32 = 255;
 
-/// Dim timer choices offered for writing, in seconds.
-pub const DIM_CHOICES: &[i32] = &[30, 60, 120, 300, 600, 1800];
+/// Dim timer choices, in seconds; 0 is never.
+pub const DIM_CHOICES: &[i32] = &[0, 30, 60, 300, 900, 1800];
 
 /// Theme identifiers OpenCaster will write.
 pub const THEME_COUNT: i32 = 2;
+
+coded_enum! {
+    /// `systemHapticSetting`.
+    pub enum Haptics {
+        0 => Off, "Off", Confirmed;
+        1 => OnLongPress, "On long press", Confirmed;
+        2 => Always, "Always", Confirmed;
+    }
+}
+
+coded_enum! {
+    /// `metering` of the home screen.
+    pub enum MeterMode {
+        0 => Default, "Default meters", Confirmed;
+        1 => Broadcast, "Broadcast meters", Confirmed;
+    }
+}
+
+coded_enum! {
+    /// `transferModeType`: what the console shows to the computer over USB.
+    pub enum TransferMode {
+        0 => Normal, "Normal", Confirmed;
+        /// The SD card, with the recordings, appears as a separate USB device.
+        1 => SdCard, "SD card", Confirmed;
+        /// The pad storage appears.
+        2 => PadStorage, "Pad storage", Confirmed;
+        /// Publishes the list of shows and exposes no drive.
+        3 => ShowList, "Show list", Confirmed;
+    }
+}
+
+coded_enum! {
+    /// `rcSyncState`.
+    pub enum SyncState {
+        0 => NotPaired, "Not paired", Confirmed;
+    }
+}
+
+coded_enum! {
+    /// `presenterSoftware` of the Streamer X.
+    pub enum PresenterSoftware {
+        0 => PowerPoint, "PowerPoint", Likely;
+        1 => Keynote, "Keynote", Likely;
+        2 => GoogleSlidesMac, "Google Slides on Mac", Likely;
+        3 => GoogleSlidesWindows, "Google Slides on Windows", Likely;
+    }
+}
+
+/// `lang` of the console.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Language {
+    English,
+    Spanish,
+    French,
+    Italian,
+    Portuguese,
+    German,
+    Russian,
+    Korean,
+    Chinese,
+    Japanese,
+}
+
+impl Language {
+    pub const ALL: [Language; 10] = [
+        Language::English,
+        Language::Spanish,
+        Language::French,
+        Language::Italian,
+        Language::Portuguese,
+        Language::German,
+        Language::Russian,
+        Language::Korean,
+        Language::Chinese,
+        Language::Japanese,
+    ];
+
+    pub fn code(self) -> &'static str {
+        match self {
+            Language::English => "en",
+            Language::Spanish => "es",
+            Language::French => "fr",
+            Language::Italian => "it",
+            Language::Portuguese => "pt",
+            Language::German => "de",
+            Language::Russian => "ru",
+            Language::Korean => "ko",
+            Language::Chinese => "zh",
+            Language::Japanese => "ja",
+        }
+    }
+
+    pub fn from_code(code: &str) -> Option<Language> {
+        Self::ALL.into_iter().find(|l| l.code() == code.trim())
+    }
+
+    /// Name in its own language.
+    pub fn label(self) -> &'static str {
+        match self {
+            Language::English => "English",
+            Language::Spanish => "Español",
+            Language::French => "Français",
+            Language::Italian => "Italiano",
+            Language::Portuguese => "Português",
+            Language::German => "Deutsch",
+            Language::Russian => "Русский",
+            Language::Korean => "한국어",
+            Language::Chinese => "中文",
+            Language::Japanese => "日本語",
+        }
+    }
+}
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Screen {
@@ -52,10 +169,16 @@ pub struct Volume {
     pub free: u64,
     pub inserted: bool,
     pub mounted: bool,
+    pub formatted: bool,
     pub record_destination: bool,
 }
 
 impl Volume {
+    /// Mounted and formatted.
+    pub fn usable(&self) -> bool {
+        self.mounted && self.formatted
+    }
+
     pub fn used_fraction(&self) -> f32 {
         if self.capacity == 0 {
             return 0.0;
@@ -64,17 +187,9 @@ impl Volume {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum RecordState {
-    #[default]
-    Unknown,
-    Idle,
-    Recording,
-    Paused,
-}
-
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Recording {
+    /// `Unknown(-1)` when the console reports no state.
     pub state: RecordState,
     pub state_code: Option<i64>,
     pub time_ms: i64,
@@ -220,25 +335,18 @@ pub fn system(tree: &Node) -> System {
     }
 }
 
-fn volume_state(text: &str) -> Option<(u64, u64)> {
-    let mut parts = text.split('|');
-    let capacity = parts.next()?.trim().parse().ok()?;
-    let free = parts.next()?.trim().parse().ok()?;
-    Some((capacity, free))
-}
-
 pub fn volumes(tree: &Node) -> Vec<Volume> {
     let Some(sys) = node(tree, "SYSTEM") else { return Vec::new() };
     sys.children_named("STORAGEVOLUME")
         .enumerate()
         .map(|(index, (_, v))| {
             let v = Some(v);
-            let state = text(v, "storageVolumeState").as_deref().and_then(volume_state);
+            let state = text(v, "storageVolumeState").as_deref().and_then(parse_volume_state);
             let direct = (
                 int(v, "storageVolumeCapacity").and_then(|c| u64::try_from(c).ok()).unwrap_or(0),
                 int(v, "storageVolumeFree").and_then(|c| u64::try_from(c).ok()).unwrap_or(0),
             );
-            let (capacity, free) = match state {
+            let (capacity, free) = match state.and_then(|s| Some((s.capacity?, s.free.unwrap_or(0)))) {
                 Some((c, f)) if c > 0 => (c, f.min(c)),
                 _ => (direct.0, direct.1.min(direct.0)),
             };
@@ -247,8 +355,9 @@ pub fn volumes(tree: &Node) -> Vec<Volume> {
                 name: text(v, "storageVolumeName"),
                 capacity,
                 free,
-                inserted: flag(v, "storageVolumeInserted").unwrap_or(false) || capacity > 0,
-                mounted: flag(v, "storageVolumeMounted").unwrap_or(false),
+                inserted: state.and_then(|s| s.inserted).unwrap_or(capacity > 0),
+                mounted: state.and_then(|s| s.mounted).unwrap_or(false),
+                formatted: state.and_then(|s| s.formatted).unwrap_or(false),
                 record_destination: flag(v, "storageVolumeRecDestination").unwrap_or(false),
             }
         })
@@ -258,19 +367,11 @@ pub fn volumes(tree: &Node) -> Vec<Volume> {
 pub fn recording(tree: &Node) -> Recording {
     let rec = node(tree, "RECORDER");
     let code = int(rec, "recordState");
-    let time_ms = int(rec, "recordTimeMs").unwrap_or(0);
-    let state = match code {
-        None => RecordState::Unknown,
-        Some(1) => RecordState::Recording,
-        Some(2) => RecordState::Paused,
-        Some(_) if time_ms > 0 => RecordState::Paused,
-        Some(_) => RecordState::Idle,
-    };
     let list = node(tree, "RECORDINGS");
     Recording {
-        state,
+        state: code.map(RecordState::from_code).unwrap_or_default(),
         state_code: code,
-        time_ms,
+        time_ms: int(rec, "recordTimeMs").unwrap_or(0),
         bytes_per_second: int(rec, "recordBytesPerSecond").unwrap_or(0),
         button_pressed: flag(node(tree, "RECBUTTON"), "recButtonPressed").unwrap_or(false),
         count: int(list, "recordingTotalCount").unwrap_or(0),
@@ -334,6 +435,82 @@ pub fn audio(tree: &Node) -> Audio {
     }
 }
 
+/// What the console does when the user touches it, and how it identifies itself.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Behaviour {
+    pub haptics: Option<Haptics>,
+    pub meters: Option<MeterMode>,
+    pub broadcast_meters: Option<bool>,
+    pub midi_control: Option<bool>,
+    pub record_button: Option<RecordButton>,
+    pub language: Option<Language>,
+    pub transfer_mode: Option<TransferMode>,
+    /// `systemChannelSelected`: the channel chosen on the console, `None` for none.
+    pub selected_channel: Option<i64>,
+    pub buttons_locked: Option<bool>,
+    pub headphones_silenced: Option<bool>,
+    pub line_outputs_silenced: Option<bool>,
+    /// Position in the list of 137 time zones, west to east (49 is Amsterdam, Berlin, Rome).
+    pub timezone: Option<i64>,
+    pub sync_state: Option<SyncState>,
+    /// `rcSyncDeviceModel`: -1 when no RØDECaster Video is paired, other codes unknown.
+    pub sync_device_model: Option<i64>,
+    /// `presenterMode` (Streamer X): 0 to 3, meaning of each unknown.
+    pub presenter_mode: Option<i64>,
+    pub presenter_software: Option<PresenterSoftware>,
+    /// `usb1Connected`: the computer is connected on USB 1.
+    pub usb1_connected: Option<bool>,
+}
+
+/// Firmware update progress, read only. Starting an update is not offered.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct FirmwareUpdate {
+    pub checking: Option<bool>,
+    pub no_internet: Option<bool>,
+    /// 0 to 100.
+    pub download_progress: Option<f64>,
+    pub downloaded: Option<bool>,
+    /// 5000 when the installation starts, 10000 when it is done or at rest.
+    pub install_progress: Option<i64>,
+    pub complete: Option<bool>,
+}
+
+pub fn firmware_update(tree: &Node) -> FirmwareUpdate {
+    let sys = node(tree, "SYSTEM");
+    FirmwareUpdate {
+        checking: flag(sys, "updateChecking"),
+        no_internet: flag(sys, "updateNoInternet"),
+        download_progress: sys.and_then(|n| n.prop("updateDownloadProgress")).and_then(Value::as_f64),
+        downloaded: flag(sys, "updateDownloaded"),
+        install_progress: int(sys, "updateInstalledProgress"),
+        complete: flag(sys, "updateComplete"),
+    }
+}
+
+pub fn behaviour(tree: &Node) -> Behaviour {
+    let sys = node(tree, "SYSTEM");
+    let gui = node(tree, "GUI");
+    Behaviour {
+        haptics: sys.and_then(|n| Haptics::read(n, "systemHapticSetting")),
+        meters: gui.and_then(|n| MeterMode::read(n, "metering")),
+        broadcast_meters: flag(gui, "broadcastMeters"),
+        midi_control: flag(sys, "systemMidiControl"),
+        record_button: sys.and_then(|n| RecordButton::read(n, "systemRecButtonSetting")),
+        language: text(gui, "lang").as_deref().and_then(Language::from_code),
+        transfer_mode: sys.and_then(|n| TransferMode::read(n, "transferModeType")),
+        selected_channel: int(sys, "systemChannelSelected").filter(|c| *c >= 0),
+        buttons_locked: flag(sys, "disableAllPhysicalButtons"),
+        headphones_silenced: flag(sys, "disableAllHeadphoneOutputs"),
+        line_outputs_silenced: flag(sys, "disableAllLineoutOutputs"),
+        timezone: int(sys, "systemDateTimezone"),
+        sync_state: sys.and_then(|n| SyncState::read(n, "rcSyncState")),
+        sync_device_model: int(sys, "rcSyncDeviceModel"),
+        presenter_mode: int(sys, "presenterMode"),
+        presenter_software: sys.and_then(|n| PresenterSoftware::read(n, "presenterSoftware")),
+        usb1_connected: flag(sys, "usb1Connected"),
+    }
+}
+
 pub fn read(tree: &Node) -> Settings {
     Settings {
         screen: screen(tree),
@@ -380,7 +557,7 @@ fn write(tree: &Node, node_name: &str, key: &str, v: i32) -> Option<Change> {
     Some(Change::PropertyChanged { path, name: key.into(), value: same_kind(n.prop(key), v) })
 }
 
-/// Writes that set the screen brightness (0 to 255, never below [`MIN_SCREEN_BRIGHTNESS`]).
+/// Writes that set the screen brightness (8 to 255).
 pub fn screen_brightness_writes(tree: &Node, brightness: i32) -> Vec<Change> {
     let v = brightness.clamp(MIN_SCREEN_BRIGHTNESS, MAX_BRIGHTNESS);
     let mut out: Vec<Change> =
@@ -391,14 +568,62 @@ pub fn screen_brightness_writes(tree: &Node, brightness: i32) -> Vec<Change> {
     out
 }
 
-/// Sets the dim timer to the nearest of [`DIM_CHOICES`].
+/// Sets the dim timer to the nearest of [`DIM_CHOICES`] (0 is never).
 pub fn dim_timer_write(tree: &Node, seconds: i32) -> Option<Change> {
     let v = DIM_CHOICES.iter().copied().min_by_key(|c| (c - seconds).abs())?;
     write(tree, "GUI", "screenDimAfterSeconds", v)
 }
 
 pub fn inactive_buttons_write(tree: &Node, brightness: i32) -> Option<Change> {
-    write(tree, "GUI", "inactiveButtonsBrightness", brightness.clamp(0, MAX_BRIGHTNESS))
+    write(tree, "GUI", "inactiveButtonsBrightness", brightness.clamp(MIN_SCREEN_BRIGHTNESS, MAX_BRIGHTNESS))
+}
+
+pub fn active_buttons_write(tree: &Node, brightness: i32) -> Option<Change> {
+    write(tree, "GUI", "activeButtonsBrightness", brightness.clamp(MIN_SCREEN_BRIGHTNESS, MAX_BRIGHTNESS))
+}
+
+/// Turns the ambient light sensor on or off.
+pub fn auto_brightness_write(tree: &Node, on: bool) -> Option<Change> {
+    write(tree, "GUI", "autoBrightness", i32::from(on))
+}
+
+pub fn haptics_write(tree: &Node, haptics: Haptics) -> Option<Change> {
+    coded_write(tree, "SYSTEM", "systemHapticSetting", haptics)
+}
+
+pub fn meter_mode_write(tree: &Node, mode: MeterMode) -> Option<Change> {
+    coded_write(tree, "GUI", "metering", mode)
+}
+
+pub fn record_button_setting_write(tree: &Node, setting: RecordButton) -> Option<Change> {
+    coded_write(tree, "SYSTEM", "systemRecButtonSetting", setting)
+}
+
+pub fn midi_control_write(tree: &Node, on: bool) -> Option<Change> {
+    write(tree, "SYSTEM", "systemMidiControl", i32::from(on))
+}
+
+/// Sends the meters to the computer (`broadcastMeters`).
+pub fn broadcast_meters_write(tree: &Node, on: bool) -> Option<Change> {
+    let (path, _) = tree.find("GUI")?;
+    Some(Change::PropertyChanged { path, name: "broadcastMeters".into(), value: Value::Bool(on) })
+}
+
+pub fn language_write(tree: &Node, language: Language) -> Option<Change> {
+    let (path, _) = tree.find("GUI")?;
+    Some(Change::PropertyChanged { path, name: "lang".into(), value: Value::String(language.code().into()) })
+}
+
+fn coded_write<T: Coded>(tree: &Node, node_name: &str, key: &str, code: T) -> Option<Change> {
+    if !code.is_known() {
+        return None;
+    }
+    let (path, n) = tree.find(node_name)?;
+    let value = match n.prop(key) {
+        Some(Value::Double(_)) => Value::Double(code.code() as f64),
+        _ => code.value(),
+    };
+    Some(Change::PropertyChanged { path, name: key.into(), value })
 }
 
 /// Selects a theme; identifiers outside `0..THEME_COUNT` are refused.
@@ -457,7 +682,7 @@ mod tests {
         ));
         root.children.push(with("THEME", &[("themeId", Value::Int(0))]));
         root.children
-            .push(with("RECORDER", &[("recordState", Value::Int(1)), ("recordTimeMs", Value::Int(5000))]));
+            .push(with("RECORDER", &[("recordState", Value::Int(2)), ("recordTimeMs", Value::Int(5000))]));
         root.children.push(with("AUDIO", &[("audioSampleRate", Value::Double(48000.0))]));
         root
     }
@@ -506,13 +731,14 @@ mod tests {
             }
         );
         assert_eq!(
-            dim_timer_write(&t, 0),
+            dim_timer_write(&t, 20),
             Some(Change::PropertyChanged {
                 path: vec![1],
                 name: "screenDimAfterSeconds".into(),
                 value: Value::Int(30)
             })
         );
+        assert!(matches!(dim_timer_write(&t, 0), Some(Change::PropertyChanged { value: Value::Int(0), .. })));
         assert_eq!(
             inactive_buttons_write(&t, 999),
             Some(Change::PropertyChanged {
@@ -522,6 +748,10 @@ mod tests {
             })
         );
         assert_eq!(theme_write(&t, THEME_COUNT), None);
+        let low = inactive_buttons_write(&t, 0).expect("buttons");
+        assert!(
+            matches!(low, Change::PropertyChanged { value: Value::Int(v), .. } if v == MIN_SCREEN_BRIGHTNESS)
+        );
         assert!(theme_write(&t, 1).is_some());
         assert_eq!(theme_write(&Node::new("Rodecaster"), 1), None);
     }
@@ -535,5 +765,59 @@ mod tests {
         assert_eq!(firmware_status(Some(KNOWN_LATEST_FIRMWARE)), FirmwareStatus::UpToDate);
         assert_eq!(firmware_status(Some("1.0.0")), FirmwareStatus::Older);
         assert_eq!(firmware_status(None), FirmwareStatus::Unknown);
+    }
+
+    #[test]
+    fn codes_of_the_settings_are_typed() {
+        let mut t = tree();
+        t.children[1].set("metering", Value::Int(1));
+        t.children[1].set("lang", Value::String("fr".into()));
+        t.children[1].set("broadcastMeters", Value::Bool(true));
+        t.children[2].set("systemHapticSetting", Value::Int(2));
+        t.children[2].set("systemRecButtonSetting", Value::Int(1));
+        t.children[2].set("transferModeType", Value::Int(1));
+        t.children[2].set("systemChannelSelected", Value::Int(-1));
+        t.children[2].set("boardType", Value::Int(1));
+        let b = behaviour(&t);
+        assert_eq!(b.haptics, Some(Haptics::Always));
+        assert_eq!(b.meters, Some(MeterMode::Broadcast));
+        assert_eq!(b.record_button, Some(RecordButton::ShortStops));
+        assert_eq!(b.language, Some(Language::French));
+        assert_eq!(b.transfer_mode, Some(TransferMode::SdCard));
+        assert_eq!(b.selected_channel, None);
+        assert_eq!(TransferMode::from_code(2), TransferMode::PadStorage);
+        assert_eq!(TransferMode::from_code(4), TransferMode::Unknown(4));
+        assert_eq!(Language::from_code("zz"), None);
+        for l in Language::ALL {
+            assert_eq!(Language::from_code(l.code()), Some(l));
+        }
+        assert_eq!(behaviour(&Node::new("Rodecaster")), Behaviour::default());
+    }
+
+    #[test]
+    fn coded_writes_use_the_stored_kind_and_refuse_unknown_codes() {
+        let t = tree();
+        assert_eq!(
+            haptics_write(&t, Haptics::OnLongPress),
+            Some(Change::PropertyChanged {
+                path: vec![2],
+                name: "systemHapticSetting".into(),
+                value: Value::Int(1)
+            })
+        );
+        assert_eq!(haptics_write(&t, Haptics::Unknown(9)), None);
+        assert!(meter_mode_write(&t, MeterMode::Broadcast).is_some());
+        assert!(language_write(&t, Language::German).is_some());
+        assert!(matches!(
+            auto_brightness_write(&t, true),
+            Some(Change::PropertyChanged { value: Value::Int(1), .. })
+        ));
+    }
+
+    #[test]
+    fn volume_flags_come_from_the_state() {
+        let v = volumes(&tree());
+        assert!(v[0].usable() && v[0].mounted && v[0].formatted);
+        assert!(!v[1].usable());
     }
 }

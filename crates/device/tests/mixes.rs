@@ -1,7 +1,8 @@
 use std::time::Duration;
 
+use opencaster_device::codes::Certainty;
 use opencaster_device::mixes::{self, DUCKER_DEPTH_DB, OUTPUTS, OutputSwitch};
-use opencaster_device::processing::Confidence;
+use opencaster_device::mixes::{CellState, OutputKind, OutputMode};
 use opencaster_device::{Session, SimulatedConsole};
 use opencaster_protocol::{Change, Node, Value, decode};
 
@@ -117,17 +118,17 @@ fn reads_the_layout_of_firmware_1_7_7() {
     let m = mixes::read(&tree);
     assert_eq!(m.matrix.len(), SOURCES);
     assert!(m.matrix.iter().all(|s| s.cells.len() == OUTPUTS));
-    assert!(m.matrix[0].cells.iter().all(|c| c.audible() && c.linked));
-    assert!(m.matrix[3].cells.iter().all(|c| c.off()));
+    assert!(m.matrix[0].cells.iter().all(|c| c.audible() && c.linked()));
+    assert!(m.matrix[3].cells.iter().all(|c| c.silent()));
     assert!(m.matrix[1].cells[8].muted && !m.matrix[1].cells[8].audible());
-    let enabled: Vec<bool> = m.mix_minuses.iter().map(|x| x.enabled).collect();
+    let enabled: Vec<bool> = m.mix_minuses.iter().map(|x| x.is_mix_minus()).collect();
     assert_eq!(enabled, DEFAULT_MIX_MINUS.map(|v| v == 1));
     assert_eq!(m.headphones.len(), 4);
     assert_eq!(m.headphones[0].colour, Some(0xff7a_a5ff));
-    assert_eq!(m.headphones[2].kind, Some(0));
+    assert_eq!(m.headphones[2].kind, Some(mixes::HeadphoneType::Nth100));
     assert_eq!(m.outputs.monitor.auto_mute_active, Some(true));
     assert_eq!(m.outputs.bluetooth.level, Some(0.5));
-    assert_eq!(m.outputs.multitrack_mode, Some(5));
+    assert_eq!(m.outputs.multitrack, Some(mixes::MultitrackMode::PostFaderExpanded));
     assert_eq!(m.ducker_depth, Some(-9.0));
     assert_eq!(m.emergency_mute, Some(false));
     assert_eq!(m.headphones_disabled, Some(false));
@@ -151,18 +152,56 @@ fn an_empty_tree_reads_as_nothing() {
 }
 
 #[test]
-fn output_names_say_how_sure_they_are() {
-    let names: Vec<&str> = mixes::OUTPUT_INFO.iter().map(|o| o.name).collect();
-    assert_eq!(names[1..5], ["Headphones 1", "Headphones 2", "Headphones 3", "Headphones 4"]);
-    assert_eq!(names[8], "Bluetooth");
+fn output_names_follow_the_console_order() {
+    let names: Vec<&str> = (0..OUTPUTS).map(|i| mixes::output_info(i).name).collect();
+    assert_eq!(names[..4], ["Headphones 1", "Headphones 2", "Headphones 3", "Headphones 4"]);
+    assert_eq!(names[4..7], ["Monitor", "Recording", "Bluetooth"]);
+    assert_eq!(names[7..10], ["USB 1", "USB 1 chat", "USB 2"]);
+    assert_eq!(names[10..], ["CallMe 1", "CallMe 2", "CallMe 3"]);
     for (i, on) in DEFAULT_MIX_MINUS.iter().enumerate() {
-        let name = names[i];
-        if name.starts_with("Call") || name == "Bluetooth" || name == "USB 1 Chat" {
-            assert_eq!(*on, 1, "{name} carries mix-minus by default");
-        }
+        let kind = mixes::output_info(i).kind;
+        let leads_to_a_source = matches!(
+            kind,
+            OutputKind::Bluetooth | OutputKind::Usb1Chat | OutputKind::Usb2 | OutputKind::CallMe(_)
+        );
+        assert_eq!(*on == 1, leads_to_a_source, "{kind:?}");
     }
-    assert!(mixes::OUTPUT_INFO.iter().all(|o| o.confidence <= Confidence::Medium));
-    assert_eq!(mixes::OUTPUT_INFO[12].confidence, Confidence::None);
+    assert!((0..OUTPUTS).all(|i| mixes::output_info(i).certainty >= Certainty::Likely));
+    assert_eq!(mixes::output_info(12).certainty, Certainty::Likely);
+    assert_eq!(mixes::output_info(13).certainty, Certainty::Unknown);
+}
+
+#[test]
+fn a_cell_cycles_through_its_three_states_on_the_simulated_console() {
+    let mut session = Session::new(SimulatedConsole::new("Simulated RØDECaster", console()));
+    session.start().expect("start");
+    session.wait_full_sync(Duration::from_secs(1)).expect("full sync");
+    let state = |session: &Session<SimulatedConsole>| {
+        let tree = session.tree().expect("tree");
+        let path = mixes::mix_path(tree, 0, 4).expect("cell");
+        mixes::cell_state(tree.at(&path).expect("node"))
+    };
+    assert_eq!(state(&session), CellState::Linked);
+    for expected in [CellState::Unlinked, CellState::Disabled, CellState::Linked] {
+        let writes = mixes::cell_cycle_writes(session.tree().expect("tree"), 0, 4);
+        assert!(!writes.is_empty());
+        for change in writes {
+            let (path, name, value) = property(change);
+            session.set_property(path, &name, value).expect("write");
+        }
+        let console = session.transport_mut().tree.clone().expect("console");
+        let path = mixes::mix_path(&console, 0, 4).expect("cell");
+        assert_eq!(mixes::cell_state(console.at(&path).expect("node")), expected);
+    }
+}
+
+#[test]
+fn the_three_output_modes_are_written_as_codes() {
+    let tree = console();
+    for (mode, code) in [(OutputMode::MainMix, 0), (OutputMode::MixMinus, 1), (OutputMode::Custom, 2)] {
+        let (_, name, value) = property(mixes::output_mode_write(&tree, 3, mode).expect("write"));
+        assert_eq!((name.as_str(), value), ("outputMixMinus", Value::Int(code)));
+    }
 }
 
 #[test]
@@ -172,7 +211,7 @@ fn writes_target_switches_never_levels() {
     assert_eq!(mute.0, mixes::mix_path(&tree, 1, 8).expect("path"));
     assert_eq!((mute.1.as_str(), mute.2), ("mixMute", Value::Bool(false)));
 
-    let minus = property(mixes::mix_minus_write(&tree, 7, true).expect("mix-minus"));
+    let minus = property(mixes::output_mode_write(&tree, 7, OutputMode::MixMinus).expect("mix-minus"));
     assert_eq!((minus.1.as_str(), minus.2), ("outputMixMinus", Value::Int(1)));
 
     let monitor = property(mixes::output_switch_toggle(&tree, OutputSwitch::MonitorMute).expect("monitor"));
@@ -186,8 +225,8 @@ fn writes_target_switches_never_levels() {
 
     let ducker = property(mixes::ducker_depth_write(&tree, -99.0).expect("ducker"));
     assert_eq!((ducker.1.as_str(), ducker.2), ("duckerDepth", Value::Double(DUCKER_DEPTH_DB.0)));
-    let ducker = property(mixes::ducker_depth_write(&tree, -6.4).expect("ducker"));
-    assert_eq!(ducker.2, Value::Double(-6.0));
+    let ducker = property(mixes::ducker_depth_write(&tree, -6.44).expect("ducker"));
+    assert_eq!(ducker.2, Value::Double(-6.4));
 
     let preset = property(mixes::streamer_preset_write(&tree, 3).expect("preset"));
     assert_eq!((preset.1.as_str(), preset.2), ("activeStreamerXMixPreset", Value::Int(3)));
@@ -196,7 +235,7 @@ fn writes_target_switches_never_levels() {
 
     let all = [
         mixes::mix_mute_write(&tree, 0, 0, true),
-        mixes::mix_minus_write(&tree, 0, true),
+        mixes::output_mode_write(&tree, 0, OutputMode::MixMinus),
         mixes::output_switch_write(&tree, OutputSwitch::MonitorAutoMute, false),
         mixes::output_switch_write(&tree, OutputSwitch::BluetoothMute, true),
         mixes::bluetooth_level_write(&tree, 0.2),
@@ -238,10 +277,10 @@ fn writes_reach_the_simulated_console() {
     {
         let m = mixes::read(&tree);
         assert!(m.matrix[2].cells[4].muted);
-        assert!(!m.mix_minuses[6].enabled);
+        assert!(!m.mix_minuses[6].is_mix_minus());
         assert_eq!(m.ducker_depth, Some(-12.0));
         assert_eq!(m.streamer_x.active_preset, Some(2));
-        assert_eq!(m.matrix[2].cells[4].level, Some(0.330_709), "the level is untouched");
+        assert_eq!(m.matrix[2].cells[4].value.map(|v| v.level), Some(0.330_709), "the level is untouched");
     }
 }
 
@@ -262,5 +301,5 @@ fn real_console_layout() {
     assert_eq!(m.streamer_x.levels.len(), SOURCES);
     assert_eq!(m.rc_sync.mix_minuses.len(), 17);
     assert_eq!(m.rc_sync.blocks.len(), 9);
-    assert!(m.matrix.iter().flat_map(|s| &s.cells).all(|c| c.level.is_some() && c.anchor.is_some()));
+    assert!(m.matrix.iter().flat_map(|s| &s.cells).all(|c| c.value.is_some()));
 }

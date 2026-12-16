@@ -83,6 +83,7 @@ pub fn strips(tree: &Node) -> Vec<StripState> {
         })
         .collect();
 
+    let physical = opencaster_device::layout::Layout::of(tree).physical_faders;
     controls::strips(tree)
         .iter()
         .map(|strip| {
@@ -99,11 +100,7 @@ pub fn strips(tree: &Node) -> Vec<StripState> {
             let channel = strip.channel.as_ref().and_then(|c| tree.at(c));
             let i = strip.index;
             StripState {
-                label: if strip.is_virtual {
-                    format!("V{}", i - PHYSICAL_FADERS + 1)
-                } else {
-                    (i + 1).to_string()
-                },
+                label: if strip.is_virtual { format!("V{}", i - physical + 1) } else { (i + 1).to_string() },
                 colour: strip.source.and_then(|s| colours.get(&s).copied().flatten()),
                 level: mix.map_or(fader_level, |(level, _)| level).clamp(0.0, 1.0),
                 anchor: mix.filter(|_| !strip.is_virtual).map(|(_, anchor)| anchor.clamp(0.0, 1.0)),

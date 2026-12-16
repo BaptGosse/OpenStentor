@@ -7,16 +7,21 @@
 
 pub mod audio;
 pub mod audio_cache;
+pub mod codes;
 pub mod controls;
 pub mod diagnostics;
 pub mod discovery;
+pub mod guard;
 pub mod inputs;
+pub mod layout;
+pub mod level;
 pub mod mixes;
 pub mod pads;
 pub mod processing;
 pub mod reconnect;
 pub mod recordings;
 pub mod remedy;
+pub mod response;
 pub mod restore;
 pub mod safety;
 pub mod session;
@@ -26,6 +31,9 @@ pub mod snapshot;
 pub mod transfer;
 pub mod transport;
 
+pub use codes::{Certainty, Coded};
+pub use guard::{Capabilities, Capability, Plan, Risk};
+pub use layout::{Layout, Model};
 pub use session::{Event, Health, Session, SessionError};
 pub use simulator::{SimulatedConsole, SimulatedVolume};
 pub use snapshot::{ExportOptions, Show, is_sensitive};

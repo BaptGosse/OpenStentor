@@ -197,6 +197,7 @@ impl<T: Transport> Session<T> {
     /// Sends any change (property, child added, removed or moved) and applies it to the local mirror.
     /// The console does not echo changes back to the session that sent them.
     pub fn send_change(&mut self, change: Change) -> Result<(), SessionError> {
+        crate::guard::check(self.tree.as_ref(), &change)?;
         self.send(&encode(&change))?;
         apply(&mut self.tree, &change);
         Ok(())
@@ -206,6 +207,7 @@ impl<T: Transport> Session<T> {
     /// The console does not echo changes back to the session that sent them.
     pub fn set_property(&mut self, path: Vec<usize>, name: &str, value: Value) -> Result<(), SessionError> {
         let change = Change::PropertyChanged { path, name: name.to_string(), value };
+        crate::guard::check(self.tree.as_ref(), &change)?;
         self.send(&encode(&change))?;
         apply(&mut self.tree, &change);
         Ok(())

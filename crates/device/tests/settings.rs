@@ -127,7 +127,7 @@ fn reads_the_real_layout() {
     assert!(!all.volumes[0].inserted);
     assert!(all.volumes[2].inserted);
     assert_eq!(all.volumes[2].capacity, 5_277_638_656);
-    assert_eq!(all.recording.state, RecordState::Idle);
+    assert_eq!(all.recording.state, RecordState::Unavailable);
     assert_eq!(all.recording.count, 4);
     assert_eq!(all.audio.output_latency, Some(224));
     assert!(all.network.wifi_connected && !all.network.wired_connected);
@@ -188,7 +188,7 @@ fn writes_only_touch_screen_and_theme() {
         Change::PropertyChanged {
             path: vec![3],
             name: "inactiveButtonsBrightness".into(),
-            value: Value::Int(0)
+            value: Value::Int(settings::MIN_SCREEN_BRIGHTNESS)
         }
     );
     assert_eq!(

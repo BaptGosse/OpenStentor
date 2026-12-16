@@ -30,6 +30,8 @@ these short names:
 
 "Writable" below means that one of these sources writes the property and that the console acts on it.
 
+The program knows a few more values. They are in the code, marked `Decoded` or `Likely` until a console confirms them.
+
 ## 1. Values that matter most
 
 1. Source ids, microphone types and output order are fully known (sections 2 and 3). The output order is **not** "main,
@@ -494,7 +496,8 @@ so find the date as the first 13-digit field. The flags are unknown. Empty slots
 | `playerFilePath` | path on the console | file to open | confirmed | [AC] |
 | `playerState` | 0 | stopped | confirmed | [AC] |
 | `playerState` | 2 | plays; position is pushed every 50 ms | confirmed | [AC] |
-| `playerState` | 1, 3 | stored, no visible effect | unknown | [AC]; 1 is probably pause |
+| `playerState` | 1 | paused, when the pause is asked on the console's screen | confirmed | capture: 2, 1, 2 while pausing and resuming a recording |
+| `playerState` | writing 1 or 3 | stored, no visible effect | likely | [AC]; to be tried again |
 | `playerProgress` | 0 to 1 | position | confirmed | [AC] |
 | `playerCurrentPositionTime` | seconds | position | confirmed | [AC] |
 | `playerJumpToSample` | trigger holding an integer | seek, in samples at 48 kHz | likely | dump: integer plus flag (section 9); name |

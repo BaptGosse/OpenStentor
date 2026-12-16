@@ -2,13 +2,26 @@
 //!
 //! A strip is a fader (`PHYSICALINTERFACE/FADER`), the channel at the same position (`CHANNEL`)
 //! and the block of `MIX` nodes of the channel's source: one per output, each holding
-//! `"level|anchor"`. The anchor follows the hardware fader; the level is what is heard.
+//! `"level|anchor"` (see [`crate::level`]). The anchor follows the hardware fader; the level is
+//! what is heard.
+//!
 //! Virtual faders are moved by writing `faderLevel`; the console then updates the block.
-//! Physical faders cannot be moved, so their level is written to every linked output instead.
+//! Physical faders cannot be moved. Their level can be set from the software only through
+//! [`Detach`], behind [`Capability::PhysicalLevel`], which is off until it has been checked on a
+//! console: writing `mixLevelWithAnchor` on a linked cell cut the sound.
 
+use opencaster_protocol::value::Reader;
 use opencaster_protocol::{Change, Node, Value};
 
-/// Faders with a physical slider; the following ones are virtual.
+use crate::guard::{Capabilities, Capability, Danger, Permit, Refusal};
+use crate::layout::Layout;
+use crate::level::{self, Anchored};
+use crate::mixes::{self, CellState, OutputMode};
+
+pub use crate::level::parse_mix;
+
+/// Faders with a physical slider on a Pro II; the following ones are virtual. A Duo has four:
+/// use [`Layout::physical_faders`] to know.
 pub const PHYSICAL_FADERS: usize = 6;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -23,10 +36,10 @@ pub struct Strip {
 
 pub fn strips(tree: &Node) -> Vec<Strip> {
     let Some((panel_path, panel)) = tree.find("PHYSICALINTERFACE") else { return Vec::new() };
+    let layout = Layout::of(tree);
     let channels: Vec<usize> = tree.children_named("CHANNEL").map(|(i, _)| i).collect();
-    let sources = tree.children_named("INPUTSOURCE").count();
     let mixes: Vec<usize> = tree.children_named("MIX").map(|(i, _)| i).collect();
-    let outputs = mixes.len().checked_div(sources).unwrap_or(0);
+    let outputs = layout.outputs;
 
     panel
         .children_named("FADER")
@@ -47,7 +60,7 @@ pub fn strips(tree: &Node) -> Vec<Strip> {
             fader.push(fader_index);
             Strip {
                 index,
-                is_virtual: index >= PHYSICAL_FADERS,
+                is_virtual: layout.is_virtual(index),
                 fader,
                 channel: channel.map(|c| vec![c]),
                 source,
@@ -57,75 +70,217 @@ pub fn strips(tree: &Node) -> Vec<Strip> {
         .collect()
 }
 
-/// Parses `"level|anchor"`.
-pub fn parse_mix(text: &str) -> Option<(f32, f32)> {
-    let (level, anchor) = text.split_once('|')?;
-    Some((level.trim().parse().ok()?, anchor.trim().parse().ok()?))
-}
+impl Strip {
+    /// Whether the interface may offer to move this strip: always for a virtual fader, only with
+    /// [`Capability::PhysicalLevel`] for a physical one.
+    pub fn can_set_level(&self, capabilities: &Capabilities) -> bool {
+        self.is_virtual || (!self.mixes.is_empty() && capabilities.has(Capability::PhysicalLevel))
+    }
 
-fn format_number(v: f32) -> String {
-    let text = format!("{v:.6}");
-    let text = text.trim_end_matches('0').trim_end_matches('.');
-    if text.is_empty() || text == "-" { "0".into() } else { text.into() }
+    /// Whether the strip was left detached from its fader (see [`detached_cells`]).
+    pub fn detached(&self, tree: &Node) -> bool {
+        !detached_cells(tree, self).is_empty()
+    }
 }
 
 /// `(level, anchor)` of the strip's main output, if the console has a mix block for it.
 pub fn mix_level(tree: &Node, strip: &Strip) -> Option<(f32, f32)> {
-    let text = tree.at(strip.mixes.first()?)?.prop("mixLevelWithAnchor")?.as_str()?;
-    parse_mix(text)
+    let cell = Anchored::from_node(tree.at(strip.mixes.first()?)?)?;
+    Some((cell.level, cell.anchor))
 }
 
-/// Writes that set the strip to `level` (0 to 1).
-pub fn level_writes(tree: &Node, strip: &Strip, level: f32) -> Vec<Change> {
-    let level = level.clamp(0.0, 1.0);
-    let fader = tree.at(&strip.fader);
-    if strip.is_virtual || strip.mixes.is_empty() {
-        let max =
-            fader.and_then(|f| f.prop("faderMax")).and_then(Value::as_i64).filter(|m| *m > 0).unwrap_or(127);
-        return vec![Change::PropertyChanged {
-            path: strip.fader.clone(),
-            name: "faderLevel".into(),
-            value: Value::Int((level * max as f32).round() as i32),
-        }];
+/// Writes that set a virtual strip to `position` (0 to 1) by moving its fader. A physical strip
+/// gets no write here: see [`Detach`].
+pub fn level_writes(tree: &Node, strip: &Strip, position: f32) -> Vec<Change> {
+    if !strip.is_virtual {
+        return Vec::new();
+    }
+    let max = tree
+        .at(&strip.fader)
+        .and_then(|f| f.prop("faderMax"))
+        .and_then(Value::as_i64)
+        .filter(|m| *m > 0)
+        .unwrap_or(level::FADER_STEPS);
+    vec![Change::PropertyChanged {
+        path: strip.fader.clone(),
+        name: "faderLevel".into(),
+        value: Value::Int(level::fader_value(f64::from(position), max)),
+    }]
+}
+
+/// Cells of a physical strip that were detached from the fader: unlinked, not disabled, on an
+/// output that is not a custom mix (where an unlinked cell is normal).
+pub fn detached_cells(tree: &Node, strip: &Strip) -> Vec<Vec<usize>> {
+    if strip.is_virtual {
+        return Vec::new();
     }
     strip
         .mixes
         .iter()
-        .filter_map(|path| {
-            let mix = tree.at(path)?;
-            if mix.prop("mixLink").and_then(Value::as_bool) == Some(false) {
-                return None;
-            }
-            let anchor = mix.prop("mixLevelWithAnchor").and_then(Value::as_str).and_then(parse_mix)?.1;
-            Some(Change::PropertyChanged {
-                path: path.clone(),
-                name: "mixLevelWithAnchor".into(),
-                value: Value::String(format!("{}|{}", format_number(level), format_number(anchor))),
-            })
+        .enumerate()
+        .filter(|(output, path)| {
+            tree.at(path).is_some_and(|cell| mixes::cell_state(cell) == CellState::Unlinked)
+                && mixes::output_mode(tree, *output) != Some(OutputMode::Custom)
         })
+        .map(|(_, path)| path.clone())
         .collect()
 }
 
-/// Writes that put every linked output of a physical strip back on its hardware fader position.
+/// Writes that give a physical strip back to its fader: `mixLinkRequest` on every detached cell,
+/// and the level put back on the fader position for linked cells set apart from it.
 pub fn realign_writes(tree: &Node, strip: &Strip) -> Vec<Change> {
-    strip
-        .mixes
-        .iter()
-        .filter_map(|path| {
-            let mix = tree.at(path)?;
-            let (level, anchor) =
-                mix.prop("mixLevelWithAnchor").and_then(Value::as_str).and_then(parse_mix)?;
-            if (level - anchor).abs() < 1e-6 {
-                return None;
-            }
-            let text = format_number(anchor);
-            Some(Change::PropertyChanged {
-                path: path.clone(),
-                name: "mixLevelWithAnchor".into(),
-                value: Value::String(format!("{text}|{text}")),
-            })
+    let mut writes: Vec<Change> = detached_cells(tree, strip)
+        .into_iter()
+        .map(|path| trigger_change(tree, &path, "mixLinkRequest", Value::Bool(true)))
+        .collect();
+    writes.extend(strip.mixes.iter().filter_map(|path| {
+        let cell = tree.at(path)?;
+        if mixes::cell_state(cell) != CellState::Linked {
+            return None;
+        }
+        let at = Anchored::from_node(cell)?;
+        (!at.follows_fader()).then(|| Change::PropertyChanged {
+            path: path.clone(),
+            name: "mixLevelWithAnchor".into(),
+            value: Anchored::new(at.anchor, at.anchor).value(),
         })
-        .collect()
+    }));
+    writes
+}
+
+/// Gives a physical strip back to its fader: the "hand back" operation, also behind
+/// `opencaster realign`.
+pub fn hand_back(tree: &Node, strip: &Strip) -> Vec<Change> {
+    realign_writes(tree, strip)
+}
+
+/// A physical strip whose cells were unlinked from software, to set their level. Hold it for the
+/// whole gesture: it holds the consent of the guard, and [`Detach::finish`] must be sent at the
+/// end to give the strip back to its fader.
+#[must_use = "send `finish()` to hand the strip back to its fader"]
+#[derive(Debug)]
+pub struct Detach {
+    cells: Vec<Vec<usize>>,
+    _permit: Permit,
+}
+
+impl Detach {
+    /// Unlinks every linked, enabled cell of `strip`. Fails unless [`Capability::PhysicalLevel`]
+    /// is on and the strip is physical. Returns the writes to send.
+    pub fn begin(
+        tree: &Node,
+        strip: &Strip,
+        capabilities: &Capabilities,
+    ) -> Result<(Detach, Vec<Change>), Refusal> {
+        capabilities.require(Capability::PhysicalLevel)?;
+        if strip.is_virtual {
+            return Err(Refusal::NotPhysical);
+        }
+        let cells: Vec<Vec<usize>> = strip
+            .mixes
+            .iter()
+            .filter(|path| tree.at(path).is_some_and(|cell| mixes::cell_state(cell) == CellState::Linked))
+            .cloned()
+            .collect();
+        let unlink = cells
+            .iter()
+            .map(|path| trigger_change(tree, path, "mixUnlinkRequest", Value::Bool(true)))
+            .collect();
+        Ok((Detach { cells, _permit: Permit::grant(Danger::CellLevel) }, unlink))
+    }
+
+    /// The cells this gesture unlinked.
+    pub fn cells(&self) -> &[Vec<usize>] {
+        &self.cells
+    }
+
+    /// Writes that put the output of every unlinked cell at `position` (0 to 1), each with the
+    /// anchor last received for it.
+    pub fn write(&self, tree: &Node, position: f32) -> Vec<Change> {
+        let position = position.clamp(0.0, 1.0);
+        self.cells
+            .iter()
+            .filter_map(|path| {
+                let at = Anchored::from_node(tree.at(path)?)?;
+                Some(Change::PropertyChanged {
+                    path: path.clone(),
+                    name: "mixLevelWithAnchor".into(),
+                    value: at.with_level(position).value(),
+                })
+            })
+            .collect()
+    }
+
+    /// `mixLinkRequest` on the same cells: the level returns to the fader.
+    pub fn finish(self, tree: &Node) -> Vec<Change> {
+        self.cells
+            .iter()
+            .map(|path| trigger_change(tree, path, "mixLinkRequest", Value::Bool(true)))
+            .collect()
+    }
+}
+
+/// The whole sequence for one level: unlink, write, relink. The permit must be kept until the
+/// writes were sent.
+#[derive(Debug)]
+#[must_use = "send the changes, then drop the permit"]
+pub struct LevelSequence {
+    pub changes: Vec<Change>,
+    pub permit: Permit,
+}
+
+/// Unlink, `level|anchor`, link, as one list of writes.
+pub fn physical_level_sequence(
+    tree: &Node,
+    strip: &Strip,
+    position: f32,
+    capabilities: &Capabilities,
+) -> Result<LevelSequence, Refusal> {
+    let (detach, mut changes) = Detach::begin(tree, strip, capabilities)?;
+    changes.extend(detach.write(tree, position));
+    changes.extend(
+        detach.cells.iter().map(|path| trigger_change(tree, path, "mixLinkRequest", Value::Bool(true))),
+    );
+    Ok(LevelSequence { changes, permit: Permit::grant(Danger::CellLevel) })
+}
+
+fn encoded(value: &Value) -> Vec<u8> {
+    let mut out = Vec::new();
+    value.write(&mut out);
+    out
+}
+
+/// The flag of a trigger value, if it holds one.
+pub fn trigger_flag(value: &Value) -> Option<bool> {
+    let Value::Binary(bytes) = value else { return None };
+    let mut reader = Reader::new(bytes);
+    reader.value().ok()?;
+    reader.value().ok()?.as_bool()
+}
+
+/// The request held by a trigger value.
+pub fn trigger_request(value: &Value) -> Option<Value> {
+    let Value::Binary(bytes) = value else { return None };
+    Reader::new(bytes).value().ok()
+}
+
+/// A trigger: the request, then a boolean that flips at every message, so that two equal
+/// requests differ. `previous` is the value currently stored; with none, the flag is true.
+pub fn trigger_value(request: &Value, previous: Option<&Value>) -> Value {
+    let flag = previous.and_then(trigger_flag).is_none_or(|f| !f);
+    let mut bytes = encoded(request);
+    bytes.extend(encoded(&Value::Bool(flag)));
+    Value::Binary(bytes)
+}
+
+/// The write of a trigger property of the node at `path`, flipping the flag stored in `tree`.
+pub fn trigger_change(tree: &Node, path: &[usize], name: &str, request: Value) -> Change {
+    let previous = tree.at(path).and_then(|n| n.prop(name));
+    Change::PropertyChanged {
+        path: path.to_vec(),
+        name: name.into(),
+        value: trigger_value(&request, previous),
+    }
 }
 
 /// A momentary button on the front panel, pressed then released.
@@ -186,72 +341,196 @@ mod tests {
         let mut root = Node::new("Rodecaster");
         let mut panel = Node::new("PHYSICALINTERFACE");
         panel.children.push(Node::new("POT"));
-        for _ in 0..8 {
+        for _ in 0..9 {
             let mut f = Node::new("FADER");
             f.set("faderMax", Value::Int(127));
             f.set("faderLevel", Value::Int(0));
             panel.children.push(f);
         }
         root.children.push(panel);
-        for source in 0..8 {
+        let mut system = Node::new("SYSTEM");
+        system.set("boardType", Value::Int(0));
+        root.children.push(system);
+        for source in 0..9 {
             let mut c = Node::new("CHANNEL");
-            c.set("channelInputSource", Value::Int(7 - source));
+            c.set("channelInputSource", Value::Int(8 - source));
             root.children.push(c);
         }
-        for id in 0..8 {
+        for id in 0..9 {
             let mut s = Node::new("INPUTSOURCE");
             s.set("inputId", Value::Int(id));
             root.children.push(s);
         }
-        for i in 0..16 {
+        for _ in 0..18 {
             let mut m = Node::new("MIX");
-            m.set("mixLink", Value::Bool(i % 2 == 0 || i < 14));
+            m.set("mixLink", Value::Bool(true));
+            m.set("mixDisabled", Value::Bool(false));
             m.set("mixLevelWithAnchor", Value::String("0.25|0.5".into()));
             root.children.push(m);
         }
+        for _ in 0..2 {
+            let mut m = Node::new("MIXMINUSES");
+            m.set("outputMixMinus", Value::Int(0));
+            root.children.push(m);
+        }
         root
+    }
+
+    fn first_mix(tree: &Node) -> usize {
+        tree.children_named("MIX").next().map(|(i, _)| i).expect("mix")
     }
 
     #[test]
     fn strips_locate_faders_channels_and_mix_blocks() {
         let tree = tree();
         let strips = strips(&tree);
-        assert_eq!(strips.len(), 8);
+        assert_eq!(strips.len(), 9);
         assert_eq!(strips[0].fader, vec![0, 1]);
-        assert_eq!(strips[0].channel, Some(vec![1]));
-        assert_eq!(strips[0].source, Some(7));
-        assert_eq!(strips[0].mixes, vec![vec![31], vec![32]]);
+        assert_eq!(strips[0].channel, Some(vec![2]));
+        assert_eq!(strips[0].source, Some(8));
+        let base = first_mix(&tree);
+        assert_eq!(strips[8].source, Some(0));
+        assert_eq!(strips[8].mixes, vec![vec![base], vec![base + 1]]);
         assert!(strips[6].is_virtual && !strips[5].is_virtual);
-        assert_eq!(mix_level(&tree, &strips[0]), Some((0.25, 0.5)));
+        assert_eq!(mix_level(&tree, &strips[8]), Some((0.25, 0.5)));
     }
 
     #[test]
-    fn physical_levels_keep_each_anchor_and_skip_unlinked_outputs() {
-        let tree = tree();
-        let strip = &strips(&tree)[0];
-        let writes = level_writes(&tree, strip, 0.75);
-        assert_eq!(
-            writes,
-            vec![Change::PropertyChanged {
-                path: vec![31],
-                name: "mixLevelWithAnchor".into(),
-                value: Value::String("0.75|0.5".into()),
-            }]
-        );
+    fn a_duo_has_four_sliders() {
+        let mut tree = tree();
+        tree.children[1].set("boardType", Value::Int(1));
+        let strips = strips(&tree);
+        assert!(!strips[3].is_virtual && strips[4].is_virtual);
     }
 
     #[test]
-    fn virtual_levels_move_the_fader() {
+    fn virtual_levels_move_the_fader_and_physical_ones_write_nothing() {
         let tree = tree();
-        let strip = &strips(&tree)[6];
+        let strips = strips(&tree);
         assert_eq!(
-            level_writes(&tree, strip, 2.0),
+            level_writes(&tree, &strips[6], 2.0),
             vec![Change::PropertyChanged {
                 path: vec![0, 7],
                 name: "faderLevel".into(),
-                value: Value::Int(127),
+                value: Value::Int(127)
             }]
         );
+        let physical = &strips[0];
+        assert!(level_writes(&tree, physical, 0.5).is_empty());
+        assert!(!physical.can_set_level(&Capabilities::none()));
+        assert!(physical.can_set_level(&Capabilities::none().with(Capability::PhysicalLevel)));
+        assert!(strips[6].can_set_level(&Capabilities::none()));
+    }
+
+    #[test]
+    fn triggers_hold_the_request_and_a_flag_that_flips() {
+        let first = trigger_value(&Value::Bool(true), None);
+        assert_eq!(first, Value::Binary(vec![0x01, 0x01, 0x02, 0x01, 0x01, 0x02]));
+        assert_eq!(trigger_flag(&first), Some(true));
+        let second = trigger_value(&Value::Bool(true), Some(&first));
+        assert_eq!(trigger_flag(&second), Some(false));
+        assert_ne!(first, second);
+        assert_eq!(trigger_flag(&trigger_value(&Value::Bool(true), Some(&second))), Some(true));
+        assert_eq!(trigger_request(&second), Some(Value::Bool(true)));
+        let seek = trigger_value(&Value::Int(-3), None);
+        assert_eq!(trigger_request(&seek), Some(Value::Int(-3)));
+        assert_eq!(trigger_flag(&Value::Binary(Vec::new())), None);
+        assert_eq!(trigger_flag(&Value::Int(1)), None);
+        let fresh = trigger_value(&Value::Bool(true), Some(&Value::Binary(Vec::new())));
+        assert_eq!(trigger_flag(&fresh), Some(true));
+    }
+
+    #[test]
+    fn the_physical_sequence_is_unlink_then_level_then_link() {
+        let tree = tree();
+        let strip = &strips(&tree)[0];
+        assert_eq!(strip.mixes.len(), 2);
+        let off = Capabilities::none();
+        assert_eq!(
+            Detach::begin(&tree, strip, &off).map(|_| ()),
+            Err(Refusal::CapabilityOff(Capability::PhysicalLevel))
+        );
+        let on = Capabilities::none().with(Capability::PhysicalLevel);
+        let sequence = physical_level_sequence(&tree, strip, 0.4, &on).expect("sequence");
+        let names: Vec<&str> = sequence
+            .changes
+            .iter()
+            .map(|c| match c {
+                Change::PropertyChanged { name, .. } => name.as_str(),
+                _ => "",
+            })
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "mixUnlinkRequest",
+                "mixUnlinkRequest",
+                "mixLevelWithAnchor",
+                "mixLevelWithAnchor",
+                "mixLinkRequest",
+                "mixLinkRequest"
+            ]
+        );
+        assert!(
+            matches!(&sequence.changes[2], Change::PropertyChanged { value: Value::String(t), .. } if t == "0.4|0.5")
+        );
+        let virtual_strip = &strips(&tree)[6];
+        assert_eq!(Detach::begin(&tree, virtual_strip, &on).map(|_| ()), Err(Refusal::NotPhysical));
+    }
+
+    #[test]
+    fn a_drag_unlinks_once_writes_many_times_and_hands_back() {
+        let tree = tree();
+        let strip = &strips(&tree)[0];
+        let on = Capabilities::none().with(Capability::PhysicalLevel);
+        let (detach, unlink) = Detach::begin(&tree, strip, &on).expect("begin");
+        assert_eq!(unlink.len(), 2);
+        assert_eq!(detach.cells().len(), 2);
+        let guard_tree = tree.clone();
+        for change in detach.write(&guard_tree, 0.9) {
+            assert_eq!(crate::guard::check(Some(&guard_tree), &change), Ok(()), "{change:?}");
+        }
+        assert_eq!(detach.write(&tree, 3.0).len(), 2);
+        let back = detach.finish(&tree);
+        assert_eq!(back.len(), 2);
+        assert!(
+            back.iter()
+                .all(|c| matches!(c, Change::PropertyChanged { name, .. } if name == "mixLinkRequest"))
+        );
+    }
+
+    #[test]
+    fn a_detached_strip_is_readable_from_the_tree_and_handed_back() {
+        let mut tree = tree();
+        let strip = strips(&tree)[0].clone();
+        assert!(!strip.detached(&tree));
+        let path = strip.mixes[1].clone();
+        tree.at_mut(&path).expect("cell").set("mixLink", Value::Bool(false));
+        assert!(strip.detached(&tree));
+        assert_eq!(detached_cells(&tree, &strip), vec![path.clone()]);
+        let back = realign_writes(&tree, &strip);
+        assert_eq!(back.len(), 2, "the link request, and the other cell set apart from its fader");
+        assert!(
+            matches!(&back[0], Change::PropertyChanged { path: p, name, .. } if *p == path && name == "mixLinkRequest")
+        );
+        let outputs = mixes::mix_minuses(&tree);
+        let custom = outputs[1].path.clone();
+        tree.at_mut(&custom).expect("output").set("outputMixMinus", Value::Int(2));
+        assert!(!strip.detached(&tree), "an unlinked cell of a custom mix is normal");
+    }
+
+    #[test]
+    fn realign_puts_offset_cells_back_on_the_fader() {
+        let tree = tree();
+        let strip = &strips(&tree)[0];
+        let writes = realign_writes(&tree, strip);
+        assert_eq!(writes.len(), 2);
+        assert!(
+            matches!(&writes[0], Change::PropertyChanged { value: Value::String(t), .. } if t == "0.5|0.5")
+        );
+        for write in &writes {
+            assert_eq!(crate::guard::check(Some(&tree), write), Ok(()));
+        }
     }
 
     #[test]
@@ -261,7 +540,7 @@ mod tests {
         assert_eq!(
             mute_write(strip, true),
             Some(Change::PropertyChanged {
-                path: vec![3],
+                path: vec![4],
                 name: "channelOutputMute".into(),
                 value: Value::Bool(true),
             })
@@ -280,7 +559,7 @@ mod tests {
         assert_eq!(
             pad[0],
             Change::PropertyChanged {
-                path: vec![0, 11],
+                path: vec![0, 12],
                 name: "padButtonPressed".into(),
                 value: Value::Bool(true)
             }
@@ -288,7 +567,7 @@ mod tests {
         assert_eq!(
             press_writes(&tree, Button::Listen(0))[1],
             Change::PropertyChanged {
-                path: vec![0, 12],
+                path: vec![0, 13],
                 name: "soloPressed".into(),
                 value: Value::Bool(false)
             }
@@ -303,15 +582,6 @@ mod tests {
         assert!(
             matches!(&other_bank[0], Change::PropertyChanged { name, value: Value::Int(1), .. } if name == "selectedBank")
         );
-        assert!(matches!(&other_bank[1], Change::PropertyChanged { path, .. } if path == &vec![0, 10]));
-    }
-
-    #[test]
-    fn numbers_match_the_console_format() {
-        assert_eq!(parse_mix("-0.992126|0.433071"), Some((-0.992126, 0.433071)));
-        assert_eq!(format_number(0.472_441), "0.472441");
-        assert_eq!(format_number(0.0), "0");
-        assert_eq!(format_number(1.0), "1");
-        assert_eq!(parse_mix("nope"), None);
+        assert!(matches!(&other_bank[1], Change::PropertyChanged { path, .. } if path == &vec![0, 11]));
     }
 }

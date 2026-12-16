@@ -98,7 +98,8 @@ fn recording_text(s: &Settings) -> (String, bool) {
         RecordState::Recording => (format!("Recording, {}", duration_text(r.time_ms / 1000)), true),
         RecordState::Paused => (format!("Paused at {}", duration_text(r.time_ms / 1000)), false),
         RecordState::Idle => ("Not recording".into(), false),
-        RecordState::Unknown => ("Recording state unknown".into(), false),
+        RecordState::Unavailable => ("No storage to record to".into(), false),
+        RecordState::Unknown(_) => ("Recording state unknown".into(), false),
     }
 }
 

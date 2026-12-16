@@ -161,7 +161,7 @@ fn mixes_page_reads_and_writes() {
     );
     let m = mixes::read(&tree);
     assert!(m.matrix[1].cells[2].muted);
-    assert!(m.mix_minuses[7].enabled);
+    assert!(m.mix_minuses[7].is_mix_minus());
     assert_eq!(m.outputs.monitor.muted, Some(true));
     assert_eq!(m.ducker_depth, Some(-10.0));
     assert!((m.outputs.bluetooth.level.expect("bt") - 0.55).abs() < 1e-6);

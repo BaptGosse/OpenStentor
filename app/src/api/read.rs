@@ -84,7 +84,7 @@ pub fn state_name(state: RecorderState) -> &'static str {
         RecorderState::Recording => "recording",
         RecorderState::Paused => "paused",
         RecorderState::Unavailable => "unavailable",
-        RecorderState::Unknown => "unknown",
+        RecorderState::Unknown(_) => "unknown",
     }
 }
 

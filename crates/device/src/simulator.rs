@@ -9,6 +9,8 @@ use opencaster_protocol::{Change, Node, Value, apply, decode, encode};
 use serde_json::Value as Json;
 
 use crate::controls::{self, Strip};
+use crate::layout::Model;
+use crate::level::Anchored;
 use crate::recordings::{self, RecorderState};
 use crate::transfer::{self, Storage};
 use crate::transport::Transport;
@@ -19,6 +21,12 @@ const FIXTURE: &str = include_str!("../fixtures/rodecaster-pro-ii-1.7.7.json");
 
 /// `faderLevel` of the physical faders in [`SimulatedConsole::realistic`].
 const PHYSICAL_LEVELS: [i32; controls::PHYSICAL_FADERS] = [96, 84, 78, 70, 58, 64];
+
+/// `faderLevel` of the two faders that are physical on a Pro II and virtual on a Duo.
+const DUO_VIRTUAL_LEVELS: [i32; 2] = [50, 72];
+
+/// Pads per bank and banks of a Duo.
+const DUO_PAD_BUTTONS: usize = 48;
 
 /// Strip whose outputs are set apart from its hardware fader in [`SimulatedConsole::realistic`].
 const OFFSET_STRIP: usize = 4;
@@ -318,6 +326,45 @@ fn seed_storage(root: &mut Node) {
     }
 }
 
+fn make_duo(root: &mut Node) {
+    if let Some((path, _)) = root.find("SYSTEM")
+        && let Some(system) = root.at_mut(&path)
+    {
+        system.set("boardType", int(1));
+    }
+    let mut headphones = 0;
+    root.children.retain(|n| {
+        if n.name == "HEADPHONE" {
+            headphones += 1;
+            headphones <= 2
+        } else {
+            true
+        }
+    });
+    if let Some((path, _)) = root.find("PHYSICALINTERFACE")
+        && let Some(panel) = root.at_mut(&path)
+    {
+        let (mut pots, mut buttons) = (0, 0);
+        panel.children.retain(|n| match n.name.as_str() {
+            "POT" => {
+                pots += 1;
+                pots <= 2
+            }
+            "PADBUTTON" => {
+                buttons += 1;
+                buttons <= DUO_PAD_BUTTONS
+            }
+            _ => true,
+        });
+    }
+    if let Some((path, _)) = root.find("SOUNDPADS")
+        && let Some(pads) = root.at_mut(&path)
+    {
+        pads.children
+            .retain(|p| p.prop("padIdx").and_then(Value::as_i64).is_none_or(|i| i < DUO_PAD_BUTTONS as i64));
+    }
+}
+
 fn fader_position(tree: &Node, strip: &Strip) -> f32 {
     let fader = tree.at(&strip.fader);
     let read = |name: &str| fader.and_then(|f| f.prop(name)).and_then(Value::as_i64);
@@ -426,14 +473,34 @@ impl SimulatedConsole {
     /// and order, every property, consistent mix blocks and fake secrets, plus an SD card
     /// holding a few recordings.
     pub fn realistic() -> Self {
+        Self::shaped_like(Model::ProII)
+    }
+
+    /// The same console shaped like a RØDECaster Duo: `boardType` 1, four sliders and five virtual
+    /// faders, two headphone outputs and knobs, six pads per bank. Everything else keeps the
+    /// numbering of the Pro II, as on the real console.
+    pub fn duo() -> Self {
+        Self::shaped_like(Model::Duo)
+    }
+
+    fn shaped_like(model: Model) -> Self {
         let json: Json = serde_json::from_str(FIXTURE).expect("simulator fixture is valid JSON");
         let mut root = from_fixture(&json);
+        if model == Model::Duo {
+            make_duo(&mut root);
+        }
+        let physical = model.physical_faders().unwrap_or(controls::PHYSICAL_FADERS);
         if let Some((path, _)) = root.find("PHYSICALINTERFACE")
             && let Some(panel) = root.at_mut(&path)
         {
             let faders: Vec<usize> = panel.children_named("FADER").map(|(i, _)| i).collect();
-            for (index, level) in faders.into_iter().zip(PHYSICAL_LEVELS) {
+            for (index, level) in faders.iter().copied().zip(PHYSICAL_LEVELS).take(physical) {
                 panel.children[index].set("faderLevel", Value::Int(level));
+            }
+            for (index, level) in faders.iter().copied().skip(physical).zip(DUO_VIRTUAL_LEVELS) {
+                if model == Model::Duo {
+                    panel.children[index].set("faderLevel", Value::Int(level));
+                }
             }
         }
         if let Some((path, _)) = root.find("GUI")
@@ -443,7 +510,7 @@ impl SimulatedConsole {
         }
         for strip in controls::strips(&root) {
             let anchor = fader_position(&root, &strip);
-            let level = if strip.index == OFFSET_STRIP { OFFSET_LEVEL } else { anchor };
+            let level = if strip.index == OFFSET_STRIP && !strip.is_virtual { OFFSET_LEVEL } else { anchor };
             for path in &strip.mixes {
                 if let Some(mix) = root.at_mut(path) {
                     mix.set("mixLevelWithAnchor", mix_text(level, anchor));
@@ -497,14 +564,49 @@ impl SimulatedConsole {
     fn follow_fader(&mut self, strip: &Strip) {
         let Some(tree) = self.tree.as_ref() else { return };
         let position = fader_position(tree, strip);
-        let linked: Vec<Vec<usize>> = strip
+        let linked: Vec<(Vec<usize>, f32)> = strip
             .mixes
             .iter()
-            .filter(|p| tree.at(p).and_then(|m| m.prop("mixLink")).and_then(Value::as_bool) != Some(false))
-            .cloned()
+            .filter_map(|p| {
+                let cell = tree.at(p)?;
+                if cell.prop("mixLink").and_then(Value::as_bool) == Some(false) {
+                    return None;
+                }
+                let offset = Anchored::from_node(cell).map_or(0.0, Anchored::offset);
+                Some((p.clone(), offset))
+            })
             .collect();
-        for path in linked {
-            self.set(&path, "mixLevelWithAnchor", mix_text(position, position));
+        for (path, offset) in linked {
+            self.set(&path, "mixLevelWithAnchor", Anchored::new(position + offset, position).value());
+        }
+    }
+
+    fn react_mix(&mut self, path: &[usize], name: &str, value: &Value) {
+        if !matches!(name, "mixUnlinkRequest" | "mixLinkRequest" | "mixLevelWithAnchor") {
+            return;
+        }
+        let Some(tree) = self.tree.as_ref() else { return };
+        let Some(cell) = tree.at(path).filter(|n| n.name == "MIX") else { return };
+        let linked = cell.prop("mixLink").and_then(Value::as_bool) != Some(false);
+        let stored = Anchored::from_node(cell);
+        let anchor = controls::strips(tree)
+            .iter()
+            .find(|s| s.mixes.iter().any(|m| m == path))
+            .map(|s| fader_position(tree, s));
+        let written = value.as_str().and_then(Anchored::parse);
+        match name {
+            "mixUnlinkRequest" => self.set(path, "mixLink", Value::Bool(false)),
+            "mixLinkRequest" => {
+                self.set(path, "mixLink", Value::Bool(true));
+                if let Some(a) = anchor.or(stored.map(|c| c.anchor)) {
+                    self.set(path, "mixLevelWithAnchor", Anchored::new(a, a).value());
+                }
+            }
+            _ => {
+                let (Some(written), Some(a)) = (written, anchor) else { return };
+                let level = if linked { a + written.offset() } else { written.level };
+                self.set(path, "mixLevelWithAnchor", Anchored::new(level, a).value());
+            }
         }
     }
 
@@ -538,9 +640,12 @@ impl SimulatedConsole {
             {
                 self.toggle_recording();
             }
-            "requestRecordState" if value.as_i64() == Some(0) && at("RECORDER").as_deref() == Some(path) => {
-                self.stop_recording();
-            }
+            "requestRecordState" if at("RECORDER").as_deref() == Some(path) => match value.as_i64() {
+                Some(0) => self.stop_recording(),
+                Some(1) if self.recording_since.is_some() => self.toggle_recording(),
+                Some(2) if self.recording_since.is_none() => self.toggle_recording(),
+                _ => {}
+            },
             "requestDropMarker"
                 if value.as_bool() == Some(true) && at("RECORDER").as_deref() == Some(path) =>
             {
@@ -630,6 +735,7 @@ impl SimulatedConsole {
         let Change::PropertyChanged { path, name, value } = change else { return };
         self.react_system(path, name, value);
         self.react_recorder(path, name, value);
+        self.react_mix(path, name, value);
         let Some(tree) = self.tree.as_ref() else { return };
         let Some((panel_path, panel)) = tree.find("PHYSICALINTERFACE") else { return };
         if path.len() != panel_path.len() + 1 || !path.starts_with(&panel_path) {

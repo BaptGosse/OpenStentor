@@ -230,7 +230,7 @@ fn record_check(tree: &Node, action: Record) -> Result<(), ApiError> {
         | (Record::Resume, RecorderState::Paused) => Ok(()),
         (Record::Stop | Record::Marker, s) if s.is_running() => Ok(()),
         (_, RecorderState::Unavailable) => wrong("there is no storage to record to"),
-        (_, RecorderState::Unknown) => wrong("the recorder state is not known yet"),
+        (_, RecorderState::Unknown(_)) => wrong("the recorder state is not known yet"),
         (Record::Start, _) => wrong("a recording is already running"),
         (Record::Pause, _) => wrong("only a running recording can be paused"),
         (Record::Resume, _) => wrong("only a paused recording can be resumed"),

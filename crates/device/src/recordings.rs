@@ -1,11 +1,14 @@
-//! The console's recorder, its storage volumes and the recordings it holds.
+//! The console's recorder, its storage volumes, the player and the recordings it holds.
 //!
 //! Reads are defensive: a missing node, field or bad number gives `None` or an empty list.
 //! Writes are limited to the record button, pressed then released like the hardware button,
-//! and the marker request. Deleting, erasing, ejecting, formatting and SD transfer mode are
-//! deliberately absent.
+//! the recorder requests, the marker request and the player. Deleting, erasing, ejecting,
+//! formatting and the transfer modes are deliberately absent (the guard refuses them without a
+//! permit).
 
 use opencaster_protocol::{Change, Node, Value};
+
+use crate::codes::{Coded, coded_enum};
 
 /// Storage slot of a `SYSTEM/STORAGEVOLUME`, from its position (seen on firmware 1.7.7).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,20 +39,26 @@ impl VolumeKind {
     }
 }
 
-/// `storageVolumeState`, `capacity|free|<flag>|<flag>|<flag>` in bytes.
+/// `storageVolumeState`, `capacity|free|inserted|mounted|formatted`, sizes in bytes.
 ///
-/// The three flags are named after what they seem to mean; this is unverified: an SD card
-/// reads `1|1|1`, the internal storage `0|1|1` and an empty USB slot `0|0|0`.
+/// The three flags follow the order of the properties `Inserted`, `Mounted` and `Formatted`
+/// (likely). A card in place reads `1|1|1`, a card lent to the computer `1|0|0`, an ejected card
+/// or an empty slot `0|0|0`, the internal storage `0|1|1`. The volume is usable when it is
+/// mounted and formatted.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct VolumeState {
     pub capacity: Option<u64>,
     pub free: Option<u64>,
-    /// Unverified: set for the SD card, clear for the internal storage.
-    pub removable: Option<bool>,
-    /// Unverified.
+    pub inserted: Option<bool>,
     pub mounted: Option<bool>,
-    /// Unverified.
     pub formatted: Option<bool>,
+}
+
+impl VolumeState {
+    /// Mounted and formatted: recordings can be read and written.
+    pub fn usable(&self) -> bool {
+        self.mounted == Some(true) && self.formatted == Some(true)
+    }
 }
 
 fn field_flag(text: Option<&str>) -> Option<bool> {
@@ -70,7 +79,7 @@ pub fn parse_volume_state(text: &str) -> Option<VolumeState> {
     Some(VolumeState {
         capacity: number(0),
         free: number(1),
-        removable: field_flag(parts.get(2).copied()),
+        inserted: field_flag(parts.get(2).copied()),
         mounted: field_flag(parts.get(3).copied()),
         formatted: field_flag(parts.get(4).copied()),
     })
@@ -85,10 +94,17 @@ pub struct Volume {
     pub free: u64,
     pub present: bool,
     pub is_rec_destination: bool,
+    /// `storageVolumeEject`: the volume was dismounted by request; stays true until written back.
+    pub eject_requested: bool,
     pub state: Option<VolumeState>,
 }
 
 impl Volume {
+    /// Whether the volume can be used: present, and not lent to the computer.
+    pub fn usable(&self) -> bool {
+        self.present && self.state.is_none_or(|s| s.usable())
+    }
+
     pub fn used(&self) -> u64 {
         self.capacity.saturating_sub(self.free)
     }
@@ -131,6 +147,7 @@ pub fn volumes(tree: &Node) -> Vec<Volume> {
                 free,
                 present: capacity > 0,
                 is_rec_destination: flag(Some(v), "storageVolumeRecDestination").unwrap_or(false),
+                eject_requested: flag(Some(v), "storageVolumeEject").unwrap_or(false),
                 state,
             }
         })
@@ -233,34 +250,47 @@ pub fn totals(tree: &Node) -> Totals {
     }
 }
 
-/// Recorder state from `recordState`.
-///
-/// Read on firmware 1.7.7: `0` stopped, `1` paused, `2` recording. `3` was read with no card.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum RecorderState {
-    #[default]
-    Unknown,
-    Idle,
-    Recording,
-    Paused,
-    /// No storage to record to.
-    Unavailable,
+coded_enum! {
+    /// `recordState`.
+    pub enum RecorderState {
+        0 => Idle, "Stopped", Confirmed;
+        1 => Paused, "Paused", Confirmed;
+        2 => Recording, "Recording", Confirmed;
+        /// There is no storage to record to, for example after the card was ejected.
+        3 => Unavailable, "No storage", Confirmed;
+    }
+}
+
+impl Default for RecorderState {
+    /// The state of a console that does not report one.
+    fn default() -> Self {
+        RecorderState::Unknown(-1)
+    }
 }
 
 impl RecorderState {
-    pub fn from_code(code: Option<i64>) -> Self {
-        match code {
-            None => RecorderState::Unknown,
-            Some(0) => RecorderState::Idle,
-            Some(1) => RecorderState::Paused,
-            Some(2) => RecorderState::Recording,
-            Some(3) => RecorderState::Unavailable,
-            Some(_) => RecorderState::Unknown,
-        }
-    }
-
     pub fn is_running(self) -> bool {
         matches!(self, RecorderState::Recording | RecorderState::Paused)
+    }
+}
+
+coded_enum! {
+    /// `requestRecordState`: what the host asks of the recorder. The console puts it back to
+    /// [`RecordRequest::Idle`] within 5 ms.
+    pub enum RecordRequest {
+        0 => Stop, "Stop", Confirmed;
+        1 => Pause, "Pause", Confirmed;
+        2 => Record, "Record", Confirmed;
+        3 => Idle, "Idle", Confirmed;
+        255 => NoRequest, "No request yet", Confirmed;
+    }
+}
+
+coded_enum! {
+    /// `systemRecButtonSetting`.
+    pub enum RecordButton {
+        0 => ShortPauses, "Short press pauses, long press stops", Confirmed;
+        1 => ShortStops, "Short press stops, long press pauses", Confirmed;
     }
 }
 
@@ -268,8 +298,7 @@ impl RecorderState {
 pub struct Recorder {
     pub state: RecorderState,
     pub state_code: Option<i64>,
-    /// `requestRecordState`, kept raw: its values are unverified.
-    pub requested_code: Option<i64>,
+    pub requested: Option<RecordRequest>,
     pub elapsed_ms: i64,
     pub bytes_per_second: Option<u64>,
     pub destination: Option<VolumeKind>,
@@ -285,9 +314,9 @@ pub fn recorder(tree: &Node) -> Recorder {
         int(rec, "recordBytesPerSecond").and_then(|b| u64::try_from(b).ok()).filter(|b| *b > 0);
     let target = destination(tree);
     Recorder {
-        state: RecorderState::from_code(code),
+        state: code.map(RecorderState::from_code).unwrap_or_default(),
         state_code: code,
-        requested_code: int(rec, "requestRecordState"),
+        requested: rec.and_then(|n| RecordRequest::read(n, "requestRecordState")),
         elapsed_ms: int(rec, "recordTimeMs").unwrap_or(0).max(0),
         bytes_per_second,
         destination: target.as_ref().map(|v| v.kind),
@@ -303,14 +332,21 @@ fn same_kind(current: Option<&Value>, on: bool) -> Value {
     }
 }
 
-/// State of the console's recording player, from `playerState`: `0` stopped, `1` paused,
-/// `2` playing (read on firmware 1.7.7).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum PlayerState {
-    #[default]
-    Stopped,
-    Paused,
-    Playing,
+coded_enum! {
+    /// `playerState`. Only 0 and 2 have a visible effect; 1 and 3 are stored without one.
+    pub enum PlayerState {
+        0 => Stopped, "Stopped", Confirmed;
+        /// Probably a pause, not seen to do anything.
+        1 => Paused, "Paused", Unknown;
+        2 => Playing, "Playing", Confirmed;
+        3 => Stored, "Unknown (3)", Unknown;
+    }
+}
+
+impl Default for PlayerState {
+    fn default() -> Self {
+        PlayerState::Stopped
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -320,15 +356,13 @@ pub struct Player {
     pub path: Option<String>,
     /// Position in the file, from 0 to 1.
     pub progress: f64,
+    /// Position in seconds (`playerCurrentPositionTime`).
+    pub position_s: Option<f64>,
 }
 
 pub fn player(tree: &Node) -> Player {
     let node = tree.find("PLAYER").map(|(_, n)| n);
-    let state = match int(node, "playerState") {
-        Some(1) => PlayerState::Paused,
-        Some(2) => PlayerState::Playing,
-        _ => PlayerState::Stopped,
-    };
+    let state = int(node, "playerState").map(PlayerState::from_code).unwrap_or_default();
     let path = node
         .and_then(|n| n.prop("playerFilePath"))
         .and_then(Value::as_str)
@@ -339,15 +373,20 @@ pub fn player(tree: &Node) -> Player {
         .and_then(Value::as_f64)
         .filter(|p| p.is_finite())
         .map_or(0.0, |p| p.clamp(0.0, 1.0));
-    Player { state, path, progress }
+    let position_s = node
+        .and_then(|n| n.prop("playerCurrentPositionTime"))
+        .and_then(Value::as_f64)
+        .filter(|p| p.is_finite() && *p >= 0.0);
+    Player { state, path, progress, position_s }
 }
 
 fn player_write(path: &[usize], name: &str, value: Value) -> Change {
     Change::PropertyChanged { path: path.to_vec(), name: name.into(), value }
 }
 
-/// Plays the recording at `file`: pauses it when it is playing, resumes it when paused, and
-/// otherwise loads it in the player and starts it, as the console's screen does.
+/// Plays the recording at `file`: stops it when it is playing (the pause code has no visible
+/// effect on a console, so it is never written), and otherwise loads it in the player when it is
+/// not the loaded one and starts it, as the console's screen does.
 pub fn play_writes(tree: &Node, file: &str) -> Vec<Change> {
     let Some((path, _)) = tree.find("PLAYER") else { return Vec::new() };
     if file.is_empty() {
@@ -356,8 +395,8 @@ pub fn play_writes(tree: &Node, file: &str) -> Vec<Change> {
     let current = player(tree);
     let state = |code| player_write(&path, "playerState", Value::Int(code));
     match (current.path.as_deref() == Some(file), current.state) {
-        (true, PlayerState::Playing) => vec![state(1)],
-        (true, PlayerState::Paused) => vec![state(2)],
+        (true, PlayerState::Playing) => vec![state(0)],
+        (true, _) => vec![state(2)],
         _ => vec![player_write(&path, "playerFilePath", Value::String(file.into())), state(2)],
     }
 }
@@ -395,18 +434,63 @@ pub fn record_press_writes(tree: &Node) -> Vec<Change> {
         .collect()
 }
 
-/// Stops the running recording (`requestRecordState` = 0), as a long press on the record button
-/// does. `None` unless the recorder is recording or paused.
-pub fn stop_write(tree: &Node) -> Option<Change> {
-    if !recorder(tree).state.is_running() {
+/// Asks the recorder to stop, pause or record (`requestRecordState`), if that makes sense in
+/// its current state: stop and pause need a running recording, and a recording needs somewhere
+/// to go. `None` otherwise, and for the codes that are not requests.
+pub fn request_write(tree: &Node, request: RecordRequest) -> Option<Change> {
+    let state = recorder(tree);
+    let allowed = match request {
+        RecordRequest::Stop => state.state.is_running(),
+        RecordRequest::Pause => state.state == RecorderState::Recording,
+        RecordRequest::Record => {
+            state.state == RecorderState::Paused
+                || (state.state == RecorderState::Idle && state.destination.is_some())
+        }
+        _ => false,
+    };
+    if !allowed {
         return None;
     }
     let (path, _) = tree.find("RECORDER")?;
-    Some(Change::PropertyChanged { path, name: "requestRecordState".into(), value: Value::Int(0) })
+    Some(Change::PropertyChanged { path, name: "requestRecordState".into(), value: request.value() })
 }
 
-/// Requests a marker in the running recording (`requestDropMarker` = 1). Unverified on the
-/// hardware. `None` unless the recorder is running.
+/// Stops the running recording (`requestRecordState` = 0), as a long press on the record button
+/// does. `None` unless the recorder is recording or paused.
+pub fn stop_write(tree: &Node) -> Option<Change> {
+    request_write(tree, RecordRequest::Stop)
+}
+
+coded_enum! {
+    /// `showControlLastError`.
+    pub enum ShowError {
+        0 => None, "No error", Confirmed;
+        /// Export impossible: no drive to write to.
+        8 => NoDrive, "No drive to write to", Likely;
+    }
+}
+
+/// Progress of a show import, export or creation (`SHOWCONTROL`), read only.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct ShowControl {
+    /// 0 to 1 (likely).
+    pub progress: Option<f64>,
+    pub last_error: Option<ShowError>,
+    /// The console asks desktop apps to wait (likely).
+    pub lockout: Option<bool>,
+}
+
+pub fn show_control(tree: &Node) -> ShowControl {
+    let node = tree.find("SHOWCONTROL").map(|(_, n)| n);
+    ShowControl {
+        progress: node.and_then(|n| n.prop("showControlProgress")).and_then(Value::as_f64),
+        last_error: node.and_then(|n| ShowError::read(n, "showControlLastError")),
+        lockout: flag(node, "showControlLockoutCentral"),
+    }
+}
+
+/// Requests a marker in the running recording (`requestDropMarker` = 1, likely). `None` unless
+/// the recorder is running.
 pub fn marker_write(tree: &Node) -> Option<Change> {
     if !recorder(tree).state.is_running() {
         return None;
@@ -484,13 +568,14 @@ mod tests {
             Some(VolumeState {
                 capacity: Some(128_171_769_856),
                 free: Some(128_151_715_840),
-                removable: Some(true),
+                inserted: Some(true),
                 mounted: Some(true),
                 formatted: Some(true),
             })
         );
         let internal = parse_volume_state("5277638656|5241630720|0|1|1").expect("internal");
-        assert_eq!(internal.removable, Some(false));
+        assert_eq!(internal.inserted, Some(false));
+        assert!(internal.usable());
         assert_eq!(parse_volume_state("0|0|0|0|0").and_then(|s| s.capacity), Some(0));
         assert_eq!(parse_volume_state(""), None);
         let short = parse_volume_state("12|x").expect("partial");
@@ -556,11 +641,12 @@ mod tests {
     fn recorder_estimates_the_time_left() {
         let r = recorder(&tree(0));
         assert_eq!(r.state, RecorderState::Idle);
-        assert_eq!(r.requested_code, Some(3));
+        assert_eq!(r.requested, Some(RecordRequest::Idle));
         assert_eq!(r.destination, Some(VolumeKind::Sd));
         assert_eq!(r.remaining_s, Some(128_151_715_840 / 384_000));
         assert_eq!(recorder(&tree(3)).state, RecorderState::Unavailable);
         assert_eq!(recorder(&Node::new("Rodecaster")), Recorder::default());
+        assert_eq!(recorder(&Node::new("Rodecaster")).state, RecorderState::Unknown(-1));
     }
 
     #[test]
@@ -572,6 +658,54 @@ mod tests {
         boolean.children[1].set("recButtonPressed", Value::Bool(false));
         assert_eq!(record_press_writes(&boolean)[0], press(Value::Bool(true)));
         assert!(record_press_writes(&Node::new("Rodecaster")).is_empty());
+    }
+
+    #[test]
+    fn recorder_requests_follow_the_state() {
+        let request = |tree: &Node, r| {
+            request_write(tree, r).map(|c| match c {
+                Change::PropertyChanged { value: Value::Int(v), .. } => v,
+                other => panic!("{other:?}"),
+            })
+        };
+        assert_eq!(request(&tree(0), RecordRequest::Record), Some(2));
+        assert_eq!(request(&tree(0), RecordRequest::Stop), None);
+        assert_eq!(request(&tree(0), RecordRequest::Idle), None);
+        assert_eq!(request(&tree(2), RecordRequest::Pause), Some(1));
+        assert_eq!(request(&tree(2), RecordRequest::Stop), Some(0));
+        assert_eq!(request(&tree(1), RecordRequest::Record), Some(2));
+        assert_eq!(request(&tree(3), RecordRequest::Record), None);
+        assert_eq!(stop_write(&tree(1)).is_some(), true);
+    }
+
+    #[test]
+    fn codes_have_names_and_keep_the_unknown() {
+        assert_eq!(RecorderState::from_code(2), RecorderState::Recording);
+        assert_eq!(RecorderState::from_code(1), RecorderState::Paused);
+        assert_eq!(RecorderState::from_code(9), RecorderState::Unknown(9));
+        assert_eq!(RecordRequest::from_code(255), RecordRequest::NoRequest);
+        assert_eq!(PlayerState::from_code(1).certainty(), crate::codes::Certainty::Unknown);
+        assert_eq!(PlayerState::from_code(2).label(), "Playing");
+        assert_eq!(ShowError::from_code(8), ShowError::NoDrive);
+        assert_eq!(RecordButton::from_code(1).code(), 1);
+    }
+
+    #[test]
+    fn show_control_is_read_only_and_tolerant() {
+        let mut root = Node::new("Rodecaster");
+        root.children.push(with(
+            "SHOWCONTROL",
+            &[
+                ("showControlProgress", Value::Double(0.5)),
+                ("showControlLastError", Value::Int(8)),
+                ("showControlLockoutCentral", Value::Bool(true)),
+            ],
+        ));
+        let status = show_control(&root);
+        assert_eq!(status.progress, Some(0.5));
+        assert_eq!(status.last_error, Some(ShowError::NoDrive));
+        assert_eq!(status.lockout, Some(true));
+        assert_eq!(show_control(&Node::new("Rodecaster")), ShowControl::default());
     }
 
     #[test]
@@ -588,7 +722,7 @@ mod tests {
     }
 
     #[test]
-    fn the_player_plays_pauses_resumes_and_stops() {
+    fn the_player_plays_stops_and_never_writes_the_pause_code() {
         let file = "/Application/sd-card-mount/RODECaster/2 - 4 Nov 2026/Stereo Mix.wav";
         let mut root = Node::new("Rodecaster");
         root.children.push(with(
@@ -621,8 +755,8 @@ mod tests {
         let p = player(&root);
         assert_eq!((p.state, p.path.as_deref(), p.progress), (PlayerState::Playing, Some(file), 1.0));
         assert_eq!(play_writes(&root, file).len(), 1);
-        assert!(matches!(&play_writes(&root, file)[0], Change::PropertyChanged { value: Value::Int(1), .. }));
-        root.children[0].set("playerState", Value::Int(1));
+        assert!(matches!(&play_writes(&root, file)[0], Change::PropertyChanged { value: Value::Int(0), .. }));
+        root.children[0].set("playerState", Value::Int(0));
         assert!(matches!(&play_writes(&root, file)[0], Change::PropertyChanged { value: Value::Int(2), .. }));
         assert_eq!(play_writes(&root, "/other.wav").len(), 2);
         assert!(play_writes(&root, "").is_empty());

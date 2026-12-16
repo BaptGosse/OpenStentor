@@ -62,6 +62,7 @@ export global ChannelsPage {
     in property <bool> phase;
     in property <bool> mic-type-known;
     in property <int> mic-type;
+    in property <string> mic-type-name;
     in property <string> input-type;
     in property <string> digital-gain;
     in property <string> instrument-gain;
@@ -535,7 +536,7 @@ component InputPanel inherits Panel {
             if ChannelsPage.has-preamp && ChannelsPage.gain-known: HorizontalLayout {
                 padding-left: 120px;
                 Text {
-                    text: @tr("Whole dB assumed, unverified. Each move is limited to a few dB.");
+                    text: @tr("Each move is limited to a few dB.");
                     color: Theme.faint;
                     font-size: 11px;
                     wrap: word-wrap;
@@ -587,21 +588,21 @@ component InputPanel inherits Panel {
 
             Field {
                 label: @tr("Microphone type");
-                hint: ChannelsPage.mic-type-known ? @tr("raw code, unverified") : "";
+                hint: "";
                 if ChannelsPage.mic-type-known: HorizontalLayout {
                     spacing: 6px;
                     SmallButton {
                         text: "−";
                         label: @tr("Previous microphone type");
-                        enabled: ChannelsPage.mic-type > 0;
+                        enabled: ChannelsPage.mic-type > 0 && ChannelsPage.mic-type <= 10;
                         clicked => {
                             ChannelsPage.mic-type-changed(root.channel, ChannelsPage.mic-type - 1);
                         }
                     }
 
                     Text {
-                        width: 28px;
-                        text: ChannelsPage.mic-type;
+                        min-width: 88px;
+                        text: ChannelsPage.mic-type-name;
                         color: Theme.text;
                         font-size: 13px;
                         horizontal-alignment: center;
@@ -611,6 +612,7 @@ component InputPanel inherits Panel {
                     SmallButton {
                         text: "+";
                         label: @tr("Next microphone type");
+                        enabled: ChannelsPage.mic-type < 10;
                         clicked => {
                             ChannelsPage.mic-type-changed(root.channel, ChannelsPage.mic-type + 1);
                         }
@@ -850,7 +852,7 @@ export component ChannelsView inherits Rectangle {
             }
 
             Text {
-                text: @tr("Input and processing of one channel. Values marked unverified have not been checked against the console screen.");
+                text: @tr("Input and processing of one channel, in the units of the console screen.");
                 color: Theme.secondary;
                 font-size: 13px;
                 wrap: word-wrap;

@@ -9,6 +9,8 @@ fn node_name(scope: Scope) -> &'static str {
     match scope {
         Scope::Channel => "CHANNEL",
         Scope::Master => "MASTERCHANNEL",
+        Scope::Ducker => "DUCKER",
+        Scope::Effects => "EFFECTS_PARAMETERS",
     }
 }
 
@@ -18,7 +20,7 @@ fn console() -> Node {
     for scope in [Scope::Channel, Scope::Channel, Scope::Master] {
         let mut node = Node::new(node_name(scope));
         for p in scope_params(scope) {
-            node.set(p.name, p.default_value().expect(p.name).to_value());
+            node.set(p.name, p.default_value().to_value());
         }
         root.children.push(node);
     }
@@ -45,7 +47,7 @@ fn writes_apply_to_the_tree_and_read_back() {
     let ch = read_channel(tree.at(&paths[1]).expect("channel"));
     assert_eq!(ch.compressor.threshold, 0.4);
     assert!(!ch.eq.high.on);
-    assert!((ch.eq.high.gain - 0.65).abs() < 1e-9);
+    assert!((ch.eq.high.gain - 0.75).abs() < 1e-9);
     let gain = param("eqHighGain").expect("p");
     let shown = gain.read_display(tree.at(&paths[1]).expect("channel")).expect("display");
     assert!((shown - 6.0).abs() < 1e-9);
@@ -126,7 +128,7 @@ fn real_dump_holds_every_parameter() {
             let node = to_node(name, props);
             let missing = match scope {
                 Scope::Channel => read_channel(&node).missing,
-                Scope::Master => read_master(&node).missing,
+                _ => read_master(&node).missing,
             };
             assert!(missing.is_empty(), "{name} {index} missing {missing:?}");
         }
