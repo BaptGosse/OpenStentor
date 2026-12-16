@@ -1,0 +1,202 @@
+import { Theme } from "../theme.slint";
+import { Icon, Icons, Glyph } from "icons.slint";
+import { Touchable } from "buttons.slint";
+
+/// On or off, effective at once. Set `checked` and answer `toggled`: the switch never changes
+/// `checked` by itself.
+export component Switch inherits Touchable {
+    in property <string> text;
+    in property <bool> checked;
+    /// Colour of the lit track; red for what cuts sound or is risky.
+    in property <color> lamp: Theme.green;
+    callback toggled(bool);
+    label: root.text;
+    accessible-role: checkbox;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    height: Theme.control;
+    horizontal-stretch: 0;
+    clicked => {
+        root.toggled(!root.checked);
+    }
+    HorizontalLayout {
+        spacing: 10px;
+        alignment: start;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 38px;
+                height: 18px;
+                border-radius: Theme.radius;
+                background: !root.enabled ? Theme.well.with-alpha(0.5) : root.checked ? root.lamp : Theme.well;
+                border-width: root.checked && root.enabled ? 0px : 1px;
+                border-color: root.enabled ? (root.hovered ? Theme.edge-hover : Theme.edge) : Theme.line;
+                animate background { duration: Theme.fast; }
+                Rectangle {
+                    x: root.checked ? parent.width - self.width - 2px : 2px;
+                    y: 2px;
+                    width: 15px;
+                    height: 14px;
+                    border-radius: Theme.radius-inner;
+                    background: root.enabled ? Theme.white-key : Theme.legend-off;
+                    animate x { duration: Theme.fast; easing: ease-out; }
+                    Rectangle {
+                        width: 2px;
+                        height: 8px;
+                        background: Theme.ink;
+                    }
+                }
+            }
+        }
+
+        if root.text != "": Text {
+            text: root.text;
+            color: root.enabled ? Theme.legend : Theme.legend-off;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+        }
+    }
+}
+
+/// Part of a choice that is confirmed later. For an immediate effect use `Switch`.
+export component Checkbox inherits Touchable {
+    in property <string> text;
+    in property <bool> checked;
+    callback toggled(bool);
+    label: root.text;
+    accessible-role: checkbox;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    height: Theme.control;
+    horizontal-stretch: 0;
+    clicked => {
+        root.toggled(!root.checked);
+    }
+    HorizontalLayout {
+        spacing: 10px;
+        alignment: start;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                border-radius: Theme.radius;
+                background: root.checked && root.enabled ? Theme.white-key : Theme.well;
+                border-width: root.checked && root.enabled ? 0px : 1px;
+                border-color: root.enabled ? (root.hovered ? Theme.edge-hover : Theme.edge) : Theme.line;
+                if root.checked: Icon {
+                    glyph: Icons.check;
+                    size: 14px;
+                    weight: 3;
+                    tint: root.enabled ? Theme.ink : Theme.legend-off;
+                }
+            }
+        }
+
+        Text {
+            text: root.text;
+            color: root.enabled ? Theme.legend : Theme.legend-off;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component Segment inherits Touchable {
+    in property <string> text;
+    in property <bool> selected;
+    in property <bool> small;
+    label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.selected;
+    horizontal-stretch: 1;
+    border-radius: Theme.radius-inner;
+    background: root.selected ? (root.enabled ? Theme.white-key : Theme.key) : root.hovered ? Theme.key-pressed : transparent;
+    HorizontalLayout {
+        padding-left: root.small ? 8px : 12px;
+        padding-right: self.padding-left;
+        alignment: center;
+        Text {
+            text: root.text;
+            color: !root.enabled ? Theme.legend-off : root.selected ? Theme.ink : root.hovered ? Theme.legend : Theme.legend-soft;
+            font-size: root.small ? Theme.text-small : Theme.text-body;
+            font-weight: root.selected ? Theme.bold : Theme.regular;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+/// One choice among two to eight short ones, all visible. `item-labels` replaces what a screen
+/// reader says for each option.
+export component Segmented inherits Rectangle {
+    in property <[string]> options;
+    in property <[string]> item-labels;
+    in property <int> current: -1;
+    in property <string> label;
+    in property <bool> enabled: true;
+    in property <bool> small;
+    callback selected(int);
+    height: root.small ? Theme.control-small : Theme.control;
+    horizontal-stretch: 0;
+    border-radius: Theme.radius;
+    background: Theme.well;
+    accessible-role: radio-group;
+    accessible-label: root.label;
+    HorizontalLayout {
+        padding: 2px;
+        spacing: 2px;
+        for option[i] in root.options: Segment {
+            text: option;
+            label: i < root.item-labels.length ? root.item-labels[i] : option;
+            small: root.small;
+            selected: i == root.current;
+            enabled: root.enabled;
+            clicked => {
+                root.selected(i);
+            }
+        }
+    }
+}
+
+/// Views of one page. The selected one is underlined.
+export component Tabs inherits Rectangle {
+    in property <[string]> options;
+    in property <int> current;
+    callback selected(int);
+    height: 36px;
+    accessible-role: tab-list;
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.line;
+    }
+
+    HorizontalLayout {
+        spacing: Theme.s6;
+        alignment: start;
+        for option[i] in root.options: tab := Touchable {
+            label: option;
+            accessible-role: AccessibleRole.tab;
+            accessible-item-selected: i == root.current;
+            clicked => {
+                root.selected(i);
+            }
+            HorizontalLayout {
+                Text {
+                    text: option;
+                    color: i == root.current || tab.hovered ? Theme.legend : Theme.legend-soft;
+                    font-size: Theme.text-body;
+                    font-weight: i == root.current ? Theme.bold : Theme.regular;
+                    vertical-alignment: center;
+                }
+            }
+
+            if i == root.current: Rectangle {
+                y: parent.height - self.height;
+                height: 3px;
+                background: Theme.legend;
+            }
+        }
+    }
+}

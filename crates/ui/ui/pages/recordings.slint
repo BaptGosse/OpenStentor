@@ -1,5 +1,4 @@
-import { ScrollView } from "std-widgets.slint";
-import { Theme } from "../theme.slint";
+import { Theme, Ui, Button, ButtonKind, IconButton, Icons, Icon, FocusRing, Lamp, Tag, Label, Legend, Page, PageHeader, ScrollArea, Section, Fact, Field, Well, ProgressBar, Touchable, EmptyState, Rule } from "../components.slint";
 
 export struct RecordingVolume {
     name: string,
@@ -29,6 +28,8 @@ export global RecordingsPage {
     in property <string> elapsed: "00:00";
     in property <string> destination;
     in property <string> remaining;
+    /// Time left in a few characters, for the drawn display.
+    in property <string> remaining-short;
     in property <[RecordingVolume]> volumes;
     in property <[RecordingRow]> recordings;
     in property <string> totals;
@@ -41,59 +42,35 @@ export global RecordingsPage {
     callback play-stopped();
 }
 
-component Section inherits Rectangle {
-    in property <string> title;
-    in property <string> note;
-    background: Theme.panel;
-    border-radius: 10px;
-    border-width: 1px;
-    border-color: Theme.line;
-    VerticalLayout {
-        padding: 18px;
-        spacing: 12px;
-        alignment: start;
-        HorizontalLayout {
-            spacing: 12px;
-            Text {
-                text: root.title;
-                color: Theme.text;
-                font-size: 15px;
-                font-weight: 600;
-                horizontal-stretch: 1;
-            }
-
-            Text {
-                text: root.note;
-                color: Theme.secondary;
-                font-size: 12px;
-                horizontal-alignment: right;
-                vertical-alignment: center;
-            }
-        }
-
-        @children
-    }
-}
-
 component RecordButton inherits Rectangle {
     in property <bool> recording;
     in property <bool> paused;
     in property <bool> enabled;
-    callback clicked;
-    width: 76px;
-    height: 76px;
+    property <color> lamp: !root.enabled ? Theme.key : root.paused ? Theme.orange : root.recording ? Theme.red : Theme.red-key;
+    width: 72px;
+    height: 72px;
     border-radius: self.width / 2;
-    background: touch.has-hover && root.enabled ? Theme.hover : Theme.raised;
-    border-width: 2px;
-    border-color: root.enabled ? Theme.mute : Theme.line;
+    background: Theme.well;
     accessible-role: button;
     accessible-label: root.paused ? @tr("Resume recording") : root.recording ? @tr("Pause recording") : @tr("Start recording");
     accessible-enabled: root.enabled;
     accessible-action-default => {
         if root.enabled {
-            root.clicked();
+            RecordingsPage.record-pressed();
         }
     }
+    scope := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == Key.Return {
+                RecordingsPage.record-pressed();
+                return accept;
+            }
+            reject
+        }
+    }
+
     touch := TouchArea {
         mouse-cursor: root.enabled ? pointer : default;
         changed pressed => {
@@ -103,387 +80,211 @@ component RecordButton inherits Rectangle {
         }
     }
 
-    if !root.recording || root.paused: Rectangle {
-        width: 30px;
-        height: self.width;
-        border-radius: self.width / 2;
-        background: root.enabled ? Theme.mute : Theme.faint;
-    }
-    if root.recording && !root.paused: HorizontalLayout {
-        alignment: center;
-        spacing: 8px;
-        padding-top: 25px;
-        padding-bottom: 25px;
-        Rectangle {
-            width: 9px;
-            border-radius: 2px;
-            background: Theme.mute;
-        }
-        Rectangle {
-            width: 9px;
-            border-radius: 2px;
-            background: Theme.mute;
-        }
-    }
-}
-
-component SmallButton inherits Rectangle {
-    in property <string> text;
-    in property <bool> enabled: true;
-    callback clicked;
-    height: 30px;
-    width: label.preferred-width + 24px;
-    border-radius: 6px;
-    background: root.enabled && touch.has-hover ? Theme.hover : Theme.raised;
-    border-width: 1px;
-    border-color: Theme.line;
-    accessible-role: button;
-    accessible-label: root.text;
-    accessible-enabled: root.enabled;
-    accessible-action-default => {
-        if root.enabled {
-            root.clicked();
-        }
-    }
-    touch := TouchArea {
-        mouse-cursor: root.enabled ? pointer : default;
-        clicked => {
-            if root.enabled {
-                root.clicked();
-            }
+    Rectangle {
+        width: 58px;
+        height: 58px;
+        border-radius: 29px;
+        background: touch.pressed ? root.lamp.darker(0.2) : touch.has-hover ? root.lamp.brighter(0.1) : root.lamp;
+        Icon {
+            glyph: root.recording && !root.paused ? Icons.pause : Icons.record;
+            size: 28px;
+            tint: root.paused || root.recording ? Theme.ink : Theme.on-red;
         }
     }
 
-    label := Text {
-        text: root.text;
-        color: root.enabled ? Theme.text : Theme.faint;
-        font-size: 12px;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-    }
-}
-
-component Detail inherits HorizontalLayout {
-    in property <string> label;
-    in property <string> value;
-    spacing: 12px;
-    Text {
-        text: root.label;
-        color: Theme.secondary;
-        font-size: 13px;
-        min-width: 110px;
-    }
-
-    Text {
-        text: root.value;
-        color: Theme.text;
-        font-size: 13px;
-        horizontal-stretch: 1;
-        overflow: elide;
+    if scope.has-focus: FocusRing {
+        radius: 36px;
     }
 }
 
 component RecorderSection inherits Section {
     title: @tr("Recorder");
+    ruled: false;
     HorizontalLayout {
-        spacing: 20px;
+        spacing: Theme.s6;
         alignment: start;
         RecordButton {
             recording: RecordingsPage.recording;
             paused: RecordingsPage.paused;
             enabled: RecordingsPage.can-record;
-            clicked => {
-                RecordingsPage.record-pressed();
+        }
+
+        VerticalLayout {
+            alignment: center;
+            min-width: 190px;
+            Text {
+                text: RecordingsPage.elapsed;
+                color: RecordingsPage.recording ? Theme.legend : Theme.legend-faint;
+                font-size: Theme.text-readout;
+                font-weight: Theme.bold;
+                accessible-role: text;
+                accessible-label: @tr("Elapsed time");
+                accessible-value: self.text;
+            }
+
+            Lamp {
+                lit: RecordingsPage.recording;
+                lamp: RecordingsPage.paused ? Theme.orange : Theme.red;
+                text: RecordingsPage.state-text;
             }
         }
 
         VerticalLayout {
             alignment: center;
-            spacing: 4px;
-            Text {
-                text: RecordingsPage.elapsed;
-                color: RecordingsPage.recording ? Theme.text : Theme.secondary;
-                font-size: 34px;
-                font-weight: 600;
-                accessible-role: text;
-                accessible-label: @tr("Elapsed time");
-            }
-
             HorizontalLayout {
-                spacing: 8px;
-                alignment: start;
-                Rectangle {
-                    width: 8px;
-                    Rectangle {
-                        width: 8px;
-                        height: 8px;
-                        border-radius: 4px;
-                        background: RecordingsPage.recording ? Theme.mute : Theme.faint;
+                spacing: Theme.s2;
+                Button {
+                    text: @tr("Stop");
+                    label: @tr("Stop recording");
+                    icon: Icons.stop;
+                    enabled: RecordingsPage.recording;
+                    clicked => {
+                        RecordingsPage.stop-pressed();
                     }
                 }
 
-                Text {
-                    text: RecordingsPage.state-text;
-                    color: Theme.text;
-                    font-size: 13px;
-                    vertical-alignment: center;
-                    accessible-role: text;
-                    accessible-label: @tr("Recorder state");
+                Button {
+                    text: @tr("Marker");
+                    icon: Icons.marker;
+                    enabled: RecordingsPage.recording;
+                    tip: RecordingsPage.recording ? @tr("Drop a marker here in the recording") : "";
+                    clicked => {
+                        RecordingsPage.marker-pressed();
+                    }
                 }
             }
         }
     }
 
-    Detail {
-        label: @tr("Destination");
-        value: RecordingsPage.destination == "" ? @tr("No storage to record to") : RecordingsPage.destination;
+    Fact {
+        label: @tr("Records to");
+        value: RecordingsPage.destination == "" ? @tr("Nowhere: insert a card or a drive") : RecordingsPage.destination;
     }
 
-    if RecordingsPage.remaining != "": Detail {
-        label: @tr("Time left");
+    if RecordingsPage.remaining != "": Fact {
+        label: @tr("Room");
         value: RecordingsPage.remaining;
     }
-
-    HorizontalLayout {
-        spacing: 12px;
-        SmallButton {
-            text: @tr("Stop");
-            accessible-label: @tr("Stop recording");
-            enabled: RecordingsPage.recording;
-            clicked => {
-                RecordingsPage.stop-pressed();
-            }
-        }
-
-        SmallButton {
-            text: @tr("Marker");
-            enabled: RecordingsPage.recording;
-            clicked => {
-                RecordingsPage.marker-pressed();
-            }
-        }
-
-        Text {
-            text: RecordingsPage.recording ? @tr("Drops a marker in the running recording.") : @tr("Markers can be dropped while recording.");
-            color: Theme.faint;
-            font-size: 12px;
-            vertical-alignment: center;
-            wrap: word-wrap;
-            horizontal-stretch: 1;
-        }
-    }
 }
 
-component VolumeCard inherits Rectangle {
+component VolumeRow inherits HorizontalLayout {
     in property <RecordingVolume> volume;
-    background: Theme.raised;
-    border-radius: 8px;
-    border-width: 1px;
-    border-color: root.volume.destination && root.volume.present ? Theme.accent : Theme.line;
+    spacing: Theme.s3;
+    height: 30px;
     accessible-role: groupbox;
     accessible-label: root.volume.name;
+    Label {
+        width: 148px;
+        text: root.volume.name;
+        color: root.volume.present ? Theme.legend : Theme.legend-off;
+        font-weight: root.volume.destination && root.volume.present ? Theme.bold : Theme.regular;
+    }
+
     VerticalLayout {
-        padding: 12px;
-        spacing: 8px;
-        HorizontalLayout {
-            spacing: 8px;
-            Text {
-                text: root.volume.name;
-                color: root.volume.present ? Theme.text : Theme.faint;
-                font-size: 13px;
-                font-weight: 600;
-                horizontal-stretch: 1;
-                vertical-alignment: center;
-            }
-
-            if root.volume.destination && root.volume.present: Rectangle {
-                height: 20px;
-                width: badge.preferred-width + 14px;
-                border-radius: 4px;
-                border-width: 1px;
-                border-color: Theme.accent;
-                badge := Text {
-                    text: @tr("Recording destination");
-                    color: Theme.accent;
-                    font-size: 11px;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-            }
-        }
-
-        if root.volume.present: Rectangle {
-            height: 6px;
-            border-radius: 3px;
-            background: Theme.line;
-            Rectangle {
-                x: 0;
-                width: parent.width * root.volume.used;
-                border-radius: 3px;
-                background: Theme.secondary;
-            }
-        }
-
-        Text {
-            text: root.volume.present ? root.volume.detail : @tr("No card");
-            color: Theme.secondary;
-            font-size: 12px;
-        }
-    }
-}
-
-component StorageSection inherits Section {
-    title: @tr("Storage");
-    if RecordingsPage.volumes.length == 0: Text {
-        text: @tr("No storage volume reported.");
-        color: Theme.faint;
-        font-size: 13px;
-    }
-    for volume in RecordingsPage.volumes: VolumeCard {
-        volume: volume;
-    }
-}
-
-component PlayerButton inherits Rectangle {
-    in property <bool> playing;
-    in property <bool> stop;
-    in property <string> label;
-    callback clicked;
-    width: 26px;
-    height: 26px;
-    border-radius: 13px;
-    background: touch.has-hover ? Theme.hover : Theme.raised;
-    accessible-role: button;
-    accessible-label: root.label;
-    accessible-action-default => {
-        root.clicked();
-    }
-    touch := TouchArea {
-        mouse-cursor: pointer;
-        clicked => {
-            root.clicked();
-        }
-    }
-
-    if root.stop: Rectangle {
-        width: 9px;
-        height: 9px;
-        border-radius: 1px;
-        background: Theme.text;
-    }
-    if !root.stop && root.playing: HorizontalLayout {
+        width: 180px;
         alignment: center;
-        spacing: 3px;
-        padding-top: 8px;
-        padding-bottom: 8px;
-        Rectangle {
-            width: 3px;
-            background: Theme.text;
-        }
-        Rectangle {
-            width: 3px;
-            background: Theme.text;
+        if root.volume.present: ProgressBar {
+            value: root.volume.used;
+            label: @tr("Space used");
         }
     }
-    if !root.stop && !root.playing: Path {
-        width: 10px;
-        height: 11px;
-        x: 9px;
-        commands: "M 0 0 L 10 5.5 L 0 11 Z";
-        fill: Theme.text;
+
+    Label {
+        horizontal-stretch: 1;
+        text: root.volume.present ? root.volume.detail : @tr("Empty");
+        color: root.volume.present ? Theme.legend-soft : Theme.legend-off;
+        overflow: elide;
     }
 }
 
 component Cell inherits Text {
     preferred-width: 0px;
     min-width: 0px;
-    color: Theme.text;
-    font-size: 13px;
+    color: Theme.legend;
+    font-size: Theme.text-body;
     vertical-alignment: center;
     overflow: elide;
 }
 
-component HeaderCell inherits Text {
-    preferred-width: 0px;
-    min-width: 0px;
-    color: Theme.faint;
-    font-size: 12px;
-    font-weight: 600;
-    vertical-alignment: center;
-}
-
 component RecordingsSection inherits Section {
-    title: @tr("Recordings");
-    note: RecordingsPage.totals;
-    if RecordingsPage.recordings.length == 0: Text {
-        text: @tr("No recording on the console.");
-        color: Theme.faint;
-        font-size: 13px;
+    title: @tr("Files");
+    content-spacing: 0px;
+    if RecordingsPage.recordings.length == 0: EmptyState {
+        padding-top: 0px;
+        title: @tr("No recording yet");
+        message: @tr("Press the record button above, or the one on the console.");
     }
     if RecordingsPage.recordings.length > 0: HorizontalLayout {
-        spacing: 12px;
-        padding-left: 8px;
-        padding-right: 8px;
+        height: 30px;
+        spacing: Theme.s3;
+        padding-left: Theme.s2;
+        padding-right: Theme.s3;
         Rectangle {
-            width: 64px;
+            width: 56px;
         }
 
-        HeaderCell {
+        Cell {
             text: @tr("Name");
+            color: Theme.legend-soft;
             horizontal-stretch: 3;
         }
 
-        HeaderCell {
-            text: @tr("Date");
+        Cell {
+            text: @tr("Recorded");
+            color: Theme.legend-soft;
             horizontal-stretch: 3;
         }
 
-        HeaderCell {
-            text: @tr("Duration");
-            horizontal-stretch: 1;
-        }
-
-        HeaderCell {
+        if Ui.advanced: Cell {
             text: @tr("Folder");
+            color: Theme.legend-soft;
             horizontal-stretch: 3;
+        }
+        Cell {
+            text: @tr("Length");
+            color: Theme.legend-soft;
+            horizontal-stretch: 1;
+            horizontal-alignment: right;
         }
     }
     for row in RecordingsPage.recordings: Rectangle {
-        height: 34px;
-        border-radius: 6px;
-        background: touch.has-hover ? Theme.raised : transparent;
+        height: 38px;
         accessible-role: list-item;
         accessible-label: row.name;
-        touch := TouchArea { }
-
-        if row.playing || row.paused: Rectangle {
-            x: 8px;
-            y: parent.height - 3px;
-            height: 2px;
-            width: (parent.width - 16px) * row.progress;
-            background: Theme.accent;
+        Rule {
+            y: 0px;
         }
 
+        if row.playing || row.paused: Rectangle {
+            x: 0px;
+            y: parent.height - 3px;
+            height: 3px;
+            width: parent.width * row.progress;
+            background: Theme.legend;
+        }
         HorizontalLayout {
-            spacing: 12px;
-            padding-left: 8px;
-            padding-right: 8px;
+            spacing: Theme.s3;
+            padding-left: Theme.s2;
+            padding-right: Theme.s3;
             HorizontalLayout {
-                width: 64px;
+                width: 56px;
                 spacing: 4px;
+                padding-top: 6px;
+                padding-bottom: 6px;
                 alignment: start;
-                padding-top: 4px;
-                padding-bottom: 4px;
-                PlayerButton {
-                    playing: row.playing;
+                IconButton {
+                    small: true;
+                    kind: row.playing ? ButtonKind.normal : ButtonKind.quiet;
+                    icon: row.playing ? Icons.pause : Icons.play;
                     label: row.playing ? @tr("Pause {}", row.name) : @tr("Play {}", row.name);
                     clicked => {
                         RecordingsPage.play-pressed(row.path);
                     }
                 }
 
-                if row.playing || row.paused: PlayerButton {
-                    stop: true;
+                if row.playing || row.paused: IconButton {
+                    small: true;
+                    icon: Icons.stop;
                     label: @tr("Stop {}", row.name);
                     clicked => {
                         RecordingsPage.play-stopped();
@@ -498,63 +299,53 @@ component RecordingsSection inherits Section {
 
             Cell {
                 text: row.date;
-                color: Theme.secondary;
+                color: Theme.legend-soft;
                 horizontal-stretch: 3;
             }
 
+            if Ui.advanced: Cell {
+                text: row.folder;
+                color: Theme.legend-soft;
+                horizontal-stretch: 3;
+            }
             Cell {
                 text: row.duration;
                 horizontal-stretch: 1;
-            }
-
-            Cell {
-                text: row.folder;
-                color: Theme.secondary;
-                horizontal-stretch: 3;
+                horizontal-alignment: right;
             }
         }
+    }
+    if RecordingsPage.recordings.length > 0: Rule { }
+    if RecordingsPage.recordings.length > 0: Legend {
+        height: 30px;
+        text: RecordingsPage.totals;
     }
 }
 
-export component RecordingsView inherits VerticalLayout {
-    padding: 32px;
-    padding-bottom: 0px;
-    spacing: 18px;
-    VerticalLayout {
-        spacing: 4px;
-        Text {
-            text: @tr("Recordings");
-            color: Theme.text;
-            font-size: 24px;
-            font-weight: 700;
-        }
-
-        Text {
-            text: RecordingsPage.has-data ? @tr("Recorder, storage and the recordings on the console") : @tr("Waiting for the console state");
-            color: Theme.secondary;
-            font-size: 13px;
-        }
+export component RecordingsView inherits Page {
+    PageHeader {
+        title: @tr("Recordings");
     }
 
-    ScrollView {
-        vertical-stretch: 1;
-        VerticalLayout {
-            padding-bottom: 32px;
-            padding-right: 14px;
-            spacing: 16px;
-            alignment: start;
-            HorizontalLayout {
-                spacing: 16px;
-                RecorderSection {
-                    horizontal-stretch: 1;
-                }
+    if !RecordingsPage.has-data: EmptyState {
+        title: @tr("Waiting for the console");
+        message: @tr("Its recordings appear here once it is connected.");
+    }
+    if RecordingsPage.has-data: ScrollArea {
+        spacing: Theme.s6;
+        limit: Theme.content-width;
+        RecorderSection { }
 
-                StorageSection {
-                    horizontal-stretch: 1;
-                }
+        Section {
+            title: @tr("Storage");
+            if RecordingsPage.volumes.length == 0: Legend {
+                text: @tr("The console reports no storage.");
             }
-
-            RecordingsSection { }
+            for volume in RecordingsPage.volumes: VolumeRow {
+                volume: volume;
+            }
         }
+
+        RecordingsSection { }
     }
 }

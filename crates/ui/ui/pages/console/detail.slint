@@ -1,0 +1,177 @@
+import { Theme, Ui, Pages, Icons, Button, ButtonKind, IconButton, Switch, Slider, Fader, Meter, Fact, Field, Reading, Legend, Rule, ScrollArea } from "../../components.slint";
+import { Strip } from "../../state.slint";
+import { ChannelsPage } from "../channels.slint";
+
+/// The selected channel as a full strip, in advanced mode.
+export component ChannelDetail inherits Rectangle {
+    in property <int> index;
+    in property <Strip> strip;
+    in property <bool> listening;
+    in property <bool> is-virtual;
+    callback level-changed(float);
+    callback mute-toggled();
+    callback listen-toggled();
+    property <color> tint: root.strip.has-colour ? root.strip.colour : Theme.legend;
+    width: 264px;
+    background: Theme.cheek;
+    accessible-role: groupbox;
+    accessible-label: @tr("Details of channel {}", root.strip.label);
+    VerticalLayout {
+        padding: Theme.s4;
+        spacing: Theme.s4;
+        HorizontalLayout {
+            spacing: Theme.s3;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 34px;
+                    height: 28px;
+                    border-radius: Theme.radius;
+                    background: root.strip.has-colour ? root.strip.colour : Theme.key;
+                    Text {
+                        text: root.strip.label;
+                        color: Theme.ink-on(parent.background);
+                        font-size: Theme.text-section;
+                        font-weight: Theme.bold;
+                    }
+                }
+            }
+
+            Text {
+                text: root.strip.name;
+                color: Theme.legend;
+                font-size: Theme.text-section;
+                font-weight: Theme.bold;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+
+            IconButton {
+                icon: Icons.settings;
+                label: @tr("Open channel {}", root.strip.label);
+                clicked => {
+                    Ui.page = Pages.channels;
+                }
+            }
+        }
+
+        HorizontalLayout {
+            vertical-stretch: 1;
+            min-height: 140px;
+            alignment: space-between;
+            padding-left: Theme.s2;
+            padding-right: Theme.s4;
+            Fader {
+                width: 84px;
+                value: root.strip.level;
+                key-step: 0.02;
+                wheel: true;
+                read-only: !root.is-virtual;
+                marker: root.strip.anchor;
+                has-marker: root.strip.has-anchor;
+                tint: root.tint;
+                label: @tr("Level of channel {}", root.strip.label);
+                level: true;
+                has-default: true;
+                default-value: Ui.unity;
+                moved(v) => {
+                    root.level-changed(v);
+                }
+            }
+
+            Meter {
+                width: 60px;
+                thickness: 22px;
+                scale: true;
+                level: root.strip.meter;
+                hold: root.strip.meter-hold;
+                clipping: root.strip.meter-clip;
+                muted: root.strip.muted;
+            }
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s2;
+            if !root.is-virtual: Button {
+                horizontal-stretch: 1;
+                text: @tr("Listen");
+                label: @tr("Listen to channel {}", root.strip.label);
+                icon: Icons.listen;
+                on: root.listening;
+                lamp: Theme.green;
+                clicked => {
+                    root.listen-toggled();
+                }
+            }
+            Button {
+                horizontal-stretch: 1;
+                text: root.strip.muted ? @tr("Muted") : @tr("Mute");
+                label: @tr("Mute channel {}", root.strip.label);
+                icon: Icons.muted;
+                on: root.strip.muted;
+                lamp: Theme.red-key;
+                clicked => {
+                    root.mute-toggled();
+                }
+            }
+        }
+
+        VerticalLayout {
+            Field {
+                label-width: 110px;
+                row-height: 26px;
+                label: @tr("Level heard");
+                Reading {
+                    alignment: left;
+                    level: true;
+                    editable: root.is-virtual;
+                    value: root.strip.level;
+                    committed(v) => {
+                        root.level-changed(v);
+                    }
+                }
+            }
+
+            if root.strip.has-anchor: Fact {
+                label-width: 110px;
+                label: @tr("Physical fader");
+                value: Ui.level-text(root.strip.anchor);
+                value-color: root.strip.detached ? Theme.orange : Theme.legend;
+            }
+            Fact {
+                label-width: 110px;
+                label: @tr("Peak");
+                value: root.strip.meter-db <= -60 ? "–" : root.strip.meter-db.to-fixed(1) + " dBFS";
+            }
+        }
+
+        if ChannelsPage.has-preamp && ChannelsPage.gain-known: VerticalLayout {
+            spacing: Theme.s1;
+            Legend {
+                text: @tr("Microphone gain");
+            }
+
+            Slider {
+                label: @tr("Microphone gain");
+                value: ChannelsPage.gain;
+                minimum: ChannelsPage.gain-minimum;
+                maximum: ChannelsPage.gain-maximum;
+                step: 1;
+                unit: "dB";
+                reading-width: 60px;
+                tint: root.tint;
+                moved(v) => {
+                    ChannelsPage.gain-changed(root.index, round(v));
+                }
+            }
+        }
+        if ChannelsPage.processing-known: Switch {
+            text: @tr("Voice processing");
+            checked: !ChannelsPage.bypass;
+            toggled(on) => {
+                ChannelsPage.bypass-changed(root.index, !on);
+            }
+        }
+    }
+}

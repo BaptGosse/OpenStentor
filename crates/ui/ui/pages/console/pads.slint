@@ -1,0 +1,201 @@
+import { Hardware, Theme, Ui, Pages, Icon, Icons } from "../../components.slint";
+import { Pad } from "../../state.slint";
+import { LitKey } from "parts.slint";
+import { PadsPage, PadConfirm } from "../pads.slint";
+
+component PadKey inherits Rectangle {
+    in property <length> u;
+    in property <int> index;
+    in property <Pad> pad;
+    callback pressed();
+    property <int> global-index: PadsPage.bank * PadsPage.pads-per-bank + root.index;
+    property <[string]> colour-names: [@tr("Red"), @tr("Orange"), @tr("Amber"), @tr("Yellow"), @tr("Lime"), @tr("Green"), @tr("Turquoise"), @tr("Sky blue"), @tr("Blue"), @tr("Violet"), @tr("Purple"), @tr("Pink")];
+    function edit() {
+        PadsPage.selected-slot = root.index;
+        Ui.page = Pages.pads;
+    }
+    width: 142 * root.u;
+    height: 142 * root.u;
+    ContextMenuArea {
+        Menu {
+            MenuItem {
+                title: !root.pad.assigned ? @tr("Add a sound…") : root.pad.active ? @tr("Stop") : @tr("Play");
+                activated => {
+                    if root.pad.assigned {
+                        root.pressed();
+                    } else {
+                        root.edit();
+                    }
+                }
+            }
+
+            MenuSeparator { }
+
+            MenuItem {
+                title: @tr("Rename…");
+                enabled: root.pad.assigned;
+                activated => {
+                    root.edit();
+                }
+            }
+
+            Menu {
+                title: @tr("Colour");
+                enabled: root.pad.assigned;
+                for name[i] in root.colour-names: MenuItem {
+                    title: name;
+                    activated => {
+                        PadsPage.set-colour(root.global-index, i);
+                    }
+                }
+            }
+
+            MenuItem {
+                title: @tr("Edit pad {}", root.index + 1);
+                activated => {
+                    root.edit();
+                }
+            }
+
+            MenuSeparator { }
+
+            MenuItem {
+                title: @tr("Clear…");
+                enabled: root.pad.assigned;
+                activated => {
+                    PadsPage.selected-slot = root.index;
+                    PadsPage.confirm-index = root.global-index;
+                    PadsPage.confirm = PadConfirm.clear;
+                    Ui.page = Pages.pads;
+                }
+            }
+        }
+
+        key := LitKey {
+            u: root.u;
+            width: 100%;
+            height: 100%;
+            face: !root.pad.assigned ? Hardware.unlit : root.pad.active ? root.pad.colour.mix(#ffffff, 0.55) : root.pad.colour;
+            heart: root.pad.active ? 0.6 : 0;
+            rim: root.pad.assigned ? 0.2 : 0.04;
+            label: @tr("Pad {}", root.index + 1);
+            accessible-description: root.pad.assigned ? root.pad.label : @tr("Empty");
+            accessible-checkable: true;
+            accessible-checked: root.pad.active;
+            clicked => {
+                root.pressed();
+            }
+            if root.pad.assigned: Text {
+                x: 10 * root.u;
+                y: 12 * root.u;
+                width: parent.width - 14 * root.u;
+                height: parent.height - 22 * root.u;
+                text: root.pad.label;
+                wrap: root.u < 0.42px ? no-wrap : word-wrap;
+                overflow: elide;
+                vertical-alignment: bottom;
+                color: Theme.ink-on(key.face);
+                font-size: max(root.u < 0.42px ? 10px : 11px, 22 * root.u);
+                font-weight: Theme.bold;
+                line-height-factor: 1.05;
+            }
+            if root.pad.active: Rectangle {
+                x: 12 * root.u;
+                y: 14 * root.u;
+                width: parent.width - 24 * root.u;
+                height: max(3px, 7 * root.u);
+                background: Hardware.ink.with-alpha(0.3);
+                Rectangle {
+                    x: 0px;
+                    width: parent.width * max(0.02, min(1, root.pad.progress));
+                    background: Hardware.ink;
+                }
+            }
+        }
+    }
+}
+
+component BankKey inherits LitKey {
+    in property <bool> forward;
+    width: 88 * root.u;
+    height: 51 * root.u;
+    face: #d2d2d2;
+    heart: 0.6;
+    label: root.forward ? @tr("Next bank") : @tr("Previous bank");
+    Icon {
+        glyph: root.forward ? Icons.right : Icons.left;
+        size: 36 * root.u;
+        weight: 2.6;
+        tint: Hardware.ink;
+    }
+}
+
+/// The eight pads, numbered down each column, in their printed frame, with the two bank keys.
+export component PadPanel inherits Rectangle {
+    in property <length> u;
+    in property <[Pad]> pads;
+    in property <int> bank;
+    /// Four on a Pro II, three on a Duo.
+    property <int> rows: max(1, ceil(root.pads.length / 2));
+    callback pad-pressed(int);
+    callback bank-previous();
+    callback bank-next();
+    width: 370 * root.u;
+    height: 866 * root.u;
+    border-radius: 15 * root.u;
+    border-width: max(1px, 3 * root.u);
+    border-color: Hardware.print;
+
+    for pad[i] in root.pads: PadKey {
+        u: root.u;
+        x: (21 + floor(i / root.rows) * 187) * root.u;
+        y: (19 + mod(i, root.rows) * 191) * root.u;
+        index: i;
+        pad: pad;
+        pressed => {
+            root.pad-pressed(i);
+        }
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 370;
+        viewbox-height: 866;
+        stroke: Hardware.print;
+        stroke-width: max(1px, 2.6 * root.u);
+        stroke-line-cap: round;
+        commands: "M92 741 V757 A9 9 0 0 0 101 766 H280 A9 9 0 0 0 289 757 V741 M186 766 V787 M142 820 H230";
+    }
+
+    Text {
+        x: 136 * root.u;
+        y: 784 * root.u;
+        width: 100 * root.u;
+        height: 34 * root.u;
+        text: @tr("Bank {}", root.bank + 1);
+        color: Hardware.print;
+        font-size: max(10px, 22 * root.u);
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    BankKey {
+        u: root.u;
+        x: 48 * root.u;
+        y: 796 * root.u;
+        clicked => {
+            root.bank-previous();
+        }
+    }
+
+    BankKey {
+        u: root.u;
+        x: 236 * root.u;
+        y: 796 * root.u;
+        forward: true;
+        clicked => {
+            root.bank-next();
+        }
+    }
+}

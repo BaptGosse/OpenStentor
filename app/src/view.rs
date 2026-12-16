@@ -3,6 +3,8 @@
 use std::collections::HashMap;
 
 use opencaster_device::controls;
+use opencaster_device::inputs::Source;
+use opencaster_device::layout::Layout;
 use opencaster_protocol::{Node, Value};
 
 pub use opencaster_device::controls::PHYSICAL_FADERS;
@@ -10,12 +12,18 @@ pub use opencaster_device::controls::PHYSICAL_FADERS;
 #[derive(Clone, Debug, PartialEq)]
 pub struct StripState {
     pub label: String,
+    /// Name of the source on this channel, empty without one.
+    pub name: String,
+    /// Whether the source is a combo input or a pair of them.
+    pub mic: bool,
     /// `0xRRGGBB`, or `None` when the source has no colour.
     pub colour: Option<u32>,
     /// Level heard, from 0 to 1.
     pub level: f32,
     /// Position of the hardware fader, from 0 to 1, for physical faders.
     pub anchor: Option<f32>,
+    /// The level heard is kept away from the fader by software.
+    pub detached: bool,
     pub muted: bool,
     pub listening: bool,
     pub is_virtual: bool,
@@ -28,6 +36,8 @@ pub struct PadState {
     pub colour: Option<u8>,
     pub assigned: bool,
     pub active: bool,
+    /// Playback position, from 0 to 1.
+    pub progress: f32,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -48,7 +58,7 @@ pub fn pads(tree: &Node) -> (usize, Vec<PadState>) {
     let bank = pads::selected_bank(tree).unwrap_or(0);
     let banks = pads::banks(tree);
     let slots = banks.into_iter().find(|b| b.index == bank).map(|b| b.slots);
-    let states = (0..pads::PADS_PER_BANK)
+    let states = (0..Layout::of(tree).pads_per_bank.min(pads::PADS_PER_BANK))
         .map(|slot| {
             let pad = slots.as_ref().and_then(|s| s[slot].as_ref());
             let default = pads::default_colour((bank * pads::PADS_PER_BANK + slot) as i32);
@@ -62,6 +72,7 @@ pub fn pads(tree: &Node) -> (usize, Vec<PadState>) {
                 colour,
                 assigned: pad.is_some(),
                 active: pad.is_some_and(|p| p.active),
+                progress: pad.map_or(0.0, |p| p.progress.clamp(0.0, 1.0) as f32),
             }
         })
         .collect();
@@ -83,7 +94,8 @@ pub fn strips(tree: &Node) -> Vec<StripState> {
         })
         .collect();
 
-    let physical = opencaster_device::layout::Layout::of(tree).physical_faders;
+    let layout = Layout::of(tree);
+    let physical = layout.physical_faders;
     controls::strips(tree)
         .iter()
         .map(|strip| {
@@ -99,8 +111,13 @@ pub fn strips(tree: &Node) -> Vec<StripState> {
             let mix = controls::mix_level(tree, strip);
             let channel = strip.channel.as_ref().and_then(|c| tree.at(c));
             let i = strip.index;
+            let source = strip.source.map(Source::from_id).filter(|s| *s != Source::None);
             StripState {
                 label: if strip.is_virtual { format!("V{}", i - physical + 1) } else { (i + 1).to_string() },
+                name: source.map(|s| s.name_on(&layout)).unwrap_or_default(),
+                mic: source.is_some_and(Source::is_microphone_input),
+                detached: strip.detached(tree)
+                    || mix.is_some_and(|(level, anchor)| !strip.is_virtual && (level - anchor).abs() > 0.02),
                 colour: strip.source.and_then(|s| colours.get(&s).copied().flatten()),
                 level: mix.map_or(fader_level, |(level, _)| level).clamp(0.0, 1.0),
                 anchor: mix.filter(|_| !strip.is_virtual).map(|(_, anchor)| anchor.clamp(0.0, 1.0)),
@@ -147,6 +164,7 @@ mod tests {
         assert_eq!(strips[0].label, "1");
         assert_eq!(strips[6].label, "V1");
         assert!(strips[6].is_virtual && !strips[5].is_virtual);
+        assert_eq!(strips[0].name, Source::Combo(1).name());
         assert_eq!(strips[0].colour, Some(0xd43580));
         assert_eq!(strips[8].colour, None);
         assert!(strips[1].muted && !strips[0].muted);

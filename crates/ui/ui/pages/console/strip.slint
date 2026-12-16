@@ -1,0 +1,251 @@
+import { Hardware, Theme, Icons, Touchable, Meter, Ui, Pages, ToastKind } from "../../components.slint";
+import { Strip } from "../../state.slint";
+import { Print, LampKey, LitKey, Cap, Plate } from "parts.slint";
+
+/// One of the six channels with a physical fader, 164 wide, from its printed line to the next.
+/// The cap stands where the physical fader is. When another level is heard, the slot shows the
+/// gap in the colour of the channel.
+export component HardwareStrip inherits Rectangle {
+    in property <length> u;
+    in property <int> index;
+    in property <Strip> strip;
+    in property <bool> listening;
+    in property <bool> selected;
+    callback picked();
+    callback opened();
+    callback mute-toggled();
+    callback listen-toggled();
+    property <color> tint: root.strip.has-colour ? root.strip.colour : #9a9a9a;
+    property <length> cx: 81 * root.u;
+    property <length> top: 149 * root.u;
+    property <length> run: 536 * root.u;
+    property <float> position: root.strip.has-anchor ? root.strip.anchor : root.strip.level;
+    property <bool> apart: root.strip.has-anchor && root.strip.detached;
+    width: 164 * root.u;
+    height: 824 * root.u;
+
+    Rectangle {
+        x: -1 * root.u;
+        y: 0px;
+        width: max(1px, 2.4 * root.u);
+        height: 823 * root.u;
+        background: Hardware.print;
+    }
+
+    ContextMenuArea {
+        Menu {
+            MenuItem {
+                title: root.strip.muted ? @tr("Unmute") : @tr("Mute");
+                activated => {
+                    root.mute-toggled();
+                }
+            }
+
+            MenuItem {
+                title: root.listening ? @tr("Stop listening") : @tr("Listen");
+                activated => {
+                    root.listen-toggled();
+                }
+            }
+
+            MenuItem {
+                title: @tr("Why the coloured gap?");
+                enabled: root.apart;
+                activated => {
+                    Ui.notify(ToastKind.info, @tr("Channel {} is heard at {} while its fader stands at {}: software set it apart from the fader, and it keeps that distance when the fader moves.", root.strip.label, Ui.level-text(root.strip.level), Ui.level-text(root.strip.anchor)));
+                }
+            }
+
+            MenuSeparator { }
+
+            MenuItem {
+                title: @tr("Change source…");
+                activated => {
+                    root.opened();
+                }
+            }
+
+            MenuItem {
+                title: @tr("Change colour…");
+                activated => {
+                    root.opened();
+                }
+            }
+
+            MenuItem {
+                title: @tr("Set up channel {}", root.strip.label);
+                activated => {
+                    root.opened();
+                }
+            }
+        }
+
+        if root.selected: Rectangle {
+            x: root.cx - 40 * root.u;
+            y: -6 * root.u;
+            width: 80 * root.u;
+            height: 80 * root.u;
+            border-radius: 9 * root.u;
+            border-width: max(1.5px, 3 * root.u);
+            border-color: Hardware.print;
+        }
+        key := LitKey {
+            u: root.u;
+            x: root.cx - 34 * root.u;
+            y: 0px;
+            width: 68 * root.u;
+            height: 68 * root.u;
+            face: root.strip.has-colour ? root.tint : Hardware.unlit;
+            heart: root.strip.has-colour ? 0.22 : 0;
+            label: @tr("Channel {}", root.strip.label);
+            accessible-description: root.strip.name;
+            accessible-checkable: true;
+            accessible-checked: root.selected;
+            clicked => {
+                root.picked();
+            }
+        }
+
+        Print {
+            u: root.u;
+            x: 6 * root.u;
+            y: 78 * root.u;
+            width: parent.width - 12 * root.u;
+            height: 36 * root.u;
+            text: root.strip.name;
+            overflow: elide;
+        }
+
+        for k in 11: Rectangle {
+            property <bool> strong: k == 0 || k == 3 || k == 10;
+            x: root.cx - (k == 3 ? 55 : 45) * root.u;
+            y: root.top + root.run * k / 10 - self.height / 2;
+            width: (k == 3 ? 26 : 17) * root.u;
+            height: max(1px, (self.strong ? 8 : 2.6) * root.u);
+            border-radius: self.strong ? 2.5 * root.u : 1 * root.u;
+            background: Hardware.print;
+        }
+
+        Rectangle {
+            x: root.cx - 7 * root.u;
+            y: 123 * root.u;
+            width: 14 * root.u;
+            height: 590 * root.u;
+            border-radius: 7 * root.u;
+            background: @linear-gradient(90deg, #3e3e3e 0%, #565656 30%, #4a4a4a 45%, #1e1e1e 70%, #101010 100%);
+            Rectangle {
+                y: 13 * root.u;
+                height: max(1px, 1.5 * root.u);
+                background: #6f6f6f;
+            }
+
+            Rectangle {
+                y: parent.height - 15 * root.u;
+                height: max(1px, 1.5 * root.u);
+                background: #6f6f6f;
+            }
+
+            if root.apart: Rectangle {
+                y: 26 * root.u + root.run * (1 - max(root.strip.anchor, root.strip.level));
+                width: 100%;
+                height: root.run * abs(root.strip.anchor - root.strip.level);
+                background: root.tint;
+            }
+        }
+
+        if root.apart: Rectangle {
+            x: root.cx + 10 * root.u;
+            y: root.top + root.run * (1 - root.strip.level) - self.height / 2;
+            width: 26 * root.u;
+            height: max(3px, 8 * root.u);
+            border-radius: 2.5 * root.u;
+            background: root.tint;
+        }
+        if Ui.advanced: Meter {
+            x: root.cx + 44 * root.u;
+            y: root.top;
+            width: max(4px, 10 * root.u);
+            height: root.run;
+            thickness: self.width;
+            track: #0a0a0a;
+            level: root.strip.meter;
+            hold: root.strip.meter-hold;
+            clipping: root.strip.meter-clip;
+            muted: root.strip.muted;
+        }
+        if Ui.advanced: Print {
+            u: root.u;
+            x: 0px;
+            y: 722 * root.u;
+            width: root.cx * 2;
+            height: 40 * root.u;
+            font-size: max(11px, 22 * root.u);
+            text: Ui.level-text(root.strip.level);
+            color: root.apart ? root.tint : Hardware.print;
+        }
+        Rectangle {
+            x: root.cx - 29 * root.u;
+            y: root.top;
+            width: 58 * root.u;
+            height: root.run;
+            accessible-role: slider;
+            accessible-label: @tr("Fader {}", root.strip.label);
+            accessible-description: root.strip.name;
+            accessible-value: Ui.level-text(root.strip.level);
+            accessible-value-minimum: 0;
+            accessible-value-maximum: 100;
+            accessible-read-only: true;
+            Cap {
+                u: root.u;
+                x: 0px;
+                y: root.run * (1 - root.position) - self.height / 2;
+                animate y { duration: Theme.normal; easing: ease-out; }
+            }
+        }
+
+        rail := TouchArea {
+            x: root.cx - 48 * root.u;
+            y: 120 * root.u;
+            width: 96 * root.u;
+            height: 600 * root.u;
+        }
+
+        LampKey {
+            u: root.u;
+            x: root.cx - 61 * root.u;
+            y: 770 * root.u;
+            width: 52 * root.u;
+            height: 51 * root.u;
+            on: root.listening;
+            lit: Hardware.listen;
+            unlit: Hardware.listen-off;
+            icon: Icons.listen;
+            label: @tr("Listen {}", root.strip.label);
+            clicked => {
+                root.listen-toggled();
+            }
+        }
+
+        LampKey {
+            u: root.u;
+            x: root.cx + 11 * root.u;
+            y: 770 * root.u;
+            width: 52 * root.u;
+            height: 51 * root.u;
+            on: root.strip.muted;
+            lit: Hardware.mute;
+            unlit: Hardware.mute-off;
+            icon: Icons.muted;
+            label: @tr("Mute {}", root.strip.label);
+            clicked => {
+                root.mute-toggled();
+            }
+        }
+
+        if rail.has-hover: Plate {
+            x: root.cx + 36 * root.u;
+            y: root.top + root.run * (1 - root.position) - self.height / 2;
+            text: root.apart ? @tr("Heard at {}, fader at {}: set apart by software", Ui.level-text(root.strip.level), Ui.level-text(root.strip.anchor)) : Ui.level-text(root.strip.level);
+        }
+    }
+}

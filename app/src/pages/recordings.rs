@@ -27,6 +27,11 @@ pub fn remaining_text(seconds: u64) -> String {
     }
 }
 
+/// Recording time left in a few characters, such as `12 h` or `45 min`.
+pub fn remaining_short(seconds: u64) -> String {
+    if seconds >= 3600 { format!("{} h", seconds / 3600) } else { format!("{} min", seconds / 60) }
+}
+
 /// Creation date in `tz`, such as `4 Nov 2026, 00:59`.
 pub fn date_text(created_ms: Option<i64>, tz: &TimeZone) -> String {
     created_ms
@@ -102,6 +107,9 @@ pub fn apply_in(ui: &AppWindow, tree: &Node, tz: &TimeZone) {
     page.set_state_text(state_text(&recorder).into());
     page.set_elapsed(clock_text(recorder.elapsed_ms).into());
     page.set_destination(recorder.destination.map(|k| k.label()).unwrap_or_default().into());
+    page.set_remaining_short(
+        recorder.remaining_s.map(remaining_short).map(SharedString::from).unwrap_or_default(),
+    );
     page.set_remaining(recorder.remaining_s.map(remaining_text).map(SharedString::from).unwrap_or_default());
 
     let volumes: Vec<RecordingVolume> = recordings::volumes(tree).iter().map(volume_row).collect();
@@ -150,6 +158,7 @@ mod tests {
         assert_eq!(clock_text(-5), "00:00");
         assert_eq!(remaining_text(30), "Less than a minute left");
         assert_eq!(remaining_text(600), "10 min left");
+        assert_eq!((remaining_short(600), remaining_short(45_000)), ("10 min".into(), "12 h".into()));
         assert_eq!(remaining_text(128_151_715_840 / 384_000), "92 h 42 min left");
     }
 

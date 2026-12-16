@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use opencaster_device::Show;
+use opencaster_device::level;
 use opencaster_device::safety::KERNEL_PARAMETER;
 use slint::{ComponentHandle, Rgba8Pixel, SharedPixelBuffer};
 
@@ -12,7 +13,7 @@ use std::os::unix::net::UnixListener;
 
 use crate::prefs::{self, Preferences};
 use crate::worker::{Command, Purpose, Source, Worker};
-use crate::{AppWindow, ShowRestore, api, bridge, paths, shows};
+use crate::{AppWindow, Connection, PadsPage, ShowRestore, Theme, ToastKind, Ui, api, bridge, paths, shows};
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Options {
@@ -20,6 +21,18 @@ pub struct Options {
     pub page: i32,
     /// Saves a PNG of the window shortly after start-up, then quits.
     pub screenshot: Option<PathBuf>,
+    /// Size of the window in logical pixels.
+    pub size: Option<(u32, u32)>,
+    /// Opens in advanced mode, whatever the saved preference.
+    pub advanced: bool,
+    /// Records, plays, listens and mutes on the demo console, to show its lamps lit.
+    pub busy: bool,
+}
+
+/// Parses `WIDTHxHEIGHT`.
+pub fn parse_size(text: &str) -> Option<(u32, u32)> {
+    let (w, h) = text.split_once('x')?;
+    Some((w.parse().ok().filter(|w| *w > 0)?, h.parse().ok().filter(|h| *h > 0)?))
 }
 
 /// The command that enables freeze protection on this system, or the grubby one when the boot
@@ -34,11 +47,51 @@ fn freeze_command() -> String {
 }
 
 pub fn prepare(ui: &AppWindow, shows_dir: &Path) {
+    wire_levels(ui);
     ui.set_version(env!("CARGO_PKG_VERSION").into());
     ui.set_kernel_parameter(KERNEL_PARAMETER.into());
     ui.set_kernel_command(freeze_command().into());
     shows::set_library_dir(shows_dir);
     bridge::refresh_shows(ui, shows_dir);
+}
+
+/// Gives the interface the fader scale of the console: positions shown and typed in decibels.
+pub fn wire_levels(ui: &AppWindow) {
+    let state = ui.global::<Ui>();
+    state.on_level_text(|position| level::format_db(level::position_to_db(f64::from(position))).into());
+    state.on_level_number(|position| {
+        level::format_db_value(level::position_to_db(f64::from(position))).into()
+    });
+    state.on_parse_level(|text| level::parse_position(&text).map_or(-1.0, |p| p as f32));
+}
+
+/// Restores the interface mode and saves it each time the user changes it.
+pub fn wire_preferences(ui: &AppWindow, path: PathBuf, force_advanced: bool) {
+    let state = ui.global::<Ui>();
+    state.set_advanced(force_advanced || Preferences::load(&path).advanced);
+    let weak = ui.as_weak();
+    state.on_advanced_changed(move |advanced| {
+        let preferences = Preferences { advanced, ..Preferences::load(&path) };
+        if let Err(e) = preferences.save(&path)
+            && let Some(ui) = weak.upgrade()
+        {
+            let text = format!("The interface mode could not be saved: {e}");
+            ui.global::<Ui>().invoke_notify(ToastKind::Warning, text.into());
+        }
+    });
+}
+
+/// Whether the desktop asks for less motion: GNOME and GTK desktops, then KDE Plasma.
+fn reduced_motion() -> bool {
+    let gnome = std::process::Command::new("gsettings")
+        .args(["get", "org.gnome.desktop.interface", "enable-animations"])
+        .output()
+        .is_ok_and(|o| o.stdout.trim_ascii() == b"false");
+    gnome
+        || std::env::var_os("HOME")
+            .map(|home| Path::new(&home).join(".config/kdeglobals"))
+            .and_then(|path| std::fs::read_to_string(path).ok())
+            .is_some_and(|text| text.lines().any(|l| l.trim() == "AnimationDurationFactor=0"))
 }
 
 /// Connects the restore panel: comparisons, then the restore itself once confirmed, followed
@@ -98,6 +151,15 @@ pub fn run(options: Options) -> Result<(), Box<dyn Error>> {
     let hub = api::Hub::new();
     prepare(&ui, &shows_dir);
     ui.set_page(options.page);
+    wire_preferences(&ui, prefs::path(), options.advanced);
+    if let Some((w, h)) = options.size {
+        ui.window().set_size(slint::LogicalSize::new(w as f32, h as f32));
+    }
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let reduced = reduced_motion();
+        let _ = weak.upgrade_in_event_loop(move |ui| ui.global::<Theme>().set_reduced_motion(reduced));
+    });
 
     let weak = ui.as_weak();
     let dir = shows_dir.clone();
@@ -117,6 +179,16 @@ pub fn run(options: Options) -> Result<(), Box<dyn Error>> {
     let commands = worker.sender();
     ui.on_save_show(move |include_sensitive| {
         let _ = commands.send(Command::SaveShow { include_sensitive });
+    });
+    let commands = worker.sender();
+    ui.global::<Connection>().on_choose(move |index| {
+        if let Some(key) = bridge::choice(index) {
+            let _ = commands.send(Command::ChooseConsole(key));
+        }
+    });
+    let commands = worker.sender();
+    ui.global::<Connection>().on_diagnose(move || {
+        let _ = commands.send(Command::Diagnose);
     });
     let commands = worker.sender();
     wire_restore(&ui, move |command| {
@@ -181,9 +253,24 @@ pub fn run(options: Options) -> Result<(), Box<dyn Error>> {
         if let Err(e) = paths::open_folder(&dir)
             && let Some(ui) = weak.upgrade()
         {
-            ui.set_message(format!("Could not open {}: {e}", dir.display()).into());
+            let text = format!("{} could not be opened: {e}", dir.display());
+            ui.global::<Ui>().invoke_notify(ToastKind::Error, text.into());
         }
     });
+
+    if options.busy && options.demo {
+        let weak = ui.as_weak();
+        slint::Timer::single_shot(Duration::from_millis(500), move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.invoke_record_pressed();
+                ui.invoke_listen_toggled(0);
+                ui.invoke_mute_toggled(3);
+                ui.invoke_mute_toggled(7);
+                ui.invoke_pad_pressed(6);
+                ui.global::<PadsPage>().set_selected_slot(6);
+            }
+        });
+    }
 
     let window = std::sync::Mutex::new(ui.as_weak());
     let service = api::Service::start(
@@ -206,6 +293,14 @@ pub fn run(options: Options) -> Result<(), Box<dyn Error>> {
     }
 
     if let Some(path) = options.screenshot {
+        if let Some((w, h)) = options.size {
+            let weak = ui.as_weak();
+            slint::Timer::single_shot(Duration::from_millis(700), move || {
+                if let Some(ui) = weak.upgrade() {
+                    ui.window().set_size(slint::LogicalSize::new(w as f32, h as f32));
+                }
+            });
+        }
         let weak = ui.as_weak();
         slint::Timer::single_shot(Duration::from_millis(1500), move || {
             if let Some(ui) = weak.upgrade() {

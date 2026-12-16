@@ -1,0 +1,294 @@
+import { Theme } from "../theme.slint";
+import { Icon, Icons, Glyph } from "icons.slint";
+import { Touchable, FocusRing, IconButton } from "buttons.slint";
+
+/// One line of text. `accepted` is sent by Enter, `edited` at each change.
+export component TextField inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    in property <string> label;
+    in property <Glyph> icon;
+    in property <bool> enabled: true;
+    in property <bool> read-only;
+    in property <bool> clearable;
+    /// Turns the edge red and is read aloud.
+    in property <string> error;
+    in property <InputType> input-type: InputType.text;
+    out property <bool> focused: input.has-focus;
+    callback accepted(string);
+    callback edited(string);
+    public function select-all() {
+        input.select-all();
+    }
+    public function copy-all() {
+        input.select-all();
+        input.copy();
+        input.clear-selection();
+    }
+    height: Theme.control;
+    min-width: 96px;
+    preferred-width: 220px;
+    horizontal-stretch: 1;
+    border-radius: Theme.radius;
+    background: Theme.well;
+    border-width: 1px;
+    border-color: root.error != "" ? Theme.red : input.has-focus ? Theme.legend : !root.enabled ? Theme.line : touch.has-hover ? Theme.edge-hover : Theme.edge;
+    forward-focus: input;
+    accessible-role: text-input;
+    accessible-label: root.label;
+    accessible-value: root.text;
+    accessible-placeholder-text: root.placeholder;
+    accessible-description: root.error;
+    accessible-enabled: root.enabled;
+    accessible-read-only: root.read-only;
+    accessible-action-set-value(v) => {
+        root.text = v;
+        root.edited(v);
+    }
+    touch := TouchArea {
+        mouse-cursor: MouseCursor.text;
+        clicked => {
+            input.focus();
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: 9px;
+        padding-right: root.clearable && root.text != "" ? 2px : 9px;
+        spacing: 7px;
+        if root.icon.line != "" || root.icon.solid != "": VerticalLayout {
+            alignment: center;
+            Icon {
+                glyph: root.icon;
+                size: 15px;
+                tint: Theme.legend-faint;
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+            clip: true;
+            if root.text == "" && input.preedit-text == "": Text {
+                x: 0px;
+                width: 100%;
+                height: 100%;
+                text: root.placeholder;
+                color: Theme.legend-faint;
+                font-size: Theme.text-body;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            input := TextInput {
+                width: 100%;
+                height: 100%;
+                text <=> root.text;
+                enabled: root.enabled;
+                read-only: root.read-only;
+                input-type: root.input-type;
+                single-line: true;
+                color: root.enabled ? Theme.legend : Theme.legend-off;
+                selection-background-color: Theme.legend;
+                selection-foreground-color: Theme.ink;
+                font-size: Theme.text-body;
+                vertical-alignment: center;
+                accepted => {
+                    root.accepted(self.text);
+                }
+                edited => {
+                    root.edited(self.text);
+                }
+            }
+        }
+
+        if root.clearable && root.text != "" && root.enabled: VerticalLayout {
+            alignment: center;
+            IconButton {
+                small: true;
+                icon: Icons.close;
+                label: @tr("Clear text");
+                clicked => {
+                    root.text = "";
+                    root.edited("");
+                    input.focus();
+                }
+            }
+        }
+    }
+}
+
+export component SearchField inherits TextField {
+    placeholder: @tr("Search");
+    label: root.placeholder;
+    icon: Icons.search;
+    clearable: true;
+}
+
+/// A choice in a list that opens. `selected` is sent by the user's choice only.
+export component Select inherits Touchable {
+    in property <[string]> options;
+    in-out property <int> current: -1;
+    in property <string> placeholder: @tr("Choose");
+    in property <length> list-height: 280px;
+    callback selected(int);
+    height: Theme.control;
+    min-width: 140px;
+    horizontal-stretch: 1;
+    border-radius: Theme.radius;
+    background: root.enabled ? (root.pressed ? Theme.key-pressed : root.hovered ? Theme.key-hover : Theme.key) : Theme.key.with-alpha(0.5);
+    accessible-role: combobox;
+    accessible-value: root.current >= 0 && root.current < root.options.length ? root.options[root.current] : root.placeholder;
+    accessible-expandable: true;
+    accessible-expanded: popup.is-open;
+    accessible-action-expand => {
+        popup.show();
+    }
+    accessible-action-set-value(v) => {
+        root.pick(v.to-float());
+    }
+    function pick(index: int) {
+        if root.enabled && index >= 0 && index < root.options.length {
+            root.current = index;
+            root.selected(index);
+        }
+    }
+    clicked => {
+        popup.show();
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 8px;
+        spacing: 8px;
+        Text {
+            text: root.current >= 0 && root.current < root.options.length ? root.options[root.current] : root.placeholder;
+            color: root.enabled ? Theme.legend : Theme.legend-off;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                glyph: Icons.down;
+                size: 14px;
+                tint: root.enabled ? Theme.legend-soft : Theme.legend-off;
+            }
+        }
+    }
+
+    popup := PopupWindow {
+        x: 0px;
+        y: root.height + 4px;
+        width: root.width;
+        height: min(root.list-height, 8px + root.options.length * 30px);
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Theme.well;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.edge;
+            clip: true;
+            keys := FocusScope {
+                property <int> cursor: root.current;
+                key-pressed(event) => {
+                    if event.text == Key.DownArrow {
+                        self.cursor = min(root.options.length - 1, self.cursor + 1);
+                        return accept;
+                    }
+                    if event.text == Key.UpArrow {
+                        self.cursor = max(0, self.cursor - 1);
+                        return accept;
+                    }
+                    if event.text == Key.Return {
+                        root.pick(self.cursor);
+                        popup.close();
+                        return accept;
+                    }
+                    if event.text == Key.Escape {
+                        popup.close();
+                        return accept;
+                    }
+                    reject
+                }
+            }
+
+            init => {
+                keys.focus();
+            }
+            Flickable {
+                y: 4px;
+                height: parent.height - 8px;
+                content-height: root.options.length * 30px;
+                content-y: -max(0px, min(self.content-height - self.height, keys.cursor * 30px - self.height / 2));
+                mouse-drag-pan-enabled: false;
+                for option[i] in root.options: Rectangle {
+                    x: 4px;
+                    y: i * 30px;
+                    width: parent.width - 8px;
+                    height: 30px;
+                    border-radius: Theme.radius-inner;
+                    background: i == root.current ? Theme.white-key : row.has-hover || i == keys.cursor ? Theme.key : transparent;
+                    accessible-role: list-item;
+                    accessible-label: option;
+                    accessible-item-selected: i == root.current;
+                    row := TouchArea {
+                        clicked => {
+                            root.pick(i);
+                            popup.close();
+                        }
+                    }
+
+                    Text {
+                        x: 8px;
+                        width: parent.width - 16px;
+                        height: 100%;
+                        text: option;
+                        color: i == root.current ? Theme.ink : Theme.legend;
+                        font-size: Theme.text-body;
+                        font-weight: i == root.current ? Theme.bold : Theme.regular;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Colours the console accepts, shown as keys. `names` is read aloud.
+export component Palette inherits Rectangle {
+    in property <[color]> colours;
+    in property <[string]> names;
+    in property <int> current: -1;
+    in property <int> columns: 6;
+    in property <length> cell: 28px;
+    in property <bool> enabled: true;
+    callback selected(int);
+    property <length> pitch: self.cell + 6px;
+    property <int> rows: ceil(root.colours.length / max(1, root.columns));
+    width: max(0px, root.pitch * min(root.columns, root.colours.length) - 6px);
+    height: max(0px, root.pitch * root.rows - 6px);
+    accessible-role: radio-group;
+    accessible-label: @tr("Colour");
+    for colour[i] in root.colours: Touchable {
+        x: mod(i, root.columns) * root.pitch;
+        y: floor(i / root.columns) * root.pitch;
+        width: root.cell;
+        height: root.cell;
+        enabled: root.enabled;
+        border-radius: Theme.radius;
+        background: root.enabled ? colour : colour.with-alpha(0.35);
+        label: i < root.names.length ? root.names[i] : @tr("Colour {}", i + 1);
+        accessible-checkable: true;
+        accessible-checked: i == root.current;
+        clicked => {
+            root.selected(i);
+        }
+        if i == root.current: Icon {
+            glyph: Icons.check;
+            size: 16px;
+            weight: 3;
+            tint: Theme.ink-on(colour);
+        }
+    }
+}

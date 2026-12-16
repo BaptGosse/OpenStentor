@@ -1,5 +1,4 @@
-import { ComboBox, LineEdit, ScrollView } from "std-widgets.slint";
-import { Theme } from "../theme.slint";
+import { Theme, Ui, Button, ButtonKind, IconButton, Icons, Switch, Segmented, Slider, NumberField, Select, TextField, Touchable, Icon, Palette, Page, PageHeader, ScrollArea, Section, Field, Fact, Label, Legend, Note, Dialog, EmptyState } from "../components.slint";
 
 export struct ChannelTab {
     label: string,
@@ -92,587 +91,153 @@ export global ChannelsPage {
     callback param-moved(int, string, float);
 }
 
-component Switch inherits Rectangle {
-    in property <bool> checked;
-    in property <bool> enabled: true;
-    in property <string> label;
-    in property <bool> warning;
-    callback toggled(bool);
-    width: 36px;
-    height: 20px;
-    border-radius: 10px;
-    background: !root.enabled ? Theme.panel : root.checked ? (root.warning ? Theme.mute : Theme.accent) : Theme.raised;
-    border-width: 1px;
-    border-color: root.checked && root.enabled ? self.background : Theme.line;
-    accessible-role: checkbox;
-    accessible-checkable: true;
-    accessible-checked: root.checked;
-    accessible-label: root.label;
-    accessible-enabled: root.enabled;
-    accessible-action-default => {
-        if root.enabled {
-            root.toggled(!root.checked);
-        }
-    }
-    TouchArea {
-        enabled: root.enabled;
-        mouse-cursor: root.enabled ? pointer : default;
-        clicked => {
-            root.toggled(!root.checked);
-        }
-    }
-
-    Rectangle {
-        width: 14px;
-        height: 14px;
-        y: 3px;
-        x: root.checked ? parent.width - self.width - 3px : 3px;
-        border-radius: 7px;
-        background: !root.enabled ? Theme.faint : root.checked ? Theme.window : Theme.secondary;
-        animate x { duration: 120ms; easing: ease-out; }
-    }
-}
-
-component SmallButton inherits Rectangle {
-    in property <string> text;
-    in property <string> label: root.text;
-    in property <bool> enabled: true;
-    in property <bool> active;
-    in property <bool> danger;
-    callback clicked;
-    height: 26px;
-    min-width: max(26px, caption.preferred-width + 16px);
-    border-radius: 5px;
-    background: !root.enabled ? Theme.panel
-        : root.danger ? (touch.has-hover ? Theme.mute.brighter(0.1) : Theme.mute)
-        : root.active ? Theme.hover
-        : touch.pressed ? Theme.raised : touch.has-hover ? Theme.hover : Theme.raised;
-    border-width: 1px;
-    border-color: root.active ? Theme.secondary : Theme.line;
-    accessible-role: button;
-    accessible-label: root.label;
-    accessible-enabled: root.enabled;
-    accessible-action-default => {
-        if root.enabled {
-            root.clicked();
-        }
-    }
-    touch := TouchArea {
-        enabled: root.enabled;
-        mouse-cursor: root.enabled ? pointer : default;
-        clicked => {
-            root.clicked();
-        }
-    }
-
-    caption := Text {
-        text: root.text;
-        color: !root.enabled ? Theme.faint : root.danger ? Theme.window : Theme.text;
-        font-size: 12px;
-        font-weight: root.active || root.danger ? 600 : 400;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-    }
-}
-
-component ValueSlider inherits Rectangle {
-    in property <float> value;
-    in property <float> minimum: 0;
-    in property <float> maximum: 1;
-    in property <float> step: 0;
-    in property <bool> enabled: true;
-    in property <string> label;
-    in property <string> value-text;
-    callback moved(float);
-    property <bool> dragging;
-    property <float> start-value;
-    property <float> drag-value;
-    property <float> span: root.maximum - root.minimum;
-    property <float> key-step: root.step > 0 ? root.step : root.span / 100;
-    property <float> shown: root.dragging ? root.drag-value : root.value;
-    property <float> fraction: root.span <= 0 ? 0 : max(0, min(1, (root.shown - root.minimum) / root.span));
-    min-width: 80px;
-    height: 22px;
-    accessible-role: slider;
-    accessible-label: root.label;
-    accessible-value: root.value-text;
-    accessible-value-minimum: root.minimum;
-    accessible-value-maximum: root.maximum;
-    accessible-value-step: root.key-step;
-    accessible-enabled: root.enabled;
-    accessible-action-set-value(v) => {
-        if root.enabled {
-            root.moved(root.fit(v.to-float()));
-        }
-    }
-    accessible-action-increment => {
-        root.nudge(1);
-    }
-    accessible-action-decrement => {
-        root.nudge(-1);
-    }
-
-    function fit(v: float) -> float {
-        let snapped = root.step > 0 ? round((v - root.minimum) / root.step) * root.step + root.minimum : v;
-        return max(root.minimum, min(root.maximum, snapped));
-    }
-
-    function nudge(direction: int) {
-        if root.enabled {
-            let target = root.fit(root.value + direction * root.key-step);
-            if target != root.value {
-                root.moved(target);
-            }
-        }
-    }
-
-    Rectangle {
-        y: (parent.height - self.height) / 2;
-        height: 4px;
-        border-radius: 2px;
-        background: Theme.raised;
-        border-width: 1px;
-        border-color: Theme.line;
-    }
-
-    Rectangle {
-        x: 0;
-        y: (parent.height - self.height) / 2;
-        width: root.fraction * (parent.width - 12px) + 6px;
-        height: 4px;
-        border-radius: 2px;
-        background: root.enabled ? Theme.secondary : Theme.line;
-    }
-
-    Rectangle {
-        x: root.fraction * (parent.width - self.width);
-        y: (parent.height - self.height) / 2;
-        width: 12px;
-        height: 12px;
-        border-radius: 6px;
-        background: !root.enabled ? Theme.raised : root.dragging || touch.has-hover ? Theme.text : Theme.knob;
-        border-width: focus.has-focus ? 2px : 0px;
-        border-color: Theme.accent;
-    }
-
-    focus := FocusScope {
-        enabled: root.enabled;
-        key-pressed(event) => {
-            if event.text == Key.RightArrow || event.text == Key.UpArrow {
-                root.nudge(1);
-                return accept;
-            }
-            if event.text == Key.LeftArrow || event.text == Key.DownArrow {
-                root.nudge(-1);
-                return accept;
-            }
-            reject
-        }
-    }
-
-    touch := TouchArea {
-        enabled: root.enabled;
-        mouse-cursor: root.enabled ? ew-resize : default;
-        pointer-event(event) => {
-            if event.button == PointerEventButton.left && event.kind == PointerEventKind.down {
-                focus.focus();
-                root.start-value = root.value;
-                root.drag-value = root.value;
-                root.dragging = true;
-            }
-            if event.button == PointerEventButton.left && event.kind == PointerEventKind.up {
-                root.dragging = false;
-            }
-        }
-        moved => {
-            if self.pressed && root.dragging && self.width > 0 {
-                let target = root.fit(root.start-value + (self.mouse-x - self.pressed-x) / self.width * root.span);
-                if target != root.drag-value {
-                    root.drag-value = target;
-                    root.moved(target);
-                }
-            }
-        }
-    }
-}
-
-component Panel inherits Rectangle {
-    background: Theme.panel;
-    border-radius: 8px;
-    border-width: 1px;
-    border-color: Theme.line;
-}
-
-component Heading inherits HorizontalLayout {
-    in property <string> text;
-    in property <string> note;
-    spacing: 8px;
-    Text {
-        text: root.text;
-        color: Theme.text;
-        font-size: 14px;
-        font-weight: 600;
-        vertical-alignment: center;
-    }
-
-    Text {
-        text: root.note;
-        color: Theme.faint;
-        font-size: 11px;
-        vertical-alignment: center;
-        horizontal-stretch: 1;
-        overflow: elide;
-    }
-}
-
-component Field inherits HorizontalLayout {
-    in property <string> label;
-    in property <string> hint;
-    spacing: 10px;
-    min-height: 28px;
-    Text {
-        width: 110px;
-        text: root.label;
-        color: Theme.secondary;
-        font-size: 12px;
-        vertical-alignment: center;
-        overflow: elide;
-    }
-
-    HorizontalLayout {
-        horizontal-stretch: 1;
-        spacing: 8px;
-        alignment: start;
-        @children
-    }
-
-    if root.hint != "": Text {
-        text: root.hint;
-        color: Theme.faint;
-        font-size: 11px;
-        vertical-alignment: center;
-        horizontal-alignment: right;
-    }
-}
-
-component ChannelChip inherits Rectangle {
-    in property <ChannelTab> tab;
-    in property <bool> selected;
-    callback clicked;
-    height: 50px;
-    min-width: 48px;
-    horizontal-stretch: 1;
-    border-radius: 6px;
-    background: root.selected ? Theme.hover : touch.has-hover ? Theme.raised : Theme.panel;
-    border-width: 1px;
-    border-color: root.selected ? Theme.secondary : Theme.line;
-    accessible-role: AccessibleRole.tab;
-    accessible-label: "Channel " + root.tab.label;
-    accessible-item-selected: root.selected;
-    accessible-action-default => {
-        root.clicked();
-    }
-    touch := TouchArea {
-        mouse-cursor: pointer;
-        clicked => {
-            root.clicked();
-        }
-    }
-
-    Rectangle {
-        x: 6px;
-        y: 5px;
-        width: parent.width - 12px;
-        height: 3px;
-        border-radius: 1.5px;
-        background: root.tab.has-colour ? root.tab.colour : Theme.line;
-    }
-
-    VerticalLayout {
-        padding-top: 10px;
-        padding-left: 4px;
-        padding-right: 4px;
-        alignment: center;
-        spacing: 1px;
-        Text {
-            text: root.tab.label;
-            color: Theme.text;
-            font-size: 14px;
-            font-weight: 600;
-            horizontal-alignment: center;
-        }
-
-        Text {
-            text: root.tab.source;
-            color: root.selected ? Theme.secondary : Theme.faint;
-            font-size: 10px;
-            horizontal-alignment: center;
-            overflow: elide;
-        }
-    }
-}
-
-component SwatchButton inherits Rectangle {
+component Swatch inherits Touchable {
     in property <ChannelSwatch> swatch;
     in property <bool> current;
-    callback clicked;
-    width: 20px;
-    height: 20px;
-    border-radius: 4px;
+    width: 26px;
+    height: 26px;
+    border-radius: Theme.radius;
     background: root.swatch.colour;
-    border-width: root.current ? 2px : 1px;
-    border-color: root.current ? Theme.text : Theme.line;
-    accessible-role: button;
-    accessible-label: "Colour " + root.swatch.hex;
-    accessible-action-default => {
-        root.clicked();
-    }
-    TouchArea {
-        mouse-cursor: pointer;
-        clicked => {
-            root.clicked();
-        }
+    label: @tr("Colour {}", root.swatch.hex);
+    accessible-checkable: true;
+    accessible-checked: root.current;
+    if root.current: Icon {
+        glyph: Icons.check;
+        size: 16px;
+        weight: 3;
+        tint: Theme.ink-on(root.swatch.colour);
     }
 }
 
-component Note inherits Text {
-    color: Theme.faint;
-    font-size: 12px;
-    vertical-alignment: center;
-}
-
-component InputPanel inherits Panel {
+component InputSection inherits Section {
     property <int> channel: ChannelsPage.selected;
-    VerticalLayout {
-        padding: 16px;
-        spacing: 6px;
-        Heading {
-            text: @tr("Input");
-            note: ChannelsPage.source-hint;
-        }
-
-        Field {
-            label: @tr("Source");
-            ComboBox {
-                horizontal-stretch: 1;
-                model: ChannelsPage.sources;
-                current-index <=> ChannelsPage.source-index;
-                enabled: ChannelsPage.has-channel;
-                accessible-label: @tr("Input source");
-                selected => {
-                    ChannelsPage.source-selected(root.channel, self.current-index);
-                }
+    in property <color> tint;
+    title: @tr("Input");
+    Field {
+        label: @tr("Source");
+        Select {
+            max-width: 320px;
+            horizontal-stretch: 1000;
+            options: ChannelsPage.sources;
+            current: ChannelsPage.source-index;
+            enabled: ChannelsPage.has-channel;
+            label: @tr("Input source");
+            selected(i) => {
+                ChannelsPage.source-index = i;
+                ChannelsPage.source-selected(root.channel, i);
             }
         }
 
-        if !ChannelsPage.has-input: Note {
-            text: ChannelsPage.has-channel ? @tr("This channel plays no input source.") : @tr("No channel reported by the console.");
-            wrap: word-wrap;
+        Rectangle {
+            horizontal-stretch: 1;
         }
+    }
 
-        if ChannelsPage.has-input: VerticalLayout {
-            spacing: 6px;
-            Field {
-                label: @tr("Name");
-                Text {
-                    text: ChannelsPage.source-label;
-                    color: Theme.text;
-                    font-size: 13px;
-                    vertical-alignment: center;
+    if !ChannelsPage.has-input: Note {
+        text: ChannelsPage.has-channel ? @tr("Choose a source to hear something on this channel.") : @tr("The console reports no channel.");
+    }
+    if ChannelsPage.has-input && ChannelsPage.has-preamp: Field {
+        label: @tr("Microphone gain");
+        if !ChannelsPage.gain-known: Legend {
+            text: @tr("Not reported");
+        }
+        if ChannelsPage.gain-known: HorizontalLayout {
+            max-width: 480px;
+            spacing: Theme.s2;
+            IconButton {
+                icon: Icons.minus;
+                kind: ButtonKind.normal;
+                tip: "";
+                label: @tr("Decrease microphone gain");
+                enabled: ChannelsPage.gain > ChannelsPage.gain-minimum;
+                clicked => {
+                    ChannelsPage.gain-step(root.channel, -1);
                 }
             }
 
-            Field {
+            Slider {
                 label: @tr("Microphone gain");
-                if !ChannelsPage.has-preamp || !ChannelsPage.gain-known: Note {
-                    text: ChannelsPage.has-preamp ? @tr("Not reported") : @tr("No preamp");
-                }
-                if ChannelsPage.has-preamp && ChannelsPage.gain-known: HorizontalLayout {
-                    horizontal-stretch: 1;
-                    spacing: 6px;
-                    SmallButton {
-                        text: "−";
-                        label: @tr("Decrease microphone gain");
-                        enabled: ChannelsPage.gain > ChannelsPage.gain-minimum;
-                        clicked => {
-                            ChannelsPage.gain-step(root.channel, -1);
-                        }
-                    }
-
-                    ValueSlider {
-                        horizontal-stretch: 1;
-                        preferred-width: 220px;
-                        label: @tr("Microphone gain");
-                        value: ChannelsPage.gain;
-                        minimum: ChannelsPage.gain-minimum;
-                        maximum: ChannelsPage.gain-maximum;
-                        step: 1;
-                        value-text: ChannelsPage.gain + " dB";
-                        moved(v) => {
-                            ChannelsPage.gain-changed(root.channel, round(v));
-                        }
-                    }
-
-                    SmallButton {
-                        text: "+";
-                        label: @tr("Increase microphone gain");
-                        enabled: ChannelsPage.gain < ChannelsPage.gain-maximum;
-                        clicked => {
-                            ChannelsPage.gain-step(root.channel, 1);
-                        }
-                    }
-
-                    Text {
-                        width: 44px;
-                        text: ChannelsPage.gain + " dB";
-                        color: Theme.text;
-                        font-size: 13px;
-                        horizontal-alignment: right;
-                        vertical-alignment: center;
-                    }
+                value: ChannelsPage.gain;
+                minimum: ChannelsPage.gain-minimum;
+                maximum: ChannelsPage.gain-maximum;
+                step: 1;
+                unit: "dB";
+                absolute: false;
+                tint: root.tint;
+                reading-width: 60px;
+                moved(v) => {
+                    ChannelsPage.gain-changed(root.channel, round(v));
                 }
             }
 
-            if ChannelsPage.has-preamp && ChannelsPage.gain-known: HorizontalLayout {
-                padding-left: 120px;
-                Text {
-                    text: @tr("Each move is limited to a few dB.");
-                    color: Theme.faint;
-                    font-size: 11px;
-                    wrap: word-wrap;
+            IconButton {
+                icon: Icons.plus;
+                kind: ButtonKind.normal;
+                tip: "";
+                label: @tr("Increase microphone gain");
+                enabled: ChannelsPage.gain < ChannelsPage.gain-maximum;
+                clicked => {
+                    ChannelsPage.gain-step(root.channel, 1);
                 }
             }
-
-            Field {
-                label: @tr("Phantom power");
-                if ChannelsPage.phantom-available: VerticalLayout {
-                    alignment: center;
-                    Switch {
-                        label: @tr("Phantom power");
-                        checked: ChannelsPage.phantom;
-                        warning: true;
-                        toggled(on) => {
-                            if on {
-                                ChannelsPage.confirm-phantom = true;
-                            } else {
-                                ChannelsPage.phantom-changed(root.channel, false);
-                            }
-                        }
-                    }
-                }
-                if ChannelsPage.phantom-available: Note {
-                    text: ChannelsPage.phantom ? @tr("48 V on") : @tr("Off");
-                    color: ChannelsPage.phantom ? Theme.mute : Theme.faint;
-                }
-                if !ChannelsPage.phantom-available: Note {
-                    text: @tr("Not available");
+        }
+    }
+    if ChannelsPage.has-input && ChannelsPage.phantom-available: Field {
+        label: @tr("Phantom power");
+        Switch {
+            label: @tr("Phantom power");
+            text: ChannelsPage.phantom ? @tr("48 V") : @tr("Off");
+            checked: ChannelsPage.phantom;
+            lamp: Theme.red;
+            toggled(on) => {
+                if on {
+                    ChannelsPage.confirm-phantom = true;
+                } else {
+                    ChannelsPage.phantom-changed(root.channel, false);
                 }
             }
+        }
 
-            Field {
-                label: @tr("Phase flip");
-                if ChannelsPage.phase-known: VerticalLayout {
-                    alignment: center;
-                    Switch {
-                        label: @tr("Phase flip");
-                        checked: ChannelsPage.phase;
-                        toggled(on) => {
-                            ChannelsPage.phase-changed(root.channel, on);
-                        }
-                    }
-                }
-                if !ChannelsPage.phase-known: Note {
-                    text: @tr("Not reported");
-                }
+        Rectangle { }
+    }
+    if ChannelsPage.has-input && ChannelsPage.phase-known: Field {
+        label: @tr("Phase");
+        Switch {
+            label: @tr("Phase flip");
+            text: ChannelsPage.phase ? @tr("Flipped") : @tr("Normal");
+            checked: ChannelsPage.phase;
+            toggled(on) => {
+                ChannelsPage.phase-changed(root.channel, on);
             }
+        }
 
-            Field {
-                label: @tr("Microphone type");
-                hint: "";
-                if ChannelsPage.mic-type-known: HorizontalLayout {
-                    spacing: 6px;
-                    SmallButton {
-                        text: "−";
-                        label: @tr("Previous microphone type");
-                        enabled: ChannelsPage.mic-type > 0 && ChannelsPage.mic-type <= 10;
-                        clicked => {
-                            ChannelsPage.mic-type-changed(root.channel, ChannelsPage.mic-type - 1);
-                        }
-                    }
-
-                    Text {
-                        min-width: 88px;
-                        text: ChannelsPage.mic-type-name;
-                        color: Theme.text;
-                        font-size: 13px;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                    }
-
-                    SmallButton {
-                        text: "+";
-                        label: @tr("Next microphone type");
-                        enabled: ChannelsPage.mic-type < 10;
-                        clicked => {
-                            ChannelsPage.mic-type-changed(root.channel, ChannelsPage.mic-type + 1);
-                        }
-                    }
-                }
-                if !ChannelsPage.mic-type-known: Note {
-                    text: ChannelsPage.has-preamp ? @tr("Not reported") : @tr("No preamp");
-                }
+        Rectangle { }
+    }
+    if ChannelsPage.has-input && ChannelsPage.mic-type-known: Field {
+        label: @tr("Microphone type");
+        NumberField {
+            label: @tr("Microphone type");
+            decrease-label: @tr("Previous microphone type");
+            increase-label: @tr("Next microphone type");
+            value: ChannelsPage.mic-type;
+            maximum: max(10, ChannelsPage.mic-type);
+            display: ChannelsPage.mic-type-name;
+            min-width: 220px;
+            committed(v) => {
+                ChannelsPage.mic-type-changed(root.channel, v);
             }
+        }
 
-            Field {
-                label: @tr("Input type");
-                Text {
-                    text: ChannelsPage.input-type;
-                    color: Theme.text;
-                    font-size: 13px;
-                    vertical-alignment: center;
-                }
-            }
-
-            Field {
-                label: @tr("Other gains");
-                hint: @tr("raw, read only");
-                Text {
-                    text: @tr("Digital {}  ·  Instrument {}", ChannelsPage.digital-gain, ChannelsPage.instrument-gain);
-                    color: Theme.text;
-                    font-size: 13px;
-                    vertical-alignment: center;
-                }
-            }
-
-            Field {
-                label: @tr("Colour");
-                VerticalLayout {
-                    alignment: center;
-                    Rectangle {
-                        width: 20px;
-                        height: 20px;
-                        border-radius: 4px;
-                        background: ChannelsPage.has-colour ? ChannelsPage.colour : Theme.raised;
-                        border-width: 1px;
-                        border-color: Theme.line;
-                    }
-                }
-
-                LineEdit {
-                    width: 120px;
-                    text: ChannelsPage.colour-hex;
-                    placeholder-text: "AARRGGBB";
-                    accessible-label: @tr("Colour code");
-                    accepted(text) => {
-                        ChannelsPage.colour-changed(root.channel, text);
-                    }
-                }
-            }
-
+        Rectangle { }
+    }
+    if ChannelsPage.has-input: Field {
+        label: @tr("Colour");
+        VerticalLayout {
+            alignment: center;
             HorizontalLayout {
-                spacing: 4px;
+                spacing: 5px;
                 alignment: start;
-                for swatch in ChannelsPage.palette: SwatchButton {
+                for swatch in ChannelsPage.palette: Swatch {
                     swatch: swatch;
                     current: swatch.hex == ChannelsPage.colour-hex;
                     clicked => {
@@ -682,267 +247,193 @@ component InputPanel inherits Panel {
             }
         }
     }
-}
-
-component ParamRow inherits HorizontalLayout {
-    in property <ChannelParam> param;
-    in property <int> channel;
-    spacing: 10px;
-    height: 28px;
-    Text {
-        width: 130px;
-        text: root.param.label;
-        color: root.param.present ? Theme.secondary : Theme.faint;
-        font-size: 12px;
-        vertical-alignment: center;
-        overflow: elide;
-    }
-
-    if root.param.is-bool: HorizontalLayout {
-        horizontal-stretch: 1;
-        alignment: start;
-        VerticalLayout {
-            alignment: center;
-            Switch {
-                label: root.param.label;
-                checked: root.param.on;
-                enabled: root.param.present;
-                toggled(on) => {
-                    ChannelsPage.param-toggled(root.channel, root.param.name, on);
-                }
+    if ChannelsPage.has-input && Ui.advanced: Field {
+        label: @tr("Colour code");
+        TextField {
+            max-width: 140px;
+            text: ChannelsPage.colour-hex;
+            placeholder: "AARRGGBB";
+            label: @tr("Colour code");
+            accepted(text) => {
+                ChannelsPage.colour-changed(root.channel, text);
             }
         }
-    }
 
-    if !root.param.is-bool: ValueSlider {
-        horizontal-stretch: 1;
+        Rectangle { }
+    }
+    if ChannelsPage.has-input && Ui.advanced: Fact {
+        label: @tr("Input type");
+        value: ChannelsPage.input-type;
+    }
+    if ChannelsPage.has-input && Ui.advanced: Fact {
+        label: @tr("Digital gain");
+        value: ChannelsPage.digital-gain;
+    }
+    if ChannelsPage.has-input && Ui.advanced: Fact {
+        label: @tr("Instrument gain");
+        value: ChannelsPage.instrument-gain;
+    }
+}
+
+component ParamRow inherits Field {
+    in property <ChannelParam> param;
+    in property <int> channel;
+    in property <color> tint;
+    label: root.param.label;
+    enabled: root.param.present;
+    if root.param.is-bool: Switch {
+        label: root.param.label;
+        checked: root.param.on;
+        enabled: root.param.present;
+        toggled(on) => {
+            ChannelsPage.param-toggled(root.channel, root.param.name, on);
+        }
+    }
+    if root.param.is-bool: Rectangle { }
+    if !root.param.is-bool: Slider {
+        max-width: 480px;
+        horizontal-stretch: 1000;
         label: root.param.label;
         value: root.param.raw;
         minimum: root.param.minimum;
         maximum: root.param.maximum;
         enabled: root.param.present;
-        value-text: root.param.value;
+        display: root.param.value;
+        typed: false;
+        tint: root.tint;
+        reading-width: 84px;
         moved(v) => {
             ChannelsPage.param-moved(root.channel, root.param.name, v);
         }
     }
-
-    Text {
-        width: 90px;
-        text: root.param.value;
-        color: root.param.present ? Theme.text : Theme.faint;
-        font-size: 12px;
-        horizontal-alignment: right;
-        vertical-alignment: center;
-    }
-
-    Text {
-        width: 124px;
+    if Ui.advanced && root.param.hint != "": Legend {
         text: root.param.hint;
-        color: Theme.faint;
-        font-size: 11px;
-        vertical-alignment: center;
-        overflow: elide;
     }
 }
 
-component ProcessingPanel inherits Panel {
+component ProcessingSection inherits Section {
+    in property <color> tint;
     property <int> channel: ChannelsPage.selected;
-    VerticalLayout {
-        padding: 16px;
-        spacing: 6px;
-        Heading {
-            text: @tr("Processing");
-            note: ChannelsPage.processing-known ? "" : @tr("Not reported by the console");
-        }
-
-        Field {
-            label: @tr("Mode");
-            hint: ChannelsPage.mode-hint;
-            SmallButton {
-                text: @tr("Simple");
-                label: @tr("Simple mode");
-                active: !ChannelsPage.advanced;
-                enabled: ChannelsPage.processing-known;
-                clicked => {
-                    ChannelsPage.advanced-changed(root.channel, false);
-                }
-            }
-
-            SmallButton {
-                text: @tr("Advanced");
-                label: @tr("Advanced mode");
-                active: ChannelsPage.advanced;
-                enabled: ChannelsPage.processing-known;
-                clicked => {
-                    ChannelsPage.advanced-changed(root.channel, true);
-                }
+    title: @tr("Processing");
+    if !ChannelsPage.processing-known: Note {
+        text: @tr("The console reports no processing for this channel.");
+    }
+    Field {
+        label: @tr("Voice processing");
+        Switch {
+            label: @tr("Voice processing");
+            text: ChannelsPage.bypass ? @tr("Bypassed") : @tr("On");
+            checked: !ChannelsPage.bypass;
+            enabled: ChannelsPage.processing-known;
+            toggled(on) => {
+                ChannelsPage.bypass-changed(root.channel, !on);
             }
         }
 
-        Field {
-            label: @tr("Bypass");
-            VerticalLayout {
-                alignment: center;
-                Switch {
-                    label: @tr("Bypass processing");
-                    checked: ChannelsPage.bypass;
-                    enabled: ChannelsPage.processing-known;
-                    toggled(on) => {
-                        ChannelsPage.bypass-changed(root.channel, on);
-                    }
-                }
+        Rectangle { }
+    }
+
+    Field {
+        label: @tr("Console editor");
+        Segmented {
+            label: @tr("Processing editor of the console");
+            options: [@tr("Simple"), @tr("Advanced")];
+            item-labels: [@tr("Simple mode"), @tr("Advanced mode")];
+            current: ChannelsPage.advanced ? 1 : 0;
+            enabled: ChannelsPage.processing-known;
+            selected(i) => {
+                ChannelsPage.advanced-changed(root.channel, i == 1);
             }
         }
 
-        Field {
+        Rectangle { }
+    }
+
+    Field {
+        label: @tr("Voice effect");
+        Select {
+            max-width: 320px;
+            horizontal-stretch: 1000;
+            options: ChannelsPage.presets;
+            current: ChannelsPage.preset-index;
+            enabled: ChannelsPage.processing-known;
             label: @tr("FX preset");
-            hint: ChannelsPage.preset-hint;
-            ComboBox {
-                width: 200px;
-                model: ChannelsPage.presets;
-                current-index <=> ChannelsPage.preset-index;
-                enabled: ChannelsPage.processing-known;
-                accessible-label: @tr("FX preset");
-                selected => {
-                    ChannelsPage.preset-selected(root.channel, self.current-index);
-                }
+            selected(i) => {
+                ChannelsPage.preset-index = i;
+                ChannelsPage.preset-selected(root.channel, i);
             }
         }
 
-        for section in ChannelsPage.sections: VerticalLayout {
-            padding-top: 10px;
-            opacity: section.active ? 1 : 0.5;
-            Rectangle {
-                height: 1px;
-                background: Theme.line;
-            }
-
-            HorizontalLayout {
-                padding-top: 8px;
-                padding-bottom: 4px;
-                Heading {
-                    text: section.title;
-                    note: section.note;
-                }
-            }
-
-            for param[index] in ChannelsPage.params: VerticalLayout {
-                if index >= section.first && index < section.first + section.count: ParamRow {
-                    param: param;
-                    channel: root.channel;
-                }
-            }
+        Rectangle {
+            horizontal-stretch: 1;
         }
     }
 }
 
 export component ChannelsView inherits Rectangle {
     property <int> channel: ChannelsPage.selected;
-    VerticalLayout {
-        padding: 24px;
-        spacing: 14px;
-        VerticalLayout {
-            spacing: 4px;
-            Text {
-                text: @tr("Channels");
-                color: Theme.text;
-                font-size: 24px;
-                font-weight: 700;
-            }
-
-            Text {
-                text: @tr("Input and processing of one channel, in the units of the console screen.");
-                color: Theme.secondary;
-                font-size: 13px;
-                wrap: word-wrap;
-            }
-        }
-
+    property <ChannelTab> tab: root.channel < ChannelsPage.tabs.length ? ChannelsPage.tabs[root.channel] : { };
+    property <color> tint: root.tab.has-colour ? root.tab.colour : Theme.legend;
+    Page {
         HorizontalLayout {
-            spacing: 6px;
-            for tab[index] in ChannelsPage.tabs: ChannelChip {
-                tab: tab;
-                selected: index == ChannelsPage.selected;
-                clicked => {
-                    ChannelsPage.select(index);
+            height: Theme.control;
+            spacing: Theme.s3;
+            Rectangle {
+                width: 40px;
+                border-radius: Theme.radius;
+                background: root.tab.has-colour ? root.tab.colour : Theme.key;
+                Text {
+                    text: root.tab.label;
+                    color: Theme.ink-on(parent.background);
+                    font-size: Theme.text-section;
+                    font-weight: Theme.bold;
                 }
+            }
+
+            PageHeader {
+                horizontal-stretch: 1;
+                title: root.tab.source != "" ? root.tab.source : @tr("Channels");
             }
         }
 
-        scroll := ScrollView {
-            vertical-stretch: 1;
-            content-width: self.visible-width;
-            content-height: content.min-height;
-            content := VerticalLayout {
-                width: scroll.visible-width;
-                if scroll.visible-width >= 980px: HorizontalLayout {
-                    spacing: 14px;
-                    VerticalLayout {
-                        alignment: start;
-                        width: 390px;
-                        InputPanel { }
-                    }
+        ScrollArea {
+            spacing: Theme.s6;
+            limit: Theme.content-width;
+            InputSection {
+                tint: root.tint;
+            }
 
-                    VerticalLayout {
-                        alignment: start;
-                        horizontal-stretch: 1;
-                        ProcessingPanel { }
-                    }
+            ProcessingSection {
+                tint: root.tint;
+            }
+
+            for section in ChannelsPage.sections: Section {
+                title: section.title;
+                if section.note != "" && (Ui.advanced || !section.active): Legend {
+                    text: section.note;
                 }
-                if scroll.visible-width < 980px: VerticalLayout {
-                    spacing: 14px;
-                    InputPanel { }
-                    ProcessingPanel { }
+                for param[index] in ChannelsPage.params: VerticalLayout {
+                    if index >= section.first && index < section.first + section.count: ParamRow {
+                        param: param;
+                        channel: root.channel;
+                        tint: section.active ? root.tint : Theme.legend-off;
+                    }
                 }
             }
         }
     }
 
-    if ChannelsPage.confirm-phantom: Rectangle {
-        background: #000000a0;
-        TouchArea { }
-        Panel {
-            width: 400px;
-            height: dialog.preferred-height;
-            background: Theme.raised;
-            dialog := VerticalLayout {
-                padding: 20px;
-                spacing: 12px;
-                Text {
-                    text: @tr("Turn on phantom power?");
-                    color: Theme.text;
-                    font-size: 15px;
-                    font-weight: 600;
-                }
-
-                Text {
-                    text: @tr("48 V phantom power can damage ribbon and some other microphones, and switching it on makes a loud pop. Lower the channel first and check that the microphone needs it.");
-                    color: Theme.secondary;
-                    font-size: 12px;
-                    wrap: word-wrap;
-                }
-
-                HorizontalLayout {
-                    spacing: 8px;
-                    alignment: end;
-                    SmallButton {
-                        text: @tr("Cancel");
-                        clicked => {
-                            ChannelsPage.confirm-phantom = false;
-                        }
-                    }
-
-                    SmallButton {
-                        text: @tr("Turn on phantom power");
-                        danger: true;
-                        clicked => {
-                            ChannelsPage.confirm-phantom = false;
-                            ChannelsPage.phantom-changed(root.channel, true);
-                        }
-                    }
-                }
-            }
+    if ChannelsPage.confirm-phantom: Dialog {
+        title: @tr("Turn on phantom power?");
+        message: @tr("48 V can damage ribbon microphones and makes a loud pop. Lower the channel first, and check that the microphone needs it.");
+        confirm-text: @tr("Turn on phantom power");
+        danger: true;
+        cancelled => {
+            ChannelsPage.confirm-phantom = false;
+        }
+        accepted => {
+            ChannelsPage.confirm-phantom = false;
+            ChannelsPage.phantom-changed(root.channel, true);
         }
     }
 }

@@ -1,17 +1,111 @@
+import "fonts/RadioCanada.ttf";
+
+/// Design tokens. The reasons are in docs/design.md.
 export global Theme {
-    out property <color> window: #121212;
-    out property <color> sidebar: #171717;
-    out property <color> panel: #1b1b1b;
-    out property <color> raised: #242424;
-    out property <color> hover: #2b2b2b;
-    out property <color> line: #2e2e2e;
-    out property <color> text: #ececec;
-    out property <color> secondary: #a3a3a3;
-    out property <color> faint: #6e6e6e;
-    out property <color> accent: #8fb0d8;
-    out property <color> on-accent: #0e141b;
-    out property <color> warning: #e3a33b;
-    out property <color> mute: #e5484d;
-    out property <color> live: #3fb950;
-    out property <color> knob: #dedede;
+    /// Removes every transition, when the desktop asks for less motion.
+    in property <bool> reduced-motion;
+
+    // Materials.
+    out property <color> desk: #2a2a2a;
+    out property <color> cheek: #1f1f1f;
+    out property <color> well: #141414;
+    out property <color> key: #414141;
+    out property <color> key-hover: #4e4e4e;
+    out property <color> key-pressed: #353535;
+    out property <color> sheet: #333333;
+    out property <color> scrim: #000000a8;
+    /// Over the part of a waveform that is not played.
+    out property <color> veil: #000000b0;
+
+    // Printed lines, and the edge of fields and empty boxes.
+    out property <color> line: #3f3f3f;
+    out property <color> edge: #7c7c7c;
+    out property <color> edge-hover: #a8a8a8;
+
+    // Lettering.
+    out property <color> legend: #f2f2f2;
+    out property <color> legend-soft: #bdbdbd;
+    out property <color> legend-faint: #9c9c9c;
+    out property <color> legend-off: #737373;
+    out property <color> ink: #141414;
+
+    // The main action of a screen is a white key, like the bank keys of the console.
+    out property <color> white-key: #f2f2f2;
+    out property <color> white-key-hover: #ffffff;
+    out property <color> white-key-pressed: #c9c9c9;
+
+    // Lamps, then the same lamps as text on the desk, then unlit.
+    out property <color> green: #35d05f;
+    out property <color> red: #ff4b3e;
+    out property <color> orange: #ff9a1f;
+    out property <color> red-key: #d8291d;
+    out property <color> on-red: #ffffff;
+    out property <color> red-text: #ff8a80;
+    out property <color> green-off: #173a22;
+    out property <color> red-off: #46181a;
+    out property <color> orange-off: #43301a;
+
+    // Type.
+    out property <string> font: "Radio Canada";
+    out property <length> text-small: 12px;
+    out property <length> text-body: 13px;
+    out property <length> text-strong: 14px;
+    out property <length> text-section: 15px;
+    out property <length> text-title: 20px;
+    out property <length> text-readout: 34px;
+    out property <int> regular: 400;
+    out property <int> bold: 600;
+
+    // Space, on a 4 px grid.
+    out property <length> s1: 4px;
+    out property <length> s2: 8px;
+    out property <length> s3: 12px;
+    out property <length> s4: 16px;
+    out property <length> s6: 24px;
+    out property <length> s8: 32px;
+
+    // Shape.
+    out property <length> radius: 3px;
+    /// Parts inside a control: caps, segments, plates.
+    out property <length> radius-inner: 2px;
+    out property <length> radius-pad: 6px;
+    out property <length> radius-display: 6px;
+    out property <length> radius-dialog: 8px;
+    out property <length> control: 32px;
+    out property <length> control-small: 26px;
+    out property <length> row: 40px;
+    out property <length> label-column: 160px;
+    out property <length> content-width: 1120px;
+
+    // Motion.
+    out property <duration> fast: root.reduced-motion ? 0ms : 90ms;
+    out property <duration> normal: root.reduced-motion ? 0ms : 170ms;
+
+    /// Dark or white lettering, whichever reads best on `fill`.
+    public pure function ink-on(fill: color) -> color {
+        let hue = fill.to-hsv().hue;
+        let light = fill.to-hsv().value > 0.62 && (fill.to-hsv().saturation < 0.4 || (hue >= 20 && hue <= 200));
+        return light ? root.ink : #ffffff;
+    }
+}
+
+/// Paints and lamps of the console drawn on the Console page. The gradients that model its
+/// materials are in pages/console, the only place where light is drawn.
+export global Hardware {
+    out property <color> print: #f4f4f4;
+    out property <color> print-soft: #b4b4b4;
+    out property <color> screen-text: #ececec;
+    out property <color> screen-soft: #8e8e8e;
+    out property <color> screen-line: #3a3a3a;
+    out property <color> screen-track: #1b1b1b;
+    out property <color> screen-green: #1fdc0f;
+    out property <color> listen: #35ea4b;
+    out property <color> listen-off: #1a5c27;
+    out property <color> mute: #ff4a3f;
+    out property <color> mute-off: #6f1c17;
+    out property <color> rec: #ff3a33;
+    out property <color> rec-paused: #ff9a1f;
+    out property <color> rec-off: #651713;
+    out property <color> unlit: #3a3a3a;
+    out property <color> ink: #0a0a0a;
 }

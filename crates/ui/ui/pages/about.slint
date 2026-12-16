@@ -1,0 +1,63 @@
+import { AboutSlint } from "std-widgets.slint";
+import { Theme, Page, ScrollArea, Section, Note, Fact } from "../components.slint";
+import { Logo } from "../components/logo.slint";
+
+export component AboutPage inherits Page {
+    in property <string> version;
+    ScrollArea {
+        spacing: Theme.s6;
+        limit: 720px;
+        HorizontalLayout {
+            padding-top: Theme.s6;
+            spacing: Theme.s4;
+            Logo {
+                size: 72px;
+            }
+
+            VerticalLayout {
+                alignment: center;
+                Text {
+                    text: "OpenCaster";
+                    color: Theme.legend;
+                    font-size: Theme.text-readout;
+                    font-weight: Theme.bold;
+                }
+
+                Note {
+                    text: @tr("Version {}", root.version);
+                }
+            }
+        }
+
+        Note {
+            color: Theme.legend;
+            text: @tr("A native companion for the RØDECaster Pro II on Linux, made by its users.");
+        }
+
+        Section {
+            title: @tr("Independence");
+            Note {
+                text: @tr("OpenCaster is not affiliated with RØDE Microphones, nor endorsed or supported by it. RØDE and RØDECaster are trademarks of their owner.");
+            }
+        }
+
+        Section {
+            title: @tr("Licences");
+            Note {
+                text: @tr("OpenCaster: Mozilla Public License 2.0.");
+            }
+
+            Note {
+                text: @tr("Radio Canada typeface: SIL Open Font License 1.1.");
+            }
+
+            HorizontalLayout {
+                padding-top: Theme.s2;
+                alignment: start;
+                AboutSlint {
+                    max-width: 150px;
+                }
+            }
+        }
+    }
+}

@@ -1,5 +1,4 @@
-import { ScrollView } from "std-widgets.slint";
-import { Theme } from "../theme.slint";
+import { Theme, Ui, Button, ButtonKind, Icons, Segmented, Slider, Lamp, Label, Legend, Note, Page, PageHeader, ScrollArea, Section, Field, Fact, ProgressBar, EmptyState } from "../components.slint";
 
 export struct SettingsRow {
     label: string,
@@ -61,312 +60,107 @@ export global SettingsPage {
     callback open-updater();
 }
 
-component Section inherits Rectangle {
-    in property <string> title;
-    background: Theme.panel;
-    border-radius: 10px;
-    border-width: 1px;
-    border-color: Theme.line;
-    VerticalLayout {
-        padding: 18px;
-        spacing: 12px;
-        Text {
-            text: root.title;
-            color: Theme.text;
-            font-size: 15px;
-            font-weight: 600;
-        }
-
-        @children
-    }
-}
-
-component Row inherits HorizontalLayout {
-    in property <string> label;
-    in property <string> value;
-    in property <color> value-color: Theme.text;
-    spacing: 12px;
-    min-height: 20px;
-    Text {
-        text: root.label;
-        color: Theme.secondary;
-        font-size: 13px;
-        vertical-alignment: center;
-        horizontal-stretch: 0;
-        min-width: 140px;
-    }
-
-    Text {
-        text: root.value;
-        color: root.value-color;
-        font-size: 13px;
-        vertical-alignment: center;
-        horizontal-alignment: right;
-        horizontal-stretch: 1;
-        overflow: elide;
-    }
-}
-
-component Missing inherits Text {
-    color: Theme.faint;
-    font-size: 13px;
-    wrap: word-wrap;
-}
-
-component Label inherits Text {
-    color: Theme.secondary;
-    font-size: 12px;
-}
-
-component LevelSlider inherits Rectangle {
-    in property <string> label;
-    in property <int> value;
-    in property <int> minimum: 0;
-    callback changed(int);
-    property <int> dragged;
-    property <int> shown: touch.pressed ? root.dragged : root.value;
-    height: 28px;
-    accessible-role: slider;
-    accessible-label: root.label;
-    accessible-value: root.shown + "%";
-    accessible-value-minimum: root.minimum;
-    accessible-value-maximum: 100;
-    accessible-value-step: 1;
-    accessible-action-set-value(v) => {
-        root.changed(max(root.minimum, min(100, v.to-float().round())));
-    }
-    accessible-action-increment => {
-        root.changed(min(100, root.value + 5));
-    }
-    accessible-action-decrement => {
-        root.changed(max(root.minimum, root.value - 5));
-    }
-
-    function pick(x: length) {
-        let v = max(root.minimum, min(100, (x / track.width * 100).round()));
-        if v != root.dragged {
-            root.dragged = v;
-            root.changed(v);
-        }
-    }
-
-    track := Rectangle {
-        x: 0;
-        width: parent.width - 52px;
-        height: 4px;
-        border-radius: 2px;
-        background: Theme.raised;
-        Rectangle {
-            x: 0;
-            width: parent.width * root.shown / 100;
-            height: 100%;
-            border-radius: 2px;
-            background: Theme.secondary;
-        }
-
-        Rectangle {
-            x: parent.width * root.shown / 100 - self.width / 2;
-            width: 14px;
-            height: 14px;
-            border-radius: 7px;
-            background: Theme.knob;
-        }
-    }
-
-    touch := TouchArea {
-        x: 0;
-        width: track.width;
-        mouse-cursor: pointer;
-        pointer-event(event) => {
-            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
-                root.dragged = root.value;
-                root.pick(self.mouse-x);
-            }
-        }
-        moved => {
-            root.pick(self.mouse-x);
-        }
-    }
-
-    Text {
-        x: parent.width - 44px;
-        width: 44px;
-        text: root.shown + "%";
-        color: Theme.text;
-        font-size: 13px;
-        horizontal-alignment: right;
-        vertical-alignment: center;
-    }
-}
-
-component Choice inherits Rectangle {
-    in property <string> text;
-    in property <bool> selected;
-    callback clicked;
-    height: 28px;
-    min-width: label.preferred-width + 20px;
-    horizontal-stretch: 1;
-    border-radius: 6px;
-    background: root.selected ? Theme.hover : touch.has-hover ? Theme.raised : transparent;
-    border-width: 1px;
-    border-color: root.selected ? Theme.secondary : Theme.line;
-    accessible-role: button;
-    accessible-label: root.text;
-    accessible-checkable: true;
-    accessible-checked: root.selected;
-    accessible-action-default => {
-        root.clicked();
-    }
-    touch := TouchArea {
-        mouse-cursor: pointer;
-        clicked => {
-            root.clicked();
-        }
-    }
-
-    label := Text {
-        text: root.text;
-        color: root.selected ? Theme.text : Theme.secondary;
-        font-size: 12px;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-    }
-}
-
-component SmallButton inherits Rectangle {
-    in property <string> text;
-    callback clicked;
-    height: 28px;
-    width: label.preferred-width + 20px;
-    border-radius: 6px;
-    background: touch.has-hover ? Theme.hover : Theme.raised;
-    border-width: 1px;
-    border-color: Theme.line;
-    accessible-role: button;
-    accessible-label: root.text;
-    accessible-action-default => {
-        root.clicked();
-    }
-    touch := TouchArea {
-        mouse-cursor: pointer;
-        clicked => {
-            root.clicked();
-        }
-    }
-
-    label := Text {
-        text: root.text;
-        color: Theme.text;
-        font-size: 12px;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-    }
-}
-
-component Note inherits Text {
-    color: Theme.faint;
-    font-size: 12px;
-    vertical-alignment: center;
-    wrap: word-wrap;
-    horizontal-stretch: 1;
-}
-
 component ScreenSection inherits Section {
-    title: @tr("Console screen");
-    if !SettingsPage.brightness-known && !SettingsPage.dim-known && !SettingsPage.buttons-known && !SettingsPage.theme-known: Missing {
+    title: @tr("Screen and lights");
+    ruled: false;
+    if !SettingsPage.brightness-known && !SettingsPage.dim-known && !SettingsPage.buttons-known && !SettingsPage.theme-known: Legend {
         text: @tr("The console has not reported its screen settings.");
     }
-    if SettingsPage.brightness-known: VerticalLayout {
-        spacing: 6px;
-        Label {
-            text: SettingsPage.auto-brightness == "" ? @tr("Screen brightness") : @tr("Screen brightness (automatic: {})", SettingsPage.auto-brightness);
-        }
-
-        LevelSlider {
+    if SettingsPage.brightness-known: Field {
+        label: @tr("Screen brightness");
+        Slider {
+            max-width: 420px;
+            horizontal-stretch: 1000;
             label: @tr("Screen brightness");
             value: SettingsPage.brightness;
             minimum: SettingsPage.brightness-minimum;
-            changed(v) => {
-                SettingsPage.brightness-changed(v);
+            maximum: 100;
+            step: 1;
+            key-step: 5;
+            unit: "%";
+            moved(v) => {
+                SettingsPage.brightness-changed(round(v));
             }
         }
-    }
-    if SettingsPage.buttons-known: VerticalLayout {
-        spacing: 6px;
-        Label {
-            text: @tr("Inactive button brightness");
-        }
 
-        LevelSlider {
+        Legend {
+            horizontal-stretch: 1;
+            text: SettingsPage.auto-brightness == "" ? "" : @tr("Automatic: {}", SettingsPage.auto-brightness);
+        }
+    }
+    if SettingsPage.buttons-known: Field {
+        label: @tr("Unlit keys");
+        Slider {
+            max-width: 420px;
+            horizontal-stretch: 1000;
             label: @tr("Inactive button brightness");
             value: SettingsPage.buttons-brightness;
-            changed(v) => {
-                SettingsPage.buttons-brightness-changed(v);
+            maximum: 100;
+            step: 1;
+            key-step: 5;
+            unit: "%";
+            moved(v) => {
+                SettingsPage.buttons-brightness-changed(round(v));
             }
-        }
-    }
-    if SettingsPage.dim-known: VerticalLayout {
-        spacing: 6px;
-        Label {
-            text: @tr("Dim the screen after {}", SettingsPage.dim-text);
         }
 
-        HorizontalLayout {
-            spacing: 6px;
-            for choice[i] in SettingsPage.dim-choices: Choice {
-                text: choice;
-                selected: i == SettingsPage.dim-index;
-                clicked => {
-                    SettingsPage.dim-selected(i);
-                }
-            }
-        }
+        Rectangle { }
     }
-    if SettingsPage.theme-known: VerticalLayout {
-        spacing: 6px;
-        Label {
-            text: @tr("Theme");
+    if SettingsPage.dim-known: Field {
+        label: @tr("Dim the screen after");
+        Segmented {
+            label: @tr("Dim the screen after");
+            options: SettingsPage.dim-choices;
+            current: SettingsPage.dim-index;
+            selected(i) => {
+                SettingsPage.dim-selected(i);
+            }
         }
 
-        HorizontalLayout {
-            spacing: 6px;
-            for choice[i] in SettingsPage.theme-choices: Choice {
-                text: choice;
-                selected: i == SettingsPage.theme;
-                clicked => {
-                    SettingsPage.theme-selected(i);
-                }
+        Legend {
+            horizontal-stretch: 1;
+            text: SettingsPage.dim-index < 0 ? @tr("Now {}", SettingsPage.dim-text) : "";
+        }
+    }
+    if SettingsPage.theme-known: Field {
+        label: @tr("Theme");
+        Segmented {
+            label: @tr("Theme of the console screen");
+            options: SettingsPage.theme-choices;
+            current: SettingsPage.theme;
+            selected(i) => {
+                SettingsPage.theme-selected(i);
             }
         }
+
+        Rectangle { }
     }
 }
 
 component FirmwareSection inherits Section {
     title: @tr("Firmware");
-    Row {
+    Fact {
         label: @tr("Installed");
         value: SettingsPage.firmware == "" ? @tr("Unknown") : SettingsPage.firmware;
     }
 
-    Row {
+    Fact {
+        label: @tr("Status");
+        value: SettingsPage.firmware-status;
+        value-color: SettingsPage.firmware-attention ? Theme.orange : Theme.legend;
+    }
+
+    if Ui.advanced: Fact {
         label: @tr("Latest known");
         value: SettingsPage.firmware-latest;
     }
-
-    Row {
-        label: @tr("Status");
-        value: SettingsPage.firmware-status;
-        value-color: SettingsPage.firmware-attention ? Theme.text : Theme.secondary;
-    }
-
     HorizontalLayout {
-        spacing: 12px;
-        Note {
-            text: @tr("Firmware updates are installed with RØDE Central.");
-        }
-
-        SmallButton {
+        padding-top: Theme.s1;
+        alignment: start;
+        Button {
             text: @tr("Open RØDE Central");
+            icon: Icons.external;
+            tip: @tr("Firmware updates are installed with RØDE's own application.");
             clicked => {
                 SettingsPage.open-updater();
             }
@@ -374,196 +168,137 @@ component FirmwareSection inherits Section {
     }
 }
 
-component SystemSection inherits Section {
-    title: @tr("System");
-    if SettingsPage.system-rows.length == 0: Missing {
-        text: @tr("No system information yet.");
-    }
-    for row in SettingsPage.system-rows: Row {
-        label: row.label;
-        value: row.value;
-    }
-    for row in SettingsPage.build-rows: Row {
-        label: row.label;
-        value: row.value;
-        value-color: Theme.secondary;
-    }
-}
-
-component VolumeRow inherits VerticalLayout {
+component StorageRow inherits HorizontalLayout {
     in property <SettingsVolume> volume;
-    spacing: 6px;
-    HorizontalLayout {
-        spacing: 8px;
-        Text {
-            text: root.volume.name;
-            color: root.volume.inserted ? Theme.text : Theme.faint;
-            font-size: 13px;
-            horizontal-stretch: 1;
-        }
-
-        Text {
-            text: root.volume.detail;
-            color: Theme.secondary;
-            font-size: 12px;
-            horizontal-alignment: right;
-        }
+    spacing: Theme.s3;
+    height: 28px;
+    Label {
+        width: 148px;
+        text: root.volume.name;
+        color: root.volume.inserted ? Theme.legend : Theme.legend-off;
     }
 
-    if root.volume.inserted: Rectangle {
-        height: 4px;
-        border-radius: 2px;
-        background: Theme.raised;
-        Rectangle {
-            x: 0;
-            width: parent.width * root.volume.used;
-            border-radius: 2px;
-            background: Theme.secondary;
-        }
-    }
-}
-
-component RecordingSection inherits Section {
-    title: @tr("Recording and storage");
-    HorizontalLayout {
-        spacing: 8px;
-        alignment: start;
-        Rectangle {
-            width: 8px;
-            Rectangle {
-                width: 8px;
-                height: 8px;
-                border-radius: 4px;
-                background: SettingsPage.recording-active ? Theme.mute : Theme.faint;
-            }
-        }
-
-        Text {
-            text: SettingsPage.recording-state;
-            color: Theme.text;
-            font-size: 13px;
-            vertical-alignment: center;
+    VerticalLayout {
+        width: 180px;
+        alignment: center;
+        if root.volume.inserted: ProgressBar {
+            value: root.volume.used;
+            label: @tr("Space used");
         }
     }
 
-    for row in SettingsPage.recording-rows: Row {
-        label: row.label;
-        value: row.value;
-    }
-    if SettingsPage.volumes.length == 0: Missing {
-        text: @tr("No storage volume reported.");
-    }
-    for volume in SettingsPage.volumes: VolumeRow {
-        volume: volume;
+    Label {
+        horizontal-stretch: 1;
+        text: root.volume.detail;
+        color: Theme.legend-soft;
+        overflow: elide;
     }
 }
 
 component NetworkSection inherits Section {
-    title: @tr("Network and Bluetooth");
-    if !SettingsPage.network-known: Missing {
+    title: @tr("Network");
+    if !SettingsPage.network-known: Legend {
         text: @tr("The console has not reported its network status.");
     }
-    if SettingsPage.network-known: Row {
+    if SettingsPage.network-known: Fact {
         label: @tr("Network");
         value: SettingsPage.network-state;
-        value-color: SettingsPage.network-connected ? Theme.text : Theme.secondary;
+        value-color: SettingsPage.network-connected ? Theme.legend : Theme.legend-soft;
     }
     if SettingsPage.network-warning != "": Text {
         text: SettingsPage.network-warning;
-        color: Theme.mute;
-        font-size: 12px;
+        color: Theme.red-text;
+        font-size: Theme.text-body;
         wrap: word-wrap;
     }
-    if SettingsPage.network-known: Row {
+    if SettingsPage.network-known: Fact {
         label: @tr("Bluetooth");
         value: SettingsPage.bluetooth-state;
     }
+    if SettingsPage.network-known && SettingsPage.reveal-addresses && SettingsPage.addresses.length == 0: Legend {
+        text: @tr("No IP address assigned.");
+    }
+    for row in SettingsPage.addresses: Fact {
+        visible: SettingsPage.reveal-addresses;
+        label: row.label;
+        value: row.value;
+    }
     if SettingsPage.network-known: HorizontalLayout {
-        spacing: 12px;
-        Note {
-            text: SettingsPage.reveal-addresses ? @tr("IP addresses are visible.") : @tr("IP addresses stay hidden until you reveal them.");
-        }
-
-        SmallButton {
+        padding-top: Theme.s1;
+        alignment: start;
+        Button {
             text: SettingsPage.reveal-addresses ? @tr("Hide IP addresses") : @tr("Reveal IP addresses");
+            icon: Icons.eye;
             clicked => {
                 SettingsPage.reveal-addresses = !SettingsPage.reveal-addresses;
                 SettingsPage.reveal-toggled(SettingsPage.reveal-addresses);
             }
         }
     }
-    if SettingsPage.network-known && SettingsPage.reveal-addresses && SettingsPage.addresses.length == 0: Missing {
-        text: @tr("No IP address assigned.");
-    }
-    if SettingsPage.network-known && SettingsPage.reveal-addresses: VerticalLayout {
-        spacing: 12px;
-        for row in SettingsPage.addresses: Row {
-            label: row.label;
-            value: row.value;
-        }
-    }
-    Note {
-        text: @tr("Network settings are read-only here. The Wi-Fi key is never shown.");
-    }
 }
 
-component AudioSection inherits Section {
-    title: @tr("Audio");
-    if SettingsPage.audio-rows.length == 0: Missing {
-        text: @tr("No audio settings reported.");
-    }
-    for row in SettingsPage.audio-rows: Row {
-        label: row.label;
-        value: row.value;
-    }
-}
-
-export component SettingsView inherits VerticalLayout {
-    padding: 32px;
-    padding-bottom: 0px;
-    spacing: 18px;
-    VerticalLayout {
-        spacing: 4px;
-        Text {
-            text: @tr("Settings");
-            color: Theme.text;
-            font-size: 24px;
-            font-weight: 700;
-        }
-
-        Text {
-            text: SettingsPage.has-data ? @tr("Console screen, system, network and audio") : @tr("Waiting for the console state");
-            color: Theme.secondary;
-            font-size: 13px;
-        }
+export component SettingsView inherits Page {
+    PageHeader {
+        title: @tr("Settings");
     }
 
-    ScrollView {
-        vertical-stretch: 1;
-        HorizontalLayout {
-            padding-bottom: 32px;
-            padding-right: 14px;
-            spacing: 16px;
-            VerticalLayout {
-                alignment: start;
-                spacing: 16px;
-                horizontal-stretch: 1;
-                ScreenSection { }
+    if !SettingsPage.has-data: EmptyState {
+        title: @tr("Waiting for the console");
+        message: @tr("Its settings appear here once it is connected.");
+    }
+    if SettingsPage.has-data: ScrollArea {
+        spacing: Theme.s6;
+        limit: Theme.content-width;
+        ScreenSection { }
 
-                RecordingSection { }
+        FirmwareSection { }
 
-                AudioSection { }
+        NetworkSection { }
+
+        Section {
+            title: @tr("Storage");
+            Lamp {
+                height: 24px;
+                lit: SettingsPage.recording-active;
+                lamp: Theme.red;
+                text: SettingsPage.recording-state;
             }
 
-            VerticalLayout {
-                alignment: start;
-                spacing: 16px;
-                horizontal-stretch: 1;
-                FirmwareSection { }
+            if SettingsPage.volumes.length == 0: Legend {
+                text: @tr("The console reports no storage.");
+            }
+            for volume in SettingsPage.volumes: StorageRow {
+                volume: volume;
+            }
+            for row in SettingsPage.recording-rows: VerticalLayout {
+                if Ui.advanced: Fact {
+                    label: row.label;
+                    value: row.value;
+                }
+            }
+        }
 
-                NetworkSection { }
-
-                SystemSection { }
+        if SettingsPage.audio-rows.length > 0: Section {
+            title: @tr("Audio");
+            content-spacing: 0px;
+            for row in SettingsPage.audio-rows: Fact {
+                label: row.label;
+                value: row.value;
+            }
+        }
+        if SettingsPage.system-rows.length > 0: Section {
+            title: @tr("System");
+            content-spacing: 0px;
+            for row in SettingsPage.system-rows: Fact {
+                label: row.label;
+                value: row.value;
+            }
+            for row in SettingsPage.build-rows: VerticalLayout {
+                if Ui.advanced: Fact {
+                    label: row.label;
+                    value: row.value;
+                    value-color: Theme.legend-soft;
+                }
             }
         }
     }

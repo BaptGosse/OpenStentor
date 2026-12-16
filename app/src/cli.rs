@@ -47,6 +47,15 @@ pub struct Cli {
     /// Save a PNG of the window shortly after start-up, then quit (without a command)
     #[arg(long, value_name = "FILE")]
     pub screenshot: Option<PathBuf>,
+    /// Window size as WIDTHxHEIGHT, for screenshots
+    #[arg(long, hide = true, value_parser = window_size)]
+    pub size: Option<(u32, u32)>,
+    /// Open in advanced mode, whatever the saved preference
+    #[arg(long, hide = true)]
+    pub advanced: bool,
+    /// Light the lamps of the demo console, for screenshots
+    #[arg(long, hide = true, requires = "demo")]
+    pub busy: bool,
     #[command(subcommand)]
     pub command: Option<Cmd>,
 }
@@ -61,6 +70,9 @@ pub enum Page {
     Mixes,
     Settings,
     Recordings,
+    /// Every component in every state, for screenshots
+    #[value(hide = true)]
+    Gallery,
 }
 
 impl Page {
@@ -74,6 +86,7 @@ impl Page {
             Page::Mixes => 5,
             Page::Settings => 6,
             Page::Recordings => 7,
+            Page::Gallery => 100,
         }
     }
 }
@@ -365,6 +378,10 @@ fn usage_error(message: impl std::fmt::Display) -> clap::Error {
     Cli::command().error(ErrorKind::ValueValidation, message)
 }
 
+fn window_size(text: &str) -> Result<(u32, u32), String> {
+    gui::parse_size(text).ok_or_else(|| "expected WIDTHxHEIGHT".into())
+}
+
 fn parse_level(text: &str) -> Result<f32, clap::Error> {
     let text = text.trim();
     let (number, scale) = text.strip_suffix('%').map_or((text, 1.0), |n| (n, 0.01));
@@ -502,9 +519,16 @@ fn task(command: Cmd) -> Result<Option<Task>, clap::Error> {
 
 pub fn parse<S: AsRef<str>>(args: &[S]) -> Result<Action, clap::Error> {
     let cli = Cli::try_parse_from(std::iter::once("opencaster").chain(args.iter().map(AsRef::as_ref)))?;
-    let Cli { demo, json, page, screenshot, command } = cli;
+    let Cli { demo, json, page, screenshot, size, advanced, busy, command } = cli;
     let Some(command) = command else {
-        return Ok(Action::Gui(gui::Options { demo, page: page.map_or(0, Page::index), screenshot }));
+        return Ok(Action::Gui(gui::Options {
+            demo,
+            page: page.map_or(0, Page::index),
+            screenshot,
+            size,
+            advanced,
+            busy,
+        }));
     };
     if page.is_some() || screenshot.is_some() {
         return Err(Cli::command().error(
@@ -538,11 +562,15 @@ mod tests {
         assert_eq!(parse::<&str>(&[]).expect("parse"), Action::Gui(gui::Options::default()));
         assert_eq!(
             parse(&["--demo", "--page", "shows"]).expect("parse"),
-            Action::Gui(gui::Options { demo: true, page: 1, screenshot: None })
+            Action::Gui(gui::Options { demo: true, page: 1, ..Default::default() })
         );
         assert_eq!(
             parse(&["--page", "recordings", "--screenshot", "/tmp/x.png"]).expect("parse"),
-            Action::Gui(gui::Options { demo: false, page: 7, screenshot: Some("/tmp/x.png".into()) })
+            Action::Gui(gui::Options {
+                page: 7,
+                screenshot: Some("/tmp/x.png".into()),
+                ..Default::default()
+            })
         );
     }
 
@@ -636,6 +664,8 @@ mod tests {
         assert!(parse(&["--include-credentials"]).is_err());
         assert!(parse(&["save-show", "--output"]).is_err());
         assert!(parse(&["--page", "nowhere"]).is_err());
+        assert!(parse(&["--size", "wide"]).is_err());
+        assert!(parse(&["--busy"]).is_err());
         assert!(parse(&["recordings", "--output", "x"]).is_err());
         assert!(parse(&["info", "--page", "shows"]).is_err());
         assert!(parse(&["channel", "3"]).is_err());

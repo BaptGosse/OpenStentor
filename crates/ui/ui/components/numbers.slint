@@ -1,0 +1,783 @@
+import { Theme } from "../theme.slint";
+import { FocusRing, IconButton, ButtonKind } from "buttons.slint";
+import { Icons } from "icons.slint";
+import { Ui } from "../state.slint";
+
+/// A number that can be typed over: click it, or press Enter when it has the focus. Enter applies,
+/// Escape gives up. With `display` another text is shown until it is edited.
+export component Reading inherits Rectangle {
+    in property <float> value;
+    in property <float> minimum: 0;
+    in property <float> maximum: 100;
+    in property <int> decimals: 0;
+    in property <string> unit;
+    in property <string> display;
+    /// The value is a fader position, shown and typed in decibels.
+    in property <bool> level;
+    in property <bool> enabled: true;
+    in property <bool> editable: true;
+    in property <length> font-size: Theme.text-body;
+    in property <TextHorizontalAlignment> alignment: right;
+    out property <string> shown: root.level ? Ui.level-text(root.value) : root.display != "" ? root.display : root.value.to-fixed(root.decimals) + (root.unit == "" ? "" : " " + root.unit);
+    callback committed(float);
+    property <bool> editing;
+    min-width: 64px;
+    height: Theme.control-small;
+    horizontal-stretch: 0;
+    border-radius: Theme.radius;
+    background: root.editing ? Theme.well : touch.has-hover && root.editable ? Theme.key-pressed : transparent;
+    border-width: root.editing ? 1px : 0px;
+    border-color: Theme.legend;
+    forward-focus: scope;
+
+    function start() {
+        if root.enabled && root.editable {
+            root.editing = true;
+            input.text = root.level ? Ui.level-text(root.value) : root.value.to-fixed(root.decimals);
+            input.focus();
+            input.select-all();
+        }
+    }
+    function finish(apply: bool) {
+        if root.editing {
+            root.editing = false;
+            if apply && root.level {
+                let position = Ui.parse-level(input.text);
+                if position >= 0 {
+                    root.committed(position);
+                }
+            } else if apply && input.text.is-float() {
+                root.committed(max(root.minimum, min(root.maximum, input.text.to-float())));
+            }
+        }
+    }
+    scope := FocusScope {
+        enabled: root.enabled && root.editable && !root.editing;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.Return {
+                root.start();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled && root.editable && !root.editing;
+        mouse-cursor: root.editable && root.enabled ? text : default;
+        clicked => {
+            root.start();
+        }
+    }
+
+    if !root.editing: Text {
+        x: root.alignment == TextHorizontalAlignment.left ? 0px : 6px;
+        width: parent.width - self.x - 6px;
+        height: 100%;
+        text: root.shown;
+        color: root.enabled ? Theme.legend : Theme.legend-off;
+        font-size: root.font-size;
+        horizontal-alignment: root.alignment;
+        vertical-alignment: center;
+    }
+    input := TextInput {
+        visible: root.editing;
+        enabled: root.editing;
+        x: root.alignment == TextHorizontalAlignment.left ? 0px : 6px;
+        width: parent.width - self.x - 6px;
+        height: 100%;
+        single-line: true;
+        color: Theme.legend;
+        selection-background-color: Theme.legend;
+        selection-foreground-color: Theme.ink;
+        font-size: root.font-size;
+        horizontal-alignment: root.alignment;
+        vertical-alignment: center;
+        accepted => {
+            root.finish(true);
+            scope.focus();
+        }
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.finish(false);
+                scope.focus();
+                return accept;
+            }
+            reject
+        }
+        changed has-focus => {
+            if !self.has-focus {
+                root.finish(true);
+            }
+        }
+    }
+
+    if scope.has-focus: FocusRing { }
+}
+
+/// A number with its unit and two keys around it.
+export component NumberField inherits Rectangle {
+    in property <float> value;
+    in property <float> minimum: 0;
+    in property <float> maximum: 100;
+    in property <float> step: 1;
+    in property <int> decimals: 0;
+    in property <string> unit;
+    in property <string> display;
+    in property <string> label;
+    in property <string> decrease-label: @tr("Decrease {}", root.label);
+    in property <string> increase-label: @tr("Increase {}", root.label);
+    in property <bool> enabled: true;
+    callback committed(float);
+    function nudge(steps: int) {
+        root.committed(max(root.minimum, min(root.maximum, root.value + steps * root.step)));
+    }
+    height: Theme.control;
+    min-width: 132px;
+    horizontal-stretch: 0;
+    border-radius: Theme.radius;
+    background: Theme.well;
+    accessible-role: spinbox;
+    accessible-label: root.label;
+    accessible-value: reading.shown;
+    accessible-value-minimum: root.minimum;
+    accessible-value-maximum: root.maximum;
+    accessible-value-step: root.step;
+    accessible-enabled: root.enabled;
+    accessible-action-set-value(v) => {
+        root.committed(max(root.minimum, min(root.maximum, v.to-float())));
+    }
+    accessible-action-increment => {
+        root.nudge(1);
+    }
+    accessible-action-decrement => {
+        root.nudge(-1);
+    }
+    HorizontalLayout {
+        padding: 2px;
+        spacing: 2px;
+        IconButton {
+            icon: Icons.minus;
+            kind: ButtonKind.normal;
+            width: 28px;
+            height: 28px;
+            tip: "";
+            label: root.decrease-label;
+            enabled: root.enabled && root.value > root.minimum;
+            clicked => {
+                root.nudge(-1);
+            }
+        }
+
+        reading := Reading {
+            min-width: 60px;
+            height: 28px;
+            alignment: center;
+            horizontal-stretch: 1;
+            value: root.value;
+            minimum: root.minimum;
+            maximum: root.maximum;
+            decimals: root.decimals;
+            unit: root.unit;
+            display: root.display;
+            enabled: root.enabled;
+            committed(v) => {
+                root.committed(v);
+            }
+        }
+
+        IconButton {
+            icon: Icons.plus;
+            kind: ButtonKind.normal;
+            width: 28px;
+            height: 28px;
+            tip: "";
+            label: root.increase-label;
+            enabled: root.enabled && root.value < root.maximum;
+            clicked => {
+                root.nudge(1);
+            }
+        }
+    }
+}
+
+/// Shared behaviour of `Slider`, `Knob` and `Fader`: range, steps, keys and dragging.
+/// `moved` is sent while the value changes, `released` once at the end.
+export component Control inherits Rectangle {
+    in property <float> value;
+    in property <float> minimum: 0;
+    in property <float> maximum: 1;
+    /// 0 for a continuous value.
+    in property <float> step;
+    /// Step of the arrow keys; Shift divides it by ten when the value is continuous.
+    in property <float> key-step: root.step > 0 ? root.step : (root.maximum - root.minimum) / 50;
+    /// Value given back by a double click, when `has-default`.
+    in property <float> default-value;
+    in property <bool> has-default;
+    in property <int> decimals: 0;
+    in property <string> unit;
+    /// Replaces the number and its unit.
+    in property <string> display;
+    /// The value is a fader position, read in decibels.
+    in property <bool> level;
+    in property <string> label;
+    in property <color> tint: Theme.legend;
+    in property <bool> enabled: true;
+    /// Keeps its colours but cannot be moved, for what only the hardware sets.
+    in property <bool> read-only;
+    /// Lets the wheel act without the focus. Only where nothing scrolls behind.
+    in property <bool> wheel;
+    in property <bool> vertical;
+    /// Distance for the whole range.
+    in property <length> travel: 200px;
+    /// Goes to the pointer when pressed, instead of moving from the current value.
+    in property <bool> absolute;
+    in property <length> travel-start;
+    out property <bool> dragging;
+    out property <bool> hovered: touch.has-hover && root.enabled;
+    out property <bool> focused: scope.has-focus && root.by-keyboard;
+    out property <float> shown: root.dragging ? root.drag-value : root.value;
+    out property <float> fraction: root.maximum <= root.minimum ? 0 : max(0, min(1, (root.shown - root.minimum) / (root.maximum - root.minimum)));
+    out property <string> text: root.level ? Ui.level-text(root.shown) : root.display != "" ? root.display : root.shown.to-fixed(root.decimals) + (root.unit == "" ? "" : " " + root.unit);
+    callback moved(float);
+    callback released(float);
+    property <float> drag-value;
+    property <float> grab-value;
+    property <bool> by-keyboard;
+    forward-focus: scope;
+    accessible-role: slider;
+    accessible-label: root.label;
+    accessible-value: root.text;
+    accessible-value-minimum: root.minimum;
+    accessible-value-maximum: root.maximum;
+    accessible-value-step: root.key-step;
+    accessible-enabled: root.enabled;
+    accessible-read-only: root.read-only;
+    accessible-action-set-value(v) => {
+        root.put(v.to-float());
+    }
+    accessible-action-increment => {
+        root.put(root.value + root.key-step);
+    }
+    accessible-action-decrement => {
+        root.put(root.value - root.key-step);
+    }
+
+    pure function fit(v: float) -> float {
+        let snapped = root.step > 0 ? round((v - root.minimum) / root.step) * root.step + root.minimum : v;
+        return max(root.minimum, min(root.maximum, snapped));
+    }
+    public function put(v: float) {
+        let target = root.fit(v);
+        if root.enabled && !root.read-only && target != root.value {
+            root.moved(target);
+            root.released(target);
+        }
+    }
+    function drag-to(v: float) {
+        let target = root.fit(v);
+        if target != root.drag-value {
+            root.drag-value = target;
+            root.moved(target);
+        }
+    }
+
+    scope := FocusScope {
+        enabled: root.enabled && !root.read-only;
+        focus-gained(reason) => {
+            root.by-keyboard = reason == FocusReason.tab-navigation;
+        }
+        key-pressed(event) => {
+            let amount = event.modifiers.shift && root.step == 0 ? root.key-step / 10 : root.key-step;
+            if event.text == Key.RightArrow || event.text == Key.UpArrow {
+                root.by-keyboard = true;
+                root.put(root.value + amount);
+                return accept;
+            }
+            if event.text == Key.LeftArrow || event.text == Key.DownArrow {
+                root.by-keyboard = true;
+                root.put(root.value - amount);
+                return accept;
+            }
+            if event.text == Key.PageUp {
+                root.put(root.value + 5 * root.key-step);
+                return accept;
+            }
+            if event.text == Key.PageDown {
+                root.put(root.value - 5 * root.key-step);
+                return accept;
+            }
+            if event.text == Key.Home {
+                root.put(root.minimum);
+                return accept;
+            }
+            if event.text == Key.End {
+                root.put(root.maximum);
+                return accept;
+            }
+            reject
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled && !root.read-only;
+        mouse-cursor: !root.enabled || root.read-only ? default : root.vertical ? ns-resize : ew-resize;
+        pointer-event(event) => {
+            if event.button == PointerEventButton.left && event.kind == PointerEventKind.down {
+                scope.focus();
+                root.by-keyboard = false;
+                root.drag-value = root.value;
+                root.grab-value = root.value;
+                root.dragging = true;
+                if root.absolute {
+                    root.grab-value = root.minimum + (root.vertical ? 1 - (self.mouse-y - root.travel-start) / root.travel : (self.mouse-x - root.travel-start) / root.travel) * (root.maximum - root.minimum);
+                    root.drag-to(root.grab-value);
+                }
+            }
+            if event.button == PointerEventButton.left && (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) && root.dragging {
+                root.dragging = false;
+                root.released(root.drag-value);
+            }
+        }
+        moved => {
+            if root.dragging {
+                let way = root.vertical ? (self.pressed-y - self.mouse-y) / root.travel : (self.mouse-x - self.pressed-x) / root.travel;
+                root.drag-to(root.grab-value + way * (root.maximum - root.minimum));
+            }
+        }
+        double-clicked => {
+            if root.has-default {
+                root.put(root.default-value);
+            }
+        }
+        scroll-event(event) => {
+            if root.enabled && (root.wheel || scope.has-focus) && event.delta-y != 0 {
+                root.put(root.value + (event.delta-y > 0 ? 1 : -1) * root.key-step);
+                return accept;
+            }
+            reject
+        }
+    }
+
+    @children
+}
+
+/// A fader lying on its side. The arrow keys move it, Shift finely, a double click gives the
+/// default back and the reading can be typed over.
+export component Slider inherits HorizontalLayout {
+    in property <float> value;
+    in property <float> minimum: 0;
+    in property <float> maximum: 1;
+    in property <float> step;
+    in property <float> key-step: root.step > 0 ? root.step : (root.maximum - root.minimum) / 50;
+    in property <float> default-value;
+    in property <bool> has-default;
+    /// Where the lit part starts, such as 0 for a gain that can be negative.
+    in property <float> origin: root.minimum;
+    /// Graduations printed under the track; 0 for none.
+    in property <int> graduations;
+    in property <int> decimals: 0;
+    in property <string> unit;
+    in property <string> display;
+    in property <string> label;
+    in property <color> tint: Theme.legend;
+    in property <bool> enabled: true;
+    in property <bool> show-reading: true;
+    /// Lets the reading be typed over. Turn it off when `display` is in another unit than `value`.
+    in property <bool> typed: true;
+    /// Goes to the pointer when pressed. Turn it off where a jump would be heard.
+    in property <bool> absolute: true;
+    in property <length> reading-width: 72px;
+    out property <bool> dragging: control.dragging;
+    callback moved(float);
+    callback released(float);
+    spacing: Theme.s2;
+    horizontal-stretch: 1;
+    vertical-stretch: 0;
+    max-height: root.graduations > 0 ? 36px : Theme.control;
+
+    control := Control {
+        property <length> run: self.width - 12px;
+        property <float> origin-fraction: root.maximum <= root.minimum ? 0 : max(0, min(1, (root.origin - root.minimum) / (root.maximum - root.minimum)));
+        min-width: 96px;
+        height: root.graduations > 0 ? 36px : Theme.control;
+        horizontal-stretch: 1;
+        value: root.value;
+        minimum: root.minimum;
+        maximum: root.maximum;
+        step: root.step;
+        key-step: root.key-step;
+        default-value: root.default-value;
+        has-default: root.has-default;
+        decimals: root.decimals;
+        unit: root.unit;
+        display: root.display;
+        label: root.label;
+        enabled: root.enabled;
+        travel: max(1px, self.run);
+        travel-start: 6px;
+        absolute: root.absolute;
+        moved(v) => {
+            root.moved(v);
+        }
+        released(v) => {
+            root.released(v);
+        }
+
+        Rectangle {
+            x: 0px;
+            y: 14px;
+            width: 100%;
+            height: 4px;
+            border-radius: Theme.radius-inner;
+            background: Theme.well;
+        }
+
+        Rectangle {
+            property <bool> whole: control.origin-fraction == 0;
+            x: self.whole ? 0px : 6px + control.run * min(control.origin-fraction, control.fraction);
+            y: 14px;
+            width: self.whole ? 6px + control.run * control.fraction : control.run * abs(control.fraction - control.origin-fraction);
+            border-radius: Theme.radius-inner;
+            height: 4px;
+            background: root.enabled ? root.tint : Theme.legend-off;
+        }
+
+        for k in root.graduations: Rectangle {
+            x: 6px + control.run * k / max(1, root.graduations - 1) - 0.5px;
+            y: 29px;
+            width: 1px;
+            height: k == 0 || k == root.graduations - 1 || 2 * k == root.graduations - 1 ? 6px : 4px;
+            background: Theme.legend-off;
+        }
+
+        Rectangle {
+            x: control.run * control.fraction;
+            y: 6px;
+            width: 12px;
+            height: 20px;
+            border-radius: Theme.radius-inner;
+            background: !root.enabled ? Theme.legend-off : control.dragging ? Theme.white-key-hover : Theme.white-key;
+            Rectangle {
+                width: 2px;
+                height: 12px;
+                background: Theme.ink;
+            }
+
+            if control.focused: FocusRing { }
+        }
+    }
+
+    if root.show-reading: VerticalLayout {
+        padding-top: 3px;
+        alignment: start;
+        Reading {
+            width: root.reading-width;
+            editable: root.typed;
+            value: control.shown;
+            minimum: root.minimum;
+            maximum: root.maximum;
+            decimals: root.decimals;
+            unit: root.unit;
+            display: root.display;
+            enabled: root.enabled;
+            committed(v) => {
+                control.put(v);
+            }
+        }
+    }
+}
+
+/// Part of a circle over the 270 degrees a knob can turn.
+export component Arc inherits Path {
+    in property <float> start;
+    in property <float> end: 1;
+    in property <float> inset: 4;
+    property <float> radius: 50 - self.inset;
+    property <angle> a0: 135deg + 270deg * self.start;
+    property <angle> a1: 135deg + 270deg * max(self.end, self.start + 0.002);
+    viewbox-width: 100;
+    viewbox-height: 100;
+    MoveTo {
+        x: 50 + root.radius * cos(root.a0);
+        y: 50 + root.radius * sin(root.a0);
+    }
+
+    ArcTo {
+        x: 50 + root.radius * cos(root.a1);
+        y: 50 + root.radius * sin(root.a1);
+        radius-x: root.radius;
+        radius-y: root.radius;
+        sweep: true;
+        large-arc: root.a1 - root.a0 > 180deg;
+    }
+}
+
+component KnobFace inherits Rectangle {
+    in property <float> start;
+    in property <float> end;
+    in property <float> pointer;
+    in property <color> tint;
+    property <angle> turn: 135deg + 270deg * self.pointer;
+    Arc {
+        width: 100%;
+        height: 100%;
+        stroke: Theme.well;
+        stroke-width: root.width * 0.08;
+    }
+
+    if root.end > root.start + 0.004: Arc {
+        width: 100%;
+        height: 100%;
+        start: root.start;
+        end: root.end;
+        stroke: root.tint;
+        stroke-width: root.width * 0.08;
+    }
+
+    Rectangle {
+        width: parent.width * 0.7;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: Theme.key;
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 100;
+        viewbox-height: 100;
+        stroke: Theme.legend;
+        stroke-width: max(2px, root.width * 0.05);
+        stroke-line-cap: round;
+        MoveTo {
+            x: 50 + 14 * cos(root.turn);
+            y: 50 + 14 * sin(root.turn);
+        }
+
+        LineTo {
+            x: 50 + 30 * cos(root.turn);
+            y: 50 + 30 * sin(root.turn);
+        }
+    }
+}
+
+/// A turning knob for compact places, with its name and reading underneath. Drag up or down.
+export component Knob inherits VerticalLayout {
+    in property <float> value;
+    in property <float> minimum: 0;
+    in property <float> maximum: 1;
+    in property <float> step;
+    in property <float> key-step: root.step > 0 ? root.step : (root.maximum - root.minimum) / 50;
+    in property <float> default-value;
+    in property <bool> has-default;
+    in property <float> origin: root.minimum;
+    in property <int> decimals: 0;
+    in property <string> unit;
+    in property <string> display;
+    in property <string> label;
+    in property <color> tint: Theme.legend;
+    in property <bool> enabled: true;
+    in property <bool> wheel;
+    in property <bool> show-text: true;
+    in property <length> size: 48px;
+    callback moved(float);
+    callback released(float);
+    spacing: 2px;
+    alignment: start;
+    horizontal-stretch: 0;
+
+    HorizontalLayout {
+        alignment: center;
+        control := Control {
+            property <float> start: root.maximum <= root.minimum ? 0 : max(0, min(1, (root.origin - root.minimum) / (root.maximum - root.minimum)));
+            width: root.size;
+            height: root.size;
+            vertical: true;
+            travel: 160px;
+            value: root.value;
+            minimum: root.minimum;
+            maximum: root.maximum;
+            step: root.step;
+            key-step: root.key-step;
+            default-value: root.default-value;
+            has-default: root.has-default;
+            decimals: root.decimals;
+            unit: root.unit;
+            display: root.display;
+            label: root.label;
+            enabled: root.enabled;
+            wheel: root.wheel;
+            moved(v) => {
+                root.moved(v);
+            }
+            released(v) => {
+                root.released(v);
+            }
+            KnobFace {
+                width: 100%;
+                height: 100%;
+                start: min(control.start, control.fraction);
+                end: max(control.start, control.fraction);
+                pointer: control.fraction;
+                tint: root.enabled ? root.tint : Theme.legend-off;
+            }
+
+            if control.focused: FocusRing {
+                radius: root.size / 2;
+            }
+        }
+    }
+
+    if root.show-text: Text {
+        text: root.label;
+        color: root.enabled ? Theme.legend-soft : Theme.legend-off;
+        font-size: Theme.text-small;
+        horizontal-alignment: center;
+    }
+    if root.show-text: HorizontalLayout {
+        alignment: center;
+        Reading {
+            alignment: center;
+            value: control.shown;
+            minimum: root.minimum;
+            maximum: root.maximum;
+            decimals: root.decimals;
+            unit: root.unit;
+            display: root.display;
+            enabled: root.enabled;
+            committed(v) => {
+                control.put(v);
+            }
+        }
+    }
+}
+
+/// A vertical fader with the graduations printed on the console: eleven marks, the long one at
+/// 70 % of the travel. `marker` shows another position, such as the physical fader.
+export component Fader inherits Control {
+    in property <float> marker;
+    in property <bool> has-marker;
+    in property <bool> graduated: true;
+    in property <length> cap-width: 34px;
+    in property <length> cap-height: 15px;
+    in property <length> slot-width: 5px;
+    property <length> top: self.cap-height / 2 + 2px;
+    property <length> run: self.height - 2 * self.top;
+    property <length> middle: self.width / 2;
+    vertical: true;
+    absolute: true;
+    travel: max(1px, self.run);
+    travel-start: self.top;
+    min-width: self.cap-width + 28px;
+    min-height: 80px;
+
+    if root.graduated: Rectangle {
+        for k in 11: Rectangle {
+            x: root.middle - root.cap-width / 2 - (k == 3 ? 13px : 9px);
+            y: root.top + root.run * k / 10 - self.height / 2;
+            width: k == 3 ? 10px : 6px;
+            height: k == 0 || k == 3 || k == 10 ? 2px : 1px;
+            background: k == 3 ? Theme.legend : Theme.legend-faint;
+        }
+    }
+
+    Rectangle {
+        x: root.middle - self.width / 2;
+        y: root.top - 3px;
+        width: root.slot-width;
+        height: root.run + 6px;
+        border-radius: self.width / 2;
+        background: Theme.well;
+    }
+
+    Rectangle {
+        x: root.middle - self.width / 2;
+        y: root.top + root.run * (1 - root.fraction);
+        width: root.slot-width;
+        height: root.run * root.fraction + 3px;
+        border-radius: self.width / 2;
+        background: root.enabled ? root.tint : Theme.legend-off;
+    }
+
+    if root.has-marker: Rectangle {
+        x: root.middle + root.cap-width / 2 + 3px;
+        y: root.top + root.run * (1 - root.marker) - 1px;
+        width: 8px;
+        height: 2px;
+        background: Theme.legend;
+    }
+
+    Rectangle {
+        x: root.middle - self.width / 2;
+        y: root.top + root.run * (1 - root.fraction) - self.height / 2;
+        width: root.cap-width;
+        height: root.cap-height;
+        border-radius: Theme.radius-inner;
+        background: !root.enabled ? Theme.legend-off : Theme.white-key;
+        Rectangle {
+            width: parent.width - 8px;
+            height: 2px;
+            background: Theme.ink;
+        }
+
+        if root.focused: FocusRing { }
+    }
+}
+
+/// A level meter over 60 dB, with a held peak and a clip lamp. `scale` prints the dB marks.
+export component Meter inherits Rectangle {
+    in property <float> level;
+    in property <float> hold;
+    in property <bool> clipping;
+    in property <bool> horizontal;
+    in property <bool> scale;
+    in property <length> thickness: 8px;
+    /// Greyed out, for a muted channel.
+    in property <bool> muted;
+    in property <color> track: Theme.well;
+    property <length> run: root.horizontal ? bar.width : bar.height;
+    min-width: root.horizontal ? 40px : root.thickness + (root.scale ? 26px : 0px);
+    min-height: root.horizontal ? root.thickness : 40px;
+    horizontal-stretch: root.horizontal ? 1 : 0;
+    bar := Rectangle {
+        x: 0px;
+        y: root.horizontal ? (parent.height - self.height) / 2 : 0px;
+        width: root.horizontal ? parent.width : root.thickness;
+        height: root.horizontal ? root.thickness : parent.height;
+        border-radius: Theme.radius-inner;
+        background: root.track;
+        for zone in [
+            { from: 0.0, to: 0.8, lamp: Theme.green },
+            { from: 0.8, to: 0.95, lamp: Theme.orange },
+            { from: 0.95, to: 1.0, lamp: Theme.red },
+        ]: Rectangle {
+            property <float> lit: max(0, min(zone.to, root.level) - zone.from);
+            x: root.horizontal ? root.run * zone.from : 0px;
+            y: root.horizontal ? 0px : root.run * (1 - zone.from - self.lit);
+            width: root.horizontal ? root.run * self.lit : bar.width;
+            height: root.horizontal ? bar.height : root.run * self.lit;
+            visible: self.lit > 0;
+            background: root.muted ? Theme.legend-off : root.clipping ? Theme.red : zone.lamp;
+        }
+
+        if root.hold > 0.01 && !root.muted: Rectangle {
+            x: root.horizontal ? (root.run - 2px) * min(1, root.hold) : 0px;
+            y: root.horizontal ? 0px : (root.run - 2px) * (1 - min(1, root.hold));
+            width: root.horizontal ? 2px : bar.width;
+            height: root.horizontal ? bar.height : 2px;
+            background: Theme.legend;
+        }
+    }
+
+    if root.scale && !root.horizontal: Rectangle {
+        for db in [0, -6, -12, -24, -36, -48, -60]: Text {
+            x: root.thickness + 6px;
+            y: max(0px, min(root.height - self.height, root.height * (-db / 60) - self.height / 2));
+            text: db;
+            color: Theme.legend-faint;
+            font-size: 11px;
+        }
+    }
+}

@@ -1,0 +1,43 @@
+import { Theme, Ui, Toast } from "../components.slint";
+
+/// Shows the latest message of `Ui.notify` for a few seconds, longer when it is long or can be
+/// acted on, and as long as the pointer is over it.
+export component Toasts inherits Rectangle {
+    property <bool> open;
+    property <int> serial: Ui.toast-serial;
+    visible: root.open;
+    width: toast.width;
+    height: toast.height;
+    changed serial => {
+        root.open = true;
+        timer.running = false;
+        timer.running = true;
+    }
+    timer := Timer {
+        interval: Ui.toast-action != "" || Ui.toast-text.character-count > 60 ? 9s : 5s;
+        running: false;
+        triggered => {
+            if !hover.has-hover {
+                self.running = false;
+                root.open = false;
+            }
+        }
+    }
+
+    hover := TouchArea { }
+
+    toast := Toast {
+        width: self.preferred-width;
+        height: self.preferred-height;
+        kind: Ui.toast-kind;
+        text: Ui.toast-text;
+        action: Ui.toast-action;
+        activated => {
+            root.open = false;
+            Ui.toast-activated();
+        }
+        dismissed => {
+            root.open = false;
+        }
+    }
+}

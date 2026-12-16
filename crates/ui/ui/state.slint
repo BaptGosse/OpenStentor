@@ -1,0 +1,159 @@
+/// State shared by every page.
+
+export enum Status {
+    searching,
+    protection-needed,
+    connecting,
+    connected,
+    demo,
+    unsupported,
+    failed,
+    /// The console was interrupted and its state is being read again.
+    resyncing,
+    /// The system refuses to open the console.
+    no-access,
+    /// Another program holds the console.
+    busy,
+    /// Several consoles are connected and none was chosen.
+    choice-needed,
+}
+
+export enum ToastKind { info, success, warning, error }
+
+export struct Strip {
+    /// "1" to "6", then "V1" to "V3".
+    label: string,
+    /// Name of the source on this channel.
+    name: string,
+    /// Whether the source is one of the four microphone inputs.
+    mic: bool,
+    colour: color,
+    has-colour: bool,
+    /// Level heard, from 0 to 1.
+    level: float,
+    /// Position of the physical fader, from 0 to 1.
+    anchor: float,
+    has-anchor: bool,
+    /// The level heard is kept away from the fader by software.
+    detached: bool,
+    muted: bool,
+    /// Peak and held peak as fractions of the 60 dB meter, and the peak in dBFS.
+    meter: float,
+    meter-hold: float,
+    meter-db: float,
+    meter-clip: bool,
+}
+
+export struct Pad {
+    label: string,
+    colour: color,
+    assigned: bool,
+    active: bool,
+    /// Playback position, from 0 to 1.
+    progress: float,
+}
+
+export struct ShowEntry {
+    name: string,
+    date: string,
+    firmware: string,
+    redacted: bool,
+    path: string,
+}
+
+export struct ConnectionStep {
+    text: string,
+    /// A command to run, or empty.
+    command: string,
+}
+
+export struct ConsoleChoice {
+    name: string,
+    detail: string,
+}
+
+/// Why no console answers and what to do about it.
+export global Connection {
+    in property <string> title;
+    in property <string> reason;
+    in property <[ConnectionStep]> steps;
+    /// Steps that only hold until the next restart.
+    in property <[ConnectionStep]> temporary;
+    in property <[ConsoleChoice]> choices;
+    in property <int> attempt;
+    in property <int> retry-seconds;
+    in-out property <string> report;
+    callback choose(int);
+    /// Asks for the diagnostics report, answered through `show-report`.
+    callback diagnose();
+    public function show-report(text: string) {
+        root.report = text;
+    }
+}
+
+/// Page numbers. The gallery is only reachable with `--page gallery`.
+export global Pages {
+    out property <int> console: 0;
+    out property <int> shows: 1;
+    out property <int> about: 2;
+    out property <int> channels: 3;
+    out property <int> pads: 4;
+    out property <int> mixes: 5;
+    out property <int> settings: 6;
+    out property <int> recordings: 7;
+    out property <int> gallery: 100;
+}
+
+export global Ui {
+    /// Shows every parameter instead of the essential ones. Every page reads it; only the switch
+    /// of the navigation changes it.
+    in-out property <bool> advanced;
+    in-out property <int> page;
+    in-out property <Status> status: Status.searching;
+    /// Whether a console, real or simulated, answers.
+    out property <bool> live: root.status == Status.connected || root.status == Status.demo;
+    in-out property <bool> demo-notice: true;
+
+    /// Set by the window: the navigation shows icons only.
+    in-out property <bool> compact;
+    /// Set by the window: section names have their own column.
+    in-out property <bool> wide: true;
+
+    in-out property <string> toast-text;
+    in-out property <string> toast-action;
+    in-out property <ToastKind> toast-kind;
+    in-out property <int> toast-serial;
+
+    /// Fader position of 0 dB.
+    out property <float> unity: 0.709;
+    /// A fader position in decibels, such as "-6.0 dB", then without the unit.
+    pure callback level-text(float) -> string;
+    pure callback level-number(float) -> string;
+    /// The fader position for a typed gain; -1 when it is not one.
+    callback parse-level(string) -> float;
+
+    /// Invoked when the user flips the Simple/Advanced switch, so that it gets saved.
+    callback advanced-changed(bool);
+    /// Invoked by the button of a message shown with `notify-action`.
+    callback toast-activated();
+
+    public function set-advanced(on: bool) {
+        if on != root.advanced {
+            root.advanced = on;
+            root.advanced-changed(on);
+        }
+    }
+
+    /// Shows a short message at the bottom of the window. The latest one replaces the others.
+    public function notify(kind: ToastKind, text: string) {
+        root.toast-action = "";
+        root.toast-kind = kind;
+        root.toast-text = text;
+        root.toast-serial += 1;
+    }
+
+    public function notify-action(kind: ToastKind, text: string, action: string) {
+        root.notify(kind, text);
+        root.toast-action = action;
+    }
+}

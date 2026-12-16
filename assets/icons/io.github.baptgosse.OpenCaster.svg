@@ -1,13 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <rect x="4" y="4" width="120" height="120" rx="26" fill="#2a2150"/>
-  <g fill="#5b4da3">
-    <rect x="22" y="26" width="10" height="76" rx="5"/>
-    <rect x="45" y="26" width="10" height="76" rx="5"/>
-    <rect x="68" y="26" width="10" height="76" rx="5"/>
-    <rect x="91" y="26" width="10" height="76" rx="5"/>
-  </g>
-  <rect x="17" y="64" width="20" height="14" rx="5" fill="#d8c8ff"/>
-  <rect x="40" y="38" width="20" height="14" rx="5" fill="#ff8fb8"/>
-  <rect x="63" y="74" width="20" height="14" rx="5" fill="#8cc4ff"/>
-  <rect x="86" y="50" width="20" height="14" rx="5" fill="#d8c8ff"/>
+  <title>OpenCaster</title>
+  <path fill="#ff2e93" d="M20 8h88a12 12 0 0 1 12 12v20H8V20A12 12 0 0 1 20 8z"/>
+  <path fill="#343434" d="M8 40h112v56H8z"/>
+  <path fill="#2bd456" d="M8 96h56v24H20a12 12 0 0 1-12-12z"/>
+  <path fill="#ff3b30" d="M64 96h56v12a12 12 0 0 1-12 12H64z"/>
+  <path fill="#0c0c0c" d="M58 40h12v56H58z"/>
+  <rect width="96" height="32" x="16" y="52" fill="#fff" rx="5"/>
+  <path fill="#141414" d="M16 65h96v6H16z"/>
 </svg>

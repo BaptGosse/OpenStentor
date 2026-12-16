@@ -1,0 +1,271 @@
+import { Theme, Ui, Button, ButtonKind, IconButton, Icons, Checkbox, Page, PageHeader, ScrollArea, Section, Label, Legend, Note, Heading, Rule, EmptyState, ProgressBar, ToastKind } from "../components.slint";
+import { ShowEntry } from "../state.slint";
+
+export struct RestoreGroup {
+    category: int,
+    count: int,
+    lines: [string],
+}
+
+export struct RestoreFader {
+    label: string,
+    current: int,
+    target: int,
+}
+
+export struct RestoreSkipped {
+    what: string,
+    reason: string,
+}
+
+export global ShowRestore {
+    in-out property <bool> open;
+    in-out property <bool> can-apply;
+    in-out property <bool> pending;
+    in property <string> path;
+    in property <string> show-name;
+    in property <int> change-count;
+    in property <[RestoreGroup]> groups;
+    in property <string> show-firmware;
+    in property <string> console-firmware;
+    in property <int> redacted;
+    in property <[RestoreFader]> faders;
+    in property <[RestoreSkipped]> not-restorable;
+    in property <string> error;
+    in property <bool> verified;
+    callback compare(string, bool);
+    callback confirm(string);
+}
+
+component ShowRow inherits Rectangle {
+    in property <ShowEntry> entry;
+    in property <bool> can-act;
+    callback compare();
+    callback restore();
+    height: 52px;
+    accessible-role: list-item;
+    accessible-label: root.entry.name;
+    Rule {
+        y: 0px;
+    }
+
+    HorizontalLayout {
+        spacing: Theme.s3;
+        Label {
+            width: 200px;
+            text: root.entry.name;
+            font-weight: Theme.bold;
+            overflow: elide;
+        }
+
+        Label {
+            horizontal-stretch: 1;
+            text: root.entry.date;
+            color: Theme.legend-soft;
+            overflow: elide;
+        }
+
+        if Ui.advanced && root.entry.firmware != "": Label {
+            text: @tr("Firmware {}", root.entry.firmware);
+            color: Theme.legend-soft;
+        }
+        if !root.entry.redacted: Label {
+            text: @tr("Contains passwords");
+            color: Theme.orange;
+        }
+        VerticalLayout {
+            alignment: center;
+            HorizontalLayout {
+                spacing: Theme.s2;
+                Button {
+                    text: @tr("Compare");
+                    label: @tr("Compare with console");
+                    kind: ButtonKind.quiet;
+                    enabled: root.can-act;
+                    tip: @tr("See what differs from the console. Nothing is changed.");
+                    clicked => {
+                        root.compare();
+                    }
+                }
+
+                Button {
+                    text: @tr("Restore…");
+                    enabled: root.can-act;
+                    clicked => {
+                        root.restore();
+                    }
+                }
+            }
+        }
+    }
+}
+
+component Line inherits Note {
+    color: Theme.legend-soft;
+}
+
+component RestoreView inherits Page {
+    in property <bool> can-act;
+    PageHeader {
+        title: ShowRestore.can-apply ? @tr("Restore {}", ShowRestore.show-name) : @tr("{} and the console", ShowRestore.show-name);
+        if ShowRestore.can-apply && ShowRestore.change-count > 0 && ShowRestore.error == "": Button {
+            text: @tr("Restore {n} change" | "Restore {n} changes" % ShowRestore.change-count);
+            kind: ButtonKind.main;
+            enabled: root.can-act && !ShowRestore.pending;
+            clicked => {
+                ShowRestore.pending = true;
+                ShowRestore.confirm(ShowRestore.path);
+            }
+        }
+        Button {
+            text: @tr("Close");
+            clicked => {
+                ShowRestore.open = false;
+            }
+        }
+
+        Rectangle {
+            width: Theme.s4;
+        }
+    }
+
+    if ShowRestore.pending: ProgressBar {
+        indeterminate: true;
+        label: @tr("Restoring");
+    }
+    ScrollArea {
+        spacing: Theme.s4;
+        limit: Theme.content-width;
+        if !ShowRestore.pending && ShowRestore.verified: Heading {
+            text: ShowRestore.change-count == 0
+                ? @tr("Show restored. The console matches it.")
+                : @tr("Show restored, {n} setting still differs." | "Show restored, {n} settings still differ." % ShowRestore.change-count);
+            color: ShowRestore.change-count == 0 ? Theme.green : Theme.orange;
+            wrap: word-wrap;
+        }
+        if !ShowRestore.verified || ShowRestore.error != "": Note {
+            text: ShowRestore.error != "" ? ShowRestore.error
+                : ShowRestore.change-count == 0 ? @tr("The console already matches this show.")
+                : @tr("{n} setting differs from the console." | "{n} settings differ from the console." % ShowRestore.change-count);
+            color: ShowRestore.error != "" ? Theme.red-text : Theme.legend;
+        }
+        if ShowRestore.show-firmware != ShowRestore.console-firmware && ShowRestore.show-firmware != "" && ShowRestore.console-firmware != "": Note {
+            text: @tr("Saved on firmware {}, the console runs {}: some settings may not apply.", ShowRestore.show-firmware, ShowRestore.console-firmware);
+            color: Theme.orange;
+        }
+        if ShowRestore.faders.length > 0: Section {
+            title: @tr("Faders to move by hand");
+            content-spacing: 0px;
+            for fader in ShowRestore.faders: Note {
+                text: @tr("{}: move to {} %, now at {} %", fader.label, fader.target, fader.current);
+                color: Theme.legend;
+            }
+        }
+        for group in ShowRestore.groups: Section {
+            title: group.category == 0 ? @tr("Channels and inputs")
+                : group.category == 1 ? @tr("Processing")
+                : group.category == 2 ? @tr("Mixes and outputs")
+                : group.category == 3 ? @tr("Pads")
+                : group.category == 4 ? @tr("Screen and buttons")
+                : @tr("Other settings");
+            content-spacing: 2px;
+            for line in group.lines: Line {
+                text: line;
+            }
+        }
+        if ShowRestore.not-restorable.length > 0 || ShowRestore.error == "": Section {
+            title: @tr("Left as it is");
+            content-spacing: 2px;
+            Line {
+                text: ShowRestore.redacted > 0
+                    ? @tr("Network settings and passwords. {n} was removed from this show when it was saved." | "Network settings and passwords. {n} were removed from this show when it was saved." % ShowRestore.redacted)
+                    : @tr("Network settings and passwords.");
+            }
+
+            for item in ShowRestore.not-restorable: Line {
+                text: @tr("{}: {}", item.what, item.reason);
+            }
+        }
+    }
+}
+
+export component ShowsPage inherits Rectangle {
+    in property <[ShowEntry]> shows;
+    in property <bool> can-save;
+    in property <string> message;
+    in-out property <bool> include-credentials;
+    callback save-show(bool);
+    callback open-folder();
+
+    if ShowRestore.open: RestoreView {
+        width: 100%;
+        height: 100%;
+        can-act: root.can-save;
+    }
+    if !ShowRestore.open: Page {
+        width: 100%;
+        height: 100%;
+        PageHeader {
+            title: @tr("Shows");
+            IconButton {
+                icon: Icons.folder;
+                label: @tr("Open folder");
+                clicked => {
+                    root.open-folder();
+                }
+            }
+
+            Button {
+                text: @tr("Save show");
+                kind: ButtonKind.main;
+                icon: Icons.download;
+                enabled: root.can-save;
+                tip: @tr("Copies every setting of the console to a file on this computer.");
+                clicked => {
+                    root.save-show(root.include-credentials);
+                }
+            }
+
+            Rectangle {
+                width: Theme.s4;
+            }
+        }
+
+        if Ui.advanced || root.include-credentials: HorizontalLayout {
+            padding-right: Theme.s6;
+            spacing: Theme.s4;
+            Checkbox {
+                text: @tr("Keep Wi-Fi and account passwords in the file");
+                checked: root.include-credentials;
+                toggled(on) => {
+                    root.include-credentials = on;
+                }
+            }
+
+            if root.include-credentials: Legend {
+                horizontal-stretch: 1;
+                text: @tr("Anyone who has the file can read them.");
+                color: Theme.orange;
+                overflow: elide;
+            }
+        }
+        if root.shows.length == 0: EmptyState {
+            vertical-stretch: 1;
+            title: @tr("No show saved yet");
+            message: @tr("A show holds every setting of the console: channels, processing, mixes and pads. Save one before you change things, and restore it later.");
+        }
+        if root.shows.length > 0: ScrollArea {
+            limit: Theme.content-width;
+            for entry in root.shows: ShowRow {
+                entry: entry;
+                can-act: root.can-save;
+                compare => {
+                    ShowRestore.compare(entry.path, false);
+                }
+                restore => {
+                    ShowRestore.compare(entry.path, true);
+                }
+            }
+        }
+    }
+}

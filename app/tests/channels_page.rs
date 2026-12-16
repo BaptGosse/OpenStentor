@@ -244,7 +244,7 @@ fn processing_writes() {
     channels::apply(&ui, &tree);
     let page = ui.global::<ChannelsPage>();
     click(&ui, "Advanced mode", AccessibleRole::Button);
-    click(&ui, "Bypass processing", AccessibleRole::Checkbox);
+    click(&ui, "Voice processing", AccessibleRole::Checkbox);
     element(&ui, "Make-up gain", AccessibleRole::Slider).set_accessible_value("0.5");
     page.invoke_param_toggled(0, "eqOn".into(), false);
     page.invoke_param_moved(0, "masterDelaySeconds".into(), 0.25);

@@ -4,6 +4,7 @@ use std::rc::Rc;
 use i_slint_backend_testing::ElementHandle;
 use opencaster_app::pages::{EditFn, Editor, mixes as page};
 use opencaster_app::{AppWindow, MixesPage};
+use opencaster_device::level::{format_db, position_to_db};
 use opencaster_device::mixes::{self, OUTPUTS};
 use opencaster_protocol::{Change, Node, Value, apply};
 use slint::{ComponentHandle, Model};
@@ -105,6 +106,7 @@ fn mixes_page_reads_and_writes() {
     let sink = queue.clone();
     let editor: Editor = Rc::new(move |edit| sink.borrow_mut().push(edit));
     page::wire(&ui, editor);
+    opencaster_app::gui::wire_levels(&ui);
 
     let mut tree = console();
     page::apply(&ui, &tree);
@@ -130,7 +132,7 @@ fn mixes_page_reads_and_writes() {
     assert!(off.off && !off.audible);
 
     let cell = element(&ui, "Combo 2 to Headphones 2");
-    assert_eq!(cell.accessible_value().as_deref(), Some("50%"));
+    assert_eq!(cell.accessible_value().as_deref(), Some(format_db(position_to_db(0.5)).as_str()));
     cell.invoke_accessible_default_action();
     element(&ui, "Mix-minus on USB 2").invoke_accessible_default_action();
     element(&ui, "Monitor mute").invoke_accessible_default_action();

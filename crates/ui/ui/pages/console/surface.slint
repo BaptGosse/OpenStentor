@@ -1,0 +1,352 @@
+import { Hardware, Theme, Ui, Pages, Status, Icon, Icons } from "../../components.slint";
+import { Strip, Pad } from "../../state.slint";
+import { Print, Disc, Plate } from "parts.slint";
+import { HardwareStrip } from "strip.slint";
+import { Display } from "display.slint";
+import { PadPanel } from "pads.slint";
+import { RecordKey, HeadphoneKnob, Encoder } from "knobs.slint";
+import { MixesPage } from "../mixes.slint";
+import { ChannelsPage } from "../channels.slint";
+
+/// A combo jack of the rear panel, seen from above: latch, shell and grounding lug.
+component Combo inherits Rectangle {
+    in property <length> u;
+    width: 132 * root.u;
+    height: 20 * root.u;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 132;
+        viewbox-height: 20;
+        fill: @linear-gradient(180deg, #4e4e4e 0%, #2a2a2a 50%, #161616 100%);
+        commands: "M0 20 V16 L14 12 H104 L110 16 V20 Z";
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 132;
+        viewbox-height: 20;
+        fill: @linear-gradient(180deg, #747474 0%, #3a3a3a 35%, #1c1c1c 100%);
+        commands: "M16 15 L20 6 Q54 -2 92 5 L98 15 Z";
+    }
+
+    Rectangle {
+        x: 46 * root.u;
+        y: 5 * root.u;
+        width: 22 * root.u;
+        height: 8 * root.u;
+        border-radius: 2 * root.u;
+        background: #141414;
+        border-width: max(1px, 1 * root.u);
+        border-color: #5e5e5e;
+    }
+
+    Rectangle {
+        x: 106 * root.u;
+        y: 10 * root.u;
+        width: 20 * root.u;
+        height: 8 * root.u;
+        border-radius: 3 * root.u;
+        background: @linear-gradient(90deg, #8a8a8a 0%, #e6e6e6 45%, #6a6a6a 100%);
+    }
+}
+
+/// The body and its fixed parts, drawn back to front.
+component Chassis inherits Rectangle {
+    in property <length> u;
+    for x in [131, 295, 459, 623]: Combo {
+        u: root.u;
+        x: x * root.u;
+        y: 1 * root.u;
+    }
+
+    Rectangle {
+        x: 820 * root.u;
+        y: 15 * root.u;
+        width: 220 * root.u;
+        height: 6 * root.u;
+        background: #1a1a1a;
+    }
+
+    Path {
+        x: 1450 * root.u;
+        y: 4 * root.u;
+        width: 54 * root.u;
+        height: 18 * root.u;
+        viewbox-width: 54;
+        viewbox-height: 18;
+        fill: @linear-gradient(180deg, #ff6a60 0%, #e02a20 55%, #9c140e 100%);
+        commands: "M0 18 C4 7 14 2 27 1 C40 2 50 7 54 18 Z";
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 1626;
+        viewbox-height: 1443;
+        fill: @linear-gradient(180deg, #2b2b2b 0%, #1d1d1d 10%, #1a1a1a 92%, #0b0b0b 98%, #050505 100%);
+        commands: "M77 20 H1552 C1580 20 1594 34 1612 58 C1622 70 1626 80 1626 100 V1366 A77 77 0 0 1 1549 1443 H77 A77 77 0 0 1 0 1366 V100 C0 80 4 70 14 58 C32 34 48 20 77 20 Z";
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 1626;
+        viewbox-height: 1443;
+        fill: @linear-gradient(90deg, #1b1b1b 0%, #626262 3%, #868686 5%, #555555 9%, #4a4a4a 22%, #303030 55%, #272727 90%, #2d2d2d 94%, #5c5c5c 96.5%, #1c1c1c 100%);
+        commands: "M77 22 H1552 C1579 22 1592 35 1610 59 C1620 71 1624 80 1624 100 V150 H2 V100 C2 80 6 71 16 59 C34 35 48 22 77 22 Z";
+    }
+
+    Rectangle {
+        x: 8 * root.u;
+        y: 77 * root.u;
+        width: 1610 * root.u;
+        height: 1355 * root.u;
+        border-radius: 72 * root.u;
+        background: @linear-gradient(180deg, #353535 0%, #2c2c2c 8%, #313131 100%);
+        border-width: max(1px, 2 * root.u);
+        border-color: @linear-gradient(180deg, #202020 0%, #404040 6%, #3c3c3c 90%, #2a2a2a 100%);
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 1626;
+        viewbox-height: 1443;
+        fill: @linear-gradient(135deg, #212121 0%, #282828 40%, #323232 100%);
+        stroke: #131313;
+        stroke-width: max(1px, 2 * root.u);
+        commands: "M19 148 A59 59 0 0 1 78 89 H208 A30 30 0 0 1 238 119 V500 A32 32 0 0 0 270 532 H970 A32 32 0 0 0 1002 500 V119 A30 30 0 0 1 1032 89 H1548 A59 59 0 0 1 1607 148 V1364 A59 59 0 0 1 1548 1423 H78 A59 59 0 0 1 19 1364 Z";
+    }
+
+    Rectangle {
+        x: 247 * root.u;
+        y: 90 * root.u;
+        width: 746 * root.u;
+        height: 434 * root.u;
+        border-radius: 24 * root.u;
+        background: @linear-gradient(180deg, #333333 0%, #2b2b2b 9%, #232323 60%, #1a1a1a 94%, #121212 100%);
+        border-width: max(1px, 3 * root.u);
+        border-color: @linear-gradient(180deg, #4a4a4a 0%, #5a5a5a 20%, #3a3a3a 70%, #161616 100%);
+    }
+
+    Rectangle {
+        x: 262 * root.u;
+        y: 121 * root.u;
+        width: 714 * root.u;
+        height: 388 * root.u;
+        border-radius: 11 * root.u;
+        background: #000000;
+        border-width: max(1.5px, 5 * root.u);
+        border-color: @linear-gradient(180deg, #6a6a6a 0%, #444444 12%, #333333 80%, #1c1c1c 100%);
+    }
+
+    Rectangle {
+        x: 1007 * root.u;
+        y: 399 * root.u;
+        width: 94 * root.u;
+        height: max(1px, 3 * root.u);
+        background: Hardware.print;
+    }
+
+    for x[i] in [1096, 1234, 1372, 1509]: Print {
+        u: root.u;
+        x: (x - 30) * root.u;
+        y: 112 * root.u;
+        width: 60 * root.u;
+        height: 38 * root.u;
+        font-size: max(10px, 28 * root.u);
+        font-weight: Theme.bold;
+        text: i + 1;
+    }
+
+    Icon {
+        x: 1287 * root.u;
+        y: 115 * root.u;
+        glyph: Icons.headphones;
+        size: 32 * root.u;
+        tint: Hardware.print;
+    }
+}
+
+/// The console seen from above: 1626 units wide, 1443 high.
+export component ConsoleSurface inherits Rectangle {
+    in property <length> u;
+    in property <string> device-name;
+    in property <string> firmware;
+    in property <[Strip]> physical-strips;
+    in property <[Strip]> virtual-strips;
+    in property <[bool]> listening;
+    in property <[Pad]> pads;
+    in property <int> pad-bank;
+    in property <float> main-level;
+    in property <bool> recording;
+    in property <int> selected: -1;
+    callback channel-picked(int);
+    callback channel-opened(int);
+    callback level-changed(int, float);
+    callback mute-toggled(int);
+    callback listen-toggled(int);
+    callback pad-pressed(int);
+    callback pad-bank-previous();
+    callback pad-bank-next();
+    callback record-pressed();
+    property <int> turned: 0;
+    property <Strip> turned-strip: root.turned < root.virtual-strips.length ? root.virtual-strips[root.turned] : { };
+    width: 1626 * root.u;
+    height: 1443 * root.u;
+
+    Chassis {
+        u: root.u;
+        width: 100%;
+        height: 100%;
+    }
+
+    Text {
+        x: 28 * root.u;
+        y: 152 * root.u;
+        width: 200 * root.u;
+        height: 44 * root.u;
+        text: "OpenCaster";
+        color: Hardware.print;
+        font-size: 32 * root.u;
+        font-weight: Theme.bold;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    Disc {
+        cx: 128 * root.u;
+        cy: 225 * root.u;
+        radius: 15 * root.u;
+        background: Ui.status == Status.connected ? Theme.green : Ui.status == Status.demo ? #8a8a8a : Hardware.unlit;
+        border-width: max(1px, 1.5 * root.u);
+        border-color: #101010;
+    }
+
+    RecordKey {
+        u: root.u;
+        x: 72 * root.u;
+        y: 346 * root.u;
+        recording: root.recording;
+        pressed => {
+            root.record-pressed();
+        }
+    }
+
+    for x[i] in [1096, 1234, 1372, 1509]: HeadphoneKnob {
+        u: root.u;
+        x: (x - 70) * root.u;
+        y: 153 * root.u;
+        index: i;
+        ring: i < MixesPage.headphones.length ? MixesPage.headphones[i].colour : Hardware.unlit;
+    }
+
+    for strip[i] in root.physical-strips: HardwareStrip {
+        u: root.u;
+        x: (128 + i * 164) * root.u;
+        y: 562 * root.u;
+        index: i;
+        strip: strip;
+        selected: i == root.selected;
+        listening: i < root.listening.length ? root.listening[i] : false;
+        picked => {
+            root.channel-picked(i);
+        }
+        opened => {
+            root.channel-opened(i);
+        }
+        mute-toggled => {
+            root.mute-toggled(i);
+        }
+        listen-toggled => {
+            root.listen-toggled(i);
+        }
+    }
+
+    PadPanel {
+        u: root.u;
+        x: 1171 * root.u;
+        y: 535 * root.u;
+        pads: root.pads;
+        bank: root.pad-bank;
+        pad-pressed(i) => {
+            root.pad-pressed(i);
+        }
+        bank-previous => {
+            root.pad-bank-previous();
+        }
+        bank-next => {
+            root.pad-bank-next();
+        }
+    }
+
+    Text {
+        x: 1262 * root.u;
+        y: 340 * root.u;
+        width: 320 * root.u;
+        height: 50 * root.u;
+        text: Ui.status == Status.demo || root.device-name == "" ? @tr("Demo console") : root.device-name;
+        color: Hardware.print;
+        font-size: max(12px, 34 * root.u);
+        font-weight: Theme.bold;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    if root.firmware != "": Text {
+        x: 1262 * root.u;
+        y: 388 * root.u;
+        width: 320 * root.u;
+        height: 34 * root.u;
+        text: @tr("Firmware {}", root.firmware);
+        color: Hardware.print-soft;
+        font-size: max(11px, 22 * root.u);
+        vertical-alignment: center;
+    }
+    encoder := Encoder {
+        u: root.u;
+        x: 1097 * root.u;
+        y: 332 * root.u;
+        enabled: root.virtual-strips.length > 0;
+        value: root.turned-strip.level;
+        level: true;
+        has-default: true;
+        default-value: Ui.unity;
+        label: @tr("Encoder");
+        accessible-description: @tr("Moves channel {}", root.turned-strip.label);
+        moved(v) => {
+            root.level-changed(root.physical-strips.length + root.turned, v);
+        }
+    }
+
+    Display {
+        u: root.u;
+        x: 272 * root.u;
+        y: 131 * root.u;
+        physical-strips: root.physical-strips;
+        virtual-strips: root.virtual-strips;
+        pads: root.pads;
+        main-level: root.main-level;
+        turned: root.turned;
+        virtual-touched(i) => {
+            root.turned = i;
+        }
+        virtual-opened(i) => {
+            root.channel-opened(root.physical-strips.length + i);
+        }
+        level-changed(strip, level) => {
+            root.level-changed(strip, level);
+        }
+        mute-toggled(strip) => {
+            root.mute-toggled(strip);
+        }
+    }
+
+    if encoder.hovered || encoder.dragging: Plate {
+        x: encoder.x + encoder.width / 2 - self.width / 2;
+        y: encoder.y + encoder.height + 4px;
+        text: root.turned-strip.label + "  " + encoder.text;
+    }
+}

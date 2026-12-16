@@ -1,0 +1,170 @@
+import { Theme, Ui, Status, Connection, Button, ButtonKind, Icons, TextField, ProgressBar, Note, Heading, Legend, ListRow, Well, Rule, ToastKind } from "../components.slint";
+import { ConnectionStep, ConsoleChoice } from "../state.slint";
+
+/// A command to copy into a terminal.
+component CommandLine inherits HorizontalLayout {
+    in property <string> text;
+    in property <string> label: @tr("the command");
+    spacing: Theme.s2;
+    field := TextField {
+        text: root.text;
+        label: root.label;
+        read-only: true;
+    }
+
+    Button {
+        text: @tr("Copy");
+        label: @tr("Copy {}", root.label);
+        icon: Icons.copy;
+        clicked => {
+            field.copy-all();
+            Ui.notify(ToastKind.success, @tr("Copied"));
+        }
+    }
+}
+
+component Step inherits HorizontalLayout {
+    in property <string> number;
+    in property <ConnectionStep> step;
+    spacing: Theme.s3;
+    Text {
+        width: 20px;
+        text: root.number;
+        color: Theme.legend;
+        font-size: Theme.text-body;
+        font-weight: Theme.bold;
+    }
+
+    VerticalLayout {
+        spacing: Theme.s2;
+        horizontal-stretch: 1;
+        Note {
+            text: root.step.text;
+            color: Theme.legend;
+        }
+
+        if root.step.command != "": CommandLine {
+            text: root.step.command;
+        }
+    }
+}
+
+/// What to do for each state in which no console answers. The steps come from the connection
+/// itself, adapted to the system; without them, general advice is shown.
+export component ConnectionView inherits VerticalLayout {
+    in property <Status> status;
+    in property <string> title: Connection.title;
+    in property <string> reason: Connection.reason;
+    in property <[ConnectionStep]> steps: Connection.steps;
+    in property <[ConnectionStep]> temporary: Connection.temporary;
+    in property <[ConsoleChoice]> choices: Connection.choices;
+    in property <int> retry-seconds: Connection.retry-seconds;
+    in property <string> detail;
+    in property <string> kernel-parameter;
+    in property <string> kernel-command;
+    property <bool> waiting: root.status == Status.connecting || root.status == Status.resyncing;
+    property <string> report: Connection.report;
+    alignment: start;
+    spacing: Theme.s4;
+    changed report => {
+        if root.report != "" {
+            report-text.copy-all();
+            Ui.notify(ToastKind.success, @tr("Diagnostics copied, without serial number or password"));
+        }
+    }
+    Text {
+        text: root.title != "" && !root.waiting ? root.title
+            : root.status == Status.protection-needed ? @tr("Protect the console before connecting")
+            : root.status == Status.unsupported ? @tr("This system is not supported yet")
+            : root.status == Status.failed ? @tr("The console did not answer")
+            : root.status == Status.no-access ? @tr("OpenCaster is not allowed to open the console")
+            : root.status == Status.busy ? @tr("Another program is using the console")
+            : root.status == Status.choice-needed ? @tr("Which console do you want to use?")
+            : root.waiting ? @tr("Reading the console")
+            : @tr("Connect your RØDECaster Pro II");
+        color: Theme.legend;
+        font-size: Theme.text-title;
+        font-weight: Theme.bold;
+        wrap: word-wrap;
+    }
+
+    if root.reason != "": Note {
+        text: root.reason;
+        color: Theme.legend;
+    }
+    if root.waiting: ProgressBar {
+        indeterminate: true;
+        label: @tr("Reading the console");
+    }
+    if root.status == Status.searching: Note {
+        text: @tr("Plug it into this computer with a USB cable and switch it on. It opens here by itself.");
+    }
+    if root.status == Status.unsupported: Note {
+        text: @tr("OpenCaster reaches the console on Linux only for now. To look around without one, start it with --demo.");
+    }
+    if root.status == Status.failed && root.steps.length == 0: Note {
+        text: @tr("Unplug its USB cable, wait a few seconds and plug it back. If the screen of the console is frozen, restart the console.");
+    }
+    if root.status == Status.protection-needed: Note {
+        text: @tr("The console freezes when a program stops listening to it: faders and mutes no longer answer until it is restarted. A setting of the Linux kernel prevents this, so OpenCaster waits for it before talking to the console.");
+    }
+    if root.choices.length > 0: Well {
+        VerticalLayout {
+            for choice[i] in root.choices: ListRow {
+                text: choice.name;
+                detail: choice.detail;
+                clicked => {
+                    Connection.choose(i);
+                }
+            }
+        }
+    }
+    for step[i] in root.steps: Step {
+        number: i + 1;
+        step: step;
+    }
+    if root.status == Status.protection-needed && root.steps.length == 0: Step {
+        number: 1;
+        step: { text: @tr("Run this command in a terminal, or add {} to the kernel command line yourself.", root.kernel-parameter), command: root.kernel-command };
+    }
+    if root.status == Status.protection-needed && root.steps.length == 0: Step {
+        number: 2;
+        step: { text: @tr("Restart the computer. The console opens here by itself."), command: "" };
+    }
+    if root.temporary.length > 0: Heading {
+        text: @tr("To try it now, until the next restart");
+    }
+    for step in root.temporary: Step {
+        step: step;
+    }
+    if root.detail != "" && root.detail != root.title && root.detail != root.reason: Legend {
+        wrap: word-wrap;
+        text: @tr("Reported by the system: {}", root.detail);
+    }
+    if root.status != Status.searching && !root.waiting: HorizontalLayout {
+        padding-top: Theme.s2;
+        spacing: Theme.s4;
+        Button {
+            text: @tr("Copy diagnostics");
+            icon: Icons.copy;
+            clicked => {
+                Connection.report = "";
+                Connection.diagnose();
+            }
+        }
+
+        Legend {
+            horizontal-stretch: 1;
+            text: root.retry-seconds > 0 ? @tr("OpenCaster tries again every {n} second." | "OpenCaster tries again every {n} seconds." % root.retry-seconds) : "";
+        }
+    }
+    Rectangle {
+        height: 0px;
+        clip: true;
+        report-text := TextField {
+            enabled: false;
+            visible: false;
+            text: root.report;
+        }
+    }
+}

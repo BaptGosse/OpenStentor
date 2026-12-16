@@ -1,0 +1,111 @@
+import { Theme, Ui, Pages, Status } from "../components.slint";
+import { Strip, Pad } from "../state.slint";
+import { ConnectionView } from "../shell/connection.slint";
+import { ConsoleSurface } from "console/surface.slint";
+import { ChannelDetail } from "console/detail.slint";
+import { ChannelsPage } from "channels.slint";
+
+export component ConsolePage inherits HorizontalLayout {
+    in property <Status> status;
+    in property <string> status-detail;
+    in property <string> device-name;
+    in property <string> firmware;
+    in property <[Strip]> physical-strips;
+    in property <[Strip]> virtual-strips;
+    in property <[bool]> listening;
+    in property <[Pad]> pads;
+    in property <int> pad-bank;
+    in property <float> main-level;
+    in property <bool> recording;
+    in property <string> kernel-parameter;
+    in property <string> kernel-command;
+    callback level-changed(int, float);
+    callback mute-toggled(int);
+    callback listen-toggled(int);
+    callback pad-pressed(int);
+    callback pad-bank-previous();
+    callback pad-bank-next();
+    callback record-pressed();
+    property <bool> drawn: Ui.live || (root.status == Status.resyncing && root.physical-strips.length > 0);
+    property <int> physical: root.physical-strips.length;
+    property <int> shown: min(ChannelsPage.selected, root.physical + root.virtual-strips.length - 1);
+
+    stage := Rectangle {
+        horizontal-stretch: 1;
+        vertical-stretch: 1;
+        property <length> u: min((self.width - 2 * self.margin) / 1626, (self.height - 2 * self.margin) / 1443);
+        property <length> margin: min(24px, 0.025 * min(self.width, self.height));
+        if root.drawn: ConsoleSurface {
+            u: stage.u;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            device-name: root.device-name;
+            firmware: root.firmware;
+            physical-strips: root.physical-strips;
+            virtual-strips: root.virtual-strips;
+            listening: root.listening;
+            pads: root.pads;
+            pad-bank: root.pad-bank;
+            main-level: root.main-level;
+            recording: root.recording;
+            selected: root.shown;
+            channel-picked(i) => {
+                ChannelsPage.select(i);
+            }
+            channel-opened(i) => {
+                ChannelsPage.select(i);
+                Ui.page = Pages.channels;
+            }
+            level-changed(strip, level) => {
+                root.level-changed(strip, level);
+            }
+            mute-toggled(strip) => {
+                root.mute-toggled(strip);
+            }
+            listen-toggled(strip) => {
+                root.listen-toggled(strip);
+            }
+            pad-pressed(pad) => {
+                root.pad-pressed(pad);
+            }
+            pad-bank-previous => {
+                root.pad-bank-previous();
+            }
+            pad-bank-next => {
+                root.pad-bank-next();
+            }
+            record-pressed => {
+                root.record-pressed();
+            }
+        }
+        if root.drawn && !Ui.live: Rectangle {
+            background: Theme.scrim;
+            TouchArea { }
+        }
+        if !root.drawn: ConnectionView {
+            x: max(Theme.s8, (parent.width - self.width) / 2);
+            y: max(Theme.s8, (parent.height - self.preferred-height) * 0.38);
+            width: min(640px, parent.width - 64px);
+            status: root.status;
+            detail: root.status-detail;
+            kernel-parameter: root.kernel-parameter;
+            kernel-command: root.kernel-command;
+        }
+    }
+
+    if Ui.live && Ui.advanced && root.shown >= 0: ChannelDetail {
+        index: root.shown;
+        is-virtual: root.shown >= root.physical;
+        strip: root.shown < root.physical ? root.physical-strips[root.shown] : root.virtual-strips[root.shown - root.physical];
+        listening: root.shown < root.listening.length ? root.listening[root.shown] : false;
+        level-changed(level) => {
+            root.level-changed(root.shown, level);
+        }
+        mute-toggled => {
+            root.mute-toggled(root.shown);
+        }
+        listen-toggled => {
+            root.listen-toggled(root.shown);
+        }
+    }
+}

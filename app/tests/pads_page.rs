@@ -214,7 +214,7 @@ fn creating_and_clearing_ask_first() {
     assert!(sent(&backend).is_empty());
 
     click(&ui, "Create Sound pad");
-    click(&ui, "Confirm");
+    click(&ui, "Create pad");
     let writes = sent(&backend);
     assert_eq!(writes[0], Change::ChildAdded { path: vec![2], index: 2, node: Node::new("PAD") });
     assert!(writes.contains(&prop(&[2, 2], "padName", Value::String("Sound 3".into()))));
@@ -225,7 +225,7 @@ fn creating_and_clearing_ask_first() {
     click(&ui, "Clear pad");
     assert_eq!(page.get_confirm(), PadConfirm::Clear);
     assert!(sent(&backend).is_empty());
-    click(&ui, "Confirm");
+    click(&ui, "Clear pad 3 now");
     assert_eq!(
         sent(&backend),
         vec![

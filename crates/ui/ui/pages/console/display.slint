@@ -1,0 +1,281 @@
+import { Hardware, Theme, Ui, Icon, Icons, Glyph, Control, Touchable, FocusRing } from "../../components.slint";
+import { Strip, Pad } from "../../state.slint";
+import { Plate, Disc } from "parts.slint";
+import { RecordingsPage } from "../recordings.slint";
+import { MixesPage } from "../mixes.slint";
+
+/// One of the nine channels, standing: its colour rises out of its key, the white bar is its
+/// level, the thin line above the colour is its held peak.
+component ScreenChannel inherits Rectangle {
+    in property <length> u;
+    in property <Strip> strip;
+    in property <float> level: root.strip.level;
+    in property <bool> turned;
+    property <color> tint: root.strip.muted ? #6d6d6d : root.strip.has-colour ? root.strip.colour : #8a8a8a;
+    property <length> top: 34 * root.u;
+    property <length> run: 50 * root.u;
+    property <length> bar: max(2px, 7 * root.u);
+    width: 63.78 * root.u;
+    height: 128 * root.u;
+
+    Rectangle {
+        y: root.top;
+        height: parent.height - root.top;
+        border-radius: 5 * root.u;
+        background: #242424;
+        clip: true;
+        Rectangle {
+            y: root.run * (1 - root.strip.meter);
+            height: parent.height - self.y;
+            background: root.tint;
+        }
+
+        if root.strip.meter-hold > 0.02: Rectangle {
+            y: root.run * (1 - root.strip.meter-hold) - self.height;
+            height: max(1.5px, 2.5 * root.u);
+            background: root.tint.mix(#ffffff, 0.5);
+        }
+    }
+
+    Rectangle {
+        x: -1 * root.u;
+        y: root.top + (root.run - root.bar) * (1 - root.level);
+        width: parent.width + 2 * root.u;
+        height: root.bar;
+        border-radius: 2 * root.u;
+        background: Hardware.print;
+    }
+
+    Text {
+        y: root.top + root.run + 4 * root.u;
+        width: parent.width;
+        height: parent.height - self.y;
+        text: root.strip.label;
+        color: root.strip.muted ? Hardware.print : Theme.ink-on(root.tint);
+        font-size: max(13px, 32 * root.u);
+        font-weight: Theme.bold;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    if root.strip.muted: Rectangle {
+        y: 0px;
+        height: 30 * root.u;
+        border-radius: 5 * root.u;
+        background: Hardware.mute;
+        Icon {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            size: 26 * root.u;
+            weight: 2.4;
+            glyph: Icons.muted;
+            tint: Hardware.ink;
+        }
+    }
+
+    if root.turned: Rectangle {
+        x: -5 * root.u;
+        y: root.top - 5 * root.u;
+        width: parent.width + 10 * root.u;
+        height: parent.height - root.top + 10 * root.u;
+        border-radius: 9 * root.u;
+        border-width: max(1.5px, 3 * root.u);
+        border-color: Hardware.print;
+    }
+}
+
+/// A virtual channel has no fader on the body: its level is dragged here, and its mute is above it.
+component VirtualChannel inherits Rectangle {
+    in property <length> u;
+    in property <Strip> strip;
+    in property <bool> turned;
+    callback level-changed(float);
+    callback mute-toggled();
+    callback touched();
+    callback opened();
+    width: 63.78 * root.u;
+    height: 128 * root.u;
+    ContextMenuArea {
+        Menu {
+            MenuItem {
+                title: root.strip.muted ? @tr("Unmute") : @tr("Mute");
+                activated => {
+                    root.mute-toggled();
+                }
+            }
+
+            MenuItem {
+                title: @tr("Set up channel {}", root.strip.label);
+                activated => {
+                    root.opened();
+                }
+            }
+        }
+
+        ScreenChannel {
+            u: root.u;
+            strip: root.strip;
+            level: fader.shown;
+            turned: root.turned;
+        }
+        fader := Control {
+            x: 0px;
+            y: 34 * root.u;
+            width: parent.width;
+            height: parent.height - self.y;
+            vertical: true;
+            wheel: true;
+            key-step: 0.02;
+            travel: max(1px, 212 * root.u);
+            value: root.strip.level;
+            label: @tr("Fader {}", root.strip.label);
+            accessible-description: root.strip.name;
+            level: true;
+            has-default: true;
+            default-value: Ui.unity;
+            accessible-value-maximum: 100;
+            accessible-value-step: 1;
+            accessible-action-set-value(v) => {
+                self.put(v.to-float() / 100);
+            }
+            moved(v) => {
+                root.touched();
+                root.level-changed(v);
+            }
+            if fader.focused: FocusRing { }
+        }
+        mute := Touchable {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: 32 * root.u;
+            label: @tr("Mute {}", root.strip.label);
+            accessible-checkable: true;
+            accessible-checked: root.strip.muted;
+            clicked => {
+                root.mute-toggled();
+            }
+            if !root.strip.muted: Rectangle {
+                height: 30 * root.u;
+                border-radius: 5 * root.u;
+                background: Hardware.mute-off;
+                border-width: mute.hovered ? 1.5px : 0px;
+                border-color: Hardware.screen-text;
+            }
+        }
+        if fader.dragging || fader.hovered: Plate {
+            x: (parent.width - self.width) / 2;
+            y: 34 * root.u - self.height - 6 * root.u;
+            text: fader.text;
+        }
+    }
+}
+
+/// The picture of the touchscreen, in a composition of our own: the time and the state of the
+/// recorder, then the nine channels standing. It fills its glass, 694 by 368 units.
+export component Display inherits Rectangle {
+    in property <length> u;
+    in property <[Strip]> physical-strips;
+    in property <[Strip]> virtual-strips;
+    in property <[Pad]> pads;
+    in property <float> main-level;
+    in property <int> turned;
+    property <bool> paused: RecordingsPage.paused;
+    property <bool> on-air: RecordingsPage.recording && !RecordingsPage.paused;
+    callback level-changed(int, float);
+    callback mute-toggled(int);
+    callback virtual-touched(int);
+    callback virtual-opened(int);
+    width: 694 * root.u;
+    height: 368 * root.u;
+    background: #000000;
+    border-radius: 6 * root.u;
+    clip: true;
+
+    if root.paused || root.on-air: Rectangle {
+        y: 0px;
+        height: 120 * root.u;
+        background: root.paused ? #ff9f1a : #d8291d;
+    }
+
+    Text {
+        x: 18 * root.u;
+        y: 65 * root.u - self.height / 2;
+        width: 440 * root.u;
+        height: 160 * root.u;
+        text: RecordingsPage.elapsed;
+        color: root.paused ? Hardware.ink : root.on-air ? #ffffff : #b4b4b4;
+        font-size: (RecordingsPage.elapsed.character-count > 5 ? 106 : 136) * root.u;
+        font-weight: Theme.bold;
+        vertical-alignment: center;
+        wrap: no-wrap;
+    }
+
+    if !root.paused: Disc {
+        cx: 478 * root.u;
+        cy: 38 * root.u;
+        radius: 15 * root.u;
+        background: root.on-air ? #ffffff : #e2352a;
+    }
+
+    Text {
+        x: 504 * root.u;
+        y: 39 * root.u - self.height / 2;
+        width: 182 * root.u;
+        height: 44 * root.u;
+        text: root.paused ? @tr("Paused") : root.on-air ? @tr("Recording") : @tr("Ready");
+        color: root.paused ? Hardware.ink : #ffffff;
+        font-size: max(13px, 30 * root.u);
+        font-weight: Theme.bold;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    Text {
+        x: 504 * root.u;
+        y: 90 * root.u - self.height / 2;
+        width: 182 * root.u;
+        height: 40 * root.u;
+        text: RecordingsPage.remaining-short;
+        color: root.paused ? Hardware.ink : root.on-air ? #ffffff : #d0d0d0;
+        font-size: max(13px, 26 * root.u);
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    if MixesPage.monitor-muted: Icon {
+        x: 620 * root.u;
+        y: 148 * root.u;
+        glyph: Icons.muted;
+        size: 42 * root.u;
+        weight: 2.2;
+        tint: Hardware.mute;
+    }
+
+    for strip[i] in root.physical-strips: ScreenChannel {
+        u: root.u;
+        x: (24 + i * 72.78) * root.u;
+        y: 228 * root.u;
+        strip: strip;
+    }
+
+    for strip[i] in root.virtual-strips: VirtualChannel {
+        u: root.u;
+        x: (24 + (root.physical-strips.length + i) * 72.78) * root.u;
+        y: 228 * root.u;
+        strip: strip;
+        turned: i == root.turned;
+        touched => {
+            root.virtual-touched(i);
+        }
+        opened => {
+            root.virtual-opened(i);
+        }
+        level-changed(level) => {
+            root.level-changed(root.physical-strips.length + i, level);
+        }
+        mute-toggled => {
+            root.mute-toggled(root.physical-strips.length + i);
+        }
+    }
+}

@@ -1,0 +1,201 @@
+import { Theme, Ui, Pages, Status, Icon, Icons, Glyph, Touchable, IconButton, ButtonKind, Segmented, Lamp, Legend } from "../components.slint";
+import { Logo } from "../components/logo.slint";
+
+component NavItem inherits Touchable {
+    in property <string> text;
+    in property <Glyph> icon;
+    in property <int> page;
+    property <bool> here: Ui.page == root.page;
+    label: root.text;
+    tip: Ui.compact ? root.text : "";
+    accessible-item-selectable: true;
+    accessible-item-selected: root.here;
+    height: 34px;
+    border-radius: Theme.radius;
+    background: root.here ? Theme.key : transparent;
+    clicked => {
+        Ui.page = root.page;
+    }
+    Icon {
+        x: Ui.compact ? (parent.width - self.width) / 2 : 10px;
+        glyph: root.icon;
+        size: 18px;
+        tint: root.here || root.hovered ? Theme.legend : Theme.legend-soft;
+    }
+
+    if !Ui.compact: Text {
+        x: 39px;
+        width: parent.width - 44px;
+        height: 100%;
+        text: root.text;
+        color: root.here || root.hovered ? Theme.legend : Theme.legend-soft;
+        font-size: Theme.text-body;
+        font-weight: root.here ? Theme.bold : Theme.regular;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+component Gap inherits Rectangle {
+    height: Theme.s4;
+}
+
+/// Side panel: pages, then the Simple/Advanced switch and the state of the console.
+export component Navigation inherits Rectangle {
+    in property <string> device-name;
+    in property <string> firmware;
+    property <string> state: Ui.status == Status.connected ? root.device-name
+        : Ui.status == Status.demo ? @tr("Demo console")
+        : Ui.status == Status.connecting ? @tr("Connecting…")
+        : Ui.status == Status.resyncing ? @tr("Reconnecting…")
+        : Ui.status == Status.protection-needed ? @tr("Protection missing")
+        : Ui.status == Status.unsupported ? @tr("Not supported yet")
+        : Ui.status == Status.failed ? @tr("No answer")
+        : Ui.status == Status.no-access ? @tr("Access refused")
+        : Ui.status == Status.busy ? @tr("In use elsewhere")
+        : Ui.status == Status.choice-needed ? @tr("Choose a console")
+        : @tr("No console");
+    width: Ui.compact ? 72px : 184px;
+    background: Theme.cheek;
+    VerticalLayout {
+        padding: 9px;
+        padding-top: 14px;
+        padding-bottom: 12px;
+        spacing: 2px;
+        HorizontalLayout {
+            height: 42px;
+            padding-left: Ui.compact ? 13px : 5px;
+            padding-bottom: 14px;
+            spacing: 10px;
+            alignment: start;
+            Logo { }
+
+            if !Ui.compact: Text {
+                text: "OpenCaster";
+                color: Theme.legend;
+                font-size: Theme.text-section;
+                font-weight: Theme.bold;
+                vertical-alignment: center;
+            }
+        }
+
+        NavItem {
+            text: @tr("Console");
+            icon: Icons.console;
+            page: Pages.console;
+        }
+
+        NavItem {
+            text: @tr("Channels");
+            icon: Icons.channels;
+            page: Pages.channels;
+        }
+
+        NavItem {
+            text: @tr("Pads");
+            icon: Icons.pads;
+            page: Pages.pads;
+        }
+
+        NavItem {
+            text: @tr("Mixes");
+            icon: Icons.mixes;
+            page: Pages.mixes;
+        }
+
+        Gap { }
+
+        NavItem {
+            text: @tr("Recordings");
+            icon: Icons.recordings;
+            page: Pages.recordings;
+        }
+
+        NavItem {
+            text: @tr("Shows");
+            icon: Icons.shows;
+            page: Pages.shows;
+        }
+
+        Gap { }
+
+        NavItem {
+            text: @tr("Settings");
+            icon: Icons.settings;
+            page: Pages.settings;
+        }
+
+        NavItem {
+            text: @tr("About");
+            icon: Icons.about;
+            page: Pages.about;
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            min-height: Theme.s3;
+        }
+
+        if !Ui.compact: Segmented {
+            horizontal-stretch: 1;
+            label: @tr("Interface");
+            options: [@tr("Simple"), @tr("Advanced")];
+            item-labels: [@tr("Simple interface"), @tr("Advanced interface")];
+            current: Ui.advanced ? 1 : 0;
+            selected(i) => {
+                Ui.set-advanced(i == 1);
+            }
+        }
+        if Ui.compact: mode := Touchable {
+            height: 46px;
+            border-radius: Theme.radius;
+            background: Ui.advanced ? Theme.white-key : self.hovered ? Theme.key-hover : Theme.key;
+            label: @tr("Advanced interface");
+            tip: Ui.advanced ? @tr("Back to the simple interface") : @tr("Show every parameter");
+            accessible-checkable: true;
+            accessible-checked: Ui.advanced;
+            clicked => {
+                Ui.set-advanced(!Ui.advanced);
+            }
+            Icon {
+                y: 6px;
+                glyph: Icons.knob;
+                size: 18px;
+                tint: Ui.advanced ? Theme.ink : Theme.legend;
+            }
+
+            Text {
+                y: 25px;
+                text: Ui.advanced ? @tr("Advanced") : @tr("Simple");
+                color: Ui.advanced ? Theme.ink : Theme.legend;
+                font-size: 11px;
+            }
+        }
+        Touchable {
+            height: 44px;
+            label: root.state;
+            tip: Ui.compact ? root.state : "";
+            clicked => {
+                Ui.page = Pages.console;
+            }
+            Lamp {
+                x: Ui.compact ? (parent.width - 9px) / 2 : 10px;
+                y: 8px;
+                width: Ui.compact ? 9px : parent.width - 14px;
+                height: 18px;
+                text: Ui.compact ? "" : root.state;
+                lit: Ui.status != Status.searching && Ui.status != Status.unsupported;
+                lamp: Ui.status == Status.connected ? Theme.green
+                    : Ui.status == Status.connecting || Ui.status == Status.resyncing || Ui.status == Status.choice-needed ? Theme.orange
+                    : Ui.status == Status.demo ? Theme.legend-soft
+                    : Theme.red;
+            }
+
+            if Ui.advanced && !Ui.compact && root.firmware != "": Legend {
+                x: 27px;
+                y: 25px;
+                text: @tr("Firmware {}", root.firmware);
+            }
+        }
+    }
+}

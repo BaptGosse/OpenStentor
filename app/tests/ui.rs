@@ -15,6 +15,11 @@ fn click(ui: &AppWindow, label: &str) {
     element.unwrap_or_else(|| panic!("no element labelled {label}")).invoke_accessible_default_action();
 }
 
+fn decibels(position: f64) -> String {
+    use opencaster_device::level::{format_db, position_to_db};
+    format_db(position_to_db(position))
+}
+
 #[test]
 fn simulated_console_drives_the_window() {
     i_slint_backend_testing::init_no_event_loop();
@@ -40,7 +45,7 @@ fn simulated_console_drives_the_window() {
     assert_eq!(ui.get_virtual_strips().row_count(), 3);
     assert!(physical.row_data(1).expect("strip").muted);
     let fader = ElementHandle::find_by_accessible_label(&ui, "Fader 1").next().expect("fader 1");
-    assert_eq!(fader.accessible_value().as_deref(), Some("50%"));
+    assert_eq!(fader.accessible_value().as_deref(), Some(decibels(0.5).as_str()));
 
     backend.borrow_mut().transport_mut().change(Change::PropertyChanged {
         path: vec![0, 0],
@@ -51,7 +56,7 @@ fn simulated_console_drives_the_window() {
     bridge::apply(&ui, Update::State(backend.borrow().state()), &shows_dir);
     let level = physical.row_data(0).expect("strip").level;
     assert!((level - 1.0).abs() < f32::EPSILON, "rows are updated in place");
-    assert_eq!(fader.accessible_value().as_deref(), Some("100%"));
+    assert_eq!(fader.accessible_value().as_deref(), Some(decibels(1.0).as_str()));
 
     let weak = ui.as_weak();
     let dir_for_save = shows_dir.clone();
@@ -71,7 +76,7 @@ fn simulated_console_drives_the_window() {
     let entry = shows.row_data(0).expect("show");
     assert_eq!(entry.name, "Studio");
     assert!(entry.redacted);
-    assert!(ui.get_message().starts_with("Saved to "));
+    assert!(ui.get_message().starts_with("Show saved to "));
 
     click(&ui, "About");
     assert_eq!(ui.get_page(), 2);
@@ -137,4 +142,58 @@ fn strips_drive_the_console() {
         received[2],
         Change::PropertyChanged { path: vec![0, 6], name: "faderLevel".into(), value: Value::Int(32) }
     );
+}
+
+#[test]
+fn connection_states_explain_what_to_do() {
+    use opencaster_app::connection::ConnectionInfo;
+    use opencaster_app::{Connection, Pages, Ui};
+
+    i_slint_backend_testing::init_no_event_loop();
+    let dir = tempfile::tempdir().expect("temp dir");
+    let ui = AppWindow::new().expect("window");
+    gui::prepare(&ui, dir.path());
+    ui.set_page(ui.global::<Pages>().get_mixes());
+    let info = ConnectionInfo {
+        link: Link::NoAccess,
+        reason: None,
+        console: None,
+        choices: Vec::new(),
+        remedy: Some(opencaster_device::remedy::no_access()),
+        attempt: 1,
+        retry_in: Some(Duration::from_secs(3)),
+        protection: None,
+        dropped_commands: 0,
+    };
+    bridge::apply(&ui, Update::Link { link: Link::NoAccess, detail: String::new() }, dir.path());
+    bridge::apply(&ui, Update::Connection(info.clone()), dir.path());
+    assert_eq!(ui.get_status(), Status::NoAccess);
+    assert!(!ui.global::<Ui>().get_live());
+    let help = ui.global::<Connection>();
+    assert_eq!(help.get_steps().row_count(), 3);
+    assert!(help.get_steps().row_data(0).expect("step").command.contains("udev"));
+    click(&ui, "What to do");
+    assert_eq!(ui.get_page(), 0);
+    assert!(ElementHandle::find_by_accessible_label(&ui, "Copy the command").next().is_some());
+
+    let back = ConnectionInfo { link: Link::Connected, remedy: None, dropped_commands: 2, ..info };
+    bridge::apply(&ui, Update::Connection(back), dir.path());
+    assert!(ui.global::<Ui>().get_toast_text().starts_with("2 changes"));
+}
+
+#[test]
+fn the_interface_mode_is_kept() {
+    use opencaster_app::Ui;
+    use opencaster_app::prefs::{FILE, Preferences};
+
+    i_slint_backend_testing::init_no_event_loop();
+    let dir = tempfile::tempdir().expect("temp dir");
+    let path = dir.path().join(FILE);
+    Preferences { language: "fr".into(), ..Preferences::default() }.save(&path).expect("save");
+    let ui = AppWindow::new().expect("window");
+    gui::wire_preferences(&ui, path.clone(), false);
+    assert!(!ui.global::<Ui>().get_advanced());
+    ui.global::<Ui>().invoke_set_advanced(true);
+    let saved = Preferences::load(&path);
+    assert!(saved.advanced && saved.language == "fr");
 }

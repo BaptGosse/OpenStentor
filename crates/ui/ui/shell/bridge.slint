@@ -1,0 +1,162 @@
+import { Theme, Ui, Pages, Icon, Icons, Touchable, Meter, Legend } from "../components.slint";
+import { Strip } from "../state.slint";
+import { ChannelsPage, ChannelTab } from "../pages/channels.slint";
+import { RecordingsPage } from "../pages/recordings.slint";
+
+component BridgeChannel inherits Touchable {
+    in property <ChannelTab> channel;
+    in property <Strip> strip;
+    in property <bool> has-strip;
+    in property <string> shortcut;
+    in property <bool> selected;
+    callback mute-toggled();
+    property <color> tint: root.channel.has-colour ? root.channel.colour : Theme.key;
+    property <bool> named: root.width >= 84px;
+    label: "Channel " + root.channel.label;
+    accessible-role: AccessibleRole.tab;
+    accessible-item-selected: root.selected;
+    accessible-description: root.strip.muted ? @tr("{}, muted", root.channel.source) : root.channel.source;
+    tip: root.named ? "" : root.channel.source;
+    min-width: 66px;
+    horizontal-stretch: 1;
+    background: root.selected ? Theme.desk : root.hovered ? Theme.desk.with-alpha(0.5) : transparent;
+    Rectangle {
+        x: 7px;
+        y: 8px;
+        width: 26px;
+        height: 22px;
+        border-radius: Theme.radius;
+        background: root.tint;
+        Text {
+            text: root.channel.label;
+            color: Theme.ink-on(root.tint);
+            font-size: Theme.text-small;
+            font-weight: Theme.bold;
+        }
+    }
+
+    if root.named: Text {
+        x: 40px;
+        y: 8px;
+        width: parent.width - 44px;
+        height: 22px;
+        text: root.channel.source;
+        color: root.selected || root.hovered ? Theme.legend : Theme.legend-soft;
+        font-size: Theme.text-small;
+        font-weight: root.selected ? Theme.bold : Theme.regular;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Meter {
+        x: 7px;
+        y: 44px;
+        width: parent.width - (root.has-strip ? 46px : 14px);
+        height: 6px;
+        horizontal: true;
+        thickness: 6px;
+        level: root.strip.meter;
+        hold: root.strip.meter-hold;
+        clipping: root.strip.meter-clip;
+        muted: root.strip.muted;
+    }
+
+    if root.has-strip: mute := Touchable {
+        x: parent.width - self.width - 5px;
+        y: 34px;
+        width: 30px;
+        height: 26px;
+        border-radius: Theme.radius;
+        background: root.strip.muted ? Theme.red-key : mute.hovered ? Theme.key : transparent;
+        label: @tr("Mute channel {}", root.channel.label);
+        tip: root.strip.muted ? @tr("Unmute channel {} ({})", root.channel.label, root.shortcut) : @tr("Mute channel {} ({})", root.channel.label, root.shortcut);
+        accessible-checkable: true;
+        accessible-checked: root.strip.muted;
+        clicked => {
+            root.mute-toggled();
+        }
+        Icon {
+            size: 17px;
+            glyph: Icons.muted;
+            tint: root.strip.muted ? Theme.on-red : mute.hovered ? Theme.legend : Theme.legend-faint;
+        }
+    }
+}
+
+/// The channels and the recorder, above every page but the console itself: their levels are
+/// always visible, and mute and record are always one press away.
+export component Bridge inherits Rectangle {
+    in property <[Strip]> physical-strips;
+    in property <[Strip]> virtual-strips;
+    callback mute-toggled(int);
+    height: 64px;
+    vertical-stretch: 0;
+    background: Theme.cheek;
+    HorizontalLayout {
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            accessible-role: tab-list;
+            for channel[i] in ChannelsPage.tabs: BridgeChannel {
+                property <int> virtual-index: i - root.physical-strips.length;
+                channel: channel;
+                shortcut: "F" + (i + 1);
+                has-strip: i < root.physical-strips.length + root.virtual-strips.length;
+                strip: i < root.physical-strips.length ? root.physical-strips[i]
+                    : self.virtual-index < root.virtual-strips.length ? root.virtual-strips[self.virtual-index]
+                    : { };
+                selected: Ui.page == Pages.channels && i == ChannelsPage.selected;
+                clicked => {
+                    ChannelsPage.select(i);
+                    Ui.page = Pages.channels;
+                }
+                mute-toggled => {
+                    root.mute-toggled(i);
+                }
+            }
+        }
+
+        Rectangle {
+            width: 122px;
+            Touchable {
+                x: 8px;
+                width: 34px;
+                height: 34px;
+                border-radius: 17px;
+                ring-radius: 17px;
+                background: Theme.well;
+                enabled: RecordingsPage.can-record;
+                label: RecordingsPage.paused ? @tr("Resume the recording") : RecordingsPage.recording ? @tr("Pause the recording") : @tr("Record now");
+                tip: RecordingsPage.can-record ? self.label : @tr("Nowhere to record: insert a card or a drive in the console");
+                clicked => {
+                    RecordingsPage.record-pressed();
+                }
+                Rectangle {
+                    width: 26px;
+                    height: 26px;
+                    border-radius: 13px;
+                    background: !RecordingsPage.can-record ? Theme.key : !RecordingsPage.recording ? Theme.red-key : RecordingsPage.paused ? Theme.orange : Theme.red;
+                    Icon {
+                        size: 13px;
+                        glyph: RecordingsPage.recording && !RecordingsPage.paused ? Icons.pause : Icons.record;
+                        tint: RecordingsPage.recording ? Theme.ink : Theme.on-red;
+                    }
+                }
+            }
+
+            Touchable {
+                x: 48px;
+                width: parent.width - 52px;
+                label: @tr("Recordings, {}", RecordingsPage.elapsed);
+                clicked => {
+                    Ui.page = Pages.recordings;
+                }
+                Text {
+                    x: 0px;
+                    text: RecordingsPage.elapsed;
+                    color: RecordingsPage.recording || parent.hovered ? Theme.legend : Theme.legend-faint;
+                    font-size: Theme.text-section;
+                    font-weight: Theme.bold;
+                }
+            }
+        }
+    }
+}

@@ -506,12 +506,20 @@ fn param_get(snap: &Snapshot, name: &str) -> Result<Json, ApiError> {
         let found =
             banks.into_iter().find(|x| x.index == bank).and_then(|x| x.slots.get(slot).cloned().flatten());
         Ok(match found {
-            Some(p) => {
-                crate::view::PadState { label: p.name, colour: None, assigned: true, active: p.active }
-            }
-            None => {
-                crate::view::PadState { label: String::new(), colour: None, assigned: false, active: false }
-            }
+            Some(p) => crate::view::PadState {
+                label: p.name,
+                colour: None,
+                assigned: true,
+                active: p.active,
+                progress: p.progress as f32,
+            },
+            None => crate::view::PadState {
+                label: String::new(),
+                colour: None,
+                assigned: false,
+                active: false,
+                progress: 0.0,
+            },
         })
     };
     Ok(match parse_param(name)? {
@@ -610,6 +618,9 @@ mod tests {
 
     fn snap_with_strips() -> Snapshot {
         let strip = |label: &str, is_virtual: bool| StripState {
+            name: String::new(),
+            mic: false,
+            detached: false,
             label: label.into(),
             colour: None,
             level: 0.5,

@@ -1,0 +1,53 @@
+/// The OpenCaster mark: a channel strip seen from above. Same drawing as
+/// assets/icons/io.github.baptgosse.OpenCaster.svg.
+export component Logo inherits Rectangle {
+    in property <length> size: 28px;
+    property <length> u: self.size / 112;
+    width: self.size;
+    height: self.size;
+    border-radius: 12 * self.u;
+    background: #343434;
+    clip: true;
+    Rectangle {
+        y: 0px;
+        height: 32 * root.u;
+        background: #ff2e93;
+    }
+
+    Rectangle {
+        x: 0px;
+        y: 88 * root.u;
+        width: 50%;
+        height: 24 * root.u;
+        background: #2bd456;
+    }
+
+    Rectangle {
+        x: 56 * root.u;
+        y: 88 * root.u;
+        width: 50%;
+        height: 24 * root.u;
+        background: #ff3b30;
+    }
+
+    Rectangle {
+        x: 50 * root.u;
+        y: 32 * root.u;
+        width: 12 * root.u;
+        height: 56 * root.u;
+        background: #0c0c0c;
+    }
+
+    Rectangle {
+        x: 8 * root.u;
+        y: 44 * root.u;
+        width: 96 * root.u;
+        height: 32 * root.u;
+        border-radius: 5 * root.u;
+        background: #ffffff;
+        Rectangle {
+            height: 6 * root.u;
+            background: #141414;
+        }
+    }
+}

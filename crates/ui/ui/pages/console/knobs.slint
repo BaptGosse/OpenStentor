@@ -1,0 +1,232 @@
+import { Hardware, Theme, Ui, Pages, Control, FocusRing, Tip, Arc } from "../../components.slint";
+import { Disc, Plate } from "parts.slint";
+import { RecordingsPage } from "../recordings.slint";
+
+/// The round record key. Pressed and released like the real one, so that a long press stops.
+export component RecordKey inherits Rectangle {
+    in property <length> u;
+    in property <bool> recording;
+    callback pressed();
+    property <bool> paused: root.recording && RecordingsPage.paused;
+    property <bool> down: touch.pressed || scope.held;
+    property <float> beat: root.recording && !root.paused && !Theme.reduced-motion ? 0.75 + 0.25 * cos(animation-tick() / 1ms * 0.18deg) : 1;
+    property <color> lamp: root.paused ? Hardware.rec-paused : root.recording ? Hardware.rec : touch.has-hover ? Hardware.rec-off.brighter(0.35) : Hardware.rec-off;
+    width: 112 * root.u;
+    height: 112 * root.u;
+    border-radius: 56 * root.u;
+    background: @linear-gradient(180deg, #050505 0%, #0d0d0d 60%, #3c3c3c 100%);
+    border-width: max(1px, 1.5 * root.u);
+    border-color: #3a3a3a;
+    accessible-role: button;
+    accessible-label: @tr("Record");
+    accessible-description: root.paused ? @tr("Paused") : root.recording ? @tr("Recording") : @tr("Stopped");
+    accessible-checkable: true;
+    accessible-checked: root.recording;
+    accessible-action-default => {
+        root.pressed();
+    }
+    ContextMenuArea {
+        Menu {
+            MenuItem {
+                title: !root.recording ? @tr("Start recording") : root.paused ? @tr("Resume") : @tr("Pause");
+                activated => {
+                    root.pressed();
+                }
+            }
+
+            MenuItem {
+                title: @tr("Stop");
+                enabled: root.recording;
+                activated => {
+                    RecordingsPage.stop-pressed();
+                }
+            }
+
+            MenuItem {
+                title: @tr("Drop a marker");
+                enabled: root.recording;
+                activated => {
+                    RecordingsPage.marker-pressed();
+                }
+            }
+
+            MenuSeparator { }
+
+            MenuItem {
+                title: @tr("Show recordings");
+                activated => {
+                    Ui.page = Pages.recordings;
+                }
+            }
+        }
+
+        scope := FocusScope {
+            property <bool> held;
+            focus-on-click: false;
+            key-pressed(event) => {
+                if event.text == " " || event.text == Key.Return {
+                    if !self.held {
+                        self.held = true;
+                        RecordingsPage.record-held(true);
+                    }
+                    return accept;
+                }
+                reject
+            }
+            key-released(event) => {
+                if self.held {
+                    self.held = false;
+                    RecordingsPage.record-held(false);
+                    return accept;
+                }
+                reject
+            }
+            focus-lost => {
+                if self.held {
+                    self.held = false;
+                    RecordingsPage.record-held(false);
+                }
+            }
+        }
+
+        touch := TouchArea {
+            mouse-cursor: pointer;
+            changed pressed => {
+                RecordingsPage.record-held(self.pressed);
+            }
+        }
+
+        Disc {
+            cx: 56 * root.u;
+            cy: 56 * root.u;
+            radius: (root.down ? 49 : 50) * root.u;
+            opacity: root.beat;
+            background: @radial-gradient(circle, root.lamp.brighter(0.2) 50%, root.lamp 78%, root.lamp.darker(0.15) 100%);
+        }
+
+        Disc {
+            cx: 56 * root.u;
+            cy: 56 * root.u;
+            radius: 27 * root.u;
+            background: #070707;
+            Text {
+                text: "REC";
+                color: root.recording ? root.lamp : Hardware.rec;
+                font-size: 20 * root.u;
+                font-weight: Theme.bold;
+            }
+        }
+    }
+
+    if scope.has-focus: FocusRing {
+        radius: 56 * root.u;
+    }
+}
+
+component Marks inherits Rectangle {
+    in property <length> u;
+    for k in 6: Path {
+        property <angle> a: 60deg * k;
+        width: 100%;
+        height: 100%;
+        viewbox-width: 140;
+        viewbox-height: 140;
+        stroke: Hardware.print;
+        stroke-width: max(1px, 4 * root.u);
+        stroke-line-cap: round;
+        MoveTo {
+            x: 70 + 57 * cos(a);
+            y: 70 + 57 * sin(a);
+        }
+
+        LineTo {
+            x: 70 + 65 * cos(a);
+            y: 70 + 65 * sin(a);
+        }
+    }
+}
+
+/// A headphone knob. The console does not report its volume: the pointer is only drawn.
+export component HeadphoneKnob inherits Rectangle {
+    in property <length> u;
+    in property <int> index;
+    in property <color> ring;
+    width: 140 * root.u;
+    height: 140 * root.u;
+    accessible-role: image;
+    accessible-label: @tr("Headphones {}", root.index + 1);
+    accessible-description: @tr("Turned on the console only, which does not report the volume.");
+    Marks {
+        u: root.u;
+    }
+
+    Disc {
+        cx: 70 * root.u;
+        cy: 70 * root.u;
+        radius: 49 * root.u;
+        background: @radial-gradient(circle, root.ring.darker(0.25) 80%, root.ring.brighter(0.08) 90%, root.ring.darker(0.12) 100%);
+    }
+
+    Disc {
+        cx: 70 * root.u;
+        cy: 70 * root.u;
+        radius: 39 * root.u;
+        background: @linear-gradient(120deg, #1b1b1b 0%, #2c2c2c 55%, #383838 100%);
+        Disc {
+            cx: 39 * root.u;
+            cy: 39 * root.u;
+            radius: 26 * root.u;
+            background: @linear-gradient(100deg, #343434 0%, #202020 60%, #171717 100%);
+        }
+
+        Rectangle {
+            y: 7 * root.u;
+            width: max(1.5px, 4.5 * root.u);
+            height: 19 * root.u;
+            border-radius: self.width / 2;
+            background: Hardware.print;
+        }
+    }
+
+    Tooltip {
+        Tip {
+            text: @tr("Headphones {}: turned on the console only, which does not report the volume.", root.index + 1);
+        }
+    }
+}
+
+/// The rotary encoder. It moves the virtual fader touched last, with the wheel or by dragging.
+export component Encoder inherits Control {
+    in property <length> u;
+    width: 136 * root.u;
+    height: 136 * root.u;
+    vertical: true;
+    wheel: true;
+    travel: 260 * root.u;
+    key-step: 0.02;
+    Disc {
+        cx: 68 * root.u;
+        cy: 68 * root.u;
+        radius: 67 * root.u;
+        background: root.enabled ? #f6f6f6 : Hardware.unlit;
+    }
+
+    Disc {
+        cx: 68 * root.u;
+        cy: 68 * root.u;
+        radius: 54 * root.u;
+        background: @linear-gradient(120deg, #151515 0%, #262626 50%, #343434 100%);
+        border-width: max(1px, 2 * root.u);
+        border-color: #0a0a0a;
+        Disc {
+            cx: 54 * root.u;
+            cy: 54 * root.u;
+            radius: 33 * root.u;
+            background: @linear-gradient(100deg, #2e2e2e 0%, #1d1d1d 70%, #181818 100%);
+        }
+    }
+
+    if root.focused: FocusRing {
+        radius: 68 * root.u;
+    }
+}

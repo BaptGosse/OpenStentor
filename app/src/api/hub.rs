@@ -322,6 +322,9 @@ mod tests {
     fn state(muted: bool, level: f32) -> ConsoleState {
         ConsoleState {
             strips: vec![StripState {
+                name: String::new(),
+                mic: false,
+                detached: false,
                 label: "1".into(),
                 colour: None,
                 level,
