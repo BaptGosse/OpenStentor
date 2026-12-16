@@ -1,0 +1,14 @@
+{
+	"scenarios": [
+		{ "name": "Console page", "args": ["--demo", "--page", "console"], "screenshot": "console" },
+		{ "name": "Channels page", "args": ["--demo", "--page", "channels"], "screenshot": "channels" },
+		{ "name": "Pads page", "args": ["--demo", "--page", "pads"], "screenshot": "pads" },
+		{ "name": "Mixes page", "args": ["--demo", "--page", "mixes"], "screenshot": "mixes" },
+		{ "name": "Recordings page", "args": ["--demo", "--page", "recordings"], "screenshot": "recordings" },
+		{ "name": "Shows page", "args": ["--demo", "--page", "shows"], "screenshot": "shows" },
+		{ "name": "Settings page", "args": ["--demo", "--page", "settings"], "screenshot": "settings" },
+		{ "name": "Console status", "args": ["info", "--demo"], "stdout": "1\\.7\\.7" },
+		{ "name": "Recording list", "args": ["recordings", "--demo"], "stdout": "\\S" },
+		{ "name": "Unknown page is refused", "args": ["--demo", "--page", "nowhere"], "exitCode": "failure" }
+	]
+}

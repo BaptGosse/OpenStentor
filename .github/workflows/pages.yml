@@ -1,0 +1,123 @@
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - site/**
+      - docs/**
+      - assets/**
+      - crates/ui/**
+      - app/**
+      - README.md
+      - CONTRIBUTING.md
+      - .github/workflows/pages.yml
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the site
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ hashFiles('site/bun.lock') }}
+      - run: bun install --frozen-lockfile
+        working-directory: site
+
+      # Screenshots: the ones of these exact sources, else new ones, else the last good ones.
+      - id: screenshots
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: site/static/screenshots
+          key: screenshots-${{ hashFiles('app/**', 'crates/**', 'Cargo.toml', 'Cargo.lock', 'site/campaign/**') }}
+          restore-keys: screenshots-
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        if: steps.screenshots.outputs.cache-hit != 'true'
+        continue-on-error: true
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: steps.screenshots.outputs.cache-hit != 'true'
+        continue-on-error: true
+      - id: capture
+        name: Take the screenshots
+        if: steps.screenshots.outputs.cache-hit != 'true'
+        continue-on-error: true
+        timeout-minutes: 30
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 xvfb xauth
+          cargo build -p opencaster --locked
+          cd site
+          xvfb-run -a bun run campaign:e2e --screenshots-only yes --binary ../target/debug/opencaster --out "$RUNNER_TEMP/screenshots"
+          mkdir -p static/screenshots
+          cp "$RUNNER_TEMP"/screenshots/*.png static/screenshots/
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.capture.outcome == 'success'
+        with:
+          path: site/static/screenshots
+          key: ${{ steps.screenshots.outputs.cache-primary-key }}
+      - name: Fall back to the published screenshots
+        if: steps.capture.outcome == 'failure'
+        working-directory: site
+        run: |
+          echo "::warning::The application could not be captured: the site keeps its last screenshots."
+          mkdir -p static/screenshots
+          site=$(bun -e 'console.log((await import("./src/lib/config.ts")).SITE_URL)')
+          for name in $(jq -r '.scenarios[].screenshot // empty' campaign/scenarios.json); do
+            file="static/screenshots/$name.png"
+            if [ ! -f "$file" ]; then
+              curl -fsSL --output "$file" "$site/screenshots/$name.png" || echo "No published $name screenshot"
+            fi
+          done
+
+      - name: Read the test campaigns
+        run: |
+          if git ls-remote --exit-code --heads origin test-results > /dev/null; then
+            git fetch --depth=1 origin test-results
+            git worktree add --detach site/data FETCH_HEAD
+            if [ -d site/data/evidence ]; then
+              mkdir -p site/static/evidence
+              cp -r site/data/evidence/. site/static/evidence/
+            fi
+          fi
+      - run: bun run build
+        working-directory: site
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site/build
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
