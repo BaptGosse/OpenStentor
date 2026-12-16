@@ -1,17 +1,17 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/opencaster-horizontal-dark-background.svg">
-    <img src="assets/logo/opencaster-horizontal-light-background.svg" alt="OpenCaster" width="460">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/openstentor-horizontal-dark-background.svg">
+    <img src="assets/logo/openstentor-horizontal-light-background.svg" alt="OpenStentor" width="460">
   </picture>
 </p>
 
 An open-source, native desktop companion for the RØDECaster Pro II. Linux first, macOS and
 Windows planned.
 
-> OpenCaster is an independent project. It is not affiliated with, endorsed by or supported by
+> OpenStentor is an independent project. It is not affiliated with, endorsed by or supported by
 > RØDE Microphones. RØDE and RØDECaster are trademarks of their respective owner.
 
-**Status: early development.** Today OpenCaster can:
+**Status: early development.** Today OpenStentor can:
 
 - show the console live: fader positions, source colours and mutes, physical and virtual faders;
 - save the complete console state (a "show") to a file on your computer, with Wi-Fi, network and
@@ -27,7 +27,7 @@ updates to be read. If the program then closes the control interface and nothing
 anymore, the console waits forever: faders and mute buttons stop responding until it is
 restarted. The kernel quirk `HID_QUIRK_ALWAYS_POLL` keeps the interface drained at all times.
 
-OpenCaster refuses to open the console until the quirk is active. Add this kernel parameter and
+OpenStentor refuses to open the console until the quirk is active. Add this kernel parameter and
 restart your computer:
 
 ```
@@ -74,11 +74,11 @@ Shows are saved in `~/.local/share/opencaster/shows` on Linux (`OPENCASTER_SHOWS
 
 ## Sound files on pads
 
-In the Pads page, a sound pad (or an empty slot) has an **Assign sound file…** button. OpenCaster
+In the Pads page, a sound pad (or an empty slot) has an **Assign sound file…** button. OpenStentor
 puts the console in transfer mode, waits for its storage to appear as a USB drive (mounting it with
 `udisksctl` if the desktop did not), copies the file into the pad's folder, unmounts the drive and
 takes the console out of transfer mode. The console's own controls are paused meanwhile; it is
-always taken out of transfer mode, also after an error, a cancel or when OpenCaster closes.
+always taken out of transfer mode, also after an error, a cancel or when OpenStentor closes.
 
 - Files that are not already 48 kHz 24-bit stereo WAV are converted with `ffmpeg`
   (Fedora: `sudo dnf install ffmpeg-free`, Debian and Ubuntu: `sudo apt install ffmpeg`).
@@ -147,3 +147,13 @@ Free software under the [Mozilla Public License 2.0](LICENSE). The name and the 
 
 The interface is made with [Slint](https://slint.dev), used under the Slint Royalty-free Desktop,
 Mobile, and Web Applications License; the attribution is shown on the About page.
+
+## The name
+
+<img src="assets/logo/openstentor-voice.svg" alt="" width="100%">
+
+In the Iliad, Stentor is the herald whose voice is as loud as that of fifty men. A console gives
+people a voice and carries it far; this one is open to everybody.
+
+The project was called OpenCaster until December 2026. The command, the packages and the folders
+still carry that name in the code and change with the next version.
