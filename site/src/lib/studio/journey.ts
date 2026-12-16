@@ -1,14 +1,13 @@
 import { COLOURS } from './colours.ts';
 import { KNOBS } from './model.ts';
-import { narrowKeys, type Key, type Layout, type Size } from './narrow.ts';
+import { narrowKeys, REACH, type Key, type Layout, type Size } from './narrow.ts';
 import { SCENES, type Scene } from './scenes.ts';
+import { squareKeys } from './square.ts';
 import { STILL, type Shot } from './shot.ts';
 import type { Act } from './stage.ts';
 
 /** How far down the window the console waits, at the opening. */
 export const EDGE = 0.91;
-/** Longest bars of the ring, in radii. */
-const REACH = 1.45;
 
 /** The moments of the last scene, from 0 to 1 of the time it stays in place: the volume goes up, then everything is there, then it leaves. */
 export const END = { knob: [0, 0.09], turn: [0.1, 0.38], mark: [0.39, 0.48], title: [0.45, 0.53], rest: [0.51, 0.57], keys: [0.58, 0.7], held: 0.9 } as const;
@@ -107,8 +106,8 @@ function keys({ w, h }: Size, { ring, rooms, edge = EDGE, unit }: Layout): Recor
 
 const LOGARITHMIC = new Set<keyof Shot>(['zoom', 'ringRadius', 'ringAround']);
 
-/** How much of the narrow film a window gets: all of it when it is upright, none when it is wide. */
-export const narrowness = ({ w, h }: Size, { beside }: Layout) => (beside ? 1 : 1 - smooth(1, 1.3, w / h));
+/** How far a window is from a wide one, from 0 to 1. An upright one has a film of its own. */
+export const narrowness = ({ w, h }: Size, { upright }: Layout) => (upright ? 1 : 1 - smooth(1, 1.3, w / h));
 
 /** A path through every key that never overshoots, and stays smooth from one key to the next. */
 class Path {
@@ -157,7 +156,7 @@ export class Journey {
 
 	constructor(size: Size, layout: Layout = { rooms: {} }) {
 		this.#narrow = narrowness(size, layout);
-		this.#paths = [this.#narrow < 1 && keys(size, layout), this.#narrow > 0 && narrowKeys(size, layout)].filter((scenes) => !!scenes).map((scenes) => new Path(scenes));
+		this.#paths = [this.#narrow < 1 && keys(size, layout), this.#narrow > 0 && (layout.upright ? narrowKeys : squareKeys)(size, layout)].filter((scenes) => !!scenes).map((scenes) => new Path(scenes));
 	}
 
 	at(position: number): Shot {

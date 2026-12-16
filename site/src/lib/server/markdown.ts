@@ -45,8 +45,8 @@ function slugger(): (text: string) => string {
 	};
 }
 
-/** Renders a document of the repository. `link` rewrites the relative links. */
-export function render(source: string, link: (href: string) => string): Rendered {
+/** Renders a document of the repository. `link` rewrites the relative links; a link it gives no address to is shown as its words. */
+export function render(source: string, link: (href: string) => string | null): Rendered {
 	const slug = slugger();
 	const headings: Heading[] = [];
 	const marked = new Marked({ gfm: true });
@@ -61,7 +61,8 @@ export function render(source: string, link: (href: string) => string): Rendered
 				return `<h${depth} id="${id}"><a href="#${id}">${html}</a></h${depth}>\n`;
 			},
 			link({ href, tokens }: Tokens.Link) {
-				return `<a href="${escapeHtml(link(href))}">${this.parser.parseInline(tokens)}</a>`;
+				const target = link(href);
+				return target === null ? this.parser.parseInline(tokens) : `<a href="${escapeHtml(target)}">${this.parser.parseInline(tokens)}</a>`;
 			},
 			table(token: Tokens.Table) {
 				const row = (cells: Tokens.TableCell[], tag: 'th' | 'td') =>
@@ -86,5 +87,14 @@ export function render(source: string, link: (href: string) => string): Rendered
 
 /** Renders one line of Markdown, for table cells. */
 export function inline(source: string): string {
-	return new Marked({ gfm: true }).parseInline(source, { async: false });
+	const marked = new Marked({ gfm: true });
+	marked.use({
+		renderer: {
+			link({ href, tokens }) {
+				const text = this.parser.parseInline(tokens);
+				return /^https?:/i.test(href) ? `<a href="${escapeHtml(href)}">${text}</a>` : text;
+			}
+		}
+	});
+	return marked.parseInline(source, { async: false });
 }

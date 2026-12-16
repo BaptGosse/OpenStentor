@@ -1,6 +1,7 @@
 <script lang="ts">
+	import { NAME } from '#lib/brand.ts';
 	import Meta from '#lib/components/Meta.svelte';
-	import { fileUrl } from '#lib/config.ts';
+	import { SOURCE } from '#lib/config.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -10,6 +11,7 @@
 
 <article>
 	<h1>{data.title}</h1>
+	{#if !SOURCE.open}<p class="soon">{NAME} is not out yet. This page is written for its first version: the files, the commands and the repositories it names do not work before. The source code comes with it.</p>{/if}
 	{#if data.contents.length > 2}
 		<nav aria-label="On this page">
 			<ul>
@@ -23,10 +25,14 @@
 		<!-- eslint-disable-next-line svelte/no-at-html-tags -- rendered from the repository at build time -->
 		{@html data.html}
 	</div>
-	<p class="edit"><a href={fileUrl(data.file)}>{data.file} in the repository</a></p>
+	{#if SOURCE.file(data.file)}<p class="edit"><a href={SOURCE.file(data.file)}>{data.file} in the repository</a></p>{/if}
 </article>
 
 <style>
+	.soon {
+		color: var(--ink-2);
+	}
+
 	nav ul {
 		columns: 2 16rem;
 		margin: 1.5rem 0 0;

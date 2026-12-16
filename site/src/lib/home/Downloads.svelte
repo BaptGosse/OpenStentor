@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { link } from '#lib/link.ts';
 	import Choice from '#lib/components/Choice.svelte';
 	import Command from '#lib/components/Command.svelte';
-	import { REPOSITORY_URL, fileUrl } from '#lib/config.ts';
+	import { SOURCE } from '#lib/config.ts';
 	import { FAMILIES, MADE_FOR, SYSTEMS } from '#lib/downloads.ts';
 	import { formatSize } from '#lib/format.ts';
 	import { typo } from '#lib/i18n.ts';
-	import { SOURCE } from '#lib/install.ts';
+	import { fromSource } from '#lib/install.ts';
 	import type { Lang } from './copy.ts';
 	import { DOWNLOAD } from './download.ts';
 	import type { Machine } from './machine.svelte.ts';
@@ -18,7 +18,7 @@
 	const linux = $derived(choice.system === 'linux');
 	const name = $derived(linux ? text.families[choice.family] : text.systems[choice.system]);
 	const full = $derived([linux && choice.family === 'other' ? 'Linux' : name, choice.system === 'macos' ? '' : text.processors[choice.processor]].filter(Boolean).join(', '));
-	const source = $derived(linux ? SOURCE[choice.family] : null);
+	const source = $derived(linux ? fromSource(choice.family) : null);
 
 	$effect(() => {
 		if (!MADE_FOR[choice.system].includes(choice.processor) && choice.system === 'windows') choice.processor = 'x86-64';
@@ -27,7 +27,7 @@
 
 <section class="downloads" id="downloads" aria-labelledby="downloads-title">
 	<svelte:element this={`h${level}`} id="downloads-title" class="title">{typo(text.title, lang)}</svelte:element>
-	<p class="lead">{typo(machine.release ? text.text : machine.state.status === 'none' ? text.soonText : text.unknownText, lang)}</p>
+	<p class="lead">{typo(machine.release ? text.text : machine.state.status === 'none' ? (SOURCE.open ? text.soonText : text.soonPrivate) : text.unknownText, lang)}</p>
 
 	<div class="chooser">
 		<Choice titled legend={text.system} options={SYSTEMS.map((value) => ({ value, label: text.systems[value] }))} bind:value={choice.system} />
@@ -49,7 +49,7 @@
 			{/if}
 		{:else}
 			<p class="wait">
-				{#if linux && choice.family === 'arch'}<a href={fileUrl('packaging/linux/arch/PKGBUILD')}>{typo(text.arch, lang)}</a>{:else}{typo(text.preparing(full), lang)}{/if}
+				{#if linux && choice.family === 'arch' && SOURCE.file('packaging/linux/arch/PKGBUILD')}<a href={SOURCE.file('packaging/linux/arch/PKGBUILD')}>{typo(text.arch, lang)}</a>{:else}{typo(text.preparing(full), lang)}{/if}
 			</p>
 			{#if choice.system === 'macos'}<p class="file">{text.mac}</p>{/if}
 			{#if source}
@@ -60,7 +60,7 @@
 				</details>
 			{/if}
 		{/if}
-		<noscript><p><a href={resolve('/downloads')}>{text.needsScript}</a></p></noscript>
+		<noscript><p><a href={link('/downloads')}>{text.needsScript}</a></p></noscript>
 	</div>
 
 	{#if linux}
@@ -79,9 +79,9 @@
 	{/if}
 
 	<p class="links">
-		<a href={resolve('/docs/[...slug]', { slug: 'install' })}>{text.guide}</a>
-		{#if machine.release && level === 2}<a href={resolve('/downloads')}>{text.every}</a>{/if}
-		<a href={`${REPOSITORY_URL}/releases`}>GitHub</a>
+		<a href={link('/docs/[...slug]', { slug: 'install' })}>{text.guide}</a>
+		{#if machine.release && level === 2}<a href={link('/downloads')}>{text.every}</a>{/if}
+		{#if SOURCE.releases}<a href={SOURCE.releases}>GitHub</a>{/if}
 	</p>
 </section>
 

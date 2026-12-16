@@ -78,7 +78,7 @@ export interface Model {
 	};
 	padParts: Mesh[];
 	knobs: Group[];
-	names: MeshBasicMaterial[];
+	names: Mesh[];
 	sound: Sound;
 	glow: IUniform<Texture | null>;
 	dispose(): void;
@@ -435,7 +435,7 @@ export async function createModel(anisotropy: number, labels: string[], light: b
 		const material = keep(new MeshBasicMaterial({ map: keep(canvasTexture(c, anisotropy)), transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
 		const mesh = add(lay(new PlaneGeometry(1.6, 0.4)), material);
 		mesh.position.set(toX(centre(i)), PRINT, toZ(657));
-		return material;
+		return mesh;
 	});
 
 	await pause();

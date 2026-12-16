@@ -4,7 +4,7 @@
 	import Lamp from '#lib/components/Lamp.svelte';
 	import Meta from '#lib/components/Meta.svelte';
 	import { KINDS, type CheckState, type Kind } from '#lib/campaign/types.ts';
-	import { commitUrl, fileUrl, issueUrl } from '#lib/config.ts';
+	import { SOURCE } from '#lib/config.ts';
 	import { formatDate, formatDuration, plural } from '#lib/format.ts';
 	import { generated } from '#lib/generated.ts';
 	import type { PageProps } from './$types';
@@ -58,7 +58,7 @@
 	}
 </script>
 
-<Meta title="Tests" description={`Every check planned for ${NAME}, with the result of the last test campaign.`} />
+<Meta noindex title={`${NAME} tests and results`} description={`Every check planned for ${NAME}, with the result of the last test campaign on a simulated console and on real hardware.`} />
 
 <div class="page">
 	<h1>Tests</h1>
@@ -70,7 +70,7 @@
 		{/if}
 		{#if data.latest}
 			Last campaign on {formatDate(data.latest.date)}, commit
-			<a href={commitUrl(data.latest.commit)}><code>{data.latest.commit.slice(0, 7)}</code></a>{#if data.latest.runUrl}, <a href={data.latest.runUrl}>full log</a>{/if}.
+			{#if SOURCE.commit(data.latest.commit)}<a href={SOURCE.commit(data.latest.commit)}><code>{data.latest.commit.slice(0, 7)}</code></a>{:else}<code>{data.latest.commit.slice(0, 7)}</code>{/if}{#if data.latest.runUrl && SOURCE.open}, <a href={data.latest.runUrl}>full log</a>{/if}.
 		{/if}
 	</p>
 
@@ -135,7 +135,7 @@
 		<section aria-labelledby={`epic-${epic.number}`}>
 			<header>
 				<h2 id={`epic-${epic.number}`}>{epic.number} {epic.title}</h2>
-				<p><a href={issueUrl(epic.number)}>Issue {Number(epic.number)}</a> <a href={fileUrl(epic.file)}>Test book</a></p>
+				{#if SOURCE.open}<p><a href={SOURCE.issue(epic.number)}>Issue {Number(epic.number)}</a> <a href={SOURCE.file(epic.file)}>Test book</a></p>{:else}<p>Issue {Number(epic.number)}, {epic.file}</p>{/if}
 			</header>
 			{#each epic.checks as check (check.id)}
 				<details>
@@ -161,7 +161,7 @@
 								<dd>{check.note}</dd>
 							{/if}
 							<dt>Source</dt>
-							<dd><a href={`${fileUrl(epic.file)}?plain=1#L${check.line}`}>{epic.file}, line {check.line}</a></dd>
+							<dd>{#if SOURCE.open}<a href={`${SOURCE.file(epic.file)}?plain=1#L${check.line}`}>{epic.file}, line {check.line}</a>{:else}{epic.file}, line {check.line}{/if}</dd>
 						</dl>
 						{#if check.runs.length}
 							<ul class="runs">
@@ -171,7 +171,7 @@
 										<div>
 											{#if run.session}
 												{OUTCOME_TEXT[run.outcome]} on {formatDate(run.session.date)} by {run.session.tester}, {run.session.console}, firmware {run.session.firmware}.
-												<a href={fileUrl(run.session.file)}>Session</a>
+												{#if SOURCE.open}<a href={SOURCE.file(run.session.file)}>Session</a>{/if}
 											{:else}
 												<span class="visually-hidden">{OUTCOME_TEXT[run.outcome]}:</span>
 												<code>{run.name}</code>
@@ -208,8 +208,8 @@
 					<tbody>
 						{#each data.campaigns as campaign (campaign.id)}
 							<tr>
-								<td>{#if campaign.runUrl}<a href={campaign.runUrl}>{formatDate(campaign.date)}</a>{:else}{formatDate(campaign.date)}{/if}</td>
-								<td><a href={commitUrl(campaign.commit)}><code>{campaign.commit.slice(0, 7)}</code></a></td>
+								<td>{#if campaign.runUrl && SOURCE.open}<a href={campaign.runUrl}>{formatDate(campaign.date)}</a>{:else}{formatDate(campaign.date)}{/if}</td>
+								<td>{#if SOURCE.open}<a href={SOURCE.commit(campaign.commit)}><code>{campaign.commit.slice(0, 7)}</code></a>{:else}<code>{campaign.commit.slice(0, 7)}</code>{/if}</td>
 								<td>{campaign.passed}</td>
 								<td>{campaign.failed}</td>
 								<td>{campaign.notRun}</td>

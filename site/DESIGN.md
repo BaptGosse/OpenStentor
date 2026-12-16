@@ -52,22 +52,37 @@ knob, their letters follow the pads.
 
 ### Phones, tablets, narrow windows
 
-The film depends on what the machine can do, never on the width of the window. `narrow.ts` holds a
-second path for the camera: each object is fitted to the room its words leave, under them in an
-upright window, beside them on a phone held sideways, and brought close to them but never behind.
-Between an upright window (up to 1:1) and a wide one (from 1.3:1) the two paths are mixed.
+The home page is complete as its pictures, with or without scripts, and stays so at every moment. The
+film is built and rehearsed out of sight, then takes the place of the pictures where the visitor is,
+and gives it back when the context is lost, when the machine cannot follow, or when the words leave it
+no room (a narrow window with large text). A missing file after a new deployment causes one reload at
+most. The place in the page is kept as a moment of the film, since the film and the pictures have not
+the same height (`place.ts`).
+
+Three paths for the camera, mixed in between. Each object is fitted to the room its words leave, and
+brought close to them but never behind:
+
+- `narrow.ts`, for an upright window (up to 1:1): the whole film is composed for it, whatever its
+  proportions. The console is whole between two scenes, a scene shows its subject whole under its
+  words, and the application is a card with the page of a channel. Held sideways, the words stand
+  beside the picture.
+- `square.ts`, between the square and 1.3 times as wide as high: each object is measured against the
+  room under its words.
+- The wide film, from 1.3:1.
 
 - Under a finger: shorter scenes whose words stay in place, a lighter drawing, keys that answer when
   the finger leaves them without having moved. What moves by itself falls asleep after a few seconds.
+  With a mouse the scenes keep their length and the film follows the wheel softly.
 - The picture is as tall as the window without the bars of the browser (`lvh`), the composition as the
   window with them (`svh`): nothing is drawn again when they come and go.
-- The film loads once the page is there, and starts from the very pictures it takes the place of:
-  `--edge`, `--unit`, `--radius` and `--ring`, in `Home.svelte`, place the stills and the film alike.
-- The resolution goes down by itself when frames come late, never up again. Under 24 a second at the
-  lowest one, the film gives way to the pictures, at the same scene.
+- The film starts from the very pictures it takes the place of: `--edge`, `--unit`, `--radius` and
+  `--ring`, in `Home.svelte`, place the stills and the film alike.
+- The resolution goes down by itself when frames come late, and up again, twice at most, once they have
+  come easily for a while (`pace.ts`). Under 24 a second at the lowest one for several seconds, the film
+  gives way to the pictures, at the same scene.
 - Pictures without the film: reduced motion, Save-Data, no WebGL 2, lost context, no JavaScript, too
-  slow. `bun run stills` draws them, and the social images, from the same model. Each one ends by
-  itself: the console whole, or cut by the sides of the window, never by its top or its foot.
+  slow, no room. `bun run stills` draws them, and the social images, from the same model. Each one ends
+  by itself: the console whole, or cut by the sides of the window, never by its top or its foot.
 
 ## What must stay true
 
@@ -75,7 +90,7 @@ Between an upright window (up to 1:1) and a wide one (from 1.3:1) the two paths 
 - The console is the design of its maker, shown to say what the software works with: no mark on it,
   theirs or ours, and the sentence under the opening says whose it is.
 - Its display shows our own picture, never the home screen of the console. Pictures of settings are
-  screenshots of the application. They go in `screenshots/`, as PNG; `bun run pictures`, which the
+  screenshots of the application. They are kept in `screenshots/`, as WebP at 2560 px, so that a publication does not build the application (a PNG put there wins); `bun run pictures`, which the
   build starts, makes the WebP files the pages serve. Drawings of the interface can stand in for them.
 - Their name appears in plain text only, never in a headline nor before our name in a title. No
   comparison with other software.
@@ -96,4 +111,29 @@ Same type, grounds and bar, no other animation. Features opens with five pages o
 large, one idea for each, then goes point by point. The tests page is a log: one lamp for each check, by epic
 and kind, then the list. Light and dark; the home page is always light.
 
+The legal notice, linked from the foot of every page, puts what the law asks for first. Who publishes
+the site, and what is shown of them, is decided in `src/lib/legal/publisher.ts` alone; `fr.ts` and
+`en.ts` hold the words. `/licences.txt` gathers the notices of the libraries and the typeface the pages
+carry: add a line to `src/lib/server/licences.ts` with any new one. A new request, cookie or stored
+value changes the text of the notice too.
+
 `?sample` on the home and downloads pages shows them with an invented release, with `bun run dev` only.
+
+## Addresses, language, source and findability
+
+- Every address inside the site is written with `link()` (`src/lib/link.ts`): it adds the base path and the final slash
+  that GitHub Pages would otherwise redirect to. `bun run build` ends with `tests/build.test.ts`, which fails when a link
+  has no slash, leads to no page, or when a French page links to an English-only page without saying so.
+- The first visit to `/` goes by itself to the language of the browser when the site has it, English otherwise. A language
+  chosen by a click is remembered (`site-language`) and wins; an address that names a language is respected; a click
+  from inside the site is not a first visit. The decision is one function, `CHOOSE` in `src/lib/language.ts`, run by an
+  inline script of the head whose hash `vite.config.ts` puts in the policy. Never test the user agent. To add a language, add
+  its home page to `HOMES`.
+- `SOURCE_PUBLIC` in `src/lib/config.ts` says whether the repository can be read. While it is false no page links to
+  it, its releases, issues or files, nor shows `cargo install --git`: a sentence says that the source code comes with the
+  first version. The legal notice then needs a contact: the `email` of `PUBLISHER`; the build of the workflow
+  (`SITE_PRODUCTION=true`) stops without one.
+- Titles are 60 characters at most with the name of the site, descriptions 110 to 158, and a guide's title, heading and
+  link are the same words, starting with what the reader wants to do. `/tests/` and `/docs/overview/` are `noindex` and
+  out of the sitemap. `lastmod` is the day of the last check written in each guide. Structured data names the author as
+  the person of the legal notice, has one `WebSite` block on the English home page, no FAQ and no rating.

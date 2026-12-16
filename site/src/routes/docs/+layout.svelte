@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { link } from '#lib/link.ts';
 	import { page } from '$app/state';
+	import { guide, GUIDES } from '#lib/guides/index.ts';
 	import { search } from '#lib/search.ts';
 	import type { SearchEntry } from '../search.json/+server.ts';
 	import type { LayoutProps } from './$types';
@@ -16,7 +17,7 @@
 	const hits = $derived(search(entries, query));
 
 	function loadIndex() {
-		loading ??= fetch(resolve('/search.json'))
+		loading ??= fetch(link('/search.json'))
 			.then((response) => response.json())
 			.then((list: SearchEntry[]) => {
 				entries = list;
@@ -36,13 +37,20 @@
 			<input class="search" type="search" placeholder="Search the docs" bind:value={query} onfocus={loadIndex} oninput={loadIndex} />
 		</label>
 		<nav aria-label="Documentation">
+			<p class="group">Guides</p>
+			<ul>
+				{#each GUIDES as id (id)}
+					{@const href = link('/guides/[slug]', { slug: guide('en', id).slug })}
+					<li><a {href}>{guide('en', id).title}</a></li>
+				{/each}
+			</ul>
 			{#each GROUPS as group (group)}
 				{@const pages = data.pages.filter((p) => p.group === group)}
 				{#if pages.length}
-					<h2>{group}</h2>
+					<p class="group">{group}</p>
 					<ul>
 						{#each pages as item (item.slug)}
-							{@const href = resolve('/docs/[...slug]', { slug: item.slug })}
+							{@const href = link('/docs/[...slug]', { slug: item.slug })}
 							<li><a {href} aria-current={page.url.pathname === href ? 'page' : undefined}>{item.title}</a></li>
 						{/each}
 					</ul>
@@ -62,7 +70,7 @@
 			<ul class="hits">
 				{#each hits as hit (`${hit.slug}#${hit.id}`)}
 					<li>
-						<a href={`${resolve('/docs/[...slug]', { slug: hit.slug })}${hit.id ? `#${hit.id}` : ''}`} onclick={() => (query = '')}>{hit.heading}</a>
+						<a href={`${link('/docs/[...slug]', { slug: hit.slug })}${hit.id ? `#${hit.id}` : ''}`} onclick={() => (query = '')}>{hit.heading}</a>
 						<span>in {hit.page}</span>
 						<p>{hit.excerpt}</p>
 					</li>
@@ -87,10 +95,10 @@
 		top: calc(var(--bar) + 2rem);
 	}
 
-	aside h2 {
+	aside .group {
 		margin-top: calc(var(--bar) + 2rem);
 		font-size: 0.9375rem;
-		letter-spacing: 0;
+		font-weight: 700;
 	}
 
 	ul {
@@ -141,7 +149,7 @@
 			border-bottom: 1px solid var(--line);
 		}
 
-		aside h2 {
+		aside .group {
 			margin-top: 1rem;
 		}
 

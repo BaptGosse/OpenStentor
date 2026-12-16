@@ -1,4 +1,4 @@
-import { RELEASES_API } from '#lib/config.ts';
+import { SOURCE } from '#lib/config.ts';
 
 export interface Asset {
 	name: string;
@@ -25,9 +25,10 @@ interface ApiRelease {
 }
 
 async function fetchLatest(): Promise<ReleaseState> {
+	if (!SOURCE.api) return { status: 'none' };
 	const token = process.env['GITHUB_TOKEN'];
 	try {
-		const response = await fetch(RELEASES_API, {
+		const response = await fetch(SOURCE.api, {
 			headers: { accept: 'application/vnd.github+json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
 			signal: AbortSignal.timeout(15_000)
 		});

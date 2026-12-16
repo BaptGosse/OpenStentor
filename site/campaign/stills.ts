@@ -11,6 +11,8 @@ import { SCENES } from '../src/lib/studio/scenes.ts';
 
 const OUT = 'static/stills';
 const DEBUG = 9247;
+/** `STILLS=social` draws the pictures that go with a link and leaves the others as they are. */
+const ONLY_SOCIAL = process.env['STILLS'] === 'social';
 const browser = process.env['CHROME'] ?? Bun.which('google-chrome') ?? Bun.which('chromium') ?? Bun.which('chromium-browser');
 if (!browser) throw new Error('Chrome or Chromium is needed. Give its path in CHROME.');
 
@@ -76,13 +78,15 @@ try {
 		writeFileSync(join(OUT, file), bytes);
 		console.log(`${file.padEnd(24)}${Math.round(bytes.length / 1000)} kB`);
 	};
-	await draw('rear(1600)', 'opening.webp');
-	await draw('ring(1)', 'ring.webp');
-	await draw('ring(0)', 'ring-bare.webp');
-	for (const scene of SCENES) {
-		if (scene === 'opening' || scene === 'app') continue;
-		await draw(`still('${scene}')`, `${scene}.webp`);
-		await draw(`still('${scene}', true)`, `${scene}-narrow.webp`);
+	if (!ONLY_SOCIAL) {
+		await draw('rear(1600)', 'opening.webp');
+		await draw('ring(1)', 'ring.webp');
+		await draw('ring(0)', 'ring-bare.webp');
+		for (const scene of SCENES) {
+			if (scene === 'opening' || scene === 'app') continue;
+			await draw(`still('${scene}')`, `${scene}.webp`);
+			await draw(`still('${scene}', true)`, `${scene}-narrow.webp`);
+		}
 	}
 	for (const lang of ['en', 'fr']) await draw(`social('${lang}')`, `social-${lang}.jpg`);
 	await send('Browser.close', {});

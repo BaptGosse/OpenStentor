@@ -1,25 +1,40 @@
 <script lang="ts">
 	import { COMPATIBLE, NAME } from '#lib/brand.ts';
-	import { resolve } from '$app/paths';
+	import { link } from '#lib/link.ts';
 	import Meta from '#lib/components/Meta.svelte';
+	import { guide, GUIDES } from '#lib/guides/index.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 </script>
 
-<Meta title="Docs" description={`Installing and using ${NAME}, and what is known about the ${COMPATIBLE} protocol.`} />
+<Meta title={`${NAME} help: guides, installation and automation`} description={`Guides for the ${COMPATIBLE} on Linux, how to install and use ${NAME}, automation, and the values that RØDE documents for the console.`} />
 
-<h1>Docs</h1>
+<h1>Help</h1>
+<h2>Guides</h2>
+<dl>
+	{#each GUIDES as id (id)}
+		{@const item = guide('en', id)}
+		<dt><a href={link('/guides/[slug]', { slug: item.slug })}>{item.title}</a></dt>
+		<dd>{item.summary}</dd>
+	{/each}
+</dl>
+<h2>Reference</h2>
 <dl>
 	{#each data.pages as item (item.slug)}
-		<dt><a href={resolve('/docs/[...slug]', { slug: item.slug })}>{item.title}</a></dt>
+		<dt><a href={link('/docs/[...slug]', { slug: item.slug })}>{item.title}</a></dt>
 		<dd>{item.summary}</dd>
 	{/each}
 </dl>
 
 <style>
+	h2 {
+		margin-top: 2.5rem;
+		font-size: 1.5rem;
+	}
+
 	dl {
-		margin-top: 2rem;
+		margin-top: 1.25rem;
 		border-top: 1px solid var(--line);
 	}
 

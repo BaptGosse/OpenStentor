@@ -31,6 +31,8 @@ export interface Shot {
 	comeX: number;
 	comeY: number;
 	comeZ: number;
+	/** How much larger the line is: for a narrow window, which shows only its end. */
+	comeLoud: number;
 	/** The names of the applications, printed over the strips. */
 	names: number;
 	/** The ring of sound: place and radius on screen, behind the console, then how far it lies around a point. */
@@ -52,7 +54,7 @@ export interface Shot {
 
 export const STILL: Shot = {
 	x: 901, y: 728, lift: 0, zoom: 0.5, left: 720, top: 450, elevation: 90, azimuth: 0, lens: 17, studio: 1, sweep: 0,
-	display: 1, keys: 1, pads: 1, rings: 1, encoder: 1, record: 1, switches: 1, sound: 0, comeX: -13, comeY: 1.6, comeZ: 10, names: 0,
+	display: 1, keys: 1, pads: 1, rings: 1, encoder: 1, record: 1, switches: 1, sound: 0, comeX: -13, comeY: 1.6, comeZ: 10, comeLoud: 0, names: 0,
 	ringLeft: 720, ringTop: 450, ringRadius: 320, ringLaid: 0, ringX: 1253, ringY: 400, ringLift: 2, ringTilt: 0, ringTurn: 0, ringAround: 100,
 	ringGather: 0, ringLines: 1, ringAlpha: 0
 };

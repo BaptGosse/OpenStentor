@@ -7,8 +7,8 @@ type Keep = <T extends { dispose(): void }>(item: T) => T;
 /** What brings the voice to the console. */
 export interface Sound {
 	object: Object3D;
-	/** `sound` is how far it has come, from 0 to 1; `from` is the far end of the line, seen from the key. */
-	move(sound: number, time: number, from: { x: number; y: number; z: number }): void;
+	/** `sound` is how far it has come, from 0 to 1; `from` is the far end of the line, seen from the key, and `loud` how much larger it is. */
+	move(sound: number, time: number, from: { x: number; y: number; z: number; loud: number }): void;
 }
 
 const BARS = 64;
@@ -45,7 +45,7 @@ export function createSound(keep: Keep): Sound {
 				const wave = 0.5 + 0.5 * Math.sin(number * 1.7);
 				const voice = 0.35 + 0.65 * Math.abs(Math.sin(number * 0.37) * Math.sin(number * 0.093 + 0.6));
 				const there = Math.min(1, Math.max(0, (sound * 1.15 - to) / 0.1));
-				const size = (0.1 + (0.2 + 1.2 * near + 14 * near * near * reach) * wave * voice) * Math.sqrt(1 - bend) * there;
+				const size = (0.1 + (0.2 + 1.2 * near + 14 * near * near * reach) * wave * voice * (1 + from.loud)) * Math.sqrt(1 - bend) * there;
 				const radius = (0.05 + 0.05 * near) * Math.min(1, there * 2) * (1 - bend * 0.3) + 1e-5;
 				part.scale.setScalar(radius);
 				stretch.setX(i, size / 2 / radius);

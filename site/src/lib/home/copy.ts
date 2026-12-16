@@ -30,8 +30,8 @@ export interface Copy {
 /* Each language is written for itself: neither is the translation of the other. */
 export const COPY: Record<Lang, Copy> = {
 	en: {
-		title: `${NAME}, free software for your console`,
-		description: `${NAME} shows and sets up your console from your computer: voices, faders, mixes, pads, recordings and shows. Free and open source, for the ${COMPATIBLE}. Independent project, not affiliated with RØDE.`,
+		title: `${NAME}: free, open-source app for the ${COMPATIBLE}`,
+		description: `Free, open-source app that controls the ${COMPATIBLE} from Linux: faders, mixes, pads, recordings and shows. Windows and macOS are in preparation.`,
 		note: 'Independent project, not affiliated with RØDE.',
 		pictured: `Console pictured: ${COMPATIBLE}, designed and made by RØDE. ${NAME} is an independent project with no link to RØDE.`,
 		plain: `${NAME} is a free and open-source application to control your ${COMPATIBLE}.`,
@@ -85,8 +85,8 @@ export const COPY: Record<Lang, Copy> = {
 		channels: ['Voice', 'Guest', 'Web', 'Chat', 'Game', 'Music']
 	},
 	fr: {
-		title: `${NAME}, le logiciel libre pour votre console`,
-		description: `${NAME} affiche et règle votre console depuis l’ordinateur : voix, faders, mixages, pads, enregistrements et sauvegardes. Gratuit et libre, pour la ${COMPATIBLE}. Projet indépendant, non affilié à RØDE.`,
+		title: `${NAME} : logiciel libre pour la ${COMPATIBLE}`,
+		description: `Application libre et gratuite pour piloter la ${COMPATIBLE} sous Linux : faders, mixages, pads, enregistrements, shows. Windows et macOS à venir.`,
 		note: 'Projet indépendant, non affilié à RØDE.',
 		pictured: `Console représentée : ${COMPATIBLE}, conçue et fabriquée par RØDE. ${NAME} est un projet indépendant, sans lien avec RØDE.`,
 		plain: `${NAME} est une application libre et gratuite pour contrôler votre ${COMPATIBLE}.`,

@@ -24,7 +24,7 @@
 		<span aria-hidden="true">
 			{#each lines as words, line (line)}
 				{#if line}<br />{/if}
-				{#each words as word, index (index)}{#if index}{' '}{/if}<span class="word">{#each word as letter, place (place)}<span class="letter">{letter}</span>{/each}</span>{/each}
+				{#each words as word, index (index)}{#if index}{' '}{/if}<span class="word" data-word={word}>{#each word as letter, place (place)}<span class="letter">{letter}</span>{/each}</span>{/each}
 			{/each}
 		</span>
 	</svelte:element>
@@ -82,6 +82,19 @@
 	}
 
 	@media (max-width: 44rem) {
+		/* As wide as in its final weight, so that no word changes line while its letters grow. */
+		.level .word {
+			vertical-align: top;
+		}
+
+		.level .word::after {
+			content: attr(data-word);
+			display: block;
+			height: 0;
+			overflow: hidden;
+			visibility: hidden;
+		}
+
 		h1,
 		h2 {
 			font-size: clamp(2rem, min(11.4vw, 5.8svh), 4.25rem);

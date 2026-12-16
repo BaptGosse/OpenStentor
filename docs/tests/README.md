@@ -10,7 +10,7 @@ name of the epic: `# Epic 3: Design system`.
 
 | Id | Kind | Check | Expected | Result |
 |----|------|-------|----------|--------|
-| E99-01 | unit | `cargo test -p openstentor prefs` | all pass | to run |
+| E03-01 | unit | `cargo test -p openstentor prefs` | all pass | to run |
 
 Kinds:
 

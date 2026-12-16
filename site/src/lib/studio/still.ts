@@ -1,8 +1,10 @@
-import { COPY, type Lang } from '#lib/home/copy.ts';
+import { CHROME } from '#lib/home/chrome.ts';
+import type { Lang } from '#lib/home/copy.ts';
 import { NAME } from '#lib/brand.ts';
 import { DeskState } from '#lib/desk.svelte.ts';
 import { levels, play } from './journey.ts';
 import { KNOBS } from './model.ts';
+import { DISPLAY, fill, RECORD, STRIPS, VOICE, WHOLE, type Point } from './narrow.ts';
 import { SCENES, type Scene } from './scenes.ts';
 import { STILL, type Shot } from './shot.ts';
 import { Stage } from './stage.ts';
@@ -15,24 +17,29 @@ interface View {
 	shot: Partial<Shot>;
 	/** How many units of the drawing go across a wide picture, where the whole console stands. */
 	wide: number;
-	/** The same for a narrow one, around a point: there, the edges of the window may cut it, never its top or its foot. */
-	narrow: { across: number; x: number };
+	/** What a narrow picture holds from side to side: the edges of the window may cut the rest, never its top or its foot. */
+	narrow: { holds: Point[]; shot?: Partial<Shot> };
 }
 
 const VIEWS: Record<Pictured, View> = {
-	voice: { moment: 0.45, wide: 2750, narrow: { across: 1250, x: 480 }, shot: { x: 700, elevation: 32, azimuth: -14, lens: 14, sound: 1 } },
-	faders: { moment: 0.5, wide: 2350, narrow: { across: 1120, x: 560 }, shot: { elevation: 31, azimuth: 30, sweep: 10 } },
+	voice: {
+		moment: 0.45,
+		wide: 2750,
+		narrow: { holds: VOICE, shot: { azimuth: -20, comeX: -9, comeY: 1.2, comeZ: 5, comeLoud: 1 } },
+		shot: { x: 700, elevation: 32, azimuth: -14, lens: 14, sound: 1 }
+	},
+	faders: { moment: 0.5, wide: 2350, narrow: { holds: WHOLE, shot: { elevation: 42, azimuth: 24 } }, shot: { elevation: 31, azimuth: 30, sweep: 10 } },
 	mixes: {
 		moment: 0.5,
 		wide: 2350,
-		narrow: { across: 1080, x: 1330 },
+		narrow: { holds: WHOLE, shot: { elevation: 44, azimuth: -18, ringAround: 92 } },
 		shot: { elevation: 36, azimuth: -22, ringX: KNOBS[2]?.x ?? 0, ringY: 223, ringLift: 1.5, ringLaid: 1, ringLines: 0, ringAround: 76, ringAlpha: 1 }
 	},
-	pads: { moment: 0.36, wide: 2350, narrow: { across: 1080, x: 1250 }, shot: { elevation: 34, azimuth: 24, studio: 0.6, pads: 0.72, sweep: 40 } },
-	record: { moment: 0.4, wide: 2350, narrow: { across: 1080, x: 520 }, shot: { elevation: 28, azimuth: -30, sweep: 0 } },
-	setup: { moment: 0.75, wide: 2300, narrow: { across: 2060, x: 901 }, shot: { elevation: 46, azimuth: -12 } },
-	apps: { moment: 0.45, wide: 2250, narrow: { across: 1050, x: 760 }, shot: { elevation: 38, azimuth: 12, names: 1, sweep: 10 } },
-	download: { moment: 0.8, wide: 2200, narrow: { across: 1900, x: 901 }, shot: { elevation: 32, azimuth: 0 } }
+	pads: { moment: 0.36, wide: 2350, narrow: { holds: WHOLE, shot: { elevation: 46, azimuth: 16 } }, shot: { elevation: 34, azimuth: 24, studio: 0.6, pads: 0.72, sweep: 40 } },
+	record: { moment: 0.4, wide: 2350, narrow: { holds: RECORD, shot: { x: 400, y: 380, lens: 22, azimuth: -38, elevation: 34 } }, shot: { elevation: 28, azimuth: -30, sweep: 0 } },
+	setup: { moment: 0.75, wide: 2300, narrow: { holds: WHOLE }, shot: { elevation: 46, azimuth: -12 } },
+	apps: { moment: 0.45, wide: 2250, narrow: { holds: [...DISPLAY, ...STRIPS] }, shot: { elevation: 38, azimuth: 12, names: 1, sweep: 10 } },
+	download: { moment: 0.8, wide: 2200, narrow: { holds: WHOLE }, shot: { elevation: 32, azimuth: 0 } }
 };
 
 /** The pictures serve both languages: these names are the same in English and in French. */
@@ -45,6 +52,7 @@ async function draw(width: number, height: number, shot: Shot, at: number, ringO
 	const stage = await Stage.create(canvas, desk, NAMES, { maxRatio: 1, anyMachine: true });
 	if (at >= SCENES.indexOf('record') && at < SCENES.indexOf('app')) Object.assign(desk, { recorder: 'recording', recorded: 754 });
 	if (ringOnly) stage.hideConsole();
+	stage.lettering = width < 1200 ? 1.3 : 1;
 	stage.resize(width, height, 1);
 	play(stage.act, at);
 	levels(stage.ring.levels, 2.4, 1, 0);
@@ -83,8 +91,12 @@ export async function still(scene: Pictured, narrow = false): Promise<string> {
 	const { moment, wide, narrow: close, shot } = VIEWS[scene];
 	const width = narrow ? 1080 : 1800;
 	const height = 2400;
-	const pose: Shot = { ...STILL, lens: 16, ...shot, zoom: width / (narrow ? close.across : wide), left: width / 2, top: height / 2 };
-	if (narrow) pose.x = close.x;
+	const pose: Shot = { ...STILL, lens: 16, ...shot, zoom: width / wide, left: width / 2, top: height / 2 };
+	if (narrow) {
+		Object.assign(pose, close.shot);
+		const { zoom, left, top } = fill(pose, close.holds, { left: width * 0.04, top: 0, width: width * 0.92, height }, { w: width, h: height }, [0.5, 0.3]);
+		Object.assign(pose, { zoom, left, top });
+	}
 	return webp(trim(await draw(width, height, pose, SCENES.indexOf(scene) + moment)));
 }
 
@@ -128,6 +140,6 @@ export async function social(lang: Lang): Promise<string> {
 	c.font = "400 32px 'Radio Canada Variable'";
 	c.textAlign = 'center';
 	c.fillStyle = '#6e6e73';
-	c.fillText(COPY[lang].scenes.opening.above, 600, 196);
+	c.fillText(CHROME[lang].motto.join(' '), 600, 196);
 	return out.toDataURL('image/jpeg', 0.9);
 }

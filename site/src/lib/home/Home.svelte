@@ -1,11 +1,15 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { flushSync } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
-	import { asset } from '$app/paths';
+	import { afterNavigate, beforeNavigate } from '$app/navigation';
+	import { updated } from '$app/state';
 	import Meta from '#lib/components/Meta.svelte';
 	import { DeskState } from '#lib/desk.svelte.ts';
 	import { generated } from '#lib/generated.ts';
+	import { inline } from '#lib/language.ts';
+	import { link } from '#lib/link.ts';
 	import { typo } from '#lib/i18n.ts';
+	import { application, website } from '#lib/structured.ts';
 	import type { Picture } from '#lib/screenshots.ts';
 	import type { ReleaseState } from '#lib/server/releases.ts';
 	import { LENGTH, SCENES, SHORT, type Scene } from '#lib/studio/scenes.ts';
@@ -13,12 +17,13 @@
 	import Controls from './Controls.svelte';
 	import { COPY, type Lang } from './copy.ts';
 	import Downloads from './Downloads.svelte';
-	import type { Film } from './film.ts';
+	import type { Step } from './film.ts';
+	import { Refusal } from './fault.ts';
 	import Get from './Get.svelte';
 	import { Machine } from './machine.svelte.ts';
 	import Mark from './Mark.svelte';
+	import { projector } from './projector.ts';
 	import Screen from '#lib/components/Screen.svelte';
-	import { FILM } from './screens.ts';
 	import Skip from './Skip.svelte';
 	import Words from './Words.svelte';
 
@@ -28,95 +33,53 @@
 	const desk = new DeskState();
 	// svelte-ignore state_referenced_locally
 	const machine = new Machine(release);
+	/** The film has taken the place of the pictures. */
 	let live = $state(false);
-	/** The pictures that stand for the film have been covered by it. */
-	let settled = $state(false);
-	let failed = $state(false);
-	let over = $state(false);
-	let reel: Film | undefined;
+	let step = $state<Step>('first');
+	let show: ReturnType<typeof projector> | undefined;
 	let curtain: HTMLElement | undefined;
 	let mark: Mark | undefined = $state();
 	let app: HTMLElement | undefined = $state();
 
 	/** The width the film gives to the window of the application. */
-	const WINDOW = '(max-width: 60rem) 640px, min(92vw, (100svh - 142px) * 1.6)';
+	const WINDOW = '(max-width: 60rem) 920px, min(92vw, (100svh - 142px) * 1.6)';
 	const ring = (scene: Scene, name: string) => (scene === 'opening' && name in stills ? `url(${generated(`stills/${name}.webp`)})` : undefined);
 	const GESTURES: Partial<Record<Scene, 'level' | 'press'>> = { faders: 'level', mixes: 'level', pads: 'press' };
 
-	/** Once the page is there, and has nothing more urgent to do. */
-	const leisure = () =>
-		new Promise<void>((done) => {
-			const soon = () => ('requestIdleCallback' in window ? requestIdleCallback(() => done(), { timeout: 1200 }) : setTimeout(done, 200));
-			if (document.readyState === 'complete') soon();
-			else addEventListener('load', soon, { once: true });
-		});
-
-	const projector: Attachment<HTMLElement> = (journey) => {
-		const wanted = matchMedia(FILM);
-		const thrifty = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
-		const canvas = journey.querySelector('canvas');
-		let current = 0;
-
-		/** The pictures take the place of the film, at the scene where it was. */
-		const give = (reason: unknown) => {
-			console.info('The console is shown as pictures:', reason);
-			const scenes = [...journey.querySelectorAll<HTMLElement>('section')];
-			const here = scrollY > 0 ? scenes.findLast((scene) => scene.getBoundingClientRect().top <= 1) : undefined;
-			reel?.stop();
-			reel = undefined;
-			live = false;
-			failed = true;
-			for (const element of journey.querySelectorAll<HTMLElement>('.words, .pictured, .mark, .letter')) element.removeAttribute('style');
-			mark?.turn(1, 0);
-			void tick().then(() => here?.scrollIntoView({ behavior: 'instant' }));
-		};
-		const start = async () => {
-			const turn = ++current;
-			reel?.stop();
-			reel = undefined;
-			live = settled = false;
-			if (!wanted.matches || failed) return;
-			if (thrifty || !('WebGL2RenderingContext' in window)) return give(thrifty ? 'the visitor saves data' : 'no WebGL 2');
-			await leisure();
-			if (turn !== current) return;
-			try {
-				const [{ film }] = await Promise.all([
-					import('./film.ts'),
-					...[400, 500, 600].map((weight) => document.fonts.load(`${weight} 20px 'Radio Canada Variable'`))
-				]);
-				const view = journey.querySelector<HTMLElement>('.view');
-				if (turn !== current || !view || !canvas) return;
-				const made = await film({
-					view,
+	const play: Attachment<HTMLElement> = (journey) => {
+		void machine.look();
+		show = projector({
+			journey,
+			lay: (film) => flushSync(() => (live = film)),
+			outdated: () => updated.check(),
+			async build(canvas, onfail) {
+				const letters = Promise.allSettled([400, 500, 600].map((weight) => document.fonts.load(`${weight} 20px 'Radio Canada Variable'`)));
+				const { film } = await import('./film.ts').catch((cause: unknown) => {
+					throw new Refusal('missing', { cause });
+				});
+				await Promise.race([letters, new Promise((done) => setTimeout(done, 2500))]);
+				return film({
+					view: canvas.parentElement ?? journey,
 					canvas,
 					desk,
 					window: () => app,
 					scenes: [...journey.querySelectorAll<HTMLElement>('section')],
 					names: copy.channels,
 					mark: { element: journey.querySelector<HTMLElement>('.mark'), turn: (volume, time) => mark?.turn(volume, time) },
-					onready: (same) => {
-						live = true;
-						if (same) settled = true;
-						else setTimeout(() => (settled = live), 700);
-					},
-					onover: (value) => (over = value),
-					onfail: give
+					onstep: (value) => (step = value),
+					onfail
 				});
-				if (turn === current && !failed) reel = made;
-				else made.stop();
-			} catch (error) {
-				give(error);
 			}
-		};
-		void machine.look();
-		void start();
-		wanted.addEventListener('change', start);
-		return () => {
-			current = -1;
-			wanted.removeEventListener('change', start);
-			reel?.stop();
-		};
+		});
+		return () => show?.stop();
 	};
+
+	/* The page is not as tall with its pictures as with the film: the place is kept as a moment, not as a height. */
+	beforeNavigate(() => show?.keep());
+	afterNavigate(({ type }) => {
+		const { type: entry } = (performance.getEntriesByType('navigation')[0] ?? {}) as Partial<PerformanceNavigationTiming>;
+		if (type === 'popstate' || (type === 'enter' && (entry === 'reload' || entry === 'back_forward'))) show?.land();
+	});
 
 	/** From one end of the film to the other: the picture leaves, then the last moment before the arrival plays. */
 	const travel = async (event: MouseEvent, to: 'opening' | 'download') => {
@@ -124,9 +87,10 @@
 		const target = document.getElementById(to);
 		if (!target) return;
 		event.preventDefault();
-		if (reel && curtain) {
+		const film = show?.film();
+		if (film && curtain) {
 			await curtain.animate({ opacity: [0, 1] }, { duration: 180, easing: 'ease-in', fill: 'forwards' }).finished;
-			reel.jump(SCENES.indexOf(to));
+			film.jump(SCENES.indexOf(to));
 			curtain.animate({ opacity: [1, 0] }, { duration: 420, delay: 60, easing: 'ease-out', fill: 'both' });
 		} else target.scrollIntoView({ behavior: 'instant' });
 		target.focus({ preventScroll: true });
@@ -134,15 +98,23 @@
 </script>
 
 <svelte:head>
-	{#if lang === 'en'}<script src={asset('language.js')}></script>{/if}
+	{#if lang === 'en'}
+		<!-- eslint-disable-next-line svelte/no-at-html-tags -- the script is built here from the paths of the site, and its hash is in the policy -->
+		{@html `<script>${inline({ en: link('/'), fr: link('/fr') })}</script>`}
+	{/if}
 </svelte:head>
 
-<Meta title={copy.title} description={copy.description} {lang} />
+<Meta
+	title={copy.title}
+	description={copy.description}
+	{lang}
+	alternates={{ en: '/', fr: '/fr/' }}
+	data={[application(lang, copy.description, lang === 'fr' ? '/fr/' : '/', release.status === 'released' ? { version: release.release.version, url: release.release.url } : undefined), ...(lang === 'en' ? [website()] : [])]}
+/>
 
-<div class={['journey', live && 'live', settled && 'settled', failed && 'pictures']} {@attach projector}>
-	{#if !failed}<Skip {over} labels={copy.film} {travel} />{/if}
+<div class={['journey', live && 'live']} {@attach play}>
+	{#if live}<Skip {step} labels={copy.film} {travel} />{/if}
 	<div class="view">
-		<canvas aria-hidden="true"></canvas>
 		{#if live && views.includes('channels')}
 			<figure class="window" aria-hidden="true" bind:this={app}>
 				<Screen name="channels" alt="" sizes={WINDOW} />
@@ -164,9 +136,13 @@
 						<p class="note">{scene === 'download' ? copy.plain : copy.note}</p>
 					{/if}
 				</Words>
+				{#if scene === 'opening'}
+					<p class="pictured">{typo(copy.pictured, lang)}</p>
+					<p class="met">{typo(copy.plain, lang).replaceAll('-', '-\u2060')}</p>
+				{/if}
 				{#if scene === 'app'}
 					{#if views.includes('channels')}
-						<Screen class="still application" name="channels" alt={typo(copy.screen, lang)} sizes="(max-width: 44rem) 185vw, (min-width: 64rem) 60rem, 92vw" />
+						<Screen class="still application" name="channels" alt={typo(copy.screen, lang)} sizes="(max-width: 44rem) 110vw, (min-width: 64rem) 60rem, 92vw" />
 					{/if}
 				{:else if scene in stills}
 					<picture>
@@ -174,7 +150,6 @@
 						<img class={index ? 'still' : 'still console'} src={generated(`stills/${scene}.webp`)} alt="" width={stills[scene]?.width} height={stills[scene]?.height} loading={index ? 'lazy' : 'eager'} />
 					</picture>
 				{/if}
-				{#if scene === 'opening'}<p class="pictured">{typo(copy.pictured, lang)}</p>{/if}
 			</div>
 		</section>
 	{/each}
@@ -188,11 +163,16 @@
 		color-scheme: light;
 	}
 
+	/*
+	 * The page is its pictures: each scene shows its words, then the console. The film takes their place when it can be
+	 * drawn (`live`), and gives it back. Nothing here waits for it.
+	 */
 	.journey {
 		--side: max(clamp(1.25rem, 2.5vw, 2.5rem), env(safe-area-inset-right));
 
 		position: relative;
 		isolation: isolate;
+		margin-top: calc(-1 * var(--bar));
 		padding-bottom: 5rem;
 		overflow-x: clip;
 		background: linear-gradient(to top, var(--os-paper), var(--os-mist) 80svh);
@@ -230,22 +210,29 @@
 		margin: 1.5rem auto 0;
 	}
 
+	/* Where the picture does not reach the edges of the window, the ground around the console fades. */
+	@media (min-width: 60rem) {
+		.frame :global(.still:not(.console, .application)) {
+			mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+		}
+	}
+
 	.frame :global(.application) {
 		width: calc(100% - 2 * var(--gutter));
 		margin-top: 2.5rem;
 		border-radius: 10px;
 	}
 
-	/* On a narrow screen: the gain knob, at a size that can be read, rather than the whole window. */
+	/* On a narrow screen: the page of the channel, without the menu beside it. */
 	@media (max-width: 44rem) {
 		.frame :global(.still:not(.application)) {
 			width: 100%;
 		}
 
 		.frame :global(.application) {
-			aspect-ratio: 4 / 5;
+			aspect-ratio: 1096 / 800;
 			object-fit: cover;
-			object-position: 31% 50%;
+			object-position: 100% 50%;
 		}
 	}
 
@@ -278,6 +265,10 @@
 		text-wrap: balance;
 	}
 
+	.met {
+		display: none;
+	}
+
 	/*
 	 * The opening: the ring around the headline, the console that waits under it. `--edge` is where it waits, `--unit`
 	 * the size of one unit of its drawing. The film follows the same rules, and starts from these very pictures.
@@ -286,18 +277,20 @@
 		--edge: 91svh;
 		--note: 3.25rem;
 		--radius: min(32.5vw, (var(--edge) - var(--note) - 76px) / 2.9);
-		--unit: max(min(80svh / 1430, 72vw / 1630) * 1.15, var(--radius) * 3 / 1630);
+		--unit: min(max(min(80svh / 1430, 72vw / 1630) * 1.15, var(--radius) * 3 / 1630), 92vw / 1630);
 
 		& .frame {
 			position: relative;
-			padding-top: 0;
+			height: calc(var(--edge) + 1600 * var(--unit));
+			padding-top: 66px;
+			overflow: clip;
 		}
 
 		& :global(.words) {
 			position: relative;
+			z-index: 1;
 			align-content: center;
 			height: calc(var(--edge) - var(--note) - 76px);
-			margin-top: calc(66px - var(--bar));
 			background: var(--ring-full) center / calc(var(--radius) * 3.4) no-repeat;
 		}
 
@@ -322,12 +315,21 @@
 		}
 
 		& .console {
-			width: min(100%, 2100 * var(--unit));
-			margin-top: 1rem;
+			position: absolute;
+			left: 50%;
+			top: calc(var(--edge) - 250 * var(--unit));
+			width: calc(2100 * var(--unit));
+			max-width: none;
+			margin: 0 0 0 calc(-1050 * var(--unit));
 		}
 
 		& .pictured {
-			margin-top: 0.5rem;
+			position: absolute;
+			inset: 0 0 auto;
+			z-index: 1;
+			display: grid;
+			align-content: end;
+			height: calc(var(--edge) - 10px);
 		}
 	}
 
@@ -337,23 +339,35 @@
 		}
 	}
 
+	/* Wide enough for the sentence to stand beside the console, over the button. */
 	@media (min-width: 78rem) and (min-aspect-ratio: 8/5) {
 		#opening {
 			--note: 0px;
+
+			& .pictured {
+				inset: 0 var(--side) auto auto;
+				height: calc(100svh - 4.875rem);
+				width: 11rem;
+				padding: 0;
+				text-align: start;
+				text-wrap: pretty;
+			}
 		}
 	}
 
-	/* The ring holds the headline alone. The sentence under it says everything: one note is enough. */
+	/* The ring holds the headline alone, the other words are around it, and the console comes right after them, whole. */
 	@media (max-width: 44rem), (max-height: 34rem) and (min-aspect-ratio: 5/4) {
 		#opening {
-			--edge: 88svh;
-			--ring: min(100vw - 1.5rem, 88svh - 15rem);
-			--unit: max(104vw / 1630, (88svh - 56px) / 1410);
+			--ring: max(min(100vw - 1.75rem, 82svh - 15.5rem), min(11rem, 100vw - 1.75rem));
+			--unit: calc(92vw / 1630);
+
+			& .frame {
+				height: auto;
+				padding-top: calc(var(--bar) + clamp(0.75rem, 2.5svh, 1.5rem));
+			}
 
 			& :global(.words) {
 				height: auto;
-				margin-top: 0;
-				padding-top: 1.75rem;
 				background: none;
 			}
 
@@ -368,7 +382,7 @@
 				place-content: center;
 				width: var(--ring);
 				height: var(--ring);
-				margin: 1rem 0 0.25rem;
+				margin: 0.75rem 0 0;
 				font-size: calc(var(--ring) * 0.12);
 			}
 
@@ -381,311 +395,332 @@
 				background: var(--ring-bare) center / contain no-repeat;
 			}
 
+			/* Clear of the longest bars of the ring. */
 			& .act {
-				margin-top: 0;
+				margin-top: calc(var(--ring) * 0.04 + 0.625rem);
 			}
 
 			& .note {
 				display: none;
 			}
 
-			& .console {
+			& .pictured {
+				position: relative;
+				display: block;
 				width: 100%;
-				margin-top: 1.5rem;
+				height: auto;
+				margin-top: 0.875rem;
+			}
+
+			& .console {
+				position: relative;
+				top: auto;
+				margin-top: calc(0.875rem - 250 * var(--unit));
 			}
 		}
 	}
 
-	@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-		.journey:not(.pictures) {
-			margin-top: calc(-1 * var(--bar));
-			padding-bottom: 0;
-			overflow-x: visible;
+	/* A phone held sideways: the words on the left, the ring on the right, the console under both. */
+	@media (max-height: 34rem) and (min-aspect-ratio: 5/4) {
+		#opening {
+			--ring: min(44vw, 94svh - 6.75rem);
+			--unit: calc(min(70vw, 84svh * 1.15) / 1630);
 
-			/* As tall as the window once the bars of the browser are folded: nothing is drawn again when they move. */
-			.view {
-				position: sticky;
-				top: 0;
-				display: block;
-				height: 100lvh;
-				overflow: hidden;
-				pointer-events: none;
+			& :global(.words) {
+				grid-template: 1fr auto / minmax(0, 1fr) auto;
+				justify-items: start;
+				column-gap: 1.5rem;
+				text-align: start;
 			}
 
-			canvas {
-				pointer-events: auto;
+			& :global(.above) {
+				align-self: end;
+				font-size: clamp(1.125rem, 2.8vw, 1.75rem);
+			}
+
+			& :global(h1) {
+				grid-area: 1 / 2 / 3 / 3;
+				margin: 0;
+			}
+
+			& .act {
+				align-self: start;
+				margin: 0.875rem 0 calc(var(--ring) * 0.3);
+			}
+
+			& .pictured {
 				position: absolute;
-				inset: 0;
-				width: 100%;
-				height: 100%;
-				opacity: 0;
-				touch-action: manipulation;
-				transition: opacity 600ms;
+				width: auto;
+				inset: calc(var(--bar) + clamp(0.75rem, 2.5svh, 1.5rem) + var(--ring) - 3.75rem) calc(var(--ring) + var(--gutter) + 1.5rem) auto 0;
+				margin: 0;
+				text-align: start;
 			}
+		}
+	}
 
-			&.live canvas {
-				opacity: 1;
-			}
+	/* The film. Its picture stays in place behind the words, and the scroll drives it. */
+	.journey.live {
+		padding-bottom: 0;
+		overflow-x: visible;
 
-			/* Nothing to see when one picture takes the place of the same one. */
-			&.settled canvas {
-				transition: none;
-			}
+		/* As tall as the window once the bars of the browser are folded: nothing is drawn again when they move. */
+		.view {
+			position: sticky;
+			top: 0;
+			display: block;
+			height: 100lvh;
+			overflow: hidden;
+			pointer-events: none;
+		}
 
-			.window {
-				position: absolute;
-				left: 0;
-				top: 0;
-				width: 1280px;
-				height: 800px;
-				transform-origin: 0 0;
-				visibility: hidden;
-				border-radius: 12px;
-				overflow: hidden;
-				background: #2a2a2a;
-				pointer-events: none;
-				will-change: transform;
-			}
+		.view :global(canvas) {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			pointer-events: auto;
+			touch-action: manipulation;
+		}
 
-			.window :global(img) {
-				position: absolute;
-				inset: 0;
-				width: 100%;
-				height: 100%;
-			}
+		.window {
+			position: absolute;
+			left: 0;
+			top: 0;
+			width: 1280px;
+			height: 800px;
+			transform-origin: 0 0;
+			visibility: hidden;
+			border-radius: 12px;
+			overflow: hidden;
+			background: #2a2a2a;
+			pointer-events: none;
+			will-change: transform;
+		}
 
-			.window :global(.advanced) {
-				opacity: var(--advanced, 0);
-			}
+		.window :global(img) {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+		}
 
-			section {
-				--length: var(--long);
+		.window :global(.advanced) {
+			opacity: var(--advanced, 0);
+		}
 
-				position: relative;
-				height: calc(var(--length) * 100svh);
-				pointer-events: none;
-			}
+		section {
+			--length: var(--long);
 
-			section:first-of-type {
-				margin-top: -100lvh;
-			}
+			position: relative;
+			height: calc(var(--length) * 100svh);
+			pointer-events: none;
+		}
 
-			section:last-of-type {
-				height: calc((var(--length) - 1) * 100svh + 100lvh);
-			}
+		section:first-of-type {
+			margin-top: -100lvh;
+		}
 
+		section:last-of-type {
+			height: calc((var(--length) - 1) * 100svh + 100lvh);
+		}
+
+		.frame {
+			position: sticky;
+			top: 0;
+			display: grid;
+			align-content: start;
+			height: 100svh;
+			min-height: 0;
+			padding-top: calc(var(--bar) + 5.5svh);
+		}
+
+		.frame :global(.still:not(.console)) {
+			display: none;
+		}
+
+		/* Under the console, which slides over it. */
+		#opening {
+			z-index: -1;
+		}
+
+		#opening .frame {
+			position: sticky;
+			height: 100svh;
+			padding-top: 66px;
+		}
+
+		#opening {
+			--ring-full: none !important;
+			--ring-bare: none !important;
+		}
+
+		#opening .console {
+			visibility: hidden;
+		}
+
+		#download .frame {
+			padding-top: calc(var(--bar) + 5svh + 1rem);
+		}
+
+		#download .act,
+		#download .note {
+			opacity: var(--text, 1);
+		}
+
+		.act,
+		.note {
+			pointer-events: auto;
+		}
+
+		@media (max-width: 44rem) {
 			.frame {
-				position: sticky;
-				top: 0;
-				display: grid;
-				align-content: start;
-				height: 100svh;
-				min-height: 0;
-				padding-top: calc(var(--bar) + 5.5svh);
+				padding-top: calc(var(--bar) + clamp(0.75rem, 3svh, 1.75rem));
 			}
 
-			/* Under the console, which slides over it. */
-			#opening {
-				z-index: -1;
+			.mark {
+				width: clamp(5.5rem, 13svh, 7rem);
+				margin-bottom: 1rem;
+			}
+
+			/* Already said over the whole console. */
+			#download .note {
+				display: none;
+			}
+		}
+
+		@media (max-width: 44rem), (max-height: 34rem) and (min-aspect-ratio: 5/4) {
+			#opening .frame {
+				padding-top: calc(var(--bar) + clamp(0.75rem, 2.5svh, 1.5rem));
+			}
+		}
+
+		/* A finger: shorter scenes. One gesture leads from one to the next. */
+		@media (pointer: coarse) {
+			section {
+				--length: var(--short);
+			}
+		}
+
+		/* There, and in a narrow window, the words stay in place until they go. */
+		@media (pointer: coarse), (max-width: 44rem), (max-aspect-ratio: 1/1) {
+			section:not(:last-of-type) {
+				height: calc((var(--length) + 1) * 100svh);
+				margin-bottom: -100svh;
+			}
+		}
+
+		/* What the software is, said over the whole console, between the opening and the first scene. */
+		@media (max-width: 44rem), (max-aspect-ratio: 1/1), (max-height: 34rem) and (min-aspect-ratio: 5/4) {
+			.met {
+				position: absolute;
+				inset: calc(var(--bar) + clamp(1rem, 3.5svh, 2.5rem)) 0 auto;
+				z-index: 1;
+				display: block;
+				max-width: 25em;
+				margin-inline: auto;
+				padding-inline: var(--gutter);
+				font-size: clamp(1.1875rem, min(5.2vw, 3svh), 1.875rem);
+				font-weight: 600;
+				line-height: 1.3;
+				letter-spacing: -0.01em;
+				text-align: center;
+				text-wrap: balance;
+				visibility: hidden;
+			}
+		}
+
+		/* A phone held sideways: the words on the left, the picture on the right. */
+		@media (max-height: 34rem) and (min-aspect-ratio: 5/4) {
+			.frame {
+				grid-template-columns: minmax(0, 46vw);
+				align-content: center;
+				padding-block: calc(var(--bar) + 0.25rem) 0.5rem;
+			}
+
+			.frame :global(.words) {
+				justify-items: start;
+				padding-inline-end: 0;
+				text-align: start;
+			}
+
+			.frame :global(h2) {
+				font-size: clamp(1.625rem, min(4.2vw, 9.5svh), 3rem);
+			}
+
+			.frame :global(.above) {
+				font-size: 1rem;
+			}
+
+			.frame :global(.text) {
+				margin-top: 0.5rem;
+				font-size: clamp(0.9375rem, min(2.2vw, 4.4svh), 1.125rem);
+				line-height: 1.38;
+				text-wrap: pretty;
+			}
+
+			.met {
+				inset: var(--bar) auto 0 0;
+				align-content: center;
+				width: 42vw;
+				margin: 0;
+				padding-inline-end: 0;
+				font-size: clamp(1.1875rem, 2.8vw, 1.75rem);
+				text-align: start;
 			}
 
 			#opening .frame {
-				position: sticky;
-				align-content: start;
-				padding-top: 66px;
-				overflow: clip;
+				display: block;
 			}
 
 			#opening :global(.words) {
-				z-index: 1;
-				margin-top: 0;
-			}
-
-			/* The picture of the console, cut by the foot of the window as the film cuts it. */
-			#opening .console {
-				position: absolute;
-				left: 50%;
-				top: calc(var(--edge) - 250 * var(--unit));
-				display: block;
-				width: calc(2100 * var(--unit));
-				max-width: none;
-				margin: 0 0 0 calc(-1050 * var(--unit));
-			}
-
-			&.settled #opening {
-				--ring-full: none !important;
-				--ring-bare: none !important;
-			}
-
-			&.settled #opening .console {
-				visibility: hidden;
-			}
-
-			#opening .pictured {
-				position: absolute;
-				inset: auto 0 calc(100svh - var(--edge) + 10px);
-				z-index: 1;
-			}
-
-			/* Wide enough for the sentence to stand beside the console, over the button. */
-			@media (min-width: 78rem) and (min-aspect-ratio: 8/5) {
-				#opening .pictured {
-					inset: auto var(--side) 4.875rem auto;
-					width: 11rem;
-					padding: 0;
-					text-align: start;
-					text-wrap: pretty;
-				}
+				padding-inline-end: var(--gutter);
 			}
 
 			#download .frame {
-				padding-top: calc(var(--bar) + 5svh + 1rem);
+				grid-template-columns: minmax(0, 1fr);
+				align-content: start;
+				padding-block: calc(var(--bar) + 0.25rem) 0;
 			}
 
-			#download .act,
+			#download .mark {
+				width: min(5.5rem, 20svh);
+				margin-bottom: 0.125rem;
+			}
+
+			#download :global(.words) {
+				justify-items: center;
+				text-align: center;
+				padding-inline-end: var(--gutter);
+			}
+
+			#download .act {
+				margin-top: 0.5rem;
+			}
+
+			#download :global(.action.large) {
+				padding: 0.5rem 1.5rem;
+				font-size: 1.0625rem;
+			}
+
 			#download .note {
-				opacity: var(--text, 1);
-			}
-
-			.act,
-			.note {
-				pointer-events: auto;
-			}
-
-			.frame :global(.still:not(.console)) {
-				display: none;
-			}
-
-			@media (max-width: 44rem) {
-				.frame {
-					padding-top: calc(var(--bar) + clamp(0.75rem, 3svh, 1.75rem));
-				}
-
-				.mark {
-					width: clamp(5.5rem, 13svh, 7rem);
-					margin-bottom: 1rem;
-				}
-
-				#opening .frame {
-					align-content: center;
-					padding-block: calc(var(--bar) + 0.25rem) calc(100svh - var(--edge) + 4.25rem);
-				}
-
-				#opening :global(.words) {
-					padding-top: 0;
-				}
-			}
-
-			/* A finger: shorter scenes, whose words stay in place until they go. */
-			@media (pointer: coarse) {
-				section {
-					--length: var(--short);
-				}
-
-				&.live section:not(:last-of-type) {
-					height: calc((var(--length) + 1) * 100svh);
-					margin-bottom: -100svh;
-				}
-			}
-
-			/* A phone held sideways: the words on the left, the picture on the right. */
-			@media (max-height: 34rem) and (min-aspect-ratio: 5/4) {
-				.frame {
-					grid-template-columns: minmax(0, 46vw);
-					align-content: center;
-					padding-block: calc(var(--bar) + 0.25rem) 0.5rem;
-				}
-
-				.frame :global(.words) {
-					justify-items: start;
-					padding-inline-end: 0;
-					text-align: start;
-				}
-
-				.frame :global(h2) {
-					font-size: clamp(1.625rem, min(4.2vw, 9.5svh), 3rem);
-				}
-
-				.frame :global(.above) {
-					font-size: 1rem;
-				}
-
-				.frame :global(.text) {
-					margin-top: 0.5rem;
-					font-size: clamp(0.9375rem, min(2.2vw, 4.4svh), 1.125rem);
-					line-height: 1.38;
-					text-wrap: pretty;
-				}
-
-				#opening {
-					--edge: 94svh;
-					--ring: min(44vw, 94svh - 6.75rem);
-				}
-
-				#opening .frame {
-					grid-template-columns: minmax(0, 1fr);
-					align-content: center;
-					padding-block: calc(var(--bar) + 0.25rem) calc(6svh + 2.25rem);
-				}
-
-				#opening :global(.words) {
-					grid-template: 1fr auto / minmax(0, 1fr) auto;
-					column-gap: 1.5rem;
-					padding: 0 var(--gutter);
-				}
-
-				#opening :global(.above) {
-					align-self: end;
-					font-size: clamp(1.125rem, 2.8vw, 1.75rem);
-				}
-
-				#opening :global(h1) {
-					grid-area: 1 / 2 / 3 / 3;
-					margin: 0;
-				}
-
-				#opening .act {
-					align-self: start;
-					margin: 0.875rem 0 calc(var(--ring) * 0.3);
-				}
-
-				#opening .pictured {
-					inset: auto calc(var(--ring) + var(--gutter) + 1.5rem) calc(6svh + 0.625rem) 0;
-					text-align: start;
-				}
-
-				#download .frame {
-					grid-template-columns: minmax(0, 1fr);
-					align-content: start;
-					padding-block: calc(var(--bar) + 0.25rem) 0;
-				}
-
-				#download .mark {
-					width: min(5.5rem, 20svh);
-					margin-bottom: 0.125rem;
-				}
-
-				#download :global(.words) {
-					justify-items: center;
-					text-align: center;
-					padding-inline-end: var(--gutter);
-				}
-
-				#download .act {
-					margin-top: 0.5rem;
-				}
-
-				#download :global(.action.large) {
-					padding: 0.5rem 1.5rem;
-					font-size: 1.0625rem;
-				}
-
-				#download .note {
-					max-width: none;
-					margin-top: 0.375rem;
-					font-size: 0.8125rem;
-				}
+				max-width: none;
+				margin-top: 0.375rem;
+				font-size: 0.8125rem;
 			}
 		}
+	}
+
+	/* The pictures go out as the film comes in; the words slide to the place where it keeps them. */
+	:global(::view-transition) {
+		pointer-events: none;
+	}
+
+	:global(::view-transition-old(root), ::view-transition-new(root)) {
+		animation-duration: 500ms;
+	}
+
+	:global(::view-transition-group(words)) {
+		animation-duration: 500ms;
+		animation-timing-function: var(--os-easing-arrive);
 	}
 </style>

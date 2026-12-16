@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "bun campaign/pictures.ts && vite build",
+    "postbuild": "bun test tests/build.test.ts",
     "preview": "vite preview",
     "check": "svelte-kit sync && svelte-check --fail-on-warnings",
     "book": "bun campaign/book.ts",

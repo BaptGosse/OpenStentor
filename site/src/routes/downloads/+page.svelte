@@ -14,7 +14,7 @@
 	const look: Attachment = () => void machine.look();
 </script>
 
-<Meta title="Downloads" description={`The files of ${NAME} for each system and processor, and how to build it from source.`} />
+<Meta title={`${NAME} downloads for Linux`} description={`Download ${NAME}, free and open source, for each Linux distribution and processor, with checksums. Windows and macOS are in preparation.`} />
 
 <div {@attach look}>
 	<Downloads {machine} lang="en" level={1} />

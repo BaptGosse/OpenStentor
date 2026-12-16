@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import { link } from '#lib/link.ts';
 	import { typo } from '#lib/i18n.ts';
 	import type { Lang } from './copy.ts';
 	import { DOWNLOAD } from './download.ts';
@@ -19,7 +19,7 @@
 		</tbody>
 	</table>
 	<p>{typo(text.state, lang)}</p>
-	<p class="links"><a href={resolve('/features')}>{text.features}</a> <a href={resolve('/tests')}>{text.tests}</a></p>
+	<p class="links"><a href={link('/features')}>{text.features}</a> <a href={link('/tests')}>{text.tests}</a></p>
 </section>
 
 <style>

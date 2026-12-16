@@ -2,7 +2,6 @@ node_modules/
 .svelte-kit/
 build/
 data/
-screenshots/
+screenshots/*.png
 static/screenshots/
 static/evidence/
-static/stills/

@@ -1,24 +1,28 @@
 <script lang="ts">
 	import '../app.css';
 	import type { Snippet } from 'svelte';
-	import { resolve } from '$app/paths';
+	import { link } from '#lib/link.ts';
 	import { page } from '$app/state';
 	import Motto from '#lib/components/Motto.svelte';
 	import { NAME } from '#lib/brand.ts';
-	import { fileUrl, REPOSITORY_URL } from '#lib/config.ts';
+	import { LICENCE_URL, SOURCE } from '#lib/config.ts';
 	import { CHROME } from '#lib/home/chrome.ts';
+	import { guide } from '#lib/guides/index.ts';
 
 	let { children }: { children: Snippet } = $props();
 
 	const lang = $derived(page.route.id?.startsWith('/fr') ? 'fr' : 'en');
 	const text = $derived(CHROME[lang]);
-	const home = $derived(lang === 'fr' ? resolve('/fr') : resolve('/'));
-	const other = $derived(lang === 'fr' ? resolve('/') : resolve('/fr'));
+	const home = $derived(lang === 'fr' ? link('/fr') : link('/'));
+	const other = $derived(lang === 'fr' ? link('/') : link('/fr'));
+	const guides = $derived(lang === 'fr' ? link('/fr/guides') : link('/guides'));
 	const links = $derived([
-		{ href: resolve('/features'), label: text.features },
-		{ href: resolve('/docs'), label: text.docs },
-		{ href: resolve('/tests'), label: text.tests }
+		{ href: link('/features'), label: text.features, english: lang === 'fr' },
+		{ href: lang === 'fr' ? guides : link('/docs'), label: text.docs, english: false },
+		{ href: link('/tests'), label: text.tests, english: lang === 'fr' }
 	]);
+	const linux = $derived(link(lang === 'fr' ? '/fr/guides/[slug]' : '/guides/[slug]', { slug: guide(lang, 'linux').slug }));
+	const notice = $derived(link(lang === 'fr' ? '/fr/mentions-legales' : '/legal'));
 	const remember = (code: string) => {
 		try {
 			localStorage.setItem('site-language', code);
@@ -35,16 +39,16 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" href={resolve('/icon.svg')} type="image/svg+xml" />
+	<link rel="icon" href={link('/icon.svg')} type="image/svg+xml" />
 </svelte:head>
 
 <a class="skip" href="#content">{text.skip}</a>
 
 <header>
-	<a class="home" href={home}><img src={resolve('/icon.svg')} alt="" width="26" height="26" />{NAME}</a>
+	<a class="home" href={home}><img src={link('/icon.svg')} alt="" width="26" height="26" />{NAME}</a>
 	<nav aria-label={text.main}>
 		{#each links as link (link.href)}
-			<a href={link.href} aria-current={isCurrent(link.href) ? 'page' : undefined}>{link.label}</a>
+			<a href={link.href} aria-current={isCurrent(link.href) ? 'page' : undefined} hreflang={link.english ? 'en' : undefined}>{link.label}{#if link.english}<span aria-hidden="true">&nbsp;(EN)</span><span class="visually-hidden"> (en anglais)</span>{/if}</a>
 		{/each}
 		<a href={other} hreflang={text.otherCode} lang={text.otherCode} onclick={() => remember(text.otherCode)}>{text.other}</a>
 	</nav>
@@ -58,14 +62,20 @@
 <Motto motto={text.motto} story={text.story} />
 
 <footer>
-	<p class="logo"><img src={resolve('/icon.svg')} alt="" width="44" height="44" />{NAME}</p>
+	<p class="logo"><img src={link('/icon.svg')} alt="" width="44" height="44" />{NAME}</p>
 	<nav aria-label={text.more}>
-		{#each links as link (link.href)}<a href={link.href}>{link.label}</a>{/each}
-		<a href={REPOSITORY_URL}>{text.source}</a>
+		{#each links as link (link.href)}<a href={link.href} hreflang={link.english ? 'en' : undefined}>{link.label}{#if link.english} (en anglais){/if}</a>{/each}
+		{#if lang === 'en'}<a href={guides}>{text.guides}</a>{/if}
+		<a href={linux}>{text.linux}</a>
+		{#if SOURCE.url}<a href={SOURCE.url}>{text.source}</a>{/if}
+		<a href={notice} aria-current={isCurrent(notice) ? 'page' : undefined}>{text.notice}</a>
 		<a href={other} hreflang={text.otherCode} lang={text.otherCode} onclick={() => remember(text.otherCode)}>{text.other}</a>
 	</nav>
 	<p>{text.legal}</p>
-	<p>{text.licence[0]} <a href={fileUrl('LICENSE')}>{text.licence[1]}</a>. <a href={fileUrl('TRADEMARKS.md')}>{text.reserved}</a></p>
+	<p>
+		{text.licence[0]} <a href={SOURCE.file('LICENSE') ?? LICENCE_URL}>{text.licence[1]}</a>.
+		{#if SOURCE.open}<a href={SOURCE.file('TRADEMARKS.md')}>{text.reserved}</a>{:else}{text.reserved} {text.sourceSoon}{/if}
+	</p>
 </footer>
 
 <style>
@@ -95,6 +105,7 @@
 		margin-bottom: calc(-1 * var(--bar));
 		padding-inline: max(var(--gutter), (100% - var(--wide)) / 2);
 		background: var(--ground);
+		container: bar / inline-size;
 		font-size: 0.9375rem;
 	}
 
@@ -172,6 +183,21 @@
 	@media (max-width: 44rem) {
 		header nav {
 			display: none;
+		}
+	}
+
+	@container bar (max-width: 16rem) {
+		.home img {
+			display: none;
+		}
+
+		.home {
+			font-size: 0.9375rem;
+		}
+
+		.action {
+			padding-inline: 0.5rem;
+			font-size: 0.875rem;
 		}
 	}
 

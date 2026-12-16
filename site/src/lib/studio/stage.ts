@@ -23,6 +23,7 @@ import {
 import type { DeskState } from '#lib/desk.svelte.ts';
 import { capY, createModel, createRoom, type Lamp, type Model } from './model.ts';
 import { drawDisplay, GLASS, lampOf } from './paint.ts';
+import { Pace } from './pace.ts';
 import { Ring } from './ring.ts';
 import type { Shot } from './shot.ts';
 import { toX, toZ, UNIT, VIEW } from './shapes.ts';
@@ -54,8 +55,6 @@ const pause = () => {
 };
 
 const LAMPS = 33;
-/** The lowest resolution, in pixels of the canvas for one of the page. */
-const LOWEST = 0.75;
 
 const GLOW_VERTEX = 'in vec3 position;\nout vec2 at;\nvoid main() { at = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const GLOW_FRAGMENT = `precision highp float;
@@ -76,6 +75,8 @@ void main() {
 
 export class Stage {
 	readonly ring = new Ring();
+	/** Size of the names of the applications on the console: larger where the console is drawn smaller. */
+	lettering = 1;
 	readonly act: Act = { faders: [], press: [], knobs: [], awake: [], lit: [], colours: [] };
 	readonly #renderer: WebGLRenderer;
 	readonly #scene = new Scene();
@@ -101,12 +102,8 @@ export class Stage {
 	#pictureKey = '';
 	#now = -1;
 	#ratio = 1;
-	#maxRatio: number;
 	#resized = false;
-	#frames = -30;
-	#spent = 0;
-	#before = Infinity;
-	#strikes = 0;
+	readonly #pace: Pace;
 
 	/** Builds everything a part at a time, so that the page keeps answering meanwhile. */
 	static async create(canvas: HTMLCanvasElement, desk: DeskState, names: string[] = [], options: Options = {}): Promise<Stage> {
@@ -127,7 +124,7 @@ export class Stage {
 	private constructor(renderer: WebGLRenderer, model: Model, environment: WebGLRenderTarget, desk: DeskState, names: string[], { maxRatio = 1.75, light = false }: Options) {
 		this.#desk = desk;
 		this.#names = names;
-		this.#maxRatio = maxRatio;
+		this.#pace = new Pace(maxRatio);
 		this.#renderer = renderer;
 		this.#model = model;
 		renderer.toneMapping = NeutralToneMapping;
@@ -187,7 +184,7 @@ export class Stage {
 	}
 
 	/** Takes effect with the next picture, so that the canvas is never seen empty. */
-	resize(width: number, height: number, ratio = Math.min(devicePixelRatio, this.#maxRatio)) {
+	resize(width: number, height: number, ratio = Math.min(devicePixelRatio, this.#pace.limit)) {
 		this.#resized ||= width !== this.#width || height !== this.#height || ratio !== this.#ratio;
 		this.#width = width;
 		this.#height = height;
@@ -339,8 +336,11 @@ export class Stage {
 			this.#distance + 14
 		);
 		this.#model.lamps.display.material.envMapIntensity = (0.03 + 0.32 * Math.cos((shot.elevation * Math.PI) / 180) ** 2) * shot.studio;
-		this.#model.sound.move(shot.sound, now, { x: shot.comeX, y: shot.comeY, z: shot.comeZ });
-		for (const name of this.#model.names) name.opacity = shot.names;
+		this.#model.sound.move(shot.sound, now, { x: shot.comeX, y: shot.comeY, z: shot.comeZ, loud: shot.comeLoud });
+		for (const name of this.#model.names) {
+			(name.material as MeshBasicMaterial).opacity = shot.names;
+			name.scale.setScalar(this.lettering);
+		}
 		(this.#model.shadow.material as MeshBasicMaterial).opacity = 0.4 + 0.6 * Math.min(1, (90 - shot.elevation) / 30);
 		this.#scene.environmentIntensity = 0.02 + 0.98 * shot.studio;
 		this.#scene.environmentRotation.y = this.#model.lamps.display.material.envMapRotation.y = (shot.sweep * Math.PI) / 180;
@@ -355,25 +355,40 @@ export class Stage {
 	}
 
 	/**
-	 * Lowers the resolution, for good, while it helps the pictures to come in time. Returns false when the device
-	 * cannot draw twenty-four of them a second at the lowest one.
+	 * Draws a few pictures that nobody sees, and looks for a resolution at which they come in time. Returns false when
+	 * there is none. The shortest of three times counts: the others say what else the computer is doing.
 	 */
+	async rehearse(shots: Shot[], width: number, height: number): Promise<boolean> {
+		const gl = this.#renderer.getContext();
+		const pixel = new Uint8Array(4);
+		let now = 1;
+		const time = (shot: Shot) => {
+			const start = performance.now();
+			this.#last = '';
+			this.render(shot, 1 / 60, (now += 0.05));
+			gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+			return (performance.now() - start) / 1000;
+		};
+		for (;;) {
+			this.resize(width, height);
+			let worst = 0;
+			for (const shot of shots) {
+				time(shot);
+				await pause();
+				const times = [time(shot), time(shot), time(shot)];
+				worst = Math.max(worst, Math.min(...times));
+				await pause();
+			}
+			this.#pictured = 0;
+			this.#pictureKey = '';
+			if (!this.#pace.try(worst, this.#ratio)) return !this.#pace.lost;
+		}
+	}
+
+	/** Follows the time between two pictures. Returns false when the device has not been able to follow for several seconds. */
 	measure(elapsed: number): boolean {
-		if (++this.#frames <= 0) return true;
-		this.#spent += elapsed;
-		if (this.#frames < 30) return true;
-		const mean = this.#spent / this.#frames;
-		this.#frames = this.#spent = 0;
-		const late = mean > 1 / 24;
-		if (mean < 0.024) {
-			this.#before = Infinity;
-			this.#strikes = 0;
-		} else if (this.#ratio > LOWEST && (late || mean < this.#before * 0.92)) {
-			this.#before = mean;
-			this.#maxRatio = Math.max(LOWEST, this.#ratio * 0.78);
-			this.resize(this.#width, this.#height);
-		} else this.#strikes = late ? this.#strikes + 1 : 0;
-		return this.#strikes < 3;
+		if (this.#pace.note(elapsed, this.#ratio)) this.resize(this.#width, this.#height);
+		return !this.#pace.lost;
 	}
 
 	/** Where a point of the drawing lands on the stage, in CSS pixels. */
@@ -401,6 +416,7 @@ export class Stage {
 
 	dispose() {
 		for (const clean of this.#cleanup) clean();
+		this.#renderer.forceContextLoss();
 	}
 }
 

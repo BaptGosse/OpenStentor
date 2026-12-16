@@ -8,7 +8,7 @@ import { pictureFile, PICTURES, type Picture } from '../src/lib/screenshots.ts';
 
 mkdirSync('static/screenshots', { recursive: true });
 for (const [name, widths] of Object.entries(PICTURES) as [Picture, readonly number[]][]) {
-	const source = `screenshots/${name}.png`;
+	const source = [`screenshots/${name}.png`, `screenshots/${name}.webp`].find((file) => existsSync(file)) ?? `screenshots/${name}.webp`;
 	if (!existsSync(source)) {
 		console.warn(`No ${source}`);
 		continue;

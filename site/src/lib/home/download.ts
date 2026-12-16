@@ -1,4 +1,4 @@
-import { COMPATIBLE, NAME } from '#lib/brand.ts';
+import { COMPATIBLE, NAME, SLUG } from '#lib/brand.ts';
 import type { Family, Processor, System } from '#lib/downloads.ts';
 import type { Lang } from './copy.ts';
 
@@ -7,6 +7,8 @@ export interface DownloadCopy {
 	title: string;
 	text: string;
 	soonText: string;
+	/** Said instead of it while the source repository is private. */
+	soonPrivate: string;
 	unknownText: string;
 	system: string;
 	family: string;
@@ -30,12 +32,15 @@ export interface DownloadCopy {
 	compatible: { title: string; rows: [string, string][]; state: string; features: string; tests: string };
 }
 
+const PROTECT = `sudo /usr/libexec/${SLUG}/${SLUG}-protect apply`;
+
 export const DOWNLOAD: Record<Lang, DownloadCopy> = {
 	en: {
 		button: { plain: 'Download', soon: 'Coming soon', file: (name) => `Download for ${name}` },
 		title: 'One file, and it is yours.',
 		text: 'No account, nothing to sign up for. Everything stays on your computer.',
 		soonText: `The first packages are being prepared. Until then, ${NAME} builds from its source in a few minutes.`,
+		soonPrivate: 'The first packages are being prepared. The source code will be published with the first version.',
 		unknownText: 'GitHub did not answer when this page was made, so the files cannot be listed here.',
 		system: 'System',
 		family: 'Distribution',
@@ -51,10 +56,10 @@ export const DOWNLOAD: Record<Lang, DownloadCopy> = {
 		checksum: 'Checksum',
 		copy: 'Copy',
 		copied: 'Copied',
-		next: 'Then',
+		next: 'Then, two things',
 		steps: [
-			{ title: 'Plug it in', text: `Connect the USB 1 port of the console to the computer and open ${NAME}. It finds the console by itself.` },
-			{ title: 'Nothing else', text: `A console freezes when a program stops listening to it. The package installs a small guard that keeps listening, so there is nothing to set up. The AppImage cannot install it: ${NAME} then tells you what to do.` }
+			{ title: 'Protect the console', text: 'Without this setting, the console freezes when a program stops listening to it. Run this once, then restart the computer.', code: PROTECT },
+			{ title: 'Plug it in', text: `Connect the USB 1 port of the console to the computer and open ${NAME}. It finds the console by itself.` }
 		],
 		guide: 'Installation guide',
 		every: 'Every file',
@@ -78,6 +83,7 @@ export const DOWNLOAD: Record<Lang, DownloadCopy> = {
 		title: 'Un fichier, et c’est parti.',
 		text: 'Pas de compte, pas d’inscription. Tout reste sur votre ordinateur.',
 		soonText: `Les premiers paquets sont en préparation. D’ici là, ${NAME} se compile depuis son code source en quelques minutes.`,
+		soonPrivate: 'Les premiers paquets sont en préparation. Le code source sera publié avec la première version.',
 		unknownText: 'GitHub n’a pas répondu quand cette page a été produite : les fichiers ne peuvent pas être listés ici.',
 		system: 'Système',
 		family: 'Distribution',
@@ -93,14 +99,14 @@ export const DOWNLOAD: Record<Lang, DownloadCopy> = {
 		checksum: 'Somme de contrôle',
 		copy: 'Copier',
 		copied: 'Copié',
-		next: 'Ensuite',
+		next: 'Ensuite, deux gestes',
 		steps: [
-			{ title: 'Branchez la console', text: `Reliez son port USB 1 à l’ordinateur et ouvrez ${NAME}. Il la trouve tout seul.` },
-			{ title: 'Rien d’autre', text: `Une console se fige dès qu’un programme cesse de l’écouter. Le paquet installe un petit gardien qui l’écoute en permanence : vous n’avez rien à régler. L’AppImage ne peut pas l’installer : ${NAME} vous dit alors quoi faire.` }
+			{ title: 'Protégez la console', text: 'Sans ce réglage, elle se fige dès qu’un programme cesse de l’écouter. Lancez cette commande une fois, puis redémarrez l’ordinateur.', code: PROTECT },
+			{ title: 'Branchez-la', text: `Reliez le port USB 1 de la console à l’ordinateur et ouvrez ${NAME}. Il la trouve tout seul.` }
 		],
 		guide: 'Guide d’installation (en anglais)',
-		every: 'Tous les fichiers',
-		needsScript: 'Tous les fichiers sont sur la page des téléchargements.',
+		every: 'Tous les fichiers (en anglais)',
+		needsScript: 'Tous les fichiers sont sur la page des téléchargements (en anglais).',
 		compatible: {
 			title: 'Ce qui fonctionne avec',
 			rows: [

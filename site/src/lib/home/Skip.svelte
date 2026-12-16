@@ -1,43 +1,39 @@
 <script lang="ts">
+	import type { Step } from './film.ts';
+
 	interface Props {
-		/** Where the film is over, the same button goes back to its start. */
-		over: boolean;
+		/** Before the film, in a narrow window, the button would hide the console: it waits. Once the film is over, it goes back to the start. */
+		step: Step;
 		labels: { skip: string; again: string };
 		travel: (event: MouseEvent, to: 'opening' | 'download') => void;
 	}
 
-	let { over, labels, travel }: Props = $props();
+	let { step, labels, travel }: Props = $props();
 
+	const over = $derived(step === 'over');
 	const to = $derived(over ? 'opening' : 'download');
 </script>
 
 <div class="skip">
-	<a href={`#${to}`} class={[over && 'over']} onclick={(event) => travel(event, to)}>
+	<a href={`#${to}`} class={[step]} onclick={(event) => travel(event, to)}>
 		{over ? labels.again : labels.skip}
 		<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M8 2.5v11M3.5 9 8 13.5 12.500 9" /></svg>
 	</a>
 </div>
 
 <style>
-	/* Without the film there is nothing to skip. */
-	.skip {
-		display: none;
-	}
-
 	/* As tall as the film, so that the button leaves with it. It stays at the foot of the window, over the bar of the phone. */
-	@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-		.skip {
-			--foot: calc(3.25rem + env(safe-area-inset-bottom));
+	.skip {
+		--foot: calc(3.25rem + env(safe-area-inset-bottom));
 
-			position: absolute;
-			inset: 0;
-			z-index: 5;
-			display: grid;
-			align-items: start;
-			justify-items: end;
-			padding: 0 var(--side) 0.875rem;
-			pointer-events: none;
-		}
+		position: absolute;
+		inset: 0;
+		z-index: 5;
+		display: grid;
+		align-items: start;
+		justify-items: end;
+		padding: 0 var(--side) 0.875rem;
+		pointer-events: none;
 	}
 
 	a {
@@ -55,7 +51,12 @@
 		text-decoration: none;
 		white-space: nowrap;
 		pointer-events: auto;
-		transition: background-color var(--os-duration-key);
+		transition: background-color var(--os-duration-key), opacity var(--os-duration-panel);
+	}
+
+	.first:not(:focus-visible) {
+		opacity: 0;
+		pointer-events: none;
 	}
 
 	@media (hover: hover) {

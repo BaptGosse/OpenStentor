@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { NAME } from '#lib/brand.ts';
+	import { COMPATIBLE, NAME } from '#lib/brand.ts';
 	import Choice from '#lib/components/Choice.svelte';
 	import FeatureMark from '#lib/components/FeatureMark.svelte';
 	import Looks from './Looks.svelte';
@@ -31,7 +31,7 @@
 	}
 </script>
 
-<Meta title="Features" description={`What the console can do, and how much of it ${NAME} covers today.`} />
+<Meta title={`${NAME} features for the ${COMPATIBLE}`} description={`Every feature of the ${COMPATIBLE}, with what ${NAME} covers today, what it does in tests only and what stays on the console.`} />
 
 <div class="page">
 	<h1>Features</h1>
