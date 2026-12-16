@@ -1,0 +1,897 @@
+//! Everything that goes through the console's storage from the Pads page: sounds sent in one
+//! session, pads moved, copied, swapped and cleared, with the progress panel and the undo list.
+//!
+//! The state lives on the interface thread; commands go to the connection thread and the answers
+//! come back through [`on_batch`] and [`on_board`].
+
+use std::cell::RefCell;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+use opencaster_device::pads::ops::{Placement, capture};
+use opencaster_device::pads::{self, Grid, PadType};
+use opencaster_device::transfer;
+use opencaster_protocol::Node;
+use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
+
+use super::moves::{self, Payload, Plan, file_name, pad_label, pad_words};
+use super::picker::{Picker, Request};
+use crate::pages::pads::Sender;
+use crate::transfers::{
+    BatchReport, BatchRequest, BatchStatus, BatchUpdate, Item, ItemOutput, ItemState, SendItem, Stage,
+};
+use crate::worker::Command;
+use crate::{AppWindow, PadsPage, SessionItem, ToastKind, Ui, WaitingSound};
+use opencaster_device::pads::ops::PadOperation;
+
+/// First id this page gives to what it sends, far from the ones the connection thread makes.
+const FIRST_ID: u64 = 1_000_000;
+const SOUND_EXTENSIONS: [&str; 10] =
+    ["wav", "flac", "mp3", "ogg", "opus", "m4a", "aac", "aif", "aiff", "wma"];
+const UNDO_ACTION: &str = "Undo";
+const UNDO_DEPTH: usize = 20;
+
+/// What a running transfer is, for the words around it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Send,
+    Operation,
+    Import,
+    Export,
+    ListUnused,
+    DeleteUnused,
+    Undo,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct Line {
+    name: String,
+    target: String,
+    state: i32,
+    progress: f32,
+    message: String,
+    remedy: String,
+}
+
+impl Line {
+    fn waiting(name: String, target: String) -> Line {
+        Line { name, target, state: 0, progress: 0.0, message: String::new(), remedy: String::new() }
+    }
+}
+
+/// A transfer that was started and not reported finished yet.
+pub struct Running {
+    pub id: u64,
+    pub kind: Kind,
+    pub title: String,
+    /// Said once it is done; empty for nothing.
+    pub done: String,
+    /// Label of the undo that follows it.
+    pub undo: String,
+    lines: Vec<Line>,
+    stage: Option<Stage>,
+    panel: bool,
+    cancelling: bool,
+    /// Sounds taken from the waiting ones, with the pad each was sent to.
+    sources: Vec<(i32, PathBuf)>,
+}
+
+impl Running {
+    pub fn new(
+        id: u64,
+        kind: Kind,
+        title: impl Into<String>,
+        done: impl Into<String>,
+        undo: &str,
+    ) -> Running {
+        Running {
+            id,
+            kind,
+            title: title.into(),
+            done: done.into(),
+            undo: undo.into(),
+            lines: Vec::new(),
+            stage: None,
+            panel: matches!(kind, Kind::Send | Kind::Import | Kind::DeleteUnused),
+            cancelling: false,
+            sources: Vec::new(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Waiting {
+    pub path: PathBuf,
+    pub name: String,
+    pub detail: String,
+    pub problem: String,
+}
+
+struct Undo {
+    label: String,
+    operation: PadOperation,
+}
+
+#[derive(Default)]
+struct State {
+    tree: Option<Node>,
+    undo: Vec<Undo>,
+    waiting: Vec<Waiting>,
+    running: Option<Running>,
+    next_id: u64,
+    picker: Option<Picker>,
+}
+
+thread_local! {
+    static STATE: RefCell<State> = RefCell::new(State { next_id: FIRST_ID, ..State::default() });
+}
+
+fn with<R>(f: impl FnOnce(&mut State) -> R) -> R {
+    STATE.with(|s| f(&mut s.borrow_mut()))
+}
+
+pub fn next_id() -> u64 {
+    with(|s| {
+        s.next_id += 1;
+        s.next_id
+    })
+}
+
+pub fn remember_tree(tree: &Node) {
+    with(|s| {
+        if s.tree.as_ref() != Some(tree) {
+            s.tree = Some(tree.clone());
+        }
+    });
+}
+
+pub fn tree() -> Option<Node> {
+    with(|s| s.tree.clone())
+}
+
+/// The pad grid of the console last seen; a Pro II's until a console has been seen.
+pub fn grid() -> Grid {
+    with(|s| s.tree.as_ref().map_or(Grid::PRO_II, Grid::of))
+}
+
+pub fn picker() -> Option<Picker> {
+    with(|s| s.picker.clone())
+}
+
+pub fn is_busy() -> bool {
+    with(|s| s.running.is_some())
+}
+
+/// Registers what puts the pad back as it was, and tells the interface.
+pub fn push_undo(ui: &AppWindow, label: &str, operation: PadOperation) {
+    with(|s| {
+        s.undo.push(Undo { label: label.into(), operation });
+        let extra = s.undo.len().saturating_sub(UNDO_DEPTH);
+        s.undo.drain(..extra);
+    });
+    show_undo(ui);
+}
+
+fn show_undo(ui: &AppWindow) {
+    let label = with(|s| s.undo.last().map(|u| u.label.clone())).unwrap_or_default();
+    ui.global::<PadsPage>().set_undo_label(label.as_str().into());
+}
+
+fn toast(ui: &AppWindow, kind: ToastKind, text: &str) {
+    ui.global::<Ui>().invoke_notify(kind, text.into());
+}
+
+fn toast_undo(ui: &AppWindow, text: &str) {
+    crate::pages::notify_action(ui, crate::pages::ToastOwner::Pads, ToastKind::Success, text, UNDO_ACTION);
+}
+
+fn update_rows<T: Clone + PartialEq + 'static>(current: ModelRc<T>, rows: Vec<T>) -> Option<ModelRc<T>> {
+    if let Some(model) = current.as_any().downcast_ref::<VecModel<T>>()
+        && model.row_count() == rows.len()
+    {
+        for (i, row) in rows.into_iter().enumerate() {
+            if model.row_data(i).as_ref() != Some(&row) {
+                model.set_row_data(i, row);
+            }
+        }
+        return None;
+    }
+    Some(ModelRc::from(Rc::new(VecModel::from(rows))))
+}
+
+fn show_waiting(ui: &AppWindow) {
+    let rows: Vec<WaitingSound> = with(|s| {
+        s.waiting
+            .iter()
+            .map(|w| WaitingSound {
+                path: w.path.to_string_lossy().as_ref().into(),
+                name: w.name.as_str().into(),
+                detail: w.detail.as_str().into(),
+                problem: w.problem.as_str().into(),
+            })
+            .collect()
+    });
+    let page = ui.global::<PadsPage>();
+    if let Some(model) = update_rows(page.get_waiting(), rows) {
+        page.set_waiting(model);
+    }
+}
+
+fn describe(path: &Path) -> Waiting {
+    let name = path.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| file_name(path));
+    let extension = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    let (detail, problem) = match std::fs::metadata(path) {
+        Ok(m) if m.is_file() => {
+            let problem = if SOUND_EXTENSIONS.contains(&extension.as_str()) {
+                String::new()
+            } else {
+                "Not an audio file".into()
+            };
+            (format!("{}, {}", extension.to_uppercase(), transfer::size_text(m.len())), problem)
+        }
+        Ok(_) => (String::new(), "Not a file".into()),
+        Err(_) => (String::new(), "Cannot be read".into()),
+    };
+    Waiting { path: path.to_path_buf(), name, detail, problem }
+}
+
+/// Puts sound files among the waiting ones; a file already waiting is not added twice.
+pub fn add_waiting(ui: &AppWindow, paths: Vec<PathBuf>) {
+    let added = with(|s| {
+        let mut added = 0;
+        for path in paths {
+            if !s.waiting.iter().any(|w| w.path == path) {
+                s.waiting.push(describe(&path));
+                added += 1;
+            }
+        }
+        added
+    });
+    show_waiting(ui);
+    if added == 0 {
+        toast(ui, ToastKind::Info, "These sounds are already waiting.");
+    }
+}
+
+fn waiting_paths() -> Vec<PathBuf> {
+    with(|s| s.waiting.iter().filter(|w| w.problem.is_empty()).map(|w| w.path.clone()).collect())
+}
+
+/// A short remedy for a failure the console or the files can cause.
+pub fn remedy(why: &str) -> &'static str {
+    let why = why.to_lowercase();
+    let has = |words: &[&str]| words.iter().any(|w| why.contains(w));
+    if has(&["too full", "no space", "free space"]) {
+        "Delete unused files (Board menu) or clear pads you no longer need, then send again."
+    } else if has(&["did not appear", "storage did not", "volume"]) {
+        "Check the USB cable and that the console is connected directly, then try again."
+    } else if has(&["ffmpeg", "not installed"]) {
+        "Install ffmpeg (Fedora: sudo dnf install ffmpeg-free), then try again."
+    } else if has(&["could not be converted", "conversion"]) {
+        "Export the sound as a WAV or MP3 file from an audio editor, then add it again."
+    } else if has(&["verified", "does not match", "damaged"]) {
+        "Send it again. If it fails again, check the USB connection of the console."
+    } else if has(&["no such file", "cannot read", "was not found", "cannot open"]) {
+        "The file was moved or deleted. Add it again from where it is now."
+    } else if has(&["not a sound pad", "same pad", "not empty"]) {
+        "Choose an empty pad or a sound pad."
+    } else if has(&["another transfer", "another sound"]) {
+        "Wait for the current transfer to end, then try again."
+    } else {
+        "Try again. If it keeps failing, run the diagnostics from the Console page."
+    }
+}
+
+fn stage_text(running: &Running) -> String {
+    if running.cancelling {
+        return "Cancelling after the sound being copied…".into();
+    }
+    let total = running.lines.len();
+    let current = running.lines.iter().position(|l| !matches!(l.state, 4..=6)).map_or(total, |i| i + 1);
+    match running.stage {
+        None | Some(Stage::Preparing) => "Preparing…".into(),
+        Some(Stage::Entering) => "Putting the console in transfer mode. Its controls pause.".into(),
+        Some(Stage::Waiting) => "Waiting for the console's storage to appear…".into(),
+        Some(Stage::Copying) if total > 1 => format!("Copying sound {} of {total}…", current.min(total)),
+        Some(Stage::Copying) => "Copying…".into(),
+        Some(Stage::Leaving) => "Giving the console back…".into(),
+        Some(Stage::Done) => "Done.".into(),
+        Some(Stage::Failed) => "Failed.".into(),
+        Some(Stage::Cancelled) => "Cancelled.".into(),
+    }
+}
+
+fn progress_of(running: &Running) -> f32 {
+    if running.lines.is_empty() {
+        return 0.0;
+    }
+    let sum: f32 = running
+        .lines
+        .iter()
+        .map(|l| match l.state {
+            4..=6 => 1.0,
+            2 => l.progress.clamp(0.0, 1.0),
+            3 => 1.0,
+            _ => 0.0,
+        })
+        .sum();
+    sum / running.lines.len() as f32
+}
+
+fn show_running(ui: &AppWindow) {
+    let page = ui.global::<PadsPage>();
+    let snapshot = with(|s| {
+        s.running.as_ref().map(|r| {
+            (
+                r.panel,
+                r.title.clone(),
+                stage_text(r),
+                progress_of(r),
+                r.lines
+                    .iter()
+                    .map(|l| SessionItem {
+                        name: l.name.as_str().into(),
+                        target: l.target.as_str().into(),
+                        state: l.state,
+                        progress: l.progress,
+                        message: l.message.as_str().into(),
+                        remedy: l.remedy.as_str().into(),
+                    })
+                    .collect::<Vec<_>>(),
+            )
+        })
+    });
+    let Some((panel, title, stage, progress, items)) = snapshot else { return };
+    page.set_session_active(true);
+    page.set_transfer_busy(true);
+    if panel {
+        page.set_session_open(true);
+        page.set_session_failed(false);
+        page.set_session_undoable(false);
+        page.set_session_title(title.as_str().into());
+        page.set_session_stage(stage.as_str().into());
+        page.set_session_progress(progress);
+        if let Some(model) = update_rows(page.get_session_items(), items) {
+            page.set_session_items(model);
+        }
+    }
+}
+
+/// Starts `running` and sends `command`. Refused when another transfer is under way.
+pub fn start(
+    ui: &AppWindow,
+    send: &Sender,
+    mut running: Running,
+    lines: Vec<(String, String)>,
+    command: Command,
+) -> bool {
+    if is_busy() {
+        toast(ui, ToastKind::Warning, "Another transfer is running. Wait for it to end, then try again.");
+        return false;
+    }
+    running.lines = lines.into_iter().map(|(name, target)| Line::waiting(name, target)).collect();
+    with(|s| s.running = Some(running));
+    show_running(ui);
+    send(command);
+    true
+}
+
+fn send_items(sends: &[(i32, PathBuf)]) -> (Vec<Item>, Vec<(String, String)>) {
+    let items = sends.iter().map(|(pad, path)| Item::Send(SendItem::new(*pad, path.clone(), ""))).collect();
+    let grid = grid();
+    let lines = sends.iter().map(|(pad, path)| (file_name(path), pad_label(grid, *pad))).collect();
+    (items, lines)
+}
+
+/// Sends sound files to pads, in one session.
+pub fn begin_send(ui: &AppWindow, send: &Sender, sends: Vec<(i32, PathBuf)>, from_tray: bool) {
+    if sends.is_empty() {
+        return;
+    }
+    let count = sends.len();
+    let first = sends.first().map(|(p, _)| *p).unwrap_or_default();
+    let title = if count == 1 {
+        format!("Sending a sound to {}", pad_words(grid(), first))
+    } else {
+        format!("Sending {count} sounds")
+    };
+    let done = if count == 1 {
+        format!("Sound sent to {}", pad_words(grid(), first))
+    } else {
+        format!("{count} sounds sent")
+    };
+    let id = next_id();
+    let mut running = Running::new(
+        id,
+        Kind::Send,
+        title,
+        done,
+        if count == 1 { "Undo sending" } else { "Undo sending the sounds" },
+    );
+    running.sources = sends.clone();
+    let (items, lines) = send_items(&sends);
+    if start(ui, send, running, lines, Command::Batch(BatchRequest::new(id, items))) && from_tray {
+        with(|s| s.waiting.retain(|w| !sends.iter().any(|(_, p)| *p == w.path)));
+        show_waiting(ui);
+    }
+}
+
+/// Runs a plan made by [`moves`].
+pub fn run_plan(ui: &AppWindow, send: &Sender, plan: Plan) {
+    match plan {
+        Plan::Send { sends, from_tray } => begin_send(ui, send, sends, from_tray),
+        Plan::Operation { operation, done, undo } => {
+            let id = next_id();
+            let running = Running::new(id, Kind::Operation, done.clone(), done, &undo);
+            let lines = Vec::new();
+            start(ui, send, running, lines, Command::PadOperation { id, operation });
+        }
+    }
+}
+
+fn say_error(ui: &AppWindow, why: &str) {
+    toast(ui, ToastKind::Error, why);
+}
+
+pub fn drop_on_pad(ui: &AppWindow, send: &Sender, text: &str, target: i32, copy: bool) {
+    let (Some(payload), Some(tree)) = (Payload::parse(text), tree()) else { return };
+    let waiting = waiting_paths();
+    match moves::on_pad(&tree, &payload, target, copy, &waiting) {
+        Ok(Some(plan)) => run_plan(ui, send, plan),
+        Ok(None) => {}
+        Err(why) => say_error(ui, &why),
+    }
+}
+
+/// Files dropped from outside the application on pad `target`: the first goes there, the others
+/// to the free pads that follow in its bank.
+pub fn drop_files(ui: &AppWindow, send: &Sender, files: Vec<PathBuf>, target: i32) {
+    let (Some(first), Some(tree)) = (files.first().cloned(), tree()) else { return };
+    match moves::on_pad(&tree, &Payload::Sound(first), target, false, &[]) {
+        Err(why) => say_error(ui, &why),
+        Ok(Some(Plan::Send { mut sends, .. })) => {
+            let free = moves::free_from(&tree, target).into_iter().filter(|i| *i != target);
+            sends.extend(free.zip(files.into_iter().skip(1)));
+            begin_send(ui, send, sends, false);
+        }
+        Ok(_) => {}
+    }
+}
+
+pub fn drop_on_bank(ui: &AppWindow, send: &Sender, text: &str, bank: i32, copy: bool) {
+    let (Some(Payload::Pad(from)), Some(tree), Ok(bank)) =
+        (Payload::parse(text), tree(), usize::try_from(bank))
+    else {
+        return;
+    };
+    match moves::pad_on_bank(&tree, from, bank, copy) {
+        Ok(Some(plan)) => run_plan(ui, send, plan),
+        Ok(None) => {}
+        Err(why) => say_error(ui, &why),
+    }
+}
+
+pub fn send_waiting(ui: &AppWindow, send: &Sender, bank: i32) {
+    let (Some(tree), Ok(bank)) = (tree(), usize::try_from(bank)) else { return };
+    match moves::tray_to_bank(&tree, bank, &waiting_paths()) {
+        Ok(plan) => run_plan(ui, send, plan),
+        Err(why) => say_error(ui, &why),
+    }
+}
+
+pub fn clear_pad(ui: &AppWindow, send: &Sender, index: i32) {
+    let words = pad_words(grid(), index);
+    let id = next_id();
+    let running = Running::new(
+        id,
+        Kind::Operation,
+        format!("Clearing {words}"),
+        format!("Cleared {words}"),
+        "Undo clear",
+    );
+    start(
+        ui,
+        send,
+        running,
+        Vec::new(),
+        Command::PadOperation { id, operation: PadOperation::Clear { index } },
+    );
+}
+
+pub fn duplicate_pad(ui: &AppWindow, send: &Sender, from: i32) {
+    let words = pad_words(grid(), from);
+    let id = next_id();
+    let running = Running::new(
+        id,
+        Kind::Operation,
+        format!("Duplicating {words}"),
+        format!("Duplicated {words}"),
+        "Undo duplicate",
+    );
+    start(
+        ui,
+        send,
+        running,
+        Vec::new(),
+        Command::PadOperation { id, operation: PadOperation::Duplicate { from, to: None } },
+    );
+}
+
+pub fn move_to_bank(ui: &AppWindow, send: &Sender, pad: i32, bank: i32, copy: bool) {
+    drop_on_bank(ui, send, &Payload::Pad(pad).text(), bank, copy);
+}
+
+/// Puts back what the last undoable action changed.
+pub fn undo(ui: &AppWindow, send: &Sender) {
+    if is_busy() {
+        toast(ui, ToastKind::Warning, "Wait for the current transfer to end before undoing.");
+        return;
+    }
+    let Some(entry) = with(|s| s.undo.pop()) else { return };
+    show_undo(ui);
+    let id = next_id();
+    let label = entry.label.trim_start_matches("Undo ").to_string();
+    let running = Running::new(id, Kind::Undo, format!("Undoing {label}"), format!("Undone: {label}"), "");
+    start(ui, send, running, Vec::new(), Command::PadOperation { id, operation: entry.operation });
+}
+
+/// Asks for sound files, then puts them among the waiting ones.
+pub fn ask_sounds(ui: &AppWindow) {
+    let Some(picker) = picker() else { return no_dialog(ui) };
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let paths = picker.ask(&Request::Sounds);
+        if paths.is_empty() {
+            return;
+        }
+        let _ = slint::invoke_from_event_loop(move || {
+            if let Some(ui) = weak.upgrade() {
+                add_waiting(&ui, paths);
+            }
+        });
+    });
+}
+
+/// Asks for one sound and sends it to `pad`.
+pub fn ask_sound_for(ui: &AppWindow, send: &Sender, pad: i32) {
+    let Some(picker) = picker() else { return no_dialog(ui) };
+    let (weak, send) = (ui.as_weak(), send.clone());
+    std::thread::spawn(move || {
+        let Some(path) = picker.pick() else { return };
+        let _ = slint::invoke_from_event_loop(move || {
+            if let Some(ui) = weak.upgrade() {
+                begin_send(&ui, &send, vec![(pad, path)], false);
+            }
+        });
+    });
+}
+
+pub fn no_dialog(ui: &AppWindow) {
+    toast(
+        ui,
+        ToastKind::Warning,
+        "No file dialog is installed. Install zenity (Fedora: sudo dnf install zenity) and try again.",
+    );
+}
+
+fn first_failure(report: &BatchReport) -> Option<String> {
+    report.items.iter().find_map(|i| match &i.state {
+        ItemState::Failed(why) => Some(why.clone()),
+        _ => None,
+    })
+}
+
+fn failed_count(report: &BatchReport) -> usize {
+    report.items.iter().filter(|i| matches!(i.state, ItemState::Failed(_))).count()
+}
+
+fn line_state(state: &ItemState) -> (i32, String) {
+    match state {
+        ItemState::Pending => (0, String::new()),
+        ItemState::Preparing => (1, String::new()),
+        ItemState::Copying => (2, String::new()),
+        ItemState::Verifying => (3, String::new()),
+        ItemState::Done => (4, String::new()),
+        ItemState::Failed(why) => (5, why.clone()),
+        ItemState::Cancelled => (6, String::new()),
+    }
+}
+
+fn apply_item(line: &mut Line, state: &ItemState) {
+    let (code, message) = line_state(state);
+    line.state = code;
+    if code == 5 {
+        line.remedy = remedy(&message).into();
+        line.message = message;
+    }
+}
+
+/// Progress of a batch the connection thread reports.
+pub fn on_batch(ui: &AppWindow, update: BatchUpdate) {
+    match update {
+        BatchUpdate::Stage { id, stage } => {
+            with(|s| {
+                if let Some(r) = s.running.as_mut().filter(|r| r.id == id) {
+                    r.stage = Some(stage);
+                    r.panel |= matches!(r.kind, Kind::Operation | Kind::Export);
+                }
+            });
+            show_running(ui);
+        }
+        BatchUpdate::Item { id, index, total, state } => {
+            with(|s| {
+                if let Some(r) = s.running.as_mut().filter(|r| r.id == id) {
+                    while r.lines.len() < total {
+                        let n = r.lines.len() + 1;
+                        r.lines.push(Line::waiting(format!("Sound {n}"), String::new()));
+                    }
+                    if let Some(line) = r.lines.get_mut(index) {
+                        apply_item(line, &state);
+                    }
+                }
+            });
+            show_running(ui);
+        }
+        BatchUpdate::Progress { id, index, done, total } => {
+            with(|s| {
+                if let Some(line) =
+                    s.running.as_mut().filter(|r| r.id == id).and_then(|r| r.lines.get_mut(index))
+                {
+                    line.progress =
+                        if total == 0 { 0.0 } else { (done as f32 / total as f32).clamp(0.0, 1.0) };
+                    line.state = 2;
+                }
+            });
+            show_running(ui);
+        }
+        BatchUpdate::Finished(report) => finish(ui, report),
+    }
+}
+
+fn reset_waveform_of(ui: &AppWindow, pad: i32) {
+    let page = ui.global::<PadsPage>();
+    if page.get_wave_pad() != pad {
+        return;
+    }
+    page.set_wave_file(SharedString::new());
+    page.set_wave_state(super::super::trim::WAVE_UNKNOWN);
+    let file = usize::try_from(pad)
+        .ok()
+        .and_then(|i| page.get_pads().row_data(i))
+        .map(|row| row.file_path)
+        .unwrap_or_default();
+    page.invoke_inspect(pad, file);
+}
+
+fn finish(ui: &AppWindow, report: BatchReport) {
+    let Some(mut running) = with(|s| s.running.take_if(|r| r.id == report.id)) else {
+        return;
+    };
+    let page = ui.global::<PadsPage>();
+    page.set_session_active(false);
+    page.set_transfer_busy(false);
+    for (line, item) in running.lines.iter_mut().zip(&report.items) {
+        apply_item(line, &item.state);
+        if matches!(item.state, ItemState::Done) {
+            line.progress = 1.0;
+            if let ItemOutput::Placed { reused: true, .. } = item.output {
+                line.message = "Already there".into();
+            }
+        }
+    }
+    let failed = failed_count(&report);
+    let total = running.lines.len().max(report.items.len());
+    let undoable = report.inverse.is_some() && !report.applied.is_empty() && running.kind != Kind::Undo;
+    if undoable && let Some(inverse) = report.inverse.clone() {
+        push_undo(ui, &running.undo, inverse);
+    }
+    for pad in &report.applied {
+        reset_waveform_of(ui, *pad);
+    }
+    if running.kind == Kind::Send {
+        let back: Vec<Waiting> = running
+            .sources
+            .iter()
+            .zip(&running.lines)
+            .filter(|(_, l)| matches!(l.state, 5 | 6))
+            .map(|((_, path), l)| {
+                let mut w = describe(path);
+                if w.problem.is_empty() {
+                    w.detail = if l.state == 5 { "Failed, send it again".into() } else { "Not sent".into() };
+                }
+                w
+            })
+            .collect();
+        if !back.is_empty() {
+            with(|s| s.waiting.extend(back));
+            show_waiting(ui);
+        }
+    }
+    let summary = match &report.status {
+        BatchStatus::Done => running.done.clone(),
+        BatchStatus::Cancelled => {
+            format!("Cancelled. {} of {total} done.", running.lines.iter().filter(|l| l.state == 4).count())
+        }
+        BatchStatus::Failed(why) if total > 1 && failed > 0 => {
+            format!("{failed} of {total} failed. {why}")
+        }
+        BatchStatus::Failed(why) => why.clone(),
+    };
+    let failure_text = match &report.status {
+        BatchStatus::Failed(why) => {
+            let why = first_failure(&report).unwrap_or_else(|| why.clone());
+            Some(format!("{} {}", sentence(&why), remedy(&why)))
+        }
+        _ => None,
+    };
+    if running.kind == Kind::Export {
+        page.set_session_open(false);
+    } else if running.panel {
+        page.set_session_open(true);
+        page.set_session_progress(1.0);
+        page.set_session_title(running.title.as_str().into());
+        page.set_session_stage(SharedString::new());
+        page.set_session_failed(matches!(report.status, BatchStatus::Failed(_)));
+        page.set_session_summary(summary.as_str().into());
+        page.set_session_undoable(undoable);
+        let items: Vec<SessionItem> = running
+            .lines
+            .iter()
+            .map(|l| SessionItem {
+                name: l.name.as_str().into(),
+                target: l.target.as_str().into(),
+                state: l.state,
+                progress: l.progress,
+                message: l.message.as_str().into(),
+                remedy: l.remedy.as_str().into(),
+            })
+            .collect();
+        if let Some(model) = update_rows(page.get_session_items(), items) {
+            page.set_session_items(model);
+        }
+    }
+    match (&report.status, running.kind) {
+        (_, Kind::ListUnused) => super::boards::unused_listed(ui, &report),
+        (_, Kind::Export) => {
+            if !matches!(report.status, BatchStatus::Done) {
+                toast(
+                    ui,
+                    ToastKind::Error,
+                    &failure_text.unwrap_or_else(|| "The export did not finish.".into()),
+                );
+            }
+        }
+        (BatchStatus::Done, Kind::DeleteUnused) => super::boards::unused_deleted(ui, &report),
+        (BatchStatus::Done, _) if undoable => toast_undo(ui, &summary),
+        (BatchStatus::Done, _) => toast(ui, ToastKind::Success, &summary),
+        (BatchStatus::Cancelled, _) => toast(ui, ToastKind::Info, &summary),
+        (BatchStatus::Failed(_), _) => {
+            let mut text = failure_text.unwrap_or_default();
+            if undoable {
+                text = format!("{} {} of {total} done.", text, report.applied.len());
+            }
+            toast(ui, ToastKind::Error, &text);
+        }
+    }
+}
+
+fn sentence(why: &str) -> String {
+    let why = why.trim().trim_end_matches('.');
+    let mut chars = why.chars();
+    let text =
+        chars.next().map(|c| c.to_uppercase().collect::<String>() + chars.as_str()).unwrap_or_default();
+    format!("{text}.")
+}
+
+/// The pad `index` with everything the type change takes, captured for the undo.
+pub fn placement_of(index: i32) -> Option<Placement> {
+    let tree = tree()?;
+    capture(&tree, index).map(|content| Placement { index, content: Some(content) })
+}
+
+/// What the user is told before a pad of this type becomes another: `None` when nothing is lost.
+pub fn loss_of(index: i32) -> Option<String> {
+    let tree = tree()?;
+    let pad = pads::find_pad(&tree, index)?;
+    (!matches!(pad.kind, PadType::Empty))
+        .then(|| super::options::loss_text(pad.kind, !pad.file_path.is_empty()))
+}
+
+/// Frees the slot of a transfer whose end is not reported by a batch.
+pub fn release(ui: &AppWindow, id: u64) {
+    if with(|s| s.running.take_if(|r| r.id == id)).is_some() {
+        let page = ui.global::<PadsPage>();
+        page.set_session_active(false);
+        page.set_transfer_busy(false);
+    }
+}
+
+pub fn set_picker(picker: Option<Picker>) {
+    with(|s| s.picker = picker);
+}
+
+pub fn forget_sound(ui: &AppWindow, index: usize) {
+    with(|s| {
+        if index < s.waiting.len() {
+            s.waiting.remove(index);
+        }
+    });
+    show_waiting(ui);
+}
+
+pub fn forget_all(ui: &AppWindow) {
+    with(|s| s.waiting.clear());
+    show_waiting(ui);
+}
+
+pub fn cancel(ui: &AppWindow, send: &Sender) {
+    let sent = with(|s| {
+        s.running.as_mut().map(|r| {
+            r.cancelling = true;
+        })
+    });
+    if sent.is_some() {
+        send(Command::CancelTransfer);
+        show_running(ui);
+    }
+}
+
+pub fn close_panel(ui: &AppWindow) {
+    let page = ui.global::<PadsPage>();
+    if !page.get_session_active() {
+        page.set_session_open(false);
+    }
+}
+
+/// `Undo` on the message that offers it.
+pub fn toast_action(ui: &AppWindow, send: &Sender) {
+    if ui.global::<Ui>().get_toast_action() == UNDO_ACTION {
+        undo(ui, send);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_failure_gets_a_remedy() {
+        assert!(
+            remedy("the console's storage is too full: 90 MB needed, 10 MB free").contains("Delete unused")
+        );
+        assert!(remedy("the console's storage did not appear on this computer").contains("USB"));
+        assert!(remedy("ffmpeg is not installed").contains("ffmpeg"));
+        assert!(remedy("no such file").contains("moved"));
+        assert!(remedy("something unforeseen").contains("Try again"));
+    }
+
+    #[test]
+    fn sentences_start_with_a_capital_and_end_with_a_stop() {
+        assert_eq!(sentence("the file could not be converted"), "The file could not be converted.");
+        assert_eq!(sentence("already done."), "Already done.");
+    }
+
+    #[test]
+    fn files_that_are_not_sounds_are_flagged() {
+        let dir = std::env::temp_dir();
+        let w = describe(&dir.join("definitely-missing-file.wav"));
+        assert_eq!(w.problem, "Cannot be read");
+        assert_eq!(describe(&dir).problem, "Not a file");
+    }
+
+    #[test]
+    fn progress_counts_finished_sounds_and_the_one_being_copied() {
+        let mut r = Running::new(1, Kind::Send, "t", "d", "u");
+        r.lines = vec![
+            Line { state: 4, ..Line::waiting("a".into(), String::new()) },
+            Line { state: 2, progress: 0.5, ..Line::waiting("b".into(), String::new()) },
+            Line::waiting("c".into(), String::new()),
+            Line::waiting("d".into(), String::new()),
+        ];
+        assert!((progress_of(&r) - 0.375).abs() < 1e-6);
+        r.stage = Some(Stage::Copying);
+        assert_eq!(stage_text(&r), "Copying sound 2 of 4…");
+        r.cancelling = true;
+        assert!(stage_text(&r).starts_with("Cancelling"));
+    }
+}

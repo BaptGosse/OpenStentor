@@ -1,24 +1,36 @@
-use std::path::PathBuf;
-use std::process::Command;
+use std::cell::RefCell;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
 use opencaster_device::controls::{Button, press_writes};
-use opencaster_device::pads::{
-    self, Envelope, NewPad, PAD_COUNT, PADS_PER_BANK, Pad, PadColour, PadType, PlayMode,
-};
+use opencaster_device::pads::ops::PadOperation;
+use opencaster_device::pads::{self, CALL_ME, Envelope, NewPad, Pad, PadColour, PadType, PlayMode};
 use opencaster_protocol::{Change, Node};
 use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::pages::Editor;
 use crate::pages::trim;
-use crate::worker::{AssignSound, Command as WorkerCommand, Stage, TransferKind, TransferUpdate};
-use crate::{AppWindow, PadInfo, PadsPage};
+use crate::worker::{Command as WorkerCommand, Stage, TransferKind, TransferUpdate};
+use crate::{AppWindow, BankInfo, PadConfirm, PadInfo, PadsPage, Ui};
+
+pub mod boards;
+mod demo;
+pub mod moves;
+pub mod options;
+pub mod picker;
+pub mod session;
+pub mod sounds;
+
+pub use picker::Picker;
 
 /// The console's 12 pad colours.
 pub const PALETTE: [u32; 12] = crate::bridge::PAD_PALETTE;
 
 const UNCOLOURED: u32 = 0x5a5a64;
+
+const PALETTE_NAMES: [&str; 12] =
+    ["Red", "Orange", "Amber", "Yellow", "Lime", "Green", "Mint", "Cyan", "Blue", "Violet", "Purple", "Pink"];
 
 /// Envelope points, in the order of `set-envelope`'s second argument.
 const ENV_START: i32 = 0;
@@ -89,17 +101,113 @@ pub fn info(index: i32, pad: Option<&Pad>) -> PadInfo {
     }
 }
 
-/// One row per global pad index (bank × 8 + slot).
+/// One row per global pad index (bank × pads per bank + slot).
 pub fn rows(tree: &Node) -> Vec<PadInfo> {
+    let per_bank = pads::Grid::of(tree).per_bank();
     pads::banks(tree)
         .iter()
         .flat_map(|bank| bank.slots.iter().enumerate().map(move |(slot, pad)| (bank.index, slot, pad)))
-        .map(|(bank, slot, pad)| info((bank * PADS_PER_BANK + slot) as i32, pad.as_ref()))
+        .map(|(bank, slot, pad)| info((bank * per_bank + slot) as i32, pad.as_ref()))
         .collect()
 }
 
+#[derive(Clone, PartialEq)]
+struct BankSnapshot {
+    used: i32,
+    colours: Vec<Color>,
+    filled: Vec<bool>,
+}
+
+thread_local! {
+    static BANKS: RefCell<Vec<BankSnapshot>> = const { RefCell::new(Vec::new()) };
+    static OPTIONS: RefCell<(i32, Vec<options::Row>)> = const { RefCell::new((-1, Vec::new())) };
+}
+
+fn bank_snapshots(tree: &Node) -> Vec<BankSnapshot> {
+    pads::banks(tree)
+        .iter()
+        .map(|bank| {
+            let filled: Vec<bool> =
+                bank.slots.iter().map(|p| p.as_ref().is_some_and(|p| p.kind != PadType::Empty)).collect();
+            BankSnapshot {
+                used: filled.iter().filter(|f| **f).count() as i32,
+                colours: bank
+                    .slots
+                    .iter()
+                    .map(|p| p.as_ref().map_or_else(|| color(UNCOLOURED), |p| pad_colour(p.colour)))
+                    .collect(),
+                filled,
+            }
+        })
+        .collect()
+}
+
+fn show_grid(page: &PadsPage, grid: pads::Grid) {
+    let per_bank = grid.per_bank() as i32;
+    if page.get_pads_per_bank() != per_bank {
+        page.set_pads_per_bank(per_bank);
+        let slots: Vec<i32> = grid.display_slots(2).into_iter().map(|s| s as i32).collect();
+        page.set_grid_slots(ModelRc::from(Rc::new(VecModel::from(slots))));
+    }
+}
+
+fn show_banks(page: &PadsPage, tree: &Node) {
+    let snapshots = bank_snapshots(tree);
+    if BANKS.with_borrow(|old| *old == snapshots) {
+        return;
+    }
+    let rows: Vec<BankInfo> = snapshots
+        .iter()
+        .enumerate()
+        .map(|(index, s)| BankInfo {
+            index: index as i32,
+            used: s.used,
+            colours: ModelRc::new(VecModel::from(s.colours.clone())),
+            filled: ModelRc::new(VecModel::from(s.filled.clone())),
+        })
+        .collect();
+    page.set_bank_overviews(ModelRc::from(Rc::new(VecModel::from(rows))));
+    BANKS.set(snapshots);
+}
+
+/// Shows the settings of the selected pad when they are not those of a sound, keeping the rows in
+/// place so that a slider being dragged stays under the pointer.
+fn show_options(page: &PadsPage, tree: &Node) {
+    let index = if page.get_selected_slot() < 0 {
+        -1
+    } else {
+        page.get_bank() * page.get_pads_per_bank() + page.get_selected_slot()
+    };
+    let rows = if index < 0 { Vec::new() } else { options::rows_for(tree, index) };
+    let same_shape = OPTIONS.with_borrow(|(i, old)| {
+        *i == index
+            && old.len() == rows.len()
+            && old.iter().zip(&rows).all(|(a, b)| {
+                a.key == b.key && a.kind == b.kind && a.label == b.label && a.choices == b.choices
+            })
+    });
+    if same_shape {
+        let model = page.get_options();
+        if let Some(model) = model.as_any().downcast_ref::<VecModel<crate::OptionRow>>() {
+            OPTIONS.with_borrow(|(_, old)| {
+                for (i, (a, b)) in old.iter().zip(&rows).enumerate() {
+                    if a != b {
+                        model.set_row_data(i, b.to_slint());
+                    }
+                }
+            });
+        }
+    } else {
+        let converted: Vec<crate::OptionRow> = rows.iter().map(options::Row::to_slint).collect();
+        page.set_options(ModelRc::from(Rc::new(VecModel::from(converted))));
+    }
+    OPTIONS.set((index, rows));
+}
+
 pub fn apply(ui: &AppWindow, tree: &Node) {
+    session::remember_tree(tree);
     let page = ui.global::<PadsPage>();
+    show_grid(&page, pads::Grid::of(tree));
     let rows = rows(tree);
     let current = page.get_pads();
     match current.as_any().downcast_ref::<VecModel<PadInfo>>() {
@@ -118,6 +226,8 @@ pub fn apply(ui: &AppWindow, tree: &Node) {
         page.set_console_bank(bank as i32);
         page.set_bank(bank as i32);
     }
+    show_banks(&page, tree);
+    show_options(&page, tree);
 }
 
 /// Clamps one envelope point between its neighbours so that start ≤ fade in ≤ fade out ≤ end.
@@ -153,18 +263,53 @@ fn trigger_change(pad: &Pad, field: i32, value: i32) -> Vec<Change> {
     pads::trigger_writes(pad, t)
 }
 
+fn new_pad(index: i32, kind: PadType) -> NewPad {
+    let mut new = NewPad::with_defaults(index, kind);
+    if kind == PadType::Other(CALL_ME) {
+        new.name = format!("Call {}", i64::from(index) + 1);
+    }
+    new
+}
+
+fn creatable(kind: PadType) -> bool {
+    matches!(
+        kind,
+        PadType::Sound
+            | PadType::Effect
+            | PadType::Mixer
+            | PadType::Trigger
+            | PadType::Video
+            | PadType::Other(CALL_ME)
+    )
+}
+
 /// Writes that give slot `index` a new pad of type `kind`: a creation in an empty slot, or a
 /// replacement of a pad that has no type yet. Pads with a type are left alone.
 pub fn create_writes(tree: &Node, index: i32, kind: i32) -> Vec<Change> {
     let kind = PadType::from_raw(kind);
-    if matches!(kind, PadType::Empty | PadType::Other(_)) {
+    if !creatable(kind) {
         return Vec::new();
     }
-    let new = NewPad::with_defaults(index, kind);
+    let new = new_pad(index, kind);
     match pads::find_pad(tree, index) {
         None => pads::create_pad_writes(tree, &new),
         Some(old) if old.kind == PadType::Empty => pads::replace_pad_writes(tree, &old, &new),
         Some(_) => None,
+    }
+    .unwrap_or_default()
+}
+
+/// Writes that turn pad `index` into a new pad of type `kind`, whatever it is now.
+pub fn change_type_writes(tree: &Node, index: i32, kind: i32) -> Vec<Change> {
+    let kind = PadType::from_raw(kind);
+    if !creatable(kind) {
+        return Vec::new();
+    }
+    let new = new_pad(index, kind);
+    match pads::find_pad(tree, index) {
+        None => pads::create_pad_writes(tree, &new),
+        Some(old) if old.kind == kind => None,
+        Some(old) => pads::replace_pad_writes(tree, &old, &new),
     }
     .unwrap_or_default()
 }
@@ -174,7 +319,7 @@ fn on_pad(edit: &Editor, index: i32, f: impl FnOnce(&Node, &Pad) -> Vec<Change> 
 }
 
 fn valid(index: i32) -> bool {
-    usize::try_from(index).is_ok_and(|i| i < PAD_COUNT)
+    session::grid().contains(index)
 }
 
 /// Pad selected at start-up, from `OPENCASTER_SELECT_PAD` (a global pad index).
@@ -183,7 +328,7 @@ fn preselect(page: &PadsPage) {
     else {
         return;
     };
-    if let Some((bank, slot)) = pads::slot_of(index) {
+    if let Some((bank, slot)) = session::grid().slot_of(index) {
         page.set_bank(bank as i32);
         page.set_selected_slot(slot as i32);
     }
@@ -194,6 +339,8 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     preselect(&page);
     let palette: Vec<Color> = PALETTE.iter().copied().map(color).collect();
     page.set_palette(ModelRc::from(Rc::new(VecModel::from(palette))));
+    let names: Vec<SharedString> = PALETTE_NAMES.iter().map(|n| SharedString::from(*n)).collect();
+    page.set_palette_names(ModelRc::from(Rc::new(VecModel::from(names))));
 
     let e = edit.clone();
     page.on_select_bank(move |bank| {
@@ -204,7 +351,7 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     let e = edit.clone();
     page.on_press(move |index| {
         if let Ok(index) = usize::try_from(index)
-            && index < PAD_COUNT
+            && session::grid().contains(index as i32)
         {
             e(Box::new(move |tree| press_writes(tree, Button::Pad(index))));
         }
@@ -274,91 +421,248 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     page.on_set_trigger(move |index, field, value| {
         on_pad(&e, index, move |_, p| trigger_change(p, field, value))
     });
-    let e = edit.clone();
+    let (weak, e) = (ui.as_weak(), edit.clone());
     page.on_create(move |index, kind| {
-        if valid(index) {
-            e(Box::new(move |tree| create_writes(tree, index, kind)));
+        if !valid(index) {
+            return;
         }
+        if let Some(ui) = weak.upgrade()
+            && let Some(placement) = session::placement_of(index)
+            && placement.content.as_ref().is_some_and(|c| c.kind() != PadType::Empty)
+        {
+            session::push_undo(
+                &ui,
+                "Undo type change",
+                PadOperation::Restore { placements: vec![placement] },
+            );
+        }
+        e(Box::new(move |tree| change_type_writes(tree, index, kind)));
     });
-    page.on_clear(move |index| {
-        on_pad(&edit, index, move |tree, p| pads::clear_pad_writes(tree, p).unwrap_or_default());
-    });
-}
-
-/// A file dialog run as a separate program.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Picker {
-    Zenity(PathBuf),
-    Kdialog(PathBuf),
-}
-
-const AUDIO_PATTERNS: &str = "*.wav *.WAV *.mp3 *.MP3 *.flac *.FLAC *.ogg *.opus *.m4a *.aac *.aif *.aiff";
-
-impl Picker {
-    /// zenity or kdialog, whichever is installed.
-    pub fn find() -> Option<Picker> {
-        opencaster_device::transfer::find_program("zenity")
-            .map(Picker::Zenity)
-            .or_else(|| opencaster_device::transfer::find_program("kdialog").map(Picker::Kdialog))
-    }
-
-    /// Asks for a sound file; blocks until the dialog closes. `None` when cancelled.
-    pub fn pick(&self) -> Option<PathBuf> {
-        let output = match self {
-            Picker::Zenity(program) => Command::new(program)
-                .args(["--file-selection", "--title=Choose a sound file"])
-                .arg(format!("--file-filter=Audio files | {AUDIO_PATTERNS}"))
-                .arg("--file-filter=All files | *")
-                .output(),
-            Picker::Kdialog(program) => {
-                let home = std::env::var_os("HOME").unwrap_or_default();
-                Command::new(program)
-                    .arg("--getopenfilename")
-                    .arg(home)
-                    .arg(format!("{AUDIO_PATTERNS}|Audio files"))
-                    .output()
+    let weak = ui.as_weak();
+    let e = edit.clone();
+    page.on_request_type(move |index, kind| {
+        let Some(ui) = weak.upgrade() else { return };
+        let page = ui.global::<PadsPage>();
+        let current =
+            usize::try_from(index).ok().and_then(|i| page.get_pads().row_data(i)).map_or(0, |p| p.kind);
+        if current == kind || !valid(index) {
+            return;
+        }
+        match session::loss_of(index) {
+            Some(text) => {
+                page.set_confirm_index(index);
+                page.set_confirm_kind(kind);
+                page.set_confirm_loss(text.as_str().into());
+                page.set_confirm(PadConfirm::ChangeType);
             }
+            None => e(Box::new(move |tree| change_type_writes(tree, index, kind))),
         }
-        .ok()?;
-        if !output.status.success() {
-            return None;
+    });
+    let e = edit.clone();
+    page.on_set_option(move |index, key, value| {
+        let (key, value) = (key.to_string(), f64::from(value));
+        e(Box::new(move |tree| options::set_option(tree, index, &key, value)));
+    });
+    let (weak, e) = (ui.as_weak(), edit);
+    page.on_trim_silence(move |index| {
+        let Some(range) = trim::silence_range() else {
+            if let Some(ui) = weak.upgrade() {
+                ui.global::<Ui>().invoke_notify(
+                    crate::ToastKind::Info,
+                    "Load the waveform first, then the silence can be cut.".into(),
+                );
+            }
+            return;
+        };
+        on_pad(&e, index, move |_, p| {
+            trim::push(p.envelope, trim::START, range.0)
+                .and_then(|env| trim::push(env, trim::STOP, range.1))
+                .map(|env| trim::envelope_change(p, env))
+                .unwrap_or_default()
+        });
+    });
+    page.on_snap_silence(|_, value| trim::snap_to_quiet(f64::from(value)) as f32);
+    page.on_make_drag(|text| slint::DataTransfer::from(text));
+    page.on_drag_kind(|data| {
+        if data.has_file_paths() {
+            return 2;
         }
-        let text = String::from_utf8_lossy(&output.stdout);
-        let path = text.trim_end_matches(['\n', '\r']);
-        (!path.is_empty()).then(|| PathBuf::from(path))
-    }
+        moves::Payload::code(data.plain_text().unwrap_or_default().as_str())
+    });
+    let weak = ui.as_weak();
+    page.on_drag_started(move |index| {
+        if let Some(ui) = weak.upgrade() {
+            ui.global::<PadsPage>().set_dragging(index >= 0);
+        }
+    });
 }
 
 /// Sends commands to the connection thread from any thread.
 pub type Sender = Arc<dyn Fn(WorkerCommand) + Send + Sync>;
 
-/// Connects the sound file controls. Without a picker, the page shows a path field instead.
+/// Connects everything that goes through the console's storage: adding sounds, drops, the
+/// transfer panel, undo, boards, unused files and the sound library.
 pub fn wire_transfer(ui: &AppWindow, send: Sender, picker: Option<Picker>) {
     let page = ui.global::<PadsPage>();
     page.set_can_browse(picker.is_some());
-    let s = send.clone();
-    page.on_assign_path(move |index, typed, path| {
+    session::set_picker(picker.clone());
+    let weak = ui.as_weak();
+    page.on_add_sounds(move || {
+        if let Some(ui) = weak.upgrade() {
+            session::ask_sounds(&ui);
+        }
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    page.on_browse(move |index, _| {
+        if let (Some(ui), true) = (weak.upgrade(), valid(index)) {
+            session::ask_sound_for(&ui, &s, index);
+        }
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    page.on_assign_path(move |index, _, path| {
         let path = path.trim();
-        if valid(index) && !path.is_empty() {
-            s(WorkerCommand::AssignSound(AssignSound {
-                pad_index: index,
-                source: PathBuf::from(path),
-                typed_name: typed.to_string(),
-            }));
+        if let (Some(ui), true, false) = (weak.upgrade(), valid(index), path.is_empty()) {
+            session::begin_send(&ui, &s, vec![(index, PathBuf::from(path))], false);
+        }
+    });
+    let weak = ui.as_weak();
+    page.on_add_path(move |path| {
+        if let Some(ui) = weak.upgrade() {
+            session::add_waiting(&ui, vec![PathBuf::from(path.trim())]);
+        }
+    });
+    let weak = ui.as_weak();
+    page.on_forget_sound(move |i| {
+        if let (Some(ui), Ok(i)) = (weak.upgrade(), usize::try_from(i)) {
+            session::forget_sound(&ui, i);
+        }
+    });
+    let weak = ui.as_weak();
+    page.on_forget_sounds(move || {
+        if let Some(ui) = weak.upgrade() {
+            session::forget_all(&ui);
+        }
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    page.on_send_waiting(move |bank| {
+        if let Some(ui) = weak.upgrade() {
+            session::send_waiting(&ui, &s, bank);
+        }
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    page.on_cancel_session(move || {
+        if let Some(ui) = weak.upgrade() {
+            session::cancel(&ui, &s);
         }
     });
     let s = send.clone();
-    page.on_browse(move |index, typed| {
-        let (Some(picker), true) = (picker.clone(), valid(index)) else { return };
-        let s = s.clone();
-        let typed = typed.to_string();
-        std::thread::spawn(move || {
-            if let Some(source) = picker.pick() {
-                s(WorkerCommand::AssignSound(AssignSound { pad_index: index, source, typed_name: typed }));
-            }
-        });
+    page.on_cancel_transfer(move || s(WorkerCommand::CancelTransfer));
+    let weak = ui.as_weak();
+    page.on_close_session(move || {
+        if let Some(ui) = weak.upgrade() {
+            session::close_panel(&ui);
+        }
     });
-    page.on_cancel_transfer(move || send(WorkerCommand::CancelTransfer));
+    let (weak, s) = (ui.as_weak(), send.clone());
+    page.on_undo(move || {
+        if let Some(ui) = weak.upgrade() {
+            session::undo(&ui, &s);
+        }
+    });
+    let s = send.clone();
+    crate::pages::on_toast_action(ui, crate::pages::ToastOwner::Pads, move |ui| {
+        session::toast_action(ui, &s);
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    page.on_clear(move |index| {
+        if let (Some(ui), true) = (weak.upgrade(), valid(index)) {
+            session::clear_pad(&ui, &s, index);
+        }
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    page.on_duplicate(move |index| {
+        if let (Some(ui), true) = (weak.upgrade(), valid(index)) {
+            session::duplicate_pad(&ui, &s, index);
+        }
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    page.on_move_to_bank(move |pad, bank, copy| {
+        if let Some(ui) = weak.upgrade() {
+            session::move_to_bank(&ui, &s, pad, bank, copy);
+        }
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    page.on_drop_on_pad(move |data, target, copy| {
+        let (Some(ui), true) = (weak.upgrade(), valid(target)) else { return };
+        if data.has_file_paths() {
+            let files: Vec<PathBuf> =
+                data.file_paths().map(|p| p.map(Path::to_path_buf).collect()).unwrap_or_default();
+            return session::drop_files(&ui, &s, files, target);
+        }
+        session::drop_on_pad(&ui, &s, data.plain_text().unwrap_or_default().as_str(), target, copy);
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    page.on_drop_on_bank(move |data, bank, copy| {
+        if let Some(ui) = weak.upgrade() {
+            session::drop_on_bank(&ui, &s, data.plain_text().unwrap_or_default().as_str(), bank, copy);
+        }
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    page.on_export_board(move |all| {
+        if let Some(ui) = weak.upgrade() {
+            boards::export(&ui, &s, all);
+        }
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    page.on_import_board(move || {
+        if let Some(ui) = weak.upgrade() {
+            boards::import(&ui, &s);
+        }
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    page.on_import_options_changed(move || {
+        if let Some(ui) = weak.upgrade() {
+            boards::options_changed(&ui, &s);
+        }
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    page.on_import_confirm(move || {
+        if let Some(ui) = weak.upgrade() {
+            boards::confirm(&ui, &s);
+        }
+    });
+    let weak = ui.as_weak();
+    page.on_import_cancel(move || {
+        if let Some(ui) = weak.upgrade() {
+            boards::cancel_import(&ui);
+        }
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    page.on_list_unused(move || {
+        if let Some(ui) = weak.upgrade() {
+            boards::list_unused(&ui, &s);
+        }
+    });
+    let weak = ui.as_weak();
+    page.on_unused_toggle(move |i, on| {
+        if let Some(ui) = weak.upgrade() {
+            boards::unused_toggle(&ui, i, on);
+        }
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    page.on_unused_delete(move || {
+        if let Some(ui) = weak.upgrade() {
+            boards::unused_delete(&ui, &s);
+        }
+    });
+    let weak = ui.as_weak();
+    page.on_unused_close(move || {
+        if let Some(ui) = weak.upgrade() {
+            boards::unused_close(&ui);
+        }
+    });
+    sounds::wire(ui, send.clone(), picker);
+    demo::apply(ui, &send);
 }
 
 /// Shows the progress of a sound file assignment or download. Once a file has been sent or

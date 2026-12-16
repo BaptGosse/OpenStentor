@@ -569,6 +569,281 @@ pub fn pair_channels_writes(tree: &Node, lower_channel: usize, pair: i64) -> Opt
     ])
 }
 
+/// What a source is, for its icon and for the controls it can have.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SourceKind {
+    None,
+    /// One combo input, XLR or jack.
+    Microphone,
+    /// Two combo inputs linked as a stereo pair.
+    Stereo,
+    Usb,
+    Bluetooth,
+    Pads,
+    Virtual,
+    Call,
+    Wireless,
+    Video,
+    Unknown,
+}
+
+impl Source {
+    pub fn kind(self) -> SourceKind {
+        match self {
+            Source::None => SourceKind::None,
+            Source::Combo(_) => SourceKind::Microphone,
+            Source::Pair(_) => SourceKind::Stereo,
+            Source::Usb1 | Source::Usb1Chat | Source::Usb2 => SourceKind::Usb,
+            Source::Bluetooth => SourceKind::Bluetooth,
+            Source::Pads => SourceKind::Pads,
+            Source::Virtual(_) => SourceKind::Virtual,
+            Source::CallMe(_) => SourceKind::Call,
+            Source::Wireless(_) => SourceKind::Wireless,
+            Source::Video(_) => SourceKind::Video,
+            Source::Unknown(_) => SourceKind::Unknown,
+        }
+    }
+
+    /// Whether the source carries two channels, which are panned left and right on their own
+    /// (decoded: a linked pair is hard-panned).
+    pub fn is_stereo(self) -> bool {
+        matches!(
+            self,
+            Source::Pair(_)
+                | Source::Usb1
+                | Source::Usb1Chat
+                | Source::Usb2
+                | Source::Bluetooth
+                | Source::Pads
+                | Source::Virtual(_)
+        )
+    }
+}
+
+/// What a microphone type is, which decides the controls and the advice that go with it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum MicrophoneFamily {
+    Line,
+    Instrument,
+    Dynamic,
+    Condenser,
+    Wireless,
+    Unknown,
+}
+
+impl MicrophoneType {
+    /// The microphone, as a person names it. Generic types say what they are.
+    pub fn model(self) -> &'static str {
+        match self {
+            MicrophoneType::LineIn => "Line in",
+            MicrophoneType::Instrument => "Instrument",
+            MicrophoneType::Dynamic => "Dynamic microphone",
+            MicrophoneType::Condenser => "Condenser microphone",
+            MicrophoneType::PodMic => "RØDE PodMic",
+            MicrophoneType::Broadcaster => "RØDE Broadcaster",
+            MicrophoneType::Procaster => "RØDE Procaster",
+            MicrophoneType::Nt1 => "RØDE NT1",
+            MicrophoneType::Nt1A => "RØDE NT1-A",
+            MicrophoneType::Re20 => "Electro-Voice RE20",
+            MicrophoneType::Sm7b => "Shure SM7B",
+            MicrophoneType::Wireless => "Wireless transmitter",
+            MicrophoneType::Unknown(_) => "Unknown type",
+        }
+    }
+
+    pub fn family(self) -> MicrophoneFamily {
+        match self {
+            MicrophoneType::LineIn => MicrophoneFamily::Line,
+            MicrophoneType::Instrument => MicrophoneFamily::Instrument,
+            MicrophoneType::Dynamic
+            | MicrophoneType::PodMic
+            | MicrophoneType::Procaster
+            | MicrophoneType::Re20
+            | MicrophoneType::Sm7b => MicrophoneFamily::Dynamic,
+            MicrophoneType::Condenser
+            | MicrophoneType::Broadcaster
+            | MicrophoneType::Nt1
+            | MicrophoneType::Nt1A => MicrophoneFamily::Condenser,
+            MicrophoneType::Wireless => MicrophoneFamily::Wireless,
+            MicrophoneType::Unknown(_) => MicrophoneFamily::Unknown,
+        }
+    }
+
+    /// Whether the microphone is silent without 48 V.
+    pub fn needs_phantom(self) -> bool {
+        self.family() == MicrophoneFamily::Condenser
+    }
+
+    /// Whether 48 V is useless on this type: dynamic microphones, instruments and line sources.
+    pub fn refuses_phantom(self) -> bool {
+        matches!(
+            self.family(),
+            MicrophoneFamily::Dynamic | MicrophoneFamily::Instrument | MicrophoneFamily::Line
+        )
+    }
+}
+
+/// Safe bound for the instrument gain. The console's own limits are not known.
+pub const INSTRUMENT_GAIN_RANGE_DB: RangeInclusive<i32> = 0..=40;
+
+/// The gain that sets how loud a source is, which depends on the source and the type chosen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum GainStage {
+    /// Preamp gain of a microphone type (`inputMicrophoneGain`).
+    Microphone,
+    /// `inputInstrumentGain` of the Instrument type.
+    Instrument,
+    /// `inputDigitalGain` of a Line in input (likely: the dump shows 23 and 25 dB there).
+    Line,
+    /// `inputDigitalGain` of a USB, Bluetooth, virtual or call source.
+    Digital,
+}
+
+impl GainStage {
+    pub fn property(self) -> &'static str {
+        match self {
+            GainStage::Microphone => "inputMicrophoneGain",
+            GainStage::Instrument => "inputInstrumentGain",
+            GainStage::Line | GainStage::Digital => "inputDigitalGain",
+        }
+    }
+
+    pub fn range(self) -> RangeInclusive<i32> {
+        match self {
+            GainStage::Microphone => MICROPHONE_GAIN_DB,
+            GainStage::Instrument => INSTRUMENT_GAIN_RANGE_DB,
+            GainStage::Line | GainStage::Digital => DIGITAL_GAIN_OBSERVED_DB,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            GainStage::Microphone | GainStage::Line | GainStage::Instrument => "Gain",
+            GainStage::Digital => "Level",
+        }
+    }
+
+    pub fn certainty(self) -> Certainty {
+        match self {
+            GainStage::Microphone | GainStage::Digital => Certainty::Confirmed,
+            GainStage::Line => Certainty::Likely,
+            GainStage::Instrument => Certainty::Decoded,
+        }
+    }
+
+    /// Whether the limits of the range were established, not guessed.
+    pub fn range_known(self) -> bool {
+        self == GainStage::Microphone
+    }
+}
+
+impl Input {
+    /// The gain this source offers, from its kind and its microphone type.
+    pub fn gain_stage(&self) -> Option<GainStage> {
+        if self.has_preamp() {
+            return match self.microphone_type {
+                Some(MicrophoneType::LineIn) => self.digital_gain.map(|_| GainStage::Line),
+                Some(MicrophoneType::Instrument) => self.instrument_gain.map(|_| GainStage::Instrument),
+                Some(MicrophoneType::Wireless) | Some(MicrophoneType::Unknown(_)) => None,
+                _ => self.microphone_gain.map(|_| GainStage::Microphone),
+            };
+        }
+        let kind = self.source().kind();
+        let usable =
+            matches!(kind, SourceKind::Usb | SourceKind::Bluetooth | SourceKind::Virtual | SourceKind::Call);
+        (usable && self.digital_gain.is_some()).then_some(GainStage::Digital)
+    }
+
+    /// The value of [`Input::gain_stage`].
+    pub fn gain(&self) -> Option<i64> {
+        match self.gain_stage()? {
+            GainStage::Microphone => self.microphone_gain,
+            GainStage::Instrument => self.instrument_gain,
+            GainStage::Line | GainStage::Digital => self.digital_gain,
+        }
+    }
+}
+
+fn clamp_to(range: &RangeInclusive<i32>, db: i32) -> i32 {
+    db.clamp(*range.start(), *range.end())
+}
+
+/// Sets the gain of the source's [`GainStage`], kept within its range. `None` if the source has
+/// no gain.
+pub fn gain_write(tree: &Node, id: i64, db: i32) -> Option<Change> {
+    let input = input(tree, id)?;
+    let stage = input.gain_stage()?;
+    Some(write(input.path, stage.property(), Value::Int(clamp_to(&stage.range(), db))))
+}
+
+/// [`gain_write`], announcing a [`Risk::GainIncrease`] when the gain rises by
+/// [`GAIN_CONFIRM_DB`] or more.
+pub fn gain_plan(tree: &Node, id: i64, db: i32) -> Option<Plan> {
+    let change = gain_write(tree, id, db)?;
+    let input = input(tree, id)?;
+    let target = clamp_to(&input.gain_stage()?.range(), db);
+    let risks = gain_risk(id, input.gain(), i64::from(target)).into_iter().collect();
+    Some(Plan { changes: vec![change], risks })
+}
+
+/// Moves the gain by `delta_db` from its current value. `None` if it would not change.
+pub fn nudge_gain(tree: &Node, id: i64, delta_db: i32) -> Option<Change> {
+    let input = input(tree, id)?;
+    let current = input.gain()?;
+    let range = input.gain_stage()?.range();
+    let target =
+        current.saturating_add(i64::from(delta_db)).clamp(i64::from(*range.start()), i64::from(*range.end()));
+    if target == current {
+        return None;
+    }
+    gain_write(tree, id, i32::try_from(target).ok()?)
+}
+
+/// Whether the channel at `channel` can be linked with the next one into a stereo pair.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PairOffer {
+    /// `inputId` of the pair.
+    pub pair: i64,
+    /// First input of the pair, 1 to 3.
+    pub first: u8,
+    /// The next channel plays the second input, which will leave it.
+    pub displaces_neighbour: bool,
+}
+
+/// The stereo pair this channel can start: it plays input `n`, the pair `n`+`n+1` exists on the
+/// console and the next channel plays input `n+1` or nothing.
+pub fn pair_offer(tree: &Node, channel: usize) -> Option<PairOffer> {
+    let Source::Combo(n) = Source::from_id(channel_source(tree, channel)?) else { return None };
+    let layout = Layout::of(tree);
+    let pair = Source::Pair(n);
+    if !pair.exists_on(&layout) || input_path(tree, pair.id()).is_none() {
+        return None;
+    }
+    channel_path(tree, channel + 1)?;
+    match channel_source(tree, channel + 1).map(Source::from_id) {
+        None => Some(PairOffer { pair: pair.id(), first: n, displaces_neighbour: false }),
+        Some(Source::Combo(m)) if m == n + 1 => {
+            Some(PairOffer { pair: pair.id(), first: n, displaces_neighbour: true })
+        }
+        Some(_) => None,
+    }
+}
+
+/// Splits the stereo pair played by `channel` into its two inputs again: the first input stays
+/// on `channel` and the second goes to the next channel when it is free (likely).
+/// `None` if the channel plays no pair.
+pub fn unpair_channels_writes(tree: &Node, channel: usize) -> Option<Vec<Change>> {
+    let Source::Pair(n) = Source::from_id(channel_source(tree, channel)?) else { return None };
+    let mut changes = vec![channel_source_write(tree, channel, Some(Source::Combo(n).id()))?];
+    if channel_path(tree, channel + 1).is_some()
+        && channel_source(tree, channel + 1).is_none()
+        && input_path(tree, Source::Combo(n + 1).id()).is_some()
+    {
+        changes.push(channel_source_write(tree, channel + 1, Some(Source::Combo(n + 1).id()))?);
+    }
+    Some(changes)
+}
+
 /// A paired wireless transmitter, from `RADIO/RADIOTX`. Serial numbers are never read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Transmitter {
@@ -847,5 +1122,111 @@ mod tests {
         assert_eq!(found[0].gain_assist, Some(GainAssist::Off));
         assert_eq!(found[1].model, TransmitterModel::None);
         assert!(!format!("{found:?}").contains("SERIAL123"));
+    }
+}
+
+#[cfg(test)]
+mod stage_tests {
+    use super::*;
+    use crate::simulator::SimulatedConsole;
+
+    fn tree() -> Node {
+        SimulatedConsole::realistic().tree.expect("tree")
+    }
+
+    fn set_input(tree: &mut Node, id: i64, name: &str, value: Value) {
+        let path = input_path(tree, id).expect("input");
+        tree.at_mut(&path).expect("node").set(name, value);
+    }
+
+    #[test]
+    fn every_offered_type_has_a_distinct_readable_name() {
+        let mut names: Vec<&str> = MicrophoneType::OFFERED.iter().map(|t| t.model()).collect();
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), MicrophoneType::OFFERED.len());
+        assert_eq!(MicrophoneType::Sm7b.model(), "Shure SM7B");
+        assert!(MicrophoneType::Nt1.needs_phantom() && !MicrophoneType::Sm7b.needs_phantom());
+        assert!(MicrophoneType::Re20.refuses_phantom() && !MicrophoneType::Condenser.refuses_phantom());
+        assert_eq!(MicrophoneType::Condenser.needs_phantom(), MicrophoneType::Condenser.is_condenser());
+    }
+
+    #[test]
+    fn sources_have_a_kind() {
+        assert_eq!(Source::Combo(2).kind(), SourceKind::Microphone);
+        assert_eq!(Source::Pair(1).kind(), SourceKind::Stereo);
+        assert_eq!(Source::Usb1Chat.kind(), SourceKind::Usb);
+        assert_eq!(Source::CallMe(1).kind(), SourceKind::Call);
+        assert_eq!(Source::Video(3).kind(), SourceKind::Video);
+    }
+
+    #[test]
+    fn the_gain_follows_the_source_and_its_type() {
+        let mut tree = tree();
+        let gain = |tree: &Node, id| input(tree, id).and_then(|i| i.gain_stage());
+        set_input(&mut tree, 0, "inputMicrophoneType", Value::Int(2));
+        assert_eq!(gain(&tree, 0), Some(GainStage::Microphone));
+        set_input(&mut tree, 0, "inputMicrophoneType", Value::Int(0));
+        set_input(&mut tree, 0, "inputType", Value::Int(2));
+        assert_eq!(gain(&tree, 0), Some(GainStage::Line));
+        set_input(&mut tree, 0, "inputMicrophoneType", Value::Int(1));
+        assert_eq!(gain(&tree, 0), Some(GainStage::Instrument));
+        set_input(&mut tree, 0, "inputMicrophoneType", Value::Int(11));
+        assert_eq!(gain(&tree, 0), None);
+        assert_eq!(gain(&tree, 7), Some(GainStage::Digital));
+        assert_eq!(gain(&tree, 11), None, "sound pads have no input gain");
+    }
+
+    #[test]
+    fn gain_writes_go_to_the_stage_property_and_stay_in_range() {
+        let mut tree = tree();
+        set_input(&mut tree, 0, "inputMicrophoneType", Value::Int(2));
+        let Some(Change::PropertyChanged { name, value, .. }) = gain_write(&tree, 0, 200) else { panic!() };
+        assert_eq!((name.as_str(), value), ("inputMicrophoneGain", Value::Int(76)));
+        let Some(Change::PropertyChanged { name, value, .. }) = gain_write(&tree, 7, -50) else { panic!() };
+        assert_eq!((name.as_str(), value), ("inputDigitalGain", Value::Int(-12)));
+        assert!(gain_write(&tree, 11, 3).is_none());
+        let plan = gain_plan(&tree, 0, 76).expect("plan");
+        assert_eq!(plan.risks.len(), 1);
+    }
+
+    #[test]
+    fn nudging_stops_at_the_end_of_the_range() {
+        let mut tree = tree();
+        set_input(&mut tree, 0, "inputMicrophoneType", Value::Int(2));
+        set_input(&mut tree, 0, "inputMicrophoneGain", Value::Int(76));
+        assert!(nudge_gain(&tree, 0, 1).is_none());
+        assert!(nudge_gain(&tree, 0, -1).is_some());
+    }
+
+    #[test]
+    fn two_neighbouring_inputs_can_be_linked_and_split_again() {
+        let mut tree = tree();
+        let offer = pair_offer(&tree, 0).expect("offer");
+        assert_eq!((offer.pair, offer.first, offer.displaces_neighbour), (4, 1, true));
+        assert!(pair_offer(&tree, 3).is_none(), "the next channel plays something else");
+        let writes = pair_channels_writes(&tree, 0, offer.pair).expect("writes");
+        for change in &writes {
+            let mut root = Some(std::mem::take(&mut tree));
+            assert!(opencaster_protocol::apply(&mut root, change));
+            tree = root.unwrap_or_default();
+        }
+        assert_eq!(channel_source(&tree, 0), Some(4));
+        assert_eq!(channel_source(&tree, 1), None);
+        let split = unpair_channels_writes(&tree, 0).expect("split");
+        for change in &split {
+            let mut root = Some(std::mem::take(&mut tree));
+            assert!(opencaster_protocol::apply(&mut root, change));
+            tree = root.unwrap_or_default();
+        }
+        assert_eq!((channel_source(&tree, 0), channel_source(&tree, 1)), (Some(0), Some(1)));
+        assert!(unpair_channels_writes(&tree, 0).is_none());
+    }
+
+    #[test]
+    fn a_duo_only_offers_its_one_pair() {
+        let tree = SimulatedConsole::duo().tree.expect("tree");
+        let channels: Vec<Option<PairOffer>> = (0..3).map(|c| pair_offer(&tree, c)).collect();
+        assert!(channels.iter().flatten().all(|o| o.first == 1));
     }
 }

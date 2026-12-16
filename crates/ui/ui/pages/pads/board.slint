@@ -1,0 +1,141 @@
+import { Theme, Dialog, Segmented, Switch, Checkbox, ScrollArea, Legend, Note, Well, Label, Tag, Field } from "../../components.slint";
+import { PadsPage, ImportRow, UnusedRow, BoardStep, PadConfirm } from "model.slint";
+
+component ImportLine inherits HorizontalLayout {
+    in property <ImportRow> line;
+    spacing: Theme.s3;
+    height: 28px;
+    Tag {
+        width: 76px;
+        text: root.line.action == 0 ? @tr("Add") : root.line.action == 1 ? @tr("Replace") : @tr("Empty");
+        fill: root.line.action == 2 ? Theme.red-off : root.line.action == 1 ? Theme.orange-off : Theme.green-off;
+    }
+    Text {
+        width: 76px;
+        text: root.line.slot;
+        color: Theme.legend-soft;
+        font-size: Theme.text-small;
+        vertical-alignment: center;
+    }
+    Text {
+        text: root.line.action == 0 ? root.line.after : root.line.action == 2 ? root.line.before : root.line.before + " → " + root.line.after;
+        color: Theme.legend;
+        font-size: Theme.text-body;
+        vertical-alignment: center;
+        overflow: elide;
+        horizontal-stretch: 1;
+    }
+}
+
+/// What a board file would change, before anything is sent.
+export component ImportDialog inherits Dialog {
+    title: @tr("Import {}?", PadsPage.import-name);
+    message: PadsPage.import-error != "" ? "" : PadsPage.import-summary;
+    confirm-text: @tr("Import board");
+    confirm-enabled: PadsPage.import-ready;
+    dialog-width: 600px;
+    accepted => { PadsPage.import-confirm(); }
+    cancelled => { PadsPage.import-cancel(); }
+    VerticalLayout {
+        spacing: Theme.s3;
+        if PadsPage.import-error != "": Text {
+            text: PadsPage.import-error;
+            color: Theme.red-text;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+        if PadsPage.import-bank-board && PadsPage.import-error == "": Field {
+            label-width: 120px;
+            label: @tr("Put it in bank");
+            HorizontalLayout {
+                alignment: start;
+                Segmented {
+                    label: @tr("Target bank");
+                    options: ["1", "2", "3", "4", "5", "6", "7", "8"];
+                    item-labels: [@tr("Bank {}", 1), @tr("Bank {}", 2), @tr("Bank {}", 3), @tr("Bank {}", 4), @tr("Bank {}", 5), @tr("Bank {}", 6), @tr("Bank {}", 7), @tr("Bank {}", 8)];
+                    current: PadsPage.import-bank;
+                    selected(b) => {
+                        PadsPage.import-bank = b;
+                        PadsPage.import-options-changed();
+                    }
+                }
+            }
+        }
+        if PadsPage.import-error == "": Switch {
+            text: @tr("Empty the pads this board leaves empty");
+            checked: PadsPage.import-clear-missing;
+            toggled(v) => {
+                PadsPage.import-clear-missing = v;
+                PadsPage.import-options-changed();
+            }
+        }
+        if PadsPage.import-error == "": Well {
+            height: min(240px, max(40px, PadsPage.import-rows.length * 28px + 16px));
+            ScrollArea {
+                width: 100%;
+                height: 100%;
+                space-below: Theme.s2;
+                space-right: Theme.s3;
+                spacing: 0px;
+                for entry in PadsPage.import-rows: ImportLine {
+                    line: entry;
+                }
+            }
+        }
+        if PadsPage.import-error == "": Note {
+            text: @tr("The console's controls pause for a few seconds while the sounds are sent. Everything can be undone right after.");
+            font-size: Theme.text-small;
+        }
+    }
+}
+
+/// Files in the console's pad folders that no pad plays. Nothing is deleted before a list is
+/// chosen and confirmed.
+export component UnusedDialog inherits Dialog {
+    title: @tr("Unused files on the console");
+    message: PadsPage.unused-status;
+    confirm-text: PadsPage.unused-chosen == 0 ? @tr("Delete") : @tr("Delete {} files", PadsPage.unused-chosen);
+    confirm-enabled: PadsPage.unused-chosen > 0;
+    cancel-text: @tr("Close");
+    danger: true;
+    dialog-width: 560px;
+    accepted => {
+        PadsPage.confirm = PadConfirm.delete-unused;
+    }
+    cancelled => { PadsPage.unused-close(); }
+    VerticalLayout {
+        spacing: Theme.s3;
+        if PadsPage.unused-rows.length > 0: Well {
+            height: min(260px, PadsPage.unused-rows.length * 36px + 16px);
+            ScrollArea {
+                width: 100%;
+                height: 100%;
+                space-below: Theme.s2;
+                space-right: Theme.s3;
+                spacing: 0px;
+                for row[i] in PadsPage.unused-rows: HorizontalLayout {
+                    height: 36px;
+                    padding-left: Theme.s3;
+                    spacing: Theme.s3;
+                    Checkbox {
+                        horizontal-stretch: 1;
+                        text: row.path;
+                        checked: row.chosen;
+                        toggled(v) => { PadsPage.unused-toggle(i, v); }
+                    }
+                    Text {
+                        width: 70px;
+                        text: row.size;
+                        color: Theme.legend-soft;
+                        font-size: Theme.text-small;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+        if PadsPage.unused-chosen > 0: Legend {
+            text: @tr("{} files chosen, {} to free.", PadsPage.unused-chosen, PadsPage.unused-total);
+        }
+    }
+}

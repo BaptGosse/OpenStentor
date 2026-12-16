@@ -1,0 +1,140 @@
+import { Theme, Ui, Legend, Note, Heading, Rule, Touchable } from "../../components.slint";
+import { SettingsPage, SettingsRow } from "state.slint";
+
+/// A setting: its name in a column, then its control. Lit for a moment when the search found it.
+export component Row inherits Rectangle {
+    in property <string> key;
+    in property <string> label;
+    in property <length> label-width: 176px;
+    in property <length> row-height: Theme.control;
+    property <bool> found: root.key != "" && SettingsPage.highlight == root.key;
+    min-height: root.row-height + 4px;
+    border-radius: Theme.radius;
+    background: root.found ? Theme.sheet : transparent;
+    animate background { duration: Theme.normal; }
+    changed found => {
+        if root.found {
+            locate.running = true;
+        }
+    }
+    locate := Timer {
+        interval: 90ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            SettingsPage.reveal-y = root.absolute-position.y;
+            SettingsPage.reveal-serial += 1;
+        }
+    }
+
+    if root.found: Rectangle {
+        x: 0px;
+        width: 3px;
+        background: Theme.white-key;
+        border-radius: Theme.radius-inner;
+    }
+    HorizontalLayout {
+        padding-left: Theme.s3;
+        padding-right: Theme.s2;
+        padding-top: 2px;
+        padding-bottom: 2px;
+        spacing: Theme.s3;
+        Text {
+            width: root.label-width;
+            min-height: root.row-height;
+            text: root.label;
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        @children
+    }
+}
+
+/// A line that can only be read. In advanced mode the stored value follows.
+export component ReadRow inherits Row {
+    in property <SettingsRow> entry;
+    key: root.entry.key;
+    label: root.entry.label;
+    visible: !root.entry.raw-only || Ui.advanced;
+    height: self.visible ? self.preferred-height : 0px;
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        HorizontalLayout {
+            spacing: Theme.s3;
+            Text {
+                text: root.entry.value;
+                color: root.entry.warn ? Theme.orange : Theme.legend;
+                font-size: Theme.text-body;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+
+            if Ui.advanced && root.entry.raw != "": Legend {
+                text: root.entry.raw;
+                horizontal-alignment: right;
+            }
+        }
+    }
+}
+
+/// Name of a section at the top of the right-hand side.
+export component SectionTitle inherits VerticalLayout {
+    in property <string> text;
+    spacing: Theme.s3;
+    padding-bottom: Theme.s3;
+    Text {
+        text: root.text;
+        color: Theme.legend;
+        font-size: Theme.text-title;
+        font-weight: Theme.bold;
+    }
+
+    Rule { }
+}
+
+/// An explanation that matters for a decision, under the lines it concerns.
+export component Aside inherits VerticalLayout {
+    in property <string> text;
+    in property <color> color: Theme.legend-soft;
+    padding-top: Theme.s4;
+    padding-left: Theme.s3;
+    Note {
+        text: root.text;
+        color: root.color;
+    }
+}
+
+/// What a section says when the console has not reported anything for it.
+export component NotReported inherits Legend {
+    text: @tr("Not reported by this console.");
+    vertical-alignment: center;
+}
+
+/// An entry of the list of sections.
+export component NavRow inherits Touchable {
+    in property <string> text;
+    in property <bool> selected;
+    label: root.text;
+    accessible-role: list-item;
+    accessible-item-selected: root.selected;
+    height: 30px;
+    border-radius: Theme.radius;
+    background: root.selected ? Theme.key : root.pressed ? Theme.key-pressed : root.hovered ? Theme.key.with-alpha(0.45) : transparent;
+    HorizontalLayout {
+        padding-left: Theme.s3;
+        padding-right: Theme.s2;
+        Text {
+            text: root.text;
+            color: root.selected ? Theme.legend : Theme.legend-soft;
+            font-size: Theme.text-body;
+            font-weight: root.selected ? Theme.bold : Theme.regular;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}

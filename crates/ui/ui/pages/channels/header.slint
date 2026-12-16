@@ -1,0 +1,177 @@
+import { Theme, Button, ButtonKind, IconButton, Icons, Icon, SourceIcons, ExtraIcons, PageHeader, Touchable, Tip } from "../../components.slint";
+import { ChannelsPage, ChannelTab } from "state.slint";
+
+/// Hears the channel without its processing. Held down it comes back on release; a quick press
+/// keeps it on until the next press.
+component BeforeKey inherits Rectangle {
+    in property <bool> active;
+    in property <bool> enabled: true;
+    in property <string> tip;
+    callback changed(bool);
+    property <duration> down-at;
+    property <bool> swallow-up;
+    height: Theme.control;
+    min-width: 96px;
+    horizontal-stretch: 0;
+    border-radius: Theme.radius;
+    forward-focus: scope;
+    accessible-role: button;
+    accessible-label: @tr("Hear the channel before processing");
+    accessible-checkable: true;
+    accessible-checked: root.active;
+    accessible-enabled: root.enabled;
+    background: !root.enabled ? Theme.key.with-alpha(0.5) : root.active ? Theme.orange : touch.pressed ? Theme.key-pressed : touch.has-hover ? Theme.key-hover : Theme.key;
+    accessible-action-default => {
+        root.changed(!root.active);
+    }
+    scope := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == Key.Return {
+                root.changed(!root.active);
+                return accept;
+            }
+            reject
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                if root.active {
+                    root.swallow-up = true;
+                    root.changed(false);
+                } else {
+                    root.down-at = animation-tick();
+                    root.changed(true);
+                }
+            }
+            if event.kind == PointerEventKind.up && event.button == PointerEventButton.left {
+                if root.swallow-up {
+                    root.swallow-up = false;
+                } else if animation-tick() - root.down-at > 400ms {
+                    root.changed(false);
+                }
+            }
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 14px;
+        spacing: 7px;
+        alignment: center;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                glyph: Icons.eye;
+                size: 16px;
+                tint: !root.enabled ? Theme.legend-off : root.active ? Theme.ink : Theme.legend;
+            }
+        }
+
+        Text {
+            text: @tr("Before");
+            color: !root.enabled ? Theme.legend-off : root.active ? Theme.ink : Theme.legend;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+        }
+    }
+
+    if scope.has-focus: Rectangle {
+        x: -4px;
+        y: -4px;
+        width: root.width + 8px;
+        height: root.height + 8px;
+        border-radius: Theme.radius + 4px;
+        border-width: 2px;
+        border-color: Theme.legend;
+    }
+    if root.tip != "": Rectangle {
+        Tooltip {
+            Tip {
+                text: root.tip;
+            }
+        }
+    }
+}
+
+/// Channel, name of its source, then the tools that act on the whole channel.
+export component ChannelHeader inherits HorizontalLayout {
+    in property <ChannelTab> tab;
+    in property <color> tint;
+    property <int> channel: ChannelsPage.selected;
+    height: Theme.control;
+    spacing: Theme.s2;
+    Rectangle {
+        width: 40px;
+        border-radius: Theme.radius;
+        background: root.tab.has-colour ? root.tab.colour : Theme.key;
+        Text {
+            text: root.tab.label;
+            color: Theme.ink-on(parent.background);
+            font-size: Theme.text-section;
+            font-weight: Theme.bold;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+
+    Rectangle {
+        width: Theme.s1;
+    }
+
+    PageHeader {
+        horizontal-stretch: 1;
+        title: ChannelsPage.title != "" ? ChannelsPage.title : @tr("Channels");
+    }
+
+    if ChannelsPage.has-processing: BeforeKey {
+        active: ChannelsPage.before;
+        enabled: ChannelsPage.before-possible;
+        tip: ChannelsPage.before-tip;
+        changed(on) => {
+            ChannelsPage.before-changed(root.channel, on);
+        }
+    }
+    Rectangle {
+        width: Theme.s2;
+    }
+
+    IconButton {
+        icon: Icons.undo;
+        label: ChannelsPage.can-undo ? ChannelsPage.undo-text : @tr("Nothing to undo");
+        enabled: ChannelsPage.can-undo;
+        clicked => {
+            ChannelsPage.undo();
+        }
+    }
+
+    IconButton {
+        icon: ExtraIcons.redo;
+        label: ChannelsPage.can-redo ? ChannelsPage.redo-text : @tr("Nothing to redo");
+        enabled: ChannelsPage.can-redo;
+        clicked => {
+            ChannelsPage.redo();
+        }
+    }
+
+    if ChannelsPage.has-processing: IconButton {
+        icon: Icons.copy;
+        label: @tr("Copy the sound of this channel");
+        clicked => {
+            ChannelsPage.channel-copied(root.channel);
+        }
+    }
+    if ChannelsPage.has-processing: IconButton {
+        icon: Icons.download;
+        label: ChannelsPage.can-paste ? @tr("Paste the sound of {} onto this channel", ChannelsPage.clipboard-text) : @tr("Nothing copied yet");
+        enabled: ChannelsPage.can-paste;
+        clicked => {
+            ChannelsPage.channel-pasted(root.channel);
+        }
+    }
+}

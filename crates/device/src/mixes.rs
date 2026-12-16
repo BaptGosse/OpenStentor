@@ -132,6 +132,60 @@ impl OutputKind {
             _ => Certainty::Confirmed,
         }
     }
+
+    /// Name of the person or the place that listens, in plain words.
+    pub fn plain_name(self) -> String {
+        match self {
+            OutputKind::Headphones(n) => format!("Headphones {n}"),
+            OutputKind::Monitor => "Speakers".into(),
+            OutputKind::Recording => "Recording".into(),
+            OutputKind::Bluetooth => "Bluetooth".into(),
+            OutputKind::Usb1 => "Computer".into(),
+            OutputKind::Usb1Chat => "Chat".into(),
+            OutputKind::Usb2 => "Second computer".into(),
+            OutputKind::CallMe(n) => format!("Caller {n}"),
+            OutputKind::Other(i) => format!("Output {}", i + 1),
+        }
+    }
+
+    /// Whether the output leads to someone or something that is also a source, so that it can
+    /// leave that source out to avoid echo.
+    pub fn supports_mix_minus(self) -> bool {
+        matches!(
+            self,
+            OutputKind::Bluetooth
+                | OutputKind::Usb1
+                | OutputKind::Usb1Chat
+                | OutputKind::Usb2
+                | OutputKind::CallMe(_)
+        )
+    }
+
+    /// The source a mix-minus output leaves out: the one that comes from the same place. Likely:
+    /// inferred from the defaults of the console, not observed.
+    pub fn echo_source(self) -> Option<i64> {
+        match self {
+            OutputKind::Usb1 => Some(7),
+            OutputKind::Usb1Chat => Some(8),
+            OutputKind::Usb2 => Some(9),
+            OutputKind::Bluetooth => Some(10),
+            OutputKind::CallMe(n) => Some(15 + i64::from(n)),
+            _ => None,
+        }
+    }
+
+    /// The modes the output offers, in the order of the console's menu.
+    pub fn modes(self) -> &'static [OutputMode] {
+        if self.supports_mix_minus() {
+            &[OutputMode::MainMix, OutputMode::MixMinus, OutputMode::Custom]
+        } else {
+            &[OutputMode::MainMix, OutputMode::Custom]
+        }
+    }
+
+    pub fn is_headphones(self) -> bool {
+        matches!(self, OutputKind::Headphones(_))
+    }
 }
 
 /// Name of one column of the matrix.
@@ -389,8 +443,10 @@ pub fn headphones(tree: &Node) -> Vec<Headphone> {
                 .collect()
         })
         .unwrap_or_default();
+    let present = crate::layout::Layout::of(tree).headphones;
     tree.children_named("HEADPHONE")
         .enumerate()
+        .take(present)
         .map(|(index, (i, node))| Headphone {
             path: vec![i],
             index,
@@ -612,11 +668,15 @@ pub fn cell_cycle_writes(tree: &Node, source: i64, output: usize) -> Vec<Change>
     leave(tree, &path, cell_state(node))
 }
 
-/// The presses needed to bring a cell to `target`, at most two. Nothing when it is there.
+/// The presses needed to bring a cell to `target`, at most two. Nothing when it is there. An
+/// unlinked cell goes back to its fader with the one request that hands it back.
 pub fn cell_state_writes(tree: &Node, source: i64, output: usize, target: CellState) -> Vec<Change> {
     let Some(path) = mix_path(tree, source, output) else { return Vec::new() };
     let Some(node) = tree.at(&path) else { return Vec::new() };
     let mut state = cell_state(node);
+    if state == CellState::Unlinked && target == CellState::Linked {
+        return vec![trigger_change(tree, &path, "mixLinkRequest", Value::Bool(true))];
+    }
     let mut writes = Vec::new();
     while state != target {
         writes.extend(leave(tree, &path, state));
@@ -635,6 +695,196 @@ pub fn cell_level_write(tree: &Node, source: i64, output: usize, position: f32) 
     }
     let at = Anchored::from_node(node)?;
     Some(property(&path, "mixLevelWithAnchor", at.with_level(position.clamp(0.0, 1.0)).value()))
+}
+
+/// Writes to send in order, with the consent some of them need.
+#[derive(Clone, Debug, Default, PartialEq)]
+#[must_use]
+pub struct MixEdit {
+    pub changes: Vec<Change>,
+    /// A cell gets its own level in the same batch as the request that unlinks it: the guard
+    /// needs [`crate::guard::Danger::CellLevel`] held while the batch is sent.
+    pub cell_levels: bool,
+}
+
+impl MixEdit {
+    pub fn is_empty(&self) -> bool {
+        self.changes.is_empty()
+    }
+
+    /// The consents to hold while the writes are sent.
+    pub fn dangers(&self) -> Vec<crate::guard::Danger> {
+        if self.cell_levels { vec![crate::guard::Danger::CellLevel] } else { Vec::new() }
+    }
+
+    fn of(changes: Vec<Change>) -> MixEdit {
+        MixEdit { changes, cell_levels: false }
+    }
+}
+
+/// Gives a cell its own level: unlinks it if needed, then writes `position` (0 to 1) with the
+/// anchor kept. Only for an output in custom mode: elsewhere the level would have no effect and
+/// would set a physical channel apart from its fader.
+pub fn cell_level_edit(tree: &Node, source: i64, output: usize, position: f32) -> Option<MixEdit> {
+    if output_mode(tree, output) != Some(OutputMode::Custom) || !position.is_finite() {
+        return None;
+    }
+    let path = mix_path(tree, source, output)?;
+    let at = Anchored::from_node(tree.at(&path)?)?;
+    let mut changes = cell_state_writes(tree, source, output, CellState::Unlinked);
+    changes.push(property(&path, "mixLevelWithAnchor", at.with_level(position.clamp(0.0, 1.0)).value()));
+    Some(MixEdit { changes, cell_levels: true })
+}
+
+/// Turns a source on in an output of custom mode (it follows its fader again) or off (left out).
+/// Nothing for another mode and nothing when the cell is already there.
+pub fn cell_power_edit(tree: &Node, source: i64, output: usize, on: bool) -> Option<MixEdit> {
+    if output_mode(tree, output) != Some(OutputMode::Custom) {
+        return None;
+    }
+    let path = mix_path(tree, source, output)?;
+    let state = cell_state(tree.at(&path)?);
+    let target = match (on, state) {
+        (true, CellState::Disabled) => CellState::Linked,
+        (false, CellState::Disabled) => return None,
+        (true, _) => return None,
+        (false, _) => CellState::Disabled,
+    };
+    Some(MixEdit::of(cell_state_writes(tree, source, output, target)))
+}
+
+/// Gives a cell back to its fader, in a custom mix.
+pub fn cell_follow_edit(tree: &Node, source: i64, output: usize) -> Option<MixEdit> {
+    if output_mode(tree, output) != Some(OutputMode::Custom) {
+        return None;
+    }
+    let edit = MixEdit::of(cell_state_writes(tree, source, output, CellState::Linked));
+    (!edit.is_empty()).then_some(edit)
+}
+
+/// Turns a source on or off on an output, whatever its mode. Outside custom mode the output first
+/// becomes a custom mix that plays what it played, so the other sources are left as they are.
+pub fn source_power_edit(tree: &Node, source: i64, output: usize, on: bool) -> Option<MixEdit> {
+    if output_mode(tree, output) == Some(OutputMode::Custom) {
+        return cell_power_edit(tree, source, output, on);
+    }
+    let mut memo = effective_memo(tree, output)?;
+    let cell = memo.cells.iter_mut().find(|c| c.source == source)?;
+    let target = if on { CellState::Linked } else { CellState::Disabled };
+    if cell.state == target {
+        return None;
+    }
+    cell.state = target;
+    cell.level = None;
+    Some(restore_edit(tree, &memo))
+}
+
+/// One cell, as it was or as it should be.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CellMemo {
+    pub source: i64,
+    pub state: CellState,
+    /// `level` of `mixLevelWithAnchor`, kept for an unlinked cell only.
+    pub level: Option<f32>,
+}
+
+/// An output with its mode and cells: what a group of edits changes, to put back or to copy.
+#[derive(Clone, Debug, PartialEq)]
+pub struct OutputMemo {
+    pub output: usize,
+    pub mode: Option<OutputMode>,
+    pub cells: Vec<CellMemo>,
+}
+
+/// An output as stored.
+pub fn output_memo(tree: &Node, output: usize) -> Option<OutputMemo> {
+    let outputs = outputs_per_source(tree);
+    if output >= outputs {
+        return None;
+    }
+    let cells = matrix(tree)
+        .iter()
+        .filter_map(|block| {
+            let cell = block.cells.get(output)?;
+            Some(CellMemo {
+                source: block.source,
+                state: cell.state,
+                level: cell.value.filter(|_| cell.state == CellState::Unlinked).map(|v| v.level),
+            })
+        })
+        .collect();
+    Some(OutputMemo { output, mode: output_mode(tree, output), cells })
+}
+
+/// An output as it is heard, written as a custom mix: what the main mix, a mix-minus or a custom
+/// mix plays, cell by cell.
+pub fn effective_memo(tree: &Node, output: usize) -> Option<OutputMemo> {
+    let mut memo = output_memo(tree, output)?;
+    let echo = OutputKind::from_index(output).echo_source();
+    match memo.mode {
+        Some(OutputMode::Custom) => {}
+        Some(OutputMode::MixMinus) => {
+            for cell in &mut memo.cells {
+                *cell = CellMemo {
+                    source: cell.source,
+                    state: if Some(cell.source) == echo { CellState::Disabled } else { CellState::Linked },
+                    level: None,
+                };
+            }
+        }
+        _ => {
+            for cell in &mut memo.cells {
+                *cell = CellMemo { source: cell.source, state: CellState::Linked, level: None };
+            }
+        }
+    }
+    memo.mode = Some(OutputMode::Custom);
+    Some(memo)
+}
+
+/// Puts an output back as `memo` says: its mode, then each cell, then the own level of the
+/// unlinked ones.
+pub fn restore_edit(tree: &Node, memo: &OutputMemo) -> MixEdit {
+    let mut edit = MixEdit::default();
+    if let Some(mode) = memo.mode.filter(|m| output_mode(tree, memo.output) != Some(*m))
+        && let Some(change) = output_mode_write(tree, memo.output, mode)
+    {
+        edit.changes.push(change);
+    }
+    for cell in &memo.cells {
+        let Some(path) = mix_path(tree, cell.source, memo.output) else { continue };
+        edit.changes.extend(cell_state_writes(tree, cell.source, memo.output, cell.state));
+        let Some(node) = tree.at(&path) else { continue };
+        if let (CellState::Unlinked, Some(level), Some(at)) =
+            (cell.state, cell.level, Anchored::from_node(node))
+            && (cell_state(node) != CellState::Unlinked || (at.level - level).abs() > 1e-6)
+        {
+            edit.changes.push(property(&path, "mixLevelWithAnchor", at.with_level(level).value()));
+            edit.cell_levels = true;
+        }
+    }
+    edit
+}
+
+/// Makes output `to` play what output `from` plays, as a custom mix.
+pub fn copy_output_edit(tree: &Node, from: usize, to: usize) -> Option<MixEdit> {
+    if from == to {
+        return None;
+    }
+    let mut memo = effective_memo(tree, from)?;
+    output_memo(tree, to)?;
+    memo.output = to;
+    Some(restore_edit(tree, &memo))
+}
+
+/// Makes every cell of an output follow its fader again; the output keeps its mode.
+pub fn reset_output_edit(tree: &Node, output: usize) -> Option<MixEdit> {
+    let mut memo = output_memo(tree, output)?;
+    memo.mode = None;
+    for cell in &mut memo.cells {
+        *cell = CellMemo { source: cell.source, state: CellState::Linked, level: None };
+    }
+    Some(restore_edit(tree, &memo))
 }
 
 /// Writes `mode` to output `output`, keeping the number kind the console stores.
@@ -664,6 +914,9 @@ pub fn mix_minus_toggle(tree: &Node, output: usize) -> Option<Change> {
 /// Sets the type of headphones plugged into `index`, announcing the types that raise the output.
 pub fn headphone_type_plan(tree: &Node, index: usize, kind: HeadphoneType) -> Option<crate::guard::Plan> {
     if matches!(kind, HeadphoneType::Unknown(_)) {
+        return None;
+    }
+    if index >= crate::layout::Layout::of(tree).headphones {
         return None;
     }
     let (i, _) = tree.children_named("HEADPHONE").nth(index)?;
@@ -737,6 +990,82 @@ pub fn streamer_preset_write(tree: &Node, index: usize) -> Option<Change> {
         _ => Value::Int(i32::try_from(preset.index).ok()?),
     };
     Some(Change::PropertyChanged { path, name: "activeStreamerXMixPreset".into(), value })
+}
+
+/// Fixed level on the monitor output. Both directions can open the speakers, so the plan always
+/// carries the risk; the write needs [`crate::guard::Danger::LoudOutput`].
+pub fn monitor_fixed_plan(tree: &Node, fixed: bool) -> Option<crate::guard::Plan> {
+    let (path, node) = child(tree, "OUTPUT")?;
+    if flag(node, "outputMonFixed") == Some(fixed) {
+        return None;
+    }
+    Some(crate::guard::Plan {
+        changes: vec![Change::PropertyChanged {
+            path,
+            name: "outputMonFixed".into(),
+            value: switch_value(node.prop("outputMonFixed"), fixed),
+        }],
+        risks: vec![crate::guard::Risk::OpensSpeakers { fixed }],
+    })
+}
+
+/// USB 1 multitrack mode. The console leaves the USB bus and comes back, so the plan carries the
+/// risk; the write needs [`crate::guard::Danger::UsbReenumerate`]. `None` when it is the mode
+/// already in use.
+pub fn multitrack_plan(tree: &Node, mode: MultitrackMode) -> Option<crate::guard::Plan> {
+    if matches!(mode, MultitrackMode::Unknown(_)) {
+        return None;
+    }
+    let (path, node) = child(tree, "OUTPUT")?;
+    let current = node.prop("outputMultiMode");
+    if current.and_then(Value::as_i64) == Some(mode.code()) {
+        return None;
+    }
+    Some(crate::guard::Plan {
+        changes: vec![Change::PropertyChanged {
+            path,
+            name: "outputMultiMode".into(),
+            value: coded_value(current, mode.code()),
+        }],
+        risks: vec![crate::guard::Risk::UsbReconnect],
+    })
+}
+
+/// How the recording keeps its tracks.
+pub fn recording_multitrack_write(tree: &Node, mode: RecordingMultitrack) -> Option<Change> {
+    if matches!(mode, RecordingMultitrack::Unknown(_)) {
+        return None;
+    }
+    let (path, node) = child(tree, "OUTPUT")?;
+    Some(Change::PropertyChanged {
+        path,
+        name: "recordingMultitrackMode".into(),
+        value: coded_value(node.prop("recordingMultitrackMode"), mode.code()),
+    })
+}
+
+/// Tracks without processing, for the pre-fader modes.
+pub fn multitrack_bypass_write(tree: &Node, on: bool) -> Option<Change> {
+    let (path, node) = child(tree, "OUTPUT")?;
+    Some(Change::PropertyChanged {
+        path,
+        name: "outputMultiBypass".into(),
+        value: switch_value(node.prop("outputMultiBypass"), on),
+    })
+}
+
+/// Whether a Streamer X is the device behind the tree. Likely: it has 10 cells per source instead
+/// of 13, which no other device was seen with.
+pub fn streamer_x_present(tree: &Node) -> bool {
+    outputs_per_source(tree) == 10
+}
+
+fn coded_value(current: Option<&Value>, code: i64) -> Value {
+    match current {
+        Some(Value::Double(_)) => Value::Double(code as f64),
+        Some(Value::Int64(_)) => Value::Int64(code),
+        _ => Value::Int(i32::try_from(code).unwrap_or_default()),
+    }
 }
 
 fn child<'a>(tree: &'a Node, name: &'a str) -> Option<(Vec<usize>, &'a Node)> {
@@ -924,6 +1253,10 @@ mod tests {
             ["mixUnlinkRequest", "mixDisabled"]
         );
         assert_eq!(CellState::Linked.next().next().next(), CellState::Linked);
+        let mut own = tree.clone();
+        let path = mix_path(&own, 0, 4).expect("cell");
+        own.at_mut(&path).expect("cell").set("mixLink", Value::Bool(false));
+        assert_eq!(names(&cell_state_writes(&own, 0, 4, CellState::Linked)), ["mixLinkRequest"]);
     }
 
     #[test]
@@ -1006,5 +1339,280 @@ mod tests {
         let available = available_outputs(&Layout::of(&tree));
         assert_eq!(available.len(), OUTPUTS - 2);
         assert!(available.iter().all(|o| o.index != 2 && o.index != 3));
+    }
+    fn wide_tree(sources: usize, outputs: usize) -> Node {
+        let mut root = Node::new("Rodecaster");
+        for id in 0..sources {
+            let mut s = Node::new("INPUTSOURCE");
+            s.set("inputId", Value::Int(id as i32));
+            root.children.push(s);
+        }
+        for _ in 0..sources * outputs {
+            root.children.push(mix("0.5|0.5"));
+        }
+        for _ in 0..outputs {
+            let mut m = Node::new("MIXMINUSES");
+            m.set("outputMixMinus", Value::Int(0));
+            root.children.push(m);
+        }
+        let mut out = Node::new("OUTPUT");
+        out.set("outputMonFixed", Value::Bool(false));
+        out.set("outputMultiMode", Value::Int(2));
+        out.set("recordingMultitrackMode", Value::Int(1));
+        out.set("outputMultiBypass", Value::Bool(false));
+        root.children.push(out);
+        root
+    }
+
+    fn set_mode(tree: &mut Node, output: usize, mode: i32) {
+        let (i, _) = tree.children_named("MIXMINUSES").nth(output).expect("output");
+        tree.children[i].set("outputMixMinus", Value::Int(mode));
+    }
+
+    fn set_cell_prop(tree: &mut Node, source: i64, output: usize, key: &str, value: Value) {
+        let path = mix_path(tree, source, output).expect("cell");
+        tree.at_mut(&path).expect("cell").set(key, value);
+    }
+
+    #[test]
+    fn outputs_have_plain_names_modes_and_echo_sources() {
+        let names: Vec<String> = (0..OUTPUTS).map(|i| OutputKind::from_index(i).plain_name()).collect();
+        assert_eq!(
+            names,
+            [
+                "Headphones 1",
+                "Headphones 2",
+                "Headphones 3",
+                "Headphones 4",
+                "Speakers",
+                "Recording",
+                "Bluetooth",
+                "Computer",
+                "Chat",
+                "Second computer",
+                "Caller 1",
+                "Caller 2",
+                "Caller 3"
+            ]
+        );
+        assert_eq!(OutputKind::from_index(20).plain_name(), "Output 21");
+        for i in 0..OUTPUTS {
+            let kind = OutputKind::from_index(i);
+            assert_eq!(kind.supports_mix_minus(), kind.echo_source().is_some(), "{i}");
+            assert_eq!(kind.modes().contains(&OutputMode::MixMinus), kind.supports_mix_minus());
+            assert!(kind.modes().contains(&OutputMode::Custom) && kind.modes()[0] == OutputMode::MainMix);
+        }
+        assert_eq!(OutputKind::Usb1Chat.echo_source(), Some(8));
+        assert_eq!(OutputKind::Bluetooth.echo_source(), Some(10));
+        assert_eq!(OutputKind::CallMe(3).echo_source(), Some(18));
+        assert!(OutputKind::Headphones(2).is_headphones() && !OutputKind::Monitor.is_headphones());
+    }
+
+    #[test]
+    fn an_own_level_is_written_only_in_custom_mode_through_the_unlink_sequence() {
+        let mut tree = tree();
+        assert!(cell_level_edit(&tree, 0, 4, 0.3).is_none(), "main mix: no effect, never written");
+        let (i, _) = tree.children_named("MIXMINUSES").nth(4).expect("output");
+        tree.children[i].set("outputMixMinus", Value::Int(2));
+        let edit = cell_level_edit(&tree, 0, 4, 0.3).expect("custom");
+        assert_eq!(names(&edit.changes), ["mixUnlinkRequest", "mixLevelWithAnchor"]);
+        assert!(edit.cell_levels);
+        assert_eq!(edit.dangers(), vec![crate::guard::Danger::CellLevel]);
+        let level = &edit.changes[1];
+        assert_eq!(
+            crate::guard::check(Some(&tree), level),
+            Err(crate::guard::Refusal::LinkedCell { property: "mixLevelWithAnchor".into() })
+        );
+        let _permit = crate::guard::Permit::grant(crate::guard::Danger::CellLevel);
+        for change in &edit.changes {
+            assert_eq!(crate::guard::check(Some(&tree), change), Ok(()), "{change:?}");
+        }
+        assert!(cell_level_edit(&tree, 0, 4, f32::NAN).is_none());
+        assert!(cell_level_edit(&tree, 9, 4, 0.3).is_none());
+        let path = mix_path(&tree, 0, 4).expect("cell");
+        tree.at_mut(&path).expect("cell").set("mixLink", Value::Bool(false));
+        assert_eq!(
+            names(&cell_level_edit(&tree, 0, 4, 2.0).expect("unlinked").changes),
+            ["mixLevelWithAnchor"]
+        );
+    }
+
+    #[test]
+    fn a_source_is_turned_on_or_off_in_a_custom_mix_only() {
+        let mut tree = tree();
+        assert!(cell_power_edit(&tree, 0, 4, false).is_none(), "main mix");
+        let (i, _) = tree.children_named("MIXMINUSES").nth(4).expect("output");
+        tree.children[i].set("outputMixMinus", Value::Int(2));
+        assert!(cell_power_edit(&tree, 0, 4, true).is_none(), "already on");
+        let off = cell_power_edit(&tree, 0, 4, false).expect("off");
+        assert_eq!(names(&off.changes), ["mixUnlinkRequest", "mixDisabled"]);
+        assert!(!off.cell_levels && off.dangers().is_empty());
+        set_cell_prop(&mut tree, 0, 4, "mixDisabled", Value::Bool(true));
+        assert!(cell_power_edit(&tree, 0, 4, false).is_none(), "already off");
+        let on = cell_power_edit(&tree, 0, 4, true).expect("on");
+        assert_eq!(names(&on.changes), ["mixLinkRequest", "mixDisabled"]);
+    }
+
+    #[test]
+    fn what_an_output_hears_is_written_as_a_custom_mix() {
+        let mut tree = wide_tree(11, OUTPUTS);
+        set_mode(&mut tree, 8, 1);
+        set_mode(&mut tree, 1, 2);
+        set_cell_prop(&mut tree, 3, 1, "mixDisabled", Value::Bool(true));
+        let main = effective_memo(&tree, 0).expect("main");
+        assert_eq!(main.mode, Some(OutputMode::Custom));
+        assert_eq!(main.cells.len(), 11);
+        assert!(main.cells.iter().all(|c| c.state == CellState::Linked && c.level.is_none()));
+        let minus = effective_memo(&tree, 8).expect("mix-minus");
+        let off: Vec<i64> =
+            minus.cells.iter().filter(|c| c.state == CellState::Disabled).map(|c| c.source).collect();
+        assert_eq!(off, [8], "the chat leaves its own source out");
+        let own = effective_memo(&tree, 1).expect("custom");
+        assert_eq!(own, OutputMemo { mode: Some(OutputMode::Custom), ..output_memo(&tree, 1).expect("raw") });
+        assert_eq!(own.cells[3].state, CellState::Disabled);
+        assert!(effective_memo(&tree, 40).is_none());
+    }
+
+    #[test]
+    fn copying_a_column_makes_the_other_one_custom_with_the_same_cells() {
+        let mut tree = wide_tree(11, OUTPUTS);
+        set_mode(&mut tree, 0, 2);
+        set_cell_prop(&mut tree, 2, 0, "mixLink", Value::Bool(false));
+        set_cell_prop(&mut tree, 2, 0, "mixLevelWithAnchor", Value::String("0.2|0.5".into()));
+        set_cell_prop(&mut tree, 3, 0, "mixDisabled", Value::Bool(true));
+        assert!(copy_output_edit(&tree, 0, 0).is_none());
+        assert!(copy_output_edit(&tree, 0, 40).is_none());
+        let edit = copy_output_edit(&tree, 0, 5).expect("copy");
+        assert!(edit.cell_levels);
+        assert_eq!(names(&edit.changes).iter().filter(|n| **n == "outputMixMinus").count(), 1);
+        let _permit = crate::guard::Permit::grant(crate::guard::Danger::CellLevel);
+        for change in &edit.changes {
+            assert_eq!(crate::guard::check(Some(&tree), change), Ok(()), "{change:?}");
+        }
+        assert!(edit.changes.iter().any(|c| matches!(c, Change::PropertyChanged { name, value, .. }
+            if name == "mixLevelWithAnchor" && value.as_str() == Some("0.2|0.5"))));
+    }
+
+    #[test]
+    fn resetting_a_column_links_every_cell_and_keeps_the_mode() {
+        let mut tree = wide_tree(4, OUTPUTS);
+        set_mode(&mut tree, 2, 2);
+        set_cell_prop(&mut tree, 1, 2, "mixDisabled", Value::Bool(true));
+        set_cell_prop(&mut tree, 2, 2, "mixLink", Value::Bool(false));
+        let edit = reset_output_edit(&tree, 2).expect("reset");
+        assert_eq!(names(&edit.changes), ["mixLinkRequest", "mixDisabled", "mixLinkRequest"]);
+        assert!(!edit.cell_levels);
+        assert!(reset_output_edit(&tree, 40).is_none());
+        assert!(reset_output_edit(&wide_tree(4, OUTPUTS), 0).expect("clean").is_empty());
+    }
+
+    #[test]
+    fn restoring_the_memo_of_a_column_undoes_the_edits() {
+        let mut tree = wide_tree(4, OUTPUTS);
+        set_mode(&mut tree, 2, 2);
+        set_cell_prop(&mut tree, 2, 2, "mixLink", Value::Bool(false));
+        set_cell_prop(&mut tree, 2, 2, "mixLevelWithAnchor", Value::String("0.2|0.5".into()));
+        let memo = output_memo(&tree, 2).expect("memo");
+        assert_eq!(memo.cells[2], CellMemo { source: 2, state: CellState::Unlinked, level: Some(0.2) });
+        assert!(restore_edit(&tree, &memo).is_empty(), "nothing changed, nothing to undo");
+        let mut changed = tree.clone();
+        set_mode(&mut changed, 2, 0);
+        set_cell_prop(&mut changed, 2, 2, "mixLink", Value::Bool(true));
+        set_cell_prop(&mut changed, 2, 2, "mixLevelWithAnchor", Value::String("0.5|0.5".into()));
+        set_cell_prop(&mut changed, 0, 2, "mixDisabled", Value::Bool(true));
+        let undo = restore_edit(&changed, &memo);
+        assert_eq!(
+            names(&undo.changes),
+            ["outputMixMinus", "mixLinkRequest", "mixDisabled", "mixUnlinkRequest", "mixLevelWithAnchor"]
+        );
+        assert!(undo.cell_levels);
+    }
+
+    #[test]
+    fn the_fixed_monitor_level_asks_for_consent_in_both_directions() {
+        let tree = wide_tree(2, OUTPUTS);
+        let plan = monitor_fixed_plan(&tree, true).expect("plan");
+        assert_eq!(plan.risks, vec![Risk::OpensSpeakers { fixed: true }]);
+        assert!(plan.risks[0].describe().contains("fixed"));
+        let change = &plan.changes[0];
+        assert!(matches!(
+            crate::guard::check(Some(&tree), change),
+            Err(crate::guard::Refusal::NeedsPermit { .. })
+        ));
+        let _permit = crate::guard::Permit::grant(crate::guard::Danger::LoudOutput);
+        assert_eq!(crate::guard::check(Some(&tree), change), Ok(()));
+        assert!(monitor_fixed_plan(&tree, false).is_none(), "already off");
+        assert!(Risk::OpensSpeakers { fixed: false }.describe().contains("knob"));
+    }
+
+    #[test]
+    fn a_usb_mode_change_announces_the_disconnection_and_needs_consent() {
+        let tree = wide_tree(2, OUTPUTS);
+        assert!(multitrack_plan(&tree, MultitrackMode::PostFader).is_none(), "the mode in use");
+        assert!(multitrack_plan(&tree, MultitrackMode::Unknown(9)).is_none());
+        let plan = multitrack_plan(&tree, MultitrackMode::PostFaderExpanded).expect("plan");
+        assert_eq!(plan.risks, vec![Risk::UsbReconnect]);
+        assert!(plan.risks[0].describe().contains("disconnects"));
+        assert!(matches!(
+            &plan.changes[0],
+            Change::PropertyChanged { name, value: Value::Int(5), .. } if name == "outputMultiMode"
+        ));
+        assert!(matches!(
+            crate::guard::check(Some(&tree), &plan.changes[0]),
+            Err(crate::guard::Refusal::NeedsPermit { danger: crate::guard::Danger::UsbReenumerate, .. })
+        ));
+        let _permit = crate::guard::Permit::grant(crate::guard::Danger::UsbReenumerate);
+        assert_eq!(crate::guard::check(Some(&tree), &plan.changes[0]), Ok(()));
+    }
+
+    #[test]
+    fn recording_tracks_and_bypass_are_plain_writes() {
+        let tree = wide_tree(2, OUTPUTS);
+        let change = recording_multitrack_write(&tree, RecordingMultitrack::PostFader).expect("write");
+        assert!(matches!(&change, Change::PropertyChanged { name, value: Value::Int(2), .. }
+            if name == "recordingMultitrackMode"));
+        assert_eq!(crate::guard::check(Some(&tree), &change), Ok(()));
+        assert!(recording_multitrack_write(&tree, RecordingMultitrack::Unknown(7)).is_none());
+        let bypass = multitrack_bypass_write(&tree, true).expect("write");
+        assert!(matches!(&bypass, Change::PropertyChanged { name, value: Value::Bool(true), .. }
+            if name == "outputMultiBypass"));
+        assert!(multitrack_bypass_write(&Node::new("Rodecaster"), true).is_none());
+    }
+
+    #[test]
+    fn a_streamer_x_is_the_device_with_ten_cells_per_source() {
+        assert!(streamer_x_present(&wide_tree(3, 10)));
+        assert!(!streamer_x_present(&wide_tree(3, OUTPUTS)));
+        assert!(!streamer_x_present(&Node::new("Rodecaster")));
+    }
+
+    #[test]
+    fn turning_a_source_off_on_the_main_mix_makes_a_custom_copy_without_it() {
+        let mut tree = wide_tree(11, OUTPUTS);
+        set_mode(&mut tree, 8, 1);
+        let edit = source_power_edit(&tree, 3, 5, false).expect("edit");
+        assert_eq!(names(&edit.changes)[0], "outputMixMinus");
+        assert!(
+            edit.changes
+                .iter()
+                .any(|c| matches!(c, Change::PropertyChanged { name, value: Value::Bool(true), .. }
+            if name == "mixDisabled"))
+        );
+        assert!(!edit.cell_levels);
+        assert!(source_power_edit(&tree, 3, 5, true).is_none(), "already heard");
+        assert!(source_power_edit(&tree, 99, 5, false).is_none());
+        let on = source_power_edit(&tree, 8, 8, true).expect("the echo source comes back");
+        assert_eq!(names(&on.changes)[0], "outputMixMinus");
+        assert!(source_power_edit(&tree, 8, 8, false).is_none(), "already left out");
+    }
+
+    #[test]
+    fn a_cell_follows_its_fader_again_only_in_a_custom_mix() {
+        let mut tree = wide_tree(3, OUTPUTS);
+        assert!(cell_follow_edit(&tree, 0, 2).is_none());
+        set_mode(&mut tree, 2, 2);
+        assert!(cell_follow_edit(&tree, 0, 2).is_none(), "already linked");
+        set_cell_prop(&mut tree, 0, 2, "mixLink", Value::Bool(false));
+        assert_eq!(names(&cell_follow_edit(&tree, 0, 2).expect("edit").changes), ["mixLinkRequest"]);
     }
 }

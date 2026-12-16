@@ -5,7 +5,7 @@ use std::time::Duration;
 use i_slint_backend_testing::ElementHandle;
 use opencaster_app::backend::Backend;
 use opencaster_app::worker::{Link, Update};
-use opencaster_app::{AppWindow, Status, bridge, gui};
+use opencaster_app::{AppWindow, ShowsPage, Status, bridge, gui};
 use opencaster_device::SimulatedConsole;
 use opencaster_protocol::{Change, Value};
 use slint::{ComponentHandle, Model};
@@ -29,7 +29,7 @@ fn simulated_console_drives_the_window() {
     gui::prepare(&ui, &shows_dir);
     assert_eq!(ui.get_status(), Status::Searching);
     assert!(ui.get_kernel_parameter().contains("0x19f7:0x0094"));
-    assert_eq!(ui.get_shows().row_count(), 0);
+    assert_eq!(ui.global::<ShowsPage>().get_total(), 0);
 
     let console = SimulatedConsole::sample();
     let backend = Backend::connect(console, Some("1.7.7".into()), Duration::from_secs(1)).expect("connect");
@@ -61,8 +61,8 @@ fn simulated_console_drives_the_window() {
     let weak = ui.as_weak();
     let dir_for_save = shows_dir.clone();
     let backend_for_save = backend.clone();
-    ui.on_save_show(move |include_sensitive| {
-        let result = backend_for_save.borrow().export(&dir_for_save, include_sensitive);
+    ui.global::<ShowsPage>().on_save(move || {
+        let result = backend_for_save.borrow().export(&dir_for_save, false);
         if let Some(ui) = weak.upgrade() {
             bridge::apply(&ui, Update::Saved(result), &dir_for_save);
         }
@@ -71,12 +71,12 @@ fn simulated_console_drives_the_window() {
     click(&ui, "Shows");
     assert_eq!(ui.get_page(), 1);
     click(&ui, "Save show");
-    let shows = ui.get_shows();
+    let shows = ui.global::<ShowsPage>().get_shows();
     assert_eq!(shows.row_count(), 1);
     let entry = shows.row_data(0).expect("show");
     assert_eq!(entry.name, "Studio");
     assert!(entry.redacted);
-    assert!(ui.get_message().starts_with("Show saved to "));
+    assert!(ui.get_message().starts_with("Studio saved"));
 
     click(&ui, "About");
     assert_eq!(ui.get_page(), 2);

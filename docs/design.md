@@ -100,10 +100,18 @@ The pages are drawn from what people do, counted in actions (press, key, drag) f
 | Set a microphone up | 2 | press the channel, drag the gain; phantom power asks once |
 | Find why a sound is not heard | 0 to 1 | meter and mute are always visible; advanced mode shows fader, level and peak |
 | Play a pad | 1 | the pad |
-| Put a sound on a pad | 3 | pad page, pad, "Assign sound file"; or right click, "Add a sound" |
+| Put a sound on a pad | 2 | "Add sounds", pick the file, "Send to bank"; or right click the pad, "Add a sound" |
+| Put eight sounds on a bank | 3 | "Add sounds", select the eight files, "Send to bank" |
+| Start a sound at once | 2 | press its pad, "Cut the silence" |
+| Find a sound and play it | 2 | "Sound library" tab, type, play |
+| Swap two pads | 1 | drag one pad onto the other |
+| Copy a pad to another bank | 1 | drag it onto the bank with Ctrl held |
+| Take the board to another computer | 3 | "Board", "Export the whole board", name the file; "Import a board" on the other one |
 | Find a recording and play it | 2 | recordings, play |
-| Save a show | 2 | shows, "Save show" |
-| Bring a show back | 3 | shows, "Restore", confirm the list of changes |
+| Save a show | 2 | shows, "Save show"; the name is proposed, the options come after |
+| Bring a show back | 4 | shows, the show, "Restore…", confirm the changes |
+| Undo a restore | 2 | "Undo…" in the message that ends it or on the Shows page, confirm |
+| Know what changed since a show | 3 | shows, the show, "What changed since" |
 | Change who hears what | 2 | mixes, the cell of the source and the output |
 
 Rules that follow:
@@ -180,10 +188,11 @@ from `Icons`. Every control has `enabled`, `label` (read aloud) and keyboard foc
 ```
 Button         text, icon: g, kind: k(normal main quiet danger), small, on, lamp, tip -> clicked()
 IconButton     icon: g, label!, kind, small, on, lamp, tip -> clicked()
-Touchable      label, tip, ring-radius; out hovered pressed focused -> clicked()      base of every key
+Touchable      label, tip, ring-radius; out hovered pressed focused -> clicked(), secondary-clicked(x, y)   base of every key
 Switch         text, checked, lamp -> toggled(bool)             effective at once; lamp red if it cuts sound
 Checkbox       text, checked -> toggled(bool)                   confirmed later
-Segmented      options: [string], item-labels, current, small -> selected(int)       2 to 8 short choices
+Segmented      options: [string], item-labels, item-enabled, item-tips, current, small
+               -> selected(int)                                 2 to 8 short choices; a disabled one explains itself
 Tabs           options: [string], current -> selected(int)      views of one page
 Select         options: [string], current, placeholder -> selected(int)
 Slider         value minimum maximum step key-step decimals unit display tint origin graduations
@@ -195,26 +204,35 @@ Control        base of the three above: level: true for a fader position in dB; 
                shown fraction text
 NumberField    value minimum maximum step decimals unit display decrease-label increase-label
                -> committed(float)
-Reading        value minimum maximum decimals unit display level editable alignment -> committed(float)
+Reading        value minimum maximum decimals unit display level editable text-entry alignment
+               -> committed(float) text-committed(string)       text-entry: typed in the unit shown, read by the page
 Meter          level hold clipping muted horizontal scale thickness track            level 0..1 over 60 dB
 TextField      text placeholder icon error read-only clearable input-type
                -> accepted(string) edited(string); select-all() copy-all()
+TextArea       text placeholder most -> edited(string)          several lines, grows up to `most`; out focused
 SearchField    as TextField
 Palette        colours: [color], names, current, columns, cell -> selected(int)
 CurveView      curve area reference (path in a 1000 x 1000 box), tint, points: [CurvePoint{x y label value
-               colour enabled}], columns rows: [CurveMark{at text strong}], selected
+               colour enabled}], columns rows: [CurveMark{at text strong}], selected,
+               has-marker marker-x marker-y (live level, 0 to 1)
                -> point-moved(int, x, y) point-released(int) point-scrolled(int, +1/-1)
 Page           column with the page margins;  PageHeader title { actions }
-ScrollArea     limit spacing space-below space-right { column }
+ScrollArea     limit spacing space-below space-right { column };  show(absolute-y) scrolls a window coordinate near the top
 Section        title ruled stacked content-spacing { rows }
 Field          label label-width row-height { control; Rectangle {} }
 Fact           label value value-color
 ListRow        text detail selected mark -> clicked()
 Well Rule Label Legend Note Heading                             Tag text fill      Lamp text lit lamp
-Dialog         title message confirm-text cancel-text confirm-label danger -> accepted() cancelled()
+Dialog         title message confirm-text cancel-text confirm-label danger confirm-enabled dialog-width { extra content }
+               -> accepted() cancelled()
+ContextMenu    entries: [MenuEntry{id text glyph enabled danger rule reason}] menu-width { extra content }
+               public open(x, y) close() -> chosen(id)       place once in the page, at its corner; x, y in page coordinates
 SideSheet      open title sheet-width { column } -> closed()    width and height 100%, last in the page
 Banner         kind: t(info success warning error), text { actions }
 ProgressBar    value indeterminate tint label                   EmptyState title message { actions }
+LevelGauge     level hold rms clipping known has-zone zone-from zone-to label reading
+                                                                level over 60 dB with the zone to stay in
+SourceIcons.glyphs[kind]  ExtraIcons.redo                       icons of the source kinds of the device crate
 Tooltip { Tip { text } }                                        Icon glyph size tint weight    Logo size
 ```
 

@@ -57,6 +57,7 @@ fn volume_row(v: &Volume) -> RecordingVolume {
         used: v.used_fraction(),
         present: v.present,
         destination: v.is_rec_destination,
+        lent: v.lent(),
     }
 }
 
@@ -67,6 +68,13 @@ fn recording_row(r: &Recording, tz: &TimeZone, player: &Player) -> RecordingRow 
         playing: loaded && player.state == PlayerState::Playing,
         paused: loaded && player.state == PlayerState::Paused,
         progress: if loaded { player.progress as f32 } else { 0.0 },
+        position: if loaded {
+            crate::pages::files::position_text(player, r.duration_s).into()
+        } else {
+            SharedString::new()
+        },
+        selected: false,
+        copied: SharedString::new(),
         path: path.into(),
         name: r.name.as_str().into(),
         date: date_text(r.created_ms, tz).into(),
@@ -82,7 +90,11 @@ pub fn totals_text(totals: Totals, list: &[Recording]) -> String {
     format!("{count} {noun}, {}", clock_text((seconds * 1000.0) as i64))
 }
 
-fn set_rows<T: Clone + PartialEq + 'static>(current: ModelRc<T>, rows: Vec<T>, set: impl FnOnce(ModelRc<T>)) {
+pub(crate) fn set_rows<T: Clone + PartialEq + 'static>(
+    current: ModelRc<T>,
+    rows: Vec<T>,
+    set: impl FnOnce(ModelRc<T>),
+) {
     let same = current.row_count() == rows.len()
         && rows.iter().enumerate().all(|(i, r)| current.row_data(i).as_ref() == Some(r));
     if !same {
@@ -116,9 +128,20 @@ pub fn apply_in(ui: &AppWindow, tree: &Node, tz: &TimeZone) {
     set_rows(page.get_volumes(), volumes, |m| page.set_volumes(m));
     let list = recordings::recordings(tree);
     let player = recordings::player(tree);
-    let rows: Vec<RecordingRow> = list.iter().map(|r| recording_row(r, tz, &player)).collect();
+    let mut rows: Vec<RecordingRow> = list.iter().map(|r| recording_row(r, tz, &player)).collect();
+    crate::pages::files::mark_rows(&mut rows, &list);
     set_rows(page.get_recordings(), rows, |m| page.set_recordings(m));
     page.set_totals(totals_text(recordings::totals(tree), &list).into());
+    crate::pages::files::console_changed(
+        ui,
+        crate::pages::files::ConsoleView {
+            recordings: list,
+            recorder,
+            volumes: recordings::volumes(tree),
+            options: recordings::options(tree),
+            player,
+        },
+    );
 }
 
 pub fn wire(ui: &AppWindow, edit: Editor) {
@@ -140,8 +163,26 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     });
     let send = edit.clone();
     page.on_play_stopped(move || send(Box::new(recordings::player_stop_writes)));
+    let send = edit.clone();
     page.on_marker_pressed(move || {
-        edit(Box::new(|tree| recordings::marker_write(tree).into_iter().collect()))
+        send(Box::new(|tree| recordings::marker_write(tree).into_iter().collect()))
+    });
+    let send = edit.clone();
+    page.on_set_multitrack(move |i| {
+        if let Some(mode) = crate::pages::files::multitrack_of(i) {
+            send(Box::new(move |tree| recordings::multitrack_write(tree, mode).into_iter().collect()));
+        }
+    });
+    let send = edit.clone();
+    page.on_set_bypass(move |on| {
+        send(Box::new(move |tree| recordings::bypass_write(tree, on).into_iter().collect()))
+    });
+    page.on_set_key_mode(move |i| {
+        if let Some(key) = crate::pages::files::key_of_index(i) {
+            edit(Box::new(move |tree| {
+                opencaster_device::settings::record_button_setting_write(tree, key).into_iter().collect()
+            }));
+        }
     });
 }
 

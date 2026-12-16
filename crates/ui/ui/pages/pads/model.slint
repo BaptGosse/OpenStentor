@@ -1,0 +1,315 @@
+/// Data of the Pads page and the global through which the application drives it.
+
+export struct PadInfo {
+    index: int,
+    present: bool,
+    name: string,
+    kind: int,
+    colour: color,
+    colour-index: int,
+    active: bool,
+    progress: float,
+    play-mode: int,
+    looped: bool,
+    replay: bool,
+    gain: float,
+    env-start: float,
+    env-fade-in: float,
+    env-fade-out: float,
+    env-stop: float,
+    file-name: string,
+    file-path: string,
+    trigger-mode: int,
+    trigger-send: int,
+    trigger-type: int,
+    trigger-custom: bool,
+    trigger-control: int,
+    trigger-channel: int,
+    trigger-on: int,
+    trigger-off: int,
+}
+
+/// One bank seen from afar: the colour of each of its eight pads, in slot order.
+export struct BankInfo {
+    index: int,
+    used: int,
+    colours: [color],
+    filled: [bool],
+}
+
+export enum OptionKind { heading, switch, slider, choice, number, note, fact }
+
+/// One setting of a pad that is not a sound, described by the application so that every pad
+/// type is drawn by the same few controls.
+export struct OptionRow {
+    key: string,
+    label: string,
+    hint: string,
+    kind: OptionKind,
+    value: float,
+    minimum: float,
+    maximum: float,
+    step: float,
+    decimals: int,
+    unit: string,
+    display: string,
+    choices: [string],
+    advanced: bool,
+    enabled: bool,
+    reason: string,
+    unsure: bool,
+}
+
+/// A sound file chosen on this computer and not sent yet.
+export struct WaitingSound {
+    path: string,
+    name: string,
+    detail: string,
+    problem: string,
+}
+
+export struct SessionItem {
+    name: string,
+    target: string,
+    /// 0 waiting, 1 preparing, 2 copying, 3 checking, 4 done, 5 failed, 6 cancelled.
+    state: int,
+    progress: float,
+    message: string,
+    remedy: string,
+}
+
+export struct LibrarySound {
+    path: string,
+    name: string,
+    folder: string,
+    detail: string,
+    duration: float,
+    favourite: bool,
+    tags: [string],
+    wave: string,
+    problem: string,
+}
+
+export struct ImportRow {
+    slot: string,
+    /// 0 added, 1 replaced, 2 emptied.
+    action: int,
+    before: string,
+    after: string,
+}
+
+export struct UnusedRow {
+    path: string,
+    folder: string,
+    size: string,
+    chosen: bool,
+}
+
+export enum PadConfirm { none, create, clear, change-type, delete-unused }
+
+export enum BoardStep { none, importing, unused }
+
+export global PadsPage {
+    in property <[PadInfo]> pads;
+    in property <[color]> palette;
+    in property <[string]> palette-names;
+    in property <[BankInfo]> bank-overviews;
+    in-out property <int> console-bank: -1;
+    in-out property <int> bank: 0;
+    in-out property <int> selected-slot: -1;
+    in property <[int]> grid-slots: [0, 4, 1, 5, 2, 6, 3, 7];
+    out property <int> bank-count: 8;
+    in property <int> pads-per-bank: 8;
+    out property <float> gain-min: -60;
+    out property <float> gain-max: 0;
+    in-out property <PadConfirm> confirm: PadConfirm.none;
+    in-out property <int> confirm-index: -1;
+    in-out property <int> confirm-kind: 0;
+    in property <string> confirm-loss;
+    in property <[OptionRow]> options;
+    in property <string> undo-label;
+    in property <bool> dragging;
+
+    in property <bool> can-browse: false;
+    in property <int> transfer-pad: -1;
+    in property <int> transfer-stage: 0;
+    in property <string> transfer-detail;
+    in property <bool> transfer-busy: false;
+
+    in property <[WaitingSound]> waiting;
+    in property <bool> session-open;
+    in property <bool> session-active;
+    in property <string> session-title;
+    in property <string> session-stage;
+    in property <string> session-summary;
+    in property <bool> session-failed;
+    in property <float> session-progress;
+    in property <[SessionItem]> session-items;
+    in property <bool> session-undoable;
+
+    in-out property <bool> library-open: false;
+    in property <[LibrarySound]> library-rows;
+    in property <[string]> library-folders;
+    in property <[string]> library-tags;
+    in-out property <string> library-search;
+    in-out property <string> library-tag;
+    in-out property <bool> library-favourites;
+    in property <string> library-status;
+    in property <bool> library-scanning;
+    in property <string> library-playing;
+    in property <string> library-error;
+    in-out property <string> library-selected;
+    in property <[string]> library-selected-tags;
+
+    in-out property <BoardStep> board-step: BoardStep.none;
+    in property <string> import-name;
+    in property <string> import-summary;
+    in property <string> import-error;
+    in property <bool> import-bank-board;
+    in-out property <int> import-bank: 0;
+    in-out property <bool> import-clear-missing: true;
+    in property <[ImportRow]> import-rows;
+    in property <bool> import-ready;
+    in property <[UnusedRow]> unused-rows;
+    in property <string> unused-status;
+    in property <string> unused-total;
+    in property <int> unused-chosen;
+
+    in property <int> wave-pad: -1;
+    in property <string> wave-file;
+    in property <int> wave-state: 0;
+    in property <string> wave-detail;
+    in property <string> wave-path;
+    in property <float> wave-columns: 1;
+    in property <float> wave-duration: 0;
+    in property <int> fetch-pad: -1;
+    in property <int> fetch-stage: 0;
+    in property <string> fetch-detail;
+    in property <int> preview-pad: -1;
+    in property <string> preview-error;
+    in property <float> wave-speed: 1;
+    in property <bool> wave-keep-pitch: true;
+    in property <float> wave-loudness: 0;
+    out property <float> speed-min: 0.5;
+    out property <float> speed-max: 2;
+    out property <float> speed-step: 0.05;
+
+    callback select-bank(int);
+    callback press(int);
+    callback rename(int, string);
+    callback set-colour(int, int);
+    callback set-play-mode(int, int);
+    callback set-loop(int, bool);
+    callback set-replay(int, bool);
+    callback set-gain(int, float);
+    callback set-envelope(int, int, float);
+    callback set-trigger(int, int, int);
+    callback set-option(int, string, float);
+    callback create(int, int);
+    callback request-type(int, int);
+    callback clear(int);
+    callback browse(int, string);
+    callback assign-path(int, string, string);
+    callback cancel-transfer();
+    callback inspect(int, string);
+    callback fetch-waveform(int);
+    callback commit-envelope(int, float, float, float, float);
+    callback commit-position(int, int, string, float);
+    callback preview(int, float, float, float, float, float, bool, float);
+    callback apply-speed(int, float, bool);
+    callback apply-sound(int, float, bool, float);
+    callback snap-silence(int, float) -> float;
+    callback trim-silence(int);
+    pure callback position-text(float, float) -> string;
+    pure callback speed-text(float) -> string;
+
+    callback add-sounds();
+    callback add-path(string);
+    callback forget-sound(int);
+    callback forget-sounds();
+    callback send-waiting(int);
+    callback close-session();
+    callback cancel-session();
+    callback undo();
+    callback duplicate(int);
+    callback move-to-bank(int, int, bool);
+    callback drop-on-pad(data-transfer, int, bool);
+    callback drop-on-bank(data-transfer, int, bool);
+    pure callback make-drag(string) -> data-transfer;
+    pure callback drag-kind(data-transfer) -> int;
+    callback drag-started(int);
+
+    callback library-add-folder();
+    callback library-remove-folder(int);
+    callback library-rescan();
+    callback library-changed();
+    callback library-favourite(string, bool);
+    callback library-add-tag(string, string);
+    callback library-remove-tag(string, string);
+    callback library-preview(string);
+    callback library-send(string, int);
+    callback library-queue(string);
+
+    callback export-board(bool);
+    callback import-board();
+    callback import-options-changed();
+    callback import-confirm();
+    callback import-cancel();
+    callback list-unused();
+    callback unused-toggle(int, bool);
+    callback unused-delete();
+    callback unused-close();
+
+    public pure function stage-text(stage: int) -> string {
+        if stage == 1 { return @tr("Preparing the sound file…"); }
+        if stage == 2 { return @tr("Entering transfer mode…"); }
+        if stage == 3 { return @tr("Waiting for the console's storage…"); }
+        if stage == 4 { return @tr("Copying…"); }
+        if stage == 5 { return @tr("Leaving transfer mode…"); }
+        if stage == 6 { return @tr("Done"); }
+        if stage == 7 { return @tr("Failed"); }
+        if stage == 8 { return @tr("Cancelled"); }
+        return "";
+    }
+
+    public pure function fetch-text(stage: int) -> string {
+        if stage == 1 || stage == 2 { return @tr("Entering transfer mode…"); }
+        if stage == 3 { return @tr("Waiting for the console's storage…"); }
+        if stage == 4 { return @tr("Reading the sound file from the console…"); }
+        if stage == 5 { return @tr("Leaving transfer mode…"); }
+        if stage == 6 { return @tr("Done"); }
+        if stage == 7 { return @tr("Could not load the waveform"); }
+        if stage == 8 { return @tr("Cancelled"); }
+        return "";
+    }
+
+    public pure function kind-name(kind: int) -> string {
+        if kind == 0 { return @tr("No type"); }
+        if kind == 1 { return @tr("Sound"); }
+        if kind == 2 { return @tr("Effects"); }
+        if kind == 3 { return @tr("Mixer"); }
+        if kind == 4 { return @tr("MIDI trigger"); }
+        if kind == 5 { return @tr("Call"); }
+        if kind == 6 { return @tr("Sync"); }
+        if kind == 7 { return @tr("Icecast stream"); }
+        return @tr("Type {}", kind);
+    }
+
+    public pure function play-mode-name(mode: int) -> string {
+        if mode == 0 { return @tr("Toggle"); }
+        if mode == 1 { return @tr("Hold"); }
+        if mode == 2 { return @tr("One shot"); }
+        return @tr("Mode {}", mode);
+    }
+
+    public pure function play-mode-hint(mode: int) -> string {
+        if mode == 0 { return @tr("Press once to play, press again to stop."); }
+        if mode == 1 { return @tr("Plays while the pad is held down."); }
+        if mode == 2 { return @tr("Each press plays it from the start. It cannot be stopped, and it does not loop."); }
+        return "";
+    }
+
+    public pure function slot-name(bank: int, slot: int) -> string {
+        return @tr("Bank {} pad {}", bank + 1, slot + 1);
+    }
+}

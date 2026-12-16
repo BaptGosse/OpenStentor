@@ -1,0 +1,83 @@
+import { Theme, Ui, Button, ButtonKind, IconButton, Icons, Switch, Select, Section, Field, Legend, Note } from "../../components.slint";
+import { ChannelsPage } from "state.slint";
+import { ParamList } from "params.slint";
+
+export component VoiceSection inherits Section {
+    in property <color> tint;
+    property <int> channel: ChannelsPage.selected;
+    title: @tr("Voice");
+
+    if !ChannelsPage.processing-known: Note {
+        text: @tr("The console reports no processing for this channel.");
+    }
+    Field {
+        label: @tr("Voice processing");
+        HorizontalLayout {
+            spacing: Theme.s4;
+            horizontal-stretch: 1;
+            Switch {
+                label: @tr("Voice processing");
+                text: ChannelsPage.bypass ? @tr("Off") : @tr("On");
+                checked: !ChannelsPage.bypass;
+                enabled: ChannelsPage.processing-known;
+                toggled(on) => {
+                    ChannelsPage.bypass-changed(root.channel, !on);
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+    }
+
+    Field {
+        label: @tr("Preset");
+        HorizontalLayout {
+            spacing: Theme.s2;
+            horizontal-stretch: 1;
+            Select {
+                max-width: 240px;
+                horizontal-stretch: 1000;
+                options: ChannelsPage.presets;
+                current: ChannelsPage.preset-index;
+                placeholder: ChannelsPage.preset-known ? @tr("Custom") : @tr("Custom settings");
+                enabled: ChannelsPage.processing-known;
+                label: @tr("Voice preset");
+                selected(i) => {
+                    ChannelsPage.preset-index = i;
+                    ChannelsPage.preset-selected(root.channel, i);
+                }
+            }
+
+            Button {
+                text: @tr("My presets");
+                icon: Icons.folder;
+                enabled: ChannelsPage.processing-known;
+                clicked => {
+                    ChannelsPage.presets-open = true;
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+    }
+
+    ParamList {
+        section: 2;
+        channel: root.channel;
+        tint: root.tint;
+        live: ChannelsPage.processing-known;
+    }
+
+    if ChannelsPage.editor-custom && ChannelsPage.processing-known: Field {
+        label: "";
+        Legend {
+            text: @tr("The advanced settings are in use. Moving Depth, Sparkle or Punch replaces them.");
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+    }
+}

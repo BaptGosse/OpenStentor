@@ -5,16 +5,22 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
+use opencaster_app::pages::pads::session;
 use opencaster_app::pages::{Editor, pads as page};
+use opencaster_app::transfers::{
+    BatchReport, BatchRequest, BatchStatus, BatchUpdate, Item, ItemOutput, ItemReport, ItemState, SendItem,
+};
 use opencaster_app::worker::{
     AssignSound, Command, Source, Stage, TransferKind, TransferUpdate, Update, Worker,
 };
 use opencaster_app::{AppWindow, PadsPage};
 use opencaster_device::audio_cache;
+use opencaster_device::pads::ops::PadOperation;
 use opencaster_device::pads::{self, PadType};
 use opencaster_device::transfer::{self, WavFormat};
 use opencaster_protocol::{Node, Value};
 use slint::ComponentHandle;
+use slint::Model;
 
 fn node(name: &str, props: Vec<(&str, Value)>) -> Node {
     let mut n = Node::new(name);
@@ -76,63 +82,118 @@ fn click(ui: &AppWindow, label: &str) {
         .invoke_accessible_default_action();
 }
 
-fn assigned(rx: &Receiver<Command>) -> AssignSound {
+fn batch(rx: &Receiver<Command>) -> BatchRequest {
     match rx.try_recv() {
-        Ok(Command::AssignSound(request)) => request,
+        Ok(Command::Batch(request)) => request,
         Ok(_) => panic!("unexpected command"),
         Err(e) => panic!("no command: {e}"),
     }
 }
 
 #[test]
-fn a_path_is_assigned_to_an_empty_slot_or_a_sound_pad() {
+fn a_path_is_sent_in_one_batch_to_an_empty_slot_or_a_sound_pad() {
     let (ui, rx) = setup();
-    assert!(!ui.global::<PadsPage>().get_can_browse());
-    click(&ui, "Pad 2");
-    let field = control(&ui, "Sound file path").expect("path field");
-    field.set_accessible_value("/music/drum roll.flac");
-    click(&ui, "Assign sound file");
-    assert_eq!(
-        assigned(&rx),
-        AssignSound {
-            pad_index: 1,
-            source: PathBuf::from("/music/drum roll.flac"),
-            typed_name: String::new()
-        }
-    );
-
-    click(&ui, "Pad 1");
-    control(&ui, "Sound file path").expect("path field").set_accessible_value("  /music/a.wav ");
-    click(&ui, "Assign sound file");
-    assert_eq!(
-        assigned(&rx),
-        AssignSound { pad_index: 0, source: PathBuf::from("/music/a.wav"), typed_name: "Applause".into() }
-    );
+    let page = ui.global::<PadsPage>();
+    page.invoke_assign_path(1, "".into(), "/music/drum roll.flac".into());
+    let request = batch(&rx);
+    assert!(matches!(
+        request.items.as_slice(),
+        [Item::Send(SendItem { pad_index: 1, source, .. })] if source == Path::new("/music/drum roll.flac")
+    ));
+    assert!(page.get_session_active() && page.get_session_open());
+    assert_eq!(page.get_session_items().row_count(), 1);
+    page.invoke_assign_path(0, "".into(), "/music/a.wav".into());
+    assert!(rx.try_recv().is_err(), "a second transfer waits for the first");
 }
 
 #[test]
-fn progress_is_shown_and_the_transfer_can_be_cancelled() {
+fn eight_sounds_go_to_a_bank_in_one_session() {
     let (ui, rx) = setup();
-    click(&ui, "Pad 1");
-    let update = |stage, detail: &str| {
-        page::show_transfer(
-            &ui,
-            &TransferUpdate { pad_index: 0, kind: TransferKind::Assign, stage, detail: detail.into() },
-        )
-    };
-    update(Stage::Waiting, "");
     let page = ui.global::<PadsPage>();
-    assert!(page.get_transfer_busy());
-    assert!(control(&ui, "Transfer status").is_some());
+    let dir = tempfile::tempdir().expect("temp dir");
+    let files: Vec<PathBuf> = (1..=8)
+        .map(|i| {
+            let path = dir.path().join(format!("{i}.wav"));
+            std::fs::write(&path, [0u8; 64]).expect("write");
+            path
+        })
+        .collect();
+    opencaster_app::pages::pads::session::add_waiting(&ui, files.clone());
+    assert_eq!(page.get_waiting().row_count(), 8);
+    page.invoke_send_waiting(1);
+    let request = batch(&rx);
+    let targets: Vec<i32> = request
+        .items
+        .iter()
+        .map(|i| match i {
+            Item::Send(s) => s.pad_index,
+            other => panic!("unexpected item {other:?}"),
+        })
+        .collect();
+    assert_eq!(targets, (8..16).collect::<Vec<_>>(), "they fill bank 2 in order");
+    assert_eq!(page.get_waiting().row_count(), 0);
+    assert_eq!(page.get_session_items().row_count(), 8);
+}
+
+#[test]
+fn progress_is_shown_per_sound_and_a_failure_comes_with_a_remedy() {
+    let (ui, rx) = setup();
+    let page = ui.global::<PadsPage>();
+    page.invoke_assign_path(1, "".into(), "/music/a.wav".into());
+    let id = batch(&rx).id;
+    session::on_batch(&ui, BatchUpdate::Stage { id, stage: Stage::Copying });
+    session::on_batch(&ui, BatchUpdate::Progress { id, index: 0, done: 50, total: 100 });
+    let row = page.get_session_items().row_data(0).expect("a row");
+    assert_eq!((row.state, row.progress), (2, 0.5));
+    assert!(page.get_session_stage().contains("Copying"));
     click(&ui, "Cancel transfer");
     assert!(matches!(rx.try_recv(), Ok(Command::CancelTransfer)));
 
-    update(Stage::Copying, "");
-    assert!(control(&ui, "Cancel transfer").is_none(), "a running copy is not interrupted");
-    update(Stage::Failed, "the console's storage did not appear");
-    assert!(!page.get_transfer_busy());
-    assert_eq!(page.get_transfer_stage(), 7);
-    assert!(control(&ui, "Cancel transfer").is_none());
+    let failed = |why: &str| BatchReport {
+        id,
+        status: BatchStatus::Failed(why.into()),
+        items: vec![ItemReport { state: ItemState::Failed(why.into()), output: ItemOutput::None }],
+        warning: None,
+        applied: Vec::new(),
+        skipped: vec![1],
+        inverse: None,
+    };
+    session::on_batch(
+        &ui,
+        BatchUpdate::Finished(failed("the console's storage is too full: 90 MB needed, 10 MB free")),
+    );
+    assert!(!page.get_session_active() && page.get_session_failed());
+    let row = page.get_session_items().row_data(0).expect("a row");
+    assert_eq!(row.state, 5);
+    assert!(row.remedy.contains("Delete unused files"), "{}", row.remedy);
+    assert_eq!(page.get_waiting().row_count(), 1, "the sound that failed is waiting again");
+}
+
+#[test]
+fn a_finished_move_can_be_undone() {
+    let (ui, rx) = setup();
+    let page = ui.global::<PadsPage>();
+    page.invoke_clear(0);
+    let Ok(Command::PadOperation { id, operation: PadOperation::Clear { index: 0 } }) = rx.try_recv() else {
+        panic!("a clear operation");
+    };
+    let inverse = PadOperation::Restore { placements: Vec::new() };
+    session::on_batch(
+        &ui,
+        BatchUpdate::Finished(BatchReport {
+            id,
+            status: BatchStatus::Done,
+            items: Vec::new(),
+            warning: None,
+            applied: vec![0],
+            skipped: Vec::new(),
+            inverse: Some(inverse.clone()),
+        }),
+    );
+    assert_eq!(page.get_undo_label(), "Undo clear");
+    page.invoke_undo();
+    assert!(matches!(rx.try_recv(), Ok(Command::PadOperation { operation, .. }) if operation == inverse));
+    assert_eq!(page.get_undo_label(), "");
 }
 
 fn console_wav(path: &Path, frames: u32) {

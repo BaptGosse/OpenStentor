@@ -61,16 +61,17 @@ When a program stops reading from the console's control interface, the console w
 its faders and buttons stop answering until it is restarted. The kernel parameter
 
 ```
-usbhid.quirks=0x19f7:0x0094:0x00000400,0x19f7:0x0037:0x00000400
+usbhid.quirks=0x19f7:0x0026:0x00000400,0x19f7:0x0030:0x00000400,0x19f7:0x0037:0x00000400,0x19f7:0x004e:0x00000400,0x19f7:0x004f:0x00000400,0x19f7:0x0050:0x00000400,0x19f7:0x0072:0x00000400,0x19f7:0x0073:0x00000400,0x19f7:0x0078:0x00000400,0x19f7:0x0079:0x00000400,0x19f7:0x0092:0x00000400,0x19f7:0x0093:0x00000400,0x19f7:0x0094:0x00000400,0x19f7:0x0095:0x00000400
 ```
 
-keeps the interface drained. OpenCaster refuses to open the console without it.
+keeps the interface drained, for every USB id of the Pro II and of the Duo in every USB mode.
+OpenCaster refuses to open the console without it.
 **No package changes boot parameters.** You do it, with a helper that shows its plan first:
 
 ```
 sudo /usr/libexec/opencaster/opencaster-protect            # show the plan, change nothing
 sudo /usr/libexec/opencaster/opencaster-protect apply      # show the plan, ask, apply
-sudo /usr/libexec/opencaster/opencaster-protect undo       # remove only our two entries
+sudo /usr/libexec/opencaster/opencaster-protect undo       # remove only our entries
 ```
 
 It detects rpm-ostree, grubby, GRUB (`/etc/default/grub`) and systemd-boot (`/etc/kernel/cmdline`),

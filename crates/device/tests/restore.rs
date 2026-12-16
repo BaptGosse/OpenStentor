@@ -1,7 +1,8 @@
 use std::time::Duration;
 
 use opencaster_device::pads::{self, PadType};
-use opencaster_device::restore::{self, Category, Danger, Options, Selection};
+use opencaster_device::restore::execute::{Controls, Pace, Request, run};
+use opencaster_device::restore::{self, Category, Danger, ItemRef, Options, Selection, Write};
 use opencaster_device::{ExportOptions, Session, Show, SimulatedConsole};
 use opencaster_protocol::{Change, Node, Value};
 
@@ -102,19 +103,14 @@ fn a_restore_brings_the_console_back_to_the_show() {
     let live = session.tree().expect("tree").clone();
     let show = saved_show(&live);
 
-    let plan = restore::plan_with(
-        &live,
-        &show,
-        Some("1.7.7"),
-        &Options::allowing(Danger::GainRaise),
-        &Selection::all(),
-    );
+    let options = Options::allowing(Danger::GainRaise).with(Danger::Louder);
+    let plan = restore::plan_with(&live, &show, Some("1.7.7"), &options, &Selection::all());
     assert!(plan.firmware.is_none());
     assert_eq!(plan.count(Category::Channels), 4, "{:#?}", plan.steps);
     assert_eq!(plan.count(Category::Processing), 2);
     assert_eq!(plan.count(Category::Mixes), 1);
     assert_eq!(plan.dangerous.len(), 2, "{:#?}", plan.dangerous);
-    assert_eq!(plan.count(Category::Screen), 2);
+    assert_eq!(plan.count(Category::Screen), 1);
     assert_eq!(plan.count(Category::Other), 1);
     assert_eq!(plan.count(Category::Pads), 5, "{:#?}", plan.in_category(Category::Pads).collect::<Vec<_>>());
     assert_eq!(plan.faders.len(), 1);
@@ -122,21 +118,23 @@ fn a_restore_brings_the_console_back_to_the_show() {
     assert!((plan.faders[0].target - 20.0 / 127.0).abs() < 1e-4);
     let reported: Vec<String> =
         plan.not_restorable.iter().map(|n| format!("{}: {}", n.what, n.reason)).collect();
-    assert_eq!(reported.len(), 1, "{reported:#?}");
-    assert!(reported[0].starts_with("Pad 1 \"Applause\": padFilePath"));
+    assert_eq!(reported.len(), 2, "{reported:#?}");
+    assert!(reported.iter().any(|r| r.starts_with("Pad 1 \"Applause\": padFilePath")));
+    assert!(reported.iter().any(|r| r.contains("themeId")));
 
-    for change in plan.changes() {
-        session.send_change(change).expect("send");
-    }
-    session.drain(Duration::from_millis(5)).expect("drain");
+    let mut request = Request::new(&show);
+    request.options = options;
+    request.pace = Pace::INSTANT;
+    request.firmware = Some("1.7.7".into());
+    let keep = |_: &mut Show, _: &[ItemRef]| -> Result<(), String> { Ok(()) };
+    let report = run(&mut session, &request, &Controls::new(), &mut { keep }, &mut |_| {});
+    assert!(report.is_complete() && report.verified, "{:?} {:#?}", report.interruption, report.remaining);
+    assert_eq!(report.faders, plan.faders);
+    assert_eq!(report.declined.len(), 2);
 
     let console = session.transport_mut();
     let restored = console.tree.clone().expect("tree");
-    let again = restore::plan(&restored, &show, Some("1.7.7"));
-    assert!(again.is_empty(), "{:#?}", again.steps);
-    assert_eq!(again.faders, plan.faders);
     assert_eq!(get(&restored, "CHANNEL", 0, "eqOn"), Some(Value::Bool(false)));
-    assert_eq!(get(&restored, "THEME", 0, "themeId"), Some(Value::Int(1)));
     let (_, restored_pads) = restored.find("SOUNDPADS").expect("pads");
     assert!(
         restored_pads.children.iter().all(|p| p.prop("padName").and_then(Value::as_str) != Some("Fade out"))
@@ -147,11 +145,21 @@ fn a_restore_brings_the_console_back_to_the_show() {
         (PadType::Trigger, "Scene", 5, 77)
     );
 
-    assert_eq!(console.received, plan.changes());
-    let creation: Vec<&Change> =
-        plan.steps.iter().filter(|s| s.description.ends_with(": add")).flat_map(|s| &s.changes).collect();
+    let creation: Vec<Change> = plan
+        .writes()
+        .filter(|w| matches!(w, Write::AddPad(_)))
+        .flat_map(|w| w.compile(&live).expect("compile"))
+        .collect();
     assert!(!creation.is_empty());
-    for change in console.received.iter().filter(|c| !creation.contains(c)) {
+    let built = |c: &Change| {
+        creation.iter().any(|made| match (made, c) {
+            (Change::PropertyChanged { name, .. }, Change::PropertyChanged { name: sent, .. }) => {
+                name == sent
+            }
+            _ => false,
+        })
+    };
+    for change in console.received.iter().filter(|c| !built(c)) {
         if let Change::PropertyChanged { name, .. } = change {
             assert!(!EXCLUDED.contains(&name.as_str()), "{name} was written");
         }
@@ -165,12 +173,15 @@ fn a_restore_brings_the_console_back_to_the_show() {
         ("OAUTH", "hasValidToken"),
         ("GUI", "screenTouched"),
         ("OUTPUT", "outputMonLevel"),
+        ("THEME", "themeId"),
     ] {
         assert_eq!(get(&restored, node, 0, key), get(&live, node, 0, key), "{node}.{key}");
     }
     assert_eq!(get(&restored, "MIX", 39, "mixLevelWithAnchor"), get(&live, "MIX", 39, "mixLevelWithAnchor"));
     let robot = pads::pads(&restored).into_iter().find(|p| p.name == "Robot").expect("robot");
     assert!(!robot.active);
+    let first = pads::find_pad(&restored, 0).expect("first pad");
+    assert_eq!(first.file_path, pads::find_pad(&live, 0).expect("first pad").file_path);
     assert!((robot.gain + 3.0).abs() < 1e-9);
 }
 

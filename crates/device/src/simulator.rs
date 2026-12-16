@@ -8,9 +8,14 @@ use opencaster_protocol::usb::{self, REPORT_ID_IN, REPORT_SIZE, Reassembler};
 use opencaster_protocol::{Change, Node, Value, apply, decode, encode};
 use serde_json::Value as Json;
 
+mod quirks;
+
+pub use self::quirks::Quirks;
+
 use crate::controls::{self, Strip};
 use crate::layout::Model;
 use crate::level::Anchored;
+use crate::mixes;
 use crate::recordings::{self, RecorderState};
 use crate::transfer::{self, Storage};
 use crate::transport::Transport;
@@ -25,8 +30,20 @@ const PHYSICAL_LEVELS: [i32; controls::PHYSICAL_FADERS] = [96, 84, 78, 70, 58, 6
 /// `faderLevel` of the two faders that are physical on a Pro II and virtual on a Duo.
 const DUO_VIRTUAL_LEVELS: [i32; 2] = [50, 72];
 
-/// Pads per bank and banks of a Duo.
+/// `PADBUTTON` nodes of a Duo: six pads in each of the eight banks.
 const DUO_PAD_BUTTONS: usize = 48;
+
+/// Listen buttons of a Duo: one for each physical fader.
+const DUO_LISTEN_BUTTONS: usize = 4;
+
+/// `padIdx` of the first factory video pad of a Duo (42 user pads before it), and of a Pro II.
+const DUO_FIRST_VIDEO_PAD: i64 = 42;
+const PRO_II_FIRST_VIDEO_PAD: i64 = 56;
+
+/// `channelInputSource` of the ten channels of a Duo, after the default assignment of its guide:
+/// two inputs, Bluetooth, smart pads, USB 1, USB 1 chat, USB 2, then the Game and Music virtual
+/// devices, one free channel.
+const DUO_SOURCES: [i32; 10] = [0, 1, 10, 11, 7, 8, 9, 12, 13, -1];
 
 /// Strip whose outputs are set apart from its hardware fader in [`SimulatedConsole::realistic`].
 const OFFSET_STRIP: usize = 4;
@@ -64,8 +81,13 @@ pub struct SimulatedConsole {
     inbound: Reassembler,
     outbound: VecDeque<Vec<u8>>,
     volume: Option<SimulatedVolume>,
+    card: Option<SimulatedVolume>,
     recording_since: Option<Instant>,
     markers: usize,
+    /// Behaviour of a real console that is off by default.
+    pub quirks: Quirks,
+    /// What the console did by itself and has not told yet.
+    late: Vec<(Instant, Change)>,
 }
 
 #[derive(Debug, Default)]
@@ -82,6 +104,7 @@ struct VolumeState {
 pub struct SimulatedVolume {
     root: PathBuf,
     state: Arc<Mutex<VolumeState>>,
+    mode: i32,
 }
 
 impl SimulatedVolume {
@@ -89,7 +112,48 @@ impl SimulatedVolume {
     pub fn new(root: impl Into<PathBuf>) -> io::Result<Self> {
         let root = root.into();
         std::fs::create_dir_all(root.join(transfer::PADS_DIR))?;
-        Ok(SimulatedVolume { root, state: Arc::default() })
+        Ok(SimulatedVolume { root, state: Arc::default(), mode: transfer::TRANSFER_ON })
+    }
+
+    /// Uses `root` as the SD card: exposed in transfer mode 1, holding `RODECaster/<folder>/` for
+    /// each recording of [`SimulatedConsole::realistic`], with short real WAV files.
+    pub fn card(root: impl Into<PathBuf>) -> io::Result<Self> {
+        let root = root.into();
+        std::fs::create_dir_all(root.join(crate::sdcard::RECORDINGS_DIR))?;
+        let card = SimulatedVolume { root, state: Arc::default(), mode: transfer::TRANSFER_SD };
+        card.seed_recordings()?;
+        Ok(card)
+    }
+
+    /// Writes the recordings of the demo card that are missing: a stereo mix for each, and tracks
+    /// in a `Multitrack` folder for the second one. Existing files are left alone.
+    pub fn seed_recordings(&self) -> io::Result<usize> {
+        let mut written = 0;
+        for (i, (created, duration)) in RECORDINGS.into_iter().enumerate() {
+            let uid = i as i64 + 1;
+            let dir = self.root.join(crate::sdcard::RECORDINGS_DIR).join(recording_folder(uid, created));
+            let seconds = duration.min(DEMO_RECORDING_SECONDS);
+            let mut files: Vec<(&str, u16, u32)> = vec![("Stereo Mix.wav", 2, 0)];
+            if uid == 2 {
+                files.extend([
+                    ("Multitrack/Mic 1.wav", 1, 1),
+                    ("Multitrack/Mic 2.wav", 1, 2),
+                    ("Multitrack/Music.wav", 2, 3),
+                ]);
+            }
+            for (name, channels, seed) in files {
+                let path = dir.join(name);
+                if path.exists() {
+                    continue;
+                }
+                if let Some(parent) = path.parent() {
+                    std::fs::create_dir_all(parent)?;
+                }
+                std::fs::write(&path, demo_recording(channels, seconds, uid as u32 * 10 + seed))?;
+                written += 1;
+            }
+        }
+        Ok(written)
     }
 
     fn state(&self) -> MutexGuard<'_, VolumeState> {
@@ -143,6 +207,11 @@ impl SimulatedVolume {
             written += 1;
         }
         Ok(written)
+    }
+
+    /// The transfer mode that exposes this volume.
+    pub fn mode(&self) -> i32 {
+        self.mode
     }
 
     fn set_exposed(&self, exposed: bool) {
@@ -277,11 +346,50 @@ fn mix_bits(mut x: u64) -> u64 {
     x ^ (x >> 31)
 }
 
+/// Folder of a recording on the SD card, such as `2 - 31 Oct 2026`.
+fn recording_folder(uid: i64, created_ms: i64) -> String {
+    let (year, month, day) = civil_date(created_ms.div_euclid(86_400_000));
+    format!("{uid} - {day} {} {year}", MONTHS[(month + 11) % 12])
+}
+
+/// Longest audio file written to the demo card, in seconds.
+const DEMO_RECORDING_SECONDS: f64 = 6.0;
+
+/// A WAV file of `channels` channels, 24 bits at 48 kHz, `seconds` long: a few notes over noise.
+pub fn demo_recording(channels: u16, seconds: f64, seed: u32) -> Vec<u8> {
+    let rate = transfer::SAMPLE_RATE as f64;
+    let frames = (seconds.max(0.5) * rate) as usize;
+    let mut noise = seed.wrapping_mul(2_654_435_761).wrapping_add(7);
+    let pitch = 140.0 * (1.0 + (seed % 5) as f64 * 0.3);
+    let mut data = Vec::with_capacity(frames * usize::from(channels) * 3);
+    for i in 0..frames {
+        let t = i as f64 / rate;
+        let swell = (0.5 + 0.5 * (t * 1.7 + f64::from(seed)).sin()).powi(2);
+        noise = noise.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        let grain = f64::from(noise >> 8) / 16_777_216.0 - 0.5;
+        for c in 0..channels {
+            let tone = (t * pitch * (1.0 + f64::from(c) * 0.01) * std::f64::consts::TAU).sin();
+            let v = (swell * (0.6 * tone + 0.15 * grain)).clamp(-1.0, 1.0);
+            let sample = ((v * 8_388_607.0) as i32).to_le_bytes();
+            data.extend_from_slice(&sample[..3]);
+        }
+    }
+    let mut out = crate::wavwriter::pcm_header(
+        crate::audio::Encoding::Pcm,
+        channels,
+        transfer::SAMPLE_RATE,
+        24,
+        data.len() as u64,
+    )
+    .to_vec();
+    out.extend_from_slice(&data);
+    out
+}
+
 /// A `RECORDING` node shaped like the console's, in a dated folder of the SD card.
 fn recording_node(uid: i64, created_ms: i64, duration_s: f64) -> Node {
-    let (year, month, day) = civil_date(created_ms.div_euclid(86_400_000));
     let uuid = format!("{:016x}{:016x}", mix_bits(uid as u64), mix_bits(created_ms as u64));
-    let folder = format!("{uid} - {day} {} {year}", MONTHS[(month + 11) % 12]);
+    let folder = recording_folder(uid, created_ms);
     let content = format!(
         "Recording {uid}|{uuid}|/Application/sd-card-mount/RODECaster/{folder}/Stereo Mix.wav||{created_ms}|{duration_s:.5}|1|1|0|0|0|1|1|0"
     );
@@ -331,20 +439,16 @@ fn make_duo(root: &mut Node) {
         && let Some(system) = root.at_mut(&path)
     {
         system.set("boardType", int(1));
+        system.set("systemName", text("RODECaster Duo"));
     }
-    let mut headphones = 0;
-    root.children.retain(|n| {
-        if n.name == "HEADPHONE" {
-            headphones += 1;
-            headphones <= 2
-        } else {
-            true
-        }
-    });
+    let channels: Vec<usize> = root.children_named("CHANNEL").map(|(i, _)| i).collect();
+    for (index, source) in channels.into_iter().zip(DUO_SOURCES) {
+        root.children[index].set("channelInputSource", int(source));
+    }
     if let Some((path, _)) = root.find("PHYSICALINTERFACE")
         && let Some(panel) = root.at_mut(&path)
     {
-        let (mut pots, mut buttons) = (0, 0);
+        let (mut pots, mut buttons, mut listens) = (0, 0, 0);
         panel.children.retain(|n| match n.name.as_str() {
             "POT" => {
                 pots += 1;
@@ -354,14 +458,28 @@ fn make_duo(root: &mut Node) {
                 buttons += 1;
                 buttons <= DUO_PAD_BUTTONS
             }
+            "SOLOMUTEBUTTON" => {
+                listens += 1;
+                listens <= DUO_LISTEN_BUTTONS
+            }
             _ => true,
         });
     }
     if let Some((path, _)) = root.find("SOUNDPADS")
         && let Some(pads) = root.at_mut(&path)
     {
-        pads.children
-            .retain(|p| p.prop("padIdx").and_then(Value::as_i64).is_none_or(|i| i < DUO_PAD_BUTTONS as i64));
+        pads.children.retain_mut(|pad| {
+            let Some(index) = pad.prop("padIdx").and_then(Value::as_i64) else { return true };
+            if index < DUO_FIRST_VIDEO_PAD {
+                return true;
+            }
+            let moved = index - PRO_II_FIRST_VIDEO_PAD;
+            if (0..(DUO_PAD_BUTTONS as i64 - DUO_FIRST_VIDEO_PAD)).contains(&moved) {
+                pad.set("padIdx", int((DUO_FIRST_VIDEO_PAD + moved) as i32));
+                return true;
+            }
+            false
+        });
     }
 }
 
@@ -394,8 +512,11 @@ impl SimulatedConsole {
             inbound: Reassembler::default(),
             outbound: VecDeque::new(),
             volume: None,
+            card: None,
             recording_since: None,
             markers: 0,
+            quirks: Quirks::default(),
+            late: Vec::new(),
         }
     }
 
@@ -407,6 +528,16 @@ impl SimulatedConsole {
 
     pub fn volume(&self) -> Option<&SimulatedVolume> {
         self.volume.as_ref()
+    }
+
+    /// Gives the console an SD card, exposed while in transfer mode 1.
+    pub fn with_card(mut self, card: SimulatedVolume) -> Self {
+        self.card = Some(card);
+        self
+    }
+
+    pub fn card(&self) -> Option<&SimulatedVolume> {
+        self.card.as_ref()
     }
 
     /// Markers requested since the console started.
@@ -476,9 +607,40 @@ impl SimulatedConsole {
         Self::shaped_like(Model::ProII)
     }
 
-    /// The same console shaped like a RØDECaster Duo: `boardType` 1, four sliders and five virtual
-    /// faders, two headphone outputs and knobs, six pads per bank. Everything else keeps the
-    /// numbering of the Pro II, as on the real console.
+    /// Puts two outputs of the demo console on a custom mix, so that every state of a cell shows:
+    /// Headphones 2 hears Music at its own level without Game, Recording is made without Game.
+    pub fn with_demo_mixes(mut self) -> Self {
+        for output in [1, 5] {
+            let write = self
+                .tree
+                .as_ref()
+                .and_then(|t| mixes::output_mode_write(t, output, mixes::OutputMode::Custom));
+            if let Some(change) = write {
+                apply(&mut self.tree, &change);
+            }
+        }
+        let Some(tree) = self.tree.as_mut() else { return self };
+        let cells: [(i64, usize, &str, f32); 3] =
+            [(12, 1, "mixDisabled", 0.0), (13, 1, "mixLink", 0.35), (12, 5, "mixDisabled", 0.0)];
+        for (source, output, key, level) in cells {
+            let Some(path) = mixes::mix_path(tree, source, output) else { continue };
+            let Some(node) = tree.at_mut(&path) else { continue };
+            if key == "mixDisabled" {
+                node.set(key, Value::Bool(true));
+            } else {
+                let anchor = Anchored::from_node(node).map_or(0.5, |a| a.anchor);
+                node.set(key, Value::Bool(false));
+                node.set("mixLevelWithAnchor", Anchored::new(level, anchor).value());
+            }
+        }
+        self
+    }
+
+    /// The same console shaped like a RØDECaster Duo: `boardType` 1, its name, four sliders with
+    /// their listen buttons and five virtual faders, two headphone knobs, six pads per bank with
+    /// the factory video pads last, and the channels of its default assignment. The node counts
+    /// of the tree stay those of the Pro II (four `HEADPHONE` nodes: the engine counts from the
+    /// model) and the storage is the Pro II's; both are assumptions, nobody here owns a Duo.
     pub fn duo() -> Self {
         Self::shaped_like(Model::Duo)
     }
@@ -518,7 +680,8 @@ impl SimulatedConsole {
             }
         }
         seed_storage(&mut root);
-        SimulatedConsole::new("Simulated RØDECaster", root)
+        let name = if model == Model::Duo { "Simulated RØDECaster Duo" } else { "Simulated RØDECaster" };
+        SimulatedConsole::new(name, root)
     }
 
     /// Moves fader `index` by hand: the console reports the fader and every linked output of
@@ -617,8 +780,8 @@ impl SimulatedConsole {
         }
         match name {
             "transferModeType" => {
-                if let Some(volume) = &self.volume {
-                    volume.set_exposed(value.as_i64() == Some(i64::from(transfer::TRANSFER_ON)));
+                for volume in self.volume.iter().chain(self.card.iter()) {
+                    volume.set_exposed(value.as_i64() == Some(i64::from(volume.mode())));
                 }
             }
             "remountPadStorage" if value.as_bool() == Some(true) => {
@@ -754,13 +917,21 @@ impl SimulatedConsole {
             "padButtonPressed" if value.as_bool() == Some(true) => {
                 if let Some(slot) = position("PADBUTTON") {
                     let bank = self.tree.as_ref().and_then(crate::pads::selected_bank).unwrap_or(0);
-                    self.press_pad(bank * crate::pads::PADS_PER_BANK + slot);
+                    let per_bank = self
+                        .tree
+                        .as_ref()
+                        .map_or(crate::pads::PADS_PER_BANK, |t| crate::pads::Grid::of(t).per_bank());
+                    self.press_pad(bank * per_bank + slot);
                 }
             }
             "padButtonPressed" if value.as_bool() == Some(false) => {
                 if let Some(slot) = position("PADBUTTON") {
                     let bank = self.tree.as_ref().and_then(crate::pads::selected_bank).unwrap_or(0);
-                    self.release_pad(bank * crate::pads::PADS_PER_BANK + slot);
+                    let per_bank = self
+                        .tree
+                        .as_ref()
+                        .map_or(crate::pads::PADS_PER_BANK, |t| crate::pads::Grid::of(t).per_bank());
+                    self.release_pad(bank * per_bank + slot);
                 }
             }
             "soloPressed" if value.as_bool() == Some(true) => {
@@ -863,15 +1034,23 @@ impl Transport for SimulatedConsole {
                 if let Some(message) = self.inbound.push(&as_input) {
                     if message == usb::SESSION_OPEN {
                         self.session_open = true;
+                        self.deliver_late(None);
                         if let Some(tree) = self.tree.clone() {
                             self.queue(&encode(&Change::FullSync(tree)));
                         }
                     } else {
                         let change =
                             decode(&message).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+                        if self.ignores(&change) {
+                            self.received.push(change);
+                            return Ok(());
+                        }
+                        let before = self.before(&change);
                         apply(&mut self.tree, &change);
                         self.react(&change);
+                        self.react_quirks(&change, before.as_ref());
                         self.received.push(change);
+                        self.play_script();
                     }
                 }
             }
@@ -887,6 +1066,7 @@ impl Transport for SimulatedConsole {
             self.last_tick = Some(now);
             self.tick(now);
         }
+        self.deliver_late(Some(now));
         let report = self.outbound.pop_front();
         if report.is_none() && !timeout.is_zero() {
             std::thread::sleep(timeout);

@@ -2,11 +2,15 @@
 //! to be done by hand, what cannot be restored, and the engine that sends the writes.
 //!
 //! A restore is a [`Plan`]: steps grouped in [`Stage`]s (structure first, then inputs,
-//! processing, mixes, pads and settings), each step naming what it changes in words. Only
-//! properties on the allow list of [`classify`] are ever written; dangerous changes (phantom
-//! power, large gain increases, louder monitoring) are kept apart and off unless the user opts
-//! in. Nodes are matched by identity (`inputId`, `padIdx`, `effectsIdx`…), so a show made on
-//! another layout or firmware restores what it has in common with the console.
+//! processing, mixes, pads and settings), each step naming what it changes in words. Only what
+//! the table of [`ranges`] holds is ever written, with the values it allows; dangerous changes
+//! (phantom power, large gain increases, anything that suddenly gets louder, custom mix levels)
+//! are kept apart and off unless the user opts in. Nodes are matched by identity (`inputId`,
+//! `padIdx`, `effectsIdx`…), so a show made on another layout or firmware restores what it has in
+//! common with the console.
+//!
+//! A step never holds a path of the console tree, only the identity of its target
+//! ([`target::Target`]), looked up again right before each message.
 //!
 //! [`execute::run`] sends a plan at a gentle pace after saving a safety backup, one stage at a
 //! time, and after each stage asks the console for a fresh full state to compare with the show:
@@ -18,16 +22,19 @@ pub mod classify;
 pub mod console;
 pub mod execute;
 pub mod labels;
+pub mod ranges;
+pub mod target;
 
 mod build;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-use opencaster_protocol::{Change, Node, Value};
+use opencaster_protocol::{Node, Value};
 
 use self::build::Builder;
 pub use self::classify::{Danger, Denied, Verdict};
 pub use self::labels::pad_label;
+pub use self::target::{Target, Write};
 use crate::pads::{self, Pad};
 use crate::snapshot::Show;
 
@@ -154,12 +161,23 @@ impl ItemRef {
     }
 }
 
+/// The one thing a change is listed under, among all it touches: a channel rather than the input
+/// it plays, an output rather than the sources mixed into it.
+pub fn subject(category: Category, items: &[ItemRef]) -> Option<&ItemRef> {
+    let channel = || items.iter().find(|i| matches!(i, ItemRef::Channel(_)));
+    let first = (category == Category::Channels).then(channel).flatten();
+    first.or_else(|| items.first())
+}
+
 /// What part of a show to restore. Empty sets mean no restriction, so the default restores
 /// everything.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Selection {
     pub categories: BTreeSet<Category>,
+    /// Everything that touches one of these.
     pub items: BTreeSet<ItemRef>,
+    /// Only what is listed under one of these (see [`subject`]).
+    pub subjects: BTreeSet<(Category, ItemRef)>,
 }
 
 impl Selection {
@@ -176,7 +194,17 @@ impl Selection {
     }
 
     pub fn of_items(items: impl IntoIterator<Item = ItemRef>) -> Selection {
-        Selection { categories: BTreeSet::new(), items: items.into_iter().collect() }
+        Selection { items: items.into_iter().collect(), ..Selection::default() }
+    }
+
+    /// Exactly the changes listed under `subjects`: nothing when there are none.
+    pub fn of_subjects(subjects: impl IntoIterator<Item = (Category, ItemRef)>) -> Selection {
+        let subjects: BTreeSet<(Category, ItemRef)> = subjects.into_iter().collect();
+        if subjects.is_empty() {
+            Selection::touched(&[])
+        } else {
+            Selection { subjects, ..Selection::default() }
+        }
     }
 
     /// What an undo covers: the items a restore touched. When it touched nothing the selection
@@ -200,13 +228,15 @@ impl Selection {
     }
 
     pub fn is_all(&self) -> bool {
-        self.categories.is_empty() && self.items.is_empty()
+        self.categories.is_empty() && self.items.is_empty() && self.subjects.is_empty()
     }
 
     /// Whether a step of `category` that belongs to `items` is part of the selection.
     pub fn allows(&self, category: Category, items: &[ItemRef]) -> bool {
         (self.categories.is_empty() || self.categories.contains(&category))
             && (self.items.is_empty() || items.iter().any(|i| self.items.contains(i)))
+            && (self.subjects.is_empty()
+                || subject(category, items).is_some_and(|s| self.subjects.contains(&(category, s.clone()))))
     }
 }
 
@@ -226,10 +256,19 @@ impl Options {
         self
     }
 
-    /// Every dangerous kind of change allowed; what an undo uses, since it returns to a state
-    /// the console was in a moment ago.
+    /// Every dangerous kind of change allowed, to see every difference.
     pub fn everything() -> Options {
         Options { allow: Danger::ALL.into_iter().collect() }
+    }
+
+    /// What an undo uses: everything, since it returns to a state the console was in a moment
+    /// ago, except the custom mix levels unless the restore to undo wrote some.
+    pub fn undo(custom_levels: bool) -> Options {
+        let mut options = Options::everything();
+        if !custom_levels {
+            options.allow.remove(&Danger::CustomLevels);
+        }
+        options
     }
 
     pub fn allows(&self, danger: Danger) -> bool {
@@ -242,7 +281,7 @@ impl Options {
 pub struct Step {
     pub category: Category,
     pub stage: Stage,
-    /// `Channel 2 · Microphone gain 38 dB → 42 dB`.
+    /// `Channel 2: microphone gain from 38 to 42 dB`.
     pub description: String,
     /// What the change belongs to: `Channel 2`.
     pub title: String,
@@ -251,24 +290,20 @@ pub struct Step {
     pub from: String,
     pub to: String,
     pub items: Vec<ItemRef>,
-    pub danger: Option<Danger>,
-    pub changes: Vec<Change>,
+    /// Why the step waits for the user's agreement; empty for a safe one.
+    pub dangers: Vec<Danger>,
+    pub writes: Vec<Write>,
 }
 
 impl Step {
-    fn is_source_assignment(&self) -> bool {
-        self.changes
-            .iter()
-            .any(|c| matches!(c, Change::PropertyChanged { name, .. } if name == "channelInputSource"))
+    /// The change without what it belongs to: `Microphone gain from 38 to 42 dB`.
+    pub fn change(&self) -> String {
+        labels::change(&self.label, &self.from, &self.to)
     }
 
-    /// True for a step that frees a channel (`channelInputSource` -1); these go first, so that
-    /// a source is never on two channels at once.
-    fn assigns_nothing(&self) -> bool {
-        self.changes.iter().any(|c| {
-            matches!(c, Change::PropertyChanged { name, value, .. }
-                if name == "channelInputSource" && value.as_i64() == Some(-1))
-        })
+    /// What the change is listed under.
+    pub fn subject(&self) -> Option<&ItemRef> {
+        subject(self.category, &self.items)
     }
 }
 
@@ -310,7 +345,7 @@ pub struct DiffEntry {
     pub label: String,
     pub from: String,
     pub to: String,
-    pub danger: Option<Danger>,
+    pub dangers: Vec<Danger>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -327,9 +362,25 @@ pub struct Plan {
 }
 
 impl Plan {
-    /// Every write, in the order to send them.
-    pub fn changes(&self) -> Vec<Change> {
-        self.steps.iter().flat_map(|s| s.changes.iter().cloned()).collect()
+    /// Every write of the steps, in order.
+    pub fn writes(&self) -> impl Iterator<Item = &Write> {
+        self.steps.iter().flat_map(|s| &s.writes)
+    }
+
+    /// About how many messages the steps take.
+    pub fn messages(&self) -> usize {
+        self.writes().map(Write::messages).sum()
+    }
+
+    /// Everything the steps change, once each.
+    pub fn items(&self) -> Vec<ItemRef> {
+        let items: BTreeSet<&ItemRef> = self.steps.iter().flat_map(|s| &s.items).collect();
+        items.into_iter().cloned().collect()
+    }
+
+    /// The dangerous steps that raise `danger`.
+    pub fn raising(&self, danger: Danger) -> impl Iterator<Item = &Step> {
+        self.dangerous.iter().filter(move |s| s.dangers.contains(&danger))
     }
 
     pub fn is_empty(&self) -> bool {
@@ -362,7 +413,7 @@ impl Plan {
                 label: step.label.clone(),
                 from: step.from.clone(),
                 to: step.to.clone(),
-                danger: step.danger,
+                dangers: step.dangers.clone(),
             };
             match groups.iter_mut().find(|g| g.title == step.title) {
                 Some(group) => group.entries.push(entry),
@@ -397,13 +448,48 @@ pub fn plan_with(
     options: &Options,
     selection: &Selection,
 ) -> Plan {
-    Builder::new(live, show, options, selection).build(console_firmware)
+    plan_from(live, show, console_firmware, options, selection, &References::default())
 }
 
-/// Whether the console differs from the show in anything that matters (a restorable setting,
-/// a dangerous one or a fader position).
+/// Values the console had before this restore made it overwrite them: choosing a microphone type
+/// sets a gain, and the gain written after it is judged against the one before the type.
+#[derive(Clone, Debug, Default)]
+struct References(BTreeMap<(i64, String), Value>);
+
+impl References {
+    fn record(&mut self, input: &Node) {
+        let Some(id) = target::key_of(input) else { return };
+        for name in ["inputMicrophoneGain", "inputInstrumentGain", "inputPower"] {
+            if let Some(value) = input.prop(name) {
+                self.0.entry((id, name.to_string())).or_insert_with(|| value.clone());
+            }
+        }
+    }
+
+    fn before<'v>(&'v self, node: &Node, property: &str, current: &'v Value) -> &'v Value {
+        if node.name != "INPUTSOURCE" || self.0.is_empty() {
+            return current;
+        }
+        target::key_of(node).and_then(|id| self.0.get(&(id, property.to_string()))).unwrap_or(current)
+    }
+}
+
+fn plan_from(
+    live: &Node,
+    show: &Show,
+    console_firmware: Option<&str>,
+    options: &Options,
+    selection: &Selection,
+    references: &References,
+) -> Plan {
+    Builder::new(live, show, options, selection, references).build(console_firmware)
+}
+
+/// Whether the console differs from the show in anything that matters: a restorable setting, a
+/// dangerous one, a fader position, or something known that a restore can only report.
 pub fn differs(live: &Node, show: &Show) -> bool {
-    !plan_with(live, show, None, &Options::everything(), &Selection::all()).is_identical()
+    let plan = plan_with(live, show, None, &Options::everything(), &Selection::all());
+    !plan.is_identical() || plan.not_restorable.iter().any(|n| !n.unclassified)
 }
 
 /// A `PAD` node with the properties of a new pad and the index, type, name and colour of `pad`.

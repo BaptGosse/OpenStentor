@@ -40,3 +40,26 @@ product id to 0x0037: its node list in real basic mode is an assumption to check
 | E12-39 | hardware | Check the absolute LADSPA plugin path in the generated filter | filter loads; if PipeWire refuses it, use the relative `ladspa/libdeep_filter_ladspa` form and update the generator | to run |
 | E12-40 | hardware | Uninstall, restart PipeWire | source gone, file removed, other `60-` files untouched | to run |
 | E12-41 | hardware | On a machine with a hand-made combined source, read only: run the equivalent detection | `MicrosPads` recommended instead of a second source | to run |
+
+## Computer page
+
+Tasks the page serves, counted in actions from the Computer page: put a game on its own fader (2: open the card's menu or drag it, pick the channel; 3 with "Always here"); make Discord hear the microphones and pads and not the music (3: Microphones tab, source list, "Always"); find why nothing reaches the console (1: the banner names it, Checks tab gives the fix); keep Spotify on the right channel after each restart (3: menu, "Always here", done once). Demo scenarios: `--demo --page computer [--computer-state NAME]` with NAME one of `normal`, `basic`, `profile`, `absent`, `tools`, followed by `,mics`, `,checks`, `,form` or `,presets` to open a view.
+
+| Id | Kind | Check | Expected | Result |
+|----|------|-------|----------|--------|
+| E12-50 | unit | `cargo test -p opencaster-computer demo` and `cargo test -p opencaster computer` | the page logic compiles and its unit tests pass (lanes order, one volume per burst, applications on their channels, pinned application explained, hand-made source recommended, every diagnosis scenario) | to run |
+| E12-51 | unit | `cargo test -p opencaster --test computer_page` | demo computer: applications in the columns of their channels, nothing moved without a rule, move, always here and forget, volume and mute at once, basic mode, wrong profile fixed after confirmation, tools missing, preset previewed then applied, combined source checked, refused with an equivalent, written, removed | to run |
+| E12-52 | unit | `cargo test -p opencaster pages::computer` | each playback channel is found on the fader that carries it, with the console's colour; faders are named after their source | to run |
+| E12-53 | unit | `cargo test -p opencaster computer::icons` | PNG icons decoded, names that climb out of the icon folder refused, a file that is not a PNG ignored | to run |
+| E12-54 | e2e | `opencaster --demo --page computer --size 1280x800 --screenshot f.png`, simple then `--advanced`, then 900x600 | seven columns: Other outputs then System, Chat, Game, Music, Virtual A, Virtual B in the console's colours with their fader; cards carry icon or letter, name, activity lamp, volume and mute; nothing cut or scrolling sideways | to run |
+| E12-55 | e2e | In the demo page, press a card, choose Game in its menu with the keyboard (arrows, Return) | the card moves to the Game column at once, a toast says so | to run |
+| E12-56 | e2e | In the demo page, drag a card to another column, then to an unavailable one | it moves to the first; the second refuses and the card stays | to run |
+| E12-57 | e2e | Open the menu of the pinned recorder | no move choices; the text names the application and the exact setting to change | to run |
+| E12-58 | e2e | Menu, "Always here", then restart the demo with the same folders | the lock mark shows and the application is on that channel from the start; "Forget" on the Checks tab removes it | to run |
+| E12-59 | e2e | `--computer-state basic`, `--computer-state profile`, `--computer-state absent`, `--computer-state tools` | each shows its banner and its fix on the Checks tab; the profile one has a "Switch profile" button that asks before acting | to run |
+| E12-60 | e2e | Microphones tab in the demo: change what Discord listens to, tick "Always" | the choice is applied at once and remembered; the main mix warns about the music on a call | to run |
+| E12-61 | e2e | "New combined source" in the demo, choose microphones, noise reduction, pads | the checks update; the hand-made source is reported as equivalent and "Install" stays disabled; "Install anyway" asks; advanced mode shows the file text; after writing, the restart command is offered to copy and is not run | to run |
+| E12-62 | e2e | Presets sheet in the demo | each preset shows its preview (application, kind, channel) before "Apply"; nothing moves before | to run |
+| E12-63 | hardware | Open the page on the real computer with the console in dynamic mode, change nothing | applications listed on the channels they really play on; no `pw-metadata` or `wpctl` command run; `~/.config/opencaster` not created | to run |
+| E12-64 | hardware | **Care** (moves a live stream, audible): move a test player with the menu, then "Always here", restart the player | sound follows to the chosen fader; after the restart it goes there again | to run |
+| E12-65 | hardware | **Care** (restarts audio only if the user does it): write a combined source from the page, copy the restart command, run it in a terminal | the page never restarts PipeWire; after the restart the source appears in Discord | to run |

@@ -11,6 +11,11 @@
 //! After any interruption the whole state is read again from the console: nothing queued on the
 //! computer side is trusted. Commands sent while the console is away are dropped, and the user
 //! is told how many.
+//!
+//! The console's storage belongs to one side at a time. It is asked to take it back only once
+//! nothing on this computer has it mounted, and only when OpenCaster borrowed it (the
+//! [`TransferMarker`] says so, also after a crash). Otherwise the interface gets a
+//! [`StorageLent`] with a question, and [`Command::TakeStorageBack`] is the answer.
 
 use std::io;
 use std::path::PathBuf;
@@ -19,7 +24,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use opencaster_device::diagnostics::{ConsoleFacts, Counters, Diagnostics, ErrorEntry, System};
-use opencaster_device::discovery::{self, Bus, Choice, Console, ConsoleKey, Memory, known_product_ids};
+use opencaster_device::discovery::{self, Bus, Choice, Console, ConsoleKey, Memory};
 use opencaster_device::reconnect::{Backoff, Clock, Patience, Reason, SystemClock, Watchdog};
 use opencaster_device::remedy::{self, Remedy};
 use opencaster_device::safety::{self, BootEnv, Protection};
@@ -30,7 +35,7 @@ use opencaster_device::{Health, SessionError, Transport};
 use crate::backend::Backend;
 use crate::board::BoardUpdate;
 use crate::shows::{self, RestoreEvent, ShowsEvent};
-use crate::transfers::{BatchRequest, BatchUpdate, failed_report};
+use crate::transfers::{BatchRequest, BatchUpdate, StorageFactory, Transfers, failed_report};
 use crate::worker::{
     Command, Context, Ended, FRAME, Link, Stage, TransferKind, TransferUpdate, Update, serve,
 };
@@ -91,12 +96,16 @@ impl Platform {
             bus: discovery::system_bus(),
             clock: Arc::new(SystemClock),
             timings: Timings::default(),
-            storage: Arc::new(|kind: VolumeKind, read_only| {
-                Box::new(if read_only || !kind.writable() {
+            storage: Arc::new(|kind: VolumeKind, read_only| -> Box<dyn transfer::Storage> {
+                if kind == VolumeKind::SdCard {
+                    return Box::new(opencaster_device::sdcard::SdCard::new());
+                }
+                let volume = if read_only || !kind.writable() {
                     transfer::Udisks::read_only()
                 } else {
                     transfer::Udisks::new()
-                })
+                };
+                Box::new(volume.for_volume(kind))
             }),
             meters: cfg!(target_os = "linux"),
         }
@@ -183,6 +192,51 @@ impl ConnectionInfo {
     }
 }
 
+/// Why the console's storage is left where it is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LentWhy {
+    /// OpenCaster did not ask for it: another program did, or someone on the console.
+    NotOurs,
+    /// Something on this computer still uses the volume; the text is the answer of the system.
+    StillMounted(String),
+    /// A copy had to be stopped and did not end in time.
+    StillWriting,
+}
+
+/// The console lends a volume to a computer, and taking it back needs the user's agreement:
+/// while a computer writes to it, that can damage its files.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StorageLent {
+    /// `None` for a transfer mode that exposes no volume.
+    pub volume: Option<VolumeKind>,
+    pub why: LentWhy,
+}
+
+impl StorageLent {
+    /// What to ask the user before [`Command::TakeStorageBack`].
+    pub fn question(&self) -> String {
+        let volume = match self.volume {
+            Some(VolumeKind::PadStorage) => "pad sounds",
+            Some(VolumeKind::SdCard) => "SD card",
+            None => "storage",
+        };
+        match &self.why {
+            LentWhy::NotOurs => format!(
+                "The console is lending its {volume} to a computer, and OpenCaster did not ask for it. \
+                 If no other program is copying files, give them back to the console?"
+            ),
+            LentWhy::StillMounted(detail) => format!(
+                "The console's {volume} could not be unmounted from this computer ({detail}). \
+                 Close what uses them, then give them back to the console?"
+            ),
+            LentWhy::StillWriting => format!(
+                "A copy to the console's {volume} did not stop in time. \
+                 Once it is over, give them back to the console?"
+            ),
+        }
+    }
+}
+
 /// How a connection ended.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Loss {
@@ -204,6 +258,80 @@ impl From<&SessionError> for Loss {
             SessionError::Stalled(stall) => Loss { reason: (*stall).into(), detail: e.to_string() },
             other => Loss { reason: Reason::Io, detail: other.to_string() },
         }
+    }
+}
+
+/// Answers a command that cannot be carried out now, for the reason `why`. True when it would
+/// have changed something on the console.
+pub(crate) fn decline(notify: &dyn Fn(Update), command: Command, why: &str) -> bool {
+    let transfer = |pad_index: i32, kind: TransferKind| {
+        notify(Update::Transfer(TransferUpdate {
+            pad_index,
+            kind,
+            stage: Stage::Failed,
+            detail: why.to_string(),
+        }));
+    };
+    let restore = |undo: bool| {
+        let outcome = Box::new(shows::refused(undo, why));
+        notify(Update::Shows(ShowsEvent::Restore(RestoreEvent::Finished(outcome))));
+    };
+    match command {
+        Command::SaveShow { .. } | Command::SaveShowWith(_) => {
+            notify(Update::Saved(Err(why.into())));
+            false
+        }
+        Command::CompareShow { path, purpose } => {
+            notify(Update::Compared { path, purpose, result: Err(why.into()) });
+            false
+        }
+        Command::ExportBoard { id, .. } => {
+            notify(Update::Board(BoardUpdate::Exported { id, result: Err(why.into()) }));
+            false
+        }
+        Command::PreviewBoard { id, .. } => {
+            notify(Update::Board(BoardUpdate::Preview { id, result: Err(why.into()) }));
+            false
+        }
+        Command::Restore(_) => {
+            restore(false);
+            true
+        }
+        Command::UndoRestore(_) => {
+            restore(true);
+            true
+        }
+        Command::AssignSound(request) => {
+            transfer(request.pad_index, TransferKind::Assign);
+            true
+        }
+        Command::ApplySpeed { pad_index, .. } => {
+            transfer(pad_index, TransferKind::Assign);
+            true
+        }
+        Command::FetchSound { pad_index } => {
+            transfer(pad_index, TransferKind::Fetch);
+            true
+        }
+        Command::Batch(BatchRequest { id, .. })
+        | Command::PadOperation { id, .. }
+        | Command::ImportBoard { id, .. } => {
+            notify(Update::Batch(BatchUpdate::Finished(failed_report(id, why))));
+            true
+        }
+        Command::SetLevel { .. }
+        | Command::ToggleMute { .. }
+        | Command::StepBank(_)
+        | Command::Edit(_)
+        | Command::EditGuarded(_)
+        | Command::Press(_)
+        | Command::TakeStorageBack { .. } => true,
+        Command::CancelTransfer
+        | Command::Job(_)
+        | Command::Presence
+        | Command::ChooseConsole(_)
+        | Command::Diagnose
+        | Command::Stop => false,
     }
 }
 
@@ -257,7 +385,8 @@ fn link_code(link: Link) -> &'static str {
     }
 }
 
-/// File whose presence says that the console may still be in transfer mode.
+/// File whose presence says that OpenCaster put the console in transfer mode and did not see it
+/// leave.
 #[derive(Clone, Debug)]
 pub struct TransferMarker {
     path: PathBuf,
@@ -272,14 +401,14 @@ impl TransferMarker {
         self.path.exists()
     }
 
-    fn set(&self) {
+    pub(crate) fn set(&self) {
         if let Some(dir) = self.path.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
         let _ = std::fs::write(&self.path, b"1");
     }
 
-    fn clear(&self) {
+    pub(crate) fn clear(&self) {
         if self.path.exists() {
             let _ = std::fs::remove_file(&self.path);
         }
@@ -290,29 +419,80 @@ fn in_transfer_mode<T: Transport>(backend: &Backend<T>) -> bool {
     backend.tree().and_then(transfer::transfer_mode).is_some_and(|m| m != transfer::TRANSFER_OFF)
 }
 
-/// Takes the console out of transfer mode when it, or the marker left by a previous run, says it
-/// may be in it. Returns true when the console was asked to leave.
-pub fn recover_transfer_mode<T: Transport>(
+/// Unmounts a volume on another thread while the console is still listened to: it freezes when
+/// nobody reads what it sends.
+fn release<T: Transport>(
     backend: &mut Backend<T>,
-    marker: &TransferMarker,
-) -> Result<bool, SessionError> {
-    if !in_transfer_mode(backend) && !marker.exists() {
-        return Ok(false);
+    mut storage: Box<dyn Storage>,
+) -> Result<(), transfer::Error> {
+    let unmounting = std::thread::spawn(move || storage.release());
+    while !unmounting.is_finished() {
+        listen(backend);
+    }
+    unmounting
+        .join()
+        .unwrap_or_else(|_| Err(transfer::Error::Command("unmounting stopped unexpectedly".into())))
+}
+
+/// Reads what the console sends for a short while, whatever the state of the connection.
+pub(crate) fn listen<T: Transport>(backend: &mut Backend<T>) {
+    let step = Duration::from_millis(20);
+    if backend.pump(step).is_err() {
+        std::thread::sleep(step);
+    }
+}
+
+/// Gives the console its storage back: the volume is unmounted from this computer first, and
+/// when that fails the console is asked nothing and stays as it is, unless `even_if_mounted`.
+/// Returns what prevents it.
+pub(crate) fn take_back<T: Transport>(
+    backend: &mut Backend<T>,
+    marker: Option<&TransferMarker>,
+    storage: StorageFactory,
+    even_if_mounted: bool,
+) -> Result<Option<StorageLent>, SessionError> {
+    let returned = || {
+        if let Some(marker) = marker {
+            marker.clear();
+        }
+        Ok(None)
+    };
+    let mode = backend.tree().and_then(transfer::transfer_mode).unwrap_or(transfer::TRANSFER_OFF);
+    if mode == transfer::TRANSFER_OFF {
+        return returned();
+    }
+    let volume = VolumeKind::of_mode(mode);
+    if let Some(kind) = volume
+        && let Err(e) = release(backend, storage(kind, true))
+        && !even_if_mounted
+    {
+        return Ok(Some(StorageLent { volume, why: LentWhy::StillMounted(e.to_string()) }));
     }
     if let Some(tree) = backend.tree() {
-        let writes = transfer::leave_writes(tree);
+        let writes = transfer::leave_volume_writes(tree, volume.unwrap_or(VolumeKind::SdCard));
         let edit: crate::pages::EditFn = Box::new(move |_| writes);
         backend.edit(edit)?;
     }
-    marker.clear();
-    Ok(true)
+    returned()
 }
 
-/// Keeps the marker file in step with the console's transfer mode, and gives the console more
-/// time to answer while it is busy with its storage.
+/// What to do with a console found in transfer mode when connecting. When the marker says that a
+/// previous run of OpenCaster left it there, it is taken out of it as in [`take_back`]; otherwise
+/// it is left alone and the question is returned.
+pub fn recover_transfer_mode<T: Transport>(
+    backend: &mut Backend<T>,
+    marker: &TransferMarker,
+    storage: &dyn Fn(VolumeKind, bool) -> Box<dyn Storage>,
+) -> Result<Option<StorageLent>, SessionError> {
+    if in_transfer_mode(backend) && !marker.exists() {
+        let mode = backend.tree().and_then(transfer::transfer_mode);
+        return Ok(Some(StorageLent { volume: mode.and_then(VolumeKind::of_mode), why: LentWhy::NotOurs }));
+    }
+    take_back(backend, Some(marker), storage, false)
+}
+
+/// Gives the console more time to answer while it is busy with its storage.
 struct TransferWatch {
-    marker: TransferMarker,
-    marked: bool,
     relaxed: bool,
     base: Patience,
 }
@@ -320,14 +500,6 @@ struct TransferWatch {
 impl TransferWatch {
     fn observe<T: Transport>(&mut self, backend: &mut Backend<T>) {
         let on = in_transfer_mode(backend);
-        if on != self.marked {
-            if on {
-                self.marker.set();
-            } else {
-                self.marker.clear();
-            }
-            self.marked = on;
-        }
         if on != self.relaxed {
             backend.set_patience(if on { self.base.relaxed(TRANSFER_PATIENCE) } else { self.base });
             self.relaxed = on;
@@ -343,7 +515,7 @@ enum Wait {
 }
 
 enum Attempt {
-    Ready(Box<Backend<Box<dyn Transport>>>),
+    Ready(Box<Backend<Box<dyn Transport>>>, Option<StorageLent>),
     /// Try again after this delay, or sooner if a console is plugged.
     Retry(Duration),
     Stopped,
@@ -468,62 +640,11 @@ impl Loop<'_> {
 
     /// Answers a command that arrived while no console is connected.
     fn refuse(&mut self, command: Command) {
-        let gone = "the console is not connected";
-        match command {
-            Command::SaveShow { .. } | Command::SaveShowWith(_) => {
-                (self.notify)(Update::Saved(Err(gone.into())))
-            }
-            Command::Restore(_) => self.refuse_restore(false),
-            Command::UndoRestore(_) => self.refuse_restore(true),
-            Command::CompareShow { path, purpose } => {
-                (self.notify)(Update::Compared { path, purpose, result: Err(gone.into()) })
-            }
-            Command::AssignSound(request) => self.refuse_transfer(request.pad_index, TransferKind::Assign),
-            Command::ApplySpeed { pad_index, .. } => self.refuse_transfer(pad_index, TransferKind::Assign),
-            Command::FetchSound { pad_index } => self.refuse_transfer(pad_index, TransferKind::Fetch),
-            Command::Batch(BatchRequest { id, .. })
-            | Command::PadOperation { id, .. }
-            | Command::ImportBoard { id, .. } => {
-                self.dropped += 1;
-                (self.notify)(Update::Batch(BatchUpdate::Finished(failed_report(id, gone))));
-            }
-            Command::ExportBoard { id, .. } => {
-                (self.notify)(Update::Board(BoardUpdate::Exported { id, result: Err(gone.into()) }));
-            }
-            Command::PreviewBoard { id, .. } => {
-                (self.notify)(Update::Board(BoardUpdate::Preview { id, result: Err(gone.into()) }));
-            }
-            Command::Diagnose => {
-                let text = lock(&self.ledger).report(None);
-                (self.notify)(Update::Diagnostics(text));
-            }
-            Command::SetLevel { .. }
-            | Command::ToggleMute { .. }
-            | Command::StepBank(_)
-            | Command::Edit(_)
-            | Command::Press(_) => self.dropped += 1,
-            Command::CancelTransfer
-            | Command::Job(_)
-            | Command::Presence
-            | Command::ChooseConsole(_)
-            | Command::Stop => {}
+        if matches!(command, Command::Diagnose) {
+            let text = lock(&self.ledger).report(None);
+            return (self.notify)(Update::Diagnostics(text));
         }
-    }
-
-    fn refuse_restore(&mut self, undo: bool) {
-        self.dropped += 1;
-        let outcome = shows::refused(undo, "the console is not connected");
-        (self.notify)(Update::Shows(ShowsEvent::Restore(RestoreEvent::Finished(Box::new(outcome)))));
-    }
-
-    fn refuse_transfer(&mut self, pad_index: i32, kind: TransferKind) {
-        self.dropped += 1;
-        (self.notify)(Update::Transfer(TransferUpdate {
-            pad_index,
-            kind,
-            stage: Stage::Failed,
-            detail: "the console is not connected".into(),
-        }));
+        self.dropped += u32::from(decline(self.notify, command, "the console is not connected"));
     }
 
     /// Waits up to `delay` for something that matters, answering commands meant for a console.
@@ -638,9 +759,9 @@ impl Loop<'_> {
             match self.connect(&console) {
                 Attempt::Stopped => return,
                 Attempt::Retry(delay) => retry = delay,
-                Attempt::Ready(backend) => {
+                Attempt::Ready(backend, lent) => {
                     let started = Instant::now();
-                    match self.serve(*backend, &console) {
+                    match self.serve(*backend, &console, lent) {
                         Ended::Stopped => return,
                         Ended::Switch(key) => {
                             self.choose(key);
@@ -710,12 +831,8 @@ impl Loop<'_> {
             _ => self.loss,
         };
         if !self.platform.bus.protection(console).is_safe() {
-            let mut ids = known_product_ids();
-            if !ids.contains(&console.product_id) {
-                ids.push(console.product_id);
-            }
             let mut info = self.info(Link::ProtectionNeeded, console, reason);
-            info.remedy = Some(safety::freeze_remedy(&self.boot_env(), &ids));
+            info.remedy = Some(safety::freeze_remedy(&self.boot_env(), &console.protection_ids()));
             info.retry_in = Some(timings.recheck);
             self.show(info);
             return Attempt::Retry(timings.recheck);
@@ -745,18 +862,26 @@ impl Loop<'_> {
             }
         };
         backend.set_watchdog(Watchdog::new(timings.patience, self.platform.clock.clone()));
-        if let Err(e) = recover_transfer_mode(&mut backend, &self.marker) {
-            let delay = self.backoff.next_delay();
-            self.record(Loss::from(&e).reason, None);
-            return Attempt::Retry(delay);
-        }
+        let lent = match recover_transfer_mode(&mut backend, &self.marker, &*self.platform.storage) {
+            Ok(lent) => lent,
+            Err(e) => {
+                let delay = self.backoff.next_delay();
+                self.record(Loss::from(&e).reason, None);
+                return Attempt::Retry(delay);
+            }
+        };
         if self.discard_queued() {
             return Attempt::Stopped;
         }
-        Attempt::Ready(Box::new(backend))
+        Attempt::Ready(Box::new(backend), lent)
     }
 
-    fn serve(&mut self, mut backend: Backend<Box<dyn Transport>>, console: &Console) -> Ended {
+    fn serve(
+        &mut self,
+        mut backend: Backend<Box<dyn Transport>>,
+        console: &Console,
+        lent: Option<StorageLent>,
+    ) -> Ended {
         let key = console.key();
         let protection = self.platform.bus.protection(console);
         {
@@ -777,6 +902,10 @@ impl Loop<'_> {
         }
         let mut info = self.info(Link::Connected, console, None);
         info.protection = Some(protection);
+        if protection == Protection::Incomplete {
+            let missing = safety::missing_ids(&safety::running_quirks(), console.product_id);
+            info.remedy = Some(safety::completion_remedy(&self.boot_env(), console.product_id, &missing));
+        }
         self.loss = None;
         let device = backend.device().to_string();
         self.show_with(info, device);
@@ -784,12 +913,8 @@ impl Loop<'_> {
 
         let mut meters = if self.platform.meters { crate::worker::meter_source() } else { None };
         let mut next_meter = Instant::now();
-        let mut watch = TransferWatch {
-            marker: self.marker.clone(),
-            marked: in_transfer_mode(&backend),
-            relaxed: false,
-            base: self.platform.timings.patience,
-        };
+        let mut watch = TransferWatch { relaxed: false, base: self.platform.timings.patience };
+        let transfers = Transfers::new(self.marker.clone(), lent);
         let notify = self.notify;
         let tick = |b: &mut Backend<Box<dyn Transport>>| {
             watch.observe(b);
@@ -800,7 +925,8 @@ impl Loop<'_> {
                 notify(Update::Meters(source()));
             }
         };
-        let ended = serve(&mut backend, self.rx, self.notify, self.ctx, &*self.platform.storage, tick);
+        let ended =
+            serve(&mut backend, self.rx, self.notify, self.ctx, &*self.platform.storage, transfers, tick);
         let health = backend.health();
         drop(backend);
         match ended {

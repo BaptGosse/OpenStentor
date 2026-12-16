@@ -1,0 +1,193 @@
+import { ShowPictureStrip, ShowPicturePad } from "picture.slint";
+
+export enum ShowKind {
+    /// Saved by the user.
+    show,
+    /// Made when the console connected.
+    connection-backup,
+    /// Made before a restore.
+    safety-backup,
+}
+
+export struct ShowEntry {
+    path: string,
+    name: string,
+    kind: ShowKind,
+    date: string,
+    /// "9 channels, 14 pads, with 5 sounds".
+    contents: string,
+    firmware: string,
+    device: string,
+    size: string,
+    notes: string,
+    tags: string,
+    sounds: int,
+    sound-pads: int,
+    /// Passwords were left out of the file.
+    redacted: bool,
+    /// The last restore would be undone from this file.
+    needed: bool,
+    strips: [ShowPictureStrip],
+    pads: [ShowPicturePad],
+}
+
+/// The library.
+export global ShowsPage {
+    /// Shows that match the search.
+    in property <[ShowEntry]> shows;
+    /// Every show, without the search.
+    in property <int> total;
+    in property <[ShowEntry]> backups;
+    in-out property <bool> backups-open;
+    in property <bool> has-selected;
+    in property <ShowEntry> selected;
+    /// The selected show was saved a moment ago, from the console that is connected.
+    in property <bool> just-saved;
+    in-out property <string> new-name;
+    /// The show in use on the console, and the others it lists.
+    in property <string> console-show;
+    in property <[string]> console-shows;
+    /// The other side of the comparison being prepared; empty when none is.
+    in property <string> comparing;
+    in property <bool> can-browse;
+    in-out property <bool> ask-trash;
+    in-out property <bool> ask-passwords;
+    /// Asks for the path of a file to import, or where to export, without a file chooser.
+    in-out property <bool> ask-import;
+    in-out property <bool> ask-export;
+
+    callback save();
+    callback name-edited(string);
+    callback select(string);
+    callback search(string);
+    callback rename(string);
+    callback annotate(string);
+    callback tag(string);
+    callback add-sounds();
+    callback add-passwords();
+    callback duplicate();
+    callback keep();
+    callback trash();
+    callback import(string);
+    callback export(string);
+    callback compare-with-another();
+    callback stop-comparing();
+    callback open-folder();
+}
+
+/// What a restore changes about one channel, one pad or one output.
+export struct RestoreItem {
+    id: int,
+    title: string,
+    lines: [string],
+    /// Changes of this thing that wait for an agreement.
+    held: int,
+    chosen: bool,
+}
+
+export struct RestoreCategory {
+    /// Channels, processing, mixes, pads, screen, other.
+    category: int,
+    items: [RestoreItem],
+    chosen: bool,
+}
+
+/// A kind of change that can hurt; nothing of it is written until `allowed`.
+export struct RestoreRisk {
+    /// Position in the list of dangers of the application.
+    kind: int,
+    title: string,
+    reason: string,
+    lines: [string],
+    allowed: bool,
+}
+
+export struct RestoreSkipped {
+    what: string,
+    reason: string,
+}
+
+export enum RestoreStageState { waiting, writing, checking, done, differs, stopped }
+
+export struct RestoreStage {
+    /// Structure, inputs, processing, mixes, pads, settings.
+    stage: int,
+    state: RestoreStageState,
+    /// What still differs after the check.
+    differing: int,
+}
+
+/// The comparison of two setups, the restore of a show and its undo.
+export global ShowRestore {
+    in-out property <bool> open;
+    /// A restore can be started from this comparison.
+    in-out property <bool> can-apply;
+    /// One side of the comparison is the console.
+    in property <bool> with-console;
+    /// A restore or an undo is running.
+    in-out property <bool> pending;
+    in property <string> path;
+    in property <string> show-name;
+    /// The other show of a comparison between two files.
+    in property <string> other-name;
+    /// Changes the restore would write: the chosen ones that are safe or allowed.
+    in property <int> change-count;
+    /// The whole plan in one sentence, then what it leaves aside.
+    in property <string> summary;
+    in property <string> aside;
+    /// The list of changes is open; it starts open in advanced mode.
+    in-out property <bool> details;
+    in property <[RestoreCategory]> categories;
+    in property <[RestoreRisk]> risks;
+    in property <string> show-firmware;
+    in property <string> console-firmware;
+    /// Passwords left out of the show when it was saved.
+    in property <int> redacted;
+    in property <[string]> faders;
+    in property <[RestoreSkipped]> not-restorable;
+    /// Settings whose effect is not known, by their raw name.
+    in property <[string]> unknown;
+    in property <string> error;
+    in-out property <bool> slow;
+
+    /// While pending: 0 starting, 1 reading the console, 2 saving the backup, 3 writing, 4 checking.
+    in property <int> phase;
+    in property <int> stage;
+    in property <[RestoreStage]> stages;
+    /// 0 to 1.
+    in property <float> progress;
+    in property <int> written;
+    in property <int> planned;
+    in property <bool> paused;
+    in property <bool> cancelling;
+    /// The restore that runs, or that ended, is an undo.
+    in property <bool> undoing;
+
+    /// `outcome` and the lists below describe a restore or an undo that ended.
+    in property <bool> finished;
+    in property <string> outcome;
+    /// True when everything that could be written was checked on the console.
+    in property <bool> outcome-good;
+    in property <bool> stopped;
+    /// Where the console stands after a restore that did not reach its end.
+    in property <string> standing;
+    in property <[string]> not-applied;
+    in property <[string]> not-allowed;
+    in property <[string]> by-hand;
+
+    in property <bool> can-undo;
+    /// What an undo would bring back.
+    in property <string> undo-text;
+    in property <bool> undo-partial;
+    in-out property <bool> ask-undo;
+
+    callback compare(string, bool);
+    callback confirm(string);
+    callback allow(int, bool);
+    callback choose(int, bool);
+    callback choose-category(int, bool);
+    callback pause(bool);
+    callback cancel();
+    callback undo();
+    callback close();
+}

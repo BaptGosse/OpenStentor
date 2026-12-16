@@ -1,0 +1,833 @@
+//! The Computer page: what the computer's audio worker reports, shown against the console's own
+//! channels, and what the user does about it.
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::sync::Arc;
+use std::sync::mpsc::Sender;
+use std::time::{Duration, Instant};
+
+use opencaster_computer::combined::DEEPFILTER_HINT;
+use opencaster_computer::console::{CaptureChannel, PlaybackChannel};
+use opencaster_device::controls;
+use opencaster_device::inputs::{self, Source};
+use opencaster_device::layout::Layout;
+use opencaster_protocol::Node;
+use slint::{
+    Color, ComponentHandle, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel,
+};
+
+use crate::computer::{
+    AppView, CombinedStatus, Command, ComputerState, Installed, Lane, Level, ListenView, PresetPreview,
+    RecipeCheck, RecipeRequest, SourceChoice, SourceId, SourceKind, Update,
+};
+use crate::{
+    AppItem, AppWindow, CombinedItem, ComputerPage, FindingItem, ListenItem, PickItem, PresetItem,
+    PreviewItem, RuleItem, ToastKind, Ui,
+};
+
+/// How long what the user just did is shown before the computer is believed again.
+const HOLD: Duration = Duration::from_millis(1600);
+
+/// What the console says about one fader.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FaderInfo {
+    pub channel: CaptureChannel,
+    /// As printed on the console: `4` or `V2`.
+    pub label: String,
+    pub source: String,
+    pub colour: Option<u32>,
+    pub microphone: bool,
+    pub pads: bool,
+}
+
+/// What the console says about one playback channel of the computer.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct LaneInfo {
+    pub fader: Option<String>,
+    pub colour: Option<u32>,
+}
+
+/// The console's faders and what carries each channel, read from its state tree.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ConsoleLayout {
+    pub lanes: Vec<(PlaybackChannel, LaneInfo)>,
+    pub faders: Vec<FaderInfo>,
+}
+
+fn source_id(channel: PlaybackChannel) -> i64 {
+    match channel {
+        PlaybackChannel::System => Source::Usb1.id(),
+        PlaybackChannel::Chat => Source::Usb1Chat.id(),
+        PlaybackChannel::Game => Source::Virtual(1).id(),
+        PlaybackChannel::Music => Source::Virtual(2).id(),
+        PlaybackChannel::VirtualA => Source::Virtual(3).id(),
+        PlaybackChannel::VirtualB => Source::Virtual(4).id(),
+    }
+}
+
+fn colour_of(all: &[inputs::Input], id: i64) -> Option<u32> {
+    all.iter().find(|i| i.id == id).and_then(|i| i.colour).filter(|c| c & 0x00ff_ffff != 0)
+}
+
+/// Which fader carries each playback channel, with the console's names and colours.
+pub fn layout_of(tree: &Node) -> ConsoleLayout {
+    let strips = controls::strips(tree);
+    let layout = Layout::of(tree);
+    let all = inputs::inputs(tree);
+    let physical = layout.physical_faders;
+    let faders: Vec<FaderInfo> = strips
+        .iter()
+        .filter_map(|strip| {
+            let channel = if strip.index < physical {
+                u8::try_from(strip.index + 1)
+                    .ok()
+                    .filter(|n| (1..=6).contains(n))
+                    .map(CaptureChannel::Fader)?
+            } else {
+                u8::try_from(strip.index - physical + 1)
+                    .ok()
+                    .filter(|n| (1..=3).contains(n))
+                    .map(CaptureChannel::VirtualFader)?
+            };
+            let source = strip.source.map(Source::from_id).filter(|s| *s != Source::None);
+            Some(FaderInfo {
+                channel,
+                label: if strip.is_virtual {
+                    format!("V{}", strip.index - physical + 1)
+                } else {
+                    (strip.index + 1).to_string()
+                },
+                source: source.map(|s| s.name_on(&layout)).unwrap_or_default(),
+                colour: strip.source.and_then(|id| colour_of(&all, id)),
+                microphone: source
+                    .is_some_and(|s| s.is_microphone_input() || matches!(s, Source::Wireless(_))),
+                pads: source == Some(Source::Pads),
+            })
+        })
+        .collect();
+    let lanes = PlaybackChannel::ALL
+        .into_iter()
+        .map(|channel| {
+            let id = source_id(channel);
+            let strip = strips.iter().find(|s| s.source == Some(id));
+            let fader = strip.map(|s| {
+                if s.is_virtual {
+                    format!("V{}", s.index.saturating_sub(physical) + 1)
+                } else {
+                    (s.index + 1).to_string()
+                }
+            });
+            (channel, LaneInfo { fader, colour: colour_of(&all, id) })
+        })
+        .collect();
+    ConsoleLayout { lanes, faders }
+}
+
+#[derive(Default)]
+struct Held {
+    lane: HashMap<String, (usize, Instant)>,
+    volume: HashMap<String, (f32, Instant)>,
+    mute: HashMap<String, (bool, Instant)>,
+    source: HashMap<String, (usize, Instant)>,
+}
+
+fn fresh<T: Copy>(map: &HashMap<String, (T, Instant)>, key: &str) -> Option<T> {
+    map.get(key).filter(|(_, at)| at.elapsed() < HOLD).map(|(v, _)| *v)
+}
+
+#[derive(Default)]
+struct Form {
+    microphones: Vec<(CaptureChannel, bool)>,
+    pads: Option<CaptureChannel>,
+    pads_on: bool,
+    noise_available: bool,
+    noise_on: bool,
+}
+
+#[derive(Default)]
+struct Memory {
+    state: Option<ComputerState>,
+    layout: ConsoleLayout,
+    held: Held,
+    form: Form,
+    images: HashMap<usize, Image>,
+}
+
+thread_local! {
+    static MEMORY: RefCell<Memory> = RefCell::new(Memory::default());
+}
+
+fn with<R>(f: impl FnOnce(&mut Memory) -> R) -> R {
+    MEMORY.with(|m| f(&mut m.borrow_mut()))
+}
+
+fn rgb(argb: u32) -> Color {
+    Color::from_rgb_u8((argb >> 16) as u8, (argb >> 8) as u8, argb as u8)
+}
+
+fn put_rows<T: Clone + PartialEq + 'static>(current: ModelRc<T>, rows: Vec<T>, set: impl FnOnce(ModelRc<T>)) {
+    if let Some(model) = current.as_any().downcast_ref::<VecModel<T>>()
+        && model.row_count() == rows.len()
+    {
+        for (i, row) in rows.into_iter().enumerate() {
+            if model.row_data(i).as_ref() != Some(&row) {
+                model.set_row_data(i, row);
+            }
+        }
+        return;
+    }
+    set(ModelRc::new(VecModel::from(rows)));
+}
+
+fn letter(name: &str) -> SharedString {
+    name.chars()
+        .find(|c| c.is_alphanumeric())
+        .map(|c| c.to_uppercase().collect::<String>())
+        .unwrap_or_default()
+        .into()
+}
+
+fn lane_note(state: &ComputerState) -> &'static str {
+    match &state.console {
+        None => "No console",
+        Some(c) if !c.routing && c.mode != "dynamic multitrack" => "Not in this mode",
+        Some(c) if !c.routing => "Card profile",
+        Some(_) => "Not listed",
+    }
+}
+
+fn lanes(memory: &Memory, state: &ComputerState) -> Vec<crate::Lane> {
+    let mut out = vec![crate::Lane {
+        name: "Other outputs".into(),
+        fader: state.default_output.as_str().into(),
+        label: SharedString::default(),
+        colour: Color::default(),
+        has_colour: false,
+        available: true,
+        note: SharedString::default(),
+    }];
+    for channel in PlaybackChannel::ALL {
+        let info = memory
+            .layout
+            .lanes
+            .iter()
+            .find(|(c, _)| *c == channel)
+            .map(|(_, i)| i.clone())
+            .unwrap_or_default();
+        let available = state.console.as_ref().is_some_and(|c| c.routing && c.available.contains(&channel));
+        out.push(crate::Lane {
+            name: channel.display_name().into(),
+            fader: info.fader.as_ref().map(|f| format!("Fader {f}")).unwrap_or_default().into(),
+            label: info.fader.clone().unwrap_or_default().into(),
+            colour: info.colour.map(rgb).unwrap_or_default(),
+            has_colour: info.colour.is_some(),
+            available,
+            note: if available { SharedString::default() } else { lane_note(state).into() },
+        });
+    }
+    out
+}
+
+fn image_of(memory: &mut Memory, icon: &Option<Arc<crate::computer::IconImage>>) -> (Image, bool) {
+    let Some(icon) = icon else { return (Image::default(), false) };
+    let key = Arc::as_ptr(icon) as usize;
+    let image = memory
+        .images
+        .entry(key)
+        .or_insert_with(|| {
+            let buffer =
+                SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(&icon.rgba, icon.width, icon.height);
+            Image::from_rgba8(buffer)
+        })
+        .clone();
+    (image, true)
+}
+
+fn app_item(memory: &mut Memory, app: &AppView) -> AppItem {
+    let (icon, has_icon) = image_of(memory, &app.icon);
+    let lane = fresh(&memory.held.lane, &app.key).unwrap_or_else(|| app.lane.index());
+    let volume = fresh(&memory.held.volume, &app.key).or(app.volume);
+    let muted = fresh(&memory.held.mute, &app.key).unwrap_or(app.muted);
+    AppItem {
+        key: app.key.as_str().into(),
+        name: app.name.as_str().into(),
+        letter: letter(&app.name),
+        icon,
+        has_icon,
+        lane: lane as i32,
+        device: app.device.as_str().into(),
+        active: app.active,
+        volume: volume.unwrap_or(0.0),
+        has_volume: volume.is_some(),
+        muted,
+        remembered: app.remembered.map_or(-1, |c| Lane::Channel(c).index() as i32),
+        rule_id: app.rule_id.clone().unwrap_or_default().into(),
+        own_device: app.own_device.clone().unwrap_or_default().into(),
+        conflict: app.conflict.clone().unwrap_or_default().into(),
+        split: app.split,
+        detail: format!(
+            "{} stream{}, node {}, {}",
+            app.streams,
+            if app.streams == 1 { "" } else { "s" },
+            app.node,
+            app.kind.to_lowercase()
+        )
+        .into(),
+    }
+}
+
+/// What a fader is called in a list: its number, and what the console puts on it.
+fn fader_name(layout: &ConsoleLayout, channel: CaptureChannel) -> Option<(String, String)> {
+    let info = layout.faders.iter().find(|f| f.channel == channel)?;
+    let name = if info.source.is_empty() {
+        channel.display_name()
+    } else {
+        format!("{} ({})", channel.display_name(), info.source)
+    };
+    let detail = if info.source.is_empty() {
+        String::new()
+    } else {
+        format!("Only {}, as it comes in on this fader.", info.source)
+    };
+    Some((name, detail))
+}
+
+fn source_texts(layout: &ConsoleLayout, sources: &[SourceChoice]) -> (Vec<SharedString>, Vec<SharedString>) {
+    sources
+        .iter()
+        .map(|s| {
+            let (mut name, mut detail) = (s.name.clone(), s.detail.clone());
+            if let SourceId::Console(channel) = &s.id
+                && s.kind == SourceKind::Fader
+                && let Some((n, d)) = fader_name(layout, *channel)
+            {
+                name = n;
+                if !d.is_empty() {
+                    detail = d;
+                }
+            }
+            if s.recommended {
+                detail = format!("Recommended. {detail}");
+            }
+            (SharedString::from(name), SharedString::from(detail))
+        })
+        .unzip()
+}
+
+fn listen_item(memory: &mut Memory, view: &ListenView) -> ListenItem {
+    let (icon, has_icon) = image_of(memory, &view.icon);
+    let current = fresh(&memory.held.source, &view.key)
+        .map_or_else(|| view.current.map_or(-1, |i| i as i32), |i| i as i32);
+    ListenItem {
+        key: view.key.as_str().into(),
+        name: view.name.as_str().into(),
+        letter: letter(&view.name),
+        icon,
+        has_icon,
+        active: view.active,
+        current,
+        listening: view.listening.as_str().into(),
+        explanation: view.explanation.as_str().into(),
+        warning: view.warning.clone().unwrap_or_default().into(),
+        remembered: view.remembered.clone().unwrap_or_default().into(),
+        rule_id: view.rule_id.clone().unwrap_or_default().into(),
+        own_device: view.own_device.clone().unwrap_or_default().into(),
+        suggestion: view.suggestion.map_or(-1, |i| i as i32),
+        suggestion_text: view.suggestion_text.as_str().into(),
+        detail: format!("{}, {}", view.detail, view.kind.to_lowercase()).into(),
+    }
+}
+
+fn status_number(status: CombinedStatus) -> i32 {
+    match status {
+        CombinedStatus::NotInstalled => 0,
+        CombinedStatus::PendingRestart => 1,
+        CombinedStatus::Active => 2,
+        CombinedStatus::RemovalPending => 3,
+        CombinedStatus::MadeByUser => 4,
+    }
+}
+
+fn level_number(level: Level) -> i32 {
+    match level {
+        Level::Ok | Level::Success => 0,
+        Level::Info => 1,
+        Level::Warning => 2,
+        Level::Error => 3,
+    }
+}
+
+/// Puts the worker's state, the console's layout and what the user just did on the page.
+pub fn render(ui: &AppWindow) {
+    let page = ui.global::<ComputerPage>();
+    with(|memory| {
+        let Some(state) = memory.state.clone() else {
+            page.set_phase(0);
+            return;
+        };
+        let phase = if state.tools_missing {
+            2
+        } else if !state.connected {
+            3
+        } else {
+            1
+        };
+        page.set_phase(phase);
+        page.set_demo(state.demo);
+        page.set_has_console(state.console.is_some());
+        page.set_routing(state.console.as_ref().is_some_and(|c| c.routing));
+        page.set_default_output(state.default_output.as_str().into());
+        page.set_default_input(state.default_input.as_str().into());
+        page.set_console_mode(state.console.as_ref().map(|c| c.mode.clone()).unwrap_or_default().into());
+        page.set_console_profile(
+            state.console.as_ref().map(|c| c.profile.clone()).unwrap_or_default().into(),
+        );
+        page.set_noise_plugin(state.noise_plugin.clone().unwrap_or_default().into());
+        page.set_config_dir(state.config_dir.as_str().into());
+
+        put_rows(page.get_lanes(), lanes(memory, &state), |m| page.set_lanes(m));
+        let mut views: Vec<&AppView> = state.playback.iter().collect();
+        views.sort_by_key(|a| a.name.to_lowercase());
+        let items: Vec<AppItem> = views.into_iter().map(|a| app_item(memory, a)).collect();
+        put_rows(page.get_apps(), items, |m| page.set_apps(m));
+
+        let (names, details) = source_texts(&memory.layout, &state.sources);
+        put_rows(page.get_source_names(), names, |m| page.set_source_names(m));
+        put_rows(page.get_source_details(), details, |m| page.set_source_details(m));
+        let mut listeners: Vec<&ListenView> = state.listeners.iter().collect();
+        listeners.sort_by_key(|a| a.name.to_lowercase());
+        let items: Vec<ListenItem> = listeners.into_iter().map(|l| listen_item(memory, l)).collect();
+        put_rows(page.get_listeners(), items, |m| page.set_listeners(m));
+        let combined: Vec<CombinedItem> = state
+            .combined
+            .iter()
+            .map(|c| CombinedItem {
+                slug: c.slug.as_str().into(),
+                name: c.name.as_str().into(),
+                summary: c.summary.as_str().into(),
+                status: status_number(c.status),
+                status_text: c.status_text.as_str().into(),
+                path: c.path.as_str().into(),
+            })
+            .collect();
+        put_rows(page.get_combined(), combined, |m| page.set_combined(m));
+
+        let findings: Vec<FindingItem> = state
+            .findings
+            .iter()
+            .map(|f| FindingItem {
+                level: level_number(f.level),
+                title: f.title.as_str().into(),
+                fix: f.fix.clone().unwrap_or_default().into(),
+                action: if f.action.is_some() { "profile".into() } else { SharedString::default() },
+            })
+            .collect();
+        let worst = state.findings.iter().map(|f| f.level).max().unwrap_or(Level::Ok);
+        page.set_worst(level_number(worst));
+        page.set_banner(
+            state
+                .findings
+                .iter()
+                .find(|f| f.level == worst && worst >= Level::Warning)
+                .map(|f| f.title.clone())
+                .unwrap_or_default()
+                .into(),
+        );
+        put_rows(page.get_findings(), findings, |m| page.set_findings(m));
+        let rules: Vec<RuleItem> = state
+            .rules
+            .iter()
+            .map(|r| RuleItem {
+                id: r.id.as_str().into(),
+                app: r.app.as_str().into(),
+                target: r.target.as_str().into(),
+                listening: !r.playback,
+                problem: r.problem.as_str().into(),
+            })
+            .collect();
+        put_rows(page.get_rules(), rules, |m| page.set_rules(m));
+        let presets: Vec<PresetItem> = state
+            .presets
+            .iter()
+            .map(|p| PresetItem {
+                id: p.id.as_str().into(),
+                name: p.name.as_str().into(),
+                description: p.description.as_str().into(),
+            })
+            .collect();
+        put_rows(page.get_presets(), presets, |m| page.set_presets(m));
+    });
+}
+
+/// Builds the form of the combined source from what the console and the computer offer.
+fn prepare_form(memory: &mut Memory) {
+    let state = memory.state.clone();
+    let layout = &memory.layout;
+    let mut faders: Vec<(CaptureChannel, bool, bool)> =
+        layout.faders.iter().map(|f| (f.channel, f.microphone, f.pads)).collect();
+    if faders.is_empty()
+        && let Some(state) = &state
+    {
+        faders = state
+            .sources
+            .iter()
+            .filter_map(|s| match s.id {
+                SourceId::Console(c) if s.kind == SourceKind::Fader => Some((c, false, false)),
+                _ => None,
+            })
+            .collect();
+    }
+    let pads = faders.iter().find(|(_, _, p)| *p).map(|(c, _, _)| *c);
+    let noise_available = state.as_ref().is_some_and(|s| s.noise_plugin.is_some());
+    memory.form = Form {
+        microphones: faders.iter().filter(|(_, _, p)| !*p).map(|(c, mic, _)| (*c, *mic)).collect(),
+        pads,
+        pads_on: pads.is_some(),
+        noise_available,
+        noise_on: noise_available,
+    };
+}
+
+fn request_of(form: &Form) -> RecipeRequest {
+    RecipeRequest {
+        microphones: form.microphones.iter().filter(|(_, on)| *on).map(|(c, _)| *c).collect(),
+        pads: form.pads.filter(|_| form.pads_on).into_iter().collect(),
+        noise_reduction: form.noise_on && form.noise_available,
+    }
+}
+
+fn render_form(ui: &AppWindow) {
+    let page = ui.global::<ComputerPage>();
+    with(|memory| {
+        let form = &memory.form;
+        let picks: Vec<PickItem> = form
+            .microphones
+            .iter()
+            .map(|(channel, on)| {
+                let info = memory.layout.faders.iter().find(|f| f.channel == *channel);
+                PickItem {
+                    label: channel.display_name().into(),
+                    detail: info.map(|i| i.source.clone()).unwrap_or_default().into(),
+                    colour: info.and_then(|i| i.colour).map(rgb).unwrap_or_default(),
+                    has_colour: info.is_some_and(|i| i.colour.is_some()),
+                    checked: *on,
+                }
+            })
+            .collect();
+        put_rows(page.get_mic_picks(), picks, |m| page.set_mic_picks(m));
+        page.set_pads_available(form.pads.is_some());
+        page.set_pads_on(form.pads_on && form.pads.is_some());
+        page.set_pads_note(
+            match form.pads {
+                Some(c) => format!("{} carries the sound pads.", c.display_name()),
+                None => {
+                    "No fader carries the sound pads. Put Sound pads on a fader on the Channels page first."
+                        .to_owned()
+                }
+            }
+            .into(),
+        );
+        page.set_noise_available(form.noise_available);
+        page.set_noise_on(form.noise_on && form.noise_available);
+        page.set_noise_note(if form.noise_available {
+            SharedString::default()
+        } else {
+            DEEPFILTER_HINT.into()
+        });
+    });
+}
+
+fn start_check(ui: &AppWindow, send: &Sender<Command>) {
+    let request = with(|m| request_of(&m.form));
+    let page = ui.global::<ComputerPage>();
+    page.set_checking(true);
+    if request.microphones.is_empty() {
+        page.set_checking(false);
+        page.set_check_installable(false);
+        page.set_check_summary(SharedString::default());
+        page.set_check_contents(SharedString::default());
+        page.set_check_blockers(ModelRc::new(VecModel::from(vec![SharedString::from(
+            "Choose at least one microphone.",
+        )])));
+        page.set_check_warnings(ModelRc::default());
+        page.set_check_equivalent(SharedString::default());
+        return;
+    }
+    let _ = send.send(Command::Check(request));
+}
+
+fn show_check(ui: &AppWindow, check: &RecipeCheck) {
+    let current = with(|m| request_of(&m.form));
+    if check.request != current {
+        return;
+    }
+    let page = ui.global::<ComputerPage>();
+    page.set_checking(false);
+    page.set_check_name(check.name.as_str().into());
+    page.set_check_summary(check.summary.as_str().into());
+    page.set_check_installable(check.installable());
+    page.set_check_path(check.path.as_str().into());
+    page.set_check_contents(check.contents.as_str().into());
+    page.set_check_usage(check.usage.as_str().into());
+    page.set_check_replaces(check.replaces);
+    let list = |lines: &[String]| -> ModelRc<SharedString> {
+        ModelRc::new(VecModel::from(lines.iter().map(|l| SharedString::from(l.as_str())).collect::<Vec<_>>()))
+    };
+    page.set_check_blockers(list(&check.blockers));
+    page.set_check_warnings(list(&check.warnings));
+    page.set_check_equivalent(
+        check
+            .equivalent
+            .as_ref()
+            .map(|(name, _)| {
+                format!(
+                    "A source that does the same already exists: \"{name}\". Choose it in your applications instead of adding a second noise filter."
+                )
+            })
+            .unwrap_or_default()
+            .into(),
+    );
+}
+
+fn show_preview(ui: &AppWindow, preview: &PresetPreview) {
+    let page = ui.global::<ComputerPage>();
+    page.set_preview_id(preview.id.as_str().into());
+    page.set_preview_name(preview.name.as_str().into());
+    page.set_preview_text(preview.description.as_str().into());
+    let rows: Vec<PreviewItem> = preview
+        .moves
+        .iter()
+        .map(|r| PreviewItem {
+            app: r.app.as_str().into(),
+            kind: r.kind.into(),
+            lane: Lane::Channel(r.channel).index() as i32,
+            already: r.already_there,
+        })
+        .collect();
+    page.set_preview_rows(ModelRc::new(VecModel::from(rows)));
+    let skipped = if preview.skipped.is_empty() {
+        String::new()
+    } else {
+        let list: Vec<String> = preview.skipped.iter().map(|(app, why)| format!("{app}: {why}")).collect();
+        format!("Left alone: {}.", list.join("; "))
+    };
+    page.set_preview_skipped(skipped.into());
+    page.set_preview_open(true);
+}
+
+fn show_installed(ui: &AppWindow, installed: &Installed) {
+    let page = ui.global::<ComputerPage>();
+    page.set_installed_name(installed.name.as_str().into());
+    page.set_installed_path(installed.path.as_str().into());
+    page.set_restart_command(installed.restart_command.as_str().into());
+    page.set_form_stage(1);
+}
+
+fn toast_kind(level: Level) -> ToastKind {
+    match level {
+        Level::Ok | Level::Info => ToastKind::Info,
+        Level::Success => ToastKind::Success,
+        Level::Warning => ToastKind::Warning,
+        Level::Error => ToastKind::Error,
+    }
+}
+
+/// Applies something the worker sent. Called on the interface thread.
+pub fn handle(ui: &AppWindow, update: Update) {
+    match update {
+        Update::State(state) => {
+            with(|m| m.state = Some(*state));
+            render(ui);
+        }
+        Update::Notice { level, text } => {
+            ui.global::<Ui>().invoke_notify(toast_kind(level), text.into());
+        }
+        Update::Preview(preview) => show_preview(ui, &preview),
+        Update::Checked(check) => show_check(ui, &check),
+        Update::Installed(installed) => show_installed(ui, &installed),
+    }
+}
+
+/// Remembers the console's layout and shows it. Called whenever the console's state changes.
+pub fn apply(ui: &AppWindow, tree: &Node) {
+    let layout = layout_of(tree);
+    let changed = with(|m| {
+        let changed = m.layout != layout;
+        if changed {
+            m.layout = layout;
+        }
+        changed
+    });
+    if changed {
+        render(ui);
+    }
+}
+
+fn source_of(index: i32) -> Option<SourceId> {
+    let index = usize::try_from(index).ok()?;
+    with(|m| m.state.as_ref().and_then(|s| s.sources.get(index).map(|c| c.id.clone())))
+}
+
+fn lane_of(index: i32) -> Option<Lane> {
+    Lane::from_index(usize::try_from(index).ok()?)
+}
+
+/// Connects the page's callbacks to the worker.
+pub fn wire(ui: &AppWindow, send: Sender<Command>) {
+    let page = ui.global::<ComputerPage>();
+    let weak = ui.as_weak();
+    let tell = send.clone();
+    page.on_move_app(move |key, lane| {
+        let Some(lane) = lane_of(lane) else { return };
+        with(|m| m.held.lane.insert(key.to_string(), (lane.index(), Instant::now())));
+        let to = match lane {
+            Lane::Channel(c) => Some(c),
+            Lane::Other => None,
+        };
+        let _ = tell.send(Command::Move { key: key.to_string(), to });
+        if let Some(ui) = weak.upgrade() {
+            render(&ui);
+        }
+    });
+    let tell = send.clone();
+    page.on_remember(move |key, lane| {
+        if let Some(Lane::Channel(channel)) = lane_of(lane) {
+            let _ = tell.send(Command::Remember { key: key.to_string(), channel });
+        }
+    });
+    let tell = send.clone();
+    page.on_forget_rule(move |id| {
+        let _ = tell.send(Command::Forget { rule_id: id.to_string() });
+    });
+    let tell = send.clone();
+    let weak = ui.as_weak();
+    page.on_set_volume(move |key, volume| {
+        with(|m| m.held.volume.insert(key.to_string(), (volume, Instant::now())));
+        let _ = tell.send(Command::SetVolume { key: key.to_string(), volume });
+        if let Some(ui) = weak.upgrade() {
+            render(&ui);
+        }
+    });
+    let tell = send.clone();
+    let weak = ui.as_weak();
+    page.on_set_mute(move |key, mute| {
+        with(|m| m.held.mute.insert(key.to_string(), (mute, Instant::now())));
+        let _ = tell.send(Command::SetMute { key: key.to_string(), mute });
+        if let Some(ui) = weak.upgrade() {
+            render(&ui);
+        }
+    });
+    let tell = send.clone();
+    let weak = ui.as_weak();
+    page.on_listen(move |key, index| {
+        let Some(source) = source_of(index) else { return };
+        with(|m| {
+            m.held.source.insert(key.to_string(), (usize::try_from(index).unwrap_or(0), Instant::now()))
+        });
+        let _ = tell.send(Command::Listen { key: key.to_string(), source });
+        if let Some(ui) = weak.upgrade() {
+            render(&ui);
+        }
+    });
+    let tell = send.clone();
+    page.on_remember_listen(move |key, index| {
+        if let Some(source) = source_of(index) {
+            let _ = tell.send(Command::RememberListen { key: key.to_string(), source });
+        }
+    });
+    let tell = send.clone();
+    page.on_switch_profile(move || {
+        let _ = tell.send(Command::SwitchProfile);
+    });
+    let tell = send.clone();
+    page.on_preview_preset(move |id| {
+        let _ = tell.send(Command::PreviewPreset { id: id.to_string() });
+    });
+    let tell = send.clone();
+    let weak = ui.as_weak();
+    page.on_apply_preset(move |id| {
+        let _ = tell.send(Command::ApplyPreset { id: id.to_string() });
+        if let Some(ui) = weak.upgrade() {
+            let page = ui.global::<ComputerPage>();
+            page.set_preview_open(false);
+            page.set_presets_open(false);
+        }
+    });
+    let tell = send.clone();
+    let weak = ui.as_weak();
+    page.on_open_form(move || {
+        let Some(ui) = weak.upgrade() else { return };
+        with(prepare_form);
+        let page = ui.global::<ComputerPage>();
+        page.set_form_stage(0);
+        page.set_form_open(true);
+        render_form(&ui);
+        start_check(&ui, &tell);
+    });
+    let tell = send.clone();
+    let weak = ui.as_weak();
+    page.on_mic_toggled(move |index, on| {
+        let Some(ui) = weak.upgrade() else { return };
+        with(|m| {
+            if let Some(slot) = usize::try_from(index).ok().and_then(|i| m.form.microphones.get_mut(i)) {
+                slot.1 = on;
+            }
+        });
+        render_form(&ui);
+        start_check(&ui, &tell);
+    });
+    let tell = send.clone();
+    let weak = ui.as_weak();
+    page.on_pads_toggled(move |on| {
+        let Some(ui) = weak.upgrade() else { return };
+        with(|m| m.form.pads_on = on);
+        render_form(&ui);
+        start_check(&ui, &tell);
+    });
+    let tell = send.clone();
+    let weak = ui.as_weak();
+    page.on_noise_toggled(move |on| {
+        let Some(ui) = weak.upgrade() else { return };
+        with(|m| m.form.noise_on = on);
+        render_form(&ui);
+        start_check(&ui, &tell);
+    });
+    let tell = send.clone();
+    page.on_install(move |ignore_equivalent| {
+        let request = with(|m| request_of(&m.form));
+        let _ = tell.send(Command::Install { request, ignore_equivalent });
+    });
+    let tell = send;
+    page.on_uninstall(move |slug| {
+        let _ = tell.send(Command::Uninstall { slug: slug.to_string() });
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use opencaster_device::SimulatedConsole;
+
+    #[test]
+    fn each_channel_is_found_on_the_fader_that_carries_it() {
+        let layout = layout_of(&SimulatedConsole::realistic().tree.expect("tree"));
+        let lane = |c| layout.lanes.iter().find(|(x, _)| *x == c).map(|(_, i)| i.clone()).expect("lane");
+        assert_eq!(lane(PlaybackChannel::System).fader.as_deref(), Some("4"));
+        assert_eq!(lane(PlaybackChannel::Music).fader.as_deref(), Some("5"));
+        assert_eq!(lane(PlaybackChannel::Chat).fader.as_deref(), Some("6"));
+        assert_eq!(lane(PlaybackChannel::Game).fader.as_deref(), Some("V1"));
+        assert_eq!(lane(PlaybackChannel::VirtualA).fader, None);
+        assert!(lane(PlaybackChannel::Music).colour.is_some());
+    }
+
+    #[test]
+    fn faders_are_named_after_what_the_console_puts_on_them() {
+        let layout = layout_of(&SimulatedConsole::realistic().tree.expect("tree"));
+        let first = &layout.faders[0];
+        assert_eq!(first.channel, CaptureChannel::Fader(1));
+        assert_eq!(first.source, "Input 1");
+        assert!(first.microphone && !first.pads);
+        assert!(layout.faders.iter().any(|f| f.pads && f.channel == CaptureChannel::VirtualFader(2)));
+    }
+}

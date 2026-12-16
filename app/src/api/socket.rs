@@ -32,10 +32,19 @@ const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
 /// Where the socket lives. `OPENCASTER_SOCKET` overrides it; the demo console has its own so
 /// that it never answers for a real one.
 pub fn socket_path(demo: bool) -> PathBuf {
+    socket_path_for(demo.then_some(crate::cli::DemoModel::ProII))
+}
+
+/// Like [`socket_path`], with one socket for each simulated console.
+pub fn socket_path_for(demo: Option<crate::cli::DemoModel>) -> PathBuf {
     if let Some(path) = std::env::var_os("OPENCASTER_SOCKET").map(PathBuf::from).filter(|p| p.is_absolute()) {
         return path;
     }
-    let name = if demo { "opencaster-demo.sock" } else { "opencaster.sock" };
+    let name = match demo {
+        None => "opencaster.sock",
+        Some(crate::cli::DemoModel::ProII) => "opencaster-demo.sock",
+        Some(crate::cli::DemoModel::Duo) => "opencaster-demo-duo.sock",
+    };
     match std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).filter(|p| p.is_absolute()) {
         Some(dir) => dir.join(name),
         None => paths::cache_dir().join(name),
@@ -369,5 +378,10 @@ mod tests {
     #[test]
     fn the_demo_console_has_its_own_socket() {
         assert_ne!(socket_path(true), socket_path(false));
+        assert_ne!(
+            socket_path_for(Some(crate::cli::DemoModel::Duo)),
+            socket_path_for(Some(crate::cli::DemoModel::ProII))
+        );
+        assert_eq!(socket_path(true), socket_path_for(Some(crate::cli::DemoModel::ProII)));
     }
 }

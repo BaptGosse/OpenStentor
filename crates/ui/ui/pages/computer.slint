@@ -1,0 +1,158 @@
+import { Theme, Ui, Icons, Button, ButtonKind, Tabs, Banner, ToastKind, Page, PageHeader, ScrollArea, EmptyState, Legend, Dialog } from "../components.slint";
+import { ComputerPage } from "computer/data.slint";
+import { Board } from "computer/board.slint";
+import { CaptureTab } from "computer/capture.slint";
+import { ChecksTab } from "computer/checks.slint";
+import { PresetsSheet, CombinedSheet } from "computer/sheets.slint";
+
+export { ComputerPage } from "computer/data.slint";
+
+component PlaybackTab inherits VerticalLayout {
+    spacing: Theme.s3;
+    if ComputerPage.phase == 0: EmptyState {
+        title: @tr("Looking at the computer's audio");
+        message: @tr("The applications that play sound appear in a moment.");
+    }
+    if ComputerPage.phase >= 2: EmptyState {
+        title: ComputerPage.banner != "" ? ComputerPage.banner : @tr("Nothing to show");
+        message: @tr("The Checks tab says what to do.");
+        Button {
+            text: @tr("Open the checks");
+            clicked => {
+                ComputerPage.tab = 2;
+            }
+        }
+    }
+    if ComputerPage.phase == 1: ScrollArea {
+        space-right: Theme.s6;
+        spacing: Theme.s3;
+        if ComputerPage.apps.length == 0: EmptyState {
+            title: @tr("No application is playing sound");
+            message: @tr("Start one: it appears in the column of the channel it plays on. Drag it to another column to move it.");
+        }
+        Board { }
+    }
+}
+
+/// The computer's audio as a patch to the console: where each application plays, what it
+/// listens to, and what stands in the way.
+export component ComputerView inherits Rectangle {
+    Page {
+        PageHeader {
+            title: @tr("Computer");
+            Button {
+                text: @tr("Presets");
+                enabled: ComputerPage.phase == 1 && ComputerPage.routing;
+                tip: ComputerPage.routing ? "" : @tr("Needs the console in dynamic multitrack mode, see the Checks tab");
+                clicked => {
+                    ComputerPage.presets-open = true;
+                }
+            }
+        }
+
+        Tabs {
+            options: [@tr("Playback"), @tr("Microphones"), @tr("Checks")];
+            current: ComputerPage.tab;
+            selected(i) => {
+                ComputerPage.tab = i;
+            }
+        }
+
+        if ComputerPage.worst >= 2 && ComputerPage.tab != 2 && ComputerPage.banner != "": Banner {
+            kind: ComputerPage.worst >= 3 ? ToastKind.error : ToastKind.warning;
+            text: ComputerPage.banner;
+            VerticalLayout {
+                alignment: center;
+                Button {
+                    text: @tr("Details");
+                    small: true;
+                    clicked => {
+                        ComputerPage.tab = 2;
+                    }
+                }
+            }
+        }
+        if ComputerPage.tab == 0: PlaybackTab {
+            vertical-stretch: 1;
+        }
+        if ComputerPage.tab == 1: ScrollArea {
+            limit: Theme.content-width;
+            space-below: Theme.s8;
+            CaptureTab { }
+        }
+        if ComputerPage.tab == 2: ScrollArea {
+            limit: Theme.content-width;
+            space-below: Theme.s8;
+            ChecksTab { }
+        }
+    }
+
+    PresetsSheet {
+        width: 100%;
+        height: 100%;
+    }
+
+    CombinedSheet {
+        width: 100%;
+        height: 100%;
+    }
+
+    if ComputerPage.confirm-profile: Dialog {
+        width: 100%;
+        height: 100%;
+        title: @tr("Switch the console's sound card profile?");
+        message: @tr("Sound on the console's USB card stops for a moment while its channels are rebuilt. Nothing else changes.");
+        confirm-text: @tr("Switch profile");
+        accepted => {
+            ComputerPage.confirm-profile = false;
+            ComputerPage.switch-profile();
+        }
+        cancelled => {
+            ComputerPage.confirm-profile = false;
+        }
+    }
+    if ComputerPage.confirm-install: Dialog {
+        width: 100%;
+        height: 100%;
+        title: @tr("Write the file for {}?", ComputerPage.check-name);
+        message: @tr("OpenCaster writes {}. The source appears after PipeWire restarts, which interrupts all sound on this computer for a few seconds. OpenCaster will not restart it: you get the command to run when it suits you.", ComputerPage.check-path);
+        confirm-text: @tr("Write the file");
+        accepted => {
+            ComputerPage.confirm-install = false;
+            ComputerPage.install(false);
+        }
+        cancelled => {
+            ComputerPage.confirm-install = false;
+        }
+    }
+    if ComputerPage.confirm-anyway: Dialog {
+        width: 100%;
+        height: 100%;
+        title: @tr("Add a second source anyway?");
+        message: @tr("A source that does the same already exists, so a second one means a second noise filter running for nothing. If you still want it, OpenCaster writes {}; it appears after PipeWire restarts, which interrupts all sound for a few seconds.", ComputerPage.check-path);
+        confirm-text: @tr("Write the file");
+        accepted => {
+            ComputerPage.confirm-anyway = false;
+            ComputerPage.install(true);
+        }
+        cancelled => {
+            ComputerPage.confirm-anyway = false;
+        }
+    }
+    if ComputerPage.confirm-remove != "": Dialog {
+        width: 100%;
+        height: 100%;
+        title: @tr("Remove {}?", ComputerPage.confirm-remove-name);
+        message: @tr("OpenCaster deletes the file it wrote for this source. The source disappears from your applications after PipeWire restarts, which interrupts all sound for a few seconds. Applications that use it fall back to the default microphone.");
+        confirm-text: @tr("Remove the source");
+        danger: true;
+        accepted => {
+            let slug = ComputerPage.confirm-remove;
+            ComputerPage.confirm-remove = "";
+            ComputerPage.uninstall(slug);
+        }
+        cancelled => {
+            ComputerPage.confirm-remove = "";
+        }
+    }
+}

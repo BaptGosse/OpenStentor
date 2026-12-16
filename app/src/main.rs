@@ -9,12 +9,12 @@ use opencaster_app::api::exec::{self, Access, Context, Outcome};
 use opencaster_app::api::hub::{diff, summarize};
 use opencaster_app::api::local::Local;
 use opencaster_app::api::midi;
-use opencaster_app::api::socket::{Client, socket_path};
+use opencaster_app::api::socket::{Client, socket_path_for};
 use opencaster_app::api::types::{
     ChannelInfo, ChannelRef, Command, Event, ParamDoc, RecorderInfo, RecordingsInfo, ShowEntry, StateInfo,
 };
 use opencaster_app::backend::Backend;
-use opencaster_app::cli::{self, Action, Cli, Run, Task, Toggled};
+use opencaster_app::cli::{self, Action, Cli, DemoModel, Run, Task, Toggled};
 use opencaster_app::worker::Link;
 use opencaster_app::{gui, paths};
 use opencaster_device::{SimulatedConsole, Transport};
@@ -26,6 +26,7 @@ const TIMEOUT: Duration = Duration::from_secs(5);
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    paths::set_demo(args.iter().any(|a| a == "--demo"));
     let result = match cli::parse(&args) {
         Ok(Action::Gui(options)) => gui::run(options).map_err(|e| e.to_string()),
         Ok(Action::Run(run)) => execute(run),
@@ -55,13 +56,16 @@ fn manual() -> Result<(), String> {
     io::stdout().lock().write_all(&page).map_err(|e| e.to_string())
 }
 
-fn demo_backend() -> Result<AnyBackend, String> {
-    let console: Box<dyn Transport> = Box::new(SimulatedConsole::realistic());
+fn demo_backend(model: DemoModel) -> Result<AnyBackend, String> {
+    let console: Box<dyn Transport> = Box::new(match model {
+        DemoModel::ProII => SimulatedConsole::realistic(),
+        DemoModel::Duo => SimulatedConsole::duo(),
+    });
     Backend::connect(console, Some("1.7.7".into()), TIMEOUT).map_err(|e| e.to_string())
 }
 
 fn device_backend(report: &mut String) -> Result<AnyBackend, String> {
-    use opencaster_device::discovery::{self, Choice, Memory, known_product_ids};
+    use opencaster_device::discovery::{self, Choice, Memory};
     use opencaster_device::remedy;
     use opencaster_device::safety::{self, BootEnv, Protection};
     use opencaster_device::transport::OpenError;
@@ -88,19 +92,23 @@ fn device_backend(report: &mut String) -> Result<AnyBackend, String> {
         console.label(),
         match protection {
             Protection::KernelQuirk => "active (kernel parameter)",
+            Protection::Incomplete => "incomplete (kernel parameter missing for other USB modes)",
             Protection::SharedReader => "temporary (another program keeps the console open)",
             Protection::SystemDrains => "provided by the system",
             Protection::Unprotected => "missing",
         }
     ));
     if !protection.is_safe() {
-        let mut ids = known_product_ids();
-        if !ids.contains(&console.product_id) {
-            ids.push(console.product_id);
-        }
         return Err(format!(
             "freeze protection is not active, so OpenCaster will not open the console.\n{}",
-            safety::freeze_remedy(&BootEnv::probe(), &ids).to_text()
+            safety::freeze_remedy(&BootEnv::probe(), &console.protection_ids()).to_text()
+        ));
+    }
+    if protection == Protection::Incomplete {
+        let missing = safety::missing_ids(&safety::running_quirks(), console.product_id);
+        report.push_str(&format!(
+            "Warning:     the protection does not cover every USB mode of this console.\n{}\n",
+            safety::completion_remedy(&BootEnv::probe(), console.product_id, &missing).to_text()
         ));
     }
     let transport = bus.open(&console).map_err(|e| match e {
@@ -119,8 +127,8 @@ enum Caller {
 }
 
 impl Caller {
-    fn open(demo: bool) -> Result<Caller, String> {
-        match Client::connect(&socket_path(demo)) {
+    fn open(demo: Option<DemoModel>) -> Result<Caller, String> {
+        match Client::connect(&socket_path_for(demo)) {
             Ok(client) => Ok(Caller::Remote(client)),
             Err(e) if matches!(e.kind(), io::ErrorKind::ConnectionRefused | io::ErrorKind::NotFound) => {
                 Caller::direct(demo)
@@ -129,10 +137,10 @@ impl Caller {
         }
     }
 
-    fn direct(demo: bool) -> Result<Caller, String> {
+    fn direct(demo: Option<DemoModel>) -> Result<Caller, String> {
         let mut report = String::new();
-        let (backend, link) = if demo {
-            (demo_backend()?, Link::Demo)
+        let (backend, link) = if let Some(model) = demo {
+            (demo_backend(model)?, Link::Demo)
         } else {
             match device_backend(&mut report) {
                 Ok(b) => (b, Link::Connected),
@@ -146,7 +154,7 @@ impl Caller {
     }
 
     /// A console this process holds alone; refused while the application holds it.
-    fn exclusive(demo: bool, why: &str) -> Result<Local<Box<dyn Transport>>, String> {
+    fn exclusive(demo: Option<DemoModel>, why: &str) -> Result<Local<Box<dyn Transport>>, String> {
         match Caller::open(demo)? {
             Caller::Direct { local, report } => {
                 say(&report)?;
@@ -385,7 +393,7 @@ fn execute(run: Run) -> Result<(), String> {
         Task::Watch(params) => watch(&run, params),
         Task::Realign => realign(run.demo),
         Task::RawWatch => raw_watch(run.demo),
-        Task::RawResync => raw_resync(run.demo),
+        Task::RawResync { repeat } => raw_resync(run.demo, *repeat),
         Task::MidiDevices => match midi::find_device() {
             Some(path) => say(&format!("RØDECaster Pro II MIDI port: {}\n", path.display())),
             None => Err("the console's MIDI port was not found; check that it is connected over USB".into()),
@@ -474,21 +482,44 @@ fn describe(tree: Option<&opencaster_protocol::Node>, path: &[usize]) -> String 
     out
 }
 
-fn raw_resync(demo: bool) -> Result<(), String> {
+/// Asks for the whole state again, `repeat` times on the same connection. When that is more than
+/// once, then listens for a while: a console that answered each request with one more subscription
+/// would send every change several times.
+fn raw_resync(demo: Option<DemoModel>, repeat: u32) -> Result<(), String> {
+    use opencaster_device::Event as DeviceEvent;
     use opencaster_device::restore::execute::resync;
+    const LISTEN: Duration = Duration::from_secs(10);
     let mut local = Caller::exclusive(demo, "a new synchronisation needs the console to itself")?;
-    let before = local.backend.tree().cloned();
+    for _ in 0..repeat.max(1) {
+        let before = local.backend.tree().cloned();
+        let started = std::time::Instant::now();
+        resync(local.backend.session_mut(), Duration::from_secs(10)).map_err(|e| e.to_string())?;
+        let same = before.as_ref() == local.backend.tree();
+        say(&format!(
+            "Full state received again in {} ms, {}.\n",
+            started.elapsed().as_millis(),
+            if same { "identical" } else { "with changes" }
+        ))?;
+    }
+    if repeat < 2 {
+        return Ok(());
+    }
+    say("Listening for 10 seconds: move a fader and press a pad.\n")?;
     let started = std::time::Instant::now();
-    resync(local.backend.session_mut(), Duration::from_secs(10)).map_err(|e| e.to_string())?;
-    let same = before.as_ref() == local.backend.tree();
-    say(&format!(
-        "Full state received again in {} ms, {}.\n",
-        started.elapsed().as_millis(),
-        if same { "identical" } else { "with changes" }
-    ))
+    let (mut received, mut twice, mut last) = (0u32, 0u32, None);
+    while started.elapsed() < LISTEN {
+        for event in local.backend.events(Duration::from_millis(200)).map_err(|e| e.to_string())? {
+            if let DeviceEvent::Changed(change) = event {
+                received += 1;
+                twice += u32::from(last.as_ref() == Some(&change));
+                last = Some(change);
+            }
+        }
+    }
+    say(&format!("{received} changes received, {twice} of them twice.\n"))
 }
 
-fn raw_watch(demo: bool) -> Result<(), String> {
+fn raw_watch(demo: Option<DemoModel>) -> Result<(), String> {
     use opencaster_device::Event as DeviceEvent;
     use opencaster_protocol::Change;
     let mut local = Caller::exclusive(demo, "watching raw changes needs the console to itself")?;
@@ -508,7 +539,7 @@ fn raw_watch(demo: bool) -> Result<(), String> {
     }
 }
 
-fn realign(demo: bool) -> Result<(), String> {
+fn realign(demo: Option<DemoModel>) -> Result<(), String> {
     use opencaster_device::controls;
     use opencaster_protocol::Change;
     let mut local = Caller::exclusive(demo, "realigning needs the console to itself")?;

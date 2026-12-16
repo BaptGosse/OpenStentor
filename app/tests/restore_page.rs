@@ -1,173 +1,273 @@
-use std::cell::RefCell;
-use std::path::PathBuf;
-use std::rc::Rc;
+mod shows_common;
+
 use std::time::Duration;
 
-use i_slint_backend_testing::{AccessibleRole, ElementHandle};
-use opencaster_app::backend::Backend;
-use opencaster_app::worker::{Command, Link, Update};
-use opencaster_app::{AppWindow, ShowRestore, bridge, gui};
-use opencaster_device::SimulatedConsole;
+use opencaster_app::AppWindow;
+use opencaster_app::shows::{RestoreEvent, RestoreOutcome, ShowsEvent, StageSummary};
+use opencaster_app::worker::{Purpose, Update};
+use opencaster_device::restore::execute::Progress;
+use opencaster_device::restore::{Category, ItemRef, Selection, Stage};
 use opencaster_protocol::{Change, Value};
-use slint::{ComponentHandle, Model};
+use shows_common::{Fixture, buttons, checkbox, click, lines, tick};
+use slint::Model;
 
-type Console = Rc<RefCell<Backend<SimulatedConsole>>>;
-
-struct Fixture {
-    ui: AppWindow,
-    backend: Console,
-    _dir: tempfile::TempDir,
-    shows_dir: PathBuf,
+fn undo(ui: &AppWindow) {
+    click(ui, "Undo the restore");
+    click(ui, "Confirm the undo");
 }
 
-fn buttons(ui: &AppWindow, label: &str) -> Vec<ElementHandle> {
-    ElementHandle::find_by_accessible_label(ui, label)
-        .filter(|e| e.accessible_role() == Some(AccessibleRole::Button))
-        .collect()
-}
-
-fn click(ui: &AppWindow, label: &str) {
-    let button = buttons(ui, label).into_iter().next();
-    button.unwrap_or_else(|| panic!("no button labelled {label}")).invoke_accessible_default_action();
-}
-
-fn sent(backend: &Console) -> Vec<Change> {
-    std::mem::take(&mut backend.borrow_mut().transport_mut().received)
-}
-
-fn channel_prop(backend: &Console, nth: usize, key: &str) -> Option<Value> {
-    let b = backend.borrow();
-    let tree = b.tree()?;
-    tree.children_named("CHANNEL").nth(nth).and_then(|(_, c)| c.prop(key).cloned())
-}
-
-fn channel_path(backend: &Console, nth: usize) -> Vec<usize> {
-    let b = backend.borrow();
-    let tree = b.tree().expect("tree");
-    vec![tree.children_named("CHANNEL").nth(nth).map(|(i, _)| i).expect("channel")]
-}
-
-fn setup() -> Fixture {
-    i_slint_backend_testing::init_no_event_loop();
-    let dir = tempfile::tempdir().expect("temp dir");
-    let shows_dir = dir.path().to_path_buf();
-    let ui = AppWindow::new().expect("window");
-    ui.window().set_size(slint::LogicalSize::new(1120.0, 760.0));
-    gui::prepare(&ui, &shows_dir);
-    ui.set_page(1);
-    let console = SimulatedConsole::realistic();
-    let backend = Backend::connect(console, Some("1.7.7".into()), Duration::from_secs(1)).expect("connect");
-    let backend: Console = Rc::new(RefCell::new(backend));
-    bridge::apply(&ui, Update::Link { link: Link::Demo, detail: String::new() }, &shows_dir);
-    bridge::apply(&ui, Update::State(backend.borrow().state()), &shows_dir);
-
-    let (weak, b, d) = (ui.as_weak(), backend.clone(), shows_dir.clone());
-    gui::wire_restore(&ui, move |command| {
-        let update = match command {
-            Command::CompareShow { path, purpose } => {
-                let result = b.borrow().compare(&path).map(Box::new);
-                Some(Update::Compared { path, purpose, result })
-            }
-            Command::Edit(edit) => {
-                b.borrow_mut().edit(edit).expect("edit");
-                Some(Update::State(b.borrow().state()))
-            }
-            _ => None,
-        };
-        if let (Some(update), Some(ui)) = (update, weak.upgrade()) {
-            bridge::apply(&ui, update, &d);
-        }
-    });
-    Fixture { ui, backend, _dir: dir, shows_dir }
-}
-
-fn save_and_change(f: &Fixture) {
-    let path = f.backend.borrow().export(&f.shows_dir, false).expect("export");
-    bridge::apply(&f.ui, Update::Saved(Ok(path)), &f.shows_dir);
-    assert_eq!(f.ui.get_shows().row_count(), 1);
-
-    let path = channel_path(&f.backend, 0);
+/// A saved show, then the EQ of channel 1 turned off and fader 3 moved by hand.
+fn saved_and_changed() -> Fixture {
+    let f = Fixture::new();
+    f.save("Solo");
+    f.turn(0, "eqOn", Value::Bool(false));
     let mut b = f.backend.borrow_mut();
-    let console = b.transport_mut();
-    console.change(Change::PropertyChanged { path, name: "eqOn".into(), value: Value::Bool(false) });
-    console.move_fader(2, 10);
+    b.transport_mut().move_fader(2, 10);
     b.pump(Duration::from_millis(5)).expect("pump");
     drop(b);
-    bridge::apply(&f.ui, Update::State(f.backend.borrow().state()), &f.shows_dir);
-    assert!(sent(&f.backend).is_empty());
+    f.follow();
+    assert!(f.sent().is_empty());
+    f
+}
+
+/// A saved show, then channel 1 muted: the show unmutes it.
+fn saved_then_muted() -> Fixture {
+    let f = Fixture::new();
+    f.save("Solo");
+    f.turn(0, "channelOutputMute", Value::Bool(true));
+    f
 }
 
 #[test]
-fn restore_needs_confirmation_and_then_matches_the_show() {
-    let f = setup();
-    save_and_change(&f);
-    assert_eq!(buttons(&f.ui, "Save show").len(), 1);
-    let panel = f.ui.global::<ShowRestore>();
-    assert!(!panel.get_open());
-
+fn going_back_to_a_show_is_previewed_then_checked_on_the_console_and_undone() {
+    let f = saved_and_changed();
+    let panel = f.panel();
     click(&f.ui, "Restore…");
     assert!(panel.get_open() && panel.get_can_apply());
     assert_eq!(panel.get_error(), "");
-    assert_eq!(panel.get_show_name(), "Studio");
+    assert_eq!(panel.get_show_name(), "Solo");
     assert_eq!(panel.get_change_count(), 1);
-    let groups = panel.get_groups();
-    assert_eq!(groups.row_count(), 1);
-    let group = groups.row_data(0).expect("group");
-    assert_eq!((group.category, group.count), (0, 1));
-    assert_eq!(group.lines.row_data(0).expect("line"), "Channel 1 · EQ off → on");
-    let faders = panel.get_faders();
-    assert_eq!(faders.row_count(), 1);
-    let fader = faders.row_data(0).expect("fader");
-    assert_eq!((fader.label.as_str(), fader.target, fader.current), ("Fader 3", 61, 8));
-    assert_eq!(panel.get_not_restorable().row_count(), 0);
-    assert!(panel.get_redacted() > 0);
-    assert!(sent(&f.backend).is_empty(), "opening the preview sends nothing");
+    assert_eq!(panel.get_summary(), "1 change on 1 channel.");
+    assert!(panel.get_aside().contains("1 fader is to move by hand"), "{}", panel.get_aside());
+    let category = panel.get_categories().row_data(0).expect("category");
+    let item = category.items.row_data(0).expect("item");
+    assert_eq!((category.category, item.title.as_str()), (0, "Channel 1"));
+    assert_eq!(lines(item.lines), ["EQ turned on"]);
+    let fader = lines(panel.get_faders());
+    assert!(fader.len() == 1 && fader[0].starts_with("Fader 3: move to ") && fader[0].contains("dB"));
+    assert!(f.sent().is_empty(), "opening the preview sends nothing");
 
     click(&f.ui, "Restore 1 change");
-    let written = sent(&f.backend);
+    assert_eq!(*f.asked.borrow(), Some(Selection::all()));
+    let set = |name: &str, value: Value| Change::PropertyChanged {
+        path: f.channel_path(0),
+        name: name.into(),
+        value,
+    };
     assert_eq!(
-        written,
-        vec![Change::PropertyChanged {
-            path: channel_path(&f.backend, 0),
-            name: "eqOn".into(),
-            value: Value::Bool(true)
-        }]
+        f.sent(),
+        vec![set("eqOn", Value::Bool(true)), set("channelCurrentFxPreset", Value::Int(1))],
+        "the preset is written again after a value of its channel"
     );
-    assert_eq!(channel_prop(&f.backend, 0, "eqOn"), Some(Value::Bool(true)));
-    assert!(panel.get_verified() && !panel.get_pending());
-    assert_eq!(panel.get_change_count(), 0);
-    assert_eq!(panel.get_faders().row_count(), 1, "the hand-moved fader is still reported");
+    assert!(panel.get_finished() && panel.get_outcome_good() && !panel.get_pending());
+    assert!(!panel.get_stopped());
+    assert!(panel.get_outcome().contains("1 difference is left"), "{}", panel.get_outcome());
+    assert_eq!(panel.get_by_hand().row_count(), 1, "the hand-moved fader is still reported");
     assert!(buttons(&f.ui, "Restore 1 change").is_empty());
 
+    undo(&f.ui);
+    assert_eq!(f.channel(0, "eqOn"), Some(Value::Bool(false)));
+    assert!(panel.get_outcome().contains("undone"), "{}", panel.get_outcome());
+    assert!(!panel.get_can_undo());
     click(&f.ui, "Close");
     assert!(!panel.get_open());
     assert_eq!(buttons(&f.ui, "Save show").len(), 1);
 }
 
 #[test]
-fn compare_only_shows_the_differences() {
-    let f = setup();
-    save_and_change(&f);
-    let panel = f.ui.global::<ShowRestore>();
-    click(&f.ui, "Compare with console");
-    assert!(panel.get_open() && !panel.get_can_apply());
-    assert_eq!(panel.get_change_count(), 1);
+fn simple_mode_hides_the_list_behind_one_button_and_never_a_danger() {
+    let f = saved_and_changed();
+    f.turn(0, "channelOutputMute", Value::Bool(true));
+    click(&f.ui, "Restore…");
+    assert!(buttons(&f.ui, "See the changes").len() == 1);
+    let shown = |label: &str| checkbox(&f.ui, label).is_some();
+    assert!(!shown("Channel 1"), "the list is closed");
+    assert!(shown("Channels unmuted or turned up"), "the danger is not");
+    click(&f.ui, "See the changes");
+    assert!(shown("Channel 1"));
+}
+
+#[test]
+fn b1_dangerous_changes_are_off_until_allowed() {
+    let f = saved_then_muted();
+    let panel = f.panel();
+    click(&f.ui, "Restore…");
+    assert_eq!(panel.get_change_count(), 0);
+    let risk = panel.get_risks().row_data(0).expect("risk");
+    assert_eq!(panel.get_risks().row_count(), 1);
+    assert!(!risk.allowed && !risk.reason.is_empty());
+    assert_eq!(lines(risk.lines), ["Channel 1: mute turned off"]);
+    assert_eq!(panel.get_summary(), "Nothing is restored without your agreement.");
     assert!(buttons(&f.ui, "Restore 1 change").is_empty());
-    assert!(sent(&f.backend).is_empty());
-    assert_eq!(channel_prop(&f.backend, 0, "eqOn"), Some(Value::Bool(false)));
+
+    let agree = || tick(&f.ui, "Channels unmuted or turned up");
+    agree();
+    assert_eq!(panel.get_change_count(), 1);
+    agree();
+    assert_eq!(panel.get_change_count(), 0, "an agreement can be taken back");
+    agree();
+    click(&f.ui, "Restore 1 change");
+    assert!(panel.get_outcome_good());
+    assert_eq!(f.channel(0, "channelOutputMute"), Some(Value::Bool(false)));
+
+    click(&f.ui, "Close");
+    f.turn(0, "channelOutputMute", Value::Bool(true));
+    click(&f.ui, "Restore…");
+    assert_eq!(panel.get_change_count(), 0, "an agreement holds for one restore");
+}
+
+#[test]
+fn what_is_not_chosen_is_not_written() {
+    let f = Fixture::new();
+    f.save("Solo");
+    f.turn(0, "eqOn", Value::Bool(false));
+    let before = f.channel(1, "eqOn").and_then(|v| v.as_bool()).expect("eq");
+    f.turn(1, "eqOn", Value::Bool(!before));
+    let panel = f.panel();
+    click(&f.ui, "Restore…");
+    click(&f.ui, "See the changes");
+    assert_eq!(panel.get_change_count(), 2);
+    tick(&f.ui, "Channel 2");
+    assert_eq!(panel.get_change_count(), 1);
+    tick(&f.ui, "All of Channels");
+    assert_eq!(panel.get_change_count(), 2, "one press chooses the whole category");
+    tick(&f.ui, "All of Channels");
+    assert_eq!((panel.get_change_count(), panel.get_summary().as_str()), (0, "Nothing is chosen."));
+    tick(&f.ui, "Channel 1");
+    click(&f.ui, "Restore 1 change");
+    let wanted = Selection::of_subjects([(Category::Channels, ItemRef::Channel(0))]);
+    assert_eq!(*f.asked.borrow(), Some(wanted));
+    assert_eq!(f.channel(0, "eqOn"), Some(Value::Bool(true)));
+    assert_eq!(f.channel(1, "eqOn"), Some(Value::Bool(!before)), "left as it is");
+}
+
+#[test]
+fn knowing_what_changed_since_a_show_writes_nothing() {
+    let f = saved_and_changed();
+    let panel = f.panel();
+    click(&f.ui, "What changed since");
+    assert!(panel.get_open() && !panel.get_can_apply() && panel.get_with_console());
+    let item = panel.get_categories().row_data(0).and_then(|c| c.items.row_data(0)).expect("item");
+    assert_eq!(lines(item.lines), ["EQ turned off"], "from the show to the console");
+    assert!(buttons(&f.ui, "Restore 1 change").is_empty());
+    click(&f.ui, "Restore this show");
+    assert!(panel.get_can_apply());
+    assert!(f.sent().is_empty());
     click(&f.ui, "Close");
     assert!(!panel.get_open());
 }
 
 #[test]
 fn a_missing_show_file_is_reported() {
-    let f = setup();
-    let panel = f.ui.global::<ShowRestore>();
+    let f = Fixture::new();
+    let panel = f.panel();
     panel.invoke_compare("/nonexistent/show.json".into(), true);
     assert!(panel.get_open());
-    assert!(panel.get_error().starts_with("Could not compare the show"));
-    assert!(buttons(&f.ui, "Restore 0 changes").is_empty());
+    assert!(panel.get_error().starts_with("The show could not be compared"));
+    assert!(buttons(&f.ui, "Nothing to restore").is_empty());
     panel.invoke_confirm("/nonexistent/show.json".into());
-    assert!(panel.get_error().starts_with("Could not read the show"));
-    assert!(sent(&f.backend).is_empty());
+    assert!(panel.get_finished() && !panel.get_outcome_good() && !panel.get_pending());
+    assert!(panel.get_outcome().starts_with("The show could not be read"));
+    assert!(f.sent().is_empty());
+}
+
+#[test]
+fn b1_a_console_that_ignores_the_restore_is_not_said_to_match_the_show() {
+    let f = saved_and_changed();
+    f.backend.borrow_mut().transport_mut().quirks.ignores_writes = true;
+    let panel = f.panel();
+    click(&f.ui, "Restore…");
+    click(&f.ui, "Restore 1 change");
+    assert!(panel.get_finished() && !panel.get_outcome_good());
+    assert!(panel.get_outcome().contains("did not take 1"), "{}", panel.get_outcome());
+    assert_eq!(lines(panel.get_not_applied()), ["Channel 1: EQ turned on"]);
+}
+
+#[test]
+fn b1_a_running_restore_shows_its_stages_pauses_and_is_cancelled() {
+    let f = saved_and_changed();
+    f.hold.set(true);
+    let panel = f.panel();
+    click(&f.ui, "Restore…");
+    click(&f.ui, "Restore 1 change");
+    assert!(panel.get_pending() && !panel.get_finished());
+    let progress = |p: Progress| f.apply(Update::Shows(ShowsEvent::Restore(RestoreEvent::Progress(p))));
+    progress(Progress::Started { stages: vec![Stage::Inputs, Stage::Processing, Stage::Pads], writes: 4 });
+    progress(Progress::StageStarted { stage: Stage::Inputs, writes: 1 });
+    progress(Progress::Written { done: 1, total: 4 });
+    progress(Progress::Verified { stage: Stage::Inputs, differing: 0 });
+    progress(Progress::StageStarted { stage: Stage::Processing, writes: 2 });
+    progress(Progress::Written { done: 2, total: 4 });
+    assert!((panel.get_progress() - 0.5).abs() < 1e-6);
+    let state = |n: usize| panel.get_stages().row_data(n).expect("stage").state;
+    use opencaster_app::RestoreStageState as S;
+    assert_eq!((state(0), state(1), state(2)), (S::Done, S::Writing, S::Waiting));
+
+    click(&f.ui, "Pause");
+    assert!(panel.get_paused());
+    click(&f.ui, "Resume");
+    assert!(!panel.get_paused());
+    click(&f.ui, "Cancel the restore");
+    assert!(panel.get_cancelling());
+    f.ui.set_page(0);
+    assert_eq!(buttons(&f.ui, "Show the restore").len(), 1, "other pages say that a restore runs");
+
+    let outcome = RestoreOutcome {
+        show: "Solo".into(),
+        written: 2,
+        stages: vec![StageSummary { stage: Stage::Inputs, written: 1, differing: Vec::new() }],
+        problem: Some("The restore was cancelled.".into()),
+        checked: true,
+        remaining: vec!["Channel 1: EQ turned on".into()],
+        can_undo: true,
+        ..RestoreOutcome::default()
+    };
+    f.apply(Update::Shows(ShowsEvent::Restore(RestoreEvent::Finished(Box::new(outcome)))));
+    f.ui.set_page(1);
+    assert!(panel.get_stopped() && !panel.get_pending());
+    assert_eq!((state(0), state(1), state(2)), (S::Done, S::Stopped, S::Waiting));
+    let standing = panel.get_standing();
+    assert!(standing.starts_with("2 of 4 messages were sent."), "{standing}");
+    assert!(standing.contains("read from the console"), "{standing}");
+    assert!(f.sent().is_empty());
+}
+
+#[test]
+fn a_restore_regretted_later_is_undone_from_the_library_or_from_any_page() {
+    use opencaster_app::Ui;
+    use slint::ComponentHandle;
+    let f = saved_and_changed();
+    click(&f.ui, "Restore…");
+    click(&f.ui, "Restore 1 change");
+    click(&f.ui, "Close");
+    let panel = f.panel();
+    assert!(panel.get_can_undo() && !panel.get_undo_partial());
+    assert!(panel.get_undo_text().starts_with("Solo was restored on "), "{}", panel.get_undo_text());
+
+    f.ui.set_page(0);
+    f.ui.global::<Ui>().invoke_toast_activated();
+    assert_eq!(f.ui.get_page(), 1, "the message leads to the question");
+    assert!(panel.get_ask_undo());
+    click(&f.ui, "Confirm the undo");
+    assert_eq!(f.channel(0, "eqOn"), Some(Value::Bool(false)));
+    assert!(!panel.get_can_undo());
+}
+
+#[test]
+fn a_comparison_prepared_by_the_console_thread_opens_the_same_panel() {
+    let f = saved_and_changed();
+    let path = std::path::PathBuf::from(f.library().get_selected().path.as_str());
+    let result = f.backend.borrow().compare(&path).map(Box::new);
+    f.apply(Update::Compared { path, purpose: Purpose::Restore, result });
+    assert_eq!(f.panel().get_change_count(), 1);
 }

@@ -1,0 +1,78 @@
+import { Theme } from "../theme.slint";
+
+/// A level over 60 dB with the zone it should stay in: grey under it, green inside, orange over
+/// it, red when it clipped. `level`, `hold`, `rms` and the zone are fractions of the 60 dB.
+export component LevelGauge inherits Rectangle {
+    in property <float> level;
+    in property <float> hold;
+    in property <float> rms;
+    in property <bool> clipping;
+    /// False when no level arrives: the bar is left empty and says why through `label`.
+    in property <bool> known: true;
+    in property <bool> has-zone: true;
+    in property <float> zone-from: 0.7;
+    in property <float> zone-to: 0.85;
+    in property <string> label;
+    in property <string> reading;
+    min-height: 32px;
+    horizontal-stretch: 1;
+    accessible-role: progress-indicator;
+    accessible-label: root.label;
+    accessible-value: root.reading;
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 1;
+    accessible-value-step: 0.01;
+    property <color> lit: root.clipping ? Theme.red
+        : !root.has-zone ? Theme.green
+        : root.level < root.zone-from ? Theme.legend-soft
+        : root.level <= root.zone-to ? Theme.green
+        : Theme.orange;
+
+    track := Rectangle {
+        y: 0px;
+        height: 14px;
+        border-radius: Theme.radius-inner;
+        background: Theme.well;
+        clip: true;
+        if root.has-zone: Rectangle {
+            x: parent.width * root.zone-from;
+            width: parent.width * (root.zone-to - root.zone-from);
+            background: Theme.key;
+            Rectangle {
+                width: 1px;
+                background: Theme.edge;
+            }
+
+            Rectangle {
+                x: parent.width - 1px;
+                width: 1px;
+                background: Theme.edge;
+            }
+        }
+
+        if root.known: Rectangle {
+            width: parent.width * max(0, min(1, root.level));
+            background: root.lit;
+            opacity: 0.9;
+        }
+        if root.known && root.rms > 0.01: Rectangle {
+            width: parent.width * max(0, min(1, root.rms));
+            height: 4px;
+            y: (parent.height - self.height) / 2;
+            background: Theme.ink.with-alpha(0.55);
+        }
+        if root.known && root.hold > 0.01: Rectangle {
+            x: (parent.width - 2px) * min(1, root.hold);
+            width: 2px;
+            background: Theme.legend;
+        }
+    }
+
+    for db in [-48, -36, -24, -12, 0]: Text {
+        x: max(0px, min(root.width - self.width, root.width * (db + 60) / 60 - self.width / 2));
+        y: 17px;
+        text: db;
+        color: Theme.legend-faint;
+        font-size: 11px;
+    }
+}

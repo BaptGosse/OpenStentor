@@ -5,8 +5,10 @@
 
 #![forbid(unsafe_code)]
 
+pub mod advice;
 pub mod audio;
 pub mod audio_cache;
+pub mod channel_state;
 pub mod codes;
 pub mod controls;
 pub mod diagnostics;
@@ -18,18 +20,22 @@ pub mod level;
 pub mod mixes;
 pub mod pads;
 pub mod processing;
+pub mod recfiles;
 pub mod reconnect;
 pub mod recordings;
 pub mod remedy;
 pub mod response;
 pub mod restore;
 pub mod safety;
+pub mod sdcard;
 pub mod session;
 pub mod settings;
+pub mod signal;
 pub mod simulator;
 pub mod snapshot;
 pub mod transfer;
 pub mod transport;
+pub mod wavwriter;
 
 pub use codes::{Certainty, Coded};
 pub use guard::{Capabilities, Capability, Plan, Risk};

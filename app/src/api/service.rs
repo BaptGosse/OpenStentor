@@ -23,17 +23,79 @@ pub struct Service {
     websocket: Option<WebSocketServer>,
     osc: Option<OscServer>,
     midi: Option<MidiService>,
+    applied: Bridges,
     /// Things that could not be started, in words for the user.
     pub warnings: Vec<String>,
 }
 
-fn listen_address(prefs: &Preferences) -> Result<IpAddr, String> {
-    prefs.bridge_listen.trim().parse().map_err(|_| {
-        format!(
-            "\"{}\" is not an IP address; the network bridges stay off. Use 127.0.0.1 for this computer only",
-            prefs.bridge_listen
-        )
+/// The preferences that decide which bridges run; a change of any of them restarts that bridge.
+#[derive(Clone, Debug, PartialEq)]
+struct Bridges {
+    listen: String,
+    websocket: Option<(u16, Vec<String>)>,
+    osc: Option<(u16, String)>,
+    midi: Option<Vec<super::midi::Binding>>,
+}
+
+impl Bridges {
+    fn of(prefs: &Preferences) -> Bridges {
+        Bridges {
+            listen: prefs.bridge_listen.trim().to_string(),
+            websocket: prefs
+                .websocket_enabled
+                .then(|| (prefs.websocket_port, prefs.websocket_origins.clone())),
+            osc: prefs.osc_enabled.then(|| (prefs.osc_port, prefs.osc_feedback.trim().to_string())),
+            midi: (prefs.midi_enabled && !prefs.midi_bindings.is_empty())
+                .then(|| prefs.midi_bindings.clone()),
+        }
+    }
+}
+
+fn listen_address(listen: &str) -> Result<IpAddr, String> {
+    listen.trim().parse().map_err(|_| {
+        format!("\"{listen}\" is not an IP address; the network bridges stay off. Use 127.0.0.1 for this computer only")
     })
+}
+
+fn start_websocket(
+    ip: IpAddr,
+    port: u16,
+    origins: &[String],
+    api: &Arc<Api>,
+    token_path: &std::path::Path,
+) -> Result<WebSocketServer, String> {
+    let secret =
+        token::load_or_create(token_path).map_err(|e| format!("cannot prepare the WebSocket token: {e}"))?;
+    let policy = Policy { token: secret, origins: origins.to_vec() };
+    WebSocketServer::start(SocketAddr::new(ip, port), api.clone(), policy)
+        .map_err(|e| format!("cannot open the WebSocket port {port}: {e}"))
+}
+
+fn start_osc(
+    ip: IpAddr,
+    port: u16,
+    feedback: &str,
+    api: &Arc<Api>,
+    warnings: &mut Vec<String>,
+) -> Option<OscServer> {
+    let feedback = match feedback.trim() {
+        "" => None,
+        target => match target.to_socket_addrs().ok().and_then(|mut a| a.next()) {
+            Some(addr) => Some(addr),
+            None => {
+                warnings.push(format!("the OSC feedback address \"{target}\" is not valid"));
+                None
+            }
+        },
+    };
+    let config = OscConfig { listen: SocketAddr::new(ip, port), feedback };
+    match OscServer::start(config, api.clone()) {
+        Ok(server) => Some(server),
+        Err(e) => {
+            warnings.push(format!("cannot open the OSC port {port}: {e}"));
+            None
+        }
+    }
 }
 
 impl Service {
@@ -47,61 +109,105 @@ impl Service {
         socket: Option<(UnixListener, PathBuf)>,
     ) -> Service {
         let api = Api::new(hub, worker, shows_dir, show_window);
-        let mut warnings = Vec::new();
         let socket = socket.map(|(listener, path)| SocketServer::start(listener, path, api.clone()));
+        let mut service = Service {
+            api,
+            socket,
+            websocket: None,
+            osc: None,
+            midi: None,
+            applied: Bridges::of(&Preferences {
+                websocket_enabled: false,
+                osc_enabled: false,
+                midi_enabled: false,
+                ..prefs.clone()
+            }),
+            warnings: Vec::new(),
+        };
+        service.reconfigure(prefs);
+        service
+    }
 
-        let mut websocket = None;
-        let mut osc = None;
-        if prefs.websocket_enabled || prefs.osc_enabled {
-            match listen_address(prefs) {
-                Err(why) => warnings.push(why),
-                Ok(ip) => {
-                    if prefs.websocket_enabled {
-                        match token::load_or_create(&token::path()) {
-                            Err(e) => warnings.push(format!("cannot prepare the WebSocket token: {e}")),
-                            Ok(secret) => {
-                                let policy =
-                                    Policy { token: secret, origins: prefs.websocket_origins.clone() };
-                                match WebSocketServer::start(
-                                    SocketAddr::new(ip, prefs.websocket_port),
-                                    api.clone(),
-                                    policy,
-                                ) {
-                                    Ok(server) => websocket = Some(server),
-                                    Err(e) => warnings.push(format!(
-                                        "cannot open the WebSocket port {}: {e}",
-                                        prefs.websocket_port
-                                    )),
-                                }
-                            }
-                        }
-                    }
-                    if prefs.osc_enabled {
-                        let feedback = match prefs.osc_feedback.trim() {
-                            "" => None,
-                            target => match target.to_socket_addrs().ok().and_then(|mut a| a.next()) {
-                                Some(addr) => Some(addr),
-                                None => {
-                                    warnings
-                                        .push(format!("the OSC feedback address \"{target}\" is not valid"));
-                                    None
-                                }
-                            },
-                        };
-                        let config = OscConfig { listen: SocketAddr::new(ip, prefs.osc_port), feedback };
-                        match OscServer::start(config, api.clone()) {
-                            Ok(server) => osc = Some(server),
-                            Err(e) => {
-                                warnings.push(format!("cannot open the OSC port {}: {e}", prefs.osc_port))
-                            }
-                        }
-                    }
+    /// Starts, stops or restarts the WebSocket, OSC and MIDI bridges so that they match `prefs`;
+    /// the ones whose settings did not change keep running. Refills [`Service::warnings`].
+    pub fn reconfigure(&mut self, prefs: &Preferences) {
+        self.reconfigure_with(prefs, &token::path());
+    }
+
+    pub fn reconfigure_with(&mut self, prefs: &Preferences, token_path: &std::path::Path) {
+        let wanted = Bridges::of(prefs);
+        let mut warnings = Vec::new();
+        let listen_changed = wanted.listen != self.applied.listen;
+        let ip = if wanted.websocket.is_some() || wanted.osc.is_some() {
+            match listen_address(&prefs.bridge_listen) {
+                Ok(ip) => Some(ip),
+                Err(why) => {
+                    warnings.push(why);
+                    None
+                }
+            }
+        } else {
+            None
+        };
+
+        if wanted.websocket != self.applied.websocket
+            || (listen_changed && wanted.websocket.is_some())
+            || ip.is_none()
+        {
+            if let Some(s) = self.websocket.take() {
+                s.stop();
+            }
+            if let (Some(ip), Some((port, origins))) = (ip, &wanted.websocket) {
+                match start_websocket(ip, *port, origins, &self.api, token_path) {
+                    Ok(server) => self.websocket = Some(server),
+                    Err(why) => warnings.push(why),
                 }
             }
         }
-        let midi = (prefs.midi_enabled && !prefs.midi_bindings.is_empty())
-            .then(|| MidiService::start(prefs.midi_bindings.clone(), api.clone()));
-        Service { api, socket, websocket, osc, midi, warnings }
+        if wanted.osc != self.applied.osc || (listen_changed && wanted.osc.is_some()) || ip.is_none() {
+            if let Some(s) = self.osc.take() {
+                s.stop();
+            }
+            if let (Some(ip), Some((port, feedback))) = (ip, &wanted.osc) {
+                self.osc = start_osc(ip, *port, feedback, &self.api, &mut warnings);
+            }
+        }
+        if wanted.midi != self.applied.midi {
+            if let Some(s) = self.midi.take() {
+                s.stop();
+            }
+            if let Some(bindings) = &wanted.midi {
+                self.midi = Some(MidiService::start(bindings.clone(), self.api.clone()));
+            }
+        }
+        self.applied = Bridges {
+            websocket: wanted.websocket.filter(|_| self.websocket.is_some()),
+            osc: wanted.osc.filter(|_| self.osc.is_some()),
+            ..wanted
+        };
+        self.warnings = warnings;
+    }
+
+    /// Starts the WebSocket again, for instance after its token changed.
+    pub fn restart_websocket(&mut self, prefs: &Preferences) {
+        if let Some(s) = self.websocket.take() {
+            s.stop();
+        }
+        self.applied.websocket = None;
+        self.reconfigure(prefs);
+    }
+
+    /// Whether the WebSocket and OSC bridges are listening.
+    pub fn running(&self) -> (bool, bool) {
+        (self.websocket.is_some(), self.osc.is_some())
+    }
+
+    /// Releases the console's MIDI port, for the time the editor listens to it.
+    pub fn pause_midi(&mut self) {
+        if let Some(s) = self.midi.take() {
+            s.stop();
+        }
+        self.applied.midi = None;
     }
 
     pub fn api(&self) -> &Arc<Api> {

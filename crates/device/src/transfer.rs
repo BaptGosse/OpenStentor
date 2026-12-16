@@ -47,6 +47,11 @@ impl VolumeKind {
     pub fn writable(self) -> bool {
         self == VolumeKind::PadStorage
     }
+
+    /// The volume a value of `transferModeType` exposes, if any.
+    pub fn of_mode(mode: i32) -> Option<VolumeKind> {
+        [VolumeKind::PadStorage, VolumeKind::SdCard].into_iter().find(|v| v.mode() == mode)
+    }
 }
 
 /// Enters the transfer mode of `volume` without touching any pad.
@@ -104,6 +109,10 @@ pub enum Error {
     /// A copied file does not match its source.
     Verify(String),
     Cancelled,
+    /// The console's SD card did not appear on this computer.
+    CardNotFound,
+    /// A disk with the card reader's identity holds no `RODECaster` folder, so it is left alone.
+    NotRecordingCard(PathBuf),
 }
 
 impl fmt::Display for Error {
@@ -132,6 +141,15 @@ impl fmt::Display for Error {
                 size_text(*free)
             ),
             Error::Cancelled => f.write_str("cancelled"),
+            Error::CardNotFound => f.write_str(
+                "the console's SD card did not appear on this computer. Check that the card is in the \
+                 console, that the USB cable is connected directly, then try again",
+            ),
+            Error::NotRecordingCard(path) => write!(
+                f,
+                "{} has the card reader of the console but no RODECaster folder, so it was not touched",
+                path.display()
+            ),
         }
     }
 }
@@ -157,7 +175,7 @@ pub fn transfer_mode(tree: &Node) -> Option<i32> {
 /// The pad that receives the file: `None` for an empty slot. Only sound pads, pads without a
 /// type and empty slots can receive a file.
 pub fn check_target(tree: &Node, pad_index: i32) -> Result<Option<Pad>, Error> {
-    if pads::slot_of(pad_index).is_none() {
+    if !pads::Grid::of(tree).contains(pad_index) {
         return Err(Error::InvalidPad(format!("there is no pad {pad_index}")));
     }
     match pads::find_pad(tree, pad_index) {
@@ -864,6 +882,37 @@ pub fn list_dir(root: &Path, relative: &str) -> Result<Vec<DirEntry>, Error> {
     Ok(out)
 }
 
+/// A file found by [`walk_files`].
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct TreeFile {
+    /// Path relative to the folder that was walked, `/`-separated.
+    pub relative: String,
+    pub size: u64,
+}
+
+const MAX_DEPTH: usize = 3;
+
+/// Every regular file below a folder of a volume, at most three levels deep, sorted by path.
+/// Read only.
+pub fn walk_files(root: &Path, relative: &str) -> Result<Vec<TreeFile>, Error> {
+    fn go(root: &Path, base: &str, prefix: &str, depth: usize, out: &mut Vec<TreeFile>) -> Result<(), Error> {
+        let here = if prefix.is_empty() { base.to_string() } else { format!("{base}/{prefix}") };
+        for entry in list_dir(root, &here)? {
+            let rel = if prefix.is_empty() { entry.name.clone() } else { format!("{prefix}/{}", entry.name) };
+            if !entry.is_dir {
+                out.push(TreeFile { relative: rel, size: entry.size });
+            } else if depth < MAX_DEPTH {
+                go(root, base, &rel, depth + 1, out)?;
+            }
+        }
+        Ok(())
+    }
+    let mut out = Vec::new();
+    go(root, relative, "", 1, &mut out)?;
+    out.sort();
+    Ok(out)
+}
+
 /// A file copied to this computer.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Copied {
@@ -1161,6 +1210,11 @@ pub trait Storage: Send {
     fn attach(&mut self, timeout: Duration, cancelled: &dyn Fn() -> bool) -> Result<PathBuf, Error>;
     /// Unmounts the volume so that the console can take it back.
     fn detach(&mut self) -> Result<(), Error>;
+    /// Unmounts the volume wherever it is mounted on this computer, also when it was mounted by
+    /// something else or by a previous run. `Ok` means that nothing here uses it any more.
+    fn release(&mut self) -> Result<(), Error> {
+        self.detach()
+    }
 }
 
 /// The console's filesystem as `lsblk` lists it.
@@ -1206,6 +1260,31 @@ pub fn find_gadget(lsblk_json: &str) -> Result<Option<Gadget>, Error> {
     }
 }
 
+/// Label the console gives to its SD card.
+pub const SD_LABEL: &str = "RodeCaster";
+
+/// The mounted filesystems of the console's SD card in the output of
+/// `lsblk -J -o PATH,FSTYPE,LABEL,MOUNTPOINT`.
+pub fn find_mounted_card(lsblk_json: &str) -> Result<Vec<String>, Error> {
+    fn walk(device: &serde_json::Value, out: &mut Vec<String>) {
+        let mounted = !field(device, "mountpoint").is_empty();
+        if mounted && field(device, "fstype") == "exfat" && field(device, "label") == SD_LABEL {
+            out.push(field(device, "path").to_string());
+        }
+        let children = device.get("children").and_then(serde_json::Value::as_array);
+        children.into_iter().flatten().for_each(|c| walk(c, out));
+    }
+    let json: serde_json::Value = serde_json::from_str(lsblk_json)
+        .map_err(|e| Error::Command(format!("cannot read the output of lsblk: {e}")))?;
+    let mut out = Vec::new();
+    json.get("blockdevices")
+        .and_then(serde_json::Value::as_array)
+        .into_iter()
+        .flatten()
+        .for_each(|d| walk(d, &mut out));
+    Ok(out)
+}
+
 const POLL: Duration = Duration::from_millis(250);
 const AUTOMOUNT_GRACE: Duration = Duration::from_secs(3);
 const UNMOUNT_ATTEMPTS: u32 = 5;
@@ -1238,6 +1317,7 @@ fn list_gadget() -> Result<Option<Gadget>, Error> {
 pub struct Udisks {
     device: Option<String>,
     read_only: bool,
+    card: bool,
 }
 
 impl Udisks {
@@ -1247,7 +1327,13 @@ impl Udisks {
 
     /// Mounts the volume read-only when it has to mount it itself.
     pub fn read_only() -> Self {
-        Udisks { device: None, read_only: true }
+        Udisks { read_only: true, ..Udisks::default() }
+    }
+
+    /// The volume [`Storage::release`] looks for.
+    pub fn for_volume(mut self, volume: VolumeKind) -> Self {
+        self.card = volume == VolumeKind::SdCard;
+        self
     }
 
     /// `udisksctl` arguments that mount `device`.
@@ -1310,6 +1396,27 @@ impl Storage for Udisks {
             }
         }
         last
+    }
+
+    fn release(&mut self) -> Result<(), Error> {
+        let mut last = Ok(());
+        for attempt in 0..UNMOUNT_ATTEMPTS {
+            let mounted = if self.card {
+                find_mounted_card(&run("lsblk", &["-J", "-o", "PATH,FSTYPE,LABEL,MOUNTPOINT"])?)?
+            } else {
+                list_gadget()?.filter(|g| g.mountpoint.is_some()).map(|g| g.device).into_iter().collect()
+            };
+            if mounted.is_empty() {
+                return Ok(());
+            }
+            if attempt > 0 {
+                std::thread::sleep(Duration::from_secs(1));
+            }
+            for device in &mounted {
+                last = run("udisksctl", &["unmount", "--no-user-interaction", "-b", device]).map(|_| ());
+            }
+        }
+        last.and(Err(Error::Command("the volume is mounted again each time it is unmounted".into())))
     }
 }
 
@@ -1410,6 +1517,19 @@ mod tests {
             let frames = crate::audio::info(&output).expect("info").frames();
             assert!((22_800..=25_200).contains(&frames), "{frames} frames at 2x, keep pitch {keep_pitch}");
         }
+    }
+
+    #[test]
+    fn i8_only_the_mounted_card_of_the_console_is_found() {
+        let json = r#"{"blockdevices":[
+            {"path":"/dev/sda","fstype":null,"label":null,"mountpoint":null,"children":[
+                {"path":"/dev/sda1","fstype":"exfat","label":"RodeCaster","mountpoint":"/run/media/a"},
+                {"path":"/dev/sda2","fstype":"exfat","label":"Holidays","mountpoint":"/run/media/b"}]},
+            {"path":"/dev/sdb1","fstype":"exfat","label":"RodeCaster","mountpoint":null}]}"#;
+        assert_eq!(find_mounted_card(json).expect("parse"), vec!["/dev/sda1".to_string()]);
+        assert!(find_mounted_card("nonsense").is_err());
+        assert_eq!(VolumeKind::of_mode(TRANSFER_SD), Some(VolumeKind::SdCard));
+        assert_eq!(VolumeKind::of_mode(3), None);
     }
 
     #[test]

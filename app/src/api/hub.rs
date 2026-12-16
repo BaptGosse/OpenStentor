@@ -151,6 +151,7 @@ impl Hub {
             Update::Compared { .. }
             | Update::Transfer(_)
             | Update::Shows(_)
+            | Update::StorageLent(_)
             | Update::Batch(_)
             | Update::Board(_)
             | Update::Connection(_)
@@ -250,10 +251,14 @@ pub fn summarize(state: &ConsoleState) -> Summary {
         bank: tree.map(|_| u8::try_from(state.bank + 1).unwrap_or(u8::MAX)),
         pads: tree
             .map(|t| {
+                let grid = pads::Grid::of(t);
                 pads::pads(t)
                     .into_iter()
                     .filter_map(|p| {
-                        let key = (u8::try_from(p.bank()? + 1).ok()?, u8::try_from(p.slot()? + 1).ok()?);
+                        let key = (
+                            u8::try_from(p.bank_in(grid)? + 1).ok()?,
+                            u8::try_from(p.slot_in(grid)? + 1).ok()?,
+                        );
                         Some((key, (p.name, p.active)))
                     })
                     .collect()

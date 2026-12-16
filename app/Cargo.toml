@@ -17,6 +17,7 @@ name = "opencaster"
 path = "src/main.rs"
 
 [dependencies]
+opencaster-computer.workspace = true
 opencaster-device.workspace = true
 opencaster-protocol.workspace = true
 opencaster-ui.workspace = true
@@ -30,7 +31,10 @@ rustix = { version = "1", default-features = false, features = ["std", "net", "p
 serde.workspace = true
 serde_json.workspace = true
 slint.workspace = true
-zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
+zip.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ksni = { version = "0.3", default-features = false, features = ["async-io", "blocking"] }
 
 [dev-dependencies]
 i-slint-backend-testing = "=1.18.1"

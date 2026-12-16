@@ -30,6 +30,16 @@ impl Model {
         }
     }
 
+    /// Faders without a slider: virtual faders, after the physical ones. Both models have nine
+    /// faders in the state tree (the Duo's fifth to ninth are virtual).
+    pub fn virtual_faders(self) -> Option<usize> {
+        match self {
+            Model::ProII => Some(3),
+            Model::Duo => Some(5),
+            Model::Unknown(_) => None,
+        }
+    }
+
     /// Combo inputs on the rear panel. On a Duo the second one is the headset input.
     pub fn combo_inputs(self) -> usize {
         match self {
@@ -102,9 +112,9 @@ impl Layout {
             Some(n) => n.min(faders),
             None => faders.saturating_sub(VIRTUAL_FADERS_UNKNOWN),
         };
-        let headphones = match tree.children_named("HEADPHONE").count() {
-            0 => model.headphones(),
-            n => n.min(HEADPHONE_OUTPUTS),
+        let headphones = match (model, tree.children_named("HEADPHONE").count()) {
+            (Model::ProII | Model::Duo, _) | (_, 0) => model.headphones(),
+            (_, n) => n.min(HEADPHONE_OUTPUTS),
         };
         let sources = tree.children_named("INPUTSOURCE").count();
         let mixes = tree.children_named("MIX").count();
@@ -204,6 +214,22 @@ mod tests {
         assert_eq!(layout.pads(), 48);
         assert!(layout.has_output(1) && !layout.has_output(2) && !layout.has_output(3));
         assert!(layout.has_output(4) && layout.has_output(12) && !layout.has_output(13));
+    }
+
+    #[test]
+    fn a_duo_tree_that_keeps_four_headphone_nodes_still_has_two_headphones() {
+        let layout = Layout::of(&tree(Some(1), 9, 4));
+        assert_eq!(layout.headphones, 2);
+        assert!(layout.has_output(1) && !layout.has_output(2));
+        assert_eq!(Layout::of(&tree(Some(0), 9, 2)).headphones, 4, "the model decides, not the node count");
+    }
+
+    #[test]
+    fn each_model_has_nine_faders() {
+        for model in [Model::ProII, Model::Duo] {
+            assert_eq!(model.physical_faders().zip(model.virtual_faders()).map(|(p, v)| p + v), Some(9));
+        }
+        assert_eq!(Model::Unknown(3).virtual_faders(), None);
     }
 
     #[test]

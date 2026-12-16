@@ -1,0 +1,69 @@
+import { Theme, Ui, Slider, Switch, Field, Legend } from "../../components.slint";
+import { ChannelsPage, ChannelParam } from "state.slint";
+
+/// One control of a processor: a switch, or a slider that reads and takes the console's own unit.
+export component ParamRow inherits Field {
+    in property <ChannelParam> param;
+    in property <int> channel;
+    in property <color> tint;
+    in property <bool> live: true;
+    label: root.param.is-bool ? "" : root.param.label;
+    enabled: root.param.present && root.live;
+    height: Theme.control + 4px;
+    if root.param.is-bool: Switch {
+        label: root.param.label;
+        text: root.param.label;
+        checked: root.param.on;
+        enabled: root.param.present && root.live;
+        toggled(on) => {
+            ChannelsPage.param-toggled(root.channel, root.param.name, on);
+        }
+    }
+    if root.param.is-bool: Rectangle { }
+    if root.param.is-bool && Ui.advanced && root.param.hint != "": Legend {
+        text: root.param.hint;
+    }
+    if !root.param.is-bool: Slider {
+        max-width: 480px;
+        horizontal-stretch: 1000;
+        label: root.param.label;
+        value: root.param.raw;
+        minimum: root.param.minimum;
+        maximum: root.param.maximum;
+        step: root.param.step;
+        has-default: true;
+        default-value: root.param.default-raw;
+        enabled: root.param.present && root.live;
+        display: root.param.value;
+        text-entry: true;
+        tint: root.tint;
+        reading-width: 84px;
+        moved(v) => {
+            ChannelsPage.param-moved(root.channel, root.param.name, v);
+        }
+        text-committed(text) => {
+            ChannelsPage.param-text(root.channel, root.param.name, text);
+        }
+    }
+    if !root.param.is-bool && Ui.advanced && root.param.hint != "": Legend {
+        text: root.param.hint;
+    }
+    if !root.param.is-bool: Rectangle { }
+}
+
+/// The controls of one processor, in console order.
+export component ParamList inherits VerticalLayout {
+    in property <int> section;
+    in property <int> channel;
+    in property <color> tint;
+    in property <bool> live: true;
+    spacing: 0px;
+    for param in ChannelsPage.params: VerticalLayout {
+        if param.section == root.section: ParamRow {
+            param: param;
+            channel: root.channel;
+            tint: root.tint;
+            live: root.live;
+        }
+    }
+}

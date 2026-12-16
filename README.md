@@ -28,14 +28,16 @@ anymore, the console waits forever: faders and mute buttons stop responding unti
 restarted. The kernel quirk `HID_QUIRK_ALWAYS_POLL` keeps the interface drained at all times.
 
 OpenStentor refuses to open the console until the quirk is active. Add this kernel parameter and
-restart your computer:
+restart your computer. It lists every USB id of the Pro II and of the Duo, in every USB mode: a mode
+change gives the console another id, and an id that is missing from the list freezes the console
+again.
 
 ```
-usbhid.quirks=0x19f7:0x0094:0x00000400,0x19f7:0x0037:0x00000400
+usbhid.quirks=0x19f7:0x0026:0x00000400,0x19f7:0x0030:0x00000400,0x19f7:0x0037:0x00000400,0x19f7:0x004e:0x00000400,0x19f7:0x004f:0x00000400,0x19f7:0x0050:0x00000400,0x19f7:0x0072:0x00000400,0x19f7:0x0073:0x00000400,0x19f7:0x0078:0x00000400,0x19f7:0x0079:0x00000400,0x19f7:0x0092:0x00000400,0x19f7:0x0093:0x00000400,0x19f7:0x0094:0x00000400,0x19f7:0x0095:0x00000400
 ```
 
 - Fedora and other systems with grubby:
-  `sudo grubby --update-kernel=ALL --args="usbhid.quirks=0x19f7:0x0094:0x00000400,0x19f7:0x0037:0x00000400"`
+  `sudo grubby --update-kernel=ALL --args="usbhid.quirks=0x19f7:0x0026:0x00000400,0x19f7:0x0030:0x00000400,0x19f7:0x0037:0x00000400,0x19f7:0x004e:0x00000400,0x19f7:0x004f:0x00000400,0x19f7:0x0050:0x00000400,0x19f7:0x0072:0x00000400,0x19f7:0x0073:0x00000400,0x19f7:0x0078:0x00000400,0x19f7:0x0079:0x00000400,0x19f7:0x0092:0x00000400,0x19f7:0x0093:0x00000400,0x19f7:0x0094:0x00000400,0x19f7:0x0095:0x00000400"`
 - GRUB elsewhere: append it to `GRUB_CMDLINE_LINUX` in `/etc/default/grub`, then regenerate the
   configuration (`update-grub` or `grub2-mkconfig`).
 - systemd-boot: append it to `/etc/kernel/cmdline` and reinstall the kernel entries.
@@ -70,6 +72,8 @@ opencaster info [--demo]                    Console and freeze protection status
 ```
 
 `--demo` replaces the console with a simulated one, handy to try the interface without hardware.
+`--demo duo` simulates a RØDECaster Duo instead of a Pro II. The Duo is recognised and handled by the
+same code, but nobody has tried OpenCaster on a real one yet: it is shown as "compatible, untested".
 Shows are saved in `~/.local/share/opencaster/shows` on Linux (`OPENCASTER_SHOWS_DIR` overrides it).
 
 ## Sound files on pads

@@ -189,7 +189,7 @@ fn writes(plan: &Plan, tree: &Node) -> Vec<Change> {
             }
         }
         Plan::Pad { bank, slot } => {
-            controls::press_writes(tree, controls::Button::Pad(bank * pads::PADS_PER_BANK + slot))
+            controls::press_writes(tree, controls::Button::Pad(bank * pads::Grid::of(tree).per_bank() + slot))
         }
         Plan::Bank(bank) => pads::selected_bank_write(tree, *bank).into_iter().collect(),
         Plan::BankStep(step) => {
@@ -257,9 +257,14 @@ fn plan_for(cmd: &Command, snap: &Snapshot, ctx: &Context) -> Result<Option<Plan
             snap.tree()?;
             let strip = resolve_channel(snap, channel)?;
             if !snap.state.strips.get(strip).is_some_and(|s| s.is_virtual) {
+                let strips = &snap.state.strips;
+                let first = strips.iter().position(|s| s.is_virtual).map_or(7, |i| i + 1);
                 return Err(ApiError::new(
                     ErrorCode::NotAllowed,
-                    "only virtual faders (channels 7 to 9) can be moved by a program; the level of a physical channel follows its hardware fader",
+                    format!(
+                        "only virtual faders (channels {first} to {}) can be moved by a program; the level of a physical channel follows its hardware fader",
+                        strips.len().max(first)
+                    ),
                 ));
             }
             if !level.is_finite() || !(0.0..=1.0).contains(level) {
@@ -270,11 +275,12 @@ fn plan_for(cmd: &Command, snap: &Snapshot, ctx: &Context) -> Result<Option<Plan
         Command::PadPress { bank, pad } => {
             let tree = snap.tree()?;
             let bank = bank_index(*bank)?;
-            let slot = match usize::from(*pad) {
-                s @ 1..=pads::PADS_PER_BANK => s - 1,
-                _ => return Err(invalid(format!("pad must be between 1 and {}", pads::PADS_PER_BANK))),
-            };
-            let assigned = pads::pad_index(bank, slot).and_then(|i| pads::find_pad(tree, i)).is_some();
+            let grid = pads::Grid::of(tree);
+            let slot = usize::from(*pad)
+                .checked_sub(1)
+                .filter(|s| *s < grid.per_bank())
+                .ok_or_else(|| invalid(format!("pad must be between 1 and {}", grid.per_bank())))?;
+            let assigned = grid.pad_index(bank, slot).and_then(|i| pads::find_pad(tree, i)).is_some();
             if !assigned {
                 return Err(ApiError::new(
                     ErrorCode::UnknownPad,
@@ -499,9 +505,9 @@ fn param_get(snap: &Snapshot, name: &str) -> Result<Json, ApiError> {
     };
     let pad = |b: u8, p: u8| -> Result<crate::view::PadState, ApiError> {
         let tree = snap.tree()?;
-        let (bank, slot) =
-            (bank_index(b)?, usize::from(p).checked_sub(1).filter(|s| *s < pads::PADS_PER_BANK));
-        let slot = slot.ok_or_else(|| invalid("pad must be between 1 and 8"))?;
+        let per_bank = pads::Grid::of(tree).per_bank();
+        let (bank, slot) = (bank_index(b)?, usize::from(p).checked_sub(1).filter(|s| *s < per_bank));
+        let slot = slot.ok_or_else(|| invalid(format!("pad must be between 1 and {per_bank}")))?;
         let banks = pads::banks(tree);
         let found =
             banks.into_iter().find(|x| x.index == bank).and_then(|x| x.slots.get(slot).cloned().flatten());
@@ -606,7 +612,12 @@ pub fn param_docs() -> Vec<ParamDoc> {
         doc("recorder.state", "text", false, "idle, recording, paused, unavailable or unknown"),
         doc("recorder.elapsed_ms", "integer", false, "Duration of the current recording"),
         doc("pads.bank", "integer", true, "Pad bank shown on the console, 1 to 8"),
-        doc("channel.<n>.label", "text", false, "Label of channel <n>: 1 to 6, V1 to V3"),
+        doc(
+            "channel.<n>.label",
+            "text",
+            false,
+            "Label of channel <n>: 1 to 6, V1 to V3 (a Duo: 1 to 4, V1 to V5)",
+        ),
         doc("channel.<n>.mute", "boolean", true, "Channel output muted"),
         doc("channel.<n>.listen", "boolean", true, "Listen (cue) on a physical channel"),
         doc("channel.<n>.level", "number", true, "Level from 0 to 1; writable on virtual faders only"),

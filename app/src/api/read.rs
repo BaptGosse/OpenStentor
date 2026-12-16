@@ -118,11 +118,12 @@ pub fn state(link: Link, detail: &str, state: &ConsoleState) -> StateInfo {
 
 /// Every assigned pad of every bank.
 pub fn pad_list(tree: &Node) -> Vec<PadInfo> {
+    let grid = pads::Grid::of(tree);
     pads::pads(tree)
         .into_iter()
         .map(|p| PadInfo {
-            bank: p.bank().map_or(0, |b| u8::try_from(b + 1).unwrap_or(u8::MAX)),
-            pad: p.slot().map_or(0, |s| u8::try_from(s + 1).unwrap_or(u8::MAX)),
+            bank: p.bank_in(grid).map_or(0, |b| u8::try_from(b + 1).unwrap_or(u8::MAX)),
+            pad: p.slot_in(grid).map_or(0, |s| u8::try_from(s + 1).unwrap_or(u8::MAX)),
             kind: format!("{:?}", p.kind).to_lowercase(),
             name: p.name,
             active: p.active,

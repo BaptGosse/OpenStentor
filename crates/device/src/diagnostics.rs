@@ -84,6 +84,12 @@ pub struct ConsoleFacts {
     pub port: String,
     pub firmware: Option<String>,
     pub protection: Option<Protection>,
+    /// `vendor:product`, for example `19f7:0095`. Not personal.
+    pub usb_id: String,
+    /// How well the model and mode of this USB id are known; empty for an id not in the table.
+    pub evidence: &'static str,
+    /// USB ids of this model that the running kernel quirk does not cover, when it is incomplete.
+    pub unprotected_ids: Vec<u16>,
 }
 
 impl ConsoleFacts {
@@ -95,6 +101,14 @@ impl ConsoleFacts {
             port: format!("usb {}", console.port),
             firmware: console.firmware.clone(),
             protection,
+            usb_id: format!("{:04x}:{:04x}", crate::discovery::VENDOR_ID, console.product_id),
+            evidence: console.usb_id().map_or("", |k| k.evidence.name()),
+            unprotected_ids: match protection {
+                Some(Protection::Incomplete) => {
+                    crate::safety::missing_ids(&crate::safety::running_quirks(), console.product_id)
+                }
+                _ => Vec::new(),
+            },
         }
     }
 }
@@ -206,10 +220,18 @@ impl Diagnostics {
         match &self.console {
             Some(c) => {
                 line(&mut out, "Console:", &format!("{} ({})", c.name, c.support));
+                line(&mut out, "USB id:", &c.usb_id);
                 line(&mut out, "USB mode:", c.mode);
+                if !c.evidence.is_empty() {
+                    line(&mut out, "Id evidence:", c.evidence);
+                }
                 line(&mut out, "USB port:", &c.port);
                 line(&mut out, "Firmware:", c.firmware.as_deref().unwrap_or("unknown"));
                 line(&mut out, "Protection:", c.protection.map_or("unknown", Protection::code));
+                if !c.unprotected_ids.is_empty() {
+                    let ids: Vec<String> = c.unprotected_ids.iter().map(|id| format!("{id:04x}")).collect();
+                    line(&mut out, "Not covered:", &ids.join(", "));
+                }
             }
             None => line(&mut out, "Console:", "none connected"),
         }
@@ -304,6 +326,22 @@ mod tests {
         ] {
             assert!(text.contains(expected), "{expected}\n{text}");
         }
+    }
+
+    #[test]
+    fn a_duo_report_names_the_duo_and_its_id() {
+        let duo = Console::simulated(0x0095, SERIAL, "8-1.1", PathBuf::from("/dev/hidraw12"));
+        let mut d = sample();
+        d.console = Some(ConsoleFacts::of(&duo, Some(Protection::KernelQuirk)));
+        let text = d.render_with(&Personal::default());
+        assert!(text.contains("RØDECaster Duo (compatible, untested)"), "{text}");
+        let row = |key: &str, value: &str| {
+            text.lines().any(|l| l.starts_with(key) && l.trim_start_matches(key).trim() == value)
+        };
+        assert!(row("USB id:", "19f7:0095"), "{text}");
+        assert!(row("USB mode:", "multitrack"), "{text}");
+        assert!(row("Id evidence:", "confirmed"), "{text}");
+        assert!(!text.contains(SERIAL));
     }
 
     #[test]

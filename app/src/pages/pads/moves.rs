@@ -1,0 +1,284 @@
+//! What dropping something on a pad or a bank means: moving, copying, swapping, or sending sounds.
+
+use std::path::{Path, PathBuf};
+
+use opencaster_device::pads::ops::{self, PadOperation};
+use opencaster_device::pads::{BANKS, Grid, PadType};
+use opencaster_protocol::Node;
+
+/// What was dragged.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Payload {
+    Pad(i32),
+    Sound(PathBuf),
+    /// Every waiting sound.
+    Tray,
+}
+
+impl Payload {
+    pub fn parse(text: &str) -> Option<Payload> {
+        if let Some(rest) = text.strip_prefix("pad:") {
+            return rest.parse().ok().map(Payload::Pad);
+        }
+        if let Some(rest) = text.strip_prefix("sound:") {
+            return (!rest.is_empty()).then(|| Payload::Sound(PathBuf::from(rest)));
+        }
+        (text == "tray:all").then_some(Payload::Tray)
+    }
+
+    pub fn text(&self) -> String {
+        match self {
+            Payload::Pad(i) => format!("pad:{i}"),
+            Payload::Sound(p) => format!("sound:{}", p.display()),
+            Payload::Tray => "tray:all".into(),
+        }
+    }
+
+    /// 1 for a pad, 2 for sounds, 0 otherwise: what the drop targets ask the interface.
+    pub fn code(text: &str) -> i32 {
+        match Payload::parse(text) {
+            Some(Payload::Pad(_)) => 1,
+            Some(Payload::Sound(_) | Payload::Tray) => 2,
+            None => 0,
+        }
+    }
+}
+
+/// What a drop asks the application to do.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Plan {
+    Operation {
+        operation: PadOperation,
+        done: String,
+        undo: String,
+    },
+    /// Sounds for pads, each `(pad, file)`; `from_tray` removes the sent ones from the waiting sounds.
+    Send {
+        sends: Vec<(i32, PathBuf)>,
+        from_tray: bool,
+    },
+}
+
+/// `pad 3 of bank 2`.
+pub fn pad_words(grid: Grid, index: i32) -> String {
+    match grid.slot_of(index) {
+        Some((bank, slot)) => format!("pad {} of bank {}", slot + 1, bank + 1),
+        None => format!("pad {}", i64::from(index) + 1),
+    }
+}
+
+/// `Bank 2 pad 3`, for lists.
+pub fn pad_label(grid: Grid, index: i32) -> String {
+    match grid.slot_of(index) {
+        Some((bank, slot)) => format!("Bank {} pad {}", bank + 1, slot + 1),
+        None => format!("Pad {}", i64::from(index) + 1),
+    }
+}
+
+/// True when the slot holds nothing a drop could destroy.
+pub fn is_free(tree: &Node, index: i32) -> bool {
+    ops::capture(tree, index).is_none_or(|c| c.kind() == PadType::Empty && c.files.is_empty())
+}
+
+/// Free slots of the bank of `from`, from `from` on, in the console's numbering.
+pub fn free_from(tree: &Node, from: i32) -> Vec<i32> {
+    let grid = Grid::of(tree);
+    let Some((bank, slot)) = grid.slot_of(from) else { return Vec::new() };
+    (slot..grid.per_bank()).filter_map(|s| grid.pad_index(bank, s)).filter(|i| is_free(tree, *i)).collect()
+}
+
+pub fn free_in_bank(tree: &Node, bank: usize) -> Vec<i32> {
+    free_from(tree, Grid::of(tree).pad_index(bank, 0).unwrap_or(-1))
+}
+
+fn accepts_sound(tree: &Node, target: i32) -> Result<(), String> {
+    match ops::capture(tree, target).map(|c| c.kind()) {
+        None | Some(PadType::Empty | PadType::Sound) => Ok(()),
+        Some(other) => Err(format!(
+            "{} is not a sound pad ({}). A sound can go on an empty pad or on a sound pad.",
+            capitalise(&pad_words(Grid::of(tree), target)),
+            kind_words(other)
+        )),
+    }
+}
+
+fn kind_words(kind: PadType) -> &'static str {
+    match kind {
+        PadType::Effect => "effects",
+        PadType::Mixer => "mixer",
+        PadType::Trigger => "MIDI trigger",
+        PadType::Video => "sync",
+        PadType::Other(_) => "another type",
+        PadType::Sound | PadType::Empty => "sound",
+    }
+}
+
+fn capitalise(text: &str) -> String {
+    let mut chars = text.chars();
+    chars.next().map(|c| c.to_uppercase().collect::<String>() + chars.as_str()).unwrap_or_default()
+}
+
+fn operation(operation: PadOperation, done: String, undo: &str) -> Plan {
+    Plan::Operation { operation, done, undo: undo.into() }
+}
+
+/// A pad dropped on a pad: moved to an empty one, swapped with a full one, copied with `copy`.
+fn pad_on_pad(tree: &Node, from: i32, to: i32, copy: bool) -> Result<Option<Plan>, String> {
+    if from == to {
+        return Ok(None);
+    }
+    if ops::capture(tree, from).is_none() {
+        return Err(format!("{} has nothing in it.", capitalise(&pad_words(Grid::of(tree), from))));
+    }
+    let (a, b) = (pad_words(Grid::of(tree), from), pad_words(Grid::of(tree), to));
+    Ok(Some(if copy {
+        operation(PadOperation::Copy { from, to }, format!("Copied {a} to {b}"), "Undo copy")
+    } else if is_free(tree, to) {
+        operation(PadOperation::Move { from, to }, format!("Moved {a} to {b}"), "Undo move")
+    } else {
+        operation(PadOperation::Swap { a: from, b: to }, format!("Swapped {a} and {b}"), "Undo swap")
+    }))
+}
+
+/// A pad dropped on a bank: it goes to the first free pad of that bank.
+pub fn pad_on_bank(tree: &Node, from: i32, bank: usize, copy: bool) -> Result<Option<Plan>, String> {
+    if bank >= BANKS {
+        return Err("There is no such bank.".into());
+    }
+    if Grid::of(tree).slot_of(from).is_some_and(|(b, _)| b == bank) && !copy {
+        return Ok(None);
+    }
+    let Some(to) = free_in_bank(tree, bank).first().copied() else {
+        return Err(format!("Bank {} is full. Clear a pad there, or choose another bank.", bank + 1));
+    };
+    pad_on_pad(tree, from, to, copy)
+}
+
+/// What dropping `payload` on pad `target` does.
+pub fn on_pad(
+    tree: &Node,
+    payload: &Payload,
+    target: i32,
+    copy: bool,
+    waiting: &[PathBuf],
+) -> Result<Option<Plan>, String> {
+    match payload {
+        Payload::Pad(from) => pad_on_pad(tree, *from, target, copy),
+        Payload::Sound(path) => {
+            accepts_sound(tree, target)?;
+            Ok(Some(Plan::Send { sends: vec![(target, path.clone())], from_tray: false }))
+        }
+        Payload::Tray => {
+            let free = free_from(tree, target);
+            if free.is_empty() {
+                return Err(format!(
+                    "There is no free pad from {} to the end of its bank. Drop on an empty pad.",
+                    pad_words(Grid::of(tree), target)
+                ));
+            }
+            let sends: Vec<(i32, PathBuf)> = free.into_iter().zip(waiting.iter().cloned()).collect();
+            if sends.is_empty() {
+                return Err("There are no waiting sounds.".into());
+            }
+            Ok(Some(Plan::Send { sends, from_tray: true }))
+        }
+    }
+}
+
+/// The waiting sounds sent to the free pads of `bank`, in order.
+pub fn tray_to_bank(tree: &Node, bank: usize, waiting: &[PathBuf]) -> Result<Plan, String> {
+    let free = free_in_bank(tree, bank);
+    if free.is_empty() {
+        return Err(format!("Bank {} is full. Choose another bank.", bank + 1));
+    }
+    let sends: Vec<(i32, PathBuf)> = free.into_iter().zip(waiting.iter().cloned()).collect();
+    if sends.is_empty() {
+        return Err("There are no waiting sounds.".into());
+    }
+    Ok(Plan::Send { sends, from_tray: true })
+}
+
+pub fn file_name(path: &Path) -> String {
+    path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use opencaster_device::SimulatedConsole;
+
+    fn tree() -> Node {
+        SimulatedConsole::realistic().tree.expect("tree")
+    }
+
+    fn filled(tree: &Node) -> Vec<i32> {
+        (0..64).filter(|i| !is_free(tree, *i)).collect()
+    }
+
+    #[test]
+    fn payloads_survive_their_text() {
+        for p in [Payload::Pad(12), Payload::Sound("/music/a b.wav".into()), Payload::Tray] {
+            assert_eq!(Payload::parse(&p.text()), Some(p));
+        }
+        assert_eq!(Payload::parse("pad:x"), None);
+        assert_eq!(Payload::code("pad:3"), 1);
+        assert_eq!(Payload::code("sound:/a.wav"), 2);
+        assert_eq!(Payload::code("hello"), 0);
+    }
+
+    #[test]
+    fn a_pad_moves_to_an_empty_slot_and_swaps_with_a_full_one() {
+        let t = tree();
+        let full = filled(&t);
+        let from = full[0];
+        let free = (0..64).find(|i| is_free(&t, *i)).expect("a free slot");
+        let moved = on_pad(&t, &Payload::Pad(from), free, false, &[]).expect("plan").expect("some");
+        assert!(matches!(moved, Plan::Operation { operation: PadOperation::Move { .. }, .. }));
+        let other = full[1];
+        let swapped = on_pad(&t, &Payload::Pad(from), other, false, &[]).expect("plan").expect("some");
+        assert!(matches!(swapped, Plan::Operation { operation: PadOperation::Swap { .. }, .. }));
+        let copied = on_pad(&t, &Payload::Pad(from), other, true, &[]).expect("plan").expect("some");
+        assert!(matches!(copied, Plan::Operation { operation: PadOperation::Copy { .. }, .. }));
+        assert_eq!(on_pad(&t, &Payload::Pad(from), from, false, &[]), Ok(None));
+    }
+
+    #[test]
+    fn sounds_only_go_on_sound_pads_and_empty_ones() {
+        let t = tree();
+        let effect = opencaster_device::pads::pads(&t)
+            .into_iter()
+            .find(|p| p.kind == PadType::Effect)
+            .expect("an effects pad")
+            .index;
+        let err = on_pad(&t, &Payload::Sound("/a.wav".into()), effect, false, &[]).expect_err("refused");
+        assert!(err.contains("effects"), "{err}");
+        let free = (0..64).find(|i| is_free(&t, *i)).expect("free");
+        assert!(matches!(
+            on_pad(&t, &Payload::Sound("/a.wav".into()), free, false, &[]),
+            Ok(Some(Plan::Send { .. }))
+        ));
+    }
+
+    #[test]
+    fn the_tray_fills_the_free_pads_that_follow() {
+        let t = tree();
+        let waiting: Vec<PathBuf> = (0..20).map(|i| PathBuf::from(format!("/s/{i}.wav"))).collect();
+        let Ok(Some(Plan::Send { sends, from_tray })) = on_pad(&t, &Payload::Tray, 0, false, &waiting) else {
+            panic!("a plan");
+        };
+        assert!(from_tray && sends.len() <= 8);
+        assert!(sends.windows(2).all(|w| w[0].0 < w[1].0));
+        assert!(sends.iter().all(|(i, _)| is_free(&t, *i)));
+    }
+
+    #[test]
+    fn a_full_bank_refuses_with_a_remedy() {
+        let t = tree();
+        let full_bank = (0..BANKS).find(|b| free_in_bank(&t, *b).is_empty());
+        if let Some(bank) = full_bank {
+            let err = pad_on_bank(&t, 63, bank, false).expect_err("full");
+            assert!(err.contains("full"));
+        }
+        assert!(pad_on_bank(&t, 0, 9, false).is_err());
+    }
+}

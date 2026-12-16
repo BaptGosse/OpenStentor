@@ -1,0 +1,386 @@
+import { Theme, Ui, Button, ButtonKind, Icons, Checkbox, Segmented, Page, PageHeader, ScrollArea, Section, Field, Label, Legend, Note, Heading, Lamp, ProgressBar } from "../../components.slint";
+import { ShowRestore, RestoreStage, RestoreStageState } from "state.slint";
+
+global Words {
+    public pure function stage(stage: int) -> string {
+        return stage == 0 ? @tr("Sources and pads of the board")
+            : stage == 1 ? @tr("Inputs")
+            : stage == 2 ? @tr("Processing")
+            : stage == 3 ? @tr("Mixes and outputs")
+            : stage == 4 ? @tr("Pad settings")
+            : @tr("Screen and buttons");
+    }
+
+    public pure function category(category: int) -> string {
+        return category == 0 ? @tr("Channels")
+            : category == 1 ? @tr("Processing")
+            : category == 2 ? @tr("Mixes and outputs")
+            : category == 3 ? @tr("Pads")
+            : category == 4 ? @tr("Screen and buttons")
+            : @tr("Other settings");
+    }
+}
+
+component Line inherits Text {
+    color: Theme.legend;
+    font-size: Theme.text-body;
+    wrap: word-wrap;
+}
+
+component StageRow inherits HorizontalLayout {
+    in property <RestoreStage> entry;
+    property <bool> caution: root.entry.state == RestoreStageState.differs || root.entry.state == RestoreStageState.stopped;
+    height: 30px;
+    spacing: Theme.s3;
+    accessible-role: list-item;
+    accessible-label: name.text;
+    accessible-description: state.text;
+    name := Lamp {
+        width: 240px;
+        text: Words.stage(root.entry.stage);
+        lit: root.entry.state != RestoreStageState.waiting;
+        lamp: root.caution ? Theme.orange : root.entry.state == RestoreStageState.done ? Theme.green : Theme.legend;
+        lettering: root.entry.state == RestoreStageState.waiting ? Theme.legend-soft : Theme.legend;
+    }
+
+    state := Label {
+        horizontal-stretch: 1;
+        color: root.caution ? Theme.orange : Theme.legend-soft;
+        text: root.entry.state == RestoreStageState.waiting ? (ShowRestore.finished ? @tr("Not started") : @tr("Waiting"))
+            : root.entry.state == RestoreStageState.writing ? (ShowRestore.paused ? @tr("Paused") : @tr("Writing"))
+            : root.entry.state == RestoreStageState.checking ? @tr("Checking on the console")
+            : root.entry.state == RestoreStageState.done ? @tr("Done and checked")
+            : root.entry.state == RestoreStageState.differs ? @tr("{n} change was not taken" | "{n} changes were not taken" % root.entry.differing)
+            : @tr("Stopped here, partly written");
+    }
+}
+
+component Lines inherits Section {
+    in property <[string]> lines;
+    content-spacing: 2px;
+    for line in root.lines: Line {
+        text: line;
+    }
+}
+
+component Agreement inherits Section {
+    title: @tr("Needs your agreement");
+    content-spacing: Theme.s4;
+    Note {
+        text: @tr("Left as it is unless you tick it.");
+    }
+
+    for risk in ShowRestore.risks: VerticalLayout {
+        spacing: 2px;
+        Checkbox {
+            text: risk.title;
+            checked: risk.allowed;
+            toggled(on) => {
+                ShowRestore.allow(risk.kind, on);
+            }
+        }
+
+        VerticalLayout {
+            padding-left: 28px;
+            spacing: 2px;
+            Note {
+                text: risk.reason;
+                color: Theme.orange;
+            }
+
+            for line in risk.lines: Line {
+                text: line;
+            }
+        }
+    }
+}
+
+component Changes inherits VerticalLayout {
+    property <length> name-width: 190px;
+    spacing: Theme.s4;
+    for category in ShowRestore.categories: Section {
+        title: Words.category(category.category);
+        content-spacing: Theme.s1;
+        if ShowRestore.can-apply && category.items.length > 1: Checkbox {
+            text: @tr("All");
+            label: @tr("All of {}", Words.category(category.category));
+            checked: category.chosen;
+            toggled(on) => {
+                ShowRestore.choose-category(category.category, on);
+            }
+        }
+        for item in category.items: HorizontalLayout {
+            spacing: Theme.s3;
+            VerticalLayout {
+                alignment: start;
+                width: root.name-width;
+                if ShowRestore.can-apply: Checkbox {
+                    text: item.title;
+                    checked: item.chosen;
+                    toggled(on) => {
+                        ShowRestore.choose(item.id, on);
+                    }
+                }
+                if !ShowRestore.can-apply: Label {
+                    height: Theme.control;
+                    text: item.title;
+                    font-weight: Theme.bold;
+                    overflow: elide;
+                }
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: start;
+                padding-top: 8px;
+                padding-bottom: 6px;
+                spacing: 2px;
+                for line in item.lines: Line {
+                    text: line;
+                    color: item.chosen ? Theme.legend : Theme.legend-off;
+                }
+                if item.held > 0: Line {
+                    text: @tr("{n} change above needs your agreement" | "{n} changes above need your agreement" % item.held);
+                    color: Theme.legend-soft;
+                }
+            }
+        }
+    }
+}
+
+component Preview inherits ScrollArea {
+    property <bool> open: ShowRestore.details || !ShowRestore.can-apply;
+    spacing: Theme.s4;
+    limit: Theme.content-width;
+    if ShowRestore.error != "": Heading {
+        text: ShowRestore.error;
+        color: Theme.red-text;
+        wrap: word-wrap;
+    }
+    if ShowRestore.error == "": VerticalLayout {
+        spacing: Theme.s2;
+        Heading {
+            text: ShowRestore.summary;
+            wrap: word-wrap;
+        }
+
+        if ShowRestore.aside != "": Note {
+            text: ShowRestore.aside;
+        }
+        if ShowRestore.show-firmware != ShowRestore.console-firmware && ShowRestore.show-firmware != "" && ShowRestore.console-firmware != "": Note {
+            text: ShowRestore.with-console
+                ? @tr("The show was saved with firmware {} and the console runs {}. What one of them does not know is left as it is.", ShowRestore.show-firmware, ShowRestore.console-firmware)
+                : @tr("They were saved with different firmware: {} and {}.", ShowRestore.show-firmware, ShowRestore.console-firmware);
+            color: Theme.orange;
+        }
+        if ShowRestore.can-apply && (ShowRestore.categories.length > 0 || ShowRestore.faders.length > 0 || ShowRestore.not-restorable.length > 0): HorizontalLayout {
+            alignment: start;
+            padding-top: Theme.s2;
+            Button {
+                text: ShowRestore.details ? @tr("Hide the changes") : @tr("See the changes");
+                icon: ShowRestore.details ? Icons.up : Icons.down;
+                clicked => {
+                    ShowRestore.details = !ShowRestore.details;
+                }
+            }
+        }
+    }
+    if ShowRestore.can-apply && ShowRestore.risks.length > 0: Agreement { }
+    if root.open && ShowRestore.categories.length > 0: Changes { }
+    if root.open && ShowRestore.faders.length > 0: Lines {
+        title: ShowRestore.can-apply ? @tr("Faders to move by hand") : @tr("Faders");
+        lines: ShowRestore.faders;
+    }
+    if root.open && ShowRestore.error == "" && (ShowRestore.can-apply || ShowRestore.not-restorable.length > 0): Section {
+        title: ShowRestore.can-apply ? @tr("Left as it is") : @tr("Also different");
+        content-spacing: 2px;
+        for item in ShowRestore.not-restorable: Line {
+            text: @tr("{}: {}", item.what, item.reason);
+        }
+        if ShowRestore.can-apply: Line {
+            text: ShowRestore.redacted > 0
+                ? @tr("Network settings and passwords: they are not in the show")
+                : @tr("Network settings and passwords: a restore never writes them");
+            color: Theme.legend-soft;
+        }
+    }
+    if Ui.advanced && ShowRestore.unknown.length > 0: Section {
+        title: @tr("Not understood yet");
+        content-spacing: 2px;
+        Note {
+            text: @tr("These differ, but what they do is not known, so they are never written.");
+        }
+
+        for name in ShowRestore.unknown: Line {
+            text: name;
+            color: Theme.legend-soft;
+        }
+    }
+    if Ui.advanced && ShowRestore.can-apply && ShowRestore.error == "": Section {
+        title: @tr("Pace");
+        HorizontalLayout {
+            spacing: Theme.s3;
+            alignment: start;
+            Segmented {
+                label: @tr("Pace of the restore");
+                options: [@tr("Normal"), @tr("Slow")];
+                current: ShowRestore.slow ? 1 : 0;
+                selected(i) => {
+                    ShowRestore.slow = i == 1;
+                }
+            }
+
+            Label {
+                text: ShowRestore.slow ? @tr("One change every 60 ms") : @tr("One change every 15 ms");
+                color: Theme.legend-soft;
+            }
+        }
+    }
+}
+
+component Running inherits ScrollArea {
+    spacing: Theme.s4;
+    limit: 680px;
+    Heading {
+        text: ShowRestore.cancelling ? @tr("Stopping…")
+            : ShowRestore.paused ? @tr("Paused. The console keeps what was already written.")
+            : ShowRestore.phase <= 1 ? @tr("Reading the console…")
+            : ShowRestore.phase == 2 ? @tr("Saving the console as it is now, for the undo…")
+            : ShowRestore.phase == 4 ? @tr("Checking on the console…")
+            : @tr("Writing to the console…");
+        wrap: word-wrap;
+    }
+
+    ProgressBar {
+        value: ShowRestore.progress;
+        indeterminate: ShowRestore.phase < 3 && !ShowRestore.paused;
+        label: @tr("Restoring");
+    }
+
+    Note {
+        text: ShowRestore.planned > 0 ? @tr("{} of {} messages sent. You can still mute channels; everything else waits.", ShowRestore.written, ShowRestore.planned) : @tr("Nothing is written yet.");
+    }
+
+    VerticalLayout {
+        for row in ShowRestore.stages: StageRow {
+            entry: row;
+        }
+    }
+}
+
+component Result inherits ScrollArea {
+    spacing: Theme.s4;
+    limit: Theme.content-width;
+    VerticalLayout {
+        spacing: Theme.s2;
+        Heading {
+            text: ShowRestore.outcome;
+            color: ShowRestore.outcome-good ? Theme.green : Theme.orange;
+            wrap: word-wrap;
+        }
+
+        if ShowRestore.standing != "": Note {
+            text: ShowRestore.standing;
+            color: Theme.legend;
+        }
+    }
+
+    if (ShowRestore.stopped || Ui.advanced) && ShowRestore.stages.length > 0: Section {
+        title: @tr("Where it stands");
+        content-spacing: 0px;
+        for row in ShowRestore.stages: StageRow {
+            entry: row;
+        }
+    }
+    if ShowRestore.not-applied.length > 0: Lines {
+        title: @tr("Still different");
+        lines: ShowRestore.not-applied;
+    }
+    if ShowRestore.by-hand.length > 0: Lines {
+        title: @tr("Faders to move by hand");
+        lines: ShowRestore.by-hand;
+    }
+    if ShowRestore.not-allowed.length > 0: Lines {
+        title: @tr("Not changed, as you chose");
+        lines: ShowRestore.not-allowed;
+    }
+    if ShowRestore.not-restorable.length > 0: Section {
+        title: @tr("Left as it is");
+        content-spacing: 2px;
+        for item in ShowRestore.not-restorable: Line {
+            text: @tr("{}: {}", item.what, item.reason);
+        }
+    }
+    if Ui.advanced && ShowRestore.unknown.length > 0: Lines {
+        title: @tr("Not understood yet");
+        lines: ShowRestore.unknown;
+    }
+}
+
+export component RestoreView inherits Page {
+    PageHeader {
+        title: ShowRestore.undoing && (ShowRestore.pending || ShowRestore.finished) ? @tr("Undo the restore of {}", ShowRestore.show-name)
+            : ShowRestore.show-name == "" ? @tr("Show")
+            : ShowRestore.can-apply || ShowRestore.pending || ShowRestore.finished ? @tr("Restore {}", ShowRestore.show-name)
+            : ShowRestore.with-console ? @tr("What changed since {}", ShowRestore.show-name)
+            : @tr("From {} to {}", ShowRestore.show-name, ShowRestore.other-name);
+        if ShowRestore.pending: Button {
+            text: ShowRestore.paused ? @tr("Resume") : @tr("Pause");
+            icon: ShowRestore.paused ? Icons.play : Icons.pause;
+            enabled: !ShowRestore.cancelling;
+            clicked => {
+                ShowRestore.pause(!ShowRestore.paused);
+            }
+        }
+        if ShowRestore.pending: Button {
+            text: @tr("Cancel");
+            label: @tr("Cancel the restore");
+            enabled: !ShowRestore.cancelling;
+            clicked => {
+                ShowRestore.cancel();
+            }
+        }
+        if ShowRestore.finished && ShowRestore.can-undo: Button {
+            text: ShowRestore.stopped ? @tr("Go back to how it was…") : @tr("Undo…");
+            label: @tr("Undo the restore");
+            icon: Icons.undo;
+            kind: ShowRestore.outcome-good ? ButtonKind.normal : ButtonKind.main;
+            enabled: Ui.live;
+            tip: Ui.live ? "" : @tr("Connect the console first");
+            clicked => {
+                ShowRestore.ask-undo = true;
+            }
+        }
+        if !ShowRestore.pending && !ShowRestore.finished && ShowRestore.can-apply && ShowRestore.error == "": Button {
+            text: ShowRestore.change-count == 0 ? @tr("Nothing to restore") : @tr("Restore {n} change" | "Restore {n} changes" % ShowRestore.change-count);
+            kind: ButtonKind.main;
+            enabled: Ui.live && ShowRestore.change-count > 0;
+            clicked => {
+                ShowRestore.confirm(ShowRestore.path);
+            }
+        }
+        if !ShowRestore.pending && !ShowRestore.finished && !ShowRestore.can-apply && ShowRestore.with-console && ShowRestore.error == "": Button {
+            text: @tr("Restore…");
+            label: @tr("Restore this show");
+            enabled: Ui.live;
+            clicked => {
+                ShowRestore.compare(ShowRestore.path, true);
+            }
+        }
+        if !ShowRestore.pending: Button {
+            text: ShowRestore.finished ? @tr("Done") : @tr("Close");
+            label: @tr("Close");
+            clicked => {
+                ShowRestore.close();
+            }
+        }
+
+        Rectangle {
+            width: Theme.s4;
+        }
+    }
+
+    if ShowRestore.pending: Running { }
+    if !ShowRestore.pending && ShowRestore.finished: Result { }
+    if !ShowRestore.pending && !ShowRestore.finished: Preview { }
+}

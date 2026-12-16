@@ -1,7 +1,7 @@
 //! Smart pads: the `SOUNDPADS/PAD` nodes, their banks and the writes that edit them.
 //!
 //! The console keeps one `PAD` child per configured pad, in creation order. `padIdx` is the
-//! global position (bank `padIdx / 8`, slot `padIdx % 8`); the child index in `SOUNDPADS` is
+//! global position (bank `padIdx / n`, slot `padIdx % n` with `n` pads per bank: 8 on a Pro II, 6 on a Duo, see [`Grid`]); the child index in `SOUNDPADS` is
 //! unrelated to it. Each pad may also have an `EFFECTS_PARAMETERS` node under `PADEFFECTS`,
 //! matched by `effectsIdx`. Sequences follow recorded exchanges (firmware 1.7.7).
 
@@ -13,8 +13,80 @@ pub mod ops;
 pub mod options;
 
 pub const BANKS: usize = 8;
+/// Pads per bank of the largest console (the Pro II). A Duo has 6: use [`Grid`] or
+/// `Layout::pads_per_bank` for the connected console, and this only as an upper bound.
 pub const PADS_PER_BANK: usize = 8;
+/// Pads of the largest console (the Pro II); see [`PADS_PER_BANK`].
 pub const PAD_COUNT: usize = BANKS * PADS_PER_BANK;
+
+/// How `padIdx` is cut into banks on the connected console: `padIdx = bank * per_bank + slot`,
+/// with the slots numbered column by column on both models. The last bank holds the factory
+/// video pads. The free functions [`slot_of`] and [`pad_index`] are the Pro II's grid.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Grid {
+    per_bank: usize,
+}
+
+impl Grid {
+    pub const PRO_II: Grid = Grid { per_bank: 8 };
+    pub const DUO: Grid = Grid { per_bank: 6 };
+
+    /// A grid of `per_bank` pads per bank, at least 1 and at most [`PADS_PER_BANK`].
+    pub fn new(per_bank: usize) -> Grid {
+        Grid { per_bank: per_bank.clamp(1, PADS_PER_BANK) }
+    }
+
+    /// The grid of the console whose state is `tree`; the Pro II's when the model is not known.
+    pub fn of(tree: &Node) -> Grid {
+        use crate::codes::Coded;
+        let model = tree
+            .children_named("SYSTEM")
+            .next()
+            .and_then(|(_, system)| <crate::layout::Model as Coded>::read(system, "boardType"));
+        model.map_or(Grid::PRO_II, |m| Grid::new(m.pads_per_bank()))
+    }
+
+    pub fn per_bank(self) -> usize {
+        self.per_bank
+    }
+
+    /// Pads of the console, video pads included.
+    pub fn count(self) -> usize {
+        BANKS * self.per_bank
+    }
+
+    /// `(bank, slot)` of a global pad index.
+    pub fn slot_of(self, pad_index: i32) -> Option<(usize, usize)> {
+        let i = usize::try_from(pad_index).ok().filter(|i| *i < self.count())?;
+        Some((i / self.per_bank, i % self.per_bank))
+    }
+
+    pub fn pad_index(self, bank: usize, slot: usize) -> Option<i32> {
+        (bank < BANKS && slot < self.per_bank).then(|| (bank * self.per_bank + slot) as i32)
+    }
+
+    /// Whether `pad_index` is a pad of this console.
+    pub fn contains(self, pad_index: i32) -> bool {
+        self.slot_of(pad_index).is_some()
+    }
+
+    /// Slots in the order a screen draws them row by row, for a bank shown in `columns` columns.
+    /// The numbering is column-major on both models: a slot grows down a column first, so with two
+    /// columns a Pro II reads `0, 4, 1, 5, 2, 6, 3, 7` and a Duo `0, 3, 1, 4, 2, 5`.
+    pub fn display_slots(self, columns: usize) -> Vec<usize> {
+        let columns = columns.clamp(1, self.per_bank);
+        let rows = self.per_bank.div_ceil(columns);
+        (0..rows)
+            .flat_map(|r| (0..columns).map(move |c| c * rows + r))
+            .filter(|s| *s < self.per_bank)
+            .collect()
+    }
+
+    /// Global indices of the pads of `bank`, in slot order; empty for a bank that does not exist.
+    pub fn bank_indices(self, bank: usize) -> Vec<i32> {
+        (0..self.per_bank).filter_map(|slot| self.pad_index(bank, slot)).collect()
+    }
+}
 /// Number of entries in the console's pad colour palette.
 pub const PALETTE_SIZE: i32 = 12;
 /// `padColourIndex` of pads drawn without a palette colour (video sync pads).
@@ -217,6 +289,15 @@ impl Pad {
         slot_of(self.index).map(|(_, slot)| slot)
     }
 
+    /// Bank of this pad on the console whose pads are numbered by `grid`.
+    pub fn bank_in(&self, grid: Grid) -> Option<usize> {
+        grid.slot_of(self.index).map(|(bank, _)| bank)
+    }
+
+    pub fn slot_in(&self, grid: Grid) -> Option<usize> {
+        grid.slot_of(self.index).map(|(_, slot)| slot)
+    }
+
     pub fn colour(&self) -> PadColour {
         PadColour::from_raw(self.colour)
     }
@@ -246,14 +327,14 @@ pub fn referenced_paths(tree: &Node) -> BTreeSet<String> {
         .collect()
 }
 
-/// `(bank, slot)` of a global pad index.
+/// `(bank, slot)` of a global pad index on a Pro II; see [`Grid::slot_of`] for the other models.
 pub fn slot_of(pad_index: i32) -> Option<(usize, usize)> {
-    let i = usize::try_from(pad_index).ok().filter(|i| *i < PAD_COUNT)?;
-    Some((i / PADS_PER_BANK, i % PADS_PER_BANK))
+    Grid::PRO_II.slot_of(pad_index)
 }
 
+/// Global pad index on a Pro II; see [`Grid::pad_index`] for the other models.
 pub fn pad_index(bank: usize, slot: usize) -> Option<i32> {
-    (bank < BANKS && slot < PADS_PER_BANK).then(|| (bank * PADS_PER_BANK + slot) as i32)
+    Grid::PRO_II.pad_index(bank, slot)
 }
 
 /// Directory holding the audio file of a pad (`pads/1` for pad 0).
@@ -369,21 +450,27 @@ pub fn find_pad(tree: &Node, pad_index: i32) -> Option<Pad> {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Bank {
     pub index: usize,
-    pub slots: [Option<Pad>; PADS_PER_BANK],
+    /// One entry per slot of the console: 8 on a Pro II, 6 on a Duo.
+    pub slots: Vec<Option<Pad>>,
 }
 
-/// The eight banks of the tree.
+/// The eight banks of the tree, each with the slots of the connected console.
 pub fn banks(tree: &Node) -> Vec<Bank> {
-    group_by_bank(pads(tree))
+    group_by_grid(Grid::of(tree), pads(tree))
+}
+
+/// [`group_by_grid`] on a Pro II's grid.
+pub fn group_by_bank(pads: Vec<Pad>) -> Vec<Bank> {
+    group_by_grid(Grid::PRO_II, pads)
 }
 
 /// Places pads in their bank and slot; out-of-range indices are dropped and, when two pads
 /// share an index, the first one wins.
-pub fn group_by_bank(pads: Vec<Pad>) -> Vec<Bank> {
+pub fn group_by_grid(grid: Grid, pads: Vec<Pad>) -> Vec<Bank> {
     let mut banks: Vec<Bank> =
-        (0..BANKS).map(|index| Bank { index, slots: std::array::from_fn(|_| None) }).collect();
+        (0..BANKS).map(|index| Bank { index, slots: vec![None; grid.per_bank()] }).collect();
     for pad in pads {
-        let Some((bank, slot)) = slot_of(pad.index) else { continue };
+        let Some((bank, slot)) = grid.slot_of(pad.index) else { continue };
         let cell = &mut banks[bank].slots[slot];
         if cell.is_none() {
             *cell = Some(pad);
@@ -701,7 +788,7 @@ fn pad_position<'a>(tree: &'a Node, pad: &'a Pad) -> Option<(&'a [usize], usize,
 /// properties, the pad's `EFFECTS_PARAMETERS` when missing, then type, name and colour.
 /// `None` if `SOUNDPADS` is missing, the index is out of range or already used.
 pub fn create_pad_writes(tree: &Node, pad: &NewPad) -> Option<Vec<Change>> {
-    slot_of(pad.index)?;
+    Grid::of(tree).slot_of(pad.index)?;
     if find_pad(tree, pad.index).is_some() {
         return None;
     }
@@ -780,6 +867,23 @@ mod tests {
         assert_eq!(pad_index(7, 7), Some(63));
         assert_eq!(pad_index(8, 0), None);
         assert_eq!(pad_index(0, 8), None);
+        assert_eq!(Grid::DUO.slot_of(0), Some((0, 0)));
+        assert_eq!(Grid::DUO.slot_of(6), Some((1, 0)));
+        assert_eq!(Grid::DUO.slot_of(47), Some((7, 5)));
+        assert_eq!(Grid::DUO.slot_of(48), None);
+        assert_eq!(Grid::DUO.pad_index(7, 5), Some(47));
+        assert_eq!(Grid::DUO.pad_index(0, 6), None);
+        assert_eq!(Grid::DUO.pad_index(8, 0), None);
+        assert_eq!(Grid::DUO.count(), 48);
+        assert_eq!(Grid::DUO.bank_indices(1), vec![6, 7, 8, 9, 10, 11]);
+        assert!(Grid::DUO.bank_indices(8).is_empty());
+        assert_eq!(Grid::PRO_II.display_slots(2), vec![0, 4, 1, 5, 2, 6, 3, 7]);
+        assert_eq!(Grid::DUO.display_slots(2), vec![0, 3, 1, 4, 2, 5]);
+        assert_eq!(Grid::PRO_II.display_slots(4), vec![0, 2, 4, 6, 1, 3, 5, 7]);
+        assert_eq!(Grid::DUO.display_slots(3), vec![0, 2, 4, 1, 3, 5]);
+        assert_eq!(Grid::DUO.display_slots(0), vec![0, 1, 2, 3, 4, 5]);
+        assert_eq!(Grid::new(0).per_bank(), 1);
+        assert_eq!(Grid::new(20).per_bank(), PADS_PER_BANK);
         assert_eq!(storage_dir(0), "/Application/emmc-data/pads/1");
         assert_eq!(storage_file_path(4, "a.wav"), "/Application/emmc-data/pads/5/a.wav");
     }

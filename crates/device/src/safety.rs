@@ -12,8 +12,13 @@ use std::path::Path;
 
 use crate::remedy::{Problem, Remedy, Step};
 
-/// Kernel parameter that enables the quirk for the multitrack (0x0094) and stereo (0x0037) modes.
-pub const KERNEL_PARAMETER: &str = "usbhid.quirks=0x19f7:0x0094:0x00000400,0x19f7:0x0037:0x00000400";
+/// Kernel parameter that enables the quirk for every known USB id of the Pro II and the Duo, in
+/// every USB mode (a mode change gives the console another id). Equal to
+/// `kernel_parameter(&known_product_ids())`.
+pub const KERNEL_PARAMETER: &str = "usbhid.quirks=0x19f7:0x0026:0x00000400,0x19f7:0x0030:0x00000400,\
+0x19f7:0x0037:0x00000400,0x19f7:0x004e:0x00000400,0x19f7:0x004f:0x00000400,0x19f7:0x0050:0x00000400,\
+0x19f7:0x0072:0x00000400,0x19f7:0x0073:0x00000400,0x19f7:0x0078:0x00000400,0x19f7:0x0079:0x00000400,\
+0x19f7:0x0092:0x00000400,0x19f7:0x0093:0x00000400,0x19f7:0x0094:0x00000400,0x19f7:0x0095:0x00000400";
 
 /// `HID_QUIRK_ALWAYS_POLL`.
 const ALWAYS_POLL: u32 = 0x400;
@@ -23,6 +28,9 @@ const VENDOR: u16 = 0x19f7;
 pub enum Protection {
     /// The always-poll quirk is active: closing the device is always safe.
     KernelQuirk,
+    /// The quirk covers the current USB id but not every id of this model: the console is safe
+    /// now and will not be after a USB mode change.
+    Incomplete,
     /// Another process keeps the device open, so it stays drained when we close it.
     SharedReader,
     /// The operating system keeps polling the console whether or not a program has it open.
@@ -40,6 +48,7 @@ impl Protection {
     pub fn code(self) -> &'static str {
         match self {
             Protection::KernelQuirk => "kernel-quirk",
+            Protection::Incomplete => "incomplete",
             Protection::SharedReader => "shared-reader",
             Protection::SystemDrains => "system-drains",
             Protection::Unprotected => "missing",
@@ -74,12 +83,34 @@ pub fn quirk_listed(quirks: &str, product_id: u16) -> bool {
     })
 }
 
+/// USB ids of the model of `product_id`, in every USB mode, that the quirk list does not cover.
+/// An id nobody knows has no sibling: it is its own model.
+pub fn missing_ids(quirks: &str, product_id: u16) -> Vec<u16> {
+    crate::discovery::protection_ids(product_id).into_iter().filter(|id| !quirk_listed(quirks, *id)).collect()
+}
+
+/// The `usbhid` quirk list the running kernel uses; empty when it cannot be read.
+pub fn running_quirks() -> String {
+    #[cfg(target_os = "linux")]
+    {
+        std::fs::read_to_string("/sys/module/usbhid/parameters/quirks").unwrap_or_default()
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        String::new()
+    }
+}
+
 /// Protection of the console behind `hid` on Linux, from its product id.
 #[cfg(target_os = "linux")]
 pub fn check_device(product_id: u16, hid: &Path) -> Protection {
-    let quirks = std::fs::read_to_string("/sys/module/usbhid/parameters/quirks").unwrap_or_default();
+    let quirks = running_quirks();
     if quirk_listed(&quirks, product_id) {
-        Protection::KernelQuirk
+        if missing_ids(&quirks, product_id).is_empty() {
+            Protection::KernelQuirk
+        } else {
+            Protection::Incomplete
+        }
     } else if !holders(hid).is_empty() {
         Protection::SharedReader
     } else {
@@ -303,6 +334,31 @@ pub fn freeze_remedy(env: &BootEnv, product_ids: &[u16]) -> Remedy {
     }
 }
 
+/// The steps that complete an existing protection that covers only some USB ids of the model.
+/// `missing` are the ids the running quirk list lacks. Nothing is run.
+///
+/// `opencaster-protect` merges with the entries already there; the other commands set the whole
+/// parameter, which `grubby` replaces in place (assumed for every other loader: check the result).
+pub fn completion_remedy(env: &BootEnv, product_id: u16, missing: &[u16]) -> Remedy {
+    let ids = crate::discovery::protection_ids(product_id);
+    let mut remedy = freeze_remedy(env, &ids);
+    let list = missing.iter().map(|id| format!("{VENDOR:04x}:{id:04x}")).collect::<Vec<_>>().join(", ");
+    remedy.title = "Complete the protection of the console against freezing".into();
+    remedy.steps.insert(
+        0,
+        Step::text(format!(
+            "The kernel protects the current USB mode only. After a USB mode change the console would \
+             freeze again; ids not covered: {list}. Replace the whole usbhid.quirks parameter, or use the \
+             next command, which keeps your other entries."
+        )),
+    );
+    remedy.steps.insert(
+        1,
+        Step::run("Complete it with the helper shipped with OpenCaster.", "sudo opencaster-protect apply"),
+    );
+    remedy
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -311,7 +367,8 @@ mod tests {
 
     #[test]
     fn the_parameter_matches_the_constant() {
-        assert_eq!(kernel_parameter(&IDS), KERNEL_PARAMETER);
+        assert_eq!(kernel_parameter(&crate::discovery::known_product_ids()), KERNEL_PARAMETER);
+        assert_eq!(kernel_parameter(&IDS), "usbhid.quirks=0x19f7:0x0094:0x00000400,0x19f7:0x0037:0x00000400");
         assert_eq!(kernel_parameter(&[0x0abc]), "usbhid.quirks=0x19f7:0x0abc:0x00000400");
     }
 
@@ -349,7 +406,10 @@ mod tests {
     #[test]
     fn each_boot_loader_gets_its_command() {
         let first = |env: &BootEnv| freeze_remedy(env, &IDS).commands()[0].to_string();
-        assert_eq!(first(&fedora()), format!("sudo grubby --update-kernel=ALL --args='{KERNEL_PARAMETER}'"));
+        assert_eq!(
+            first(&fedora()),
+            format!("sudo grubby --update-kernel=ALL --args='{}'", kernel_parameter(&IDS))
+        );
         assert!(first(&BootEnv { ostree: true, ..BootEnv::default() }).starts_with("sudo rpm-ostree kargs"));
         let grub = BootEnv { update_grub: true, grub_defaults: true, ..BootEnv::default() };
         let remedy = freeze_remedy(&grub, &IDS);
@@ -370,7 +430,7 @@ mod tests {
     fn unknown_systems_get_instructions_without_a_command() {
         let remedy = freeze_remedy(&BootEnv::default(), &IDS);
         assert!(remedy.commands().is_empty());
-        assert!(remedy.steps[0].text.contains(KERNEL_PARAMETER));
+        assert!(remedy.steps[0].text.contains(&kernel_parameter(&IDS)));
         assert_eq!(remedy.problem, Problem::Unprotected);
     }
 
@@ -385,7 +445,30 @@ mod tests {
     }
 
     #[test]
+    fn a_quirk_for_one_id_is_incomplete_for_every_model() {
+        let pro_ii_now = "0x19f7:0x0094:0x00000400,0x19f7:0x0037:0x00000400";
+        assert_eq!(missing_ids(pro_ii_now, 0x0094), vec![0x0026, 0x0030, 0x0072, 0x0078, 0x0092]);
+        let duo_now = "0x19f7:0x0095:0x00000400";
+        assert_eq!(missing_ids(duo_now, 0x0095), vec![0x004e, 0x004f, 0x0050, 0x0073, 0x0079, 0x0093]);
+        assert!(missing_ids(KERNEL_PARAMETER.trim_start_matches("usbhid.quirks="), 0x0093).is_empty());
+        assert!(missing_ids(KERNEL_PARAMETER.trim_start_matches("usbhid.quirks="), 0x0094).is_empty());
+        assert_eq!(missing_ids("", 0x0abc), vec![0x0abc], "an unknown id only has itself");
+    }
+
+    #[test]
+    fn the_completion_remedy_names_the_gap_and_the_exact_command() {
+        let remedy = completion_remedy(&fedora(), 0x0095, &[0x0050, 0x0093]);
+        assert_eq!(remedy.commands()[0], "sudo opencaster-protect apply");
+        assert!(remedy.steps[0].text.contains("19f7:0050, 19f7:0093"));
+        assert!(remedy.commands()[1].starts_with("sudo grubby --update-kernel=ALL"));
+        assert!(remedy.commands()[1].contains("0x19f7:0x0095:0x00000400"));
+        assert!(remedy.commands()[1].contains("0x19f7:0x0050:0x00000400"));
+        assert!(!remedy.commands()[1].contains("0x19f7:0x0094"), "a Duo does not need the Pro II ids");
+    }
+
+    #[test]
     fn protection_safety() {
+        assert!(Protection::Incomplete.is_safe());
         assert!(Protection::KernelQuirk.is_safe() && Protection::SharedReader.is_safe());
         assert!(Protection::SystemDrains.is_safe());
         assert!(!Protection::Unprotected.is_safe());

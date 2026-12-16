@@ -304,7 +304,7 @@ pub fn trigger_change(tree: &Node, path: &[usize], name: &str, request: Value) -
 /// A momentary button on the front panel, pressed then released.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Button {
-    /// Smart pad, by global index (bank × 8 + slot).
+    /// Smart pad, by global index (bank × pads per bank + slot: 8 on a Pro II, 6 on a Duo).
     Pad(usize),
     /// Listen button of a physical strip.
     Listen(usize),
@@ -312,7 +312,7 @@ pub enum Button {
 
 /// Writes that press and release `button`, as if pushed on the console.
 ///
-/// The pad buttons are the eight pads of the bank shown on the console, so pressing a pad of
+/// The pad buttons are the pads of the bank shown on the console, so pressing a pad of
 /// another bank first selects that bank.
 pub fn press_writes(tree: &Node, button: Button) -> Vec<Change> {
     edge_writes(tree, button, &[true, false])
@@ -329,10 +329,11 @@ fn edge_writes(tree: &Node, button: Button, edges: &[bool]) -> Vec<Change> {
     let mut writes = Vec::new();
     let (node, index, property) = match button {
         Button::Pad(i) => {
-            let (bank, slot) = (i / crate::pads::PADS_PER_BANK, i % crate::pads::PADS_PER_BANK);
-            if bank >= crate::pads::BANKS {
+            let Some((bank, slot)) =
+                i32::try_from(i).ok().and_then(|i| crate::pads::Grid::of(tree).slot_of(i))
+            else {
                 return Vec::new();
-            }
+            };
             if edges.contains(&true)
                 && crate::pads::selected_bank(tree) != Some(bank)
                 && let Some(change) = crate::pads::selected_bank_write(tree, bank)

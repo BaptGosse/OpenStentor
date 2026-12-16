@@ -1,11 +1,10 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use i_slint_backend_testing::ElementHandle;
-use opencaster_app::pages::{EditFn, Editor, mixes as page};
+use opencaster_app::pages::{GuardedEditFn, GuardedEditor, mixes as page};
 use opencaster_app::{AppWindow, MixesPage};
-use opencaster_device::level::{format_db, position_to_db};
-use opencaster_device::mixes::{self, OUTPUTS};
+use opencaster_device::guard::Danger;
+use opencaster_device::mixes::{self, OUTPUTS, OutputMode};
 use opencaster_protocol::{Change, Node, Value, apply};
 use slint::{ComponentHandle, Model};
 
@@ -22,6 +21,11 @@ fn node(name: &str, props: &[(&str, Value)]) -> Node {
 
 fn console() -> Node {
     let mut root = Node::new("Rodecaster");
+    let mut panel = Node::new("PHYSICALINTERFACE");
+    for _ in 0..2 {
+        panel.children.push(node("FADER", &[("faderMax", Value::Int(127)), ("faderLevel", Value::Int(0))]));
+    }
+    root.children.push(panel);
     root.children.push(node("DUCKER", &[("duckerDepth", Value::Double(-9.0))]));
     root.children.push(node("EMERGENCYMUTE", &[("emergencyMuteActive", Value::Bool(false))]));
     for _ in 0..4 {
@@ -78,113 +82,214 @@ fn console() -> Node {
     root
 }
 
-fn element(ui: &AppWindow, label: &str) -> ElementHandle {
-    ElementHandle::find_by_accessible_label(ui, label)
-        .next()
-        .unwrap_or_else(|| panic!("no element labelled {label}"))
+type Queue = Rc<RefCell<Vec<GuardedEditFn>>>;
+
+fn harness() -> (AppWindow, Queue) {
+    i_slint_backend_testing::init_no_event_loop();
+    let ui = AppWindow::new().expect("window");
+    let queue: Queue = Rc::default();
+    let sink = queue.clone();
+    let editor: GuardedEditor = Rc::new(move |edit| sink.borrow_mut().push(edit));
+    page::wire(&ui, editor);
+    ui.window().set_size(slint::LogicalSize::new(1600.0, 2400.0));
+    ui.set_page(MIXES_PAGE);
+    (ui, queue)
 }
 
-fn run(queue: &RefCell<Vec<EditFn>>, tree: &mut Node) -> Vec<Change> {
+fn run(queue: &Queue, tree: &mut Node) -> (Vec<Change>, Vec<Danger>) {
     let mut slot = Some(tree.clone());
     let mut all = Vec::new();
+    let mut dangers = Vec::new();
     for edit in queue.borrow_mut().drain(..) {
-        let changes = edit(slot.as_ref().expect("tree"));
+        let (changes, wanted) = edit(slot.as_ref().expect("tree"));
         for change in &changes {
             assert!(apply(&mut slot, change), "apply");
         }
         all.extend(changes);
+        dangers.extend(wanted);
     }
     *tree = slot.expect("tree");
-    all
+    (all, dangers)
 }
 
-#[test]
-fn mixes_page_reads_and_writes() {
-    i_slint_backend_testing::init_no_event_loop();
-    let ui = AppWindow::new().expect("window");
-    let queue: Rc<RefCell<Vec<EditFn>>> = Rc::default();
-    let sink = queue.clone();
-    let editor: Editor = Rc::new(move |edit| sink.borrow_mut().push(edit));
-    page::wire(&ui, editor);
-    opencaster_app::gui::wire_levels(&ui);
-
-    let mut tree = console();
-    page::apply(&ui, &tree);
-    ui.window().set_size(slint::LogicalSize::new(1600.0, 2400.0));
-    ui.set_page(MIXES_PAGE);
-    let g = ui.global::<MixesPage>();
-    assert!(g.get_has_data() && g.get_has_matrix());
-    assert_eq!(g.get_outputs().row_count(), OUTPUTS);
-    assert!(g.get_outputs().row_data(6).expect("chat").mix_minus);
-    let rows = g.get_rows();
-    assert_eq!(rows.row_count(), 2, "only sources on a channel");
-    assert_eq!(rows.row_data(0).expect("row").source, 1, "fader order");
-    assert_eq!(g.get_headphones().row_count(), 4);
-    assert_eq!(g.get_headphones().row_data(0).expect("hp").sources, 2);
-    assert_eq!(g.get_presets().row_count(), 3);
-    assert!(g.get_presets().row_data(0).expect("preset").active);
-    assert!((g.get_ducker_depth() + 9.0).abs() < 1e-6);
-
-    element(&ui, "Show all 4 sources").invoke_accessible_default_action();
-    page::apply(&ui, &tree);
-    assert_eq!(g.get_rows().row_count(), SOURCES);
-    let off = g.get_rows().row_data(3).expect("unassigned").cells.row_data(0).expect("cell");
-    assert!(off.off && !off.audible);
-
-    let cell = element(&ui, "Combo 2 to Headphones 2");
-    assert_eq!(cell.accessible_value().as_deref(), Some(format_db(position_to_db(0.5)).as_str()));
-    cell.invoke_accessible_default_action();
-    element(&ui, "Mix-minus on USB 2").invoke_accessible_default_action();
-    element(&ui, "Monitor mute").invoke_accessible_default_action();
-    element(&ui, "Ducker depth down").invoke_accessible_default_action();
-    element(&ui, "Bluetooth level up").invoke_accessible_default_action();
-    element(&ui, "Stream mix preset 2").invoke_accessible_default_action();
-    element(&ui, "Stream mix preset 3").invoke_accessible_default_action();
-
-    let changes = run(&queue, &mut tree);
-    let names: Vec<&str> = changes
+fn names(changes: &[Change]) -> Vec<&str> {
+    changes
         .iter()
         .map(|c| match c {
             Change::PropertyChanged { name, .. } => name.as_str(),
             _ => panic!("property writes only"),
         })
-        .collect();
-    assert_eq!(
-        names,
-        [
-            "mixMute",
-            "outputMixMinus",
-            "outputMonMute",
-            "duckerDepth",
-            "outputBTLevel",
-            "activeStreamerXMixPreset"
-        ],
-        "the empty preset slot sends nothing"
-    );
-    let m = mixes::read(&tree);
-    assert!(m.matrix[1].cells[2].muted);
-    assert!(m.mix_minuses[7].is_mix_minus());
-    assert_eq!(m.outputs.monitor.muted, Some(true));
-    assert_eq!(m.ducker_depth, Some(-10.0));
-    assert!((m.outputs.bluetooth.level.expect("bt") - 0.55).abs() < 1e-6);
-    assert_eq!(m.streamer_x.active_preset, Some(1));
-
-    page::apply(&ui, &tree);
-    let cell = element(&ui, "Combo 2 to Headphones 2");
-    assert_eq!(cell.accessible_value().as_deref(), Some("muted"));
-    assert_eq!(cell.accessible_checked(), Some(false));
-    assert!(g.get_monitor_muted());
+        .collect()
 }
 
 #[test]
-fn mixes_page_handles_a_bare_tree() {
-    i_slint_backend_testing::init_no_event_loop();
-    let ui = AppWindow::new().expect("window");
+fn outputs_are_people_and_places_and_sources_follow_the_faders() {
+    let (ui, _) = harness();
+    let tree = console();
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    assert!(g.get_has_data() && g.get_has_matrix());
+    assert_eq!(g.get_outputs().row_count(), OUTPUTS);
+    assert_eq!(g.get_outputs().row_data(4).expect("speakers").name.as_str(), "Speakers");
+    assert_eq!(g.get_outputs().row_data(8).expect("chat").name.as_str(), "Chat");
+    assert_eq!(g.get_current().name.as_str(), "Headphones 1");
+    assert_eq!(g.get_current().mode, 0);
+    let strips = g.get_strips();
+    assert_eq!(strips.row_count(), 2, "only the sources on a fader");
+    assert_eq!(strips.row_data(0).expect("strip").source, 1, "fader order");
+    assert!(strips.row_data(0).expect("strip").heard);
+    assert_eq!(g.get_hidden_sources(), (SOURCES - 2) as i32);
+    assert_eq!(g.get_columns().row_count(), OUTPUTS);
+    assert_eq!(g.get_rows().row_count(), 2);
+    assert_eq!(g.get_headphones().row_count(), 4);
+    assert!(g.get_presets().row_count() == 0, "no Streamer X behind 13 outputs");
+    assert!((g.get_ducker_depth() + 9.0).abs() < 1e-6);
+}
+
+#[test]
+fn a_mix_minus_output_is_said_in_words_and_leaves_out_its_own_source() {
+    let (ui, _) = harness();
+    let tree = console();
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    g.set_selected_output(8);
+    g.invoke_refresh();
+    assert_eq!(g.get_current().mode, 1);
+    assert!(g.get_current().mix_minus);
+    assert_eq!(g.get_echo_name().as_str(), "USB 1 chat");
+    g.set_selected_output(0);
+    g.invoke_refresh();
+    assert!(!g.get_echo_name().as_str().contains("USB"));
+}
+
+#[test]
+fn turning_a_source_off_on_the_main_mix_gives_the_output_its_own_choice() {
+    let (ui, queue) = harness();
+    let mut tree = console();
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    g.invoke_power(1, 1, false);
+    let (changes, dangers) = run(&queue, &mut tree);
+    assert_eq!(names(&changes)[0], "outputMixMinus");
+    assert!(dangers.is_empty());
+    assert_eq!(mixes::output_mode(&tree, 1), Some(OutputMode::Custom));
+    let m = mixes::read(&tree);
+    assert!(m.matrix[1].cells[1].disabled());
+    assert!(m.matrix[1].cells[2].linked(), "other outputs are untouched");
+
+    page::apply(&ui, &tree);
+    assert!(g.get_can_undo());
+    g.set_selected_output(1);
+    g.invoke_refresh();
+    assert_eq!(g.get_current().mode, 2);
+    let strip = g.get_strips().row_data(0).expect("strip");
+    assert!(!strip.on && !strip.heard);
+
+    g.invoke_undo();
+    let (undo, _) = run(&queue, &mut tree);
+    assert!(!undo.is_empty());
+    assert_eq!(mixes::output_mode(&tree, 1), Some(OutputMode::MainMix));
+    assert!(!mixes::read(&tree).matrix[1].cells[1].disabled());
+}
+
+#[test]
+fn a_level_is_written_through_the_engine_and_asks_for_the_cell_consent() {
+    let (ui, queue) = harness();
+    let mut tree = console();
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    g.invoke_level(0, 4, 0.3);
+    let (changes, _) = run(&queue, &mut tree);
+    assert!(changes.is_empty(), "a main mix has no own levels: nothing is written");
+
+    g.invoke_set_mode(4, 2);
+    run(&queue, &mut tree);
+    assert_eq!(mixes::output_mode(&tree, 4), Some(OutputMode::Custom));
+    page::apply(&ui, &tree);
+    g.invoke_level(0, 4, 0.3);
+    let (changes, dangers) = run(&queue, &mut tree);
+    assert_eq!(names(&changes), ["mixUnlinkRequest", "mixLevelWithAnchor"]);
+    assert_eq!(dangers, vec![Danger::CellLevel]);
+}
+
+#[test]
+fn the_check_names_the_cause_and_offers_the_button() {
+    let (ui, queue) = harness();
+    let mut tree = console();
+    let (i, _) = tree.children_named("CHANNEL").next().expect("channel");
+    tree.children[i].set("channelOutputMute", Value::Bool(true));
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    g.invoke_why(1, 5);
+    let check = g.get_check();
+    assert!(check.ok && !check.heard);
+    assert!(check.sentence.as_str().contains("muted"));
+    assert_eq!(check.fix.as_str(), "Unmute channel");
+    assert_eq!(g.get_tab(), 2);
+    g.invoke_fix(check.source, check.output);
+    let (changes, _) = run(&queue, &mut tree);
+    assert_eq!(names(&changes), ["channelOutputMute"]);
+    page::apply(&ui, &tree);
+    assert!(g.get_check().heard);
+}
+
+#[test]
+fn emergency_mute_is_shown_everywhere_and_cannot_be_switched_from_here() {
+    let (ui, _) = harness();
+    let mut tree = console();
+    let (i, _) = tree.children_named("EMERGENCYMUTE").next().expect("node");
+    tree.children[i].set("emergencyMuteActive", Value::Bool(true));
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    assert!(g.get_has_emergency_mute() && g.get_emergency_mute());
+    g.invoke_why(1, 0);
+    assert!(!g.get_check().heard);
+    assert!(g.get_check().fix.is_empty());
+}
+
+#[test]
+fn risky_settings_wait_for_the_answer_of_the_dialog() {
+    let (ui, queue) = harness();
+    let mut tree = console();
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    g.invoke_monitor_fixed_clicked();
+    assert!(g.get_asking() && g.get_ask_danger());
+    assert!(queue.borrow().is_empty(), "nothing is sent before the answer");
+    g.invoke_ask_cancelled();
+    assert!(!g.get_asking() && queue.borrow().is_empty());
+
+    g.invoke_usb_mode_selected(2);
+    assert!(g.get_asking());
+    assert!(g.get_ask_message().as_str().contains("disconnects"));
+    g.invoke_ask_accepted();
+    let (changes, dangers) = run(&queue, &mut tree);
+    assert_eq!(names(&changes), ["outputMultiMode"]);
+    assert_eq!(dangers, vec![Danger::UsbReenumerate]);
+}
+
+#[test]
+fn the_matrix_copies_and_resets_columns() {
+    let (ui, queue) = harness();
+    let mut tree = console();
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    g.invoke_copy_column(0, 5);
+    run(&queue, &mut tree);
+    assert_eq!(mixes::output_mode(&tree, 5), Some(OutputMode::Custom));
+    g.invoke_reset_column(5);
+    run(&queue, &mut tree);
+    assert_eq!(mixes::output_mode(&tree, 5), Some(OutputMode::Custom), "a reset keeps the mode");
+}
+
+#[test]
+fn a_bare_tree_shows_empty_states() {
+    let (ui, _) = harness();
     page::apply(&ui, &Node::new("Rodecaster"));
-    ui.set_page(MIXES_PAGE);
     let g = ui.global::<MixesPage>();
     assert!(g.get_has_data());
     assert!(!g.get_has_matrix() && !g.get_has_output() && !g.get_has_ducker());
     assert_eq!(g.get_rows().row_count(), 0);
-    assert_eq!(g.get_headphones().row_count(), 0);
+    assert_eq!(g.get_outputs().row_count(), 0);
+    assert!(!g.get_check().ok);
 }

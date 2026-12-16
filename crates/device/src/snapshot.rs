@@ -12,7 +12,7 @@ pub mod archive;
 pub mod manifest;
 
 use std::fs::{self, File};
-use std::io::{self, Cursor, Read, Write};
+use std::io::{self, Cursor, Read, Seek, Write};
 use std::path::{Path, PathBuf};
 
 use base64::Engine;
@@ -21,7 +21,7 @@ use opencaster_protocol::value::Reader;
 use opencaster_protocol::{Node, Value};
 use serde_json::{Map, Value as Json, json};
 
-use self::archive::{ArchiveReader, ArchiveWriter, MAX_DOCUMENT, MAX_SOUND};
+use self::archive::{ArchiveReader, ArchiveWriter, MAX_DOCUMENT, MAX_SOUND, MAX_SOUNDS};
 use self::manifest::{APP_VERSION, Manifest, ManifestFile};
 
 pub const FORMAT: &str = "opencaster-show";
@@ -38,6 +38,7 @@ const MANIFEST_ENTRY: &str = "manifest.json";
 const STATE_ENTRY: &str = "state.bin";
 const ZIP_MAGIC: &[u8] = b"PK\x03\x04";
 const MAX_JSON_FILE: u64 = 128 * 1024 * 1024;
+const TOO_LARGE: &str = "the file is too large to be a show";
 
 const SENSITIVE_WORDS: &[&str] = &[
     "password",
@@ -262,14 +263,42 @@ fn check_version(v: &Json) -> Result<u64, String> {
     }
 }
 
-fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    let mut partial = path.as_os_str().to_owned();
-    partial.push(".new");
-    let partial = PathBuf::from(partial);
-    let mut file = File::create(&partial)?;
-    file.write_all(bytes)?;
-    file.sync_all()?;
-    fs::rename(&partial, path)
+/// Whether the sounds of an archive are read or only listed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Sounds {
+    Read,
+    /// Listed with an empty `data`.
+    List,
+}
+
+/// One entry of `sounds` in the manifest of an archive.
+struct SoundEntry {
+    pad: i32,
+    entry: String,
+    file: String,
+    console: String,
+}
+
+/// The sounds a manifest names: each pad and each entry at most once.
+fn sound_entries(manifest: &Json) -> Result<Vec<SoundEntry>, String> {
+    let list = manifest.get("sounds").and_then(Json::as_array).map(Vec::as_slice).unwrap_or_default();
+    if list.len() > MAX_SOUNDS {
+        return Err("the file names more sounds than the console has pads".into());
+    }
+    let mut out: Vec<SoundEntry> = Vec::with_capacity(list.len());
+    for v in list {
+        let field = |k: &str| v.get(k).and_then(Json::as_str).unwrap_or_default().to_string();
+        let pad = v.get("pad").and_then(Json::as_i64).and_then(|p| i32::try_from(p).ok());
+        let Some(pad) = pad.filter(|p| crate::pads::slot_of(*p).is_some()) else {
+            return Err("the file names a sound for a pad that does not exist".into());
+        };
+        let entry = field("entry");
+        if out.iter().any(|s| s.pad == pad || s.entry == entry) {
+            return Err("the file names the same sound or the same pad twice".into());
+        }
+        out.push(SoundEntry { pad, entry, file: field("file"), console: field("console") });
+    }
+    Ok(out)
 }
 
 impl Show {
@@ -373,8 +402,15 @@ impl Show {
         })
     }
 
-    /// The zip container: manifest, state and the sounds.
+    /// The zip container: manifest, state and the sounds. Fails when [`Show::load`] would refuse
+    /// the result.
     pub fn to_archive(&self) -> Result<Vec<u8>, String> {
+        let mut out = Cursor::new(Vec::new());
+        self.write_archive(&mut out)?;
+        Ok(out.into_inner())
+    }
+
+    fn write_archive(&self, out: &mut (impl Write + Seek)) -> Result<(), String> {
         let state = self.state_bytes();
         let mut manifest = Manifest::new(FORMAT, VERSION, &self.name);
         manifest.notes = self.notes.clone();
@@ -400,20 +436,20 @@ impl Show {
         }
         self.manifest_extra(&mut manifest.extra);
         manifest.extra.insert("sounds".into(), Json::Array(sounds));
-        let manifest_bytes = serde_json::to_vec_pretty(&manifest.to_json()).map_err(|e| e.to_string())?;
-        let mut writer = ArchiveWriter::new(Vec::new());
-        writer.add(MANIFEST_ENTRY, &manifest_bytes, true).map_err(|e| e.to_string())?;
-        writer.add(STATE_ENTRY, &state, true).map_err(|e| e.to_string())?;
+        let document = manifest.to_json();
+        sound_entries(&document)?;
+        let manifest_bytes = serde_json::to_vec_pretty(&document).map_err(|e| e.to_string())?;
+        let mut writer = ArchiveWriter::new(out);
+        writer.add(MANIFEST_ENTRY, &manifest_bytes, true, MAX_DOCUMENT).map_err(|e| e.to_string())?;
+        writer.add(STATE_ENTRY, &state, true, MAX_DOCUMENT).map_err(|e| e.to_string())?;
         for s in &self.sounds {
             let entry = sound_entry_name(s.pad_index, &s.file_name);
-            writer.add(&entry, &s.data, false).map_err(|e| e.to_string())?;
+            writer.add(&entry, &s.data, false, MAX_SOUND).map_err(|e| e.to_string())?;
         }
-        writer.finish().map_err(|e| e.to_string())
+        writer.finish().map(|_| ()).map_err(|e| e.to_string())
     }
 
-    fn manifest_of(
-        reader: &mut ArchiveReader<impl Read + std::io::Seek>,
-    ) -> Result<(Manifest, Json), String> {
+    fn manifest_of(reader: &mut ArchiveReader<impl Read + Seek>) -> Result<(Manifest, Json), String> {
         let bytes = reader.read(MANIFEST_ENTRY, MAX_DOCUMENT).map_err(|e| e.to_string())?;
         let json: Json = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
         check_version(&json)?;
@@ -421,26 +457,21 @@ impl Show {
     }
 
     pub fn from_archive(bytes: &[u8]) -> Result<Show, String> {
-        let mut reader = ArchiveReader::new(Cursor::new(bytes)).map_err(|e| e.to_string())?;
+        Show::read_archive(Cursor::new(bytes), Sounds::Read)
+    }
+
+    fn read_archive(input: impl Read + Seek, content: Sounds) -> Result<Show, String> {
+        let mut reader = ArchiveReader::new(input).map_err(|e| e.to_string())?;
         let (manifest, json) = Show::manifest_of(&mut reader)?;
         let state = reader.read(STATE_ENTRY, MAX_DOCUMENT).map_err(|e| e.to_string())?;
         let text = |k: &str| json.get(k).and_then(Json::as_str).map(str::to_string);
         let mut sounds = Vec::new();
-        for entry in json.get("sounds").and_then(Json::as_array).map(Vec::as_slice).unwrap_or_default() {
-            let (Some(pad), Some(name)) = (
-                entry.get("pad").and_then(Json::as_i64).and_then(|p| i32::try_from(p).ok()),
-                entry.get("entry").and_then(Json::as_str),
-            ) else {
-                continue;
+        for s in sound_entries(&json)? {
+            let data = match content {
+                Sounds::Read => reader.read(&s.entry, MAX_SOUND).map_err(|e| e.to_string())?,
+                Sounds::List => Vec::new(),
             };
-            let data = reader.read(name, MAX_SOUND).map_err(|e| e.to_string())?;
-            let field = |k: &str| entry.get(k).and_then(Json::as_str).unwrap_or_default().to_string();
-            sounds.push(PadSound {
-                pad_index: pad,
-                file_name: field("file"),
-                console_path: field("console"),
-                data,
-            });
+            sounds.push(PadSound { pad_index: s.pad, file_name: s.file, console_path: s.console, data });
         }
         Ok(Show {
             device: text("device").unwrap_or_default(),
@@ -467,53 +498,68 @@ impl Show {
         }
     }
 
-    /// Bytes of the container that fits: zip when sounds are stored or when `archive` is asked,
-    /// plain JSON otherwise.
-    pub fn to_bytes(&self, archive: bool) -> Result<Vec<u8>, String> {
+    /// Writes the container that fits: zip when sounds are stored or when `archive` is asked,
+    /// plain JSON otherwise. Fails when [`Show::load`] would refuse the result.
+    pub fn write_to(&self, out: &mut (impl Write + Seek), archive: bool) -> Result<(), String> {
         if archive || !self.sounds.is_empty() {
-            self.to_archive()
-        } else {
-            let mut text = serde_json::to_string_pretty(&self.to_json()).map_err(|e| e.to_string())?;
-            text.push('\n');
-            Ok(text.into_bytes())
+            return self.write_archive(out);
         }
+        let mut text = serde_json::to_string_pretty(&self.to_json()).map_err(|e| e.to_string())?;
+        text.push('\n');
+        if text.len() as u64 > MAX_JSON_FILE {
+            return Err(TOO_LARGE.into());
+        }
+        out.write_all(text.as_bytes()).map_err(|e| e.to_string())
+    }
+
+    /// [`Show::write_to`] in memory.
+    pub fn to_bytes(&self, archive: bool) -> Result<Vec<u8>, String> {
+        let mut out = Cursor::new(Vec::new());
+        self.write_to(&mut out, archive)?;
+        Ok(out.into_inner())
     }
 
     /// Writes the show at `path`, replacing it atomically. The container follows the extension:
     /// `.ocshow` is a zip file, anything else plain JSON, unless sounds are stored.
     pub fn save(&self, path: &Path) -> io::Result<()> {
         let archive = path.extension().is_some_and(|e| e == ARCHIVE_EXTENSION);
-        let bytes = self.to_bytes(archive).map_err(io::Error::other)?;
-        write_atomic(path, &bytes)
+        let mut partial = path.as_os_str().to_owned();
+        partial.push(".new");
+        let partial = PathBuf::from(partial);
+        let mut file = File::create(&partial)?;
+        self.write_to(&mut file, archive).map_err(io::Error::other)?;
+        file.sync_all()?;
+        fs::rename(&partial, path)
     }
 
     pub fn load(path: &Path) -> Result<Show, String> {
-        Show::from_bytes(&read_limited(path)?)
+        Show::read_file(path, Sounds::Read)
+    }
+
+    /// Like [`Show::load`], with the sounds only listed: their `data` is empty. Enough to compare
+    /// or restore a show, for the memory of its state alone.
+    pub fn load_state(path: &Path) -> Result<Show, String> {
+        Show::read_file(path, Sounds::List)
+    }
+
+    fn read_file(path: &Path, content: Sounds) -> Result<Show, String> {
+        match open_archive(path)? {
+            Some(file) => Show::read_archive(file, content),
+            None => Show::from_bytes(&read_limited(path)?),
+        }
     }
 
     /// Reads only the descriptive part of a file; the state and the sounds are not decoded.
     pub fn read_header(path: &Path) -> Result<Header, String> {
-        let mut file = File::open(path).map_err(|e| e.to_string())?;
-        let mut magic = [0u8; 4];
-        let n = file.read(&mut magic).map_err(|e| e.to_string())?;
-        if n == 4 && magic == ZIP_MAGIC {
+        if let Some(file) = open_archive(path)? {
             let mut reader = ArchiveReader::new(file).map_err(|e| e.to_string())?;
             let (manifest, json) = Show::manifest_of(&mut reader)?;
             let text = |k: &str| json.get(k).and_then(Json::as_str).map(str::to_string);
-            let sounds = json
-                .get("sounds")
-                .and_then(Json::as_array)
-                .map(|a| {
-                    a.iter()
-                        .filter_map(|s| {
-                            let pad = i32::try_from(s.get("pad")?.as_i64()?).ok()?;
-                            let entry = s.get("entry")?.as_str()?;
-                            let size = reader.entries().iter().find(|e| e.name == entry)?.size;
-                            Some((pad, size))
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
+            let mut sounds = Vec::new();
+            for s in sound_entries(&json)? {
+                let size = reader.size_of(&s.entry).ok_or_else(|| format!("the file has no {}", s.entry))?;
+                sounds.push((s.pad, size));
+            }
             return Ok(Header {
                 version: manifest.version,
                 name: manifest.name,
@@ -551,12 +597,20 @@ impl Show {
     }
 }
 
+/// The file at `path` when it is a zip archive.
+fn open_archive(path: &Path) -> Result<Option<File>, String> {
+    let mut file = File::open(path).map_err(|e| e.to_string())?;
+    let mut magic = [0u8; 4];
+    let n = file.read(&mut magic).map_err(|e| e.to_string())?;
+    Ok((n == 4 && magic == ZIP_MAGIC).then_some(file))
+}
+
 fn read_limited(path: &Path) -> Result<Vec<u8>, String> {
     let file = File::open(path).map_err(|e| e.to_string())?;
     let mut bytes = Vec::new();
     file.take(MAX_JSON_FILE + 1).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
     if bytes.len() as u64 > MAX_JSON_FILE {
-        return Err("the file is too large to be a show".into());
+        return Err(TOO_LARGE.into());
     }
     Ok(bytes)
 }
@@ -652,5 +706,73 @@ mod tests {
         assert!(!state.windows(14).any(|w| w == b"not-a-real-key"));
         let open = Show::from_tree(&tree, "x", None, ExportOptions { include_sensitive: true });
         assert!(open.redacted.is_empty());
+    }
+
+    fn jingle(pad_index: i32) -> PadSound {
+        PadSound {
+            pad_index,
+            file_name: "jingle.wav".into(),
+            console_path: "/Application/emmc-data/pads/4/jingle.wav".into(),
+            data: vec![7; 4000],
+        }
+    }
+
+    /// An archive whose manifest lists `sounds`, with one sound entry.
+    fn hostile(sounds: Json) -> Vec<u8> {
+        let mut show = sample();
+        show.sounds.push(jingle(3));
+        let entry = sound_entry_name(3, "jingle.wav");
+        let bytes = show.to_archive().expect("archive");
+        let mut reader = ArchiveReader::new(Cursor::new(bytes)).expect("open");
+        let (_, mut manifest) = Show::manifest_of(&mut reader).expect("manifest");
+        manifest["sounds"] = sounds;
+        let mut writer = ArchiveWriter::new(Cursor::new(Vec::new()));
+        let text = serde_json::to_vec(&manifest).expect("json");
+        writer.add(MANIFEST_ENTRY, &text, true, MAX_DOCUMENT).expect("manifest");
+        for name in [STATE_ENTRY, entry.as_str()] {
+            let data = reader.read(name, MAX_SOUND).expect("entry");
+            writer.add(name, &data, true, MAX_SOUND).expect("add");
+        }
+        writer.finish().expect("finish").into_inner()
+    }
+
+    #[test]
+    fn i10_an_entry_or_a_pad_named_twice_is_refused_by_every_way_to_read_the_file() {
+        let entry = sound_entry_name(3, "jingle.wav");
+        let one = |pad: i64| json!({ "pad": pad, "entry": entry, "file": "jingle.wav", "console": "" });
+        assert!(Show::from_bytes(&hostile(json!([one(3)]))).is_ok());
+        let dir = tempfile::tempdir().expect("temp dir");
+        let path = dir.path().join("hostile.ocshow");
+        let many: Vec<Json> = (0..1000).map(|_| one(3)).collect();
+        for sounds in [json!([one(3), one(4)]), json!([one(3), one(3)]), json!([one(64)]), json!(many)] {
+            fs::write(&path, hostile(sounds)).expect("write");
+            assert!(Show::load(&path).is_err());
+            assert!(Show::load_state(&path).is_err());
+            assert!(Show::read_header(&path).is_err());
+        }
+    }
+
+    #[test]
+    fn i9_a_show_that_can_be_saved_can_be_loaded_and_the_others_are_not_saved() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let path = dir.path().join("a.ocshow");
+        let mut show = sample();
+        show.sounds = (0..MAX_SOUNDS as i32).map(jingle).collect();
+        show.save(&path).expect("save");
+        assert_eq!(Show::load(&path).expect("load"), show);
+        show.sounds.push(jingle(3));
+        assert!(show.to_bytes(false).is_err());
+    }
+
+    #[test]
+    fn the_state_is_read_without_the_content_of_the_sounds() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let path = dir.path().join("a.ocshow");
+        let mut show = sample();
+        show.sounds.push(jingle(3));
+        show.save(&path).expect("save");
+        let state = Show::load_state(&path).expect("load");
+        assert_eq!(state.tree, show.tree);
+        assert!(state.sound_for(3).is_some_and(|s| s.data.is_empty()));
     }
 }

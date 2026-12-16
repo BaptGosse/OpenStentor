@@ -1,7 +1,10 @@
 //! The console as PipeWire sees it: USB mode, card profile and named channels.
 //!
-//! In dynamic multitrack mode (USB id 19f7:0094) the ALSA UCM profile exposes six stereo playback
-//! channels and ten stereo capture channels. Nodes are named after UCM lines, for example
+//! In dynamic multitrack mode (USB id 19f7:0094 on a Pro II, 19f7:0095 on a Duo) the ALSA UCM
+//! profile exposes six stereo playback channels and ten stereo capture channels. The Pro II's
+//! capture channels are the main mix, six faders and three virtual faders; the Duo's are the main
+//! mix, four faders and five virtual faders. Both are 20 PCM channels, so only the USB id tells
+//! them apart (see [`ChannelMap`]). Nodes are named after UCM lines, for example
 //! `alsa_output.usb-R__DE_RODECaster_Pro_II_<serial>-00.HiFi__Line14__sink`; the table of lines
 //! below was read from a console running firmware 1.7.7 and checked against the PCM channel
 //! positions (`api.alsa.split.position`) each node reports.
@@ -14,17 +17,88 @@ use crate::graph::{Device, Graph, Node, NodeId, NodeState, Profile};
 
 /// USB vendor id of RØDE.
 pub const VENDOR_ID: u16 = 0x19f7;
-/// USB id of the second sound card of the console (USB 2), which has no channels to route.
+/// USB id of the second sound card of a Pro II (USB 2), which has no channels to route.
 pub const SECONDARY_PRODUCT_ID: u16 = 0x0026;
+/// USB id of the second sound card of a Duo.
+pub const DUO_SECONDARY_PRODUCT_ID: u16 = 0x004e;
+
+/// Whether `product_id` is the second sound card of a console (USB 2).
+pub fn is_secondary_product(product_id: u16) -> bool {
+    product_id == SECONDARY_PRODUCT_ID || product_id == DUO_SECONDARY_PRODUCT_ID
+}
+
+/// Whether `product_id` is one of the Duo's (every USB mode).
+pub fn is_duo_product(product_id: u16) -> bool {
+    matches!(product_id, 0x004e | 0x004f | 0x0050 | 0x0073 | 0x0079 | 0x0093 | 0x0095)
+}
+
+/// How many console channels a model has, and the numbering of its UCM lines.
+///
+/// The `Line<N>` of a node is its rank when the UCM devices of the card, playback and capture
+/// together, are sorted by decreasing priority and then by name. For the Pro II this reproduces
+/// the table read on a real console (firmware 1.7.7). The Duo's profile in `alsa-ucm-conf` has
+/// the same devices with four faders and five virtual faders; its numbers below come from the same
+/// rule and were never read on a real Duo.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ChannelMap {
+    pub faders: u8,
+    pub virtual_faders: u8,
+    fader_lines: &'static [u8],
+    virtual_lines: &'static [u8],
+}
+
+impl ChannelMap {
+    pub const PRO_II: ChannelMap = ChannelMap {
+        faders: 6,
+        virtual_faders: 3,
+        fader_lines: &[12, 10, 8, 6, 5, 4],
+        virtual_lines: &[3, 2, 1],
+    };
+    pub const DUO: ChannelMap = ChannelMap {
+        faders: 4,
+        virtual_faders: 5,
+        fader_lines: &[12, 10, 8, 6],
+        virtual_lines: &[5, 4, 3, 2, 1],
+    };
+
+    /// The map of the console behind `product_id`; the Pro II's for an id nobody knows.
+    pub fn for_product(product_id: u16) -> ChannelMap {
+        if is_duo_product(product_id) { ChannelMap::DUO } else { ChannelMap::PRO_II }
+    }
+
+    /// PCM channels of the dynamic multitrack capture: the main mix and every fader, in stereo.
+    pub fn pcm_channels(self) -> u8 {
+        2 * (1 + self.faders + self.virtual_faders)
+    }
+
+    /// Whether the console has this capture channel.
+    pub fn has(self, channel: CaptureChannel) -> bool {
+        match channel {
+            CaptureChannel::Main | CaptureChannel::ChatSend => true,
+            CaptureChannel::Fader(n) => (1..=self.faders).contains(&n),
+            CaptureChannel::VirtualFader(n) => (1..=self.virtual_faders).contains(&n),
+        }
+    }
+}
 
 /// How the console presents its USB 1 port, from its product id.
+///
+/// "Capture" is what the computer records from the console and "playback" what it plays into it.
+/// The modes come from `alsa-ucm-conf`, which gives each product id its own set of channels.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UsbMode {
-    /// Firmware 1.7.3 and later, multitrack following the faders: 6 playback and 10 capture stereo channels.
+    /// Firmware 1.7.3 and later, multitrack following the faders both ways: 6 playback and 10
+    /// capture stereo channels (Pro II `0094`, Duo `0095`).
     DynamicMultitrack,
-    /// Multitrack anchored on the inputs: 16 capture channels, stereo playback.
+    /// Multitrack capture following the faders, stereo playback only (`0092`, `0093`).
+    CaptureMultitrack,
+    /// Multitrack playback channels, stereo capture of the main mix only (`0078`, `0079`).
+    PlaybackMultitrack,
+    /// Multitrack anchored on the inputs, both ways: 16 capture channels (Pro II `0072`).
     LegacyMultitrack,
-    /// Stereo main mix only: nothing can be routed per channel.
+    /// Multitrack capture anchored on the inputs, stereo playback only (Pro II `0030`).
+    LegacyCaptureMultitrack,
+    /// Stereo main mix only: nothing can be routed per channel (`0037`, `0050`).
     Basic,
     Unknown(u16),
 }
@@ -32,9 +106,12 @@ pub enum UsbMode {
 impl UsbMode {
     pub fn from_product_id(id: u16) -> UsbMode {
         match id {
-            0x0094 | 0x0092 => UsbMode::DynamicMultitrack,
-            0x0072 | 0x0030 => UsbMode::LegacyMultitrack,
-            0x0037 | 0x0078 => UsbMode::Basic,
+            0x0094 | 0x0095 => UsbMode::DynamicMultitrack,
+            0x0092 | 0x0093 => UsbMode::CaptureMultitrack,
+            0x0078 | 0x0079 => UsbMode::PlaybackMultitrack,
+            0x0072 | 0x0073 => UsbMode::LegacyMultitrack,
+            0x0030 | 0x004f => UsbMode::LegacyCaptureMultitrack,
+            0x0037 | 0x0050 => UsbMode::Basic,
             other => UsbMode::Unknown(other),
         }
     }
@@ -44,10 +121,29 @@ impl UsbMode {
         self == UsbMode::DynamicMultitrack
     }
 
+    /// Whether the computer can play into several console channels.
+    pub fn has_playback_channels(self) -> bool {
+        matches!(self, UsbMode::DynamicMultitrack | UsbMode::PlaybackMultitrack)
+    }
+
+    /// Whether the computer can record the faders one by one.
+    pub fn has_capture_channels(self) -> bool {
+        matches!(
+            self,
+            UsbMode::DynamicMultitrack
+                | UsbMode::CaptureMultitrack
+                | UsbMode::LegacyMultitrack
+                | UsbMode::LegacyCaptureMultitrack
+        )
+    }
+
     pub fn name(self) -> &'static str {
         match self {
             UsbMode::DynamicMultitrack => "dynamic multitrack",
+            UsbMode::CaptureMultitrack => "dynamic multitrack to the computer only",
+            UsbMode::PlaybackMultitrack => "dynamic multitrack from the computer only",
             UsbMode::LegacyMultitrack => "multitrack on inputs",
+            UsbMode::LegacyCaptureMultitrack => "multitrack on inputs to the computer only",
             UsbMode::Basic => "basic stereo",
             UsbMode::Unknown(_) => "unknown",
         }
@@ -162,25 +258,27 @@ impl<'de> Deserialize<'de> for PlaybackChannel {
 pub enum CaptureChannel {
     /// Main mix.
     Main,
-    /// Physical fader, 1 to 6.
+    /// Physical fader: 1 to 6 on a Pro II, 1 to 4 on a Duo.
     Fader(u8),
-    /// Virtual fader, 1 to 3.
+    /// Virtual fader, 1 to 3 on a Pro II and 1 to 5 on a Duo.
     VirtualFader(u8),
     /// USB 1 chat send, on the second PCM device.
     ChatSend,
 }
 
-/// UCM line of each physical fader, in order, then of each virtual fader.
-const FADER_LINES: [u8; 6] = [12, 10, 8, 6, 5, 4];
-const VIRTUAL_LINES: [u8; 3] = [3, 2, 1];
 const MAIN_LINE: u8 = 15;
 
 impl CaptureChannel {
-    /// Every channel of the 20-channel layout, in PCM order.
+    /// Every channel of the Pro II's 20-channel layout, in PCM order.
     pub fn dynamic_layout() -> Vec<CaptureChannel> {
+        CaptureChannel::dynamic_layout_of(ChannelMap::PRO_II)
+    }
+
+    /// Every channel of the 20-channel layout of `map`, in PCM order.
+    pub fn dynamic_layout_of(map: ChannelMap) -> Vec<CaptureChannel> {
         let mut all = vec![CaptureChannel::Main];
-        all.extend((1..=6).map(CaptureChannel::Fader));
-        all.extend((1..=3).map(CaptureChannel::VirtualFader));
+        all.extend((1..=map.faders).map(CaptureChannel::Fader));
+        all.extend((1..=map.virtual_faders).map(CaptureChannel::VirtualFader));
         all
     }
 
@@ -210,60 +308,93 @@ impl CaptureChannel {
             return Some(CaptureChannel::ChatSend);
         }
         if let Some(n) = slug.strip_prefix("virtual-fader-") {
-            return n.parse().ok().filter(|n| (1..=3).contains(n)).map(CaptureChannel::VirtualFader);
+            return n.parse().ok().filter(|n| (1..=5).contains(n)).map(CaptureChannel::VirtualFader);
         }
         slug.strip_prefix("fader-")?.parse().ok().filter(|n| (1..=6).contains(n)).map(CaptureChannel::Fader)
     }
 
-    /// UCM device name in the node name: `Line12`, `Mic`.
+    /// UCM device name in the node name of a Pro II: `Line12`, `Mic`.
     pub fn ucm_name(self) -> String {
-        match self.ucm_line() {
+        self.ucm_name_in(ChannelMap::PRO_II)
+    }
+
+    /// UCM device name in the node name of the console of `map`.
+    pub fn ucm_name_in(self, map: ChannelMap) -> String {
+        match self.ucm_line_in(map) {
             Some(line) => format!("Line{line}"),
             None => "Mic".to_owned(),
         }
     }
 
-    /// Number of the UCM `Line` of the capture node.
+    /// Number of the UCM `Line` of the capture node on a Pro II.
     pub fn ucm_line(self) -> Option<u8> {
+        self.ucm_line_in(ChannelMap::PRO_II)
+    }
+
+    /// Number of the UCM `Line` of the capture node on the console of `map`.
+    pub fn ucm_line_in(self, map: ChannelMap) -> Option<u8> {
         match self {
             CaptureChannel::Main => Some(MAIN_LINE),
-            CaptureChannel::Fader(n) => FADER_LINES.get(usize::from(n).checked_sub(1)?).copied(),
-            CaptureChannel::VirtualFader(n) => VIRTUAL_LINES.get(usize::from(n).checked_sub(1)?).copied(),
+            CaptureChannel::Fader(n) => map.fader_lines.get(usize::from(n).checked_sub(1)?).copied(),
+            CaptureChannel::VirtualFader(n) => map.virtual_lines.get(usize::from(n).checked_sub(1)?).copied(),
             CaptureChannel::ChatSend => None,
         }
     }
 
     pub fn from_ucm_name(name: &str) -> Option<CaptureChannel> {
+        CaptureChannel::from_ucm_name_in(ChannelMap::PRO_II, name)
+    }
+
+    pub fn from_ucm_name_in(map: ChannelMap, name: &str) -> Option<CaptureChannel> {
         if name == "Mic" {
             return Some(CaptureChannel::ChatSend);
         }
         let line: u8 = name.strip_prefix("Line")?.parse().ok()?;
-        CaptureChannel::from_ucm_line(line)
+        CaptureChannel::from_ucm_line_in(map, line)
     }
 
     pub fn from_ucm_line(line: u8) -> Option<CaptureChannel> {
+        CaptureChannel::from_ucm_line_in(ChannelMap::PRO_II, line)
+    }
+
+    pub fn from_ucm_line_in(map: ChannelMap, line: u8) -> Option<CaptureChannel> {
         if line == MAIN_LINE {
             return Some(CaptureChannel::Main);
         }
-        if let Some(i) = FADER_LINES.iter().position(|&l| l == line) {
+        if let Some(i) = map.fader_lines.iter().position(|&l| l == line) {
             return Some(CaptureChannel::Fader(i as u8 + 1));
         }
-        VIRTUAL_LINES.iter().position(|&l| l == line).map(|i| CaptureChannel::VirtualFader(i as u8 + 1))
+        map.virtual_lines.iter().position(|&l| l == line).map(|i| CaptureChannel::VirtualFader(i as u8 + 1))
     }
 
-    /// First PCM channel (0-based) in the 20-channel capture; main is 0, each fader takes two.
+    /// First PCM channel (0-based) in the 20-channel capture of a Pro II; main is 0, each fader
+    /// takes two.
     pub fn first_pcm_channel(self) -> Option<u8> {
+        self.first_pcm_channel_in(ChannelMap::PRO_II)
+    }
+
+    /// First PCM channel in the 20-channel capture of the console of `map`: the main mix, then the
+    /// faders, then the virtual faders, two channels each.
+    pub fn first_pcm_channel_in(self, map: ChannelMap) -> Option<u8> {
         match self {
             CaptureChannel::Main => Some(0),
-            CaptureChannel::Fader(n) if (1..=6).contains(&n) => Some(2 * n),
-            CaptureChannel::VirtualFader(n) if (1..=3).contains(&n) => Some(12 + 2 * n),
+            CaptureChannel::Fader(n) if (1..=map.faders).contains(&n) => Some(2 * n),
+            CaptureChannel::VirtualFader(n) if (1..=map.virtual_faders).contains(&n) => {
+                Some(2 * (1 + map.faders) + 2 * (n - 1))
+            }
             _ => None,
         }
     }
 
-    /// Channel whose stereo pair starts at `first` in the 20-channel capture.
+    /// Channel whose stereo pair starts at `first` in the Pro II's 20-channel capture.
     pub fn from_pcm_channel(first: u8) -> Option<CaptureChannel> {
-        CaptureChannel::dynamic_layout().into_iter().find(|c| c.first_pcm_channel() == Some(first))
+        CaptureChannel::from_pcm_channel_in(ChannelMap::PRO_II, first)
+    }
+
+    pub fn from_pcm_channel_in(map: ChannelMap, first: u8) -> Option<CaptureChannel> {
+        CaptureChannel::dynamic_layout_of(map)
+            .into_iter()
+            .find(|c| c.first_pcm_channel_in(map) == Some(first))
     }
 
     /// Faders can carry any source; the main mix and the chat send cannot be picked as a microphone.
@@ -352,7 +483,7 @@ impl Console {
     /// Finds the console card and its channels; `None` when PipeWire does not see the console.
     pub fn detect(graph: &Graph) -> Option<Console> {
         let device =
-            graph.devices().filter_map(console_device).max_by_key(|(_, pid)| *pid != SECONDARY_PRODUCT_ID)?;
+            graph.devices().filter_map(console_device).max_by_key(|(_, pid)| !is_secondary_product(*pid))?;
         let (device, product_id) = device;
         let card = ConsoleCard {
             device_id: device.id,
@@ -361,10 +492,11 @@ impl Console {
             active_profile: device.active_profile.clone(),
             profiles: device.profiles.clone(),
         };
+        let map = ChannelMap::for_product(product_id);
         let mut playback = Vec::new();
         let mut capture = Vec::new();
         for node in graph.nodes().filter(|n| n.device_id() == Some(device.id)) {
-            let Some(channel) = channel_of(node) else { continue };
+            let Some(channel) = channel_of(node, map) else { continue };
             let entry = ConsoleChannel {
                 channel,
                 node_id: node.id,
@@ -397,7 +529,7 @@ impl Console {
 
     /// Playback channels the mode should offer but PipeWire does not list.
     pub fn missing_playback(&self) -> Vec<PlaybackChannel> {
-        if self.card.mode != UsbMode::DynamicMultitrack {
+        if !self.card.mode.has_playback_channels() {
             return Vec::new();
         }
         PlaybackChannel::ALL.into_iter().filter(|c| self.playback_node(*c).is_none()).collect()
@@ -436,11 +568,11 @@ fn ucm_parts(name: &str) -> Option<(&str, &str)> {
     Some((ucm, kind))
 }
 
-fn channel_of(node: &Node) -> Option<ChannelRef> {
+fn channel_of(node: &Node, map: ChannelMap) -> Option<ChannelRef> {
     let (ucm, kind) = ucm_parts(&node.name)?;
     match (kind, node.media_class.as_str()) {
         ("sink", "Audio/Sink") => PlaybackChannel::from_ucm_name(ucm).map(ChannelRef::Playback),
-        ("source", "Audio/Source") => CaptureChannel::from_ucm_name(ucm).map(ChannelRef::Capture),
+        ("source", "Audio/Source") => CaptureChannel::from_ucm_name_in(map, ucm).map(ChannelRef::Capture),
         _ => None,
     }
 }
@@ -457,6 +589,128 @@ mod tests {
         assert_eq!(UsbMode::from_product_id(0x1234), UsbMode::Unknown(0x1234));
         assert!(UsbMode::DynamicMultitrack.supports_channel_routing());
         assert!(!UsbMode::Basic.supports_channel_routing());
+    }
+
+    #[test]
+    fn every_pro_ii_and_duo_id_has_the_mode_alsa_ucm_conf_gives_it() {
+        let expected = [
+            (0x0094, 0x0095, UsbMode::DynamicMultitrack),
+            (0x0092, 0x0093, UsbMode::CaptureMultitrack),
+            (0x0078, 0x0079, UsbMode::PlaybackMultitrack),
+            (0x0072, 0x0073, UsbMode::LegacyMultitrack),
+            (0x0030, 0x004f, UsbMode::LegacyCaptureMultitrack),
+            (0x0037, 0x0050, UsbMode::Basic),
+        ];
+        for (pro, duo, mode) in expected {
+            assert_eq!(UsbMode::from_product_id(pro), mode, "Pro II {pro:04x}");
+            assert_eq!(UsbMode::from_product_id(duo), mode, "Duo {duo:04x}");
+            assert!(!is_duo_product(pro) && is_duo_product(duo));
+        }
+        assert!(
+            is_secondary_product(0x0026) && is_secondary_product(0x004e) && !is_secondary_product(0x0094)
+        );
+        assert!(is_duo_product(0x004e));
+    }
+
+    #[test]
+    fn half_multitrack_modes_have_only_the_channels_they_carry() {
+        assert!(
+            UsbMode::DynamicMultitrack.has_playback_channels()
+                && UsbMode::DynamicMultitrack.has_capture_channels()
+        );
+        assert!(
+            !UsbMode::CaptureMultitrack.has_playback_channels()
+                && UsbMode::CaptureMultitrack.has_capture_channels()
+        );
+        assert!(
+            UsbMode::PlaybackMultitrack.has_playback_channels()
+                && !UsbMode::PlaybackMultitrack.has_capture_channels()
+        );
+        assert!(!UsbMode::Basic.has_playback_channels() && !UsbMode::Basic.has_capture_channels());
+        assert!(!UsbMode::CaptureMultitrack.supports_channel_routing());
+    }
+
+    #[test]
+    fn a_duo_has_four_faders_and_five_virtual_ones_in_twenty_channels() {
+        let map = ChannelMap::for_product(0x0095);
+        assert_eq!(map, ChannelMap::DUO);
+        assert_eq!(ChannelMap::for_product(0x0094), ChannelMap::PRO_II);
+        assert_eq!((ChannelMap::DUO.pcm_channels(), ChannelMap::PRO_II.pcm_channels()), (20, 20));
+        let expected = [
+            (15, CaptureChannel::Main, 0),
+            (12, CaptureChannel::Fader(1), 2),
+            (10, CaptureChannel::Fader(2), 4),
+            (8, CaptureChannel::Fader(3), 6),
+            (6, CaptureChannel::Fader(4), 8),
+            (5, CaptureChannel::VirtualFader(1), 10),
+            (4, CaptureChannel::VirtualFader(2), 12),
+            (3, CaptureChannel::VirtualFader(3), 14),
+            (2, CaptureChannel::VirtualFader(4), 16),
+            (1, CaptureChannel::VirtualFader(5), 18),
+        ];
+        for (line, channel, pcm) in expected {
+            assert_eq!(CaptureChannel::from_ucm_line_in(map, line), Some(channel));
+            assert_eq!(channel.ucm_line_in(map), Some(line));
+            assert_eq!(channel.first_pcm_channel_in(map), Some(pcm));
+            assert_eq!(CaptureChannel::from_pcm_channel_in(map, pcm), Some(channel));
+            assert!(map.has(channel));
+        }
+        assert_eq!(CaptureChannel::dynamic_layout_of(map).len(), 10);
+        assert_eq!(CaptureChannel::Fader(5).ucm_line_in(map), None);
+        assert!(!map.has(CaptureChannel::Fader(5)) && !map.has(CaptureChannel::VirtualFader(6)));
+        assert!(
+            ChannelMap::PRO_II.has(CaptureChannel::Fader(6))
+                && !ChannelMap::PRO_II.has(CaptureChannel::VirtualFader(4))
+        );
+        assert_eq!(CaptureChannel::from_ucm_name_in(map, "Line5"), Some(CaptureChannel::VirtualFader(1)));
+        assert_eq!(CaptureChannel::from_ucm_name("Line5"), Some(CaptureChannel::Fader(5)));
+        assert_eq!(CaptureChannel::from_slug("virtual-fader-5"), Some(CaptureChannel::VirtualFader(5)));
+    }
+
+    #[test]
+    fn line_numbers_follow_the_priority_of_the_ucm_devices() {
+        fn lines(faders: u8, virtuals: u8) -> Vec<(String, u8)> {
+            let mut devices: Vec<(u32, String)> = vec![(110, "main".into())];
+            devices.extend((1..=faders).map(|n| (110 + 10 * u32::from(n), format!("fader_{n}"))));
+            devices.extend(
+                (1..=virtuals).map(|n| {
+                    (110 + 10 * u32::from(faders) + 10 * u32::from(n), format!("fader_virtual_{n}"))
+                }),
+            );
+            for (priority, name) in
+                [(110, "chat"), (120, "game"), (130, "music"), (140, "virtual_a"), (150, "virtual_b")]
+            {
+                devices.push((priority, name.into()));
+            }
+            devices.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+            devices.into_iter().enumerate().map(|(i, (_, name))| (name, i as u8 + 1)).collect()
+        }
+        for (map, faders, virtuals) in [(ChannelMap::PRO_II, 6, 3), (ChannelMap::DUO, 4, 5)] {
+            let table = lines(faders, virtuals);
+            let line = |name: &str| table.iter().find(|(n, _)| n == name).map(|(_, l)| *l);
+            assert_eq!(line("main"), CaptureChannel::Main.ucm_line_in(map));
+            for n in 1..=faders {
+                assert_eq!(line(&format!("fader_{n}")), CaptureChannel::Fader(n).ucm_line_in(map));
+            }
+            for n in 1..=virtuals {
+                assert_eq!(
+                    line(&format!("fader_virtual_{n}")),
+                    CaptureChannel::VirtualFader(n).ucm_line_in(map)
+                );
+            }
+            for channel in PlaybackChannel::ALL {
+                if let Some(name) = match channel {
+                    PlaybackChannel::Chat => Some("chat"),
+                    PlaybackChannel::Game => Some("game"),
+                    PlaybackChannel::Music => Some("music"),
+                    PlaybackChannel::VirtualA => Some("virtual_a"),
+                    PlaybackChannel::VirtualB => Some("virtual_b"),
+                    PlaybackChannel::System => None,
+                } {
+                    assert_eq!(format!("Line{}", line(name).unwrap_or(0)), channel.ucm_name(), "{name}");
+                }
+            }
+        }
     }
 
     #[test]

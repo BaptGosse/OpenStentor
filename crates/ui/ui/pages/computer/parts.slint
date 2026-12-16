@@ -1,0 +1,284 @@
+import { Theme, Icon, Icons, Glyph, Touchable, FocusRing, Control } from "../../components.slint";
+
+/// The icon of an application from the icon theme, or its first letter.
+export component AppIcon inherits Rectangle {
+    in property <image> icon;
+    in property <bool> has-icon;
+    in property <string> letter;
+    in property <length> size: 22px;
+    in property <color> plate: Theme.well;
+    width: root.size;
+    height: root.size;
+    border-radius: Theme.radius;
+    background: root.has-icon ? transparent : root.plate;
+    if root.has-icon: Image {
+        width: 100%;
+        height: 100%;
+        source: root.icon;
+        image-fit: contain;
+    }
+    if !root.has-icon: Text {
+        text: root.letter;
+        color: Theme.legend-soft;
+        font-size: root.size * 0.5;
+        font-weight: Theme.bold;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+/// A thin level control for crowded places: the whole range, no reading.
+export component LineSlider inherits Control {
+    in property <color> fill: Theme.legend;
+    height: 22px;
+    min-width: 28px;
+    travel: max(1px, self.width - 10px);
+    travel-start: 5px;
+    absolute: true;
+    Rectangle {
+        y: (parent.height - self.height) / 2;
+        width: 100%;
+        height: 4px;
+        border-radius: Theme.radius-inner;
+        background: Theme.well;
+    }
+
+    Rectangle {
+        y: (parent.height - self.height) / 2;
+        width: 5px + (parent.width - 10px) * root.fraction;
+        height: 4px;
+        border-radius: Theme.radius-inner;
+        background: root.enabled ? root.fill : Theme.legend-off;
+    }
+
+    Rectangle {
+        x: (parent.width - 10px) * root.fraction;
+        y: 3px;
+        width: 10px;
+        height: parent.height - 6px;
+        border-radius: Theme.radius-inner;
+        background: !root.enabled ? Theme.legend-off : root.dragging ? Theme.white-key-hover : Theme.white-key;
+        if root.focused: FocusRing { }
+    }
+}
+
+/// A small key with an icon that lies on a card or a row.
+export component MiniKey inherits Touchable {
+    in property <Glyph> icon;
+    in property <bool> on;
+    in property <color> lamp: Theme.red-key;
+    width: 26px;
+    height: 24px;
+    border-radius: Theme.radius;
+    background: root.on ? root.lamp : root.hovered ? Theme.key-hover : transparent;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    Icon {
+        glyph: root.icon;
+        size: 15px;
+        tint: root.on ? Theme.on-red : root.hovered ? Theme.legend : Theme.legend-soft;
+    }
+}
+
+/// One line of a menu: a colour mark, a name, a short detail on the right, and a tick.
+export component MenuRow inherits Touchable {
+    in property <string> text;
+    in property <string> detail;
+    in property <color> mark;
+    in property <bool> has-mark;
+    in property <bool> ticked;
+    in property <bool> cursor;
+    height: 30px;
+    horizontal-stretch: 1;
+    border-radius: Theme.radius-inner;
+    background: root.pressed ? Theme.key-pressed : root.cursor || root.hovered ? Theme.key : transparent;
+    label: root.text;
+    accessible-role: AccessibleRole.list-item;
+    accessible-description: root.detail;
+    HorizontalLayout {
+        padding-left: Theme.s2;
+        padding-right: Theme.s2;
+        spacing: Theme.s2;
+        VerticalLayout {
+            alignment: center;
+            width: 12px;
+            Rectangle {
+                width: 12px;
+                height: 12px;
+                border-radius: Theme.radius-inner;
+                background: root.has-mark ? root.mark : transparent;
+                border-width: root.has-mark ? 0px : 1px;
+                border-color: Theme.edge;
+            }
+        }
+
+        Text {
+            text: root.text;
+            color: root.enabled ? Theme.legend : Theme.legend-off;
+            font-size: Theme.text-body;
+            font-weight: root.ticked ? Theme.bold : Theme.regular;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+
+        Text {
+            text: root.detail;
+            color: Theme.legend-faint;
+            font-size: Theme.text-small;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+        }
+
+        VerticalLayout {
+            alignment: center;
+            width: 14px;
+            if root.ticked: Icon {
+                glyph: Icons.check;
+                size: 14px;
+                weight: 2.4;
+                tint: Theme.legend;
+            }
+        }
+    }
+}
+
+/// Chooses one source of a long list, each with what it carries. `current` is only read: the
+/// page answers `selected` and updates it.
+export component SourcePicker inherits Touchable {
+    in property <[string]> names;
+    in property <[string]> details;
+    in property <int> current: -1;
+    in property <string> placeholder: @tr("Choose");
+    callback selected(int);
+    height: Theme.control;
+    min-width: 160px;
+    horizontal-stretch: 1;
+    border-radius: Theme.radius;
+    background: root.enabled ? (root.pressed ? Theme.key-pressed : root.hovered ? Theme.key-hover : Theme.key) : Theme.key.with-alpha(0.5);
+    accessible-role: combobox;
+    accessible-value: root.current >= 0 && root.current < root.names.length ? root.names[root.current] : root.placeholder;
+    accessible-expandable: true;
+    accessible-expanded: popup.is-open;
+    accessible-action-expand => {
+        popup.show();
+    }
+    property <int> cursor;
+    clicked => {
+        root.cursor = max(0, root.current);
+        popup.show();
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 8px;
+        spacing: 8px;
+        Text {
+            text: root.current >= 0 && root.current < root.names.length ? root.names[root.current] : root.placeholder;
+            color: root.enabled ? Theme.legend : Theme.legend-off;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                glyph: Icons.down;
+                size: 14px;
+                tint: root.enabled ? Theme.legend-soft : Theme.legend-off;
+            }
+        }
+    }
+
+    popup := PopupWindow {
+        x: 0px;
+        y: root.height + 4px;
+        width: max(root.width, 340px);
+        height: min(300px, 8px + root.names.length * 44px);
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Theme.well;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.edge;
+            clip: true;
+            keys := FocusScope {
+                key-pressed(event) => {
+                    if event.text == Key.DownArrow {
+                        root.cursor = min(root.names.length - 1, root.cursor + 1);
+                        return accept;
+                    }
+                    if event.text == Key.UpArrow {
+                        root.cursor = max(0, root.cursor - 1);
+                        return accept;
+                    }
+                    if event.text == Key.Return {
+                        root.selected(root.cursor);
+                        popup.close();
+                        return accept;
+                    }
+                    if event.text == Key.Escape {
+                        popup.close();
+                        return accept;
+                    }
+                    reject
+                }
+            }
+
+            init => {
+                keys.focus();
+            }
+            Flickable {
+                y: 4px;
+                height: parent.height - 8px;
+                content-height: root.names.length * 44px;
+                content-y: -max(0px, min(self.content-height - self.height, root.cursor * 44px - self.height / 2));
+                mouse-drag-pan-enabled: false;
+                for name[i] in root.names: Rectangle {
+                    x: 4px;
+                    y: i * 44px;
+                    width: parent.width - 8px;
+                    height: 44px;
+                    border-radius: Theme.radius-inner;
+                    background: i == root.current ? Theme.white-key : row.has-hover || i == root.cursor ? Theme.key : transparent;
+                    accessible-role: list-item;
+                    accessible-label: name;
+                    accessible-description: i < root.details.length ? root.details[i] : "";
+                    accessible-item-selected: i == root.current;
+                    row := TouchArea {
+                        clicked => {
+                            root.selected(i);
+                            popup.close();
+                        }
+                    }
+
+                    Text {
+                        x: 8px;
+                        y: 4px;
+                        width: parent.width - 16px;
+                        height: 20px;
+                        text: name;
+                        color: i == root.current ? Theme.ink : Theme.legend;
+                        font-size: Theme.text-body;
+                        font-weight: i == root.current ? Theme.bold : Theme.regular;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+
+                    Text {
+                        x: 8px;
+                        y: 23px;
+                        width: parent.width - 16px;
+                        height: 16px;
+                        text: i < root.details.length ? root.details[i] : "";
+                        color: i == root.current ? Theme.ink : Theme.legend-faint;
+                        font-size: Theme.text-small;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+    }
+}

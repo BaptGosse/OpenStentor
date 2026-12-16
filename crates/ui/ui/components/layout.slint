@@ -64,6 +64,12 @@ export component ScrollArea inherits Rectangle {
         }
     }
 
+    /// Scrolls so that the point at `absolute-y` (a window coordinate) is near the top.
+    public function show(absolute-y: length) {
+        let top = absolute-y - root.absolute-position.y - flick.content-y;
+        flick.content-y = -max(0px, min(flick.content-height - flick.height, top - 72px));
+    }
+
     if flick.content-height > flick.height + 1px: bar := Rectangle {
         property <length> thumb: max(32px, root.height * (flick.height / flick.content-height));
         property <length> range: flick.content-height - flick.height;

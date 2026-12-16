@@ -3,7 +3,7 @@
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-use crate::console::{Console, PlaybackChannel, SECONDARY_PRODUCT_ID, UsbMode, VENDOR_ID};
+use crate::console::{Console, PlaybackChannel, UsbMode, VENDOR_ID, is_secondary_product};
 use crate::graph::Graph;
 use crate::tools::ToolReport;
 
@@ -71,7 +71,15 @@ impl Finding {
     pub fn severity(&self) -> Severity {
         match self {
             Finding::Ready { .. } => Severity::Ok,
-            Finding::NotDynamic { mode: UsbMode::Basic | UsbMode::LegacyMultitrack, .. } => Severity::Warning,
+            Finding::NotDynamic {
+                mode:
+                    UsbMode::Basic
+                    | UsbMode::LegacyMultitrack
+                    | UsbMode::LegacyCaptureMultitrack
+                    | UsbMode::CaptureMultitrack
+                    | UsbMode::PlaybackMultitrack,
+                ..
+            } => Severity::Warning,
             Finding::ChannelsMissing { .. } => Severity::Warning,
             Finding::NotDynamic { .. } => Severity::Info,
             _ => Severity::Error,
@@ -123,6 +131,14 @@ impl Finding {
             }
             Finding::NotDynamic { mode: UsbMode::LegacyMultitrack, .. } => {
                 "This mode ties channels to the inputs and offers no per-application playback channels. Switch to dynamic multitrack (firmware 1.7.3 or later) to route applications."
+                    .to_owned()
+            }
+            Finding::NotDynamic { mode: UsbMode::CaptureMultitrack, .. } => {
+                "Only the console's output reaches the computer per channel: applications can only play into the stereo System and Chat channels. On the console, set the USB 1 input to the expanded (virtual devices) layout to route applications."
+                    .to_owned()
+            }
+            Finding::NotDynamic { mode: UsbMode::PlaybackMultitrack, .. } => {
+                "Applications can play into their own channels, but the faders cannot be recorded one by one. On the console, set the USB output to Post-fader (or Pre-fader) to record them."
                     .to_owned()
             }
             Finding::NotDynamic { .. } => "Update the console firmware, then check its USB output settings.".to_owned(),
@@ -177,7 +193,7 @@ pub fn diagnose(graph: &Graph, usb: &[UsbDevice], tools: Option<&ToolReport>) ->
         findings.push(Finding::PipeWireUnreachable);
         return Diagnosis { findings };
     }
-    let usb_console = usb.iter().find(|d| d.vendor_id == VENDOR_ID && d.product_id != SECONDARY_PRODUCT_ID);
+    let usb_console = usb.iter().find(|d| d.vendor_id == VENDOR_ID && !is_secondary_product(d.product_id));
     let Some(console) = Console::detect(graph) else {
         findings.push(match usb_console {
             Some(d) => Finding::ConsoleNotSeen { product_id: d.product_id },

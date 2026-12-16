@@ -12,6 +12,8 @@ export component Dialog inherits Rectangle {
     /// What a screen reader says for the confirming button.
     in property <string> confirm-label: root.confirm-text;
     in property <bool> danger;
+    /// False while what the dialog asks for cannot be done yet.
+    in property <bool> confirm-enabled: true;
     in property <length> dialog-width: 440px;
     callback accepted();
     callback cancelled();
@@ -69,6 +71,7 @@ export component Dialog inherits Rectangle {
                     Button {
                         text: root.confirm-text;
                         label: root.confirm-label;
+                        enabled: root.confirm-enabled;
                         kind: root.danger ? ButtonKind.danger : ButtonKind.main;
                         clicked => {
                             root.accepted();

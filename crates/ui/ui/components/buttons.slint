@@ -44,6 +44,8 @@ export component Touchable inherits Rectangle {
     out property <bool> pressed: (touch.pressed || root.held) && root.enabled;
     out property <bool> focused: scope.has-focus;
     callback clicked();
+    /// Right button, with the position of the pointer in this element.
+    callback secondary-clicked(length, length);
     property <bool> held;
     forward-focus: scope;
     accessible-role: button;
@@ -82,6 +84,11 @@ export component Touchable inherits Rectangle {
         mouse-cursor: root.enabled ? pointer : default;
         clicked => {
             root.clicked();
+        }
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.right {
+                root.secondary-clicked(touch.mouse-x, touch.mouse-y);
+            }
         }
     }
 

@@ -8,6 +8,7 @@ use std::time::Duration;
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use opencaster_app::backend::Backend;
 use opencaster_app::pages::{Editor, pads as page, trim};
+use opencaster_app::transfers::Item;
 use opencaster_app::worker::{Command, Stage, TransferKind, TransferUpdate};
 use opencaster_app::{AppWindow, PadsPage};
 use opencaster_device::SimulatedConsole;
@@ -313,7 +314,7 @@ fn the_preview_plays_the_trimmed_section_locally() {
     assert_eq!(bench.page().get_preview_pad(), -1);
     assert!(bench.sent().is_empty(), "the preview sends nothing to the console");
 
-    bench.click("Play on console");
+    bench.click("Pad 1");
     assert!(!bench.sent().is_empty());
 }
 
@@ -330,7 +331,7 @@ fn the_preview_explains_what_is_missing() {
 fn the_preview_needs_a_waveform() {
     let bench = Bench::new(false, Some("true"));
     bench.click("Pad 1");
-    bench.page().invoke_preview(0, 0.0, 0.0, 1.0, 1.0, 1.0, true);
+    bench.page().invoke_preview(0, 0.0, 0.0, 1.0, 1.0, 1.0, true, 0.0);
     assert!(bench.page().get_preview_error().contains("waveform"));
 }
 
@@ -360,9 +361,15 @@ fn the_speed_control_shows_the_new_length_and_asks_for_a_new_rendering() {
     bench.sent();
     bench.click("Apply speed");
     match bench.commands.try_recv() {
-        Ok(Command::ApplySpeed { pad_index, speed }) => {
-            assert_eq!((pad_index, speed), (0, Speed::new(0.5, false)));
-        }
+        Ok(Command::Batch(request)) => match request.items.as_slice() {
+            [Item::Send(send)] => {
+                assert_eq!(send.pad_index, 0);
+                assert!(send.rerender);
+                assert_eq!(send.render.map(|r| r.speed), Some(Speed::new(0.5, false)));
+                assert_eq!(send.render.and_then(|r| r.loudness), None);
+            }
+            other => panic!("expected one sound to send, got {other:?}"),
+        },
         _ => panic!("expected a speed change"),
     }
     assert!(bench.sent().is_empty(), "the console is only changed by the transfer");

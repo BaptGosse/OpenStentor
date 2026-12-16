@@ -2,9 +2,12 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
+use opencaster_app::meters::Level;
 use opencaster_app::pages::channels::{self, GAIN_STEP_LIMIT_DB};
 use opencaster_app::pages::{EditFn, Editor};
+use opencaster_app::worker::MeterFrame;
 use opencaster_app::{AppWindow, ChannelsPage};
+use opencaster_device::inputs::MicrophoneType;
 use opencaster_device::processing::{self, ParamValue, Scope, Section};
 use opencaster_protocol::{Change, Node, Value, apply};
 use slint::{ComponentHandle, Model};
@@ -104,6 +107,17 @@ fn write(path: Vec<usize>, name: &str, value: Value) -> Change {
     Change::PropertyChanged { path, name: name.into(), value }
 }
 
+fn section_id(section: Section) -> i32 {
+    Section::ALL.iter().position(|s| *s == section).map_or(-1, |p| p as i32)
+}
+
+fn set_channel(tree: &mut Node, channel: usize, name: &str, value: Value) {
+    let index = tree.children_named("CHANNEL").nth(channel).map(|(i, _)| i);
+    if let Some(i) = index {
+        tree.children[i].set(name, value);
+    }
+}
+
 #[test]
 fn apply_fills_the_page() {
     let (ui, _, _) = window();
@@ -119,37 +133,45 @@ fn apply_fills_the_page() {
     assert_eq!(tabs.row_data(2).expect("tab").source, "No source");
 
     assert!(page.get_has_input());
-    assert_eq!(page.get_source_label(), "Input 1");
-    assert_eq!(page.get_mic_type_name(), "Condenser");
+    assert_eq!(page.get_title(), "Input 1");
+    assert_eq!(page.get_source_kind(), 1);
     assert_eq!(page.get_source_index(), 1);
-    assert_eq!(page.get_sources().row_count(), 3);
+    assert!(page.get_sources().row_count() >= 2);
     assert!(page.get_has_preamp() && page.get_gain_known());
     assert_eq!(page.get_gain(), 39);
+    assert_eq!(page.get_gain_label(), "Gain");
     assert!(page.get_phantom_available() && !page.get_phantom());
-    assert_eq!(page.get_mic_type(), 3);
+    assert!(page.get_model_known());
+    assert_eq!(page.get_models().row_count(), MicrophoneType::OFFERED.len());
+    assert_eq!(page.get_models().row_data(10).expect("model"), "Shure SM7B");
+    assert_eq!(page.get_model_index(), 3);
     assert_eq!(page.get_colour_hex(), "ffd43580");
+    assert_eq!(page.get_palette_current(), 0);
+    assert!(page.get_phantom_caution(), "a condenser without 48 V is flagged");
 
-    assert!(page.get_processing_known());
+    assert!(page.get_has_processing() && page.get_processing_known());
     let presets: Vec<String> = page.get_presets().iter().map(|s| s.to_string()).collect();
-    assert_eq!(presets, ["None", "Neutral", "Podcast Studio"]);
-    assert_eq!(page.get_preset_index(), 2);
+    assert_eq!(presets, ["Neutral", "Podcast Studio", "Broadcast"]);
+    assert_eq!(page.get_preset_index(), 1);
 
-    let sections = page.get_sections();
-    let on_page = |s: &Section| *s != Section::General && matches!(s.scope(), Scope::Channel | Scope::Master);
-    assert_eq!(sections.row_count(), Section::ALL.iter().filter(|s| on_page(s)).count());
+    let titles: Vec<String> = page.get_processors().iter().map(|p| p.title.to_string()).collect();
+    assert_eq!(titles.first().map(String::as_str), Some("High-pass filter"));
+    assert!(titles.iter().any(|t| t == "EQ"));
+    assert_eq!(page.get_effects().row_count(), 6);
+    assert!(page.get_effects().iter().all(|e| !e.present), "the sample tree has no effects");
+    let eq = page.get_processors().iter().find(|p| p.title == "EQ").expect("eq");
+    assert_eq!((eq.plot, eq.has_switch, eq.on, eq.present), (2, true, true, true));
+    assert_eq!(page.get_eq_points().row_count(), 3);
+    assert!(page.get_eq_plot().curve.starts_with('M'));
+
     let params = page.get_params();
-    let shown = processing::PARAMS.iter().filter(|p| on_page(&p.section)).count();
-    assert_eq!(params.row_count(), shown);
-    assert!(params.iter().all(|p| p.present));
+    assert!(params.iter().any(|p| p.name == "channelDepth"));
+    assert!(params.iter().all(|p| p.name != "eqOn"), "the switch of a processor is in its header");
     let ratio = params.iter().find(|p| p.name == "compressorRatio").expect("ratio");
     assert_eq!(ratio.value, "2.0:1");
     assert_eq!(ratio.hint, "");
     let threshold = params.iter().find(|p| p.name == "noiseGateThreshold").expect("threshold");
     assert_eq!(threshold.value, "-45.0 dB");
-    assert_eq!(threshold.hint, "");
-    let simple = sections.iter().find(|s| s.title == "Simple").expect("simple");
-    let hpf = sections.iter().find(|s| s.title == "High-pass filter").expect("hpf");
-    assert!(simple.active && !hpf.active);
 }
 
 #[test]
@@ -161,11 +183,12 @@ fn selecting_a_channel_shows_its_input() {
     click(&ui, "Channel 2", AccessibleRole::Tab);
     assert_eq!(page.get_selected(), 1);
     assert!(page.get_has_input() && !page.get_has_preamp() && !page.get_phantom_available());
-    assert_eq!(page.get_input_type(), "No preamp");
+    assert!(!page.get_gain_known() && !page.get_model_known());
     click(&ui, "Channel V1", AccessibleRole::Tab);
     assert_eq!(page.get_selected(), 6);
     assert!(!page.get_has_input());
     assert_eq!(page.get_source_index(), 0);
+    assert_eq!(page.get_title(), "Channel V1");
 }
 
 #[test]
@@ -173,13 +196,13 @@ fn gain_moves_by_small_steps_only() {
     let (ui, queue, _) = window();
     let mut tree = tree();
     channels::apply(&ui, &tree);
-    element(&ui, "Microphone gain", AccessibleRole::Slider).set_accessible_value("76");
+    element(&ui, "Gain", AccessibleRole::Slider).set_accessible_value("76");
     let expected = 39 + GAIN_STEP_LIMIT_DB as i32;
     assert_eq!(run(&queue, &mut tree), vec![write(vec![12], "inputMicrophoneGain", Value::Int(expected))]);
     channels::apply(&ui, &tree);
     assert_eq!(ui.global::<ChannelsPage>().get_gain(), expected);
 
-    click(&ui, "Decrease microphone gain", AccessibleRole::Button);
+    click(&ui, "Decrease the gain", AccessibleRole::Button);
     assert_eq!(
         run(&queue, &mut tree),
         vec![write(vec![12], "inputMicrophoneGain", Value::Int(expected - 1))]
@@ -195,21 +218,18 @@ fn phantom_power_asks_before_turning_on() {
     channels::apply(&ui, &tree);
     let page = ui.global::<ChannelsPage>();
 
-    click(&ui, "Phantom power", AccessibleRole::Checkbox);
-    assert!(page.get_confirm_phantom());
-    assert!(queue.borrow().is_empty());
+    page.set_confirm_phantom(true);
     click(&ui, "Cancel", AccessibleRole::Button);
     assert!(!page.get_confirm_phantom());
     assert!(queue.borrow().is_empty());
 
-    click(&ui, "Phantom power", AccessibleRole::Checkbox);
-    click(&ui, "Turn on phantom power", AccessibleRole::Button);
+    page.set_confirm_phantom(true);
+    click(&ui, "Turn on 48 V", AccessibleRole::Button);
     assert_eq!(run(&queue, &mut tree), vec![write(vec![12], "inputPower", Value::Int(1))]);
     channels::apply(&ui, &tree);
     assert!(page.get_phantom());
 
-    click(&ui, "Phantom power", AccessibleRole::Checkbox);
-    assert!(!page.get_confirm_phantom());
+    page.invoke_phantom_changed(0, false);
     assert_eq!(run(&queue, &mut tree), vec![write(vec![12], "inputPower", Value::Int(0))]);
 }
 
@@ -219,9 +239,8 @@ fn input_writes_target_the_source() {
     let mut tree = tree();
     channels::apply(&ui, &tree);
     let page = ui.global::<ChannelsPage>();
-    click(&ui, "Phase flip", AccessibleRole::Checkbox);
-    click(&ui, "Next microphone type", AccessibleRole::Button);
-    click(&ui, "Colour ff00c0e0", AccessibleRole::Button);
+    page.invoke_phase_changed(0, true);
+    page.invoke_palette_selected(0, 2);
     page.invoke_colour_changed(0, "#123456".into());
     page.invoke_colour_changed(0, "nope".into());
     page.invoke_source_selected(2, 2);
@@ -229,7 +248,6 @@ fn input_writes_target_the_source() {
         run(&queue, &mut tree),
         vec![
             write(vec![12], "inputPhaseFlip", Value::Bool(true)),
-            write(vec![12], "inputMicrophoneType", Value::Int(4)),
             write(vec![12], "inputColour", Value::String("ff00c0e0".into())),
             write(vec![12], "inputColour", Value::String("ff123456".into())),
             write(vec![3], "channelInputSource", Value::Int(1)),
@@ -238,35 +256,125 @@ fn input_writes_target_the_source() {
 }
 
 #[test]
-fn processing_writes() {
+fn a_big_gain_jump_from_a_microphone_change_asks_first() {
     let (ui, queue, _) = window();
     let mut tree = tree();
     channels::apply(&ui, &tree);
     let page = ui.global::<ChannelsPage>();
-    click(&ui, "Advanced mode", AccessibleRole::Button);
-    click(&ui, "Voice processing", AccessibleRole::Checkbox);
-    element(&ui, "Make-up gain", AccessibleRole::Slider).set_accessible_value("0.5");
-    page.invoke_param_toggled(0, "eqOn".into(), false);
-    page.invoke_param_moved(0, "masterDelaySeconds".into(), 0.25);
-    page.invoke_param_moved(0, "nothing".into(), 0.25);
-    page.invoke_preset_selected(0, 0);
-    let changes = run(&queue, &mut tree);
+    page.invoke_model_selected(0, 4);
+    assert!(page.get_confirm_model());
+    assert!(queue.borrow().is_empty());
+    page.invoke_model_confirmed(0, 4);
     assert_eq!(
-        changes,
+        run(&queue, &mut tree),
         vec![
-            write(vec![1], "channelAdvancedProcessing", Value::Bool(true)),
-            write(vec![1], "channelBypassProcessing", Value::Bool(true)),
-            write(vec![1], "compressorGain", Value::Double(0.5)),
+            write(vec![12], "inputMicrophoneType", Value::Int(4)),
+            write(vec![12], "inputMicrophoneGain", Value::Int(50)),
+        ]
+    );
+}
+
+#[test]
+fn processing_writes_follow_the_console() {
+    let (ui, queue, _) = window();
+    let mut tree = tree();
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+
+    page.invoke_bypass_changed(0, true);
+    assert_eq!(run(&queue, &mut tree), vec![write(vec![1], "channelBypassProcessing", Value::Bool(true))]);
+    page.invoke_undo();
+    assert_eq!(run(&queue, &mut tree), vec![write(vec![1], "channelBypassProcessing", Value::Bool(false))]);
+
+    page.invoke_processor_toggled(0, section_id(Section::Eq), false);
+    assert_eq!(
+        run(&queue, &mut tree),
+        vec![
             write(vec![1], "eqOn", Value::Bool(false)),
-            write(vec![14], "masterDelaySeconds", Value::Double(0.25)),
+            write(vec![1], "channelAdvancedProcessing", Value::Bool(true)),
             write(vec![1], "channelCurrentFxPreset", Value::Int(-1)),
         ]
     );
+    page.invoke_param_moved(0, "compressorGain".into(), 0.5);
+    assert_eq!(run(&queue, &mut tree), vec![write(vec![1], "compressorGain", Value::Double(0.5))]);
+    page.invoke_param_moved(0, "masterDelaySeconds".into(), 0.25);
+    assert_eq!(run(&queue, &mut tree), vec![write(vec![14], "masterDelaySeconds", Value::Double(0.25))]);
+    page.invoke_param_moved(0, "nothing".into(), 0.25);
+    page.invoke_param_text(0, "compressorThreshold".into(), "-30 dB".into());
+    let typed = run(&queue, &mut tree);
+    assert_eq!(typed.len(), 1);
+    assert!(matches!(&typed[0], Change::PropertyChanged { name, .. } if name == "compressorThreshold"));
+
+    page.invoke_param_moved(0, "channelDepth".into(), 0.8);
+    let macros = run(&queue, &mut tree);
+    assert!(macros.contains(&write(vec![1], "channelDepth", Value::Double(0.8))));
+    assert!(macros.contains(&write(vec![1], "channelAdvancedProcessing", Value::Bool(false))));
+
+    page.invoke_preset_selected(0, 0);
+    assert_eq!(run(&queue, &mut tree), vec![write(vec![1], "channelCurrentFxPreset", Value::Int(0))]);
     channels::apply(&ui, &tree);
-    assert!(page.get_advanced() && page.get_bypass());
     assert_eq!(page.get_preset_index(), 0);
-    let delay = page.get_params().iter().find(|p| p.name == "masterDelaySeconds").expect("delay");
-    assert_eq!(delay.value, "250 ms");
+}
+
+#[test]
+fn a_processor_can_be_copied_pasted_and_reset() {
+    let (ui, queue, _) = window();
+    let mut tree = tree();
+    set_channel(&mut tree, 0, "eqMidGain", Value::Double(0.9));
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+    let eq = section_id(Section::Eq);
+    assert!(!page.get_can_paste());
+    page.invoke_processor_copied(0, eq);
+    channels::apply(&ui, &tree);
+    assert!(page.get_processors().iter().all(|p| p.title != "EQ" || p.pasteable));
+    page.invoke_processor_pasted(1, eq);
+    assert_eq!(
+        run(&queue, &mut tree),
+        vec![
+            write(vec![2], "eqMidGain", Value::Double(0.9)),
+            write(vec![2], "channelCurrentFxPreset", Value::Int(-1)),
+        ]
+    );
+    page.invoke_processor_reset(0, eq);
+    let reset = run(&queue, &mut tree);
+    assert_eq!(reset.first(), Some(&write(vec![1], "eqMidGain", Value::Double(0.5))));
+    page.invoke_undo();
+    assert_eq!(
+        run(&queue, &mut tree).first(),
+        Some(&write(vec![1], "channelCurrentFxPreset", Value::Int(1)))
+    );
+}
+
+#[test]
+fn the_equaliser_curve_moves_bands() {
+    let tree = tree();
+    let x = channels::plots::frequency_to_x(1000.0) as f32;
+    let y = channels::plots::db_to_y(6.0, channels::plots::EQ_DB) as f32;
+    let changes = channels::eq_move(&tree, 0, 1, f64::from(x), f64::from(y));
+    assert!(changes.contains(&write(vec![1], "eqMidGain", Value::Double(0.75))));
+    assert!(changes.iter().any(|c| matches!(c, Change::PropertyChanged { name, .. } if name == "eqMidBell")));
+    assert!(!channels::eq_width(&tree, 0, 1, 1).is_empty());
+    assert!(channels::eq_move(&tree, 0, 7, 0.5, 0.5).is_empty());
+}
+
+#[test]
+fn the_live_level_reaches_the_page() {
+    let (ui, _, _) = window();
+    let tree = tree();
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+    assert!(!page.get_live_known());
+    let mut strips = vec![Level::SILENT; 9];
+    strips[0] = Level { peak_db: -20.0, rms_db: -26.0, hold_db: -18.0, clip: false };
+    channels::meters(&ui, &MeterFrame { strips, physical: 6, main: Level::SILENT });
+    assert!(page.get_live_known());
+    assert_eq!(page.get_live_text(), "-20 dB");
+    assert!((page.get_live_peak() - 40.0 / 60.0).abs() < 1e-3);
+    page.invoke_assist_start(0);
+    assert_eq!(page.get_assist_state(), 1);
+    page.invoke_assist_cancel();
+    assert_eq!(page.get_assist_state(), 0);
 }
 
 #[test]
@@ -299,9 +407,9 @@ fn helpers() {
     assert_eq!(channels::parse_hex("#00ff00"), Some(0xff00_ff00));
     assert_eq!(channels::parse_hex("8000FF00"), Some(0x8000_ff00));
     assert_eq!(channels::parse_hex("00ff0"), None);
-    assert_eq!(channels::channel_label(0), "1");
-    assert_eq!(channels::channel_label(8), "V3");
-    assert_eq!(channels::channel_label(9), "10");
+    assert_eq!(channels::channel_label_for(0, 6), "1");
+    assert_eq!(channels::channel_label_for(8, 6), "V3");
+    assert_eq!(channels::channel_label_for(9, 6), "10");
     assert_eq!(channels::param_label("noiseGateHysteresis"), "Hysteresis");
     assert_eq!(channels::param_label("compressorOn"), "Enabled");
     assert_eq!(channels::param_label("masterCompellorThreshold"), "Threshold");
@@ -318,8 +426,8 @@ fn helpers() {
     );
     assert_eq!(channels::source_change(&tree, 0, 9), None);
     assert_eq!(
-        channels::preset_change(&tree, 0, 1),
-        Some(write(vec![1], "channelCurrentFxPreset", Value::Int(0)))
+        channels::preset_change(&tree, 0, 0),
+        vec![write(vec![1], "channelCurrentFxPreset", Value::Int(0))]
     );
     assert_eq!(channels::param_change(&tree, 0, "eqOn", ParamValue::Bool(true)), None);
 }

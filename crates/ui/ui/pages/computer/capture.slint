@@ -1,0 +1,209 @@
+import { Theme, Ui, Icons, Button, ButtonKind, Checkbox, Legend, Note, Section, EmptyState, Tag, Rule, Icon } from "../../components.slint";
+import { ComputerPage, ListenItem, CombinedItem } from "data.slint";
+import { AppIcon, SourcePicker } from "parts.slint";
+
+component ListenRow inherits VerticalLayout {
+    in property <ListenItem> item;
+    spacing: Theme.s2;
+    padding-bottom: Theme.s3;
+    HorizontalLayout {
+        spacing: Theme.s3;
+        VerticalLayout {
+            alignment: center;
+            AppIcon {
+                icon: root.item.icon;
+                has-icon: root.item.has-icon;
+                letter: root.item.letter;
+                size: 28px;
+            }
+        }
+
+        VerticalLayout {
+            width: 150px;
+            alignment: center;
+            Text {
+                text: root.item.name;
+                color: Theme.legend;
+                font-size: Theme.text-body;
+                font-weight: Theme.bold;
+                overflow: elide;
+            }
+
+            Legend {
+                text: root.item.active ? @tr("Listening now") : @tr("Not recording");
+            }
+        }
+
+        SourcePicker {
+            names: ComputerPage.source-names;
+            details: ComputerPage.source-details;
+            current: root.item.current;
+            enabled: root.item.own-device == "";
+            placeholder: root.item.listening;
+            label: @tr("Source heard by {}", root.item.name);
+            selected(i) => {
+                ComputerPage.listen(root.item.key, i);
+            }
+        }
+
+        Checkbox {
+            text: @tr("Always");
+            enabled: root.item.own-device == "" && root.item.current >= 1;
+            checked: root.item.remembered != "";
+            tip: root.item.current < 1 ? @tr("Choose a source first") : @tr("Use this source every time {} starts", root.item.name);
+            toggled(on) => {
+                if on {
+                    ComputerPage.remember-listen(root.item.key, root.item.current);
+                } else {
+                    ComputerPage.forget-rule(root.item.rule-id);
+                }
+            }
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: 28px + Theme.s3;
+        spacing: Theme.s3;
+        VerticalLayout {
+            spacing: 2px;
+            horizontal-stretch: 1;
+            if root.item.own-device == "" && root.item.explanation != "": Text {
+                text: root.item.explanation;
+                color: Theme.legend-soft;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
+            }
+            if root.item.warning != "": Text {
+                text: root.item.warning;
+                color: Theme.orange;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
+            }
+            if root.item.own-device != "": Text {
+                text: root.item.own-device;
+                color: Theme.orange;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
+            }
+            if root.item.suggestion >= 0 && root.item.own-device == "": Text {
+                text: root.item.suggestion-text;
+                color: Theme.legend;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
+            }
+            if Ui.advanced && root.item.detail != "": Legend {
+                text: root.item.detail;
+                color: Theme.legend-faint;
+            }
+        }
+
+        if root.item.suggestion >= 0 && root.item.own-device == "": VerticalLayout {
+            alignment: start;
+            Button {
+                text: @tr("Use it");
+                small: true;
+                label: @tr("Use the suggested source for {}", root.item.name);
+                clicked => {
+                    ComputerPage.listen(root.item.key, root.item.suggestion);
+                }
+            }
+        }
+    }
+    Rule { }
+}
+
+component CombinedRow inherits HorizontalLayout {
+    in property <CombinedItem> item;
+    spacing: Theme.s3;
+    min-height: 52px;
+    VerticalLayout {
+        alignment: center;
+        spacing: 2px;
+        horizontal-stretch: 1;
+        HorizontalLayout {
+            spacing: Theme.s2;
+            Text {
+                text: root.item.name;
+                color: Theme.legend;
+                font-size: Theme.text-body;
+                font-weight: Theme.bold;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            Tag {
+                text: root.item.status-text;
+                fill: root.item.status == 2 ? Theme.green : root.item.status == 1 || root.item.status == 3 ? Theme.orange : Theme.key-hover;
+            }
+        }
+
+        if root.item.summary != "": Legend {
+            text: root.item.summary;
+            overflow: elide;
+        }
+        if Ui.advanced && root.item.path != "": Legend {
+            text: root.item.path;
+            color: Theme.legend-faint;
+            overflow: elide;
+        }
+    }
+
+    if root.item.status != 4 && root.item.status != 3: VerticalLayout {
+        alignment: center;
+        Button {
+            text: @tr("Remove");
+            small: true;
+            label: @tr("Remove {}", root.item.name);
+            clicked => {
+                ComputerPage.confirm-remove-name = root.item.name;
+                ComputerPage.confirm-remove = root.item.slug;
+            }
+        }
+    }
+}
+
+export component CaptureTab inherits VerticalLayout {
+    spacing: Theme.s6;
+    Section {
+        title: @tr("Applications");
+        ruled: false;
+        content-spacing: Theme.s2;
+        if ComputerPage.listeners.length == 0: EmptyState {
+            title: @tr("No application is listening");
+            message: @tr("Calls, streaming and recording software appear here while they run, with the source each one hears.");
+        }
+        for item in ComputerPage.listeners: ListenRow {
+            item: item;
+        }
+    }
+
+    Section {
+        title: @tr("Combined sources");
+        content-spacing: Theme.s2;
+        if ComputerPage.combined.length == 0: EmptyState {
+            title: @tr("No combined source yet");
+            message: @tr("A combined source is one microphone for Discord, OBS or a call: your microphones, cleaned if you like, with your pads added, and no music.");
+            Button {
+                text: @tr("New combined source");
+                kind: ButtonKind.main;
+                clicked => {
+                    ComputerPage.open-form();
+                }
+            }
+        }
+        for item in ComputerPage.combined: CombinedRow {
+            item: item;
+        }
+        if ComputerPage.combined.length > 0: HorizontalLayout {
+            padding-top: Theme.s2;
+            alignment: start;
+            Button {
+                text: @tr("New combined source");
+                icon: Icons.plus;
+                clicked => {
+                    ComputerPage.open-form();
+                }
+            }
+        }
+    }
+}

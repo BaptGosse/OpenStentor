@@ -1,423 +1,66 @@
-import { Theme, Ui, Button, ButtonKind, IconButton, Icons, Switch, Segmented, Slider, NumberField, Select, TextField, Touchable, Icon, Palette, Page, PageHeader, ScrollArea, Section, Field, Fact, Label, Legend, Note, Dialog, EmptyState } from "../components.slint";
+import { Theme, Ui, Page, ScrollArea, Dialog } from "../components.slint";
+import { ChannelsPage, ChannelTab } from "channels/state.slint";
+import { ChannelHeader } from "channels/header.slint";
+import { Findings } from "channels/findings.slint";
+import { InputSection } from "channels/input.slint";
+import { VoiceSection } from "channels/voice.slint";
+import { ProcessorsSection } from "channels/processors.slint";
+import { PresetsSheet } from "channels/presets.slint";
 
-export struct ChannelTab {
-    label: string,
-    source: string,
-    colour: color,
-    has-colour: bool,
-}
-
-export struct ChannelSwatch {
-    colour: color,
-    hex: string,
-}
-
-export struct ChannelSection {
-    title: string,
-    note: string,
-    first: int,
-    count: int,
-    active: bool,
-}
-
-export struct ChannelParam {
-    name: string,
-    label: string,
-    is-bool: bool,
-    on: bool,
-    raw: float,
-    minimum: float,
-    maximum: float,
-    value: string,
-    hint: string,
-    present: bool,
-}
-
-export global ChannelsPage {
-    in property <[ChannelTab]> tabs;
-    in-out property <int> selected;
-    in property <bool> has-channel;
-
-    in property <[string]> sources;
-    in-out property <int> source-index;
-    in property <string> source-label;
-    in property <string> source-hint;
-    in property <bool> has-input;
-
-    in property <color> colour;
-    in property <bool> has-colour;
-    in property <string> colour-hex;
-    in property <[ChannelSwatch]> palette;
-
-    in property <bool> has-preamp;
-    in property <bool> gain-known;
-    in property <int> gain;
-    in property <int> gain-minimum: 0;
-    in property <int> gain-maximum: 76;
-    in property <bool> phantom-available;
-    in property <bool> phantom;
-    in-out property <bool> confirm-phantom;
-    in property <bool> phase-known;
-    in property <bool> phase;
-    in property <bool> mic-type-known;
-    in property <int> mic-type;
-    in property <string> mic-type-name;
-    in property <string> input-type;
-    in property <string> digital-gain;
-    in property <string> instrument-gain;
-
-    in property <bool> processing-known;
-    in property <bool> bypass;
-    in property <bool> advanced;
-    in property <string> mode-hint;
-    in property <[string]> presets;
-    in-out property <int> preset-index;
-    in property <string> preset-hint;
-    in property <[ChannelSection]> sections;
-    in property <[ChannelParam]> params;
-
-    callback select(int);
-    callback source-selected(int, int);
-    callback gain-changed(int, int);
-    callback gain-step(int, int);
-    callback phantom-changed(int, bool);
-    callback phase-changed(int, bool);
-    callback mic-type-changed(int, int);
-    callback colour-changed(int, string);
-    callback bypass-changed(int, bool);
-    callback advanced-changed(int, bool);
-    callback preset-selected(int, int);
-    callback param-toggled(int, string, bool);
-    callback param-moved(int, string, float);
-}
-
-component Swatch inherits Touchable {
-    in property <ChannelSwatch> swatch;
-    in property <bool> current;
-    width: 26px;
-    height: 26px;
-    border-radius: Theme.radius;
-    background: root.swatch.colour;
-    label: @tr("Colour {}", root.swatch.hex);
-    accessible-checkable: true;
-    accessible-checked: root.current;
-    if root.current: Icon {
-        glyph: Icons.check;
-        size: 16px;
-        weight: 3;
-        tint: Theme.ink-on(root.swatch.colour);
-    }
-}
-
-component InputSection inherits Section {
-    property <int> channel: ChannelsPage.selected;
-    in property <color> tint;
-    title: @tr("Input");
-    Field {
-        label: @tr("Source");
-        Select {
-            max-width: 320px;
-            horizontal-stretch: 1000;
-            options: ChannelsPage.sources;
-            current: ChannelsPage.source-index;
-            enabled: ChannelsPage.has-channel;
-            label: @tr("Input source");
-            selected(i) => {
-                ChannelsPage.source-index = i;
-                ChannelsPage.source-selected(root.channel, i);
-            }
-        }
-
-        Rectangle {
-            horizontal-stretch: 1;
-        }
-    }
-
-    if !ChannelsPage.has-input: Note {
-        text: ChannelsPage.has-channel ? @tr("Choose a source to hear something on this channel.") : @tr("The console reports no channel.");
-    }
-    if ChannelsPage.has-input && ChannelsPage.has-preamp: Field {
-        label: @tr("Microphone gain");
-        if !ChannelsPage.gain-known: Legend {
-            text: @tr("Not reported");
-        }
-        if ChannelsPage.gain-known: HorizontalLayout {
-            max-width: 480px;
-            spacing: Theme.s2;
-            IconButton {
-                icon: Icons.minus;
-                kind: ButtonKind.normal;
-                tip: "";
-                label: @tr("Decrease microphone gain");
-                enabled: ChannelsPage.gain > ChannelsPage.gain-minimum;
-                clicked => {
-                    ChannelsPage.gain-step(root.channel, -1);
-                }
-            }
-
-            Slider {
-                label: @tr("Microphone gain");
-                value: ChannelsPage.gain;
-                minimum: ChannelsPage.gain-minimum;
-                maximum: ChannelsPage.gain-maximum;
-                step: 1;
-                unit: "dB";
-                absolute: false;
-                tint: root.tint;
-                reading-width: 60px;
-                moved(v) => {
-                    ChannelsPage.gain-changed(root.channel, round(v));
-                }
-            }
-
-            IconButton {
-                icon: Icons.plus;
-                kind: ButtonKind.normal;
-                tip: "";
-                label: @tr("Increase microphone gain");
-                enabled: ChannelsPage.gain < ChannelsPage.gain-maximum;
-                clicked => {
-                    ChannelsPage.gain-step(root.channel, 1);
-                }
-            }
-        }
-    }
-    if ChannelsPage.has-input && ChannelsPage.phantom-available: Field {
-        label: @tr("Phantom power");
-        Switch {
-            label: @tr("Phantom power");
-            text: ChannelsPage.phantom ? @tr("48 V") : @tr("Off");
-            checked: ChannelsPage.phantom;
-            lamp: Theme.red;
-            toggled(on) => {
-                if on {
-                    ChannelsPage.confirm-phantom = true;
-                } else {
-                    ChannelsPage.phantom-changed(root.channel, false);
-                }
-            }
-        }
-
-        Rectangle { }
-    }
-    if ChannelsPage.has-input && ChannelsPage.phase-known: Field {
-        label: @tr("Phase");
-        Switch {
-            label: @tr("Phase flip");
-            text: ChannelsPage.phase ? @tr("Flipped") : @tr("Normal");
-            checked: ChannelsPage.phase;
-            toggled(on) => {
-                ChannelsPage.phase-changed(root.channel, on);
-            }
-        }
-
-        Rectangle { }
-    }
-    if ChannelsPage.has-input && ChannelsPage.mic-type-known: Field {
-        label: @tr("Microphone type");
-        NumberField {
-            label: @tr("Microphone type");
-            decrease-label: @tr("Previous microphone type");
-            increase-label: @tr("Next microphone type");
-            value: ChannelsPage.mic-type;
-            maximum: max(10, ChannelsPage.mic-type);
-            display: ChannelsPage.mic-type-name;
-            min-width: 220px;
-            committed(v) => {
-                ChannelsPage.mic-type-changed(root.channel, v);
-            }
-        }
-
-        Rectangle { }
-    }
-    if ChannelsPage.has-input: Field {
-        label: @tr("Colour");
-        VerticalLayout {
-            alignment: center;
-            HorizontalLayout {
-                spacing: 5px;
-                alignment: start;
-                for swatch in ChannelsPage.palette: Swatch {
-                    swatch: swatch;
-                    current: swatch.hex == ChannelsPage.colour-hex;
-                    clicked => {
-                        ChannelsPage.colour-changed(root.channel, swatch.hex);
-                    }
-                }
-            }
-        }
-    }
-    if ChannelsPage.has-input && Ui.advanced: Field {
-        label: @tr("Colour code");
-        TextField {
-            max-width: 140px;
-            text: ChannelsPage.colour-hex;
-            placeholder: "AARRGGBB";
-            label: @tr("Colour code");
-            accepted(text) => {
-                ChannelsPage.colour-changed(root.channel, text);
-            }
-        }
-
-        Rectangle { }
-    }
-    if ChannelsPage.has-input && Ui.advanced: Fact {
-        label: @tr("Input type");
-        value: ChannelsPage.input-type;
-    }
-    if ChannelsPage.has-input && Ui.advanced: Fact {
-        label: @tr("Digital gain");
-        value: ChannelsPage.digital-gain;
-    }
-    if ChannelsPage.has-input && Ui.advanced: Fact {
-        label: @tr("Instrument gain");
-        value: ChannelsPage.instrument-gain;
-    }
-}
-
-component ParamRow inherits Field {
-    in property <ChannelParam> param;
-    in property <int> channel;
-    in property <color> tint;
-    label: root.param.label;
-    enabled: root.param.present;
-    if root.param.is-bool: Switch {
-        label: root.param.label;
-        checked: root.param.on;
-        enabled: root.param.present;
-        toggled(on) => {
-            ChannelsPage.param-toggled(root.channel, root.param.name, on);
-        }
-    }
-    if root.param.is-bool: Rectangle { }
-    if !root.param.is-bool: Slider {
-        max-width: 480px;
-        horizontal-stretch: 1000;
-        label: root.param.label;
-        value: root.param.raw;
-        minimum: root.param.minimum;
-        maximum: root.param.maximum;
-        enabled: root.param.present;
-        display: root.param.value;
-        typed: false;
-        tint: root.tint;
-        reading-width: 84px;
-        moved(v) => {
-            ChannelsPage.param-moved(root.channel, root.param.name, v);
-        }
-    }
-    if Ui.advanced && root.param.hint != "": Legend {
-        text: root.param.hint;
-    }
-}
-
-component ProcessingSection inherits Section {
-    in property <color> tint;
-    property <int> channel: ChannelsPage.selected;
-    title: @tr("Processing");
-    if !ChannelsPage.processing-known: Note {
-        text: @tr("The console reports no processing for this channel.");
-    }
-    Field {
-        label: @tr("Voice processing");
-        Switch {
-            label: @tr("Voice processing");
-            text: ChannelsPage.bypass ? @tr("Bypassed") : @tr("On");
-            checked: !ChannelsPage.bypass;
-            enabled: ChannelsPage.processing-known;
-            toggled(on) => {
-                ChannelsPage.bypass-changed(root.channel, !on);
-            }
-        }
-
-        Rectangle { }
-    }
-
-    Field {
-        label: @tr("Console editor");
-        Segmented {
-            label: @tr("Processing editor of the console");
-            options: [@tr("Simple"), @tr("Advanced")];
-            item-labels: [@tr("Simple mode"), @tr("Advanced mode")];
-            current: ChannelsPage.advanced ? 1 : 0;
-            enabled: ChannelsPage.processing-known;
-            selected(i) => {
-                ChannelsPage.advanced-changed(root.channel, i == 1);
-            }
-        }
-
-        Rectangle { }
-    }
-
-    Field {
-        label: @tr("Voice effect");
-        Select {
-            max-width: 320px;
-            horizontal-stretch: 1000;
-            options: ChannelsPage.presets;
-            current: ChannelsPage.preset-index;
-            enabled: ChannelsPage.processing-known;
-            label: @tr("FX preset");
-            selected(i) => {
-                ChannelsPage.preset-index = i;
-                ChannelsPage.preset-selected(root.channel, i);
-            }
-        }
-
-        Rectangle {
-            horizontal-stretch: 1;
-        }
-    }
-}
+export { ChannelsPage, ChannelTab, ChannelParam, ChannelProcessor, ChannelPlot, ChannelFinding, OwnPreset } from "channels/state.slint";
 
 export component ChannelsView inherits Rectangle {
     property <int> channel: ChannelsPage.selected;
     property <ChannelTab> tab: root.channel < ChannelsPage.tabs.length ? ChannelsPage.tabs[root.channel] : { };
     property <color> tint: root.tab.has-colour ? root.tab.colour : Theme.legend;
-    Page {
-        HorizontalLayout {
-            height: Theme.control;
-            spacing: Theme.s3;
-            Rectangle {
-                width: 40px;
-                border-radius: Theme.radius;
-                background: root.tab.has-colour ? root.tab.colour : Theme.key;
-                Text {
-                    text: root.tab.label;
-                    color: Theme.ink-on(parent.background);
-                    font-size: Theme.text-section;
-                    font-weight: Theme.bold;
-                }
-            }
+    property <bool> configured: ChannelsPage.has-input;
 
-            PageHeader {
-                horizontal-stretch: 1;
-                title: root.tab.source != "" ? root.tab.source : @tr("Channels");
+    FocusScope {
+        focus-on-tab-navigation: false;
+        init => {
+            self.focus();
+        }
+        key-pressed(event) => {
+            if event.modifiers.control && (event.text == "z" || event.text == "Z") {
+                if event.modifiers.shift {
+                    ChannelsPage.redo();
+                } else {
+                    ChannelsPage.undo();
+                }
+                return accept;
             }
+            if event.modifiers.control && (event.text == "y" || event.text == "Y") {
+                ChannelsPage.redo();
+                return accept;
+            }
+            reject
         }
 
-        ScrollArea {
-            spacing: Theme.s6;
-            limit: Theme.content-width;
-            InputSection {
+        Page {
+            ChannelHeader {
+                tab: root.tab;
                 tint: root.tint;
             }
 
-            ProcessingSection {
-                tint: root.tint;
-            }
-
-            for section in ChannelsPage.sections: Section {
-                title: section.title;
-                if section.note != "" && (Ui.advanced || !section.active): Legend {
-                    text: section.note;
+            ScrollArea {
+                spacing: Theme.s6;
+                limit: Theme.content-width;
+                if ChannelsPage.findings.length > 0: Findings { }
+                InputSection {
+                    tint: root.tint;
                 }
-                for param[index] in ChannelsPage.params: VerticalLayout {
-                    if index >= section.first && index < section.first + section.count: ParamRow {
-                        param: param;
-                        channel: root.channel;
-                        tint: section.active ? root.tint : Theme.legend-off;
-                    }
+
+                if root.configured && ChannelsPage.has-processing: VoiceSection {
+                    tint: root.tint;
+                }
+                if root.configured && ChannelsPage.has-processing && Ui.advanced: ProcessorsSection {
+                    title: @tr("Processors");
+                    tint: root.tint;
+                }
+                if root.configured && ChannelsPage.has-processing && Ui.advanced: ProcessorsSection {
+                    title: @tr("Effects");
+                    effects: true;
+                    tint: root.tint;
                 }
             }
         }
@@ -426,7 +69,7 @@ export component ChannelsView inherits Rectangle {
     if ChannelsPage.confirm-phantom: Dialog {
         title: @tr("Turn on phantom power?");
         message: @tr("48 V can damage ribbon microphones and makes a loud pop. Lower the channel first, and check that the microphone needs it.");
-        confirm-text: @tr("Turn on phantom power");
+        confirm-text: @tr("Turn on 48 V");
         danger: true;
         cancelled => {
             ChannelsPage.confirm-phantom = false;
@@ -435,5 +78,55 @@ export component ChannelsView inherits Rectangle {
             ChannelsPage.confirm-phantom = false;
             ChannelsPage.phantom-changed(root.channel, true);
         }
+    }
+
+    if ChannelsPage.confirm-model: Dialog {
+        title: @tr("Change the microphone?");
+        message: ChannelsPage.confirm-model-text;
+        confirm-text: @tr("Change microphone");
+        danger: true;
+        cancelled => {
+            ChannelsPage.confirm-model = false;
+        }
+        accepted => {
+            ChannelsPage.confirm-model = false;
+            ChannelsPage.model-confirmed(root.channel, ChannelsPage.model-pending);
+        }
+    }
+
+    if ChannelsPage.confirm-fix >= 0: Dialog {
+        title: @tr("Apply this fix?");
+        message: ChannelsPage.confirm-fix-text;
+        confirm-text: @tr("Apply");
+        danger: true;
+        cancelled => {
+            ChannelsPage.confirm-fix = -1;
+        }
+        accepted => {
+            let index = ChannelsPage.confirm-fix;
+            ChannelsPage.confirm-fix = -1;
+            ChannelsPage.finding-confirmed(root.channel, index);
+        }
+    }
+
+    if ChannelsPage.confirm-delete >= 0: Dialog {
+        title: @tr("Delete this preset?");
+        message: @tr("The file is removed from the presets folder. It cannot be brought back.");
+        confirm-text: @tr("Delete preset");
+        cancel-text: @tr("Keep preset");
+        danger: true;
+        cancelled => {
+            ChannelsPage.confirm-delete = -1;
+        }
+        accepted => {
+            let index = ChannelsPage.confirm-delete;
+            ChannelsPage.confirm-delete = -1;
+            ChannelsPage.preset-deleted(index);
+        }
+    }
+
+    PresetsSheet {
+        width: 100%;
+        height: 100%;
     }
 }

@@ -326,6 +326,10 @@ pub enum Risk {
     GainIncrease { input: i64, from_db: i64, to_db: i64 },
     /// A headphone type that raises the output level.
     LouderHeadphones { output: usize },
+    /// The monitor output goes to a fixed level (or back to its knob): the speakers can open.
+    OpensSpeakers { fixed: bool },
+    /// The console disconnects from the computer for a moment.
+    UsbReconnect,
 }
 
 impl Risk {
@@ -345,6 +349,18 @@ impl Risk {
                     "Headphones {}: this type raises the output level. Turn the knob down first.",
                     output + 1
                 )
+            }
+            Risk::OpensSpeakers { fixed: true } => {
+                "Speakers: the level becomes fixed and the knob stops controlling it. The speakers can suddenly play loud."
+                    .to_owned()
+            }
+            Risk::OpensSpeakers { fixed: false } => {
+                "Speakers: the knob controls the level again, wherever it stands now. The speakers can suddenly play loud."
+                    .to_owned()
+            }
+            Risk::UsbReconnect => {
+                "The console disconnects from the computer for a moment. Anything using its USB audio stops, and the application reconnects when it is back."
+                    .to_owned()
             }
         }
     }

@@ -8,6 +8,10 @@
 //!
 //! The session works on a [`VolumeKind`]: the pad storage can be read and written, the SD card with
 //! the recordings only read (any other operation on it is refused before anything starts).
+//!
+//! The console is told to take its storage back in one place, [`Transfers::give_back`], after the
+//! thread has stopped writing and the volume is no longer mounted here. When one of the two cannot
+//! be had in time, the console keeps lending it and the interface gets a [`StorageLent`].
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -28,12 +32,17 @@ use opencaster_protocol::{Change, Node};
 
 use crate::backend::Backend;
 use crate::board::{self, BoardUpdate, ExportJob, ImportOptions, Scope};
+use crate::connection::{self, LentWhy, StorageLent, TransferMarker};
 use crate::worker::{Command, Context, Update};
 
 pub(crate) const ENTER_TIMEOUT: Duration = Duration::from_secs(10);
 pub(crate) const ATTACH_TIMEOUT: Duration = Duration::from_secs(45);
-/// Longest time the console may stay in transfer mode before it is taken out of it.
+/// Longest time the console may stay in transfer mode before the transfer is cancelled.
 pub(crate) const MAX_TRANSFER: Duration = Duration::from_secs(15 * 60);
+/// Time a cancelled transfer has to end before the interface is told that it hangs.
+const CANCEL_GRACE: Duration = Duration::from_secs(60);
+/// Longest time closing the application or the connection waits for a transfer to stop.
+pub(crate) const ABORT_WAIT: Duration = Duration::from_secs(20);
 /// Folder of the cache holding converted and downloaded pad sounds.
 pub const CONVERTED_DIR: &str = "converted";
 /// Folder of the cache holding sounds extracted from board files and read for exports.
@@ -134,6 +143,18 @@ pub struct CopyOut {
     pub expected_sha256: Option<String>,
 }
 
+/// A folder of the volume copied to this computer with everything in it, read only. The files are
+/// found when the volume is mounted; each one is copied with resume and checked by size and hash.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CopyTree {
+    /// Folder inside the volume, `/`-separated, without `..`.
+    pub source: String,
+    /// Folder on this computer, created when missing.
+    pub destination: PathBuf,
+    /// Continue interrupted copies kept as `<file>.part`.
+    pub resume: bool,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Item {
     /// Sends a sound to a pad, creating a sound pad in an empty slot.
@@ -152,6 +173,8 @@ pub enum Item {
     CopyOut(CopyOut),
     /// Lists one folder of the volume.
     ListDir { relative: String },
+    /// Copies a whole folder of the volume to this computer.
+    CopyTree(CopyTree),
 }
 
 impl Item {
@@ -227,6 +250,14 @@ pub fn delete_unused_request(id: BatchId, confirmed: Vec<String>) -> BatchReques
     BatchRequest::new(id, confirmed.into_iter().map(|console_path| Item::Delete { console_path }).collect())
 }
 
+/// Copies whole recording folders of the SD card to this computer; the card is never written to.
+pub fn copy_trees_from_sd_request(id: BatchId, trees: Vec<CopyTree>) -> BatchRequest {
+    BatchRequest {
+        volume: VolumeKind::SdCard,
+        ..BatchRequest::new(id, trees.into_iter().map(Item::CopyTree).collect())
+    }
+}
+
 /// Copies files of the SD card to this computer; the card is never written to.
 pub fn copy_from_sd_request(id: BatchId, copies: Vec<CopyOut>) -> BatchRequest {
     BatchRequest {
@@ -271,6 +302,19 @@ pub enum ItemOutput {
     },
     Deleted(u64),
     Dir(Vec<DirEntry>),
+    /// The files of a copied folder.
+    Tree(Vec<TreeCopy>),
+}
+
+/// One file of a folder copied by [`Item::CopyTree`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TreeCopy {
+    /// Path inside the copied folder, `/`-separated.
+    pub relative: String,
+    pub path: PathBuf,
+    pub copied: Copied,
+    /// The file was already on this computer with the same content and was not copied again.
+    pub kept: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -370,6 +414,8 @@ pub(crate) struct ActiveTransfer {
     cancel: Arc<AtomicBool>,
     handle: JoinHandle<()>,
     finished_seen: bool,
+    /// Cancelled because it lasted too long.
+    overdue: bool,
 }
 
 /// At most one batch at a time; owns the duty to take the console out of transfer mode.
@@ -377,6 +423,13 @@ pub(crate) struct ActiveTransfer {
 pub(crate) struct Transfers {
     pub(crate) active: Option<ActiveTransfer>,
     next_id: BatchId,
+    /// Says on disk that OpenCaster borrowed the storage; none in tests that do not need it.
+    marker: Option<TransferMarker>,
+    lent: Option<StorageLent>,
+    /// The last [`StorageLent`] the interface was told about.
+    told: Option<StorageLent>,
+    /// The user answered: tell the interface the result, even when nothing changed.
+    answered: bool,
 }
 
 pub(crate) fn send_all<T: Transport>(
@@ -448,14 +501,16 @@ fn validate(
                     (!in_storage(console_path))
                         .then(|| "the file is not in the console's pad storage".to_string())
                 }
-                Item::Place(copy) => {
-                    pads::slot_of(copy.to_pad).is_none().then(|| format!("there is no pad {}", copy.to_pad))
-                }
+                Item::Place(copy) => (!pads::Grid::of(tree).contains(copy.to_pad))
+                    .then(|| format!("there is no pad {}", copy.to_pad)),
                 Item::Delete { console_path } => {
                     transfer::check_deletable(console_path, referenced).err().map(|e| e.to_string())
                 }
                 Item::CopyOut(copy) => {
                     transfer::volume_relative(Path::new("/"), &copy.source).err().map(|e| e.to_string())
+                }
+                Item::CopyTree(tree) => {
+                    transfer::volume_relative(Path::new("/"), &tree.source).err().map(|e| e.to_string())
                 }
                 Item::ListDir { relative } => (!relative.is_empty())
                     .then(|| transfer::volume_relative(Path::new("/"), relative).err().map(|e| e.to_string()))
@@ -470,6 +525,55 @@ fn validate(
 }
 
 impl Transfers {
+    /// `lent` is the state in which the console was found when connecting.
+    pub(crate) fn new(marker: TransferMarker, lent: Option<StorageLent>) -> Transfers {
+        Transfers { marker: Some(marker), lent, ..Transfers::default() }
+    }
+
+    pub(crate) fn is_busy(&self) -> bool {
+        self.active.is_some()
+    }
+
+    /// Follows the transfer mode of the console when OpenCaster has no transfer running, and
+    /// tells the interface when its storage starts or stops being lent.
+    pub(crate) fn observe<T: Transport>(&mut self, backend: &Backend<T>, notify: &dyn Fn(Update)) {
+        if let Some(mode) = backend.tree().and_then(transfer::transfer_mode) {
+            if mode == transfer::TRANSFER_OFF {
+                self.lent = None;
+            } else if self.active.is_none() && self.lent.is_none() {
+                self.lent = Some(StorageLent { volume: VolumeKind::of_mode(mode), why: LentWhy::NotOurs });
+            }
+        }
+        if self.lent != self.told || std::mem::take(&mut self.answered) {
+            self.told = self.lent.clone();
+            notify(Update::StorageLent(self.lent.clone()));
+        }
+    }
+
+    /// The user agreed to give the console its storage back.
+    pub(crate) fn take_storage_back<T: Transport>(
+        &mut self,
+        backend: &mut Backend<T>,
+        storage: StorageFactory,
+        even_if_mounted: bool,
+    ) -> Result<(), SessionError> {
+        if self.active.is_none() {
+            self.answered = true;
+            self.give_back(backend, storage, even_if_mounted)?;
+        }
+        Ok(())
+    }
+
+    fn give_back<T: Transport>(
+        &mut self,
+        backend: &mut Backend<T>,
+        storage: StorageFactory,
+        even_if_mounted: bool,
+    ) -> Result<(), SessionError> {
+        self.lent = connection::take_back(backend, self.marker.as_ref(), storage, even_if_mounted)?;
+        Ok(())
+    }
+
     fn take_id(&mut self) -> BatchId {
         self.next_id += 1;
         self.next_id
@@ -618,6 +722,9 @@ impl Transfers {
             return fail("there is nothing to do");
         }
         let Some(tree) = backend.tree() else { return fail("the console state is not available yet") };
+        if transfer::transfer_mode(tree).is_some_and(|m| m != transfer::TRANSFER_OFF) {
+            return fail("the console is already lending its storage to a computer");
+        }
         let referenced = pads::referenced_paths(tree);
         let (pre_failed, names) = validate(tree, volume, &items, &referenced);
         let sends: Vec<SendMeta> = items
@@ -664,6 +771,7 @@ impl Transfers {
             cancel,
             handle,
             finished_seen: false,
+            overdue: false,
         });
     }
 
@@ -887,6 +995,9 @@ impl Transfers {
                 match (writes, referenced) {
                     (Ok(writes), Some(referenced)) => {
                         active.entered = Some(Instant::now());
+                        if let Some(marker) = &self.marker {
+                            marker.set();
+                        }
                         let sent = send_all(backend, writes);
                         let _ = reply.send(sent.as_ref().map(|_| referenced).map_err(ToString::to_string));
                         sent?;
@@ -901,7 +1012,7 @@ impl Transfers {
             }
             JobMessage::Finish(outcome) => {
                 let Some(active) = self.active.take() else { return Ok(()) };
-                self.finish(backend, active, outcome, notify)?;
+                self.finish(backend, active, outcome, storage, notify)?;
             }
             JobMessage::Board(_) | JobMessage::ImportReady { .. } => {}
         }
@@ -945,10 +1056,13 @@ impl Transfers {
         backend: &mut Backend<T>,
         active: ActiveTransfer,
         outcome: Outcome,
+        storage: StorageFactory,
         notify: &dyn Fn(Update),
     ) -> Result<(), SessionError> {
-        let Outcome { status, items, warning } = outcome;
-        let mut warning = warning;
+        let Outcome { mut status, items, mut warning } = outcome;
+        if active.overdue && status == BatchStatus::Cancelled {
+            status = BatchStatus::Failed("the transfer took too long".into());
+        }
         let (mut applied, mut skipped, mut inverse) = (Vec::new(), Vec::new(), None);
         if active.entered.is_some()
             && let Some(tree) = backend.tree()
@@ -993,8 +1107,11 @@ impl Transfers {
                     Err(e) => warning = Some(e.to_string()),
                 }
             }
-            changes.extend(transfer::leave_volume_writes(tree, active.volume));
             send_all(backend, changes)?;
+            self.give_back(backend, storage, false)?;
+            if let Some(lent) = &self.lent {
+                warning = Some(lent.question());
+            }
         }
         if active.legacy {
             let (index, kind) = (active.pad_index, active.kind);
@@ -1013,50 +1130,71 @@ impl Transfers {
         Ok(())
     }
 
-    /// Takes the console out of transfer mode when the transfer thread died or took too long.
+    /// Cleans up after a transfer thread that died, and cancels a transfer that lasts too long.
+    /// A transfer that does not end even then keeps the storage: nothing is taken back while it
+    /// may be writing.
     pub(crate) fn watch<T: Transport>(
         &mut self,
         backend: &mut Backend<T>,
+        storage: StorageFactory,
         notify: &dyn Fn(Update),
     ) -> Result<(), SessionError> {
         let Some(active) = self.active.as_mut() else { return Ok(()) };
-        let overdue = active.entered.is_some_and(|t| t.elapsed() >= MAX_TRANSFER);
-        let dead = active.handle.is_finished() && std::mem::replace(&mut active.finished_seen, true);
-        if !overdue && !dead {
-            return Ok(());
+        if active.handle.is_finished() && std::mem::replace(&mut active.finished_seen, true) {
+            return self.abort_with(backend, storage, notify, "the transfer stopped unexpectedly");
         }
-        active.cancel.store(true, Ordering::SeqCst);
-        let detail = if overdue { "the transfer took too long" } else { "the transfer stopped unexpectedly" };
-        self.abort_with(backend, notify, detail)
-    }
-
-    /// Leaves transfer mode if it was entered; the transfer thread is left to end on its own.
-    pub(crate) fn abort<T: Transport>(&mut self, backend: &mut Backend<T>) -> Result<(), SessionError> {
-        let Some(active) = self.active.take() else { return Ok(()) };
-        active.cancel.store(true, Ordering::SeqCst);
-        if active.entered.is_some()
-            && let Some(tree) = backend.tree()
-        {
-            send_all(backend, transfer::leave_volume_writes(tree, active.volume))?;
+        let lasted = active.entered.map_or(Duration::ZERO, |t| t.elapsed());
+        if lasted >= MAX_TRANSFER {
+            active.overdue = true;
+            active.cancel.store(true, Ordering::SeqCst);
+        }
+        if lasted >= MAX_TRANSFER + CANCEL_GRACE && self.lent.is_none() {
+            self.lent = Some(StorageLent { volume: Some(active.volume), why: LentWhy::StillWriting });
         }
         Ok(())
+    }
+
+    /// Stops the transfer, waits at most `patience` for its thread to end, then gives the console
+    /// its storage back. When the thread does not end in time the console is left as it is, with
+    /// the marker on disk: the next connection takes care of it.
+    pub(crate) fn abort<T: Transport>(
+        &mut self,
+        backend: &mut Backend<T>,
+        storage: StorageFactory,
+        patience: Duration,
+    ) -> Result<(), SessionError> {
+        let Some(active) = self.active.take() else { return Ok(()) };
+        active.cancel.store(true, Ordering::SeqCst);
+        let deadline = Instant::now() + patience;
+        while !active.handle.is_finished() && Instant::now() < deadline {
+            connection::listen(backend);
+        }
+        if active.entered.is_none() {
+            return Ok(());
+        }
+        if !active.handle.is_finished() {
+            self.lent = Some(StorageLent { volume: Some(active.volume), why: LentWhy::StillWriting });
+            return Ok(());
+        }
+        self.give_back(backend, storage, false)
     }
 
     /// [`Transfers::abort`], then tells the interface the transfer failed for `detail`.
     pub(crate) fn abort_with<T: Transport>(
         &mut self,
         backend: &mut Backend<T>,
+        storage: StorageFactory,
         notify: &dyn Fn(Update),
         detail: &str,
     ) -> Result<(), SessionError> {
         let Some(active) = self.active.as_ref() else { return Ok(()) };
         let (index, kind, id, legacy) = (active.pad_index, active.kind, active.id, active.legacy);
-        self.abort(backend)?;
+        let stopped = self.abort(backend, storage, ABORT_WAIT);
         if legacy {
             report(notify, index, kind, Stage::Failed, detail);
         }
         finish_batch(notify, failed_report(id, detail));
-        Ok(())
+        stopped
     }
 }
 
@@ -1265,15 +1403,23 @@ fn run_batch(job: &JobContext, storage: &mut dyn Storage) -> Outcome {
     run.stage(Stage::Entering);
     let (reply, entered) = mpsc::channel();
     run.post(JobMessage::Enter(reply));
-    let referenced = match entered.recv_timeout(ENTER_TIMEOUT) {
-        Ok(Ok(referenced)) => referenced,
-        Ok(Err(e)) => {
-            run.fail_pending(&e);
-            return run.outcome(None);
-        }
-        Err(_) => {
-            run.fail_pending("the console did not answer");
-            return run.outcome(None);
+    let deadline = Instant::now() + ENTER_TIMEOUT;
+    let referenced = loop {
+        match entered.recv_timeout(Duration::from_millis(100)) {
+            Ok(Ok(referenced)) => break referenced,
+            Ok(Err(e)) => {
+                run.fail_pending(&e);
+                return run.outcome(None);
+            }
+            Err(mpsc::RecvTimeoutError::Timeout) if run.cancelled() => {
+                run.cancel_pending();
+                return run.outcome(None);
+            }
+            Err(mpsc::RecvTimeoutError::Timeout) if Instant::now() < deadline => {}
+            Err(_) => {
+                run.fail_pending("the console did not answer");
+                return run.outcome(None);
+            }
         }
     };
     run.stage(Stage::Waiting);
@@ -1438,7 +1584,72 @@ fn execute(
             Ok(ItemOutput::Listing { files, unused })
         }
         Item::ListDir { relative } => transfer::list_dir(root, relative).map(ItemOutput::Dir),
+        Item::CopyTree(tree) => copy_tree(root, tree, &cancelled, &mut progress).map(ItemOutput::Tree),
     }
+}
+
+/// Copies the files of `tree.source` one after the other; `progress` counts the bytes of all of
+/// them together. A file that is already there with the same content is kept as it is; one with
+/// the same name and other content stops the copy so that nothing is overwritten.
+fn copy_tree(
+    root: &Path,
+    tree: &CopyTree,
+    cancelled: &dyn Fn() -> bool,
+    progress: &mut dyn FnMut(u64, u64),
+) -> Result<Vec<TreeCopy>, transfer::Error> {
+    let files = transfer::walk_files(root, &tree.source)?;
+    if files.is_empty() {
+        return Err(transfer::Error::Io(format!("{} holds no file", tree.source)));
+    }
+    let total: u64 = files.iter().map(|f| f.size).sum();
+    let present: u64 = files
+        .iter()
+        .filter(|f| std::fs::metadata(tree.destination.join(&f.relative)).is_ok_and(|m| m.len() == f.size))
+        .map(|f| f.size)
+        .sum();
+    let existing = tree.destination.ancestors().find(|d| d.is_dir()).unwrap_or(Path::new("/"));
+    if let Some(free) = transfer::free_space(existing) {
+        let needed = total.saturating_sub(present);
+        if needed.saturating_add(FREE_SPACE_MARGIN) > free {
+            return Err(transfer::Error::NoSpace { needed, free });
+        }
+    }
+    let mut out = Vec::with_capacity(files.len());
+    let mut base = 0u64;
+    progress(0, total);
+    for file in files {
+        let source = transfer::volume_relative(root, &format!("{}/{}", tree.source, file.relative))?;
+        let target = tree.destination.join(&file.relative);
+        let kept = target.is_file() && std::fs::metadata(&target).is_ok_and(|m| m.len() == file.size);
+        let copied = if kept {
+            let hash = |p: &Path| {
+                transfer::sha256_hex(p)
+                    .map_err(|e| transfer::Error::Io(format!("cannot read {}: {e}", p.display())))
+            };
+            let (theirs, ours) = (hash(&source)?, hash(&target)?);
+            if theirs != ours {
+                return Err(transfer::Error::Verify(format!(
+                    "{} already exists with other content: choose another folder",
+                    target.display()
+                )));
+            }
+            progress(base + file.size, total);
+            Copied { size: file.size, sha256: ours, resumed_from: file.size }
+        } else if target.exists() {
+            return Err(transfer::Error::Refused(format!(
+                "{} already exists and is not the same file: choose another folder",
+                target.display()
+            )));
+        } else {
+            let offset = base;
+            let mut inner = |done: u64, _: u64| progress(offset + done, total);
+            transfer::copy_out(&source, &target, tree.resume, None, cancelled, &mut inner)?
+        };
+        base += file.size;
+        out.push(TreeCopy { relative: file.relative, path: target, copied, kept });
+    }
+    progress(total, total);
+    Ok(out)
 }
 
 /// Reads back every file written during the batch: sizes and hashes against their sources. A file
@@ -1657,7 +1868,8 @@ mod tests {
         let source = sound_file(&bench);
         bench.start(source);
         bench.run_until(|b| b.mode() == Some(transfer::TRANSFER_ON));
-        bench.transfers.abort(&mut bench.backend).expect("abort");
+        let missing = |_: VolumeKind, _: bool| -> Box<dyn Storage> { Box::new(Missing) };
+        bench.transfers.abort(&mut bench.backend, &missing, ABORT_WAIT).expect("abort");
         assert_eq!(bench.mode(), Some(transfer::TRANSFER_OFF));
         let notify = bench.notify();
         while let Ok(Command::Job(Job(message))) = bench.rx.recv_timeout(Duration::from_millis(200)) {
@@ -2151,5 +2363,177 @@ mod tests {
         assert_eq!(undone.status, BatchStatus::Done);
         assert!(h.pad(17).is_none() && h.pad(16).is_some());
         assert_eq!(h.mode(), Some(transfer::TRANSFER_OFF));
+    }
+
+    #[test]
+    fn a_folder_copy_keeps_identical_files_refuses_different_ones_and_never_writes_to_the_card() {
+        let card = tempfile::tempdir().expect("card");
+        let out = tempfile::tempdir().expect("out");
+        let dir = card.path().join("RODECaster/1 - 4 Nov 2026");
+        std::fs::create_dir_all(dir.join("Multitrack")).expect("dirs");
+        std::fs::write(dir.join("Stereo Mix.wav"), vec![7u8; 3000]).expect("mix");
+        std::fs::write(dir.join("Multitrack/Mic.wav"), vec![9u8; 2000]).expect("mic");
+        let before = (
+            std::fs::read(dir.join("Stereo Mix.wav")).expect("a"),
+            std::fs::read(dir.join("Multitrack/Mic.wav")).expect("b"),
+        );
+        let tree = CopyTree {
+            source: "RODECaster/1 - 4 Nov 2026".into(),
+            destination: out.path().join("copy"),
+            resume: true,
+        };
+        let mut seen = Vec::new();
+        let files = copy_tree(card.path(), &tree, &|| false, &mut |d, t| seen.push((d, t))).expect("copy");
+        assert_eq!(files.len(), 2);
+        assert!(files.iter().all(|f| !f.kept));
+        assert_eq!(seen.last(), Some(&(5000, 5000)));
+        assert!(seen.windows(2).all(|w| w[0].0 <= w[1].0), "progress only goes forward");
+        let again = copy_tree(card.path(), &tree, &|| false, &mut |_, _| {}).expect("again");
+        assert!(again.iter().all(|f| f.kept), "a copy that is already there is not made twice");
+        std::fs::write(out.path().join("copy/Stereo Mix.wav"), vec![1u8; 3000]).expect("changed");
+        assert!(matches!(
+            copy_tree(card.path(), &tree, &|| false, &mut |_, _| {}),
+            Err(transfer::Error::Verify(_))
+        ));
+        assert_eq!(
+            (
+                std::fs::read(dir.join("Stereo Mix.wav")).expect("a"),
+                std::fs::read(dir.join("Multitrack/Mic.wav")).expect("b")
+            ),
+            before
+        );
+        let escape = CopyTree { source: "RODECaster/../x".into(), ..tree };
+        let (reasons, _) = validate(
+            &Node::new("Rodecaster"),
+            VolumeKind::SdCard,
+            &[Item::CopyTree(escape)],
+            &BTreeSet::new(),
+        );
+        assert!(reasons[0].is_some());
+    }
+
+    /// A volume that takes time to unmount, cannot be unmounted, or hangs while it is mounted.
+    #[derive(Clone, Copy)]
+    struct Trouble {
+        hang: Duration,
+        stuck: bool,
+    }
+
+    struct Troubled(SimulatedVolume, Trouble);
+
+    impl Storage for Troubled {
+        fn attach(
+            &mut self,
+            timeout: Duration,
+            cancelled: &dyn Fn() -> bool,
+        ) -> Result<PathBuf, transfer::Error> {
+            let root = self.0.attach(timeout, cancelled)?;
+            thread::sleep(self.1.hang);
+            Ok(root)
+        }
+
+        fn detach(&mut self) -> Result<(), transfer::Error> {
+            if self.1.stuck {
+                return Err(transfer::Error::Command("target is busy".into()));
+            }
+            self.0.detach()
+        }
+    }
+
+    impl Harness {
+        fn troubled(&mut self, trouble: Trouble) -> impl Fn(VolumeKind, bool) -> Box<dyn Storage> + use<> {
+            self.transfers.marker = Some(TransferMarker::new(&self._dir.path().join("state")));
+            let volume = self.volume.clone();
+            move |_, _| Box::new(Troubled(volume.clone(), trouble))
+        }
+
+        /// Starts sending a sound and handles messages until the volume is mounted.
+        fn send_until_mounted(&mut self, factory: StorageFactory) {
+            let source = self._dir.path().join("a.wav");
+            wav(&source, 48_000, 3);
+            let notify = self.notify();
+            let request = BatchRequest::new(7, vec![Item::Send(SendItem::new(40, source, "New"))]);
+            self.transfers.run_batch(&self.backend, request, &self.ctx, factory, &notify);
+            let deadline = Instant::now() + Duration::from_secs(10);
+            while !self.volume.is_mounted() {
+                assert!(Instant::now() < deadline, "timed out");
+                if let Ok(Command::Job(Job(message))) = self.rx.recv_timeout(Duration::from_millis(5)) {
+                    self.transfers
+                        .handle(&mut self.backend, message, &self.ctx, factory, &notify)
+                        .expect("handle");
+                }
+            }
+        }
+
+        fn marked(&self) -> bool {
+            self.transfers.marker.as_ref().is_some_and(TransferMarker::exists)
+        }
+    }
+
+    #[test]
+    fn i8_quitting_during_a_copy_waits_for_the_volume_to_be_unmounted() {
+        let mut h = Harness::new();
+        let factory = h.troubled(Trouble { hang: Duration::from_millis(300), stuck: false });
+        h.send_until_mounted(&factory);
+        assert!(h.marked(), "a crash now would be repaired by the next run");
+        h.transfers.abort(&mut h.backend, &factory, ABORT_WAIT).expect("abort");
+        assert_eq!(h.mode(), Some(transfer::TRANSFER_OFF));
+        assert_eq!(h.volume.ejected_while_mounted(), 0);
+        assert!(!h.volume.is_mounted() && !h.marked());
+    }
+
+    #[test]
+    fn i8_a_copy_that_does_not_stop_in_time_keeps_the_storage() {
+        let mut h = Harness::new();
+        let factory = h.troubled(Trouble { hang: Duration::from_millis(900), stuck: false });
+        h.send_until_mounted(&factory);
+        h.transfers.abort(&mut h.backend, &factory, Duration::from_millis(100)).expect("abort");
+        assert_eq!(h.mode(), Some(transfer::TRANSFER_ON), "nothing is taken back under a writer");
+        assert!(h.marked());
+        assert_eq!(h.transfers.lent.as_ref().map(|l| &l.why), Some(&LentWhy::StillWriting));
+        assert_eq!(h.volume.ejected_while_mounted(), 0);
+    }
+
+    #[test]
+    fn i8_a_volume_that_stays_mounted_is_not_taken_back_without_the_user() {
+        let mut h = Harness::new();
+        let factory = h.troubled(Trouble { hang: Duration::ZERO, stuck: true });
+        h.send_until_mounted(&factory);
+        let notify = h.notify();
+        while h.finished(7).is_none() {
+            if let Ok(Command::Job(Job(message))) = h.rx.recv_timeout(Duration::from_secs(5)) {
+                h.transfers.handle(&mut h.backend, message, &h.ctx, &factory, &notify).expect("handle");
+            }
+        }
+        assert_eq!(h.mode(), Some(transfer::TRANSFER_ON));
+        assert!(h.marked());
+        h.transfers.observe(&h.backend, &notify);
+        let asked = h.updates.lock().expect("updates").iter().any(|u| {
+            matches!(u, Update::StorageLent(Some(StorageLent { why: LentWhy::StillMounted(why), .. }))
+                if why.contains("busy"))
+        });
+        assert!(asked, "the interface gets the question");
+
+        h.transfers.take_storage_back(&mut h.backend, &factory, false).expect("take back");
+        assert_eq!(h.mode(), Some(transfer::TRANSFER_ON), "still in use");
+        h.transfers.take_storage_back(&mut h.backend, &factory, true).expect("take back");
+        assert_eq!(h.mode(), Some(transfer::TRANSFER_OFF));
+        h.transfers.observe(&h.backend, &notify);
+        let last = h.updates.lock().expect("updates").iter().rev().find_map(|u| match u {
+            Update::StorageLent(lent) => Some(lent.clone()),
+            _ => None,
+        });
+        assert_eq!(last, Some(None));
+        assert!(!h.marked());
+    }
+
+    #[test]
+    fn i8_no_transfer_starts_while_something_else_has_the_storage() {
+        let mut h = Harness::new();
+        let on = h.backend.tree().and_then(|t| pads::transfer_mode_write(t, transfer::TRANSFER_ON));
+        send_all(&mut h.backend, on.into_iter().collect()).expect("enter");
+        let report = h.run(list_unused_request(3));
+        assert!(matches!(report.status, BatchStatus::Failed(_)), "{:?}", report.status);
+        assert_eq!(h.mode(), Some(transfer::TRANSFER_ON));
     }
 }

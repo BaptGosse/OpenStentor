@@ -2,9 +2,7 @@ use std::io;
 use std::time::Duration;
 
 use opencaster_device::pads::{self, PadType};
-use opencaster_device::restore::execute::{
-    Controls, Interruption, Pace, Progress, Report, Request, Verify, run,
-};
+use opencaster_device::restore::execute::{Controls, Interruption, Pace, Progress, Report, Request, run};
 use opencaster_device::restore::{self, Category, Danger, ItemRef, Options, Selection, Stage};
 use opencaster_device::{ExportOptions, Session, Show, SimulatedConsole, Transport, is_sensitive};
 use opencaster_protocol::{Change, Node, Value, usb};
@@ -44,6 +42,10 @@ impl Transport for Wire {
     fn read_report(&mut self, timeout: Duration) -> io::Result<Option<Vec<u8>>> {
         self.inner.read_report(timeout)
     }
+}
+
+fn keep(_: &mut Show, _: &[ItemRef]) -> Result<(), String> {
+    Ok(())
 }
 
 fn connect(console: SimulatedConsole) -> Session<Wire> {
@@ -111,7 +113,7 @@ fn restore_all(session: &mut Session<Wire>, show: &Show) -> (Report, Vec<Progres
     let mut request = Request::new(show);
     request.pace = FAST;
     request.firmware = Some("1.7.7".into());
-    let report = run(session, &request, &Controls::new(), &mut |_| Ok(()), &mut |p| events.push(p));
+    let report = run(session, &request, &Controls::new(), &mut keep, &mut |p| events.push(p));
     (report, events)
 }
 
@@ -176,17 +178,15 @@ fn the_safety_backup_is_saved_before_the_first_write_and_failing_to_save_stops_e
     request.pace = FAST;
     let mut seen_writes = None;
     let mut saved_name = None;
-    let report = run(
-        &mut session,
-        &request,
-        &Controls::new(),
-        &mut |backup| {
-            saved_name = Some(backup.name.clone());
-            seen_writes = Some(backup.tags.clone());
-            Err("disk full".into())
-        },
-        &mut |_| {},
-    );
+    let mut planned_items = 0;
+    let mut refuse = |backup: &mut Show, planned: &[ItemRef]| -> Result<(), String> {
+        saved_name = Some(backup.name.clone());
+        seen_writes = Some(backup.tags.clone());
+        planned_items = planned.len();
+        Err("disk full".into())
+    };
+    let report = run(&mut session, &request, &Controls::new(), &mut refuse, &mut |_| {});
+    assert!(planned_items > 5, "what will be touched is known before the first write");
     assert_eq!(report.interruption, Some(Interruption::BackupFailed("disk full".into())));
     assert_eq!(report.written, 0);
     assert!(session.transport_mut().inner.received.is_empty());
@@ -203,9 +203,9 @@ fn an_undo_brings_back_the_state_before_the_restore() {
     assert!(report.is_complete());
     let backup = report.backup.clone().expect("backup");
 
-    let mut request = Request::undo(&backup, &report.touched);
+    let mut request = Request::undo(&backup, &report.touched, false);
     request.pace = FAST;
-    let undo = run(&mut session, &request, &Controls::new(), &mut |_| Ok(()), &mut |_| {});
+    let undo = run(&mut session, &request, &Controls::new(), &mut keep, &mut |_| {});
     assert!(undo.is_complete(), "{:?} {:#?}", undo.interruption, undo.remaining);
     let after = console_tree(&mut session);
     let original = show_of(&live);
@@ -228,7 +228,7 @@ fn cancelling_at_each_stage_leaves_a_consistent_console_that_can_be_undone() {
         request.pace = FAST;
         let stop = controls.clone();
         let target = *target;
-        let report = run(&mut session, &request, &controls, &mut |_| Ok(()), &mut |p| {
+        let report = run(&mut session, &request, &controls, &mut keep, &mut |p| {
             if matches!(p, Progress::StageStarted { stage, .. } if stage == target) {
                 stop.cancel();
             }
@@ -241,9 +241,9 @@ fn cancelling_at_each_stage_leaves_a_consistent_console_that_can_be_undone() {
         assert!(report.remaining.iter().all(|s| s.stage >= target));
 
         let backup = report.backup.clone().expect("backup");
-        let mut undo = Request::undo(&backup, &report.touched);
+        let mut undo = Request::undo(&backup, &report.touched, false);
         undo.pace = FAST;
-        let undone = run(&mut session, &undo, &Controls::new(), &mut |_| Ok(()), &mut |_| {});
+        let undone = run(&mut session, &undo, &Controls::new(), &mut keep, &mut |_| {});
         assert!(undone.interruption.is_none(), "{:?}", undone.interruption);
         let after = console_tree(&mut session);
         let left =
@@ -270,7 +270,7 @@ fn pausing_holds_the_writes_until_resumed() {
             resume.resume();
         }
     });
-    let report = run(&mut session, &request, &controls, &mut |_| Ok(()), &mut |p| {
+    let report = run(&mut session, &request, &controls, &mut keep, &mut |p| {
         if matches!(p, Progress::Paused | Progress::Resumed) {
             order.push(p);
         }
@@ -288,7 +288,7 @@ fn a_lost_connection_stops_the_restore_and_says_so() {
     session.transport_mut().break_after = Some(3);
     let (report, _) = restore_all(&mut session, &show);
     assert!(
-        matches!(report.interruption, Some(Interruption::ConnectionLost(_))),
+        matches!(report.interruption, Some(Interruption::ConnectionLost { .. })),
         "{:?}",
         report.interruption
     );
@@ -310,7 +310,7 @@ fn a_console_that_stops_answering_the_handshake_stops_the_restore_at_that_stage(
         "{:?}",
         report.interruption
     );
-    assert!(report.written > 0 && report.written < restore::plan(&live, &show, None).changes().len());
+    assert!(report.written > 0 && report.written < restore::plan(&live, &show, None).messages());
 
     let mut deaf = connect(SimulatedConsole::new("Sim", live));
     deaf.transport_mut().deaf_after = Some(0);
@@ -318,20 +318,6 @@ fn a_console_that_stops_answering_the_handshake_stops_the_restore_at_that_stage(
     assert_eq!(report.interruption, Some(Interruption::NotVerified(None)));
     assert_eq!(report.written, 0);
     assert!(deaf.transport_mut().inner.received.is_empty());
-}
-
-#[test]
-fn without_verification_everything_is_sent_but_nothing_is_proven() {
-    let live = realistic();
-    let show = show_of(&altered(&live));
-    let mut session = connect(SimulatedConsole::new("Sim", live));
-    let mut request = Request::new(&show);
-    request.pace = FAST;
-    request.verify = Verify::Never;
-    let report = run(&mut session, &request, &Controls::new(), &mut |_| Ok(()), &mut |_| {});
-    assert_eq!(report.interruption, None);
-    assert!(!report.verified);
-    assert!(report.stages.iter().all(|s| s.differing.is_empty()));
 }
 
 #[test]
@@ -360,17 +346,20 @@ fn dangerous_changes_wait_for_the_user_and_an_undo_may_bring_them_back() {
     let (report, _) = restore_all(&mut session, &show);
     assert_eq!(report.written, 0);
     assert!(session.transport_mut().inner.received.is_empty());
+    assert!(report.backup.is_none(), "nothing to write, nothing to undo");
+    assert_eq!(report.declined.len(), 1);
+    assert!(report.is_complete() && !report.is_exact(), "what was left aside is said");
 
     let mut request = Request::new(&show);
     request.pace = FAST;
     request.options = Options::allowing(Danger::GainRaise);
-    let report = run(&mut session, &request, &Controls::new(), &mut |_| Ok(()), &mut |_| {});
+    let report = run(&mut session, &request, &Controls::new(), &mut keep, &mut |_| {});
     assert!(report.is_complete());
     assert!(!report.touched.is_empty());
     let backup = report.backup.clone().expect("backup");
-    let mut undo = Request::undo(&backup, &report.touched);
+    let mut undo = Request::undo(&backup, &report.touched, false);
     undo.pace = FAST;
-    run(&mut session, &undo, &Controls::new(), &mut |_| Ok(()), &mut |_| {});
+    run(&mut session, &undo, &Controls::new(), &mut keep, &mut |_| {});
     let after = console_tree(&mut session);
     assert_eq!(
         after.children[slot].prop("inputMicrophoneGain"),
@@ -448,9 +437,9 @@ fn only_the_selected_channel_is_restored() {
     let mut request = Request::new(&show);
     request.pace = FAST;
     request.selection = Selection::of_item(ItemRef::Channel(2)).with_category(Category::Channels);
-    let report = run(&mut session, &request, &Controls::new(), &mut |_| Ok(()), &mut |_| {});
+    let report = run(&mut session, &request, &Controls::new(), &mut keep, &mut |_| {});
     assert_eq!(report.interruption, None);
-    assert_eq!(report.written, 1);
+    assert_eq!(written_names(&mut session), ["eqOn", "channelCurrentFxPreset"]);
     let after = console_tree(&mut session);
     let eq = |tree: &Node, n: usize| {
         tree.children_named("CHANNEL").nth(n).and_then(|(_, c)| c.prop("eqOn").cloned())
@@ -476,7 +465,7 @@ const CATALOG: &[(&str, usize, &str, Kind)] = &[
     ("MASTERCHANNEL", 1, "masterCompellorThreshold", Kind::Unit),
     ("EFFECTS_PARAMETERS", 11, "reverbMix", Kind::Unit),
     ("GUI", 1, "screenBrightness", Kind::Range(26, 255)),
-    ("THEME", 1, "themeId", Kind::Range(0, 1)),
+    ("GUI", 1, "metering", Kind::Range(0, 1)),
     ("OUTPUT", 1, "outputBTMute", Kind::Flag),
     ("SYSTEM", 1, "systemHapticSetting", Kind::Range(0, 2)),
 ];
@@ -512,9 +501,9 @@ proptest! {
         prop_assert!(names.iter().all(|n| !is_sensitive(n) && n != "mixLevelWithAnchor"));
 
         let backup = report.backup.clone().expect("backup");
-        let mut undo = Request::undo(&backup, &report.touched);
+        let mut undo = Request::undo(&backup, &report.touched, false);
         undo.pace = FAST;
-        run(&mut session, &undo, &Controls::new(), &mut |_| Ok(()), &mut |_| {});
+        run(&mut session, &undo, &Controls::new(), &mut keep, &mut |_| {});
         prop_assert_eq!(console_tree(&mut session), live);
     }
 }

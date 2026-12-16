@@ -1,0 +1,101 @@
+import { Theme } from "../theme.slint";
+import { Icon, Glyph, Icons } from "icons.slint";
+import { Touchable } from "buttons.slint";
+
+export struct MenuEntry {
+    /// Returned by `chosen`.
+    id: int,
+    text: string,
+    glyph: Glyph,
+    enabled: bool,
+    danger: bool,
+    /// Draws a line above the entry.
+    rule: bool,
+    /// Said by a screen reader and shown when the entry is disabled.
+    reason: string,
+}
+
+/// A menu opened at a point of the window, for the right click. Place it once in the page, at its
+/// top left corner, and call `open` with window coordinates. `@children` go under the entries.
+export component ContextMenu inherits Rectangle {
+    in property <[MenuEntry]> entries;
+    in property <length> menu-width: 232px;
+    callback chosen(int);
+    width: 0px;
+    height: 0px;
+
+    property <length> at-x;
+    property <length> at-y;
+
+    public function open(x: length, y: length) {
+        root.at-x = x;
+        root.at-y = y;
+        popup.show();
+    }
+
+    public function close() {
+        popup.close();
+    }
+
+    popup := PopupWindow {
+        close-policy: close-on-click-outside;
+        x: root.at-x;
+        y: root.at-y;
+        width: root.menu-width;
+        height: box.preferred-height + 2px;
+        Rectangle {
+            background: Theme.sheet;
+            border-radius: Theme.radius-dialog;
+            border-width: 1px;
+            border-color: Theme.line;
+            clip: true;
+            accessible-role: groupbox;
+            box := VerticalLayout {
+                padding: Theme.s1;
+                for entry in root.entries: VerticalLayout {
+                    if entry.rule: Rectangle {
+                        height: 9px;
+                        Rectangle {
+                            y: 4px;
+                            height: 1px;
+                            background: Theme.line;
+                        }
+                    }
+                    Touchable {
+                        height: 32px;
+                        enabled: entry.enabled;
+                        label: entry.text;
+                        tip: !entry.enabled ? entry.reason : "";
+                        border-radius: Theme.radius;
+                        background: self.pressed ? Theme.key-pressed : self.hovered ? Theme.key : transparent;
+                        clicked => {
+                            popup.close();
+                            root.chosen(entry.id);
+                        }
+                        HorizontalLayout {
+                            padding-left: Theme.s3;
+                            padding-right: Theme.s3;
+                            spacing: Theme.s3;
+                            VerticalLayout {
+                                alignment: center;
+                                Icon {
+                                    glyph: entry.glyph;
+                                    size: 16px;
+                                    tint: !entry.enabled ? Theme.legend-off : entry.danger ? Theme.red-text : Theme.legend;
+                                }
+                            }
+                            Text {
+                                text: entry.text;
+                                color: !entry.enabled ? Theme.legend-off : entry.danger ? Theme.red-text : Theme.legend;
+                                font-size: Theme.text-body;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                }
+                @children
+            }
+        }
+    }
+}

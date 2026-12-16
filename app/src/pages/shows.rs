@@ -1,0 +1,1141 @@
+//! The Shows page: the library of saved shows, the comparison of two setups, the restore of a
+//! show and its undo. What it says about a restore comes from the engine only.
+
+pub mod demo;
+
+use std::cell::RefCell;
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::process::Command as Program;
+use std::rc::Rc;
+use std::sync::Arc;
+use std::time::Duration;
+
+use opencaster_device::restore::execute::{Controls, Pace, Progress};
+use opencaster_device::restore::{
+    self, Category, Danger, ItemRef, NotRestorable, Options, Selection, Stage, Step, console, labels,
+};
+use opencaster_protocol::Node;
+use slint::{Color, ComponentHandle, ModelRc, SharedString, VecModel};
+
+use crate::backups::{self, Kind};
+use crate::bridge::PAD_PALETTE;
+use crate::pages::pads::Picker;
+use crate::shows::{self, Comparison, RestoreJob, RestoreOutcome, ShowInfo, Trash};
+use crate::worker::{Command, Purpose, SaveShow};
+use crate::{
+    AppWindow, RestoreCategory, RestoreItem, RestoreRisk, RestoreSkipped, RestoreStage, RestoreStageState,
+    ShowEntry, ShowKind, ShowPicturePad, ShowPictureStrip, ShowRestore, ShowsPage, ToastKind, Ui, view,
+};
+
+const SLOW: Pace = Pace { write_gap: Duration::from_millis(60), ..Pace::CAREFUL };
+
+/// Action of the message that announces the end of a restore.
+const UNDO: &str = "Undo…";
+
+/// A change is listed under one of these: a channel, a pad, an output…
+type Subject = (Category, ItemRef);
+
+/// What the page works with.
+pub struct Setup {
+    pub shows_dir: PathBuf,
+    /// Local copies of the pad sounds.
+    pub sounds_dir: PathBuf,
+    pub trash: Rc<dyn Trash>,
+    pub picker: Option<Picker>,
+    /// Looks for files and stores sounds outside the interface thread.
+    pub background: bool,
+}
+
+#[derive(Default)]
+struct State {
+    library: Vec<ShowInfo>,
+    backups: Vec<ShowInfo>,
+    /// The backup the last restore would be undone from.
+    needed: Option<PathBuf>,
+    /// The show that restore brought.
+    restored: String,
+    selected: Option<PathBuf>,
+    just_saved: Option<PathBuf>,
+    query: String,
+    console_show: String,
+    /// The user typed the name of the next show.
+    named: bool,
+    tree: Option<Arc<Node>>,
+    /// First side of the comparison being prepared.
+    comparing: Option<PathBuf>,
+    comparison: Option<Box<Comparison>>,
+    chosen: BTreeSet<Subject>,
+    allowed: BTreeSet<Danger>,
+    stages: Vec<(Stage, RestoreStageState, usize)>,
+    controls: Controls,
+}
+
+thread_local! {
+    static STATE: RefCell<State> = RefCell::default();
+}
+
+fn model<T: Clone + 'static>(rows: Vec<T>) -> ModelRc<T> {
+    ModelRc::from(Rc::new(VecModel::from(rows)))
+}
+
+fn strings(lines: impl IntoIterator<Item = String>) -> ModelRc<SharedString> {
+    model(lines.into_iter().map(SharedString::from).collect())
+}
+
+fn count(n: usize, one: &str, many: &str) -> String {
+    format!("{n} {}", if n == 1 { one } else { many })
+}
+
+/// "a, b and c".
+fn joined(parts: &[String]) -> String {
+    match parts {
+        [] => String::new(),
+        [one] => one.clone(),
+        [first @ .., last] => format!("{} and {last}", first.join(", ")),
+    }
+}
+
+fn say(ui: &AppWindow, kind: ToastKind, text: impl Into<SharedString>) {
+    ui.global::<Ui>().invoke_notify(kind, text.into());
+}
+
+fn rgb(colour: u32) -> Color {
+    Color::from_rgb_u8((colour >> 16) as u8, (colour >> 8) as u8, colour as u8)
+}
+
+// ---- The library
+
+fn size_text(bytes: u64) -> String {
+    match bytes {
+        0..1_000_000 => format!("{} kB", bytes.div_ceil(1000)),
+        _ => format!("{:.1} MB", bytes as f64 / 1e6),
+    }
+}
+
+fn contents(show: &ShowInfo) -> String {
+    let Some(summary) = show.summary else { return "Every setting of the console".into() };
+    let mut text =
+        format!("{}, {}", count(summary.channels, "channel", "channels"), count(summary.pads, "pad", "pads"));
+    if show.sounds > 0 {
+        text.push_str(&format!(", {}", count(show.sounds, "sound", "sounds")));
+    }
+    text
+}
+
+fn kind_of(show: &ShowInfo) -> ShowKind {
+    let tagged = |kind: Kind| show.tags.iter().any(|t| t == kind.tag());
+    match (tagged(Kind::Safety), tagged(Kind::Auto)) {
+        (true, _) => ShowKind::SafetyBackup,
+        (_, true) => ShowKind::ConnectionBackup,
+        _ => ShowKind::Show,
+    }
+}
+
+/// The name a show is listed under: backups say what they were made for.
+fn title(show: &ShowInfo) -> String {
+    match kind_of(show) {
+        ShowKind::Show => show.name.clone(),
+        ShowKind::ConnectionBackup => format!("{}, when connected", show.name),
+        ShowKind::SafetyBackup => {
+            let restored = show.notes.split('"').nth(1);
+            restored.map_or_else(|| "Before a restore".into(), |name| format!("Before restoring {name}"))
+        }
+    }
+}
+
+fn entry(show: &ShowInfo, needed: Option<&PathBuf>) -> ShowEntry {
+    let kind = kind_of(show);
+    let pad_colour =
+        |i: Option<u8>| i.and_then(|i| PAD_PALETTE.get(usize::from(i))).copied().unwrap_or(0x4a4a4a);
+    ShowEntry {
+        path: show.path.to_string_lossy().as_ref().into(),
+        name: title(show).into(),
+        kind,
+        date: show.date().into(),
+        contents: contents(show).into(),
+        firmware: show.firmware.clone().unwrap_or_default().into(),
+        device: show.device.as_str().into(),
+        size: format!("{}, {}", if show.archive { ".ocshow" } else { ".json" }, size_text(show.bytes)).into(),
+        notes: show.notes.as_str().into(),
+        tags: if kind == ShowKind::Show { show.tags.join(", ").into() } else { SharedString::new() },
+        sounds: show.sounds as i32,
+        sound_pads: show.summary.map_or(0, |s| s.sound_pads) as i32,
+        redacted: show.redacted,
+        needed: needed == Some(&show.path),
+        strips: model(
+            show.picture
+                .strips
+                .iter()
+                .map(|s| ShowPictureStrip {
+                    label: s.label.as_str().into(),
+                    name: s.name.as_str().into(),
+                    colour: rgb(s.colour.unwrap_or(0)),
+                    has_colour: s.colour.is_some(),
+                    used: !s.name.is_empty(),
+                })
+                .collect(),
+        ),
+        pads: model(
+            show.picture
+                .pads
+                .iter()
+                .map(|p| ShowPicturePad {
+                    name: p.name.as_str().into(),
+                    colour: rgb(pad_colour(p.colour)),
+                    assigned: p.assigned,
+                })
+                .collect(),
+        ),
+    }
+}
+
+fn matches(show: &ShowInfo, query: &str) -> bool {
+    let text = format!("{} {} {}", show.name, show.notes, show.tags.join(" ")).to_lowercase();
+    query.to_lowercase().split_whitespace().all(|word| text.contains(word))
+}
+
+impl State {
+    fn find(&self, path: &Path) -> Option<&ShowInfo> {
+        self.library.iter().chain(&self.backups).find(|s| s.path == path)
+    }
+
+    fn current(&self) -> Option<&ShowInfo> {
+        self.find(self.selected.as_ref()?)
+    }
+
+    fn show_selected(&self, ui: &AppWindow) {
+        let page = ui.global::<ShowsPage>();
+        page.set_has_selected(self.current().is_some());
+        page.set_just_saved(self.selected.is_some() && self.selected == self.just_saved);
+        if let Some(show) = self.current() {
+            page.set_selected(entry(show, self.needed.as_ref()));
+        }
+    }
+
+    fn show_library(&self, ui: &AppWindow) {
+        let page = ui.global::<ShowsPage>();
+        let needed = self.needed.as_ref();
+        let found = self.library.iter().filter(|s| matches(s, &self.query)).map(|s| entry(s, needed));
+        page.set_shows(model(found.collect()));
+        page.set_total(self.library.len() as i32);
+        page.set_backups(model(self.backups.iter().map(|s| entry(s, needed)).collect()));
+        self.show_selected(ui);
+    }
+
+    fn propose_name(&self, ui: &AppWindow) {
+        if !self.named {
+            let name = shows::proposed_name(&self.library, &self.console_show);
+            ui.global::<ShowsPage>().set_new_name(name.into());
+        }
+    }
+}
+
+/// Reads the library again, keeping what is selected when it is still there.
+pub fn refresh(ui: &AppWindow, shows_dir: &Path) {
+    STATE.with_borrow_mut(|state| {
+        state.library = shows::list(shows_dir);
+        state.backups = shows::list(&backups::dir(shows_dir));
+        let log = backups::read_log(shows_dir);
+        state.needed = log.as_ref().map(|l| l.backup.clone());
+        state.restored = log.as_ref().map(|l| l.show.clone()).unwrap_or_default();
+        if state.current().is_none() {
+            state.selected = state.library.first().map(|s| s.path.clone());
+        }
+        state.show_library(ui);
+        state.propose_name(ui);
+        let panel = ui.global::<ShowRestore>();
+        panel.set_can_undo(log.is_some());
+        if let Some(log) = log {
+            let date = state.find(&log.backup).map(|b| format!(" on {}", b.date())).unwrap_or_default();
+            panel.set_undo_partial(!log.complete);
+            panel.set_undo_text(match log.complete {
+                true => format!("{} was restored{date}.", log.show),
+                false => format!(
+                    "The restore of {}{date} stopped before its end. The console may hold a part of it only.",
+                    log.show
+                ),
+            }
+            .into());
+        }
+    });
+}
+
+/// A show was saved: it becomes the selected one, ready to be renamed and annotated.
+pub fn saved(ui: &AppWindow, path: &Path, shows_dir: &Path) {
+    STATE.with_borrow_mut(|state| {
+        state.selected = Some(path.to_path_buf());
+        state.just_saved = state.selected.clone();
+        state.named = false;
+        state.query.clear();
+    });
+    refresh(ui, shows_dir);
+}
+
+/// Follows the console: its current show, and the ones it lists.
+pub fn apply(ui: &AppWindow, tree: &Arc<Node>) {
+    STATE.with_borrow_mut(|state| {
+        state.tree = Some(tree.clone());
+        let name = view::show_name(tree);
+        let page = ui.global::<ShowsPage>();
+        if state.console_show != name {
+            page.set_console_show(name.as_str().into());
+            state.console_show = name;
+            state.propose_name(ui);
+        }
+        let stored: Vec<SharedString> = console::read(tree)
+            .map(|s| s.stored)
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|show| show.properties.iter().find(|(key, _)| key.to_lowercase().ends_with("name")))
+            .map(|(_, name)| name.as_str().into())
+            .collect();
+        use slint::Model;
+        if !page.get_console_shows().iter().eq(stored.iter().cloned()) {
+            page.set_console_shows(model(stored));
+        }
+    });
+}
+
+// ---- The plan
+
+fn subject_of(step: &Step) -> Subject {
+    (step.category, step.subject().cloned().unwrap_or_else(|| ItemRef::Other(step.title.clone())))
+}
+
+const EFFECTS_OF_A_PAD: &str = " effects";
+
+/// A change as listed under its subject.
+fn line(step: &Step) -> String {
+    if step.category == Category::Pads && step.title.ends_with(EFFECTS_OF_A_PAD) {
+        labels::sentence("Effects", &step.change())
+    } else {
+        step.change()
+    }
+}
+
+/// How many channels, pads and outputs `subjects` holds, in words.
+fn breakdown(subjects: &BTreeSet<Subject>) -> String {
+    let of = |category: Category| subjects.iter().filter(|(c, _)| *c == category).count();
+    let mut parts = Vec::new();
+    for (category, one, many) in [
+        (Category::Channels, "channel", "channels"),
+        (Category::Pads, "pad", "pads"),
+        (Category::Mixes, "output", "outputs"),
+    ] {
+        if of(category) > 0 {
+            parts.push(count(of(category), one, many));
+        }
+    }
+    for (category, name) in [
+        (Category::Processing, "the effects"),
+        (Category::Screen, "the screen"),
+        (Category::Other, "the system settings"),
+    ] {
+        if of(category) > 0 {
+            parts.push(name.into());
+        }
+    }
+    joined(&parts)
+}
+
+fn unknown_lines(list: &[NotRestorable]) -> ModelRc<SharedString> {
+    strings(list.iter().filter(|n| n.unclassified).map(|n| n.what.clone()))
+}
+
+fn known_lines(list: &[NotRestorable]) -> ModelRc<RestoreSkipped> {
+    model(
+        list.iter()
+            .filter(|n| !n.unclassified)
+            .map(|n| RestoreSkipped { what: n.what.as_str().into(), reason: n.reason.as_str().into() })
+            .collect(),
+    )
+}
+
+impl State {
+    fn steps(&self) -> impl Iterator<Item = &Step> {
+        self.comparison.iter().flat_map(|c| c.plan.steps.iter().chain(&c.plan.dangerous))
+    }
+
+    /// What the restore would write: the chosen changes whose every danger is allowed.
+    fn writable(&self) -> impl Iterator<Item = &Step> {
+        self.steps().filter(|s| {
+            self.chosen.contains(&subject_of(s)) && s.dangers.iter().all(|d| self.allowed.contains(d))
+        })
+    }
+
+    /// The subjects of the plan, in the order of their rows: a row is known by its place here.
+    fn subjects(&self) -> Vec<Subject> {
+        self.steps().map(subject_of).collect::<BTreeSet<_>>().into_iter().collect()
+    }
+
+    fn selection(&self) -> Selection {
+        if self.subjects().iter().all(|s| self.chosen.contains(s)) {
+            Selection::all()
+        } else {
+            Selection::of_subjects(self.chosen.iter().cloned())
+        }
+    }
+
+    fn show_plan(&self, ui: &AppWindow) {
+        let panel = ui.global::<ShowRestore>();
+        let Some(comparison) = &self.comparison else { return };
+        let plan = &comparison.plan;
+        let applying = panel.get_can_apply();
+        let subjects = self.subjects();
+        let mut categories: Vec<RestoreCategory> = Vec::new();
+        for (index, category) in Category::ALL.iter().enumerate() {
+            let mut items = Vec::new();
+            for (id, subject) in subjects.iter().enumerate().filter(|(_, s)| s.0 == *category) {
+                let own = |s: &&Step| subject_of(s) == *subject;
+                let named: Vec<&Step> = self.steps().filter(own).collect();
+                let title = named
+                    .iter()
+                    .map(|s| s.title.as_str())
+                    .min_by_key(|t| (t.ends_with(EFFECTS_OF_A_PAD), t.len()))
+                    .unwrap_or_default();
+                items.push(RestoreItem {
+                    id: id as i32,
+                    title: title.trim_end_matches(EFFECTS_OF_A_PAD).into(),
+                    lines: strings(plan.steps.iter().filter(own).map(line)),
+                    held: plan.dangerous.iter().filter(own).count() as i32,
+                    chosen: self.chosen.contains(subject),
+                });
+            }
+            if !items.is_empty() {
+                let chosen = items.iter().all(|i| i.chosen);
+                categories.push(RestoreCategory { category: index as i32, items: model(items), chosen });
+            }
+        }
+        panel.set_categories(model(categories));
+        let risks = Danger::ALL
+            .iter()
+            .enumerate()
+            .filter(|(_, d)| plan.raising(**d).next().is_some())
+            .map(|(kind, d)| RestoreRisk {
+                kind: kind as i32,
+                title: d.label().into(),
+                reason: format!("{}.", capitalised(d.reason())).into(),
+                lines: strings(plan.raising(*d).map(|s| s.description.clone())),
+                allowed: self.allowed.contains(d),
+            })
+            .collect();
+        panel.set_risks(model(risks));
+
+        let writable = self.writable().count();
+        let touched: BTreeSet<Subject> = self.writable().map(subject_of).collect();
+        let held =
+            plan.dangerous.iter().filter(|s| s.dangers.iter().any(|d| !self.allowed.contains(d))).count();
+        panel.set_change_count(writable as i32);
+        let changes = format!("{} on {}", count(writable, "change", "changes"), breakdown(&touched));
+        panel.set_summary(
+            match (applying, writable) {
+                (_, 0) if plan.steps.is_empty() && plan.dangerous.is_empty() => {
+                    if !plan.faders.is_empty() || plan.not_restorable.iter().any(|n| !n.unclassified) {
+                        "Nothing to write. What differs cannot be written from here."
+                    } else if panel.get_with_console() {
+                        "The console is as in this show."
+                    } else {
+                        "These two shows hold the same setup."
+                    }
+                    .into()
+                }
+                (true, 0) if held > 0 => "Nothing is restored without your agreement.".into(),
+                (true, 0) => "Nothing is chosen.".into(),
+                _ => format!("{changes}."),
+            }
+            .into(),
+        );
+        let mut aside = Vec::new();
+        if applying {
+            if held > 0 {
+                aside.push(format!("{} your agreement", count(held, "change needs", "changes need")));
+            }
+            if !plan.faders.is_empty() {
+                aside.push(format!("{} to move by hand", count(plan.faders.len(), "fader is", "faders are")));
+            }
+            let known = plan.not_restorable.iter().filter(|n| !n.unclassified).count();
+            if known > 0 {
+                aside.push(format!("{} as on the console", count(known, "thing stays", "things stay")));
+            }
+        }
+        panel.set_aside(if aside.is_empty() { String::new() } else { format!("{}.", joined(&aside)) }.into());
+    }
+}
+
+fn capitalised(text: &str) -> String {
+    let mut chars = text.chars();
+    chars.next().map_or_else(String::new, |c| c.to_uppercase().chain(chars).collect())
+}
+
+/// Opens the panel on a comparison. Nothing is sent to the console.
+pub fn show_comparison(
+    ui: &AppWindow,
+    path: &Path,
+    purpose: Purpose,
+    result: Result<Box<Comparison>, String>,
+) {
+    open_comparison(ui, path, purpose == Purpose::Restore, None, result);
+}
+
+fn open_comparison(
+    ui: &AppWindow,
+    path: &Path,
+    applying: bool,
+    other: Option<&str>,
+    result: Result<Box<Comparison>, String>,
+) {
+    let panel = ui.global::<ShowRestore>();
+    panel.set_path(path.to_string_lossy().as_ref().into());
+    panel.set_can_apply(applying);
+    panel.set_with_console(other.is_none());
+    panel.set_other_name(other.unwrap_or_default().into());
+    panel.set_finished(false);
+    panel.set_undoing(false);
+    panel.set_details(ui.global::<Ui>().get_advanced());
+    panel.set_open(true);
+    let (comparison, error) = match result {
+        Ok(comparison) => (comparison, String::new()),
+        Err(e) => {
+            let nothing = Comparison { name: String::new(), plan: restore::Plan::default() };
+            (Box::new(nothing), format!("The show could not be compared: {e}."))
+        }
+    };
+    panel.set_error(error.into());
+    let plan = &comparison.plan;
+    panel.set_faders(strings(plan.faders.iter().map(|f| {
+        let (now, target) = (shows::decibels(f.current), shows::decibels(f.target));
+        match applying {
+            true => format!("{}: move to {target}, now at {now}", f.label),
+            false => labels::sentence(&f.label, &labels::change("Level", &now, &target)),
+        }
+    })));
+    panel.set_not_restorable(known_lines(&plan.not_restorable));
+    panel.set_unknown(unknown_lines(&plan.not_restorable));
+    let (show, console) =
+        plan.firmware.as_ref().map(|f| (f.show.as_str(), f.console.as_str())).unwrap_or_default();
+    let (show, console) = if applying { (show, console) } else { (console, show) };
+    panel.set_show_firmware(show.into());
+    panel.set_console_firmware(console.into());
+    panel.set_redacted(plan.redacted as i32);
+    STATE.with_borrow_mut(|state| {
+        let named = state.find(path).map(title).unwrap_or_else(|| comparison.name.clone());
+        panel.set_show_name(named.into());
+        state.comparison = Some(comparison);
+        state.allowed = if applying { BTreeSet::new() } else { Danger::ALL.into_iter().collect() };
+        state.chosen = state.steps().map(subject_of).collect();
+        state.show_plan(ui);
+    });
+}
+
+fn compare_files(ui: &AppWindow, first: &Path, second: &Path) {
+    let Some((older, newer, name)) = STATE.with_borrow(|state| {
+        let (a, b) = (state.find(first)?, state.find(second)?);
+        let (older, newer) = if a.exported_at <= b.exported_at { (a, b) } else { (b, a) };
+        Some((older.path.clone(), newer.path.clone(), title(newer)))
+    }) else {
+        return;
+    };
+    let result = shows::compare_files(&older, &newer).map(Box::new);
+    open_comparison(ui, &older, false, Some(&name), result);
+}
+
+// ---- The restore
+
+fn started(ui: &AppWindow, controls: Controls, undoing: bool) {
+    STATE.with_borrow_mut(|state| {
+        state.controls = controls;
+        state.stages.clear();
+    });
+    let panel = ui.global::<ShowRestore>();
+    panel.set_pending(true);
+    panel.set_open(true);
+    panel.set_finished(false);
+    panel.set_undoing(undoing);
+    panel.set_paused(false);
+    panel.set_cancelling(false);
+    panel.set_phase(0);
+    panel.set_progress(0.0);
+    panel.set_written(0);
+    panel.set_planned(0);
+    panel.set_stages(ModelRc::default());
+}
+
+impl State {
+    fn mark(&mut self, stage: Stage, to: RestoreStageState, differing: usize) {
+        match self.stages.iter_mut().find(|(s, ..)| *s == stage) {
+            Some(row) => (row.1, row.2) = (to, differing),
+            None => {
+                self.stages.push((stage, to, differing));
+                self.stages.sort_by_key(|(s, ..)| *s);
+            }
+        }
+    }
+
+    fn show_stages(&self, ui: &AppWindow) {
+        let rows = self
+            .stages
+            .iter()
+            .map(|(stage, state, differing)| RestoreStage {
+                stage: *stage as i32,
+                state: *state,
+                differing: *differing as i32,
+            })
+            .collect();
+        ui.global::<ShowRestore>().set_stages(model(rows));
+    }
+}
+
+/// Follows a running restore or undo.
+pub fn show_progress(ui: &AppWindow, progress: &Progress) {
+    let panel = ui.global::<ShowRestore>();
+    STATE.with_borrow_mut(|state| match progress {
+        Progress::Syncing => panel.set_phase(1),
+        Progress::SavingBackup => panel.set_phase(2),
+        Progress::Started { stages, writes } => {
+            stages.iter().for_each(|s| state.mark(*s, RestoreStageState::Waiting, 0));
+            state.show_stages(ui);
+            panel.set_planned(*writes as i32);
+        }
+        Progress::StageStarted { stage, .. } => {
+            state.mark(*stage, RestoreStageState::Writing, 0);
+            state.show_stages(ui);
+            panel.set_stage(*stage as i32);
+            panel.set_phase(3);
+        }
+        Progress::Written { done, total } => {
+            panel.set_written(*done as i32);
+            panel.set_planned(*total as i32);
+            panel.set_progress(*done as f32 / (*total).max(1) as f32);
+        }
+        Progress::Verifying { stage } => {
+            state.mark(*stage, RestoreStageState::Checking, 0);
+            state.show_stages(ui);
+            panel.set_stage(*stage as i32);
+            panel.set_phase(4);
+        }
+        Progress::Verified { stage, differing } => {
+            let to = if *differing == 0 { RestoreStageState::Done } else { RestoreStageState::Differs };
+            state.mark(*stage, to, *differing);
+            state.show_stages(ui);
+        }
+        Progress::Paused => panel.set_paused(true),
+        Progress::Resumed => panel.set_paused(false),
+    });
+}
+
+/// Shows what a restore or an undo really did, and offers the undo wherever the user is.
+pub fn show_outcome(ui: &AppWindow, outcome: &RestoreOutcome, shows_dir: &Path) {
+    refresh(ui, shows_dir);
+    let panel = ui.global::<ShowRestore>();
+    let stopped = outcome.problem.is_some() && outcome.written > 0;
+    let planned = panel.get_planned();
+    STATE.with_borrow_mut(|state| {
+        for row in &mut state.stages {
+            if matches!(row.1, RestoreStageState::Writing | RestoreStageState::Checking) {
+                row.1 = RestoreStageState::Stopped;
+            }
+        }
+        state.show_stages(ui);
+        state.comparison = None;
+    });
+    let standing = match (stopped, outcome.checked) {
+        (false, _) => String::new(),
+        (true, checked) => format!(
+            "{} of {planned} messages were sent. {} {}",
+            outcome.written,
+            if checked {
+                "What is listed below was read from the console after that."
+            } else {
+                "The console could not be read after that, so the lists below may be out of date."
+            },
+            if outcome.can_undo {
+                "You can go back to how it was before, or restore again to finish."
+            } else {
+                "You can restore again to finish."
+            }
+        ),
+    };
+    panel.set_pending(false);
+    panel.set_paused(false);
+    panel.set_cancelling(false);
+    panel.set_open(true);
+    panel.set_finished(true);
+    panel.set_undoing(outcome.undo);
+    panel.set_error(SharedString::new());
+    panel.set_outcome(outcome.headline().into());
+    panel.set_outcome_good(outcome.verified);
+    panel.set_stopped(stopped);
+    panel.set_standing(standing.into());
+    if !outcome.show.is_empty() {
+        panel.set_show_name(outcome.show.as_str().into());
+    }
+    panel.set_not_applied(strings(outcome.remaining.iter().cloned()));
+    panel.set_not_allowed(strings(outcome.declined.iter().cloned()));
+    panel.set_by_hand(strings(outcome.by_hand.iter().cloned()));
+    panel.set_not_restorable(known_lines(&outcome.not_restorable));
+    panel.set_unknown(unknown_lines(&outcome.not_restorable));
+    let kind = match (&outcome.problem, outcome.verified) {
+        (Some(_), _) => ToastKind::Error,
+        (None, true) => ToastKind::Success,
+        (None, false) => ToastKind::Warning,
+    };
+    let state = ui.global::<Ui>();
+    ui.set_message(outcome.headline().into());
+    if outcome.can_undo && !outcome.undo {
+        crate::pages::notify_action(ui, crate::pages::ToastOwner::Shows, kind, &outcome.headline(), UNDO);
+    } else {
+        state.invoke_notify(kind, outcome.headline().into());
+    }
+}
+
+/// The connection ended: nothing runs any more.
+pub fn disconnected(ui: &AppWindow) {
+    ui.global::<ShowRestore>().set_pending(false);
+}
+
+// ---- Wiring
+
+enum Choose<'a> {
+    Open,
+    Save(&'a str),
+}
+
+/// Asks for a show file; blocks until the dialog closes. `None` when cancelled.
+fn choose(picker: &Picker, what: &Choose) -> Option<PathBuf> {
+    let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
+    let output = match (picker, what) {
+        (Picker::Zenity(program), Choose::Open) => Program::new(program)
+            .args(["--file-selection", "--title=Import a show"])
+            .args(["--file-filter=Shows | *.ocshow *.json", "--file-filter=All files | *"])
+            .output(),
+        (Picker::Zenity(program), Choose::Save(name)) => Program::new(program)
+            .args(["--file-selection", "--save", "--title=Export the show"])
+            .arg(format!("--filename={}", home.join(name).display()))
+            .output(),
+        (Picker::Kdialog(program), Choose::Open) => {
+            Program::new(program).arg("--getopenfilename").arg(home).arg("*.ocshow *.json|Shows").output()
+        }
+        (Picker::Kdialog(program), Choose::Save(name)) => {
+            Program::new(program).arg("--getsavefilename").arg(home.join(name)).output()
+        }
+    }
+    .ok()
+    .filter(|o| o.status.success())?;
+    let text = String::from_utf8_lossy(&output.stdout);
+    let path = text.trim_end_matches(['\n', '\r']);
+    (!path.is_empty()).then(|| PathBuf::from(path))
+}
+
+/// Runs `work`, then `done` with its result on the interface thread.
+fn run<R: Send + 'static>(
+    ui: &AppWindow,
+    background: bool,
+    work: impl FnOnce() -> R + Send + 'static,
+    done: impl FnOnce(&AppWindow, R) + Send + 'static,
+) {
+    if !background {
+        return done(ui, work());
+    }
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let result = work();
+        let _ = weak.upgrade_in_event_loop(move |ui| done(&ui, result));
+    });
+}
+
+fn imported(ui: &AppWindow, shows_dir: &Path, result: Result<PathBuf, String>) {
+    match result {
+        Ok(path) => {
+            STATE.with_borrow_mut(|s| s.selected = Some(path));
+            refresh(ui, shows_dir);
+            say(ui, ToastKind::Success, "Show imported.");
+        }
+        Err(e) => say(ui, ToastKind::Error, format!("The file could not be imported: {e}.")),
+    }
+}
+
+fn exported(ui: &AppWindow, destination: &Path, result: Result<(), String>) {
+    match result {
+        Ok(()) => say(ui, ToastKind::Success, format!("Show exported to {}.", destination.display())),
+        Err(e) => say(ui, ToastKind::Error, format!("The show could not be exported: {e}.")),
+    }
+}
+
+/// The container asked for by the name of the destination.
+fn container(destination: &Path) -> Option<bool> {
+    use opencaster_device::snapshot::{ARCHIVE_EXTENSION, JSON_EXTENSION};
+    match destination.extension()?.to_str()? {
+        ARCHIVE_EXTENSION => Some(true),
+        JSON_EXTENSION => Some(false),
+        _ => None,
+    }
+}
+
+fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
+    let page = ui.global::<ShowsPage>();
+    page.set_can_browse(setup.picker.is_some());
+    let s = send.clone();
+    let weak = ui.as_weak();
+    page.on_save(move || {
+        let Some(ui) = weak.upgrade() else { return };
+        let name = ui.global::<ShowsPage>().get_new_name().trim().to_string();
+        s(Command::SaveShowWith(SaveShow {
+            name: (!name.is_empty()).then_some(name),
+            ..SaveShow::default()
+        }));
+    });
+    page.on_name_edited(|text| STATE.with_borrow_mut(|s| s.named = !text.trim().is_empty()));
+    let weak = ui.as_weak();
+    page.on_search(move |text| {
+        let Some(ui) = weak.upgrade() else { return };
+        STATE.with_borrow_mut(|s| {
+            s.query = text.to_string();
+            s.show_library(&ui);
+        });
+    });
+    let weak = ui.as_weak();
+    page.on_select(move |path| {
+        let Some(ui) = weak.upgrade() else { return };
+        let path = PathBuf::from(path.as_str());
+        match STATE.with_borrow_mut(|s| s.comparing.take()) {
+            Some(first) => {
+                ui.global::<ShowsPage>().set_comparing(SharedString::new());
+                if first != path {
+                    compare_files(&ui, &first, &path);
+                }
+            }
+            None => STATE.with_borrow_mut(|s| {
+                s.selected = Some(path);
+                s.show_selected(&ui);
+            }),
+        }
+    });
+    let weak = ui.as_weak();
+    page.on_compare_with_another(move || {
+        let Some(ui) = weak.upgrade() else { return };
+        STATE.with_borrow_mut(|s| {
+            s.comparing = s.selected.clone();
+            let name = s.current().map(title).unwrap_or_default();
+            ui.global::<ShowsPage>().set_comparing(name.into());
+        });
+    });
+    let weak = ui.as_weak();
+    page.on_stop_comparing(move || {
+        let Some(ui) = weak.upgrade() else { return };
+        STATE.with_borrow_mut(|s| s.comparing = None);
+        ui.global::<ShowsPage>().set_comparing(SharedString::new());
+    });
+    let (weak, dir) = (ui.as_weak(), setup.shows_dir.clone());
+    page.on_open_folder(move || {
+        let Some(ui) = weak.upgrade() else { return };
+        if let Err(e) = crate::paths::open_folder(&dir) {
+            say(&ui, ToastKind::Error, format!("{} could not be opened: {e}", dir.display()));
+        }
+    });
+
+    let on_selected = |change: fn(&AppWindow, &Setup, &Path)| {
+        let (weak, setup) = (ui.as_weak(), setup.clone());
+        move || {
+            let selected = STATE.with_borrow(|s| s.selected.clone());
+            if let (Some(ui), Some(path)) = (weak.upgrade(), selected) {
+                change(&ui, &setup, &path);
+            }
+        }
+    };
+    page.on_duplicate(on_selected(|ui, setup, path| match shows::duplicate(path) {
+        Ok(copy) => {
+            STATE.with_borrow_mut(|s| s.selected = Some(copy));
+            refresh(ui, &setup.shows_dir);
+            say(ui, ToastKind::Success, "Show duplicated.");
+        }
+        Err(e) => say(ui, ToastKind::Error, format!("The show could not be duplicated: {e}.")),
+    }));
+    page.on_keep(on_selected(|ui, setup, path| {
+        let name = STATE.with_borrow(|s| {
+            let base = s.find(path).map(|b| b.name.clone()).unwrap_or_default();
+            shows::proposed_name(&s.library, &base)
+        });
+        match shows::keep_backup(path, &setup.shows_dir, &name) {
+            Ok(kept) => {
+                STATE.with_borrow_mut(|s| s.selected = Some(kept));
+                refresh(ui, &setup.shows_dir);
+                say(ui, ToastKind::Success, format!("Backup kept as {name}."));
+            }
+            Err(e) => say(ui, ToastKind::Error, format!("The backup could not be kept: {e}.")),
+        }
+    }));
+    page.on_trash(on_selected(|ui, setup, path| {
+        let needed = backups::read_log(&setup.shows_dir).is_some_and(|l| l.backup == path);
+        if needed {
+            return say(ui, ToastKind::Warning, "Undo goes back to this backup, so it stays here.");
+        }
+        match shows::delete(path, setup.trash.as_ref()) {
+            Ok(()) => {
+                STATE.with_borrow_mut(|s| s.selected = None);
+                refresh(ui, &setup.shows_dir);
+                say(ui, ToastKind::Success, "Show moved to the trash.");
+            }
+            Err(e) => say(ui, ToastKind::Error, format!("The show could not be moved to the trash: {e}.")),
+        }
+    }));
+    page.on_add_sounds(on_selected(|ui, setup, path| {
+        let (path, sounds, dir) = (path.to_path_buf(), setup.sounds_dir.clone(), setup.shows_dir.clone());
+        let before = STATE.with_borrow(|s| s.find(&path).map_or(0, |s| s.sounds));
+        let trash = setup.trash.clone();
+        let work = move |trash: &dyn Trash| shows::add_sounds(&path, &sounds, trash);
+        let done = move |ui: &AppWindow, result: Result<(PathBuf, shows::Attached), String>| match result {
+            Ok((path, attached)) => {
+                let text = match (attached.stored, attached.too_large.len()) {
+                    (n, 0) if n <= before => {
+                        "OpenCaster has no copy of the missing sounds. Open the pads on the Pads page first."
+                            .to_string()
+                    }
+                    (n, 0) => format!("{} in the file.", count(n, "sound is", "sounds are")),
+                    (_, large) => {
+                        format!("{} too large for a show file.", count(large, "sound is", "sounds are"))
+                    }
+                };
+                let kind = if attached.stored > before { ToastKind::Success } else { ToastKind::Warning };
+                STATE.with_borrow_mut(|s| {
+                    if s.just_saved.is_some() && s.just_saved == s.selected {
+                        s.just_saved = Some(path.clone());
+                    }
+                    s.selected = Some(path);
+                });
+                refresh(ui, &dir);
+                say(ui, kind, text);
+            }
+            Err(e) => say(ui, ToastKind::Error, format!("The sounds could not be stored: {e}.")),
+        };
+        if setup.background {
+            run(ui, true, move || work(&shows::DesktopTrash), done);
+        } else {
+            done(ui, work(trash.as_ref()));
+        }
+    }));
+    page.on_add_passwords(on_selected(|ui, setup, path| {
+        let tree = STATE.with_borrow(|s| s.tree.clone().filter(|_| s.just_saved.as_deref() == Some(path)));
+        let Some(tree) = tree else { return };
+        let result = shows::add_credentials(path, &tree);
+        refresh(ui, &setup.shows_dir);
+        match result {
+            Ok(_) => say(ui, ToastKind::Success, "Passwords kept in the file."),
+            Err(e) => say(ui, ToastKind::Error, format!("The passwords could not be stored: {e}.")),
+        }
+    }));
+
+    let edited = |change: fn(&Path, &str) -> Result<PathBuf, String>| {
+        let (weak, setup) = (ui.as_weak(), setup.clone());
+        move |text: SharedString| {
+            let selected = STATE.with_borrow(|s| s.selected.clone());
+            let (Some(ui), Some(path)) = (weak.upgrade(), selected) else { return };
+            match change(&path, &text) {
+                Ok(moved) => STATE.with_borrow_mut(|s| {
+                    if s.just_saved.as_deref() == Some(&path) {
+                        s.just_saved = Some(moved.clone());
+                    }
+                    s.selected = Some(moved);
+                }),
+                Err(e) => say(&ui, ToastKind::Error, format!("The show could not be changed: {e}.")),
+            }
+            refresh(&ui, &setup.shows_dir);
+        }
+    };
+    page.on_rename(edited(|path, name| shows::rename(path, name).map_err(|e| e.to_string())));
+    fn of(path: &Path) -> Result<ShowInfo, String> {
+        STATE.with_borrow(|s| s.find(path).cloned()).ok_or_else(|| "it is not there any more".into())
+    }
+    page.on_annotate(edited(|path, notes| {
+        let tags = of(path)?.tags;
+        shows::set_notes(path, notes, &tags).map(|()| path.to_path_buf()).map_err(|e| e.to_string())
+    }));
+    page.on_tag(edited(|path, tags| {
+        let notes = of(path)?.notes;
+        let tags: Vec<String> = tags.split(',').map(|t| t.trim().to_string()).collect();
+        shows::set_notes(path, &notes, &tags).map(|()| path.to_path_buf()).map_err(|e| e.to_string())
+    }));
+
+    let (weak, s) = (ui.as_weak(), setup.clone());
+    page.on_import(move |typed| {
+        let Some(ui) = weak.upgrade() else { return };
+        let (typed, dir) = (PathBuf::from(typed.trim()), s.shows_dir.clone());
+        if !typed.as_os_str().is_empty() {
+            return imported(&ui, &dir, shows::import(&typed, &dir));
+        }
+        let Some(picker) = s.picker.clone() else { return };
+        let into = dir.clone();
+        let work = move || choose(&picker, &Choose::Open).map(|source| shows::import(&source, &into));
+        run(&ui, s.background, work, move |ui, result| {
+            if let Some(result) = result {
+                imported(ui, &dir, result);
+            }
+        });
+    });
+    let (weak, s) = (ui.as_weak(), setup.clone());
+    page.on_export(move |typed| {
+        let selected = STATE.with_borrow(|s| s.selected.clone());
+        let (Some(ui), Some(path)) = (weak.upgrade(), selected) else { return };
+        let typed = PathBuf::from(typed.trim());
+        if !typed.as_os_str().is_empty() {
+            return exported(&ui, &typed, shows::export(&path, &typed, container(&typed)));
+        }
+        let Some(picker) = s.picker.clone() else { return };
+        let work = move || {
+            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("show.ocshow");
+            let to = choose(&picker, &Choose::Save(name))?;
+            let result = shows::export(&path, &to, container(&to));
+            Some((to, result))
+        };
+        run(&ui, s.background, work, |ui, result| {
+            if let Some((to, result)) = result {
+                exported(ui, &to, result);
+            }
+        });
+    });
+}
+
+fn wire_restore(ui: &AppWindow, send: &Rc<dyn Fn(Command)>) {
+    let panel = ui.global::<ShowRestore>();
+    let s = send.clone();
+    panel.on_compare(move |path, restore| {
+        let purpose = if restore { Purpose::Restore } else { Purpose::Compare };
+        s(Command::CompareShow { path: PathBuf::from(path.as_str()), purpose });
+    });
+    let weak = ui.as_weak();
+    let change = move |change: &dyn Fn(&mut State)| {
+        let Some(ui) = weak.upgrade() else { return };
+        STATE.with_borrow_mut(|s| {
+            change(s);
+            s.show_plan(&ui);
+        });
+    };
+    let c = change.clone();
+    panel.on_allow(move |kind, allowed| {
+        let danger = usize::try_from(kind).ok().and_then(|k| Danger::ALL.get(k)).copied();
+        c(&|s| {
+            match (danger, allowed) {
+                (Some(d), true) => s.allowed.insert(d),
+                (Some(d), false) => s.allowed.remove(&d),
+                (None, _) => false,
+            };
+        });
+    });
+    let c = change.clone();
+    panel.on_choose(move |id, chosen| {
+        c(&|s| {
+            let subject = usize::try_from(id).ok().and_then(|id| s.subjects().into_iter().nth(id));
+            match (subject, chosen) {
+                (Some(subject), true) => s.chosen.insert(subject),
+                (Some(subject), false) => s.chosen.remove(&subject),
+                (None, _) => false,
+            };
+        });
+    });
+    panel.on_choose_category(move |category, chosen| {
+        let category = usize::try_from(category).ok().and_then(|c| Category::ALL.get(c)).copied();
+        change(&|s| {
+            for subject in s.subjects().into_iter().filter(|(c, _)| Some(*c) == category) {
+                if chosen {
+                    s.chosen.insert(subject);
+                } else {
+                    s.chosen.remove(&subject);
+                }
+            }
+        });
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    panel.on_confirm(move |path| {
+        let Some(ui) = weak.upgrade() else { return };
+        let mut job = RestoreJob::new(PathBuf::from(path.as_str()));
+        STATE.with_borrow(|state| {
+            job.options = Options { allow: state.allowed.clone() };
+            job.selection = state.selection();
+        });
+        if ui.global::<ShowRestore>().get_slow() {
+            job.pace = SLOW;
+        }
+        started(&ui, job.controls.clone(), false);
+        s(Command::Restore(Box::new(job)));
+    });
+    let weak = ui.as_weak();
+    panel.on_pause(move |pause| {
+        let Some(ui) = weak.upgrade() else { return };
+        STATE.with_borrow(|s| if pause { s.controls.pause() } else { s.controls.resume() });
+        ui.global::<ShowRestore>().set_paused(pause);
+    });
+    let weak = ui.as_weak();
+    panel.on_cancel(move || {
+        STATE.with_borrow(|s| s.controls.cancel());
+        if let Some(ui) = weak.upgrade() {
+            ui.global::<ShowRestore>().set_cancelling(true);
+        }
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    panel.on_undo(move || {
+        let Some(ui) = weak.upgrade() else { return };
+        let controls = Controls::new();
+        started(&ui, controls.clone(), true);
+        let restored = STATE.with_borrow(|s| s.restored.clone());
+        ui.global::<ShowRestore>().set_show_name(restored.into());
+        s(Command::UndoRestore(Box::new(controls)));
+    });
+    let weak = ui.as_weak();
+    panel.on_close(move || {
+        let Some(ui) = weak.upgrade() else { return };
+        STATE.with_borrow_mut(|s| s.comparison = None);
+        let panel = ui.global::<ShowRestore>();
+        panel.set_open(false);
+        panel.set_finished(false);
+    });
+    crate::pages::on_toast_action(ui, crate::pages::ToastOwner::Shows, move |ui| {
+        let ours = ui.global::<Ui>().get_toast_action() == UNDO;
+        if ours && ui.global::<ShowRestore>().get_can_undo() {
+            ui.set_page(crate::cli::Page::Shows.index());
+            ui.global::<ShowRestore>().set_ask_undo(true);
+        }
+    });
+}
+
+/// Connects the page to the files of `setup` and to the console behind `send`. A restore only
+/// ever leaves through [`Command::Restore`], an undo through [`Command::UndoRestore`].
+pub fn wire(ui: &AppWindow, setup: Setup, send: impl Fn(Command) + 'static) {
+    STATE.set(State::default());
+    let setup = Rc::new(setup);
+    let send: Rc<dyn Fn(Command)> = Rc::new(send);
+    wire_library(ui, &setup, &send);
+    wire_restore(ui, &send);
+    refresh(ui, &setup.shows_dir);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn counts_and_lists_read_like_sentences() {
+        assert_eq!(count(1, "channel", "channels"), "1 channel");
+        assert_eq!(joined(&["a".into(), "b".into(), "c".into()]), "a, b and c");
+        assert_eq!(capitalised("48 V can hurt"), "48 V can hurt");
+        let subjects = BTreeSet::from([
+            (Category::Channels, ItemRef::Channel(0)),
+            (Category::Channels, ItemRef::Channel(1)),
+            (Category::Pads, ItemRef::Pad(3)),
+            (Category::Screen, ItemRef::Screen),
+        ]);
+        assert_eq!(breakdown(&subjects), "2 channels, 1 pad and the screen");
+    }
+
+    #[test]
+    fn the_container_follows_the_name_of_the_file() {
+        assert_eq!(container(Path::new("/x/a.ocshow")), Some(true));
+        assert_eq!(container(Path::new("/x/a.json")), Some(false));
+        assert_eq!(container(Path::new("/x/a")), None);
+    }
+
+    #[test]
+    fn sizes_are_short() {
+        assert_eq!(size_text(1), "1 kB");
+        assert_eq!(size_text(2_560_000), "2.6 MB");
+    }
+}

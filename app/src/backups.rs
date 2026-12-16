@@ -2,7 +2,7 @@
 //! the shows: one when a console connects, one before every restore.
 
 use std::fs;
-use std::io;
+use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 
 use opencaster_device::restore::{self, ItemRef};
@@ -89,9 +89,15 @@ pub fn latest(shows_dir: &Path, kind: Kind) -> Option<ShowInfo> {
     list(shows_dir, kind).into_iter().next()
 }
 
-/// Moves all but the `keep` most recent backups of `kind` to the trash; returns how many.
+/// Moves all but the `keep` most recent backups of `kind` to the trash; returns how many. The
+/// backup the last restore would be undone from always stays.
 pub fn prune(shows_dir: &Path, kind: Kind, keep: usize, trash: &dyn Trash) -> io::Result<usize> {
-    let old: Vec<ShowInfo> = list(shows_dir, kind).into_iter().skip(keep.max(1)).collect();
+    let needed = read_log(shows_dir).map(|log| log.backup);
+    let old: Vec<ShowInfo> = list(shows_dir, kind)
+        .into_iter()
+        .skip(keep.max(1))
+        .filter(|s| needed.as_ref() != Some(&s.path))
+        .collect();
     for backup in &old {
         shows::delete(&backup.path, trash)?;
     }
@@ -122,7 +128,7 @@ pub fn auto_backup(
         return AutoResult::Disabled;
     }
     if let Some(last) = latest(shows_dir, Kind::Auto)
-        && let Ok(previous) = Show::load(&last.path)
+        && let Ok(previous) = Show::load_state(&last.path)
         && !restore::differs(tree, &previous)
     {
         return AutoResult::Unchanged;
@@ -140,25 +146,45 @@ pub fn auto_backup(
     }
 }
 
-/// What the last restore touched, kept to undo it even after the application restarted.
+/// What the last restore touched, kept to undo it even after the application restarted. It is
+/// written before the first write to the console.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RestoreLog {
     pub backup: PathBuf,
     pub show: String,
     pub touched: Vec<ItemRef>,
+    /// The restore was allowed to write levels of custom mixes.
+    pub custom_levels: bool,
+    /// The restore reached its end. While it did not, the next one keeps this backup: its own
+    /// would be a copy of a half changed console.
+    pub complete: bool,
+}
+
+impl RestoreLog {
+    pub fn add(&mut self, items: &[ItemRef]) {
+        for item in items {
+            if !self.touched.contains(item) {
+                self.touched.push(item.clone());
+            }
+        }
+    }
 }
 
 pub fn write_log(shows_dir: &Path, log: &RestoreLog) -> io::Result<()> {
     let folder = dir(shows_dir);
     fs::create_dir_all(&folder)?;
     let text = json!({
-        "version": 1,
+        "version": 2,
         "backup": log.backup.file_name().and_then(|n| n.to_str()),
         "show": log.show,
         "touched": log.touched.iter().map(ItemRef::key).collect::<Vec<_>>(),
+        "customLevels": log.custom_levels,
+        "complete": log.complete,
     });
     let partial = folder.join(format!("{LOG_FILE}.new"));
-    fs::write(&partial, text.to_string())?;
+    let mut file = fs::File::create(&partial)?;
+    file.write_all(text.to_string().as_bytes())?;
+    file.sync_all()?;
     fs::rename(&partial, folder.join(LOG_FILE))
 }
 
@@ -178,6 +204,8 @@ pub fn read_log(shows_dir: &Path) -> Option<RestoreLog> {
             .and_then(Json::as_array)
             .map(|a| a.iter().filter_map(Json::as_str).filter_map(ItemRef::parse).collect())
             .unwrap_or_default(),
+        custom_levels: json.get("customLevels").and_then(Json::as_bool).unwrap_or(false),
+        complete: json.get("complete").and_then(Json::as_bool).unwrap_or(true),
     })
 }
 
@@ -270,12 +298,51 @@ mod tests {
             backup: path,
             show: "Friday".into(),
             touched: vec![ItemRef::Channel(2), ItemRef::Bank(1), ItemRef::Other("outputs".into())],
+            custom_levels: true,
+            complete: false,
         };
         write_log(dir.path(), &log).expect("log");
         assert_eq!(read_log(dir.path()), Some(log));
         clear_log(dir.path());
         assert!(read_log(dir.path()).is_none());
         assert!(backup.tags.contains(&"safety-backup".to_string()));
+    }
+
+    #[test]
+    fn the_backup_of_the_undo_is_never_pruned() {
+        let dir = tempfile::tempdir().expect("dir");
+        let trash = FolderTrash(dir.path().join("trash"));
+        for _ in 0..4 {
+            let mut backup = snapshot(&tree(), "Console", None, Kind::Safety, "Friday");
+            save(dir.path(), &mut backup, Kind::Safety).expect("save");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let oldest = list(dir.path(), Kind::Safety).last().map(|s| s.path.clone()).expect("oldest");
+        let log = RestoreLog {
+            backup: oldest.clone(),
+            show: "Friday".into(),
+            touched: vec![ItemRef::Screen],
+            custom_levels: false,
+            complete: true,
+        };
+        write_log(dir.path(), &log).expect("log");
+        assert_eq!(prune(dir.path(), Kind::Safety, 1, &trash).expect("prune"), 2);
+        assert!(oldest.exists());
+        assert_eq!(read_log(dir.path()), Some(log));
+    }
+
+    #[test]
+    fn i1_a_custom_level_alone_is_worth_a_backup() {
+        let dir = tempfile::tempdir().expect("dir");
+        let trash = FolderTrash(dir.path().join("trash"));
+        let mut tree = tree();
+        let backup = |tree: &Node| auto_backup(dir.path(), tree, "Console", None, settings(9), &trash);
+        assert!(matches!(backup(&tree), AutoResult::Saved(_)));
+        let index = tree.children_named("MIX").nth(4).map(|(i, _)| i).expect("cell");
+        tree.children[index].set("mixLink", Value::Bool(false));
+        tree.children[index].set("mixLevelWithAnchor", Value::String("0.2|0.7".into()));
+        assert!(matches!(backup(&tree), AutoResult::Saved(_)), "{:?}", backup(&tree));
+        assert_eq!(backup(&tree), AutoResult::Unchanged);
     }
 
     #[test]

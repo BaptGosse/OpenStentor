@@ -1,0 +1,154 @@
+//! Undo and redo for the changes made on the Channels page. A gesture that sends many writes,
+//! such as dragging a slider, is one step.
+
+use std::time::{Duration, Instant};
+
+use opencaster_protocol::Change;
+
+/// Writes of one key made within this time of each other are one step.
+pub const GROUP_WINDOW: Duration = Duration::from_millis(1500);
+
+/// Steps kept.
+pub const DEPTH: usize = 100;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Step {
+    pub key: String,
+    pub label: String,
+    pub forward: Vec<Change>,
+    pub inverse: Vec<Change>,
+    pub at: Instant,
+}
+
+#[derive(Debug, Default)]
+pub struct History {
+    undo: Vec<Step>,
+    redo: Vec<Step>,
+}
+
+impl History {
+    /// Records a change: `forward` as sent and `inverse` as read before it. Same key as the last
+    /// step, soon after, extends it: the oldest inverse is kept and the newest forward replaces
+    /// the earlier one.
+    pub fn record(
+        &mut self,
+        key: &str,
+        label: &str,
+        forward: Vec<Change>,
+        inverse: Vec<Change>,
+        now: Instant,
+    ) {
+        if forward.is_empty() {
+            return;
+        }
+        self.redo.clear();
+        if let Some(last) = self.undo.last_mut()
+            && last.key == key
+            && now.saturating_duration_since(last.at) <= GROUP_WINDOW
+        {
+            last.forward = forward;
+            last.at = now;
+            return;
+        }
+        self.undo.push(Step { key: key.into(), label: label.into(), forward, inverse, at: now });
+        if self.undo.len() > DEPTH {
+            self.undo.remove(0);
+        }
+    }
+
+    pub fn undo_label(&self) -> Option<&str> {
+        self.undo.last().map(|s| s.label.as_str())
+    }
+
+    pub fn redo_label(&self) -> Option<&str> {
+        self.redo.last().map(|s| s.label.as_str())
+    }
+
+    /// Takes the last step back: the writes to send and its label.
+    pub fn undo(&mut self) -> Option<(Vec<Change>, String)> {
+        let mut step = self.undo.pop()?;
+        let now = Instant::now();
+        step.at = now.checked_sub(GROUP_WINDOW * 2).unwrap_or(now);
+        let result = (step.inverse.clone(), step.label.clone());
+        self.redo.push(step);
+        Some(result)
+    }
+
+    pub fn redo(&mut self) -> Option<(Vec<Change>, String)> {
+        let step = self.redo.pop()?;
+        let result = (step.forward.clone(), step.label.clone());
+        self.undo.push(step);
+        Some(result)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use opencaster_protocol::Value;
+
+    fn write(name: &str, v: i32) -> Vec<Change> {
+        vec![Change::PropertyChanged { path: vec![1], name: name.into(), value: Value::Int(v) }]
+    }
+
+    #[test]
+    fn a_gesture_is_one_step_that_goes_back_to_where_it_started() {
+        let mut h = History::default();
+        let t = Instant::now();
+        h.record("gain", "Gain", write("g", 41), write("g", 40), t);
+        h.record("gain", "Gain", write("g", 42), write("g", 41), t + Duration::from_millis(100));
+        h.record("gain", "Gain", write("g", 43), write("g", 42), t + Duration::from_millis(200));
+        let (back, label) = h.undo().expect("step");
+        assert_eq!(label, "Gain");
+        assert_eq!(back, write("g", 40));
+        assert!(h.undo_label().is_none());
+        let (again, _) = h.redo().expect("redo");
+        assert_eq!(again, write("g", 43));
+    }
+
+    #[test]
+    fn another_key_or_a_pause_starts_a_new_step() {
+        let mut h = History::default();
+        let t = Instant::now();
+        h.record("a", "A", write("x", 1), write("x", 0), t);
+        h.record("b", "B", write("y", 1), write("y", 0), t + Duration::from_millis(10));
+        h.record("b", "B", write("y", 2), write("y", 1), t + Duration::from_secs(5));
+        assert_eq!(h.undo_label(), Some("B"));
+        h.undo();
+        assert_eq!(h.undo().map(|(c, _)| c), Some(write("y", 0)));
+        assert_eq!(h.undo().map(|(c, _)| c), Some(write("x", 0)));
+        assert!(h.undo().is_none());
+    }
+
+    #[test]
+    fn a_new_change_forgets_what_was_undone() {
+        let mut h = History::default();
+        let t = Instant::now();
+        h.record("a", "A", write("x", 1), write("x", 0), t);
+        h.undo();
+        assert!(h.redo_label().is_some());
+        h.record("b", "B", write("y", 1), write("y", 0), t);
+        assert!(h.redo_label().is_none());
+    }
+
+    #[test]
+    fn an_undone_step_is_not_extended_by_the_next_write() {
+        let mut h = History::default();
+        let t = Instant::now();
+        h.record("a", "A", write("x", 1), write("x", 0), t);
+        h.undo();
+        h.redo();
+        h.record("a", "A", write("x", 2), write("x", 1), Instant::now());
+        assert_eq!(h.undo().map(|(c, _)| c), Some(write("x", 1)));
+    }
+
+    #[test]
+    fn the_depth_is_bounded() {
+        let mut h = History::default();
+        let t = Instant::now();
+        for i in 0..(DEPTH + 20) {
+            h.record(&i.to_string(), "S", write("x", 1), write("x", 0), t);
+        }
+        assert_eq!(h.undo.len(), DEPTH);
+    }
+}

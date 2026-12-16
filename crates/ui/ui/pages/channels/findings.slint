@@ -1,0 +1,43 @@
+import { Theme, Button, ButtonKind, Lamp, Well, Rule } from "../../components.slint";
+import { ChannelsPage } from "state.slint";
+
+/// What the application found that explains a bad sound, with the action that fixes it.
+export component Findings inherits VerticalLayout {
+    property <int> channel: ChannelsPage.selected;
+    spacing: 0px;
+    Well {
+        VerticalLayout {
+            padding-left: Theme.s3;
+            padding-right: Theme.s2;
+            padding-top: 2px;
+            padding-bottom: 2px;
+            for finding[i] in ChannelsPage.findings: HorizontalLayout {
+                spacing: Theme.s3;
+                min-height: 36px;
+                Lamp {
+                    lamp: finding.severity == 0 ? Theme.red : finding.severity == 1 ? Theme.orange : Theme.legend-soft;
+                }
+
+                Text {
+                    text: finding.text;
+                    color: Theme.legend;
+                    font-size: Theme.text-body;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+
+                if finding.action != "": VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: finding.action;
+                        small: true;
+                        clicked => {
+                            ChannelsPage.finding-fixed(root.channel, i);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

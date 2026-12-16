@@ -1,0 +1,104 @@
+import { Theme, Button, ButtonKind, IconButton, Icons, SideSheet, TextField, ListRow, Legend, Rule, Well, EmptyState, Dialog } from "../../components.slint";
+import { ChannelsPage } from "state.slint";
+
+/// The user's own voice presets: small files in the data folder, shown here to save, apply,
+/// share and delete.
+export component PresetsSheet inherits SideSheet {
+    property <int> channel: ChannelsPage.selected;
+    open: ChannelsPage.presets-open;
+    title: @tr("My presets");
+    sheet-width: 400px;
+    closed => {
+        ChannelsPage.presets-open = false;
+    }
+    VerticalLayout {
+        spacing: Theme.s3;
+        vertical-stretch: 1;
+        Legend {
+            text: @tr("Save the sound of this channel under a name, then apply it to any channel.");
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s2;
+            name := TextField {
+                placeholder: @tr("Name of the preset");
+                label: @tr("Name of the preset");
+                accepted(text) => {
+                    ChannelsPage.preset-saved(root.channel, text);
+                }
+            }
+
+            Button {
+                text: @tr("Save");
+                kind: ButtonKind.main;
+                enabled: name.text != "";
+                clicked => {
+                    ChannelsPage.preset-saved(root.channel, name.text);
+                }
+            }
+        }
+
+        if ChannelsPage.own-presets-message != "": Legend {
+            text: ChannelsPage.own-presets-message;
+            wrap: word-wrap;
+            color: Theme.legend;
+        }
+        Well {
+            vertical-stretch: 1;
+            min-height: 120px;
+            if ChannelsPage.own-presets.length == 0: EmptyState {
+                title: @tr("No preset yet");
+                message: @tr("Tune a channel, then save it here.");
+            }
+            VerticalLayout {
+                alignment: start;
+                for preset[i] in ChannelsPage.own-presets: ListRow {
+                    text: preset.name;
+                    detail: preset.detail;
+                    clicked => {
+                        ChannelsPage.preset-applied(root.channel, i);
+                    }
+                    IconButton {
+                        icon: Icons.upload;
+                        label: @tr("Export {}", preset.name);
+                        small: true;
+                        clicked => {
+                            ChannelsPage.preset-exported(i);
+                        }
+                    }
+
+                    IconButton {
+                        icon: Icons.trash;
+                        label: @tr("Delete {}", preset.name);
+                        small: true;
+                        clicked => {
+                            ChannelsPage.confirm-delete = i;
+                        }
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s2;
+            Button {
+                text: @tr("Import");
+                icon: Icons.download;
+                enabled: ChannelsPage.can-browse;
+                tip: ChannelsPage.can-browse ? "" : @tr("Needs zenity or kdialog. Otherwise copy the file into the folder.");
+                clicked => {
+                    ChannelsPage.preset-imported();
+                }
+            }
+
+            Button {
+                text: @tr("Open folder");
+                icon: Icons.folder;
+                clicked => {
+                    ChannelsPage.presets-folder-opened();
+                }
+            }
+        }
+    }
+}

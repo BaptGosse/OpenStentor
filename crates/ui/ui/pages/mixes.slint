@@ -1,21 +1,84 @@
-import { Theme, Ui, Button, ButtonKind, Icons, Switch, Slider, NumberField, Touchable, Segmented, Lamp, Tag, Label, Legend, Note, Page, PageHeader, ScrollArea, Section, Field, Fact, EmptyState, Well } from "../components.slint";
+import { Theme, Ui, ToastKind, Button, ButtonKind, IconButton, Icons, Switch, Slider, NumberField, Reading, Touchable, Segmented, Tabs, Select, Lamp, Tag, Label, Legend, Note, Heading, Rule, Page, PageHeader, ScrollArea, Section, Field, Fact, EmptyState, Well, ListRow, Banner, Dialog } from "../components.slint";
 
-export struct MixOutputColumn {
+/// One output of the console, as a person or a place that listens.
+export struct MixOutput {
+    index: int,
     name: string,
-    short: string,
+    device: string,
+    colour: color,
+    status: string,
+    /// 0 everything, 1 everything except itself, 2 own choice, -1 not reported.
+    mode: int,
     certain: bool,
     mix-minus: bool,
-    mix-minus-known: bool,
+}
+
+/// One source on the selected output.
+export struct MixStrip {
+    source: int,
+    label: string,
+    name: string,
+    colour: color,
+    heard: bool,
+    on: bool,
+    level: float,
+    level-text: string,
+    /// 0 follows the fader, 1 own level, 2 off.
+    state: int,
+    sub: string,
+}
+
+/// One output for the selected source.
+export struct MixHearer {
+    output: int,
+    name: string,
+    colour: color,
+    heard: bool,
+    on: bool,
+    level-text: string,
+    sub: string,
+    mode: int,
+}
+
+export struct MixSourceItem {
+    source: int,
+    label: string,
+    name: string,
+    colour: color,
+    status: string,
+}
+
+/// The answer of the signal check.
+export struct MixCheck {
+    ok: bool,
+    source: int,
+    output: int,
+    heard: bool,
+    sentence: string,
+    hint: string,
+    note: string,
+    fix: string,
+    certain: bool,
 }
 
 export struct MixCellView {
     level: float,
-    audible: bool,
-    off: bool,
-    muted: bool,
-    disabled: bool,
-    linked: bool,
+    text: string,
+    /// 0 follows the fader, 1 own level, 2 off.
+    state: int,
+    heard: bool,
+    cut: bool,
+    /// An own level on an output that does not play a custom mix.
+    ignored: bool,
     present: bool,
+}
+
+export struct MixOutputColumn {
+    name: string,
+    short: string,
+    mode: int,
+    mode-word: string,
+    certain: bool,
 }
 
 export struct MixSourceRow {
@@ -26,13 +89,28 @@ export struct MixSourceRow {
     cells: [MixCellView],
 }
 
+/// The cell under the cursor of the matrix.
+export struct MixCursor {
+    valid: bool,
+    source: int,
+    output: int,
+    title: string,
+    sentence: string,
+    hint: string,
+    note: string,
+    state: int,
+    level: float,
+    custom: bool,
+    heard: bool,
+    fix: string,
+}
+
 export struct MixHeadphone {
     name: string,
     colour: color,
-    detail: string,
-    sources: int,
-    // Position of the knob, 0 to 1; negative when the console does not tell.
+    type-index: int,
     knob: float,
+    raw: string,
 }
 
 export struct MixPreset {
@@ -48,15 +126,50 @@ export struct MixInfoRow {
 }
 
 export global MixesPage {
+    /// 0 outputs, 1 sources, 2 check, 3 settings, 4 matrix (advanced).
+    in-out property <int> tab;
+    in-out property <int> selected-output: -1;
+    in-out property <int> selected-source: -1;
+    in-out property <int> check-source;
+    in-out property <int> check-output;
+    in-out property <bool> show-all-sources;
+    in-out property <int> cursor-row: -1;
+    in-out property <int> cursor-col: -1;
+    in-out property <int> editing-row: -1;
+    in-out property <int> editing-col: -1;
+    in-out property <int> copy-target: -1;
+
     in property <bool> has-data;
     in property <bool> has-matrix;
-    in property <[MixOutputColumn]> outputs;
+    in property <bool> has-emergency-mute;
+    in property <bool> emergency-mute;
+    in property <bool> can-undo;
+    in property <string> undo-label;
+
+    in property <[MixOutput]> outputs;
+    in property <MixOutput> current;
+    in property <[MixStrip]> strips;
+    in property <int> hidden-sources;
+    in property <string> echo-name;
+
+    in property <[MixSourceItem]> sources;
+    in property <MixSourceItem> current-source;
+    in property <[MixHearer]> hearers;
+
+    in property <[string]> check-sources;
+    in property <[string]> check-outputs;
+    in property <MixCheck> check;
+
+    in property <[MixOutputColumn]> columns;
     in property <[MixSourceRow]> rows;
-    in-out property <bool> show-all-sources;
-    in property <int> source-count;
+    in property <MixCursor> cursor;
+    in property <[string]> copy-targets;
 
     in property <[MixHeadphone]> headphones;
+    in property <[string]> headphone-types;
     in property <bool> headphones-disabled;
+    in property <bool> has-prefader;
+    in property <bool> prefader;
 
     in property <bool> has-output;
     in property <string> monitor-level;
@@ -68,27 +181,62 @@ export global MixesPage {
     in property <bool> bluetooth-muted;
     in property <bool> bluetooth-auto-mute;
     in property <bool> bluetooth-auto-mute-active;
-    in property <[MixInfoRow]> output-rows;
 
-    in property <bool> has-master;
-    in property <[MixInfoRow]> master-rows;
+    in property <bool> has-delay;
+    in property <bool> delay-on;
+    in property <float> delay-ms;
+
+    in property <[string]> usb-modes;
+    in property <int> usb-mode;
+    in property <string> usb-note;
+    in property <bool> usb-bypass;
+    in property <bool> usb-bypass-enabled;
+    in property <[string]> recording-modes;
+    in property <int> recording-mode;
+    in property <string> recording-note;
 
     in property <bool> has-ducker;
     in property <float> ducker-depth;
-    in property <bool> has-emergency-mute;
-    in property <bool> emergency-mute;
+    in property <string> ducker-pads;
 
     in property <[MixPreset]> presets;
     in property <string> streamer-summary;
     in property <string> sync-summary;
+    in property <[MixInfoRow]> output-rows;
 
-    callback cell-clicked(int, int);
-    callback mix-minus-clicked(int);
+    in property <bool> asking;
+    in property <string> ask-title;
+    in property <string> ask-message;
+    in property <string> ask-confirm;
+    in property <bool> ask-danger;
+
+    callback refresh();
+    callback why(int, int);
+    callback set-mode(int, int);
+    callback power(int, int, bool);
+    callback level(int, int, float);
+    callback follow(int, int);
+    callback set-state(int, int, int);
+    callback fix(int, int);
+    callback copy-column(int, int);
+    callback reset-column(int);
+    callback undo();
+    callback ask-accepted();
+    callback ask-cancelled();
+
+    callback headphone-type(int, int);
+    callback prefader-clicked();
     callback monitor-mute-clicked();
     callback monitor-auto-mute-clicked();
+    callback monitor-fixed-clicked();
     callback bluetooth-mute-clicked();
     callback bluetooth-auto-mute-clicked();
     callback bluetooth-level-changed(float);
+    callback delay-on-clicked();
+    callback delay-changed(float);
+    callback usb-mode-selected(int);
+    callback usb-bypass-clicked();
+    callback recording-mode-selected(int);
     callback ducker-depth-changed(float);
     callback preset-selected(int);
 }
@@ -97,340 +245,1173 @@ component Unreported inherits Legend {
     text: @tr("The console does not report it.");
 }
 
-component MatrixCell inherits Touchable {
+component Mark inherits Rectangle {
+    in property <color> colour;
+    width: 4px;
+    border-radius: Theme.radius-inner;
+    background: root.colour;
+}
+
+component EmergencyLamp inherits Touchable {
+    in property <bool> active;
+    label: root.active ? @tr("Emergency mute is on") : @tr("Emergency mute is off");
+    tip: @tr("The emergency mute is switched on the console only. OpenCaster shows it.");
+    accessible-role: text;
+    height: Theme.control;
+    horizontal-stretch: 0;
+    HorizontalLayout {
+        padding-left: Theme.s2;
+        padding-right: Theme.s2;
+        Lamp {
+            lit: root.active;
+            lamp: Theme.red;
+            text: root.active ? @tr("Emergency mute on") : @tr("Emergency mute off");
+            lettering: root.active ? Theme.red-text : Theme.legend-soft;
+        }
+    }
+}
+
+/// One row of a list of sources or outputs, drawn on the desk with a rule below.
+component StripFrame inherits Rectangle {
+    height: 48px;
+    horizontal-stretch: 1;
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.line;
+    }
+}
+
+component StripRow inherits StripFrame {
+    in property <MixStrip> strip;
+    in property <bool> custom;
+    in property <int> output;
+    in property <string> output-name;
+    HorizontalLayout {
+        padding-left: Theme.s2;
+        padding-right: Theme.s2;
+        spacing: Theme.s3;
+        VerticalLayout {
+            padding-top: 8px;
+            padding-bottom: 8px;
+            Mark {
+                colour: root.strip.colour;
+            }
+        }
+
+        Legend {
+            width: 22px;
+            text: root.strip.label;
+            horizontal-alignment: right;
+        }
+
+        VerticalLayout {
+            width: 168px;
+            alignment: center;
+            Label {
+                text: root.strip.name;
+                overflow: elide;
+                font-weight: Theme.bold;
+            }
+
+            Legend {
+                text: root.strip.sub;
+                color: root.strip.heard || !root.strip.on ? Theme.legend-soft : Theme.red-text;
+                overflow: elide;
+            }
+        }
+
+        if root.custom && root.strip.on: Slider {
+            label: @tr("{} level in {}", root.strip.name, root.output-name);
+            show-reading: false;
+            minimum: 0;
+            maximum: 1;
+            step: 0.007874;
+            key-step: 0.007874;
+            has-default: true;
+            default-value: Ui.unity;
+            value: root.strip.level;
+            tint: root.strip.colour;
+            moved(v) => {
+                MixesPage.level(root.strip.source, root.output, v);
+            }
+        }
+        if !(root.custom && root.strip.on): Rectangle {
+            horizontal-stretch: 1;
+        }
+        Text {
+            width: 72px;
+            text: root.strip.level-text;
+            color: root.strip.heard ? Theme.legend : Theme.legend-off;
+            font-size: Theme.text-body;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+
+        if root.custom && root.strip.state == 1: IconButton {
+            icon: Icons.undo;
+            small: true;
+            label: @tr("Follow the fader again for {}", root.strip.name);
+            clicked => {
+                MixesPage.follow(root.strip.source, root.output);
+            }
+        }
+        if !(root.custom && root.strip.state == 1): Rectangle {
+            width: Theme.control-small;
+        }
+        VerticalLayout {
+            alignment: center;
+            width: 56px;
+            if !root.strip.heard && root.strip.on: Button {
+                text: @tr("Why?");
+                kind: ButtonKind.quiet;
+                small: true;
+                label: @tr("Why is {} silent on {}", root.strip.name, root.output-name);
+                clicked => {
+                    MixesPage.why(root.strip.source, root.output);
+                }
+            }
+        }
+
+        Switch {
+            label: @tr("{} on {}", root.strip.name, root.output-name);
+            checked: root.strip.on;
+            toggled(on) => {
+                MixesPage.power(root.strip.source, root.output, on);
+            }
+        }
+    }
+}
+
+component OutputsTab inherits HorizontalLayout {
+    spacing: Theme.s6;
+    Well {
+        width: 240px;
+        ScrollArea {
+            space-below: 0px;
+            space-right: 0px;
+            for output in MixesPage.outputs: ListRow {
+                text: output.name;
+                detail: output.status;
+                has-mark: true;
+                mark: output.colour;
+                selected: output.index == MixesPage.selected-output;
+                label: @tr("{}, {}", output.name, output.status);
+                clicked => {
+                    MixesPage.selected-output = output.index;
+                    MixesPage.refresh();
+                }
+            }
+        }
+    }
+
+    ScrollArea {
+        limit: 800px;
+        space-right: Theme.s6;
+        spacing: Theme.s4;
+        HorizontalLayout {
+            spacing: Theme.s3;
+            Text {
+                text: MixesPage.current.name;
+                color: Theme.legend;
+                font-size: Theme.text-title;
+                font-weight: Theme.bold;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            if Ui.advanced: VerticalLayout {
+                alignment: center;
+                Legend {
+                    text: MixesPage.current.certain ? MixesPage.current.device : @tr("{} (to be confirmed)", MixesPage.current.device);
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+
+        VerticalLayout {
+            spacing: Theme.s2;
+            Text {
+                text: @tr("What should {} hear?", MixesPage.current.name);
+                color: Theme.legend;
+                font-size: Theme.text-strong;
+                font-weight: Theme.bold;
+            }
+
+            Segmented {
+                label: @tr("What {} hears", MixesPage.current.name);
+                options: [@tr("Everything"), @tr("Everything except itself"), @tr("My own choice")];
+                item-labels: [@tr("Everything"), @tr("Everything except itself, to avoid echo"), @tr("My own choice")];
+                item-enabled: [true, MixesPage.current.mix-minus, true];
+                item-tips: ["", @tr("Only an output that leads to someone or something that is also a source can leave it out."), ""];
+                current: MixesPage.current.mode;
+                selected(i) => {
+                    MixesPage.set-mode(MixesPage.current.index, i);
+                }
+            }
+
+            Note {
+                text: MixesPage.current.mode == 1 ? (MixesPage.echo-name != "" ? @tr("Leaves out {}, so that nobody hears their own voice back. This avoids echo.", MixesPage.echo-name) : @tr("Leaves itself out, so that nobody hears their own voice back. This avoids echo."))
+                    : MixesPage.current.mode == 2 ? @tr("Choose the sources and their levels for this output only. Turning a source off gives it a choice of its own.")
+                    : @tr("Plays the mix of the faders. Turning a source off gives this output a choice of its own, starting from what it plays now.");
+            }
+        }
+
+        VerticalLayout {
+            if MixesPage.strips.length == 0: Unreported { }
+            Rule { }
+            for strip in MixesPage.strips: StripRow {
+                strip: strip;
+                output: MixesPage.current.index;
+                output-name: MixesPage.current.name;
+                custom: MixesPage.current.mode == 2;
+            }
+        }
+
+        if MixesPage.hidden-sources > 0 || MixesPage.show-all-sources: Switch {
+            text: @tr("Show the sources that are not on a fader");
+            checked: MixesPage.show-all-sources;
+            toggled(on) => {
+                MixesPage.show-all-sources = on;
+                MixesPage.refresh();
+            }
+        }
+    }
+}
+
+component HearerRow inherits StripFrame {
+    in property <MixHearer> hearer;
+    in property <int> source;
+    in property <string> source-name;
+    HorizontalLayout {
+        padding-left: Theme.s2;
+        padding-right: Theme.s2;
+        spacing: Theme.s3;
+        VerticalLayout {
+            padding-top: 8px;
+            padding-bottom: 8px;
+            Mark {
+                colour: root.hearer.colour;
+            }
+        }
+
+        VerticalLayout {
+            width: 200px;
+            alignment: center;
+            Label {
+                text: root.hearer.name;
+                overflow: elide;
+                font-weight: Theme.bold;
+            }
+
+            Legend {
+                text: root.hearer.sub;
+                color: root.hearer.heard || !root.hearer.on ? Theme.legend-soft : Theme.red-text;
+                overflow: elide;
+            }
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+
+        Text {
+            width: 72px;
+            text: root.hearer.level-text;
+            color: root.hearer.heard ? Theme.legend : Theme.legend-off;
+            font-size: Theme.text-body;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+
+        VerticalLayout {
+            alignment: center;
+            width: 56px;
+            if !root.hearer.heard && root.hearer.on: Button {
+                text: @tr("Why?");
+                kind: ButtonKind.quiet;
+                small: true;
+                label: @tr("Why is {} silent on {}", root.source-name, root.hearer.name);
+                clicked => {
+                    MixesPage.why(root.source, root.hearer.output);
+                }
+            }
+        }
+
+        Switch {
+            label: @tr("{} on {}", root.source-name, root.hearer.name);
+            checked: root.hearer.on;
+            toggled(on) => {
+                MixesPage.power(root.source, root.hearer.output, on);
+            }
+        }
+    }
+}
+
+component SourcesTab inherits HorizontalLayout {
+    spacing: Theme.s6;
+    Well {
+        width: 240px;
+        ScrollArea {
+            space-below: 0px;
+            space-right: 0px;
+            for item in MixesPage.sources: ListRow {
+                text: item.name;
+                detail: item.status;
+                has-mark: true;
+                mark: item.colour;
+                selected: item.source == MixesPage.selected-source;
+                label: @tr("{}, {}", item.name, item.status);
+                clicked => {
+                    MixesPage.selected-source = item.source;
+                    MixesPage.refresh();
+                }
+            }
+        }
+    }
+
+    ScrollArea {
+        limit: 800px;
+        space-right: Theme.s6;
+        spacing: Theme.s4;
+        HorizontalLayout {
+            spacing: Theme.s3;
+            Text {
+                text: @tr("Who hears {}?", MixesPage.current-source.name);
+                color: Theme.legend;
+                font-size: Theme.text-title;
+                font-weight: Theme.bold;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+
+        VerticalLayout {
+            if MixesPage.hearers.length == 0: Unreported { }
+            Rule { }
+            for hearer in MixesPage.hearers: HearerRow {
+                hearer: hearer;
+                source: MixesPage.current-source.source;
+                source-name: MixesPage.current-source.name;
+            }
+        }
+        if MixesPage.hidden-sources > 0 || MixesPage.show-all-sources: Switch {
+            text: @tr("Show the sources that are not on a fader");
+            checked: MixesPage.show-all-sources;
+            toggled(on) => {
+                MixesPage.show-all-sources = on;
+                MixesPage.refresh();
+            }
+        }
+    }
+}
+
+component CheckTab inherits ScrollArea {
+    limit: 760px;
+    spacing: Theme.s4;
+    Text {
+        text: @tr("Why is a source silent on an output?");
+        color: Theme.legend;
+        font-size: Theme.text-strong;
+        font-weight: Theme.bold;
+    }
+
+    VerticalLayout {
+        spacing: Theme.s2;
+        Field {
+            label: @tr("Source");
+            Select {
+                options: MixesPage.check-sources;
+                current: MixesPage.check-source;
+                accessible-label: @tr("Source to check");
+                selected(i) => {
+                    MixesPage.check-source = i;
+                    MixesPage.refresh();
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+
+        Field {
+            label: @tr("Output");
+            Select {
+                options: MixesPage.check-outputs;
+                current: MixesPage.check-output;
+                accessible-label: @tr("Output to check");
+                selected(i) => {
+                    MixesPage.check-output = i;
+                    MixesPage.refresh();
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+    }
+
+    if MixesPage.check.ok: VerticalLayout {
+        spacing: Theme.s3;
+        Rule { }
+        HorizontalLayout {
+            spacing: Theme.s3;
+            VerticalLayout {
+                alignment: start;
+                padding-top: 6px;
+                Lamp {
+                    lit: true;
+                    lamp: MixesPage.check.heard ? Theme.green : Theme.red;
+                }
+            }
+
+            Text {
+                text: MixesPage.check.sentence;
+                color: Theme.legend;
+                font-size: Theme.text-section;
+                font-weight: Theme.bold;
+                wrap: word-wrap;
+                horizontal-stretch: 1;
+                accessible-role: text;
+            }
+        }
+
+        if MixesPage.check.hint != "": Note {
+            text: MixesPage.check.hint;
+        }
+        if MixesPage.check.note != "": Note {
+            text: MixesPage.check.note;
+        }
+        if !MixesPage.check.certain: Legend {
+            text: @tr("To be confirmed: this reading rests on an inference that no console has shown yet.");
+            wrap: word-wrap;
+        }
+        if MixesPage.check.fix != "": HorizontalLayout {
+            alignment: start;
+            Button {
+                text: MixesPage.check.fix;
+                kind: ButtonKind.main;
+                label: @tr("Fix: {}", MixesPage.check.fix);
+                clicked => {
+                    MixesPage.fix(MixesPage.check.source, MixesPage.check.output);
+                }
+            }
+        }
+    }
+}
+
+component MatrixCell inherits Rectangle {
     in property <MixCellView> cell;
     in property <color> tint;
-    property <bool> heard: root.cell.audible && !root.cell.muted && !root.cell.off;
-    min-width: 36px;
-    height: 34px;
+    in property <bool> cursor;
+    in property <bool> highlight;
+    in property <bool> editing;
+    in property <string> name;
+    callback activated();
+    callback edit-accepted(string);
+    callback edit-cancelled();
+    min-width: 44px;
+    height: 36px;
     horizontal-stretch: 1;
-    enabled: root.cell.present;
-    background: root.hovered ? Theme.key-pressed : transparent;
     accessible-role: checkbox;
+    accessible-label: root.name;
     accessible-checkable: true;
-    accessible-checked: root.cell.present && !root.cell.muted;
-    accessible-value: !root.cell.present ? @tr("missing") : root.cell.disabled ? @tr("disabled") : root.cell.muted ? @tr("muted") : root.cell.off ? @tr("off") : Ui.level-text(root.cell.level);
-    Rectangle {
+    accessible-checked: root.cell.present && root.cell.state != 2 && !root.cell.cut;
+    accessible-value: !root.cell.present ? @tr("missing") : root.cell.cut ? @tr("cut") : root.cell.state == 2 ? @tr("off") : root.cell.state == 1 ? @tr("own level {}", root.cell.text) : @tr("follows the fader {}", root.cell.text);
+    accessible-action-default => {
+        root.activated();
+    }
+    if root.highlight: Rectangle {
+        background: Theme.key.with-alpha(0.35);
+    }
+    TouchArea {
+        enabled: root.cell.present;
+        clicked => {
+            root.activated();
+        }
+    }
+
+    if root.cell.present: Rectangle {
         x: 3px;
         y: 3px;
         width: parent.width - 6px;
         height: parent.height - 6px;
         border-radius: Theme.radius-inner;
-        background: root.cell.muted ? Theme.red-off : Theme.desk;
+        background: root.cell.cut ? Theme.red-off : root.cell.state == 2 ? transparent : Theme.desk;
+        border-width: root.cell.state == 1 ? 1px : 0px;
+        border-color: root.cell.ignored ? Theme.legend-off : Theme.legend-soft;
         clip: true;
-        visible: root.cell.present && !root.cell.disabled;
-        Rectangle {
+        if root.cell.state == 0 && root.cell.heard: Rectangle {
             x: 0px;
             y: parent.height - self.height;
             width: parent.width * max(0, min(1, root.cell.level));
-            height: 4px;
-            visible: root.heard;
+            height: 3px;
             background: root.tint;
         }
     }
-
-    Text {
-        y: 0px;
-        height: parent.height - 3px;
-        text: root.cell.muted ? @tr("cut") : root.cell.disabled || !root.cell.present ? "" : root.cell.off ? "–" : Ui.level-number(root.cell.level);
-        color: root.cell.muted ? Theme.red-text : root.heard ? Theme.legend : Theme.legend-faint;
+    if root.cell.present && !root.editing: Text {
+        height: parent.height - 2px;
+        text: root.cell.text;
+        color: root.cell.cut ? Theme.red-text : root.cell.state == 2 || root.cell.ignored || !root.cell.heard ? Theme.legend-off : Theme.legend;
         font-size: Theme.text-small;
+        font-weight: root.cell.state == 1 ? Theme.bold : Theme.regular;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
+    if root.editing: Rectangle {
+        x: 2px;
+        y: 2px;
+        width: parent.width - 4px;
+        height: parent.height - 4px;
+        background: Theme.well;
+        border-width: 1px;
+        border-color: Theme.legend;
+        border-radius: Theme.radius-inner;
+        input := TextInput {
+            width: parent.width;
+            height: parent.height;
+            single-line: true;
+            color: Theme.legend;
+            font-size: Theme.text-small;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            selection-background-color: Theme.legend;
+            selection-foreground-color: Theme.ink;
+            accessible-label: root.name;
+            init => {
+                self.text = root.cell.text;
+                self.focus();
+                self.select-all();
+            }
+            accepted => {
+                root.edit-accepted(self.text);
+            }
+            key-pressed(event) => {
+                if event.text == Key.Escape {
+                    root.edit-cancelled();
+                    return accept;
+                }
+                reject
+            }
+        }
+    }
+    if root.cursor: Rectangle {
+        border-width: 2px;
+        border-color: Theme.legend;
+        border-radius: Theme.radius-inner;
+    }
 }
 
-component Matrix inherits Well {
-    VerticalLayout {
-        padding: Theme.s2;
-        HorizontalLayout {
-            height: 28px;
-            Legend {
-                width: 148px;
-                text: "";
-            }
+component MatrixView inherits VerticalLayout {
+    spacing: Theme.s3;
+    property <int> mark-row: MixesPage.cursor-row;
+    property <int> mark-col: MixesPage.cursor-col;
 
-            for column in MixesPage.outputs: Legend {
-                min-width: 36px;
-                horizontal-stretch: 1;
-                text: column.certain || !Ui.advanced ? column.short : column.short + " ?";
-                horizontal-alignment: center;
-                overflow: elide;
+    function select(row: int, col: int) {
+        MixesPage.cursor-row = max(0, min(MixesPage.rows.length - 1, row));
+        MixesPage.cursor-col = max(0, min(MixesPage.columns.length - 1, col));
+        MixesPage.refresh();
+    }
+
+    HorizontalLayout {
+        spacing: Theme.s2;
+        alignment: start;
+        Text {
+            text: MixesPage.cursor-col >= 0 && MixesPage.cursor-col < MixesPage.columns.length ? @tr("Column: {}", MixesPage.columns[MixesPage.cursor-col].name) : @tr("Pick a cell to work on its column");
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+        }
+
+        Select {
+            min-width: 200px;
+            horizontal-stretch: 0;
+            enabled: MixesPage.cursor-col >= 0;
+            options: MixesPage.copy-targets;
+            current: MixesPage.copy-target;
+            placeholder: @tr("Copy this column to");
+            accessible-label: @tr("Copy this column to");
+            selected(i) => {
+                MixesPage.copy-target = -1;
+                MixesPage.copy-column(MixesPage.cursor-col, i);
             }
         }
 
-        for row in MixesPage.rows: HorizontalLayout {
-            HorizontalLayout {
-                width: 148px;
-                spacing: Theme.s2;
-                padding-left: Theme.s1;
-                padding-right: Theme.s2;
-                VerticalLayout {
-                    alignment: center;
+        Button {
+            text: @tr("Reset column");
+            enabled: MixesPage.cursor-col >= 0;
+            tip: @tr("Every source follows its fader again");
+            clicked => {
+                MixesPage.reset-column(MixesPage.cursor-col);
+            }
+        }
+    }
+
+    Well {
+        scope := FocusScope {
+            key-pressed(event) => {
+                if MixesPage.editing-row >= 0 {
+                    return reject;
+                }
+                if event.text == Key.LeftArrow {
+                    root.select(max(0, MixesPage.cursor-row), MixesPage.cursor-col - 1);
+                    return accept;
+                }
+                if event.text == Key.RightArrow {
+                    root.select(max(0, MixesPage.cursor-row), MixesPage.cursor-col + 1);
+                    return accept;
+                }
+                if event.text == Key.UpArrow {
+                    root.select(MixesPage.cursor-row - 1, max(0, MixesPage.cursor-col));
+                    return accept;
+                }
+                if event.text == Key.DownArrow {
+                    root.select(MixesPage.cursor-row + 1, max(0, MixesPage.cursor-col));
+                    return accept;
+                }
+                if event.text == Key.Home {
+                    root.select(max(0, MixesPage.cursor-row), 0);
+                    return accept;
+                }
+                if event.text == Key.End {
+                    root.select(max(0, MixesPage.cursor-row), MixesPage.columns.length - 1);
+                    return accept;
+                }
+                if event.text == Key.Return && MixesPage.cursor.valid && MixesPage.cursor.custom {
+                    MixesPage.editing-row = MixesPage.cursor-row;
+                    MixesPage.editing-col = MixesPage.cursor-col;
+                    return accept;
+                }
+                if event.text == " " && MixesPage.cursor.valid {
+                    MixesPage.power(MixesPage.cursor.source, MixesPage.cursor.output, MixesPage.cursor.state == 2);
+                    return accept;
+                }
+                reject
+            }
+            VerticalLayout {
+                padding: Theme.s2;
+                HorizontalLayout {
                     Rectangle {
-                        width: 12px;
-                        height: 18px;
-                        border-radius: Theme.radius-inner;
-                        background: row.colour;
+                        width: 136px;
+                    }
+
+                    for column[col] in MixesPage.columns: Rectangle {
+                        min-width: 44px;
+                        height: 40px;
+                        horizontal-stretch: 1;
+                        background: col == root.mark-col ? Theme.key.with-alpha(0.35) : transparent;
+                        VerticalLayout {
+                            alignment: center;
+                            Legend {
+                                text: column.certain ? column.short : column.short + " ?";
+                                horizontal-alignment: center;
+                                overflow: elide;
+                                font-weight: col == root.mark-col ? Theme.bold : Theme.regular;
+                            }
+
+                            Legend {
+                                text: column.mode-word;
+                                color: column.mode == 2 ? Theme.legend : Theme.legend-faint;
+                                horizontal-alignment: center;
+                                overflow: elide;
+                            }
+                        }
                     }
                 }
 
-                Label {
-                    horizontal-stretch: 1;
-                    text: row.name;
-                    overflow: elide;
-                }
+                for row[r] in MixesPage.rows: HorizontalLayout {
+                    Rectangle {
+                        width: 136px;
+                        background: r == root.mark-row ? Theme.key.with-alpha(0.35) : transparent;
+                        HorizontalLayout {
+                            padding-left: Theme.s1;
+                            padding-right: Theme.s2;
+                            spacing: Theme.s2;
+                            VerticalLayout {
+                                padding-top: 8px;
+                                padding-bottom: 8px;
+                                Mark {
+                                    colour: row.colour;
+                                }
+                            }
 
-                if Ui.advanced: Legend {
-                    text: row.detail;
-                    overflow: elide;
-                }
-            }
+                            Label {
+                                text: row.name;
+                                overflow: elide;
+                                horizontal-stretch: 1;
+                                font-weight: r == root.mark-row ? Theme.bold : Theme.regular;
+                            }
 
-            for cell[output] in row.cells: MatrixCell {
-                cell: cell;
-                tint: row.colour;
-                label: row.name + " to " + (output < MixesPage.outputs.length ? MixesPage.outputs[output].name : output + 1);
-                clicked => {
-                    MixesPage.cell-clicked(row.source, output);
+                            if Ui.advanced: Legend {
+                                text: row.detail;
+                            }
+                        }
+                    }
+
+                    for cell[col] in row.cells: MatrixCell {
+                        cell: cell;
+                        tint: row.colour;
+                        name: row.name + " to " + (col < MixesPage.columns.length ? MixesPage.columns[col].name : "");
+                        highlight: r == root.mark-row || col == root.mark-col;
+                        cursor: scope.has-focus && r == MixesPage.cursor-row && col == MixesPage.cursor-col;
+                        editing: r == MixesPage.editing-row && col == MixesPage.editing-col;
+                        activated => {
+                            root.select(r, col);
+                            scope.focus();
+                        }
+                        edit-accepted(text) => {
+                            MixesPage.editing-row = -1;
+                            MixesPage.editing-col = -1;
+                            let position = Ui.parse-level(text);
+                            if position >= 0 {
+                                MixesPage.level(row.source, col, position);
+                            }
+                            scope.focus();
+                        }
+                        edit-cancelled => {
+                            MixesPage.editing-row = -1;
+                            MixesPage.editing-col = -1;
+                            scope.focus();
+                        }
+                    }
                 }
             }
         }
+    }
 
+    Legend {
+        text: @tr("A bar under the value follows the fader. An outlined value is its own level. Off and cut are written out.");
+        wrap: word-wrap;
+    }
+
+    if MixesPage.cursor.valid: VerticalLayout {
+        spacing: Theme.s2;
+        Rule { }
+        Text {
+            text: MixesPage.cursor.title;
+            color: Theme.legend;
+            font-size: Theme.text-strong;
+            font-weight: Theme.bold;
+        }
+
+        Note {
+            text: MixesPage.cursor.sentence;
+        }
+
+        if MixesPage.cursor.note != "": Legend {
+            text: MixesPage.cursor.note;
+            wrap: word-wrap;
+        }
+        if MixesPage.cursor.hint != "": Legend {
+            text: MixesPage.cursor.hint;
+            wrap: word-wrap;
+        }
         HorizontalLayout {
-            padding-top: Theme.s2;
-            height: 38px;
-            Legend {
-                width: 148px;
-                text: @tr("Mix-minus");
+            spacing: Theme.s3;
+            alignment: start;
+            Segmented {
+                label: @tr("State of the cell");
+                options: [@tr("Follows the fader"), @tr("Own level"), @tr("Off")];
+                enabled: MixesPage.cursor.custom;
+                item-tips: [@tr("Only a custom mix can set a source apart"), "", ""];
+                current: MixesPage.cursor.state;
+                selected(i) => {
+                    MixesPage.set-state(MixesPage.cursor.source, MixesPage.cursor.output, i);
+                }
             }
 
-            for column[index] in MixesPage.outputs: Rectangle {
-                min-width: 36px;
-                horizontal-stretch: 1;
-                Touchable {
-                    width: 30px;
-                    height: 22px;
-                    border-radius: Theme.radius-inner;
-                    enabled: column.mix-minus-known;
-                    visible: column.mix-minus-known;
-                    background: column.mix-minus ? Theme.green : self.hovered ? Theme.key-hover : Theme.key;
-                    label: @tr("Mix-minus on {}", column.name);
-                    accessible-role: checkbox;
-                    accessible-checkable: true;
-                    accessible-checked: column.mix-minus;
-                    clicked => {
-                        MixesPage.mix-minus-clicked(index);
-                    }
-                    Text {
-                        text: column.mix-minus ? @tr("on") : @tr("off");
-                        color: column.mix-minus ? Theme.ink : Theme.legend-soft;
-                        font-size: Theme.text-small;
-                    }
+            Reading {
+                width: 80px;
+                level: true;
+                value: MixesPage.cursor.level;
+                enabled: MixesPage.cursor.custom && MixesPage.cursor.state != 2;
+                height: Theme.control;
+                committed(v) => {
+                    MixesPage.level(MixesPage.cursor.source, MixesPage.cursor.output, v);
+                }
+            }
+
+            if MixesPage.cursor.fix != "": Button {
+                text: MixesPage.cursor.fix;
+                kind: ButtonKind.main;
+                clicked => {
+                    MixesPage.fix(MixesPage.cursor.source, MixesPage.cursor.output);
                 }
             }
         }
     }
 }
 
-export component MixesView inherits Page {
-    PageHeader {
-        title: @tr("Mixes");
-        if MixesPage.has-emergency-mute && MixesPage.emergency-mute: Tag {
-            text: @tr("Emergency mute on");
-            fill: Theme.red-key;
+component MatrixTab inherits ScrollArea {
+    spacing: Theme.s3;
+    space-right: Theme.s6;
+    if !MixesPage.has-matrix: Unreported { }
+    if MixesPage.has-matrix: MatrixView { }
+    if MixesPage.has-matrix: Switch {
+        text: @tr("Show all the sources, not only the ones on a fader");
+        checked: MixesPage.show-all-sources;
+        toggled(on) => {
+            MixesPage.show-all-sources = on;
+            MixesPage.refresh();
         }
-        Rectangle {
-            width: Theme.s4;
+    }
+}
+
+component SettingsTab inherits ScrollArea {
+    limit: Theme.content-width;
+    spacing: Theme.s6;
+    space-right: Theme.s6;
+
+    Section {
+        title: @tr("Headphones");
+        if MixesPage.headphones-disabled: Banner {
+            kind: ToastKind.warning;
+            text: @tr("Every headphone output is turned off on the console.");
+        }
+        if MixesPage.headphones.length == 0: Unreported { }
+        for phone[i] in MixesPage.headphones: Field {
+            label: phone.name;
+            Select {
+                options: MixesPage.headphone-types;
+                current: phone.type-index;
+                placeholder: @tr("Not reported");
+                min-width: 220px;
+                horizontal-stretch: 0;
+                accessible-label: @tr("{} type", phone.name);
+                selected(t) => {
+                    MixesPage.headphone-type(i, t);
+                }
+            }
+
+            if phone.knob >= 0: Text {
+                text: Ui.advanced ? @tr("knob at {}%", round(phone.knob * 100)) : "";
+                color: Theme.legend-soft;
+                font-size: Theme.text-small;
+                vertical-alignment: center;
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+        if MixesPage.headphones.length > 0: Legend {
+            text: @tr("The type sets the output gain. A more sensitive type plays louder.");
+            wrap: word-wrap;
+        }
+        if MixesPage.has-prefader: Switch {
+            text: @tr("Hear a channel before its fader when listening");
+            label: @tr("Listen before the fader");
+            checked: MixesPage.prefader;
+            toggled => {
+                MixesPage.prefader-clicked();
+            }
         }
     }
 
-    if !MixesPage.has-data: EmptyState {
-        title: @tr("Waiting for the console");
-        message: @tr("Its mixes appear here once it is connected.");
+    Section {
+        title: @tr("Speakers");
+        if !MixesPage.has-output: Unreported { }
+        if MixesPage.has-output: Switch {
+            text: @tr("Mute the speakers");
+            label: @tr("Speakers mute");
+            checked: MixesPage.monitor-muted;
+            lamp: Theme.red;
+            toggled => {
+                MixesPage.monitor-mute-clicked();
+            }
+        }
+        if MixesPage.has-output: Switch {
+            text: MixesPage.monitor-auto-mute-active ? @tr("Mute while a microphone is live (muted now)") : @tr("Mute while a microphone is live");
+            label: @tr("Speakers auto-mute");
+            checked: MixesPage.monitor-auto-mute;
+            toggled => {
+                MixesPage.monitor-auto-mute-clicked();
+            }
+        }
+        if MixesPage.has-output: Switch {
+            text: @tr("Fixed level");
+            label: @tr("Speakers fixed level");
+            checked: MixesPage.monitor-fixed;
+            lamp: Theme.red;
+            toggled => {
+                MixesPage.monitor-fixed-clicked();
+            }
+        }
+        if MixesPage.has-output: Fact {
+            label: @tr("Level of the knob");
+            value: MixesPage.monitor-level;
+        }
     }
-    if MixesPage.has-data: ScrollArea {
-        spacing: Theme.s6;
-        VerticalLayout {
-            spacing: Theme.s2;
-            if !MixesPage.has-matrix: Unreported { }
-            if MixesPage.has-matrix: Matrix { }
-            if MixesPage.has-matrix: HorizontalLayout {
-                spacing: Theme.s6;
-                Switch {
-                    text: @tr("Show all {} sources", MixesPage.source-count);
-                    checked: MixesPage.show-all-sources;
-                    toggled => {
-                        MixesPage.show-all-sources = !MixesPage.show-all-sources;
-                    }
-                }
 
-                Legend {
-                    horizontal-stretch: 1;
-                    horizontal-alignment: right;
-                    text: @tr("Click a level to cut a source from one output.");
-                    overflow: elide;
+    Section {
+        title: @tr("Bluetooth");
+        if !MixesPage.has-output: Unreported { }
+        if MixesPage.has-output: Field {
+            label: @tr("Level");
+            NumberField {
+                label: @tr("Bluetooth level");
+                decrease-label: @tr("Bluetooth level down");
+                increase-label: @tr("Bluetooth level up");
+                value: round(MixesPage.bluetooth-level * 100);
+                step: 5;
+                unit: "%";
+                committed(v) => {
+                    MixesPage.bluetooth-level-changed(v / 100);
+                }
+            }
+
+            Rectangle { }
+        }
+        if MixesPage.has-output: Switch {
+            text: @tr("Mute Bluetooth");
+            label: @tr("Bluetooth mute");
+            checked: MixesPage.bluetooth-muted;
+            lamp: Theme.red;
+            toggled => {
+                MixesPage.bluetooth-mute-clicked();
+            }
+        }
+        if MixesPage.has-output: Switch {
+            text: MixesPage.bluetooth-auto-mute-active ? @tr("Mute while a microphone is live (muted now)") : @tr("Mute while a microphone is live");
+            label: @tr("Bluetooth auto-mute");
+            checked: MixesPage.bluetooth-auto-mute;
+            toggled => {
+                MixesPage.bluetooth-auto-mute-clicked();
+            }
+        }
+    }
+
+    Section {
+        title: @tr("Delay");
+        if !MixesPage.has-delay: Unreported { }
+        if MixesPage.has-delay: Switch {
+            text: @tr("Delay the main mix");
+            label: @tr("Output delay");
+            checked: MixesPage.delay-on;
+            toggled => {
+                MixesPage.delay-on-clicked();
+            }
+        }
+        if MixesPage.has-delay: Field {
+            label: @tr("Delay");
+            enabled: MixesPage.delay-on;
+            NumberField {
+                label: @tr("Output delay in milliseconds");
+                decrease-label: @tr("Output delay down");
+                increase-label: @tr("Output delay up");
+                enabled: MixesPage.delay-on;
+                value: MixesPage.delay-ms;
+                minimum: 0;
+                maximum: 2000;
+                step: 1;
+                decimals: 1;
+                unit: "ms";
+                committed(v) => {
+                    MixesPage.delay-changed(v);
+                }
+            }
+
+            Rectangle { }
+        }
+        if MixesPage.has-delay: Legend {
+            text: @tr("Waits before sending the main mix out, to line the sound up with a picture.");
+            wrap: word-wrap;
+        }
+    }
+
+    Section {
+        title: @tr("USB and recording");
+        if !MixesPage.has-output: Unreported { }
+        if MixesPage.has-output: Field {
+            label: @tr("USB 1 multitrack");
+            Select {
+                options: MixesPage.usb-modes;
+                current: MixesPage.usb-mode;
+                min-width: 280px;
+                horizontal-stretch: 0;
+                accessible-label: @tr("USB 1 multitrack mode");
+                selected(i) => {
+                    MixesPage.usb-mode-selected(i);
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+        if MixesPage.has-output: Note {
+            text: MixesPage.usb-note;
+        }
+        if MixesPage.has-output: Legend {
+            text: @tr("Changing it makes the console disconnect from the computer for a moment. It asks first.");
+            wrap: word-wrap;
+        }
+        if MixesPage.has-output: Switch {
+            text: @tr("Send the USB tracks without processing");
+            label: @tr("Multitrack without processing");
+            checked: MixesPage.usb-bypass;
+            enabled: MixesPage.usb-bypass-enabled;
+            toggled => {
+                MixesPage.usb-bypass-clicked();
+            }
+        }
+        if MixesPage.has-output && !MixesPage.usb-bypass-enabled: Legend {
+            text: @tr("Only the pre-fader modes can skip the processing.");
+        }
+        if MixesPage.has-output: Field {
+            label: @tr("Recorded tracks");
+            Segmented {
+                label: @tr("Recorded tracks");
+                options: MixesPage.recording-modes;
+                current: MixesPage.recording-mode;
+                selected(i) => {
+                    MixesPage.recording-mode-selected(i);
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+        if MixesPage.has-output: Legend {
+            text: MixesPage.recording-note;
+            wrap: word-wrap;
+        }
+    }
+
+    Section {
+        title: @tr("Ducking");
+        if !MixesPage.has-ducker: Unreported { }
+        if MixesPage.has-ducker: Field {
+            label: @tr("Other sources drop by");
+            Slider {
+                label: @tr("Ducker depth");
+                minimum: -12;
+                maximum: 0;
+                step: 0.1;
+                key-step: 0.5;
+                decimals: 1;
+                unit: "dB";
+                origin: 0;
+                value: MixesPage.ducker-depth;
+                has-default: true;
+                default-value: -9;
+                reading-width: 80px;
+                moved(v) => {
+                    MixesPage.ducker-depth-changed(v);
+                }
+            }
+        }
+        if MixesPage.has-ducker: Fact {
+            label: @tr("Ducked by");
+            value: MixesPage.ducker-pads;
+        }
+    }
+
+    if MixesPage.presets.length > 0: Section {
+        title: @tr("Streamer X");
+        HorizontalLayout {
+            alignment: start;
+            spacing: Theme.s1;
+            for preset in MixesPage.presets: Button {
+                text: preset.created ? preset.name : @tr("Empty");
+                label: @tr("Stream mix preset {}", preset.index + 1);
+                accessible-value: preset.name;
+                accessible-checkable: true;
+                accessible-checked: preset.active;
+                on: preset.active;
+                enabled: preset.created;
+                small: true;
+                clicked => {
+                    MixesPage.preset-selected(preset.index);
                 }
             }
         }
 
-        Section {
-            title: @tr("Monitor");
-            if !MixesPage.has-output: Unreported { }
-            if MixesPage.has-output: Switch {
-                text: @tr("Monitor mute");
-                checked: MixesPage.monitor-muted;
-                lamp: Theme.red;
-                toggled => {
-                    MixesPage.monitor-mute-clicked();
-                }
-            }
-            if MixesPage.has-output: Switch {
-                text: MixesPage.monitor-auto-mute-active ? @tr("Mute while a microphone is live (muted now)") : @tr("Mute while a microphone is live");
-                label: @tr("Auto-mute with live mics");
-                checked: MixesPage.monitor-auto-mute;
-                toggled => {
-                    MixesPage.monitor-auto-mute-clicked();
-                }
-            }
-            if MixesPage.has-output: Fact {
-                label: @tr("Level");
-                value: MixesPage.monitor-fixed ? @tr("{}, fixed", MixesPage.monitor-level) : MixesPage.monitor-level;
-            }
+        if Ui.advanced: Legend {
+            text: MixesPage.streamer-summary;
+            wrap: word-wrap;
         }
-
-        Section {
-            title: @tr("Bluetooth");
-            if !MixesPage.has-output: Unreported { }
-            if MixesPage.has-output: Field {
-                label: @tr("Level");
-                NumberField {
-                    label: @tr("Bluetooth level");
-                    decrease-label: @tr("Bluetooth level down");
-                    increase-label: @tr("Bluetooth level up");
-                    value: round(MixesPage.bluetooth-level * 100);
-                    step: 5;
-                    unit: "%";
-                    committed(v) => {
-                        MixesPage.bluetooth-level-changed(v / 100);
-                    }
-                }
-
-                Rectangle { }
-            }
-            if MixesPage.has-output: Switch {
-                text: @tr("Bluetooth mute");
-                checked: MixesPage.bluetooth-muted;
-                lamp: Theme.red;
-                toggled => {
-                    MixesPage.bluetooth-mute-clicked();
-                }
-            }
-            if MixesPage.has-output: Switch {
-                text: MixesPage.bluetooth-auto-mute-active ? @tr("Mute while a microphone is live (muted now)") : @tr("Mute while a microphone is live");
-                label: @tr("Bluetooth auto-mute");
-                checked: MixesPage.bluetooth-auto-mute;
-                toggled => {
-                    MixesPage.bluetooth-auto-mute-clicked();
-                }
-            }
+    }
+    if Ui.advanced && (MixesPage.output-rows.length > 0 || MixesPage.sync-summary != ""): Section {
+        title: @tr("Stored values");
+        content-spacing: 0px;
+        for line in MixesPage.output-rows: Fact {
+            label: line.label;
+            value: line.value;
         }
-
-        Section {
-            title: @tr("Ducking");
-            if !MixesPage.has-ducker: Unreported { }
-            if MixesPage.has-ducker: Field {
-                label: @tr("Other sources drop by");
-                NumberField {
-                    label: @tr("Ducker depth");
-                    decrease-label: @tr("Ducker depth down");
-                    increase-label: @tr("Ducker depth up");
-                    value: MixesPage.ducker-depth;
-                    minimum: -120;
-                    maximum: 0;
-                    unit: "dB";
-                    committed(v) => {
-                        MixesPage.ducker-depth-changed(v);
-                    }
-                }
-
-                Rectangle { }
-            }
+        if MixesPage.sync-summary != "": Legend {
+            text: MixesPage.sync-summary;
+            wrap: word-wrap;
         }
+    }
+}
 
-        Section {
-            title: @tr("Headphones");
-            content-spacing: 0px;
-            if MixesPage.headphones-disabled: Legend {
-                text: @tr("All headphone outputs are turned off on the console.");
-                color: Theme.orange;
-            }
-            if MixesPage.headphones.length == 0: Unreported { }
-            for phone in MixesPage.headphones: HorizontalLayout {
-                height: 28px;
-                spacing: Theme.s3;
-                Lamp {
-                    width: 148px;
-                    text: phone.name;
-                    lamp: phone.colour;
-                }
-
-                Label {
-                    horizontal-stretch: 1;
-                    color: Theme.legend-soft;
-                    text: @tr("{n} source heard" | "{n} sources heard" % phone.sources);
-                }
-
-                if Ui.advanced: Legend {
-                    text: phone.detail;
-                }
-            }
-        }
-
-        if MixesPage.presets.length > 0: Section {
-            title: @tr("Streamer X");
-            HorizontalLayout {
-                alignment: start;
-                spacing: Theme.s1;
-                for preset in MixesPage.presets: Button {
-                    text: preset.created ? preset.name : @tr("Empty");
-                    label: @tr("Stream mix preset {}", preset.index + 1);
-                    accessible-value: preset.name;
-                    accessible-checkable: true;
-                    accessible-checked: preset.active;
-                    on: preset.active;
-                    enabled: preset.created;
-                    small: true;
+export component MixesView inherits Rectangle {
+    property <int> shown: MixesPage.tab == 4 && !Ui.advanced ? 0 : MixesPage.tab;
+    VerticalLayout {
+        Page {
+            spacing: Theme.s3;
+            PageHeader {
+                title: @tr("Mixes");
+                if MixesPage.can-undo: Button {
+                    text: @tr("Undo");
+                    icon: Icons.undo;
+                    label: @tr("Undo {}", MixesPage.undo-label);
+                    tip: MixesPage.undo-label;
                     clicked => {
-                        MixesPage.preset-selected(preset.index);
+                        MixesPage.undo();
                     }
+                }
+                if MixesPage.has-emergency-mute: EmergencyLamp {
+                    active: MixesPage.emergency-mute;
+                }
+                Rectangle {
+                    width: Theme.s4;
                 }
             }
 
-            if Ui.advanced: Legend {
-                text: MixesPage.streamer-summary;
-                wrap: word-wrap;
+            if MixesPage.emergency-mute: Banner {
+                kind: ToastKind.error;
+                text: @tr("Emergency mute is on: nothing is heard on any output. Release it with the emergency mute button on the console.");
             }
-            if Ui.advanced: Legend {
-                text: MixesPage.sync-summary;
-                wrap: word-wrap;
+            if !MixesPage.has-data: EmptyState {
+                title: @tr("Waiting for the console");
+                message: @tr("Its mixes appear here once it is connected.");
             }
+            if MixesPage.has-data: Tabs {
+                options: Ui.advanced ? [@tr("Outputs"), @tr("Sources"), @tr("Check"), @tr("Settings"), @tr("Matrix")] : [@tr("Outputs"), @tr("Sources"), @tr("Check"), @tr("Settings")];
+                current: root.shown;
+                selected(i) => {
+                    MixesPage.tab = i;
+                    MixesPage.refresh();
+                }
+            }
+            if MixesPage.has-data && root.shown == 0: OutputsTab { }
+            if MixesPage.has-data && root.shown == 1: SourcesTab { }
+            if MixesPage.has-data && root.shown == 2: CheckTab { }
+            if MixesPage.has-data && root.shown == 3: SettingsTab { }
+            if MixesPage.has-data && root.shown == 4: MatrixTab { }
         }
-        if Ui.advanced && MixesPage.master-rows.length > 0: Section {
-            title: @tr("Master");
-            content-spacing: 0px;
-            for line in MixesPage.master-rows: Fact {
-                label: line.label;
-                value: line.value;
-            }
+    }
+
+    if MixesPage.asking: Dialog {
+        title: MixesPage.ask-title;
+        message: MixesPage.ask-message;
+        confirm-text: MixesPage.ask-confirm;
+        danger: MixesPage.ask-danger;
+        accepted => {
+            MixesPage.ask-accepted();
         }
-        if Ui.advanced && MixesPage.output-rows.length > 0: Section {
-            title: @tr("Outputs");
-            content-spacing: 0px;
-            for line in MixesPage.output-rows: Fact {
-                label: line.label;
-                value: line.value;
-            }
+        cancelled => {
+            MixesPage.ask-cancelled();
         }
     }
 }

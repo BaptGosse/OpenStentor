@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 
 use opencaster_device::audio_cache;
 use opencaster_device::pads::ops::{self, FileSource, PadContent, PadOperation, Placement, Plan};
-use opencaster_device::pads::{self, BANKS, PADS_PER_BANK, PadType};
+use opencaster_device::pads::{self, BANKS, Grid, PadType};
 use opencaster_device::transfer;
 use opencaster_protocol::{Node, Value};
 use serde::{Deserialize, Serialize};
@@ -27,7 +27,11 @@ use serde_json::{Map, Number, Value as Json};
 use crate::transfers::Item;
 
 pub const FORMAT: &str = "opencaster-board";
-pub const VERSION: u32 = 1;
+/// Newest format this version reads and writes. Format 2 carries the number of pads per bank, so
+/// a board made on a Duo (6) is not read as one made on a Pro II (8) by a version that does not
+/// know the difference; a Pro II board is still written as format 1.
+pub const VERSION: u32 = 2;
+const PRO_II_VERSION: u32 = 1;
 pub const EXTENSION: &str = "ocboard";
 const MANIFEST: &str = "manifest.json";
 const MAX_MANIFEST: u64 = 8 * 1024 * 1024;
@@ -72,11 +76,16 @@ pub enum Scope {
 }
 
 impl Scope {
-    /// Pad indices a scope covers.
+    /// Pad indices a scope covers on a Pro II; see [`Scope::indices_in`].
     pub fn indices(&self) -> Vec<i32> {
+        self.indices_in(Grid::PRO_II)
+    }
+
+    /// Pad indices a scope covers on the console whose pads are numbered by `grid`.
+    pub fn indices_in(&self, grid: Grid) -> Vec<i32> {
         match self {
-            Scope::Bank { bank } => (0..PADS_PER_BANK).map(|s| (bank * PADS_PER_BANK + s) as i32).collect(),
-            Scope::All => (0..pads::PAD_COUNT as i32).collect(),
+            Scope::Bank { bank } => grid.bank_indices(*bank),
+            Scope::All => (0..grid.count() as i32).collect(),
         }
     }
 }
@@ -105,8 +114,15 @@ struct Manifest {
     version: u32,
     generator: String,
     scope: Scope,
+    /// Pads per bank of the console the board was made on; boards without it come from a Pro II.
+    #[serde(default = "pro_ii_per_bank")]
+    pads_per_bank: usize,
     pads: Vec<PadEntry>,
     files: Vec<FileEntry>,
+}
+
+fn pro_ii_per_bank() -> usize {
+    Grid::PRO_II.per_bank()
 }
 
 fn to_json(value: &Value) -> Json {
@@ -145,6 +161,7 @@ fn valid_hash(text: &str) -> bool {
 #[derive(Clone, Debug)]
 pub struct ExportPlan {
     pub scope: Scope,
+    per_bank: usize,
     pads: Vec<(i32, PadContent)>,
     files: Vec<ExportFile>,
 }
@@ -183,9 +200,10 @@ pub fn plan_export(
     {
         return Err(BoardError::Operation(format!("there is no bank {}", bank + 1)));
     }
+    let grid = Grid::of(tree);
     let mut pads_out = Vec::new();
     let mut files: Vec<ExportFile> = Vec::new();
-    for index in scope.indices() {
+    for index in scope.indices_in(grid) {
         let Some(content) = ops::capture(tree, index) else { continue };
         for (property, source) in &content.files {
             let FileSource::Console(path) = source else { continue };
@@ -204,7 +222,7 @@ pub fn plan_export(
         }
         pads_out.push((index, content));
     }
-    Ok(ExportPlan { scope, pads: pads_out, files })
+    Ok(ExportPlan { scope, per_bank: grid.per_bank(), pads: pads_out, files })
 }
 
 impl ExportPlan {
@@ -236,9 +254,10 @@ impl ExportPlan {
         }
         let manifest = Manifest {
             format: FORMAT.into(),
-            version: VERSION,
+            version: if self.per_bank == Grid::PRO_II.per_bank() { PRO_II_VERSION } else { VERSION },
             generator: format!("opencaster {}", env!("CARGO_PKG_VERSION")),
             scope: self.scope,
+            pads_per_bank: self.per_bank,
             pads: self
                 .pads
                 .iter()
@@ -341,7 +360,11 @@ pub fn read(path: &Path) -> Result<Board, BoardError> {
 
 fn check(m: &Manifest) -> Result<(), BoardError> {
     let bad = |why: &str| Err(BoardError::Format(why.to_string()));
-    if m.pads.len() > pads::PAD_COUNT || m.files.len() > MAX_FILES {
+    if !(1..=pads::PADS_PER_BANK).contains(&m.pads_per_bank) {
+        return bad("the board has an invalid number of pads per bank");
+    }
+    let grid = Grid::new(m.pads_per_bank);
+    if m.pads.len() > grid.count() || m.files.len() > MAX_FILES {
         return bad("the board holds too many pads or sounds");
     }
     if let Scope::Bank { bank } = m.scope
@@ -351,11 +374,11 @@ fn check(m: &Manifest) -> Result<(), BoardError> {
     }
     let mut seen = BTreeSet::new();
     for pad in &m.pads {
-        if pads::slot_of(pad.index).is_none() || !seen.insert(pad.index) {
+        if grid.slot_of(pad.index).is_none() || !seen.insert(pad.index) {
             return bad("the board has a pad with an invalid or repeated number");
         }
         if let Scope::Bank { bank } = m.scope
-            && pads::slot_of(pad.index).map(|(b, _)| b) != Some(bank)
+            && grid.slot_of(pad.index).map(|(b, _)| b) != Some(bank)
         {
             return bad("a pad of the board is outside its bank");
         }
@@ -446,10 +469,28 @@ pub struct SlotPreview {
     pub after: Option<PadSummary>,
 }
 
+/// A pad of a board file that cannot be imported because this console has fewer pads per bank.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NotFitting {
+    /// Index of the pad in the file.
+    pub index: i32,
+    pub name: String,
+    pub kind: PadType,
+    /// Bank and slot in the file, from 0.
+    pub bank: usize,
+    pub slot: usize,
+}
+
 /// What an import would do, computed without touching the console.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ImportPreview {
     pub slots: Vec<SlotPreview>,
+    /// Pads of the file that have no place on this console: a slot beyond its pads per bank.
+    pub not_fitting: Vec<NotFitting>,
+    /// Pads per bank of the console the board was made on.
+    pub board_pads_per_bank: usize,
+    /// Pads per bank of the console it is imported to.
+    pub console_pads_per_bank: usize,
     /// Sounds in the board that the selected pads use.
     pub sounds: usize,
     pub bytes: u64,
@@ -495,6 +536,22 @@ impl Board {
         self.manifest.scope
     }
 
+    /// Pads per bank of the console the board was made on.
+    pub fn pads_per_bank(&self) -> usize {
+        self.manifest.pads_per_bank
+    }
+
+    fn source_grid(&self) -> Grid {
+        Grid::new(self.manifest.pads_per_bank)
+    }
+
+    /// Where `pad` goes on the console numbered by `dest`, keeping its slot: `None` when the
+    /// console has no such slot.
+    fn target_index(&self, pad: &PadEntry, target: Option<usize>, dest: Grid) -> Option<i32> {
+        let (bank, slot) = self.source_grid().slot_of(pad.index)?;
+        dest.pad_index(target.unwrap_or(bank), slot)
+    }
+
     /// `(index in the file, name, type)` of the pads of the file.
     pub fn pads(&self) -> Vec<(i32, String, PadType)> {
         self.manifest
@@ -507,16 +564,14 @@ impl Board {
             .collect()
     }
 
-    fn shift(&self, options: &ImportOptions) -> Result<i32, BoardError> {
+    fn target_bank(&self, options: &ImportOptions) -> Result<Option<usize>, BoardError> {
         match (self.manifest.scope, options.target_bank) {
             (Scope::All, Some(_)) => {
                 Err(BoardError::Operation("a board of all banks cannot be sent to a single bank".into()))
             }
-            (Scope::Bank { bank }, Some(target)) if target < BANKS => {
-                Ok((target as i32 - bank as i32) * PADS_PER_BANK as i32)
-            }
+            (Scope::Bank { .. }, Some(target)) if target < BANKS => Ok(Some(target)),
             (_, Some(_)) => Err(BoardError::Operation("there is no such bank".into())),
-            (_, None) => Ok(0),
+            (_, None) => Ok(None),
         }
     }
 
@@ -534,17 +589,26 @@ impl Board {
         options: &ImportOptions,
         board_files: &BTreeMap<&str, PathBuf>,
     ) -> Result<(ImportPreview, Vec<Placement>), BoardError> {
-        let shift = self.shift(options)?;
+        let target = self.target_bank(options)?;
+        let (source, dest) = (self.source_grid(), Grid::of(tree));
+        let mut not_fitting = Vec::new();
         let mut placements = Vec::new();
         let mut slots = Vec::new();
         let mut ignored = BTreeSet::new();
         let mut members = BTreeSet::new();
         for pad in self.selected(options) {
-            let index = pad.index + shift;
-            if pads::slot_of(index).is_none() {
-                return Err(BoardError::Operation("the pad does not fit in the chosen bank".into()));
-            }
             let (content, skipped) = content_of(pad, board_files);
+            let Some(index) = self.target_index(pad, target, dest) else {
+                let (bank, slot) = source.slot_of(pad.index).unwrap_or((0, 0));
+                not_fitting.push(NotFitting {
+                    index: pad.index,
+                    name: content.name(),
+                    kind: content.kind(),
+                    bank,
+                    slot,
+                });
+                continue;
+            };
             ignored.extend(skipped);
             members.extend(pad.files.values().filter_map(Json::as_str).map(str::to_string));
             let before = ops::capture(tree, index).map(|c| summary(&c));
@@ -566,7 +630,11 @@ impl Board {
                 (Scope::Bank { .. }, Some(bank)) => Scope::Bank { bank },
                 (scope, _) => scope,
             };
-            for index in scope.indices().into_iter().filter(|i| !covered.contains(i)) {
+            let shared = source.per_bank().min(dest.per_bank());
+            let in_shared_slots = |i: &i32| dest.slot_of(*i).is_some_and(|(_, slot)| slot < shared);
+            for index in
+                scope.indices_in(dest).into_iter().filter(|i| !covered.contains(i) && in_shared_slots(i))
+            {
                 if let Some(content) = ops::capture(tree, index) {
                     slots.push(SlotPreview {
                         index,
@@ -580,8 +648,15 @@ impl Board {
         }
         slots.sort_by_key(|s| s.index);
         let bytes = self.manifest.files.iter().filter(|f| members.contains(&f.member)).map(|f| f.size).sum();
-        let preview =
-            ImportPreview { slots, sounds: members.len(), bytes, ignored: ignored.into_iter().collect() };
+        let preview = ImportPreview {
+            slots,
+            not_fitting,
+            board_pads_per_bank: source.per_bank(),
+            console_pads_per_bank: dest.per_bank(),
+            sounds: members.len(),
+            bytes,
+            ignored: ignored.into_iter().collect(),
+        };
         Ok((preview, placements))
     }
 
@@ -634,7 +709,11 @@ impl Board {
         staging: &Path,
     ) -> Result<ImportPlan, BoardError> {
         let mut extracted: BTreeMap<&str, PathBuf> = BTreeMap::new();
+        let (target, dest) = (self.target_bank(options)?, Grid::of(tree));
         for pad in self.selected(options) {
+            if self.target_index(pad, target, dest).is_none() {
+                continue;
+            }
             for member in pad.files.values().filter_map(Json::as_str) {
                 if !extracted.contains_key(member) {
                     extracted.insert(member, self.extract(member, staging)?);

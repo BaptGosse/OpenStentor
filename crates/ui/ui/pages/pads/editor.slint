@@ -1,0 +1,243 @@
+import { Theme, Ui, Button, ButtonKind, IconButton, Icons, Icon, Switch, Segmented, Slider, TextField, Palette, Section, Field, Label, Legend, Note, Heading, Fact } from "../../components.slint";
+import { PadInfo, PadsPage, PadConfirm } from "model.slint";
+import { TrimEditor } from "trim.slint";
+import { OptionList } from "options.slint";
+
+/// The pad types a person can choose, in the order of the console's own list.
+component TypeChooser inherits HorizontalLayout {
+    in property <int> index;
+    in property <int> kind;
+    in property <bool> allow-none;
+    alignment: start;
+    Segmented {
+        label: @tr("Pad type");
+        options: [@tr("Sound"), @tr("Effects"), @tr("Mixer"), @tr("MIDI"), @tr("Call"), @tr("Sync")];
+        item-labels: [@tr("Sound pad"), @tr("Effects pad"), @tr("Mixer pad"), @tr("MIDI trigger pad"), @tr("Call pad"), @tr("Sync pad")];
+        current: root.kind >= 1 && root.kind <= 6 ? root.kind - 1 : -1;
+        selected(i) => { PadsPage.request-type(root.index, i + 1); }
+    }
+}
+
+component SoundSettings inherits VerticalLayout {
+    in property <PadInfo> pad;
+    spacing: Theme.s3;
+    Field {
+        label-width: 96px;
+        label: @tr("When pressed");
+        VerticalLayout {
+            spacing: Theme.s1;
+            Segmented {
+                label: @tr("When pressed");
+                options: [PadsPage.play-mode-name(0), PadsPage.play-mode-name(1), PadsPage.play-mode-name(2)];
+                current: root.pad.play-mode;
+                selected(mode) => { PadsPage.set-play-mode(root.pad.index, mode); }
+            }
+            Legend {
+                text: PadsPage.play-mode-hint(root.pad.play-mode);
+                wrap: word-wrap;
+            }
+        }
+    }
+    Field {
+        label-width: 96px;
+        label: @tr("Repeat");
+        VerticalLayout {
+            spacing: Theme.s2;
+            Switch {
+                text: @tr("Loop");
+                checked: root.pad.looped;
+                tip: @tr("Plays again and again until it is stopped.");
+                toggled(v) => { PadsPage.set-loop(root.pad.index, v); }
+            }
+            Switch {
+                text: @tr("Replay");
+                checked: root.pad.replay;
+                tip: @tr("On: each press starts from the beginning. Off: a press pauses, the next one resumes.");
+                toggled(v) => { PadsPage.set-replay(root.pad.index, v); }
+            }
+        }
+    }
+    Field {
+        label-width: 96px;
+        label: @tr("Gain");
+        Slider {
+            max-width: 360px;
+            label: @tr("Gain");
+            value: root.pad.gain;
+            minimum: PadsPage.gain-min;
+            maximum: PadsPage.gain-max;
+            step: 0.1;
+            key-step: 1;
+            decimals: 1;
+            unit: "dB";
+            tint: root.pad.colour;
+            moved(v) => { PadsPage.set-gain(root.pad.index, round(v * 10) / 10); }
+        }
+    }
+}
+
+/// What can be done to the pad that is selected, whatever its type.
+export component PadEditor inherits VerticalLayout {
+    in property <PadInfo> pad;
+    in property <int> slot;
+    spacing: Theme.s6;
+    property <string> source-name: root.pad.name;
+    property <int> source-index: root.pad.index;
+    changed source-name => { name-edit.text = root.source-name; }
+    changed source-index => { name-edit.text = root.source-name; }
+    init => { name-edit.text = root.source-name; }
+
+    VerticalLayout {
+        spacing: Theme.s4;
+        HorizontalLayout {
+            height: Theme.control;
+            spacing: Theme.s2;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                Legend {
+                    text: PadsPage.slot-name(floor(root.pad.index / PadsPage.pads-per-bank), root.slot);
+                    height: 14px;
+                }
+            }
+            Button {
+                text: root.pad.active ? @tr("Stop") : @tr("Play");
+                icon: root.pad.active ? Icons.stop : Icons.play;
+                clicked => { PadsPage.press(root.pad.index); }
+            }
+            Button {
+                text: @tr("Clear pad");
+                icon: Icons.trash;
+                kind: ButtonKind.quiet;
+                clicked => {
+                    PadsPage.confirm-index = root.pad.index;
+                    PadsPage.confirm = PadConfirm.clear;
+                }
+            }
+        }
+        Field {
+            label-width: 96px;
+            label: @tr("Name");
+            name-edit := TextField {
+                max-width: 360px;
+                label: @tr("Pad name");
+                placeholder: @tr("Untitled");
+                accepted(text) => { PadsPage.rename(root.pad.index, text); }
+            }
+        }
+        Field {
+            label-width: 96px;
+            label: @tr("Colour");
+            VerticalLayout {
+                alignment: center;
+                Palette {
+                    colours: PadsPage.palette;
+                    names: PadsPage.palette-names;
+                    columns: Ui.compact ? 6 : 12;
+                    cell: 24px;
+                    current: root.pad.colour-index;
+                    selected(i) => { PadsPage.set-colour(root.pad.index, i); }
+                }
+            }
+        }
+        Field {
+            label-width: 96px;
+            label: @tr("Type");
+            TypeChooser {
+                index: root.pad.index;
+                kind: root.pad.kind;
+            }
+        }
+    }
+
+    if root.pad.kind == 1: Section {
+        stacked: true;
+        title: @tr("Playing");
+        SoundSettings { pad: root.pad; }
+    }
+    if root.pad.kind == 1: Section {
+        stacked: true;
+        title: @tr("Sound");
+        VerticalLayout {
+            spacing: Theme.s3;
+            HorizontalLayout {
+                spacing: Theme.s2;
+                Label {
+                    text: root.pad.file-name == "" ? @tr("No sound file yet") : root.pad.file-name;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                }
+                Button {
+                    text: root.pad.file-name == "" ? @tr("Add a sound…") : @tr("Replace…");
+                    icon: Icons.upload;
+                    small: true;
+                    enabled: !PadsPage.session-active;
+                    tip: @tr("The console's controls pause for a few seconds while the sound is sent.");
+                    clicked => { PadsPage.browse(root.pad.index, root.pad.name); }
+                }
+                Button {
+                    text: @tr("From the library");
+                    small: true;
+                    kind: ButtonKind.quiet;
+                    clicked => { PadsPage.library-open = true; }
+                }
+            }
+            TrimEditor { pad: root.pad; }
+        }
+    }
+    if root.pad.kind != 1: Section {
+        stacked: true;
+        title: PadsPage.kind-name(root.pad.kind);
+        OptionList {
+            pad: root.pad.index;
+            tint: root.pad.colour;
+        }
+    }
+}
+
+/// A pad with nothing in it: the quickest ways to give it a sound, then what else it can be.
+export component EmptyEditor inherits VerticalLayout {
+    in property <PadInfo> pad;
+    in property <int> index;
+    in property <int> slot;
+    spacing: Theme.s4;
+    alignment: start;
+    VerticalLayout {
+        spacing: Theme.s1;
+        Legend {
+            text: PadsPage.slot-name(floor(root.index / PadsPage.pads-per-bank), root.slot);
+        }
+        Heading {
+            text: root.pad.present ? @tr("This pad has no type yet") : @tr("This pad is empty");
+        }
+    }
+    HorizontalLayout {
+        spacing: Theme.s2;
+        alignment: start;
+        Button {
+            text: @tr("Add a sound…");
+            icon: Icons.upload;
+            kind: ButtonKind.main;
+            enabled: !PadsPage.session-active;
+            tip: @tr("The console's controls pause for a few seconds while the sound is sent.");
+            clicked => { PadsPage.browse(root.index, ""); }
+        }
+        Button {
+            text: @tr("From the library");
+            clicked => { PadsPage.library-open = true; }
+        }
+    }
+    Note {
+        text: @tr("Or drop a sound on the pad: from the waiting sounds, or from the library.");
+    }
+    VerticalLayout {
+        spacing: Theme.s2;
+        Legend {
+            text: @tr("Or make it something else");
+        }
+        TypeChooser {
+            index: root.index;
+            kind: 0;
+        }
+    }
+}

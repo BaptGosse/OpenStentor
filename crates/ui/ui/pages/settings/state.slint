@@ -1,0 +1,216 @@
+/// One line of a section whose value can only be read. `raw` is what the console stores, shown in
+/// advanced mode; `raw-only` lines exist only there.
+export struct SettingsRow {
+    key: string,
+    label: string,
+    value: string,
+    raw: string,
+    warn: bool,
+    raw-only: bool,
+}
+
+export struct SettingsVolume {
+    name: string,
+    detail: string,
+    used: float,
+    inserted: bool,
+    destination: bool,
+}
+
+export struct SearchHit {
+    key: string,
+    name: string,
+    section: string,
+    section-index: int,
+    console: bool,
+}
+
+export struct BindingRow {
+    name: string,
+    trigger: string,
+    action: string,
+}
+
+export struct FolderRow {
+    label: string,
+    path: string,
+}
+
+/// Settings of the console, the list of sections and the search.
+export global SettingsPage {
+    /// Section shown; -1 lets the page choose.
+    in-out property <int> section: -1;
+    in-out property <string> query;
+    in property <[SearchHit]> hits;
+    /// Key of the line found by the search, lit for a moment.
+    in-out property <string> highlight;
+    in-out property <int> reveal-serial;
+    in-out property <length> reveal-y;
+    callback query-changed(string);
+
+    in property <bool> has-data;
+
+    in property <bool> brightness-known;
+    in property <int> brightness;
+    in property <int> brightness-minimum: 3;
+    in property <bool> auto-known;
+    in property <bool> auto-brightness;
+    in property <bool> buttons-known;
+    in property <int> buttons-brightness;
+    in property <bool> active-known;
+    in property <int> active-brightness;
+    in property <bool> dim-known;
+    in property <string> dim-text;
+    in property <int> dim-index: -1;
+    in property <[string]> dim-choices;
+    in property <[SettingsRow]> screen-rows;
+
+    in property <bool> haptics-known;
+    in property <int> haptics: -1;
+    in property <[string]> haptics-choices;
+    in property <bool> meters-known;
+    in property <int> meters: -1;
+    in property <[string]> meters-choices;
+    in property <bool> record-known;
+    in property <int> record-button: -1;
+    in property <[string]> record-choices;
+    in property <bool> midi-known;
+    in property <bool> midi-control;
+    in property <bool> language-known;
+    in property <int> language: -1;
+    in property <[string]> language-choices;
+    in property <[SettingsRow]> behaviour-rows;
+
+    in property <string> recording-state;
+    in property <bool> recording-active;
+    in property <[SettingsVolume]> volumes;
+    in property <[SettingsRow]> recording-rows;
+
+    in property <bool> network-known;
+    in property <string> network-warning;
+    in-out property <bool> reveal-names;
+    in property <[SettingsRow]> network-rows;
+
+    in property <[SettingsRow]> calls-rows;
+    in property <[SettingsRow]> sync-rows;
+
+    in property <bool> firmware-attention;
+    in property <[SettingsRow]> firmware-rows;
+    in property <[SettingsRow]> system-rows;
+
+    callback brightness-changed(int);
+    callback auto-brightness-toggled(bool);
+    callback buttons-brightness-changed(int);
+    callback active-brightness-changed(int);
+    callback dim-selected(int);
+    callback haptics-selected(int);
+    callback meters-selected(int);
+    callback record-selected(int);
+    callback midi-control-toggled(bool);
+    callback language-selected(int);
+    callback reveal-toggled(bool);
+    callback open-updater();
+}
+
+/// Settings of OpenCaster itself.
+export global PrefsPage {
+    in property <int> language;
+    in property <[string]> language-choices;
+    in property <bool> auto-backup;
+    in property <int> backups-kept;
+    in property <[FolderRow]> folders;
+
+    in property <bool> keep-background;
+    in property <bool> start-hidden;
+    in property <bool> autostart;
+    in property <string> tray-state;
+    in property <bool> tray-ok;
+
+    in property <string> socket-path;
+    in property <bool> ws-enabled;
+    in property <bool> ws-running;
+    in property <int> ws-port;
+    in property <string> listen;
+    in property <bool> listen-exposed;
+    in property <[string]> origins;
+    in property <bool> osc-enabled;
+    in property <bool> osc-running;
+    in property <int> osc-port;
+    in property <string> osc-feedback;
+    in property <string> bridge-warning;
+    in-out property <bool> token-shown;
+    in property <string> token;
+
+    in property <bool> midi-enabled;
+    in property <string> midi-state;
+    in property <[BindingRow]> bindings;
+    in property <string> deleted-binding;
+    in-out property <bool> editing;
+    in property <bool> editing-new;
+    in property <bool> learning;
+    in-out property <string> e-name;
+    in-out property <int> e-kind;
+    in-out property <int> e-number: 36;
+    in-out property <int> e-channel;
+    in-out property <bool> e-value-any: true;
+    in-out property <int> e-value: 127;
+    in-out property <int> e-action;
+    in-out property <int> e-p1: 1;
+    in-out property <int> e-p2: 1;
+    in-out property <string> e-program;
+    in-out property <string> e-args;
+    in property <bool> e-custom;
+    in property <string> e-error;
+    in property <string> e-p1-label;
+    in property <string> e-p2-label;
+    in property <[string]> kind-choices;
+    in property <[string]> action-choices;
+    in property <[string]> channel-choices;
+
+    in property <bool> physical-level;
+    in-out property <bool> confirm-token;
+    in-out property <bool> confirm-level;
+    in-out property <bool> confirm-delete;
+
+    in property <string> protection-state;
+    in property <bool> protection-ok;
+    in property <string> protection-command;
+    in property <string> protection-parameter;
+
+    in property <string> report;
+    in property <bool> report-loading;
+    in property <string> version;
+    in property <string> repository;
+
+    callback language-selected(int);
+    callback auto-backup-toggled(bool);
+    callback backups-kept-changed(int);
+    callback open-folder(int);
+    callback keep-toggled(bool);
+    callback hidden-toggled(bool);
+    callback autostart-toggled(bool);
+    callback ws-toggled(bool);
+    callback ws-port-changed(int);
+    callback listen-applied(string);
+    callback origin-added(string);
+    callback origin-removed(int);
+    callback token-wanted();
+    callback token-forget();
+    callback token-regenerated();
+    callback osc-toggled(bool);
+    callback osc-port-changed(int);
+    callback osc-feedback-applied(string);
+    callback midi-toggled(bool);
+    callback binding-new();
+    callback binding-edit(int);
+    callback binding-saved();
+    callback binding-deleted(int);
+    callback binding-undo();
+    callback editor-closed();
+    callback learn-started();
+    callback learn-cancelled();
+    callback action-changed(int);
+    callback physical-level-toggled(bool);
+    callback report-requested();
+    callback open-link(string);
+}

@@ -13,8 +13,15 @@
 //! | Product id     | Device 1 channels | Layout                                                        |
 //! |----------------|-------------------|---------------------------------------------------------------|
 //! | 0x0094, 0x0092 | 20                | main L/R, faders 1 to 6 L/R, virtual faders 1 to 3 L/R        |
+//! | 0x0095, 0x0093 | 20                | Duo: main L/R, faders 1 to 4 L/R, virtual faders 1 to 5 L/R   |
 //! | 0x0072, 0x0030 | 16                | main L/R, combos 1 to 4 (mono), Bluetooth, smart pads, system, chat, USB 2 (stereo) |
 //! | 0x0037, 0x0078 | 2                 | main L/R                                                      |
+//! | 0x0050, 0x0079 | 2                 | Duo: main L/R                                                 |
+//!
+//! The Duo's 20 channels are read from the ALSA UCM profile `RODECaster-Duo-Multitrack-Capture`
+//! (`alsa-ucm-conf`), never checked on a real Duo. Its 16-channel layout, if the Duo has one
+//! (ids 0x0073 and 0x004f), is not documented: it is shown as unknown channels. Both models have
+//! 20 channels, so the product id and not the channel count tells them apart.
 //!
 //! The 20-channel layout (firmware 1.7.3 and later) follows faders, not sources: the source on
 //! each fader comes from the console state. It was checked on a console running firmware 1.7.7:
@@ -26,6 +33,7 @@
 
 use std::time::Duration;
 
+use opencaster_device::{discovery, layout};
 use serde_json::Value;
 
 /// Level shown for silence, in dBFS.
@@ -398,29 +406,51 @@ pub struct Capture {
 impl Capture {
     /// Meters to show for this capture, in console order.
     pub fn tracks(&self) -> Vec<Track> {
-        tracks(self.kind, self.channels)
+        tracks_for(self.kind, self.channels, self.product_id)
     }
 }
 
-/// Channel layout of a capture of `kind` with `channels` channels.
+/// Whether `product_id` is one of the Duo's.
+pub fn is_duo(product_id: Option<u16>) -> bool {
+    product_id.and_then(discovery::usb_id).is_some_and(|k| k.model == discovery::Model::Duo)
+}
+
+/// Faders and virtual faders of the console behind `product_id` (a Pro II when it is not known).
+pub fn fader_counts(product_id: Option<u16>) -> (usize, usize) {
+    let model = product_id.and_then(discovery::usb_id).and_then(|k| k.model.board());
+    let physical = model.and_then(layout::Model::physical_faders).unwrap_or(6);
+    let virtuals = model.and_then(layout::Model::virtual_faders).unwrap_or(3);
+    (physical, virtuals)
+}
+
+/// Channel layout of a capture of `kind` with `channels` channels on a Pro II.
 pub fn tracks(kind: CaptureKind, channels: usize) -> Vec<Track> {
-    match (kind, channels) {
-        (CaptureKind::Multitrack, 20) => {
+    tracks_for(kind, channels, None)
+}
+
+/// Channel layout of a capture of `kind` with `channels` channels on the console behind
+/// `product_id`.
+pub fn tracks_for(kind: CaptureKind, channels: usize, product_id: Option<u16>) -> Vec<Track> {
+    match (kind, channels, is_duo(product_id)) {
+        (CaptureKind::Multitrack, 20, _) => {
+            let (faders, virtuals) = fader_counts(product_id);
             let mut t = vec![Track::stereo(Source::MainMix, 0)];
-            t.extend((1..=6u8).map(|f| Track::stereo(Source::Fader(f), 2 * usize::from(f))));
-            t.extend((1..=3u8).map(|f| Track::stereo(Source::VirtualFader(f), 12 + 2 * usize::from(f))));
+            t.extend((1..=faders as u8).map(|f| Track::stereo(Source::Fader(f), 2 * usize::from(f))));
+            t.extend((1..=virtuals as u8).map(|f| {
+                Track::stereo(Source::VirtualFader(f), 2 * (1 + faders) + 2 * (usize::from(f) - 1))
+            }));
             t
         }
-        (CaptureKind::Multitrack, 16) => {
+        (CaptureKind::Multitrack, 16, false) => {
             let mut t = vec![Track::stereo(Source::MainMix, 0)];
             t.extend((1..=4u8).map(|c| Track::mono(Source::Combo(c), 1 + usize::from(c))));
             let stereo = [Source::Bluetooth, Source::SmartPads, Source::System, Source::Chat, Source::Usb2];
             t.extend(stereo.into_iter().enumerate().map(|(i, s)| Track::stereo(s, 6 + 2 * i)));
             t
         }
-        (CaptureKind::Multitrack, 2) => vec![Track::stereo(Source::MainMix, 0)],
-        (CaptureKind::Chat, 2) => vec![Track::stereo(Source::ChatSend, 0)],
-        (CaptureKind::Secondary, 2) => vec![Track::stereo(Source::Secondary, 0)],
+        (CaptureKind::Multitrack, 2, _) => vec![Track::stereo(Source::MainMix, 0)],
+        (CaptureKind::Chat, 2, _) => vec![Track::stereo(Source::ChatSend, 0)],
+        (CaptureKind::Secondary, 2, _) => vec![Track::stereo(Source::Secondary, 0)],
         _ => (0..channels)
             .step_by(2)
             .map(|c| Track {
@@ -433,7 +463,11 @@ pub fn tracks(kind: CaptureKind, channels: usize) -> Vec<Track> {
 }
 
 const VENDOR: &str = "USB19f7:";
-const USB2_PRODUCT: u16 = 0x0026;
+
+/// The second sound card of a console (USB 2): the Pro II's `0x0026` and the Duo's `0x004e`.
+fn is_usb2(product_id: u16) -> bool {
+    discovery::usb_id(product_id).is_some_and(|k| k.mode == discovery::UsbMode::SecondPort)
+}
 
 /// Finds the console capture nodes in `pw-dump` output, multitrack first.
 ///
@@ -477,7 +511,7 @@ pub fn discover(pw_dump: &str) -> Result<Vec<Capture>, serde_json::Error> {
             .or_else(|| number(&props["alsa.card"]))
             .or_else(|| device.and_then(|d| number(&d["api.alsa.card"])))
             .unwrap_or(-1);
-        let kind = if product_id == USB2_PRODUCT {
+        let kind = if is_usb2(product_id) {
             CaptureKind::Secondary
         } else if pcm == Some(0) {
             CaptureKind::Chat
@@ -1051,6 +1085,34 @@ mod tests {
         assert_eq!(t[6], Track { source: Source::Fader(6), left: 12, right: Some(13) });
         assert_eq!(t[7], Track { source: Source::VirtualFader(1), left: 14, right: Some(15) });
         assert_eq!(t[9], Track { source: Source::VirtualFader(3), left: 18, right: Some(19) });
+    }
+
+    #[test]
+    fn the_duo_has_four_faders_and_five_virtual_ones_in_the_same_twenty_channels() {
+        let t = tracks_for(CaptureKind::Multitrack, 20, Some(0x0095));
+        assert_eq!(t.len(), 10);
+        assert_eq!(t[0], Track { source: Source::MainMix, left: 0, right: Some(1) });
+        assert_eq!(t[4], Track { source: Source::Fader(4), left: 8, right: Some(9) });
+        assert_eq!(t[5], Track { source: Source::VirtualFader(1), left: 10, right: Some(11) });
+        assert_eq!(t[9], Track { source: Source::VirtualFader(5), left: 18, right: Some(19) });
+        assert_eq!(tracks_for(CaptureKind::Multitrack, 20, Some(0x0093)), t);
+        assert_eq!(
+            tracks_for(CaptureKind::Multitrack, 20, Some(0x0094)),
+            tracks(CaptureKind::Multitrack, 20)
+        );
+        assert_ne!(t, tracks(CaptureKind::Multitrack, 20));
+        assert_eq!(fader_counts(Some(0x0095)), (4, 5));
+        assert_eq!(fader_counts(Some(0x0094)), (6, 3));
+        assert_eq!(fader_counts(None), (6, 3));
+    }
+
+    #[test]
+    fn a_duo_in_a_mode_without_a_documented_layout_shows_unknown_channels() {
+        let t = tracks_for(CaptureKind::Multitrack, 16, Some(0x0073));
+        assert!(t.iter().all(|t| matches!(t.source, Source::Unknown(_))));
+        assert_eq!(tracks_for(CaptureKind::Multitrack, 2, Some(0x0079)), [Track::stereo(Source::MainMix, 0)]);
+        assert!(is_usb2(0x0026) && is_usb2(0x004e) && !is_usb2(0x0094) && !is_usb2(0x0abc));
+        assert!(is_duo(Some(0x004e)) && !is_duo(Some(0x0026)) && !is_duo(None));
     }
 
     #[test]

@@ -74,7 +74,6 @@ export component Checkbox inherits Touchable {
     }
     HorizontalLayout {
         spacing: 10px;
-        alignment: start;
         VerticalLayout {
             alignment: center;
             Rectangle {
@@ -98,6 +97,8 @@ export component Checkbox inherits Touchable {
             color: root.enabled ? Theme.legend : Theme.legend-off;
             font-size: Theme.text-body;
             vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
         }
     }
 }
@@ -132,6 +133,10 @@ component Segment inherits Touchable {
 export component Segmented inherits Rectangle {
     in property <[string]> options;
     in property <[string]> item-labels;
+    /// Options that cannot be chosen now; an option past the end of the list is available.
+    in property <[bool]> item-enabled;
+    /// What a disabled option says, as its tooltip, to explain why.
+    in property <[string]> item-tips;
     in property <int> current: -1;
     in property <string> label;
     in property <bool> enabled: true;
@@ -151,7 +156,8 @@ export component Segmented inherits Rectangle {
             label: i < root.item-labels.length ? root.item-labels[i] : option;
             small: root.small;
             selected: i == root.current;
-            enabled: root.enabled;
+            enabled: root.enabled && (i >= root.item-enabled.length || root.item-enabled[i]);
+            tip: i < root.item-tips.length ? root.item-tips[i] : "";
             clicked => {
                 root.selected(i);
             }

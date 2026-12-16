@@ -4,6 +4,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use opencaster_device::{Capabilities, Capability};
 use serde::{Deserialize, Serialize};
 
 use crate::api::midi::Binding;
@@ -42,6 +43,10 @@ pub struct Preferences {
     /// Reads the console's MIDI port and runs the bindings below.
     pub midi_enabled: bool,
     pub midi_bindings: Vec<Binding>,
+    /// Folders of sounds the Pads page reads for its library; none until the user adds one.
+    pub library_folders: Vec<PathBuf>,
+    /// Behaviour that is still being checked on a console: the level of physical channels.
+    pub physical_level: bool,
 }
 
 impl Default for Preferences {
@@ -63,6 +68,8 @@ impl Default for Preferences {
             osc_feedback: String::new(),
             midi_enabled: false,
             midi_bindings: Vec::new(),
+            library_folders: Vec::new(),
+            physical_level: false,
         }
     }
 }
@@ -72,6 +79,16 @@ pub fn path() -> PathBuf {
 }
 
 impl Preferences {
+    /// The behaviour under test that is switched on, by the preference or by
+    /// `OPENCASTER_CAPABILITIES`.
+    pub fn capabilities(&self) -> Capabilities {
+        let mut capabilities = Capabilities::from_env();
+        if self.physical_level {
+            capabilities.set(Capability::PhysicalLevel, true);
+        }
+        capabilities
+    }
+
     /// Reads the preferences; a missing or unreadable file gives the defaults.
     pub fn load(path: &Path) -> Preferences {
         fs::read_to_string(path).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
@@ -106,6 +123,13 @@ mod tests {
         assert_eq!(Preferences::load(&path), Preferences { advanced: true, ..Preferences::default() });
         fs::write(&path, "not json").expect("write");
         assert_eq!(Preferences::load(&path), Preferences::default());
+    }
+
+    #[test]
+    fn behaviour_under_test_is_off_unless_chosen() {
+        assert!(!Preferences::default().physical_level);
+        let on = Preferences { physical_level: true, ..Preferences::default() };
+        assert!(on.capabilities().has(Capability::PhysicalLevel));
     }
 
     #[test]

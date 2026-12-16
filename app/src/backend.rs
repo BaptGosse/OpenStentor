@@ -131,7 +131,7 @@ impl<T: Transport> Backend<T> {
         let button = match button {
             controls::Button::Pad(slot) => {
                 let bank = opencaster_device::pads::selected_bank(tree).unwrap_or(0);
-                controls::Button::Pad(bank * opencaster_device::pads::PADS_PER_BANK + slot)
+                controls::Button::Pad(bank * opencaster_device::pads::Grid::of(tree).per_bank() + slot)
             }
             other => other,
         };
@@ -145,6 +145,19 @@ impl<T: Transport> Backend<T> {
     pub fn edit(&mut self, edit: crate::pages::EditFn) -> Result<(), SessionError> {
         let Some(tree) = self.session.tree() else { return Ok(()) };
         for change in edit(tree) {
+            self.session.send_change(change)?;
+        }
+        Ok(())
+    }
+
+    /// Like [`Backend::edit`], for writes that need the consent of the guard: the permits are held
+    /// while the writes are sent, on this thread.
+    pub fn edit_guarded(&mut self, edit: crate::pages::GuardedEditFn) -> Result<(), SessionError> {
+        let Some(tree) = self.session.tree() else { return Ok(()) };
+        let (changes, dangers) = edit(tree);
+        let _permits: Vec<opencaster_device::guard::Permit> =
+            dangers.into_iter().map(opencaster_device::guard::Permit::grant).collect();
+        for change in changes {
             self.session.send_change(change)?;
         }
         Ok(())
@@ -226,15 +239,21 @@ impl<T: Transport> Backend<T> {
         shows::compare(path, tree, self.firmware.as_deref())
     }
 
+    /// What changed on the console since the show at `path` was saved.
+    pub fn changes_since(&self, path: &Path) -> Result<shows::Comparison, String> {
+        let tree = self.session.tree().ok_or("the console state is not available yet")?;
+        shows::changes_since(path, tree, &self.device, self.firmware.as_deref())
+    }
+
     /// Restores a show on the console: see [`opencaster_device::restore::execute::run`].
     pub fn restore(
         &mut self,
         request: &opencaster_device::restore::execute::Request,
         controls: &opencaster_device::restore::execute::Controls,
-        save_backup: &mut dyn FnMut(&mut Show) -> Result<(), String>,
+        host: &mut dyn opencaster_device::restore::execute::Host,
         progress: &mut dyn FnMut(opencaster_device::restore::execute::Progress),
     ) -> opencaster_device::restore::execute::Report {
-        opencaster_device::restore::execute::run(&mut self.session, request, controls, save_backup, progress)
+        opencaster_device::restore::execute::run(&mut self.session, request, controls, host, progress)
     }
 
     /// Saves an automatic backup of the console as the preferences ask.

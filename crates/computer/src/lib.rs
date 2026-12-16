@@ -16,11 +16,13 @@
 //! - [`combined`]: combined microphone sources as PipeWire configuration fragments.
 //! - [`flow`]: feedback loop detection and recognition of hand-made equivalents.
 //! - [`diagnosis`]: what is wrong between the computer and the console.
+//! - [`demo`]: recorded samples of a computer, for demo modes.
 
 pub mod actions;
 pub mod apps;
 pub mod combined;
 pub mod console;
+pub mod demo;
 pub mod diagnosis;
 pub mod error;
 pub mod flow;
@@ -32,7 +34,7 @@ pub mod tools;
 
 pub use actions::Controller;
 pub use apps::{Application, Overview, Stream};
-pub use console::{CaptureChannel, Console, PlaybackChannel, UsbMode};
+pub use console::{CaptureChannel, ChannelMap, Console, PlaybackChannel, UsbMode};
 pub use error::{Error, FileError};
 pub use graph::Graph;
 pub use monitor::{Monitor, MonitorEvent};

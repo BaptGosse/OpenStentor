@@ -36,6 +36,16 @@ fn input_index(tree: &Node, id: i64) -> usize {
         .expect("input")
 }
 
+/// The properties a plan writes, with the value.
+fn set_by(plan: &Plan) -> Vec<(String, Value)> {
+    plan.writes()
+        .filter_map(|w| match w {
+            Write::Set { property, value, .. } => Some((property.clone(), value.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
 #[test]
 fn a_show_of_the_same_state_plans_nothing() {
     let tree = live();
@@ -50,26 +60,24 @@ fn a_show_of_the_same_state_plans_nothing() {
 fn settings_are_planned_with_category_stage_and_words() {
     let tree = live();
     let mut saved = tree.clone();
-    let before = get(&tree, "CHANNEL", 2, "compressorOn");
+    assert_eq!(get(&tree, "CHANNEL", 2, "compressorOn"), Value::Bool(true));
     set(&mut saved, "CHANNEL", 2, "compressorOn", Value::Bool(false));
     set(&mut saved, "MASTERCHANNEL", 0, "masterDelayOn", Value::Bool(true));
     set(&mut saved, "GUI", 0, "screenDimAfterSeconds", Value::Int(60));
-    set(&mut saved, "THEME", 0, "themeId", Value::Int(1));
     set(&mut saved, "SYSTEM", 0, "systemHapticSetting", Value::Int(0));
     set(&mut saved, "HEADPHONE", 1, "headphoneType", Value::Int(2));
     let plan = plan(&tree, &show_of(&saved), None);
-    assert_eq!(plan.steps.len(), 6, "{:#?}", plan.steps);
+    assert_eq!(plan.steps.len(), 5, "{:#?}", plan.steps);
     assert_eq!(plan.count(Category::Channels), 1);
     assert_eq!(plan.count(Category::Processing), 1);
     assert_eq!(plan.count(Category::Mixes), 1);
-    assert_eq!(plan.count(Category::Screen), 2);
+    assert_eq!(plan.count(Category::Screen), 1);
     assert_eq!(plan.count(Category::Other), 1);
     let channel = plan.in_category(Category::Channels).next().expect("step");
-    assert_eq!(
-        channel.description,
-        format!("Channel 3 · Compressor {} → off", format_value("compressorOn", &before))
-    );
-    assert!(plan.steps.iter().any(|s| s.description == "Headphones 2 · Type 0 → 2"));
+    assert_eq!(channel.description, "Channel 3: compressor turned off");
+    assert_eq!(channel.change(), "Compressor turned off");
+    let headphones = plan.in_category(Category::Mixes).next().expect("step");
+    assert_eq!(headphones.description, "Headphones 2: type from RØDE NTH-100 to Low sensitivity");
     let stages: Vec<Stage> = plan.steps.iter().map(|s| s.stage).collect();
     let mut sorted = stages.clone();
     sorted.sort();
@@ -117,7 +125,8 @@ fn live_state_identity_network_and_credentials_are_never_written() {
     assert!(plan.is_empty(), "{:#?}", plan.steps);
     assert!(plan.dangerous.is_empty());
     assert!(plan.faders.is_empty());
-    assert!(plan.not_restorable.is_empty(), "{:?}", plan.not_restorable);
+    assert_eq!(plan.not_restorable.len(), 1, "{:?}", plan.not_restorable);
+    assert!(plan.not_restorable[0].what.contains("custom levels"), "said, never written");
 }
 
 #[test]
@@ -162,14 +171,11 @@ fn dangerous_changes_are_held_back_unless_allowed() {
 
     let held = plan(&tree, &show, None);
     assert_eq!(held.steps.len(), 1, "{:#?}", held.steps);
-    assert_eq!(held.steps[0].danger, None);
-    let kinds: BTreeSet<Danger> = held.dangerous.iter().filter_map(|s| s.danger).collect();
+    assert!(held.steps[0].dangers.is_empty());
+    let kinds: BTreeSet<Danger> = held.dangerous.iter().flat_map(|s| s.dangers.clone()).collect();
     assert_eq!(kinds, BTreeSet::from([Danger::GainRaise, Danger::MonitorLevel, Danger::Speakers]));
-    assert!(
-        held.changes()
-            .iter()
-            .all(|c| !matches!(c, Change::PropertyChanged { name, .. } if name == "outputBTLevel"))
-    );
+    assert!(set_by(&held).iter().all(|(name, _)| name != "outputBTLevel"));
+    assert_eq!(held.raising(Danger::GainRaise).count(), 1);
 
     let allowed = plan_with(&tree, &show, None, &Options::allowing(Danger::GainRaise), &Selection::all());
     assert_eq!(allowed.steps.len(), 2);
@@ -181,7 +187,7 @@ fn dangerous_changes_are_held_back_unless_allowed() {
         console
     };
     let on = plan(&phantom_off, &show_of(&tree), None);
-    assert!(on.dangerous.iter().any(|s| s.danger == Some(Danger::Phantom)), "{:#?}", on.dangerous);
+    assert!(on.raising(Danger::Phantom).next().is_some(), "{:#?}", on.dangerous);
     let off = plan(&tree, &show_of(&phantom_off), None);
     assert!(off.dangerous.is_empty());
     assert!(off.steps.iter().any(|s| s.label.starts_with("Phantom power")));
@@ -196,9 +202,7 @@ fn the_microphone_type_is_written_before_the_gain_and_the_gain_again_after_it() 
     let plan = plan(&tree, &show_of(&saved), None);
     let position = |label: &str| plan.steps.iter().position(|s| s.label == label).unwrap_or(usize::MAX);
     assert!(position("Microphone type") < position("Microphone gain"), "{:#?}", plan.steps);
-    assert!(plan.steps.iter().all(|s| {
-        s.changes.iter().all(|c| !matches!(c, Change::PropertyChanged { name, .. } if name == "inputType"))
-    }));
+    assert!(set_by(&plan).iter().all(|(name, _)| name != "inputType"));
     let mut wireless = tree.clone();
     wireless.children[id0].set("inputMicrophoneType", Value::Int(11));
     let plan = super::plan(&tree, &show_of(&wireless), None);
@@ -213,18 +217,25 @@ fn physical_faders_are_reported_and_virtual_faders_written() {
     console.move_fader(0, 32);
     console.move_fader(7, 10);
     let moved = console.tree.expect("tree");
-    let plan = plan(&moved, &show_of(&tree), None);
+    let held = plan(&moved, &show_of(&tree), None);
+    assert!(held.is_empty() && held.raising(Danger::Louder).count() == 1, "a raised fader can be heard");
+    let plan =
+        plan_with(&moved, &show_of(&tree), None, &Options::allowing(Danger::Louder), &Selection::all());
     assert_eq!(plan.faders.len(), 1);
     let fader = &plan.faders[0];
     assert_eq!((fader.strip, fader.label.as_str()), (0, "Fader 1"));
     assert!((fader.current - 32.0 / 127.0).abs() < 1e-4);
     assert!((fader.target - 96.0 / 127.0).abs() < 1e-4);
     assert_eq!(plan.steps.len(), 1, "{:#?}", plan.steps);
-    assert_eq!(plan.steps[0].description, "Virtual fader V2 · Level 10 → 82");
-    assert!(plan.changes().iter().all(|c| !matches!(
-        c,
-        Change::PropertyChanged { name, .. } if name == "mixLevelWithAnchor"
-    )));
+    assert_eq!(
+        plan.steps[0].description,
+        format!(
+            "Channel V2: level from {} to {}",
+            format_value("faderLevel", &Value::Int(10)).trim_end_matches(" dB"),
+            format_value("faderLevel", &Value::Int(82))
+        )
+    );
+    assert_eq!(set_by(&plan), vec![("faderLevel".to_string(), Value::Int(82))]);
 }
 
 #[test]
@@ -260,17 +271,10 @@ fn nodes_are_matched_by_identity_not_by_position() {
     let plan = plan(&tree, &show_of(&saved), None);
     assert_eq!(plan.steps.len(), 1, "{:#?}", plan.steps);
     let live_slot = input_index(&tree, 5);
-    assert!(
-        matches!(&plan.steps[0].changes[0], Change::PropertyChanged { path, .. } if path == &vec![live_slot])
-    );
-    assert_eq!(
-        plan.steps[0].description,
-        format!(
-            "{} · Colour {} → #112233",
-            plan.steps[0].title,
-            format_value("inputColour", &get(&tree, "INPUTSOURCE", 5, "inputColour"))
-        )
-    );
+    let Ok(changes) = plan.steps[0].writes[0].compile(&tree) else { panic!("the input is there") };
+    assert!(matches!(&changes[0], Change::PropertyChanged { path, .. } if path == &vec![live_slot]));
+    assert_eq!(plan.steps[0].description, format!("{}: colour changed", plan.steps[0].title));
+    assert_eq!(plan.steps[0].to, "#112233");
 }
 
 #[test]
@@ -395,11 +399,11 @@ fn pads_are_added_removed_or_reported() {
 
     let plan = plan(&tree, &show_of(&saved), None);
     let descriptions: Vec<&str> = plan.steps.iter().map(|s| s.description.as_str()).collect();
-    assert!(descriptions.contains(&format!("{}: remove", pad_label(other.index, &other.name)).as_str()));
-    assert!(descriptions.contains(&format!("{}: add", pad_label(free[0], "Scene")).as_str()));
+    assert!(descriptions.contains(&format!("{}: removed", pad_label(other.index, &other.name)).as_str()));
+    assert!(descriptions.contains(&format!("{}: added", pad_label(free[0], "Scene")).as_str()));
     assert!(
         descriptions.contains(
-            &format!("{} · Trigger control {} → 77", pad_label(free[0], "Scene"), free[0]).as_str()
+            &format!("{}: trigger control from {} to 77", pad_label(free[0], "Scene"), free[0]).as_str()
         ),
         "{descriptions:#?}"
     );
@@ -409,4 +413,218 @@ fn pads_are_added_removed_or_reported() {
     assert!(plan.steps.iter().all(|s| s.category == Category::Pads));
     let structure: Vec<Stage> = plan.steps.iter().take(2).map(|s| s.stage).collect();
     assert_eq!(structure, vec![Stage::Structure, Stage::Structure]);
+}
+
+fn id_of(tree: &mut Node, id: i64) -> &mut Node {
+    let index = input_index(tree, id);
+    &mut tree.children[index]
+}
+
+#[test]
+fn b5_a_type_that_raises_the_gain_waits_with_the_gain_it_brings() {
+    let mut tree = live();
+    let line_in = id_of(&mut tree, 1);
+    line_in.set("inputMicrophoneGain", Value::Int(20));
+    let mut saved = tree.clone();
+    let microphone = id_of(&mut saved, 1);
+    microphone.set("inputMicrophoneType", Value::Int(10));
+    microphone.set("inputMicrophoneGain", Value::Int(60));
+    let held = plan(&tree, &show_of(&saved), None);
+    assert!(held.is_empty(), "{:#?}", held.steps);
+    assert_eq!(held.raising(Danger::GainRaise).count(), 2);
+
+    let allowed =
+        plan_with(&tree, &show_of(&saved), None, &Options::allowing(Danger::GainRaise), &Selection::all());
+    let order: Vec<String> = set_by(&allowed).into_iter().map(|(name, _)| name).collect();
+    assert_eq!(order[0], "inputMicrophoneType");
+    for after in ["inputMicrophoneGain", "inputInstrumentGain", "inputPower"] {
+        assert!(order[1..].iter().any(|n| n == after), "{after} is written again: {order:?}");
+    }
+}
+
+#[test]
+fn i1_custom_levels_are_held_with_the_mode_of_their_output_and_count_as_a_difference() {
+    let tree = live();
+    let mut saved = tree.clone();
+    set(&mut saved, "MIXMINUSES", 4, "outputMixMinus", Value::Int(2));
+    set(&mut saved, "MIX", 4, "mixLink", Value::Bool(false));
+    set(&mut saved, "MIX", 4, "mixLevelWithAnchor", Value::String("0.4|0.7".into()));
+    let show = show_of(&saved);
+    let held = plan(&tree, &show, None);
+    assert!(held.is_empty(), "{:#?}", held.steps);
+    assert_eq!(held.raising(Danger::CustomLevels).count(), 2, "the level and the mode: {held:#?}");
+    assert!(differs(&tree, &show));
+
+    let options = Options::allowing(Danger::CustomLevels);
+    let allowed = plan_with(&tree, &show, None, &options, &Selection::all());
+    let writes: Vec<&Write> = allowed.writes().collect();
+    assert!(
+        matches!(
+            writes.as_slice(),
+            [Write::Unlink(_), Write::CellLevel { level, .. }, Write::Set { property, .. }]
+                if (level - 0.4).abs() < 1e-6 && property == "outputMixMinus"
+        ),
+        "the levels are right before the output plays them: {writes:#?}"
+    );
+    assert!(!differs(&saved, &show));
+}
+
+#[test]
+fn i2_a_pad_that_owns_a_file_is_never_removed_nor_changed_in_type() {
+    let mut tree = live();
+    let censor = pads::find_pad(&tree, 11).expect("censor pad");
+    let path = "/Application/emmc-data/pads/12/beep.wav";
+    tree.at_mut(&censor.path).expect("pad").set("padMixerCensorFilePath", Value::String(path.into()));
+    let mut without = tree.clone();
+    let (index, list) = censor.path.split_last().expect("path");
+    without.at_mut(list).expect("pads").children.remove(*index);
+    let mut retyped = tree.clone();
+    retyped.at_mut(&censor.path).expect("pad").set("padType", Value::Int(4));
+    for saved in [without, retyped] {
+        let plan = plan(&tree, &show_of(&saved), None);
+        assert!(plan.in_stage(Stage::Structure).next().is_none(), "{:#?}", plan.steps);
+        assert!(plan.not_restorable.iter().any(|n| n.reason.contains("sound file")));
+    }
+}
+
+#[test]
+fn i4_the_preset_is_the_last_write_of_its_channel() {
+    let tree = live();
+    let mut saved = tree.clone();
+    set(&mut saved, "CHANNEL", 1, "channelCurrentFxPreset", Value::Int(2));
+    set(&mut saved, "CHANNEL", 1, "eqLowGain", Value::Double(0.25));
+    set(&mut saved, "CHANNEL", 0, "eqLowGain", Value::Double(0.25));
+    let plan = plan(&tree, &show_of(&saved), None);
+    let names: Vec<(String, Value)> = set_by(&plan);
+    let expected = [
+        ("eqLowGain", Value::Double(0.25)),
+        ("channelCurrentFxPreset", Value::Int(1)),
+        ("eqLowGain", Value::Double(0.25)),
+        ("channelCurrentFxPreset", Value::Int(2)),
+    ];
+    assert_eq!(names, expected.map(|(n, v)| (n.to_string(), v)), "also when it did not differ");
+    assert_eq!(plan.steps.len(), 3);
+
+    set(&mut saved, "CHANNEL", 1, "channelCurrentFxPreset", Value::Int(9));
+    let plan = super::plan(&tree, &show_of(&saved), None);
+    assert!(plan.not_restorable.iter().any(|n| n.reason.contains("effect preset")));
+}
+
+#[test]
+fn i6_a_show_with_values_out_of_range_writes_none_of_them() {
+    let tree = live();
+    let mut saved = tree.clone();
+    let (panel, _) = saved.find("PHYSICALINTERFACE").expect("panel");
+    let panel = saved.at_mut(&panel).expect("panel");
+    let faders: Vec<usize> = panel.children_named("FADER").map(|(i, _)| i).collect();
+    panel.children[faders[6]].set("faderLevel", Value::String("100".into()));
+    panel.children[faders[7]].set("faderLevel", Value::Int(100_000));
+    set(&mut saved, "GUI", 0, "screenBrightness", Value::Int(0));
+    set(&mut saved, "MIXMINUSES", 0, "outputMixMinus", Value::Int(9));
+    set(&mut saved, "CHANNEL", 0, "channelInputSource", Value::Int(300));
+    set(&mut saved, "CHANNEL", 1, "eqLowGain", Value::Double(f64::INFINITY));
+    let plan = plan_with(&tree, &show_of(&saved), None, &Options::everything(), &Selection::all());
+    assert!(plan.is_empty(), "{:#?}", plan.steps);
+    assert_eq!(plan.not_restorable.len(), 6, "{:#?}", plan.not_restorable);
+}
+
+#[test]
+fn a_value_that_could_not_be_put_back_is_not_changed() {
+    let mut tree = live();
+    id_of(&mut tree, 1).set("inputDigitalGain", Value::Int(40));
+    let mut saved = tree.clone();
+    id_of(&mut saved, 1).set("inputDigitalGain", Value::Int(0));
+    let plan = plan(&tree, &show_of(&saved), None);
+    assert!(plan.is_empty());
+    assert!(plan.not_restorable[0].reason.contains("could not be put back"));
+}
+
+fn sources(tree: &Node) -> Vec<i64> {
+    tree.children_named("CHANNEL")
+        .filter_map(|(_, c)| c.prop("channelInputSource").and_then(Value::as_i64))
+        .collect()
+}
+
+#[test]
+fn a_source_is_never_on_two_channels_not_even_during_a_swap() {
+    let tree = live();
+    let mut saved = tree.clone();
+    for (channel, source) in [(0, 1), (1, 2), (2, 0)] {
+        set(&mut saved, "CHANNEL", channel, "channelInputSource", Value::Int(source));
+    }
+    let plan = plan(&tree, &show_of(&saved), None);
+    let mut console = Some(tree);
+    for write in plan.writes() {
+        for change in write.compile(console.as_ref().expect("tree")).expect("compile") {
+            opencaster_protocol::apply(&mut console, &change);
+        }
+        let mut used: Vec<i64> =
+            sources(console.as_ref().expect("tree")).into_iter().filter(|s| *s >= 0).collect();
+        let total = used.len();
+        used.sort_unstable();
+        used.dedup();
+        assert_eq!(used.len(), total, "a source on two channels");
+    }
+    assert_eq!(sources(console.as_ref().expect("tree")), sources(&saved));
+}
+
+#[test]
+fn one_channel_is_not_given_a_source_that_another_one_keeps() {
+    let tree = live();
+    let mut saved = tree.clone();
+    set(&mut saved, "CHANNEL", 0, "channelInputSource", Value::Int(1));
+    set(&mut saved, "CHANNEL", 1, "channelInputSource", Value::Int(0));
+    let only = Selection::of_item(ItemRef::Channel(0));
+    let plan = plan_with(&tree, &show_of(&saved), None, &Options::default(), &only);
+    assert!(plan.is_empty(), "{:#?}", plan.steps);
+    assert!(plan.not_restorable[0].reason.contains("Channel 2 already plays it"));
+
+    set(&mut saved, "CHANNEL", 1, "channelInputSource", Value::Int(-1));
+    set(&mut saved, "CHANNEL", 0, "channelInputSource", Value::Int(4));
+    let plan = super::plan(&tree, &show_of(&saved), None);
+    let order: Vec<Value> = set_by(&plan).into_iter().map(|(_, v)| v).collect();
+    assert_eq!(order, [Value::Int(-1), Value::Int(-1), Value::Int(4)], "a pair uses both its inputs");
+}
+
+#[test]
+fn the_multitrack_mode_is_a_difference_to_set_by_hand() {
+    let tree = live();
+    let mut saved = tree.clone();
+    set(&mut saved, "OUTPUT", 0, "outputMultiMode", Value::Int(2));
+    let show = show_of(&saved);
+    let plan = plan_with(&tree, &show, None, &Options::everything(), &Selection::all());
+    assert!(plan.is_empty());
+    assert!(plan.not_restorable.iter().any(|n| n.what.contains("USB multitrack mode")));
+    assert!(differs(&tree, &show));
+}
+
+#[test]
+fn a_selection_by_subject_holds_exactly_what_is_listed_under_it() {
+    let tree = live();
+    let mut saved = tree.clone();
+    let input = get(&tree, "CHANNEL", 0, "channelInputSource").as_i64().expect("source");
+    id_of(&mut saved, input).set("inputColour", Value::String("ff112233".into()));
+    for channel in [0, 1] {
+        let on = get(&tree, "CHANNEL", channel, "compressorOn") == Value::Bool(true);
+        set(&mut saved, "CHANNEL", channel, "compressorOn", Value::Bool(!on));
+    }
+    let mix = saved.children_named("MIX").next().map(|(i, _)| i).expect("mix");
+    let muted = saved.children[mix].prop("mixMute") == Some(&Value::Bool(true));
+    saved.children[mix].set("mixMute", Value::Bool(!muted));
+    let show = show_of(&saved);
+    let only = |subjects: Vec<(Category, ItemRef)>| {
+        let options = Options::everything();
+        plan_with(&tree, &show, None, &options, &Selection::of_subjects(subjects)).steps
+    };
+    let everything = plan_with(&tree, &show, None, &Options::everything(), &Selection::all()).steps;
+    let channel = only(vec![(Category::Channels, ItemRef::Channel(0))]);
+    assert!(channel.len() >= 2 && channel.len() < everything.len());
+    assert!(channel.iter().all(|s| s.title == "Channel 1" && s.category == Category::Channels));
+    let output = only(vec![(Category::Mixes, ItemRef::Output(0))]);
+    assert!(output.iter().all(|s| s.subject() == Some(&ItemRef::Output(0))) && !output.is_empty());
+    assert!(only(Vec::new()).is_empty(), "nothing chosen is nothing written");
+    for step in &everything {
+        let subject = step.subject().expect("subject").clone();
+        assert!(only(vec![(step.category, subject)]).contains(step), "{}", step.description);
+    }
 }

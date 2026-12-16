@@ -23,7 +23,7 @@ Rendering for the e2e lines: `opencaster --demo --page PAGE --size WxH --screens
 | E03-20 | e2e | turn animations off in the desktop settings, start again | no transition, the record lamp stays steady | to run |
 | E03-21 | e2e | Orca on each page | every control says its name, role and value | to run |
 | E03-22 | e2e | gallery, connection states | each state says what happened and what to do; "Copy" puts the command in the clipboard | to run |
-| E03-30 | hardware | start without the console, then plug it | "Connect your RØDECaster Pro II", then the console opens by itself | to run |
+| E03-30 | hardware | start without the console, then plug it | "Connect your RØDECaster", then the console opens by itself | to run |
 | E03-31 | hardware | unplug the console on the Mixes page, plug it back | a banner says the controls are paused, then it goes away; changes made meanwhile are reported as not applied | to run |
 | E03-32 | hardware | start without the kernel parameter (**care**: never force the connection) | the protection page with the command for this system | to run |
 | E03-33 | hardware | start while another program holds the console | "Another program is using the console", then it connects once that program is closed | to run |

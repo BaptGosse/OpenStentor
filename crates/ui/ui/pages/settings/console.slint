@@ -1,0 +1,362 @@
+import { Theme, Ui, Button, ButtonKind, Icons, Segmented, Slider, Switch, Select, Lamp, Label, Legend, Note, ProgressBar, EmptyState } from "../../components.slint";
+import { SettingsPage, SettingsRow, SettingsVolume } from "state.slint";
+import { Row, ReadRow, SectionTitle, NotReported, Aside } from "parts.slint";
+
+export component ScreenSection inherits VerticalLayout {
+    spacing: 0px;
+    SectionTitle {
+        text: @tr("Screen and lights");
+    }
+
+    Row {
+        key: "brightness";
+        label: @tr("Screen brightness");
+        if SettingsPage.brightness-known: Slider {
+            max-width: 420px;
+            horizontal-stretch: 1000;
+            label: @tr("Screen brightness");
+            value: SettingsPage.brightness;
+            minimum: SettingsPage.brightness-minimum;
+            maximum: 100;
+            step: 1;
+            key-step: 5;
+            unit: "%";
+            moved(v) => {
+                SettingsPage.brightness-changed(round(v));
+            }
+        }
+        if !SettingsPage.brightness-known: NotReported { }
+        Rectangle { }
+    }
+
+    Row {
+        key: "auto-brightness";
+        label: @tr("Automatic brightness");
+        if SettingsPage.auto-known: Switch {
+            text: SettingsPage.auto-brightness ? @tr("On, follows the room light") : @tr("Off");
+            checked: SettingsPage.auto-brightness;
+            toggled(on) => {
+                SettingsPage.auto-brightness-toggled(on);
+            }
+        }
+        if !SettingsPage.auto-known: NotReported { }
+        Rectangle { }
+    }
+
+    Row {
+        key: "dim";
+        label: @tr("Dim the screen after");
+        if SettingsPage.dim-known: Segmented {
+            label: @tr("Dim the screen after");
+            options: SettingsPage.dim-choices;
+            current: SettingsPage.dim-index;
+            selected(i) => {
+                SettingsPage.dim-selected(i);
+            }
+        }
+        if !SettingsPage.dim-known: NotReported { }
+        if SettingsPage.dim-known && SettingsPage.dim-index < 0: Legend {
+            text: @tr("Set to {} on the console", SettingsPage.dim-text);
+            vertical-alignment: center;
+        }
+        Rectangle { }
+    }
+
+    Row {
+        key: "keys-inactive";
+        label: @tr("Unlit keys");
+        if SettingsPage.buttons-known: Slider {
+            max-width: 420px;
+            horizontal-stretch: 1000;
+            label: @tr("Unlit keys brightness");
+            value: SettingsPage.buttons-brightness;
+            minimum: SettingsPage.brightness-minimum;
+            maximum: 100;
+            step: 1;
+            key-step: 5;
+            unit: "%";
+            moved(v) => {
+                SettingsPage.buttons-brightness-changed(round(v));
+            }
+        }
+        if !SettingsPage.buttons-known: NotReported { }
+        Rectangle { }
+    }
+
+    Row {
+        key: "keys-active";
+        label: @tr("Lit keys");
+        if SettingsPage.active-known: Slider {
+            max-width: 420px;
+            horizontal-stretch: 1000;
+            label: @tr("Lit keys brightness");
+            value: SettingsPage.active-brightness;
+            minimum: SettingsPage.brightness-minimum;
+            maximum: 100;
+            step: 1;
+            key-step: 5;
+            unit: "%";
+            moved(v) => {
+                SettingsPage.active-brightness-changed(round(v));
+            }
+        }
+        if !SettingsPage.active-known: NotReported { }
+        Rectangle { }
+    }
+
+    for row in SettingsPage.screen-rows: ReadRow {
+        entry: row;
+    }
+}
+
+export component BehaviourSection inherits VerticalLayout {
+    spacing: 0px;
+    SectionTitle {
+        text: @tr("Behaviour");
+    }
+
+    Row {
+        key: "haptics";
+        label: @tr("Haptic feedback");
+        if SettingsPage.haptics-known: Segmented {
+            label: @tr("Haptic feedback");
+            options: SettingsPage.haptics-choices;
+            current: SettingsPage.haptics;
+            selected(i) => {
+                SettingsPage.haptics-selected(i);
+            }
+        }
+        if !SettingsPage.haptics-known: NotReported { }
+        Rectangle { }
+    }
+
+    Row {
+        key: "meters";
+        label: @tr("Meters");
+        if SettingsPage.meters-known: Segmented {
+            label: @tr("Meters on the console screen");
+            options: SettingsPage.meters-choices;
+            current: SettingsPage.meters;
+            selected(i) => {
+                SettingsPage.meters-selected(i);
+            }
+        }
+        if !SettingsPage.meters-known: NotReported { }
+        Rectangle { }
+    }
+
+    Row {
+        key: "record-button";
+        label: @tr("Record key");
+        if SettingsPage.record-known: Segmented {
+            label: @tr("Record key");
+            options: SettingsPage.record-choices;
+            current: SettingsPage.record-button;
+            selected(i) => {
+                SettingsPage.record-selected(i);
+            }
+        }
+        if !SettingsPage.record-known: NotReported { }
+        Rectangle { }
+    }
+
+    Row {
+        key: "midi-control";
+        label: @tr("MIDI control");
+        if SettingsPage.midi-known: Switch {
+            text: SettingsPage.midi-control ? @tr("On, the console answers MIDI messages") : @tr("Off");
+            checked: SettingsPage.midi-control;
+            toggled(on) => {
+                SettingsPage.midi-control-toggled(on);
+            }
+        }
+        if !SettingsPage.midi-known: NotReported { }
+        Rectangle { }
+    }
+
+    Row {
+        key: "language";
+        label: @tr("Language of the console");
+        if SettingsPage.language-known: Select {
+            max-width: 260px;
+            options: SettingsPage.language-choices;
+            current: SettingsPage.language;
+            placeholder: @tr("Other");
+            selected(i) => {
+                SettingsPage.language-selected(i);
+            }
+        }
+        if !SettingsPage.language-known: NotReported { }
+        Rectangle { }
+    }
+
+    for row in SettingsPage.behaviour-rows: ReadRow {
+        entry: row;
+    }
+}
+
+component StorageRow inherits HorizontalLayout {
+    in property <SettingsVolume> volume;
+    spacing: Theme.s3;
+    height: 28px;
+    Label {
+        width: 176px;
+        text: root.volume.name;
+        color: root.volume.inserted ? Theme.legend : Theme.legend-off;
+    }
+
+    VerticalLayout {
+        width: 180px;
+        alignment: center;
+        if root.volume.inserted: ProgressBar {
+            value: root.volume.used;
+            label: @tr("Space used");
+        }
+    }
+
+    Label {
+        horizontal-stretch: 1;
+        text: root.volume.detail;
+        color: Theme.legend-soft;
+        overflow: elide;
+    }
+}
+
+export component StorageSection inherits VerticalLayout {
+    spacing: 0px;
+    SectionTitle {
+        text: @tr("Storage");
+    }
+
+    Row {
+        key: "recording";
+        label: @tr("Recorder");
+        Lamp {
+            lit: SettingsPage.recording-active;
+            lamp: Theme.red;
+            text: SettingsPage.recording-state;
+        }
+    }
+
+    Row {
+        key: "volumes";
+        label: @tr("Volumes");
+        row-height: 0px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            if SettingsPage.volumes.length == 0: Legend {
+                text: @tr("The console reports no storage.");
+                height: Theme.control;
+            }
+            for volume in SettingsPage.volumes: StorageRow {
+                volume: volume;
+            }
+        }
+    }
+
+    for row in SettingsPage.recording-rows: ReadRow {
+        entry: row;
+    }
+    Aside {
+        text: @tr("Formatting and ejecting a card are done on the console.");
+    }
+}
+
+export component NetworkSection inherits VerticalLayout {
+    spacing: 0px;
+    SectionTitle {
+        text: @tr("Network and Bluetooth");
+    }
+
+    if !SettingsPage.network-known: Legend {
+        text: @tr("The console has not reported its network status.");
+    }
+    if SettingsPage.network-warning != "": Text {
+        text: SettingsPage.network-warning;
+        color: Theme.red-text;
+        font-size: Theme.text-body;
+        wrap: word-wrap;
+    }
+    for row in SettingsPage.network-rows: ReadRow {
+        entry: row;
+    }
+    if SettingsPage.network-known: HorizontalLayout {
+        padding-top: Theme.s2;
+        padding-left: Theme.s3;
+        alignment: start;
+        Button {
+            text: SettingsPage.reveal-names ? @tr("Hide the network name and addresses") : @tr("Show the network name and addresses");
+            icon: Icons.eye;
+            clicked => {
+                SettingsPage.reveal-names = !SettingsPage.reveal-names;
+                SettingsPage.reveal-toggled(SettingsPage.reveal-names);
+            }
+        }
+    }
+    Aside {
+        text: @tr("To connect a phone, open Bluetooth in the console's own settings, then choose the console on the phone. The state appears here. The Wi-Fi password is never read.");
+    }
+}
+
+export component CallsSection inherits VerticalLayout {
+    spacing: 0px;
+    SectionTitle {
+        text: @tr("Calls");
+    }
+
+    if SettingsPage.calls-rows.length == 0: Legend {
+        text: @tr("The console has not reported CallMe or SIP.");
+    }
+    for row in SettingsPage.calls-rows: ReadRow {
+        entry: row;
+    }
+    Aside {
+        text: @tr("Calls are placed, answered and ended on the console. Accounts are never shown with their passwords.");
+    }
+}
+
+export component SyncSection inherits VerticalLayout {
+    spacing: 0px;
+    SectionTitle {
+        text: @tr("RØDECaster Sync");
+    }
+
+    if SettingsPage.sync-rows.length == 0: Legend {
+        text: @tr("The console has not reported RØDECaster Sync.");
+    }
+    for row in SettingsPage.sync-rows: ReadRow {
+        entry: row;
+    }
+}
+
+export component FirmwareSection inherits VerticalLayout {
+    spacing: 0px;
+    SectionTitle {
+        text: @tr("Firmware");
+    }
+
+    for row in SettingsPage.firmware-rows: ReadRow {
+        entry: row;
+    }
+    for row in SettingsPage.system-rows: ReadRow {
+        entry: row;
+    }
+    Row {
+        key: "updater";
+        label: @tr("Update");
+        Button {
+            text: @tr("Open RØDE Central");
+            icon: Icons.external;
+            tip: @tr("Firmware updates are installed with RØDE's own application.");
+            clicked => {
+                SettingsPage.open-updater();
+            }
+        }
+
+        Rectangle { }
+    }
+
+    Aside {
+        text: @tr("OpenCaster never updates, resets or formats the console. Update it with RØDE Central, and reset or format it from the console's own menus.");
+    }
+}

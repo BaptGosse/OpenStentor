@@ -15,6 +15,7 @@ use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
+use crate::codes::Certainty;
 use crate::safety::Protection;
 use crate::transport::{OpenError, Transport};
 
@@ -27,6 +28,7 @@ pub const REPORT_IDS: [u8; 4] = [1, 2, 3, 4];
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Model {
     ProII,
+    Duo,
     /// A RØDE device whose interface matches, with a product id that is not in the table.
     Other,
 }
@@ -35,17 +37,38 @@ impl Model {
     pub fn name(self) -> &'static str {
         match self {
             Model::ProII => "RØDECaster Pro II",
+            Model::Duo => "RØDECaster Duo",
             Model::Other => "RØDE console",
+        }
+    }
+
+    /// The model as the console's state tree names it (`SYSTEM.boardType`).
+    pub fn board(self) -> Option<crate::layout::Model> {
+        match self {
+            Model::ProII => Some(crate::layout::Model::ProII),
+            Model::Duo => Some(crate::layout::Model::Duo),
+            Model::Other => None,
         }
     }
 }
 
+/// What the product id says about the USB audio of the console, seen from the computer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UsbMode {
-    /// Dynamic multitrack USB audio (Pro II product id `0x0094`).
+    /// Multitrack both ways, following the faders (Pro II `0x0094`, Duo `0x0095`).
     Multitrack,
-    /// Any other USB mode (Pro II product id `0x0037`).
+    /// Stereo only (Pro II `0x0037`, Duo `0x0050`).
     Standard,
+    /// Multitrack from the console to the computer only (`0x0092`, `0x0093`).
+    MultitrackToComputer,
+    /// Multitrack from the computer to the console only (`0x0078`, `0x0079`).
+    MultitrackFromComputer,
+    /// Multitrack anchored on the inputs, both ways (firmware before 1.7.3: `0x0072`, `0x0073`).
+    LegacyMultitrack,
+    /// Legacy multitrack from the console only (`0x0030`, `0x004f`).
+    LegacyToComputer,
+    /// The second USB port, a plain stereo card (`0x0026`, `0x004e`).
+    SecondPort,
     Unknown,
 }
 
@@ -54,6 +77,11 @@ impl UsbMode {
         match self {
             UsbMode::Multitrack => "multitrack",
             UsbMode::Standard => "standard",
+            UsbMode::MultitrackToComputer => "multitrack, console to computer only",
+            UsbMode::MultitrackFromComputer => "multitrack, computer to console only",
+            UsbMode::LegacyMultitrack => "legacy multitrack",
+            UsbMode::LegacyToComputer => "legacy multitrack, console to computer only",
+            UsbMode::SecondPort => "second USB port",
             UsbMode::Unknown => "unknown mode",
         }
     }
@@ -62,7 +90,7 @@ impl UsbMode {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Support {
     Supported,
-    /// The HID interface matches but the model was never tried.
+    /// The HID interface matches but the model or mode was never tried with OpenCaster.
     CompatibleUntested,
 }
 
@@ -75,21 +103,82 @@ impl Support {
     }
 }
 
-struct Known {
-    product_id: u16,
-    model: Model,
-    mode: UsbMode,
+/// One USB product id of a RØDE console: what it is, and how well that is known.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct UsbId {
+    pub product_id: u16,
+    pub model: Model,
+    pub mode: UsbMode,
+    pub support: Support,
+    /// How the model and the mode of this id are known (`docs/protocol/values.md`, section 10).
+    pub evidence: Certainty,
 }
 
-/// Product ids whose model and mode are established.
-const KNOWN: &[Known] = &[
-    Known { product_id: 0x0094, model: Model::ProII, mode: UsbMode::Multitrack },
-    Known { product_id: 0x0037, model: Model::ProII, mode: UsbMode::Standard },
+const fn id(product_id: u16, model: Model, mode: UsbMode, support: Support, evidence: Certainty) -> UsbId {
+    UsbId { product_id, model, mode, support, evidence }
+}
+
+/// Every USB id of the Pro II and the Duo, sorted by id. Only the two Pro II ids that were used
+/// with a real console are `Supported`: the others are known from `alsa-ucm-conf` and from
+/// the sources of `docs/protocol/values.md`, never tried here.
+///
+/// `0x0030` is `LegacyToComputer` in `alsa-ucm-conf`, while the protocol notes list it as the
+/// firmware update mode: it is protected either way. `0x0073` and `0x004f` are the Duo's
+/// counterparts of `0x0072` and `0x0030` by analogy only.
+pub const USB_IDS: &[UsbId] = &[
+    id(0x0026, Model::ProII, UsbMode::SecondPort, Support::CompatibleUntested, Certainty::Confirmed),
+    id(0x0030, Model::ProII, UsbMode::LegacyToComputer, Support::CompatibleUntested, Certainty::Likely),
+    id(0x0037, Model::ProII, UsbMode::Standard, Support::Supported, Certainty::Confirmed),
+    id(0x004e, Model::Duo, UsbMode::SecondPort, Support::CompatibleUntested, Certainty::Confirmed),
+    id(0x004f, Model::Duo, UsbMode::LegacyToComputer, Support::CompatibleUntested, Certainty::Likely),
+    id(0x0050, Model::Duo, UsbMode::Standard, Support::CompatibleUntested, Certainty::Confirmed),
+    id(0x0072, Model::ProII, UsbMode::LegacyMultitrack, Support::CompatibleUntested, Certainty::Confirmed),
+    id(0x0073, Model::Duo, UsbMode::LegacyMultitrack, Support::CompatibleUntested, Certainty::Likely),
+    id(
+        0x0078,
+        Model::ProII,
+        UsbMode::MultitrackFromComputer,
+        Support::CompatibleUntested,
+        Certainty::Confirmed,
+    ),
+    id(
+        0x0079,
+        Model::Duo,
+        UsbMode::MultitrackFromComputer,
+        Support::CompatibleUntested,
+        Certainty::Confirmed,
+    ),
+    id(
+        0x0092,
+        Model::ProII,
+        UsbMode::MultitrackToComputer,
+        Support::CompatibleUntested,
+        Certainty::Confirmed,
+    ),
+    id(0x0093, Model::Duo, UsbMode::MultitrackToComputer, Support::CompatibleUntested, Certainty::Confirmed),
+    id(0x0094, Model::ProII, UsbMode::Multitrack, Support::Supported, Certainty::Confirmed),
+    id(0x0095, Model::Duo, UsbMode::Multitrack, Support::CompatibleUntested, Certainty::Confirmed),
 ];
 
-/// Product ids of the established models, used for the freeze protection.
+/// The table entry of a product id.
+pub fn usb_id(product_id: u16) -> Option<&'static UsbId> {
+    USB_IDS.iter().find(|k| k.product_id == product_id)
+}
+
+/// Every product id of the established models, sorted: the freeze protection of a package that
+/// does not know which console will be plugged in.
 pub fn known_product_ids() -> Vec<u16> {
-    KNOWN.iter().map(|k| k.product_id).collect()
+    USB_IDS.iter().map(|k| k.product_id).collect()
+}
+
+/// Every product id of the model behind `product_id`, in every USB mode, sorted: what the freeze
+/// protection must cover for that console, because a mode change gives it another id. An id that
+/// is not in the table is only itself.
+pub fn protection_ids(product_id: u16) -> Vec<u16> {
+    match usb_id(product_id) {
+        Some(known) => USB_IDS.iter().filter(|k| k.model == known.model).map(|k| k.product_id).collect(),
+        None => vec![product_id],
+    }
 }
 
 /// How a platform describes the HID interface of a candidate device.
@@ -104,14 +193,14 @@ pub enum Interface<'a> {
 
 /// Decides whether a RØDE device is a console and, if so, what it is.
 pub fn recognise(product_id: u16, interface: Interface) -> Option<(Model, UsbMode, Support)> {
-    let known = KNOWN.iter().find(|k| k.product_id == product_id);
+    let known = usb_id(product_id);
     let matches = match interface {
         Interface::Descriptor(bytes) => Some(is_console_descriptor(bytes)),
         Interface::UsagePage(page) => Some(page == VENDOR_PAGE),
         Interface::Unreadable => None,
     };
     match (known, matches) {
-        (Some(k), Some(true) | None) => Some((k.model, k.mode, Support::Supported)),
+        (Some(k), Some(true) | None) => Some((k.model, k.mode, k.support)),
         (None, Some(true)) => Some((Model::Other, UsbMode::Unknown, Support::CompatibleUntested)),
         _ => None,
     }
@@ -246,7 +335,10 @@ impl Console {
     pub fn simulated(product_id: u16, serial: &str, port: &str, node: PathBuf) -> Console {
         let candidate = Candidate {
             product_id,
-            product: "RODECaster Pro II",
+            product: match usb_id(product_id) {
+                Some(k) if k.model == Model::Duo => "RODECaster Duo",
+                _ => "RODECaster Pro II",
+            },
             port,
             bcd_device: Some(0x0177),
             serial: Some(serial),
@@ -268,6 +360,16 @@ impl Console {
 
     pub fn key(&self) -> ConsoleKey {
         self.key
+    }
+
+    /// The table entry of this console's product id, when it is known.
+    pub fn usb_id(&self) -> Option<&'static UsbId> {
+        usb_id(self.product_id)
+    }
+
+    /// Every USB id the freeze protection must cover for this console, whatever its USB mode.
+    pub fn protection_ids(&self) -> Vec<u16> {
+        protection_ids(self.product_id)
     }
 
     /// Name to show: the model, or the USB product name of an untested one.
@@ -533,6 +635,81 @@ mod tests {
         assert_eq!((b.model, b.mode), (Model::ProII, UsbMode::Standard));
         assert_eq!(a.key(), b.key(), "the same console in its other mode keeps its identity");
         assert_eq!(a.firmware.as_deref(), Some("1.7.7"));
+    }
+
+    #[test]
+    fn every_duo_id_gives_the_duo_and_its_mode() {
+        let expected = [
+            (0x0050, UsbMode::Standard),
+            (0x0095, UsbMode::Multitrack),
+            (0x0093, UsbMode::MultitrackToComputer),
+            (0x0079, UsbMode::MultitrackFromComputer),
+            (0x0073, UsbMode::LegacyMultitrack),
+            (0x004f, UsbMode::LegacyToComputer),
+            (0x004e, UsbMode::SecondPort),
+        ];
+        for (pid, mode) in expected {
+            let c = console(pid, "D", "1-1");
+            assert_eq!((c.model, c.mode), (Model::Duo, mode), "id {pid:04x}");
+            assert_eq!(c.support, Support::CompatibleUntested, "no Duo was ever tried");
+            assert_eq!(c.name(), "RØDECaster Duo");
+            assert_eq!(c.model.board(), Some(crate::layout::Model::Duo));
+        }
+        assert!(console(0x0095, "D", "1-1").label().contains("RØDECaster Duo, multitrack mode"));
+    }
+
+    #[test]
+    fn every_pro_ii_id_gives_the_pro_ii_and_only_two_are_tried() {
+        let supported: Vec<u16> =
+            USB_IDS.iter().filter(|k| k.support == Support::Supported).map(|k| k.product_id).collect();
+        assert_eq!(supported, vec![0x0037, 0x0094]);
+        for pid in [0x0026, 0x0030, 0x0072, 0x0078, 0x0092] {
+            let c = console(pid, "P", "1-1");
+            assert_eq!(c.model, Model::ProII, "id {pid:04x}");
+            assert_eq!(c.support, Support::CompatibleUntested);
+        }
+        assert_eq!(console(0x0092, "P", "1-1").mode, UsbMode::MultitrackToComputer);
+        assert_eq!(console(0x0078, "P", "1-1").mode, UsbMode::MultitrackFromComputer);
+    }
+
+    #[test]
+    fn the_table_is_sorted_without_duplicates_and_each_model_has_every_mode() {
+        let ids = known_product_ids();
+        let mut sorted = ids.clone();
+        sorted.sort_unstable();
+        sorted.dedup();
+        assert_eq!(ids, sorted);
+        for model in [Model::ProII, Model::Duo] {
+            let modes: Vec<UsbMode> = USB_IDS.iter().filter(|k| k.model == model).map(|k| k.mode).collect();
+            assert_eq!(modes.len(), 7, "{model:?}");
+            for mode in [
+                UsbMode::Multitrack,
+                UsbMode::Standard,
+                UsbMode::MultitrackToComputer,
+                UsbMode::MultitrackFromComputer,
+                UsbMode::LegacyMultitrack,
+                UsbMode::LegacyToComputer,
+                UsbMode::SecondPort,
+            ] {
+                assert!(modes.contains(&mode), "{model:?} lacks {mode:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn protection_covers_every_id_of_the_model_and_never_the_other_one() {
+        assert_eq!(protection_ids(0x0094), vec![0x0026, 0x0030, 0x0037, 0x0072, 0x0078, 0x0092, 0x0094]);
+        assert_eq!(protection_ids(0x0050), vec![0x004e, 0x004f, 0x0050, 0x0073, 0x0079, 0x0093, 0x0095]);
+        assert_eq!(protection_ids(0x0095), protection_ids(0x0050));
+        assert_eq!(protection_ids(0x0abc), vec![0x0abc]);
+        assert_eq!(known_product_ids().len(), 14);
+        assert_eq!(console(0x0093, "D", "1-1").protection_ids(), protection_ids(0x0050));
+    }
+
+    #[test]
+    fn a_simulated_duo_is_named_like_a_duo() {
+        let c = Console::simulated(0x0095, "D", "1-1", PathBuf::from("/dev/x"));
+        assert_eq!((c.model, c.product.as_str()), (Model::Duo, "RODECaster Duo"));
     }
 
     #[test]

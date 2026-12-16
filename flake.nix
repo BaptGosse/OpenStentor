@@ -7,7 +7,7 @@
     let
       systems = [ "x86_64-linux" "aarch64-linux" ];
       forAll = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
-      quirks = "usbhid.quirks=0x19f7:0x0094:0x00000400,0x19f7:0x0037:0x00000400";
+      quirks = "usbhid.quirks=0x19f7:0x0026:0x00000400,0x19f7:0x0030:0x00000400,0x19f7:0x0037:0x00000400,0x19f7:0x004e:0x00000400,0x19f7:0x004f:0x00000400,0x19f7:0x0050:0x00000400,0x19f7:0x0072:0x00000400,0x19f7:0x0073:0x00000400,0x19f7:0x0078:0x00000400,0x19f7:0x0079:0x00000400,0x19f7:0x0092:0x00000400,0x19f7:0x0093:0x00000400,0x19f7:0x0094:0x00000400,0x19f7:0x0095:0x00000400";
       version = (builtins.fromTOML (builtins.readFile ./Cargo.toml)).workspace.package.version;
       libsFor = pkgs: with pkgs; [
         fontconfig
@@ -83,7 +83,7 @@
               description = ''
                 Add the usbhid kernel parameter that keeps the console from freezing
                 (HID_QUIRK_ALWAYS_POLL). Takes effect after a reboot. If you set another
-                usbhid.quirks yourself, merge the two values in one parameter.
+                usbhid.quirks yourself, merge your values with ours in one parameter.
               '';
             };
           };

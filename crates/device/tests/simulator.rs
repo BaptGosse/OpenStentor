@@ -418,10 +418,12 @@ fn the_duo_variant_has_the_layout_of_a_duo() {
     assert_eq!((layout.physical_faders, layout.virtual_faders), (4, 5));
     assert_eq!((layout.headphones, layout.pads_per_bank, layout.combo_inputs), (2, 6, 2));
     assert_eq!((layout.channels, layout.sources, layout.outputs), (10, 30, 13));
-    assert_eq!(tree.children_named("HEADPHONE").count(), 2);
+    assert_eq!(tree.children_named("HEADPHONE").count(), 4, "the tree keeps the Pro II's 702 root nodes");
+    assert_eq!(opencaster_device::mixes::headphones(&tree).len(), 2, "only the model's headphones count");
     let panel = tree.find("PHYSICALINTERFACE").expect("panel").1;
     assert_eq!(panel.children_named("POT").count(), 2);
     assert_eq!(panel.children_named("PADBUTTON").count(), 48);
+    assert_eq!(panel.children_named("SOLOMUTEBUTTON").count(), 4);
     let strips = controls::strips(&tree);
     assert_eq!(strips.iter().filter(|s| s.is_virtual).count(), 5);
     for strip in &strips {

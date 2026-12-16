@@ -62,6 +62,7 @@ pub struct Session<T: Transport> {
     tree: Option<Node>,
     name: Option<String>,
     rejected: usize,
+    unapplied: usize,
     watchdog: Watchdog,
 }
 
@@ -78,6 +79,24 @@ pub struct Health {
     pub slept: bool,
 }
 
+impl Event {
+    /// True when child positions of the tree may have changed, so that a path computed before
+    /// may now lead to another node.
+    pub fn is_structural(&self) -> bool {
+        match self {
+            Event::Name(_) => false,
+            Event::FullSync => true,
+            Event::Changed(change) => matches!(
+                change,
+                Change::FullSync(_)
+                    | Change::ChildAdded { .. }
+                    | Change::ChildRemoved { .. }
+                    | Change::ChildMoved { .. }
+            ),
+        }
+    }
+}
+
 impl<T: Transport> Session<T> {
     pub fn new(transport: T) -> Self {
         Session {
@@ -86,6 +105,7 @@ impl<T: Transport> Session<T> {
             tree: None,
             name: None,
             rejected: 0,
+            unapplied: 0,
             watchdog: Watchdog::new(Patience::default(), Arc::new(SystemClock)),
         }
     }
@@ -176,7 +196,9 @@ impl<T: Transport> Session<T> {
         let Some(message) = self.reassembler.push(report) else { return Ok(None) };
         let change = decode(&message)?;
         self.watchdog.decoded(true);
-        apply(&mut self.tree, &change);
+        if !apply(&mut self.tree, &change) && self.tree.is_some() {
+            self.unapplied += 1;
+        }
         Ok(Some(match change {
             Change::FullSync(_) => Event::FullSync,
             other => Event::Changed(other),
@@ -224,6 +246,12 @@ impl<T: Transport> Session<T> {
     /// Number of messages skipped by [`Session::drain`] because they could not be decoded.
     pub fn rejected(&self) -> usize {
         self.rejected
+    }
+
+    /// Messages of the console that the mirror could not follow, undecodable or about a node it
+    /// does not have. When it grows, the mirror is no longer what the console has.
+    pub fn out_of_step(&self) -> usize {
+        self.rejected + self.unapplied
     }
 
     pub fn transport_mut(&mut self) -> &mut T {

@@ -30,6 +30,10 @@ export component CurveView inherits Rectangle {
     in property <[CurveMark]> columns;
     in property <[CurveMark]> rows;
     in-out property <int> selected: -1;
+    /// A live reading drawn as a vertical line with a dot on the curve.
+    in property <bool> has-marker;
+    in property <float> marker-x;
+    in property <float> marker-y;
     in property <bool> enabled: true;
     in property <string> label;
     callback point-moved(int, float, float);
@@ -103,8 +107,23 @@ export component CurveView inherits Rectangle {
         commands: root.curve;
     }
 
+    if root.has-marker: Rectangle {
+        x: root.width * max(0, min(1, root.marker-x)) - 0.5px;
+        width: 1px;
+        background: Theme.legend.with-alpha(0.55);
+    }
+    if root.has-marker: Rectangle {
+        x: root.width * max(0, min(1, root.marker-x)) - 4px;
+        y: root.height * (1 - max(0, min(1, root.marker-y))) - 4px;
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        background: Theme.legend;
+    }
+
     for point[i] in root.points: handle := Rectangle {
         property <bool> usable: root.enabled && point.enabled;
+        property <color> fill: !self.usable ? Theme.key : point.colour.to-hsv().alpha < 0.01 ? root.tint : point.colour;
         x: root.width * point.x - self.width / 2;
         y: root.height * (1 - point.y) - self.height / 2;
         width: 24px;
@@ -174,12 +193,12 @@ export component CurveView inherits Rectangle {
             width: root.selected == i ? 20px : 16px;
             height: self.width;
             border-radius: self.width / 2;
-            background: handle.usable ? point.colour : Theme.key;
+            background: handle.fill;
             border-width: root.selected == i ? 2px : 0px;
             border-color: Theme.legend;
             Text {
                 text: point.label;
-                color: Theme.ink-on(handle.usable ? point.colour : Theme.key);
+                color: Theme.ink-on(handle.fill);
                 font-size: 11px;
                 font-weight: Theme.bold;
                 horizontal-alignment: center;

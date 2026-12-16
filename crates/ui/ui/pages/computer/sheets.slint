@@ -1,0 +1,377 @@
+import { Theme, Ui, ToastKind, Icons, Icon, Button, ButtonKind, IconButton, Checkbox, Switch, Legend, Note, Heading, Fact, Lamp, Rule, Well, ScrollArea, SideSheet, TextField, Tag } from "../../components.slint";
+import { ComputerPage, PickItem, PreviewItem } from "data.slint";
+
+component PreviewRow inherits HorizontalLayout {
+    in property <PreviewItem> item;
+    property <bool> known: root.item.lane >= 0 && root.item.lane < ComputerPage.lanes.length;
+    spacing: Theme.s2;
+    min-height: 30px;
+    Text {
+        text: root.item.app;
+        color: Theme.legend;
+        font-size: Theme.text-body;
+        vertical-alignment: center;
+        overflow: elide;
+        horizontal-stretch: 1;
+    }
+
+    Legend {
+        text: root.item.kind;
+        color: Theme.legend-faint;
+    }
+
+    VerticalLayout {
+        alignment: center;
+        width: 12px;
+        Rectangle {
+            width: 12px;
+            height: 12px;
+            border-radius: Theme.radius-inner;
+            background: root.known && ComputerPage.lanes[root.item.lane].has-colour ? ComputerPage.lanes[root.item.lane].colour : Theme.edge;
+        }
+    }
+
+    Text {
+        width: 84px;
+        text: root.known ? ComputerPage.lanes[root.item.lane].name : "";
+        color: root.item.already ? Theme.legend-faint : Theme.legend;
+        font-size: Theme.text-body;
+        font-weight: root.item.already ? Theme.regular : Theme.bold;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+export component PresetsSheet inherits SideSheet {
+    open: ComputerPage.presets-open;
+    title: ComputerPage.preview-open ? ComputerPage.preview-name : @tr("Presets");
+    sheet-width: 460px;
+    closed => {
+        ComputerPage.presets-open = false;
+        ComputerPage.preview-open = false;
+    }
+    if !ComputerPage.preview-open: ScrollArea {
+        spacing: Theme.s4;
+        space-right: 0px;
+        space-below: Theme.s4;
+        Note {
+            text: @tr("A preset sends each kind of application to its own channel. You see the result before anything moves.");
+        }
+
+        for preset in ComputerPage.presets: VerticalLayout {
+            spacing: Theme.s2;
+            padding-top: Theme.s2;
+            Rule { }
+            Text {
+                text: preset.name;
+                color: Theme.legend;
+                font-size: Theme.text-body;
+                font-weight: Theme.bold;
+                wrap: word-wrap;
+            }
+
+            Note {
+                text: preset.description;
+            }
+
+            HorizontalLayout {
+                alignment: start;
+                Button {
+                    text: @tr("Preview");
+                    label: @tr("Preview {}", preset.name);
+                    clicked => {
+                        ComputerPage.preview-preset(preset.id);
+                    }
+                }
+            }
+        }
+    }
+    if ComputerPage.preview-open: VerticalLayout {
+        spacing: Theme.s3;
+        vertical-stretch: 1;
+        Note {
+            text: ComputerPage.preview-text;
+        }
+
+        ScrollArea {
+            space-right: 0px;
+            space-below: Theme.s2;
+            if ComputerPage.preview-rows.length == 0: Legend {
+                text: @tr("No application would move.");
+            }
+            for row in ComputerPage.preview-rows: PreviewRow {
+                item: row;
+            }
+            if ComputerPage.preview-skipped != "": Note {
+                text: ComputerPage.preview-skipped;
+            }
+        }
+
+        Note {
+            text: @tr("Applying moves them now and remembers it: each one goes there every time it starts.");
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s2;
+            alignment: end;
+            Button {
+                text: @tr("Back");
+                clicked => {
+                    ComputerPage.preview-open = false;
+                }
+            }
+
+            Button {
+                text: @tr("Apply");
+                kind: ButtonKind.main;
+                label: @tr("Apply {}", ComputerPage.preview-name);
+                enabled: ComputerPage.preview-rows.length > 0;
+                clicked => {
+                    ComputerPage.apply-preset(ComputerPage.preview-id);
+                }
+            }
+        }
+    }
+}
+
+component PickRow inherits Checkbox {
+    in property <PickItem> pick;
+    text: root.pick.detail != "" ? root.pick.label + "  " + root.pick.detail : root.pick.label;
+    checked: root.pick.checked;
+}
+
+component CheckLine inherits HorizontalLayout {
+    in property <string> text;
+    in property <color> tint;
+    spacing: Theme.s2;
+    VerticalLayout {
+        alignment: start;
+        padding-top: 2px;
+        Icon {
+            glyph: Icons.warning;
+            size: 16px;
+            tint: root.tint;
+        }
+    }
+
+    Text {
+        text: root.text;
+        color: Theme.legend;
+        font-size: Theme.text-body;
+        wrap: word-wrap;
+        horizontal-stretch: 1;
+    }
+}
+
+export component CombinedSheet inherits SideSheet {
+    open: ComputerPage.form-open;
+    title: ComputerPage.form-stage == 1 ? @tr("Source written") : @tr("New combined source");
+    sheet-width: 500px;
+    closed => {
+        ComputerPage.form-open = false;
+    }
+    if ComputerPage.form-stage == 0: VerticalLayout {
+        vertical-stretch: 1;
+        spacing: Theme.s3;
+        ScrollArea {
+            spacing: Theme.s4;
+            space-right: Theme.s2;
+            space-below: Theme.s3;
+            VerticalLayout {
+                spacing: Theme.s2;
+                Heading {
+                    text: @tr("Microphones");
+                }
+
+                Note {
+                    text: @tr("The faders that carry your microphones.");
+                }
+
+                if ComputerPage.mic-picks.length == 0: Legend {
+                    text: @tr("The console has no fader to take a microphone from.");
+                }
+                for pick[i] in ComputerPage.mic-picks: PickRow {
+                    pick: pick;
+                    toggled(on) => {
+                        ComputerPage.mic-toggled(i, on);
+                    }
+                }
+            }
+
+            VerticalLayout {
+                spacing: Theme.s2;
+                Heading {
+                    text: @tr("Noise reduction");
+                }
+
+                Switch {
+                    text: @tr("Remove background noise from the microphones");
+                    checked: ComputerPage.noise-on;
+                    enabled: ComputerPage.noise-available;
+                    toggled(on) => {
+                        ComputerPage.noise-toggled(on);
+                    }
+                }
+
+                if ComputerPage.noise-note != "": Note {
+                    text: ComputerPage.noise-note;
+                }
+            }
+
+            VerticalLayout {
+                spacing: Theme.s2;
+                Heading {
+                    text: @tr("Pads");
+                }
+
+                Switch {
+                    text: @tr("Add the sound pads, without cleaning them");
+                    checked: ComputerPage.pads-on;
+                    enabled: ComputerPage.pads-available;
+                    toggled(on) => {
+                        ComputerPage.pads-toggled(on);
+                    }
+                }
+
+                if ComputerPage.pads-note != "": Note {
+                    text: ComputerPage.pads-note;
+                }
+            }
+
+            VerticalLayout {
+                spacing: Theme.s2;
+                Heading {
+                    text: @tr("Checks");
+                }
+
+                if ComputerPage.checking: Legend {
+                    text: @tr("Checking…");
+                }
+                if !ComputerPage.checking && ComputerPage.check-summary != "": Note {
+                    text: ComputerPage.check-summary + ".";
+                }
+                for text in ComputerPage.check-blockers: CheckLine {
+                    text: text;
+                    tint: Theme.red;
+                }
+                for text in ComputerPage.check-warnings: CheckLine {
+                    text: text;
+                    tint: Theme.orange;
+                }
+                if ComputerPage.check-equivalent != "": CheckLine {
+                    text: ComputerPage.check-equivalent;
+                    tint: Theme.orange;
+                }
+                if !ComputerPage.checking && ComputerPage.check-installable && ComputerPage.check-blockers.length == 0 && ComputerPage.check-equivalent == "": Lamp {
+                    text: ComputerPage.check-replaces ? @tr("Nothing in the way. It replaces the source of the same name.") : @tr("Nothing in the way.");
+                }
+            }
+
+            if Ui.advanced && ComputerPage.check-contents != "": VerticalLayout {
+                spacing: Theme.s2;
+                Heading {
+                    text: @tr("What will be written");
+                }
+
+                Fact {
+                    label: @tr("File");
+                    value: ComputerPage.check-path;
+                    label-width: 40px;
+                }
+
+                Well {
+                    height: 220px;
+                    ScrollArea {
+                        space-right: 0px;
+                        space-below: Theme.s2;
+                        Text {
+                            text: ComputerPage.check-contents;
+                            color: Theme.legend-soft;
+                            font-family: "monospace";
+                            font-size: Theme.text-small;
+                            wrap: no-wrap;
+                        }
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s2;
+            alignment: end;
+            Button {
+                text: @tr("Cancel");
+                clicked => {
+                    ComputerPage.form-open = false;
+                }
+            }
+
+            if ComputerPage.check-equivalent != "" && ComputerPage.check-blockers.length == 0: Button {
+                text: @tr("Install anyway");
+                clicked => {
+                    ComputerPage.confirm-anyway = true;
+                }
+            }
+            Button {
+                text: @tr("Install");
+                kind: ButtonKind.main;
+                enabled: ComputerPage.check-installable && ComputerPage.check-equivalent == "" && !ComputerPage.checking;
+                tip: ComputerPage.check-equivalent != "" ? @tr("A source that does the same already exists") : "";
+                clicked => {
+                    ComputerPage.confirm-install = true;
+                }
+            }
+        }
+    }
+    if ComputerPage.form-stage == 1: VerticalLayout {
+        vertical-stretch: 1;
+        spacing: Theme.s3;
+        alignment: start;
+        Note {
+            text: @tr("{} is written to {}.", ComputerPage.installed-name, ComputerPage.installed-path);
+        }
+
+        Text {
+            text: @tr("It appears in your applications after PipeWire restarts. Restarting interrupts all sound on this computer for a few seconds, so choose your moment. OpenCaster does not restart it for you.");
+            color: Theme.legend;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+
+        Legend {
+            text: @tr("Command to restart it");
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s2;
+            command := TextField {
+                text: ComputerPage.restart-command;
+                read-only: true;
+                label: @tr("Command to restart PipeWire");
+            }
+
+            Button {
+                text: @tr("Copy");
+                icon: Icons.copy;
+                clicked => {
+                    command.copy-all();
+                    Ui.notify(ToastKind.info, @tr("Command copied"));
+                }
+            }
+        }
+
+        if ComputerPage.check-usage != "": Note {
+            text: ComputerPage.check-usage;
+        }
+        HorizontalLayout {
+            alignment: end;
+            Button {
+                text: @tr("Done");
+                kind: ButtonKind.main;
+                clicked => {
+                    ComputerPage.form-open = false;
+                }
+            }
+        }
+    }
+}

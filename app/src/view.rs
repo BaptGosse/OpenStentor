@@ -7,8 +7,6 @@ use opencaster_device::inputs::Source;
 use opencaster_device::layout::Layout;
 use opencaster_protocol::{Node, Value};
 
-pub use opencaster_device::controls::PHYSICAL_FADERS;
-
 #[derive(Clone, Debug, PartialEq)]
 pub struct StripState {
     pub label: String,
@@ -56,16 +54,22 @@ pub struct ConsoleState {
     pub tree: Option<std::sync::Arc<Node>>,
 }
 
-/// The eight pads of the selected bank.
+/// The pads of the selected bank: eight on a Pro II, six on a Duo.
 pub fn pads(tree: &Node) -> (usize, Vec<PadState>) {
+    let bank = opencaster_device::pads::selected_bank(tree).unwrap_or(0);
+    (bank, pads_of_bank(tree, bank))
+}
+
+/// The eight pads of one bank, counted from 0.
+pub fn pads_of_bank(tree: &Node, bank: usize) -> Vec<PadState> {
     use opencaster_device::pads::{self, PadColour, PadType};
-    let bank = pads::selected_bank(tree).unwrap_or(0);
     let banks = pads::banks(tree);
     let slots = banks.into_iter().find(|b| b.index == bank).map(|b| b.slots);
-    let states = (0..Layout::of(tree).pads_per_bank.min(pads::PADS_PER_BANK))
+    let per_bank = pads::Grid::of(tree).per_bank();
+    (0..per_bank)
         .map(|slot| {
-            let pad = slots.as_ref().and_then(|s| s[slot].as_ref());
-            let default = pads::default_colour((bank * pads::PADS_PER_BANK + slot) as i32);
+            let pad = slots.as_ref().and_then(|s| s.get(slot)).and_then(Option::as_ref);
+            let default = pads::default_colour((bank * per_bank + slot) as i32);
             let colour = match pad.map(|p| p.colour()) {
                 Some(PadColour::Palette(i)) => Some(i),
                 Some(_) => None,
@@ -81,8 +85,7 @@ pub fn pads(tree: &Node) -> (usize, Vec<PadState>) {
                 latched: pad.is_some_and(|p| p.active && !matches!(p.kind, PadType::Sound)),
             }
         })
-        .collect();
-    (bank, states)
+        .collect()
 }
 
 /// Whether the pad plays only while its key is down. `padEffectTriggerMode` 0 is momentary.

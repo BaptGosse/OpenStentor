@@ -1,0 +1,259 @@
+import { Theme, Button, ButtonKind, IconButton, Icons, Icon, Touchable, ScrollArea, Legend, Heading, Note, Lamp, ProgressBar, Well, Rule } from "../../components.slint";
+import { PadsPage, SessionItem, WaitingSound } from "model.slint";
+
+component SessionLine inherits VerticalLayout {
+    in property <SessionItem> item;
+    spacing: 1px;
+    HorizontalLayout {
+        spacing: Theme.s3;
+        height: 28px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 10px;
+                height: 10px;
+                border-radius: 5px;
+                background: root.item.state == 4 ? Theme.green
+                    : root.item.state == 5 ? Theme.red
+                    : root.item.state >= 1 && root.item.state <= 3 ? Theme.orange
+                    : Theme.well;
+                border-width: root.item.state == 0 || root.item.state == 6 ? 1px : 0px;
+                border-color: Theme.edge;
+            }
+        }
+        Text {
+            text: root.item.name;
+            color: root.item.state == 6 ? Theme.legend-off : Theme.legend;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        Text {
+            text: root.item.target;
+            color: Theme.legend-soft;
+            font-size: Theme.text-small;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+        }
+        Text {
+            width: 150px;
+            text: root.item.state == 2 ? @tr("Copying, {}%", round(root.item.progress * 100))
+                : root.item.state == 0 ? @tr("Waiting")
+                : root.item.state == 1 ? @tr("Preparing")
+                : root.item.state == 3 ? @tr("Checking")
+                : root.item.state == 4 ? (root.item.message != "" ? root.item.message : @tr("Done"))
+                : root.item.state == 5 ? @tr("Failed")
+                : @tr("Cancelled");
+            color: root.item.state == 5 ? Theme.red-text : root.item.state == 4 ? Theme.green : Theme.legend-soft;
+            font-size: Theme.text-small;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+            overflow: elide;
+        }
+    }
+    if root.item.state == 5: VerticalLayout {
+        padding-left: 22px;
+        padding-bottom: Theme.s1;
+        Text {
+            text: root.item.message;
+            color: Theme.red-text;
+            font-size: Theme.text-small;
+            wrap: word-wrap;
+        }
+        if root.item.remedy != "": Text {
+            text: root.item.remedy;
+            color: Theme.legend-soft;
+            font-size: Theme.text-small;
+            wrap: word-wrap;
+        }
+    }
+}
+
+/// What a batch of sounds is doing on the console: every sound, one session, and how to stop it.
+export component SessionPanel inherits Rectangle {
+    background: Theme.sheet;
+    border-radius: Theme.radius-dialog;
+    border-width: 1px;
+    border-color: Theme.line;
+    height: box.preferred-height;
+    accessible-role: groupbox;
+    accessible-label: PadsPage.session-title;
+    box := VerticalLayout {
+        padding: Theme.s4;
+        spacing: Theme.s3;
+        HorizontalLayout {
+            spacing: Theme.s2;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 2px;
+                Heading {
+                    text: PadsPage.session-title;
+                    overflow: elide;
+                }
+                Text {
+                    text: PadsPage.session-active ? PadsPage.session-stage : PadsPage.session-summary;
+                    color: PadsPage.session-failed && !PadsPage.session-active ? Theme.red-text : Theme.legend-soft;
+                    font-size: Theme.text-body;
+                    wrap: word-wrap;
+                    accessible-role: text;
+                    accessible-label: @tr("Transfer status");
+                }
+            }
+            if PadsPage.session-active: Button {
+                text: @tr("Cancel");
+                label: @tr("Cancel transfer");
+                tip: @tr("Stops after the sound being copied. Sounds already sent stay on their pads.");
+                clicked => { PadsPage.cancel-session(); }
+            }
+            if !PadsPage.session-active && PadsPage.session-undoable: Button {
+                text: @tr("Undo");
+                icon: Icons.undo;
+                clicked => { PadsPage.undo(); }
+            }
+            if !PadsPage.session-active: Button {
+                text: @tr("Close");
+                kind: ButtonKind.quiet;
+                clicked => { PadsPage.close-session(); }
+            }
+        }
+        if PadsPage.session-active: ProgressBar {
+            value: PadsPage.session-progress;
+            indeterminate: PadsPage.session-progress <= 0;
+            label: @tr("Transfer progress");
+        }
+        if PadsPage.session-active: Note {
+            text: @tr("The console's controls are paused while sounds are copied. They come back by themselves.");
+            font-size: Theme.text-small;
+        }
+        Well {
+            height: min(150px, max(34px, PadsPage.session-items.length * 30px + 12px + (PadsPage.session-failed ? 36px : 0px)));
+            ScrollArea {
+                width: 100%;
+                height: 100%;
+                space-below: Theme.s2;
+                space-right: Theme.s3;
+                spacing: 0px;
+                for item in PadsPage.session-items: SessionLine {
+                    item: item;
+                }
+            }
+        }
+    }
+}
+
+/// Sounds chosen and not sent yet. Each one can be dragged onto a pad, or all of them can be sent
+/// to the pads that are free from the selected one on.
+export component WaitingTray inherits Rectangle {
+    in property <int> free-slots;
+    in property <int> bank;
+    background: Theme.well;
+    border-radius: Theme.radius;
+    height: 76px;
+    accessible-role: groupbox;
+    accessible-label: @tr("Waiting sounds");
+    HorizontalLayout {
+        padding: Theme.s3;
+        spacing: Theme.s3;
+        drag-all := DragArea {
+            width: 150px;
+            data: PadsPage.make-drag("tray:all");
+            allow-copy: true;
+            VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                Text {
+                    text: PadsPage.waiting.length == 1 ? @tr("1 waiting sound") : @tr("{} waiting sounds", PadsPage.waiting.length);
+                    color: Theme.legend;
+                    font-size: Theme.text-body;
+                    font-weight: Theme.bold;
+                    overflow: elide;
+                }
+                Text {
+                    text: @tr("Drag them all onto a pad");
+                    color: Theme.legend-soft;
+                    font-size: Theme.text-small;
+                    overflow: elide;
+                }
+            }
+        }
+        chips := Rectangle {
+            property <int> fit: max(1, floor((self.width + 8px) / 164px));
+            horizontal-stretch: 1;
+            clip: true;
+            for sound[i] in PadsPage.waiting: DragArea {
+                x: i * 164px;
+                width: 156px;
+                height: parent.height;
+                visible: i < chips.fit;
+                data: PadsPage.make-drag("sound:" + sound.path);
+                allow-copy: true;
+                Rectangle {
+                    background: Theme.key;
+                    border-radius: Theme.radius;
+                    HorizontalLayout {
+                        padding-left: Theme.s3;
+                        padding-right: Theme.s1;
+                        spacing: Theme.s1;
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 1;
+                            Text {
+                                text: sound.name;
+                                color: sound.problem != "" ? Theme.red-text : Theme.legend;
+                                font-size: Theme.text-body;
+                                overflow: elide;
+                            }
+                            Text {
+                                text: sound.problem != "" ? sound.problem : sound.detail;
+                                color: Theme.legend-soft;
+                                font-size: Theme.text-small;
+                                overflow: elide;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            IconButton {
+                                small: true;
+                                icon: Icons.close;
+                                label: @tr("Forget {}", sound.name);
+                                clicked => { PadsPage.forget-sound(i); }
+                            }
+                        }
+                    }
+                }
+            }
+            if PadsPage.waiting.length > chips.fit: Legend {
+                x: chips.fit * 164px;
+                width: 80px;
+                text: @tr("and {} more", PadsPage.waiting.length - chips.fit);
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: Theme.s1;
+            HorizontalLayout {
+                spacing: Theme.s2;
+                alignment: end;
+                Button {
+                    text: root.free-slots == 0 ? @tr("Bank {} is full", root.bank + 1) : root.free-slots >= PadsPage.waiting.length ? @tr("Send to bank {}", root.bank + 1) : @tr("Send {} to bank {}", root.free-slots, root.bank + 1);
+                    kind: ButtonKind.main;
+                    small: true;
+                    enabled: root.free-slots > 0 && !PadsPage.session-active;
+                    tip: root.free-slots > 0 ? @tr("They fill the free pads of this bank, in order. The console's controls pause for a few seconds.") : @tr("This bank has no free pad. Choose another bank.");
+                    clicked => { PadsPage.send-waiting(root.bank); }
+                }
+                IconButton {
+                    small: true;
+                    icon: Icons.trash;
+                    label: @tr("Forget all waiting sounds");
+                    clicked => { PadsPage.forget-sounds(); }
+                }
+            }
+            Legend {
+                text: @tr("Pauses the console's controls for a few seconds.");
+                horizontal-alignment: right;
+            }
+        }
+    }
+}

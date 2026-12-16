@@ -23,9 +23,8 @@ use std::path::PathBuf;
 use opencaster_protocol::{Change, Node, Value, apply};
 
 use super::{
-    BANKS, PAD_COUNT, PADS_PER_BANK, PadType, base_block, effects_block, effects_parameters,
-    new_effects_properties, new_pad_properties, remount_pad_storage_write, set, slot_of, soundpads,
-    storage_slot_of,
+    BANKS, Grid, PadType, base_block, effects_block, effects_parameters, new_effects_properties,
+    new_pad_properties, remount_pad_storage_write, set, soundpads, storage_slot_of,
 };
 
 /// Properties never copied: the index, which is the slot, and the live state.
@@ -210,8 +209,8 @@ fn restore_of(tree: &Node, indices: &[i32]) -> PadOperation {
     }
 }
 
-fn check(index: i32) -> Result<(), OpError> {
-    slot_of(index).map(|_| ()).ok_or(OpError::OutOfRange(index))
+fn check(tree: &Node, index: i32) -> Result<(), OpError> {
+    Grid::of(tree).slot_of(index).map(|_| ()).ok_or(OpError::OutOfRange(index))
 }
 
 fn first_free(tree: &Node, from: i32) -> Option<i32> {
@@ -219,21 +218,22 @@ fn first_free(tree: &Node, from: i32) -> Option<i32> {
         None => true,
         Some(c) => c.kind() == PadType::Empty && c.files.is_empty(),
     };
-    (1..PAD_COUNT as i32).map(|step| (from + step) % PAD_COUNT as i32).find(|&i| free(i))
+    let count = Grid::of(tree).count() as i32;
+    (1..count).map(|step| (from + step) % count).find(|&i| free(i))
 }
 
 /// Plans `operation` on `tree`.
 pub fn plan(tree: &Node, operation: &PadOperation) -> Result<Plan, OpError> {
     soundpads(tree).ok_or(OpError::NoSoundpads)?;
     let source = |index: i32| -> Result<PadContent, OpError> {
-        check(index)?;
+        check(tree, index)?;
         capture(tree, index).ok_or(OpError::Empty(index))
     };
     let single = |index: i32, content: Option<PadContent>| Placement { index, content };
     match operation {
         PadOperation::Copy { from, to } | PadOperation::Duplicate { from, to: Some(to) } => {
             let content = source(*from)?;
-            check(*to)?;
+            check(tree, *to)?;
             if from == to {
                 return Err(OpError::SameSlot);
             }
@@ -250,7 +250,7 @@ pub fn plan(tree: &Node, operation: &PadOperation) -> Result<Plan, OpError> {
         }
         PadOperation::Move { from, to } => {
             let content = source(*from)?;
-            check(*to)?;
+            check(tree, *to)?;
             if from == to {
                 return Err(OpError::SameSlot);
             }
@@ -260,8 +260,8 @@ pub fn plan(tree: &Node, operation: &PadOperation) -> Result<Plan, OpError> {
             })
         }
         PadOperation::Swap { a, b } => {
-            check(*a)?;
-            check(*b)?;
+            check(tree, *a)?;
+            check(tree, *b)?;
             if a == b {
                 return Err(OpError::SameSlot);
             }
@@ -281,7 +281,7 @@ pub fn plan(tree: &Node, operation: &PadOperation) -> Result<Plan, OpError> {
         PadOperation::Restore { placements } => {
             let mut seen = BTreeSet::new();
             for p in placements {
-                check(p.index)?;
+                check(tree, p.index)?;
                 if !seen.insert(p.index) {
                     return Err(OpError::SameSlot);
                 }
@@ -473,8 +473,9 @@ pub fn first_free_in_bank(tree: &Node, bank: usize) -> Option<i32> {
     if bank >= BANKS {
         return None;
     }
-    (0..PADS_PER_BANK)
-        .map(|slot| (bank * PADS_PER_BANK + slot) as i32)
+    Grid::of(tree)
+        .bank_indices(bank)
+        .into_iter()
         .find(|&i| capture(tree, i).is_none_or(|c| c.kind() == PadType::Empty && c.files.is_empty()))
 }
 

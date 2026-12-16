@@ -16,10 +16,13 @@ export component Reading inherits Rectangle {
     in property <bool> level;
     in property <bool> enabled: true;
     in property <bool> editable: true;
+    /// The text is typed and handed over as written, for values that need the unit of a console.
+    in property <bool> text-entry;
     in property <length> font-size: Theme.text-body;
     in property <TextHorizontalAlignment> alignment: right;
     out property <string> shown: root.level ? Ui.level-text(root.value) : root.display != "" ? root.display : root.value.to-fixed(root.decimals) + (root.unit == "" ? "" : " " + root.unit);
     callback committed(float);
+    callback text-committed(string);
     property <bool> editing;
     min-width: 64px;
     height: Theme.control-small;
@@ -33,7 +36,7 @@ export component Reading inherits Rectangle {
     function start() {
         if root.enabled && root.editable {
             root.editing = true;
-            input.text = root.level ? Ui.level-text(root.value) : root.value.to-fixed(root.decimals);
+            input.text = root.level ? Ui.level-text(root.value) : root.text-entry ? root.shown : root.value.to-fixed(root.decimals);
             input.focus();
             input.select-all();
         }
@@ -41,7 +44,9 @@ export component Reading inherits Rectangle {
     function finish(apply: bool) {
         if root.editing {
             root.editing = false;
-            if apply && root.level {
+            if apply && root.text-entry {
+                root.text-committed(input.text);
+            } else if apply && root.level {
                 let position = Ui.parse-level(input.text);
                 if position >= 0 {
                     root.committed(position);
@@ -412,12 +417,15 @@ export component Slider inherits HorizontalLayout {
     in property <bool> show-reading: true;
     /// Lets the reading be typed over. Turn it off when `display` is in another unit than `value`.
     in property <bool> typed: true;
+    /// Lets the reading be typed in the unit it shows, and hands the text over unread.
+    in property <bool> text-entry;
     /// Goes to the pointer when pressed. Turn it off where a jump would be heard.
     in property <bool> absolute: true;
     in property <length> reading-width: 72px;
     out property <bool> dragging: control.dragging;
     callback moved(float);
     callback released(float);
+    callback text-committed(string);
     spacing: Theme.s2;
     horizontal-stretch: 1;
     vertical-stretch: 0;
@@ -500,7 +508,8 @@ export component Slider inherits HorizontalLayout {
         alignment: start;
         Reading {
             width: root.reading-width;
-            editable: root.typed;
+            editable: root.typed || root.text-entry;
+            text-entry: root.text-entry;
             value: control.shown;
             minimum: root.minimum;
             maximum: root.maximum;
@@ -510,6 +519,9 @@ export component Slider inherits HorizontalLayout {
             enabled: root.enabled;
             committed(v) => {
                 control.put(v);
+            }
+            text-committed(t) => {
+                root.text-committed(t);
             }
         }
     }

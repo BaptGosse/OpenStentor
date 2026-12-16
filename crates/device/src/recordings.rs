@@ -105,6 +105,11 @@ impl Volume {
         self.present && self.state.is_none_or(|s| s.usable())
     }
 
+    /// The card is in the console but lent to the computer, which cannot record meanwhile.
+    pub fn lent(&self) -> bool {
+        self.state.is_some_and(|s| s.inserted == Some(true) && s.mounted == Some(false))
+    }
+
     pub fn used(&self) -> u64 {
         self.capacity.saturating_sub(self.free)
     }
@@ -461,6 +466,46 @@ pub fn stop_write(tree: &Node) -> Option<Change> {
     request_write(tree, RecordRequest::Stop)
 }
 
+pub use crate::mixes::RecordingMultitrack;
+
+/// What the console records besides the stereo mix, and how its record key behaves.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RecordingOptions {
+    pub multitrack: Option<RecordingMultitrack>,
+    /// Tracks recorded without the channel processing (pre-fader only; decoded).
+    pub bypass: Option<bool>,
+    pub key: Option<RecordButton>,
+}
+
+pub fn options(tree: &Node) -> RecordingOptions {
+    let outputs = crate::mixes::outputs(tree);
+    RecordingOptions {
+        multitrack: outputs.recording_multitrack,
+        bypass: outputs.recording_processing_bypass,
+        key: tree.find("SYSTEM").and_then(|(_, n)| RecordButton::read(n, "systemRecButtonSetting")),
+    }
+}
+
+/// Sets `recordingMultitrackMode`. `None` for a code that has no name.
+pub fn multitrack_write(tree: &Node, mode: RecordingMultitrack) -> Option<Change> {
+    if !mode.is_known() {
+        return None;
+    }
+    let (path, node) = tree.find("OUTPUT")?;
+    let value = match node.prop("recordingMultitrackMode") {
+        Some(Value::Double(_)) => Value::Double(mode.code() as f64),
+        _ => mode.value(),
+    };
+    Some(Change::PropertyChanged { path, name: "recordingMultitrackMode".into(), value })
+}
+
+/// Sets `recordingProcessingBypass`.
+pub fn bypass_write(tree: &Node, on: bool) -> Option<Change> {
+    let (path, node) = tree.find("OUTPUT")?;
+    let value = same_kind(node.prop("recordingProcessingBypass"), on);
+    Some(Change::PropertyChanged { path, name: "recordingProcessingBypass".into(), value })
+}
+
 coded_enum! {
     /// `showControlLastError`.
     pub enum ShowError {
@@ -559,6 +604,58 @@ mod tests {
             .push(with("RECORDING", &[("recordingContent", s(CONTENT)), ("recordingUID", Value::Int(1))]));
         root.children.push(list);
         root
+    }
+
+    #[test]
+    fn recording_options_are_read_and_written_in_their_own_kind() {
+        let mut out = with(
+            "OUTPUT",
+            &[("recordingMultitrackMode", Value::Int(2)), ("recordingProcessingBypass", Value::Bool(false))],
+        );
+        out.set("outputMultiMode", Value::Int(0));
+        let sys = with("SYSTEM", &[("systemRecButtonSetting", Value::Int(1))]);
+        let mut root = Node::new("Rodecaster");
+        root.children.push(out);
+        root.children.push(sys);
+        let o = options(&root);
+        assert_eq!(o.multitrack, Some(RecordingMultitrack::PostFader));
+        assert_eq!((o.bypass, o.key), (Some(false), Some(RecordButton::ShortStops)));
+        assert_eq!(
+            multitrack_write(&root, RecordingMultitrack::PreFader),
+            Some(Change::PropertyChanged {
+                path: vec![0],
+                name: "recordingMultitrackMode".into(),
+                value: Value::Int(1)
+            })
+        );
+        assert_eq!(multitrack_write(&root, RecordingMultitrack::Unknown(9)), None);
+        assert_eq!(
+            bypass_write(&root, true),
+            Some(Change::PropertyChanged {
+                path: vec![0],
+                name: "recordingProcessingBypass".into(),
+                value: Value::Bool(true)
+            })
+        );
+        assert_eq!(bypass_write(&Node::new("Rodecaster"), true), None);
+    }
+
+    #[test]
+    fn a_card_lent_to_the_computer_is_not_usable_but_inserted() {
+        let state = parse_volume_state("128171769856|128151715840|1|0|0").expect("state");
+        let volume = Volume {
+            index: 0,
+            kind: VolumeKind::Sd,
+            path: vec![0],
+            capacity: 1,
+            free: 1,
+            present: true,
+            is_rec_destination: true,
+            eject_requested: false,
+            state: Some(state),
+        };
+        assert!(volume.lent() && !volume.usable());
+        assert!(!Volume { state: parse_volume_state(SD), ..volume }.lent());
     }
 
     #[test]

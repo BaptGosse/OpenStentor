@@ -1,0 +1,190 @@
+/// What the computer page shows and asks, shared by its parts.
+
+export struct Lane {
+    name: string,
+    /// "Fader 4", or empty when no fader carries the channel.
+    fader: string,
+    /// "4" or "V2", as printed on the console.
+    label: string,
+    colour: color,
+    has-colour: bool,
+    available: bool,
+    /// Why nothing can be dropped here, when it cannot.
+    note: string,
+}
+
+export struct AppItem {
+    key: string,
+    name: string,
+    letter: string,
+    icon: image,
+    has-icon: bool,
+    /// 0 for the computer's other outputs, then 1 to 6 in the console's order.
+    lane: int,
+    device: string,
+    active: bool,
+    volume: float,
+    has-volume: bool,
+    muted: bool,
+    /// Lane it always goes to, or -1.
+    remembered: int,
+    rule-id: string,
+    own-device: string,
+    conflict: string,
+    split: bool,
+    detail: string,
+}
+
+export struct ListenItem {
+    key: string,
+    name: string,
+    letter: string,
+    icon: image,
+    has-icon: bool,
+    active: bool,
+    current: int,
+    listening: string,
+    explanation: string,
+    warning: string,
+    remembered: string,
+    rule-id: string,
+    own-device: string,
+    suggestion: int,
+    suggestion-text: string,
+    detail: string,
+}
+
+export struct FindingItem {
+    /// 0 ok, 1 information, 2 warning, 3 error.
+    level: int,
+    title: string,
+    fix: string,
+    /// "profile" when a button can fix it, else empty.
+    action: string,
+}
+
+export struct RuleItem {
+    id: string,
+    app: string,
+    target: string,
+    listening: bool,
+    problem: string,
+}
+
+export struct CombinedItem {
+    slug: string,
+    name: string,
+    summary: string,
+    /// 0 not installed, 1 waits for a restart, 2 running, 3 removal waits, 4 made by the user.
+    status: int,
+    status-text: string,
+    path: string,
+}
+
+export struct PresetItem {
+    id: string,
+    name: string,
+    description: string,
+}
+
+export struct PreviewItem {
+    app: string,
+    kind: string,
+    lane: int,
+    already: bool,
+}
+
+export struct PickItem {
+    label: string,
+    detail: string,
+    colour: color,
+    has-colour: bool,
+    checked: bool,
+}
+
+export global ComputerPage {
+    /// 0 looking, 1 ready, 2 tools missing, 3 PipeWire does not answer.
+    in property <int> phase;
+    in property <bool> demo;
+    in property <bool> has-console;
+    /// Applications can be sent to the console's channels.
+    in property <bool> routing;
+    in property <[Lane]> lanes;
+    in property <[AppItem]> apps;
+    in property <string> default-output;
+
+    in property <[ListenItem]> listeners;
+    in property <[string]> source-names;
+    in property <[string]> source-details;
+    in property <[CombinedItem]> combined;
+    in property <string> config-dir;
+
+    in property <[FindingItem]> findings;
+    /// Worst level among the findings, and the title of the first one at that level.
+    in property <int> worst;
+    in property <string> banner;
+    in property <[RuleItem]> rules;
+    in property <[PresetItem]> presets;
+    in property <string> console-mode;
+    in property <string> console-profile;
+    in property <string> default-input;
+    in property <string> noise-plugin;
+
+    in-out property <int> tab;
+
+    in-out property <bool> presets-open;
+    in-out property <bool> preview-open;
+    in property <string> preview-id;
+    in property <string> preview-name;
+    in property <string> preview-text;
+    in property <[PreviewItem]> preview-rows;
+    in property <string> preview-skipped;
+
+    in-out property <bool> form-open;
+    /// 0 choosing, 1 written.
+    in-out property <int> form-stage;
+    in property <[PickItem]> mic-picks;
+    in property <bool> pads-available;
+    in property <string> pads-note;
+    in property <bool> pads-on;
+    in property <bool> noise-available;
+    in property <string> noise-note;
+    in property <bool> noise-on;
+    in property <bool> checking;
+    in property <string> check-name;
+    in property <string> check-summary;
+    in property <[string]> check-blockers;
+    in property <[string]> check-warnings;
+    in property <string> check-equivalent;
+    in property <bool> check-installable;
+    in property <string> check-path;
+    in property <string> check-contents;
+    in property <string> check-usage;
+    in property <bool> check-replaces;
+    in property <string> installed-name;
+    in property <string> installed-path;
+    in property <string> restart-command;
+
+    in-out property <bool> confirm-profile;
+    in-out property <bool> confirm-install;
+    in-out property <bool> confirm-anyway;
+    in-out property <string> confirm-remove;
+    in-out property <string> confirm-remove-name;
+
+    callback move-app(string, int);
+    callback remember(string, int);
+    callback forget-rule(string);
+    callback set-volume(string, float);
+    callback set-mute(string, bool);
+    callback listen(string, int);
+    callback remember-listen(string, int);
+    callback switch-profile();
+    callback preview-preset(string);
+    callback apply-preset(string);
+    callback open-form();
+    callback mic-toggled(int, bool);
+    callback pads-toggled(bool);
+    callback noise-toggled(bool);
+    callback install(bool);
+    callback uninstall(string);
+}

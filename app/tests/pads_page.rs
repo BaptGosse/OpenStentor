@@ -156,17 +156,18 @@ fn banks_follow_and_drive_the_console() {
 #[test]
 fn a_sound_pad_is_played_and_edited() {
     let (ui, backend) = setup();
-    click(&ui, "Stop pad 1");
+    click(&ui, "Pad 1");
     assert_eq!(
         sent(&backend),
         vec![
             prop(&[0, 0], "padButtonPressed", Value::Bool(true)),
             prop(&[0, 0], "padButtonPressed", Value::Bool(false)),
-        ]
+        ],
+        "pressing a pad plays it and selects it"
     );
-    click(&ui, "Pad 1");
+    assert_eq!(ui.global::<PadsPage>().get_selected_slot(), 0);
     let pad = [2, 0];
-    click(&ui, "Colour 3");
+    click(&ui, "Amber");
     click(&ui, "Toggle");
     click(&ui, "Loop");
     click(&ui, "Replay");
@@ -203,18 +204,12 @@ fn a_sound_pad_is_played_and_edited() {
 }
 
 #[test]
-fn creating_and_clearing_ask_first() {
+fn an_empty_pad_becomes_a_typed_pad_at_once_and_a_typed_one_asks_first() {
     let (ui, backend) = setup();
     let page = ui.global::<PadsPage>();
     click(&ui, "Pad 3");
-    click(&ui, "Create Sound pad");
-    assert_eq!(page.get_confirm(), PadConfirm::Create);
-    click(&ui, "Cancel");
-    assert_eq!(page.get_confirm(), PadConfirm::None);
-    assert!(sent(&backend).is_empty());
-
-    click(&ui, "Create Sound pad");
-    click(&ui, "Create pad");
+    assert!(sent(&backend).is_empty(), "an empty pad is not played");
+    click(&ui, "Sound pad");
     let writes = sent(&backend);
     assert_eq!(writes[0], Change::ChildAdded { path: vec![2], index: 2, node: Node::new("PAD") });
     assert!(writes.contains(&prop(&[2, 2], "padName", Value::String("Sound 3".into()))));
@@ -222,19 +217,53 @@ fn creating_and_clearing_ask_first() {
     let row = page.get_pads().row_data(2).expect("pad 2");
     assert!(row.present && row.kind == 1);
 
+    click(&ui, "Effects pad");
+    assert_eq!(page.get_confirm(), PadConfirm::ChangeType);
+    assert!(page.get_confirm_loss().contains("loses"), "{}", page.get_confirm_loss());
+    assert!(sent(&backend).is_empty());
+    click(&ui, "Keep type");
+    assert_eq!(page.get_confirm(), PadConfirm::None);
+    assert!(sent(&backend).is_empty());
+    click(&ui, "Effects pad");
+    click(&ui, "Change the type now");
+    assert_eq!(sent(&backend)[0], Change::ChildRemoved { path: vec![2], index: 2 });
+    assert_eq!(page.get_undo_label(), "Undo type change");
+    refresh(&ui, &backend);
+    assert_eq!(page.get_pads().row_data(2).expect("pad 2").kind, 2);
+    assert!(page.get_options().row_count() > 5, "an effects pad lists its settings");
+
     click(&ui, "Clear pad");
     assert_eq!(page.get_confirm(), PadConfirm::Clear);
+    click(&ui, "Keep pad");
+    assert_eq!(page.get_confirm(), PadConfirm::None);
     assert!(sent(&backend).is_empty());
-    click(&ui, "Clear pad 3 now");
-    assert_eq!(
-        sent(&backend),
-        vec![
-            Change::ChildRemoved { path: vec![2], index: 2 },
-            prop(&[4], "remountPadStorage", Value::Bool(true)),
-        ]
-    );
-    refresh(&ui, &backend);
-    assert!(!page.get_pads().row_data(2).expect("pad 2").present);
+}
+
+#[test]
+fn the_keys_select_a_pad_and_enter_plays_it() {
+    let (ui, backend) = setup();
+    let page = ui.global::<PadsPage>();
+    click(&ui, "Pad 4");
+    assert!(sent(&backend).is_empty());
+    ui.window().dispatch_event(slint::platform::WindowEvent::KeyPressed { text: "3".into() });
+    ui.window().dispatch_event(slint::platform::WindowEvent::KeyReleased { text: "3".into() });
+    assert_eq!(page.get_selected_slot(), 2);
+    ui.window().dispatch_event(slint::platform::WindowEvent::KeyPressed { text: "1".into() });
+    ui.window().dispatch_event(slint::platform::WindowEvent::KeyReleased { text: "1".into() });
+    ui.window().dispatch_event(slint::platform::WindowEvent::KeyPressed { text: "\n".into() });
+    ui.window().dispatch_event(slint::platform::WindowEvent::KeyReleased { text: "\n".into() });
+    assert_eq!(page.get_selected_slot(), 0);
+    assert_eq!(sent(&backend).len(), 2, "Enter pressed and released pad 1");
+}
+
+#[test]
+fn bank_overviews_show_how_many_pads_each_bank_uses() {
+    let (ui, _backend) = setup();
+    let banks = ui.global::<PadsPage>().get_bank_overviews();
+    assert_eq!(banks.row_count(), 8);
+    assert_eq!(banks.row_data(0).expect("bank 1").used, 1);
+    assert_eq!(banks.row_data(1).expect("bank 2").used, 1);
+    assert_eq!(banks.row_data(2).expect("bank 3").used, 0);
 }
 
 #[test]

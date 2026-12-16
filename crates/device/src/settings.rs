@@ -460,6 +460,8 @@ pub struct Behaviour {
     pub presenter_software: Option<PresenterSoftware>,
     /// `usb1Connected`: the computer is connected on USB 1.
     pub usb1_connected: Option<bool>,
+    /// `systemDateTime24h`. Read only.
+    pub clock_24h: Option<bool>,
 }
 
 /// Firmware update progress, read only. Starting an update is not offered.
@@ -508,6 +510,158 @@ pub fn behaviour(tree: &Node) -> Behaviour {
         presenter_mode: int(sys, "presenterMode"),
         presenter_software: sys.and_then(|n| PresenterSoftware::read(n, "presenterSoftware")),
         usb1_connected: flag(sys, "usb1Connected"),
+        clock_24h: flag(sys, "systemDateTime24h"),
+    }
+}
+
+/// A text the user asked to see (a network name, an account). `Debug` never prints it.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Revealed(String);
+
+impl Revealed {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl fmt::Debug for Revealed {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Revealed(<hidden>)")
+    }
+}
+
+/// Name of the Wi-Fi network the console is set to join. Call only after the user asked, and
+/// never log the result. The password is never read.
+pub fn revealed_wifi_name(tree: &Node) -> Option<Revealed> {
+    text(node(tree, "NETWORK"), "wifiSSID").map(Revealed)
+}
+
+/// State of a call slot, from `sipSlotCallState`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CallState {
+    Idle,
+    Connecting,
+    Active,
+    Expiring,
+    Unknown,
+}
+
+impl CallState {
+    fn from_name(name: &str) -> CallState {
+        match name.trim().to_ascii_lowercase().as_str() {
+            "idle" | "" => CallState::Idle,
+            "connecting" => CallState::Connecting,
+            "active" => CallState::Active,
+            "expiring" => CallState::Expiring,
+            _ => CallState::Unknown,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            CallState::Idle => "Free",
+            CallState::Connecting => "Connecting",
+            CallState::Active => "In a call",
+            CallState::Expiring => "Call about to end",
+            CallState::Unknown => "Unknown state",
+        }
+    }
+
+    pub fn is_busy(self) -> bool {
+        matches!(self, CallState::Connecting | CallState::Active | CallState::Expiring)
+    }
+}
+
+/// Reads the state text of a slot: `Idle`, or a small JSON object with a `state` field.
+pub fn parse_call_state(raw: &str) -> CallState {
+    let raw = raw.trim();
+    if raw.starts_with('{') {
+        return serde_json::from_str::<serde_json::Value>(raw)
+            .ok()
+            .and_then(|v| v.get("state")?.as_str().map(CallState::from_name))
+            .unwrap_or(CallState::Unknown);
+    }
+    CallState::from_name(raw)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CallSlot {
+    pub index: usize,
+    pub state: CallState,
+}
+
+/// CallMe and SIP: states and the shape of the account, never its secrets.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Calls {
+    pub present: bool,
+    pub slots: Vec<CallSlot>,
+    /// `sipCallHostingEnabled`.
+    pub hosting: Option<bool>,
+    /// One entry per SIP registration the console lists.
+    pub registrations: Vec<bool>,
+    pub unit_name: Option<String>,
+    pub transport: Option<String>,
+    /// A SIP account is filled in (its name and domain are behind [`revealed_account`]).
+    pub has_account: bool,
+    /// `sipRemainingCalltime`, unit unknown.
+    pub remaining_call_time: Option<i64>,
+    /// `buildCallMeVersion`.
+    pub callme_version: Option<String>,
+}
+
+fn collect<'a>(n: &'a Node, name: &str, out: &mut Vec<&'a Node>) {
+    if n.name == name {
+        out.push(n);
+    }
+    for c in &n.children {
+        collect(c, name, out);
+    }
+}
+
+pub fn calls(tree: &Node) -> Calls {
+    let mut slot_nodes = Vec::new();
+    collect(tree, "SIPCALLSLOTS", &mut slot_nodes);
+    let mut registration_nodes = Vec::new();
+    collect(tree, "SIPREGISTRATION", &mut registration_nodes);
+    let calling = node(tree, "SIPCALLING");
+    let advanced = node(tree, "SIPADVANCED");
+    Calls {
+        present: !slot_nodes.is_empty() || calling.is_some() || advanced.is_some(),
+        slots: slot_nodes
+            .iter()
+            .enumerate()
+            .map(|(index, n)| CallSlot {
+                index,
+                state: n
+                    .prop("sipSlotCallState")
+                    .and_then(Value::as_str)
+                    .map_or(CallState::Idle, parse_call_state),
+            })
+            .collect(),
+        hosting: flag(calling, "sipCallHostingEnabled"),
+        registrations: registration_nodes
+            .iter()
+            .map(|n| flag(Some(n), "sipRegistrationIsRegistered").unwrap_or(false))
+            .collect(),
+        unit_name: text(advanced, "sipUnitName"),
+        transport: text(advanced, "sipAccountTransport"),
+        has_account: filled(advanced, "sipAccountUsername") || filled(advanced, "sipAccountDomain"),
+        remaining_call_time: int(calling, "sipRemainingCalltime"),
+        callme_version: text(node(tree, "BUILD"), "buildCallMeVersion"),
+    }
+}
+
+/// The SIP account name and domain. Call only after the user asked, and never log the result.
+/// The passwords are never read.
+pub fn revealed_account(tree: &Node) -> Option<Revealed> {
+    let advanced = node(tree, "SIPADVANCED");
+    let user = text(advanced, "sipAccountUsername");
+    let domain = text(advanced, "sipAccountDomain");
+    match (user, domain) {
+        (Some(u), Some(d)) => Some(Revealed(format!("{u}@{d}"))),
+        (Some(u), None) => Some(Revealed(u)),
+        (None, Some(d)) => Some(Revealed(d)),
+        (None, None) => None,
     }
 }
 
@@ -641,6 +795,10 @@ mod tests {
             n.set(k, v.clone());
         }
         n
+    }
+
+    fn text_value(v: &str) -> Value {
+        Value::String(v.into())
     }
 
     fn tree() -> Node {
@@ -812,6 +970,51 @@ mod tests {
             auto_brightness_write(&t, true),
             Some(Change::PropertyChanged { value: Value::Int(1), .. })
         ));
+    }
+
+    #[test]
+    fn calls_show_states_and_never_secrets() {
+        let mut t = tree();
+        t.children.push(with("SIPCALLSLOTS", &[("sipSlotCallState", text_value("Idle"))]));
+        t.children.push(with(
+            "SIPCALLSLOTS",
+            &[("sipSlotCallState", text_value(r#"{"state":"Active","reason":"x"}"#))],
+        ));
+        t.children.push(with("SIPCALLING", &[("sipCallHostingEnabled", Value::Bool(true))]));
+        t.children.push(with("SIPREGISTRATION", &[("sipRegistrationIsRegistered", Value::Bool(true))]));
+        t.children.push(with(
+            "SIPADVANCED",
+            &[
+                ("sipAccountUsername", text_value("someone")),
+                ("sipAccountDomain", text_value("sip.example.invalid")),
+                ("sipAccountPassword", text_value("not-a-real-password")),
+                ("sipUnitName", text_value("Studio")),
+            ],
+        ));
+        let c = calls(&t);
+        assert_eq!(c.slots.len(), 2);
+        assert_eq!(c.slots[0].state, CallState::Idle);
+        assert_eq!(c.slots[1].state, CallState::Active);
+        assert!(c.slots[1].state.is_busy());
+        assert_eq!(c.hosting, Some(true));
+        assert_eq!(c.registrations, vec![true]);
+        assert!(c.has_account);
+        let shown = format!("{c:?} {:?}", revealed_account(&t));
+        for secret in ["someone", "sip.example.invalid", "not-a-real-password"] {
+            assert!(!shown.contains(secret), "{secret} leaked");
+        }
+        assert_eq!(revealed_account(&t).expect("account").as_str(), "someone@sip.example.invalid");
+        assert_eq!(parse_call_state("{broken"), CallState::Unknown);
+        assert_eq!(parse_call_state("Idle"), CallState::Idle);
+        assert!(!calls(&Node::new("Rodecaster")).present);
+    }
+
+    #[test]
+    fn the_wifi_name_is_revealed_only_on_request() {
+        let t = tree();
+        assert_eq!(revealed_wifi_name(&t).expect("name").as_str(), "home");
+        assert!(!format!("{:?}", revealed_wifi_name(&t)).contains("home"));
+        assert_eq!(revealed_wifi_name(&Node::new("Rodecaster")), None);
     }
 
     #[test]

@@ -2,6 +2,25 @@ use std::env;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+static DEMO: AtomicBool = AtomicBool::new(false);
+
+/// Makes every folder of the application a `demo` subfolder of its usual place, so that a
+/// demonstration never reads or changes real shows, backups or settings.
+pub fn set_demo(on: bool) {
+    DEMO.store(on, Ordering::Relaxed);
+}
+
+pub fn is_demo() -> bool {
+    DEMO.load(Ordering::Relaxed)
+}
+
+/// The application folder inside `base`, and its `demo` subfolder in demo mode.
+pub fn scoped(base: PathBuf, demo: bool) -> PathBuf {
+    let dir = base.join("opencaster");
+    if demo { dir.join("demo") } else { dir }
+}
 
 fn home() -> PathBuf {
     env::var_os("HOME").map(PathBuf::from).unwrap_or_else(env::temp_dir)
@@ -19,7 +38,7 @@ pub fn data_dir() -> PathBuf {
             .filter(|p| p.is_absolute())
             .unwrap_or_else(|| home().join(".local/share"))
     };
-    base.join("opencaster")
+    scoped(base, is_demo())
 }
 
 /// Per-user cache folder: `$XDG_CACHE_HOME/opencaster` on Linux, the platform equivalent elsewhere.
@@ -34,7 +53,7 @@ pub fn cache_dir() -> PathBuf {
             .filter(|p| p.is_absolute())
             .unwrap_or_else(|| home().join(".cache"))
     };
-    base.join("opencaster")
+    scoped(base, is_demo())
 }
 
 /// Per-user settings folder: `$XDG_CONFIG_HOME/opencaster` on Linux, the platform equivalent elsewhere.
@@ -49,7 +68,7 @@ pub fn config_dir() -> PathBuf {
             .filter(|p| p.is_absolute())
             .unwrap_or_else(|| home().join(".config"))
     };
-    base.join("opencaster")
+    scoped(base, is_demo())
 }
 
 /// Per-user state folder (what to remember between runs, not user data): `$XDG_STATE_HOME/opencaster`
@@ -65,7 +84,7 @@ pub fn state_dir() -> PathBuf {
             .filter(|p| p.is_absolute())
             .unwrap_or_else(|| home().join(".local/state"))
     };
-    base.join("opencaster")
+    scoped(base, is_demo())
 }
 
 /// Where shows are saved. `OPENCASTER_SHOWS_DIR` overrides it.
@@ -84,4 +103,16 @@ pub fn open_folder(dir: &Path) -> io::Result<()> {
         "xdg-open"
     };
     Command::new(opener).arg(dir).spawn().map(|_| ())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn demo_folders_are_apart_from_the_real_ones() {
+        let base = PathBuf::from("/x/.local/share");
+        assert_eq!(scoped(base.clone(), false), PathBuf::from("/x/.local/share/opencaster"));
+        assert_eq!(scoped(base, true), PathBuf::from("/x/.local/share/opencaster/demo"));
+    }
 }

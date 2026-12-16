@@ -119,8 +119,7 @@ fn the_table_lists_the_recordings() {
     assert!(!volumes.row_data(1).expect("usb").present);
     assert_eq!(page.get_destination(), "SD card");
     assert_eq!(page.get_remaining(), "92 h 42 min left");
-    assert!(shows_text(&ui, "Recording destination"));
-    assert!(shows_text(&ui, "No card"));
+    assert!(shows_text(&ui, "SD card"));
 }
 
 #[test]
@@ -183,9 +182,8 @@ fn without_a_card_nothing_can_be_recorded() {
     assert_eq!(page.get_recordings().row_count(), 0);
     assert_eq!(page.get_totals(), "0 recordings, 00:00");
     assert!(!page.get_volumes().row_data(0).expect("sd").present);
-    assert!(shows_text(&ui, "No card"));
     assert!(shows_text(&ui, "No storage to record to"));
-    assert!(shows_text(&ui, "No recording on the console."));
+    assert!(shows_text(&ui, "No recording on the card"));
     assert!(!enabled(&ui, "Start recording"));
     control(&ui, "Start recording").invoke_accessible_default_action();
     assert!(queued.borrow().is_empty());
@@ -232,4 +230,60 @@ fn recordings_play_and_stop_on_the_console() {
     let row = page.get_recordings().row_data(0).expect("row");
     assert!(!row.playing && !row.paused);
     assert_eq!(recordings::player(backend.borrow().tree().expect("tree")).path, None);
+}
+
+fn files_env(dir: &std::path::Path) -> opencaster_app::pages::files::Env {
+    use opencaster_app::pages::files::Env;
+    Env {
+        settings_path: dir.join("recordings.json"),
+        sender: std::sync::Arc::new(|_| {}),
+        default_folder: dir.join("copies"),
+        picker: None,
+        player: None,
+        ffmpeg: None,
+        tz: TimeZone::UTC,
+        captures: std::sync::Arc::new(|| Vec::new()),
+        sources: std::sync::Arc::new(|_| Err(std::io::Error::other("no audio in tests"))),
+        background: false,
+    }
+}
+
+#[test]
+fn copying_needs_a_tick_and_deleting_is_explained_not_offered() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let (ui, backend) = connected();
+    opencaster_app::pages::files::wire(&ui, files_env(dir.path()));
+    refresh(&ui, &backend);
+    let page = ui.global::<RecordingsPage>();
+    assert!(!enabled(&ui, "Copy the selected recordings to this computer"));
+    assert!(!enabled(&ui, "Delete recordings, unavailable"));
+    page.invoke_toggle_selected(0);
+    page.invoke_toggle_selected(2);
+    assert_eq!(page.get_selected_count(), 2);
+    assert!(enabled(&ui, "Copy the selected recordings to this computer"));
+    page.invoke_select_all(true);
+    assert_eq!(page.get_selected_count(), 3);
+    page.invoke_open_copy();
+    assert!(page.get_copy_open());
+    assert_eq!(page.get_copy_rows().row_count(), 3);
+    assert!(page.get_copy_can_start());
+    assert!(page.get_copy_rows().row_data(0).expect("row").target.starts_with("2026-10-27"));
+    assert!(page.get_folder().ends_with("copies"));
+}
+
+#[test]
+fn nothing_is_heard_while_recording_is_warned_after_ten_seconds() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let (ui, backend) = connected();
+    opencaster_app::pages::files::wire(&ui, files_env(dir.path()));
+    control(&ui, "Start recording").invoke_accessible_default_action();
+    refresh(&ui, &backend);
+    let now = std::time::Instant::now();
+    opencaster_app::pages::files::meters(&ui, -80.0, now);
+    opencaster_app::pages::files::meters(&ui, -80.0, now + Duration::from_secs(12));
+    let page = ui.global::<RecordingsPage>();
+    let texts: Vec<String> = page.get_warnings().iter().map(|w| w.text.to_string()).collect();
+    assert!(texts.iter().any(|t| t.contains("Nothing is heard")), "{texts:?}");
+    opencaster_app::pages::files::meters(&ui, -20.0, now + Duration::from_secs(13));
+    assert!(page.get_warnings().iter().all(|w| !w.text.contains("Nothing is heard")));
 }

@@ -26,18 +26,37 @@ Examples:
 When the application is running, commands go through it; otherwise they open the console
 themselves. See docs/automation.md for the full interface.";
 
+/// The simulated console `--demo` shows.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
+pub enum DemoModel {
+    /// RØDECaster Pro II (the default).
+    #[default]
+    #[value(name = "pro-ii")]
+    ProII,
+    /// RØDECaster Duo.
+    Duo,
+}
+
 #[derive(Parser, Debug)]
 #[command(
     name = "opencaster",
     version,
     propagate_version = true,
+    subcommand_precedence_over_arg = true,
     about = "Unofficial companion for RØDECaster Pro II consoles",
     after_help = EXAMPLES
 )]
 pub struct Cli {
-    /// Use a simulated console instead of a real one
-    #[arg(long, global = true)]
-    pub demo: bool,
+    /// Use a simulated console instead of a real one: `--demo` or `--demo pro-ii`, `--demo duo`
+    #[arg(
+        long,
+        global = true,
+        value_enum,
+        value_name = "MODEL",
+        num_args = 0..=1,
+        default_missing_value = "pro-ii"
+    )]
+    pub demo: Option<DemoModel>,
     /// Print results as JSON
     #[arg(long, global = true)]
     pub json: bool,
@@ -56,6 +75,15 @@ pub struct Cli {
     /// Light the lamps of the demo console, for screenshots
     #[arg(long, hide = true, requires = "demo")]
     pub busy: bool,
+    /// Settings page state for screenshots: section=N, search=TEXT, editor, report
+    #[arg(long, hide = true, value_name = "NAME")]
+    pub state: Vec<String>,
+    /// What the demo computer shows on the Computer page: normal, basic, profile, absent or tools
+    #[arg(long, hide = true, requires = "demo", value_name = "NAME")]
+    pub computer_state: Option<String>,
+    /// Bring the Shows page of the demo console to a state, for screenshots
+    #[arg(long, hide = true, requires = "demo")]
+    pub shows_state: Option<String>,
     #[command(subcommand)]
     pub command: Option<Cmd>,
 }
@@ -70,6 +98,7 @@ pub enum Page {
     Mixes,
     Settings,
     Recordings,
+    Computer,
     /// Every component in every state, for screenshots
     #[value(hide = true)]
     Gallery,
@@ -86,6 +115,7 @@ impl Page {
             Page::Mixes => 5,
             Page::Settings => 6,
             Page::Recordings => 7,
+            Page::Computer => 8,
             Page::Gallery => 100,
         }
     }
@@ -300,7 +330,11 @@ pub enum RawAction {
     Watch,
     /// Ask the console for its whole state again on the open connection, and compare it with the
     /// state already known. Nothing is changed
-    Resync,
+    Resync {
+        /// Ask this many times, then listen for 10 seconds and count the changes received twice
+        #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u32).range(1..=100))]
+        repeat: u32,
+    },
 }
 
 #[derive(Args, Debug)]
@@ -354,14 +388,17 @@ pub enum Task {
     Realign,
     Watch(SubscribeParams),
     RawWatch,
-    RawResync,
+    RawResync {
+        repeat: u32,
+    },
     MidiDevices,
     MidiMonitor,
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Run {
-    pub demo: bool,
+    /// The simulated console to use, or `None` for the real one.
+    pub demo: Option<DemoModel>,
     pub json: bool,
     pub task: Task,
 }
@@ -503,7 +540,7 @@ fn task(command: Cmd) -> Result<Option<Task>, clap::Error> {
                 allow_unsafe,
             }),
             RawAction::Watch => Ok(Some(Task::RawWatch)),
-            RawAction::Resync => Ok(Some(Task::RawResync)),
+            RawAction::Resync { repeat } => Ok(Some(Task::RawResync { repeat })),
         },
         Cmd::Midi(MidiArgs { action }) => match action {
             MidiAction::Devices => Ok(Some(Task::MidiDevices)),
@@ -517,17 +554,49 @@ fn task(command: Cmd) -> Result<Option<Task>, clap::Error> {
     }
 }
 
+/// Joins `--page NAME` into `--page=NAME`: a page that is also a command (`channels`, `pads`,
+/// `recordings`) would otherwise be read as that command.
+fn join_page_values<'a>(args: impl Iterator<Item = &'a str>) -> Vec<String> {
+    let mut joined = Vec::new();
+    let mut args = args.peekable();
+    while let Some(arg) = args.next() {
+        match args.next_if(|next| arg == "--page" && !next.starts_with('-')) {
+            Some(value) => joined.push(format!("--page={value}")),
+            None => joined.push(arg.to_string()),
+        }
+    }
+    joined
+}
+
 pub fn parse<S: AsRef<str>>(args: &[S]) -> Result<Action, clap::Error> {
-    let cli = Cli::try_parse_from(std::iter::once("opencaster").chain(args.iter().map(AsRef::as_ref)))?;
-    let Cli { demo, json, page, screenshot, size, advanced, busy, command } = cli;
+    let cli = Cli::try_parse_from(join_page_values(
+        std::iter::once("opencaster").chain(args.iter().map(AsRef::as_ref)),
+    ))?;
+    let Cli {
+        demo,
+        json,
+        page,
+        screenshot,
+        size,
+        advanced,
+        busy,
+        state,
+        computer_state,
+        shows_state,
+        command,
+    } = cli;
     let Some(command) = command else {
         return Ok(Action::Gui(gui::Options {
-            demo,
+            demo: demo.is_some(),
+            demo_model: demo.unwrap_or_default(),
             page: page.map_or(0, Page::index),
             screenshot,
             size,
             advanced,
             busy,
+            state,
+            computer_state,
+            shows_state,
         }));
     };
     if page.is_some() || screenshot.is_some() {
@@ -565,6 +634,19 @@ mod tests {
             Action::Gui(gui::Options { demo: true, page: 1, ..Default::default() })
         );
         assert_eq!(
+            parse(&["--demo", "duo", "--page", "shows"]).expect("parse"),
+            Action::Gui(gui::Options {
+                demo: true,
+                demo_model: DemoModel::Duo,
+                page: 1,
+                ..Default::default()
+            })
+        );
+        assert_eq!(
+            parse(&["--page", "channels", "--size", "1280x800"]).expect("parse"),
+            Action::Gui(gui::Options { page: 3, size: Some((1280, 800)), ..Default::default() })
+        );
+        assert_eq!(
             parse(&["--page", "recordings", "--screenshot", "/tmp/x.png"]).expect("parse"),
             Action::Gui(gui::Options {
                 page: 7,
@@ -582,8 +664,17 @@ mod tests {
         );
         assert_eq!(
             run(&["info", "--demo"]),
-            Run { demo: true, json: false, task: Task::Call(Command::State) }
+            Run { demo: Some(DemoModel::ProII), json: false, task: Task::Call(Command::State) }
         );
+        assert_eq!(
+            run(&["info", "--demo", "duo"]),
+            Run { demo: Some(DemoModel::Duo), json: false, task: Task::Call(Command::State) }
+        );
+        assert_eq!(run(&["--demo", "duo", "info"]).demo, Some(DemoModel::Duo));
+        assert_eq!(run(&["--demo", "info"]).demo, Some(DemoModel::ProII), "a command is never a model");
+        assert_eq!(run(&["--demo", "pro-ii", "pads"]).demo, Some(DemoModel::ProII));
+        assert_eq!(run(&["pads"]).demo, None);
+        assert!(parse(&["--demo", "nope", "info"]).is_err());
         assert_eq!(run(&["recordings"]).task, Task::Call(Command::Recordings));
         assert_eq!(run(&["pads"]).task, Task::Call(Command::Pads));
         assert_eq!(run(&["realign", "--demo"]).task, Task::Realign);

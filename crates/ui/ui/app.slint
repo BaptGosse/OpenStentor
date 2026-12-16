@@ -1,5 +1,5 @@
 import { Theme, Ui, Pages, Connection, Selection, Banner, Button, ButtonKind, IconButton, Icons, ToastKind } from "components.slint";
-import { Status, Strip, Pad, ShowEntry, ConnectionStep, ConsoleChoice } from "state.slint";
+import { Status, Strip, Pad, ConnectionStep, ConsoleChoice, StorageQuestion } from "state.slint";
 import { Navigation } from "shell/navigation.slint";
 import { Bridge } from "shell/bridge.slint";
 import { Toasts } from "shell/toasts.slint";
@@ -8,14 +8,16 @@ import { ConsolePage } from "pages/console.slint";
 import { ChannelsPage, ChannelsView } from "pages/channels.slint";
 import { PadsPage, PadsView } from "pages/pads.slint";
 import { MixesPage, MixesView } from "pages/mixes.slint";
-import { SettingsPage, SettingsView } from "pages/settings.slint";
+import { SettingsPage, PrefsPage, SettingsView } from "pages/settings.slint";
 import { RecordingsPage, RecordingsView } from "pages/recordings.slint";
-import { ShowsPage, ShowRestore } from "pages/shows.slint";
+import { ShowsView, ShowsPage, ShowRestore, ShowEntry, ShowKind, RestoreItem, RestoreCategory, RestoreRisk, RestoreSkipped, RestoreStage, RestoreStageState, ShowPictureStrip, ShowPicturePad } from "pages/shows.slint";
+import { ComputerView, ComputerPage } from "pages/computer.slint";
 import { AboutPage } from "pages/about.slint";
 import { GalleryPage } from "pages/gallery.slint";
 
-export { Theme, Ui, Pages, Connection, ConnectionStep, ConsoleChoice, Status, Strip, Pad, ShowEntry, ToastKind, Selection }
-export { ChannelsPage, PadsPage, MixesPage, SettingsPage, RecordingsPage, ShowRestore }
+export { Theme, Ui, Pages, Connection, ConnectionStep, ConsoleChoice, Status, Strip, Pad, ToastKind, Selection }
+export { ChannelsPage, PadsPage, MixesPage, SettingsPage, PrefsPage, RecordingsPage, StorageQuestion, ComputerPage }
+export { ShowsPage, ShowRestore, ShowEntry, ShowKind, RestoreItem, RestoreCategory, RestoreRisk, RestoreSkipped, RestoreStage, RestoreStageState, ShowPictureStrip, ShowPicturePad }
 
 /// The window: navigation, banner, meter bridge, then the current page.
 export component AppWindow inherits Window {
@@ -44,15 +46,11 @@ export component AppWindow inherits Window {
     in property <bool> recording: false;
     /// The software may set the level of physical channels.
     in property <bool> physical-level: false;
-    in property <[ShowEntry]> shows;
     in property <string> kernel-parameter;
     in property <string> kernel-command;
     in property <string> version;
     in-out property <string> message;
     in-out property <int> page <=> Ui.page;
-    in-out property <bool> include-credentials: false;
-    callback save-show(bool);
-    callback open-shows-folder();
     callback level-changed(int, float);
     callback mute-toggled(int);
     callback listen-toggled(int);
@@ -126,7 +124,7 @@ export component AppWindow inherits Window {
                         }
                     }
                 }
-                if !Ui.live && (Ui.page != Pages.console || Ui.status == Status.resyncing) && Ui.page != Pages.about && Ui.page != Pages.gallery: Banner {
+                if !Ui.live && (Ui.page != Pages.console || Ui.status == Status.resyncing) && Ui.page != Pages.about && Ui.page != Pages.gallery && Ui.page != Pages.computer: Banner {
                     kind: Ui.status == Status.searching || Ui.status == Status.connecting || Ui.status == Status.resyncing || Ui.status == Status.choice-needed ? ToastKind.warning : ToastKind.error;
                     text: Ui.status == Status.resyncing ? (Connection.reason != "" ? Connection.reason + " " + @tr("Reading it again, the controls are paused.") : @tr("Reading the console again, the controls are paused."))
                         : Ui.status == Status.connecting ? @tr("Reading the console…")
@@ -145,6 +143,45 @@ export component AppWindow inherits Window {
                             text: Ui.status == Status.choice-needed ? @tr("Choose") : @tr("What to do");
                             clicked => {
                                 Ui.page = Pages.console;
+                            }
+                        }
+                    }
+                }
+                if StorageQuestion.asked: Banner {
+                    kind: ToastKind.warning;
+                    text: StorageQuestion.text;
+                    VerticalLayout {
+                        alignment: center;
+                        HorizontalLayout {
+                            spacing: Theme.s2;
+                            if StorageQuestion.in-use: Button {
+                                small: true;
+                                kind: ButtonKind.quiet;
+                                text: @tr("Give it back although it is in use");
+                                clicked => {
+                                    StorageQuestion.give-back(true);
+                                }
+                            }
+                            Button {
+                                small: true;
+                                text: @tr("Give it back to the console");
+                                clicked => {
+                                    StorageQuestion.give-back(false);
+                                }
+                            }
+                        }
+                    }
+                }
+                if ShowRestore.pending && Ui.page != Pages.shows: Banner {
+                    text: ShowRestore.undoing ? @tr("A restore is being undone. You can still mute channels; everything else waits.") : @tr("A show is being restored. You can still mute channels; everything else waits.");
+                    VerticalLayout {
+                        alignment: center;
+                        Button {
+                            small: true;
+                            text: @tr("Show");
+                            label: @tr("Show the restore");
+                            clicked => {
+                                Ui.page = Pages.shows;
                             }
                         }
                     }
@@ -200,18 +237,8 @@ export component AppWindow inherits Window {
                         root.record-pressed();
                     }
                 }
-                if Ui.page == Pages.shows: ShowsPage {
+                if Ui.page == Pages.shows: ShowsView {
                     vertical-stretch: 1;
-                    shows: root.shows;
-                    can-save: Ui.live;
-                    message: root.message;
-                    include-credentials <=> root.include-credentials;
-                    save-show(include) => {
-                        root.save-show(include);
-                    }
-                    open-folder => {
-                        root.open-shows-folder();
-                    }
                 }
                 if Ui.page == Pages.channels: ChannelsView {
                     vertical-stretch: 1;
@@ -226,6 +253,9 @@ export component AppWindow inherits Window {
                     vertical-stretch: 1;
                 }
                 if Ui.page == Pages.recordings: RecordingsView {
+                    vertical-stretch: 1;
+                }
+                if Ui.page == Pages.computer: ComputerView {
                     vertical-stretch: 1;
                 }
                 if Ui.page == Pages.about: AboutPage {

@@ -13,11 +13,13 @@ use std::time::Duration;
 use opencaster_device::audio::{self, OVERVIEW_COLUMNS, Waveform};
 use opencaster_device::audio_cache;
 use opencaster_device::pads::{self, Envelope};
-use opencaster_device::transfer::{self, Speed};
+use opencaster_device::transfer::{self, Loudness, RenderSettings, Speed};
 use opencaster_protocol::Change;
 use slint::{ComponentHandle, SharedString};
 
-use crate::pages::pads::Sender;
+use crate::pages::pads::session::{self, Kind, Running};
+use crate::pages::pads::{Sender, moves};
+use crate::transfers::{BatchRequest, Item, SendItem};
 use crate::worker::Command as WorkerCommand;
 use crate::{AppWindow, PadsPage};
 
@@ -142,18 +144,74 @@ pub fn speed_text(factor: f64) -> String {
 /// SVG path of the waveform: the highest samples left to right, then the lowest back, through
 /// the middle of each column, in a box of one unit per column and 200 units high (100 is silence).
 pub fn path_commands(w: &Waveform) -> String {
-    let mut out = String::with_capacity(w.columns.len() * 24);
+    peaks_path(&w.columns)
+}
+
+/// [`path_commands`] for any list of peaks.
+pub fn peaks_path(columns: &[(f32, f32)]) -> String {
+    let mut out = String::with_capacity(columns.len() * 24);
     let y = |v: f32| 100.0 - f64::from(v.clamp(-1.0, 1.0)) * 100.0;
-    for (i, (_, hi)) in w.columns.iter().enumerate() {
+    for (i, (_, hi)) in columns.iter().enumerate() {
         let _ = write!(out, "{}{}.5 {:.1} ", if i == 0 { "M" } else { "L" }, i, y(hi.max(0.01)));
     }
-    for (i, (lo, _)) in w.columns.iter().enumerate().rev() {
+    for (i, (lo, _)) in columns.iter().enumerate().rev() {
         let _ = write!(out, "L{}.5 {:.1} ", i, y(lo.min(-0.01)));
     }
     if !out.is_empty() {
         out.push('Z');
     }
     out
+}
+
+/// Loudest sample of a column, from 0 to 1.
+fn level(column: (f32, f32)) -> f32 {
+    column.0.abs().max(column.1.abs())
+}
+
+/// Where the sound begins and ends, as fractions of the file: the first and the last column that
+/// rise above a floor of 3 % of the loudest one (never under -40 dBFS). `None` for silence.
+pub fn silence_bounds(columns: &[(f32, f32)]) -> Option<(f64, f64)> {
+    let peak = columns.iter().copied().map(level).fold(0.0_f32, f32::max);
+    if columns.is_empty() || peak < 0.01 {
+        return None;
+    }
+    let floor = (peak * 0.03).max(0.01);
+    let first = columns.iter().position(|c| level(*c) > floor)?;
+    let last = columns.iter().rposition(|c| level(*c) > floor)?;
+    let n = columns.len() as f64;
+    Some((first as f64 / n, (last as f64 + 1.0) / n))
+}
+
+/// The quietest column within 2 % of `value`, as a fraction: where a marker snaps.
+pub fn quiet_near(columns: &[(f32, f32)], value: f64) -> f64 {
+    if columns.is_empty() || !value.is_finite() {
+        return value;
+    }
+    let n = columns.len() as f64;
+    let centre = (value.clamp(0.0, 1.0) * n) as usize;
+    let reach = ((n * 0.02).ceil() as usize).max(1);
+    let (from, to) = (centre.saturating_sub(reach), (centre + reach).min(columns.len() - 1));
+    let best = (from..=to)
+        .min_by(|a, b| {
+            let (la, lb) = (level(columns[*a]), level(columns[*b]));
+            la.total_cmp(&lb).then_with(|| a.abs_diff(centre).cmp(&b.abs_diff(centre)))
+        })
+        .unwrap_or(centre);
+    (best as f64 + 0.5) / n
+}
+
+thread_local! {
+    static PEAKS: RefCell<Vec<(f32, f32)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Start and stop that cut the silence of the waveform shown, if one is.
+pub fn silence_range() -> Option<(f64, f64)> {
+    PEAKS.with_borrow(|p| silence_bounds(p))
+}
+
+/// `value` moved to the quietest place close to it in the waveform shown.
+pub fn snap_to_quiet(value: f64) -> f64 {
+    PEAKS.with_borrow(|p| quiet_near(p, value))
 }
 
 /// The command that plays `file` on this computer.
@@ -238,18 +296,25 @@ fn lock(player: &SharedPlayer) -> MutexGuard<'_, Player> {
 
 /// Writes the part of `audio` between the envelope points, with its fades, played at `speed`,
 /// to [`PREVIEW_FILE`] in `dir`.
-pub fn prepare_preview(audio: &Path, e: Envelope, speed: Speed, dir: &Path) -> Result<PathBuf, String> {
+pub fn prepare_preview(
+    audio: &Path,
+    e: Envelope,
+    speed: Speed,
+    loudness: Option<Loudness>,
+    dir: &Path,
+) -> Result<PathBuf, String> {
     let failed = |e: &dyn std::fmt::Display| format!("Cannot prepare the preview: {e}");
     std::fs::create_dir_all(dir).map_err(|e| failed(&e))?;
     let file = dir.join(PREVIEW_FILE);
-    let cut = if speed.is_normal() { file.clone() } else { dir.join(PREVIEW_SOURCE_FILE) };
+    let process = !speed.is_normal() || loudness.is_some();
+    let cut = if process { dir.join(PREVIEW_SOURCE_FILE) } else { file.clone() };
     match audio::write_section(audio, points(ordered(e)), &cut) {
         Ok(0) => return Err("Start and stop are at the same place: nothing to play.".into()),
         Ok(_) => {}
         Err(e) => return Err(failed(&e)),
     }
-    if !speed.is_normal() {
-        transfer::render(&cut, &file, Some(speed)).map_err(|e| failed(&e))?;
+    if process {
+        transfer::render_with(&cut, &file, &RenderSettings { speed, loudness }).map_err(|e| failed(&e))?;
     }
     Ok(file)
 }
@@ -276,6 +341,7 @@ type Shared = Rc<RefCell<State>>;
 fn show_waveform(page: &PadsPage, result: Result<Waveform, String>) {
     match result {
         Ok(w) => {
+            PEAKS.set(w.columns.clone());
             page.set_wave_path(path_commands(&w).into());
             page.set_wave_columns(w.columns.len().max(1) as f32);
             page.set_wave_duration(w.duration() as f32);
@@ -283,6 +349,7 @@ fn show_waveform(page: &PadsPage, result: Result<Waveform, String>) {
             page.set_wave_state(WAVE_READY);
         }
         Err(e) => {
+            PEAKS.set(Vec::new());
             page.set_wave_path(SharedString::new());
             page.set_wave_duration(0.0);
             page.set_wave_detail(e.into());
@@ -308,12 +375,15 @@ fn inspect(ui: &AppWindow, state: &Shared, options: &Options, index: i32, file_p
     page.set_wave_detail(SharedString::new());
     page.set_wave_speed(1.0);
     page.set_wave_keep_pitch(true);
+    page.set_wave_loudness(0.0);
     let Some(audio) = audio_cache::find(&options.dir, index, file_path) else {
         state.borrow_mut().loaded = None;
         page.set_wave_state(WAVE_UNKNOWN);
         return;
     };
-    let speed = audio_cache::lookup(&options.dir, index).map_or(Speed::NORMAL, |e| e.speed());
+    let entry = audio_cache::lookup(&options.dir, index);
+    page.set_wave_loudness(entry.as_ref().and_then(|e| e.loudness).map_or(0.0, |l| l.target_lufs as f32));
+    let speed = entry.map_or(Speed::NORMAL, |e| e.speed());
     page.set_wave_speed(speed.factor as f32);
     page.set_wave_keep_pitch(speed.keep_pitch);
     state.borrow_mut().loaded = Some((index, file_path.to_string(), audio.clone()));
@@ -343,6 +413,7 @@ fn preview(
     index: i32,
     e: Envelope,
     speed: Speed,
+    loudness: Option<Loudness>,
 ) {
     let page = ui.global::<PadsPage>();
     page.set_preview_error(SharedString::new());
@@ -364,7 +435,7 @@ fn preview(
     page.set_preview_pad(index);
     let (dir, shared) = (options.dir.clone(), player.clone());
     let job = move || -> Result<(), String> {
-        let result = prepare_preview(&audio, e, speed, &dir).and_then(|file| {
+        let result = prepare_preview(&audio, e, speed, loudness, &dir).and_then(|file| {
             lock(&shared)
                 .start(index, token, &mut preview_command(&program, &file))
                 .map_err(|e| format!("Cannot start {}: {e}", program.display()))
@@ -394,6 +465,41 @@ fn preview(
     });
 }
 
+/// Makes the sound of a pad again from its original, at `speed` and with the loudness step `loud`
+/// (a target in LUFS, or 0 for none), and sends it back to the same pad.
+fn apply_sound(ui: &AppWindow, send: &Sender, dir: &Path, index: i32, speed: Speed, loud: f32) {
+    let say = |text: &str| ui.global::<crate::Ui>().invoke_notify(crate::ToastKind::Warning, text.into());
+    let Some(pad) = session::tree().and_then(|t| pads::find_pad(&t, index)) else { return };
+    if pad.kind != pads::PadType::Sound || pad.file_path.is_empty() {
+        return say("This pad has no sound to change.");
+    }
+    let Some(local) = audio_cache::find(dir, index, &pad.file_path) else {
+        return say(
+            "There is no copy of this sound on this computer. Load the waveform from the console first.",
+        );
+    };
+    let loudness = (loud < 0.0).then(|| Loudness::new(f64::from(loud), Loudness::DEFAULT.true_peak_db));
+    let item = Item::Send(SendItem {
+        pad_index: index,
+        source: local,
+        typed_name: pad.name.clone(),
+        render: Some(RenderSettings { speed, loudness }),
+        rerender: true,
+    });
+    let id = session::next_id();
+    let grid = session::grid();
+    let words = moves::pad_words(grid, index);
+    let running = Running::new(
+        id,
+        Kind::Send,
+        format!("Making the sound of {words} again"),
+        "Sound updated",
+        "Undo sound change",
+    );
+    let lines = vec![(pad.name, moves::pad_label(grid, index))];
+    session::start(ui, send, running, lines, WorkerCommand::Batch(BatchRequest::new(id, vec![item])));
+}
+
 /// Connects the waveform, the console download and the preview of the trim editor.
 pub fn wire(ui: &AppWindow, send: Sender, options: Options) {
     let page = ui.global::<PadsPage>();
@@ -409,20 +515,27 @@ pub fn wire(ui: &AppWindow, send: Sender, options: Options) {
     });
     let s = send.clone();
     page.on_fetch_waveform(move |index| {
-        if usize::try_from(index).is_ok_and(|i| i < pads::PAD_COUNT) {
+        if session::grid().contains(index) {
             s(WorkerCommand::FetchSound { pad_index: index });
         }
     });
+    let s = send.clone();
     page.on_apply_speed(move |index, speed, keep_pitch| {
-        if usize::try_from(index).is_ok_and(|i| i < pads::PAD_COUNT) {
+        if session::grid().contains(index) {
             let speed = Speed::new(f64::from(speed), keep_pitch);
-            send(WorkerCommand::ApplySpeed { pad_index: index, speed });
+            s(WorkerCommand::ApplySpeed { pad_index: index, speed });
+        }
+    });
+    let (weak, o) = (ui.as_weak(), options.clone());
+    page.on_apply_sound(move |index, speed, keep_pitch, loud| {
+        if let Some(ui) = weak.upgrade() {
+            apply_sound(&ui, &send, &o.dir, index, Speed::new(f64::from(speed), keep_pitch), loud);
         }
     });
     page.on_speed_text(|speed| speed_text(Speed::new(f64::from(speed), true).factor).into());
     let weak = ui.as_weak();
     let (s, p, o) = (state, player.clone(), options.clone());
-    page.on_preview(move |index, start, fade_in, fade_out, stop, speed, keep_pitch| {
+    page.on_preview(move |index, start, fade_in, fade_out, stop, speed, keep_pitch, loud| {
         if let Some(ui) = weak.upgrade() {
             let e = Envelope {
                 start: f64::from(start),
@@ -430,7 +543,9 @@ pub fn wire(ui: &AppWindow, send: Sender, options: Options) {
                 fade_out: f64::from(fade_out),
                 stop: f64::from(stop),
             };
-            preview(&ui, &s, &p, &o, index, e, Speed::new(f64::from(speed), keep_pitch));
+            let loudness =
+                (loud < 0.0).then(|| Loudness::new(f64::from(loud), Loudness::DEFAULT.true_peak_db));
+            preview(&ui, &s, &p, &o, index, e, Speed::new(f64::from(speed), keep_pitch), loudness);
         }
     });
     if options.background {
@@ -521,6 +636,21 @@ mod tests {
         assert_eq!(path_commands(&w), "M0.5 50.0 L1.5 99.0 L1.5 101.0 L0.5 150.0 Z");
         let empty = Waveform { columns: Vec::new(), ..w };
         assert_eq!(path_commands(&empty), "");
+    }
+
+    #[test]
+    fn silence_is_found_at_both_ends() {
+        let mut columns = vec![(0.0_f32, 0.0_f32); 100];
+        for c in &mut columns[20..70] {
+            *c = (-0.5, 0.5);
+        }
+        assert_eq!(silence_bounds(&columns), Some((0.2, 0.7)));
+        assert_eq!(silence_bounds(&vec![(0.0, 0.0); 10]), None);
+        assert_eq!(silence_bounds(&[]), None);
+        let mut quiet = vec![(-0.5_f32, 0.5_f32); 100];
+        quiet[52] = (0.0, 0.0);
+        assert!((quiet_near(&quiet, 0.5) - 0.525).abs() < 1e-9);
+        assert_eq!(quiet_near(&[], 0.4), 0.4);
     }
 
     #[test]

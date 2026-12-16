@@ -1,305 +1,195 @@
-import { Theme, Ui, Button, ButtonKind, Icons, Segmented, Slider, Lamp, Label, Legend, Note, Page, PageHeader, ScrollArea, Section, Field, Fact, ProgressBar, EmptyState } from "../components.slint";
+import { Theme, Ui, Lamp, Legend, Heading, Rule, ListRow, PageHeader, ScrollArea, SearchField, EmptyState, Dialog, Button } from "../components.slint";
+import { SettingsPage, PrefsPage, SearchHit, SettingsRow, SettingsVolume, BindingRow, FolderRow } from "settings/state.slint";
+import { NavRow } from "settings/parts.slint";
+import { ScreenSection, BehaviourSection, StorageSection, NetworkSection, CallsSection, SyncSection, FirmwareSection } from "settings/console.slint";
+import { GeneralSection, BackgroundSection, RemoteSection, MidiSection, BindingEditor, ProtectionSection, UnderTestSection, DiagnosticsSection, AboutSection } from "settings/opencaster.slint";
 
-export struct SettingsRow {
-    label: string,
-    value: string,
-}
+export { SettingsPage, PrefsPage, SearchHit, SettingsRow, SettingsVolume, BindingRow, FolderRow }
 
-export struct SettingsVolume {
-    name: string,
-    detail: string,
-    used: float,
-    inserted: bool,
-    destination: bool,
-}
-
-export global SettingsPage {
-    in property <bool> has-data;
-
-    in property <bool> brightness-known;
-    in property <int> brightness;
-    in property <int> brightness-minimum: 10;
-    in property <string> auto-brightness;
-    in property <bool> buttons-known;
-    in property <int> buttons-brightness;
-    in property <bool> dim-known;
-    in property <string> dim-text;
-    in property <int> dim-index: -1;
-    in property <[string]> dim-choices;
-    in property <bool> theme-known;
-    in property <int> theme: -1;
-    in property <[string]> theme-choices;
-
-    in property <string> firmware;
-    in property <string> firmware-latest;
-    in property <string> firmware-status;
-    in property <bool> firmware-attention;
-
-    in property <[SettingsRow]> system-rows;
-    in property <[SettingsRow]> build-rows;
-    in property <[SettingsRow]> recording-rows;
-    in property <string> recording-state;
-    in property <bool> recording-active;
-    in property <[SettingsVolume]> volumes;
-
-    in property <bool> network-known;
-    in property <string> network-state;
-    in property <bool> network-connected;
-    in property <string> network-warning;
-    in property <string> bluetooth-state;
-    in-out property <bool> reveal-addresses;
-    in property <[SettingsRow]> addresses;
-
-    in property <[SettingsRow]> audio-rows;
-
-    callback brightness-changed(int);
-    callback buttons-brightness-changed(int);
-    callback dim-selected(int);
-    callback theme-selected(int);
-    callback reveal-toggled(bool);
-    callback open-updater();
-}
-
-component ScreenSection inherits Section {
-    title: @tr("Screen and lights");
-    ruled: false;
-    if !SettingsPage.brightness-known && !SettingsPage.dim-known && !SettingsPage.buttons-known && !SettingsPage.theme-known: Legend {
-        text: @tr("The console has not reported its screen settings.");
-    }
-    if SettingsPage.brightness-known: Field {
-        label: @tr("Screen brightness");
-        Slider {
-            max-width: 420px;
-            horizontal-stretch: 1000;
-            label: @tr("Screen brightness");
-            value: SettingsPage.brightness;
-            minimum: SettingsPage.brightness-minimum;
-            maximum: 100;
-            step: 1;
-            key-step: 5;
-            unit: "%";
-            moved(v) => {
-                SettingsPage.brightness-changed(round(v));
-            }
-        }
-
-        Legend {
-            horizontal-stretch: 1;
-            text: SettingsPage.auto-brightness == "" ? "" : @tr("Automatic: {}", SettingsPage.auto-brightness);
-        }
-    }
-    if SettingsPage.buttons-known: Field {
-        label: @tr("Unlit keys");
-        Slider {
-            max-width: 420px;
-            horizontal-stretch: 1000;
-            label: @tr("Inactive button brightness");
-            value: SettingsPage.buttons-brightness;
-            maximum: 100;
-            step: 1;
-            key-step: 5;
-            unit: "%";
-            moved(v) => {
-                SettingsPage.buttons-brightness-changed(round(v));
-            }
-        }
-
-        Rectangle { }
-    }
-    if SettingsPage.dim-known: Field {
-        label: @tr("Dim the screen after");
-        Segmented {
-            label: @tr("Dim the screen after");
-            options: SettingsPage.dim-choices;
-            current: SettingsPage.dim-index;
-            selected(i) => {
-                SettingsPage.dim-selected(i);
-            }
-        }
-
-        Legend {
-            horizontal-stretch: 1;
-            text: SettingsPage.dim-index < 0 ? @tr("Now {}", SettingsPage.dim-text) : "";
-        }
-    }
-    if SettingsPage.theme-known: Field {
-        label: @tr("Theme");
-        Segmented {
-            label: @tr("Theme of the console screen");
-            options: SettingsPage.theme-choices;
-            current: SettingsPage.theme;
-            selected(i) => {
-                SettingsPage.theme-selected(i);
-            }
-        }
-
-        Rectangle { }
-    }
-}
-
-component FirmwareSection inherits Section {
-    title: @tr("Firmware");
-    Fact {
-        label: @tr("Installed");
-        value: SettingsPage.firmware == "" ? @tr("Unknown") : SettingsPage.firmware;
-    }
-
-    Fact {
-        label: @tr("Status");
-        value: SettingsPage.firmware-status;
-        value-color: SettingsPage.firmware-attention ? Theme.orange : Theme.legend;
-    }
-
-    if Ui.advanced: Fact {
-        label: @tr("Latest known");
-        value: SettingsPage.firmware-latest;
-    }
-    HorizontalLayout {
-        padding-top: Theme.s1;
-        alignment: start;
-        Button {
-            text: @tr("Open RØDE Central");
-            icon: Icons.external;
-            tip: @tr("Firmware updates are installed with RØDE's own application.");
-            clicked => {
-                SettingsPage.open-updater();
-            }
-        }
-    }
-}
-
-component StorageRow inherits HorizontalLayout {
-    in property <SettingsVolume> volume;
-    spacing: Theme.s3;
+component GroupName inherits HorizontalLayout {
+    in property <string> text;
+    in property <string> state;
+    in property <bool> lit;
+    spacing: Theme.s2;
     height: 28px;
-    Label {
-        width: 148px;
-        text: root.volume.name;
-        color: root.volume.inserted ? Theme.legend : Theme.legend-off;
+    padding-left: Theme.s3;
+    padding-right: Theme.s2;
+    Text {
+        text: root.text;
+        color: Theme.legend;
+        font-size: Theme.text-section;
+        font-weight: Theme.bold;
+        vertical-alignment: center;
+        horizontal-stretch: 1;
+    }
+
+    if root.state != "": Lamp {
+        lit: root.lit;
+        text: root.state;
+        lettering: Theme.legend-soft;
+    }
+}
+
+/// Settings of the console on the left, then those of OpenCaster, with a search across both.
+export component SettingsView inherits Rectangle {
+    property <int> shown: SettingsPage.section >= 0 ? SettingsPage.section : SettingsPage.has-data ? 0 : 7;
+    property <bool> searching: SettingsPage.query != "";
+    property <int> serial: SettingsPage.reveal-serial;
+    changed serial => {
+        area.show(SettingsPage.reveal-y);
+    }
+    function choose(hit: SearchHit) {
+        SettingsPage.section = hit.section-index;
+        SettingsPage.highlight = hit.key;
+        SettingsPage.query = "";
+        SettingsPage.query-changed("");
+    }
+    function go(index: int) {
+        SettingsPage.highlight = "";
+        SettingsPage.section = index;
+    }
+    Timer {
+        interval: 3500ms;
+        running: SettingsPage.highlight != "";
+        triggered => {
+            SettingsPage.highlight = "";
+        }
     }
 
     VerticalLayout {
-        width: 180px;
-        alignment: center;
-        if root.volume.inserted: ProgressBar {
-            value: root.volume.used;
-            label: @tr("Space used");
+        padding-left: Theme.s6;
+        padding-top: Theme.s4;
+        spacing: Theme.s4;
+        PageHeader {
+            title: @tr("Settings");
         }
-    }
 
-    Label {
-        horizontal-stretch: 1;
-        text: root.volume.detail;
-        color: Theme.legend-soft;
-        overflow: elide;
-    }
-}
+        HorizontalLayout {
+            spacing: Theme.s4;
+            VerticalLayout {
+                width: 224px;
+                spacing: Theme.s3;
+                SearchField {
+                    placeholder: @tr("Search settings");
+                    text <=> SettingsPage.query;
+                    edited(t) => {
+                        SettingsPage.query-changed(t);
+                    }
+                    accepted => {
+                        if SettingsPage.hits.length > 0 {
+                            root.choose(SettingsPage.hits[0]);
+                        }
+                    }
+                }
 
-component NetworkSection inherits Section {
-    title: @tr("Network");
-    if !SettingsPage.network-known: Legend {
-        text: @tr("The console has not reported its network status.");
-    }
-    if SettingsPage.network-known: Fact {
-        label: @tr("Network");
-        value: SettingsPage.network-state;
-        value-color: SettingsPage.network-connected ? Theme.legend : Theme.legend-soft;
-    }
-    if SettingsPage.network-warning != "": Text {
-        text: SettingsPage.network-warning;
-        color: Theme.red-text;
-        font-size: Theme.text-body;
-        wrap: word-wrap;
-    }
-    if SettingsPage.network-known: Fact {
-        label: @tr("Bluetooth");
-        value: SettingsPage.bluetooth-state;
-    }
-    if SettingsPage.network-known && SettingsPage.reveal-addresses && SettingsPage.addresses.length == 0: Legend {
-        text: @tr("No IP address assigned.");
-    }
-    for row in SettingsPage.addresses: Fact {
-        visible: SettingsPage.reveal-addresses;
-        label: row.label;
-        value: row.value;
-    }
-    if SettingsPage.network-known: HorizontalLayout {
-        padding-top: Theme.s1;
-        alignment: start;
-        Button {
-            text: SettingsPage.reveal-addresses ? @tr("Hide IP addresses") : @tr("Reveal IP addresses");
-            icon: Icons.eye;
-            clicked => {
-                SettingsPage.reveal-addresses = !SettingsPage.reveal-addresses;
-                SettingsPage.reveal-toggled(SettingsPage.reveal-addresses);
-            }
-        }
-    }
-}
+                ScrollArea {
+                    space-right: Theme.s2;
+                    spacing: 2px;
+                    GroupName {
+                        text: @tr("Console");
+                        state: SettingsPage.has-data ? @tr("connected") : @tr("not connected");
+                        lit: SettingsPage.has-data;
+                    }
 
-export component SettingsView inherits Page {
-    PageHeader {
-        title: @tr("Settings");
-    }
+                    for name[i] in [@tr("Screen and lights"), @tr("Behaviour"), @tr("Storage"), @tr("Network and Bluetooth"), @tr("Calls"), @tr("RØDECaster Sync"), @tr("Firmware")]: NavRow {
+                        text: name;
+                        selected: !root.searching && root.shown == i;
+                        clicked => {
+                            root.go(i);
+                        }
+                    }
 
-    if !SettingsPage.has-data: EmptyState {
-        title: @tr("Waiting for the console");
-        message: @tr("Its settings appear here once it is connected.");
-    }
-    if SettingsPage.has-data: ScrollArea {
-        spacing: Theme.s6;
-        limit: Theme.content-width;
-        ScreenSection { }
 
-        FirmwareSection { }
+                    GroupName {
+                        text: @tr("OpenCaster");
+                    }
 
-        NetworkSection { }
-
-        Section {
-            title: @tr("Storage");
-            Lamp {
-                height: 24px;
-                lit: SettingsPage.recording-active;
-                lamp: Theme.red;
-                text: SettingsPage.recording-state;
-            }
-
-            if SettingsPage.volumes.length == 0: Legend {
-                text: @tr("The console reports no storage.");
-            }
-            for volume in SettingsPage.volumes: StorageRow {
-                volume: volume;
-            }
-            for row in SettingsPage.recording-rows: VerticalLayout {
-                if Ui.advanced: Fact {
-                    label: row.label;
-                    value: row.value;
+                    for name[i] in [@tr("General"), @tr("Background"), @tr("Remote control"), @tr("MIDI bindings"), @tr("Freeze protection"), @tr("Under test"), @tr("Diagnostics"), @tr("About")]: NavRow {
+                        text: name;
+                        selected: !root.searching && root.shown == 7 + i;
+                        clicked => {
+                            root.go(7 + i);
+                        }
+                    }
                 }
             }
-        }
 
-        if SettingsPage.audio-rows.length > 0: Section {
-            title: @tr("Audio");
-            content-spacing: 0px;
-            for row in SettingsPage.audio-rows: Fact {
-                label: row.label;
-                value: row.value;
+            area := ScrollArea {
+                limit: 760px;
+                if root.searching && SettingsPage.hits.length == 0: EmptyState {
+                    title: @tr("No setting found");
+                    message: @tr("Nothing matches “{}”. Try another word, such as night, phone or obs.", SettingsPage.query);
+                }
+                if root.searching && SettingsPage.hits.length > 0: VerticalLayout {
+                    spacing: 0px;
+                    for hit in SettingsPage.hits: ListRow {
+                        text: hit.name;
+                        detail: hit.section;
+                        clicked => {
+                            root.choose(hit);
+                        }
+                    }
+                }
+                if !root.searching && root.shown <= 6 && !SettingsPage.has-data: EmptyState {
+                    title: @tr("Waiting for the console");
+                    message: @tr("Its settings appear here once it is connected. The settings of OpenCaster are in the list, below the console.");
+                    Button {
+                        text: @tr("Open the settings of OpenCaster");
+                        clicked => {
+                            root.go(7);
+                        }
+                    }
+                }
+                if !root.searching && SettingsPage.has-data && root.shown == 0: ScreenSection { }
+                if !root.searching && SettingsPage.has-data && root.shown == 1: BehaviourSection { }
+                if !root.searching && SettingsPage.has-data && root.shown == 2: StorageSection { }
+                if !root.searching && SettingsPage.has-data && root.shown == 3: NetworkSection { }
+                if !root.searching && SettingsPage.has-data && root.shown == 4: CallsSection { }
+                if !root.searching && SettingsPage.has-data && root.shown == 5: SyncSection { }
+                if !root.searching && SettingsPage.has-data && root.shown == 6: FirmwareSection { }
+                if !root.searching && root.shown == 7: GeneralSection { }
+                if !root.searching && root.shown == 8: BackgroundSection { }
+                if !root.searching && root.shown == 9: RemoteSection { }
+                if !root.searching && root.shown == 10: MidiSection { }
+                if !root.searching && root.shown == 11: ProtectionSection { }
+                if !root.searching && root.shown == 12: UnderTestSection { }
+                if !root.searching && root.shown == 13: DiagnosticsSection { }
+                if !root.searching && root.shown == 14: AboutSection { }
             }
         }
-        if SettingsPage.system-rows.length > 0: Section {
-            title: @tr("System");
-            content-spacing: 0px;
-            for row in SettingsPage.system-rows: Fact {
-                label: row.label;
-                value: row.value;
-            }
-            for row in SettingsPage.build-rows: VerticalLayout {
-                if Ui.advanced: Fact {
-                    label: row.label;
-                    value: row.value;
-                    value-color: Theme.legend-soft;
-                }
-            }
+    }
+
+    BindingEditor {
+        width: 100%;
+        height: 100%;
+    }
+
+    if PrefsPage.confirm-token: Dialog {
+        title: @tr("Regenerate the token?");
+        message: @tr("Every program that uses the current token stops working until it is given the new one.");
+        confirm-text: @tr("Regenerate token");
+        cancel-text: @tr("Keep the token");
+        accepted => {
+            PrefsPage.confirm-token = false;
+            PrefsPage.token-regenerated();
+        }
+        cancelled => {
+            PrefsPage.confirm-token = false;
+        }
+    }
+
+    if PrefsPage.confirm-level: Dialog {
+        title: @tr("Test the level of physical channels?");
+        message: @tr("Writing this level cut the sound on a real console. It stays off unless you are helping to test it, and you can switch it off here at any time.");
+        confirm-text: @tr("Switch it on");
+        cancel-text: @tr("Leave it off");
+        danger: true;
+        accepted => {
+            PrefsPage.confirm-level = false;
+            PrefsPage.physical-level-toggled(true);
+        }
+        cancelled => {
+            PrefsPage.confirm-level = false;
         }
     }
 }

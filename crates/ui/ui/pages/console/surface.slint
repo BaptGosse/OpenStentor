@@ -55,7 +55,8 @@ component Combo inherits Rectangle {
 /// The body and its fixed parts, drawn back to front.
 component Chassis inherits Rectangle {
     in property <length> u;
-    for x in [131, 295, 459, 623]: Combo {
+    for x[i] in [131, 295, 459, 623]: Combo {
+        visible: i < Ui.combo-count;
         u: root.u;
         x: x * root.u;
         y: 1 * root.u;
@@ -151,6 +152,7 @@ component Chassis inherits Rectangle {
     }
 
     for x[i] in [1096, 1234, 1372, 1509]: Print {
+        visible: i < Ui.headphone-count;
         u: root.u;
         x: (x - 30) * root.u;
         y: 112 * root.u;
@@ -250,6 +252,7 @@ export component ConsoleSurface inherits Rectangle {
     }
 
     for x[i] in [1096, 1234, 1372, 1509]: HeadphoneKnob {
+        visible: i < Ui.headphone-count;
         u: root.u;
         x: (x - 70) * root.u;
         y: 153 * root.u;

@@ -1,0 +1,151 @@
+import { Theme, Ui, Icons, IconButton, Switch, Heading, Legend, Rule, Section, CurveView, CurvePoint } from "../../components.slint";
+import { ChannelsPage, ChannelProcessor, ChannelPlot } from "state.slint";
+import { ParamList } from "params.slint";
+
+component PlotView inherits VerticalLayout {
+    in property <int> plot;
+    in property <int> channel;
+    in property <color> tint;
+    in property <bool> on;
+    in property <string> label;
+    property <[CurvePoint]> no-points;
+    property <ChannelPlot> data: root.plot == 1 ? ChannelsPage.hpf-plot
+        : root.plot == 2 ? ChannelsPage.eq-plot
+        : root.plot == 3 ? ChannelsPage.compressor-plot
+        : root.plot == 4 ? ChannelsPage.gate-plot
+        : ChannelsPage.deesser-plot;
+    property <bool> transfer: root.plot >= 3;
+    property <float> out-db: root.plot == 4
+        ? (ChannelsPage.live-db < root.data.threshold ? ChannelsPage.live-db + min(0, root.data.range) : ChannelsPage.live-db)
+        : (ChannelsPage.live-db <= root.data.threshold ? ChannelsPage.live-db : root.data.threshold + (ChannelsPage.live-db - root.data.threshold) / max(1, root.data.ratio)) + root.data.gain;
+    alignment: start;
+    CurveView {
+        height: 200px;
+        label: root.label;
+        curve: root.data.curve;
+        area: root.data.area;
+        reference: root.data.reference;
+        columns: root.data.columns;
+        rows: root.data.rows;
+        tint: root.tint;
+        enabled: root.on;
+        points: root.plot == 2 ? ChannelsPage.eq-points : root.no-points;
+        selected <=> ChannelsPage.eq-selected;
+        has-marker: root.transfer && ChannelsPage.live-known && ChannelsPage.live-db > -80;
+        marker-x: (ChannelsPage.live-db + 60) / 60;
+        marker-y: (root.out-db - root.data.y-from) / (root.data.y-to - root.data.y-from);
+        point-moved(i, x, y) => {
+            ChannelsPage.eq-moved(root.channel, i, x, y);
+        }
+        point-scrolled(i, direction) => {
+            ChannelsPage.eq-scrolled(root.channel, i, direction);
+        }
+    }
+}
+
+component ProcessorBlock inherits VerticalLayout {
+    in property <ChannelProcessor> info;
+    in property <int> channel;
+    in property <color> tint;
+    property <bool> live: !root.info.has-switch || root.info.on;
+    spacing: Theme.s3;
+    HorizontalLayout {
+        spacing: Theme.s1;
+        height: Theme.control;
+        if root.info.has-switch: Switch {
+            text: root.info.title;
+            label: root.info.title;
+            checked: root.info.on;
+            enabled: root.info.present;
+            toggled(on) => {
+                ChannelsPage.processor-toggled(root.channel, root.info.id, on);
+            }
+        }
+        if !root.info.has-switch: Heading {
+            text: root.info.title;
+            vertical-alignment: center;
+        }
+        if root.info.note != "": Legend {
+            text: root.info.note;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+        if root.info.note == "": Rectangle {
+            horizontal-stretch: 1;
+        }
+        IconButton {
+            icon: Icons.refresh;
+            label: @tr("Reset {} to its factory values", root.info.title);
+            small: true;
+            enabled: root.info.changed && root.info.present;
+            clicked => {
+                ChannelsPage.processor-reset(root.channel, root.info.id);
+            }
+        }
+
+        IconButton {
+            icon: Icons.copy;
+            label: @tr("Copy {}", root.info.title);
+            small: true;
+            enabled: root.info.present;
+            clicked => {
+                ChannelsPage.processor-copied(root.channel, root.info.id);
+            }
+        }
+
+        IconButton {
+            icon: Icons.download;
+            label: @tr("Paste {}", root.info.title);
+            small: true;
+            enabled: root.info.pasteable && root.info.present;
+            clicked => {
+                ChannelsPage.processor-pasted(root.channel, root.info.id);
+            }
+        }
+    }
+
+    if root.info.plot != 0 && Ui.wide: HorizontalLayout {
+        spacing: Theme.s4;
+        PlotView {
+            width: 360px;
+            plot: root.info.plot;
+            channel: root.channel;
+            tint: root.tint;
+            on: root.live;
+            label: root.info.title;
+        }
+
+        ParamList {
+            horizontal-stretch: 1;
+            section: root.info.id;
+            channel: root.channel;
+            tint: root.tint;
+            live: root.live;
+        }
+    }
+    if root.info.plot != 0 && !Ui.wide: PlotView {
+        plot: root.info.plot;
+        channel: root.channel;
+        tint: root.tint;
+        on: root.live;
+        label: root.info.title;
+    }
+    if root.info.plot == 0 || !Ui.wide: ParamList {
+        section: root.info.id;
+        channel: root.channel;
+        tint: root.tint;
+        live: root.live;
+    }
+}
+
+export component ProcessorsSection inherits Section {
+    in property <color> tint;
+    in property <bool> effects;
+    property <int> channel: ChannelsPage.selected;
+    content-spacing: Theme.s6;
+    for info in root.effects ? ChannelsPage.effects : ChannelsPage.processors: ProcessorBlock {
+        info: info;
+        channel: root.channel;
+        tint: root.tint;
+    }
+}

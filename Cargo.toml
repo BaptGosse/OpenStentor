@@ -13,6 +13,7 @@ authors = ["BaptGosse"]
 [workspace.dependencies]
 opencaster-protocol = { path = "crates/protocol" }
 opencaster-device = { path = "crates/device" }
+opencaster-computer = { path = "crates/computer" }
 opencaster-ui = { path = "crates/ui" }
 slint = { version = "1.18", default-features = false, features = [
     "std",
@@ -25,6 +26,7 @@ slint = { version = "1.18", default-features = false, features = [
 serde_json = { version = "1", features = ["preserve_order"] }
 base64 = "0.22"
 serde = { version = "1", features = ["derive"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [workspace.lints.rust]
 unsafe_code = "deny"

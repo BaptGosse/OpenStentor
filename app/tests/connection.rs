@@ -2,17 +2,19 @@
 //! come back, checked through what the interface would be told.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use opencaster_app::connection::{ConnectionInfo, Platform, Timings};
+use opencaster_app::connection::{ConnectionInfo, LentWhy, Platform, StorageLent, Timings};
+use opencaster_app::shows::{RestoreEvent, RestoreJob, ShowsEvent};
 use opencaster_app::worker::{Command, Link, Update, Worker};
 use opencaster_device::discovery::{Bus, ConsoleKey, NoBus};
 use opencaster_device::reconnect::{Backoff, Patience, Reason};
 use opencaster_device::remedy::Problem;
 use opencaster_device::safety::Protection;
-use opencaster_device::transfer::{self, Udisks};
+use opencaster_device::transfer::{self, Storage};
 use opencaster_device::transport::scripted::{Device, ScriptedBus, ScriptedClock};
 use opencaster_protocol::{Change, Value};
 
@@ -38,6 +40,31 @@ fn timings() -> Timings {
     }
 }
 
+/// The console's storage as this computer sees it: mounted or not, and possibly in use.
+#[derive(Clone, Default)]
+struct Volume {
+    mounted: Arc<AtomicBool>,
+    in_use: Arc<AtomicBool>,
+}
+
+impl Storage for Volume {
+    fn attach(&mut self, _: Duration, _: &dyn Fn() -> bool) -> Result<PathBuf, transfer::Error> {
+        Err(transfer::Error::VolumeNotFound)
+    }
+
+    fn detach(&mut self) -> Result<(), transfer::Error> {
+        Ok(())
+    }
+
+    fn release(&mut self) -> Result<(), transfer::Error> {
+        if self.mounted.load(Ordering::SeqCst) && self.in_use.load(Ordering::SeqCst) {
+            return Err(transfer::Error::Command("target is busy".into()));
+        }
+        self.mounted.store(false, Ordering::SeqCst);
+        Ok(())
+    }
+}
+
 struct Rig {
     worker: Option<Worker>,
     updates: Receiver<Update>,
@@ -53,12 +80,16 @@ impl Rig {
     }
 
     fn start_in(bus: ScriptedBus, dir: tempfile::TempDir) -> Rig {
+        Rig::start_with(bus, dir, Volume::default())
+    }
+
+    fn start_with(bus: ScriptedBus, dir: tempfile::TempDir, volume: Volume) -> Rig {
         let clock = ScriptedClock::new();
         let platform = Platform {
             bus: Arc::new(bus.clone()),
             clock: Arc::new(clock.clone()),
             timings: timings(),
-            storage: Arc::new(|_, _| Box::new(Udisks::new())),
+            storage: Arc::new(move |_, _| Box::new(volume.clone())),
             meters: false,
         };
         let (tx, updates) = mpsc::channel();
@@ -109,6 +140,14 @@ impl Rig {
     fn link(&mut self, link: Link) -> ConnectionInfo {
         self.until(&format!("{link:?}"), |u| match u {
             Update::Connection(info) if info.link == link => Some(info.clone()),
+            _ => None,
+        })
+    }
+
+    /// What the interface is asked about the storage of the console.
+    fn lent(&mut self) -> Option<StorageLent> {
+        self.until("a question about the storage", |u| match u {
+            Update::StorageLent(lent) => Some(lent.clone()),
             _ => None,
         })
     }
@@ -294,7 +333,7 @@ fn missing_freeze_protection_comes_with_the_command_to_run() {
     let info = rig.link(Link::ProtectionNeeded);
     let remedy = info.remedy.expect("remedy");
     assert_eq!(remedy.problem, Problem::Unprotected);
-    assert!(remedy.to_text().contains("usbhid.quirks=0x19f7:0x0094:0x00000400"));
+    assert!(remedy.to_text().contains("0x19f7:0x0094:0x00000400"));
     assert!(!remedy.temporary.is_empty());
     assert_eq!(_device.opens(), 0, "an unprotected console is never opened");
     bus.set_protection(Protection::KernelQuirk);
@@ -360,68 +399,207 @@ fn commands_sent_during_a_gap_are_dropped_with_a_notice_not_applied_late() {
     rig.stop();
 }
 
-#[test]
-fn a_console_left_in_transfer_mode_is_taken_out_when_connecting() {
-    let (bus, device) = plugged();
+fn lend(device: &Device) {
     device.with_console(|c| {
         let tree = c.tree.clone().expect("tree");
         c.change(opencaster_device::pads::transfer_mode_write(&tree, transfer::TRANSFER_ON).expect("write"));
     });
-    let mut rig = Rig::start(bus);
-    rig.connected();
-    let deadline = Instant::now() + Duration::from_secs(2);
-    let mode = loop {
-        let mode = device.with_console(|c| c.tree.as_ref().and_then(transfer::transfer_mode)).flatten();
-        if mode == Some(transfer::TRANSFER_OFF) || Instant::now() > deadline {
-            break mode;
-        }
-        std::thread::sleep(Duration::from_millis(10));
-    };
-    assert_eq!(mode, Some(transfer::TRANSFER_OFF));
-    rig.stop();
 }
 
-#[test]
-fn a_marker_left_by_a_crashed_run_makes_the_next_connection_leave_transfer_mode() {
-    let (bus, device) = plugged();
+fn mode(device: &Device) -> Option<i32> {
+    device.with_console(|c| c.tree.as_ref().and_then(transfer::transfer_mode)).flatten()
+}
+
+fn wait_for(what: &str, done: impl Fn() -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(3);
+    while !done() {
+        assert!(Instant::now() < deadline, "timed out waiting for: {what}");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+/// A folder with the marker a run of OpenCaster leaves when it stops during a transfer.
+fn marked_dir() -> tempfile::TempDir {
     let dir = tempfile::tempdir().expect("temp dir");
     std::fs::create_dir_all(dir.path().join("state")).expect("state dir");
     std::fs::write(dir.path().join("state/transfer-mode"), "1").expect("marker");
-    let mut rig = Rig::start_in(bus, dir);
+    dir
+}
+
+#[test]
+fn i8_a_transfer_mode_opencaster_did_not_start_is_left_alone_until_the_user_agrees() {
+    let (bus, device) = plugged();
+    lend(&device);
+    let mut rig = Rig::start(bus);
     rig.connected();
-    let deadline = Instant::now() + Duration::from_secs(2);
-    while rig.state_dir().join("transfer-mode").exists() && Instant::now() < deadline {
-        std::thread::sleep(Duration::from_millis(10));
-    }
-    assert!(!rig.state_dir().join("transfer-mode").exists());
-    let asked = device.with_console(|c| c.received.len()).unwrap_or(0);
-    assert!(asked >= 1, "the console was asked to leave transfer mode");
+    let question = rig.lent().expect("a question");
+    assert_eq!(question.why, LentWhy::NotOurs);
+    assert!(question.question().contains("pad sounds"));
+    std::thread::sleep(Duration::from_millis(100));
+    assert_eq!(mode(&device), Some(transfer::TRANSFER_ON));
+    assert_eq!(device.with_console(|c| c.received.len()), Some(0), "nothing was written");
+
+    rig.send(Command::TakeStorageBack { even_if_mounted: false });
+    assert_eq!(rig.lent(), None);
+    assert_eq!(mode(&device), Some(transfer::TRANSFER_OFF));
     rig.stop();
 }
 
 #[test]
-fn entering_transfer_mode_leaves_a_marker_that_a_reconnection_clears() {
+fn i8_a_transfer_started_elsewhere_while_connected_is_not_taken_for_ours() {
     let (bus, device) = plugged();
-    let mut rig = Rig::start(bus);
+    let mut rig = Rig::start(bus.clone());
     rig.connected();
-    let marker = rig.state_dir().join("transfer-mode");
-    rig.send(Command::Edit(Box::new(|tree| transfer::enter_read_writes(tree).unwrap_or_default())));
-    let deadline = Instant::now() + Duration::from_secs(3);
-    while !marker.exists() && Instant::now() < deadline {
-        std::thread::sleep(Duration::from_millis(10));
-    }
-    assert!(marker.exists(), "the marker is written while the console is in transfer mode");
+    lend(&device);
+    assert_eq!(rig.lent().map(|l| l.why), Some(LentWhy::NotOurs));
+    assert!(!rig.state_dir().join("transfer-mode").exists(), "the marker is only for our transfers");
     device.unplug();
     rig.link(Link::Searching);
     device.replug();
     rig.connected();
-    let deadline = Instant::now() + Duration::from_secs(3);
-    while marker.exists() && Instant::now() < deadline {
-        std::thread::sleep(Duration::from_millis(10));
+    std::thread::sleep(Duration::from_millis(100));
+    assert_eq!(mode(&device), Some(transfer::TRANSFER_ON), "also after a reconnection");
+    rig.stop();
+}
+
+#[test]
+fn i8_a_transfer_left_by_a_crash_is_unmounted_before_the_console_takes_its_storage_back() {
+    let (bus, device) = plugged();
+    lend(&device);
+    let volume = Volume::default();
+    volume.mounted.store(true, Ordering::SeqCst);
+    let mut rig = Rig::start_with(bus, marked_dir(), volume.clone());
+    rig.connected();
+    assert!(!volume.mounted.load(Ordering::SeqCst));
+    assert_eq!(mode(&device), Some(transfer::TRANSFER_OFF));
+    assert!(!rig.state_dir().join("transfer-mode").exists());
+    rig.stop();
+}
+
+#[test]
+fn i8_storage_still_in_use_on_this_computer_is_not_taken_back() {
+    let (bus, device) = plugged();
+    lend(&device);
+    let volume = Volume::default();
+    volume.mounted.store(true, Ordering::SeqCst);
+    volume.in_use.store(true, Ordering::SeqCst);
+    let mut rig = Rig::start_with(bus, marked_dir(), volume.clone());
+    rig.connected();
+    assert!(matches!(rig.lent().map(|l| l.why), Some(LentWhy::StillMounted(_))));
+    assert_eq!(mode(&device), Some(transfer::TRANSFER_ON));
+    assert!(rig.state_dir().join("transfer-mode").exists(), "it is still ours to give back");
+    volume.in_use.store(false, Ordering::SeqCst);
+    rig.send(Command::TakeStorageBack { even_if_mounted: false });
+    assert_eq!(rig.lent(), None);
+    assert_eq!(mode(&device), Some(transfer::TRANSFER_OFF));
+    rig.stop();
+}
+
+#[test]
+fn a_marker_without_transfer_mode_is_cleared_without_writing_anything() {
+    let (bus, device) = plugged();
+    let mut rig = Rig::start_in(bus, marked_dir());
+    rig.connected();
+    let marker = rig.state_dir().join("transfer-mode");
+    wait_for("the marker to go away", || !marker.exists());
+    assert_eq!(device.with_console(|c| c.received.len()), Some(0));
+    rig.stop();
+}
+
+/// A show that differs from the realistic console by a switch and by the screen.
+fn saved_show(rig: &Rig) -> PathBuf {
+    let mut tree = opencaster_device::SimulatedConsole::realistic().tree.expect("tree");
+    let channel = tree.children_named("CHANNEL").next().map(|(i, _)| i).expect("channel");
+    tree.children[channel].set("eqOn", Value::Bool(false));
+    let (gui, _) = tree.find("GUI").expect("gui");
+    tree.at_mut(&gui).expect("gui").set("screenBrightness", Value::Int(90));
+    let path = rig.dir.path().join("show.json");
+    let show =
+        opencaster_device::Show::from_tree(&tree, "Sim", None, opencaster_device::ExportOptions::default());
+    show.save(&path).expect("save");
+    path
+}
+
+fn finished(update: &Update) -> Option<opencaster_app::shows::RestoreOutcome> {
+    match update {
+        Update::Shows(ShowsEvent::Restore(RestoreEvent::Finished(outcome))) => Some((**outcome).clone()),
+        _ => None,
     }
-    assert!(!marker.exists());
-    let mode = device.with_console(|c| c.tree.as_ref().and_then(transfer::transfer_mode)).flatten();
-    assert_eq!(mode, Some(transfer::TRANSFER_OFF));
+}
+
+fn paused(update: &Update) -> Option<()> {
+    use opencaster_device::restore::execute::Progress;
+    matches!(update, Update::Shows(ShowsEvent::Restore(RestoreEvent::Progress(Progress::Paused))))
+        .then_some(())
+}
+
+#[test]
+fn i7_a_sleep_during_a_restore_makes_the_application_connect_again() {
+    let (bus, _device) = plugged();
+    let mut rig = Rig::start(bus);
+    rig.connected();
+    let job = RestoreJob::new(saved_show(&rig));
+    job.controls.pause();
+    let controls = job.controls.clone();
+    rig.send(Command::Restore(Box::new(job)));
+    rig.until("the pause", paused);
+    rig.clock.suspend(Duration::from_secs(3600));
+    let outcome = rig.until("the end of the restore", finished);
+    assert!(outcome.problem.is_some() && !outcome.checked, "{outcome:?}");
+    let info = rig.link(Link::Resyncing);
+    assert_eq!(info.reason, Some(Reason::Slept));
+    rig.connected();
+    controls.cancel();
+    rig.stop();
+}
+
+#[test]
+fn i11_quitting_during_a_paused_restore_is_immediate_and_leaves_an_undo() {
+    let (bus, device) = plugged();
+    let mut rig = Rig::start(bus);
+    rig.connected();
+    let job = RestoreJob::new(saved_show(&rig));
+    let controls = job.controls.clone();
+    rig.send(Command::Restore(Box::new(job)));
+    rig.until("the first write", |u| {
+        use opencaster_device::restore::execute::Progress;
+        let written =
+            matches!(u, Update::Shows(ShowsEvent::Restore(RestoreEvent::Progress(Progress::Written { .. }))));
+        written.then(|| controls.pause())
+    });
+    rig.until("the pause", paused);
+    let shows = rig.dir.path().join("shows");
+    let Rig { worker, dir, .. } = rig;
+    let started = Instant::now();
+    worker.expect("worker").stop();
+    assert!(started.elapsed() < Duration::from_secs(5));
+    assert!(device.with_console(|c| c.received.len()) >= Some(1));
+    let log = opencaster_app::backups::read_log(&shows).expect("an undo");
+    assert!(!log.complete && !log.touched.is_empty());
+    drop(dir);
+}
+
+#[test]
+fn i11_a_mute_is_sent_during_a_restore_and_other_changes_are_refused() {
+    let (bus, device) = plugged();
+    let mut rig = Rig::start(bus);
+    rig.connected();
+    let job = RestoreJob::new(saved_show(&rig));
+    job.controls.pause();
+    let controls = job.controls.clone();
+    rig.send(Command::Restore(Box::new(job)));
+    rig.until("the pause", paused);
+    rig.send(Command::ToggleMute { strip: 2 });
+    rig.send(Command::StepBank(1));
+    wait_for("the mute", || device.with_console(|c| c.received.len()) == Some(1));
+    controls.resume();
+    let outcome = rig.until("the end of the restore", finished);
+    assert!(outcome.verified, "{outcome:?}");
+    let ignored = rig.until("the refused change", |u| match u {
+        Update::Shows(ShowsEvent::Ignored(n)) => Some(*n),
+        _ => None,
+    });
+    assert_eq!(ignored, 1);
     rig.stop();
 }
 
@@ -471,7 +649,7 @@ fn an_unsupported_system_says_so_and_still_stops() {
         bus: Arc::new(NoBus),
         clock: Arc::new(ScriptedClock::new()),
         timings: timings(),
-        storage: Arc::new(|_, _| Box::new(Udisks::new())),
+        storage: Arc::new(|_, _| Box::new(Volume::default())),
         meters: false,
     };
     let dir = tempfile::tempdir().expect("temp dir");

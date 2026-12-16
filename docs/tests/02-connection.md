@@ -64,9 +64,9 @@ real worker through a scripted bus and checks the updates the interface receives
 | E02-40 | unit | `missing_freeze_protection_comes_with_the_command_to_run` | ProtectionNeeded, text contains the kernel parameter, temporary command offered, console never opened | to run |
 | E02-41 | unit | `several_consoles_ask_once_then_remember` | ChoiceNeeded with two entries; after `ChooseConsole` Connected; a new worker connects without asking | to run |
 | E02-42 | unit | `commands_sent_during_a_gap_are_dropped_with_a_notice_not_applied_late` | five commands dropped and counted in the Connected state, none reaches the console, the save request is refused with an error | to run |
-| E02-43 | unit | `a_console_left_in_transfer_mode_is_taken_out_when_connecting` | transfer mode off after connecting | to run |
-| E02-44 | unit | `a_marker_left_by_a_crashed_run_makes_the_next_connection_leave_transfer_mode` | marker removed, console asked to leave | to run |
-| E02-45 | unit | `entering_transfer_mode_leaves_a_marker_that_a_reconnection_clears` | marker present in transfer mode; after unplug and replug the console is out of it and the marker is gone | to run |
+| E02-43 | unit | `i8_a_transfer_mode_opencaster_did_not_start_is_left_alone_until_the_user_agrees` | nothing written, the interface gets a question, transfer mode off after the answer | to run |
+| E02-44 | unit | `i8_a_transfer_left_by_a_crash_is_unmounted_before_the_console_takes_its_storage_back` | volume unmounted first, then transfer mode off and marker removed | to run |
+| E02-45 | unit | `i8_a_transfer_started_elsewhere_while_connected_is_not_taken_for_ours` | no marker for a transfer mode started by something else; still left alone after unplug and replug | to run |
 | E02-46 | unit | `the_diagnostics_report_has_no_personal_data`, `the_report_is_available_without_a_console` | counters, reasons and mode in the text; no serial; no user name or home path | to run |
 | E02-47 | unit | `an_unsupported_system_says_so_and_still_stops`, `stopping_while_waiting_for_a_console_is_immediate` | Unsupported; the worker joins in under 3 s | to run |
 

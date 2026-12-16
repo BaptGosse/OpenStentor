@@ -1,172 +1,217 @@
-use std::cell::RefCell;
-use std::rc::Rc;
+//! The Channels page: source, microphone, gain, voice processing, and in advanced mode every
+//! processor of the channel. State lives here, drawing in [`render`], undo in [`history`], own
+//! presets in [`presets`].
 
-use opencaster_device::controls::PHYSICAL_FADERS;
-use opencaster_device::inputs::{self, Input, MICROPHONE_GAIN_DB, MicrophoneType, NO_SOURCE, SignalPath};
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use opencaster_device::advice::{self, Accumulator, Fix, Measure, Suggestion, Verdict};
+use opencaster_device::channel_state::{self, Values};
+use opencaster_device::inputs::{self, MicrophoneType};
 use opencaster_device::layout::Layout;
-use opencaster_device::processing::{self, Kind, Mode, Param, ParamValue, Scope, Section};
-use opencaster_protocol::{Change, Node, Value};
-use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel};
+use opencaster_device::processing::{self, FxPreset, Mode, ParamValue, Scope, Section, Simple};
+use opencaster_protocol::{Change, Node};
+use slint::{ComponentHandle, Timer, TimerMode, Weak};
 
 use crate::pages::Editor;
-use crate::{AppWindow, ChannelParam, ChannelSection, ChannelSwatch, ChannelTab, ChannelsPage};
+use crate::worker::MeterFrame;
+use crate::{AppWindow, ChannelsPage, Pages, ToastKind, Ui};
 
-/// Largest microphone gain change sent in one write, whatever the slider asks for.
+mod history;
+pub mod plots;
+pub mod presets;
+mod render;
+
+use history::History;
+pub use render::{channel_label_for, param_label, preset_entries};
+
+/// Largest gain change sent in one write, whatever the slider asks for.
 pub const GAIN_STEP_LIMIT_DB: i64 = 6;
 
-const PALETTE: [u32; 11] = [
-    0xffd4_3580,
-    0xffff_e600,
-    0xff00_c0e0,
-    0xfffd_ba0e,
-    0xffdd_1919,
-    0xff70_00ff,
-    0xff00_47ff,
-    0xff00_cbf8,
-    0xffff_b800,
-    0xffff_00e5,
-    0xffff_ffff,
-];
+/// How long the gain assistant listens.
+pub const LISTEN: Duration = Duration::from_secs(5);
 
-thread_local! {
-    static LAST: RefCell<Option<Node>> = const { RefCell::new(None) };
+const STEP_PAUSE: Duration = Duration::from_millis(350);
+const CLIP_HOLD: Duration = Duration::from_secs(3);
+const LIVE_TIMEOUT: Duration = Duration::from_secs(2);
+
+#[derive(Clone)]
+struct Clip {
+    label: String,
+    values: Values,
 }
 
-pub fn apply(ui: &AppWindow, tree: &Node) {
-    render(ui, tree);
-    LAST.with(|last| *last.borrow_mut() = Some(tree.clone()));
+enum Phase {
+    Listening { started: Instant, acc: Accumulator },
+    Review { suggestion: Suggestion },
+    Applying { target: i32, current: i32 },
 }
 
-pub fn wire(ui: &AppWindow, edit: Editor) {
-    let page = ui.global::<ChannelsPage>();
-
-    let weak = ui.as_weak();
-    page.on_select(move |index| {
-        let Some(ui) = weak.upgrade() else { return };
-        let page = ui.global::<ChannelsPage>();
-        page.set_selected(index.max(0));
-        page.set_confirm_phantom(false);
-        LAST.with(|last| {
-            if let Some(tree) = last.borrow().as_ref() {
-                render(&ui, tree);
-            }
-        });
-    });
-
-    let e = edit.clone();
-    page.on_source_selected(move |channel, index| {
-        send(&e, channel, move |tree, channel| source_change(tree, channel, index));
-    });
-    let e = edit.clone();
-    page.on_gain_changed(move |channel, db| {
-        send(&e, channel, move |tree, channel| gain_change(tree, channel, db));
-    });
-    let e = edit.clone();
-    page.on_gain_step(move |channel, delta| {
-        let delta = delta.clamp(-1, 1);
-        send(&e, channel, move |tree, channel| {
-            inputs::nudge_microphone_gain(tree, inputs::channel_source(tree, channel)?, delta)
-        });
-    });
-    let e = edit.clone();
-    page.on_phantom_changed(move |channel, on| {
-        send(&e, channel, move |tree, channel| {
-            inputs::phantom_power_write(tree, inputs::channel_source(tree, channel)?, on)
-        });
-    });
-    let e = edit.clone();
-    page.on_phase_changed(move |channel, flipped| {
-        send(&e, channel, move |tree, channel| {
-            inputs::phase_flip_write(tree, inputs::channel_source(tree, channel)?, flipped)
-        });
-    });
-    let e = edit.clone();
-    page.on_mic_type_changed(move |channel, code| {
-        let Ok(channel) = usize::try_from(channel) else { return };
-        e(Box::new(move |tree| {
-            inputs::channel_source(tree, channel)
-                .and_then(|id| {
-                    inputs::microphone_type_plan(tree, id, MicrophoneType::from_code(i64::from(code)))
-                })
-                .map(|plan| plan.changes)
-                .unwrap_or_default()
-        }));
-    });
-    let e = edit.clone();
-    page.on_colour_changed(move |channel, text| {
-        let Some(argb) = parse_hex(&text) else { return };
-        send(&e, channel, move |tree, channel| {
-            inputs::colour_write(tree, inputs::channel_source(tree, channel)?, argb)
-        });
-    });
-    let e = edit.clone();
-    page.on_bypass_changed(move |channel, on| {
-        send(&e, channel, move |tree, channel| {
-            param_change(tree, channel, "channelBypassProcessing", ParamValue::Bool(on))
-        });
-    });
-    let e = edit.clone();
-    page.on_advanced_changed(move |channel, on| {
-        send(&e, channel, move |tree, channel| {
-            param_change(tree, channel, "channelAdvancedProcessing", ParamValue::Bool(on))
-        });
-    });
-    let e = edit.clone();
-    page.on_preset_selected(move |channel, index| {
-        send(&e, channel, move |tree, channel| preset_change(tree, channel, index));
-    });
-    let e = edit.clone();
-    page.on_param_toggled(move |channel, name, on| {
-        let name = name.to_string();
-        send(&e, channel, move |tree, channel| param_change(tree, channel, &name, ParamValue::Bool(on)));
-    });
-    let e = edit;
-    page.on_param_moved(move |channel, name, raw| {
-        let name = name.to_string();
-        let raw = f64::from(raw);
-        send(&e, channel, move |tree, channel| param_change(tree, channel, &name, ParamValue::Float(raw)));
-    });
+struct Assist {
+    channel: usize,
+    phase: Phase,
 }
 
-fn send(edit: &Editor, channel: i32, f: impl FnOnce(&Node, usize) -> Option<Change> + Send + 'static) {
-    if let Ok(channel) = usize::try_from(channel) {
-        edit(Box::new(move |tree| f(tree, channel).into_iter().collect()));
+struct State {
+    last: Option<Node>,
+    editor: Option<Editor>,
+    history: Arc<Mutex<History>>,
+    clipboard: Option<Clip>,
+    before: Option<usize>,
+    assist: Option<Assist>,
+    measures: HashMap<usize, Measure>,
+    findings: Vec<advice::Finding>,
+    own: Vec<presets::Entry>,
+    message: String,
+    last_frame: Option<Instant>,
+    clip_until: Option<Instant>,
+    listen_timer: Timer,
+    step_timer: Timer,
+    live_timer: Timer,
+}
+
+impl Default for State {
+    fn default() -> Self {
+        State {
+            last: None,
+            editor: None,
+            history: Arc::default(),
+            clipboard: None,
+            before: None,
+            assist: None,
+            measures: HashMap::new(),
+            findings: Vec::new(),
+            own: Vec::new(),
+            message: String::new(),
+            last_frame: None,
+            clip_until: None,
+            listen_timer: Timer::default(),
+            step_timer: Timer::default(),
+            live_timer: Timer::default(),
+        }
     }
 }
 
-/// Moves the microphone gain of the channel's source towards `db`, at most
-/// [`GAIN_STEP_LIMIT_DB`] away from its current value.
+thread_local! {
+    static STATE: RefCell<State> = RefCell::new(State::default());
+}
+
+fn with<R>(f: impl FnOnce(&State) -> R) -> R {
+    STATE.with(|s| f(&s.borrow()))
+}
+
+fn with_mut<R>(f: impl FnOnce(&mut State) -> R) -> R {
+    STATE.with(|s| f(&mut s.borrow_mut()))
+}
+
+fn last_tree() -> Option<Node> {
+    with(|s| s.last.clone())
+}
+
+pub fn apply(ui: &AppWindow, tree: &Node) {
+    with_mut(|s| s.last = Some(tree.clone()));
+    render::render(ui, tree);
+}
+
+fn rerender(ui: &AppWindow) {
+    if let Some(tree) = last_tree() {
+        render::render(ui, &tree);
+    }
+}
+
+fn say(ui: &AppWindow, kind: ToastKind, text: impl Into<String>) {
+    ui.global::<Ui>().invoke_notify(kind, text.into().into());
+}
+
+fn say_undoable(ui: &AppWindow, text: impl Into<String>) {
+    let text: String = text.into();
+    super::notify_action(ui, super::ToastOwner::Channels, ToastKind::Success, &text, "Undo");
+}
+
+fn name_of(channel: usize) -> String {
+    with(|s| {
+        s.last.as_ref().map_or_else(
+            || (channel + 1).to_string(),
+            |t| channel_label_for(channel, Layout::of(t).physical_faders),
+        )
+    })
+}
+
+/// Sends the writes `f` makes, and remembers how to take them back. Writes made with the same
+/// `key` soon after each other are one step of the history.
+fn record(edit: &Editor, key: String, label: String, f: impl FnOnce(&Node) -> Vec<Change> + Send + 'static) {
+    let history = with(|s| s.history.clone());
+    edit(Box::new(move |tree| {
+        let changes = f(tree);
+        if !changes.is_empty() {
+            let inverse = channel_state::inverse(tree, &changes);
+            if let Ok(mut h) = history.lock() {
+                h.record(&key, &label, changes.clone(), inverse, Instant::now());
+            }
+        }
+        changes
+    }));
+}
+
+/// Sends writes that are not part of the history, such as the temporary "before".
+fn send(edit: &Editor, f: impl FnOnce(&Node) -> Vec<Change> + Send + 'static) {
+    edit(Box::new(f));
+}
+
+fn channel_of(channel: i32) -> Option<usize> {
+    usize::try_from(channel).ok()
+}
+
+/// Moves the gain of the channel's source towards `db`, at most [`GAIN_STEP_LIMIT_DB`] away from
+/// its current value.
 pub fn gain_change(tree: &Node, channel: usize, db: i32) -> Option<Change> {
     let id = inputs::channel_source(tree, channel)?;
-    let current = inputs::input(tree, id)?.microphone_gain?;
+    let current = inputs::input(tree, id)?.gain()?;
     let target = i64::from(db).clamp(current - GAIN_STEP_LIMIT_DB, current + GAIN_STEP_LIMIT_DB);
     if target == current {
         return None;
     }
-    inputs::microphone_gain_write(tree, id, i32::try_from(target).ok()?)
+    inputs::gain_write(tree, id, i32::try_from(target).ok()?)
 }
 
 /// Assigns the source at `index` of the page's source list (0 is "None").
 pub fn source_change(tree: &Node, channel: usize, index: i32) -> Option<Change> {
     let source = match usize::try_from(index).ok()? {
         0 => None,
-        i => Some(sorted_inputs(tree).get(i - 1)?.id),
+        i => Some(*render::source_choices(tree, channel).get(i - 1)?),
     };
     inputs::channel_source_write(tree, channel, source)
 }
 
-/// Selects the FX preset at `index` of the page's preset list (0 is "None").
-pub fn preset_change(tree: &Node, channel: usize, index: i32) -> Option<Change> {
-    let current = channel_node(tree, channel).and_then(|n| n.prop("channelCurrentFxPreset")?.as_i64());
-    let value = match usize::try_from(index).ok()? {
-        0 => -1,
-        i => preset_entries(tree, current).get(i - 1)?.0,
+/// Selects the preset at `index` of the page's preset list. The values of a preset are written
+/// first when they are known, then the preset itself.
+pub fn preset_change(tree: &Node, channel: usize, index: i32) -> Vec<Change> {
+    let current = render::node_of(tree, channel).and_then(|n| n.prop("channelCurrentFxPreset")?.as_i64());
+    let Some((code, _)) =
+        usize::try_from(index).ok().and_then(|i| preset_entries(tree, current).get(i).cloned())
+    else {
+        return Vec::new();
     };
-    param_change(tree, channel, "channelCurrentFxPreset", ParamValue::Int(value))
+    let Some(path) = processing::scope_path(tree, Scope::Channel, channel) else { return Vec::new() };
+    let microphone = inputs::channel_source(tree, channel)
+        .and_then(|id| inputs::input(tree, id))
+        .and_then(|i| i.microphone_type);
+    if let Some(writes) = processing::preset_writes(&path, FxPreset::from_code(code), microphone) {
+        return writes.into_iter().filter(|c| changes_value(tree, c)).collect();
+    }
+    param_change(tree, channel, channel_state::PRESET, ParamValue::Int(code)).into_iter().collect()
+}
+
+fn changes_value(tree: &Node, change: &Change) -> bool {
+    let Change::PropertyChanged { path, name, value } = change else { return true };
+    tree.at(path).and_then(|n| n.prop(name)) != Some(value)
 }
 
 /// Writes one processing property of the channel, or of the master for master sections.
-/// `None` for an unknown name, a missing node or a property the console does not report.
+/// `None` for an unknown name, a missing node or a property the console does not report, or when
+/// the value would not change.
 pub fn param_change(tree: &Node, channel: usize, name: &str, value: ParamValue) -> Option<Change> {
     let param = processing::param(name)?;
     let path = processing::scope_path(tree, param.scope(), channel)?;
@@ -178,6 +223,122 @@ pub fn param_change(tree: &Node, channel: usize, name: &str, value: ParamValue) 
     Some(processing::set(&path, param, value))
 }
 
+fn flag_is(tree: &Node, channel: usize, name: &str) -> Option<bool> {
+    let node = render::node_of(tree, channel)?;
+    processing::param(name)?.read(node).map(ParamValue::as_bool)
+}
+
+/// What a person's edit of a processor brings with it: the console's editor follows the kind of
+/// edit, and a changed setting is no longer the console's preset.
+fn follow_ups(tree: &Node, channel: usize, section: Section) -> Vec<Change> {
+    let mut changes = Vec::new();
+    if section.mode() == Mode::Advanced
+        && flag_is(tree, channel, channel_state::EDITOR) == Some(false)
+        && let Some(c) = param_change(tree, channel, channel_state::EDITOR, ParamValue::Bool(true))
+    {
+        changes.push(c);
+    }
+    if matches!(section.mode(), Mode::Advanced | Mode::Simple)
+        && let Some(c) = param_change(tree, channel, channel_state::PRESET, ParamValue::Int(-1))
+    {
+        changes.push(c);
+    }
+    changes
+}
+
+/// The writes of an edit of one processing property, preset and editor included.
+pub fn processing_edit(tree: &Node, channel: usize, name: &str, value: ParamValue) -> Vec<Change> {
+    let Some(param) = processing::param(name) else { return Vec::new() };
+    let Some(change) = param_change(tree, channel, name, value) else { return Vec::new() };
+    let mut changes = vec![change];
+    changes.extend(follow_ups(tree, channel, param.section));
+    changes
+}
+
+/// The writes of moving Depth, Sparkle or Punch: the three macros and everything they drive.
+pub fn macro_edit(tree: &Node, channel: usize, name: &str, raw: f64) -> Vec<Change> {
+    let Some(path) = processing::scope_path(tree, Scope::Channel, channel) else { return Vec::new() };
+    let Some(node) = tree.at(&path) else { return Vec::new() };
+    let mut simple: Simple = processing::read_channel(node).simple;
+    let raw = processing::param(name).map_or(raw, |p| p.clamp(raw));
+    match name {
+        "channelDepth" => simple.depth = raw,
+        "channelSparkle" => simple.sparkle = raw,
+        "channelPunch" => simple.punch = raw,
+        _ => return Vec::new(),
+    }
+    let mut changes: Vec<Change> =
+        processing::simple_writes(&path, simple).into_iter().filter(|c| changes_value(tree, c)).collect();
+    if changes.is_empty() {
+        return changes;
+    }
+    if flag_is(tree, channel, channel_state::EDITOR) == Some(true)
+        && let Some(c) = param_change(tree, channel, channel_state::EDITOR, ParamValue::Bool(false))
+    {
+        changes.push(c);
+    }
+    if let Some(c) = param_change(tree, channel, channel_state::PRESET, ParamValue::Int(-1)) {
+        changes.push(c);
+    }
+    changes
+}
+
+fn is_macro(name: &str) -> bool {
+    matches!(name, "channelDepth" | "channelSparkle" | "channelPunch")
+}
+
+fn param_edit(tree: &Node, channel: usize, name: &str, value: ParamValue) -> Vec<Change> {
+    if is_macro(name) {
+        macro_edit(tree, channel, name, value.as_f64())
+    } else {
+        processing_edit(tree, channel, name, value)
+    }
+}
+
+/// Moves a band of the EQ to the position `x`, `y` of the plot (both from 0 to 1).
+pub fn eq_move(tree: &Node, channel: usize, band: usize, x: f64, y: f64) -> Vec<Change> {
+    let Some((_, frequency, gain, _)) = render::BANDS.get(band).copied() else { return Vec::new() };
+    let (Some(fp), Some(gp)) = (processing::param(frequency), processing::param(gain)) else {
+        return Vec::new();
+    };
+    let Some(path) = processing::scope_path(tree, Scope::Channel, channel) else { return Vec::new() };
+    let (low, high) = fp.display_range();
+    let target_f = plots::x_to_frequency(x).clamp(low, high);
+    let target_g = plots::y_to_db(y, plots::EQ_DB);
+    let mut changes: Vec<Change> =
+        [processing::set_display(&path, fp, target_f), processing::set_display(&path, gp, target_g)]
+            .into_iter()
+            .flatten()
+            .filter(|c| changes_value(tree, c))
+            .collect();
+    if !changes.is_empty() {
+        changes.extend(follow_ups(tree, channel, Section::Eq));
+    }
+    changes
+}
+
+/// Widens (`direction` 1) or narrows (-1) a band of the EQ by one step of its Q.
+pub fn eq_width(tree: &Node, channel: usize, band: usize, direction: i32) -> Vec<Change> {
+    let Some((_, _, _, q)) = render::BANDS.get(band).copied() else { return Vec::new() };
+    let Some(param) = processing::param(q) else { return Vec::new() };
+    let Some(path) = processing::scope_path(tree, Scope::Channel, channel) else { return Vec::new() };
+    let Some(current) = tree.at(&path).and_then(|n| param.read_display(n)) else { return Vec::new() };
+    let factor: f64 = if direction > 0 { 1.0 / 1.15 } else { 1.15 };
+    let mut next = ((current * factor) * 10.0).round() / 10.0;
+    if (next - current).abs() < 0.05 {
+        next = current + if direction > 0 { -0.1 } else { 0.1 };
+    }
+    let Some(change) = processing::set_display(&path, param, next.clamp(0.1, 10.0)) else {
+        return Vec::new();
+    };
+    if !changes_value(tree, &change) {
+        return Vec::new();
+    }
+    let mut changes = vec![change];
+    changes.extend(follow_ups(tree, channel, Section::Eq));
+    changes
+}
+
 /// Parses `AARRGGBB` or `RRGGBB`, with an optional `#`.
 pub fn parse_hex(text: &str) -> Option<u32> {
     let text = text.trim().trim_start_matches('#');
@@ -187,355 +348,876 @@ pub fn parse_hex(text: &str) -> Option<u32> {
     }
 }
 
-/// Label of channel `index` on a Pro II (six sliders and three virtual faders).
-pub fn channel_label(index: usize) -> String {
-    channel_label_for(index, PHYSICAL_FADERS)
-}
-
-/// Label of channel `index` on a console with `physical` sliders.
-pub fn channel_label_for(index: usize, physical: usize) -> String {
-    if (physical..physical + 5).contains(&index) && index < 9 {
-        format!("V{}", index - physical + 1)
-    } else {
-        format!("{}", index + 1)
-    }
-}
-
-fn channel_node(tree: &Node, channel: usize) -> Option<&Node> {
-    tree.children_named("CHANNEL").nth(channel).map(|(_, n)| n)
-}
-
-fn sorted_inputs(tree: &Node) -> Vec<Input> {
-    let mut all = inputs::inputs(tree);
-    all.sort_by_key(|i| i.id);
-    all.dedup_by_key(|i| i.id);
-    all
-}
-
-/// `(fxPresetIdx, name)` of every preset, plus a placeholder for the current one if unlisted.
-fn preset_entries(tree: &Node, current: Option<i64>) -> Vec<(i64, String)> {
-    let mut entries: Vec<(i64, String)> = tree
-        .find("FXPRESETS")
-        .map(|(_, node)| {
-            node.children_named("FXPRESET")
-                .filter_map(|(_, p)| {
-                    let idx = p.prop("fxPresetIdx")?.as_i64()?;
-                    let name = p
-                        .prop("fxPresetContents")
-                        .and_then(Value::as_str)
-                        .and_then(|c| c.split('|').next())
-                        .filter(|n| !n.trim().is_empty())
-                        .map_or_else(|| format!("Preset {}", idx + 1), |n| n.trim().to_string());
-                    Some((idx, name))
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-    if let Some(idx) = current.filter(|i| *i >= 0)
-        && !entries.iter().any(|(i, _)| *i == idx)
-    {
-        entries.push((idx, format!("Preset {}", idx + 1)));
-    }
-    entries.sort_by_key(|(i, _)| *i);
-    entries.dedup_by_key(|(i, _)| *i);
-    entries
-}
-
-fn colour(argb: u32) -> Color {
-    Color::from_argb_encoded(argb)
-}
-
-fn sync<T: Clone + PartialEq + 'static>(current: ModelRc<T>, rows: Vec<T>) -> Option<ModelRc<T>> {
-    if let Some(model) = current.as_any().downcast_ref::<VecModel<T>>()
-        && model.row_count() == rows.len()
-    {
-        for (i, row) in rows.into_iter().enumerate() {
-            if model.row_data(i).as_ref() != Some(&row) {
-                model.set_row_data(i, row);
-            }
-        }
-        return None;
-    }
-    Some(ModelRc::from(Rc::new(VecModel::from(rows))))
-}
-
-macro_rules! put {
-    ($page:expr, $get:ident, $set:ident, $value:expr) => {{
-        let value = $value;
-        if $page.$get() != value {
-            $page.$set(value);
-        }
-    }};
-}
-
-macro_rules! put_rows {
-    ($page:expr, $get:ident, $set:ident, $rows:expr) => {{
-        if let Some(model) = sync($page.$get(), $rows) {
-            $page.$set(model);
-        }
-    }};
-}
-
-fn text(s: impl Into<SharedString>) -> SharedString {
-    s.into()
-}
-
-fn render(ui: &AppWindow, tree: &Node) {
-    let page = ui.global::<ChannelsPage>();
-    let physical = Layout::of(tree).physical_faders;
-    let channels: Vec<&Node> = tree.children_named("CHANNEL").map(|(_, n)| n).collect();
-    let all = sorted_inputs(tree);
-
-    let tabs: Vec<ChannelTab> = channels
-        .iter()
-        .enumerate()
-        .map(|(i, node)| {
-            let source = node.prop("channelInputSource").and_then(Value::as_i64).filter(|s| *s != NO_SOURCE);
-            let input = source.and_then(|id| all.iter().find(|x| x.id == id));
-            let name = match (source, input) {
-                (None, _) => "No source".to_string(),
-                (Some(_), Some(input)) => input.label().text,
-                (Some(id), None) => inputs::source_label(id).text,
-            };
-            let argb = input.and_then(|x| x.colour);
-            ChannelTab {
-                label: channel_label_for(i, physical).into(),
-                source: name.into(),
-                colour: argb.map(colour).unwrap_or_default(),
-                has_colour: argb.is_some(),
-            }
-        })
-        .collect();
-    put_rows!(page, get_tabs, set_tabs, tabs);
-
-    let mut selected = usize::try_from(page.get_selected()).unwrap_or(0);
-    if !channels.is_empty() && selected >= channels.len() {
-        selected = channels.len() - 1;
-        page.set_selected(selected as i32);
-    }
-    let node = channels.get(selected).copied();
-    put!(page, get_has_channel, set_has_channel, node.is_some());
-
-    let mut sources = vec![text("None")];
-    sources.extend(all.iter().map(|i| text(format!("{} (input {})", i.label().text, i.id))));
-    put_rows!(page, get_sources, set_sources, sources);
-
-    let source = inputs::channel_source(tree, selected).filter(|_| node.is_some());
-    let source_index = match source {
-        None => 0,
-        Some(id) => all.iter().position(|i| i.id == id).map_or(-1, |p| p as i32 + 1),
-    };
-    put!(page, get_source_index, set_source_index, source_index);
-    render_input(&page, source.and_then(|id| all.iter().find(|i| i.id == id)), &all);
-    render_processing(&page, tree, node);
-}
-
-fn render_input(page: &ChannelsPage<'_>, input: Option<&Input>, all: &[Input]) {
-    put!(page, get_has_input, set_has_input, input.is_some());
-    let label = input.map(Input::label);
-    put!(
-        page,
-        get_source_label,
-        set_source_label,
-        text(label.as_ref().map(|l| l.text.clone()).unwrap_or_default())
-    );
-    let hint = match &label {
-        Some(l) if !l.certainty.is_established() => "name not confirmed",
-        _ => "",
-    };
-    put!(page, get_source_hint, set_source_hint, text(hint));
-
-    let argb = input.and_then(|i| i.colour);
-    put!(page, get_has_colour, set_has_colour, argb.is_some());
-    put!(page, get_colour, set_colour, argb.map(colour).unwrap_or_default());
-    put!(page, get_colour_hex, set_colour_hex, text(argb.map(inputs::format_colour).unwrap_or_default()));
-    let mut palette: Vec<u32> = PALETTE.to_vec();
-    for c in all.iter().filter_map(|i| i.colour) {
-        if !palette.contains(&c) && palette.len() < 16 {
-            palette.push(c);
-        }
-    }
-    let swatches: Vec<ChannelSwatch> = palette
-        .into_iter()
-        .map(|c| ChannelSwatch { colour: colour(c), hex: inputs::format_colour(c).into() })
-        .collect();
-    put_rows!(page, get_palette, set_palette, swatches);
-
-    let preamp = input.is_some_and(Input::has_preamp);
-    put!(page, get_has_preamp, set_has_preamp, preamp);
-    put!(page, get_gain_minimum, set_gain_minimum, *MICROPHONE_GAIN_DB.start());
-    put!(page, get_gain_maximum, set_gain_maximum, *MICROPHONE_GAIN_DB.end());
-    let gain = input.and_then(|i| i.microphone_gain);
-    put!(page, get_gain_known, set_gain_known, gain.is_some());
-    let gain =
-        gain.unwrap_or(0).clamp(i64::from(*MICROPHONE_GAIN_DB.start()), i64::from(*MICROPHONE_GAIN_DB.end()));
-    put!(page, get_gain, set_gain, gain as i32);
-    put!(page, get_phantom_available, set_phantom_available, input.is_some_and(Input::phantom_available));
-    put!(page, get_phantom, set_phantom, input.is_some_and(Input::phantom_on));
-    if !input.is_some_and(Input::phantom_available) {
-        put!(page, get_confirm_phantom, set_confirm_phantom, false);
-    }
-    let phase = input.and_then(|i| i.phase_flip);
-    put!(page, get_phase_known, set_phase_known, phase.is_some());
-    put!(page, get_phase, set_phase, phase.unwrap_or(false));
-    let mic = input.and_then(|i| i.microphone_type).filter(|_| preamp);
-    put!(page, get_mic_type_known, set_mic_type_known, mic.is_some());
-    put!(page, get_mic_type, set_mic_type, mic.map_or(0, |t| i32::try_from(t.code()).unwrap_or(0)));
-    put!(page, get_mic_type_name, set_mic_type_name, text(mic.map_or("", MicrophoneType::label)));
-    let input_type = match input.and_then(|i| i.signal_path) {
-        None => "Not reported".to_string(),
-        Some(SignalPath::Unknown(code)) => format!("Code {code}"),
-        Some(path) => path.label().to_string(),
-    };
-    put!(page, get_input_type, set_input_type, text(input_type));
-    let raw = |v: Option<i64>| text(v.map_or_else(|| "n/a".to_string(), |v| v.to_string()));
-    put!(page, get_digital_gain, set_digital_gain, raw(input.and_then(|i| i.digital_gain)));
-    put!(page, get_instrument_gain, set_instrument_gain, raw(input.and_then(|i| i.instrument_gain)));
-}
-
-fn render_processing(page: &ChannelsPage<'_>, tree: &Node, node: Option<&Node>) {
-    let flag = |name: &str| {
-        let p = processing::param(name)?;
-        node.and_then(|n| p.read(n)).map(ParamValue::as_bool)
-    };
-    let bypass = flag("channelBypassProcessing");
-    let advanced = flag("channelAdvancedProcessing");
-    put!(page, get_processing_known, set_processing_known, bypass.is_some() || advanced.is_some());
-    let bypass = bypass.unwrap_or(false);
-    let advanced = advanced.unwrap_or(false);
-    put!(page, get_bypass, set_bypass, bypass);
-    put!(page, get_advanced, set_advanced, advanced);
-    put!(page, get_mode_hint, set_mode_hint, text(if bypass { "processing bypassed" } else { "" }));
-
-    let current = node.and_then(|n| n.prop("channelCurrentFxPreset")?.as_i64());
-    let entries = preset_entries(tree, current);
-    let mut presets = vec![text("None")];
-    presets.extend(entries.iter().map(|(_, name)| text(name.as_str())));
-    put_rows!(page, get_presets, set_presets, presets);
-    let preset_index = match current {
-        None => -1,
-        Some(i) if i < 0 => 0,
-        Some(i) => entries.iter().position(|(idx, _)| *idx == i).map_or(-1, |p| p as i32 + 1),
-    };
-    put!(page, get_preset_index, set_preset_index, preset_index);
-    put!(page, get_preset_hint, set_preset_hint, text(""));
-
-    let master = processing::master_path(tree).and_then(|p| tree.at(&p));
-    let mut sections = Vec::new();
-    let mut params = Vec::new();
-    let shown = |s: &Section| *s != Section::General && matches!(s.scope(), Scope::Channel | Scope::Master);
-    for section in Section::ALL.into_iter().filter(shown) {
-        let source = if section.scope() == Scope::Master { master } else { node };
-        let first = params.len() as i32;
-        params.extend(processing::section_params(section).map(|p| param_row(p, source)));
-        let (active, note) = match section.mode() {
-            Mode::General => (true, ""),
-            Mode::Master => (true, "Master output, shared by all channels"),
-            Mode::Simple if bypass => (false, "Simple mode, bypassed"),
-            Mode::Simple => (!advanced, if advanced { "Simple mode, inactive" } else { "Simple mode" }),
-            Mode::Advanced if bypass => (false, "Advanced mode, bypassed"),
-            Mode::Advanced => (advanced, if advanced { "Advanced mode" } else { "Advanced mode, inactive" }),
-        };
-        sections.push(ChannelSection {
-            title: section.label().into(),
-            note: note.into(),
-            first,
-            count: params.len() as i32 - first,
-            active,
-        });
-    }
-    put_rows!(page, get_sections, set_sections, sections);
-    put_rows!(page, get_params, set_params, params);
-}
-
-fn param_row(param: &Param, node: Option<&Node>) -> ChannelParam {
-    let read = node.and_then(|n| param.read(n)).map(|v| param.coerce(v));
-    let present = read.is_some();
-    let value = read.unwrap_or_else(|| param.default_value());
-    let raw = value.as_f64();
-    let is_bool = param.kind == Kind::Bool;
-    let shown = if !present {
-        "not reported".to_string()
-    } else if is_bool {
-        if value.as_bool() { "On" } else { "Off" }.to_string()
-    } else {
-        format_value(param, raw)
-    };
-    let hint = if is_bool || param.certainty.is_established() { "" } else { "not confirmed" };
-    ChannelParam {
-        name: param.name.into(),
-        label: param_label(param.name).into(),
-        is_bool,
-        on: value.as_bool(),
-        raw: raw as f32,
-        minimum: param.min as f32,
-        maximum: param.max as f32,
-        value: shown.into(),
-        hint: hint.into(),
-        present,
-    }
-}
-
-/// Display text of a stored value, in the console's unit and with its rounding.
-pub fn format_value(param: &Param, raw: f64) -> String {
+/// Text of a processing value in the console's unit and with its rounding.
+pub fn format_value(param: &processing::Param, raw: f64) -> String {
     param.format(raw)
 }
 
-/// Human label of a processing property.
-pub fn param_label(name: &str) -> String {
-    let fixed = match name {
-        "channelPanOn" => "Pan",
-        "channelPan" => "Position",
-        "channelPanL" => "Left",
-        "channelPanR" => "Right",
-        "hpfHigherOn" => "Higher range",
-        "hpfLowerOn" => "Lower range",
-        "eqLowOn" => "Low band",
-        "eqMidOn" => "Mid band",
-        "eqHighOn" => "High band",
-        "eqLowShelf" => "Low frequency",
-        "eqMidBell" => "Mid frequency",
-        "eqHighBell" => "High frequency",
-        "eqLowQ" => "Low Q",
-        "eqMidQ" => "Mid Q",
-        "eqHighQ" => "High Q",
-        "aphexBBTune" => "Big Bottom tune",
-        "aphexBBDrive" => "Big Bottom drive",
-        "aphexAETune" => "Aural Exciter tune",
-        "aphexAEMix" => "Aural Exciter mix",
-        "compressorGain" => "Make-up gain",
-        "masterDelaySeconds" => "Delay",
-        _ => "",
-    };
-    if !fixed.is_empty() {
-        return fixed.to_string();
-    }
-    let rest = [
-        "masterCompellor",
-        "masterDelay",
-        "noiseGate",
-        "deesser",
-        "compressor",
-        "channel",
-        "hpf",
-        "eq",
-        "aphex",
-    ]
-    .iter()
-    .find_map(|prefix| name.strip_prefix(prefix))
-    .unwrap_or(name);
-    if rest == "On" {
-        return "Enabled".to_string();
-    }
-    let mut words = String::new();
-    for (i, c) in rest.chars().enumerate() {
-        if i > 0 && c.is_uppercase() {
-            words.push(' ');
-            words.extend(c.to_lowercase());
+fn listing(risks: &[opencaster_device::Risk]) -> String {
+    risks.iter().map(opencaster_device::Risk::describe).collect::<Vec<_>>().join(" ")
+}
+
+pub fn wire(ui: &AppWindow, edit: Editor) {
+    let page = ui.global::<ChannelsPage>();
+    let weak = ui.as_weak();
+    with_mut(|s| {
+        s.editor = Some(edit.clone());
+        s.own = presets::list(&presets::dir());
+    });
+    page.set_can_browse(pick::available());
+
+    let w = weak.clone();
+    with_mut(|s| {
+        s.live_timer.start(TimerMode::Repeated, Duration::from_secs(1), move || {
+            let Some(ui) = w.upgrade() else { return };
+            let stale = with(|s| s.last_frame.is_none_or(|t| t.elapsed() > LIVE_TIMEOUT));
+            let page = ui.global::<ChannelsPage>();
+            if stale && page.get_live_known() {
+                page.set_live_known(false);
+                page.set_live_peak(0.0);
+                page.set_live_hold(0.0);
+                page.set_live_rms(0.0);
+                page.set_live_db(-90.0);
+            }
+        });
+    });
+
+    let (w, e) = (weak.clone(), edit.clone());
+    page.on_select(move |index| {
+        let Some(ui) = w.upgrade() else { return };
+        release_before(&e);
+        cancel_assist(&ui);
+        let page = ui.global::<ChannelsPage>();
+        page.set_selected(index.max(0));
+        page.set_confirm_phantom(false);
+        page.set_confirm_model(false);
+        page.set_confirm_fix(-1);
+        page.set_eq_selected(-1);
+        rerender(&ui);
+    });
+
+    let e = edit.clone();
+    page.on_source_selected(move |channel, index| {
+        let Some(ch) = channel_of(channel) else { return };
+        record(&e, format!("source:{ch}"), format!("source of channel {}", name_of(ch)), move |tree| {
+            source_change(tree, ch, index).into_iter().collect()
+        });
+    });
+
+    let (w, e) = (weak.clone(), edit.clone());
+    page.on_pair_requested(move |channel| {
+        let (Some(ch), Some(ui)) = (channel_of(channel), w.upgrade()) else { return };
+        let label = format!("stereo pair on channel {}", name_of(ch));
+        record(&e, format!("pair:{ch}"), label, move |tree| {
+            match (inputs::unpair_channels_writes(tree, ch), inputs::pair_offer(tree, ch)) {
+                (Some(writes), _) => writes,
+                (None, Some(offer)) => inputs::pair_channels_writes(tree, ch, offer.pair).unwrap_or_default(),
+                (None, None) => Vec::new(),
+            }
+        });
+        say_undoable(&ui, "Inputs linked or split");
+    });
+
+    let (w, e) = (weak.clone(), edit.clone());
+    page.on_model_selected(move |channel, index| {
+        let (Some(ch), Some(ui)) = (channel_of(channel), w.upgrade()) else { return };
+        let Some(kind) = usize::try_from(index).ok().and_then(|i| MicrophoneType::OFFERED.get(i).copied())
+        else {
+            return;
+        };
+        let Some(tree) = last_tree() else { return };
+        let Some(id) = inputs::channel_source(&tree, ch) else { return };
+        let Some(plan) = inputs::microphone_type_plan(&tree, id, kind) else { return };
+        if plan.risks.is_empty() {
+            send_model(&e, ch, id, kind);
         } else {
-            words.push(c);
+            let page = ui.global::<ChannelsPage>();
+            page.set_confirm_model_text(listing(&plan.risks).into());
+            page.set_model_pending(index);
+            page.set_confirm_model(true);
+        }
+    });
+
+    let (w, e) = (weak.clone(), edit.clone());
+    page.on_model_confirmed(move |channel, index| {
+        let Some(ui) = w.upgrade() else { return };
+        let (Some(ch), Some(kind)) = (
+            channel_of(channel),
+            usize::try_from(index).ok().and_then(|i| MicrophoneType::OFFERED.get(i).copied()),
+        ) else {
+            rerender(&ui);
+            return;
+        };
+        let Some(id) = last_tree().and_then(|t| inputs::channel_source(&t, ch)) else { return };
+        send_model(&e, ch, id, kind);
+    });
+
+    let e = edit.clone();
+    page.on_gain_changed(move |channel, db| {
+        let Some(ch) = channel_of(channel) else { return };
+        record(&e, format!("gain:{ch}"), format!("gain of channel {}", name_of(ch)), move |tree| {
+            gain_change(tree, ch, db).into_iter().collect()
+        });
+    });
+    let e = edit.clone();
+    page.on_gain_step(move |channel, delta| {
+        let Some(ch) = channel_of(channel) else { return };
+        let delta = delta.clamp(-1, 1);
+        record(&e, format!("gain:{ch}"), format!("gain of channel {}", name_of(ch)), move |tree| {
+            let Some(id) = inputs::channel_source(tree, ch) else { return Vec::new() };
+            inputs::nudge_gain(tree, id, delta).into_iter().collect()
+        });
+    });
+
+    let w = weak.clone();
+    page.on_assist_start(move |channel| {
+        if let (Some(ch), Some(ui)) = (channel_of(channel), w.upgrade()) {
+            assist_start(&ui, ch);
+        }
+    });
+    let (w, e) = (weak.clone(), edit.clone());
+    page.on_assist_apply(move |channel| {
+        if let (Some(ch), Some(ui)) = (channel_of(channel), w.upgrade()) {
+            assist_apply(&ui, &e, ch);
+        }
+    });
+    let w = weak.clone();
+    page.on_assist_cancel(move || {
+        if let Some(ui) = w.upgrade() {
+            cancel_assist(&ui);
+        }
+    });
+
+    let e = edit.clone();
+    page.on_phantom_changed(move |channel, on| {
+        let Some(ch) = channel_of(channel) else { return };
+        record(&e, format!("phantom:{ch}"), format!("48 V on channel {}", name_of(ch)), move |tree| {
+            let Some(id) = inputs::channel_source(tree, ch) else { return Vec::new() };
+            inputs::phantom_power_write(tree, id, on).into_iter().collect()
+        });
+    });
+    let e = edit.clone();
+    page.on_phase_changed(move |channel, flipped| {
+        let Some(ch) = channel_of(channel) else { return };
+        record(&e, format!("phase:{ch}"), format!("phase of channel {}", name_of(ch)), move |tree| {
+            let Some(id) = inputs::channel_source(tree, ch) else { return Vec::new() };
+            inputs::phase_flip_write(tree, id, flipped).into_iter().collect()
+        });
+    });
+    let e = edit.clone();
+    page.on_colour_changed(move |channel, text| {
+        let (Some(ch), Some(argb)) = (channel_of(channel), parse_hex(&text)) else { return };
+        send_colour(&e, ch, argb);
+    });
+    let e = edit.clone();
+    page.on_palette_selected(move |channel, index| {
+        let Some(ch) = channel_of(channel) else { return };
+        let Some(tree) = last_tree() else { return };
+        let palette = render::palette(&render::sorted_inputs(&tree));
+        let Some((argb, _)) = usize::try_from(index).ok().and_then(|i| palette.get(i).cloned()) else {
+            return;
+        };
+        send_colour(&e, ch, argb);
+    });
+
+    let e = edit.clone();
+    page.on_bypass_changed(move |channel, on| {
+        let Some(ch) = channel_of(channel) else { return };
+        with_mut(|s| {
+            if s.before == Some(ch) {
+                s.before = None;
+            }
+        });
+        record(
+            &e,
+            format!("bypass:{ch}"),
+            format!("voice processing of channel {}", name_of(ch)),
+            move |tree| {
+                param_change(tree, ch, "channelBypassProcessing", ParamValue::Bool(on)).into_iter().collect()
+            },
+        );
+    });
+    let (w, e) = (weak.clone(), edit.clone());
+    page.on_before_changed(move |channel, on| {
+        let (Some(ch), Some(ui)) = (channel_of(channel), w.upgrade()) else { return };
+        if on {
+            let free = last_tree().and_then(|t| flag_is(&t, ch, "channelBypassProcessing")) == Some(false);
+            if !free {
+                return;
+            }
+            with_mut(|s| s.before = Some(ch));
+            send(&e, move |tree| {
+                param_change(tree, ch, "channelBypassProcessing", ParamValue::Bool(true))
+                    .into_iter()
+                    .collect()
+            });
+        } else {
+            release_before(&e);
+        }
+        ui.global::<ChannelsPage>().set_before(on);
+        rerender(&ui);
+    });
+
+    let e = edit.clone();
+    page.on_preset_selected(move |channel, index| {
+        let Some(ch) = channel_of(channel) else { return };
+        record(&e, format!("preset:{ch}"), format!("preset of channel {}", name_of(ch)), move |tree| {
+            preset_change(tree, ch, index)
+        });
+    });
+
+    let e = edit.clone();
+    page.on_processor_toggled(move |channel, id, on| {
+        let (Some(ch), Some(section)) = (channel_of(channel), render::section_by_id(id)) else { return };
+        let Some(switch) = section.switch() else { return };
+        let label = format!("{} of channel {}", render::title(section), name_of(ch));
+        record(&e, format!("switch:{ch}:{switch}"), label, move |tree| {
+            processing_edit(tree, ch, switch, ParamValue::Bool(on))
+        });
+    });
+    let (w, e) = (weak.clone(), edit.clone());
+    page.on_processor_reset(move |channel, id| {
+        let (Some(ch), Some(section), Some(ui)) =
+            (channel_of(channel), render::section_by_id(id), w.upgrade())
+        else {
+            return;
+        };
+        let label = format!("reset of {} on channel {}", render::title(section), name_of(ch));
+        record(&e, format!("reset:{ch}:{id}"), label, move |tree| {
+            let mut changes = channel_state::reset(tree, ch, section);
+            if !changes.is_empty() {
+                changes.extend(follow_ups(tree, ch, section));
+            }
+            changes
+        });
+        say_undoable(&ui, format!("{} reset", render::title(section)));
+    });
+    let w = weak.clone();
+    page.on_processor_copied(move |channel, id| {
+        let (Some(ch), Some(section), Some(ui), Some(tree)) =
+            (channel_of(channel), render::section_by_id(id), w.upgrade(), last_tree())
+        else {
+            return;
+        };
+        let mut values = channel_state::capture(&tree, ch, &[section]);
+        values.retain(|(n, _)| n != channel_state::EDITOR);
+        let label = format!("{} of channel {}", render::title(section), name_of(ch));
+        with_mut(|s| s.clipboard = Some(Clip { label: label.clone(), values }));
+        say(&ui, ToastKind::Info, format!("Copied {label}"));
+        rerender(&ui);
+    });
+    let (w, e) = (weak.clone(), edit.clone());
+    page.on_processor_pasted(move |channel, id| {
+        let (Some(ch), Some(section), Some(ui)) =
+            (channel_of(channel), render::section_by_id(id), w.upgrade())
+        else {
+            return;
+        };
+        let Some(clip) = with(|s| s.clipboard.clone()) else { return };
+        let names: Vec<&str> = processing::section_params(section).map(|p| p.name).collect();
+        let values: Values =
+            clip.values.iter().filter(|(n, _)| names.contains(&n.as_str())).cloned().collect();
+        if values.is_empty() {
+            return;
+        }
+        let label = format!("paste of {} on channel {}", render::title(section), name_of(ch));
+        record(&e, format!("paste:{ch}:{id}"), label, move |tree| channel_state::restore(tree, ch, &values));
+        say_undoable(&ui, format!("Pasted {} onto channel {}", clip.label, name_of(ch)));
+    });
+    let w = weak.clone();
+    page.on_channel_copied(move |channel| {
+        let (Some(ch), Some(ui), Some(tree)) = (channel_of(channel), w.upgrade(), last_tree()) else {
+            return;
+        };
+        let values = channel_state::capture_with_preset(&tree, ch, &channel_state::SOUND_SECTIONS);
+        let label = format!("the sound of channel {}", name_of(ch));
+        with_mut(|s| s.clipboard = Some(Clip { label: label.clone(), values }));
+        say(&ui, ToastKind::Info, format!("Copied {label}"));
+        rerender(&ui);
+    });
+    let (w, e) = (weak.clone(), edit.clone());
+    page.on_channel_pasted(move |channel| {
+        let (Some(ch), Some(ui)) = (channel_of(channel), w.upgrade()) else { return };
+        let Some(clip) = with(|s| s.clipboard.clone()) else { return };
+        let values = clip.values.clone();
+        record(&e, format!("paste:{ch}"), format!("paste on channel {}", name_of(ch)), move |tree| {
+            channel_state::restore(tree, ch, &values)
+        });
+        say_undoable(&ui, format!("Pasted {} onto channel {}", clip.label, name_of(ch)));
+    });
+
+    let e = edit.clone();
+    page.on_param_toggled(move |channel, name, on| {
+        let Some(ch) = channel_of(channel) else { return };
+        let name = name.to_string();
+        let label = format!("{} of channel {}", param_label(&name).to_lowercase(), name_of(ch));
+        record(&e, format!("param:{ch}:{name}"), label, move |tree| {
+            processing_edit(tree, ch, &name, ParamValue::Bool(on))
+        });
+    });
+    let e = edit.clone();
+    page.on_param_moved(move |channel, name, raw| {
+        let Some(ch) = channel_of(channel) else { return };
+        let name = name.to_string();
+        let raw = f64::from(raw);
+        let label = format!("{} of channel {}", param_label(&name).to_lowercase(), name_of(ch));
+        record(&e, format!("param:{ch}:{name}"), label, move |tree| {
+            param_edit(tree, ch, &name, ParamValue::Float(raw))
+        });
+    });
+    let (w, e) = (weak.clone(), edit.clone());
+    page.on_param_text(move |channel, name, typed| {
+        let (Some(ch), Some(ui)) = (channel_of(channel), w.upgrade()) else { return };
+        let name = name.to_string();
+        let Some(raw) = processing::param(&name).and_then(|p| p.parse(&typed)) else {
+            say(
+                &ui,
+                ToastKind::Warning,
+                format!("\"{typed}\" is not a value for this setting. Type a number, with its unit if you like, such as 120 Hz."),
+            );
+            rerender(&ui);
+            return;
+        };
+        let label = format!("{} of channel {}", param_label(&name).to_lowercase(), name_of(ch));
+        record(&e, format!("param:{ch}:{name}"), label, move |tree| {
+            param_edit(tree, ch, &name, ParamValue::Float(raw))
+        });
+    });
+    let e = edit.clone();
+    page.on_eq_moved(move |channel, band, x, y| {
+        let (Some(ch), Ok(band)) = (channel_of(channel), usize::try_from(band)) else { return };
+        let (x, y) = (f64::from(x), f64::from(y));
+        record(&e, format!("eq:{ch}:{band}"), format!("EQ of channel {}", name_of(ch)), move |tree| {
+            eq_move(tree, ch, band, x, y)
+        });
+    });
+    let e = edit.clone();
+    page.on_eq_scrolled(move |channel, band, direction| {
+        let (Some(ch), Ok(band)) = (channel_of(channel), usize::try_from(band)) else { return };
+        record(&e, format!("eq:{ch}:{band}:q"), format!("EQ of channel {}", name_of(ch)), move |tree| {
+            eq_width(tree, ch, band, direction)
+        });
+    });
+
+    let (w, e) = (weak.clone(), edit.clone());
+    page.on_finding_fixed(move |channel, index| {
+        let (Some(ch), Some(ui), Ok(i)) = (channel_of(channel), w.upgrade(), usize::try_from(index)) else {
+            return;
+        };
+        let Some(fix) = with(|s| s.findings.get(i).and_then(|f| f.fix.clone())) else { return };
+        match fix {
+            Fix::MeasureGain => assist_start(&ui, ch),
+            Fix::Apply { plan, .. } if plan.risks.is_empty() => apply_fix(&ui, &e, ch, i),
+            Fix::Apply { plan, .. } => {
+                let page = ui.global::<ChannelsPage>();
+                page.set_confirm_fix_text(listing(&plan.risks).into());
+                page.set_confirm_fix(index);
+            }
+        }
+    });
+    let (w, e) = (weak.clone(), edit.clone());
+    page.on_finding_confirmed(move |channel, index| {
+        let (Some(ch), Some(ui), Ok(i)) = (channel_of(channel), w.upgrade(), usize::try_from(index)) else {
+            return;
+        };
+        apply_fix(&ui, &e, ch, i);
+    });
+
+    let (w, e) = (weak.clone(), edit.clone());
+    page.on_undo(move || {
+        if let Some(ui) = w.upgrade() {
+            step_history(&ui, &e, true);
+        }
+    });
+    let (w, e) = (weak.clone(), edit.clone());
+    page.on_redo(move || {
+        if let Some(ui) = w.upgrade() {
+            step_history(&ui, &e, false);
+        }
+    });
+    let e = edit.clone();
+    super::on_toast_action(ui, super::ToastOwner::Channels, move |ui| {
+        if ui.global::<Ui>().get_toast_action() == "Undo" {
+            step_history(ui, &e, true);
+        }
+    });
+
+    wire_presets(ui, &weak, &edit);
+}
+
+fn send_colour(edit: &Editor, channel: usize, argb: u32) {
+    record(
+        edit,
+        format!("colour:{channel}"),
+        format!("colour of channel {}", name_of(channel)),
+        move |tree| {
+            let Some(id) = inputs::channel_source(tree, channel) else { return Vec::new() };
+            inputs::colour_write(tree, id, argb).into_iter().collect()
+        },
+    );
+}
+
+fn send_model(edit: &Editor, channel: usize, id: i64, kind: MicrophoneType) {
+    record(
+        edit,
+        format!("model:{channel}"),
+        format!("microphone of channel {}", name_of(channel)),
+        move |tree| inputs::microphone_type_plan(tree, id, kind).map(|p| p.changes).unwrap_or_default(),
+    );
+}
+
+fn apply_fix(ui: &AppWindow, edit: &Editor, channel: usize, index: usize) {
+    let Some(Fix::Apply { label, plan }) = with(|s| s.findings.get(index).and_then(|f| f.fix.clone())) else {
+        return;
+    };
+    let changes = plan.changes;
+    let text = format!("{} on channel {}", label.to_lowercase(), name_of(channel));
+    record(edit, format!("fix:{channel}:{index}"), text, move |_| changes);
+    say_undoable(ui, label);
+}
+
+fn step_history(ui: &AppWindow, edit: &Editor, undo: bool) {
+    let step = with(|s| s.history.lock().ok().and_then(|mut h| if undo { h.undo() } else { h.redo() }));
+    let Some((changes, label)) = step else { return };
+    send(edit, move |_| changes);
+    say(ui, ToastKind::Info, format!("{}: {label}", if undo { "Undone" } else { "Redone" }));
+    rerender(ui);
+}
+
+fn release_before(edit: &Editor) {
+    let Some(channel) = with_mut(|s| s.before.take()) else { return };
+    send(edit, move |tree| {
+        param_change(tree, channel, "channelBypassProcessing", ParamValue::Bool(false)).into_iter().collect()
+    });
+}
+
+fn wire_presets(ui: &AppWindow, weak: &Weak<AppWindow>, edit: &Editor) {
+    let page = ui.global::<ChannelsPage>();
+    let w = weak.clone();
+    page.on_preset_saved(move |channel, name| {
+        let (Some(ch), Some(ui), Some(tree)) = (channel_of(channel), w.upgrade(), last_tree()) else {
+            return;
+        };
+        let name = name.trim().to_string();
+        if name.is_empty() {
+            return;
+        }
+        let values = channel_state::capture(&tree, ch, &channel_state::SOUND_SECTIONS);
+        let message = match presets::save(&presets::dir(), &presets::to_file(&name, &values)) {
+            Ok(_) => format!("Saved \"{name}\"."),
+            Err(e) => format!("Could not save the preset: {e}"),
+        };
+        refresh_own(&ui, message);
+    });
+    let (w, e) = (weak.clone(), edit.clone());
+    page.on_preset_applied(move |channel, index| {
+        let (Some(ch), Some(ui)) = (channel_of(channel), w.upgrade()) else { return };
+        let Some(entry) = usize::try_from(index).ok().and_then(|i| with(|s| s.own.get(i).cloned())) else {
+            return;
+        };
+        match presets::read(&entry.path) {
+            Ok(file) => {
+                let values = presets::to_values(&file);
+                let label = format!("preset \"{}\" on channel {}", entry.name, name_of(ch));
+                record(&e, format!("own:{ch}"), label, move |tree| channel_state::restore(tree, ch, &values));
+                say_undoable(&ui, format!("Applied \"{}\" to channel {}", entry.name, name_of(ch)));
+            }
+            Err(e) => refresh_own(&ui, format!("Could not read the preset: {e}")),
+        }
+    });
+    let w = weak.clone();
+    page.on_preset_deleted(move |index| {
+        let Some(ui) = w.upgrade() else { return };
+        let Some(entry) = usize::try_from(index).ok().and_then(|i| with(|s| s.own.get(i).cloned())) else {
+            return;
+        };
+        let message = match presets::delete(&presets::dir(), &entry.path) {
+            Ok(()) => format!("Deleted \"{}\".", entry.name),
+            Err(e) => format!("Could not delete the preset: {e}"),
+        };
+        refresh_own(&ui, message);
+    });
+    let w = weak.clone();
+    page.on_preset_exported(move |index| {
+        let Some(entry) = usize::try_from(index).ok().and_then(|i| with(|s| s.own.get(i).cloned())) else {
+            return;
+        };
+        let w = w.clone();
+        std::thread::spawn(move || {
+            let Some(destination) = pick::save(&format!("{}.json", entry.name)) else { return };
+            let message = match presets::export(&entry.path, &destination) {
+                Ok(()) => format!("Exported \"{}\".", entry.name),
+                Err(e) => format!("Could not export the preset: {e}"),
+            };
+            let _ = w.upgrade_in_event_loop(move |ui| refresh_own(&ui, message));
+        });
+    });
+    let w = weak.clone();
+    page.on_preset_imported(move || {
+        let w = w.clone();
+        std::thread::spawn(move || {
+            let Some(source) = pick::open() else { return };
+            let message = match presets::import(&presets::dir(), &source) {
+                Ok((_, name)) => format!("Imported \"{name}\"."),
+                Err(e) => format!("Could not import the preset: {e}"),
+            };
+            let _ = w.upgrade_in_event_loop(move |ui| refresh_own(&ui, message));
+        });
+    });
+    let w = weak.clone();
+    page.on_presets_folder_opened(move || {
+        let Some(ui) = w.upgrade() else { return };
+        if let Err(e) = crate::paths::open_folder(&presets::dir()) {
+            refresh_own(&ui, format!("The folder could not be opened: {e}"));
+        }
+    });
+}
+
+fn refresh_own(ui: &AppWindow, message: String) {
+    with_mut(|s| {
+        s.own = presets::list(&presets::dir());
+        s.message = message;
+    });
+    rerender(ui);
+}
+
+/// File dialogs run as separate programs, as on the pads page.
+mod pick {
+    use std::path::PathBuf;
+    use std::process::Command;
+
+    fn program() -> Option<(bool, PathBuf)> {
+        opencaster_device::transfer::find_program("zenity")
+            .map(|p| (true, p))
+            .or_else(|| opencaster_device::transfer::find_program("kdialog").map(|p| (false, p)))
+    }
+
+    pub fn available() -> bool {
+        program().is_some()
+    }
+
+    fn run(mut command: Command) -> Option<PathBuf> {
+        let output = command.output().ok()?;
+        if !output.status.success() {
+            return None;
+        }
+        let text = String::from_utf8_lossy(&output.stdout);
+        let path = text.trim_end_matches(['\n', '\r']);
+        (!path.is_empty()).then(|| PathBuf::from(path))
+    }
+
+    pub fn open() -> Option<PathBuf> {
+        let (zenity, program) = program()?;
+        let mut c = Command::new(program);
+        if zenity {
+            c.args([
+                "--file-selection",
+                "--title=Import a voice preset",
+                "--file-filter=Voice presets | *.json",
+            ]);
+        } else {
+            let home = std::env::var_os("HOME").unwrap_or_default();
+            c.arg("--getopenfilename").arg(home).arg("*.json|Voice presets");
+        }
+        run(c)
+    }
+
+    pub fn save(name: &str) -> Option<PathBuf> {
+        let (zenity, program) = program()?;
+        let mut c = Command::new(program);
+        if zenity {
+            c.args(["--file-selection", "--save", "--confirm-overwrite", "--title=Export a voice preset"]);
+            c.arg(format!("--filename={name}"));
+        } else {
+            let mut start = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
+            start.push(name);
+            c.arg("--getsavefilename").arg(start).arg("*.json|Voice presets");
+        }
+        run(c)
+    }
+}
+
+fn fraction(db: f32) -> f32 {
+    ((db + 60.0) / 60.0).clamp(0.0, 1.0)
+}
+
+/// Shows the level of the selected channel, collects it for the gain assistant and notices
+/// clipping.
+pub fn meters(ui: &AppWindow, frame: &MeterFrame) {
+    let page = ui.global::<ChannelsPage>();
+    let Ok(selected) = usize::try_from(page.get_selected()) else { return };
+    let Some(level) = frame.strips.get(selected).copied() else { return };
+    let now = Instant::now();
+    let (flipped, holding) = with_mut(|s| {
+        s.last_frame = Some(now);
+        let was = s.clip_until.is_some_and(|t| t > now);
+        if level.clip {
+            s.clip_until = Some(now + CLIP_HOLD);
+        }
+        let is = s.clip_until.is_some_and(|t| t > now);
+        if let Some(Assist { channel, phase: Phase::Listening { acc, .. } }) = &mut s.assist
+            && *channel == selected
+        {
+            acc.push(level.peak_db, level.rms_db, level.clip);
+        }
+        (was != is, s.before.is_some())
+    });
+    if holding && ui.get_page() != ui.global::<Pages>().get_channels() {
+        let editor = with(|s| s.editor.clone());
+        if let Some(editor) = editor {
+            release_before(&editor);
         }
     }
-    let mut chars = words.chars();
-    chars.next().map(|f| f.to_uppercase().chain(chars).collect()).unwrap_or_default()
+    if !page.get_live_known() {
+        page.set_live_known(true);
+    }
+    let moved = |current: f32, next: f32| (current - next).abs() > 0.002;
+    let (peak, hold, rms) = (fraction(level.peak_db), fraction(level.hold_db), fraction(level.rms_db));
+    if moved(page.get_live_peak(), peak) {
+        page.set_live_peak(peak);
+    }
+    if moved(page.get_live_hold(), hold) {
+        page.set_live_hold(hold);
+    }
+    if moved(page.get_live_rms(), rms) {
+        page.set_live_rms(rms);
+    }
+    if page.get_live_clip() != level.clip {
+        page.set_live_clip(level.clip);
+    }
+    if (page.get_live_db() - level.peak_db).abs() > 0.05 {
+        page.set_live_db(level.peak_db);
+    }
+    let reading = if level.peak_db > -89.0 { format!("{:.0} dB", level.peak_db) } else { "–".to_string() };
+    if page.get_live_text() != reading.as_str() {
+        page.set_live_text(reading.into());
+    }
+    if flipped && let Some(tree) = last_tree() {
+        render::render_findings(&page, &tree, selected);
+    }
+}
+
+fn set_assist(ui: &AppWindow, state: i32, text: impl Into<String>, progress: f32, can_apply: bool) {
+    let page = ui.global::<ChannelsPage>();
+    page.set_assist_state(state);
+    page.set_assist_text(text.into().into());
+    page.set_assist_progress(progress);
+    page.set_assist_can_apply(can_apply);
+}
+
+fn cancel_assist(ui: &AppWindow) {
+    with_mut(|s| {
+        s.assist = None;
+        s.listen_timer.stop();
+        s.step_timer.stop();
+    });
+    set_assist(ui, 0, "", 0.0, false);
+}
+
+/// Starts listening to the channel for [`LISTEN`], to suggest a gain.
+pub fn assist_start(ui: &AppWindow, channel: usize) {
+    if !ui.global::<ChannelsPage>().get_live_known() {
+        return;
+    }
+    with_mut(|s| {
+        s.step_timer.stop();
+        s.assist = Some(Assist {
+            channel,
+            phase: Phase::Listening { started: Instant::now(), acc: Accumulator::new() },
+        });
+    });
+    set_assist(ui, 1, "Speak normally for 5 seconds.", 0.0, false);
+    let weak = ui.as_weak();
+    with_mut(|s| {
+        s.listen_timer.start(TimerMode::Repeated, Duration::from_millis(100), move || {
+            if let Some(ui) = weak.upgrade() {
+                assist_tick(&ui);
+            }
+        });
+    });
+}
+
+fn assist_tick(ui: &AppWindow) {
+    let elapsed = with(|s| match &s.assist {
+        Some(Assist { phase: Phase::Listening { started, .. }, .. }) => Some(started.elapsed()),
+        _ => None,
+    });
+    let Some(elapsed) = elapsed else {
+        with_mut(|s| s.listen_timer.stop());
+        return;
+    };
+    if elapsed < LISTEN {
+        let left = (LISTEN - elapsed).as_secs() + 1;
+        let text = format!("Speak normally, {left} more seconds.");
+        set_assist(ui, 1, text, elapsed.as_secs_f32() / LISTEN.as_secs_f32(), false);
+        return;
+    }
+    assist_finish(ui);
+}
+
+fn assist_finish(ui: &AppWindow) {
+    let (channel, measure) = with_mut(|s| {
+        s.listen_timer.stop();
+        match s.assist.take() {
+            Some(Assist { channel, phase: Phase::Listening { acc, .. } }) => (Some(channel), acc.finish()),
+            other => {
+                s.assist = other;
+                (None, None)
+            }
+        }
+    });
+    let Some(channel) = channel else { return };
+    let Some(measure) = measure else {
+        let text =
+            "Too few readings arrived to measure. Check that the console's audio reaches this computer.";
+        set_assist(ui, 2, text, 1.0, false);
+        return;
+    };
+    let Some(tree) = last_tree() else { return };
+    let Some(input) = inputs::channel_source(&tree, channel).and_then(|id| inputs::input(&tree, id)) else {
+        return;
+    };
+    let (Some(stage), Some(current)) = (input.gain_stage(), input.gain()) else { return };
+    let suggestion = advice::suggest(&measure, i32::try_from(current).unwrap_or(0), &stage.range());
+    with_mut(|s| {
+        s.measures.insert(channel, measure);
+    });
+    let peak = measure.peak_db;
+    let (text, can_apply) = match suggestion.verdict {
+        Verdict::Silent => (
+            "Nothing was heard. Check that the microphone is plugged in, that the channel is not muted and that its fader is up."
+                .to_string(),
+            false,
+        ),
+        Verdict::Good => (
+            format!("Your voice peaks at {peak:.0} dB, inside the zone. The gain stays at {} dB.", suggestion.from_db),
+            false,
+        ),
+        Verdict::Raise | Verdict::Lower => {
+            let verb = if suggestion.verdict == Verdict::Raise { "Raise" } else { "Lower" };
+            let steps = if suggestion.delta_db().abs() > advice::STEP_LIMIT_DB {
+                format!(" It is done {} dB at a time.", advice::STEP_LIMIT_DB)
+            } else {
+                String::new()
+            };
+            let clip = if measure.clipped { " The level reached full scale." } else { "" };
+            (
+                format!(
+                    "Your voice peaks at {peak:.0} dB.{clip} {verb} the gain from {} to {} dB ({:+} dB)?{steps}",
+                    suggestion.from_db,
+                    suggestion.to_db,
+                    suggestion.delta_db()
+                ),
+                true,
+            )
+        }
+    };
+    with_mut(|s| s.assist = Some(Assist { channel, phase: Phase::Review { suggestion } }));
+    set_assist(ui, 2, text, 1.0, can_apply);
+    render::render_findings(&ui.global::<ChannelsPage>(), &tree, channel);
+}
+
+/// Applies the gain the assistant suggested, a few dB at a time.
+pub fn assist_apply(ui: &AppWindow, edit: &Editor, channel: usize) {
+    let target = with_mut(|s| match &s.assist {
+        Some(Assist { channel: c, phase: Phase::Review { suggestion } }) if *c == channel => {
+            let (target, current) = (suggestion.to_db, suggestion.from_db);
+            s.assist = Some(Assist { channel, phase: Phase::Applying { target, current } });
+            Some(target)
+        }
+        _ => None,
+    });
+    let Some(target) = target else { return };
+    set_assist(ui, 3, format!("Setting the gain to {target} dB, a few dB at a time."), 1.0, false);
+    assist_step(ui, edit);
+    let (weak, edit) = (ui.as_weak(), edit.clone());
+    with_mut(|s| {
+        s.step_timer.start(TimerMode::Repeated, STEP_PAUSE, move || {
+            if let Some(ui) = weak.upgrade() {
+                assist_step(&ui, &edit);
+            }
+        });
+    });
+}
+
+fn assist_step(ui: &AppWindow, edit: &Editor) {
+    let next = with_mut(|s| match &mut s.assist {
+        Some(Assist { channel, phase: Phase::Applying { target, current } }) => {
+            let step = advice::next_step(*current, *target, advice::STEP_LIMIT_DB);
+            if let Some(n) = step {
+                *current = n;
+            }
+            Some((*channel, *target, step))
+        }
+        _ => None,
+    });
+    let Some((channel, target, step)) = next else {
+        with_mut(|s| s.step_timer.stop());
+        return;
+    };
+    match step {
+        Some(db) => {
+            let label = format!("gain of channel {} by the assistant", name_of(channel));
+            record(edit, format!("assist:{channel}"), label, move |tree| {
+                let Some(id) = inputs::channel_source(tree, channel) else { return Vec::new() };
+                inputs::gain_write(tree, id, db).into_iter().collect()
+            });
+        }
+        None => {
+            with_mut(|s| {
+                s.assist = None;
+                s.step_timer.stop();
+            });
+            set_assist(ui, 0, "", 0.0, false);
+            say_undoable(ui, format!("Gain set to {target} dB"));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use opencaster_device::processing::Section;
+
+    #[test]
+    fn hex_colours_are_parsed() {
+        assert_eq!(parse_hex("#00ff00"), Some(0xff00_ff00));
+        assert_eq!(parse_hex("8000FF00"), Some(0x8000_ff00));
+        assert_eq!(parse_hex("00ff0"), None);
+    }
+
+    #[test]
+    fn channels_are_labelled_like_the_console() {
+        assert_eq!(channel_label_for(0, 6), "1");
+        assert_eq!(channel_label_for(6, 6), "V1");
+        assert_eq!(channel_label_for(4, 4), "V1");
+        assert_eq!(channel_label_for(3, 4), "4");
+    }
+
+    #[test]
+    fn labels_are_readable() {
+        assert_eq!(param_label("compressorThreshold"), "Threshold");
+        assert_eq!(param_label("eqLowGain"), "Low gain");
+        assert_eq!(param_label("eqMidBell"), "Mid frequency");
+        assert_eq!(param_label("hpfFrequency"), "Frequency");
+        assert_eq!(param_label("channelDepth"), "Depth");
+        assert_eq!(param_label("reverbLowCut"), "Low cut");
+    }
+
+    #[test]
+    fn sections_have_stable_ids() {
+        for section in Section::ALL {
+            assert_eq!(render::section_by_id(render::section_id(section)), Some(section));
+        }
+        assert_eq!(render::section_id(Section::Simple), 2, "the voice section of the page reads id 2");
+        assert!(render::section_by_id(-1).is_none() && render::section_by_id(99).is_none());
+    }
+
+    #[test]
+    fn pairs_are_not_in_the_source_list_unless_played() {
+        let tree = opencaster_device::SimulatedConsole::realistic().tree.expect("tree");
+        let offered = render::source_choices(&tree, 0);
+        assert!(!offered.contains(&4), "pairs are made with the link button");
+        assert!(offered.contains(&0) && offered.contains(&7));
+    }
 }

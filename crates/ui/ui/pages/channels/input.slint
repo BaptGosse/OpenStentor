@@ -1,0 +1,351 @@
+import { Theme, Ui, Button, ButtonKind, IconButton, Icons, Icon, SourceIcons, Segmented, Slider, Select, TextField, Palette, Section, Field, Fact, Legend, Note, LevelGauge, ProgressBar, Switch } from "../../components.slint";
+import { ChannelsPage } from "state.slint";
+
+component SourceMark inherits Rectangle {
+    in property <color> tint;
+    width: Theme.control;
+    height: Theme.control;
+    border-radius: Theme.radius;
+    background: Theme.well;
+    Icon {
+        glyph: SourceIcons.glyphs[ChannelsPage.source-kind];
+        size: 18px;
+        tint: root.tint;
+    }
+}
+
+component GainAssistant inherits Rectangle {
+    property <int> channel: ChannelsPage.selected;
+    background: Theme.well;
+    border-radius: Theme.radius;
+    min-height: 52px;
+    VerticalLayout {
+        padding: Theme.s3;
+        spacing: Theme.s2;
+        Text {
+            text: ChannelsPage.assist-text;
+            color: Theme.legend;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+
+        if ChannelsPage.assist-state == 1: ProgressBar {
+            value: ChannelsPage.assist-progress;
+            label: @tr("Measuring the level");
+        }
+        HorizontalLayout {
+            spacing: Theme.s2;
+            alignment: start;
+            if ChannelsPage.assist-state == 2 && ChannelsPage.assist-can-apply: Button {
+                text: @tr("Apply");
+                kind: ButtonKind.main;
+                small: true;
+                clicked => {
+                    ChannelsPage.assist-apply(root.channel);
+                }
+            }
+            Button {
+                text: ChannelsPage.assist-state == 2 && ChannelsPage.assist-can-apply ? @tr("Keep my gain") : ChannelsPage.assist-state == 2 ? @tr("Close") : @tr("Cancel");
+                small: true;
+                clicked => {
+                    ChannelsPage.assist-cancel();
+                }
+            }
+
+            if ChannelsPage.assist-state == 2 && !ChannelsPage.assist-can-apply: Button {
+                text: @tr("Measure again");
+                small: true;
+                clicked => {
+                    ChannelsPage.assist-start(root.channel);
+                }
+            }
+        }
+    }
+}
+
+export component InputSection inherits Section {
+    in property <color> tint;
+    property <int> channel: ChannelsPage.selected;
+    title: @tr("Input");
+
+    Field {
+        label: @tr("Source");
+        HorizontalLayout {
+            spacing: Theme.s2;
+            horizontal-stretch: 1;
+            SourceMark {
+                tint: root.tint;
+            }
+
+            Select {
+                max-width: 320px;
+                horizontal-stretch: 1000;
+                options: ChannelsPage.sources;
+                current: ChannelsPage.source-index;
+                enabled: ChannelsPage.has-channel;
+                placeholder: @tr("No source");
+                label: @tr("Input source");
+                selected(i) => {
+                    ChannelsPage.source-index = i;
+                    ChannelsPage.source-selected(root.channel, i);
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+    }
+
+    if ChannelsPage.has-input && (ChannelsPage.pair-offer || ChannelsPage.pair-split): Field {
+        label: "";
+        HorizontalLayout {
+            spacing: Theme.s3;
+            horizontal-stretch: 1;
+            Button {
+                text: ChannelsPage.pair-text;
+                icon: Icons.channels;
+                clicked => {
+                    ChannelsPage.pair-requested(root.channel);
+                }
+            }
+
+            Legend {
+                text: ChannelsPage.pair-detail;
+                horizontal-stretch: 1;
+                wrap: word-wrap;
+                overflow: elide;
+            }
+        }
+    }
+
+    if !ChannelsPage.has-input: Note {
+        text: ChannelsPage.has-channel ? @tr("Choose a source to hear something on this channel.") : @tr("The console reports no channel.");
+    }
+    if ChannelsPage.has-input && ChannelsPage.has-preamp && ChannelsPage.model-known: Field {
+        label: @tr("Microphone");
+        HorizontalLayout {
+            spacing: Theme.s3;
+            horizontal-stretch: 1;
+            Select {
+                max-width: 320px;
+                horizontal-stretch: 1000;
+                options: ChannelsPage.models;
+                current: ChannelsPage.model-index;
+                placeholder: @tr("Unknown type");
+                label: @tr("Microphone model");
+                selected(i) => {
+                    ChannelsPage.model-selected(root.channel, i);
+                }
+            }
+
+            if ChannelsPage.model-hint != "": Legend {
+                text: ChannelsPage.model-hint;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+    }
+    if ChannelsPage.has-input && ChannelsPage.gain-known: Field {
+        label: ChannelsPage.gain-label;
+        HorizontalLayout {
+            max-width: 480px;
+            spacing: Theme.s2;
+            IconButton {
+                icon: Icons.minus;
+                kind: ButtonKind.normal;
+                label: @tr("Decrease the gain");
+                enabled: ChannelsPage.gain > ChannelsPage.gain-minimum;
+                clicked => {
+                    ChannelsPage.gain-step(root.channel, -1);
+                }
+            }
+
+            Slider {
+                label: ChannelsPage.gain-label;
+                value: ChannelsPage.gain;
+                minimum: ChannelsPage.gain-minimum;
+                maximum: ChannelsPage.gain-maximum;
+                step: 1;
+                unit: "dB";
+                absolute: false;
+                tint: root.tint;
+                reading-width: 60px;
+                moved(v) => {
+                    ChannelsPage.gain-changed(root.channel, round(v));
+                }
+            }
+
+            IconButton {
+                icon: Icons.plus;
+                kind: ButtonKind.normal;
+                label: @tr("Increase the gain");
+                enabled: ChannelsPage.gain < ChannelsPage.gain-maximum;
+                clicked => {
+                    ChannelsPage.gain-step(root.channel, 1);
+                }
+            }
+        }
+    }
+    if ChannelsPage.has-input && ChannelsPage.gain-known: Field {
+        label: @tr("Level");
+        HorizontalLayout {
+            spacing: Theme.s3;
+            horizontal-stretch: 1;
+            HorizontalLayout {
+                max-width: 480px;
+                horizontal-stretch: 1;
+                spacing: Theme.s2;
+                Rectangle {
+                    width: Theme.control;
+                }
+
+                LevelGauge {
+                    label: @tr("Level of the channel");
+                    reading: ChannelsPage.live-text;
+                    level: ChannelsPage.live-peak;
+                    hold: ChannelsPage.live-hold;
+                    rms: ChannelsPage.live-rms;
+                    clipping: ChannelsPage.live-clip;
+                    known: ChannelsPage.live-known;
+                    zone-from: ChannelsPage.zone-from;
+                    zone-to: ChannelsPage.zone-to;
+                }
+
+                VerticalLayout {
+                    width: 60px;
+                    padding-top: 3px;
+                    alignment: start;
+                    Text {
+                        text: ChannelsPage.live-known ? ChannelsPage.live-text : "–";
+                        color: Theme.legend;
+                        font-size: Theme.text-body;
+                        horizontal-alignment: right;
+                    }
+                }
+            }
+
+            Button {
+                text: @tr("Set the gain");
+                icon: Icons.refresh;
+                enabled: ChannelsPage.live-known && ChannelsPage.assist-state == 0;
+                tip: ChannelsPage.live-known ? @tr("Speak for five seconds and get a gain that suits your voice") : @tr("No level reaches the application: the console's audio is not captured");
+                clicked => {
+                    ChannelsPage.assist-start(root.channel);
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+    }
+    if ChannelsPage.has-input && ChannelsPage.gain-known && ChannelsPage.live-known: Field {
+        label: "";
+        Legend {
+            text: ChannelsPage.zone-text;
+        }
+    }
+    if ChannelsPage.assist-state != 0: Field {
+        label: "";
+        GainAssistant {
+            max-width: 480px;
+        }
+    }
+    if ChannelsPage.has-input && ChannelsPage.phantom-available: Field {
+        label: @tr("Phantom power");
+        row-height: ChannelsPage.phantom-advice != "" ? 40px : Theme.control;
+        HorizontalLayout {
+            spacing: Theme.s3;
+            horizontal-stretch: 1;
+            Segmented {
+                label: @tr("Phantom power");
+                options: [@tr("Off"), @tr("48 V")];
+                item-labels: [@tr("Phantom power off"), @tr("Phantom power 48 volts")];
+                current: ChannelsPage.phantom ? 1 : 0;
+                selected(i) => {
+                    if i == 1 && !ChannelsPage.phantom {
+                        ChannelsPage.confirm-phantom = true;
+                    } else if i == 0 && ChannelsPage.phantom {
+                        ChannelsPage.phantom-changed(root.channel, false);
+                    }
+                }
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: start;
+                padding-top: 6px;
+                Text {
+                    text: ChannelsPage.phantom-advice;
+                    color: ChannelsPage.phantom-caution ? Theme.orange : Theme.legend-soft;
+                    font-size: Theme.text-small;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+    if ChannelsPage.has-input && Ui.advanced && ChannelsPage.phase-known: Field {
+        label: @tr("Phase");
+        Switch {
+            label: @tr("Phase flip");
+            text: ChannelsPage.phase ? @tr("Flipped") : @tr("Normal");
+            checked: ChannelsPage.phase;
+            toggled(on) => {
+                ChannelsPage.phase-changed(root.channel, on);
+            }
+        }
+
+        Rectangle { }
+    }
+    if ChannelsPage.has-input: Field {
+        label: @tr("Colour");
+        row-height: Theme.control;
+        VerticalLayout {
+            alignment: center;
+            Palette {
+                colours: ChannelsPage.palette;
+                names: ChannelsPage.palette-names;
+                current: ChannelsPage.palette-current;
+                columns: 16;
+                cell: 26px;
+                selected(i) => {
+                    ChannelsPage.palette-selected(root.channel, i);
+                }
+            }
+        }
+    }
+    if ChannelsPage.has-input && Ui.advanced: Field {
+        label: @tr("Colour code");
+        TextField {
+            max-width: 140px;
+            text: ChannelsPage.colour-hex;
+            placeholder: "AARRGGBB";
+            label: @tr("Colour code");
+            accepted(text) => {
+                ChannelsPage.colour-changed(root.channel, text);
+            }
+        }
+
+        Rectangle { }
+    }
+    if ChannelsPage.has-input && Ui.advanced && ChannelsPage.input-type != "": Fact {
+        label: @tr("Signal path");
+        value: ChannelsPage.input-type;
+    }
+    if ChannelsPage.has-input && Ui.advanced && ChannelsPage.gain-stage != "": Fact {
+        label: @tr("Gain control");
+        value: ChannelsPage.gain-stage;
+    }
+    if ChannelsPage.has-input && Ui.advanced && ChannelsPage.digital-gain != "": Fact {
+        label: @tr("Digital gain");
+        value: ChannelsPage.digital-gain;
+    }
+    if ChannelsPage.has-input && Ui.advanced && ChannelsPage.instrument-gain != "": Fact {
+        label: @tr("Instrument gain");
+        value: ChannelsPage.instrument-gain;
+    }
+}

@@ -28,6 +28,7 @@ fn console() -> Node {
             ("screenBrightness", Value::Int(255)),
             ("screenDimAfterSeconds", Value::Int(300)),
             ("inactiveButtonsBrightness", Value::Int(113)),
+            ("autoBrightness", Value::Int(0)),
         ],
     ));
     root.children
@@ -37,6 +38,8 @@ fn console() -> Node {
         &[
             ("systemFirmwareVersion", s("1.7.7")),
             ("systemName", s("Studio desk")),
+            ("systemHapticSetting", Value::Int(1)),
+            ("systemDateTimezone", Value::Int(51)),
             ("systemSerialNumber", s("XX0000000")),
         ],
     );
@@ -69,18 +72,18 @@ fn slider(ui: &AppWindow, label: &str) -> ElementHandle {
 }
 
 fn rows_text(model: slint::ModelRc<opencaster_app::SettingsRow>) -> String {
-    model.iter().map(|r| format!("{}={};", r.label, r.value)).collect()
+    model.iter().map(|r| format!("{}={}|{};", r.label, r.value, r.raw)).collect()
 }
 
 fn page_text(page: &SettingsPage) -> String {
     [
+        rows_text(page.get_screen_rows()),
+        rows_text(page.get_behaviour_rows()),
         rows_text(page.get_system_rows()),
-        rows_text(page.get_build_rows()),
         rows_text(page.get_recording_rows()),
-        rows_text(page.get_audio_rows()),
-        rows_text(page.get_addresses()),
-        page.get_network_state().to_string(),
-        page.get_bluetooth_state().to_string(),
+        rows_text(page.get_network_rows()),
+        rows_text(page.get_calls_rows()),
+        rows_text(page.get_firmware_rows()),
         page.get_network_warning().to_string(),
         page.get_volumes().iter().map(|v| format!("{}{}", v.name, v.detail)).collect(),
     ]
@@ -107,38 +110,45 @@ fn settings_page_reads_and_writes_safely() {
     assert_eq!(page.get_brightness(), 100);
     assert_eq!(page.get_buttons_brightness(), 44);
     assert_eq!(page.get_dim_index(), 3);
-    assert_eq!(page.get_theme(), 0);
-    assert_eq!(page.get_firmware(), "1.7.7");
+    assert!(page.get_auto_known() && !page.get_auto_brightness());
+    assert_eq!(page.get_haptics(), 1);
     assert!(page.get_recording_active());
     assert_eq!(page.get_volumes().row_count(), 1);
-    assert!(page.get_network_connected());
+    let firmware = rows_text(page.get_firmware_rows());
+    assert!(firmware.contains("Installed=1.7.7|") && firmware.contains("Up to date"));
     assert!(rows_text(page.get_system_rows()).contains("Studio desk"));
+    assert!(rows_text(page.get_behaviour_rows()).contains("Time zone=Set on the console|zone 51 of 137"));
 
     let hidden = page_text(&page);
     for secret in ["198.51.100.7", "fake-network", "fake-wifi-key", "XX0000000"] {
         assert!(!hidden.contains(secret), "a secret is visible before reveal");
     }
+    assert!(rows_text(page.get_network_rows()).contains("Wi-Fi network=Hidden"));
 
-    click(&ui, "Reveal IP addresses");
-    assert!(page.get_reveal_addresses());
-    assert_eq!(rows_text(page.get_addresses()), "Wi-Fi=198.51.100.7;");
-    settings::apply(&ui, &tree);
-    assert_eq!(page.get_addresses().row_count(), 1);
+    page.set_section(3);
+    click(&ui, "Show the network name and addresses");
+    assert!(page.get_reveal_names());
     let revealed = page_text(&page);
-    for secret in ["fake-network", "fake-wifi-key", "XX0000000"] {
+    assert!(revealed.contains("198.51.100.7") && revealed.contains("fake-network"));
+    for secret in ["fake-wifi-key", "XX0000000"] {
         assert!(!revealed.contains(secret), "a credential is visible after reveal");
     }
-    click(&ui, "Hide IP addresses");
-    assert_eq!(page.get_addresses().row_count(), 0);
+    settings::apply(&ui, &tree);
+    assert!(page_text(&page).contains("fake-network"));
+    click(&ui, "Hide the network name and addresses");
+    assert!(!page_text(&page).contains("198.51.100.7"));
 
+    page.set_section(0);
     click(&ui, "1 min");
     assert_eq!(page.get_dim_index(), 2);
-    click(&ui, "Theme 2");
     slider(&ui, "Screen brightness").set_accessible_value("50");
     assert_eq!(page.get_brightness(), 50);
     slider(&ui, "Screen brightness").set_accessible_value("0");
     assert_eq!(page.get_brightness(), 3);
-    slider(&ui, "Inactive button brightness").set_accessible_value("100");
+    slider(&ui, "Unlit keys brightness").set_accessible_value("100");
+    page.set_section(1);
+    click(&ui, "Always");
+    assert_eq!(page.get_haptics(), 2);
 
     let edits: Vec<EditFn> = queued.borrow_mut().drain(..).collect();
     let mut changes = Vec::new();
@@ -154,12 +164,12 @@ fn settings_page_reads_and_writes_safely() {
         changes,
         vec![
             prop(vec![1], "screenDimAfterSeconds", Value::Int(60)),
-            prop(vec![6], "themeId", Value::Int(1)),
             prop(vec![0], "hwScreenBrightness", Value::Int(128)),
             prop(vec![1], "screenBrightness", Value::Int(128)),
             prop(vec![0], "hwScreenBrightness", Value::Int(8)),
             prop(vec![1], "screenBrightness", Value::Int(8)),
             prop(vec![1], "inactiveButtonsBrightness", Value::Int(255)),
+            prop(vec![3], "systemHapticSetting", Value::Int(2)),
         ]
     );
     for change in &changes {
@@ -182,8 +192,29 @@ fn settings_page_handles_an_empty_console() {
     assert!(!page.get_has_data());
     settings::apply(&ui, &Node::new("Rodecaster"));
     assert!(page.get_has_data());
-    assert!(!page.get_brightness_known() && !page.get_network_known());
-    assert_eq!(page.get_firmware_status(), "Unknown");
+    assert!(!page.get_brightness_known() && !page.get_network_known() && !page.get_haptics_known());
+    assert!(rows_text(page.get_firmware_rows()).contains("Installed=Unknown"));
     assert_eq!(page.get_volumes().row_count(), 0);
-    assert!(ElementHandle::find_by_accessible_label(&ui, "Theme 1").next().is_none());
+    assert_eq!(page.get_calls_rows().row_count(), 0);
+    assert!(ElementHandle::find_by_accessible_label(&ui, "Haptic feedback").next().is_none());
+}
+
+#[test]
+fn search_finds_settings_and_jumps_to_their_section() {
+    i_slint_backend_testing::init_no_event_loop();
+    let ui = AppWindow::new().expect("window");
+    let editor: Editor = Rc::new(|_| {});
+    settings::wire(&ui, editor);
+    ui.set_page(6);
+    let page = ui.global::<SettingsPage>();
+    page.invoke_query_changed("night".into());
+    let first = page.get_hits().row_data(0).expect("a hit");
+    assert_eq!(first.key, "brightness");
+    assert_eq!(first.section_index, 0);
+    assert!(first.console);
+    page.invoke_query_changed("obs".into());
+    let obs: Vec<_> = page.get_hits().iter().collect();
+    assert!(obs.iter().any(|h| h.key == "websocket" && !h.console && h.section_index == 9));
+    page.invoke_query_changed("zzzzz".into());
+    assert_eq!(page.get_hits().row_count(), 0);
 }

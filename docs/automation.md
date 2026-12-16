@@ -36,7 +36,7 @@ opencaster completions bash|zsh|fish|elvish|powershell
 opencaster man                                         manual page on standard output
 ```
 
-`--json` prints the result of any command as JSON, `--demo` uses the simulated console (and the
+`--json` prints the result of any command as JSON, `--demo` uses the simulated console (`--demo duo` the simulated RØDECaster Duo, `--demo pro-ii` or `--demo` alone the Pro II) (and the
 application's demo socket, if a demo application runs). Exit codes: 0 success, 1 failure, 2 wrong
 usage. `--page PAGE` and `--screenshot FILE` still apply to the application without a command.
 
@@ -52,7 +52,7 @@ opencaster man > ~/.local/share/man/man1/opencaster.1
 
 ## Local socket
 
-`$XDG_RUNTIME_DIR/opencaster.sock` (`opencaster-demo.sock` for `--demo`; `OPENCASTER_SOCKET`
+`$XDG_RUNTIME_DIR/opencaster.sock` (`opencaster-demo.sock` for `--demo`, `opencaster-demo-duo.sock` for `--demo duo`; `OPENCASTER_SOCKET`
 overrides the path). JSON-RPC 2.0, one JSON message per line, UTF-8. Lines are limited to 64 KiB.
 A client that reads too slowly (256 messages behind) or sends an oversized line is disconnected.
 Requests without `id` are notifications and get no answer.
@@ -320,6 +320,14 @@ something if the console is set to react to MIDI input.
 | `websocket_origins` | `[]` | web page origins allowed besides localhost |
 | `osc_enabled`, `osc_port`, `osc_feedback` | `false`, `9172`, `""` | OSC bridge |
 | `midi_enabled`, `midi_bindings` | `false`, `[]` | MIDI bindings |
+| `keep_in_background`, `start_hidden` | `false`, `false` | closing the window keeps the application running (icon in the notification area, Linux); open without a window |
+| `physical_level` | `false` | behaviour under test, see above |
+
+The Settings page of the application edits all of these, applies them at once (no restart),
+shows the token on request, copies it or replaces it, and has an editor for the MIDI bindings with
+a "Learn" button that reads the trigger from a pad press. `physical_level` (default `false`) switches
+on the behaviour under test that sets the level of physical channels; it was found to cut the
+sound on a real console, so leave it off unless you help to test it.
 
 A bridge that cannot start (port taken, bad address) is reported on the terminal and the
 application keeps running.

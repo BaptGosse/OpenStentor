@@ -1,0 +1,215 @@
+import { Theme, Touchable, Icon, Icons } from "../../components.slint";
+import { PadInfo, BankInfo, PadsPage } from "model.slint";
+
+/// A pad as it is on the console: its own colour, its number, what it is called, a bar while it plays.
+component PadFace inherits Touchable {
+    in property <PadInfo> pad;
+    in property <int> slot;
+    in property <bool> selected;
+    in property <bool> target;
+    in property <bool> lifted;
+    property <color> ink: Theme.ink-on(root.pad.colour);
+    property <bool> tight: self.height < 84px;
+    border-radius: Theme.radius-pad;
+    ring-radius: Theme.radius-pad;
+    opacity: root.lifted ? 0.5 : 1;
+    background: !root.pad.present ? (root.hovered ? Theme.key.with-alpha(0.55) : Theme.well) : root.pressed ? root.pad.colour.darker(0.15) : root.hovered ? root.pad.colour.brighter(0.08) : root.pad.colour;
+    label: @tr("Pad {}", root.slot + 1);
+    accessible-description: root.pad.present ? root.pad.name : @tr("Empty");
+    accessible-checked: root.selected;
+
+    if !root.pad.present: Rectangle {
+        border-radius: Theme.radius-pad;
+        border-width: 1px;
+        border-color: root.target ? Theme.legend : Theme.line;
+    }
+    if root.selected: Rectangle {
+        x: -5px;
+        y: -5px;
+        width: parent.width + 10px;
+        height: parent.height + 10px;
+        border-radius: Theme.radius-pad + 4px;
+        border-width: 2px;
+        border-color: Theme.legend;
+    }
+    if root.target && root.pad.present: Rectangle {
+        border-radius: Theme.radius-pad;
+        border-width: 3px;
+        border-color: root.ink;
+        background: root.ink.with-alpha(0.14);
+    }
+    Text {
+        x: 12px;
+        y: 8px;
+        text: root.slot + 1;
+        color: root.pad.present ? root.ink : Theme.legend-faint;
+        font-size: Theme.text-section;
+        font-weight: Theme.bold;
+    }
+    if root.pad.present: Text {
+        x: root.tight ? 34px : 12px;
+        y: root.tight ? 9px : 34px;
+        width: parent.width - self.x - 12px;
+        height: root.tight ? 20px : max(20px, parent.height - 34px - 34px);
+        text: root.pad.name == "" ? @tr("Untitled") : root.pad.name;
+        color: root.ink;
+        font-size: Theme.text-section;
+        font-weight: Theme.bold;
+        line-height-factor: 1.05;
+        wrap: word-wrap;
+        overflow: elide;
+        vertical-alignment: top;
+    }
+    if root.pad.present && !root.tight: Text {
+        x: 12px;
+        y: parent.height - self.height - 10px;
+        width: parent.width - 52px;
+        text: root.pad.kind == 1 ? PadsPage.play-mode-name(root.pad.play-mode) : PadsPage.kind-name(root.pad.kind);
+        color: root.ink;
+        font-size: Theme.text-small;
+        overflow: elide;
+    }
+    if root.pad.present && !root.tight: Rectangle {
+        x: parent.width - self.width - 10px;
+        y: parent.height - self.height - 9px;
+        width: 24px;
+        height: 24px;
+        border-radius: 12px;
+        background: root.ink.with-alpha(root.pad.active ? 0.9 : 0.18);
+        Icon {
+            glyph: root.pad.active ? Icons.stop : Icons.play;
+            size: 12px;
+            tint: root.pad.active ? root.pad.colour : root.ink;
+        }
+    }
+    if !root.pad.present: VerticalLayout {
+        alignment: center;
+        spacing: Theme.s1;
+        Icon {
+            glyph: Icons.plus;
+            size: 18px;
+            tint: root.target ? Theme.legend : Theme.legend-faint;
+        }
+        Text {
+            text: root.target ? @tr("Drop here") : @tr("Empty");
+            color: root.target ? Theme.legend : Theme.legend-faint;
+            font-size: Theme.text-small;
+            horizontal-alignment: center;
+        }
+    }
+    if root.pad.present && root.pad.active: Rectangle {
+        x: 0px;
+        y: parent.height - 4px;
+        height: 4px;
+        width: parent.width * clamp(root.pad.progress, 0, 1);
+        background: root.ink;
+    }
+}
+
+/// One pad of the bank: press it to play, drag it to move it (Ctrl copies), drop sounds on it.
+export component PadCell inherits DropArea {
+    in property <PadInfo> pad;
+    in property <int> slot;
+    in property <bool> selected;
+    callback clicked();
+    callback context(length, length);
+    callback dropped-here(data-transfer, bool);
+    min-height: 56px;
+    can-drop(event) => {
+        let kind = PadsPage.drag-kind(event.data);
+        if kind == 1 { return event.proposed-action == DragAction.copy ? DragAction.copy : DragAction.move; }
+        if kind == 2 { return DragAction.copy; }
+        return DragAction.none;
+    }
+    dropped(event) => {
+        root.dropped-here(event.data, event.proposed-action == DragAction.copy);
+        return event.proposed-action;
+    }
+    drag := DragArea {
+        enabled: root.pad.present;
+        data: PadsPage.make-drag("pad:" + root.pad.index);
+        allow-move: true;
+        allow-copy: true;
+        changed dragging => {
+            PadsPage.drag-started(self.dragging ? root.pad.index : -1);
+        }
+        face := PadFace {
+            width: 100%;
+            height: 100%;
+            pad: root.pad;
+            slot: root.slot;
+            selected: root.selected;
+            target: root.has-drag;
+            lifted: drag.dragging;
+            clicked => {
+                root.clicked();
+            }
+            secondary-clicked(x, y) => {
+                root.context(face.absolute-position.x + x, face.absolute-position.y + y);
+            }
+        }
+    }
+}
+
+/// A bank seen from afar: its number, its eight pads in their colours and a lamp when the console
+/// shows it. A pad dropped on it goes to its first free place.
+export component BankChip inherits DropArea {
+    in property <BankInfo> info;
+    in property <bool> selected;
+    in property <bool> on-console;
+    callback clicked();
+    callback dropped-here(data-transfer, bool);
+    width: 70px;
+    height: 52px;
+    can-drop(event) => {
+        let kind = PadsPage.drag-kind(event.data);
+        if kind == 1 { return event.proposed-action == DragAction.copy ? DragAction.copy : DragAction.move; }
+        return DragAction.none;
+    }
+    dropped(event) => {
+        root.dropped-here(event.data, event.proposed-action == DragAction.copy);
+        return event.proposed-action;
+    }
+    key := Touchable {
+        width: 100%;
+        height: 100%;
+        label: @tr("Bank {}", root.info.index + 1);
+        tip: root.info.used == 0 ? @tr("Bank {}, empty", root.info.index + 1) : @tr("Bank {}, {} of {} pads used", root.info.index + 1, root.info.used, PadsPage.pads-per-bank);
+        accessible-checkable: true;
+        accessible-checked: root.selected;
+        border-radius: Theme.radius;
+        background: root.has-drag ? Theme.key-hover : root.selected ? Theme.key : key.pressed ? Theme.key-pressed : key.hovered ? Theme.key.with-alpha(0.6) : Theme.well;
+        clicked => {
+            root.clicked();
+        }
+        if root.selected: Rectangle {
+            border-radius: Theme.radius;
+            border-width: 2px;
+            border-color: Theme.legend;
+        }
+        Text {
+            x: 10px;
+            y: 6px;
+            text: root.info.index + 1;
+            color: root.selected ? Theme.legend : Theme.legend-soft;
+            font-size: Theme.text-section;
+            font-weight: Theme.bold;
+        }
+        if root.on-console: Rectangle {
+            x: 11px;
+            y: parent.height - self.height - 9px;
+            width: 8px;
+            height: 8px;
+            border-radius: 4px;
+            background: Theme.green;
+        }
+        for filled[slot] in root.info.filled: Rectangle {
+            x: parent.width - 10px - 20px + floor(slot / 4) * 12px;
+            y: 8px + mod(slot, 4) * 10px;
+            width: 8px;
+            height: 8px;
+            border-radius: 2px;
+            background: filled ? root.info.colours[slot] : Theme.line;
+        }
+    }
+}

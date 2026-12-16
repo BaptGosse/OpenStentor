@@ -57,14 +57,6 @@ export struct Pad {
     latched: bool,
 }
 
-export struct ShowEntry {
-    name: string,
-    date: string,
-    firmware: string,
-    redacted: bool,
-    path: string,
-}
-
 export struct ConnectionStep {
     text: string,
     /// A command to run, or empty.
@@ -95,6 +87,16 @@ export global Connection {
     }
 }
 
+/// The console lends its storage to a computer and OpenCaster may not take it back by itself.
+export global StorageQuestion {
+    in property <bool> asked;
+    in property <string> text;
+    /// Something on this computer still uses the storage.
+    in property <bool> in-use;
+    /// The argument is true to go on although the storage is in use.
+    callback give-back(bool);
+}
+
 /// Page numbers. The gallery is only reachable with `--page gallery`.
 export global Pages {
     out property <int> console: 0;
@@ -105,6 +107,7 @@ export global Pages {
     out property <int> mixes: 5;
     out property <int> settings: 6;
     out property <int> recordings: 7;
+    out property <int> computer: 8;
     out property <int> gallery: 100;
 }
 
@@ -129,6 +132,10 @@ export global Ui {
     in-out property <int> toast-serial;
     /// The message is on screen.
     in-out property <bool> toast-open;
+
+    /// Combo inputs and headphone outputs of the console drawn on the console page.
+    in property <int> combo-count: 4;
+    in property <int> headphone-count: 4;
 
     /// Fader position of 0 dB.
     out property <float> unity: 0.709;

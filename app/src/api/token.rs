@@ -40,6 +40,25 @@ pub fn load_or_create(path: &Path) -> io::Result<String> {
     Ok(token)
 }
 
+/// Replaces the token with a new one, readable by the user only. Clients that hold the old one
+/// are refused from then on.
+pub fn regenerate(path: &Path) -> io::Result<String> {
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir)?;
+    }
+    let token = generate()?;
+    match fs::remove_file(path) {
+        Ok(()) => {}
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e),
+    }
+    let mut file = OpenOptions::new().write(true).create_new(true).mode(0o600).open(path)?;
+    file.write_all(token.as_bytes())?;
+    file.write_all(b"\n")?;
+    fs::set_permissions(path, fs::Permissions::from_mode(0o600))?;
+    Ok(token)
+}
+
 /// Compares two secrets without stopping at the first difference.
 pub fn equal(a: &str, b: &str) -> bool {
     let (a, b) = (a.as_bytes(), b.as_bytes());
@@ -61,6 +80,18 @@ mod tests {
         let first = load_or_create(&path).expect("create");
         assert_eq!(first.len(), 64);
         assert_eq!(load_or_create(&path).expect("read"), first);
+        let mode = fs::metadata(&path).expect("metadata").permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
+    }
+
+    #[test]
+    fn a_regenerated_token_replaces_the_old_one() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let path = dir.path().join(FILE);
+        let first = load_or_create(&path).expect("create");
+        let second = regenerate(&path).expect("regenerate");
+        assert_ne!(first, second);
+        assert_eq!(load_or_create(&path).expect("read"), second);
         let mode = fs::metadata(&path).expect("metadata").permissions().mode();
         assert_eq!(mode & 0o777, 0o600);
     }
