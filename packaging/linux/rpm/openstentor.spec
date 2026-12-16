@@ -1,0 +1,98 @@
+%global debug_package %{nil}
+%global FORMER_NAME opencaster
+
+Name:           openstentor
+Version:        0.1.0
+Release:        1%{?dist}
+Summary:        Unofficial desktop companion for RØDECaster Pro II consoles
+
+License:        MPL-2.0
+URL:            https://github.com/BaptGosse/OpenStentor
+Source0:        %{url}/releases/download/v%{version}/openstentor-%{version}.tar.gz
+Source1:        %{url}/releases/download/v%{version}/openstentor-%{version}-vendor.tar.gz
+
+BuildRequires:  cargo >= 1.92
+BuildRequires:  rust >= 1.92
+BuildRequires:  gcc
+BuildRequires:  python3
+BuildRequires:  pkgconfig(fontconfig)
+BuildRequires:  pkgconfig(xkbcommon)
+BuildRequires:  desktop-file-utils
+BuildRequires:  libappstream-glib
+BuildRequires:  systemd-rpm-macros
+
+Requires:       /usr/bin/ffmpeg
+Requires:       pipewire-utils
+Requires:       udisks2
+Requires:       xdg-utils
+Requires:       (zenity or kdialog)
+Requires:       hicolor-icon-theme
+Recommends:     openstentor-release
+# Only the versions of this program: an unrelated one has the same name, with higher versions.
+Obsoletes:      %{FORMER_NAME} < 0.2
+%{?systemd_requires}
+
+%description
+OpenStentor controls a RØDECaster Pro II from your desktop: mixer, pads, recordings and backup
+of your shows. Independent project, not affiliated with RØDE.
+
+The package installs a udev rule that gives the logged-in user access to the console, and a small
+guard, started when a console is plugged in, that keeps it from freezing. It does not change any
+boot parameter.
+
+%prep
+%autosetup -n openstentor-%{version}
+tar -xzf %{SOURCE1} --strip-components=1
+
+%build
+export CARGO_HOME=%{_builddir}/cargo-home
+# Fedora's debug information makes the link-time optimisation need more memory than a build
+# machine of GitHub has.
+export RUSTFLAGS="%{build_rustflags} -Cdebuginfo=0"
+cargo build --release --frozen --offline -p openstentor -p openstentor-device
+
+%install
+export CARGO_HOME=%{_builddir}/cargo-home CARGO_NET_OFFLINE=true
+UDEVDIR=%{_udevrulesdir} UNITDIR=%{_unitdir} \
+    packaging/linux/stage.sh target/release/openstentor %{buildroot} %{_prefix}
+
+for f in %{_mandir}/man1/openstentor.1 \
+         %{_datadir}/bash-completion/completions/openstentor \
+         %{_datadir}/zsh/site-functions/_openstentor \
+         %{_datadir}/fish/vendor_completions.d/openstentor.fish; do
+    if [ -e "%{buildroot}$f" ]; then echo "$f*" >> optional.files; fi
+done
+touch optional.files
+
+%check
+desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.baptgosse.OpenStentor.desktop
+appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/io.github.baptgosse.OpenStentor.metainfo.xml || :
+
+# The guard is never restarted by an update nor stopped by a removal: a console with an open session
+# and no reader freezes. A running guard ends when its console is unplugged.
+%post
+%{_libexecdir}/openstentor/openstentor-guard-reload >/dev/null 2>&1 || :
+
+%postun
+if [ "$1" -eq 0 ]; then
+    systemctl daemon-reload >/dev/null 2>&1 || :
+    udevadm control --reload >/dev/null 2>&1 || :
+fi
+
+%files -f optional.files
+%license %{_datadir}/licenses/openstentor/LICENSE
+%license %{_datadir}/licenses/openstentor/TRADEMARKS.md
+%license %{_datadir}/licenses/openstentor/THIRD-PARTY-NOTICES.txt
+%{_bindir}/openstentor
+%{_libexecdir}/openstentor/
+%{_udevrulesdir}/70-openstentor.rules
+%{_udevrulesdir}/71-openstentor-guard.rules
+%{_unitdir}/openstentor-guard@.service
+%{_datadir}/applications/io.github.baptgosse.OpenStentor.desktop
+%{_metainfodir}/io.github.baptgosse.OpenStentor.metainfo.xml
+%{_datadir}/icons/hicolor/scalable/apps/io.github.baptgosse.OpenStentor.svg
+%{_datadir}/icons/hicolor/symbolic/apps/io.github.baptgosse.OpenStentor-symbolic.svg
+
+%changelog
+* Wed Dec 16 2026 BaptGosse <baptgosse@users.noreply.github.com> - 0.1.0-1
+- First package

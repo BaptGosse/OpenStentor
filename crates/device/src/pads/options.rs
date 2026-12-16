@@ -7,7 +7,7 @@
 //! Meanings follow `docs/protocol/values.md` (section 6): confirmed, decoded or likely values get
 //! a name; `padType` 7 (Icecast) and the few properties marked unknown stay raw.
 
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_protocol::{Change, Node, Value};
 
 use super::{
     BackChannel, Envelope, Pad, PadType, PlayMode, double, effects_parameters, envelope_writes, find_pad,

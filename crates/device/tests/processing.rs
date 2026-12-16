@@ -1,8 +1,8 @@
-use opencaster_device::processing::{
+use openstentor_device::processing::{
     Kind, PARAMS, Scope, channel_paths, master_path, param, read_channel, read_master, scope_params, set,
     set_display,
 };
-use opencaster_protocol::{Change, Node, Value, apply};
+use openstentor_protocol::{Change, Node, Value, apply};
 use serde_json::Value as Json;
 
 fn node_name(scope: Scope) -> &'static str {
@@ -99,7 +99,7 @@ fn to_node(name: &str, props: &serde_json::Map<String, Json>) -> Node {
 
 #[test]
 fn real_dump_holds_every_parameter() {
-    let Some(path) = std::env::var_os("OPENCASTER_REAL_JSON") else { return };
+    let Some(path) = std::env::var_os("OPENSTENTOR_REAL_JSON") else { return };
     let text = std::fs::read_to_string(path).expect("read dump");
     let json: Json = serde_json::from_str(&text).expect("parse dump");
     let root = json.get("etat").unwrap_or(&json);

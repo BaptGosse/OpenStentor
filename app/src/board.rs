@@ -1,4 +1,4 @@
-//! Board files (`.ocboard`): a bank or the whole pad board in one zip file.
+//! Board files (`.osboard`): a bank or the whole pad board in one zip file.
 //!
 //! The archive holds `manifest.json` and one `audio/<sha256>.wav` per distinct sound. The manifest
 //! carries the format name and a version, the scope, and for every pad its known properties, its
@@ -16,23 +16,27 @@ use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 
-use opencaster_device::audio_cache;
-use opencaster_device::pads::ops::{self, FileSource, PadContent, PadOperation, Placement, Plan};
-use opencaster_device::pads::{self, BANKS, Grid, PadType};
-use opencaster_device::transfer;
-use opencaster_protocol::{Node, Value};
+use openstentor_device::audio_cache;
+use openstentor_device::pads::ops::{self, FileSource, PadContent, PadOperation, Placement, Plan};
+use openstentor_device::pads::{self, BANKS, Grid, PadType};
+use openstentor_device::transfer;
+use openstentor_protocol::{Node, Value};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Number, Value as Json};
 
 use crate::transfers::Item;
 
-pub const FORMAT: &str = "opencaster-board";
+pub const FORMAT: &str = "openstentor-board";
+/// Format of the boards saved under the former name of the application, still read.
+const FORMER_FORMAT: &str = "opencaster-board";
 /// Newest format this version reads and writes. Format 2 carries the number of pads per bank, so
 /// a board made on a Duo (6) is not read as one made on a Pro II (8) by a version that does not
 /// know the difference; a Pro II board is still written as format 1.
 pub const VERSION: u32 = 2;
 const PRO_II_VERSION: u32 = 1;
-pub const EXTENSION: &str = "ocboard";
+pub const EXTENSION: &str = "osboard";
+/// Extension under the former name of the application, still opened.
+pub const FORMER_EXTENSION: &str = "ocboard";
 const MANIFEST: &str = "manifest.json";
 const MAX_MANIFEST: u64 = 8 * 1024 * 1024;
 const MAX_FILES: usize = 256;
@@ -43,7 +47,7 @@ pub enum BoardError {
     Io(String),
     /// Not a board file, or one that contradicts itself.
     Format(String),
-    /// Made by a version of OpenCaster that writes a newer format.
+    /// Made by a version of OpenStentor that writes a newer format.
     TooNew {
         found: u32,
     },
@@ -56,7 +60,7 @@ impl fmt::Display for BoardError {
             BoardError::Io(why) | BoardError::Format(why) | BoardError::Operation(why) => f.write_str(why),
             BoardError::TooNew { found } => write!(
                 f,
-                "this board file uses format {found}, newer than the {VERSION} this version of OpenCaster reads: update OpenCaster"
+                "this board file uses format {found}, newer than the {VERSION} this version of OpenStentor reads: update OpenStentor"
             ),
         }
     }
@@ -255,7 +259,7 @@ impl ExportPlan {
         let manifest = Manifest {
             format: FORMAT.into(),
             version: if self.per_bank == Grid::PRO_II.per_bank() { PRO_II_VERSION } else { VERSION },
-            generator: format!("opencaster {}", env!("CARGO_PKG_VERSION")),
+            generator: format!("openstentor {}", env!("CARGO_PKG_VERSION")),
             scope: self.scope,
             pads_per_bank: self.per_bank,
             pads: self
@@ -348,8 +352,8 @@ pub fn read(path: &Path) -> Result<Board, BoardError> {
         .map_err(|e| BoardError::Format(format!("the manifest cannot be read: {e}")))?;
     let manifest: Manifest = serde_json::from_str(&text)
         .map_err(|e| BoardError::Format(format!("the manifest is not valid: {e}")))?;
-    if manifest.format != FORMAT {
-        return Err(BoardError::Format("the file is not an OpenCaster board".into()));
+    if ![FORMAT, FORMER_FORMAT].contains(&manifest.format.as_str()) {
+        return Err(BoardError::Format("the file is not an OpenStentor board".into()));
     }
     if manifest.version > VERSION {
         return Err(BoardError::TooNew { found: manifest.version });

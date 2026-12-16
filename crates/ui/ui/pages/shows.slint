@@ -1,10 +1,10 @@
 import { Theme, Dialog, TextField } from "../components.slint";
-import { ShowsPage, ShowRestore, ShowEntry, ShowKind, RestoreItem, RestoreCategory, RestoreRisk, RestoreSkipped, RestoreStage, RestoreStageState } from "shows/state.slint";
-import { ShowPictureStrip, ShowPicturePad } from "shows/picture.slint";
+import { ShowsPage, ShowRestore, ShowEntry, ShowKind, RestoreItem, RestoreCategory, RestoreRisk, RestoreTouch, RestoreHand, RestoreSkipped, RestoreStage, RestoreStageState } from "shows/state.slint";
+import { ShowPictureStrip, ShowPicturePad, StripMark, PadMark } from "shows/picture.slint";
 import { LibraryView } from "shows/library.slint";
 import { RestoreView } from "shows/restore.slint";
 
-export { ShowsPage, ShowRestore, ShowEntry, ShowKind, RestoreItem, RestoreCategory, RestoreRisk, RestoreSkipped, RestoreStage, RestoreStageState, ShowPictureStrip, ShowPicturePad }
+export { ShowsPage, ShowRestore, ShowEntry, ShowKind, RestoreItem, RestoreCategory, RestoreRisk, RestoreTouch, RestoreHand, RestoreSkipped, RestoreStage, RestoreStageState, ShowPictureStrip, ShowPicturePad, StripMark, PadMark }
 
 export component ShowsView inherits Rectangle {
     if ShowRestore.open || ShowRestore.pending: RestoreView {
@@ -19,7 +19,7 @@ export component ShowsView inherits Rectangle {
         width: 100%;
         height: 100%;
         title: @tr("Undo the restore?");
-        message: @tr("Everything the restore touched goes back to how it was before, including levels, mutes and 48 V phantom power. Turn the speakers down if they were open.");
+        message: @tr("Everything the restore touched goes back to how it was before, including levels, mutes and 48 V phantom power, and what was changed there since is lost. Turn the speakers down if they were open.");
         confirm-text: @tr("Undo the restore");
         confirm-label: @tr("Confirm the undo");
         accepted => {
@@ -49,7 +49,7 @@ export component ShowsView inherits Rectangle {
         width: 100%;
         height: 100%;
         title: @tr("Keep the passwords in the file?");
-        message: @tr("Wi-Fi and account passwords are then readable by anyone who has the file. OpenCaster never writes them back to the console.");
+        message: @tr("Wi-Fi and account passwords are then readable by anyone who has the file. OpenStentor never writes them back to the console.");
         confirm-text: @tr("Keep the passwords");
         danger: true;
         accepted => {
@@ -64,7 +64,7 @@ export component ShowsView inherits Rectangle {
         width: 100%;
         height: 100%;
         title: ShowsPage.ask-import ? @tr("Import a show") : @tr("Export {}", ShowsPage.selected.name);
-        message: ShowsPage.ask-import ? @tr("Path of the show file. Install zenity or kdialog to choose it in a window.") : @tr("Path of the new file, ending in .ocshow or .json.");
+        message: ShowsPage.ask-import ? @tr("Path of the show file. Install zenity or kdialog to choose it in a window.") : @tr("Path of the new file, ending in .osshow or .json.");
         confirm-text: ShowsPage.ask-import ? @tr("Import") : @tr("Export");
         accepted => {
             if ShowsPage.ask-import {

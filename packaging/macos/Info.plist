@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key>
+  <string>en</string>
+  <key>CFBundleDisplayName</key>
+  <string>OpenStentor</string>
+  <key>CFBundleExecutable</key>
+  <string>openstentor</string>
+  <key>CFBundleIconFile</key>
+  <string>openstentor</string>
+  <key>CFBundleIdentifier</key>
+  <string>io.github.baptgosse.OpenStentor</string>
+  <key>CFBundleInfoDictionaryVersion</key>
+  <string>6.0</string>
+  <key>CFBundleName</key>
+  <string>OpenStentor</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleShortVersionString</key>
+  <string>@VERSION@</string>
+  <key>CFBundleVersion</key>
+  <string>@VERSION@</string>
+  <key>LSApplicationCategoryType</key>
+  <string>public.app-category.music</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>12.0</string>
+  <key>NSHighResolutionCapable</key>
+  <true/>
+  <key>NSHumanReadableCopyright</key>
+  <string>OpenStentor contributors, MPL-2.0</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>OpenStentor measures the levels of the console on its USB audio. Nothing is recorded or sent.</string>
+</dict>
+</plist>

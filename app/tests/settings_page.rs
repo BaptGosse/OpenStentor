@@ -2,9 +2,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
-use opencaster_app::pages::{EditFn, Editor, settings};
-use opencaster_app::{AppWindow, SettingsPage, gui};
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_app::pages::{EditFn, Editor, settings};
+use openstentor_app::{AppWindow, SettingsPage, gui};
+use openstentor_protocol::{Change, Node, Value};
 use slint::{ComponentHandle, Model};
 
 fn with(name: &str, props: &[(&str, Value)]) -> Node {
@@ -61,17 +61,17 @@ fn console() -> Node {
 }
 
 fn click(ui: &AppWindow, label: &str) {
-    let element = ElementHandle::find_by_accessible_label(ui, label).next();
+    let element = ElementHandle::find_by_accessible_label(&**ui, label).next();
     element.unwrap_or_else(|| panic!("no element labelled {label}")).invoke_accessible_default_action();
 }
 
 fn slider(ui: &AppWindow, label: &str) -> ElementHandle {
-    ElementHandle::find_by_accessible_label(ui, label)
+    ElementHandle::find_by_accessible_label(&**ui, label)
         .find(|e| e.accessible_role() == Some(AccessibleRole::Slider))
         .unwrap_or_else(|| panic!("no slider labelled {label}"))
 }
 
-fn rows_text(model: slint::ModelRc<opencaster_app::SettingsRow>) -> String {
+fn rows_text(model: slint::ModelRc<openstentor_app::SettingsRow>) -> String {
     model.iter().map(|r| format!("{}={}|{};", r.label, r.value, r.raw)).collect()
 }
 
@@ -174,7 +174,7 @@ fn settings_page_reads_and_writes_safely() {
     );
     for change in &changes {
         let Change::PropertyChanged { name, .. } = change else { unreachable!() };
-        assert!(!opencaster_device::is_sensitive(name));
+        assert!(!openstentor_device::is_sensitive(name));
     }
     tree.children[1].set("screenDimAfterSeconds", Value::Int(60));
     settings::apply(&ui, &tree);
@@ -196,7 +196,7 @@ fn settings_page_handles_an_empty_console() {
     assert!(rows_text(page.get_firmware_rows()).contains("Installed=Unknown"));
     assert_eq!(page.get_volumes().row_count(), 0);
     assert_eq!(page.get_calls_rows().row_count(), 0);
-    assert!(ElementHandle::find_by_accessible_label(&ui, "Haptic feedback").next().is_none());
+    assert!(ElementHandle::find_by_accessible_label(&*ui, "Haptic feedback").next().is_none());
 }
 
 #[test]
@@ -217,4 +217,71 @@ fn search_finds_settings_and_jumps_to_their_section() {
     assert!(obs.iter().any(|h| h.key == "websocket" && !h.console && h.section_index == 9));
     page.invoke_query_changed("zzzzz".into());
     assert_eq!(page.get_hits().row_count(), 0);
+}
+
+fn listed(ui: &AppWindow, label: &str) -> bool {
+    ElementHandle::find_by_accessible_label(&**ui, label)
+        .any(|e| e.accessible_role() == Some(AccessibleRole::ListItem))
+}
+
+fn wired_window(width: f32, height: f32) -> AppWindow {
+    i_slint_backend_testing::init_no_event_loop();
+    let ui = AppWindow::new().expect("window");
+    ui.window().set_size(slint::LogicalSize::new(width, height));
+    let editor: Editor = Rc::new(|_| {});
+    settings::wire(&ui, editor);
+    ui.set_page(6);
+    ui
+}
+
+#[test]
+fn the_first_result_of_the_search_opens_its_section() {
+    let ui = wired_window(1280.0, 800.0);
+    let page = ui.global::<SettingsPage>();
+    let field = ElementHandle::find_by_accessible_label(&*ui, "Search settings")
+        .find(|e| e.accessible_role() == Some(AccessibleRole::TextInput));
+    assert!(field.is_some(), "the search field is the first object of the page");
+    page.set_query("night".into());
+    page.invoke_query_changed("night".into());
+    let first = ElementHandle::find_by_accessible_label(&*ui, "Screen brightness")
+        .find(|e| e.accessible_role() == Some(AccessibleRole::ListItem))
+        .expect("the first result");
+    assert_eq!(first.accessible_item_selected(), Some(true));
+    assert_eq!(first.accessible_description().as_deref(), Some("Screen and lights"));
+    first.invoke_accessible_default_action();
+    assert_eq!(page.get_section(), 0);
+    assert_eq!(page.get_highlight(), "brightness");
+    assert_eq!(page.get_query(), "");
+}
+
+#[test]
+fn only_the_group_of_the_open_section_lists_its_sections() {
+    let ui = wired_window(1280.0, 800.0);
+    let page = ui.global::<SettingsPage>();
+    page.set_section(9);
+    assert!(listed(&ui, "Diagnostics") && !listed(&ui, "Firmware"));
+    page.set_section(0);
+    assert!(listed(&ui, "Firmware") && !listed(&ui, "Diagnostics"));
+}
+
+#[test]
+fn on_a_narrow_window_the_name_of_the_section_opens_the_list() {
+    let ui = wired_window(900.0, 600.0);
+    let page = ui.global::<SettingsPage>();
+    page.set_section(9);
+    assert!(!listed(&ui, "Diagnostics") && !listed(&ui, "Firmware"));
+    click(&ui, "Section: Remote control");
+    assert!(listed(&ui, "Diagnostics"));
+    click(&ui, "Diagnostics");
+    assert_eq!(page.get_section(), 13);
+    assert!(!listed(&ui, "Diagnostics"));
+}
+
+#[test]
+fn the_about_page_says_the_licence_the_independence_and_where_to_ask() {
+    let ui = wired_window(1280.0, 800.0);
+    ui.set_page(2);
+    for label in ["Read the licence", "Project page", "Report a problem"] {
+        assert!(ElementHandle::find_by_accessible_label(&*ui, label).next().is_some(), "{label}");
+    }
 }

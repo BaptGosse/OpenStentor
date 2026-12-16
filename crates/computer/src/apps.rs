@@ -138,7 +138,7 @@ fn is_application_stream(node: &Node) -> bool {
     let named = node.props.str("application.name").is_some()
         || node.props.str("application.process.binary").is_some();
     let ours =
-        node.props.str("application.name").is_some_and(|n| n.to_ascii_lowercase().starts_with("opencaster"));
+        node.props.str("application.name").is_some_and(|n| n.to_ascii_lowercase().starts_with("openstentor"));
     named && !ours
 }
 

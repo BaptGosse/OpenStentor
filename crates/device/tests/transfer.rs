@@ -2,10 +2,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use opencaster_device::pads::{self, PadType};
-use opencaster_device::transfer::{self, Error, Gadget, Storage, WavFormat};
-use opencaster_device::{Session, SimulatedConsole, SimulatedVolume};
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_device::pads::{self, PadType};
+use openstentor_device::transfer::{self, Error, Gadget, Storage, WavFormat};
+use openstentor_device::{Session, SimulatedConsole, SimulatedVolume};
+use openstentor_protocol::{Change, Node, Value};
 
 fn connect(console: SimulatedConsole) -> Session<SimulatedConsole> {
     let mut session = Session::new(console);
@@ -100,7 +100,7 @@ fn entering_creates_a_sound_pad_in_an_empty_slot() {
     assert!(matches!(writes[1], Change::ChildAdded { .. }));
     let mut after = Some(tree.clone());
     for w in &writes {
-        opencaster_protocol::apply(&mut after, w);
+        openstentor_protocol::apply(&mut after, w);
     }
     let pad = pads::find_pad(after.as_ref().expect("tree"), empty).expect("created");
     assert_eq!((pad.kind, pad.name.as_str()), (PadType::Sound, "Jingle"));
@@ -153,7 +153,7 @@ fn a_file_reaches_the_simulated_console_end_to_end() {
     let volume = SimulatedVolume::new(dir.path().join("volume")).expect("volume");
     let mut session = connect(SimulatedConsole::realistic().with_volume(volume.clone()));
     let mut storage = volume.clone();
-    assert_eq!(storage.attach(Duration::from_millis(30), &|| false), Err(Error::VolumeNotFound));
+    assert_eq!(storage.attach(Duration::from_millis(30), &|| false).err(), Some(Error::VolumeNotFound));
 
     let source = dir.path().join("jingle.wav");
     console_wav(&source, 4800);
@@ -163,10 +163,11 @@ fn a_file_reaches_the_simulated_console_end_to_end() {
     assert!(volume.is_exposed());
     assert_eq!(transfer::transfer_mode(&tree(&session)), Some(2));
 
-    let root = storage.attach(Duration::from_secs(1), &|| false).expect("attach");
+    let mounted = storage.attach(Duration::from_secs(1), &|| false).expect("attach");
+    let root = mounted.root().expect("root");
     assert!(volume.is_mounted());
-    let placed = transfer::copy_to_volume(&root, index, &source, "Jingle").expect("copy");
-    let again = transfer::copy_to_volume(&root, index, &source, "Jingle").expect("copy");
+    let placed = transfer::copy_to_volume(root, index, &source, "Jingle").expect("copy");
+    let again = transfer::copy_to_volume(root, index, &source, "Jingle").expect("copy");
     assert_eq!(placed.file_name, "Jingle.wav");
     assert_eq!(again.file_name, "Jingle_2.wav");
     assert_eq!(placed.console_path, pads::storage_file_path(index, "Jingle.wav"));
@@ -201,16 +202,18 @@ fn leaving_while_mounted_is_detected() {
     send(&mut session, transfer::enter_writes(&t, sound.index, "x").expect("enter"));
     let mut storage = volume.clone();
     storage.attach(Duration::from_secs(1), &|| false).expect("attach");
+    let mounted = storage.attach(Duration::from_secs(1), &|| false).expect("attach again");
     send(&mut session, transfer::leave_writes(&t));
     assert_eq!(volume.ejected_while_mounted(), 1);
     assert!(!volume.is_mounted());
+    assert!(matches!(mounted.root(), Err(Error::Replaced(_))), "what was mounted is no longer trusted");
 }
 
 #[test]
 fn attaching_can_be_cancelled() {
     let dir = tempfile::tempdir().expect("temp dir");
     let mut volume = SimulatedVolume::new(dir.path()).expect("volume");
-    assert_eq!(volume.attach(Duration::from_secs(5), &|| true), Err(Error::Cancelled));
+    assert_eq!(volume.attach(Duration::from_secs(5), &|| true).err(), Some(Error::Cancelled));
 }
 
 #[test]
@@ -238,27 +241,27 @@ fn the_console_volume_is_found_in_lsblk_output() {
         {"path":"/dev/sdb","type":"disk","model":"File-Stor Gadget","vendor":"Linux   ","fstype":"vfat","mountpoint":null}
     ]}"#;
     assert_eq!(
-        transfer::find_gadget(unmounted).expect("parse"),
-        Some(Gadget { device: "/dev/sdb".into(), mountpoint: None })
+        transfer::find_gadgets(unmounted).expect("parse"),
+        [Gadget { device: "/dev/sdb".into(), mountpoint: None }]
     );
     let partitioned = r#"{"blockdevices":[
         {"path":"/dev/sdc","type":"disk","model":"File-Stor Gadget","vendor":"Linux","fstype":null,"mountpoint":null,
          "children":[{"path":"/dev/sdc1","type":"part","model":null,"vendor":null,"fstype":"vfat","mountpoint":"/run/media/u/RODE"}]}
     ]}"#;
     assert_eq!(
-        transfer::find_gadget(partitioned).expect("parse"),
-        Some(Gadget { device: "/dev/sdc1".into(), mountpoint: Some(PathBuf::from("/run/media/u/RODE")) })
+        transfer::find_gadgets(partitioned).expect("parse"),
+        [Gadget { device: "/dev/sdc1".into(), mountpoint: Some(PathBuf::from("/run/media/u/RODE")) }]
     );
     let not_ready = r#"{"blockdevices":[{"path":"/dev/sdb","type":"disk","model":"File-Stor Gadget","vendor":"Linux","fstype":null,"mountpoint":null}]}"#;
-    assert_eq!(transfer::find_gadget(not_ready).expect("parse"), None);
+    assert!(transfer::find_gadgets(not_ready).expect("parse").is_empty());
     let other_vendor = r#"{"blockdevices":[{"path":"/dev/sdb","type":"disk","model":"File-Stor Gadget","vendor":"Acme","fstype":"vfat","mountpoint":"/x"}]}"#;
-    assert_eq!(transfer::find_gadget(other_vendor).expect("parse"), None);
+    assert!(transfer::find_gadgets(other_vendor).expect("parse").is_empty());
     let two = r#"{"blockdevices":[
         {"path":"/dev/sdb","type":"disk","model":"File-Stor Gadget","vendor":"Linux","fstype":"vfat","mountpoint":null},
         {"path":"/dev/sdd","type":"disk","model":"File-Stor Gadget","vendor":"Linux","fstype":"vfat","mountpoint":null}
     ]}"#;
-    assert!(matches!(transfer::find_gadget(two), Err(Error::Ambiguous(d)) if d.len() == 2));
-    assert!(transfer::find_gadget("not json").is_err());
+    assert_eq!(transfer::find_gadgets(two).expect("parse").len(), 2, "one for each console");
+    assert!(transfer::find_gadgets("not json").is_err());
 }
 
 #[test]

@@ -1,0 +1,343 @@
+import { Hardware, Theme, Ui, Button, ButtonKind, Icon, Icons, Checkbox, Segmented, Switch, KeyFace, LitKey, Lamp, Label, Legend, Note } from "../../components.slint";
+import { ShowRestore, RestoreStage, RestoreStageState, RestoreRisk, RestoreHand } from "state.slint";
+
+export global Words {
+    public pure function stage(stage: int) -> string {
+        return stage == 0 ? @tr("Sources and pads of the board")
+            : stage == 1 ? @tr("Inputs")
+            : stage == 2 ? @tr("Processing")
+            : stage == 3 ? @tr("Mixes and outputs")
+            : stage == 4 ? @tr("Pad settings")
+            : @tr("Screen and buttons");
+    }
+
+    public pure function category(category: int) -> string {
+        return category == 0 ? @tr("Channels")
+            : category == 1 ? @tr("Processing")
+            : category == 2 ? @tr("Mixes and outputs")
+            : category == 3 ? @tr("Pads")
+            : category == 4 ? @tr("Screen and buttons")
+            : @tr("Other settings");
+    }
+}
+
+/// The main key of a page, at its bottom right: white, with its words large enough to read at
+/// arm's length.
+export component MainKey inherits LitKey {
+    in property <string> text;
+    u: 1px;
+    corner: Theme.radius + 1px;
+    bevel: 1.5px;
+    inset: 1.5px;
+    face: root.enabled ? Theme.white-key : Theme.key;
+    heart: root.enabled ? 0.5 : 0;
+    label: root.text;
+    width: max(222px, words.preferred-width + 56px);
+    height: 56px;
+    horizontal-stretch: 0;
+    words := Text {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        text: root.text;
+        color: root.enabled ? Theme.ink : Theme.legend-off;
+        font-size: 19px;
+        font-weight: Theme.heavy;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+/// A channel, by its number on its colour, as on the console.
+export component Chip inherits Rectangle {
+    in property <string> text;
+    in property <color> colour;
+    in property <bool> has-colour: true;
+    property <color> face: root.has-colour ? root.colour : Theme.key;
+    width: max(30px, words.preferred-width + 16px);
+    height: 28px;
+    horizontal-stretch: 0;
+    KeyFace {
+        face: root.face;
+        heart: 0.18;
+        corner: 4px;
+        bevel: 1.2px;
+        inset: 1px;
+    }
+
+    words := Text {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        text: root.text;
+        color: Theme.ink-on(root.face);
+        font-size: 14px;
+        font-weight: Theme.heavy;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+export component Line inherits Text {
+    color: Theme.legend;
+    font-size: Theme.text-body;
+    wrap: word-wrap;
+}
+
+/// One stage of a restore, with how it stands.
+export component StageRow inherits HorizontalLayout {
+    in property <RestoreStage> entry;
+    property <bool> caution: root.entry.state == RestoreStageState.differs || root.entry.state == RestoreStageState.stopped;
+    height: 32px;
+    spacing: Theme.s3;
+    accessible-role: list-item;
+    accessible-label: name.text;
+    accessible-description: state.text;
+    name := Lamp {
+        width: 230px;
+        text: Words.stage(root.entry.stage);
+        lit: root.entry.state != RestoreStageState.waiting;
+        lamp: root.caution ? Theme.orange : root.entry.state == RestoreStageState.done ? Theme.green : Theme.legend;
+        lettering: root.entry.state == RestoreStageState.waiting ? Theme.legend-soft : Theme.legend;
+    }
+
+    state := Label {
+        horizontal-stretch: 1;
+        color: root.caution ? Theme.orange : Theme.legend-soft;
+        wrap: word-wrap;
+        text: root.entry.state == RestoreStageState.waiting ? (ShowRestore.finished ? @tr("Not started") : @tr("Waiting"))
+            : root.entry.state == RestoreStageState.writing ? (ShowRestore.paused ? @tr("Paused") : @tr("Writing"))
+            : root.entry.state == RestoreStageState.checking ? @tr("Checking on the console")
+            : root.entry.state == RestoreStageState.done ? @tr("Done and checked")
+            : root.entry.state == RestoreStageState.differs ? @tr("{n} change was not taken" | "{n} changes were not taken" % root.entry.differing)
+            : @tr("Stopped here, partly written");
+    }
+}
+
+/// A title and lines under it.
+export component Lines inherits VerticalLayout {
+    in property <string> title;
+    in property <[string]> lines;
+    spacing: 4px;
+    if root.title != "": Text {
+        text: root.title;
+        color: Theme.legend;
+        font-size: Theme.text-strong;
+        font-weight: Theme.heavy;
+    }
+    for line in root.lines: Line {
+        text: line;
+    }
+}
+
+/// What the restore leaves as it is: what the console holds that a show cannot bring back.
+export component AsIs inherits VerticalLayout {
+    spacing: 4px;
+    Text {
+        text: ShowRestore.can-apply ? @tr("Left as it is") : @tr("Also different");
+        color: Theme.legend;
+        font-size: Theme.text-strong;
+        font-weight: Theme.heavy;
+    }
+
+    for item in ShowRestore.not-restorable: Line {
+        text: @tr("{}: {}", item.what, item.reason);
+    }
+    if ShowRestore.can-apply: Line {
+        text: ShowRestore.redacted > 0
+            ? @tr("Network settings and passwords: they are not in the show")
+            : @tr("Network settings and passwords: a restore never writes them");
+        color: Theme.legend-soft;
+    }
+}
+
+/// One kind of danger: what it is, why, what it touches, and the switch that allows it.
+component Risk inherits VerticalLayout {
+    in property <RestoreRisk> risk;
+    spacing: 8px;
+    HorizontalLayout {
+        spacing: Theme.s4;
+        Text {
+            text: root.risk.title;
+            color: Theme.legend;
+            font-size: 18px;
+            font-weight: Theme.heavy;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+
+        VerticalLayout {
+            alignment: start;
+            Switch {
+                label: root.risk.title;
+                tip: root.risk.allowed ? @tr("Allowed: turn it off to leave it as it is") : @tr("Left as it is: turn it on to allow it");
+                checked: root.risk.allowed;
+                lamp: Theme.orange;
+                toggled(on) => {
+                    ShowRestore.allow(root.risk.kind, on);
+                }
+            }
+        }
+    }
+
+    Text {
+        text: root.risk.reason;
+        color: Theme.legend-soft;
+        font-size: Theme.text-body;
+        wrap: word-wrap;
+    }
+
+    for touch in root.risk.touches: HorizontalLayout {
+        spacing: Theme.s3;
+        if touch.label != "": VerticalLayout {
+            alignment: start;
+            Chip {
+                text: touch.label;
+                colour: touch.colour;
+                has-colour: touch.has-colour;
+            }
+        }
+        Text {
+            text: touch.text;
+            color: Theme.legend;
+            font-size: Theme.text-body;
+            font-weight: Theme.bold;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+    }
+}
+
+/// The dangers, in the only coloured frame of the application. The frame takes the height of what
+/// it holds up to `most`, then scrolls inside.
+export component Dangers inherits Rectangle {
+    in property <length> most;
+    height: min(root.most, 126px + list.preferred-height);
+    border-radius: Theme.radius-frame;
+    border-width: 2.4px;
+    border-color: Theme.orange;
+    accessible-role: groupbox;
+    accessible-label: @tr("Needs your agreement");
+    VerticalLayout {
+        padding: 24px;
+        spacing: 12px;
+        HorizontalLayout {
+            height: 32px;
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                Icon {
+                    glyph: Icons.warning;
+                    size: 26px;
+                    weight: 2.2;
+                    tint: Theme.orange;
+                }
+            }
+
+            Text {
+                text: @tr("Needs your agreement");
+                color: Theme.legend;
+                font-size: Theme.text-section-compact;
+                font-weight: Theme.heavy;
+                vertical-alignment: center;
+            }
+        }
+
+        Text {
+            height: 22px;
+            text: @tr("Left as it is unless you turn it on.");
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            clip: true;
+            flick := Flickable {
+                width: 100%;
+                height: 100%;
+                mouse-drag-pan-enabled: false;
+                content-width: self.width;
+                content-height: list.preferred-height;
+                list := VerticalLayout {
+                    x: 0px;
+                    width: flick.width - 14px;
+                    height: self.preferred-height;
+                    spacing: 24px;
+                    for risk in ShowRestore.risks: Risk {
+                        risk: risk;
+                    }
+                }
+            }
+
+            if flick.content-height > flick.height + 1px: Rectangle {
+                x: parent.width - 12px;
+                width: 12px;
+                Rectangle {
+                    x: 4px;
+                    y: -flick.content-y / (flick.content-height - flick.height) * (parent.height - self.height);
+                    width: 5px;
+                    height: max(32px, parent.height * flick.height / flick.content-height);
+                    border-radius: Theme.radius-inner;
+                    background: Theme.edge;
+                }
+            }
+        }
+    }
+}
+
+component HandLine inherits Rectangle {
+    in property <RestoreHand> hand;
+    in property <bool> shown: true;
+    height: root.shown ? 36px : 0px;
+    visible: root.shown;
+    HorizontalLayout {
+        spacing: Theme.s3;
+        VerticalLayout {
+            alignment: center;
+            Chip {
+                text: root.hand.label;
+                colour: root.hand.colour;
+                has-colour: root.hand.has-colour;
+            }
+        }
+
+        Text {
+            text: @tr("from {} to {}", root.hand.now, root.hand.target);
+            color: Theme.legend;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+    }
+}
+
+/// The faders that only a hand can move, with where they stand and where the show has them.
+export component Hands inherits Rectangle {
+    property <int> half: floor((ShowRestore.hands.length + 1) / 2);
+    height: box.preferred-height;
+    visible: ShowRestore.hands.length > 0;
+    box := VerticalLayout {
+        spacing: Theme.s3;
+        Text {
+            text: @tr("To move by hand");
+            color: Theme.legend;
+            font-size: Theme.text-strong;
+            font-weight: Theme.heavy;
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s6;
+            for column in 2: VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: start;
+                for hand[i] in ShowRestore.hands: HandLine {
+                    hand: hand;
+                    shown: column == 0 ? i < root.half : i >= root.half;
+                }
+            }
+        }
+    }
+}

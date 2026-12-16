@@ -1,35 +1,38 @@
 # Maintainer: BaptGosse <baptgosse@users.noreply.github.com>
-pkgname=opencaster
+pkgname=openstentor
 pkgver=0.1.0
 pkgrel=1
 pkgdesc='Unofficial desktop companion for RØDECaster Pro II consoles'
 arch=(x86_64 aarch64)
-url='https://github.com/BaptGosse/OpenCaster'
+url='https://github.com/BaptGosse/OpenStentor'
 license=('MPL-2.0')
 depends=(fontconfig libxkbcommon ffmpeg pipewire udisks2 xdg-utils hicolor-icon-theme)
-makedepends=(cargo)
+makedepends=(cargo python)
 optdepends=('zenity: file dialogs on GNOME and others'
             'kdialog: file dialogs on KDE'
             'pipewire-pulse: audio for applications that expect PulseAudio')
+replaces=('opencaster<0.2')   # FORMER name
+conflicts=('opencaster<0.2')  # FORMER name
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('SKIP')
 
 prepare() {
-  cd "OpenCaster-$pkgver"
+  cd "OpenStentor-$pkgver"
   export RUSTUP_TOOLCHAIN=stable
   cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
 }
 
 build() {
-  cd "OpenCaster-$pkgver"
+  cd "OpenStentor-$pkgver"
   export RUSTUP_TOOLCHAIN=stable
   export CARGO_TARGET_DIR=target
-  cargo build --release --frozen -p opencaster -p opencaster-device
+  cargo build --release --frozen -p openstentor -p openstentor-device
 }
 
 package() {
-  cd "OpenCaster-$pkgver"
-  packaging/linux/stage.sh target/release/opencaster "$pkgdir" /usr
-  install -Dm644 packaging/linux/arch/90-opencaster-guard.hook \
-    "$pkgdir/usr/share/libalpm/hooks/90-opencaster-guard.hook"
+  cd "OpenStentor-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  packaging/linux/stage.sh target/release/openstentor "$pkgdir" /usr
+  install -Dm644 packaging/linux/arch/90-openstentor-guard.hook \
+    "$pkgdir/usr/share/libalpm/hooks/90-openstentor-guard.hook"
 }

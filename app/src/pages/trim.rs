@@ -2,24 +2,24 @@
 //! playback speed. The console has no speed setting: a new speed is rendered on this computer
 //! with ffmpeg and the sound is sent to the pad again.
 
-use std::cell::RefCell;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::rc::Rc;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-use opencaster_device::audio::{self, OVERVIEW_COLUMNS, Waveform};
-use opencaster_device::audio_cache;
-use opencaster_device::pads::{self, Envelope};
-use opencaster_device::transfer::{self, Loudness, RenderSettings, Speed};
-use opencaster_protocol::Change;
-use slint::{ComponentHandle, SharedString};
+use openstentor_device::audio::{self, OVERVIEW_COLUMNS, Waveform};
+use openstentor_device::audio_cache;
+use openstentor_device::pads::{self, Envelope};
+use openstentor_device::platform;
+use openstentor_device::transfer::{self, Loudness, RenderSettings, Speed};
+use openstentor_protocol::Change;
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::pages::pads::session::{self, Kind, Running};
 use crate::pages::pads::{Sender, moves};
 use crate::transfers::{BatchRequest, Item, SendItem};
+use crate::window::At;
 use crate::worker::Command as WorkerCommand;
 use crate::{AppWindow, PadsPage};
 
@@ -163,6 +163,38 @@ pub fn peaks_path(columns: &[(f32, f32)]) -> String {
     out
 }
 
+/// Number of bars across the whole sound at each zoom level of the editor.
+pub const BAR_LEVELS: [usize; 4] = [120, 240, 480, 960];
+
+/// The waveform as bars, one path per zoom level: each bar is a vertical line through the middle
+/// of a box one unit wide and 200 high, as long as the loudest sample of the part of the sound it
+/// stands for, relative to the loudest of the whole sound.
+pub fn bars_paths(columns: &[(f32, f32)]) -> Vec<String> {
+    if columns.is_empty() {
+        return Vec::new();
+    }
+    let peak = columns.iter().copied().map(level).fold(0.0_f32, f32::max).max(0.1);
+    BAR_LEVELS.iter().map(|bars| bars_path(columns, *bars, peak)).collect()
+}
+
+fn bars_path(columns: &[(f32, f32)], bars: usize, peak: f32) -> String {
+    let n = columns.len();
+    let mut out = String::with_capacity(bars * 24);
+    for i in 0..bars {
+        let from = (i * n / bars).min(n - 1);
+        let to = ((i + 1) * n / bars).clamp(from + 1, n);
+        let loudest = columns[from..to].iter().copied().map(level).fold(0.0_f32, f32::max);
+        let half = (f64::from(loudest / peak).clamp(0.0, 1.0) * 96.0).max(1.5);
+        let _ = write!(out, "M{i}.5 {:.1} L{i}.5 {:.1} ", 100.0 - half, 100.0 + half);
+    }
+    out
+}
+
+fn bars_model(columns: &[(f32, f32)]) -> ModelRc<SharedString> {
+    let paths: Vec<SharedString> = bars_paths(columns).into_iter().map(SharedString::from).collect();
+    ModelRc::new(VecModel::from(paths))
+}
+
 /// Loudest sample of a column, from 0 to 1.
 fn level(column: (f32, f32)) -> f32 {
     column.0.abs().max(column.1.abs())
@@ -200,24 +232,25 @@ pub fn quiet_near(columns: &[(f32, f32)], value: f64) -> f64 {
     (best as f64 + 0.5) / n
 }
 
-thread_local! {
-    static PEAKS: RefCell<Vec<(f32, f32)>> = const { RefCell::new(Vec::new()) };
-}
-
 /// Start and stop that cut the silence of the waveform shown, if one is.
-pub fn silence_range() -> Option<(f64, f64)> {
-    PEAKS.with_borrow(|p| silence_bounds(p))
+pub fn silence_range(at: &impl At) -> Option<(f64, f64)> {
+    silence_bounds(&at.state::<State>().borrow().peaks)
 }
 
 /// `value` moved to the quietest place close to it in the waveform shown.
-pub fn snap_to_quiet(value: f64) -> f64 {
-    PEAKS.with_borrow(|p| quiet_near(p, value))
+pub fn snap_to_quiet(at: &impl At, value: f64) -> f64 {
+    quiet_near(&at.state::<State>().borrow().peaks, value)
 }
 
 /// The command that plays `file` on this computer.
 pub fn preview_command(program: &Path, file: &Path) -> Command {
-    let mut command = Command::new(program);
-    command.arg(file).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+    let mut command = platform::command(program);
+    command
+        .args(crate::platform::player_arguments(program))
+        .arg(file)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
     command
 }
 
@@ -324,7 +357,7 @@ pub fn prepare_preview(
 pub struct Options {
     /// Folder of the local pad sounds and of `index.json`.
     pub dir: PathBuf,
-    /// Program that plays the preview (`pw-play`); `None` when missing.
+    /// Program that plays the preview; `None` when missing.
     pub player: Option<PathBuf>,
     /// Reads waveforms on a separate thread; otherwise on the calling one.
     pub background: bool,
@@ -334,23 +367,30 @@ pub struct Options {
 struct State {
     /// Pad, `padFilePath` and local audio of the waveform shown.
     loaded: Option<(i32, String, PathBuf)>,
+    /// Lowest and highest sample of each column of the waveform shown.
+    peaks: Vec<(f32, f32)>,
+    player: SharedPlayer,
+    /// Notices the end of a preview.
+    watch: slint::Timer,
 }
 
-type Shared = Rc<RefCell<State>>;
-
-fn show_waveform(page: &PadsPage, result: Result<Waveform, String>) {
+fn show_waveform(ui: &AppWindow, result: Result<Waveform, String>) {
+    let page = ui.global::<PadsPage>();
+    let state = ui.state::<State>();
     match result {
         Ok(w) => {
-            PEAKS.set(w.columns.clone());
+            state.borrow_mut().peaks = w.columns.clone();
             page.set_wave_path(path_commands(&w).into());
+            page.set_wave_bars(bars_model(&w.columns));
             page.set_wave_columns(w.columns.len().max(1) as f32);
             page.set_wave_duration(w.duration() as f32);
             page.set_wave_detail(SharedString::new());
             page.set_wave_state(WAVE_READY);
         }
         Err(e) => {
-            PEAKS.set(Vec::new());
+            state.borrow_mut().peaks.clear();
             page.set_wave_path(SharedString::new());
+            page.set_wave_bars(bars_model(&[]));
             page.set_wave_duration(0.0);
             page.set_wave_detail(e.into());
             page.set_wave_state(WAVE_FAILED);
@@ -362,8 +402,9 @@ fn read(audio: &Path) -> Result<Waveform, String> {
     audio::peaks(audio, OVERVIEW_COLUMNS).map_err(|e| e.to_string())
 }
 
-fn inspect(ui: &AppWindow, state: &Shared, options: &Options, index: i32, file_path: &str) {
+fn inspect(ui: &AppWindow, options: &Options, index: i32, file_path: &str) {
     let page = ui.global::<PadsPage>();
+    let state = ui.state::<State>();
     let same = page.get_wave_pad() == index && page.get_wave_file() == file_path;
     if same && matches!(page.get_wave_state(), WAVE_READY | WAVE_LOADING) {
         return;
@@ -371,6 +412,7 @@ fn inspect(ui: &AppWindow, state: &Shared, options: &Options, index: i32, file_p
     page.set_wave_pad(index);
     page.set_wave_file(file_path.into());
     page.set_wave_path(SharedString::new());
+    page.set_wave_bars(bars_model(&[]));
     page.set_wave_duration(0.0);
     page.set_wave_detail(SharedString::new());
     page.set_wave_speed(1.0);
@@ -388,18 +430,17 @@ fn inspect(ui: &AppWindow, state: &Shared, options: &Options, index: i32, file_p
     page.set_wave_keep_pitch(speed.keep_pitch);
     state.borrow_mut().loaded = Some((index, file_path.to_string(), audio.clone()));
     if !options.background {
-        return show_waveform(&page, read(&audio));
+        return show_waveform(ui, read(&audio));
     }
     page.set_wave_state(WAVE_LOADING);
     let weak = ui.as_weak();
     let file_path = file_path.to_string();
     std::thread::spawn(move || {
         let result = read(&audio);
-        let _ = slint::invoke_from_event_loop(move || {
-            let Some(ui) = weak.upgrade() else { return };
+        let _ = weak.upgrade_in_event_loop(move |ui| {
             let page = ui.global::<PadsPage>();
             if page.get_wave_pad() == index && page.get_wave_file() == file_path.as_str() {
-                show_waveform(&page, result);
+                show_waveform(&ui, result);
             }
         });
     });
@@ -407,8 +448,6 @@ fn inspect(ui: &AppWindow, state: &Shared, options: &Options, index: i32, file_p
 
 fn preview(
     ui: &AppWindow,
-    state: &Shared,
-    player: &SharedPlayer,
     options: &Options,
     index: i32,
     e: Envelope,
@@ -416,8 +455,10 @@ fn preview(
     loudness: Option<Loudness>,
 ) {
     let page = ui.global::<PadsPage>();
+    let state = ui.state::<State>();
+    let player = state.borrow().player.clone();
     page.set_preview_error(SharedString::new());
-    let stopped = lock(player).stop();
+    let stopped = lock(&player).stop();
     page.set_preview_pad(-1);
     if stopped.is_some() {
         return;
@@ -427,13 +468,11 @@ fn preview(
         _ => return page.set_preview_error("Load the waveform first.".into()),
     };
     let Some(program) = options.player.clone() else {
-        return page.set_preview_error(
-            "pw-play is not installed: the preview needs PipeWire (package pipewire-utils).".into(),
-        );
+        return page.set_preview_error(crate::platform::PLAYER_MISSING.into());
     };
-    let token = lock(player).begin(index);
+    let token = lock(&player).begin(index);
     page.set_preview_pad(index);
-    let (dir, shared) = (options.dir.clone(), player.clone());
+    let (dir, shared) = (options.dir.clone(), player);
     let job = move || -> Result<(), String> {
         let result = prepare_preview(&audio, e, speed, loudness, &dir).and_then(|file| {
             lock(&shared)
@@ -455,8 +494,7 @@ fn preview(
     let weak = ui.as_weak();
     std::thread::spawn(move || {
         if let Err(e) = job() {
-            let _ = slint::invoke_from_event_loop(move || {
-                let Some(ui) = weak.upgrade() else { return };
+            let _ = weak.upgrade_in_event_loop(move |ui| {
                 let page = ui.global::<PadsPage>();
                 page.set_preview_pad(-1);
                 page.set_preview_error(e.into());
@@ -469,7 +507,7 @@ fn preview(
 /// (a target in LUFS, or 0 for none), and sends it back to the same pad.
 fn apply_sound(ui: &AppWindow, send: &Sender, dir: &Path, index: i32, speed: Speed, loud: f32) {
     let say = |text: &str| ui.global::<crate::Ui>().invoke_notify(crate::ToastKind::Warning, text.into());
-    let Some(pad) = session::tree().and_then(|t| pads::find_pad(&t, index)) else { return };
+    let Some(pad) = session::tree(ui).and_then(|t| pads::find_pad(&t, index)) else { return };
     if pad.kind != pads::PadType::Sound || pad.file_path.is_empty() {
         return say("This pad has no sound to change.");
     }
@@ -486,8 +524,8 @@ fn apply_sound(ui: &AppWindow, send: &Sender, dir: &Path, index: i32, speed: Spe
         render: Some(RenderSettings { speed, loudness }),
         rerender: true,
     });
-    let id = session::next_id();
-    let grid = session::grid();
+    let id = session::next_id(ui);
+    let grid = session::grid(ui);
     let words = moves::pad_words(grid, index);
     let running = Running::new(
         id,
@@ -503,25 +541,23 @@ fn apply_sound(ui: &AppWindow, send: &Sender, dir: &Path, index: i32, speed: Spe
 /// Connects the waveform, the console download and the preview of the trim editor.
 pub fn wire(ui: &AppWindow, send: Sender, options: Options) {
     let page = ui.global::<PadsPage>();
-    let state: Shared = Rc::default();
-    let player: SharedPlayer = Arc::default();
 
     let weak = ui.as_weak();
-    let (s, o) = (state.clone(), options.clone());
+    let o = options.clone();
     page.on_inspect(move |index, file_path| {
         if let Some(ui) = weak.upgrade() {
-            inspect(&ui, &s, &o, index, &file_path);
+            inspect(&ui, &o, index, &file_path);
         }
     });
-    let s = send.clone();
+    let (weak, s) = (ui.as_weak(), send.clone());
     page.on_fetch_waveform(move |index| {
-        if session::grid().contains(index) {
+        if session::grid(&weak).contains(index) {
             s(WorkerCommand::FetchSound { pad_index: index });
         }
     });
-    let s = send.clone();
+    let (weak, s) = (ui.as_weak(), send.clone());
     page.on_apply_speed(move |index, speed, keep_pitch| {
-        if session::grid().contains(index) {
+        if session::grid(&weak).contains(index) {
             let speed = Speed::new(f64::from(speed), keep_pitch);
             s(WorkerCommand::ApplySpeed { pad_index: index, speed });
         }
@@ -534,7 +570,7 @@ pub fn wire(ui: &AppWindow, send: Sender, options: Options) {
     });
     page.on_speed_text(|speed| speed_text(Speed::new(f64::from(speed), true).factor).into());
     let weak = ui.as_weak();
-    let (s, p, o) = (state, player.clone(), options.clone());
+    let o = options.clone();
     page.on_preview(move |index, start, fade_in, fade_out, stop, speed, keep_pitch, loud| {
         if let Some(ui) = weak.upgrade() {
             let e = Envelope {
@@ -545,20 +581,23 @@ pub fn wire(ui: &AppWindow, send: Sender, options: Options) {
             };
             let loudness =
                 (loud < 0.0).then(|| Loudness::new(f64::from(loud), Loudness::DEFAULT.true_peak_db));
-            preview(&ui, &s, &p, &o, index, e, Speed::new(f64::from(speed), keep_pitch), loudness);
+            preview(&ui, &o, index, e, Speed::new(f64::from(speed), keep_pitch), loudness);
         }
     });
     if options.background {
         let weak = ui.as_weak();
-        let timer = slint::Timer::default();
-        timer.start(slint::TimerMode::Repeated, Duration::from_millis(250), move || {
+        let state = ui.state::<State>();
+        state.borrow().watch.start(slint::TimerMode::Repeated, Duration::from_millis(250), move || {
             let Some(ui) = weak.upgrade() else { return };
             let page = ui.global::<PadsPage>();
-            if page.get_preview_pad() >= 0 && lock(&player).playing().is_none() {
+            if page.get_preview_pad() < 0 {
+                return;
+            }
+            let player = ui.state::<State>().borrow().player.clone();
+            if lock(&player).playing().is_none() {
                 page.set_preview_pad(-1);
             }
         });
-        std::mem::forget(timer);
     }
 }
 
@@ -636,6 +675,22 @@ mod tests {
         assert_eq!(path_commands(&w), "M0.5 50.0 L1.5 99.0 L1.5 101.0 L0.5 150.0 Z");
         let empty = Waveform { columns: Vec::new(), ..w };
         assert_eq!(path_commands(&empty), "");
+    }
+
+    #[test]
+    fn bars_come_at_four_levels_and_follow_the_loudest_part() {
+        let mut columns = vec![(0.0_f32, 0.0_f32); 1000];
+        for c in &mut columns[0..500] {
+            *c = (-0.5, 0.5);
+        }
+        let bars = bars_paths(&columns);
+        let counts: Vec<usize> = bars.iter().map(|b| b.matches('M').count()).collect();
+        assert_eq!(counts, BAR_LEVELS);
+        assert!(bars[0].starts_with("M0.5 4.0 L0.5 196.0 M1.5 4.0 "));
+        assert!(bars[0].ends_with("M119.5 98.5 L119.5 101.5 "));
+        assert!(bars_paths(&[]).is_empty());
+        let few = bars_paths(&[(-1.0, 1.0)]);
+        assert_eq!(few.len(), 4);
     }
 
     #[test]

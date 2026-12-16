@@ -12,8 +12,9 @@
 
 use std::path::Path;
 
-use crate::discovery::{VENDOR_ID, protection_ids};
-use crate::quirks::{self, ALWAYS_POLL, BootLine, PLACES, Plan};
+use crate::discovery::{VENDOR_ID, protection_ids, usb_id};
+use crate::platform;
+use crate::quirks::{self, ALWAYS_POLL, BootLine, PLACES, Plan, protect_together};
 use crate::remedy::{Problem, Remedy, Step};
 
 /// Kernel parameter for the four normal USB modes of a Pro II, when no other device uses it. Once
@@ -34,8 +35,10 @@ pub enum Protection {
     GuardStopped,
     /// Another program keeps the device open. It may close before us: this is not a protection.
     SharedReader,
-    /// The operating system keeps polling the console whether or not a program has it open.
-    SystemDrains,
+    /// Windows and macOS: OpenStentor keeps a reader on the console from the first connection
+    /// until it quits, as the official application does. What the system does once no program
+    /// reads any more has not been observed.
+    HeldOpen,
     /// Closing the device after opening a session may freeze the console.
     Unprotected,
 }
@@ -43,10 +46,9 @@ pub enum Protection {
 impl Protection {
     pub fn is_safe(self) -> bool {
         match self {
-            Protection::KernelQuirk
-            | Protection::Guarded
-            | Protection::Incomplete
-            | Protection::SystemDrains => true,
+            Protection::KernelQuirk | Protection::Guarded | Protection::Incomplete | Protection::HeldOpen => {
+                true
+            }
             Protection::GuardStopped | Protection::SharedReader | Protection::Unprotected => false,
         }
     }
@@ -59,7 +61,7 @@ impl Protection {
             Protection::GuardStopped => "guard-stopped",
             Protection::Incomplete => "incomplete",
             Protection::SharedReader => "shared-reader",
-            Protection::SystemDrains => "system-drains",
+            Protection::HeldOpen => "held-open",
             Protection::Unprotected => "missing",
         }
     }
@@ -80,40 +82,12 @@ pub fn missing_ids(list: &str, product_id: u16) -> Vec<u16> {
 /// The quirk list the running kernel uses, whatever the boot configuration says: at most four
 /// entries, `(null)` for a free place. Empty when it cannot be read.
 pub fn running_quirks() -> String {
-    #[cfg(target_os = "linux")]
-    {
-        std::fs::read_to_string("/sys/module/usbhid/parameters/quirks").unwrap_or_default()
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        String::new()
-    }
+    platform::running_quirks()
 }
 
-/// Protection of the console behind `hid` on Linux, from its product id.
-#[cfg(target_os = "linux")]
+/// Protection of the console behind `hid` on this system, from its product id.
 pub fn check_device(product_id: u16, hid: &Path) -> Protection {
-    use crate::freeze_guard::{self, Roots};
-    let quirks = running_quirks();
-    let listed = quirk_listed(&quirks, product_id);
-    if listed && missing_ids(&quirks, product_id).is_empty() {
-        Protection::KernelQuirk
-    } else if Roots::default().is_guarded(hid) {
-        Protection::Guarded
-    } else if listed {
-        Protection::Incomplete
-    } else if freeze_guard::is_installed() {
-        Protection::GuardStopped
-    } else if !holders(hid).is_empty() {
-        Protection::SharedReader
-    } else {
-        Protection::Unprotected
-    }
-}
-
-#[cfg(not(target_os = "linux"))]
-pub fn check_device(_product_id: u16, _hid: &Path) -> Protection {
-    Protection::SystemDrains
+    platform::protection(product_id, hid)
 }
 
 /// Protection of a Pro II in multitrack mode; see [`check_device`].
@@ -121,36 +95,10 @@ pub fn check(hid: &Path) -> Protection {
     check_device(0x0094, hid)
 }
 
-/// Names of the other processes that keep `hid` open. The freeze guard, which is meant to, is left
-/// out; `/proc` cuts names to 15 characters.
-#[cfg(target_os = "linux")]
+/// Names of the other processes that keep `hid` open, when the system can tell. The freeze guard,
+/// which is meant to, is left out.
 pub fn holders(hid: &Path) -> Vec<String> {
-    use std::fs;
-    let me = std::process::id().to_string();
-    let Ok(target) = fs::canonicalize(hid) else { return Vec::new() };
-    let Ok(procs) = fs::read_dir("/proc") else { return Vec::new() };
-    let mut names: Vec<String> = procs
-        .flatten()
-        .filter(|p| {
-            let name = p.file_name().to_string_lossy().into_owned();
-            name != me && name.bytes().all(|b| b.is_ascii_digit())
-        })
-        .filter(|p| {
-            fs::read_dir(p.path().join("fd"))
-                .is_ok_and(|fds| fds.flatten().any(|fd| fs::read_link(fd.path()).is_ok_and(|l| l == target)))
-        })
-        .filter_map(|p| fs::read_to_string(p.path().join("comm")).ok())
-        .map(|n| n.trim().to_string())
-        .filter(|n| !n.starts_with("opencaster-guar"))
-        .collect();
-    names.sort();
-    names.dedup();
-    names
-}
-
-#[cfg(not(target_os = "linux"))]
-pub fn holders(_hid: &Path) -> Vec<String> {
-    Vec::new()
+    platform::holders(hid)
 }
 
 /// How the kernel command line is set on this system.
@@ -196,32 +144,8 @@ pub struct BootEnv {
 }
 
 impl BootEnv {
-    #[cfg(target_os = "linux")]
     pub fn probe() -> BootEnv {
-        let tool = |name: &str| {
-            ["/usr/sbin", "/usr/bin", "/sbin", "/bin"].iter().any(|d| Path::new(d).join(name).exists())
-        };
-        BootEnv {
-            ostree: Path::new("/run/ostree-booted").exists(),
-            efi_loader: loader_info(),
-            grubby: tool("grubby"),
-            kernelstub: tool("kernelstub"),
-            update_grub: tool("update-grub"),
-            grub2_mkconfig: tool("grub2-mkconfig"),
-            grub_mkconfig: tool("grub-mkconfig"),
-            grub_defaults: Path::new("/etc/default/grub").exists(),
-            kernel_cmdline_file: Path::new("/etc/kernel/cmdline").exists(),
-            grub_cfg: ["/boot/grub2/grub.cfg", "/boot/grub/grub.cfg", "/boot/efi/EFI/fedora/grub.cfg"]
-                .iter()
-                .find(|p| Path::new(p).exists())
-                .map(|p| p.to_string()),
-            lines: quirks::boot_lines(),
-        }
-    }
-
-    #[cfg(not(target_os = "linux"))]
-    pub fn probe() -> BootEnv {
-        BootEnv::default()
+        platform::boot_env()
     }
 
     pub fn detect(&self) -> BootLoader {
@@ -239,20 +163,18 @@ impl BootEnv {
     }
 }
 
-/// `LoaderInfo` EFI variable: four attribute bytes then UTF-16 text.
-#[cfg(target_os = "linux")]
-fn loader_info() -> Option<String> {
-    let bytes =
-        std::fs::read("/sys/firmware/efi/efivars/LoaderInfo-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f").ok()?;
-    let units: Vec<u16> = bytes.get(4..)?.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
-    Some(String::from_utf16_lossy(&units).trim_end_matches('\0').to_string())
-}
-
-/// What to do when the console on `node` may not be opened. Nothing is run.
-pub fn refusal_remedy(env: &BootEnv, protection: Protection, node: &Path, product_ids: &[u16]) -> Remedy {
+/// What to do when the console on `node` may not be opened. `connected` are the product ids of every
+/// console of this computer. Nothing is run.
+pub fn refusal_remedy(env: &BootEnv, protection: Protection, node: &Path, connected: &[u16]) -> Remedy {
     match (protection, node.file_name().and_then(|n| n.to_str())) {
-        (Protection::GuardStopped, Some(name)) => start_remedy(&format!("opencaster-guard@{name}.service")),
-        _ => freeze_remedy(env, product_ids),
+        (Protection::GuardStopped, Some(name)) => {
+            let mut remedy = start_remedy(&format!("openstentor-guard@{name}.service"));
+            if let Some(line) = quirks::too_long(&env.lines) {
+                remedy.steps.extend(shorten_steps(env, line, None, connected));
+            }
+            remedy
+        }
+        _ => freeze_remedy(env, connected),
     }
 }
 
@@ -269,7 +191,7 @@ fn start_remedy(unit: &str) -> Remedy {
             ),
             Step::text("Or unplug the console and plug it in again: the guard starts with it."),
             Step::text(format!(
-                "OpenCaster connects by itself as soon as the guard listens. If it does not, `systemctl status \
+                "OpenStentor connects by itself as soon as the guard listens. If it does not, `systemctl status \
                  {unit}` says why."
             )),
         ],
@@ -279,22 +201,33 @@ fn start_remedy(unit: &str) -> Remedy {
 
 fn install_step() -> Step {
     Step::text(
-        "Install OpenCaster from a package for your system: rpm, deb, Arch or NixOS. It brings a guard that \
+        "Install OpenStentor from a package for your system: rpm, deb, Arch or NixOS. It brings a guard that \
          keeps listening to the console, at once and in every USB mode, without a restart. An AppImage or a \
          Flatpak cannot install it.",
     )
 }
 
-/// The steps that protect a console when nothing does: the guard of the packages, or the kernel
-/// parameter for the wanted USB ids in order of need. The entries of other devices are kept, and the
-/// whole parameter never exceeds what the kernel takes. Nothing is run.
-pub fn freeze_remedy(env: &BootEnv, product_ids: &[u16]) -> Remedy {
-    let plan = Plan::new(&env.lines, product_ids);
+/// The kernel parameter for all the consoles of this computer together: setting it replaces all of it,
+/// so one made for a single console would take the protection of another away.
+fn plan(env: &BootEnv, connected: &[u16]) -> Plan {
+    Plan::new(&env.lines, &protect_together(&env.lines, connected))
+}
+
+/// The steps that protect the `connected` consoles when nothing does: the guard of the packages, or
+/// the kernel parameter. The entries of other devices are kept, and the whole parameter never exceeds
+/// what the kernel takes. Nothing is run.
+pub fn freeze_remedy(env: &BootEnv, connected: &[u16]) -> Remedy {
+    let plan = plan(env, connected);
     let mut all = vec![install_step()];
-    if plan.fits() {
-        all.push(Step::text("If you cannot, a kernel parameter does the same after a restart, as follows."));
+    if let Some(line) = quirks::too_long(&env.lines) {
+        all.extend(shorten_steps(env, line, None, connected));
+    } else {
+        if plan.fits() {
+            let text = "If you cannot, a kernel parameter does the same after a restart, as follows.";
+            all.push(Step::text(text));
+        }
+        all.extend(steps(env, &plan));
     }
-    all.extend(steps(env, &plan));
     Remedy {
         problem: Problem::Unprotected,
         title: "Protect the console from freezing".into(),
@@ -319,12 +252,18 @@ fn steps(env: &BootEnv, plan: &Plan) -> Vec<Step> {
         ];
     }
     let mut steps = parameter_steps(env, &plan.parameter());
-    if !plan.others.is_empty() && !plan.left_out.is_empty() {
+    let why = match (plan.others.is_empty(), plan.is_shared()) {
+        (false, _) => "your other devices keep theirs",
+        (true, true) => "your consoles share them",
+        (true, false) => return steps,
+    };
+    let left_out: Vec<u16> =
+        plan.left_out.iter().copied().filter(|id| usb_id(*id).is_none_or(|k| k.mode.is_usual())).collect();
+    if !left_out.is_empty() {
         steps.push(Step::text(format!(
-            "The kernel takes {PLACES} entries in all and your other devices keep theirs, so these USB modes \
-             of the console are not covered: {}. After a change to one of them, OpenCaster waits for the \
-             protection again. The guard has no such limit.",
-            id_list(&plan.left_out)
+            "The kernel takes {PLACES} entries in all and {why}, so these USB modes are not covered: {}. After \
+             a change to one of them, OpenStentor waits for the protection again. The guard has no such limit.",
+            id_list(&left_out)
         )));
     }
     steps
@@ -429,21 +368,26 @@ fn parameter_steps(env: &BootEnv, parameter: &str) -> Vec<Step> {
 }
 
 /// The steps that complete an existing protection that covers only some USB ids of the model.
-/// `missing` are the ids the running quirk list lacks. Nothing is run.
-pub fn completion_remedy(env: &BootEnv, product_id: u16, missing: &[u16]) -> Remedy {
-    let plan = Plan::new(&env.lines, &protection_ids(product_id));
+/// `missing` are the ids the running quirk list lacks, and `connected` those of every console. Nothing
+/// is run.
+pub fn completion_remedy(env: &BootEnv, connected: &[u16], missing: &[u16]) -> Remedy {
+    let plan = plan(env, connected);
     let gains = missing.iter().any(|id| plan.console.iter().any(|e| e.product == *id));
     let mut all = vec![Step::text(format!(
         "The kernel protects the current USB mode of the console, but not every other one: {}. After a \
-         change to one of these modes, OpenCaster waits for the protection again.",
+         change to one of these modes, OpenStentor waits for the protection again.",
         id_list(missing)
     ))];
     if gains {
         all.extend(steps(env, &plan));
     } else {
+        let users = if plan.others.is_empty() {
+            "your consoles share them"
+        } else {
+            "your other devices use the rest"
+        };
         all.push(Step::text(format!(
-            "The kernel takes {PLACES} usbhid.quirks entries in all and your other devices use the rest: \
-             nothing more can be added."
+            "The kernel takes {PLACES} usbhid.quirks entries in all and {users}: nothing more can be added."
         )));
         all.push(install_step());
     }
@@ -455,11 +399,10 @@ pub fn completion_remedy(env: &BootEnv, product_id: u16, missing: &[u16]) -> Rem
     }
 }
 
-/// Warns about a kernel command line that the kernel does not take whole: the protection works now,
-/// and the next restart may lose it.
-pub fn shorten_remedy(env: &BootEnv, product_id: u16) -> Option<Remedy> {
-    let line = quirks::too_long(&env.lines)?;
-    let lost = if line.mentions(product_id) && !line.protects(product_id) {
+/// Why a `line` with more entries than the kernel takes is a danger, and how to leave four of them:
+/// those of the consoles and of the other devices when they fit, else the four the kernel takes today.
+fn shorten_steps(env: &BootEnv, line: &BootLine, product_id: Option<u16>, connected: &[u16]) -> Vec<Step> {
+    let lost = if product_id.is_some_and(|id| line.mentions(id) && !line.protects(id)) {
         "it ignores the rest, this console included"
     } else {
         "it ignores the rest"
@@ -467,27 +410,47 @@ pub fn shorten_remedy(env: &BootEnv, product_id: u16) -> Option<Remedy> {
     let mut all = vec![Step::text(format!(
         "{} holds {} usbhid.quirks entries. The kernel takes {PLACES} in all: {lost}. On systems where the \
          driver of USB keyboards is a module, such as Debian and Ubuntu, it does not start at all with a \
-         longer list. Shorten it before the next restart.",
+         longer list: USB keyboards and mice stop working. Shorten it before the next restart, whether the \
+         guard of the console runs or not.",
         line.origin.path(),
         line.entries().len(),
     ))];
-    all.extend(steps(env, &Plan::new(&env.lines, &protection_ids(product_id))));
+    let plan = plan(env, connected);
+    if plan.fits() {
+        all.extend(steps(env, &plan));
+    } else {
+        all.push(Step::text(format!(
+            "Your other devices use every place: {}. What follows leaves the {PLACES} entries the kernel takes \
+             today. Put others in their place if you need them, and never more than {PLACES}.",
+            plan.others.join(", ")
+        )));
+        all.extend(parameter_steps(env, &line.kept_parameter()));
+    }
+    all
+}
+
+/// Warns about a kernel command line that the kernel does not take whole. The console may be safe now:
+/// the next restart may lose its protection, and the USB keyboard with it.
+pub fn shorten_remedy(env: &BootEnv, product_id: u16, connected: &[u16]) -> Option<Remedy> {
+    let line = quirks::too_long(&env.lines)?;
     Some(Remedy {
         problem: Problem::Unprotected,
         title: "Shorten the kernel setting before the next restart".into(),
-        steps: all,
+        steps: shorten_steps(env, line, Some(product_id), connected),
         temporary: Vec::new(),
     })
 }
 
-/// What to tell about a console that may be opened now and not always later.
-pub fn advice(env: &BootEnv, protection: Protection, product_id: u16) -> Option<Remedy> {
-    if protection == Protection::SystemDrains {
+/// What to tell about a console that may be opened now and not always later. `connected` are the
+/// product ids of every console, this one included. While the guard listens nothing has to be added to
+/// the kernel parameter, and one that is too long is still a danger to the USB keyboard.
+pub fn advice(env: &BootEnv, protection: Protection, product_id: u16, connected: &[u16]) -> Option<Remedy> {
+    if protection == Protection::HeldOpen {
         return None;
     }
-    shorten_remedy(env, product_id).or_else(|| {
+    shorten_remedy(env, product_id, connected).or_else(|| {
         (protection == Protection::Incomplete)
-            .then(|| completion_remedy(env, product_id, &missing_ids(&running_quirks(), product_id)))
+            .then(|| completion_remedy(env, connected, &missing_ids(&running_quirks(), product_id)))
     })
 }
 
@@ -608,7 +571,7 @@ mod tests {
     fn a_guard_that_is_installed_is_started_without_touching_the_kernel() {
         let node = Path::new("/dev/hidraw12");
         let remedy = refusal_remedy(&fedora(), Protection::GuardStopped, node, &IDS);
-        assert_eq!(remedy.commands(), ["sudo systemctl start opencaster-guard@hidraw12.service"]);
+        assert_eq!(remedy.commands(), ["sudo systemctl start openstentor-guard@hidraw12.service"]);
         assert_eq!(remedy.problem, Problem::Unprotected);
         assert!(!remedy.to_text().contains("quirks"));
         let other = refusal_remedy(&fedora(), Protection::Unprotected, node, &IDS);
@@ -687,7 +650,7 @@ mod tests {
 
     #[test]
     fn the_completion_remedy_names_the_gap_and_the_exact_command() {
-        let remedy = completion_remedy(&fedora(), 0x0095, &[0x0050, 0x0093]);
+        let remedy = completion_remedy(&fedora(), &[0x0095], &[0x0050, 0x0093]);
         assert!(remedy.steps[0].text.contains("19f7:0050, 19f7:0093"));
         let command = remedy.commands()[0];
         assert!(command.starts_with("sudo grubby --update-kernel=ALL"));
@@ -699,7 +662,7 @@ mod tests {
     #[test]
     fn a_protection_that_cannot_be_completed_says_so() {
         let three = "0x1:0x1:0x4,0x1:0x2:0x4,0x1:0x3:0x4";
-        let remedy = completion_remedy(&with_line(fedora(), three), 0x0094, &[0x0037, 0x0092, 0x0078]);
+        let remedy = completion_remedy(&with_line(fedora(), three), &[0x0094], &[0x0037, 0x0092, 0x0078]);
         assert!(remedy.commands().is_empty());
         assert!(remedy.steps[1].text.contains("nothing more can be added"));
         assert!(remedy.steps[2].text.contains("brings a guard"));
@@ -707,25 +670,83 @@ mod tests {
 
     #[test]
     fn a_line_longer_than_the_kernel_takes_is_reported_before_the_restart() {
-        let remedy = shorten_remedy(&with_line(fedora(), SEVEN), 0x0094).expect("a warning");
+        let alone = [0x0094];
+        let remedy = shorten_remedy(&with_line(fedora(), SEVEN), 0x0094, &alone).expect("a warning");
         assert!(remedy.steps[0].text.contains("/proc/cmdline holds 7"));
         assert!(remedy.steps[0].text.contains("this console included"));
         assert!(remedy.commands()[0].contains(KERNEL_PARAMETER));
-        assert!(shorten_remedy(&fedora(), 0x0094).is_none());
+        assert!(shorten_remedy(&fedora(), 0x0094, &alone).is_none());
         let four = KERNEL_PARAMETER.trim_start_matches("usbhid.quirks=");
-        assert!(shorten_remedy(&with_line(fedora(), four), 0x0094).is_none());
+        assert!(shorten_remedy(&with_line(fedora(), four), 0x0094, &alone).is_none());
         let env = with_line(fedora(), SEVEN);
-        assert!(advice(&env, Protection::KernelQuirk, 0x0094).is_some(), "even while it works");
-        assert!(advice(&env, Protection::SystemDrains, 0x0094).is_none());
-        assert!(advice(&env, Protection::Guarded, 0x0094).is_some(), "the keyboard may depend on it");
-        assert!(advice(&fedora(), Protection::KernelQuirk, 0x0094).is_none());
-        assert!(advice(&fedora(), Protection::Guarded, 0x0094).is_none());
+        let advice = |env: &BootEnv, protection| advice(env, protection, 0x0094, &alone);
+        assert!(advice(&env, Protection::KernelQuirk).is_some(), "even while it works");
+        assert!(advice(&env, Protection::HeldOpen).is_none());
+        let guarded = advice(&env, Protection::Guarded).expect("the keyboard may depend on it");
+        assert!(guarded.to_text().contains("USB keyboards and mice stop working"));
+        assert_eq!(longest(&guarded), PLACES, "it says how to shorten it");
+        assert!(advice(&fedora(), Protection::KernelQuirk).is_none());
+        assert!(advice(&fedora(), Protection::Guarded).is_none());
+    }
+
+    #[test]
+    fn the_danger_of_a_long_line_is_said_when_the_console_is_not_opened_either() {
+        let env = with_line(fedora(), SEVEN);
+        let node = Path::new("/dev/hidraw12");
+        let stopped = refusal_remedy(&env, Protection::GuardStopped, node, &[0x0094]);
+        assert!(stopped.commands()[0].contains("systemctl start"));
+        assert!(stopped.commands()[1].contains(KERNEL_PARAMETER));
+        for remedy in [stopped, refusal_remedy(&env, Protection::Unprotected, node, &[0x0094])] {
+            assert!(remedy.to_text().contains("USB keyboards and mice stop working"));
+            assert_eq!(longest(&remedy), PLACES);
+        }
+    }
+
+    #[test]
+    fn a_long_line_of_other_devices_is_cut_where_the_kernel_cuts_it() {
+        let others: Vec<String> = (1..=5).map(|n| format!("0x1234:0x000{n}:0x00000010")).collect();
+        let value = format!("0x19f7:0x0094:0x00000400,{}", others.join(","));
+        for system in systems() {
+            let env = with_line(system, &value);
+            let remedy = shorten_remedy(&env, 0x0094, &[0x0094]).expect("a warning");
+            let kept = format!("usbhid.quirks=0x19f7:0x0094:0x00000400,{}", others[..3].join(","));
+            let shown = remedy.steps.iter().any(|s| {
+                s.command.iter().chain([&s.text]).any(|t| t.contains(&kept) && !t.contains(&others[3]))
+                    || s.command
+                        .as_ref()
+                        .is_some_and(|c| c.contains(&format!("--append-if-missing='{kept}'")))
+            });
+            assert!(shown, "{:?}: {}", env.detect(), remedy.to_text());
+        }
+    }
+
+    #[test]
+    fn the_command_for_one_console_keeps_the_protection_of_the_other() {
+        let both = freeze_remedy(&fedora(), &[0x0094, 0x0095]);
+        let parameter = "usbhid.quirks=0x19f7:0x0094:0x00000400,0x19f7:0x0095:0x00000400,\
+0x19f7:0x0037:0x00000400,0x19f7:0x0050:0x00000400";
+        assert!(both.commands()[0].contains(parameter), "{}", both.commands()[0]);
+        assert_eq!(longest(&both), PLACES);
+        assert!(both.steps.last().is_some_and(|s| s.text.contains("your consoles share them")));
+        assert!(both.to_text().contains("19f7:0092, 19f7:0093, 19f7:0078, 19f7:0079"));
+
+        let four = KERNEL_PARAMETER.trim_start_matches("usbhid.quirks=");
+        let away = freeze_remedy(&with_line(fedora(), four), &[0x0095]);
+        assert!(away.commands()[0].contains("0x19f7:0x0094:0x00000400"), "the Pro II is not plugged in");
+        assert!(away.commands()[0].contains("=0x19f7:0x0095:0x00000400"), "the current mode comes first");
+
+        let written = with_line(fedora(), parameter.trim_start_matches("usbhid.quirks="));
+        for missing in [[0x0092, 0x0078], [0x0093, 0x0079]] {
+            let remedy = completion_remedy(&written, &[0x0094, 0x0095], &missing);
+            assert!(remedy.commands().is_empty(), "one command would undo the other");
+            assert!(remedy.to_text().contains("your consoles share them"));
+        }
     }
 
     #[test]
     fn only_the_guard_the_kernel_or_the_system_makes_a_console_safe_to_open() {
         for safe in
-            [Protection::KernelQuirk, Protection::Guarded, Protection::Incomplete, Protection::SystemDrains]
+            [Protection::KernelQuirk, Protection::Guarded, Protection::Incomplete, Protection::HeldOpen]
         {
             assert!(safe.is_safe(), "{safe:?}");
         }

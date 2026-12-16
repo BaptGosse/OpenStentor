@@ -1,16 +1,13 @@
-import { Theme, Ui, Legend, Note, Heading, Rule, Touchable } from "../../components.slint";
+import { Theme, Ui, Icon, Icons, Legend, Touchable, Tip, IconButton, Switch } from "../../components.slint";
 import { SettingsPage, SettingsRow } from "state.slint";
 
-/// A setting: its name in a column, then its control. Lit for a moment when the search found it.
-export component Row inherits Rectangle {
+/// Anything the search can point at: lit for a moment when it is the setting found, and scrolled
+/// into view.
+export component Findable inherits Rectangle {
     in property <string> key;
-    in property <string> label;
-    in property <length> label-width: 176px;
-    in property <length> row-height: Theme.control;
     property <bool> found: root.key != "" && SettingsPage.highlight == root.key;
-    min-height: root.row-height + 4px;
     border-radius: Theme.radius;
-    background: root.found ? Theme.sheet : transparent;
+    background: root.found ? Theme.key : transparent;
     animate background { duration: Theme.normal; }
     changed found => {
         if root.found {
@@ -33,23 +30,98 @@ export component Row inherits Rectangle {
         background: Theme.white-key;
         border-radius: Theme.radius-inner;
     }
+    @children
+}
+
+/// A setting on one line: its name, then its control. When the column is narrow the name goes
+/// above the control.
+export component Row inherits Findable {
+    in property <string> label;
+    in property <string> tip;
+    in property <color> label-tint: Theme.legend;
+    in property <length> label-width: Ui.compact ? 200px : 248px;
+    in property <length> row-height: 56px;
+    property <bool> stack: self.width < 620px;
+    min-height: root.row-height;
+    if root.tip != "": Rectangle {
+        Tooltip {
+            Tip {
+                text: root.tip;
+            }
+        }
+    }
     HorizontalLayout {
         padding-left: Theme.s3;
-        padding-right: Theme.s2;
-        padding-top: 2px;
-        padding-bottom: 2px;
-        spacing: Theme.s3;
-        Text {
+        padding-right: Theme.s3;
+        padding-top: root.stack ? Theme.s2 : 0px;
+        padding-bottom: root.stack ? Theme.s2 : 0px;
+        spacing: Theme.s4;
+        if !root.stack: Text {
             width: root.label-width;
-            min-height: root.row-height;
             text: root.label;
+            color: root.label-tint;
+            font-size: Theme.text-strong;
+            font-weight: Theme.heavy;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: Theme.s2;
+            horizontal-stretch: 1;
+            if root.stack: Text {
+                text: root.label;
+                color: root.label-tint;
+                font-size: Theme.text-strong;
+                font-weight: Theme.heavy;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: Theme.s3;
+                alignment: start;
+                @children
+            }
+        }
+    }
+}
+
+/// A switch with its name, on one line; `note` says what the state means where one would hesitate.
+export component ToggleRow inherits Findable {
+    in property <string> text;
+    in property <string> note;
+    in property <string> tip;
+    in property <bool> checked;
+    in property <bool> enabled: true;
+    in property <color> lamp: Theme.green;
+    callback toggled(bool);
+    min-height: 56px;
+    HorizontalLayout {
+        padding-left: Theme.s3;
+        padding-right: Theme.s3;
+        spacing: Theme.s4;
+        alignment: start;
+        VerticalLayout {
+            alignment: center;
+            Switch {
+                text: root.text;
+                checked: root.checked;
+                enabled: root.enabled;
+                lamp: root.lamp;
+                tip: root.tip;
+                toggled(on) => {
+                    root.toggled(on);
+                }
+            }
+        }
+
+        if root.note != "": Text {
+            text: root.note;
             color: Theme.legend-soft;
             font-size: Theme.text-body;
             vertical-alignment: center;
-            overflow: elide;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
         }
-
-        @children
     }
 }
 
@@ -62,56 +134,50 @@ export component ReadRow inherits Row {
     height: self.visible ? self.preferred-height : 0px;
     VerticalLayout {
         alignment: center;
+        spacing: 2px;
         horizontal-stretch: 1;
-        HorizontalLayout {
-            spacing: Theme.s3;
-            Text {
-                text: root.entry.value;
-                color: root.entry.warn ? Theme.orange : Theme.legend;
-                font-size: Theme.text-body;
-                vertical-alignment: center;
-                overflow: elide;
-                horizontal-stretch: 1;
-            }
+        Text {
+            text: root.entry.value;
+            color: root.entry.warn ? Theme.orange : Theme.legend;
+            font-size: Theme.text-value;
+            wrap: word-wrap;
+        }
 
-            if Ui.advanced && root.entry.raw != "": Legend {
-                text: root.entry.raw;
-                horizontal-alignment: right;
-            }
+        if Ui.advanced && root.entry.raw != "": Legend {
+            text: root.entry.raw;
+            wrap: word-wrap;
+            vertical-alignment: top;
         }
     }
 }
 
-/// Name of a section at the top of the right-hand side.
+/// Name of a section, at the top of the right-hand side. On a narrow window the name of the
+/// section is already on the key that opens the list.
 export component SectionTitle inherits VerticalLayout {
     in property <string> text;
-    spacing: Theme.s3;
-    padding-bottom: Theme.s3;
-    Text {
+    padding-bottom: Ui.compact ? Theme.s2 : Theme.s6;
+    if !Ui.compact: Text {
         text: root.text;
         color: Theme.legend;
         font-size: Theme.text-title;
-        font-weight: Theme.bold;
+        font-weight: Theme.heavy;
+        letter-spacing: Theme.text-title * Theme.tracking-title;
+        wrap: word-wrap;
     }
-
-    Rule { }
 }
 
-/// An explanation that matters for a decision, under the lines it concerns.
-export component Aside inherits VerticalLayout {
-    in property <string> text;
-    in property <color> color: Theme.legend-soft;
-    padding-top: Theme.s4;
-    padding-left: Theme.s3;
-    Note {
-        text: root.text;
-        color: root.color;
-    }
+/// A sentence that decides something: a danger, a condition. Everything else is a tooltip.
+export component Warning inherits Text {
+    color: Theme.legend-soft;
+    font-size: Theme.text-body;
+    wrap: word-wrap;
 }
 
 /// What a section says when the console has not reported anything for it.
-export component NotReported inherits Legend {
+export component NotReported inherits Text {
     text: @tr("Not reported by this console.");
+    color: Theme.legend-soft;
+    font-size: Theme.text-body;
     vertical-alignment: center;
 }
 
@@ -122,19 +188,246 @@ export component NavRow inherits Touchable {
     label: root.text;
     accessible-role: list-item;
     accessible-item-selected: root.selected;
-    height: 30px;
+    height: 38px;
     border-radius: Theme.radius;
     background: root.selected ? Theme.key : root.pressed ? Theme.key-pressed : root.hovered ? Theme.key.with-alpha(0.45) : transparent;
     HorizontalLayout {
-        padding-left: Theme.s3;
+        padding-left: 14px;
         padding-right: Theme.s2;
         Text {
             text: root.text;
             color: root.selected ? Theme.legend : Theme.legend-soft;
-            font-size: Theme.text-body;
-            font-weight: root.selected ? Theme.bold : Theme.regular;
+            font-size: Theme.text-strong;
+            font-weight: root.selected ? Theme.heavy : Theme.regular;
             vertical-alignment: center;
             overflow: elide;
+        }
+    }
+}
+
+/// Name of a group of sections. The group that is open has no chevron; the other one opens when
+/// pressed.
+export component GroupHeader inherits Touchable {
+    in property <string> text;
+    in property <string> state;
+    in property <bool> has-lamp;
+    in property <bool> lit;
+    in property <bool> folded;
+    label: root.state != "" ? root.text + ", " + root.state : root.text;
+    accessible-description: root.has-lamp && root.lit ? @tr("Connected") : "";
+    height: 44px;
+    border-radius: Theme.radius;
+    background: root.folded && root.hovered ? Theme.key.with-alpha(0.45) : transparent;
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: Theme.s2;
+        spacing: 10px;
+        Text {
+            text: root.text;
+            color: Theme.legend;
+            font-size: Theme.text-section-advanced;
+            font-weight: Theme.heavy;
+            vertical-alignment: center;
+        }
+
+        if root.has-lamp: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 10px;
+                height: 10px;
+                border-radius: 5px;
+                background: root.lit ? Theme.green : transparent;
+                border-width: root.lit ? 0px : 1.5px;
+                border-color: Theme.legend-faint;
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+
+        if root.state != "": Text {
+            text: root.state;
+            color: Theme.legend-soft;
+            font-size: Theme.text-small;
+            vertical-alignment: center;
+        }
+        if root.folded: VerticalLayout {
+            alignment: center;
+            Icon {
+                glyph: Icons.down;
+                size: 20px;
+                weight: 2;
+                tint: Theme.legend-soft;
+            }
+        }
+    }
+}
+
+/// On a narrow window: the name of the section, which opens the list.
+export component SectionPicker inherits Touchable {
+    in property <string> text;
+    in property <bool> open;
+    label: @tr("Section: {}", root.text);
+    accessible-expandable: true;
+    accessible-expanded: root.open;
+    height: 56px;
+    border-radius: Theme.radius;
+    background: root.hovered ? Theme.key.with-alpha(0.35) : transparent;
+    HorizontalLayout {
+        padding-left: Theme.s3;
+        padding-right: Theme.s3;
+        spacing: Theme.s3;
+        Text {
+            text: root.text;
+            color: Theme.legend;
+            font-size: Theme.text-title-compact;
+            font-weight: Theme.heavy;
+            letter-spacing: Theme.text-title-compact * Theme.tracking-title;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                glyph: root.open ? Icons.up : Icons.down;
+                size: 28px;
+                weight: 2;
+                tint: Theme.legend;
+            }
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+    }
+}
+
+/// The search: black glass, the first object of the page.
+export component SettingsSearch inherits Rectangle {
+    in-out property <string> text;
+    callback edited(string);
+    callback accepted(string);
+    public function focus-field() {
+        input.focus();
+    }
+    height: 64px;
+    border-radius: Theme.radius-frame;
+    background: Theme.glass;
+    border-width: input.has-focus ? 2px : 1.5px;
+    border-color: input.has-focus ? Theme.legend : Theme.edge;
+    forward-focus: input;
+    TouchArea {
+        mouse-cursor: MouseCursor.text;
+        clicked => {
+            input.focus();
+        }
+    }
+
+    FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.Escape && root.text != "" {
+                root.text = "";
+                root.edited("");
+                return accept;
+            }
+            reject
+        }
+        HorizontalLayout {
+            padding-left: 22px;
+            padding-right: root.text != "" ? 8px : 22px;
+            spacing: 18px;
+            VerticalLayout {
+                alignment: center;
+                Icon {
+                    glyph: Icons.search;
+                    size: 26px;
+                    tint: Theme.legend-faint;
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+                clip: true;
+                if root.text == "" && input.preedit-text == "": Text {
+                    width: 100%;
+                    height: 100%;
+                    text: @tr("Search settings");
+                    color: Theme.legend-faint;
+                    font-size: Theme.text-large;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                input := TextInput {
+                    width: 100%;
+                    height: 100%;
+                    text <=> root.text;
+                    single-line: true;
+                    color: Theme.legend;
+                    selection-background-color: Theme.legend;
+                    selection-foreground-color: Theme.ink;
+                    font-size: Theme.text-large;
+                    vertical-alignment: center;
+                    accessible-label: @tr("Search settings");
+                    accepted => {
+                        root.accepted(self.text);
+                    }
+                    edited => {
+                        root.edited(self.text);
+                    }
+                }
+            }
+
+            if root.text != "": VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: Icons.close;
+                    label: @tr("Clear text");
+                    clicked => {
+                        root.text = "";
+                        root.edited("");
+                        input.focus();
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A result of the search: the setting in 28 bold, its section on the right. The first one is
+/// the one Enter opens.
+export component HitRow inherits Touchable {
+    in property <string> text;
+    in property <string> section;
+    in property <bool> first;
+    label: root.text;
+    accessible-role: list-item;
+    accessible-description: root.section;
+    accessible-item-selected: root.first;
+    height: 72px;
+    border-radius: Theme.radius;
+    background: root.pressed ? Theme.key-pressed : root.first ? Theme.key : root.hovered ? Theme.key.with-alpha(0.5) : transparent;
+    HorizontalLayout {
+        padding-left: Ui.compact ? 14px : 20px;
+        padding-right: Ui.compact ? 14px : 20px;
+        spacing: Theme.s4;
+        Text {
+            text: root.text;
+            color: Theme.legend;
+            font-size: Ui.compact ? Theme.text-section-compact : Theme.text-section;
+            font-weight: Theme.heavy;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+
+        Text {
+            text: root.section;
+            color: Theme.legend-soft;
+            font-size: Theme.text-strong;
+            vertical-alignment: center;
+            horizontal-alignment: right;
         }
     }
 }

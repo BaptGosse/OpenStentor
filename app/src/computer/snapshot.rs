@@ -3,19 +3,19 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use opencaster_computer::Controller;
-use opencaster_computer::apps::{
+use openstentor_computer::Controller;
+use openstentor_computer::apps::{
     AppIdentity, Application, Destination, Direction, OtherDevice, Overview, PinReason, Stream, normalise,
 };
-use opencaster_computer::combined::{self, InstallStatus, InstalledSource};
-use opencaster_computer::console::{CaptureChannel, ChannelRef, Console, PlaybackChannel};
-use opencaster_computer::diagnosis::{self, UsbDevice};
-use opencaster_computer::flow::{ExistingSource, find_existing_sources};
-use opencaster_computer::graph::{Graph, NodeId, NodeState, TargetRef};
-use opencaster_computer::monitor::{Monitor, MonitorEvent};
-use opencaster_computer::presets::{self, AppKind, PRESETS};
-use opencaster_computer::rules::{Conflict, RuleStore, RuleTarget};
-use opencaster_computer::tools::{SystemRunner, ToolReport, path_dirs};
+use openstentor_computer::combined::{self, InstallStatus, InstalledSource};
+use openstentor_computer::console::{CaptureChannel, ChannelRef, Console, PlaybackChannel};
+use openstentor_computer::diagnosis::{self, UsbDevice};
+use openstentor_computer::flow::{ExistingSource, find_existing_sources};
+use openstentor_computer::graph::{Graph, NodeId, NodeState, TargetRef};
+use openstentor_computer::monitor::{Monitor, MonitorEvent};
+use openstentor_computer::presets::{self, AppKind, PRESETS};
+use openstentor_computer::rules::{Conflict, RuleStore, RuleTarget};
+use openstentor_computer::tools::{SystemRunner, ToolReport, path_dirs};
 
 use super::icons::IconCache;
 use super::{
@@ -456,11 +456,11 @@ fn combined_views(input: &Input<'_>, existing: &[ExistingSource]) -> Vec<Combine
             ),
             None => (
                 slug.clone(),
-                "Written by OpenCaster; its description could not be read.".to_owned(),
+                "Written by OpenStentor; its description could not be read.".to_owned(),
                 InstallStatus::PendingRestart,
             ),
         };
-        seen.push(format!("opencaster_{}", slug.replace('-', "_")));
+        seen.push(format!("openstentor_{}", slug.replace('-', "_")));
         out.push(CombinedView {
             slug,
             name,
@@ -478,7 +478,7 @@ fn combined_views(input: &Input<'_>, existing: &[ExistingSource]) -> Vec<Combine
     }
     for source in existing.iter().filter(|s| s.ours && !seen.contains(&s.node_name)) {
         out.push(CombinedView {
-            slug: source.node_name.trim_start_matches("opencaster_").replace('_', "-"),
+            slug: source.node_name.trim_start_matches("openstentor_").replace('_', "-"),
             name: source.description.clone(),
             summary: describe_existing(source),
             status: CombinedStatus::RemovalPending,
@@ -493,7 +493,7 @@ fn combined_views(input: &Input<'_>, existing: &[ExistingSource]) -> Vec<Combine
             name: source.description.clone(),
             summary: describe_existing(source),
             status: CombinedStatus::MadeByUser,
-            status_text: "Made by you. OpenCaster does not change it.".to_owned(),
+            status_text: "Made by you. OpenStentor does not change it.".to_owned(),
             path: String::new(),
             recognised: true,
         });
@@ -568,7 +568,7 @@ mod tests {
     use super::*;
     use crate::computer::demo::{DemoBackend, Scenario};
     use crate::computer::{Backend, Level};
-    use opencaster_computer::rules::RuleStore;
+    use openstentor_computer::rules::RuleStore;
 
     fn state(scenario: Scenario) -> ComputerState {
         let dir = tempfile::tempdir().expect("dir");

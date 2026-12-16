@@ -4,7 +4,7 @@
 //!
 //! Where the limits are not known the line holds what was observed on real consoles.
 
-use opencaster_protocol::Value;
+use openstentor_protocol::Value;
 
 /// Type and values of one property.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -248,7 +248,7 @@ pub fn check(node: &str, property: &str, value: &Value) -> Result<(), &'static s
 mod tests {
     use super::*;
     use crate::simulator::SimulatedConsole;
-    use opencaster_protocol::Node;
+    use openstentor_protocol::Node;
 
     #[test]
     fn each_property_has_one_line() {
@@ -258,6 +258,30 @@ mod tests {
                     && names.iter().any(|n| other_names.contains(n));
                 assert!(!shared, "{names:?} and {other_names:?}");
             }
+        }
+    }
+
+    #[test]
+    fn bl2_the_guard_holds_back_nothing_the_user_is_not_asked_about() {
+        use crate::{guard, pads};
+        use openstentor_protocol::Change;
+        let write =
+            |name: &str, value: Value| Change::PropertyChanged { path: vec![0], name: name.into(), value };
+        for name in TABLE.iter().flat_map(|(_, names, _)| names.iter()) {
+            let held = guard::check(None, &write(name, Value::Int(0))).is_err();
+            let consent = super::super::classify::guarded(name);
+            assert_eq!(held, consent.is_some(), "{name}");
+            if let Some((_, danger)) = consent {
+                let _permit = guard::Permit::grant(danger);
+                assert_eq!(guard::check(None, &write(name, Value::Int(0))), Ok(()), "{name}");
+            }
+        }
+        let new = pads::new_pad_properties(3).into_iter().chain(pads::new_effects_properties(3));
+        for (name, value) in new {
+            assert_eq!(guard::check(None, &write(name, value)), Ok(()), "{name}");
+        }
+        for request in ["mixLinkRequest", "mixUnlinkRequest"] {
+            assert_eq!(guard::check(None, &write(request, Value::Bool(true))), Ok(()), "{request}");
         }
     }
 

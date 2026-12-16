@@ -1,5 +1,5 @@
 import { Hardware, Theme, Ui, Pages, Control, FocusRing, Tip, Arc } from "../../components.slint";
-import { Disc, Plate } from "parts.slint";
+import { Disc, Plate } from "../../components.slint";
 import { RecordingsPage } from "../recordings.slint";
 
 /// The round record key. Pressed and released like the real one, so that a long press stops.
@@ -125,6 +125,9 @@ export component RecordKey inherits Rectangle {
 
 component Marks inherits Rectangle {
     in property <length> u;
+    /// Where a mark starts and ends, in units from the centre of the knob.
+    in property <float> inner: 57;
+    in property <float> outer: 65;
     for k in 6: Path {
         property <angle> a: 60deg * k;
         width: 100%;
@@ -135,13 +138,13 @@ component Marks inherits Rectangle {
         stroke-width: max(1px, 4 * root.u);
         stroke-line-cap: round;
         MoveTo {
-            x: 70 + 57 * cos(a);
-            y: 70 + 57 * sin(a);
+            x: 70 + root.inner * cos(a);
+            y: 70 + root.inner * sin(a);
         }
 
         LineTo {
-            x: 70 + 65 * cos(a);
-            y: 70 + 65 * sin(a);
+            x: 70 + root.outer * cos(a);
+            y: 70 + root.outer * sin(a);
         }
     }
 }
@@ -153,6 +156,9 @@ export component HeadphoneKnob inherits Rectangle {
     in property <int> index;
     in property <color> ring;
     in property <float> position: -1;
+    /// Length of the printed marks around the ring: the Duo's are longer.
+    in property <float> reach-from: 57;
+    in property <float> reach-to: 65;
     callback clicked();
     property <bool> known: root.position >= 0;
     property <angle> a: root.known ? 135deg + root.position * 270deg : 270deg;
@@ -174,6 +180,8 @@ export component HeadphoneKnob inherits Rectangle {
 
     Marks {
         u: root.u;
+        inner: root.reach-from;
+        outer: root.reach-to;
     }
 
     Disc {
@@ -233,6 +241,8 @@ export component HeadphoneKnob inherits Rectangle {
 /// The rotary encoder. It moves the virtual fader touched last, with the wheel or by dragging.
 export component Encoder inherits Control {
     in property <length> u;
+    /// Radius of the black cap, in units: 54 on a Pro II, a little more on a Duo, whose lit ring is thinner.
+    in property <float> cap: 54;
     width: 136 * root.u;
     height: 136 * root.u;
     vertical: true;
@@ -252,13 +262,13 @@ export component Encoder inherits Control {
     Disc {
         cx: 68 * root.u;
         cy: 68 * root.u;
-        radius: 54 * root.u;
+        radius: root.cap * root.u;
         background: @linear-gradient(120deg, #151515 0%, #262626 50%, #343434 100%);
         border-width: max(1px, 2 * root.u);
         border-color: #0a0a0a;
         Disc {
-            cx: 54 * root.u;
-            cy: 54 * root.u;
+            cx: root.cap * root.u;
+            cy: root.cap * root.u;
             radius: 33 * root.u;
             background: @linear-gradient(100deg, #2e2e2e 0%, #1d1d1d 70%, #181818 100%);
         }

@@ -1,0 +1,394 @@
+import { Hardware, Theme, Icon, Icons, Disc, KeyFace, KnobCap, RingKnob, Cap, GhostCap } from "../../components.slint";
+import { ShowPictureStrip, ShowPicturePad, StripMark, PadMark } from "picture.slint";
+
+/// The fifty bars of the Voice, as in the logo: x of each in a box 1412 wide, its length, its colour.
+global Voice {
+    out property <[float]> x: [16.0, 44.2, 72.3, 100.5, 128.6, 156.8, 185.0, 213.1, 241.3, 269.4, 297.6, 325.8, 353.9, 382.1, 410.2, 438.4, 466.6, 494.7, 522.9, 551.0, 579.2, 607.4, 635.5, 663.7, 691.8, 720.0, 748.2, 776.3, 804.5, 832.6, 860.8, 889.0, 917.1, 945.3, 973.4, 1001.6, 1029.8, 1057.9, 1086.1, 1114.2, 1142.4, 1170.6, 1198.7, 1226.9, 1255.0, 1283.2, 1311.4, 1339.5, 1367.7, 1395.8];
+    out property <[float]> length: [44.6, 49.2, 57.4, 58.2, 76.4, 82.2, 90.6, 112.6, 97.8, 136.6, 140.0, 141.8, 178.6, 145.0, 196.6, 198.0, 184.6, 235.4, 186.4, 239.4, 240.8, 208.0, 267.8, 211.2, 254.4, 257.0, 206.8, 267.6, 212.2, 238.2, 241.6, 182.6, 235.0, 188.0, 195.6, 198.0, 142.0, 178.2, 143.8, 138.2, 137.4, 96.2, 112.4, 91.6, 81.4, 76.6, 58.2, 57.4, 49.2, 44.6];
+    out property <[color]> colour: [#ff8a1f, #ff8a1f, #ff8a1f, #ff8a1f, #ffb300, #ffb300, #ffb300, #ffb300, #86c22f, #86c22f, #86c22f, #86c22f, #22c55e, #22c55e, #22c55e, #22c55e, #10c4b0, #10c4b0, #10c4b0, #10c4b0, #12aee0, #12aee0, #12aee0, #12aee0, #1f7bff, #1f7bff, #1f7bff, #4a4dff, #4a4dff, #4a4dff, #4a4dff, #7a2bff, #7a2bff, #7a2bff, #7a2bff, #b026e0, #b026e0, #b026e0, #b026e0, #ec2d9c, #ec2d9c, #ec2d9c, #ec2d9c, #ff2e6e, #ff2e6e, #ff2e6e, #ff2e6e, #ff5240, #ff5240, #ff5240];
+}
+
+/// The console of the Console page, seen from above and fed with what a show holds, so that a setup
+/// is recognised by its picture. It has no touch area. `marked` dims everything that `strip-marks`
+/// and `pad-marks` do not light, for the preview of a restore. Names only appear when the picture
+/// is wide enough to print them at 13 px.
+export component ShowConsole inherits Rectangle {
+    in property <length> u: 0.337px;
+    in property <[ShowPictureStrip]> strips;
+    in property <[ShowPicturePad]> pads;
+    in property <bool> marked;
+    /// The last stage of a restore that has been written; what a later stage will write waits dimmed.
+    in property <int> reached: 99;
+    in property <[StripMark]> strip-marks;
+    in property <[PadMark]> pad-marks;
+    in property <string> label;
+    property <bool> fine: root.u >= 0.2px;
+    property <bool> names: root.u >= 0.45px;
+    property <[color]> headphones: [#d43580, #00c0e0, #7000ff, #4dd4ac];
+    property <[float]> turns: [0.3, 0.42, 0.22, 0.55];
+    pure function dimmed-strip(i: int) -> bool {
+        return root.marked && !(i < root.strip-marks.length && root.strip-marks[i].lit && root.strip-marks[i].stage <= root.reached);
+    }
+    pure function dimmed-pad(i: int) -> bool {
+        return root.marked && !(i < root.pad-marks.length && root.pad-marks[i].lit && root.pad-marks[i].stage <= root.reached);
+    }
+    width: 1626 * root.u;
+    height: 1443 * root.u;
+    accessible-role: image;
+    accessible-label: root.label;
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 1626;
+        viewbox-height: 1443;
+        fill: @linear-gradient(180deg, #2b2b2b 0%, #1d1d1d 10%, #1a1a1a 92%, #0b0b0b 98%, #050505 100%);
+        commands: "M77 20 H1552 C1580 20 1594 34 1612 58 C1622 70 1626 80 1626 100 V1366 A77 77 0 0 1 1549 1443 H77 A77 77 0 0 1 0 1366 V100 C0 80 4 70 14 58 C32 34 48 20 77 20 Z";
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 1626;
+        viewbox-height: 1443;
+        fill: @linear-gradient(90deg, #1b1b1b 0%, #626262 3%, #868686 5%, #555555 9%, #4a4a4a 22%, #303030 55%, #272727 90%, #2d2d2d 94%, #5c5c5c 96.5%, #1c1c1c 100%);
+        commands: "M77 22 H1552 C1579 22 1592 35 1610 59 C1620 71 1624 80 1624 100 V150 H2 V100 C2 80 6 71 16 59 C34 35 48 22 77 22 Z";
+    }
+
+    Rectangle {
+        x: 8 * root.u;
+        y: 77 * root.u;
+        width: 1610 * root.u;
+        height: 1355 * root.u;
+        border-radius: 72 * root.u;
+        background: @linear-gradient(180deg, #353535 0%, #2c2c2c 8%, #313131 100%);
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 1626;
+        viewbox-height: 1443;
+        fill: @linear-gradient(135deg, #212121 0%, #282828 40%, #323232 100%);
+        stroke: #131313;
+        stroke-width: max(1px, 2 * root.u);
+        commands: "M19 148 A59 59 0 0 1 78 89 H208 A30 30 0 0 1 238 119 V500 A32 32 0 0 0 270 532 H970 A32 32 0 0 0 1002 500 V119 A30 30 0 0 1 1032 89 H1548 A59 59 0 0 1 1607 148 V1364 A59 59 0 0 1 1548 1423 H78 A59 59 0 0 1 19 1364 Z";
+    }
+
+    Rectangle {
+        x: 247 * root.u;
+        y: 90 * root.u;
+        width: 746 * root.u;
+        height: 434 * root.u;
+        border-radius: 24 * root.u;
+        background: @linear-gradient(180deg, #333333 0%, #2b2b2b 9%, #232323 60%, #1a1a1a 94%, #121212 100%);
+    }
+
+    Rectangle {
+        x: 262 * root.u;
+        y: 121 * root.u;
+        width: 714 * root.u;
+        height: 388 * root.u;
+        border-radius: 11 * root.u;
+        background: #000000;
+        border-width: max(1.5px, 5 * root.u);
+        border-color: @linear-gradient(180deg, #6a6a6a 0%, #444444 12%, #333333 80%, #1c1c1c 100%);
+    }
+
+    Text {
+        x: 292 * root.u;
+        y: 146 * root.u;
+        width: 420 * root.u;
+        height: 100 * root.u;
+        text: "00:00";
+        color: Hardware.print-soft;
+        font-size: 136 * root.u;
+        font-weight: Theme.heavy;
+        letter-spacing: -0.035 * self.font-size;
+        vertical-alignment: center;
+    }
+
+    Disc {
+        cx: 880 * root.u;
+        cy: 178 * root.u;
+        radius: max(4px, 10 * root.u);
+        background: Hardware.rec;
+    }
+
+    for bar[i] in 50: Rectangle {
+        x: (292 + Voice.x[i] * 0.36) * root.u;
+        y: (340 - Voice.length[i] * 0.15) * root.u;
+        width: max(1px, 5 * root.u);
+        height: Voice.length[i] * 0.3 * root.u;
+        border-radius: self.width / 2;
+        background: Voice.colour[i];
+    }
+
+    for strip[i] in root.strips: Rectangle {
+        visible: i < 9;
+        x: (292 + i * 72) * root.u;
+        y: 388 * root.u;
+        width: 64 * root.u;
+        height: 108 * root.u;
+        Rectangle {
+            y: 0px;
+            width: parent.width;
+            height: 44 * root.u;
+            background: #242424;
+            Rectangle {
+                y: parent.height * (1 - (strip.has-level ? strip.level : 0));
+                width: parent.width;
+                height: parent.height - self.y;
+                background: strip.has-colour ? strip.colour : Hardware.unlit;
+            }
+
+            Rectangle {
+                y: parent.height * (1 - (strip.has-level ? strip.level : 0)) - 3.5 * root.u;
+                width: parent.width;
+                height: max(2px, 7 * root.u);
+                background: Hardware.print;
+            }
+        }
+
+        Rectangle {
+            y: 52 * root.u;
+            width: parent.width;
+            height: 56 * root.u;
+            border-radius: 4 * root.u;
+            property <color> face: !strip.used ? #3a3a3a : strip.has-colour ? strip.colour : #9a9a9a;
+            background: self.face;
+            Text {
+                text: strip.label;
+                color: Theme.ink-on(parent.face);
+                font-size: max(13px, 34 * root.u);
+                font-weight: Theme.heavy;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    Disc {
+        cx: 128 * root.u;
+        cy: 225 * root.u;
+        radius: 15 * root.u;
+        background: #8a8a8a;
+    }
+
+    Disc {
+        cx: 128 * root.u;
+        cy: 402 * root.u;
+        radius: 56 * root.u;
+        background: @linear-gradient(180deg, #050505 0%, #0d0d0d 60%, #3c3c3c 100%);
+        opacity: root.marked ? 0.2 : 1;
+        Disc {
+            cx: 56 * root.u;
+            cy: 56 * root.u;
+            radius: 50 * root.u;
+            background: Theme.console-red-key;
+        }
+
+        Disc {
+            cx: 56 * root.u;
+            cy: 56 * root.u;
+            radius: 27 * root.u;
+            background: #070707;
+        }
+    }
+
+    for x[i] in [1096, 1234, 1372, 1509]: RingKnob {
+        x: (x - 70) * root.u;
+        y: (223 - 70) * root.u;
+        u: root.u;
+        tint: root.headphones[i];
+        start: 0;
+        end: 1;
+        pointer: root.turns[i];
+        marks: false;
+    }
+
+    Disc {
+        cx: 1165 * root.u;
+        cy: 400 * root.u;
+        radius: 67 * root.u;
+        background: #f6f6f6;
+    }
+
+    KnobCap {
+        x: (1165 - 54) * root.u;
+        y: (400 - 54) * root.u;
+        radius: 54 * root.u;
+        inner: 0.61;
+    }
+
+    for strip[i] in root.strips: column := Rectangle {
+        visible: strip.has-level && !strip.is-virtual;
+        x: (128 + i * 164) * root.u;
+        y: 562 * root.u;
+        width: 164 * root.u;
+        height: 824 * root.u;
+        opacity: root.dimmed-strip(i) ? 0.2 : 1;
+        property <bool> hand: i < root.strip-marks.length && root.strip-marks[i].hand;
+        property <float> level: self.hand ? root.strip-marks[i].now : strip.level;
+        property <length> cap-y: (149 + 536 * (1 - self.level)) * root.u;
+        Rectangle {
+            x: -1 * root.u;
+            width: max(1px, 2.4 * root.u);
+            height: 823 * root.u;
+            background: Hardware.print;
+        }
+
+        KeyFace {
+            x: 47 * root.u;
+            width: 68 * root.u;
+            height: 68 * root.u;
+            u: root.u;
+            corner: 6 * root.u;
+            face: !strip.used ? #3a3a3a : strip.has-colour ? strip.colour : #9a9a9a;
+            heart: 0.22;
+        }
+
+        if root.names && strip.used: Text {
+            y: 80 * root.u;
+            width: parent.width;
+            height: 30 * root.u;
+            text: strip.name;
+            color: Hardware.print;
+            font-size: max(13px, 22 * root.u);
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if root.fine: Rectangle {
+            x: 74 * root.u;
+            y: 123 * root.u;
+            width: 14 * root.u;
+            height: 590 * root.u;
+            border-radius: 7 * root.u;
+            background: @linear-gradient(90deg, #3e3e3e 0%, #565656 30%, #4a4a4a 45%, #1e1e1e 70%, #101010 100%);
+        }
+        if root.fine: Rectangle {
+            for k in 11: Rectangle {
+                x: (k == 3 ? 26 : 36) * root.u;
+                y: (149 + 536 * k / 10 - (k == 0 || k == 3 || k == 10 ? 4 : 1.3)) * root.u;
+                width: (k == 3 ? 26 : 17) * root.u;
+                height: max(1px, (k == 0 || k == 3 || k == 10 ? 8 : 2.6) * root.u);
+                background: Hardware.print;
+            }
+        }
+        if root.fine && strip.has-level: Cap {
+            x: 81 * root.u - self.width / 2;
+            y: column.cap-y - 60 * root.u;
+            u: root.u;
+        }
+        if !root.fine && strip.has-level: Rectangle {
+            x: 49 * root.u;
+            y: column.cap-y - 46 * root.u;
+            width: 64 * root.u;
+            height: 92 * root.u;
+            border-radius: 14 * root.u;
+            background: #f6f6f6;
+        }
+        if column.hand: GhostCap {
+            x: 81 * root.u - self.width / 2;
+            y: (149 + 536 * (1 - root.strip-marks[i].target)) * root.u - 60 * root.u;
+            u: root.u;
+        }
+        for side in 2: KeyFace {
+            x: (side == 0 ? 20 : 92) * root.u;
+            y: 770 * root.u;
+            width: 52 * root.u;
+            height: 51 * root.u;
+            u: root.u;
+            corner: 6 * root.u;
+            face: side == 0 ? Hardware.listen-off : Hardware.mute-off;
+            heart: 0;
+            if root.fine: Icon {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                glyph: side == 0 ? Icons.listen : Icons.muted;
+                size: 30 * root.u;
+                weight: 2.2;
+                tint: Hardware.ink;
+            }
+        }
+        if i < root.strip-marks.length && root.strip-marks[i].key-ring: Rectangle {
+            x: 38 * root.u;
+            y: -9 * root.u;
+            width: 86 * root.u;
+            height: 86 * root.u;
+            border-radius: 10 * root.u;
+            border-width: max(2px, 6 * root.u);
+            border-color: Theme.orange;
+        }
+        if i < root.strip-marks.length && root.strip-marks[i].mute-ring: Rectangle {
+            x: 83 * root.u;
+            y: 761 * root.u;
+            width: 70 * root.u;
+            height: 69 * root.u;
+            border-radius: 10 * root.u;
+            border-width: max(2px, 6 * root.u);
+            border-color: Theme.orange;
+        }
+    }
+
+    Rectangle {
+        x: 1171 * root.u;
+        y: 535 * root.u;
+        width: 370 * root.u;
+        height: 866 * root.u;
+        border-radius: 15 * root.u;
+        border-width: max(1px, 3 * root.u);
+        border-color: Hardware.print;
+        opacity: root.marked ? 0.2 : 1;
+    }
+
+    for pad[i] in root.pads: Rectangle {
+        x: (1192 + floor(i / 4) * 187) * root.u;
+        y: (554 + mod(i, 4) * 191) * root.u;
+        width: 142 * root.u;
+        height: 142 * root.u;
+        opacity: root.dimmed-pad(i) ? 0.2 : 1;
+        KeyFace {
+            u: 1.4 * root.u;
+            corner: 6 * root.u;
+            face: pad.assigned ? pad.colour : #3a3a3a;
+            heart: 0.12;
+            rim: pad.assigned ? 0.2 : 0.04;
+        }
+
+        if root.names && pad.assigned: Text {
+            x: 12 * root.u;
+            y: 104 * root.u;
+            width: 124 * root.u;
+            height: 30 * root.u;
+            text: pad.name;
+            color: Theme.ink-on(pad.colour);
+            font-size: max(13px, 22 * root.u);
+            font-weight: Theme.heavy;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+        if i < root.pad-marks.length && root.pad-marks[i].ring: Rectangle {
+            x: -8 * root.u;
+            y: -8 * root.u;
+            width: parent.width + 16 * root.u;
+            height: parent.height + 16 * root.u;
+            border-radius: 12 * root.u;
+            border-width: max(2px, 6 * root.u);
+            border-color: Theme.orange;
+        }
+    }
+
+    for side in 2: KeyFace {
+        x: (side == 0 ? 1221 : 1406) * root.u;
+        y: 1324 * root.u;
+        width: 88 * root.u;
+        height: 51 * root.u;
+        u: root.u;
+        corner: 6 * root.u;
+        face: #d2d2d2;
+        heart: 0.6;
+        opacity: root.marked ? 0.2 : 1;
+    }
+}

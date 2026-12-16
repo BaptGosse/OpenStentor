@@ -1,37 +1,53 @@
 use std::io::{self, Write};
+use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 use clap::CommandFactory;
-use opencaster_app::api::ApiError;
-use opencaster_app::api::exec::{self, Access, Context, Outcome};
-use opencaster_app::api::hub::{diff, summarize};
-use opencaster_app::api::local::Local;
-use opencaster_app::api::midi;
-use opencaster_app::api::socket::{Client, socket_path_for};
-use opencaster_app::api::types::{
-    ChannelInfo, ChannelRef, Command, Event, ParamDoc, RecorderInfo, RecordingsInfo, ShowEntry, StateInfo,
+use openstentor_app::api::ApiError;
+use openstentor_app::api::exec::{self, Access, Context, Outcome};
+use openstentor_app::api::hub::{diff, summarize};
+use openstentor_app::api::local::Local;
+use openstentor_app::api::midi;
+use openstentor_app::api::roster::named;
+use openstentor_app::api::socket::{Client, socket_path};
+use openstentor_app::api::types::{
+    ChannelInfo, ChannelRef, Command, ConsoleEntry, Event, ParamDoc, RecorderInfo, RecordingsInfo, ShowEntry,
+    StateInfo,
 };
-use opencaster_app::backend::Backend;
-use opencaster_app::cli::{self, Action, Cli, DemoModel, Run, Task, Toggled};
-use opencaster_app::worker::Link;
-use opencaster_app::{gui, paths};
-use opencaster_device::{SimulatedConsole, Transport};
+use openstentor_app::backend::Backend;
+use openstentor_app::cli::{self, Action, Cli, DemoModel, Run, Task, Toggled};
+use openstentor_app::consoles::{self, Bases, Registry};
+use openstentor_app::worker::Link;
+use openstentor_app::{gui, paths, platform};
+use openstentor_device::discovery::{self, Bus, Console};
+use openstentor_device::place::{Census, Owner};
+use openstentor_device::remedy;
+use openstentor_device::safety::{self, BootEnv, Protection};
+use openstentor_device::transport::OpenError;
+use openstentor_device::{SimulatedConsole, Transport};
 use serde_json::Value as Json;
 
 type AnyBackend = Backend<Box<dyn Transport>>;
 
 const TIMEOUT: Duration = Duration::from_secs(5);
 
-fn main() -> ExitCode {
+pub fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     paths::set_demo(args.iter().any(|a| a == "--demo"));
+    for problem in paths::adopt_former_folders() {
+        eprintln!("openstentor: the former folder could not be copied: {problem}");
+    }
     let result = match cli::parse(&args) {
-        Ok(Action::Gui(options)) => gui::run(options).map_err(|e| e.to_string()),
+        Ok(Action::Gui(options)) => gui::run(options).map_err(|e| {
+            platform::report_failure(&e.to_string());
+            e.to_string()
+        }),
+        Ok(Action::Play { file, from }) => platform::play(&file, from).map_err(|e| e.to_string()),
         Ok(Action::Run(run)) => execute(run),
         Ok(Action::Completions(shell)) => {
-            clap_complete::generate(shell, &mut Cli::command(), "opencaster", &mut io::stdout());
+            clap_complete::generate(shell, &mut Cli::command(), "openstentor", &mut io::stdout());
             Ok(())
         }
         Ok(Action::Man) => manual(),
@@ -40,7 +56,7 @@ fn main() -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("opencaster: {e}");
+            eprintln!("openstentor: {e}");
             ExitCode::FAILURE
         }
     }
@@ -64,28 +80,74 @@ fn demo_backend(model: DemoModel) -> Result<AnyBackend, String> {
     Backend::connect(console, Some("1.7.7".into()), TIMEOUT).map_err(|e| e.to_string())
 }
 
-fn device_backend(report: &mut String) -> Result<AnyBackend, String> {
-    use opencaster_device::discovery::{self, Choice, Memory};
-    use opencaster_device::remedy;
-    use opencaster_device::safety::{self, BootEnv, Protection};
-    use opencaster_device::transport::OpenError;
+/// What the command line asks for and how much it can cost on the wrong console.
+struct Wanted<'a> {
+    demo: &'a [DemoModel],
+    console: Option<&'a str>,
+    cannot_be_undone: bool,
+}
 
+impl<'a> Wanted<'a> {
+    fn of(run: &'a Run) -> Wanted<'a> {
+        let cannot_be_undone = match &run.task {
+            Task::Call(command) => command.cannot_be_undone(),
+            Task::Realign => true,
+            _ => false,
+        };
+        Wanted { demo: &run.demo, console: run.console.as_deref(), cannot_be_undone }
+    }
+
+    /// The position of the one console to use among those called `names`, whose keys are `keys`.
+    /// `last` is the one used last.
+    fn choose(&self, names: &[String], keys: &[String], last: Option<usize>) -> Result<usize, String> {
+        let list = || {
+            let lines = names.iter().enumerate().map(|(i, n)| format!("\n  {}  {n}", i + 1));
+            lines.collect::<String>()
+        };
+        if let Some(wanted) = self.console {
+            let names: Vec<Vec<String>> = names.iter().map(|n| vec![n.clone()]).collect();
+            let keys: Vec<Option<String>> = keys.iter().cloned().map(Some).collect();
+            let found = named(wanted.trim(), &names, &keys);
+            return match found.as_slice() {
+                [one] => Ok(*one),
+                _ => Err(format!("\"{wanted}\" does not name one console. Those connected are:{}", list())),
+            };
+        }
+        match (names.len(), last) {
+            (1, _) => Ok(0),
+            (_, Some(last)) if !self.cannot_be_undone => Ok(last),
+            _ => Err(format!(
+                "several consoles are connected:{}\nSay which one this command is for with --console.",
+                list()
+            )),
+        }
+    }
+}
+
+/// The consoles connected now, with the names the user gave them.
+fn connected() -> Result<(std::sync::Arc<dyn Bus>, Registry, Vec<Console>, Vec<String>), String> {
     let bus = discovery::system_bus();
     if !bus.supported() {
-        return Err("OpenCaster cannot reach the console on this system yet".into());
+        return Err("OpenStentor cannot reach the console on this system yet".into());
     }
+    let registry = Registry::open(Bases::system());
     let found = bus.scan();
-    let console = match discovery::choose(&found, Memory::new(&paths::state_dir()).load()) {
-        Choice::Nobody => return Err(remedy::gone().to_text()),
-        Choice::Ask(list) => {
-            let names: Vec<String> = list.iter().map(|c| c.label()).collect();
-            return Err(format!(
-                "several consoles are connected:\n  {}\nUnplug the others, or start OpenCaster and choose one.",
-                names.join("\n  ")
-            ));
-        }
-        Choice::Use(console) => console.clone(),
-    };
+    let named: Vec<(String, String)> = found
+        .iter()
+        .map(|c| (registry.given_name(c.key()).unwrap_or_else(|| c.name()), format!("usb {}", c.port)))
+        .collect();
+    let names = consoles::labels(&named);
+    Ok((bus, registry, found, names))
+}
+
+fn device_backend(wanted: &Wanted, report: &mut String) -> Result<(AnyBackend, Owner), String> {
+    let (bus, registry, found, names) = connected()?;
+    if found.is_empty() {
+        return Err(remedy::gone().to_text());
+    }
+    let keys: Vec<String> = found.iter().map(|c| c.key().to_hex()).collect();
+    let last = registry.last().and_then(|key| found.iter().position(|c| c.key() == key));
+    let console = found[wanted.choose(&names, &keys, last)?].clone();
     let protection = bus.protection(&console);
     report.push_str(&format!(
         "Console:     {}\nProtection:  {}\n",
@@ -97,18 +159,20 @@ fn device_backend(report: &mut String) -> Result<AnyBackend, String> {
                 "missing (the guard is installed but is not listening to the console)",
             Protection::Incomplete => "incomplete (kernel parameter missing for other USB modes)",
             Protection::SharedReader => "missing (another program keeps the console open for now)",
-            Protection::SystemDrains => "provided by the system",
+            Protection::HeldOpen => "OpenStentor keeps reading the console until it quits",
             Protection::Unprotected => "missing",
         }
     ));
+    let census = Census::default();
+    census.note(&found);
+    let consoles = census.product_ids();
     if !protection.is_safe() {
         return Err(format!(
-            "freeze protection is not active, so OpenCaster will not open the console.\n{}",
-            safety::refusal_remedy(&BootEnv::probe(), protection, &console.node, &console.protection_ids())
-                .to_text()
+            "freeze protection is not active, so OpenStentor will not open the console.\n{}",
+            safety::refusal_remedy(&BootEnv::probe(), protection, &console.node, &consoles).to_text()
         ));
     }
-    if let Some(advice) = safety::advice(&BootEnv::probe(), protection, console.product_id) {
+    if let Some(advice) = safety::advice(&BootEnv::probe(), protection, console.product_id, &consoles) {
         report.push_str(&format!("Warning:     {}\n", advice.to_text()));
     }
     let transport = bus.open(&console).map_err(|e| match e {
@@ -117,63 +181,68 @@ fn device_backend(report: &mut String) -> Result<AnyBackend, String> {
         OpenError::Gone => remedy::gone().to_text(),
         other => other.to_string(),
     })?;
-    Backend::connect(transport, console.firmware.clone(), TIMEOUT).map_err(|e| e.to_string())
+    let backend =
+        Backend::connect(transport, console.firmware.clone(), TIMEOUT).map_err(|e| e.to_string())?;
+    Ok((backend, Owner::new(bus, census, console)))
 }
 
 /// The running application, or a console opened by this process.
 enum Caller {
-    Remote(Client),
+    Remote { client: Client, console: Option<String> },
     Direct { local: Box<Local<Box<dyn Transport>>>, report: String },
 }
 
 impl Caller {
-    fn open(demo: Option<DemoModel>) -> Result<Caller, String> {
-        match Client::connect(&socket_path_for(demo)) {
-            Ok(client) => Ok(Caller::Remote(client)),
+    fn open(wanted: &Wanted) -> Result<Caller, String> {
+        match Client::connect(&socket_path(wanted.demo)) {
+            Ok(client) => Ok(Caller::Remote { client, console: wanted.console.map(str::to_string) }),
             Err(e) if matches!(e.kind(), io::ErrorKind::ConnectionRefused | io::ErrorKind::NotFound) => {
-                Caller::direct(demo)
+                Caller::direct(wanted)
             }
-            Err(e) => Err(format!("cannot reach the running OpenCaster: {e}")),
+            Err(e) => Err(format!("cannot reach the running OpenStentor: {e}")),
         }
     }
 
-    fn direct(demo: Option<DemoModel>) -> Result<Caller, String> {
+    fn direct(wanted: &Wanted) -> Result<Caller, String> {
         let mut report = String::new();
-        let (backend, link) = if let Some(model) = demo {
-            (demo_backend(model)?, Link::Demo)
-        } else {
-            match device_backend(&mut report) {
-                Ok(b) => (b, Link::Connected),
+        let (backend, link, owner) = if wanted.demo.is_empty() {
+            match device_backend(wanted, &mut report) {
+                Ok((backend, owner)) => (backend, Link::Connected, Some(owner)),
                 Err(e) => {
                     say(&report)?;
                     return Err(e);
                 }
             }
+        } else {
+            let names: Vec<String> = wanted.demo.iter().map(|m| m.name().to_string()).collect();
+            let model = wanted.demo[wanted.choose(&names, &[], Some(0))?];
+            (demo_backend(model)?, Link::Demo, None)
         };
-        Ok(Caller::Direct { local: Box::new(Local::new(backend, paths::shows_dir(), link)), report })
+        let local = Box::new(Local::new(backend, paths::shows_dir(), link, owner));
+        Ok(Caller::Direct { local, report })
     }
 
     /// A console this process holds alone; refused while the application holds it.
-    fn exclusive(demo: Option<DemoModel>, why: &str) -> Result<Local<Box<dyn Transport>>, String> {
-        match Caller::open(demo)? {
+    fn exclusive(wanted: &Wanted, why: &str) -> Result<Local<Box<dyn Transport>>, String> {
+        match Caller::open(wanted)? {
             Caller::Direct { local, report } => {
                 say(&report)?;
                 Ok(*local)
             }
-            Caller::Remote(_) => Err(format!("{why}; close OpenCaster first")),
+            Caller::Remote { .. } => Err(format!("{why}; close OpenStentor first")),
         }
     }
 
     fn call(&mut self, command: &Command) -> Result<Json, ApiError> {
         match self {
-            Caller::Remote(client) => client.call(command),
+            Caller::Remote { client, console } => client.call_on(console.as_deref(), command),
             Caller::Direct { local, .. } => local.call(command),
         }
     }
 
     fn report(&self) -> &str {
         match self {
-            Caller::Remote(_) => "",
+            Caller::Remote { .. } => "",
             Caller::Direct { report, .. } => report,
         }
     }
@@ -188,7 +257,7 @@ fn flags(parts: &[(bool, &str)]) -> String {
 }
 
 fn recorder_line(r: &RecorderInfo) -> String {
-    use opencaster_app::pages::recordings::{clock_text, remaining_text};
+    use openstentor_app::pages::recordings::{clock_text, remaining_text};
     let mut out = format!("{}  elapsed {}", r.state, clock_text(r.elapsed_ms));
     match (&r.destination, r.remaining_s) {
         (Some(dest), Some(left)) => out.push_str(&format!("  destination {dest}, {}", remaining_text(left))),
@@ -224,8 +293,8 @@ fn format_state(state: &StateInfo) -> String {
 }
 
 fn format_recordings(info: &RecordingsInfo) -> String {
-    use opencaster_app::pages::recordings::{clock_text, date_text};
-    use opencaster_app::pages::settings::size_text;
+    use openstentor_app::pages::recordings::{clock_text, date_text};
+    use openstentor_app::pages::settings::size_text;
     let mut out = String::from("Storage\n");
     for v in &info.volumes {
         let detail = if v.present {
@@ -291,12 +360,27 @@ fn plain(value: &Json) -> String {
 fn format_result(command: &Command, value: &Json) -> Result<String, String> {
     Ok(match command {
         Command::State => format_state(&typed(value)?),
+        Command::Consoles => {
+            let mut out = String::new();
+            for c in typed::<Vec<ConsoleEntry>>(value)? {
+                out.push_str(&format!(
+                    "  {}  {:<32} {:<20} {:<12} {}{}\n",
+                    c.number,
+                    c.name,
+                    c.model,
+                    c.state,
+                    c.key.unwrap_or_default(),
+                    if c.shown { "  (shown)" } else { "" }
+                ));
+            }
+            if out.is_empty() { "No console is connected.\n".into() } else { out }
+        }
         Command::Channels => typed::<Vec<ChannelInfo>>(value)?.iter().map(channel_line).collect(),
         Command::Recordings => format_recordings(&typed(value)?),
         Command::Recorder => format!("{}\n", recorder_line(&typed(value)?)),
         Command::Pads => {
             let mut out = String::new();
-            for pad in typed::<Vec<opencaster_app::api::types::PadInfo>>(value)? {
+            for pad in typed::<Vec<openstentor_app::api::types::PadInfo>>(value)? {
                 out.push_str(&format!(
                     "  bank {} pad {}  {:<8} {:<20} active {} file {}\n",
                     pad.bank, pad.pad, pad.kind, pad.name, pad.active, pad.file
@@ -333,7 +417,7 @@ fn format_result(command: &Command, value: &Json) -> Result<String, String> {
         Command::ParamGet { .. } => format!("{}\n", plain(value)),
         Command::RawGet { .. } => format!("{}\n", plain(value.get("value").unwrap_or(&Json::Null))),
         Command::Version => format!(
-            "API version {}, OpenCaster {}\n",
+            "API version {}, OpenStentor {}\n",
             plain(&value["api_version"]),
             plain(&value["app_version"])
         ),
@@ -366,18 +450,46 @@ fn find_channel<'a>(channels: &'a [ChannelInfo], channel: &ChannelRef) -> Option
     }
 }
 
+/// The consoles connected now, when no application is there to say.
+fn list_consoles(run: &Run) -> Result<Json, String> {
+    let entry = |(i, (name, model, key)): (usize, (String, String, Option<String>))| ConsoleEntry {
+        number: i as u32 + 1,
+        name,
+        model,
+        key,
+        state: "not_open".into(),
+        shown: false,
+    };
+    let consoles: Vec<(String, String, Option<String>)> = if run.demo.is_empty() {
+        let (_, _, found, names) = connected()?;
+        names.into_iter().zip(found).map(|(n, c)| (n, c.name(), Some(c.key().to_hex()))).collect()
+    } else {
+        run.demo.iter().map(|m| (m.name().to_string(), m.name().to_string(), None)).collect()
+    };
+    let list: Vec<ConsoleEntry> = consoles.into_iter().enumerate().map(entry).collect();
+    serde_json::to_value(list).map_err(|e| e.to_string())
+}
+
 fn execute(run: Run) -> Result<(), String> {
+    let run = &run;
     match &run.task {
+        Task::Call(Command::Consoles) => {
+            let value = match Client::connect(&socket_path(&run.demo)) {
+                Ok(mut client) => client.call(&Command::Consoles).map_err(hint)?,
+                Err(_) => list_consoles(run)?,
+            };
+            print_value(run, &Command::Consoles, &value)
+        }
         Task::Call(command) => {
-            let mut caller = Caller::open(run.demo)?;
+            let mut caller = Caller::open(&Wanted::of(run))?;
             let value = caller.call(command).map_err(hint);
             if !run.json && matches!(command, Command::State) {
                 say(caller.report())?;
             }
-            print_value(&run, command, &value?)
+            print_value(run, command, &value?)
         }
         Task::Toggle { channel, what } => {
-            let mut caller = Caller::open(run.demo)?;
+            let mut caller = Caller::open(&Wanted::of(run))?;
             let channels: Vec<ChannelInfo> = typed(&caller.call(&Command::Channels).map_err(hint)?)?;
             let current =
                 find_channel(&channels, channel).ok_or_else(|| format!("no channel matches {channel}"))?;
@@ -388,18 +500,32 @@ fn execute(run: Run) -> Result<(), String> {
                 }
             };
             let value = caller.call(&command).map_err(hint)?;
-            print_value(&run, &command, &value)
+            print_value(run, &command, &value)
         }
-        Task::Watch(params) => watch(&run, params),
-        Task::Realign => realign(run.demo),
-        Task::RawWatch => raw_watch(run.demo),
-        Task::RawResync { repeat } => raw_resync(run.demo, *repeat),
-        Task::MidiDevices => match midi::find_device() {
-            Some(path) => say(&format!("RØDECaster Pro II MIDI port: {}\n", path.display())),
-            None => Err("the console's MIDI port was not found; check that it is connected over USB".into()),
-        },
-        Task::MidiMonitor => midi_monitor(),
+        Task::Watch(params) => watch(run, params),
+        Task::Realign => realign(&Wanted::of(run)),
+        Task::RawWatch => raw_watch(&Wanted::of(run)),
+        Task::RawResync { repeat } => raw_resync(&Wanted::of(run), *repeat),
+        Task::MidiDevices => {
+            say(&format!("RØDECaster MIDI port: {}\n", midi_port(&Wanted::of(run))?.display()))
+        }
+        Task::MidiMonitor => midi_monitor(&Wanted::of(run)),
     }
+}
+
+/// The MIDI port of the console the command is for.
+fn midi_port(wanted: &Wanted) -> Result<PathBuf, String> {
+    let (bus, registry, found, names) = connected()?;
+    let owner = if found.is_empty() {
+        None
+    } else {
+        let keys: Vec<String> = found.iter().map(|c| c.key().to_hex()).collect();
+        let last = registry.last().and_then(|key| found.iter().position(|c| c.key() == key));
+        let console = found[wanted.choose(&names, &keys, last)?].clone();
+        Some(Owner::new(bus, Census::default(), console))
+    };
+    midi::find_device(owner.as_ref())
+        .ok_or_else(|| "the console's MIDI port was not found; check that it is connected over USB".into())
 }
 
 fn format_event(event: &Event) -> String {
@@ -433,13 +559,13 @@ fn print_event(run: &Run, event: &Event) -> Result<(), String> {
     }
 }
 
-fn watch(run: &Run, params: &opencaster_app::api::types::SubscribeParams) -> Result<(), String> {
+fn watch(run: &Run, params: &openstentor_app::api::types::SubscribeParams) -> Result<(), String> {
     let subscribe = Command::Subscribe(params.clone());
-    match Caller::open(run.demo)? {
-        Caller::Remote(mut client) => {
-            client.call(&subscribe).map_err(hint)?;
+    match Caller::open(&Wanted::of(run))? {
+        Caller::Remote { mut client, console } => {
+            client.call_on(console.as_deref(), &subscribe).map_err(hint)?;
             client.set_timeout(None).map_err(|e| e.to_string())?;
-            say("Watching OpenCaster, press Ctrl+C to stop.\n")?;
+            say("Watching OpenStentor, press Ctrl+C to stop.\n")?;
             while let Some(message) = client.read_message().map_err(hint)? {
                 if let Some(event) =
                     message.get("params").and_then(|p| serde_json::from_value::<Event>(p.clone()).ok())
@@ -447,7 +573,7 @@ fn watch(run: &Run, params: &opencaster_app::api::types::SubscribeParams) -> Res
                     print_event(run, &event)?;
                 }
             }
-            Err("OpenCaster closed the connection".into())
+            Err("OpenStentor closed the connection".into())
         }
         Caller::Direct { mut local, report } => {
             say(&report)?;
@@ -471,7 +597,7 @@ fn watch(run: &Run, params: &opencaster_app::api::types::SubscribeParams) -> Res
     }
 }
 
-fn describe(tree: Option<&opencaster_protocol::Node>, path: &[usize]) -> String {
+fn describe(tree: Option<&openstentor_protocol::Node>, path: &[usize]) -> String {
     let mut out = String::new();
     let mut node = tree;
     for i in path {
@@ -485,11 +611,11 @@ fn describe(tree: Option<&opencaster_protocol::Node>, path: &[usize]) -> String 
 /// Asks for the whole state again, `repeat` times on the same connection. When that is more than
 /// once, then listens for a while: a console that answered each request with one more subscription
 /// would send every change several times.
-fn raw_resync(demo: Option<DemoModel>, repeat: u32) -> Result<(), String> {
-    use opencaster_device::Event as DeviceEvent;
-    use opencaster_device::restore::execute::resync;
+fn raw_resync(wanted: &Wanted, repeat: u32) -> Result<(), String> {
+    use openstentor_device::Event as DeviceEvent;
+    use openstentor_device::restore::execute::resync;
     const LISTEN: Duration = Duration::from_secs(10);
-    let mut local = Caller::exclusive(demo, "a new synchronisation needs the console to itself")?;
+    let mut local = Caller::exclusive(wanted, "a new synchronisation needs the console to itself")?;
     for _ in 0..repeat.max(1) {
         let before = local.backend.tree().cloned();
         let started = std::time::Instant::now();
@@ -519,12 +645,19 @@ fn raw_resync(demo: Option<DemoModel>, repeat: u32) -> Result<(), String> {
     say(&format!("{received} changes received, {twice} of them twice.\n"))
 }
 
-fn raw_watch(demo: Option<DemoModel>) -> Result<(), String> {
-    use opencaster_device::Event as DeviceEvent;
-    use opencaster_protocol::Change;
-    let mut local = Caller::exclusive(demo, "watching raw changes needs the console to itself")?;
+fn raw_watch(wanted: &Wanted) -> Result<(), String> {
+    use openstentor_device::Event as DeviceEvent;
+    use openstentor_protocol::Change;
+    let mut local = Caller::exclusive(wanted, "watching raw changes needs the console to itself")?;
     say("Watching the console, press Ctrl+C to stop.\n")?;
+    let (started, mut lost) = (std::time::Instant::now(), 0);
     loop {
+        let missed = local.backend.session_mut().out_of_step();
+        if missed != lost {
+            lost = missed;
+            let minutes = started.elapsed().as_secs_f32() / 60.0;
+            say(&format!("LOST: {lost} messages could not be followed in {minutes:.1} minutes\n"))?;
+        }
         for event in local.backend.events(Duration::from_millis(200)).map_err(|e| e.to_string())? {
             let line = match event {
                 DeviceEvent::Changed(Change::PropertyChanged { path, name, value }) => {
@@ -539,27 +672,37 @@ fn raw_watch(demo: Option<DemoModel>) -> Result<(), String> {
     }
 }
 
-fn realign(demo: Option<DemoModel>) -> Result<(), String> {
-    use opencaster_device::controls;
-    use opencaster_protocol::Change;
-    let mut local = Caller::exclusive(demo, "realigning needs the console to itself")?;
-    let tree = local.backend.tree().cloned().ok_or("the console state is not available")?;
+/// Tells which outputs of the physical channels hold a level that is not the one of the fader. It
+/// changes nothing: the console does not say whether such a level is a mistake or someone's mix.
+fn realign(wanted: &Wanted) -> Result<(), String> {
+    use openstentor_device::controls;
+    use openstentor_device::level::{format_db, position_to_db};
+    use openstentor_device::mixes::{CellState, OutputKind, OutputMode, output_mode};
+    let local = Caller::exclusive(wanted, "reading the levels needs the console to itself")?;
+    let tree = local.backend.tree().ok_or("the console state is not available")?;
     let mut count = 0;
-    for strip in controls::strips(&tree).iter().filter(|s| !s.is_virtual) {
-        for change in controls::realign_writes(&tree, strip) {
-            if let Change::PropertyChanged { path, name, value } = change {
-                say(&format!("{} {name} = {value:?}\n", describe(Some(&tree), &path)))?;
-                local.backend.set(path, &name, value).map_err(|e| e.to_string())?;
-                count += 1;
-            }
+    for strip in controls::strips(tree) {
+        for (output, state, level) in controls::cells_apart(tree, &strip) {
+            let heard = output_mode(tree, output) == Some(OutputMode::Custom);
+            let what = match (state, heard) {
+                (CellState::Unlinked, true) => "own level of its custom mix",
+                (CellState::Unlinked, false) => "own level, kept for when the output plays its custom mix",
+                _ => "follows the fader with an offset",
+            };
+            let level = format_db(position_to_db(f64::from(level.max(0.0))));
+            let output = OutputKind::from_index(output).plain_name();
+            say(&format!("Channel {} on {output}: {level}, {what}\n", strip.index + 1))?;
+            count += 1;
         }
     }
-    say(&format!("{count} outputs realigned\n"))
+    say(&format!(
+        "{count} levels are not the one of the fader. Nothing was changed: on the Mixes page each output can \
+         follow the faders again, and that can be undone.\n"
+    ))
 }
 
-fn midi_monitor() -> Result<(), String> {
-    let path =
-        midi::find_device().ok_or("the console's MIDI port was not found; check the USB connection")?;
+fn midi_monitor(wanted: &Wanted) -> Result<(), String> {
+    let path = midi_port(wanted)?;
     say(&format!("Listening on {}, press Ctrl+C to stop.\n", path.display()))?;
     let stop = AtomicBool::new(false);
     midi::read_messages(&path, &stop, |m| {
@@ -568,5 +711,33 @@ fn midi_monitor() -> Result<(), String> {
             m.kind, m.channel, m.number, m.value
         ));
     })
-    .map_err(|e| format!("cannot read the MIDI port: {e} (another program may be using it, such as OpenCaster with MIDI bindings)"))
+    .map_err(|e| format!("cannot read the MIDI port: {e} (another program may be using it, such as OpenStentor with MIDI bindings)"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn pick(console: Option<&str>, cannot_be_undone: bool, last: Option<usize>) -> Result<usize, String> {
+        let names = ["Studio".to_string(), "RØDECaster Duo".to_string()];
+        let keys = ["0a1b2c3d4e5f6071".to_string(), "ffee000011112222".to_string()];
+        Wanted { demo: &[], console, cannot_be_undone }.choose(&names, &keys, last)
+    }
+
+    #[test]
+    fn a_console_is_chosen_by_name_number_or_key() {
+        assert_eq!(pick(Some("studio"), true, None), Ok(0));
+        assert_eq!(pick(Some("2"), true, None), Ok(1));
+        assert_eq!(pick(Some("ffee"), true, None), Ok(1));
+        assert!(pick(Some("ff"), false, Some(0)).is_err(), "too short for a key");
+        assert!(pick(Some("3"), false, Some(0)).is_err());
+    }
+
+    #[test]
+    fn without_a_name_only_what_can_be_taken_back_goes_to_the_last_one() {
+        assert_eq!(pick(None, false, Some(1)), Ok(1));
+        assert!(pick(None, false, None).is_err());
+        let refused = pick(None, true, Some(1)).expect_err("refused");
+        assert!(refused.contains("--console") && refused.contains("1  Studio"), "{refused}");
+    }
 }

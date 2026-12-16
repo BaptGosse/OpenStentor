@@ -8,10 +8,11 @@
 //! known captures points elsewhere, so a pad moved to another slot gets its own copy of its
 //! file in the new folder rather than a `padFilePath` into its old one: clearing or replacing the
 //! old pad cannot then break the new one, whatever the console does with the old folder. A copy
-//! reuses an identical file already in the folder. Nothing is ever deleted: the old file stays
-//! where it was and shows up in the unused files list afterwards. Pads that need no file copy
-//! (every type but sound, and a pad whose file already sits in its own folder) are edited without
-//! entering transfer mode.
+//! reuses an identical file already in the folder. Nothing here deletes a file, but whether the
+//! console deletes the sound of a pad that goes away is not known: [`Plan::files_left`] names those
+//! sounds, so that a copy is kept first, and [`Plan::keeping`] makes the undo use the copies. Pads
+//! that need no file copy (every type but sound, and a pad whose file already sits in its own
+//! folder) are edited without entering transfer mode.
 //!
 //! Replacing a pad by one of the same type edits its properties in place; a different type
 //! removes the node and adds a new one.
@@ -20,11 +21,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::path::PathBuf;
 
-use opencaster_protocol::{Change, Node, Value, apply};
+use openstentor_protocol::{Change, Node, Value, apply};
 
 use super::{
-    BANKS, Grid, PadType, base_block, effects_block, effects_parameters, new_effects_properties,
-    new_pad_properties, remount_pad_storage_write, set, soundpads, storage_slot_of,
+    BANKS, Grid, NewPad, PadType, base_block, effects_block, effects_parameters, new_effects_properties,
+    new_pad_properties, remount_pad_storage_write, set, soundpads, storage_slot_of, type_block,
 };
 
 /// Properties never copied: the index, which is the slot, and the live state.
@@ -60,6 +61,29 @@ pub struct PadContent {
 }
 
 impl PadContent {
+    /// What is written for a new pad.
+    pub fn new(pad: &NewPad) -> PadContent {
+        let written = type_block(&[], pad);
+        let value = |property: &str| {
+            written.iter().rev().find_map(|c| match c {
+                Change::PropertyChanged { name, value, .. } if name == property => Some(value.clone()),
+                _ => None,
+            })
+        };
+        let copied = |name: &str| {
+            !LIVE.contains(&name) && !FILE_PROPERTIES.contains(&name) && name != "padTriggerControl"
+        };
+        PadContent {
+            properties: new_pad_properties(pad.index)
+                .into_iter()
+                .filter(|(name, _)| copied(name))
+                .map(|(name, default)| (name.to_string(), value(name).unwrap_or(default)))
+                .collect(),
+            effects: Vec::new(),
+            files: Vec::new(),
+        }
+    }
+
     pub fn prop(&self, name: &str) -> Option<&Value> {
         self.properties.iter().find(|(k, _)| k == name).map(|(_, v)| v)
     }
@@ -106,6 +130,8 @@ pub enum PadOperation {
     Clear {
         index: i32,
     },
+    /// The slot becomes this new pad, without any sound, whatever it held.
+    Make(NewPad),
     /// Copies `from` into `to` (an empty slot), or into the first free slot after `from`.
     Duplicate {
         from: i32,
@@ -278,6 +304,13 @@ pub fn plan(tree: &Node, operation: &PadOperation) -> Result<Plan, OpError> {
             source(*index)?;
             Ok(Plan { groups: vec![vec![single(*index, None)]], inverse: restore_of(tree, &[*index]) })
         }
+        PadOperation::Make(pad) => {
+            check(tree, pad.index)?;
+            Ok(Plan {
+                groups: vec![vec![single(pad.index, Some(PadContent::new(pad)))]],
+                inverse: restore_of(tree, &[pad.index]),
+            })
+        }
         PadOperation::Restore { placements } => {
             let mut seen = BTreeSet::new();
             for p in placements {
@@ -311,9 +344,67 @@ impl Plan {
         out.into_iter().collect()
     }
 
+    /// The sounds that pads play now and will not play once the plan is carried out, as
+    /// `(padIdx, path on the console)`.
+    pub fn files_left(&self, tree: &Node) -> Vec<(i32, String)> {
+        let mut out = Vec::new();
+        for placement in self.groups.iter().flatten() {
+            let Some((_, _, node)) = pad_node(tree, placement.index) else { continue };
+            for property in FILE_PROPERTIES {
+                let path = node.prop(property).and_then(Value::as_str).unwrap_or_default();
+                let stays = placement.content.as_ref().and_then(|c| c.file(property))
+                    == Some(&FileSource::Console(path.to_string()));
+                if storage_slot_of(path).is_some() && !stays {
+                    out.push((placement.index, path.to_string()));
+                }
+            }
+        }
+        out
+    }
+
+    /// The same plan, whose undo takes these sounds from their copy on this computer. The copy is
+    /// only sent when the folder of the pad no longer holds the same file.
+    pub fn keeping(mut self, kept: &BTreeMap<String, PathBuf>) -> Plan {
+        if let PadOperation::Restore { placements } = &mut self.inverse {
+            let files = placements.iter_mut().filter_map(|p| p.content.as_mut()).flat_map(|c| &mut c.files);
+            for (_, source) in files {
+                if let FileSource::Console(path) = source
+                    && let Some(copy) = kept.get(path)
+                {
+                    *source = FileSource::Local(copy.clone());
+                }
+            }
+        }
+        self
+    }
+
     /// Slots the plan changes.
     pub fn slots(&self) -> Vec<i32> {
         self.groups.iter().flatten().map(|p| p.index).collect()
+    }
+
+    /// The next effect pad to remove before [`Plan::writes`] is asked, with the write that does it.
+    ///
+    /// The console drops the effects of such a pad by itself, a moment later, and the effects of the
+    /// other pads move up one place. When the plan writes effects after that, their place is only
+    /// known once the console has done it: send this write, wait until
+    /// [`effects_parameters`] finds nothing for the pad, ask again, and then ask for the writes on
+    /// the state that is there.
+    pub fn effect_giving_way(
+        &self,
+        tree: &Node,
+        placed: &BTreeMap<FileCopy, String>,
+    ) -> Option<(i32, Change)> {
+        let ready = |group: &&Vec<Placement>| group.iter().all(|p| resolve_files(p, placed).is_some());
+        let order: Vec<&Placement> = self.groups.iter().filter(ready).flatten().collect();
+        let makes_effects = |p: &&Placement| p.content.as_ref().is_some_and(|c| c.kind() == PadType::Effect);
+        order.iter().enumerate().find_map(|(n, placement)| {
+            let (path, index, node) = pad_node(tree, placement.index)?;
+            let gives_way = PadType::from_raw(super::int(node, "padType", 0)) == PadType::Effect
+                && !makes_effects(placement)
+                && order[n + 1..].iter().any(makes_effects);
+            gives_way.then_some((placement.index, Change::ChildRemoved { path, index }))
+        })
     }
 
     /// The writes that carry the plan out. `placed` maps each of [`Plan::file_copies`] to the

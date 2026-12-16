@@ -6,16 +6,16 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use opencaster_device::pads::{self, PadType};
-use opencaster_device::reconnect::{Patience, Reason, Watchdog};
-use opencaster_device::restore::execute::{
+use openstentor_device::pads::{self, PadType};
+use openstentor_device::reconnect::{Patience, Reason, Watchdog};
+use openstentor_device::restore::execute::{
     Controls, Host, Interruption, Pace, Progress, Report, Request, run,
 };
-use opencaster_device::restore::{self, Danger, ItemRef, Options};
-use opencaster_device::simulator::Quirks;
-use opencaster_device::transport::scripted::ScriptedClock;
-use opencaster_device::{ExportOptions, Session, Show, SimulatedConsole};
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_device::restore::{self, Danger, ItemRef, Options};
+use openstentor_device::simulator::Quirks;
+use openstentor_device::transport::scripted::ScriptedClock;
+use openstentor_device::{ExportOptions, Session, Show, SimulatedConsole};
+use openstentor_protocol::{Change, Node, Value};
 
 const FAST: Pace = Pace { reaction: Duration::from_millis(120), ..Pace::INSTANT };
 
@@ -381,6 +381,74 @@ fn i5_the_speakers_stay_muted_even_when_the_fixed_level_is_accepted() {
     let mut session = on(&live, Quirks::real());
     let report = restore_with(&mut session, &show_of(&saved), Options::default());
     assert_eq!((report.written, report.declined.len()), (0, 1), "unmuting waits for the user");
+}
+
+#[test]
+fn bl2_the_fixed_level_of_the_speakers_needs_consent_and_never_ends_the_restore() {
+    let live = realistic();
+    let mut saved = live.clone();
+    nth(&mut saved, "CHANNEL", 0).set("eqOn", Value::Bool(false));
+    nth(&mut saved, "OUTPUT", 0).set("outputMonFixed", Value::Bool(true));
+    nth(&mut saved, "GUI", 0).set("screenBrightness", Value::Int(90));
+    let show = show_of(&saved);
+
+    let mut session = on(&live, Quirks::real());
+    let report = restore_with(&mut session, &show, Options::default());
+    assert_eq!(report.interruption, None);
+    assert!(written(&mut session, "outputMonFixed").is_empty(), "not without consent");
+    assert_eq!(report.declined.len(), 1);
+    assert_eq!(written(&mut session, "screenBrightness").len(), 1, "the last stage was reached");
+
+    let mut session = on(&live, Quirks::real());
+    let report = restore_with(&mut session, &show, Options::allowing(Danger::Speakers));
+    assert_eq!(report.interruption, None);
+    assert!(report.verified, "{:#?}", report.remaining);
+    assert_eq!(written(&mut session, "outputMonFixed"), vec![Value::Bool(true)]);
+    assert_eq!(written(&mut session, "screenBrightness").len(), 1);
+
+    let backup = report.backup.expect("backup");
+    let mut undo = Request::undo(&backup, &report.touched, false);
+    undo.pace = FAST;
+    let undone = run(&mut session, &undo, &Controls::new(), &mut keep, &mut |_| {});
+    assert_eq!(undone.interruption, None);
+    let now = console(&mut session);
+    let (_, output) = now.find("OUTPUT").expect("output");
+    assert_eq!(output.prop("outputMonFixed"), Some(&Value::Bool(false)));
+}
+
+/// Someone asks for a write the guard holds back while the restore runs.
+struct Impatient(bool);
+
+impl Host for Impatient {
+    fn begin(&mut self, _: &mut Show, _: &[ItemRef]) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn urgent(&mut self, tree: &Node) -> Vec<Change> {
+        if std::mem::replace(&mut self.0, false) {
+            let (path, _) = tree.find("OUTPUT").expect("output");
+            return vec![Change::PropertyChanged {
+                path,
+                name: "outputMonFixed".into(),
+                value: Value::Bool(true),
+            }];
+        }
+        Vec::new()
+    }
+}
+
+#[test]
+fn bl2_a_write_the_guard_refuses_during_the_restore_does_not_stop_it() {
+    let live = realistic();
+    let mut saved = live.clone();
+    nth(&mut saved, "GUI", 0).set("screenBrightness", Value::Int(90));
+    let show = show_of(&saved);
+    let mut session = on(&live, Quirks::real());
+    let mut request = Request::new(&show);
+    request.pace = FAST;
+    let report = run(&mut session, &request, &Controls::new(), &mut Impatient(true), &mut |_| {});
+    assert!(report.verified, "{:?}", report.interruption);
+    assert!(written(&mut session, "outputMonFixed").is_empty());
 }
 
 #[test]

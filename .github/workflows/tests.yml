@@ -127,10 +127,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 xvfb xauth
-      - run: cargo build -p opencaster --locked
+      - run: cargo build -p openstentor --locked
       - run: bun install --frozen-lockfile
         working-directory: site
-      - run: xvfb-run -a bun run campaign:e2e --binary ../target/debug/opencaster --out ../e2e
+      - run: xvfb-run -a bun run campaign:e2e --binary ../target/debug/openstentor --out ../e2e
         working-directory: site
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}

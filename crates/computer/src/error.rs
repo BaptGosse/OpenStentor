@@ -40,7 +40,7 @@ impl fmt::Display for Error {
             ),
             Error::ToolTooOld { tool, found, required } => write!(
                 f,
-                "`{}` reports PipeWire {found}; OpenCaster needs {required} or newer. Update PipeWire ({}).",
+                "`{}` reports PipeWire {found}; OpenStentor needs {required} or newer. Update PipeWire ({}).",
                 tool.binary(),
                 tool.package_hint()
             ),
@@ -83,7 +83,7 @@ pub enum FileError {
         path: PathBuf,
         source: serde_json::Error,
     },
-    /// The file was written by a newer version of OpenCaster.
+    /// The file was written by a newer version of OpenStentor.
     UnsupportedVersion {
         path: PathBuf,
         found: u32,
@@ -92,7 +92,7 @@ pub enum FileError {
     NotOurFile {
         path: PathBuf,
     },
-    /// The file name is not one OpenCaster may touch.
+    /// The file name is not one OpenStentor may touch.
     ForbiddenName {
         path: PathBuf,
     },
@@ -107,16 +107,16 @@ impl fmt::Display for FileError {
             }
             FileError::UnsupportedVersion { path, found } => write!(
                 f,
-                "{} uses format version {found}, which this OpenCaster does not know. Update OpenCaster.",
+                "{} uses format version {found}, which this OpenStentor does not know. Update OpenStentor.",
                 path.display()
             ),
             FileError::NotOurFile { path } => write!(
                 f,
-                "{} exists but was not written by OpenCaster; it was left untouched. Rename or remove it first.",
+                "{} exists but was not written by OpenStentor; it was left untouched. Rename or remove it first.",
                 path.display()
             ),
             FileError::ForbiddenName { path } => {
-                write!(f, "{} is not an OpenCaster configuration file.", path.display())
+                write!(f, "{} is not an OpenStentor configuration file.", path.display())
             }
         }
     }

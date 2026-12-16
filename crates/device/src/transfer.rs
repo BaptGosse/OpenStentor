@@ -13,13 +13,16 @@ use std::ffi::OsString;
 use std::fmt;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufWriter, Read, Seek, SeekFrom, Write};
+use std::marker::PhantomData;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use opencaster_protocol::{Change, Node, Value, apply};
+use openstentor_protocol::{Change, Node, Value, apply};
 
 use crate::pads::{self, NewPad, PAD_STORAGE_ROOT, Pad, PadType};
+use crate::place::{Doubt, Owner};
+use crate::platform;
 
 pub const TRANSFER_ON: i32 = 2;
 pub const TRANSFER_OFF: i32 = 0;
@@ -31,7 +34,7 @@ pub const TRANSFER_SD: i32 = 1;
 pub enum VolumeKind {
     /// The internal pad storage (`transferModeType` 2): readable and writable.
     PadStorage,
-    /// The SD card with the recordings (`transferModeType` 1): never written to.
+    /// The SD card with the recordings (`transferModeType` 1): OpenStentor only reads it.
     SdCard,
 }
 
@@ -113,6 +116,15 @@ pub enum Error {
     CardNotFound,
     /// A disk with the card reader's identity holds no `RODECaster` folder, so it is left alone.
     NotRecordingCard(PathBuf),
+    /// A disk is there and nothing shows that it belongs to the console that was asked for it.
+    NotOwned {
+        volume: VolumeKind,
+        doubt: Doubt,
+    },
+    /// What is mounted at this path is no longer the volume of the console.
+    Replaced(PathBuf),
+    /// This operating system does not offer it.
+    Unsupported(&'static str),
 }
 
 impl fmt::Display for Error {
@@ -121,14 +133,25 @@ impl fmt::Display for Error {
             Error::InvalidPad(why) | Error::Console(why) | Error::Command(why) | Error::Io(why) => {
                 f.write_str(why)
             }
-            Error::MissingTool { tool, why } => write!(f, "{tool} is not installed: {why}"),
+            Error::MissingTool { tool, why } => {
+                write!(f, "{tool} is not installed: {why}")?;
+                match platform::install_hint(tool) {
+                    Some(how) => write!(f, " ({how})"),
+                    None => Ok(()),
+                }
+            }
+            Error::Unsupported(what) => f.write_str(what),
             Error::Conversion(why) => write!(f, "the file could not be converted: {why}"),
             Error::VolumeNotFound => f.write_str(
                 "the console's storage did not appear on this computer. Check the USB cable and that \
                  the console is connected directly",
             ),
             Error::Ambiguous(devices) => {
-                write!(f, "several consoles expose their storage ({}); connect only one", devices.join(", "))
+                write!(
+                    f,
+                    "several disks look like the storage of this console ({}); unplug the others",
+                    devices.join(", ")
+                )
             }
             Error::NotPadStorage(path) => {
                 write!(f, "{} does not look like the console's pad storage", path.display())
@@ -148,6 +171,26 @@ impl fmt::Display for Error {
             Error::NotRecordingCard(path) => write!(
                 f,
                 "{} has the card reader of the console but no RODECaster folder, so it was not touched",
+                path.display()
+            ),
+            Error::NotOwned { volume, doubt } => {
+                let disk = match volume {
+                    VolumeKind::PadStorage => "pad storage",
+                    VolumeKind::SdCard => "SD card",
+                };
+                let advice = match doubt {
+                    Doubt::Gone => "Plug it in again, then try again",
+                    Doubt::OtherConsole => "The one of this console did not appear: check its USB cable",
+                    Doubt::Unknown | Doubt::Untried => {
+                        "Unplug the other console for this copy, then try again"
+                    }
+                    Doubt::Former => "Unplug this console, plug it in again, then try again",
+                };
+                write!(f, "the {disk} that is there was not touched: {doubt}. {advice}")
+            }
+            Error::Replaced(path) => write!(
+                f,
+                "{} is no longer the storage of this console, so the copy was stopped",
                 path.display()
             ),
         }
@@ -469,8 +512,7 @@ pub fn wav_header(data_len: u32) -> [u8; 44] {
 
 /// A program found in `PATH`.
 pub fn find_program(name: &str) -> Option<PathBuf> {
-    let path = std::env::var_os("PATH")?;
-    std::env::split_paths(&path).map(|dir| dir.join(name)).find(|p| p.is_file())
+    platform::find_program(name)
 }
 
 /// ffmpeg arguments that decode `input` to raw 48 kHz 24-bit stereo samples on stdout.
@@ -565,7 +607,7 @@ pub fn convert(ffmpeg: &Path, input: &Path, output: &Path) -> Result<(), Error> 
 
 /// Like [`convert`], with the audio passed through the ffmpeg filter graph `filter`.
 pub fn convert_with(ffmpeg: &Path, input: &Path, output: &Path, filter: Option<&str>) -> Result<(), Error> {
-    let mut child = Command::new(ffmpeg)
+    let mut child = platform::command(ffmpeg)
         .args(ffmpeg_args_with(input, filter))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -612,8 +654,7 @@ pub fn convert_with(ffmpeg: &Path, input: &Path, output: &Path, filter: Option<&
 }
 
 pub const FFMPEG_MISSING: &str = "the file must be converted to a 48 kHz 24-bit stereo WAV first. Install \
-     ffmpeg (Fedora: sudo dnf install ffmpeg-free, Debian and Ubuntu: sudo apt install ffmpeg) or choose a \
-     WAV file in that format";
+     it or choose a WAV file in that format";
 
 /// The file to copy for `source`: the file itself when it already is a WAV in the console
 /// format, otherwise a conversion written to `cache_dir/pad-N.wav` (overwritten each time).
@@ -631,8 +672,7 @@ pub fn prepare_audio(source: &Path, cache_dir: &Path, pad_index: i32) -> Result<
     Ok(output)
 }
 
-pub const FFMPEG_SPEED_MISSING: &str = "changing the speed of a sound needs it. Install ffmpeg (Fedora: \
-     sudo dnf install ffmpeg-free, Debian and Ubuntu: sudo apt install ffmpeg)";
+pub const FFMPEG_SPEED_MISSING: &str = "changing the speed of a sound needs it";
 
 /// Converts `source` with ffmpeg into a WAV file in the console format at `output`, played at
 /// `speed` when given. `output` is created or overwritten.
@@ -663,19 +703,9 @@ pub fn sha256_hex(path: &Path) -> io::Result<String> {
     Ok(hasher.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
-/// Bytes available to a regular user on the filesystem holding `path`, from `df`.
+/// Bytes available to a regular user on the filesystem holding `path`.
 pub fn free_space(path: &Path) -> Option<u64> {
-    let df = find_program("df")?;
-    let output = Command::new(df)
-        .args(["-B1", "--output=avail", "--"])
-        .arg(path)
-        .stdin(Stdio::null())
-        .output()
-        .ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    String::from_utf8_lossy(&output.stdout).lines().nth(1)?.trim().parse().ok()
+    platform::free_space(path)
 }
 
 /// A file of the console's pad storage.
@@ -1133,8 +1163,7 @@ pub fn loudness_filter(target: Loudness, measured: &LoudnessMeasure) -> String {
     )
 }
 
-pub const FFMPEG_LOUDNESS_MISSING: &str = "normalising the loudness of a sound needs it. Install ffmpeg \
-     (Fedora: sudo dnf install ffmpeg-free, Debian and Ubuntu: sudo apt install ffmpeg)";
+pub const FFMPEG_LOUDNESS_MISSING: &str = "normalising the loudness of a sound needs it";
 
 /// Measures `input` (after `pre_filter`, if any) with the first `loudnorm` pass.
 pub fn measure_loudness(
@@ -1148,7 +1177,7 @@ pub fn measure_loudness(
         Some(pre) => format!("{pre},{measure}"),
         None => measure,
     };
-    let output = Command::new(ffmpeg)
+    let output = platform::command(ffmpeg)
         .args(["-hide_banner", "-nostdin", "-nostats", "-loglevel", "info", "-i"])
         .arg(input)
         .args(["-vn", "-af", &filter, "-f", "null", "-"])
@@ -1204,17 +1233,44 @@ pub fn render_with(source: &Path, output: &Path, settings: &RenderSettings) -> R
     }
 }
 
-/// Where the console's storage appears on this computer.
+/// A volume of one console, mounted on this computer.
+///
+/// Its root is only given after checking again that it still is that console's: between two files
+/// of a batch the console can be unplugged and the volume of another one mounted at the same path.
+pub struct Volume {
+    root: PathBuf,
+    check: Box<dyn Fn() -> Result<(), Error> + Send>,
+}
+
+impl Volume {
+    /// `check` fails once the volume at `root` is no longer the console's.
+    pub fn new(root: impl Into<PathBuf>, check: impl Fn() -> Result<(), Error> + Send + 'static) -> Volume {
+        Volume { root: root.into(), check: Box::new(check) }
+    }
+
+    /// Where it is mounted. Ask for it before each file, never keep it.
+    pub fn root(&self) -> Result<&Path, Error> {
+        (self.check)()?;
+        Ok(&self.root)
+    }
+}
+
+impl fmt::Debug for Volume {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Volume").field("root", &self.root).finish_non_exhaustive()
+    }
+}
+
+/// Where the storage of one console appears on this computer.
 pub trait Storage: Send {
-    /// Waits until the volume is mounted, mounting it if needed, and returns its root.
-    fn attach(&mut self, timeout: Duration, cancelled: &dyn Fn() -> bool) -> Result<PathBuf, Error>;
+    /// Waits until the volume is mounted, mounting it if needed.
+    fn attach(&mut self, timeout: Duration, cancelled: &dyn Fn() -> bool) -> Result<Volume, Error>;
     /// Unmounts the volume so that the console can take it back.
     fn detach(&mut self) -> Result<(), Error>;
     /// Unmounts the volume wherever it is mounted on this computer, also when it was mounted by
-    /// something else or by a previous run. `Ok` means that nothing here uses it any more.
-    fn release(&mut self) -> Result<(), Error> {
-        self.detach()
-    }
+    /// something else or by a previous run. `Ok` means that nothing here uses it any more, which is
+    /// what allows the console to take it back. The volume of another console is left alone.
+    fn release(&mut self) -> Result<(), Error>;
 }
 
 /// The console's filesystem as `lsblk` lists it.
@@ -1236,9 +1292,10 @@ fn gadget(device: &serde_json::Value) -> Gadget {
     }
 }
 
-/// Finds the console's FAT filesystem in the output of
-/// `lsblk -J -o PATH,TYPE,MODEL,VENDOR,FSTYPE,MOUNTPOINT`. `None` while it has not appeared.
-pub fn find_gadget(lsblk_json: &str) -> Result<Option<Gadget>, Error> {
+/// The FAT filesystems of every console in the output of
+/// `lsblk -J -o PATH,TYPE,MODEL,VENDOR,FSTYPE,MOUNTPOINT`. Which console each one belongs to is
+/// for [`Owner`] to say.
+pub fn find_gadgets(lsblk_json: &str) -> Result<Vec<Gadget>, Error> {
     let json: serde_json::Value = serde_json::from_str(lsblk_json)
         .map_err(|e| Error::Command(format!("cannot read the output of lsblk: {e}")))?;
     let mut found = Vec::new();
@@ -1253,43 +1310,17 @@ pub fn find_gadget(lsblk_json: &str) -> Result<Option<Gadget>, Error> {
             }
         }
     }
-    match found.len() {
-        0 => Ok(None),
-        1 => Ok(found.pop()),
-        _ => Err(Error::Ambiguous(found.into_iter().map(|g| g.device).collect())),
-    }
-}
-
-/// Label the console gives to its SD card.
-pub const SD_LABEL: &str = "RodeCaster";
-
-/// The mounted filesystems of the console's SD card in the output of
-/// `lsblk -J -o PATH,FSTYPE,LABEL,MOUNTPOINT`.
-pub fn find_mounted_card(lsblk_json: &str) -> Result<Vec<String>, Error> {
-    fn walk(device: &serde_json::Value, out: &mut Vec<String>) {
-        let mounted = !field(device, "mountpoint").is_empty();
-        if mounted && field(device, "fstype") == "exfat" && field(device, "label") == SD_LABEL {
-            out.push(field(device, "path").to_string());
-        }
-        let children = device.get("children").and_then(serde_json::Value::as_array);
-        children.into_iter().flatten().for_each(|c| walk(c, out));
-    }
-    let json: serde_json::Value = serde_json::from_str(lsblk_json)
-        .map_err(|e| Error::Command(format!("cannot read the output of lsblk: {e}")))?;
-    let mut out = Vec::new();
-    json.get("blockdevices")
-        .and_then(serde_json::Value::as_array)
-        .into_iter()
-        .flatten()
-        .for_each(|d| walk(d, &mut out));
-    Ok(out)
+    Ok(found)
 }
 
 const POLL: Duration = Duration::from_millis(250);
 const AUTOMOUNT_GRACE: Duration = Duration::from_secs(3);
 const UNMOUNT_ATTEMPTS: u32 = 5;
+/// How long a disk whose owner cannot be told may stay there before giving up: the system may
+/// still be describing it.
+pub(crate) const DOUBT_GRACE: Duration = Duration::from_secs(5);
 
-fn run(program: &str, args: &[&str]) -> Result<String, Error> {
+pub(crate) fn run(program: &str, args: &[&str]) -> Result<String, Error> {
     let tool = find_program(program).ok_or(Error::MissingTool {
         tool: if program == "lsblk" { "lsblk" } else { "udisksctl" },
         why: "it is needed to reach the console's storage (packages util-linux and udisks2)",
@@ -1307,65 +1338,235 @@ fn run(program: &str, args: &[&str]) -> Result<String, Error> {
     }
 }
 
-fn list_gadget() -> Result<Option<Gadget>, Error> {
-    find_gadget(&run("lsblk", &["-J", "-o", "PATH,TYPE,MODEL,VENDOR,FSTYPE,MOUNTPOINT"])?)
+/// The disks of this computer as one console may claim them: it knows which ones were there
+/// before the console was asked for its storage.
+#[derive(Debug)]
+pub(crate) struct Claimant<P = Sysfs> {
+    owner: Owner,
+    kind: VolumeKind,
+    before: Vec<Identity>,
+    plugs: PhantomData<fn() -> P>,
 }
 
-/// The console's volume reached through `lsblk` and `udisksctl`: mounted by the desktop or,
-/// failing that, by `udisksctl mount`, and always unmounted by [`Storage::detach`].
+impl<P: Plugs> Claimant<P> {
+    /// Make it before the console enters transfer mode.
+    pub(crate) fn new(owner: Owner, kind: VolumeKind) -> Claimant<P> {
+        Claimant { owner, kind, before: P::present(), plugs: PhantomData }
+    }
+
+    /// The `found` volumes that belong to the console; `device` gives the path of each.
+    pub(crate) fn own<T>(&self, found: Vec<T>, device: impl Fn(&T) -> &str) -> Result<Vec<T>, Error> {
+        let things: Vec<_> = found.iter().map(|v| P::thing(device(v), &self.before)).collect();
+        let own = self.owner.own(&things).map_err(|doubt| Error::NotOwned { volume: self.kind, doubt })?;
+        Ok(found.into_iter().enumerate().filter(|(i, _)| own.contains(i)).map(|(_, v)| v).collect())
+    }
+
+    /// The `mounted` devices that belong to the console and have to be unmounted.
+    pub(crate) fn in_use(&self, mounted: Vec<String>) -> Result<Vec<String>, Error> {
+        in_use(self.own(mounted, String::as_str))
+    }
+
+    /// The volume of `device` mounted at `root`, tied to the console and to this very plug.
+    pub(crate) fn volume(&self, root: PathBuf, device: &str) -> Result<Volume, Error> {
+        let mounted = P::mounted(&root)?;
+        if !mounted.is(device) {
+            return Err(Error::Replaced(root));
+        }
+        let (owner, kind, at) = (self.owner.clone(), self.kind, root.clone());
+        let thing = P::thing(device, &self.before);
+        let volume = Volume::new(root, move || {
+            if P::mounted(&at)? != mounted {
+                return Err(Error::Replaced(at.clone()));
+            }
+            owner.claim(&thing).map(|_| ()).map_err(|doubt| Error::NotOwned { volume: kind, doubt })
+        });
+        volume.root()?;
+        Ok(volume)
+    }
+}
+
+/// What tells the disks of a computer apart.
+pub mod plugs {
+    use std::fs;
+    use std::path::{Path, PathBuf};
+
+    use super::{Error, io_error};
+    use crate::place::{Place, Thing};
+
+    const SYSFS: &str = "/sys";
+
+    /// One plug of a disk: its path in sysfs holds the port and a number that grows each time.
+    pub type Identity = PathBuf;
+
+    /// Where the disks are plugged in, and which one is mounted where.
+    pub trait Plugs {
+        /// Every disk there is now.
+        fn present() -> Vec<Identity>;
+        /// The disk called `device`, for a console that met those of `before`.
+        fn thing(device: &str, before: &[Identity]) -> Thing;
+        /// The disk mounted at `root`.
+        fn mounted(root: &Path) -> Result<Mounted, Error>;
+    }
+
+    /// The disk behind a mount point.
+    #[derive(Clone, Debug, Default, PartialEq, Eq)]
+    pub struct Mounted {
+        number: u64,
+        identity: Option<Identity>,
+    }
+
+    impl Mounted {
+        /// False when the disk mounted there is known and is not `device`.
+        pub(super) fn is(&self, device: &str) -> bool {
+            self.identity.as_ref().is_none_or(|id| id.file_name().is_some_and(|n| n == name(device)))
+        }
+    }
+
+    /// The real disks, as Linux describes them.
+    #[derive(Clone, Copy, Debug)]
+    pub struct Sysfs;
+
+    fn name(device: &str) -> &str {
+        device.rsplit('/').next().unwrap_or(device)
+    }
+
+    fn identity(device: &str) -> Option<Identity> {
+        fs::canonicalize(Path::new(SYSFS).join("class/block").join(name(device))).ok()
+    }
+
+    impl Plugs for Sysfs {
+        fn present() -> Vec<Identity> {
+            fs::read_dir(Path::new(SYSFS).join("class/block"))
+                .into_iter()
+                .flatten()
+                .filter_map(Result::ok)
+                .filter_map(|e| fs::canonicalize(e.path()).ok())
+                .collect()
+        }
+
+        fn thing(device: &str, before: &[Identity]) -> Thing {
+            Thing {
+                place: Place::of_block(Path::new(SYSFS), name(device)),
+                appeared: identity(device).is_some_and(|id| !before.contains(&id)),
+            }
+        }
+
+        #[cfg(target_os = "linux")]
+        fn mounted(root: &Path) -> Result<Mounted, Error> {
+            use std::os::unix::fs::MetadataExt;
+            let number = fs::metadata(root).map_err(|e| io_error("cannot read", root, &e))?.dev();
+            let major = ((number >> 8) & 0xfff) | ((number >> 32) & 0xffff_f000);
+            let minor = (number & 0xff) | ((number >> 12) & 0xffff_ff00);
+            let link = Path::new(SYSFS).join("dev/block").join(format!("{major}:{minor}"));
+            Ok(Mounted { number, identity: fs::canonicalize(link).ok() })
+        }
+
+        #[cfg(not(target_os = "linux"))]
+        fn mounted(root: &Path) -> Result<Mounted, Error> {
+            fs::metadata(root).map(|_| Mounted::default()).map_err(|e| io_error("cannot read", root, &e))
+        }
+    }
+}
+
+use plugs::{Identity, Plugs, Sysfs};
+
+/// When to stop waiting for a disk that is there but whose owner cannot be told.
 #[derive(Debug, Default)]
+pub(crate) struct Hesitation {
+    since: Option<Instant>,
+    last: Option<Error>,
+}
+
+impl Hesitation {
+    /// Turns "not its own" into "not there yet", until nothing more can be expected.
+    pub(crate) fn weigh<T: Default>(&mut self, found: Result<T, Error>) -> Result<T, Error> {
+        let doubt = match &found {
+            Err(Error::NotOwned { doubt, .. }) => *doubt,
+            _ => {
+                *self = Hesitation::default();
+                return found;
+            }
+        };
+        let since = *self.since.get_or_insert_with(Instant::now);
+        let settled = matches!(doubt, Doubt::Unknown | Doubt::Former) && since.elapsed() >= DOUBT_GRACE;
+        if settled || doubt == Doubt::Untried {
+            return found;
+        }
+        self.last = found.err();
+        Ok(T::default())
+    }
+
+    /// Why nothing was used, once the time is over.
+    pub(crate) fn or(self, otherwise: Error) -> Error {
+        self.last.unwrap_or(otherwise)
+    }
+}
+
+/// The pad storage of one console reached through `lsblk` and `udisksctl`: mounted by the desktop
+/// or, failing that, by `udisksctl mount`, and always unmounted by [`Storage::detach`].
+#[derive(Debug)]
 pub struct Udisks {
+    claimant: Claimant,
     device: Option<String>,
     read_only: bool,
-    card: bool,
 }
 
 impl Udisks {
-    pub fn new() -> Self {
-        Udisks::default()
-    }
-
-    /// Mounts the volume read-only when it has to mount it itself.
-    pub fn read_only() -> Self {
-        Udisks { read_only: true, ..Udisks::default() }
-    }
-
-    /// The volume [`Storage::release`] looks for.
-    pub fn for_volume(mut self, volume: VolumeKind) -> Self {
-        self.card = volume == VolumeKind::SdCard;
-        self
+    /// `read_only` mounts the volume read-only when it has to be mounted here.
+    pub fn new(owner: Owner, read_only: bool) -> Self {
+        Udisks { claimant: Claimant::new(owner, VolumeKind::PadStorage), device: None, read_only }
     }
 
     /// `udisksctl` arguments that mount `device`.
-    pub fn mount_args(&self, device: &str) -> Vec<String> {
+    pub fn mount_args(device: &str, read_only: bool) -> Vec<String> {
         let mut args: Vec<String> =
             ["mount", "--no-user-interaction", "-b", device].iter().map(|s| s.to_string()).collect();
-        if self.read_only {
+        if read_only {
             args.extend(["-o".to_string(), "ro".to_string()]);
         }
         args
     }
+
+    fn listed() -> Result<Vec<Gadget>, Error> {
+        find_gadgets(&run("lsblk", &["-J", "-o", "PATH,TYPE,MODEL,VENDOR,FSTYPE,MOUNTPOINT"])?)
+    }
+
+    fn own(&self) -> Result<Vec<Gadget>, Error> {
+        self.claimant.own(Udisks::listed()?, |g| &g.device)
+    }
+
+    fn mounted(&self) -> Result<Vec<String>, Error> {
+        let mounted = Udisks::listed()?.into_iter().filter(|g| g.mountpoint.is_some()).map(|g| g.device);
+        self.claimant.in_use(mounted.collect())
+    }
 }
 
 impl Storage for Udisks {
-    fn attach(&mut self, timeout: Duration, cancelled: &dyn Fn() -> bool) -> Result<PathBuf, Error> {
+    fn attach(&mut self, timeout: Duration, cancelled: &dyn Fn() -> bool) -> Result<Volume, Error> {
         let deadline = Instant::now() + timeout;
         let mut first_seen: Option<Instant> = None;
         let mut mount_tried = false;
+        let mut hesitation = Hesitation::default();
         loop {
             if cancelled() {
                 return Err(Error::Cancelled);
             }
-            if let Some(g) = list_gadget()? {
+            let mut own = hesitation.weigh(self.own())?;
+            if own.len() > 1 {
+                return Err(Error::Ambiguous(own.into_iter().map(|g| g.device).collect()));
+            }
+            if let Some(g) = own.pop() {
                 self.device = Some(g.device.clone());
                 match g.mountpoint {
-                    Some(root) if looks_like_pad_storage(&root) => return Ok(root),
+                    Some(root) if looks_like_pad_storage(&root) => {
+                        return self.claimant.volume(root, &g.device);
+                    }
                     Some(root) => return Err(Error::NotPadStorage(root)),
                     None => {
                         let seen = *first_seen.get_or_insert_with(Instant::now);
                         if !mount_tried && seen.elapsed() >= AUTOMOUNT_GRACE {
                             mount_tried = true;
-                            let args = self.mount_args(&g.device);
+                            let args = Udisks::mount_args(&g.device, self.read_only);
                             let args: Vec<&str> = args.iter().map(String::as_str).collect();
                             run("udisksctl", &args)?;
                         }
@@ -1373,7 +1574,7 @@ impl Storage for Udisks {
                 }
             }
             if Instant::now() >= deadline {
-                return Err(Error::VolumeNotFound);
+                return Err(hesitation.or(Error::VolumeNotFound));
             }
             std::thread::sleep(POLL);
         }
@@ -1381,43 +1582,43 @@ impl Storage for Udisks {
 
     fn detach(&mut self) -> Result<(), Error> {
         let Some(device) = self.device.clone() else { return Ok(()) };
-        let mut last = Ok(());
-        for attempt in 0..UNMOUNT_ATTEMPTS {
-            match list_gadget()? {
-                Some(g) if g.device == device && g.mountpoint.is_some() => {}
-                _ => return Ok(()),
-            }
-            if attempt > 0 {
-                std::thread::sleep(Duration::from_secs(1));
-            }
-            last = run("udisksctl", &["unmount", "--no-user-interaction", "-b", &device]).map(|_| ());
-            if last.is_ok() {
-                return Ok(());
-            }
-        }
-        last
+        unmount(|| Ok(self.mounted()?.into_iter().filter(|d| *d == device).collect()))
     }
 
     fn release(&mut self) -> Result<(), Error> {
-        let mut last = Ok(());
-        for attempt in 0..UNMOUNT_ATTEMPTS {
-            let mounted = if self.card {
-                find_mounted_card(&run("lsblk", &["-J", "-o", "PATH,FSTYPE,LABEL,MOUNTPOINT"])?)?
-            } else {
-                list_gadget()?.filter(|g| g.mountpoint.is_some()).map(|g| g.device).into_iter().collect()
-            };
-            if mounted.is_empty() {
-                return Ok(());
-            }
-            if attempt > 0 {
-                std::thread::sleep(Duration::from_secs(1));
-            }
-            for device in &mounted {
-                last = run("udisksctl", &["unmount", "--no-user-interaction", "-b", device]).map(|_| ());
-            }
-        }
-        last.and(Err(Error::Command("the volume is mounted again each time it is unmounted".into())))
+        unmount(|| self.mounted())
     }
+}
+
+/// What a console still has in use here. A disk of another console, or the absence of the console
+/// itself, leaves nothing to unmount; a disk whose owner is unknown is an error, because the
+/// console must not be told that nothing uses its storage.
+pub(crate) fn in_use<T>(own: Result<Vec<T>, Error>) -> Result<Vec<T>, Error> {
+    match own {
+        Err(Error::NotOwned { doubt: Doubt::OtherConsole | Doubt::Gone, .. }) => Ok(Vec::new()),
+        own => own,
+    }
+}
+
+/// Unmounts what `mounted` lists until it lists nothing.
+pub(crate) fn unmount(mounted: impl Fn() -> Result<Vec<String>, Error>) -> Result<(), Error> {
+    let mut last = Ok(());
+    for attempt in 0..UNMOUNT_ATTEMPTS {
+        let devices = mounted()?;
+        if devices.is_empty() {
+            return Ok(());
+        }
+        if attempt > 0 {
+            std::thread::sleep(Duration::from_secs(1));
+        }
+        for device in &devices {
+            last = run("udisksctl", &["unmount", "--no-user-interaction", "-b", device]).map(|_| ());
+        }
+    }
+    if mounted()?.is_empty() {
+        return Ok(());
+    }
+    last.and(Err(Error::Command("the volume is mounted again each time it is unmounted".into())))
 }
 
 #[cfg(test)]
@@ -1520,25 +1721,63 @@ mod tests {
     }
 
     #[test]
-    fn i8_only_the_mounted_card_of_the_console_is_found() {
-        let json = r#"{"blockdevices":[
-            {"path":"/dev/sda","fstype":null,"label":null,"mountpoint":null,"children":[
-                {"path":"/dev/sda1","fstype":"exfat","label":"RodeCaster","mountpoint":"/run/media/a"},
-                {"path":"/dev/sda2","fstype":"exfat","label":"Holidays","mountpoint":"/run/media/b"}]},
-            {"path":"/dev/sdb1","fstype":"exfat","label":"RodeCaster","mountpoint":null}]}"#;
-        assert_eq!(find_mounted_card(json).expect("parse"), vec!["/dev/sda1".to_string()]);
-        assert!(find_mounted_card("nonsense").is_err());
+    fn the_transfer_mode_names_the_volume() {
         assert_eq!(VolumeKind::of_mode(TRANSFER_SD), Some(VolumeKind::SdCard));
+        assert_eq!(VolumeKind::of_mode(TRANSFER_ON), Some(VolumeKind::PadStorage));
         assert_eq!(VolumeKind::of_mode(3), None);
     }
 
     #[test]
     fn read_only_storage_mounts_read_only() {
         assert_eq!(
-            Udisks::new().mount_args("/dev/sdz1"),
+            Udisks::mount_args("/dev/sdz1", false),
             ["mount", "--no-user-interaction", "-b", "/dev/sdz1"]
         );
-        assert_eq!(Udisks::read_only().mount_args("/dev/sdz1").last().map(String::as_str), Some("ro"));
+        assert_eq!(Udisks::mount_args("/dev/sdz1", true).last().map(String::as_str), Some("ro"));
+    }
+
+    fn doubtful(doubt: Doubt) -> Error {
+        Error::NotOwned { volume: VolumeKind::SdCard, doubt }
+    }
+
+    #[test]
+    fn a_disk_of_another_console_is_waited_out_and_a_doubtful_one_is_refused() {
+        let mut patient = Hesitation::default();
+        patient.since = Some(Instant::now() - DOUBT_GRACE);
+        let other: Result<Vec<u8>, Error> = patient.weigh(Err(doubtful(Doubt::OtherConsole)));
+        assert_eq!(other, Ok(Vec::new()), "ours may still appear");
+        assert_eq!(patient.or(Error::CardNotFound), doubtful(Doubt::OtherConsole));
+        let mut hopeless = Hesitation::default();
+        assert_eq!(hopeless.weigh::<Vec<u8>>(Err(doubtful(Doubt::Unknown))), Ok(Vec::new()));
+        hopeless.since = Some(Instant::now() - DOUBT_GRACE);
+        assert_eq!(hopeless.weigh::<Vec<u8>>(Err(doubtful(Doubt::Unknown))), Err(doubtful(Doubt::Unknown)));
+        assert_eq!(Hesitation::default().or(Error::CardNotFound), Error::CardNotFound);
+    }
+
+    #[test]
+    fn unmounting_never_concerns_the_disk_of_another_console() {
+        assert_eq!(in_use::<String>(Err(doubtful(Doubt::OtherConsole))), Ok(Vec::new()));
+        assert_eq!(in_use::<String>(Err(doubtful(Doubt::Gone))), Ok(Vec::new()));
+        assert!(
+            in_use::<String>(Err(doubtful(Doubt::Unknown))).is_err(),
+            "the console is not told it is free"
+        );
+        assert_eq!(in_use(Ok(vec!["/dev/sdz".into()])), Ok(vec!["/dev/sdz".to_string()]));
+    }
+
+    #[test]
+    fn a_volume_is_checked_each_time_its_root_is_asked() {
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let replaced = Arc::new(AtomicBool::new(false));
+        let seen = replaced.clone();
+        let volume = Volume::new("/run/media/x", move || match seen.load(Ordering::SeqCst) {
+            true => Err(Error::Replaced("/run/media/x".into())),
+            false => Ok(()),
+        });
+        assert_eq!(volume.root(), Ok(Path::new("/run/media/x")));
+        replaced.store(true, Ordering::SeqCst);
+        assert!(matches!(volume.root(), Err(Error::Replaced(_))));
     }
 
     #[test]

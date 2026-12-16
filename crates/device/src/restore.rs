@@ -29,7 +29,7 @@ mod build;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use opencaster_protocol::{Node, Value};
+use openstentor_protocol::{Node, Value};
 
 use self::build::Builder;
 pub use self::classify::{Danger, Denied, Verdict};

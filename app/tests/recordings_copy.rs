@@ -1,16 +1,16 @@
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{self, Receiver};
 use std::sync::Mutex;
+use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
 use jiff::tz::TimeZone;
-use opencaster_app::copies::{self, ID_BASE, Origin, RowState, Session, Status};
-use opencaster_app::local;
-use opencaster_app::transfers::{BatchReport, BatchStatus, BatchUpdate};
-use opencaster_app::worker::{Command, Source, Update, Worker};
-use opencaster_device::recordings;
-use opencaster_device::transfer;
-use opencaster_protocol::Node;
+use openstentor_app::copies::{self, ID_BASE, Origin, RowState, Session, Status};
+use openstentor_app::local;
+use openstentor_app::transfers::{BatchReport, BatchStatus, BatchUpdate};
+use openstentor_app::worker::{Command, Source, Update, Worker};
+use openstentor_device::recordings;
+use openstentor_device::transfer;
+use openstentor_protocol::Node;
 
 struct Demo {
     worker: Worker,
@@ -54,7 +54,7 @@ impl Demo {
         panic!("the console state never matched");
     }
 
-    fn copy(&self, session: &mut Session, request: opencaster_app::transfers::BatchRequest) -> BatchReport {
+    fn copy(&self, session: &mut Session, request: openstentor_app::transfers::BatchRequest) -> BatchReport {
         self.worker.sender().send(Command::Batch(request)).expect("send");
         let deadline = Instant::now() + Duration::from_secs(30);
         while Instant::now() < deadline {

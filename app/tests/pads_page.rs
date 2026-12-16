@@ -3,12 +3,12 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
-use opencaster_app::backend::Backend;
-use opencaster_app::pages::{Editor, pads as page};
-use opencaster_app::{AppWindow, PadConfirm, PadsPage};
-use opencaster_device::SimulatedConsole;
-use opencaster_device::pads::Envelope;
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_app::backend::Backend;
+use openstentor_app::pages::{Editor, pads as page};
+use openstentor_app::{AppWindow, PadConfirm, PadsPage};
+use openstentor_device::SimulatedConsole;
+use openstentor_device::pads::{self, Envelope, PadType};
+use openstentor_protocol::{Change, Node, Value};
 use slint::{ComponentHandle, Model};
 
 type Console = Rc<RefCell<Backend<SimulatedConsole>>>;
@@ -79,7 +79,7 @@ fn refresh(ui: &AppWindow, backend: &Console) {
 }
 
 fn element(ui: &AppWindow, label: &str) -> ElementHandle {
-    ElementHandle::find_by_accessible_label(ui, label)
+    ElementHandle::find_by_accessible_label(&**ui, label)
         .find(|e| {
             matches!(
                 e.accessible_role(),
@@ -167,6 +167,7 @@ fn a_sound_pad_is_played_and_edited() {
     );
     assert_eq!(ui.global::<PadsPage>().get_selected_slot(), 0);
     let pad = [2, 0];
+    click(&ui, "Pad colour");
     click(&ui, "Amber");
     click(&ui, "Toggle");
     click(&ui, "Loop");
@@ -275,6 +276,20 @@ fn untyped_pads_are_replaced_and_typed_pads_kept() {
     assert!(page::create_writes(&t, 0, 1).is_empty());
     assert!(page::create_writes(&t, 6, 0).is_empty());
     assert!(page::create_writes(&t, 64, 1).is_empty());
+}
+
+#[test]
+fn a_pad_that_changes_type_keeps_its_name_and_its_colour() {
+    let t = tree();
+    for (index, kind) in [(0, PadType::Effect), (9, PadType::Trigger)] {
+        let before = pads::find_pad(&t, index).expect("pad");
+        let mut after = Some(t.clone());
+        for change in page::change_type_writes(&t, index, kind.raw()) {
+            openstentor_protocol::apply(&mut after, &change);
+        }
+        let pad = pads::find_pad(&after.expect("tree"), index).expect("pad");
+        assert_eq!((pad.kind, pad.name, pad.colour), (kind, before.name, before.colour));
+    }
 }
 
 #[test]

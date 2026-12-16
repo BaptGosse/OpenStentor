@@ -1,0 +1,252 @@
+import { Hardware, Theme, Icon, Glyph, Icons, Disc, FocusRing } from "../../components.slint";
+import { RecordingsPage } from "state.slint";
+import { RingBars } from "ring_bars.slint";
+
+/// What a record key or a copy looks like: sixty bars for the seconds or the progress, the ring
+/// with the colour of the state, and the time inside. `u` is one unit of a drawing 520 wide.
+export component DialFace inherits Rectangle {
+    in property <length> u: 0.93px;
+    in property <color> lamp: #c8291e;
+    /// The grey ring of a copy, in place of the lit one.
+    in property <bool> plain;
+    in property <color> lit: Hardware.rec;
+    in property <color> ink: Hardware.print-soft;
+    in property <string> big;
+    in property <string> sub;
+    in property <length> big-size: root.big.character-count > 5 ? 86 * root.u : 110 * root.u;
+    in property <Glyph> glyph;
+    /// How many of the sixty bars are lit, clockwise from the top.
+    in property <int> lit-count;
+    width: 520 * root.u;
+    height: 520 * root.u;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 520;
+        viewbox-height: 520;
+        stroke: Hardware.dial-unlit;
+        stroke-width: 8.6 * root.u;
+        stroke-line-cap: round;
+        commands: RingBars.unlit;
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 520;
+        viewbox-height: 520;
+        stroke: Hardware.dial-zone;
+        stroke-width: 8.6 * root.u;
+        stroke-line-cap: round;
+        commands: RingBars.long;
+    }
+
+    if root.lit-count > 0: Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 520;
+        viewbox-height: 520;
+        stroke: root.lit;
+        stroke-width: 8.6 * root.u;
+        stroke-line-cap: round;
+        commands: RingBars.lit[min(60, root.lit-count)];
+    }
+
+    Disc {
+        cx: 260 * root.u;
+        cy: 260 * root.u;
+        radius: 198 * root.u;
+        background: @linear-gradient(180deg, #050505 0%, #0d0d0d 60%, #3c3c3c 100%);
+    }
+
+    if root.plain: Disc {
+        cx: 260 * root.u;
+        cy: 260 * root.u;
+        radius: 191 * root.u;
+        background: @linear-gradient(120deg, #242424 0%, #3c3c3c 100%);
+    }
+
+    if !root.plain: Disc {
+        cx: 260 * root.u;
+        cy: 260 * root.u;
+        radius: 191 * root.u;
+        background: @radial-gradient(circle, root.lamp.brighter(0.16) 0%, root.lamp.brighter(0.12) 82%, root.lamp 92%, root.lamp.darker(0.2) 100%);
+    }
+
+    Disc {
+        cx: 260 * root.u;
+        cy: 260 * root.u;
+        radius: 156 * root.u;
+        background: #070707;
+    }
+
+    Text {
+        x: 104 * root.u;
+        y: 250 * root.u - self.height / 2;
+        width: 312 * root.u;
+        height: 140 * root.u;
+        text: root.big;
+        color: root.ink;
+        font-size: root.big-size;
+        font-weight: Theme.heavy;
+        letter-spacing: -0.035 * root.big-size;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        accessible-role: text;
+        accessible-label: @tr("Elapsed time");
+        accessible-value: self.text;
+    }
+
+    if root.sub != "": Text {
+        x: 104 * root.u;
+        y: 326 * root.u - self.height / 2;
+        width: 312 * root.u;
+        height: 40 * root.u;
+        text: root.sub;
+        color: Theme.legend-soft;
+        font-size: max(Theme.text-small, 20 * root.u);
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    if root.glyph.line != "" || root.glyph.solid != "": Icon {
+        x: 238 * root.u;
+        y: 320 * root.u;
+        glyph: root.glyph;
+        size: 44 * root.u;
+        weight: 2;
+        tint: Hardware.print;
+    }
+}
+
+/// The record key of the console on the Recordings page: pressed and released like the real one, so
+/// that a long press stops. The time of the recording is inside it.
+export component RecordDial inherits Rectangle {
+    in property <length> u: 0.93px;
+    property <bool> recording: RecordingsPage.recording;
+    property <bool> paused: RecordingsPage.paused;
+    property <bool> usable: RecordingsPage.can-record;
+    property <color> lamp: !root.usable ? #2d2d2d : root.paused ? Hardware.rec-paused : root.recording ? Hardware.rec : #c8291e;
+    property <bool> down: (touch.pressed && touch.inside) || scope.held;
+    /// The key is set so that a short press ends the recording instead of pausing it.
+    property <bool> short-stops: RecordingsPage.key-mode == 1 && root.recording && !root.paused;
+    width: 520 * root.u;
+    height: 520 * root.u;
+    accessible-role: button;
+    accessible-label: root.paused ? @tr("Resume recording") : root.short-stops ? @tr("Stop recording") : root.recording ? @tr("Pause recording") : @tr("Start recording");
+    accessible-description: RecordingsPage.state-text;
+    accessible-enabled: root.usable;
+    accessible-checkable: true;
+    accessible-checked: root.recording;
+    accessible-action-default => {
+        if root.usable && root.short-stops {
+            RecordingsPage.stop-pressed();
+        } else if root.usable {
+            RecordingsPage.record-pressed();
+        }
+    }
+    opacity: root.down ? 0.9 : 1;
+    DialFace {
+        u: root.u;
+        lamp: root.lamp;
+        lit: root.lamp;
+        ink: root.recording ? Hardware.print : Hardware.print-soft;
+        big: RecordingsPage.elapsed;
+        glyph: root.short-stops ? Icons.stop : root.recording && !root.paused ? Icons.pause : root.usable ? Icons.record : Icons.none;
+        lit-count: root.recording ? mod(RecordingsPage.elapsed-seconds, 60) : 0;
+    }
+
+    scope := FocusScope {
+        property <bool> held;
+        enabled: root.usable;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == Key.Return {
+                if !self.held {
+                    self.held = true;
+                    RecordingsPage.record-held(true);
+                }
+                return accept;
+            }
+            reject
+        }
+        key-released(event) => {
+            if self.held {
+                self.held = false;
+                RecordingsPage.record-held(false);
+                return accept;
+            }
+            reject
+        }
+        focus-lost => {
+            if self.held {
+                self.held = false;
+                RecordingsPage.record-held(false);
+            }
+        }
+    }
+
+    touch := TouchArea {
+        property <bool> inside;
+        property <bool> sent;
+        x: 62 * root.u;
+        y: 62 * root.u;
+        width: 396 * root.u;
+        height: 396 * root.u;
+        enabled: root.usable;
+        mouse-cursor: root.usable ? pointer : default;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down {
+                self.inside = sqrt(pow((self.mouse-x - self.width / 2) / 1px, 2) + pow((self.mouse-y - self.height / 2) / 1px, 2)) <= self.width / 2 / 1px;
+            }
+        }
+        changed pressed => {
+            if self.pressed && self.inside {
+                self.sent = true;
+                RecordingsPage.record-held(true);
+            } else if !self.pressed && self.sent {
+                self.sent = false;
+                RecordingsPage.record-held(false);
+            }
+        }
+    }
+
+    Rectangle {
+        x: 62 * root.u;
+        y: 62 * root.u;
+        width: 396 * root.u;
+        height: 396 * root.u;
+        if scope.has-focus: FocusRing {
+            radius: 198 * root.u;
+        }
+    }
+}
+
+/// The ring of a copy: the same bars, white while the copy runs, and the progress inside.
+export component CopyRing inherits Rectangle {
+    in property <length> u: 0.93px;
+    in property <string> big;
+    in property <string> sub;
+    in property <Glyph> glyph;
+    in property <int> lit-count;
+    in property <color> lit: Hardware.print;
+    in property <float> value;
+    in property <string> label;
+    width: 520 * root.u;
+    height: 520 * root.u;
+    accessible-role: progress-indicator;
+    accessible-label: root.label;
+    accessible-value: round(root.value * 100) + "%";
+    DialFace {
+        u: root.u;
+        plain: true;
+        lit: root.lit;
+        ink: Hardware.print;
+        big: root.big;
+        big-size: root.big.character-count > 5 ? 86 * root.u : 104 * root.u;
+        sub: root.sub;
+        glyph: root.glyph;
+        lit-count: root.lit-count;
+    }
+}

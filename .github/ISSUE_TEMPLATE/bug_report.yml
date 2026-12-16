@@ -1,0 +1,79 @@
+name: Bug report
+description: Something does not work, or works wrongly.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. This page is public.
+
+        **Never attach a show, a backup or an export of the console.** They can hold your Wi-Fi password and
+        account credentials. Do not paste a serial number or a network name either. If you are not sure that a
+        file is clean, describe it instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you saw. A screenshot of the window is welcome if it shows no private name.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      placeholder: |
+        1. Open the Pads page
+        2. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: model
+    attributes:
+      label: Console model
+      options:
+        - RØDECaster Pro II
+        - RØDECaster Duo
+        - No console, the demo (--demo)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Console firmware
+      description: In the settings of the console, under Device information.
+      placeholder: "1.7.7"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Name, version and processor, and how OpenStentor was installed (package, AppImage, Flatpak, source).
+      placeholder: "Fedora 44, x86-64, rpm from the repository"
+    validations:
+      required: true
+  - type: input
+    id: usb
+    attributes:
+      label: USB mode
+      description: The id shown by `lsusb -d 19f7:` on Linux (for example 19f7:0094), or what the console says in its USB settings. Say which port the cable is in.
+      placeholder: "19f7:0094, multitrack on, USB 1"
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics report
+      description: |
+        In OpenStentor open Settings, Diagnostics, read the report, then press "Copy diagnostics" and paste it here.
+        `openstentor info` also tells whether the freeze protection is active. The report holds no password, name
+        or serial number: read it anyway before you send it.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Did it work before? Did the console freeze? Is it in the simple or the advanced mode?

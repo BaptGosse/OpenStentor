@@ -1,7 +1,7 @@
 # Feature parity with the official RØDECaster tools
 
 This page lists what the RØDECaster Pro II (and its smaller sibling, the RØDECaster Duo) can do, through its own
-touchscreen and through RØDE's desktop software, and how much of it OpenCaster covers today. It is written from
+touchscreen and through RØDE's desktop software, and how much of it OpenStentor covers today. It is written from
 RØDE's public user guides, help articles and firmware release notes (sources and numeric details in
 [reference-values.md](reference-values.md)). It does not reproduce RØDE's text.
 
@@ -10,7 +10,7 @@ Reading the columns:
 - **Where officially**: `console` (touchscreen and buttons only), `app` (the official desktop application only), `both`.
 - **Since FW**: first firmware that offers the feature, when RØDE documents it; `1.0.0` means "from launch";
   a dash means the sources do not say.
-- **OpenCaster today**: `yes`, `partial` or `no`, judged from the repository (README, ROADMAP, page code and the
+- **OpenStentor today**: `yes`, `partial` or `no`, judged from the repository (README, ROADMAP, page code and the
   device crate). Items marked `(sim)` are implemented and tested against the built-in simulator but not yet confirmed
   on real hardware. Treat this column as a snapshot: the code is changing fast.
 - Items that only the official tool can do by nature are marked **out of scope** with a pointer to the official tool.
@@ -20,7 +20,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 
 ## 1. Inputs and microphones
 
-| Feature | Where officially | Since FW | OpenCaster today | Notes |
+| Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Four XLR/TRS combo inputs (mic, line, instrument) | both | 1.0.0 | partial | Input list and per-input state are read; see rows below for what can be written. |
 | Microphone gain in dB (+ and - steps) | both | 1.0.0 | yes (sim) | Preamp range is 0 to 76 dB. |
@@ -45,7 +45,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 
 ## 2. Channel processing
 
-| Feature | Where officially | Since FW | OpenCaster today | Notes |
+| Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Processing on/off per channel (any channel except SMART pads) | both | 1.0.0 | yes (sim) | Fixed in 1.3.3: processing stayed on after reboot when it had been turned off. |
 | Simple editor (Depth, Sparkle, Punch) | both | 1.0.0 | yes (sim) | Displayed scale is assumed, to confirm on hardware. |
@@ -66,7 +66,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 
 ## 3. Faders and mixes
 
-| Feature | Where officially | Since FW | OpenCaster today | Notes |
+| Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Six physical faders and three virtual faders (Pro II); four plus three (Duo, see reference values for a contradiction) | both | 1.0.0 | yes | Live positions, colours and mutes are displayed. |
 | Assign any input to any fader; drag-and-drop layout | both | 1.0.0 | partial | Source assignment written; layout editing UI not complete. |
@@ -86,7 +86,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 
 ## 4. Outputs and monitoring
 
-| Feature | Where officially | Since FW | OpenCaster today | Notes |
+| Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Four headphone outputs (Pro II), two (Duo), independent hardware level knobs | console | 1.0.0 | partial | Levels read. |
 | Headphone type: high or low sensitivity | both | 1.0.0 | no | Optimises gain staging. |
@@ -104,7 +104,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 
 ## 5. SMART pads (all types)
 
-| Feature | Where officially | Since FW | OpenCaster today | Notes |
+| Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | 8 pads per bank, 8 banks (64 actions) on Pro II; 6 pads, 48 actions on Duo | both | 1.0.0 | yes | Bank switching and pad list. |
 | Pad names, colours | both | 1.0.0 | yes (sim) | |
@@ -131,15 +131,15 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Mixer pad: Back Channel (choose participating sources) | both | 1.0.0 | partial | Back-channel data is parsed. |
 | Mixer pad: Ducking | both | 1.0.0 | partial | |
 | Trigger pad: MIDI message (CC or Note, number, channel, value, on / off / both) | both | 1.0.0 | yes (sim) | MIDI mapping starts at channel 1 since 1.0.8. |
-| Trigger pad: keyboard shortcut | none | - | no | OpenCaster plan (E4, E8). Not an official feature. |
+| Trigger pad: keyboard shortcut | none | - | no | OpenStentor plan (E4, E8). Not an official feature. |
 | Quick Dial pad (CallMe, with call-state indication since 1.7.0) | both | 1.6.5 | partial | SIP settings parsed. |
 | Video pad (Input 1-4, Scene A-E, Media A-E, Overlay A-E, Auto, Cut, FTB) in Sync mode | console | 1.7.3 | no | |
 | Pad playback progress shown on screen | console | - | no | |
-| Copy, move, import and export a whole bank | none | - | no | OpenCaster plan (E4). |
+| Copy, move, import and export a whole bank | none | - | no | OpenStentor plan (E4). |
 
 ## 6. Recording and storage
 
-| Feature | Where officially | Since FW | OpenCaster today | Notes |
+| Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Record to microSD (SDHC/SDXC) and to a USB-C drive, simultaneously | console | 1.0.0 | partial | Volumes, free space and destination are read. |
 | Format / erase a card or drive | console, app | 1.0.0 | no | Left out on purpose until each write is understood. |
@@ -160,28 +160,28 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 
 ## 7. Shows (configuration snapshots)
 
-| Feature | Where officially | Since FW | OpenCaster today | Notes |
+| Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
-| Export the full configuration as a show to microSD or USB drive | console | 1.0.0 | yes | OpenCaster saves to the computer instead, redacting credentials. |
+| Export the full configuration as a show to microSD or USB drive | console | 1.0.0 | yes | OpenStentor saves to the computer instead, redacting credentials. |
 | Import a show | console | 1.0.0 | partial | Restore logic exists; see ROADMAP E5. |
 | New show with the setup wizard; keeps mute and solo (1.0.2) | console | 1.0.0 | no | |
 | Setup wizard (language, time, firmware, headphones, mixer layout) | console | 1.0.0 | no | |
 | Compatibility with shows exported from older firmware | console | 1.0.7, 1.6.4 | n/a | Must be handled when restoring old shows. |
-| Compare, rename, duplicate shows | none | - | no | OpenCaster plan. |
+| Compare, rename, duplicate shows | none | - | no | OpenStentor plan. |
 
 ## 8. Soundboard and file transfer
 
-| Feature | Where officially | Since FW | OpenCaster today | Notes |
+| Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Transfer mode (console exposes storage; audio paused) | app | 1.0.1 | yes | Always taken out of transfer mode after use. |
 | Drag-and-drop sound files to pads | app | 1.0.0 | yes | File dialog (zenity or kdialog) or path field. |
-| Only WAV and MP3 accepted; corrupt files are removed | both | 1.0.1 | yes | OpenCaster converts to the console's native WAV format. |
+| Only WAV and MP3 accepted; corrupt files are removed | both | 1.0.1 | yes | OpenStentor converts to the console's native WAV format. |
 | 4 GB internal storage for pad sounds | both | 1.0.0 | partial | |
-| Soundboard on the PC triggered by pads | none | - | no | OpenCaster plan (E8). |
+| Soundboard on the PC triggered by pads | none | - | no | OpenStentor plan (E8). |
 
 ## 9. Bluetooth, network and calls
 
-| Feature | Where officially | Since FW | OpenCaster today | Notes |
+| Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Bluetooth pairing (Settings, System, Bluetooth) with wide-band speech; one device at a time | console | 1.0.0 | partial | Status read. |
 | Bluetooth headset output device support, auto-mute, ambient noise handling | console | 1.0.2 / 1.0.4 / 1.0.6 | no | |
@@ -199,7 +199,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 
 ## 10. MIDI
 
-| Feature | Where officially | Since FW | OpenCaster today | Notes |
+| Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | USB MIDI device ("RØDECaster Pro MIDI" on USB 1) enable in system settings | both | 1.0.0 | no | |
 | Default pad messages: CC on channel 1, numbered by position | console | 1.0.0 | partial | Trigger pads are editable. |
@@ -209,7 +209,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 
 ## 11. RØDECaster Sync and Video
 
-| Feature | Where officially | Since FW | OpenCaster today | Notes |
+| Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Sync mode: one USB-C cable to a RØDECaster Video CORE; shared nine-channel mixer | console | 1.7.3 | no | Settings, Operation Mode. |
 | Extended compatibility with RØDECaster Video and Video S (needs their 1.4 firmware) | console | 1.7.6 | no | |
@@ -220,7 +220,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 
 ## 12. Streamer X
 
-| Feature | Where officially | Since FW | OpenCaster today | Notes |
+| Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Stream mix and monitor mix faders per channel | app | - | partial | Presets and mix are read from the tree. |
 | Profiles: Streaming, Presentation, Video Call, Gaming, Custom (saved in the app) | app | app 2.0.62 | partial | |
@@ -230,7 +230,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 
 ## 13. Headphones and monitoring screen (console only)
 
-| Feature | Where officially | Since FW | OpenCaster today | Notes |
+| Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Home-screen show icon, recordings access, storage icon | console | 1.0.0 | n/a | |
 | LED ring feedback on Duo headphone volume | console | 1.3.3 | n/a | |
@@ -239,16 +239,16 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 
 ## 14. System settings
 
-| Feature | Where officially | Since FW | OpenCaster today | Notes |
+| Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Screen brightness | both | 1.4.4 persistent | yes (sim) | |
 | Button LED brightness | both | - | yes (sim) | |
-| Dim timer | console | - | yes (sim) | Values written are those OpenCaster observed, see reference values. |
+| Dim timer | console | - | yes (sim) | Values written are those OpenStentor observed, see reference values. |
 | Theme | console | - | yes (sim) | |
 | Metering style (Default or Broadcast) | both | 1.0.0 | no | |
 | REC button behaviour | console | 1.0.0 | no | |
 | Device information (serial, firmware, storage) | both | 1.0.0 | partial | |
-| Factory reset ("Erase and Reset Device") | both | 1.0.0 | no | App version reinstalls firmware (also used to leave beta). Out of scope for OpenCaster: write-heavy and destructive. |
+| Factory reset ("Erase and Reset Device") | both | 1.0.0 | no | App version reinstalls firmware (also used to leave beta). Out of scope for OpenStentor: write-heavy and destructive. |
 | Power: 30 W USB-C PD (15 V, 2 A); low-power warning | console | 1.0.0 | n/a | |
 | Power button double-press shutdown | console | 1.0.6 | n/a | |
 | Audio sample rate, buffer, latency, USB channel counts | none | - | yes | Read-only diagnostics. |
@@ -256,24 +256,24 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 
 ## 15. Firmware
 
-| Feature | Where officially | Since FW | OpenCaster today | Notes |
+| Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Firmware update from the console (Wi-Fi or Ethernet) | console | 1.0.0 | out of scope: use the console or the official RØDECaster App | |
 | Firmware update through the desktop app over USB | app | 1.0.0 | out of scope: link to the official tool | |
 | Beta channel (tap the info box in Device Information about a dozen times) | console | - | out of scope | |
 | Revert to stable via factory reset in the app | app | - | out of scope | |
-| Check of the installed version against the latest release, with a link | none | - | partial | OpenCaster shows firmware status and opens the updater URL. |
+| Check of the installed version against the latest release, with a link | none | - | partial | OpenStentor shows firmware status and opens the updater URL. |
 | Optional firmware updates can be disabled (RØDE Central) | app | app 2.0.110 | out of scope | |
 
 ## 16. Shortcuts and automation
 
-| Feature | Where officially | Since FW | OpenCaster today | Notes |
+| Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Stream Deck control through MIDI | none (help article) | - | no | |
-| Keyboard shortcuts and scripts triggered by pads | none | - | no | OpenCaster plan (E8). |
+| Keyboard shortcuts and scripts triggered by pads | none | - | no | OpenStentor plan (E8). |
 | Command line: `save-show`, `info` | none | - | yes | Not an official feature. |
-| System tray, start at login, disconnect notifications | none | - | no | OpenCaster plan (E8). |
-| macOS and Windows | app | - | no | OpenCaster plan (E10). |
+| System tray, start at login, disconnect notifications | none | - | no | OpenStentor plan (E8). |
+| macOS and Windows | app | - | no | OpenStentor plan (E10). |
 
 ## Not reproduced on purpose
 

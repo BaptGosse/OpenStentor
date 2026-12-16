@@ -1,62 +1,180 @@
-import { Theme, Ui, Button, ButtonKind, IconButton, Icon, Icons, Touchable, TextField, TextArea, SearchField, Page, PageHeader, ScrollArea, Section, Field, Fact, Label, Legend, Note, Heading, Well, EmptyState, Banner, ToastKind } from "../../components.slint";
+import { Hardware, Theme, Ui, Button, ButtonKind, Icon, Icons, Touchable, TextField, TextArea, SearchField, ScrollArea, Fact, Label, Legend, EmptyState, Banner, Dialog, ToastKind } from "../../components.slint";
 import { ShowsPage, ShowRestore, ShowEntry, ShowKind } from "state.slint";
-import { ShowStamp, ShowPicture } from "picture.slint";
+import { ShowConsole } from "console.slint";
 
+/// A show of the shelf: the picture of its console, its name and when it was saved. The open one
+/// is ringed in printed white.
 component ShowRow inherits Touchable {
     in property <ShowEntry> entry;
     in property <bool> selected;
+    property <length> picture: Ui.compact ? 96px : 144px;
     label: root.entry.name;
     accessible-role: list-item;
     accessible-item-selected: root.selected;
     accessible-description: root.entry.date;
-    height: 60px;
-    border-radius: Theme.radius;
-    background: root.selected ? Theme.key : root.pressed ? Theme.key-pressed : root.hovered ? Theme.sheet : Theme.sheet.with-alpha(0);
+    height: root.picture * 1443 / 1626 + 20px;
+    border-radius: 8px;
+    background: !root.selected && root.pressed ? Theme.key-pressed.with-alpha(0.5) : !root.selected && root.hovered ? Theme.key.with-alpha(0.35) : transparent;
     HorizontalLayout {
-        padding-left: Theme.s2;
+        padding-left: Theme.s3;
         padding-right: Theme.s3;
-        spacing: Theme.s3;
+        spacing: Theme.s4;
         VerticalLayout {
             alignment: center;
-            ShowStamp {
+            ShowConsole {
+                u: root.picture / 1626;
                 strips: root.entry.strips;
                 pads: root.entry.pads;
+                label: @tr("Console of {}", root.entry.name);
             }
         }
 
         VerticalLayout {
             alignment: center;
-            spacing: 2px;
+            spacing: 4px;
             horizontal-stretch: 1;
             Text {
                 text: root.entry.name;
                 color: Theme.legend;
-                font-size: Theme.text-body;
-                font-weight: root.entry.kind == ShowKind.show ? Theme.bold : Theme.regular;
-                overflow: elide;
+                font-size: Ui.compact ? Theme.text-body : 19px;
+                font-weight: Theme.heavy;
+                wrap: word-wrap;
             }
 
             Text {
-                text: root.entry.tags != "" ? root.entry.date + ", " + root.entry.tags : root.entry.date;
+                text: root.entry.date;
                 color: Theme.legend-soft;
                 font-size: Theme.text-small;
-                overflow: elide;
+                wrap: word-wrap;
+            }
+
+            if root.entry.tags != "": Text {
+                text: root.entry.tags;
+                color: Theme.legend-soft;
+                font-size: Theme.text-small;
+                wrap: word-wrap;
+            }
+            if !root.entry.redacted && root.entry.kind == ShowKind.show: HorizontalLayout {
+                spacing: 4px;
+                alignment: start;
+                Icon {
+                    glyph: Icons.lock;
+                    size: 15px;
+                    tint: Theme.orange;
+                }
+
+                Text {
+                    text: @tr("Passwords");
+                    color: Theme.orange;
+                    font-size: Theme.text-small;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+
+    if root.selected: Rectangle {
+        border-radius: 8px;
+        border-width: 2.2px;
+        border-color: Hardware.print;
+    }
+}
+
+/// The show on the console now, and the key that saves it.
+component SaveKey inherits Button {
+    callback saved();
+    text: @tr("Save show");
+    enabled: Ui.live && !ShowRestore.pending;
+    tip: Ui.live ? @tr("Copies every setting of the console to a file on this computer.") : @tr("Connect the console first");
+    clicked => {
+        root.saved();
+        ShowsPage.save();
+    }
+}
+
+component Now inherits VerticalLayout {
+    in-out property <bool> editing;
+    spacing: Theme.s3;
+    HorizontalLayout {
+        spacing: Theme.s3;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: 2px;
+            Text {
+                text: root.editing ? @tr("Save as") : @tr("On the console now");
+                color: Theme.legend-soft;
+                font-size: Theme.text-small;
+            }
+
+            if !root.editing: HorizontalLayout {
+                spacing: Theme.s2;
+                Text {
+                    text: !Ui.live ? @tr("No console") : ShowsPage.console-show != "" ? ShowsPage.console-show : ShowsPage.new-name;
+                    color: Theme.legend;
+                    font-size: Theme.text-section-compact;
+                    font-weight: Theme.heavy;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    horizontal-stretch: 0;
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    Touchable {
+                        label: @tr("Change the name of the next show");
+                        tip: self.label;
+                        width: 36px;
+                        height: 36px;
+                        enabled: Ui.live && !ShowRestore.pending;
+                        clicked => {
+                            root.editing = true;
+                        }
+                        Icon {
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                            glyph: Icons.edit;
+                            size: 17px;
+                            tint: parent.enabled ? Theme.legend-soft : Theme.legend-off;
+                        }
+                    }
+                }
+                Rectangle { }
+            }
+            if root.editing: TextField {
+                label: @tr("Name of the new show");
+                placeholder: @tr("Name of the new show");
+                text <=> ShowsPage.new-name;
+                edited(text) => {
+                    ShowsPage.name-edited(text);
+                }
+                accepted => {
+                    root.editing = false;
+                    ShowsPage.save();
+                }
             }
         }
 
-        if !root.entry.redacted && root.entry.kind == ShowKind.show: VerticalLayout {
+        if !Ui.compact: VerticalLayout {
             alignment: center;
-            Icon {
-                glyph: Icons.lock;
-                size: 14px;
-                tint: Theme.orange;
+            SaveKey {
+                saved => { root.editing = false; }
             }
+        }
+    }
+    if Ui.compact: HorizontalLayout {
+        alignment: start;
+        SaveKey {
+            saved => { root.editing = false; }
         }
     }
 }
 
-component Library inherits VerticalLayout {
-    spacing: Theme.s2;
+/// Every saved show, then the automatic backups folded, then what the console itself lists.
+component Shelf inherits VerticalLayout {
+    spacing: Theme.s3;
+    Now { }
+
     if ShowsPage.total > 5: SearchField {
         placeholder: @tr("Search shows");
         edited(text) => {
@@ -64,13 +182,20 @@ component Library inherits VerticalLayout {
         }
     }
     ScrollArea {
-        space-right: Theme.s3;
-        spacing: 2px;
-        if ShowsPage.total == 0: Note {
+        space-right: 14px;
+        space-below: 0px;
+        spacing: 6px;
+        if ShowsPage.total == 0: Text {
             text: @tr("Your shows will be listed here.");
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
         }
-        if ShowsPage.total > 0 && ShowsPage.shows.length == 0: Note {
+        if ShowsPage.total > 0 && ShowsPage.shows.length == 0: Text {
             text: @tr("No show matches. The search looks at names, tags and notes.");
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
         }
         for entry in ShowsPage.shows: ShowRow {
             entry: entry;
@@ -79,39 +204,41 @@ component Library inherits VerticalLayout {
                 ShowsPage.select(entry.path);
             }
         }
-        if ShowsPage.backups.length > 0: VerticalLayout {
-            padding-top: Theme.s3;
-            Touchable {
-                height: Theme.control;
-                label: @tr("Automatic backups");
-                accessible-expandable: true;
-                accessible-expanded: ShowsPage.backups-open;
-                clicked => {
-                    ShowsPage.backups-open = !ShowsPage.backups-open;
+        if ShowsPage.backups.length > 0: Touchable {
+            height: Theme.control;
+            label: @tr("Automatic backups");
+            accessible-expandable: true;
+            accessible-expanded: ShowsPage.backups-open;
+            clicked => {
+                ShowsPage.backups-open = !ShowsPage.backups-open;
+            }
+            HorizontalLayout {
+                padding-left: Theme.s3;
+                padding-right: Theme.s3;
+                spacing: Theme.s3;
+                VerticalLayout {
+                    alignment: center;
+                    Icon {
+                        glyph: ShowsPage.backups-open ? Icons.down : Icons.right;
+                        size: 18px;
+                        tint: Theme.legend;
+                    }
                 }
-                HorizontalLayout {
-                    padding-left: Theme.s2;
-                    padding-right: Theme.s3;
-                    spacing: Theme.s2;
-                    VerticalLayout {
-                        alignment: center;
-                        Icon {
-                            glyph: ShowsPage.backups-open ? Icons.down : Icons.right;
-                            size: 14px;
-                            tint: Theme.legend-soft;
-                        }
-                    }
 
-                    Label {
-                        horizontal-stretch: 1;
-                        text: @tr("Automatic backups");
-                        color: Theme.legend-soft;
-                    }
+                Text {
+                    text: @tr("Automatic backups");
+                    color: Theme.legend;
+                    font-size: Theme.text-body;
+                    font-weight: Theme.bold;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
 
-                    Label {
-                        text: ShowsPage.backups.length;
-                        color: Theme.legend-soft;
-                    }
+                Text {
+                    text: ShowsPage.backups.length;
+                    color: Theme.legend-soft;
+                    font-size: Theme.text-body;
+                    vertical-alignment: center;
                 }
             }
         }
@@ -122,10 +249,10 @@ component Library inherits VerticalLayout {
                 ShowsPage.select(entry.path);
             }
         }
-        if Ui.live && ShowsPage.console-show != "": VerticalLayout {
+        if Ui.advanced && Ui.live && ShowsPage.console-show != "": VerticalLayout {
             padding-top: Theme.s4;
-            padding-left: Theme.s2;
-            spacing: Theme.s1;
+            padding-left: Theme.s3;
+            spacing: 2px;
             Label {
                 text: @tr("On the console");
                 color: Theme.legend-soft;
@@ -149,303 +276,366 @@ component Library inherits VerticalLayout {
             }
         }
     }
-}
 
-component Detail inherits ScrollArea {
-    property <ShowEntry> entry: ShowsPage.selected;
-    property <bool> backup: root.entry.kind != ShowKind.show;
-    property <string> offline: @tr("Connect the console first");
-    spacing: Theme.s4;
-    ShowPicture {
-        strips: root.entry.strips;
-        pads: root.entry.pads;
-        label: @tr("Channels and first bank of pads of {}", root.entry.name);
-    }
-
-    if ShowsPage.comparing == "": HorizontalLayout {
-        alignment: start;
-        spacing: Theme.s2;
-        Button {
-            text: @tr("Restore…");
-            kind: ButtonKind.main;
-            enabled: Ui.live && !ShowRestore.pending;
-            tip: Ui.live ? @tr("Shows what would change. Nothing is written before you confirm.") : root.offline;
-            clicked => {
-                ShowRestore.compare(root.entry.path, true);
-            }
-        }
-
-        Button {
-            text: @tr("What changed since");
-            enabled: Ui.live && !ShowRestore.pending;
-            tip: Ui.live ? "" : root.offline;
-            clicked => {
-                ShowRestore.compare(root.entry.path, false);
-            }
-        }
-
-        Button {
-            text: @tr("Compare with…");
-            kind: ButtonKind.quiet;
-            enabled: ShowsPage.total + ShowsPage.backups.length > 1;
-            tip: self.enabled ? @tr("Compares this show with another one of the list") : @tr("There is no other show to compare it with");
-            clicked => {
-                ShowsPage.compare-with-another();
-            }
-        }
-    }
-    if !root.backup: VerticalLayout {
-        spacing: Theme.s2;
-        Field {
-            label: @tr("Name");
-            label-width: 96px;
-            name := TextField {
-                property <string> saved: root.entry.name;
-                label: @tr("Name of the show");
-                text: root.entry.name;
-                changed saved => {
-                    self.text = self.saved;
-                }
-                accepted(text) => {
-                    ShowsPage.rename(text);
-                }
-                changed focused => {
-                    if !self.focused && self.text != self.saved {
-                        ShowsPage.rename(self.text);
-                    }
-                }
-            }
-        }
-
-        Field {
-            label: @tr("Notes");
-            label-width: 96px;
-            TextArea {
-                property <string> saved: root.entry.notes;
-                label: @tr("Notes about the show");
-                placeholder: @tr("Who, where, what to remember");
-                text: root.entry.notes;
-                changed saved => {
-                    self.text = self.saved;
-                }
-                changed focused => {
-                    if !self.focused && self.text != self.saved {
-                        ShowsPage.annotate(self.text);
-                    }
-                }
-            }
-        }
-
-        Field {
-            label: @tr("Tags");
-            label-width: 96px;
-            TextField {
-                property <string> saved: root.entry.tags;
-                label: @tr("Tags of the show");
-                placeholder: @tr("Separated by commas");
-                text: root.entry.tags;
-                changed saved => {
-                    self.text = self.saved;
-                }
-                accepted(text) => {
-                    ShowsPage.tag(text);
-                }
-                changed focused => {
-                    if !self.focused && self.text != self.saved {
-                        ShowsPage.tag(self.text);
-                    }
-                }
-            }
-        }
-    }
-    if root.backup: VerticalLayout {
-        spacing: Theme.s1;
-        Heading {
-            text: root.entry.name;
-            wrap: word-wrap;
-        }
-
-        Note {
-            text: root.entry.needed ? @tr("Undo goes back to this backup, so it cannot be moved to the trash.") : @tr("Old backups go to the trash by themselves. Keep this one to have it among your shows.");
-        }
-    }
     VerticalLayout {
         spacing: 0px;
-        Fact {
-            label: @tr("Saved");
-            label-width: 96px;
-            value: root.entry.date;
-        }
-
-        Fact {
-            label: @tr("Contains");
-            label-width: 96px;
-            value: root.entry.contents;
-        }
-
-        if root.entry.sound-pads > 0 && !root.backup: HorizontalLayout {
-            min-height: Theme.control;
-            spacing: Theme.s3;
-            Label {
-                width: 96px;
-                text: @tr("Sounds");
-                color: Theme.legend-soft;
-            }
-
-            Label {
-                text: root.entry.sounds == 0 ? @tr("Stay on the console") : @tr("{} of {} in the file", root.entry.sounds, root.entry.sound-pads);
-            }
-
-            if root.entry.sounds < root.entry.sound-pads: VerticalLayout {
-                alignment: center;
-                Button {
-                    small: true;
-                    text: @tr("Add the sounds");
-                    tip: @tr("Stores the sounds OpenCaster has a copy of: those you assigned or opened on the Pads page.");
-                    clicked => {
-                        ShowsPage.add-sounds();
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                kind: ButtonKind.quiet;
+                text: @tr("Import a show");
+                label: @tr("Import a show…");
+                icon: Icons.download;
+                clicked => {
+                    if ShowsPage.can-browse {
+                        ShowsPage.import("");
+                    } else {
+                        ShowsPage.ask-import = true;
                     }
                 }
             }
-            Rectangle { }
         }
-        if !root.entry.redacted || Ui.advanced: HorizontalLayout {
-            min-height: Theme.control;
-            spacing: Theme.s3;
-            Label {
-                width: 96px;
-                text: @tr("Passwords");
-                color: Theme.legend-soft;
-            }
 
-            Label {
-                text: root.entry.redacted ? @tr("Left out") : @tr("In the file: anyone who has it can read them");
-                color: root.entry.redacted ? Theme.legend : Theme.orange;
-            }
-
-            if root.entry.redacted && ShowsPage.just-saved: VerticalLayout {
-                alignment: center;
-                Button {
-                    small: true;
-                    text: @tr("Keep them in the file…");
-                    enabled: Ui.live;
-                    clicked => {
-                        ShowsPage.ask-passwords = true;
-                    }
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                kind: ButtonKind.quiet;
+                text: @tr("Open folder");
+                icon: Icons.folder;
+                clicked => {
+                    ShowsPage.open-folder();
                 }
             }
-            Rectangle { }
         }
-        if Ui.advanced: Fact {
-            label: @tr("Console");
-            label-width: 96px;
-            value: root.entry.firmware == "" ? root.entry.device : @tr("{}, firmware {}", root.entry.device, root.entry.firmware);
-        }
-        if Ui.advanced: Fact {
-            label: @tr("File");
-            label-width: 96px;
-            value: root.entry.size;
-        }
+    }
+}
+
+/// The page before any show exists: the console as it is, and the one key that saves it.
+component Welcome inherits VerticalLayout {
+    spacing: Theme.s4;
+    Text {
+        text: @tr("Save the console as it is now");
+        color: Theme.legend;
+        font-size: Ui.compact ? Theme.text-title-compact : Theme.text-title;
+        font-weight: Theme.heavy;
+        letter-spacing: Theme.tracking-title * self.font-size;
+        wrap: word-wrap;
+        accessible-role: text;
+    }
+
+    Text {
+        text: @tr("A show holds every setting of the console: channels, processing, mixes and pads. Save one before you try something, or one for each kind of evening, and bring it back when you need it.");
+        color: Theme.legend-soft;
+        font-size: Theme.text-body;
+        wrap: word-wrap;
     }
 
     HorizontalLayout {
         alignment: start;
-        spacing: Theme.s2;
-        if root.backup: Button {
-            text: @tr("Keep");
-            label: @tr("Keep this backup among the shows");
-            icon: Icons.plus;
-            clicked => {
-                ShowsPage.keep();
-            }
-        }
-        if !root.backup: Button {
-            text: @tr("Duplicate");
-            icon: Icons.copy;
-            clicked => {
-                ShowsPage.duplicate();
-            }
-        }
+        padding-top: Theme.s3;
         Button {
-            text: @tr("Export…");
-            icon: Icons.upload;
-            clicked => {
-                if ShowsPage.can-browse {
-                    ShowsPage.export("");
-                } else {
-                    ShowsPage.ask-export = true;
-                }
-            }
-        }
-
-        Button {
-            text: @tr("Move to trash…");
-            icon: Icons.trash;
-            kind: ButtonKind.quiet;
-            enabled: !root.entry.needed;
-            clicked => {
-                ShowsPage.ask-trash = true;
-            }
-        }
-    }
-}
-
-export component LibraryView inherits Page {
-    PageHeader {
-        title: @tr("Shows");
-        IconButton {
-            icon: Icons.download;
-            label: @tr("Import a show…");
-            clicked => {
-                if ShowsPage.can-browse {
-                    ShowsPage.import("");
-                } else {
-                    ShowsPage.ask-import = true;
-                }
-            }
-        }
-
-        IconButton {
-            icon: Icons.folder;
-            label: @tr("Open folder");
-            clicked => {
-                ShowsPage.open-folder();
-            }
-        }
-
-        TextField {
-            width: Ui.compact ? 200px : 260px;
-            label: @tr("Name of the new show");
-            placeholder: @tr("Name of the new show");
-            text <=> ShowsPage.new-name;
-            enabled: Ui.live && !ShowRestore.pending;
-            edited(text) => {
-                ShowsPage.name-edited(text);
-            }
-            accepted => {
-                ShowsPage.save();
-            }
-        }
-
-        Button {
-            text: @tr("Save show");
+            text: @tr("Save this setup");
             kind: ButtonKind.main;
-            icon: Icons.shows;
             enabled: Ui.live && !ShowRestore.pending;
             tip: Ui.live ? @tr("Copies every setting of the console to a file on this computer.") : @tr("Connect the console first");
             clicked => {
                 ShowsPage.save();
             }
         }
+    }
+    Rectangle {
+        vertical-stretch: 1;
+    }
+}
 
-        Rectangle {
-            width: Theme.s4;
+/// What the owner wrote about the show and what it holds, beside its picture.
+component Notes inherits VerticalLayout {
+    in property <ShowEntry> entry;
+    property <bool> backup: root.entry.kind != ShowKind.show;
+    spacing: Theme.s3;
+    alignment: start;
+    if root.backup: Text {
+        text: root.entry.needed ? @tr("Undo goes back to this backup, so it cannot be moved to the trash.") : @tr("Old backups go to the trash by themselves. Keep this one to have it among your shows.");
+        color: Theme.legend;
+        font-size: Theme.text-body;
+        wrap: word-wrap;
+    }
+    if !root.backup && root.entry.notes != "": Text {
+        text: root.entry.notes;
+        color: Theme.legend;
+        font-size: Theme.text-body + 1px;
+        wrap: word-wrap;
+    }
+    if !root.backup && root.entry.tags != "": Text {
+        text: root.entry.tags;
+        color: Theme.legend-soft;
+        font-size: Theme.text-body;
+        wrap: word-wrap;
+    }
+    Text {
+        text: root.entry.contents;
+        color: Theme.legend;
+        font-size: Theme.text-strong - 1px;
+        font-weight: Theme.heavy;
+        wrap: word-wrap;
+    }
+
+    if root.entry.sound-pads > 0 && !root.backup: Text {
+        text: root.entry.sounds == 0 ? @tr("Their sounds stay on the console.") : @tr("{} of {} sounds are in the file.", root.entry.sounds, root.entry.sound-pads);
+        color: Theme.legend-soft;
+        font-size: Theme.text-body;
+        wrap: word-wrap;
+    }
+    if root.entry.sound-pads > 0 && !root.backup && root.entry.sounds < root.entry.sound-pads: HorizontalLayout {
+        alignment: start;
+        Button {
+            kind: ButtonKind.quiet;
+            small: true;
+            text: @tr("Add them");
+            label: @tr("Add the sounds");
+            tip: @tr("Stores the sounds OpenStentor has a copy of: those you assigned or opened on the Pads page.");
+            clicked => {
+                ShowsPage.add-sounds();
+            }
+        }
+    }
+}
+
+/// Passwords, then the facts of Advanced, under the picture.
+component Facts inherits VerticalLayout {
+    in property <ShowEntry> entry;
+    property <bool> backup: root.entry.kind != ShowKind.show;
+    spacing: Theme.s2;
+    if !root.entry.redacted && !root.backup: HorizontalLayout {
+        spacing: Theme.s3;
+        accessible-role: AccessibleRole.text;
+        accessible-label: @tr("Passwords are in the file: anyone who has it can read them");
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                glyph: Icons.lock;
+                size: 20px;
+                weight: 2;
+                tint: Theme.orange;
+            }
+        }
+
+        Text {
+            text: @tr("Passwords are in the file: anyone who has it can read them");
+            color: Theme.legend;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+    }
+    if root.entry.redacted && ShowsPage.just-saved: HorizontalLayout {
+        spacing: Theme.s3;
+        Text {
+            text: @tr("Passwords are left out of the file.");
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+        }
+
+        Button {
+            kind: ButtonKind.quiet;
+            small: true;
+            text: @tr("Keep them in the file…");
+            enabled: Ui.live;
+            clicked => {
+                ShowsPage.ask-passwords = true;
+            }
+        }
+    }
+    if Ui.advanced: Fact {
+        label: @tr("Saved");
+        label-width: 96px;
+        value: root.entry.date;
+    }
+    if Ui.advanced && root.entry.redacted: Fact {
+        label: @tr("Passwords");
+        label-width: 96px;
+        value: @tr("Left out");
+    }
+    if Ui.advanced: Fact {
+        label: @tr("Console");
+        label-width: 96px;
+        value: root.entry.firmware == "" ? root.entry.device : @tr("{}, firmware {}", root.entry.device, root.entry.firmware);
+    }
+    if Ui.advanced: Fact {
+        label: @tr("File");
+        label-width: 96px;
+        value: root.entry.size;
+    }
+}
+
+/// The show that is open: its console as it was saved, what was written about it, what can be done.
+component Detail inherits VerticalLayout {
+    in-out property <bool> editing;
+    property <ShowEntry> entry: ShowsPage.selected;
+    property <bool> backup: root.entry.kind != ShowKind.show;
+    property <string> offline: @tr("Connect the console first");
+    property <length> picture: Ui.compact ? 330px : 548px;
+    spacing: Theme.s6;
+    HorizontalLayout {
+        height: Ui.compact ? 40px : 44px;
+        spacing: Theme.s3;
+        Text {
+            text: root.entry.name;
+            color: Theme.legend;
+            font-size: Ui.compact ? Theme.text-title-compact : Theme.text-title;
+            font-weight: Theme.heavy;
+            letter-spacing: Theme.tracking-title * self.font-size;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 0;
+            accessible-role: text;
+        }
+
+        if !root.backup: VerticalLayout {
+            alignment: center;
+            Touchable {
+                label: @tr("Edit the name, notes and tags");
+                tip: self.label;
+                width: 40px;
+                height: 40px;
+                clicked => {
+                    root.editing = true;
+                }
+                Icon {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    glyph: Icons.edit;
+                    size: 20px;
+                    tint: Theme.legend-soft;
+                }
+            }
+        }
+        Rectangle { }
+        if ShowsPage.comparing == "": VerticalLayout {
+            alignment: center;
+            Button {
+                text: @tr("What changed since");
+                enabled: Ui.live && !ShowRestore.pending;
+                tip: Ui.live ? "" : root.offline;
+                clicked => {
+                    ShowRestore.compare(root.entry.path, false);
+                }
+            }
+        }
+        if ShowsPage.comparing == "": VerticalLayout {
+            alignment: center;
+            Button {
+                text: @tr("Restore");
+                label: @tr("Restore…");
+                kind: ButtonKind.main;
+                enabled: Ui.live && !ShowRestore.pending;
+                tip: Ui.live ? @tr("Shows what would change. Nothing is written before you confirm.") : root.offline;
+                clicked => {
+                    ShowRestore.compare(root.entry.path, true);
+                }
+            }
         }
     }
 
-    if ShowRestore.can-undo && !ShowRestore.pending: HorizontalLayout {
-        padding-right: Theme.s6;
-        Banner {
+    ScrollArea {
+        space-right: 14px;
+        space-below: 0px;
+        spacing: Theme.s6;
+        if !Ui.compact: HorizontalLayout {
+            spacing: Theme.s6;
+            ShowConsole {
+                u: root.picture / 1626;
+                strips: root.entry.strips;
+                pads: root.entry.pads;
+                label: @tr("Channels and first bank of pads of {}", root.entry.name);
+            }
+
+            Notes {
+                entry: root.entry;
+                horizontal-stretch: 1;
+            }
+        }
+        if Ui.compact: VerticalLayout {
+            spacing: Theme.s4;
+            ShowConsole {
+                u: root.picture / 1626;
+                strips: root.entry.strips;
+                pads: root.entry.pads;
+                label: @tr("Channels and first bank of pads of {}", root.entry.name);
+            }
+
+            Notes {
+                entry: root.entry;
+            }
+        }
+        Facts {
+            entry: root.entry;
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            spacing: Theme.s3;
+            if root.backup: Button {
+                text: @tr("Keep");
+                label: @tr("Keep this backup among the shows");
+                icon: Icons.plus;
+                clicked => {
+                    ShowsPage.keep();
+                }
+            }
+            if !root.backup && ShowsPage.comparing == "": Button {
+                text: @tr("Compare with");
+                label: @tr("Compare with…");
+                enabled: ShowsPage.total + ShowsPage.backups.length > 1;
+                tip: self.enabled ? @tr("Compares this show with another one of the list") : @tr("There is no other show to compare it with");
+                clicked => {
+                    ShowsPage.compare-with-another();
+                }
+            }
+            if !root.backup: Button {
+                text: @tr("Duplicate");
+                clicked => {
+                    ShowsPage.duplicate();
+                }
+            }
+            Button {
+                text: @tr("Export");
+                label: @tr("Export…");
+                clicked => {
+                    if ShowsPage.can-browse {
+                        ShowsPage.export("");
+                    } else {
+                        ShowsPage.ask-export = true;
+                    }
+                }
+            }
+
+            Button {
+                kind: ButtonKind.quiet;
+                text: @tr("Move to trash");
+                label: @tr("Move to trash…");
+                icon: Icons.trash;
+                enabled: !root.entry.needed;
+                clicked => {
+                    ShowsPage.ask-trash = true;
+                }
+            }
+        }
+    }
+}
+
+export component LibraryView inherits Rectangle {
+    property <bool> editing;
+    property <length> margin: Ui.compact ? 20px : 28px;
+    VerticalLayout {
+        padding-left: root.margin;
+        padding-right: Ui.compact ? 20px : 32px;
+        padding-top: root.margin;
+        padding-bottom: 20px;
+        spacing: Theme.s4;
+        if ShowRestore.can-undo && !ShowRestore.pending: Banner {
             border-radius: Theme.radius;
             kind: ShowRestore.undo-partial ? ToastKind.warning : ToastKind.info;
             text: ShowRestore.undo-text;
@@ -463,10 +653,7 @@ export component LibraryView inherits Page {
                 }
             }
         }
-    }
-    if ShowsPage.comparing != "": HorizontalLayout {
-        padding-right: Theme.s6;
-        Banner {
+        if ShowsPage.comparing != "": Banner {
             border-radius: Theme.radius;
             text: @tr("Choose the show to compare with {}.", ShowsPage.comparing);
             VerticalLayout {
@@ -480,31 +667,64 @@ export component LibraryView inherits Page {
                 }
             }
         }
+        HorizontalLayout {
+            vertical-stretch: 1;
+            spacing: Ui.compact ? 28px : 48px;
+            Shelf {
+                width: Ui.compact ? 220px : 300px;
+            }
+
+            if ShowsPage.has-selected: Detail {
+                horizontal-stretch: 1;
+                editing <=> root.editing;
+            }
+            if !ShowsPage.has-selected && ShowsPage.total == 0: Welcome {
+                horizontal-stretch: 1;
+            }
+            if !ShowsPage.has-selected && ShowsPage.total > 0: EmptyState {
+                horizontal-stretch: 1;
+                padding-top: 0px;
+                title: @tr("No show selected");
+            }
+        }
     }
-    HorizontalLayout {
-        vertical-stretch: 1;
-        spacing: Theme.s6;
-        Library {
-            width: Ui.compact ? 290px : 340px;
+
+    if root.editing && ShowsPage.has-selected: Dialog {
+        width: 100%;
+        height: 100%;
+        title: @tr("Edit {}", ShowsPage.selected.name);
+        confirm-text: @tr("Save");
+        confirm-label: @tr("Save the changes");
+        accepted => {
+            if name.text != ShowsPage.selected.name {
+                ShowsPage.rename(name.text);
+            }
+            if notes.text != ShowsPage.selected.notes {
+                ShowsPage.annotate(notes.text);
+            }
+            if tags.text != ShowsPage.selected.tags {
+                ShowsPage.tag(tags.text);
+            }
+            root.editing = false;
+        }
+        cancelled => {
+            root.editing = false;
+        }
+        name := TextField {
+            label: @tr("Name of the show");
+            text: ShowsPage.selected.name;
         }
 
-        if ShowsPage.has-selected: Detail {
-            limit: 680px;
+        notes := TextArea {
+            label: @tr("Notes about the show");
+            placeholder: @tr("Who, where, what to remember");
+            text: ShowsPage.selected.notes;
         }
-        if !ShowsPage.has-selected: EmptyState {
-            horizontal-stretch: 1;
-            padding-top: 0px;
-            padding-right: Theme.s6;
-            title: ShowsPage.total == 0 ? @tr("Save the console as it is now") : @tr("No show selected");
-            message: ShowsPage.total == 0 ? @tr("A show holds every setting of the console: channels, processing, mixes and pads. Save one before you try something, or one for each kind of evening, and bring it back when you need it.") : "";
-            if ShowsPage.total == 0: Button {
-                text: @tr("Save {}", ShowsPage.new-name);
-                label: @tr("Save the first show");
-                enabled: Ui.live;
-                clicked => {
-                    ShowsPage.save();
-                }
-            }
+
+        tags := TextField {
+            label: @tr("Tags of the show");
+            placeholder: @tr("Separated by commas");
+            text: ShowsPage.selected.tags;
         }
     }
 }

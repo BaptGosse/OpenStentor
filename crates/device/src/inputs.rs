@@ -7,7 +7,7 @@
 
 use std::ops::RangeInclusive;
 
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_protocol::{Change, Node, Value};
 
 use crate::codes::{Certainty, Coded, coded_enum};
 use crate::controls::Strip;
@@ -533,6 +533,43 @@ pub fn microphone_type_plan(tree: &Node, id: i64, microphone_type: MicrophoneTyp
         risks.push(Risk::PhantomPowerOn { input: id });
     }
     Some(Plan { changes, risks })
+}
+
+/// What has to be said before `changes` are sent to the console as it is in `tree`: 48 V that goes
+/// on, and a gain that ends [`GAIN_CONFIRM_DB`] or more above what it is. For writes that were
+/// kept, such as the steps of a history, and so were made for another moment.
+pub fn risks_of(tree: &Node, changes: &[Change]) -> Vec<Risk> {
+    let last = |path: &[usize], property: &str| {
+        changes.iter().rev().find_map(|c| match c {
+            Change::PropertyChanged { path: p, name, value } if p == path && name == property => {
+                value.as_i64()
+            }
+            _ => None,
+        })
+    };
+    let by_type = Layout::of(tree).model.type_sets_phantom();
+    let mut risks = Vec::new();
+    for input in inputs(tree) {
+        let condenser = || {
+            last(&input.path, "inputMicrophoneType")
+                .is_some_and(|code| MicrophoneType::from_code(code).is_condenser())
+        };
+        let power = match last(&input.path, "inputPower") {
+            Some(power) => power == 1,
+            None => by_type && condenser(),
+        };
+        if power && !input.phantom_on() {
+            risks.push(Risk::PhantomPowerOn { input: input.id });
+        }
+        for (property, now) in [
+            ("inputMicrophoneGain", input.microphone_gain),
+            ("inputInstrumentGain", input.instrument_gain),
+            ("inputDigitalGain", input.digital_gain),
+        ] {
+            risks.extend(last(&input.path, property).and_then(|to| gain_risk(input.id, now, to)));
+        }
+    }
+    risks
 }
 
 /// Sets the input colour from `0xAARRGGBB`.
@@ -1208,7 +1245,7 @@ mod stage_tests {
         let writes = pair_channels_writes(&tree, 0, offer.pair).expect("writes");
         for change in &writes {
             let mut root = Some(std::mem::take(&mut tree));
-            assert!(opencaster_protocol::apply(&mut root, change));
+            assert!(openstentor_protocol::apply(&mut root, change));
             tree = root.unwrap_or_default();
         }
         assert_eq!(channel_source(&tree, 0), Some(4));
@@ -1216,7 +1253,7 @@ mod stage_tests {
         let split = unpair_channels_writes(&tree, 0).expect("split");
         for change in &split {
             let mut root = Some(std::mem::take(&mut tree));
-            assert!(opencaster_protocol::apply(&mut root, change));
+            assert!(openstentor_protocol::apply(&mut root, change));
             tree = root.unwrap_or_default();
         }
         assert_eq!((channel_source(&tree, 0), channel_source(&tree, 1)), (Some(0), Some(1)));

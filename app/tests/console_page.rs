@@ -8,17 +8,17 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
-use opencaster_app::backend::Backend;
-use opencaster_app::pages::{self, Editor};
-use opencaster_app::worker::{Command, Link, Update};
-use opencaster_app::{
-    AppWindow, ChannelsPage, Connection, ConsoleChoice, MixesPage, PadsPage, RecordingsPage, Selection,
-    Status, ToastKind, Ui, bridge, gui,
+use openstentor_app::backend::Backend;
+use openstentor_app::pages::{self, Editor};
+use openstentor_app::worker::{Command, Link, Update};
+use openstentor_app::{
+    AppWindow, ChannelsPage, Connection, MixesPage, PadsPage, RecordingsPage, Selection, Status, ToastKind,
+    Ui, bridge, gui,
 };
-use opencaster_device::{Capabilities, Capability, SimulatedConsole};
-use opencaster_protocol::{Node, Value};
+use openstentor_device::{Capabilities, Capability, SimulatedConsole};
+use openstentor_protocol::{Node, Value};
 use slint::platform::{Key, PointerEventButton, WindowEvent};
-use slint::{ComponentHandle, LogicalPosition, LogicalSize, Model, ModelRc, VecModel};
+use slint::{ComponentHandle, LogicalPosition, LogicalSize, Model};
 
 type Console = Rc<RefCell<Backend<SimulatedConsole>>>;
 
@@ -49,6 +49,7 @@ fn execute(console: &Console, command: Command) {
     let mut backend = console.borrow_mut();
     let _ = match command {
         Command::SetLevel { strip, level } => backend.set_level(strip, level),
+        Command::HandBack { strip } => backend.hand_back(strip),
         Command::Press(button) => backend.press(button),
         Command::ToggleMute { strip } => backend.toggle_mute(strip),
         Command::StepBank(step) => backend.step_bank(step),
@@ -109,21 +110,21 @@ impl Rig {
 
     fn find(&self, label: &str) -> ElementHandle {
         settle();
-        ElementHandle::find_by_accessible_label(&self.ui, label)
+        ElementHandle::find_by_accessible_label(&*self.ui, label)
             .next()
             .unwrap_or_else(|| panic!("no element labelled {label:?}"))
     }
 
     fn find_role(&self, label: &str, role: AccessibleRole) -> ElementHandle {
         settle();
-        ElementHandle::find_by_accessible_label(&self.ui, label)
+        ElementHandle::find_by_accessible_label(&*self.ui, label)
             .find(|e| e.accessible_role() == Some(role))
             .unwrap_or_else(|| panic!("no {role:?} labelled {label:?}"))
     }
 
     fn has(&self, label: &str) -> bool {
         settle();
-        ElementHandle::find_by_accessible_label(&self.ui, label).next().is_some()
+        ElementHandle::find_by_accessible_label(&*self.ui, label).next().is_some()
     }
 
     /// Activates the control the way a screen reader does.
@@ -190,7 +191,7 @@ impl Rig {
         settle();
     }
 
-    fn strip(&self, index: usize) -> opencaster_app::Strip {
+    fn strip(&self, index: usize) -> openstentor_app::Strip {
         let physical = self.ui.get_physical_strips();
         if index < physical.row_count() {
             physical.row_data(index).expect("strip")
@@ -199,7 +200,7 @@ impl Rig {
         }
     }
 
-    fn pad(&self, slot: usize) -> opencaster_app::Pad {
+    fn pad(&self, slot: usize) -> openstentor_app::Pad {
         self.ui.get_pads().row_data(slot).expect("pad")
     }
 
@@ -424,12 +425,9 @@ fn e04_55_a_physical_channel_panel_says_its_fader_is_moved_by_hand() {
     let rig = Rig::new();
     open_panel(&rig, "Channel 1", "Details of channel 1");
     assert!(rig.has("A physical fader is moved by hand on the console."));
-    let before = rig.strip(0).level;
-    let fader = rig.find_role("Level of channel 1", AccessibleRole::Slider);
-    assert_eq!(fader.accessible_read_only(), Some(true));
-    fader.invoke_accessible_increment_action();
-    rig.refresh();
-    assert!((rig.strip(0).level - before).abs() < 1e-6);
+    let offered = ElementHandle::find_by_accessible_label(&*rig.ui, "Level of channel 1")
+        .any(|e| e.accessible_role() == Some(AccessibleRole::Slider));
+    assert!(!offered, "the level of a physical fader is not offered to the software");
 }
 
 // ---- Physical faders, listen and mute (E04-56 to E04-61) --------------------------------------
@@ -472,6 +470,32 @@ fn e04_58_give_back_to_the_fader_puts_the_level_on_the_fader() {
     assert!(!strip.detached);
     assert!((strip.level - strip.anchor).abs() < 0.02);
     assert!(!rig.has("Give channel 1 back to its fader"));
+}
+
+#[test]
+fn im6_a_channel_openstentor_did_not_unlink_has_no_way_back_and_keeps_its_levels() {
+    let rig = Rig::new();
+    assert!(rig.strip(4).detached, "this channel has an offset");
+    assert!(!rig.strip(4).can_hand_back);
+    open_panel(&rig, "Channel 5", "Details of channel 5");
+    assert!(!rig.has("Give channel 5 back to its fader"));
+    let before = rig.tree();
+    rig.ui.invoke_hand_back(4);
+    rig.refresh();
+    assert_eq!(rig.tree(), before, "nothing is written");
+}
+
+#[test]
+fn im6_giving_a_channel_back_can_be_undone() {
+    let rig = Rig::new();
+    rig.physical_level(true);
+    rig.drag("Fader 1", 0.0, 80.0);
+    let apart = rig.strip(0).level;
+    rig.press("Give channel 1 back to its fader");
+    assert!(!rig.strip(0).detached);
+    rig.ui.global::<Ui>().invoke_toast_activated();
+    rig.refresh();
+    assert!((rig.strip(0).level - apart).abs() < 1e-3 && rig.strip(0).can_hand_back);
 }
 
 #[test]
@@ -1023,23 +1047,6 @@ fn e04_122_f12_records_and_pauses() {
 }
 
 #[test]
-fn e04_123_a_console_to_choose_is_chosen_from_the_list() {
-    let rig = Rig::new();
-    bridge::apply(&rig.ui, Update::Link { link: Link::ChoiceNeeded, detail: String::new() }, &rig.dir);
-    let choices = vec![
-        ConsoleChoice { name: "RØDECaster Pro II".into(), detail: "port A".into() },
-        ConsoleChoice { name: "RØDECaster Pro II (2)".into(), detail: "port B".into() },
-    ];
-    rig.ui.global::<Connection>().set_choices(ModelRc::from(Rc::new(VecModel::from(choices))));
-    let chosen = Rc::new(Cell::new(-1));
-    let seen = chosen.clone();
-    rig.ui.global::<Connection>().on_choose(move |index| seen.set(index));
-    settle();
-    rig.press("RØDECaster Pro II (2)");
-    assert_eq!(chosen.get(), 1);
-}
-
-#[test]
 fn e04_124_the_connection_page_copies_the_diagnostics() {
     let rig = Rig::new();
     bridge::apply(&rig.ui, Update::Link { link: Link::Failed, detail: String::new() }, &rig.dir);
@@ -1049,4 +1056,60 @@ fn e04_124_the_connection_page_copies_the_diagnostics() {
     settle();
     rig.press("Copy diagnostics");
     assert!(asked.get());
+}
+
+// ---- The drawn Duo (E04-150 to E04-152) --------------------------------------------------------
+
+#[test]
+fn e04_150_a_duo_is_drawn_with_four_channels_and_six_pads() {
+    let rig = Rig::with(SimulatedConsole::duo(), 1280, 800);
+    assert!(rig.has("Channel 4") && !rig.has("Channel 5"));
+    assert!(rig.has("Pad 6") && !rig.has("Pad 7"));
+    assert!(rig.has("Headphones 2"));
+}
+
+#[test]
+fn e04_151_the_display_of_a_duo_has_nine_channels() {
+    let rig = Rig::with(SimulatedConsole::duo(), 1280, 800);
+    assert!(rig.has("Screen channel 4") && rig.has("Fader V1") && rig.has("Fader V5"));
+    assert!(!rig.has("Screen channel 5"));
+}
+
+#[test]
+fn e04_152_a_virtual_level_of_a_duo_is_moved_from_its_panel() {
+    let rig = Rig::with(SimulatedConsole::duo(), 1280, 800);
+    rig.click_at("Fader V5");
+    assert!(rig.has("Details of channel V5"));
+    let before = rig.strip(8).level;
+    rig.find_role("Level of channel V5", AccessibleRole::Slider).invoke_accessible_increment_action();
+    rig.refresh();
+    assert!(rig.strip(8).level > before + 0.01);
+}
+
+#[test]
+fn e04_153_a_duo_has_no_record_key_and_records_from_its_screen() {
+    let rig = Rig::with(SimulatedConsole::duo(), 1280, 800);
+    assert!(!rig.has("Record"), "the body of a Duo has no record key");
+    assert!(!recording(&rig));
+    rig.press("Screen record");
+    assert!(recording(&rig));
+    assert_eq!(rig.find("Screen record").accessible_description().as_deref(), Some("Recording"));
+    rig.press("Screen record");
+    assert_eq!(rig.find("Screen record").accessible_description().as_deref(), Some("Paused"));
+}
+
+#[test]
+fn e04_154_f12_records_on_a_duo() {
+    let rig = Rig::with(SimulatedConsole::duo(), 1280, 800);
+    rig.key(Key::F12);
+    assert!(recording(&rig));
+}
+
+#[test]
+fn e04_155_the_screen_record_zone_of_a_duo_answers_the_mouse() {
+    let rig = Rig::with(SimulatedConsole::duo(), 900, 600);
+    let at = centre(&rig.find("Screen record"));
+    rig.down(at);
+    rig.up(at);
+    assert!(recording(&rig));
 }

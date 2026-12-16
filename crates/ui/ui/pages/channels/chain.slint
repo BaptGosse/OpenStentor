@@ -1,0 +1,253 @@
+import { Theme, Touchable } from "../../components.slint";
+import { ChannelsPage } from "state.slint";
+
+/// A drawing of a processor in a cell of the chain: the live curve of the plot, in a 1000 by 1000 box.
+component MiniCurve inherits Path {
+    in property <string> d;
+    in property <bool> off;
+    in property <color> tint;
+    width: 100%;
+    height: 100%;
+    viewbox-width: 1000;
+    viewbox-height: 1000;
+    fit: fill;
+    stroke: root.off ? Theme.legend-off : root.tint;
+    stroke-width: 2.6px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: root.d;
+}
+
+/// A fixed drawing, in a 60 by 34 box.
+export component MiniShape inherits Path {
+    in property <string> d;
+    in property <bool> off;
+    in property <color> tint;
+    width: 100%;
+    height: 100%;
+    viewbox-width: 60;
+    viewbox-height: 34;
+    fit: fill;
+    stroke: root.off ? Theme.legend-off : root.tint;
+    stroke-width: 2.6px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    commands: root.d;
+}
+
+/// One processor of the chain: its drawing, its name when there is room, a plate when chosen.
+component ChainCell inherits Touchable {
+    in property <string> name;
+    in property <bool> selected;
+    in property <bool> off;
+    in property <bool> show-name: true;
+    label: root.off ? @tr("{}, off", root.name) : root.name;
+    tip: root.name;
+    accessible-checkable: true;
+    accessible-checked: root.selected;
+    horizontal-stretch: 1;
+    background: root.selected ? Theme.sheet : root.hovered ? Theme.glass-line : transparent;
+    Rectangle {
+        x: 14px;
+        y: root.show-name ? 16px : 14px;
+        width: parent.width - 28px;
+        height: 34px;
+        clip: true;
+        @children
+    }
+
+    if root.show-name: Text {
+        x: 2px;
+        y: 60px;
+        width: parent.width - 4px;
+        height: 22px;
+        text: root.name;
+        color: root.selected ? Theme.legend : root.off ? Theme.legend-off : Theme.legend-soft;
+        font-size: Theme.text-small;
+        font-weight: root.selected ? Theme.heavy : Theme.regular;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+/// The chain in the order of the sound, one cell each; pressing one shows that processor below.
+export component ChainStrip inherits HorizontalLayout {
+    in property <color> tint;
+    in property <bool> names: true;
+    property <color> ink: root.tint;
+    height: root.names ? 92px : 64px;
+    spacing: 0px;
+
+    pure function dim(i: int) -> bool {
+        return !ChannelsPage.processors[i].on || !ChannelsPage.processors[i].present;
+    }
+    pure function lit(i: int) -> int {
+        return ChannelsPage.effects[i].on && ChannelsPage.effects[i].present ? 1 : 0;
+    }
+    property <int> effects-on: root.lit(0) + root.lit(1) + root.lit(2) + root.lit(3) + root.lit(4) + root.lit(5);
+
+    ChainCell {
+        name: @tr("Voice");
+        selected: ChannelsPage.stage == 0;
+        off: ChannelsPage.bypass;
+        show-name: root.names;
+        clicked => {
+            ChannelsPage.stage = 0;
+        }
+        for param[i] in ChannelsPage.section-values[2]: Rectangle {
+            x: 6px + i * 14px;
+            width: 8px;
+            height: parent.height * max(0.08, min(1, param.raw));
+            y: parent.height - self.height;
+            background: ChannelsPage.bypass ? Theme.legend-off : root.ink;
+        }
+    }
+
+    ChainCell {
+        name: @tr("High-pass");
+        selected: ChannelsPage.stage == 1;
+        off: root.dim(0);
+        show-name: root.names;
+        clicked => {
+            ChannelsPage.stage = 1;
+        }
+        MiniCurve {
+            d: ChannelsPage.hpf-plot.curve;
+            off: root.dim(0);
+            tint: root.ink;
+        }
+    }
+
+    ChainCell {
+        name: @tr("Gate");
+        selected: ChannelsPage.stage == 2;
+        off: root.dim(1);
+        show-name: root.names;
+        clicked => {
+            ChannelsPage.stage = 2;
+        }
+        MiniCurve {
+            d: ChannelsPage.gate-plot.curve;
+            off: root.dim(1);
+            tint: root.ink;
+        }
+    }
+
+    ChainCell {
+        name: @tr("De-esser");
+        selected: ChannelsPage.stage == 3;
+        off: root.dim(2);
+        show-name: root.names;
+        clicked => {
+            ChannelsPage.stage = 3;
+        }
+        MiniCurve {
+            d: ChannelsPage.deesser-plot.curve;
+            off: root.dim(2);
+            tint: root.ink;
+        }
+    }
+
+    ChainCell {
+        name: @tr("Compressor");
+        selected: ChannelsPage.stage == 4;
+        off: root.dim(3);
+        show-name: root.names;
+        clicked => {
+            ChannelsPage.stage = 4;
+        }
+        MiniCurve {
+            d: ChannelsPage.compressor-plot.curve;
+            off: root.dim(3);
+            tint: root.ink;
+        }
+    }
+
+    ChainCell {
+        name: @tr("EQ");
+        selected: ChannelsPage.stage == 5;
+        off: root.dim(4);
+        show-name: root.names;
+        clicked => {
+            ChannelsPage.stage = 5;
+        }
+        MiniCurve {
+            d: ChannelsPage.eq-plot.curve;
+            off: root.dim(4);
+            tint: root.ink;
+        }
+    }
+
+    ChainCell {
+        name: @tr("Aphex");
+        selected: ChannelsPage.stage == 6;
+        off: root.dim(5);
+        show-name: root.names;
+        clicked => {
+            ChannelsPage.stage = 6;
+        }
+        MiniShape {
+            d: "M2 28 Q14 2 26 28 Q38 2 50 28";
+            off: root.dim(5);
+            tint: root.ink;
+        }
+    }
+
+    ChainCell {
+        name: @tr("Pan");
+        selected: ChannelsPage.stage == 7;
+        off: root.dim(6);
+        show-name: root.names;
+        clicked => {
+            ChannelsPage.stage = 7;
+        }
+        Rectangle {
+            y: parent.height / 2 - 1px;
+            height: 2.4px;
+            border-radius: 1.2px;
+            background: Theme.legend-off;
+        }
+
+        for param in ChannelsPage.section-values[1]: Rectangle {
+            x: (parent.width - self.width) * max(0, min(1, param.raw));
+            y: parent.height / 2 - self.height / 2;
+            width: 10px;
+            height: 10px;
+            border-radius: 5px;
+            background: root.dim(6) ? Theme.legend-off : root.ink;
+        }
+    }
+
+    ChainCell {
+        name: @tr("Compellor");
+        selected: ChannelsPage.stage == 8;
+        off: root.dim(7);
+        show-name: root.names;
+        clicked => {
+            ChannelsPage.stage = 8;
+        }
+        MiniShape {
+            d: "M2 30 L24 16 Q34 9 58 6";
+            off: root.dim(7);
+            tint: root.ink;
+        }
+    }
+
+    ChainCell {
+        name: @tr("Effects");
+        selected: ChannelsPage.stage == 9;
+        off: root.effects-on == 0;
+        show-name: root.names;
+        clicked => {
+            ChannelsPage.stage = 9;
+        }
+        Text {
+            text: root.effects-on > 0 ? @tr("{} on", root.effects-on) : @tr("Off");
+            color: root.effects-on > 0 ? Theme.legend : Theme.legend-off;
+            font-size: Theme.text-small;
+            font-weight: Theme.bold;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}

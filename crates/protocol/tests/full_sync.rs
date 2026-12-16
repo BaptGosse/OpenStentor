@@ -1,5 +1,5 @@
-use opencaster_protocol::usb::{REPORT_ID_IN, REPORT_SIZE, Reassembler, to_reports};
-use opencaster_protocol::{Change, Node, Value, decode, encode};
+use openstentor_protocol::usb::{REPORT_ID_IN, REPORT_SIZE, Reassembler, to_reports};
+use openstentor_protocol::{Change, Node, Value, decode, encode};
 
 fn large_tree() -> Node {
     let mut root = Node::new("Rodecaster");

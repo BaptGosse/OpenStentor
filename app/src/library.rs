@@ -11,11 +11,12 @@ use std::fmt;
 use std::fs;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Stdio};
 use std::time::UNIX_EPOCH;
 
-use opencaster_device::audio;
-use opencaster_device::transfer::{self, Loudness, RenderSettings, Speed};
+use openstentor_device::audio;
+use openstentor_device::platform;
+use openstentor_device::transfer::{self, Loudness, RenderSettings, Speed};
 use serde::{Deserialize, Serialize};
 
 use crate::transfers::SendItem;
@@ -408,7 +409,7 @@ fn read_sound(path: &Path) -> Result<Analysis, LibraryError> {
         });
     }
     let probe = transfer::find_program("ffprobe").ok_or(LibraryError::MissingTool("ffprobe"))?;
-    let output = Command::new(probe)
+    let output = platform::command(probe)
         .args(["-v", "error", "-print_format", "json", "-show_format", "-show_streams"])
         .arg(path)
         .stdin(Stdio::null())
@@ -452,7 +453,7 @@ fn read_sound(path: &Path) -> Result<Analysis, LibraryError> {
 /// Overview of a sound ffmpeg decodes (8 kHz, mono, read through a pipe).
 fn decoded_peaks(path: &Path) -> Result<Vec<(f32, f32)>, LibraryError> {
     let ffmpeg = transfer::find_program("ffmpeg").ok_or(LibraryError::MissingTool("ffmpeg"))?;
-    let mut child = Command::new(ffmpeg)
+    let mut child = platform::command(ffmpeg)
         .args(["-hide_banner", "-nostdin", "-loglevel", "error", "-i"])
         .arg(path)
         .args(["-vn", "-ac", "1", "-ar", &PEAK_RATE.to_string(), "-f", "f32le", "pipe:1"])
@@ -548,12 +549,12 @@ pub fn prepare_preview(
     Ok(output)
 }
 
-/// The program that plays previews (`pw-play`), when installed.
+/// The program that plays previews, when there is one.
 pub fn player() -> Option<PathBuf> {
-    transfer::find_program("pw-play")
+    crate::platform::player()
 }
 
 /// Starts playing `file`; the caller stops it with `kill`.
 pub fn play(program: &Path, file: &Path) -> io::Result<Child> {
-    Command::new(program).arg(file).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn()
+    crate::pages::trim::preview_command(program, file).spawn()
 }

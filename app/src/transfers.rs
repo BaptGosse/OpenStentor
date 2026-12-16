@@ -9,6 +9,9 @@
 //! The session works on a [`VolumeKind`]: the pad storage can be read and written, the SD card with
 //! the recordings only read (any other operation on it is refused before anything starts).
 //!
+//! The files of a volume are reached through [`Volume::root`], asked for again before and after each
+//! of them: it fails once the volume is no longer the one of the console the batch was asked for.
+//!
 //! The console is told to take its storage back in one place, [`Transfers::give_back`], after the
 //! thread has stopped writing and the volume is no longer mounted here. When one of the two cannot
 //! be had in time, the console keeps lending it and the interface gets a [`StorageLent`].
@@ -19,25 +22,27 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::thread::{self, JoinHandle};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use opencaster_device::audio_cache;
-use opencaster_device::pads::ops::{self, FileCopy, FileSource, PadOperation, Plan};
-use opencaster_device::pads::{self, PadType};
-use opencaster_device::transfer::{
-    self, ConsoleFile, Copied, DirEntry, Loudness, Placed, RenderSettings, Speed, Storage, VolumeKind,
+use openstentor_device::audio_cache;
+use openstentor_device::pads::ops::{self, FileCopy, FileSource, PadOperation, Plan, PlanWrites};
+use openstentor_device::pads::{self, PadType};
+use openstentor_device::recordings;
+use openstentor_device::transfer::{
+    self, ConsoleFile, Copied, DirEntry, Loudness, Placed, RenderSettings, Speed, Storage, Volume, VolumeKind,
 };
-use opencaster_device::{SessionError, Transport};
-use opencaster_protocol::{Change, Node};
+use openstentor_device::{SessionError, Transport};
+use openstentor_protocol::{Change, Node};
 
 use crate::backend::Backend;
 use crate::board::{self, BoardUpdate, ExportJob, ImportOptions, Scope};
 use crate::connection::{self, LentWhy, StorageLent, TransferMarker};
+use crate::kept;
 use crate::worker::{Command, Context, Update};
 
 pub(crate) const ENTER_TIMEOUT: Duration = Duration::from_secs(10);
 pub(crate) const ATTACH_TIMEOUT: Duration = Duration::from_secs(45);
-/// Longest time the console may stay in transfer mode before the transfer is cancelled.
+/// Longest time a transfer may go without any progress before it is cancelled.
 pub(crate) const MAX_TRANSFER: Duration = Duration::from_secs(15 * 60);
 /// Time a cancelled transfer has to end before the interface is told that it hangs.
 const CANCEL_GRACE: Duration = Duration::from_secs(60);
@@ -50,6 +55,14 @@ pub const BOARD_DIR: &str = "board";
 /// Space kept free on the console's storage beyond what a batch needs.
 const FREE_SPACE_MARGIN: u64 = 1 << 20;
 const PROGRESS_EVERY: Duration = Duration::from_millis(200);
+/// Time the console has to remove the effects of an effect pad by itself.
+const EFFECTS_GONE: Duration = Duration::from_millis(1500);
+/// Why a transfer ends with the link to its console.
+pub(crate) const CLOSED: &str = "the connection was closed during the transfer";
+/// Why no transfer starts while the console records, paused or not: its storage is being written
+/// to, and its own controls do not answer while it lends a volume.
+pub const RECORDING: &str =
+    "the console is recording, and its controls stop while it lends its storage. Stop the recording first";
 
 /// Progress of a sound file assignment.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -163,6 +176,10 @@ pub enum Item {
     Fetch { pad_index: i32, console_path: String },
     /// Copies a file of the pad storage to `destination` (read only).
     FetchTo { console_path: String, destination: PathBuf },
+    /// Copies the sound of a pad that is about to go away to `destination` (read only). A file that
+    /// is not there is not a failure, as long as the volume still is the one of this console: there
+    /// is nothing to lose.
+    Keep { console_path: String, destination: PathBuf },
     /// Puts a file in the folder of a pad.
     Place(FileCopy),
     /// Deletes one unused file, by its exact `padFilePath` form.
@@ -250,7 +267,8 @@ pub fn delete_unused_request(id: BatchId, confirmed: Vec<String>) -> BatchReques
     BatchRequest::new(id, confirmed.into_iter().map(|console_path| Item::Delete { console_path }).collect())
 }
 
-/// Copies whole recording folders of the SD card to this computer; the card is never written to.
+/// Copies whole recording folders of the SD card to this computer. The card is only read, and
+/// mounted read-only as soon as no other program uses it.
 pub fn copy_trees_from_sd_request(id: BatchId, trees: Vec<CopyTree>) -> BatchRequest {
     BatchRequest {
         volume: VolumeKind::SdCard,
@@ -258,7 +276,7 @@ pub fn copy_trees_from_sd_request(id: BatchId, trees: Vec<CopyTree>) -> BatchReq
     }
 }
 
-/// Copies files of the SD card to this computer; the card is never written to.
+/// Copies files of the SD card to this computer, read only like [`copy_trees_from_sd_request`].
 pub fn copy_from_sd_request(id: BatchId, copies: Vec<CopyOut>) -> BatchRequest {
     BatchRequest {
         volume: VolumeKind::SdCard,
@@ -411,6 +429,8 @@ pub(crate) struct ActiveTransfer {
     items: Vec<Item>,
     plan: Option<Plan>,
     entered: Option<Instant>,
+    /// Last sign of life of the transfer.
+    moved: Instant,
     cancel: Arc<AtomicBool>,
     handle: JoinHandle<()>,
     finished_seen: bool,
@@ -423,13 +443,15 @@ pub(crate) struct ActiveTransfer {
 pub(crate) struct Transfers {
     pub(crate) active: Option<ActiveTransfer>,
     next_id: BatchId,
-    /// Says on disk that OpenCaster borrowed the storage; none in tests that do not need it.
+    /// Says on disk that OpenStentor borrowed the storage; none in tests that do not need it.
     marker: Option<TransferMarker>,
     lent: Option<StorageLent>,
     /// The last [`StorageLent`] the interface was told about.
     told: Option<StorageLent>,
     /// The user answered: tell the interface the result, even when nothing changed.
     answered: bool,
+    /// When the link to the console began: an undo can ask for the sounds copied since then.
+    since: Option<SystemTime>,
 }
 
 pub(crate) fn send_all<T: Transport>(
@@ -460,6 +482,89 @@ pub(crate) fn failed_report(id: BatchId, why: impl Into<String>) -> BatchReport 
         skipped: Vec::new(),
         inverse: None,
     }
+}
+
+/// Keeps the sounds that `plan` takes away from their pads: those this computer already has are
+/// copied at once, the others are returned as items to read from the console first.
+/// Older copies make room, except those made `since` the link began.
+fn keep_sounds(plan: Plan, tree: &Node, ctx: &Context, since: Option<SystemTime>) -> (Plan, Vec<Item>) {
+    let mut copied = BTreeMap::new();
+    let mut items = Vec::new();
+    let (dir, now) = (ctx.kept_dir(), SystemTime::now());
+    kept::tidy(&dir, now, since.unwrap_or(UNIX_EPOCH));
+    for (rank, (pad, console_path)) in plan.files_left(tree).into_iter().enumerate() {
+        let destination = kept::place(&dir, now, pad, rank, &console_path);
+        let local = audio_cache::find(&ctx.convert_dir(), pad, &console_path);
+        if local.is_some_and(|local| copy_here(&local, &destination).is_ok()) {
+            copied.insert(console_path, destination);
+        } else {
+            items.push(Item::Keep { console_path, destination });
+        }
+    }
+    (plan.keeping(&copied), items)
+}
+
+fn copy_here(from: &Path, to: &Path) -> std::io::Result<()> {
+    if let Some(dir) = to.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let expected = std::fs::metadata(from)?.len();
+    match std::fs::copy(from, to)? {
+        copied if copied == expected => Ok(()),
+        _ => Err(std::io::Error::other("the copy is incomplete")),
+    }
+}
+
+/// Sends what `plan` writes, now that its files are `placed`, and returns it, or why the plan does
+/// not fit the console any more. Effect pads that give way go first, one by one, and the console is
+/// given the time to remove their effects: see [`Plan::effect_giving_way`].
+fn carry_out<T: Transport>(
+    backend: &mut Backend<T>,
+    plan: &Plan,
+    placed: &BTreeMap<FileCopy, String>,
+) -> Result<Result<PlanWrites, String>, SessionError> {
+    while let Some((index, removal)) = backend.tree().and_then(|t| plan.effect_giving_way(t, placed)) {
+        send_all(backend, vec![removal])?;
+        let gone = |t: &Node| pads::effects_parameters(t, index).is_none();
+        match backend.wait_until(EFFECTS_GONE, gone) {
+            Err(SessionError::Refused(_)) => backend.wait_until(EFFECTS_GONE, gone)?,
+            answered => answered?,
+        };
+    }
+    let Some(tree) = backend.tree() else {
+        return Ok(Err("the console state is not available yet".into()));
+    };
+    match plan.writes(tree, placed) {
+        Ok(writes) => send_all(backend, writes.changes.clone()).map(|()| Ok(writes)),
+        Err(e) => Ok(Err(e.to_string())),
+    }
+}
+
+/// The report of a plan that needed no file, or none any more. A plan that was stopped on the way can
+/// still be undone.
+fn carried<T: Transport>(
+    backend: &mut Backend<T>,
+    id: BatchId,
+    plan: Plan,
+) -> Result<BatchReport, SessionError> {
+    let (status, applied, skipped) = match carry_out(backend, &plan, &BTreeMap::new()) {
+        Ok(Ok(writes)) => (BatchStatus::Done, writes.applied, writes.skipped),
+        Ok(Err(why)) => return Ok(failed_report(id, why)),
+        Err(SessionError::Refused(why)) => (BatchStatus::Failed(why.to_string()), plan.slots(), Vec::new()),
+        Err(e) => return Err(e),
+    };
+    let inverse = Some(plan.inverse);
+    Ok(BatchReport { id, status, items: Vec::new(), warning: None, applied, skipped, inverse })
+}
+
+/// Ends a batch that was not carried out to the end; a lost connection is for the caller as well.
+fn give_up(notify: &dyn Fn(Update), id: BatchId, e: SessionError) -> Result<(), SessionError> {
+    if e.is_loss() {
+        finish_batch(notify, failed_report(id, CLOSED));
+        return Err(e);
+    }
+    finish_batch(notify, failed_report(id, e.to_string()));
+    Ok(())
 }
 
 fn finish_batch(notify: &dyn Fn(Update), report: BatchReport) {
@@ -497,10 +602,10 @@ fn validate(
                         None
                     }
                 },
-                Item::Fetch { console_path, .. } | Item::FetchTo { console_path, .. } => {
-                    (!in_storage(console_path))
-                        .then(|| "the file is not in the console's pad storage".to_string())
-                }
+                Item::Fetch { console_path, .. }
+                | Item::FetchTo { console_path, .. }
+                | Item::Keep { console_path, .. } => (!in_storage(console_path))
+                    .then(|| "the file is not in the console's pad storage".to_string()),
                 Item::Place(copy) => (!pads::Grid::of(tree).contains(copy.to_pad))
                     .then(|| format!("there is no pad {}", copy.to_pad)),
                 Item::Delete { console_path } => {
@@ -527,14 +632,14 @@ fn validate(
 impl Transfers {
     /// `lent` is the state in which the console was found when connecting.
     pub(crate) fn new(marker: TransferMarker, lent: Option<StorageLent>) -> Transfers {
-        Transfers { marker: Some(marker), lent, ..Transfers::default() }
+        Transfers { marker: Some(marker), lent, since: Some(SystemTime::now()), ..Transfers::default() }
     }
 
     pub(crate) fn is_busy(&self) -> bool {
         self.active.is_some()
     }
 
-    /// Follows the transfer mode of the console when OpenCaster has no transfer running, and
+    /// Follows the transfer mode of the console when OpenStentor has no transfer running, and
     /// tells the interface when its storage starts or stops being lent.
     pub(crate) fn observe<T: Transport>(&mut self, backend: &Backend<T>, notify: &dyn Fn(Update)) {
         if let Some(mode) = backend.tree().and_then(transfer::transfer_mode) {
@@ -725,6 +830,9 @@ impl Transfers {
         if transfer::transfer_mode(tree).is_some_and(|m| m != transfer::TRANSFER_OFF) {
             return fail("the console is already lending its storage to a computer");
         }
+        if recordings::is_recording(tree) {
+            return fail(RECORDING);
+        }
         let referenced = pads::referenced_paths(tree);
         let (pre_failed, names) = validate(tree, volume, &items, &referenced);
         let sends: Vec<SendMeta> = items
@@ -768,6 +876,7 @@ impl Transfers {
             items,
             plan,
             entered: None,
+            moved: Instant::now(),
             cancel,
             handle,
             finished_seen: false,
@@ -786,6 +895,9 @@ impl Transfers {
         storage: StorageFactory,
         notify: &dyn Fn(Update),
     ) -> Result<(), SessionError> {
+        if let Err(e) = backend.be_sure() {
+            return give_up(notify, id, e);
+        }
         let Some(tree) = backend.tree() else {
             finish_batch(notify, failed_report(id, "the console state is not available yet"));
             return Ok(());
@@ -797,34 +909,18 @@ impl Transfers {
                 return Ok(());
             }
         };
-        let copies = plan.file_copies();
-        if copies.is_empty() {
-            let writes = match plan.writes(tree, &BTreeMap::new()) {
-                Ok(w) => w,
-                Err(e) => {
-                    finish_batch(notify, failed_report(id, e.to_string()));
-                    return Ok(());
-                }
-            };
-            send_all(backend, writes.changes)?;
-            finish_batch(
-                notify,
-                BatchReport {
-                    id,
-                    status: BatchStatus::Done,
-                    items: Vec::new(),
-                    warning: None,
-                    applied: writes.applied,
-                    skipped: writes.skipped,
-                    inverse: Some(plan.inverse),
-                },
-            );
+        let undoing = matches!(operation, PadOperation::Restore { .. });
+        let (plan, kept) =
+            if undoing { (plan, Vec::new()) } else { keep_sounds(plan, tree, ctx, self.since) };
+        let items: Vec<Item> = plan.file_copies().into_iter().map(Item::Place).chain(kept).collect();
+        if items.is_empty() {
+            match carried(backend, id, plan) {
+                Ok(report) => finish_batch(notify, report),
+                Err(e) => return give_up(notify, id, e),
+            }
             return Ok(());
         }
-        let request = BatchRequest {
-            then: Then::Apply(plan),
-            ..BatchRequest::new(id, copies.into_iter().map(Item::Place).collect())
-        };
+        let request = BatchRequest { then: Then::Apply(plan), ..BatchRequest::new(id, items) };
         self.launch(backend, request, None, ctx, storage, notify);
         Ok(())
     }
@@ -845,7 +941,7 @@ impl Transfers {
         let Some(tree) = backend.tree() else {
             return failed("the console state is not available yet".into());
         };
-        let staging = ctx.cache_dir.join(BOARD_DIR).join("export");
+        let staging = ctx.home.cache.join(BOARD_DIR).join("export");
         let plan = match board::plan_export(tree, scope, &ctx.convert_dir(), &staging) {
             Ok(p) => p,
             Err(e) => return failed(e.to_string()),
@@ -901,7 +997,7 @@ impl Transfers {
         let Some(tree) = backend.tree().cloned() else {
             return finish_batch(notify, failed_report(id, "the console state is not available yet"));
         };
-        let staging = ctx.cache_dir.join(BOARD_DIR).join("import");
+        let staging = ctx.home.cache.join(BOARD_DIR).join("import");
         let jobs = ctx.jobs.clone();
         thread::spawn(move || {
             let result = board::read(&path)
@@ -936,10 +1032,18 @@ impl Transfers {
                     Err(why) => finish_batch(notify, failed_report(id, why)),
                     Ok(ready) => {
                         let ready = *ready;
+                        let Some(tree) = backend.tree() else {
+                            let why = "the console state is not available yet";
+                            finish_batch(notify, failed_report(id, why));
+                            return Ok(());
+                        };
+                        let (plan, kept) = keep_sounds(ready.plan, tree, ctx, self.since);
+                        let mut items = ready.items;
+                        items.extend(kept);
                         let request = BatchRequest {
-                            then: Then::Apply(ready.plan),
+                            then: Then::Apply(plan),
                             options: BatchOptions { reuse_identical: true, ..BatchOptions::default() },
-                            ..BatchRequest::new(id, ready.items)
+                            ..BatchRequest::new(id, items)
                         };
                         if request.items.is_empty() {
                             self.apply_plan_only(backend, request, notify)?;
@@ -959,6 +1063,7 @@ impl Transfers {
             return Ok(());
         };
         let (index, kind, id, legacy) = (active.pad_index, active.kind, active.id, active.legacy);
+        active.moved = Instant::now();
         match message {
             JobMessage::Stage(stage) => {
                 if legacy {
@@ -978,10 +1083,16 @@ impl Transfers {
                 notify(Update::Batch(BatchUpdate::Progress { id, index: item, done, total }));
             }
             JobMessage::Enter(reply) => {
+                let changes = active.plan.is_some() || active.items.iter().any(Item::writes);
+                if changes && let Err(e) = backend.be_sure() {
+                    let _ = reply.send(Err(e.to_string()));
+                    return if e.is_loss() { Err(e) } else { Ok(()) };
+                }
                 let referenced = backend.tree().map(|t| Arc::new(pads::referenced_paths(t)));
                 let writes = backend
                     .tree()
                     .ok_or_else(|| "the console state is not available".to_string())
+                    .and_then(|t| if recordings::is_recording(t) { Err(RECORDING.into()) } else { Ok(t) })
                     .and_then(|t| {
                         if active.sends.is_empty() {
                             transfer::enter_volume_writes(t, active.volume)
@@ -1012,7 +1123,12 @@ impl Transfers {
             }
             JobMessage::Finish(outcome) => {
                 let Some(active) = self.active.take() else { return Ok(()) };
-                self.finish(backend, active, outcome, storage, notify)?;
+                if let Err(e) = self.finish(backend, active, outcome, storage, notify) {
+                    if legacy {
+                        report(notify, index, kind, Stage::Failed, CLOSED);
+                    }
+                    return give_up(notify, id, e);
+                }
             }
             JobMessage::Board(_) | JobMessage::ImportReady { .. } => {}
         }
@@ -1026,27 +1142,12 @@ impl Transfers {
         notify: &dyn Fn(Update),
     ) -> Result<(), SessionError> {
         let Then::Apply(plan) = request.then else { return Ok(()) };
-        let Some(tree) = backend.tree() else {
-            finish_batch(notify, failed_report(request.id, "the console state is not available yet"));
-            return Ok(());
-        };
-        match plan.writes(tree, &BTreeMap::new()) {
-            Ok(writes) => {
-                send_all(backend, writes.changes)?;
-                finish_batch(
-                    notify,
-                    BatchReport {
-                        id: request.id,
-                        status: BatchStatus::Done,
-                        items: Vec::new(),
-                        warning: None,
-                        applied: writes.applied,
-                        skipped: writes.skipped,
-                        inverse: Some(plan.inverse),
-                    },
-                );
-            }
-            Err(e) => finish_batch(notify, failed_report(request.id, e.to_string())),
+        if let Err(e) = backend.be_sure() {
+            return give_up(notify, request.id, e);
+        }
+        match carried(backend, request.id, plan) {
+            Ok(report) => finish_batch(notify, report),
+            Err(e) => return give_up(notify, request.id, e),
         }
         Ok(())
     }
@@ -1061,10 +1162,19 @@ impl Transfers {
     ) -> Result<(), SessionError> {
         let Outcome { mut status, items, mut warning } = outcome;
         if active.overdue && status == BatchStatus::Cancelled {
-            status = BatchStatus::Failed("the transfer took too long".into());
+            status = BatchStatus::Failed("the transfer stopped moving".into());
         }
         let (mut applied, mut skipped, mut inverse) = (Vec::new(), Vec::new(), None);
-        if active.entered.is_some()
+        let sure = match backend.be_sure() {
+            Err(e) if e.is_loss() => return Err(e),
+            sure => sure,
+        };
+        if let (Err(why), true) = (&sure, active.entered.is_some()) {
+            if !active.sends.is_empty() || active.plan.is_some() {
+                status = BatchStatus::Failed(why.to_string());
+            }
+            self.give_back(backend, storage, false)?;
+        } else if active.entered.is_some()
             && let Some(tree) = backend.tree()
         {
             let mut changes = Vec::new();
@@ -1083,8 +1193,25 @@ impl Transfers {
                     }
                 }
             }
-            if let Some(plan) = &active.plan
+            match send_all(backend, changes) {
+                Err(SessionError::Refused(why)) => status = BatchStatus::Failed(why.to_string()),
+                sent => sent?,
+            }
+            let copied = |(item, report): (&Item, &ItemReport)| match (item, &report.output) {
+                (Item::Keep { console_path, .. }, ItemOutput::Copied { path, .. }) => {
+                    Some((console_path.clone(), path.clone()))
+                }
+                _ => None,
+            };
+            let kept: BTreeMap<String, PathBuf> =
+                active.items.iter().zip(&items).filter_map(copied).collect();
+            let lost =
+                active.items.iter().zip(&items).any(|(item, report)| {
+                    matches!(item, Item::Keep { .. }) && report.state != ItemState::Done
+                });
+            if let Some(plan) = active.plan.clone().map(|plan| plan.keeping(&kept))
                 && status != BatchStatus::Cancelled
+                && !lost
             {
                 let placed: BTreeMap<FileCopy, String> = active
                     .items
@@ -1097,21 +1224,25 @@ impl Transfers {
                         _ => None,
                     })
                     .collect();
-                match plan.writes(tree, &placed) {
-                    Ok(writes) => {
-                        changes.extend(writes.changes);
+                match carry_out(backend, &plan, &placed) {
+                    Ok(Ok(writes)) => {
                         applied = writes.applied;
                         skipped = writes.skipped;
                         inverse = Some(plan.inverse.clone());
                     }
-                    Err(e) => warning = Some(e.to_string()),
+                    Ok(Err(why)) => warning = Some(why),
+                    Err(SessionError::Refused(why)) => {
+                        status = BatchStatus::Failed(why.to_string());
+                        applied = plan.slots();
+                        inverse = Some(plan.inverse.clone());
+                    }
+                    Err(e) => return Err(e),
                 }
             }
-            send_all(backend, changes)?;
             self.give_back(backend, storage, false)?;
-            if let Some(lent) = &self.lent {
-                warning = Some(lent.question());
-            }
+        }
+        if let (Some(lent), true) = (&self.lent, active.entered.is_some()) {
+            warning = Some(lent.question());
         }
         if active.legacy {
             let (index, kind) = (active.pad_index, active.kind);
@@ -1130,9 +1261,9 @@ impl Transfers {
         Ok(())
     }
 
-    /// Cleans up after a transfer thread that died, and cancels a transfer that lasts too long.
-    /// A transfer that does not end even then keeps the storage: nothing is taken back while it
-    /// may be writing.
+    /// Cleans up after a transfer thread that died, and cancels a transfer that no longer moves. A
+    /// long copy that goes on is left alone, however long it takes. A transfer that does not end
+    /// after it was cancelled keeps the storage: nothing is taken back while it may be writing.
     pub(crate) fn watch<T: Transport>(
         &mut self,
         backend: &mut Backend<T>,
@@ -1143,7 +1274,7 @@ impl Transfers {
         if active.handle.is_finished() && std::mem::replace(&mut active.finished_seen, true) {
             return self.abort_with(backend, storage, notify, "the transfer stopped unexpectedly");
         }
-        let lasted = active.entered.map_or(Duration::ZERO, |t| t.elapsed());
+        let lasted = active.entered.map_or(Duration::ZERO, |_| active.moved.elapsed());
         if lasted >= MAX_TRANSFER {
             active.overdue = true;
             active.cancel.store(true, Ordering::SeqCst);
@@ -1423,8 +1554,8 @@ fn run_batch(job: &JobContext, storage: &mut dyn Storage) -> Outcome {
         }
     };
     run.stage(Stage::Waiting);
-    let root = match storage.attach(ATTACH_TIMEOUT, &cancelled) {
-        Ok(root) => root,
+    let volume = match storage.attach(ATTACH_TIMEOUT, &cancelled) {
+        Ok(volume) => volume,
         Err(e) => {
             run.stage(Stage::Leaving);
             let _ = storage.detach();
@@ -1440,8 +1571,10 @@ fn run_batch(job: &JobContext, storage: &mut dyn Storage) -> Outcome {
     run.stage(Stage::Copying);
     let mut verify_sources: Vec<Option<PathBuf>> = (0..n).map(|_| None).collect();
 
-    let free = (job.options.free_space)(&root);
-    let needed = needed_bytes(job, &root, &run, &prepared);
+    let (free, needed) = match volume.root() {
+        Ok(root) => ((job.options.free_space)(root), needed_bytes(job, root, &run, &prepared)),
+        Err(_) => (None, 0),
+    };
     match free {
         Some(free) if needed > 0 && needed.saturating_add(FREE_SPACE_MARGIN) > free => {
             let why = transfer::Error::NoSpace { needed, free }.to_string();
@@ -1461,7 +1594,7 @@ fn run_batch(job: &JobContext, storage: &mut dyn Storage) -> Outcome {
             break;
         }
         run.set(i, ItemState::Copying);
-        let result = execute(&mut run, i, &root, &referenced, &mut prepared, &mut verify_sources);
+        let result = execute(&mut run, i, &volume, &referenced, &mut prepared, &mut verify_sources);
         match result {
             Ok(output) => {
                 run.reports[i].output = output;
@@ -1473,13 +1606,12 @@ fn run_batch(job: &JobContext, storage: &mut dyn Storage) -> Outcome {
     }
 
     if job.options.verify != Verify::None && verify_sources.iter().any(Option::is_some) {
-        verify_written(&mut run, storage, &root, &verify_sources, &mut warning);
+        verify_written(&mut run, storage, volume, &verify_sources, &mut warning);
     }
     let indexing = record_local_copies(&mut run, &prepared);
     run.stage(Stage::Leaving);
-    if let Err(e) = storage.detach() {
-        warning = Some(format!("the console's storage could not be unmounted: {e}"));
-    }
+    // A failure here is not the last word: `Transfers::give_back` tries again and asks the user.
+    let _ = storage.detach();
     let warning = warning.or(indexing);
     run.outcome(warning)
 }
@@ -1510,12 +1642,13 @@ fn needed_bytes(job: &JobContext, root: &Path, run: &Run, prepared: &[Option<Pre
 fn execute(
     run: &mut Run,
     i: usize,
-    root: &Path,
+    volume: &Volume,
     referenced: &BTreeSet<String>,
     prepared: &mut [Option<Prepared>],
     verify_sources: &mut [Option<PathBuf>],
 ) -> Result<ItemOutput, transfer::Error> {
     let job = run.job;
+    let root = volume.root()?;
     let cancel = job.cancel.clone();
     let cancelled = move || cancel.load(Ordering::SeqCst);
     let mut last = Instant::now() - PROGRESS_EVERY;
@@ -1536,6 +1669,7 @@ fn execute(
                 &job.names[i],
                 job.options.reuse_identical,
             )?;
+            volume.root()?;
             if !reused {
                 verify_sources[i] = Some(p.file.clone());
             }
@@ -1547,6 +1681,7 @@ fn execute(
                 .ok_or_else(|| transfer::Error::Io("the file to copy was not found".into()))?;
             let stem = source.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
             let (placed, reused) = transfer::place_file(root, copy.to_pad, &source, &stem, true)?;
+            volume.root()?;
             if !reused {
                 verify_sources[i] = Some(source);
             }
@@ -1561,6 +1696,13 @@ fn execute(
                 transfer::Error::InvalidPad(format!("{console_path} is not in the pad storage"))
             })?;
             let copied = transfer::copy_out(&source, destination, false, None, &cancelled, &mut progress)?;
+            Ok(ItemOutput::Copied { path: destination.clone(), copied })
+        }
+        Item::Keep { console_path, destination } => {
+            let source = transfer::volume_file(root, console_path).filter(|p| p.is_file());
+            let Some(source) = source else { return volume.root().map(|_| ItemOutput::None) };
+            let copied = transfer::copy_out(&source, destination, false, None, &cancelled, &mut progress)?;
+            volume.root()?;
             Ok(ItemOutput::Copied { path: destination.clone(), copied })
         }
         Item::CopyOut(copy) => {
@@ -1584,7 +1726,7 @@ fn execute(
             Ok(ItemOutput::Listing { files, unused })
         }
         Item::ListDir { relative } => transfer::list_dir(root, relative).map(ItemOutput::Dir),
-        Item::CopyTree(tree) => copy_tree(root, tree, &cancelled, &mut progress).map(ItemOutput::Tree),
+        Item::CopyTree(tree) => copy_tree(volume, tree, &cancelled, &mut progress).map(ItemOutput::Tree),
     }
 }
 
@@ -1592,12 +1734,12 @@ fn execute(
 /// them together. A file that is already there with the same content is kept as it is; one with
 /// the same name and other content stops the copy so that nothing is overwritten.
 fn copy_tree(
-    root: &Path,
+    volume: &Volume,
     tree: &CopyTree,
     cancelled: &dyn Fn() -> bool,
     progress: &mut dyn FnMut(u64, u64),
 ) -> Result<Vec<TreeCopy>, transfer::Error> {
-    let files = transfer::walk_files(root, &tree.source)?;
+    let files = transfer::walk_files(volume.root()?, &tree.source)?;
     if files.is_empty() {
         return Err(transfer::Error::Io(format!("{} holds no file", tree.source)));
     }
@@ -1618,7 +1760,8 @@ fn copy_tree(
     let mut base = 0u64;
     progress(0, total);
     for file in files {
-        let source = transfer::volume_relative(root, &format!("{}/{}", tree.source, file.relative))?;
+        let source =
+            transfer::volume_relative(volume.root()?, &format!("{}/{}", tree.source, file.relative))?;
         let target = tree.destination.join(&file.relative);
         let kept = target.is_file() && std::fs::metadata(&target).is_ok_and(|m| m.len() == file.size);
         let copied = if kept {
@@ -1657,19 +1800,19 @@ fn copy_tree(
 fn verify_written(
     run: &mut Run,
     storage: &mut dyn Storage,
-    root: &Path,
+    volume: Volume,
     sources: &[Option<PathBuf>],
     warning: &mut Option<String>,
 ) {
     let job = run.job;
-    let mut check_root = root.to_path_buf();
+    let mut volume = volume;
     if job.options.verify == Verify::Remount {
         let again = storage.detach().and_then(|_| {
             let cancel = job.cancel.clone();
             storage.attach(ATTACH_TIMEOUT, &move || cancel.load(Ordering::SeqCst))
         });
         match again {
-            Ok(new_root) => check_root = new_root,
+            Ok(again) => volume = again,
             Err(e) => {
                 let why = format!("could not be verified: {e}");
                 for (i, source) in sources.iter().enumerate() {
@@ -1691,14 +1834,17 @@ fn verify_written(
             continue;
         }
         run.set(i, ItemState::Verifying);
-        let target = transfer::volume_file(&check_root, &placed.console_path);
-        let result = target
-            .ok_or_else(|| transfer::Error::Verify("the written file has no path".into()))
-            .and_then(|t| transfer::verify_copy(source, &t));
+        let result = volume.root().and_then(|root| {
+            let target = transfer::volume_file(root, &placed.console_path)
+                .ok_or_else(|| transfer::Error::Verify("the written file has no path".into()))?;
+            transfer::verify_copy(source, &target)
+        });
         match result {
             Ok(()) => run.set(i, ItemState::Done),
             Err(e) => {
-                let _ = transfer::discard_own_file(&check_root, &placed);
+                if let Ok(root) = volume.root() {
+                    let _ = transfer::discard_own_file(root, &placed);
+                }
                 run.set(i, ItemState::Failed(e.to_string()));
             }
         }
@@ -1746,12 +1892,26 @@ fn record_local_copies(run: &mut Run, prepared: &[Option<Prepared>]) -> Option<S
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::backups::Vault;
     use crate::board::{BoardUpdate, ImportOptions, Scope};
+    use crate::consoles::Home;
     use crate::worker::CONNECT_TIMEOUT;
-    use opencaster_device::pads::ops::{FileCopy, FileSource, PadOperation};
-    use opencaster_device::{SimulatedConsole, SimulatedVolume};
+    use openstentor_device::pads::ops::{FileCopy, FileSource, PadOperation};
+    use openstentor_device::simulator::Quirks;
+    use openstentor_device::{SimulatedConsole, SimulatedVolume};
     use std::sync::Mutex;
     use std::sync::mpsc::Receiver;
+
+    /// The folders of a console whose shows and cache are in these folders.
+    fn home(shows: &Path, cache: &Path) -> Home {
+        Home {
+            shows: shows.into(),
+            vault: Vault::below(shows),
+            config: cache.join("config"),
+            cache: cache.into(),
+            state: cache.join("state"),
+        }
+    }
 
     /// A volume that never appears.
     struct Missing;
@@ -1761,7 +1921,7 @@ mod tests {
             &mut self,
             timeout: Duration,
             cancelled: &dyn Fn() -> bool,
-        ) -> Result<PathBuf, transfer::Error> {
+        ) -> Result<Volume, transfer::Error> {
             let deadline = Instant::now() + timeout;
             while Instant::now() < deadline {
                 if cancelled() {
@@ -1773,6 +1933,10 @@ mod tests {
         }
 
         fn detach(&mut self) -> Result<(), transfer::Error> {
+            Ok(())
+        }
+
+        fn release(&mut self) -> Result<(), transfer::Error> {
             Ok(())
         }
     }
@@ -1792,7 +1956,7 @@ mod tests {
             let backend =
                 Backend::connect(SimulatedConsole::realistic(), None, CONNECT_TIMEOUT).expect("connect");
             let (jobs, rx) = mpsc::channel();
-            let ctx = Context { shows_dir: dir.path().into(), cache_dir: dir.path().into(), jobs };
+            let ctx = Context { home: home(dir.path(), dir.path()), jobs };
             Bench { backend, rx, ctx, transfers: Transfers::default(), updates: Arc::default(), _dir: dir }
         }
 
@@ -1839,11 +2003,11 @@ mod tests {
 
     fn pads_free(backend: &Backend<SimulatedConsole>) -> i32 {
         let tree = backend.tree().expect("tree");
-        (0..64).find(|i| opencaster_device::pads::find_pad(tree, *i).is_none()).expect("an empty slot")
+        (0..64).find(|i| openstentor_device::pads::find_pad(tree, *i).is_none()).expect("an empty slot")
     }
 
     fn sound_file(bench: &Bench) -> PathBuf {
-        let path = bench.ctx.cache_dir.join("a.wav");
+        let path = bench.ctx.home.cache.join("a.wav");
         let mut bytes = transfer::wav_header(6).to_vec();
         bytes.extend_from_slice(&[0; 6]);
         std::fs::write(&path, bytes).expect("write");
@@ -1903,7 +2067,7 @@ mod tests {
     }
 
     fn frames(path: &std::path::Path) -> u64 {
-        opencaster_device::audio::info(path).expect("info").frames()
+        openstentor_device::audio::info(path).expect("info").frames()
     }
 
     #[test]
@@ -1914,13 +2078,13 @@ mod tests {
         let backend = Backend::connect(console, None, CONNECT_TIMEOUT).expect("connect");
         let (jobs, rx) = mpsc::channel();
         let cache = dir.path().join("cache");
-        let ctx = Context { shows_dir: dir.path().into(), cache_dir: cache, jobs };
+        let ctx = Context { home: home(dir.path(), &cache), jobs };
         let mut bench =
             Bench { backend, rx, ctx, transfers: Transfers::default(), updates: Arc::default(), _dir: dir };
         let tree = bench.backend.tree().expect("tree");
-        let before = opencaster_device::pads::pads(tree)
+        let before = openstentor_device::pads::pads(tree)
             .into_iter()
-            .find(|p| p.kind == opencaster_device::pads::PadType::Sound && !p.file_path.is_empty())
+            .find(|p| p.kind == openstentor_device::pads::PadType::Sound && !p.file_path.is_empty())
             .expect("a sound pad");
         let index = before.index;
         let convert = bench.ctx.convert_dir();
@@ -1940,7 +2104,7 @@ mod tests {
             assert_eq!(bench.last(), Some(Stage::Done), "{detail:?}");
             assert_eq!(bench.mode(), Some(transfer::TRANSFER_OFF));
             let pad =
-                opencaster_device::pads::find_pad(bench.backend.tree().expect("tree"), index).expect("pad");
+                openstentor_device::pads::find_pad(bench.backend.tree().expect("tree"), index).expect("pad");
             assert_eq!(
                 (&pad.name, pad.colour, pad.gain, pad.envelope, pad.looped, pad.play_mode),
                 (&before.name, before.colour, before.gain, before.envelope, before.looped, before.play_mode)
@@ -1976,9 +2140,9 @@ mod tests {
     fn a_speed_change_needs_a_local_copy() {
         let mut bench = Bench::new();
         let tree = bench.backend.tree().expect("tree");
-        let pad = opencaster_device::pads::pads(tree)
+        let pad = openstentor_device::pads::pads(tree)
             .into_iter()
-            .find(|p| p.kind == opencaster_device::pads::PadType::Sound && !p.file_path.is_empty())
+            .find(|p| p.kind == openstentor_device::pads::PadType::Sound && !p.file_path.is_empty())
             .expect("a sound pad");
         let notify = bench.notify();
         let speed = Speed::new(1.5, true);
@@ -2013,16 +2177,20 @@ mod tests {
 
     impl Harness {
         fn new() -> Harness {
+            Harness::with(Quirks::default())
+        }
+
+        fn with(quirks: Quirks) -> Harness {
             let dir = tempfile::tempdir().expect("temp dir");
             let volume = SimulatedVolume::new(dir.path().join("volume")).expect("volume");
-            let console = SimulatedConsole::realistic();
+            let console = SimulatedConsole::realistic().with_quirks(quirks);
             if let Some(tree) = &console.tree {
                 volume.seed_sounds(tree).expect("seed");
             }
             let backend = Backend::connect(console.with_volume(volume.clone()), None, CONNECT_TIMEOUT)
                 .expect("connect");
             let (jobs, rx) = mpsc::channel();
-            let ctx = Context { shows_dir: dir.path().into(), cache_dir: dir.path().join("cache"), jobs };
+            let ctx = Context { home: home(dir.path(), &dir.path().join("cache")), jobs };
             Harness {
                 backend,
                 rx,
@@ -2090,8 +2258,8 @@ mod tests {
             self.backend.tree().and_then(transfer::transfer_mode)
         }
 
-        fn pad(&self, index: i32) -> Option<opencaster_device::pads::Pad> {
-            self.backend.tree().and_then(|t| opencaster_device::pads::find_pad(t, index))
+        fn pad(&self, index: i32) -> Option<openstentor_device::pads::Pad> {
+            self.backend.tree().and_then(|t| openstentor_device::pads::find_pad(t, index))
         }
 
         fn stages(&self, stage: Stage) -> usize {
@@ -2109,7 +2277,7 @@ mod tests {
     #[test]
     fn a_batch_sends_several_sounds_in_one_visit_to_transfer_mode() {
         let mut h = Harness::new();
-        let dir = h.ctx.shows_dir.clone();
+        let dir = h.ctx.home.shows.clone();
         let mut items = Vec::new();
         for (n, pad) in [20, 21, 22].into_iter().enumerate() {
             let file = dir.join(format!("s{n}.wav"));
@@ -2135,12 +2303,12 @@ mod tests {
     #[test]
     fn one_failing_item_does_not_stop_the_others() {
         let mut h = Harness::new();
-        let good = h.ctx.shows_dir.join("good.wav");
+        let good = h.ctx.home.shows.join("good.wav");
         wav(&good, 300, 5);
         let items = vec![
-            Item::Send(SendItem::new(20, h.ctx.shows_dir.join("missing.wav"), "")),
+            Item::Send(SendItem::new(20, h.ctx.home.shows.join("missing.wav"), "")),
             Item::Send(SendItem::new(21, good, "")),
-            Item::Send(SendItem::new(9, h.ctx.shows_dir.join("good.wav"), "")),
+            Item::Send(SendItem::new(9, h.ctx.home.shows.join("good.wav"), "")),
         ];
         let report = h.run(BatchRequest::new(2, items));
         let st = states(&report);
@@ -2158,7 +2326,7 @@ mod tests {
     #[test]
     fn a_full_console_is_refused_before_anything_is_copied() {
         let mut h = Harness::new();
-        let file = h.ctx.shows_dir.join("big.wav");
+        let file = h.ctx.home.shows.join("big.wav");
         wav(&file, 5000, 7);
         let mut request = BatchRequest::new(3, vec![Item::Send(SendItem::new(20, file, ""))]);
         request.options.free_space = |_| Some(1000);
@@ -2202,7 +2370,7 @@ mod tests {
     #[test]
     fn the_sd_card_refuses_every_write_before_entering_transfer_mode() {
         let mut h = Harness::new();
-        let file = h.ctx.shows_dir.join("a.wav");
+        let file = h.ctx.home.shows.join("a.wav");
         wav(&file, 10, 3);
         let mut request = BatchRequest::new(
             6,
@@ -2228,7 +2396,7 @@ mod tests {
     fn a_copy_out_resumes_and_verifies() {
         let mut h = Harness::new();
         let source = h.volume.root().join("pads/1/sound.wav");
-        let destination = h.ctx.shows_dir.join("out/sound.wav");
+        let destination = h.ctx.home.shows.join("out/sound.wav");
         let expected = transfer::sha256_hex(&source).expect("hash");
         let bytes = std::fs::read(&source).expect("read");
         std::fs::create_dir_all(destination.parent().expect("parent")).expect("dir");
@@ -2250,7 +2418,7 @@ mod tests {
         assert_eq!(std::fs::read(&destination).expect("read"), bytes);
         let wrong = CopyOut {
             source: "pads/1/sound.wav".into(),
-            destination: h.ctx.shows_dir.join("out/wrong.wav"),
+            destination: h.ctx.home.shows.join("out/wrong.wav"),
             resume: false,
             expected_sha256: Some("0".repeat(64)),
         };
@@ -2259,7 +2427,7 @@ mod tests {
     }
 
     #[test]
-    fn moving_a_sound_pad_runs_one_session_and_undo_needs_none() {
+    fn moving_a_sound_pad_and_undoing_it_run_one_session_each() {
         let mut h = Harness::new();
         let before = h.pad(0).expect("pad 0");
         let report = h.operate(9, PadOperation::Move { from: 0, to: 20 });
@@ -2275,9 +2443,144 @@ mod tests {
         let inverse = report.inverse.expect("inverse");
         let undone = h.operate(10, inverse);
         assert_eq!(undone.status, BatchStatus::Done);
-        assert_eq!(h.stages(Stage::Entering), entering, "the old file was still in its own folder");
+        assert_eq!(h.stages(Stage::Entering), entering + 1, "the undo looks whether the file is still there");
+        assert!(matches!(undone.items[0].output, ItemOutput::Placed { reused: true, .. }), "and it was");
         assert_eq!(h.pad(0).map(|p| (p.name, p.file_path)), Some((before.name, before.file_path)));
         assert!(h.pad(20).is_none());
+    }
+
+    /// Clears pad 0, then loses its file as a console that deletes it would, then undoes it.
+    fn clear_lose_and_undo(h: &mut Harness) -> BatchReport {
+        let before = h.pad(0).expect("pad 0");
+        let file = h.volume.file(&before.file_path).expect("path");
+        let bytes = std::fs::read(&file).expect("sound");
+        let cleared = h.operate(60, PadOperation::Clear { index: 0 });
+        assert_eq!(cleared.status, BatchStatus::Done, "{:?}", cleared.items);
+        assert!(h.pad(0).is_none());
+        std::fs::remove_file(&file).expect("the console deletes it");
+        let undone = h.operate(61, cleared.inverse.clone().expect("inverse"));
+        assert_eq!(undone.status, BatchStatus::Done, "{:?}", undone.items);
+        let back = h.pad(0).expect("pad 0 is back");
+        assert_eq!((&back.name, back.kind, back.gain), (&before.name, before.kind, before.gain));
+        assert_eq!(std::fs::read(h.volume.file(&back.file_path).expect("path")).expect("sound"), bytes);
+        assert_eq!(h.mode(), Some(transfer::TRANSFER_OFF));
+        cleared
+    }
+
+    #[test]
+    fn im14_the_undo_of_a_cleared_pad_brings_its_sound_back_even_when_the_console_deleted_it() {
+        let mut h = Harness::new();
+        let cleared = clear_lose_and_undo(&mut h);
+        assert!(matches!(cleared.items[0].output, ItemOutput::Copied { .. }), "read from the console first");
+    }
+
+    #[test]
+    fn im14_a_sound_this_computer_has_is_kept_without_taking_the_storage() {
+        let mut h = Harness::new();
+        let sound = h.pad(0).expect("pad 0");
+        let convert = h.ctx.convert_dir();
+        std::fs::create_dir_all(&convert).expect("mkdir");
+        let local = audio_cache::pad_file(&convert, 0);
+        std::fs::copy(h.volume.file(&sound.file_path).expect("path"), &local).expect("copy");
+        audio_cache::record(&convert, 0, &local, "a.wav", &sound.file_path).expect("record");
+        let cleared = clear_lose_and_undo(&mut h);
+        assert!(cleared.items.is_empty());
+        assert_eq!(h.stages(Stage::Entering), 1, "only the undo needs the storage");
+    }
+
+    #[test]
+    fn im14_a_pad_whose_sound_could_not_be_copied_is_not_cleared() {
+        let mut h = Harness::new();
+        let before = h.pad(0);
+        let kept = h.ctx.kept_dir();
+        std::fs::create_dir_all(&h.ctx.home.cache).expect("cache");
+        std::fs::write(&kept, b"a file where the folder should be").expect("obstacle");
+        let report = h.operate(62, PadOperation::Clear { index: 0 });
+        assert!(matches!(report.status, BatchStatus::Failed(_)), "{:?}", report.status);
+        assert_eq!(h.pad(0), before);
+        assert!(report.applied.is_empty() && report.inverse.is_none());
+        assert_eq!(h.mode(), Some(transfer::TRANSFER_OFF));
+
+        let mut h = Harness::new();
+        let path = h.pad(0).expect("pad 0").file_path;
+        std::fs::remove_file(h.volume.file(&path).expect("path")).expect("already lost");
+        let report = h.operate(63, PadOperation::Clear { index: 0 });
+        assert_eq!(report.status, BatchStatus::Done, "there is nothing to keep");
+        assert!(h.pad(0).is_none());
+    }
+
+    /// A folder that stops being the volume of the console once the batch has started.
+    struct Replaced(PathBuf);
+
+    impl Storage for Replaced {
+        fn attach(&mut self, _: Duration, _: &dyn Fn() -> bool) -> Result<Volume, transfer::Error> {
+            let asked = std::sync::atomic::AtomicUsize::new(0);
+            Ok(Volume::new(&self.0, move || match asked.fetch_add(1, Ordering::SeqCst) {
+                0 | 1 => Ok(()),
+                _ => Err(transfer::Error::VolumeNotFound),
+            }))
+        }
+
+        fn detach(&mut self) -> Result<(), transfer::Error> {
+            Ok(())
+        }
+
+        fn release(&mut self) -> Result<(), transfer::Error> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn im14_the_volume_of_another_console_never_says_that_there_is_nothing_to_keep() {
+        let mut h = Harness::new();
+        let before = h.pad(0);
+        let other = h._dir.path().join("other");
+        std::fs::create_dir_all(&other).expect("folder");
+        let factory = move |_: VolumeKind, _: bool| -> Box<dyn Storage> { Box::new(Replaced(other.clone())) };
+        let notify = h.notify();
+        let clear = PadOperation::Clear { index: 0 };
+        h.transfers.pad_operation(&mut h.backend, 64, clear, &h.ctx, &factory, &notify).expect("operation");
+        while h.finished(64).is_none() {
+            if let Ok(Command::Job(Job(message))) = h.rx.recv_timeout(Duration::from_secs(5)) {
+                h.transfers.handle(&mut h.backend, message, &h.ctx, &factory, &notify).expect("handle");
+            }
+        }
+        let report = h.finished(64).expect("report");
+        assert!(matches!(report.status, BatchStatus::Failed(_)), "{:?}", report.status);
+        assert_eq!(h.pad(0), before, "the pad is not cleared");
+        assert_eq!(h.mode(), Some(transfer::TRANSFER_OFF));
+    }
+
+    #[test]
+    fn im12_swapping_an_effect_pad_keeps_its_effects_and_those_of_the_others() {
+        let quirks = Quirks { lag: Duration::from_millis(60), ..Quirks::real() };
+        for (a, b) in [(9, 0), (0, 9)] {
+            let mut h = Harness::with(quirks.clone());
+            let console = |h: &mut Harness| h.backend.transport_mut().tree.clone().expect("tree");
+            let before = console(&mut h);
+            let effects = |tree: &Node, pad: i32| ops::capture(tree, pad).expect("pad").effects;
+            let others: Vec<i32> = pads::pads(&before)
+                .into_iter()
+                .filter(|p| p.kind == PadType::Effect && p.index != 9)
+                .map(|p| p.index)
+                .collect();
+            assert!(!others.is_empty(), "another effect pad can be hit");
+            let report = h.operate(30, PadOperation::Swap { a, b });
+            assert_eq!(report.status, BatchStatus::Done, "{:?}", report.items);
+            h.backend.wait_until(Duration::from_millis(200), |_| false).expect("listen");
+            let after = console(&mut h);
+            assert_eq!(effects(&after, 0), effects(&before, 9), "swap {a} {b}");
+            assert_eq!(h.pad(0).map(|p| p.kind), Some(PadType::Effect));
+            assert_eq!(h.pad(9).map(|p| p.kind), Some(PadType::Sound));
+            for pad in &others {
+                assert_eq!(effects(&after, *pad), effects(&before, *pad), "swap {a} {b}, pad {pad}");
+            }
+            let undone = h.operate(31, report.inverse.expect("inverse"));
+            assert_eq!(undone.status, BatchStatus::Done);
+            h.backend.wait_until(Duration::from_millis(200), |_| false).expect("listen");
+            let end = console(&mut h);
+            assert_eq!(effects(&end, 9), effects(&before, 9), "undo of swap {a} {b}");
+        }
     }
 
     #[test]
@@ -2295,7 +2598,7 @@ mod tests {
     #[test]
     fn a_board_goes_out_and_comes_back_into_another_bank() {
         let mut h = Harness::new();
-        let destination = h.ctx.shows_dir.join("bank1.ocboard");
+        let destination = h.ctx.home.shows.join("bank1.osboard");
         let (notify, factory) = (h.notify(), h.factory());
         h.transfers.export_board(
             &h.backend,
@@ -2355,7 +2658,10 @@ mod tests {
         let again = h.finished(22).expect("report");
         assert_eq!(again.status, BatchStatus::Done);
         assert!(
-            again.items.iter().all(|i| matches!(i.output, ItemOutput::Placed { reused: true, .. })),
+            again.items.iter().all(|i| matches!(
+                i.output,
+                ItemOutput::Copied { .. } | ItemOutput::Placed { reused: true, .. }
+            )),
             "the same sounds are already in the folders of their pads: {:?}",
             again.items
         );
@@ -2382,17 +2688,18 @@ mod tests {
             destination: out.path().join("copy"),
             resume: true,
         };
+        let volume = transfer::Volume::new(card.path(), || Ok(()));
         let mut seen = Vec::new();
-        let files = copy_tree(card.path(), &tree, &|| false, &mut |d, t| seen.push((d, t))).expect("copy");
+        let files = copy_tree(&volume, &tree, &|| false, &mut |d, t| seen.push((d, t))).expect("copy");
         assert_eq!(files.len(), 2);
         assert!(files.iter().all(|f| !f.kept));
         assert_eq!(seen.last(), Some(&(5000, 5000)));
         assert!(seen.windows(2).all(|w| w[0].0 <= w[1].0), "progress only goes forward");
-        let again = copy_tree(card.path(), &tree, &|| false, &mut |_, _| {}).expect("again");
+        let again = copy_tree(&volume, &tree, &|| false, &mut |_, _| {}).expect("again");
         assert!(again.iter().all(|f| f.kept), "a copy that is already there is not made twice");
         std::fs::write(out.path().join("copy/Stereo Mix.wav"), vec![1u8; 3000]).expect("changed");
         assert!(matches!(
-            copy_tree(card.path(), &tree, &|| false, &mut |_, _| {}),
+            copy_tree(&volume, &tree, &|| false, &mut |_, _| {}),
             Err(transfer::Error::Verify(_))
         ));
         assert_eq!(
@@ -2426,7 +2733,7 @@ mod tests {
             &mut self,
             timeout: Duration,
             cancelled: &dyn Fn() -> bool,
-        ) -> Result<PathBuf, transfer::Error> {
+        ) -> Result<Volume, transfer::Error> {
             let root = self.0.attach(timeout, cancelled)?;
             thread::sleep(self.1.hang);
             Ok(root)
@@ -2437,6 +2744,10 @@ mod tests {
                 return Err(transfer::Error::Command("target is busy".into()));
             }
             self.0.detach()
+        }
+
+        fn release(&mut self) -> Result<(), transfer::Error> {
+            self.detach()
         }
     }
 
@@ -2525,6 +2836,97 @@ mod tests {
         });
         assert_eq!(last, Some(None));
         assert!(!h.marked());
+    }
+
+    impl Harness {
+        /// The console says that its recorder is in this state.
+        fn record_state(&mut self, state: i32) {
+            let (path, _) = self.backend.tree().and_then(|t| t.find("RECORDER")).expect("recorder");
+            self.backend.transport_mut().change(Change::PropertyChanged {
+                path,
+                name: "recordState".into(),
+                value: openstentor_protocol::Value::Int(state),
+            });
+            self.backend.pump(Duration::from_millis(5)).expect("pump");
+        }
+
+        /// Every reason a transfer gave for failing.
+        fn failures(&self) -> Vec<String> {
+            let reason = |u: &Update| match u {
+                Update::Transfer(t) if t.stage == Stage::Failed => Some(t.detail.clone()),
+                Update::Batch(BatchUpdate::Finished(r)) => match &r.status {
+                    BatchStatus::Failed(why) => Some(why.clone()),
+                    _ => None,
+                },
+                _ => None,
+            };
+            self.updates.lock().expect("updates").iter().filter_map(reason).collect()
+        }
+    }
+
+    #[test]
+    fn im4_no_transfer_of_any_kind_starts_while_the_console_records_or_is_paused() {
+        for state in [1, 2] {
+            let mut h = Harness::new();
+            h.record_state(state);
+            let (notify, factory) = (h.notify(), h.factory());
+            let file = h.ctx.home.shows.join("a.wav");
+            wav(&file, 300, 3);
+            let sound = h.pad(0).expect("pad 0");
+            let convert = h.ctx.convert_dir();
+            std::fs::create_dir_all(&convert).expect("mkdir");
+            let local = audio_cache::pad_file(&convert, 0);
+            wav(&local, 300, 5);
+            audio_cache::record(&convert, 0, &local, "a.wav", &sound.file_path).expect("record");
+
+            h.transfers.fetch(&h.backend, 0, &h.ctx, &factory, &notify);
+            h.transfers.apply_speed(&h.backend, 0, Speed::new(1.5, true), &h.ctx, &factory, &notify);
+            let request = AssignSound { pad_index: 20, source: file.clone(), typed_name: String::new() };
+            h.transfers.start(&h.backend, request, &h.ctx, &factory, &notify);
+            let send = vec![Item::Send(SendItem::new(20, file, ""))];
+            h.transfers.run_batch(&h.backend, BatchRequest::new(90, send), &h.ctx, &factory, &notify);
+            h.transfers.run_batch(&h.backend, list_unused_request(91), &h.ctx, &factory, &notify);
+            let trees = vec![CopyTree {
+                source: "RODECaster".into(),
+                destination: h.ctx.home.shows.join("out"),
+                resume: false,
+            }];
+            let copy = copy_trees_from_sd_request(92, trees);
+            h.transfers.run_batch(&h.backend, copy, &h.ctx, &factory, &notify);
+            let moved = PadOperation::Move { from: 0, to: 20 };
+            h.transfers
+                .pad_operation(&mut h.backend, 93, moved, &h.ctx, &factory, &notify)
+                .expect("operation");
+            let board = h.ctx.home.shows.join("b.osboard");
+            let scope = Scope::Bank { bank: 0 };
+            h.transfers.export_board(&h.backend, 94, scope, board, &h.ctx, &factory, &notify);
+
+            assert!(h.transfers.active.is_none(), "state {state}");
+            let failures = h.failures();
+            assert!(failures.len() >= 8, "{failures:?}");
+            assert!(failures.iter().all(|why| why == RECORDING), "{failures:?}");
+            assert_eq!(h.mode(), Some(transfer::TRANSFER_OFF));
+            assert_eq!(h.stages(Stage::Entering), 0);
+        }
+    }
+
+    #[test]
+    fn im4_a_recording_started_while_the_files_were_prepared_keeps_its_storage() {
+        let mut h = Harness::new();
+        let file = h.ctx.home.shows.join("a.wav");
+        wav(&file, 300, 3);
+        let (notify, factory) = (h.notify(), h.factory());
+        let send = vec![Item::Send(SendItem::new(20, file, ""))];
+        h.transfers.run_batch(&h.backend, BatchRequest::new(95, send), &h.ctx, &factory, &notify);
+        assert!(h.transfers.is_busy());
+        h.record_state(2);
+        h.pump_until(|h| h.finished(95).is_some());
+        assert_eq!(h.finished(95).expect("report").status, BatchStatus::Failed(RECORDING.into()));
+        assert_eq!(h.mode(), Some(transfer::TRANSFER_OFF));
+        assert!(h.pad(20).is_none(), "no pad was made for the sound");
+        h.record_state(0);
+        let report = h.run(list_unused_request(96));
+        assert_eq!(report.status, BatchStatus::Done, "a stopped recording is no obstacle");
     }
 
     #[test]

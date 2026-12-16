@@ -10,7 +10,7 @@ name of the epic: `# Epic 3: Design system`.
 
 | Id | Kind | Check | Expected | Result |
 |----|------|-------|----------|--------|
-| E03-01 | unit | `cargo test -p opencaster prefs` | all pass | to run |
+| E99-01 | unit | `cargo test -p openstentor prefs` | all pass | to run |
 
 Kinds:
 
@@ -23,7 +23,7 @@ Kinds:
 
 Identifiers are `E`, the number of the epic, then the number of the line. They are never reused. A
 literal pipe inside a cell is written `\|`. The Result column always says `to run`: results come from
-reports, and the [test page](https://baptgosse.github.io/OpenCaster/tests/) puts them next to the
+reports, and the [test page](https://openstentor.baptgosse.eu/tests/) puts them next to the
 lines. `bun run book` in `site/` checks the files and names the line of each mistake.
 
 ## How a result reaches a line

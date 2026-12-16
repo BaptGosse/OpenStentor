@@ -59,7 +59,7 @@ impl ActionKind {
             ActionKind::RecordStop => "Stop recording",
             ActionKind::RecordMarker => "Drop a marker",
             ActionKind::SaveShow => "Save the show",
-            ActionKind::ShowWindow => "Show the OpenCaster window",
+            ActionKind::ShowWindow => "Show the OpenStentor window",
             ActionKind::Program => "Run a program",
             ActionKind::Custom => "Custom command",
         }
@@ -254,6 +254,7 @@ impl Draft {
                 .ok_or_else(|| format!("{what} must be between 1 and {max}"))
         };
         let [p1, p2] = self.params;
+        let console = original.and_then(|b| b.console.clone());
         let command = match self.action {
             ActionKind::Mute => Command::ChannelMute {
                 channel: ChannelRef::Number(range(p1, "The channel", 9)?.into()),
@@ -284,6 +285,7 @@ impl Draft {
                 let args = self.args.split_whitespace().map(str::to_string).collect();
                 return Ok(Binding {
                     name: self.name.trim().to_string(),
+                    console,
                     trigger,
                     action: Action::Shell { program: program.to_string(), args },
                 });
@@ -291,10 +293,10 @@ impl Draft {
             ActionKind::Custom => {
                 let action =
                     original.map(|b| b.action.clone()).ok_or("This action cannot be created here")?;
-                return Ok(Binding { name: self.name.trim().to_string(), trigger, action });
+                return Ok(Binding { name: self.name.trim().to_string(), console, trigger, action });
             }
         };
-        Ok(Binding { name: self.name.trim().to_string(), trigger, action: Action::Api { command } })
+        Ok(Binding { name: self.name.trim().to_string(), console, trigger, action: Action::Api { command } })
     }
 }
 
@@ -305,6 +307,7 @@ mod tests {
     fn binding(action: Action) -> Binding {
         Binding {
             name: "Mic".into(),
+            console: Some("Studio".into()),
             trigger: Trigger { kind: Kind::NoteOn, number: 36, channel: Some(10), value: Some(100) },
             action,
         }

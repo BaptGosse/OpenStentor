@@ -1,69 +1,107 @@
-import { Theme, Ui, Slider, Switch, Field, Legend } from "../../components.slint";
+import { Theme, Ui, Knob, Reading, Switch, Legend } from "../../components.slint";
 import { ChannelsPage, ChannelParam } from "state.slint";
 
-/// One control of a processor: a switch, or a slider that reads and takes the console's own unit.
-export component ParamRow inherits Field {
+/// One value of a processor as a knob: the name under it, then its reading in the console's own
+/// unit. Pressing the reading lets it be typed over, with its unit if you like.
+export component ParamKnob inherits VerticalLayout {
     in property <ChannelParam> param;
     in property <int> channel;
     in property <color> tint;
     in property <bool> live: true;
-    label: root.param.is-bool ? "" : root.param.label;
-    enabled: root.param.present && root.live;
-    height: Theme.control + 4px;
-    if root.param.is-bool: Switch {
-        label: root.param.label;
-        text: root.param.label;
-        checked: root.param.on;
-        enabled: root.param.present && root.live;
-        toggled(on) => {
-            ChannelsPage.param-toggled(root.channel, root.param.name, on);
-        }
-    }
-    if root.param.is-bool: Rectangle { }
-    if root.param.is-bool && Ui.advanced && root.param.hint != "": Legend {
-        text: root.param.hint;
-    }
-    if !root.param.is-bool: Slider {
-        max-width: 480px;
-        horizontal-stretch: 1000;
-        label: root.param.label;
+    in property <length> size: 90px;
+    in property <length> name-size: Theme.text-strong;
+    property <bool> usable: root.param.present && root.live;
+    spacing: 2px;
+    alignment: start;
+    horizontal-stretch: 0;
+    Knob {
+        show-text: false;
+        size: root.size;
         value: root.param.raw;
         minimum: root.param.minimum;
         maximum: root.param.maximum;
         step: root.param.step;
         has-default: true;
         default-value: root.param.default-raw;
-        enabled: root.param.present && root.live;
         display: root.param.value;
-        text-entry: true;
+        label: root.param.label;
         tint: root.tint;
-        reading-width: 84px;
+        enabled: root.usable;
         moved(v) => {
             ChannelsPage.param-moved(root.channel, root.param.name, v);
         }
-        text-committed(text) => {
-            ChannelsPage.param-text(root.channel, root.param.name, text);
+    }
+
+    Rectangle {
+        height: 6px;
+    }
+
+    Text {
+        text: root.param.label;
+        color: root.usable ? Theme.legend : Theme.legend-off;
+        font-size: root.name-size;
+        font-weight: Theme.heavy;
+        horizontal-alignment: center;
+    }
+
+    Reading {
+        alignment: center;
+        height: 26px;
+        font-size: root.name-size;
+        tint: Theme.legend-soft;
+        value: root.param.raw;
+        minimum: root.param.minimum;
+        maximum: root.param.maximum;
+        display: root.param.value;
+        text-entry: true;
+        enabled: root.usable;
+        text-committed(typed) => {
+            ChannelsPage.param-text(root.channel, root.param.name, typed);
         }
     }
-    if !root.param.is-bool && Ui.advanced && root.param.hint != "": Legend {
-        text: root.param.hint;
-    }
-    if !root.param.is-bool: Rectangle { }
 }
 
-/// The controls of one processor, in console order.
-export component ParamList inherits VerticalLayout {
+/// The value controls of one section, in console order.
+export component KnobRow inherits HorizontalLayout {
     in property <int> section;
-    in property <int> channel;
+    in property <int> channel: ChannelsPage.selected;
     in property <color> tint;
     in property <bool> live: true;
+    in property <length> cell: 126px;
+    in property <length> size: 90px;
     spacing: 0px;
-    for param in ChannelsPage.params: VerticalLayout {
-        if param.section == root.section: ParamRow {
-            param: param;
-            channel: root.channel;
-            tint: root.tint;
-            live: root.live;
+    alignment: start;
+    for param in ChannelsPage.section-values[root.section]: ParamKnob {
+        width: root.cell;
+        param: param;
+        channel: root.channel;
+        tint: root.tint;
+        live: root.live;
+        size: root.size;
+        name-size: root.cell < 120px ? Theme.text-body : Theme.text-strong;
+    }
+}
+
+/// The switches of one section, with what is not known about them in advanced mode.
+export component FlagRow inherits VerticalLayout {
+    in property <int> section;
+    in property <int> channel: ChannelsPage.selected;
+    in property <bool> live: true;
+    spacing: 4px;
+    for param in ChannelsPage.section-flags[root.section]: HorizontalLayout {
+        spacing: Theme.s3;
+        Switch {
+            label: param.label;
+            text: param.label;
+            checked: param.on;
+            enabled: param.present && root.live;
+            toggled(on) => {
+                ChannelsPage.param-toggled(root.channel, param.name, on);
+            }
+        }
+
+        if Ui.advanced && param.hint != "": Legend {
+            text: param.hint;
         }
     }
 }

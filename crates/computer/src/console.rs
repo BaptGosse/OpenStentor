@@ -480,10 +480,20 @@ pub struct Console {
 }
 
 impl Console {
-    /// Finds the console card and its channels; `None` when PipeWire does not see the console.
+    /// Finds the console card and its channels; `None` when PipeWire does not see the console. The
+    /// card is the one plugged in where [`Graph::set_console`] says or, when it says nothing, the
+    /// only one there is: with two, nothing tells which is meant.
     pub fn detect(graph: &Graph) -> Option<Console> {
-        let device =
-            graph.devices().filter_map(console_device).max_by_key(|(_, pid)| !is_secondary_product(*pid))?;
+        let wanted = |device: &Device| {
+            let place = device.props.str("device.sysfs.path").and_then(usb_device);
+            graph.console().is_none_or(|console| place == Some(console))
+        };
+        let found: Vec<(&Device, u16)> =
+            graph.devices().filter(|d| wanted(d)).filter_map(console_device).collect();
+        if found.iter().filter(|(_, pid)| !is_secondary_product(*pid)).count() > 1 {
+            return None;
+        }
+        let device = found.into_iter().max_by_key(|(_, pid)| !is_secondary_product(*pid))?;
         let (device, product_id) = device;
         let card = ConsoleCard {
             device_id: device.id,
@@ -557,6 +567,16 @@ fn console_device(device: &Device) -> Option<(&Device, u16)> {
     Some((device, product))
 }
 
+/// The USB device in the sysfs path of one of its interfaces:
+/// `…/usb8/8-1/8-1.1/8-1.1:1.0/sound/card4` gives `8-1.1`.
+pub fn usb_device(sysfs: &str) -> Option<&str> {
+    let parts: Vec<&str> = sysfs.split('/').collect();
+    let found = parts.windows(2).rev().find(|pair| {
+        !pair[0].is_empty() && pair[1].strip_prefix(pair[0]).is_some_and(|rest| rest.starts_with(':'))
+    })?;
+    Some(found[0])
+}
+
 fn parse_hex(text: &str) -> Option<u16> {
     u16::from_str_radix(text.trim().trim_start_matches("0x"), 16).ok()
 }
@@ -580,6 +600,25 @@ fn channel_of(node: &Node, map: ChannelMap) -> Option<ChannelRef> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_usb_device_is_read_in_the_path_of_its_interface() {
+        let card = "/devices/pci0000:00/0000:00:08.3/0000:37:00.4/usb8/8-1/8-1.1/8-1.1:1.0/sound/card4";
+        assert_eq!(usb_device(card), Some("8-1.1"));
+        assert_eq!(usb_device("/devices/pci0000:00/0000:00:08.1/0000:36:00.6/sound/card3"), None);
+    }
+
+    #[test]
+    fn the_card_is_the_one_of_the_console_that_was_chosen() {
+        let mut graph = Graph::from_dump(include_str!("../tests/fixtures/dynamic.json")).unwrap();
+        assert!(Console::detect(&graph).is_some());
+        graph.set_console(Some("8-1.1".into()));
+        assert!(Console::detect(&graph).is_some());
+        for other in ["8-1.2", "8-1", ""] {
+            graph.set_console(Some(other.into()));
+            assert_eq!(Console::detect(&graph), None, "{other}");
+        }
+    }
 
     #[test]
     fn modes_follow_the_product_id() {

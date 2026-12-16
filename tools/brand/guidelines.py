@@ -30,16 +30,39 @@ def mark(k=1.0, cols=CC, ink=INK, edge=EDGE, pointer='#fff', rot=0, count=13):
     return b + f'<circle cx="256" cy="256" r="{KR}" fill="{ink}" {e}/>' + bar(-45 + rot, 36, 76, 36, pointer)
 
 
+KNOB, DELAY, STEP, GROW = 1.05, .14, .04, .58
+
+
+def arrive(x):
+    """cubic-bezier(0.16, 1, 0.3, 1) at the moment x, from 0 to 1."""
+    x = min(1, max(0, x))
+    low, high = 0.0, 1.0
+    for _ in range(40):
+        u = (low + high) / 2
+        low, high = (u, high) if 3 * u * (1 - u) ** 2 * .16 + 3 * u * u * (1 - u) * .3 + u ** 3 < x else (low, u)
+    return 3 * u * (1 - u) ** 2 + 3 * u * u * (1 - u) + u ** 3 if 0 < x < 1 else x
+
+
+def opening(ms):
+    """The animated mark as it is after ms milliseconds."""
+    b = ''
+    for i, h in enumerate(H13):
+        x = (ms / 1000 - DELAY - i * STEP) / GROW
+        if x > 0:
+            b += bar(A(i), R0, R0 + max(1, h * arrive(x)), W, CC[i])
+    return b + mark(rot=-270 * (1 - arrive(ms / 1000 / KNOB)), count=0)
+
+
 def svg(body, size='', box='0 0 512 512', style=''):
     s = f'width="{size}"' if size else ''
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}" {s} style="display:block;{style}">{body}</svg>'
 
 
 read = lambda n: (ROOT / 'assets/logo' / n).read_text()
-horiz = lambda tone: read(f'opencaster-horizontal-{tone}-background.svg')
-stack = lambda tone: read(f'opencaster-stacked-{tone}-background.svg')
-small = read('opencaster-mark-small.svg')
-one = read('opencaster-mark-one-colour.svg')
+horiz = lambda tone: read(f'openstentor-horizontal-{tone}-background.svg')
+stack = lambda tone: read(f'openstentor-stacked-{tone}-background.svg')
+small = read('openstentor-mark-small.svg')
+one = read('openstentor-mark-one-colour.svg')
 
 
 def lum(h):
@@ -87,15 +110,38 @@ def page(body, name='', cls='', style=''):
 
 # 1 cover
 page(f'''<div style="position:absolute;right:-430px;top:-330px;width:1300px">{svg(mark())}</div>
-<div style="position:absolute;left:96px;bottom:104px"><h1 style="font-size:140px">OpenCaster</h1><p class="lead" style="margin-top:14px">{t("Charte graphique", "Brand guidelines")}</p></div>''')
+<div style="position:absolute;left:96px;bottom:104px"><h1 style="font-size:126px">OpenStentor</h1><p class="lead" style="margin-top:14px">{t("Charte graphique", "Brand guidelines")}</p></div>''')
 
 # 2 idea
 page(f'''<div class="two"><div><h1>{t("Un potard<br>et son son.", "A knob<br>and its sound.")}</h1>
-<p class="lead" style="max-width:620px">{t("OpenCaster met une console entière entre les mains de tout le monde. Le logo montre ce geste : on tourne un bouton, et le son répond.", "OpenCaster puts a whole console in everyone's hands. The logo shows that gesture: turn a knob, and the sound answers.")}</p></div>
+<p class="lead" style="max-width:620px">{t("OpenStentor met une console entière entre les mains de tout le monde. Le logo montre ce geste : on tourne un bouton, et le son répond.", "OpenStentor puts a whole console in everyone's hands. The logo shows that gesture: turn a knob, and the sound answers.")}</p></div>
 <div style="position:relative;width:640px;margin:auto">{svg(mark(), style="overflow:visible")}
 <p class="note" style="left:480px;top:20px;width:260px"><b>{t("L'ouverture", "The opening")}</b><br>{t("Le cercle n'est jamais fermé. Le code non plus.", "The circle never closes. Neither does the code.")}</p>
 <p class="note" style="left:-150px;top:470px;width:210px"><b>{t("Treize barres", "Thirteen bars")}</b><br>{t("Un son vivant, dans les couleurs des pads.", "A living sound, in the colours of the pads.")}</p>
 <p class="note" style="left:500px;top:500px;width:230px"><b>{t("Le potard", "The knob")}</b><br>{t("La main sur la console.", "A hand on the console.")}</p></div></div>''', t("L'idée", "The idea"))
+
+# 3 name
+voices = ''
+for i in range(50):
+    v = .16 + .84 * math.sin(math.pi * (i + .5) / 50) ** 1.5 * (.62 + .38 * abs(math.sin(i * 1.9 + .6)))
+    x, c = 16 + i * 28.16, CC[int(i / 50 * 13)]
+    voices += f'<path d="M{x:.1f} {150 - v * 136:.1f}V{150 + v * 136:.1f}" stroke="{c}" stroke-width="14" stroke-linecap="round"/>'
+page(f'''<h1 style="font-size:108px">{t("Une voix de stentor", "A stentorian voice")}</h1>
+<p class="lead" style="max-width:1130px;margin-top:22px">{t("Dans l'Iliade, Stentor est le héraut des Grecs. Sa voix est aussi forte que celle de cinquante hommes réunis. Cinquante barres, une seule voix.", "In the Iliad, Stentor is the herald of the Greeks. His voice is as loud as that of fifty men together. Fifty bars, one voice.")}</p>
+<div style="position:absolute;left:96px;right:96px;top:330px">{svg(voices, box="0 0 1412 300", style="width:100%")}</div>
+<div style="position:absolute;left:96px;right:96px;bottom:92px;display:grid;grid-template-columns:repeat(4,1fr);gap:44px">
+<div><h3>Open</h3><p>{t("Ouvert : le code est libre, gratuit, et chacun peut y prendre part.", "The code is free, open to read, and anyone can take part.")}</p></div>
+<div><h3>Stentor</h3><p>{t("Donner de la voix et la porter loin. C'est tout le travail d'une console, et le nôtre est de la rendre facile.", "To give voice, and carry it far. That is the whole work of a console, and ours is to make it easy.")}</p></div>
+<div><h3>{t("À l'écrit", "In writing")}</h3><p>{t("OpenStentor, en un mot, avec deux capitales. Jamais « Open Stentor », « OPENSTENTOR » ni « OS ».", "OpenStentor, one word, two capitals. Never “Open Stentor”, “OPENSTENTOR” or “OS”.")}</p></div>
+<div><h3>{t("À l'oral", "Out loud")}</h3><p>{t("« Openne stan-tor » en français, « open sten-tor » en anglais. Quatre syllabes, la dernière porte.", "“Open sten-tor” in English, “openne stan-tor” in French. Four syllables.")}</p></div></div>''', t("Le nom", "The name"))
+
+# 4 motto
+page(f'''<h1 style="font-size:104px;color:#fff;margin:16px 0 0 -4px;white-space:nowrap">{t("Haut, fort et libre comme l'air", "Loud, clear and free as the air")}</h1>
+<div style="position:absolute;left:96px;right:96px;top:282px">{svg(voices, box="0 0 1412 300", style="width:100%")}</div>
+<div style="position:absolute;left:96px;right:96px;bottom:84px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:60px;color:#c9c9cf">
+<div><h3 style="color:#fff">{t("La devise", "The motto")}</h3><p>{t("« Haut et fort » pour Stentor, « libre » pour Open. Et l'air, parce que c'est lui qui porte la voix.", "“Loud and clear” for Stentor, “free” for Open. And the air, because it carries the voice.")}</p></div>
+<div><h3 style="color:#fff">{t("Le signe", "The sign")}</h3><p>{t("La Voix : cinquante barres pour cinquante hommes. Toujours entière, toujours dans cet ordre, jamais étirée.", "The Voice: fifty bars for fifty men. Always whole, always in this order, never stretched.")}</p></div>
+<div><h3 style="color:#fff">{t("Ensemble", "Together")}</h3><p>{t("Ils signent une affiche, une vidéo, une page. Une fois par support, et jamais à la place du logo.", "They sign a poster, a video, a page. Once each, and never in place of the logo.")}</p></div></div>''', style="background:" + INK)
 
 # 3 logo
 page(f'''<div class="center"><div style="width:1080px">{horiz("light")}</div></div>
@@ -209,9 +255,9 @@ page(f'''<div style="position:absolute;inset:0;background:#f5f5f7"></div>
 <p class="cap" style="left:96px;bottom:96px;width:420px">{t("Vue de dessus ou au ras des touches, immense, coupée par le bord, sur un fond uni. Une seule lumière douce. Pas de bureau décoré, pas de personnages, pas de logo du fabricant. Partout où l’image paraît, une ligne dit : RØDECaster Pro II, conçue et fabriquée par RØDE.", "From above or level with the keys, huge, cropped by the edge, on a plain ground. One soft light. No styled desk, no people, no maker’s logo. Wherever the picture appears, one line says: RØDECaster Pro II, designed and made by RØDE.")}</p>''', t("Les images", "Images"))
 
 # 15 motion
-frames = [(0.02, -270, 0), (0.02, -190, 3), (.35, -110, 7), (.75, -40, 11), (1.12, 6, 13), (1, 0, 13)]
+moments = (0, 180, 280, 420, 600, 1200)
 page(f'''<h2>{t("On tourne, ça s'allume", "Turn it, it lights up")}</h2>
-<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:26px;margin-top:100px">''' + ''.join(f'<div>{svg(mark(k, rot=r, count=c))}<p style="text-align:center">{ms} ms</p></div>' for (k, r, c), ms in zip(frames, (0, 180, 420, 680, 940, 1200))) +
+<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:26px;margin-top:100px">''' + ''.join(f'<div>{svg(opening(ms))}<p style="text-align:center">{ms} ms</p></div>' for ms in moments) +
      f'''</div><div style="position:absolute;left:96px;right:96px;bottom:104px;display:grid;grid-template-columns:repeat(3,1fr);gap:60px">
 <div><h3>{t("Un geste, une réponse", "One gesture, one answer")}</h3><p>{t("Un seul mouvement à la fois. Il part de ce qu'on touche ou de la position dans la page.", "One movement at a time. It starts from what is touched, or from the place in the page.")}</p></div>
 <div><h3>{t("Le rythme", "The pace")}</h3><p>{t("120 ms pour une touche, 400 ms pour un panneau, 1,2 s pour le logo. Départ franc, arrivée longue et douce.", "120 ms for a key, 400 ms for a panel, 1.2 s for the logo. A frank start, a long soft arrival.")}</p></div>
@@ -236,11 +282,11 @@ page(f'''<div style="position:absolute;inset:0;display:grid;grid-template-column
 <div style="background:{ACTION};display:grid;place-items:center"><div style="background:#fff;border-radius:50%;width:330px;height:330px;display:grid;place-items:center"><div style="width:210px">{stack("light")}</div></div></div></div>''')
 
 # 18 files
-files = [("opencaster-horizontal-light-background.svg", t("Logo sur fond clair", "Logo on a light ground")), ("opencaster-horizontal-dark-background.svg", t("Logo sur fond sombre", "Logo on a dark ground")), ("opencaster-stacked-*.svg", t("Logo vertical", "Stacked logo")), ("opencaster-mark.svg", t("Insigne, à partir de 40 px", "Mark, from 40 px")), ("opencaster-mark-small.svg", t("Insigne sous 40 px", "Mark under 40 px")), ("opencaster-mark-one-colour.svg", t("Une seule couleur", "One colour")), ("opencaster-mark-animated.svg", t("Insigne animé", "Animated mark")), ("tokens.css, tokens.json", t("Couleurs, tailles, durées", "Colours, sizes, durations"))]
+files = [("openstentor-horizontal-light-background.svg", t("Logo sur fond clair", "Logo on a light ground")), ("openstentor-horizontal-dark-background.svg", t("Logo sur fond sombre", "Logo on a dark ground")), ("openstentor-stacked-*.svg", t("Logo vertical", "Stacked logo")), ("openstentor-mark.svg", t("Insigne, à partir de 40 px", "Mark, from 40 px")), ("openstentor-mark-small.svg", t("Insigne sous 40 px", "Mark under 40 px")), ("openstentor-mark-one-colour.svg", t("Une seule couleur", "One colour")), ("openstentor-mark-animated.svg", t("Insigne animé", "Animated mark")), ("openstentor-voice.svg", t("La Voix", "The Voice")), ("tokens.css, tokens.json", t("Couleurs, tailles, durées", "Colours, sizes, durations"))]
 page(f'''<div class="two" style="align-items:start"><div><h2>{t("Les fichiers", "The files")}</h2><p class="lead">assets/logo</p>
 <table class="files">''' + ''.join(f'<tr><td>{d}</td><td>{f}</td></tr>' for f, d in files) + f'''</table></div>
-<div><h2>{t("Les mentions", "Legal")}</h2><p>{t("OpenCaster est un projet indépendant. Il n'est ni affilié à RØDE Microphones, ni approuvé ou soutenu par cette société. RØDE et RØDECaster sont des marques de leur propriétaire.", "OpenCaster is an independent project. It is not affiliated with, endorsed by or supported by RØDE Microphones. RØDE and RØDECaster are trademarks of their owner.")}</p>
-<p>{t("Cette phrase accompagne tout support public. Le nom RØDECaster sert seulement à dire avec quoi OpenCaster fonctionne, jamais à côté de notre logo comme s'il s'agissait d'un seul produit.", "This sentence goes with every public document. The name RØDECaster only says what OpenCaster works with, and never sits beside our logo as if they were one product.")}</p>
+<div><h2>{t("Les mentions", "Legal")}</h2><p>{t("OpenStentor est un projet indépendant. Il n'est ni affilié à RØDE Microphones, ni approuvé ou soutenu par cette société. RØDE et RØDECaster sont des marques de leur propriétaire.", "OpenStentor is an independent project. It is not affiliated with, endorsed by or supported by RØDE Microphones. RØDE and RØDECaster are trademarks of their owner.")}</p>
+<p>{t("Cette phrase accompagne tout support public. Le nom RØDECaster sert seulement à dire avec quoi OpenStentor fonctionne, jamais à côté de notre logo comme s'il s'agissait d'un seul produit.", "This sentence goes with every public document. The name RØDECaster only says what OpenStentor works with, and never sits beside our logo as if they were one product.")}</p>
 <p>{t("La police Radio Canada est distribuée sous licence SIL Open Font.", "The Radio Canada typeface is distributed under the SIL Open Font License.")}</p></div></div>''', t("Les fichiers", "Files"))
 
 css = f'''@font-face{{font-family:RC;src:url("{uri(ROOT / 'crates/ui/ui/fonts/RadioCanada.ttf')}");font-weight:300 700}}
@@ -259,19 +305,20 @@ if FR:
     import re
     html = re.sub(r'(?<=[\w»)]) ([:;?!»%])(?=[\s<.,]|$)', '\u00a0\\1', html)
     html = html.replace('« ', '«\u00a0').replace("'", '’') if False else html.replace('« ', '«\u00a0')
-    html = re.sub(r"(?<=[a-zéè])'(?=[a-zéèêà])", '’', html)
+    html = re.sub(r"(?<=[a-zA-Zéè])'(?=[a-zA-ZéèêàÉ])", '’', html)
 pages = [html]
 out = pathlib.Path(sys.argv[2]) / f'brand-{sys.argv[1]}.html'
-out.write_text(f'<!doctype html><html lang="{sys.argv[1]}"><meta charset="utf-8"><title>OpenCaster</title><style>{css}</style>{"".join(pages)}</html>')
+out.write_text(f'<!doctype html><html lang="{sys.argv[1]}"><meta charset="utf-8"><title>OpenStentor</title><style>{css}</style>{"".join(pages)}</html>')
 
 if FR:
-    anim = ''.join(bar(A(i), R0, R0 + h, W, CC[i], f'class="b" pathLength="1" style="--d:{.18 + i * .05:.2f}s"') for i, h in enumerate(H13))
-    (ROOT / 'assets/logo/opencaster-mark-animated.svg').write_text(f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><style>.b{{stroke-dasharray:1 2;animation:g .62s cubic-bezier(.16,1,.3,1) var(--d) backwards}}.k{{transform-origin:256px 256px;animation:t 1.05s cubic-bezier(.16,1,.3,1) backwards}}@keyframes g{{from{{stroke-dashoffset:1;opacity:0}}}}@keyframes t{{from{{transform:rotate(-270deg)}}}}@media(prefers-reduced-motion:reduce){{.b,.k{{animation:none}}}}</style>{anim}<circle cx="256" cy="256" r="{KR}" fill="{INK}" stroke="{EDGE}" stroke-width="8"/><g class="k">{bar(-45, 36, 76, 36, "#fff")}</g></svg>\n''')
+    anim = ''.join(bar(A(i), R0, R0 + h, W, CC[i], f'class="b" pathLength="1" style="--d:{DELAY + i * STEP:.2f}s"') for i, h in enumerate(H13))
+    (ROOT / 'assets/logo/openstentor-mark-animated.svg').write_text(f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><style>.b{{stroke-dasharray:1 2;animation:g {GROW}s cubic-bezier(.16,1,.3,1) var(--d) backwards}}.k{{transform-origin:256px 256px;animation:t {KNOB}s cubic-bezier(.16,1,.3,1) backwards}}@keyframes g{{from{{stroke-dashoffset:1;opacity:0}}}}@keyframes t{{from{{transform:rotate(-270deg)}}}}@media(prefers-reduced-motion:reduce){{.b,.k{{animation:none}}}}</style>{anim}<circle cx="256" cy="256" r="{KR}" fill="{INK}" stroke="{EDGE}" stroke-width="8"/><g class="k">{bar(-45, 36, 76, 36, "#fff")}</g></svg>\n''')
+    (ROOT / 'assets/logo/openstentor-voice.svg').write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1412 300">{voices}</svg>\n')
     tok = {'color': {'ink': INK, 'graphite': '#6e6e73', 'mist': '#f5f5f7', 'paper': '#ffffff', 'action': ACTION, 'violet': '#7a2bff', 'blue': '#1f7bff', 'teal': '#10c4b0', 'green': '#22c55e', 'sun': '#ffb300', 'coral': '#ff5240', 'raspberry': '#ec2d9c'},
            'bars': CC, 'font': {'family': 'Radio Canada', 'tracking-headline': '-0.025em', 'leading-headline': '1.02'}, 'shape': {'pad-radius': '28%', 'angle': '45deg', 'opening': '62deg'},
            'duration': {'key': '120ms', 'panel': '400ms', 'logo': '1200ms'}, 'easing': {'arrive': 'cubic-bezier(0.16, 1, 0.3, 1)'}}
     (ROOT / 'assets/logo/tokens.json').write_text(json.dumps(tok, indent=2) + '\n')
-    lines = [f'  --oc-{k}: {v};' for k, v in tok['color'].items()] + [f'  --oc-bar-{i + 1}: {c};' for i, c in enumerate(CC)]
+    lines = [f'  --os-{k}: {v};' for k, v in tok['color'].items()] + [f'  --os-bar-{i + 1}: {c};' for i, c in enumerate(CC)]
     for grp in ('font', 'shape', 'duration', 'easing'):
-        lines += [f'  --oc-{grp}-{k}: {json.dumps(v) if k == "family" else v};' for k, v in tok[grp].items()]
+        lines += [f'  --os-{grp}-{k}: {json.dumps(v) if k == "family" else v};' for k, v in tok[grp].items()]
     (ROOT / 'assets/logo/tokens.css').write_text(':root {\n' + '\n'.join(lines) + '\n}\n')

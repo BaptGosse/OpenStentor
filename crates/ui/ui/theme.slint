@@ -5,20 +5,46 @@ export global Theme {
     /// Removes every transition, when the desktop asks for less motion.
     in property <bool> reduced-motion;
 
-    // Materials.
+    // Materials: the deck of the console under the pages, black glass for whatever shows sound,
+    // keys. The gradients that model them are in components/hardware.slint.
     out property <color> desk: #2a2a2a;
+    /// Ground of the inner pages, lit like the deck of the drawn console.
+    out property <brush> deck: @linear-gradient(135deg, #222222 0%, #292929 40%, #323232 100%);
+    out property <color> glass: #060606;
+    /// The channel bar above the pages.
+    out property <color> black: #000000;
+    out property <color> glass-line: #1f1f1f;
+    out property <color> glass-zero: #6a6a6a;
     out property <color> cheek: #1f1f1f;
-    out property <color> well: #141414;
-    out property <color> key: #414141;
-    out property <color> key-hover: #4e4e4e;
-    out property <color> key-pressed: #353535;
+    /// Only under a `Segmented` or an off `Switch`.
+    out property <color> well: #121212;
+    out property <color> key: #3d3d3d;
+    out property <color> key-hover: #4a4a4a;
+    out property <color> key-pressed: #323232;
     out property <color> sheet: #333333;
     out property <color> scrim: #000000a8;
     /// Over the part of a waveform that is not played.
     out property <color> veil: #000000b0;
 
-    // Printed lines, and the edge of fields and empty boxes.
-    out property <color> line: #3f3f3f;
+    // What the Console page and the navigation keep from the first design.
+    out property <color> console-key: #414141;
+    out property <color> console-key-hover: #4e4e4e;
+    out property <color> console-white-key: #f2f2f2;
+    out property <color> console-red-key: #d8291d;
+    out property <color> console-well: #141414;
+    out property <length> console-radius: 3px;
+    out property <length> console-text-small: 12px;
+    out property <length> console-text-body: 13px;
+    out property <length> console-text-strong: 14px;
+    out property <length> console-text-section: 15px;
+    out property <length> console-text-title: 20px;
+    out property <color> nav-key: #414141;
+    out property <length> nav-text: 13px;
+    out property <length> nav-small: 13px;
+    out property <length> nav-brand: 15px;
+
+    // Printed lines inside glass, and the edge of fields and empty boxes.
+    out property <color> line: #3a3a3a;
     out property <color> edge: #7c7c7c;
     out property <color> edge-hover: #a8a8a8;
 
@@ -26,19 +52,19 @@ export global Theme {
     out property <color> legend: #f2f2f2;
     out property <color> legend-soft: #bdbdbd;
     out property <color> legend-faint: #9c9c9c;
-    out property <color> legend-off: #737373;
+    out property <color> legend-off: #7c7c7c;
     out property <color> ink: #141414;
 
     // The main action of a screen is a white key, like the bank keys of the console.
-    out property <color> white-key: #f2f2f2;
-    out property <color> white-key-hover: #ffffff;
-    out property <color> white-key-pressed: #c9c9c9;
+    out property <color> white-key: #e6e6e6;
+    out property <color> white-key-hover: #f5f5f5;
+    out property <color> white-key-pressed: #c4c4c4;
 
     // Lamps, then the same lamps as text on the desk, then unlit.
     out property <color> green: #35d05f;
     out property <color> red: #ff4b3e;
-    out property <color> orange: #ff9a1f;
-    out property <color> red-key: #d8291d;
+    out property <color> orange: #ff8a1f;
+    out property <color> red-key: #f0362a;
     out property <color> on-red: #ffffff;
     out property <color> red-text: #ff8a80;
     out property <color> green-off: #173a22;
@@ -47,14 +73,36 @@ export global Theme {
 
     // Type.
     out property <string> font: "Radio Canada";
-    out property <length> text-small: 12px;
-    out property <length> text-body: 13px;
-    out property <length> text-strong: 14px;
-    out property <length> text-section: 15px;
-    out property <length> text-title: 20px;
-    out property <length> text-readout: 34px;
+    out property <length> text-small: 13px;
+    out property <length> text-body: 15px;
+    /// Names under knobs and faders, in bold.
+    out property <length> text-strong: 17px;
+    /// The value of a `Select`, at weight 600.
+    out property <length> text-value: 19px;
+    /// Name of a part of a page, in bold; 24 when compact, 20 in the Advanced columns.
+    out property <length> text-section: 28px;
+    out property <length> text-section-compact: 24px;
+    out property <length> text-section-advanced: 20px;
+    /// The thing a page is about, in bold, with `tracking-title`; 36 when compact.
+    out property <length> text-title: 44px;
+    out property <length> text-title-compact: 36px;
+    /// The gain in the knob, in bold, with `tracking-readout`.
+    out property <length> text-readout: 108px;
+    out property <length> text-clock: 20px;
+    /// The search of a page.
+    out property <length> text-large: 24px;
+    /// Letter spacing as a fraction of the font size.
+    out property <float> tracking-title: -0.02;
+    out property <float> tracking-readout: -0.03;
+    /// Sizes of the first design, for the parts of pages not redrawn yet.
+    out property <length> text-head: 15px;
+    out property <length> text-page: 20px;
+    out property <length> text-label: 14px;
+    out property <length> text-figure: 34px;
     out property <int> regular: 400;
     out property <int> bold: 600;
+    /// Titles, names and values.
+    out property <int> heavy: 700;
 
     // Space, on a 4 px grid.
     out property <length> s1: 4px;
@@ -65,14 +113,23 @@ export global Theme {
     out property <length> s8: 32px;
 
     // Shape.
-    out property <length> radius: 3px;
+    /// Keys.
+    out property <length> radius: 4px;
+    out property <length> radius-glass: 8px;
+    /// Printed frames, such as the one around the pads of the console.
+    out property <length> radius-frame: 10px;
     /// Parts inside a control: caps, segments, plates.
     out property <length> radius-inner: 2px;
     out property <length> radius-pad: 6px;
     out property <length> radius-display: 6px;
     out property <length> radius-dialog: 8px;
-    out property <length> control: 32px;
-    out property <length> control-small: 26px;
+    out property <length> control: 40px;
+    /// The one main key of a page.
+    out property <length> control-main: 50px;
+    out property <length> control-compact: 36px;
+    /// Nothing pressable is lower, bridge keys excepted.
+    out property <length> control-small: 36px;
+    out property <length> bridge: 64px;
     out property <length> row: 40px;
     out property <length> label-column: 160px;
     out property <length> content-width: 1120px;
@@ -80,6 +137,8 @@ export global Theme {
     // Motion.
     out property <duration> fast: root.reduced-motion ? 0ms : 90ms;
     out property <duration> normal: root.reduced-motion ? 0ms : 170ms;
+    /// Simple to Advanced on Channels.
+    out property <duration> open: root.reduced-motion ? 0ms : 260ms;
 
     /// Dark or white lettering, whichever reads best on `fill`.
     public pure function ink-on(fill: color) -> color {
@@ -108,4 +167,7 @@ export global Hardware {
     out property <color> rec-off: #651713;
     out property <color> unlit: #3a3a3a;
     out property <color> ink: #0a0a0a;
+    /// The bars of the gain dial: not lit, not lit inside the zone to aim for, and the peak held.
+    out property <color> dial-unlit: #141414;
+    out property <color> dial-zone: #8c8c8c;
 }

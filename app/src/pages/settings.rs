@@ -1,17 +1,16 @@
-use std::cell::RefCell;
-
-use opencaster_device::Coded;
-use opencaster_device::recordings::RecordButton;
-use opencaster_device::settings::{
+use openstentor_device::Coded;
+use openstentor_device::recordings::RecordButton;
+use openstentor_device::settings::{
     self, Address, Behaviour, Bluetooth, Calls, DIM_CHOICES, FirmwareStatus, FirmwareUpdate, Haptics,
     KNOWN_LATEST_FIRMWARE, Language, Link, MAX_BRIGHTNESS, MIN_SCREEN_BRIGHTNESS, MeterMode, Network,
     RecordState, Revealed, Settings, SyncState, TransferMode, UPDATER_URL,
 };
-use opencaster_protocol::Node;
+use openstentor_protocol::Node;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::pages::Editor;
 use crate::pages::settings_index::{self, Section};
+use crate::window::At;
 use crate::{AppWindow, SearchHit, SettingsPage, SettingsRow, SettingsVolume};
 
 /// What the user may ask to see. It stays here, off the interface, until it is asked for.
@@ -23,10 +22,6 @@ struct Held {
     addresses: Vec<Address>,
     wifi_name: Option<Revealed>,
     account: Option<Revealed>,
-}
-
-thread_local! {
-    static HELD: RefCell<Held> = RefCell::new(Held::default());
 }
 
 /// Position of the time zone the console shows for Amsterdam, Berlin and Rome.
@@ -499,12 +494,13 @@ fn recording_rows(s: &Settings) -> Vec<SettingsRow> {
     rows
 }
 
-fn refresh_held_rows(page: &SettingsPage) {
+fn refresh_held_rows(ui: &AppWindow) {
+    let page = ui.global::<SettingsPage>();
     let reveal = page.get_reveal_names();
-    HELD.with_borrow(|held| {
-        set_rows(page.get_network_rows(), network_rows(held, reveal), |m| page.set_network_rows(m));
-        set_rows(page.get_calls_rows(), call_rows(held, reveal), |m| page.set_calls_rows(m));
-    });
+    let state = ui.state::<Held>();
+    let held = state.borrow();
+    set_rows(page.get_network_rows(), network_rows(&held, reveal), |m| page.set_network_rows(m));
+    set_rows(page.get_calls_rows(), call_rows(&held, reveal), |m| page.set_calls_rows(m));
 }
 
 pub fn apply(ui: &AppWindow, tree: &Node) {
@@ -551,17 +547,15 @@ pub fn apply(ui: &AppWindow, tree: &Node) {
     page.set_network_warning(
         if s.network.wifi_key_rejected { "The console reports a wrong Wi-Fi password." } else { "" }.into(),
     );
-    HELD.with_borrow_mut(|held| {
-        *held = Held {
-            network: s.network,
-            bluetooth: s.bluetooth,
-            calls: settings::calls(tree),
-            addresses: settings::revealed_addresses(tree),
-            wifi_name: settings::revealed_wifi_name(tree),
-            account: settings::revealed_account(tree),
-        };
+    ui.state::<Held>().replace(Held {
+        network: s.network,
+        bluetooth: s.bluetooth,
+        calls: settings::calls(tree),
+        addresses: settings::revealed_addresses(tree),
+        wifi_name: settings::revealed_wifi_name(tree),
+        account: settings::revealed_account(tree),
     });
-    refresh_held_rows(&page);
+    refresh_held_rows(ui);
     set_rows(page.get_sync_rows(), sync_rows(&b), |m| page.set_sync_rows(m));
 
     let update = settings::firmware_update(tree);
@@ -571,14 +565,7 @@ pub fn apply(ui: &AppWindow, tree: &Node) {
 }
 
 pub fn open_url(url: &str) {
-    let opener = if cfg!(target_os = "windows") {
-        "explorer"
-    } else if cfg!(target_os = "macos") {
-        "open"
-    } else {
-        "xdg-open"
-    };
-    if let Err(e) = std::process::Command::new(opener).arg(url).spawn() {
+    if let Err(e) = crate::platform::open(url.as_ref()) {
         eprintln!("could not open {url}: {e}");
     }
 }
@@ -719,7 +706,7 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     let weak = ui.as_weak();
     page.on_reveal_toggled(move |_| {
         if let Some(ui) = weak.upgrade() {
-            refresh_held_rows(&ui.global::<SettingsPage>());
+            refresh_held_rows(&ui);
         }
     });
 

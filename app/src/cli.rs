@@ -10,18 +10,21 @@ use clap_complete::Shell;
 
 use crate::api::types::{ChannelRef, Command, SubscribeParams, Topic};
 use crate::gui;
+use crate::worker::Source;
 
 const EXAMPLES: &str = "\
 Examples:
-  opencaster                          Open the application
-  opencaster info                     Show the console and its channels
-  opencaster channel 3 mute           Mute channel 3 (a number or a name such as V1)
-  opencaster channel V2 level 80%     Move a virtual fader
-  opencaster pad press 1 4            Press pad 4 of bank 1
-  opencaster record start             Start recording
-  opencaster watch --topic pad        Print pad events as they happen
-  opencaster --json state             Machine-readable state (also: --json on any command)
-  opencaster completions bash         Shell completions
+  openstentor                          Open the application
+  openstentor info                     Show the console and its channels
+  openstentor channel 3 mute           Mute channel 3 (a number or a name such as V1)
+  openstentor channel V2 level 80%     Move a virtual fader
+  openstentor pad press 1 4            Press pad 4 of bank 1
+  openstentor record start             Start recording
+  openstentor watch --topic pad        Print pad events as they happen
+  openstentor consoles                 List the consoles that are connected
+  openstentor --console studio info    Choose one of them by name, number or key
+  openstentor --json state             Machine-readable state (also: --json on any command)
+  openstentor completions bash         Shell completions
 
 When the application is running, commands go through it; otherwise they open the console
 themselves. See docs/automation.md for the full interface.";
@@ -37,9 +40,26 @@ pub enum DemoModel {
     Duo,
 }
 
+impl DemoModel {
+    /// As written on the command line.
+    pub fn name(self) -> &'static str {
+        match self {
+            DemoModel::ProII => "pro-ii",
+            DemoModel::Duo => "duo",
+        }
+    }
+
+    pub fn source(self) -> Source {
+        match self {
+            DemoModel::ProII => Source::Demo,
+            DemoModel::Duo => Source::DemoDuo,
+        }
+    }
+}
+
 #[derive(Parser, Debug)]
 #[command(
-    name = "opencaster",
+    name = "openstentor",
     version,
     propagate_version = true,
     subcommand_precedence_over_arg = true,
@@ -47,16 +67,22 @@ pub enum DemoModel {
     after_help = EXAMPLES
 )]
 pub struct Cli {
-    /// Use a simulated console instead of a real one: `--demo` or `--demo pro-ii`, `--demo duo`
+    /// Use a simulated console instead of a real one: `--demo` or `--demo pro-ii`, `--demo duo`.
+    /// Repeat it to have several at once
     #[arg(
         long,
         global = true,
         value_enum,
         value_name = "MODEL",
         num_args = 0..=1,
-        default_missing_value = "pro-ii"
+        default_missing_value = "pro-ii",
+        action = clap::ArgAction::Append
     )]
-    pub demo: Option<DemoModel>,
+    pub demo: Vec<DemoModel>,
+    /// Console the command is for, when several are connected: its name, its number in
+    /// `openstentor consoles`, or the beginning of its key. Without a command, the console to show
+    #[arg(long, global = true, value_name = "NAME|KEY")]
+    pub console: Option<String>,
     /// Print results as JSON
     #[arg(long, global = true)]
     pub json: bool,
@@ -72,6 +98,9 @@ pub struct Cli {
     /// Open in advanced mode, whatever the saved preference
     #[arg(long, hide = true)]
     pub advanced: bool,
+    /// What draws the window: the graphics card, or the processor when it cannot
+    #[arg(long, value_enum, value_name = "RENDERER", default_value = "auto", overrides_with = "renderer")]
+    pub renderer: gui::Renderer,
     /// Light the lamps of the demo console, for screenshots
     #[arg(long, hide = true, requires = "demo")]
     pub busy: bool,
@@ -119,6 +148,11 @@ impl Page {
             Page::Gallery => 100,
         }
     }
+
+    /// The page the window numbers this way.
+    pub fn of(index: i32) -> Option<Page> {
+        Page::value_variants().iter().copied().find(|page| page.index() == index)
+    }
 }
 
 #[derive(Subcommand, Debug)]
@@ -128,13 +162,15 @@ pub enum Cmd {
     /// Show the console, its channels and the freeze protection status
     #[command(alias = "state")]
     Info,
+    /// List the consoles, with the names `--console` takes
+    Consoles,
     /// List the channels with their state
     Channels,
     /// List the storage, the recorder state and the recordings
     Recordings,
     /// List the pads of every bank
     Pads,
-    /// Put the physical faders' outputs back on their hardware position
+    /// Tell which outputs of the physical channels do not have the level of their fader
     Realign,
     /// Print events as they happen
     Watch(WatchArgs),
@@ -157,6 +193,14 @@ pub enum Cmd {
     Midi(MidiArgs),
     /// Bring the application window to the front
     Raise,
+    /// Play a WAV file on this computer and quit when it ends
+    #[command(name = crate::platform::PLAY_COMMAND, hide = true)]
+    PlayFile {
+        file: PathBuf,
+        /// Seconds to leave out at the start
+        #[arg(long, default_value_t = 0.0)]
+        from: f64,
+    },
     /// Print shell completions
     Completions {
         /// Shell to generate completions for
@@ -397,8 +441,10 @@ pub enum Task {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Run {
-    /// The simulated console to use, or `None` for the real one.
-    pub demo: Option<DemoModel>,
+    /// The simulated consoles to use; none for the real ones.
+    pub demo: Vec<DemoModel>,
+    /// The console asked for, by name, number or key.
+    pub console: Option<String>,
     pub json: bool,
     pub task: Task,
 }
@@ -407,6 +453,11 @@ pub struct Run {
 pub enum Action {
     Gui(gui::Options),
     Run(Run),
+    /// Plays a sound file on this computer.
+    Play {
+        file: PathBuf,
+        from: f64,
+    },
     Completions(Shell),
     Man,
 }
@@ -473,6 +524,7 @@ fn task(command: Cmd) -> Result<Option<Task>, clap::Error> {
             call(Command::ShowSave { include_credentials: a.include_credentials, output: a.output })
         }
         Cmd::Info => call(Command::State),
+        Cmd::Consoles => call(Command::Consoles),
         Cmd::Channels => call(Command::Channels),
         Cmd::Recordings => call(Command::Recordings),
         Cmd::Pads => call(Command::Pads),
@@ -550,18 +602,19 @@ fn task(command: Cmd) -> Result<Option<Task>, clap::Error> {
             }
         },
         Cmd::Raise => call(Command::AppShow),
-        Cmd::Completions { .. } | Cmd::Man => Ok(None),
+        Cmd::Completions { .. } | Cmd::Man | Cmd::PlayFile { .. } => Ok(None),
     }
 }
 
-/// Joins `--page NAME` into `--page=NAME`: a page that is also a command (`channels`, `pads`,
-/// `recordings`) would otherwise be read as that command.
-fn join_page_values<'a>(args: impl Iterator<Item = &'a str>) -> Vec<String> {
+/// Joins `--page NAME` into `--page=NAME`, and the same for `--console`: a name that is also a command
+/// (`channels`, `pads`, `recordings`) would otherwise be read as that command.
+fn join_values<'a>(args: impl Iterator<Item = &'a str>) -> Vec<String> {
     let mut joined = Vec::new();
     let mut args = args.peekable();
     while let Some(arg) = args.next() {
-        match args.next_if(|next| arg == "--page" && !next.starts_with('-')) {
-            Some(value) => joined.push(format!("--page={value}")),
+        let named = matches!(arg, "--page" | "--console");
+        match args.next_if(|next| named && !next.starts_with('-')) {
+            Some(value) => joined.push(format!("{arg}={value}")),
             None => joined.push(arg.to_string()),
         }
     }
@@ -569,16 +622,18 @@ fn join_page_values<'a>(args: impl Iterator<Item = &'a str>) -> Vec<String> {
 }
 
 pub fn parse<S: AsRef<str>>(args: &[S]) -> Result<Action, clap::Error> {
-    let cli = Cli::try_parse_from(join_page_values(
-        std::iter::once("opencaster").chain(args.iter().map(AsRef::as_ref)),
+    let cli = Cli::try_parse_from(join_values(
+        std::iter::once("openstentor").chain(args.iter().map(AsRef::as_ref)),
     ))?;
     let Cli {
         demo,
+        console,
         json,
         page,
         screenshot,
         size,
         advanced,
+        renderer,
         busy,
         state,
         computer_state,
@@ -587,12 +642,13 @@ pub fn parse<S: AsRef<str>>(args: &[S]) -> Result<Action, clap::Error> {
     } = cli;
     let Some(command) = command else {
         return Ok(Action::Gui(gui::Options {
-            demo: demo.is_some(),
-            demo_model: demo.unwrap_or_default(),
+            demo,
+            console,
             page: page.map_or(0, Page::index),
             screenshot,
             size,
             advanced,
+            renderer,
             busy,
             state,
             computer_state,
@@ -608,8 +664,9 @@ pub fn parse<S: AsRef<str>>(args: &[S]) -> Result<Action, clap::Error> {
     match command {
         Cmd::Completions { shell } => Ok(Action::Completions(shell)),
         Cmd::Man => Ok(Action::Man),
+        Cmd::PlayFile { file, from } => Ok(Action::Play { file, from }),
         other => match task(other)? {
-            Some(task) => Ok(Action::Run(Run { demo, json, task })),
+            Some(task) => Ok(Action::Run(Run { demo, console, json, task })),
             None => Err(usage_error("this command needs a subcommand; try --help")),
         },
     }
@@ -626,21 +683,34 @@ mod tests {
         }
     }
 
+    fn demonstration(models: &[DemoModel], command: Command) -> Run {
+        Run { demo: models.to_vec(), console: None, json: false, task: Task::Call(command) }
+    }
+
+    #[test]
+    fn several_consoles_can_be_simulated_and_one_of_them_chosen() {
+        let both = [DemoModel::ProII, DemoModel::Duo];
+        let Ok(Action::Gui(options)) = parse(&["--demo", "pro-ii", "--demo", "duo", "--console", "duo"])
+        else {
+            panic!("expected the application");
+        };
+        assert_eq!((options.demo.as_slice(), options.console.as_deref()), (&both[..], Some("duo")));
+        let asked = run(&["--demo", "--demo", "duo", "channel", "1", "mute", "--console", "2"]);
+        assert_eq!((asked.demo.as_slice(), asked.console.as_deref()), (&both[..], Some("2")));
+        assert_eq!(run(&["consoles"]).task, Task::Call(Command::Consoles));
+        assert_eq!(run(&["info"]).console, None);
+    }
+
     #[test]
     fn the_application_opens_without_a_command() {
         assert_eq!(parse::<&str>(&[]).expect("parse"), Action::Gui(gui::Options::default()));
         assert_eq!(
             parse(&["--demo", "--page", "shows"]).expect("parse"),
-            Action::Gui(gui::Options { demo: true, page: 1, ..Default::default() })
+            Action::Gui(gui::Options { demo: vec![DemoModel::ProII], page: 1, ..Default::default() })
         );
         assert_eq!(
             parse(&["--demo", "duo", "--page", "shows"]).expect("parse"),
-            Action::Gui(gui::Options {
-                demo: true,
-                demo_model: DemoModel::Duo,
-                page: 1,
-                ..Default::default()
-            })
+            Action::Gui(gui::Options { demo: vec![DemoModel::Duo], page: 1, ..Default::default() })
         );
         assert_eq!(
             parse(&["--page", "channels", "--size", "1280x800"]).expect("parse"),
@@ -662,18 +732,12 @@ mod tests {
             run(&["save-show", "--include-credentials", "--output", "/tmp/x"]).task,
             Task::Call(Command::ShowSave { include_credentials: true, output: Some("/tmp/x".into()) })
         );
-        assert_eq!(
-            run(&["info", "--demo"]),
-            Run { demo: Some(DemoModel::ProII), json: false, task: Task::Call(Command::State) }
-        );
-        assert_eq!(
-            run(&["info", "--demo", "duo"]),
-            Run { demo: Some(DemoModel::Duo), json: false, task: Task::Call(Command::State) }
-        );
-        assert_eq!(run(&["--demo", "duo", "info"]).demo, Some(DemoModel::Duo));
-        assert_eq!(run(&["--demo", "info"]).demo, Some(DemoModel::ProII), "a command is never a model");
-        assert_eq!(run(&["--demo", "pro-ii", "pads"]).demo, Some(DemoModel::ProII));
-        assert_eq!(run(&["pads"]).demo, None);
+        assert_eq!(run(&["info", "--demo"]), demonstration(&[DemoModel::ProII], Command::State));
+        assert_eq!(run(&["info", "--demo", "duo"]), demonstration(&[DemoModel::Duo], Command::State));
+        assert_eq!(run(&["--demo", "duo", "info"]).demo, [DemoModel::Duo]);
+        assert_eq!(run(&["--demo", "info"]).demo, [DemoModel::ProII], "a command is never a model");
+        assert_eq!(run(&["--demo", "pro-ii", "pads"]).demo, [DemoModel::ProII]);
+        assert!(run(&["pads"]).demo.is_empty());
         assert!(parse(&["--demo", "nope", "info"]).is_err());
         assert_eq!(run(&["recordings"]).task, Task::Call(Command::Recordings));
         assert_eq!(run(&["pads"]).task, Task::Call(Command::Pads));

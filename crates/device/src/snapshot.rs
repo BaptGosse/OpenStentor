@@ -4,7 +4,7 @@
 //! number, nearby networks) are blanked by default.
 //!
 //! Two containers hold the same show. A plain JSON file (`.json`) keeps the state as base64 and
-//! stays readable by any tool. A zip file (`.ocshow`) holds `manifest.json`, `state.bin` and,
+//! stays readable by any tool. A zip file (`.osshow`) holds `manifest.json`, `state.bin` and,
 //! optionally, the pad sounds. Version 1 files (plain JSON without notes, tags or sounds) are
 //! read forever; version 2 is what is written.
 
@@ -17,20 +17,24 @@ use std::path::{Path, PathBuf};
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
-use opencaster_protocol::value::Reader;
-use opencaster_protocol::{Node, Value};
+use openstentor_protocol::value::Reader;
+use openstentor_protocol::{Node, Value};
 use serde_json::{Map, Value as Json, json};
 
 use self::archive::{ArchiveReader, ArchiveWriter, MAX_DOCUMENT, MAX_SOUND, MAX_SOUNDS};
 use self::manifest::{APP_VERSION, Manifest, ManifestFile};
 
-pub const FORMAT: &str = "opencaster-show";
+pub const FORMAT: &str = "openstentor-show";
+/// Format of the shows saved under the former name of the application, still read.
+pub const FORMER_FORMAT: &str = "opencaster-show";
 /// Version written.
 pub const VERSION: u64 = 2;
 /// Oldest version still read.
 pub const MIN_VERSION: u64 = 1;
 /// Extension of the zip container.
-pub const ARCHIVE_EXTENSION: &str = "ocshow";
+pub const ARCHIVE_EXTENSION: &str = "osshow";
+/// Extension of the zip container under the former name of the application, still read.
+pub const FORMER_ARCHIVE_EXTENSION: &str = "ocshow";
 /// Extension of the plain JSON container.
 pub const JSON_EXTENSION: &str = "json";
 
@@ -39,6 +43,11 @@ const STATE_ENTRY: &str = "state.bin";
 const ZIP_MAGIC: &[u8] = b"PK\x03\x04";
 const MAX_JSON_FILE: u64 = 128 * 1024 * 1024;
 const TOO_LARGE: &str = "the file is too large to be a show";
+
+/// Whether the name of a file is the one of a zip container.
+pub fn is_archive_name(path: &Path) -> bool {
+    path.extension().is_some_and(|e| e == ARCHIVE_EXTENSION || e == FORMER_ARCHIVE_EXTENSION)
+}
 
 const SENSITIVE_WORDS: &[&str] = &[
     "password",
@@ -62,10 +71,18 @@ const SENSITIVE_WORDS: &[&str] = &[
     "details",
     "radioid",
     "sipslotcalluuid",
+    "sipunitname",
+    "devicesn",
+    "btpaired",
+    "btscan",
+    "cellapn",
+    "icecastmountpoint",
 ];
 
-/// True for properties that may hold credentials or identifying data
-/// (network, Bluetooth, SIP, streaming, proxy and account settings, serial number).
+/// True for properties that may hold credentials or identifying data (network, Bluetooth, SIP,
+/// streaming, proxy and account settings, serial numbers of the console and of the wireless
+/// transmitters, phones that were paired or seen). They are left out of a show unless the user asks,
+/// and a restore never writes them.
 pub fn is_sensitive(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
     SENSITIVE_WORDS.iter().any(|w| lower.contains(w))
@@ -208,7 +225,7 @@ pub struct Show {
     pub tree: Node,
     pub notes: String,
     pub tags: Vec<String>,
-    /// Version of OpenCaster that wrote the file; `None` for version 1 files.
+    /// Version of OpenStentor that wrote the file; `None` for version 1 files.
     pub app_version: Option<String>,
     /// Pad sounds stored with the show; they force the zip container.
     pub sounds: Vec<PadSound>,
@@ -253,12 +270,12 @@ fn decode_state(bytes: &[u8]) -> Result<Node, String> {
 }
 
 fn check_version(v: &Json) -> Result<u64, String> {
-    if v.get("format").and_then(Json::as_str) != Some(FORMAT) {
-        return Err("not an OpenCaster show file".into());
+    if !matches!(v.get("format").and_then(Json::as_str), Some(FORMAT | FORMER_FORMAT)) {
+        return Err("not an OpenStentor show file".into());
     }
     match v.get("version").and_then(Json::as_u64) {
         Some(n) if (MIN_VERSION..=VERSION).contains(&n) => Ok(n),
-        Some(n) if n > VERSION => Err("this show was saved by a newer version of OpenCaster".into()),
+        Some(n) if n > VERSION => Err("this show was saved by a newer version of OpenStentor".into()),
         _ => Err("unsupported show file version".into()),
     }
 }
@@ -520,9 +537,9 @@ impl Show {
     }
 
     /// Writes the show at `path`, replacing it atomically. The container follows the extension:
-    /// `.ocshow` is a zip file, anything else plain JSON, unless sounds are stored.
+    /// `.osshow` is a zip file, anything else plain JSON, unless sounds are stored.
     pub fn save(&self, path: &Path) -> io::Result<()> {
-        let archive = path.extension().is_some_and(|e| e == ARCHIVE_EXTENSION);
+        let archive = is_archive_name(path);
         let mut partial = path.as_os_str().to_owned();
         partial.push(".new");
         let partial = PathBuf::from(partial);
@@ -667,12 +684,25 @@ mod tests {
     }
 
     #[test]
+    fn shows_saved_under_the_former_name_are_still_read() {
+        let show = sample();
+        let mut v = show.to_json();
+        v["format"] = json!(FORMER_FORMAT);
+        let old = Show::from_json(&v).expect("former format");
+        assert_eq!((old.name, old.tree), (show.name.clone(), show.tree.clone()));
+        assert_eq!(show.to_json()["format"], json!(FORMAT));
+        for extension in [ARCHIVE_EXTENSION, FORMER_ARCHIVE_EXTENSION] {
+            assert!(is_archive_name(&Path::new("a").with_extension(extension)));
+        }
+    }
+
+    #[test]
     fn newer_and_foreign_files_are_refused_with_a_clear_message() {
         let mut v = sample().to_json();
         v["version"] = json!(99);
         assert!(Show::from_json(&v).expect_err("newer").contains("newer version"));
         v["format"] = json!("other");
-        assert!(Show::from_json(&v).expect_err("foreign").contains("not an OpenCaster"));
+        assert!(Show::from_json(&v).expect_err("foreign").contains("not an OpenStentor"));
     }
 
     #[test]
@@ -681,7 +711,7 @@ mod tests {
         let mut show = sample();
         show.notes = "n".into();
         let json_path = dir.path().join("a.json");
-        let zip_path = dir.path().join("b.ocshow");
+        let zip_path = dir.path().join("b.osshow");
         show.save(&json_path).expect("save json");
         show.save(&zip_path).expect("save zip");
         let from_json = Show::read_header(&json_path).expect("header");
@@ -706,6 +736,39 @@ mod tests {
         assert!(!state.windows(14).any(|w| w == b"not-a-real-key"));
         let open = Show::from_tree(&tree, "x", None, ExportOptions { include_sensitive: true });
         assert!(open.redacted.is_empty());
+    }
+
+    #[test]
+    fn what_names_a_transmitter_a_phone_or_a_studio_is_left_out_and_never_restored() {
+        let mut tree = SimulatedConsole::realistic().tree.expect("tree");
+        let mut node = Node::new("NETWORK");
+        let named = [
+            "txDeviceSN",
+            "btPairedNumber1",
+            "btPairedNumber5",
+            "btScan1",
+            "btScan10",
+            "sipUnitName",
+            "cellAPN",
+            "icecastMountpoint",
+        ];
+        for name in named {
+            node.set(name, Value::String("someone's own".into()));
+        }
+        node.set("btEnabled", Value::Bool(true));
+        tree.children.push(node);
+        let show = Show::from_tree(&tree, "x", None, ExportOptions::default());
+        let kept = show.tree.children.last().expect("node");
+        for name in named {
+            assert!(is_sensitive(name), "{name}");
+            assert_eq!(kept.prop(name).and_then(Value::as_str), Some(""), "{name}");
+            let node = if name == "txDeviceSN" { "INPUTSOURCE" } else { "NETWORK" };
+            assert!(matches!(
+                crate::restore::classify::classify(node, name),
+                crate::restore::Verdict::Deny(crate::restore::Denied::Credential)
+            ));
+        }
+        assert_eq!(kept.prop("btEnabled"), Some(&Value::Bool(true)), "a switch is not a name");
     }
 
     fn jingle(pad_index: i32) -> PadSound {
@@ -742,7 +805,7 @@ mod tests {
         let one = |pad: i64| json!({ "pad": pad, "entry": entry, "file": "jingle.wav", "console": "" });
         assert!(Show::from_bytes(&hostile(json!([one(3)]))).is_ok());
         let dir = tempfile::tempdir().expect("temp dir");
-        let path = dir.path().join("hostile.ocshow");
+        let path = dir.path().join("hostile.osshow");
         let many: Vec<Json> = (0..1000).map(|_| one(3)).collect();
         for sounds in [json!([one(3), one(4)]), json!([one(3), one(3)]), json!([one(64)]), json!(many)] {
             fs::write(&path, hostile(sounds)).expect("write");
@@ -755,7 +818,7 @@ mod tests {
     #[test]
     fn i9_a_show_that_can_be_saved_can_be_loaded_and_the_others_are_not_saved() {
         let dir = tempfile::tempdir().expect("temp dir");
-        let path = dir.path().join("a.ocshow");
+        let path = dir.path().join("a.osshow");
         let mut show = sample();
         show.sounds = (0..MAX_SOUNDS as i32).map(jingle).collect();
         show.save(&path).expect("save");
@@ -767,7 +830,7 @@ mod tests {
     #[test]
     fn the_state_is_read_without_the_content_of_the_sounds() {
         let dir = tempfile::tempdir().expect("temp dir");
-        let path = dir.path().join("a.ocshow");
+        let path = dir.path().join("a.osshow");
         let mut show = sample();
         show.sounds.push(jingle(3));
         show.save(&path).expect("save");

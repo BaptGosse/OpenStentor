@@ -1,12 +1,12 @@
 //! The settings of the pads that are not sounds, described as rows so that one list of controls
 //! draws every type, and the writes each row makes.
 
-use opencaster_device::pads::options::{
+use openstentor_device::pads::options::{
     self, CALL_TYPE, CallSlot, EffectsEdit, EffectsOptions, MixerAction, MixerEdit, MixerOptions, PadOptions,
     SyncAction, TriggerEdit, TriggerMode, TriggerOptions, TriggerSend, TriggerType, Unknown,
 };
-use opencaster_device::pads::{self, BackChannel, PadType};
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_device::pads::{self, BackChannel, PadType};
+use openstentor_protocol::{Change, Node, Value};
 use slint::{ModelRc, SharedString, VecModel};
 
 use crate::{OptionKind, OptionRow};
@@ -450,10 +450,10 @@ pub fn rows_for(tree: &Node, index: i32) -> Vec<Row> {
         PadOptions::Call(o) => call(o, &mut rows),
         PadOptions::Sync(o) => sync(o, &mut rows),
         PadOptions::Icecast(_) => rows.push(note(
-            "This pad starts an Icecast stream. OpenCaster does not know its settings yet: change them on the console.",
+            "This pad starts an Icecast stream. OpenStentor does not know its settings yet: change them on the console.",
         )),
         PadOptions::Other { kind, .. } => {
-            rows.push(note(&format!("Pad type {kind} is not known to OpenCaster. Its settings are left as they are.")));
+            rows.push(note(&format!("Pad type {kind} is not known to OpenStentor. Its settings are left as they are.")));
         }
     }
     if !matches!(options, PadOptions::Empty) {
@@ -594,13 +594,14 @@ pub fn loss_text(old: PadType, has_file: bool) -> String {
         PadType::Other(CALL_TYPE) => "its contact and call slot",
         PadType::Other(_) | PadType::Empty => "its settings",
     };
-    format!("The pad keeps its name and colour but loses {what}. Undo brings them back.")
+    let kept = if has_file { " Its sound is copied to this computer first." } else { "" };
+    format!("The pad keeps its name and colour but loses {what}.{kept} Undo brings them back.")
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use opencaster_device::SimulatedConsole;
+    use openstentor_device::SimulatedConsole;
 
     fn tree() -> Node {
         SimulatedConsole::realistic().tree.expect("tree")

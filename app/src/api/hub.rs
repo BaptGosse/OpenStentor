@@ -2,7 +2,8 @@
 //!
 //! The application feeds every [`Update`] of the worker into [`Hub::publish`]; the hub keeps a
 //! [`Snapshot`] for read requests and turns state changes into [`Event`]s. Nothing is computed
-//! for events while nobody listens.
+//! for events while nobody listens. Each console has its hub; they share one [`Feed`], where
+//! subscribers say whose events they want.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -10,16 +11,27 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use opencaster_device::pads;
+use openstentor_device::pads;
 use serde_json::json;
 
 use super::error::{ApiError, ErrorCode};
 use super::exec::Snapshot;
 use super::read;
 use super::types::{ChannelInfo, Event, MeterInfo, MetersInfo, RecorderInfo, Topic};
+use crate::fleet::SessionId;
 use crate::meters::Level;
 use crate::view::ConsoleState;
 use crate::worker::Update;
+
+/// Whose events a subscriber wants.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Whose {
+    /// The console shown, whichever it becomes: its whole state follows a change.
+    #[default]
+    Shown,
+    One(SessionId),
+    All,
+}
 
 /// What a subscriber wants to receive.
 #[derive(Clone, Debug, PartialEq)]
@@ -28,16 +40,22 @@ pub struct Filter {
     pub topics: u8,
     pub channels: Option<Vec<u8>>,
     pub meters_interval: Duration,
+    pub whose: Whose,
 }
 
 impl Filter {
     pub fn none() -> Filter {
-        Filter { topics: 0, channels: None, meters_interval: Duration::from_millis(100) }
+        Filter {
+            topics: 0,
+            channels: None,
+            meters_interval: Duration::from_millis(100),
+            whose: Whose::default(),
+        }
     }
 
     pub fn all() -> Filter {
         let topics = Topic::ALL.iter().filter(|t| **t != Topic::Meters).fold(0, |m, t| m | t.bit());
-        Filter { topics, channels: None, meters_interval: Duration::from_millis(100) }
+        Filter { topics, ..Filter::none() }
     }
 
     pub fn wants(&self, event: &Event) -> bool {
@@ -56,6 +74,8 @@ impl Filter {
 pub struct Notice {
     pub event: Event,
     pub json: Arc<str>,
+    /// Name of the console it is about.
+    pub console: String,
 }
 
 /// Receives events; returns false when it can no longer accept them, which removes it.
@@ -74,28 +94,96 @@ struct Saved {
     last: Option<Result<PathBuf, String>>,
 }
 
-pub struct Hub {
-    snapshot: Mutex<Snapshot>,
-    subscribers: Mutex<Vec<Subscriber>>,
-    next_id: AtomicU64,
-    saved: Mutex<Saved>,
-    saved_changed: Condvar,
-}
-
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-impl Default for Hub {
-    fn default() -> Self {
-        Hub {
-            snapshot: Mutex::new(Snapshot::empty()),
-            subscribers: Mutex::new(Vec::new()),
-            next_id: AtomicU64::new(1),
-            saved: Mutex::new(Saved::default()),
-            saved_changed: Condvar::new(),
+/// The subscribers of every console.
+#[derive(Default)]
+pub struct Feed {
+    subscribers: Mutex<Vec<Subscriber>>,
+    next_id: AtomicU64,
+    shown: Mutex<Option<SessionId>>,
+}
+
+impl Feed {
+    pub(super) fn show(&self, id: SessionId) {
+        *lock(&self.shown) = Some(id);
+    }
+
+    fn concerns(&self, subscriber: &Subscriber, id: SessionId, shown: Option<SessionId>) -> bool {
+        match subscriber.filter.whose {
+            Whose::All => true,
+            Whose::One(one) => one == id,
+            Whose::Shown => shown.is_none_or(|s| s == id),
         }
     }
+
+    fn any(&self, id: SessionId, wants: impl Fn(&Filter) -> bool) -> bool {
+        let shown = *lock(&self.shown);
+        lock(&self.subscribers).iter().any(|s| wants(&s.filter) && self.concerns(s, id, shown))
+    }
+
+    /// Sends an event of the console `id`, called `label`, to those who want it; `followers` keeps
+    /// it for those who follow the console shown.
+    fn emit(&self, id: SessionId, label: &str, event: Event, followers: bool) {
+        let shown = *lock(&self.shown);
+        let mut subscribers = lock(&self.subscribers);
+        let now = Instant::now();
+        let wanted = |s: &Subscriber| {
+            s.filter.wants(&event)
+                && self.concerns(s, id, shown)
+                && (!followers || s.filter.whose == Whose::Shown)
+                && (event.topic() != Topic::Meters
+                    || s.last_meter.is_none_or(|t| now.duration_since(t) >= s.filter.meters_interval))
+        };
+        let targets: Vec<u64> = subscribers.iter().filter(|s| wanted(s)).map(|s| s.id).collect();
+        if targets.is_empty() {
+            return;
+        }
+        let mut params = serde_json::to_value(&event).unwrap_or_default();
+        if let Some(params) = params.as_object_mut().filter(|_| !label.is_empty()) {
+            params.insert("console".into(), json!(label));
+        }
+        let body = json!({ "jsonrpc": "2.0", "method": "event", "params": params });
+        let notice = Arc::new(Notice { json: body.to_string().into(), event, console: label.to_string() });
+        subscribers.retain_mut(|s| {
+            if !targets.contains(&s.id) {
+                return true;
+            }
+            if notice.event.topic() == Topic::Meters {
+                s.last_meter = Some(now);
+            }
+            (s.sink)(&notice)
+        });
+    }
+
+    pub fn subscribe(&self, filter: Filter, sink: Sink) -> u64 {
+        let id = self.next_id.fetch_add(1, Ordering::Relaxed) + 1;
+        lock(&self.subscribers).push(Subscriber { id, filter, sink, last_meter: None });
+        id
+    }
+
+    pub fn set_filter(&self, id: u64, filter: Filter) {
+        if let Some(s) = lock(&self.subscribers).iter_mut().find(|s| s.id == id) {
+            s.filter = filter;
+            s.last_meter = None;
+        }
+    }
+
+    pub fn unsubscribe(&self, id: u64) {
+        lock(&self.subscribers).retain(|s| s.id != id);
+    }
+}
+
+/// What is known of one console.
+pub struct Hub {
+    id: SessionId,
+    feed: Arc<Feed>,
+    label: Mutex<String>,
+    snapshot: Mutex<Snapshot>,
+    saved: Mutex<Saved>,
+    saved_changed: Condvar,
 }
 
 fn level_info(level: &Level) -> MeterInfo {
@@ -104,8 +192,30 @@ fn level_info(level: &Level) -> MeterInfo {
 }
 
 impl Hub {
-    pub fn new() -> Arc<Hub> {
-        Arc::new(Hub::default())
+    /// The hub of the console `id`, whose events go to the subscribers of `feed`.
+    pub fn on(feed: Arc<Feed>, id: SessionId) -> Arc<Hub> {
+        Arc::new(Hub {
+            id,
+            feed,
+            label: Mutex::default(),
+            snapshot: Mutex::new(Snapshot::empty()),
+            saved: Mutex::new(Saved::default()),
+            saved_changed: Condvar::new(),
+        })
+    }
+
+    pub(super) fn set_label(&self, label: String) {
+        *lock(&self.label) = label;
+    }
+
+    /// Sends the whole state to those who follow the console shown, which is now this one.
+    pub(super) fn announce(&self) {
+        let snap = self.snapshot();
+        let nothing = summarize(&ConsoleState::default());
+        self.emit_to(Event::Connection(read::connection(snap.link, &snap.detail)), true);
+        for event in diff(&nothing, &summarize(&snap.state)) {
+            self.emit_to(event, true);
+        }
     }
 
     pub fn snapshot(&self) -> Snapshot {
@@ -154,61 +264,27 @@ impl Hub {
             | Update::StorageLent(_)
             | Update::Batch(_)
             | Update::Board(_)
+            | Update::Refused(_)
             | Update::Connection(_)
             | Update::Diagnostics(_) => {}
         }
     }
 
     fn has_listeners(&self) -> bool {
-        lock(&self.subscribers).iter().any(|s| s.filter.topics != 0)
+        self.feed.any(self.id, |f| f.topics != 0)
     }
 
     fn wants_meters(&self) -> bool {
-        lock(&self.subscribers).iter().any(|s| s.filter.topics & Topic::Meters.bit() != 0)
+        self.feed.any(self.id, |f| f.topics & Topic::Meters.bit() != 0)
     }
 
     fn emit(&self, event: Event) {
-        let mut subscribers = lock(&self.subscribers);
-        let now = Instant::now();
-        let wanted = |s: &Subscriber| {
-            s.filter.wants(&event)
-                && (event.topic() != Topic::Meters
-                    || s.last_meter.is_none_or(|t| now.duration_since(t) >= s.filter.meters_interval))
-        };
-        if !subscribers.iter().any(wanted) {
-            return;
-        }
-        let body = json!({ "jsonrpc": "2.0", "method": "event", "params": &event });
-        let notice = Arc::new(Notice { json: body.to_string().into(), event });
-        subscribers.retain_mut(|s| {
-            let wants = s.filter.wants(&notice.event)
-                && (notice.event.topic() != Topic::Meters
-                    || s.last_meter.is_none_or(|t| now.duration_since(t) >= s.filter.meters_interval));
-            if !wants {
-                return true;
-            }
-            if notice.event.topic() == Topic::Meters {
-                s.last_meter = Some(now);
-            }
-            (s.sink)(&notice)
-        });
+        self.emit_to(event, false);
     }
 
-    pub fn subscribe(&self, filter: Filter, sink: Sink) -> u64 {
-        let id = self.next_id.fetch_add(1, Ordering::Relaxed);
-        lock(&self.subscribers).push(Subscriber { id, filter, sink, last_meter: None });
-        id
-    }
-
-    pub fn set_filter(&self, id: u64, filter: Filter) {
-        if let Some(s) = lock(&self.subscribers).iter_mut().find(|s| s.id == id) {
-            s.filter = filter;
-            s.last_meter = None;
-        }
-    }
-
-    pub fn unsubscribe(&self, id: u64) {
-        lock(&self.subscribers).retain(|s| s.id != id);
+    fn emit_to(&self, event: Event, followers: bool) {
+        let label = lock(&self.label).clone();
+        self.feed.emit(self.id, &label, event, followers);
     }
 
     /// Marker to give to [`Hub::wait_saved`] before asking the worker to save a show.
@@ -330,6 +406,7 @@ mod tests {
                 name: String::new(),
                 mic: false,
                 detached: false,
+                can_hand_back: false,
                 label: "1".into(),
                 colour: None,
                 level,
@@ -377,27 +454,28 @@ mod tests {
 
     #[test]
     fn subscribers_receive_and_slow_ones_are_removed() {
-        let hub = Hub::new();
+        let feed: Arc<Feed> = Arc::default();
+        let hub = Hub::on(feed.clone(), SessionId::next());
         let seen = Arc::new(AtomicUsize::new(0));
         let counter = seen.clone();
-        hub.subscribe(
+        feed.subscribe(
             Filter::all(),
             Box::new(move |_| {
                 counter.fetch_add(1, Ordering::SeqCst);
                 true
             }),
         );
-        hub.subscribe(Filter::all(), Box::new(|_| false));
+        feed.subscribe(Filter::all(), Box::new(|_| false));
         hub.publish(&Update::State(state(false, 0.5)));
         hub.publish(&Update::State(state(true, 0.5)));
         hub.publish(&Update::State(state(false, 0.5)));
         assert_eq!(seen.load(Ordering::SeqCst), 3);
-        assert_eq!(lock(&hub.subscribers).len(), 1);
+        assert_eq!(lock(&feed.subscribers).len(), 1);
     }
 
     #[test]
     fn a_saved_show_wakes_the_waiter() {
-        let hub = Hub::new();
+        let hub = Hub::on(Arc::default(), SessionId::next());
         let mark = hub.saved_mark();
         let other = hub.clone();
         let t = std::thread::spawn(move || other.wait_saved(mark, Duration::from_secs(2)));
@@ -406,5 +484,39 @@ mod tests {
         assert_eq!(t.join().expect("join"), Ok(PathBuf::from("/x/show.json")));
         let late = hub.wait_saved(hub.saved_mark(), Duration::from_millis(10));
         assert_eq!(late.err().map(|e| e.code), Some(ErrorCode::Timeout));
+    }
+
+    #[test]
+    fn events_say_whose_they_are_and_go_to_those_who_asked() {
+        let feed: Arc<Feed> = Arc::default();
+        let (a, b) = (SessionId::next(), SessionId::next());
+        let hubs = [a, b].map(|id| Hub::on(feed.clone(), id));
+        hubs[0].set_label("A".into());
+        hubs[1].set_label("B".into());
+        feed.show(a);
+        let listen = |whose: Whose| {
+            let seen: Arc<Mutex<Vec<String>>> = Arc::default();
+            let list = seen.clone();
+            let sink = move |n: &Arc<Notice>| {
+                assert!(n.json.contains(&format!("\"console\":\"{}\"", n.console)));
+                lock(&list).push(n.console.clone());
+                true
+            };
+            feed.subscribe(Filter { whose, ..Filter::all() }, Box::new(sink));
+            move || std::mem::take(&mut *lock(&seen)).concat()
+        };
+        let (shown, only_b, all) = (listen(Whose::Shown), listen(Whose::One(b)), listen(Whose::All));
+        let change = |muted| {
+            for hub in &hubs {
+                hub.publish(&Update::State(state(muted, 0.5)));
+            }
+        };
+        change(false);
+        assert_eq!((shown(), only_b(), all()), ("A".into(), "B".into(), "AB".to_string()));
+        feed.show(b);
+        hubs[1].announce();
+        assert_eq!((shown(), only_b(), all()), ("BB".into(), String::new(), String::new()), "its state");
+        change(true);
+        assert_eq!((shown(), only_b(), all()), ("B".into(), "B".into(), "AB".to_string()));
     }
 }

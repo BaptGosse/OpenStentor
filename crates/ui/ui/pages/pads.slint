@@ -1,7 +1,9 @@
-import { Theme, Ui, Button, ButtonKind, IconButton, Icons, Icon, Tabs, Page, PageHeader, ScrollArea, Legend, Note, Heading, EmptyState, Dialog, ContextMenu, MenuEntry, Rule } from "../components.slint";
+import { Theme, Ui, Button, ButtonKind, IconButton, Icons, ScrollArea, Legend, Note, Dialog, ContextMenu, MenuEntry, Palette, Plate } from "../components.slint";
+import { UnderTest } from "../state.slint";
 import { PadsPage, PadInfo, PadConfirm, BoardStep } from "pads/model.slint";
-import { PadCell, BankChip } from "pads/tiles.slint";
-import { PadEditor, EmptyEditor } from "pads/editor.slint";
+import { PadBoard } from "pads/tiles.slint";
+import { PadTitle, PadActions, OtherEditor, EmptyEditor } from "pads/editor.slint";
+import { TrimEditor } from "pads/trim.slint";
 import { LibraryPanel } from "pads/library.slint";
 import { SessionPanel, WaitingTray } from "pads/session.slint";
 import { ImportDialog, UnusedDialog } from "pads/board.slint";
@@ -18,7 +20,25 @@ export component PadsView inherits Rectangle {
     property <int> menu-pad: -1;
     property <PadInfo> menu-info: PadsPage.pads[max(0, root.menu-pad)];
     property <int> free-slots: PadsPage.pads-per-bank - PadsPage.bank-overviews[PadsPage.bank].used;
+    property <bool> colour-open: false;
+    property <length> room-height;
+    property <bool> has-waiting: PadsPage.waiting.length > 0;
+    property <length> side: Ui.compact ? 20px : 28px;
+    property <length> edge: Ui.compact ? 20px : 32px;
+    property <length> top: Ui.compact ? 16px : 26px;
+    property <length> bottom: Ui.compact ? 16px : 28px;
+    property <length> tray: Ui.compact ? 64px : 72px;
+    property <length> title-height: Ui.compact ? 40px : 48px;
+    property <bool> sound-open: root.selected-index >= 0 && root.selected-pad.present && root.selected-pad.kind == 1;
+    property <bool> other-open: root.selected-index >= 0 && root.selected-pad.present && root.selected-pad.kind > 1;
+    property <bool> empty-open: root.selected-index >= 0 && !(root.selected-pad.present && root.selected-pad.kind != 0);
+    changed selected-index => { root.colour-open = false; }
+    changed height => { root.room-height = root.height; }
     init => {
+        root.room-height = root.height;
+        if PadsPage.selected-slot < 0 {
+            PadsPage.selected-slot = 0;
+        }
         keys.focus();
     }
 
@@ -36,12 +56,6 @@ export component PadsView inherits Rectangle {
         return PadsPage.bank * PadsPage.pads-per-bank + slot;
     }
 
-    function move-selection(slot: int) {
-        if slot >= 0 && slot < PadsPage.pads-per-bank {
-            root.select(slot);
-        }
-    }
-
     function open-menu(pad: int, x: length, y: length) {
         root.menu-pad = pad;
         root.select(mod(pad, PadsPage.pads-per-bank));
@@ -52,6 +66,14 @@ export component PadsView inherits Rectangle {
         focus-on-click: false;
         key-pressed(event) => {
             let slot = PadsPage.selected-slot;
+            if event.text == Key.Escape && root.colour-open {
+                root.colour-open = false;
+                return accept;
+            }
+            if event.text == Key.Escape && PadsPage.library-open {
+                PadsPage.library-open = false;
+                return accept;
+            }
             if event.modifiers.control && event.text == "z" {
                 PadsPage.undo();
                 return accept;
@@ -91,142 +113,162 @@ export component PadsView inherits Rectangle {
             reject
         }
 
-        Page {
-            PageHeader {
-                title: @tr("Pads");
-                if PadsPage.undo-label != "": Button {
-                    text: PadsPage.undo-label;
-                    icon: Icons.undo;
-                    kind: ButtonKind.quiet;
-                    clicked => { PadsPage.undo(); }
-                }
-                Button {
-                    text: @tr("Add sounds…");
-                    icon: Icons.plus;
-                    enabled: !PadsPage.session-active;
-                    tip: @tr("Choose several sound files at once. The console's controls pause for a few seconds when they are sent.");
-                    clicked => { PadsPage.add-sounds(); }
-                }
-                board-button := Button {
-                    text: @tr("Board");
-                    icon: Icons.more;
-                    clicked => {
-                        board-menu.open(board-button.absolute-position.x - root.absolute-position.x - 140px, board-button.absolute-position.y - root.absolute-position.y + board-button.height + 4px);
-                    }
-                }
-                Rectangle {
-                    width: Theme.s4;
-                }
-            }
+        VerticalLayout {
+            padding-left: root.side;
+            padding-right: root.edge;
+            padding-top: root.top;
+            padding-bottom: root.bottom;
+            spacing: Theme.s3;
             HorizontalLayout {
-                spacing: Theme.s2;
-                alignment: start;
-                height: 52px;
-                for info in PadsPage.bank-overviews: BankChip {
-                    info: info;
-                    selected: PadsPage.bank == info.index;
-                    on-console: PadsPage.console-bank == info.index;
-                    clicked => {
-                        PadsPage.bank = info.index;
-                        PadsPage.select-bank(info.index);
-                        keys.focus();
-                    }
-                    dropped-here(data, copy) => { PadsPage.drop-on-bank(data, info.index, copy); }
-                }
-                if Ui.wide: VerticalLayout {
-                    alignment: center;
-                    padding-left: Theme.s3;
-                    Legend {
-                        text: @tr("Green lamp: shown on the console");
-                    }
-                }
-            }
-            HorizontalLayout {
-                spacing: Theme.s6;
+                spacing: Ui.compact ? 36px : 42px;
                 VerticalLayout {
-                    min-width: 270px;
-                    max-width: 420px;
-                    horizontal-stretch: 0.6;
-                    padding: 5px;
-                    padding-bottom: Theme.s2;
-                    spacing: Theme.s3;
-                    for row in PadsPage.grid-slots.length / 2: HorizontalLayout {
-                        spacing: Theme.s3;
-                        for col in 2: PadCell {
-                            property <int> grid-slot: PadsPage.grid-slots[row * 2 + col];
-                            property <int> global-index: root.slot-index(self.grid-slot);
-                            max-height: 170px;
-                            vertical-stretch: 1000;
-                            horizontal-stretch: 1;
-                            slot: self.grid-slot;
-                            pad: PadsPage.pads[self.global-index];
-                            selected: PadsPage.selected-slot == self.grid-slot;
-                            clicked => {
-                                root.select(self.grid-slot);
-                                if self.pad.present {
-                                    PadsPage.press(self.global-index);
+                    alignment: start;
+                    PadBoard {
+                        available-height: root.room-height - root.top - root.bottom - (root.has-waiting ? root.tray + Theme.s3 : 0px);
+                        chosen(slot) => {
+                            root.select(slot);
+                            if PadsPage.pads[root.slot-index(slot)].present {
+                                PadsPage.press(root.slot-index(slot));
+                            }
+                        }
+                        context(index, x, y) => { root.open-menu(index, x, y); }
+                        bank-chosen(bank) => {
+                            PadsPage.bank = bank;
+                            PadsPage.select-bank(bank);
+                            keys.focus();
+                        }
+                    }
+                }
+                column := Rectangle {
+                    horizontal-stretch: 1;
+                    min-width: 300px;
+                    VerticalLayout {
+                        HorizontalLayout {
+                            height: root.title-height;
+                            spacing: Theme.s4;
+                            if PadsPage.library-open: HorizontalLayout {
+                                horizontal-stretch: 1;
+                                spacing: Ui.compact ? 14px : 18px;
+                                VerticalLayout {
+                                    alignment: center;
+                                    IconButton {
+                                        icon: Icons.left;
+                                        kind: ButtonKind.normal;
+                                        label: @tr("Back to the pad");
+                                        clicked => { PadsPage.library-open = false; }
+                                    }
+                                }
+                                Text {
+                                    text: @tr("Sound library");
+                                    color: Theme.legend;
+                                    font-size: Ui.compact ? Theme.text-title-compact : Theme.text-title;
+                                    font-weight: Theme.heavy;
+                                    letter-spacing: Theme.tracking-title * self.font-size;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                    horizontal-stretch: 1;
                                 }
                             }
-                            context(x, y) => { root.open-menu(self.global-index, x, y); }
-                            dropped-here(data, copy) => { PadsPage.drop-on-pad(data, self.global-index, copy); }
+                            if !PadsPage.library-open && root.selected-index >= 0: PadTitle {
+                                horizontal-stretch: 1;
+                                pad: root.selected-pad;
+                                index: root.selected-index;
+                                slot: PadsPage.selected-slot;
+                                colour-pressed => { root.colour-open = !root.colour-open; }
+                            }
+                            if !PadsPage.library-open && root.selected-index < 0: Text {
+                                text: PadsPage.pads.length == 0 ? @tr("Waiting for the console") : @tr("Choose a pad");
+                                color: Theme.legend;
+                                font-size: Ui.compact ? Theme.text-title-compact : Theme.text-title;
+                                font-weight: Theme.heavy;
+                                letter-spacing: Theme.tracking-title * self.font-size;
+                                vertical-alignment: center;
+                                overflow: elide;
+                                horizontal-stretch: 1;
+                            }
+                            PadActions {
+                                board-pressed(x, y) => {
+                                    board-menu.open(min(x - root.absolute-position.x, root.width - 248px), y - root.absolute-position.y);
+                                }
+                            }
                         }
-                    }
-                    Rectangle {
-                        min-height: 0px;
-                    }
-                }
-                VerticalLayout {
-                    min-width: 320px;
-                    horizontal-stretch: 1;
-                    spacing: Theme.s3;
-                    Tabs {
-                        options: [@tr("Pad"), @tr("Sound library")];
-                        current: PadsPage.library-open ? 1 : 0;
-                        selected(i) => { PadsPage.library-open = i == 1; }
-                    }
-                    if PadsPage.library-open: LibraryPanel {
-                        vertical-stretch: 1;
-                        target-pad: root.selected-index;
-                        target-name: root.selected-pad.name;
-                        padding-right: Theme.s6;
-                    }
-                    if !PadsPage.library-open && root.selected-index < 0: VerticalLayout {
-                        EmptyState {
-                            title: PadsPage.pads.length == 0 ? @tr("Waiting for the console") : @tr("Choose a pad");
-                            message: PadsPage.pads.length == 0 ? @tr("Its pads appear here once it is connected.") : @tr("Press a pad to play it. Its sound, colour and behaviour open here.");
+                        Rectangle {
+                            height: Ui.compact ? 20px : 28px;
                         }
-                    }
-                    if !PadsPage.library-open && root.selected-index >= 0 && root.selected-pad.present && root.selected-pad.kind != 0: ScrollArea {
-                        width: 100%;
-                        limit: 720px;
-                        PadEditor {
+                        if PadsPage.library-open: LibraryPanel {
+                            vertical-stretch: 1;
+                            target-pad: root.selected-index;
+                            target-name: root.selected-pad.name;
+                        }
+                        if !PadsPage.library-open && root.selected-index < 0: VerticalLayout {
+                            vertical-stretch: 1;
+                            alignment: start;
+                            Note {
+                                text: PadsPage.pads.length == 0 ? @tr("Its pads appear here once it is connected.") : @tr("Press a pad to play it. Its sound, colour and behaviour open here.");
+                            }
+                        }
+                        if !PadsPage.library-open && root.sound-open && !Ui.advanced: TrimEditor {
+                            vertical-stretch: 1;
                             pad: root.selected-pad;
-                            slot: PadsPage.selected-slot;
                         }
-                    }
-                    if !PadsPage.library-open && root.selected-index >= 0 && !(root.selected-pad.present && root.selected-pad.kind != 0): VerticalLayout {
-                        padding-right: Theme.s6;
-                        EmptyEditor {
+                        if !PadsPage.library-open && root.sound-open && Ui.advanced: ScrollArea {
+                            vertical-stretch: 1;
+                            space-below: 0px;
+                            space-right: 14px;
+                            TrimEditor {
+                                scrolls: true;
+                                pad: root.selected-pad;
+                            }
+                        }
+                        if !PadsPage.library-open && root.other-open: OtherEditor {
+                            vertical-stretch: 1;
+                            pad: root.selected-pad;
+                        }
+                        if !PadsPage.library-open && root.empty-open: EmptyEditor {
+                            vertical-stretch: 1;
                             pad: root.selected-pad;
                             index: root.selected-index;
                             slot: PadsPage.selected-slot;
                         }
                     }
+                    if root.colour-open && root.selected-pad.present: TouchArea {
+                        clicked => { root.colour-open = false; }
+                    }
+                    if root.colour-open && root.selected-pad.present: Rectangle {
+                        x: 0px;
+                        y: root.title-height + 8px;
+                        width: palette-box.preferred-width;
+                        height: palette-box.preferred-height;
+                        background: Theme.sheet;
+                        border-radius: Theme.radius-dialog;
+                        border-width: 1px;
+                        border-color: Theme.line;
+                        accessible-role: groupbox;
+                        accessible-label: @tr("Pad colour");
+                        palette-box := VerticalLayout {
+                            padding: Theme.s4;
+                            spacing: Theme.s3;
+                            Legend {
+                                text: @tr("Colour of pad {}", PadsPage.selected-slot + 1);
+                            }
+                            Palette {
+                                colours: PadsPage.palette;
+                                names: PadsPage.palette-names;
+                                columns: 6;
+                                cell: 36px;
+                                current: root.selected-pad.colour-index;
+                                selected(i) => {
+                                    PadsPage.set-colour(root.selected-pad.index, i);
+                                    root.colour-open = false;
+                                }
+                            }
+                        }
+                    }
                 }
             }
-            if PadsPage.dragging: Legend {
-                text: @tr("Release on a pad to move it, hold Ctrl to copy it, or release on a bank to send it there.");
-                height: 20px;
-            }
-            if PadsPage.waiting.length > 0: HorizontalLayout {
-                padding-right: Theme.s6;
-                WaitingTray {
-                    free-slots: root.free-slots;
-                    bank: PadsPage.bank;
-                }
-            }
-            Rectangle {
-                height: Theme.s2;
+            if root.has-waiting: WaitingTray {
+                free-slots: root.free-slots;
+                bank: PadsPage.bank;
             }
         }
     }
@@ -243,10 +285,17 @@ export component PadsView inherits Rectangle {
         { id: 1, text: @tr("Choose what it does"), glyph: Icons.edit, enabled: true },
     ];
 
+    if PadsPage.dragging: Plate {
+        large: true;
+        text: @tr("Release on a pad to move it, hold Ctrl to copy it, or release on a bank to send it there.");
+        x: max(Theme.s2, (parent.width - self.width) / 2);
+        y: parent.height - self.height - (root.has-waiting ? root.tray + root.bottom + Theme.s4 : root.bottom);
+    }
+
     if PadsPage.session-open: SessionPanel {
         width: min(580px, parent.width - 2 * Theme.s6);
-        x: parent.width - self.width - Theme.s6;
-        y: parent.height - self.height - (PadsPage.waiting.length > 0 ? 108px : Theme.s4);
+        x: parent.width - self.width - root.edge;
+        y: parent.height - self.height - root.bottom - (root.has-waiting ? root.tray + Theme.s4 : 0px);
     }
 
     pad-menu := ContextMenu {
@@ -300,7 +349,7 @@ export component PadsView inherits Rectangle {
             { id: 0, text: @tr("Export this bank…"), glyph: Icons.download, enabled: true },
             { id: 1, text: @tr("Export the whole board…"), glyph: Icons.download, enabled: true },
             { id: 2, text: @tr("Import a board…"), glyph: Icons.upload, enabled: !PadsPage.session-active, reason: @tr("Wait for the current transfer to end."), rule: true },
-            { id: 3, text: @tr("Unused files on the console…"), glyph: Icons.trash, enabled: !PadsPage.session-active, reason: @tr("Wait for the current transfer to end."), rule: true },
+            { id: 3, text: @tr("Unused files on the console…"), glyph: Icons.trash, enabled: UnderTest.unused-files && !PadsPage.session-active, reason: UnderTest.unused-files ? @tr("Wait for the current transfer to end.") : UnderTest.notice, rule: true },
         ];
         chosen(id) => {
             if id == 0 { PadsPage.export-board(false); }
@@ -312,7 +361,7 @@ export component PadsView inherits Rectangle {
 
     if PadsPage.confirm == PadConfirm.clear: Dialog {
         title: root.confirm-pad.name == "" ? @tr("Clear this pad?") : @tr("Clear “{}”?", root.confirm-pad.name);
-        message: @tr("Pad {} of bank {} and its settings are removed from the console. You can undo it right after.", root.confirm-slot + 1, root.confirm-bank + 1);
+        message: root.confirm-pad.file-path != "" ? @tr("Pad {} of bank {} and its settings are removed from the console. Its sound is copied to this computer first, which can pause the console's controls for a few seconds. You can undo it right after.", root.confirm-slot + 1, root.confirm-bank + 1) : @tr("Pad {} of bank {} and its settings are removed from the console. You can undo it right after.", root.confirm-slot + 1, root.confirm-bank + 1);
         confirm-text: @tr("Clear pad");
         confirm-label: @tr("Clear pad {} now", root.confirm-slot + 1);
         cancel-text: @tr("Keep pad");
@@ -337,7 +386,7 @@ export component PadsView inherits Rectangle {
     }
     if PadsPage.confirm == PadConfirm.delete-unused: Dialog {
         title: @tr("Delete {} files from the console?", PadsPage.unused-chosen);
-        message: @tr("They are removed from the console's storage and cannot be brought back. No pad plays them.");
+        message: @tr("They are removed from the console's storage and cannot be brought back. No pad of the current show plays them, but another show stored on the console may.");
         confirm-text: @tr("Delete files");
         cancel-text: @tr("Keep files");
         danger: true;

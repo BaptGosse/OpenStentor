@@ -10,13 +10,15 @@
 //! [`Detach`], behind [`Capability::PhysicalLevel`], which is off until it has been checked on a
 //! console: writing `mixLevelWithAnchor` on a linked cell cut the sound.
 
-use opencaster_protocol::value::Reader;
-use opencaster_protocol::{Change, Node, Value};
+use std::collections::BTreeMap;
+
+use openstentor_protocol::value::Reader;
+use openstentor_protocol::{Change, Node, Value};
 
 use crate::guard::{Capabilities, Capability, Danger, Permit, Refusal};
 use crate::layout::Layout;
 use crate::level::{self, Anchored};
-use crate::mixes::{self, CellState, OutputMode};
+use crate::mixes::{self, CellState};
 
 pub use crate::level::parse_mix;
 
@@ -76,11 +78,6 @@ impl Strip {
     pub fn can_set_level(&self, capabilities: &Capabilities) -> bool {
         self.is_virtual || (!self.mixes.is_empty() && capabilities.has(Capability::PhysicalLevel))
     }
-
-    /// Whether the strip was left detached from its fader (see [`detached_cells`]).
-    pub fn detached(&self, tree: &Node) -> bool {
-        !detached_cells(tree, self).is_empty()
-    }
 }
 
 /// `(level, anchor)` of the strip's main output, if the console has a mix block for it.
@@ -108,68 +105,78 @@ pub fn level_writes(tree: &Node, strip: &Strip, position: f32) -> Vec<Change> {
     }]
 }
 
-/// Cells of a physical strip that were detached from the fader: unlinked, not disabled, on an
-/// output that is not a custom mix (where an unlinked cell is normal).
-pub fn detached_cells(tree: &Node, strip: &Strip) -> Vec<Vec<usize>> {
+/// The cells that [`Detach`] unlinked, kept by whoever sent its writes. Nothing in the state of the
+/// console tells them from the own levels of a custom mix, which stay in their cells, unheard, when
+/// the output plays the main mix. So only what is remembered here is ever given back to a fader.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Detached(BTreeMap<usize, Vec<Vec<usize>>>);
+
+impl Detached {
+    pub fn remember(&mut self, strip: &Strip, cells: &[Vec<usize>]) {
+        let known = self.0.entry(strip.index).or_default();
+        for cell in cells {
+            if !known.contains(cell) {
+                known.push(cell.clone());
+            }
+        }
+    }
+
+    fn cells<'a>(&'a self, tree: &'a Node, strip: usize) -> impl Iterator<Item = &'a Vec<usize>> {
+        let unlinked = |path: &&Vec<usize>| {
+            tree.at(path).is_some_and(|cell| mixes::cell_state(cell) == CellState::Unlinked)
+        };
+        self.0.get(&strip).into_iter().flatten().filter(unlinked)
+    }
+
+    /// Whether the strip can be given back to its fader.
+    pub fn holds(&self, tree: &Node, strip: usize) -> bool {
+        self.cells(tree, strip).next().is_some()
+    }
+
+    /// Writes that put every cell of the strip that is still detached at `position` (0 to 1),
+    /// keeping its anchor. They need no permit: a cell that is not linked takes a level freely.
+    /// Used while a drag goes on after the first move unlinked the cells.
+    pub fn level_writes(&self, tree: &Node, strip: usize, position: f32) -> Vec<Change> {
+        let position = position.clamp(0.0, 1.0);
+        self.cells(tree, strip)
+            .filter_map(|path| {
+                let at = Anchored::from_node(tree.at(path)?)?;
+                Some(Change::PropertyChanged {
+                    path: path.clone(),
+                    name: "mixLevelWithAnchor".into(),
+                    value: at.with_level(position).value(),
+                })
+            })
+            .collect()
+    }
+
+    /// Gives the strip back to its fader: `mixLinkRequest` on the cells that are still detached, and
+    /// nothing else. No level is ever written to a cell that follows its fader: that write cut the
+    /// sound of a real console.
+    pub fn hand_back(&mut self, tree: &Node, strip: usize) -> Vec<Change> {
+        let writes = self
+            .cells(tree, strip)
+            .map(|path| trigger_change(tree, path, "mixLinkRequest", Value::Bool(true)))
+            .collect();
+        self.0.remove(&strip);
+        writes
+    }
+}
+
+/// The outputs of a physical strip whose stored level is not the one of its fader, with that
+/// level: own levels of custom mixes, heard or not, and offsets. To be read, never to be undone
+/// without asking.
+pub fn cells_apart(tree: &Node, strip: &Strip) -> Vec<(usize, CellState, f32)> {
     if strip.is_virtual {
         return Vec::new();
     }
-    strip
-        .mixes
-        .iter()
-        .enumerate()
-        .filter(|(output, path)| {
-            tree.at(path).is_some_and(|cell| mixes::cell_state(cell) == CellState::Unlinked)
-                && mixes::output_mode(tree, *output) != Some(OutputMode::Custom)
-        })
-        .map(|(_, path)| path.clone())
-        .collect()
-}
-
-/// Writes that put every cell already detached by [`Detach`] at `position` (0 to 1), keeping its
-/// anchor. They need no permit: a cell that is not linked takes a level freely. Used while a drag
-/// goes on after the first move unlinked the cells.
-pub fn detached_level_writes(tree: &Node, strip: &Strip, position: f32) -> Vec<Change> {
-    let position = position.clamp(0.0, 1.0);
-    detached_cells(tree, strip)
-        .into_iter()
-        .filter_map(|path| {
-            let at = Anchored::from_node(tree.at(&path)?)?;
-            Some(Change::PropertyChanged {
-                path,
-                name: "mixLevelWithAnchor".into(),
-                value: at.with_level(position).value(),
-            })
-        })
-        .collect()
-}
-
-/// Writes that give a physical strip back to its fader: `mixLinkRequest` on every detached cell,
-/// and the level put back on the fader position for linked cells set apart from it.
-pub fn realign_writes(tree: &Node, strip: &Strip) -> Vec<Change> {
-    let mut writes: Vec<Change> = detached_cells(tree, strip)
-        .into_iter()
-        .map(|path| trigger_change(tree, &path, "mixLinkRequest", Value::Bool(true)))
-        .collect();
-    writes.extend(strip.mixes.iter().filter_map(|path| {
+    let apart = |(output, path): (usize, &Vec<usize>)| {
         let cell = tree.at(path)?;
-        if mixes::cell_state(cell) != CellState::Linked {
-            return None;
-        }
-        let at = Anchored::from_node(cell)?;
-        (!at.follows_fader()).then(|| Change::PropertyChanged {
-            path: path.clone(),
-            name: "mixLevelWithAnchor".into(),
-            value: Anchored::new(at.anchor, at.anchor).value(),
-        })
-    }));
-    writes
-}
-
-/// Gives a physical strip back to its fader: the "hand back" operation, also behind
-/// `opencaster realign`.
-pub fn hand_back(tree: &Node, strip: &Strip) -> Vec<Change> {
-    realign_writes(tree, strip)
+        let (state, at) = (mixes::cell_state(cell), Anchored::from_node(cell)?);
+        let differs = state == CellState::Unlinked || (state == CellState::Linked && !at.follows_fader());
+        differs.then_some((output, state, at.level))
+    };
+    strip.mixes.iter().enumerate().filter_map(apart).collect()
 }
 
 /// A physical strip whose cells were unlinked from software, to set their level. Hold it for the
@@ -529,38 +536,65 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_detached_strip_is_readable_from_the_tree_and_handed_back() {
-        let mut tree = tree();
-        let strip = strips(&tree)[0].clone();
-        assert!(!strip.detached(&tree));
-        let path = strip.mixes[1].clone();
-        tree.at_mut(&path).expect("cell").set("mixLink", Value::Bool(false));
-        assert!(strip.detached(&tree));
-        assert_eq!(detached_cells(&tree, &strip), vec![path.clone()]);
-        let back = realign_writes(&tree, &strip);
-        assert_eq!(back.len(), 2, "the link request, and the other cell set apart from its fader");
-        assert!(
-            matches!(&back[0], Change::PropertyChanged { path: p, name, .. } if *p == path && name == "mixLinkRequest")
-        );
-        let outputs = mixes::mix_minuses(&tree);
-        let custom = outputs[1].path.clone();
-        tree.at_mut(&custom).expect("output").set("outputMixMinus", Value::Int(2));
-        assert!(!strip.detached(&tree), "an unlinked cell of a custom mix is normal");
+    /// What the console does with a link or unlink request.
+    fn answer(tree: &mut Node, changes: &[Change]) {
+        for change in changes {
+            let Change::PropertyChanged { path, name, .. } = change else { continue };
+            let linked = match name.as_str() {
+                "mixLinkRequest" => true,
+                "mixUnlinkRequest" => false,
+                _ => continue,
+            };
+            tree.at_mut(path).expect("cell").set("mixLink", Value::Bool(linked));
+        }
     }
 
     #[test]
-    fn realign_puts_offset_cells_back_on_the_fader() {
-        let tree = tree();
-        let strip = &strips(&tree)[0];
-        let writes = realign_writes(&tree, strip);
-        assert_eq!(writes.len(), 2);
+    fn im6_only_what_was_detached_here_is_given_back_and_by_a_link_request() {
+        let mut tree = tree();
+        let strip = strips(&tree)[0].clone();
+        let mut detached = Detached::default();
+        tree.at_mut(&strip.mixes[1]).expect("cell").set("mixLink", Value::Bool(false));
+        assert!(!detached.holds(&tree, 0), "the unheard level of a custom mix is not a detached fader");
+        assert!(detached.hand_back(&tree, 0).is_empty());
+        assert!(detached.level_writes(&tree, 0, 0.9).is_empty());
+
+        let on = Capabilities::none().with(Capability::PhysicalLevel);
+        let (detach, unlink) = Detach::begin(&tree, &strip, &on).expect("begin");
+        assert_eq!(detach.cells(), [strip.mixes[0].clone()], "the other cell was not linked");
+        detached.remember(&strip, detach.cells());
+        assert!(!detached.holds(&tree, 0), "the console has not unlinked it yet");
+        answer(&mut tree, &unlink);
+        assert!(detached.holds(&tree, 0) && !detached.holds(&tree, 1));
+        let levels = detached.level_writes(&tree, 0, 0.9);
+        assert_eq!(levels.len(), 1);
+        assert_eq!(crate::guard::check(Some(&tree), &levels[0]), Ok(()), "no permit is needed");
+
+        let back = detached.hand_back(&tree, 0);
+        assert_eq!(back.len(), 1);
         assert!(
-            matches!(&writes[0], Change::PropertyChanged { value: Value::String(t), .. } if t == "0.5|0.5")
+            matches!(&back[0], Change::PropertyChanged { path, name, .. } if *path == strip.mixes[0] && name == "mixLinkRequest")
         );
-        for write in &writes {
-            assert_eq!(crate::guard::check(Some(&tree), write), Ok(()));
-        }
+        answer(&mut tree, &back);
+        assert!(!detached.holds(&tree, 0));
+        let own = tree.at(&strip.mixes[1]).expect("cell");
+        assert_eq!(mixes::cell_state(own), CellState::Unlinked, "the own level is still there");
+    }
+
+    #[test]
+    fn im6_cells_apart_from_the_fader_are_only_told() {
+        let mut tree = tree();
+        let strip = strips(&tree)[0].clone();
+        tree.at_mut(&strip.mixes[1]).expect("cell").set("mixLink", Value::Bool(false));
+        assert_eq!(
+            cells_apart(&tree, &strip),
+            [(0, CellState::Linked, 0.25), (1, CellState::Unlinked, 0.25)]
+        );
+        tree.at_mut(&strip.mixes[0])
+            .expect("cell")
+            .set("mixLevelWithAnchor", Value::String("0.5|0.5".into()));
+        assert_eq!(cells_apart(&tree, &strip).len(), 1);
+        assert!(cells_apart(&tree, &strips(&tree)[6]).is_empty(), "a virtual fader is never apart");
     }
 
     #[test]
@@ -639,10 +673,12 @@ mod tests {
     fn a_drag_goes_on_through_the_cells_it_already_unlinked() {
         let mut tree = tree();
         let strip = strips(&tree)[0].clone();
-        assert!(detached_level_writes(&tree, &strip, 0.3).is_empty(), "nothing is detached yet");
         let path = strip.mixes[1].clone();
+        let mut detached = Detached::default();
+        detached.remember(&strip, &[path.clone()]);
+        assert!(detached.level_writes(&tree, 0, 0.3).is_empty(), "the console has not unlinked it yet");
         tree.at_mut(&path).expect("cell").set("mixLink", Value::Bool(false));
-        let writes = detached_level_writes(&tree, &strip, 0.3);
+        let writes = detached.level_writes(&tree, 0, 0.3);
         assert_eq!(writes.len(), 1);
         assert!(matches!(&writes[0], Change::PropertyChanged { path: p, name, value: Value::String(t) }
                 if *p == path && name == "mixLevelWithAnchor" && t == "0.3|0.5"));

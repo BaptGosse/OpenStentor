@@ -5,12 +5,14 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use opencaster_device::channel_state::Values;
-use opencaster_device::processing::{self, Kind, ParamValue};
+use openstentor_device::channel_state::Values;
+use openstentor_device::processing::{self, Kind, ParamValue};
 use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
 
-pub const FORMAT: &str = "opencaster-voice-preset";
+pub const FORMAT: &str = "openstentor-voice-preset";
+/// Format of the presets saved under the former name of the application, still read.
+const FORMER_FORMAT: &str = "opencaster-voice-preset";
 pub const VERSION: u32 = 1;
 pub const EXTENSION: &str = "json";
 /// Name of the folder inside the data folder.
@@ -65,7 +67,7 @@ pub fn dir() -> PathBuf {
 pub fn to_file(name: &str, values: &Values) -> File {
     let values = values
         .iter()
-        .filter(|(n, _)| n != opencaster_device::channel_state::PRESET)
+        .filter(|(n, _)| n != openstentor_device::channel_state::PRESET)
         .filter_map(|(name, value)| {
             let param = processing::param(name)?;
             let json = match (param.kind, value) {
@@ -99,11 +101,11 @@ pub fn to_values(file: &File) -> Values {
 pub fn parse(text: &str) -> Result<File, Error> {
     let file: File =
         serde_json::from_str(text).map_err(|e| Error::Format(format!("not a voice preset: {e}")))?;
-    if file.format != FORMAT {
-        return Err(Error::Format("this file is not a voice preset of OpenCaster".into()));
+    if ![FORMAT, FORMER_FORMAT].contains(&file.format.as_str()) {
+        return Err(Error::Format("this file is not a voice preset of OpenStentor".into()));
     }
     if file.version > VERSION {
-        return Err(Error::Format("this preset was made by a newer version of OpenCaster".into()));
+        return Err(Error::Format("this preset was made by a newer version of OpenStentor".into()));
     }
     if file.name.trim().is_empty() {
         return Err(Error::Format("the preset has no name".into()));
@@ -258,17 +260,24 @@ mod tests {
         for bad in [
             "not json",
             r#"{"format":"other","version":1,"name":"x","values":{}}"#,
-            r#"{"format":"opencaster-voice-preset","version":99,"name":"x","values":{"hpfOn":true}}"#,
-            r#"{"format":"opencaster-voice-preset","version":1,"name":" ","values":{"hpfOn":true}}"#,
-            r#"{"format":"opencaster-voice-preset","version":1,"name":"x","values":{"unknown":1}}"#,
+            r#"{"format":"openstentor-voice-preset","version":99,"name":"x","values":{"hpfOn":true}}"#,
+            r#"{"format":"openstentor-voice-preset","version":1,"name":" ","values":{"hpfOn":true}}"#,
+            r#"{"format":"openstentor-voice-preset","version":1,"name":"x","values":{"unknown":1}}"#,
         ] {
             assert!(matches!(parse(bad), Err(Error::Format(_))), "{bad}");
         }
     }
 
     #[test]
+    fn presets_saved_under_the_former_name_are_still_read() {
+        let mut file = to_file("Voice", &vec![("hpfOn".into(), ParamValue::Bool(true))]);
+        file.format = FORMER_FORMAT.into();
+        assert_eq!(parse(&serde_json::to_string(&file).expect("text")).expect("preset").name, "Voice");
+    }
+
+    #[test]
     fn values_of_the_wrong_type_are_ignored() {
-        let text = r#"{"format":"opencaster-voice-preset","version":1,"name":"x","values":{"hpfOn":3,"eqLowGain":true,"eqMidGain":0.4}}"#;
+        let text = r#"{"format":"openstentor-voice-preset","version":1,"name":"x","values":{"hpfOn":3,"eqLowGain":true,"eqMidGain":0.4}}"#;
         let file = parse(text).expect("file");
         let values = to_values(&file);
         assert_eq!(values.len(), 1);
@@ -277,7 +286,7 @@ mod tests {
 
     #[test]
     fn out_of_range_numbers_are_clamped() {
-        let text = r#"{"format":"opencaster-voice-preset","version":1,"name":"x","values":{"eqMidGain":7}}"#;
+        let text = r#"{"format":"openstentor-voice-preset","version":1,"name":"x","values":{"eqMidGain":7}}"#;
         let values = to_values(&parse(text).expect("file"));
         assert_eq!(values[0].1, ParamValue::Float(1.0));
     }

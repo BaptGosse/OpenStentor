@@ -6,14 +6,14 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use opencaster_computer::Controller;
-use opencaster_computer::apps::{AppIdentity, Direction};
-use opencaster_computer::console::{PlaybackChannel, VENDOR_ID};
-use opencaster_computer::demo::{BASIC, DYNAMIC};
-use opencaster_computer::diagnosis::UsbDevice;
-use opencaster_computer::graph::Graph;
-use opencaster_computer::rules::{RuleStore, RuleTarget};
-use opencaster_computer::tools::{CommandOutput, Runner, Tool, ToolReport, Tools};
+use openstentor_computer::Controller;
+use openstentor_computer::apps::{AppIdentity, Direction};
+use openstentor_computer::console::{PlaybackChannel, VENDOR_ID};
+use openstentor_computer::demo::{BASIC, DYNAMIC};
+use openstentor_computer::diagnosis::UsbDevice;
+use openstentor_computer::graph::Graph;
+use openstentor_computer::rules::{RuleStore, RuleTarget};
+use openstentor_computer::tools::{CommandOutput, Runner, Tool, ToolReport, Tools};
 use serde_json::{Value, json};
 
 use super::{Backend, Polled};
@@ -391,7 +391,12 @@ impl Backend for DemoBackend {
             Scenario::Basic => 0x0037,
             _ => 0x0094,
         };
-        vec![UsbDevice { vendor_id: VENDOR_ID, product_id, product: Some("Simulated console".into()) }]
+        vec![UsbDevice {
+            name: "8-1.1".into(),
+            vendor_id: VENDOR_ID,
+            product_id,
+            product: Some("Simulated console".into()),
+        }]
     }
 
     fn tools(&self) -> Option<ToolReport> {

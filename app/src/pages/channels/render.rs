@@ -2,18 +2,18 @@
 
 use std::rc::Rc;
 
-use opencaster_device::advice::{self, Finding, Observation, Severity};
-use opencaster_device::inputs::{
+use openstentor_device::advice::{self, Finding, Observation, Severity};
+use openstentor_device::inputs::{
     self, GainStage, Input, MicrophoneFamily, MicrophoneType, Source, SourceKind,
 };
-use opencaster_device::layout::Layout;
-use opencaster_device::level;
-use opencaster_device::processing::{self, Kind, Param, ParamValue, Scope, Section};
-use opencaster_protocol::{Node, Value};
+use openstentor_device::layout::Layout;
+use openstentor_device::level;
+use openstentor_device::processing::{self, Kind, Param, ParamValue, Scope, Section};
+use openstentor_protocol::{Node, Value};
 use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use super::plots::{self, Plot};
-use opencaster_device::channel_state::Values;
+use openstentor_device::channel_state::Values;
 
 use super::{AppWindow, ChannelsPage};
 use crate::{
@@ -244,9 +244,9 @@ pub fn render(ui: &AppWindow, tree: &Node) {
     put!(page, get_source_index, set_source_index, source_index);
 
     render_input(&page, tree, selected, input, &all);
-    render_processing(&page, tree, selected, node, input);
-    render_chrome(&page);
-    render_findings(&page, tree, selected);
+    render_processing(ui, &page, tree, selected, node, input);
+    render_chrome(ui, &page);
+    render_findings(ui, &page, tree, selected);
 }
 
 /// The colours of the page's palette: the usual ones, then those already used.
@@ -539,7 +539,7 @@ pub fn param_row(section: Section, param: &Param, node: Option<&Node>) -> Channe
         param.format(raw)
     };
     let hint =
-        if param.certainty == opencaster_device::Certainty::Unknown { "meaning not known" } else { "" };
+        if param.certainty == openstentor_device::Certainty::Unknown { "meaning not known" } else { "" };
     ChannelParam {
         name: param.name.into(),
         label: param_label(param.name).into(),
@@ -664,6 +664,7 @@ fn plot_equal(a: &ChannelPlot, b: &ChannelPlot) -> bool {
 }
 
 fn render_processing(
+    ui: &AppWindow,
     page: &ChannelsPage<'_>,
     tree: &Node,
     channel: usize,
@@ -681,7 +682,7 @@ fn render_processing(
     put!(page, get_has_processing, set_has_processing, input.is_some() && kind != Some(SourceKind::Pads));
     put!(page, get_processing_known, set_processing_known, known);
     let bypass = bypass.unwrap_or(false);
-    let (before, clipboard_label, can_paste) = super::with(|s| {
+    let (before, clipboard_label, can_paste) = super::with(ui, |s| {
         (s.before == Some(channel), s.clipboard.as_ref().map(|c| c.label.clone()), s.clipboard.is_some())
     });
     put!(page, get_bypass, set_bypass, bypass && !before);
@@ -712,12 +713,13 @@ fn render_processing(
     put!(page, get_preset_known, set_preset_known, current.is_some_and(|c| c >= 0));
 
     let stereo = input.is_some_and(|i| i.source().is_stereo());
-    let clipboard = super::with(|s| s.clipboard.as_ref().map(|c| c.values.clone()));
+    let clipboard = super::with(ui, |s| s.clipboard.as_ref().map(|c| c.values.clone()));
     let mut params: Vec<ChannelParam> = Vec::new();
     for section in std::iter::once(Section::Simple).chain(CHAIN).chain(EFFECTS) {
         let source = section_node(tree, section, channel);
         params.extend(visible_params(section, stereo).map(|p| param_row(section, p, source)));
     }
+    super::groups::render(page, &params);
     put_rows!(page, get_params, set_params, params);
     let chain: Vec<ChannelProcessor> =
         CHAIN.iter().map(|s| processor(tree, *s, channel, stereo, clipboard.as_ref())).collect();
@@ -765,8 +767,8 @@ fn eq_points(state: &processing::ChannelProcessing) -> Vec<CurvePoint> {
         .collect()
 }
 
-fn render_chrome(page: &ChannelsPage<'_>) {
-    let (can_undo, can_redo, undo, redo, own, message) = super::with(|s| {
+fn render_chrome(ui: &AppWindow, page: &ChannelsPage<'_>) {
+    let (can_undo, can_redo, undo, redo, own, message) = super::with(ui, |s| {
         let h = s.history.lock();
         let (u, r) = h.as_ref().map_or((None, None), |h| {
             (h.undo_label().map(str::to_string), h.redo_label().map(str::to_string))
@@ -802,8 +804,8 @@ fn render_chrome(page: &ChannelsPage<'_>) {
     put!(page, get_own_presets_message, set_own_presets_message, text(message));
 }
 
-pub fn observation(tree: &Node, channel: usize) -> Observation {
-    let (clipped, measure) = super::with(|s| {
+pub fn observation(ui: &AppWindow, tree: &Node, channel: usize) -> Observation {
+    let (clipped, measure) = super::with(ui, |s| {
         (s.clip_until.is_some_and(|t| t > std::time::Instant::now()), s.measures.get(&channel).copied())
     });
     let fader_db =
@@ -812,9 +814,9 @@ pub fn observation(tree: &Node, channel: usize) -> Observation {
 }
 
 /// Recomputes the findings of the selected channel and shows them.
-pub fn render_findings(page: &ChannelsPage<'_>, tree: &Node, channel: usize) {
+pub fn render_findings(ui: &AppWindow, page: &ChannelsPage<'_>, tree: &Node, channel: usize) {
     let found = if tree.children_named("CHANNEL").nth(channel).is_some() {
-        advice::diagnose(tree, channel, &observation(tree, channel))
+        advice::diagnose(tree, channel, &observation(ui, tree, channel))
     } else {
         Vec::new()
     };
@@ -834,7 +836,7 @@ pub fn render_findings(page: &ChannelsPage<'_>, tree: &Node, channel: usize) {
             },
         })
         .collect();
-    super::with_mut(|s| s.findings = found);
+    super::with_mut(ui, |s| s.findings = found);
     put_rows!(page, get_findings, set_findings, rows);
 }
 

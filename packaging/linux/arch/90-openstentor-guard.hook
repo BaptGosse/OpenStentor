@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/lib/systemd/system/openstentor-guard@.service
+
+[Action]
+Description = Starting the guard of the RØDE consoles that are plugged in...
+When = PostTransaction
+Exec = /usr/libexec/openstentor/openstentor-guard-reload

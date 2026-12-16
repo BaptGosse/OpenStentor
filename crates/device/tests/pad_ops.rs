@@ -3,14 +3,14 @@ use std::fs;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use opencaster_device::SimulatedConsole;
-use opencaster_device::pads::ops::{self, FileCopy, FileSource, OpError, PadOperation, Plan};
-use opencaster_device::pads::options::{
+use openstentor_device::SimulatedConsole;
+use openstentor_device::pads::ops::{self, FileCopy, FileSource, OpError, PadOperation, Plan};
+use openstentor_device::pads::options::{
     self, EffectsEdit, MixerAction, MixerEdit, PadOptions, SoundEdit, SyncAction, TriggerEdit, TriggerMode,
 };
-use opencaster_device::pads::{self, PadType};
-use opencaster_device::transfer::{self, ConsoleFile, Error, Loudness, VolumeKind};
-use opencaster_protocol::{Change, Node, Value, apply};
+use openstentor_device::pads::{self, PadType};
+use openstentor_device::transfer::{self, ConsoleFile, Error, Loudness, VolumeKind};
+use openstentor_protocol::{Change, Node, Value, apply};
 
 fn tree() -> Node {
     SimulatedConsole::realistic().tree.expect("tree")
@@ -147,6 +147,81 @@ fn a_swap_exchanges_types_and_files() {
     assert_eq!((sound.kind, sound.name.as_str()), (PadType::Sound, "Applause"));
     assert_eq!(sound.storage_slot(), Some(10));
     assert!(pads::effects_parameters(&after, 0).is_some());
+}
+
+#[test]
+fn im12_an_effect_pad_gives_way_first_only_when_effects_are_written_after_it() {
+    let tree = tree();
+    let nothing = BTreeMap::new();
+    let swap = ops::plan(&tree, &PadOperation::Swap { a: 9, b: 0 }).expect("plan");
+    assert_eq!(swap.effect_giving_way(&tree, &nothing), None, "the file of the sound is not in place yet");
+    let placed = own_copy(&swap, 9);
+    let (index, removal) = swap.effect_giving_way(&tree, &placed).expect("pad 9 goes first");
+    assert_eq!(index, 9);
+    let mut after = applied(&tree, &[removal]);
+    assert!(pads::find_pad(&after, 9).is_none() && swap.effect_giving_way(&after, &placed).is_none());
+
+    let (path, _) = pads::effects_parameters(&after, 9).expect("effects");
+    let (child, list) = path.split_last().expect("path");
+    after.at_mut(list).expect("list").children.remove(*child);
+    let wanted = ops::capture(&tree, 9).expect("effect pad").effects;
+    let end = run(&after, &swap, &placed);
+    let moved = ops::capture(&end, 0).expect("effect pad in the other slot");
+    assert_eq!((moved.kind(), moved.effects), (PadType::Effect, wanted));
+    assert_eq!(pads::find_pad(&end, 9).map(|p| p.kind), Some(PadType::Sound));
+
+    let reverse = ops::plan(&tree, &PadOperation::Swap { a: 0, b: 9 }).expect("plan");
+    assert_eq!(reverse.effect_giving_way(&tree, &own_copy(&reverse, 9)), None, "its effects come last");
+    let clear = ops::plan(&tree, &PadOperation::Clear { index: 9 }).expect("plan");
+    assert_eq!(clear.effect_giving_way(&tree, &nothing), None);
+}
+
+#[test]
+fn im14_the_sounds_a_plan_takes_away_are_named_and_their_undo_uses_the_copies() {
+    let tree = tree();
+    let path = pads::find_pad(&tree, 0).expect("pad 0").file_path;
+    let left = |operation: PadOperation| ops::plan(&tree, &operation).expect("plan").files_left(&tree);
+    let gone = vec![(0, path.clone())];
+    assert_eq!(left(PadOperation::Clear { index: 0 }), gone);
+    assert_eq!(left(PadOperation::Move { from: 0, to: 20 }), gone);
+    assert_eq!(left(PadOperation::Copy { from: 9, to: 0 }), gone);
+    let new = pads::NewPad::with_defaults(0, PadType::Effect);
+    assert_eq!(left(PadOperation::Make(new)), gone);
+    assert!(left(PadOperation::Clear { index: 9 }).is_empty(), "an effect pad has no sound");
+    assert!(left(PadOperation::Copy { from: 0, to: 20 }).is_empty(), "the sound stays on its pad");
+
+    let copy = std::path::PathBuf::from("/cache/kept/1/applause.wav");
+    let kept = BTreeMap::from([(path, copy.clone())]);
+    let plan = ops::plan(&tree, &PadOperation::Clear { index: 0 }).expect("plan").keeping(&kept);
+    let after = run(&tree, &plan, &BTreeMap::new());
+    let undo = ops::plan(&after, &plan.inverse).expect("undo");
+    assert_eq!(undo.file_copies(), [FileCopy { source: FileSource::Local(copy), to_pad: 0 }]);
+}
+
+#[test]
+fn im14_a_new_pad_made_by_an_operation_is_the_one_of_the_official_application() {
+    let tree = tree();
+    for kind in [PadType::Effect, PadType::Mixer, PadType::Trigger, PadType::Sound] {
+        for index in [0, 9, 40] {
+            let new = pads::NewPad::with_defaults(index, kind);
+            let old = pads::find_pad(&tree, index);
+            if old.as_ref().is_some_and(|p| p.kind == kind) {
+                continue;
+            }
+            let official = match &old {
+                Some(old) => pads::replace_pad_writes(&tree, old, &new),
+                None => pads::create_pad_writes(&tree, &new),
+            };
+            let official = applied(&tree, &official.expect("writes"));
+            let plan = ops::plan(&tree, &PadOperation::Make(new)).expect("plan");
+            let made = run(&tree, &plan, &BTreeMap::new());
+            assert_eq!(core(&made, index), core(&official, index), "{kind:?} {index}");
+            assert_eq!(
+                pads::effects_parameters(&made, index).is_some(),
+                kind == PadType::Effect || pads::effects_parameters(&tree, index).is_some(),
+            );
+        }
+    }
 }
 
 #[test]

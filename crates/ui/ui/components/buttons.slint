@@ -1,185 +1,32 @@
 import { Theme } from "../theme.slint";
-import { Glyph, Icon, Icons } from "icons.slint";
+import { Touchable, FocusRing, Tip } from "touch.slint";
+import { Key } from "hardware.slint";
 
-/// Keyboard focus mark, drawn outside its parent.
-export component FocusRing inherits Rectangle {
-    in property <length> radius: Theme.radius;
-    Rectangle {
-        x: -4px;
-        y: -4px;
-        width: root.width + 8px;
-        height: root.height + 8px;
-        border-radius: root.radius + 4px;
-        border-width: 2px;
-        border-color: Theme.legend;
-    }
-}
-
-/// Text shown by a `Tooltip` element: `Tooltip { Tip { text: "..."; } }`.
-export component Tip inherits Rectangle {
-    in property <string> text;
-    background: Theme.white-key;
-    border-radius: Theme.radius;
-    HorizontalLayout {
-        padding: 6px;
-        padding-left: 10px;
-        padding-right: 10px;
-        Text {
-            text: root.text;
-            color: Theme.ink;
-            font-size: Theme.text-small;
-            wrap: word-wrap;
-            max-width: 280px;
-        }
-    }
-}
-
-/// Anything that can be pressed: pointer, Space and Enter, focus ring and tooltip.
-export component Touchable inherits Rectangle {
-    in property <bool> enabled: true;
-    in property <string> label;
-    in property <string> tip;
-    in property <length> ring-radius: Theme.radius;
-    out property <bool> hovered: touch.has-hover && root.enabled;
-    out property <bool> pressed: (touch.pressed || root.held) && root.enabled;
-    out property <bool> focused: scope.has-focus;
-    callback clicked();
-    /// Right button, with the position of the pointer in this element.
-    callback secondary-clicked(length, length);
-    property <bool> held;
-    forward-focus: scope;
-    accessible-role: button;
-    accessible-label: root.label;
-    accessible-enabled: root.enabled;
-    accessible-action-default => {
-        if root.enabled {
-            root.clicked();
-        }
-    }
-    scope := FocusScope {
-        enabled: root.enabled;
-        focus-on-click: false;
-        key-pressed(event) => {
-            if event.text == " " || event.text == Key.Return {
-                root.held = true;
-                return accept;
-            }
-            reject
-        }
-        key-released(event) => {
-            if (event.text == " " || event.text == Key.Return) && root.held {
-                root.held = false;
-                root.clicked();
-                return accept;
-            }
-            reject
-        }
-        focus-lost => {
-            root.held = false;
-        }
-    }
-
-    touch := TouchArea {
-        enabled: root.enabled;
-        mouse-cursor: root.enabled ? pointer : default;
-        clicked => {
-            root.clicked();
-        }
-        pointer-event(event) => {
-            if event.kind == PointerEventKind.down && event.button == PointerEventButton.right {
-                root.secondary-clicked(touch.mouse-x, touch.mouse-y);
-            }
-        }
-    }
-
-    @children
-
-    if root.focused: FocusRing {
-        radius: root.ring-radius;
-    }
-    if root.tip != "": Rectangle {
-        Tooltip {
-            Tip {
-                text: root.tip;
-            }
-        }
-    }
-}
+export { Touchable, FocusRing, Tip } from "touch.slint";
 
 export enum ButtonKind { normal, main, quiet, danger }
 
 /// A key. `main` is for the one action a screen exists for, `quiet` for a secondary one that
 /// must not attract, `danger` for what cannot be undone.
-export component Button inherits Touchable {
-    in property <string> text;
-    in property <Glyph> icon;
+export component Button inherits Key {
     in property <ButtonKind> kind;
-    in property <bool> small;
     /// Lights the key, for buttons that stay on.
     in property <bool> on;
     in property <color> lamp: Theme.white-key;
-    property <color> face: root.on ? root.lamp
-        : root.kind == ButtonKind.main ? (root.pressed ? Theme.white-key-pressed : root.hovered ? Theme.white-key-hover : Theme.white-key)
-        : root.kind == ButtonKind.danger ? (root.pressed ? Theme.red-key.darker(0.2) : root.hovered ? Theme.red-key.brighter(0.12) : Theme.red-key)
-        : root.kind == ButtonKind.quiet ? (root.pressed ? Theme.key-pressed : root.hovered ? Theme.key : Theme.key.with-alpha(0))
-        : (root.pressed ? Theme.key-pressed : root.hovered ? Theme.key-hover : Theme.key);
-    property <color> lettering: root.on ? Theme.ink-on(root.lamp)
-        : root.kind == ButtonKind.main ? Theme.ink
-        : Theme.legend;
-    label: root.text;
-    height: root.small ? Theme.control-small : Theme.control;
-    min-width: self.height;
-    horizontal-stretch: 0;
-    border-radius: Theme.radius;
-    background: root.enabled ? root.face : root.kind == ButtonKind.quiet ? transparent : Theme.key.with-alpha(0.5);
-    HorizontalLayout {
-        padding-left: root.text == "" ? 0px : root.small ? 10px : 14px;
-        padding-right: self.padding-left;
-        spacing: 7px;
-        alignment: center;
-        if root.icon.line != "" || root.icon.solid != "": VerticalLayout {
-            alignment: center;
-            Icon {
-                glyph: root.icon;
-                size: root.small ? 14px : 16px;
-                tint: root.enabled ? root.lettering : Theme.legend-off;
-            }
-        }
-        if root.text != "": Text {
-            text: root.text;
-            color: root.enabled ? root.lettering : Theme.legend-off;
-            font-size: root.small ? Theme.text-small : Theme.text-body;
-            font-weight: root.kind == ButtonKind.normal || root.kind == ButtonKind.quiet ? Theme.regular : Theme.bold;
-            vertical-alignment: center;
-            horizontal-alignment: center;
-        }
-    }
+    white: root.kind == ButtonKind.main && !root.on;
+    flat: root.kind == ButtonKind.quiet && !root.on;
+    bold: root.kind == ButtonKind.danger;
+    tone: root.on ? root.lamp : root.kind == ButtonKind.danger ? Theme.red-key : Theme.key;
 }
 
 /// A square key with an icon. `label` is required: it is read aloud and shown as the tooltip.
-export component IconButton inherits Touchable {
-    in property <Glyph> icon;
+export component IconButton inherits Key {
     in property <ButtonKind> kind: ButtonKind.quiet;
-    in property <bool> small;
     in property <bool> on;
     in property <color> lamp: Theme.white-key;
+    white: root.kind == ButtonKind.main && !root.on;
+    flat: root.kind == ButtonKind.quiet && !root.on;
+    tone: root.on ? root.lamp : root.kind == ButtonKind.danger ? Theme.red-key : Theme.key;
     tip: root.label;
     width: root.small ? Theme.control-small : Theme.control;
-    height: root.small ? Theme.control-small : Theme.control;
-    border-radius: Theme.radius;
-    background: root.on ? root.lamp
-        : !root.enabled ? Theme.key.with-alpha(0)
-        : root.kind == ButtonKind.main ? (root.hovered ? Theme.white-key-hover : Theme.white-key)
-        : root.pressed ? Theme.key-pressed
-        : root.hovered ? (root.kind == ButtonKind.quiet ? Theme.key : Theme.key-hover)
-        : root.kind == ButtonKind.quiet ? Theme.key.with-alpha(0) : Theme.key;
-    Icon {
-        glyph: root.icon;
-        size: root.small ? 14px : 16px;
-        tint: !root.enabled ? Theme.legend-off
-            : root.on ? Theme.ink-on(root.lamp)
-            : root.kind == ButtonKind.main ? Theme.ink
-            : root.kind == ButtonKind.danger ? Theme.red-text
-            : Theme.legend;
-    }
 }

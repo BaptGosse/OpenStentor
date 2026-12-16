@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="OpenStentor" Manufacturer="OpenStentor contributors" Version="$(Version)"
+           UpgradeCode="6f0c7c1e-0f5b-4a53-9c55-3b1d1ac1f0a7" Scope="perMachine">
+    <SummaryInformation Description="Companion for RODECaster Pro II consoles" />
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of OpenStentor is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="openstentor.ico" SourceFile="$(Icon)" />
+    <Property Id="ARPPRODUCTICON" Value="openstentor.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/BaptGosse/OpenStentor" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <StandardDirectory Id="ProgramFiles6432Folder">
+      <Directory Id="INSTALLFOLDER" Name="OpenStentor">
+        <Directory Id="BINFOLDER" Name="bin" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Main" Title="OpenStentor" AllowAbsent="no">
+      <Component Directory="INSTALLFOLDER">
+        <File Id="Desktop" Source="$(Stage)\OpenStentor.exe" KeyPath="yes">
+          <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Name="OpenStentor"
+                    Description="Companion for RODECaster Pro II consoles" Icon="openstentor.ico"
+                    WorkingDirectory="INSTALLFOLDER" Advertise="yes" />
+        </File>
+      </Component>
+      <Component Directory="BINFOLDER">
+        <File Id="CommandLine" Source="$(Stage)\bin\openstentor.exe" KeyPath="yes" />
+        <Environment Id="CommandLinePath" Name="PATH" Action="set" Part="last" System="yes" Value="[BINFOLDER]" />
+      </Component>
+      <Component Directory="INSTALLFOLDER">
+        <File Source="$(Stage)\LICENSE.txt" />
+      </Component>
+      <Component Directory="INSTALLFOLDER">
+        <File Source="$(Stage)\TRADEMARKS.txt" />
+      </Component>
+      <Component Directory="INSTALLFOLDER">
+        <File Source="$(Stage)\THIRD-PARTY-NOTICES.txt" />
+      </Component>
+    </Feature>
+  </Package>
+</Wix>

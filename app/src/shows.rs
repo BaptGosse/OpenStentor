@@ -5,29 +5,30 @@ use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::time::UNIX_EPOCH;
 
 use jiff::tz::TimeZone;
 use jiff::{Timestamp, Zoned};
-use opencaster_device::pads::{self, PadType};
-use opencaster_device::reconnect::Reason;
-use opencaster_device::restore::execute::{Controls, Host, Interruption, Pace, Progress, Report, Request};
-use opencaster_device::restore::{self, Danger, ItemRef, NotRestorable, Options, Plan, Selection, Stage};
-use opencaster_device::snapshot::archive::{MAX_DOCUMENT, MAX_FILE, MAX_SOUND, MAX_TOTAL};
-use opencaster_device::snapshot::{ARCHIVE_EXTENSION, Header, JSON_EXTENSION, PadSound, Summary};
-use opencaster_device::{ExportOptions, Show, Transport, audio_cache, inputs, level};
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_device::pads::{self, PadType};
+use openstentor_device::reconnect::Reason;
+use openstentor_device::restore::execute::{Controls, Host, Interruption, Pace, Progress, Report, Request};
+use openstentor_device::restore::{self, Danger, ItemRef, NotRestorable, Options, Plan, Selection, Stage};
+use openstentor_device::snapshot::archive::{MAX_DOCUMENT, MAX_FILE, MAX_SOUND, MAX_TOTAL};
+use openstentor_device::snapshot::{
+    ARCHIVE_EXTENSION, Header, JSON_EXTENSION, PadSound, Summary, is_archive_name,
+};
+use openstentor_device::{ExportOptions, Show, Transport, audio_cache, inputs, level};
+use openstentor_protocol::{Change, Node, Value};
 use serde_json::{Value as Json, json};
 
 use crate::backend::Backend;
-use crate::backups::{self, Kind, RestoreLog};
+use crate::backups::{self, Kind, RestoreLog, Vault};
 use crate::connection::Loss;
 use crate::pages::channels::channel_label_for;
 use crate::view;
 
 const INDEX_FILE: &str = ".index.json";
-const INDEX_VERSION: u64 = 2;
+const INDEX_VERSION: u64 = 3;
 const DATE_PREFIX_LEN: usize = "2026-12-16 10.00.00 ".len();
 /// Room for sounds in a show file, the state and the manifest set aside.
 const SOUND_ROOM: u64 = MAX_TOTAL - 2 * MAX_DOCUMENT;
@@ -41,6 +42,10 @@ pub struct PictureStrip {
     pub name: String,
     /// `0xRRGGBB`.
     pub colour: Option<u32>,
+    /// Where its fader stands, in thousandths; `None` for a channel without a fader.
+    pub level: Option<u16>,
+    /// A channel of the computer side, with no physical fader.
+    pub is_virtual: bool,
 }
 
 /// A pad of a [`Picture`].
@@ -60,13 +65,24 @@ pub struct Picture {
     pub pads: Vec<PicturePad>,
 }
 
+/// A fraction of the travel of a fader, in thousandths.
+fn permille(level: f32) -> u16 {
+    (level.clamp(0.0, 1.0) * 1000.0).round() as u16
+}
+
 impl Picture {
     pub fn of(tree: &Node) -> Picture {
         let mut strips: Vec<PictureStrip> = view::strips(tree)
             .into_iter()
-            .map(|s| PictureStrip { label: s.label, name: s.name, colour: s.colour })
+            .map(|s| PictureStrip {
+                label: s.label,
+                name: s.name,
+                colour: s.colour,
+                level: Some(permille(s.anchor.unwrap_or(s.level))),
+                is_virtual: s.is_virtual,
+            })
             .collect();
-        let physical = opencaster_device::layout::Layout::of(tree).physical_faders;
+        let physical = openstentor_device::layout::Layout::of(tree).physical_faders;
         for channel in strips.len()..tree.children_named("CHANNEL").count() {
             let Some(input) = inputs::channel_source(tree, channel).and_then(|id| inputs::input(tree, id))
             else {
@@ -79,6 +95,8 @@ impl Picture {
                     .at(&input.path)
                     .and_then(|n| n.prop("inputColour")?.as_str())
                     .and_then(view::parse_colour),
+                level: None,
+                is_virtual: false,
             });
         }
         Picture {
@@ -92,7 +110,11 @@ impl Picture {
 
     fn to_json(&self) -> Json {
         json!({
-            "strips": self.strips.iter().map(|s| json!([s.label, s.name, s.colour])).collect::<Vec<_>>(),
+            "strips": self
+                .strips
+                .iter()
+                .map(|s| json!([s.label, s.name, s.colour, s.level, s.is_virtual]))
+                .collect::<Vec<_>>(),
             "pads": self.pads.iter().map(|p| json!([p.name, p.colour, p.assigned])).collect::<Vec<_>>(),
         })
     }
@@ -109,6 +131,8 @@ impl Picture {
                     label: text(s, 0),
                     name: text(s, 1),
                     colour: number(s, 2).and_then(|c| u32::try_from(c).ok()),
+                    level: number(s, 3).and_then(|l| u16::try_from(l).ok()),
+                    is_virtual: s.get(4).and_then(Json::as_bool).unwrap_or(false),
                 })
                 .collect(),
             pads: v
@@ -140,7 +164,7 @@ pub struct ShowInfo {
     pub summary: Option<Summary>,
     /// Pad sounds stored in the file.
     pub sounds: usize,
-    /// True for a zip (`.ocshow`) file.
+    /// True for a zip (`.osshow`) file.
     pub archive: bool,
     pub bytes: u64,
     /// Empty when the state of the show could not be read.
@@ -167,7 +191,7 @@ fn is_library_file(path: &Path) -> bool {
     let known = path
         .extension()
         .and_then(|e| e.to_str())
-        .is_some_and(|e| e == JSON_EXTENSION || e == ARCHIVE_EXTENSION);
+        .is_some_and(|e| e == JSON_EXTENSION || is_archive_name(path));
     known && visible
 }
 
@@ -382,7 +406,7 @@ fn edit(path: &Path, change: impl FnOnce(&mut Show)) -> io::Result<()> {
 }
 
 fn container_of(path: &Path) -> bool {
-    path.extension().is_some_and(|e| e == ARCHIVE_EXTENSION)
+    is_archive_name(path)
 }
 
 /// Gives a show another name. The file is renamed after it, keeping its date, unless that name
@@ -443,7 +467,7 @@ pub fn proposed_name(shows: &[ShowInfo], console_show: &str) -> String {
 }
 
 /// Stores the pad sounds found in `cache_dir` in a show that is already saved. A plain file
-/// becomes a `.ocshow` one, and the plain one goes to the trash. Sounds stored before stay.
+/// becomes a `.osshow` one, and the plain one goes to the trash. Sounds stored before stay.
 /// Returns where the show is now.
 pub fn add_sounds(path: &Path, cache_dir: &Path, trash: &dyn Trash) -> Result<(PathBuf, Attached), String> {
     let mut show = Show::load(path)?;
@@ -529,15 +553,12 @@ pub trait Trash {
     fn trash(&self, path: &Path) -> io::Result<()>;
 }
 
-/// The desktop trash: `gio trash`, or the freedesktop trash folder of the user.
+/// The trash of the desktop.
 pub struct DesktopTrash;
 
 impl Trash for DesktopTrash {
     fn trash(&self, path: &Path) -> io::Result<()> {
-        match Command::new("gio").arg("trash").arg("--").arg(path).status() {
-            Ok(status) if status.success() => Ok(()),
-            _ => freedesktop_trash(path, &home_trash()),
-        }
+        crate::platform::trash(path)
     }
 }
 
@@ -561,62 +582,6 @@ impl Trash for FolderTrash {
         }
         Err(io::Error::new(io::ErrorKind::AlreadyExists, "the trash holds too many files with this name"))
     }
-}
-
-fn home_trash() -> PathBuf {
-    let data = std::env::var_os("XDG_DATA_HOME")
-        .map(PathBuf::from)
-        .filter(|p| p.is_absolute())
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))
-        .unwrap_or_else(std::env::temp_dir);
-    data.join("Trash")
-}
-
-fn percent_encode(path: &Path) -> String {
-    use std::os::unix::ffi::OsStrExt;
-    let mut out = String::new();
-    for byte in path.as_os_str().as_bytes() {
-        match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' | b'/' => {
-                out.push(*byte as char)
-            }
-            other => out.push_str(&format!("%{other:02X}")),
-        }
-    }
-    out
-}
-
-/// Moves `path` into the trash folder `trash` following the freedesktop.org trash specification:
-/// the file under `files/`, a `.trashinfo` under `info/` that says where it came from. Works
-/// when the file is on the same filesystem as the trash.
-pub fn freedesktop_trash(path: &Path, trash: &Path) -> io::Result<()> {
-    let absolute = fs::canonicalize(path)?;
-    let (files, info) = (trash.join("files"), trash.join("info"));
-    fs::create_dir_all(&files)?;
-    fs::create_dir_all(&info)?;
-    let name = absolute
-        .file_name()
-        .and_then(|n| n.to_str())
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "no file name"))?
-        .to_string();
-    let date = Zoned::now().strftime("%Y-%m-%dT%H:%M:%S").to_string();
-    let record = format!("[Trash Info]\nPath={}\nDeletionDate={date}\n", percent_encode(&absolute));
-    for attempt in 0..100 {
-        let unique = if attempt == 0 { name.clone() } else { format!("{name}.{attempt}") };
-        let target = files.join(&unique);
-        if target.exists() {
-            continue;
-        }
-        let info_path = info.join(format!("{unique}.trashinfo"));
-        let mut record_file = match File::create_new(&info_path) {
-            Ok(f) => f,
-            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
-            Err(e) => return Err(e),
-        };
-        record_file.write_all(record.as_bytes())?;
-        return fs::rename(&absolute, &target);
-    }
-    Err(io::Error::new(io::ErrorKind::AlreadyExists, "the trash holds too many files with this name"))
 }
 
 /// Moves a show file to the trash.
@@ -862,7 +827,7 @@ pub type Meanwhile<'a> = &'a mut dyn FnMut(&Node) -> Vec<Change>;
 
 /// Keeps on disk what an undo needs, always ahead of what is written to the console.
 struct Journal<'a> {
-    shows_dir: &'a Path,
+    vault: &'a Vault,
     meanwhile: Meanwhile<'a>,
     /// The log of this restore; none for an undo, which leaves the log it works from alone.
     log: Option<RestoreLog>,
@@ -874,7 +839,7 @@ struct Journal<'a> {
 impl Journal<'_> {
     fn write(&self) -> Result<(), String> {
         match &self.log {
-            Some(log) => backups::write_log(self.shows_dir, log).map_err(|e| e.to_string()),
+            Some(log) => backups::write_log(self.vault, log).map_err(|e| e.to_string()),
             None => Ok(()),
         }
     }
@@ -882,7 +847,7 @@ impl Journal<'_> {
 
 impl Host for Journal<'_> {
     fn begin(&mut self, backup: &mut Show, planned: &[ItemRef]) -> Result<(), String> {
-        let path = backups::save(self.shows_dir, backup, Kind::Safety).map_err(|e| e.to_string())?;
+        let path = backups::save(self.vault, backup, Kind::Safety).map_err(|e| e.to_string())?;
         if let Some(log) = self.log.as_mut() {
             match &self.previous {
                 Some(previous) => {
@@ -929,7 +894,7 @@ fn loss_of(report: &Report) -> Option<Loss> {
 pub fn restore_show<T: Transport>(
     backend: &mut Backend<T>,
     job: RestoreJob,
-    shows_dir: &Path,
+    vault: &Vault,
     notify: &dyn Fn(RestoreEvent),
     meanwhile: Meanwhile,
 ) -> Option<Loss> {
@@ -947,10 +912,10 @@ pub fn restore_show<T: Transport>(
     request.pace = job.pace;
     request.device = backend.device().to_string();
     request.firmware = backend.firmware().map(str::to_string);
-    let existing = backups::read_log(shows_dir);
+    let existing = backups::read_log(vault);
     let previous = existing.clone().filter(|l| !l.complete);
     let mut journal = Journal {
-        shows_dir,
+        vault,
         meanwhile,
         log: Some(RestoreLog {
             backup: PathBuf::new(),
@@ -970,15 +935,15 @@ pub fn restore_show<T: Transport>(
             log.touched = previous.map(|p| p.touched).unwrap_or_default();
             log.add(&report.touched);
             log.complete = report.is_complete();
-            let _ = backups::write_log(shows_dir, &log);
+            let _ = backups::write_log(vault, &log);
         } else if let Some(existing) = &existing {
-            let _ = backups::write_log(shows_dir, existing);
+            let _ = backups::write_log(vault, existing);
         } else {
-            backups::clear_log(shows_dir);
+            backups::clear_log(vault);
         }
     }
-    let can_undo = backups::read_log(shows_dir).is_some();
-    let _ = backups::prune(shows_dir, Kind::Safety, backups::SAFETY_KEPT, &DesktopTrash);
+    let can_undo = backups::read_log(vault).is_some();
+    let _ = backups::prune(vault, Kind::Safety, backups::SAFETY_KEPT, &DesktopTrash);
     let loss = loss_of(&report);
     notify(RestoreEvent::Finished(Box::new(summarise(report, &show.name, false, saved, can_undo))));
     loss
@@ -990,11 +955,11 @@ pub fn undo_restore<T: Transport>(
     backend: &mut Backend<T>,
     pace: Pace,
     controls: &Controls,
-    shows_dir: &Path,
+    vault: &Vault,
     notify: &dyn Fn(RestoreEvent),
     meanwhile: Meanwhile,
 ) -> Option<Loss> {
-    let Some(log) = backups::read_log(shows_dir) else {
+    let Some(log) = backups::read_log(vault) else {
         let outcome = failed("", true, "There is no restore to undo.".into());
         notify(RestoreEvent::Finished(Box::new(outcome)));
         return None;
@@ -1011,15 +976,15 @@ pub fn undo_restore<T: Transport>(
     request.pace = pace;
     request.device = backend.device().to_string();
     request.firmware = backend.firmware().map(str::to_string);
-    let mut journal = Journal { shows_dir, meanwhile, log: None, previous: None, saved: None };
+    let mut journal = Journal { vault, meanwhile, log: None, previous: None, saved: None };
     let report =
         backend.restore(&request, controls, &mut journal, &mut |p| notify(RestoreEvent::Progress(p)));
     let saved = journal.saved;
     if report.is_complete() {
-        backups::clear_log(shows_dir);
+        backups::clear_log(vault);
     }
-    let can_undo = backups::read_log(shows_dir).is_some();
-    let _ = backups::prune(shows_dir, Kind::Safety, backups::SAFETY_KEPT, &DesktopTrash);
+    let can_undo = backups::read_log(vault).is_some();
+    let _ = backups::prune(vault, Kind::Safety, backups::SAFETY_KEPT, &DesktopTrash);
     let loss = loss_of(&report);
     notify(RestoreEvent::Finished(Box::new(summarise(report, &log.show, true, saved, can_undo))));
     loss
@@ -1028,7 +993,7 @@ pub fn undo_restore<T: Transport>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use opencaster_device::SimulatedConsole;
+    use openstentor_device::SimulatedConsole;
 
     fn sample_show() -> Show {
         let tree = SimulatedConsole::sample().tree.expect("tree");
@@ -1064,7 +1029,7 @@ mod tests {
 
     #[test]
     fn missing_folder_lists_nothing() {
-        assert!(list(Path::new("/nonexistent/opencaster")).is_empty());
+        assert!(list(Path::new("/nonexistent/openstentor")).is_empty());
     }
 
     #[test]
@@ -1113,27 +1078,6 @@ mod tests {
     }
 
     #[test]
-    fn the_freedesktop_trash_keeps_where_the_file_came_from() {
-        let dir = tempfile::tempdir().expect("temp dir");
-        let trash = tempfile::tempdir().expect("trash");
-        let file = dir.path().join("a b.json");
-        fs::write(&file, "{}").expect("write");
-        freedesktop_trash(&file, trash.path()).expect("trash");
-        assert!(!file.exists());
-        assert!(trash.path().join("files/a b.json").exists());
-        let record = fs::read_to_string(trash.path().join("info/a b.json.trashinfo")).expect("record");
-        assert!(
-            record.starts_with("[Trash Info]\nPath=")
-                && record.contains("a%20b.json")
-                && record.contains("DeletionDate=")
-        );
-        let again = dir.path().join("a b.json");
-        fs::write(&again, "{}").expect("write");
-        freedesktop_trash(&again, trash.path()).expect("second");
-        assert!(trash.path().join("files/a b.json.1").exists());
-    }
-
-    #[test]
     fn import_and_export_keep_files_whole_and_refuse_strangers() {
         let library = tempfile::tempdir().expect("library");
         let elsewhere = tempfile::tempdir().expect("elsewhere");
@@ -1149,7 +1093,7 @@ mod tests {
         fs::write(&stranger, r#"{"format":"something-else","version":1}"#).expect("write");
         assert!(import(&stranger, library.path()).is_err());
 
-        let target = elsewhere.path().join("copy.ocshow");
+        let target = elsewhere.path().join("copy.osshow");
         export(&imported, &target, Some(true)).expect("export");
         assert_eq!(Show::load(&target).expect("load"), Show::load(&imported).expect("load"));
         assert!(export(&imported, &target, None).is_err());
@@ -1161,7 +1105,7 @@ mod tests {
         let one = realistic_show();
         let mut tree = one.tree.clone();
         let (path, _) = tree.find("GUI").expect("gui");
-        tree.at_mut(&path).expect("gui").set("screenBrightness", opencaster_protocol::Value::Int(90));
+        tree.at_mut(&path).expect("gui").set("screenBrightness", openstentor_protocol::Value::Int(90));
         let two = Show::from_tree(&tree, "Simulated", Some("1.7.7"), ExportOptions::default());
         one.save(&dir.path().join("a.json")).expect("save");
         two.save(&dir.path().join("b.json")).expect("save");
@@ -1188,15 +1132,19 @@ mod tests {
             backend.tree().and_then(|t| t.children_named("CHANNEL").next().map(|(i, _)| i)).expect("channel");
         let before =
             backend.tree().and_then(|t| t.at(&[channel])).and_then(|c| c.prop("eqOn").cloned()).expect("eq");
-        let flipped = opencaster_protocol::Value::Bool(before.as_bool() != Some(true));
+        let flipped = openstentor_protocol::Value::Bool(before.as_bool() != Some(true));
         backend.set(vec![channel], "eqOn", flipped.clone()).expect("set");
 
         let events = RefCell::new(Vec::new());
         let mut job = RestoreJob::new(path);
         job.pace = Pace::INSTANT;
-        let lost = restore_show(&mut backend, job, dir.path(), &|e| events.borrow_mut().push(e), &mut |_| {
-            Vec::new()
-        });
+        let lost = restore_show(
+            &mut backend,
+            job,
+            &Vault::below(dir.path()),
+            &|e| events.borrow_mut().push(e),
+            &mut |_| Vec::new(),
+        );
         assert_eq!(lost, None);
         let Some(RestoreEvent::Finished(outcome)) = events.borrow().last().cloned() else {
             panic!("no outcome")
@@ -1206,7 +1154,7 @@ mod tests {
         assert_eq!(outcome.written, 2, "the switch, then the preset of the channel again");
         assert_eq!(outcome.left(), 0);
         assert!(outcome.headline().ends_with("checked on the console."));
-        assert!(outcome.backup.as_ref().is_some_and(|b| b.starts_with(backups::dir(dir.path()))));
+        assert!(outcome.backup.as_ref().is_some_and(|b| b.starts_with(Vault::below(dir.path()).dir())));
         let value = |b: &Backend<SimulatedConsole>| {
             b.tree().and_then(|t| t.at(&[channel])).and_then(|c| c.prop("eqOn").cloned())
         };
@@ -1220,7 +1168,7 @@ mod tests {
             &mut backend,
             Pace::INSTANT,
             &Controls::new(),
-            dir.path(),
+            &Vault::below(dir.path()),
             &|e| events.borrow_mut().push(e),
             &mut |_| Vec::new(),
         );
@@ -1229,14 +1177,14 @@ mod tests {
         };
         assert!(undone.undo && undone.problem.is_none() && !undone.can_undo, "{undone:?}");
         assert_eq!(value(&backend), Some(flipped));
-        assert!(backups::read_log(dir.path()).is_none());
+        assert!(backups::read_log(&Vault::below(dir.path())).is_none());
 
         events.borrow_mut().clear();
         undo_restore(
             &mut backend,
             Pace::INSTANT,
             &Controls::new(),
-            dir.path(),
+            &Vault::below(dir.path()),
             &|e| events.borrow_mut().push(e),
             &mut |_| Vec::new(),
         );
@@ -1306,8 +1254,8 @@ mod tests {
             let mut tree = self.backend.tree().expect("tree").clone();
             let (gui, _) = tree.find("GUI").expect("gui");
             let gui = tree.at_mut(&gui).expect("gui");
-            gui.set("screenBrightness", opencaster_protocol::Value::Int(screen));
-            gui.set("activeButtonsBrightness", opencaster_protocol::Value::Int(buttons));
+            gui.set("screenBrightness", openstentor_protocol::Value::Int(screen));
+            gui.set("activeButtonsBrightness", openstentor_protocol::Value::Int(buttons));
             let path = self.dir.path().join(format!("{screen}-{buttons}.json"));
             Show::from_tree(&tree, "Sim", Some("1.7.7"), ExportOptions::default()).save(&path).expect("save");
             path
@@ -1332,7 +1280,9 @@ mod tests {
                 RestoreEvent::Finished(outcome) => *last.borrow_mut() = Some(*outcome),
                 RestoreEvent::Progress(_) => {}
             };
-            restore_show(&mut self.backend, job, self.dir.path(), &notify, &mut |_| Vec::new());
+            restore_show(&mut self.backend, job, &Vault::below(self.dir.path()), &notify, &mut |_| {
+                Vec::new()
+            });
             last.into_inner().expect("outcome")
         }
 
@@ -1342,7 +1292,7 @@ mod tests {
                 &mut self.backend,
                 Pace::INSTANT,
                 &Controls::new(),
-                self.dir.path(),
+                &Vault::below(self.dir.path()),
                 &|e| {
                     if let RestoreEvent::Finished(outcome) = e {
                         *last.borrow_mut() = Some(*outcome);
@@ -1365,10 +1315,10 @@ mod tests {
         restore_show(
             &mut bench.backend,
             job,
-            &dir,
+            &Vault::below(&dir),
             &|e| {
                 if matches!(e, RestoreEvent::Progress(Progress::Started { .. })) {
-                    *seen.borrow_mut() = backups::read_log(&dir);
+                    *seen.borrow_mut() = backups::read_log(&Vault::below(&dir));
                 }
             },
             &mut |_| Vec::new(),
@@ -1376,7 +1326,7 @@ mod tests {
         let log = seen.into_inner().expect("a log before the first write");
         assert!(!log.complete && log.backup.is_file());
         assert_eq!(log.touched, vec![ItemRef::Screen], "what is about to be changed");
-        assert!(backups::read_log(&dir).is_some_and(|l| l.complete));
+        assert!(backups::read_log(&Vault::below(&dir)).is_some_and(|l| l.complete));
     }
 
     #[test]
@@ -1386,10 +1336,10 @@ mod tests {
         let show = bench.show(90, 100);
         let cut = bench.restore(show.clone(), Some(1));
         assert!(cut.problem.is_some() && cut.can_undo);
-        let log = backups::read_log(bench.dir.path()).expect("log");
+        let log = backups::read_log(&Vault::below(bench.dir.path())).expect("log");
         let again = bench.restore(show, None);
         assert!(again.verified);
-        let kept = backups::read_log(bench.dir.path()).expect("log");
+        let kept = backups::read_log(&Vault::below(bench.dir.path())).expect("log");
         assert_eq!(kept.backup, log.backup, "not the copy of a half changed console");
         assert!(kept.complete);
         let undone = bench.undo();
@@ -1403,13 +1353,13 @@ mod tests {
         let first = bench.brightness();
         let show = bench.show(90, 100);
         assert!(bench.restore(show.clone(), None).verified);
-        let log = backups::read_log(bench.dir.path());
+        let log = backups::read_log(&Vault::below(bench.dir.path()));
         let nothing = bench.restore(show, None);
         assert_eq!((nothing.written, nothing.backup), (0, None), "no backup for nothing");
         let other = bench.show(200, 10);
         let cancelled = bench.restore(other, Some(0));
         assert!(cancelled.problem.is_some() && cancelled.can_undo);
-        assert_eq!(backups::read_log(bench.dir.path()), log);
+        assert_eq!(backups::read_log(&Vault::below(bench.dir.path())), log);
         assert!(bench.undo().verified);
         assert_eq!(bench.brightness(), first);
     }
@@ -1463,6 +1413,10 @@ mod tests {
         let picture = Picture::of(&show.tree);
         assert_eq!((picture.strips.len(), picture.pads.len()), (10, 8), "the channel without a fader too");
         assert_eq!(picture.strips[9].label, "10");
+        assert_eq!(picture.strips[9].level, None, "no cap for a channel without a fader");
+        assert!(picture.strips[0].level.is_some() && !picture.strips[0].is_virtual);
+        assert!(picture.strips[6].is_virtual, "V1 is a channel of the computer side");
+        assert_eq!(permille(0.7094), 709);
         assert_eq!(Picture::from_json(&picture.to_json()), Some(picture.clone()));
         assert_eq!(list(dir.path())[0].picture, picture);
         assert_eq!(list(dir.path())[0].picture, picture, "from the index");

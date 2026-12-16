@@ -2,23 +2,34 @@
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpStream, UdpSocket};
-use std::os::unix::fs::PermissionsExt;
-use std::os::unix::net::UnixStream;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use opencaster_app::api::osc::{self, Arg, OscConfig, OscServer};
-use opencaster_app::api::socket::{self, BindError, Client};
-use opencaster_app::api::types::{
+use openstentor_app::api::osc::{self, Arg, OscConfig, OscServer};
+use openstentor_app::api::socket::{self, BindError, Client};
+use openstentor_app::api::types::{
     ChannelInfo, ChannelRef, Command, Event, RecorderInfo, StateInfo, SubscribeParams, Topic,
 };
-use opencaster_app::api::ws::{Policy, WebSocketServer};
-use opencaster_app::api::{ErrorCode, Hub, Service};
-use opencaster_app::prefs::Preferences;
-use opencaster_app::worker::{Source, Worker};
+use openstentor_app::api::ws::{Policy, WebSocketServer};
+use openstentor_app::api::{ErrorCode, Hub, Roster, Service};
+use openstentor_app::consoles::{Bases, Registry};
+use openstentor_app::fleet::Fleet;
+use openstentor_app::platform::ipc::Stream;
+use openstentor_app::prefs::Preferences;
+use openstentor_app::worker::Source;
 use serde_json::{Value, json};
+
+/// A channel of its own for one test: a socket file, or on Windows a pipe name.
+fn channel_in(dir: &Path, name: &str) -> PathBuf {
+    if cfg!(windows) {
+        let folder = dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        PathBuf::from(format!(r"\\.\pipe\{name}-{}-{folder}", std::process::id()))
+    } else {
+        dir.join("run").join(format!("{name}.sock"))
+    }
+}
 
 struct Rig {
     _dir: tempfile::TempDir,
@@ -26,32 +37,35 @@ struct Rig {
     shows: PathBuf,
     hub: Arc<Hub>,
     service: Service,
-    worker: Worker,
+    worker: Fleet,
     raised: Arc<AtomicBool>,
 }
 
 fn rig() -> Rig {
+    rig_of(&[Source::Demo])
+}
+
+fn rig_of(models: &[Source]) -> Rig {
     let dir = tempfile::tempdir().expect("temp dir");
-    let path = dir.path().join("run").join("opencaster.sock");
+    let path = channel_in(dir.path(), "openstentor");
     let shows = dir.path().join("shows");
-    let hub = Hub::new();
-    let feed = hub.clone();
-    let worker = Worker::spawn_with(Source::Demo, shows.clone(), dir.path().join("cache"), move |update| {
-        feed.publish(&update)
-    });
+    let roster = Roster::new();
+    let record = roster.clone();
+    let registry = Arc::new(Registry::open(Bases::below(dir.path())));
+    let worker = Fleet::demo(models, registry, move |id, event| record.record(id, &event));
+    let hub = roster.entries()[0].hub.clone();
     let listener = socket::bind(&path).expect("bind");
     let raised = Arc::new(AtomicBool::new(false));
     let flag = raised.clone();
     let service = Service::start(
         &Preferences::default(),
-        hub.clone(),
-        worker.sender(),
+        roster.clone(),
         shows.clone(),
         move || flag.store(true, Ordering::SeqCst),
         Some((listener, path.clone())),
     );
     let started = Instant::now();
-    while hub.snapshot().state.tree.is_none() {
+    while roster.entries().iter().any(|e| e.hub.snapshot().state.tree.is_none()) {
         assert!(started.elapsed() < Duration::from_secs(10), "the demo console never connected");
         std::thread::sleep(Duration::from_millis(10));
     }
@@ -85,15 +99,15 @@ fn channel(client: &mut Client, number: usize) -> ChannelInfo {
     state(client).channels[number - 1].clone()
 }
 
-fn error_code(result: Result<Value, opencaster_app::api::ApiError>) -> ErrorCode {
+fn error_code(result: Result<Value, openstentor_app::api::ApiError>) -> ErrorCode {
     result.expect_err("the request should fail").code
 }
 
-fn lines(stream: &UnixStream) -> BufReader<UnixStream> {
+fn lines(stream: &Stream) -> BufReader<Stream> {
     BufReader::new(stream.try_clone().expect("clone"))
 }
 
-fn read_json(reader: &mut BufReader<UnixStream>) -> Value {
+fn read_json(reader: &mut BufReader<Stream>) -> Value {
     let mut line = String::new();
     reader.read_line(&mut line).expect("read");
     serde_json::from_str(&line).expect("json line")
@@ -233,7 +247,7 @@ fn shows_are_saved_and_listed() {
 #[test]
 fn events_reach_subscribers() {
     let rig = rig();
-    let stream = UnixStream::connect(&rig.path).expect("connect");
+    let stream = Stream::connect(&rig.path).expect("connect");
     let mut reader = lines(&stream);
     let mut writer = stream;
     let subscribe = json!({
@@ -255,7 +269,7 @@ fn events_reach_subscribers() {
 #[test]
 fn meters_are_opt_in() {
     let rig = rig();
-    let stream = UnixStream::connect(&rig.path).expect("connect");
+    let stream = Stream::connect(&rig.path).expect("connect");
     let mut reader = lines(&stream);
     let mut writer = stream;
     let params = SubscribeParams { topics: vec![Topic::Meters], channels: vec![], meters_hz: Some(5) };
@@ -271,7 +285,7 @@ fn meters_are_opt_in() {
 #[test]
 fn malformed_input_is_answered_not_fatal() {
     let rig = rig();
-    let stream = UnixStream::connect(&rig.path).expect("connect");
+    let stream = Stream::connect(&rig.path).expect("connect");
     let mut reader = lines(&stream);
     let mut writer = stream;
     let mut ask = |text: &str| {
@@ -300,7 +314,7 @@ fn malformed_input_is_answered_not_fatal() {
 #[test]
 fn notifications_get_no_answer() {
     let rig = rig();
-    let stream = UnixStream::connect(&rig.path).expect("connect");
+    let stream = Stream::connect(&rig.path).expect("connect");
     let mut reader = lines(&stream);
     let mut writer = stream;
     writeln!(
@@ -317,7 +331,7 @@ fn notifications_get_no_answer() {
 #[test]
 fn an_oversized_request_is_refused_and_the_client_dropped() {
     let rig = rig();
-    let stream = UnixStream::connect(&rig.path).expect("connect");
+    let stream = Stream::connect(&rig.path).expect("connect");
     let mut reader = lines(&stream);
     let mut writer = stream;
     let huge = vec![b'a'; socket::MAX_LINE + 10];
@@ -335,16 +349,21 @@ fn an_oversized_request_is_refused_and_the_client_dropped() {
 #[test]
 fn the_socket_is_private_and_a_second_instance_is_redirected() {
     let rig = rig();
-    let mode = std::fs::metadata(&rig.path).expect("metadata").permissions().mode();
-    assert_eq!(mode & 0o777, 0o600);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::metadata(&rig.path).expect("metadata").permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
+    }
     assert!(matches!(socket::bind(&rig.path), Err(BindError::AlreadyRunning)));
     assert_eq!(socket::activate_existing(&rig.path).expect("activate"), true);
     assert!(rig.raised.load(Ordering::SeqCst));
-    let nothing = rig.path.with_file_name("nobody.sock");
+    let nothing = channel_in(rig.shows.as_path(), "nobody");
     assert_eq!(socket::activate_existing(&nothing).expect("no one there"), false);
     rig.finish();
 }
 
+#[cfg(unix)]
 #[test]
 fn the_socket_file_goes_away_when_the_service_stops() {
     let rig = rig();
@@ -461,26 +480,26 @@ fn osc_commands_and_feedback() {
         client.send_to(&osc::encode(&osc::Message::new(address, args)), server.addr()).expect("send");
     };
 
-    send("/opencaster/channel/6/mute", vec![Arg::Int(1)]);
+    send("/openstentor/channel/6/mute", vec![Arg::Int(1)]);
     wait_until("channel 6 to be muted", || channel(&mut rig.client(), 6).muted);
 
-    send("/opencaster/sync", vec![]);
+    send("/openstentor/sync", vec![]);
     let mut buffer = [0u8; 2048];
     let mut seen = Vec::new();
     while seen.len() < 20 {
         let (n, _) = client.recv_from(&mut buffer).expect("feedback");
         seen.extend(osc::parse_packet(&buffer[..n]).expect("packet"));
-        if seen.iter().any(|m| m.address == "/opencaster/channel/6/mute" && m.args == vec![Arg::Int(1)]) {
+        if seen.iter().any(|m| m.address == "/openstentor/channel/6/mute" && m.args == vec![Arg::Int(1)]) {
             break;
         }
     }
-    assert!(seen.iter().any(|m| m.address == "/opencaster/channel/6/mute" && m.args == vec![Arg::Int(1)]));
+    assert!(seen.iter().any(|m| m.address == "/openstentor/channel/6/mute" && m.args == vec![Arg::Int(1)]));
 
-    send("/opencaster/channel/99/mute", vec![Arg::Int(1)]);
+    send("/openstentor/channel/99/mute", vec![Arg::Int(1)]);
     loop {
         let (n, _) = client.recv_from(&mut buffer).expect("error message");
         let messages = osc::parse_packet(&buffer[..n]).expect("packet");
-        if messages.iter().any(|m| m.address == "/opencaster/error") {
+        if messages.iter().any(|m| m.address == "/openstentor/error") {
             break;
         }
     }
@@ -494,5 +513,65 @@ fn the_hub_keeps_the_latest_state_for_late_clients() {
     let snap = rig.hub.snapshot();
     assert!(snap.state.tree.is_some());
     assert_eq!(snap.state.strips.len(), 9);
+    rig.finish();
+}
+
+#[test]
+fn two_consoles_are_told_apart_by_every_request() {
+    let rig = rig_of(&[Source::Demo, Source::DemoDuo]);
+    let mut client = rig.client();
+    let list = client.call(&Command::Consoles).expect("consoles");
+    assert_eq!(list[0]["name"], "RØDECaster Pro II");
+    assert_eq!((&list[1]["name"], &list[1]["shown"]), (&json!("RØDECaster Duo"), &json!(false)));
+    let key = list[1]["key"].as_str().expect("the local socket gets the keys").to_string();
+
+    let mute = Command::ChannelMute { channel: ChannelRef::Number(2), muted: true };
+    let muted = |console: Option<&str>| {
+        let state = rig.client().call_on(console, &Command::State).expect("state");
+        state["channels"][1]["muted"] == json!(true)
+    };
+    let before = muted(None);
+    client.call_on(Some("rødecaster duo"), &mute).expect("mute the duo");
+    wait_until("the duo to be muted", || muted(Some(&key)));
+    assert_eq!(muted(None), before, "the console shown was left alone");
+
+    assert_eq!(error_code(client.call(&Command::RecorderStart)), ErrorCode::AmbiguousConsole);
+    assert_eq!(error_code(client.call_on(Some("nobody"), &mute)), ErrorCode::UnknownConsole);
+    client.call_on(Some("2"), &Command::RecorderStart).expect("named, so allowed");
+    let recording = |console: &str| {
+        let state = rig.client().call_on(Some(console), &Command::Recorder).expect("recorder");
+        state["state"] == json!("recording")
+    };
+    wait_until("the duo to record", || recording("2"));
+    assert!(!recording("1"));
+    rig.finish();
+}
+
+#[test]
+fn osc_names_a_console_in_the_address() {
+    let rig = rig_of(&[Source::Demo, Source::DemoDuo]);
+    let server = OscServer::start(
+        OscConfig { listen: "127.0.0.1:0".parse().expect("address"), feedback: None },
+        rig.service.api().clone(),
+    )
+    .expect("start");
+    let client = UdpSocket::bind("127.0.0.1:0").expect("bind");
+    client.set_read_timeout(Some(Duration::from_secs(5))).expect("timeout");
+    let address = "/openstentor/console/rødecaster-duo/channel/3/mute";
+    let message = osc::Message::new(address, vec![Arg::Int(1)]);
+    client.send_to(&osc::encode(&message), server.addr()).expect("send");
+    let mut buffer = [0u8; 2048];
+    loop {
+        let (n, _) = client.recv_from(&mut buffer).expect("feedback");
+        let messages = osc::parse_packet(&buffer[..n]).expect("packet");
+        assert!(
+            messages.iter().all(|m| m.address != "/openstentor/channel/3/mute"),
+            "not from the one shown"
+        );
+        if messages.iter().any(|m| m.address == address && m.args == vec![Arg::Int(1)]) {
+            break;
+        }
+    }
+    server.stop();
     rig.finish();
 }

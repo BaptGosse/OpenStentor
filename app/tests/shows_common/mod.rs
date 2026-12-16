@@ -7,14 +7,15 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
-use opencaster_app::backend::Backend;
-use opencaster_app::pages::shows::{Setup, wire};
-use opencaster_app::shows::{self, FolderTrash, RestoreEvent, ShowsEvent};
-use opencaster_app::worker::{Command, Link, Purpose, Update};
-use opencaster_app::{AppWindow, ShowRestore, ShowsPage, bridge, gui};
-use opencaster_device::SimulatedConsole;
-use opencaster_device::restore::execute::Pace;
-use opencaster_protocol::{Change, Value};
+use openstentor_app::backend::Backend;
+use openstentor_app::backups::Vault;
+use openstentor_app::pages::shows::{Setup, wire};
+use openstentor_app::shows::{self, FolderTrash, RestoreEvent, ShowsEvent};
+use openstentor_app::worker::{Command, Link, Purpose, Update};
+use openstentor_app::{AppWindow, ShowRestore, ShowsPage, UnderTest, bridge, gui};
+use openstentor_device::SimulatedConsole;
+use openstentor_device::restore::execute::Pace;
+use openstentor_protocol::{Change, Value};
 use slint::{ComponentHandle, Model};
 
 pub type Console = Rc<RefCell<Backend<SimulatedConsole>>>;
@@ -29,11 +30,11 @@ pub struct Fixture {
     /// The restore is asked but nothing answers yet.
     pub hold: Rc<Cell<bool>>,
     /// Selection of the last restore asked.
-    pub asked: Rc<RefCell<Option<opencaster_device::restore::Selection>>>,
+    pub asked: Rc<RefCell<Option<openstentor_device::restore::Selection>>>,
 }
 
 pub fn buttons(ui: &AppWindow, label: &str) -> Vec<ElementHandle> {
-    ElementHandle::find_by_accessible_label(ui, label)
+    ElementHandle::find_by_accessible_label(&**ui, label)
         .filter(|e| e.accessible_role() == Some(AccessibleRole::Button))
         .collect()
 }
@@ -43,15 +44,22 @@ pub fn click(ui: &AppWindow, label: &str) {
     button.unwrap_or_else(|| panic!("no button labelled {label}")).invoke_accessible_default_action();
 }
 
+/// Presses Close of the restore page, which ignores presses for its first 400 ms.
+pub fn close(ui: &AppWindow) {
+    let _ = buttons(ui, "Close");
+    i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(500));
+    click(ui, "Close");
+}
+
 pub fn element(ui: &AppWindow, label: &str) -> ElementHandle {
-    ElementHandle::find_by_accessible_label(ui, label)
+    ElementHandle::find_by_accessible_label(&**ui, label)
         .next()
         .unwrap_or_else(|| panic!("no element labelled {label}"))
 }
 
 /// A box to tick: channels have the same names in the meter bridge.
 pub fn checkbox(ui: &AppWindow, label: &str) -> Option<ElementHandle> {
-    ElementHandle::find_by_accessible_label(ui, label)
+    ElementHandle::find_by_accessible_label(&**ui, label)
         .find(|e| e.accessible_role() == Some(AccessibleRole::Checkbox))
 }
 
@@ -76,6 +84,7 @@ impl Fixture {
         let ui = AppWindow::new().expect("window");
         ui.window().set_size(slint::LogicalSize::new(1280.0, 900.0));
         gui::prepare(&ui, &shows_dir);
+        ui.global::<UnderTest>().set_restore(true);
         ui.set_page(1);
         let console = SimulatedConsole::realistic();
         let backend =
@@ -119,13 +128,22 @@ impl Fixture {
                 Command::Restore(mut job) => {
                     job.pace = Pace::INSTANT;
                     *selection.borrow_mut() = Some(job.selection.clone());
-                    shows::restore_show(&mut b.borrow_mut(), *job, &d, &notify, &mut |_| Vec::new());
+                    shows::restore_show(&mut b.borrow_mut(), *job, &Vault::below(&d), &notify, &mut |_| {
+                        Vec::new()
+                    });
                     finish(events.take());
                 }
                 Command::UndoRestore(controls) => {
                     let mut console = b.borrow_mut();
                     let pace = Pace::INSTANT;
-                    shows::undo_restore(&mut console, pace, &controls, &d, &notify, &mut |_| Vec::new());
+                    shows::undo_restore(
+                        &mut console,
+                        pace,
+                        &controls,
+                        &Vault::below(&d),
+                        &notify,
+                        &mut |_| Vec::new(),
+                    );
                     drop(console);
                     finish(events.take());
                 }

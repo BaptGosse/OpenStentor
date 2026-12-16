@@ -3,7 +3,8 @@
 //! The console sends no levels over its control interface, so they are measured on the audio it
 //! streams to the computer. On Linux the capture goes through PipeWire: [`find_captures`] reads
 //! `pw-dump` to find the console's capture nodes and [`Meters`] records one of them with
-//! `pw-record --raw`.
+//! `pw-record --raw`. On Windows and macOS `platform` reads the same channels through the sound
+//! system and recognises the console with [`kind_from_name`].
 //!
 //! # Channel layout
 //!
@@ -33,7 +34,8 @@
 
 use std::time::Duration;
 
-use opencaster_device::{discovery, layout};
+use openstentor_device::place::{Owner, Place, Thing};
+use openstentor_device::{discovery, layout};
 use serde_json::Value;
 
 /// Level shown for silence, in dBFS.
@@ -401,9 +403,17 @@ pub struct Capture {
     pub rate: u32,
     /// Native sample format of the node, when advertised.
     pub native_format: Option<SampleFormat>,
+    /// `device.sysfs.path` of its sound card.
+    pub sysfs: Option<String>,
 }
 
 impl Capture {
+    /// Where its sound card is plugged in.
+    pub fn place(&self) -> Option<Place> {
+        let path = self.sysfs.as_deref()?.trim_start_matches('/');
+        Place::in_sysfs(std::path::Path::new("/sys"), path)
+    }
+
     /// Meters to show for this capture, in console order.
     pub fn tracks(&self) -> Vec<Track> {
         tracks_for(self.kind, self.channels, self.product_id)
@@ -531,6 +541,10 @@ pub fn discover(pw_dump: &str) -> Result<Vec<Capture>, serde_json::Error> {
                 .as_str()
                 .or_else(|| props["audio.format"].as_str())
                 .and_then(SampleFormat::from_spa),
+            sysfs: device
+                .and_then(|d| d["device.sysfs.path"].as_str())
+                .or_else(|| props["device.sysfs.path"].as_str())
+                .map(str::to_owned),
         };
         let pcm = pcm.unwrap_or(-1);
         match found.iter_mut().find(|(c, p, other)| *c == card && *p == pcm && other.kind == kind) {
@@ -590,8 +604,35 @@ fn positions(value: &Value) -> Option<Vec<String>> {
     (!list.is_empty()).then_some(list)
 }
 
-/// Runs `pw-dump` and returns the console capture nodes.
-#[cfg(target_os = "linux")]
+/// Role of a sound device from the name Windows or macOS gives it, `None` when it is not one of
+/// the console's: `RODECaster Pro II Main Stereo`, `RODECaster Pro II Chat`.
+pub fn kind_from_name(name: &str) -> Option<CaptureKind> {
+    let name = name.to_lowercase().replace('ø', "o");
+    if !name.contains("rodecaster") {
+        None
+    } else if name.contains("chat") {
+        Some(CaptureKind::Chat)
+    } else if name.contains("secondary") || name.contains("usb 2") {
+        Some(CaptureKind::Secondary)
+    } else {
+        Some(CaptureKind::Multitrack)
+    }
+}
+
+/// The capture nodes of one console. Without it, those of the only console there is.
+pub fn captures_of(owner: Option<&Owner>) -> std::io::Result<Vec<Capture>> {
+    let found = find_captures()?;
+    let Some(owner) = owner else {
+        let card = found.first().map(|c| c.sysfs.clone());
+        let alone = found.iter().all(|c| Some(&c.sysfs) == card.as_ref());
+        return Ok(if alone { found } else { Vec::new() });
+    };
+    let things: Vec<Thing> = found.iter().map(|c| Thing::at(c.place())).collect();
+    let own = owner.own(&things).unwrap_or_default();
+    Ok(found.into_iter().enumerate().filter(|(i, _)| own.contains(i)).map(|(_, c)| c).collect())
+}
+
+/// Runs `pw-dump` and returns the capture nodes of every console.
 pub fn find_captures() -> std::io::Result<Vec<Capture>> {
     use std::process::{Command, Stdio};
     let output = Command::new("pw-dump").stdin(Stdio::null()).stderr(Stdio::null()).output()?;
@@ -601,10 +642,8 @@ pub fn find_captures() -> std::io::Result<Vec<Capture>> {
     discover(&String::from_utf8_lossy(&output.stdout)).map_err(std::io::Error::other)
 }
 
-#[cfg(target_os = "linux")]
-pub use runner::{FrameCallback, Meters, Snapshot};
+pub use runner::{FrameCallback, Live, Meters, Snapshot};
 
-#[cfg(target_os = "linux")]
 mod runner {
     use std::io::{self, Read};
     use std::process::{Child, ChildStdout, Command, Stdio};
@@ -633,7 +672,8 @@ mod runner {
     /// Called from the reader thread with fresh readings.
     pub type FrameCallback = Box<dyn FnMut(&Snapshot) + Send>;
 
-    struct Shared {
+    /// The readings of a capture, fed by the thread that receives the audio.
+    pub struct Live {
         bank: MeterBank,
         frames: u64,
         running: bool,
@@ -641,8 +681,32 @@ mod runner {
         idled: Duration,
     }
 
-    impl Shared {
-        fn snapshot(&mut self) -> Snapshot {
+    impl Live {
+        pub fn new(channels: usize, rate: u32, ballistics: Ballistics) -> Live {
+            Live {
+                bank: MeterBank::new(channels, rate, ballistics),
+                frames: 0,
+                running: true,
+                updated: Instant::now(),
+                idled: Duration::ZERO,
+            }
+        }
+
+        /// Measures interleaved samples.
+        pub fn feed(&mut self, samples: &[f32]) {
+            self.bank.process(samples);
+            self.frames += (samples.len() / self.bank.channels().max(1)) as u64;
+            self.updated = Instant::now();
+            self.idled = Duration::ZERO;
+        }
+
+        /// No more audio will come.
+        pub fn end(&mut self) {
+            self.running = false;
+        }
+
+        /// Latest readings; they fall to silence when no audio arrives.
+        pub fn snapshot(&mut self) -> Snapshot {
             let age = self.updated.elapsed();
             if age > STALE {
                 self.bank.idle(age.saturating_sub(self.idled));
@@ -657,7 +721,7 @@ mod runner {
     /// The recorder is killed when the value is dropped.
     pub struct Meters {
         child: Child,
-        shared: Arc<Mutex<Shared>>,
+        shared: Arc<Mutex<Live>>,
         stop: Arc<AtomicBool>,
         thread: Option<JoinHandle<()>>,
     }
@@ -704,13 +768,7 @@ mod runner {
                 let _ = child.wait();
                 return Err(io::Error::other("recorder has no output"));
             };
-            let shared = Arc::new(Mutex::new(Shared {
-                bank: MeterBank::new(channels, rate, ballistics),
-                frames: 0,
-                running: true,
-                updated: Instant::now(),
-                idled: Duration::ZERO,
-            }));
+            let shared = Arc::new(Mutex::new(Live::new(channels, rate, ballistics)));
             let stop = Arc::new(AtomicBool::new(false));
             let reader = Reader {
                 stdout,
@@ -771,7 +829,7 @@ mod runner {
         }
         command.args([
             "-P",
-            "{ application.name = \"OpenCaster\" node.name = \"opencaster-meters\" \
+            "{ application.name = \"OpenStentor\" node.name = \"openstentor-meters\" \
              media.name = \"Level meters\" node.dont-fallback = true node.dont-move = true \
              node.dont-reconnect = true stream.dont-remix = true }",
             "-",
@@ -784,12 +842,12 @@ mod runner {
         channels: usize,
         rate: u32,
         format: SampleFormat,
-        shared: Arc<Mutex<Shared>>,
+        shared: Arc<Mutex<Live>>,
         stop: Arc<AtomicBool>,
     }
 
     impl Reader {
-        fn lock(&self) -> std::sync::MutexGuard<'_, Shared> {
+        fn lock(&self) -> std::sync::MutexGuard<'_, Live> {
             self.shared.lock().unwrap_or_else(PoisonError::into_inner)
         }
 
@@ -818,10 +876,7 @@ mod runner {
                 let due = on_frame.is_some() && last_call.is_none_or(|t| t.elapsed() >= FRAME);
                 let snapshot = {
                     let mut s = self.lock();
-                    s.bank.process(&samples);
-                    s.frames += (whole / frame_bytes) as u64;
-                    s.updated = Instant::now();
-                    s.idled = Duration::ZERO;
+                    s.feed(&samples);
                     due.then(|| s.snapshot())
                 };
                 if let (Some(callback), Some(snapshot)) = (on_frame.as_mut(), snapshot) {
@@ -831,7 +886,7 @@ mod runner {
             }
             let snapshot = {
                 let mut s = self.lock();
-                s.running = false;
+                s.end();
                 s.snapshot()
             };
             if let Some(callback) = on_frame.as_mut() {
@@ -860,6 +915,14 @@ mod tests {
     }
 
     const MS10: Duration = Duration::from_millis(10);
+
+    #[test]
+    fn sound_devices_are_recognised_by_name() {
+        assert_eq!(kind_from_name("Microphone (RODECaster Pro II Chat)"), Some(CaptureKind::Chat));
+        assert_eq!(kind_from_name("RØDECaster Pro II Main Multitrack"), Some(CaptureKind::Multitrack));
+        assert_eq!(kind_from_name("RODECaster Pro II Secondary"), Some(CaptureKind::Secondary));
+        assert_eq!(kind_from_name("MacBook Pro Microphone"), None);
+    }
 
     #[test]
     fn db_conversion_clamps_to_the_floor() {

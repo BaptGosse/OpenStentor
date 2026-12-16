@@ -9,7 +9,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use opencaster_protocol::{Node, Value, apply};
+use openstentor_protocol::{Node, Value, apply};
 
 use super::classify::{self, Danger, NodeRule, Verdict};
 use super::labels::{self, format_value, pad_label, property_label, switch_label};
@@ -411,9 +411,29 @@ impl<'a> Builder<'a> {
             .unwrap_or(true)
     }
 
+    /// Mutes a channel that the show has muted, ahead of everything else, so that the source it is
+    /// about to get is not heard.
+    fn mute_first(&mut self, w: &Where, path: usize) {
+        const MUTE: &str = "channelOutputMute";
+        let Some(work) = self.work.as_ref() else { return };
+        let Some(target) = Target::of(work, &[path]) else { return };
+        let write = Write::Set { target, property: MUTE.into(), value: Value::Bool(true) };
+        let Ok(changes) = write.compile(work) else { return };
+        for change in &changes {
+            apply(&mut self.work, change);
+        }
+        let label = switch_label(&property_label("CHANNEL", MUTE));
+        let words = (format_value(MUTE, &Value::Bool(false)), format_value(MUTE, &Value::Bool(true)));
+        self.push(w, &label, words, vec![write], Vec::new());
+    }
+
     /// Which source each channel plays. A source is never on two channels, not even for an
     /// instant: the channels that give one up are emptied first. When a channel outside the
     /// selection plays the source, the assignment is refused.
+    ///
+    /// Another source can be heard at once, a microphone for example. The channels that the show has
+    /// muted are muted before; when one is left that is not, the sources wait for the user's
+    /// agreement, all together, since they depend on each other.
     fn sources(&mut self) {
         const SOURCE: &str = "channelInputSource";
         struct Slot {
@@ -463,11 +483,26 @@ impl<'a> Builder<'a> {
                 ),
             );
         }
+        let muted = |channel: Option<&Node>| {
+            channel.and_then(|c| c.prop("channelOutputMute")).and_then(Value::as_bool) == Some(true)
+        };
+        let mut heard = false;
+        for (k, slot) in slots.iter().enumerate().filter(|(_, s)| s.wanted != s.now && s.wanted >= 0) {
+            if muted(live.children.get(slot.path)) {
+                continue;
+            }
+            if muted(show.tree.children_named("CHANNEL").nth(k).map(|(_, c)| c)) {
+                self.mute_first(&place(k), slot.path);
+            } else {
+                heard = true;
+            }
+        }
+        let dangers = if heard { vec![Danger::Louder] } else { Vec::new() };
         let assign = |builder: &mut Self, k: usize, path: usize, from: i64, to: i64| {
             let text = |v: i64| format_value(SOURCE, &Value::Int(v as i32));
             let Some(target) = Target::of(&live, &[path]) else { return };
             let write = Write::Set { target, property: SOURCE.into(), value: Value::Int(to as i32) };
-            builder.push(&place(k), "Source", (text(from), text(to)), vec![write], Vec::new());
+            builder.push(&place(k), "Source", (text(from), text(to)), vec![write], dangers.clone());
         };
         let mut freed = BTreeSet::new();
         for (k, slot) in slots.iter().enumerate().filter(|(_, s)| s.wanted != s.now && s.now >= 0) {
@@ -506,6 +541,10 @@ impl<'a> Builder<'a> {
                 Stage::Mixes,
             );
             if !self.selected(&w) {
+                continue;
+            }
+            if saved.is_virtual != current.is_virtual {
+                self.skip(format!("{}: Level", w.title), "its fader is not of the same kind on this console");
                 continue;
             }
             if saved.is_virtual {
@@ -1110,6 +1149,14 @@ impl<'a> Builder<'a> {
         }
         if self.work.as_ref().is_none_or(|w| show.tree.name != w.name) {
             self.skip("Show", "the show was saved from a different kind of device");
+            return self.plan;
+        }
+        let board =
+            |tree: &Node| tree.find("SYSTEM").and_then(|(_, s)| s.prop("boardType")).and_then(Value::as_i64);
+        if let (Some(theirs), Some(ours)) = (board(&show.tree), self.work.as_ref().and_then(board))
+            && theirs != ours
+        {
+            self.skip("Show", "it was saved on another model of console, so nothing of it is restored");
             return self.plan;
         }
         let pads_ok = self.pads();

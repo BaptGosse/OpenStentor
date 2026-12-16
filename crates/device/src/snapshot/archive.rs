@@ -1,4 +1,4 @@
-//! The zip container of `.ocshow` files, with limits that are the same when writing and reading.
+//! The zip container of `.osshow` files, with limits that are the same when writing and reading.
 //!
 //! An archive that can be written can be read back, and a hostile one is refused before it costs
 //! memory: the number of entries is checked before the list is parsed, names are unique and stay
@@ -34,7 +34,7 @@ const MAX_DIRECTORY: u32 = 64 * 1024;
 #[derive(Debug)]
 pub enum ArchiveError {
     Io(io::Error),
-    /// Not a zip file, damaged, or not written by OpenCaster.
+    /// Not a zip file, damaged, or not written by OpenStentor.
     Invalid(String),
     TooLarge(String),
     Missing(String),

@@ -10,11 +10,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::JoinHandle;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-use opencaster_device::audio::{self, Encoding, WavInfo, Waveform};
-use opencaster_device::recfiles::{self, Format, Track, free_name, safe_name};
-use opencaster_device::wavwriter;
+use openstentor_device::audio::{self, Encoding, WavInfo, Waveform};
+use openstentor_device::recfiles::{self, Format, Track, free_name, safe_name};
+use openstentor_device::wavwriter;
 
 use crate::copies::{OPEN_FILE, Origin, read_note};
+use crate::platform;
 
 /// Folder of `base` that receives exports; it is not a recording.
 pub const EXPORTS_DIR: &str = "Exports";
@@ -112,7 +113,8 @@ pub fn raw_format(info: &WavInfo) -> Option<&'static str> {
     })
 }
 
-/// The command that plays raw samples of `info` from its standard input.
+/// The command that plays raw samples of `info` from its standard input. `None` for a layout it cannot
+/// play.
 pub fn play_command(program: &Path, info: &WavInfo) -> Option<Command> {
     let format = raw_format(info)?;
     if !(1..=2).contains(&info.channels) {
@@ -128,7 +130,7 @@ pub fn play_command(program: &Path, info: &WavInfo) -> Option<Command> {
     Some(command)
 }
 
-/// A recording file playing through `pw-play`, started at any position.
+/// A recording file that plays, started at any position.
 pub struct Playback {
     child: Child,
     stop: Arc<AtomicBool>,
@@ -143,25 +145,24 @@ impl Playback {
     /// Starts playing `file` from `from_s` seconds.
     pub fn start(program: &Path, file: &Path, from_s: f64) -> Result<Playback, String> {
         let info = audio::info(file).map_err(|e| format!("{} cannot be read: {e}", file.display()))?;
-        let mut command = play_command(program, &info).ok_or_else(|| {
+        let fed = play_command(program, &info).ok_or_else(|| {
             "this file has more than two channels or an unusual format: export it to listen to it".to_string()
         })?;
         let from = from_s.clamp(0.0, info.duration());
+        let mut command = platform::play_from(program, file, from).unwrap_or(fed);
         let mut child = command.spawn().map_err(|e| format!("Cannot start {}: {e}", program.display()))?;
-        let Some(mut stdin) = child.stdin.take() else {
-            let _ = child.kill();
-            return Err("pw-play has no input".into());
-        };
         let stop = Arc::new(AtomicBool::new(false));
         let (flag, path) = (stop.clone(), file.to_path_buf());
         let first = (from * f64::from(info.sample_rate)) as u64;
-        let feeder = std::thread::spawn(move || {
-            let _ = feed(&path, &info, first, &flag, &mut stdin);
+        let feeder = child.stdin.take().map(|mut stdin| {
+            std::thread::spawn(move || {
+                let _ = feed(&path, &info, first, &flag, &mut stdin);
+            })
         });
         Ok(Playback {
             child,
             stop,
-            feeder: Some(feeder),
+            feeder,
             started: Instant::now(),
             offset_s: from,
             duration_s: info.duration(),
@@ -277,7 +278,7 @@ pub fn now_ms() -> i64 {
 mod tests {
     use super::*;
     use crate::copies::{Note, write_note};
-    use opencaster_device::simulator::demo_recording;
+    use openstentor_device::simulator::demo_recording;
 
     fn folder(base: &Path, name: &str, files: &[(&str, u16)]) -> PathBuf {
         let dir = base.join(name);

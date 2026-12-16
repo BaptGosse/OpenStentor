@@ -1,11 +1,11 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use opencaster_app::pages::{GuardedEditFn, GuardedEditor, mixes as page};
-use opencaster_app::{AppWindow, MixesPage};
-use opencaster_device::guard::Danger;
-use opencaster_device::mixes::{self, OUTPUTS, OutputMode};
-use opencaster_protocol::{Change, Node, Value, apply};
+use openstentor_app::pages::{GuardedEditFn, GuardedEditor, mixes as page};
+use openstentor_app::{AppWindow, MixesPage, Ui};
+use openstentor_device::guard::Danger;
+use openstentor_device::mixes::{self, OUTPUTS, OutputMode};
+use openstentor_protocol::{Change, Node, Value, apply};
 use slint::{ComponentHandle, Model};
 
 const SOURCES: usize = 4;
@@ -138,6 +138,8 @@ fn outputs_are_people_and_places_and_sources_follow_the_faders() {
     assert_eq!(strips.row_count(), 2, "only the sources on a fader");
     assert_eq!(strips.row_data(0).expect("strip").source, 1, "fader order");
     assert!(strips.row_data(0).expect("strip").heard);
+    assert!((strips.row_data(0).expect("strip").fader - 0.5).abs() < 1e-6, "the fader of the console");
+    assert_eq!((g.get_headphone_outputs(), g.get_caller_outputs()), (4, 3));
     assert_eq!(g.get_hidden_sources(), (SOURCES - 2) as i32);
     assert_eq!(g.get_columns().row_count(), OUTPUTS);
     assert_eq!(g.get_rows().row_count(), 2);
@@ -170,7 +172,7 @@ fn turning_a_source_off_on_the_main_mix_gives_the_output_its_own_choice() {
     let g = ui.global::<MixesPage>();
     g.invoke_power(1, 1, false);
     let (changes, dangers) = run(&queue, &mut tree);
-    assert_eq!(names(&changes)[0], "outputMixMinus");
+    assert_eq!(names(&changes).last().copied(), Some("outputMixMinus"), "heard once its cells are right");
     assert!(dangers.is_empty());
     assert_eq!(mixes::output_mode(&tree, 1), Some(OutputMode::Custom));
     let m = mixes::read(&tree);
@@ -193,20 +195,47 @@ fn turning_a_source_off_on_the_main_mix_gives_the_output_its_own_choice() {
 }
 
 #[test]
+fn im8_undo_leaves_a_mix_that_was_changed_since() {
+    let (ui, queue) = harness();
+    let mut tree = console();
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    g.invoke_power(1, 1, false);
+    run(&queue, &mut tree);
+    let (output, _) = tree.children_named("MIXMINUSES").nth(1).expect("output");
+    tree.children[output].set("outputMixMinus", Value::Int(1));
+    page::apply(&ui, &tree);
+    assert!(g.get_can_undo());
+    g.invoke_undo();
+    let (changes, _) = run(&queue, &mut tree);
+    assert!(changes.is_empty(), "the newer choice stays");
+    assert!(ui.global::<Ui>().get_toast_text().contains("changed since"));
+    assert!(!g.get_can_undo());
+
+    g.invoke_power(2, 1, false);
+    run(&queue, &mut tree);
+    page::apply(&ui, &tree);
+    g.invoke_undo();
+    let (changes, _) = run(&queue, &mut tree);
+    assert!(!changes.is_empty(), "a mix nobody touched goes back");
+    assert_eq!(mixes::output_mode(&tree, 1), Some(OutputMode::MixMinus));
+}
+
+#[test]
 fn a_level_is_written_through_the_engine_and_asks_for_the_cell_consent() {
     let (ui, queue) = harness();
     let mut tree = console();
     page::apply(&ui, &tree);
     let g = ui.global::<MixesPage>();
     g.invoke_level(0, 4, 0.3);
-    let (changes, _) = run(&queue, &mut tree);
-    assert!(changes.is_empty(), "a main mix has no own levels: nothing is written");
-
-    g.invoke_set_mode(4, 2);
-    run(&queue, &mut tree);
+    let (changes, dangers) = run(&queue, &mut tree);
+    let written = names(&changes);
+    assert_eq!(written, ["mixUnlinkRequest", "mixLevelWithAnchor", "outputMixMinus"]);
+    assert_eq!(dangers, vec![Danger::CellLevel]);
     assert_eq!(mixes::output_mode(&tree, 4), Some(OutputMode::Custom));
+
     page::apply(&ui, &tree);
-    g.invoke_level(0, 4, 0.3);
+    g.invoke_level(1, 4, 0.2);
     let (changes, dangers) = run(&queue, &mut tree);
     assert_eq!(names(&changes), ["mixUnlinkRequest", "mixLevelWithAnchor"]);
     assert_eq!(dangers, vec![Danger::CellLevel]);

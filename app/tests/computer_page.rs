@@ -1,10 +1,10 @@
 use std::sync::mpsc::{self, Receiver};
 use std::time::{Duration, Instant};
 
-use opencaster_app::computer::{ComputerWorker, Mode, Scenario, Update};
-use opencaster_app::pages::computer as page;
-use opencaster_app::{AppWindow, ComputerPage};
-use opencaster_device::SimulatedConsole;
+use openstentor_app::computer::{ComputerWorker, Mode, Scenario, Update};
+use openstentor_app::pages::computer as page;
+use openstentor_app::{AppWindow, ComputerPage};
+use openstentor_device::SimulatedConsole;
 use slint::{ComponentHandle, Model};
 
 struct Harness {
@@ -51,7 +51,7 @@ impl Harness {
         panic!("timed out waiting for: {what}; notices: {:?}", self.notices);
     }
 
-    fn app(&self, name: &str) -> Option<opencaster_app::AppItem> {
+    fn app(&self, name: &str) -> Option<openstentor_app::AppItem> {
         self.page().get_apps().iter().find(|a| a.name == name)
     }
 
@@ -70,6 +70,26 @@ impl Drop for Harness {
 
 fn ready(ui: &AppWindow) -> bool {
     ui.global::<ComputerPage>().get_apps().row_count() >= 7
+}
+
+#[test]
+fn a_system_that_chooses_by_itself_says_so_whatever_happens_next() {
+    use openstentor_computer::system::Routing;
+    static ROUTING: Routing = Routing {
+        by_openstentor: false,
+        title: "The system chooses",
+        explanation: "No program can.",
+        steps: &["Open the settings.", "Choose the console."],
+        settings: Some("settings:sound"),
+    };
+    i_slint_backend_testing::init_no_event_loop();
+    let ui = AppWindow::new().expect("window");
+    page::show_elsewhere(&ui, &ROUTING);
+    page::render(&ui);
+    let shown = ui.global::<ComputerPage>();
+    assert_eq!((shown.get_phase(), shown.get_elsewhere_title().as_str()), (4, ROUTING.title));
+    assert_eq!(shown.get_elsewhere_steps().row_count(), 2);
+    assert!(shown.get_elsewhere_settings());
 }
 
 #[test]
@@ -216,7 +236,7 @@ fn a_combined_source_is_checked_then_written_only_when_confirmed() {
     h.page().invoke_install(true);
     h.pump_until("the file", |ui| ui.global::<ComputerPage>().get_form_stage() == 1);
     assert!(h.page().get_restart_command().contains("systemctl --user restart pipewire"));
-    let file = folder.join("60-opencaster-clean-mics-pads.conf");
+    let file = folder.join("60-openstentor-clean-mics-pads.conf");
     assert!(file.is_file());
     h.pump_until("the source listed", |ui| {
         ui.global::<ComputerPage>().get_combined().iter().any(|c| c.slug == "clean-mics-pads")

@@ -1,0 +1,555 @@
+import { Hardware, Theme, Ui, Button, ButtonKind, Icon, Icons, Touchable, ScrollArea, EmptyState, Segmented, Switch, Glass, Plate, Lamp, LitKey } from "../../components.slint";
+import { RecordingsPage, LocalRow, TrackRow } from "state.slint";
+import { Spectrum, Tick, PlayMark, RoomBar, Hint } from "parts.slint";
+
+/// A recording of this computer, on the shelf. The open one stands on a grey plate.
+component LocalLine inherits Touchable {
+    in property <LocalRow> entry;
+    in property <bool> open;
+    label: root.entry.name;
+    accessible-role: list-item;
+    accessible-item-selected: root.open;
+    accessible-description: root.entry.date;
+    height: Ui.compact ? 60px : 64px;
+    border-radius: Theme.radius;
+    background: root.open ? Theme.console-key : root.hovered ? Theme.console-key.with-alpha(0.5) : transparent;
+    VerticalLayout {
+        padding-left: Theme.s3;
+        padding-right: Theme.s3;
+        alignment: center;
+        spacing: 2px;
+        HorizontalLayout {
+            spacing: Theme.s3;
+            Text {
+                text: root.entry.name;
+                color: Theme.legend;
+                font-size: Theme.text-strong;
+                font-weight: root.open ? Theme.heavy : Theme.bold;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+
+            Text {
+                text: root.entry.duration;
+                color: root.open ? Theme.legend : Theme.legend-soft;
+                font-size: Theme.text-body;
+                horizontal-alignment: right;
+                horizontal-stretch: 0;
+            }
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s2;
+            Text {
+                text: Ui.advanced ? root.entry.date + ", " + root.entry.tracks + ", " + root.entry.size : root.entry.date;
+                color: root.open ? Theme.legend : Theme.legend-soft;
+                font-size: Theme.text-body;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+
+            if root.entry.recovered: Text {
+                text: @tr("Recovered");
+                color: Theme.orange;
+                font-size: Theme.text-small;
+                font-weight: Theme.bold;
+                horizontal-stretch: 0;
+            }
+        }
+    }
+}
+
+/// The shelf: record on this computer, then what is here.
+component Shelf inherits VerticalLayout {
+    callback picked();
+    spacing: Theme.s3;
+    Text {
+        text: @tr("Record on this computer");
+        color: Theme.legend-soft;
+        font-size: Theme.text-small;
+    }
+
+    if !RecordingsPage.computer-recording: HorizontalLayout {
+        spacing: Theme.s2;
+        Segmented {
+            font-size: 14px;
+            label: @tr("What to record");
+            options: [@tr("Main mix"), @tr("Every channel")];
+            item-labels: [@tr("Record the main mix"), @tr("Record the main mix and every channel, each in its own file")];
+            item-enabled: [true, RecordingsPage.every-channel-available];
+            item-tips: ["", @tr("Every channel needs the multitrack output of the console, set in the mixes page.")];
+            current: RecordingsPage.every-channel ? 1 : 0;
+            selected(i) => {
+                RecordingsPage.set-every-channel(i == 1);
+            }
+        }
+
+        LitKey {
+            width: 76px;
+            height: 44px;
+            horizontal-stretch: 0;
+            u: 1px;
+            corner: 5px;
+            bevel: 1.5px;
+            inset: 1.5px;
+            heart: 0;
+            face: Theme.key;
+            label: @tr("Start recording on this computer");
+            tip: RecordingsPage.computer-available ? @tr("Start recording on this computer") : RecordingsPage.computer-blocker;
+            enabled: RecordingsPage.computer-available;
+            clicked => {
+                RecordingsPage.computer-record();
+            }
+            Icon {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                glyph: Icons.record;
+                size: 24px;
+                tint: parent.enabled ? Hardware.rec : Theme.legend-off;
+            }
+        }
+    }
+    if !RecordingsPage.computer-recording && RecordingsPage.computer-blocker != "": Text {
+        text: RecordingsPage.computer-blocker;
+        color: Theme.legend-soft;
+        font-size: Theme.text-small;
+        wrap: word-wrap;
+    }
+    if RecordingsPage.computer-recording: VerticalLayout {
+        spacing: Theme.s2;
+        Text {
+            text: RecordingsPage.computer-elapsed;
+            color: Theme.legend;
+            font-size: Theme.text-figure;
+            font-weight: Theme.heavy;
+            accessible-role: text;
+            accessible-label: @tr("Time recorded on this computer");
+            accessible-value: self.text;
+        }
+
+        Lamp {
+            lit: true;
+            lamp: Theme.red;
+            text: @tr("Recording on this computer");
+        }
+
+        RoomBar {
+            value: RecordingsPage.computer-level;
+            tint: Theme.green;
+            label: @tr("Level of the main mix");
+        }
+
+        Text {
+            text: RecordingsPage.computer-size;
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+        }
+
+        if Ui.advanced: Text {
+            text: RecordingsPage.computer-target;
+            color: Theme.legend-soft;
+            font-size: Theme.text-small;
+            overflow: elide;
+        }
+        if RecordingsPage.computer-left != "": Text {
+            text: RecordingsPage.computer-left;
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+        }
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                text: @tr("Stop");
+                label: @tr("Stop recording on this computer");
+                icon: Icons.stop;
+                kind: ButtonKind.main;
+                clicked => {
+                    RecordingsPage.computer-stop();
+                }
+            }
+        }
+    }
+    if RecordingsPage.locals.length == 0: EmptyState {
+        vertical-stretch: 1;
+        padding-top: Theme.s4;
+        title: @tr("No recording here yet");
+        message: @tr("Copy recordings from the card, or record on this computer.");
+    }
+    if RecordingsPage.locals.length > 0: ScrollArea {
+        space-right: 14px;
+        space-below: 0px;
+        spacing: 4px;
+        for file[i] in RecordingsPage.locals: LocalLine {
+            entry: file;
+            open: i == RecordingsPage.local-selected;
+            clicked => {
+                RecordingsPage.select-local(i);
+                root.picked();
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: Theme.s2;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            Touchable {
+                label: @tr("Open the recordings folder");
+                height: Theme.control;
+                clicked => {
+                    RecordingsPage.open-folder();
+                }
+                HorizontalLayout {
+                    spacing: Theme.s2;
+                    VerticalLayout {
+                        alignment: center;
+                        Icon {
+                            glyph: Icons.folder;
+                            size: 20px;
+                            tint: Theme.legend;
+                        }
+                    }
+
+                    Text {
+                        text: @tr("Open folder");
+                        color: Theme.legend;
+                        font-size: Theme.text-body;
+                        font-weight: Theme.bold;
+                        vertical-alignment: center;
+                    }
+                    Rectangle { }
+                }
+            }
+
+            Text {
+                text: RecordingsPage.folder;
+                color: Theme.legend-soft;
+                font-size: Theme.text-body;
+                overflow: elide;
+            }
+        }
+
+        VerticalLayout {
+            alignment: start;
+            Button {
+                kind: ButtonKind.quiet;
+                icon: Icons.refresh;
+                label: @tr("Look for recordings again");
+                tip: self.label;
+                clicked => {
+                    RecordingsPage.refresh-locals();
+                }
+            }
+        }
+    }
+}
+
+/// The sound of the open recording, in the colours of the Voice. Press or drag to move the head.
+component Sound inherits Glass {
+    property <bool> ready: RecordingsPage.wave-state == 2;
+    property <bool> scrubbing;
+    property <float> scrub;
+    property <float> head: root.scrubbing ? root.scrub : RecordingsPage.play-fraction;
+    property <bool> shows-head: root.ready && (RecordingsPage.play-active || root.scrubbing || RecordingsPage.play-fraction > 0.001);
+    height: Ui.compact ? 190px : 240px;
+    accessible-role: slider;
+    accessible-label: @tr("Position in the recording");
+    accessible-value: RecordingsPage.play-text;
+    accessible-action-increment => {
+        RecordingsPage.seek(min(1, RecordingsPage.play-fraction + 0.05));
+    }
+    accessible-action-decrement => {
+        RecordingsPage.seek(max(0, RecordingsPage.play-fraction - 0.05));
+    }
+    host := Rectangle {
+        x: 14px;
+        y: 16px;
+        width: parent.width - 28px;
+        height: parent.height - 32px;
+        if root.ready: Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: RecordingsPage.wave-columns;
+            viewbox-height: 200;
+            fit: fill;
+            commands: RecordingsPage.wave-path;
+            fill: Spectrum.bars;
+        }
+        if !root.ready: Text {
+            text: RecordingsPage.wave-state == 1 ? @tr("Reading the audio…") : RecordingsPage.wave-state == 3 ? @tr("This file cannot be drawn") : @tr("Choose a track to see it");
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+
+    if root.shows-head: Rectangle {
+        x: host.x + root.head * host.width;
+        width: parent.width - self.x;
+        background: Theme.glass.with-alpha(0.58);
+    }
+    if root.shows-head: Rectangle {
+        x: host.x + root.head * host.width - 1.25px;
+        y: 6px;
+        width: 2.5px;
+        height: parent.height - 12px;
+        background: Hardware.print;
+    }
+    if root.shows-head && !root.scrubbing: Plate {
+        large: true;
+        text: RecordingsPage.play-position;
+        x: max(4px, min(parent.width - self.width - 4px, host.x + root.head * host.width - self.width / 2));
+        y: 10px;
+    }
+    TouchArea {
+        enabled: root.ready;
+        mouse-cursor: root.ready ? pointer : default;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.up && root.scrubbing {
+                root.scrubbing = false;
+                RecordingsPage.seek(root.scrub);
+            }
+        }
+        changed pressed => {
+            if self.pressed {
+                root.scrub = max(0, min(1, (self.mouse-x - host.x) / host.width));
+                root.scrubbing = true;
+            }
+        }
+        moved => {
+            if root.scrubbing {
+                root.scrub = max(0, min(1, (self.mouse-x - host.x) / host.width));
+            }
+        }
+    }
+}
+
+component TrackLine inherits Rectangle {
+    in property <TrackRow> track;
+    in property <int> index;
+    in property <bool> shown: true;
+    height: root.shown ? 50px : 0px;
+    visible: root.shown;
+    accessible-role: list-item;
+    accessible-label: root.track.title;
+    accessible-description: root.track.detail;
+    HorizontalLayout {
+        spacing: Theme.s4;
+        VerticalLayout {
+            alignment: center;
+            Tick {
+                side: 26px;
+                label: @tr("Export {}", root.track.title);
+                checked: root.track.selected;
+                toggled => {
+                    RecordingsPage.toggle-track(root.index);
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s3;
+            horizontal-stretch: 1;
+            Text {
+                text: root.track.title;
+                color: Theme.legend;
+                font-size: Theme.text-strong;
+                font-weight: Theme.heavy;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 0;
+            }
+
+            Text {
+                text: Ui.advanced ? root.track.detail + ", " + root.track.duration : root.track.detail;
+                color: Theme.legend-soft;
+                font-size: Theme.text-body;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            PlayMark {
+                playing: root.track.playing;
+                enabled: root.track.playable && RecordingsPage.player-missing == "";
+                label: root.track.playing ? @tr("Stop {}", root.track.title) : @tr("Play {}", root.track.title);
+                tip: root.track.playable ? (root.track.playing ? @tr("Stop") : @tr("Listen to this track")) : root.track.why;
+                clicked => {
+                    RecordingsPage.play-track(root.index);
+                }
+            }
+        }
+    }
+}
+
+/// The tracks of the open recording, in two columns that fill from the top.
+component Tracks inherits ScrollArea {
+    property <int> half: Ui.compact ? RecordingsPage.tracks.length : floor((RecordingsPage.tracks.length + 1) / 2);
+    space-right: 14px;
+    space-below: 0px;
+    HorizontalLayout {
+        spacing: 48px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            for track[i] in RecordingsPage.tracks: TrackLine {
+                track: track;
+                index: i;
+                shown: i < root.half;
+            }
+        }
+
+        if !Ui.compact: VerticalLayout {
+            horizontal-stretch: 1;
+            for track[i] in RecordingsPage.tracks: TrackLine {
+                track: track;
+                index: i;
+                shown: i >= root.half;
+            }
+        }
+    }
+}
+
+/// The open recording: its sound, how to listen, its tracks, and what comes out of them.
+component Detail inherits VerticalLayout {
+    spacing: Theme.s4;
+    Sound { }
+
+    HorizontalLayout {
+        spacing: Theme.s4;
+        Button {
+            width: 120px;
+            height: Theme.control-main;
+            kind: ButtonKind.main;
+            text: RecordingsPage.play-active ? @tr("Stop") : @tr("Play");
+            label: RecordingsPage.play-active ? @tr("Stop playback") : @tr("Play");
+            icon: RecordingsPage.play-active ? Icons.stop : Icons.play;
+            enabled: RecordingsPage.wave-state == 2 && RecordingsPage.player-missing == "";
+            clicked => {
+                if RecordingsPage.play-active {
+                    RecordingsPage.stop-playback();
+                } else {
+                    RecordingsPage.seek(RecordingsPage.play-fraction);
+                }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Text {
+                text: RecordingsPage.play-text;
+                color: Theme.legend;
+                font-size: 20px;
+                font-weight: Theme.heavy;
+                overflow: elide;
+            }
+
+            Text {
+                text: RecordingsPage.wave-title;
+                color: Theme.legend-soft;
+                font-size: Theme.text-body;
+                overflow: elide;
+            }
+        }
+    }
+
+    if RecordingsPage.player-missing != "": Text {
+        text: RecordingsPage.player-missing;
+        color: Theme.legend-soft;
+        font-size: Theme.text-small;
+        wrap: word-wrap;
+    }
+    Tracks {
+        vertical-stretch: 1;
+        min-height: 100px;
+    }
+
+    HorizontalLayout {
+        spacing: Theme.s4;
+        Segmented {
+            label: @tr("Export format");
+            options: RecordingsPage.formats;
+            current: RecordingsPage.format;
+            selected(i) => {
+                RecordingsPage.set-format(i);
+            }
+        }
+
+        if RecordingsPage.can-mix: Switch {
+            text: @tr("One file");
+            tip: @tr("Mix the selected tracks into one file");
+            checked: RecordingsPage.mix;
+            enabled: RecordingsPage.export-count > 1;
+            toggled(on) => {
+                RecordingsPage.set-mix(on);
+            }
+        }
+        Rectangle { }
+        Button {
+            height: Theme.control-main;
+            text: RecordingsPage.export-count == 0 ? @tr("Export") : RecordingsPage.export-count == 1 ? @tr("Export 1 track") : @tr("Export {} tracks", RecordingsPage.export-count);
+            icon: Icons.upload;
+            enabled: RecordingsPage.export-count > 0 && RecordingsPage.export-blocker == "" && !RecordingsPage.export-busy;
+            clicked => {
+                RecordingsPage.export-tracks();
+            }
+        }
+    }
+    if RecordingsPage.export-blocker != "": Text {
+        text: RecordingsPage.export-blocker;
+        color: Theme.legend-soft;
+        font-size: Theme.text-small;
+        wrap: word-wrap;
+    }
+    if RecordingsPage.export-summary != "": Text {
+        text: RecordingsPage.export-summary;
+        color: Theme.legend;
+        font-size: Theme.text-body;
+        wrap: word-wrap;
+    }
+    HorizontalLayout {
+        spacing: Theme.s3;
+        Text {
+            text: @tr("Exports go to {}/Exports.", RecordingsPage.folder);
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+
+        Button {
+            kind: ButtonKind.quiet;
+            small: true;
+            text: @tr("Open exports");
+            icon: Icons.folder;
+            clicked => {
+                RecordingsPage.open-exports();
+            }
+        }
+    }
+}
+
+/// The page of this computer: the shelf, then the recording that is open.
+export component LocalSide inherits HorizontalLayout {
+    in-out property <bool> shelf-open;
+    spacing: 48px;
+    if !Ui.compact || root.shelf-open: Shelf {
+        width: Ui.compact ? 400px : 300px;
+        picked => {
+            root.shelf-open = false;
+        }
+    }
+    if (!Ui.compact || !root.shelf-open) && RecordingsPage.local-selected >= 0: Detail {
+        horizontal-stretch: 1;
+    }
+    if (!Ui.compact || !root.shelf-open) && RecordingsPage.local-selected < 0: EmptyState {
+        horizontal-stretch: 1;
+        padding-top: 0px;
+        title: @tr("Choose a recording");
+        message: @tr("Its sound, its tracks and the way to export them appear here.");
+    }
+}

@@ -27,6 +27,12 @@ impl std::fmt::Display for ChannelRef {
     }
 }
 
+impl From<u32> for ChannelRef {
+    fn from(number: u32) -> Self {
+        ChannelRef::Number(number)
+    }
+}
+
 impl From<&str> for ChannelRef {
     fn from(text: &str) -> Self {
         text.trim().parse().map_or_else(|_| ChannelRef::Name(text.trim().to_string()), ChannelRef::Number)
@@ -48,6 +54,9 @@ fn default_duration() -> u32 {
 pub enum Command {
     #[serde(rename = "api.version")]
     Version,
+    /// The consoles, with the names to give in `console`.
+    #[serde(rename = "consoles.list")]
+    Consoles,
     #[serde(rename = "state.get")]
     State,
     #[serde(rename = "channels.list")]
@@ -141,6 +150,7 @@ impl Command {
         !matches!(
             self,
             Command::Version
+                | Command::Consoles
                 | Command::State
                 | Command::Channels
                 | Command::Pads
@@ -154,6 +164,38 @@ impl Command {
                 | Command::Unsubscribe
         )
     }
+}
+
+impl Command {
+    /// True for commands whose effect is lost for good on the wrong console: with several of them
+    /// connected, they have to name theirs.
+    pub fn cannot_be_undone(&self) -> bool {
+        matches!(
+            self,
+            Command::RecorderStart
+                | Command::RecorderPause
+                | Command::RecorderResume
+                | Command::RecorderStop
+                | Command::ParamSet { .. }
+                | Command::RawSet { .. }
+        )
+    }
+}
+
+/// One console of `consoles.list`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ConsoleEntry {
+    /// Position from 1, as in the switcher of the window.
+    pub number: u32,
+    pub name: String,
+    pub model: String,
+    /// Identity that does not change with the name, the port or the USB mode; only given on the
+    /// local socket.
+    pub key: Option<String>,
+    /// As in [`ConnectionInfo::state`].
+    pub state: String,
+    /// Used by requests that name no console.
+    pub shown: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

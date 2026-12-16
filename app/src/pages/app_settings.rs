@@ -1,28 +1,32 @@
-//! The settings of OpenCaster itself: interface, background, remote control, MIDI bindings,
+//! The settings of OpenStentor itself: interface, background, remote control, MIDI bindings,
 //! protection and diagnostics. Preferences are saved at each change and applied at once where
 //! the thing they control can change while the application runs.
 
 use std::cell::{Cell, RefCell};
 use std::net::IpAddr;
+use std::ops::Deref;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use opencaster_device::remedy::{Problem, Remedy};
-use opencaster_device::safety::{self, Protection};
-use slint::{CloseRequestResponse, ComponentHandle, ModelRc, SharedString, VecModel};
+use openstentor_device::Capability;
+use openstentor_device::remedy::{Problem, Remedy};
+use openstentor_device::safety::{self, Protection};
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::api::Service;
 use crate::api::midi::{self, Binding, Kind, Message};
 use crate::api::token;
 use crate::background::{self, Tray, TrayActions};
+use crate::desk;
 use crate::pages::midi_bindings::{ActionKind, Draft, KINDS, action_summary, kind_label, trigger_summary};
 use crate::pages::settings::open_url;
 use crate::prefs::Preferences;
+use crate::window::{self, At, Component};
 use crate::worker::Command;
-use crate::{AppWindow, BindingRow, FolderRow, PrefsPage, ToastKind, Ui, paths};
+use crate::{AppWindow, BindingRow, FolderRow, PrefsPage, ToastKind, Ui, UnderTest, paths};
 
 /// Longest wait for a pad press while the editor learns a trigger.
 const LEARN_TIMEOUT: Duration = Duration::from_secs(20);
@@ -42,18 +46,34 @@ struct Learning {
     timer: slint::Timer,
 }
 
-/// Everything the page needs, shared by its handlers. It lives on the interface thread.
+/// Everything the page needs, shared by its handlers in every window. It lives on the interface
+/// thread.
 pub struct Shared {
     path: PathBuf,
     prefs: RefCell<Preferences>,
     service: Rc<RefCell<Option<Service>>>,
-    send: Rc<dyn Fn(Command)>,
     tray: Tray,
     keep: Cell<bool>,
     editor: RefCell<Editor>,
     deleted: RefCell<Option<(usize, Binding)>>,
     learning: RefCell<Option<Learning>>,
-    weak: slint::Weak<AppWindow>,
+    windows: RefCell<Vec<slint::Weak<Component>>>,
+}
+
+/// The page in one window. The preferences are the same in all of them; the editor, the messages
+/// and what is asked of a console stay in the window where the user acts.
+#[derive(Clone)]
+struct Panel {
+    shared: Rc<Shared>,
+    window: slint::Weak<Component>,
+}
+
+impl Deref for Panel {
+    type Target = Shared;
+
+    fn deref(&self) -> &Shared {
+        &self.shared
+    }
 }
 
 fn notify(ui: &AppWindow, kind: ToastKind, text: impl Into<SharedString>) {
@@ -111,9 +131,9 @@ pub fn protection_text(protection: Option<Protection>) -> (&'static str, bool) {
         Some(Protection::SharedReader) => {
             ("Not protected: another program listens to the console, and may stop", false)
         }
-        Some(Protection::SystemDrains) => ("Protected by the system", true),
+        Some(Protection::HeldOpen) => ("OpenStentor listens to the console until it quits", true),
         Some(Protection::Unprotected) => {
-            ("Not protected: closing OpenCaster could freeze the console", false)
+            ("Not protected: closing OpenStentor could freeze the console", false)
         }
         None => ("Known once a console is connected", false),
     }
@@ -131,7 +151,11 @@ pub fn show_protection(ui: &AppWindow, protection: Option<Protection>, remedy: O
     page.set_protection_state(text.into());
     page.set_protection_ok(ok);
     page.set_protection_command(remedy.map(|r| r.commands().join(" && ")).unwrap_or_default().into());
-    page.set_protection_parameter(kernel_list(&safety::running_quirks()).into());
+    let held = match openstentor_device::platform::HAS_BOOT_PROTECTION {
+        true => kernel_list(&safety::running_quirks()),
+        false => "This system has no such setting".into(),
+    };
+    page.set_protection_parameter(held.into());
 }
 
 /// The entries the running kernel holds, for the advanced view.
@@ -167,18 +191,9 @@ pub fn show_report(ui: &AppWindow, text: &str) {
 }
 
 impl Shared {
-    fn with_ui(&self, f: impl FnOnce(&AppWindow)) {
-        if let Some(ui) = self.weak.upgrade() {
-            f(&ui);
-        }
-    }
-
-    fn save(&self) {
-        let result = self.prefs.borrow().save(&self.path);
-        if let Err(e) = result {
-            self.with_ui(|ui| {
-                notify(ui, ToastKind::Warning, format!("The settings could not be saved: {e}"))
-            });
+    fn everywhere(&self, f: impl Fn(&Component)) {
+        for window in self.windows.borrow().iter().filter_map(slint::Weak::upgrade) {
+            f(&window);
         }
     }
 
@@ -195,14 +210,6 @@ impl Shared {
         self.keep.get() && self.tray.active()
     }
 
-    /// What to do when the window is closed: hide it, or quit when nothing could bring it back.
-    pub fn close_requested(&self) -> CloseRequestResponse {
-        if !self.keeps_running() {
-            let _ = slint::quit_event_loop();
-        }
-        CloseRequestResponse::HideWindow
-    }
-
     /// Creates the icon of the notification area when the application is to stay in the
     /// background. When it cannot be shown and the window was to start hidden, the window opens.
     pub fn begin(&self, hidden: bool) {
@@ -217,16 +224,9 @@ impl Shared {
     }
 
     fn start_tray(&self, open_on_failure: bool) {
-        let window = Arc::new(Mutex::new(self.weak.clone()));
-        let for_show = window.clone();
         let actions = TrayActions {
-            show: Arc::new(move || {
-                if let Ok(weak) = for_show.lock() {
-                    let _ = weak.upgrade_in_event_loop(|ui| {
-                        let _ = ui.show();
-                        ui.window().set_minimized(false);
-                    });
-                }
+            show: Arc::new(|| {
+                let _ = slint::invoke_from_event_loop(desk::raise);
             }),
             quit: Arc::new(|| {
                 let _ = slint::invoke_from_event_loop(|| {
@@ -234,27 +234,23 @@ impl Shared {
                 });
             }),
         };
-        self.with_ui(|ui| {
+        self.everywhere(|ui| {
             ui.global::<PrefsPage>().set_tray_state("Looking for the notification area".into())
         });
+        let windows = self.windows.borrow().clone();
         self.tray.start(actions, move |outcome| {
-            let Ok(weak) = window.lock().map(|w| w.clone()) else { return };
-            let _ = weak.upgrade_in_event_loop(move |ui| {
-                let page = ui.global::<PrefsPage>();
-                match outcome {
-                    Ok(()) => {
-                        page.set_tray_ok(true);
-                        page.set_tray_state("Icon shown in the notification area".into());
-                    }
-                    Err(_) => {
-                        page.set_tray_ok(false);
-                        page.set_tray_state(
-                            "No notification area found: closing the window quits OpenCaster".into(),
-                        );
-                        if open_on_failure {
-                            let _ = ui.show();
-                        }
-                    }
+            let _ = slint::invoke_from_event_loop(move || {
+                let text = match outcome {
+                    Ok(()) => "Icon shown in the notification area",
+                    Err(_) => "No notification area found: closing the window quits OpenStentor",
+                };
+                for ui in windows.iter().filter_map(slint::Weak::upgrade) {
+                    let page = ui.global::<PrefsPage>();
+                    page.set_tray_ok(outcome.is_ok());
+                    page.set_tray_state(text.into());
+                }
+                if outcome.is_err() && open_on_failure {
+                    desk::raise();
                 }
             });
         });
@@ -271,12 +267,12 @@ impl Shared {
             ""
         } else if prefs.midi_bindings.is_empty() {
             "No binding to run yet"
-        } else if midi::find_device().is_some() {
+        } else if midi::any_device() {
             "Listening to the console"
         } else {
             "Waiting for the console's MIDI port"
         };
-        self.with_ui(|ui| {
+        self.everywhere(|ui| {
             let page = ui.global::<PrefsPage>();
             page.set_language(language_index(&prefs.language));
             page.set_auto_backup(prefs.auto_backup);
@@ -294,12 +290,18 @@ impl Shared {
             page.set_osc_running(running.1);
             page.set_osc_port(i32::from(prefs.osc_port));
             page.set_osc_feedback(prefs.osc_feedback.as_str().into());
-            page.set_bridge_warning(warnings.into());
+            page.set_bridge_warning(warnings.as_str().into());
             page.set_midi_enabled(prefs.midi_enabled);
             page.set_midi_state(midi_state.into());
-            page.set_bindings(ModelRc::new(VecModel::from(bindings)));
-            page.set_deleted_binding(deleted.into());
+            page.set_bindings(ModelRc::new(VecModel::from(bindings.clone())));
+            page.set_deleted_binding(deleted.as_str().into());
             page.set_physical_level(prefs.physical_level);
+            let test = ui.global::<UnderTest>();
+            let on = prefs.capabilities();
+            ui.set_physical_level(on.has(Capability::PhysicalLevel));
+            test.set_restore(on.has(Capability::Restore));
+            test.set_board_import(on.has(Capability::BoardImport));
+            test.set_unused_files(on.has(Capability::UnusedFiles));
         });
     }
 
@@ -313,6 +315,28 @@ impl Shared {
                 action: action_summary(&b.action).into(),
             })
             .collect()
+    }
+}
+
+impl Panel {
+    fn with_ui(&self, f: impl FnOnce(&AppWindow)) {
+        if let Some(ui) = self.ui() {
+            f(&ui);
+        }
+    }
+
+    /// The window, with the console it shows now.
+    fn ui(&self) -> Option<AppWindow> {
+        window::showing(&self.window.upgrade()?)
+    }
+
+    fn save(&self) {
+        let result = self.prefs.borrow().save(&self.path);
+        if let Err(e) = result {
+            self.with_ui(|ui| {
+                notify(ui, ToastKind::Warning, format!("The settings could not be saved: {e}"))
+            });
+        }
     }
 
     fn load_draft(&self, draft: &Draft, custom: bool) {
@@ -374,11 +398,12 @@ impl Shared {
         }
     }
 
-    fn start_learning(self: &Rc<Self>) {
+    fn start_learning(&self) {
         if self.learning.borrow().is_some() {
             return;
         }
-        let Some(path) = midi::find_device() else {
+        let owner = self.ui().and_then(|ui| ui.session().seat()?.owner());
+        let Some(path) = midi::find_device(owner.as_ref()) else {
             self.with_ui(|ui| {
                 ui.global::<PrefsPage>()
                     .set_e_error("The console's MIDI port was not found. Is it plugged in?".into());
@@ -400,16 +425,17 @@ impl Shared {
             });
         });
         let timer = slint::Timer::default();
-        let this = Rc::downgrade(self);
+        let (shared, window) = (Rc::downgrade(&self.shared), self.window.clone());
         timer.start(slint::TimerMode::Repeated, Duration::from_millis(100), move || {
-            let Some(this) = this.upgrade() else { return };
+            let Some(shared) = shared.upgrade() else { return };
+            let this = Panel { shared, window: window.clone() };
             let (message, late) = {
                 let learning = this.learning.borrow();
                 let Some(l) = learning.as_ref() else { return };
                 (l.slot.lock().ok().and_then(|s| *s), l.since.elapsed() > LEARN_TIMEOUT)
             };
             if let Some(message) = message {
-                if let Some(ui) = this.weak.upgrade() {
+                if let Some(ui) = this.ui() {
                     let mut draft = this.read_draft(&ui);
                     draft.learn(&message);
                     let custom = ui.global::<PrefsPage>().get_e_custom();
@@ -448,7 +474,7 @@ impl Shared {
     }
 
     fn save_binding(&self) {
-        let Some(ui) = self.weak.upgrade() else { return };
+        let Some(ui) = self.ui() else { return };
         let draft = self.read_draft(&ui);
         let (index, original) = {
             let editor = self.editor.borrow();
@@ -516,26 +542,28 @@ fn binding_name(b: &Binding) -> String {
     if b.name.is_empty() { action_summary(&b.action) } else { b.name.clone() }
 }
 
-/// Connects the page. `send` queues a command for the console worker.
-pub fn wire(
-    ui: &AppWindow,
-    path: PathBuf,
-    service: Rc<RefCell<Option<Service>>>,
-    send: Rc<dyn Fn(Command)>,
-) -> Rc<Shared> {
+/// The settings kept in `path`, and the bridges they turn on and off. Connect the page of each
+/// window with [`wire`].
+pub fn open(path: PathBuf, service: Rc<RefCell<Option<Service>>>) -> Rc<Shared> {
     let prefs = Preferences::load(&path);
-    let shared = Rc::new(Shared {
+    Rc::new(Shared {
         path,
         keep: Cell::new(prefs.keep_in_background),
         prefs: RefCell::new(prefs),
         service,
-        send,
         tray: Tray::default(),
         editor: RefCell::default(),
         deleted: RefCell::default(),
         learning: RefCell::default(),
-        weak: ui.as_weak(),
-    });
+        windows: RefCell::default(),
+    })
+}
+
+/// Connects the page of one window, once for as long as the window exists.
+pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
+    let component: &Component = ui;
+    shared.windows.borrow_mut().push(component.as_weak());
+    let shared = Panel { shared: shared.clone(), window: component.as_weak() };
     let page = ui.global::<PrefsPage>();
     page.set_language_choices(strings(LANGUAGES.iter().map(|(_, name)| (*name).to_string())));
     page.set_kind_choices(strings(KINDS.iter().map(|k| kind_label(*k).to_string())));
@@ -552,9 +580,10 @@ pub fn wire(
             })
             .collect::<Vec<_>>(),
     )));
-    page.set_socket_path(crate::api::socket::socket_path(false).to_string_lossy().as_ref().into());
+    page.set_socket_path(crate::api::socket::socket_path(&[]).to_string_lossy().as_ref().into());
     page.set_version(env!("CARGO_PKG_VERSION").into());
     page.set_repository(repository().into());
+    page.set_notices(paths::notices().map(|f| f.display().to_string()).unwrap_or_default().into());
     show_protection(ui, None, None);
     shared.show();
     page.set_tray_ok(false);
@@ -586,7 +615,7 @@ pub fn wire(
             s.start_tray(false);
         } else {
             s.tray.stop();
-            s.with_ui(|ui| {
+            s.everywhere(|ui| {
                 let page = ui.global::<PrefsPage>();
                 page.set_tray_ok(false);
                 page.set_tray_state(SharedString::new());
@@ -702,7 +731,18 @@ pub fn wire(
     });
 
     let s = shared.clone();
-    page.on_physical_level_toggled(move |on| s.change(|p| p.physical_level = on));
+    page.on_physical_level_toggled(move |on| {
+        s.change(|p| p.physical_level = on);
+        let allowed = s.prefs.borrow().capabilities();
+        desk::with(|desk| desk.allow(allowed));
+    });
+    let test = ui.global::<UnderTest>();
+    let s = shared.clone();
+    test.on_restore_toggled(move |on| s.change(|p| p.restore = on));
+    let s = shared.clone();
+    test.on_board_import_toggled(move |on| s.change(|p| p.board_import = on));
+    let s = shared.clone();
+    test.on_unused_files_toggled(move |on| s.change(|p| p.unused_files = on));
 
     let s = shared.clone();
     page.on_report_requested(move || {
@@ -710,15 +750,14 @@ pub fn wire(
             let page = ui.global::<PrefsPage>();
             page.set_report(SharedString::new());
             page.set_report_loading(true);
+            ui.session().send(Command::Diagnose);
         });
-        (s.send)(Command::Diagnose);
     });
     page.on_open_link(|url| {
         if url.starts_with("https://") {
             open_url(&url);
         }
     });
-    shared
 }
 
 #[cfg(test)]

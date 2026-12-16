@@ -4,12 +4,12 @@ use std::time::Duration;
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use jiff::tz::TimeZone;
-use opencaster_app::backend::Backend;
-use opencaster_app::pages::{EditFn, Editor, recordings as page};
-use opencaster_app::{AppWindow, RecordingsPage};
-use opencaster_device::SimulatedConsole;
-use opencaster_device::recordings;
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_app::backend::Backend;
+use openstentor_app::pages::{EditFn, Editor, recordings as page};
+use openstentor_app::{AppWindow, RecordingsPage};
+use openstentor_device::SimulatedConsole;
+use openstentor_device::recordings;
+use openstentor_protocol::{Change, Node, Value};
 use slint::{ComponentHandle, Model};
 
 type Console = Rc<RefCell<Backend<SimulatedConsole>>>;
@@ -40,7 +40,7 @@ fn refresh(ui: &AppWindow, backend: &Console) {
 }
 
 fn control(ui: &AppWindow, label: &str) -> ElementHandle {
-    ElementHandle::find_by_accessible_label(ui, label)
+    ElementHandle::find_by_accessible_label(&**ui, label)
         .find(|e| e.accessible_role() == Some(AccessibleRole::Button))
         .unwrap_or_else(|| panic!("no button labelled {label}"))
 }
@@ -50,7 +50,7 @@ fn enabled(ui: &AppWindow, label: &str) -> bool {
 }
 
 fn shows_text(ui: &AppWindow, text: &str) -> bool {
-    ElementHandle::find_by_accessible_label(ui, text).next().is_some()
+    ElementHandle::find_by_accessible_label(&**ui, text).next().is_some()
 }
 
 fn with(name: &str, props: &[(&str, Value)]) -> Node {
@@ -119,7 +119,10 @@ fn the_table_lists_the_recordings() {
     assert!(!volumes.row_data(1).expect("usb").present);
     assert_eq!(page.get_destination(), "SD card");
     assert_eq!(page.get_remaining(), "92 h 42 min left");
-    assert!(shows_text(&ui, "SD card"));
+    assert!(page.get_room_text().starts_with("SD card, ") && page.get_room_text().contains(" free of "));
+    assert!(page.get_room_used() > 0.0 && page.get_room_used() < 1.0);
+    assert!(shows_text(&ui, page.get_room_text().as_str()));
+    assert!(shows_text(&ui, "Ready"), "the title of the page is the state of the recorder");
 }
 
 #[test]
@@ -154,6 +157,7 @@ fn the_record_button_drives_the_console() {
     backend.borrow_mut().transport_mut().tick(std::time::Instant::now() + Duration::from_secs(65));
     refresh(&ui, &backend);
     assert_eq!(page.get_elapsed(), "01:05");
+    assert_eq!(page.get_elapsed_seconds(), 65, "the bars around the record key count these");
 
     control(&ui, "Marker").invoke_accessible_default_action();
     refresh(&ui, &backend);
@@ -177,12 +181,13 @@ fn without_a_card_nothing_can_be_recorded() {
     page::apply_in(&ui, &tree, &TimeZone::UTC);
     let page = ui.global::<RecordingsPage>();
     assert!(!page.get_can_record());
-    assert_eq!(page.get_state_text(), "No storage to record to");
+    assert_eq!(page.get_state_text(), "No storage");
+    assert_eq!(page.get_room_text(), "");
     assert_eq!(page.get_destination(), "");
     assert_eq!(page.get_recordings().row_count(), 0);
     assert_eq!(page.get_totals(), "0 recordings, 00:00");
     assert!(!page.get_volumes().row_data(0).expect("sd").present);
-    assert!(shows_text(&ui, "No storage to record to"));
+    assert!(shows_text(&ui, "No storage"));
     assert!(shows_text(&ui, "No recording on the card"));
     assert!(!enabled(&ui, "Start recording"));
     control(&ui, "Start recording").invoke_accessible_default_action();
@@ -191,7 +196,7 @@ fn without_a_card_nothing_can_be_recorded() {
     ui.invoke_record_pressed();
     let edits: Vec<EditFn> = queued.borrow_mut().drain(..).collect();
     let changes: Vec<Change> = edits.into_iter().flat_map(|e| e(&tree)).collect();
-    assert_eq!(changes, recordings::record_press_writes(&tree));
+    assert!(changes.is_empty(), "there is nowhere to record to");
 }
 
 #[test]
@@ -220,20 +225,16 @@ fn recordings_play_and_stop_on_the_console() {
     let row = page.get_recordings().row_data(0).expect("row");
     assert!(row.playing && !row.paused);
 
-    control(&ui, &format!("Pause {}", first.name)).invoke_accessible_default_action();
-    refresh(&ui, &backend);
-    let row = page.get_recordings().row_data(0).expect("row");
-    assert!(!row.playing && !row.paused, "the pause code is never written: the player stops");
-
+    assert_eq!(control(&ui, &format!("Stop {}", first.name)).accessible_enabled(), Some(true));
     control(&ui, &format!("Stop {}", first.name)).invoke_accessible_default_action();
     refresh(&ui, &backend);
     let row = page.get_recordings().row_data(0).expect("row");
-    assert!(!row.playing && !row.paused);
+    assert!(!row.playing && !row.paused, "the pause code is never written: the player stops");
     assert_eq!(recordings::player(backend.borrow().tree().expect("tree")).path, None);
 }
 
-fn files_env(dir: &std::path::Path) -> opencaster_app::pages::files::Env {
-    use opencaster_app::pages::files::Env;
+fn files_env(dir: &std::path::Path) -> openstentor_app::pages::files::Env {
+    use openstentor_app::pages::files::Env;
     Env {
         settings_path: dir.join("recordings.json"),
         sender: std::sync::Arc::new(|_| {}),
@@ -252,11 +253,12 @@ fn files_env(dir: &std::path::Path) -> opencaster_app::pages::files::Env {
 fn copying_needs_a_tick_and_deleting_is_explained_not_offered() {
     let dir = tempfile::tempdir().expect("temp dir");
     let (ui, backend) = connected();
-    opencaster_app::pages::files::wire(&ui, files_env(dir.path()));
+    openstentor_app::pages::files::wire(&ui, files_env(dir.path()));
     refresh(&ui, &backend);
     let page = ui.global::<RecordingsPage>();
     assert!(!enabled(&ui, "Copy the selected recordings to this computer"));
-    assert!(!enabled(&ui, "Delete recordings, unavailable"));
+    assert!(shows_text(&ui, "Deleting is done on the console."));
+    assert!(!shows_text(&ui, "Delete recordings, unavailable"), "no dead key is offered");
     page.invoke_toggle_selected(0);
     page.invoke_toggle_selected(2);
     assert_eq!(page.get_selected_count(), 2);
@@ -268,6 +270,8 @@ fn copying_needs_a_tick_and_deleting_is_explained_not_offered() {
     assert_eq!(page.get_copy_rows().row_count(), 3);
     assert!(page.get_copy_can_start());
     assert!(page.get_copy_rows().row_data(0).expect("row").target.starts_with("2026-10-27"));
+    assert_eq!(page.get_copy_rows().row_data(0).expect("row").duration, "00:07");
+    assert_eq!(page.get_copy_outcome(), 0);
     assert!(page.get_folder().ends_with("copies"));
 }
 
@@ -275,15 +279,15 @@ fn copying_needs_a_tick_and_deleting_is_explained_not_offered() {
 fn nothing_is_heard_while_recording_is_warned_after_ten_seconds() {
     let dir = tempfile::tempdir().expect("temp dir");
     let (ui, backend) = connected();
-    opencaster_app::pages::files::wire(&ui, files_env(dir.path()));
+    openstentor_app::pages::files::wire(&ui, files_env(dir.path()));
     control(&ui, "Start recording").invoke_accessible_default_action();
     refresh(&ui, &backend);
     let now = std::time::Instant::now();
-    opencaster_app::pages::files::meters(&ui, -80.0, now);
-    opencaster_app::pages::files::meters(&ui, -80.0, now + Duration::from_secs(12));
+    openstentor_app::pages::files::meters(&ui, -80.0, now);
+    openstentor_app::pages::files::meters(&ui, -80.0, now + Duration::from_secs(12));
     let page = ui.global::<RecordingsPage>();
     let texts: Vec<String> = page.get_warnings().iter().map(|w| w.text.to_string()).collect();
     assert!(texts.iter().any(|t| t.contains("Nothing is heard")), "{texts:?}");
-    opencaster_app::pages::files::meters(&ui, -20.0, now + Duration::from_secs(13));
+    openstentor_app::pages::files::meters(&ui, -20.0, now + Duration::from_secs(13));
     assert!(page.get_warnings().iter().all(|w| !w.text.contains("Nothing is heard")));
 }

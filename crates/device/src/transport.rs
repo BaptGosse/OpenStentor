@@ -7,6 +7,8 @@ use std::fmt;
 use std::io;
 use std::time::Duration;
 
+use crate::platform::{BUSY_CODES, GONE_CODES};
+
 #[cfg(target_os = "linux")]
 pub mod hidraw;
 
@@ -75,24 +77,6 @@ impl fmt::Display for OpenError {
 }
 
 impl std::error::Error for OpenError {}
-
-#[cfg(unix)]
-const BUSY_CODES: [i32; 1] = [16];
-#[cfg(windows)]
-const BUSY_CODES: [i32; 2] = [32, 33];
-#[cfg(not(any(unix, windows)))]
-const BUSY_CODES: [i32; 0] = [];
-
-/// Error codes meaning that the device is gone (no such file, I/O error, no such device,
-/// protocol error, shut down).
-#[cfg(target_os = "linux")]
-const GONE_CODES: [i32; 6] = [2, 5, 6, 19, 71, 108];
-#[cfg(target_os = "macos")]
-const GONE_CODES: [i32; 6] = [2, 5, 6, 19, 58, 100];
-#[cfg(windows)]
-const GONE_CODES: [i32; 3] = [2, 31, 433];
-#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
-const GONE_CODES: [i32; 0] = [];
 
 /// True when a read or write failed because the console was unplugged or restarted.
 pub fn is_disconnect(e: &io::Error) -> bool {

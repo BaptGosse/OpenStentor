@@ -139,15 +139,9 @@ impl Clock for SystemClock {
 
 /// Time since boot including suspend on Linux (`/proc/uptime`), wall clock elsewhere.
 pub fn boot_time() -> Duration {
-    #[cfg(target_os = "linux")]
-    if let Some(up) = std::fs::read_to_string("/proc/uptime")
-        .ok()
-        .and_then(|t| t.split_whitespace().next().and_then(|s| s.parse::<f64>().ok()))
-        .filter(|s| s.is_finite() && *s >= 0.0)
-    {
-        return Duration::from_secs_f64(up);
-    }
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default()
+    crate::platform::uptime().unwrap_or_else(|| {
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default()
+    })
 }
 
 /// The watchdog reads the clocks at most this often.

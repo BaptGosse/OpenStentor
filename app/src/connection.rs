@@ -13,28 +13,31 @@
 //! is told how many.
 //!
 //! The console's storage belongs to one side at a time. It is asked to take it back only once
-//! nothing on this computer has it mounted, and only when OpenCaster borrowed it (the
+//! nothing on this computer has it mounted, and only when OpenStentor borrowed it (the
 //! [`TransferMarker`] says so, also after a crash). Otherwise the interface gets a
 //! [`StorageLent`] with a question, and [`Command::TakeStorageBack`] is the answer.
 
 use std::io;
 use std::path::PathBuf;
-use std::sync::mpsc::{Receiver, RecvTimeoutError, TryRecvError};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use opencaster_device::diagnostics::{ConsoleFacts, Counters, Diagnostics, ErrorEntry, System};
-use opencaster_device::discovery::{self, Bus, Choice, Console, ConsoleKey, Memory};
-use opencaster_device::quirks;
-use opencaster_device::reconnect::{Backoff, Clock, Patience, Reason, SystemClock, Watchdog};
-use opencaster_device::remedy::{self, Remedy};
-use opencaster_device::safety::{self, BootEnv, Protection};
-use opencaster_device::transfer::{self, Storage, VolumeKind};
-use opencaster_device::transport::{OpenError, is_disconnect};
-use opencaster_device::{Health, SessionError, Transport};
+use openstentor_device::diagnostics::{ConsoleFacts, Counters, Diagnostics, ErrorEntry, System};
+use openstentor_device::discovery::{self, Bus, Console, ConsoleKey};
+use openstentor_device::place::{Census, Owner};
+use openstentor_device::quirks;
+use openstentor_device::reconnect::{Backoff, Clock, Patience, Reason, SystemClock, Watchdog};
+use openstentor_device::remedy::{self, Remedy};
+use openstentor_device::safety::{self, BootEnv, Protection};
+use openstentor_device::transfer::{self, Storage, VolumeKind};
+use openstentor_device::transport::{OpenError, is_disconnect};
+use openstentor_device::{Health, SessionError, Transport};
 
 use crate::backend::Backend;
 use crate::board::BoardUpdate;
+use crate::consoles::Home;
+use crate::fleet::Seat;
 use crate::shows::{self, RestoreEvent, ShowsEvent};
 use crate::transfers::{BatchRequest, BatchUpdate, StorageFactory, Transfers, failed_report};
 use crate::worker::{
@@ -48,8 +51,9 @@ const PERMISSION_RETRY: Duration = Duration::from_millis(200);
 /// How much longer the console may stay silent while it is in transfer mode.
 const TRANSFER_PATIENCE: u32 = 4;
 
-/// Makes the storage used by a transfer; the argument is true when it is only read.
-pub type StorageMaker = Arc<dyn Fn(VolumeKind, bool) -> Box<dyn Storage> + Send + Sync>;
+/// Makes the storage of one console, which it has to be given; the last argument is true when it is
+/// only read.
+pub type StorageMaker = Arc<dyn Fn(&Owner, VolumeKind, bool) -> Box<dyn Storage> + Send + Sync>;
 
 /// Every delay of the connection loop.
 #[derive(Clone, Debug)]
@@ -82,13 +86,17 @@ impl Default for Timings {
     }
 }
 
-/// Everything that depends on the operating system, so that tests can replace it.
+/// Everything that depends on the operating system, so that tests can replace it. Clones share the
+/// same computer.
+#[derive(Clone)]
 pub struct Platform {
     pub bus: Arc<dyn Bus>,
     pub clock: Arc<dyn Clock>,
     pub timings: Timings,
     pub storage: StorageMaker,
-    /// Measure audio levels (needs PipeWire).
+    /// Every console met since the application started.
+    pub census: Census,
+    /// Measure audio levels.
     pub meters: bool,
 }
 
@@ -98,18 +106,9 @@ impl Platform {
             bus: discovery::system_bus(),
             clock: Arc::new(SystemClock),
             timings: Timings::default(),
-            storage: Arc::new(|kind: VolumeKind, read_only| -> Box<dyn transfer::Storage> {
-                if kind == VolumeKind::SdCard {
-                    return Box::new(opencaster_device::sdcard::SdCard::new());
-                }
-                let volume = if read_only || !kind.writable() {
-                    transfer::Udisks::read_only()
-                } else {
-                    transfer::Udisks::new()
-                };
-                Box::new(volume.for_volume(kind))
-            }),
-            meters: cfg!(target_os = "linux"),
+            storage: Arc::new(openstentor_device::platform::storage),
+            census: Census::default(),
+            meters: crate::platform::METERS,
         }
     }
 }
@@ -126,7 +125,7 @@ pub struct ConsoleInfo {
 }
 
 impl ConsoleInfo {
-    fn of(console: &Console) -> ConsoleInfo {
+    pub(crate) fn of(console: &Console) -> ConsoleInfo {
         ConsoleInfo {
             key: console.key(),
             name: console.name(),
@@ -146,8 +145,6 @@ pub struct ConnectionInfo {
     pub reason: Option<Reason>,
     /// The console being used or tried.
     pub console: Option<ConsoleInfo>,
-    /// Consoles to choose from when [`Link::ChoiceNeeded`].
-    pub choices: Vec<ConsoleInfo>,
     /// What the user can do, with exact commands where there are some.
     pub remedy: Option<Remedy>,
     /// Failed attempts in a row.
@@ -166,7 +163,6 @@ impl ConnectionInfo {
             link,
             reason: None,
             console: None,
-            choices: Vec::new(),
             remedy: None,
             attempt: 0,
             retry_in: None,
@@ -187,10 +183,11 @@ impl ConnectionInfo {
     fn same_state(&self, other: &ConnectionInfo) -> bool {
         self.link == other.link
             && self.reason == other.reason
-            && self.console.as_ref().map(|c| c.key) == other.console.as_ref().map(|c| c.key)
-            && self.remedy.as_ref().map(|r| r.problem) == other.remedy.as_ref().map(|r| r.problem)
+            && self.console.as_ref().map(|c| (c.key, &c.port))
+                == other.console.as_ref().map(|c| (c.key, &c.port))
+            && self.remedy.as_ref().map(|r| (r.problem, r.commands()))
+                == other.remedy.as_ref().map(|r| (r.problem, r.commands()))
             && self.protection == other.protection
-            && self.choices.len() == other.choices.len()
             && self.dropped_commands == other.dropped_commands
     }
 }
@@ -198,7 +195,7 @@ impl ConnectionInfo {
 /// Why the console's storage is left where it is.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LentWhy {
-    /// OpenCaster did not ask for it: another program did, or someone on the console.
+    /// OpenStentor did not ask for it: another program did, or someone on the console.
     NotOurs,
     /// Something on this computer still uses the volume; the text is the answer of the system.
     StillMounted(String),
@@ -218,29 +215,29 @@ pub struct StorageLent {
 impl StorageLent {
     /// What to ask the user before [`Command::TakeStorageBack`].
     pub fn question(&self) -> String {
-        let volume = match self.volume {
-            Some(VolumeKind::PadStorage) => "pad sounds",
-            Some(VolumeKind::SdCard) => "SD card",
-            None => "storage",
+        let (volume, them) = match self.volume {
+            Some(VolumeKind::PadStorage) => ("pad sounds", "them"),
+            Some(VolumeKind::SdCard) => ("SD card", "it"),
+            None => ("storage", "it"),
         };
         match &self.why {
             LentWhy::NotOurs => format!(
-                "The console is lending its {volume} to a computer, and OpenCaster did not ask for it. \
-                 If no other program is copying files, give them back to the console?"
+                "The console is lending its {volume} to a computer, and OpenStentor did not ask for it. \
+                 If no other program is copying files, give {them} back to the console?"
             ),
             LentWhy::StillMounted(detail) => format!(
                 "The console's {volume} could not be unmounted from this computer ({detail}). \
-                 Close what uses them, then give them back to the console?"
+                 Close what uses {them}, then give {them} back to the console?"
             ),
             LentWhy::StillWriting => format!(
                 "A copy to the console's {volume} did not stop in time. \
-                 Once it is over, give them back to the console?"
+                 Once it is over, give {them} back to the console?"
             ),
         }
     }
 }
 
-/// How a connection ended.
+/// How a connection ended. A write the guard refused does not end it: see [`SessionError::is_loss`].
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Loss {
     pub reason: Reason,
@@ -323,6 +320,7 @@ pub(crate) fn decline(notify: &dyn Fn(Update), command: Command, why: &str) -> b
             true
         }
         Command::SetLevel { .. }
+        | Command::HandBack { .. }
         | Command::ToggleMute { .. }
         | Command::StepBank(_)
         | Command::Edit(_)
@@ -332,8 +330,8 @@ pub(crate) fn decline(notify: &dyn Fn(Update), command: Command, why: &str) -> b
         Command::CancelTransfer
         | Command::Job(_)
         | Command::Presence
-        | Command::ChooseConsole(_)
         | Command::Diagnose
+        | Command::Allow(_)
         | Command::Stop => false,
     }
 }
@@ -384,11 +382,10 @@ fn link_code(link: Link) -> &'static str {
         Link::Failed => "failed",
         Link::NoAccess => "no-access",
         Link::Busy => "busy",
-        Link::ChoiceNeeded => "choice-needed",
     }
 }
 
-/// File whose presence says that OpenCaster put the console in transfer mode and did not see it
+/// File whose presence says that OpenStentor put the console in transfer mode and did not see it
 /// leave.
 #[derive(Clone, Debug)]
 pub struct TransferMarker {
@@ -480,7 +477,7 @@ pub(crate) fn take_back<T: Transport>(
 }
 
 /// What to do with a console found in transfer mode when connecting. When the marker says that a
-/// previous run of OpenCaster left it there, it is taken out of it as in [`take_back`]; otherwise
+/// previous run of OpenStentor left it there, it is taken out of it as in [`take_back`]; otherwise
 /// it is left alone and the question is returned.
 pub fn recover_transfer_mode<T: Transport>(
     backend: &mut Backend<T>,
@@ -513,7 +510,6 @@ impl TransferWatch {
 enum Wait {
     Stop,
     Presence,
-    Choose(ConsoleKey),
     Elapsed,
 }
 
@@ -524,17 +520,15 @@ enum Attempt {
     Stopped,
 }
 
+/// The connection of one session: it only ever opens the console its seat names.
 struct Loop<'a> {
     platform: Platform,
+    seat: &'a Seat,
     rx: &'a Receiver<Command>,
     notify: &'a dyn Fn(Update),
-    ctx: &'a Context,
-    memory: Memory,
-    marker: TransferMarker,
+    jobs: &'a Sender<Command>,
     ledger: Arc<Mutex<Ledger>>,
     backoff: Backoff,
-    remembered: Option<ConsoleKey>,
-    picked: Option<ConsoleKey>,
     last: Option<(ConsoleKey, u16)>,
     loss: Option<Reason>,
     shown: Option<ConnectionInfo>,
@@ -546,17 +540,16 @@ struct Loop<'a> {
 /// Runs until the worker is stopped.
 pub(crate) fn run(
     platform: Platform,
-    state_dir: PathBuf,
+    seat: &Seat,
     rx: &Receiver<Command>,
     notify: &dyn Fn(Update),
-    ctx: &Context,
+    jobs: &Sender<Command>,
 ) {
     if !platform.bus.supported() {
         notify(Update::Link { link: Link::Unsupported, detail: String::new() });
         while !matches!(rx.recv(), Ok(Command::Stop) | Err(_)) {}
         return;
     }
-    let memory = Memory::new(&state_dir);
     let ledger = Arc::new(Mutex::new(Ledger {
         system: System::probe(),
         counters: Counters::default(),
@@ -566,7 +559,7 @@ pub(crate) fn run(
         console: None,
     }));
     let wake = {
-        let jobs = ctx.jobs.clone();
+        let jobs = jobs.clone();
         Arc::new(move || {
             let _ = jobs.send(Command::Presence);
         })
@@ -575,15 +568,12 @@ pub(crate) fn run(
     let backoff = platform.timings.backoff.clone();
     let mut lp = Loop {
         platform,
+        seat,
         rx,
         notify,
-        ctx,
-        remembered: memory.load(),
-        memory,
-        marker: TransferMarker::new(&state_dir),
+        jobs,
         ledger,
         backoff,
-        picked: None,
         last: None,
         loss: None,
         shown: None,
@@ -661,7 +651,6 @@ impl Loop<'_> {
                     self.presence_at = Instant::now();
                     return if self.settle() { Wait::Stop } else { Wait::Presence };
                 }
-                Ok(Command::ChooseConsole(key)) => return Wait::Choose(key),
                 Ok(other) => self.refuse(other),
                 Err(RecvTimeoutError::Timeout) => return Wait::Elapsed,
             }
@@ -688,7 +677,6 @@ impl Loop<'_> {
         loop {
             match self.rx.try_recv() {
                 Ok(Command::Stop) | Err(TryRecvError::Disconnected) => return true,
-                Ok(Command::ChooseConsole(key)) => self.picked = Some(key),
                 Ok(other) => self.refuse(other),
                 Err(TryRecvError::Empty) => return false,
             }
@@ -701,21 +689,10 @@ impl Loop<'_> {
         env
     }
 
-    fn choose(&mut self, key: ConsoleKey) {
-        self.picked = Some(key);
-        self.remembered = Some(key);
-        let _ = self.memory.save(key);
-        self.backoff.reset();
-    }
-
-    /// Waits for a presence change, a choice or the safety-net rescan; true when stopped.
+    /// Waits for a presence change or the safety-net rescan; true when stopped.
     fn idle(&mut self) -> bool {
         match self.wait(self.platform.timings.rescan) {
             Wait::Stop => true,
-            Wait::Choose(key) => {
-                self.choose(key);
-                false
-            }
             Wait::Presence => {
                 self.backoff.reset();
                 false
@@ -731,47 +708,34 @@ impl Loop<'_> {
                 match self.wait(retry) {
                     Wait::Stop => return,
                     Wait::Presence => self.backoff.reset(),
-                    Wait::Choose(key) => self.choose(key),
                     Wait::Elapsed => {}
                 }
             }
             retry = Duration::ZERO;
             let found = self.platform.bus.scan();
-            let console = match discovery::choose(&found, self.picked.or(self.remembered)) {
-                Choice::Nobody => {
-                    let mut info = ConnectionInfo::new(Link::Searching);
-                    info.reason = self.loss;
-                    info.remedy = Some(remedy::gone());
-                    info.dropped_commands = self.dropped;
-                    self.show(info);
-                    if self.idle() {
-                        return;
-                    }
-                    continue;
+            self.platform.census.note(&found);
+            let own = self.seat.key().and_then(|key| found.into_iter().find(|c| c.key() == key));
+            let Some(console) = own else {
+                self.seat.vacate();
+                let mut info = ConnectionInfo::new(Link::Searching);
+                info.reason = self.loss;
+                info.remedy = Some(remedy::gone());
+                info.dropped_commands = self.dropped;
+                self.show(info);
+                if self.idle() {
+                    return;
                 }
-                Choice::Ask(list) => {
-                    let mut info = ConnectionInfo::new(Link::ChoiceNeeded);
-                    info.choices = list.into_iter().map(ConsoleInfo::of).collect();
-                    info.remedy = Some(remedy::several());
-                    self.show(info);
-                    if self.idle() {
-                        return;
-                    }
-                    continue;
-                }
-                Choice::Use(console) => console.clone(),
+                continue;
             };
-            match self.connect(&console) {
+            let owner = Owner::new(self.platform.bus.clone(), self.platform.census.clone(), console.clone());
+            let home = self.seat.occupy(owner.clone());
+            match self.connect(&console, &owner, &home) {
                 Attempt::Stopped => return,
                 Attempt::Retry(delay) => retry = delay,
                 Attempt::Ready(backend, lent) => {
                     let started = Instant::now();
-                    match self.serve(*backend, &console, lent) {
+                    match self.serve(*backend, &owner, &home, lent) {
                         Ended::Stopped => return,
-                        Ended::Switch(key) => {
-                            self.choose(key);
-                            self.loss = None;
-                        }
                         Ended::Lost(_) if started.elapsed() < self.platform.timings.stable => {
                             retry = self.backoff.next_delay()
                         }
@@ -836,7 +800,7 @@ impl Loop<'_> {
         }
     }
 
-    fn connect(&mut self, console: &Console) -> Attempt {
+    fn connect(&mut self, console: &Console, owner: &Owner, home: &Home) -> Attempt {
         let timings = self.platform.timings.clone();
         let reason = match self.last {
             Some((key, pid)) if key == console.key() && pid != console.product_id => {
@@ -850,15 +814,11 @@ impl Loop<'_> {
                 Wait::Stop => return Attempt::Stopped,
                 Wait::Elapsed => protection = self.platform.bus.protection(console),
                 Wait::Presence => return Attempt::Retry(Duration::ZERO),
-                Wait::Choose(key) => {
-                    self.choose(key);
-                    return Attempt::Retry(Duration::ZERO);
-                }
             }
         }
         if !protection.is_safe() {
             let env = self.boot_env();
-            let ids = console.protection_ids();
+            let ids = self.platform.census.product_ids();
             let mut info = self.info(Link::ProtectionNeeded, console, reason);
             info.protection = Some(protection);
             info.remedy = Some(safety::refusal_remedy(&env, protection, &console.node, &ids));
@@ -891,7 +851,9 @@ impl Loop<'_> {
             }
         };
         backend.set_watchdog(Watchdog::new(timings.patience, self.platform.clock.clone()));
-        let lent = match recover_transfer_mode(&mut backend, &self.marker, &*self.platform.storage) {
+        let maker = self.platform.storage.clone();
+        let storage = |kind: VolumeKind, read_only: bool| maker(owner, kind, read_only);
+        let lent = match recover_transfer_mode(&mut backend, &home.marker(), &storage) {
             Ok(lent) => lent,
             Err(e) => {
                 let delay = self.backoff.next_delay();
@@ -908,9 +870,11 @@ impl Loop<'_> {
     fn serve(
         &mut self,
         mut backend: Backend<Box<dyn Transport>>,
-        console: &Console,
+        owner: &Owner,
+        home: &Home,
         lent: Option<StorageLent>,
     ) -> Ended {
+        let console = owner.console();
         let key = console.key();
         let protection = self.platform.bus.protection(console);
         {
@@ -925,22 +889,23 @@ impl Loop<'_> {
         let report = self.ledger.clone();
         backend.set_diagnose(Arc::new(move |health| lock(&report).report(Some(health))));
         self.last = Some((key, console.product_id));
-        if self.remembered != Some(key) {
-            self.remembered = Some(key);
-            let _ = self.memory.save(key);
-        }
         let mut info = self.info(Link::Connected, console, None);
         info.protection = Some(protection);
-        info.remedy = safety::advice(&self.boot_env(), protection, console.product_id);
+        let census = self.platform.census.clone();
+        let mut consoles = census.product_ids();
+        let env = self.boot_env();
+        info.remedy = safety::advice(&env, protection, console.product_id, &consoles);
         self.loss = None;
         let device = backend.device().to_string();
-        self.show_with(info, device);
+        self.show_with(info.clone(), device);
         self.dropped = 0;
 
-        let mut meters = if self.platform.meters { crate::worker::meter_source() } else { None };
+        let mut meters = if self.platform.meters { crate::worker::meter_source(owner) } else { None };
         let mut next_meter = Instant::now();
+        let recheck = self.platform.timings.recheck;
+        let mut next_count = Instant::now() + recheck;
         let mut watch = TransferWatch { relaxed: false, base: self.platform.timings.patience };
-        let transfers = Transfers::new(self.marker.clone(), lent);
+        let transfers = Transfers::new(home.marker(), lent);
         let notify = self.notify;
         let tick = |b: &mut Backend<Box<dyn Transport>>| {
             watch.observe(b);
@@ -950,9 +915,24 @@ impl Loop<'_> {
                 next_meter = Instant::now() + FRAME;
                 notify(Update::Meters(source()));
             }
+            if Instant::now() >= next_count {
+                next_count = Instant::now() + recheck;
+                let now = census.product_ids();
+                if now != consoles {
+                    consoles = now;
+                    let env = BootEnv { lines: quirks::boot_lines(), ..env.clone() };
+                    let remedy = safety::advice(&env, protection, console.product_id, &consoles);
+                    if remedy != info.remedy {
+                        info.remedy = remedy;
+                        notify(Update::Connection(info.clone()));
+                    }
+                }
+            }
         };
-        let ended =
-            serve(&mut backend, self.rx, self.notify, self.ctx, &*self.platform.storage, transfers, tick);
+        let maker = self.platform.storage.clone();
+        let storage = |kind: VolumeKind, read_only: bool| maker(owner, kind, read_only);
+        let ctx = Context { home: home.clone(), jobs: self.jobs.clone() };
+        let ended = serve(&mut backend, self.rx, self.notify, &ctx, &storage, transfers, tick);
         let health = backend.health();
         if !matches!(ended, Ended::Lost(_)) {
             self.keep_listening(console);

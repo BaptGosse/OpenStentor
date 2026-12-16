@@ -1,6 +1,7 @@
 import { Theme, Ui, Status, ToastKind, Icon, Icons, Glyph, Button, ButtonKind, IconButton, Tip, Switch, Checkbox, Segmented, Tabs, Reading, NumberField, Slider, Knob, Fader, Meter, TextField, SearchField, Select, Palette, Label, Legend, Note, Heading, Rule, ScrollArea, PageHeader, Page, Section, Field, Fact, Well, ListRow, Lamp, Tag, Dialog, SideSheet, Toast, Banner, ProgressBar, EmptyState, CurveView, CurvePoint } from "../components.slint";
 import { ConnectionView } from "../shell/connection.slint";
 import { PadsPage } from "pads.slint";
+import { DesignScreens } from "design.slint";
 
 component Row inherits HorizontalLayout {
     spacing: Theme.s4;
@@ -33,6 +34,7 @@ export component GalleryPage inherits Rectangle {
         ScrollArea {
             spacing: Theme.s6;
             limit: Theme.content-width;
+            DesignScreens { }
             Section {
                 title: "Buttons";
                 ruled: false;
@@ -178,7 +180,7 @@ export component GalleryPage inherits Rectangle {
                 }
                 ProgressBar { value: 0.42; label: "Copying"; }
                 ProgressBar { indeterminate: true; label: "Waiting"; }
-                EmptyState { title: "No recording yet"; message: "Press the record button, or the one on the console."; Button { text: "Record"; } }
+                EmptyState { title: "No recording yet"; message: "Start a recording from here."; Button { text: "Record"; } }
                 Row {
                     Button { text: "Dialog"; clicked => { root.asking = true; } }
                     Button { text: "Side sheet"; clicked => { root.sheet = true; } }
@@ -197,7 +199,7 @@ export component GalleryPage inherits Rectangle {
                     }
                 }
             }
-            for status in [Status.searching, Status.connecting, Status.protection-needed, Status.no-access, Status.busy, Status.choice-needed, Status.unsupported, Status.failed]: VerticalLayout {
+            for status in [Status.searching, Status.connecting, Status.protection-needed, Status.no-access, Status.busy, Status.unsupported, Status.failed]: VerticalLayout {
                 spacing: Theme.s6;
                 Rule { }
                 ConnectionView {
@@ -206,11 +208,10 @@ export component GalleryPage inherits Rectangle {
                     reason: status == Status.failed ? "The console stopped answering." : "";
                     detail: status == Status.failed ? "Timed out while reading the state" : "";
                     steps: status == Status.no-access ? [
-                        { text: "Install the rule that gives your user access to the console.", command: "sudo cp 70-opencaster.rules /etc/udev/rules.d/" },
+                        { text: "Install the rule that gives your user access to the console.", command: "sudo cp 70-openstentor.rules /etc/udev/rules.d/" },
                         { text: "Apply it without restarting.", command: "sudo udevadm control --reload && sudo udevadm trigger" },
                     ] : status == Status.busy ? [{ text: "Close the official RØDE application.", command: "" }] : [];
                     temporary: [];
-                    choices: status == Status.choice-needed ? [{ name: "RØDECaster Pro II", detail: "usb 3-1, firmware 1.7.7" }, { name: "RØDECaster Duo", detail: "usb 3-2" }] : [];
                     retry-seconds: 4;
                     kernel-parameter: root.kernel-parameter;
                     kernel-command: root.kernel-command;

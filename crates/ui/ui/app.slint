@@ -1,5 +1,5 @@
 import { Theme, Ui, Pages, Connection, Selection, Banner, Button, ButtonKind, IconButton, Icons, ToastKind } from "components.slint";
-import { Status, Strip, Pad, ConnectionStep, ConsoleChoice, StorageQuestion } from "state.slint";
+import { Status, Strip, Pad, ConnectionStep, StorageQuestion, UnderTest, Consoles, ConsoleTab, ConsoleAlarm } from "state.slint";
 import { Navigation } from "shell/navigation.slint";
 import { Bridge } from "shell/bridge.slint";
 import { Toasts } from "shell/toasts.slint";
@@ -15,14 +15,15 @@ import { ComputerView, ComputerPage } from "pages/computer.slint";
 import { AboutPage } from "pages/about.slint";
 import { GalleryPage } from "pages/gallery.slint";
 
-export { Theme, Ui, Pages, Connection, ConnectionStep, ConsoleChoice, Status, Strip, Pad, ToastKind, Selection }
-export { ChannelsPage, PadsPage, MixesPage, SettingsPage, PrefsPage, RecordingsPage, StorageQuestion, ComputerPage }
+export { Theme, Ui, Pages, Connection, ConnectionStep, Status, Strip, Pad, ToastKind, Selection }
+export { ChannelsPage, PadsPage, MixesPage, SettingsPage, PrefsPage, RecordingsPage, StorageQuestion, UnderTest, ComputerPage }
+export { Consoles, ConsoleTab, ConsoleAlarm }
 export { ShowsPage, ShowRestore, ShowEntry, ShowKind, RestoreItem, RestoreCategory, RestoreRisk, RestoreSkipped, RestoreStage, RestoreStageState, ShowPictureStrip, ShowPicturePad }
 
 /// The window: navigation, banner, meter bridge, then the current page.
 export component AppWindow inherits Window {
-    title: "OpenCaster";
-    icon: @image-url("../../../assets/icons/io.github.baptgosse.OpenCaster.svg");
+    title: Consoles.title;
+    icon: @image-url("../../../assets/icons/io.github.baptgosse.OpenStentor.svg");
     preferred-width: 1280px;
     preferred-height: 800px;
     min-width: 900px;
@@ -75,6 +76,11 @@ export component AppWindow inherits Window {
         Ui.wide = root.roomy;
     }
 
+    /// Ends the edition of a field, as a click elsewhere does.
+    public function leave-field() {
+        keys.focus();
+    }
+
     /// Keys that work on every page: F1 to F9 mute the channels, F12 records and pauses.
     function shortcut(key: string) -> bool {
         let strip = key == Key.F1 ? 0 : key == Key.F2 ? 1 : key == Key.F3 ? 2 : key == Key.F4 ? 3 : key == Key.F5 ? 4 : key == Key.F6 ? 5 : key == Key.F7 ? 6 : key == Key.F8 ? 7 : key == Key.F9 ? 8 : -1;
@@ -91,7 +97,14 @@ export component AppWindow inherits Window {
 
     keys := FocusScope {
         focus-on-tab-navigation: false;
+        capture-key-pressed(event) => {
+            Consoles.watch-key(event);
+            reject
+        }
         key-pressed(event) => {
+            if Consoles.use-key(event) {
+                return accept;
+            }
             if event.text == Key.Escape && Ui.page == Pages.console && Selection.panel && !Ui.advanced {
                 Selection.panel = false;
                 return accept;
@@ -108,8 +121,15 @@ export component AppWindow inherits Window {
                 firmware: root.firmware;
             }
 
-            VerticalLayout {
+            Rectangle {
                 horizontal-stretch: 1;
+                background: Theme.desk;
+                Rectangle {
+                    visible: Ui.page != Pages.console;
+                    background: Theme.deck;
+                }
+
+                for stage in Consoles.stage: VerticalLayout {
                 if Ui.status == Status.demo && Ui.demo-notice && Ui.page == Pages.console: Banner {
                     text: @tr("This is a demo console. Try anything: no real hardware is touched.");
                     VerticalLayout {
@@ -125,22 +145,21 @@ export component AppWindow inherits Window {
                     }
                 }
                 if !Ui.live && (Ui.page != Pages.console || Ui.status == Status.resyncing) && Ui.page != Pages.about && Ui.page != Pages.gallery && Ui.page != Pages.computer: Banner {
-                    kind: Ui.status == Status.searching || Ui.status == Status.connecting || Ui.status == Status.resyncing || Ui.status == Status.choice-needed ? ToastKind.warning : ToastKind.error;
+                    kind: Ui.status == Status.searching || Ui.status == Status.connecting || Ui.status == Status.resyncing ? ToastKind.warning : ToastKind.error;
                     text: Ui.status == Status.resyncing ? (Connection.reason != "" ? Connection.reason + " " + @tr("Reading it again, the controls are paused.") : @tr("Reading the console again, the controls are paused."))
                         : Ui.status == Status.connecting ? @tr("Reading the console…")
                         : Ui.status == Status.searching ? @tr("No console connected. What you see may be out of date, and nothing can be changed.")
                         : Connection.title != "" ? Connection.title
-                        : Ui.status == Status.protection-needed ? @tr("The console is not protected against freezes, so OpenCaster has not connected.")
+                        : Ui.status == Status.protection-needed ? @tr("The console is not protected against freezes, so OpenStentor has not connected.")
                         : Ui.status == Status.unsupported ? @tr("This system cannot reach the console yet.")
-                        : Ui.status == Status.no-access ? @tr("OpenCaster is not allowed to open the console.")
+                        : Ui.status == Status.no-access ? @tr("OpenStentor is not allowed to open the console.")
                         : Ui.status == Status.busy ? @tr("Another program is using the console.")
-                        : Ui.status == Status.choice-needed ? @tr("Several consoles are connected.")
-                        : @tr("The console did not answer. OpenCaster keeps trying.");
+                        : @tr("The console did not answer. OpenStentor keeps trying.");
                     if Ui.status != Status.resyncing && Ui.status != Status.connecting: VerticalLayout {
                         alignment: center;
                         Button {
                             small: true;
-                            text: Ui.status == Status.choice-needed ? @tr("Choose") : @tr("What to do");
+                            text: @tr("What to do");
                             clicked => {
                                 Ui.page = Pages.console;
                             }
@@ -267,6 +286,7 @@ export component AppWindow inherits Window {
                     kernel-parameter: root.kernel-parameter;
                     kernel-command: root.kernel-command;
                 }
+            }
             }
         }
 

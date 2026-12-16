@@ -1,0 +1,192 @@
+import { Theme, Hardware, Ui, Icons, Icon, Glyph, SourceIcons, Touchable, Lamp, Legend, IconButton, Button, ButtonKind } from "../../components.slint";
+import { MixesPage } from "state.slint";
+
+export component Unreported inherits Legend {
+    text: @tr("The console does not report it.");
+}
+
+export component EmergencyLamp inherits Touchable {
+    in property <bool> active;
+    label: root.active ? @tr("Emergency mute is on") : @tr("Emergency mute is off");
+    tip: @tr("The emergency mute is switched on the console only. OpenStentor shows it.");
+    accessible-role: text;
+    height: Theme.control;
+    horizontal-stretch: 0;
+    HorizontalLayout {
+        padding-left: Theme.s2;
+        padding-right: Theme.s2;
+        Lamp {
+            lit: root.active;
+            lamp: Theme.red;
+            text: root.active ? @tr("Emergency mute on") : @tr("Emergency mute off");
+            lettering: root.active ? Theme.red-text : Theme.legend-soft;
+        }
+    }
+}
+
+/// The picture of each output of the console, by its number.
+export global OutputLook {
+    public pure function glyph(index: int) -> Glyph {
+        return index <= 3 ? Icons.headphones
+            : index == 4 ? Icons.speaker
+            : index == 5 ? Icons.record
+            : index == 6 ? Icons.bluetooth
+            : index == 7 ? Icons.computer
+            : index <= 9 ? Icons.usb
+            : SourceIcons.glyphs[7];
+    }
+}
+
+/// A printed bracket under a group of outputs, with its name in the gap.
+export component Bracket inherits Rectangle {
+    in property <string> text;
+    height: 22px;
+    property <float> gap-from: (root.width - words.width) / 2px - 8;
+    property <float> gap-to: (root.width + words.width) / 2px + 8;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: root.width / 1px;
+        viewbox-height: root.height / 1px;
+        stroke: Hardware.print;
+        stroke-width: 1.4px;
+        stroke-line-cap: round;
+        MoveTo {
+            x: 0;
+            y: 0;
+        }
+
+        LineTo {
+            x: 0;
+            y: 5;
+        }
+
+        ArcTo {
+            x: 6;
+            y: 11;
+            radius-x: 6;
+            radius-y: 6;
+            sweep: false;
+        }
+
+        LineTo {
+            x: root.gap-from;
+            y: 11;
+        }
+
+        MoveTo {
+            x: root.gap-to;
+            y: 11;
+        }
+
+        LineTo {
+            x: root.width / 1px - 6;
+            y: 11;
+        }
+
+        ArcTo {
+            x: root.width / 1px;
+            y: 5;
+            radius-x: 6;
+            radius-y: 6;
+            sweep: false;
+        }
+
+        LineTo {
+            x: root.width / 1px;
+            y: 0;
+        }
+    }
+
+    words := Text {
+        x: (parent.width - self.width) / 2;
+        y: 0px;
+        width: self.preferred-width;
+        height: 22px;
+        text: root.text;
+        color: Hardware.print;
+        font-size: Theme.text-small;
+        vertical-alignment: center;
+    }
+}
+
+/// Strips side by side that share the width, or keep a width of their own and scroll sideways
+/// when there are too many. Children are the strips, each with a `horizontal-stretch` of 1.
+export component StripScroller inherits Rectangle {
+    in property <int> count;
+    /// The narrowest a strip may be before the row scrolls.
+    in property <length> minimum: 115px;
+    out property <length> cell: max(root.minimum, flick.width / max(1, root.count));
+    out property <bool> overflowing: root.cell * root.count > flick.width + 1px;
+    public function nudge(direction: int) {
+        let reach = max(0px, root.cell * root.count - flick.width);
+        flick.content-x = -max(0px, min(reach, -flick.content-x + direction * root.cell * 3));
+    }
+    min-height: 240px;
+    vertical-stretch: 1;
+    clip: true;
+    flick := Flickable {
+        width: 100%;
+        height: 100%;
+        content-width: max(self.width, root.cell * root.count);
+        content-height: self.height;
+        HorizontalLayout {
+            x: 0px;
+            width: max(flick.width, root.cell * root.count);
+            height: flick.height;
+            @children
+        }
+    }
+
+    Rectangle {
+        x: parent.width - 1.6px;
+        width: 1.6px;
+        background: Hardware.print;
+    }
+}
+
+/// Scrolls a `StripScroller` that does not fit, and says so.
+export component ScrollKeys inherits Rectangle {
+    in property <bool> shown;
+    callback nudged(int);
+    width: Theme.control-small * 2 + Theme.s1;
+    height: Theme.control-small;
+    HorizontalLayout {
+        spacing: Theme.s1;
+        IconButton {
+            visible: root.shown;
+            icon: Icons.left;
+            kind: ButtonKind.normal;
+            small: true;
+            label: @tr("Show the strips on the left");
+            clicked => {
+                root.nudged(-1);
+            }
+        }
+        IconButton {
+            visible: root.shown;
+            icon: Icons.right;
+            kind: ButtonKind.normal;
+            small: true;
+            label: @tr("Show the strips on the right");
+            clicked => {
+                root.nudged(1);
+            }
+        }
+    }
+}
+
+/// Shows the sources that are not on a fader, or hides them again.
+export component AllSources inherits Button {
+    kind: ButtonKind.quiet;
+    small: true;
+    text: MixesPage.show-all-sources ? @tr("Only the faders") : @tr("Show all sources");
+    label: @tr("Show the sources that are not on a fader");
+    accessible-checkable: true;
+    accessible-checked: MixesPage.show-all-sources;
+    tip: @tr("Show the sources that are not on a fader");
+    clicked => {
+        MixesPage.show-all-sources = !MixesPage.show-all-sources;
+        MixesPage.refresh();
+    }
+}

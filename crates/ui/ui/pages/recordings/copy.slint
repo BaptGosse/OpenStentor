@@ -1,0 +1,185 @@
+import { Hardware, Theme, Ui, Button, ButtonKind, Icon, Icons, ScrollArea } from "../../components.slint";
+import { RecordingsPage, CopyRow } from "state.slint";
+import { CopyRing } from "dial.slint";
+import { RoomBar, Notice } from "parts.slint";
+
+/// One recording of the copy: its name and length, its bar, and what happened to it.
+component CopyLine inherits VerticalLayout {
+    in property <CopyRow> entry;
+    property <bool> good: root.entry.state == 3 || root.entry.state == 4;
+    property <bool> bad: root.entry.state == 5;
+    spacing: 6px;
+    accessible-role: list-item;
+    accessible-label: root.entry.name;
+    accessible-description: root.entry.note;
+    HorizontalLayout {
+        spacing: Theme.s4;
+        Text {
+            text: root.entry.name;
+            color: Theme.legend;
+            font-size: Ui.compact ? Theme.text-strong : 20px;
+            font-weight: Theme.heavy;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+
+        Text {
+            text: root.entry.duration;
+            color: Theme.legend;
+            font-size: Theme.text-strong;
+            horizontal-alignment: right;
+            horizontal-stretch: 0;
+        }
+    }
+
+    RoomBar {
+        value: root.good ? 1 : root.entry.progress;
+        tint: root.good ? Theme.green : root.bad ? Theme.red : Hardware.print;
+        label: @tr("Copy of {}", root.entry.name);
+    }
+
+    HorizontalLayout {
+        spacing: Theme.s2;
+        if root.good || root.bad: VerticalLayout {
+            alignment: center;
+            Icon {
+                glyph: root.good ? Icons.check : Icons.warning;
+                size: 18px;
+                weight: 2.6;
+                tint: root.good ? Theme.green : Theme.red;
+            }
+        }
+        Text {
+            text: root.entry.note;
+            color: root.bad ? Theme.red-text : Theme.legend-soft;
+            font-size: Theme.text-body;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+    }
+}
+
+/// While a copy runs, and after it: the record key becomes the progress of the copy.
+export component CopySide inherits HorizontalLayout {
+    spacing: Ui.compact ? 52px : 76px;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: Theme.s4;
+        Rectangle {
+            vertical-stretch: 1;
+            min-height: 160px;
+            CopyRing {
+                u: max(0.25px, min(Ui.compact ? 0.655px : 0.93px, min(parent.width, parent.height) / 520));
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                value: RecordingsPage.copy-busy ? RecordingsPage.copy-progress : 1;
+                label: @tr("Copy progress");
+                lit: !RecordingsPage.copy-finished ? Hardware.print : RecordingsPage.copy-outcome == 1 ? Theme.green : RecordingsPage.copy-outcome == 2 ? Theme.orange : Theme.red;
+                lit-count: RecordingsPage.copy-finished && RecordingsPage.copy-outcome == 1 ? 60 : floor(RecordingsPage.copy-progress * 60 + 0.5);
+                big: RecordingsPage.copy-busy ? round(RecordingsPage.copy-progress * 100) + " %" : RecordingsPage.copy-outcome == 1 ? @tr("Done") : RecordingsPage.copy-outcome == 2 ? @tr("Stopped") : @tr("Failed");
+                sub: RecordingsPage.copy-busy ? RecordingsPage.copy-left : "";
+                glyph: RecordingsPage.copy-finished && RecordingsPage.copy-outcome == 1 ? Icons.check : RecordingsPage.copy-finished ? Icons.warning : Icons.none;
+            }
+        }
+
+        HorizontalLayout {
+            alignment: center;
+            spacing: Theme.s4;
+            if RecordingsPage.copy-busy: Button {
+                width: 170px;
+                text: @tr("Cancel");
+                label: @tr("Cancel the copy");
+                tip: @tr("What was copied stays; copying again continues where it stopped");
+                clicked => {
+                    RecordingsPage.cancel-copy();
+                }
+            }
+            if RecordingsPage.copy-finished: Button {
+                width: 170px;
+                text: @tr("Open folder");
+                icon: Icons.folder;
+                clicked => {
+                    RecordingsPage.open-folder();
+                }
+            }
+            if RecordingsPage.copy-finished: Button {
+                width: 170px;
+                text: @tr("Done");
+                kind: ButtonKind.main;
+                clicked => {
+                    RecordingsPage.close-copy();
+                }
+            }
+        }
+
+        Text {
+            text: RecordingsPage.copy-busy ? @tr("What was copied stays. Copying again continues where it stopped.") : RecordingsPage.copy-summary;
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+            accessible-role: text;
+        }
+    }
+
+    VerticalLayout {
+        width: Ui.compact ? 392px : 436px;
+        spacing: Theme.s4;
+        HorizontalLayout {
+            spacing: Theme.s4;
+            Text {
+                text: @tr("To this computer");
+                color: Theme.legend;
+                font-size: Ui.compact ? Theme.text-section-compact : Theme.text-section;
+                font-weight: Theme.heavy;
+                vertical-alignment: center;
+                horizontal-stretch: 0;
+            }
+
+            Text {
+                text: RecordingsPage.copy-speed;
+                color: Theme.legend-soft;
+                font-size: Theme.text-body;
+                vertical-alignment: center;
+                horizontal-alignment: right;
+                horizontal-stretch: 1;
+            }
+        }
+
+        ScrollArea {
+            space-right: 14px;
+            space-below: 0px;
+            spacing: Theme.s6;
+            for file in RecordingsPage.copy-rows: CopyLine {
+                entry: file;
+            }
+        }
+
+        VerticalLayout {
+            spacing: 4px;
+            Text {
+                text: @tr("Folder");
+                color: Theme.legend-soft;
+                font-size: Theme.text-small;
+            }
+
+            Text {
+                text: RecordingsPage.folder;
+                color: Theme.legend;
+                font-size: Theme.text-value;
+                font-weight: Theme.bold;
+                overflow: elide;
+            }
+
+            Rectangle {
+                height: 1.5px;
+                background: Theme.edge;
+            }
+        }
+
+        for warning in RecordingsPage.warnings: Notice {
+            kind: warning.kind;
+            text: warning.text;
+        }
+    }
+}

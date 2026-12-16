@@ -12,10 +12,10 @@ Tasks this page serves, with the number of actions from the Mixes page:
 
 | Id | Kind | Check | Expected | Result |
 |----|------|-------|----------|--------|
-| E10-01 | unit | `cargo test -p opencaster-device signal` | the check names the first cause for each case: emergency mute, channel muted, fader down, cut, off, mix-minus, own level, output muted, auto-mute, headphones off, listening elsewhere | to run |
-| E10-02 | unit | `cargo test -p opencaster-device mixes` | output names, modes, own level only in custom mode through the unlink sequence, turning a source off, copy, reset, undo memo | to run |
-| E10-03 | unit | `cargo test -p opencaster-device guard` | the risks of a fixed speaker level and of a USB mode change are described | to run |
-| E10-04 | unit | `cargo test -p opencaster --test mixes_page` | the page reads outputs and sources, writes only through the engine, asks before risky settings, holds the cell consent for own levels | to run |
+| E10-01 | unit | `cargo test -p openstentor-device signal` | the check names the first cause for each case: emergency mute, channel muted, fader down, cut, off, mix-minus, own level, output muted, auto-mute, headphones off, listening elsewhere | to run |
+| E10-02 | unit | `cargo test -p openstentor-device mixes` | output names, modes, own level only in custom mode through the unlink sequence, turning a source off, copy, reset, undo memo | to run |
+| E10-03 | unit | `cargo test -p openstentor-device guard` | the risks of a fixed speaker level and of a USB mode change are described | to run |
+| E10-04 | unit | `cargo test -p openstentor --test mixes_page` | the page reads outputs and sources, writes only through the engine, asks before risky settings, holds the cell consent for own levels | to run |
 | E10-10 | e2e | `--demo --page mixes --size 1280x800 --screenshot` | outputs listed with what each hears, the selected one with its question and its sources in fader order | to run |
 | E10-11 | e2e | same with `--advanced`, tab Matrix | 13 columns readable, own level outlined, off and cut written out, row and column highlighted | to run |
 | E10-12 | e2e | same at 900x600 | no sideways scroll, nothing cut off | to run |
@@ -25,6 +25,13 @@ Tasks this page serves, with the number of actions from the Mixes page:
 | E10-16 | e2e | Matrix: copy a column to another, reset it, then Undo | the column follows, then comes back as it was | to run |
 | E10-17 | e2e | Settings: change the USB mode | a dialog says the console disconnects, nothing is written before "Change USB mode" | to run |
 | E10-18 | e2e | Settings: fixed level on the speakers | a dialog says the speakers can open; Cancel writes nothing | to run |
+| E10-19 | e2e | `--demo --page mixes --size 1280x800 --screenshot` | the outputs are a row of people and places (four headphone knobs under a "Headphones" bracket, the places, three callers under "Callers"), the chosen one ringed; the question is the title, the tabs sit on its line; one strip per source between printed lines, fader, reading and mute key | to run |
+| E10-20 | e2e | Outputs tab on an output that plays the main mix: drag a cap | every cap is outlined before; after the drag a toast says the output has its own choice and Undo brings it back, the dragged cap is white with a coloured gap to the fader mark, the arrow gives it back | to run |
+| E10-21 | e2e | "Show all sources" on the demo console, 900x600 then 1280x800 | more than nine strips keep a width of their own and scroll sideways with the two arrow keys; at nine or fewer they share the width | to run |
+| E10-22 | e2e | `--demo` with a Duo, Mixes page | only the outputs the console has, brackets cover them, nothing overlaps | to run |
+| E10-23 | e2e | Sources tab, pick a source key, then a silent output | one strip per output; "Why?" replaces the reading of a silent one and opens the Check | to run |
+| E10-24 | e2e | interface scale 125 % at 1280x800 | the compact layout is used, names are not cut, keys stay above 36 px | to run |
+| E10-25 | e2e | Keyboard only: Tab to a cap, arrows, Tab to the mute key, Space | the level moves by steps, the mute key turns the source off here and back, every control has a name | to run |
 | E10-30 | hardware | set an output to "Everything except itself" on USB 1 chat, speak in the chat | the caller no longer hears their own voice (**care**: audible change) | to run |
 | E10-31 | hardware | make Headphones 4 a custom mix, turn Game off then on | Game disappears from those headphones only, and comes back | to run |
 | E10-32 | hardware | drag a level in a custom mix of the speakers (**care**: sound changes; keep the knob low) | the level follows, the fader of the channel is untouched | to run |
@@ -32,3 +39,6 @@ Tasks this page serves, with the number of actions from the Mixes page:
 | E10-34 | hardware | change the USB multitrack mode (**care**: the console disconnects for a moment) | the dialog warns, the console comes back and the application reconnects | to run |
 | E10-35 | hardware | switch the emergency mute on the console | the page shows it at once and the check says nothing is heard | to run |
 | E10-36 | hardware | CallMe 2 and 3 as outputs | confirm their order, then remove "to be confirmed" | to run |
+| E10-37 | unit | `cargo test -p openstentor im7_` | a level is written only once the console has taken the source off its fader, with the fader position of that moment, and the output changes to its own mix last; a console that does not answer gets no level and keeps its mode, and the user is told | to run |
+| E10-38 | unit | `cargo test -p openstentor --test mixes_page im8_` | an undo whose output was changed since is dropped with a message; a mix nobody touched goes back | to run |
+| E10-39 | hardware | **Care, headphones first, never on the stream.** Quiet music on fader 5. On headphones 2, which plays the main mix, drag the level of that source down | no cut and no jump on headphones 1 nor on headphones 2 before the level moves; the other sources of headphones 2 keep their level; "Undo" brings the main mix back | to run |

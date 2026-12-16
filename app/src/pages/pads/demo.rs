@@ -1,5 +1,5 @@
 //! States of the page that a screenshot cannot reach on its own, chosen with the environment
-//! variable `OPENCASTER_PADS_STATE` (words separated by commas) in demo mode.
+//! variable `OPENSTENTOR_PADS_STATE` (words separated by commas) in demo mode.
 
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -9,7 +9,7 @@ use slint::{ComponentHandle, ModelRc, VecModel};
 
 use super::session;
 use crate::pages::pads::Sender;
-use crate::{AppWindow, BoardStep, ImportRow, PadConfirm, PadsPage, SessionItem, UnusedRow};
+use crate::{AppWindow, BoardStep, ImportRow, PadConfirm, PadsPage, SessionItem, UnderTest, UnusedRow};
 
 fn model<T: Clone + 'static>(rows: Vec<T>) -> ModelRc<T> {
     ModelRc::from(Rc::new(VecModel::from(rows)))
@@ -28,13 +28,20 @@ fn item(name: &str, target: &str, state: i32, progress: f32, message: &str, reme
 
 /// Applies the states named in the variable, if it is set.
 pub fn apply(ui: &AppWindow, send: &Sender) {
-    let Ok(states) = std::env::var("OPENCASTER_PADS_STATE") else { return };
+    let Ok(states) = std::env::var("OPENSTENTOR_PADS_STATE") else { return };
     let page = ui.global::<PadsPage>();
+    let weak = ui.as_weak();
+    slint::Timer::single_shot(Duration::from_millis(300), move || {
+        if let Some(ui) = weak.upgrade() {
+            ui.global::<UnderTest>().set_board_import(true);
+            ui.global::<UnderTest>().set_unused_files(true);
+        }
+    });
     for state in states.split(',').map(str::trim) {
         match state {
             "library" => page.set_library_open(true),
             "tray" => {
-                let dir = std::env::var("OPENCASTER_PADS_SOUNDS").unwrap_or_default();
+                let dir = std::env::var("OPENSTENTOR_PADS_SOUNDS").unwrap_or_default();
                 let files: Vec<PathBuf> =
                     (1..=8).map(|i| PathBuf::from(&dir).join(format!("send{i}.wav"))).collect();
                 session::add_waiting(ui, files);
@@ -42,7 +49,7 @@ pub fn apply(ui: &AppWindow, send: &Sender) {
             "send" => {
                 let (weak, send) = (ui.as_weak(), send.clone());
                 slint::Timer::single_shot(Duration::from_millis(500), move || {
-                    let dir = std::env::var("OPENCASTER_PADS_SOUNDS").unwrap_or_default();
+                    let dir = std::env::var("OPENSTENTOR_PADS_SOUNDS").unwrap_or_default();
                     let sends = (0..3)
                         .map(|i| (16 + i, PathBuf::from(&dir).join(format!("send{}.wav", i + 1))))
                         .collect();
@@ -88,7 +95,7 @@ pub fn apply(ui: &AppWindow, send: &Sender) {
             }
             "import" => {
                 page.set_board_step(BoardStep::Importing);
-                page.set_import_name("show-night.ocboard".into());
+                page.set_import_name("show-night.osboard".into());
                 page.set_import_bank_board(true);
                 page.set_import_bank(2);
                 page.set_import_ready(true);

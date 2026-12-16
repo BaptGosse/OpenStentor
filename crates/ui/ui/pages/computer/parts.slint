@@ -44,6 +44,7 @@ export component LineSlider inherits Control {
     }
 
     Rectangle {
+        x: 0px;
         y: (parent.height - self.height) / 2;
         width: 5px + (parent.width - 10px) * root.fraction;
         height: 4px;
@@ -164,9 +165,13 @@ export component SourcePicker inherits Touchable {
         popup.show();
     }
     property <int> cursor;
-    clicked => {
+    /// Opens the list, for a key of the page that stands for this control.
+    public function show() {
         root.cursor = max(0, root.current);
         popup.show();
+    }
+    clicked => {
+        root.show();
     }
     HorizontalLayout {
         padding-left: 12px;
@@ -241,12 +246,12 @@ export component SourcePicker inherits Touchable {
                     width: parent.width - 8px;
                     height: 44px;
                     border-radius: Theme.radius-inner;
-                    background: i == root.current ? Theme.white-key : row.has-hover || i == root.cursor ? Theme.key : transparent;
+                    background: i == root.current ? Theme.white-key : hit.has-hover || i == root.cursor ? Theme.key : transparent;
                     accessible-role: list-item;
                     accessible-label: name;
                     accessible-description: i < root.details.length ? root.details[i] : "";
                     accessible-item-selected: i == root.current;
-                    row := TouchArea {
+                    hit := TouchArea {
                         clicked => {
                             root.selected(i);
                             popup.close();

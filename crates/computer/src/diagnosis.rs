@@ -10,6 +10,8 @@ use crate::tools::ToolReport;
 /// A USB device seen in sysfs; the serial number is deliberately not read.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct UsbDevice {
+    /// Where it is plugged in, as the system names it: `8-1.1`.
+    pub name: String,
     pub vendor_id: u16,
     pub product_id: u16,
     pub product: Option<String>,
@@ -32,7 +34,8 @@ pub fn scan_usb(root: &Path) -> std::io::Result<Vec<UsbDevice>> {
         else {
             continue;
         };
-        devices.push(UsbDevice { vendor_id, product_id, product: read("product") });
+        let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        devices.push(UsbDevice { name, vendor_id, product_id, product: read("product") });
     }
     devices.sort_by_key(|d| (d.vendor_id, d.product_id));
     Ok(devices)
@@ -119,7 +122,7 @@ impl Finding {
                     .to_owned()
             }
             Finding::WrongProfile { routing_index: Some(_), .. } => {
-                "Switch the card to the \"HiFi\" profile; OpenCaster can do it for you.".to_owned()
+                "Switch the card to the \"HiFi\" profile; OpenStentor can do it for you.".to_owned()
             }
             Finding::WrongProfile { routing_index: None, .. } => {
                 "The card offers no \"HiFi\" profile: the ALSA UCM configuration for the console is missing; update alsa-ucm-conf."
@@ -237,7 +240,12 @@ mod tests {
     }
 
     fn usb(product_id: u16) -> Vec<UsbDevice> {
-        vec![UsbDevice { vendor_id: VENDOR_ID, product_id, product: Some("RODECaster Pro II".into()) }]
+        vec![UsbDevice {
+            name: "8-1.1".into(),
+            vendor_id: VENDOR_ID,
+            product_id,
+            product: Some("RODECaster Pro II".into()),
+        }]
     }
 
     #[test]

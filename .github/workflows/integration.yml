@@ -4,7 +4,7 @@ name: Integration
 # No test runs here: they belong to the campaign (tests.yml).
 on:
   push:
-    branches: [integration, freeze-guard]
+    branches: [integration, design]
 
 permissions:
   contents: read
@@ -45,26 +45,52 @@ jobs:
       - name: Check the engine, tests included, without running them
         run: |
           set -o pipefail
-          cargo check -p opencaster-protocol -p opencaster-device -p opencaster-computer --all-targets --keep-going --message-format short 2>&1 | tee check-engine.txt
+          cargo check -p openstentor-protocol -p openstentor-device -p openstentor-computer --all-targets --keep-going --message-format short 2>&1 | tee check-engine.txt
       - name: Check the application and the interface
         if: ${{ !cancelled() }}
         run: |
           set -o pipefail
-          /usr/bin/time -v cargo check -j 1 -p opencaster --keep-going --message-format short 2>&1 | tee check-app.txt
+          /usr/bin/time -v cargo check -j 1 -p openstentor --keep-going --message-format short 2>&1 | tee check-app.txt
       - name: Check the interface tests, without running them
         if: ${{ !cancelled() }}
         run: |
           set -o pipefail
           cargo check -j 1 --workspace --all-targets --keep-going --message-format short 2>&1 | tee check-tests.txt
       - name: Build the application
-        if: ${{ github.ref_name != 'freeze-guard' }}
-        run: /usr/bin/time -v cargo build -j 1 --profile fast -p opencaster 2>&1 | tail -30
+        if: ${{ !cancelled() && contains(github.event.head_commit.message, '[build]') }}
+        run: /usr/bin/time -v cargo build -j 1 --profile fast -p openstentor -p openstentor-device 2>&1 | tail -30
+      - name: Take pictures in demo mode
+        if: ${{ !cancelled() }}
+        run: |
+          sudo apt-get install -y libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 xvfb xauth
+          mkdir -p pictures xdg/config xdg/data xdg/cache
+          export XDG_CONFIG_HOME="$PWD/xdg/config" XDG_DATA_HOME="$PWD/xdg/data" XDG_CACHE_HOME="$PWD/xdg/cache"
+          shot() {
+            name="$1"; shift
+            xvfb-run -a -s "-screen 0 1920x2000x24" timeout 120 target/fast/openstentor --demo "$@" --screenshot "pictures/$name.png" || echo "no picture: $name"
+          }
+          shot gallery-1280 --page=gallery --size=1280x1700
+          shot gallery-900 --page=gallery --size=900x1750
+          shot console-1280 --page=console --size=1280x800
+          shot console-900 --page=console --size=900x600
+          shot channels-1280 --page=channels --size=1280x800
+          shot channels-900 --page=channels --size=900x600
+          shot channels-adv-1280 --page=channels --size=1280x800 --advanced
+          shot pads-1280 --page=pads --size=1280x800
+          shot pads-900 --page=pads --size=900x600
+          shot alone-1280 --size=1280x800
+          shot two-1280 --demo=duo --size=1280x800
+          shot two-900 --demo=duo --size=900x600
+          shot two-duo-shown --demo=duo --console=duo --page=channels --size=1280x800
+          ls -la pictures
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: opencaster-linux
+          name: openstentor-linux
           path: |
             check-*.txt
             Cargo.lock
-            target/fast/opencaster
+            target/fast/openstentor
+            target/fast/openstentor-guard
+            pictures
           retention-days: 7

@@ -7,7 +7,7 @@
 
 use std::collections::BTreeSet;
 
-use opencaster_protocol::{Change, Node, Value, apply};
+use openstentor_protocol::{Change, Node, Value, apply};
 
 pub mod ops;
 pub mod options;

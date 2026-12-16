@@ -2,10 +2,10 @@
 
 use std::collections::HashMap;
 
-use opencaster_device::controls;
-use opencaster_device::inputs::Source;
-use opencaster_device::layout::Layout;
-use opencaster_protocol::{Node, Value};
+use openstentor_device::controls;
+use openstentor_device::inputs::Source;
+use openstentor_device::layout::Layout;
+use openstentor_protocol::{Node, Value};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct StripState {
@@ -20,8 +20,11 @@ pub struct StripState {
     pub level: f32,
     /// Position of the hardware fader, from 0 to 1, for physical faders.
     pub anchor: Option<f32>,
-    /// The level heard is kept away from the fader by software.
+    /// The level heard is not the one of the fader.
     pub detached: bool,
+    /// OpenStentor unlinked it from its fader and can give it back: see
+    /// [`Backend::state`](crate::backend::Backend::state).
+    pub can_hand_back: bool,
     pub muted: bool,
     pub listening: bool,
     pub is_virtual: bool,
@@ -56,13 +59,13 @@ pub struct ConsoleState {
 
 /// The pads of the selected bank: eight on a Pro II, six on a Duo.
 pub fn pads(tree: &Node) -> (usize, Vec<PadState>) {
-    let bank = opencaster_device::pads::selected_bank(tree).unwrap_or(0);
+    let bank = openstentor_device::pads::selected_bank(tree).unwrap_or(0);
     (bank, pads_of_bank(tree, bank))
 }
 
 /// The eight pads of one bank, counted from 0.
 pub fn pads_of_bank(tree: &Node, bank: usize) -> Vec<PadState> {
-    use opencaster_device::pads::{self, PadColour, PadType};
+    use openstentor_device::pads::{self, PadColour, PadType};
     let banks = pads::banks(tree);
     let slots = banks.into_iter().find(|b| b.index == bank).map(|b| b.slots);
     let per_bank = pads::Grid::of(tree).per_bank();
@@ -89,8 +92,8 @@ pub fn pads_of_bank(tree: &Node, bank: usize) -> Vec<PadState> {
 }
 
 /// Whether the pad plays only while its key is down. `padEffectTriggerMode` 0 is momentary.
-fn is_hold(pad: &opencaster_device::pads::Pad) -> bool {
-    use opencaster_device::pads::{PadType, PlayMode};
+fn is_hold(pad: &openstentor_device::pads::Pad) -> bool {
+    use openstentor_device::pads::{PadType, PlayMode};
     match pad.kind {
         PadType::Sound => pad.play_mode == PlayMode::Hold,
         PadType::Effect => pad.effect_trigger_mode == 0,
@@ -135,8 +138,9 @@ pub fn strips(tree: &Node) -> Vec<StripState> {
                 label: if strip.is_virtual { format!("V{}", i - physical + 1) } else { (i + 1).to_string() },
                 name: source.map(|s| s.name_on(&layout)).unwrap_or_default(),
                 mic: source.is_some_and(Source::is_microphone_input),
-                detached: strip.detached(tree)
-                    || mix.is_some_and(|(level, anchor)| !strip.is_virtual && (level - anchor).abs() > 0.02),
+                detached: mix
+                    .is_some_and(|(level, anchor)| !strip.is_virtual && (level - anchor).abs() > 0.02),
+                can_hand_back: false,
                 colour: strip.source.and_then(|s| colours.get(&s).copied().flatten()),
                 level: mix.map_or(fader_level, |(level, _)| level).clamp(0.0, 1.0),
                 anchor: mix.filter(|_| !strip.is_virtual).map(|(_, anchor)| anchor.clamp(0.0, 1.0)),
@@ -165,7 +169,7 @@ pub fn show_name(tree: &Node) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use opencaster_device::SimulatedConsole;
+    use openstentor_device::SimulatedConsole;
 
     #[test]
     fn colours() {

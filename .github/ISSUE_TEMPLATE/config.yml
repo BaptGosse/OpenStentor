@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ask a question
+    url: https://github.com/BaptGosse/OpenStentor/discussions
+    about: Help with an install, a setup or a doubt. Search the discussions first.
+  - name: Report a security problem
+    url: https://github.com/BaptGosse/OpenStentor/security/advisories/new
+    about: Private report, never a public issue. See SECURITY.md.
+  - name: Guides and installation help
+    url: https://openstentor.baptgosse.eu
+    about: Linux, pads, recordings and the freeze, in short pages.

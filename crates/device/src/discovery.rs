@@ -16,6 +16,7 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use crate::codes::Certainty;
+use crate::place::Place;
 use crate::safety::Protection;
 use crate::transport::{OpenError, Transport};
 
@@ -73,6 +74,11 @@ pub enum UsbMode {
 }
 
 impl UsbMode {
+    /// False for the second port, which takes no command, and for the mode of a firmware update.
+    pub fn is_usual(self) -> bool {
+        !matches!(self, UsbMode::SecondPort | UsbMode::LegacyToComputer)
+    }
+
     pub fn label(self) -> &'static str {
         match self {
             UsbMode::Multitrack => "multitrack",
@@ -90,7 +96,7 @@ impl UsbMode {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Support {
     Supported,
-    /// The HID interface matches but the model or mode was never tried with OpenCaster.
+    /// The HID interface matches but the model or mode was never tried with OpenStentor.
     CompatibleUntested,
 }
 
@@ -186,8 +192,7 @@ pub fn protection_ids(product_id: u16) -> Vec<u16> {
         USB_IDS.iter().find(|k| k.model == known.model && k.mode == *mode).map(|k| k.product_id)
     });
     let mut ids: Vec<u16> = normal.filter(|id| *id != product_id).collect();
-    let last = matches!(known.mode, UsbMode::SecondPort | UsbMode::LegacyToComputer);
-    ids.insert(if last { ids.len() } else { 0 }, product_id);
+    ids.insert(if known.mode.is_usual() { 0 } else { ids.len() }, product_id);
     ids
 }
 
@@ -331,6 +336,9 @@ pub struct Console {
     pub firmware: Option<String>,
     /// Platform handle used to open the console (`/dev/hidrawN` on Linux).
     pub node: PathBuf,
+    /// Where it is plugged in, when the system tells: what proves that a disk or a sound card is
+    /// this console's.
+    pub place: Option<Place>,
     key: ConsoleKey,
 }
 
@@ -351,8 +359,14 @@ impl Console {
             port: c.port.to_string(),
             firmware: c.bcd_device.and_then(firmware_from_bcd),
             node: c.node.to_path_buf(),
+            place: None,
             key,
         })
+    }
+
+    pub fn with_place(mut self, place: Option<Place>) -> Console {
+        self.place = place;
+        self
     }
 
     /// A console that exists only in a simulation, with the same identity rules as a real one.
@@ -369,7 +383,7 @@ impl Console {
             node: &node,
             interface: Interface::UsagePage(VENDOR_PAGE),
         };
-        Console::from_candidate(&candidate).unwrap_or_else(|| Console {
+        let found = Console::from_candidate(&candidate).unwrap_or_else(|| Console {
             model: Model::Other,
             mode: UsbMode::Unknown,
             support: Support::CompatibleUntested,
@@ -377,13 +391,20 @@ impl Console {
             product: String::new(),
             port: port.to_string(),
             firmware: None,
-            node,
+            node: node.clone(),
+            place: None,
             key: ConsoleKey::derive(&["serial", serial]),
-        })
+        });
+        found.with_place(Some(Place::new(port)))
     }
 
     pub fn key(&self) -> ConsoleKey {
         self.key
+    }
+
+    /// True when `serial` is the serial number this console is known by.
+    pub fn has_serial(&self, serial: &str) -> bool {
+        self.key == ConsoleKey::derive(&["serial", serial])
     }
 
     /// The table entry of this console's product id, when it is known.
@@ -418,30 +439,19 @@ impl Console {
     }
 }
 
+/// Makes the identities of `found` unique: consoles that give the same serial number are told
+/// apart by their port as well.
+pub fn distinguish(found: &mut [Console]) {
+    let keys: Vec<ConsoleKey> = found.iter().map(|c| c.key).collect();
+    for console in found.iter_mut() {
+        if keys.iter().filter(|k| **k == console.key).count() > 1 {
+            console.key = ConsoleKey::derive(&["twin", &console.key.to_hex(), &console.port]);
+        }
+    }
+}
+
 fn sanitise(text: &str) -> String {
     text.chars().filter(|c| !c.is_control()).take(48).collect::<String>().trim().to_string()
-}
-
-/// What the worker does with the consoles it found.
-#[derive(Debug, PartialEq, Eq)]
-pub enum Choice<'a> {
-    Nobody,
-    Use(&'a Console),
-    /// Several consoles and none is remembered: the user must pick one.
-    Ask(Vec<&'a Console>),
-}
-
-/// A single console is used. With several, the remembered one is used when present, otherwise
-/// the user is asked: writing to the wrong console would be worse than waiting.
-pub fn choose(found: &[Console], remembered: Option<ConsoleKey>) -> Choice<'_> {
-    match found {
-        [] => Choice::Nobody,
-        [one] => Choice::Use(one),
-        many => match remembered.and_then(|k| many.iter().find(|c| c.key == k)) {
-            Some(c) => Choice::Use(c),
-            None => Choice::Ask(many.iter().collect()),
-        },
-    }
 }
 
 /// A change in the set of connected consoles.
@@ -570,18 +580,7 @@ impl Drop for PollThread {
 
 /// The bus of the running system.
 pub fn system_bus() -> Arc<dyn Bus> {
-    #[cfg(target_os = "linux")]
-    {
-        Arc::new(crate::transport::hidraw::LinuxBus::system())
-    }
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
-    {
-        Arc::new(crate::transport::hid::HidapiBus)
-    }
-    #[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
-    {
-        Arc::new(NoBus)
-    }
+    crate::platform::bus()
 }
 
 /// Bus of a system without an implementation.
@@ -730,6 +729,9 @@ mod tests {
         assert_eq!(protection_ids(0x004f), [0x0050, 0x0093, 0x0079, 0x0095, 0x004f], "update mode last");
         assert_eq!(protection_ids(0x0abc), [0x0abc]);
         assert_eq!(console(0x0093, "D", "1-1").protection_ids(), protection_ids(0x0093));
+        assert!(
+            console(0x0093, "D", "1-1").has_serial("D") && !console(0x0093, "D", "1-1").has_serial("1-1")
+        );
     }
 
     #[test]
@@ -791,19 +793,6 @@ mod tests {
         assert_eq!(firmware_from_bcd(0x0177).as_deref(), Some("1.7.7"));
         assert_eq!(firmware_from_bcd(0x1203).as_deref(), Some("12.0.3"));
         assert_eq!(firmware_from_bcd(0x01a7), None);
-    }
-
-    #[test]
-    fn one_console_is_used_and_several_need_a_choice() {
-        let a = console(0x0094, "A", "1-1");
-        let b = console(0x0094, "B", "1-2");
-        assert_eq!(choose(&[], None), Choice::Nobody);
-        assert_eq!(choose(std::slice::from_ref(&a), Some(b.key())), Choice::Use(&a));
-        let both = [a.clone(), b.clone()];
-        assert_eq!(choose(&both, None), Choice::Ask(vec![&both[0], &both[1]]));
-        assert_eq!(choose(&both, Some(b.key())), Choice::Use(&both[1]));
-        let stranger = console(0x0094, "C", "1-3");
-        assert!(matches!(choose(&both, Some(stranger.key())), Choice::Ask(_)));
     }
 
     #[test]

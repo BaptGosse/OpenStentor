@@ -1,0 +1,20 @@
+name: Question
+description: Help with an install, a setup or a doubt.
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Questions are answered in the **[Discussions](https://github.com/BaptGosse/OpenStentor/discussions)**, where
+        the answer stays useful to the next person. Please ask there.
+
+        Before you do, the [guides](https://openstentor.baptgosse.eu) and
+        [docs/install.md](https://github.com/BaptGosse/OpenStentor/blob/main/docs/install.md) answer most questions
+        about installing and the freeze of the console.
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Only if this is a bug
+      options:
+        - label: I have read the above. This is not a question, it is a bug, and I will use the bug report form instead.
+          required: true

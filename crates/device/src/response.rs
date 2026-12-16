@@ -247,7 +247,7 @@ pub fn linear_axis(from: f64, to: f64, points: usize) -> Vec<f64> {
 
 #[cfg(test)]
 mod tests {
-    use opencaster_protocol::{Node, Value};
+    use openstentor_protocol::{Node, Value};
 
     use super::*;
     use crate::processing::{read_channel, set_named};
@@ -255,7 +255,7 @@ mod tests {
     fn channel_with(settings: &[(&str, f64)]) -> ChannelProcessing {
         let mut node = Node::new("CHANNEL");
         for (name, stored) in settings {
-            if let Some(opencaster_protocol::Change::PropertyChanged { value, .. }) =
+            if let Some(openstentor_protocol::Change::PropertyChanged { value, .. }) =
                 set_named(&[0], name, *stored)
             {
                 node.set(name, value);

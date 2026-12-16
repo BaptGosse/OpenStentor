@@ -5,14 +5,14 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use opencaster_device::recordings::{self, RecorderState};
-use opencaster_device::{controls, pads};
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_device::recordings::{self, RecorderState};
+use openstentor_device::{controls, pads};
+use openstentor_protocol::{Change, Node, Value};
 use serde::Serialize;
 use serde_json::{Value as Json, json};
 
 use super::error::{ApiError, ErrorCode};
-use super::hub::Filter;
+use super::hub::{Filter, Whose};
 use super::read;
 use super::types::{ChannelRef, Command, ParamDoc, ShowEntry, SubscribeParams, Topic, VERSION};
 use crate::pages::EditFn;
@@ -47,7 +47,7 @@ impl Snapshot {
         self.state.tree.as_deref().ok_or_else(|| {
             ApiError::new(
                 ErrorCode::NotConnected,
-                "the console is not connected yet; check that it is plugged in and that OpenCaster shows it",
+                "the console is not connected yet; check that it is plugged in and that OpenStentor shows it",
             )
         })
     }
@@ -70,6 +70,8 @@ pub enum Outcome {
         include_credentials: bool,
         output: Option<PathBuf>,
     },
+    /// The list of consoles, which only the application knows.
+    Consoles,
     AppShow,
     MidiNote {
         channel: u8,
@@ -199,14 +201,15 @@ fn writes(plan: &Plan, tree: &Node) -> Vec<Change> {
         }
         Plan::Record(action) => {
             let state = recordings::recorder(tree).state;
-            match (action, state) {
+            let write = match (action, state) {
                 (Record::Start, RecorderState::Idle)
                 | (Record::Pause, RecorderState::Recording)
-                | (Record::Resume, RecorderState::Paused) => recordings::record_press_writes(tree),
-                (Record::Stop, _) => recordings::stop_write(tree).into_iter().collect(),
-                (Record::Marker, _) => recordings::marker_write(tree).into_iter().collect(),
-                _ => Vec::new(),
-            }
+                | (Record::Resume, RecorderState::Paused) => recordings::record_toggle_write(tree),
+                (Record::Stop, _) => recordings::stop_write(tree),
+                (Record::Marker, _) => recordings::marker_write(tree),
+                _ => None,
+            };
+            write.into_iter().collect()
         }
         Plan::Raw { path, name, value } => {
             vec![Change::PropertyChanged { path: path.clone(), name: name.clone(), value: value.clone() }]
@@ -314,7 +317,18 @@ fn plan_for(cmd: &Command, snap: &Snapshot, ctx: &Context) -> Result<Option<Plan
                     "writing mixLevelWithAnchor cut the sound on a real console, so it is refused",
                 ));
             }
-            Plan::Raw { path: path.clone(), name: name.clone(), value: json_to_value(value)? }
+            if NEVER_RAW.contains(&name.as_str()) {
+                return Err(ApiError::new(
+                    ErrorCode::NotAllowed,
+                    format!("{name} restarts the console, updates it or takes its storage, so it is refused"),
+                ));
+            }
+            let value = json_to_value(value)?;
+            let change =
+                Change::PropertyChanged { path: path.clone(), name: name.clone(), value: value.clone() };
+            openstentor_device::guard::check(Some(tree), &change)
+                .map_err(|refusal| ApiError::new(ErrorCode::NotAllowed, refusal.to_string()))?;
+            Plan::Raw { path: path.clone(), name: name.clone(), value }
         }
         _ => return Ok(None),
     };
@@ -325,6 +339,16 @@ fn record_plan(snap: &Snapshot, action: Record) -> Result<Plan, ApiError> {
     record_check(snap.tree()?, action)?;
     Ok(Plan::Record(action))
 }
+
+/// Properties the guard of the session lets through for the application itself, and that a raw write
+/// must not reach.
+const NEVER_RAW: &[&str] = &[
+    "powerOffRequest",
+    "updateInitiateRequested",
+    "updateRebootRequested",
+    "transferModeType",
+    "remountPadStorage",
+];
 
 fn raw_guard(ctx: &Context, allow_unsafe: bool) -> Result<(), ApiError> {
     if ctx.access != Access::Local {
@@ -360,9 +384,10 @@ pub fn run(cmd: &Command, snap: &Snapshot, ctx: &Context) -> Result<Outcome, Api
     match cmd {
         Command::Version => done(json!({
             "api_version": VERSION,
-            "app": "opencaster",
+            "app": "openstentor",
             "app_version": env!("CARGO_PKG_VERSION"),
         })),
+        Command::Consoles => Ok(Outcome::Consoles),
         Command::State => done(to_json(&read::state(snap.link, &snap.detail, &snap.state))),
         Command::Channels => done(to_json(&read::channels(&snap.state))),
         Command::Pads => done(to_json(&read::pad_list(snap.tree()?))),
@@ -377,6 +402,12 @@ pub fn run(cmd: &Command, snap: &Snapshot, ctx: &Context) -> Result<Outcome, Api
                 return Err(ApiError::new(
                     ErrorCode::NotAllowed,
                     "choosing the folder is only possible locally",
+                ));
+            }
+            if *include_credentials && ctx.access != Access::Local {
+                return Err(ApiError::new(
+                    ErrorCode::NotAllowed,
+                    "a show with its passwords can only be saved locally",
                 ));
             }
             snap.tree()?;
@@ -447,6 +478,7 @@ fn filter_for(params: &SubscribeParams, snap: &Snapshot) -> Result<Filter, ApiEr
         topics,
         channels: (!channels.is_empty()).then_some(channels),
         meters_interval: Duration::from_millis(1000 / u64::from(hz)),
+        whose: Whose::default(),
     })
 }
 
@@ -636,6 +668,7 @@ mod tests {
             name: String::new(),
             mic: false,
             detached: false,
+            can_hand_back: false,
             label: label.into(),
             colour: None,
             level: 0.5,
@@ -694,6 +727,35 @@ mod tests {
             Ok(Command::ChannelMute { channel: ChannelRef::Number(2), muted: true })
         );
         assert_eq!(param_set("pads.bank", &json!(2)), Ok(Command::BankSelect { bank: 2 }));
+    }
+
+    #[test]
+    fn dangerous_raw_writes_are_refused_instead_of_answered_ok() {
+        let mut snap = snap_with_strips();
+        snap.state.tree = Some(std::sync::Arc::new(Node::new("Rodecaster")));
+        let ctx = Context { access: Access::Local, shows_dir: Path::new("/nonexistent") };
+        for name in ["powerOffRequest", "transferModeType", "outputMonFixed", "storageVolumeErase", "mixLink"]
+        {
+            let cmd = Command::RawSet {
+                path: Vec::new(),
+                name: name.into(),
+                value: json!(true),
+                allow_unsafe: true,
+            };
+            assert_eq!(run(&cmd, &snap, &ctx).err().map(|e| e.code), Some(ErrorCode::NotAllowed), "{name}");
+        }
+    }
+
+    #[test]
+    fn the_network_cannot_save_the_passwords_of_a_show() {
+        let mut snap = snap_with_strips();
+        snap.state.tree = Some(std::sync::Arc::new(Node::new("Rodecaster")));
+        let save = |access, include_credentials| {
+            let ctx = Context { access, shows_dir: Path::new("/nonexistent") };
+            run(&Command::ShowSave { include_credentials, output: None }, &snap, &ctx).err().map(|e| e.code)
+        };
+        assert_eq!(save(Access::Network, true), Some(ErrorCode::NotAllowed));
+        assert_eq!((save(Access::Network, false), save(Access::Local, true)), (None, None));
     }
 
     #[test]

@@ -1,10 +1,10 @@
 use std::time::Duration;
 
-use opencaster_device::pads::{self, PadType};
-use opencaster_device::restore::execute::{Controls, Pace, Request, run};
-use opencaster_device::restore::{self, Category, Danger, ItemRef, Options, Selection, Write};
-use opencaster_device::{ExportOptions, Session, Show, SimulatedConsole};
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_device::pads::{self, PadType};
+use openstentor_device::restore::execute::{Controls, Pace, Request, run};
+use openstentor_device::restore::{self, Category, Danger, ItemRef, Options, Selection, Write};
+use openstentor_device::{ExportOptions, Session, Show, SimulatedConsole};
+use openstentor_protocol::{Change, Node, Value};
 
 fn connect() -> Session<SimulatedConsole> {
     let mut session = Session::new(SimulatedConsole::realistic());

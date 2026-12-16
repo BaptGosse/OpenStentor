@@ -1,19 +1,52 @@
-import { Theme, Ui, Page, ScrollArea, Dialog } from "../components.slint";
+import { Theme, Ui, ScrollArea, Dialog } from "../components.slint";
 import { ChannelsPage, ChannelTab } from "channels/state.slint";
 import { ChannelHeader } from "channels/header.slint";
 import { Findings } from "channels/findings.slint";
-import { InputSection } from "channels/input.slint";
-import { VoiceSection } from "channels/voice.slint";
-import { ProcessorsSection } from "channels/processors.slint";
+import { GainBlock, GainSentence, LevelBlock } from "channels/gain.slint";
+import { SimpleColumn } from "channels/simple.slint";
+import { InputColumn } from "channels/advanced.slint";
+import { AdvancedPanel } from "channels/processors.slint";
 import { PresetsSheet } from "channels/presets.slint";
 
 export { ChannelsPage, ChannelTab, ChannelParam, ChannelProcessor, ChannelPlot, ChannelFinding, OwnPreset } from "channels/state.slint";
 
+/// One channel: its key and name, then either the knob with the essentials (simple), or the knob
+/// in a narrow column beside the chain of processors on glass (advanced). In advanced mode under
+/// 1100 px the glass comes first and the knob and the input follow by scrolling.
 export component ChannelsView inherits Rectangle {
     property <int> channel: ChannelsPage.selected;
     property <ChannelTab> tab: root.channel < ChannelsPage.tabs.length ? ChannelsPage.tabs[root.channel] : { };
     property <color> tint: root.tab.has-colour ? root.tab.colour : Theme.legend;
-    property <bool> configured: ChannelsPage.has-input;
+    property <bool> narrow: Ui.compact;
+    property <bool> advanced: Ui.advanced;
+    property <bool> inline-advanced: root.advanced && root.narrow;
+    property <bool> has-dial: ChannelsPage.has-input && ChannelsPage.gain-known;
+
+    property <length> pad-l: root.narrow ? 20px : 28px;
+    property <length> pad-r: root.narrow ? 20px : 32px;
+    property <length> head-y: root.narrow ? 18px : 26px;
+    property <length> head-h: root.narrow ? 40px : 48px;
+    property <length> extra: lines.preferred-height > 0px ? lines.preferred-height + 8px : 0px;
+    property <length> top: root.head-y + root.head-h + (root.narrow ? 14px : 10px) + root.extra;
+
+    property <length> gap: root.narrow ? 44px : 68px;
+    property <length> right-min: root.narrow ? 372px : 392px;
+    property <float> zs: max(0.45, min(0.96, min((root.height - 208px - root.extra) / 424px, (root.width - root.pad-l - root.pad-r - root.gap - root.right-min) / 600px)));
+    property <length> rx: root.pad-l + 600px * root.zs + root.gap;
+    property <length> rw: min(520px, root.width - root.pad-r - root.rx);
+
+    property <float> blend: root.advanced && !root.narrow ? 1 : 0;
+    animate blend {
+        duration: Theme.open;
+        easing: ease-out;
+    }
+    property <float> zoom: root.zs + (0.45 - root.zs) * root.blend;
+    property <length> cx: (root.pad-l + 300px * root.zs) * (1 - root.blend) + (root.pad-l + 120px) * root.blend;
+    property <length> cy: ((root.top + root.height - 112px + 58px * root.zs) / 2) * (1 - root.blend) + (root.top + 158px) * root.blend;
+    property <length> key-w: (root.narrow ? 44px : 52px) * (1 - root.blend) + 44px * root.blend;
+    property <length> key-h: (root.narrow ? 40px : 46px) * (1 - root.blend) + 40px * root.blend;
+    property <length> key-gap: (root.narrow ? 36px : 52px) * (1 - root.blend) + 76px * root.blend;
+    property <length> key-drop: 183px * root.zs * (1 - root.blend) + 132px * root.blend;
 
     FocusScope {
         focus-on-tab-navigation: false;
@@ -36,32 +69,107 @@ export component ChannelsView inherits Rectangle {
             reject
         }
 
-        Page {
-            ChannelHeader {
-                tab: root.tab;
+        ChannelHeader {
+            x: root.pad-l;
+            y: root.head-y;
+            width: root.width - root.pad-l - root.pad-r;
+            tab: root.tab;
+        }
+
+        lines := Findings {
+            x: root.pad-l;
+            y: root.head-y + root.head-h + 8px;
+            width: root.width - root.pad-l - root.pad-r;
+            height: self.preferred-height;
+        }
+
+        if !root.inline-advanced && root.has-dial: GainBlock {
+            x: root.cx - 300px * root.zoom;
+            y: root.cy - 300px * root.zoom;
+            zoom: root.zoom;
+            tint: root.tint;
+            key-width: root.key-w;
+            key-height: root.key-h;
+            half-gap: root.key-gap;
+            key-drop: root.key-drop;
+        }
+
+        if !root.advanced && root.has-dial: GainSentence {
+            x: root.pad-l;
+            y: root.height - 16px - self.height;
+            width: 600px * root.zs + 16px;
+            height: self.preferred-height;
+        }
+
+        if !root.advanced && ChannelsPage.has-input && !ChannelsPage.gain-known: LevelBlock {
+            x: root.pad-l;
+            y: root.top + 20px;
+            width: 600px * root.zs;
+            height: self.preferred-height;
+            tint: root.tint;
+        }
+
+        if !root.advanced: ScrollArea {
+            x: root.rx;
+            y: root.top + (root.narrow ? 16px : 28px);
+            width: root.rw + 12px;
+            height: root.height - self.y - 8px;
+            space-right: 12px;
+            space-below: 24px;
+            SimpleColumn {
+                tint: root.tint;
+                cell: root.rw / 3;
+                knob-size: root.narrow ? 76px : 90px;
+            }
+        }
+
+        if root.advanced && !root.narrow: ScrollArea {
+            x: root.pad-l;
+            y: root.has-dial ? root.top + 348px : root.top;
+            width: 240px + 12px;
+            height: root.height - self.y - 8px;
+            space-right: 12px;
+            space-below: 24px;
+            InputColumn {
                 tint: root.tint;
             }
+        }
 
-            ScrollArea {
-                spacing: Theme.s6;
-                limit: Theme.content-width;
-                if ChannelsPage.findings.length > 0: Findings { }
-                InputSection {
-                    tint: root.tint;
-                }
+        if root.advanced && !root.narrow && ChannelsPage.has-input && ChannelsPage.has-processing: AdvancedPanel {
+            x: root.pad-l + 240px + 36px;
+            y: root.top + 24px;
+            width: root.width - root.pad-r - self.x;
+            height: root.height - self.y - 24px;
+            opacity: root.blend;
+            tint: root.tint;
+        }
 
-                if root.configured && ChannelsPage.has-processing: VoiceSection {
+        if root.inline-advanced: ScrollArea {
+            x: root.pad-l;
+            y: root.top;
+            width: root.width - root.pad-l - root.pad-r + 12px;
+            height: root.height - self.y - 8px;
+            space-right: 12px;
+            space-below: 24px;
+            spacing: 24px;
+            if ChannelsPage.has-input && ChannelsPage.has-processing: AdvancedPanel {
+                tint: root.tint;
+                glass-min: 360px;
+            }
+            if root.has-dial: HorizontalLayout {
+                alignment: start;
+                GainBlock {
+                    zoom: 0.62;
                     tint: root.tint;
+                    key-width: 44px;
+                    key-height: 40px;
+                    half-gap: 36px;
+                    key-drop: 113px;
                 }
-                if root.configured && ChannelsPage.has-processing && Ui.advanced: ProcessorsSection {
-                    title: @tr("Processors");
-                    tint: root.tint;
-                }
-                if root.configured && ChannelsPage.has-processing && Ui.advanced: ProcessorsSection {
-                    title: @tr("Effects");
-                    effects: true;
-                    tint: root.tint;
-                }
+            }
+            InputColumn {
+                tint: root.tint;
+                max-width: 420px;
             }
         }
     }
@@ -106,6 +214,20 @@ export component ChannelsView inherits Rectangle {
             let index = ChannelsPage.confirm-fix;
             ChannelsPage.confirm-fix = -1;
             ChannelsPage.finding-confirmed(root.channel, index);
+        }
+    }
+
+    if ChannelsPage.confirm-step: Dialog {
+        title: ChannelsPage.confirm-step-redo ? @tr("Redo this change?") : @tr("Undo this change?");
+        message: ChannelsPage.confirm-step-text;
+        confirm-text: ChannelsPage.confirm-step-redo ? @tr("Redo") : @tr("Undo");
+        danger: true;
+        cancelled => {
+            ChannelsPage.confirm-step = false;
+        }
+        accepted => {
+            ChannelsPage.confirm-step = false;
+            ChannelsPage.step-confirmed(ChannelsPage.confirm-step-redo);
         }
     }
 

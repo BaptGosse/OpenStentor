@@ -1,107 +1,175 @@
-import { Theme, Ui, Button, ButtonKind, Icons, Segmented, Slider, Switch, Select, Lamp, Label, Legend, Note, ProgressBar, EmptyState } from "../../components.slint";
+import { Theme, Button, Icons, Segmented, Slider, Select, Lamp, ProgressBar } from "../../components.slint";
 import { SettingsPage, SettingsRow, SettingsVolume } from "state.slint";
-import { Row, ReadRow, SectionTitle, NotReported, Aside } from "parts.slint";
+import { Findable, Row, ToggleRow, ReadRow, SectionTitle, NotReported, Warning } from "parts.slint";
+import { ScreenPicture, KeysPicture } from "preview.slint";
+
+/// A picture of what the setting changes, its fader, its name and its value.
+component LightColumn inherits VerticalLayout {
+    in property <string> name;
+    in property <string> reading;
+    spacing: 4px;
+    @children
+    Text {
+        text: root.name;
+        color: Theme.legend;
+        font-size: Theme.text-strong;
+        font-weight: Theme.heavy;
+    }
+
+    Text {
+        text: root.reading;
+        color: Theme.legend-soft;
+        font-size: Theme.text-strong;
+    }
+}
+
+component ScreenColumn inherits Findable {
+    property <float> level: (SettingsPage.brightness - SettingsPage.brightness-minimum) / max(1, 100 - SettingsPage.brightness-minimum);
+    key: "brightness";
+    width: 324px;
+    height: content.preferred-height;
+    content := VerticalLayout {
+        padding: Theme.s3;
+        LightColumn {
+            name: @tr("Screen brightness");
+            reading: SettingsPage.brightness-known ? "\{SettingsPage.brightness} %" : "";
+            ScreenPicture {
+                level: SettingsPage.brightness-known ? root.level : 1;
+            }
+
+            if SettingsPage.brightness-known: Slider {
+                show-reading: false;
+                label: @tr("Screen brightness");
+                value: SettingsPage.brightness;
+                minimum: SettingsPage.brightness-minimum;
+                maximum: 100;
+                step: 1;
+                key-step: 5;
+                unit: "%";
+                moved(v) => {
+                    SettingsPage.brightness-changed(round(v));
+                }
+            }
+            if !SettingsPage.brightness-known: NotReported {
+                height: Theme.control;
+            }
+        }
+    }
+}
+
+component KeysColumn inherits Findable {
+    in property <bool> lit;
+    property <bool> known: root.lit ? SettingsPage.active-known : SettingsPage.buttons-known;
+    property <int> percent: root.lit ? SettingsPage.active-brightness : SettingsPage.buttons-brightness;
+    property <float> level: (root.percent - SettingsPage.brightness-minimum) / max(1, 100 - SettingsPage.brightness-minimum);
+    key: root.lit ? "keys-active" : "keys-inactive";
+    width: 186px;
+    height: content.preferred-height;
+    content := VerticalLayout {
+        padding: Theme.s3;
+        LightColumn {
+            name: root.lit ? @tr("Lit keys") : @tr("Unlit keys");
+            reading: root.known ? "\{root.percent} %" : "";
+            KeysPicture {
+                lit: root.lit;
+                level: root.known ? root.level : 1;
+            }
+
+            if root.known: Slider {
+                show-reading: false;
+                label: root.lit ? @tr("Lit keys brightness") : @tr("Unlit keys brightness");
+                value: root.percent;
+                minimum: SettingsPage.brightness-minimum;
+                maximum: 100;
+                step: 1;
+                key-step: 5;
+                unit: "%";
+                moved(v) => {
+                    if root.lit {
+                        SettingsPage.active-brightness-changed(round(v));
+                    } else {
+                        SettingsPage.buttons-brightness-changed(round(v));
+                    }
+                }
+            }
+            if !root.known: NotReported {
+                height: Theme.control;
+            }
+        }
+    }
+}
 
 export component ScreenSection inherits VerticalLayout {
+    property <bool> wide: self.width >= 712px;
     spacing: 0px;
     SectionTitle {
         text: @tr("Screen and lights");
     }
 
-    Row {
-        key: "brightness";
-        label: @tr("Screen brightness");
-        if SettingsPage.brightness-known: Slider {
-            max-width: 420px;
-            horizontal-stretch: 1000;
-            label: @tr("Screen brightness");
-            value: SettingsPage.brightness;
-            minimum: SettingsPage.brightness-minimum;
-            maximum: 100;
-            step: 1;
-            key-step: 5;
-            unit: "%";
-            moved(v) => {
-                SettingsPage.brightness-changed(round(v));
+    if root.wide: HorizontalLayout {
+        spacing: Theme.s2;
+        alignment: start;
+        ScreenColumn { }
+
+        KeysColumn {
+            lit: false;
+        }
+
+        KeysColumn {
+            lit: true;
+        }
+    }
+    if !root.wide: VerticalLayout {
+        spacing: Theme.s4;
+        ScreenColumn { }
+
+        HorizontalLayout {
+            spacing: Theme.s2;
+            alignment: start;
+            KeysColumn {
+                lit: false;
+            }
+
+            KeysColumn {
+                lit: true;
             }
         }
-        if !SettingsPage.brightness-known: NotReported { }
-        Rectangle { }
     }
-
-    Row {
-        key: "auto-brightness";
-        label: @tr("Automatic brightness");
-        if SettingsPage.auto-known: Switch {
-            text: SettingsPage.auto-brightness ? @tr("On, follows the room light") : @tr("Off");
+    VerticalLayout {
+        padding-top: Theme.s6;
+        spacing: Theme.s2;
+        if SettingsPage.auto-known: ToggleRow {
+            key: "auto-brightness";
+            text: @tr("Automatic brightness");
             checked: SettingsPage.auto-brightness;
+            tip: @tr("The screen follows the light of the room.");
             toggled(on) => {
                 SettingsPage.auto-brightness-toggled(on);
             }
         }
-        if !SettingsPage.auto-known: NotReported { }
-        Rectangle { }
-    }
-
-    Row {
-        key: "dim";
-        label: @tr("Dim the screen after");
-        if SettingsPage.dim-known: Segmented {
+        if !SettingsPage.auto-known: Row {
+            key: "auto-brightness";
+            label: @tr("Automatic brightness");
+            NotReported { }
+        }
+        Row {
+            key: "dim";
             label: @tr("Dim the screen after");
-            options: SettingsPage.dim-choices;
-            current: SettingsPage.dim-index;
-            selected(i) => {
-                SettingsPage.dim-selected(i);
+            if SettingsPage.dim-known: Segmented {
+                label: @tr("Dim the screen after");
+                options: SettingsPage.dim-choices;
+                current: SettingsPage.dim-index;
+                font-size: Theme.text-strong;
+                selected(i) => {
+                    SettingsPage.dim-selected(i);
+                }
+            }
+            if !SettingsPage.dim-known: NotReported { }
+            if SettingsPage.dim-known && SettingsPage.dim-index < 0: Warning {
+                text: @tr("Set to {} on the console", SettingsPage.dim-text);
+                vertical-alignment: center;
             }
         }
-        if !SettingsPage.dim-known: NotReported { }
-        if SettingsPage.dim-known && SettingsPage.dim-index < 0: Legend {
-            text: @tr("Set to {} on the console", SettingsPage.dim-text);
-            vertical-alignment: center;
-        }
-        Rectangle { }
-    }
-
-    Row {
-        key: "keys-inactive";
-        label: @tr("Unlit keys");
-        if SettingsPage.buttons-known: Slider {
-            max-width: 420px;
-            horizontal-stretch: 1000;
-            label: @tr("Unlit keys brightness");
-            value: SettingsPage.buttons-brightness;
-            minimum: SettingsPage.brightness-minimum;
-            maximum: 100;
-            step: 1;
-            key-step: 5;
-            unit: "%";
-            moved(v) => {
-                SettingsPage.buttons-brightness-changed(round(v));
-            }
-        }
-        if !SettingsPage.buttons-known: NotReported { }
-        Rectangle { }
-    }
-
-    Row {
-        key: "keys-active";
-        label: @tr("Lit keys");
-        if SettingsPage.active-known: Slider {
-            max-width: 420px;
-            horizontal-stretch: 1000;
-            label: @tr("Lit keys brightness");
-            value: SettingsPage.active-brightness;
-            minimum: SettingsPage.brightness-minimum;
-            maximum: 100;
-            step: 1;
-            key-step: 5;
-            unit: "%";
-            moved(v) => {
-                SettingsPage.active-brightness-changed(round(v));
-            }
-        }
-        if !SettingsPage.active-known: NotReported { }
-        Rectangle { }
     }
 
     for row in SettingsPage.screen-rows: ReadRow {
@@ -127,7 +195,6 @@ export component BehaviourSection inherits VerticalLayout {
             }
         }
         if !SettingsPage.haptics-known: NotReported { }
-        Rectangle { }
     }
 
     Row {
@@ -142,7 +209,6 @@ export component BehaviourSection inherits VerticalLayout {
             }
         }
         if !SettingsPage.meters-known: NotReported { }
-        Rectangle { }
     }
 
     Row {
@@ -157,28 +223,30 @@ export component BehaviourSection inherits VerticalLayout {
             }
         }
         if !SettingsPage.record-known: NotReported { }
-        Rectangle { }
     }
 
-    Row {
+    if SettingsPage.midi-known: ToggleRow {
+        key: "midi-control";
+        text: @tr("MIDI control");
+        checked: SettingsPage.midi-control;
+        tip: @tr("When on, the console answers MIDI messages.");
+        toggled(on) => {
+            SettingsPage.midi-control-toggled(on);
+        }
+    }
+    if !SettingsPage.midi-known: Row {
         key: "midi-control";
         label: @tr("MIDI control");
-        if SettingsPage.midi-known: Switch {
-            text: SettingsPage.midi-control ? @tr("On, the console answers MIDI messages") : @tr("Off");
-            checked: SettingsPage.midi-control;
-            toggled(on) => {
-                SettingsPage.midi-control-toggled(on);
-            }
-        }
-        if !SettingsPage.midi-known: NotReported { }
-        Rectangle { }
+        NotReported { }
     }
 
     Row {
         key: "language";
         label: @tr("Language of the console");
         if SettingsPage.language-known: Select {
+            preferred-width: 260px;
             max-width: 260px;
+            accessible-label: @tr("Language of the console");
             options: SettingsPage.language-choices;
             current: SettingsPage.language;
             placeholder: @tr("Other");
@@ -187,7 +255,6 @@ export component BehaviourSection inherits VerticalLayout {
             }
         }
         if !SettingsPage.language-known: NotReported { }
-        Rectangle { }
     }
 
     for row in SettingsPage.behaviour-rows: ReadRow {
@@ -195,30 +262,26 @@ export component BehaviourSection inherits VerticalLayout {
     }
 }
 
-component StorageRow inherits HorizontalLayout {
+component StorageRow inherits Row {
     in property <SettingsVolume> volume;
-    spacing: Theme.s3;
-    height: 28px;
-    Label {
-        width: 176px;
-        text: root.volume.name;
-        color: root.volume.inserted ? Theme.legend : Theme.legend-off;
-    }
-
+    label: root.volume.name;
+    label-tint: root.volume.inserted ? Theme.legend : Theme.legend-off;
     VerticalLayout {
-        width: 180px;
         alignment: center;
+        width: 160px;
         if root.volume.inserted: ProgressBar {
             value: root.volume.used;
             label: @tr("Space used");
+            height: 6px;
         }
     }
 
-    Label {
-        horizontal-stretch: 1;
+    Text {
         text: root.volume.detail;
-        color: Theme.legend-soft;
-        overflow: elide;
+        color: Theme.legend;
+        font-size: Theme.text-value;
+        vertical-alignment: center;
+        wrap: word-wrap;
     }
 }
 
@@ -231,23 +294,30 @@ export component StorageSection inherits VerticalLayout {
     Row {
         key: "recording";
         label: @tr("Recorder");
+        tip: @tr("Formatting and ejecting a card are done on the console.");
         Lamp {
             lit: SettingsPage.recording-active;
             lamp: Theme.red;
             text: SettingsPage.recording-state;
+            text-size: Theme.text-value;
+            lettering: Theme.legend;
         }
     }
 
-    Row {
+    if SettingsPage.volumes.length == 0: Row {
         key: "volumes";
         label: @tr("Volumes");
-        row-height: 0px;
-        VerticalLayout {
-            horizontal-stretch: 1;
-            if SettingsPage.volumes.length == 0: Legend {
-                text: @tr("The console reports no storage.");
-                height: Theme.control;
-            }
+        Text {
+            text: @tr("The console reports no storage.");
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+        }
+    }
+    if SettingsPage.volumes.length > 0: Findable {
+        key: "volumes";
+        height: volumes.preferred-height;
+        volumes := VerticalLayout {
             for volume in SettingsPage.volumes: StorageRow {
                 volume: volume;
             }
@@ -257,9 +327,6 @@ export component StorageSection inherits VerticalLayout {
     for row in SettingsPage.recording-rows: ReadRow {
         entry: row;
     }
-    Aside {
-        text: @tr("Formatting and ejecting a card are done on the console.");
-    }
 }
 
 export component NetworkSection inherits VerticalLayout {
@@ -268,33 +335,34 @@ export component NetworkSection inherits VerticalLayout {
         text: @tr("Network and Bluetooth");
     }
 
-    if !SettingsPage.network-known: Legend {
+    if !SettingsPage.network-known: NotReported {
         text: @tr("The console has not reported its network status.");
+        height: Theme.control;
     }
-    if SettingsPage.network-warning != "": Text {
-        text: SettingsPage.network-warning;
-        color: Theme.red-text;
-        font-size: Theme.text-body;
-        wrap: word-wrap;
+    if SettingsPage.network-warning != "": HorizontalLayout {
+        padding-left: Theme.s3;
+        padding-bottom: Theme.s2;
+        Warning {
+            text: SettingsPage.network-warning;
+            color: Theme.red-text;
+        }
     }
     for row in SettingsPage.network-rows: ReadRow {
         entry: row;
     }
     if SettingsPage.network-known: HorizontalLayout {
-        padding-top: Theme.s2;
+        padding-top: Theme.s4;
         padding-left: Theme.s3;
         alignment: start;
         Button {
             text: SettingsPage.reveal-names ? @tr("Hide the network name and addresses") : @tr("Show the network name and addresses");
             icon: Icons.eye;
+            tip: @tr("To connect a phone, open Bluetooth in the console's own settings, then choose the console on the phone. The Wi-Fi password is never read.");
             clicked => {
                 SettingsPage.reveal-names = !SettingsPage.reveal-names;
                 SettingsPage.reveal-toggled(SettingsPage.reveal-names);
             }
         }
-    }
-    Aside {
-        text: @tr("To connect a phone, open Bluetooth in the console's own settings, then choose the console on the phone. The state appears here. The Wi-Fi password is never read.");
     }
 }
 
@@ -304,14 +372,13 @@ export component CallsSection inherits VerticalLayout {
         text: @tr("Calls");
     }
 
-    if SettingsPage.calls-rows.length == 0: Legend {
+    if SettingsPage.calls-rows.length == 0: NotReported {
         text: @tr("The console has not reported CallMe or SIP.");
+        height: Theme.control;
     }
-    for row in SettingsPage.calls-rows: ReadRow {
+    for row[i] in SettingsPage.calls-rows: ReadRow {
         entry: row;
-    }
-    Aside {
-        text: @tr("Calls are placed, answered and ended on the console. Accounts are never shown with their passwords.");
+        tip: i != 0 ? "" : @tr("Calls are placed, answered and ended on the console. Accounts are never shown with their passwords.");
     }
 }
 
@@ -321,8 +388,9 @@ export component SyncSection inherits VerticalLayout {
         text: @tr("RØDECaster Sync");
     }
 
-    if SettingsPage.sync-rows.length == 0: Legend {
+    if SettingsPage.sync-rows.length == 0: NotReported {
         text: @tr("The console has not reported RØDECaster Sync.");
+        height: Theme.control;
     }
     for row in SettingsPage.sync-rows: ReadRow {
         entry: row;
@@ -344,19 +412,13 @@ export component FirmwareSection inherits VerticalLayout {
     Row {
         key: "updater";
         label: @tr("Update");
+        tip: @tr("OpenStentor never updates, resets or formats the console. Update it with RØDE Central, and reset or format it from the console's own menus.");
         Button {
             text: @tr("Open RØDE Central");
             icon: Icons.external;
-            tip: @tr("Firmware updates are installed with RØDE's own application.");
             clicked => {
                 SettingsPage.open-updater();
             }
         }
-
-        Rectangle { }
-    }
-
-    Aside {
-        text: @tr("OpenCaster never updates, resets or formats the console. Update it with RØDE Central, and reset or format it from the console's own menus.");
     }
 }

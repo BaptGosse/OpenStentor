@@ -1,13 +1,17 @@
 import { Hardware, Theme, Icons, Touchable, Control, Meter, Ui, Pages, ToastKind } from "../../components.slint";
 import { Strip } from "../../state.slint";
-import { Print, LampKey, LitKey, Cap, Plate } from "parts.slint";
+import { Print, LampKey, LitKey, Cap, Plate } from "../../components.slint";
 
-/// One of the six channels with a physical fader, 164 wide, from its printed line to the next.
-/// The cap stands where the physical fader is. When another level is heard, the slot shows the
-/// gap in the colour of the channel.
+/// One of the channels with a physical fader, 164 wide, from its printed line to the next. The
+/// cap stands where the physical fader is. When another level is heard, the slot shows the gap in
+/// the colour of the channel. `travel` is the run of the cap in units: 536 on a Pro II, 332 on a Duo,
+/// whose strips are drawn with `u` 1.17 times larger.
 export component HardwareStrip inherits Rectangle {
     in property <length> u;
     in property <int> index;
+    in property <float> travel: 536;
+    /// Thickness of the three heavy marks (the ends and unity), in units: 8 on a Pro II, 5.2 on a Duo.
+    in property <float> strong-mark: 8;
     in property <Strip> strip;
     in property <bool> listening;
     in property <bool> selected;
@@ -24,19 +28,19 @@ export component HardwareStrip inherits Rectangle {
     property <color> tint: root.strip.has-colour ? root.strip.colour : #9a9a9a;
     property <length> cx: 81 * root.u;
     property <length> top: 149 * root.u;
-    property <length> run: 536 * root.u;
+    property <length> run: root.travel * root.u;
     property <float> position: root.strip.has-anchor ? root.strip.anchor : root.strip.level;
     property <float> heard: rail.shown;
     property <bool> apart: root.strip.has-anchor && (root.strip.detached || (rail.dragging && abs(root.heard - root.strip.anchor) > 0.02));
     property <bool> hinted;
     width: 164 * root.u;
-    height: 824 * root.u;
+    height: (root.travel + 288) * root.u;
 
     Rectangle {
         x: -1 * root.u;
         y: 0px;
         width: max(1px, 2.4 * root.u);
-        height: 823 * root.u;
+        height: (root.travel + 287) * root.u;
         background: Hardware.print;
     }
 
@@ -128,6 +132,7 @@ export component HardwareStrip inherits Rectangle {
             y: 78 * root.u;
             width: parent.width - 12 * root.u;
             height: 36 * root.u;
+            font-size: max(13px, 22 * root.u);
             text: root.strip.name;
             overflow: elide;
         }
@@ -137,7 +142,7 @@ export component HardwareStrip inherits Rectangle {
             x: root.cx - (k == 3 ? 55 : 45) * root.u;
             y: root.top + root.run * k / 10 - self.height / 2;
             width: (k == 3 ? 26 : 17) * root.u;
-            height: max(1px, (self.strong ? 8 : 2.6) * root.u);
+            height: max(1px, (self.strong ? root.strong-mark : 2.6) * root.u);
             border-radius: self.strong ? 2.5 * root.u : 1 * root.u;
             background: Hardware.print;
         }
@@ -146,7 +151,7 @@ export component HardwareStrip inherits Rectangle {
             x: root.cx - 7 * root.u;
             y: 123 * root.u;
             width: 14 * root.u;
-            height: 590 * root.u;
+            height: (root.travel + 54) * root.u;
             border-radius: 7 * root.u;
             background: @linear-gradient(90deg, #3e3e3e 0%, #565656 30%, #4a4a4a 45%, #1e1e1e 70%, #101010 100%);
             Rectangle {
@@ -192,10 +197,10 @@ export component HardwareStrip inherits Rectangle {
         if Ui.advanced: Print {
             u: root.u;
             x: 0px;
-            y: 722 * root.u;
+            y: (root.travel + 186) * root.u;
             width: root.cx * 2;
             height: 40 * root.u;
-            font-size: max(11px, 22 * root.u);
+            font-size: max(13px, 22 * root.u);
             text: Ui.level-text(root.strip.level);
             color: root.apart ? root.tint : Hardware.print;
         }
@@ -203,7 +208,7 @@ export component HardwareStrip inherits Rectangle {
             x: root.cx - 48 * root.u;
             y: 120 * root.u;
             width: 96 * root.u;
-            height: 600 * root.u;
+            height: (root.travel + 64) * root.u;
             vertical: true;
             wheel: root.can-move;
             read-only: !root.can-move;
@@ -247,7 +252,7 @@ export component HardwareStrip inherits Rectangle {
         LampKey {
             u: root.u;
             x: root.cx - 61 * root.u;
-            y: 770 * root.u;
+            y: (root.travel + 234) * root.u;
             width: 52 * root.u;
             height: 51 * root.u;
             on: root.listening;
@@ -263,7 +268,7 @@ export component HardwareStrip inherits Rectangle {
         LampKey {
             u: root.u;
             x: root.cx + 11 * root.u;
-            y: 770 * root.u;
+            y: (root.travel + 234) * root.u;
             width: 52 * root.u;
             height: 51 * root.u;
             on: root.strip.muted;

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=OpenStentor
+GenericName=Mixer companion
+Comment=Control and back up your RØDECaster Pro II
+Exec=openstentor
+Icon=io.github.baptgosse.OpenStentor
+Terminal=false
+Categories=AudioVideo;Audio;Mixer;
+Keywords=RODECaster;RØDECaster;podcast;mixer;console;soundpad;
+StartupNotify=true
+StartupWMClass=io.github.baptgosse.OpenStentor

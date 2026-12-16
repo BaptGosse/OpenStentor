@@ -163,7 +163,7 @@ pub fn handshake(head: &str, policy: &Policy) -> Result<String, Rejection> {
         return Err(reject(
             403,
             "Forbidden",
-            "this origin is not allowed; add it to the allowed origins in the OpenCaster preferences\n",
+            "this origin is not allowed; add it to the allowed origins in the OpenStentor preferences\n",
         ));
     }
     let presented = query_token(target)

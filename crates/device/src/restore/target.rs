@@ -5,7 +5,7 @@
 //! identity of the node, and [`Write::compile`] is the only way to turn it into a message: it
 //! looks the node up in the tree as it is at that moment and fails when it is not there.
 
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_protocol::{Change, Node, Value};
 
 use super::classify::{self, Verdict};
 use super::ranges;
@@ -395,6 +395,7 @@ mod tests {
             }],
             "the anchor is the current one"
         );
+        assert_eq!(crate::guard::check(Some(&tree), &writes[0]), Ok(()), "the guard agrees");
         assert_eq!(Write::Unlink(cell).compile(&tree), Err(Blocked::Gone));
     }
 }

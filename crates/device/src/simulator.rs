@@ -4,20 +4,23 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use opencaster_protocol::usb::{self, REPORT_ID_IN, REPORT_SIZE, Reassembler};
-use opencaster_protocol::{Change, Node, Value, apply, decode, encode};
+use openstentor_protocol::usb::{self, REPORT_ID_IN, REPORT_SIZE, Reassembler};
+use openstentor_protocol::{Change, Node, Value, apply, decode, encode};
 use serde_json::Value as Json;
 
 mod quirks;
+mod reader;
 
 pub use self::quirks::Quirks;
+pub use self::reader::SimulatedReader;
 
 use crate::controls::{self, Strip};
 use crate::layout::Model;
 use crate::level::Anchored;
 use crate::mixes;
+use crate::place::{Doubt, Owner, Thing};
 use crate::recordings::{self, RecorderState};
-use crate::transfer::{self, Storage};
+use crate::transfer::{self, Storage, Volume, VolumeKind};
 use crate::transport::Transport;
 
 /// State of a RØDECaster Pro II on firmware 1.7.7, reduced to numbers, booleans and invented
@@ -214,7 +217,26 @@ impl SimulatedVolume {
         self.mode
     }
 
-    fn set_exposed(&self, exposed: bool) {
+    /// Mounts the volume when the console exposes it; it stays valid while it is both.
+    fn mount(&self) -> Option<Volume> {
+        {
+            let mut state = self.state();
+            if !state.exposed {
+                return None;
+            }
+            state.mounted = true;
+        }
+        let this = self.clone();
+        Some(Volume::new(self.root.clone(), move || {
+            let state = this.state();
+            let there = state.exposed && state.mounted;
+            there.then_some(()).ok_or_else(|| transfer::Error::Replaced(this.root.clone()))
+        }))
+    }
+
+    /// Lends the volume to the computer or takes it back, as the console does when its transfer mode
+    /// changes.
+    pub fn set_exposed(&self, exposed: bool) {
         let mut state = self.state();
         if !exposed && state.exposed && state.mounted {
             state.ejected_while_mounted += 1;
@@ -229,22 +251,14 @@ impl SimulatedVolume {
 }
 
 impl Storage for SimulatedVolume {
-    fn attach(
-        &mut self,
-        timeout: Duration,
-        cancelled: &dyn Fn() -> bool,
-    ) -> Result<PathBuf, transfer::Error> {
+    fn attach(&mut self, timeout: Duration, cancelled: &dyn Fn() -> bool) -> Result<Volume, transfer::Error> {
         let deadline = Instant::now() + timeout;
         loop {
             if cancelled() {
                 return Err(transfer::Error::Cancelled);
             }
-            {
-                let mut state = self.state();
-                if state.exposed {
-                    state.mounted = true;
-                    return Ok(self.root.clone());
-                }
+            if let Some(volume) = self.mount() {
+                return Ok(volume);
             }
             if Instant::now() >= deadline {
                 return Err(transfer::Error::VolumeNotFound);
@@ -256,6 +270,101 @@ impl Storage for SimulatedVolume {
     fn detach(&mut self) -> Result<(), transfer::Error> {
         self.state().mounted = false;
         Ok(())
+    }
+
+    fn release(&mut self) -> Result<(), transfer::Error> {
+        self.detach()
+    }
+}
+
+/// The disks of a simulated computer: the volumes of every simulated console, each with where it
+/// is plugged in. Storage made from them follows the rules of a real computer, so that one console
+/// can be mistaken for another as easily. Clones share the same disks.
+#[derive(Clone, Debug, Default)]
+pub struct SimulatedDisks {
+    disks: Arc<Mutex<Vec<(Thing, SimulatedVolume)>>>,
+}
+
+impl SimulatedDisks {
+    /// Adds a volume, visible while its console exposes it.
+    pub fn add(&self, thing: Thing, volume: SimulatedVolume) {
+        self.disks.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push((thing, volume));
+    }
+
+    /// The storage of `owner`, found among all the disks.
+    pub fn storage(&self, owner: Owner, kind: VolumeKind) -> SimulatedStorage {
+        SimulatedStorage { disks: self.clone(), owner, kind, attached: None }
+    }
+
+    fn exposed(&self, kind: VolumeKind) -> Vec<(Thing, SimulatedVolume)> {
+        let disks = self.disks.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        disks.iter().filter(|(_, v)| v.mode() == kind.mode() && v.is_exposed()).cloned().collect()
+    }
+}
+
+/// The storage of one simulated console. See [`SimulatedDisks`].
+#[derive(Debug)]
+pub struct SimulatedStorage {
+    disks: SimulatedDisks,
+    owner: Owner,
+    kind: VolumeKind,
+    attached: Option<SimulatedVolume>,
+}
+
+impl Storage for SimulatedStorage {
+    fn attach(&mut self, timeout: Duration, cancelled: &dyn Fn() -> bool) -> Result<Volume, transfer::Error> {
+        let deadline = Instant::now() + timeout;
+        let mut doubt = None;
+        loop {
+            if cancelled() {
+                return Err(transfer::Error::Cancelled);
+            }
+            let mut exposed = self.disks.exposed(self.kind);
+            let things: Vec<Thing> = exposed.iter().map(|(thing, _)| thing.clone()).collect();
+            match self.owner.own(&things).map(|own| own.first().copied()) {
+                Ok(Some(i)) => {
+                    let (thing, disk) = exposed.swap_remove(i);
+                    if let Some(volume) = disk.mount() {
+                        self.attached = Some(disk);
+                        let (owner, kind) = (self.owner.clone(), self.kind);
+                        let root = volume.root()?.to_path_buf();
+                        return Ok(Volume::new(root, move || {
+                            volume.root()?;
+                            owner
+                                .claim(&thing)
+                                .map(|_| ())
+                                .map_err(|doubt| transfer::Error::NotOwned { volume: kind, doubt })
+                        }));
+                    }
+                }
+                Ok(None) => doubt = None,
+                Err(d) => doubt = Some(d),
+            }
+            if Instant::now() >= deadline {
+                return Err(doubt.map_or(transfer::Error::VolumeNotFound, |doubt| {
+                    transfer::Error::NotOwned { volume: self.kind, doubt }
+                }));
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    fn detach(&mut self) -> Result<(), transfer::Error> {
+        match self.attached.take() {
+            Some(mut volume) => volume.detach(),
+            None => Ok(()),
+        }
+    }
+
+    fn release(&mut self) -> Result<(), transfer::Error> {
+        let (things, volumes): (Vec<Thing>, Vec<SimulatedVolume>) =
+            self.disks.exposed(self.kind).into_iter().filter(|(_, volume)| volume.is_mounted()).unzip();
+        let own = match self.owner.own(&things) {
+            Err(Doubt::OtherConsole | Doubt::Gone) => Vec::new(),
+            own => own.map_err(|doubt| transfer::Error::NotOwned { volume: self.kind, doubt })?,
+        };
+        self.attached = None;
+        own.into_iter().filter_map(|i| volumes.get(i).cloned()).try_for_each(|mut volume| volume.detach())
     }
 }
 
@@ -540,6 +649,24 @@ impl SimulatedConsole {
         self.card.as_ref()
     }
 
+    /// A console that is found in this transfer mode, as after a crash of the application.
+    pub fn lending(mut self, mode: i32) -> Self {
+        if let Some(system) = self.tree.as_mut().and_then(|t| {
+            let (path, _) = t.find("SYSTEM")?;
+            t.at_mut(&path)
+        }) {
+            system.set("transferModeType", int(mode));
+        }
+        self.expose(mode);
+        self
+    }
+
+    fn expose(&self, mode: i32) {
+        for volume in self.volume.iter().chain(self.card.iter()) {
+            volume.set_exposed(mode == volume.mode());
+        }
+    }
+
     /// Markers requested since the console started.
     pub fn markers(&self) -> usize {
         self.markers
@@ -780,9 +907,7 @@ impl SimulatedConsole {
         }
         match name {
             "transferModeType" => {
-                for volume in self.volume.iter().chain(self.card.iter()) {
-                    volume.set_exposed(value.as_i64() == Some(i64::from(volume.mode())));
-                }
+                self.expose(value.as_i64().and_then(|v| i32::try_from(v).ok()).unwrap_or_default());
             }
             "remountPadStorage" if value.as_bool() == Some(true) => {
                 if let Some(volume) = &self.volume {

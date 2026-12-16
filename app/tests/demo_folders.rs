@@ -1,4 +1,4 @@
-use opencaster_app::paths;
+use openstentor_app::paths;
 
 #[test]
 fn the_demo_never_shares_a_folder_with_the_real_application() {
@@ -10,10 +10,10 @@ fn the_demo_never_shares_a_folder_with_the_real_application() {
         assert!(!real.starts_with(demo));
     }
     assert!(paths::is_demo());
-    if std::env::var_os("OPENCASTER_SHOWS_DIR").is_none() {
+    if std::env::var_os("OPENSTENTOR_SHOWS_DIR").is_none() {
         assert!(paths::shows_dir().starts_with(&demo[0]));
     }
-    assert!(opencaster_app::prefs::path().starts_with(&demo[2]));
-    assert!(opencaster_app::api::token::path().starts_with(&demo[2]));
+    assert!(openstentor_app::prefs::path().starts_with(&demo[2]));
+    assert!(openstentor_app::api::token::path().starts_with(&demo[2]));
     paths::set_demo(false);
 }

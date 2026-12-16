@@ -1,6 +1,7 @@
-import { Theme } from "../theme.slint";
+import { Hardware, Theme } from "../theme.slint";
 import { Icon, Icons, Glyph } from "icons.slint";
-import { Touchable } from "buttons.slint";
+import { Touchable } from "touch.slint";
+import { KeyFace } from "hardware.slint";
 
 /// On or off, effective at once. Set `checked` and answer `toggled`: the switch never changes
 /// `checked` by itself.
@@ -9,6 +10,8 @@ export component Switch inherits Touchable {
     in property <bool> checked;
     /// Colour of the lit track; red for what cuts sound or is risky.
     in property <color> lamp: Theme.green;
+    /// 42 by 24 instead of 50 by 28.
+    in property <bool> small;
     callback toggled(bool);
     label: root.text;
     accessible-role: checkbox;
@@ -20,30 +23,34 @@ export component Switch inherits Touchable {
         root.toggled(!root.checked);
     }
     HorizontalLayout {
-        spacing: 10px;
+        spacing: 12px;
         alignment: start;
         VerticalLayout {
             alignment: center;
             Rectangle {
-                width: 38px;
-                height: 18px;
-                border-radius: Theme.radius;
+                width: root.small ? 42px : 50px;
+                height: root.small ? 24px : 28px;
+                border-radius: 5px;
                 background: !root.enabled ? Theme.well.with-alpha(0.5) : root.checked ? root.lamp : Theme.well;
-                border-width: root.checked && root.enabled ? 0px : 1px;
-                border-color: root.enabled ? (root.hovered ? Theme.edge-hover : Theme.edge) : Theme.line;
+                border-width: root.checked && root.enabled ? 0px : 1.2px;
+                border-color: root.enabled ? (root.hovered ? Theme.edge-hover : Theme.glass-zero) : Theme.line;
                 animate background { duration: Theme.fast; }
-                Rectangle {
-                    x: root.checked ? parent.width - self.width - 2px : 2px;
-                    y: 2px;
-                    width: 15px;
-                    height: 14px;
-                    border-radius: Theme.radius-inner;
-                    background: root.enabled ? Theme.white-key : Theme.legend-off;
+                KeyFace {
+                    x: root.checked ? parent.width - self.width - 3px : 3px;
+                    y: 2.5px;
+                    width: root.small ? 18px : 21px;
+                    height: parent.height - 5px;
+                    face: root.enabled ? Hardware.print : Theme.legend-off;
+                    heart: 0;
+                    corner: 4px;
+                    bevel: 1px;
                     animate x { duration: Theme.fast; easing: ease-out; }
                     Rectangle {
-                        width: 2px;
-                        height: 8px;
-                        background: Theme.ink;
+                        x: (parent.width - self.width) / 2;
+                        y: 5.5px;
+                        width: 2.6px;
+                        height: parent.height - 11px;
+                        background: Hardware.ink;
                     }
                 }
             }
@@ -106,30 +113,38 @@ export component Checkbox inherits Touchable {
 component Segment inherits Touchable {
     in property <string> text;
     in property <bool> selected;
-    in property <bool> small;
+    in property <length> font-size: Theme.text-body;
     label: root.text;
     accessible-checkable: true;
     accessible-checked: root.selected;
     horizontal-stretch: 1;
-    border-radius: Theme.radius-inner;
-    background: root.selected ? (root.enabled ? Theme.white-key : Theme.key) : root.hovered ? Theme.key-pressed : transparent;
+    border-radius: 3px;
+    background: root.hovered && !root.selected ? Theme.glass-line : transparent;
+    if root.selected: KeyFace {
+        width: 100%;
+        height: 100%;
+        face: root.enabled ? #ececec : Theme.key;
+        heart: root.enabled ? 0.5 : 0;
+        corner: 4px;
+        bevel: 1.2px;
+    }
     HorizontalLayout {
-        padding-left: root.small ? 8px : 12px;
-        padding-right: self.padding-left;
+        padding-left: 12px;
+        padding-right: 12px;
         alignment: center;
         Text {
             text: root.text;
-            color: !root.enabled ? Theme.legend-off : root.selected ? Theme.ink : root.hovered ? Theme.legend : Theme.legend-soft;
-            font-size: root.small ? Theme.text-small : Theme.text-body;
-            font-weight: root.selected ? Theme.bold : Theme.regular;
+            color: !root.enabled ? Theme.legend-off : root.selected ? Hardware.ink : root.hovered ? Theme.legend : Theme.legend-soft;
+            font-size: root.font-size;
+            font-weight: root.selected ? Theme.heavy : Theme.regular;
             vertical-alignment: center;
             horizontal-alignment: center;
         }
     }
 }
 
-/// One choice among two to eight short ones, all visible. `item-labels` replaces what a screen
-/// reader says for each option.
+/// One choice among two to eight short ones, all visible: printed words, the chosen one on a
+/// white key. `item-labels` replaces what a screen reader says for each option.
 export component Segmented inherits Rectangle {
     in property <[string]> options;
     in property <[string]> item-labels;
@@ -140,21 +155,23 @@ export component Segmented inherits Rectangle {
     in property <int> current: -1;
     in property <string> label;
     in property <bool> enabled: true;
+    /// 38 high instead of 44.
     in property <bool> small;
+    in property <length> font-size: root.small ? Theme.text-body - 1px : Theme.text-body;
     callback selected(int);
-    height: root.small ? Theme.control-small : Theme.control;
+    height: root.small ? 38px : 44px;
     horizontal-stretch: 0;
-    border-radius: Theme.radius;
+    border-radius: 6px;
     background: Theme.well;
     accessible-role: radio-group;
     accessible-label: root.label;
     HorizontalLayout {
-        padding: 2px;
-        spacing: 2px;
+        padding: 3px;
+        spacing: 0px;
         for option[i] in root.options: Segment {
             text: option;
             label: i < root.item-labels.length ? root.item-labels[i] : option;
-            small: root.small;
+            font-size: root.font-size;
             selected: i == root.current;
             enabled: root.enabled && (i >= root.item-enabled.length || root.item-enabled[i]);
             tip: i < root.item-tips.length ? root.item-tips[i] : "";
@@ -170,7 +187,7 @@ export component Tabs inherits Rectangle {
     in property <[string]> options;
     in property <int> current;
     callback selected(int);
-    height: 36px;
+    height: Theme.control;
     accessible-role: tab-list;
     Rectangle {
         y: parent.height - 1px;

@@ -254,6 +254,7 @@ mod tests {
         assert!(matches!(err, Error::Parse(_)));
     }
 
+    #[cfg(unix)]
     #[test]
     fn monitor_reconnects_after_the_command_exits() {
         let dir = tempfile::tempdir().unwrap();

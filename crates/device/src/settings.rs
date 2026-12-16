@@ -7,14 +7,14 @@
 use std::cmp::Ordering;
 use std::fmt;
 
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_protocol::{Change, Node, Value};
 
 use crate::codes::{Coded, coded_enum};
 use crate::recordings::{RecordButton, parse_volume_state};
 
 pub use crate::recordings::RecorderState as RecordState;
 
-/// Latest firmware this version of OpenCaster knows about.
+/// Latest firmware this version of OpenStentor knows about.
 pub const KNOWN_LATEST_FIRMWARE: &str = "1.7.7";
 
 /// Official application that installs firmware updates.
@@ -27,7 +27,7 @@ pub const MAX_BRIGHTNESS: i32 = 255;
 /// Dim timer choices, in seconds; 0 is never.
 pub const DIM_CHOICES: &[i32] = &[0, 30, 60, 300, 900, 1800];
 
-/// Theme identifiers OpenCaster will write.
+/// Theme identifiers OpenStentor will write.
 pub const THEME_COUNT: i32 = 2;
 
 coded_enum! {

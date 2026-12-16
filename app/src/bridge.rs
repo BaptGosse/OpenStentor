@@ -1,23 +1,20 @@
 //! Applies worker updates to the Slint window.
 
-use std::cell::RefCell;
 use std::path::Path;
 use std::rc::Rc;
 
-use opencaster_device::discovery::ConsoleKey;
-use opencaster_device::remedy;
+use openstentor_device::remedy;
 use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::backups::AutoResult;
-use crate::connection::{ConnectionInfo, ConsoleInfo, LentWhy, StorageLent};
+use crate::connection::{ConnectionInfo, LentWhy, StorageLent};
 use crate::pages;
 use crate::shows::{RestoreEvent, ShowsEvent};
 use crate::view::PadState;
 use crate::view::StripState;
 use crate::worker::{Link, Update};
 use crate::{
-    AppWindow, Connection, ConnectionStep, ConsoleChoice, Pad, ShowsPage, Status, StorageQuestion, Strip,
-    ToastKind, Ui,
+    AppWindow, Connection, ConnectionStep, Pad, ShowsPage, Status, StorageQuestion, Strip, ToastKind, Ui,
 };
 
 fn status(link: Link) -> Status {
@@ -32,7 +29,6 @@ fn status(link: Link) -> Status {
         Link::NoAccess => Status::NoAccess,
         Link::Busy => Status::Busy,
         Link::Resyncing => Status::Resyncing,
-        Link::ChoiceNeeded => Status::ChoiceNeeded,
     }
 }
 
@@ -48,6 +44,7 @@ fn strip(s: &StripState) -> Strip {
         anchor: s.anchor.unwrap_or(0.0),
         has_anchor: s.anchor.is_some(),
         detached: s.detached,
+        can_hand_back: s.can_hand_back,
         muted: s.muted,
         meter: 0.0,
         meter_hold: 0.0,
@@ -139,20 +136,6 @@ fn storage_lent(ui: &AppWindow, lent: Option<&StorageLent>) {
     question.set_text(lent.map(StorageLent::question).unwrap_or_default().into());
 }
 
-thread_local! {
-    static CHOICES: RefCell<Vec<ConsoleKey>> = const { RefCell::new(Vec::new()) };
-}
-
-/// The console at `index` of the list shown while a choice is needed.
-pub fn choice(index: i32) -> Option<ConsoleKey> {
-    CHOICES.with_borrow(|keys| keys.get(usize::try_from(index).ok()?).copied())
-}
-
-fn console_choice(c: &ConsoleInfo) -> ConsoleChoice {
-    let firmware = c.firmware.as_ref().map(|f| format!(", firmware {f}")).unwrap_or_default();
-    ConsoleChoice { name: c.name.as_str().into(), detail: format!("{}{firmware}", c.port).into() }
-}
-
 fn steps(steps: &[remedy::Step]) -> ModelRc<ConnectionStep> {
     model(
         steps
@@ -174,9 +157,7 @@ pub fn show_connection(ui: &AppWindow, info: &ConnectionInfo) {
     page.set_temporary(steps(info.remedy.as_ref().map(|r| r.temporary.as_slice()).unwrap_or_default()));
     page.set_attempt(info.attempt as i32);
     page.set_retry_seconds(info.retry_in.map_or(0, |d| d.as_secs_f32().ceil() as i32));
-    page.set_choices(model(info.choices.iter().map(console_choice).collect()));
     crate::pages::app_settings::show_protection(ui, info.protection, info.remedy.as_ref());
-    CHOICES.set(info.choices.iter().map(|c| c.key).collect());
     if info.dropped_commands > 0 && info.link == Link::Connected {
         let text = match info.dropped_commands {
             1 => "One change made while the console was away was not applied.".to_string(),
@@ -214,6 +195,7 @@ fn show_event(ui: &AppWindow, event: &ShowsEvent, shows_dir: &Path) {
 pub fn apply(ui: &AppWindow, update: Update, shows_dir: &Path) {
     match update {
         Update::Link { link, detail } => {
+            pages::forget_console(ui);
             if !matches!(link, Link::Connected | Link::Demo) {
                 pages::shows::disconnected(ui);
                 storage_lent(ui, None);
@@ -243,7 +225,7 @@ pub fn apply(ui: &AppWindow, update: Update, shows_dir: &Path) {
                 ui.set_virtual_strips(model);
             }
             if let Some(tree) = &state.tree {
-                let layout = opencaster_device::layout::Layout::of(tree);
+                let layout = openstentor_device::layout::Layout::of(tree);
                 let ui_state = ui.global::<crate::Ui>();
                 ui_state.set_combo_count(layout.combo_inputs as i32);
                 ui_state.set_headphone_count(layout.headphones as i32);
@@ -287,5 +269,6 @@ pub fn apply(ui: &AppWindow, update: Update, shows_dir: &Path) {
         Update::Batch(update) => crate::pages::pads::session::on_batch(ui, update),
         Update::Board(update) => crate::pages::pads::boards::on_board(ui, update),
         Update::StorageLent(lent) => storage_lent(ui, lent.as_ref()),
+        Update::Refused(why) => say(ui, ToastKind::Warning, format!("Not changed: {why}.")),
     }
 }

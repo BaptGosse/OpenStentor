@@ -1,26 +1,29 @@
 //! The Computer page: what the computer's audio worker reports, shown against the console's own
 //! channels, and what the user does about it.
 
-use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
 
-use opencaster_computer::combined::DEEPFILTER_HINT;
-use opencaster_computer::console::{CaptureChannel, PlaybackChannel};
-use opencaster_device::controls;
-use opencaster_device::inputs::{self, Source};
-use opencaster_device::layout::Layout;
-use opencaster_protocol::Node;
+use openstentor_computer::combined::DEEPFILTER_HINT;
+use openstentor_computer::console::{CaptureChannel, PlaybackChannel};
+use openstentor_computer::system::Routing;
+use openstentor_device::controls;
+use openstentor_device::inputs::{self, Source};
+use openstentor_device::layout::Layout;
+use openstentor_protocol::Node;
 use slint::{
     Color, ComponentHandle, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel,
 };
 
+use super::computer_sources;
 use crate::computer::{
     AppView, CombinedStatus, Command, ComputerState, Installed, Lane, Level, ListenView, PresetPreview,
     RecipeCheck, RecipeRequest, SourceChoice, SourceId, SourceKind, Update,
 };
+use crate::pages::settings::open_url;
+use crate::window::At;
 use crate::{
     AppItem, AppWindow, CombinedItem, ComputerPage, FindingItem, ListenItem, PickItem, PresetItem,
     PreviewItem, RuleItem, ToastKind, Ui,
@@ -28,6 +31,9 @@ use crate::{
 
 /// How long what the user just did is shown before the computer is believed again.
 const HOLD: Duration = Duration::from_millis(1600);
+
+/// `ComputerPage.phase` where the system chooses where applications play.
+const ELSEWHERE: i32 = 4;
 
 /// What the console says about one fader.
 #[derive(Clone, Debug, PartialEq)]
@@ -154,12 +160,8 @@ struct Memory {
     images: HashMap<usize, Image>,
 }
 
-thread_local! {
-    static MEMORY: RefCell<Memory> = RefCell::new(Memory::default());
-}
-
-fn with<R>(f: impl FnOnce(&mut Memory) -> R) -> R {
-    MEMORY.with(|m| f(&mut m.borrow_mut()))
+fn with<R>(at: &impl At, f: impl FnOnce(&mut Memory) -> R) -> R {
+    f(&mut at.state::<Memory>().borrow_mut())
 }
 
 fn rgb(argb: u32) -> Color {
@@ -319,7 +321,11 @@ fn listen_item(memory: &mut Memory, view: &ListenView) -> ListenItem {
     let (icon, has_icon) = image_of(memory, &view.icon);
     let current = fresh(&memory.held.source, &view.key)
         .map_or_else(|| view.current.map_or(-1, |i| i as i32), |i| i as i32);
+    let (row, slot) =
+        memory.state.as_ref().map_or((-1, -1), |s| computer_sources::arrange(&s.sources).place(current));
     ListenItem {
+        row,
+        slot,
         key: view.key.as_str().into(),
         name: view.name.as_str().into(),
         letter: letter(&view.name),
@@ -339,7 +345,7 @@ fn listen_item(memory: &mut Memory, view: &ListenView) -> ListenItem {
     }
 }
 
-fn status_number(status: CombinedStatus) -> i32 {
+pub(crate) fn status_number(status: CombinedStatus) -> i32 {
     match status {
         CombinedStatus::NotInstalled => 0,
         CombinedStatus::PendingRestart => 1,
@@ -361,7 +367,10 @@ fn level_number(level: Level) -> i32 {
 /// Puts the worker's state, the console's layout and what the user just did on the page.
 pub fn render(ui: &AppWindow) {
     let page = ui.global::<ComputerPage>();
-    with(|memory| {
+    if page.get_phase() == ELSEWHERE {
+        return;
+    }
+    with(ui, |memory| {
         let Some(state) = memory.state.clone() else {
             page.set_phase(0);
             return;
@@ -393,8 +402,20 @@ pub fn render(ui: &AppWindow) {
         put_rows(page.get_apps(), items, |m| page.set_apps(m));
 
         let (names, details) = source_texts(&memory.layout, &state.sources);
+        let arrangement = computer_sources::arrange(&state.sources);
+        let (lines, keys) = computer_sources::rows(
+            &arrangement,
+            &state.sources,
+            &names,
+            &details,
+            &memory.layout,
+            &state.combined,
+        );
         put_rows(page.get_source_names(), names, |m| page.set_source_names(m));
         put_rows(page.get_source_details(), details, |m| page.set_source_details(m));
+        put_rows(page.get_source_rows(), lines, |m| page.set_source_rows(m));
+        put_rows(page.get_source_keys(), keys, |m| page.set_source_keys(m));
+        page.set_group_row(arrangement.group());
         let mut listeners: Vec<&ListenView> = state.listeners.iter().collect();
         listeners.sort_by_key(|a| a.name.to_lowercase());
         let items: Vec<ListenItem> = listeners.into_iter().map(|l| listen_item(memory, l)).collect();
@@ -499,7 +520,7 @@ fn request_of(form: &Form) -> RecipeRequest {
 
 fn render_form(ui: &AppWindow) {
     let page = ui.global::<ComputerPage>();
-    with(|memory| {
+    with(ui, |memory| {
         let form = &memory.form;
         let picks: Vec<PickItem> = form
             .microphones
@@ -539,7 +560,7 @@ fn render_form(ui: &AppWindow) {
 }
 
 fn start_check(ui: &AppWindow, send: &Sender<Command>) {
-    let request = with(|m| request_of(&m.form));
+    let request = with(ui, |m| request_of(&m.form));
     let page = ui.global::<ComputerPage>();
     page.set_checking(true);
     if request.microphones.is_empty() {
@@ -558,7 +579,7 @@ fn start_check(ui: &AppWindow, send: &Sender<Command>) {
 }
 
 fn show_check(ui: &AppWindow, check: &RecipeCheck) {
-    let current = with(|m| request_of(&m.form));
+    let current = with(ui, |m| request_of(&m.form));
     if check.request != current {
         return;
     }
@@ -637,7 +658,7 @@ fn toast_kind(level: Level) -> ToastKind {
 pub fn handle(ui: &AppWindow, update: Update) {
     match update {
         Update::State(state) => {
-            with(|m| m.state = Some(*state));
+            with(ui, |m| m.state = Some(*state));
             render(ui);
         }
         Update::Notice { level, text } => {
@@ -646,13 +667,14 @@ pub fn handle(ui: &AppWindow, update: Update) {
         Update::Preview(preview) => show_preview(ui, &preview),
         Update::Checked(check) => show_check(ui, &check),
         Update::Installed(installed) => show_installed(ui, &installed),
+        Update::Claimed(_) => {}
     }
 }
 
 /// Remembers the console's layout and shows it. Called whenever the console's state changes.
 pub fn apply(ui: &AppWindow, tree: &Node) {
     let layout = layout_of(tree);
-    let changed = with(|m| {
+    let changed = with(ui, |m| {
         let changed = m.layout != layout;
         if changed {
             m.layout = layout;
@@ -664,13 +686,30 @@ pub fn apply(ui: &AppWindow, tree: &Node) {
     }
 }
 
-fn source_of(index: i32) -> Option<SourceId> {
+fn source_of(at: &impl At, index: i32) -> Option<SourceId> {
     let index = usize::try_from(index).ok()?;
-    with(|m| m.state.as_ref().and_then(|s| s.sources.get(index).map(|c| c.id.clone())))
+    with(at, |m| m.state.as_ref().and_then(|s| s.sources.get(index).map(|c| c.id.clone())))
 }
 
 fn lane_of(index: i32) -> Option<Lane> {
     Lane::from_index(usize::try_from(index).ok()?)
+}
+
+/// Shows why and how the user chooses where applications play, on a system that keeps that choice for
+/// itself.
+pub fn show_elsewhere(ui: &AppWindow, routing: &'static Routing) {
+    let page = ui.global::<ComputerPage>();
+    page.set_phase(ELSEWHERE);
+    page.set_elsewhere_title(routing.title.into());
+    page.set_elsewhere_text(routing.explanation.into());
+    let steps: Vec<SharedString> = routing.steps.iter().map(|s| SharedString::from(*s)).collect();
+    page.set_elsewhere_steps(ModelRc::new(VecModel::from(steps)));
+    page.set_elsewhere_settings(routing.settings.is_some());
+    page.on_open_sound_settings(move || {
+        if let Some(address) = routing.settings {
+            open_url(address);
+        }
+    });
 }
 
 /// Connects the page's callbacks to the worker.
@@ -680,7 +719,7 @@ pub fn wire(ui: &AppWindow, send: Sender<Command>) {
     let tell = send.clone();
     page.on_move_app(move |key, lane| {
         let Some(lane) = lane_of(lane) else { return };
-        with(|m| m.held.lane.insert(key.to_string(), (lane.index(), Instant::now())));
+        with(&weak, |m| m.held.lane.insert(key.to_string(), (lane.index(), Instant::now())));
         let to = match lane {
             Lane::Channel(c) => Some(c),
             Lane::Other => None,
@@ -703,7 +742,7 @@ pub fn wire(ui: &AppWindow, send: Sender<Command>) {
     let tell = send.clone();
     let weak = ui.as_weak();
     page.on_set_volume(move |key, volume| {
-        with(|m| m.held.volume.insert(key.to_string(), (volume, Instant::now())));
+        with(&weak, |m| m.held.volume.insert(key.to_string(), (volume, Instant::now())));
         let _ = tell.send(Command::SetVolume { key: key.to_string(), volume });
         if let Some(ui) = weak.upgrade() {
             render(&ui);
@@ -712,7 +751,7 @@ pub fn wire(ui: &AppWindow, send: Sender<Command>) {
     let tell = send.clone();
     let weak = ui.as_weak();
     page.on_set_mute(move |key, mute| {
-        with(|m| m.held.mute.insert(key.to_string(), (mute, Instant::now())));
+        with(&weak, |m| m.held.mute.insert(key.to_string(), (mute, Instant::now())));
         let _ = tell.send(Command::SetMute { key: key.to_string(), mute });
         if let Some(ui) = weak.upgrade() {
             render(&ui);
@@ -721,8 +760,8 @@ pub fn wire(ui: &AppWindow, send: Sender<Command>) {
     let tell = send.clone();
     let weak = ui.as_weak();
     page.on_listen(move |key, index| {
-        let Some(source) = source_of(index) else { return };
-        with(|m| {
+        let Some(source) = source_of(&weak, index) else { return };
+        with(&weak, |m| {
             m.held.source.insert(key.to_string(), (usize::try_from(index).unwrap_or(0), Instant::now()))
         });
         let _ = tell.send(Command::Listen { key: key.to_string(), source });
@@ -730,9 +769,9 @@ pub fn wire(ui: &AppWindow, send: Sender<Command>) {
             render(&ui);
         }
     });
-    let tell = send.clone();
+    let (weak, tell) = (ui.as_weak(), send.clone());
     page.on_remember_listen(move |key, index| {
-        if let Some(source) = source_of(index) {
+        if let Some(source) = source_of(&weak, index) {
             let _ = tell.send(Command::RememberListen { key: key.to_string(), source });
         }
     });
@@ -758,7 +797,7 @@ pub fn wire(ui: &AppWindow, send: Sender<Command>) {
     let weak = ui.as_weak();
     page.on_open_form(move || {
         let Some(ui) = weak.upgrade() else { return };
-        with(prepare_form);
+        with(&ui, prepare_form);
         let page = ui.global::<ComputerPage>();
         page.set_form_stage(0);
         page.set_form_open(true);
@@ -769,7 +808,7 @@ pub fn wire(ui: &AppWindow, send: Sender<Command>) {
     let weak = ui.as_weak();
     page.on_mic_toggled(move |index, on| {
         let Some(ui) = weak.upgrade() else { return };
-        with(|m| {
+        with(&ui, |m| {
             if let Some(slot) = usize::try_from(index).ok().and_then(|i| m.form.microphones.get_mut(i)) {
                 slot.1 = on;
             }
@@ -781,7 +820,7 @@ pub fn wire(ui: &AppWindow, send: Sender<Command>) {
     let weak = ui.as_weak();
     page.on_pads_toggled(move |on| {
         let Some(ui) = weak.upgrade() else { return };
-        with(|m| m.form.pads_on = on);
+        with(&ui, |m| m.form.pads_on = on);
         render_form(&ui);
         start_check(&ui, &tell);
     });
@@ -789,13 +828,13 @@ pub fn wire(ui: &AppWindow, send: Sender<Command>) {
     let weak = ui.as_weak();
     page.on_noise_toggled(move |on| {
         let Some(ui) = weak.upgrade() else { return };
-        with(|m| m.form.noise_on = on);
+        with(&ui, |m| m.form.noise_on = on);
         render_form(&ui);
         start_check(&ui, &tell);
     });
-    let tell = send.clone();
+    let (weak, tell) = (ui.as_weak(), send.clone());
     page.on_install(move |ignore_equivalent| {
-        let request = with(|m| request_of(&m.form));
+        let request = with(&weak, |m| request_of(&m.form));
         let _ = tell.send(Command::Install { request, ignore_equivalent });
     });
     let tell = send;
@@ -807,7 +846,7 @@ pub fn wire(ui: &AppWindow, send: Sender<Command>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use opencaster_device::SimulatedConsole;
+    use openstentor_device::SimulatedConsole;
 
     #[test]
     fn each_channel_is_found_on_the_fader_that_carries_it() {

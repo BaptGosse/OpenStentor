@@ -99,8 +99,8 @@ export component PresetsSheet inherits SideSheet {
             if ComputerPage.preview-rows.length == 0: Legend {
                 text: @tr("No application would move.");
             }
-            for row in ComputerPage.preview-rows: PreviewRow {
-                item: row;
+            for entry in ComputerPage.preview-rows: PreviewRow {
+                item: entry;
             }
             if ComputerPage.preview-skipped != "": Note {
                 text: ComputerPage.preview-skipped;
@@ -332,7 +332,7 @@ export component CombinedSheet inherits SideSheet {
         }
 
         Text {
-            text: @tr("It appears in your applications after PipeWire restarts. Restarting interrupts all sound on this computer for a few seconds, so choose your moment. OpenCaster does not restart it for you.");
+            text: @tr("It appears in your applications after PipeWire restarts. Restarting interrupts all sound on this computer for a few seconds, so choose your moment. OpenStentor does not restart it for you.");
             color: Theme.legend;
             font-size: Theme.text-body;
             wrap: word-wrap;

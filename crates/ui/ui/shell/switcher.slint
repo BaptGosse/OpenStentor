@@ -1,0 +1,178 @@
+import { Theme, Ui, Pages, Status, Icon, Icons, Touchable, IconButton, TextField, Button, Lamp, Legend, ContextMenu } from "../components.slint";
+import { Consoles, ConsoleTab, ConsoleAlarm } from "../state.slint";
+
+/// One console: its lamp, its name and what it is doing.
+component ConsoleRow inherits Touchable {
+    in property <ConsoleTab> tab;
+    in property <int> number;
+    property <bool> here: Consoles.current == root.number - 1;
+    property <string> state: root.tab.alarm == ConsoleAlarm.storage ? @tr("Storage waiting")
+        : root.tab.alarm == ConsoleAlarm.silence ? @tr("Recording silence")
+        : root.tab.restoring ? @tr("Restoring a show")
+        : root.tab.recording ? @tr("Recording")
+        : root.tab.status == Status.connected ? @tr("Connected")
+        : root.tab.status == Status.demo ? @tr("Demo console")
+        : root.tab.status == Status.connecting ? @tr("Connecting…")
+        : root.tab.status == Status.resyncing ? @tr("Reconnecting…")
+        : root.tab.status == Status.protection-needed ? @tr("Protection missing")
+        : root.tab.status == Status.unsupported ? @tr("Not supported yet")
+        : root.tab.status == Status.failed ? @tr("No answer")
+        : root.tab.status == Status.no-access ? @tr("Access refused")
+        : root.tab.status == Status.busy ? @tr("In use elsewhere")
+        : @tr("Not connected");
+    property <bool> alarmed: root.tab.alarm != ConsoleAlarm.none;
+    property <color> lamp: root.alarmed ? Theme.orange
+        : root.tab.recording ? Theme.red
+        : root.tab.status == Status.connected ? Theme.green
+        : root.tab.status == Status.connecting || root.tab.status == Status.resyncing ? Theme.orange
+        : root.tab.status == Status.demo ? Theme.legend-soft
+        : Theme.red;
+    property <bool> lit: root.tab.status != Status.searching && root.tab.status != Status.unsupported;
+    callback more();
+    label: root.tab.own-window ? @tr("{}: {}. In its own window.", root.tab.name, root.state) : @tr("{}: {}", root.tab.name, root.state);
+    tip: Ui.compact ? self.label : @tr("Ctrl+{}", root.number);
+    accessible-item-selectable: true;
+    accessible-item-selected: root.here;
+    height: Ui.compact ? 44px : box.preferred-height;
+    border-radius: Theme.radius;
+    background: root.here ? Theme.key : root.hovered ? Theme.key.with-alpha(0.5) : transparent;
+    secondary-clicked => {
+        root.more();
+    }
+
+    if Ui.compact: HorizontalLayout {
+        alignment: center;
+        spacing: 6px;
+        Lamp {
+            lit: root.lit;
+            lamp: root.lamp;
+        }
+
+        Text {
+            text: root.number;
+            color: Theme.legend;
+            font-size: Theme.text-strong;
+            font-weight: root.here ? Theme.bold : Theme.regular;
+            vertical-alignment: center;
+        }
+    }
+
+    box := HorizontalLayout {
+        visible: !Ui.compact;
+        padding-left: 10px;
+        padding-right: 2px;
+        padding-top: 6px;
+        padding-bottom: 2px;
+        spacing: Theme.s2;
+        Lamp {
+            horizontal-stretch: 0;
+            lit: root.lit;
+            lamp: root.lamp;
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 1px;
+            Text {
+                text: root.tab.name;
+                color: Theme.legend;
+                font-size: Theme.text-body;
+                font-weight: root.here ? Theme.bold : Theme.regular;
+                wrap: word-wrap;
+            }
+
+            HorizontalLayout {
+                Text {
+                    horizontal-stretch: 1;
+                    text: root.state;
+                    color: root.alarmed || root.tab.recording ? Theme.legend : Theme.legend-soft;
+                    font-size: Theme.text-body;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                }
+
+                IconButton {
+                    small: true;
+                    icon: root.tab.own-window ? Icons.external : Icons.more;
+                    label: @tr("Window and name of {}", root.tab.name);
+                    clicked => {
+                        root.more();
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The consoles of this computer, at the bottom of the navigation, once there are several.
+export component ConsoleSwitcher inherits VerticalLayout {
+    property <ConsoleTab> asked;
+    property <string> draft;
+    spacing: 2px;
+
+    menu := ContextMenu {
+        entries: [
+            {
+                id: root.asked.own-window ? 1 : 0,
+                text: root.asked.own-window ? @tr("Close its window") : @tr("Open in its own window"),
+                glyph: root.asked.own-window ? Icons.close : Icons.external,
+                enabled: true,
+                danger: false,
+                rule: false,
+                reason: "",
+            },
+        ];
+        chosen(entry) => {
+            if entry == 0 {
+                Consoles.open-window(root.asked.id);
+            } else {
+                Consoles.close-window(root.asked.id);
+            }
+        }
+        VerticalLayout {
+            padding: Theme.s2;
+            spacing: Theme.s2;
+            Legend {
+                text: @tr("Name of this console");
+                font-size: Theme.text-body;
+            }
+
+            TextField {
+                label: @tr("Name of this console");
+                placeholder: @tr("Name of its model");
+                text <=> root.draft;
+                accepted(text) => {
+                    menu.close();
+                    Consoles.rename(root.asked.id, text);
+                }
+            }
+
+            Button {
+                text: @tr("Rename");
+                label: @tr("Rename the console");
+                clicked => {
+                    menu.close();
+                    Consoles.rename(root.asked.id, root.draft);
+                }
+            }
+        }
+    }
+
+    for tab[index] in Consoles.list: ConsoleRow {
+        tab: tab;
+        number: index + 1;
+        clicked => {
+            if Consoles.current == index {
+                Ui.page = Pages.console;
+            } else {
+                Consoles.choose(tab.id);
+            }
+        }
+        more => {
+            root.asked = tab;
+            root.draft = tab.name;
+            menu.open(Ui.compact ? 60px : 170px, self.y - 150px);
+        }
+    }
+}

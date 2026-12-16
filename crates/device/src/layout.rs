@@ -2,7 +2,7 @@
 //! pads. Derived from the state tree, so a Duo (fewer faders, pads and headphones) is handled by
 //! the same code as a Pro II, and a model this version does not know still gets a usable layout.
 
-use opencaster_protocol::Node;
+use openstentor_protocol::Node;
 
 use crate::codes::{Certainty, coded_enum};
 
@@ -163,7 +163,7 @@ impl Layout {
 
 #[cfg(test)]
 mod tests {
-    use opencaster_protocol::Value;
+    use openstentor_protocol::Value;
 
     use super::*;
 

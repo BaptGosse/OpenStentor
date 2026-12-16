@@ -4,13 +4,13 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
-use opencaster_device::discovery::{Bus, Choice, Console, Presence, UsbMode, choose, diff};
-use opencaster_device::reconnect::{Patience, Reason, Stall, SystemClock, Watchdog};
-use opencaster_device::safety::Protection;
-use opencaster_device::transport::scripted::{Device, ScriptedBus, ScriptedClock};
-use opencaster_device::transport::{OpenError, Transport, is_disconnect};
-use opencaster_device::{Event, Session, SessionError};
-use opencaster_protocol::{Change, Value};
+use openstentor_device::discovery::{Bus, Console, Presence, UsbMode, diff};
+use openstentor_device::reconnect::{Patience, Reason, Stall, SystemClock, Watchdog};
+use openstentor_device::safety::Protection;
+use openstentor_device::transport::scripted::{Device, ScriptedBus, ScriptedClock};
+use openstentor_device::transport::{OpenError, Transport, is_disconnect};
+use openstentor_device::{Event, Session, SessionError};
+use openstentor_protocol::{Change, Value};
 
 const WAIT: Duration = Duration::from_millis(10);
 const MULTITRACK: u16 = 0x0094;
@@ -236,23 +236,6 @@ fn a_dropped_watcher_is_not_woken() {
     drop(guard);
     bus.plug(MULTITRACK, "A", "1-1");
     assert_eq!(woken.load(Ordering::SeqCst), 0);
-}
-
-#[test]
-fn two_consoles_need_a_choice_and_the_remembered_one_wins() {
-    let bus = ScriptedBus::new();
-    let a = bus.plug(MULTITRACK, "A", "1-1");
-    let b = bus.plug(STANDARD, "B", "1-2");
-    let found = bus.scan();
-    assert_eq!(found.len(), 2);
-    assert!(matches!(choose(&found, None), Choice::Ask(list) if list.len() == 2));
-    let remembered = b.console().expect("console").key();
-    assert!(matches!(choose(&found, Some(remembered)), Choice::Use(c) if c.key() == remembered));
-    b.unplug();
-    let alone = bus.scan();
-    assert!(
-        matches!(choose(&alone, Some(remembered)), Choice::Use(c) if c.key() == a.console().expect("console").key())
-    );
 }
 
 #[test]

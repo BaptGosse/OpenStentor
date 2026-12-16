@@ -3,15 +3,15 @@
 use std::collections::BTreeMap;
 use std::fmt;
 use std::io::Read;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use crate::error::Error;
+use crate::system;
 
-/// A tool OpenCaster talks to.
+/// A tool OpenStentor talks to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Tool {
     PwDump,
@@ -323,14 +323,20 @@ pub fn path_dirs() -> Vec<PathBuf> {
 }
 
 fn find_executable(name: &str, dirs: &[PathBuf]) -> Option<PathBuf> {
-    dirs.iter()
-        .map(|d| d.join(name))
-        .find(|p| p.metadata().map(|m| m.is_file() && m.permissions().mode() & 0o111 != 0).unwrap_or(false))
+    dirs.iter().map(|d| d.join(name)).find(|p| system::is_executable(p))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn make_executable(_path: &Path) {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(_path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+    }
 
     #[test]
     fn parses_versions() {
@@ -358,7 +364,7 @@ mod tests {
         for tool in Tool::ALL {
             let path = dir.path().join(tool.binary());
             std::fs::write(&path, "#!/bin/sh\n").unwrap();
-            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+            make_executable(&path);
         }
         let plain = dir.path().join("not-a-tool");
         std::fs::write(plain, "").unwrap();
@@ -382,7 +388,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("pw-dump");
         std::fs::write(&path, "").unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        make_executable(&path);
         let runner = RecordingRunner::new();
         runner.reply(CommandOutput {
             status: Some(0),
@@ -393,6 +399,7 @@ mod tests {
         assert_eq!(report.too_old.len(), 1);
     }
 
+    #[cfg(unix)]
     #[test]
     fn system_runner_captures_output_and_times_out() {
         let runner = SystemRunner { timeout: Duration::from_millis(200) };

@@ -1,39 +1,174 @@
-# Installing OpenCaster on Linux
+# Installing OpenStentor
+
+[Windows](#windows), [macOS](#macos), or Linux below. What works on each system is in
+[platforms.md](platforms.md).
+
+## File names
+
+Each release has one file per system and processor. The names never change form, so that a download
+button can be computed from the system and the processor:
+
+| System | Processor | Preferred file | Other files |
+|--------|-----------|----------------|-------------|
+| Windows 10, 11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `.zip`, nothing to install |
+| Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | `.zip` |
+| Windows 10 | 32-bit x86 | `openstentor-<version>-windows-i686.msi` | `.zip` |
+| macOS 12 and later | Apple silicon and Intel | `openstentor-<version>-macos-universal.dmg` | |
+| Linux, glibc 2.35 and later | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.*.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz` |
+| Linux, glibc 2.35 and later | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`, `openstentor-<version>-1.*.aarch64.rpm`, `openstentor-<version>-linux-aarch64.tar.gz` |
+| Linux, glibc 2.35 and later | ARMv7 with hardware floating point | `openstentor_<version>_armhf.deb` | `openstentor-<version>-linux-armv7.tar.gz` |
+| Linux, glibc 2.35 and later | RISC-V 64 | `openstentor_<version>_riscv64.deb` | `openstentor-<version>-linux-riscv64.tar.gz` |
+| Linux, glibc 2.35 and later | 32-bit x86 | `openstentor_<version>_i386.deb` | `openstentor-<version>-linux-i686.tar.gz` |
+| Linux, musl (Alpine 3.24 and later) | x86-64 | `openstentor-<version>-linux-musl-x86_64.tar.gz` | |
+| Linux, musl (Alpine 3.24 and later) | ARM64 | `openstentor-<version>-linux-musl-aarch64.tar.gz` | |
+
+`<version>` has no leading `v`. The archives of Linux hold a `usr` folder to unpack at the root:
+`sudo tar -xzf openstentor-<version>-linux-<processor>.tar.gz -C /`.
+
+## Windows
+
+Open the `.msi` and follow it. It adds OpenStentor to the Start menu and the `openstentor` command to
+new terminals. The file is not signed yet: Windows shows "Windows protected your PC"; choose "More
+info", then "Run anyway".
+
+With the `.zip`, unpack it anywhere and open `OpenStentor.exe`; the command line program is
+`bin\openstentor.exe`. Settings and shows live in `%APPDATA%\openstentor` in both cases.
+
+Converting sounds needs ffmpeg: `winget install Gyan.FFmpeg`.
+
+## macOS
+
+Open the `.dmg` and drag OpenStentor to Applications. The application is not notarised yet: the first
+time, macOS refuses to open it; go to System Settings, Privacy and Security, and choose "Open
+Anyway".
+
+The level meters listen to the console's USB audio, so macOS asks for access to the microphone.
+Nothing is recorded or sent; refuse and everything but the meters works. Converting sounds needs
+ffmpeg: `brew install ffmpeg`.
+
+## Linux
 
 Goal: from download to a connected console in two minutes. Two steps:
 
 1. install the package (short path below);
-2. plug the console in and start OpenCaster.
+2. plug the console in and start OpenStentor.
 
 The AppImage and the Flatpak need a third one, see [Freeze protection](#freeze-protection).
 
-Packages are on the [releases page](https://github.com/BaptGosse/OpenCaster/releases) for x86_64
-and aarch64. Nothing is published to a distribution repository yet (Copr and the AUR are planned).
+Packages are on the [releases page](https://github.com/BaptGosse/OpenStentor/releases). Fedora, Debian, Ubuntu and Arch
+also have a [repository](#repositories): add it once, and the system then updates OpenStentor with everything else.
 Every file is listed in `SHA256SUMS` and carries a build provenance attestation:
 
 ```
 sha256sum -c SHA256SUMS --ignore-missing
-gh attestation verify <file> --repo BaptGosse/OpenCaster
+gh attestation verify <file> --repo BaptGosse/OpenStentor
 ```
+
+## Repositories
+
+Two commands per system, then `dnf upgrade`, `apt upgrade` or `pacman -Syu` keep OpenStentor up to date. The
+repositories are signed. The key of the project has this fingerprint, to compare before you trust it:
+
+```
+NOT-SET-YET
+```
+
+The packages in the repositories are named `openstentor`. The repository files are small: the address
+and the key are in a package, `openstentor-release`, that comes with the application, so a later change of
+address or key reaches you with a normal update. For how this is built and published, see
+[repositories.md](repositories.md).
+
+### Fedora, Nobara, Bazzite and other rpm systems (x86-64, ARM64)
+
+```
+sudo dnf config-manager addrepo --from-repofile=https://openstentor.baptgosse.eu/rpm/openstentor.repo
+sudo dnf install openstentor
+```
+
+`dnf` shows the key and its fingerprint the first time and asks to import it: compare it with the one above.
+On dnf 4 (Fedora 40 and older, Red Hat family) the first command is
+`sudo dnf config-manager --add-repo https://openstentor.baptgosse.eu/rpm/openstentor.repo`.
+On Silverblue, Kinoite and Bazzite:
+`sudo curl -fsSLo /etc/yum.repos.d/openstentor.repo https://openstentor.baptgosse.eu/rpm/openstentor.repo && rpm-ostree install openstentor`,
+then restart.
+
+Check the key without installing anything:
+`curl -fsSL https://openstentor.baptgosse.eu/rpm/openstentor.asc | gpg --show-keys --fingerprint`.
+
+Remove: `sudo dnf remove openstentor openstentor-release`. The key stays in the rpm database; to remove it too, find it
+with `rpm -qa gpg-pubkey --qf '%{NAME}-%{VERSION}-%{RELEASE} %{SUMMARY}\n'` and give its name to `sudo rpm -e`.
+
+### Debian, Ubuntu, Mint, Pop!_OS (amd64, arm64, armhf, riscv64, i386)
+
+```
+sudo curl -fsSL --create-dirs -o /etc/apt/keyrings/openstentor.gpg https://openstentor.baptgosse.eu/deb/openstentor.gpg -o /etc/apt/sources.list.d/openstentor.sources https://openstentor.baptgosse.eu/deb/openstentor.sources
+sudo apt update && sudo apt install openstentor
+```
+
+The key is used for this repository only (`Signed-By` in the `.sources` file), never `apt-key`. `curl` is
+`sudo apt install curl` if it is missing. Check the key: `gpg --show-keys --fingerprint /etc/apt/keyrings/openstentor.gpg`.
+
+Remove: `sudo apt purge openstentor openstentor-release`. If `openstentor-release` was never installed, also
+`sudo rm /etc/apt/sources.list.d/openstentor.sources /etc/apt/keyrings/openstentor.gpg`.
+
+### Arch, Manjaro, EndeavourOS (x86-64, ARM64)
+
+```
+curl -fsSL https://openstentor.baptgosse.eu/arch/openstentor.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key NOT-SET-YET && sudo pacman -U https://openstentor.baptgosse.eu/arch/openstentor-release.pkg.tar.zst
+printf '\n[openstentor]\nInclude = /etc/pacman.d/openstentor-mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor
+```
+
+The first command trusts only the key whose fingerprint you give: it fails if the downloaded key is another one.
+`pacman.conf` cannot be changed by a package, so it only points to `/etc/pacman.d/openstentor-mirrorlist`, a file
+that `openstentor-release` owns and updates. The AUR package `openstentor-bin` is the same program, built by the AUR
+helper from the release files.
+
+Remove: `sudo pacman -Rns openstentor openstentor-release`, delete the two `[openstentor]` lines of
+`/etc/pacman.conf`, then `sudo pacman-key --delete NOT-SET-YET`.
+
+### Other distributions
+
+AppImage, archives, Nix and Flatpak: see the next sections.
 
 ## Short path per distribution
 
+The table installs one file you downloaded; it does not update itself. Prefer the repositories above when your system has one.
+
 | Distribution | Command |
 |--------------|---------|
-| Fedora, Nobara, Bazzite (RPM) | `sudo dnf install ./opencaster-<version>-1.*.rpm` |
-| Fedora Silverblue, Kinoite, Bazzite | `rpm-ostree install ./opencaster-<version>-1.*.rpm`, then restart |
-| Debian, Ubuntu, Mint, Pop!_OS | `sudo apt install ./opencaster_<version>_amd64.deb` (`arm64` on ARM) |
+| Fedora, Nobara, Bazzite (RPM) | `sudo dnf install ./openstentor-<version>-1.*.rpm` |
+| Fedora Silverblue, Kinoite, Bazzite | `rpm-ostree install ./openstentor-<version>-1.*.rpm`, then restart |
+| Debian, Ubuntu, Mint, Pop!_OS | `sudo apt install ./openstentor_<version>_amd64.deb` (`arm64` on ARM) |
 | Arch, Manjaro, EndeavourOS | download `packaging/linux/arch/PKGBUILD` (or `git/PKGBUILD` for the development version), then `makepkg -si` |
 | NixOS | see [Nix](#nix) |
-| Any other distribution | AppImage: `chmod +x OpenCaster-<version>-x86_64.AppImage && ./OpenCaster-<version>-x86_64.AppImage` |
+| Any other distribution | AppImage: `chmod +x OpenStentor-<version>-x86_64.AppImage && ./OpenStentor-<version>-x86_64.AppImage` |
+| Alpine, postmarketOS | `sudo apk add fontconfig libxkbcommon mesa-gles ffmpeg pipewire-tools udisks2 xdg-utils zenity`, then unpack the `linux-musl` archive |
 | Immutable or sandbox-only | Flatpak, with limits: see [Flatpak](#flatpak) |
 
 The RPM and the deb pull their runtime tools in by themselves. The AppImage, Flatpak and Nix
 (outside NixOS) need the tools listed below on the host.
 
+## From a version with the former name
+
+The application was called OpenCaster before its first public version. <!-- FORMER name -->
+
+1. Install OpenStentor. Its rpm, deb and Arch packages remove a package of the former name by themselves; on
+   Windows the new `.msi` replaces the old one. On macOS, put the old application in the trash.
+2. If the old version was installed by hand, run `packaging/linux/remove-former.sh` from the source tree, once
+   with `sudo` for the files of the whole system and once without for those of your home folder. It shows the
+   list and asks. Both can be installed meanwhile: two guards that read the same console do no harm.
+3. Unplug the console and plug it in again, when you do not need it: the old guard ends there. Do not stop it
+   while the console is plugged in.
+
+At its first start OpenStentor copies the shows, settings and state of the old version, and leaves the originals
+where they are. It opens shows, boards and voice presets saved by it. A kernel parameter set by the old helper
+keeps working: `openstentor-protect` recognises it. Two things are not taken over: "Start at login", to switch on
+again in Settings, and the microphone sources made on the Computer page, which go on working but are no longer
+listed (files `60-*.conf` of `~/.config/pipewire/pipewire.conf.d`, to delete by hand).
+
 ## Runtime tools
 
-OpenCaster calls these programs; the native packages depend on them.
+OpenStentor calls these programs; the native packages depend on them.
 
 | Tool | Package (Fedora / Debian / Arch) | Used for |
 |------|----------------------------------|----------|
@@ -45,16 +180,16 @@ OpenCaster calls these programs; the native packages depend on them.
 
 ## Access to the console (udev)
 
-The packages install `70-opencaster.rules`, which tags the console's `hidraw` node `uaccess` so
+The packages install `70-openstentor.rules`, which tags the console's `hidraw` node `uaccess` so
 the logged-in user can open it without being root. The package applies it at once, also to a console
 that is already plugged in. For the AppImage and the Flatpak, install it once by hand:
 
 ```
-sudo install -Dm644 70-opencaster.rules /etc/udev/rules.d/70-opencaster.rules
+sudo install -Dm644 70-openstentor.rules /etc/udev/rules.d/70-openstentor.rules
 sudo udevadm control --reload-rules
 ```
 
-(the file is in `packaging/linux/` of the source, and under `share/opencaster/udev/` in the Flatpak).
+(the file is in `packaging/linux/` of the source, and under `share/openstentor/udev/` in the Flatpak).
 
 ## Freeze protection
 
@@ -66,14 +201,14 @@ buttons stop answering until it is restarted. Something must keep reading.
 
 The packages install it, and there is nothing to set up: no command, no restart, no boot parameter.
 
-1. `opencaster-guard` is a small program that does one thing: it reads the control interface of one
+1. `openstentor-guard` is a small program that does one thing: it reads the control interface of one
    console and throws everything away. It never writes to it.
 2. A udev rule starts it as a service as soon as a RØDE console is plugged in, whatever its model and USB
-   mode: `opencaster-guard@hidraw12.service`, one per console.
+   mode: `openstentor-guard@hidraw12.service`, one per console.
 3. Linux gives each program its own copy of what the console sends, so the guard takes nothing from
-   OpenCaster. It sleeps between two reports, without a timer.
+   OpenStentor. It sleeps between two reports, without a timer.
 4. It runs without any of the powers of root: no network, one device, read-only.
-5. Before it opens a console, OpenCaster checks that a guard is listening to that very console, or that the
+5. Before it opens a console, OpenStentor checks that a guard is listening to that very console, or that the
    kernel is (see below). Otherwise it does not open it, and says what to do.
 6. The guard ends when the console is unplugged, and never before: an update does not restart it, and
    removing the package does not stop it.
@@ -83,12 +218,12 @@ What it rests on, moment by moment: [docs/architecture/freeze-guard.md](architec
 To check it:
 
 ```
-opencaster info                                  # Protection:  active (the guard is listening to the console)
-systemctl list-units 'opencaster-guard@*'        # one line per console, active (running)
+openstentor info                                  # Protection:  active (the guard is listening to the console)
+systemctl list-units 'openstentor-guard@*'        # one line per console, active (running)
 ```
 
 To remove it, remove the package, then unplug the console once. To keep the package without the guard:
-`sudo systemctl mask opencaster-guard@.service`, then unplug the console and plug it in again. Do not stop
+`sudo systemctl mask openstentor-guard@.service`, then unplug the console and plug it in again. Do not stop
 the service while the console is plugged in: if a program has talked to the console, it freezes at the
 next change.
 
@@ -96,7 +231,7 @@ next change.
 |----------------|-------|
 | rpm, deb, Arch | yes, also for a console that is already plugged in |
 | NixOS module | yes (`freezeProtection`) |
-| archive `opencaster-<version>-linux-<arch>.tar.gz` | `sudo tar -xzf opencaster-*-linux-*.tar.gz -C /`, then `sudo /usr/libexec/opencaster/opencaster-guard-reload` |
+| archive `openstentor-<version>-linux-<arch>.tar.gz` | `sudo tar -xzf openstentor-*-linux-*.tar.gz -C /`, then `sudo /usr/libexec/openstentor/openstentor-guard-reload` |
 | source | `just install`, then `just uninstall` to remove it |
 | AppImage, Flatpak | no: they cannot install a service. Install the archive above beside them, or set the kernel parameter |
 
@@ -104,7 +239,7 @@ next change.
 
 udev cannot run a program that lasts, so your service manager has to start the guard. The simplest is the
 kernel parameter below. Or take the guard from the archive and run this script as a service that is
-started again when it ends, for example as `/etc/sv/opencaster-guard/run` with runit, or with
+started again when it ends, for example as `/etc/sv/openstentor-guard/run` with runit, or with
 `supervisor=supervise-daemon` and `respawn_delay=2` with OpenRC:
 
 ```sh
@@ -113,12 +248,12 @@ started again when it ends, for example as `/etc/sv/opencaster-guard/run` with r
 for uevent in /sys/class/hidraw/hidraw*/device/uevent; do
     grep -qs '^HID_ID=0003:000019F7:' "$uevent" || continue
     node=${uevent#/sys/class/hidraw/}
-    exec /usr/libexec/opencaster/opencaster-guard "/dev/${node%%/*}"
+    exec /usr/libexec/openstentor/openstentor-guard "/dev/${node%%/*}"
 done
 sleep 2
 ```
 
-OpenCaster recognises that guard like the other one. Nobody has tried it on these systems yet.
+OpenStentor recognises that guard like the other one. Nobody has tried it on these systems yet.
 
 ### Kernel parameter
 
@@ -134,10 +269,19 @@ for a Duo:
 usbhid.quirks=0x19f7:0x0095:0x00000400,0x19f7:0x0050:0x00000400,0x19f7:0x0093:0x00000400,0x19f7:0x0079:0x00000400
 ```
 
+and for both on one computer, which share the places, two USB modes each:
+
+```
+usbhid.quirks=0x19f7:0x0094:0x00000400,0x19f7:0x0095:0x00000400,0x19f7:0x0037:0x00000400,0x19f7:0x0050:0x00000400
+```
+
+Setting the parameter replaces all of it: never use the line of one model on a computer that has both. The
+guard covers every mode of every console.
+
 The kernel takes **four entries in all**, every device together. It ignores the rest, and where `usbhid` is
 a module (Debian, Ubuntu) a longer list keeps the driver from starting: USB keyboards and mice stop
-working. Earlier versions of this page gave seven to fourteen entries: if you copied them, run the helper
-below before you restart. A second `usbhid.quirks` is written over the first: keep one.
+working, with or without the guard. Earlier versions of this page gave seven to fourteen entries: if you
+copied them, run the helper below before you restart. OpenStentor warns about such a list. A second `usbhid.quirks` is written over the first: keep one.
 
 The four ids are the normal USB modes of the model. The second USB port, which takes no command, and the
 mode of a firmware update are left out.
@@ -146,21 +290,21 @@ mode of a firmware update are left out.
 plan first:
 
 ```
-sudo /usr/libexec/opencaster/opencaster-protect            # show the plan, change nothing
-sudo /usr/libexec/opencaster/opencaster-protect apply      # show the plan, ask, apply
-sudo /usr/libexec/opencaster/opencaster-protect undo       # remove only our entries
+sudo /usr/libexec/openstentor/openstentor-protect            # show the plan, change nothing
+sudo /usr/libexec/openstentor/openstentor-protect apply      # show the plan, ask, apply
+sudo /usr/libexec/openstentor/openstentor-protect undo       # remove only our entries
 ```
 
 It keeps the entries of your other devices and gives the console the places left, its current USB id
-first. With four other entries there is no place for the console, and it says so: use the guard.
+first. A Pro II and a Duo share them, also when one of them is unplugged. With four other entries there is no place for the console, and it says so: use the guard.
 
 It detects rpm-ostree, grubby, GRUB (`/etc/default/grub`) and systemd-boot (`/etc/kernel/cmdline`),
-does nothing when already applied, never deletes a file (edited files get a `.opencaster.bak` copy),
+does nothing when already applied, never deletes a file (edited files get a `.openstentor.bak` copy),
 and asks before acting (`--yes` to skip the question, `--method` to force a detection, `--console
 pro-ii` or `--console duo` when the console is not plugged in). Restart afterwards: the kernel reads the
-parameter only while it starts, and nothing applies it before. `opencaster info` reports whether the
+parameter only while it starts, and nothing applies it before. `openstentor info` reports whether the
 protection is active, and warns when the next restart would lose it. The script is also in the source
-tree (`packaging/linux/opencaster-protect`), for the AppImage, Flatpak and manual installs.
+tree (`packaging/linux/openstentor-protect`), for the AppImage, Flatpak and manual installs.
 
 Parameter and guard can be used together. If you have the guard, you can take the parameter away with
 `undo`.
@@ -168,32 +312,32 @@ Parameter and guard can be used together. If you have the guard, you can take th
 ## Nix
 
 ```
-nix run github:BaptGosse/OpenCaster          # try it
-nix develop github:BaptGosse/OpenCaster      # development shell
+nix run github:BaptGosse/OpenStentor          # try it
+nix develop github:BaptGosse/OpenStentor      # development shell
 ```
 
 On NixOS, add the flake as an input and enable the module. It installs the package, the udev rules and
 the freeze guard (turn that off with `freezeProtection = false`). `kernelParameter = true` adds the kernel
-parameter, for a Pro II or for a Duo with `console = "duo"`; entries of other devices then go in
+parameter, for a Pro II, for a Duo with `console = "duo"` or for both with `console = "both"`; entries of other devices then go in
 `otherQuirks`, not in a second `usbhid.quirks`:
 
 ```nix
 {
-  imports = [ opencaster.nixosModules.default ];
-  programs.opencaster.enable = true;
+  imports = [ openstentor.nixosModules.default ];
+  programs.openstentor.enable = true;
 }
 ```
 
 ## Flatpak
 
-The manifest is `packaging/linux/flatpak/io.github.baptgosse.OpenCaster.yml`. It is built locally
+The manifest is `packaging/linux/flatpak/io.github.baptgosse.OpenStentor.yml`. It is built locally
 for now (the crate list is generated, not committed):
 
 ```
 git clone https://github.com/flatpak/flatpak-builder-tools
 packaging/linux/flatpak/generate-sources.sh flatpak-builder-tools/cargo/flatpak-cargo-generator.py
 cd packaging/linux/flatpak
-flatpak-builder --user --install --force-clean build-dir io.github.baptgosse.OpenCaster.yml
+flatpak-builder --user --install --force-clean build-dir io.github.baptgosse.OpenStentor.yml
 ```
 
 What the sandbox grants: `--device=all` (the only way to reach `/dev/hidraw*`, and it exposes all
@@ -209,18 +353,18 @@ that rely on those tools are unavailable. Prefer a native package or the AppImag
 Rust 1.92 or later, plus the fontconfig and xkbcommon development files:
 
 ```
-cargo build --release --locked -p opencaster -p opencaster-device
-packaging/linux/stage.sh target/release/opencaster "$PWD/stage" /usr   # optional, lays out the files
+cargo build --release --locked -p openstentor -p openstentor-device
+packaging/linux/stage.sh target/release/openstentor "$PWD/stage" /usr   # optional, lays out the files
 ```
 
-The release profile uses fat LTO, one codegen unit, stripped symbols and `panic = "abort"`: the link
+The release profile uses fat LTO, one codegen unit, and stripped symbols: the link
 takes a few minutes and uses several gigabytes of memory. For quick local builds use
-`cargo build -p opencaster`.
+`cargo build -p openstentor`.
 
 ## Uninstalling
 
-Use your package manager (`dnf remove opencaster`, `apt remove opencaster`, `pacman -R opencaster`).
+Use your package manager (`dnf remove openstentor`, `apt remove openstentor`, `pacman -R openstentor`).
 The guard of a console that is plugged in goes on until you unplug it, so that the console does not
-freeze. If you had set the kernel parameter, run `opencaster-protect undo` before removing the package, or
-from the source tree afterwards. Preferences and shows stay in `~/.config/opencaster` and
-`~/.local/share/opencaster`; remove them by hand if you want to.
+freeze. If you had set the kernel parameter, run `openstentor-protect undo` before removing the package, or
+from the source tree afterwards. Preferences and shows stay in `~/.config/openstentor` and
+`~/.local/share/openstentor`; remove them by hand if you want to.

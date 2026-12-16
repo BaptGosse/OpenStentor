@@ -1,10 +1,10 @@
 use std::time::Duration;
 
-use opencaster_device::codes::Certainty;
-use opencaster_device::mixes::{self, DUCKER_DEPTH_DB, OUTPUTS, OutputSwitch};
-use opencaster_device::mixes::{CellState, OutputKind, OutputMode};
-use opencaster_device::{Session, SimulatedConsole};
-use opencaster_protocol::{Change, Node, Value, decode};
+use openstentor_device::codes::Certainty;
+use openstentor_device::mixes::{self, DUCKER_DEPTH_DB, OUTPUTS, OutputSwitch};
+use openstentor_device::mixes::{CellState, OutputKind, OutputMode};
+use openstentor_device::{Session, SimulatedConsole};
+use openstentor_protocol::{Change, Node, Value, decode};
 
 const SOURCES: usize = 30;
 const WAIT: Duration = Duration::from_millis(10);
@@ -286,7 +286,7 @@ fn writes_reach_the_simulated_console() {
 
 #[test]
 fn real_console_layout() {
-    let Some(path) = std::env::var_os("OPENCASTER_REAL_STATE") else { return };
+    let Some(path) = std::env::var_os("OPENSTENTOR_REAL_STATE") else { return };
     let message = std::fs::read(path).expect("read state file");
     let Ok(Change::FullSync(tree)) = decode(&message) else { panic!("not a full sync") };
     let m = mixes::read(&tree);

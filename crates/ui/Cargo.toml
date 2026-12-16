@@ -1,6 +1,6 @@
 [package]
-name = "opencaster-ui"
-description = "Slint user interface of OpenCaster, generated code only"
+name = "openstentor-ui"
+description = "Slint user interface of OpenStentor, generated code only"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

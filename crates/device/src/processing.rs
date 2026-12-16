@@ -7,7 +7,7 @@
 //! stored number that the console would show as that value. The shapes to draw (EQ, compressor,
 //! gate, de-esser) are in [`crate::response`].
 
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_protocol::{Change, Node, Value};
 
 use crate::codes::Certainty;
 use crate::inputs::MicrophoneType;

@@ -7,7 +7,8 @@
 //!
 //! The parameter is read once, when the driver starts: its file in `/sys` is read-only.
 
-use crate::discovery::{VENDOR_ID, usb_id};
+use crate::discovery::{VENDOR_ID, protection_order, usb_id};
+use crate::platform;
 
 /// How many entries the kernel takes, all devices together.
 pub const PLACES: usize = 4;
@@ -128,6 +129,11 @@ impl BootLine {
         values(&self.text).flat_map(|v| v.split(',')).filter(|e| !e.is_empty()).collect()
     }
 
+    /// The parameter that asks the kernel for what it keeps of this line, and nothing more.
+    pub fn kept_parameter(&self) -> String {
+        format!("{PARAMETER}{}", kept(&self.text))
+    }
+
     /// Whole parameters as written, to name them in a command that removes them.
     pub fn parameters(&self) -> Vec<String> {
         values(&self.text).map(|v| format!("{PARAMETER}{v}")).collect()
@@ -162,8 +168,10 @@ pub fn too_long(lines: &[BootLine]) -> Option<&BootLine> {
 }
 
 /// The command lines this user can read.
-#[cfg(target_os = "linux")]
 pub fn boot_lines() -> Vec<BootLine> {
+    if !platform::HAS_BOOT_PROTECTION {
+        return Vec::new();
+    }
     [Origin::Running, Origin::KernelCmdline, Origin::GrubDefaults]
         .into_iter()
         .filter_map(|origin| {
@@ -174,13 +182,7 @@ pub fn boot_lines() -> Vec<BootLine> {
         .collect()
 }
 
-#[cfg(not(target_os = "linux"))]
-pub fn boot_lines() -> Vec<BootLine> {
-    Vec::new()
-}
-
 /// The command line GRUB builds from its defaults file: the common part, then the default part.
-#[cfg(any(target_os = "linux", test))]
 fn grub_line(text: &str) -> String {
     let value = |key: &str| {
         text.lines()
@@ -190,6 +192,24 @@ fn grub_line(text: &str) -> String {
             .unwrap_or_default()
     };
     format!("{} {}", value("GRUB_CMDLINE_LINUX"), value("GRUB_CMDLINE_LINUX_DEFAULT")).trim().to_string()
+}
+
+/// The USB ids to protect on this computer, in order of need, for the consoles that are `connected`:
+/// their current ids come first. Setting the parameter replaces all of it, so a model that is away
+/// keeps its share of the places when the `lines` protect it.
+pub fn protect_together(lines: &[BootLine], connected: &[u16]) -> Vec<u16> {
+    let mut together = connected.to_vec();
+    for list in lines.iter().map(|line| kept(&line.text)) {
+        for entry in list.split(',').filter_map(Entry::parse) {
+            let Some(known) = usb_id(entry.product).filter(|k| k.mode.is_usual()) else { continue };
+            let protects = entry.vendor == VENDOR_ID && entry.flags & ALWAYS_POLL != 0;
+            let same_model = |id: &u16| usb_id(*id).is_some_and(|k| k.model == known.model);
+            if protects && !together.iter().any(same_model) {
+                together.push(entry.product);
+            }
+        }
+    }
+    protection_order(&together)
 }
 
 /// A `usbhid.quirks` value that fits in the kernel's four places.
@@ -232,6 +252,14 @@ impl Plan {
         }
     }
 
+    /// True when consoles of several models share the places.
+    pub fn is_shared(&self) -> bool {
+        let ids = self.console.iter().map(|e| e.product).chain(self.left_out.iter().copied());
+        let mut models = ids.map(|id| usb_id(id).map(|k| k.model));
+        let first = models.next();
+        models.any(|m| Some(m) != first)
+    }
+
     /// False when the entries of other devices take every place.
     pub fn fits(&self) -> bool {
         !self.console.is_empty()
@@ -259,7 +287,7 @@ mod tests {
     const MOUSE: &str = "0x1234:0x5678:0x00000010";
     const PRO_II: &str =
         "0x19f7:0x0094:0x00000400,0x19f7:0x0037:0x00000400,0x19f7:0x0092:0x00000400,0x19f7:0x0078:0x00000400";
-    /// What OpenCaster used to tell people to write: seven entries, sorted.
+    /// What OpenStentor used to tell people to write: seven entries, sorted.
     const SEVEN: &str = "0x19f7:0x0026:0x00000400,0x19f7:0x0030:0x00000400,0x19f7:0x0037:0x00000400,\
 0x19f7:0x0072:0x00000400,0x19f7:0x0078:0x00000400,0x19f7:0x0092:0x00000400,0x19f7:0x0094:0x00000400";
 
@@ -401,6 +429,36 @@ mod tests {
         let plan = Plan::new(&[], &protection_order(&[0x0037, 0x0050]));
         let ids: Vec<u16> = plan.console.iter().map(|e| e.product).collect();
         assert_eq!(ids, [0x0037, 0x0050, 0x0092, 0x0093]);
+        assert!(plan.is_shared() && !Plan::new(&[], &protection_ids(0x0026)).is_shared());
+    }
+
+    #[test]
+    fn a_model_that_is_away_keeps_its_share_of_the_places() {
+        let ids = |line: &str, connected: &[u16]| {
+            let lines = [running(line)];
+            let plan = Plan::new(&lines, &protect_together(&lines, connected));
+            plan.console.iter().map(|e| e.product).collect::<Vec<_>>()
+        };
+        let both = ids("", &[0x0094, 0x0095]);
+        assert_eq!(both, [0x0094, 0x0095, 0x0037, 0x0050]);
+        assert_eq!(ids(PRO_II, &[0x0095]), [0x0095, 0x0094, 0x0050, 0x0037], "the Pro II is away");
+        assert_eq!(ids(PRO_II, &[0x0092]), [0x0092, 0x0037, 0x0078, 0x0094], "one console, in another mode");
+        assert_eq!(ids("0x19f7:0x0095:0x00000004", &[0x0094]), ids("", &[0x0094]), "it was not protected");
+        let written = Plan::new(&[], &protect_together(&[], &[0x0094, 0x0095])).value();
+        for alone in [0x0094, 0x0095] {
+            let mut kept = ids(&written, &[alone]);
+            kept.sort_unstable();
+            assert_eq!(kept, [0x0037, 0x0050, 0x0094, 0x0095], "advice for one gives what both need");
+        }
+        let every: Vec<String> = crate::discovery::known_product_ids()
+            .into_iter()
+            .map(|id| Entry::of(id, 0).to_string())
+            .collect();
+        assert_eq!(
+            ids(&every.join(","), &[0x0094]),
+            ids("", &[0x0094]),
+            "the list of old versions names a Duo"
+        );
     }
 
     #[test]
@@ -415,27 +473,36 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn the_helper_script_gives_the_same_value() {
-        let script =
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packaging/linux/opencaster-protect");
-        let cases = [
-            ("", 0x0094),
-            ("", 0x0050),
-            (SEVEN, 0x0094),
-            (PRO_II, 0x0037),
-            (MOUSE, 0x0095),
-            ("0x19f7:0x0094:0x00000004", 0x0094),
-            ("0x1:0x1:0x4,0x1:0x2:0x4,0x1:0x3:0x4", 0x0092),
-            ("", 0x0026),
-            ("", 0x0abc),
+        let script = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../packaging/linux/openstentor-protect");
+        let shared = format!("{MOUSE},0x19f7:0x0095:0x00000400,0x19f7:0x0094:0x00000400");
+        let cases: [(&str, &[u16]); 15] = [
+            ("", &[0x0094]),
+            ("", &[0x0050]),
+            (SEVEN, &[0x0094]),
+            (PRO_II, &[0x0037]),
+            (MOUSE, &[0x0095]),
+            ("0x19f7:0x0094:0x00000004", &[0x0094]),
+            ("0x1:0x1:0x4,0x1:0x2:0x4,0x1:0x3:0x4", &[0x0092]),
+            ("", &[0x0026]),
+            ("", &[0x0abc]),
+            ("", &[0x0094, 0x0095]),
+            (PRO_II, &[0x0095]),
+            (SEVEN, &[0x0050]),
+            ("0x19f7:0x0094:0x00000004", &[0x0095]),
+            (&shared, &[0x0037]),
+            (PRO_II, &[0x0abc, 0x0093]),
         ];
-        for (value, id) in cases {
+        for (value, ids) in cases {
             let out = std::process::Command::new("sh")
                 .arg(&script)
-                .args(["compute", value, &format!("{id:04x}")])
+                .args(["compute", value])
+                .args(ids.iter().map(|id| format!("{id:04x}")))
                 .output()
                 .expect("sh");
-            let ours = Plan::new(&[running(value)], &protection_ids(id)).value();
-            assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), ours, "{value} {id:04x}");
+            let lines = [running(value)];
+            let ours = Plan::new(&lines, &protect_together(&lines, ids)).value();
+            assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), ours, "{value} {ids:04x?}");
         }
     }
 }

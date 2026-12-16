@@ -15,6 +15,7 @@
 //! - [`presets`]: suggested routing splits.
 //! - [`combined`]: combined microphone sources as PipeWire configuration fragments.
 //! - [`flow`]: feedback loop detection and recognition of hand-made equivalents.
+//! - [`system`]: what the operating system allows; everything else here is for PipeWire.
 //! - [`diagnosis`]: what is wrong between the computer and the console.
 //! - [`demo`]: recorded samples of a computer, for demo modes.
 
@@ -30,6 +31,7 @@ pub mod graph;
 pub mod monitor;
 pub mod presets;
 pub mod rules;
+pub mod system;
 pub mod tools;
 
 pub use actions::Controller;

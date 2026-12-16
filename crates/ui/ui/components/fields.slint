@@ -1,6 +1,7 @@
-import { Theme } from "../theme.slint";
+import { Hardware, Theme } from "../theme.slint";
 import { Icon, Icons, Glyph } from "icons.slint";
-import { Touchable, FocusRing, IconButton } from "buttons.slint";
+import { Touchable, FocusRing } from "touch.slint";
+import { IconButton } from "buttons.slint";
 
 /// One line of text. `accepted` is sent by Enter, `edited` at each change.
 export component TextField inherits Rectangle {
@@ -11,6 +12,8 @@ export component TextField inherits Rectangle {
     in property <bool> enabled: true;
     in property <bool> read-only;
     in property <bool> clearable;
+    /// 64 high with text of 24: the search of a page.
+    in property <bool> large;
     /// Turns the edge red and is read aloud.
     in property <string> error;
     in property <InputType> input-type: InputType.text;
@@ -25,13 +28,13 @@ export component TextField inherits Rectangle {
         input.copy();
         input.clear-selection();
     }
-    height: Theme.control;
+    height: root.large ? 64px : Theme.control;
     min-width: 96px;
     preferred-width: 220px;
     horizontal-stretch: 1;
-    border-radius: Theme.radius;
+    border-radius: root.large ? Theme.radius-frame : Theme.radius;
     background: Theme.well;
-    border-width: 1px;
+    border-width: root.large && input.has-focus ? 2px : 1px;
     border-color: root.error != "" ? Theme.red : input.has-focus ? Theme.legend : !root.enabled ? Theme.line : touch.has-hover ? Theme.edge-hover : Theme.edge;
     forward-focus: input;
     accessible-role: text-input;
@@ -53,14 +56,14 @@ export component TextField inherits Rectangle {
     }
 
     HorizontalLayout {
-        padding-left: 9px;
-        padding-right: root.clearable && root.text != "" ? 2px : 9px;
-        spacing: 7px;
+        padding-left: root.large ? 22px : 9px;
+        padding-right: root.clearable && root.text != "" ? 2px : root.large ? 22px : 9px;
+        spacing: root.large ? 18px : 7px;
         if root.icon.line != "" || root.icon.solid != "": VerticalLayout {
             alignment: center;
             Icon {
                 glyph: root.icon;
-                size: 15px;
+                size: root.large ? 26px : 15px;
                 tint: Theme.legend-faint;
             }
         }
@@ -73,7 +76,7 @@ export component TextField inherits Rectangle {
                 height: 100%;
                 text: root.placeholder;
                 color: Theme.legend-faint;
-                font-size: Theme.text-body;
+                font-size: root.large ? Theme.text-large : Theme.text-body;
                 vertical-alignment: center;
                 overflow: elide;
             }
@@ -88,7 +91,7 @@ export component TextField inherits Rectangle {
                 color: root.enabled ? Theme.legend : Theme.legend-off;
                 selection-background-color: Theme.legend;
                 selection-foreground-color: Theme.ink;
-                font-size: Theme.text-body;
+                font-size: root.large ? Theme.text-large : Theme.text-body;
                 vertical-alignment: center;
                 accepted => {
                     root.accepted(self.text);
@@ -102,7 +105,7 @@ export component TextField inherits Rectangle {
         if root.clearable && root.text != "" && root.enabled: VerticalLayout {
             alignment: center;
             IconButton {
-                small: true;
+                small: !root.large;
                 icon: Icons.close;
                 label: @tr("Clear text");
                 clicked => {
@@ -191,25 +194,27 @@ export component TextArea inherits Rectangle {
     }
 }
 
+/// A search, on black glass. `large` makes it the first object of a page.
 export component SearchField inherits TextField {
     placeholder: @tr("Search");
     label: root.placeholder;
     icon: Icons.search;
     clearable: true;
+    background: Theme.glass;
 }
 
-/// A choice in a list that opens. `selected` is sent by the user's choice only.
+/// A choice in a list that opens. A small label, the value in 19 bold, a chevron and a line
+/// under it: no box. `label` is the small text and what a screen reader says.
 export component Select inherits Touchable {
     in property <[string]> options;
     in-out property <int> current: -1;
     in property <string> placeholder: @tr("Choose");
     in property <length> list-height: 280px;
+    in property <length> value-size: Theme.text-value;
     callback selected(int);
-    height: Theme.control;
+    height: root.label == "" ? 36px : 52px;
     min-width: 140px;
     horizontal-stretch: 1;
-    border-radius: Theme.radius;
-    background: root.enabled ? (root.pressed ? Theme.key-pressed : root.hovered ? Theme.key-hover : Theme.key) : Theme.key.with-alpha(0.5);
     accessible-role: combobox;
     accessible-value: root.current >= 0 && root.current < root.options.length ? root.options[root.current] : root.placeholder;
     accessible-expandable: true;
@@ -229,27 +234,41 @@ export component Select inherits Touchable {
     clicked => {
         popup.show();
     }
-    HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 8px;
-        spacing: 8px;
-        Text {
-            text: root.current >= 0 && root.current < root.options.length ? root.options[root.current] : root.placeholder;
-            color: root.enabled ? Theme.legend : Theme.legend-off;
-            font-size: Theme.text-body;
-            vertical-alignment: center;
-            overflow: elide;
-            horizontal-stretch: 1;
-        }
+    if root.label != "": Text {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        text: root.label;
+        color: root.enabled ? Theme.legend-soft : Theme.legend-off;
+        font-size: Theme.text-small;
+        overflow: elide;
+    }
+    Text {
+        x: 0px;
+        y: root.label == "" ? 0px : 15px;
+        width: parent.width - 30px;
+        height: 26px;
+        text: root.current >= 0 && root.current < root.options.length ? root.options[root.current] : root.placeholder;
+        color: root.enabled ? Theme.legend : Theme.legend-off;
+        font-size: root.value-size;
+        font-weight: Theme.bold;
+        vertical-alignment: center;
+        overflow: elide;
+    }
 
-        VerticalLayout {
-            alignment: center;
-            Icon {
-                glyph: Icons.down;
-                size: 14px;
-                tint: root.enabled ? Theme.legend-soft : Theme.legend-off;
-            }
-        }
+    Icon {
+        x: parent.width - self.width - 4px;
+        y: root.label == "" ? 4px : 19px;
+        glyph: Icons.down;
+        size: 18px;
+        weight: 2;
+        tint: root.enabled ? Theme.legend : Theme.legend-off;
+    }
+
+    Rectangle {
+        y: parent.height - self.height;
+        height: 1.5px;
+        background: !root.enabled ? Theme.line : root.pressed || root.hovered || popup.is-open ? Theme.legend-soft : Theme.edge;
     }
 
     popup := PopupWindow {

@@ -26,7 +26,7 @@ export component Note inherits Text {
 
 export component Heading inherits Text {
     color: Theme.legend;
-    font-size: Theme.text-section;
+    font-size: Theme.text-head;
     font-weight: Theme.bold;
 }
 
@@ -107,7 +107,7 @@ export component PageHeader inherits HorizontalLayout {
     Text {
         text: root.title;
         color: Theme.legend;
-        font-size: Theme.text-title;
+        font-size: Theme.text-page;
         font-weight: Theme.bold;
         vertical-alignment: center;
         horizontal-stretch: 1;
@@ -270,6 +270,7 @@ export component Lamp inherits HorizontalLayout {
     in property <bool> lit: true;
     in property <color> lamp: Theme.green;
     in property <color> lettering: Theme.legend;
+    in property <length> text-size: Theme.text-body;
     spacing: Theme.s2;
     VerticalLayout {
         alignment: center;
@@ -286,7 +287,7 @@ export component Lamp inherits HorizontalLayout {
     if root.text != "": Text {
         text: root.text;
         color: root.lettering;
-        font-size: Theme.text-body;
+        font-size: root.text-size;
         vertical-alignment: center;
         overflow: elide;
     }

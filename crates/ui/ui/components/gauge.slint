@@ -39,6 +39,7 @@ export component LevelGauge inherits Rectangle {
             width: parent.width * (root.zone-to - root.zone-from);
             background: Theme.key;
             Rectangle {
+                x: 0px;
                 width: 1px;
                 background: Theme.edge;
             }
@@ -51,11 +52,13 @@ export component LevelGauge inherits Rectangle {
         }
 
         if root.known: Rectangle {
+            x: 0px;
             width: parent.width * max(0, min(1, root.level));
             background: root.lit;
             opacity: 0.9;
         }
         if root.known && root.rms > 0.01: Rectangle {
+            x: 0px;
             width: parent.width * max(0, min(1, root.rms));
             height: 4px;
             y: (parent.height - self.height) / 2;
@@ -73,6 +76,6 @@ export component LevelGauge inherits Rectangle {
         y: 17px;
         text: db;
         color: Theme.legend-faint;
-        font-size: 11px;
+        font-size: Theme.text-small;
     }
 }

@@ -7,7 +7,7 @@
 
 use std::fmt;
 
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_protocol::{Change, Node, Value};
 
 /// Value of the show control properties when nothing is going on.
 pub const IDLE: i64 = -1;

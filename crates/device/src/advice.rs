@@ -7,7 +7,7 @@
 
 use std::ops::RangeInclusive;
 
-use opencaster_protocol::{Change, Node};
+use openstentor_protocol::{Change, Node};
 
 use crate::guard::{Plan, Risk};
 use crate::inputs::{self, GainStage, MicrophoneFamily, MicrophoneType};
@@ -262,7 +262,7 @@ pub fn diagnose(tree: &Node, channel: usize, observation: &Observation) -> Vec<F
     }
 
     if let Some(node) = node
-        && node.prop("channelBypassProcessing").and_then(opencaster_protocol::Value::as_bool) == Some(true)
+        && node.prop("channelBypassProcessing").and_then(openstentor_protocol::Value::as_bool) == Some(true)
     {
         found.push(Finding {
             severity: Severity::Hint,
@@ -328,7 +328,7 @@ pub fn fix_risks(fix: &Fix) -> &[Risk] {
 mod tests {
     use super::*;
     use crate::simulator::SimulatedConsole;
-    use opencaster_protocol::Value;
+    use openstentor_protocol::Value;
 
     fn tree() -> Node {
         SimulatedConsole::realistic().tree.expect("tree")

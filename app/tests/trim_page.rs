@@ -6,17 +6,17 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
-use opencaster_app::backend::Backend;
-use opencaster_app::pages::{Editor, pads as page, trim};
-use opencaster_app::transfers::Item;
-use opencaster_app::worker::{Command, Stage, TransferKind, TransferUpdate};
-use opencaster_app::{AppWindow, PadsPage};
-use opencaster_device::SimulatedConsole;
-use opencaster_device::transfer::Speed;
-use opencaster_device::{audio, audio_cache, transfer};
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_app::backend::Backend;
+use openstentor_app::pages::{Editor, pads as page, trim};
+use openstentor_app::transfers::Item;
+use openstentor_app::worker::{Command, Stage, TransferKind, TransferUpdate};
+use openstentor_app::{AppWindow, PadsPage, Ui};
+use openstentor_device::SimulatedConsole;
+use openstentor_device::transfer::Speed;
+use openstentor_device::{audio, audio_cache, transfer};
+use openstentor_protocol::{Change, Node, Value};
 use slint::platform::{PointerEventButton, WindowEvent};
-use slint::{ComponentHandle, LogicalPosition};
+use slint::{ComponentHandle, LogicalPosition, Model};
 
 type Console = Rc<RefCell<Backend<SimulatedConsole>>>;
 
@@ -90,6 +90,7 @@ impl Bench {
         let ui = AppWindow::new().expect("window");
         ui.window().set_size(slint::LogicalSize::new(1280.0, 1800.0));
         ui.set_page(4);
+        ui.global::<Ui>().invoke_set_advanced(true);
         let console = SimulatedConsole::new("Test", tree());
         let backend = Backend::connect(console, None, Duration::from_secs(1)).expect("connect");
         let backend: Console = Rc::new(RefCell::new(backend));
@@ -125,13 +126,13 @@ impl Bench {
     }
 
     fn element(&self, label: &str) -> ElementHandle {
-        ElementHandle::find_by_accessible_label(&self.ui, label)
+        ElementHandle::find_by_accessible_label(&*self.ui, label)
             .next()
             .unwrap_or_else(|| panic!("no element labelled {label}"))
     }
 
     fn control(&self, label: &str, role: AccessibleRole) -> ElementHandle {
-        ElementHandle::find_by_accessible_label(&self.ui, label)
+        ElementHandle::find_by_accessible_label(&*self.ui, label)
             .find(|e| e.accessible_role() == Some(role))
             .unwrap_or_else(|| panic!("no {role:?} labelled {label}"))
     }
@@ -142,7 +143,9 @@ impl Bench {
     }
 
     fn can_apply(&self) -> bool {
-        self.control("Apply speed", AccessibleRole::Button).accessible_enabled() == Some(true)
+        ElementHandle::find_by_accessible_label(&*self.ui, "Apply speed")
+            .find(|e| e.accessible_role() == Some(AccessibleRole::Button))
+            .is_some_and(|e| e.accessible_enabled() == Some(true))
     }
 
     fn value(&self, label: &str) -> String {
@@ -156,7 +159,7 @@ impl Bench {
 
     /// Builds the elements shown and runs their change handlers, as a frame would.
     fn settle(&self) {
-        let _ = ElementHandle::find_by_accessible_label(&self.ui, "Waveform").next();
+        let _ = ElementHandle::find_by_accessible_label(&*self.ui, "Waveform").next();
         slint::platform::update_timers_and_animations();
     }
 
@@ -164,11 +167,12 @@ impl Bench {
         self.ui.global::<PadsPage>()
     }
 
-    /// Point of the waveform at fraction `x` of its width and `y` of its height.
+    /// Point of the waveform at fraction `x` of its drawing, 12 px inside each edge of the glass,
+    /// and `y` of its height.
     fn at(&self, x: f32, y: f32) -> LogicalPosition {
         let wave = self.element("Waveform");
         let (pos, size) = (wave.absolute_position(), wave.size());
-        LogicalPosition::new(pos.x + x * size.width, pos.y + y * size.height)
+        LogicalPosition::new(pos.x + 12.0 + x * (size.width - 24.0), pos.y + y * size.height)
     }
 
     fn pointer(&self, event: WindowEvent) {
@@ -204,6 +208,18 @@ fn close(changes: &[Change], expected: &[(&str, f64)]) {
 }
 
 #[test]
+fn im4_selecting_a_pad_never_asks_the_console_for_its_sound_by_itself() {
+    let bench = Bench::new(false, None);
+    bench.click("Pad 1");
+    bench.refresh();
+    let page = bench.page();
+    assert_eq!((page.get_wave_pad(), page.get_wave_state()), (0, trim::WAVE_UNKNOWN));
+    assert!(bench.commands.try_recv().is_err() && bench.sent().is_empty());
+    bench.click("Load waveform from console");
+    assert!(matches!(bench.commands.try_recv(), Ok(Command::FetchSound { pad_index: 0 })));
+}
+
+#[test]
 fn a_cached_sound_shows_its_waveform_and_times() {
     let bench = Bench::new(true, None);
     bench.click("Pad 1");
@@ -211,11 +227,12 @@ fn a_cached_sound_shows_its_waveform_and_times() {
     assert_eq!((page.get_wave_pad(), page.get_wave_state()), (0, trim::WAVE_READY));
     assert!((page.get_wave_duration() - 2.0).abs() < 1e-4);
     assert_eq!(page.get_wave_columns(), 1000.0);
+    assert_eq!(page.get_wave_bars().row_count(), 4);
     assert!(page.get_wave_path().starts_with("M0.5 "));
     assert_eq!(bench.value("Start position"), "0:00.00");
     assert_eq!(bench.value("Stop position"), "0:02.00");
     assert!(
-        ElementHandle::find_by_accessible_label(&bench.ui, "Load waveform from console").next().is_none()
+        ElementHandle::find_by_accessible_label(&*bench.ui, "Load waveform from console").next().is_none()
     );
 }
 
@@ -339,7 +356,7 @@ fn the_preview_needs_a_waveform() {
 fn the_speed_control_shows_the_new_length_and_asks_for_a_new_rendering() {
     let bench = Bench::new(true, None);
     bench.click("Pad 1");
-    assert_eq!(bench.value("Speed result"), "Plays 0:02.00 at 1.00×.");
+    assert_eq!(bench.value("Length"), "of 0:02.00");
     assert!(!bench.can_apply(), "nothing to apply at the current speed");
     assert_eq!(bench.control("Keep pitch", AccessibleRole::Checkbox).accessible_checked(), Some(true));
 
@@ -379,11 +396,10 @@ fn the_speed_control_shows_the_new_length_and_asks_for_a_new_rendering() {
 fn without_a_copy_the_speed_cannot_be_applied() {
     let bench = Bench::new(false, None);
     bench.click("Pad 1");
-    assert!(bench.value("Speed result").contains("Load waveform from console"));
+    bench.element("Load waveform from console");
     assert!(!bench.can_apply());
     bench.set_speed("1.5");
     assert!(!bench.can_apply());
-    bench.click("Apply speed");
     assert!(bench.commands.try_recv().is_err());
 }
 
@@ -424,7 +440,7 @@ fn an_applied_speed_shows_the_new_sound() {
     assert_eq!(page.get_wave_state(), trim::WAVE_READY);
     assert!((page.get_wave_duration() - 1.6).abs() < 1e-4);
     assert!((page.get_wave_speed() - 1.25).abs() < 1e-6);
-    assert_eq!(bench.value("Speed result"), "Plays 0:01.60 at 1.25×.");
+    assert_eq!(bench.value("Length"), "of 0:01.60");
     assert!(!bench.can_apply());
     bench.set_speed("1");
     assert!(bench.value("Speed result").starts_with("Plays 0:02.00 at 1.00× once applied."));

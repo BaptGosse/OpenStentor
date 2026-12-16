@@ -1,9 +1,11 @@
-import { Theme, Ui, Pages, Icons, Button, ButtonKind, IconButton, Switch, Slider, Select, Fader, Meter, Fact, Field, Reading, Legend, Rule, ScrollArea } from "../../components.slint";
+import { Theme, Hardware, Ui, Icons, Button, ButtonKind, IconButton, Key, ChannelKey, Switch, Slider, Select, Fader, Meter, Fact, Reading, Legend, Rule, ScrollArea, GainDial } from "../../components.slint";
 import { Strip } from "../../state.slint";
 import { ChannelsPage } from "../channels.slint";
 
-/// The selected channel as a strip beside the console: its essential settings, with the exact
-/// readings in advanced mode. Always there in advanced mode, opened by its key in simple mode.
+/// The selected channel as a strip beside the console: the gain knob with the live level of the
+/// channel around it, listen and mute, the level heard, the source, 48 V and voice processing.
+/// The exact readings come in advanced mode. Always there in advanced mode, opened by its key in
+/// simple mode. Under 700 high the content scrolls and "All settings" stays.
 export component ChannelDetail inherits Rectangle {
     in property <int> index;
     in property <Strip> strip;
@@ -19,38 +21,35 @@ export component ChannelDetail inherits Rectangle {
     callback opened();
     property <color> tint: root.strip.has-colour ? root.strip.colour : Theme.legend;
     property <bool> by-hand: !root.is-virtual && !root.can-move;
+    property <bool> lying: root.is-virtual || root.can-move;
+    property <bool> dial: ChannelsPage.has-input && ChannelsPage.has-preamp && ChannelsPage.gain-known;
     width: 272px;
     background: Theme.cheek;
     accessible-role: groupbox;
     accessible-label: @tr("Details of channel {}", root.strip.label);
     VerticalLayout {
-        padding: Theme.s4;
-        padding-right: Theme.s2;
-        spacing: Theme.s3;
+        padding-top: 22px;
+        padding-bottom: 24px;
         HorizontalLayout {
-            padding-right: Theme.s2;
-            spacing: Theme.s3;
-            VerticalLayout {
-                alignment: center;
-                Rectangle {
-                    width: 34px;
-                    height: 28px;
-                    border-radius: Theme.radius;
-                    background: root.strip.has-colour ? root.strip.colour : Theme.key;
-                    Text {
-                        text: root.strip.label;
-                        color: Theme.ink-on(parent.background);
-                        font-size: Theme.text-section;
-                        font-weight: Theme.bold;
-                    }
-                }
+            height: 40px;
+            padding-left: 20px;
+            padding-right: 20px;
+            spacing: 14px;
+            ChannelKey {
+                colour: root.strip.has-colour ? root.strip.colour : Theme.console-key;
+                text: root.strip.label;
+                text-size: 20px;
+                width: 40px;
+                height: 40px;
+                enabled: false;
+                accessible-role: none;
             }
 
             Text {
                 text: root.strip.name;
                 color: Theme.legend;
                 font-size: Theme.text-section;
-                font-weight: Theme.bold;
+                font-weight: Theme.heavy;
                 vertical-alignment: center;
                 horizontal-stretch: 1;
                 overflow: elide;
@@ -66,174 +65,270 @@ export component ChannelDetail inherits Rectangle {
         }
 
         ScrollArea {
-            spacing: Theme.s3;
-            space-below: Theme.s2;
-            space-right: Theme.s4;
-            Select {
-                options: ChannelsPage.sources;
-                current: ChannelsPage.source-index;
-                enabled: ChannelsPage.has-channel;
-                label: @tr("Input source");
-                selected(i) => {
-                    ChannelsPage.source-index = i;
-                    ChannelsPage.source-selected(root.index, i);
-                }
-            }
-
-            HorizontalLayout {
-                height: 150px;
-                alignment: space-between;
-                padding-left: Theme.s2;
-                padding-right: Theme.s4;
-                Fader {
-                    width: 84px;
-                    value: root.strip.level;
-                    key-step: 0.02;
-                    wheel: !root.by-hand;
-                    read-only: root.by-hand;
-                    marker: root.strip.anchor;
-                    has-marker: root.strip.has-anchor;
-                    tint: root.tint;
-                    label: @tr("Level of channel {}", root.strip.label);
-                    level: true;
-                    has-default: !root.by-hand;
-                    default-value: Ui.unity;
-                    moved(v) => {
-                        root.level-changed(v);
-                    }
-                }
-
-                Meter {
-                    width: 60px;
-                    thickness: 22px;
-                    scale: true;
-                    level: root.strip.meter;
-                    hold: root.strip.meter-hold;
-                    clipping: root.strip.meter-clip;
-                    muted: root.strip.muted;
-                }
-            }
-
-            if root.by-hand: Legend {
-                text: @tr("A physical fader is moved by hand on the console.");
-                accessible-role: AccessibleRole.text;
-                accessible-label: self.text;
-                wrap: word-wrap;
-            }
-            HorizontalLayout {
-                spacing: Theme.s2;
-                if !root.is-virtual: Button {
-                    horizontal-stretch: 1;
-                    text: @tr("Listen");
-                    label: @tr("Listen to channel {}", root.strip.label);
-                    icon: Icons.listen;
-                    on: root.listening;
-                    lamp: Theme.green;
-                    clicked => {
-                        root.listen-toggled();
-                    }
-                }
-                Button {
-                    horizontal-stretch: 1;
-                    text: root.strip.muted ? @tr("Muted") : @tr("Mute");
-                    label: @tr("Mute channel {}", root.strip.label);
-                    icon: Icons.muted;
-                    on: root.strip.muted;
-                    lamp: Theme.red-key;
-                    clicked => {
-                        root.mute-toggled();
-                    }
-                }
-            }
-
+            spacing: 0px;
+            space-below: 8px;
+            space-right: 0px;
             VerticalLayout {
-                Field {
-                    label-width: 110px;
-                    row-height: 26px;
-                    label: @tr("Level heard");
-                    Reading {
-                        alignment: left;
-                        level: true;
-                        editable: root.is-virtual || root.can-move;
+                padding-left: 20px;
+                padding-right: 20px;
+                spacing: 10px;
+                if root.dial: Rectangle {
+                    height: 250px;
+                    GainDial {
+                        x: (parent.width - self.width) / 2;
+                        y: -3px;
+                        zoom: 0.47;
+                        tint: root.tint;
+                        value: ChannelsPage.gain;
+                        minimum: ChannelsPage.gain-minimum;
+                        maximum: ChannelsPage.gain-maximum;
+                        meter: root.strip.meter;
+                        meter-hold: root.strip.meter-hold;
+                        meter-clip: root.strip.meter-clip;
+                        zone-from: ChannelsPage.zone-from;
+                        zone-to: ChannelsPage.zone-to;
+                        moved(v) => {
+                            ChannelsPage.gain-changed(root.index, round(v));
+                        }
+                    }
+                }
+                if !root.dial: HorizontalLayout {
+                    height: 250px;
+                    padding-top: 10px;
+                    padding-bottom: 10px;
+                    spacing: 28px;
+                    alignment: center;
+                    if !root.lying: Fader {
+                        width: 84px;
                         value: root.strip.level;
-                        committed(v) => {
-                            root.level-changed(v);
+                        key-step: 0.02;
+                        read-only: true;
+                        marker: root.strip.anchor;
+                        has-marker: root.strip.has-anchor;
+                        tint: root.tint;
+                        label: @tr("Level of channel {}", root.strip.label);
+                        level: true;
+                    }
+
+                    Meter {
+                        width: 60px;
+                        thickness: 22px;
+                        scale: true;
+                        level: root.strip.meter;
+                        hold: root.strip.meter-hold;
+                        clipping: root.strip.meter-clip;
+                        muted: root.strip.muted;
+                    }
+                }
+                if root.dial: HorizontalLayout {
+                    height: 40px;
+                    spacing: 8px;
+                    IconButton {
+                        kind: ButtonKind.normal;
+                        icon: Icons.minus;
+                        label: @tr("Lower the gain");
+                        width: 44px;
+                        enabled: ChannelsPage.gain > ChannelsPage.gain-minimum;
+                        clicked => {
+                            ChannelsPage.gain-changed(root.index, ChannelsPage.gain - 1);
+                        }
+                    }
+
+                    Text {
+                        text: @tr("Gain");
+                        color: Theme.legend;
+                        font-size: Theme.text-strong;
+                        font-weight: Theme.heavy;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+
+                    IconButton {
+                        kind: ButtonKind.normal;
+                        icon: Icons.plus;
+                        label: @tr("Raise the gain");
+                        width: 44px;
+                        enabled: ChannelsPage.gain < ChannelsPage.gain-maximum;
+                        clicked => {
+                            ChannelsPage.gain-changed(root.index, ChannelsPage.gain + 1);
+                        }
+                    }
+                }
+                if root.dial: Text {
+                    height: 24px;
+                    text: root.strip.meter-hold > 0.01 ? @tr("Peaks at {} dB", round(root.strip.meter-hold * 60 - 60)) : @tr("No signal yet");
+                    color: Theme.legend-soft;
+                    font-size: Theme.text-body;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                HorizontalLayout {
+                    height: 46px;
+                    spacing: 10px;
+                    if !root.is-virtual: Button {
+                        horizontal-stretch: 1;
+                        height: 46px;
+                        text: @tr("Listen");
+                        label: @tr("Listen to channel {}", root.strip.label);
+                        icon: Icons.listen;
+                        on: root.listening;
+                        lamp: Hardware.listen;
+                        clicked => {
+                            root.listen-toggled();
+                        }
+                    }
+
+                    Button {
+                        horizontal-stretch: 1;
+                        height: 46px;
+                        text: root.strip.muted ? @tr("Muted") : @tr("Mute");
+                        label: @tr("Mute channel {}", root.strip.label);
+                        icon: Icons.muted;
+                        on: root.strip.muted;
+                        lamp: Theme.console-red-key;
+                        clicked => {
+                            root.mute-toggled();
                         }
                     }
                 }
 
-                if root.strip.has-anchor && Ui.advanced: Fact {
-                    label-width: 110px;
-                    label: @tr("Physical fader");
-                    value: Ui.level-text(root.strip.anchor);
-                    value-color: root.strip.detached ? Theme.orange : Theme.legend;
-                }
-                if Ui.advanced: Fact {
-                    label-width: 110px;
-                    label: @tr("Peak");
-                    value: root.strip.meter-db <= -60 ? "–" : root.strip.meter-db.to-fixed(1) + " dBFS";
-                }
-            }
+                VerticalLayout {
+                    spacing: 2px;
+                    Legend {
+                        height: 20px;
+                        text: @tr("Level heard");
+                    }
 
-            if !root.is-virtual && root.strip.has-anchor && root.strip.detached: Button {
-                text: @tr("Give back to the fader");
-                label: @tr("Give channel {} back to its fader", root.strip.label);
-                tip: @tr("Heard at {}, fader at {}", Ui.level-text(root.strip.level), Ui.level-text(root.strip.anchor));
-                clicked => {
-                    root.hand-back();
-                }
-            }
-            if ChannelsPage.has-input && ChannelsPage.has-preamp && ChannelsPage.gain-known: VerticalLayout {
-                spacing: Theme.s1;
-                Legend {
-                    text: @tr("Microphone gain");
-                }
+                    HorizontalLayout {
+                        height: 36px;
+                        Reading {
+                            width: 110px;
+                            alignment: left;
+                            level: true;
+                            font-size: Theme.text-value;
+                            font-weight: Theme.bold;
+                            editable: root.lying;
+                            value: root.strip.level;
+                            committed(v) => {
+                                root.level-changed(v);
+                            }
+                        }
 
-                Slider {
-                    label: @tr("Microphone gain");
-                    value: ChannelsPage.gain;
-                    minimum: ChannelsPage.gain-minimum;
-                    maximum: ChannelsPage.gain-maximum;
-                    step: 1;
-                    unit: "dB";
-                    reading-width: 60px;
-                    tint: root.tint;
-                    moved(v) => {
-                        ChannelsPage.gain-changed(root.index, round(v));
+                        if root.by-hand && !root.strip.detached: Text {
+                            text: @tr("Set by the fader");
+                            accessible-role: AccessibleRole.text;
+                            accessible-label: @tr("A physical fader is moved by hand on the console.");
+                            color: Theme.legend-soft;
+                            font-size: Theme.text-body - 1px;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+                    }
+
+                    if root.lying: Slider {
+                        show-reading: false;
+                        typed: false;
+                        absolute: false;
+                        value: root.strip.level;
+                        key-step: 0.02;
+                        display: Ui.level-text(root.strip.level);
+                        tint: root.tint;
+                        has-default: true;
+                        default-value: Ui.unity;
+                        label: @tr("Level of channel {}", root.strip.label);
+                        moved(v) => {
+                            root.level-changed(v);
+                        }
+                    }
+                    if root.strip.has-anchor && Ui.advanced: Fact {
+                        label-width: 110px;
+                        label: @tr("Physical fader");
+                        value: Ui.level-text(root.strip.anchor);
+                        value-color: root.strip.detached ? Theme.orange : Theme.legend;
+                    }
+                    if Ui.advanced: Fact {
+                        label-width: 110px;
+                        label: @tr("Peak");
+                        value: root.strip.meter-db <= -60 ? "–" : root.strip.meter-db.to-fixed(1) + " dBFS";
                     }
                 }
 
-                Meter {
-                    height: 6px;
-                    horizontal: true;
-                    thickness: 6px;
-                    level: root.strip.meter;
-                    hold: root.strip.meter-hold;
-                    clipping: root.strip.meter-clip;
-                    muted: root.strip.muted;
+                if !root.is-virtual && root.strip.has-anchor && root.strip.can-hand-back: Button {
+                    small: true;
+                    text: @tr("Give back to the fader");
+                    label: @tr("Give channel {} back to its fader", root.strip.label);
+                    tip: @tr("Heard at {}, fader at {}", Ui.level-text(root.strip.level), Ui.level-text(root.strip.anchor));
+                    clicked => {
+                        root.hand-back();
+                    }
                 }
-            }
-            if ChannelsPage.has-input && ChannelsPage.phantom-available: Switch {
-                text: @tr("48 V");
-                label: @tr("Phantom power");
-                checked: ChannelsPage.phantom;
-                lamp: Theme.red;
-                toggled(on) => {
-                    if on {
-                        ChannelsPage.confirm-phantom = true;
-                    } else {
-                        ChannelsPage.phantom-changed(root.index, false);
+                Rule { }
+
+                Select {
+                    label: @tr("Source");
+                    accessible-label: @tr("Input source");
+                    options: ChannelsPage.sources;
+                    current: ChannelsPage.source-index;
+                    enabled: ChannelsPage.has-channel;
+                    selected(i) => {
+                        ChannelsPage.source-index = i;
+                        ChannelsPage.source-selected(root.index, i);
+                    }
+                }
+
+                if (ChannelsPage.has-input && ChannelsPage.phantom-available) || ChannelsPage.processing-known: HorizontalLayout {
+                    height: 46px;
+                    spacing: 12px;
+                    if ChannelsPage.has-input && ChannelsPage.phantom-available: Button {
+                        width: 111px;
+                        height: 42px;
+                        text: ChannelsPage.phantom ? @tr("48 V on") : @tr("48 V off");
+                        label: @tr("Phantom power");
+                        accessible-role: checkbox;
+                        accessible-checkable: true;
+                        accessible-checked: ChannelsPage.phantom;
+                        on: ChannelsPage.phantom;
+                        lamp: Theme.console-red-key;
+                        clicked => {
+                            if ChannelsPage.phantom {
+                                ChannelsPage.phantom-changed(root.index, false);
+                            } else {
+                                ChannelsPage.confirm-phantom = true;
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        horizontal-stretch: 1;
+                    }
+
+                    if ChannelsPage.processing-known: Text {
+                        text: @tr("Voice");
+                        color: Theme.legend;
+                        font-size: Theme.text-strong;
+                        font-weight: Theme.heavy;
+                        vertical-alignment: center;
+                    }
+                    if ChannelsPage.processing-known: Switch {
+                        label: @tr("Voice processing");
+                        checked: !ChannelsPage.bypass;
+                        toggled(on) => {
+                            ChannelsPage.bypass-changed(root.index, !on);
+                        }
                     }
                 }
             }
-            if ChannelsPage.processing-known: Switch {
-                text: @tr("Voice processing");
-                checked: !ChannelsPage.bypass;
-                toggled(on) => {
-                    ChannelsPage.bypass-changed(root.index, !on);
-                }
-            }
-            Button {
+        }
+
+        HorizontalLayout {
+            padding-left: 20px;
+            padding-right: 20px;
+            padding-top: 8px;
+            Key {
+                horizontal-stretch: 1;
+                height: 48px;
                 text: @tr("All settings");
                 label: @tr("Open channel {}", root.strip.label);
                 icon: Icons.settings;

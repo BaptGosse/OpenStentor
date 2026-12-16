@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
-use opencaster_protocol::{Change, Node, Value, apply, encode};
+use openstentor_protocol::{Change, Node, Value, apply, encode};
 
 use super::SimulatedConsole;
 use crate::controls::parse_mix;

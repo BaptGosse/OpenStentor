@@ -1,5 +1,6 @@
-import { Theme, Button, ButtonKind, IconButton, Icons, Icon, SourceIcons, ExtraIcons, PageHeader, Touchable, Tip } from "../../components.slint";
+import { Theme, Ui, IconButton, Icons, Icon, ExtraIcons, KeyFace, Tip } from "../../components.slint";
 import { ChannelsPage, ChannelTab } from "state.slint";
+import { ColourKey } from "colour.slint";
 
 /// Hears the channel without its processing. Held down it comes back on release; a quick press
 /// keeps it on until the next press.
@@ -20,10 +21,20 @@ component BeforeKey inherits Rectangle {
     accessible-checkable: true;
     accessible-checked: root.active;
     accessible-enabled: root.enabled;
-    background: !root.enabled ? Theme.key.with-alpha(0.5) : root.active ? Theme.orange : touch.pressed ? Theme.key-pressed : touch.has-hover ? Theme.key-hover : Theme.key;
+    property <color> face: root.active ? Theme.orange : Theme.key;
     accessible-action-default => {
         root.changed(!root.active);
     }
+    KeyFace {
+        width: 100%;
+        height: 100%;
+        face: !root.enabled ? Theme.key : touch.pressed ? root.face.darker(0.18) : touch.has-hover ? root.face.brighter(0.07) : root.face;
+        corner: Theme.radius + 1px;
+        bevel: 1.5px;
+        inset: 1.5px;
+        heart: 0;
+    }
+
     scope := FocusScope {
         enabled: root.enabled;
         focus-on-click: false;
@@ -77,6 +88,7 @@ component BeforeKey inherits Rectangle {
             text: @tr("Before");
             color: !root.enabled ? Theme.legend-off : root.active ? Theme.ink : Theme.legend;
             font-size: Theme.text-body;
+            font-weight: Theme.bold;
             vertical-alignment: center;
         }
     }
@@ -99,79 +111,91 @@ component BeforeKey inherits Rectangle {
     }
 }
 
-/// Channel, name of its source, then the tools that act on the whole channel.
+/// The lit key of the channel, its name, then the tools that act on the whole channel.
 export component ChannelHeader inherits HorizontalLayout {
     in property <ChannelTab> tab;
-    in property <color> tint;
     property <int> channel: ChannelsPage.selected;
-    height: Theme.control;
+    height: Ui.compact ? 40px : 48px;
     spacing: Theme.s2;
-    Rectangle {
-        width: 40px;
-        border-radius: Theme.radius;
-        background: root.tab.has-colour ? root.tab.colour : Theme.key;
-        Text {
-            text: root.tab.label;
-            color: Theme.ink-on(parent.background);
-            font-size: Theme.text-section;
-            font-weight: Theme.bold;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-        }
+    ColourKey {
+        tab: root.tab;
+        size: Ui.compact ? 40px : 48px;
+        text-size: Ui.compact ? 19px : 22px;
     }
 
     Rectangle {
-        width: Theme.s1;
+        width: Ui.compact ? Theme.s2 : Theme.s3;
     }
 
-    PageHeader {
+    Text {
+        text: ChannelsPage.title != "" ? ChannelsPage.title : @tr("Channels");
+        color: Theme.legend;
+        font-size: Ui.compact ? Theme.text-title-compact : Theme.text-title;
+        font-weight: Theme.heavy;
+        letter-spacing: Theme.tracking-title * self.font-size;
+        vertical-alignment: center;
+        overflow: elide;
         horizontal-stretch: 1;
-        title: ChannelsPage.title != "" ? ChannelsPage.title : @tr("Channels");
     }
 
-    if ChannelsPage.has-processing: BeforeKey {
-        active: ChannelsPage.before;
-        enabled: ChannelsPage.before-possible;
-        tip: ChannelsPage.before-tip;
-        changed(on) => {
-            ChannelsPage.before-changed(root.channel, on);
+    if ChannelsPage.has-processing: VerticalLayout {
+        alignment: center;
+        BeforeKey {
+            active: ChannelsPage.before;
+            enabled: ChannelsPage.before-possible;
+            tip: ChannelsPage.before-tip;
+            changed(on) => {
+                ChannelsPage.before-changed(root.channel, on);
+            }
         }
     }
     Rectangle {
         width: Theme.s2;
     }
 
-    IconButton {
-        icon: Icons.undo;
-        label: ChannelsPage.can-undo ? ChannelsPage.undo-text : @tr("Nothing to undo");
-        enabled: ChannelsPage.can-undo;
-        clicked => {
-            ChannelsPage.undo();
+    VerticalLayout {
+        alignment: center;
+        IconButton {
+            icon: Icons.undo;
+            label: ChannelsPage.can-undo ? ChannelsPage.undo-text : @tr("Nothing to undo");
+            enabled: ChannelsPage.can-undo;
+            clicked => {
+                ChannelsPage.undo();
+            }
         }
     }
 
-    IconButton {
-        icon: ExtraIcons.redo;
-        label: ChannelsPage.can-redo ? ChannelsPage.redo-text : @tr("Nothing to redo");
-        enabled: ChannelsPage.can-redo;
-        clicked => {
-            ChannelsPage.redo();
+    VerticalLayout {
+        alignment: center;
+        IconButton {
+            icon: ExtraIcons.redo;
+            label: ChannelsPage.can-redo ? ChannelsPage.redo-text : @tr("Nothing to redo");
+            enabled: ChannelsPage.can-redo;
+            clicked => {
+                ChannelsPage.redo();
+            }
         }
     }
 
-    if ChannelsPage.has-processing: IconButton {
-        icon: Icons.copy;
-        label: @tr("Copy the sound of this channel");
-        clicked => {
-            ChannelsPage.channel-copied(root.channel);
+    if ChannelsPage.has-processing: VerticalLayout {
+        alignment: center;
+        IconButton {
+            icon: Icons.copy;
+            label: @tr("Copy the sound of this channel");
+            clicked => {
+                ChannelsPage.channel-copied(root.channel);
+            }
         }
     }
-    if ChannelsPage.has-processing: IconButton {
-        icon: Icons.download;
-        label: ChannelsPage.can-paste ? @tr("Paste the sound of {} onto this channel", ChannelsPage.clipboard-text) : @tr("Nothing copied yet");
-        enabled: ChannelsPage.can-paste;
-        clicked => {
-            ChannelsPage.channel-pasted(root.channel);
+    if ChannelsPage.has-processing: VerticalLayout {
+        alignment: center;
+        IconButton {
+            icon: Icons.download;
+            label: ChannelsPage.can-paste ? @tr("Paste the sound of {} onto this channel", ChannelsPage.clipboard-text) : @tr("Nothing copied yet");
+            enabled: ChannelsPage.can-paste;
+            clicked => {
+                ChannelsPage.channel-pasted(root.channel);
+            }
         }
     }
 }

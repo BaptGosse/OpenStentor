@@ -1,11 +1,10 @@
 //! The secret that network clients must present.
 
-use std::fs::{self, OpenOptions};
-use std::io::{self, Read, Write};
-use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+use std::fs;
+use std::io::{self, Write};
 use std::path::Path;
 
-use crate::paths;
+use crate::{paths, platform};
 
 pub const FILE: &str = "api-token";
 
@@ -16,7 +15,7 @@ pub fn path() -> std::path::PathBuf {
 /// 32 random bytes as hexadecimal, from the system's random source.
 fn generate() -> io::Result<String> {
     let mut bytes = [0u8; 32];
-    fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
+    platform::random(&mut bytes)?;
     Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
 }
 
@@ -33,10 +32,9 @@ pub fn load_or_create(path: &Path) -> io::Result<String> {
     }
     let token = generate()?;
     let _ = fs::remove_file(path);
-    let mut file = OpenOptions::new().write(true).create_new(true).mode(0o600).open(path)?;
+    let mut file = platform::create_private(path)?;
     file.write_all(token.as_bytes())?;
     file.write_all(b"\n")?;
-    fs::set_permissions(path, fs::Permissions::from_mode(0o600))?;
     Ok(token)
 }
 
@@ -52,10 +50,9 @@ pub fn regenerate(path: &Path) -> io::Result<String> {
         Err(e) if e.kind() == io::ErrorKind::NotFound => {}
         Err(e) => return Err(e),
     }
-    let mut file = OpenOptions::new().write(true).create_new(true).mode(0o600).open(path)?;
+    let mut file = platform::create_private(path)?;
     file.write_all(token.as_bytes())?;
     file.write_all(b"\n")?;
-    fs::set_permissions(path, fs::Permissions::from_mode(0o600))?;
     Ok(token)
 }
 
@@ -73,6 +70,12 @@ pub fn equal(a: &str, b: &str) -> bool {
 mod tests {
     use super::*;
 
+    #[cfg(unix)]
+    fn mode(path: &Path) -> u32 {
+        use std::os::unix::fs::PermissionsExt;
+        fs::metadata(path).expect("metadata").permissions().mode() & 0o777
+    }
+
     #[test]
     fn the_token_is_created_once_and_private() {
         let dir = tempfile::tempdir().expect("temp dir");
@@ -80,8 +83,8 @@ mod tests {
         let first = load_or_create(&path).expect("create");
         assert_eq!(first.len(), 64);
         assert_eq!(load_or_create(&path).expect("read"), first);
-        let mode = fs::metadata(&path).expect("metadata").permissions().mode();
-        assert_eq!(mode & 0o777, 0o600);
+        #[cfg(unix)]
+        assert_eq!(mode(&path), 0o600);
     }
 
     #[test]
@@ -92,8 +95,8 @@ mod tests {
         let second = regenerate(&path).expect("regenerate");
         assert_ne!(first, second);
         assert_eq!(load_or_create(&path).expect("read"), second);
-        let mode = fs::metadata(&path).expect("metadata").permissions().mode();
-        assert_eq!(mode & 0o777, 0o600);
+        #[cfg(unix)]
+        assert_eq!(mode(&path), 0o600);
     }
 
     #[test]

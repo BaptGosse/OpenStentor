@@ -1,9 +1,9 @@
-/// The OpenCaster mark: a knob and its sound. Small sizes use their own drawing, with fewer and
+/// The OpenStentor mark: a knob and its sound. Small sizes use their own drawing, with fewer and
 /// thicker bars.
 export component Logo inherits Image {
     in property <length> size: 28px;
     width: self.size;
     height: self.size;
-    source: self.size > 40px ? @image-url("../../../../assets/logo/opencaster-mark.svg") : @image-url("../../../../assets/logo/opencaster-mark-small.svg");
+    source: self.size > 40px ? @image-url("../../../../assets/logo/openstentor-mark.svg") : @image-url("../../../../assets/logo/openstentor-mark-small.svg");
     accessible-role: none;
 }

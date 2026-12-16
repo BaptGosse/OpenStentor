@@ -1,16 +1,16 @@
-//! The `opencaster-guard` program and the files that start it. No device is opened here.
+//! The `openstentor-guard` program and the files that start it. No device is opened here.
 
 #![cfg(target_os = "linux")]
 
 use std::process::{Command, Output};
 
-use opencaster_device::freeze_guard::{PROGRAM, STATE_DIR};
+use openstentor_device::freeze_guard::{PROGRAM, STATE_DIR};
 
-const UNIT: &str = include_str!("../../../packaging/linux/opencaster-guard@.service.in");
-const RULE: &str = include_str!("../../../packaging/linux/71-opencaster-guard.rules");
+const UNIT: &str = include_str!("../../../packaging/linux/openstentor-guard@.service.in");
+const RULE: &str = include_str!("../../../packaging/linux/71-openstentor-guard.rules");
 
 fn run(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_opencaster-guard"))
+    Command::new(env!("CARGO_BIN_EXE_openstentor-guard"))
         .args(args)
         .env_remove("NOTIFY_SOCKET")
         .output()
@@ -48,7 +48,7 @@ fn the_unit_runs_the_guard_on_its_own_node_and_lets_it_open_nothing_else() {
 
 #[test]
 fn the_rule_starts_one_unit_per_node_without_a_list_of_products() {
-    assert!(RULE.contains("ENV{SYSTEMD_WANTS}+=\"opencaster-guard@%k.service\""));
+    assert!(RULE.contains("ENV{SYSTEMD_WANTS}+=\"openstentor-guard@%k.service\""));
     assert!(RULE.contains("TAG+=\"systemd\""));
     assert!(RULE.contains("ATTRS{bInterfaceNumber}==\"09\""));
     assert!(!RULE.contains("idProduct"));

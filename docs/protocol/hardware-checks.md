@@ -1,7 +1,7 @@
 # Checks to make on a real console
 
 Each line settles one item marked "likely" or "unknown" in [values.md](values.md). Do it on the console, read the
-property in OpenCaster's read-only view, and compare. Write the result, the model and the firmware version next to the
+property in OpenStentor's read-only view, and compare. Write the result, the model and the firmware version next to the
 line. Nothing here requires writing to the console from the computer, except the lines marked **W**.
 
 Before starting: save the current show on the console, and turn the monitors down.
@@ -63,6 +63,24 @@ Before starting: save the current show on the console, and turn the monitors dow
 - [ ] Delete a test recording on the console: expect `requestDeleteUID` to take its `recordingUID`.
 - [ ] Export a show to the SD card: expect `showControlProgress` to go from 0 to 1 and `showControlLastError` = 0.
 - [ ] Export a show with no card and no drive: expect `showControlLastError` = 8.
+
+## Several consoles
+
+- [ ] Where the SD card reader hangs. It decides whether a card can be attributed when two consoles are connected; until
+      then its proof counts as missing. One console is enough, and the command only reads `/sys`. On the Recordings page,
+      start the copy of a long recording to this computer and, while it runs, type:
+
+      ```sh
+      for d in /sys/bus/usb/devices/*-*; do case "$(cat "$d/idVendor" 2>/dev/null)" in 19f7|05e3) echo "$(cat "$d/idVendor"):$(cat "$d/idProduct") $(readlink -f "$d") port $(basename "$(readlink -f "$d/port")") peer $(basename "$(readlink -f "$d/port/peer")")";; esac; done; readlink -f /sys/class/block/sd?
+      ```
+
+      Expect one line `19f7:…` for the console, one line `05e3:0764` for the reader, then the disks. Note whether the
+      reader (a) has the path of the console at the beginning of its own, (b) has the port of the console as its peer, or
+      the other way round, (c) shares with it a hub (`05e3` or another, the parent folder) that nothing else uses, or
+      (d) none of these. In the cases (a) to (c) the card is attributed for certain. In the case (d) it is only when it
+      appears while a single console is connected: say so in [consoles.md](../architecture/consoles.md).
+- [ ] Two consoles, both connected: the same command, plus `ls -l /sys/class/hidraw/*/device`. Expect two `19f7` lines
+      with different paths, and each disk below one of them.
 
 ## Settings
 

@@ -1,18 +1,19 @@
 //! JSON-RPC 2.0 front of the interface, shared by every transport.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
-use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use opencaster_device::{ExportOptions, Show};
+use openstentor_device::{ExportOptions, Show};
 use serde_json::{Value as Json, json};
 
 use super::error::{ApiError, ErrorCode};
 use super::exec::{self, Access, Context, Outcome, Snapshot};
-use super::hub::{Filter, Hub};
+use super::hub::{Feed, Filter, Whose};
 use super::midi::MidiOut;
+use super::roster::{Entry, Roster};
 use super::types::Command;
 use crate::shows;
 use crate::worker::Command as WorkerCommand;
@@ -60,7 +61,7 @@ impl Outbox {
 
 /// One connected client: its queue and its event subscription.
 pub struct Session {
-    hub: Arc<Hub>,
+    feed: Arc<Feed>,
     id: u64,
     outbox: Outbox,
 }
@@ -73,13 +74,12 @@ impl Session {
 
 impl Drop for Session {
     fn drop(&mut self) {
-        self.hub.unsubscribe(self.id);
+        self.feed.unsubscribe(self.id);
     }
 }
 
 pub struct Api {
-    hub: Arc<Hub>,
-    worker: Mutex<std::sync::mpsc::Sender<WorkerCommand>>,
+    roster: Arc<Roster>,
     shows_dir: PathBuf,
     show_window: Box<dyn Fn() + Send + Sync>,
     midi: MidiOut,
@@ -123,30 +123,23 @@ pub fn parse_command(method: &str, params: Option<Json>) -> Result<Command, ApiE
 
 impl Api {
     pub fn new(
-        hub: Arc<Hub>,
-        worker: std::sync::mpsc::Sender<WorkerCommand>,
+        roster: Arc<Roster>,
         shows_dir: PathBuf,
         show_window: impl Fn() + Send + Sync + 'static,
     ) -> Arc<Api> {
-        Arc::new(Api {
-            hub,
-            worker: Mutex::new(worker),
-            shows_dir,
-            show_window: Box::new(show_window),
-            midi: MidiOut::default(),
-        })
+        Arc::new(Api { roster, shows_dir, show_window: Box::new(show_window), midi: MidiOut::default() })
     }
 
-    pub fn hub(&self) -> &Arc<Hub> {
-        &self.hub
+    pub fn roster(&self) -> &Arc<Roster> {
+        &self.roster
     }
 
     /// Registers a client. Events it subscribes to are pushed into `outbox`.
     pub fn open_session(&self, outbox: Outbox) -> Session {
         let sink_box = outbox.clone();
-        let id =
-            self.hub.subscribe(Filter::none(), Box::new(move |notice| sink_box.send(notice.json.clone())));
-        Session { hub: self.hub.clone(), id, outbox }
+        let feed = self.roster.feed().clone();
+        let id = feed.subscribe(Filter::none(), Box::new(move |notice| sink_box.send(notice.json.clone())));
+        Session { feed, id, outbox }
     }
 
     /// Handles one request line and queues the answer; false when the client must be dropped.
@@ -186,8 +179,10 @@ impl Api {
             let why = "missing \"method\"";
             return Some(error_response(shown_id, &ApiError::new(ErrorCode::InvalidRequest, why)));
         };
-        let result = parse_command(&method, object.remove("params"))
-            .and_then(|command| self.execute(command, session, access));
+        let result = take_console(object.remove("params")).and_then(|(console, params)| {
+            let command = parse_command(&method, params)?;
+            self.execute_on(console.as_deref(), command, session, access)
+        });
         let id = id?;
         Some(match result {
             Ok(value) => json!({ "jsonrpc": "2.0", "id": id, "result": value }).to_string(),
@@ -195,33 +190,45 @@ impl Api {
         })
     }
 
-    fn send(&self, command: WorkerCommand) -> Result<(), ApiError> {
-        let sender = self.worker.lock().unwrap_or_else(|e| e.into_inner());
-        sender.send(command).map_err(|_| ApiError::new(ErrorCode::Internal, "the console worker has stopped"))
-    }
-
-    /// Runs a command. `session` is needed for event subscriptions only.
+    /// Runs a command on the console shown. `session` is needed for event subscriptions only.
     pub fn execute(
         &self,
         command: Command,
         session: Option<&Session>,
         access: Access,
     ) -> Result<Json, ApiError> {
-        let snap = self.hub.snapshot();
+        self.execute_on(None, command, session, access)
+    }
+
+    /// Runs a command on the console called `console`, or on the one shown when that is safe.
+    pub fn execute_on(
+        &self,
+        console: Option<&str>,
+        command: Command,
+        session: Option<&Session>,
+        access: Access,
+    ) -> Result<Json, ApiError> {
+        let every = console == Some(EVERY_CONSOLE) && matches!(command, Command::Subscribe(_));
+        let console = console.filter(|_| !every);
+        let entry = self.roster.target(&command, console)?;
+        let snap = entry.hub.snapshot();
         let ctx = Context { access, shows_dir: &self.shows_dir };
         match exec::run(&command, &snap, &ctx)? {
             Outcome::Done(value) => Ok(value),
+            Outcome::Consoles => {
+                serde_json::to_value(self.roster.list(access == Access::Local)).map_err(internal)
+            }
             Outcome::Edit { edit, result } => {
-                self.send(WorkerCommand::Edit(edit))?;
+                send(&entry, WorkerCommand::Edit(edit))?;
                 Ok(result)
             }
             Outcome::SaveShow { include_credentials, output } => {
                 let path = match output {
                     Some(dir) => save_snapshot(&snap, &dir, include_credentials)?,
                     None => {
-                        let mark = self.hub.saved_mark();
-                        self.send(WorkerCommand::SaveShow { include_sensitive: include_credentials })?;
-                        self.hub.wait_saved(mark, SAVE_TIMEOUT)?
+                        let mark = entry.hub.saved_mark();
+                        send(&entry, WorkerCommand::SaveShow { include_sensitive: include_credentials })?;
+                        entry.hub.wait_saved(mark, SAVE_TIMEOUT)?
                     }
                 };
                 Ok(saved_json(&path, access))
@@ -231,21 +238,56 @@ impl Api {
                 Ok(json!({ "ok": true }))
             }
             Outcome::MidiNote { channel, note, velocity, duration_ms } => {
-                self.midi.send_note(channel, note, velocity, duration_ms)?;
+                let owner = entry.remote.seat().owner();
+                self.midi.send_note(owner.as_ref(), channel, note, velocity, duration_ms)?;
                 Ok(json!({ "ok": true }))
             }
             Outcome::Subscribe(filter) => {
                 let session = session.ok_or_else(subscription_needs_connection)?;
-                self.hub.set_filter(session.id, filter);
+                let whose = match console {
+                    _ if every => Whose::All,
+                    Some(_) => Whose::One(entry.remote.id()),
+                    None => Whose::Shown,
+                };
+                session.feed.set_filter(session.id, Filter { whose, ..filter });
                 Ok(json!({ "subscribed": true }))
             }
             Outcome::Unsubscribe => {
                 let session = session.ok_or_else(subscription_needs_connection)?;
-                self.hub.set_filter(session.id, Filter::none());
+                session.feed.set_filter(session.id, Filter::none());
                 Ok(json!({ "subscribed": false }))
             }
         }
     }
+}
+
+/// `console` value that asks for the events of every console.
+const EVERY_CONSOLE: &str = "*";
+
+fn internal(e: serde_json::Error) -> ApiError {
+    ApiError::new(ErrorCode::Internal, e.to_string())
+}
+
+fn send(entry: &Entry, command: WorkerCommand) -> Result<(), ApiError> {
+    if entry.remote.send(command) {
+        return Ok(());
+    }
+    Err(ApiError::new(ErrorCode::Internal, "the session of this console has stopped"))
+}
+
+/// Takes the console out of the parameters of a request: its name, its number or its key.
+fn take_console(params: Option<Json>) -> Result<(Option<String>, Option<Json>), ApiError> {
+    let Some(Json::Object(mut params)) = params else { return Ok((None, params)) };
+    let console = match params.remove("console") {
+        None | Some(Json::Null) => None,
+        Some(Json::String(name)) => Some(name),
+        Some(Json::Number(number)) => Some(number.to_string()),
+        Some(_) => {
+            let why = "console must be a name, a number or a key";
+            return Err(ApiError::new(ErrorCode::InvalidParams, why));
+        }
+    };
+    Ok((console, Some(Json::Object(params))))
 }
 
 fn subscription_needs_connection() -> ApiError {
@@ -300,5 +342,19 @@ mod tests {
             parse_command("show.save", Some(json!({"include_credentials": "yes"}))).err().map(|e| e.code),
             Some(ErrorCode::InvalidParams)
         );
+    }
+
+    #[test]
+    fn the_console_is_taken_out_of_the_parameters() {
+        let take = |params: Json| take_console(Some(params)).map_err(|e| e.code);
+        let rest = Some(json!({"channel": 1}));
+        assert_eq!(
+            take(json!({"channel": 1, "console": "Studio"})),
+            Ok((Some("Studio".into()), rest.clone()))
+        );
+        assert_eq!(take(json!({"channel": 1, "console": 2})), Ok((Some("2".into()), rest.clone())));
+        assert_eq!(take(json!({"channel": 1, "console": null})), Ok((None, rest)));
+        assert_eq!(take(json!({"console": [1]})), Err(ErrorCode::InvalidParams));
+        assert_eq!(take_console(None), Ok((None, None)));
     }
 }

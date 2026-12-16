@@ -1,4 +1,4 @@
-//! The helper script `packaging/linux/opencaster-protect`, run on an invented system: its paths
+//! The helper script `packaging/linux/openstentor-protect`, run on an invented system: its paths
 //! point to a temporary folder and the programs it calls are stand-ins.
 
 #![cfg(target_os = "linux")]
@@ -8,7 +8,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
-const SCRIPT: &str = include_str!("../../../packaging/linux/opencaster-protect");
+const SCRIPT: &str = include_str!("../../../packaging/linux/openstentor-protect");
 const MOUSE: &str = "0x1234:0x5678:0x00000010";
 const PRO_II: &str =
     "0x19f7:0x0094:0x00000400,0x19f7:0x0037:0x00000400,0x19f7:0x0092:0x00000400,0x19f7:0x0078:0x00000400";
@@ -105,7 +105,7 @@ fn the_two_lines_of_grub_are_counted_together_and_become_one_parameter() {
     assert_eq!(entries(&after), 4, "{after}");
     assert!(after.contains("=0x19f7:0x0094:0x00000400,"), "the connected id comes first");
     assert!(after.contains(MOUSE) && after.contains("\"quiet splash\""));
-    assert_eq!(computer.read("grub-defaults.opencaster.bak"), before);
+    assert_eq!(computer.read("grub-defaults.openstentor.bak"), before);
 
     let again = text(&computer.run(&["apply", "--method", "grub", "--yes"]));
     assert!(again.contains("Nothing to do"), "{again}");
@@ -137,7 +137,7 @@ fn without_a_free_place_nothing_is_changed() {
     assert!(!out.status.success());
     assert!(text(&out).contains("no place for the console"), "{}", text(&out));
     assert_eq!(computer.read("cmdline"), full);
-    assert!(!computer.path("cmdline.opencaster.bak").exists());
+    assert!(!computer.path("cmdline.openstentor.bak").exists());
 }
 
 #[test]
@@ -151,6 +151,37 @@ fn grubby_gets_one_parameter_of_four_entries() {
     );
     let out = text(&computer.run(&["apply", "--method", "grubby", "--yes"]));
     assert!(out.contains(&format!("grubby --update-kernel=ALL --args=usbhid.quirks={PRO_II}\n")), "{out}");
+}
+
+#[test]
+fn a_list_that_is_too_long_is_shortened_even_without_a_console_or_a_place_for_it() {
+    let computer = Computer::new("(null),(null),(null),(null)\n");
+    let mice: Vec<String> = (1..=6).map(|n| format!("0x1234:0x000{n}:0x00000010")).collect();
+    computer.write("cmdline", &format!("quiet usbhid.quirks={}\n", mice.join(",")));
+    let four = format!("quiet usbhid.quirks={}\n", mice[..4].join(","));
+    computer.write("usb/8-1/idVendor", "0000\n");
+    let shown = text(&computer.run(&["--method", "systemd-boot"]));
+    assert!(shown.contains("WARNING:  6 entries") && shown.contains("with or without the freeze guard"));
+    computer.write("usb/8-1/idVendor", "19f7\n");
+    let out = computer.run(&["apply", "--method", "systemd-boot", "--yes"]);
+    assert!(out.status.success() && text(&out).contains("no new place for the console"), "{}", text(&out));
+    assert_eq!(computer.read("cmdline"), four);
+}
+
+#[test]
+fn a_pro_ii_and_a_duo_share_the_four_places() {
+    const BOTH: &str =
+        "0x19f7:0x0094:0x00000400,0x19f7:0x0095:0x00000400,0x19f7:0x0037:0x00000400,0x19f7:0x0050:0x00000400";
+    let computer = Computer::new("(null),(null),(null),(null)\n");
+    computer.write("cmdline", &format!("quiet usbhid.quirks={PRO_II}\n"));
+    computer.plug("8-3", "0095");
+    let out = text(&computer.run(&["apply", "--method", "systemd-boot", "--yes"]));
+    assert_eq!(computer.read("cmdline"), format!("quiet usbhid.quirks={BOTH}\n"));
+    assert!(out.contains("share the 4 places: the USB ids 0092 0093 0078 0079 are left out"), "{out}");
+    computer.write("usb/8-3/idVendor", "0000\n");
+    let out = text(&computer.run(&["apply", "--method", "systemd-boot", "--yes"]));
+    assert!(out.contains("Nothing to do"), "the Duo that was unplugged keeps its places: {out}");
+    assert_eq!(computer.read("cmdline"), format!("quiet usbhid.quirks={BOTH}\n"));
 }
 
 #[test]

@@ -17,14 +17,22 @@ use crate::library::{self, Library, LibraryConfig, PreviewSettings, Query, Sort,
 use crate::pages::pads::Sender;
 use crate::pages::trim::peaks_path;
 use crate::prefs::{self, Preferences};
+use crate::window::At;
 use crate::{AppWindow, LibrarySound, PadsPage, ToastKind, Ui, paths};
 
 const MAX_ROWS: usize = 400;
 
+/// The sounds of this computer, common to every console.
 struct Lib {
+    folders: Vec<PathBuf>,
     library: Arc<Mutex<Library>>,
     scanning: Arc<AtomicBool>,
-    shown: Vec<String>,
+}
+
+/// What the page of one console shows and plays.
+#[derive(Default)]
+struct Shown {
+    rows: Vec<String>,
     playing: Arc<Playing>,
 }
 
@@ -128,7 +136,8 @@ pub fn refresh(ui: &AppWindow) {
         format!("{} of {total} sounds", found.len())
     };
     drop(lib);
-    let same = LIB.with_borrow(|l| l.as_ref().is_some_and(|l| l.shown == paths));
+    let shown = ui.state::<Shown>();
+    let same = shown.borrow().rows == paths;
     match page.get_library_rows().as_any().downcast_ref::<VecModel<LibrarySound>>() {
         Some(model) if same && model.row_count() == rows.len() => {
             for (i, r) in rows.into_iter().enumerate() {
@@ -137,11 +146,7 @@ pub fn refresh(ui: &AppWindow) {
         }
         _ => page.set_library_rows(model_of(rows)),
     }
-    LIB.with_borrow_mut(|l| {
-        if let Some(l) = l {
-            l.shown = paths;
-        }
-    });
+    shown.borrow_mut().rows = paths;
     page.set_library_tags(model_of(tags));
     page.set_library_selected_tags(model_of(chosen_tags));
     page.set_library_status(status.as_str().into());
@@ -189,6 +194,19 @@ fn scan(ui: &AppWindow) {
     });
 }
 
+/// Opens the library of `folders`, unless it is the one that is open.
+fn open(folders: &[PathBuf]) {
+    LIB.with_borrow_mut(|lib| {
+        if lib.as_ref().is_none_or(|l| l.folders != folders) {
+            *lib = Some(Lib {
+                folders: folders.to_vec(),
+                library: Arc::new(Mutex::new(Library::open(config(folders.to_vec())))),
+                scanning: Arc::default(),
+            });
+        }
+    });
+}
+
 fn save_folders(ui: &AppWindow, folders: Vec<PathBuf>) {
     let path = prefs::path();
     let preferences = Preferences { library_folders: folders.clone(), ..Preferences::load(&path) };
@@ -198,15 +216,7 @@ fn save_folders(ui: &AppWindow, folders: Vec<PathBuf>) {
             format!("The list of folders could not be saved: {e}").as_str().into(),
         );
     }
-    let playing = LIB.with_borrow(|l| l.as_ref().map(|l| l.playing.clone())).unwrap_or_default();
-    LIB.with_borrow_mut(|l| {
-        *l = Some(Lib {
-            library: Arc::new(Mutex::new(Library::open(config(folders.clone())))),
-            scanning: Arc::new(AtomicBool::new(false)),
-            shown: Vec::new(),
-            playing,
-        });
-    });
+    open(&folders);
     show_folders(ui, &folders);
     refresh(ui);
     scan(ui);
@@ -222,7 +232,7 @@ fn stop_preview(playing: &Playing) {
 
 fn preview(ui: &AppWindow, path: &str) {
     let page = ui.global::<PadsPage>();
-    let Some(playing) = LIB.with_borrow(|l| l.as_ref().map(|l| l.playing.clone())) else { return };
+    let playing = ui.state::<Shown>().borrow().playing.clone();
     let was = page.get_library_playing().to_string();
     stop_preview(&playing);
     page.set_library_playing(SharedString::new());
@@ -231,9 +241,7 @@ fn preview(ui: &AppWindow, path: &str) {
         return;
     }
     let Some(program) = library::player() else {
-        page.set_library_error(
-            "pw-play is not installed: the preview needs PipeWire (package pipewire-utils).".into(),
-        );
+        page.set_library_error(crate::platform::PLAYER_MISSING.into());
         return;
     };
     page.set_library_playing(path.into());
@@ -283,14 +291,7 @@ fn preview(ui: &AppWindow, path: &str) {
 /// has chosen a folder.
 pub fn wire(ui: &AppWindow, send: Sender, picker: Option<Picker>) {
     let folders = Preferences::load(&prefs::path()).library_folders;
-    LIB.with_borrow_mut(|l| {
-        *l = Some(Lib {
-            library: Arc::new(Mutex::new(Library::open(config(folders.clone())))),
-            scanning: Arc::new(AtomicBool::new(false)),
-            shown: Vec::new(),
-            playing: Arc::default(),
-        });
-    });
+    open(&folders);
     show_folders(ui, &folders);
     refresh(ui);
     let page = ui.global::<PadsPage>();
@@ -382,6 +383,12 @@ pub fn wire(ui: &AppWindow, send: Sender, picker: Option<Picker>) {
             session::begin_send(&ui, &send, vec![(pad, PathBuf::from(path.as_str()))], false);
         }
     });
+}
+
+/// Lists again what another console's page may have changed meanwhile: folders, tags, favourites.
+pub fn shown(ui: &AppWindow) {
+    show_folders(ui, &Preferences::load(&prefs::path()).library_folders);
+    refresh(ui);
 }
 
 /// Starts reading the folders, if any was chosen.

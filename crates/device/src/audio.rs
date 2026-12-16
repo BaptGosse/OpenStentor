@@ -222,6 +222,13 @@ pub fn peaks(path: &Path, columns: usize) -> io::Result<Waveform> {
     peaks_of(&mut BufReader::new(File::open(path)?), columns)
 }
 
+/// Calls `f` with the samples of each frame of a WAV file, from the frame `first` to the last one.
+pub fn read_frames(path: &Path, first: u64, mut f: impl FnMut(&[f32])) -> io::Result<()> {
+    let mut reader = BufReader::new(File::open(path)?);
+    let info = read_info(&mut reader)?;
+    for_each_frame(&mut reader, &info, first, info.frames(), |_, samples| f(samples))
+}
+
 /// Trim and fade points in frames, ordered `start ≤ fade_in ≤ fade_out ≤ stop`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Section {

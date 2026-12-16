@@ -11,10 +11,9 @@
 
 use std::cell::Cell;
 use std::fmt;
-use std::io;
 use std::marker::PhantomData;
 
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_protocol::{Change, Node, Value};
 
 use crate::level::Anchored;
 use crate::session::SessionError;
@@ -26,21 +25,45 @@ pub enum Capability {
     /// Writing `mixLevelWithAnchor` on physical channels cut the sound on a real console, so this
     /// stays off until the check `E01-HW-01` of the test book passed.
     PhysicalLevel,
+    /// Writing a saved show back to the console. Its preview writes nothing and is always there.
+    Restore,
+    /// Replacing pads with those of a board file. Its preview is always there too.
+    BoardImport,
+    /// Deleting the sounds of the console that no pad of the current show plays.
+    UnusedFiles,
+    /// Asking for the whole state again on an open connection, after a lost message. Off until the
+    /// check `E09-30` of the test book passed: the message was never sent to a console that had
+    /// already answered it.
+    StateRequest,
 }
 
 impl Capability {
-    pub const ALL: [Capability; 1] = [Capability::PhysicalLevel];
+    pub const ALL: [Capability; 5] = [
+        Capability::PhysicalLevel,
+        Capability::Restore,
+        Capability::BoardImport,
+        Capability::UnusedFiles,
+        Capability::StateRequest,
+    ];
 
-    /// Stable name, as typed in `OPENCASTER_CAPABILITIES`.
+    /// Stable name, as typed in `OPENSTENTOR_CAPABILITIES`.
     pub fn name(self) -> &'static str {
         match self {
             Capability::PhysicalLevel => "physical-level",
+            Capability::Restore => "restore",
+            Capability::BoardImport => "board-import",
+            Capability::UnusedFiles => "unused-files",
+            Capability::StateRequest => "state-request",
         }
     }
 
     pub fn describe(self) -> &'static str {
         match self {
             Capability::PhysicalLevel => "Set the level of physical channels from the computer",
+            Capability::Restore => "Restore a saved show on the console",
+            Capability::BoardImport => "Import a board of pads from a file",
+            Capability::UnusedFiles => "Delete the sounds no pad plays from the console",
+            Capability::StateRequest => "Ask the console for its whole state again after a lost message",
         }
     }
 }
@@ -49,6 +72,10 @@ impl Capability {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Capabilities {
     physical_level: bool,
+    restore: bool,
+    board_import: bool,
+    unused_files: bool,
+    state_request: bool,
 }
 
 impl Capabilities {
@@ -64,12 +91,20 @@ impl Capabilities {
     pub fn set(&mut self, capability: Capability, on: bool) {
         match capability {
             Capability::PhysicalLevel => self.physical_level = on,
+            Capability::Restore => self.restore = on,
+            Capability::BoardImport => self.board_import = on,
+            Capability::UnusedFiles => self.unused_files = on,
+            Capability::StateRequest => self.state_request = on,
         }
     }
 
     pub fn has(&self, capability: Capability) -> bool {
         match capability {
             Capability::PhysicalLevel => self.physical_level,
+            Capability::Restore => self.restore,
+            Capability::BoardImport => self.board_import,
+            Capability::UnusedFiles => self.unused_files,
+            Capability::StateRequest => self.state_request,
         }
     }
 
@@ -84,9 +119,9 @@ impl Capabilities {
         caps
     }
 
-    /// The capabilities named in `OPENCASTER_CAPABILITIES`, a comma separated list.
+    /// The capabilities named in `OPENSTENTOR_CAPABILITIES`, a comma separated list.
     pub fn from_env() -> Self {
-        std::env::var("OPENCASTER_CAPABILITIES").map(|list| Self::parse(&list)).unwrap_or_default()
+        std::env::var("OPENSTENTOR_CAPABILITIES").map(|list| Self::parse(&list)).unwrap_or_default()
     }
 
     /// Fails unless `capability` is on.
@@ -204,6 +239,10 @@ pub enum Refusal {
     CapabilityOff(Capability),
     /// The operation is for a physical channel and this strip is a virtual fader.
     NotPhysical,
+    /// A message of the console was lost, so the place of the node is not sure.
+    OutOfStep,
+    /// The console was asked to take a cell off its fader and did not.
+    StillLinked,
 }
 
 impl fmt::Display for Refusal {
@@ -226,6 +265,13 @@ impl fmt::Display for Refusal {
                 write!(f, "'{}' is switched off until it has been checked on a console", c.name())
             }
             Refusal::NotPhysical => f.write_str("this fader is virtual: move it by writing its position"),
+            Refusal::StillLinked => f.write_str(
+                "the console did not take the source off its fader, so its level was left as it is",
+            ),
+            Refusal::OutOfStep => f.write_str(
+                "a message of the console was lost, so the place of this pad is not sure. Unplug the console \
+                 and plug it back, or start OpenStentor again",
+            ),
         }
     }
 }
@@ -234,7 +280,7 @@ impl std::error::Error for Refusal {}
 
 impl From<Refusal> for SessionError {
     fn from(refusal: Refusal) -> Self {
-        SessionError::Io(io::Error::new(io::ErrorKind::PermissionDenied, refusal))
+        SessionError::Refused(refusal)
     }
 }
 
@@ -467,7 +513,12 @@ mod tests {
     #[test]
     fn capabilities_are_off_by_default() {
         let caps = Capabilities::default();
-        assert!(!caps.has(Capability::PhysicalLevel));
+        for capability in Capability::ALL {
+            assert!(!caps.has(capability), "{}", capability.name());
+            let on = Capabilities::parse(capability.name());
+            assert_eq!(on, Capabilities::none().with(capability));
+            assert_eq!(Capability::ALL.into_iter().filter(|c| on.has(*c)).count(), 1);
+        }
         assert_eq!(
             caps.require(Capability::PhysicalLevel),
             Err(Refusal::CapabilityOff(Capability::PhysicalLevel))
@@ -480,8 +531,9 @@ mod tests {
     }
 
     #[test]
-    fn refusals_become_session_errors() {
+    fn refusals_become_session_errors_and_never_a_lost_connection() {
         let error: SessionError = Refusal::CapabilityOff(Capability::PhysicalLevel).into();
         assert!(error.to_string().contains("physical-level"));
+        assert!(matches!(error, SessionError::Refused(_)) && !error.is_loss());
     }
 }

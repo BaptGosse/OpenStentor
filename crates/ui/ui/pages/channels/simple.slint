@@ -1,0 +1,27 @@
+import { Theme, Ui, Note } from "../../components.slint";
+import { ChannelsPage } from "state.slint";
+import { SourceSelect, MicrophoneRow, PhantomAdvice, NoSourceNote } from "input.slint";
+import { VoiceBlock } from "voice.slint";
+
+/// Simple mode, right column: the source, the microphone with its 48 V, then the voice.
+export component SimpleColumn inherits VerticalLayout {
+    in property <color> tint;
+    in property <length> cell: 130px;
+    in property <length> knob-size: 90px;
+    spacing: Ui.compact ? 12px : 20px;
+    SourceSelect { }
+    if ChannelsPage.has-input && (ChannelsPage.model-known || ChannelsPage.phantom-available): MicrophoneRow { }
+    if ChannelsPage.has-input && ChannelsPage.phantom-available && ChannelsPage.phantom-caution: PhantomAdvice { }
+    if !ChannelsPage.has-input: NoSourceNote { }
+    if ChannelsPage.has-input && !ChannelsPage.has-processing: Note {
+        text: @tr("This source has no voice processing.");
+    }
+    if ChannelsPage.has-input && ChannelsPage.has-processing: Rectangle {
+        height: Ui.compact ? 8px : 28px;
+    }
+    if ChannelsPage.has-input && ChannelsPage.has-processing: VoiceBlock {
+        tint: root.tint;
+        cell: root.cell;
+        knob-size: root.knob-size;
+    }
+}

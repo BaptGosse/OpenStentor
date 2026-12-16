@@ -1,5 +1,5 @@
 [package]
-name = "opencaster"
+name = "openstentor"
 description = "Unofficial desktop companion for RØDECaster Pro II consoles"
 version.workspace = true
 edition.workspace = true
@@ -9,25 +9,24 @@ repository.workspace = true
 authors.workspace = true
 
 [lib]
-name = "opencaster_app"
+name = "openstentor_app"
 path = "src/lib.rs"
 
 [[bin]]
-name = "opencaster"
+name = "openstentor"
 path = "src/main.rs"
 
 [dependencies]
-opencaster-computer.workspace = true
-opencaster-device.workspace = true
-opencaster-protocol.workspace = true
-opencaster-ui.workspace = true
+openstentor-computer.workspace = true
+openstentor-device.workspace = true
+openstentor-protocol.workspace = true
+openstentor-ui.workspace = true
 base64.workspace = true
 clap = { version = "4", default-features = false, features = ["std", "derive", "help", "usage", "error-context", "suggestions"] }
 clap_complete = "4"
 clap_mangen = "0.2"
 jiff = "0.2"
 png = "0.18"
-rustix = { version = "1", default-features = false, features = ["std", "net", "process"] }
 serde.workspace = true
 serde_json.workspace = true
 slint.workspace = true
@@ -36,9 +35,40 @@ zip.workspace = true
 [target.'cfg(target_os = "linux")'.dependencies]
 ksni = { version = "0.3", default-features = false, features = ["async-io", "blocking"] }
 
+# Windows draws no console window behind this one: the MSI installs it as OpenStentor.exe, next to
+# the command line program.
+[features]
+desktop-executable = []
+
+[[bin]]
+name = "openstentor-desktop"
+path = "windows/desktop.rs"
+required-features = ["desktop-executable"]
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", default-features = false, features = ["std", "fs", "net", "process"] }
+
+[target.'cfg(all(unix, not(target_os = "linux")))'.dependencies]
+nix = { version = "0.31", default-features = false, features = ["socket", "user"] }
+
+[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
+cpal = { version = "0.18", default-features = false }
+midir = { version = "0.11", default-features = false }
+rfd = { version = "0.18", default-features = false }
+trash = { version = "5.4", default-features = false, features = ["coinit_apartmentthreaded"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+getrandom = "0.4"
+interprocess = { version = "2.4", default-features = false }
+widestring = "1"
+windows-registry = "0.6"
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = { version = "0.1", default-features = false }
+
 [dev-dependencies]
 i-slint-backend-testing = "=1.18.1"
-opencaster-ui = { workspace = true, features = ["test-ids"] }
+openstentor-ui = { workspace = true, features = ["test-ids"] }
 tempfile = "3"
 
 [lints]

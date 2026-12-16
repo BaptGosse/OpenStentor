@@ -2,14 +2,14 @@ mod shows_common;
 
 use std::time::Duration;
 
-use opencaster_app::AppWindow;
-use opencaster_app::shows::{RestoreEvent, RestoreOutcome, ShowsEvent, StageSummary};
-use opencaster_app::worker::{Purpose, Update};
-use opencaster_device::restore::execute::Progress;
-use opencaster_device::restore::{Category, ItemRef, Selection, Stage};
-use opencaster_protocol::{Change, Value};
-use shows_common::{Fixture, buttons, checkbox, click, lines, tick};
-use slint::Model;
+use openstentor_app::shows::{RestoreEvent, RestoreOutcome, ShowsEvent, StageSummary};
+use openstentor_app::worker::{Purpose, Update};
+use openstentor_app::{AppWindow, UnderTest};
+use openstentor_device::restore::execute::Progress;
+use openstentor_device::restore::{Category, ItemRef, Selection, Stage};
+use openstentor_protocol::{Change, Value};
+use shows_common::{Fixture, buttons, checkbox, click, close, element, lines, tick};
+use slint::{ComponentHandle, Model};
 
 fn undo(ui: &AppWindow) {
     click(ui, "Undo the restore");
@@ -39,6 +39,24 @@ fn saved_then_muted() -> Fixture {
 }
 
 #[test]
+fn a_restore_stays_a_preview_until_it_is_switched_on_in_the_settings() {
+    let f = saved_and_changed();
+    f.ui.global::<UnderTest>().set_restore(false);
+    let panel = f.panel();
+    click(&f.ui, "Restore…");
+    assert!(panel.get_open() && panel.get_can_apply());
+    assert_eq!(panel.get_change_count(), 1, "the preview is complete");
+    let key = buttons(&f.ui, "Restore 1 change").into_iter().next().expect("the key");
+    assert_eq!(key.accessible_enabled(), Some(false));
+    element(&f.ui, "Not proven on a real console yet. Turn it on in Settings, Under test.");
+    panel.invoke_confirm(panel.get_path());
+    assert!(f.asked.borrow().is_none() && f.sent().is_empty() && !panel.get_pending());
+    f.ui.global::<UnderTest>().set_restore(true);
+    click(&f.ui, "Restore 1 change");
+    assert!(f.asked.borrow().is_some());
+}
+
+#[test]
 fn going_back_to_a_show_is_previewed_then_checked_on_the_console_and_undone() {
     let f = saved_and_changed();
     let panel = f.panel();
@@ -56,6 +74,12 @@ fn going_back_to_a_show_is_previewed_then_checked_on_the_console_and_undone() {
     let fader = lines(panel.get_faders());
     assert!(fader.len() == 1 && fader[0].starts_with("Fader 3: move to ") && fader[0].contains("dB"));
     assert!(f.sent().is_empty(), "opening the preview sends nothing");
+    let marks = panel.get_strip_marks();
+    assert!(marks.row_data(0).expect("channel 1").lit, "what the restore writes is lit on the picture");
+    let by_hand = marks.row_data(2).expect("fader 3");
+    assert!(by_hand.hand && by_hand.lit && by_hand.now != by_hand.target);
+    assert_eq!(panel.get_hands().row_count(), 1);
+    assert!(panel.get_hands().row_data(0).expect("hand").target.contains("dB"));
 
     click(&f.ui, "Restore 1 change");
     assert_eq!(*f.asked.borrow(), Some(Selection::all()));
@@ -79,7 +103,7 @@ fn going_back_to_a_show_is_previewed_then_checked_on_the_console_and_undone() {
     assert_eq!(f.channel(0, "eqOn"), Some(Value::Bool(false)));
     assert!(panel.get_outcome().contains("undone"), "{}", panel.get_outcome());
     assert!(!panel.get_can_undo());
-    click(&f.ui, "Close");
+    close(&f.ui);
     assert!(!panel.get_open());
     assert_eq!(buttons(&f.ui, "Save show").len(), 1);
 }
@@ -107,6 +131,11 @@ fn b1_dangerous_changes_are_off_until_allowed() {
     assert_eq!(panel.get_risks().row_count(), 1);
     assert!(!risk.allowed && !risk.reason.is_empty());
     assert_eq!(lines(risk.lines), ["Channel 1: mute turned off"]);
+    let touch = risk.touches.row_data(0).expect("what it touches");
+    assert_eq!(touch.label, "1");
+    assert!(touch.text.contains("turned off"), "{}", touch.text);
+    let marks = panel.get_strip_marks();
+    assert!(marks.row_data(0).expect("channel 1").mute_ring, "a danger rings the key where it is");
     assert_eq!(panel.get_summary(), "Nothing is restored without your agreement.");
     assert!(buttons(&f.ui, "Restore 1 change").is_empty());
 
@@ -120,7 +149,7 @@ fn b1_dangerous_changes_are_off_until_allowed() {
     assert!(panel.get_outcome_good());
     assert_eq!(f.channel(0, "channelOutputMute"), Some(Value::Bool(false)));
 
-    click(&f.ui, "Close");
+    close(&f.ui);
     f.turn(0, "channelOutputMute", Value::Bool(true));
     click(&f.ui, "Restore…");
     assert_eq!(panel.get_change_count(), 0, "an agreement holds for one restore");
@@ -163,7 +192,7 @@ fn knowing_what_changed_since_a_show_writes_nothing() {
     click(&f.ui, "Restore this show");
     assert!(panel.get_can_apply());
     assert!(f.sent().is_empty());
-    click(&f.ui, "Close");
+    close(&f.ui);
     assert!(!panel.get_open());
 }
 
@@ -210,7 +239,7 @@ fn b1_a_running_restore_shows_its_stages_pauses_and_is_cancelled() {
     progress(Progress::Written { done: 2, total: 4 });
     assert!((panel.get_progress() - 0.5).abs() < 1e-6);
     let state = |n: usize| panel.get_stages().row_data(n).expect("stage").state;
-    use opencaster_app::RestoreStageState as S;
+    use openstentor_app::RestoreStageState as S;
     assert_eq!((state(0), state(1), state(2)), (S::Done, S::Writing, S::Waiting));
 
     click(&f.ui, "Pause");
@@ -244,12 +273,12 @@ fn b1_a_running_restore_shows_its_stages_pauses_and_is_cancelled() {
 
 #[test]
 fn a_restore_regretted_later_is_undone_from_the_library_or_from_any_page() {
-    use opencaster_app::Ui;
+    use openstentor_app::Ui;
     use slint::ComponentHandle;
     let f = saved_and_changed();
     click(&f.ui, "Restore…");
     click(&f.ui, "Restore 1 change");
-    click(&f.ui, "Close");
+    close(&f.ui);
     let panel = f.panel();
     assert!(panel.get_can_undo() && !panel.get_undo_partial());
     assert!(panel.get_undo_text().starts_with("Solo was restored on "), "{}", panel.get_undo_text());

@@ -1,4 +1,4 @@
-//! The descriptive part shared by every OpenCaster file (`.ocshow`, `.ocboard`): what the file
+//! The descriptive part shared by every OpenStentor file (`.osshow`, `.osboard`): what the file
 //! is, who wrote it, a name, notes and tags, and the files it contains.
 //!
 //! In a zip container it is `manifest.json`; in a plain show file the same keys sit at the top
@@ -6,7 +6,7 @@
 
 use serde_json::{Map, Value as Json, json};
 
-/// Version of OpenCaster that writes the file.
+/// Version of OpenStentor that writes the file.
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// One file stored in the container next to the manifest.
@@ -125,7 +125,7 @@ mod tests {
 
     #[test]
     fn a_manifest_round_trips_with_its_extra_keys() {
-        let mut m = Manifest::new("opencaster-board", 1, "Sound board");
+        let mut m = Manifest::new("openstentor-board", 1, "Sound board");
         m.notes = "for the podcast".into();
         m.tags = vec!["podcast".into(), "intro".into()];
         m.created = Some("2026-12-16T10:00:00Z".into());
@@ -137,7 +137,7 @@ mod tests {
 
     #[test]
     fn version_one_show_keys_are_understood() {
-        let v = json!({ "format": "opencaster-show", "version": 1, "show": "Old", "device": "x" });
+        let v = json!({ "format": "openstentor-show", "version": 1, "show": "Old", "device": "x" });
         let m = Manifest::from_json(&v).expect("parse");
         assert_eq!((m.name.as_str(), m.notes.as_str(), m.tags.len()), ("Old", "", 0));
         assert_eq!(m.extra.get("device"), Some(&json!("x")));

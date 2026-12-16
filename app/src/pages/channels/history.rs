@@ -3,7 +3,7 @@
 
 use std::time::{Duration, Instant};
 
-use opencaster_protocol::Change;
+use openstentor_protocol::Change;
 
 /// Writes of one key made within this time of each other are one step.
 pub const GROUP_WINDOW: Duration = Duration::from_millis(1500);
@@ -64,6 +64,22 @@ impl History {
         self.redo.last().map(|s| s.label.as_str())
     }
 
+    /// Forgets every step. They are made of places in the tree of one console, which another
+    /// console, or the same one in another USB mode, does not have in the same order.
+    pub fn clear(&mut self) {
+        self.undo.clear();
+        self.redo.clear();
+    }
+
+    /// The writes [`History::undo`] or [`History::redo`] would give.
+    pub fn peek(&self, undo: bool) -> Option<&[Change]> {
+        if undo {
+            self.undo.last().map(|s| s.inverse.as_slice())
+        } else {
+            self.redo.last().map(|s| s.forward.as_slice())
+        }
+    }
+
     /// Takes the last step back: the writes to send and its label.
     pub fn undo(&mut self) -> Option<(Vec<Change>, String)> {
         let mut step = self.undo.pop()?;
@@ -85,7 +101,7 @@ impl History {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use opencaster_protocol::Value;
+    use openstentor_protocol::Value;
 
     fn write(name: &str, v: i32) -> Vec<Change> {
         vec![Change::PropertyChanged { path: vec![1], name: name.into(), value: Value::Int(v) }]
@@ -140,6 +156,22 @@ mod tests {
         h.redo();
         h.record("a", "A", write("x", 2), write("x", 1), Instant::now());
         assert_eq!(h.undo().map(|(c, _)| c), Some(write("x", 1)));
+    }
+
+    #[test]
+    fn im3_a_cleared_history_has_nothing_to_give() {
+        let mut h = History::default();
+        let t = Instant::now();
+        h.record("a", "A", write("x", 1), write("x", 0), t);
+        h.record("b", "B", write("y", 1), write("y", 0), t);
+        h.undo();
+        assert_eq!(h.peek(true), Some(write("x", 0).as_slice()));
+        assert_eq!(h.peek(false), Some(write("y", 1).as_slice()));
+        h.clear();
+        assert!(h.peek(true).is_none() && h.peek(false).is_none());
+        assert!(h.undo().is_none() && h.redo().is_none());
+        h.record("b", "B", write("y", 2), write("y", 1), t);
+        assert_eq!(h.peek(true), Some(write("y", 1).as_slice()), "a step after it is a new one");
     }
 
     #[test]

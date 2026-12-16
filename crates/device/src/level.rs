@@ -6,7 +6,7 @@
 //! so the table cannot be checked by reading it. Below the first point the curve is extended
 //! down to [`FLOOR_DB`] and position 0 is silence.
 
-use opencaster_protocol::{Node, Value};
+use openstentor_protocol::{Node, Value};
 
 /// Position drawn as 0 dB, inside the flat part of the curve, which carries no gain.
 pub const UNITY_POSITION: f64 = 0.709;

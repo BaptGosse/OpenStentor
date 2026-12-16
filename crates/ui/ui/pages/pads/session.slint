@@ -1,4 +1,4 @@
-import { Theme, Button, ButtonKind, IconButton, Icons, Icon, Touchable, ScrollArea, Legend, Heading, Note, Lamp, ProgressBar, Well, Rule } from "../../components.slint";
+import { Theme, Ui, Button, ButtonKind, IconButton, Icons, ScrollArea, Legend, Heading, Note, ProgressBar, Glass, KeyFace } from "../../components.slint";
 import { PadsPage, SessionItem, WaitingSound } from "model.slint";
 
 component SessionLine inherits VerticalLayout {
@@ -16,7 +16,7 @@ component SessionLine inherits VerticalLayout {
                 background: root.item.state == 4 ? Theme.green
                     : root.item.state == 5 ? Theme.red
                     : root.item.state >= 1 && root.item.state <= 3 ? Theme.orange
-                    : Theme.well;
+                    : Theme.glass;
                 border-width: root.item.state == 0 || root.item.state == 6 ? 1px : 0px;
                 border-color: Theme.edge;
             }
@@ -126,7 +126,7 @@ export component SessionPanel inherits Rectangle {
             text: @tr("The console's controls are paused while sounds are copied. They come back by themselves.");
             font-size: Theme.text-small;
         }
-        Well {
+        Glass {
             height: min(150px, max(34px, PadsPage.session-items.length * 30px + 12px + (PadsPage.session-failed ? 36px : 0px)));
             ScrollArea {
                 width: 100%;
@@ -142,18 +142,19 @@ export component SessionPanel inherits Rectangle {
     }
 }
 
-/// Sounds chosen and not sent yet. Each one can be dragged onto a pad, or all of them can be sent
-/// to the pads that are free from the selected one on.
-export component WaitingTray inherits Rectangle {
+/// Sounds chosen and not sent yet, on a strip of black glass along the bottom of the page. Each
+/// one can be dragged onto a pad, or all of them can be sent to the pads that are free.
+export component WaitingTray inherits Glass {
     in property <int> free-slots;
     in property <int> bank;
-    background: Theme.well;
-    border-radius: Theme.radius;
-    height: 76px;
+    height: Ui.compact ? 64px : 72px;
     accessible-role: groupbox;
     accessible-label: @tr("Waiting sounds");
     HorizontalLayout {
-        padding: Theme.s3;
+        padding-left: Theme.s4;
+        padding-right: Theme.s3;
+        padding-top: 8px;
+        padding-bottom: 8px;
         spacing: Theme.s3;
         drag-all := DragArea {
             width: 150px;
@@ -166,7 +167,7 @@ export component WaitingTray inherits Rectangle {
                     text: PadsPage.waiting.length == 1 ? @tr("1 waiting sound") : @tr("{} waiting sounds", PadsPage.waiting.length);
                     color: Theme.legend;
                     font-size: Theme.text-body;
-                    font-weight: Theme.bold;
+                    font-weight: Theme.heavy;
                     overflow: elide;
                 }
                 Text {
@@ -189,8 +190,15 @@ export component WaitingTray inherits Rectangle {
                 data: PadsPage.make-drag("sound:" + sound.path);
                 allow-copy: true;
                 Rectangle {
-                    background: Theme.key;
-                    border-radius: Theme.radius;
+                    KeyFace {
+                        width: 100%;
+                        height: 100%;
+                        face: Theme.key;
+                        heart: 0;
+                        corner: 4px;
+                        bevel: 1.5px;
+                        inset: 1.5px;
+                    }
                     HorizontalLayout {
                         padding-left: Theme.s3;
                         padding-right: Theme.s1;
@@ -202,6 +210,7 @@ export component WaitingTray inherits Rectangle {
                                 text: sound.name;
                                 color: sound.problem != "" ? Theme.red-text : Theme.legend;
                                 font-size: Theme.text-body;
+                                font-weight: Theme.bold;
                                 overflow: elide;
                             }
                             Text {
@@ -231,14 +240,13 @@ export component WaitingTray inherits Rectangle {
         }
         VerticalLayout {
             alignment: center;
-            spacing: Theme.s1;
             HorizontalLayout {
                 spacing: Theme.s2;
                 alignment: end;
                 Button {
                     text: root.free-slots == 0 ? @tr("Bank {} is full", root.bank + 1) : root.free-slots >= PadsPage.waiting.length ? @tr("Send to bank {}", root.bank + 1) : @tr("Send {} to bank {}", root.free-slots, root.bank + 1);
                     kind: ButtonKind.main;
-                    small: true;
+                    height: Ui.compact ? Theme.control-compact : Theme.control;
                     enabled: root.free-slots > 0 && !PadsPage.session-active;
                     tip: root.free-slots > 0 ? @tr("They fill the free pads of this bank, in order. The console's controls pause for a few seconds.") : @tr("This bank has no free pad. Choose another bank.");
                     clicked => { PadsPage.send-waiting(root.bank); }
@@ -249,10 +257,6 @@ export component WaitingTray inherits Rectangle {
                     label: @tr("Forget all waiting sounds");
                     clicked => { PadsPage.forget-sounds(); }
                 }
-            }
-            Legend {
-                text: @tr("Pauses the console's controls for a few seconds.");
-                horizontal-alignment: right;
             }
         }
     }

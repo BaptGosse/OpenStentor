@@ -1,5 +1,5 @@
-use opencaster_device::{ExportOptions, Show, is_sensitive};
-use opencaster_protocol::{Change, Node, Value, decode};
+use openstentor_device::{ExportOptions, Show, is_sensitive};
+use openstentor_protocol::{Change, Node, Value, decode};
 
 fn secrets(node: &Node, out: &mut Vec<String>) {
     for (k, v) in &node.props {
@@ -17,7 +17,7 @@ fn secrets(node: &Node, out: &mut Vec<String>) {
 
 #[test]
 fn real_console_export_leaks_no_secret() {
-    let Some(path) = std::env::var_os("OPENCASTER_REAL_STATE") else { return };
+    let Some(path) = std::env::var_os("OPENSTENTOR_REAL_STATE") else { return };
     let message = std::fs::read(path).expect("read state file");
     let Ok(Change::FullSync(tree)) = decode(&message) else { panic!("not a full sync") };
 

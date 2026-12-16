@@ -2,15 +2,15 @@ mod shows_common;
 
 use std::path::PathBuf;
 
-use opencaster_app::ShowKind;
-use opencaster_app::backups::{self, Settings};
-use opencaster_app::connection::{LentWhy, StorageLent};
-use opencaster_app::shows::{DesktopTrash, ShowsEvent};
-use opencaster_app::worker::Update;
-use opencaster_device::pads::{self, PadType};
-use opencaster_device::{Show, audio_cache};
-use opencaster_protocol::Value;
-use shows_common::{Fixture, buttons, click, element, lines};
+use openstentor_app::ShowKind;
+use openstentor_app::backups::{self, Settings, Vault};
+use openstentor_app::connection::{LentWhy, StorageLent};
+use openstentor_app::shows::{DesktopTrash, ShowsEvent};
+use openstentor_app::worker::Update;
+use openstentor_device::pads::{self, PadType};
+use openstentor_device::{Show, audio_cache};
+use openstentor_protocol::Value;
+use shows_common::{Fixture, buttons, click, close, element, lines};
 use slint::Model;
 
 fn path_of(f: &Fixture) -> PathBuf {
@@ -83,7 +83,7 @@ fn duplicate_export_import_and_trash() {
     let copy = path_of(&f);
 
     let out = tempfile::tempdir().expect("dir");
-    let file = out.path().join("solo.ocshow");
+    let file = out.path().join("solo.osshow");
     click(&f.ui, "Export…");
     assert!(f.library().get_ask_export(), "without a file chooser the path is typed");
     f.library().set_ask_export(false);
@@ -139,7 +139,7 @@ fn sounds_are_added_after_saving_when_there_is_a_copy() {
     click(&f.ui, "Add the sounds");
     let shown = f.library().get_selected();
     assert_eq!((shown.sounds, shown.name.as_str()), (1, "Solo"));
-    assert!(path_of(&f).extension().is_some_and(|e| e == "ocshow"));
+    assert!(path_of(&f).extension().is_some_and(|e| e == "osshow"));
     assert!(f.trash_dir.join(plain.file_name().expect("name")).exists(), "the plain file is not lost");
     assert_eq!(f.library().get_total(), 1);
 }
@@ -167,7 +167,7 @@ fn passwords_are_kept_only_after_a_question_and_only_for_the_show_just_saved() {
 fn automatic_backups_stay_apart_and_one_can_be_kept() {
     let f = Fixture::new();
     let settings = Settings { enabled: true, kept: 5 };
-    let result = f.backend.borrow().auto_backup(&f.shows_dir, settings, &DesktopTrash);
+    let result = f.backend.borrow().auto_backup(&Vault::below(&f.shows_dir), settings, &DesktopTrash);
     f.apply(Update::Shows(ShowsEvent::Backup(result)));
     let page = f.library();
     assert_eq!((page.get_total(), page.get_backups().row_count()), (0, 1));
@@ -189,8 +189,8 @@ fn the_backup_an_undo_needs_is_never_thrown_away() {
     f.turn(0, "eqOn", Value::Bool(false));
     click(&f.ui, "Restore…");
     click(&f.ui, "Restore 1 change");
-    click(&f.ui, "Close");
-    let log = backups::read_log(&f.shows_dir).expect("log");
+    close(&f.ui);
+    let log = backups::read_log(&Vault::below(&f.shows_dir)).expect("log");
     f.library().invoke_select(log.backup.to_string_lossy().as_ref().into());
     assert!(f.library().get_selected().needed);
     f.library().invoke_trash();
@@ -199,7 +199,7 @@ fn the_backup_an_undo_needs_is_never_thrown_away() {
 
 #[test]
 fn without_a_console_the_library_stays_usable_and_says_why_the_rest_is_off() {
-    use opencaster_app::worker::Link;
+    use openstentor_app::worker::Link;
     let f = Fixture::new();
     f.save("Solo");
     f.apply(Update::Link { link: Link::Searching, detail: String::new() });

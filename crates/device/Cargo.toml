@@ -1,5 +1,5 @@
 [package]
-name = "opencaster-device"
+name = "openstentor-device"
 description = "Connection, live session and show snapshots for RØDECaster Pro II consoles"
 version.workspace = true
 edition.workspace = true
@@ -9,7 +9,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
-opencaster-protocol.workspace = true
+openstentor-protocol.workspace = true
 serde_json.workspace = true
 base64.workspace = true
 sha2 = { version = "0.10", default-features = false }
@@ -18,8 +18,13 @@ zip.workspace = true
 [target.'cfg(target_os = "linux")'.dependencies]
 inotify = { version = "0.11", default-features = false }
 
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", default-features = false, features = ["std", "fs"] }
+
 [target.'cfg(target_os = "windows")'.dependencies]
+fs4 = { version = "1.1", default-features = false }
 hidapi = { version = "2.6", default-features = false, features = ["windows-native"] }
+same-file = "1"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 hidapi = { version = "2.6", default-features = false, features = ["macos-shared-device"] }

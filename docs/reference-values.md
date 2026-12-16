@@ -2,7 +2,7 @@
 
 Numbers, names and options documented by RØDE for the RØDECaster Pro II and the RØDECaster Duo.
 Each section names its source. Where RØDE publishes no value, the table says "not published": those values must be read
-from the console itself (the OpenCaster device crate records what it has observed).
+from the console itself (the OpenStentor device crate records what it has observed).
 
 Sources used (all fetched in December 2026):
 
@@ -164,9 +164,9 @@ factory reset: Settings, System, Information, View Device Information, Erase and
 
 | Item | Value | Source |
 |---|---|---|
-| Dim timer choices written by OpenCaster | never, 30 s, 1, 5, 15, 30 min (not documented by RØDE: see [values.md](protocol/values.md#8-settings)) | OpenCaster code |
+| Dim timer choices written by OpenStentor | never, 30 s, 1, 5, 15, 30 min (not documented by RØDE: see [values.md](protocol/values.md#8-settings)) | OpenStentor code |
 | Screen and button brightness | percentages; documented only as "brightness" | S9 |
-| Theme count written by OpenCaster | 2 | OpenCaster code |
+| Theme count written by OpenStentor | 2 | OpenStentor code |
 | Time and date | set at first boot, NTP synchronisation, optional display on the home screen | S1, S14 |
 | Power button | double press shuts down (1.0.6) | S14 |
 | Beta firmware | Settings, System, Information, View Device Information, tap the black box about a dozen times | S8 |

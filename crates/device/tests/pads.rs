@@ -1,10 +1,10 @@
 use std::time::Duration;
 
-use opencaster_device::pads::{
+use openstentor_device::pads::{
     self, BANKS, Envelope, MidiTrigger, NewPad, PadColour, PadType, PlayMode, default_name,
 };
-use opencaster_device::{Session, SimulatedConsole, Transport};
-use opencaster_protocol::{Change, Node, Value, apply, decode, encode, usb};
+use openstentor_device::{Session, SimulatedConsole, Transport};
+use openstentor_protocol::{Change, Node, Value, apply, decode, encode, usb};
 
 const SOUNDPADS: usize = 666;
 const PADEFFECTS: usize = 669;
@@ -583,7 +583,7 @@ fn the_simulator_accepts_a_created_pad() {
 
 #[test]
 fn real_console_pads_are_consistent() {
-    let Some(path) = std::env::var_os("OPENCASTER_REAL_STATE") else { return };
+    let Some(path) = std::env::var_os("OPENSTENTOR_REAL_STATE") else { return };
     let message = std::fs::read(path).expect("read state file");
     let Ok(Change::FullSync(tree)) = decode(&message) else { panic!("not a full sync") };
     let all = pads::pads(&tree);

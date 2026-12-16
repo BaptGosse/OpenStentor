@@ -1,7 +1,7 @@
 //! What can be moved from one channel to another, or back: the processing of a channel as a list
 //! of values, the writes that restore a list, and the inverse of any group of writes.
 
-use opencaster_protocol::{Change, Node};
+use openstentor_protocol::{Change, Node};
 
 use crate::processing::{self, Kind, ParamValue, Scope, Section, Simple};
 
@@ -132,8 +132,18 @@ fn differs(tree: &Node, change: &Change) -> bool {
     tree.at(path).and_then(|n| n.prop(name)) != Some(value)
 }
 
+const MICROPHONE_TYPE: &str = "inputMicrophoneType";
+/// What the console sets by itself on an input when a microphone type is chosen.
+const SET_BY_TYPE: [&str; 3] = ["inputMicrophoneGain", "inputInstrumentGain", "inputPower"];
+/// Value of `inputPower` on an input without phantom power.
+const NOT_APPLICABLE: i64 = -1;
+
 /// The writes that undo `changes`, in the order to send them. A write whose property the tree
 /// does not hold cannot be undone and is left out.
+///
+/// The console answers a microphone type with the gain of that type, so a type goes back first,
+/// then the gains and the phantom power of its input as they are in `tree`, whether `changes`
+/// touched them or not.
 pub fn inverse(tree: &Node, changes: &[Change]) -> Vec<Change> {
     let mut undo: Vec<Change> = Vec::new();
     let mut seen: Vec<(&[usize], &str)> = Vec::new();
@@ -147,14 +157,46 @@ pub fn inverse(tree: &Node, changes: &[Change]) -> Vec<Change> {
         undo.push(Change::PropertyChanged { path: path.clone(), name: name.clone(), value: current.clone() });
     }
     undo.reverse();
-    undo
+    types_first(tree, undo)
+}
+
+fn types_first(tree: &Node, undo: Vec<Change>) -> Vec<Change> {
+    let named = |change: &Change, names: &[&str]| matches!(change, Change::PropertyChanged { name, .. } if names.contains(&name.as_str()));
+    let (types, rest): (Vec<Change>, Vec<Change>) =
+        undo.into_iter().partition(|c| named(c, &[MICROPHONE_TYPE]));
+    if types.is_empty() {
+        return rest;
+    }
+    let mut out = Vec::new();
+    let mut inputs: Vec<Vec<usize>> = Vec::new();
+    for change in types {
+        let Change::PropertyChanged { path, .. } = &change else { continue };
+        let path = path.clone();
+        out.push(change);
+        let Some(input) = tree.at(&path) else { continue };
+        for name in SET_BY_TYPE {
+            if let Some(value) = input.prop(name).filter(|v| v.as_i64() != Some(NOT_APPLICABLE)) {
+                out.push(Change::PropertyChanged {
+                    path: path.clone(),
+                    name: name.into(),
+                    value: value.clone(),
+                });
+            }
+        }
+        inputs.push(path);
+    }
+    out.extend(rest.into_iter().filter(|c| {
+        let Change::PropertyChanged { path, .. } = c else { return true };
+        !(inputs.contains(path) && named(c, &SET_BY_TYPE))
+    }));
+    out
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::simulator::SimulatedConsole;
-    use opencaster_protocol::{Value, apply};
+    use openstentor_protocol::{Value, apply};
 
     fn tree() -> Node {
         SimulatedConsole::realistic().tree.expect("tree")
@@ -246,6 +288,48 @@ mod tests {
         assert_eq!(value(&tree, 0, "eqHighGain"), Some(Value::Double(0.5)));
         assert_eq!(value(&tree, 0, "eqOn"), Some(Value::Bool(false)));
         assert!(reset(&tree, 0, Section::Eq).is_empty());
+    }
+
+    /// What a console does with a write: a microphone type brings its own gain.
+    fn obey(tree: &mut Node, change: &Change) {
+        run(tree, change);
+        let Change::PropertyChanged { path, name, value } = change else { return };
+        if name == MICROPHONE_TYPE
+            && let Some((property, gain)) =
+                crate::restore::classify::gain_of_type(value.as_i64().unwrap_or(-1))
+        {
+            tree.at_mut(path).expect("input").set(property, Value::Int(gain as i32));
+        }
+    }
+
+    #[test]
+    fn im1_undoing_a_microphone_type_brings_the_gain_back_and_never_more() {
+        use crate::codes::Coded;
+        use crate::inputs::{self, MicrophoneType};
+        let mut start = tree();
+        let path = inputs::input(&start, 0).expect("input").path;
+        let input = start.at_mut(&path).expect("input");
+        input.set(MICROPHONE_TYPE, MicrophoneType::Dynamic.value());
+        input.set("inputMicrophoneGain", Value::Int(30));
+        input.set("inputInstrumentGain", Value::Int(7));
+        input.set("inputPower", Value::Int(1));
+        let before = start.at(&path).cloned();
+        for kind in [MicrophoneType::Condenser, MicrophoneType::LineIn, MicrophoneType::Instrument] {
+            let plan = inputs::microphone_type_plan(&start, 0, kind).expect("plan");
+            let undo = inverse(&start, &plan.changes);
+            let names: Vec<&str> = undo
+                .iter()
+                .filter_map(|c| match c {
+                    Change::PropertyChanged { name, .. } => Some(name.as_str()),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(names, [&[MICROPHONE_TYPE][..], &SET_BY_TYPE[..]].concat(), "{kind:?}");
+            let mut console = start.clone();
+            plan.changes.iter().for_each(|c| obey(&mut console, c));
+            undo.iter().for_each(|c| obey(&mut console, c));
+            assert_eq!(console.at(&path).cloned(), before, "{kind:?}");
+        }
     }
 
     #[test]

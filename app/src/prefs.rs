@@ -4,7 +4,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use opencaster_device::{Capabilities, Capability};
+use openstentor_device::{Capabilities, Capability};
 use serde::{Deserialize, Serialize};
 
 use crate::api::midi::Binding;
@@ -45,8 +45,12 @@ pub struct Preferences {
     pub midi_bindings: Vec<Binding>,
     /// Folders of sounds the Pads page reads for its library; none until the user adds one.
     pub library_folders: Vec<PathBuf>,
-    /// Behaviour that is still being checked on a console: the level of physical channels.
+    /// Behaviour that is still being checked on a console: the level of physical channels, writing
+    /// a saved show back, importing a board of pads, deleting the sounds no pad plays.
     pub physical_level: bool,
+    pub restore: bool,
+    pub board_import: bool,
+    pub unused_files: bool,
 }
 
 impl Default for Preferences {
@@ -70,6 +74,9 @@ impl Default for Preferences {
             midi_bindings: Vec::new(),
             library_folders: Vec::new(),
             physical_level: false,
+            restore: false,
+            board_import: false,
+            unused_files: false,
         }
     }
 }
@@ -80,11 +87,18 @@ pub fn path() -> PathBuf {
 
 impl Preferences {
     /// The behaviour under test that is switched on, by the preference or by
-    /// `OPENCASTER_CAPABILITIES`.
+    /// `OPENSTENTOR_CAPABILITIES`.
     pub fn capabilities(&self) -> Capabilities {
         let mut capabilities = Capabilities::from_env();
-        if self.physical_level {
-            capabilities.set(Capability::PhysicalLevel, true);
+        for (chosen, capability) in [
+            (self.physical_level, Capability::PhysicalLevel),
+            (self.restore, Capability::Restore),
+            (self.board_import, Capability::BoardImport),
+            (self.unused_files, Capability::UnusedFiles),
+        ] {
+            if chosen {
+                capabilities.set(capability, true);
+            }
         }
         capabilities
     }
@@ -114,7 +128,7 @@ mod tests {
     #[test]
     fn preferences_survive_a_round_trip_and_partial_files() {
         let dir = tempfile::tempdir().expect("temp dir");
-        let path = dir.path().join("opencaster").join(FILE);
+        let path = dir.path().join("openstentor").join(FILE);
         assert_eq!(Preferences::load(&path), Preferences::default());
         let prefs = Preferences { advanced: true, language: "fr".into(), ..Preferences::default() };
         prefs.save(&path).expect("save");
@@ -127,9 +141,16 @@ mod tests {
 
     #[test]
     fn behaviour_under_test_is_off_unless_chosen() {
-        assert!(!Preferences::default().physical_level);
-        let on = Preferences { physical_level: true, ..Preferences::default() };
-        assert!(on.capabilities().has(Capability::PhysicalLevel));
+        let off = Preferences::default();
+        assert!(!off.physical_level && !off.restore && !off.board_import && !off.unused_files);
+        for (prefs, capability) in [
+            (Preferences { physical_level: true, ..off.clone() }, Capability::PhysicalLevel),
+            (Preferences { restore: true, ..off.clone() }, Capability::Restore),
+            (Preferences { board_import: true, ..off.clone() }, Capability::BoardImport),
+            (Preferences { unused_files: true, ..off.clone() }, Capability::UnusedFiles),
+        ] {
+            assert!(prefs.capabilities().has(capability), "{}", capability.name());
+        }
     }
 
     #[test]

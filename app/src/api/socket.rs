@@ -1,14 +1,12 @@
 //! The local socket: JSON-RPC 2.0, one message per line, in the user's runtime folder.
 //!
-//! Only the user who runs the application may connect: the socket is private (mode 0600, in a
-//! folder that belongs to the user) and the peer's user id is checked on every connection. The
+//! Only the user who runs the application may connect: on Unix the socket is private (mode 0600,
+//! in a folder that belongs to the user) and the peer's user id is checked on every connection; on
+//! Windows it is a named pipe whose access list holds the user alone. The
 //! same socket makes the application a single instance: starting it again asks the running one
 //! to show its window.
 
-use std::fs;
 use std::io::{self, BufRead, BufReader, Write};
-use std::os::unix::fs::{DirBuilderExt, FileTypeExt, MetadataExt, PermissionsExt};
-use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -22,38 +20,38 @@ use super::dispatch::{Api, Outbox};
 use super::error::{ApiError, ErrorCode};
 use super::exec::Access;
 use super::types::Command;
-use crate::paths;
+use crate::cli::DemoModel;
+use crate::platform::ipc::{self, Stream};
 
 /// Longest request line accepted, in bytes.
 pub const MAX_LINE: usize = 64 * 1024;
 const MAX_CLIENTS: usize = 32;
 const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
 
-/// Where the socket lives. `OPENCASTER_SOCKET` overrides it; the demo console has its own so
-/// that it never answers for a real one.
-pub fn socket_path(demo: bool) -> PathBuf {
-    socket_path_for(demo.then_some(crate::cli::DemoModel::ProII))
-}
+pub use crate::platform::ipc::{Listener, bind};
 
-/// Like [`socket_path`], with one socket for each simulated console.
-pub fn socket_path_for(demo: Option<crate::cli::DemoModel>) -> PathBuf {
-    if let Some(path) = std::env::var_os("OPENCASTER_SOCKET").map(PathBuf::from).filter(|p| p.is_absolute()) {
+/// Where the socket lives (on Windows, the name of the pipe). `OPENSTENTOR_SOCKET` overrides it; a
+/// demonstration has its own, named after its simulated consoles, so that it never answers for real
+/// ones.
+pub fn socket_path(demo: &[DemoModel]) -> PathBuf {
+    if let Some(path) = std::env::var_os("OPENSTENTOR_SOCKET").map(PathBuf::from).filter(|p| p.is_absolute())
+    {
         return path;
     }
     let name = match demo {
-        None => "opencaster.sock",
-        Some(crate::cli::DemoModel::ProII) => "opencaster-demo.sock",
-        Some(crate::cli::DemoModel::Duo) => "opencaster-demo-duo.sock",
+        [] => "openstentor".to_string(),
+        [DemoModel::ProII] => "openstentor-demo".to_string(),
+        models => {
+            let models: Vec<&str> = models.iter().map(|m| m.name()).collect();
+            format!("openstentor-demo-{}", models.join("-"))
+        }
     };
-    match std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).filter(|p| p.is_absolute()) {
-        Some(dir) => dir.join(name),
-        None => paths::cache_dir().join(name),
-    }
+    ipc::address(&name)
 }
 
 #[derive(Debug)]
 pub enum BindError {
-    /// Another OpenCaster answers on this socket.
+    /// Another OpenStentor answers on this socket.
     AlreadyRunning,
     Io(io::Error),
 }
@@ -61,7 +59,7 @@ pub enum BindError {
 impl std::fmt::Display for BindError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            BindError::AlreadyRunning => f.write_str("OpenCaster is already running"),
+            BindError::AlreadyRunning => f.write_str("OpenStentor is already running"),
             BindError::Io(e) => write!(f, "cannot create the control socket: {e}"),
         }
     }
@@ -71,45 +69,6 @@ impl From<io::Error> for BindError {
     fn from(e: io::Error) -> Self {
         BindError::Io(e)
     }
-}
-
-fn my_uid() -> u32 {
-    rustix::process::getuid().as_raw()
-}
-
-/// Creates the listening socket, replacing one left behind by a crashed run.
-pub fn bind(path: &Path) -> Result<UnixListener, BindError> {
-    if let Some(dir) = path.parent() {
-        fs::DirBuilder::new().recursive(true).mode(0o700).create(dir)?;
-    }
-    if let Ok(meta) = fs::symlink_metadata(path) {
-        if !meta.file_type().is_socket() {
-            return Err(BindError::Io(io::Error::new(
-                io::ErrorKind::AlreadyExists,
-                format!("{} exists and is not a socket", path.display()),
-            )));
-        }
-        if meta.uid() != my_uid() {
-            return Err(BindError::Io(io::Error::new(
-                io::ErrorKind::PermissionDenied,
-                format!("{} belongs to another user", path.display()),
-            )));
-        }
-        match UnixStream::connect(path) {
-            Ok(_) => return Err(BindError::AlreadyRunning),
-            Err(e) if matches!(e.kind(), io::ErrorKind::ConnectionRefused | io::ErrorKind::NotFound) => {
-                fs::remove_file(path)?;
-            }
-            Err(e) => return Err(BindError::Io(e)),
-        }
-    }
-    let listener = UnixListener::bind(path)?;
-    fs::set_permissions(path, fs::Permissions::from_mode(0o600))?;
-    Ok(listener)
-}
-
-fn same_user(stream: &UnixStream) -> bool {
-    rustix::net::sockopt::socket_peercred(stream).is_ok_and(|cred| cred.uid.as_raw() == my_uid())
 }
 
 /// A line read from a client.
@@ -144,8 +103,8 @@ pub fn read_line(reader: &mut impl BufRead, max: usize) -> io::Result<Line> {
     }
 }
 
-fn serve_client(stream: UnixStream, api: &Api) -> io::Result<()> {
-    stream.set_write_timeout(Some(WRITE_TIMEOUT))?;
+fn serve_client(stream: Stream, api: &Api) -> io::Result<()> {
+    ipc::limit_writes(&stream, WRITE_TIMEOUT)?;
     let (outbox, queue) = Outbox::new();
     let session = api.open_session(outbox.clone());
     let mut writer = stream.try_clone()?;
@@ -165,7 +124,7 @@ fn serve_client(stream: UnixStream, api: &Api) -> io::Result<()> {
                 Err(RecvTimeoutError::Disconnected) => break,
             }
         }
-        let _ = writer.shutdown(std::net::Shutdown::Both);
+        ipc::hang_up(&writer);
     });
     let mut reader = BufReader::new(stream);
     let result = loop {
@@ -211,17 +170,18 @@ pub struct SocketServer {
 }
 
 impl SocketServer {
-    pub fn start(listener: UnixListener, path: PathBuf, api: Arc<Api>) -> SocketServer {
+    pub fn start(listener: Listener, path: PathBuf, api: Arc<Api>) -> SocketServer {
         let stop = Arc::new(AtomicBool::new(false));
         let flag = stop.clone();
         let clients = Arc::new(AtomicUsize::new(0));
         let thread = thread::spawn(move || {
-            for stream in listener.incoming() {
+            loop {
+                let stream = ipc::accept(&listener);
                 if flag.load(Ordering::Relaxed) {
                     break;
                 }
                 let Ok(stream) = stream else { continue };
-                if !same_user(&stream) || clients.load(Ordering::Relaxed) >= MAX_CLIENTS {
+                if !ipc::same_user(&stream) || clients.load(Ordering::Relaxed) >= MAX_CLIENTS {
                     continue;
                 }
                 clients.fetch_add(1, Ordering::Relaxed);
@@ -242,30 +202,30 @@ impl SocketServer {
     /// Stops accepting and removes the socket file.
     pub fn stop(mut self) {
         self.stop.store(true, Ordering::Relaxed);
-        let _ = UnixStream::connect(&self.path);
+        let _ = Stream::connect(&self.path);
         if let Some(t) = self.thread.take() {
             let _ = t.join();
         }
-        let _ = fs::remove_file(&self.path);
+        ipc::remove(&self.path);
     }
 }
 
 /// Connection to a running application, for the command line.
 pub struct Client {
-    reader: BufReader<UnixStream>,
-    writer: UnixStream,
+    reader: BufReader<Stream>,
+    writer: Stream,
     next_id: u64,
 }
 
 fn io_error(e: io::Error) -> ApiError {
-    ApiError::new(ErrorCode::Failed, format!("lost the connection to OpenCaster: {e}"))
+    ApiError::new(ErrorCode::Failed, format!("lost the connection to OpenStentor: {e}"))
 }
 
 impl Client {
     pub fn connect(path: &Path) -> io::Result<Client> {
-        let stream = UnixStream::connect(path)?;
+        let stream = Stream::connect(path)?;
         stream.set_read_timeout(Some(Duration::from_secs(15)))?;
-        stream.set_write_timeout(Some(WRITE_TIMEOUT))?;
+        ipc::limit_writes(&stream, WRITE_TIMEOUT)?;
         Ok(Client { reader: BufReader::new(stream.try_clone()?), writer: stream, next_id: 1 })
     }
 
@@ -273,7 +233,7 @@ impl Client {
         self.writer.set_read_timeout(timeout)
     }
 
-    fn send(&mut self, command: &Command) -> Result<u64, ApiError> {
+    fn send(&mut self, console: Option<&str>, command: &Command) -> Result<u64, ApiError> {
         let id = self.next_id;
         self.next_id += 1;
         let mut body =
@@ -281,6 +241,12 @@ impl Client {
         if let Json::Object(map) = &mut body {
             map.insert("jsonrpc".into(), json!("2.0"));
             map.insert("id".into(), json!(id));
+            if let Some(console) = console {
+                let params = map.entry("params").or_insert_with(|| json!({}));
+                if let Some(params) = params.as_object_mut() {
+                    params.insert("console".into(), json!(console));
+                }
+            }
         }
         let mut text = body.to_string();
         text.push('\n');
@@ -297,18 +263,24 @@ impl Client {
             Ok(Line::End) => Ok(None),
             Ok(Line::TooLong) => Err(ApiError::new(ErrorCode::TooLarge, "answer too large")),
             Err(e) if matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut) => {
-                Err(ApiError::new(ErrorCode::Timeout, "OpenCaster did not answer in time"))
+                Err(ApiError::new(ErrorCode::Timeout, "OpenStentor did not answer in time"))
             }
             Err(e) => Err(io_error(e)),
         }
     }
 
-    /// Sends a command and waits for its result. Notifications received meanwhile are dropped.
+    /// Sends a command for the console shown and waits for its result.
     pub fn call(&mut self, command: &Command) -> Result<Json, ApiError> {
-        let id = self.send(command)?;
+        self.call_on(None, command)
+    }
+
+    /// Sends a command for the console called `console` and waits for its result. Notifications
+    /// received meanwhile are dropped.
+    pub fn call_on(&mut self, console: Option<&str>, command: &Command) -> Result<Json, ApiError> {
+        let id = self.send(console, command)?;
         loop {
             let Some(message) = self.read_message()? else {
-                return Err(ApiError::new(ErrorCode::Failed, "OpenCaster closed the connection"));
+                return Err(ApiError::new(ErrorCode::Failed, "OpenStentor closed the connection"));
             };
             if message.get("id") != Some(&json!(id)) {
                 continue;
@@ -354,34 +326,11 @@ mod tests {
     }
 
     #[test]
-    fn a_live_socket_is_not_replaced_and_a_stale_one_is() {
-        let dir = tempfile::tempdir().expect("temp dir");
-        let path = dir.path().join("run").join("test.sock");
-        let first = bind(&path).expect("bind");
-        let mode = fs::metadata(&path).expect("metadata").permissions().mode();
-        assert_eq!(mode & 0o777, 0o600);
-        assert!(matches!(bind(&path), Err(BindError::AlreadyRunning)));
-        drop(first);
-        assert!(path.exists());
-        assert!(bind(&path).is_ok());
-    }
-
-    #[test]
-    fn something_that_is_not_a_socket_is_left_alone() {
-        let dir = tempfile::tempdir().expect("temp dir");
-        let path = dir.path().join("file.sock");
-        fs::write(&path, "data").expect("write");
-        assert!(matches!(bind(&path), Err(BindError::Io(_))));
-        assert_eq!(fs::read_to_string(&path).expect("read"), "data");
-    }
-
-    #[test]
-    fn the_demo_console_has_its_own_socket() {
-        assert_ne!(socket_path(true), socket_path(false));
-        assert_ne!(
-            socket_path_for(Some(crate::cli::DemoModel::Duo)),
-            socket_path_for(Some(crate::cli::DemoModel::ProII))
-        );
-        assert_eq!(socket_path(true), socket_path_for(Some(crate::cli::DemoModel::ProII)));
+    fn each_demonstration_has_its_own_socket() {
+        use DemoModel::{Duo, ProII};
+        let paths = [&[][..], &[ProII], &[Duo], &[ProII, Duo], &[ProII, ProII]].map(socket_path);
+        for (i, path) in paths.iter().enumerate() {
+            assert!(paths[..i].iter().all(|p| p != path), "{}", path.display());
+        }
     }
 }

@@ -8,31 +8,33 @@
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
-use std::process::Command as Process;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use jiff::tz::TimeZone;
-use opencaster_device::audio::{self, OVERVIEW_COLUMNS};
-use opencaster_device::recfiles::{self, Format, Track, free_name};
-use opencaster_device::recordings::{
+use openstentor_device::audio::{self, OVERVIEW_COLUMNS};
+use openstentor_device::recfiles::{self, Format, Track, free_name};
+use openstentor_device::recordings::{
     Player, RecordButton, Recorder as ConsoleRecorder, RecorderState, Recording, RecordingMultitrack,
     RecordingOptions, Volume,
 };
-use opencaster_device::transfer::find_program;
-use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel, Weak};
+use openstentor_device::transfer::find_program;
+use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 
 use crate::capture::{self, AudioSource, Demo, Ended, Mode, PipeWire, Recorder, Spec};
 use crate::copies::{self, ID_BASE, Plan, RowState, Session, Settings, Status};
+use crate::dialogs::{Picker, Request};
 use crate::local::{self, ExportJob, LocalRecording, Playback};
 use crate::meters::{Capture, CaptureKind, Source as MeterSource};
-use crate::pages::recordings::{clock_text, remaining_text, set_rows};
+use crate::pages::recordings::{bars, clock_text, remaining_text, set_rows};
 use crate::pages::settings::size_text;
 use crate::transfers::{BatchStatus, BatchUpdate};
+use crate::window::At;
 use crate::worker::Command;
 use crate::{
     AppWindow, CopyRow, LocalRow, RecKey, RecWarning, RecordingsPage, ToastKind, TrackRow, Ui, paths,
+    platform,
 };
 
 pub type Sender = Arc<dyn Fn(Command) + Send + Sync>;
@@ -41,39 +43,6 @@ pub type Sender = Arc<dyn Fn(Command) + Send + Sync>;
 pub type Captures = Arc<dyn Fn() -> Vec<Capture> + Send + Sync>;
 pub type Sources = Arc<dyn Fn(&Capture) -> std::io::Result<Box<dyn AudioSource>> + Send + Sync>;
 
-/// A file dialog run as a separate program, for folders.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum FolderPicker {
-    Zenity(PathBuf),
-    Kdialog(PathBuf),
-}
-
-impl FolderPicker {
-    pub fn find() -> Option<FolderPicker> {
-        find_program("zenity")
-            .map(FolderPicker::Zenity)
-            .or_else(|| find_program("kdialog").map(FolderPicker::Kdialog))
-    }
-
-    /// Asks for a folder, starting at `start`; blocks until the dialog closes.
-    pub fn pick(&self, start: &Path) -> Option<PathBuf> {
-        let output = match self {
-            FolderPicker::Zenity(p) => Process::new(p)
-                .args(["--file-selection", "--directory", "--title=Choose a folder for the recordings"])
-                .arg(format!("--filename={}/", start.display()))
-                .output(),
-            FolderPicker::Kdialog(p) => Process::new(p).arg("--getexistingdirectory").arg(start).output(),
-        }
-        .ok()?;
-        if !output.status.success() {
-            return None;
-        }
-        let text = String::from_utf8_lossy(&output.stdout);
-        let path = text.trim_end_matches(['\n', '\r']);
-        (!path.is_empty()).then(|| PathBuf::from(path))
-    }
-}
-
 /// What the page needs from the computer, replaceable in tests.
 #[derive(Clone)]
 pub struct Env {
@@ -81,8 +50,8 @@ pub struct Env {
     pub sender: Sender,
     /// Folder used until the user chooses another.
     pub default_folder: PathBuf,
-    pub picker: Option<FolderPicker>,
-    /// `pw-play`.
+    pub picker: Option<Picker>,
+    /// Plays a recording from any position.
     pub player: Option<PathBuf>,
     pub ffmpeg: Option<PathBuf>,
     pub tz: TimeZone,
@@ -93,29 +62,29 @@ pub struct Env {
 }
 
 impl Env {
-    /// The real computer: PipeWire, the programs found in the path, the system time zone.
-    pub fn system(sender: Sender) -> Env {
+    /// The real computer: PipeWire, the programs found in the path, the system time zone. The
+    /// options are kept in `config`; `captures` finds the sound card of the console.
+    pub fn system(sender: Sender, config: &Path, captures: Captures) -> Env {
         Env {
-            settings_path: copies::settings_path(),
+            settings_path: config.join(copies::SETTINGS_FILE),
             sender,
             default_folder: copies::default_folder(),
-            picker: FolderPicker::find(),
-            player: find_program("pw-play"),
+            picker: Picker::find(),
+            player: platform::recording_player(),
             ffmpeg: find_program("ffmpeg"),
             tz: TimeZone::system(),
-            captures: Arc::new(|| crate::meters::find_captures().unwrap_or_default()),
+            captures,
             sources: Arc::new(|c| Ok(Box::new(PipeWire::start(c)?) as Box<dyn AudioSource>)),
             background: true,
         }
     }
 
     /// The demo console: a made-up signal in place of PipeWire.
-    pub fn demo(sender: Sender) -> Env {
+    pub fn demo(sender: Sender, config: &Path) -> Env {
         Env {
             default_folder: paths::data_dir().join("demo-recordings"),
-            captures: Arc::new(|| vec![demo_capture()]),
             sources: Arc::new(|c| Ok(Box::new(Demo::new(c.channels, c.rate)) as Box<dyn AudioSource>)),
-            ..Env::system(sender)
+            ..Env::system(sender, config, Arc::new(|| vec![demo_capture()]))
         }
     }
 }
@@ -128,6 +97,7 @@ fn demo_capture() -> Capture {
         product_id: Some(0x0094),
         channels: 20,
         positions: Vec::new(),
+        sysfs: None,
         rate: 48_000,
         native_format: None,
     }
@@ -352,6 +322,21 @@ fn shown(path: &Path) -> String {
     path.to_string_lossy().into_owned()
 }
 
+/// The last two folders of a path, for a line that is too short to hold all of it.
+fn tail(path: &Path) -> String {
+    let names: Vec<String> = path
+        .components()
+        .filter_map(|c| match c {
+            std::path::Component::Normal(name) => Some(name.to_string_lossy().into_owned()),
+            _ => None,
+        })
+        .collect();
+    match names.as_slice() {
+        [.., parent, last] if names.len() > 2 => format!("\u{2026}/{parent}/{last}"),
+        _ => shown(path),
+    }
+}
+
 fn model<T: Clone + 'static>(rows: Vec<T>) -> ModelRc<T> {
     ModelRc::new(VecModel::from(rows))
 }
@@ -459,15 +444,55 @@ struct State {
 
 type Shared = Rc<RefCell<State>>;
 
-thread_local! {
-    static FILES: RefCell<Option<Shared>> = const { RefCell::new(None) };
-}
+/// The files side of one console, once it is wired.
+#[derive(Default)]
+struct Files(Option<Shared>);
 
-fn with_state<R>(f: impl FnOnce(&Shared) -> R) -> Option<R> {
-    FILES.with_borrow(|s| s.as_ref().map(f))
+fn with_state<R>(at: &impl At, f: impl FnOnce(&Shared) -> R) -> Option<R> {
+    let shared = at.state::<Files>().borrow().0.clone();
+    shared.as_ref().map(f)
 }
 
 impl State {
+    fn new(env: Env) -> State {
+        let settings = Settings::load(&env.settings_path);
+        let formats = recfiles::available_formats(env.ffmpeg.as_deref());
+        let format = formats.iter().position(|f| f.label() == settings.format).unwrap_or(0);
+        State {
+            settings,
+            view: ConsoleView::default(),
+            selected: BTreeSet::new(),
+            copied: HashMap::new(),
+            plans: Vec::new(),
+            session: None,
+            next_batch: 0,
+            locals: Vec::new(),
+            local_selected: None,
+            track_selected: BTreeSet::new(),
+            wave_path: None,
+            wave_state: Wave::None,
+            wave_cache: HashMap::new(),
+            wave_duration: 0.0,
+            playback: None,
+            play_from: 0.0,
+            formats,
+            format,
+            mix: false,
+            export_busy: false,
+            export_summary: String::new(),
+            captures: Vec::new(),
+            computer: None,
+            computer_end: None,
+            computer_blocker: String::new(),
+            console_quiet_since: None,
+            console_silent: None,
+            recovered: Vec::new(),
+            timer: Timer::default(),
+            advanced: false,
+            env,
+        }
+    }
+
     fn folder(&self) -> PathBuf {
         self.settings.folder.clone().unwrap_or_else(|| self.env.default_folder.clone())
     }
@@ -499,7 +524,7 @@ impl State {
         self.view
             .volumes
             .iter()
-            .find(|v| v.present && v.kind == opencaster_device::recordings::VolumeKind::Sd)
+            .find(|v| v.present && v.kind == openstentor_device::recordings::VolumeKind::Sd)
     }
 
     fn copy_blocker(&self) -> String {
@@ -575,6 +600,7 @@ fn push_console(ui: &AppWindow, st: &State) {
     }));
     page.set_selected_count(st.selected_recordings().len() as i32);
     page.set_folder(shown(&st.folder()).into());
+    page.set_folder_short(tail(&st.folder()).into());
     page.set_can_browse(st.env.picker.is_some());
 }
 
@@ -614,6 +640,7 @@ fn push_copy(ui: &AppWindow, st: &State) {
                 note: row_note(&r.state, &r.plan).into(),
                 state: row_state_code(&r.state),
                 progress: if r.total > 0 { (r.done as f64 / r.total as f64) as f32 } else { 0.0 },
+                duration: length_text(r.plan.duration_s),
             })
             .collect(),
         None => st
@@ -625,6 +652,7 @@ fn push_copy(ui: &AppWindow, st: &State) {
                 note: row_note(&RowState::Waiting, p).into(),
                 state: if p.status == Status::Copied { 4 } else { 0 },
                 progress: 0.0,
+                duration: length_text(p.duration_s),
             })
             .collect(),
     };
@@ -646,6 +674,9 @@ fn push_copy(ui: &AppWindow, st: &State) {
         let (text, failed) = summary(s);
         page.set_copy_summary(text.into());
         page.set_copy_failed(failed);
+        page.set_copy_outcome(outcome_code(s));
+    } else {
+        page.set_copy_outcome(0);
     }
     let blocker = st.copy_blocker();
     let to_copy = st.plans.iter().filter(|p| p.status != Status::Copied).count();
@@ -659,6 +690,20 @@ fn push_copy(ui: &AppWindow, st: &State) {
         }
         .into(),
     );
+}
+
+fn length_text(seconds: f64) -> SharedString {
+    clock_text((seconds * 1000.0) as i64).into()
+}
+
+/// How the copy that ended ended: 1 all copied, 2 stopped, 3 failed; 0 while it runs.
+fn outcome_code(session: &Session) -> i32 {
+    match session.finished {
+        None => 0,
+        Some(BatchStatus::Done) => 1,
+        Some(BatchStatus::Cancelled) => 2,
+        Some(BatchStatus::Failed(_)) => 3,
+    }
 }
 
 fn stage_text(s: &Session) -> String {
@@ -706,12 +751,7 @@ fn push_local(ui: &AppWindow, st: &State) {
     page.set_export_busy(st.export_busy);
     page.set_export_blocker(export_blocker(st).into());
     page.set_player_missing(
-        if st.env.player.is_none() {
-            "pw-play is not installed, so recordings cannot be played here (package pipewire-utils)."
-        } else {
-            ""
-        }
-        .into(),
+        if st.env.player.is_none() { platform::RECORDING_PLAYER_MISSING } else { "" }.into(),
     );
     page.set_wave_title(
         st.wave_path
@@ -728,11 +768,16 @@ fn push_local(ui: &AppWindow, st: &State) {
         Wave::Failed => 3,
     });
     page.set_folder(shown(&st.folder()).into());
+    page.set_folder_short(tail(&st.folder()).into());
 }
 
 fn export_blocker(st: &State) -> String {
     if st.env.ffmpeg.is_none() {
-        return "Install ffmpeg to export MP3, AAC, FLAC and Opus, or to mix tracks (Fedora: sudo dnf install ffmpeg-free). WAV files are copied as they are.".into();
+        let how = openstentor_device::platform::install_hint("ffmpeg").unwrap_or("see ffmpeg.org");
+        return format!(
+            "Install ffmpeg to export MP3, AAC, FLAC and Opus, or to mix tracks ({how}). WAV files are copied \
+             as they are."
+        );
     }
     String::new()
 }
@@ -743,6 +788,7 @@ fn push_position(ui: &AppWindow, st: &State) {
         Some(p) => {
             let at = p.position();
             page.set_play_active(true);
+            page.set_play_position(clock_text((at * 1000.0) as i64).into());
             page.set_play_fraction(if st.wave_duration > 0.0 {
                 (at / st.wave_duration).clamp(0.0, 1.0) as f32
             } else {
@@ -759,6 +805,7 @@ fn push_position(ui: &AppWindow, st: &State) {
         }
         None => {
             page.set_play_active(false);
+            page.set_play_position(clock_text((st.play_from * 1000.0) as i64).into());
             page.set_play_text(
                 if st.wave_duration > 0.0 {
                     format!(
@@ -792,6 +839,8 @@ fn push_computer(ui: &AppWindow, st: &State) {
         String::new()
     } else if !st.computer_blocker.is_empty() {
         st.computer_blocker.clone()
+    } else if capture.is_none() && !platform::RECORDS {
+        "Recording the console's sound on this computer needs PipeWire: OpenStentor does it on Linux only for now. The console can record on its card, and the files are copied from there.".into()
     } else if capture.is_none() {
         "The console's USB audio was not found. Connect the console with its USB 1 cable and check that PipeWire is running.".into()
     } else {
@@ -834,7 +883,7 @@ fn push_all(ui: &AppWindow, st: &State) {
 
 /// The console state changed: remember what the page needs of it and refresh.
 pub fn console_changed(ui: &AppWindow, view: ConsoleView) {
-    with_state(|shared| {
+    with_state(ui, |shared| {
         let mut st = shared.borrow_mut();
         if st.view == view {
             return;
@@ -860,13 +909,13 @@ pub fn console_changed(ui: &AppWindow, view: ConsoleView) {
 }
 
 /// The rows of the console list, marked with what the controller knows.
-pub fn mark_rows(rows: &mut [crate::RecordingRow], recordings: &[Recording]) {
-    with_state(|shared| decorate(&shared.borrow(), rows, recordings));
+pub fn mark_rows(ui: &AppWindow, rows: &mut [crate::RecordingRow], recordings: &[Recording]) {
+    with_state(ui, |shared| decorate(&shared.borrow(), rows, recordings));
 }
 
 /// A reading of the main mix: counts how long it has been quiet while the console records.
 pub fn meters(ui: &AppWindow, main_db: f32, now: Instant) {
-    with_state(|shared| {
+    with_state(ui, |shared| {
         let mut st = shared.borrow_mut();
         let recording = st.view.recorder.state == RecorderState::Recording;
         let silent = if !recording || main_db > capture::SILENCE_DB {
@@ -894,7 +943,7 @@ pub fn batch_update(ui: &AppWindow, update: &BatchUpdate) -> bool {
     if !copies::owns(id) {
         return false;
     }
-    with_state(|shared| {
+    with_state(ui, |shared| {
         let mut st = shared.borrow_mut();
         let Some(session) = st.session.as_mut() else { return };
         if !session.update(update, Instant::now()) {
@@ -918,7 +967,7 @@ pub fn batch_update(ui: &AppWindow, update: &BatchUpdate) -> bool {
 }
 
 fn start_copy(ui: &AppWindow) {
-    with_state(|shared| {
+    with_state(ui, |shared| {
         let mut st = shared.borrow_mut();
         if st.session.as_ref().is_some_and(|s| s.finished.is_none()) || !st.copy_blocker().is_empty() {
             return;
@@ -937,7 +986,7 @@ fn start_copy(ui: &AppWindow) {
 }
 
 fn open_copy(ui: &AppWindow) {
-    with_state(|shared| {
+    with_state(ui, |shared| {
         let mut st = shared.borrow_mut();
         if st.session.as_ref().is_some_and(|s| s.finished.is_some()) {
             st.session = None;
@@ -953,7 +1002,7 @@ fn open_copy(ui: &AppWindow) {
 }
 
 fn close_copy(ui: &AppWindow) {
-    with_state(|shared| {
+    with_state(ui, |shared| {
         let mut st = shared.borrow_mut();
         ui.global::<RecordingsPage>().set_copy_open(false);
         if st.session.as_ref().is_some_and(|s| s.finished.is_some()) {
@@ -970,7 +1019,7 @@ fn set_folder(ui: &AppWindow, folder: &str) {
     if folder.is_empty() {
         return;
     }
-    with_state(|shared| {
+    with_state(ui, |shared| {
         let mut st = shared.borrow_mut();
         if st.session.as_ref().is_some_and(|s| s.finished.is_none()) {
             return;
@@ -989,7 +1038,7 @@ fn set_folder(ui: &AppWindow, folder: &str) {
 }
 
 fn browse(ui: &AppWindow) {
-    let Some((picker, start)) = with_state(|s| {
+    let Some((picker, start)) = with_state(ui, |s| {
         let st = s.borrow();
         (st.env.picker.clone(), st.folder())
     })
@@ -998,7 +1047,7 @@ fn browse(ui: &AppWindow) {
     };
     let weak = ui.as_weak();
     std::thread::spawn(move || {
-        if let Some(folder) = picker.pick(&start) {
+        if let Some(folder) = picker.ask_one(&Request::RecordingsFolder { start }) {
             let _ = weak.upgrade_in_event_loop(move |ui| set_folder(&ui, &shown(&folder)));
         }
     });
@@ -1010,8 +1059,8 @@ fn load_wave(ui: &AppWindow, st: &mut State, path: PathBuf) {
     st.wave_duration = audio::info(&path).map_or(0.0, |i| i.duration());
     let page = ui.global::<RecordingsPage>();
     if let Some(w) = st.wave_cache.get(&path) {
-        page.set_wave_path(local::wave_path(w).into());
-        page.set_wave_columns(w.columns.len().max(1) as f32);
+        page.set_wave_path(bars::path(w).into());
+        page.set_wave_columns(bars::WIDTH);
         st.wave_state = Wave::Ready;
         return;
     }
@@ -1020,13 +1069,13 @@ fn load_wave(ui: &AppWindow, st: &mut State, path: PathBuf) {
     let weak = ui.as_weak();
     let read = move || audio::peaks(&path, OVERVIEW_COLUMNS).map(|w| (path.clone(), w));
     let apply = move |ui: AppWindow, result: std::io::Result<(PathBuf, audio::Waveform)>| {
-        with_state(|shared| {
+        with_state(&ui, |shared| {
             let mut st = shared.borrow_mut();
             match result {
                 Ok((path, w)) if st.wave_path.as_ref() == Some(&path) => {
                     let page = ui.global::<RecordingsPage>();
-                    page.set_wave_path(local::wave_path(&w).into());
-                    page.set_wave_columns(w.columns.len().max(1) as f32);
+                    page.set_wave_path(bars::path(&w).into());
+                    page.set_wave_columns(bars::WIDTH);
                     st.wave_cache.insert(path, w);
                     st.wave_state = Wave::Ready;
                 }
@@ -1049,7 +1098,7 @@ fn load_wave(ui: &AppWindow, st: &mut State, path: PathBuf) {
 }
 
 fn select_local(ui: &AppWindow, index: i32) {
-    with_state(|shared| {
+    with_state(ui, |shared| {
         let mut st = shared.borrow_mut();
         let Some(i) = usize::try_from(index).ok().filter(|i| *i < st.locals.len()) else { return };
         stop_playback(&mut st);
@@ -1097,7 +1146,7 @@ fn play_from(ui: &AppWindow, st: &mut State, path: PathBuf, from: f64) {
 }
 
 fn play_track(ui: &AppWindow, index: i32) {
-    with_state(|shared| {
+    with_state(ui, |shared| {
         let mut st = shared.borrow_mut();
         let Some(local) = st.selected_local().cloned() else { return };
         let Some(track) = usize::try_from(index).ok().and_then(|i| local.tracks.get(i)) else { return };
@@ -1116,7 +1165,7 @@ fn play_track(ui: &AppWindow, index: i32) {
 }
 
 fn seek(ui: &AppWindow, fraction: f32) {
-    with_state(|shared| {
+    with_state(ui, |shared| {
         let mut st = shared.borrow_mut();
         let Some(path) = st.wave_path.clone() else { return };
         if st.wave_duration <= 0.0 {
@@ -1130,7 +1179,7 @@ fn seek(ui: &AppWindow, fraction: f32) {
 }
 
 fn toggle_track(ui: &AppWindow, index: i32) {
-    with_state(|shared| {
+    with_state(ui, |shared| {
         let mut st = shared.borrow_mut();
         let Some(relative) = st
             .selected_local()
@@ -1147,7 +1196,7 @@ fn toggle_track(ui: &AppWindow, index: i32) {
 }
 
 fn export_tracks(ui: &AppWindow) {
-    with_state(|shared| {
+    with_state(ui, |shared| {
         let mut st = shared.borrow_mut();
         let Some(local) = st.selected_local().cloned() else { return };
         let tracks: Vec<(PathBuf, String)> = local
@@ -1172,7 +1221,7 @@ fn export_tracks(ui: &AppWindow) {
         let ffmpeg = st.env.ffmpeg.clone();
         let weak = ui.as_weak();
         let finish = move |ui: AppWindow, result: local::ExportResult| {
-            with_state(|shared| {
+            with_state(&ui, |shared| {
                 let mut st = shared.borrow_mut();
                 st.export_busy = false;
                 st.export_summary = export_text(&result);
@@ -1221,7 +1270,7 @@ fn channel_names(ui: &AppWindow) -> HashMap<MeterSource, String> {
 
 fn computer_record(ui: &AppWindow) {
     let names = channel_names(ui);
-    with_state(|shared| {
+    with_state(ui, |shared| {
         let mut st = shared.borrow_mut();
         if st.computer.is_some() {
             return;
@@ -1243,7 +1292,7 @@ fn computer_record(ui: &AppWindow) {
             st.computer_blocker = format!("The folder {} cannot be created: {e}", base.display());
             return push_computer(ui, &st);
         }
-        if opencaster_device::transfer::free_space(&base).is_some_and(|f| f < capture::RESERVE * 2) {
+        if openstentor_device::transfer::free_space(&base).is_some_and(|f| f < capture::RESERVE * 2) {
             st.computer_blocker =
                 "There is not enough room on this disk to record: free some space or choose another folder."
                     .into();
@@ -1269,7 +1318,7 @@ fn computer_record(ui: &AppWindow) {
 }
 
 fn computer_stop(ui: &AppWindow) {
-    with_state(|shared| {
+    with_state(ui, |shared| {
         let mut st = shared.borrow_mut();
         let Some(mut run) = st.computer.take() else { return };
         let status = run.recorder.stop();
@@ -1284,7 +1333,7 @@ fn computer_stop(ui: &AppWindow) {
 }
 
 fn tick(ui: &AppWindow) {
-    with_state(|shared| {
+    with_state(ui, |shared| {
         let mut st = shared.borrow_mut();
         if let Some(p) = st.playback.as_mut()
             && p.finished()
@@ -1311,7 +1360,7 @@ fn tick(ui: &AppWindow) {
 }
 
 fn tab_changed(ui: &AppWindow, tab: i32) {
-    with_state(|shared| {
+    with_state(ui, |shared| {
         let mut st = shared.borrow_mut();
         st.advanced = ui.global::<Ui>().get_advanced();
         if tab == 1 {
@@ -1325,46 +1374,11 @@ fn tab_changed(ui: &AppWindow, tab: i32) {
 
 /// Connects the files side of the page. `sender` reaches the worker.
 pub fn wire(ui: &AppWindow, env: Env) {
-    let settings = Settings::load(&env.settings_path);
-    let formats = recfiles::available_formats(env.ffmpeg.as_deref());
-    let format = formats.iter().position(|f| f.label() == settings.format).unwrap_or(0);
-    let state = State {
-        settings,
-        view: ConsoleView::default(),
-        selected: BTreeSet::new(),
-        copied: HashMap::new(),
-        plans: Vec::new(),
-        session: None,
-        next_batch: 0,
-        locals: Vec::new(),
-        local_selected: None,
-        track_selected: BTreeSet::new(),
-        wave_path: None,
-        wave_state: Wave::None,
-        wave_cache: HashMap::new(),
-        wave_duration: 0.0,
-        playback: None,
-        play_from: 0.0,
-        formats,
-        format,
-        mix: false,
-        export_busy: false,
-        export_summary: String::new(),
-        captures: Vec::new(),
-        computer: None,
-        computer_end: None,
-        computer_blocker: String::new(),
-        console_quiet_since: None,
-        console_silent: None,
-        recovered: Vec::new(),
-        timer: Timer::default(),
-        advanced: false,
-        env,
-    };
-    let shared: Shared = Rc::new(RefCell::new(state));
-    FILES.set(Some(shared.clone()));
+    let known = with_state(ui, Rc::clone);
+    let shared = known.unwrap_or_else(|| Rc::new(RefCell::new(State::new(env))));
+    ui.state::<Files>().borrow_mut().0 = Some(shared.clone());
     let page = ui.global::<RecordingsPage>();
-    let weak: Weak<AppWindow> = ui.as_weak();
+    let weak = ui.as_weak();
     let on_ui = move |f: fn(&AppWindow)| {
         let weak = weak.clone();
         move || {
@@ -1380,7 +1394,7 @@ pub fn wire(ui: &AppWindow, env: Env) {
     page.on_computer_record(on_ui.clone()(computer_record));
     page.on_computer_stop(on_ui.clone()(computer_stop));
     page.on_stop_playback(on_ui.clone()(|ui| {
-        with_state(|s| {
+        with_state(ui, |s| {
             let mut st = s.borrow_mut();
             stop_playback(&mut st);
             push_local(ui, &st);
@@ -1388,17 +1402,20 @@ pub fn wire(ui: &AppWindow, env: Env) {
         });
     }));
     page.on_refresh_locals(on_ui.clone()(|ui| tab_changed(ui, 1)));
-    page.on_cancel_copy(|| {
-        with_state(|s| (s.borrow().env.sender)(Command::CancelTransfer));
+    let w = ui.as_weak();
+    page.on_cancel_copy(move || {
+        with_state(&w, |s| (s.borrow().env.sender)(Command::CancelTransfer));
     });
-    page.on_open_folder(|| {
-        with_state(|s| {
+    let w = ui.as_weak();
+    page.on_open_folder(move || {
+        with_state(&w, |s| {
             let folder = s.borrow().folder();
             let _ = paths::open_folder(&folder);
         });
     });
-    page.on_open_exports(|| {
-        with_state(|s| {
+    let w = ui.as_weak();
+    page.on_open_exports(move || {
+        with_state(&w, |s| {
             let folder = exports_dir(&s.borrow().folder());
             let _ = paths::open_folder(&folder);
         });
@@ -1418,7 +1435,7 @@ pub fn wire(ui: &AppWindow, env: Env) {
     let w = ui.as_weak();
     page.on_toggle_selected(move |i| {
         let Some(ui) = w.upgrade() else { return };
-        with_state(|s| {
+        with_state(&ui, |s| {
             let mut st = s.borrow_mut();
             if let Some(key) = usize::try_from(i).ok().and_then(|i| st.view.recordings.get(i)).map(key_of)
                 && !st.selected.remove(&key)
@@ -1431,7 +1448,7 @@ pub fn wire(ui: &AppWindow, env: Env) {
     let w = ui.as_weak();
     page.on_select_all(move |on| {
         let Some(ui) = w.upgrade() else { return };
-        with_state(|s| {
+        with_state(&ui, |s| {
             let mut st = s.borrow_mut();
             st.selected = if on { st.view.recordings.iter().map(key_of).collect() } else { BTreeSet::new() };
             push_rows(&ui, &st);
@@ -1464,7 +1481,7 @@ pub fn wire(ui: &AppWindow, env: Env) {
     let w = ui.as_weak();
     page.on_set_format(move |i| {
         let Some(ui) = w.upgrade() else { return };
-        with_state(|s| {
+        with_state(&ui, |s| {
             let mut st = s.borrow_mut();
             if let Some(f) = usize::try_from(i).ok().filter(|i| *i < st.formats.len()) {
                 st.format = f;
@@ -1477,7 +1494,7 @@ pub fn wire(ui: &AppWindow, env: Env) {
     let w = ui.as_weak();
     page.on_set_mix(move |on| {
         let Some(ui) = w.upgrade() else { return };
-        with_state(|s| {
+        with_state(&ui, |s| {
             let mut st = s.borrow_mut();
             st.mix = on;
             push_local(&ui, &st);
@@ -1492,7 +1509,7 @@ pub fn wire(ui: &AppWindow, env: Env) {
     let w = ui.as_weak();
     page.on_set_every_channel(move |on| {
         let Some(ui) = w.upgrade() else { return };
-        with_state(|s| {
+        with_state(&ui, |s| {
             let mut st = s.borrow_mut();
             st.settings.every_channel = on;
             let _ = st.settings.save(&st.env.settings_path);
@@ -1518,14 +1535,19 @@ pub fn step(ui: &AppWindow) {
 }
 
 /// Stops what runs on this computer, as the application closes.
-pub fn shutdown() {
-    with_state(|s| {
+pub fn shutdown(at: &impl At) {
+    with_state(at, |s| {
         let mut st = s.borrow_mut();
         stop_playback(&mut st);
         if let Some(mut run) = st.computer.take() {
             run.recorder.stop();
         }
     });
+}
+
+/// Whether the console records and nothing has been heard for a while.
+pub fn records_silence(at: &impl At) -> bool {
+    with_state(at, |s| s.borrow().console_silent.is_some_and(|s| s >= SILENCE_AFTER)).unwrap_or(false)
 }
 
 /// The recording options writes of the console, from the segmented controls.
@@ -1549,7 +1571,7 @@ pub fn key_of_index(index: i32) -> Option<RecordButton> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use opencaster_device::recordings::PlayerState;
+    use openstentor_device::recordings::PlayerState;
 
     fn recorder(state: RecorderState, remaining: Option<u64>) -> ConsoleRecorder {
         ConsoleRecorder { state, remaining_s: remaining, ..ConsoleRecorder::default() }

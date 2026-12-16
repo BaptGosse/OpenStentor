@@ -12,12 +12,11 @@ use std::time::{Duration, Instant};
 
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
-use opencaster_device::recfiles::safe_name;
-use opencaster_device::recordings::Recording;
-use opencaster_device::sdcard::RECORDINGS_DIR;
+use openstentor_device::recfiles::safe_name;
+use openstentor_device::recordings::Recording;
+use openstentor_device::sdcard::RECORDINGS_DIR;
 use serde::{Deserialize, Serialize};
 
-use crate::paths;
 use crate::transfers::{
     BatchId, BatchReport, BatchStatus, BatchUpdate, CopyTree, Item, ItemOutput, ItemState, Stage, TreeCopy,
     copy_trees_from_sd_request,
@@ -32,7 +31,9 @@ pub fn owns(id: BatchId) -> bool {
 }
 
 /// Name of the note kept in every recording folder.
-pub const NOTE_FILE: &str = ".opencaster.json";
+pub const NOTE_FILE: &str = ".openstentor.json";
+/// The same note under the former name of the application, still read.
+const FORMER_NOTE_FILE: &str = ".opencaster.json";
 /// Marker kept in a folder while a recording is being written to it.
 pub const OPEN_FILE: &str = ".recording";
 
@@ -67,7 +68,8 @@ pub struct Note {
 }
 
 pub fn read_note(dir: &Path) -> Option<Note> {
-    serde_json::from_str(&fs::read_to_string(dir.join(NOTE_FILE)).ok()?).ok()
+    let text = [NOTE_FILE, FORMER_NOTE_FILE].iter().find_map(|f| fs::read_to_string(dir.join(f)).ok())?;
+    serde_json::from_str(&text).ok()
 }
 
 /// Writes the note through a temporary file, so that it is never half written.
@@ -96,9 +98,8 @@ impl Default for Settings {
     }
 }
 
-pub fn settings_path() -> PathBuf {
-    paths::config_dir().join("recordings.json")
-}
+/// Name of the file of [`Settings`] in the settings folder of a console.
+pub const SETTINGS_FILE: &str = "recordings.json";
 
 impl Settings {
     pub fn load(path: &Path) -> Settings {
@@ -116,11 +117,19 @@ impl Settings {
     }
 }
 
-/// `Music/OpenCaster` of the user, or `OpenCaster recordings` in the home folder.
+/// `Music/OpenStentor` of the user, or `OpenStentor recordings` in the home folder. The folder that
+/// had the former name of the application goes on being used where it is the only one.
 pub fn default_folder() -> PathBuf {
+    const FORMER_NAMES: [&str; 2] = ["OpenCaster", "OpenCaster recordings"];
     let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
     let music = home.join("Music");
-    if music.is_dir() { music.join("OpenCaster") } else { home.join("OpenCaster recordings") }
+    let (base, name, former) = if music.is_dir() {
+        (music, "OpenStentor", FORMER_NAMES[0])
+    } else {
+        (home, "OpenStentor recordings", FORMER_NAMES[1])
+    };
+    let (folder, before) = (base.join(name), base.join(former));
+    if !folder.exists() && before.is_dir() { before } else { folder }
 }
 
 /// `2026-11-04 23.59 Recording 1`: the date in local time, then the name given on the console.
@@ -543,7 +552,7 @@ pub fn trees(request: &crate::transfers::BatchRequest) -> Vec<&CopyTree> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use opencaster_device::transfer::Copied;
+    use openstentor_device::transfer::Copied;
 
     fn recording(uid: i64, name: &str, uuid: &str, created_ms: i64) -> Recording {
         Recording {

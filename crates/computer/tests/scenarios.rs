@@ -3,11 +3,11 @@
 use std::sync::Mutex;
 use std::time::Instant;
 
-use opencaster_computer::apps::{AppIdentity, Destination, Direction, Overview};
-use opencaster_computer::console::{CaptureChannel, ChannelRef, Console, PlaybackChannel, UsbMode};
-use opencaster_computer::graph::Graph;
-use opencaster_computer::monitor::{MonitorEvent, consume};
-use opencaster_computer::rules::{Reconciler, RuleStore, RuleTarget};
+use openstentor_computer::apps::{AppIdentity, Destination, Direction, Overview};
+use openstentor_computer::console::{CaptureChannel, ChannelRef, Console, PlaybackChannel, UsbMode};
+use openstentor_computer::graph::Graph;
+use openstentor_computer::monitor::{MonitorEvent, consume};
+use openstentor_computer::rules::{Reconciler, RuleStore, RuleTarget};
 use serde_json::Value;
 
 const DYNAMIC: &str = include_str!("fixtures/dynamic.json");
@@ -21,7 +21,7 @@ fn objects(text: &str) -> Vec<Value> {
     serde_json::from_str(text).unwrap()
 }
 
-fn app<'a>(overview: &'a Overview, name: &str) -> Option<&'a opencaster_computer::Application> {
+fn app<'a>(overview: &'a Overview, name: &str) -> Option<&'a openstentor_computer::Application> {
     overview.applications.iter().find(|a| a.display_name == name)
 }
 
@@ -222,5 +222,5 @@ fn defaults_and_requested_targets_come_from_the_default_metadata() {
     graph.apply_update(update.as_array().unwrap());
     let overview = Overview::from_graph(&graph);
     let late = app(&overview, "Late Player").unwrap();
-    assert_eq!(late.playback[0].requested, Some(opencaster_computer::graph::TargetRef::Serial(music)));
+    assert_eq!(late.playback[0].requested, Some(openstentor_computer::graph::TargetRef::Serial(music)));
 }

@@ -1,0 +1,189 @@
+export struct RecordingVolume {
+    name: string,
+    detail: string,
+    used: float,
+    present: bool,
+    destination: bool,
+    /// The card is in the console but lent to the computer.
+    lent: bool,
+}
+
+export struct RecordingRow {
+    name: string,
+    date: string,
+    duration: string,
+    folder: string,
+    path: string,
+    playing: bool,
+    paused: bool,
+    progress: float,
+    /// Position in the recording while it plays on the console, such as `00:12 of 03:45`.
+    position: string,
+    selected: bool,
+    /// `On this computer` once a copy is there.
+    copied: string,
+}
+
+/// A condition to tell the user about: `kind` 0 information, 1 warning, 2 error.
+export struct RecWarning {
+    kind: int,
+    text: string,
+}
+
+export struct RecKey {
+    name: string,
+    text: string,
+}
+
+/// A recording of a copy: what it is called here, where it goes, how it is doing. `state` is 0
+/// waiting, 1 copying, 2 checking, 3 copied, 4 already here, 5 failed, 6 stopped.
+export struct CopyRow {
+    name: string,
+    target: string,
+    note: string,
+    state: int,
+    progress: float,
+    duration: string,
+}
+
+export struct LocalRow {
+    name: string,
+    date: string,
+    origin: string,
+    duration: string,
+    size: string,
+    tracks: string,
+    recovered: bool,
+}
+
+export struct TrackRow {
+    title: string,
+    detail: string,
+    duration: string,
+    selected: bool,
+    playing: bool,
+    playable: bool,
+    why: string,
+}
+
+export global RecordingsPage {
+    in property <bool> has-data;
+    in property <bool> recording;
+    in property <bool> paused;
+    in property <bool> can-record;
+    in property <string> state-text;
+    in property <string> elapsed: "00:00";
+    /// Whole seconds of the recording in progress: the bars around the record key count them.
+    in property <int> elapsed-seconds;
+    in property <string> destination;
+    in property <string> remaining;
+    /// Where it records and how much is free, such as `SD card, 88.4 GB free of 128.2 GB`, and how
+    /// much of the volume is used.
+    in property <string> room-text;
+    in property <float> room-used;
+    /// Time left in a few characters, for the drawn display.
+    in property <string> remaining-short;
+    in property <[RecordingVolume]> volumes;
+    in property <[RecordingRow]> recordings;
+    in property <string> totals;
+    in-out property <int> tab: 0;
+    in property <[RecWarning]> warnings;
+    in property <[RecKey]> keys;
+
+    // What the console records, how its key behaves (advanced).
+    in property <bool> options-available;
+    in property <int> multitrack-mode: -1;
+    in property <bool> bypass;
+    in property <int> key-mode: -1;
+
+    // Copy to this computer.
+    in property <int> selected-count;
+    in property <bool> can-browse;
+    in property <string> folder;
+    /// The end of the folder, for a short line.
+    in property <string> folder-short;
+    in-out property <bool> copy-open;
+    in property <[CopyRow]> copy-rows;
+    in property <string> copy-blocker;
+    in property <bool> copy-busy;
+    in property <bool> copy-finished;
+    in property <string> copy-stage;
+    in property <float> copy-progress;
+    in property <string> copy-speed;
+    in property <string> copy-left;
+    in property <string> copy-summary;
+    /// How the copy that ended ended: 1 all copied, 2 stopped, 3 failed.
+    in property <int> copy-outcome;
+    in property <bool> copy-failed;
+    in property <bool> copy-can-start;
+    in property <string> copy-start-text;
+
+    // On this computer.
+    in property <[LocalRow]> locals;
+    in property <int> local-selected: -1;
+    in property <[TrackRow]> tracks;
+    /// The waveform as closed bars, in a box `wave-columns` wide and 200 high.
+    in property <string> wave-path;
+    in property <float> wave-columns: 1;
+    in property <int> wave-state: 0;
+    in property <string> wave-title;
+    in property <float> play-fraction;
+    in property <bool> play-active;
+    in property <string> play-text;
+    /// Where the head stands, such as `16:07`.
+    in property <string> play-position;
+    in property <string> player-missing;
+    in property <[string]> formats;
+    in property <int> format: 0;
+    in property <bool> can-mix;
+    in property <bool> mix;
+    in property <int> export-count;
+    in property <string> export-blocker;
+    in property <string> export-summary;
+    in property <bool> export-busy;
+
+    // Recording on this computer.
+    in property <bool> computer-available;
+    in property <string> computer-blocker;
+    in property <bool> computer-recording;
+    in property <bool> every-channel;
+    in property <bool> every-channel-available;
+    in property <string> computer-elapsed: "00:00";
+    in property <string> computer-size;
+    in property <string> computer-left;
+    in property <float> computer-level;
+    in property <string> computer-target;
+
+    callback record-pressed();
+    callback marker-pressed();
+    callback stop-pressed();
+    callback record-held(bool);
+    callback play-pressed(string);
+    callback play-stopped();
+    callback set-multitrack(int);
+    callback set-bypass(bool);
+    callback set-key-mode(int);
+    callback toggle-selected(int);
+    callback select-all(bool);
+    callback open-copy();
+    callback close-copy();
+    callback set-folder(string);
+    callback browse-folder();
+    callback start-copy();
+    callback cancel-copy();
+    callback open-folder();
+    callback select-local(int);
+    callback play-track(int);
+    callback stop-playback();
+    callback seek(float);
+    callback toggle-track(int);
+    callback set-format(int);
+    callback set-mix(bool);
+    callback export-tracks();
+    callback open-exports();
+    callback set-every-channel(bool);
+    callback computer-record();
+    callback computer-stop();
+    callback refresh-locals();
+    callback tab-changed(int);
+}

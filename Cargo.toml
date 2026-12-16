@@ -7,14 +7,14 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.92"
 license = "MPL-2.0"
-repository = "https://github.com/BaptGosse/OpenCaster"
+repository = "https://github.com/BaptGosse/OpenStentor"
 authors = ["BaptGosse"]
 
 [workspace.dependencies]
-opencaster-protocol = { path = "crates/protocol" }
-opencaster-device = { path = "crates/device" }
-opencaster-computer = { path = "crates/computer" }
-opencaster-ui = { path = "crates/ui" }
+openstentor-protocol = { path = "crates/protocol" }
+openstentor-device = { path = "crates/device" }
+openstentor-computer = { path = "crates/computer" }
+openstentor-ui = { path = "crates/ui" }
 slint = { version = "1.18", default-features = false, features = [
     "std",
     "compat-1-2",

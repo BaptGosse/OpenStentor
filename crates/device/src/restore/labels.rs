@@ -1,6 +1,6 @@
 //! Human-readable names and values, shared by the restore preview and by comparisons.
 
-use opencaster_protocol::Value;
+use openstentor_protocol::Value;
 
 use crate::codes::Coded;
 use crate::inputs::MicrophoneType;

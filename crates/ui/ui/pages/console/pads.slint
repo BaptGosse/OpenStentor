@@ -1,6 +1,7 @@
 import { Hardware, Theme, Ui, Pages, Icon, Icons, Selection } from "../../components.slint";
 import { Pad } from "../../state.slint";
-import { LitKey, PadTouch } from "parts.slint";
+import { LitKey } from "../../components.slint";
+import { PadTouch } from "parts.slint";
 import { PadsPage, PadConfirm } from "../pads.slint";
 
 component PadKey inherits Rectangle {
@@ -106,7 +107,7 @@ component PadKey inherits Rectangle {
                 overflow: elide;
                 vertical-alignment: bottom;
                 color: Theme.ink-on(key.face);
-                font-size: max(root.u < 0.42px ? 10px : 11px, 22 * root.u);
+                font-size: max(13px, 22 * root.u);
                 font-weight: Theme.bold;
                 line-height-factor: 1.05;
             }
@@ -141,8 +142,10 @@ component PadKey inherits Rectangle {
 
 component BankKey inherits LitKey {
     in property <bool> forward;
+    /// 60 units high on a Duo, 51 on a Pro II.
+    in property <bool> tall;
     width: 88 * root.u;
-    height: 51 * root.u;
+    height: (root.tall ? 60 : 51) * root.u;
     face: #d2d2d2;
     heart: 0.6;
     label: root.forward ? @tr("Next bank") : @tr("Previous bank");
@@ -154,21 +157,25 @@ component BankKey inherits LitKey {
     }
 }
 
-/// The eight pads, numbered down each column, in their printed frame, with the two bank keys.
+/// The pads, numbered down each column, in their printed frame, with the two bank keys: eight in
+/// four rows on a Pro II (370 by 866 units), six in three rows on a Duo (432 by 753 units:
+/// pads of 156 at a pitch of 198).
 export component PadPanel inherits Rectangle {
     in property <length> u;
+    in property <bool> duo;
     in property <[Pad]> pads;
     in property <int> bank;
-    /// Four on a Pro II, three on a Duo.
     property <int> rows: max(1, ceil(root.pads.length / 2));
+    /// A pad is 142 units on a Pro II and 156 on a Duo: its own parts are scaled to match.
+    property <length> pu: (root.duo ? 1.0986 : 1) * root.u;
     callback pad-pressed(int);
     callback pad-held(int, bool);
     callback bank-previous();
     callback bank-next();
     property <bool> cooling;
-    width: 370 * root.u;
-    height: 866 * root.u;
-    border-radius: 15 * root.u;
+    width: (root.duo ? 432 : 370) * root.u;
+    height: (root.duo ? 753 : 866) * root.u;
+    border-radius: (root.duo ? 26 : 15) * root.u;
     border-width: max(1px, 3 * root.u);
     border-color: Hardware.print;
 
@@ -213,9 +220,9 @@ export component PadPanel inherits Rectangle {
     }
 
     for pad[i] in root.pads: PadKey {
-        u: root.u;
-        x: (21 + floor(i / root.rows) * 187) * root.u;
-        y: (19 + mod(i, root.rows) * 191) * root.u;
+        u: root.pu;
+        x: (root.duo ? 39 + floor(i / root.rows) * 198 : 21 + floor(i / root.rows) * 187) * root.u;
+        y: (root.duo ? 44 + mod(i, root.rows) * 198 : 19 + mod(i, root.rows) * 191) * root.u;
         index: i;
         pad: pad;
         pressed => {
@@ -226,9 +233,9 @@ export component PadPanel inherits Rectangle {
         }
     }
 
-    Path {
+    if !root.duo: Path {
         width: 100%;
-        height: 100%;
+        height: 866 * root.u;
         viewbox-width: 370;
         viewbox-height: 866;
         stroke: Hardware.print;
@@ -237,22 +244,34 @@ export component PadPanel inherits Rectangle {
         commands: "M92 741 V757 A9 9 0 0 0 101 766 H280 A9 9 0 0 0 289 757 V741 M186 766 V787 M142 820 H230";
     }
 
+    if root.duo: Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 432;
+        viewbox-height: 753;
+        stroke: Hardware.print;
+        stroke-width: max(1px, 2.4 * root.u);
+        stroke-line-cap: round;
+        commands: "M116.5 596 V623 A6 6 0 0 0 122.5 629 H308.5 A6 6 0 0 0 314.5 623 V596 M215.5 629 V695 M160 695 H272";
+    }
+
     Text {
-        x: 136 * root.u;
-        y: 784 * root.u;
+        x: (root.duo ? 166 : 136) * root.u;
+        y: (root.duo ? 700 : 784) * root.u;
         width: 100 * root.u;
-        height: 34 * root.u;
-        text: @tr("Bank {}", root.bank + 1);
+        height: (root.duo ? 50 : 34) * root.u;
+        text: root.duo && root.u < 0.42px ? "\{root.bank + 1}" : @tr("Bank {}", root.bank + 1);
         color: Hardware.print;
-        font-size: max(10px, 22 * root.u);
+        font-size: max(13px, 22 * root.u);
         horizontal-alignment: center;
-        vertical-alignment: center;
+        vertical-alignment: root.duo ? TextVerticalAlignment.top : TextVerticalAlignment.center;
     }
 
     BankKey {
         u: root.u;
-        x: 48 * root.u;
-        y: 796 * root.u;
+        tall: root.duo;
+        x: (root.duo ? 73 : 48) * root.u;
+        y: (root.duo ? 666 : 796) * root.u;
         clicked => {
             root.bank-previous();
         }
@@ -260,8 +279,9 @@ export component PadPanel inherits Rectangle {
 
     BankKey {
         u: root.u;
-        x: 236 * root.u;
-        y: 796 * root.u;
+        tall: root.duo;
+        x: (root.duo ? 271 : 236) * root.u;
+        y: (root.duo ? 666 : 796) * root.u;
         forward: true;
         clicked => {
             root.bank-next();

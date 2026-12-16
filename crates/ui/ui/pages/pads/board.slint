@@ -1,5 +1,6 @@
-import { Theme, Dialog, Segmented, Switch, Checkbox, ScrollArea, Legend, Note, Well, Label, Tag, Field } from "../../components.slint";
+import { Theme, Dialog, Segmented, Switch, Checkbox, ScrollArea, Legend, Note, Glass, Label, Tag, Field } from "../../components.slint";
 import { PadsPage, ImportRow, UnusedRow, BoardStep, PadConfirm } from "model.slint";
+import { UnderTest } from "../../state.slint";
 
 component ImportLine inherits HorizontalLayout {
     in property <ImportRow> line;
@@ -32,7 +33,7 @@ export component ImportDialog inherits Dialog {
     title: @tr("Import {}?", PadsPage.import-name);
     message: PadsPage.import-error != "" ? "" : PadsPage.import-summary;
     confirm-text: @tr("Import board");
-    confirm-enabled: PadsPage.import-ready;
+    confirm-enabled: PadsPage.import-ready && UnderTest.board-import;
     dialog-width: 600px;
     accepted => { PadsPage.import-confirm(); }
     cancelled => { PadsPage.import-cancel(); }
@@ -69,7 +70,7 @@ export component ImportDialog inherits Dialog {
                 PadsPage.import-options-changed();
             }
         }
-        if PadsPage.import-error == "": Well {
+        if PadsPage.import-error == "": Glass {
             height: min(240px, max(40px, PadsPage.import-rows.length * 28px + 16px));
             ScrollArea {
                 width: 100%;
@@ -83,7 +84,7 @@ export component ImportDialog inherits Dialog {
             }
         }
         if PadsPage.import-error == "": Note {
-            text: @tr("The console's controls pause for a few seconds while the sounds are sent. Everything can be undone right after.");
+            text: UnderTest.board-import ? @tr("The console's controls pause for a few seconds while the sounds are sent. Everything can be undone right after.") : UnderTest.notice;
             font-size: Theme.text-small;
         }
     }
@@ -105,7 +106,11 @@ export component UnusedDialog inherits Dialog {
     cancelled => { PadsPage.unused-close(); }
     VerticalLayout {
         spacing: Theme.s3;
-        if PadsPage.unused-rows.length > 0: Well {
+        Note {
+            text: @tr("Only the pads of the current show are looked at. Sounds played by other shows stored on the console may be listed here.");
+            font-size: Theme.text-small;
+        }
+        if PadsPage.unused-rows.length > 0: Glass {
             height: min(260px, PadsPage.unused-rows.length * 36px + 16px);
             ScrollArea {
                 width: 100%;

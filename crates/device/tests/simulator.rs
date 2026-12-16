@@ -1,14 +1,14 @@
 use std::time::{Duration, Instant};
 
-use opencaster_device::controls::{self, Button, Detach};
-use opencaster_device::guard::{Capabilities, Capability, Refusal};
-use opencaster_device::layout::{Layout, Model};
-use opencaster_device::level::Anchored;
-use opencaster_device::mixes::{self, CellState, OutputMode};
-use opencaster_device::pads::pads as read_pads;
-use opencaster_device::recordings::{self, RecorderState, VolumeKind};
-use opencaster_device::{Event, Session, SimulatedConsole, is_sensitive};
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_device::controls::{self, Button, Detach};
+use openstentor_device::guard::{Capabilities, Capability, Refusal};
+use openstentor_device::layout::{Layout, Model};
+use openstentor_device::level::Anchored;
+use openstentor_device::mixes::{self, CellState, OutputMode};
+use openstentor_device::pads::pads as read_pads;
+use openstentor_device::recordings::{self, RecorderState, VolumeKind};
+use openstentor_device::{Event, Session, SimulatedConsole, is_sensitive};
+use openstentor_protocol::{Change, Node, Value};
 
 const WAIT: Duration = Duration::from_millis(10);
 
@@ -147,7 +147,7 @@ fn mix_blocks_follow_the_faders() {
             assert!((level - anchor).abs() < 1e-6, "strip {}", strip.index);
         }
     }
-    assert!(!controls::realign_writes(&tree, &strips[4]).is_empty());
+    assert!(!controls::cells_apart(&tree, &strips[4]).is_empty());
 }
 
 #[test]
@@ -308,10 +308,10 @@ fn listen_presses_toggle_the_cue() {
 #[test]
 fn the_demo_volume_gets_readable_sounds_once() {
     let dir = tempfile::tempdir().expect("temp dir");
-    let volume = opencaster_device::SimulatedVolume::new(dir.path()).expect("volume");
+    let volume = openstentor_device::SimulatedVolume::new(dir.path()).expect("volume");
     let tree = tree();
     let sounds: Vec<_> =
-        read_pads(&tree).into_iter().filter(|p| p.kind == opencaster_device::pads::PadType::Sound).collect();
+        read_pads(&tree).into_iter().filter(|p| p.kind == openstentor_device::pads::PadType::Sound).collect();
     assert!(!sounds.is_empty());
     let kept = volume.file(&sounds[0].file_path).expect("path");
     std::fs::create_dir_all(kept.parent().expect("parent")).expect("mkdir");
@@ -322,10 +322,10 @@ fn the_demo_volume_gets_readable_sounds_once() {
     assert_eq!(volume.seed_sounds(&tree).expect("seed"), files.len() - 1);
     assert_eq!(std::fs::read(&kept).expect("read"), b"mine");
     for file in files.iter().filter(|f| **f != kept) {
-        let info = opencaster_device::audio::info(file).expect("wav");
+        let info = openstentor_device::audio::info(file).expect("wav");
         assert!((1.5..=3.5).contains(&info.duration()), "{}", info.duration());
         assert_eq!(
-            opencaster_device::transfer::wav_format(file).expect("read").map(|f| f.is_console_format()),
+            openstentor_device::transfer::wav_format(file).expect("read").map(|f| f.is_console_format()),
             Some(true)
         );
     }
@@ -354,6 +354,30 @@ fn the_demo_has_an_sd_card_with_recordings() {
     assert_eq!(list[2].folder.as_deref(), Some("3 - 4 Nov 2026"));
     assert_eq!(recordings::totals(&tree).count, Some(3));
     assert_eq!(recordings::recorder(&tree).state, RecorderState::Idle);
+}
+
+#[test]
+fn im5_pausing_never_stops_whatever_the_record_key_is_set_to_do() {
+    for setting in [0, 1] {
+        let mut session = connected();
+        let (path, _) = session.tree().and_then(|t| t.find("SYSTEM")).expect("system");
+        let key = Change::PropertyChanged {
+            path,
+            name: "systemRecButtonSetting".into(),
+            value: Value::Int(setting),
+        };
+        send(&mut session, vec![key]);
+        for expected in [RecorderState::Recording, RecorderState::Paused, RecorderState::Recording] {
+            let write = recordings::record_toggle_write(session.tree().expect("tree")).expect("write");
+            assert!(matches!(&write, Change::PropertyChanged { name, .. } if name == "requestRecordState"));
+            send(&mut session, vec![write]);
+            assert_eq!(recordings::recorder(session.tree().expect("tree")).state, expected);
+        }
+    }
+    let mut tree = SimulatedConsole::realistic().tree.expect("tree");
+    let (path, _) = tree.find("RECORDER").expect("recorder");
+    tree.at_mut(&path).expect("recorder").set("recordState", Value::Int(3));
+    assert!(recordings::record_toggle_write(&tree).is_none(), "no storage");
 }
 
 #[test]
@@ -419,7 +443,7 @@ fn the_duo_variant_has_the_layout_of_a_duo() {
     assert_eq!((layout.headphones, layout.pads_per_bank, layout.combo_inputs), (2, 6, 2));
     assert_eq!((layout.channels, layout.sources, layout.outputs), (10, 30, 13));
     assert_eq!(tree.children_named("HEADPHONE").count(), 4, "the tree keeps the Pro II's 702 root nodes");
-    assert_eq!(opencaster_device::mixes::headphones(&tree).len(), 2, "only the model's headphones count");
+    assert_eq!(openstentor_device::mixes::headphones(&tree).len(), 2, "only the model's headphones count");
     let panel = tree.find("PHYSICALINTERFACE").expect("panel").1;
     assert_eq!(panel.children_named("POT").count(), 2);
     assert_eq!(panel.children_named("PADBUTTON").count(), 48);
@@ -457,7 +481,9 @@ fn the_physical_level_sequence_reaches_the_console_and_hands_the_strip_back() {
     let (detach, unlink) = Detach::begin(&tree, &strip, &on).expect("begin");
     send_changes(&mut session, unlink);
     let tree = session.tree().expect("tree").clone();
-    assert!(strip.detached(session.transport_mut().tree.as_ref().expect("console")));
+    let mut detached = controls::Detached::default();
+    detached.remember(&strip, detach.cells());
+    assert!(detached.holds(session.transport_mut().tree.as_ref().expect("console"), 0));
     let level = detach.write(&tree, 0.2);
     send_changes(&mut session, level);
     {
@@ -467,11 +493,12 @@ fn the_physical_level_sequence_reaches_the_console_and_hands_the_strip_back() {
     }
     let tree = session.tree().expect("tree").clone();
     let back = detach.finish(&tree);
+    assert_eq!(back.len(), detached.hand_back(&tree, 0).len());
     send_changes(&mut session, back);
     let console = session.transport_mut().tree.clone().expect("console");
     let cell = physical_level(&console, &strip, 0);
     assert!(cell.follows_fader() && (cell.level - anchor).abs() < 1e-6);
-    assert!(!strip.detached(&console));
+    assert!(!detached.holds(&console, 0));
 }
 
 #[test]

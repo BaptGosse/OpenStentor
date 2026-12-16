@@ -113,7 +113,7 @@ pub const ENTRIES: &[Entry] = &[
     entry("firmware", "Firmware version", "update installed latest", Section::Firmware),
     entry("updater", "Firmware update", "rode central install", Section::Firmware),
     entry("interface-mode", "Interface mode", "simple advanced", Section::General),
-    entry("app-language", "Language of OpenCaster", "english french system", Section::General),
+    entry("app-language", "Language of OpenStentor", "english french system", Section::General),
     entry("auto-backup", "Automatic backups", "show save connect", Section::General),
     entry("backups-kept", "Backups kept", "history trash", Section::General),
     entry("folders", "Folders", "data config cache shows open", Section::General),
@@ -140,6 +140,9 @@ pub const ENTRIES: &[Entry] = &[
         "fader experimental write unlink",
         Section::UnderTest,
     ),
+    entry("restore", "Restoring a show", "experimental undo backup write", Section::UnderTest),
+    entry("board-import", "Importing a board", "experimental pads bank file sounds", Section::UnderTest),
+    entry("unused-files", "Deleting unused files", "experimental sounds storage clean", Section::UnderTest),
     entry("diagnostics", "Diagnostics report", "bug issue copy support", Section::Diagnostics),
     entry("about", "About and licences", "version licence independence", Section::About),
 ];

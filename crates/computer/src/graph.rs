@@ -205,6 +205,7 @@ pub struct Graph {
     cookie: Option<i64>,
     version: Option<String>,
     generation: u64,
+    console: Option<String>,
 }
 
 /// What an update changed beyond the objects themselves.
@@ -225,6 +226,17 @@ impl Graph {
         Graph::default()
     }
 
+    /// Looks at one console only: the USB device (`8-1.1`) its sound card has to be a part of. An
+    /// empty name looks at none; `None` takes the console that is there.
+    pub fn set_console(&mut self, usb_device: Option<String>) {
+        self.console = usb_device;
+    }
+
+    /// What [`Graph::set_console`] was given.
+    pub fn console(&self) -> Option<&str> {
+        self.console.as_deref()
+    }
+
     /// Parses the output of a single `pw-dump`.
     pub fn from_dump(text: &str) -> Result<Graph, Error> {
         let value: Value = serde_json::from_str(text).map_err(|e| Error::Parse(e.to_string()))?;
@@ -237,7 +249,7 @@ impl Graph {
     /// Forgets everything, as when the connection to PipeWire is lost.
     pub fn clear(&mut self) {
         let generation = self.generation + 1;
-        *self = Graph { generation, ..Graph::default() };
+        *self = Graph { generation, console: self.console.take(), ..Graph::default() };
     }
 
     /// Replaces the whole graph with a full dump.

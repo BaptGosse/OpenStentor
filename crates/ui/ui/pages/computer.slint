@@ -1,14 +1,65 @@
-import { Theme, Ui, Icons, Button, ButtonKind, Tabs, Banner, ToastKind, Page, PageHeader, ScrollArea, EmptyState, Legend, Dialog } from "../components.slint";
+import { Theme, Ui, Icons, Button, ButtonKind, IconButton, Tabs, Banner, ToastKind, ScrollArea, EmptyState, Legend, Dialog } from "../components.slint";
 import { ComputerPage } from "computer/data.slint";
-import { Board } from "computer/board.slint";
+import { Board } from "computer/lanes.slint";
 import { CaptureTab } from "computer/capture.slint";
 import { ChecksTab } from "computer/checks.slint";
 import { PresetsSheet, CombinedSheet } from "computer/sheets.slint";
+import { ElsewhereView } from "computer/elsewhere.slint";
 
 export { ComputerPage } from "computer/data.slint";
 
+/// The hint under the title, and what sits at its right end.
+component HintLine inherits HorizontalLayout {
+    in property <string> text;
+    spacing: Theme.s2;
+    height: Theme.control;
+    vertical-stretch: 0;
+    Text {
+        text: root.text;
+        color: Theme.legend-soft;
+        font-size: Ui.compact ? Theme.text-small : Theme.text-body;
+        vertical-alignment: center;
+        wrap: word-wrap;
+        horizontal-stretch: 1;
+    }
+
+    @children
+}
+
 component PlaybackTab inherits VerticalLayout {
     spacing: Theme.s3;
+    HintLine {
+        text: ComputerPage.phase == 1 && ComputerPage.apps.length == 0 ? @tr("No application is playing sound. Start one: it appears on the fader it plays on.") : @tr("Drag an application to another fader.");
+        IconButton {
+            visible: board.overflowing;
+            icon: Icons.left;
+            kind: ButtonKind.normal;
+            small: true;
+            label: @tr("Show the faders on the left");
+            clicked => {
+                board.nudge(-1);
+            }
+        }
+        IconButton {
+            visible: board.overflowing;
+            icon: Icons.right;
+            kind: ButtonKind.normal;
+            small: true;
+            label: @tr("Show the faders on the right");
+            clicked => {
+                board.nudge(1);
+            }
+        }
+        Button {
+            text: @tr("Presets");
+            enabled: ComputerPage.phase == 1 && ComputerPage.routing;
+            tip: ComputerPage.routing ? "" : @tr("Needs the console in dynamic multitrack mode, see the Checks tab");
+            clicked => {
+                ComputerPage.presets-open = true;
+            }
+        }
+    }
+
     if ComputerPage.phase == 0: EmptyState {
         title: @tr("Looking at the computer's audio");
         message: @tr("The applications that play sound appear in a moment.");
@@ -23,38 +74,49 @@ component PlaybackTab inherits VerticalLayout {
             }
         }
     }
-    if ComputerPage.phase == 1: ScrollArea {
-        space-right: Theme.s6;
-        spacing: Theme.s3;
-        if ComputerPage.apps.length == 0: EmptyState {
-            title: @tr("No application is playing sound");
-            message: @tr("Start one: it appears in the column of the channel it plays on. Drag it to another column to move it.");
-        }
-        Board { }
+    board := Board {
+        visible: ComputerPage.phase == 1;
+        min-height: ComputerPage.phase == 1 ? 300px : 0px;
+        vertical-stretch: ComputerPage.phase == 1 ? 1 : 0;
     }
 }
 
 /// The computer's audio as a patch to the console: where each application plays, what it
 /// listens to, and what stands in the way.
 export component ComputerView inherits Rectangle {
-    Page {
-        PageHeader {
-            title: @tr("Computer");
-            Button {
-                text: @tr("Presets");
-                enabled: ComputerPage.phase == 1 && ComputerPage.routing;
-                tip: ComputerPage.routing ? "" : @tr("Needs the console in dynamic multitrack mode, see the Checks tab");
-                clicked => {
-                    ComputerPage.presets-open = true;
-                }
+    property <length> title-size: Ui.compact ? Theme.text-section-compact : Theme.text-title-compact;
+    VerticalLayout {
+        padding-left: Ui.compact ? 20px : 28px;
+        padding-right: Ui.compact ? 20px : 32px;
+        padding-top: Ui.compact ? 14px : 22px;
+        padding-bottom: Ui.compact ? 12px : 24px;
+        spacing: Theme.s3;
+        if ComputerPage.phase != 4: HorizontalLayout {
+            spacing: Theme.s3;
+            height: Ui.compact ? 40px : 52px;
+            vertical-stretch: 0;
+            Text {
+                text: ComputerPage.tab == 0 ? @tr("Where does each application play?") : ComputerPage.tab == 1 ? @tr("What does each application hear?") : @tr("What stands in the way?");
+                color: Theme.legend;
+                font-size: root.title-size;
+                font-weight: Theme.heavy;
+                letter-spacing: Theme.tracking-title * root.title-size;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+                accessible-role: text;
             }
-        }
 
-        Tabs {
-            options: [@tr("Playback"), @tr("Microphones"), @tr("Checks")];
-            current: ComputerPage.tab;
-            selected(i) => {
-                ComputerPage.tab = i;
+            VerticalLayout {
+                alignment: end;
+                horizontal-stretch: 0;
+                Tabs {
+                    options: [@tr("Playback"), @tr("Microphones"), @tr("Checks")];
+                    current: ComputerPage.tab;
+                    selected(i) => {
+                        ComputerPage.tab = i;
+                    }
+                }
             }
         }
 
@@ -72,15 +134,26 @@ export component ComputerView inherits Rectangle {
                 }
             }
         }
-        if ComputerPage.tab == 0: PlaybackTab {
+        if ComputerPage.phase == 4: ElsewhereView {
             vertical-stretch: 1;
         }
-        if ComputerPage.tab == 1: ScrollArea {
-            limit: Theme.content-width;
-            space-below: Theme.s8;
-            CaptureTab { }
+        if ComputerPage.phase != 4 && ComputerPage.tab == 0: PlaybackTab {
+            vertical-stretch: 1;
         }
-        if ComputerPage.tab == 2: ScrollArea {
+        if ComputerPage.phase != 4 && ComputerPage.tab == 1: VerticalLayout {
+            vertical-stretch: 1;
+            spacing: Theme.s3;
+            HintLine {
+                text: @tr("Drag a cable to another source.");
+            }
+
+            ScrollArea {
+                space-below: Theme.s2;
+                space-right: Theme.s2;
+                CaptureTab { }
+            }
+        }
+        if ComputerPage.phase != 4 && ComputerPage.tab == 2: ScrollArea {
             limit: Theme.content-width;
             space-below: Theme.s8;
             ChecksTab { }
@@ -115,7 +188,7 @@ export component ComputerView inherits Rectangle {
         width: 100%;
         height: 100%;
         title: @tr("Write the file for {}?", ComputerPage.check-name);
-        message: @tr("OpenCaster writes {}. The source appears after PipeWire restarts, which interrupts all sound on this computer for a few seconds. OpenCaster will not restart it: you get the command to run when it suits you.", ComputerPage.check-path);
+        message: @tr("OpenStentor writes {}. The source appears after PipeWire restarts, which interrupts all sound on this computer for a few seconds. OpenStentor will not restart it: you get the command to run when it suits you.", ComputerPage.check-path);
         confirm-text: @tr("Write the file");
         accepted => {
             ComputerPage.confirm-install = false;
@@ -129,7 +202,7 @@ export component ComputerView inherits Rectangle {
         width: 100%;
         height: 100%;
         title: @tr("Add a second source anyway?");
-        message: @tr("A source that does the same already exists, so a second one means a second noise filter running for nothing. If you still want it, OpenCaster writes {}; it appears after PipeWire restarts, which interrupts all sound for a few seconds.", ComputerPage.check-path);
+        message: @tr("A source that does the same already exists, so a second one means a second noise filter running for nothing. If you still want it, OpenStentor writes {}; it appears after PipeWire restarts, which interrupts all sound for a few seconds.", ComputerPage.check-path);
         confirm-text: @tr("Write the file");
         accepted => {
             ComputerPage.confirm-anyway = false;
@@ -143,7 +216,7 @@ export component ComputerView inherits Rectangle {
         width: 100%;
         height: 100%;
         title: @tr("Remove {}?", ComputerPage.confirm-remove-name);
-        message: @tr("OpenCaster deletes the file it wrote for this source. The source disappears from your applications after PipeWire restarts, which interrupts all sound for a few seconds. Applications that use it fall back to the default microphone.");
+        message: @tr("OpenStentor deletes the file it wrote for this source. The source disappears from your applications after PipeWire restarts, which interrupts all sound for a few seconds. Applications that use it fall back to the default microphone.");
         confirm-text: @tr("Remove the source");
         danger: true;
         accepted => {

@@ -15,36 +15,39 @@ console itself. The same commands are available, when you turn them on, over **W
 ## Command line
 
 ```
-opencaster                              open the application (a second launch shows the first window)
-opencaster info | channels | pads | recordings
-opencaster channel 3 mute [on|off|toggle]      channel 3, or V1, V2, "Combo 1"...
-opencaster channel 3 unmute
-opencaster channel 2 listen [on|off|toggle]    physical channels only
-opencaster channel V2 level 80%                virtual faders only (7 to 9); 0.8 works too
-opencaster pad press BANK PAD
-opencaster bank select N | next | previous
-opencaster record start|pause|resume|stop|marker|status
-opencaster show list | save [--include-credentials] [--output DIR]   (also: save-show)
-opencaster param list | get NAME | set NAME VALUE
-opencaster watch [--topic T]... [--channel C]... [--meters [HZ]]
-opencaster midi devices | monitor | note CHANNEL NOTE [--velocity V] [--duration MS]
-opencaster raise
-opencaster raw get|set PATH NAME [VALUE] --unsafe     developers only
-opencaster raw watch                                   every property change (console to itself)
-opencaster realign                                     existing maintenance command
-opencaster completions bash|zsh|fish|elvish|powershell
-opencaster man                                         manual page on standard output
+openstentor                              open the application (a second launch shows the first window)
+openstentor info | channels | pads | recordings
+openstentor channel 3 mute [on|off|toggle]      channel 3, or V1, V2, "Combo 1"...
+openstentor channel 3 unmute
+openstentor channel 2 listen [on|off|toggle]    physical channels only
+openstentor channel V2 level 80%                virtual faders only (7 to 9); 0.8 works too
+openstentor pad press BANK PAD
+openstentor bank select N | next | previous
+openstentor record start|pause|resume|stop|marker|status
+openstentor show list | save [--include-credentials] [--output DIR]   (also: save-show)
+openstentor param list | get NAME | set NAME VALUE
+openstentor watch [--topic T]... [--channel C]... [--meters [HZ]]
+openstentor midi devices | monitor | note CHANNEL NOTE [--velocity V] [--duration MS]
+openstentor consoles                                    every console, with the names --console takes
+openstentor raise
+openstentor raw get|set PATH NAME [VALUE] --unsafe     developers only
+openstentor raw watch                                   every property change (console to itself)
+openstentor realign                                     tell which levels are not the one of the fader
+openstentor completions bash|zsh|fish|elvish|powershell
+openstentor man                                         manual page on standard output
 ```
 
-`--json` prints the result of any command as JSON, `--demo` uses the simulated console (`--demo duo` the simulated RØDECaster Duo, `--demo pro-ii` or `--demo` alone the Pro II) (and the
-application's demo socket, if a demo application runs). Exit codes: 0 success, 1 failure, 2 wrong
+`--console NAME|KEY` chooses a console when several are connected, see [Several
+consoles](#several-consoles). `--json` prints the result of any command as JSON, `--demo` uses the simulated console (`--demo duo` the simulated RØDECaster Duo, `--demo pro-ii` or `--demo` alone the Pro II) (and the
+application's demo socket, if a demo application runs). Repeat `--demo` to simulate several
+consoles at once: `--demo pro-ii --demo duo`. Exit codes: 0 success, 1 failure, 2 wrong
 usage. `--page PAGE` and `--screenshot FILE` still apply to the application without a command.
 
 Install completions and the manual page, for example:
 
 ```
-opencaster completions bash > ~/.local/share/bash-completion/completions/opencaster
-opencaster man > ~/.local/share/man/man1/opencaster.1
+openstentor completions bash > ~/.local/share/bash-completion/completions/openstentor
+openstentor man > ~/.local/share/man/man1/openstentor.1
 ```
 
 `set PATH NAME VALUE` is now `raw set PATH NAME VALUE --unsafe`, and the old `watch` output is
@@ -52,7 +55,7 @@ opencaster man > ~/.local/share/man/man1/opencaster.1
 
 ## Local socket
 
-`$XDG_RUNTIME_DIR/opencaster.sock` (`opencaster-demo.sock` for `--demo`, `opencaster-demo-duo.sock` for `--demo duo`; `OPENCASTER_SOCKET`
+`$XDG_RUNTIME_DIR/openstentor.sock` (`openstentor-demo.sock` for `--demo`, `openstentor-demo-duo.sock` for `--demo duo`, the names joined for several; `OPENSTENTOR_SOCKET`
 overrides the path). JSON-RPC 2.0, one JSON message per line, UTF-8. Lines are limited to 64 KiB.
 A client that reads too slowly (256 messages behind) or sends an oversized line is disconnected.
 Requests without `id` are notifications and get no answer.
@@ -73,6 +76,7 @@ supported.
 | Method | Params | Result |
 |---|---|---|
 | `api.version` | none | `{api_version, app, app_version}` |
+| `consoles.list` | none | `[{number, name, model, state, shown}]`, with `key` on the local socket |
 | `state.get` | none | connection, console, `channels[]`, current pad bank, recorder |
 | `channels.list` | none | `[{channel, label, name, virtual, muted, listening, level}]` |
 | `channel.mute` | `channel`, `muted` | `{ok}` |
@@ -104,6 +108,20 @@ and `marker` a running one; anything else is `wrong_state` (not a toggle that do
 of what you meant). The recorder commands press the record button the way the console does;
 their effect on a real console has not been checked yet.
 
+### Several consoles
+
+Every method that concerns a console takes `console`, besides its own parameters: the name shown by
+the application (case does not matter), the number of `consoles.list`, the first characters (4 at
+least) of the key, or a word of the name that no other console has (`duo`). `param.set` with `"console": "studio"` is for that one, whatever the window shows.
+
+Without `console`, a command goes to the console the main window shows. With two consoles connected,
+what cannot be taken back (`recorder.*` that write, `param.set`, `raw.set`, `realign`) is refused
+with `ambiguous_console` and the list of names. A name nobody has is `unknown_console`.
+
+Events carry `console`, the name of the console they come from. `events.subscribe` follows the console
+shown: after a switch, its whole state is sent. With `"console": "studio"` it follows that one, with
+`"console": "*"` all of them.
+
 ### Named parameters
 
 `param.get`/`param.set` give stable names to the useful values. `param.list` lists them:
@@ -128,7 +146,7 @@ notifications `{"jsonrpc":"2.0","method":"event","params":{"topic":...}}`:
 
 | Topic | Fields | When |
 |---|---|---|
-| `connection` | `state`, `detail` | link to the console changes: `searching`, `connecting`, `resyncing`, `connected`, `demo`, `choice_needed`, `no_access`, `busy`, `protection_needed`, `unsupported`, `failed` |
+| `connection` | `state`, `detail` | link to the console changes: `searching`, `connecting`, `resyncing`, `connected`, `demo`, `no_access`, `busy`, `protection_needed`, `unsupported`, `failed` |
 | `channel` | the whole channel as in `channels.list` | mute, listen, level (changes above 0.4 %) or name |
 | `pad` | `bank`, `pad`, `name`, `active` | a pad starts or stops, or is renamed |
 | `bank` | `bank` | the bank shown on the console changes |
@@ -146,19 +164,19 @@ The `error.data.code` string and the JSON-RPC number never change:
 -32602, `internal` -32603, `not_connected` -32000, `unknown_channel` -32001, `ambiguous_channel`
 -32002, `unknown_pad` -32003, `unknown_parameter` -32004, `read_only` -32005, `not_allowed`
 -32006, `wrong_state` -32007, `timeout` -32008, `too_large` -32009, `unsupported` -32010,
-`failed` -32011, `not_running` -32012.
+`failed` -32011, `not_running` -32012, `unknown_console` -32013, `ambiguous_console` -32014.
 
 ## Examples
 
 ### Shell
 
 ```bash
-sock="$XDG_RUNTIME_DIR/opencaster.sock"
+sock="$XDG_RUNTIME_DIR/openstentor.sock"
 echo '{"jsonrpc":"2.0","id":1,"method":"channels.list"}' | socat - UNIX-CONNECT:"$sock" | jq '.result[] | select(.muted)'
 
-opencaster channel 3 mute toggle
-opencaster --json record status | jq -r .state
-opencaster watch --topic recorder | while read -r line; do notify-send "OpenCaster" "$line"; done
+openstentor channel 3 mute toggle
+openstentor --json record status | jq -r .state
+openstentor watch --topic recorder | while read -r line; do notify-send "OpenStentor" "$line"; done
 ```
 
 ### Python (standard library only)
@@ -166,10 +184,10 @@ opencaster watch --topic recorder | while read -r line; do notify-send "OpenCast
 ```python
 import json, os, socket
 
-class OpenCaster:
+class OpenStentor:
     def __init__(self, path=None):
         self.sock = socket.socket(socket.AF_UNIX)
-        self.sock.connect(path or os.path.join(os.environ["XDG_RUNTIME_DIR"], "opencaster.sock"))
+        self.sock.connect(path or os.path.join(os.environ["XDG_RUNTIME_DIR"], "openstentor.sock"))
         self.file = self.sock.makefile("rw", encoding="utf-8", newline="\n")
         self.next_id = 0
 
@@ -184,7 +202,7 @@ class OpenCaster:
                     raise RuntimeError(message["error"]["data"]["code"] + ": " + message["error"]["message"])
                 return message["result"]
 
-oc = OpenCaster()
+oc = OpenStentor()
 oc.call("channel.mute", channel="V1", muted=True)
 oc.call("events.subscribe", topics=["pad", "recorder"])
 while True:                       # events arrive as notifications
@@ -197,7 +215,7 @@ while True:                       # events arrive as notifications
 A browser dock (View, Docks, Custom Browser Docks) loading this page from a local file served by
 `python3 -m http.server --bind 127.0.0.1` (the page's origin must be `localhost`, `127.0.0.1` or
 listed in the preferences). Turn the WebSocket on first and copy the token from
-`~/.config/opencaster/api-token`:
+`~/.config/openstentor/api-token`:
 
 ```html
 <button id="mute">Mute mic</button> <span id="state"></span>
@@ -221,9 +239,9 @@ import obspython as obs
 
 def on_event(event):
     if event == obs.OBS_FRONTEND_EVENT_RECORDING_STARTED:
-        subprocess.Popen(["opencaster", "record", "start"])
+        subprocess.Popen(["openstentor", "record", "start"])
     elif event == obs.OBS_FRONTEND_EVENT_RECORDING_STOPPED:
-        subprocess.Popen(["opencaster", "record", "stop"])
+        subprocess.Popen(["openstentor", "record", "stop"])
 
 def script_load(settings):
     obs.obs_frontend_add_event_callback(on_event)
@@ -231,8 +249,8 @@ def script_load(settings):
 
 ### Stream Deck
 
-- Simplest: the **System, Open** action with `opencaster channel 3 mute toggle`, or
-  `opencaster pad press 1 4`. Each press starts a short command that talks to the running
+- Simplest: the **System, Open** action with `openstentor channel 3 mute toggle`, or
+  `openstentor pad press 1 4`. Each press starts a short command that talks to the running
   application.
 - With feedback (a key that shows the mute state): Bitfocus Companion with a generic OSC or
   WebSocket connection, using the addresses and messages below.
@@ -245,7 +263,7 @@ Off by default. Turn it on in the preferences (`websocket_enabled`); it listens 
 - JSON-RPC over text frames, same methods and events as the socket; one message per frame, 64 KiB
   at most.
 - The **token is required**: `ws://127.0.0.1:9171/?token=...` or `Authorization: Bearer ...`. It is
-  created once, readable by you only, in `~/.config/opencaster/api-token`; delete the file and
+  created once, readable by you only, in `~/.config/openstentor/api-token`; delete the file and
   restart to change it.
 - A request with an `Origin` header (a web page) is refused unless the host is `localhost`,
   `127.0.0.1` or `[::1]`, or the origin is in `websocket_origins`.
@@ -257,35 +275,40 @@ Off by default (`osc_enabled`), UDP on `bridge_listen` and `osc_port` (default 9
 
 | Address | Arguments | Effect |
 |---|---|---|
-| `/opencaster/channel/<n>/mute` | 1 or 0 (`i`, `T`, `F`) | mute, unmute |
-| `/opencaster/channel/<n>/listen` | 1 or 0 | listen on or off |
-| `/opencaster/channel/<n>/level` | float 0 to 1 | virtual fader level |
-| `/opencaster/pad/<bank>/<pad>` | none, or non-zero | press a pad (a 0 release is ignored) |
-| `/opencaster/bank` | integer 1 to 8 | select the bank |
-| `/opencaster/bank/next`, `/opencaster/bank/previous` | none | step |
-| `/opencaster/recorder/start`, `pause`, `resume`, `stop`, `marker` | none | recorder |
-| `/opencaster/show/save` | none | save the show |
-| `/opencaster/sync` | none | send every value back to the sender |
+| `/openstentor/channel/<n>/mute` | 1 or 0 (`i`, `T`, `F`) | mute, unmute |
+| `/openstentor/channel/<n>/listen` | 1 or 0 | listen on or off |
+| `/openstentor/channel/<n>/level` | float 0 to 1 | virtual fader level |
+| `/openstentor/pad/<bank>/<pad>` | none, or non-zero | press a pad (a 0 release is ignored) |
+| `/openstentor/bank` | integer 1 to 8 | select the bank |
+| `/openstentor/bank/next`, `/openstentor/bank/previous` | none | step |
+| `/openstentor/recorder/start`, `pause`, `resume`, `stop`, `marker` | none | recorder |
+| `/openstentor/show/save` | none | save the show |
+| `/openstentor/sync` | none | send every value back to the sender |
+| `/openstentor/console/<name>/…` | as above | the same addresses for one console, such as `/openstentor/console/studio/channel/1/mute` |
+
+`<name>` is the name of the console in lower case with `-` between its words, its number, or the
+beginning of its key. The addresses without it are for the console shown, except the recorder, which
+needs it when several consoles are connected.
 
 Feedback goes to `osc_feedback` (`host:port`) or, when empty, to every sender of the last minute
-(at most 8): `/opencaster/channel/<n>/mute|listen` (`i`), `/level` (`f`),
-`/opencaster/pad/<bank>/<pad>/active` (`i`), `/opencaster/bank` (`i`),
-`/opencaster/recorder/state` (`s`) and `/elapsed` (`i`, ms), `/opencaster/connection` (`s`).
-A refused command is answered with `/opencaster/error` and a text. Bundles are accepted.
+(at most 8): `/openstentor/channel/<n>/mute|listen` (`i`), `/level` (`f`),
+`/openstentor/pad/<bank>/<pad>/active` (`i`), `/openstentor/bank` (`i`),
+`/openstentor/recorder/state` (`s`) and `/elapsed` (`i`, ms), `/openstentor/connection` (`s`).
+A refused command is answered with `/openstentor/error` and a text. Bundles are accepted.
 
 ## MIDI
 
-The console is a class-compliant USB MIDI device ("RODECaster Pro II MIDI 1"). OpenCaster uses
+The console is a class-compliant USB MIDI device ("RODECaster Pro II MIDI 1"). OpenStentor uses
 the ALSA raw MIDI device file `/dev/snd/midiC<card>D0` directly, found through
 `/proc/asound/cards`: no library, no ALSA headers at build time, no `unsafe`, nothing to install,
 and it finds the console again after it is unplugged. (A binding to the `midir` crate was
 considered: it needs the ALSA development headers and `pkg-config` to build.) The device file must
 be readable by you, which is the case for a desktop session; the port can be used by one program
-at a time, so `opencaster midi monitor` and the bindings exclude each other.
+at a time, so `openstentor midi monitor` and the bindings exclude each other.
 
-`opencaster midi monitor` prints what the console sends: set a pad's MIDI trigger in the console
+`openstentor midi monitor` prints what the console sends: set a pad's MIDI trigger in the console
 (or the Pads page) to send a note, press it, and read the channel and number. Then add bindings
-to `~/.config/opencaster/preferences.json`:
+to `~/.config/openstentor/preferences.json`:
 
 ```json
 {
@@ -306,8 +329,10 @@ A trigger is `note_on`, `note_off`, `control_change` or `program_change` with th
 optionally the `channel` (1 to 16) and the `value` (velocity or controller value). `api` runs any
 command of this document. `shell` starts `program` with `args` **without a shell** (so no
 quoting, no `&&`, no pipes: write a script and call it), with the message in
-`OPENCASTER_MIDI_KIND`, `_CHANNEL`, `_NUMBER` and `_VALUE`; at most 8 programs run at once.
-Key shortcuts are not available yet. `midi.note` sends notes to the console, which only does
+`OPENSTENTOR_MIDI_KIND`, `_CHANNEL`, `_NUMBER` and `_VALUE`; at most 8 programs run at once.
+With several consoles, a binding acts on the console its message came from; `console`, a name or a
+key next to `trigger`, sends it to another one. `shell` programs get the name in
+`OPENSTENTOR_CONSOLE`. Key shortcuts are not available yet. `midi.note` sends notes to the console, which only does
 something if the console is set to react to MIDI input.
 
 ## Preferences
@@ -321,13 +346,16 @@ something if the console is set to react to MIDI input.
 | `osc_enabled`, `osc_port`, `osc_feedback` | `false`, `9172`, `""` | OSC bridge |
 | `midi_enabled`, `midi_bindings` | `false`, `[]` | MIDI bindings |
 | `keep_in_background`, `start_hidden` | `false`, `false` | closing the window keeps the application running (icon in the notification area, Linux); open without a window |
-| `physical_level` | `false` | behaviour under test, see above |
+| `physical_level`, `restore`, `board_import`, `unused_files` | `false` | behaviour under test, see below |
 
 The Settings page of the application edits all of these, applies them at once (no restart),
 shows the token on request, copies it or replaces it, and has an editor for the MIDI bindings with
 a "Learn" button that reads the trigger from a pad press. `physical_level` (default `false`) switches
 on the behaviour under test that sets the level of physical channels; it was found to cut the
-sound on a real console, so leave it off unless you help to test it.
+sound on a real console, so leave it off unless you help to test it. `restore` lets a saved show be
+written back, `board_import` lets a board file replace pads and `unused_files` lets sounds be deleted
+from the console. The three have only been tried on a simulated console: save your show on the
+console itself before you switch one of them on.
 
 A bridge that cannot start (port taken, bad address) is reported on the terminal and the
 application keeps running.

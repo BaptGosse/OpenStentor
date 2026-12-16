@@ -1,8 +1,8 @@
-use opencaster_protocol::{Change, decode, encode};
+use openstentor_protocol::{Change, decode, encode};
 
 #[test]
 fn real_full_sync_decodes_and_re_encodes_identically() {
-    let Some(path) = std::env::var_os("OPENCASTER_REAL_STATE") else { return };
+    let Some(path) = std::env::var_os("OPENSTENTOR_REAL_STATE") else { return };
     let message = std::fs::read(path).expect("read state file");
     let change = decode(&message).expect("decode");
     let Change::FullSync(tree) = &change else { panic!("not a full sync") };

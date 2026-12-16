@@ -10,9 +10,10 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use opencaster_protocol::Node;
+use openstentor_protocol::Node;
 
-use crate::discovery::{Bus, Console, Wake, WatchGuard};
+use crate::discovery::{Bus, Console, Wake, WatchGuard, distinguish};
+use crate::place::Place;
 use crate::reconnect::Clock;
 use crate::safety::Protection;
 use crate::simulator::SimulatedConsole;
@@ -35,6 +36,8 @@ struct Slot {
     link: Arc<Link>,
     present: bool,
     deny_access: bool,
+    /// Its own, when it differs from the one of the bus.
+    protection: Option<Protection>,
     busy: bool,
     opens: usize,
 }
@@ -99,6 +102,7 @@ impl ScriptedBus {
                 link: new_link(console),
                 present: true,
                 deny_access: false,
+                protection: None,
                 busy: false,
                 opens: 0,
             });
@@ -137,6 +141,7 @@ impl Bus for ScriptedBus {
         let mut found: Vec<Console> =
             lock(&self.state).slots.iter().filter(|s| s.present).map(|s| s.console.clone()).collect();
         found.sort_by(|a, b| a.port.cmp(&b.port));
+        distinguish(&mut found);
         found
     }
 
@@ -168,8 +173,10 @@ impl Bus for ScriptedBus {
         WatchGuard::new(Unwatch { state: self.state.clone(), id })
     }
 
-    fn protection(&self, _: &Console) -> Protection {
-        lock(&self.state).protection
+    fn protection(&self, console: &Console) -> Protection {
+        let state = lock(&self.state);
+        let slot = state.slots.iter().find(|s| s.present && s.console.node == console.node);
+        slot.and_then(|s| s.protection).unwrap_or(state.protection)
     }
 
     fn holders(&self, _: &Console) -> Vec<String> {
@@ -196,6 +203,11 @@ pub struct Device {
 }
 
 impl Device {
+    /// Protection of this console only.
+    pub fn set_protection(&self, protection: Protection) {
+        self.bus.with_slot(self.id, |s| s.protection = Some(protection));
+    }
+
     fn link(&self) -> Option<Arc<Link>> {
         self.bus.with_slot(self.id, |s| s.link.clone())
     }
@@ -209,6 +221,18 @@ impl Device {
         if changed == Some(true) {
             self.bus.wake_all();
         }
+    }
+
+    /// Plugs the console back in on another port.
+    pub fn replug_at(&self, port: &str) {
+        let id = self.id;
+        self.bus.with_slot(id, |s| s.console = describe(s.console.product_id, &s.serial, port, id));
+        self.reappear(None);
+    }
+
+    /// Where the system says the console is plugged in; `None` for a system that does not say.
+    pub fn set_place(&self, place: Option<Place>) {
+        self.bus.with_slot(self.id, |s| s.console.place = place);
     }
 
     /// Plugs the console back in with its state reloaded, as after a restart.

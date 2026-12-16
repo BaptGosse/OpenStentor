@@ -1,0 +1,368 @@
+import { Hardware, Theme } from "../theme.slint";
+import { FocusRing, Touchable } from "touch.slint";
+import { Glyph, Icon } from "icons.slint";
+import { Disc, KnobCap, Sweep } from "hardware.slint";
+import { Control, Reading } from "numbers.slint";
+import { DialBars, RecordBars } from "dial_bars.slint";
+
+/// The gain knob of the Channels page, with the live level of the channel around it: sixty-one
+/// bars, one per decibel from -60 to 0, and the ten from -18 to -9 are longer, because that is
+/// where a voice should peak. Lit bars take the verdict of a `LevelGauge`: soft white under the
+/// zone, green inside, orange over it, red when the channel clipped. Seen from two metres, a
+/// green ring says the gain is right.
+///
+/// Drawing cost: the unlit bars and the bars of the zone are two constant paths, and the lit bars
+/// are one path whose commands are picked from a table built when the application is compiled
+/// (`DialBars.lit`, 62 strings). The index changes only when the level crosses a whole decibel,
+/// so a level that moves twenty times a second changes one string at most, and no bar has a
+/// binding of its own.
+///
+/// It is a `Control`: drag up or down, wheel, arrows, double click for `default-value`. Click the
+/// number to type it. `zoom` is 0.96 at 1280 by 800, 0.62 at 900 by 600, 0.45 in Advanced; the
+/// dial is 600 by 600 units of `zoom`, centred, and the scale is hidden under 0.5.
+export component GainDial inherits Control {
+    in property <float> zoom: 0.96;
+    /// Level over 60 dB, as `Strip.meter`, and its held peak.
+    in property <float> meter;
+    in property <float> meter-hold;
+    in property <bool> meter-clip;
+    /// False when no level arrives: no bar is lit, and the page says why.
+    in property <bool> meter-known: true;
+    in property <float> zone-from: 0.7;
+    in property <float> zone-to: 0.85;
+    in property <bool> show-scale: root.zoom >= 0.5;
+    in property <length> scale-size: 13px;
+    property <length> s: 1px * root.zoom;
+    property <int> count: !root.meter-known || root.meter <= 0 ? 0 : min(61, floor(root.meter * 60) + 1);
+    property <int> hold-index: max(0, min(60, round(root.meter-hold * 60)));
+    property <angle> hold-angle: 135deg + 4.5deg * root.hold-index;
+    property <color> verdict: root.meter-clip ? Theme.red : root.meter < root.zone-from ? Theme.legend-soft : root.meter <= root.zone-to ? Theme.green : Theme.orange;
+    property <float> shown-fraction: root.fraction;
+    property <angle> turn: 135deg + 270deg * root.shown-fraction;
+    width: 600 * root.s;
+    height: 600 * root.s;
+    minimum: 0;
+    maximum: 76;
+    step: 1;
+    unit: "dB";
+    vertical: true;
+    wheel: true;
+    travel: 380px * root.zoom;
+    label: @tr("Microphone gain");
+    animate shown-fraction {
+        duration: root.dragging ? 0ms : Theme.normal;
+        easing: ease-out;
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 600;
+        viewbox-height: 600;
+        stroke: Hardware.dial-unlit;
+        stroke-width: 8.6 * root.s;
+        stroke-line-cap: round;
+        commands: DialBars.unlit;
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 600;
+        viewbox-height: 600;
+        stroke: Hardware.dial-zone;
+        stroke-width: 8.6 * root.s;
+        stroke-line-cap: round;
+        commands: DialBars.zone;
+    }
+
+    if root.count > 0: Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 600;
+        viewbox-height: 600;
+        stroke: root.verdict;
+        stroke-width: 8.6 * root.s;
+        stroke-line-cap: round;
+        commands: DialBars.lit[root.count];
+    }
+
+    if root.meter-known && root.meter-hold > 0.01: Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 600;
+        viewbox-height: 600;
+        stroke: Hardware.print;
+        stroke-width: 8.6 * root.s;
+        stroke-line-cap: round;
+        MoveTo {
+            x: 300 + 200 * cos(root.hold-angle);
+            y: 300 + 200 * sin(root.hold-angle);
+        }
+
+        LineTo {
+            x: 300 + (root.hold-index >= 42 && root.hold-index <= 51 ? 262 : 232) * cos(root.hold-angle);
+            y: 300 + (root.hold-index >= 42 && root.hold-index <= 51 ? 262 : 232) * sin(root.hold-angle);
+        }
+    }
+
+    for db in [-60, -48, -36, -24, -12, 0]: Text {
+        visible: root.show-scale;
+        x: (300 + (db == -12 ? 284 : 256) * cos(135deg + 4.5deg * (db + 60))) * root.s - 30px;
+        y: (300 + (db == -12 ? 284 : 256) * sin(135deg + 4.5deg * (db + 60))) * root.s - 12px;
+        width: 60px;
+        height: 24px;
+        text: db;
+        color: Theme.legend-soft;
+        font-size: root.scale-size;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    Disc {
+        cx: 300 * root.s;
+        cy: 300 * root.s;
+        radius: 185 * root.s;
+        background: #101010;
+    }
+
+    Disc {
+        cx: 300 * root.s;
+        cy: 300 * root.s;
+        radius: 181 * root.s;
+        border-width: 20 * root.s;
+        border-color: root.tint.mix(#141414, 0.28);
+    }
+
+    if root.shown-fraction > 0.004: Sweep {
+        width: 100%;
+        height: 100%;
+        start: 0;
+        end: root.shown-fraction;
+        radius: 171;
+        centre: 300;
+        stroke: root.tint;
+        stroke-width: 20 * root.s;
+    }
+
+    Disc {
+        cx: 300 * root.s;
+        cy: 300 * root.s;
+        radius: 156 * root.s;
+        background: #070707;
+    }
+
+    KnobCap {
+        x: 148 * root.s;
+        y: 148 * root.s;
+        radius: 152 * root.s;
+        inner: 0.8;
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 600;
+        viewbox-height: 600;
+        stroke: Hardware.print;
+        stroke-width: 10 * root.s;
+        stroke-line-cap: round;
+        MoveTo {
+            x: 300 + 104 * cos(root.turn);
+            y: 300 + 104 * sin(root.turn);
+        }
+
+        LineTo {
+            x: 300 + 143 * cos(root.turn);
+            y: 300 + 143 * sin(root.turn);
+        }
+    }
+
+    Reading {
+        x: 150 * root.s;
+        y: 241 * root.s;
+        width: 300 * root.s;
+        height: 130 * root.s;
+        alignment: center;
+        font-size: 112 * root.s;
+        font-weight: Theme.heavy;
+        tracking: Theme.tracking-readout * self.font-size;
+        value: root.shown;
+        minimum: root.minimum;
+        maximum: root.maximum;
+        decimals: 0;
+        enabled: root.enabled && !root.read-only;
+        committed(v) => {
+            root.put(v);
+        }
+    }
+
+    Text {
+        x: 200 * root.s;
+        y: 361 * root.s;
+        width: 200 * root.s;
+        height: 30 * root.s;
+        text: "dB";
+        color: Theme.legend-soft;
+        font-size: 24 * root.s;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    if root.hovered || root.dragging: Disc {
+        cx: 300 * root.s;
+        cy: 300 * root.s;
+        radius: 189 * root.s;
+        border-width: max(1.5px, 3 * root.s);
+        border-color: Hardware.print.with-alpha(0.7);
+    }
+
+    if root.focused: Rectangle {
+        x: 115 * root.s;
+        y: 115 * root.s;
+        width: 370 * root.s;
+        height: 370 * root.s;
+        FocusRing {
+            radius: 185 * root.s;
+        }
+    }
+}
+
+export enum RecordMode { rest, recording, paused, copying, playing }
+
+/// The record key of the console seen from closer: the time is inside, sixty bars count the seconds of
+/// the current minute (`bars`, 0 to 60), and a press does what the icon says. The same ring shows a copy
+/// or a playback (white or green bars, `bars` is the progress over 60). The ring is `rest` red,
+/// `recording` bright red, `paused` orange, grey when copying or playing. A state is never told by colour
+/// alone: `glyph` is the icon of what a press does, `sub` can say the state in words.
+/// It is 600 by 600 units of `zoom` (0.93 on the Recordings page, 0.655 compact), centred on itself.
+/// Presses go through `clicked()`; a page that needs the long press of the real key puts a `TouchArea`
+/// over the disc, like `RecordKey` of the Console page.
+export component RecordDial inherits Rectangle {
+    in property <float> zoom: 0.93;
+    in property <RecordMode> mode: RecordMode.rest;
+    in property <int> bars;
+    in property <string> time;
+    in property <string> sub;
+    in property <Glyph> glyph;
+    in property <string> label;
+    in property <string> tip;
+    in property <bool> enabled: true;
+    out property <bool> pressed: key.pressed;
+    callback clicked();
+    property <length> s: 1px * root.zoom;
+    property <bool> plain: root.mode == RecordMode.copying || root.mode == RecordMode.playing;
+    property <color> body: root.mode == RecordMode.recording ? #ff3b30 : root.mode == RecordMode.paused ? Theme.orange : #c8291e;
+    property <color> lamp: root.mode == RecordMode.recording ? #ff3b30
+        : root.mode == RecordMode.paused ? Theme.orange
+        : root.mode == RecordMode.copying ? Hardware.print
+        : root.mode == RecordMode.playing ? Theme.green
+        : Hardware.dial-unlit;
+    property <int> lit: root.mode == RecordMode.rest ? 0 : max(0, min(60, root.bars));
+    width: 600 * root.s;
+    height: 600 * root.s;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 600;
+        viewbox-height: 600;
+        stroke: Hardware.dial-unlit;
+        stroke-width: 8.6 * root.s;
+        stroke-line-cap: round;
+        commands: RecordBars.unlit;
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 600;
+        viewbox-height: 600;
+        stroke: Hardware.dial-zone;
+        stroke-width: 8.6 * root.s;
+        stroke-line-cap: round;
+        commands: RecordBars.long;
+    }
+
+    if root.lit > 0: Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 600;
+        viewbox-height: 600;
+        stroke: root.lamp;
+        stroke-width: 8.6 * root.s;
+        stroke-line-cap: round;
+        commands: RecordBars.lit[root.lit];
+    }
+
+    Disc {
+        cx: 300 * root.s;
+        cy: 300 * root.s;
+        radius: 198 * root.s;
+        background: @linear-gradient(180deg, #050505 0%, #0d0d0d 60%, #3c3c3c 100%);
+    }
+
+    Disc {
+        cx: 300 * root.s;
+        cy: 300 * root.s;
+        radius: 191 * root.s;
+        background: root.plain ? @linear-gradient(120deg, #242424 0%, #3c3c3c 100%)
+            : @radial-gradient(circle, root.body.brighter(0.16) 0%, root.body.brighter(0.12) 58%, root.body 65%, root.body.darker(0.2) 71%);
+    }
+
+    Disc {
+        cx: 300 * root.s;
+        cy: 300 * root.s;
+        radius: 156 * root.s;
+        background: #070707;
+    }
+
+    Text {
+        x: 120 * root.s;
+        y: 235 * root.s;
+        width: 360 * root.s;
+        height: 130 * root.s;
+        text: root.time;
+        color: root.mode == RecordMode.rest ? #b4b4b4 : Hardware.print;
+        font-size: (root.time.character-count > 5 ? 86 : 110) * root.s;
+        font-weight: Theme.heavy;
+        letter-spacing: -0.035 * self.font-size;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    if root.sub != "": Text {
+        x: 120 * root.s;
+        y: 351 * root.s;
+        width: 360 * root.s;
+        height: 30 * root.s;
+        text: root.sub;
+        color: Theme.legend-soft;
+        font-size: max(13px, 20 * root.s);
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    if root.glyph.line != "" || root.glyph.solid != "": Icon {
+        x: 300 * root.s - self.width / 2;
+        y: 382 * root.s - self.height / 2;
+        glyph: root.glyph;
+        size: 44 * root.s;
+        weight: 2;
+        tint: Hardware.print;
+    }
+
+    key := Touchable {
+        x: 102 * root.s;
+        y: 102 * root.s;
+        width: 396 * root.s;
+        height: 396 * root.s;
+        border-radius: 198 * root.s;
+        ring-radius: 198 * root.s;
+        enabled: root.enabled;
+        label: root.label;
+        tip: root.tip;
+        clicked => {
+            root.clicked();
+        }
+    }
+}

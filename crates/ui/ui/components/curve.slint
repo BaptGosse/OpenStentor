@@ -1,5 +1,6 @@
-import { Theme } from "../theme.slint";
-import { FocusRing } from "buttons.slint";
+import { Hardware, Theme } from "../theme.slint";
+import { FocusRing } from "touch.slint";
+import { Plate } from "hardware.slint";
 
 export struct CurvePoint {
     /// Position from 0 to 1, from the bottom left corner.
@@ -18,7 +19,7 @@ export struct CurveMark {
     strong: bool,
 }
 
-/// A curve in a well: equaliser, compressor, gate. Paths use a 1000 by 1000 box with y going down.
+/// A curve on black glass: equaliser, compressor, gate. Paths use a 1000 by 1000 box with y going down.
 export component CurveView inherits Rectangle {
     in property <string> curve;
     /// Closed path filled under the curve.
@@ -36,6 +37,8 @@ export component CurveView inherits Rectangle {
     in property <float> marker-y;
     in property <bool> enabled: true;
     in property <string> label;
+    /// A plate above the selected handle, such as "6800 Hz, +5.0 dB".
+    in property <string> reading;
     callback point-moved(int, float, float);
     callback point-released(int);
     /// Wheel over a point, for its width: 1 or -1.
@@ -44,8 +47,8 @@ export component CurveView inherits Rectangle {
     min-height: 160px;
     min-width: 240px;
     horizontal-stretch: 1;
-    background: Theme.well;
-    border-radius: Theme.radius;
+    background: Theme.glass;
+    border-radius: Theme.radius-glass;
     clip: true;
     accessible-role: groupbox;
     accessible-label: root.label;
@@ -53,26 +56,26 @@ export component CurveView inherits Rectangle {
     for mark in root.columns: Rectangle {
         x: parent.width * mark.at;
         width: 1px;
-        background: mark.strong ? Theme.key : Theme.line.with-alpha(0.6);
+        background: mark.strong ? Theme.glass-zero : Theme.glass-line;
         Text {
             x: 5px;
             y: root.height - self.height - 4px;
             text: mark.text;
-            color: Theme.legend-faint;
-            font-size: 11px;
+            color: Hardware.screen-soft;
+            font-size: Theme.text-small;
         }
     }
 
     for mark in root.rows: Rectangle {
         y: parent.height * (1 - mark.at);
         height: 1px;
-        background: mark.strong ? Theme.edge : Theme.line.with-alpha(0.6);
+        background: mark.strong ? Theme.glass-zero : Theme.glass-line;
         Text {
             x: 5px;
             y: 2px;
             text: mark.text;
-            color: Theme.legend-faint;
-            font-size: 11px;
+            color: Hardware.screen-soft;
+            font-size: Theme.text-small;
         }
     }
 
@@ -82,7 +85,7 @@ export component CurveView inherits Rectangle {
         viewbox-width: 1000;
         viewbox-height: 1000;
         fit: fill;
-        fill: root.tint.with-alpha(root.enabled ? 0.18 : 0.06);
+        fill: root.tint.with-alpha(root.enabled ? 0.28 : 0.1);
         commands: root.area;
     }
     if root.reference != "": Path {
@@ -91,8 +94,8 @@ export component CurveView inherits Rectangle {
         viewbox-width: 1000;
         viewbox-height: 1000;
         fit: fill;
-        stroke: Theme.legend-faint;
-        stroke-width: 1px;
+        stroke: Hardware.screen-soft;
+        stroke-width: 1.5px;
         commands: root.reference;
     }
     if root.curve != "": Path {
@@ -102,7 +105,7 @@ export component CurveView inherits Rectangle {
         viewbox-height: 1000;
         fit: fill;
         stroke: root.enabled ? root.tint : Theme.legend-off;
-        stroke-width: 2px;
+        stroke-width: 4.5px;
         stroke-line-join: round;
         commands: root.curve;
     }
@@ -123,11 +126,10 @@ export component CurveView inherits Rectangle {
 
     for point[i] in root.points: handle := Rectangle {
         property <bool> usable: root.enabled && point.enabled;
-        property <color> fill: !self.usable ? Theme.key : point.colour.to-hsv().alpha < 0.01 ? root.tint : point.colour;
         x: root.width * point.x - self.width / 2;
         y: root.height * (1 - point.y) - self.height / 2;
-        width: 24px;
-        height: 24px;
+        width: 48px;
+        height: 48px;
         accessible-role: slider;
         accessible-label: point.label;
         accessible-value: point.value;
@@ -190,24 +192,39 @@ export component CurveView inherits Rectangle {
         }
 
         Rectangle {
-            width: root.selected == i ? 20px : 16px;
-            height: self.width;
-            border-radius: self.width / 2;
-            background: handle.fill;
-            border-width: root.selected == i ? 2px : 0px;
-            border-color: Theme.legend;
-            Text {
-                text: point.label;
-                color: Theme.ink-on(handle.fill);
-                font-size: 11px;
-                font-weight: Theme.bold;
-                horizontal-alignment: center;
-                vertical-alignment: center;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 32px;
+            height: 32px;
+            border-radius: 16px;
+            background: root.selected == i ? Hardware.print : Theme.glass;
+            border-width: 3.5px;
+            border-color: handle.usable ? Hardware.print : Theme.legend-off;
+            Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                width: 12px;
+                height: 12px;
+                border-radius: 6px;
+                background: root.selected == i ? Hardware.ink : handle.usable ? Hardware.print : Theme.legend-off;
             }
         }
 
-        if scope.has-focus: FocusRing {
-            radius: 12px;
+        if root.selected == i && root.reading != "": Plate {
+            large: true;
+            text: root.reading;
+            x: (parent.width - self.width) / 2;
+            y: -self.height + 2px;
+        }
+
+        if scope.has-focus: Rectangle {
+            x: 8px;
+            y: 8px;
+            width: 32px;
+            height: 32px;
+            FocusRing {
+                radius: 16px;
+            }
         }
     }
 }

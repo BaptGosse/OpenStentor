@@ -10,7 +10,7 @@
 //! headphones and speakers. A report that rests on one of those says so in
 //! [`Signal::certainty`].
 
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_protocol::{Change, Node, Value};
 
 use crate::codes::Certainty;
 use crate::controls::{self, Button, Strip};
@@ -566,7 +566,7 @@ impl<'a> Reading<'a> {
 
 #[cfg(test)]
 mod tests {
-    use opencaster_protocol::apply;
+    use openstentor_protocol::apply;
 
     use super::*;
     use crate::guard;

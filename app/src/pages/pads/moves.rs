@@ -2,9 +2,9 @@
 
 use std::path::{Path, PathBuf};
 
-use opencaster_device::pads::ops::{self, PadOperation};
-use opencaster_device::pads::{BANKS, Grid, PadType};
-use opencaster_protocol::Node;
+use openstentor_device::pads::ops::{self, PadOperation};
+use openstentor_device::pads::{BANKS, Grid, PadType};
+use openstentor_protocol::Node;
 
 /// What was dragged.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -205,7 +205,7 @@ pub fn file_name(path: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use opencaster_device::SimulatedConsole;
+    use openstentor_device::SimulatedConsole;
 
     fn tree() -> Node {
         SimulatedConsole::realistic().tree.expect("tree")
@@ -245,7 +245,7 @@ mod tests {
     #[test]
     fn sounds_only_go_on_sound_pads_and_empty_ones() {
         let t = tree();
-        let effect = opencaster_device::pads::pads(&t)
+        let effect = openstentor_device::pads::pads(&t)
             .into_iter()
             .find(|p| p.kind == PadType::Effect)
             .expect("an effects pad")

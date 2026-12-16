@@ -11,9 +11,12 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use inotify::{Inotify, WatchDescriptor, WatchMask, Watches};
-use opencaster_protocol::usb::{self, REPORT_SIZE};
+use openstentor_protocol::usb::{self, REPORT_SIZE};
 
-use crate::discovery::{Bus, Candidate, Console, Interface, VENDOR_ID, Wake, WatchGuard, poll_watch};
+use crate::discovery::{
+    Bus, Candidate, Console, Interface, VENDOR_ID, Wake, WatchGuard, distinguish, poll_watch,
+};
+use crate::place::Place;
 use crate::safety::{self, Protection};
 use crate::transport::{OpenError, Transport};
 
@@ -75,10 +78,12 @@ pub fn scan_in(sys: &Path, dev: &Path) -> Vec<Console> {
                 node: &node,
                 interface: descriptor.as_deref().map_or(Interface::Unreadable, Interface::Descriptor),
             })
+            .map(|c| c.with_place(Place::in_sysfs(sys, entry.path().join("device"))))
         })
         .collect();
     found.sort_by(|a, b| (&a.port, &a.node).cmp(&(&b.port, &b.node)));
     found.dedup_by(|b, a| a.port == b.port);
+    distinguish(&mut found);
     found
 }
 
@@ -289,6 +294,19 @@ mod tests {
         let found = scan_in(dir.path(), Path::new("/dev"));
         assert_eq!(found.iter().map(|c| c.port.as_str()).collect::<Vec<_>>(), ["8-1", "8-2"]);
         assert_ne!(found[0].key(), found[1].key());
+        let places: Vec<&str> = found.iter().filter_map(|c| c.place.as_ref()).map(Place::device).collect();
+        assert_eq!(places, ["8-1", "8-2"], "each console knows where it is plugged in");
+    }
+
+    #[test]
+    fn consoles_that_give_the_same_serial_number_are_told_apart() {
+        let dir = tempfile::tempdir().expect("dir");
+        rode(dir.path(), "hidraw5", "8-2", "00000094", Some("SAME"));
+        let alone = scan_in(dir.path(), Path::new("/dev"));
+        rode(dir.path(), "hidraw4", "8-1", "00000094", Some("SAME"));
+        let found = scan_in(dir.path(), Path::new("/dev"));
+        assert_ne!(found[0].key(), found[1].key());
+        assert!(found.iter().all(|c| c.key() != alone[0].key()));
     }
 
     #[test]

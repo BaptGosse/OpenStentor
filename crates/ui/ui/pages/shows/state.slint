@@ -1,4 +1,4 @@
-import { ShowPictureStrip, ShowPicturePad } from "picture.slint";
+import { ShowPictureStrip, ShowPicturePad, StripMark, PadMark } from "picture.slint";
 
 export enum ShowKind {
     /// Saved by the user.
@@ -92,6 +92,24 @@ export struct RestoreCategory {
     chosen: bool,
 }
 
+/// Something a danger touches: the channel it is about, when it is one, and the change in words.
+export struct RestoreTouch {
+    /// The number of the channel, such as `1` or `V2`; empty when the change is not about one.
+    label: string,
+    colour: color,
+    has-colour: bool,
+    text: string,
+}
+
+/// A fader that a hand must move: its channel, where it stands now and where the show has it.
+export struct RestoreHand {
+    label: string,
+    colour: color,
+    has-colour: bool,
+    now: string,
+    target: string,
+}
+
 /// A kind of change that can hurt; nothing of it is written until `allowed`.
 export struct RestoreRisk {
     /// Position in the list of dangers of the application.
@@ -99,6 +117,7 @@ export struct RestoreRisk {
     title: string,
     reason: string,
     lines: [string],
+    touches: [RestoreTouch],
     allowed: bool,
 }
 
@@ -144,6 +163,10 @@ export global ShowRestore {
     /// Passwords left out of the show when it was saved.
     in property <int> redacted;
     in property <[string]> faders;
+    in property <[RestoreHand]> hands;
+    /// What the plan touches, per channel and per pad of the picture of the show.
+    in property <[StripMark]> strip-marks;
+    in property <[PadMark]> pad-marks;
     in property <[RestoreSkipped]> not-restorable;
     /// Settings whose effect is not known, by their raw name.
     in property <[string]> unknown;

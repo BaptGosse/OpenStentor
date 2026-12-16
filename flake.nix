@@ -1,5 +1,5 @@
 {
-  description = "OpenCaster: unofficial desktop companion for RØDECaster Pro II consoles";
+  description = "OpenStentor: unofficial desktop companion for RØDECaster Pro II consoles";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
@@ -13,6 +13,7 @@
       usbModes = {
         pro-ii = [ "0094" "0037" "0092" "0078" ];
         duo = [ "0095" "0050" "0093" "0079" ];
+        both = [ "0094" "0095" "0037" "0050" ];
       };
       version = (builtins.fromTOML (builtins.readFile ./Cargo.toml)).workspace.package.version;
       libsFor = pkgs: with pkgs; [
@@ -30,22 +31,22 @@
     in
     {
       packages = forAll (pkgs: rec {
-        opencaster = pkgs.rustPlatform.buildRustPackage {
-          pname = "opencaster";
+        openstentor = pkgs.rustPlatform.buildRustPackage {
+          pname = "openstentor";
           inherit version;
           src = pkgs.lib.cleanSource ./.;
           cargoLock.lockFile = ./Cargo.lock;
-          cargoBuildFlags = [ "-p" "opencaster" "-p" "opencaster-device" ];
+          cargoBuildFlags = [ "-p" "openstentor" "-p" "openstentor-device" ];
           doCheck = false;
 
-          nativeBuildInputs = [ pkgs.pkg-config pkgs.makeWrapper ];
+          nativeBuildInputs = [ pkgs.pkg-config pkgs.makeWrapper pkgs.python3 ];
           buildInputs = libsFor pkgs;
 
           installPhase = ''
             runHook preInstall
-            patchShebangs packaging/linux/stage.sh packaging/linux/opencaster-protect packaging/linux/opencaster-guard-reload
-            packaging/linux/stage.sh target/${pkgs.stdenv.hostPlatform.rust.rustcTarget}/release/opencaster / $out
-            wrapProgram $out/bin/opencaster \
+            patchShebangs packaging/third-party-notices.py packaging/linux/stage.sh packaging/linux/openstentor-protect packaging/linux/openstentor-guard-reload
+            packaging/linux/stage.sh target/${pkgs.stdenv.hostPlatform.rust.rustcTarget}/release/openstentor / $out
+            wrapProgram $out/bin/openstentor \
               --prefix PATH : ${pkgs.lib.makeBinPath (toolsFor pkgs)} \
               --prefix LD_LIBRARY_PATH : ${pkgs.lib.makeLibraryPath (libsFor pkgs)}
             runHook postInstall
@@ -53,13 +54,13 @@
 
           meta = {
             description = "Unofficial desktop companion for RØDECaster Pro II consoles";
-            homepage = "https://github.com/BaptGosse/OpenCaster";
+            homepage = "https://github.com/BaptGosse/OpenStentor";
             license = pkgs.lib.licenses.mpl20;
-            mainProgram = "opencaster";
+            mainProgram = "openstentor";
             platforms = systems;
           };
         };
-        default = opencaster;
+        default = openstentor;
       });
 
       devShells = forAll (pkgs: {
@@ -72,15 +73,15 @@
       });
 
       nixosModules.default = { config, lib, pkgs, ... }:
-        let cfg = config.programs.opencaster;
+        let cfg = config.programs.openstentor;
         in {
-          options.programs.opencaster = {
-            enable = lib.mkEnableOption "OpenCaster, the companion for RØDECaster Pro II consoles";
+          options.programs.openstentor = {
+            enable = lib.mkEnableOption "OpenStentor, the companion for RØDECaster Pro II consoles";
             package = lib.mkOption {
               type = lib.types.package;
-              default = self.packages.${pkgs.stdenv.hostPlatform.system}.opencaster;
-              defaultText = lib.literalExpression "opencaster.packages.\${system}.opencaster";
-              description = "The OpenCaster package to install.";
+              default = self.packages.${pkgs.stdenv.hostPlatform.system}.openstentor;
+              defaultText = lib.literalExpression "openstentor.packages.\${system}.openstentor";
+              description = "The OpenStentor package to install.";
             };
             freezeProtection = lib.mkOption {
               type = lib.types.bool;
@@ -101,7 +102,10 @@
             console = lib.mkOption {
               type = lib.types.enum (builtins.attrNames usbModes);
               default = "pro-ii";
-              description = "The console whose USB modes the kernel parameter covers.";
+              description = ''
+                The console whose USB modes the kernel parameter covers. With "both", a Pro II and a Duo
+                share the four places: two USB modes each. The guard has no such limit.
+              '';
             };
             otherQuirks = lib.mkOption {
               type = lib.types.listOf lib.types.str;
@@ -120,7 +124,7 @@
             # A guard that runs is left alone when the system is switched: a console with an open
             # session and no reader freezes.
             systemd.packages = lib.optional cfg.freezeProtection cfg.package;
-            systemd.services."opencaster-guard@" = lib.mkIf cfg.freezeProtection {
+            systemd.services."openstentor-guard@" = lib.mkIf cfg.freezeProtection {
               overrideStrategy = "asDropin";
               restartIfChanged = false;
             };
@@ -129,15 +133,27 @@
                 map (id: "0x19f7:0x${id}:0x00000400")
                   (lib.take (places - builtins.length cfg.otherQuirks) usbModes.${cfg.console})
                 ++ cfg.otherQuirks));
+            # A longer list is a danger with or without the guard and the parameter of this module.
+            warnings =
+              let
+                entries = lib.concatMap (p: lib.splitString "," (lib.removePrefix "usbhid.quirks=" p))
+                  (lib.filter (lib.hasPrefix "usbhid.quirks=") config.boot.kernelParams);
+              in
+              lib.optional (builtins.length entries > places) ''
+                boot.kernelParams holds ${toString (builtins.length entries)} usbhid.quirks entries and the kernel takes ${toString places} in all.
+                It ignores the rest, and the usbhid module may not start at all: USB keyboards and mice then stop
+                working. Leave ${toString places} at most, in one usbhid.quirks, before the next restart:
+                ${lib.concatStringsSep "," entries}
+              '';
             assertions = [
               {
                 assertion = !cfg.kernelParameter || builtins.length cfg.otherQuirks < places;
-                message = "programs.opencaster.otherQuirks: the kernel takes ${toString places} usbhid.quirks entries in all, so at most ${toString (places - 1)} for other devices.";
+                message = "programs.openstentor.otherQuirks: the kernel takes ${toString places} usbhid.quirks entries in all, so at most ${toString (places - 1)} for other devices.";
               }
               {
                 assertion = !cfg.kernelParameter
                   || lib.count (lib.hasPrefix "usbhid.quirks=") config.boot.kernelParams == 1;
-                message = "Several usbhid.quirks are set and the kernel writes one over the other: move your entries to programs.opencaster.otherQuirks.";
+                message = "Several usbhid.quirks are set and the kernel writes one over the other: move your entries to programs.openstentor.otherQuirks.";
               }
             ];
           };

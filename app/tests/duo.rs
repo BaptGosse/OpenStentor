@@ -4,15 +4,15 @@ use std::fs::{self, File};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-use opencaster_app::board::{self, ImportOptions, Scope, SlotAction};
-use opencaster_app::meters::{self, CaptureKind, Source};
-use opencaster_app::view;
-use opencaster_app::worker::{self, MeterFrame};
-use opencaster_device::SimulatedConsole;
-use opencaster_device::audio_cache;
-use opencaster_device::pads;
-use opencaster_device::transfer;
-use opencaster_protocol::Node;
+use openstentor_app::board::{self, ImportOptions, Scope, SlotAction};
+use openstentor_app::meters::{self, CaptureKind, Source};
+use openstentor_app::view;
+use openstentor_app::worker::{self, MeterFrame};
+use openstentor_device::SimulatedConsole;
+use openstentor_device::audio_cache;
+use openstentor_device::pads;
+use openstentor_device::transfer;
+use openstentor_protocol::Node;
 
 fn duo() -> Node {
     SimulatedConsole::duo().tree.expect("tree")
@@ -63,7 +63,7 @@ fn manifest_text(path: &Path) -> String {
 #[test]
 fn a_board_made_on_a_duo_says_so_and_holds_six_pads() {
     let dir = tempfile::tempdir().expect("temp dir");
-    let path = bank_board(&duo(), dir.path(), "duo.ocboard");
+    let path = bank_board(&duo(), dir.path(), "duo.osboard");
     let text = manifest_text(&path);
     assert!(text.contains("\"pads_per_bank\": 6"), "{text}");
     assert!(text.contains("\"version\": 2"), "an older version must not read it as a Pro II board");
@@ -74,7 +74,7 @@ fn a_board_made_on_a_duo_says_so_and_holds_six_pads() {
 #[test]
 fn a_board_made_on_a_pro_ii_is_still_written_as_the_first_format() {
     let dir = tempfile::tempdir().expect("temp dir");
-    let path = bank_board(&pro_ii(), dir.path(), "pro.ocboard");
+    let path = bank_board(&pro_ii(), dir.path(), "pro.osboard");
     let text = manifest_text(&path);
     assert!(text.contains("\"pads_per_bank\": 8") && text.contains("\"version\": 1"), "{text}");
 }
@@ -82,7 +82,7 @@ fn a_board_made_on_a_pro_ii_is_still_written_as_the_first_format() {
 #[test]
 fn a_pro_ii_board_on_a_duo_names_the_pads_that_do_not_fit() {
     let dir = tempfile::tempdir().expect("temp dir");
-    let board = board::read(&bank_board(&pro_ii(), dir.path(), "pro.ocboard")).expect("read");
+    let board = board::read(&bank_board(&pro_ii(), dir.path(), "pro.osboard")).expect("read");
     let duo = duo();
     let preview = board.preview(&duo, &ImportOptions::default()).expect("preview");
     assert_eq!((preview.board_pads_per_bank, preview.console_pads_per_bank), (8, 6));
@@ -108,7 +108,7 @@ fn a_pro_ii_board_on_a_duo_names_the_pads_that_do_not_fit() {
 #[test]
 fn a_duo_board_on_a_pro_ii_fits_and_leaves_the_last_two_slots_alone() {
     let dir = tempfile::tempdir().expect("temp dir");
-    let board = board::read(&bank_board(&duo(), dir.path(), "duo.ocboard")).expect("read");
+    let board = board::read(&bank_board(&duo(), dir.path(), "duo.osboard")).expect("read");
     let pro = pro_ii();
     let preview = board.preview(&pro, &ImportOptions::default()).expect("preview");
     assert_eq!((preview.board_pads_per_bank, preview.console_pads_per_bank), (6, 8));
@@ -128,7 +128,7 @@ fn a_duo_board_on_a_pro_ii_fits_and_leaves_the_last_two_slots_alone() {
 #[test]
 fn importing_a_board_that_partly_fits_sends_only_the_sounds_that_fit() {
     let dir = tempfile::tempdir().expect("temp dir");
-    let board = board::read(&bank_board(&pro_ii(), dir.path(), "pro.ocboard")).expect("read");
+    let board = board::read(&bank_board(&pro_ii(), dir.path(), "pro.osboard")).expect("read");
     let plan = board.import(&duo(), &ImportOptions::default(), &dir.path().join("import")).expect("import");
     assert_eq!(plan.items.len(), 6);
     assert_eq!(plan.preview.not_fitting.len(), 2);
@@ -139,15 +139,15 @@ fn importing_a_board_that_partly_fits_sends_only_the_sounds_that_fit() {
 #[test]
 fn a_board_with_an_impossible_pad_count_is_refused() {
     let dir = tempfile::tempdir().expect("temp dir");
-    let path = bank_board(&duo(), dir.path(), "duo.ocboard");
+    let path = bank_board(&duo(), dir.path(), "duo.osboard");
     let text = manifest_text(&path);
     let broken = text.replace("\"pads_per_bank\": 6", "\"pads_per_bank\": 12");
-    let mut zip = zip::ZipWriter::new(File::create(dir.path().join("broken.ocboard")).expect("create"));
+    let mut zip = zip::ZipWriter::new(File::create(dir.path().join("broken.osboard")).expect("create"));
     let options = zip::write::SimpleFileOptions::default();
     zip.start_file("manifest.json", options).expect("start");
     std::io::Write::write_all(&mut zip, broken.as_bytes()).expect("write");
     zip.finish().expect("finish");
-    assert!(board::read(&dir.path().join("broken.ocboard")).is_err());
+    assert!(board::read(&dir.path().join("broken.osboard")).is_err());
 }
 
 #[test]
@@ -168,7 +168,7 @@ fn the_strips_of_a_duo_are_four_physical_and_five_virtual() {
 
 #[test]
 fn the_meters_of_a_duo_land_on_its_own_strips() {
-    use opencaster_app::meters::Level;
+    use openstentor_app::meters::Level;
     let loud = Level { peak_db: -6.0, rms_db: -12.0, hold_db: -6.0, clip: false };
     let mut levels = vec![Level::SILENT; 20];
     levels[8] = loud;

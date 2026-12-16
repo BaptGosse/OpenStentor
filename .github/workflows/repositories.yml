@@ -1,0 +1,306 @@
+name: Repositories
+
+# Builds the rpm, deb and Arch repositories of a published release, signed with the key of the
+# project, and hands them to the Pages deployment of the site.
+#
+# The packages are the files of the release that Builds prepared and the maintainer reviewed and
+# published: their checksums and provenance are checked first. The scripts and settings are the
+# ones of the default branch, so that a fix or a new address needs no new tag; only the pacman hook
+# of the freeze guard comes from the tag of the release. The previous tree of the repositories
+# lives in a release asset (tag repository-tree, file repositories.tar): this workflow rebuilds it,
+# replaces the asset, then starts pages.yml, which puts the tree in the site it deploys. Every later
+# deployment of the site alone carries the repositories along, because it reads the same asset.
+# Nothing becomes public before the repository variable PUBLISH_SITE is "true": pages.yml decides.
+#
+# Secrets: REPOSITORY_SIGNING_KEY (required), REPOSITORY_SIGNING_PASSPHRASE (when the key has one),
+# AUR_SSH_PRIVATE_KEY (optional: without it the AUR package is only prepared). See docs/repositories.md.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag of the published release to build the repositories from (for example v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repositories
+  cancel-in-progress: false
+
+env:
+  TREE_RELEASE: repository-tree
+
+jobs:
+  fetch:
+    name: Packages and previous tree
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      attestations: read
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - id: tag
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          case "$TAG" in
+            v[0-9]*) ;;
+            *) echo "not a version tag: $TAG" >&2; exit 1 ;;
+          esac
+          case "$TAG" in
+            *[!0-9A-Za-z.+~-]*) echo "invalid tag: $TAG" >&2; exit 1 ;;
+          esac
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Settings
+        run: packaging/repository/check-settings.sh --for-release
+      - name: Download and verify the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          mkdir -p packages
+          gh release download "$TAG" --dir packages \
+            --pattern '*.rpm' --pattern '*.deb' --pattern '*-linux-*.tar.gz' --pattern SHA256SUMS
+          cd packages
+          sha256sum -c SHA256SUMS --ignore-missing
+          for file in *.rpm *.deb *-linux-*.tar.gz; do
+            gh attestation verify "$file" --repo "$GH_REPO"
+          done
+      - name: Previous tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p previous
+          touch previous/EMPTY
+          if answer=$(gh api "repos/$GH_REPO/releases/tags/$TREE_RELEASE" 2>&1); then
+            gh release download "$TREE_RELEASE" --pattern repositories.tar --dir "$RUNNER_TEMP"
+            tar -xf "$RUNNER_TEMP/repositories.tar" -C previous --no-same-owner
+          else
+            case "$answer" in
+              *"HTTP 404"*) echo "No previous tree: this is the first publication." ;;
+              *) echo "$answer" >&2; exit 1 ;;
+            esac
+          fi
+          ls previous
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: input-packages
+          path: packages
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: input-previous
+          path: previous
+          if-no-files-found: error
+
+  rpm:
+    name: rpm repositories
+    needs: fetch
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    container: registry.fedoraproject.org/fedora:44
+    steps:
+      - name: Install tools
+        run: dnf install -y git createrepo_c rpm-build rpm-sign gnupg2 findutils
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: input-packages
+          path: packages
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: input-previous
+          path: previous
+      - name: Build and sign
+        env:
+          REPOSITORY_SIGNING_KEY: ${{ secrets.REPOSITORY_SIGNING_KEY }}
+          REPOSITORY_SIGNING_PASSPHRASE: ${{ secrets.REPOSITORY_SIGNING_PASSPHRASE }}
+          RESIGN_OLD: ${{ vars.RESIGN_OLD }}
+        run: packaging/repository/build.sh rpm --packages packages --previous previous --out out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: output-rpm
+          path: out/rpm
+          if-no-files-found: error
+
+  deb:
+    name: deb repositories
+    needs: fetch
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    container: docker.io/library/debian:stable-slim
+    steps:
+      - name: Install tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends apt-utils gnupg gpgv xz-utils ca-certificates git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: input-packages
+          path: packages
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: input-previous
+          path: previous
+      - name: Build and sign
+        env:
+          REPOSITORY_SIGNING_KEY: ${{ secrets.REPOSITORY_SIGNING_KEY }}
+          REPOSITORY_SIGNING_PASSPHRASE: ${{ secrets.REPOSITORY_SIGNING_PASSPHRASE }}
+        run: packaging/repository/build.sh deb --packages packages --previous previous --out out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: output-deb
+          path: out/deb
+          if-no-files-found: error
+
+  arch:
+    name: Arch repositories and AUR files
+    needs: fetch
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    container: docker.io/library/archlinux:base-devel
+    steps:
+      - name: Install tools
+        run: pacman -Syu --noconfirm --needed git zstd gnupg util-linux
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.fetch.outputs.tag }}
+          path: tagged
+          sparse-checkout: packaging/linux/arch
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: input-packages
+          path: packages
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: input-previous
+          path: previous
+      - name: Build and sign
+        env:
+          REPOSITORY_SIGNING_KEY: ${{ secrets.REPOSITORY_SIGNING_KEY }}
+          REPOSITORY_SIGNING_PASSPHRASE: ${{ secrets.REPOSITORY_SIGNING_PASSPHRASE }}
+          ARCH_GUARD_HOOK: tagged/packaging/linux/arch/90-openstentor-guard.hook
+          RESIGN_OLD: ${{ vars.RESIGN_OLD }}
+        run: packaging/repository/build.sh arch --packages packages --previous previous --out out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: output-arch
+          path: out/arch
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: output-aur
+          path: out/aur
+          include-hidden-files: true
+          if-no-files-found: error
+
+  assemble:
+    name: Check the whole tree
+    needs: [fetch, rpm, deb, arch]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    container: registry.fedoraproject.org/fedora:44
+    steps:
+      - name: Install tools
+        run: dnf install -y git rpm gnupg2 findutils
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: output-rpm
+          path: tree/rpm
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: output-deb
+          path: tree/deb
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: output-arch
+          path: tree/arch
+      - name: Check processors, signatures and size
+        run: packaging/repository/build.sh check --out tree
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: output-tree
+          path: tree
+          if-no-files-found: error
+
+  publish:
+    name: Hand the tree to the site
+    needs: [fetch, assemble]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: output-tree
+          path: tree
+      - name: Replace the tree asset and start the deployment of the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          TAG: ${{ needs.fetch.outputs.tag }}
+        run: |
+          tar -C tree -cf repositories.tar rpm deb arch
+          ls -l repositories.tar
+          if ! gh release view "$TREE_RELEASE" > /dev/null 2>&1; then
+            gh release create "$TREE_RELEASE" --prerelease --target "$SHA" \
+              --title "Repository tree (read by the site, not to install from)" \
+              --notes "The tree of the rpm, deb and Arch repositories of the last release, replaced by the Repositories workflow. The site deployment unpacks it."
+          fi
+          gh release upload "$TREE_RELEASE" repositories.tar --clobber
+          gh workflow run pages.yml --ref "${{ github.event.repository.default_branch }}"
+          {
+            echo "Repositories of $TAG rebuilt and stored in the release $TREE_RELEASE."
+            echo "The site deployment was started: it publishes them if the variable PUBLISH_SITE is true."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  aur:
+    name: AUR package
+    needs: [fetch, arch, assemble]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: output-aur
+          path: aur
+      - name: Push to the AUR when the account key exists
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+        run: packaging/repository/aur-publish.sh aur

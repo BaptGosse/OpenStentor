@@ -2,20 +2,29 @@
 
 use std::collections::VecDeque;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use std::thread::{self, JoinHandle};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
-use opencaster_device::discovery::ConsoleKey;
-use opencaster_device::pads::ops::PadOperation;
-use opencaster_device::restore::execute::{Controls, Pace};
-use opencaster_device::transfer::{self, Speed, Storage, VolumeKind};
-use opencaster_device::{SessionError, SimulatedConsole, SimulatedVolume, Transport, controls};
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_device::discovery::{Bus, Console, Wake, WatchGuard};
+use openstentor_device::pads::ops::PadOperation;
+use openstentor_device::place::{Census, Owner, Thing};
+use openstentor_device::restore::execute::{Controls, Pace};
+use openstentor_device::safety::Protection;
+use openstentor_device::transfer::{Speed, Storage, VolumeKind};
+use openstentor_device::transport::OpenError;
+use openstentor_device::{
+    Capabilities, SessionError, SimulatedConsole, SimulatedDisks, SimulatedVolume, Transport, controls,
+};
+use openstentor_protocol::{Change, Node, Value};
 
 use crate::backend::Backend;
 use crate::board::{BoardUpdate, ImportOptions, Scope};
 use crate::connection::{self, ConnectionInfo, Loss, Platform, StorageLent, TransferMarker};
+use crate::consoles::{Bases, Home, Registry};
+use crate::fleet::{Seat, SessionId};
+use crate::kept;
 use crate::meters::{FLOOR_DB, Level, Source as MeterSource, Track};
 use crate::shows::{Comparison, RestoreEvent, RestoreJob, ShowsEvent};
 pub use crate::transfers::{
@@ -42,8 +51,13 @@ pub enum Link {
     NoAccess,
     /// Another program holds the console.
     Busy,
-    /// Several consoles are connected and none was chosen yet.
-    ChoiceNeeded,
+}
+
+impl Link {
+    /// Whether a console, real or simulated, answers.
+    pub fn is_live(self) -> bool {
+        matches!(self, Link::Connected | Link::Demo)
+    }
 }
 
 /// Audio levels: one per strip (physical then virtual) and the main mix.
@@ -73,7 +87,7 @@ pub enum Update {
         link: Link,
         detail: String,
     },
-    /// Structured state of the connection: reason, remedy, consoles to choose from.
+    /// Structured state of the connection: reason, remedy, console.
     Connection(ConnectionInfo),
     /// The plain text diagnostics report asked with [`Command::Diagnose`].
     Diagnostics(String),
@@ -91,6 +105,8 @@ pub enum Update {
     StorageLent(Option<StorageLent>),
     Batch(BatchUpdate),
     Board(BoardUpdate),
+    /// An edit was not sent to the console, for this reason.
+    Refused(String),
 }
 
 /// Why a saved show is compared with the console.
@@ -106,7 +122,7 @@ pub enum Purpose {
 #[derive(Clone, Debug, Default)]
 pub struct SaveShow {
     pub include_sensitive: bool,
-    /// Stores the pad sounds that have a local copy, which makes a `.ocshow` file.
+    /// Stores the pad sounds that have a local copy, which makes a `.osshow` file.
     pub include_sounds: bool,
     pub name: Option<String>,
     pub notes: String,
@@ -134,12 +150,16 @@ pub enum Command {
     ToggleMute {
         strip: usize,
     },
+    /// Gives a physical strip back to its fader, if OpenStentor unlinked it.
+    HandBack {
+        strip: usize,
+    },
     StepBank(i32),
     Edit(crate::pages::EditFn),
     /// An edit that holds the consents it names while its writes are sent.
     EditGuarded(crate::pages::GuardedEditFn),
     /// Pad slot of the selected bank, or physical strip for listen.
-    Press(opencaster_device::controls::Button),
+    Press(openstentor_device::controls::Button),
     AssignSound(AssignSound),
     /// Renders the local copy of a sound pad's sound at another speed, from its original, and
     /// sends it back to the same pad. The pad keeps its name, colour, gain and envelope.
@@ -182,20 +202,83 @@ pub enum Command {
     Job(Job),
     /// A console may have been plugged, unplugged or changed mode.
     Presence,
-    /// Use this console from now on (and next time).
-    ChooseConsole(ConsoleKey),
     /// Produces the diagnostics report as [`Update::Diagnostics`].
     Diagnose,
+    /// The behaviour under test that is switched on from now on.
+    Allow(Capabilities),
     Stop,
 }
 
+/// A simulated console.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Source {
-    Device,
     /// The simulated RØDECaster Pro II.
     Demo,
     /// The simulated RØDECaster Duo.
     DemoDuo,
+}
+
+impl Source {
+    fn product_id(self) -> u16 {
+        match self {
+            Source::Demo => 0x0094,
+            Source::DemoDuo => 0x0095,
+        }
+    }
+
+    fn console(self) -> SimulatedConsole {
+        match self {
+            Source::Demo => SimulatedConsole::realistic().with_demo_mixes(),
+            Source::DemoDuo => SimulatedConsole::duo(),
+        }
+    }
+}
+
+/// The simulated computer the consoles of a demonstration are plugged into. They are all there from
+/// the start, and their disks look alike, so that one can be mistaken for the other as easily as on a
+/// real computer.
+#[derive(Clone)]
+pub struct DemoDesk {
+    consoles: Arc<Vec<Console>>,
+    disks: SimulatedDisks,
+    census: Census,
+}
+
+impl DemoDesk {
+    pub fn new(models: &[Source]) -> DemoDesk {
+        let consoles = models
+            .iter()
+            .enumerate()
+            .map(|(i, model)| {
+                let (port, node) = (format!("demo-{}", i + 1), PathBuf::from(format!("/demo/{i}")));
+                Console::simulated(model.product_id(), &format!("DEMO-{i}-{model:?}"), &port, node)
+            })
+            .collect();
+        DemoDesk { consoles: Arc::new(consoles), disks: SimulatedDisks::default(), census: Census::default() }
+    }
+
+    pub fn owner(&self, index: usize) -> Option<Owner> {
+        let console = self.consoles.get(index)?.clone();
+        Some(Owner::new(Arc::new(self.clone()), self.census.clone(), console))
+    }
+}
+
+impl Bus for DemoDesk {
+    fn scan(&self) -> Vec<Console> {
+        self.consoles.to_vec()
+    }
+
+    fn open(&self, _: &Console) -> Result<Box<dyn Transport>, OpenError> {
+        Err(OpenError::Gone)
+    }
+
+    fn watch(&self, _: Wake) -> WatchGuard {
+        WatchGuard::new(())
+    }
+
+    fn protection(&self, _: &Console) -> Protection {
+        Protection::HeldOpen
+    }
 }
 
 pub struct Worker {
@@ -204,49 +287,51 @@ pub struct Worker {
 }
 
 impl Worker {
-    pub fn spawn(source: Source, shows_dir: PathBuf, notify: impl Fn(Update) + Send + 'static) -> Worker {
-        Worker::spawn_with(source, shows_dir, crate::paths::cache_dir(), notify)
+    /// The session of a real console, or of the first one to come.
+    pub(crate) fn spawn(
+        platform: Platform,
+        seat: Arc<Seat>,
+        notify: impl Fn(Update) + Send + 'static,
+    ) -> Worker {
+        Worker::start(move |rx, jobs| connection::run(platform, &seat, rx, &notify, jobs))
     }
 
-    /// Like [`Worker::spawn`], with converted sound files (and the demo console's pad storage)
-    /// kept in `cache_dir`.
+    /// The session of the simulated console `owner` of `desk`.
+    pub(crate) fn spawn_demo(
+        source: Source,
+        desk: DemoDesk,
+        owner: Owner,
+        home: Home,
+        notify: impl Fn(Update) + Send + 'static,
+    ) -> Worker {
+        Worker::start(move |rx, jobs| {
+            let ctx = Context { home, jobs: jobs.clone() };
+            run_demo(rx, &notify, &ctx, source.console(), &desk, &owner);
+        })
+    }
+
+    /// One simulated console on its own, with its folders in `cache_dir`.
     pub fn spawn_with(
         source: Source,
         shows_dir: PathBuf,
         cache_dir: PathBuf,
         notify: impl Fn(Update) + Send + 'static,
     ) -> Worker {
-        let (commands, rx) = mpsc::channel();
-        let jobs = commands.clone();
-        let thread = thread::spawn(move || {
-            let ctx = Context { shows_dir, cache_dir, jobs };
-            match source {
-                Source::Demo => run_demo(&rx, &notify, &ctx, SimulatedConsole::realistic().with_demo_mixes()),
-                Source::DemoDuo => run_demo(&rx, &notify, &ctx, SimulatedConsole::duo()),
-                Source::Device => {
-                    connection::run(Platform::system(), crate::paths::state_dir(), &rx, &notify, &ctx)
-                }
-            }
-        });
-        Worker { commands, thread: Some(thread) }
+        let state = cache_dir.join("state");
+        let bases = Bases { config: state.clone(), shows: shows_dir, cache: cache_dir, state };
+        let desk = DemoDesk::new(&[source]);
+        Worker::start(move |rx, jobs| {
+            let Some(owner) = desk.owner(0) else { return };
+            let seat = Seat::new(SessionId::next(), Arc::new(Registry::open(bases)));
+            let ctx = Context { home: seat.occupy(owner.clone()), jobs: jobs.clone() };
+            run_demo(rx, &notify, &ctx, source.console(), &desk, &owner);
+        })
     }
 
-    /// Like [`Worker::spawn_with`], on a console bus, clock and storage of the caller's choice
-    /// (a simulated bus in tests), keeping the memory of the last console and the transfer
-    /// marker in `state_dir`.
-    pub fn spawn_on(
-        platform: Platform,
-        shows_dir: PathBuf,
-        cache_dir: PathBuf,
-        state_dir: PathBuf,
-        notify: impl Fn(Update) + Send + 'static,
-    ) -> Worker {
+    fn start(run: impl FnOnce(&Receiver<Command>, &Sender<Command>) + Send + 'static) -> Worker {
         let (commands, rx) = mpsc::channel();
         let jobs = commands.clone();
-        let thread = thread::spawn(move || {
-            let ctx = Context { shows_dir, cache_dir, jobs };
-            connection::run(platform, state_dir, &rx, &notify, &ctx);
-        });
+        let thread = thread::spawn(move || run(&rx, &jobs));
         Worker { commands, thread: Some(thread) }
     }
 
@@ -254,8 +339,13 @@ impl Worker {
         self.commands.clone()
     }
 
-    pub fn stop(mut self) {
+    /// Asks the session to end; [`Worker::stop`] also waits for it.
+    pub(crate) fn ask_to_stop(&self) {
         let _ = self.commands.send(Command::Stop);
+    }
+
+    pub fn stop(mut self) {
+        self.ask_to_stop();
         if let Some(t) = self.thread.take() {
             let _ = t.join();
         }
@@ -269,27 +359,22 @@ fn link(notify: &dyn Fn(Update), link: Link, detail: impl Into<String>) {
 pub(crate) enum Ended {
     Stopped,
     Lost(Loss),
-    /// The user chose another console.
-    Switch(ConsoleKey),
 }
 
+/// What the session of one console works with.
 pub(crate) struct Context {
-    pub(crate) shows_dir: PathBuf,
-    pub(crate) cache_dir: PathBuf,
+    pub(crate) home: Home,
     pub(crate) jobs: Sender<Command>,
 }
 
 impl Context {
-    fn demo_volume(&self) -> PathBuf {
-        self.cache_dir.join("demo-volume")
-    }
-
-    fn demo_card(&self) -> PathBuf {
-        self.cache_dir.join("demo-card")
+    /// Where the sounds of pads that are about to go away are copied.
+    pub(crate) fn kept_dir(&self) -> PathBuf {
+        self.home.cache.join(kept::DIR)
     }
 
     pub(crate) fn convert_dir(&self) -> PathBuf {
-        self.cache_dir.join(CONVERTED_DIR)
+        self.home.sounds()
     }
 }
 
@@ -321,12 +406,14 @@ pub(crate) fn serve<T: Transport>(
     mut transfers: Transfers,
     tick: impl FnMut(&mut Backend<T>),
 ) -> Ended {
+    let now = SystemTime::now();
+    kept::tidy(&ctx.kept_dir(), now, now);
     let mut held = Held::default();
     let ended = serve_loop(backend, rx, notify, ctx, storage, &mut transfers, &mut held, tick);
     for command in held.queue {
         let _ = ctx.jobs.send(command);
     }
-    let _ = transfers.abort_with(backend, storage, notify, "the connection was closed during the transfer");
+    let _ = transfers.abort_with(backend, storage, notify, crate::transfers::CLOSED);
     ended
 }
 
@@ -389,8 +476,8 @@ impl Held {
                     | Command::CancelTransfer
                     | Command::Job(_)
                     | Command::Presence
-                    | Command::ChooseConsole(_)
-                    | Command::Diagnose),
+                    | Command::Diagnose
+                    | Command::Allow(_)),
                 ) => self.queue.push_back(command),
                 Ok(other) => {
                     self.ignored += usize::from(connection::decline(notify, other, "a restore is running"));
@@ -428,6 +515,19 @@ fn with_console<T: Transport>(
     lost.map(Ended::Lost)
 }
 
+/// Tells the interface what was not changed and why, and says how the loop ends when the connection
+/// did.
+fn after_edit(notify: &dyn Fn(Update), result: Result<(), SessionError>) -> Option<Ended> {
+    match result {
+        Err(SessionError::Io(e)) => Some(Ended::Lost(Loss::from(&e))),
+        Err(SessionError::Refused(why)) => {
+            notify(Update::Refused(why.to_string()));
+            None
+        }
+        _ => None,
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn serve_loop<T: Transport>(
     backend: &mut Backend<T>,
@@ -439,11 +539,12 @@ fn serve_loop<T: Transport>(
     held: &mut Held,
     mut tick: impl FnMut(&mut Backend<T>),
 ) -> Ended {
-    let shows_dir = ctx.shows_dir.as_path();
+    let (shows_dir, vault) = (ctx.home.shows.as_path(), &ctx.home.vault);
     notify(Update::State(backend.state()));
     let prefs = crate::prefs::Preferences::load(&crate::prefs::path());
+    backend.set_capabilities(prefs.capabilities());
     let backup =
-        backend.auto_backup(shows_dir, crate::backups::Settings::from(&prefs), &crate::shows::DesktopTrash);
+        backend.auto_backup(vault, crate::backups::Settings::from(&prefs), &crate::shows::DesktopTrash);
     notify(Update::Shows(ShowsEvent::Backup(backup)));
     let mut dirty = false;
     let mut last = Instant::now();
@@ -451,6 +552,10 @@ fn serve_loop<T: Transport>(
         match backend.pump(Duration::from_millis(10)) {
             Ok(changed) => dirty |= changed,
             Err(e @ (SessionError::Io(_) | SessionError::Stalled(_))) => return Ended::Lost(Loss::from(&e)),
+            Err(SessionError::Refused(why)) => {
+                notify(Update::Refused(why.to_string()));
+                dirty = true;
+            }
             Err(_) => {}
         }
         tick(backend);
@@ -475,7 +580,7 @@ fn serve_loop<T: Transport>(
                 Ok(Command::Restore(job)) => {
                     let controls = job.controls.clone();
                     let ended = with_console(backend, rx, notify, held, &controls, |b, report, meanwhile| {
-                        crate::shows::restore_show(b, *job, shows_dir, report, meanwhile)
+                        crate::shows::restore_show(b, *job, vault, report, meanwhile)
                     });
                     if let Some(ended) = ended {
                         return ended;
@@ -484,14 +589,7 @@ fn serve_loop<T: Transport>(
                 }
                 Ok(Command::UndoRestore(controls)) => {
                     let ended = with_console(backend, rx, notify, held, &controls, |b, report, meanwhile| {
-                        crate::shows::undo_restore(
-                            b,
-                            Pace::default(),
-                            &controls,
-                            shows_dir,
-                            report,
-                            meanwhile,
-                        )
+                        crate::shows::undo_restore(b, Pace::default(), &controls, vault, report, meanwhile)
                     });
                     if let Some(ended) = ended {
                         return ended;
@@ -513,32 +611,38 @@ fn serve_loop<T: Transport>(
                     }
                 }
                 Ok(Command::Press(button)) => {
-                    if let Err(SessionError::Io(e)) = backend.press(button) {
-                        return Ended::Lost(Loss::from(&e));
+                    if let Some(ended) = after_edit(notify, backend.press(button)) {
+                        return ended;
                     }
                     dirty = true;
                 }
                 Ok(Command::Edit(edit)) => {
-                    if let Err(SessionError::Io(e)) = backend.edit(edit) {
-                        return Ended::Lost(Loss::from(&e));
+                    if let Some(ended) = after_edit(notify, backend.edit(edit)) {
+                        return ended;
                     }
                     dirty = true;
                 }
                 Ok(Command::EditGuarded(edit)) => {
-                    if let Err(SessionError::Io(e)) = backend.edit_guarded(edit) {
-                        return Ended::Lost(Loss::from(&e));
+                    if let Some(ended) = after_edit(notify, backend.edit_guarded(edit)) {
+                        return ended;
+                    }
+                    dirty = true;
+                }
+                Ok(Command::HandBack { strip }) => {
+                    if let Some(ended) = after_edit(notify, backend.hand_back(strip)) {
+                        return ended;
                     }
                     dirty = true;
                 }
                 Ok(Command::StepBank(step)) => {
-                    if let Err(SessionError::Io(e)) = backend.step_bank(step) {
-                        return Ended::Lost(Loss::from(&e));
+                    if let Some(ended) = after_edit(notify, backend.step_bank(step)) {
+                        return ended;
                     }
                     dirty = true;
                 }
                 Ok(Command::ToggleMute { strip }) => {
-                    if let Err(SessionError::Io(e)) = backend.toggle_mute(strip) {
-                        return Ended::Lost(Loss::from(&e));
+                    if let Some(ended) = after_edit(notify, backend.toggle_mute(strip)) {
+                        return ended;
                     }
                     dirty = true;
                 }
@@ -577,7 +681,7 @@ fn serve_loop<T: Transport>(
                     dirty = true;
                 }
                 Ok(Command::Presence) => {}
-                Ok(Command::ChooseConsole(key)) => return Ended::Switch(key),
+                Ok(Command::Allow(capabilities)) => backend.set_capabilities(capabilities),
                 Ok(Command::Diagnose) => {
                     if let Some(report) = backend.diagnose() {
                         notify(Update::Diagnostics(report));
@@ -598,47 +702,47 @@ fn serve_loop<T: Transport>(
             return Ended::Lost(Loss::from(&e));
         }
         for (strip, level) in levels {
-            if let Err(SessionError::Io(e)) = backend.set_level(strip, level) {
-                return Ended::Lost(Loss::from(&e));
+            if let Some(ended) = after_edit(notify, backend.set_level(strip, level)) {
+                return ended;
             }
             dirty = true;
         }
     }
 }
 
-fn run_demo(rx: &Receiver<Command>, notify: &dyn Fn(Update), ctx: &Context, mut console: SimulatedConsole) {
-    let volume = SimulatedVolume::new(ctx.demo_volume()).ok();
-    if let Some(volume) = volume.clone() {
+fn run_demo(
+    rx: &Receiver<Command>,
+    notify: &dyn Fn(Update),
+    ctx: &Context,
+    mut console: SimulatedConsole,
+    desk: &DemoDesk,
+    owner: &Owner,
+) {
+    let thing = Thing::at(owner.console().place.clone());
+    if let Ok(volume) = SimulatedVolume::new(ctx.home.cache.join("demo-volume")) {
         if let Some(tree) = &console.tree {
             let _ = volume.seed_sounds(tree);
         }
+        desk.disks.add(thing.clone(), volume.clone());
         console = console.with_volume(volume);
     }
-    let card = SimulatedVolume::card(ctx.demo_card()).ok();
-    if let Some(card) = card.clone() {
+    if let Ok(card) = SimulatedVolume::card(ctx.home.cache.join("demo-card")) {
+        desk.disks.add(thing, card.clone());
         console = console.with_card(card);
     }
     let mut backend = match Backend::connect(console, Some("1.7.7".into()), CONNECT_TIMEOUT) {
         Ok(b) => b,
         Err(e) => return link(notify, Link::Failed, e.to_string()),
     };
-    let layout = backend.tree().map(opencaster_device::layout::Layout::of);
+    let layout = backend.tree().map(openstentor_device::layout::Layout::of);
     let (physical, strip_count) = layout.map_or((6, 9), |l| (l.physical_faders, l.faders()));
     let virtual_faders: Vec<usize> = (physical..strip_count).collect();
     link(notify, Link::Demo, "");
-    let storage = move |kind: VolumeKind, _: bool| -> Box<dyn Storage> {
-        match (&volume, kind) {
-            (Some(v), VolumeKind::PadStorage) => Box::new(v.clone()),
-            (_, VolumeKind::SdCard) => match &card {
-                Some(c) => Box::new(c.clone()),
-                None => Box::new(Unavailable),
-            },
-            _ => Box::new(Unavailable),
-        }
-    };
+    let storage =
+        |kind: VolumeKind, _: bool| -> Box<dyn Storage> { Box::new(desk.disks.storage(owner.clone(), kind)) };
     let start = Instant::now();
     let mut next = start;
-    let transfers = Transfers::new(TransferMarker::new(&ctx.cache_dir.join("demo-state")), None);
+    let transfers = Transfers::new(TransferMarker::new(&ctx.home.cache.join("demo-state")), None);
     serve(&mut backend, rx, notify, ctx, &storage, transfers, |b| {
         if Instant::now() < next {
             return;
@@ -672,19 +776,6 @@ fn run_demo(rx: &Receiver<Command>, notify: &dyn Fn(Update), ctx: &Context, mut 
     });
 }
 
-/// Storage of a console whose volume cannot be reached.
-struct Unavailable;
-
-impl Storage for Unavailable {
-    fn attach(&mut self, _: Duration, _: &dyn Fn() -> bool) -> Result<PathBuf, transfer::Error> {
-        Err(transfer::Error::VolumeNotFound)
-    }
-
-    fn detach(&mut self) -> Result<(), transfer::Error> {
-        Ok(())
-    }
-}
-
 /// Maps capture tracks to strips of a Pro II (6 physical, then 3 virtual) and the main mix.
 pub fn meter_frame(tracks: &[Track], levels: &[Level]) -> MeterFrame {
     meter_frame_for((6, 3), tracks, levels)
@@ -716,22 +807,7 @@ pub fn meter_frame_for(faders: (usize, usize), tracks: &[Track], levels: &[Level
     frame
 }
 
-/// Starts measuring the console's audio levels; each call of the returned function gives the
-/// latest frame. `None` when the audio cannot be captured.
-#[cfg(target_os = "linux")]
-pub(crate) fn meter_source() -> Option<Box<dyn FnMut() -> MeterFrame>> {
-    use crate::meters::{Ballistics, CaptureKind, Meters, find_captures};
-    let capture = find_captures().ok()?.into_iter().find(|c| c.kind == CaptureKind::Multitrack)?;
-    let meters = Meters::start_with(&capture, Ballistics::default(), None).ok()?;
-    let tracks = capture.tracks();
-    let faders = crate::meters::fader_counts(capture.product_id);
-    Some(Box::new(move || meter_frame_for(faders, &tracks, &meters.snapshot().levels)))
-}
-
-#[cfg(not(target_os = "linux"))]
-pub(crate) fn meter_source() -> Option<Box<dyn FnMut() -> MeterFrame>> {
-    None
-}
+pub(crate) use crate::platform::meter_source;
 
 #[cfg(test)]
 mod tests {

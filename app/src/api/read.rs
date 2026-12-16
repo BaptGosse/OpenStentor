@@ -1,8 +1,8 @@
 //! Read-only views of the console state, in the shapes of [`super::types`].
 
-use opencaster_device::recordings::{self, RecorderState};
-use opencaster_device::{controls, inputs, pads};
-use opencaster_protocol::{Node, Value};
+use openstentor_device::recordings::{self, RecorderState};
+use openstentor_device::{controls, inputs, pads};
+use openstentor_protocol::{Node, Value};
 
 use super::types::{
     ChannelInfo, ConnectionInfo, ConsoleInfo, PadBankInfo, PadInfo, PadSlotInfo, RecorderInfo, RecordingInfo,
@@ -19,7 +19,6 @@ pub fn link_name(link: Link) -> &'static str {
         Link::Resyncing => "resyncing",
         Link::NoAccess => "no_access",
         Link::Busy => "busy",
-        Link::ChoiceNeeded => "choice_needed",
         Link::Connected => "connected",
         Link::Demo => "demo",
         Link::Unsupported => "unsupported",

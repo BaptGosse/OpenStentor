@@ -1,7 +1,7 @@
 //! The drawings of the advanced processors, as paths in a 1000 by 1000 box (y goes down).
 
-use opencaster_device::processing::ChannelProcessing;
-use opencaster_device::response::{CompressorCurve, EqResponse, GateCurve, hpf_magnitude_db, log_axis};
+use openstentor_device::processing::ChannelProcessing;
+use openstentor_device::response::{CompressorCurve, EqResponse, GateCurve, hpf_magnitude_db, log_axis};
 
 /// Lowest and highest frequency of the frequency plots, in Hz.
 pub const FREQUENCY_RANGE: (f64, f64) = (20.0, 20_000.0);
@@ -135,7 +135,7 @@ fn hpf_points(state: &ChannelProcessing, range: (f64, f64)) -> Vec<(f64, f64)> {
 }
 
 fn shown(name: &str, raw: f64) -> f64 {
-    opencaster_device::processing::param(name).map_or(raw, |p| p.to_display(raw))
+    openstentor_device::processing::param(name).map_or(raw, |p| p.to_display(raw))
 }
 
 pub fn hpf_plot(state: &ChannelProcessing) -> Plot {
@@ -213,8 +213,8 @@ pub fn gate_plot(state: &ChannelProcessing) -> Plot {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use opencaster_device::processing::read_channel;
-    use opencaster_device::simulator::SimulatedConsole;
+    use openstentor_device::processing::read_channel;
+    use openstentor_device::simulator::SimulatedConsole;
 
     fn state() -> ChannelProcessing {
         let tree = SimulatedConsole::realistic().tree.expect("tree");

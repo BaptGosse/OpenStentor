@@ -7,16 +7,23 @@ use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use opencaster_app::connection::{ConnectionInfo, LentWhy, Platform, StorageLent, Timings};
-use opencaster_app::shows::{RestoreEvent, RestoreJob, ShowsEvent};
-use opencaster_app::worker::{Command, Link, Update, Worker};
-use opencaster_device::discovery::{Bus, ConsoleKey, NoBus};
-use opencaster_device::reconnect::{Backoff, Patience, Reason};
-use opencaster_device::remedy::Problem;
-use opencaster_device::safety::Protection;
-use opencaster_device::transfer::{self, Storage};
-use opencaster_device::transport::scripted::{Device, ScriptedBus, ScriptedClock};
-use opencaster_protocol::{Change, Value};
+use openstentor_app::connection::{ConnectionInfo, LentWhy, Platform, StorageLent, StorageMaker, Timings};
+use openstentor_app::consoles::{Bases, Registry};
+use openstentor_app::fleet::{Fleet, SessionEvent};
+use openstentor_app::shows::{RestoreEvent, RestoreJob, ShowsEvent};
+use openstentor_app::transfers::{BatchUpdate, CopyTree, copy_trees_from_sd_request};
+use openstentor_app::worker::{Command, Link, Update};
+use openstentor_device::discovery::NoBus;
+use openstentor_device::place::Census;
+use openstentor_device::reconnect::{Backoff, Patience, Reason};
+use openstentor_device::remedy::Problem;
+use openstentor_device::safety::Protection;
+use openstentor_device::sdcard::{SdCard, Waits};
+use openstentor_device::simulator::SimulatedReader;
+use openstentor_device::transfer::{self, Storage};
+use openstentor_device::transport::scripted::{Device, ScriptedBus, ScriptedClock};
+use openstentor_device::{SimulatedConsole, SimulatedVolume};
+use openstentor_protocol::{Change, Value};
 
 const MULTITRACK: u16 = 0x0094;
 const STANDARD: u16 = 0x0037;
@@ -48,7 +55,7 @@ struct Volume {
 }
 
 impl Storage for Volume {
-    fn attach(&mut self, _: Duration, _: &dyn Fn() -> bool) -> Result<PathBuf, transfer::Error> {
+    fn attach(&mut self, _: Duration, _: &dyn Fn() -> bool) -> Result<transfer::Volume, transfer::Error> {
         Err(transfer::Error::VolumeNotFound)
     }
 
@@ -66,9 +73,8 @@ impl Storage for Volume {
 }
 
 struct Rig {
-    worker: Option<Worker>,
+    worker: Option<Fleet>,
     updates: Receiver<Update>,
-    bus: ScriptedBus,
     clock: ScriptedClock,
     dir: tempfile::TempDir,
     infos: Vec<ConnectionInfo>,
@@ -84,28 +90,30 @@ impl Rig {
     }
 
     fn start_with(bus: ScriptedBus, dir: tempfile::TempDir, volume: Volume) -> Rig {
+        Rig::start_on(bus, dir, Arc::new(move |_, _, _| Box::new(volume.clone())))
+    }
+
+    fn start_on(bus: ScriptedBus, dir: tempfile::TempDir, storage: StorageMaker) -> Rig {
         let clock = ScriptedClock::new();
         let platform = Platform {
             bus: Arc::new(bus.clone()),
             clock: Arc::new(clock.clone()),
             timings: timings(),
-            storage: Arc::new(move |_, _| Box::new(volume.clone())),
+            storage,
+            census: Census::default(),
             meters: false,
         };
         let (tx, updates) = mpsc::channel();
         let tx = Mutex::new(tx);
-        let worker = Worker::spawn_on(
-            platform,
-            dir.path().join("shows"),
-            dir.path().join("cache"),
-            dir.path().join("state"),
-            move |u| {
-                if let Ok(t) = tx.lock() {
-                    let _ = t.send(u);
-                }
-            },
-        );
-        Rig { worker: Some(worker), updates, bus, clock, dir, infos: Vec::new() }
+        let registry = Arc::new(Registry::open(Bases::below(dir.path())));
+        let worker = Fleet::start(platform, registry, move |_, event| {
+            if let SessionEvent::Update(u) = event
+                && let Ok(t) = tx.lock()
+            {
+                let _ = t.send(u);
+            }
+        });
+        Rig { worker: Some(worker), updates, clock, dir, infos: Vec::new() }
     }
 
     fn state_dir(&self) -> PathBuf {
@@ -114,7 +122,7 @@ impl Rig {
 
     fn send(&self, command: Command) {
         if let Some(w) = &self.worker {
-            w.sender().send(command).expect("send");
+            assert!(w.remotes()[0].send(command));
         }
     }
 
@@ -349,7 +357,7 @@ fn a_guard_that_is_not_listening_is_started_and_the_console_connects_by_itself()
     let info = rig.link(Link::ProtectionNeeded);
     assert_eq!(info.protection, Some(Protection::GuardStopped));
     let remedy = info.remedy.expect("remedy");
-    assert!(remedy.commands()[0].starts_with("sudo systemctl start opencaster-guard@"));
+    assert!(remedy.commands()[0].starts_with("sudo systemctl start openstentor-guard@"));
     assert_eq!(device.opens(), 0, "never opened before the guard listens");
     bus.set_protection(Protection::Guarded);
     assert_eq!(rig.connected().protection, Some(Protection::Guarded));
@@ -376,37 +384,6 @@ fn the_console_is_not_let_go_while_its_guard_starts_again() {
     let started = Instant::now();
     rig.stop();
     assert!(started.elapsed() >= timings().recheck, "it waited for the guard, and not for ever");
-}
-
-#[test]
-fn several_consoles_ask_once_then_remember() {
-    let bus = ScriptedBus::new();
-    let _a = bus.plug(MULTITRACK, "A", "1-1");
-    let b = bus.plug(STANDARD, "B", "1-2");
-    let dir = tempfile::tempdir().expect("temp dir");
-    let mut rig = Rig::start_in(bus.clone(), dir);
-    let ask = rig.link(Link::ChoiceNeeded);
-    assert_eq!(ask.choices.len(), 2);
-    assert_eq!(rig.bus.scan().len(), 2);
-    let wanted: ConsoleKey = ask.choices.iter().find(|c| c.mode == "standard").expect("standard one").key;
-    rig.send(Command::ChooseConsole(wanted));
-    let info = rig.connected();
-    assert_eq!(info.console.expect("console").key, wanted);
-    assert_eq!(b.opens(), 1);
-    let dir = {
-        let state = rig.state_dir();
-        assert!(state.join("last-console").exists());
-        let Rig { worker, dir, .. } = rig;
-        if let Some(w) = worker {
-            w.stop();
-        }
-        dir
-    };
-    let mut again = Rig::start_in(bus, dir);
-    let info = again.connected();
-    assert_eq!(info.console.expect("console").key, wanted, "no question the second time");
-    assert!(!again.infos.iter().any(|i| i.link == Link::ChoiceNeeded));
-    again.stop();
 }
 
 #[test]
@@ -439,7 +416,7 @@ fn commands_sent_during_a_gap_are_dropped_with_a_notice_not_applied_late() {
 fn lend(device: &Device) {
     device.with_console(|c| {
         let tree = c.tree.clone().expect("tree");
-        c.change(opencaster_device::pads::transfer_mode_write(&tree, transfer::TRANSFER_ON).expect("write"));
+        c.change(openstentor_device::pads::transfer_mode_write(&tree, transfer::TRANSFER_ON).expect("write"));
     });
 }
 
@@ -455,7 +432,7 @@ fn wait_for(what: &str, done: impl Fn() -> bool) {
     }
 }
 
-/// A folder with the marker a run of OpenCaster leaves when it stops during a transfer.
+/// A folder with the marker a run of OpenStentor leaves when it stops during a transfer.
 fn marked_dir() -> tempfile::TempDir {
     let dir = tempfile::tempdir().expect("temp dir");
     std::fs::create_dir_all(dir.path().join("state")).expect("state dir");
@@ -464,7 +441,7 @@ fn marked_dir() -> tempfile::TempDir {
 }
 
 #[test]
-fn i8_a_transfer_mode_opencaster_did_not_start_is_left_alone_until_the_user_agrees() {
+fn i8_a_transfer_mode_openstentor_did_not_start_is_left_alone_until_the_user_agrees() {
     let (bus, device) = plugged();
     lend(&device);
     let mut rig = Rig::start(bus);
@@ -532,6 +509,79 @@ fn i8_storage_still_in_use_on_this_computer_is_not_taken_back() {
     rig.stop();
 }
 
+/// A console with a card, found in this transfer mode, on a computer whose desktop mounts the card
+/// by itself after `looks` looks at the disks.
+fn with_card(
+    folder: &tempfile::TempDir,
+    mode: i32,
+    looks: usize,
+) -> (ScriptedBus, Device, SimulatedVolume, SimulatedReader) {
+    let card = SimulatedVolume::card(folder.path()).expect("card");
+    let console = SimulatedConsole::realistic().with_card(card.clone()).lending(mode);
+    let bus = ScriptedBus::new();
+    let device = bus.plug_with(MULTITRACK, SERIAL, "1-1", console);
+    let reader = SimulatedReader::new(card.clone()).automount_after(looks);
+    (bus, device, card, reader)
+}
+
+fn card_storage(reader: &SimulatedReader) -> StorageMaker {
+    let reader = reader.clone();
+    Arc::new(move |owner, _, _| Box::new(SdCard::on(reader.clone(), Waits::NONE, owner.clone())))
+}
+
+#[test]
+fn bl1_a_card_mounted_when_the_application_was_killed_is_unmounted_before_it_is_given_back() {
+    let folder = tempfile::tempdir().expect("temp dir");
+    let (bus, device, card, reader) = with_card(&folder, transfer::TRANSFER_SD, 0);
+    let mut rig = Rig::start_on(bus, marked_dir(), card_storage(&reader));
+    rig.connected();
+    assert_eq!(mode(&device), Some(transfer::TRANSFER_OFF));
+    assert_eq!((card.ejected_while_mounted(), reader.unmounts()), (0, 1));
+    assert!(!rig.state_dir().join("transfer-mode").exists());
+    rig.stop();
+}
+
+#[test]
+fn bl1_a_card_in_use_is_not_withdrawn_and_the_user_is_asked() {
+    let folder = tempfile::tempdir().expect("temp dir");
+    let (bus, device, card, reader) = with_card(&folder, transfer::TRANSFER_SD, 0);
+    reader.set_busy(true);
+    let mut rig = Rig::start_on(bus, marked_dir(), card_storage(&reader));
+    rig.connected();
+    let question = rig.lent().expect("a question");
+    assert!(matches!(&question.why, LentWhy::StillMounted(why) if why.contains("busy")));
+    assert!(question.question().contains("SD card"));
+    assert_eq!(mode(&device), Some(transfer::TRANSFER_SD));
+    assert!(card.is_mounted() && rig.state_dir().join("transfer-mode").exists());
+    reader.set_busy(false);
+    rig.send(Command::TakeStorageBack { even_if_mounted: false });
+    assert_eq!(rig.lent(), None);
+    assert_eq!(mode(&device), Some(transfer::TRANSFER_OFF));
+    assert_eq!(card.ejected_while_mounted(), 0);
+    rig.stop();
+}
+
+#[test]
+fn bl1_a_copy_cancelled_while_the_desktop_mounts_the_card_never_withdraws_it_mounted() {
+    for looks in 0..4 {
+        let folder = tempfile::tempdir().expect("temp dir");
+        let (bus, device, card, reader) = with_card(&folder, transfer::TRANSFER_OFF, looks);
+        let mut rig = Rig::start_on(bus, tempfile::tempdir().expect("temp dir"), card_storage(&reader));
+        rig.connected();
+        let out = rig.dir.path().join("out");
+        let trees = vec![CopyTree { source: "RODECaster/none".into(), destination: out, resume: true }];
+        rig.send(Command::Batch(copy_trees_from_sd_request(1, trees)));
+        rig.send(Command::CancelTransfer);
+        rig.until("the end of the copy", |u| {
+            matches!(u, Update::Batch(BatchUpdate::Finished(report)) if report.id == 1).then_some(())
+        });
+        assert_eq!(mode(&device), Some(transfer::TRANSFER_OFF), "looks {looks}");
+        assert_eq!(card.ejected_while_mounted(), 0, "looks {looks}");
+        assert!(!card.is_mounted(), "looks {looks}");
+        rig.stop();
+    }
+}
+
 #[test]
 fn a_marker_without_transfer_mode_is_cleared_without_writing_anything() {
     let (bus, device) = plugged();
@@ -545,19 +595,19 @@ fn a_marker_without_transfer_mode_is_cleared_without_writing_anything() {
 
 /// A show that differs from the realistic console by a switch and by the screen.
 fn saved_show(rig: &Rig) -> PathBuf {
-    let mut tree = opencaster_device::SimulatedConsole::realistic().tree.expect("tree");
+    let mut tree = openstentor_device::SimulatedConsole::realistic().tree.expect("tree");
     let channel = tree.children_named("CHANNEL").next().map(|(i, _)| i).expect("channel");
     tree.children[channel].set("eqOn", Value::Bool(false));
     let (gui, _) = tree.find("GUI").expect("gui");
     tree.at_mut(&gui).expect("gui").set("screenBrightness", Value::Int(90));
     let path = rig.dir.path().join("show.json");
     let show =
-        opencaster_device::Show::from_tree(&tree, "Sim", None, opencaster_device::ExportOptions::default());
+        openstentor_device::Show::from_tree(&tree, "Sim", None, openstentor_device::ExportOptions::default());
     show.save(&path).expect("save");
     path
 }
 
-fn finished(update: &Update) -> Option<opencaster_app::shows::RestoreOutcome> {
+fn finished(update: &Update) -> Option<openstentor_app::shows::RestoreOutcome> {
     match update {
         Update::Shows(ShowsEvent::Restore(RestoreEvent::Finished(outcome))) => Some((**outcome).clone()),
         _ => None,
@@ -565,7 +615,7 @@ fn finished(update: &Update) -> Option<opencaster_app::shows::RestoreOutcome> {
 }
 
 fn paused(update: &Update) -> Option<()> {
-    use opencaster_device::restore::execute::Progress;
+    use openstentor_device::restore::execute::Progress;
     matches!(update, Update::Shows(ShowsEvent::Restore(RestoreEvent::Progress(Progress::Paused))))
         .then_some(())
 }
@@ -591,6 +641,21 @@ fn i7_a_sleep_during_a_restore_makes_the_application_connect_again() {
 }
 
 #[test]
+fn bl2_a_write_the_guard_refuses_does_not_end_the_connection() {
+    let (bus, device) = plugged();
+    let mut rig = Rig::start(bus);
+    rig.connected();
+    rig.send(Command::Edit(Box::new(|tree| {
+        let (path, _) = tree.find("OUTPUT").expect("output");
+        vec![Change::PropertyChanged { path, name: "outputMonFixed".into(), value: Value::Bool(true) }]
+    })));
+    rig.send(Command::ToggleMute { strip: 2 });
+    wait_for("the mute", || device.with_console(|c| c.received.len()) == Some(1));
+    assert_eq!(device.opens(), 1, "the console was not connected again");
+    rig.stop();
+}
+
+#[test]
 fn i11_quitting_during_a_paused_restore_is_immediate_and_leaves_an_undo() {
     let (bus, device) = plugged();
     let mut rig = Rig::start(bus);
@@ -599,7 +664,7 @@ fn i11_quitting_during_a_paused_restore_is_immediate_and_leaves_an_undo() {
     let controls = job.controls.clone();
     rig.send(Command::Restore(Box::new(job)));
     rig.until("the first write", |u| {
-        use opencaster_device::restore::execute::Progress;
+        use openstentor_device::restore::execute::Progress;
         let written =
             matches!(u, Update::Shows(ShowsEvent::Restore(RestoreEvent::Progress(Progress::Written { .. }))));
         written.then(|| controls.pause())
@@ -611,7 +676,8 @@ fn i11_quitting_during_a_paused_restore_is_immediate_and_leaves_an_undo() {
     worker.expect("worker").stop();
     assert!(started.elapsed() < Duration::from_secs(5));
     assert!(device.with_console(|c| c.received.len()) >= Some(1));
-    let log = opencaster_app::backups::read_log(&shows).expect("an undo");
+    let log =
+        openstentor_app::backups::read_log(&openstentor_app::backups::Vault::below(&shows)).expect("an undo");
     assert!(!log.complete && !log.touched.is_empty());
     drop(dir);
 }
@@ -686,18 +752,19 @@ fn an_unsupported_system_says_so_and_still_stops() {
         bus: Arc::new(NoBus),
         clock: Arc::new(ScriptedClock::new()),
         timings: timings(),
-        storage: Arc::new(|_, _| Box::new(Volume::default())),
+        storage: Arc::new(|_, _, _| Box::new(Volume::default())),
+        census: Census::default(),
         meters: false,
     };
     let dir = tempfile::tempdir().expect("temp dir");
     let (tx, rx) = mpsc::channel();
     let tx = Mutex::new(tx);
-    let worker =
-        Worker::spawn_on(platform, dir.path().into(), dir.path().into(), dir.path().into(), move |u| {
-            if let Ok(t) = tx.lock() {
-                let _ = t.send(u);
-            }
-        });
+    let registry = Arc::new(Registry::open(Bases::below(dir.path())));
+    let worker = Fleet::start(platform, registry, move |_, event| {
+        if let (SessionEvent::Update(u), Ok(t)) = (event, tx.lock()) {
+            let _ = t.send(u);
+        }
+    });
     let first = rx.recv_timeout(LIMIT).expect("update");
     assert_eq!(first, Update::Link { link: Link::Unsupported, detail: String::new() });
     worker.stop();

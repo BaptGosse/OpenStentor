@@ -1,7 +1,7 @@
 use std::time::Duration;
 
-use opencaster_device::{Event, ExportOptions, Session, Show, SimulatedConsole};
-use opencaster_protocol::{Change, Value};
+use openstentor_device::{Event, ExportOptions, Session, Show, SimulatedConsole};
+use openstentor_protocol::{Change, Value};
 
 const WAIT: Duration = Duration::from_millis(10);
 
@@ -79,10 +79,10 @@ fn sensitivity_rules() {
         "wifiScan3",
         "inputWirelessSN",
     ] {
-        assert!(opencaster_device::is_sensitive(name), "{name}");
+        assert!(openstentor_device::is_sensitive(name), "{name}");
     }
     for name in ["faderLevel", "padName", "inputColour", "currentShowName", "channelInputSource"] {
-        assert!(!opencaster_device::is_sensitive(name), "{name}");
+        assert!(!openstentor_device::is_sensitive(name), "{name}");
     }
 }
 
@@ -111,7 +111,7 @@ fn structural_changes_reach_the_console_and_the_mirror() {
     let (pads, _) =
         session.tree().and_then(|t| t.find("SOUNDPADS")).map(|(p, n)| (p, n.children.len())).expect("pads");
     let change =
-        Change::ChildAdded { path: pads.clone(), index: 2, node: opencaster_protocol::Node::new("PAD") };
+        Change::ChildAdded { path: pads.clone(), index: 2, node: openstentor_protocol::Node::new("PAD") };
     session.send_change(change.clone()).expect("send");
     assert_eq!(session.transport_mut().received.last(), Some(&change));
     assert_eq!(session.tree().and_then(|t| t.at(&pads)).map(|n| n.children.len()), Some(3));

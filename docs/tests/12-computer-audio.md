@@ -11,21 +11,21 @@ product id to 0x0037: its node list in real basic mode is an assumption to check
 
 | Id | Kind | Check | Expected | Result |
 |----|------|-------|----------|--------|
-| E12-01 | static | `cargo fmt --check -p opencaster-computer`, `cargo clippy -p opencaster-computer --all-targets` | no warning | to run |
+| E12-01 | static | `cargo fmt --check -p openstentor-computer`, `cargo clippy -p openstentor-computer --all-targets` | no warning | to run |
 | E12-02 | static | `cargo deny check` (crate adds no dependency beyond serde, serde_json, tempfile for tests) | pass | to run |
-| E12-03 | unit | `cargo test -p opencaster-computer tools` | versions parsed, missing tool names its package, old PipeWire refused, system runner times out | to run |
-| E12-04 | unit | `cargo test -p opencaster-computer graph` | snapshot, replacement, removal with null info, volume kept on partial update, cookie change is a restart | to run |
-| E12-05 | unit | `cargo test -p opencaster-computer console` | product id to mode, UCM line to fader to PCM position table, slugs | to run |
-| E12-06 | unit | `cargo test -p opencaster-computer --test scenarios` | dynamic: 6 playback and 11 capture channels with human names; basic: stereo pair only; apps on their channels | to run |
-| E12-07 | unit | `cargo test -p opencaster-computer --test scenarios a_stream_appears` | appears, moves to Music, disappears | to run |
-| E12-08 | unit | `cargo test -p opencaster-computer --test scenarios pipewire_restart` | Connected, Updated, Restarted; graph rebuilt, old streams gone | to run |
-| E12-09 | unit | `cargo test -p opencaster-computer monitor` | stream parsing, reconnection after the command exits, missing program is fatal | to run |
-| E12-10 | unit | `cargo test -p opencaster-computer actions` | `pw-metadata` and `wpctl` command lines; pinned stream reported; capture stream refused by a sink | to run |
-| E12-11 | unit | `cargo test -p opencaster-computer rules` | matching with `chrome (deleted)`, generic binaries, app id; store round trip; one move per stream, conflict reported once, user move respected | to run |
-| E12-12 | unit | `cargo test -p opencaster-computer diagnosis` | ready, basic mode names the console setting, wrong profile, console on USB but unseen, tools missing, sysfs scan ignores serial | to run |
-| E12-13 | unit | `cargo test -p opencaster-computer combined` | recipe validation, pads join after the filter, no serial in the text, install, replace, uninstall, foreign file untouched, status | to run |
-| E12-14 | unit | `cargo test -p opencaster-computer flow` | no loop in the recorded graph, certain loop in a built one, possible loop through the chat application, hand-made equivalent found | to run |
-| E12-15 | unit | `cargo test -p opencaster-computer presets` | classification, four-way split, basic mode skips unavailable channels | to run |
+| E12-03 | unit | `cargo test -p openstentor-computer tools` | versions parsed, missing tool names its package, old PipeWire refused, system runner times out | to run |
+| E12-04 | unit | `cargo test -p openstentor-computer graph` | snapshot, replacement, removal with null info, volume kept on partial update, cookie change is a restart | to run |
+| E12-05 | unit | `cargo test -p openstentor-computer console` | product id to mode, UCM line to fader to PCM position table, slugs | to run |
+| E12-06 | unit | `cargo test -p openstentor-computer --test scenarios` | dynamic: 6 playback and 11 capture channels with human names; basic: stereo pair only; apps on their channels | to run |
+| E12-07 | unit | `cargo test -p openstentor-computer --test scenarios a_stream_appears` | appears, moves to Music, disappears | to run |
+| E12-08 | unit | `cargo test -p openstentor-computer --test scenarios pipewire_restart` | Connected, Updated, Restarted; graph rebuilt, old streams gone | to run |
+| E12-09 | unit | `cargo test -p openstentor-computer monitor` | stream parsing, reconnection after the command exits, missing program is fatal | to run |
+| E12-10 | unit | `cargo test -p openstentor-computer actions` | `pw-metadata` and `wpctl` command lines; pinned stream reported; capture stream refused by a sink | to run |
+| E12-11 | unit | `cargo test -p openstentor-computer rules` | matching with `chrome (deleted)`, generic binaries, app id; store round trip; one move per stream, conflict reported once, user move respected | to run |
+| E12-12 | unit | `cargo test -p openstentor-computer diagnosis` | ready, basic mode names the console setting, wrong profile, console on USB but unseen, tools missing, sysfs scan ignores serial | to run |
+| E12-13 | unit | `cargo test -p openstentor-computer combined` | recipe validation, pads join after the filter, no serial in the text, install, replace, uninstall, foreign file untouched, status | to run |
+| E12-14 | unit | `cargo test -p openstentor-computer flow` | no loop in the recorded graph, certain loop in a built one, possible loop through the chat application, hand-made equivalent found | to run |
+| E12-15 | unit | `cargo test -p openstentor-computer presets` | classification, four-way split, basic mode skips unavailable channels | to run |
 | E12-16 | unit | `cargo check --workspace --all-targets` | compiles | to run |
 | E12-20 | e2e | Page not built yet (next wave): demo-mode scenarios will be added with it | n/a | to run |
 | E12-30 | hardware | Console in basic mode: dump `pw-dump` and compare the console nodes with `basic.json` | same nodes (Speaker, Line14, Line15, Mic) or update the sample and the diagnosis | to run |
@@ -47,19 +47,25 @@ Tasks the page serves, counted in actions from the Computer page: put a game on 
 
 | Id | Kind | Check | Expected | Result |
 |----|------|-------|----------|--------|
-| E12-50 | unit | `cargo test -p opencaster-computer demo` and `cargo test -p opencaster computer` | the page logic compiles and its unit tests pass (lanes order, one volume per burst, applications on their channels, pinned application explained, hand-made source recommended, every diagnosis scenario) | to run |
-| E12-51 | unit | `cargo test -p opencaster --test computer_page` | demo computer: applications in the columns of their channels, nothing moved without a rule, move, always here and forget, volume and mute at once, basic mode, wrong profile fixed after confirmation, tools missing, preset previewed then applied, combined source checked, refused with an equivalent, written, removed | to run |
-| E12-52 | unit | `cargo test -p opencaster pages::computer` | each playback channel is found on the fader that carries it, with the console's colour; faders are named after their source | to run |
-| E12-53 | unit | `cargo test -p opencaster computer::icons` | PNG icons decoded, names that climb out of the icon folder refused, a file that is not a PNG ignored | to run |
-| E12-54 | e2e | `opencaster --demo --page computer --size 1280x800 --screenshot f.png`, simple then `--advanced`, then 900x600 | seven columns: Other outputs then System, Chat, Game, Music, Virtual A, Virtual B in the console's colours with their fader; cards carry icon or letter, name, activity lamp, volume and mute; nothing cut or scrolling sideways | to run |
-| E12-55 | e2e | In the demo page, press a card, choose Game in its menu with the keyboard (arrows, Return) | the card moves to the Game column at once, a toast says so | to run |
-| E12-56 | e2e | In the demo page, drag a card to another column, then to an unavailable one | it moves to the first; the second refuses and the card stays | to run |
+| E12-50 | unit | `cargo test -p openstentor-computer demo` and `cargo test -p openstentor computer` | the page logic compiles and its unit tests pass (lanes order, one volume per burst, applications on their channels, pinned application explained, hand-made source recommended, every diagnosis scenario) | to run |
+| E12-51 | unit | `cargo test -p openstentor --test computer_page` | demo computer: applications in the columns of their channels, nothing moved without a rule, move, always here and forget, volume and mute at once, basic mode, wrong profile fixed after confirmation, tools missing, preset previewed then applied, combined source checked, refused with an equivalent, written, removed | to run |
+| E12-52 | unit | `cargo test -p openstentor pages::computer` | each playback channel is found on the fader that carries it, with the console's colour; faders are named after their source | to run |
+| E12-53 | unit | `cargo test -p openstentor computer::icons` | PNG icons decoded, names that climb out of the icon folder refused, a file that is not a PNG ignored | to run |
+| E12-54 | e2e | `openstentor --demo --page computer --size 1280x800 --screenshot f.png`, simple then `--advanced`, then 900x600 | seven columns: Other outputs then System, Chat, Game, Music, Virtual A, Virtual B in the console's colours with their fader; cards carry icon or letter, name, activity lamp, volume and mute; nothing cut or scrolling sideways | to run |
+| E12-55 | e2e | In the demo page, press the key of an application, choose Game in its menu with the keyboard (arrows, Return) | the card moves to the Game column at once, a toast says so | to run |
+| E12-56 | e2e | In the demo page, drag the key of an application to another lane, then to an unavailable one | it moves to the first; the second refuses and the card stays | to run |
 | E12-57 | e2e | Open the menu of the pinned recorder | no move choices; the text names the application and the exact setting to change | to run |
 | E12-58 | e2e | Menu, "Always here", then restart the demo with the same folders | the lock mark shows and the application is on that channel from the start; "Forget" on the Checks tab removes it | to run |
 | E12-59 | e2e | `--computer-state basic`, `--computer-state profile`, `--computer-state absent`, `--computer-state tools` | each shows its banner and its fix on the Checks tab; the profile one has a "Switch profile" button that asks before acting | to run |
 | E12-60 | e2e | Microphones tab in the demo: change what Discord listens to, tick "Always" | the choice is applied at once and remembered; the main mix warns about the music on a call | to run |
 | E12-61 | e2e | "New combined source" in the demo, choose microphones, noise reduction, pads | the checks update; the hand-made source is reported as equivalent and "Install" stays disabled; "Install anyway" asks; advanced mode shows the file text; after writing, the restart command is offered to copy and is not run | to run |
 | E12-62 | e2e | Presets sheet in the demo | each preset shows its preview (application, kind, channel) before "Apply"; nothing moves before | to run |
-| E12-63 | hardware | Open the page on the real computer with the console in dynamic mode, change nothing | applications listed on the channels they really play on; no `pw-metadata` or `wpctl` command run; `~/.config/opencaster` not created | to run |
+| E12-66 | unit | `cargo test -p openstentor pages::computer_sources` | the left column runs from combined sources to the other inputs, the faders are keys on one line, a source is found by its line and key | to run |
+| E12-67 | e2e | Playback tab in the demo: hold the key of an application over another lane | the key grows, its place stays outlined, the lane under it lightens and its key is ringed, a plate names the lane; over a lane that refuses, the plate gives the reason and there is no ring | to run |
+| E12-68 | e2e | Playback tab with three applications on one channel, then seven | the lane grows by 74 px for each one beyond two, empty lanes shrink, and beyond that the page scrolls sideways with the arrow keys | to run |
+| E12-69 | e2e | Microphones tab: drag the jack of an application to a source, to a fader key, then press its key and choose from the list with the keyboard | the cable follows in each case and the choice is remembered when "Always" is on; an application that chooses its own input has a grey jack and cannot be dragged | to run |
+| E12-70 | e2e | `--demo --page computer --computer-state normal,mics` at 900x600 | cables, jacks and keys stay readable, nothing is cut, the list of faders wraps onto a second line when it must | to run |
+| E12-71 | e2e | Checks tab with a warning and an error | each finding is an icon, its title and the fix; the key appears only when it can be fixed | to run |
+| E12-63 | hardware | Open the page on the real computer with the console in dynamic mode, change nothing | applications listed on the channels they really play on; no `pw-metadata` or `wpctl` command run; `~/.config/openstentor` not created | to run |
 | E12-64 | hardware | **Care** (moves a live stream, audible): move a test player with the menu, then "Always here", restart the player | sound follows to the chosen fader; after the restart it goes there again | to run |
 | E12-65 | hardware | **Care** (restarts audio only if the user does it): write a combined source from the page, copy the restart command, run it in a terminal | the page never restarts PipeWire; after the restart the source appears in Discord | to run |

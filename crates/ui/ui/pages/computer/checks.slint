@@ -1,4 +1,4 @@
-import { Theme, Ui, Icons, Button, ButtonKind, Legend, Note, Section, Fact, Lamp, Rule, EmptyState } from "../../components.slint";
+import { Theme, Ui, Icon, Icons, Button, ButtonKind, Legend, Note, Section, Fact, Lamp, Rule, EmptyState } from "../../components.slint";
 import { ComputerPage, FindingItem, RuleItem } from "data.slint";
 
 component FindingRow inherits HorizontalLayout {
@@ -7,13 +7,13 @@ component FindingRow inherits HorizontalLayout {
     padding-bottom: Theme.s3;
     VerticalLayout {
         alignment: start;
-        padding-top: 4px;
-        width: 10px;
-        Rectangle {
-            width: 10px;
-            height: 10px;
-            border-radius: 5px;
-            background: root.item.level == 0 ? Theme.green : root.item.level >= 3 ? Theme.red : root.item.level == 2 ? Theme.orange : Theme.legend-faint;
+        padding-top: 1px;
+        width: 24px;
+        Icon {
+            glyph: root.item.level == 0 ? Icons.check : root.item.level == 1 ? Icons.about : Icons.warning;
+            size: 22px;
+            weight: 2.4;
+            tint: root.item.level == 0 ? Theme.green : root.item.level >= 3 ? Theme.red : root.item.level == 2 ? Theme.orange : Theme.legend-soft;
             accessible-role: AccessibleRole.text;
             accessible-label: root.item.level == 0 ? @tr("Fine") : root.item.level >= 3 ? @tr("Problem") : root.item.level == 2 ? @tr("Warning") : @tr("Information");
         }
@@ -25,8 +25,8 @@ component FindingRow inherits HorizontalLayout {
         Text {
             text: root.item.title;
             color: Theme.legend;
-            font-size: Theme.text-body;
-            font-weight: Theme.bold;
+            font-size: Theme.text-strong;
+            font-weight: Theme.heavy;
             wrap: word-wrap;
         }
 

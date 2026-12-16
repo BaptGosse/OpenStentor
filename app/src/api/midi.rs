@@ -1,76 +1,66 @@
-//! The console's MIDI port, used through the ALSA raw MIDI device file.
+//! The console's MIDI port: messages, the user's bindings and notes sent to the console.
 //!
-//! The console is a class-compliant USB MIDI device, so the kernel exposes it as
-//! `/dev/snd/midiC<card>D0`. Reading and writing that file needs no library, no ALSA headers and
-//! no `unsafe`, which keeps the build light; the card is found in `/proc/asound/cards`. Hot
-//! plugging is handled by looking for the device again when it disappears.
+//! Reaching the port is the business of `platform::midi`. Hot plugging is handled by looking for
+//! the port again when it disappears.
 
-use std::fs::{self, File, OpenOptions};
-use std::io::{self, Read, Write};
-use std::os::unix::fs::OpenOptionsExt;
-use std::path::PathBuf;
+use std::collections::HashMap;
+use std::io;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
+use openstentor_device::place::{Owner, Place, Thing};
 use serde::{Deserialize, Serialize};
 
 use super::dispatch::Api;
 use super::error::{ApiError, ErrorCode};
 use super::exec::Access;
+use super::roster::Entry;
 use super::types::Command;
+use crate::fleet::SessionId;
+use crate::platform::midi as port;
 
-/// Name the kernel gives the console's sound card.
-pub const DEVICE_NAME: &str = "rodecaster pro ii";
+/// What the names the kernel gives to the sound cards of the Pro II and the Duo have in common.
+pub const DEVICE_NAME: &str = "rodecaster";
 
-/// `O_NONBLOCK` as the kernel defines it on this architecture.
-#[cfg(any(target_arch = "mips", target_arch = "mips64"))]
-const NONBLOCK: i32 = 0o200;
-#[cfg(any(target_arch = "sparc", target_arch = "sparc64"))]
-const NONBLOCK: i32 = 0x4000;
-#[cfg(not(any(
-    target_arch = "mips",
-    target_arch = "mips64",
-    target_arch = "sparc",
-    target_arch = "sparc64"
-)))]
-const NONBLOCK: i32 = 0o4000;
-
-const POLL: Duration = Duration::from_millis(10);
 const SEARCH: Duration = Duration::from_secs(2);
 /// Programs a binding may have running at once.
 const MAX_PROGRAMS: usize = 8;
 
-/// Card number of the console in the text of `/proc/asound/cards`.
-pub fn parse_cards(text: &str) -> Option<u32> {
-    let mut cards: Vec<(u32, String)> = Vec::new();
-    for line in text.lines() {
-        let trimmed = line.trim_start();
-        let header = trimmed
-            .split_whitespace()
-            .next()
-            .and_then(|n| n.parse::<u32>().ok())
-            .filter(|_| trimmed.contains('['));
-        match header {
-            Some(n) => cards.push((n, trimmed.to_lowercase())),
-            None => {
-                if let Some(last) = cards.last_mut() {
-                    last.1.push(' ');
-                    last.1.push_str(&trimmed.to_lowercase());
-                }
-            }
-        }
-    }
-    cards.into_iter().find(|(_, text)| text.contains(DEVICE_NAME)).map(|(n, _)| n)
+/// True for the name a system gives a console's MIDI port.
+pub fn is_console_port(name: &str) -> bool {
+    name.to_lowercase().replace('ø', "o").contains(DEVICE_NAME)
 }
 
-/// The raw MIDI device of the console, when it is plugged in.
-pub fn find_device() -> Option<PathBuf> {
-    let card = parse_cards(&fs::read_to_string("/proc/asound/cards").ok()?)?;
-    let path = PathBuf::from(format!("/dev/snd/midiC{card}D0"));
-    path.exists().then_some(path)
+/// The MIDI port of a console: a device file on Linux, the name of the port elsewhere.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Port {
+    pub path: PathBuf,
+    /// Where its console is plugged in, when the system tells.
+    pub place: Option<Place>,
+}
+
+/// Whether any console has a MIDI port on this computer.
+pub fn any_device() -> bool {
+    !port::ports().is_empty()
+}
+
+/// The MIDI port of `owner`, when it is plugged in. Without an owner, the one of the only console
+/// there is.
+pub fn find_device(owner: Option<&Owner>) -> Option<PathBuf> {
+    let mut ports = port::ports();
+    let own = match owner {
+        Some(owner) => {
+            let things: Vec<Thing> = ports.iter().map(|p| Thing::at(p.place.clone())).collect();
+            owner.own(&things).ok()?.first().copied()?
+        }
+        None if ports.len() == 1 => 0,
+        None => return None,
+    };
+    Some(ports.swap_remove(own).path)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -181,34 +171,20 @@ pub enum Action {
 pub struct Binding {
     #[serde(default)]
     pub name: String,
+    /// The console it acts on, by name or key; the one that sent the message when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub console: Option<String>,
     pub trigger: Trigger,
     pub action: Action,
 }
 
-fn open_input(path: &PathBuf) -> io::Result<File> {
-    OpenOptions::new().read(true).custom_flags(NONBLOCK).open(path)
-}
-
 /// Calls `on_message` for each message the console sends until `stop` is set. Returns when the
 /// device disappears or cannot be read.
-pub fn read_messages(
-    path: &PathBuf,
-    stop: &AtomicBool,
-    mut on_message: impl FnMut(Message),
-) -> io::Result<()> {
-    let mut file = open_input(path)?;
+pub fn read_messages(path: &Path, stop: &AtomicBool, mut on_message: impl FnMut(Message)) -> io::Result<()> {
     let mut parser = Parser::default();
-    let mut buffer = [0u8; 256];
-    while !stop.load(Ordering::Relaxed) {
-        match file.read(&mut buffer) {
-            Ok(0) => return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "the MIDI port closed")),
-            Ok(n) => buffer[..n].iter().filter_map(|b| parser.feed(*b)).for_each(&mut on_message),
-            Err(e) if e.kind() == io::ErrorKind::WouldBlock => thread::sleep(POLL),
-            Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
-            Err(e) => return Err(e),
-        }
-    }
-    Ok(())
+    port::read(path, stop, &mut |bytes| {
+        bytes.iter().filter_map(|b| parser.feed(*b)).for_each(&mut on_message);
+    })
 }
 
 /// Sends notes to the console.
@@ -216,39 +192,50 @@ pub fn read_messages(
 pub struct MidiOut;
 
 impl MidiOut {
-    fn write(bytes: [u8; 3]) -> Result<(), ApiError> {
-        let path = find_device().ok_or_else(|| {
+    fn write(owner: Option<&Owner>, bytes: [u8; 3]) -> Result<(), ApiError> {
+        let path = find_device(owner).ok_or_else(|| {
             ApiError::new(ErrorCode::NotConnected, "the console's MIDI port was not found; is it plugged in?")
         })?;
-        let mut file = OpenOptions::new()
-            .write(true)
-            .open(&path)
-            .map_err(|e| ApiError::new(ErrorCode::Failed, format!("cannot open the MIDI port: {e}")))?;
-        file.write_all(&bytes)
+        port::write(&path, &bytes)
             .map_err(|e| ApiError::new(ErrorCode::Failed, format!("cannot write to the MIDI port: {e}")))
     }
 
     /// Plays a note and waits for its release; for programs that exit right after.
-    pub fn play_note(&self, channel: u8, note: u8, velocity: u8, duration_ms: u32) -> Result<(), ApiError> {
+    pub fn play_note(
+        &self,
+        owner: Option<&Owner>,
+        channel: u8,
+        note: u8,
+        velocity: u8,
+        duration_ms: u32,
+    ) -> Result<(), ApiError> {
         let status = channel.saturating_sub(1) & 0x0F;
-        Self::write([0x90 | status, note, velocity])?;
+        Self::write(owner, [0x90 | status, note, velocity])?;
         thread::sleep(Duration::from_millis(u64::from(duration_ms)));
-        Self::write([0x80 | status, note, 0])
+        Self::write(owner, [0x80 | status, note, 0])
     }
 
     /// Plays a note for `duration_ms`, then releases it from a background thread.
-    pub fn send_note(&self, channel: u8, note: u8, velocity: u8, duration_ms: u32) -> Result<(), ApiError> {
+    pub fn send_note(
+        &self,
+        owner: Option<&Owner>,
+        channel: u8,
+        note: u8,
+        velocity: u8,
+        duration_ms: u32,
+    ) -> Result<(), ApiError> {
         let status = channel.saturating_sub(1) & 0x0F;
-        Self::write([0x90 | status, note, velocity])?;
+        Self::write(owner, [0x90 | status, note, velocity])?;
+        let owner = owner.cloned();
         thread::spawn(move || {
             thread::sleep(Duration::from_millis(u64::from(duration_ms)));
-            let _ = Self::write([0x80 | status, note, 0]);
+            let _ = Self::write(owner.as_ref(), [0x80 | status, note, 0]);
         });
         Ok(())
     }
 }
 
-/// Reads the console's MIDI port and runs the user's bindings.
+/// Reads the MIDI port of every console and runs the user's bindings.
 pub struct MidiService {
     stop: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
@@ -259,21 +246,39 @@ impl MidiService {
         let stop = Arc::new(AtomicBool::new(false));
         let flag = stop.clone();
         let thread = thread::spawn(move || {
+            let bindings = Arc::new(bindings);
             let running = Arc::new(AtomicUsize::new(0));
+            let mut readers: HashMap<SessionId, JoinHandle<()>> = HashMap::new();
             while !flag.load(Ordering::Relaxed) {
-                if let Some(path) = find_device() {
-                    let _ = read_messages(&path, &flag, |message| {
-                        for binding in bindings.iter().filter(|b| b.trigger.matches(&message)) {
-                            run_action(binding, &message, &api, &running);
-                        }
+                readers.retain(|_, reader| !reader.is_finished());
+                for entry in api.roster().entries() {
+                    let id = entry.remote.id();
+                    if readers.contains_key(&id) {
+                        continue;
+                    }
+                    let Some(path) = entry.remote.seat().owner().and_then(|o| find_device(Some(&o))) else {
+                        continue;
+                    };
+                    let (flag, api) = (flag.clone(), api.clone());
+                    let (bindings, running) = (bindings.clone(), running.clone());
+                    let reader = thread::spawn(move || {
+                        let _ = read_messages(&path, &flag, |message| {
+                            for binding in bindings.iter().filter(|b| b.trigger.matches(&message)) {
+                                run_action(binding, &message, &entry, &api, &running);
+                            }
+                        });
                     });
+                    readers.insert(id, reader);
                 }
                 for _ in 0..20 {
                     if flag.load(Ordering::Relaxed) {
-                        return;
+                        break;
                     }
                     thread::sleep(SEARCH / 20);
                 }
+            }
+            for (_, reader) in readers {
+                let _ = reader.join();
             }
         });
         MidiService { stop, thread: Some(thread) }
@@ -287,10 +292,13 @@ impl MidiService {
     }
 }
 
-fn run_action(binding: &Binding, message: &Message, api: &Api, running: &Arc<AtomicUsize>) {
+/// Runs a binding for a message of the console `from`, which it acts on unless it names another.
+fn run_action(binding: &Binding, message: &Message, from: &Entry, api: &Api, running: &Arc<AtomicUsize>) {
+    let own = from.remote.seat().key().map(|k| k.to_hex());
+    let console = binding.console.clone().or(own);
     match &binding.action {
         Action::Api { command } => {
-            let _ = api.execute(command.clone(), None, Access::Local);
+            let _ = api.execute_on(console.as_deref(), command.clone(), None, Access::Local);
         }
         Action::Shell { program, args } => {
             if running.load(Ordering::Relaxed) >= MAX_PROGRAMS {
@@ -298,10 +306,11 @@ fn run_action(binding: &Binding, message: &Message, api: &Api, running: &Arc<Ato
             }
             let child = std::process::Command::new(program)
                 .args(args)
-                .env("OPENCASTER_MIDI_KIND", format!("{:?}", message.kind))
-                .env("OPENCASTER_MIDI_CHANNEL", message.channel.to_string())
-                .env("OPENCASTER_MIDI_NUMBER", message.number.to_string())
-                .env("OPENCASTER_MIDI_VALUE", message.value.to_string())
+                .env("OPENSTENTOR_MIDI_KIND", format!("{:?}", message.kind))
+                .env("OPENSTENTOR_MIDI_CHANNEL", message.channel.to_string())
+                .env("OPENSTENTOR_MIDI_NUMBER", message.number.to_string())
+                .env("OPENSTENTOR_MIDI_VALUE", message.value.to_string())
+                .env("OPENSTENTOR_CONSOLE", console.unwrap_or_default())
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
@@ -322,13 +331,11 @@ fn run_action(binding: &Binding, message: &Message, api: &Api, running: &Arc<Ato
 mod tests {
     use super::*;
 
-    const CARDS: &str = " 0 [CODEC          ]: USB-Audio - USB AUDIO  CODEC\n                      BurrBrown from Texas Instruments USB AUDIO  CODEC at usb-0000:37:00.4-1.4, full\n 1 [NVidia         ]: HDA-Intel - HDA NVidia\n                      HDA NVidia at 0xdd080000 irq 48\n 4 [II             ]: USB-Audio - RODECaster Pro II\n                      R\u{d8}DE RODECaster Pro II at usb-0000:37:00.4-1.1, high speed\n";
-
     #[test]
-    fn the_console_card_is_found() {
-        assert_eq!(parse_cards(CARDS), Some(4));
-        assert_eq!(parse_cards(" 0 [CODEC ]: USB-Audio - USB AUDIO  CODEC\n"), None);
-        assert_eq!(parse_cards(""), None);
+    fn the_console_port_is_recognised_whatever_its_spelling() {
+        assert!(is_console_port("RODECaster Pro II"));
+        assert!(is_console_port("2- R\u{d8}DECaster Pro II MIDI 1"));
+        assert!(!is_console_port("USB MIDI Interface"));
     }
 
     fn feed(parser: &mut Parser, bytes: &[u8]) -> Vec<Message> {
@@ -385,6 +392,7 @@ mod tests {
         let bindings: Vec<Binding> = serde_json::from_str(text).expect("parse");
         assert_eq!(bindings.len(), 2);
         assert!(matches!(&bindings[1].action, Action::Shell { program, .. } if program == "notify-send"));
+        assert!(bindings.iter().all(|b| b.console.is_none()), "bindings written before consoles had names");
         let again: Vec<Binding> =
             serde_json::from_str(&serde_json::to_string(&bindings).expect("write")).expect("read");
         assert_eq!(again, bindings);

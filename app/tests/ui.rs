@@ -3,20 +3,20 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use i_slint_backend_testing::ElementHandle;
-use opencaster_app::backend::Backend;
-use opencaster_app::worker::{Link, Update};
-use opencaster_app::{AppWindow, ShowsPage, Status, bridge, gui};
-use opencaster_device::SimulatedConsole;
-use opencaster_protocol::{Change, Value};
+use openstentor_app::backend::Backend;
+use openstentor_app::worker::{Link, Update};
+use openstentor_app::{AppWindow, ShowsPage, Status, bridge, gui};
+use openstentor_device::SimulatedConsole;
+use openstentor_protocol::{Change, Value};
 use slint::{ComponentHandle, Model};
 
 fn click(ui: &AppWindow, label: &str) {
-    let element = ElementHandle::find_by_accessible_label(ui, label).next();
+    let element = ElementHandle::find_by_accessible_label(&**ui, label).next();
     element.unwrap_or_else(|| panic!("no element labelled {label}")).invoke_accessible_default_action();
 }
 
 fn decibels(position: f64) -> String {
-    use opencaster_device::level::{format_db, position_to_db};
+    use openstentor_device::level::{format_db, position_to_db};
     format_db(position_to_db(position))
 }
 
@@ -44,7 +44,7 @@ fn simulated_console_drives_the_window() {
     assert_eq!(physical.row_count(), 6);
     assert_eq!(ui.get_virtual_strips().row_count(), 3);
     assert!(physical.row_data(1).expect("strip").muted);
-    let fader = ElementHandle::find_by_accessible_label(&ui, "Fader 1").next().expect("fader 1");
+    let fader = ElementHandle::find_by_accessible_label(&*ui, "Fader 1").next().expect("fader 1");
     assert_eq!(fader.accessible_value().as_deref(), Some(decibels(0.5).as_str()));
 
     backend.borrow_mut().transport_mut().change(Change::PropertyChanged {
@@ -132,7 +132,7 @@ fn strips_drive_the_console() {
     click(&ui, "Mute 1");
     assert!(!ui.get_physical_strips().row_data(0).expect("strip").muted);
 
-    let v1 = ElementHandle::find_by_accessible_label(&ui, "Fader V1").next().expect("fader V1");
+    let v1 = ElementHandle::find_by_accessible_label(&*ui, "Fader V1").next().expect("fader V1");
     v1.set_accessible_value("25");
     let level = ui.get_virtual_strips().row_data(0).expect("strip").level;
     assert!((level - 32.0 / 127.0).abs() < 1e-6, "level {level}");
@@ -148,8 +148,8 @@ fn strips_drive_the_console() {
 
 #[test]
 fn connection_states_explain_what_to_do() {
-    use opencaster_app::connection::ConnectionInfo;
-    use opencaster_app::{Connection, Pages, Ui};
+    use openstentor_app::connection::ConnectionInfo;
+    use openstentor_app::{Connection, Pages, Ui};
 
     i_slint_backend_testing::init_no_event_loop();
     let dir = tempfile::tempdir().expect("temp dir");
@@ -160,8 +160,7 @@ fn connection_states_explain_what_to_do() {
         link: Link::NoAccess,
         reason: None,
         console: None,
-        choices: Vec::new(),
-        remedy: Some(opencaster_device::remedy::no_access()),
+        remedy: Some(openstentor_device::remedy::no_access()),
         attempt: 1,
         retry_in: Some(Duration::from_secs(3)),
         protection: None,
@@ -176,7 +175,7 @@ fn connection_states_explain_what_to_do() {
     assert!(help.get_steps().row_data(0).expect("step").command.contains("udev"));
     click(&ui, "What to do");
     assert_eq!(ui.get_page(), 0);
-    assert!(ElementHandle::find_by_accessible_label(&ui, "Copy the command").next().is_some());
+    assert!(ElementHandle::find_by_accessible_label(&*ui, "Copy the command").next().is_some());
 
     let back = ConnectionInfo { link: Link::Connected, remedy: None, dropped_commands: 2, ..info };
     bridge::apply(&ui, Update::Connection(back), dir.path());
@@ -185,8 +184,8 @@ fn connection_states_explain_what_to_do() {
 
 #[test]
 fn the_interface_mode_is_kept() {
-    use opencaster_app::Ui;
-    use opencaster_app::prefs::{FILE, Preferences};
+    use openstentor_app::Ui;
+    use openstentor_app::prefs::{FILE, Preferences};
 
     i_slint_backend_testing::init_no_event_loop();
     let dir = tempfile::tempdir().expect("temp dir");

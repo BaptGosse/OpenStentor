@@ -9,6 +9,7 @@ use std::fmt::Write as _;
 use std::time::Duration;
 
 use crate::discovery::Console;
+use crate::platform;
 use crate::reconnect::Reason;
 use crate::safety::{BootEnv, BootLoader, Protection};
 
@@ -44,35 +45,12 @@ pub struct System {
 impl System {
     pub fn probe() -> System {
         System {
-            os: os_name(),
-            kernel: kernel_release(),
+            os: platform::os_name(),
+            kernel: platform::kernel_release(),
             arch: std::env::consts::ARCH.to_string(),
-            boot_loader: cfg!(target_os = "linux").then(|| BootEnv::probe().detect()),
+            boot_loader: platform::HAS_BOOT_PROTECTION.then(|| BootEnv::probe().detect()),
         }
     }
-}
-
-fn os_name() -> String {
-    #[cfg(target_os = "linux")]
-    if let Ok(text) = std::fs::read_to_string("/etc/os-release") {
-        let value = |key: &str| {
-            text.lines()
-                .find_map(|l| l.strip_prefix(key).and_then(|v| v.strip_prefix('=')))
-                .map(|v| v.trim().trim_matches('"').to_string())
-        };
-        if let Some(name) = value("PRETTY_NAME").or_else(|| value("NAME")) {
-            return name;
-        }
-    }
-    std::env::consts::OS.to_string()
-}
-
-fn kernel_release() -> String {
-    #[cfg(target_os = "linux")]
-    if let Ok(text) = std::fs::read_to_string("/proc/sys/kernel/osrelease") {
-        return text.trim().to_string();
-    }
-    String::new()
 }
 
 /// The connected console, as far as it may be shown.
@@ -128,10 +106,7 @@ impl Personal {
                 values.push(v.to_string_lossy().into_owned());
             }
         }
-        #[cfg(target_os = "linux")]
-        if let Ok(host) = std::fs::read_to_string("/proc/sys/kernel/hostname") {
-            values.push(host.trim().to_string());
-        }
+        values.extend(platform::host_name());
         Personal::with(values)
     }
 
@@ -203,7 +178,7 @@ impl Diagnostics {
     }
 
     fn plain(&self) -> String {
-        let mut out = String::from("OpenCaster diagnostics\n");
+        let mut out = String::from("OpenStentor diagnostics\n");
         let line = |out: &mut String, key: &str, value: &str| {
             let _ = writeln!(out, "{key:<13}{value}");
         };

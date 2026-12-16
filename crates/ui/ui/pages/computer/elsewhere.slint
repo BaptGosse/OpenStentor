@@ -1,0 +1,51 @@
+import { Theme, Ui, Note, Button, ScrollArea, Icons } from "../../components.slint";
+import { ComputerPage } from "data.slint";
+
+/// The systems where a program cannot choose where the others play: why, and what to do instead.
+export component ElsewhereView inherits ScrollArea {
+    limit: Theme.content-width;
+    space-below: Theme.s8;
+    VerticalLayout {
+        alignment: start;
+        spacing: Theme.s4;
+        Text {
+            text: ComputerPage.elsewhere-title;
+            color: Theme.legend;
+            font-size: Ui.compact ? Theme.text-section-compact : Theme.text-title-compact;
+            font-weight: Theme.heavy;
+            wrap: word-wrap;
+            accessible-role: text;
+        }
+
+        Note {
+            text: ComputerPage.elsewhere-text;
+            color: Theme.legend;
+        }
+
+        for step[i] in ComputerPage.elsewhere-steps: HorizontalLayout {
+            spacing: Theme.s3;
+            Text {
+                width: 20px;
+                text: i + 1;
+                color: Theme.legend;
+                font-size: Theme.text-body;
+                font-weight: Theme.bold;
+            }
+
+            Note {
+                text: step;
+                color: Theme.legend;
+                horizontal-stretch: 1;
+            }
+        }
+        if ComputerPage.elsewhere-settings: HorizontalLayout {
+            alignment: start;
+            Button {
+                text: @tr("Open the sound settings");
+                clicked => {
+                    ComputerPage.open-sound-settings();
+                }
+            }
+        }
+    }
+}

@@ -14,7 +14,7 @@
 //! [`cell_cycle_writes`] gives the requests of one press. A custom cell has no audible effect unless
 //! its output is in custom mode.
 
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_protocol::{Change, Node, Value};
 
 use crate::codes::{Certainty, Coded, coded_enum};
 use crate::controls::trigger_change;
@@ -702,8 +702,9 @@ pub fn cell_level_write(tree: &Node, source: i64, output: usize, position: f32) 
 #[must_use]
 pub struct MixEdit {
     pub changes: Vec<Change>,
-    /// A cell gets its own level in the same batch as the request that unlinks it: the guard
-    /// needs [`crate::guard::Danger::CellLevel`] held while the batch is sent.
+    /// A cell gets its own level in the same batch as the request that unlinks it. Whoever sends the
+    /// batch waits for the console to unlink the cell before the level, or the guard needs
+    /// [`crate::guard::Danger::CellLevel`] held meanwhile.
     pub cell_levels: bool,
 }
 
@@ -843,13 +844,16 @@ pub fn effective_memo(tree: &Node, output: usize) -> Option<OutputMemo> {
 }
 
 /// Puts an output back as `memo` says: its mode, then each cell, then the own level of the
-/// unlinked ones.
+/// unlinked ones. An output that starts to play its own mix does it last, once the cells are right:
+/// it would be heard with the mix that was kept in them otherwise.
 pub fn restore_edit(tree: &Node, memo: &OutputMemo) -> MixEdit {
     let mut edit = MixEdit::default();
-    if let Some(mode) = memo.mode.filter(|m| output_mode(tree, memo.output) != Some(*m))
-        && let Some(change) = output_mode_write(tree, memo.output, mode)
-    {
-        edit.changes.push(change);
+    let mut mode = memo
+        .mode
+        .filter(|m| output_mode(tree, memo.output) != Some(*m))
+        .and_then(|m| output_mode_write(tree, memo.output, m));
+    if memo.mode != Some(OutputMode::Custom) {
+        edit.changes.extend(mode.take());
     }
     for cell in &memo.cells {
         let Some(path) = mix_path(tree, cell.source, memo.output) else { continue };
@@ -863,7 +867,49 @@ pub fn restore_edit(tree: &Node, memo: &OutputMemo) -> MixEdit {
             edit.cell_levels = true;
         }
     }
+    edit.changes.extend(mode);
     edit
+}
+
+/// The console once it has carried out `changes`, which it does not only by storing them: a cell
+/// that is asked to follow its fader or to leave it does so.
+pub fn carried_out(tree: &Node, changes: &[Change]) -> Node {
+    let mut after = Some(tree.clone());
+    for change in changes {
+        openstentor_protocol::apply(&mut after, change);
+        let Change::PropertyChanged { path, name, .. } = change else { continue };
+        let linked = match name.as_str() {
+            "mixLinkRequest" => true,
+            "mixUnlinkRequest" => false,
+            _ => continue,
+        };
+        if let Some(cell) = after.as_mut().and_then(|t| t.at_mut(path)) {
+            cell.set("mixLink", Value::Bool(linked));
+            if linked && let Some(at) = Anchored::from_node(cell) {
+                cell.set("mixLevelWithAnchor", Anchored::new(at.anchor, at.anchor).value());
+            }
+        }
+    }
+    after.unwrap_or_default()
+}
+
+impl OutputMemo {
+    /// Whether the output is still like this on `tree`: same mode, same cells, and own levels that
+    /// differ by less than half a step of a fader.
+    pub fn holds(&self, tree: &Node) -> bool {
+        let Some(now) = output_memo(tree, self.output) else { return false };
+        let near = |a: Option<f32>, b: Option<f32>| match (a, b) {
+            (Some(a), Some(b)) => (a - b).abs() < 0.5 / 127.0,
+            (a, b) => a == b,
+        };
+        now.mode == self.mode
+            && now.cells.len() == self.cells.len()
+            && now
+                .cells
+                .iter()
+                .zip(&self.cells)
+                .all(|(a, b)| a.source == b.source && a.state == b.state && near(a.level, b.level))
+    }
 }
 
 /// Makes output `to` play what output `from` plays, as a custom mix.
@@ -1523,9 +1569,20 @@ mod tests {
         let undo = restore_edit(&changed, &memo);
         assert_eq!(
             names(&undo.changes),
-            ["outputMixMinus", "mixLinkRequest", "mixDisabled", "mixUnlinkRequest", "mixLevelWithAnchor"]
+            ["mixLinkRequest", "mixDisabled", "mixUnlinkRequest", "mixLevelWithAnchor", "outputMixMinus"],
+            "the mix is heard once it is right"
         );
         assert!(undo.cell_levels);
+        assert!(memo.holds(&tree) && !memo.holds(&changed));
+        assert!(memo.holds(&carried_out(&changed, &undo.changes)));
+        let mut later = tree.clone();
+        set_cell_prop(&mut later, 2, 2, "mixLevelWithAnchor", Value::String("0.202|0.9".into()));
+        assert!(memo.holds(&later), "the fader moved, the own level did not");
+        set_cell_prop(&mut later, 2, 2, "mixLevelWithAnchor", Value::String("0.3|0.9".into()));
+        assert!(!memo.holds(&later));
+        let to_main = OutputMemo { mode: Some(OutputMode::MainMix), ..memo };
+        let back = restore_edit(&tree, &to_main);
+        assert_eq!(names(&back.changes), ["outputMixMinus"], "leaving the own mix comes first");
     }
 
     #[test]
@@ -1591,7 +1648,7 @@ mod tests {
         let mut tree = wide_tree(11, OUTPUTS);
         set_mode(&mut tree, 8, 1);
         let edit = source_power_edit(&tree, 3, 5, false).expect("edit");
-        assert_eq!(names(&edit.changes)[0], "outputMixMinus");
+        assert_eq!(names(&edit.changes).last().copied(), Some("outputMixMinus"));
         assert!(
             edit.changes
                 .iter()
@@ -1602,7 +1659,7 @@ mod tests {
         assert!(source_power_edit(&tree, 3, 5, true).is_none(), "already heard");
         assert!(source_power_edit(&tree, 99, 5, false).is_none());
         let on = source_power_edit(&tree, 8, 8, true).expect("the echo source comes back");
-        assert_eq!(names(&on.changes)[0], "outputMixMinus");
+        assert_eq!(names(&on.changes).last().copied(), Some("outputMixMinus"));
         assert!(source_power_edit(&tree, 8, 8, false).is_none(), "already left out");
     }
 

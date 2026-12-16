@@ -2,28 +2,33 @@
 //! processor of the channel. State lives here, drawing in [`render`], undo in [`history`], own
 //! presets in [`presets`].
 
-use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use opencaster_device::advice::{self, Accumulator, Fix, Measure, Suggestion, Verdict};
-use opencaster_device::channel_state::{self, Values};
-use opencaster_device::inputs::{self, MicrophoneType};
-use opencaster_device::layout::Layout;
-use opencaster_device::processing::{self, FxPreset, Mode, ParamValue, Scope, Section, Simple};
-use opencaster_protocol::{Change, Node};
-use slint::{ComponentHandle, Timer, TimerMode, Weak};
+use openstentor_device::advice::{self, Accumulator, Fix, Measure, Suggestion, Verdict};
+use openstentor_device::channel_state::{self, Values};
+use openstentor_device::inputs::{self, MicrophoneType};
+use openstentor_device::layout::Layout;
+use openstentor_device::processing::{self, FxPreset, Mode, ParamValue, Scope, Section, Simple};
+use openstentor_protocol::{Change, Node};
+use slint::{ComponentHandle, Timer, TimerMode};
 
+use crate::dialogs::{Picker, Request};
 use crate::pages::Editor;
+use crate::window::{At, WeakWindow};
 use crate::worker::MeterFrame;
 use crate::{AppWindow, ChannelsPage, Pages, ToastKind, Ui};
 
+mod climb;
+mod groups;
+mod handles;
 mod history;
 pub mod plots;
 pub mod presets;
 mod render;
 
+use climb::Climb;
 use history::History;
 pub use render::{channel_label_for, param_label, preset_entries};
 
@@ -58,8 +63,11 @@ struct State {
     last: Option<Node>,
     editor: Option<Editor>,
     history: Arc<Mutex<History>>,
+    climb: Arc<Mutex<Climb>>,
     clipboard: Option<Clip>,
     before: Option<usize>,
+    /// A channel left without its processing when the link was lost, and the console it is on.
+    left_before: Option<(usize, String)>,
     assist: Option<Assist>,
     measures: HashMap<usize, Measure>,
     findings: Vec<advice::Finding>,
@@ -78,8 +86,10 @@ impl Default for State {
             last: None,
             editor: None,
             history: Arc::default(),
+            climb: Arc::default(),
             clipboard: None,
             before: None,
+            left_before: None,
             assist: None,
             measures: HashMap::new(),
             findings: Vec::new(),
@@ -94,29 +104,46 @@ impl Default for State {
     }
 }
 
-thread_local! {
-    static STATE: RefCell<State> = RefCell::new(State::default());
+fn with<R>(at: &impl At, f: impl FnOnce(&State) -> R) -> R {
+    f(&at.state::<State>().borrow())
 }
 
-fn with<R>(f: impl FnOnce(&State) -> R) -> R {
-    STATE.with(|s| f(&s.borrow()))
+fn with_mut<R>(at: &impl At, f: impl FnOnce(&mut State) -> R) -> R {
+    f(&mut at.state::<State>().borrow_mut())
 }
 
-fn with_mut<R>(f: impl FnOnce(&mut State) -> R) -> R {
-    STATE.with(|s| f(&mut s.borrow_mut()))
-}
-
-fn last_tree() -> Option<Node> {
-    with(|s| s.last.clone())
+fn last_tree(at: &impl At) -> Option<Node> {
+    with(at, |s| s.last.clone())
 }
 
 pub fn apply(ui: &AppWindow, tree: &Node) {
-    with_mut(|s| s.last = Some(tree.clone()));
+    let left = with_mut(ui, |s| {
+        s.last = Some(tree.clone());
+        s.left_before.take().zip(s.editor.clone())
+    });
+    if let Some(((channel, console), editor)) = left
+        && identity(tree).as_ref() == Some(&console)
+    {
+        with_mut(ui, |s| s.before = Some(channel));
+        release_before(ui, &editor);
+    }
     render::render(ui, tree);
 }
 
+/// True when a channel of this console still has to get its processing back, whether somebody
+/// looks at the console or not.
+pub fn must_end_before(at: &impl At) -> bool {
+    with(at, |s| s.left_before.is_some())
+}
+
+/// What tells one console from another. Kept in memory only.
+fn identity(tree: &Node) -> Option<String> {
+    let (_, system) = tree.find("SYSTEM")?;
+    system.prop("systemSerialNumber")?.as_str().filter(|s| !s.is_empty()).map(str::to_string)
+}
+
 fn rerender(ui: &AppWindow) {
-    if let Some(tree) = last_tree() {
+    if let Some(tree) = last_tree(ui) {
         render::render(ui, &tree);
     }
 }
@@ -130,8 +157,8 @@ fn say_undoable(ui: &AppWindow, text: impl Into<String>) {
     super::notify_action(ui, super::ToastOwner::Channels, ToastKind::Success, &text, "Undo");
 }
 
-fn name_of(channel: usize) -> String {
-    with(|s| {
+fn name_of(at: &impl At, channel: usize) -> String {
+    with(at, |s| {
         s.last.as_ref().map_or_else(
             || (channel + 1).to_string(),
             |t| channel_label_for(channel, Layout::of(t).physical_faders),
@@ -141,8 +168,14 @@ fn name_of(channel: usize) -> String {
 
 /// Sends the writes `f` makes, and remembers how to take them back. Writes made with the same
 /// `key` soon after each other are one step of the history.
-fn record(edit: &Editor, key: String, label: String, f: impl FnOnce(&Node) -> Vec<Change> + Send + 'static) {
-    let history = with(|s| s.history.clone());
+fn record(
+    at: &impl At,
+    edit: &Editor,
+    key: String,
+    label: String,
+    f: impl FnOnce(&Node) -> Vec<Change> + Send + 'static,
+) {
+    let history = with(at, |s| s.history.clone());
     edit(Box::new(move |tree| {
         let changes = f(tree);
         if !changes.is_empty() {
@@ -174,6 +207,22 @@ pub fn gain_change(tree: &Node, channel: usize, db: i32) -> Option<Change> {
         return None;
     }
     inputs::gain_write(tree, id, i32::try_from(target).ok()?)
+}
+
+/// `change` of the gain of a channel, as far as `climb` lets a gain rise now. One that lowers it is
+/// left as it is.
+fn climbing(tree: &Node, channel: usize, change: Option<Change>, climb: &Mutex<Climb>) -> Vec<Change> {
+    let Some(Change::PropertyChanged { path, name, value }) = change else { return Vec::new() };
+    let rise = inputs::channel_source(tree, channel).and_then(|id| {
+        let now = inputs::input(tree, id)?.gain()?;
+        value.as_i64().filter(|to| *to > now).map(|to| (id, now, to - now))
+    });
+    let Some((id, now, wanted)) = rise else {
+        return vec![Change::PropertyChanged { path, name, value }];
+    };
+    let allowed = climb.lock().map_or(0, |mut c| c.allow(id, wanted, Instant::now()));
+    let target = i32::try_from(now + allowed).ok().filter(|_| allowed > 0);
+    target.and_then(|db| inputs::gain_write(tree, id, db)).into_iter().collect()
 }
 
 /// Assigns the source at `index` of the page's source list (0 is "None").
@@ -353,24 +402,24 @@ pub fn format_value(param: &processing::Param, raw: f64) -> String {
     param.format(raw)
 }
 
-fn listing(risks: &[opencaster_device::Risk]) -> String {
-    risks.iter().map(opencaster_device::Risk::describe).collect::<Vec<_>>().join(" ")
+fn listing(risks: &[openstentor_device::Risk]) -> String {
+    risks.iter().map(openstentor_device::Risk::describe).collect::<Vec<_>>().join(" ")
 }
 
 pub fn wire(ui: &AppWindow, edit: Editor) {
     let page = ui.global::<ChannelsPage>();
     let weak = ui.as_weak();
-    with_mut(|s| {
+    with_mut(ui, |s| {
         s.editor = Some(edit.clone());
         s.own = presets::list(&presets::dir());
     });
-    page.set_can_browse(pick::available());
+    page.set_can_browse(Picker::find().is_some());
 
     let w = weak.clone();
-    with_mut(|s| {
+    with_mut(ui, |s| {
         s.live_timer.start(TimerMode::Repeated, Duration::from_secs(1), move || {
             let Some(ui) = w.upgrade() else { return };
-            let stale = with(|s| s.last_frame.is_none_or(|t| t.elapsed() > LIVE_TIMEOUT));
+            let stale = with(&w, |s| s.last_frame.is_none_or(|t| t.elapsed() > LIVE_TIMEOUT));
             let page = ui.global::<ChannelsPage>();
             if stale && page.get_live_known() {
                 page.set_live_known(false);
@@ -385,7 +434,7 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     let (w, e) = (weak.clone(), edit.clone());
     page.on_select(move |index| {
         let Some(ui) = w.upgrade() else { return };
-        release_before(&e);
+        release_before(&w, &e);
         cancel_assist(&ui);
         let page = ui.global::<ChannelsPage>();
         page.set_selected(index.max(0));
@@ -396,19 +445,23 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
         rerender(&ui);
     });
 
-    let e = edit.clone();
+    let (w, e) = (weak.clone(), edit.clone());
     page.on_source_selected(move |channel, index| {
         let Some(ch) = channel_of(channel) else { return };
-        record(&e, format!("source:{ch}"), format!("source of channel {}", name_of(ch)), move |tree| {
-            source_change(tree, ch, index).into_iter().collect()
-        });
+        record(
+            &w,
+            &e,
+            format!("source:{ch}"),
+            format!("source of channel {}", name_of(&w, ch)),
+            move |tree| source_change(tree, ch, index).into_iter().collect(),
+        );
     });
 
     let (w, e) = (weak.clone(), edit.clone());
     page.on_pair_requested(move |channel| {
         let (Some(ch), Some(ui)) = (channel_of(channel), w.upgrade()) else { return };
-        let label = format!("stereo pair on channel {}", name_of(ch));
-        record(&e, format!("pair:{ch}"), label, move |tree| {
+        let label = format!("stereo pair on channel {}", name_of(&w, ch));
+        record(&w, &e, format!("pair:{ch}"), label, move |tree| {
             match (inputs::unpair_channels_writes(tree, ch), inputs::pair_offer(tree, ch)) {
                 (Some(writes), _) => writes,
                 (None, Some(offer)) => inputs::pair_channels_writes(tree, ch, offer.pair).unwrap_or_default(),
@@ -425,11 +478,11 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
         else {
             return;
         };
-        let Some(tree) = last_tree() else { return };
+        let Some(tree) = last_tree(&w) else { return };
         let Some(id) = inputs::channel_source(&tree, ch) else { return };
         let Some(plan) = inputs::microphone_type_plan(&tree, id, kind) else { return };
         if plan.risks.is_empty() {
-            send_model(&e, ch, id, kind);
+            send_model(&w, &e, ch, id, kind);
         } else {
             let page = ui.global::<ChannelsPage>();
             page.set_confirm_model_text(listing(&plan.risks).into());
@@ -448,24 +501,26 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
             rerender(&ui);
             return;
         };
-        let Some(id) = last_tree().and_then(|t| inputs::channel_source(&t, ch)) else { return };
-        send_model(&e, ch, id, kind);
+        let Some(id) = last_tree(&w).and_then(|t| inputs::channel_source(&t, ch)) else { return };
+        send_model(&w, &e, ch, id, kind);
     });
 
-    let e = edit.clone();
+    let (w, e) = (weak.clone(), edit.clone());
     page.on_gain_changed(move |channel, db| {
         let Some(ch) = channel_of(channel) else { return };
-        record(&e, format!("gain:{ch}"), format!("gain of channel {}", name_of(ch)), move |tree| {
-            gain_change(tree, ch, db).into_iter().collect()
+        let climb = with(&w, |s| s.climb.clone());
+        record(&w, &e, format!("gain:{ch}"), format!("gain of channel {}", name_of(&w, ch)), move |tree| {
+            climbing(tree, ch, gain_change(tree, ch, db), &climb)
         });
     });
-    let e = edit.clone();
+    let (w, e) = (weak.clone(), edit.clone());
     page.on_gain_step(move |channel, delta| {
         let Some(ch) = channel_of(channel) else { return };
         let delta = delta.clamp(-1, 1);
-        record(&e, format!("gain:{ch}"), format!("gain of channel {}", name_of(ch)), move |tree| {
+        let climb = with(&w, |s| s.climb.clone());
+        record(&w, &e, format!("gain:{ch}"), format!("gain of channel {}", name_of(&w, ch)), move |tree| {
             let Some(id) = inputs::channel_source(tree, ch) else { return Vec::new() };
-            inputs::nudge_gain(tree, id, delta).into_iter().collect()
+            climbing(tree, ch, inputs::nudge_gain(tree, id, delta), &climb)
         });
     });
 
@@ -488,50 +543,57 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
         }
     });
 
-    let e = edit.clone();
+    let (w, e) = (weak.clone(), edit.clone());
     page.on_phantom_changed(move |channel, on| {
         let Some(ch) = channel_of(channel) else { return };
-        record(&e, format!("phantom:{ch}"), format!("48 V on channel {}", name_of(ch)), move |tree| {
-            let Some(id) = inputs::channel_source(tree, ch) else { return Vec::new() };
-            inputs::phantom_power_write(tree, id, on).into_iter().collect()
-        });
+        record(
+            &w,
+            &e,
+            format!("phantom:{ch}"),
+            format!("48 V on channel {}", name_of(&w, ch)),
+            move |tree| {
+                let Some(id) = inputs::channel_source(tree, ch) else { return Vec::new() };
+                inputs::phantom_power_write(tree, id, on).into_iter().collect()
+            },
+        );
     });
-    let e = edit.clone();
+    let (w, e) = (weak.clone(), edit.clone());
     page.on_phase_changed(move |channel, flipped| {
         let Some(ch) = channel_of(channel) else { return };
-        record(&e, format!("phase:{ch}"), format!("phase of channel {}", name_of(ch)), move |tree| {
+        record(&w, &e, format!("phase:{ch}"), format!("phase of channel {}", name_of(&w, ch)), move |tree| {
             let Some(id) = inputs::channel_source(tree, ch) else { return Vec::new() };
             inputs::phase_flip_write(tree, id, flipped).into_iter().collect()
         });
     });
-    let e = edit.clone();
+    let (w, e) = (weak.clone(), edit.clone());
     page.on_colour_changed(move |channel, text| {
         let (Some(ch), Some(argb)) = (channel_of(channel), parse_hex(&text)) else { return };
-        send_colour(&e, ch, argb);
+        send_colour(&w, &e, ch, argb);
     });
-    let e = edit.clone();
+    let (w, e) = (weak.clone(), edit.clone());
     page.on_palette_selected(move |channel, index| {
         let Some(ch) = channel_of(channel) else { return };
-        let Some(tree) = last_tree() else { return };
+        let Some(tree) = last_tree(&w) else { return };
         let palette = render::palette(&render::sorted_inputs(&tree));
         let Some((argb, _)) = usize::try_from(index).ok().and_then(|i| palette.get(i).cloned()) else {
             return;
         };
-        send_colour(&e, ch, argb);
+        send_colour(&w, &e, ch, argb);
     });
 
-    let e = edit.clone();
+    let (w, e) = (weak.clone(), edit.clone());
     page.on_bypass_changed(move |channel, on| {
         let Some(ch) = channel_of(channel) else { return };
-        with_mut(|s| {
+        with_mut(&w, |s| {
             if s.before == Some(ch) {
                 s.before = None;
             }
         });
         record(
+            &w,
             &e,
             format!("bypass:{ch}"),
-            format!("voice processing of channel {}", name_of(ch)),
+            format!("voice processing of channel {}", name_of(&w, ch)),
             move |tree| {
                 param_change(tree, ch, "channelBypassProcessing", ParamValue::Bool(on)).into_iter().collect()
             },
@@ -541,37 +603,41 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     page.on_before_changed(move |channel, on| {
         let (Some(ch), Some(ui)) = (channel_of(channel), w.upgrade()) else { return };
         if on {
-            let free = last_tree().and_then(|t| flag_is(&t, ch, "channelBypassProcessing")) == Some(false);
+            let free = last_tree(&w).and_then(|t| flag_is(&t, ch, "channelBypassProcessing")) == Some(false);
             if !free {
                 return;
             }
-            with_mut(|s| s.before = Some(ch));
+            with_mut(&w, |s| s.before = Some(ch));
             send(&e, move |tree| {
                 param_change(tree, ch, "channelBypassProcessing", ParamValue::Bool(true))
                     .into_iter()
                     .collect()
             });
         } else {
-            release_before(&e);
+            release_before(&w, &e);
         }
         ui.global::<ChannelsPage>().set_before(on);
         rerender(&ui);
     });
 
-    let e = edit.clone();
+    let (w, e) = (weak.clone(), edit.clone());
     page.on_preset_selected(move |channel, index| {
         let Some(ch) = channel_of(channel) else { return };
-        record(&e, format!("preset:{ch}"), format!("preset of channel {}", name_of(ch)), move |tree| {
-            preset_change(tree, ch, index)
-        });
+        record(
+            &w,
+            &e,
+            format!("preset:{ch}"),
+            format!("preset of channel {}", name_of(&w, ch)),
+            move |tree| preset_change(tree, ch, index),
+        );
     });
 
-    let e = edit.clone();
+    let (w, e) = (weak.clone(), edit.clone());
     page.on_processor_toggled(move |channel, id, on| {
         let (Some(ch), Some(section)) = (channel_of(channel), render::section_by_id(id)) else { return };
         let Some(switch) = section.switch() else { return };
-        let label = format!("{} of channel {}", render::title(section), name_of(ch));
-        record(&e, format!("switch:{ch}:{switch}"), label, move |tree| {
+        let label = format!("{} of channel {}", render::title(section), name_of(&w, ch));
+        record(&w, &e, format!("switch:{ch}:{switch}"), label, move |tree| {
             processing_edit(tree, ch, switch, ParamValue::Bool(on))
         });
     });
@@ -582,8 +648,8 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
         else {
             return;
         };
-        let label = format!("reset of {} on channel {}", render::title(section), name_of(ch));
-        record(&e, format!("reset:{ch}:{id}"), label, move |tree| {
+        let label = format!("reset of {} on channel {}", render::title(section), name_of(&w, ch));
+        record(&w, &e, format!("reset:{ch}:{id}"), label, move |tree| {
             let mut changes = channel_state::reset(tree, ch, section);
             if !changes.is_empty() {
                 changes.extend(follow_ups(tree, ch, section));
@@ -595,14 +661,14 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     let w = weak.clone();
     page.on_processor_copied(move |channel, id| {
         let (Some(ch), Some(section), Some(ui), Some(tree)) =
-            (channel_of(channel), render::section_by_id(id), w.upgrade(), last_tree())
+            (channel_of(channel), render::section_by_id(id), w.upgrade(), last_tree(&w))
         else {
             return;
         };
         let mut values = channel_state::capture(&tree, ch, &[section]);
         values.retain(|(n, _)| n != channel_state::EDITOR);
-        let label = format!("{} of channel {}", render::title(section), name_of(ch));
-        with_mut(|s| s.clipboard = Some(Clip { label: label.clone(), values }));
+        let label = format!("{} of channel {}", render::title(section), name_of(&w, ch));
+        with_mut(&w, |s| s.clipboard = Some(Clip { label: label.clone(), values }));
         say(&ui, ToastKind::Info, format!("Copied {label}"));
         rerender(&ui);
     });
@@ -613,55 +679,57 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
         else {
             return;
         };
-        let Some(clip) = with(|s| s.clipboard.clone()) else { return };
+        let Some(clip) = with(&w, |s| s.clipboard.clone()) else { return };
         let names: Vec<&str> = processing::section_params(section).map(|p| p.name).collect();
         let values: Values =
             clip.values.iter().filter(|(n, _)| names.contains(&n.as_str())).cloned().collect();
         if values.is_empty() {
             return;
         }
-        let label = format!("paste of {} on channel {}", render::title(section), name_of(ch));
-        record(&e, format!("paste:{ch}:{id}"), label, move |tree| channel_state::restore(tree, ch, &values));
-        say_undoable(&ui, format!("Pasted {} onto channel {}", clip.label, name_of(ch)));
+        let label = format!("paste of {} on channel {}", render::title(section), name_of(&w, ch));
+        record(&w, &e, format!("paste:{ch}:{id}"), label, move |tree| {
+            channel_state::restore(tree, ch, &values)
+        });
+        say_undoable(&ui, format!("Pasted {} onto channel {}", clip.label, name_of(&w, ch)));
     });
     let w = weak.clone();
     page.on_channel_copied(move |channel| {
-        let (Some(ch), Some(ui), Some(tree)) = (channel_of(channel), w.upgrade(), last_tree()) else {
+        let (Some(ch), Some(ui), Some(tree)) = (channel_of(channel), w.upgrade(), last_tree(&w)) else {
             return;
         };
         let values = channel_state::capture_with_preset(&tree, ch, &channel_state::SOUND_SECTIONS);
-        let label = format!("the sound of channel {}", name_of(ch));
-        with_mut(|s| s.clipboard = Some(Clip { label: label.clone(), values }));
+        let label = format!("the sound of channel {}", name_of(&w, ch));
+        with_mut(&w, |s| s.clipboard = Some(Clip { label: label.clone(), values }));
         say(&ui, ToastKind::Info, format!("Copied {label}"));
         rerender(&ui);
     });
     let (w, e) = (weak.clone(), edit.clone());
     page.on_channel_pasted(move |channel| {
         let (Some(ch), Some(ui)) = (channel_of(channel), w.upgrade()) else { return };
-        let Some(clip) = with(|s| s.clipboard.clone()) else { return };
+        let Some(clip) = with(&w, |s| s.clipboard.clone()) else { return };
         let values = clip.values.clone();
-        record(&e, format!("paste:{ch}"), format!("paste on channel {}", name_of(ch)), move |tree| {
+        record(&w, &e, format!("paste:{ch}"), format!("paste on channel {}", name_of(&w, ch)), move |tree| {
             channel_state::restore(tree, ch, &values)
         });
-        say_undoable(&ui, format!("Pasted {} onto channel {}", clip.label, name_of(ch)));
+        say_undoable(&ui, format!("Pasted {} onto channel {}", clip.label, name_of(&w, ch)));
     });
 
-    let e = edit.clone();
+    let (w, e) = (weak.clone(), edit.clone());
     page.on_param_toggled(move |channel, name, on| {
         let Some(ch) = channel_of(channel) else { return };
         let name = name.to_string();
-        let label = format!("{} of channel {}", param_label(&name).to_lowercase(), name_of(ch));
-        record(&e, format!("param:{ch}:{name}"), label, move |tree| {
+        let label = format!("{} of channel {}", param_label(&name).to_lowercase(), name_of(&w, ch));
+        record(&w, &e, format!("param:{ch}:{name}"), label, move |tree| {
             processing_edit(tree, ch, &name, ParamValue::Bool(on))
         });
     });
-    let e = edit.clone();
+    let (w, e) = (weak.clone(), edit.clone());
     page.on_param_moved(move |channel, name, raw| {
         let Some(ch) = channel_of(channel) else { return };
         let name = name.to_string();
         let raw = f64::from(raw);
-        let label = format!("{} of channel {}", param_label(&name).to_lowercase(), name_of(ch));
-        record(&e, format!("param:{ch}:{name}"), label, move |tree| {
+        let label = format!("{} of channel {}", param_label(&name).to_lowercase(), name_of(&w, ch));
+        record(&w, &e, format!("param:{ch}:{name}"), label, move |tree| {
             param_edit(tree, ch, &name, ParamValue::Float(raw))
         });
     });
@@ -678,25 +746,33 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
             rerender(&ui);
             return;
         };
-        let label = format!("{} of channel {}", param_label(&name).to_lowercase(), name_of(ch));
-        record(&e, format!("param:{ch}:{name}"), label, move |tree| {
+        let label = format!("{} of channel {}", param_label(&name).to_lowercase(), name_of(&w, ch));
+        record(&w, &e, format!("param:{ch}:{name}"), label, move |tree| {
             param_edit(tree, ch, &name, ParamValue::Float(raw))
         });
     });
-    let e = edit.clone();
+    let (w, e) = (weak.clone(), edit.clone());
     page.on_eq_moved(move |channel, band, x, y| {
         let (Some(ch), Ok(band)) = (channel_of(channel), usize::try_from(band)) else { return };
         let (x, y) = (f64::from(x), f64::from(y));
-        record(&e, format!("eq:{ch}:{band}"), format!("EQ of channel {}", name_of(ch)), move |tree| {
-            eq_move(tree, ch, band, x, y)
-        });
+        record(
+            &w,
+            &e,
+            format!("eq:{ch}:{band}"),
+            format!("EQ of channel {}", name_of(&w, ch)),
+            move |tree| eq_move(tree, ch, band, x, y),
+        );
     });
-    let e = edit.clone();
+    let (w, e) = (weak.clone(), edit.clone());
     page.on_eq_scrolled(move |channel, band, direction| {
         let (Some(ch), Ok(band)) = (channel_of(channel), usize::try_from(band)) else { return };
-        record(&e, format!("eq:{ch}:{band}:q"), format!("EQ of channel {}", name_of(ch)), move |tree| {
-            eq_width(tree, ch, band, direction)
-        });
+        record(
+            &w,
+            &e,
+            format!("eq:{ch}:{band}:q"),
+            format!("EQ of channel {}", name_of(&w, ch)),
+            move |tree| eq_width(tree, ch, band, direction),
+        );
     });
 
     let (w, e) = (weak.clone(), edit.clone());
@@ -704,7 +780,7 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
         let (Some(ch), Some(ui), Ok(i)) = (channel_of(channel), w.upgrade(), usize::try_from(index)) else {
             return;
         };
-        let Some(fix) = with(|s| s.findings.get(i).and_then(|f| f.fix.clone())) else { return };
+        let Some(fix) = with(&w, |s| s.findings.get(i).and_then(|f| f.fix.clone())) else { return };
         match fix {
             Fix::MeasureGain => assist_start(&ui, ch),
             Fix::Apply { plan, .. } if plan.risks.is_empty() => apply_fix(&ui, &e, ch, i),
@@ -735,6 +811,12 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
             step_history(&ui, &e, false);
         }
     });
+    let (w, e) = (weak.clone(), edit.clone());
+    page.on_step_confirmed(move |redo| {
+        if let Some(ui) = w.upgrade() {
+            take_step(&ui, &e, !redo);
+        }
+    });
     let e = edit.clone();
     super::on_toast_action(ui, super::ToastOwner::Channels, move |ui| {
         if ui.global::<Ui>().get_toast_action() == "Undo" {
@@ -742,14 +824,16 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
         }
     });
 
+    handles::wire(ui, &edit);
     wire_presets(ui, &weak, &edit);
 }
 
-fn send_colour(edit: &Editor, channel: usize, argb: u32) {
+fn send_colour(at: &impl At, edit: &Editor, channel: usize, argb: u32) {
     record(
+        at,
         edit,
         format!("colour:{channel}"),
-        format!("colour of channel {}", name_of(channel)),
+        format!("colour of channel {}", name_of(at, channel)),
         move |tree| {
             let Some(id) = inputs::channel_source(tree, channel) else { return Vec::new() };
             inputs::colour_write(tree, id, argb).into_iter().collect()
@@ -757,45 +841,64 @@ fn send_colour(edit: &Editor, channel: usize, argb: u32) {
     );
 }
 
-fn send_model(edit: &Editor, channel: usize, id: i64, kind: MicrophoneType) {
+fn send_model(at: &impl At, edit: &Editor, channel: usize, id: i64, kind: MicrophoneType) {
     record(
+        at,
         edit,
         format!("model:{channel}"),
-        format!("microphone of channel {}", name_of(channel)),
+        format!("microphone of channel {}", name_of(at, channel)),
         move |tree| inputs::microphone_type_plan(tree, id, kind).map(|p| p.changes).unwrap_or_default(),
     );
 }
 
 fn apply_fix(ui: &AppWindow, edit: &Editor, channel: usize, index: usize) {
-    let Some(Fix::Apply { label, plan }) = with(|s| s.findings.get(index).and_then(|f| f.fix.clone())) else {
+    let Some(Fix::Apply { label, plan }) = with(ui, |s| s.findings.get(index).and_then(|f| f.fix.clone()))
+    else {
         return;
     };
     let changes = plan.changes;
-    let text = format!("{} on channel {}", label.to_lowercase(), name_of(channel));
-    record(edit, format!("fix:{channel}:{index}"), text, move |_| changes);
+    let text = format!("{} on channel {}", label.to_lowercase(), name_of(ui, channel));
+    record(ui, edit, format!("fix:{channel}:{index}"), text, move |_| changes);
     say_undoable(ui, label);
 }
 
+/// Takes a step of the history back, or makes it again. When it would turn 48 V on or raise a gain
+/// by a lot, the user is asked first, as for the change itself.
 fn step_history(ui: &AppWindow, edit: &Editor, undo: bool) {
-    let step = with(|s| s.history.lock().ok().and_then(|mut h| if undo { h.undo() } else { h.redo() }));
+    let Some(tree) = last_tree(ui) else { return };
+    let risks = with(ui, |s| {
+        let history = s.history.lock().ok()?;
+        Some(inputs::risks_of(&tree, history.peek(undo)?))
+    });
+    if let Some(risks) = risks.filter(|r| !r.is_empty()) {
+        let page = ui.global::<ChannelsPage>();
+        page.set_confirm_step_text(listing(&risks).into());
+        page.set_confirm_step_redo(!undo);
+        return page.set_confirm_step(true);
+    }
+    take_step(ui, edit, undo);
+}
+
+fn take_step(ui: &AppWindow, edit: &Editor, undo: bool) {
+    let step = with(ui, |s| s.history.lock().ok().and_then(|mut h| if undo { h.undo() } else { h.redo() }));
     let Some((changes, label)) = step else { return };
     send(edit, move |_| changes);
     say(ui, ToastKind::Info, format!("{}: {label}", if undo { "Undone" } else { "Redone" }));
     rerender(ui);
 }
 
-fn release_before(edit: &Editor) {
-    let Some(channel) = with_mut(|s| s.before.take()) else { return };
+fn release_before(at: &impl At, edit: &Editor) {
+    let Some(channel) = with_mut(at, |s| s.before.take()) else { return };
     send(edit, move |tree| {
         param_change(tree, channel, "channelBypassProcessing", ParamValue::Bool(false)).into_iter().collect()
     });
 }
 
-fn wire_presets(ui: &AppWindow, weak: &Weak<AppWindow>, edit: &Editor) {
+fn wire_presets(ui: &AppWindow, weak: &WeakWindow, edit: &Editor) {
     let page = ui.global::<ChannelsPage>();
     let w = weak.clone();
     page.on_preset_saved(move |channel, name| {
-        let (Some(ch), Some(ui), Some(tree)) = (channel_of(channel), w.upgrade(), last_tree()) else {
+        let (Some(ch), Some(ui), Some(tree)) = (channel_of(channel), w.upgrade(), last_tree(&w)) else {
             return;
         };
         let name = name.trim().to_string();
@@ -812,15 +915,18 @@ fn wire_presets(ui: &AppWindow, weak: &Weak<AppWindow>, edit: &Editor) {
     let (w, e) = (weak.clone(), edit.clone());
     page.on_preset_applied(move |channel, index| {
         let (Some(ch), Some(ui)) = (channel_of(channel), w.upgrade()) else { return };
-        let Some(entry) = usize::try_from(index).ok().and_then(|i| with(|s| s.own.get(i).cloned())) else {
+        let Some(entry) = usize::try_from(index).ok().and_then(|i| with(&w, |s| s.own.get(i).cloned()))
+        else {
             return;
         };
         match presets::read(&entry.path) {
             Ok(file) => {
                 let values = presets::to_values(&file);
-                let label = format!("preset \"{}\" on channel {}", entry.name, name_of(ch));
-                record(&e, format!("own:{ch}"), label, move |tree| channel_state::restore(tree, ch, &values));
-                say_undoable(&ui, format!("Applied \"{}\" to channel {}", entry.name, name_of(ch)));
+                let label = format!("preset \"{}\" on channel {}", entry.name, name_of(&w, ch));
+                record(&w, &e, format!("own:{ch}"), label, move |tree| {
+                    channel_state::restore(tree, ch, &values)
+                });
+                say_undoable(&ui, format!("Applied \"{}\" to channel {}", entry.name, name_of(&w, ch)));
             }
             Err(e) => refresh_own(&ui, format!("Could not read the preset: {e}")),
         }
@@ -828,7 +934,8 @@ fn wire_presets(ui: &AppWindow, weak: &Weak<AppWindow>, edit: &Editor) {
     let w = weak.clone();
     page.on_preset_deleted(move |index| {
         let Some(ui) = w.upgrade() else { return };
-        let Some(entry) = usize::try_from(index).ok().and_then(|i| with(|s| s.own.get(i).cloned())) else {
+        let Some(entry) = usize::try_from(index).ok().and_then(|i| with(&w, |s| s.own.get(i).cloned()))
+        else {
             return;
         };
         let message = match presets::delete(&presets::dir(), &entry.path) {
@@ -839,12 +946,14 @@ fn wire_presets(ui: &AppWindow, weak: &Weak<AppWindow>, edit: &Editor) {
     });
     let w = weak.clone();
     page.on_preset_exported(move |index| {
-        let Some(entry) = usize::try_from(index).ok().and_then(|i| with(|s| s.own.get(i).cloned())) else {
+        let Some(entry) = usize::try_from(index).ok().and_then(|i| with(&w, |s| s.own.get(i).cloned()))
+        else {
             return;
         };
         let w = w.clone();
         std::thread::spawn(move || {
-            let Some(destination) = pick::save(&format!("{}.json", entry.name)) else { return };
+            let request = Request::SavePreset { name: format!("{}.json", entry.name) };
+            let Some(destination) = Picker::find().and_then(|p| p.ask_one(&request)) else { return };
             let message = match presets::export(&entry.path, &destination) {
                 Ok(()) => format!("Exported \"{}\".", entry.name),
                 Err(e) => format!("Could not export the preset: {e}"),
@@ -856,7 +965,7 @@ fn wire_presets(ui: &AppWindow, weak: &Weak<AppWindow>, edit: &Editor) {
     page.on_preset_imported(move || {
         let w = w.clone();
         std::thread::spawn(move || {
-            let Some(source) = pick::open() else { return };
+            let Some(source) = Picker::find().and_then(|p| p.ask_one(&Request::OpenPreset)) else { return };
             let message = match presets::import(&presets::dir(), &source) {
                 Ok((_, name)) => format!("Imported \"{name}\"."),
                 Err(e) => format!("Could not import the preset: {e}"),
@@ -874,71 +983,24 @@ fn wire_presets(ui: &AppWindow, weak: &Weak<AppWindow>, edit: &Editor) {
 }
 
 fn refresh_own(ui: &AppWindow, message: String) {
-    with_mut(|s| {
+    with_mut(ui, |s| {
         s.own = presets::list(&presets::dir());
         s.message = message;
     });
     rerender(ui);
 }
 
-/// File dialogs run as separate programs, as on the pads page.
-mod pick {
-    use std::path::PathBuf;
-    use std::process::Command;
-
-    fn program() -> Option<(bool, PathBuf)> {
-        opencaster_device::transfer::find_program("zenity")
-            .map(|p| (true, p))
-            .or_else(|| opencaster_device::transfer::find_program("kdialog").map(|p| (false, p)))
-    }
-
-    pub fn available() -> bool {
-        program().is_some()
-    }
-
-    fn run(mut command: Command) -> Option<PathBuf> {
-        let output = command.output().ok()?;
-        if !output.status.success() {
-            return None;
-        }
-        let text = String::from_utf8_lossy(&output.stdout);
-        let path = text.trim_end_matches(['\n', '\r']);
-        (!path.is_empty()).then(|| PathBuf::from(path))
-    }
-
-    pub fn open() -> Option<PathBuf> {
-        let (zenity, program) = program()?;
-        let mut c = Command::new(program);
-        if zenity {
-            c.args([
-                "--file-selection",
-                "--title=Import a voice preset",
-                "--file-filter=Voice presets | *.json",
-            ]);
-        } else {
-            let home = std::env::var_os("HOME").unwrap_or_default();
-            c.arg("--getopenfilename").arg(home).arg("*.json|Voice presets");
-        }
-        run(c)
-    }
-
-    pub fn save(name: &str) -> Option<PathBuf> {
-        let (zenity, program) = program()?;
-        let mut c = Command::new(program);
-        if zenity {
-            c.args(["--file-selection", "--save", "--confirm-overwrite", "--title=Export a voice preset"]);
-            c.arg(format!("--filename={name}"));
-        } else {
-            let mut start = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
-            start.push(name);
-            c.arg("--getsavefilename").arg(start).arg("*.json|Voice presets");
-        }
-        run(c)
-    }
-}
-
 fn fraction(db: f32) -> f32 {
     ((db + 60.0) / 60.0).clamp(0.0, 1.0)
+}
+
+/// The console is no longer on screen: what only lasts while it is watched ends.
+pub fn hidden(ui: &AppWindow) {
+    let editor = with(ui, |s| s.editor.clone());
+    if let Some(editor) = editor {
+        release_before(ui, &editor);
+    }
+    ui.global::<ChannelsPage>().set_before(false);
 }
 
 /// Shows the level of the selected channel, collects it for the gain assistant and notices
@@ -948,7 +1010,7 @@ pub fn meters(ui: &AppWindow, frame: &MeterFrame) {
     let Ok(selected) = usize::try_from(page.get_selected()) else { return };
     let Some(level) = frame.strips.get(selected).copied() else { return };
     let now = Instant::now();
-    let (flipped, holding) = with_mut(|s| {
+    let (flipped, holding) = with_mut(ui, |s| {
         s.last_frame = Some(now);
         let was = s.clip_until.is_some_and(|t| t > now);
         if level.clip {
@@ -963,9 +1025,9 @@ pub fn meters(ui: &AppWindow, frame: &MeterFrame) {
         (was != is, s.before.is_some())
     });
     if holding && ui.get_page() != ui.global::<Pages>().get_channels() {
-        let editor = with(|s| s.editor.clone());
+        let editor = with(ui, |s| s.editor.clone());
         if let Some(editor) = editor {
-            release_before(&editor);
+            release_before(ui, &editor);
         }
     }
     if !page.get_live_known() {
@@ -992,8 +1054,8 @@ pub fn meters(ui: &AppWindow, frame: &MeterFrame) {
     if page.get_live_text() != reading.as_str() {
         page.set_live_text(reading.into());
     }
-    if flipped && let Some(tree) = last_tree() {
-        render::render_findings(&page, &tree, selected);
+    if flipped && let Some(tree) = last_tree(ui) {
+        render::render_findings(ui, &page, &tree, selected);
     }
 }
 
@@ -1005,8 +1067,34 @@ fn set_assist(ui: &AppWindow, state: i32, text: impl Into<String>, progress: f32
     page.set_assist_can_apply(can_apply);
 }
 
+/// Forgets what was about the console that was connected: its history, the questions about it and
+/// the gain being set. A "before" that was being listened to ends as soon as the same console is
+/// back. The clipboard holds values by name, so it stays.
+pub fn forget(ui: &AppWindow) {
+    with_mut(ui, |s| {
+        let console = s.last.take().as_ref().and_then(identity);
+        if let Some(channel) = s.before.take() {
+            s.left_before = console.map(|c| (channel, c));
+        }
+        s.findings.clear();
+        s.measures.clear();
+        if let Ok(mut history) = s.history.lock() {
+            history.clear();
+        }
+    });
+    cancel_assist(ui);
+    let page = ui.global::<ChannelsPage>();
+    page.set_before(false);
+    page.set_can_undo(false);
+    page.set_can_redo(false);
+    page.set_confirm_step(false);
+    page.set_confirm_phantom(false);
+    page.set_confirm_model(false);
+    page.set_confirm_fix(-1);
+}
+
 fn cancel_assist(ui: &AppWindow) {
-    with_mut(|s| {
+    with_mut(ui, |s| {
         s.assist = None;
         s.listen_timer.stop();
         s.step_timer.stop();
@@ -1019,7 +1107,7 @@ pub fn assist_start(ui: &AppWindow, channel: usize) {
     if !ui.global::<ChannelsPage>().get_live_known() {
         return;
     }
-    with_mut(|s| {
+    with_mut(ui, |s| {
         s.step_timer.stop();
         s.assist = Some(Assist {
             channel,
@@ -1028,7 +1116,7 @@ pub fn assist_start(ui: &AppWindow, channel: usize) {
     });
     set_assist(ui, 1, "Speak normally for 5 seconds.", 0.0, false);
     let weak = ui.as_weak();
-    with_mut(|s| {
+    with_mut(ui, |s| {
         s.listen_timer.start(TimerMode::Repeated, Duration::from_millis(100), move || {
             if let Some(ui) = weak.upgrade() {
                 assist_tick(&ui);
@@ -1038,12 +1126,12 @@ pub fn assist_start(ui: &AppWindow, channel: usize) {
 }
 
 fn assist_tick(ui: &AppWindow) {
-    let elapsed = with(|s| match &s.assist {
+    let elapsed = with(ui, |s| match &s.assist {
         Some(Assist { phase: Phase::Listening { started, .. }, .. }) => Some(started.elapsed()),
         _ => None,
     });
     let Some(elapsed) = elapsed else {
-        with_mut(|s| s.listen_timer.stop());
+        with_mut(ui, |s| s.listen_timer.stop());
         return;
     };
     if elapsed < LISTEN {
@@ -1056,7 +1144,7 @@ fn assist_tick(ui: &AppWindow) {
 }
 
 fn assist_finish(ui: &AppWindow) {
-    let (channel, measure) = with_mut(|s| {
+    let (channel, measure) = with_mut(ui, |s| {
         s.listen_timer.stop();
         match s.assist.take() {
             Some(Assist { channel, phase: Phase::Listening { acc, .. } }) => (Some(channel), acc.finish()),
@@ -1073,13 +1161,13 @@ fn assist_finish(ui: &AppWindow) {
         set_assist(ui, 2, text, 1.0, false);
         return;
     };
-    let Some(tree) = last_tree() else { return };
+    let Some(tree) = last_tree(ui) else { return };
     let Some(input) = inputs::channel_source(&tree, channel).and_then(|id| inputs::input(&tree, id)) else {
         return;
     };
     let (Some(stage), Some(current)) = (input.gain_stage(), input.gain()) else { return };
     let suggestion = advice::suggest(&measure, i32::try_from(current).unwrap_or(0), &stage.range());
-    with_mut(|s| {
+    with_mut(ui, |s| {
         s.measures.insert(channel, measure);
     });
     let peak = measure.peak_db;
@@ -1112,14 +1200,14 @@ fn assist_finish(ui: &AppWindow) {
             )
         }
     };
-    with_mut(|s| s.assist = Some(Assist { channel, phase: Phase::Review { suggestion } }));
+    with_mut(ui, |s| s.assist = Some(Assist { channel, phase: Phase::Review { suggestion } }));
     set_assist(ui, 2, text, 1.0, can_apply);
-    render::render_findings(&ui.global::<ChannelsPage>(), &tree, channel);
+    render::render_findings(ui, &ui.global::<ChannelsPage>(), &tree, channel);
 }
 
 /// Applies the gain the assistant suggested, a few dB at a time.
 pub fn assist_apply(ui: &AppWindow, edit: &Editor, channel: usize) {
-    let target = with_mut(|s| match &s.assist {
+    let target = with_mut(ui, |s| match &s.assist {
         Some(Assist { channel: c, phase: Phase::Review { suggestion } }) if *c == channel => {
             let (target, current) = (suggestion.to_db, suggestion.from_db);
             s.assist = Some(Assist { channel, phase: Phase::Applying { target, current } });
@@ -1131,7 +1219,7 @@ pub fn assist_apply(ui: &AppWindow, edit: &Editor, channel: usize) {
     set_assist(ui, 3, format!("Setting the gain to {target} dB, a few dB at a time."), 1.0, false);
     assist_step(ui, edit);
     let (weak, edit) = (ui.as_weak(), edit.clone());
-    with_mut(|s| {
+    with_mut(ui, |s| {
         s.step_timer.start(TimerMode::Repeated, STEP_PAUSE, move || {
             if let Some(ui) = weak.upgrade() {
                 assist_step(&ui, &edit);
@@ -1141,7 +1229,7 @@ pub fn assist_apply(ui: &AppWindow, edit: &Editor, channel: usize) {
 }
 
 fn assist_step(ui: &AppWindow, edit: &Editor) {
-    let next = with_mut(|s| match &mut s.assist {
+    let next = with_mut(ui, |s| match &mut s.assist {
         Some(Assist { channel, phase: Phase::Applying { target, current } }) => {
             let step = advice::next_step(*current, *target, advice::STEP_LIMIT_DB);
             if let Some(n) = step {
@@ -1152,19 +1240,19 @@ fn assist_step(ui: &AppWindow, edit: &Editor) {
         _ => None,
     });
     let Some((channel, target, step)) = next else {
-        with_mut(|s| s.step_timer.stop());
+        with_mut(ui, |s| s.step_timer.stop());
         return;
     };
     match step {
         Some(db) => {
-            let label = format!("gain of channel {} by the assistant", name_of(channel));
-            record(edit, format!("assist:{channel}"), label, move |tree| {
+            let label = format!("gain of channel {} by the assistant", name_of(ui, channel));
+            record(ui, edit, format!("assist:{channel}"), label, move |tree| {
                 let Some(id) = inputs::channel_source(tree, channel) else { return Vec::new() };
                 inputs::gain_write(tree, id, db).into_iter().collect()
             });
         }
         None => {
-            with_mut(|s| {
+            with_mut(ui, |s| {
                 s.assist = None;
                 s.step_timer.stop();
             });
@@ -1177,7 +1265,7 @@ fn assist_step(ui: &AppWindow, edit: &Editor) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use opencaster_device::processing::Section;
+    use openstentor_device::processing::Section;
 
     #[test]
     fn hex_colours_are_parsed() {
@@ -1215,7 +1303,7 @@ mod tests {
 
     #[test]
     fn pairs_are_not_in_the_source_list_unless_played() {
-        let tree = opencaster_device::SimulatedConsole::realistic().tree.expect("tree");
+        let tree = openstentor_device::SimulatedConsole::realistic().tree.expect("tree");
         let offered = render::source_choices(&tree, 0);
         assert!(!offered.contains(&4), "pairs are made with the link button");
         assert!(offered.contains(&0) && offered.contains(&7));

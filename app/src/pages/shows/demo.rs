@@ -4,13 +4,12 @@ use std::path::Path;
 use std::rc::Rc;
 use std::time::Duration;
 
-use opencaster_device::pads;
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_device::pads;
+use openstentor_protocol::{Change, Node, Value};
 use slint::ComponentHandle;
 
-use super::STATE;
 use crate::worker::{Command, SaveShow};
-use crate::{AppWindow, ShowRestore, ShowsPage};
+use crate::{AppWindow, ShowRestore, ShowsPage, UnderTest};
 
 fn set(tree: &Node, node: &str, nth: usize, name: &str, value: Value) -> Option<Change> {
     let path = tree.children_named(node).nth(nth).map(|(i, _)| vec![i])?;
@@ -67,11 +66,12 @@ pub fn show(ui: &AppWindow, state: &str, shows_dir: &Path, send: impl Fn(Command
         });
     };
     let solo = |ui: &AppWindow| {
-        let path = STATE.with_borrow(|s| s.library.iter().find(|i| i.name == "Solo").map(|i| i.path.clone()));
+        let path = super::with(ui, |s| s.library.iter().find(|i| i.name == "Solo").map(|i| i.path.clone()));
         if let Some(path) = path {
             ui.global::<ShowsPage>().invoke_select(path.to_string_lossy().as_ref().into());
         }
     };
+    at(800, Box::new(|ui| ui.global::<UnderTest>().set_restore(true)));
     at(900, Box::new(solo));
     let confirm = |ui: &AppWindow| {
         let panel = ui.global::<ShowRestore>();

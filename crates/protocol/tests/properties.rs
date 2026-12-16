@@ -1,6 +1,6 @@
-use opencaster_protocol::usb::{REPORT_ID_IN, REPORT_SIZE, Reassembler, to_reports};
-use opencaster_protocol::value::Reader;
-use opencaster_protocol::{Change, Node, Value, apply, decode, encode};
+use openstentor_protocol::usb::{REPORT_ID_IN, REPORT_SIZE, Reassembler, to_reports};
+use openstentor_protocol::value::Reader;
+use openstentor_protocol::{Change, Node, Value, apply, decode, encode};
 use proptest::prelude::*;
 
 fn value() -> impl Strategy<Value = Value> {

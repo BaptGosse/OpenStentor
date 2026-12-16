@@ -180,6 +180,8 @@ export global PadsPage {
     in property <int> wave-state: 0;
     in property <string> wave-detail;
     in property <string> wave-path;
+    /// The waveform as bars, at 120, 240, 480 and 960 bars across the whole sound; empty until it is known.
+    in property <[string]> wave-bars;
     in property <float> wave-columns: 1;
     in property <float> wave-duration: 0;
     in property <int> fetch-pad: -1;

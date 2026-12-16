@@ -1,7 +1,8 @@
-//! OpenCaster desktop application: console view model, connection worker, show files,
+//! OpenStentor desktop application: console view model, connection worker, show files,
 //! user interface bridge and command line.
 
-pub use opencaster_ui::*;
+pub use openstentor_ui::*;
+pub use window::AppWindow;
 
 pub mod api;
 pub mod backend;
@@ -13,15 +14,23 @@ pub mod capture;
 pub mod cli;
 pub mod computer;
 pub mod connection;
+pub mod consoles;
 pub mod copies;
+pub mod desk;
+pub mod dialogs;
+pub mod fleet;
 pub mod gui;
+mod held;
+pub mod kept;
 pub mod library;
 pub mod local;
 pub mod meters;
 pub mod pages;
 pub mod paths;
+pub mod platform;
 pub mod prefs;
 pub mod shows;
 pub mod transfers;
 pub mod view;
+pub mod window;
 pub mod worker;

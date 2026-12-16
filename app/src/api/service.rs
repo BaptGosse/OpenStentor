@@ -2,20 +2,17 @@
 //! preferences.
 
 use std::net::{IpAddr, SocketAddr, ToSocketAddrs};
-use std::os::unix::net::UnixListener;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::mpsc::Sender;
 
 use super::dispatch::Api;
-use super::hub::Hub;
 use super::midi::MidiService;
 use super::osc::{OscConfig, OscServer};
-use super::socket::SocketServer;
+use super::roster::Roster;
+use super::socket::{Listener, SocketServer};
 use super::token;
 use super::ws::{Policy, WebSocketServer};
 use crate::prefs::Preferences;
-use crate::worker::Command as WorkerCommand;
 
 pub struct Service {
     api: Arc<Api>,
@@ -102,13 +99,12 @@ impl Service {
     /// Serves the interface on `socket` (when given) and on the bridges the preferences turn on.
     pub fn start(
         prefs: &Preferences,
-        hub: Arc<Hub>,
-        worker: Sender<WorkerCommand>,
+        roster: Arc<Roster>,
         shows_dir: PathBuf,
         show_window: impl Fn() + Send + Sync + 'static,
-        socket: Option<(UnixListener, PathBuf)>,
+        socket: Option<(Listener, PathBuf)>,
     ) -> Service {
-        let api = Api::new(hub, worker, shows_dir, show_window);
+        let api = Api::new(roster, shows_dir, show_window);
         let socket = socket.map(|(listener, path)| SocketServer::start(listener, path, api.clone()));
         let mut service = Service {
             api,

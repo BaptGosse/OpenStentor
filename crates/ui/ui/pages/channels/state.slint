@@ -147,6 +147,13 @@ export global ChannelsPage {
     in property <[ChannelProcessor]> processors;
     in property <[ChannelProcessor]> effects;
     in property <[ChannelParam]> params;
+    /// The value controls and the switches of every section, by section id, in console order.
+    in property <[[ChannelParam]]> section-values;
+    in property <[[ChannelParam]]> section-flags;
+    /// Advanced: the processor shown under the chain (0 voice, 1 to 8 the chain, 9 effects) and the
+    /// effect shown when it is the last.
+    in-out property <int> stage: 0;
+    in-out property <int> effect-selected: 0;
     in property <[CurvePoint]> eq-points;
     in property <ChannelPlot> eq-plot;
     in property <ChannelPlot> hpf-plot;
@@ -158,6 +165,11 @@ export global ChannelsPage {
     in property <[ChannelFinding]> findings;
     in-out property <int> confirm-fix: -1;
     in property <string> confirm-fix-text;
+    /// A step of the history that turns 48 V on or raises a gain by a lot waits for an answer.
+    in-out property <bool> confirm-step;
+    in property <bool> confirm-step-redo;
+    in property <string> confirm-step-text;
+    callback step-confirmed(/* redo */ bool);
 
     in property <bool> can-undo;
     in property <bool> can-redo;
@@ -200,6 +212,8 @@ export global ChannelsPage {
     callback param-text(int, string, string);
     callback eq-moved(int, int, float, float);
     callback eq-scrolled(int, int, int);
+    /// Channel, section id and position from 0 to 1 over -60 to 0 dB.
+    callback threshold-moved(int, int, float);
     callback finding-fixed(int, int);
     callback finding-confirmed(int, int);
     callback undo();

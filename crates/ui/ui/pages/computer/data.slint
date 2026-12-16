@@ -52,6 +52,35 @@ export struct ListenItem {
     suggestion: int,
     suggestion-text: string,
     detail: string,
+    /// Line of the left column its cable ends on, and the fader key on it; -1 when none.
+    row: int,
+    slot: int,
+}
+
+/// One line of the left column of the Microphones tab.
+export struct SourceRow {
+    /// Position in `source-names`, or -1 for the line that holds the faders as keys.
+    index: int,
+    /// 0 system default, 1 combined, 2 chat send, 3 main mix, 4 faders, 5 other input.
+    kind: int,
+    name: string,
+    detail: string,
+    /// The file of a combined source, empty for the others.
+    slug: string,
+    /// As `CombinedItem.status`, or -1.
+    status: int,
+    status-text: string,
+    recommended: bool,
+}
+
+/// One fader of the line that holds them, drawn as its key.
+export struct SourceKey {
+    index: int,
+    label: string,
+    name: string,
+    detail: string,
+    colour: color,
+    has-colour: bool,
 }
 
 export struct FindingItem {
@@ -103,8 +132,14 @@ export struct PickItem {
 }
 
 export global ComputerPage {
-    /// 0 looking, 1 ready, 2 tools missing, 3 PipeWire does not answer.
+    /// 0 looking, 1 ready, 2 tools missing, 3 PipeWire does not answer, 4 the system chooses.
     in property <int> phase;
+    /// Why, and what to do, when the system keeps that choice for itself.
+    in property <string> elsewhere-title;
+    in property <string> elsewhere-text;
+    in property <[string]> elsewhere-steps;
+    in property <bool> elsewhere-settings;
+    callback open-sound-settings();
     in property <bool> demo;
     in property <bool> has-console;
     /// Applications can be sent to the console's channels.
@@ -116,6 +151,10 @@ export global ComputerPage {
     in property <[ListenItem]> listeners;
     in property <[string]> source-names;
     in property <[string]> source-details;
+    in property <[SourceRow]> source-rows;
+    in property <[SourceKey]> source-keys;
+    /// Line of `source-rows` that holds the faders, or -1.
+    in property <int> group-row: -1;
     in property <[CombinedItem]> combined;
     in property <string> config-dir;
 

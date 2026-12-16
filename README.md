@@ -5,167 +5,168 @@
   </picture>
 </p>
 
-An open-source, native desktop companion for the RØDECaster Pro II. Linux first, macOS and
-Windows planned.
+<p align="center"><b>OpenStentor is a free, native companion for the RØDECaster Pro II: see the console live and set it from your computer.</b></p>
 
-> OpenStentor is an independent project. It is not affiliated with, endorsed by or supported by
-> RØDE Microphones. RØDE and RØDECaster are trademarks of their respective owner.
+<p align="center"><i>Loud, clear and free as the air.</i></p>
 
-**Status: early development.** Today OpenStentor can:
+<p align="center">
+  <picture>
+    <img src="assets/screenshots/dark/console.png" alt="The Console page of OpenStentor: the RØDECaster Pro II drawn from above, with its faders, pads and meters" width="100%">
+  </picture>
+</p>
 
-- show the console live: fader positions, source colours and mutes, physical and virtual faders;
-- save the complete console state (a "show") to a file on your computer, with Wi-Fi, network and
-  account credentials removed by default;
-- do the same from the command line.
+<p align="center"><a href="https://openstentor.baptgosse.eu">Website</a> | <a href="docs/install.md">Install</a> | <a href="docs/automation.md">Automation</a> | <a href="ROADMAP.md">Roadmap</a> | <a href="SUPPORT.md">Help</a></p>
 
-Restoring a saved show to the console, pad management and editing settings are next.
+OpenStentor is made for people who podcast and stream, and it is open to developers too. It runs on Linux
+first, where RØDE has no app. It is an independent project: see [Independence](#independence).
 
-## Freeze protection (read this first)
+**Status: first public version.** Read [what works today](#what-works-today) before you trust it with a show.
+Little of it has been checked on a real console yet, and that section says which.
 
-Once a program has opened a session with the console, the console waits for each of its
-updates to be read. If the program then closes the control interface and nothing reads from it
-anymore, the console waits forever: faders and mute buttons stop responding until it is
-restarted.
+## What it does
 
-The packages (rpm, deb, Arch, NixOS) install a guard against this, with nothing to set up and no
-restart: a tiny service that udev starts for each console that is plugged in, and that reads its control
-interface until it is unplugged. It never writes to the console, has no network access and can open
-nothing else. [How it works, how to check it, how to remove it](docs/install.md#freeze-protection).
+The window has one page for each part of the console. A switch gives you the simple mode, which shows the
+essential controls in plain words, or the advanced mode, which shows every parameter with its exact value.
 
-OpenStentor refuses to open a console that nothing protects.
+- **Console**: the console drawn from above, with a display of our own, live. Faders, mutes, listen keys, pads,
+  the record key and level meters follow the real one, and you can use them from the screen or the keyboard.
+- **Channels**: the source of each channel, microphone gain, 48 V with a warning, and the voice processing:
+  depth, sparkle and punch, or the equaliser, compressor, gate, de-esser and the others one by one, with curves.
+- **Pads**: every pad type, sounds sent from your computer (converted for you), trim and fades, boards you can
+  copy, move, import and export, and a sound library with preview.
+- **Mixes**: who hears what. The routing of every output, custom mixes, headphones, monitor, Bluetooth, ducker
+  and emergency mute.
+- **Recordings**: record, pause, mark and stop, then copy the files to your computer, checked file by file.
+- **Shows**: save the whole console to a file, compare two shows, keep automatic backups, and restore with a
+  preview of every change. A show holds no Wi-Fi password or account unless you ask.
+- **Computer**: which application plays on which console channel, and one click to move it (Linux).
+- **Settings**: the console menus, the application, remote control, MIDI bindings, the freeze guard and a
+  diagnostics report without personal data.
+- **About**: version, licences and the independence notice.
 
-Without the guard (AppImage, Flatpak, systems without systemd), the kernel can do the same with the quirk
-`HID_QUIRK_ALWAYS_POLL`. With the console plugged in, run the helper, which shows its plan, keeps the
-entries of your other devices and asks before it changes anything, then restart your computer:
+## What works today
 
-```sh
-sudo packaging/linux/opencaster-protect apply
-```
+"Proven" means tried by hand on a real RØDECaster Pro II with firmware 1.7.7, on Linux. "Under test" means
+written, working against the built-in simulated console, and waiting for its check on a real one. Every check
+is in the [test book](docs/tests/README.md); two hardware lines of it have been run so far
+([results](docs/tests/results/hardware)).
 
-Or set the parameter yourself, as described in
-[docs/install.md](docs/install.md#kernel-parameter). **Never more than four entries in all, every device
-together**: the kernel ignores the rest, and on some systems USB keyboards stop working.
+| Function | State |
+|----------|-------|
+| Reading the console live: faders, mutes, colours, pads | Proven |
+| Saving a show to your computer, credentials removed | Proven |
+| The freeze, and the kernel setting that stops it | Proven |
+| Channels, voice processing, mixes, headphones, ducker | Under test |
+| Mute, listen, virtual faders and pads from the computer | Under test |
+| Sending sounds to pads, boards, sound library | Under test |
+| Recording control, copying recordings, multitrack export | Under test |
+| Backups, comparing shows, restoring a show | Under test, restoring is off until you switch it on |
+| Application routing, combined sources, noise reduction | Under test |
+| Command line, local socket, WebSocket, OSC, MIDI | Under test |
+| The freeze guard service of the packages | Under test |
+| Importing boards, deleting unused files | Under test, off until you switch them on |
+| Wi-Fi, Bluetooth, CallMe and SIP settings, firmware check | Planned |
+| Playing recordings on the console, rename and delete | Planned |
+| Global shortcuts, pad actions, tray icon | Planned |
+| Full keyboard and screen reader use, text size | Planned |
 
-`opencaster info` tells you whether the protection is active.
+| System | State |
+|--------|-------|
+| Linux, x86-64 | The console was proven here. Packages are built, not yet installed from the repositories |
+| Linux, ARM64, ARMv7, RISC-V, 32-bit x86, musl | Builds exist, never used with a console |
+| Windows 10 and 11 | Builds exist, never started on a real machine |
+| macOS 12 and later | Builds exist, never started on a real machine |
+| RØDECaster Duo | Drawn and supported in the code, never tried on a real one |
+| Two consoles at once | Written, never tried with two real consoles |
+| Phones and tablets | Planned: [Android](https://github.com/BaptGosse/OpenStentor/issues/22) |
 
-## Installing from source
+Details per system: [docs/platforms.md](docs/platforms.md). What comes next: [ROADMAP.md](ROADMAP.md).
 
-You need a recent Rust toolchain (1.92 or later) and the fontconfig development files:
+## Install
 
-- Fedora: `sudo dnf install cargo rust fontconfig-devel`
-- Debian, Ubuntu: `sudo apt install cargo libfontconfig1-dev libxkbcommon-dev`
-
-```sh
-cargo build --release
-./target/release/opencaster
-```
-
-To install it for every user under `/usr/local`, with the udev rules that let you talk to the console
-without root and the freeze guard:
-
-```sh
-just install      # and just uninstall
-```
-
-## Usage
-
-```
-opencaster [--demo]                         Open the application
-opencaster save-show [--demo] [--include-credentials] [--output DIR]
-opencaster info [--demo]                    Console and freeze protection status
-```
-
-`--demo` replaces the console with a simulated one, handy to try the interface without hardware.
-`--demo duo` simulates a RØDECaster Duo instead of a Pro II. The Duo is recognised and handled by the
-same code, but nobody has tried OpenCaster on a real one yet: it is shown as "compatible, untested".
-Shows are saved in `~/.local/share/opencaster/shows` on Linux (`OPENCASTER_SHOWS_DIR` overrides it).
-
-## Sound files on pads
-
-In the Pads page, a sound pad (or an empty slot) has an **Assign sound file…** button. OpenStentor
-puts the console in transfer mode, waits for its storage to appear as a USB drive (mounting it with
-`udisksctl` if the desktop did not), copies the file into the pad's folder, unmounts the drive and
-takes the console out of transfer mode. The console's own controls are paused meanwhile; it is
-always taken out of transfer mode, also after an error, a cancel or when OpenStentor closes.
-
-- Files that are not already 48 kHz 24-bit stereo WAV are converted with `ffmpeg`
-  (Fedora: `sudo dnf install ffmpeg-free`, Debian and Ubuntu: `sudo apt install ffmpeg`).
-- The file dialog uses `zenity` or `kdialog`; without them, a path field is shown instead.
-- Existing files on the console are never deleted or overwritten: a new file takes a free name.
-
-## Show files
-
-A show file is JSON:
-
-| Field      | Content                                                                    |
-|------------|----------------------------------------------------------------------------|
-| `format`   | Always `opencaster-show`                                                   |
-| `version`  | File format version, currently `1`                                         |
-| `device`   | Console name reported over USB                                             |
-| `firmware` | Firmware version, for example `1.7.7`                                      |
-| `show`     | Name of the show active on the console                                     |
-| `exported` | RFC 3339 timestamp                                                         |
-| `redacted` | Properties that were blanked, as `NODE.property`                           |
-| `state`    | Base64 of the complete state tree, in the console's own binary encoding    |
-
-Blanked values keep their place in the tree so that every path stays valid. A show saved with
-`--include-credentials` contains your Wi-Fi password and account credentials: keep it private.
-
-## How it works
-
-The console exposes its whole state as a JUCE `ValueTree` and keeps it in sync with
-`ValueTreeSynchroniser` messages carried over a vendor-defined USB HID interface: each message is
-prefixed with its little-endian length and split into 255-byte chunks sent as 256-byte reports
-(report 3 to the console, report 4 from it). After a short handshake the console sends a full
-snapshot of its state (about 870 nodes and 7,000 properties), then every change as it happens.
-
-The workspace has three crates:
-
-- `crates/protocol`: values, trees, sync messages and HID framing; no I/O;
-- `crates/device`: transports (Linux hidraw), live session, freeze protection check, a simulated
-  console that speaks the real protocol, and show snapshots with credential redaction;
-- `app`: the Slint interface, the connection worker and the command line.
-
-## Development
+Fedora, Nobara and other rpm systems:
 
 ```sh
-just check      # format check, clippy with warnings as errors, all tests
-just coverage   # HTML coverage report (needs cargo-llvm-cov)
-just deny       # licences, advisories and duplicate dependencies (needs cargo-deny)
+sudo dnf config-manager addrepo --from-repofile=https://openstentor.baptgosse.eu/rpm/openstentor.repo
+sudo dnf install openstentor
 ```
 
-The test suite covers:
+Debian, Ubuntu, Mint and Pop!_OS:
 
-- unit tests next to the code;
-- property tests (`proptest`): encoding round trips, and decoding arbitrary bytes never panics;
-- integration tests against the simulated console: handshake, live updates, writes, redaction;
-- headless interface tests with Slint's testing backend, driving the window through its
-  accessibility tree;
-- an optional regression test on a real console capture: set `OPENCASTER_REAL_STATE` to a
-  full-sync message saved from your console. Never commit such a file: it contains your
-  credentials and serial number.
+```sh
+sudo curl -fsSL --create-dirs -o /etc/apt/keyrings/openstentor.gpg https://openstentor.baptgosse.eu/deb/openstentor.gpg -o /etc/apt/sources.list.d/openstentor.sources https://openstentor.baptgosse.eu/deb/openstentor.sources
+sudo apt update && sudo apt install openstentor
+```
 
-Continuous integration runs formatting, clippy, tests on Linux, macOS and Windows, a minimum Rust
-version check, coverage and `cargo deny`.
+- **Arch, Manjaro, EndeavourOS**: two commands as well, with the fingerprint of the signing key to compare before
+  you trust it: [docs/install.md](docs/install.md#arch-manjaro-endeavouros-x86-64-arm64).
+- **AppImage** (any Linux): download it from the [releases](https://github.com/BaptGosse/OpenStentor/releases),
+  then `chmod +x OpenStentor-*.AppImage` and run it. It cannot install the freeze guard: see [first start](#first-start).
+- **Windows**: open the `.msi` from the releases. It is not signed yet, so Windows says "Windows protected your
+  PC": choose "More info", then "Run anyway".
+- **macOS**: open the `.dmg` and drag OpenStentor to Applications. It is not notarised yet: the first time, allow
+  it in System Settings, Privacy and Security, "Open Anyway".
+- **Nix, Flatpak, archives, source**: [docs/install.md](docs/install.md).
+
+To look around without a console, run `openstentor --demo`: it opens a simulated one (`--demo duo` a Duo).
+
+## First start
+
+Plug the console in with a USB cable, switch it on and open OpenStentor: it finds the console by itself. The
+console freezes when a program stops listening to it: faders and mutes stop answering until you restart it. The
+Linux packages install a small guard service that keeps listening, with nothing to set up and no restart, and
+OpenStentor refuses to open a console that nothing protects. The AppImage and Flatpak cannot install it: use the
+archive beside them, or the kernel setting that `openstentor-protect` shows and applies after asking you.
+[How it works, how to check it, how to remove it](docs/install.md#freeze-protection).
+
+## Command line and automation
+
+Every control of the console can be scripted: `openstentor channel 3 mute`, `openstentor pad press 1 4`,
+`openstentor record start`, `openstentor watch`. It works with the application open or closed, and `--json` gives
+machine-readable output. A local socket (JSON-RPC) is always there for your own programs. WebSocket and OSC are
+off until you turn them on and listen on `127.0.0.1` by default, and the console's MIDI pads can start any
+command. Completions and a manual page come with it (`openstentor completions bash`, `openstentor man`).
+Everything is in [docs/automation.md](docs/automation.md), with OBS and Bitfocus Companion (Stream Deck) examples.
+
+## Privacy
+
+Nothing leaves your computer. OpenStentor has no account, no telemetry, no update check and no HTTP client: it
+talks to the console over USB and to your own programs on this machine. A show is saved without Wi-Fi, network
+and account credentials unless you ask for them, and the diagnostics report holds no name, host name or serial
+number. Never share a show that you saved with credentials.
+
+## Languages and themes
+
+Today the interface is in English and dark. French, German, Dutch, Italian, Spanish, Simplified Chinese, Russian
+and Danish are in preparation, and so is a light theme. Both will follow your system, with English and light when
+the system says nothing, and your own choice will win and be kept.
+
+## Help and contributing
+
+- A question or an idea: [Discussions](https://github.com/BaptGosse/OpenStentor/discussions) and [SUPPORT.md](SUPPORT.md).
+- A bug: [open an issue](https://github.com/BaptGosse/OpenStentor/issues/new/choose) with your model, firmware,
+  system, USB mode and the diagnostics report. Never attach a show or a console export.
+- A security problem: [SECURITY.md](SECURITY.md), in private.
+- Code, translations, tests on your console: [CONTRIBUTING.md](CONTRIBUTING.md). Everyone follows the
+  [code of conduct](CODE_OF_CONDUCT.md).
+- Guides about the console itself (Linux, pads, recordings): [openstentor.baptgosse.eu](https://openstentor.baptgosse.eu).
 
 ## Licence
 
-OpenStentor is free software under the [Mozilla Public License 2.0](LICENSE). In short: use it,
-change it and share it as you like; the files that come from here stay free, changes included,
-whoever publishes them; what you add in files of your own is yours, even sold. Anyone who sells a
-product built on it must tell the buyers where to get this code, for free.
+OpenStentor is free software under the [Mozilla Public License 2.0](LICENSE). Use it, change it and share it; the
+files that come from here stay free, whoever publishes them, and what you add in files of your own is yours. The
+name and the logo are not part of the licence: see [TRADEMARKS.md](TRADEMARKS.md). The interface is made with
+[Slint](https://slint.dev), used under the Slint Royalty-free Desktop, Mobile, and Web Applications License.
 
-The name and the logo are not part of the licence: see [TRADEMARKS.md](TRADEMARKS.md).
+## Independence
 
-The interface is made with [Slint](https://slint.dev), used under the Slint Royalty-free Desktop,
-Mobile, and Web Applications License; the attribution is shown on the About page.
+OpenStentor is an independent project. It is not affiliated with, endorsed by or supported by RØDE Microphones.
+RØDE and RØDECaster are trademarks of their owner, named here only to say what the software works with. Firmware
+updates stay with RØDE's own tools.
 
 ## The name
 
 <img src="assets/logo/openstentor-voice.svg" alt="" width="100%">
 
-In the Iliad, Stentor is the herald whose voice is as loud as that of fifty men. A console gives
-people a voice and carries it far; this one is open to everybody.
-
-The project was called OpenCaster until December 2026. The command, the packages and the folders
-still carry that name in the code and change with the next version.
+In the Iliad, Stentor is the herald whose voice is as loud as that of fifty men. A console gives people a voice
+and carries it far; this one is open to everybody.

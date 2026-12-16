@@ -4,7 +4,7 @@
 //! Every coded enum has an `Unknown(i64)` variant, so a code added by a newer firmware is kept
 //! and written back unchanged, never refused and never a panic.
 
-use opencaster_protocol::{Node, Value};
+use openstentor_protocol::{Node, Value};
 
 /// How well a fact is established, in the sense of `docs/protocol/values.md`.
 ///

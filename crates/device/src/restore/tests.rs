@@ -1,4 +1,4 @@
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_protocol::{Change, Node, Value};
 
 use super::labels::format_value;
 use super::*;
@@ -552,11 +552,12 @@ fn a_source_is_never_on_two_channels_not_even_during_a_swap() {
     for (channel, source) in [(0, 1), (1, 2), (2, 0)] {
         set(&mut saved, "CHANNEL", channel, "channelInputSource", Value::Int(source));
     }
-    let plan = plan(&tree, &show_of(&saved), None);
+    let agreed = Options::allowing(Danger::Louder);
+    let plan = plan_with(&tree, &show_of(&saved), None, &agreed, &Selection::all());
     let mut console = Some(tree);
     for write in plan.writes() {
         for change in write.compile(console.as_ref().expect("tree")).expect("compile") {
-            opencaster_protocol::apply(&mut console, &change);
+            openstentor_protocol::apply(&mut console, &change);
         }
         let mut used: Vec<i64> =
             sources(console.as_ref().expect("tree")).into_iter().filter(|s| *s >= 0).collect();
@@ -566,6 +567,55 @@ fn a_source_is_never_on_two_channels_not_even_during_a_swap() {
         assert_eq!(used.len(), total, "a source on two channels");
     }
     assert_eq!(sources(console.as_ref().expect("tree")), sources(&saved));
+}
+
+#[test]
+fn im9_a_source_that_would_be_heard_waits_for_the_user_and_a_muted_channel_is_muted_first() {
+    let mut tree = live();
+    for channel in 0..3 {
+        set(&mut tree, "CHANNEL", channel, "channelOutputMute", Value::Bool(false));
+    }
+    let mut saved = tree.clone();
+    for (channel, source) in [(0, 1), (1, 0)] {
+        set(&mut saved, "CHANNEL", channel, "channelInputSource", Value::Int(source));
+    }
+    set(&mut saved, "CHANNEL", 0, "channelOutputMute", Value::Bool(true));
+    let held = plan(&tree, &show_of(&saved), None);
+    assert!(
+        held.writes().all(|w| !matches!(w, Write::Set { property, .. } if property == "channelInputSource")),
+        "channel 2 would be heard, so no source moves, not even half of the exchange"
+    );
+    assert!(held.raising(Danger::Louder).count() >= 2);
+
+    set(&mut saved, "CHANNEL", 1, "channelOutputMute", Value::Bool(true));
+    let silent = plan(&tree, &show_of(&saved), None);
+    let structure: Vec<String> = silent
+        .in_stage(Stage::Structure)
+        .flat_map(|s| &s.writes)
+        .filter_map(|w| match w {
+            Write::Set { property, .. } => Some(property.clone()),
+            _ => None,
+        })
+        .collect();
+    let first_source = structure.iter().position(|p| p == "channelInputSource").expect("the sources move");
+    let mutes = structure.iter().filter(|p| *p == "channelOutputMute").count();
+    assert_eq!((mutes, first_source), (2, 2), "{structure:?}");
+    assert!(silent.raising(Danger::Louder).next().is_none());
+    let later = silent.steps.iter().filter(|s| s.stage != Stage::Structure).flat_map(|s| &s.writes);
+    let again = later.filter(|w| matches!(w, Write::Set { property, .. } if property == "channelOutputMute"));
+    assert_eq!(again.count(), 0, "a mute is written once");
+}
+
+#[test]
+fn im10_a_show_of_another_model_is_refused_whatever_is_allowed() {
+    let pro = live();
+    let duo = SimulatedConsole::duo().tree.expect("tree");
+    for (console, show) in [(&pro, &duo), (&duo, &pro)] {
+        let plan = plan_with(console, &show_of(show), None, &Options::everything(), &Selection::all());
+        assert!(plan.steps.is_empty() && plan.dangerous.is_empty() && plan.faders.is_empty());
+        assert!(plan.not_restorable[0].reason.contains("another model"), "{:?}", plan.not_restorable);
+        assert!(differs(console, &show_of(show)));
+    }
 }
 
 #[test]
@@ -581,7 +631,8 @@ fn one_channel_is_not_given_a_source_that_another_one_keeps() {
 
     set(&mut saved, "CHANNEL", 1, "channelInputSource", Value::Int(-1));
     set(&mut saved, "CHANNEL", 0, "channelInputSource", Value::Int(4));
-    let plan = super::plan(&tree, &show_of(&saved), None);
+    let agreed = Options::allowing(Danger::Louder);
+    let plan = plan_with(&tree, &show_of(&saved), None, &agreed, &Selection::all());
     let order: Vec<Value> = set_by(&plan).into_iter().map(|(_, v)| v).collect();
     assert_eq!(order, [Value::Int(-1), Value::Int(-1), Value::Int(4)], "a pair uses both its inputs");
 }

@@ -5,20 +5,20 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
-use opencaster_app::pages::pads::session;
-use opencaster_app::pages::{Editor, pads as page};
-use opencaster_app::transfers::{
+use openstentor_app::pages::pads::session;
+use openstentor_app::pages::{Editor, pads as page};
+use openstentor_app::transfers::{
     BatchReport, BatchRequest, BatchStatus, BatchUpdate, Item, ItemOutput, ItemReport, ItemState, SendItem,
 };
-use opencaster_app::worker::{
+use openstentor_app::worker::{
     AssignSound, Command, Source, Stage, TransferKind, TransferUpdate, Update, Worker,
 };
-use opencaster_app::{AppWindow, PadsPage};
-use opencaster_device::audio_cache;
-use opencaster_device::pads::ops::PadOperation;
-use opencaster_device::pads::{self, PadType};
-use opencaster_device::transfer::{self, WavFormat};
-use opencaster_protocol::{Node, Value};
+use openstentor_app::{AppWindow, PadsPage};
+use openstentor_device::audio_cache;
+use openstentor_device::pads::ops::PadOperation;
+use openstentor_device::pads::{self, PadType};
+use openstentor_device::transfer::{self, WavFormat};
+use openstentor_protocol::{Node, Value};
 use slint::ComponentHandle;
 use slint::Model;
 
@@ -68,7 +68,7 @@ fn setup() -> (AppWindow, Receiver<Command>) {
 }
 
 fn control(ui: &AppWindow, label: &str) -> Option<ElementHandle> {
-    ElementHandle::find_by_accessible_label(ui, label).find(|e| {
+    ElementHandle::find_by_accessible_label(&**ui, label).find(|e| {
         matches!(
             e.accessible_role(),
             Some(AccessibleRole::Button | AccessibleRole::TextInput | AccessibleRole::Text)
@@ -118,7 +118,7 @@ fn eight_sounds_go_to_a_bank_in_one_session() {
             path
         })
         .collect();
-    opencaster_app::pages::pads::session::add_waiting(&ui, files.clone());
+    openstentor_app::pages::pads::session::add_waiting(&ui, files.clone());
     assert_eq!(page.get_waiting().row_count(), 8);
     page.invoke_send_waiting(1);
     let request = batch(&rx);
@@ -346,7 +346,7 @@ fn a_pad_sound_is_read_from_the_demo_console_without_changing_it() {
     let original = transfer::volume_file(&volume, &pad.file_path).expect("path");
     assert_eq!(std::fs::read(&local).expect("read"), std::fs::read(&original).expect("read"));
     assert_eq!(audio_cache::lookup(&converted, 0).map(|e| e.source_name), Some("sound.wav".into()));
-    let waveform = opencaster_device::audio::peaks(&local, 1000).expect("peaks");
+    let waveform = openstentor_device::audio::peaks(&local, 1000).expect("peaks");
     assert!(waveform.duration() >= 1.5 && waveform.columns.len() == 1000);
 
     assert_eq!(volume_files(&volume), before, "nothing on the console's storage changed");

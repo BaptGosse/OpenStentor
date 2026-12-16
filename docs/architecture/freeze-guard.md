@@ -50,12 +50,12 @@ if (!list->hidraw->exist) {
 
 | Moment | What reads the console | Risk |
 |--------|------------------------|------|
-| Plugged in, before the guard starts | nothing | none: the console only reports changes to a program that opened a session, and OpenCaster waits for the guard |
+| Plugged in, before the guard starts | nothing | none: the console only reports changes to a program that opened a session, and OpenStentor waits for the guard |
 | Plugged in again without losing power, after a session | nothing until the guard starts | if the firmware keeps the session, a change waits until the guard reads. To try on a console |
-| OpenCaster opens, closes, crashes | the guard | none: the interface never loses its last reader |
+| OpenStentor opens, closes, crashes | the guard | none: the interface never loses its last reader |
 | USB mode change, console restart | the node goes away, the guard ends, another starts for the new node | as for plugging in. `BindsTo` the device makes systemd stop the old one first, even when the number of the node is the same |
 | The computer sleeps | nothing, with the guard as with the kernel parameter: `hid_suspend` stops the requests | `hid_resume` starts them again because the interface is still open. A console unplugged meanwhile gets a new guard |
-| The guard dies | nothing for about 0.3 s, then systemd starts it again | a change made in between waits. OpenCaster keeps the console open up to three seconds longer if it is closed at that moment |
+| The guard dies | nothing for about 0.3 s, then systemd starts it again | a change made in between waits. OpenStentor keeps the console open up to three seconds longer if it is closed at that moment |
 | Update of the package | the old guard goes on | none: no package restarts it, and neither do needrestart (deb) and NixOS |
 | Removal of the package | the guard goes on until the console is unplugged | none |
 | `systemctl stop` by hand | nothing | the console freezes at the next change if a session was opened |
@@ -67,16 +67,16 @@ firmware should then go on.
 ## How the application knows
 
 Looking at the open files of other programs does not work: the guard belongs to root. Instead the guard locks
-`/run/opencaster-guard/hidrawN/console` and writes in it the name the kernel gave this plug, for example
+`/run/openstentor-guard/hidrawN/console` and writes in it the name the kernel gave this plug, for example
 `0003:19F7:0094.000D`, whose last number goes up at each plug. The application tries to take the lock: refused
 means that the guard lives. Then it compares the name with that of the node it is about to open. A file left
 behind, the guard of another console or that of a previous plug never count.
 
 ## Choices
 
-- **A second program, not a sub-command.** `opencaster` loads the interface, fonts and graphics libraries: too much
-  for a service that runs as root from the start of the computer. `opencaster-guard` is a binary of the
-  `opencaster-device` crate, with nothing but the standard library at run time.
+- **A second program, not a sub-command.** `openstentor` loads the interface, fonts and graphics libraries: too much
+  for a service that runs as root from the start of the computer. `openstentor-guard` is a binary of the
+  `openstentor-device` crate, with nothing but the standard library at run time.
 - **Root without its powers, not `DynamicUser`.** The node belongs to root and only the user at the screen is given
   access. Systemd could open it for an unprivileged guard (`StandardInput=file:`), but on Fedora SELinux does not
   let systemd itself read a hidraw node (`init_t` on `usb_device_t`), which also rules out its file descriptor

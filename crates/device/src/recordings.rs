@@ -6,7 +6,7 @@
 //! formatting and the transfer modes are deliberately absent (the guard refuses them without a
 //! permit).
 
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_protocol::{Change, Node, Value};
 
 use crate::codes::{Coded, coded_enum};
 
@@ -279,6 +279,12 @@ impl RecorderState {
     }
 }
 
+/// True while the console records or holds a paused recording. State 3, a console without storage to
+/// record on, is not a recording.
+pub fn is_recording(tree: &Node) -> bool {
+    recorder(tree).state.is_running()
+}
+
 coded_enum! {
     /// `requestRecordState`: what the host asks of the recorder. The console puts it back to
     /// [`RecordRequest::Idle`] within 5 ms.
@@ -415,15 +421,17 @@ pub fn player_stop_writes(tree: &Node) -> Vec<Change> {
     ]
 }
 
-/// Holds (`down`) or releases the record button. Held long enough, the console stops the
-/// recording; a short press starts, pauses or resumes it.
+/// Holds (`down`) or releases the record button, like a hand on the real one: what a short and a
+/// long press do depends on `systemRecButtonSetting`. To pause or to stop, whatever that setting,
+/// use [`record_toggle_write`] and [`stop_write`].
 pub fn record_button_write(tree: &Node, down: bool) -> Option<Change> {
     let (path, button) = tree.find("RECBUTTON")?;
     let value = same_kind(button.prop("recButtonPressed"), down);
     Some(Change::PropertyChanged { path, name: "recButtonPressed".into(), value })
 }
 
-/// Writes that press then release the record button, as if pushed on the console.
+/// Writes that press then release the record button, as if pushed on the console. While it
+/// records, that pauses or stops, after `systemRecButtonSetting`.
 ///
 /// `recButtonPressed` is an integer on firmware 1.7.7; a boolean property keeps its type.
 pub fn record_press_writes(tree: &Node) -> Vec<Change> {
@@ -458,6 +466,17 @@ pub fn request_write(tree: &Node, request: RecordRequest) -> Option<Change> {
     }
     let (path, _) = tree.find("RECORDER")?;
     Some(Change::PropertyChanged { path, name: "requestRecordState".into(), value: request.value() })
+}
+
+/// Starts a recording, pauses the one that runs or resumes the paused one, whatever the record key
+/// of the console is set to do. `None` without storage to record to.
+pub fn record_toggle_write(tree: &Node) -> Option<Change> {
+    let request = match recorder(tree).state {
+        RecorderState::Recording => RecordRequest::Pause,
+        RecorderState::Paused | RecorderState::Idle => RecordRequest::Record,
+        _ => return None,
+    };
+    request_write(tree, request)
 }
 
 /// Stops the running recording (`requestRecordState` = 0), as a long press on the record button

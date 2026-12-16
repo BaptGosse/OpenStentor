@@ -1,6 +1,7 @@
-import { Hardware, Theme, Ui, Pages, Icon, Icons, Glyph, Control, Touchable, FocusRing, Selection } from "../../components.slint";
+import { Hardware, Theme, Ui, Pages, Icon, Icons, Glyph, Control, Touchable, FocusRing, Selection, Tip } from "../../components.slint";
 import { Strip } from "../../state.slint";
-import { Plate, Disc, ScreenPart } from "parts.slint";
+import { Plate, Disc } from "../../components.slint";
+import { ScreenPart } from "parts.slint";
 import { VoiceMeter } from "voice.slint";
 import { RecordingsPage } from "../recordings.slint";
 import { MixesPage } from "../mixes.slint";
@@ -123,7 +124,7 @@ component ScreenChannel inherits Rectangle {
             text: root.strip.label;
             color: root.strip.muted ? Hardware.print : Theme.ink-on(root.tint);
             font-size: max(13px, 32 * root.u);
-            font-weight: Theme.bold;
+            font-weight: Theme.heavy;
             horizontal-alignment: center;
             vertical-alignment: center;
         }
@@ -265,6 +266,9 @@ export component Display inherits Rectangle {
     in property <int> turned;
     in property <int> selected;
     in property <bool> physical-level;
+    /// The console has no record key on its body (a Duo): the recorder zone of the glass is then
+    /// the way to record, so it is drawn as a key, with a menu, and says so when pointed at.
+    in property <bool> recorder-button;
     property <string> hint;
     property <bool> paused: RecordingsPage.paused;
     property <bool> on-air: RecordingsPage.recording && !RecordingsPage.paused;
@@ -275,6 +279,8 @@ export component Display inherits Rectangle {
     property <length> dot-y: (root.wordy ? 38 : 40) * root.u;
     property <length> gear-y: (root.wordy ? 96 : 40) * root.u;
     property <length> voice-y: 174 * root.u;
+    property <length> rec-x: (root.wordy ? 440 : 562) * root.u;
+    property <length> rec-w: (root.wordy ? 240 : 76) * root.u;
     callback level-changed(int, float);
     callback mute-toggled(int);
     callback virtual-touched(int);
@@ -302,10 +308,21 @@ export component Display inherits Rectangle {
         text: RecordingsPage.elapsed;
         color: root.block ? root.ink : Screen.rest-time;
         font-size: (RecordingsPage.elapsed.character-count > 5 ? 106 : 136) * root.u;
-        font-weight: Theme.bold;
+        font-weight: Theme.heavy;
         letter-spacing: -0.035 * self.font-size;
         vertical-alignment: center;
         wrap: no-wrap;
+    }
+
+    if root.recorder-button: Rectangle {
+        x: root.rec-x;
+        y: 8 * root.u;
+        width: root.rec-w;
+        height: 62 * root.u;
+        border-radius: 12 * root.u;
+        background: root.block ? #00000040 : #262626;
+        border-width: max(1.5px, 2.5 * root.u);
+        border-color: root.block ? root.ink : Screen.rest-time;
     }
 
     if !root.paused: Disc {
@@ -336,10 +353,10 @@ export component Display inherits Rectangle {
         y: 39 * root.u - self.height / 2;
         width: 190 * root.u;
         height: 44 * root.u;
-        text: root.paused ? @tr("Paused") : root.on-air ? @tr("Recording") : !RecordingsPage.can-record ? @tr("No storage") : @tr("Ready");
+        text: root.paused ? @tr("Paused") : root.on-air ? @tr("Recording") : !RecordingsPage.can-record ? @tr("No storage") : root.recorder-button ? @tr("Record") : @tr("Ready");
         color: root.ink;
         font-size: max(13px, 30 * root.u);
-        font-weight: Theme.bold;
+        font-weight: Theme.heavy;
         vertical-alignment: center;
         overflow: elide;
     }
@@ -395,7 +412,7 @@ export component Display inherits Rectangle {
         tint: MixesPage.monitor-muted ? Hardware.ink : Hardware.print;
     }
 
-    ScreenPart {
+    if !root.recorder-button: ScreenPart {
         x: 440 * root.u;
         y: 8 * root.u;
         width: 240 * root.u;
@@ -406,6 +423,62 @@ export component Display inherits Rectangle {
         enabled: RecordingsPage.can-record;
         clicked => {
             root.record-pressed();
+        }
+    }
+
+    if root.recorder-button: ContextMenuArea {
+        Menu {
+            MenuItem {
+                title: !RecordingsPage.recording ? @tr("Start recording") : RecordingsPage.paused ? @tr("Resume") : @tr("Pause");
+                enabled: RecordingsPage.can-record;
+                activated => {
+                    root.record-pressed();
+                }
+            }
+
+            MenuItem {
+                title: @tr("Stop");
+                enabled: RecordingsPage.recording;
+                activated => {
+                    RecordingsPage.stop-pressed();
+                }
+            }
+
+            MenuItem {
+                title: @tr("Drop a marker");
+                enabled: RecordingsPage.recording;
+                activated => {
+                    RecordingsPage.marker-pressed();
+                }
+            }
+
+            MenuSeparator { }
+
+            MenuItem {
+                title: @tr("Show recordings");
+                activated => {
+                    Ui.page = Pages.recordings;
+                }
+            }
+        }
+
+        ScreenPart {
+            x: root.rec-x;
+            y: 8 * root.u;
+            width: root.rec-w;
+            height: 62 * root.u;
+            radius: 12 * root.u;
+            label: @tr("Screen record");
+            description: RecordingsPage.paused ? @tr("Paused") : RecordingsPage.recording ? @tr("Recording") : @tr("Stopped");
+            enabled: RecordingsPage.can-record;
+            clicked => {
+                root.record-pressed();
+            }
+            Tooltip {
+                Tip {
+                    text: @tr("The Duo has no record key: press here to record or pause. F12 does the same, a right click stops.");
+                }
+            }
         }
     }
 

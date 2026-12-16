@@ -1,6 +1,6 @@
 //! The freeze guard: a small program that keeps one console from freezing.
 //!
-//! `opencaster-guard /dev/hidrawN` opens the control interface of a console read-only and reads it
+//! `openstentor-guard /dev/hidrawN` opens the control interface of a console read-only and reads it
 //! until the console is unplugged, throwing every report away. It never writes. The kernel polls
 //! the console as long as one program has the interface open, and gives each program its own copy of
 //! every report, so the guard takes nothing from the application (`drivers/hid/hidraw.c`,
@@ -15,18 +15,18 @@ use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 
-use opencaster_protocol::usb::REPORT_SIZE;
+use openstentor_protocol::usb::REPORT_SIZE;
 
 use crate::discovery::{VENDOR_ID, is_console_descriptor};
 use crate::transport::hidraw::hid_ids;
 
-pub const PROGRAM: &str = "opencaster-guard";
+pub const PROGRAM: &str = "openstentor-guard";
 
 /// Where a guard says which console it listens to.
-pub const STATE_DIR: &str = "/run/opencaster-guard";
+pub const STATE_DIR: &str = "/run/openstentor-guard";
 
 const STATE_FILE: &str = "console";
-const UNIT: &str = "opencaster-guard@.service";
+const UNIT: &str = "openstentor-guard@.service";
 const UNIT_DIRS: [&str; 5] = [
     "/etc/systemd/system",
     "/run/systemd/system",

@@ -1,6 +1,6 @@
-use opencaster_device::is_sensitive;
-use opencaster_device::settings::{self, FirmwareStatus, Link, RecordState};
-use opencaster_protocol::{Change, Node, Value, decode};
+use openstentor_device::is_sensitive;
+use openstentor_device::settings::{self, FirmwareStatus, Link, RecordState};
+use openstentor_protocol::{Change, Node, Value, decode};
 
 fn with(name: &str, props: &[(&str, Value)]) -> Node {
     let mut n = Node::new(name);
@@ -223,7 +223,7 @@ fn sensitive_values(node: &Node, out: &mut Vec<String>) {
 
 #[test]
 fn real_console_settings_hide_secrets() {
-    let Some(path) = std::env::var_os("OPENCASTER_REAL_STATE") else { return };
+    let Some(path) = std::env::var_os("OPENSTENTOR_REAL_STATE") else { return };
     let message = std::fs::read(path).expect("read state file");
     let Ok(Change::FullSync(tree)) = decode(&message) else { panic!("not a full sync") };
     let all = settings::read(&tree);

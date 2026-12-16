@@ -1,0 +1,609 @@
+import { Theme, Hardware, Ui, Icon, Icons, Legend, Rule, KeyFace, ChannelKey, Plate, FocusRing, IconButton, ButtonKind } from "../../components.slint";
+import { FaderStrip } from "../strip.slint";
+import { ComputerPage, AppItem, Lane } from "data.slint";
+import { AppIcon, MenuRow } from "parts.slint";
+
+/// One application as a lit key. The key is pressed for its menu and dragged to another lane;
+/// the lane lightens under it. While it is held, its place stays outlined.
+component AppKey inherits Rectangle {
+    in property <AppItem> item;
+    in property <int> lane-index;
+    in property <length> size: 52px;
+    in property <bool> lifted;
+    /// The floating copy that follows the pointer: no behaviour.
+    in property <bool> floating;
+    callback drag-began(length, length);
+    callback drag-moved(length, length);
+    callback drag-ended(length, length);
+    callback menu-asked();
+    out property <bool> focused: scope.has-focus;
+    property <bool> over: press.has-hover && !root.floating;
+    width: root.size;
+    height: root.size;
+    forward-focus: scope;
+    accessible-role: button;
+    accessible-label: root.item.name;
+    accessible-description: root.item.active ? @tr("Playing") : @tr("Silent");
+    accessible-action-default => {
+        root.menu-asked();
+    }
+    if !root.lifted: KeyFace {
+        width: 100%;
+        height: 100%;
+        u: 1px;
+        face: root.over || root.floating ? Theme.key-hover : Theme.key;
+        corner: 6px;
+        bevel: 1.6px;
+        heart: 0.1;
+        opacity: root.item.active || root.floating ? 1 : 0.45;
+    }
+    if root.lifted: Rectangle {
+        border-radius: 6px;
+        background: Theme.glass-line;
+        border-width: 1.5px;
+        border-color: Theme.edge;
+    }
+    AppIcon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        size: root.size * 0.6;
+        icon: root.item.icon;
+        has-icon: root.item.has-icon;
+        letter: root.item.letter;
+        plate: transparent;
+        opacity: root.lifted ? 0.3 : root.item.active || root.floating ? 1 : 0.45;
+    }
+
+    scope := FocusScope {
+        enabled: !root.floating;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == Key.Return {
+                root.menu-asked();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    press := TouchArea {
+        property <bool> down;
+        property <bool> moving;
+        property <length> from-x;
+        property <length> from-y;
+        enabled: !root.floating;
+        mouse-cursor: self.moving ? grabbing : pointer;
+        pointer-event(event) => {
+            if event.button == PointerEventButton.right && event.kind == PointerEventKind.down {
+                root.menu-asked();
+            }
+            if event.button != PointerEventButton.left {
+                return;
+            }
+            if event.kind == PointerEventKind.down {
+                self.down = true;
+                self.moving = false;
+                self.from-x = self.mouse-x;
+                self.from-y = self.mouse-y;
+            }
+            if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) && self.down {
+                if self.moving {
+                    root.drag-ended(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                } else if event.kind == PointerEventKind.up {
+                    root.menu-asked();
+                }
+                self.down = false;
+                self.moving = false;
+            }
+        }
+        moved => {
+            if self.down && !self.moving && (abs(self.mouse-x - self.from-x) > 6px || abs(self.mouse-y - self.from-y) > 6px) {
+                self.moving = true;
+                root.drag-began(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+            if self.moving {
+                root.drag-moved(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+            }
+        }
+    }
+
+    if root.item.remembered >= 1 && !root.floating: Icon {
+        x: parent.width - 4px;
+        y: parent.height - 18px;
+        glyph: Icons.lock;
+        size: 16px;
+        weight: 2.2;
+        tint: root.item.remembered == root.item.lane ? Theme.legend-soft : Theme.orange;
+        accessible-role: AccessibleRole.text;
+        accessible-label: root.item.remembered == root.item.lane ? @tr("Always here") : @tr("Always on another channel");
+    }
+    if root.focused && !root.floating: FocusRing {
+        radius: 6px;
+    }
+}
+
+/// An application on a fader of its own: its key, its name, its volume, its mute. The key opens
+/// the menu of moves.
+component AppCell inherits Rectangle {
+    in property <AppItem> item;
+    in property <int> lane-index;
+    in property <bool> lifted;
+    callback drag-began(length, length);
+    callback drag-moved(length, length);
+    callback drag-ended(length, length);
+    property <bool> troubled: root.item.own-device != "" || root.item.conflict != "";
+    property <int> cursor;
+    property <length> text-room: root.item.own-device != "" ? 120px : root.item.conflict != "" ? 100px : 0px;
+    property <string> where-text: root.item.lane >= 1 && root.item.lane < ComputerPage.lanes.length ? ComputerPage.lanes[root.item.lane].name : root.item.device;
+    property <length> head: Ui.compact ? 104px : 120px;
+    min-width: Ui.compact ? 56px : 74px;
+    horizontal-stretch: 1;
+    function ask-menu() {
+        root.cursor = max(0, root.item.lane);
+        popup.show();
+    }
+    function choose(entry: int) {
+        if root.item.own-device == "" {
+            if entry < ComputerPage.lanes.length {
+                if ComputerPage.lanes[entry].available && entry != root.item.lane {
+                    ComputerPage.move-app(root.item.key, entry);
+                }
+            } else if root.item.lane >= 1 {
+                if root.item.remembered == root.item.lane {
+                    ComputerPage.forget-rule(root.item.rule-id);
+                } else {
+                    ComputerPage.remember(root.item.key, root.item.lane);
+                }
+            }
+        }
+        popup.close();
+    }
+
+    FaderStrip {
+        width: 100%;
+        height: 100%;
+        line: false;
+        name: root.item.name;
+        head-height: root.head;
+        cap: Ui.compact ? 0.34px : 0.4px;
+        value: root.item.volume;
+        maximum: Ui.advanced ? 1.5 : 1.0;
+        default-value: 1.0;
+        level: false;
+        reading: root.item.has-volume && !root.troubled ? round(root.item.volume * 100) + " %" : "";
+        has-fader: root.item.has-volume && !root.troubled;
+        fader-enabled: !root.item.muted;
+        fader-label: @tr("Volume of {}", root.item.name);
+        has-mute: root.item.has-volume && !root.troubled;
+        mute-on: root.item.muted;
+        mute-label: root.item.muted ? @tr("Unmute {}", root.item.name) : @tr("Mute {}", root.item.name);
+        moved(v) => {
+            ComputerPage.set-volume(root.item.key, v);
+        }
+        mute-pressed => {
+            ComputerPage.set-mute(root.item.key, !root.item.muted);
+        }
+        VerticalLayout {
+            alignment: start;
+            spacing: 6px;
+            HorizontalLayout {
+                alignment: center;
+                AppKey {
+                    item: root.item;
+                    lane-index: root.lane-index;
+                    size: Ui.compact ? 42px : 52px;
+                    lifted: root.lifted;
+                    menu-asked => {
+                        root.ask-menu();
+                    }
+                    drag-began(x, y) => {
+                        root.drag-began(x, y);
+                    }
+                    drag-moved(x, y) => {
+                        root.drag-moved(x, y);
+                    }
+                    drag-ended(x, y) => {
+                        root.drag-ended(x, y);
+                    }
+                }
+            }
+
+            Text {
+                height: 36px;
+                text: root.item.name;
+                color: root.lifted || !root.item.active ? Theme.legend-faint : Theme.legend;
+                font-size: Theme.text-body - 1px;
+                font-weight: Theme.heavy;
+                horizontal-alignment: center;
+                vertical-alignment: top;
+                wrap: word-wrap;
+                overflow: elide;
+            }
+        }
+    }
+
+    if root.troubled: Text {
+        x: 4px;
+        y: root.head + 12px;
+        width: parent.width - 8px;
+        text: root.item.conflict != "" ? @tr("Ignores its rule") : @tr("Own output");
+        color: Theme.orange;
+        font-size: Theme.text-small;
+        font-weight: Theme.bold;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+
+    popup := PopupWindow {
+        property <length> menu-width: 262px;
+        x: root.lane-index >= 3 ? root.width - self.width : 0px;
+        y: (Ui.compact ? 46px : 56px);
+        width: self.menu-width;
+        height: 8px + 26px + root.text-room + (root.item.own-device == "" ? 22px + ComputerPage.lanes.length * 30px : 0px) + (root.item.lane >= 1 && root.item.own-device == "" ? 9px + 30px : 0px) + 8px;
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Theme.well;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.edge;
+            clip: true;
+            accessible-role: groupbox;
+            accessible-label: root.item.name;
+            keys := FocusScope {
+                key-pressed(event) => {
+                    if event.text == Key.DownArrow {
+                        root.cursor = min(ComputerPage.lanes.length, root.cursor + 1);
+                        return accept;
+                    }
+                    if event.text == Key.UpArrow {
+                        root.cursor = max(0, root.cursor - 1);
+                        return accept;
+                    }
+                    if event.text == Key.Return || event.text == " " {
+                        root.choose(root.cursor);
+                        return accept;
+                    }
+                    if event.text == Key.Escape {
+                        popup.close();
+                        return accept;
+                    }
+                    reject
+                }
+            }
+
+            init => {
+                keys.focus();
+            }
+            VerticalLayout {
+                padding: 4px;
+                padding-left: Theme.s2;
+                padding-right: Theme.s2;
+                spacing: 0px;
+                alignment: start;
+                HorizontalLayout {
+                    height: 26px;
+                    spacing: Theme.s2;
+                    Text {
+                        text: root.item.name;
+                        color: Theme.legend;
+                        font-size: Theme.text-body;
+                        font-weight: Theme.bold;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                    }
+
+                    Legend {
+                        text: root.item.active ? @tr("Playing") : @tr("Silent");
+                    }
+                }
+
+                if root.item.conflict != "": Text {
+                    height: root.text-room;
+                    text: root.item.conflict;
+                    color: Theme.orange;
+                    font-size: Theme.text-small;
+                    wrap: word-wrap;
+                    vertical-alignment: top;
+                }
+                if root.item.own-device != "": Text {
+                    height: root.text-room;
+                    text: root.item.own-device;
+                    color: Theme.legend-soft;
+                    font-size: Theme.text-small;
+                    wrap: word-wrap;
+                    vertical-alignment: top;
+                }
+                if root.item.own-device == "": Legend {
+                    height: 22px;
+                    text: @tr("Move to");
+                }
+                if root.item.own-device == "": VerticalLayout {
+                    for lane[i] in ComputerPage.lanes: MenuRow {
+                        text: lane.name;
+                        detail: !lane.available ? lane.note : lane.fader;
+                        mark: lane.colour;
+                        has-mark: lane.has-colour;
+                        ticked: i == root.item.lane;
+                        cursor: i == root.cursor;
+                        enabled: lane.available;
+                        clicked => {
+                            root.cursor = i;
+                            root.choose(i);
+                        }
+                    }
+                }
+                if root.item.lane >= 1 && root.item.own-device == "": Rule {
+                    height: 9px;
+                    background: transparent;
+                    Rectangle {
+                        y: 4px;
+                        height: 1px;
+                        background: Theme.line;
+                    }
+                }
+                if root.item.lane >= 1 && root.item.own-device == "": MenuRow {
+                    text: @tr("Always here");
+                    detail: root.item.remembered >= 1 && root.item.remembered != root.item.lane ? @tr("now {}", ComputerPage.lanes[root.item.remembered].name) : "";
+                    ticked: root.item.remembered == root.item.lane;
+                    cursor: root.cursor == ComputerPage.lanes.length;
+                    clicked => {
+                        root.choose(ComputerPage.lanes.length);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// What a lane is: the key of its fader and its name, or its name and why it has none.
+component LaneHead inherits Rectangle {
+    in property <int> index;
+    in property <Lane> lane;
+    in property <bool> ringed;
+    height: Ui.compact ? 62px : 84px;
+    property <bool> keyed: root.index >= 1 && root.lane.label != "";
+    out property <length> need: root.keyed
+        ? (Ui.compact ? 9px + 30px + 8px : 10px + 40px + 12px) + name-probe.preferred-width + 10px
+        : (Ui.compact ? 9px : 12px) + name-probe.preferred-width + 8px;
+    name-probe := Text {
+        visible: false;
+        text: root.index == 0 && Ui.compact ? @tr("Others") : root.lane.name;
+        font-size: root.keyed ? (Ui.compact ? Theme.text-body : Theme.text-value) : (Ui.compact ? Theme.text-body : Theme.text-strong);
+        font-weight: Theme.heavy;
+    }
+
+    if root.keyed: HorizontalLayout {
+        padding-left: Ui.compact ? 9px : 10px;
+        padding-top: Ui.compact ? 10px : 14px;
+        spacing: Ui.compact ? 8px : 12px;
+        alignment: start;
+        VerticalLayout {
+            alignment: start;
+            ChannelKey {
+                enabled: false;
+                label: root.lane.fader;
+                colour: root.lane.has-colour ? root.lane.colour : Theme.key;
+                text: root.lane.label;
+                selected: root.ringed;
+                width: Ui.compact ? 30px : 40px;
+                height: self.width;
+                text-size: Ui.compact ? 14px : 17px;
+            }
+        }
+
+        VerticalLayout {
+            alignment: start;
+            height: Ui.compact ? 30px : 40px;
+            Text {
+                text: root.lane.name;
+                color: root.lane.available ? Theme.legend : Theme.legend-off;
+                font-size: Ui.compact ? Theme.text-body : Theme.text-value;
+                font-weight: Theme.heavy;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+    }
+    if !root.keyed: VerticalLayout {
+        padding-left: Ui.compact ? 9px : 12px;
+        padding-right: 4px;
+        padding-top: Ui.compact ? 8px : 12px;
+        spacing: 2px;
+        alignment: start;
+        Text {
+            text: root.index == 0 && Ui.compact ? @tr("Others") : root.lane.name;
+            color: root.lane.available ? Theme.legend : Theme.legend-off;
+            font-size: Ui.compact ? Theme.text-body : Theme.text-strong;
+            font-weight: Theme.heavy;
+            overflow: elide;
+        }
+
+        Text {
+            text: root.index == 0 ? ComputerPage.default-output : root.lane.available ? @tr("No fader") : root.lane.note;
+            color: Theme.legend-soft;
+            font-size: Theme.text-small;
+            wrap: word-wrap;
+            overflow: elide;
+        }
+    }
+}
+
+/// One playback channel of the console: its head and the applications that play on it, side by
+/// side, each with its own fader.
+component LaneStrip inherits Rectangle {
+    in property <int> index;
+    in property <Lane> lane;
+    in property <string> lifted;
+    in property <int> held-lane;
+    /// Where the pointer is, in window coordinates, while an application is held.
+    in property <bool> dragging;
+    in property <length> pointer-x;
+    in property <length> pointer-y;
+    callback entered();
+    callback left();
+    callback drag-began(AppItem, length, length);
+    callback drag-moved(length, length);
+    callback drag-ended(length, length);
+    out property <bool> over: root.dragging && root.pointer-x >= root.absolute-position.x && root.pointer-x < root.absolute-position.x + root.width && root.pointer-y >= root.absolute-position.y && root.pointer-y < root.absolute-position.y + root.height;
+    property <bool> target: root.over && root.held-lane != root.index;
+    min-width: max(Ui.compact ? 72px : 96px, apps.min-width, head.need);
+    preferred-width: max(Ui.compact ? 112px : 148px, apps.preferred-width);
+    horizontal-stretch: 1;
+    background: root.target && root.lane.available ? Theme.legend.with-alpha(0.09) : transparent;
+    accessible-role: groupbox;
+    accessible-label: root.lane.fader != "" ? root.lane.name + ", " + root.lane.fader : root.lane.name;
+    changed over => {
+        if root.over {
+            root.entered();
+        } else {
+            root.left();
+        }
+    }
+
+    Rectangle {
+        x: 0px;
+        width: 1.6px;
+        background: Hardware.print;
+    }
+
+    VerticalLayout {
+        head := LaneHead {
+            index: root.index;
+            lane: root.lane;
+            ringed: root.target && root.lane.available;
+        }
+
+        apps := HorizontalLayout {
+            spacing: 0px;
+            for app in ComputerPage.apps: HorizontalLayout {
+                spacing: 0px;
+                horizontal-stretch: app.lane == root.index ? 1 : 0;
+                if app.lane == root.index: AppCell {
+                    item: app;
+                    lane-index: root.index;
+                    lifted: root.lifted == app.key;
+                    drag-began(x, y) => {
+                        root.drag-began(app, x, y);
+                    }
+                    drag-moved(x, y) => {
+                        root.drag-moved(x, y);
+                    }
+                    drag-ended(x, y) => {
+                        root.drag-ended(x, y);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The patch from the computer to the console: the computer's other outputs, then the console's
+/// playback channels in the order of its faders. An application is dragged by its key from one
+/// lane to another, or moved from its menu.
+export component Board inherits Rectangle {
+    out property <bool> overflowing: lanes.min-width > flick.width + 1px;
+    property <string> lifted;
+    property <AppItem> held;
+    property <int> hover-lane: -1;
+    property <length> pointer-x;
+    property <length> pointer-y;
+    property <string> plate: root.hover-lane >= 0 && root.hover-lane < ComputerPage.lanes.length && root.hover-lane != root.held.lane
+        ? (ComputerPage.lanes[root.hover-lane].available ? ComputerPage.lanes[root.hover-lane].name : @tr("{}: {}", ComputerPage.lanes[root.hover-lane].name, ComputerPage.lanes[root.hover-lane].note))
+        : root.held.name;
+    min-height: 300px;
+    vertical-stretch: 1;
+    public function nudge(direction: int) {
+        let reach = max(0px, lanes.min-width - flick.width);
+        flick.content-x = -max(0px, min(reach, -flick.content-x + direction * 220px));
+    }
+    clip: false;
+
+    flick := Flickable {
+        width: 100%;
+        height: 100%;
+        mouse-drag-pan-enabled: false;
+        content-width: max(self.width, lanes.min-width);
+        content-height: self.height;
+        lanes := HorizontalLayout {
+            x: 0px;
+            width: max(flick.width, self.min-width);
+            height: flick.height;
+            spacing: 0px;
+            for lane[i] in ComputerPage.lanes: LaneStrip {
+                index: i;
+                lane: lane;
+                lifted: root.lifted;
+                held-lane: root.held.lane;
+                dragging: root.lifted != "";
+                pointer-x: root.pointer-x;
+                pointer-y: root.pointer-y;
+                entered => {
+                    root.hover-lane = i;
+                }
+                left => {
+                    if root.hover-lane == i {
+                        root.hover-lane = -1;
+                    }
+                }
+                drag-began(app, x, y) => {
+                    root.held = app;
+                    root.lifted = app.key;
+                    root.pointer-x = x;
+                    root.pointer-y = y;
+                }
+                drag-moved(x, y) => {
+                    root.pointer-x = x;
+                    root.pointer-y = y;
+                }
+                drag-ended(x, y) => {
+                    root.pointer-x = x;
+                    root.pointer-y = y;
+                    let target = root.hover-lane;
+                    let key = root.lifted;
+                    let from = root.held.lane;
+                    root.lifted = "";
+                    root.hover-lane = -1;
+                    if target >= 0 && target < ComputerPage.lanes.length && ComputerPage.lanes[target].available && target != from {
+                        ComputerPage.move-app(key, target);
+                    }
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        x: parent.width - 1.6px;
+        width: 1.6px;
+        background: Hardware.print;
+    }
+
+    if root.lifted != "": Rectangle {
+        x: max(0px, min(root.width - 64px, root.pointer-x - root.absolute-position.x - 30px));
+        y: max(0px, min(root.height - 120px, root.pointer-y - root.absolute-position.y - 30px));
+        width: 60px;
+        height: 60px;
+        Rectangle {
+            x: 4px;
+            y: 6px;
+            width: 60px;
+            height: 60px;
+            border-radius: 8px;
+            background: #00000080;
+        }
+
+        AppKey {
+            item: root.held;
+            lane-index: root.held.lane;
+            size: 60px;
+            floating: true;
+        }
+
+        Plate {
+            large: true;
+            text: root.plate;
+            x: (parent.width - self.width) / 2;
+            y: 68px;
+        }
+    }
+}

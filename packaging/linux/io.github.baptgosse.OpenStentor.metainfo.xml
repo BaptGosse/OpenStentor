@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.baptgosse.OpenStentor</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MPL-2.0</project_license>
+  <name>OpenStentor</name>
+  <summary>Unofficial companion for the RØDECaster Pro II</summary>
+  <developer id="io.github.baptgosse">
+    <name>BaptGosse</name>
+  </developer>
+  <description>
+    <p>
+      OpenStentor controls a RØDECaster Pro II from your Linux desktop: mixer, pads, recordings,
+      backup and restore of your shows. It talks to the console directly and does not need any
+      other software.
+    </p>
+    <p>
+      The interface is simple by default and gives access to every setting in advanced mode.
+      A demo mode lets you try everything without a console.
+    </p>
+    <p>
+      OpenStentor is an independent project. It is not affiliated with, endorsed by or sponsored
+      by RØDE.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.baptgosse.OpenStentor.desktop</launchable>
+  <provides>
+    <binary>openstentor</binary>
+  </provides>
+  <url type="homepage">https://github.com/BaptGosse/OpenStentor</url>
+  <url type="bugtracker">https://github.com/BaptGosse/OpenStentor/issues</url>
+  <url type="vcs-browser">https://github.com/BaptGosse/OpenStentor</url>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+    <category>Mixer</category>
+  </categories>
+  <keywords>
+    <keyword>podcast</keyword>
+    <keyword>mixer</keyword>
+    <keyword>console</keyword>
+  </keywords>
+  <content_rating type="oars-1.1"/>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The console, live: faders, pads and meters</caption>
+      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/BaptGosse/OpenStentor/main/assets/screenshots/dark/console.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>A channel: source, gain and voice processing</caption>
+      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/BaptGosse/OpenStentor/main/assets/screenshots/dark/channels.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The pads and their sounds</caption>
+      <image type="source" width="1280" height="800">https://raw.githubusercontent.com/BaptGosse/OpenStentor/main/assets/screenshots/dark/pads.png</image>
+    </screenshot>
+  </screenshots>
+  <releases>
+    <release version="0.1.0" date="2026-12-16">
+      <description>
+        <p>First public version: live mixer, pads, recordings and show backup.</p>
+      </description>
+    </release>
+  </releases>
+</component>

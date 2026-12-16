@@ -1,13 +1,17 @@
+use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use opencaster_device::reconnect::{Patience, Watchdog};
-use opencaster_device::{
-    Capabilities, Event, ExportOptions, Health, Session, SessionError, Show, Transport, controls,
+use openstentor_device::guard::Refusal;
+use openstentor_device::reconnect::{Patience, Watchdog};
+use openstentor_device::restore::execute::resync;
+use openstentor_device::{
+    Capabilities, Capability, Event, ExportOptions, Health, Session, SessionError, Show, Transport, controls,
 };
-use opencaster_protocol::{Change, Node};
+use openstentor_protocol::{Change, Node};
 
+use crate::held::{Held, Next};
 use crate::shows;
 use crate::view::{self, ConsoleState};
 
@@ -21,7 +25,26 @@ pub struct Backend<T: Transport> {
     firmware: Option<String>,
     diagnose: Option<Diagnose>,
     capabilities: Capabilities,
+    /// What [`Backend::set_level`] unlinked on the physical strips.
+    detached: controls::Detached,
+    /// When the whole state was asked again and did not come.
+    asked: Option<Instant>,
+    /// The edit that waits for an answer of the console, and those that come after it.
+    held: Option<Held>,
+    later: VecDeque<Later>,
 }
+
+/// An edit that takes its turn: its writes are made from the state that the one before it left.
+enum Later {
+    Edit(crate::pages::GuardedEditFn),
+    Level { strip: usize, level: f32 },
+    HandBack { strip: usize },
+}
+
+/// How long the whole state may take to come when it is asked again.
+const STATE_TIMEOUT: Duration = Duration::from_secs(2);
+/// Time before it is asked once more after that.
+const ASK_AGAIN: Duration = Duration::from_secs(10);
 
 impl<T: Transport> Backend<T> {
     pub fn connect(transport: T, firmware: Option<String>, timeout: Duration) -> Result<Self, SessionError> {
@@ -29,15 +52,25 @@ impl<T: Transport> Backend<T> {
         session.start()?;
         session.wait_full_sync(timeout)?;
         let device = session.name().unwrap_or("RØDECaster").to_string();
-        Ok(Backend { session, device, firmware, diagnose: None, capabilities: Capabilities::from_env() })
+        Ok(Backend {
+            session,
+            device,
+            firmware,
+            diagnose: None,
+            capabilities: Capabilities::from_env(),
+            detached: controls::Detached::default(),
+            asked: None,
+            held: None,
+            later: VecDeque::new(),
+        })
     }
 
     pub fn session_mut(&mut self) -> &mut Session<T> {
         &mut self.session
     }
 
-    /// Behaviour that is off until it has been checked on a console, read from
-    /// `OPENCASTER_CAPABILITIES` when connecting.
+    /// Behaviour that is off until it has been checked on a console: what `OPENSTENTOR_CAPABILITIES`
+    /// and the preferences switch on.
     pub fn capabilities(&self) -> Capabilities {
         self.capabilities
     }
@@ -73,10 +106,69 @@ impl<T: Transport> Backend<T> {
         self.diagnose.as_ref().map(|d| d(self.session.health()))
     }
 
-    /// Applies pending changes; returns true when the console state changed.
+    /// Applies pending changes and goes on with the edit that waited for them; returns true when the
+    /// state changed. The error [`Refusal::StillLinked`] says that an edit was given up.
     pub fn pump(&mut self, wait: Duration) -> Result<bool, SessionError> {
         let events = self.session.drain(wait)?;
-        Ok(events.iter().any(|e| !matches!(e, Event::Name(_))))
+        let heard = events.iter().any(|e| !matches!(e, Event::Name(_)));
+        let Some(held) = &mut self.held else { return Ok(heard) };
+        held.hear(&events);
+        self.go_on()?;
+        Ok(true)
+    }
+
+    /// Sends what can be sent of the edits, in order.
+    fn go_on(&mut self) -> Result<(), SessionError> {
+        loop {
+            let Some(tree) = self.session.tree() else { return Ok(()) };
+            if let Some(held) = &mut self.held {
+                match held.next(tree) {
+                    Next::Wait => return Ok(()),
+                    Next::Done => self.held = None,
+                    Next::GiveUp => {
+                        self.held = None;
+                        return Err(Refusal::StillLinked.into());
+                    }
+                    Next::Send(change) => {
+                        let _permits = held.permits();
+                        if let Err(e) = self.session.send_change(change) {
+                            self.held = None;
+                            return Err(e);
+                        }
+                    }
+                }
+                continue;
+            }
+            let (changes, dangers) = match self.later.pop_front() {
+                None => return Ok(()),
+                Some(Later::Edit(edit)) => edit(tree),
+                Some(Later::Level { strip, level }) => {
+                    let writes = detached_level(tree, strip, level, &self.capabilities, &mut self.detached);
+                    (writes, Vec::new())
+                }
+                Some(Later::HandBack { strip }) => (self.detached.hand_back(tree, strip), Vec::new()),
+            };
+            self.held = Some(Held::new(changes, dangers));
+        }
+    }
+
+    /// Listens to the console until `done` holds on its state; false when `limit` is over first.
+    pub fn wait_until(
+        &mut self,
+        limit: Duration,
+        done: impl Fn(&Node) -> bool,
+    ) -> Result<bool, SessionError> {
+        let deadline = Instant::now() + limit;
+        loop {
+            if self.session.tree().is_some_and(&done) {
+                return Ok(true);
+            }
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return Ok(false);
+            }
+            self.pump(left.min(Duration::from_millis(20)))?;
+        }
     }
 
     /// Applies pending changes and returns them.
@@ -87,7 +179,7 @@ impl<T: Transport> Backend<T> {
     /// Sets a strip's level (0 to 1) on the console. A virtual strip moves its fader. A physical
     /// strip is detached from its fader on the first call (its cells are unlinked) and keeps
     /// the level it is given until it is handed back, and only when
-    /// [`Capability::PhysicalLevel`](opencaster_device::Capability::PhysicalLevel) is on.
+    /// [`Capability::PhysicalLevel`](openstentor_device::Capability::PhysicalLevel) is on.
     pub fn set_level(&mut self, strip: usize, level: f32) -> Result<(), SessionError> {
         let Some(tree) = self.session.tree() else { return Ok(()) };
         let Some(target) = controls::strips(tree).into_iter().nth(strip) else { return Ok(()) };
@@ -97,16 +189,18 @@ impl<T: Transport> Backend<T> {
             }
             return Ok(());
         }
-        let Ok((detach, mut changes)) = controls::Detach::begin(tree, &target, &self.capabilities) else {
-            return Ok(());
-        };
-        changes.extend(detach.write(tree, level));
-        changes.extend(controls::detached_level_writes(tree, &target, level));
-        for change in changes {
-            self.apply(change)?;
+        match self.later.back_mut() {
+            Some(Later::Level { strip: same, level: wanted }) if *same == strip => *wanted = level,
+            _ => self.later.push_back(Later::Level { strip, level }),
         }
-        drop(detach);
-        Ok(())
+        self.go_on()
+    }
+
+    /// Gives a physical strip back to its fader: only the outputs that [`Backend::set_level`]
+    /// unlinked. Own levels of custom mixes, heard or not, are left as they are.
+    pub fn hand_back(&mut self, strip: usize) -> Result<(), SessionError> {
+        self.later.push_back(Later::HandBack { strip });
+        self.go_on()
     }
 
     pub fn toggle_mute(&mut self, strip: usize) -> Result<(), SessionError> {
@@ -117,7 +211,7 @@ impl<T: Transport> Backend<T> {
             .as_ref()
             .and_then(|c| tree.at(c))
             .and_then(|c| c.prop("channelOutputMute"))
-            .and_then(opencaster_protocol::Value::as_bool)
+            .and_then(openstentor_protocol::Value::as_bool)
             .unwrap_or(false);
         match controls::mute_write(&target, !muted) {
             Some(change) => self.apply(change),
@@ -130,8 +224,8 @@ impl<T: Transport> Backend<T> {
         let Some(tree) = self.session.tree() else { return Ok(()) };
         let button = match button {
             controls::Button::Pad(slot) => {
-                let bank = opencaster_device::pads::selected_bank(tree).unwrap_or(0);
-                controls::Button::Pad(bank * opencaster_device::pads::Grid::of(tree).per_bank() + slot)
+                let bank = openstentor_device::pads::selected_bank(tree).unwrap_or(0);
+                controls::Button::Pad(bank * openstentor_device::pads::Grid::of(tree).per_bank() + slot)
             }
             other => other,
         };
@@ -141,8 +235,41 @@ impl<T: Transport> Backend<T> {
         Ok(())
     }
 
+    /// Makes sure that the state known here is the one of the console, before something that counts
+    /// on the place of a node. After a lost message the answer is [`Refusal::OutOfStep`], and writes
+    /// to the pads are refused until the next connection. With [`Capability::StateRequest`] the
+    /// whole state is asked again first.
+    pub fn be_sure(&mut self) -> Result<(), SessionError> {
+        if !self.session.in_doubt() {
+            return Ok(());
+        }
+        let asked = self.asked.is_some_and(|t| t.elapsed() < ASK_AGAIN);
+        if asked || !self.capabilities.has(Capability::StateRequest) {
+            return Err(Refusal::OutOfStep.into());
+        }
+        self.asked = Some(Instant::now());
+        match resync(&mut self.session, STATE_TIMEOUT) {
+            Ok(()) => {
+                self.asked = None;
+                Ok(())
+            }
+            Err(SessionError::Timeout) => Err(Refusal::OutOfStep.into()),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// [`Backend::be_sure`] for an edit whose writes are not known yet: the ones that count on it are
+    /// refused one by one.
+    fn prepare(&mut self) -> Result<(), SessionError> {
+        match self.be_sure() {
+            Err(e) if e.is_loss() => Err(e),
+            _ => Ok(()),
+        }
+    }
+
     /// Computes writes from the current state and sends them in order.
     pub fn edit(&mut self, edit: crate::pages::EditFn) -> Result<(), SessionError> {
+        self.prepare()?;
         let Some(tree) = self.session.tree() else { return Ok(()) };
         for change in edit(tree) {
             self.session.send_change(change)?;
@@ -151,21 +278,18 @@ impl<T: Transport> Backend<T> {
     }
 
     /// Like [`Backend::edit`], for writes that need the consent of the guard: the permits are held
-    /// while the writes are sent, on this thread.
+    /// while the writes are sent, on this thread. An edit that gives a source its own level on an
+    /// output waits until the console has taken it off its fader, and the next ones after it:
+    /// [`Backend::pump`] goes on with them.
     pub fn edit_guarded(&mut self, edit: crate::pages::GuardedEditFn) -> Result<(), SessionError> {
-        let Some(tree) = self.session.tree() else { return Ok(()) };
-        let (changes, dangers) = edit(tree);
-        let _permits: Vec<opencaster_device::guard::Permit> =
-            dangers.into_iter().map(opencaster_device::guard::Permit::grant).collect();
-        for change in changes {
-            self.session.send_change(change)?;
-        }
-        Ok(())
+        self.prepare()?;
+        self.later.push_back(Later::Edit(edit));
+        self.go_on()
     }
 
     /// Shows the next (`step` > 0) or previous pad bank on the console.
     pub fn step_bank(&mut self, step: i32) -> Result<(), SessionError> {
-        use opencaster_device::pads;
+        use openstentor_device::pads;
         let Some(tree) = self.session.tree() else { return Ok(()) };
         let current = pads::selected_bank(tree).unwrap_or(0) as i32;
         let next = (current + step).rem_euclid(pads::BANKS as i32) as usize;
@@ -187,7 +311,7 @@ impl<T: Transport> Backend<T> {
         &mut self,
         path: Vec<usize>,
         name: &str,
-        value: opencaster_protocol::Value,
+        value: openstentor_protocol::Value,
     ) -> Result<(), SessionError> {
         self.session.set_property(path, name, value)
     }
@@ -210,11 +334,20 @@ impl<T: Transport> Backend<T> {
             device: self.device.clone(),
             firmware: self.firmware.clone(),
             show: tree.map(view::show_name).unwrap_or_default(),
-            strips: tree.map(view::strips).unwrap_or_default(),
+            strips: tree.map(|t| self.strips(t)).unwrap_or_default(),
             bank: tree.map(|t| view::pads(t).0).unwrap_or(0),
             pads: tree.map(|t| view::pads(t).1).unwrap_or_default(),
             tree: tree.map(|t| std::sync::Arc::new(t.clone())),
         }
+    }
+
+    fn strips(&self, tree: &Node) -> Vec<view::StripState> {
+        let mut strips = view::strips(tree);
+        for (index, strip) in strips.iter_mut().enumerate() {
+            strip.can_hand_back = self.detached.holds(tree, index);
+            strip.detached |= strip.can_hand_back;
+        }
+        strips
     }
 
     pub fn snapshot(&self, include_sensitive: bool) -> Option<Show> {
@@ -245,27 +378,29 @@ impl<T: Transport> Backend<T> {
         shows::changes_since(path, tree, &self.device, self.firmware.as_deref())
     }
 
-    /// Restores a show on the console: see [`opencaster_device::restore::execute::run`].
+    /// Restores a show on the console: see [`openstentor_device::restore::execute::run`].
     pub fn restore(
         &mut self,
-        request: &opencaster_device::restore::execute::Request,
-        controls: &opencaster_device::restore::execute::Controls,
-        host: &mut dyn opencaster_device::restore::execute::Host,
-        progress: &mut dyn FnMut(opencaster_device::restore::execute::Progress),
-    ) -> opencaster_device::restore::execute::Report {
-        opencaster_device::restore::execute::run(&mut self.session, request, controls, host, progress)
+        request: &openstentor_device::restore::execute::Request,
+        controls: &openstentor_device::restore::execute::Controls,
+        host: &mut dyn openstentor_device::restore::execute::Host,
+        progress: &mut dyn FnMut(openstentor_device::restore::execute::Progress),
+    ) -> openstentor_device::restore::execute::Report {
+        self.held = None;
+        self.later.clear();
+        openstentor_device::restore::execute::run(&mut self.session, request, controls, host, progress)
     }
 
     /// Saves an automatic backup of the console as the preferences ask.
     pub fn auto_backup(
         &self,
-        shows_dir: &Path,
+        vault: &crate::backups::Vault,
         settings: crate::backups::Settings,
         trash: &dyn shows::Trash,
     ) -> crate::backups::AutoResult {
         match self.session.tree() {
             Some(tree) => crate::backups::auto_backup(
-                shows_dir,
+                vault,
                 tree,
                 &self.device,
                 self.firmware.as_deref(),
@@ -281,11 +416,32 @@ impl<T: Transport> Backend<T> {
     }
 }
 
+/// Writes that set a physical strip apart from its fader at `level`: the cells that follow it are
+/// unlinked and remembered, then every cell that is or becomes free gets the level.
+fn detached_level(
+    tree: &Node,
+    strip: usize,
+    level: f32,
+    capabilities: &Capabilities,
+    detached: &mut controls::Detached,
+) -> Vec<Change> {
+    let Some(target) = controls::strips(tree).into_iter().nth(strip) else { return Vec::new() };
+    let Ok((detach, mut changes)) = controls::Detach::begin(tree, &target, capabilities) else {
+        return Vec::new();
+    };
+    changes.extend(detach.write(tree, level));
+    changes.extend(detached.level_writes(tree, strip, level));
+    detached.remember(&target, detach.cells());
+    changes
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use opencaster_device::SimulatedConsole;
-    use opencaster_protocol::{Change, Value};
+    use openstentor_device::SimulatedConsole;
+    use openstentor_device::mixes::{self, CellState, OutputMode};
+    use openstentor_device::simulator::Quirks;
+    use openstentor_protocol::{Change, Value};
 
     fn demo() -> Backend<SimulatedConsole> {
         Backend::connect(SimulatedConsole::sample(), Some("1.7.7".into()), Duration::from_secs(1))
@@ -304,6 +460,177 @@ mod tests {
         });
         assert!(backend.pump(Duration::from_millis(5)).expect("pump"));
         assert!((backend.state().strips[0].level - 1.0).abs() < f32::EPSILON);
+    }
+
+    /// A console that can stop answering when its state is asked again.
+    struct Deaf {
+        inner: SimulatedConsole,
+        deaf: bool,
+        asked: usize,
+    }
+
+    impl Transport for Deaf {
+        fn write_report(&mut self, report: &[u8]) -> std::io::Result<()> {
+            let open = openstentor_protocol::usb::to_reports(&openstentor_protocol::usb::SESSION_OPEN);
+            if report == open.as_slice() {
+                self.asked += 1;
+                if self.deaf {
+                    return Ok(());
+                }
+            }
+            self.inner.write_report(report)
+        }
+
+        fn read_report(&mut self, timeout: Duration) -> std::io::Result<Option<Vec<u8>>> {
+            self.inner.read_report(timeout)
+        }
+    }
+
+    /// Loses the message that removes the first pad of the console; the next one shows it.
+    fn lose_a_pad(backend: &mut Backend<Deaf>) {
+        let console = &mut backend.transport_mut().inner;
+        let tree = console.tree.as_mut().expect("tree");
+        let (path, _) = tree.find("SOUNDPADS").expect("pads");
+        tree.at_mut(&path).expect("pads").children.remove(0);
+        console.change(Change::PropertyChanged {
+            path: vec![9_999],
+            name: "unheard".into(),
+            value: Value::Int(1),
+        });
+        backend.pump(Duration::from_millis(5)).expect("pump");
+    }
+
+    fn rename(backend: &mut Backend<Deaf>, pad: i32, name: &'static str) -> Result<(), SessionError> {
+        backend.edit(Box::new(move |tree| {
+            let pad = openstentor_device::pads::find_pad(tree, pad).expect("pad");
+            vec![openstentor_device::pads::rename_write(&pad, name)]
+        }))
+    }
+
+    fn pad_names(backend: &mut Backend<Deaf>) -> Vec<(i32, String)> {
+        let tree = backend.transport_mut().inner.tree.clone().expect("tree");
+        openstentor_device::pads::pads(&tree).into_iter().map(|p| (p.index, p.name)).collect()
+    }
+
+    fn deaf(capabilities: Capabilities) -> Backend<Deaf> {
+        let console = Deaf { inner: SimulatedConsole::realistic(), deaf: false, asked: 0 };
+        let mut backend = Backend::connect(console, None, Duration::from_secs(1)).expect("connect");
+        backend.set_capabilities(capabilities);
+        backend
+    }
+
+    fn asking() -> Backend<Deaf> {
+        deaf(Capabilities::none().with(Capability::StateRequest))
+    }
+
+    #[test]
+    fn im11_after_a_lost_message_pads_are_refused_and_nothing_new_is_sent() {
+        let mut backend = deaf(Capabilities::none());
+        lose_a_pad(&mut backend);
+        let before = pad_names(&mut backend);
+        let refused = rename(&mut backend, 9, "Wrong one").expect_err("refused");
+        assert!(refused.to_string().contains("Unplug the console"), "{refused}");
+        assert_eq!(pad_names(&mut backend), before);
+        assert_eq!(backend.transport_mut().asked, 1, "only when connecting");
+        backend.toggle_mute(0).expect("channels still answer");
+        assert_eq!(backend.transport_mut().inner.received.len(), 1);
+    }
+
+    #[test]
+    fn im11_after_a_lost_message_the_state_is_read_again_before_a_pad_is_edited() {
+        let mut backend = asking();
+        lose_a_pad(&mut backend);
+        assert_eq!(backend.transport_mut().asked, 1, "nothing is asked until it matters");
+        rename(&mut backend, 9, "Right one").expect("rename");
+        assert_eq!(backend.transport_mut().asked, 2);
+        let renamed: Vec<i32> =
+            pad_names(&mut backend).into_iter().filter(|(_, n)| n == "Right one").map(|(i, _)| i).collect();
+        assert_eq!(renamed, [9], "the neighbour keeps its name");
+        rename(&mut backend, 10, "Next").expect("rename");
+        assert_eq!(backend.transport_mut().asked, 2, "asked once");
+    }
+
+    #[test]
+    fn im11_while_the_state_is_in_doubt_pads_are_left_alone_and_channels_still_answer() {
+        let mut backend = asking();
+        lose_a_pad(&mut backend);
+        backend.transport_mut().deaf = true;
+        let before = pad_names(&mut backend);
+        for _ in 0..2 {
+            let refused = rename(&mut backend, 9, "Wrong one").expect_err("refused");
+            assert!(matches!(refused, SessionError::Refused(Refusal::OutOfStep)) && !refused.is_loss());
+        }
+        assert_eq!(pad_names(&mut backend), before);
+        assert_eq!(backend.transport_mut().asked, 2, "the console is not asked again and again");
+        let muted = backend.state().strips[0].muted;
+        backend.toggle_mute(0).expect("mute");
+        assert_eq!(backend.state().strips[0].muted, !muted);
+    }
+
+    const OUTPUT: usize = 4;
+
+    /// Gives source 0 its own level on an output that plays the main mix.
+    fn own_level(backend: &mut Backend<SimulatedConsole>, position: f32) -> Result<(), SessionError> {
+        backend.edit_guarded(Box::new(move |tree| {
+            let edit = crate::pages::mixes_strips::own_level_edit(tree, 0, OUTPUT, position).expect("edit");
+            let dangers = edit.dangers();
+            (edit.changes, dangers)
+        }))
+    }
+
+    fn lagging(ignored: &[&str]) -> Backend<SimulatedConsole> {
+        let quirks = Quirks {
+            lag: Duration::from_millis(40),
+            ignored: ignored.iter().map(|s| (*s).to_string()).collect(),
+            ..Quirks::real()
+        };
+        let mut console = SimulatedConsole::realistic().with_quirks(quirks);
+        let tree = console.tree.as_mut().expect("tree");
+        let mode = mixes::output_mode_write(tree, OUTPUT, OutputMode::MainMix).expect("mode");
+        let Change::PropertyChanged { path, name, value } = mode else { panic!("a property") };
+        tree.at_mut(&path).expect("output").set(&name, value);
+        Backend::connect(console, None, Duration::from_secs(1)).expect("connect")
+    }
+
+    fn sent(backend: &mut Backend<SimulatedConsole>, name: &str) -> Vec<usize> {
+        let is = |c: &Change| matches!(c, Change::PropertyChanged { name: n, .. } if n == name);
+        let received = &backend.transport_mut().received;
+        received.iter().enumerate().filter(|(_, c)| is(c)).map(|(i, _)| i).collect()
+    }
+
+    #[test]
+    fn im7_the_level_waits_for_the_unlink_and_the_output_changes_mode_last() {
+        let mut backend = lagging(&[]);
+        own_level(&mut backend, 0.3).expect("edit");
+        own_level(&mut backend, 0.2).expect("the drag goes on");
+        assert_eq!(sent(&mut backend, "mixUnlinkRequest").len(), 1);
+        assert!(sent(&mut backend, "mixLevelWithAnchor").is_empty(), "the cell still follows its fader");
+        assert!(sent(&mut backend, "outputMixMinus").is_empty(), "the output plays what it played");
+        backend
+            .wait_until(Duration::from_secs(2), |t| mixes::output_mode(t, OUTPUT) == Some(OutputMode::Custom))
+            .expect("pump");
+        backend.wait_until(Duration::from_millis(100), |_| false).expect("pump");
+        assert_eq!(sent(&mut backend, "mixUnlinkRequest").len(), 1, "asked once");
+        let levels = sent(&mut backend, "mixLevelWithAnchor");
+        let mode = sent(&mut backend, "outputMixMinus");
+        assert_eq!((levels.len(), mode.len()), (2, 1));
+        assert!(levels[0] < mode[0], "the level is there before the output plays its own mix");
+        let console = backend.transport_mut().tree.clone().expect("tree");
+        let cell = console.at(&mixes::mix_path(&console, 0, OUTPUT).expect("cell")).expect("cell").clone();
+        assert_eq!(mixes::cell_state(&cell), CellState::Unlinked);
+        let level = openstentor_device::level::Anchored::from_node(&cell).expect("level").level;
+        assert!((level - 0.2).abs() < 1e-3, "the last position of the drag: {level}");
+    }
+
+    #[test]
+    fn im7_a_console_that_does_not_unlink_gets_no_level_and_keeps_its_mode() {
+        let mut backend = lagging(&["mixUnlinkRequest"]);
+        own_level(&mut backend, 0.3).expect("edit");
+        let refused = backend.wait_until(Duration::from_secs(3), |_| false).expect_err("given up");
+        assert!(matches!(refused, SessionError::Refused(Refusal::StillLinked)), "{refused}");
+        assert!(sent(&mut backend, "mixLevelWithAnchor").is_empty());
+        assert!(sent(&mut backend, "outputMixMinus").is_empty());
+        assert!(!backend.wait_until(Duration::from_millis(50), |_| false).expect("the next edits are free"));
     }
 
     #[test]

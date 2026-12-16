@@ -1,10 +1,12 @@
 //! What the user can do about a connection problem, as data the interface displays as it is:
 //! a title and an ordered list of steps, some with the exact command to run.
 //!
-//! OpenCaster never runs these commands itself.
+//! OpenStentor never runs these commands itself.
+
+use crate::platform;
 
 /// The rule that gives the logged-in user access to the console's control interface.
-pub const UDEV_RULE: &str = include_str!("../../../packaging/linux/70-opencaster.rules");
+pub const UDEV_RULE: &str = include_str!("../../../packaging/linux/70-openstentor.rules");
 
 /// What went wrong.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -15,10 +17,8 @@ pub enum Problem {
     Busy,
     /// No console is connected.
     Gone,
-    /// The console would freeze when OpenCaster closes it.
+    /// The console would freeze when OpenStentor closes it.
     Unprotected,
-    /// Several consoles are connected and none is remembered.
-    Several,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -80,25 +80,40 @@ pub fn udev_rule_lines() -> Vec<&'static str> {
     UDEV_RULE.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).collect()
 }
 
-/// No access: the udev rule is missing or not applied yet.
+/// No access: on Linux the udev rule is missing or not applied yet.
 pub fn no_access() -> Remedy {
-    let rule = udev_rule_lines().join("\\n");
     Remedy {
         problem: Problem::NoAccess,
-        title: "OpenCaster is not allowed to open the console".into(),
-        steps: vec![
-            Step::run(
-                "Install the rule that gives your user access to the console.",
-                format!("printf '{rule}\\n' | sudo tee /etc/udev/rules.d/70-opencaster.rules"),
-            ),
-            Step::run(
-                "Apply it without restarting.",
-                "sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw --subsystem-match=usb",
-            ),
-            Step::text("OpenCaster connects by itself as soon as the rule is active."),
-        ],
+        title: "OpenStentor is not allowed to open the console".into(),
+        steps: if platform::HAS_ACCESS_RULE { rule_steps() } else { account_steps() },
         temporary: Vec::new(),
     }
+}
+
+fn rule_steps() -> Vec<Step> {
+    let rule = udev_rule_lines().join("\\n");
+    vec![
+        Step::run(
+            "Install the rule that gives your user access to the console.",
+            format!("printf '{rule}\\n' | sudo tee /etc/udev/rules.d/70-openstentor.rules"),
+        ),
+        Step::run(
+            "Apply it without restarting.",
+            "sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw --subsystem-match=usb",
+        ),
+        Step::text("OpenStentor connects by itself as soon as the rule is active."),
+    ]
+}
+
+/// For the systems where every user may open a USB device that is not a keyboard or a mouse.
+fn account_steps() -> Vec<Step> {
+    vec![
+        Step::text("Close the programs that use the console, for example the official RØDE application."),
+        Step::text("Unplug the console and plug it in again: OpenStentor connects by itself."),
+        Step::text(
+            "If it is refused again, a security program or the administrator of the computer may forbid it.",
+        ),
+    ]
 }
 
 /// Busy: another program has the console. `holders` are the names of the programs, if known.
@@ -112,7 +127,7 @@ pub fn busy(holders: &[String]) -> Remedy {
         title: "Another program is using the console".into(),
         steps: vec![
             Step::text(format!("Close {who}, for example the official RØDE application.")),
-            Step::text("OpenCaster connects by itself once the console is free."),
+            Step::text("OpenStentor connects by itself once the console is free."),
         ],
         temporary: Vec::new(),
     }
@@ -128,20 +143,8 @@ pub fn gone() -> Remedy {
             Step::text(
                 "Try another USB port, or plug the cable straight into the computer instead of a hub.",
             ),
-            Step::text("A console restart takes about eight seconds: OpenCaster reconnects by itself."),
+            Step::text("A console restart takes about eight seconds: OpenStentor reconnects by itself."),
         ],
-        temporary: Vec::new(),
-    }
-}
-
-/// Several consoles are connected and none was chosen before.
-pub fn several() -> Remedy {
-    Remedy {
-        problem: Problem::Several,
-        title: "Several consoles are connected".into(),
-        steps: vec![Step::text(
-            "Choose the console OpenCaster should control; it will remember your choice.",
-        )],
         temporary: Vec::new(),
     }
 }
@@ -155,8 +158,7 @@ mod tests {
         let rule = udev_rule_lines();
         assert!(!rule.is_empty());
         assert!(rule.iter().all(|l| l.contains("19f7")));
-        let remedy = no_access();
-        let command = remedy.commands()[0].to_string();
+        let command = rule_steps()[0].command.clone().expect("a command");
         for line in rule {
             assert!(command.contains(line), "{line}");
         }
@@ -165,7 +167,8 @@ mod tests {
 
     #[test]
     fn every_remedy_has_steps_and_text() {
-        for r in [no_access(), busy(&[]), busy(&["rode-app".into()]), gone(), several()] {
+        assert!(account_steps().iter().all(|s| s.command.is_none()));
+        for r in [no_access(), busy(&[]), busy(&["rode-app".into()]), gone()] {
             assert!(!r.title.is_empty() && !r.steps.is_empty());
             assert!(r.to_text().starts_with(&r.title));
         }

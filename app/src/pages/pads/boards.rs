@@ -1,11 +1,10 @@
 //! Taking a bank or the whole board to another computer, and the files of the console that no
 //! pad plays.
 
-use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 
-use opencaster_device::pads;
-use opencaster_device::transfer::{self, ConsoleFile};
+use openstentor_device::pads;
+use openstentor_device::transfer::{self, ConsoleFile};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use super::moves::{file_name, pad_label};
@@ -14,8 +13,9 @@ use super::session::{self, Kind, Running};
 use crate::board::{self, BoardUpdate, ImportOptions, ImportPreview, Scope, SlotAction};
 use crate::pages::pads::Sender;
 use crate::transfers::{BatchReport, BatchStatus, ItemOutput, delete_unused_request, list_unused_request};
+use crate::window::At;
 use crate::worker::Command;
-use crate::{AppWindow, BoardStep, ImportRow, PadsPage, ToastKind, Ui, UnusedRow};
+use crate::{AppWindow, BoardStep, ImportRow, PadsPage, ToastKind, Ui, UnderTest, UnusedRow};
 
 struct Import {
     path: PathBuf,
@@ -28,12 +28,8 @@ struct State {
     unused: Vec<(ConsoleFile, bool)>,
 }
 
-thread_local! {
-    static STATE: RefCell<State> = RefCell::new(State::default());
-}
-
-fn with<R>(f: impl FnOnce(&mut State) -> R) -> R {
-    STATE.with(|s| f(&mut s.borrow_mut()))
+fn with<R>(at: &impl At, f: impl FnOnce(&mut State) -> R) -> R {
+    f(&mut at.state::<State>().borrow_mut())
 }
 
 fn toast(ui: &AppWindow, kind: ToastKind, text: &str) {
@@ -46,9 +42,9 @@ fn rows<T: Clone + 'static>(rows: Vec<T>) -> ModelRc<T> {
 
 /// Asks where to write the board file, then exports `all` or the shown bank.
 pub fn export(ui: &AppWindow, send: &Sender, all: bool) {
-    let Some(picker) = session::picker() else { return session::no_dialog(ui) };
+    let Some(picker) = session::picker(ui) else { return session::no_dialog(ui) };
     let bank = usize::try_from(ui.global::<PadsPage>().get_bank()).unwrap_or(0);
-    let name = if all { "board.ocboard".to_string() } else { format!("bank-{}.ocboard", bank + 1) };
+    let name = if all { "board.osboard".to_string() } else { format!("bank-{}.osboard", bank + 1) };
     let (weak, send) = (ui.as_weak(), send.clone());
     std::thread::spawn(move || {
         let Some(mut destination) = picker.ask(&Request::SaveBoard { name }).into_iter().next() else {
@@ -57,10 +53,9 @@ pub fn export(ui: &AppWindow, send: &Sender, all: bool) {
         if destination.extension().is_none_or(|e| e != board::EXTENSION) {
             destination.set_extension(board::EXTENSION);
         }
-        let _ = slint::invoke_from_event_loop(move || {
-            let Some(ui) = weak.upgrade() else { return };
+        let _ = weak.upgrade_in_event_loop(move |ui| {
             let scope = if all { Scope::All } else { Scope::Bank { bank } };
-            let id = session::next_id();
+            let id = session::next_id(&ui);
             let title = if all {
                 "Exporting the whole board".to_string()
             } else {
@@ -74,14 +69,12 @@ pub fn export(ui: &AppWindow, send: &Sender, all: bool) {
 
 /// Asks for a board file, reads what it holds and asks the console what importing it would change.
 pub fn import(ui: &AppWindow, send: &Sender) {
-    let Some(picker) = session::picker() else { return session::no_dialog(ui) };
+    let Some(picker) = session::picker(ui) else { return session::no_dialog(ui) };
     let (weak, send) = (ui.as_weak(), send.clone());
     std::thread::spawn(move || {
         let Some(path) = picker.ask(&Request::OpenBoard).into_iter().next() else { return };
-        let _ = slint::invoke_from_event_loop(move || {
-            if let Some(ui) = weak.upgrade() {
-                open_import(&ui, &send, path);
-            }
+        let _ = weak.upgrade_in_event_loop(move |ui| {
+            open_import(&ui, &send, path);
         });
     });
 }
@@ -105,7 +98,7 @@ pub fn open_import(ui: &AppWindow, send: &Sender, path: PathBuf) {
                 Scope::All => 0,
             };
             page.set_import_bank(if page.get_bank() >= 0 { page.get_bank() } else { own });
-            with(|s| s.import = Some(Import { path, id: 0 }));
+            with(ui, |s| s.import = Some(Import { path, id: 0 }));
             ask_preview(ui, send);
         }
     }
@@ -123,8 +116,8 @@ fn options(ui: &AppWindow) -> ImportOptions {
 }
 
 fn ask_preview(ui: &AppWindow, send: &Sender) {
-    let id = session::next_id();
-    let Some(path) = with(|s| {
+    let id = session::next_id(ui);
+    let Some(path) = with(ui, |s| {
         s.import.as_mut().map(|i| {
             i.id = id;
             i.path.clone()
@@ -141,22 +134,25 @@ pub fn options_changed(ui: &AppWindow, send: &Sender) {
 }
 
 pub fn confirm(ui: &AppWindow, send: &Sender) {
-    let Some(path) = with(|s| s.import.as_ref().map(|i| i.path.clone())) else { return };
+    if !ui.global::<UnderTest>().get_board_import() {
+        return;
+    }
+    let Some(path) = with(ui, |s| s.import.as_ref().map(|i| i.path.clone())) else { return };
     let page = ui.global::<PadsPage>();
-    let id = session::next_id();
+    let id = session::next_id(ui);
     let name = page.get_import_name().to_string();
     let running =
         Running::new(id, Kind::Import, format!("Importing {name}"), "Board imported", "Undo import");
     if session::start(ui, send, running, Vec::new(), Command::ImportBoard { id, path, options: options(ui) })
     {
         page.set_board_step(BoardStep::None);
-        with(|s| s.import = None);
+        with(ui, |s| s.import = None);
     }
 }
 
 pub fn cancel_import(ui: &AppWindow) {
     ui.global::<PadsPage>().set_board_step(BoardStep::None);
-    with(|s| s.import = None);
+    with(ui, |s| s.import = None);
 }
 
 fn summary_of(name: &str, kind: pads::PadType) -> String {
@@ -172,12 +168,12 @@ fn summary_of(name: &str, kind: pads::PadType) -> String {
     if name.is_empty() { format!("Untitled ({label})") } else { format!("{name} ({label})") }
 }
 
-fn preview_rows(preview: &ImportPreview) -> Vec<ImportRow> {
+fn preview_rows(at: &impl At, preview: &ImportPreview) -> Vec<ImportRow> {
     preview
         .slots
         .iter()
         .map(|s| ImportRow {
-            slot: pad_label(super::session::grid(), s.index).as_str().into(),
+            slot: pad_label(super::session::grid(at), s.index).as_str().into(),
             action: match s.action {
                 SlotAction::Add => 0,
                 SlotAction::Replace => 1,
@@ -253,13 +249,13 @@ pub fn on_board(ui: &AppWindow, update: BoardUpdate) {
             }
         }
         BoardUpdate::Preview { id, result } => {
-            if with(|s| s.import.as_ref().map(|i| i.id)) != Some(id) {
+            if with(ui, |s| s.import.as_ref().map(|i| i.id)) != Some(id) {
                 return;
             }
             let page = ui.global::<PadsPage>();
             match result {
                 Ok(preview) => {
-                    page.set_import_rows(rows(preview_rows(&preview)));
+                    page.set_import_rows(rows(preview_rows(ui, &preview)));
                     page.set_import_summary(preview_text(&preview).as_str().into());
                     page.set_import_error(SharedString::new());
                     page.set_import_ready(!preview.slots.is_empty());
@@ -279,13 +275,16 @@ pub fn on_board(ui: &AppWindow, update: BoardUpdate) {
 
 /// Reads the console's pad folders.
 pub fn list_unused(ui: &AppWindow, send: &Sender) {
+    if !ui.global::<UnderTest>().get_unused_files() {
+        return;
+    }
     let page = ui.global::<PadsPage>();
-    let id = session::next_id();
+    let id = session::next_id(ui);
     let running = Running::new(id, Kind::ListUnused, "Reading the console's storage", "", "");
     if !session::start(ui, send, running, Vec::new(), Command::Batch(list_unused_request(id))) {
         return;
     }
-    with(|s| s.unused.clear());
+    with(ui, |s| s.unused.clear());
     page.set_unused_rows(rows(Vec::new()));
     page.set_unused_chosen(0);
     page.set_unused_status("Reading the console's storage. Its controls pause for a few seconds.".into());
@@ -301,7 +300,7 @@ fn console_name(file: &ConsoleFile) -> String {
 
 fn show_unused(ui: &AppWindow) {
     let page = ui.global::<PadsPage>();
-    let (list, chosen, bytes) = with(|s| {
+    let (list, chosen, bytes) = with(ui, |s| {
         let chosen = s.unused.iter().filter(|(_, c)| *c).count();
         let bytes: u64 = s.unused.iter().filter(|(_, c)| *c).map(|(f, _)| f.size).sum();
         let list: Vec<UnusedRow> = s
@@ -326,7 +325,7 @@ pub fn unused_listed(ui: &AppWindow, report: &BatchReport) {
     match (&report.status, report.items.first().map(|i| &i.output)) {
         (BatchStatus::Done, Some(ItemOutput::Listing { files, unused })) => {
             let bytes: u64 = unused.iter().map(|f| f.size).sum();
-            with(|s| s.unused = unused.iter().cloned().map(|f| (f, false)).collect());
+            with(ui, |s| s.unused = unused.iter().cloned().map(|f| (f, false)).collect());
             let status = if unused.is_empty() {
                 "Nothing to delete: every file in the pad folders is played by a pad.".to_string()
             } else {
@@ -349,7 +348,7 @@ pub fn unused_listed(ui: &AppWindow, report: &BatchReport) {
 }
 
 pub fn unused_toggle(ui: &AppWindow, index: i32, on: bool) {
-    with(|s| {
+    with(ui, |s| {
         if let Some(entry) = usize::try_from(index).ok().and_then(|i| s.unused.get_mut(i)) {
             entry.1 = on;
         }
@@ -359,16 +358,19 @@ pub fn unused_toggle(ui: &AppWindow, index: i32, on: bool) {
 
 pub fn unused_close(ui: &AppWindow) {
     ui.global::<PadsPage>().set_board_step(BoardStep::None);
-    with(|s| s.unused.clear());
+    with(ui, |s| s.unused.clear());
 }
 
 pub fn unused_delete(ui: &AppWindow, send: &Sender) {
+    if !ui.global::<UnderTest>().get_unused_files() {
+        return;
+    }
     let chosen: Vec<String> =
-        with(|s| s.unused.iter().filter(|(_, c)| *c).map(|(f, _)| f.console_path.clone()).collect());
+        with(ui, |s| s.unused.iter().filter(|(_, c)| *c).map(|(f, _)| f.console_path.clone()).collect());
     if chosen.is_empty() {
         return;
     }
-    let id = session::next_id();
+    let id = session::next_id(ui);
     let n = chosen.len();
     let lines =
         chosen.iter().map(|p| (p.rsplit('/').next().unwrap_or(p).to_string(), String::new())).collect();
@@ -398,7 +400,7 @@ pub fn unused_deleted(ui: &AppWindow, report: &BatchReport) {
 }
 
 pub fn is_board_file(path: &Path) -> bool {
-    path.extension().is_some_and(|e| e == board::EXTENSION)
+    path.extension().is_some_and(|e| e == board::EXTENSION || e == board::FORMER_EXTENSION)
 }
 
 #[cfg(test)]
@@ -428,7 +430,7 @@ mod tests {
             ignored: Vec::new(),
         };
         assert_eq!(preview_text(&preview), "3 pads: 1 added, 1 replaced, 1 emptied. 2 sounds, 3.0 MB.");
-        let rows = preview_rows(&preview);
+        let rows = preview_rows(&crate::window::Session::empty(), &preview);
         assert_eq!(rows[0].slot, "Bank 2 pad 1");
         assert_eq!(rows[1].before, "Old (sound)");
         assert_eq!(rows[2].action, 2);
@@ -439,7 +441,7 @@ mod tests {
         let file =
             ConsoleFile { console_path: "/Application/emmc-data/pads/3/a.wav".into(), folder: 3, size: 10 };
         assert_eq!(console_name(&file), "pads/3/a.wav");
-        assert!(is_board_file(Path::new("x/bank.ocboard")));
+        assert!(is_board_file(Path::new("x/bank.osboard")));
         assert!(!is_board_file(Path::new("x/bank.zip")));
     }
 }

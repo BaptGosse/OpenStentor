@@ -8,21 +8,27 @@
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use opencaster_computer::actions::Controller;
-use opencaster_computer::apps::{Application, Direction, Overview, PinReason};
-use opencaster_computer::combined::{self, Approved, Check, CombinedSourceRecipe, NoiseReduction, Overrides};
-use opencaster_computer::console::{CaptureChannel, PlaybackChannel};
-use opencaster_computer::diagnosis::{self, Finding, Severity, UsbDevice};
-use opencaster_computer::flow;
-use opencaster_computer::graph::{Graph, NodeId};
-use opencaster_computer::presets;
-use opencaster_computer::rules::{Conflict, Reconciler, RuleStore, RuleTarget, apply_plan};
-use opencaster_computer::tools::ToolReport;
+use openstentor_computer::actions::Controller;
+use openstentor_computer::apps::AppIdentity;
+use openstentor_computer::apps::{Application, Direction, Overview, PinReason};
+use openstentor_computer::combined::{
+    self, Approved, Check, CombinedSourceRecipe, NoiseReduction, Overrides,
+};
+use openstentor_computer::console::{CaptureChannel, PlaybackChannel};
+use openstentor_computer::diagnosis::{self, Finding, Severity, UsbDevice};
+use openstentor_computer::flow;
+use openstentor_computer::graph::{Graph, NodeId};
+use openstentor_computer::presets;
+use openstentor_computer::rules::{
+    Conflict, Reconciler, RuleStore, RuleTarget, apply_plan, same_application,
+};
+use openstentor_computer::tools::ToolReport;
 
 mod demo;
 mod icons;
@@ -35,6 +41,8 @@ pub use icons::IconImage;
 const SETTLE: Duration = Duration::from_millis(90);
 /// How often commands and PipeWire events are looked at.
 const TICK: Duration = Duration::from_millis(40);
+/// Name of the file of the remembered applications, in the settings folder of a console.
+pub const RULES_FILE: &str = "computer-audio.json";
 /// The command that makes PipeWire read its configuration again. Offered to copy, never run.
 pub const RESTART_COMMAND: &str = "systemctl --user restart pipewire pipewire-pulse wireplumber";
 
@@ -208,7 +216,7 @@ pub struct CombinedView {
     pub status: CombinedStatus,
     pub status_text: String,
     pub path: String,
-    /// A source the user made, which OpenCaster only recognises.
+    /// A source the user made, which OpenStentor only recognises.
     pub recognised: bool,
 }
 
@@ -354,21 +362,34 @@ pub enum Command {
         slug: String,
     },
     Refresh,
+    /// Follows the sound card of one console, as [`Graph::set_console`] says.
+    Console(Option<String>),
+    /// Another console now has these applications: they are forgotten here.
+    Release(Vec<Claim>),
 }
+
+/// An application and what it does with the console it is remembered for.
+pub type Claim = (AppIdentity, Direction);
 
 pub enum Update {
     State(Box<ComputerState>),
-    Notice { level: Level, text: String },
+    Notice {
+        level: Level,
+        text: String,
+    },
     Preview(Box<PresetPreview>),
     Checked(Box<RecipeCheck>),
     Installed(Box<Installed>),
+    /// These applications are now remembered for this console, so for no other.
+    Claimed(Vec<Claim>),
 }
 
 /// Where the computer comes from.
 #[derive(Clone, Debug)]
 pub enum Mode {
-    /// The real PipeWire, read only until the user asks for something.
-    Real,
+    /// The real PipeWire, read only until the user asks for something. What the user asked to
+    /// remember is in `rules`; `console` is the one to follow, as for [`Command::Console`].
+    Real { rules: PathBuf, console: Option<String> },
     /// A simulated computer; nothing outside `dir` is touched.
     Demo { dir: PathBuf, scenario: Scenario },
 }
@@ -396,6 +417,35 @@ pub(crate) trait Backend: Send {
     fn noise_plugin(&self) -> Option<PathBuf>;
 }
 
+/// Who has each remembered application while several consoles remember the same one: the console
+/// that was connected first. The others leave it alone until that one is gone, and forget nothing.
+#[derive(Debug, Default)]
+pub struct Shares(Mutex<Vec<(u32, Claim)>>);
+
+impl Shares {
+    /// The rules `who` may apply; it holds their applications from now on.
+    fn hold(&self, who: u32, rules: &RuleStore) -> RuleStore {
+        let mut held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        held.retain(|(holder, _)| *holder != who);
+        let mut own = rules.clone();
+        for rule in rules.rules() {
+            let taken = held.iter().any(|(_, (app, direction))| {
+                *direction == rule.direction
+                    && (same_application(app, &rule.app) || same_application(&rule.app, app))
+            });
+            if taken {
+                own.forget(&rule.id);
+            }
+        }
+        held.extend(own.rules().iter().map(|r| (who, (r.app.clone(), r.direction))));
+        own
+    }
+
+    fn leave(&self, who: u32) {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).retain(|(holder, _)| *holder != who);
+    }
+}
+
 /// Handle to the thread.
 pub struct ComputerWorker {
     commands: Sender<Command>,
@@ -405,11 +455,20 @@ pub struct ComputerWorker {
 
 impl ComputerWorker {
     pub fn spawn(mode: Mode, notify: impl Fn(Update) + Send + 'static) -> ComputerWorker {
+        ComputerWorker::sharing(Arc::default(), mode, notify)
+    }
+
+    /// The worker of one console among several, which share `shares`.
+    pub fn sharing(
+        shares: Arc<Shares>,
+        mode: Mode,
+        notify: impl Fn(Update) + Send + 'static,
+    ) -> ComputerWorker {
         let (commands, rx) = mpsc::channel();
         let (stop, stopped) = mpsc::channel();
         let thread = thread::Builder::new()
             .name("computer-audio".into())
-            .spawn(move || run(mode, &rx, &stopped, &notify))
+            .spawn(move || run(mode, shares, &rx, &stopped, &notify))
             .ok();
         ComputerWorker { commands, stop, thread }
     }
@@ -441,18 +500,34 @@ struct Worker<'a> {
     installed: Vec<combined::InstalledSource>,
     last: Option<ComputerState>,
     usb: (Instant, Vec<UsbDevice>),
+    console: Option<String>,
+    shares: Arc<Shares>,
+    who: u32,
 }
 
-fn run(mode: Mode, rx: &Receiver<Command>, stopped: &Receiver<()>, notify: &dyn Fn(Update)) {
+impl Drop for Worker<'_> {
+    fn drop(&mut self) {
+        self.shares.leave(self.who);
+    }
+}
+
+fn run(
+    mode: Mode,
+    shares: Arc<Shares>,
+    rx: &Receiver<Command>,
+    stopped: &Receiver<()>,
+    notify: &dyn Fn(Update),
+) {
+    static NEXT: AtomicU32 = AtomicU32::new(0);
     let (backend, rules_path, config_dir): (Box<dyn Backend>, PathBuf, PathBuf) = match &mode {
-        Mode::Real => (
+        Mode::Real { rules, .. } => (
             Box::new(snapshot::RealBackend::start()),
-            opencaster_computer::rules::default_rules_path().unwrap_or_default(),
+            rules.clone(),
             combined::default_config_dir().unwrap_or_default(),
         ),
         Mode::Demo { dir, scenario } => (
             Box::new(demo::DemoBackend::new(*scenario, dir)),
-            dir.join("computer-audio.json"),
+            dir.join(RULES_FILE),
             dir.join("pipewire.conf.d"),
         ),
     };
@@ -470,6 +545,12 @@ fn run(mode: Mode, rx: &Receiver<Command>, stopped: &Receiver<()>, notify: &dyn 
         installed: Vec::new(),
         last: None,
         usb: (Instant::now(), Vec::new()),
+        console: match &mode {
+            Mode::Real { console, .. } => console.clone(),
+            Mode::Demo { .. } => None,
+        },
+        shares,
+        who: NEXT.fetch_add(1, Ordering::Relaxed),
     };
     worker.load_rules();
     worker.refresh_installed();
@@ -575,15 +656,40 @@ impl Worker<'_> {
         }
     }
 
+    fn graph(&mut self) -> Graph {
+        let mut graph = self.backend.graph();
+        graph.set_console(self.console.clone());
+        graph
+    }
+
+    /// Forgets what another console now has.
+    fn release(&mut self, claims: &[Claim]) {
+        let mut changed = false;
+        for (app, direction) in claims {
+            while let Some(id) = self.rules.rule_for(app, *direction).map(|r| r.id.clone()) {
+                if !self.rules.forget(&id) {
+                    break;
+                }
+                changed = true;
+            }
+        }
+        if changed {
+            self.save_rules();
+        }
+    }
+
     fn usb(&mut self) -> Vec<UsbDevice> {
         if self.usb.1.is_empty() || self.usb.0.elapsed() > Duration::from_secs(3) {
             self.usb = (Instant::now(), self.backend.usb());
+        }
+        if let Some(console) = &self.console {
+            return self.usb.1.iter().filter(|d| d.name == *console).cloned().collect();
         }
         self.usb.1.clone()
     }
 
     fn publish(&mut self) {
-        let graph = self.backend.graph();
+        let graph = self.graph();
         let overview = Overview::from_graph(&graph);
         self.reconcile(&overview, &graph);
         let usb = self.usb();
@@ -609,10 +715,12 @@ impl Worker<'_> {
     /// Applies the remembered rules to streams that appeared; nothing happens without rules.
     fn reconcile(&mut self, overview: &Overview, graph: &Graph) {
         if self.rules.rules().is_empty() || overview.console.is_none() {
+            self.shares.leave(self.who);
             return;
         }
         let Some(controller) = self.backend.controller() else { return };
-        let plan = self.reconciler.plan(overview, graph, &self.rules, Instant::now());
+        let rules = self.shares.hold(self.who, &self.rules);
+        let plan = self.reconciler.plan(overview, graph, &rules, Instant::now());
         for (app, result) in apply_plan(&controller, graph, &plan) {
             if let Err(e) = result {
                 self.say(Level::Warning, format!("{app} could not be moved: {e}"));
@@ -630,7 +738,17 @@ impl Worker<'_> {
     }
 
     fn handle(&mut self, command: Command) {
-        let graph = self.backend.graph();
+        match command {
+            Command::Console(console) => {
+                self.console = console;
+                self.reconciler.reset();
+                self.conflicts.clear();
+                return;
+            }
+            Command::Release(claims) => return self.release(&claims),
+            _ => {}
+        }
+        let graph = self.graph();
         let overview = Overview::from_graph(&graph);
         let Some(controller) = self.backend.controller() else {
             if !matches!(command, Command::Refresh) {
@@ -694,6 +812,7 @@ impl Worker<'_> {
                 self.install(&request, &graph, ignore_equivalent)
             }
             Command::Uninstall { slug } => self.uninstall(&slug),
+            Command::Console(_) | Command::Release(_) => {}
         }
     }
 
@@ -742,6 +861,7 @@ impl Worker<'_> {
         let text = format!("{} will always go to {}.", app.display_name, target.describe());
         self.rules.remember(&app.identity, direction, target);
         if self.save_rules() {
+            (self.notify)(Update::Claimed(vec![(app.identity.clone(), direction)]));
             self.say(Level::Success, text);
         }
     }
@@ -766,7 +886,7 @@ impl Worker<'_> {
                 }
                 SourceId::Node(name) => match graph.node_by_name(name) {
                     Some(node) => controller.move_stream(graph, stream, node.id).map(|_| ()),
-                    None => Err(opencaster_computer::Error::NotFound(name.clone())),
+                    None => Err(openstentor_computer::Error::NotFound(name.clone())),
                 },
             };
             if let Err(e) = result {
@@ -816,6 +936,9 @@ impl Worker<'_> {
         let proposal = presets::propose(preset, overview);
         let count = proposal.apply_to(&mut self.rules);
         if self.save_rules() {
+            (self.notify)(Update::Claimed(
+                self.rules.rules().iter().map(|r| (r.app.clone(), r.direction)).collect(),
+            ));
             self.reconciler.reset();
             self.conflicts.clear();
             self.say(
@@ -956,6 +1079,28 @@ mod tests {
             assert_eq!(Lane::from_index(i + 1), Some(Lane::Channel(channel)));
         }
         assert_eq!(Lane::from_index(7), None);
+    }
+
+    #[test]
+    fn an_application_two_consoles_remember_goes_to_the_first_one() {
+        let app = |name: &str| AppIdentity { name: Some(name.into()), ..AppIdentity::default() };
+        let music = RuleTarget::Playback { channel: PlaybackChannel::Music };
+        let store = |names: &[&str]| {
+            let mut store = RuleStore::new();
+            for name in names {
+                store.remember(&app(name), Direction::Playback, music.clone());
+            }
+            store
+        };
+        let shares = Shares::default();
+        let (first, second) = (store(&["Discord", "Spotify"]), store(&["Spotify", "Firefox"]));
+        assert_eq!(shares.hold(1, &first).rules().len(), 2);
+        let left = shares.hold(2, &second);
+        assert_eq!(left.rules().len(), 1);
+        assert_eq!(left.rules()[0].app, app("Firefox"));
+        assert_eq!(shares.hold(1, &first).rules().len(), 2, "asking again changes nothing");
+        shares.leave(1);
+        assert_eq!(shares.hold(2, &second).rules().len(), 2, "the first console is gone");
     }
 
     #[test]

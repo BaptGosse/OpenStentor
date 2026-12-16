@@ -2,14 +2,14 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
-use opencaster_app::meters::Level;
-use opencaster_app::pages::channels::{self, GAIN_STEP_LIMIT_DB};
-use opencaster_app::pages::{EditFn, Editor};
-use opencaster_app::worker::MeterFrame;
-use opencaster_app::{AppWindow, ChannelsPage};
-use opencaster_device::inputs::MicrophoneType;
-use opencaster_device::processing::{self, ParamValue, Scope, Section};
-use opencaster_protocol::{Change, Node, Value, apply};
+use openstentor_app::meters::Level;
+use openstentor_app::pages::channels::{self, GAIN_STEP_LIMIT_DB};
+use openstentor_app::pages::{EditFn, Editor};
+use openstentor_app::worker::MeterFrame;
+use openstentor_app::{AppWindow, ChannelsPage};
+use openstentor_device::inputs::MicrophoneType;
+use openstentor_device::processing::{self, ParamValue, Scope, Section};
+use openstentor_protocol::{Change, Node, Value, apply};
 use slint::{ComponentHandle, Model};
 
 type Queue = Rc<RefCell<Vec<EditFn>>>;
@@ -94,7 +94,7 @@ fn run(queue: &Queue, tree: &mut Node) -> Vec<Change> {
 }
 
 fn element(ui: &AppWindow, label: &str, role: AccessibleRole) -> ElementHandle {
-    ElementHandle::find_by_accessible_label(ui, label)
+    ElementHandle::find_by_accessible_label(&**ui, label)
         .find(|e| e.accessible_role() == Some(role))
         .unwrap_or_else(|| panic!("no {role:?} labelled {label}"))
 }
@@ -175,6 +175,41 @@ fn apply_fills_the_page() {
 }
 
 #[test]
+fn parameters_are_grouped_by_section() {
+    let (ui, _, _) = window();
+    channels::apply(&ui, &tree());
+    let page = ui.global::<ChannelsPage>();
+    let values = page.get_section_values();
+    let flags = page.get_section_flags();
+    assert_eq!((values.row_count(), flags.row_count()), (Section::ALL.len(), Section::ALL.len()));
+    let count = |rows: &slint::ModelRc<slint::ModelRc<openstentor_app::ChannelParam>>, section: Section| {
+        usize::try_from(section_id(section)).ok().and_then(|i| rows.row_data(i)).map_or(0, |r| r.row_count())
+    };
+    assert_eq!(count(&values, Section::Simple), 3, "Depth, Sparkle and Punch");
+    assert_eq!((count(&values, Section::Eq), count(&flags, Section::Eq)), (9, 3), "three bands of three");
+    assert_eq!(count(&flags, Section::Simple), 0);
+    assert_eq!(page.get_stage(), 0);
+}
+
+#[test]
+fn the_threshold_handle_writes_the_threshold() {
+    let (ui, queue, _) = window();
+    let mut tree = tree();
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+    page.invoke_threshold_moved(0, section_id(Section::Compressor), 0.125);
+    let changes = run(&queue, &mut tree);
+    assert!(
+        changes
+            .iter()
+            .any(|c| matches!(c, Change::PropertyChanged { name, .. } if name == "compressorThreshold"))
+    );
+    page.invoke_threshold_moved(0, section_id(Section::Eq), 0.5);
+    page.invoke_threshold_moved(0, 99, 0.5);
+    assert!(run(&queue, &mut tree).is_empty(), "only gate, de-esser and compressor have a threshold");
+}
+
+#[test]
 fn selecting_a_channel_shows_its_input() {
     let (ui, _, _) = window();
     let tree = tree();
@@ -209,6 +244,28 @@ fn gain_moves_by_small_steps_only() {
     );
     assert_eq!(channels::gain_change(&tree, 0, expected - 1), None);
     assert_eq!(channels::gain_change(&tree, 1, 40), None);
+}
+
+#[test]
+fn a_dragged_gain_rises_slowly_and_falls_at_once() {
+    let (ui, queue, _) = window();
+    let mut tree = tree();
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+    let input = tree.children.iter().position(|n| n.prop("inputId") == Some(&Value::Int(0))).expect("input");
+    let gain =
+        |tree: &Node| tree.children[input].prop("inputMicrophoneGain").and_then(Value::as_i64).expect("gain");
+    let start = gain(&tree);
+    for _ in 0..30 {
+        page.invoke_gain_changed(0, start as i32 + 30);
+        run(&queue, &mut tree);
+    }
+    assert!((start + 6..=start + 9).contains(&gain(&tree)), "{} from {start}", gain(&tree));
+    for _ in 0..10 {
+        page.invoke_gain_changed(0, 0);
+        run(&queue, &mut tree);
+    }
+    assert_eq!(gain(&tree), 0);
 }
 
 #[test]
@@ -271,6 +328,84 @@ fn a_big_gain_jump_from_a_microphone_change_asks_first() {
             write(vec![12], "inputMicrophoneType", Value::Int(4)),
             write(vec![12], "inputMicrophoneGain", Value::Int(50)),
         ]
+    );
+}
+
+#[test]
+fn im2_undo_and_redo_ask_before_48_v_or_a_big_gain() {
+    let (ui, queue, _) = window();
+    let mut tree = tree();
+    let input = tree.children.len() - 3;
+    assert_eq!(tree.children[input].prop("inputId"), Some(&Value::Int(0)));
+    tree.children[input].set("inputPower", Value::Int(1));
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+
+    page.invoke_phantom_changed(0, false);
+    assert_eq!(run(&queue, &mut tree).len(), 1);
+    channels::apply(&ui, &tree);
+    page.invoke_undo();
+    assert!(page.get_confirm_step() && !page.get_confirm_step_redo());
+    assert!(page.get_confirm_step_text().contains("48 V"), "{}", page.get_confirm_step_text());
+    assert!(queue.borrow().is_empty(), "nothing is sent before the answer");
+    page.invoke_step_confirmed(false);
+    assert_eq!(run(&queue, &mut tree), vec![write(vec![input], "inputPower", Value::Int(1))]);
+    channels::apply(&ui, &tree);
+    page.set_confirm_step(false);
+    page.invoke_redo();
+    assert!(!page.get_confirm_step(), "48 V goes off without a question");
+    assert_eq!(run(&queue, &mut tree), vec![write(vec![input], "inputPower", Value::Int(0))]);
+
+    page.invoke_model_confirmed(0, 4);
+    run(&queue, &mut tree);
+    page.invoke_gain_changed(0, 44);
+    run(&queue, &mut tree);
+    tree.children[input].set("inputMicrophoneGain", Value::Int(20));
+    channels::apply(&ui, &tree);
+    page.invoke_undo();
+    assert!(page.get_confirm_step_text().contains("gain"), "{}", page.get_confirm_step_text());
+    assert!(page.get_confirm_step() && queue.borrow().is_empty());
+}
+
+#[test]
+fn im3_a_new_connection_forgets_the_history_and_ends_a_before_on_the_same_console() {
+    let (ui, queue, _) = window();
+    let console = |serial: &str| {
+        let mut tree = tree();
+        let mut system = Node::new("SYSTEM");
+        system.set("systemSerialNumber", Value::String(serial.into()));
+        tree.children.push(system);
+        tree
+    };
+    let mut tree = console("A");
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+    page.invoke_phase_changed(0, true);
+    page.invoke_before_changed(0, true);
+    run(&queue, &mut tree);
+    channels::apply(&ui, &tree);
+    assert!(page.get_can_undo());
+
+    openstentor_app::pages::forget_console(&ui);
+    assert!(!page.get_can_undo() && !page.get_can_redo() && !page.get_before());
+    page.invoke_undo();
+    assert!(queue.borrow().is_empty());
+
+    let mut other = console("B");
+    channels::apply(&ui, &other);
+    assert!(run(&queue, &mut other).is_empty(), "another console is left as it is");
+    page.invoke_undo();
+    assert!(queue.borrow().is_empty() && !page.get_can_undo());
+
+    channels::apply(&ui, &tree);
+    page.invoke_before_changed(1, true);
+    run(&queue, &mut tree);
+    openstentor_app::pages::forget_console(&ui);
+    channels::apply(&ui, &tree);
+    assert_eq!(
+        run(&queue, &mut tree),
+        vec![write(vec![2], "channelBypassProcessing", Value::Bool(false))],
+        "the processing that was set aside comes back"
     );
 }
 

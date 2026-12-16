@@ -112,7 +112,7 @@ export global SettingsPage {
     callback open-updater();
 }
 
-/// Settings of OpenCaster itself.
+/// Settings of OpenStentor itself.
 export global PrefsPage {
     in property <int> language;
     in property <[string]> language-choices;
@@ -181,6 +181,8 @@ export global PrefsPage {
     in property <bool> report-loading;
     in property <string> version;
     in property <string> repository;
+    /// File with the notices of the third-party code, empty when it is not where a package puts it.
+    in property <string> notices;
 
     callback language-selected(int);
     callback auto-backup-toggled(bool);

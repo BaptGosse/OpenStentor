@@ -5,9 +5,10 @@ use std::fs;
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 
-use opencaster_device::restore::{self, ItemRef};
-use opencaster_device::{ExportOptions, Show};
-use opencaster_protocol::Node;
+use openstentor_device::discovery::ConsoleKey;
+use openstentor_device::restore::{self, ItemRef};
+use openstentor_device::{ExportOptions, Show};
+use openstentor_protocol::Node;
 use serde_json::{Value as Json, json};
 
 use crate::prefs::Preferences;
@@ -43,9 +44,29 @@ impl Kind {
     }
 }
 
-/// The folder holding the backups of the shows folder `shows_dir`.
-pub fn dir(shows_dir: &Path) -> PathBuf {
-    shows_dir.join(DIR_NAME)
+/// The folder that holds the backups of one console, and only its own: they are compared with it,
+/// counted for it, and the undo of its last restore works from them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Vault {
+    dir: PathBuf,
+    console: Option<ConsoleKey>,
+}
+
+impl Vault {
+    /// `home` is for the one console whose backups stay where they were before there were several.
+    pub fn of(shows_dir: &Path, console: ConsoleKey, home: bool) -> Vault {
+        let dir = shows_dir.join(DIR_NAME);
+        Vault { dir: if home { dir } else { dir.join(console.to_hex()) }, console: Some(console) }
+    }
+
+    /// The backups next to the shows of `shows_dir`, whatever the console.
+    pub fn below(shows_dir: &Path) -> Vault {
+        Vault { dir: shows_dir.join(DIR_NAME), console: None }
+    }
+
+    pub fn dir(&self) -> &Path {
+        &self.dir
+    }
 }
 
 /// What the preferences say about automatic backups.
@@ -72,28 +93,28 @@ pub fn snapshot(tree: &Node, device: &str, firmware: Option<&str>, kind: Kind, r
     show
 }
 
-/// Saves `show` in the backups folder of `shows_dir`, tagged with `kind`.
-pub fn save(shows_dir: &Path, show: &mut Show, kind: Kind) -> io::Result<PathBuf> {
+/// Saves `show` in `vault`, tagged with `kind`.
+pub fn save(vault: &Vault, show: &mut Show, kind: Kind) -> io::Result<PathBuf> {
     if !show.tags.iter().any(|t| t == kind.tag()) {
         show.tags.push(kind.tag().to_string());
     }
-    shows::write_new(show, &dir(shows_dir), Some(kind.file_label()), false)
+    shows::write_new(show, vault.dir(), Some(kind.file_label()), false)
 }
 
 /// Backups of one kind, most recent first.
-pub fn list(shows_dir: &Path, kind: Kind) -> Vec<ShowInfo> {
-    shows::list(&dir(shows_dir)).into_iter().filter(|s| s.tags.iter().any(|t| t == kind.tag())).collect()
+pub fn list(vault: &Vault, kind: Kind) -> Vec<ShowInfo> {
+    shows::list(vault.dir()).into_iter().filter(|s| s.tags.iter().any(|t| t == kind.tag())).collect()
 }
 
-pub fn latest(shows_dir: &Path, kind: Kind) -> Option<ShowInfo> {
-    list(shows_dir, kind).into_iter().next()
+pub fn latest(vault: &Vault, kind: Kind) -> Option<ShowInfo> {
+    list(vault, kind).into_iter().next()
 }
 
 /// Moves all but the `keep` most recent backups of `kind` to the trash; returns how many. The
 /// backup the last restore would be undone from always stays.
-pub fn prune(shows_dir: &Path, kind: Kind, keep: usize, trash: &dyn Trash) -> io::Result<usize> {
-    let needed = read_log(shows_dir).map(|log| log.backup);
-    let old: Vec<ShowInfo> = list(shows_dir, kind)
+pub fn prune(vault: &Vault, kind: Kind, keep: usize, trash: &dyn Trash) -> io::Result<usize> {
+    let needed = read_log(vault).map(|log| log.backup);
+    let old: Vec<ShowInfo> = list(vault, kind)
         .into_iter()
         .skip(keep.max(1))
         .filter(|s| needed.as_ref() != Some(&s.path))
@@ -117,7 +138,7 @@ pub enum AutoResult {
 /// The backup made when a console connects: skipped when the preferences turn it off or when
 /// nothing meaningful changed since the last one, and the oldest ones go to the trash.
 pub fn auto_backup(
-    shows_dir: &Path,
+    vault: &Vault,
     tree: &Node,
     device: &str,
     firmware: Option<&str>,
@@ -127,18 +148,18 @@ pub fn auto_backup(
     if !settings.enabled {
         return AutoResult::Disabled;
     }
-    if let Some(last) = latest(shows_dir, Kind::Auto)
+    if let Some(last) = latest(vault, Kind::Auto)
         && let Ok(previous) = Show::load_state(&last.path)
         && !restore::differs(tree, &previous)
     {
         return AutoResult::Unchanged;
     }
     let mut show = snapshot(tree, device, firmware, Kind::Auto, "");
-    let path = match save(shows_dir, &mut show, Kind::Auto) {
+    let path = match save(vault, &mut show, Kind::Auto) {
         Ok(path) => path,
         Err(e) => return AutoResult::Failed(e.to_string()),
     };
-    match prune(shows_dir, Kind::Auto, settings.kept, trash) {
+    match prune(vault, Kind::Auto, settings.kept, trash) {
         Ok(_) => AutoResult::Saved(path),
         Err(e) => {
             AutoResult::Failed(format!("saved, but older backups could not be moved to the trash: {e}"))
@@ -170,11 +191,12 @@ impl RestoreLog {
     }
 }
 
-pub fn write_log(shows_dir: &Path, log: &RestoreLog) -> io::Result<()> {
-    let folder = dir(shows_dir);
-    fs::create_dir_all(&folder)?;
+pub fn write_log(vault: &Vault, log: &RestoreLog) -> io::Result<()> {
+    let folder = vault.dir();
+    fs::create_dir_all(folder)?;
     let text = json!({
         "version": 2,
+        "console": vault.console.map(ConsoleKey::to_hex),
         "backup": log.backup.file_name().and_then(|n| n.to_str()),
         "show": log.show,
         "touched": log.touched.iter().map(ItemRef::key).collect::<Vec<_>>(),
@@ -188,9 +210,15 @@ pub fn write_log(shows_dir: &Path, log: &RestoreLog) -> io::Result<()> {
     fs::rename(&partial, folder.join(LOG_FILE))
 }
 
-pub fn read_log(shows_dir: &Path) -> Option<RestoreLog> {
-    let folder = dir(shows_dir);
+/// The last restore of the console. A log that names another console is ignored; one written
+/// before logs had names is trusted, since it lies in the folder of this console.
+pub fn read_log(vault: &Vault) -> Option<RestoreLog> {
+    let folder = vault.dir();
     let json: Json = serde_json::from_str(&fs::read_to_string(folder.join(LOG_FILE)).ok()?).ok()?;
+    let whose = json.get("console").and_then(Json::as_str).and_then(ConsoleKey::from_hex);
+    if whose.is_some() && vault.console.is_some() && whose != vault.console {
+        return None;
+    }
     let name = json.get("backup")?.as_str()?;
     if name.contains('/') || name.contains('\\') {
         return None;
@@ -210,17 +238,17 @@ pub fn read_log(shows_dir: &Path) -> Option<RestoreLog> {
 }
 
 /// Forgets the last restore once it has been undone.
-pub fn clear_log(shows_dir: &Path) {
-    let path = dir(shows_dir).join(LOG_FILE);
-    let _ = fs::rename(&path, dir(shows_dir).join(format!("{LOG_FILE}.done")));
+pub fn clear_log(vault: &Vault) {
+    let path = vault.dir().join(LOG_FILE);
+    let _ = fs::rename(&path, vault.dir().join(format!("{LOG_FILE}.done")));
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::shows::FolderTrash;
-    use opencaster_device::SimulatedConsole;
-    use opencaster_protocol::Value;
+    use openstentor_device::SimulatedConsole;
+    use openstentor_protocol::Value;
 
     fn tree() -> Node {
         SimulatedConsole::realistic().tree.expect("tree")
@@ -235,11 +263,12 @@ mod tests {
         let dir = tempfile::tempdir().expect("dir");
         let trash = FolderTrash(dir.path().join("trash"));
         let mut tree = tree();
-        let first = auto_backup(dir.path(), &tree, "Console", Some("1.7.7"), settings(5), &trash);
+        let first =
+            auto_backup(&Vault::below(dir.path()), &tree, "Console", Some("1.7.7"), settings(5), &trash);
         let AutoResult::Saved(path) = first else { panic!("{first:?}") };
         assert!(path.starts_with(dir.path().join(DIR_NAME)));
         assert_eq!(
-            auto_backup(dir.path(), &tree, "Console", Some("1.7.7"), settings(5), &trash),
+            auto_backup(&Vault::below(dir.path()), &tree, "Console", Some("1.7.7"), settings(5), &trash),
             AutoResult::Unchanged
         );
 
@@ -248,15 +277,16 @@ mod tests {
         let (meters, _) = tree.find("RECORDER").expect("recorder");
         tree.at_mut(&meters).expect("recorder").set("recordState", Value::Int(2));
         assert_eq!(
-            auto_backup(dir.path(), &tree, "Console", Some("1.7.7"), settings(5), &trash),
+            auto_backup(&Vault::below(dir.path()), &tree, "Console", Some("1.7.7"), settings(5), &trash),
             AutoResult::Unchanged,
             "live state is not a meaningful change"
         );
 
         tree.at_mut(&gui).expect("gui").set("screenBrightness", Value::Int(100));
-        let again = auto_backup(dir.path(), &tree, "Console", Some("1.7.7"), settings(5), &trash);
+        let again =
+            auto_backup(&Vault::below(dir.path()), &tree, "Console", Some("1.7.7"), settings(5), &trash);
         assert!(matches!(again, AutoResult::Saved(_)), "{again:?}");
-        assert_eq!(list(dir.path(), Kind::Auto).len(), 2);
+        assert_eq!(list(&Vault::below(dir.path()), Kind::Auto).len(), 2);
     }
 
     #[test]
@@ -264,8 +294,11 @@ mod tests {
         let dir = tempfile::tempdir().expect("dir");
         let trash = FolderTrash(dir.path().join("trash"));
         let off = Settings { enabled: false, kept: 5 };
-        assert_eq!(auto_backup(dir.path(), &tree(), "Console", None, off, &trash), AutoResult::Disabled);
-        assert!(!self::dir(dir.path()).exists());
+        assert_eq!(
+            auto_backup(&Vault::below(dir.path()), &tree(), "Console", None, off, &trash),
+            AutoResult::Disabled
+        );
+        assert!(!Vault::below(dir.path()).dir().exists());
     }
 
     #[test]
@@ -277,23 +310,23 @@ mod tests {
         let (gui, _) = tree.find("GUI").expect("gui");
         for brightness in [10, 20, 30, 40] {
             tree.at_mut(&gui).expect("gui").set("screenBrightness", Value::Int(brightness));
-            let result = auto_backup(dir.path(), &tree, "Console", None, settings(2), &trash);
+            let result = auto_backup(&Vault::below(dir.path()), &tree, "Console", None, settings(2), &trash);
             assert!(matches!(result, AutoResult::Saved(_)), "{result:?}");
         }
         let mut safety = snapshot(&tree, "Console", None, Kind::Safety, "Friday");
-        save(dir.path(), &mut safety, Kind::Safety).expect("safety");
-        assert_eq!(list(dir.path(), Kind::Auto).len(), 2);
-        assert_eq!(list(dir.path(), Kind::Safety).len(), 1);
+        save(&Vault::below(dir.path()), &mut safety, Kind::Safety).expect("safety");
+        assert_eq!(list(&Vault::below(dir.path()), Kind::Auto).len(), 2);
+        assert_eq!(list(&Vault::below(dir.path()), Kind::Safety).len(), 1);
         assert_eq!(fs::read_dir(&trash_dir).expect("trash").count(), 2);
-        assert_eq!(prune(dir.path(), Kind::Safety, SAFETY_KEPT, &trash).expect("prune"), 0);
+        assert_eq!(prune(&Vault::below(dir.path()), Kind::Safety, SAFETY_KEPT, &trash).expect("prune"), 0);
     }
 
     #[test]
     fn the_last_restore_is_remembered_for_the_undo() {
         let dir = tempfile::tempdir().expect("dir");
         let mut backup = snapshot(&tree(), "Console", None, Kind::Safety, "Friday");
-        let path = save(dir.path(), &mut backup, Kind::Safety).expect("save");
-        assert!(read_log(dir.path()).is_none());
+        let path = save(&Vault::below(dir.path()), &mut backup, Kind::Safety).expect("save");
+        assert!(read_log(&Vault::below(dir.path())).is_none());
         let log = RestoreLog {
             backup: path,
             show: "Friday".into(),
@@ -301,10 +334,10 @@ mod tests {
             custom_levels: true,
             complete: false,
         };
-        write_log(dir.path(), &log).expect("log");
-        assert_eq!(read_log(dir.path()), Some(log));
-        clear_log(dir.path());
-        assert!(read_log(dir.path()).is_none());
+        write_log(&Vault::below(dir.path()), &log).expect("log");
+        assert_eq!(read_log(&Vault::below(dir.path())), Some(log));
+        clear_log(&Vault::below(dir.path()));
+        assert!(read_log(&Vault::below(dir.path())).is_none());
         assert!(backup.tags.contains(&"safety-backup".to_string()));
     }
 
@@ -314,10 +347,11 @@ mod tests {
         let trash = FolderTrash(dir.path().join("trash"));
         for _ in 0..4 {
             let mut backup = snapshot(&tree(), "Console", None, Kind::Safety, "Friday");
-            save(dir.path(), &mut backup, Kind::Safety).expect("save");
+            save(&Vault::below(dir.path()), &mut backup, Kind::Safety).expect("save");
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
-        let oldest = list(dir.path(), Kind::Safety).last().map(|s| s.path.clone()).expect("oldest");
+        let oldest =
+            list(&Vault::below(dir.path()), Kind::Safety).last().map(|s| s.path.clone()).expect("oldest");
         let log = RestoreLog {
             backup: oldest.clone(),
             show: "Friday".into(),
@@ -325,10 +359,10 @@ mod tests {
             custom_levels: false,
             complete: true,
         };
-        write_log(dir.path(), &log).expect("log");
-        assert_eq!(prune(dir.path(), Kind::Safety, 1, &trash).expect("prune"), 2);
+        write_log(&Vault::below(dir.path()), &log).expect("log");
+        assert_eq!(prune(&Vault::below(dir.path()), Kind::Safety, 1, &trash).expect("prune"), 2);
         assert!(oldest.exists());
-        assert_eq!(read_log(dir.path()), Some(log));
+        assert_eq!(read_log(&Vault::below(dir.path())), Some(log));
     }
 
     #[test]
@@ -336,7 +370,8 @@ mod tests {
         let dir = tempfile::tempdir().expect("dir");
         let trash = FolderTrash(dir.path().join("trash"));
         let mut tree = tree();
-        let backup = |tree: &Node| auto_backup(dir.path(), tree, "Console", None, settings(9), &trash);
+        let backup =
+            |tree: &Node| auto_backup(&Vault::below(dir.path()), tree, "Console", None, settings(9), &trash);
         assert!(matches!(backup(&tree), AutoResult::Saved(_)));
         let index = tree.children_named("MIX").nth(4).map(|(i, _)| i).expect("cell");
         tree.children[index].set("mixLink", Value::Bool(false));
@@ -349,5 +384,36 @@ mod tests {
     fn preferences_map_to_settings() {
         let prefs = Preferences { auto_backup: false, backups_kept: 0, ..Preferences::default() };
         assert_eq!(Settings::from(&prefs), Settings { enabled: false, kept: 1 });
+    }
+
+    #[test]
+    fn each_console_has_its_own_backups_and_its_own_undo() {
+        let key = |hex: &str| ConsoleKey::from_hex(hex).expect("key");
+        let (a, b) = (key("0a"), key("0b"));
+        let dir = tempfile::tempdir().expect("temp dir");
+        let trash = FolderTrash(dir.path().join("trash"));
+        let (home, other) = (Vault::of(dir.path(), a, true), Vault::of(dir.path(), b, false));
+        assert_eq!(home.dir(), Vault::below(dir.path()).dir(), "what exists stays where it is");
+        let saved = auto_backup(&home, &tree(), "Console", None, settings(5), &trash);
+        assert!(matches!(saved, AutoResult::Saved(_)));
+        assert!(list(&other, Kind::Auto).is_empty());
+        let again = auto_backup(&other, &tree(), "Console", None, settings(5), &trash);
+        assert!(matches!(again, AutoResult::Saved(_)), "the backup of one says nothing of the other");
+        assert_eq!(list(&home, Kind::Auto).len(), 1);
+
+        let mut backup = snapshot(&tree(), "Console", None, Kind::Safety, "Live");
+        let path = save(&home, &mut backup, Kind::Safety).expect("save");
+        let log = RestoreLog {
+            backup: path,
+            show: "Live".into(),
+            touched: Vec::new(),
+            custom_levels: false,
+            complete: true,
+        };
+        write_log(&home, &log).expect("log");
+        assert_eq!(read_log(&home), Some(log));
+        assert_eq!(read_log(&other), None);
+        let mistaken = Vault::of(dir.path(), b, true);
+        assert_eq!(read_log(&mistaken), None, "the log names its console");
     }
 }

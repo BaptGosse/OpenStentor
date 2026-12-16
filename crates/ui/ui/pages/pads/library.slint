@@ -1,4 +1,4 @@
-import { Theme, Ui, Button, ButtonKind, IconButton, Icons, Icon, Touchable, Segmented, SearchField, TextField, ScrollArea, Legend, Note, Heading, Rule, EmptyState, Well } from "../../components.slint";
+import { Theme, Ui, Button, ButtonKind, IconButton, Icons, Icon, Touchable, Segmented, SearchField, TextField, ScrollArea, Legend, EmptyState, Glass } from "../../components.slint";
 import { PadsPage, LibrarySound } from "model.slint";
 
 component SoundRow inherits DragArea {
@@ -28,8 +28,6 @@ component SoundRow inherits DragArea {
                 Rectangle {
                     width: 64px;
                     height: 30px;
-                    background: Theme.well;
-                    border-radius: Theme.radius-inner;
                     clip: true;
                     if root.sound.wave != "": Path {
                         width: parent.width;
@@ -50,7 +48,7 @@ component SoundRow inherits DragArea {
                     text: root.sound.name;
                     color: root.sound.problem == "" ? Theme.legend : Theme.legend-off;
                     font-size: Theme.text-body;
-                    font-weight: root.selected ? Theme.bold : Theme.regular;
+                    font-weight: root.selected ? Theme.heavy : Theme.regular;
                     overflow: elide;
                 }
                 Text {
@@ -96,7 +94,7 @@ export component LibraryPanel inherits VerticalLayout {
         spacing: Theme.s4;
         EmptyState {
             title: @tr("No sounds yet");
-            message: @tr("Choose a folder that holds your sounds. OpenCaster only reads it, and keeps its list on this computer.");
+            message: @tr("Choose a folder that holds your sounds. OpenStentor only reads it, and keeps its list on this computer.");
         }
         HorizontalLayout {
             alignment: start;
@@ -144,7 +142,7 @@ export component LibraryPanel inherits VerticalLayout {
                 }
             }
         }
-        Well {
+        Glass {
             vertical-stretch: 1;
             min-height: 120px;
             if PadsPage.library-rows.length == 0: EmptyState {

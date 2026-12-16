@@ -3,9 +3,10 @@ use std::io;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use opencaster_protocol::usb::{self, REPORT_SIZE, Reassembler};
-use opencaster_protocol::{Change, DecodeError, Node, Value, apply, decode, encode};
+use openstentor_protocol::usb::{self, REPORT_SIZE, Reassembler};
+use openstentor_protocol::{Change, DecodeError, Node, Value, apply, decode, encode};
 
+use crate::guard::Refusal;
 use crate::reconnect::{Patience, Stall, SystemClock, Watch, Watchdog};
 use crate::transport::Transport;
 
@@ -28,6 +29,15 @@ pub enum SessionError {
     Timeout,
     /// The session is open but the console can no longer be trusted: reconnect.
     Stalled(Stall),
+    /// The guard did not let the write through. Nothing was sent and the session is as it was.
+    Refused(Refusal),
+}
+
+impl SessionError {
+    /// True when the session is over and the console has to be connected again.
+    pub fn is_loss(&self) -> bool {
+        matches!(self, SessionError::Io(_) | SessionError::Stalled(_))
+    }
 }
 
 impl fmt::Display for SessionError {
@@ -37,6 +47,7 @@ impl fmt::Display for SessionError {
             SessionError::Decode(e) => write!(f, "invalid message: {e}"),
             SessionError::Timeout => f.write_str("the console did not answer in time"),
             SessionError::Stalled(stall) => fmt::Display::fmt(stall, f),
+            SessionError::Refused(refusal) => fmt::Display::fmt(refusal, f),
         }
     }
 }
@@ -63,6 +74,8 @@ pub struct Session<T: Transport> {
     name: Option<String>,
     rejected: usize,
     unapplied: usize,
+    /// A message could not be followed since the last full state.
+    doubt: bool,
     watchdog: Watchdog,
 }
 
@@ -97,6 +110,15 @@ impl Event {
     }
 }
 
+/// Whether the place a change is about can have moved. The nodes of a list, such as the pads, shift
+/// when one before them comes or goes; those under the root and the controls of the panel are always
+/// there.
+fn can_have_moved(tree: Option<&Node>, change: &Change) -> bool {
+    let Change::PropertyChanged { path, .. } = change else { return true };
+    let [root, _, ..] = path.as_slice() else { return false };
+    tree.and_then(|t| t.children.get(*root)).is_none_or(|n| n.name != "PHYSICALINTERFACE")
+}
+
 impl<T: Transport> Session<T> {
     pub fn new(transport: T) -> Self {
         Session {
@@ -106,6 +128,7 @@ impl<T: Transport> Session<T> {
             name: None,
             rejected: 0,
             unapplied: 0,
+            doubt: false,
             watchdog: Watchdog::new(Patience::default(), Arc::new(SystemClock)),
         }
     }
@@ -194,13 +217,17 @@ impl<T: Transport> Session<T> {
             return Ok(Some(Event::Name(name)));
         }
         let Some(message) = self.reassembler.push(report) else { return Ok(None) };
-        let change = decode(&message)?;
+        let change = decode(&message).inspect_err(|_| self.doubt = true)?;
         self.watchdog.decoded(true);
         if !apply(&mut self.tree, &change) && self.tree.is_some() {
             self.unapplied += 1;
+            self.doubt = true;
         }
         Ok(Some(match change {
-            Change::FullSync(_) => Event::FullSync,
+            Change::FullSync(_) => {
+                self.doubt = false;
+                Event::FullSync
+            }
             other => Event::Changed(other),
         }))
     }
@@ -219,7 +246,7 @@ impl<T: Transport> Session<T> {
     /// Sends any change (property, child added, removed or moved) and applies it to the local mirror.
     /// The console does not echo changes back to the session that sent them.
     pub fn send_change(&mut self, change: Change) -> Result<(), SessionError> {
-        crate::guard::check(self.tree.as_ref(), &change)?;
+        self.check(&change)?;
         self.send(&encode(&change))?;
         apply(&mut self.tree, &change);
         Ok(())
@@ -229,10 +256,25 @@ impl<T: Transport> Session<T> {
     /// The console does not echo changes back to the session that sent them.
     pub fn set_property(&mut self, path: Vec<usize>, name: &str, value: Value) -> Result<(), SessionError> {
         let change = Change::PropertyChanged { path, name: name.to_string(), value };
-        crate::guard::check(self.tree.as_ref(), &change)?;
+        self.check(&change)?;
         self.send(&encode(&change))?;
         apply(&mut self.tree, &change);
         Ok(())
+    }
+
+    fn check(&self, change: &Change) -> Result<(), Refusal> {
+        if self.doubt && can_have_moved(self.tree.as_ref(), change) {
+            return Err(Refusal::OutOfStep);
+        }
+        crate::guard::check(self.tree.as_ref(), change)
+    }
+
+    /// True from a message that could not be decoded or applied until the next full state: a node
+    /// may have come or gone, and those after it in its list are no longer where the mirror has
+    /// them. Writes to the nodes of a list are refused meanwhile. Ask for the state with
+    /// [`resync`](crate::restore::execute::resync).
+    pub fn in_doubt(&self) -> bool {
+        self.doubt
     }
 
     pub fn tree(&self) -> Option<&Node> {

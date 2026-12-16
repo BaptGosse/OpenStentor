@@ -1,0 +1,136 @@
+import { Theme, Hardware, Ui, ChannelKey, Touchable, TextField, Icon, Icons } from "../../components.slint";
+import { ChannelsPage, ChannelTab } from "state.slint";
+
+/// The lit key of the channel, before its name. Pressing it opens the colours of the channel; in
+/// advanced mode the popup also takes a colour code.
+export component ColourKey inherits Rectangle {
+    in property <ChannelTab> tab;
+    in property <length> size: 48px;
+    in property <length> text-size: 22px;
+    property <int> channel: ChannelsPage.selected;
+    width: root.size;
+    height: root.size;
+
+    ChannelKey {
+        width: root.size;
+        height: root.size;
+        colour: root.tab.has-colour ? root.tab.colour : Theme.key;
+        text: root.tab.label;
+        text-size: root.text-size;
+        enabled: ChannelsPage.has-input;
+        label: ChannelsPage.has-input ? @tr("Colour of channel {}", root.tab.label) : @tr("Channel {}", root.tab.label);
+        tip: ChannelsPage.has-input ? @tr("Choose the colour of this channel") : "";
+        clicked => {
+            popup.show();
+        }
+    }
+
+    popup := PopupWindow {
+        x: 0px;
+        y: root.height + 10px;
+        width: 288px;
+        height: box.preferred-height + 2px;
+        close-policy: close-on-click-outside;
+        Rectangle {
+            background: Theme.sheet;
+            border-radius: Theme.radius-dialog;
+            border-width: 1px;
+            border-color: Theme.line;
+            clip: true;
+            accessible-role: groupbox;
+            accessible-label: @tr("Colour of channel {}", root.tab.label);
+            keys := FocusScope {
+                property <int> cursor: max(0, ChannelsPage.palette-current);
+                key-pressed(event) => {
+                    let last = ChannelsPage.palette.length - 1;
+                    if event.text == Key.RightArrow {
+                        self.cursor = min(last, self.cursor + 1);
+                        return accept;
+                    }
+                    if event.text == Key.LeftArrow {
+                        self.cursor = max(0, self.cursor - 1);
+                        return accept;
+                    }
+                    if event.text == Key.DownArrow {
+                        self.cursor = min(last, self.cursor + 6);
+                        return accept;
+                    }
+                    if event.text == Key.UpArrow {
+                        self.cursor = max(0, self.cursor - 6);
+                        return accept;
+                    }
+                    if event.text == Key.Return {
+                        ChannelsPage.palette-selected(root.channel, self.cursor);
+                        popup.close();
+                        return accept;
+                    }
+                    if event.text == Key.Escape {
+                        popup.close();
+                        return accept;
+                    }
+                    reject
+                }
+            }
+
+            init => {
+                keys.focus();
+            }
+            box := VerticalLayout {
+                padding: 14px;
+                spacing: 12px;
+                Text {
+                    text: @tr("Colour of channel {}", root.tab.label);
+                    color: Theme.legend;
+                    font-size: Theme.text-body;
+                    font-weight: Theme.bold;
+                }
+
+                Rectangle {
+                    height: max(1, ceil(ChannelsPage.palette.length / 6)) * 44px - 8px;
+                    for colour[i] in ChannelsPage.palette: Touchable {
+                        x: mod(i, 6) * 44px;
+                        y: floor(i / 6) * 44px;
+                        width: 36px;
+                        height: 36px;
+                        border-radius: Theme.radius;
+                        background: colour;
+                        label: i < ChannelsPage.palette-names.length ? ChannelsPage.palette-names[i] : @tr("Colour {}", i + 1);
+                        accessible-checkable: true;
+                        accessible-checked: i == ChannelsPage.palette-current;
+                        clicked => {
+                            ChannelsPage.palette-selected(root.channel, i);
+                            popup.close();
+                        }
+                        if i == ChannelsPage.palette-current: Icon {
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                            glyph: Icons.check;
+                            size: 18px;
+                            weight: 3;
+                            tint: Theme.ink-on(colour);
+                        }
+                        if i == keys.cursor && keys.has-focus: Rectangle {
+                            x: -4px;
+                            y: -4px;
+                            width: parent.width + 8px;
+                            height: parent.height + 8px;
+                            border-radius: Theme.radius + 4px;
+                            border-width: 2px;
+                            border-color: Hardware.print;
+                        }
+                    }
+                }
+
+                if Ui.advanced: TextField {
+                    text: ChannelsPage.colour-hex;
+                    placeholder: "AARRGGBB";
+                    label: @tr("Colour code");
+                    accepted(text) => {
+                        ChannelsPage.colour-changed(root.channel, text);
+                        popup.close();
+                    }
+                }
+            }
+        }
+    }
+}

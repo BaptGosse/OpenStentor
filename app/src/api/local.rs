@@ -4,7 +4,8 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use opencaster_device::Transport;
+use openstentor_device::Transport;
+use openstentor_device::place::Owner;
 use serde_json::Value as Json;
 
 use super::dispatch::saved_json;
@@ -19,6 +20,7 @@ pub struct Local<T: Transport> {
     pub backend: Backend<T>,
     shows_dir: PathBuf,
     link: Link,
+    owner: Option<Owner>,
 }
 
 fn failed(why: impl std::fmt::Display) -> ApiError {
@@ -26,8 +28,9 @@ fn failed(why: impl std::fmt::Display) -> ApiError {
 }
 
 impl<T: Transport> Local<T> {
-    pub fn new(backend: Backend<T>, shows_dir: PathBuf, link: Link) -> Self {
-        Local { backend, shows_dir, link }
+    /// `owner` is the console behind `backend`; none for a simulated one.
+    pub fn new(backend: Backend<T>, shows_dir: PathBuf, link: Link, owner: Option<Owner>) -> Self {
+        Local { backend, shows_dir, link, owner }
     }
 
     pub fn snapshot(&self) -> Snapshot {
@@ -50,12 +53,12 @@ impl<T: Transport> Local<T> {
                 Ok(saved_json(&path, Access::Local))
             }
             Outcome::MidiNote { channel, note, velocity, duration_ms } => {
-                MidiOut.play_note(channel, note, velocity, duration_ms)?;
+                MidiOut.play_note(self.owner.as_ref(), channel, note, velocity, duration_ms)?;
                 Ok(serde_json::json!({ "ok": true }))
             }
-            Outcome::AppShow => Err(ApiError::new(
+            Outcome::Consoles | Outcome::AppShow => Err(ApiError::new(
                 ErrorCode::NotRunning,
-                "OpenCaster is not running; start it to show its window",
+                "only the application answers this, and it is not running",
             )),
             Outcome::Subscribe(_) | Outcome::Unsubscribe => {
                 Err(ApiError::new(ErrorCode::Unsupported, "events need a connection that stays open"))

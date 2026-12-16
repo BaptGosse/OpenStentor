@@ -2,13 +2,13 @@ use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
-use opencaster_app::board::{self, BoardError, ImportOptions, Scope, SlotAction};
-use opencaster_app::library::{Library, LibraryConfig, PreviewSettings, Query, Sort};
-use opencaster_device::SimulatedConsole;
-use opencaster_device::audio_cache;
-use opencaster_device::pads;
-use opencaster_device::transfer::{self, Loudness, Speed};
-use opencaster_protocol::Node;
+use openstentor_app::board::{self, BoardError, ImportOptions, Scope, SlotAction};
+use openstentor_app::library::{Library, LibraryConfig, PreviewSettings, Query, Sort};
+use openstentor_device::SimulatedConsole;
+use openstentor_device::audio_cache;
+use openstentor_device::pads;
+use openstentor_device::transfer::{self, Loudness, Speed};
+use openstentor_protocol::Node;
 
 fn tree() -> Node {
     SimulatedConsole::realistic().tree.expect("tree")
@@ -40,7 +40,7 @@ fn exported(dir: &Path) -> PathBuf {
         board::plan_export(&tree, Scope::Bank { bank: 0 }, &cache, &dir.join("staging")).expect("plan");
     assert_eq!(plan.pad_count(), 8);
     assert!(!plan.fetch_items().is_empty(), "pads 3 to 7 are not in the cache");
-    let destination = dir.join("bank.ocboard");
+    let destination = dir.join("bank.osboard");
     let partial =
         board::plan_export(&tree, Scope::Bank { bank: 3 }, &cache, &dir.join("staging")).expect("empty bank");
     assert_eq!(partial.pad_count(), 0);
@@ -87,7 +87,7 @@ fn an_exported_board_reads_back_and_holds_no_personal_data() {
             "the manifest mentions {forbidden}"
         );
     }
-    assert!(text.contains("\"format\": \"opencaster-board\"") && text.contains("\"version\": 1"));
+    assert!(text.contains("\"format\": \"openstentor-board\"") && text.contains("\"version\": 1"));
     assert!(text.contains("Applause"));
     let board = board::read(&path).expect("read");
     assert_eq!(board.scope(), Scope::Bank { bank: 0 });
@@ -134,8 +134,8 @@ fn importing_plans_the_sounds_to_send_and_an_inverse() {
     assert_eq!(plan.items.len(), 8);
     assert_eq!(plan.plan.slots().len(), 8);
     for item in &plan.items {
-        let opencaster_app::transfers::Item::Place(copy) = item else { panic!("a placement") };
-        assert!(matches!(&copy.source, opencaster_device::pads::ops::FileSource::Local(p) if p.is_file()));
+        let openstentor_app::transfers::Item::Place(copy) = item else { panic!("a placement") };
+        assert!(matches!(&copy.source, openstentor_device::pads::ops::FileSource::Local(p) if p.is_file()));
         assert!((40..48).contains(&copy.to_pad));
     }
 }
@@ -143,17 +143,17 @@ fn importing_plans_the_sounds_to_send_and_an_inverse() {
 #[test]
 fn files_that_are_not_valid_boards_are_refused_with_a_reason() {
     let dir = tempfile::tempdir().expect("temp dir");
-    let plain = dir.path().join("plain.ocboard");
+    let plain = dir.path().join("plain.osboard");
     fs::write(&plain, "not a zip").expect("write");
     assert!(matches!(board::read(&plain), Err(BoardError::Format(_))));
 
-    let no_manifest = dir.path().join("none.ocboard");
+    let no_manifest = dir.path().join("none.osboard");
     let mut zip = zip::ZipWriter::new(File::create(&no_manifest).expect("create"));
     zip.start_file("other.txt", zip::write::SimpleFileOptions::default()).expect("start");
     zip.finish().expect("finish");
     assert!(matches!(board::read(&no_manifest), Err(BoardError::Format(_))));
 
-    let wrong = dir.path().join("wrong.ocboard");
+    let wrong = dir.path().join("wrong.osboard");
     board_zip(
         &wrong,
         r#"{"format":"something-else","version":1,"generator":"x","scope":{"kind":"all"},"pads":[],"files":[]}"#,
@@ -161,26 +161,26 @@ fn files_that_are_not_valid_boards_are_refused_with_a_reason() {
     );
     assert!(matches!(board::read(&wrong), Err(BoardError::Format(_))));
 
-    let newer = dir.path().join("newer.ocboard");
+    let newer = dir.path().join("newer.osboard");
     board_zip(
         &newer,
-        r#"{"format":"opencaster-board","version":99,"generator":"x","scope":{"kind":"all"},"pads":[],"files":[]}"#,
+        r#"{"format":"openstentor-board","version":99,"generator":"x","scope":{"kind":"all"},"pads":[],"files":[]}"#,
         &[],
     );
     assert_eq!(board::read(&newer).err(), Some(BoardError::TooNew { found: 99 }));
 
-    let bad_pad = dir.path().join("badpad.ocboard");
+    let bad_pad = dir.path().join("badpad.osboard");
     board_zip(
         &bad_pad,
-        r#"{"format":"opencaster-board","version":1,"generator":"x","scope":{"kind":"all"},"pads":[{"index":99,"properties":{}}],"files":[]}"#,
+        r#"{"format":"openstentor-board","version":1,"generator":"x","scope":{"kind":"all"},"pads":[{"index":99,"properties":{}}],"files":[]}"#,
         &[],
     );
     assert!(matches!(board::read(&bad_pad), Err(BoardError::Format(_))));
 
-    let dangling = dir.path().join("dangling.ocboard");
+    let dangling = dir.path().join("dangling.osboard");
     board_zip(
         &dangling,
-        r#"{"format":"opencaster-board","version":1,"generator":"x","scope":{"kind":"all"},"pads":[{"index":0,"properties":{},"files":{"padFilePath":"audio/nothing.wav"}}],"files":[]}"#,
+        r#"{"format":"openstentor-board","version":1,"generator":"x","scope":{"kind":"all"},"pads":[{"index":0,"properties":{},"files":{"padFilePath":"audio/nothing.wav"}}],"files":[]}"#,
         &[],
     );
     assert!(matches!(board::read(&dangling), Err(BoardError::Format(_))));
@@ -194,12 +194,12 @@ fn a_sound_that_does_not_match_its_hash_is_never_sent() {
     let bytes = fs::read(&sound).expect("read");
     let claimed = "a".repeat(64);
     let manifest = format!(
-        r#"{{"format":"opencaster-board","version":1,"generator":"x","scope":{{"kind":"bank","bank":0}},
+        r#"{{"format":"openstentor-board","version":1,"generator":"x","scope":{{"kind":"bank","bank":0}},
         "pads":[{{"index":0,"properties":{{"padType":1,"padName":"X"}},"files":{{"padFilePath":"audio/{claimed}.wav"}}}}],
         "files":[{{"member":"audio/{claimed}.wav","sha256":"{claimed}","size":{},"name":"s.wav"}}]}}"#,
         bytes.len()
     );
-    let path = dir.path().join("tampered.ocboard");
+    let path = dir.path().join("tampered.osboard");
     board_zip(&path, &manifest, &[(&format!("audio/{claimed}.wav"), &bytes)]);
     let board = board::read(&path).expect("manifest is fine");
     let error =
@@ -229,7 +229,7 @@ fn the_library_indexes_folders_and_keeps_tags_in_a_separate_file() {
     let applause = lib.sounds().iter().find(|s| s.name == "Applause big").expect("applause");
     assert!((applause.duration - 2.0).abs() < 1e-6);
     assert_eq!(applause.format, "WAV 48 kHz 24-bit stereo");
-    assert_eq!(applause.peaks.len(), opencaster_app::library::PEAK_COLUMNS);
+    assert_eq!(applause.peaks.len(), openstentor_app::library::PEAK_COLUMNS);
     assert!(applause.peaks.iter().any(|(lo, hi)| *lo < -0.1 && *hi > 0.1));
 
     let again = lib.scan(&|| false, &mut |_, _| {}).expect("rescan");
@@ -274,7 +274,7 @@ fn a_scan_can_be_cancelled_and_keeps_what_it_had() {
     let mut lib = library(dir.path());
     lib.scan(&|| false, &mut |_, _| {}).expect("scan");
     let result = lib.scan(&|| true, &mut |_, _| {});
-    assert_eq!(result.err(), Some(opencaster_app::library::LibraryError::Cancelled));
+    assert_eq!(result.err(), Some(openstentor_app::library::LibraryError::Cancelled));
     assert_eq!(lib.sounds().len(), 1);
 }
 
@@ -285,11 +285,11 @@ fn the_preview_uses_the_same_pipeline_as_the_pad_sound() {
     wav(&source, 48_000, 3);
     let work = dir.path().join("preview");
     let settings = PreviewSettings { points: [0.0, 0.0, 0.5, 0.5], ..PreviewSettings::default() };
-    let file = opencaster_app::library::prepare_preview(&source, &settings, &work).expect("preview");
-    let frames = opencaster_device::audio::info(&file).expect("info").frames();
+    let file = openstentor_app::library::prepare_preview(&source, &settings, &work).expect("preview");
+    let frames = openstentor_device::audio::info(&file).expect("info").frames();
     assert_eq!(frames, 24_000, "only the part before the stop point is played");
     let nothing = PreviewSettings { points: [0.5, 0.5, 0.5, 0.5], ..PreviewSettings::default() };
-    assert!(opencaster_app::library::prepare_preview(&source, &nothing, &work).is_err());
+    assert!(openstentor_app::library::prepare_preview(&source, &nothing, &work).is_err());
 
     if transfer::find_program("ffmpeg").is_none() {
         return;
@@ -299,8 +299,8 @@ fn the_preview_uses_the_same_pipeline_as_the_pad_sound() {
         loudness: Some(Loudness::DEFAULT),
         ..PreviewSettings::default()
     };
-    let file = opencaster_app::library::prepare_preview(&source, &fast, &work).expect("processed preview");
-    let frames = opencaster_device::audio::info(&file).expect("info").frames();
+    let file = openstentor_app::library::prepare_preview(&source, &fast, &work).expect("processed preview");
+    let frames = openstentor_device::audio::info(&file).expect("info").frames();
     assert!((22_000..=26_000).contains(&frames), "{frames} frames at double speed");
 }
 

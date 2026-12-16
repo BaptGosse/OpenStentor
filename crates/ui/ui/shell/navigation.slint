@@ -1,5 +1,7 @@
 import { Theme, Ui, Pages, Status, Icon, Icons, Glyph, Touchable, IconButton, ButtonKind, Segmented, Lamp, Legend } from "../components.slint";
 import { Logo } from "../components/logo.slint";
+import { Consoles } from "../state.slint";
+import { ConsoleSwitcher } from "switcher.slint";
 
 component NavItem inherits Touchable {
     in property <string> text;
@@ -10,9 +12,9 @@ component NavItem inherits Touchable {
     tip: Ui.compact ? root.text : "";
     accessible-item-selectable: true;
     accessible-item-selected: root.here;
-    height: 34px;
-    border-radius: Theme.radius;
-    background: root.here ? Theme.key : transparent;
+    height: 36px;
+    border-radius: Theme.console-radius;
+    background: root.here ? Theme.nav-key : transparent;
     clicked => {
         Ui.page = root.page;
     }
@@ -29,7 +31,8 @@ component NavItem inherits Touchable {
         height: 100%;
         text: root.text;
         color: root.here || root.hovered ? Theme.legend : Theme.legend-soft;
-        font-size: Theme.text-body;
+        font-size: Theme.nav-text;
+        letter-spacing: 0.26px;
         font-weight: root.here ? Theme.bold : Theme.regular;
         vertical-alignment: center;
         overflow: elide;
@@ -44,7 +47,7 @@ component Gap inherits Rectangle {
 export component Navigation inherits Rectangle {
     in property <string> device-name;
     in property <string> firmware;
-    property <string> state: Ui.status == Status.connected ? root.device-name
+    property <string> state: Ui.status == Status.connected ? (Consoles.name != "" ? Consoles.name : root.device-name)
         : Ui.status == Status.demo ? @tr("Demo console")
         : Ui.status == Status.connecting ? @tr("Connecting…")
         : Ui.status == Status.resyncing ? @tr("Reconnecting…")
@@ -53,27 +56,26 @@ export component Navigation inherits Rectangle {
         : Ui.status == Status.failed ? @tr("No answer")
         : Ui.status == Status.no-access ? @tr("Access refused")
         : Ui.status == Status.busy ? @tr("In use elsewhere")
-        : Ui.status == Status.choice-needed ? @tr("Choose a console")
         : @tr("No console");
     width: Ui.compact ? 72px : 184px;
     background: Theme.cheek;
     VerticalLayout {
-        padding: 9px;
+        padding: Ui.compact ? 6px : 9px;
         padding-top: 14px;
         padding-bottom: 12px;
         spacing: 2px;
         HorizontalLayout {
             height: 42px;
-            padding-left: Ui.compact ? 13px : 5px;
+            padding-left: Ui.compact ? 16px : 5px;
             padding-bottom: 14px;
             spacing: 10px;
             alignment: start;
             Logo { }
 
             if !Ui.compact: Text {
-                text: "OpenCaster";
+                text: "OpenStentor";
                 color: Theme.legend;
-                font-size: Theme.text-section;
+                font-size: Theme.nav-brand;
                 font-weight: Theme.bold;
                 vertical-alignment: center;
             }
@@ -144,6 +146,9 @@ export component Navigation inherits Rectangle {
 
         if !Ui.compact: Segmented {
             horizontal-stretch: 1;
+            small: true;
+            height: 32px;
+            font-size: Theme.nav-text;
             label: @tr("Interface");
             options: [@tr("Simple"), @tr("Advanced")];
             item-labels: [@tr("Simple interface"), @tr("Advanced interface")];
@@ -155,7 +160,7 @@ export component Navigation inherits Rectangle {
         if Ui.compact: mode := Touchable {
             height: 46px;
             border-radius: Theme.radius;
-            background: Ui.advanced ? Theme.white-key : self.hovered ? Theme.key-hover : Theme.key;
+            background: Ui.advanced ? Theme.white-key : self.hovered ? Theme.console-key-hover : Theme.nav-key;
             label: @tr("Advanced interface");
             tip: Ui.advanced ? @tr("Back to the simple interface") : @tr("Show every parameter");
             accessible-checkable: true;
@@ -172,12 +177,16 @@ export component Navigation inherits Rectangle {
 
             Text {
                 y: 25px;
+                width: parent.width;
+                horizontal-alignment: center;
                 text: Ui.advanced ? @tr("Advanced") : @tr("Simple");
                 color: Ui.advanced ? Theme.ink : Theme.legend;
-                font-size: 11px;
+                font-size: Theme.nav-small;
             }
         }
-        Touchable {
+        if Consoles.list.length > 1: ConsoleSwitcher { }
+
+        if Consoles.list.length <= 1: Touchable {
             height: 44px;
             label: root.state;
             tip: Ui.compact ? root.state : "";
@@ -190,9 +199,10 @@ export component Navigation inherits Rectangle {
                 width: Ui.compact ? 9px : parent.width - 14px;
                 height: 18px;
                 text: Ui.compact ? "" : root.state;
+                text-size: Theme.nav-text;
                 lit: Ui.status != Status.searching && Ui.status != Status.unsupported;
                 lamp: Ui.status == Status.connected ? Theme.green
-                    : Ui.status == Status.connecting || Ui.status == Status.resyncing || Ui.status == Status.choice-needed ? Theme.orange
+                    : Ui.status == Status.connecting || Ui.status == Status.resyncing ? Theme.orange
                     : Ui.status == Status.demo ? Theme.legend-soft
                     : Theme.red;
             }
@@ -200,6 +210,7 @@ export component Navigation inherits Rectangle {
             if Ui.advanced && !Ui.compact && root.firmware != "": Legend {
                 x: 27px;
                 y: 25px;
+                font-size: Theme.nav-small;
                 text: @tr("Firmware {}", root.firmware);
             }
         }

@@ -1,11 +1,14 @@
-import { Theme } from "../../components.slint";
-
+/// A channel of the picture of a show. `level` is where its fader stands when `has-level` is true;
+/// a channel without a fader has none and gets no cap.
 export struct ShowPictureStrip {
     label: string,
     name: string,
     colour: color,
     has-colour: bool,
     used: bool,
+    level: float,
+    has-level: bool,
+    is-virtual: bool,
 }
 
 export struct ShowPicturePad {
@@ -14,118 +17,21 @@ export struct ShowPicturePad {
     assigned: bool,
 }
 
-/// A setup in the size of a stamp: its channels in their colours, then the first bank of pads, at
-/// the places they have on the console.
-export component ShowStamp inherits Rectangle {
-    in property <[ShowPictureStrip]> strips;
-    in property <[ShowPicturePad]> pads;
-    in property <int> physical: 6;
-    width: 92px;
-    height: 44px;
-    border-radius: Theme.radius;
-    background: Theme.well;
-    accessible-role: none;
-    for strip[i] in root.strips: Rectangle {
-        x: 5px + i * 6px + (i >= root.physical ? 3px : 0px);
-        y: i >= root.physical ? 16px : 5px;
-        width: 4px;
-        height: parent.height - 5px - self.y;
-        border-radius: 1px;
-        background: !strip.used ? Theme.key-pressed : strip.has-colour ? strip.colour : Theme.legend-faint;
-    }
-    for pad[i] in root.pads: Rectangle {
-        x: 67px + floor(i / 4) * 11px;
-        y: 5px + mod(i, 4) * 9px;
-        width: 9px;
-        height: 7px;
-        border-radius: 1px;
-        background: pad.assigned ? pad.colour : Theme.key-pressed;
-    }
+/// What a restore does to one channel of the picture. `stage` is the first stage that writes to
+/// it. A danger rings the key or the mute; a fader that a hand must move stands now at `now` and
+/// must go to `target`.
+export struct StripMark {
+    lit: bool,
+    stage: int,
+    key-ring: bool,
+    mute-ring: bool,
+    hand: bool,
+    now: float,
+    target: float,
 }
 
-component PictureStrip inherits Rectangle {
-    in property <ShowPictureStrip> strip;
-    horizontal-stretch: 1;
-    preferred-width: 0px;
-    min-width: 0px;
-    Rectangle {
-        y: 0px;
-        height: 5px;
-        border-radius: 1px;
-        background: !root.strip.used ? Theme.key-pressed : root.strip.has-colour ? root.strip.colour : Theme.legend-faint;
-    }
-
-    Text {
-        x: 1px;
-        y: 10px;
-        width: parent.width - 2px;
-        text: root.strip.label;
-        color: root.strip.used ? Theme.legend : Theme.legend-off;
-        font-size: Theme.text-body;
-        font-weight: Theme.bold;
-        overflow: clip;
-    }
-
-    Text {
-        x: 1px;
-        y: 28px;
-        width: parent.width - 2px;
-        text: root.strip.name;
-        color: Theme.legend-soft;
-        font-size: Theme.text-small;
-        overflow: elide;
-    }
-}
-
-component PicturePad inherits Rectangle {
-    in property <ShowPicturePad> pad;
-    horizontal-stretch: 1;
-    preferred-width: 0px;
-    min-width: 0px;
-    height: 30px;
-    border-radius: Theme.radius;
-    background: root.pad.assigned ? root.pad.colour : Theme.key-pressed;
-    Text {
-        x: 7px;
-        width: parent.width - 14px;
-        height: 100%;
-        text: root.pad.name;
-        color: Theme.ink-on(root.pad.colour);
-        font-size: Theme.text-small;
-        font-weight: Theme.bold;
-        vertical-alignment: center;
-        overflow: elide;
-    }
-}
-
-/// The same setup large enough to read the names.
-export component ShowPicture inherits Rectangle {
-    in property <[ShowPictureStrip]> strips;
-    in property <[ShowPicturePad]> pads;
-    in property <string> label;
-    background: Theme.well;
-    border-radius: Theme.radius;
-    accessible-role: image;
-    accessible-label: root.label;
-    VerticalLayout {
-        padding: Theme.s3;
-        spacing: Theme.s3;
-        HorizontalLayout {
-            height: 44px;
-            spacing: 5px;
-            for strip in root.strips: PictureStrip {
-                strip: strip;
-            }
-        }
-
-        if root.pads.length > 0: VerticalLayout {
-            spacing: 5px;
-            for row in 2: HorizontalLayout {
-                spacing: 5px;
-                for column in 4: PicturePad {
-                    pad: root.pads[column + row * 4];
-                }
-            }
-        }
-    }
+export struct PadMark {
+    lit: bool,
+    stage: int,
+    ring: bool,
 }

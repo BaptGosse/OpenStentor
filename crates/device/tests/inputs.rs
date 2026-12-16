@@ -1,14 +1,14 @@
 use std::time::Duration;
 
-use opencaster_device::codes::Certainty;
-use opencaster_device::controls::strips;
-use opencaster_device::inputs::{
+use openstentor_device::codes::Certainty;
+use openstentor_device::controls::strips;
+use openstentor_device::inputs::{
     self, MICROPHONE_GAIN_DB, MicrophoneType, NO_SOURCE, Phantom, SignalPath, channel_source_write,
     colour_write, microphone_gain_write, microphone_type_plan, nudge_microphone_gain, phantom_power_write,
     phase_flip_write,
 };
-use opencaster_device::{Session, SimulatedConsole};
-use opencaster_protocol::{Change, Node, Value, apply};
+use openstentor_device::{Session, SimulatedConsole};
+use openstentor_protocol::{Change, Node, Value, apply};
 
 const WAIT: Duration = Duration::from_millis(10);
 

@@ -2,30 +2,31 @@
 //! show and its undo. What it says about a restore comes from the engine only.
 
 pub mod demo;
+mod marks;
 
-use std::cell::RefCell;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::process::Command as Program;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-use opencaster_device::restore::execute::{Controls, Pace, Progress};
-use opencaster_device::restore::{
+use openstentor_device::restore::execute::{Controls, Pace, Progress};
+use openstentor_device::restore::{
     self, Category, Danger, ItemRef, NotRestorable, Options, Selection, Stage, Step, console, labels,
 };
-use opencaster_protocol::Node;
+use openstentor_protocol::Node;
 use slint::{Color, ComponentHandle, ModelRc, SharedString, VecModel};
 
-use crate::backups::{self, Kind};
+use crate::backups::{self, Kind, Vault};
 use crate::bridge::PAD_PALETTE;
-use crate::pages::pads::Picker;
+use crate::dialogs::{Picker, Request};
 use crate::shows::{self, Comparison, RestoreJob, RestoreOutcome, ShowInfo, Trash};
+use crate::window::{At, WeakWindow};
 use crate::worker::{Command, Purpose, SaveShow};
 use crate::{
-    AppWindow, RestoreCategory, RestoreItem, RestoreRisk, RestoreSkipped, RestoreStage, RestoreStageState,
-    ShowEntry, ShowKind, ShowPicturePad, ShowPictureStrip, ShowRestore, ShowsPage, ToastKind, Ui, view,
+    AppWindow, RestoreCategory, RestoreHand, RestoreItem, RestoreRisk, RestoreSkipped, RestoreStage,
+    RestoreStageState, RestoreTouch, ShowEntry, ShowKind, ShowPicturePad, ShowPictureStrip, ShowRestore,
+    ShowsPage, ToastKind, Ui, UnderTest, view,
 };
 
 const SLOW: Pace = Pace { write_gap: Duration::from_millis(60), ..Pace::CAREFUL };
@@ -71,8 +72,17 @@ struct State {
     controls: Controls,
 }
 
-thread_local! {
-    static STATE: RefCell<State> = RefCell::default();
+fn with<R>(at: &impl At, f: impl FnOnce(&State) -> R) -> R {
+    f(&at.state::<State>().borrow())
+}
+
+fn with_mut<R>(at: &impl At, f: impl FnOnce(&mut State) -> R) -> R {
+    f(&mut at.state::<State>().borrow_mut())
+}
+
+/// The backups of the console of this window.
+fn vault(ui: &AppWindow, shows_dir: &Path) -> Vault {
+    ui.session().home().map_or_else(|| Vault::below(shows_dir), |home| home.vault)
 }
 
 fn model<T: Clone + 'static>(rows: Vec<T>) -> ModelRc<T> {
@@ -156,7 +166,7 @@ fn entry(show: &ShowInfo, needed: Option<&PathBuf>) -> ShowEntry {
         contents: contents(show).into(),
         firmware: show.firmware.clone().unwrap_or_default().into(),
         device: show.device.as_str().into(),
-        size: format!("{}, {}", if show.archive { ".ocshow" } else { ".json" }, size_text(show.bytes)).into(),
+        size: format!("{}, {}", if show.archive { ".osshow" } else { ".json" }, size_text(show.bytes)).into(),
         notes: show.notes.as_str().into(),
         tags: if kind == ShowKind::Show { show.tags.join(", ").into() } else { SharedString::new() },
         sounds: show.sounds as i32,
@@ -173,6 +183,9 @@ fn entry(show: &ShowInfo, needed: Option<&PathBuf>) -> ShowEntry {
                     colour: rgb(s.colour.unwrap_or(0)),
                     has_colour: s.colour.is_some(),
                     used: !s.name.is_empty(),
+                    level: s.level.map_or(0.0, |l| f32::from(l) / 1000.0),
+                    has_level: s.level.is_some(),
+                    is_virtual: s.is_virtual,
                 })
                 .collect(),
         ),
@@ -233,10 +246,11 @@ impl State {
 
 /// Reads the library again, keeping what is selected when it is still there.
 pub fn refresh(ui: &AppWindow, shows_dir: &Path) {
-    STATE.with_borrow_mut(|state| {
+    let vault = vault(ui, shows_dir);
+    with_mut(ui, |state| {
         state.library = shows::list(shows_dir);
-        state.backups = shows::list(&backups::dir(shows_dir));
-        let log = backups::read_log(shows_dir);
+        state.backups = shows::list(vault.dir());
+        let log = backups::read_log(&vault);
         state.needed = log.as_ref().map(|l| l.backup.clone());
         state.restored = log.as_ref().map(|l| l.show.clone()).unwrap_or_default();
         if state.current().is_none() {
@@ -263,7 +277,7 @@ pub fn refresh(ui: &AppWindow, shows_dir: &Path) {
 
 /// A show was saved: it becomes the selected one, ready to be renamed and annotated.
 pub fn saved(ui: &AppWindow, path: &Path, shows_dir: &Path) {
-    STATE.with_borrow_mut(|state| {
+    with_mut(ui, |state| {
         state.selected = Some(path.to_path_buf());
         state.just_saved = state.selected.clone();
         state.named = false;
@@ -274,7 +288,7 @@ pub fn saved(ui: &AppWindow, path: &Path, shows_dir: &Path) {
 
 /// Follows the console: its current show, and the ones it lists.
 pub fn apply(ui: &AppWindow, tree: &Arc<Node>) {
-    STATE.with_borrow_mut(|state| {
+    with_mut(ui, |state| {
         state.tree = Some(tree.clone());
         let name = view::show_name(tree);
         let page = ui.global::<ShowsPage>();
@@ -311,6 +325,34 @@ fn line(step: &Step) -> String {
         labels::sentence("Effects", &step.change())
     } else {
         step.change()
+    }
+}
+
+/// A channel as a chip shows it: its number and its colour on the console now.
+fn chip(strips: &[view::StripState], channel: usize) -> (SharedString, Color, bool) {
+    match strips.get(channel) {
+        Some(s) => (s.label.as_str().into(), rgb(s.colour.unwrap_or(0)), s.colour.is_some()),
+        None => ((channel + 1).to_string().into(), rgb(0), false),
+    }
+}
+
+/// What a change touches: its channel, when it is about one, then the change in words.
+fn touch_of(step: &Step, strips: &[view::StripState]) -> RestoreTouch {
+    let channel = step.items.iter().find_map(|item| match item {
+        ItemRef::Channel(c) => Some(*c),
+        _ => None,
+    });
+    match channel {
+        Some(c) => {
+            let (label, colour, has_colour) = chip(strips, c);
+            RestoreTouch { label, colour, has_colour, text: step.change().into() }
+        }
+        None => RestoreTouch {
+            label: SharedString::new(),
+            colour: rgb(0),
+            has_colour: false,
+            text: step.description.as_str().into(),
+        },
     }
 }
 
@@ -408,6 +450,7 @@ impl State {
             }
         }
         panel.set_categories(model(categories));
+        let strips = self.tree.as_ref().map(|tree| view::strips(tree)).unwrap_or_default();
         let risks = Danger::ALL
             .iter()
             .enumerate()
@@ -417,10 +460,29 @@ impl State {
                 title: d.label().into(),
                 reason: format!("{}.", capitalised(d.reason())).into(),
                 lines: strings(plan.raising(*d).map(|s| s.description.clone())),
+                touches: model(plan.raising(*d).map(|s| touch_of(s, &strips)).collect()),
                 allowed: self.allowed.contains(d),
             })
             .collect();
         panel.set_risks(model(risks));
+        panel.set_hands(model(
+            plan.faders
+                .iter()
+                .map(|f| {
+                    let (label, colour, has_colour) = chip(&strips, f.strip);
+                    RestoreHand {
+                        label,
+                        colour,
+                        has_colour,
+                        now: shows::decibels(f.current).into(),
+                        target: shows::decibels(f.target).into(),
+                    }
+                })
+                .collect(),
+        ));
+        let (strip_marks, pad_marks) = marks::of_plan(plan, |s| self.chosen.contains(&subject_of(s)));
+        panel.set_strip_marks(model(strip_marks));
+        panel.set_pad_marks(model(pad_marks));
 
         let writable = self.writable().count();
         let touched: BTreeSet<Subject> = self.writable().map(subject_of).collect();
@@ -518,7 +580,7 @@ fn open_comparison(
     panel.set_show_firmware(show.into());
     panel.set_console_firmware(console.into());
     panel.set_redacted(plan.redacted as i32);
-    STATE.with_borrow_mut(|state| {
+    with_mut(ui, |state| {
         let named = state.find(path).map(title).unwrap_or_else(|| comparison.name.clone());
         panel.set_show_name(named.into());
         state.comparison = Some(comparison);
@@ -529,7 +591,7 @@ fn open_comparison(
 }
 
 fn compare_files(ui: &AppWindow, first: &Path, second: &Path) {
-    let Some((older, newer, name)) = STATE.with_borrow(|state| {
+    let Some((older, newer, name)) = with(ui, |state| {
         let (a, b) = (state.find(first)?, state.find(second)?);
         let (older, newer) = if a.exported_at <= b.exported_at { (a, b) } else { (b, a) };
         Some((older.path.clone(), newer.path.clone(), title(newer)))
@@ -543,7 +605,7 @@ fn compare_files(ui: &AppWindow, first: &Path, second: &Path) {
 // ---- The restore
 
 fn started(ui: &AppWindow, controls: Controls, undoing: bool) {
-    STATE.with_borrow_mut(|state| {
+    with_mut(ui, |state| {
         state.controls = controls;
         state.stages.clear();
     });
@@ -589,7 +651,7 @@ impl State {
 /// Follows a running restore or undo.
 pub fn show_progress(ui: &AppWindow, progress: &Progress) {
     let panel = ui.global::<ShowRestore>();
-    STATE.with_borrow_mut(|state| match progress {
+    with_mut(ui, |state| match progress {
         Progress::Syncing => panel.set_phase(1),
         Progress::SavingBackup => panel.set_phase(2),
         Progress::Started { stages, writes } => {
@@ -630,7 +692,7 @@ pub fn show_outcome(ui: &AppWindow, outcome: &RestoreOutcome, shows_dir: &Path) 
     let panel = ui.global::<ShowRestore>();
     let stopped = outcome.problem.is_some() && outcome.written > 0;
     let planned = panel.get_planned();
-    STATE.with_borrow_mut(|state| {
+    with_mut(ui, |state| {
         for row in &mut state.stages {
             if matches!(row.1, RestoreStageState::Writing | RestoreStageState::Checking) {
                 row.1 = RestoreStageState::Stopped;
@@ -696,37 +758,6 @@ pub fn disconnected(ui: &AppWindow) {
 
 // ---- Wiring
 
-enum Choose<'a> {
-    Open,
-    Save(&'a str),
-}
-
-/// Asks for a show file; blocks until the dialog closes. `None` when cancelled.
-fn choose(picker: &Picker, what: &Choose) -> Option<PathBuf> {
-    let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
-    let output = match (picker, what) {
-        (Picker::Zenity(program), Choose::Open) => Program::new(program)
-            .args(["--file-selection", "--title=Import a show"])
-            .args(["--file-filter=Shows | *.ocshow *.json", "--file-filter=All files | *"])
-            .output(),
-        (Picker::Zenity(program), Choose::Save(name)) => Program::new(program)
-            .args(["--file-selection", "--save", "--title=Export the show"])
-            .arg(format!("--filename={}", home.join(name).display()))
-            .output(),
-        (Picker::Kdialog(program), Choose::Open) => {
-            Program::new(program).arg("--getopenfilename").arg(home).arg("*.ocshow *.json|Shows").output()
-        }
-        (Picker::Kdialog(program), Choose::Save(name)) => {
-            Program::new(program).arg("--getsavefilename").arg(home.join(name)).output()
-        }
-    }
-    .ok()
-    .filter(|o| o.status.success())?;
-    let text = String::from_utf8_lossy(&output.stdout);
-    let path = text.trim_end_matches(['\n', '\r']);
-    (!path.is_empty()).then(|| PathBuf::from(path))
-}
-
 /// Runs `work`, then `done` with its result on the interface thread.
 fn run<R: Send + 'static>(
     ui: &AppWindow,
@@ -747,7 +778,7 @@ fn run<R: Send + 'static>(
 fn imported(ui: &AppWindow, shows_dir: &Path, result: Result<PathBuf, String>) {
     match result {
         Ok(path) => {
-            STATE.with_borrow_mut(|s| s.selected = Some(path));
+            with_mut(ui, |s| s.selected = Some(path));
             refresh(ui, shows_dir);
             say(ui, ToastKind::Success, "Show imported.");
         }
@@ -764,7 +795,7 @@ fn exported(ui: &AppWindow, destination: &Path, result: Result<(), String>) {
 
 /// The container asked for by the name of the destination.
 fn container(destination: &Path) -> Option<bool> {
-    use opencaster_device::snapshot::{ARCHIVE_EXTENSION, JSON_EXTENSION};
+    use openstentor_device::snapshot::{ARCHIVE_EXTENSION, JSON_EXTENSION};
     match destination.extension()?.to_str()? {
         ARCHIVE_EXTENSION => Some(true),
         JSON_EXTENSION => Some(false),
@@ -785,11 +816,12 @@ fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
             ..SaveShow::default()
         }));
     });
-    page.on_name_edited(|text| STATE.with_borrow_mut(|s| s.named = !text.trim().is_empty()));
+    let weak = ui.as_weak();
+    page.on_name_edited(move |text| with_mut(&weak, |s| s.named = !text.trim().is_empty()));
     let weak = ui.as_weak();
     page.on_search(move |text| {
         let Some(ui) = weak.upgrade() else { return };
-        STATE.with_borrow_mut(|s| {
+        with_mut(&ui, |s| {
             s.query = text.to_string();
             s.show_library(&ui);
         });
@@ -798,14 +830,14 @@ fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
     page.on_select(move |path| {
         let Some(ui) = weak.upgrade() else { return };
         let path = PathBuf::from(path.as_str());
-        match STATE.with_borrow_mut(|s| s.comparing.take()) {
+        match with_mut(&ui, |s| s.comparing.take()) {
             Some(first) => {
                 ui.global::<ShowsPage>().set_comparing(SharedString::new());
                 if first != path {
                     compare_files(&ui, &first, &path);
                 }
             }
-            None => STATE.with_borrow_mut(|s| {
+            None => with_mut(&ui, |s| {
                 s.selected = Some(path);
                 s.show_selected(&ui);
             }),
@@ -814,7 +846,7 @@ fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
     let weak = ui.as_weak();
     page.on_compare_with_another(move || {
         let Some(ui) = weak.upgrade() else { return };
-        STATE.with_borrow_mut(|s| {
+        with_mut(&ui, |s| {
             s.comparing = s.selected.clone();
             let name = s.current().map(title).unwrap_or_default();
             ui.global::<ShowsPage>().set_comparing(name.into());
@@ -823,7 +855,7 @@ fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
     let weak = ui.as_weak();
     page.on_stop_comparing(move || {
         let Some(ui) = weak.upgrade() else { return };
-        STATE.with_borrow_mut(|s| s.comparing = None);
+        with_mut(&ui, |s| s.comparing = None);
         ui.global::<ShowsPage>().set_comparing(SharedString::new());
     });
     let (weak, dir) = (ui.as_weak(), setup.shows_dir.clone());
@@ -837,7 +869,7 @@ fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
     let on_selected = |change: fn(&AppWindow, &Setup, &Path)| {
         let (weak, setup) = (ui.as_weak(), setup.clone());
         move || {
-            let selected = STATE.with_borrow(|s| s.selected.clone());
+            let selected = with(&weak, |s| s.selected.clone());
             if let (Some(ui), Some(path)) = (weak.upgrade(), selected) {
                 change(&ui, &setup, &path);
             }
@@ -845,20 +877,20 @@ fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
     };
     page.on_duplicate(on_selected(|ui, setup, path| match shows::duplicate(path) {
         Ok(copy) => {
-            STATE.with_borrow_mut(|s| s.selected = Some(copy));
+            with_mut(ui, |s| s.selected = Some(copy));
             refresh(ui, &setup.shows_dir);
             say(ui, ToastKind::Success, "Show duplicated.");
         }
         Err(e) => say(ui, ToastKind::Error, format!("The show could not be duplicated: {e}.")),
     }));
     page.on_keep(on_selected(|ui, setup, path| {
-        let name = STATE.with_borrow(|s| {
+        let name = with(ui, |s| {
             let base = s.find(path).map(|b| b.name.clone()).unwrap_or_default();
             shows::proposed_name(&s.library, &base)
         });
         match shows::keep_backup(path, &setup.shows_dir, &name) {
             Ok(kept) => {
-                STATE.with_borrow_mut(|s| s.selected = Some(kept));
+                with_mut(ui, |s| s.selected = Some(kept));
                 refresh(ui, &setup.shows_dir);
                 say(ui, ToastKind::Success, format!("Backup kept as {name}."));
             }
@@ -866,13 +898,13 @@ fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
         }
     }));
     page.on_trash(on_selected(|ui, setup, path| {
-        let needed = backups::read_log(&setup.shows_dir).is_some_and(|l| l.backup == path);
+        let needed = backups::read_log(&vault(ui, &setup.shows_dir)).is_some_and(|l| l.backup == path);
         if needed {
             return say(ui, ToastKind::Warning, "Undo goes back to this backup, so it stays here.");
         }
         match shows::delete(path, setup.trash.as_ref()) {
             Ok(()) => {
-                STATE.with_borrow_mut(|s| s.selected = None);
+                with_mut(ui, |s| s.selected = None);
                 refresh(ui, &setup.shows_dir);
                 say(ui, ToastKind::Success, "Show moved to the trash.");
             }
@@ -881,14 +913,14 @@ fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
     }));
     page.on_add_sounds(on_selected(|ui, setup, path| {
         let (path, sounds, dir) = (path.to_path_buf(), setup.sounds_dir.clone(), setup.shows_dir.clone());
-        let before = STATE.with_borrow(|s| s.find(&path).map_or(0, |s| s.sounds));
+        let before = with(ui, |s| s.find(&path).map_or(0, |s| s.sounds));
         let trash = setup.trash.clone();
         let work = move |trash: &dyn Trash| shows::add_sounds(&path, &sounds, trash);
         let done = move |ui: &AppWindow, result: Result<(PathBuf, shows::Attached), String>| match result {
             Ok((path, attached)) => {
                 let text = match (attached.stored, attached.too_large.len()) {
                     (n, 0) if n <= before => {
-                        "OpenCaster has no copy of the missing sounds. Open the pads on the Pads page first."
+                        "OpenStentor has no copy of the missing sounds. Open the pads on the Pads page first."
                             .to_string()
                     }
                     (n, 0) => format!("{} in the file.", count(n, "sound is", "sounds are")),
@@ -897,7 +929,7 @@ fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
                     }
                 };
                 let kind = if attached.stored > before { ToastKind::Success } else { ToastKind::Warning };
-                STATE.with_borrow_mut(|s| {
+                with_mut(ui, |s| {
                     if s.just_saved.is_some() && s.just_saved == s.selected {
                         s.just_saved = Some(path.clone());
                     }
@@ -915,7 +947,7 @@ fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
         }
     }));
     page.on_add_passwords(on_selected(|ui, setup, path| {
-        let tree = STATE.with_borrow(|s| s.tree.clone().filter(|_| s.just_saved.as_deref() == Some(path)));
+        let tree = with(ui, |s| s.tree.clone().filter(|_| s.just_saved.as_deref() == Some(path)));
         let Some(tree) = tree else { return };
         let result = shows::add_credentials(path, &tree);
         refresh(ui, &setup.shows_dir);
@@ -925,13 +957,13 @@ fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
         }
     }));
 
-    let edited = |change: fn(&Path, &str) -> Result<PathBuf, String>| {
+    let edited = |change: fn(&WeakWindow, &Path, &str) -> Result<PathBuf, String>| {
         let (weak, setup) = (ui.as_weak(), setup.clone());
         move |text: SharedString| {
-            let selected = STATE.with_borrow(|s| s.selected.clone());
+            let selected = with(&weak, |s| s.selected.clone());
             let (Some(ui), Some(path)) = (weak.upgrade(), selected) else { return };
-            match change(&path, &text) {
-                Ok(moved) => STATE.with_borrow_mut(|s| {
+            match change(&weak, &path, &text) {
+                Ok(moved) => with_mut(&ui, |s| {
                     if s.just_saved.as_deref() == Some(&path) {
                         s.just_saved = Some(moved.clone());
                     }
@@ -942,16 +974,16 @@ fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
             refresh(&ui, &setup.shows_dir);
         }
     };
-    page.on_rename(edited(|path, name| shows::rename(path, name).map_err(|e| e.to_string())));
-    fn of(path: &Path) -> Result<ShowInfo, String> {
-        STATE.with_borrow(|s| s.find(path).cloned()).ok_or_else(|| "it is not there any more".into())
+    page.on_rename(edited(|_, path, name| shows::rename(path, name).map_err(|e| e.to_string())));
+    fn of(at: &impl At, path: &Path) -> Result<ShowInfo, String> {
+        with(at, |s| s.find(path).cloned()).ok_or_else(|| "it is not there any more".into())
     }
-    page.on_annotate(edited(|path, notes| {
-        let tags = of(path)?.tags;
+    page.on_annotate(edited(|at, path, notes| {
+        let tags = of(at, path)?.tags;
         shows::set_notes(path, notes, &tags).map(|()| path.to_path_buf()).map_err(|e| e.to_string())
     }));
-    page.on_tag(edited(|path, tags| {
-        let notes = of(path)?.notes;
+    page.on_tag(edited(|at, path, tags| {
+        let notes = of(at, path)?.notes;
         let tags: Vec<String> = tags.split(',').map(|t| t.trim().to_string()).collect();
         shows::set_notes(path, &notes, &tags).map(|()| path.to_path_buf()).map_err(|e| e.to_string())
     }));
@@ -965,7 +997,7 @@ fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
         }
         let Some(picker) = s.picker.clone() else { return };
         let into = dir.clone();
-        let work = move || choose(&picker, &Choose::Open).map(|source| shows::import(&source, &into));
+        let work = move || picker.ask_one(&Request::OpenShow).map(|source| shows::import(&source, &into));
         run(&ui, s.background, work, move |ui, result| {
             if let Some(result) = result {
                 imported(ui, &dir, result);
@@ -974,7 +1006,7 @@ fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
     });
     let (weak, s) = (ui.as_weak(), setup.clone());
     page.on_export(move |typed| {
-        let selected = STATE.with_borrow(|s| s.selected.clone());
+        let selected = with(&weak, |s| s.selected.clone());
         let (Some(ui), Some(path)) = (weak.upgrade(), selected) else { return };
         let typed = PathBuf::from(typed.trim());
         if !typed.as_os_str().is_empty() {
@@ -982,8 +1014,8 @@ fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
         }
         let Some(picker) = s.picker.clone() else { return };
         let work = move || {
-            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("show.ocshow");
-            let to = choose(&picker, &Choose::Save(name))?;
+            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("show.osshow");
+            let to = picker.ask_one(&Request::SaveShow { name: name.into() })?;
             let result = shows::export(&path, &to, container(&to));
             Some((to, result))
         };
@@ -1005,7 +1037,7 @@ fn wire_restore(ui: &AppWindow, send: &Rc<dyn Fn(Command)>) {
     let weak = ui.as_weak();
     let change = move |change: &dyn Fn(&mut State)| {
         let Some(ui) = weak.upgrade() else { return };
-        STATE.with_borrow_mut(|s| {
+        with_mut(&ui, |s| {
             change(s);
             s.show_plan(&ui);
         });
@@ -1047,8 +1079,11 @@ fn wire_restore(ui: &AppWindow, send: &Rc<dyn Fn(Command)>) {
     let (weak, s) = (ui.as_weak(), send.clone());
     panel.on_confirm(move |path| {
         let Some(ui) = weak.upgrade() else { return };
+        if !ui.global::<UnderTest>().get_restore() {
+            return;
+        }
         let mut job = RestoreJob::new(PathBuf::from(path.as_str()));
-        STATE.with_borrow(|state| {
+        with(&ui, |state| {
             job.options = Options { allow: state.allowed.clone() };
             job.selection = state.selection();
         });
@@ -1061,12 +1096,12 @@ fn wire_restore(ui: &AppWindow, send: &Rc<dyn Fn(Command)>) {
     let weak = ui.as_weak();
     panel.on_pause(move |pause| {
         let Some(ui) = weak.upgrade() else { return };
-        STATE.with_borrow(|s| if pause { s.controls.pause() } else { s.controls.resume() });
+        with(&ui, |s| if pause { s.controls.pause() } else { s.controls.resume() });
         ui.global::<ShowRestore>().set_paused(pause);
     });
     let weak = ui.as_weak();
     panel.on_cancel(move || {
-        STATE.with_borrow(|s| s.controls.cancel());
+        with(&weak, |s| s.controls.cancel());
         if let Some(ui) = weak.upgrade() {
             ui.global::<ShowRestore>().set_cancelling(true);
         }
@@ -1076,14 +1111,14 @@ fn wire_restore(ui: &AppWindow, send: &Rc<dyn Fn(Command)>) {
         let Some(ui) = weak.upgrade() else { return };
         let controls = Controls::new();
         started(&ui, controls.clone(), true);
-        let restored = STATE.with_borrow(|s| s.restored.clone());
+        let restored = with(&ui, |s| s.restored.clone());
         ui.global::<ShowRestore>().set_show_name(restored.into());
         s(Command::UndoRestore(Box::new(controls)));
     });
     let weak = ui.as_weak();
     panel.on_close(move || {
         let Some(ui) = weak.upgrade() else { return };
-        STATE.with_borrow_mut(|s| s.comparison = None);
+        with_mut(&ui, |s| s.comparison = None);
         let panel = ui.global::<ShowRestore>();
         panel.set_open(false);
         panel.set_finished(false);
@@ -1100,7 +1135,6 @@ fn wire_restore(ui: &AppWindow, send: &Rc<dyn Fn(Command)>) {
 /// Connects the page to the files of `setup` and to the console behind `send`. A restore only
 /// ever leaves through [`Command::Restore`], an undo through [`Command::UndoRestore`].
 pub fn wire(ui: &AppWindow, setup: Setup, send: impl Fn(Command) + 'static) {
-    STATE.set(State::default());
     let setup = Rc::new(setup);
     let send: Rc<dyn Fn(Command)> = Rc::new(send);
     wire_library(ui, &setup, &send);
@@ -1128,7 +1162,7 @@ mod tests {
 
     #[test]
     fn the_container_follows_the_name_of_the_file() {
-        assert_eq!(container(Path::new("/x/a.ocshow")), Some(true));
+        assert_eq!(container(Path::new("/x/a.osshow")), Some(true));
         assert_eq!(container(Path::new("/x/a.json")), Some(false));
         assert_eq!(container(Path::new("/x/a")), None);
     }

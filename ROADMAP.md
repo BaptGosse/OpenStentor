@@ -1,13 +1,60 @@
 # Roadmap
 
-The work is organised in epics, each one an issue with its checklist and what "done" means:
-<https://github.com/BaptGosse/OpenCaster/issues?q=is%3Aissue+label%3Aepic>
+The work is organised in epics. Each one is an issue with a checklist and a line that says what "done" means:
+[all epics](https://github.com/BaptGosse/OpenStentor/issues?q=is%3Aissue+label%3Aepic). This page says what the
+first version holds, and what comes after it, in the order the issues give. There are no dates: a function is
+ready when it has passed its check on a real console, not before.
 
-| Milestone | Goal |
-|-----------|------|
-| 0.1 Solid core | Everything the console does, reliable on Linux |
-| 0.2 Daily driver | Computer integration, automation and packages |
-| 1.0 Public release | Every platform, translated, documented and tested |
+## The first version
 
-What remains to be checked on a real console is in `docs/protocol/hardware-checks.md`, and every
-other check in the [test book](docs/tests/README.md).
+A RØDECaster Pro II on Linux, with the whole interface, the command line and the packages. Almost everything in it
+is written and runs against the simulated console. What was tried by hand on a real console is short, and the
+README says which: [what works today](README.md#what-works-today). What is not proven stays behind a switch in
+Settings, "Under test": restoring a show, importing a board, deleting unused files and writing the level of a
+physical channel.
+
+## Next: prove it
+
+This is the work that matters most. Each line of the [test book](docs/tests/README.md) gets its result, by the
+campaign on GitHub and by tests on a real console (`docs/protocol/hardware-checks.md` lists what only a console can
+settle). Anything that fails is fixed before anything new is added.
+
+| Epic | What is left |
+|------|--------------|
+| [#17 Quality and performance](https://github.com/BaptGosse/OpenStentor/issues/17) | the full campaign, fuzzing of the decoder, recorded sessions replayed in tests, memory and start-up measured |
+| [#1 Know every console value](https://github.com/BaptGosse/OpenStentor/issues/1) | remove every "unverified" notice once each value is settled |
+| [#14 Linux packages](https://github.com/BaptGosse/OpenStentor/issues/14) | the signed repositories online, then a Flatpak ready for Flathub, an update notice |
+| [#19 Website and test results page](https://github.com/BaptGosse/OpenStentor/issues/19) | the home page with real screenshots made by the build, automated results read from machine-readable reports |
+| [#18 Documentation and first public release](https://github.com/BaptGosse/OpenStentor/issues/18) | user guide with screenshots, troubleshooting, a last review before the release |
+
+## Then: every system, every console
+
+| Epic | What is left |
+|------|--------------|
+| [#15 Every system, every processor](https://github.com/BaptGosse/OpenStentor/issues/15) | the first real runs on Windows and macOS, a freeze protection for them, signed installers, Homebrew and winget, a Raspberry Pi 4 |
+| [#20 RØDECaster Duo](https://github.com/BaptGosse/OpenStentor/issues/20) | every page checked with the simulated Duo, shows between a Pro II and a Duo, checks on a real Duo by someone who owns one |
+| [#21 Two consoles at the same time](https://github.com/BaptGosse/OpenStentor/issues/21) | the switcher, names, own windows, storage attached to the right console, checks on two real consoles |
+| [#16 Accessibility and languages](https://github.com/BaptGosse/OpenStentor/issues/16) | full keyboard use with visible focus, screen reader names, high contrast, reduced motion, text size, the translations, a light theme, language and theme taken from the system |
+
+## Later: the rest of the console
+
+| Epic | What is left |
+|------|--------------|
+| [#5 Inputs and microphones](https://github.com/BaptGosse/OpenStentor/issues/5) | line, instrument and wireless inputs, channel name and colour |
+| [#7 Pads and soundboard](https://github.com/BaptGosse/OpenStentor/issues/7) | drag and drop of several files onto pads |
+| [#8 Recordings](https://github.com/BaptGosse/OpenStentor/issues/8) | playing recordings on the console, rename and delete, storage health and safe eject |
+| [#9 Shows and backups](https://github.com/BaptGosse/OpenStentor/issues/9) | switching between the shows stored on the console, importing shows exported by the console |
+| [#11 Console settings, network and calls](https://github.com/BaptGosse/OpenStentor/issues/11) | Wi-Fi and Ethernet, Bluetooth pairing, CallMe and SIP, RØDECaster Sync, the firmware check |
+| [#12 Computer audio integration](https://github.com/BaptGosse/OpenStentor/issues/12) | playing pad sounds from the computer |
+| [#13 Automation and remote control](https://github.com/BaptGosse/OpenStentor/issues/13) | global shortcuts, actions triggered by pads, a tray icon with notifications |
+| [#3 Beautiful interface](https://github.com/BaptGosse/OpenStentor/issues/3) | undo for the settings changed from OpenStentor |
+| [#22 Android](https://github.com/BaptGosse/OpenStentor/issues/22) | a study on a real device, then a remote page for phones and tablets, or the console plugged into the device |
+
+## Not planned
+
+- Firmware updates: they stay with RØDE's own tools. OpenStentor links to them.
+- RØDE's cloud services, accounts and subscriptions, and the video products.
+- Anything that writes to the console without a known effect.
+
+Have a wish that is not here? Open a [discussion](https://github.com/BaptGosse/OpenStentor/discussions) or see
+[CONTRIBUTING.md](CONTRIBUTING.md).

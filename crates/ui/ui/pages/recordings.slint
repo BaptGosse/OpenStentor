@@ -1,1236 +1,148 @@
-import { Theme, Ui, ToastKind, Button, ButtonKind, IconButton, Icons, Icon, FocusRing, Lamp, Tag, Label, Legend, Note, Page, PageHeader, ScrollArea, Section, Fact, Field, Well, ProgressBar, Touchable, EmptyState, Rule, Tabs, Segmented, Checkbox, Switch, TextField, SideSheet } from "../components.slint";
-
-export struct RecordingVolume {
-    name: string,
-    detail: string,
-    used: float,
-    present: bool,
-    destination: bool,
-    /// The card is in the console but lent to the computer.
-    lent: bool,
-}
-
-export struct RecordingRow {
-    name: string,
-    date: string,
-    duration: string,
-    folder: string,
-    path: string,
-    playing: bool,
-    paused: bool,
-    progress: float,
-    /// Position in the recording while it plays on the console, such as `00:12 of 03:45`.
-    position: string,
-    selected: bool,
-    /// `On this computer` once a copy is there.
-    copied: string,
-}
-
-/// A condition to tell the user about: `kind` 0 information, 1 warning, 2 error.
-export struct RecWarning {
-    kind: int,
-    text: string,
-}
-
-export struct RecKey {
-    name: string,
-    text: string,
-}
-
-/// A recording of a copy: what it is called here, where it goes, how it is doing. `state` is 0
-/// waiting, 1 copying, 2 checking, 3 copied, 4 already here, 5 failed, 6 stopped.
-export struct CopyRow {
-    name: string,
-    target: string,
-    note: string,
-    state: int,
-    progress: float,
-}
-
-export struct LocalRow {
-    name: string,
-    date: string,
-    origin: string,
-    duration: string,
-    size: string,
-    tracks: string,
-    recovered: bool,
-}
-
-export struct TrackRow {
-    title: string,
-    detail: string,
-    duration: string,
-    selected: bool,
-    playing: bool,
-    playable: bool,
-    why: string,
-}
-
-export global RecordingsPage {
-    in property <bool> has-data;
-    in property <bool> recording;
-    in property <bool> paused;
-    in property <bool> can-record;
-    in property <string> state-text;
-    in property <string> elapsed: "00:00";
-    in property <string> destination;
-    in property <string> remaining;
-    /// Time left in a few characters, for the drawn display.
-    in property <string> remaining-short;
-    in property <[RecordingVolume]> volumes;
-    in property <[RecordingRow]> recordings;
-    in property <string> totals;
-    in-out property <int> tab: 0;
-    in property <[RecWarning]> warnings;
-    in property <[RecKey]> keys;
-
-    // What the console records, how its key behaves (advanced).
-    in property <bool> options-available;
-    in property <int> multitrack-mode: -1;
-    in property <bool> bypass;
-    in property <int> key-mode: -1;
-
-    // Copy to this computer.
-    in property <int> selected-count;
-    in property <bool> can-browse;
-    in property <string> folder;
-    in-out property <bool> copy-open;
-    in property <[CopyRow]> copy-rows;
-    in property <string> copy-blocker;
-    in property <bool> copy-busy;
-    in property <bool> copy-finished;
-    in property <string> copy-stage;
-    in property <float> copy-progress;
-    in property <string> copy-speed;
-    in property <string> copy-left;
-    in property <string> copy-summary;
-    in property <bool> copy-failed;
-    in property <bool> copy-can-start;
-    in property <string> copy-start-text;
-
-    // On this computer.
-    in property <[LocalRow]> locals;
-    in property <int> local-selected: -1;
-    in property <[TrackRow]> tracks;
-    in property <string> wave-path;
-    in property <float> wave-columns: 1;
-    in property <int> wave-state: 0;
-    in property <string> wave-title;
-    in property <float> play-fraction;
-    in property <bool> play-active;
-    in property <string> play-text;
-    in property <string> player-missing;
-    in property <[string]> formats;
-    in property <int> format: 0;
-    in property <bool> can-mix;
-    in property <bool> mix;
-    in property <int> export-count;
-    in property <string> export-blocker;
-    in property <string> export-summary;
-    in property <bool> export-busy;
-
-    // Recording on this computer.
-    in property <bool> computer-available;
-    in property <string> computer-blocker;
-    in property <bool> computer-recording;
-    in property <bool> every-channel;
-    in property <bool> every-channel-available;
-    in property <string> computer-elapsed: "00:00";
-    in property <string> computer-size;
-    in property <string> computer-left;
-    in property <float> computer-level;
-    in property <string> computer-target;
-
-    callback record-pressed();
-    callback marker-pressed();
-    callback stop-pressed();
-    callback record-held(bool);
-    callback play-pressed(string);
-    callback play-stopped();
-    callback set-multitrack(int);
-    callback set-bypass(bool);
-    callback set-key-mode(int);
-    callback toggle-selected(int);
-    callback select-all(bool);
-    callback open-copy();
-    callback close-copy();
-    callback set-folder(string);
-    callback browse-folder();
-    callback start-copy();
-    callback cancel-copy();
-    callback open-folder();
-    callback select-local(int);
-    callback play-track(int);
-    callback stop-playback();
-    callback seek(float);
-    callback toggle-track(int);
-    callback set-format(int);
-    callback set-mix(bool);
-    callback export-tracks();
-    callback open-exports();
-    callback set-every-channel(bool);
-    callback computer-record();
-    callback computer-stop();
-    callback refresh-locals();
-    callback tab-changed(int);
-}
-
-component RecordButton inherits Rectangle {
-    in property <bool> recording;
-    in property <bool> paused;
-    in property <bool> enabled;
-    property <color> lamp: !root.enabled ? Theme.key : root.paused ? Theme.orange : root.recording ? Theme.red : Theme.red-key;
-    width: 72px;
-    height: 72px;
-    border-radius: self.width / 2;
-    background: Theme.well;
-    accessible-role: button;
-    accessible-label: root.paused ? @tr("Resume recording") : root.recording ? @tr("Pause recording") : @tr("Start recording");
-    accessible-enabled: root.enabled;
-    accessible-action-default => {
-        if root.enabled {
-            RecordingsPage.record-pressed();
-        }
-    }
-    scope := FocusScope {
-        enabled: root.enabled;
-        focus-on-click: false;
-        key-pressed(event) => {
-            if event.text == " " || event.text == Key.Return {
-                RecordingsPage.record-pressed();
-                return accept;
-            }
-            reject
-        }
-    }
-
-    touch := TouchArea {
-        mouse-cursor: root.enabled ? pointer : default;
-        changed pressed => {
-            if root.enabled || !self.pressed {
-                RecordingsPage.record-held(self.pressed);
-            }
-        }
-    }
-
-    Rectangle {
-        width: 58px;
-        height: 58px;
-        border-radius: 29px;
-        background: touch.pressed ? root.lamp.darker(0.2) : touch.has-hover ? root.lamp.brighter(0.1) : root.lamp;
-        Icon {
-            glyph: root.recording && !root.paused ? Icons.pause : Icons.record;
-            size: 28px;
-            tint: root.paused || root.recording ? Theme.ink : Theme.on-red;
-        }
-    }
-
-    if scope.has-focus: FocusRing {
-        radius: 36px;
-    }
-}
-
-/// A condition that needs attention, in the page where it matters.
-component Notice inherits Rectangle {
-    in property <int> kind;
-    in property <string> text;
-    min-height: 36px;
-    border-radius: Theme.radius;
-    background: root.kind == 2 ? Theme.red-off : root.kind == 1 ? Theme.orange-off : Theme.sheet;
-    accessible-role: AccessibleRole.text;
-    accessible-label: root.text;
-    HorizontalLayout {
-        padding: Theme.s2;
-        padding-left: Theme.s3;
-        padding-right: Theme.s3;
-        spacing: Theme.s3;
-        VerticalLayout {
-            alignment: center;
-            Icon {
-                glyph: root.kind == 0 ? Icons.about : Icons.warning;
-                size: 16px;
-                tint: root.kind == 2 ? Theme.red-text : root.kind == 1 ? Theme.orange : Theme.legend-soft;
-            }
-        }
-
-        Text {
-            text: root.text;
-            color: Theme.legend;
-            font-size: Theme.text-body;
-            vertical-alignment: center;
-            wrap: word-wrap;
-            horizontal-stretch: 1;
-        }
-    }
-}
-
-component Warnings inherits VerticalLayout {
-    spacing: Theme.s2;
-    for warning in RecordingsPage.warnings: Notice {
-        kind: warning.kind;
-        text: warning.text;
-    }
-}
-
-component Cell inherits Text {
-    preferred-width: 0px;
-    min-width: 0px;
-    color: Theme.legend;
-    font-size: Theme.text-body;
-    vertical-alignment: center;
-    overflow: elide;
-}
-
-component RecorderSection inherits Section {
-    title: @tr("Recorder");
-    ruled: false;
-    HorizontalLayout {
-        spacing: Theme.s6;
-        alignment: start;
-        RecordButton {
-            recording: RecordingsPage.recording;
-            paused: RecordingsPage.paused;
-            enabled: RecordingsPage.can-record;
-        }
-
-        VerticalLayout {
-            alignment: center;
-            min-width: 190px;
-            Text {
-                text: RecordingsPage.elapsed;
-                color: RecordingsPage.recording ? Theme.legend : Theme.legend-faint;
-                font-size: Theme.text-readout;
-                font-weight: Theme.bold;
-                accessible-role: text;
-                accessible-label: @tr("Elapsed time");
-                accessible-value: self.text;
-            }
-
-            Lamp {
-                lit: RecordingsPage.recording;
-                lamp: RecordingsPage.paused ? Theme.orange : Theme.red;
-                text: RecordingsPage.state-text;
-            }
-        }
-
-        VerticalLayout {
-            alignment: center;
-            HorizontalLayout {
-                spacing: Theme.s2;
-                Button {
-                    text: @tr("Stop");
-                    label: @tr("Stop recording");
-                    icon: Icons.stop;
-                    enabled: RecordingsPage.recording;
-                    clicked => {
-                        RecordingsPage.stop-pressed();
-                    }
-                }
-
-                Button {
-                    text: @tr("Marker");
-                    icon: Icons.marker;
-                    enabled: RecordingsPage.recording;
-                    tip: RecordingsPage.recording ? @tr("Drop a marker here in the recording") : @tr("Markers can be dropped while recording");
-                    clicked => {
-                        RecordingsPage.marker-pressed();
-                    }
-                }
-            }
-        }
-    }
-
-    for key in RecordingsPage.keys: Fact {
-        label: key.name;
-        value: key.text;
-        label-width: 96px;
-    }
-    Fact {
-        label: @tr("Records to");
-        label-width: 96px;
-        value: RecordingsPage.destination == "" ? @tr("Nowhere: insert a card or a drive") : RecordingsPage.destination;
-        value-color: RecordingsPage.destination == "" ? Theme.red-text : Theme.legend;
-    }
-
-    if RecordingsPage.remaining != "": Fact {
-        label: @tr("Room");
-        label-width: 96px;
-        value: RecordingsPage.remaining;
-    }
-}
-
-component OptionsSection inherits Section {
-    title: @tr("Recording options");
-    Field {
-        label: @tr("Tracks");
-        Segmented {
-            label: @tr("Tracks recorded with the mix");
-            options: [@tr("Mix only"), @tr("Pre-fader"), @tr("Post-fader")];
-            current: RecordingsPage.multitrack-mode;
-            enabled: RecordingsPage.options-available && !RecordingsPage.recording;
-            selected(i) => {
-                RecordingsPage.set-multitrack(i);
-            }
-        }
-
-        Rectangle { }
-    }
-
-    Field {
-        label: @tr("Processing");
-        Switch {
-            text: @tr("Record tracks without processing");
-            checked: RecordingsPage.bypass;
-            enabled: RecordingsPage.options-available && !RecordingsPage.recording && RecordingsPage.multitrack-mode == 1;
-            tip: RecordingsPage.multitrack-mode == 1 ? "" : @tr("Only the pre-fader tracks can skip the processing");
-            toggled(on) => {
-                RecordingsPage.set-bypass(on);
-            }
-        }
-
-        Rectangle { }
-    }
-
-    Field {
-        label: @tr("Record key");
-        Segmented {
-            label: @tr("Record key");
-            options: [@tr("Short pauses"), @tr("Short stops")];
-            item-labels: [@tr("A short press pauses, a long press stops"), @tr("A short press stops, a long press pauses")];
-            current: RecordingsPage.key-mode;
-            enabled: RecordingsPage.options-available;
-            selected(i) => {
-                RecordingsPage.set-key-mode(i);
-            }
-        }
-
-        Rectangle { }
-    }
-}
-
-component VolumeRow inherits HorizontalLayout {
-    in property <RecordingVolume> volume;
-    spacing: Theme.s3;
-    height: 30px;
-    accessible-role: groupbox;
-    accessible-label: root.volume.name;
-    Label {
-        width: 148px;
-        text: root.volume.name;
-        color: root.volume.present ? Theme.legend : Theme.legend-off;
-        font-weight: root.volume.destination && root.volume.present ? Theme.bold : Theme.regular;
-    }
-
-    VerticalLayout {
-        width: 180px;
-        alignment: center;
-        if root.volume.present: ProgressBar {
-            value: root.volume.used;
-            label: @tr("Space used");
-        }
-    }
-
-    Label {
-        horizontal-stretch: 1;
-        text: root.volume.lent ? @tr("Lent to the computer") : root.volume.present ? root.volume.detail : @tr("Empty");
-        color: root.volume.present ? Theme.legend-soft : Theme.legend-off;
-        overflow: elide;
-    }
-}
-
-component ConsoleFiles inherits Section {
-    title: @tr("On the card");
-    content-spacing: 0px;
-    if RecordingsPage.recordings.length == 0: EmptyState {
-        padding-top: 0px;
-        title: @tr("No recording on the card");
-        message: @tr("Press the record button above, or the one on the console.");
-    }
-    if RecordingsPage.recordings.length > 0: HorizontalLayout {
-        height: 30px;
-        spacing: Theme.s3;
-        padding-left: Theme.s2;
-        padding-right: Theme.s3;
-        VerticalLayout {
-            width: 28px;
-            alignment: center;
-            Checkbox {
-                text: "";
-                label: @tr("Select every recording");
-                checked: RecordingsPage.selected-count == RecordingsPage.recordings.length;
-                toggled(on) => {
-                    RecordingsPage.select-all(on);
-                }
-            }
-        }
-
-        Rectangle {
-            width: 56px;
-        }
-
-        Cell {
-            text: @tr("Name");
-            color: Theme.legend-soft;
-            horizontal-stretch: 3;
-        }
-
-        Cell {
-            text: @tr("Recorded");
-            color: Theme.legend-soft;
-            horizontal-stretch: 3;
-        }
-
-        if Ui.advanced: Cell {
-            text: @tr("Folder");
-            color: Theme.legend-soft;
-            horizontal-stretch: 3;
-        }
-        Cell {
-            text: @tr("Length");
-            color: Theme.legend-soft;
-            horizontal-stretch: 2;
-            horizontal-alignment: right;
-        }
-    }
-    for row[i] in RecordingsPage.recordings: Rectangle {
-        height: 40px;
-        accessible-role: list-item;
-        accessible-label: row.name;
-        accessible-item-selected: row.selected;
-        background: row.selected ? Theme.key.with-alpha(0.35) : transparent;
-        Rule {
-            y: 0px;
-        }
-
-        if row.playing || row.paused: Rectangle {
-            x: 0px;
-            y: parent.height - 3px;
-            height: 3px;
-            width: parent.width * row.progress;
-            background: Theme.legend;
-        }
-        HorizontalLayout {
-            spacing: Theme.s3;
-            padding-left: Theme.s2;
-            padding-right: Theme.s3;
-            VerticalLayout {
-                width: 28px;
-                alignment: center;
-                Checkbox {
-                    text: "";
-                    label: @tr("Select {}", row.name);
-                    checked: row.selected;
-                    toggled(on) => {
-                        RecordingsPage.toggle-selected(i);
-                    }
-                }
-            }
-
-            HorizontalLayout {
-                width: 56px;
-                spacing: 4px;
-                padding-top: 7px;
-                padding-bottom: 7px;
-                alignment: start;
-                IconButton {
-                    small: true;
-                    kind: row.playing ? ButtonKind.normal : ButtonKind.quiet;
-                    icon: row.playing ? Icons.pause : Icons.play;
-                    label: row.playing ? @tr("Pause {}", row.name) : @tr("Play {}", row.name);
-                    tip: row.playing ? @tr("Stops it: the console cannot pause a recording it plays") : @tr("Play on the console");
-                    clicked => {
-                        RecordingsPage.play-pressed(row.path);
-                    }
-                }
-
-                if row.playing || row.paused: IconButton {
-                    small: true;
-                    icon: Icons.stop;
-                    label: @tr("Stop {}", row.name);
-                    clicked => {
-                        RecordingsPage.play-stopped();
-                    }
-                }
-            }
-
-            Cell {
-                text: row.name;
-                horizontal-stretch: 3;
-            }
-
-            HorizontalLayout {
-                horizontal-stretch: 3;
-                spacing: Theme.s2;
-                Cell {
-                    text: row.playing || row.paused ? row.position : row.date;
-                    color: Theme.legend-soft;
-                }
-
-                if row.copied != "" && !(row.playing || row.paused): VerticalLayout {
-                    alignment: center;
-                    Tag {
-                        text: row.copied;
-                        fill: Theme.green-off;
-                    }
-                }
-            }
-
-            if Ui.advanced: Cell {
-                text: row.folder;
-                color: Theme.legend-soft;
-                horizontal-stretch: 3;
-            }
-            Cell {
-                text: row.duration;
-                horizontal-stretch: 2;
-                horizontal-alignment: right;
-            }
-        }
-    }
-    if RecordingsPage.recordings.length > 0: Rule { }
-    if RecordingsPage.recordings.length > 0: HorizontalLayout {
-        padding-top: Theme.s3;
-        spacing: Theme.s3;
-        Legend {
-            text: RecordingsPage.totals;
-            horizontal-stretch: 1;
-        }
-
-        Button {
-            text: RecordingsPage.selected-count == 0 ? @tr("Copy to this computer") : @tr("Copy {} to this computer", RecordingsPage.selected-count);
-            label: @tr("Copy the selected recordings to this computer");
-            icon: Icons.download;
-            kind: ButtonKind.main;
-            enabled: RecordingsPage.selected-count > 0;
-            tip: RecordingsPage.selected-count == 0 ? @tr("Tick the recordings to copy") : "";
-            clicked => {
-                RecordingsPage.open-copy();
-            }
-        }
-    }
-    if RecordingsPage.recordings.length > 0: HorizontalLayout {
-        padding-top: Theme.s2;
-        spacing: Theme.s3;
-        Button {
-            text: @tr("Delete");
-            label: @tr("Delete recordings, unavailable");
-            icon: Icons.trash;
-            enabled: false;
-            small: true;
-            tip: @tr("Deleting cannot be undone, and a mistaken tick would lose a recording for good. Delete on the console, after checking the copy.");
-        }
-
-        Legend {
-            text: @tr("Deleting, renaming and formatting are done on the console, where a mistake can be seen before it is made.");
-            wrap: word-wrap;
-            horizontal-stretch: 1;
-        }
-    }
-}
-
-component CopySheet inherits SideSheet {
-    title: @tr("Copy to this computer");
-    sheet-width: 500px;
-    open: RecordingsPage.copy-open;
-    closed => {
-        RecordingsPage.close-copy();
-    }
-    Field {
-        label: @tr("Folder");
-        label-width: 56px;
-        TextField {
-            label: @tr("Folder for the copies");
-            text: RecordingsPage.folder;
-            enabled: !RecordingsPage.copy-busy;
-            accepted(t) => {
-                RecordingsPage.set-folder(t);
-            }
-        }
-
-        if RecordingsPage.can-browse: Button {
-            text: @tr("Browse");
-            label: @tr("Choose the folder for the copies");
-            enabled: !RecordingsPage.copy-busy;
-            clicked => {
-                RecordingsPage.browse-folder();
-            }
-        }
-    }
-
-    if RecordingsPage.copy-blocker != "": Notice {
-        kind: 1;
-        text: RecordingsPage.copy-blocker;
-    }
-    ScrollArea {
-        space-right: Theme.s2;
-        space-below: Theme.s2;
-        for row in RecordingsPage.copy-rows: VerticalLayout {
-            spacing: 3px;
-            padding-top: Theme.s2;
-            padding-bottom: Theme.s2;
-            accessible-role: list-item;
-            accessible-label: row.name;
-            accessible-description: row.note;
-            HorizontalLayout {
-                spacing: Theme.s2;
-                Text {
-                    text: row.target;
-                    color: Theme.legend;
-                    font-size: Theme.text-body;
-                    font-weight: Theme.bold;
-                    overflow: elide;
-                    horizontal-stretch: 1;
-                }
-
-                Text {
-                    text: row.note;
-                    color: row.state == 5 ? Theme.red-text : row.state == 3 || row.state == 4 ? Theme.green : Theme.legend-soft;
-                    font-size: Theme.text-small;
-                    horizontal-alignment: right;
-                }
-            }
-
-            Legend {
-                text: row.name;
-                overflow: elide;
-            }
-
-            if row.state == 1 || row.state == 2: ProgressBar {
-                value: row.progress;
-                label: @tr("Copy of {}", row.name);
-            }
-        }
-    }
-
-    if RecordingsPage.copy-busy || RecordingsPage.copy-finished: VerticalLayout {
-        spacing: Theme.s2;
-        if RecordingsPage.copy-busy: ProgressBar {
-            value: RecordingsPage.copy-progress;
-            label: @tr("Copy progress");
-        }
-        if RecordingsPage.copy-busy: HorizontalLayout {
-            spacing: Theme.s4;
-            Label {
-                text: RecordingsPage.copy-stage;
-                horizontal-stretch: 1;
-                overflow: elide;
-            }
-
-            Legend {
-                text: RecordingsPage.copy-speed;
-            }
-
-            Legend {
-                text: RecordingsPage.copy-left;
-            }
-        }
-        if RecordingsPage.copy-finished: Notice {
-            kind: RecordingsPage.copy-failed ? 2 : 0;
-            text: RecordingsPage.copy-summary;
-        }
-    }
-    HorizontalLayout {
-        spacing: Theme.s2;
-        alignment: end;
-        if RecordingsPage.copy-finished: Button {
-            text: @tr("Open folder");
-            icon: Icons.folder;
-            clicked => {
-                RecordingsPage.open-folder();
-            }
-        }
-        if RecordingsPage.copy-busy: Button {
-            text: @tr("Cancel");
-            label: @tr("Cancel the copy");
-            tip: @tr("What was copied stays; copying again continues where it stopped");
-            clicked => {
-                RecordingsPage.cancel-copy();
-            }
-        }
-        if !RecordingsPage.copy-busy: Button {
-            text: RecordingsPage.copy-start-text;
-            kind: ButtonKind.main;
-            icon: Icons.download;
-            enabled: RecordingsPage.copy-can-start;
-            clicked => {
-                RecordingsPage.start-copy();
-            }
-        }
-    }
-}
-
-component WaveView inherits Rectangle {
-    height: 96px;
-    background: Theme.well;
-    border-radius: Theme.radius;
-    clip: true;
-    accessible-role: slider;
-    accessible-label: @tr("Position in the recording");
-    accessible-value: RecordingsPage.play-text;
-    if RecordingsPage.wave-state == 2: Path {
-        width: parent.width;
-        height: parent.height;
-        viewbox-width: RecordingsPage.wave-columns;
-        viewbox-height: 200;
-        fit: fill;
-        commands: RecordingsPage.wave-path;
-        fill: Theme.legend-soft;
-    }
-    if RecordingsPage.wave-state != 2: Text {
-        text: RecordingsPage.wave-state == 1 ? @tr("Reading the audio…") : RecordingsPage.wave-state == 3 ? @tr("This file cannot be drawn") : @tr("Choose a track to see it");
-        color: Theme.legend-soft;
-        font-size: Theme.text-small;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-    }
-    if RecordingsPage.play-active: Rectangle {
-        x: RecordingsPage.play-fraction * parent.width;
-        width: parent.width - self.x;
-        background: Theme.veil;
-    }
-    if RecordingsPage.play-active: Rectangle {
-        x: RecordingsPage.play-fraction * parent.width - 1px;
-        width: 2px;
-        background: Theme.legend;
-    }
-    TouchArea {
-        mouse-cursor: RecordingsPage.wave-state == 2 ? pointer : default;
-        clicked => {
-            if RecordingsPage.wave-state == 2 {
-                RecordingsPage.seek(self.mouse-x / self.width);
-            }
-        }
-    }
-}
-
-component Choice inherits Rectangle {
-    in property <string> title;
-    in property <bool> selected;
-    callback clicked();
-    height: 38px;
-    accessible-role: list-item;
-    accessible-item-selected: root.selected;
-    accessible-label: root.title;
-    accessible-action-default => {
-        root.clicked();
-    }
-    background: root.selected ? Theme.key : touch.has-hover ? Theme.key.with-alpha(0.4) : transparent;
-    touch := TouchArea {
-        clicked => {
-            root.clicked();
-        }
-    }
-
-    @children
-}
-
-component ComputerRecorder inherits Section {
-    title: @tr("Record on this computer");
-    ruled: false;
-    Field {
-        label: @tr("Record");
-        Segmented {
-            label: @tr("What to record");
-            options: [@tr("Main mix"), @tr("Every channel")];
-            item-labels: [@tr("Record the main mix"), @tr("Record the main mix and every channel, each in its own file")];
-            current: RecordingsPage.every-channel ? 1 : 0;
-            enabled: !RecordingsPage.computer-recording;
-            selected(i) => {
-                if i == 1 && !RecordingsPage.every-channel-available {
-                    return;
-                }
-                RecordingsPage.set-every-channel(i == 1);
-            }
-        }
-
-        Rectangle { }
-    }
-
-    if !RecordingsPage.every-channel-available: Legend {
-        text: @tr("Every channel needs the multitrack output of the console, set in the mixes page.");
-    }
-    HorizontalLayout {
-        spacing: Theme.s6;
-        alignment: start;
-        padding-top: Theme.s2;
-        VerticalLayout {
-            alignment: center;
-            min-width: 190px;
-            Text {
-                text: RecordingsPage.computer-elapsed;
-                color: RecordingsPage.computer-recording ? Theme.legend : Theme.legend-faint;
-                font-size: Theme.text-readout;
-                font-weight: Theme.bold;
-                accessible-role: text;
-                accessible-label: @tr("Time recorded on this computer");
-                accessible-value: self.text;
-            }
-
-            Lamp {
-                lit: RecordingsPage.computer-recording;
-                lamp: Theme.red;
-                text: RecordingsPage.computer-recording ? @tr("Recording on this computer") : @tr("Ready");
-            }
-        }
-
-        VerticalLayout {
-            alignment: center;
-            Button {
-                text: RecordingsPage.computer-recording ? @tr("Stop") : @tr("Record");
-                label: RecordingsPage.computer-recording ? @tr("Stop recording on this computer") : @tr("Start recording on this computer");
-                icon: RecordingsPage.computer-recording ? Icons.stop : Icons.record;
-                kind: RecordingsPage.computer-recording ? ButtonKind.normal : ButtonKind.main;
-                enabled: RecordingsPage.computer-available || RecordingsPage.computer-recording;
-                clicked => {
-                    if RecordingsPage.computer-recording {
-                        RecordingsPage.computer-stop();
-                    } else {
-                        RecordingsPage.computer-record();
-                    }
-                }
-            }
-        }
-    }
-
-    if RecordingsPage.computer-blocker != "": Legend {
-        text: RecordingsPage.computer-blocker;
-        wrap: word-wrap;
-    }
-    if RecordingsPage.computer-recording: ProgressBar {
-        value: RecordingsPage.computer-level;
-        tint: Theme.green;
-        label: @tr("Level of the main mix");
-    }
-    if RecordingsPage.computer-recording: Fact {
-        label: @tr("Writing to");
-        label-width: 96px;
-        value: RecordingsPage.computer-target;
-    }
-    if RecordingsPage.computer-recording: Fact {
-        label: @tr("Size");
-        label-width: 96px;
-        value: RecordingsPage.computer-size;
-    }
-    if RecordingsPage.computer-left != "": Fact {
-        label: @tr("Room");
-        label-width: 96px;
-        value: RecordingsPage.computer-left;
-    }
-}
-
-component LocalFiles inherits Section {
-    title: @tr("On this computer");
-    content-spacing: 0px;
-    HorizontalLayout {
-        padding-bottom: Theme.s3;
-        spacing: Theme.s2;
-        Fact {
-            label: @tr("Folder");
-            label-width: 56px;
-            value: RecordingsPage.folder;
-            horizontal-stretch: 1;
-        }
-
-        IconButton {
-            icon: Icons.folder;
-            label: @tr("Open the recordings folder");
-            clicked => {
-                RecordingsPage.open-folder();
-            }
-        }
-
-        IconButton {
-            icon: Icons.refresh;
-            label: @tr("Look for recordings again");
-            clicked => {
-                RecordingsPage.refresh-locals();
-            }
-        }
-    }
-    if RecordingsPage.locals.length == 0: EmptyState {
-        padding-top: Theme.s2;
-        title: @tr("No recording here yet");
-        message: @tr("Copy recordings from the card, or record on this computer above.");
-    }
-    for row[i] in RecordingsPage.locals: Choice {
-        selected: i == RecordingsPage.local-selected;
-        title: row.name;
-        clicked => {
-            RecordingsPage.select-local(i);
-        }
-        Rule {
-            y: 0px;
-        }
-
-        HorizontalLayout {
-            spacing: Theme.s3;
-            padding-left: Theme.s2;
-            padding-right: Theme.s3;
-            Cell {
-                text: row.name;
-                font-weight: i == RecordingsPage.local-selected ? Theme.bold : Theme.regular;
-                horizontal-stretch: 4;
-            }
-
-            Cell {
-                text: row.date;
-                color: Theme.legend-soft;
-                horizontal-stretch: 3;
-            }
-
-            HorizontalLayout {
-                horizontal-stretch: 2;
-                VerticalLayout {
-                    alignment: center;
-                    Tag {
-                        text: row.recovered ? @tr("Recovered") : row.origin;
-                        fill: row.recovered ? Theme.orange-off : Theme.key;
-                    }
-                }
-            }
-
-            if Ui.advanced: Cell {
-                text: row.tracks;
-                color: Theme.legend-soft;
-                horizontal-stretch: 2;
-            }
-            Cell {
-                text: row.size;
-                color: Theme.legend-soft;
-                horizontal-stretch: 2;
-                horizontal-alignment: right;
-            }
-
-            Cell {
-                text: row.duration;
-                horizontal-stretch: 2;
-                horizontal-alignment: right;
-            }
-        }
-    }
-    if RecordingsPage.locals.length > 0: Rule { }
-}
-
-component Listen inherits Section {
-    title: @tr("Listen");
-    VerticalLayout {
-        spacing: Theme.s3;
-        Label {
-            text: RecordingsPage.wave-title;
-            font-weight: Theme.bold;
-            overflow: elide;
-        }
-
-        WaveView { }
-
-        HorizontalLayout {
-            spacing: Theme.s3;
-            IconButton {
-                icon: RecordingsPage.play-active ? Icons.stop : Icons.play;
-                kind: ButtonKind.normal;
-                label: RecordingsPage.play-active ? @tr("Stop playback") : @tr("Play");
-                enabled: RecordingsPage.wave-state == 2 && RecordingsPage.player-missing == "";
-                clicked => {
-                    if RecordingsPage.play-active {
-                        RecordingsPage.stop-playback();
-                    } else {
-                        RecordingsPage.seek(RecordingsPage.play-fraction);
-                    }
-                }
-            }
-
-            Label {
-                text: RecordingsPage.play-text;
-                horizontal-stretch: 1;
-            }
-        }
-
-        if RecordingsPage.player-missing != "": Legend {
-            text: RecordingsPage.player-missing;
-            wrap: word-wrap;
-        }
-    }
-}
-
-component TracksSection inherits Section {
-    title: @tr("Tracks");
-    content-spacing: 0px;
-    for track[i] in RecordingsPage.tracks: Rectangle {
-        height: 38px;
-        accessible-role: list-item;
-        accessible-label: track.title;
-        accessible-description: track.detail;
-        Rule {
-            y: 0px;
-        }
-
-        HorizontalLayout {
-            spacing: Theme.s3;
-            padding-left: Theme.s2;
-            padding-right: Theme.s3;
-            VerticalLayout {
-                width: 28px;
-                alignment: center;
-                Checkbox {
-                    text: "";
-                    label: @tr("Export {}", track.title);
-                    checked: track.selected;
-                    toggled(on) => {
-                        RecordingsPage.toggle-track(i);
-                    }
-                }
-            }
-
-            VerticalLayout {
-                width: 32px;
-                alignment: center;
-                IconButton {
-                    small: true;
-                    icon: track.playing ? Icons.stop : Icons.play;
-                    label: track.playing ? @tr("Stop {}", track.title) : @tr("Play {}", track.title);
-                    enabled: track.playable && RecordingsPage.player-missing == "";
-                    tip: track.playable ? (track.playing ? @tr("Stop") : @tr("Listen to this track")) : track.why;
-                    clicked => {
-                        RecordingsPage.play-track(i);
-                    }
-                }
-            }
-
-            Cell {
-                text: track.title;
-                font-weight: track.playing ? Theme.bold : Theme.regular;
-                horizontal-stretch: 4;
-            }
-
-            Cell {
-                text: track.detail;
-                color: Theme.legend-soft;
-                horizontal-stretch: 4;
-            }
-
-            Cell {
-                text: track.duration;
-                horizontal-stretch: 2;
-                horizontal-alignment: right;
-            }
-        }
-    }
-    Rule { }
-}
-
-component ExportSection inherits Section {
-    title: @tr("Export");
-    Field {
-        label: @tr("Format");
-        Segmented {
-            label: @tr("Export format");
-            options: RecordingsPage.formats;
-            current: RecordingsPage.format;
-            small: true;
-            selected(i) => {
-                RecordingsPage.set-format(i);
-            }
-        }
-
-        Rectangle { }
-    }
-
-    if RecordingsPage.can-mix: Checkbox {
-        text: @tr("Mix the selected tracks into one file");
-        checked: RecordingsPage.mix;
-        enabled: RecordingsPage.export-count > 1;
-        toggled(on) => {
-            RecordingsPage.set-mix(on);
-        }
-    }
-    HorizontalLayout {
-        spacing: Theme.s2;
-        alignment: start;
-        Button {
-            text: RecordingsPage.export-count == 0 ? @tr("Export") : RecordingsPage.export-count == 1 ? @tr("Export 1 track") : @tr("Export {} tracks", RecordingsPage.export-count);
-            icon: Icons.upload;
-            kind: ButtonKind.main;
-            enabled: RecordingsPage.export-count > 0 && RecordingsPage.export-blocker == "" && !RecordingsPage.export-busy;
-            clicked => {
-                RecordingsPage.export-tracks();
-            }
-        }
-
-        Button {
-            text: @tr("Open exports");
-            icon: Icons.folder;
-            clicked => {
-                RecordingsPage.open-exports();
-            }
-        }
-    }
-
-    if RecordingsPage.export-blocker != "": Legend {
-        text: RecordingsPage.export-blocker;
-        wrap: word-wrap;
-    }
-    if RecordingsPage.export-summary != "": Legend {
-        text: RecordingsPage.export-summary;
-        color: Theme.legend;
-        wrap: word-wrap;
-    }
-}
+import { Theme, Ui, Icon, Icons, Touchable, ScrollArea, EmptyState, Tabs, Dialog, TextField } from "../components.slint";
+import { RecordingsPage, RecordingVolume, RecordingRow, RecWarning, RecKey, CopyRow, LocalRow, TrackRow } from "recordings/state.slint";
+import { ConsoleSide } from "recordings/console.slint";
+import { CopySide } from "recordings/copy.slint";
+import { LocalSide } from "recordings/local.slint";
+import { Advanced } from "recordings/advanced.slint";
+import { Notice } from "recordings/parts.slint";
+
+export { RecordingsPage, RecordingVolume, RecordingRow, RecWarning, RecKey, CopyRow, LocalRow, TrackRow }
 
 export component RecordingsView inherits Rectangle {
-    Page {
-        PageHeader {
-            title: @tr("Recordings");
-        }
-
+    property <bool> copying: RecordingsPage.copy-busy || RecordingsPage.copy-finished;
+    property <bool> shelf-open;
+    property <bool> asking-folder;
+    property <length> margin: Ui.compact ? 20px : 28px;
+    property <length> title-size: Ui.compact ? Theme.text-title-compact : Theme.text-title;
+    property <string> title: root.copying
+        ? (RecordingsPage.copy-busy ? @tr("Copying {n} recording" | "Copying {n} recordings" % RecordingsPage.copy-rows.length)
+            : RecordingsPage.copy-outcome == 1 ? @tr("Copied {n} recording" | "Copied {n} recordings" % RecordingsPage.copy-rows.length)
+            : RecordingsPage.copy-outcome == 2 ? @tr("Copy stopped")
+            : @tr("Copy failed"))
+        : RecordingsPage.tab == 0 ? RecordingsPage.state-text
+        : RecordingsPage.local-selected >= 0 && RecordingsPage.local-selected < RecordingsPage.locals.length ? RecordingsPage.locals[RecordingsPage.local-selected].name
+        : @tr("On this computer");
+    VerticalLayout {
+        padding-left: root.margin;
+        padding-right: Ui.compact ? 20px : 32px;
+        padding-top: root.margin;
+        padding-bottom: Ui.compact ? 16px : 20px;
+        spacing: Ui.compact ? Theme.s4 : Theme.s6;
         if !RecordingsPage.has-data: EmptyState {
             title: @tr("Waiting for the console");
             message: @tr("Its recordings appear here once it is connected.");
         }
-        if RecordingsPage.has-data: VerticalLayout {
-            spacing: Theme.s4;
+        if RecordingsPage.has-data: HorizontalLayout {
+            height: Ui.compact ? 40px : 44px;
+            vertical-stretch: 0;
+            spacing: Theme.s6;
+            if RecordingsPage.tab == 1 && Ui.compact && !root.copying: Touchable {
+                label: root.title;
+                tip: @tr("Choose another recording");
+                accessible-expandable: true;
+                accessible-expanded: root.shelf-open;
+                horizontal-stretch: 1;
+                clicked => {
+                    root.shelf-open = !root.shelf-open;
+                }
+                HorizontalLayout {
+                    spacing: Theme.s3;
+                    alignment: start;
+                    Text {
+                        text: root.title;
+                        color: Theme.legend;
+                        font-size: root.title-size;
+                        font-weight: Theme.heavy;
+                        letter-spacing: Theme.tracking-title * root.title-size;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        Icon {
+                            glyph: root.shelf-open ? Icons.up : Icons.down;
+                            size: 22px;
+                            weight: 2.4;
+                            tint: Theme.legend-soft;
+                        }
+                    }
+                }
+            }
+            if !(RecordingsPage.tab == 1 && Ui.compact && !root.copying): Text {
+                text: root.title;
+                color: Theme.legend;
+                font-size: root.title-size;
+                font-weight: Theme.heavy;
+                letter-spacing: Theme.tracking-title * root.title-size;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 0;
+                Tabs {
+                    options: [@tr("On the console"), @tr("On this computer")];
+                    current: RecordingsPage.tab;
+                    selected(i) => {
+                        RecordingsPage.tab = i;
+                        RecordingsPage.tab-changed(i);
+                    }
+                }
+            }
+        }
+        if RecordingsPage.has-data && RecordingsPage.tab == 0 && !root.copying: VerticalLayout {
+            spacing: Theme.s2;
+            vertical-stretch: 0;
+            for warning in RecordingsPage.warnings: Notice {
+                kind: warning.kind;
+                text: warning.text;
+            }
+        }
+        if RecordingsPage.has-data && RecordingsPage.tab == 0 && !root.copying: scroller := ScrollArea {
+            preferred-height: 0px;
+            space-right: 0px;
+            space-below: 0px;
+            spacing: Theme.s6;
+            ConsoleSide {
+                height: max(Ui.compact ? 360px : 420px, scroller.height);
+                folder-chosen => {
+                    if RecordingsPage.can-browse {
+                        RecordingsPage.browse-folder();
+                    } else {
+                        root.asking-folder = true;
+                    }
+                }
+            }
+
+            if Ui.advanced: Advanced { }
+        }
+        if RecordingsPage.has-data && RecordingsPage.tab == 0 && root.copying: CopySide {
             vertical-stretch: 1;
-            Tabs {
-                options: [@tr("On the console"), @tr("On this computer")];
-                current: RecordingsPage.tab;
-                selected(i) => {
-                    RecordingsPage.tab = i;
-                    RecordingsPage.tab-changed(i);
-                }
-            }
-
-            ScrollArea {
-                spacing: Theme.s6;
-                limit: Theme.content-width;
-                Warnings { }
-
-                if RecordingsPage.tab == 0: RecorderSection { }
-                if RecordingsPage.tab == 0: Section {
-                    title: @tr("Storage");
-                    if RecordingsPage.volumes.length == 0: Legend {
-                        text: @tr("The console reports no storage.");
-                    }
-                    for volume in RecordingsPage.volumes: VolumeRow {
-                        volume: volume;
-                    }
-                    if RecordingsPage.volumes.length > 0: Legend {
-                        text: @tr("Formatting a card is done on the console, where it cannot be started by mistake.");
-                    }
-                }
-
-                if RecordingsPage.tab == 0 && Ui.advanced: OptionsSection { }
-                if RecordingsPage.tab == 0: ConsoleFiles { }
-                if RecordingsPage.tab == 1: ComputerRecorder { }
-                if RecordingsPage.tab == 1: LocalFiles { }
-                if RecordingsPage.tab == 1 && RecordingsPage.local-selected >= 0: Listen { }
-                if RecordingsPage.tab == 1 && RecordingsPage.local-selected >= 0: TracksSection { }
-                if RecordingsPage.tab == 1 && RecordingsPage.local-selected >= 0: ExportSection { }
-            }
+        }
+        if RecordingsPage.has-data && RecordingsPage.tab == 1: LocalSide {
+            vertical-stretch: 1;
+            shelf-open <=> root.shelf-open;
         }
     }
 
-    CopySheet {
+    if root.asking-folder: Dialog {
         width: 100%;
         height: 100%;
+        title: @tr("Folder for the copies");
+        message: @tr("Path of the folder. Install zenity or kdialog to choose it in a window.");
+        confirm-text: @tr("Use this folder");
+        accepted => {
+            RecordingsPage.set-folder(path.text);
+            root.asking-folder = false;
+        }
+        cancelled => {
+            root.asking-folder = false;
+        }
+        path := TextField {
+            label: @tr("Folder for the copies");
+            text: RecordingsPage.folder;
+        }
     }
 }

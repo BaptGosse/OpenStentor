@@ -1,5 +1,5 @@
 [package]
-name = "opencaster-computer"
+name = "openstentor-computer"
 description = "Computer audio integration for RØDECaster Pro II consoles: PipeWire graph, routing and combined sources"
 version.workspace = true
 edition.workspace = true

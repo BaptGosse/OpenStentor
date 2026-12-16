@@ -5,9 +5,10 @@
 //! and never written, so a property added by a newer firmware cannot be written by accident.
 //! [`risks`] names the dangers of a change, judged on the values at the moment it is sent.
 
-use opencaster_protocol::{Node, Value};
+use openstentor_protocol::{Node, Value};
 
 use super::{Category, Stage, ranges};
+use crate::guard;
 use crate::snapshot::is_sensitive;
 
 /// Gain increase, in dB, above which a restore asks for confirmation.
@@ -71,7 +72,8 @@ pub enum Danger {
     MonitorLevel,
     /// The monitor output unmuted, set to a fixed level or no longer muted by live microphones.
     Speakers,
-    /// A channel or a source unmuted, or a virtual fader raised.
+    /// A channel or a source unmuted, a virtual fader raised, or another source put on a channel that
+    /// is not muted.
     Louder,
     /// Levels of custom mixes, written with a sequence that was not tried on a real console.
     CustomLevels,
@@ -180,6 +182,10 @@ pub fn risks(tree: &Node, node: &Node, property: &str, before: &Value, after: &V
         ("CHANNEL", "channelOutputMute") | ("MIX" | "RCSYNCMIX", "mixMute" | "mixDisabled") => {
             when(released, Danger::Louder)
         }
+        ("CHANNEL", "channelInputSource") => {
+            let muted = node.prop("channelOutputMute").and_then(Value::as_bool) == Some(true);
+            when(a != b && a >= 0.0 && !muted, Danger::Louder)
+        }
         ("FADER", "faderLevel") | ("STREAMERXSTREAMMIX", "streammixmixLevel") => when(a > b, Danger::Louder),
         _ => Vec::new(),
     }
@@ -283,6 +289,12 @@ const FORBIDDEN: &[&str] = &[
     "transferModeType",
     "remountPadStorage",
 ];
+
+/// The consent the guard of the session wants for a property a restore may write, with the danger
+/// the user has to agree to for it. `None` for a property the guard lets through.
+pub fn guarded(property: &str) -> Option<(Danger, guard::Danger)> {
+    (property == "outputMonFixed").then_some((Danger::Speakers, guard::Danger::LoudOutput))
+}
 
 /// True for a property that must never be written by a restore.
 pub fn is_forbidden(property: &str) -> bool {
@@ -425,6 +437,14 @@ mod tests {
             assert_eq!(of(node, property, on.clone(), off.clone()), vec![danger], "{node}.{property}");
             assert!(of(node, property, off.clone(), on.clone()).is_empty(), "{node}.{property}");
         }
+        let mut channel = Node::new("CHANNEL");
+        let source = |channel: &Node, b: i32, a: i32| {
+            risks(&tree, channel, "channelInputSource", &Value::Int(b), &Value::Int(a))
+        };
+        assert_eq!(source(&channel, -1, 0), vec![Danger::Louder], "a microphone goes live");
+        assert!(source(&channel, 0, -1).is_empty() && source(&channel, 2, 2).is_empty());
+        channel.set("channelOutputMute", Value::Bool(true));
+        assert!(source(&channel, 3, 0).is_empty(), "nobody hears it");
         assert_eq!(of("FADER", "faderLevel", Value::Int(10), Value::Int(90)), vec![Danger::Louder]);
         assert!(of("FADER", "faderLevel", Value::Int(90), Value::Int(10)).is_empty());
         let level = |b: f64, a: f64| of("OUTPUT", "outputBTLevel", Value::Double(b), Value::Double(a));

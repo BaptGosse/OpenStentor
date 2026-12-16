@@ -1,6 +1,6 @@
 //! Remembered routing: which console channel each application goes to.
 //!
-//! Rules are our own JSON file and are applied by OpenCaster when a stream appears. An
+//! Rules are our own JSON file and are applied by OpenStentor when a stream appears. An
 //! application is recognised by several traits so that a renamed or replaced binary
 //! (`chrome (deleted)` after an update) still matches. A rule is applied once per stream: if the
 //! user moves the stream afterwards, or the application keeps its own device, we leave it alone
@@ -66,6 +66,11 @@ pub fn match_score(rule: &AppIdentity, app: &AppIdentity) -> u32 {
     score
 }
 
+/// Whether what is remembered for one of them applies to the other.
+pub fn same_application(rule: &AppIdentity, app: &AppIdentity) -> bool {
+    match_score(rule, app) > 0
+}
+
 /// Where a rule sends an application.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
@@ -110,13 +115,13 @@ pub struct RuleStore {
     rules: Vec<RouteRule>,
 }
 
-/// `$XDG_CONFIG_HOME/opencaster/computer-audio.json`, or under `~/.config`.
+/// `$XDG_CONFIG_HOME/openstentor/computer-audio.json`, or under `~/.config`.
 pub fn default_rules_path() -> Option<PathBuf> {
     let base = std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
-    Some(base.join("opencaster").join("computer-audio.json"))
+    Some(base.join("openstentor").join("computer-audio.json"))
 }
 
 impl RuleStore {
@@ -263,7 +268,7 @@ impl Conflict {
                 self.app, self.wanted
             ),
             ConflictReason::Pinned(PinReason::ClientTarget(device)) => format!(
-                "{} keeps choosing its own device ({device}) and overrides OpenCaster. Pick {} in the application's audio settings.",
+                "{} keeps choosing its own device ({device}) and overrides OpenStentor. Pick {} in the application's audio settings.",
                 self.app, self.wanted
             ),
             ConflictReason::Ignored => format!(

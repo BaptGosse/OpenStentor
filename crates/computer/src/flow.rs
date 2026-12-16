@@ -262,7 +262,7 @@ pub struct ExistingSource {
     pub filtered: BTreeSet<CaptureChannel>,
     /// Channels that reach it directly.
     pub unfiltered: BTreeSet<CaptureChannel>,
-    /// Created by OpenCaster (its name starts with `opencaster_`).
+    /// Created by OpenStentor (its name starts with `openstentor_`).
     pub ours: bool,
 }
 
@@ -320,7 +320,7 @@ pub fn find_existing_sources(graph: &Graph) -> Vec<ExistingSource> {
                 description: node.label().to_owned(),
                 filtered,
                 unfiltered,
-                ours: node.name.starts_with("opencaster_"),
+                ours: node.name.starts_with("openstentor_"),
             });
         }
     }

@@ -1,0 +1,38 @@
+import { Theme, Ui, Legend, Note } from "../../components.slint";
+import { ChannelsPage } from "state.slint";
+import { SourceSelect, MicrophoneRow, PhantomKey, PhaseKey, PhantomAdvice, NoSourceNote, InputFacts } from "input.slint";
+import { GainSentenceStacked, LevelBlock } from "gain.slint";
+
+/// Advanced mode: everything about the input, in a narrow column under the knob.
+export component InputColumn inherits VerticalLayout {
+    in property <color> tint;
+    in property <bool> level-block: true;
+    spacing: Theme.s3;
+    if root.level-block && ChannelsPage.has-input && !ChannelsPage.gain-known: LevelBlock {
+        tint: root.tint;
+        small: true;
+    }
+    if ChannelsPage.has-input && ChannelsPage.gain-known: GainSentenceStacked { }
+    SourceSelect { }
+    if ChannelsPage.has-input && (ChannelsPage.model-known || ChannelsPage.phantom-available): MicrophoneRow {
+        with-phantom: false;
+    }
+    if ChannelsPage.has-input && (ChannelsPage.phantom-available || ChannelsPage.phase-known): HorizontalLayout {
+        spacing: Theme.s4;
+        if ChannelsPage.phantom-available: PhantomKey { }
+        if ChannelsPage.phase-known: PhaseKey {
+            width: 112px;
+            height: 42px;
+        }
+    }
+    if ChannelsPage.has-input && ChannelsPage.phantom-available && ChannelsPage.phantom-caution: PhantomAdvice { }
+    if ChannelsPage.has-input && ChannelsPage.gain-stage != "": Legend {
+        text: ChannelsPage.gain-stage;
+        wrap: word-wrap;
+    }
+    if ChannelsPage.has-input: InputFacts { }
+    if !ChannelsPage.has-input: NoSourceNote { }
+    if ChannelsPage.has-input && !ChannelsPage.has-processing: Note {
+        text: @tr("This source has no voice processing.");
+    }
+}

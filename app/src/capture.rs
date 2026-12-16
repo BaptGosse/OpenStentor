@@ -2,7 +2,7 @@
 //!
 //! The audio comes from `pw-record` on the capture node that the level meters already describe
 //! ([`crate::meters::Capture`]), as raw 32-bit float samples. Each track is written as a 24-bit
-//! WAV file that is valid at every moment (see [`opencaster_device::wavwriter`]), the disk is
+//! WAV file that is valid at every moment (see [`openstentor_device::wavwriter`]), the disk is
 //! watched so that a recording ends cleanly before the space runs out, and a folder left behind by
 //! a crash is put back in order the next time the list is read.
 
@@ -17,9 +17,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use opencaster_device::recfiles::{free_name, safe_name};
-use opencaster_device::transfer::free_space;
-use opencaster_device::wavwriter::{WavWriter, push_pcm24};
+use openstentor_device::recfiles::{free_name, safe_name};
+use openstentor_device::transfer::free_space;
+use openstentor_device::wavwriter::{WavWriter, push_pcm24};
 
 use crate::copies::{Note, NoteFile, OPEN_FILE, Origin, write_note};
 use crate::local::now_ms;
@@ -129,7 +129,7 @@ pub fn record_command(capture: &Capture) -> Command {
     }
     command.args([
         "-P",
-        "{ application.name = \"OpenCaster\" node.name = \"opencaster-recorder\" \
+        "{ application.name = \"OpenStentor\" node.name = \"openstentor-recorder\" \
          media.name = \"Recording on this computer\" node.dont-fallback = true node.dont-move = true \
          node.dont-reconnect = true stream.dont-remix = true }",
         "-",
@@ -509,10 +509,11 @@ fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use opencaster_device::audio;
+    use openstentor_device::audio;
 
     fn capture(channels: usize, kind: CaptureKind) -> Capture {
         Capture {
+            sysfs: None,
             node_name: "alsa_input.usb-RODE".into(),
             description: "RØDECaster".into(),
             kind,
@@ -559,7 +560,7 @@ mod tests {
         assert!(args.windows(2).any(|w| w == ["--target", "alsa_input.usb-RODE"]));
         assert!(args.windows(2).any(|w| w == ["--channels", "20"]));
         assert!(
-            args.iter().any(|a| a.contains("node.dont-move = true") && a.contains("opencaster-recorder"))
+            args.iter().any(|a| a.contains("node.dont-move = true") && a.contains("openstentor-recorder"))
         );
         assert_eq!(args.last(), Some(&"-"));
         assert_eq!(choose(&[capture(2, CaptureKind::Chat), c.clone()]).map(|c| c.channels), Some(20));

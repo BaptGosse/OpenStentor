@@ -1,6 +1,6 @@
 # Meaning of the console values
 
-What each value of the console's property tree means: codes, ranges, units, curves and defaults. The facts OpenCaster
+What each value of the console's property tree means: codes, ranges, units, curves and defaults. The facts OpenStentor
 needs to talk to the console, gathered for interoperability.
 
 ## How to read the tables

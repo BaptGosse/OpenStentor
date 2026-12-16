@@ -16,16 +16,18 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use opencaster_protocol::usb::{self, REPORT_SIZE};
-use opencaster_protocol::{Change, Node, Value};
+use openstentor_protocol::usb::{self, REPORT_SIZE};
+use openstentor_protocol::{Change, Node, Value};
 
 use super::classify;
 use super::target::{Blocked, Target, Write, is_linked, key_of, place};
 use super::{
     FaderMove, ItemRef, NotRestorable, Options, Plan, References, Selection, Stage, Step, plan_from,
 };
+use crate::guard::{Permit, Refusal};
 use crate::pads::{self, NewPad, PadType};
 use crate::reconnect::Reason;
+use crate::recordings;
 use crate::session::{Event, Session, SessionError};
 use crate::snapshot::{ExportOptions, Show};
 use crate::transport::{Transport, is_disconnect};
@@ -199,6 +201,8 @@ pub enum Interruption {
     JournalFailed(String),
     /// A planned write is on no list. It was not sent.
     Forbidden(String),
+    /// The guard of the session did not let a write through. It was not sent.
+    Guarded(Refusal),
 }
 
 impl Interruption {
@@ -245,6 +249,11 @@ impl fmt::Display for Interruption {
             Interruption::Forbidden(what) => {
                 write!(f, "The restore stopped before writing {what}, which must never be written.")
             }
+            Interruption::Guarded(refusal) => write!(
+                f,
+                "The restore stopped before a setting it may not write without your consent: {refusal}. \
+                 What was already sent stays on the console."
+            ),
         }
     }
 }
@@ -345,13 +354,12 @@ pub fn resync<T: Transport>(session: &mut Session<T>, timeout: Duration) -> Resu
     Err(SessionError::Timeout)
 }
 
-/// Why the console must be left alone now. A console without storage reports `recordState` 3,
-/// which is not a recording.
+/// Why the console must be left alone now.
 fn busy_reason(tree: &Node) -> Option<&'static str> {
     let value = |node: &str, key: &str| {
         tree.find(node).and_then(|(_, n)| n.prop(key)).and_then(Value::as_i64).unwrap_or(0)
     };
-    if matches!(value("RECORDER", "recordState"), 1 | 2) {
+    if recordings::is_recording(tree) {
         return Some("a recording is in progress; stop it first");
     }
     if super::console::read(tree).and_then(|s| s.control).is_some_and(|c| c.is_busy()) {
@@ -361,6 +369,14 @@ fn busy_reason(tree: &Node) -> Option<&'static str> {
         return Some("the console is in transfer mode; leave it first");
     }
     None
+}
+
+/// Why the restore stops after `e`.
+fn stopped(e: SessionError) -> Interruption {
+    match e {
+        SessionError::Refused(refusal) => Interruption::Guarded(refusal),
+        other => lost(&other),
+    }
 }
 
 fn lost(e: &SessionError) -> Interruption {
@@ -581,8 +597,11 @@ impl<T: Transport> Run<'_, T> {
         let Some(tree) = self.session.tree() else { return Ok(()) };
         for change in self.host.urgent(tree) {
             if matches!(change, Change::PropertyChanged { .. }) {
-                self.session.send_change(change).map_err(|e| lost(&e))?;
-                self.fresh = false;
+                match self.session.send_change(change) {
+                    Ok(()) => self.fresh = false,
+                    Err(SessionError::Refused(_)) => {}
+                    Err(e) => return Err(lost(&e)),
+                }
             }
         }
         Ok(())
@@ -776,9 +795,17 @@ impl<T: Transport> Run<'_, T> {
         changes.into_iter().try_for_each(|c| self.send(c))
     }
 
+    /// The permit for a write the guard holds back, when the user agreed to what it can do.
+    fn permit(&self, change: &Change) -> Option<Permit> {
+        let Change::PropertyChanged { name, .. } = change else { return None };
+        let (danger, guarded) = classify::guarded(name)?;
+        self.request.options.allows(danger).then(|| Permit::grant(guarded))
+    }
+
     fn send(&mut self, change: Change) -> Result<(), Interruption> {
+        let _permit = self.permit(&change);
+        self.session.send_change(change).map_err(stopped)?;
         self.fresh = false;
-        self.session.send_change(change).map_err(|e| lost(&e))?;
         self.last_write = Some(Instant::now());
         self.report.written += 1;
         let done = self.report.written;
@@ -853,5 +880,19 @@ impl<T: Transport> Run<'_, T> {
         self.report.touched = std::mem::take(&mut self.touched).into_iter().collect();
         self.report.verified = self.report.is_complete();
         self.report
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bl2_a_refusal_by_the_guard_is_not_a_lost_connection() {
+        let refusal = Refusal::UnknownEffect { property: "x".into() };
+        let why = stopped(SessionError::Refused(refusal.clone()));
+        assert_eq!(why, Interruption::Guarded(refusal));
+        assert!(!why.is_loss() && why.to_string().contains("x is unknown"), "{why}");
+        assert!(stopped(SessionError::Io(std::io::Error::other("gone"))).is_loss());
     }
 }

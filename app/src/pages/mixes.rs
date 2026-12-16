@@ -1,23 +1,24 @@
-use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
-use opencaster_device::codes::{Certainty, Coded};
-use opencaster_device::guard::{Danger, Plan};
-use opencaster_device::inputs::{self, NO_SOURCE};
-use opencaster_device::layout::Layout;
-use opencaster_device::level;
-use opencaster_device::mixes::{
+use openstentor_device::codes::{Certainty, Coded};
+use openstentor_device::guard::{Danger, Plan};
+use openstentor_device::inputs::{self, NO_SOURCE};
+use openstentor_device::layout::Layout;
+use openstentor_device::level;
+use openstentor_device::mixes::{
     self, CellState, HeadphoneType, MixEdit, MultitrackMode, OutputKind, OutputMemo, OutputMode,
     OutputSwitch, RecordingMultitrack,
 };
-use opencaster_device::pads;
-use opencaster_device::processing;
-use opencaster_device::signal::{self, Cause, Fix, Reading};
-use opencaster_protocol::{Change, Node};
+use openstentor_device::pads;
+use openstentor_device::processing;
+use openstentor_device::signal::{self, Cause, Fix, Reading};
+use openstentor_protocol::{Change, Node};
 use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
+use crate::pages::mixes_strips;
 use crate::pages::{GuardedEditFn, GuardedEditor};
+use crate::window::{At, WeakWindow};
 use crate::{
     AppWindow, MixCellView, MixCheck, MixCursor, MixHeadphone, MixHearer, MixInfoRow, MixOutput,
     MixOutputColumn, MixPreset, MixSourceItem, MixSourceRow, MixStrip, MixesPage, ToastKind, Ui,
@@ -30,7 +31,23 @@ const TAB_CHECK: i32 = 2;
 #[derive(Clone, Debug, PartialEq)]
 struct UndoEntry {
     label: String,
+    /// The outputs before the edit.
     memos: Vec<OutputMemo>,
+    /// The outputs as the edit left them. The step is only taken back while they are still so.
+    left: Vec<OutputMemo>,
+}
+
+impl UndoEntry {
+    /// `outputs` before and after `changes` are carried out on `tree`.
+    fn of(label: String, tree: &Node, outputs: &[usize], changes: &[Change]) -> UndoEntry {
+        let after = mixes::carried_out(tree, changes);
+        let memos = |t: &Node| outputs.iter().filter_map(|o| mixes::output_memo(t, *o)).collect();
+        UndoEntry { label, memos: memos(tree), left: memos(&after) }
+    }
+
+    fn still_there(&self, tree: &Node) -> bool {
+        self.left.iter().all(|memo| memo.holds(tree))
+    }
 }
 
 type Undo = Arc<Mutex<Vec<UndoEntry>>>;
@@ -48,10 +65,6 @@ struct State {
     check_sources: Vec<i64>,
     check_outputs: Vec<usize>,
     column_outputs: Vec<usize>,
-}
-
-thread_local! {
-    static STATE: RefCell<State> = RefCell::new(State::default());
 }
 
 fn color(argb: u32) -> Color {
@@ -283,7 +296,7 @@ fn push_rows(g: &MixesPage<'_>, rows: Vec<RowData>) {
 }
 
 fn render(ui: &AppWindow) {
-    let Some(tree) = STATE.with(|s| s.borrow().tree.clone()) else { return };
+    let Some(tree) = tree_now(ui) else { return };
     let tree: &Node = &tree;
     let g = ui.global::<MixesPage>();
     let sel = Selection::read(&g);
@@ -294,6 +307,8 @@ fn render(ui: &AppWindow) {
     let m = mixes::read(tree);
     let outputs = mixes::available_outputs(&layout);
     g.set_has_matrix(!outputs.is_empty());
+    g.set_headphone_outputs(outputs.iter().filter(|o| o.index < 4).count() as i32);
+    g.set_caller_outputs(outputs.iter().filter(|o| (10..13).contains(&o.index)).count() as i32);
     g.set_has_emergency_mute(m.emergency_mute.is_some());
     g.set_emergency_mute(m.emergency_mute == Some(true));
 
@@ -374,6 +389,7 @@ fn render(ui: &AppWindow) {
                     on: f.on,
                     level: f.level,
                     level_text: f.level_text.into(),
+                    fader: mixes_strips::fader_position(&reading, *s, o.index, f.level),
                     state: f.state,
                     sub: f.sub.into(),
                 }
@@ -422,7 +438,10 @@ fn render(ui: &AppWindow) {
                     colour: color(headphone_colour(o.index)),
                     heard: f.heard,
                     on: f.on,
+                    level: f.level,
                     level_text: f.level_text.into(),
+                    fader: mixes_strips::fader_position(&reading, s, o.index, f.level),
+                    state: f.state,
                     sub: sub.into(),
                     mode: mode_index(mode),
                 }
@@ -503,15 +522,16 @@ fn render(ui: &AppWindow) {
     push_rows(&g, rows);
     g.set_cursor(cursor_view(&reading, &outputs, &listed, &sel));
 
-    STATE.with(|s| {
-        let mut s = s.borrow_mut();
+    let state = ui.state::<State>();
+    {
+        let mut s = state.borrow_mut();
         s.check_sources = all_sources;
         s.check_outputs = outputs.iter().map(|o| o.index).collect();
         s.column_outputs = outputs.iter().map(|o| o.index).collect();
-    });
+    }
 
     settings(&g, tree, &m, &layout, &outputs);
-    let undo = STATE.with(|s| s.borrow().undo.clone());
+    let undo = state.borrow().undo.clone();
     let label = undo.lock().ok().and_then(|u| u.last().map(|e| e.label.clone()));
     g.set_can_undo(label.is_some());
     g.set_undo_label(label.unwrap_or_default().into());
@@ -754,16 +774,38 @@ fn settings(
 }
 
 pub fn apply(ui: &AppWindow, tree: &Node) {
-    STATE.with(|s| s.borrow_mut().tree = Some(Rc::new(tree.clone())));
+    ui.state::<State>().borrow_mut().tree = Some(Rc::new(tree.clone()));
     render(ui);
 }
 
-fn push_undo(undo: &Undo, label: String, memos: Vec<OutputMemo>) {
+/// Forgets the undo steps and the question about the console that was connected.
+pub fn forget(ui: &AppWindow) {
+    {
+        let state = ui.state::<State>();
+        let mut s = state.borrow_mut();
+        s.tree = None;
+        s.pending = None;
+        if let Ok(mut undo) = s.undo.lock() {
+            undo.clear();
+        }
+    }
+    let page = ui.global::<MixesPage>();
+    page.set_asking(false);
+    page.set_can_undo(false);
+}
+
+/// Adds a step made on `tree`. The steps of one gesture are one entry, as long as nothing else
+/// changed the outputs between them.
+fn push_undo(undo: &Undo, tree: &Node, entry: UndoEntry) {
     if let Ok(mut stack) = undo.lock() {
-        if stack.last().is_some_and(|e| e.label == label) {
+        if let Some(last) = stack.last_mut()
+            && last.label == entry.label
+            && last.still_there(tree)
+        {
+            last.left = entry.left;
             return;
         }
-        stack.push(UndoEntry { label, memos });
+        stack.push(entry);
         if stack.len() > UNDO_DEPTH {
             stack.remove(0);
         }
@@ -771,6 +813,7 @@ fn push_undo(undo: &Undo, label: String, memos: Vec<OutputMemo>) {
 }
 
 struct Ctx {
+    at: WeakWindow,
     edit: GuardedEditor,
     undo: Undo,
 }
@@ -792,8 +835,7 @@ impl Ctx {
         let undo = self.undo.clone();
         self.send(move |tree| {
             let Some(edit) = build(tree).filter(|e| !e.is_empty()) else { return (Vec::new(), Vec::new()) };
-            let memos = outputs.iter().filter_map(|o| mixes::output_memo(tree, *o)).collect();
-            push_undo(&undo, label, memos);
+            push_undo(&undo, tree, UndoEntry::of(label, tree, &outputs, &edit.changes));
             let dangers = edit.dangers();
             (edit.changes, dangers)
         });
@@ -804,12 +846,12 @@ impl Ctx {
     }
 }
 
-fn tree_now() -> Option<Rc<Node>> {
-    STATE.with(|s| s.borrow().tree.clone())
+fn tree_now(at: &impl At) -> Option<Rc<Node>> {
+    at.state::<State>().borrow().tree.clone()
 }
 
 fn ask(ui: &AppWindow, title: String, message: String, confirm: String, danger: bool, pending: Pending) {
-    STATE.with(|s| s.borrow_mut().pending = Some(pending));
+    ui.state::<State>().borrow_mut().pending = Some(pending);
     let g = ui.global::<MixesPage>();
     g.set_ask_title(title.into());
     g.set_ask_message(message.into());
@@ -840,11 +882,10 @@ fn run_fix(ctx: &Ctx, source: i64, output: usize) {
         let sig = signal::check(tree, source, output);
         let Some(fix) = sig.fix else { return (Vec::new(), Vec::new()) };
         let edit = fix.edit(tree, source, output);
-        if matches!(fix, Fix::TurnOn | Fix::RaiseOwnLevel | Fix::HearEverything)
-            && let Some(memo) = mixes::output_memo(tree, output)
-        {
+        if matches!(fix, Fix::TurnOn | Fix::RaiseOwnLevel | Fix::HearEverything) {
             let (src, out) = names(tree, source, output);
-            push_undo(&undo, format!("{}: {src} on {out}", fix.label()), vec![memo]);
+            let label = format!("{}: {src} on {out}", fix.label());
+            push_undo(&undo, tree, UndoEntry::of(label, tree, &[output], &edit.changes));
         }
         let dangers = edit.dangers();
         (edit.changes, dangers)
@@ -853,8 +894,9 @@ fn run_fix(ctx: &Ctx, source: i64, output: usize) {
 
 pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
     let g = ui.global::<MixesPage>();
-    let ctx = Rc::new(Ctx { edit, undo: STATE.with(|s| s.borrow().undo.clone()) });
     let weak = ui.as_weak();
+    let undo = ui.state::<State>().borrow().undo.clone();
+    let ctx = Rc::new(Ctx { at: weak.clone(), edit, undo });
 
     let w = weak.clone();
     g.on_refresh(move || {
@@ -866,10 +908,11 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
     let w = weak.clone();
     g.on_why(move |source, output| {
         let Some(ui) = w.upgrade() else { return };
-        let (sources, outputs) = STATE.with(|s| {
-            let s = s.borrow();
+        let (sources, outputs) = {
+            let state = ui.state::<State>();
+            let s = state.borrow();
             (s.check_sources.clone(), s.check_outputs.clone())
-        });
+        };
         let g = ui.global::<MixesPage>();
         if let Some(i) = sources.iter().position(|s| *s == i64::from(source)) {
             g.set_check_source(i as i32);
@@ -907,7 +950,7 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
     let (w, c) = (weak.clone(), ctx.clone());
     g.on_power(move |source, output, on| {
         let (Ok(output), source) = (usize::try_from(output), i64::from(source)) else { return };
-        let Some(tree) = tree_now() else { return };
+        let Some(tree) = tree_now(&c.at) else { return };
         let (src, out) = names(&tree, source, output);
         let custom = mixes::output_mode(&tree, output) == Some(OutputMode::Custom);
         let acts = mixes::source_power_edit(&tree, source, output, on).is_some();
@@ -932,27 +975,26 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
         if !position.is_finite() || position < 0.0 {
             return;
         }
-        let Some(tree) = tree_now() else { return };
+        let Some(tree) = tree_now(&c.at) else { return };
         let (src, out) = names(&tree, source, output);
-        if mixes::output_mode(&tree, output) != Some(OutputMode::Custom) {
-            if let Some(ui) = w.upgrade() {
-                notify(
-                    &ui,
-                    ToastKind::Info,
-                    format!("Give {out} its own choice of sources to set a level there."),
-                );
+        if mixes::output_mode(&tree, output) != Some(OutputMode::Custom)
+            && let Some(ui) = w.upgrade()
+        {
+            let text = format!("{out} now has its own choice of sources. Undo brings it back.");
+            let ui_state = ui.global::<Ui>();
+            if !(ui_state.get_toast_open() && ui_state.get_toast_text() == text.as_str()) {
+                notify(&ui, ToastKind::Info, text);
             }
-            return;
         }
         c.group(format!("Level of {src} on {out}"), vec![output], move |tree| {
-            mixes::cell_level_edit(tree, source, output, position)
+            mixes_strips::own_level_edit(tree, source, output, position)
         });
     });
 
     let c = ctx.clone();
     g.on_follow(move |source, output| {
         let (Ok(output), source) = (usize::try_from(output), i64::from(source)) else { return };
-        let Some(tree) = tree_now() else { return };
+        let Some(tree) = tree_now(&c.at) else { return };
         let (src, out) = names(&tree, source, output);
         c.group(format!("{src} follows its fader on {out}"), vec![output], move |tree| {
             mixes::cell_follow_edit(tree, source, output)
@@ -962,7 +1004,7 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
     let (w, c) = (weak.clone(), ctx.clone());
     g.on_set_state(move |source, output, state| {
         let (Ok(output), source) = (usize::try_from(output), i64::from(source)) else { return };
-        let Some(tree) = tree_now() else { return };
+        let Some(tree) = tree_now(&c.at) else { return };
         let (src, out) = names(&tree, source, output);
         if mixes::output_mode(&tree, output) != Some(OutputMode::Custom) {
             if let Some(ui) = w.upgrade() {
@@ -997,7 +1039,7 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
 
     let c = ctx.clone();
     g.on_copy_column(move |from, to| {
-        let outputs = STATE.with(|s| s.borrow().column_outputs.clone());
+        let outputs = c.at.state::<State>().borrow().column_outputs.clone();
         let (Some(from), Some(to)) = (
             usize::try_from(from).ok().and_then(|i| outputs.get(i).copied()),
             usize::try_from(to).ok().and_then(|i| outputs.get(i).copied()),
@@ -1014,7 +1056,7 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
 
     let c = ctx.clone();
     g.on_reset_column(move |column| {
-        let outputs = STATE.with(|s| s.borrow().column_outputs.clone());
+        let outputs = c.at.state::<State>().borrow().column_outputs.clone();
         let Some(output) = usize::try_from(column).ok().and_then(|i| outputs.get(i).copied()) else { return };
         let label = format!("Reset {}", OutputKind::from_index(output).plain_name());
         c.group(label, vec![output], move |tree| mixes::reset_output_edit(tree, output));
@@ -1023,8 +1065,19 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
     let (w, c) = (weak.clone(), ctx.clone());
     g.on_undo(move || {
         let entry = c.undo.lock().ok().and_then(|mut u| u.pop());
-        if let Some(entry) = entry {
+        let current = tree_now(&w).is_some_and(|t| entry.as_ref().is_none_or(|e| e.still_there(&t)));
+        if let (Some(ui), Some(entry), false) = (w.upgrade(), &entry, current) {
+            notify(
+                &ui,
+                ToastKind::Warning,
+                format!("Not undone: the mix was changed since. ({})", entry.label),
+            );
+        }
+        if let Some(entry) = entry.filter(|_| current) {
             c.send(move |tree| {
+                if !entry.still_there(tree) {
+                    return (Vec::new(), Vec::new());
+                }
                 let mut edit = MixEdit::default();
                 for memo in &entry.memos {
                     let part = mixes::restore_edit(tree, memo);
@@ -1044,7 +1097,8 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
     g.on_ask_accepted(move || {
         let Some(ui) = w.upgrade() else { return };
         ui.global::<MixesPage>().set_asking(false);
-        if let Some(p) = STATE.with(|s| s.borrow_mut().pending.take()) {
+        let pending = ui.state::<State>().borrow_mut().pending.take();
+        if let Some(p) = pending {
             c.send(move |_| (p.changes, p.dangers));
         }
     });
@@ -1052,7 +1106,7 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
     g.on_ask_cancelled(move || {
         let Some(ui) = w.upgrade() else { return };
         ui.global::<MixesPage>().set_asking(false);
-        STATE.with(|s| s.borrow_mut().pending = None);
+        ui.state::<State>().borrow_mut().pending = None;
     });
 
     let (w, c) = (weak.clone(), ctx.clone());
@@ -1063,7 +1117,7 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
         ) else {
             return;
         };
-        let Some(tree) = tree_now() else { return };
+        let Some(tree) = tree_now(&c.at) else { return };
         let Some(plan) = mixes::headphone_type_plan(&tree, index, kind) else { return };
         if plan.is_safe() {
             c.send(move |_| (plan.changes, Vec::new()));
@@ -1092,7 +1146,7 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
 
     let w = weak.clone();
     g.on_monitor_fixed_clicked(move || {
-        let (Some(ui), Some(tree)) = (w.upgrade(), tree_now()) else { return };
+        let (Some(ui), Some(tree)) = (w.upgrade(), tree_now(&w)) else { return };
         let fixed = mixes::outputs(&tree).monitor.fixed == Some(true);
         let Some(plan) = mixes::monitor_fixed_plan(&tree, !fixed) else { return };
         let message = describe(&plan);
@@ -1139,7 +1193,7 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
     g.on_usb_mode_selected(move |index| {
         let (Some(ui), Some(tree), Some(mode)) = (
             w.upgrade(),
-            tree_now(),
+            tree_now(&w),
             usize::try_from(index).ok().and_then(|i| MultitrackMode::known().get(i).copied()),
         ) else {
             return;

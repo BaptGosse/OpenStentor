@@ -2,15 +2,16 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use i_slint_backend_testing::ElementHandle;
-use opencaster_app::pages::app_settings;
-use opencaster_app::prefs::Preferences;
-use opencaster_app::{AppWindow, PrefsPage, Ui};
+use openstentor_app::pages::app_settings;
+use openstentor_app::prefs::Preferences;
+use openstentor_app::{AppWindow, PrefsPage, Ui, UnderTest};
 use slint::{ComponentHandle, Model};
 
 fn window(path: &std::path::Path) -> (AppWindow, Rc<app_settings::Shared>) {
     i_slint_backend_testing::init_no_event_loop();
     let ui = AppWindow::new().expect("window");
-    let shared = app_settings::wire(&ui, path.to_path_buf(), Rc::new(RefCell::new(None)), Rc::new(|_| {}));
+    let shared = app_settings::open(path.to_path_buf(), Rc::new(RefCell::new(None)));
+    app_settings::wire(&ui, &shared);
     ui.set_page(6);
     (ui, shared)
 }
@@ -30,9 +31,30 @@ fn preferences_are_saved_at_each_change() {
     page.invoke_physical_level_toggled(true);
     page.invoke_language_selected(1);
     let saved = Preferences::load(&path);
+    assert!(!saved.restore && !saved.board_import && !saved.unused_files);
     assert!(!saved.auto_backup && saved.start_hidden && saved.physical_level);
     assert_eq!((saved.backups_kept, saved.language.as_str()), (7, "en"));
     assert!(!page.get_auto_backup() && page.get_physical_level() && page.get_language() == 1);
+    assert!(ui.get_physical_level(), "the faders of the physical channels can be moved at once");
+}
+
+#[test]
+fn what_is_not_proven_on_a_console_is_off_until_it_is_switched_on_one_by_one() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let path = dir.path().join("preferences.json");
+    let (ui, _shared) = window(&path);
+    let test = ui.global::<UnderTest>();
+    let state = || (test.get_restore(), test.get_board_import(), test.get_unused_files());
+    assert_eq!(state(), (false, false, false));
+    test.invoke_restore_toggled(true);
+    assert_eq!(state(), (true, false, false));
+    test.invoke_board_import_toggled(true);
+    test.invoke_unused_files_toggled(true);
+    assert_eq!(state(), (true, true, true));
+    test.invoke_restore_toggled(false);
+    let saved = Preferences::load(&path);
+    assert!(!saved.restore && saved.board_import && saved.unused_files);
+    assert_eq!(state(), (false, true, true));
 }
 
 #[test]
@@ -114,6 +136,6 @@ fn the_page_shows_what_each_control_does() {
     assert_eq!(page.get_folders().row_count(), 5);
     assert!(!page.get_version().is_empty());
     assert!(page.get_protection_state().contains("once a console is connected"));
-    ui.global::<opencaster_app::SettingsPage>().set_section(13);
-    assert!(ElementHandle::find_by_accessible_label(&ui, "Prepare the report").next().is_some());
+    ui.global::<openstentor_app::SettingsPage>().set_section(13);
+    assert!(ElementHandle::find_by_accessible_label(&*ui, "Prepare the report").next().is_some());
 }

@@ -1,18 +1,18 @@
 //! What a RØDECaster Duo changes in the engine, against the simulated Duo and the simulated
 //! Pro II. Nothing here was checked on a real Duo: the figures come from `docs/protocol/values.md`.
 
-use opencaster_device::controls::{self, Button};
-use opencaster_device::discovery::{self, Support, UsbMode};
-use opencaster_device::layout::{Layout, Model};
-use opencaster_device::mixes;
-use opencaster_device::pads::ops::{self, OpError, PadOperation};
-use opencaster_device::pads::{self, BANKS, Grid, NewPad, PadType};
-use opencaster_device::quirks::Plan;
-use opencaster_device::restore;
-use opencaster_device::safety;
-use opencaster_device::transfer;
-use opencaster_device::{ExportOptions, Show, SimulatedConsole};
-use opencaster_protocol::Node;
+use openstentor_device::controls::{self, Button};
+use openstentor_device::discovery::{self, Support, UsbMode};
+use openstentor_device::layout::{Layout, Model};
+use openstentor_device::mixes;
+use openstentor_device::pads::ops::{self, OpError, PadOperation};
+use openstentor_device::pads::{self, BANKS, Grid, NewPad, PadType};
+use openstentor_device::quirks::Plan;
+use openstentor_device::restore;
+use openstentor_device::safety;
+use openstentor_device::transfer;
+use openstentor_device::{ExportOptions, Show, SimulatedConsole};
+use openstentor_protocol::Node;
 
 fn duo() -> Node {
     SimulatedConsole::duo().tree.expect("tree")

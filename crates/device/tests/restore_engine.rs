@@ -1,11 +1,11 @@
 use std::io;
 use std::time::Duration;
 
-use opencaster_device::pads::{self, PadType};
-use opencaster_device::restore::execute::{Controls, Interruption, Pace, Progress, Report, Request, run};
-use opencaster_device::restore::{self, Category, Danger, ItemRef, Options, Selection, Stage};
-use opencaster_device::{ExportOptions, Session, Show, SimulatedConsole, Transport, is_sensitive};
-use opencaster_protocol::{Change, Node, Value, usb};
+use openstentor_device::pads::{self, PadType};
+use openstentor_device::restore::execute::{Controls, Interruption, Pace, Progress, Report, Request, run};
+use openstentor_device::restore::{self, Category, Danger, ItemRef, Options, Selection, Stage};
+use openstentor_device::{ExportOptions, Session, Show, SimulatedConsole, Transport, is_sensitive};
+use openstentor_protocol::{Change, Node, Value, usb};
 use proptest::prelude::*;
 
 const FAST: Pace = Pace { sync_timeout: Duration::from_millis(150), ..Pace::INSTANT };

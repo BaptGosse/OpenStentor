@@ -1,4 +1,4 @@
-use opencaster_app::meters::{self, CaptureKind, SampleFormat, Source};
+use openstentor_app::meters::{self, CaptureKind, SampleFormat, Source};
 
 const PW_DUMP: &str = r#"
 [
@@ -81,7 +81,7 @@ mod runner {
     use std::sync::mpsc;
     use std::time::{Duration, Instant};
 
-    use opencaster_app::meters::{self, Ballistics, FLOOR_DB, Meters, SampleFormat, Snapshot};
+    use openstentor_app::meters::{self, Ballistics, FLOOR_DB, Meters, SampleFormat, Snapshot};
 
     const HALF_AND_FULL_SCALE: &str = r"printf '\000\000\000\077\000\000\200\277'";
 
@@ -155,7 +155,7 @@ mod runner {
             Meters::from_command(shell("true"), 0, 48_000, SampleFormat::F32, Ballistics::default(), None);
         assert!(none.is_err());
         let missing = Meters::from_command(
-            Command::new("/nonexistent/opencaster-recorder"),
+            Command::new("/nonexistent/openstentor-recorder"),
             2,
             48_000,
             SampleFormat::S16,

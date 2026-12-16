@@ -1,5 +1,5 @@
-import { Theme, Ui, Status, Connection, Button, ButtonKind, Icons, TextField, ProgressBar, Note, Heading, Legend, ListRow, Well, Rule, ToastKind } from "../components.slint";
-import { ConnectionStep, ConsoleChoice } from "../state.slint";
+import { Theme, Ui, Status, Connection, Button, ButtonKind, Icons, TextField, ProgressBar, Note, Heading, Legend, Rule, ToastKind } from "../components.slint";
+import { ConnectionStep } from "../state.slint";
 
 /// A command to copy into a terminal.
 component CommandLine inherits HorizontalLayout {
@@ -57,7 +57,6 @@ export component ConnectionView inherits VerticalLayout {
     in property <string> reason: Connection.reason;
     in property <[ConnectionStep]> steps: Connection.steps;
     in property <[ConnectionStep]> temporary: Connection.temporary;
-    in property <[ConsoleChoice]> choices: Connection.choices;
     in property <int> retry-seconds: Connection.retry-seconds;
     in property <string> detail;
     in property <string> kernel-parameter;
@@ -77,13 +76,12 @@ export component ConnectionView inherits VerticalLayout {
             : root.status == Status.protection-needed ? @tr("Protect the console before connecting")
             : root.status == Status.unsupported ? @tr("This system is not supported yet")
             : root.status == Status.failed ? @tr("The console did not answer")
-            : root.status == Status.no-access ? @tr("OpenCaster is not allowed to open the console")
+            : root.status == Status.no-access ? @tr("OpenStentor is not allowed to open the console")
             : root.status == Status.busy ? @tr("Another program is using the console")
-            : root.status == Status.choice-needed ? @tr("Which console do you want to use?")
             : root.waiting ? @tr("Reading the console")
             : @tr("Connect your RØDECaster");
         color: Theme.legend;
-        font-size: Theme.text-title;
+        font-size: Theme.text-page;
         font-weight: Theme.bold;
         wrap: word-wrap;
     }
@@ -100,24 +98,13 @@ export component ConnectionView inherits VerticalLayout {
         text: @tr("Plug it into this computer with a USB cable and switch it on. It opens here by itself.");
     }
     if root.status == Status.unsupported: Note {
-        text: @tr("OpenCaster reaches the console on Linux only for now. To look around without one, start it with --demo.");
+        text: @tr("OpenStentor reaches the console on Linux, Windows and macOS. To look around without one, start it with --demo.");
     }
     if root.status == Status.failed && root.steps.length == 0: Note {
         text: @tr("Unplug its USB cable, wait a few seconds and plug it back. If the screen of the console is frozen, restart the console.");
     }
     if root.status == Status.protection-needed: Note {
-        text: @tr("The console freezes when a program stops listening to it: faders and mutes no longer answer until it is restarted. Something has to listen all the time, so OpenCaster waits for it before talking to the console.");
-    }
-    if root.choices.length > 0: Well {
-        VerticalLayout {
-            for choice[i] in root.choices: ListRow {
-                text: choice.name;
-                detail: choice.detail;
-                clicked => {
-                    Connection.choose(i);
-                }
-            }
-        }
+        text: @tr("The console freezes when a program stops listening to it: faders and mutes no longer answer until it is restarted. Something has to listen all the time, so OpenStentor waits for it before talking to the console.");
     }
     for step[i] in root.steps: Step {
         number: i + 1;
@@ -155,7 +142,7 @@ export component ConnectionView inherits VerticalLayout {
 
         Legend {
             horizontal-stretch: 1;
-            text: root.retry-seconds > 0 ? @tr("OpenCaster tries again every {n} second." | "OpenCaster tries again every {n} seconds." % root.retry-seconds) : "";
+            text: root.retry-seconds > 0 ? @tr("OpenStentor tries again every {n} second." | "OpenStentor tries again every {n} seconds." % root.retry-seconds) : "";
         }
     }
     Rectangle {

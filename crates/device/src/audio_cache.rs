@@ -1,7 +1,7 @@
 //! Local copies of pad sounds, so that the pad editor can draw them.
 //!
 //! `index.json` in the cache folder maps a pad index to the local audio file of the sound that pad
-//! plays: the converted file sent by OpenCaster, the source itself when it needed no conversion,
+//! plays: the converted file sent by OpenStentor, the source itself when it needed no conversion,
 //! or a copy read from the console. An entry is trusted only while the pad still points at the
 //! same `padFilePath` and the local file still has the recorded size.
 //!
@@ -325,7 +325,7 @@ mod tests {
         let old = r#"{
   "pads": {
     "16": {
-      "audio": "/home/user/.cache/opencaster/converted/pad-17.wav",
+      "audio": "/home/user/.cache/openstentor/converted/pad-17.wav",
       "file_path": "/Application/emmc-data/pads/17/Jingle.wav",
       "size": 1234,
       "source_name": "jingle.mp3"
@@ -334,7 +334,7 @@ mod tests {
 }"#;
         fs::write(dir.path().join(INDEX_FILE), old).expect("write");
         let e = lookup(dir.path(), 16).expect("entry");
-        assert_eq!(e.audio, PathBuf::from("/home/user/.cache/opencaster/converted/pad-17.wav"));
+        assert_eq!(e.audio, PathBuf::from("/home/user/.cache/openstentor/converted/pad-17.wav"));
         assert_eq!((e.size, e.source_name.as_str()), (1234, "jingle.mp3"));
         assert_eq!(e.rendering, None);
         assert_eq!(e.speed(), Speed::NORMAL);

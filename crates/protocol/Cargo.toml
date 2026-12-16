@@ -1,5 +1,5 @@
 [package]
-name = "opencaster-protocol"
+name = "openstentor-protocol"
 description = "Wire protocol (JUCE ValueTree synchronisation over USB HID) used by RØDECaster Pro II consoles"
 version.workspace = true
 edition.workspace = true

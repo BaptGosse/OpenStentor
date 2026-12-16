@@ -1,14 +1,16 @@
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
-use opencaster_device::recordings::{
+use openstentor_device::recordings::{
     self, Player, PlayerState, Recorder, RecorderState, Recording, Totals, Volume,
 };
-use opencaster_protocol::Node;
+use openstentor_protocol::{Change, Node};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::pages::Editor;
 use crate::pages::settings::size_text;
 use crate::{AppWindow, RecordingRow, RecordingVolume, RecordingsPage};
+
+pub(crate) mod bars;
 
 /// `mm:ss`, or `h:mm:ss` from one hour.
 pub fn clock_text(ms: i64) -> String {
@@ -42,18 +44,22 @@ pub fn date_text(created_ms: Option<i64>, tz: &TimeZone) -> String {
 
 fn state_text(r: &Recorder) -> &'static str {
     match r.state {
-        RecorderState::Idle => "Ready to record",
+        RecorderState::Idle => "Ready",
         RecorderState::Recording => "Recording",
         RecorderState::Paused => "Paused",
-        RecorderState::Unavailable => "No storage to record to",
-        RecorderState::Unknown(_) => "Recorder state unknown",
+        RecorderState::Unavailable => "No storage",
+        RecorderState::Unknown(_) => "State unknown",
     }
+}
+
+fn volume_detail(v: &Volume) -> String {
+    format!("{} free of {}", size_text(v.free), size_text(v.capacity))
 }
 
 fn volume_row(v: &Volume) -> RecordingVolume {
     RecordingVolume {
         name: v.kind.label().into(),
-        detail: format!("{} free of {}", size_text(v.free), size_text(v.capacity)).into(),
+        detail: volume_detail(v).into(),
         used: v.used_fraction(),
         present: v.present,
         destination: v.is_rec_destination,
@@ -118,18 +124,29 @@ pub fn apply_in(ui: &AppWindow, tree: &Node, tz: &TimeZone) {
     page.set_can_record(running || recorder.destination.is_some());
     page.set_state_text(state_text(&recorder).into());
     page.set_elapsed(clock_text(recorder.elapsed_ms).into());
+    let seconds = u64::try_from(recorder.elapsed_ms.max(0) / 1000).unwrap_or_default();
+    page.set_elapsed_seconds(i32::try_from(seconds).unwrap_or(i32::MAX));
     page.set_destination(recorder.destination.map(|k| k.label()).unwrap_or_default().into());
     page.set_remaining_short(
         recorder.remaining_s.map(remaining_short).map(SharedString::from).unwrap_or_default(),
     );
     page.set_remaining(recorder.remaining_s.map(remaining_text).map(SharedString::from).unwrap_or_default());
 
-    let volumes: Vec<RecordingVolume> = recordings::volumes(tree).iter().map(volume_row).collect();
+    let console_volumes = recordings::volumes(tree);
+    let volumes: Vec<RecordingVolume> = console_volumes.iter().map(volume_row).collect();
     set_rows(page.get_volumes(), volumes, |m| page.set_volumes(m));
+    let destination = console_volumes.iter().find(|v| v.present && v.is_rec_destination);
+    page.set_room_text(
+        destination
+            .map(|v| format!("{}, {}", v.kind.label(), volume_detail(v)))
+            .map(SharedString::from)
+            .unwrap_or_default(),
+    );
+    page.set_room_used(destination.map_or(0.0, Volume::used_fraction));
     let list = recordings::recordings(tree);
     let player = recordings::player(tree);
     let mut rows: Vec<RecordingRow> = list.iter().map(|r| recording_row(r, tz, &player)).collect();
-    crate::pages::files::mark_rows(&mut rows, &list);
+    crate::pages::files::mark_rows(ui, &mut rows, &list);
     set_rows(page.get_recordings(), rows, |m| page.set_recordings(m));
     page.set_totals(totals_text(recordings::totals(tree), &list).into());
     crate::pages::files::console_changed(
@@ -137,23 +154,28 @@ pub fn apply_in(ui: &AppWindow, tree: &Node, tz: &TimeZone) {
         crate::pages::files::ConsoleView {
             recordings: list,
             recorder,
-            volumes: recordings::volumes(tree),
+            volumes: console_volumes,
             options: recordings::options(tree),
             player,
         },
     );
 }
 
+fn record_toggle(tree: &Node) -> Vec<Change> {
+    recordings::record_toggle_write(tree).into_iter().collect()
+}
+
 pub fn wire(ui: &AppWindow, edit: Editor) {
     let page = ui.global::<RecordingsPage>();
     let send = edit.clone();
-    page.on_record_pressed(move || send(Box::new(recordings::record_press_writes)));
+    page.on_record_pressed(move || send(Box::new(record_toggle)));
     let send = edit.clone();
-    ui.on_record_pressed(move || send(Box::new(recordings::record_press_writes)));
+    ui.on_record_pressed(move || send(Box::new(record_toggle)));
     let send = edit.clone();
     page.on_stop_pressed(move || send(Box::new(|tree| recordings::stop_write(tree).into_iter().collect())));
-    let send = edit.clone();
+    let (weak, send) = (ui.as_weak(), edit.clone());
     page.on_record_held(move |down| {
+        crate::pages::record_held(&weak, down);
         send(Box::new(move |tree| recordings::record_button_write(tree, down).into_iter().collect()))
     });
     let send = edit.clone();
@@ -180,7 +202,7 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     page.on_set_key_mode(move |i| {
         if let Some(key) = crate::pages::files::key_of_index(i) {
             edit(Box::new(move |tree| {
-                opencaster_device::settings::record_button_setting_write(tree, key).into_iter().collect()
+                openstentor_device::settings::record_button_setting_write(tree, key).into_iter().collect()
             }));
         }
     });

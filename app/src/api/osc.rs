@@ -1,6 +1,6 @@
 //! OSC bridge: the same commands over UDP, for mixing surfaces and show-control software.
 //!
-//! Addresses (all start with `/opencaster`):
+//! Addresses (all start with `/openstentor`):
 //!
 //! | Address | Arguments | Effect |
 //! |---|---|---|
@@ -13,11 +13,17 @@
 //! | `/recorder/start`, `pause`, `resume`, `stop`, `marker` | none, or non-zero | recorder |
 //! | `/show/save` | none, or non-zero | save the show |
 //! | `/sync` | none | send the whole state back |
+//! | `/console/<name>/…` | as above | the same addresses, for one console |
+//!
+//! Without `/console/<name>` a message is for the console shown in the application, and feedback comes
+//! from it. `<name>` is the name of the console in lower case with `-` between words, its number in
+//! the switcher, or the beginning of its key. With several consoles, the recorder needs it, and each
+//! of them also sends its feedback under its own name.
 //!
 //! `<n>` is a channel number or a name without slash. Feedback is sent under the same addresses
 //! (`/channel/<n>/mute` as `i`, `/level` as `f`, `/pad/<bank>/<pad>/active`, `/bank`,
 //! `/recorder/state` as `s`, `/recorder/elapsed` in milliseconds, `/connection`), and
-//! `/opencaster/error` carries the reason of a refused command.
+//! `/openstentor/error` carries the reason of a refused command.
 
 use std::io;
 use std::net::{SocketAddr, UdpSocket};
@@ -29,8 +35,9 @@ use std::time::{Duration, Instant};
 
 use super::dispatch::Api;
 use super::exec::Access;
-use super::hub::{Filter, Notice};
+use super::hub::{Feed, Filter, Notice, Whose};
 use super::read;
+use super::roster::slug;
 use super::types::{ChannelRef, Command, Event, StateInfo};
 
 const MAX_PACKET: usize = 16 * 1024;
@@ -187,6 +194,19 @@ pub enum Request {
     Sync,
 }
 
+/// Splits `/openstentor/console/<name>/rest` into the name and `/openstentor/rest`.
+pub fn split_console(message: Message) -> (Option<String>, Message) {
+    let Some(rest) = message.address.strip_prefix("/openstentor/console/") else { return (None, message) };
+    let (name, rest) = rest.split_once('/').unwrap_or((rest, ""));
+    (Some(name.to_string()), Message::new(format!("/openstentor/{rest}"), message.args))
+}
+
+/// The feedback of one console among several.
+fn named(console: &str, message: Message) -> Message {
+    let rest = message.address.strip_prefix("/openstentor/").unwrap_or(&message.address);
+    Message::new(format!("/openstentor/console/{}/{rest}", slug(console)), message.args)
+}
+
 fn truthy(args: &[Arg]) -> bool {
     match args.first() {
         None | Some(Arg::Nil) => true,
@@ -222,8 +242,8 @@ pub fn to_request(message: &Message) -> Result<Option<Request>, String> {
     let bad = || Err(format!("unknown address {address}"));
     let number_at = |t: &str| t.parse::<u8>().map_err(|_| format!("\"{t}\" is not a number"));
     match parts.as_slice() {
-        ["opencaster", "sync"] => Ok(Some(Request::Sync)),
-        ["opencaster", "channel", c, action] => {
+        ["openstentor", "sync"] => Ok(Some(Request::Sync)),
+        ["openstentor", "channel", c, action] => {
             let channel = ChannelRef::from(*c);
             match *action {
                 "mute" => Ok(Some(Request::Command(Command::ChannelMute { channel, muted: flag(args)? }))),
@@ -234,22 +254,22 @@ pub fn to_request(message: &Message) -> Result<Option<Request>, String> {
                 _ => bad(),
             }
         }
-        ["opencaster", "pad", b, p] => press(Command::PadPress { bank: number_at(b)?, pad: number_at(p)? }),
-        ["opencaster", "bank"] => {
+        ["openstentor", "pad", b, p] => press(Command::PadPress { bank: number_at(b)?, pad: number_at(p)? }),
+        ["openstentor", "bank"] => {
             let bank = number(args)?;
             if bank.fract() != 0.0 || !(1.0..=255.0).contains(&bank) {
                 return Err("bank must be a whole number from 1 to 8".into());
             }
             Ok(Some(Request::Command(Command::BankSelect { bank: bank as u8 })))
         }
-        ["opencaster", "bank", "next"] => press(Command::BankStep { step: 1 }),
-        ["opencaster", "bank", "previous"] => press(Command::BankStep { step: -1 }),
-        ["opencaster", "recorder", "start"] => press(Command::RecorderStart),
-        ["opencaster", "recorder", "pause"] => press(Command::RecorderPause),
-        ["opencaster", "recorder", "resume"] => press(Command::RecorderResume),
-        ["opencaster", "recorder", "stop"] => press(Command::RecorderStop),
-        ["opencaster", "recorder", "marker"] => press(Command::RecorderMarker),
-        ["opencaster", "show", "save"] => {
+        ["openstentor", "bank", "next"] => press(Command::BankStep { step: 1 }),
+        ["openstentor", "bank", "previous"] => press(Command::BankStep { step: -1 }),
+        ["openstentor", "recorder", "start"] => press(Command::RecorderStart),
+        ["openstentor", "recorder", "pause"] => press(Command::RecorderPause),
+        ["openstentor", "recorder", "resume"] => press(Command::RecorderResume),
+        ["openstentor", "recorder", "stop"] => press(Command::RecorderStop),
+        ["openstentor", "recorder", "marker"] => press(Command::RecorderMarker),
+        ["openstentor", "show", "save"] => {
             press(Command::ShowSave { include_credentials: false, output: None })
         }
         _ => bad(),
@@ -262,7 +282,7 @@ fn int(value: bool) -> Arg {
 
 /// Feedback messages for an event.
 pub fn feedback(event: &Event) -> Vec<Message> {
-    let at = |path: String, args: Vec<Arg>| Message::new(format!("/opencaster/{path}"), args);
+    let at = |path: String, args: Vec<Arg>| Message::new(format!("/openstentor/{path}"), args);
     match event {
         Event::Connection(c) => vec![at("connection".into(), vec![Arg::Text(c.state.clone())])],
         Event::Channel(c) => {
@@ -313,8 +333,8 @@ pub struct OscConfig {
 pub struct OscServer {
     stop: Arc<AtomicBool>,
     addr: SocketAddr,
-    hub: Arc<super::hub::Hub>,
-    subscription: u64,
+    feed: Arc<Feed>,
+    subscriptions: [u64; 2],
     threads: Vec<JoinHandle<()>>,
 }
 
@@ -349,26 +369,34 @@ impl OscServer {
         let addr = socket.local_addr()?;
         let stop = Arc::new(AtomicBool::new(false));
         let peers: Peers = Arc::default();
-        let (tx, rx) = sync_channel::<Arc<Notice>>(256);
-        let subscription = api.hub().subscribe(
-            Filter::all(),
-            Box::new(move |notice| match tx.try_send(notice.clone()) {
-                Err(std::sync::mpsc::TrySendError::Disconnected(_)) => false,
-                _ => true,
-            }),
-        );
+        let (tx, rx) = sync_channel::<(Arc<Notice>, Whose)>(256);
+        let feed = api.roster().feed().clone();
+        let subscriptions = [Whose::Shown, Whose::All].map(|whose| {
+            let tx = tx.clone();
+            let sink = move |notice: &Arc<Notice>| {
+                !matches!(
+                    tx.try_send((notice.clone(), whose)),
+                    Err(std::sync::mpsc::TrySendError::Disconnected(_))
+                )
+            };
+            feed.subscribe(Filter { whose, ..Filter::all() }, Box::new(sink))
+        });
+        drop(tx);
 
         let sender = socket.try_clone()?;
         let (flag, known) = (stop.clone(), peers.clone());
+        let roster = api.roster().clone();
         let feedback_thread = thread::spawn(move || {
             while !flag.load(Ordering::Relaxed) {
                 match rx.recv_timeout(Duration::from_millis(500)) {
-                    Ok(notice) => {
+                    Ok((notice, whose)) => {
                         let to = targets(config.feedback, &known);
-                        if to.is_empty() {
+                        let one_of_many = whose == Whose::All;
+                        if to.is_empty() || (one_of_many && roster.entries().len() < 2) {
                             continue;
                         }
                         for message in feedback(&notice.event) {
+                            let message = if one_of_many { named(&notice.console, message) } else { message };
                             let bytes = encode(&message);
                             for target in &to {
                                 let _ = sender.send_to(&bytes, target);
@@ -381,7 +409,6 @@ impl OscServer {
             }
         });
 
-        let hub = api.hub().clone();
         let (flag, known) = (stop.clone(), peers);
         let fixed = config.feedback.is_some();
         let receive_thread = thread::spawn(move || {
@@ -393,28 +420,40 @@ impl OscServer {
                     remember(&known, from);
                 }
                 for message in messages {
+                    let (console, message) = split_console(message);
                     let reply = match to_request(&message) {
                         Ok(Some(Request::Command(command))) => {
-                            api.execute(command, None, Access::Network).err().map(|e| e.message)
+                            let done = api.execute_on(console.as_deref(), command, None, Access::Network);
+                            done.err().map(|e| e.message)
                         }
                         Ok(Some(Request::Sync)) => {
-                            let snap = api.hub().snapshot();
-                            for m in state_messages(&read::state(snap.link, &snap.detail, &snap.state)) {
-                                let _ = socket.send_to(&encode(&m), from);
+                            match api.roster().target(&Command::State, console.as_deref()) {
+                                Ok(entry) => {
+                                    let snap = entry.hub.snapshot();
+                                    let state = read::state(snap.link, &snap.detail, &snap.state);
+                                    for m in state_messages(&state) {
+                                        let m = match &console {
+                                            Some(name) => named(name, m),
+                                            None => m,
+                                        };
+                                        let _ = socket.send_to(&encode(&m), from);
+                                    }
+                                    None
+                                }
+                                Err(e) => Some(e.message),
                             }
-                            None
                         }
                         Ok(None) => None,
                         Err(why) => Some(why),
                     };
                     if let Some(why) = reply {
-                        let error = Message::new("/opencaster/error", vec![Arg::Text(why)]);
+                        let error = Message::new("/openstentor/error", vec![Arg::Text(why)]);
                         let _ = socket.send_to(&encode(&error), from);
                     }
                 }
             }
         });
-        Ok(OscServer { stop, addr, hub, subscription, threads: vec![feedback_thread, receive_thread] })
+        Ok(OscServer { stop, addr, feed, subscriptions, threads: vec![feedback_thread, receive_thread] })
     }
 
     pub fn addr(&self) -> SocketAddr {
@@ -423,7 +462,7 @@ impl OscServer {
 
     pub fn stop(self) {
         self.stop.store(true, Ordering::Relaxed);
-        self.hub.unsubscribe(self.subscription);
+        self.subscriptions.iter().for_each(|id| self.feed.unsubscribe(*id));
         for t in self.threads {
             let _ = t.join();
         }
@@ -441,7 +480,7 @@ mod tests {
     #[test]
     fn messages_round_trip() {
         let m = msg(
-            "/opencaster/channel/3/level",
+            "/openstentor/channel/3/level",
             vec![Arg::Float(0.5), Arg::Int(-2), Arg::Text("ab".into()), Arg::Bool(true), Arg::Nil],
         );
         let bytes = encode(&m);
@@ -495,34 +534,50 @@ mod tests {
     fn addresses_become_commands() {
         let req = |a: &str, args: Vec<Arg>| to_request(&msg(a, args));
         assert_eq!(
-            req("/opencaster/channel/3/mute", vec![Arg::Int(1)]),
+            req("/openstentor/channel/3/mute", vec![Arg::Int(1)]),
             Ok(Some(Request::Command(Command::ChannelMute { channel: ChannelRef::Number(3), muted: true })))
         );
         assert_eq!(
-            req("/opencaster/channel/V1/level", vec![Arg::Float(0.25)]),
+            req("/openstentor/channel/V1/level", vec![Arg::Float(0.25)]),
             Ok(Some(Request::Command(Command::ChannelLevel {
                 channel: ChannelRef::Name("V1".into()),
                 level: 0.25
             })))
         );
         assert_eq!(
-            req("/opencaster/pad/2/5", vec![]),
+            req("/openstentor/pad/2/5", vec![]),
             Ok(Some(Request::Command(Command::PadPress { bank: 2, pad: 5 })))
         );
-        assert_eq!(req("/opencaster/pad/2/5", vec![Arg::Int(0)]), Ok(None));
-        assert_eq!(req("/opencaster/sync", vec![]), Ok(Some(Request::Sync)));
-        assert!(req("/opencaster/channel/3/mute", vec![]).is_err());
-        assert!(req("/opencaster/unknown", vec![]).is_err());
+        assert_eq!(req("/openstentor/pad/2/5", vec![Arg::Int(0)]), Ok(None));
+        assert_eq!(req("/openstentor/sync", vec![]), Ok(Some(Request::Sync)));
+        assert!(req("/openstentor/channel/3/mute", vec![]).is_err());
+        assert!(req("/openstentor/unknown", vec![]).is_err());
         assert!(req("/other/thing", vec![]).is_err());
-        assert!(req("/opencaster/pad/x/1", vec![]).is_err());
-        assert!(req("/opencaster/bank", vec![Arg::Float(2.5)]).is_err());
+        assert!(req("/openstentor/pad/x/1", vec![]).is_err());
+        assert!(req("/openstentor/bank", vec![Arg::Float(2.5)]).is_err());
     }
 
     #[test]
     fn events_give_feedback() {
         let got = feedback(&Event::Bank { bank: 3 });
-        assert_eq!(got, vec![msg("/opencaster/bank", vec![Arg::Int(3)])]);
+        assert_eq!(got, vec![msg("/openstentor/bank", vec![Arg::Int(3)])]);
         let got = feedback(&Event::Pad { bank: 1, pad: 2, name: String::new(), active: true });
-        assert_eq!(got[0].address, "/opencaster/pad/1/2/active");
+        assert_eq!(got[0].address, "/openstentor/pad/1/2/active");
+    }
+
+    #[test]
+    fn an_address_can_name_its_console() {
+        let (console, message) = split_console(msg("/openstentor/console/studio-b/channel/3/mute", vec![]));
+        assert_eq!(
+            (console.as_deref(), message.address.as_str()),
+            (Some("studio-b"), "/openstentor/channel/3/mute")
+        );
+        let (console, message) = split_console(msg("/openstentor/sync", vec![]));
+        assert_eq!((console, message.address.as_str()), (None, "/openstentor/sync"));
+        let (console, message) = split_console(msg("/openstentor/console/x", vec![]));
+        assert_eq!(console.as_deref(), Some("x"));
+        assert!(to_request(&message).is_err());
+        let back = named("Studio B", msg("/openstentor/bank", vec![Arg::Int(2)]));
+        assert_eq!(back.address, "/openstentor/console/studio-b/bank");
     }
 }
