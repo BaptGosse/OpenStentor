@@ -8,20 +8,62 @@
 //!
 //! Nothing here deletes files: a new file never replaces an existing one, it gets a free name.
 
+use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::fmt;
-use std::fs::{self, File};
+use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use opencaster_protocol::{Change, Node, Value};
+use opencaster_protocol::{Change, Node, Value, apply};
 
 use crate::pads::{self, NewPad, PAD_STORAGE_ROOT, Pad, PadType};
 
 pub const TRANSFER_ON: i32 = 2;
 pub const TRANSFER_OFF: i32 = 0;
+/// `transferModeType` that lends the SD card (recordings) to the computer.
+pub const TRANSFER_SD: i32 = 1;
+
+/// Which of the console's volumes a transfer session works on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VolumeKind {
+    /// The internal pad storage (`transferModeType` 2): readable and writable.
+    PadStorage,
+    /// The SD card with the recordings (`transferModeType` 1): never written to.
+    SdCard,
+}
+
+impl VolumeKind {
+    /// Value of `SYSTEM.transferModeType` that exposes the volume.
+    pub fn mode(self) -> i32 {
+        match self {
+            VolumeKind::PadStorage => TRANSFER_ON,
+            VolumeKind::SdCard => TRANSFER_SD,
+        }
+    }
+
+    pub fn writable(self) -> bool {
+        self == VolumeKind::PadStorage
+    }
+}
+
+/// Enters the transfer mode of `volume` without touching any pad.
+pub fn enter_volume_writes(tree: &Node, volume: VolumeKind) -> Result<Vec<Change>, Error> {
+    pads::transfer_mode_write(tree, volume.mode())
+        .map(|w| vec![w])
+        .ok_or_else(|| Error::Console("the console state has no SYSTEM node".into()))
+}
+
+/// Leaves the transfer mode of `volume`: the pad storage is remounted first, the SD card is
+/// simply handed back.
+pub fn leave_volume_writes(tree: &Node, volume: VolumeKind) -> Vec<Change> {
+    match volume {
+        VolumeKind::PadStorage => leave_writes(tree),
+        VolumeKind::SdCard => pads::transfer_mode_write(tree, TRANSFER_OFF).into_iter().collect(),
+    }
+}
 
 /// Format of the console's own pad files: PCM, 48 kHz, 24 bits, stereo.
 pub const SAMPLE_RATE: u32 = 48_000;
@@ -42,13 +84,25 @@ const MAX_COPIES: u32 = 999;
 pub enum Error {
     InvalidPad(String),
     Console(String),
-    MissingTool { tool: &'static str, why: &'static str },
+    MissingTool {
+        tool: &'static str,
+        why: &'static str,
+    },
     Conversion(String),
     VolumeNotFound,
     Ambiguous(Vec<String>),
     NotPadStorage(PathBuf),
     Command(String),
     Io(String),
+    /// A file operation refused on purpose: the path is outside `pads/N/` or still in use.
+    Refused(String),
+    /// The console's storage cannot hold what is about to be copied.
+    NoSpace {
+        needed: u64,
+        free: u64,
+    },
+    /// A copied file does not match its source.
+    Verify(String),
     Cancelled,
 }
 
@@ -70,12 +124,25 @@ impl fmt::Display for Error {
             Error::NotPadStorage(path) => {
                 write!(f, "{} does not look like the console's pad storage", path.display())
             }
+            Error::Refused(why) | Error::Verify(why) => f.write_str(why),
+            Error::NoSpace { needed, free } => write!(
+                f,
+                "the console's storage is too full: {} needed, {} free",
+                size_text(*needed),
+                size_text(*free)
+            ),
             Error::Cancelled => f.write_str("cancelled"),
         }
     }
 }
 
 impl std::error::Error for Error {}
+
+/// A size in bytes as megabytes or gigabytes, for messages.
+pub fn size_text(bytes: u64) -> String {
+    let mb = bytes as f64 / 1_048_576.0;
+    if mb >= 1024.0 { format!("{:.1} GB", mb / 1024.0) } else { format!("{mb:.1} MB") }
+}
 
 fn io_error(what: &str, path: &Path, e: &io::Error) -> Error {
     Error::Io(format!("{what} {}: {e}", path.display()))
@@ -224,14 +291,10 @@ fn set(path: &[usize], name: &str, value: Value) -> Change {
     Change::PropertyChanged { path: path.to_vec(), name: name.into(), value }
 }
 
-/// Enters transfer mode, then creates a sound pad named `name` when the slot is empty or the
-/// pad has no type.
-pub fn enter_writes(tree: &Node, pad_index: i32, name: &str) -> Result<Vec<Change>, Error> {
+/// Writes creating a sound pad named `name` when the slot is empty or the pad has no type.
+/// Empty when the pad already exists.
+pub fn creation_writes(tree: &Node, pad_index: i32, name: &str) -> Result<Vec<Change>, Error> {
     let existing = check_target(tree, pad_index)?;
-    let mut out = vec![
-        pads::transfer_mode_write(tree, TRANSFER_ON)
-            .ok_or_else(|| Error::Console("the console state has no SYSTEM node".into()))?,
-    ];
     let new = NewPad {
         index: pad_index,
         kind: PadType::Sound,
@@ -243,7 +306,33 @@ pub fn enter_writes(tree: &Node, pad_index: i32, name: &str) -> Result<Vec<Chang
         Some(old) if old.kind == PadType::Empty => pads::replace_pad_writes(tree, old, &new),
         Some(_) => Some(Vec::new()),
     };
-    out.extend(creation.ok_or_else(|| Error::Console("the console state has no SOUNDPADS node".into()))?);
+    creation.ok_or_else(|| Error::Console("the console state has no SOUNDPADS node".into()))
+}
+
+fn transfer_on(tree: &Node) -> Result<Change, Error> {
+    pads::transfer_mode_write(tree, TRANSFER_ON)
+        .ok_or_else(|| Error::Console("the console state has no SYSTEM node".into()))
+}
+
+/// Enters transfer mode, then creates a sound pad named `name` when the slot is empty or the
+/// pad has no type.
+pub fn enter_writes(tree: &Node, pad_index: i32, name: &str) -> Result<Vec<Change>, Error> {
+    enter_batch_writes(tree, &[(pad_index, name.to_string())])
+}
+
+/// Enters transfer mode, then creates every sound pad of `sounds` (`(pad index, name)`) that
+/// does not exist yet, each on the tree as the previous creations leave it.
+pub fn enter_batch_writes(tree: &Node, sounds: &[(i32, String)]) -> Result<Vec<Change>, Error> {
+    let mut out = vec![transfer_on(tree)?];
+    let mut working = Some(tree.clone());
+    for (pad_index, name) in sounds {
+        let current = working.as_ref().ok_or_else(|| Error::Console("the console state is gone".into()))?;
+        let writes = creation_writes(current, *pad_index, name)?;
+        for change in &writes {
+            apply(&mut working, change);
+        }
+        out.extend(writes);
+    }
     Ok(out)
 }
 
@@ -533,6 +622,532 @@ pub fn render(source: &Path, output: &Path, speed: Option<Speed>) -> Result<(), 
     let filter = speed.and_then(speed_filter);
     let why = if filter.is_some() { FFMPEG_SPEED_MISSING } else { FFMPEG_MISSING };
     let ffmpeg = find_program("ffmpeg").ok_or(Error::MissingTool { tool: "ffmpeg", why })?;
+    convert_with(&ffmpeg, source, output, filter.as_deref())?;
+    match wav_format(output) {
+        Ok(Some(f)) if f.is_console_format() => Ok(()),
+        _ => Err(Error::Conversion("ffmpeg produced an unexpected file".into())),
+    }
+}
+
+/// SHA-256 of a file as lowercase hexadecimal.
+pub fn sha256_hex(path: &Path) -> io::Result<String> {
+    use sha2::{Digest, Sha256};
+    let mut file = File::open(path)?;
+    let mut hasher = Sha256::new();
+    let mut buffer = vec![0u8; 1 << 16];
+    loop {
+        let n = file.read(&mut buffer)?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buffer[..n]);
+    }
+    Ok(hasher.finalize().iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// Bytes available to a regular user on the filesystem holding `path`, from `df`.
+pub fn free_space(path: &Path) -> Option<u64> {
+    let df = find_program("df")?;
+    let output = Command::new(df)
+        .args(["-B1", "--output=avail", "--"])
+        .arg(path)
+        .stdin(Stdio::null())
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    String::from_utf8_lossy(&output.stdout).lines().nth(1)?.trim().parse().ok()
+}
+
+/// A file of the console's pad storage.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct ConsoleFile {
+    /// `padFilePath` form of the file.
+    pub console_path: String,
+    /// Number of its `pads/N` folder.
+    pub folder: u32,
+    pub size: u64,
+}
+
+/// Regular files of the `pads/N` folders (`N` from 1 to 64) of a volume mounted at `root`,
+/// sorted by folder then name. Other folders and files are not listed.
+pub fn list_volume_files(root: &Path) -> Result<Vec<ConsoleFile>, Error> {
+    let base = root.join(PADS_DIR);
+    let mut out = Vec::new();
+    let entries = fs::read_dir(&base).map_err(|e| io_error("cannot read", &base, &e))?;
+    for entry in entries.filter_map(Result::ok) {
+        let Some(folder) = entry.file_name().to_str().and_then(|n| n.parse::<u32>().ok()) else { continue };
+        if !(1..=pads::PAD_COUNT as u32).contains(&folder) || !entry.file_type().is_ok_and(|t| t.is_dir()) {
+            continue;
+        }
+        let dir = entry.path();
+        for file in fs::read_dir(&dir).map_err(|e| io_error("cannot read", &dir, &e))?.filter_map(Result::ok)
+        {
+            let Some(name) = file.file_name().to_str().map(str::to_string) else { continue };
+            let Ok(meta) = file.metadata() else { continue };
+            if file.file_type().is_ok_and(|t| t.is_file()) {
+                out.push(ConsoleFile {
+                    console_path: format!("{PAD_STORAGE_ROOT}/{folder}/{name}"),
+                    folder,
+                    size: meta.len(),
+                });
+            }
+        }
+    }
+    out.sort();
+    Ok(out)
+}
+
+/// Every file path a pad of `tree` refers to.
+pub fn referenced_files(tree: &Node) -> BTreeSet<String> {
+    pads::referenced_paths(tree)
+}
+
+/// The files of `listing` that no path of `referenced` designates (FAT32 ignores case, so
+/// neither does the comparison).
+pub fn unused_files(listing: &[ConsoleFile], referenced: &BTreeSet<String>) -> Vec<ConsoleFile> {
+    let used: BTreeSet<String> = referenced.iter().map(|p| p.to_lowercase()).collect();
+    listing.iter().filter(|f| !used.contains(&f.console_path.to_lowercase())).cloned().collect()
+}
+
+fn pad_folder_file(console_path: &str) -> Option<(u32, &str)> {
+    let folder = pads::storage_slot_of(console_path).filter(|n| (1..=pads::PAD_COUNT as u32).contains(n))?;
+    let name = console_path.rsplit('/').next()?;
+    (!name.is_empty() && name != "." && name != "..").then_some((folder, name))
+}
+
+/// The refusal [`delete_volume_file`] would give for `console_path`, without touching any file.
+pub fn check_deletable(console_path: &str, referenced: &BTreeSet<String>) -> Result<(), Error> {
+    pad_folder_file(console_path)
+        .ok_or_else(|| Error::Refused(format!("{console_path} is not a file of a pads/N folder")))?;
+    if referenced.iter().any(|r| r.eq_ignore_ascii_case(console_path)) {
+        return Err(Error::Refused(format!("{console_path} is still used by a pad")));
+    }
+    Ok(())
+}
+
+/// Deletes the one file `console_path` from the volume at `root`. Refused unless the path is
+/// exactly `pads/N/file` with `N` from 1 to 64, designates a regular file, and no path of
+/// `referenced` designates it. Returns the size of the deleted file.
+pub fn delete_volume_file(
+    root: &Path,
+    console_path: &str,
+    referenced: &BTreeSet<String>,
+) -> Result<u64, Error> {
+    check_deletable(console_path, referenced)?;
+    let (folder, name) = pad_folder_file(console_path)
+        .ok_or_else(|| Error::Refused(format!("{console_path} is not a file of a pads/N folder")))?;
+    let path = root.join(PADS_DIR).join(folder.to_string()).join(name);
+    let meta = fs::symlink_metadata(&path).map_err(|e| io_error("cannot read", &path, &e))?;
+    if !meta.is_file() {
+        return Err(Error::Refused(format!("{console_path} is not a regular file")));
+    }
+    fs::remove_file(&path).map_err(|e| io_error("cannot delete", &path, &e))?;
+    Ok(meta.len())
+}
+
+/// Deletes a file that this program has just written itself and found damaged. Same limits as
+/// [`delete_volume_file`], without the check against pad references.
+pub fn discard_own_file(root: &Path, placed: &Placed) -> Result<(), Error> {
+    delete_volume_file(root, &placed.console_path, &BTreeSet::new()).map(|_| ())
+}
+
+fn find_identical(dir: &Path, source: &Path) -> Result<Option<String>, Error> {
+    let size = fs::metadata(source).map_err(|e| io_error("cannot read", source, &e))?.len();
+    let Ok(entries) = fs::read_dir(dir) else { return Ok(None) };
+    let mut wanted: Option<String> = None;
+    let mut names: Vec<(String, PathBuf)> = entries
+        .filter_map(Result::ok)
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_file()) && e.metadata().is_ok_and(|m| m.len() == size))
+        .filter_map(|e| e.file_name().to_str().map(|n| (n.to_string(), e.path())))
+        .collect();
+    names.sort();
+    for (name, path) in names {
+        let hash = match &wanted {
+            Some(h) => h.clone(),
+            None => {
+                let h = sha256_hex(source).map_err(|e| io_error("cannot read", source, &e))?;
+                wanted = Some(h.clone());
+                h
+            }
+        };
+        if sha256_hex(&path).map_err(|e| io_error("cannot read", &path, &e))? == hash {
+            return Ok(Some(name));
+        }
+    }
+    Ok(None)
+}
+
+/// Name of a file of the folder of pad `pad_index` with the content of `source`, if any.
+pub fn identical_file(root: &Path, pad_index: i32, source: &Path) -> Result<Option<String>, Error> {
+    if pads::slot_of(pad_index).is_none() {
+        return Ok(None);
+    }
+    find_identical(&volume_dir(root, pad_index), source)
+}
+
+/// Like [`copy_to_volume`]. With `reuse_identical`, a file of the pad's folder with the same
+/// content (size and SHA-256) is used instead of a second copy; the flag in the result tells
+/// whether it was.
+pub fn place_file(
+    root: &Path,
+    pad_index: i32,
+    source: &Path,
+    stem: &str,
+    reuse_identical: bool,
+) -> Result<(Placed, bool), Error> {
+    if reuse_identical && pads::slot_of(pad_index).is_some() && looks_like_pad_storage(root) {
+        let dir = volume_dir(root, pad_index);
+        if let Some(file_name) = find_identical(&dir, source)? {
+            let placed = Placed {
+                console_path: pads::storage_file_path(pad_index, &file_name),
+                volume_path: dir.join(&file_name),
+                file_name,
+            };
+            return Ok((placed, true));
+        }
+    }
+    copy_to_volume(root, pad_index, source, stem).map(|p| (p, false))
+}
+
+/// Checks that `target` has the size and SHA-256 of `source`.
+pub fn verify_copy(source: &Path, target: &Path) -> Result<(), Error> {
+    let size = |p: &Path| fs::metadata(p).map(|m| m.len()).map_err(|e| io_error("cannot read", p, &e));
+    let (a, b) = (size(source)?, size(target)?);
+    if a != b {
+        return Err(Error::Verify(format!("{} has {b} bytes instead of {a}", target.display())));
+    }
+    let hash = |p: &Path| sha256_hex(p).map_err(|e| io_error("cannot read", p, &e));
+    if hash(source)? != hash(target)? {
+        return Err(Error::Verify(format!("{} differs from its source", target.display())));
+    }
+    Ok(())
+}
+
+/// A path relative to the root of a volume, `/`-separated, made only of plain names.
+pub fn volume_relative(root: &Path, relative: &str) -> Result<PathBuf, Error> {
+    let mut path = root.to_path_buf();
+    let mut any = false;
+    for part in relative.split('/') {
+        if part.is_empty() || part == "." || part == ".." || part.contains(['\\', '\0']) {
+            return Err(Error::Refused(format!("{relative} is not a path inside the volume")));
+        }
+        path.push(part);
+        any = true;
+    }
+    if any { Ok(path) } else { Err(Error::Refused("the path is empty".into())) }
+}
+
+/// An entry of a folder of a volume.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct DirEntry {
+    pub name: String,
+    pub is_dir: bool,
+    pub size: u64,
+}
+
+/// Lists one folder of a volume (`""` for the root), without recursion. Read only.
+pub fn list_dir(root: &Path, relative: &str) -> Result<Vec<DirEntry>, Error> {
+    let dir = if relative.is_empty() { root.to_path_buf() } else { volume_relative(root, relative)? };
+    let mut out = Vec::new();
+    for entry in fs::read_dir(&dir).map_err(|e| io_error("cannot read", &dir, &e))?.filter_map(Result::ok) {
+        let Some(name) = entry.file_name().to_str().map(str::to_string) else { continue };
+        let Ok(kind) = entry.file_type() else { continue };
+        if !kind.is_dir() && !kind.is_file() {
+            continue;
+        }
+        let size = if kind.is_file() { entry.metadata().map_or(0, |m| m.len()) } else { 0 };
+        out.push(DirEntry { name, is_dir: kind.is_dir(), size });
+    }
+    out.sort();
+    Ok(out)
+}
+
+/// A file copied to this computer.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Copied {
+    pub size: u64,
+    pub sha256: String,
+    /// Bytes that an earlier, interrupted copy had already written and that were kept.
+    pub resumed_from: u64,
+}
+
+const RESUME_WINDOW: u64 = 1 << 20;
+const COPY_CHUNK: usize = 1 << 20;
+
+/// File that holds an unfinished copy of `destination`.
+pub fn partial_path(destination: &Path) -> PathBuf {
+    let mut name = destination.file_name().map(OsString::from).unwrap_or_default();
+    name.push(".part");
+    destination.with_file_name(name)
+}
+
+/// Copies `source` (only ever opened for reading) to `destination` through
+/// [`partial_path`], renamed at the end. With `resume`, an earlier partial file is continued
+/// when its last megabyte still matches the source; otherwise it is started over. `progress` gets
+/// `(bytes done, total)`; a `true` from `cancelled` stops between two chunks and keeps the partial
+/// file for a later resume. The size and SHA-256 of the result are checked against the source
+/// as read and, when given, against `expected_sha256`.
+pub fn copy_out(
+    source: &Path,
+    destination: &Path,
+    resume: bool,
+    expected_sha256: Option<&str>,
+    cancelled: &dyn Fn() -> bool,
+    progress: &mut dyn FnMut(u64, u64),
+) -> Result<Copied, Error> {
+    use sha2::{Digest, Sha256};
+    let mut input = File::open(source).map_err(|e| io_error("cannot read", source, &e))?;
+    let total = input.metadata().map_err(|e| io_error("cannot read", source, &e))?.len();
+    if let Some(dir) = destination.parent() {
+        fs::create_dir_all(dir).map_err(|e| io_error("cannot create", dir, &e))?;
+    }
+    let partial = partial_path(destination);
+    let mut hasher = Sha256::new();
+    let mut done = 0u64;
+    let mut output = None;
+    if resume && let Ok(mut existing) = OpenOptions::new().read(true).write(true).open(&partial) {
+        let have = existing.metadata().map(|m| m.len()).unwrap_or(0);
+        if have > 0 && have <= total && window_matches(&mut existing, &mut input, have)? {
+            existing.seek(SeekFrom::Start(0)).map_err(|e| io_error("cannot read", &partial, &e))?;
+            let mut buffer = vec![0u8; COPY_CHUNK];
+            let mut left = have;
+            while left > 0 {
+                let n = existing
+                    .read(&mut buffer[..left.min(COPY_CHUNK as u64) as usize])
+                    .map_err(|e| io_error("cannot read", &partial, &e))?;
+                if n == 0 {
+                    break;
+                }
+                hasher.update(&buffer[..n]);
+                left -= n as u64;
+            }
+            if left == 0 {
+                input.seek(SeekFrom::Start(have)).map_err(|e| io_error("cannot read", source, &e))?;
+                existing.seek(SeekFrom::Start(have)).map_err(|e| io_error("cannot write", &partial, &e))?;
+                done = have;
+                output = Some(existing);
+            } else {
+                hasher = Sha256::new();
+            }
+        }
+    }
+    let resumed_from = done;
+    let mut output = match output {
+        Some(file) => file,
+        None => {
+            input.seek(SeekFrom::Start(0)).map_err(|e| io_error("cannot read", source, &e))?;
+            File::create(&partial).map_err(|e| io_error("cannot write", &partial, &e))?
+        }
+    };
+    let mut buffer = vec![0u8; COPY_CHUNK];
+    progress(done, total);
+    while done < total {
+        if cancelled() {
+            let _ = output.sync_all();
+            return Err(Error::Cancelled);
+        }
+        let want = (total - done).min(COPY_CHUNK as u64) as usize;
+        let n = input.read(&mut buffer[..want]).map_err(|e| io_error("cannot read", source, &e))?;
+        if n == 0 {
+            return Err(Error::Io(format!("{} ended after {done} of {total} bytes", source.display())));
+        }
+        hasher.update(&buffer[..n]);
+        output.write_all(&buffer[..n]).map_err(|e| io_error("cannot write", &partial, &e))?;
+        done += n as u64;
+        progress(done, total);
+    }
+    output.sync_all().map_err(|e| io_error("cannot write", &partial, &e))?;
+    drop(output);
+    let sha256: String = hasher.finalize().iter().map(|b| format!("{b:02x}")).collect();
+    let written = fs::metadata(&partial).map_err(|e| io_error("cannot read", &partial, &e))?.len();
+    if written != total {
+        return Err(Error::Verify(format!("{} has {written} bytes instead of {total}", partial.display())));
+    }
+    if sha256_hex(&partial).map_err(|e| io_error("cannot read", &partial, &e))? != sha256 {
+        return Err(Error::Verify(format!("{} was not written correctly", partial.display())));
+    }
+    if let Some(expected) = expected_sha256
+        && !expected.eq_ignore_ascii_case(&sha256)
+    {
+        return Err(Error::Verify(format!("{} does not have the expected content", source.display())));
+    }
+    fs::rename(&partial, destination).map_err(|e| io_error("cannot write", destination, &e))?;
+    Ok(Copied { size: total, sha256, resumed_from })
+}
+
+fn window_matches(partial: &mut File, source: &mut File, have: u64) -> Result<bool, Error> {
+    let start = have.saturating_sub(RESUME_WINDOW);
+    let len = (have - start) as usize;
+    let (mut a, mut b) = (vec![0u8; len], vec![0u8; len]);
+    let io = |e: io::Error| Error::Io(format!("cannot compare the partial copy: {e}"));
+    partial.seek(SeekFrom::Start(start)).map_err(io)?;
+    partial.read_exact(&mut a).map_err(io)?;
+    source.seek(SeekFrom::Start(start)).map_err(io)?;
+    source.read_exact(&mut b).map_err(io)?;
+    Ok(a == b)
+}
+
+/// Target level of a loudness normalisation (EBU R128, ffmpeg `loudnorm`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Loudness {
+    /// Integrated loudness in LUFS.
+    pub target_lufs: f64,
+    /// Highest true peak in dBTP.
+    pub true_peak_db: f64,
+}
+
+impl Loudness {
+    /// -16 LUFS and -1.5 dBTP, the usual level for spoken and streamed content.
+    pub const DEFAULT: Loudness = Loudness { target_lufs: -16.0, true_peak_db: -1.5 };
+    pub const MIN_LUFS: f64 = -40.0;
+    pub const MAX_LUFS: f64 = -5.0;
+    pub const MIN_PEAK: f64 = -9.0;
+    pub const MAX_PEAK: f64 = 0.0;
+
+    /// Values clamped to the range `loudnorm` accepts; a non-finite one takes the default.
+    pub fn new(target_lufs: f64, true_peak_db: f64) -> Loudness {
+        let pick =
+            |v: f64, default: f64, lo: f64, hi: f64| if v.is_finite() { v.clamp(lo, hi) } else { default };
+        Loudness {
+            target_lufs: pick(
+                target_lufs,
+                Loudness::DEFAULT.target_lufs,
+                Loudness::MIN_LUFS,
+                Loudness::MAX_LUFS,
+            ),
+            true_peak_db: pick(
+                true_peak_db,
+                Loudness::DEFAULT.true_peak_db,
+                Loudness::MIN_PEAK,
+                Loudness::MAX_PEAK,
+            ),
+        }
+    }
+}
+
+/// Target loudness range given to `loudnorm`, in LU.
+pub const LOUDNESS_RANGE: f64 = 11.0;
+
+/// What the first `loudnorm` pass measured.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LoudnessMeasure {
+    pub input_i: f64,
+    pub input_tp: f64,
+    pub input_lra: f64,
+    pub input_thresh: f64,
+    pub target_offset: f64,
+}
+
+/// Reads the JSON block `loudnorm` prints at the end of its first pass. `None` when it is
+/// missing or the sound is silent (infinite loudness).
+pub fn parse_loudnorm(stderr: &str) -> Option<LoudnessMeasure> {
+    let end = stderr.rfind('}')?;
+    let start = stderr[..end].rfind('{')?;
+    let json: serde_json::Value = serde_json::from_str(&stderr[start..=end]).ok()?;
+    let number = |key: &str| -> Option<f64> {
+        let v = json.get(key)?;
+        v.as_f64().or_else(|| v.as_str().and_then(|s| s.trim().parse().ok())).filter(|n| n.is_finite())
+    };
+    Some(LoudnessMeasure {
+        input_i: number("input_i")?,
+        input_tp: number("input_tp")?,
+        input_lra: number("input_lra")?,
+        input_thresh: number("input_thresh")?,
+        target_offset: number("target_offset")?,
+    })
+}
+
+/// First pass: `loudnorm` only measures.
+pub fn loudness_measure_filter(target: Loudness) -> String {
+    format!(
+        "loudnorm=I={}:TP={}:LRA={}:print_format=json",
+        decimal(target.target_lufs),
+        decimal(target.true_peak_db),
+        decimal(LOUDNESS_RANGE)
+    )
+}
+
+/// Second pass: the measured values make `loudnorm` apply one linear gain.
+pub fn loudness_filter(target: Loudness, measured: &LoudnessMeasure) -> String {
+    format!(
+        "loudnorm=I={}:TP={}:LRA={}:measured_I={}:measured_TP={}:measured_LRA={}:measured_thresh={}:offset={}:linear=true",
+        decimal(target.target_lufs),
+        decimal(target.true_peak_db),
+        decimal(LOUDNESS_RANGE),
+        decimal(measured.input_i),
+        decimal(measured.input_tp),
+        decimal(measured.input_lra),
+        decimal(measured.input_thresh),
+        decimal(measured.target_offset)
+    )
+}
+
+pub const FFMPEG_LOUDNESS_MISSING: &str = "normalising the loudness of a sound needs it. Install ffmpeg \
+     (Fedora: sudo dnf install ffmpeg-free, Debian and Ubuntu: sudo apt install ffmpeg)";
+
+/// Measures `input` (after `pre_filter`, if any) with the first `loudnorm` pass.
+pub fn measure_loudness(
+    ffmpeg: &Path,
+    input: &Path,
+    pre_filter: Option<&str>,
+    target: Loudness,
+) -> Result<LoudnessMeasure, Error> {
+    let measure = loudness_measure_filter(target);
+    let filter = match pre_filter.filter(|f| !f.is_empty()) {
+        Some(pre) => format!("{pre},{measure}"),
+        None => measure,
+    };
+    let output = Command::new(ffmpeg)
+        .args(["-hide_banner", "-nostdin", "-nostats", "-loglevel", "info", "-i"])
+        .arg(input)
+        .args(["-vn", "-af", &filter, "-f", "null", "-"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .output()
+        .map_err(|e| Error::Conversion(format!("cannot start ffmpeg: {e}")))?;
+    let text = String::from_utf8_lossy(&output.stderr);
+    if !output.status.success() {
+        let detail = text.lines().last().unwrap_or("ffmpeg failed").trim().to_string();
+        return Err(Error::Conversion(detail));
+    }
+    parse_loudnorm(&text)
+        .ok_or_else(|| Error::Conversion("the sound is silent: its loudness cannot be measured".into()))
+}
+
+/// How a sound is rendered again from its original: the steps of the non-destructive
+/// pipeline, in order (speed, then loudness).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RenderSettings {
+    pub speed: Speed,
+    pub loudness: Option<Loudness>,
+}
+
+impl RenderSettings {
+    pub const NONE: RenderSettings = RenderSettings { speed: Speed::NORMAL, loudness: None };
+
+    pub fn is_identity(&self) -> bool {
+        self.speed.is_normal() && self.loudness.is_none()
+    }
+}
+
+/// Converts `source` into a WAV file in the console format at `output`, through the steps of
+/// `settings`. Loudness normalisation measures the sound as it is after the speed change.
+pub fn render_with(source: &Path, output: &Path, settings: &RenderSettings) -> Result<(), Error> {
+    let speed = speed_filter(settings.speed);
+    let why = match (&settings.loudness, &speed) {
+        (Some(_), _) => FFMPEG_LOUDNESS_MISSING,
+        (None, Some(_)) => FFMPEG_SPEED_MISSING,
+        (None, None) => FFMPEG_MISSING,
+    };
+    let ffmpeg = find_program("ffmpeg").ok_or(Error::MissingTool { tool: "ffmpeg", why })?;
+    let mut filters: Vec<String> = speed.iter().cloned().collect();
+    if let Some(target) = settings.loudness {
+        let measured = measure_loudness(&ffmpeg, source, speed.as_deref(), target)?;
+        filters.push(loudness_filter(target, &measured));
+    }
+    let filter = (!filters.is_empty()).then(|| filters.join(","));
     convert_with(&ffmpeg, source, output, filter.as_deref())?;
     match wav_format(output) {
         Ok(Some(f)) if f.is_console_format() => Ok(()),

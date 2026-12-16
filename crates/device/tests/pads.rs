@@ -471,7 +471,7 @@ fn property_writes_target_the_pad() {
     let at = pad.path.clone();
     assert_eq!(pads::rename_write(&pad, "Intro"), set(&at, "padName", Value::String("Intro".into())));
     assert_eq!(pads::colour_write(&pad, 7), set(&at, "padColourIndex", int(7)));
-    assert_eq!(pads::play_mode_write(&pad, PlayMode::Hold), set(&at, "padPlayMode", int(2)));
+    assert_eq!(pads::play_mode_write(&pad, PlayMode::Hold), set(&at, "padPlayMode", int(1)));
     assert_eq!(pads::play_mode_write(&pad, PlayMode::Other(9)), set(&at, "padPlayMode", int(9)));
     assert_eq!(pads::loop_write(&pad, true), set(&at, "padLoop", Value::Bool(true)));
     assert_eq!(pads::replay_write(&pad, false), set(&at, "padReplay", off()));
@@ -557,7 +557,7 @@ fn pad_buttons_are_listed_in_order() {
 fn default_names() {
     assert_eq!(default_name(PadType::Sound, 16), "Sound 17");
     assert_eq!(default_name(PadType::Effect, 0), "Effect1");
-    assert_eq!(default_name(PadType::Other(5), 0), "");
+    assert_eq!(default_name(PadType::Other(8), 0), "");
 }
 
 #[test]

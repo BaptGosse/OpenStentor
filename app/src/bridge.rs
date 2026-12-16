@@ -279,5 +279,6 @@ pub fn apply(ui: &AppWindow, update: Update, shows_dir: &Path) {
         Update::Compared { path, purpose, result } => show_comparison(ui, &path, purpose, result),
         Update::Transfer(update) => crate::pages::pads::show_transfer(ui, &update),
         Update::Shows(event) => show_event(ui, &event, shows_dir),
+        Update::Batch(_) | Update::Board(_) => {}
     }
 }

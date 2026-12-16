@@ -151,6 +151,8 @@ impl Hub {
             Update::Compared { .. }
             | Update::Transfer(_)
             | Update::Shows(_)
+            | Update::Batch(_)
+            | Update::Board(_)
             | Update::Connection(_)
             | Update::Diagnostics(_) => {}
         }

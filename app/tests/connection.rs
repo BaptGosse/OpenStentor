@@ -58,7 +58,7 @@ impl Rig {
             bus: Arc::new(bus.clone()),
             clock: Arc::new(clock.clone()),
             timings: timings(),
-            storage: Arc::new(|_| Box::new(Udisks::new())),
+            storage: Arc::new(|_, _| Box::new(Udisks::new())),
             meters: false,
         };
         let (tx, updates) = mpsc::channel();
@@ -471,7 +471,7 @@ fn an_unsupported_system_says_so_and_still_stops() {
         bus: Arc::new(NoBus),
         clock: Arc::new(ScriptedClock::new()),
         timings: timings(),
-        storage: Arc::new(|_| Box::new(Udisks::new())),
+        storage: Arc::new(|_, _| Box::new(Udisks::new())),
         meters: false,
     };
     let dir = tempfile::tempdir().expect("temp dir");

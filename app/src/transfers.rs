@@ -1,0 +1,2155 @@
+//! Transfer sessions between the computer and the console's volumes.
+//!
+//! One session is a [`BatchRequest`]: any number of operations done in a single visit to transfer
+//! mode. A thread prepares the files, asks the connection thread to enter transfer mode, waits for
+//! the volume, runs the operations one after the other (cancelling between two of them), checks what
+//! it wrote and gives the volume back; the connection thread then applies the pad changes the batch
+//! carries and always takes the console out of transfer mode, whatever happened.
+//!
+//! The session works on a [`VolumeKind`]: the pad storage can be read and written, the SD card with
+//! the recordings only read (any other operation on it is refused before anything starts).
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Sender};
+use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant};
+
+use opencaster_device::audio_cache;
+use opencaster_device::pads::ops::{self, FileCopy, FileSource, PadOperation, Plan};
+use opencaster_device::pads::{self, PadType};
+use opencaster_device::transfer::{
+    self, ConsoleFile, Copied, DirEntry, Loudness, Placed, RenderSettings, Speed, Storage, VolumeKind,
+};
+use opencaster_device::{SessionError, Transport};
+use opencaster_protocol::{Change, Node};
+
+use crate::backend::Backend;
+use crate::board::{self, BoardUpdate, ExportJob, ImportOptions, Scope};
+use crate::worker::{Command, Context, Update};
+
+pub(crate) const ENTER_TIMEOUT: Duration = Duration::from_secs(10);
+pub(crate) const ATTACH_TIMEOUT: Duration = Duration::from_secs(45);
+/// Longest time the console may stay in transfer mode before it is taken out of it.
+pub(crate) const MAX_TRANSFER: Duration = Duration::from_secs(15 * 60);
+/// Folder of the cache holding converted and downloaded pad sounds.
+pub const CONVERTED_DIR: &str = "converted";
+/// Folder of the cache holding sounds extracted from board files and read for exports.
+pub const BOARD_DIR: &str = "board";
+/// Space kept free on the console's storage beyond what a batch needs.
+const FREE_SPACE_MARGIN: u64 = 1 << 20;
+const PROGRESS_EVERY: Duration = Duration::from_millis(200);
+
+/// Progress of a sound file assignment.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stage {
+    Preparing,
+    Entering,
+    Waiting,
+    Copying,
+    Leaving,
+    Done,
+    Failed,
+    Cancelled,
+}
+
+impl Stage {
+    /// Number used by the user interface; 0 means no transfer.
+    pub fn code(self) -> i32 {
+        match self {
+            Stage::Preparing => 1,
+            Stage::Entering => 2,
+            Stage::Waiting => 3,
+            Stage::Copying => 4,
+            Stage::Leaving => 5,
+            Stage::Done => 6,
+            Stage::Failed => 7,
+            Stage::Cancelled => 8,
+        }
+    }
+
+    pub fn is_final(self) -> bool {
+        matches!(self, Stage::Done | Stage::Failed | Stage::Cancelled)
+    }
+}
+
+/// What a transfer does with the console's storage.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TransferKind {
+    /// Sends a sound file to a pad.
+    Assign,
+    /// Copies a pad's sound file to this computer; nothing is written to the console's storage.
+    Fetch,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct TransferUpdate {
+    pub pad_index: i32,
+    pub kind: TransferKind,
+    pub stage: Stage,
+    pub detail: String,
+}
+
+/// Sends `source` to pad `pad_index`, creating a sound pad in an empty slot. `typed_name` is the
+/// name in the editor; the file name is used when it is empty or the default one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AssignSound {
+    pub pad_index: i32,
+    pub source: PathBuf,
+    pub typed_name: String,
+}
+
+pub type BatchId = u64;
+
+/// A sound file sent to a pad.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SendItem {
+    pub pad_index: i32,
+    pub source: PathBuf,
+    /// Name typed by the user; the file name is used when it is empty or the default one.
+    pub typed_name: String,
+    /// Steps of the non-destructive pipeline (speed, loudness) applied to the original.
+    pub render: Option<RenderSettings>,
+    /// `source` is the pad's current local sound and the file sent is rendered again from the
+    /// pad's original.
+    pub rerender: bool,
+}
+
+impl SendItem {
+    pub fn new(pad_index: i32, source: PathBuf, typed_name: impl Into<String>) -> SendItem {
+        SendItem { pad_index, source, typed_name: typed_name.into(), render: None, rerender: false }
+    }
+}
+
+/// A file of a volume copied to this computer, read only.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CopyOut {
+    /// Path inside the volume, `/`-separated, without `..`.
+    pub source: String,
+    pub destination: PathBuf,
+    /// Continue an interrupted copy kept as `<destination>.part`.
+    pub resume: bool,
+    pub expected_sha256: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Item {
+    /// Sends a sound to a pad, creating a sound pad in an empty slot.
+    Send(SendItem),
+    /// Copies the sound of a pad into the cache (read only).
+    Fetch { pad_index: i32, console_path: String },
+    /// Copies a file of the pad storage to `destination` (read only).
+    FetchTo { console_path: String, destination: PathBuf },
+    /// Puts a file in the folder of a pad.
+    Place(FileCopy),
+    /// Deletes one unused file, by its exact `padFilePath` form.
+    Delete { console_path: String },
+    /// Lists the files of the pad folders and which of them no pad uses.
+    ListFiles,
+    /// Copies any file of the volume to this computer, with resume and verification.
+    CopyOut(CopyOut),
+    /// Lists one folder of the volume.
+    ListDir { relative: String },
+}
+
+impl Item {
+    /// True when the operation writes to the volume.
+    pub fn writes(&self) -> bool {
+        matches!(self, Item::Send(_) | Item::Place(_) | Item::Delete { .. })
+    }
+}
+
+/// Checks run on what was written to the console's storage.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Verify {
+    None,
+    /// Read the files back as they are (may come from the system cache).
+    Cached,
+    /// Give the volume back, mount it again and read the files back from the device.
+    Remount,
+}
+
+#[derive(Clone, Debug)]
+pub struct BatchOptions {
+    /// Use a file of the pad's folder with the same content instead of sending a second copy
+    /// (always the case for [`Item::Place`]).
+    pub reuse_identical: bool,
+    pub verify: Verify,
+    /// Free bytes of the filesystem holding a path; replaceable to test the space check.
+    pub free_space: fn(&Path) -> Option<u64>,
+}
+
+impl Default for BatchOptions {
+    fn default() -> Self {
+        BatchOptions { reuse_identical: false, verify: Verify::Remount, free_space: transfer::free_space }
+    }
+}
+
+/// What the connection thread does once the files are in place.
+pub enum Then {
+    Nothing,
+    /// Carries out pad changes whose files the batch placed.
+    Apply(Plan),
+    /// Writes a board file from sounds the batch read.
+    Export(ExportJob),
+}
+
+pub struct BatchRequest {
+    pub id: BatchId,
+    pub volume: VolumeKind,
+    pub items: Vec<Item>,
+    pub then: Then,
+    pub options: BatchOptions,
+}
+
+impl BatchRequest {
+    pub fn new(id: BatchId, items: Vec<Item>) -> BatchRequest {
+        BatchRequest {
+            id,
+            volume: VolumeKind::PadStorage,
+            items,
+            then: Then::Nothing,
+            options: BatchOptions::default(),
+        }
+    }
+}
+
+/// Lists the files of `pads/N` that no pad uses.
+pub fn list_unused_request(id: BatchId) -> BatchRequest {
+    BatchRequest::new(id, vec![Item::ListFiles])
+}
+
+/// Deletes the files `confirmed` (exact `padFilePath` forms) and nothing else. Each path is checked
+/// again when it is deleted: it must be a file of a `pads/N` folder that no pad refers to.
+pub fn delete_unused_request(id: BatchId, confirmed: Vec<String>) -> BatchRequest {
+    BatchRequest::new(id, confirmed.into_iter().map(|console_path| Item::Delete { console_path }).collect())
+}
+
+/// Copies files of the SD card to this computer; the card is never written to.
+pub fn copy_from_sd_request(id: BatchId, copies: Vec<CopyOut>) -> BatchRequest {
+    BatchRequest {
+        volume: VolumeKind::SdCard,
+        ..BatchRequest::new(id, copies.into_iter().map(Item::CopyOut).collect())
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ItemState {
+    Pending,
+    Preparing,
+    Copying,
+    Verifying,
+    Done,
+    Failed(String),
+    Cancelled,
+}
+
+impl ItemState {
+    pub fn is_final(&self) -> bool {
+        matches!(self, ItemState::Done | ItemState::Failed(_) | ItemState::Cancelled)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum ItemOutput {
+    None,
+    Placed {
+        placed: Placed,
+        reused: bool,
+    },
+    /// A pad sound copied into the cache.
+    Local(PathBuf),
+    Copied {
+        path: PathBuf,
+        copied: Copied,
+    },
+    Listing {
+        files: Vec<ConsoleFile>,
+        unused: Vec<ConsoleFile>,
+    },
+    Deleted(u64),
+    Dir(Vec<DirEntry>),
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ItemReport {
+    pub state: ItemState,
+    pub output: ItemOutput,
+}
+
+impl ItemReport {
+    fn pending() -> ItemReport {
+        ItemReport { state: ItemState::Pending, output: ItemOutput::None }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum BatchStatus {
+    Done,
+    Failed(String),
+    Cancelled,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct BatchReport {
+    pub id: BatchId,
+    pub status: BatchStatus,
+    pub items: Vec<ItemReport>,
+    pub warning: Option<String>,
+    /// Pad slots the batch changed.
+    pub applied: Vec<i32>,
+    /// Pad slots left as they were because a file they needed could not be placed.
+    pub skipped: Vec<i32>,
+    /// What puts the changed slots back as they were.
+    pub inverse: Option<PadOperation>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum BatchUpdate {
+    Stage {
+        id: BatchId,
+        stage: Stage,
+    },
+    Item {
+        id: BatchId,
+        index: usize,
+        total: usize,
+        state: ItemState,
+    },
+    /// Bytes of the file being copied.
+    Progress {
+        id: BatchId,
+        index: usize,
+        done: u64,
+        total: u64,
+    },
+    Finished(BatchReport),
+}
+
+/// Message from a transfer thread to the connection thread.
+pub struct Job(pub(crate) JobMessage);
+
+pub(crate) struct Outcome {
+    status: BatchStatus,
+    items: Vec<ItemReport>,
+    warning: Option<String>,
+}
+
+pub(crate) enum JobMessage {
+    Stage(Stage),
+    Item { index: usize, state: ItemState },
+    Progress { index: usize, done: u64, total: u64 },
+    Enter(Sender<Result<Arc<BTreeSet<String>>, String>>),
+    Finish(Outcome),
+    Board(BoardUpdate),
+    ImportReady { id: BatchId, result: Result<Box<board::ImportPlan>, String> },
+}
+
+/// Makes the storage of a transfer: the volume and whether it is only read.
+pub(crate) type StorageFactory<'a> = &'a dyn Fn(VolumeKind, bool) -> Box<dyn Storage>;
+
+struct SendMeta {
+    item: usize,
+    pad_index: i32,
+    name: String,
+}
+
+pub(crate) struct ActiveTransfer {
+    pub(crate) id: BatchId,
+    /// Pad reported to the legacy single-file interface.
+    pub(crate) pad_index: i32,
+    pub(crate) kind: TransferKind,
+    legacy: bool,
+    volume: VolumeKind,
+    sends: Vec<SendMeta>,
+    items: Vec<Item>,
+    plan: Option<Plan>,
+    entered: Option<Instant>,
+    cancel: Arc<AtomicBool>,
+    handle: JoinHandle<()>,
+    finished_seen: bool,
+}
+
+/// At most one batch at a time; owns the duty to take the console out of transfer mode.
+#[derive(Default)]
+pub(crate) struct Transfers {
+    pub(crate) active: Option<ActiveTransfer>,
+    next_id: BatchId,
+}
+
+pub(crate) fn send_all<T: Transport>(
+    backend: &mut Backend<T>,
+    changes: Vec<Change>,
+) -> Result<(), SessionError> {
+    let edit: crate::pages::EditFn = Box::new(move |_| changes);
+    backend.edit(edit)
+}
+
+pub(crate) fn report(
+    notify: &dyn Fn(Update),
+    pad_index: i32,
+    kind: TransferKind,
+    stage: Stage,
+    detail: impl Into<String>,
+) {
+    notify(Update::Transfer(TransferUpdate { pad_index, kind, stage, detail: detail.into() }));
+}
+
+pub(crate) fn failed_report(id: BatchId, why: impl Into<String>) -> BatchReport {
+    BatchReport {
+        id,
+        status: BatchStatus::Failed(why.into()),
+        items: Vec::new(),
+        warning: None,
+        applied: Vec::new(),
+        skipped: Vec::new(),
+        inverse: None,
+    }
+}
+
+fn finish_batch(notify: &dyn Fn(Update), report: BatchReport) {
+    notify(Update::Batch(BatchUpdate::Finished(report)));
+}
+
+fn file_name_of(path: &str) -> String {
+    path.rsplit(['/', '\\']).next().unwrap_or_default().to_string()
+}
+
+/// Checks every item against the console state; an item that cannot run gets its reason and the
+/// names pads receive.
+fn validate(
+    tree: &Node,
+    volume: VolumeKind,
+    items: &[Item],
+    referenced: &BTreeSet<String>,
+) -> (Vec<Option<String>>, Vec<String>) {
+    let mut sends = BTreeSet::new();
+    let mut names = vec![String::new(); items.len()];
+    let mut reasons = Vec::with_capacity(items.len());
+    for (i, item) in items.iter().enumerate() {
+        let in_storage = |p: &str| transfer::volume_file(Path::new("/"), p).is_some();
+        let reason = if item.writes() && !volume.writable() {
+            Some("the SD card is only read, never written".to_string())
+        } else {
+            match item {
+                Item::Send(send) => match transfer::check_target(tree, send.pad_index) {
+                    Err(e) => Some(e.to_string()),
+                    Ok(_) if !sends.insert(send.pad_index) => {
+                        Some("another file of this batch goes to the same pad".to_string())
+                    }
+                    Ok(_) => {
+                        names[i] = transfer::pad_name(send.pad_index, &send.typed_name, &send.source);
+                        None
+                    }
+                },
+                Item::Fetch { console_path, .. } | Item::FetchTo { console_path, .. } => {
+                    (!in_storage(console_path))
+                        .then(|| "the file is not in the console's pad storage".to_string())
+                }
+                Item::Place(copy) => {
+                    pads::slot_of(copy.to_pad).is_none().then(|| format!("there is no pad {}", copy.to_pad))
+                }
+                Item::Delete { console_path } => {
+                    transfer::check_deletable(console_path, referenced).err().map(|e| e.to_string())
+                }
+                Item::CopyOut(copy) => {
+                    transfer::volume_relative(Path::new("/"), &copy.source).err().map(|e| e.to_string())
+                }
+                Item::ListDir { relative } => (!relative.is_empty())
+                    .then(|| transfer::volume_relative(Path::new("/"), relative).err().map(|e| e.to_string()))
+                    .flatten(),
+                Item::ListFiles => (volume != VolumeKind::PadStorage)
+                    .then(|| "only the pad storage has pad folders".to_string()),
+            }
+        };
+        reasons.push(reason);
+    }
+    (reasons, names)
+}
+
+impl Transfers {
+    fn take_id(&mut self) -> BatchId {
+        self.next_id += 1;
+        self.next_id
+    }
+
+    pub(crate) fn start<T: Transport>(
+        &mut self,
+        backend: &Backend<T>,
+        request: AssignSound,
+        ctx: &Context,
+        storage: StorageFactory,
+        notify: &dyn Fn(Update),
+    ) {
+        let index = request.pad_index;
+        let kind = TransferKind::Assign;
+        if self.active.is_some() {
+            return report(notify, index, kind, Stage::Failed, "another sound file is being sent");
+        }
+        let Some(tree) = backend.tree() else {
+            return report(notify, index, kind, Stage::Failed, "the console state is not available yet");
+        };
+        if let Err(e) = transfer::check_target(tree, index) {
+            return report(notify, index, kind, Stage::Failed, e.to_string());
+        }
+        report(notify, index, kind, Stage::Preparing, "");
+        let item = Item::Send(SendItem::new(index, request.source, request.typed_name));
+        let id = self.take_id();
+        self.launch(backend, BatchRequest::new(id, vec![item]), Some((index, kind)), ctx, storage, notify);
+    }
+
+    /// Sends the sound of a sound pad again, rendered at `speed` from the local original, keeping
+    /// the loudness step it has. Only `padFilePath` changes on the pad; its name is kept.
+    pub(crate) fn apply_speed<T: Transport>(
+        &mut self,
+        backend: &Backend<T>,
+        pad_index: i32,
+        speed: Speed,
+        ctx: &Context,
+        storage: StorageFactory,
+        notify: &dyn Fn(Update),
+    ) {
+        let kind = TransferKind::Assign;
+        let failed = |why: &str| report(notify, pad_index, kind, Stage::Failed, why);
+        if self.active.is_some() {
+            return failed("another transfer is running");
+        }
+        let Some(tree) = backend.tree() else { return failed("the console state is not available yet") };
+        let Some(pad) = pads::find_pad(tree, pad_index) else { return failed("this pad does not exist") };
+        if pad.kind != PadType::Sound || pad.file_path.is_empty() {
+            return failed("this pad has no sound file");
+        }
+        let dir = ctx.convert_dir();
+        let Some(local) = audio_cache::find(&dir, pad_index, &pad.file_path) else {
+            return failed(
+                "there is no copy of this sound on this computer: load the waveform from the console first",
+            );
+        };
+        let loudness = audio_cache::lookup(&dir, pad_index).and_then(|e| e.loudness);
+        let item = Item::Send(SendItem {
+            pad_index,
+            source: local,
+            typed_name: pad.name,
+            render: Some(RenderSettings { speed, loudness }),
+            rerender: true,
+        });
+        report(notify, pad_index, kind, Stage::Preparing, "");
+        let id = self.take_id();
+        self.launch(
+            backend,
+            BatchRequest::new(id, vec![item]),
+            Some((pad_index, kind)),
+            ctx,
+            storage,
+            notify,
+        );
+    }
+
+    /// Copies the sound file of a sound pad into the cache. Only transfer mode is changed on the
+    /// console; its storage is only read.
+    pub(crate) fn fetch<T: Transport>(
+        &mut self,
+        backend: &Backend<T>,
+        pad_index: i32,
+        ctx: &Context,
+        storage: StorageFactory,
+        notify: &dyn Fn(Update),
+    ) {
+        let kind = TransferKind::Fetch;
+        let failed = |why: &str| report(notify, pad_index, kind, Stage::Failed, why);
+        if self.active.is_some() {
+            return failed("another transfer is running");
+        }
+        let Some(tree) = backend.tree() else { return failed("the console state is not available yet") };
+        let Some(pad) = pads::find_pad(tree, pad_index) else { return failed("this pad does not exist") };
+        if pad.kind != PadType::Sound || pad.file_path.is_empty() {
+            return failed("this pad has no sound file");
+        }
+        if transfer::volume_file(Path::new("/"), &pad.file_path).is_none() {
+            return failed("the pad's sound file is not in the console's pad storage");
+        }
+        report(notify, pad_index, kind, Stage::Preparing, "");
+        let item = Item::Fetch { pad_index, console_path: pad.file_path };
+        let id = self.take_id();
+        self.launch(
+            backend,
+            BatchRequest::new(id, vec![item]),
+            Some((pad_index, kind)),
+            ctx,
+            storage,
+            notify,
+        );
+    }
+
+    /// Starts a batch. Items that cannot run are reported as failed; the others run.
+    pub(crate) fn run_batch<T: Transport>(
+        &mut self,
+        backend: &Backend<T>,
+        request: BatchRequest,
+        ctx: &Context,
+        storage: StorageFactory,
+        notify: &dyn Fn(Update),
+    ) {
+        self.launch(backend, request, None, ctx, storage, notify);
+    }
+
+    fn launch<T: Transport>(
+        &mut self,
+        backend: &Backend<T>,
+        request: BatchRequest,
+        legacy: Option<(i32, TransferKind)>,
+        ctx: &Context,
+        storage: StorageFactory,
+        notify: &dyn Fn(Update),
+    ) {
+        let BatchRequest { id, volume, items, then, options } = request;
+        let fail = |why: &str| {
+            if let Some((pad, kind)) = legacy {
+                report(notify, pad, kind, Stage::Failed, why);
+            }
+            finish_batch(notify, failed_report(id, why));
+        };
+        if self.active.is_some() {
+            return fail("another transfer is running");
+        }
+        if items.is_empty() {
+            return fail("there is nothing to do");
+        }
+        let Some(tree) = backend.tree() else { return fail("the console state is not available yet") };
+        let referenced = pads::referenced_paths(tree);
+        let (pre_failed, names) = validate(tree, volume, &items, &referenced);
+        let sends: Vec<SendMeta> = items
+            .iter()
+            .enumerate()
+            .filter_map(|(i, item)| match item {
+                Item::Send(s) if pre_failed[i].is_none() => {
+                    Some(SendMeta { item: i, pad_index: s.pad_index, name: names[i].clone() })
+                }
+                _ => None,
+            })
+            .collect();
+        let read_only = !volume.writable() || !items.iter().any(Item::writes);
+        let cancel = Arc::new(AtomicBool::new(false));
+        let (plan, export) = match then {
+            Then::Nothing => (None, None),
+            Then::Apply(plan) => (Some(plan), None),
+            Then::Export(job) => (None, Some(job)),
+        };
+        let pad_index = legacy.map(|(p, _)| p).or_else(|| sends.first().map(|s| s.pad_index)).unwrap_or(-1);
+        let job = JobContext {
+            id,
+            items: items.clone(),
+            names,
+            pre_failed,
+            options,
+            convert_dir: ctx.convert_dir(),
+            cancel: cancel.clone(),
+            jobs: ctx.jobs.clone(),
+            export,
+        };
+        let storage = storage(volume, read_only);
+        let handle = thread::spawn(move || run_job(job, storage));
+        self.active = Some(ActiveTransfer {
+            id,
+            pad_index,
+            kind: legacy.map_or(TransferKind::Assign, |(_, k)| k),
+            legacy: legacy.is_some(),
+            volume,
+            sends,
+            items,
+            plan,
+            entered: None,
+            cancel,
+            handle,
+            finished_seen: false,
+        });
+    }
+
+    /// Runs a pad operation. When no file has to move, the pad nodes are edited at once and no
+    /// transfer mode is entered; otherwise a batch places the files first.
+    pub(crate) fn pad_operation<T: Transport>(
+        &mut self,
+        backend: &mut Backend<T>,
+        id: BatchId,
+        operation: PadOperation,
+        ctx: &Context,
+        storage: StorageFactory,
+        notify: &dyn Fn(Update),
+    ) -> Result<(), SessionError> {
+        let Some(tree) = backend.tree() else {
+            finish_batch(notify, failed_report(id, "the console state is not available yet"));
+            return Ok(());
+        };
+        let plan = match ops::plan(tree, &operation) {
+            Ok(plan) => plan,
+            Err(e) => {
+                finish_batch(notify, failed_report(id, e.to_string()));
+                return Ok(());
+            }
+        };
+        let copies = plan.file_copies();
+        if copies.is_empty() {
+            let writes = match plan.writes(tree, &BTreeMap::new()) {
+                Ok(w) => w,
+                Err(e) => {
+                    finish_batch(notify, failed_report(id, e.to_string()));
+                    return Ok(());
+                }
+            };
+            send_all(backend, writes.changes)?;
+            finish_batch(
+                notify,
+                BatchReport {
+                    id,
+                    status: BatchStatus::Done,
+                    items: Vec::new(),
+                    warning: None,
+                    applied: writes.applied,
+                    skipped: writes.skipped,
+                    inverse: Some(plan.inverse),
+                },
+            );
+            return Ok(());
+        }
+        let request = BatchRequest {
+            then: Then::Apply(plan),
+            ..BatchRequest::new(id, copies.into_iter().map(Item::Place).collect())
+        };
+        self.launch(backend, request, None, ctx, storage, notify);
+        Ok(())
+    }
+
+    /// Exports `scope` to `destination`: sounds the cache holds are used from there, the others are
+    /// read from the console in one session, then the file is written off the connection thread.
+    pub(crate) fn export_board<T: Transport>(
+        &mut self,
+        backend: &Backend<T>,
+        id: BatchId,
+        scope: Scope,
+        destination: PathBuf,
+        ctx: &Context,
+        storage: StorageFactory,
+        notify: &dyn Fn(Update),
+    ) {
+        let failed = |why: String| notify(Update::Board(BoardUpdate::Exported { id, result: Err(why) }));
+        let Some(tree) = backend.tree() else {
+            return failed("the console state is not available yet".into());
+        };
+        let staging = ctx.cache_dir.join(BOARD_DIR).join("export");
+        let plan = match board::plan_export(tree, scope, &ctx.convert_dir(), &staging) {
+            Ok(p) => p,
+            Err(e) => return failed(e.to_string()),
+        };
+        if plan.pad_count() == 0 {
+            return failed("there is no pad to export".into());
+        }
+        if let Err(e) = std::fs::create_dir_all(&staging) {
+            return failed(format!("cannot create {}: {e}", staging.display()));
+        }
+        let items = plan.fetch_items();
+        let job = ExportJob { plan, destination };
+        if items.is_empty() {
+            let jobs = ctx.jobs.clone();
+            thread::spawn(move || {
+                let result = job.run().map_err(|e| e.to_string());
+                let _ = jobs.send(Command::Job(Job(JobMessage::Board(BoardUpdate::Exported { id, result }))));
+            });
+            return;
+        }
+        let request = BatchRequest { then: Then::Export(job), ..BatchRequest::new(id, items) };
+        self.launch(backend, request, None, ctx, storage, notify);
+    }
+
+    /// Reads a board file and reports what importing it would replace.
+    pub(crate) fn preview_board<T: Transport>(
+        backend: &Backend<T>,
+        id: BatchId,
+        path: &Path,
+        options: &ImportOptions,
+        notify: &dyn Fn(Update),
+    ) {
+        let result = backend
+            .tree()
+            .ok_or_else(|| "the console state is not available yet".to_string())
+            .and_then(|tree| {
+                board::read(path).and_then(|b| b.preview(tree, options)).map_err(|e| e.to_string())
+            })
+            .map(Box::new);
+        notify(Update::Board(BoardUpdate::Preview { id, result }));
+    }
+
+    /// Imports a board file: the sounds are extracted and checked off the connection thread, then
+    /// one session sends them and the pads are replaced.
+    pub(crate) fn import_board<T: Transport>(
+        backend: &Backend<T>,
+        id: BatchId,
+        path: PathBuf,
+        options: ImportOptions,
+        ctx: &Context,
+        notify: &dyn Fn(Update),
+    ) {
+        let Some(tree) = backend.tree().cloned() else {
+            return finish_batch(notify, failed_report(id, "the console state is not available yet"));
+        };
+        let staging = ctx.cache_dir.join(BOARD_DIR).join("import");
+        let jobs = ctx.jobs.clone();
+        thread::spawn(move || {
+            let result = board::read(&path)
+                .and_then(|b| b.import(&tree, &options, &staging))
+                .map(Box::new)
+                .map_err(|e| e.to_string());
+            let _ = jobs.send(Command::Job(Job(JobMessage::ImportReady { id, result })));
+        });
+    }
+
+    pub(crate) fn cancel(&self) {
+        if let Some(active) = &self.active {
+            active.cancel.store(true, Ordering::SeqCst);
+        }
+    }
+
+    pub(crate) fn handle<T: Transport>(
+        &mut self,
+        backend: &mut Backend<T>,
+        message: JobMessage,
+        ctx: &Context,
+        storage: StorageFactory,
+        notify: &dyn Fn(Update),
+    ) -> Result<(), SessionError> {
+        match message {
+            JobMessage::Board(update) => {
+                notify(Update::Board(update));
+                return Ok(());
+            }
+            JobMessage::ImportReady { id, result } => {
+                match result {
+                    Err(why) => finish_batch(notify, failed_report(id, why)),
+                    Ok(ready) => {
+                        let ready = *ready;
+                        let request = BatchRequest {
+                            then: Then::Apply(ready.plan),
+                            options: BatchOptions { reuse_identical: true, ..BatchOptions::default() },
+                            ..BatchRequest::new(id, ready.items)
+                        };
+                        if request.items.is_empty() {
+                            self.apply_plan_only(backend, request, notify)?;
+                        } else {
+                            self.launch(backend, request, None, ctx, storage, notify);
+                        }
+                    }
+                }
+                return Ok(());
+            }
+            _ => {}
+        }
+        let Some(active) = self.active.as_mut() else {
+            if let JobMessage::Enter(reply) = message {
+                let _ = reply.send(Err("the transfer was stopped".into()));
+            }
+            return Ok(());
+        };
+        let (index, kind, id, legacy) = (active.pad_index, active.kind, active.id, active.legacy);
+        match message {
+            JobMessage::Stage(stage) => {
+                if legacy {
+                    report(notify, index, kind, stage, "");
+                }
+                notify(Update::Batch(BatchUpdate::Stage { id, stage }));
+            }
+            JobMessage::Item { index: item, state } => {
+                notify(Update::Batch(BatchUpdate::Item {
+                    id,
+                    index: item,
+                    total: active.items.len(),
+                    state,
+                }));
+            }
+            JobMessage::Progress { index: item, done, total } => {
+                notify(Update::Batch(BatchUpdate::Progress { id, index: item, done, total }));
+            }
+            JobMessage::Enter(reply) => {
+                let referenced = backend.tree().map(|t| Arc::new(pads::referenced_paths(t)));
+                let writes = backend
+                    .tree()
+                    .ok_or_else(|| "the console state is not available".to_string())
+                    .and_then(|t| {
+                        if active.sends.is_empty() {
+                            transfer::enter_volume_writes(t, active.volume)
+                        } else {
+                            let sounds: Vec<(i32, String)> =
+                                active.sends.iter().map(|s| (s.pad_index, s.name.clone())).collect();
+                            transfer::enter_batch_writes(t, &sounds)
+                        }
+                        .map_err(|e| e.to_string())
+                    });
+                match (writes, referenced) {
+                    (Ok(writes), Some(referenced)) => {
+                        active.entered = Some(Instant::now());
+                        let sent = send_all(backend, writes);
+                        let _ = reply.send(sent.as_ref().map(|_| referenced).map_err(ToString::to_string));
+                        sent?;
+                    }
+                    (Err(e), _) => {
+                        let _ = reply.send(Err(e));
+                    }
+                    (Ok(_), None) => {
+                        let _ = reply.send(Err("the console state is not available".into()));
+                    }
+                }
+            }
+            JobMessage::Finish(outcome) => {
+                let Some(active) = self.active.take() else { return Ok(()) };
+                self.finish(backend, active, outcome, notify)?;
+            }
+            JobMessage::Board(_) | JobMessage::ImportReady { .. } => {}
+        }
+        Ok(())
+    }
+
+    fn apply_plan_only<T: Transport>(
+        &mut self,
+        backend: &mut Backend<T>,
+        request: BatchRequest,
+        notify: &dyn Fn(Update),
+    ) -> Result<(), SessionError> {
+        let Then::Apply(plan) = request.then else { return Ok(()) };
+        let Some(tree) = backend.tree() else {
+            finish_batch(notify, failed_report(request.id, "the console state is not available yet"));
+            return Ok(());
+        };
+        match plan.writes(tree, &BTreeMap::new()) {
+            Ok(writes) => {
+                send_all(backend, writes.changes)?;
+                finish_batch(
+                    notify,
+                    BatchReport {
+                        id: request.id,
+                        status: BatchStatus::Done,
+                        items: Vec::new(),
+                        warning: None,
+                        applied: writes.applied,
+                        skipped: writes.skipped,
+                        inverse: Some(plan.inverse),
+                    },
+                );
+            }
+            Err(e) => finish_batch(notify, failed_report(request.id, e.to_string())),
+        }
+        Ok(())
+    }
+
+    fn finish<T: Transport>(
+        &mut self,
+        backend: &mut Backend<T>,
+        active: ActiveTransfer,
+        outcome: Outcome,
+        notify: &dyn Fn(Update),
+    ) -> Result<(), SessionError> {
+        let Outcome { status, items, warning } = outcome;
+        let mut warning = warning;
+        let (mut applied, mut skipped, mut inverse) = (Vec::new(), Vec::new(), None);
+        if active.entered.is_some()
+            && let Some(tree) = backend.tree()
+        {
+            let mut changes = Vec::new();
+            for send in &active.sends {
+                let Some(ItemReport { state: ItemState::Done, output: ItemOutput::Placed { placed, .. } }) =
+                    items.get(send.item)
+                else {
+                    continue;
+                };
+                if let Some(pad) = pads::find_pad(tree, send.pad_index) {
+                    if pad.file_path != placed.console_path {
+                        changes.push(pads::file_path_write(&pad, &placed.console_path));
+                    }
+                    if pad.name != send.name {
+                        changes.push(pads::rename_write(&pad, &send.name));
+                    }
+                }
+            }
+            if let Some(plan) = &active.plan
+                && status != BatchStatus::Cancelled
+            {
+                let placed: BTreeMap<FileCopy, String> = active
+                    .items
+                    .iter()
+                    .zip(&items)
+                    .filter_map(|(item, report)| match (item, &report.output) {
+                        (Item::Place(copy), ItemOutput::Placed { placed, .. }) => {
+                            Some((copy.clone(), placed.console_path.clone()))
+                        }
+                        _ => None,
+                    })
+                    .collect();
+                match plan.writes(tree, &placed) {
+                    Ok(writes) => {
+                        changes.extend(writes.changes);
+                        applied = writes.applied;
+                        skipped = writes.skipped;
+                        inverse = Some(plan.inverse.clone());
+                    }
+                    Err(e) => warning = Some(e.to_string()),
+                }
+            }
+            changes.extend(transfer::leave_volume_writes(tree, active.volume));
+            send_all(backend, changes)?;
+        }
+        if active.legacy {
+            let (index, kind) = (active.pad_index, active.kind);
+            match &status {
+                BatchStatus::Done => {
+                    report(notify, index, kind, Stage::Done, warning.clone().unwrap_or_default())
+                }
+                BatchStatus::Failed(e) => report(notify, index, kind, Stage::Failed, e.clone()),
+                BatchStatus::Cancelled => report(notify, index, kind, Stage::Cancelled, ""),
+            }
+        }
+        finish_batch(
+            notify,
+            BatchReport { id: active.id, status, items, warning, applied, skipped, inverse },
+        );
+        Ok(())
+    }
+
+    /// Takes the console out of transfer mode when the transfer thread died or took too long.
+    pub(crate) fn watch<T: Transport>(
+        &mut self,
+        backend: &mut Backend<T>,
+        notify: &dyn Fn(Update),
+    ) -> Result<(), SessionError> {
+        let Some(active) = self.active.as_mut() else { return Ok(()) };
+        let overdue = active.entered.is_some_and(|t| t.elapsed() >= MAX_TRANSFER);
+        let dead = active.handle.is_finished() && std::mem::replace(&mut active.finished_seen, true);
+        if !overdue && !dead {
+            return Ok(());
+        }
+        active.cancel.store(true, Ordering::SeqCst);
+        let detail = if overdue { "the transfer took too long" } else { "the transfer stopped unexpectedly" };
+        self.abort_with(backend, notify, detail)
+    }
+
+    /// Leaves transfer mode if it was entered; the transfer thread is left to end on its own.
+    pub(crate) fn abort<T: Transport>(&mut self, backend: &mut Backend<T>) -> Result<(), SessionError> {
+        let Some(active) = self.active.take() else { return Ok(()) };
+        active.cancel.store(true, Ordering::SeqCst);
+        if active.entered.is_some()
+            && let Some(tree) = backend.tree()
+        {
+            send_all(backend, transfer::leave_volume_writes(tree, active.volume))?;
+        }
+        Ok(())
+    }
+
+    /// [`Transfers::abort`], then tells the interface the transfer failed for `detail`.
+    pub(crate) fn abort_with<T: Transport>(
+        &mut self,
+        backend: &mut Backend<T>,
+        notify: &dyn Fn(Update),
+        detail: &str,
+    ) -> Result<(), SessionError> {
+        let Some(active) = self.active.as_ref() else { return Ok(()) };
+        let (index, kind, id, legacy) = (active.pad_index, active.kind, active.id, active.legacy);
+        self.abort(backend)?;
+        if legacy {
+            report(notify, index, kind, Stage::Failed, detail);
+        }
+        finish_batch(notify, failed_report(id, detail));
+        Ok(())
+    }
+}
+
+struct JobContext {
+    id: BatchId,
+    items: Vec<Item>,
+    names: Vec<String>,
+    pre_failed: Vec<Option<String>>,
+    options: BatchOptions,
+    convert_dir: PathBuf,
+    cancel: Arc<AtomicBool>,
+    jobs: Sender<Command>,
+    export: Option<ExportJob>,
+}
+
+/// Sends the outcome exactly once, also when the transfer thread unwinds.
+struct Finisher {
+    jobs: Sender<Command>,
+    sent: bool,
+}
+
+impl Finisher {
+    fn finish(&mut self, outcome: Outcome) {
+        self.sent = true;
+        let _ = self.jobs.send(Command::Job(Job(JobMessage::Finish(outcome))));
+    }
+}
+
+impl Drop for Finisher {
+    fn drop(&mut self) {
+        if !self.sent {
+            self.finish(Outcome {
+                status: BatchStatus::Failed("the transfer stopped unexpectedly".into()),
+                items: Vec::new(),
+                warning: None,
+            });
+        }
+    }
+}
+
+fn run_job(mut job: JobContext, mut storage: Box<dyn Storage>) {
+    let mut finisher = Finisher { jobs: job.jobs.clone(), sent: false };
+    let outcome = run_batch(&job, storage.as_mut());
+    let done = outcome.status == BatchStatus::Done;
+    finisher.finish(outcome);
+    if let Some(export) = job.export.take() {
+        let result = if done {
+            export.run().map_err(|e| e.to_string())
+        } else {
+            Err("the sounds could not all be read from the console".to_string())
+        };
+        let _ =
+            job.jobs.send(Command::Job(Job(JobMessage::Board(BoardUpdate::Exported { id: job.id, result }))));
+    }
+}
+
+/// The local file to send and what to record about it once sent.
+struct Prepared {
+    file: PathBuf,
+    source_name: String,
+    rendering: Option<audio_cache::Rendering>,
+    loudness: Option<Loudness>,
+}
+
+fn prepare(job: &JobContext, send: &SendItem) -> Result<Prepared, transfer::Error> {
+    let from_render = |r: audio_cache::SpeedRender| Prepared {
+        file: r.audio,
+        source_name: r.source_name,
+        rendering: Some(r.rendering),
+        loudness: r.loudness,
+    };
+    match (send.rerender, send.render) {
+        (true, Some(settings)) => {
+            audio_cache::render_settings(&job.convert_dir, send.pad_index, settings).map(from_render)
+        }
+        (_, Some(settings)) => {
+            audio_cache::render_new(&job.convert_dir, send.pad_index, &send.source, settings).map(from_render)
+        }
+        (_, None) => Ok(Prepared {
+            file: transfer::prepare_audio(&send.source, &job.convert_dir, send.pad_index)?,
+            source_name: send
+                .source
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+            rendering: None,
+            loudness: None,
+        }),
+    }
+}
+
+/// What a copy read from the console keeps of the previous entry: its original sound, while the
+/// pad still plays the same file.
+fn kept_rendering(dir: &Path, pad_index: i32, console_path: &str) -> Option<audio_cache::Rendering> {
+    audio_cache::lookup(dir, pad_index)
+        .filter(|e| e.file_path == console_path)
+        .and_then(|e| e.rendering)
+        .filter(|r| r.original.is_file())
+}
+
+struct Run<'a> {
+    job: &'a JobContext,
+    reports: Vec<ItemReport>,
+}
+
+impl Run<'_> {
+    fn post(&self, message: JobMessage) {
+        let _ = self.job.jobs.send(Command::Job(Job(message)));
+    }
+
+    fn stage(&self, stage: Stage) {
+        self.post(JobMessage::Stage(stage));
+    }
+
+    fn set(&mut self, index: usize, state: ItemState) {
+        self.reports[index].state = state.clone();
+        self.post(JobMessage::Item { index, state });
+    }
+
+    fn cancelled(&self) -> bool {
+        self.job.cancel.load(Ordering::SeqCst)
+    }
+
+    fn pending(&self) -> Vec<usize> {
+        (0..self.reports.len()).filter(|&i| self.reports[i].state == ItemState::Pending).collect()
+    }
+
+    fn fail_pending(&mut self, why: &str) {
+        for i in self.pending() {
+            self.set(i, ItemState::Failed(why.to_string()));
+        }
+    }
+
+    fn cancel_pending(&mut self) {
+        for i in self.pending() {
+            self.set(i, ItemState::Cancelled);
+        }
+    }
+
+    fn outcome(self, warning: Option<String>) -> Outcome {
+        let total = self.reports.len();
+        let failed: Vec<&str> = self
+            .reports
+            .iter()
+            .filter_map(|r| match &r.state {
+                ItemState::Failed(why) => Some(why.as_str()),
+                _ => None,
+            })
+            .collect();
+        let status = if self.reports.iter().any(|r| r.state == ItemState::Cancelled) {
+            BatchStatus::Cancelled
+        } else if failed.is_empty() {
+            BatchStatus::Done
+        } else if total == 1 {
+            BatchStatus::Failed(failed[0].to_string())
+        } else {
+            BatchStatus::Failed(format!("{} of {total} operations failed: {}", failed.len(), failed[0]))
+        };
+        Outcome { status, items: self.reports, warning }
+    }
+}
+
+fn console_source(root: &Path, source: &FileSource) -> Option<PathBuf> {
+    match source {
+        FileSource::Console(path) => transfer::volume_file(root, path),
+        FileSource::Local(path) => Some(path.clone()),
+    }
+}
+
+fn run_batch(job: &JobContext, storage: &mut dyn Storage) -> Outcome {
+    let n = job.items.len();
+    let mut run = Run { job, reports: vec![ItemReport::pending(); n] };
+    for (i, why) in job.pre_failed.iter().enumerate() {
+        if let Some(why) = why {
+            run.set(i, ItemState::Failed(why.clone()));
+        }
+    }
+    run.stage(Stage::Preparing);
+    let mut prepared: Vec<Option<Prepared>> = (0..n).map(|_| None).collect();
+    for i in run.pending() {
+        if run.cancelled() {
+            break;
+        }
+        if let Item::Send(send) = &job.items[i] {
+            run.set(i, ItemState::Preparing);
+            match prepare(job, send) {
+                Ok(p) => {
+                    prepared[i] = Some(p);
+                    run.reports[i].state = ItemState::Pending;
+                }
+                Err(transfer::Error::Cancelled) => run.set(i, ItemState::Cancelled),
+                Err(e) => run.set(i, ItemState::Failed(e.to_string())),
+            }
+        }
+    }
+    if run.cancelled() {
+        run.cancel_pending();
+        return run.outcome(None);
+    }
+    if run.pending().is_empty() {
+        return run.outcome(None);
+    }
+
+    let cancel = job.cancel.clone();
+    let cancelled = move || cancel.load(Ordering::SeqCst);
+    run.stage(Stage::Entering);
+    let (reply, entered) = mpsc::channel();
+    run.post(JobMessage::Enter(reply));
+    let referenced = match entered.recv_timeout(ENTER_TIMEOUT) {
+        Ok(Ok(referenced)) => referenced,
+        Ok(Err(e)) => {
+            run.fail_pending(&e);
+            return run.outcome(None);
+        }
+        Err(_) => {
+            run.fail_pending("the console did not answer");
+            return run.outcome(None);
+        }
+    };
+    run.stage(Stage::Waiting);
+    let root = match storage.attach(ATTACH_TIMEOUT, &cancelled) {
+        Ok(root) => root,
+        Err(e) => {
+            run.stage(Stage::Leaving);
+            let _ = storage.detach();
+            match e {
+                transfer::Error::Cancelled => run.cancel_pending(),
+                e => run.fail_pending(&e.to_string()),
+            }
+            return run.outcome(None);
+        }
+    };
+
+    let mut warning: Option<String> = None;
+    run.stage(Stage::Copying);
+    let mut verify_sources: Vec<Option<PathBuf>> = (0..n).map(|_| None).collect();
+
+    let free = (job.options.free_space)(&root);
+    let needed = needed_bytes(job, &root, &run, &prepared);
+    match free {
+        Some(free) if needed > 0 && needed.saturating_add(FREE_SPACE_MARGIN) > free => {
+            let why = transfer::Error::NoSpace { needed, free }.to_string();
+            for i in run.pending() {
+                if matches!(job.items[i], Item::Send(_) | Item::Place(_)) {
+                    run.set(i, ItemState::Failed(why.clone()));
+                }
+            }
+        }
+        None if needed > 0 => warning = Some("the free space of the console's storage is unknown".into()),
+        _ => {}
+    }
+
+    for i in run.pending() {
+        if run.cancelled() {
+            run.cancel_pending();
+            break;
+        }
+        run.set(i, ItemState::Copying);
+        let result = execute(&mut run, i, &root, &referenced, &mut prepared, &mut verify_sources);
+        match result {
+            Ok(output) => {
+                run.reports[i].output = output;
+                run.set(i, ItemState::Done);
+            }
+            Err(transfer::Error::Cancelled) => run.set(i, ItemState::Cancelled),
+            Err(e) => run.set(i, ItemState::Failed(e.to_string())),
+        }
+    }
+
+    if job.options.verify != Verify::None && verify_sources.iter().any(Option::is_some) {
+        verify_written(&mut run, storage, &root, &verify_sources, &mut warning);
+    }
+    let indexing = record_local_copies(&mut run, &prepared);
+    run.stage(Stage::Leaving);
+    if let Err(e) = storage.detach() {
+        warning = Some(format!("the console's storage could not be unmounted: {e}"));
+    }
+    let warning = warning.or(indexing);
+    run.outcome(warning)
+}
+
+fn needed_bytes(job: &JobContext, root: &Path, run: &Run, prepared: &[Option<Prepared>]) -> u64 {
+    let mut total = 0u64;
+    for i in run.pending() {
+        let (file, pad, reuse) = match &job.items[i] {
+            Item::Send(send) => match &prepared[i] {
+                Some(p) => (p.file.clone(), send.pad_index, job.options.reuse_identical),
+                None => continue,
+            },
+            Item::Place(copy) => match console_source(root, &copy.source) {
+                Some(f) => (f, copy.to_pad, true),
+                None => continue,
+            },
+            _ => continue,
+        };
+        let Ok(meta) = std::fs::metadata(&file) else { continue };
+        if reuse && matches!(transfer::identical_file(root, pad, &file), Ok(Some(_))) {
+            continue;
+        }
+        total = total.saturating_add(meta.len());
+    }
+    total
+}
+
+fn execute(
+    run: &mut Run,
+    i: usize,
+    root: &Path,
+    referenced: &BTreeSet<String>,
+    prepared: &mut [Option<Prepared>],
+    verify_sources: &mut [Option<PathBuf>],
+) -> Result<ItemOutput, transfer::Error> {
+    let job = run.job;
+    let cancel = job.cancel.clone();
+    let cancelled = move || cancel.load(Ordering::SeqCst);
+    let mut last = Instant::now() - PROGRESS_EVERY;
+    let jobs = job.jobs.clone();
+    let mut progress = |done: u64, total: u64| {
+        if done >= total || last.elapsed() >= PROGRESS_EVERY {
+            last = Instant::now();
+            let _ = jobs.send(Command::Job(Job(JobMessage::Progress { index: i, done, total })));
+        }
+    };
+    match &job.items[i] {
+        Item::Send(send) => {
+            let p = prepared[i].as_ref().ok_or(transfer::Error::Cancelled)?;
+            let (placed, reused) = transfer::place_file(
+                root,
+                send.pad_index,
+                &p.file,
+                &job.names[i],
+                job.options.reuse_identical,
+            )?;
+            if !reused {
+                verify_sources[i] = Some(p.file.clone());
+            }
+            Ok(ItemOutput::Placed { placed, reused })
+        }
+        Item::Place(copy) => {
+            let source = console_source(root, &copy.source)
+                .filter(|p| p.is_file())
+                .ok_or_else(|| transfer::Error::Io("the file to copy was not found".into()))?;
+            let stem = source.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+            let (placed, reused) = transfer::place_file(root, copy.to_pad, &source, &stem, true)?;
+            if !reused {
+                verify_sources[i] = Some(source);
+            }
+            Ok(ItemOutput::Placed { placed, reused })
+        }
+        Item::Fetch { pad_index, console_path } => {
+            audio_cache::copy_from_volume(root, console_path, &job.convert_dir, *pad_index)
+                .map(ItemOutput::Local)
+        }
+        Item::FetchTo { console_path, destination } => {
+            let source = transfer::volume_file(root, console_path).ok_or_else(|| {
+                transfer::Error::InvalidPad(format!("{console_path} is not in the pad storage"))
+            })?;
+            let copied = transfer::copy_out(&source, destination, false, None, &cancelled, &mut progress)?;
+            Ok(ItemOutput::Copied { path: destination.clone(), copied })
+        }
+        Item::CopyOut(copy) => {
+            let source = transfer::volume_relative(root, &copy.source)?;
+            let copied = transfer::copy_out(
+                &source,
+                &copy.destination,
+                copy.resume,
+                copy.expected_sha256.as_deref(),
+                &cancelled,
+                &mut progress,
+            )?;
+            Ok(ItemOutput::Copied { path: copy.destination.clone(), copied })
+        }
+        Item::Delete { console_path } => {
+            transfer::delete_volume_file(root, console_path, referenced).map(ItemOutput::Deleted)
+        }
+        Item::ListFiles => {
+            let files = transfer::list_volume_files(root)?;
+            let unused = transfer::unused_files(&files, referenced);
+            Ok(ItemOutput::Listing { files, unused })
+        }
+        Item::ListDir { relative } => transfer::list_dir(root, relative).map(ItemOutput::Dir),
+    }
+}
+
+/// Reads back every file written during the batch: sizes and hashes against their sources. A file
+/// that does not match is deleted again (it is one this batch just wrote) and its item fails.
+fn verify_written(
+    run: &mut Run,
+    storage: &mut dyn Storage,
+    root: &Path,
+    sources: &[Option<PathBuf>],
+    warning: &mut Option<String>,
+) {
+    let job = run.job;
+    let mut check_root = root.to_path_buf();
+    if job.options.verify == Verify::Remount {
+        let again = storage.detach().and_then(|_| {
+            let cancel = job.cancel.clone();
+            storage.attach(ATTACH_TIMEOUT, &move || cancel.load(Ordering::SeqCst))
+        });
+        match again {
+            Ok(new_root) => check_root = new_root,
+            Err(e) => {
+                let why = format!("could not be verified: {e}");
+                for (i, source) in sources.iter().enumerate() {
+                    if source.is_some() && run.reports[i].state == ItemState::Done {
+                        run.set(i, ItemState::Failed(why.clone()));
+                    }
+                }
+                *warning = Some(format!("the files written could not be read back: {e}"));
+                return;
+            }
+        }
+    }
+    for (i, source) in sources.iter().enumerate() {
+        let (Some(source), ItemOutput::Placed { placed, .. }) = (source, run.reports[i].output.clone())
+        else {
+            continue;
+        };
+        if run.reports[i].state != ItemState::Done {
+            continue;
+        }
+        run.set(i, ItemState::Verifying);
+        let target = transfer::volume_file(&check_root, &placed.console_path);
+        let result = target
+            .ok_or_else(|| transfer::Error::Verify("the written file has no path".into()))
+            .and_then(|t| transfer::verify_copy(source, &t));
+        match result {
+            Ok(()) => run.set(i, ItemState::Done),
+            Err(e) => {
+                let _ = transfer::discard_own_file(&check_root, &placed);
+                run.set(i, ItemState::Failed(e.to_string()));
+            }
+        }
+    }
+}
+
+fn record_local_copies(run: &mut Run, prepared: &[Option<Prepared>]) -> Option<String> {
+    let job = run.job;
+    let mut warning = None;
+    for i in 0..run.reports.len() {
+        if run.reports[i].state != ItemState::Done {
+            continue;
+        }
+        let recorded = match (&job.items[i], &run.reports[i].output, &prepared[i]) {
+            (Item::Send(send), ItemOutput::Placed { placed, .. }, Some(p)) => {
+                Some(audio_cache::record_pipeline(
+                    &job.convert_dir,
+                    send.pad_index,
+                    &p.file,
+                    &p.source_name,
+                    &placed.console_path,
+                    p.rendering.as_ref(),
+                    p.loudness,
+                ))
+            }
+            (Item::Fetch { pad_index, console_path }, ItemOutput::Local(local), _) => {
+                Some(audio_cache::record_rendered(
+                    &job.convert_dir,
+                    *pad_index,
+                    local,
+                    &file_name_of(console_path),
+                    console_path,
+                    kept_rendering(&job.convert_dir, *pad_index, console_path).as_ref(),
+                ))
+            }
+            _ => None,
+        };
+        if let Some(Err(e)) = recorded {
+            warning = Some(format!("the local copy of the sound could not be indexed: {e}"));
+        }
+    }
+    warning
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::board::{BoardUpdate, ImportOptions, Scope};
+    use crate::worker::CONNECT_TIMEOUT;
+    use opencaster_device::pads::ops::{FileCopy, FileSource, PadOperation};
+    use opencaster_device::{SimulatedConsole, SimulatedVolume};
+    use std::sync::Mutex;
+    use std::sync::mpsc::Receiver;
+
+    /// A volume that never appears.
+    struct Missing;
+
+    impl Storage for Missing {
+        fn attach(
+            &mut self,
+            timeout: Duration,
+            cancelled: &dyn Fn() -> bool,
+        ) -> Result<PathBuf, transfer::Error> {
+            let deadline = Instant::now() + timeout;
+            while Instant::now() < deadline {
+                if cancelled() {
+                    return Err(transfer::Error::Cancelled);
+                }
+                thread::sleep(Duration::from_millis(5));
+            }
+            Err(transfer::Error::VolumeNotFound)
+        }
+
+        fn detach(&mut self) -> Result<(), transfer::Error> {
+            Ok(())
+        }
+    }
+
+    struct Bench {
+        backend: Backend<SimulatedConsole>,
+        rx: Receiver<Command>,
+        ctx: Context,
+        transfers: Transfers,
+        updates: Arc<Mutex<Vec<TransferUpdate>>>,
+        _dir: tempfile::TempDir,
+    }
+
+    impl Bench {
+        fn new() -> Bench {
+            let dir = tempfile::tempdir().expect("temp dir");
+            let backend =
+                Backend::connect(SimulatedConsole::realistic(), None, CONNECT_TIMEOUT).expect("connect");
+            let (jobs, rx) = mpsc::channel();
+            let ctx = Context { shows_dir: dir.path().into(), cache_dir: dir.path().into(), jobs };
+            Bench { backend, rx, ctx, transfers: Transfers::default(), updates: Arc::default(), _dir: dir }
+        }
+
+        fn notify(&self) -> impl Fn(Update) + use<> {
+            let updates = self.updates.clone();
+            move |u| {
+                if let Update::Transfer(t) = u
+                    && let Ok(mut list) = updates.lock()
+                {
+                    list.push(t);
+                }
+            }
+        }
+
+        fn start(&mut self, source: PathBuf) {
+            let index = pads_free(&self.backend);
+            let notify = self.notify();
+            let request = AssignSound { pad_index: index, source, typed_name: String::new() };
+            self.transfers.start(&self.backend, request, &self.ctx, &|_, _| Box::new(Missing), &notify);
+        }
+
+        /// Handles job messages until `until` holds.
+        fn run_until(&mut self, until: impl Fn(&Bench) -> bool) {
+            let notify = self.notify();
+            let deadline = Instant::now() + Duration::from_secs(5);
+            while !until(self) {
+                assert!(Instant::now() < deadline, "timed out");
+                if let Ok(Command::Job(Job(message))) = self.rx.recv_timeout(Duration::from_millis(20)) {
+                    self.transfers
+                        .handle(&mut self.backend, message, &self.ctx, &|_, _| Box::new(Missing), &notify)
+                        .expect("handle");
+                }
+            }
+        }
+
+        fn mode(&self) -> Option<i32> {
+            self.backend.tree().and_then(transfer::transfer_mode)
+        }
+
+        fn last(&self) -> Option<Stage> {
+            self.updates.lock().ok().and_then(|l| l.last().map(|t| t.stage))
+        }
+    }
+
+    fn pads_free(backend: &Backend<SimulatedConsole>) -> i32 {
+        let tree = backend.tree().expect("tree");
+        (0..64).find(|i| opencaster_device::pads::find_pad(tree, *i).is_none()).expect("an empty slot")
+    }
+
+    fn sound_file(bench: &Bench) -> PathBuf {
+        let path = bench.ctx.cache_dir.join("a.wav");
+        let mut bytes = transfer::wav_header(6).to_vec();
+        bytes.extend_from_slice(&[0; 6]);
+        std::fs::write(&path, bytes).expect("write");
+        path
+    }
+
+    #[test]
+    fn a_cancelled_transfer_leaves_transfer_mode() {
+        let mut bench = Bench::new();
+        let source = sound_file(&bench);
+        bench.start(source);
+        bench.run_until(|b| b.mode() == Some(transfer::TRANSFER_ON));
+        bench.transfers.cancel();
+        bench.run_until(|b| b.last() == Some(Stage::Cancelled));
+        assert_eq!(bench.mode(), Some(transfer::TRANSFER_OFF));
+        assert!(bench.transfers.active.is_none());
+    }
+
+    #[test]
+    fn stopping_during_a_transfer_leaves_transfer_mode() {
+        let mut bench = Bench::new();
+        let source = sound_file(&bench);
+        bench.start(source);
+        bench.run_until(|b| b.mode() == Some(transfer::TRANSFER_ON));
+        bench.transfers.abort(&mut bench.backend).expect("abort");
+        assert_eq!(bench.mode(), Some(transfer::TRANSFER_OFF));
+        let notify = bench.notify();
+        while let Ok(Command::Job(Job(message))) = bench.rx.recv_timeout(Duration::from_millis(200)) {
+            bench
+                .transfers
+                .handle(&mut bench.backend, message, &bench.ctx, &|_, _| Box::new(Missing), &notify)
+                .expect("handle");
+        }
+        assert_eq!(bench.mode(), Some(transfer::TRANSFER_OFF));
+    }
+
+    #[test]
+    fn a_second_transfer_is_refused_while_one_runs() {
+        let mut bench = Bench::new();
+        let source = sound_file(&bench);
+        bench.start(source.clone());
+        bench.start(source);
+        assert_eq!(bench.last(), Some(Stage::Failed));
+        bench.transfers.cancel();
+        bench.run_until(|b| b.transfers.active.is_none());
+        assert_eq!(bench.mode(), Some(transfer::TRANSFER_OFF));
+    }
+
+    fn console_wav(path: &std::path::Path, frames: usize) {
+        let mut bytes = transfer::wav_header((frames * 6) as u32).to_vec();
+        for i in 0..frames {
+            let b = (((i as f64 * 0.03).sin() * 2_000_000.0) as i32).to_le_bytes();
+            bytes.extend_from_slice(&[b[0], b[1], b[2], b[0], b[1], b[2]]);
+        }
+        std::fs::write(path, bytes).expect("write");
+    }
+
+    fn frames(path: &std::path::Path) -> u64 {
+        opencaster_device::audio::info(path).expect("info").frames()
+    }
+
+    #[test]
+    fn a_new_speed_goes_to_the_same_pad_and_keeps_its_settings() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let volume = SimulatedVolume::new(dir.path().join("volume")).expect("volume");
+        let console = SimulatedConsole::realistic().with_volume(volume.clone());
+        let backend = Backend::connect(console, None, CONNECT_TIMEOUT).expect("connect");
+        let (jobs, rx) = mpsc::channel();
+        let cache = dir.path().join("cache");
+        let ctx = Context { shows_dir: dir.path().into(), cache_dir: cache, jobs };
+        let mut bench =
+            Bench { backend, rx, ctx, transfers: Transfers::default(), updates: Arc::default(), _dir: dir };
+        let tree = bench.backend.tree().expect("tree");
+        let before = opencaster_device::pads::pads(tree)
+            .into_iter()
+            .find(|p| p.kind == opencaster_device::pads::PadType::Sound && !p.file_path.is_empty())
+            .expect("a sound pad");
+        let index = before.index;
+        let convert = bench.ctx.convert_dir();
+        std::fs::create_dir_all(&convert).expect("mkdir");
+        let local = audio_cache::pad_file(&convert, index);
+        console_wav(&local, 24_000);
+        audio_cache::record(&convert, index, &local, "jingle.mp3", &before.file_path).expect("record");
+
+        let apply = |bench: &mut Bench, speed: Speed| {
+            bench.updates.lock().expect("lock").clear();
+            let notify = bench.notify();
+            let storage = volume.clone();
+            let factory = move |_: VolumeKind, _: bool| -> Box<dyn Storage> { Box::new(storage.clone()) };
+            bench.transfers.apply_speed(&bench.backend, index, speed, &bench.ctx, &factory, &notify);
+            bench.run_until(|b| b.last().is_some_and(Stage::is_final));
+            let detail = bench.updates.lock().expect("lock").last().map(|u| u.detail.clone());
+            assert_eq!(bench.last(), Some(Stage::Done), "{detail:?}");
+            assert_eq!(bench.mode(), Some(transfer::TRANSFER_OFF));
+            let pad =
+                opencaster_device::pads::find_pad(bench.backend.tree().expect("tree"), index).expect("pad");
+            assert_eq!(
+                (&pad.name, pad.colour, pad.gain, pad.envelope, pad.looped, pad.play_mode),
+                (&before.name, before.colour, before.gain, before.envelope, before.looped, before.play_mode)
+            );
+            let entry = audio_cache::lookup(&convert, index).expect("entry");
+            assert_eq!(entry.file_path, pad.file_path);
+            assert_eq!(entry.source_name, "jingle.mp3");
+            assert_eq!(entry.speed(), speed);
+            assert_eq!(audio_cache::find(&convert, index, &pad.file_path), Some(entry.audio.clone()));
+            let sent = volume.file(&pad.file_path).expect("volume file");
+            assert_eq!(std::fs::read(sent).expect("read"), std::fs::read(&entry.audio).expect("read"));
+            (pad.file_path, entry)
+        };
+
+        let (first_path, entry) = apply(&mut bench, Speed::NORMAL);
+        assert_ne!(first_path, before.file_path);
+        let original = audio_cache::original_file(&convert, index);
+        assert_eq!(entry.audio, original);
+        assert_eq!(frames(&original), 24_000);
+
+        if transfer::find_program("ffmpeg").is_none() {
+            return;
+        }
+        let (fast_path, entry) = apply(&mut bench, Speed::new(2.0, true));
+        assert_ne!(fast_path, first_path);
+        assert!((11_400..=12_600).contains(&frames(&entry.audio)));
+        let (_, entry) = apply(&mut bench, Speed::new(1.25, false));
+        assert_eq!(entry.speed_source(), original.as_path());
+        assert!((18_700..=19_700).contains(&frames(&entry.audio)), "rendered from the original");
+    }
+
+    #[test]
+    fn a_speed_change_needs_a_local_copy() {
+        let mut bench = Bench::new();
+        let tree = bench.backend.tree().expect("tree");
+        let pad = opencaster_device::pads::pads(tree)
+            .into_iter()
+            .find(|p| p.kind == opencaster_device::pads::PadType::Sound && !p.file_path.is_empty())
+            .expect("a sound pad");
+        let notify = bench.notify();
+        let speed = Speed::new(1.5, true);
+        bench.transfers.apply_speed(
+            &bench.backend,
+            pad.index,
+            speed,
+            &bench.ctx,
+            &|_, _| Box::new(Missing),
+            &notify,
+        );
+        assert_eq!(bench.last(), Some(Stage::Failed));
+        assert!(bench.transfers.active.is_none());
+        assert_eq!(bench.mode(), Some(transfer::TRANSFER_OFF));
+    }
+
+    struct Harness {
+        backend: Backend<SimulatedConsole>,
+        rx: Receiver<Command>,
+        ctx: Context,
+        transfers: Transfers,
+        volume: SimulatedVolume,
+        updates: Arc<Mutex<Vec<Update>>>,
+        _dir: tempfile::TempDir,
+    }
+
+    fn wav(path: &Path, frames: usize, seed: u8) {
+        let mut bytes = transfer::wav_header((frames * 6) as u32).to_vec();
+        bytes.extend((0..frames * 6).map(|i| (i as u8).wrapping_mul(seed).wrapping_add(seed)));
+        std::fs::write(path, bytes).expect("write wav");
+    }
+
+    impl Harness {
+        fn new() -> Harness {
+            let dir = tempfile::tempdir().expect("temp dir");
+            let volume = SimulatedVolume::new(dir.path().join("volume")).expect("volume");
+            let console = SimulatedConsole::realistic();
+            if let Some(tree) = &console.tree {
+                volume.seed_sounds(tree).expect("seed");
+            }
+            let backend = Backend::connect(console.with_volume(volume.clone()), None, CONNECT_TIMEOUT)
+                .expect("connect");
+            let (jobs, rx) = mpsc::channel();
+            let ctx = Context { shows_dir: dir.path().into(), cache_dir: dir.path().join("cache"), jobs };
+            Harness {
+                backend,
+                rx,
+                ctx,
+                transfers: Transfers::default(),
+                volume,
+                updates: Arc::default(),
+                _dir: dir,
+            }
+        }
+
+        fn notify(&self) -> impl Fn(Update) + use<> {
+            let updates = self.updates.clone();
+            move |u| {
+                if let Ok(mut list) = updates.lock() {
+                    list.push(u);
+                }
+            }
+        }
+
+        fn factory(&self) -> impl Fn(VolumeKind, bool) -> Box<dyn Storage> + use<> {
+            let volume = self.volume.clone();
+            move |_, _| Box::new(volume.clone())
+        }
+
+        fn pump_until(&mut self, done: impl Fn(&Harness) -> bool) {
+            let notify = self.notify();
+            let factory = self.factory();
+            let deadline = Instant::now() + Duration::from_secs(30);
+            while !done(self) {
+                assert!(Instant::now() < deadline, "timed out");
+                if let Ok(Command::Job(Job(message))) = self.rx.recv_timeout(Duration::from_millis(20)) {
+                    self.transfers
+                        .handle(&mut self.backend, message, &self.ctx, &factory, &notify)
+                        .expect("handle");
+                }
+            }
+        }
+
+        fn finished(&self, id: BatchId) -> Option<BatchReport> {
+            self.updates.lock().ok()?.iter().find_map(|u| match u {
+                Update::Batch(BatchUpdate::Finished(r)) if r.id == id => Some(r.clone()),
+                _ => None,
+            })
+        }
+
+        fn run(&mut self, request: BatchRequest) -> BatchReport {
+            let id = request.id;
+            let (notify, factory) = (self.notify(), self.factory());
+            self.transfers.run_batch(&self.backend, request, &self.ctx, &factory, &notify);
+            self.pump_until(|h| h.finished(id).is_some());
+            self.finished(id).expect("report")
+        }
+
+        fn operate(&mut self, id: BatchId, operation: PadOperation) -> BatchReport {
+            let (notify, factory) = (self.notify(), self.factory());
+            self.transfers
+                .pad_operation(&mut self.backend, id, operation, &self.ctx, &factory, &notify)
+                .expect("operation");
+            self.pump_until(|h| h.finished(id).is_some());
+            self.finished(id).expect("report")
+        }
+
+        fn mode(&self) -> Option<i32> {
+            self.backend.tree().and_then(transfer::transfer_mode)
+        }
+
+        fn pad(&self, index: i32) -> Option<opencaster_device::pads::Pad> {
+            self.backend.tree().and_then(|t| opencaster_device::pads::find_pad(t, index))
+        }
+
+        fn stages(&self, stage: Stage) -> usize {
+            self.updates
+                .lock()
+                .map(|l| l.iter().filter(|u| matches!(u, Update::Batch(BatchUpdate::Stage { stage: s, .. }) if *s == stage)).count())
+                .unwrap_or(0)
+        }
+    }
+
+    fn states(report: &BatchReport) -> Vec<ItemState> {
+        report.items.iter().map(|i| i.state.clone()).collect()
+    }
+
+    #[test]
+    fn a_batch_sends_several_sounds_in_one_visit_to_transfer_mode() {
+        let mut h = Harness::new();
+        let dir = h.ctx.shows_dir.clone();
+        let mut items = Vec::new();
+        for (n, pad) in [20, 21, 22].into_iter().enumerate() {
+            let file = dir.join(format!("s{n}.wav"));
+            wav(&file, 400 + n * 50, 3 + n as u8);
+            items.push(Item::Send(SendItem::new(pad, file, "")));
+        }
+        let report = h.run(BatchRequest::new(1, items));
+        assert_eq!(report.status, BatchStatus::Done, "{:?}", report.items);
+        assert_eq!(states(&report), vec![ItemState::Done; 3]);
+        assert_eq!(h.stages(Stage::Entering), 1, "one session for the three files");
+        assert_eq!(h.mode(), Some(transfer::TRANSFER_OFF));
+        assert!(h.volume.remounts() >= 1 && !h.volume.is_mounted());
+        for (n, pad) in [20, 21, 22].into_iter().enumerate() {
+            let p = h.pad(pad).expect("pad");
+            assert_eq!((p.kind, p.name.clone()), (PadType::Sound, format!("s{n}")));
+            assert_eq!(p.storage_slot(), Some(pad as u32 + 1));
+            let on_volume = h.volume.file(&p.file_path).expect("path");
+            assert_eq!(std::fs::metadata(on_volume).expect("file").len(), 44 + (400 + n as u64 * 50) * 6);
+        }
+        assert!(report.items.iter().all(|i| matches!(i.output, ItemOutput::Placed { reused: false, .. })));
+    }
+
+    #[test]
+    fn one_failing_item_does_not_stop_the_others() {
+        let mut h = Harness::new();
+        let good = h.ctx.shows_dir.join("good.wav");
+        wav(&good, 300, 5);
+        let items = vec![
+            Item::Send(SendItem::new(20, h.ctx.shows_dir.join("missing.wav"), "")),
+            Item::Send(SendItem::new(21, good, "")),
+            Item::Send(SendItem::new(9, h.ctx.shows_dir.join("good.wav"), "")),
+        ];
+        let report = h.run(BatchRequest::new(2, items));
+        let st = states(&report);
+        assert!(
+            matches!(st[0], ItemState::Failed(_))
+                && st[1] == ItemState::Done
+                && matches!(st[2], ItemState::Failed(_))
+        );
+        assert!(matches!(report.status, BatchStatus::Failed(_)));
+        assert!(h.pad(21).is_some_and(|p| !p.file_path.is_empty()));
+        assert!(h.pad(9).is_some_and(|p| p.kind == PadType::Effect), "an effect pad is left alone");
+        assert_eq!(h.mode(), Some(transfer::TRANSFER_OFF));
+    }
+
+    #[test]
+    fn a_full_console_is_refused_before_anything_is_copied() {
+        let mut h = Harness::new();
+        let file = h.ctx.shows_dir.join("big.wav");
+        wav(&file, 5000, 7);
+        let mut request = BatchRequest::new(3, vec![Item::Send(SendItem::new(20, file, ""))]);
+        request.options.free_space = |_| Some(1000);
+        let report = h.run(request);
+        let ItemState::Failed(why) = &report.items[0].state else { panic!("expected a failure") };
+        assert!(why.contains("too full"), "{why}");
+        assert!(std::fs::read_dir(h.volume.root().join("pads").join("21")).map_or(true, |d| d.count() == 0));
+        assert_eq!(h.mode(), Some(transfer::TRANSFER_OFF));
+    }
+
+    #[test]
+    fn unused_files_are_listed_and_only_the_confirmed_ones_deleted() {
+        let mut h = Harness::new();
+        let stale = h.volume.root().join("pads/1/stale.wav");
+        wav(&stale, 100, 9);
+        let report = h.run(list_unused_request(4));
+        let ItemOutput::Listing { files, unused } = &report.items[0].output else { panic!("a listing") };
+        assert!(files.len() > unused.len());
+        assert_eq!(
+            unused.iter().map(|f| f.console_path.as_str()).collect::<Vec<_>>(),
+            ["/Application/emmc-data/pads/1/stale.wav"]
+        );
+
+        let used = h.pad(0).expect("pad 0").file_path;
+        let report = h.run(delete_unused_request(
+            5,
+            vec![
+                "/Application/emmc-data/pads/1/stale.wav".into(),
+                used.clone(),
+                "/Application/emmc-data/pads/1/../2/sound.wav".into(),
+            ],
+        ));
+        let st = states(&report);
+        assert_eq!(st[0], ItemState::Done);
+        assert!(matches!(st[1], ItemState::Failed(_)) && matches!(st[2], ItemState::Failed(_)));
+        assert!(!stale.exists());
+        assert!(h.volume.file(&used).is_some_and(|p| p.exists()));
+        assert!(h.volume.root().join("pads/2/sound.wav").exists());
+    }
+
+    #[test]
+    fn the_sd_card_refuses_every_write_before_entering_transfer_mode() {
+        let mut h = Harness::new();
+        let file = h.ctx.shows_dir.join("a.wav");
+        wav(&file, 10, 3);
+        let mut request = BatchRequest::new(
+            6,
+            vec![
+                Item::Send(SendItem::new(20, file, "")),
+                Item::Delete { console_path: "/Application/emmc-data/pads/1/stale.wav".into() },
+                Item::Place(FileCopy {
+                    source: FileSource::Console("/Application/emmc-data/pads/1/sound.wav".into()),
+                    to_pad: 3,
+                }),
+            ],
+        );
+        request.volume = VolumeKind::SdCard;
+        let report = h.run(request);
+        assert!(
+            report.items.iter().all(|i| matches!(&i.state, ItemState::Failed(w) if w.contains("SD card")))
+        );
+        assert_eq!(h.stages(Stage::Entering), 0);
+        assert_eq!(h.mode(), Some(transfer::TRANSFER_OFF));
+    }
+
+    #[test]
+    fn a_copy_out_resumes_and_verifies() {
+        let mut h = Harness::new();
+        let source = h.volume.root().join("pads/1/sound.wav");
+        let destination = h.ctx.shows_dir.join("out/sound.wav");
+        let expected = transfer::sha256_hex(&source).expect("hash");
+        let bytes = std::fs::read(&source).expect("read");
+        std::fs::create_dir_all(destination.parent().expect("parent")).expect("dir");
+        std::fs::write(transfer::partial_path(&destination), &bytes[..bytes.len() / 2]).expect("partial");
+        let copy = CopyOut {
+            source: "pads/1/sound.wav".into(),
+            destination: destination.clone(),
+            resume: true,
+            expected_sha256: Some(expected.clone()),
+        };
+        let report = h.run(BatchRequest::new(7, vec![Item::CopyOut(copy)]));
+        let ItemOutput::Copied { copied, .. } = &report.items[0].output else {
+            panic!("a copy: {:?}", report.items)
+        };
+        assert_eq!(
+            (copied.resumed_from, copied.sha256.as_str()),
+            (bytes.len() as u64 / 2, expected.as_str())
+        );
+        assert_eq!(std::fs::read(&destination).expect("read"), bytes);
+        let wrong = CopyOut {
+            source: "pads/1/sound.wav".into(),
+            destination: h.ctx.shows_dir.join("out/wrong.wav"),
+            resume: false,
+            expected_sha256: Some("0".repeat(64)),
+        };
+        let report = h.run(BatchRequest::new(8, vec![Item::CopyOut(wrong)]));
+        assert!(matches!(report.items[0].state, ItemState::Failed(_)));
+    }
+
+    #[test]
+    fn moving_a_sound_pad_runs_one_session_and_undo_needs_none() {
+        let mut h = Harness::new();
+        let before = h.pad(0).expect("pad 0");
+        let report = h.operate(9, PadOperation::Move { from: 0, to: 20 });
+        assert_eq!(report.status, BatchStatus::Done, "{:?}", report.items);
+        assert_eq!(report.applied, vec![20, 0]);
+        let moved = h.pad(20).expect("moved");
+        assert_eq!((moved.name.as_str(), moved.storage_slot()), (before.name.as_str(), Some(21)));
+        assert!(h.volume.file(&moved.file_path).is_some_and(|p| p.is_file()));
+        assert!(h.pad(0).is_none());
+        assert_eq!(h.mode(), Some(transfer::TRANSFER_OFF));
+
+        let entering = h.stages(Stage::Entering);
+        let inverse = report.inverse.expect("inverse");
+        let undone = h.operate(10, inverse);
+        assert_eq!(undone.status, BatchStatus::Done);
+        assert_eq!(h.stages(Stage::Entering), entering, "the old file was still in its own folder");
+        assert_eq!(h.pad(0).map(|p| (p.name, p.file_path)), Some((before.name, before.file_path)));
+        assert!(h.pad(20).is_none());
+    }
+
+    #[test]
+    fn effect_pads_are_copied_without_entering_transfer_mode() {
+        let mut h = Harness::new();
+        let report = h.operate(11, PadOperation::Copy { from: 9, to: 40 });
+        assert_eq!(report.status, BatchStatus::Done);
+        assert!(report.items.is_empty() && !h.volume.is_exposed());
+        assert_eq!(h.stages(Stage::Entering), 0);
+        assert!(h.pad(40).is_some_and(|p| p.kind == PadType::Effect));
+        let refused = h.operate(12, PadOperation::Clear { index: 55 });
+        assert!(matches!(refused.status, BatchStatus::Failed(_)));
+    }
+
+    #[test]
+    fn a_board_goes_out_and_comes_back_into_another_bank() {
+        let mut h = Harness::new();
+        let destination = h.ctx.shows_dir.join("bank1.ocboard");
+        let (notify, factory) = (h.notify(), h.factory());
+        h.transfers.export_board(
+            &h.backend,
+            20,
+            Scope::Bank { bank: 0 },
+            destination.clone(),
+            &h.ctx,
+            &factory,
+            &notify,
+        );
+        h.pump_until(|h| {
+            h.updates.lock().is_ok_and(|l| {
+                l.iter().any(|u| matches!(u, Update::Board(BoardUpdate::Exported { id: 20, .. })))
+            })
+        });
+        let exported = h
+            .updates
+            .lock()
+            .expect("lock")
+            .iter()
+            .find_map(|u| match u {
+                Update::Board(BoardUpdate::Exported { id: 20, result }) => Some(result.clone()),
+                _ => None,
+            })
+            .expect("export result");
+        let (path, summary) = exported.expect("exported");
+        assert_eq!((path.as_path(), summary.pads, summary.sounds), (destination.as_path(), 8, 8));
+        assert_eq!(h.mode(), Some(transfer::TRANSFER_OFF));
+
+        let board = crate::board::read(&destination).expect("read");
+        let options = ImportOptions { target_bank: Some(2), ..ImportOptions::default() };
+        let preview = board.preview(h.backend.tree().expect("tree"), &options).expect("preview");
+        assert_eq!(preview.slots.len(), 8);
+        assert_eq!(
+            preview.slots.iter().filter(|s| s.action == crate::board::SlotAction::Replace).count(),
+            1,
+            "slot 17 held Jingle"
+        );
+        assert_eq!(preview.sounds, 8);
+
+        Transfers::import_board(&h.backend, 21, destination.clone(), options, &h.ctx, &notify);
+        h.pump_until(|h| h.finished(21).is_some());
+        let report = h.finished(21).expect("report");
+        assert_eq!(report.status, BatchStatus::Done, "{:?}", report.items);
+        assert_eq!(report.applied.len(), 8);
+        for slot in 0..8 {
+            let (from, to) = (h.pad(slot).expect("source"), h.pad(16 + slot).expect("copy"));
+            assert_eq!(from.name, to.name);
+            assert_eq!(to.storage_slot(), Some(16 + slot as u32 + 1));
+            let (a, b) =
+                (h.volume.file(&from.file_path).expect("a"), h.volume.file(&to.file_path).expect("b"));
+            assert_eq!(std::fs::read(a).expect("read"), std::fs::read(b).expect("read"));
+        }
+
+        Transfers::import_board(&h.backend, 22, destination, ImportOptions::default(), &h.ctx, &notify);
+        h.pump_until(|h| h.finished(22).is_some());
+        let again = h.finished(22).expect("report");
+        assert_eq!(again.status, BatchStatus::Done);
+        assert!(
+            again.items.iter().all(|i| matches!(i.output, ItemOutput::Placed { reused: true, .. })),
+            "the same sounds are already in the folders of their pads: {:?}",
+            again.items
+        );
+        let undone = h.operate(23, report.inverse.expect("inverse"));
+        assert_eq!(undone.status, BatchStatus::Done);
+        assert!(h.pad(17).is_none() && h.pad(16).is_some());
+        assert_eq!(h.mode(), Some(transfer::TRANSFER_OFF));
+    }
+}

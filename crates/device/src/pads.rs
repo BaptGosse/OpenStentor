@@ -5,7 +5,12 @@
 //! unrelated to it. Each pad may also have an `EFFECTS_PARAMETERS` node under `PADEFFECTS`,
 //! matched by `effectsIdx`. Sequences follow recorded exchanges (firmware 1.7.7).
 
+use std::collections::BTreeSet;
+
 use opencaster_protocol::{Change, Node, Value, apply};
+
+pub mod ops;
+pub mod options;
 
 pub const BANKS: usize = 8;
 pub const PADS_PER_BANK: usize = 8;
@@ -17,7 +22,7 @@ pub const NO_COLOUR: i32 = -1;
 /// Directory of pad audio files on the console's internal storage.
 pub const PAD_STORAGE_ROOT: &str = "/Application/emmc-data/pads";
 
-/// `padType`. Value 5 has not been observed.
+/// `padType`. 5 (CallMe quick dial) and 7 (Icecast stream) stay `Other`: see [`CALL_ME`] and [`ICECAST`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PadType {
     Empty,
@@ -28,6 +33,11 @@ pub enum PadType {
     Video,
     Other(i32),
 }
+
+/// `padType` of a CallMe quick dial pad.
+pub const CALL_ME: i32 = 5;
+/// `padType` of an Icecast stream pad (decoded).
+pub const ICECAST: i32 = 7;
 
 impl PadType {
     pub fn from_raw(raw: i32) -> Self {
@@ -55,30 +65,31 @@ impl PadType {
     }
 }
 
-/// `padPlayMode`. 0 is the default of new pads; the labels of 1 and 2 are unverified.
+/// `padPlayMode`: 0 toggle (one press starts, the next stops), 1 hold (plays while pressed),
+/// 2 one shot (a press restarts it; no loop).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlayMode {
-    OneShot,
     Toggle,
     Hold,
+    OneShot,
     Other(i32),
 }
 
 impl PlayMode {
     pub fn from_raw(raw: i32) -> Self {
         match raw {
-            0 => PlayMode::OneShot,
-            1 => PlayMode::Toggle,
-            2 => PlayMode::Hold,
+            0 => PlayMode::Toggle,
+            1 => PlayMode::Hold,
+            2 => PlayMode::OneShot,
             other => PlayMode::Other(other),
         }
     }
 
     pub fn raw(self) -> i32 {
         match self {
-            PlayMode::OneShot => 0,
-            PlayMode::Toggle => 1,
-            PlayMode::Hold => 2,
+            PlayMode::Toggle => 0,
+            PlayMode::Hold => 1,
+            PlayMode::OneShot => 2,
             PlayMode::Other(raw) => raw,
         }
     }
@@ -212,13 +223,27 @@ impl Pad {
 
     /// Directory number in `padFilePath` (`pads/N/file`), if it follows the console's layout.
     pub fn storage_slot(&self) -> Option<u32> {
-        let rest = self.file_path.strip_prefix(PAD_STORAGE_ROOT)?.strip_prefix('/')?;
-        let (dir, file) = rest.split_once('/')?;
-        if file.is_empty() || file.contains('/') {
-            return None;
-        }
-        dir.parse().ok()
+        storage_slot_of(&self.file_path)
     }
+}
+
+/// Folder number of a `pads/N/file` path, if it follows the console's layout.
+pub fn storage_slot_of(file_path: &str) -> Option<u32> {
+    let rest = file_path.strip_prefix(PAD_STORAGE_ROOT)?.strip_prefix('/')?;
+    let (dir, file) = rest.split_once('/')?;
+    if file.is_empty() || file.contains('/') {
+        return None;
+    }
+    dir.parse().ok()
+}
+
+/// Every audio file path a `PAD` of `tree` refers to (`padFilePath`, `padMixerCensorFilePath`).
+pub fn referenced_paths(tree: &Node) -> BTreeSet<String> {
+    let Some((_, list)) = tree.find("SOUNDPADS") else { return BTreeSet::new() };
+    list.children_named("PAD")
+        .flat_map(|(_, node)| ["padFilePath", "padMixerCensorFilePath"].map(|k| text(node, k)))
+        .filter(|p| !p.is_empty())
+        .collect()
 }
 
 /// `(bank, slot)` of a global pad index.
@@ -402,6 +427,11 @@ pub fn pad_buttons(tree: &Node) -> Vec<PadButton> {
 
 fn set(path: &[usize], name: &str, value: Value) -> Change {
     Change::PropertyChanged { path: path.to_vec(), name: name.into(), value }
+}
+
+/// `padFilePath`: the file the pad plays, as the console sees it.
+pub fn file_path_write(pad: &Pad, console_path: &str) -> Change {
+    set(&pad.path, "padFilePath", Value::String(console_path.into()))
 }
 
 pub fn rename_write(pad: &Pad, name: &str) -> Change {

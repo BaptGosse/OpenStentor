@@ -30,6 +30,7 @@ rustix = { version = "1", default-features = false, features = ["std", "net", "p
 serde.workspace = true
 serde_json.workspace = true
 slint.workspace = true
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
 
 [dev-dependencies]
 i-slint-backend-testing = "=1.18.1"

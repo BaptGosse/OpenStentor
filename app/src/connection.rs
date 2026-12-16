@@ -23,12 +23,14 @@ use opencaster_device::discovery::{self, Bus, Choice, Console, ConsoleKey, Memor
 use opencaster_device::reconnect::{Backoff, Clock, Patience, Reason, SystemClock, Watchdog};
 use opencaster_device::remedy::{self, Remedy};
 use opencaster_device::safety::{self, BootEnv, Protection};
-use opencaster_device::transfer::{self, Storage};
+use opencaster_device::transfer::{self, Storage, VolumeKind};
 use opencaster_device::transport::{OpenError, is_disconnect};
 use opencaster_device::{Health, SessionError, Transport};
 
 use crate::backend::Backend;
+use crate::board::BoardUpdate;
 use crate::shows::{self, RestoreEvent, ShowsEvent};
+use crate::transfers::{BatchRequest, BatchUpdate, failed_report};
 use crate::worker::{
     Command, Context, Ended, FRAME, Link, Stage, TransferKind, TransferUpdate, Update, serve,
 };
@@ -41,7 +43,7 @@ const PERMISSION_RETRY: Duration = Duration::from_millis(200);
 const TRANSFER_PATIENCE: u32 = 4;
 
 /// Makes the storage used by a transfer; the argument is true when it is only read.
-pub type StorageMaker = Arc<dyn Fn(bool) -> Box<dyn Storage> + Send + Sync>;
+pub type StorageMaker = Arc<dyn Fn(VolumeKind, bool) -> Box<dyn Storage> + Send + Sync>;
 
 /// Every delay of the connection loop.
 #[derive(Clone, Debug)]
@@ -89,8 +91,12 @@ impl Platform {
             bus: discovery::system_bus(),
             clock: Arc::new(SystemClock),
             timings: Timings::default(),
-            storage: Arc::new(|read_only| {
-                Box::new(if read_only { transfer::Udisks::read_only() } else { transfer::Udisks::new() })
+            storage: Arc::new(|kind: VolumeKind, read_only| {
+                Box::new(if read_only || !kind.writable() {
+                    transfer::Udisks::read_only()
+                } else {
+                    transfer::Udisks::new()
+                })
             }),
             meters: cfg!(target_os = "linux"),
         }
@@ -475,6 +481,18 @@ impl Loop<'_> {
             Command::AssignSound(request) => self.refuse_transfer(request.pad_index, TransferKind::Assign),
             Command::ApplySpeed { pad_index, .. } => self.refuse_transfer(pad_index, TransferKind::Assign),
             Command::FetchSound { pad_index } => self.refuse_transfer(pad_index, TransferKind::Fetch),
+            Command::Batch(BatchRequest { id, .. })
+            | Command::PadOperation { id, .. }
+            | Command::ImportBoard { id, .. } => {
+                self.dropped += 1;
+                (self.notify)(Update::Batch(BatchUpdate::Finished(failed_report(id, gone))));
+            }
+            Command::ExportBoard { id, .. } => {
+                (self.notify)(Update::Board(BoardUpdate::Exported { id, result: Err(gone.into()) }));
+            }
+            Command::PreviewBoard { id, .. } => {
+                (self.notify)(Update::Board(BoardUpdate::Preview { id, result: Err(gone.into()) }));
+            }
             Command::Diagnose => {
                 let text = lock(&self.ledger).report(None);
                 (self.notify)(Update::Diagnostics(text));

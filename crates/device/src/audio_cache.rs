@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value, json};
 
-use crate::transfer::{self, Error, Speed};
+use crate::transfer::{self, Error, Loudness, RenderSettings, Speed};
 
 pub const INDEX_FILE: &str = "index.json";
 
@@ -40,12 +40,19 @@ pub struct Entry {
     pub file_path: String,
     /// Set once the speed of the sound has been changed.
     pub rendering: Option<Rendering>,
+    /// Loudness normalisation applied to `audio`, a step of the same pipeline as the speed.
+    pub loudness: Option<Loudness>,
 }
 
 impl Entry {
     /// Speed of `audio` relative to the original sound.
     pub fn speed(&self) -> Speed {
         self.rendering.as_ref().map_or(Speed::NORMAL, |r| r.speed)
+    }
+
+    /// The steps `audio` went through since the original sound.
+    pub fn settings(&self) -> RenderSettings {
+        RenderSettings { speed: self.speed(), loudness: self.loudness }
     }
 
     /// The sound to render a new speed from: the original when known, never an earlier
@@ -95,6 +102,9 @@ fn entry(value: &Value) -> Option<Entry> {
         size: value.get("size")?.as_u64()?,
         file_path: value.get("file_path")?.as_str()?.to_string(),
         rendering: rendering(value),
+        loudness: value.get("loudness_target").and_then(Value::as_f64).map(|target| {
+            Loudness::new(target, value.get("loudness_peak").and_then(Value::as_f64).unwrap_or(f64::NAN))
+        }),
     })
 }
 
@@ -130,6 +140,19 @@ pub fn record_rendered(
     file_path: &str,
     rendering: Option<&Rendering>,
 ) -> io::Result<()> {
+    record_pipeline(dir, pad_index, audio, source_name, file_path, rendering, None)
+}
+
+/// Like [`record_rendered`], also noting the loudness normalisation the sound went through.
+pub fn record_pipeline(
+    dir: &Path,
+    pad_index: i32,
+    audio: &Path,
+    source_name: &str,
+    file_path: &str,
+    rendering: Option<&Rendering>,
+    loudness: Option<Loudness>,
+) -> io::Result<()> {
     let size = fs::metadata(audio)?.len();
     fs::create_dir_all(dir)?;
     let mut pads = read_index(dir);
@@ -143,6 +166,10 @@ pub fn record_rendered(
         fields.insert("original".into(), json!(r.original.to_string_lossy()));
         fields.insert("speed".into(), json!(r.speed.factor));
         fields.insert("keep_pitch".into(), json!(r.speed.keep_pitch));
+    }
+    if let (Some(l), Some(fields)) = (loudness, value.as_object_mut()) {
+        fields.insert("loudness_target".into(), json!(l.target_lufs));
+        fields.insert("loudness_peak".into(), json!(l.true_peak_db));
     }
     pads.insert(pad_index.to_string(), value);
     let text = serde_json::to_string_pretty(&json!({ "pads": pads })).map_err(io::Error::other)?;
@@ -170,30 +197,74 @@ pub fn keep_original(dir: &Path, pad_index: i32, entry: &Entry) -> Result<PathBu
     Ok(target)
 }
 
-/// A pad sound ready to be sent at a new speed.
+/// A pad sound ready to be sent after a render.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SpeedRender {
     pub audio: PathBuf,
     pub source_name: String,
     pub rendering: Rendering,
+    pub loudness: Option<Loudness>,
 }
 
-/// Renders the sound of pad `pad_index` at `speed`, always from the original sound. At the
-/// normal speed the original itself is used when it is already in the console format.
-pub fn render_speed(dir: &Path, pad_index: i32, speed: Speed) -> Result<SpeedRender, Error> {
+fn render_from(
+    dir: &Path,
+    pad_index: i32,
+    original: PathBuf,
+    current: &Path,
+    source_name: String,
+    settings: RenderSettings,
+) -> Result<SpeedRender, Error> {
+    let in_console_format =
+        transfer::wav_format(&original).ok().flatten().is_some_and(|f| f.is_console_format());
+    let audio = if settings.is_identity() && in_console_format {
+        original.clone()
+    } else {
+        let output = speed_file(dir, pad_index, current);
+        transfer::render_with(&original, &output, &settings)?;
+        output
+    };
+    Ok(SpeedRender {
+        audio,
+        source_name,
+        rendering: Rendering { original, speed: settings.speed },
+        loudness: settings.loudness,
+    })
+}
+
+/// Renders the sound of pad `pad_index` through `settings`, always from the original sound. With
+/// no step at all the original itself is used when it is already in the console format.
+pub fn render_settings(dir: &Path, pad_index: i32, settings: RenderSettings) -> Result<SpeedRender, Error> {
     let entry = lookup(dir, pad_index)
         .ok_or_else(|| Error::Io("there is no copy of this pad's sound on this computer".into()))?;
     let original = keep_original(dir, pad_index, &entry)?;
-    let in_console_format =
-        transfer::wav_format(&original).ok().flatten().is_some_and(|f| f.is_console_format());
-    let audio = if speed.is_normal() && in_console_format {
-        original.clone()
-    } else {
-        let output = speed_file(dir, pad_index, &entry.audio);
-        transfer::render(&original, &output, Some(speed))?;
-        output
-    };
-    Ok(SpeedRender { audio, source_name: entry.source_name, rendering: Rendering { original, speed } })
+    render_from(dir, pad_index, original, &entry.audio, entry.source_name, settings)
+}
+
+/// Renders the sound of pad `pad_index` at `speed`, always from the original sound, keeping
+/// the loudness normalisation it already has.
+pub fn render_speed(dir: &Path, pad_index: i32, speed: Speed) -> Result<SpeedRender, Error> {
+    let loudness = lookup(dir, pad_index).and_then(|e| e.loudness);
+    render_settings(dir, pad_index, RenderSettings { speed, loudness })
+}
+
+/// Prepares a new sound file for pad `pad_index` through `settings`: the file converted to the
+/// console format becomes the pad's original, and what is sent is rendered from it.
+pub fn render_new(
+    dir: &Path,
+    pad_index: i32,
+    source: &Path,
+    settings: RenderSettings,
+) -> Result<SpeedRender, Error> {
+    let prepared = transfer::prepare_audio(source, dir, pad_index)?;
+    fs::create_dir_all(dir).map_err(|e| Error::Io(format!("cannot create {}: {e}", dir.display())))?;
+    let original = original_file(dir, pad_index);
+    if prepared != original {
+        fs::copy(&prepared, &original).map_err(|e| {
+            Error::Io(format!("cannot copy {} to {}: {e}", prepared.display(), original.display()))
+        })?;
+    }
+    let name = source.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    render_from(dir, pad_index, original, &pad_file(dir, pad_index), name, settings)
 }
 
 /// Copies the pad file `console_path` from the volume mounted at `root` to `pad_file(dir, …)`,
@@ -287,6 +358,7 @@ mod tests {
         let first = pad_file(d, 0);
         fs::write(&first, b"original").expect("write");
         let mut entry = Entry {
+            loudness: None,
             audio: first.clone(),
             source_name: "a.wav".into(),
             size: 8,

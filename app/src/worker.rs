@@ -1,31 +1,28 @@
 //! Background thread that finds the console, keeps the session alive and runs commands.
 
 use std::path::PathBuf;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use opencaster_device::audio_cache;
 use opencaster_device::discovery::ConsoleKey;
-use opencaster_device::transfer::{self, Placed, Speed, Storage};
+use opencaster_device::pads::ops::PadOperation;
+use opencaster_device::transfer::{self, Speed, Storage, VolumeKind};
 use opencaster_device::{SessionError, SimulatedConsole, SimulatedVolume, Transport};
 
 use crate::backend::Backend;
+use crate::board::{BoardUpdate, ImportOptions, Scope};
 use crate::connection::{self, ConnectionInfo, Loss, Platform};
 use crate::meters::{FLOOR_DB, Level, Source as MeterSource, Track};
 use crate::shows::{Comparison, RestoreJob, ShowsEvent};
+use crate::transfers::{self, StorageFactory, Transfers};
+pub use crate::transfers::{
+    AssignSound, BatchId, BatchRequest, BatchUpdate, CONVERTED_DIR, Job, Stage, TransferKind, TransferUpdate,
+};
 use crate::view::ConsoleState;
 
 pub(crate) const FRAME: Duration = Duration::from_millis(33);
-const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
-const ENTER_TIMEOUT: Duration = Duration::from_secs(10);
-const ATTACH_TIMEOUT: Duration = Duration::from_secs(45);
-/// Longest time the console may stay in transfer mode before it is taken out of it.
-const MAX_TRANSFER: Duration = Duration::from_secs(15 * 60);
-/// Folder of the cache holding converted and downloaded pad sounds.
-pub const CONVERTED_DIR: &str = "converted";
+pub(crate) const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Link {
@@ -73,80 +70,8 @@ pub enum Update {
     },
     Transfer(TransferUpdate),
     Shows(ShowsEvent),
-}
-
-/// Progress of a sound file assignment.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Stage {
-    Preparing,
-    Entering,
-    Waiting,
-    Copying,
-    Leaving,
-    Done,
-    Failed,
-    Cancelled,
-}
-
-impl Stage {
-    /// Number used by the user interface; 0 means no transfer.
-    pub fn code(self) -> i32 {
-        match self {
-            Stage::Preparing => 1,
-            Stage::Entering => 2,
-            Stage::Waiting => 3,
-            Stage::Copying => 4,
-            Stage::Leaving => 5,
-            Stage::Done => 6,
-            Stage::Failed => 7,
-            Stage::Cancelled => 8,
-        }
-    }
-
-    pub fn is_final(self) -> bool {
-        matches!(self, Stage::Done | Stage::Failed | Stage::Cancelled)
-    }
-}
-
-/// What a transfer does with the console's storage.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TransferKind {
-    /// Sends a sound file to a pad.
-    Assign,
-    /// Copies a pad's sound file to this computer; nothing is written to the console's storage.
-    Fetch,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct TransferUpdate {
-    pub pad_index: i32,
-    pub kind: TransferKind,
-    pub stage: Stage,
-    pub detail: String,
-}
-
-/// Sends `source` to pad `pad_index`, creating a sound pad in an empty slot. `typed_name` is the
-/// name in the editor; the file name is used when it is empty or the default one.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct AssignSound {
-    pub pad_index: i32,
-    pub source: PathBuf,
-    pub typed_name: String,
-}
-
-/// Message from a transfer thread to the connection thread.
-pub struct Job(JobMessage);
-
-enum Outcome {
-    Done { placed: Option<Placed>, warning: Option<String> },
-    Failed(String),
-    Cancelled,
-}
-
-enum JobMessage {
-    Stage(Stage),
-    Enter(Sender<Result<(), String>>),
-    Finish(Outcome),
+    Batch(BatchUpdate),
+    Board(BoardUpdate),
 }
 
 /// Why a saved show is compared with the console.
@@ -206,6 +131,28 @@ pub enum Command {
     /// Copies the sound file of a pad from the console into the cache, read-only.
     FetchSound {
         pad_index: i32,
+    },
+    /// Runs a batch of transfer operations in one session.
+    Batch(BatchRequest),
+    /// Copies, moves, swaps, clears or restores pads; the report carries the inverse.
+    PadOperation {
+        id: BatchId,
+        operation: PadOperation,
+    },
+    ExportBoard {
+        id: BatchId,
+        scope: Scope,
+        destination: PathBuf,
+    },
+    PreviewBoard {
+        id: BatchId,
+        path: PathBuf,
+        options: ImportOptions,
+    },
+    ImportBoard {
+        id: BatchId,
+        path: PathBuf,
+        options: ImportOptions,
     },
     CancelTransfer,
     Job(Job),
@@ -299,8 +246,8 @@ pub(crate) enum Ended {
 }
 
 pub(crate) struct Context {
-    shows_dir: PathBuf,
-    cache_dir: PathBuf,
+    pub(crate) shows_dir: PathBuf,
+    pub(crate) cache_dir: PathBuf,
     pub(crate) jobs: Sender<Command>,
 }
 
@@ -309,28 +256,9 @@ impl Context {
         self.cache_dir.join("demo-volume")
     }
 
-    fn convert_dir(&self) -> PathBuf {
+    pub(crate) fn convert_dir(&self) -> PathBuf {
         self.cache_dir.join(CONVERTED_DIR)
     }
-}
-
-/// Makes the storage of a transfer; the argument is true when the storage is only read.
-pub(crate) type StorageFactory<'a> = &'a dyn Fn(bool) -> Box<dyn Storage>;
-
-struct ActiveTransfer {
-    pad_index: i32,
-    kind: TransferKind,
-    name: String,
-    entered: Option<Instant>,
-    cancel: Arc<AtomicBool>,
-    handle: JoinHandle<()>,
-    finished_seen: bool,
-}
-
-/// At most one sound file assignment; owns the duty to take the console out of transfer mode.
-#[derive(Default)]
-struct Transfers {
-    active: Option<ActiveTransfer>,
 }
 
 fn save_show_with<T: Transport>(
@@ -352,437 +280,6 @@ fn save_show_with<T: Transport>(
     crate::shows::write_new(&mut show, dir, None, false).map_err(|e| e.to_string())
 }
 
-fn send_all<T: Transport>(
-    backend: &mut Backend<T>,
-    changes: Vec<opencaster_protocol::Change>,
-) -> Result<(), SessionError> {
-    let edit: crate::pages::EditFn = Box::new(move |_| changes);
-    backend.edit(edit)
-}
-
-fn report(
-    notify: &dyn Fn(Update),
-    pad_index: i32,
-    kind: TransferKind,
-    stage: Stage,
-    detail: impl Into<String>,
-) {
-    notify(Update::Transfer(TransferUpdate { pad_index, kind, stage, detail: detail.into() }));
-}
-
-impl Transfers {
-    fn start<T: Transport>(
-        &mut self,
-        backend: &Backend<T>,
-        request: AssignSound,
-        ctx: &Context,
-        storage: StorageFactory,
-        notify: &dyn Fn(Update),
-    ) {
-        let index = request.pad_index;
-        let kind = TransferKind::Assign;
-        if self.active.is_some() {
-            return report(notify, index, kind, Stage::Failed, "another sound file is being sent");
-        }
-        let Some(tree) = backend.tree() else {
-            return report(notify, index, kind, Stage::Failed, "the console state is not available yet");
-        };
-        if let Err(e) = transfer::check_target(tree, index) {
-            return report(notify, index, kind, Stage::Failed, e.to_string());
-        }
-        let name = transfer::pad_name(index, &request.typed_name, &request.source);
-        let task = Task::Assign { source: request.source, name: name.clone(), speed: None };
-        report(notify, index, kind, Stage::Preparing, "");
-        self.launch(index, kind, name, task, ctx, storage(false));
-    }
-
-    /// Sends the sound of a sound pad again, rendered at `speed` from the local original. Only
-    /// `padFilePath` changes on the pad; its name is kept as it is.
-    fn apply_speed<T: Transport>(
-        &mut self,
-        backend: &Backend<T>,
-        pad_index: i32,
-        speed: Speed,
-        ctx: &Context,
-        storage: StorageFactory,
-        notify: &dyn Fn(Update),
-    ) {
-        let kind = TransferKind::Assign;
-        let failed = |why: &str| report(notify, pad_index, kind, Stage::Failed, why);
-        if self.active.is_some() {
-            return failed("another transfer is running");
-        }
-        let Some(tree) = backend.tree() else { return failed("the console state is not available yet") };
-        let Some(pad) = opencaster_device::pads::find_pad(tree, pad_index) else {
-            return failed("this pad does not exist");
-        };
-        if pad.kind != opencaster_device::pads::PadType::Sound || pad.file_path.is_empty() {
-            return failed("this pad has no sound file");
-        }
-        let Some(local) = audio_cache::find(&ctx.convert_dir(), pad_index, &pad.file_path) else {
-            return failed(
-                "there is no copy of this sound on this computer: load the waveform from the console first",
-            );
-        };
-        let task = Task::Assign { source: local, name: pad.name.clone(), speed: Some(speed) };
-        report(notify, pad_index, kind, Stage::Preparing, "");
-        self.launch(pad_index, kind, pad.name, task, ctx, storage(false));
-    }
-
-    /// Copies the sound file of a sound pad into the cache. Only transfer mode is changed on the
-    /// console; its storage is only read.
-    fn fetch<T: Transport>(
-        &mut self,
-        backend: &Backend<T>,
-        pad_index: i32,
-        ctx: &Context,
-        storage: StorageFactory,
-        notify: &dyn Fn(Update),
-    ) {
-        let kind = TransferKind::Fetch;
-        let failed = |why: &str| report(notify, pad_index, kind, Stage::Failed, why);
-        if self.active.is_some() {
-            return failed("another transfer is running");
-        }
-        let Some(tree) = backend.tree() else { return failed("the console state is not available yet") };
-        let Some(pad) = opencaster_device::pads::find_pad(tree, pad_index) else {
-            return failed("this pad does not exist");
-        };
-        if pad.kind != opencaster_device::pads::PadType::Sound || pad.file_path.is_empty() {
-            return failed("this pad has no sound file");
-        }
-        if transfer::volume_file(std::path::Path::new("/"), &pad.file_path).is_none() {
-            return failed("the pad's sound file is not in the console's pad storage");
-        }
-        let task = Task::Fetch { console_path: pad.file_path.clone() };
-        report(notify, pad_index, kind, Stage::Preparing, "");
-        self.launch(pad_index, kind, String::new(), task, ctx, storage(true));
-    }
-
-    fn launch(
-        &mut self,
-        pad_index: i32,
-        kind: TransferKind,
-        name: String,
-        task: Task,
-        ctx: &Context,
-        storage: Box<dyn Storage>,
-    ) {
-        let cancel = Arc::new(AtomicBool::new(false));
-        let job = JobContext {
-            pad_index,
-            task,
-            convert_dir: ctx.convert_dir(),
-            storage,
-            cancel: cancel.clone(),
-            jobs: ctx.jobs.clone(),
-        };
-        let handle = thread::spawn(move || run_job(job));
-        self.active = Some(ActiveTransfer {
-            pad_index,
-            kind,
-            name,
-            entered: None,
-            cancel,
-            handle,
-            finished_seen: false,
-        });
-    }
-
-    fn cancel(&self) {
-        if let Some(active) = &self.active {
-            active.cancel.store(true, Ordering::SeqCst);
-        }
-    }
-
-    fn handle<T: Transport>(
-        &mut self,
-        backend: &mut Backend<T>,
-        message: JobMessage,
-        notify: &dyn Fn(Update),
-    ) -> Result<(), SessionError> {
-        let Some(active) = self.active.as_mut() else {
-            if let JobMessage::Enter(reply) = message {
-                let _ = reply.send(Err("the transfer was stopped".into()));
-            }
-            return Ok(());
-        };
-        let index = active.pad_index;
-        let kind = active.kind;
-        match message {
-            JobMessage::Stage(stage) => report(notify, index, kind, stage, ""),
-            JobMessage::Enter(reply) => {
-                let writes = backend
-                    .tree()
-                    .ok_or_else(|| "the console state is not available".to_string())
-                    .and_then(|t| {
-                        match kind {
-                            TransferKind::Assign => transfer::enter_writes(t, index, &active.name),
-                            TransferKind::Fetch => transfer::enter_read_writes(t),
-                        }
-                        .map_err(|e| e.to_string())
-                    });
-                match writes {
-                    Ok(writes) => {
-                        active.entered = Some(Instant::now());
-                        let sent = send_all(backend, writes);
-                        let _ = reply.send(sent.as_ref().map(|_| ()).map_err(ToString::to_string));
-                        sent?;
-                    }
-                    Err(e) => {
-                        let _ = reply.send(Err(e));
-                    }
-                }
-            }
-            JobMessage::Finish(outcome) => {
-                let Some(active) = self.active.take() else { return Ok(()) };
-                let placed = match &outcome {
-                    Outcome::Done { placed: Some(placed), .. } => {
-                        Some((placed.console_path.as_str(), active.name.as_str()))
-                    }
-                    _ => None,
-                };
-                if active.entered.is_some()
-                    && let Some(tree) = backend.tree()
-                {
-                    let writes = transfer::finish_writes(tree, index, placed);
-                    send_all(backend, writes)?;
-                }
-                match outcome {
-                    Outcome::Done { warning, .. } => {
-                        report(notify, index, kind, Stage::Done, warning.unwrap_or_default())
-                    }
-                    Outcome::Failed(e) => report(notify, index, kind, Stage::Failed, e),
-                    Outcome::Cancelled => report(notify, index, kind, Stage::Cancelled, ""),
-                }
-            }
-        }
-        Ok(())
-    }
-
-    /// Takes the console out of transfer mode when the transfer thread died or took too long.
-    fn watch<T: Transport>(
-        &mut self,
-        backend: &mut Backend<T>,
-        notify: &dyn Fn(Update),
-    ) -> Result<(), SessionError> {
-        let Some(active) = self.active.as_mut() else { return Ok(()) };
-        let overdue = active.entered.is_some_and(|t| t.elapsed() >= MAX_TRANSFER);
-        let dead = active.handle.is_finished() && std::mem::replace(&mut active.finished_seen, true);
-        if !overdue && !dead {
-            return Ok(());
-        }
-        active.cancel.store(true, Ordering::SeqCst);
-        let (index, kind) = (active.pad_index, active.kind);
-        let detail = if overdue { "the transfer took too long" } else { "the transfer stopped unexpectedly" };
-        self.abort(backend)?;
-        report(notify, index, kind, Stage::Failed, detail);
-        Ok(())
-    }
-
-    /// Leaves transfer mode if it was entered; the transfer thread is left to end on its own.
-    fn abort<T: Transport>(&mut self, backend: &mut Backend<T>) -> Result<(), SessionError> {
-        let Some(active) = self.active.take() else { return Ok(()) };
-        active.cancel.store(true, Ordering::SeqCst);
-        if active.entered.is_some()
-            && let Some(tree) = backend.tree()
-        {
-            send_all(backend, transfer::leave_writes(tree))?;
-        }
-        Ok(())
-    }
-}
-
-enum Task {
-    /// With a speed, `source` is the pad's current local sound and the file sent is rendered
-    /// from its original.
-    Assign {
-        source: PathBuf,
-        name: String,
-        speed: Option<Speed>,
-    },
-    Fetch {
-        console_path: String,
-    },
-}
-
-struct JobContext {
-    pad_index: i32,
-    task: Task,
-    convert_dir: PathBuf,
-    storage: Box<dyn Storage>,
-    cancel: Arc<AtomicBool>,
-    jobs: Sender<Command>,
-}
-
-/// Sends the outcome exactly once, also when the transfer thread unwinds.
-struct Finisher {
-    jobs: Sender<Command>,
-    sent: bool,
-}
-
-impl Finisher {
-    fn finish(&mut self, outcome: Outcome) {
-        self.sent = true;
-        let _ = self.jobs.send(Command::Job(Job(JobMessage::Finish(outcome))));
-    }
-}
-
-impl Drop for Finisher {
-    fn drop(&mut self) {
-        if !self.sent {
-            self.finish(Outcome::Failed("the transfer stopped unexpectedly".into()));
-        }
-    }
-}
-
-fn run_job(mut job: JobContext) {
-    let mut finisher = Finisher { jobs: job.jobs.clone(), sent: false };
-    let outcome = transfer_file(&mut job);
-    finisher.finish(outcome);
-}
-
-fn file_name_of(path: &str) -> String {
-    path.rsplit(['/', '\\']).next().unwrap_or_default().to_string()
-}
-
-/// The local file to send and what to record about it once sent.
-struct Prepared {
-    file: PathBuf,
-    source_name: String,
-    rendering: Option<audio_cache::Rendering>,
-}
-
-fn prepare(job: &JobContext) -> Result<Option<Prepared>, transfer::Error> {
-    match &job.task {
-        Task::Assign { speed: Some(speed), .. } => {
-            let render = audio_cache::render_speed(&job.convert_dir, job.pad_index, *speed)?;
-            Ok(Some(Prepared {
-                file: render.audio,
-                source_name: render.source_name,
-                rendering: Some(render.rendering),
-            }))
-        }
-        Task::Assign { source, speed: None, .. } => Ok(Some(Prepared {
-            file: transfer::prepare_audio(source, &job.convert_dir, job.pad_index)?,
-            source_name: source.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
-            rendering: None,
-        })),
-        Task::Fetch { .. } => Ok(None),
-    }
-}
-
-/// What a copy read from the console keeps of the previous entry: its original sound, while the
-/// pad still plays the same file.
-fn kept_rendering(
-    dir: &std::path::Path,
-    pad_index: i32,
-    console_path: &str,
-) -> Option<audio_cache::Rendering> {
-    audio_cache::lookup(dir, pad_index)
-        .filter(|e| e.file_path == console_path)
-        .and_then(|e| e.rendering)
-        .filter(|r| r.original.is_file())
-}
-
-fn transfer_file(job: &mut JobContext) -> Outcome {
-    let prepared = match prepare(job) {
-        Ok(p) => p,
-        Err(e) => return Outcome::Failed(e.to_string()),
-    };
-    if job.cancel.load(Ordering::SeqCst) {
-        return Outcome::Cancelled;
-    }
-    let root = match enter_and_attach(job) {
-        Ok(root) => root,
-        Err(outcome) => return outcome,
-    };
-    let stage = |s: Stage| {
-        let _ = job.jobs.send(Command::Job(Job(JobMessage::Stage(s))));
-    };
-    let cancelled = job.cancel.load(Ordering::SeqCst);
-    if !cancelled {
-        stage(Stage::Copying);
-    }
-    let copied = match (&job.task, &prepared) {
-        _ if cancelled => Err(transfer::Error::Cancelled),
-        (Task::Assign { name, .. }, Some(prepared)) => {
-            transfer::copy_to_volume(&root, job.pad_index, &prepared.file, name)
-                .map(|p| (Some(p), prepared.file.clone()))
-        }
-        (Task::Fetch { console_path }, _) => {
-            audio_cache::copy_from_volume(&root, console_path, &job.convert_dir, job.pad_index)
-                .map(|local| (None, local))
-        }
-        (Task::Assign { .. }, None) => Err(transfer::Error::Cancelled),
-    };
-    stage(Stage::Leaving);
-    let detached = job.storage.detach();
-    let unmount_warning =
-        detached.err().map(|e| format!("the console's storage could not be unmounted: {e}"));
-    match copied {
-        Ok((placed, local)) => {
-            let (source_name, console_path, rendering) = match (&job.task, &placed, prepared) {
-                (Task::Assign { .. }, Some(p), Some(prepared)) => {
-                    (prepared.source_name, p.console_path.clone(), prepared.rendering)
-                }
-                (Task::Fetch { console_path }, _, _) => (
-                    file_name_of(console_path),
-                    console_path.clone(),
-                    kept_rendering(&job.convert_dir, job.pad_index, console_path),
-                ),
-                _ => (String::new(), String::new(), None),
-            };
-            let recorded = audio_cache::record_rendered(
-                &job.convert_dir,
-                job.pad_index,
-                &local,
-                &source_name,
-                &console_path,
-                rendering.as_ref(),
-            );
-            let warning = unmount_warning.or_else(|| {
-                recorded.err().map(|e| format!("the local copy of the sound could not be indexed: {e}"))
-            });
-            Outcome::Done { placed, warning }
-        }
-        Err(transfer::Error::Cancelled) => Outcome::Cancelled,
-        Err(e) => Outcome::Failed(e.to_string()),
-    }
-}
-
-/// Asks the connection thread to enter transfer mode, then waits for the volume. On failure the
-/// storage is detached and the outcome to report is returned.
-fn enter_and_attach(job: &mut JobContext) -> Result<PathBuf, Outcome> {
-    let stage = |s: Stage| {
-        let _ = job.jobs.send(Command::Job(Job(JobMessage::Stage(s))));
-    };
-    let cancel = job.cancel.clone();
-    let cancelled = move || cancel.load(Ordering::SeqCst);
-    stage(Stage::Entering);
-    let (reply, entered) = mpsc::channel();
-    if job.jobs.send(Command::Job(Job(JobMessage::Enter(reply)))).is_err() {
-        return Err(Outcome::Failed("the connection was closed".into()));
-    }
-    match entered.recv_timeout(ENTER_TIMEOUT) {
-        Ok(Ok(())) => {}
-        Ok(Err(e)) => return Err(Outcome::Failed(e)),
-        Err(_) => return Err(Outcome::Failed("the console did not answer".into())),
-    }
-    stage(Stage::Waiting);
-    match job.storage.attach(ATTACH_TIMEOUT, &cancelled) {
-        Ok(root) => Ok(root),
-        Err(e) => {
-            stage(Stage::Leaving);
-            let _ = job.storage.detach();
-            Err(match e {
-                transfer::Error::Cancelled => Outcome::Cancelled,
-                e => Outcome::Failed(e.to_string()),
-            })
-        }
-    }
-}
-
 pub(crate) fn serve<T: Transport>(
     backend: &mut Backend<T>,
     rx: &Receiver<Command>,
@@ -795,17 +292,13 @@ pub(crate) fn serve<T: Transport>(
         && transfer::transfer_mode(tree).is_some_and(|m| m != transfer::TRANSFER_OFF)
     {
         let writes = transfer::leave_writes(tree);
-        if let Err(SessionError::Io(e)) = send_all(backend, writes) {
+        if let Err(SessionError::Io(e)) = transfers::send_all(backend, writes) {
             return Ended::Lost(Loss::from(&e));
         }
     }
     let mut transfers = Transfers::default();
     let ended = serve_loop(backend, rx, notify, ctx, storage, &mut transfers, tick);
-    if let Some(index) = transfers.active.as_ref().map(|a| a.pad_index) {
-        let kind = transfers.active.as_ref().map_or(TransferKind::Assign, |a| a.kind);
-        let _ = transfers.abort(backend);
-        report(notify, index, kind, Stage::Failed, "the connection was closed during the transfer");
-    }
+    let _ = transfers.abort_with(backend, notify, "the connection was closed during the transfer");
     ended
 }
 
@@ -904,6 +397,24 @@ fn serve_loop<T: Transport>(
                 Ok(Command::FetchSound { pad_index }) => {
                     transfers.fetch(backend, pad_index, ctx, storage, notify)
                 }
+                Ok(Command::Batch(request)) => transfers.run_batch(backend, request, ctx, storage, notify),
+                Ok(Command::PadOperation { id, operation }) => {
+                    if let Err(SessionError::Io(e)) =
+                        transfers.pad_operation(backend, id, operation, ctx, storage, notify)
+                    {
+                        return Ended::Lost(Loss::from(&e));
+                    }
+                    dirty = true;
+                }
+                Ok(Command::ExportBoard { id, scope, destination }) => {
+                    transfers.export_board(backend, id, scope, destination, ctx, storage, notify)
+                }
+                Ok(Command::PreviewBoard { id, path, options }) => {
+                    Transfers::preview_board(backend, id, &path, &options, notify)
+                }
+                Ok(Command::ImportBoard { id, path, options }) => {
+                    Transfers::import_board(backend, id, path, options, ctx, notify)
+                }
                 Ok(Command::CancelTransfer) => transfers.cancel(),
                 Ok(Command::Presence) => {}
                 Ok(Command::ChooseConsole(key)) => return Ended::Switch(key),
@@ -913,7 +424,8 @@ fn serve_loop<T: Transport>(
                     }
                 }
                 Ok(Command::Job(Job(message))) => {
-                    if let Err(SessionError::Io(e)) = transfers.handle(backend, message, notify) {
+                    if let Err(SessionError::Io(e)) = transfers.handle(backend, message, ctx, storage, notify)
+                    {
                         return Ended::Lost(Loss::from(&e));
                     }
                     dirty = true;
@@ -948,10 +460,10 @@ fn run_demo(rx: &Receiver<Command>, notify: &dyn Fn(Update), ctx: &Context) {
         Err(e) => return link(notify, Link::Failed, e.to_string()),
     };
     link(notify, Link::Demo, "");
-    let storage = move |_: bool| -> Box<dyn Storage> {
-        match &volume {
-            Some(v) => Box::new(v.clone()),
-            None => Box::new(Unavailable),
+    let storage = move |kind: VolumeKind, _: bool| -> Box<dyn Storage> {
+        match (&volume, kind) {
+            (Some(v), VolumeKind::PadStorage) => Box::new(v.clone()),
+            _ => Box::new(Unavailable),
         }
     };
     let start = Instant::now();
@@ -1027,242 +539,6 @@ pub(crate) fn meter_source() -> Option<Box<dyn FnMut() -> MeterFrame>> {
 mod tests {
     use super::*;
     use std::sync::Mutex;
-
-    /// A volume that never appears.
-    struct Missing;
-
-    impl Storage for Missing {
-        fn attach(
-            &mut self,
-            timeout: Duration,
-            cancelled: &dyn Fn() -> bool,
-        ) -> Result<PathBuf, transfer::Error> {
-            let deadline = Instant::now() + timeout;
-            while Instant::now() < deadline {
-                if cancelled() {
-                    return Err(transfer::Error::Cancelled);
-                }
-                thread::sleep(Duration::from_millis(5));
-            }
-            Err(transfer::Error::VolumeNotFound)
-        }
-
-        fn detach(&mut self) -> Result<(), transfer::Error> {
-            Ok(())
-        }
-    }
-
-    struct Bench {
-        backend: Backend<SimulatedConsole>,
-        rx: Receiver<Command>,
-        ctx: Context,
-        transfers: Transfers,
-        updates: Arc<Mutex<Vec<TransferUpdate>>>,
-        _dir: tempfile::TempDir,
-    }
-
-    impl Bench {
-        fn new() -> Bench {
-            let dir = tempfile::tempdir().expect("temp dir");
-            let backend =
-                Backend::connect(SimulatedConsole::realistic(), None, CONNECT_TIMEOUT).expect("connect");
-            let (jobs, rx) = mpsc::channel();
-            let ctx = Context { shows_dir: dir.path().into(), cache_dir: dir.path().into(), jobs };
-            Bench { backend, rx, ctx, transfers: Transfers::default(), updates: Arc::default(), _dir: dir }
-        }
-
-        fn notify(&self) -> impl Fn(Update) + use<> {
-            let updates = self.updates.clone();
-            move |u| {
-                if let Update::Transfer(t) = u
-                    && let Ok(mut list) = updates.lock()
-                {
-                    list.push(t);
-                }
-            }
-        }
-
-        fn start(&mut self, source: PathBuf) {
-            let index = pads_free(&self.backend);
-            let notify = self.notify();
-            let request = AssignSound { pad_index: index, source, typed_name: String::new() };
-            self.transfers.start(&self.backend, request, &self.ctx, &|_| Box::new(Missing), &notify);
-        }
-
-        /// Handles job messages until `until` holds.
-        fn run_until(&mut self, until: impl Fn(&Bench) -> bool) {
-            let notify = self.notify();
-            let deadline = Instant::now() + Duration::from_secs(5);
-            while !until(self) {
-                assert!(Instant::now() < deadline, "timed out");
-                if let Ok(Command::Job(Job(message))) = self.rx.recv_timeout(Duration::from_millis(20)) {
-                    self.transfers.handle(&mut self.backend, message, &notify).expect("handle");
-                }
-            }
-        }
-
-        fn mode(&self) -> Option<i32> {
-            self.backend.tree().and_then(transfer::transfer_mode)
-        }
-
-        fn last(&self) -> Option<Stage> {
-            self.updates.lock().ok().and_then(|l| l.last().map(|t| t.stage))
-        }
-    }
-
-    fn pads_free(backend: &Backend<SimulatedConsole>) -> i32 {
-        let tree = backend.tree().expect("tree");
-        (0..64).find(|i| opencaster_device::pads::find_pad(tree, *i).is_none()).expect("an empty slot")
-    }
-
-    fn sound_file(bench: &Bench) -> PathBuf {
-        let path = bench.ctx.cache_dir.join("a.wav");
-        let mut bytes = transfer::wav_header(6).to_vec();
-        bytes.extend_from_slice(&[0; 6]);
-        std::fs::write(&path, bytes).expect("write");
-        path
-    }
-
-    #[test]
-    fn a_cancelled_transfer_leaves_transfer_mode() {
-        let mut bench = Bench::new();
-        let source = sound_file(&bench);
-        bench.start(source);
-        bench.run_until(|b| b.mode() == Some(transfer::TRANSFER_ON));
-        bench.transfers.cancel();
-        bench.run_until(|b| b.last() == Some(Stage::Cancelled));
-        assert_eq!(bench.mode(), Some(transfer::TRANSFER_OFF));
-        assert!(bench.transfers.active.is_none());
-    }
-
-    #[test]
-    fn stopping_during_a_transfer_leaves_transfer_mode() {
-        let mut bench = Bench::new();
-        let source = sound_file(&bench);
-        bench.start(source);
-        bench.run_until(|b| b.mode() == Some(transfer::TRANSFER_ON));
-        bench.transfers.abort(&mut bench.backend).expect("abort");
-        assert_eq!(bench.mode(), Some(transfer::TRANSFER_OFF));
-        let notify = bench.notify();
-        while let Ok(Command::Job(Job(message))) = bench.rx.recv_timeout(Duration::from_millis(200)) {
-            bench.transfers.handle(&mut bench.backend, message, &notify).expect("handle");
-        }
-        assert_eq!(bench.mode(), Some(transfer::TRANSFER_OFF));
-    }
-
-    #[test]
-    fn a_second_transfer_is_refused_while_one_runs() {
-        let mut bench = Bench::new();
-        let source = sound_file(&bench);
-        bench.start(source.clone());
-        bench.start(source);
-        assert_eq!(bench.last(), Some(Stage::Failed));
-        bench.transfers.cancel();
-        bench.run_until(|b| b.transfers.active.is_none());
-        assert_eq!(bench.mode(), Some(transfer::TRANSFER_OFF));
-    }
-
-    fn console_wav(path: &std::path::Path, frames: usize) {
-        let mut bytes = transfer::wav_header((frames * 6) as u32).to_vec();
-        for i in 0..frames {
-            let b = (((i as f64 * 0.03).sin() * 2_000_000.0) as i32).to_le_bytes();
-            bytes.extend_from_slice(&[b[0], b[1], b[2], b[0], b[1], b[2]]);
-        }
-        std::fs::write(path, bytes).expect("write");
-    }
-
-    fn frames(path: &std::path::Path) -> u64 {
-        opencaster_device::audio::info(path).expect("info").frames()
-    }
-
-    #[test]
-    fn a_new_speed_goes_to_the_same_pad_and_keeps_its_settings() {
-        let dir = tempfile::tempdir().expect("temp dir");
-        let volume = SimulatedVolume::new(dir.path().join("volume")).expect("volume");
-        let console = SimulatedConsole::realistic().with_volume(volume.clone());
-        let backend = Backend::connect(console, None, CONNECT_TIMEOUT).expect("connect");
-        let (jobs, rx) = mpsc::channel();
-        let cache = dir.path().join("cache");
-        let ctx = Context { shows_dir: dir.path().into(), cache_dir: cache, jobs };
-        let mut bench =
-            Bench { backend, rx, ctx, transfers: Transfers::default(), updates: Arc::default(), _dir: dir };
-        let tree = bench.backend.tree().expect("tree");
-        let before = opencaster_device::pads::pads(tree)
-            .into_iter()
-            .find(|p| p.kind == opencaster_device::pads::PadType::Sound && !p.file_path.is_empty())
-            .expect("a sound pad");
-        let index = before.index;
-        let convert = bench.ctx.convert_dir();
-        std::fs::create_dir_all(&convert).expect("mkdir");
-        let local = audio_cache::pad_file(&convert, index);
-        console_wav(&local, 24_000);
-        audio_cache::record(&convert, index, &local, "jingle.mp3", &before.file_path).expect("record");
-
-        let apply = |bench: &mut Bench, speed: Speed| {
-            bench.updates.lock().expect("lock").clear();
-            let notify = bench.notify();
-            let storage = volume.clone();
-            let factory = move |_: bool| -> Box<dyn Storage> { Box::new(storage.clone()) };
-            bench.transfers.apply_speed(&bench.backend, index, speed, &bench.ctx, &factory, &notify);
-            bench.run_until(|b| b.last().is_some_and(Stage::is_final));
-            let detail = bench.updates.lock().expect("lock").last().map(|u| u.detail.clone());
-            assert_eq!(bench.last(), Some(Stage::Done), "{detail:?}");
-            assert_eq!(bench.mode(), Some(transfer::TRANSFER_OFF));
-            let pad =
-                opencaster_device::pads::find_pad(bench.backend.tree().expect("tree"), index).expect("pad");
-            assert_eq!(
-                (&pad.name, pad.colour, pad.gain, pad.envelope, pad.looped, pad.play_mode),
-                (&before.name, before.colour, before.gain, before.envelope, before.looped, before.play_mode)
-            );
-            let entry = audio_cache::lookup(&convert, index).expect("entry");
-            assert_eq!(entry.file_path, pad.file_path);
-            assert_eq!(entry.source_name, "jingle.mp3");
-            assert_eq!(entry.speed(), speed);
-            assert_eq!(audio_cache::find(&convert, index, &pad.file_path), Some(entry.audio.clone()));
-            let sent = volume.file(&pad.file_path).expect("volume file");
-            assert_eq!(std::fs::read(sent).expect("read"), std::fs::read(&entry.audio).expect("read"));
-            (pad.file_path, entry)
-        };
-
-        let (first_path, entry) = apply(&mut bench, Speed::NORMAL);
-        assert_ne!(first_path, before.file_path);
-        let original = audio_cache::original_file(&convert, index);
-        assert_eq!(entry.audio, original);
-        assert_eq!(frames(&original), 24_000);
-
-        if transfer::find_program("ffmpeg").is_none() {
-            return;
-        }
-        let (fast_path, entry) = apply(&mut bench, Speed::new(2.0, true));
-        assert_ne!(fast_path, first_path);
-        assert!((11_400..=12_600).contains(&frames(&entry.audio)));
-        let (_, entry) = apply(&mut bench, Speed::new(1.25, false));
-        assert_eq!(entry.speed_source(), original.as_path());
-        assert!((18_700..=19_700).contains(&frames(&entry.audio)), "rendered from the original");
-    }
-
-    #[test]
-    fn a_speed_change_needs_a_local_copy() {
-        let mut bench = Bench::new();
-        let tree = bench.backend.tree().expect("tree");
-        let pad = opencaster_device::pads::pads(tree)
-            .into_iter()
-            .find(|p| p.kind == opencaster_device::pads::PadType::Sound && !p.file_path.is_empty())
-            .expect("a sound pad");
-        let notify = bench.notify();
-        let speed = Speed::new(1.5, true);
-        bench.transfers.apply_speed(
-            &bench.backend,
-            pad.index,
-            speed,
-            &bench.ctx,
-            &|_| Box::new(Missing),
-            &notify,
-        );
-        assert_eq!(bench.last(), Some(Stage::Failed));
-        assert!(bench.transfers.active.is_none());
-        assert_eq!(bench.mode(), Some(transfer::TRANSFER_OFF));
-    }
 
     #[test]
     fn demo_worker_streams_state_and_saves_shows() {
