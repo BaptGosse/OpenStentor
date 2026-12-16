@@ -114,7 +114,7 @@ fn restore_needs_confirmation_and_then_matches_the_show() {
     assert_eq!(groups.row_count(), 1);
     let group = groups.row_data(0).expect("group");
     assert_eq!((group.category, group.count), (0, 1));
-    assert_eq!(group.lines.row_data(0).expect("line"), "Channel 1: eqOn off → on");
+    assert_eq!(group.lines.row_data(0).expect("line"), "Channel 1 · EQ off → on");
     let faders = panel.get_faders();
     assert_eq!(faders.row_count(), 1);
     let fader = faders.row_data(0).expect("fader");

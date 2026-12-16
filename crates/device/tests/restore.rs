@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use opencaster_device::pads::{self, PadType};
-use opencaster_device::restore::{self, Category};
+use opencaster_device::restore::{self, Category, Danger, Options, Selection};
 use opencaster_device::{ExportOptions, Session, Show, SimulatedConsole};
 use opencaster_protocol::{Change, Node, Value};
 
@@ -50,7 +50,7 @@ fn saved_show(live: &Node) -> Show {
     let mut saved = console.tree.expect("tree");
     set(&mut saved, "CHANNEL", 0, "eqOn", Value::Bool(false));
     set(&mut saved, "CHANNEL", 4, "channelOutputMute", Value::Bool(true));
-    set(&mut saved, "INPUTSOURCE", 2, "inputMicrophoneGain", Value::Double(42.0));
+    set(&mut saved, "INPUTSOURCE", 2, "inputMicrophoneGain", Value::Int(42));
     set(&mut saved, "EFFECTS_PARAMETERS", 1, "reverbMix", Value::Double(0.25));
     set(&mut saved, "MASTERCHANNEL", 0, "masterCompellorOn", Value::Bool(false));
     set(&mut saved, "MIX", 10, "mixMute", Value::Bool(true));
@@ -102,11 +102,18 @@ fn a_restore_brings_the_console_back_to_the_show() {
     let live = session.tree().expect("tree").clone();
     let show = saved_show(&live);
 
-    let plan = restore::plan(&live, &show, Some("1.7.7"));
+    let plan = restore::plan_with(
+        &live,
+        &show,
+        Some("1.7.7"),
+        &Options::allowing(Danger::GainRaise),
+        &Selection::all(),
+    );
     assert!(plan.firmware.is_none());
     assert_eq!(plan.count(Category::Channels), 4, "{:#?}", plan.steps);
     assert_eq!(plan.count(Category::Processing), 2);
-    assert_eq!(plan.count(Category::Mixes), 2);
+    assert_eq!(plan.count(Category::Mixes), 1);
+    assert_eq!(plan.dangerous.len(), 2, "{:#?}", plan.dangerous);
     assert_eq!(plan.count(Category::Screen), 2);
     assert_eq!(plan.count(Category::Other), 1);
     assert_eq!(plan.count(Category::Pads), 5, "{:#?}", plan.in_category(Category::Pads).collect::<Vec<_>>());

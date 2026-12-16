@@ -150,6 +150,7 @@ impl Hub {
             }
             Update::Compared { .. }
             | Update::Transfer(_)
+            | Update::Shows(_)
             | Update::Connection(_)
             | Update::Diagnostics(_) => {}
         }

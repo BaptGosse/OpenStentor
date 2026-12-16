@@ -6,7 +6,8 @@ use std::rc::Rc;
 use opencaster_device::restore::Category;
 use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
-use crate::shows::{self, Comparison};
+use crate::backups::AutoResult;
+use crate::shows::{self, Comparison, RestoreEvent, ShowsEvent};
 use crate::view::PadState;
 use crate::view::StripState;
 use crate::worker::{Link, Purpose, Update};
@@ -198,6 +199,29 @@ pub fn show_comparison(
     panel.set_redacted(plan.redacted as i32);
 }
 
+/// Reports what a restore or a backup did in the message line; the Shows page shows the details.
+fn show_event(ui: &AppWindow, event: &ShowsEvent, shows_dir: &Path) {
+    match event {
+        ShowsEvent::Restore(RestoreEvent::Finished(outcome)) => {
+            let text = match (&outcome.problem, outcome.verified) {
+                (Some(problem), _) => problem.clone(),
+                (None, true) => format!(
+                    "Restored \"{}\": {} changes, checked on the console.",
+                    outcome.show, outcome.written
+                ),
+                (None, false) => format!("Restored \"{}\": {} changes sent.", outcome.show, outcome.written),
+            };
+            ui.set_message(text.into());
+            refresh_shows(ui, shows_dir);
+        }
+        ShowsEvent::Restore(RestoreEvent::Progress(_)) => {}
+        ShowsEvent::Backup(AutoResult::Failed(why)) => {
+            ui.set_message(format!("Automatic backup failed: {why}").into());
+        }
+        ShowsEvent::Backup(_) => {}
+    }
+}
+
 pub fn apply(ui: &AppWindow, update: Update, shows_dir: &Path) {
     match update {
         Update::Link { link, detail } => {
@@ -254,5 +278,6 @@ pub fn apply(ui: &AppWindow, update: Update, shows_dir: &Path) {
         }
         Update::Compared { path, purpose, result } => show_comparison(ui, &path, purpose, result),
         Update::Transfer(update) => crate::pages::pads::show_transfer(ui, &update),
+        Update::Shows(event) => show_event(ui, &event, shows_dir),
     }
 }

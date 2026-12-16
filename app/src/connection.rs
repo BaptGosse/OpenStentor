@@ -28,6 +28,7 @@ use opencaster_device::transport::{OpenError, is_disconnect};
 use opencaster_device::{Health, SessionError, Transport};
 
 use crate::backend::Backend;
+use crate::shows::{self, RestoreEvent, ShowsEvent};
 use crate::worker::{
     Command, Context, Ended, FRAME, Link, Stage, TransferKind, TransferUpdate, Update, serve,
 };
@@ -463,7 +464,11 @@ impl Loop<'_> {
     fn refuse(&mut self, command: Command) {
         let gone = "the console is not connected";
         match command {
-            Command::SaveShow { .. } => (self.notify)(Update::Saved(Err(gone.into()))),
+            Command::SaveShow { .. } | Command::SaveShowWith(_) => {
+                (self.notify)(Update::Saved(Err(gone.into())))
+            }
+            Command::Restore(_) => self.refuse_restore(false),
+            Command::UndoRestore(_) => self.refuse_restore(true),
             Command::CompareShow { path, purpose } => {
                 (self.notify)(Update::Compared { path, purpose, result: Err(gone.into()) })
             }
@@ -485,6 +490,12 @@ impl Loop<'_> {
             | Command::ChooseConsole(_)
             | Command::Stop => {}
         }
+    }
+
+    fn refuse_restore(&mut self, undo: bool) {
+        self.dropped += 1;
+        let outcome = shows::refused(undo, "the console is not connected");
+        (self.notify)(Update::Shows(ShowsEvent::Restore(RestoreEvent::Finished(Box::new(outcome)))));
     }
 
     fn refuse_transfer(&mut self, pad_index: i32, kind: TransferKind) {

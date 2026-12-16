@@ -15,7 +15,7 @@ use opencaster_device::{SessionError, SimulatedConsole, SimulatedVolume, Transpo
 use crate::backend::Backend;
 use crate::connection::{self, ConnectionInfo, Loss, Platform};
 use crate::meters::{FLOOR_DB, Level, Source as MeterSource, Track};
-use crate::shows::Comparison;
+use crate::shows::{Comparison, RestoreJob, ShowsEvent};
 use crate::view::ConsoleState;
 
 pub(crate) const FRAME: Duration = Duration::from_millis(33);
@@ -72,6 +72,7 @@ pub enum Update {
         result: Result<Box<Comparison>, String>,
     },
     Transfer(TransferUpdate),
+    Shows(ShowsEvent),
 }
 
 /// Progress of a sound file assignment.
@@ -159,6 +160,17 @@ pub enum Purpose {
     Verify,
 }
 
+/// A show to save with its descriptive data.
+#[derive(Clone, Debug, Default)]
+pub struct SaveShow {
+    pub include_sensitive: bool,
+    /// Stores the pad sounds that have a local copy, which makes a `.ocshow` file.
+    pub include_sounds: bool,
+    pub name: Option<String>,
+    pub notes: String,
+    pub tags: Vec<String>,
+}
+
 pub enum Command {
     SaveShow {
         include_sensitive: bool,
@@ -167,6 +179,12 @@ pub enum Command {
         path: PathBuf,
         purpose: Purpose,
     },
+    /// Saves the show with notes and tags, optionally with the pad sounds that have a local copy.
+    SaveShowWith(SaveShow),
+    /// Restores a saved show in stages, after a safety backup.
+    Restore(Box<RestoreJob>),
+    /// Undoes the last restore from its safety backup. The controls pause or cancel it.
+    UndoRestore(Box<opencaster_device::restore::execute::Controls>),
     SetLevel {
         strip: usize,
         level: f32,
@@ -313,6 +331,25 @@ struct ActiveTransfer {
 #[derive(Default)]
 struct Transfers {
     active: Option<ActiveTransfer>,
+}
+
+fn save_show_with<T: Transport>(
+    backend: &Backend<T>,
+    dir: &std::path::Path,
+    sounds: &std::path::Path,
+    request: SaveShow,
+) -> Result<PathBuf, String> {
+    let mut show =
+        backend.snapshot(request.include_sensitive).ok_or("the console state is not available yet")?;
+    if let Some(name) = request.name.filter(|n| !n.trim().is_empty()) {
+        show.name = name.trim().to_string();
+    }
+    show.notes = request.notes;
+    show.tags = request.tags;
+    if request.include_sounds {
+        crate::shows::attach_sounds(&mut show, sounds);
+    }
+    crate::shows::write_new(&mut show, dir, None, false).map_err(|e| e.to_string())
 }
 
 fn send_all<T: Transport>(
@@ -783,6 +820,10 @@ fn serve_loop<T: Transport>(
 ) -> Ended {
     let shows_dir = ctx.shows_dir.as_path();
     notify(Update::State(backend.state()));
+    let prefs = crate::prefs::Preferences::load(&crate::prefs::path());
+    let backup =
+        backend.auto_backup(shows_dir, crate::backups::Settings::from(&prefs), &crate::shows::DesktopTrash);
+    notify(Update::Shows(ShowsEvent::Backup(backup)));
     let mut dirty = false;
     let mut last = Instant::now();
     loop {
@@ -802,6 +843,25 @@ fn serve_loop<T: Transport>(
             match rx.try_recv() {
                 Ok(Command::SaveShow { include_sensitive }) => {
                     notify(Update::Saved(backend.export(shows_dir, include_sensitive)));
+                }
+                Ok(Command::SaveShowWith(request)) => {
+                    notify(Update::Saved(save_show_with(backend, shows_dir, &ctx.convert_dir(), request)));
+                }
+                Ok(Command::Restore(job)) => {
+                    crate::shows::restore_show(backend, *job, shows_dir, &|e| {
+                        notify(Update::Shows(ShowsEvent::Restore(e)))
+                    });
+                    dirty = true;
+                }
+                Ok(Command::UndoRestore(controls)) => {
+                    crate::shows::undo_restore(
+                        backend,
+                        opencaster_device::restore::execute::Pace::default(),
+                        &controls,
+                        shows_dir,
+                        &|e| notify(Update::Shows(ShowsEvent::Restore(e))),
+                    );
+                    dirty = true;
                 }
                 Ok(Command::CompareShow { path, purpose }) => {
                     let result = backend.compare(&path).map(Box::new);

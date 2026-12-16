@@ -37,6 +37,7 @@ pub fn prepare(ui: &AppWindow, shows_dir: &Path) {
     ui.set_version(env!("CARGO_PKG_VERSION").into());
     ui.set_kernel_parameter(KERNEL_PARAMETER.into());
     ui.set_kernel_command(freeze_command().into());
+    shows::set_library_dir(shows_dir);
     bridge::refresh_shows(ui, shows_dir);
 }
 

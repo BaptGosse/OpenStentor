@@ -3373,9 +3373,12 @@ name = "opencaster-device"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "crc32fast",
+ "flate2",
  "hidapi",
  "inotify",
  "opencaster-protocol",
+ "proptest",
  "serde_json",
  "tempfile",
 ]

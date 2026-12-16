@@ -197,6 +197,37 @@ impl<T: Transport> Backend<T> {
         shows::compare(path, tree, self.firmware.as_deref())
     }
 
+    /// Restores a show on the console: see [`opencaster_device::restore::execute::run`].
+    pub fn restore(
+        &mut self,
+        request: &opencaster_device::restore::execute::Request,
+        controls: &opencaster_device::restore::execute::Controls,
+        save_backup: &mut dyn FnMut(&mut Show) -> Result<(), String>,
+        progress: &mut dyn FnMut(opencaster_device::restore::execute::Progress),
+    ) -> opencaster_device::restore::execute::Report {
+        opencaster_device::restore::execute::run(&mut self.session, request, controls, save_backup, progress)
+    }
+
+    /// Saves an automatic backup of the console as the preferences ask.
+    pub fn auto_backup(
+        &self,
+        shows_dir: &Path,
+        settings: crate::backups::Settings,
+        trash: &dyn shows::Trash,
+    ) -> crate::backups::AutoResult {
+        match self.session.tree() {
+            Some(tree) => crate::backups::auto_backup(
+                shows_dir,
+                tree,
+                &self.device,
+                self.firmware.as_deref(),
+                settings,
+                trash,
+            ),
+            None => crate::backups::AutoResult::Failed("the console state is not available yet".into()),
+        }
+    }
+
     pub fn transport_mut(&mut self) -> &mut T {
         self.session.transport_mut()
     }
