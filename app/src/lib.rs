@@ -1,12 +1,7 @@
 //! OpenCaster desktop application: console view model, connection worker, show files,
 //! user interface bridge and command line.
 
-#[allow(clippy::all, clippy::unwrap_used, clippy::print_stdout, clippy::todo)]
-mod generated {
-    slint::include_modules!();
-}
-
-pub use generated::*;
+pub use opencaster_ui::*;
 
 pub mod backend;
 pub mod bridge;
@@ -15,6 +10,7 @@ pub mod gui;
 pub mod meters;
 pub mod pages;
 pub mod paths;
+pub mod prefs;
 pub mod shows;
 pub mod view;
 pub mod worker;

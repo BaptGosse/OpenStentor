@@ -7,7 +7,6 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-build = "build.rs"
 
 [lib]
 name = "opencaster_app"
@@ -20,23 +19,16 @@ path = "src/main.rs"
 [dependencies]
 opencaster-device.workspace = true
 opencaster-protocol.workspace = true
+opencaster-ui.workspace = true
 jiff = "0.2"
 png = "0.18"
+serde.workspace = true
 serde_json.workspace = true
-slint = { version = "1.18", default-features = false, features = [
-    "std",
-    "compat-1-2",
-    "accessibility",
-    "backend-winit",
-    "renderer-femtovg",
-    "renderer-software",
-] }
-
-[build-dependencies]
-slint-build = "1.18"
+slint.workspace = true
 
 [dev-dependencies]
 i-slint-backend-testing = "=1.18.1"
+opencaster-ui = { workspace = true, features = ["test-ids"] }
 tempfile = "3"
 
 [lints]

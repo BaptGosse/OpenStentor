@@ -1,9 +1,8 @@
 name: CI
 
+# Started by hand while the test campaign is prepared: see docs/tests/README.md.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read

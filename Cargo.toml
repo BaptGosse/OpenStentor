@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/protocol", "crates/device", "app"]
+members = ["crates/protocol", "crates/device", "crates/ui", "app"]
 
 [workspace.package]
 version = "0.1.0"
@@ -13,8 +13,18 @@ authors = ["BaptGosse"]
 [workspace.dependencies]
 opencaster-protocol = { path = "crates/protocol" }
 opencaster-device = { path = "crates/device" }
+opencaster-ui = { path = "crates/ui" }
+slint = { version = "1.18", default-features = false, features = [
+    "std",
+    "compat-1-2",
+    "accessibility",
+    "backend-winit",
+    "renderer-femtovg",
+    "renderer-software",
+] }
 serde_json = { version = "1", features = ["preserve_order"] }
 base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
 
 [workspace.lints.rust]
 unsafe_code = "deny"
@@ -26,6 +36,12 @@ dbg_macro = "warn"
 todo = "warn"
 unwrap_used = "warn"
 print_stdout = "warn"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
 
 [profile.release]
 lto = "thin"

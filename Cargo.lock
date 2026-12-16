@@ -3255,10 +3255,11 @@ dependencies = [
  "jiff",
  "opencaster-device",
  "opencaster-protocol",
+ "opencaster-ui",
  "png",
+ "serde",
  "serde_json",
  "slint",
- "slint-build",
  "tempfile",
 ]
 
@@ -3278,6 +3279,14 @@ version = "0.1.0"
 dependencies = [
  "proptest",
  "serde_json",
+]
+
+[[package]]
+name = "opencaster-ui"
+version = "0.1.0"
+dependencies = [
+ "slint",
+ "slint-build",
 ]
 
 [[package]]
