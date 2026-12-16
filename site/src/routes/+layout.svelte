@@ -45,7 +45,8 @@
 		trademarks of their respective owner.
 	</p>
 	<p>
-		Free software under the <a href={fileUrl('LICENSE')}>Mozilla Public License 2.0</a>. The interface is made with <a href="https://slint.dev">Slint</a>.
+		Free software under the <a href={fileUrl('LICENSE')}>Mozilla Public License 2.0</a>. The name and the logo are
+		<a href={fileUrl('TRADEMARKS.md')}>reserved</a>. The interface is made with <a href="https://slint.dev">Slint</a>.
 	</p>
 </footer>
 

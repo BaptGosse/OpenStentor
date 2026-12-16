@@ -63,6 +63,7 @@ udevadm trigger --subsystem-match=hidraw --attr-match=idVendor=19f7 >/dev/null 2
 
 %files -f optional.files
 %license %{_datadir}/licenses/opencaster/LICENSE
+%license %{_datadir}/licenses/opencaster/TRADEMARKS.md
 %{_bindir}/opencaster
 %{_libexecdir}/opencaster/
 %{_udevrulesdir}/70-opencaster.rules

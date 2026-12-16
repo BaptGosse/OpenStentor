@@ -26,3 +26,9 @@
 
 Interface code is compiled separately from application code. Use `cargo check -p opencaster`
 while working on logic, and `cargo run -p opencaster -- --demo` to try it without a console.
+
+## Licence of contributions
+
+What you contribute is under the Mozilla Public License 2.0, like the rest. You keep your rights on it.
+Only send what you wrote yourself or have the right to share, and never code copied from the maker's
+software.

@@ -142,8 +142,12 @@ version check, coverage and `cargo deny`.
 
 ## Licence
 
-Free software under the [Mozilla Public License 2.0](LICENSE). The name and the logo are reserved: see
-[TRADEMARKS.md](TRADEMARKS.md).
+OpenStentor is free software under the [Mozilla Public License 2.0](LICENSE). In short: use it,
+change it and share it as you like; the files that come from here stay free, changes included,
+whoever publishes them; what you add in files of your own is yours, even sold. Anyone who sells a
+product built on it must tell the buyers where to get this code, for free.
+
+The name and the logo are not part of the licence: see [TRADEMARKS.md](TRADEMARKS.md).
 
 The interface is made with [Slint](https://slint.dev), used under the Slint Royalty-free Desktop,
 Mobile, and Web Applications License; the attribution is shown on the About page.
