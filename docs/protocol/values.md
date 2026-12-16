@@ -579,6 +579,13 @@ and `systemName` after connecting.
 | Duo, other modes | `0079`, `0095` | decoded | alsa-ucm-conf; probably the same order of modes as the Pro II |
 | Duo, second USB port | `004e` | likely | x1h0/rcp2-cli table |
 
+Freeze: once a program has opened a session, the console waits for each of its updates to be read. If nothing
+reads the interface any more, it stops answering until it restarts (seen on a Pro II; whether a new reader
+frees it is unknown). `usbhid.quirks=0x19f7:PRODUCT:0x400` (`HID_QUIRK_ALWAYS_POLL`) makes Linux read it all the time,
+for one product id. The kernel takes four entries in all (`MAX_USBHID_BOOT_QUIRKS`, Linux source): in order, the id the
+console shows, then the normal modes of its model, `0037`, `0092`, `0078`, `0094` or `0050`, `0093`, `0079`, `0095`.
+The second port and the updating ids are not worth a place.
+
 The control interface is number 9, usage page `ff00`, usage 1. The second port shows the same usage page on interface 3:
 check the interface number. The Streamer X is reported on interface 6 (likely, CasterManager).
 

@@ -3,8 +3,9 @@
 Goal: from download to a connected console in two minutes. Three steps on every distribution:
 
 1. install the package (short path below);
-2. run `sudo /usr/libexec/opencaster/opencaster-protect apply` once, then restart (freeze protection);
-3. plug the console in and start OpenCaster.
+2. plug the console in, run `sudo /usr/libexec/opencaster/opencaster-protect apply` once, then restart
+   (freeze protection);
+3. start OpenCaster.
 
 Packages are on the [releases page](https://github.com/BaptGosse/OpenCaster/releases) for x86_64
 and aarch64. Nothing is published to a distribution repository yet (Copr and the AUR are planned).
@@ -58,15 +59,29 @@ sudo udevadm control --reload-rules
 ## Freeze protection
 
 When a program stops reading from the console's control interface, the console waits forever and
-its faders and buttons stop answering until it is restarted. The kernel parameter
+its faders and buttons stop answering until it is restarted. A kernel parameter keeps the interface
+drained. For a Pro II:
 
 ```
-usbhid.quirks=0x19f7:0x0026:0x00000400,0x19f7:0x0030:0x00000400,0x19f7:0x0037:0x00000400,0x19f7:0x004e:0x00000400,0x19f7:0x004f:0x00000400,0x19f7:0x0050:0x00000400,0x19f7:0x0072:0x00000400,0x19f7:0x0073:0x00000400,0x19f7:0x0078:0x00000400,0x19f7:0x0079:0x00000400,0x19f7:0x0092:0x00000400,0x19f7:0x0093:0x00000400,0x19f7:0x0094:0x00000400,0x19f7:0x0095:0x00000400
+usbhid.quirks=0x19f7:0x0094:0x00000400,0x19f7:0x0037:0x00000400,0x19f7:0x0092:0x00000400,0x19f7:0x0078:0x00000400
 ```
 
-keeps the interface drained, for every USB id of the Pro II and of the Duo in every USB mode.
-OpenCaster refuses to open the console without it.
-**No package changes boot parameters.** You do it, with a helper that shows its plan first:
+for a Duo:
+
+```
+usbhid.quirks=0x19f7:0x0095:0x00000400,0x19f7:0x0050:0x00000400,0x19f7:0x0093:0x00000400,0x19f7:0x0079:0x00000400
+```
+
+The kernel takes **four entries in all**, every device together. It ignores the rest, and where `usbhid` is
+a module (Debian, Ubuntu) a longer list keeps the driver from starting: USB keyboards and mice stop
+working. Earlier versions of this page gave seven to fourteen entries: if you copied them, run the helper
+below before you restart.
+
+The four ids are the normal USB modes of the model. The second USB port, which takes no command, and the
+mode of a firmware update are left out.
+
+OpenCaster refuses to open the console without the parameter. **No package changes boot parameters.** You
+do it, with the console plugged in and a helper that shows its plan first:
 
 ```
 sudo /usr/libexec/opencaster/opencaster-protect            # show the plan, change nothing
@@ -74,11 +89,15 @@ sudo /usr/libexec/opencaster/opencaster-protect apply      # show the plan, ask,
 sudo /usr/libexec/opencaster/opencaster-protect undo       # remove only our entries
 ```
 
+It keeps the entries of your other devices and gives the console the places left, its current USB id
+first. With four other entries there is no place for the console, and it says so.
+
 It detects rpm-ostree, grubby, GRUB (`/etc/default/grub`) and systemd-boot (`/etc/kernel/cmdline`),
-merges with an existing `usbhid.quirks` value, does nothing when already applied, never deletes a
-file (edited files get a `.opencaster.bak` copy), and asks before acting (`--yes` to skip the
-question, `--method` to force a detection). Restart afterwards; `opencaster info` reports whether
-the protection is active. The script is also in the source tree
+does nothing when already applied, never deletes a file (edited files get a `.opencaster.bak` copy),
+and asks before acting (`--yes` to skip the question, `--method` to force a detection, `--console
+pro-ii` or `--console duo` when the console is not plugged in). Restart afterwards: the kernel reads the
+parameter only while it starts, and nothing applies it before. `opencaster info` reports whether the
+protection is active, and warns when the next restart would lose it. The script is also in the source tree
 (`packaging/linux/opencaster-protect`), for the AppImage, Flatpak and manual installs.
 
 ## Nix
@@ -89,7 +108,8 @@ nix develop github:BaptGosse/OpenCaster      # development shell
 ```
 
 On NixOS, add the flake as an input and enable the module. It installs the package and the udev
-rule and sets the kernel parameter (turn that off with `freezeProtection = false`):
+rule and sets the kernel parameter for a Pro II (`console = "duo"` for a Duo, `freezeProtection = false`
+for neither). Entries of other devices go in `otherQuirks`, not in a second `usbhid.quirks`:
 
 ```nix
 {

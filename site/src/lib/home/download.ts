@@ -55,8 +55,8 @@ export const DOWNLOAD: Record<Lang, DownloadCopy> = {
 		copied: 'Copied',
 		next: 'Then, two things',
 		steps: [
-			{ title: 'Protect the console', text: 'Without this setting, the console freezes when a program stops listening to it. Run this once, then restart the computer.', code: PROTECT },
-			{ title: 'Plug it in', text: `Connect the USB 1 port of the console to the computer and open ${NAME}. It finds the console by itself.` }
+			{ title: 'Plug it in', text: 'Connect the USB 1 port of the console to the computer.' },
+			{ title: 'Protect the console', text: `Without this setting, the console freezes when a program stops listening to it. Run this once, restart the computer, then open ${NAME}. It finds the console by itself.`, code: PROTECT }
 		],
 		guide: 'Installation guide',
 		every: 'Every file',
@@ -97,8 +97,8 @@ export const DOWNLOAD: Record<Lang, DownloadCopy> = {
 		copied: 'Copié',
 		next: 'Ensuite, deux gestes',
 		steps: [
-			{ title: 'Protégez la console', text: 'Sans ce réglage, elle se fige dès qu’un programme cesse de l’écouter. Lancez cette commande une fois, puis redémarrez l’ordinateur.', code: PROTECT },
-			{ title: 'Branchez-la', text: `Reliez le port USB 1 de la console à l’ordinateur et ouvrez ${NAME}. Il la trouve tout seul.` }
+			{ title: 'Branchez la console', text: 'Reliez son port USB 1 à l’ordinateur.' },
+			{ title: 'Protégez-la', text: `Sans ce réglage, elle se fige dès qu’un programme cesse de l’écouter. Lancez cette commande une fois, redémarrez l’ordinateur, puis ouvrez ${NAME}. Il la trouve tout seul.`, code: PROTECT }
 		],
 		guide: 'Guide d’installation (en anglais)',
 		every: 'Tous les fichiers',

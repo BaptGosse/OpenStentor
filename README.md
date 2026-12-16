@@ -27,20 +27,42 @@ updates to be read. If the program then closes the control interface and nothing
 anymore, the console waits forever: faders and mute buttons stop responding until it is
 restarted. The kernel quirk `HID_QUIRK_ALWAYS_POLL` keeps the interface drained at all times.
 
-OpenStentor refuses to open the console until the quirk is active. Add this kernel parameter and
-restart your computer. It lists every USB id of the Pro II and of the Duo, in every USB mode: a mode
-change gives the console another id, and an id that is missing from the list freezes the console
-again.
+OpenStentor refuses to open the console until the quirk is active. With the console plugged in, run the
+helper, which shows its plan, keeps the entries of your other devices and asks before it changes anything,
+then restart your computer:
+
+```sh
+sudo packaging/linux/opencaster-protect apply
+```
+
+Or set the parameter yourself, for a Pro II:
 
 ```
-usbhid.quirks=0x19f7:0x0026:0x00000400,0x19f7:0x0030:0x00000400,0x19f7:0x0037:0x00000400,0x19f7:0x004e:0x00000400,0x19f7:0x004f:0x00000400,0x19f7:0x0050:0x00000400,0x19f7:0x0072:0x00000400,0x19f7:0x0073:0x00000400,0x19f7:0x0078:0x00000400,0x19f7:0x0079:0x00000400,0x19f7:0x0092:0x00000400,0x19f7:0x0093:0x00000400,0x19f7:0x0094:0x00000400,0x19f7:0x0095:0x00000400
+usbhid.quirks=0x19f7:0x0094:0x00000400,0x19f7:0x0037:0x00000400,0x19f7:0x0092:0x00000400,0x19f7:0x0078:0x00000400
 ```
 
-- Fedora and other systems with grubby:
-  `sudo grubby --update-kernel=ALL --args="usbhid.quirks=0x19f7:0x0026:0x00000400,0x19f7:0x0030:0x00000400,0x19f7:0x0037:0x00000400,0x19f7:0x004e:0x00000400,0x19f7:0x004f:0x00000400,0x19f7:0x0050:0x00000400,0x19f7:0x0072:0x00000400,0x19f7:0x0073:0x00000400,0x19f7:0x0078:0x00000400,0x19f7:0x0079:0x00000400,0x19f7:0x0092:0x00000400,0x19f7:0x0093:0x00000400,0x19f7:0x0094:0x00000400,0x19f7:0x0095:0x00000400"`
-- GRUB elsewhere: append it to `GRUB_CMDLINE_LINUX` in `/etc/default/grub`, then regenerate the
-  configuration (`update-grub` or `grub2-mkconfig`).
-- systemd-boot: append it to `/etc/kernel/cmdline` and reinstall the kernel entries.
+for a Duo:
+
+```
+usbhid.quirks=0x19f7:0x0095:0x00000400,0x19f7:0x0050:0x00000400,0x19f7:0x0093:0x00000400,0x19f7:0x0079:0x00000400
+```
+
+- **Never more than four entries in all, every device together.** The kernel ignores the rest, and where
+  `usbhid` is a module (Debian, Ubuntu) a longer list keeps the driver from starting: USB keyboards and
+  mice stop working. If you already have `usbhid.quirks` entries, put the USB id the console shows now
+  first (`lsusb -d 19f7:`) and leave out the last ones.
+- The four ids are the normal USB modes of the model: a mode change gives the console another id.
+- One `usbhid.quirks` only: a second one is written over the first.
+- Nothing applies it before the restart: the kernel reads this setting only while it starts, and its file
+  in `/sys` is read-only.
+
+Where to write it:
+
+- Fedora and other systems with grubby: `sudo grubby --update-kernel=ALL --args='usbhid.quirks=…'`, which
+  replaces the previous one.
+- GRUB elsewhere: in `GRUB_CMDLINE_LINUX`, in `/etc/default/grub`, then regenerate the configuration
+  (`update-grub` or `grub2-mkconfig`).
+- systemd-boot: in `/etc/kernel/cmdline`, then reinstall the kernel entries.
 
 `opencaster info` tells you whether the protection is active.
 

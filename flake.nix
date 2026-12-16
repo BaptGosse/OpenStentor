@@ -7,7 +7,13 @@
     let
       systems = [ "x86_64-linux" "aarch64-linux" ];
       forAll = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
-      quirks = "usbhid.quirks=0x19f7:0x0026:0x00000400,0x19f7:0x0030:0x00000400,0x19f7:0x0037:0x00000400,0x19f7:0x004e:0x00000400,0x19f7:0x004f:0x00000400,0x19f7:0x0050:0x00000400,0x19f7:0x0072:0x00000400,0x19f7:0x0073:0x00000400,0x19f7:0x0078:0x00000400,0x19f7:0x0079:0x00000400,0x19f7:0x0092:0x00000400,0x19f7:0x0093:0x00000400,0x19f7:0x0094:0x00000400,0x19f7:0x0095:0x00000400";
+      # The normal USB modes of each model, the most useful first. The kernel takes four
+      # usbhid.quirks entries in all, every device together.
+      places = 4;
+      usbModes = {
+        pro-ii = [ "0094" "0037" "0092" "0078" ];
+        duo = [ "0095" "0050" "0093" "0079" ];
+      };
       version = (builtins.fromTOML (builtins.readFile ./Cargo.toml)).workspace.package.version;
       libsFor = pkgs: with pkgs; [
         fontconfig
@@ -82,8 +88,21 @@
               default = true;
               description = ''
                 Add the usbhid kernel parameter that keeps the console from freezing
-                (HID_QUIRK_ALWAYS_POLL). Takes effect after a reboot. If you set another
-                usbhid.quirks yourself, merge your values with ours in one parameter.
+                (HID_QUIRK_ALWAYS_POLL). Takes effect after a reboot.
+              '';
+            };
+            console = lib.mkOption {
+              type = lib.types.enum (builtins.attrNames usbModes);
+              default = "pro-ii";
+              description = "The console whose USB modes the kernel parameter covers.";
+            };
+            otherQuirks = lib.mkOption {
+              type = lib.types.listOf lib.types.str;
+              default = [ ];
+              example = [ "0x1234:0x5678:0x00000010" ];
+              description = ''
+                usbhid.quirks entries of your other devices. The kernel takes four entries in all: these
+                are kept, and the console gets the places left.
               '';
             };
           };
@@ -91,7 +110,22 @@
           config = lib.mkIf cfg.enable {
             environment.systemPackages = [ cfg.package ];
             services.udev.packages = [ cfg.package ];
-            boot.kernelParams = lib.optional cfg.freezeProtection quirks;
+            boot.kernelParams = lib.optional cfg.freezeProtection
+              ("usbhid.quirks=" + lib.concatStringsSep "," (
+                map (id: "0x19f7:0x${id}:0x00000400")
+                  (lib.take (places - builtins.length cfg.otherQuirks) usbModes.${cfg.console})
+                ++ cfg.otherQuirks));
+            assertions = [
+              {
+                assertion = !cfg.freezeProtection || builtins.length cfg.otherQuirks < places;
+                message = "programs.opencaster.otherQuirks: the kernel takes ${toString places} usbhid.quirks entries in all, so at most ${toString (places - 1)} for other devices.";
+              }
+              {
+                assertion = !cfg.freezeProtection
+                  || lib.count (lib.hasPrefix "usbhid.quirks=") config.boot.kernelParams == 1;
+                message = "Several usbhid.quirks are set and the kernel writes one over the other: move your entries to programs.opencaster.otherQuirks.";
+              }
+            ];
           };
         };
 

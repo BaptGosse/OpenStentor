@@ -1,77 +1,139 @@
 #!/bin/sh
-# opencaster-protect: adds the kernel parameter that keeps the console from freezing.
+# opencaster-protect: sets the kernel parameter that keeps the console from freezing.
 #
-# Run it yourself with sudo. Packages never run it and never touch boot parameters.
+# Run it yourself with sudo, with the console plugged in. Packages never run it and never touch
+# boot parameters.
 #
 #   sudo opencaster-protect            show what is configured and what would change
 #   sudo opencaster-protect apply      show the change, ask, apply it
 #   sudo opencaster-protect undo       show the change, ask, remove only our entries
 #
 # Options: --yes (do not ask, the plan is still printed), --method NAME
-# (grubby, rpm-ostree, grub, systemd-boot) to skip detection.
+# (grubby, rpm-ostree, grub, systemd-boot) to skip detection, --console pro-ii or --console duo
+# when the console is not plugged in.
+#
+# The kernel takes four usbhid.quirks entries in all, every device together. The script never
+# writes more: the entries of your other devices are kept, then the console gets the places left,
+# its current USB id first.
 #
 # It never deletes a file. Files it edits get a one-time copy next to them
-# (*.opencaster.bak, never overwritten). Other usbhid.quirks entries are kept.
+# (*.opencaster.bak, never overwritten).
 
 set -eu
 
 PARAM=usbhid.quirks
-# Every USB id of the RØDECaster Pro II and the RØDECaster Duo, in every USB mode: a mode
-# change gives the console another id, and an id without the entry freezes it again.
-# Pro II: 0026 (second port) 0030 0037 0072 0078 0092 0094. Duo: 004e (second port) 004f 0050
-# 0073 0079 0093 0095. Keep in step with crates/device/src/discovery.rs (USB_IDS).
-ENTRIES="0x19f7:0x0026:0x00000400 0x19f7:0x0030:0x00000400 0x19f7:0x0037:0x00000400
-0x19f7:0x004e:0x00000400 0x19f7:0x004f:0x00000400 0x19f7:0x0050:0x00000400
-0x19f7:0x0072:0x00000400 0x19f7:0x0073:0x00000400 0x19f7:0x0078:0x00000400
-0x19f7:0x0079:0x00000400 0x19f7:0x0092:0x00000400 0x19f7:0x0093:0x00000400
-0x19f7:0x0094:0x00000400 0x19f7:0x0095:0x00000400"
+PLACES=4
+VENDOR=0x19f7
+# The normal USB modes of each model, the most common first: a mode change gives the console
+# another id. The second port and the mode of a firmware update are left out on purpose.
+# Keep in step with crates/device/src/discovery.rs (protection_ids).
+PRO_II="0037 0092 0078 0094"
+DUO="0050 0093 0079 0095"
+# Ids that older versions of this script wrote, and that are replaced.
+RETIRED="0026 0030 0072 004e 004f 0073"
 GRUB_DEFAULTS=/etc/default/grub
 KERNEL_CMDLINE=/etc/kernel/cmdline
+RUNNING_LIST=/sys/module/usbhid/parameters/quirks
+USB_DEVICES=/sys/bus/usb/devices
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'opencaster-protect: %s\n' "$*" >&2; exit 1; }
 
 usage() {
-    sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 lower() { printf '%s' "$1" | tr 'A-F' 'a-f'; }
 
-is_ours() {
-    candidate=$(lower "$1")
-    for ours in $ENTRIES; do
-        [ "$candidate" = "$ours" ] && return 0
+# connected_ids: product ids of the RØDE consoles plugged in, one per line. A model that is not
+# known here is a console when it has the control interface, number 9.
+connected_ids() {
+    for device in "$USB_DEVICES"/*; do
+        [ -r "$device/idVendor" ] && [ -r "$device/idProduct" ] || continue
+        [ "$(cat "$device/idVendor")" = "${VENDOR#0x}" ] || continue
+        product=$(cat "$device/idProduct")
+        case " $PRO_II $DUO $RETIRED " in
+            *" $product "*) say "$product" ;;
+            *) for control in "$device":*.9; do [ ! -e "$control" ] || say "$product"; done ;;
+        esac
     done
+}
+
+# model_ids ID: the ids to cover for a console that shows ID, the most useful first.
+model_ids() {
+    case " $PRO_II 0072 0026 0030 " in *" $1 "*) normal=$PRO_II ;; *)
+        case " $DUO 0073 004e 004f " in *" $1 "*) normal=$DUO ;; *) normal= ;; esac ;;
+    esac
+    case "$1" in 0026 | 0030 | 004e | 004f) ;; *) say "$1" ;; esac
+    for id in $normal; do
+        [ "$id" = "$1" ] || say "$id"
+    done
+}
+
+# wanted_ids ID...: model_ids of several consoles, one id of each in turn.
+wanted_ids() {
+    for connected in "$@"; do
+        model_ids "$connected" | awk '{ print NR, $0 }'
+    done | sort -s -n -k 1,1 | awk '!seen[$2]++ { print $2 }'
+}
+
+is_known_id() {
+    case " $PRO_II $DUO $RETIRED $WANTED " in *" $1 "*) return 0 ;; esac
     return 1
 }
 
-has_our_key() {
-    key=$(lower "${1%:*}")
-    for ours in $ENTRIES; do
-        [ "$key" = "${ours%:*}" ] && return 0
+# console_id ENTRY: prints the product id when the entry is for a console.
+console_id() {
+    code=$(lower "$1")
+    printf '%s\n' "$code" | grep -Eq '^0x[0-9a-f]{1,8}:0x[0-9a-f]{1,8}:0x[0-9a-f]{1,8}$' || return 1
+    code=${code%:*}
+    [ $((${code%%:*})) -eq $((VENDOR)) ] || return 1
+    code=$(printf '%04x' $((${code#*:})))
+    is_known_id "$code" && say "$code"
+}
+
+entries_of() { printf '%s\n' "$1" | tr ',' '\n' | sed '/^$/d'; }
+
+# other_entries VALUE: the entries of other devices, as written.
+other_entries() {
+    entries_of "$1" | while IFS= read -r entry; do
+        console_id "$entry" >/dev/null || printf '%s\n' "$entry"
+    done | awk '{ split($0, part, ":") } !seen[part[1] ":" part[2]]++'
+}
+
+# flags_of VALUE ID: the flags already set for a console id, with ours.
+flags_of() {
+    flags=1024
+    for entry in $(entries_of "$1"); do
+        [ "$(console_id "$entry" || :)" = "$2" ] && flags=$((flags | ${entry##*:}))
     done
-    return 1
+    printf '0x%08x' "$flags"
 }
 
-join_ours() {
-    printf '%s\n' $ENTRIES | paste -s -d ,
-}
-
-# merge_apply VALUE: other entries first, then ours.
+# merge_apply VALUE: our entries in the places the others leave free, then the others.
 merge_apply() {
-    kept=$(printf '%s\n' "$1" | tr ',' '\n' | while IFS= read -r entry; do
-        [ -n "$entry" ] || continue
-        has_our_key "$entry" || printf '%s\n' "$entry"
-    done)
-    printf '%s\n%s\n' "$kept" "$(join_ours)" | sed '/^$/d' | paste -s -d ,
+    others=$(other_entries "$1")
+    room=$((PLACES - $(entries_of "$(printf '%s' "$others" | tr '\n' ',')" | wc -l)))
+    {
+        for id in $WANTED; do
+            [ "$room" -gt 0 ] || break
+            room=$((room - 1))
+            printf '%s:0x%s:%s\n' "$VENDOR" "$id" "$(flags_of "$1" "$id")"
+        done
+        printf '%s\n' "$others"
+    } | sed '/^$/d' | paste -s -d , -
 }
 
-# merge_undo VALUE: everything except our exact entries.
+# merge_undo VALUE: the other entries as they are, and ours without our flag.
 merge_undo() {
-    printf '%s\n' "$1" | tr ',' '\n' | while IFS= read -r entry; do
-        [ -n "$entry" ] || continue
-        is_ours "$entry" || printf '%s\n' "$entry"
-    done | paste -s -d ,
+    entries_of "$1" | while IFS= read -r entry; do
+        if console_id "$entry" >/dev/null; then
+            rest=$((${entry##*:} & ~1024))
+            [ "$rest" -eq 0 ] || printf '%s:0x%08x\n' "${entry%:*}" "$rest"
+        else
+            printf '%s\n' "$entry"
+        fi
+    done | paste -s -d , -
 }
 
 # rewrite_line CMDLINE VALUE: command line without our parameter, plus VALUE when not empty.
@@ -89,30 +151,51 @@ rewrite_line() {
         }'
 }
 
-extract_value() {
-    printf '%s\n' "$1" | tr ' ' '\n' | sed -n "s/^$PARAM=//p" | head -n 1 | tr -d '"'
+# parameters_of CMDLINE: every usbhid.quirks of the line, one per line, without the quotes.
+parameters_of() {
+    printf '%s\n' "$1" | tr ' ' '\n' | tr -d "\"'" | grep "^$PARAM=" || :
 }
 
+# extract_value CMDLINE: the entries of all of them, in one list.
+extract_value() {
+    parameters_of "$1" | sed "s/^$PARAM=//" | paste -s -d , -
+}
+
+count_entries() { entries_of "$1" | wc -l | tr -d ' '; }
+
+# running_status: what the running kernel holds, whatever the command line says.
 running_status() {
-    if [ -r /proc/cmdline ]; then
-        current=$(cat /proc/cmdline)
-        value=$(extract_value "$current")
-        have=0
-        total=0
-        for want in $ENTRIES; do
-            total=$((total + 1))
-            case ",$(lower "$value")," in
-                *",$want,"*) have=$((have + 1)) ;;
-            esac
-        done
-        if [ "$have" -eq "$total" ]; then
-            say "Running kernel: protection active for every USB mode of the Pro II and the Duo."
-        elif [ "$have" -eq 0 ]; then
-            say "Running kernel: protection NOT active."
-        else
-            say "Running kernel: protection INCOMPLETE ($have of $total USB ids): a USB mode change would freeze the console."
-        fi
+    if [ ! -r "$RUNNING_LIST" ]; then
+        say "Running kernel: the usbhid driver does not show its list, so its protection is unknown."
+        return
     fi
+    list=$(tr ',' '\n' <"$RUNNING_LIST" | sed '/^(null)$/d' | paste -s -d , -)
+    missing=
+    covered=
+    for id in $(printf '%s\n' $WANTED | head -n "$PLACES"); do
+        polled=0
+        for entry in $(entries_of "$list"); do
+            [ "$(console_id "$entry" || :)" = "$id" ] || continue
+            polled=$((${entry##*:} & 1024))
+        done
+        if [ "$polled" -eq 0 ]; then missing="$missing $id"; else covered="$covered $id"; fi
+    done
+    say "Running kernel: ${list:-no entry}"
+    if [ -z "$missing" ]; then
+        say "                protection active for every normal USB mode."
+    elif [ -z "$covered" ]; then
+        say "                protection NOT active."
+    else
+        say "                protection INCOMPLETE: covers the USB ids$covered, not$missing."
+    fi
+}
+
+warn_long() {
+    written=$(count_entries "$1")
+    [ "$written" -gt "$PLACES" ] || return 0
+    say "WARNING:  $written entries are configured and the kernel takes $PLACES. It ignores the rest, and"
+    say "          where usbhid is a module (Debian, Ubuntu) the driver does not start at all: USB"
+    say "          keyboards and mice stop working. Shorten the list before you restart."
 }
 
 detect_method() {
@@ -151,22 +234,22 @@ read_grub_line() {
     printf '%s\n' "$line"
 }
 
-read_current_value() {
+# read_current_line METHOD: the kernel command line of the next start.
+read_current_line() {
     case "$1" in
         grubby)
             info=$(grubby --info=DEFAULT) || die "grubby could not read the default entry."
-            args=$(printf '%s\n' "$info" | sed -n 's/^args="\(.*\)"$/\1/p' | head -n 1)
-            extract_value "$args"
+            printf '%s\n' "$info" | sed -n 's/^args="\(.*\)"$/\1/p' | head -n 1
             ;;
         rpm-ostree)
-            args=$(rpm-ostree kargs) || die "rpm-ostree kargs failed."
-            extract_value "$args"
+            rpm-ostree kargs || die "rpm-ostree kargs failed."
             ;;
         grub)
-            extract_value "$(read_grub_line)"
+            common=$(read_grub_line)
+            say "$common $(sed -n 's/^GRUB_CMDLINE_LINUX_DEFAULT=//p' "$GRUB_DEFAULTS" | tail -n 1)"
             ;;
         systemd-boot)
-            extract_value "$(cat "$KERNEL_CMDLINE")"
+            cat "$KERNEL_CMDLINE"
             ;;
     esac
 }
@@ -204,8 +287,7 @@ describe_plan() {
 
 apply_change() {
     method=$1
-    old=$2
-    new=$3
+    new=$2
     case "$method" in
         grubby)
             if [ -n "$new" ]; then
@@ -215,13 +297,12 @@ apply_change() {
             fi
             ;;
         rpm-ostree)
-            if [ -n "$old" ] && [ -n "$new" ]; then
-                rpm-ostree kargs --delete="$PARAM=$old" --append="$PARAM=$new"
-            elif [ -n "$new" ]; then
-                rpm-ostree kargs --append="$PARAM=$new"
-            else
-                rpm-ostree kargs --delete="$PARAM=$old"
-            fi
+            set --
+            for parameter in $(parameters_of "$OLD_LINE"); do
+                set -- "$@" --delete="$parameter"
+            done
+            [ -z "$new" ] || set -- "$@" --append="$PARAM=$new"
+            rpm-ostree kargs "$@"
             ;;
         grub)
             cfg=$(grub_cfg_path) || die "no grub.cfg found under /boot/grub2 or /boot/grub. Regenerate your GRUB configuration by hand after editing $GRUB_DEFAULTS."
@@ -230,6 +311,7 @@ apply_change() {
             backup_once "$GRUB_DEFAULTS"
             edited=$(awk -v line="GRUB_CMDLINE_LINUX=\"$rewritten\"" '
                 /^GRUB_CMDLINE_LINUX=/ { print line; next }
+                /^GRUB_CMDLINE_LINUX_DEFAULT=/ { gsub(/ *usbhid[.]quirks=[^ "\047]*/, "") }
                 { print }' "$GRUB_DEFAULTS")
             printf '%s\n' "$edited" >"$GRUB_DEFAULTS"
             if command -v update-grub >/dev/null 2>&1; then
@@ -267,9 +349,19 @@ confirm() {
     esac
 }
 
+if [ "${1:-}" = compute ]; then
+    [ $# -ge 3 ] || die "usage: opencaster-protect compute VALUE ID..."
+    value=$2
+    shift 2
+    WANTED=$(wanted_ids "$@" | paste -s -d ' ' -)
+    merge_apply "$value"
+    exit 0
+fi
+
 ACTION=status
 ASSUME_YES=0
 METHOD=
+CONSOLES=
 while [ $# -gt 0 ]; do
     case "$1" in
         status | apply | undo) ACTION=$1 ;;
@@ -277,6 +369,15 @@ while [ $# -gt 0 ]; do
         --method)
             [ $# -ge 2 ] || die "--method needs a value."
             METHOD=$2
+            shift
+            ;;
+        --console)
+            [ $# -ge 2 ] || die "--console needs a value."
+            case "$2" in
+                pro-ii) CONSOLES="$CONSOLES 0094" ;;
+                duo) CONSOLES="$CONSOLES 0095" ;;
+                *) die "unknown console: $2 (pro-ii or duo)" ;;
+            esac
             shift
             ;;
         -h | --help | help)
@@ -293,20 +394,53 @@ done
 [ -n "$METHOD" ] || METHOD=$(detect_method)
 case "$METHOD" in
     grubby | rpm-ostree | grub | systemd-boot) ;;
-    none) die "no supported boot loader tool found (grubby, rpm-ostree, $GRUB_DEFAULTS, $KERNEL_CMDLINE). Add $PARAM=$(join_ours) to your kernel command line by hand." ;;
+    none) ;;
     *) die "unknown method: $METHOD" ;;
 esac
 
-OLD_VALUE=$(read_current_value "$METHOD")
+[ -n "$CONSOLES" ] || CONSOLES=$(connected_ids)
+if [ -z "$CONSOLES" ] && [ "$ACTION" != undo ]; then
+    die "no RØDE console is plugged in. Plug it in, or add --console pro-ii or --console duo."
+fi
+# shellcheck disable=SC2086
+WANTED=$(wanted_ids $CONSOLES | paste -s -d ' ' -)
+
+if [ "$METHOD" = none ]; then
+    OLD_VALUE=$(extract_value "$(cat /proc/cmdline)")
+    [ "$ACTION" != undo ] || die "no supported boot loader tool found. Remove our entries from $PARAM by hand."
+    die "no supported boot loader tool found (grubby, rpm-ostree, $GRUB_DEFAULTS, $KERNEL_CMDLINE). Set $PARAM=$(merge_apply "$OLD_VALUE") on your kernel command line by hand, in place of any other $PARAM."
+fi
+
+OLD_LINE=$(read_current_line "$METHOD")
+OLD_VALUE=$(extract_value "$OLD_LINE")
+OTHERS=$(other_entries "$OLD_VALUE" | paste -s -d , -)
 case "$ACTION" in
     undo) NEW_VALUE=$(merge_undo "$OLD_VALUE") ;;
     *) NEW_VALUE=$(merge_apply "$OLD_VALUE") ;;
 esac
 
-running_status
+[ -z "$WANTED" ] || running_status
+warn_long "$OLD_VALUE"
+if [ "$ACTION" != undo ]; then
+    others=$(count_entries "$OTHERS")
+    if [ "$others" -ge "$PLACES" ]; then
+        say "The kernel takes $PLACES entries in all, and your other devices use $others: $OTHERS"
+        die "there is no place for the console, nothing was changed. Remove an entry you no longer need, then run this again."
+    fi
+    covered=$((PLACES - others))
+    left=$(printf '%s\n' $WANTED | sed "1,${covered}d" | paste -s -d ' ' -)
+    if [ "$others" -gt 0 ] && [ -n "$left" ]; then
+        say "Your other devices keep $others of the $PLACES places: the USB ids $left of the console are left out."
+    fi
+fi
 describe_plan "$METHOD" "$OLD_VALUE" "$NEW_VALUE"
 
-if [ "$OLD_VALUE" = "$NEW_VALUE" ]; then
+# same_entries A B: the same list, in any order.
+same_entries() {
+    [ "$(entries_of "$1" | sort)" = "$(entries_of "$2" | sort)" ]
+}
+
+if same_entries "$OLD_VALUE" "$NEW_VALUE" && [ "$(parameters_of "$OLD_LINE" | wc -l)" -le 1 ]; then
     say "Nothing to do: the configuration already matches."
     exit 0
 fi
@@ -317,7 +451,7 @@ if [ "$ACTION" = status ]; then
 fi
 
 if confirm; then
-    apply_change "$METHOD" "$OLD_VALUE" "$NEW_VALUE"
+    apply_change "$METHOD" "$NEW_VALUE"
     say "Done. Restart your computer for it to take effect."
 else
     say "Cancelled, nothing was changed."
