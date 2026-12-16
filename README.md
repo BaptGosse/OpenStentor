@@ -1,4 +1,9 @@
-# OpenCaster
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/opencaster-horizontal-dark-background.svg">
+    <img src="assets/logo/opencaster-horizontal-light-background.svg" alt="OpenCaster" width="460">
+  </picture>
+</p>
 
 An open-source, native desktop companion for the RØDECaster Pro II. Linux first, macOS and
 Windows planned.

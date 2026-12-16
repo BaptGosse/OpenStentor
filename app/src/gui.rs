@@ -143,10 +143,15 @@ fn claim_socket(options: &Options, prefs: &Preferences) -> Result<Option<(UnixLi
     }
 }
 
+/// Identifier of the desktop entry, of the icon and of the packages.
+pub const APP_ID: &str = "io.github.baptgosse.OpenCaster";
+
 pub fn run(options: Options) -> Result<(), Box<dyn Error>> {
     let prefs = Preferences::load(&prefs::path());
     let Ok(socket) = claim_socket(&options, &prefs) else { return Ok(()) };
     let ui = AppWindow::new()?;
+    // The desktop finds the name and the icon of the window through this identifier.
+    slint::set_xdg_app_id(APP_ID)?;
     let shows_dir = paths::shows_dir();
     let hub = api::Hub::new();
     prepare(&ui, &shows_dir);

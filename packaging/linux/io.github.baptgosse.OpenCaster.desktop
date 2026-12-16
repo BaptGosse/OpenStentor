@@ -9,4 +9,4 @@ Terminal=false
 Categories=AudioVideo;Audio;Mixer;
 Keywords=RODECaster;RØDECaster;podcast;mixer;console;soundpad;
 StartupNotify=true
-StartupWMClass=opencaster
+StartupWMClass=io.github.baptgosse.OpenCaster

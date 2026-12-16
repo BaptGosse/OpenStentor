@@ -43,6 +43,11 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false
 
+[profile.fast]
+inherits = "release"
+lto = false
+codegen-units = 16
+
 [profile.release]
 # One codegen unit and fat LTO: smaller and faster, paid once by package builds. Unwinding stays
 # on: after a panic, the transfer code still has to take the console out of transfer mode.
