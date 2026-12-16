@@ -1,0 +1,305 @@
+//! What is missing or wrong between the computer and the console, in words a user can act on.
+
+use std::fmt;
+use std::path::{Path, PathBuf};
+
+use crate::console::{Console, PlaybackChannel, SECONDARY_PRODUCT_ID, UsbMode, VENDOR_ID};
+use crate::graph::Graph;
+use crate::tools::ToolReport;
+
+/// A USB device seen in sysfs; the serial number is deliberately not read.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UsbDevice {
+    pub vendor_id: u16,
+    pub product_id: u16,
+    pub product: Option<String>,
+}
+
+/// Default location of the USB device list.
+pub fn default_usb_root() -> PathBuf {
+    PathBuf::from("/sys/bus/usb/devices")
+}
+
+/// Lists USB devices from a sysfs directory (`/sys/bus/usb/devices`).
+pub fn scan_usb(root: &Path) -> std::io::Result<Vec<UsbDevice>> {
+    let mut devices = Vec::new();
+    for entry in std::fs::read_dir(root)? {
+        let path = entry?.path();
+        let read = |name: &str| std::fs::read_to_string(path.join(name)).ok().map(|s| s.trim().to_owned());
+        let (Some(vendor), Some(product)) = (read("idVendor"), read("idProduct")) else { continue };
+        let (Ok(vendor_id), Ok(product_id)) =
+            (u16::from_str_radix(&vendor, 16), u16::from_str_radix(&product, 16))
+        else {
+            continue;
+        };
+        devices.push(UsbDevice { vendor_id, product_id, product: read("product") });
+    }
+    devices.sort_by_key(|d| (d.vendor_id, d.product_id));
+    Ok(devices)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Severity {
+    Ok,
+    Info,
+    Warning,
+    Error,
+}
+
+/// One thing the diagnosis found.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Finding {
+    /// Everything needed for per-channel routing is present.
+    Ready { channels: usize },
+    /// A required command line tool is not installed.
+    ToolMissing { binary: &'static str, package: &'static str },
+    /// No answer from PipeWire.
+    PipeWireUnreachable,
+    /// No console on USB and none in PipeWire.
+    ConsoleAbsent,
+    /// The console is on USB but PipeWire has no card for it.
+    ConsoleNotSeen { product_id: u16 },
+    /// The card exists but its profile does not expose the console's channels.
+    WrongProfile { device_id: u32, current: String, routing_index: Option<u32> },
+    /// The console is in a mode with no per-channel routing.
+    NotDynamic { mode: UsbMode, product_id: u16 },
+    /// The mode is right but some playback channels are not listed.
+    ChannelsMissing { missing: Vec<PlaybackChannel> },
+}
+
+impl Finding {
+    pub fn severity(&self) -> Severity {
+        match self {
+            Finding::Ready { .. } => Severity::Ok,
+            Finding::NotDynamic { mode: UsbMode::Basic | UsbMode::LegacyMultitrack, .. } => Severity::Warning,
+            Finding::ChannelsMissing { .. } => Severity::Warning,
+            Finding::NotDynamic { .. } => Severity::Info,
+            _ => Severity::Error,
+        }
+    }
+
+    pub fn title(&self) -> String {
+        match self {
+            Finding::Ready { channels } => {
+                format!("The console is ready: {channels} playback channels available")
+            }
+            Finding::ToolMissing { binary, .. } => format!("`{binary}` is not installed"),
+            Finding::PipeWireUnreachable => "PipeWire does not answer".to_owned(),
+            Finding::ConsoleAbsent => "No console found".to_owned(),
+            Finding::ConsoleNotSeen { .. } => {
+                "The console is connected but PipeWire does not see it".to_owned()
+            }
+            Finding::WrongProfile { current, .. } => {
+                format!("The console's sound card uses the \"{current}\" profile")
+            }
+            Finding::NotDynamic { mode, .. } => format!("The console is in {} mode", mode.name()),
+            Finding::ChannelsMissing { missing } => format!("{} console channels are missing", missing.len()),
+        }
+    }
+
+    /// What to do about it.
+    pub fn fix(&self) -> Option<String> {
+        Some(match self {
+            Finding::Ready { .. } => return None,
+            Finding::ToolMissing { package, .. } => format!("Install {package}."),
+            Finding::PipeWireUnreachable => {
+                "Start the PipeWire session (`systemctl --user start pipewire pipewire-pulse wireplumber`).".to_owned()
+            }
+            Finding::ConsoleAbsent => "Connect the console's USB 1 port to the computer and switch it on.".to_owned(),
+            Finding::ConsoleNotSeen { .. } => {
+                "Check that WirePlumber is running and that no other program holds the sound card, then replug the USB cable."
+                    .to_owned()
+            }
+            Finding::WrongProfile { routing_index: Some(_), .. } => {
+                "Switch the card to the \"HiFi\" profile; OpenCaster can do it for you.".to_owned()
+            }
+            Finding::WrongProfile { routing_index: None, .. } => {
+                "The card offers no \"HiFi\" profile: the ALSA UCM configuration for the console is missing; update alsa-ucm-conf."
+                    .to_owned()
+            }
+            Finding::NotDynamic { mode: UsbMode::Basic, .. } => {
+                "On the console, open Settings > Outputs > Multitrack, set the USB output to Post-fader and USB 1 Contribution to Extended (menu names as of firmware 1.7.x). The console then reconnects in dynamic multitrack mode."
+                    .to_owned()
+            }
+            Finding::NotDynamic { mode: UsbMode::LegacyMultitrack, .. } => {
+                "This mode ties channels to the inputs and offers no per-application playback channels. Switch to dynamic multitrack (firmware 1.7.3 or later) to route applications."
+                    .to_owned()
+            }
+            Finding::NotDynamic { .. } => "Update the console firmware, then check its USB output settings.".to_owned(),
+            Finding::ChannelsMissing { .. } => {
+                "Check the card profile, then replug the console; if they are still missing, update alsa-ucm-conf.".to_owned()
+            }
+        })
+    }
+}
+
+impl fmt::Display for Finding {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.title())?;
+        if let Some(fix) = self.fix() {
+            write!(f, ". {fix}")?;
+        }
+        Ok(())
+    }
+}
+
+/// Diagnosis of the whole chain, most important finding first.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Diagnosis {
+    pub findings: Vec<Finding>,
+}
+
+impl Diagnosis {
+    pub fn is_ready(&self) -> bool {
+        self.findings.iter().all(|f| f.severity() <= Severity::Info)
+            && self.findings.iter().any(|f| matches!(f, Finding::Ready { .. }))
+    }
+
+    pub fn worst(&self) -> Severity {
+        self.findings.iter().map(Finding::severity).max().unwrap_or(Severity::Ok)
+    }
+}
+
+/// Diagnoses the computer side of the console.
+///
+/// `usb` comes from [`scan_usb`]; `tools` from [`ToolReport::probe`] when the caller has it.
+pub fn diagnose(graph: &Graph, usb: &[UsbDevice], tools: Option<&ToolReport>) -> Diagnosis {
+    let mut findings = Vec::new();
+    if let Some(report) = tools {
+        for tool in report.missing.iter().filter(|t| t.required()) {
+            findings.push(Finding::ToolMissing { binary: tool.binary(), package: tool.package_hint() });
+        }
+        if !findings.is_empty() {
+            return Diagnosis { findings };
+        }
+    }
+    if !graph.is_connected() {
+        findings.push(Finding::PipeWireUnreachable);
+        return Diagnosis { findings };
+    }
+    let usb_console = usb.iter().find(|d| d.vendor_id == VENDOR_ID && d.product_id != SECONDARY_PRODUCT_ID);
+    let Some(console) = Console::detect(graph) else {
+        findings.push(match usb_console {
+            Some(d) => Finding::ConsoleNotSeen { product_id: d.product_id },
+            None => Finding::ConsoleAbsent,
+        });
+        return Diagnosis { findings };
+    };
+    if !console.card.profile_is_routing() {
+        findings.push(Finding::WrongProfile {
+            device_id: console.card.device_id,
+            current: console
+                .card
+                .active_profile
+                .as_ref()
+                .map_or_else(|| "off".to_owned(), |p| p.name.clone()),
+            routing_index: console.card.routing_profile().map(|p| p.index),
+        });
+        return Diagnosis { findings };
+    }
+    if console.card.mode != UsbMode::DynamicMultitrack {
+        findings.push(Finding::NotDynamic { mode: console.card.mode, product_id: console.card.product_id });
+        return Diagnosis { findings };
+    }
+    let missing = console.missing_playback();
+    if missing.is_empty() {
+        findings.push(Finding::Ready { channels: console.playback.len() });
+    } else {
+        findings.push(Finding::ChannelsMissing { missing });
+    }
+    Diagnosis { findings }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tools::Tool;
+    use serde_json::Value;
+
+    fn graph(text: &str) -> Graph {
+        Graph::from_dump(text).unwrap()
+    }
+
+    fn usb(product_id: u16) -> Vec<UsbDevice> {
+        vec![UsbDevice { vendor_id: VENDOR_ID, product_id, product: Some("RODECaster Pro II".into()) }]
+    }
+
+    #[test]
+    fn dynamic_mode_is_ready() {
+        let g = graph(include_str!("../tests/fixtures/dynamic.json"));
+        let d = diagnose(&g, &usb(0x0094), None);
+        assert_eq!(d.findings, [Finding::Ready { channels: 6 }]);
+        assert!(d.is_ready());
+        assert_eq!(d.worst(), Severity::Ok);
+    }
+
+    #[test]
+    fn basic_mode_names_the_console_setting() {
+        let g = graph(include_str!("../tests/fixtures/basic.json"));
+        let d = diagnose(&g, &usb(0x0037), None);
+        assert!(matches!(d.findings[0], Finding::NotDynamic { mode: UsbMode::Basic, .. }));
+        let text = d.findings[0].to_string();
+        assert!(text.contains("Post-fader") && text.contains("Extended"), "{text}");
+        assert!(!d.is_ready());
+    }
+
+    #[test]
+    fn wrong_profile_offers_the_routing_profile() {
+        let text = include_str!("../tests/fixtures/dynamic.json");
+        let mut objects: Vec<Value> = serde_json::from_str(text).unwrap();
+        for o in &mut objects {
+            if o["info"]["props"]["device.vendor.id"] == "0x19f7" {
+                o["info"]["params"]["Profile"] =
+                    serde_json::json!([{"index": 0, "name": "off", "description": "Off"}]);
+            }
+        }
+        let g = graph(&serde_json::to_string(&objects).unwrap());
+        let d = diagnose(&g, &usb(0x0094), None);
+        match &d.findings[0] {
+            Finding::WrongProfile { current, routing_index, .. } => {
+                assert_eq!(current, "off");
+                assert_eq!(*routing_index, Some(1));
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn console_on_usb_but_unseen_by_pipewire() {
+        let text = include_str!("../tests/fixtures/dynamic.json");
+        let mut objects: Vec<Value> = serde_json::from_str(text).unwrap();
+        objects.retain(|o| {
+            o["info"]["props"]["device.vendor.id"] != "0x19f7"
+                && !o["info"]["props"]["node.name"].as_str().unwrap_or("").contains("RODECaster")
+        });
+        let g = graph(&serde_json::to_string(&objects).unwrap());
+        assert!(matches!(
+            diagnose(&g, &usb(0x0094), None).findings[0],
+            Finding::ConsoleNotSeen { product_id: 0x0094 }
+        ));
+        assert_eq!(diagnose(&g, &[], None).findings, [Finding::ConsoleAbsent]);
+    }
+
+    #[test]
+    fn empty_graph_means_pipewire_is_unreachable_and_missing_tools_come_first() {
+        assert_eq!(diagnose(&Graph::new(), &[], None).findings, [Finding::PipeWireUnreachable]);
+        let report = ToolReport { missing: vec![Tool::PwDump, Tool::PwLink], ..ToolReport::default() };
+        let d = diagnose(&Graph::new(), &[], Some(&report));
+        assert_eq!(d.findings.len(), 1);
+        assert!(d.findings[0].to_string().contains("pw-dump"));
+    }
+
+    #[test]
+    fn scans_usb_without_reading_serials() {
+        let dir = tempfile::tempdir().unwrap();
+        let dev = dir.path().join("1-1");
+        std::fs::create_dir(&dev).unwrap();
+        std::fs::write(dev.join("idVendor"), "19f7\n").unwrap();
+        std::fs::write(dev.join("idProduct"), "0094\n").unwrap();
+        std::fs::write(dev.join("product"), "RODECaster Pro II\n").unwrap();
+        std::fs::write(dev.join("serial"), "SECRET\n").unwrap();
+        std::fs::create_dir(dir.path().join("1-1:1.0")).unwrap();
+        let found = scan_usb(dir.path()).unwrap();
+        assert_eq!(found, usb(0x0094));
+    }
+}

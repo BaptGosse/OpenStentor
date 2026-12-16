@@ -3264,6 +3264,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "opencaster-computer"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "opencaster-device"
 version = "0.1.0"
 dependencies = [
