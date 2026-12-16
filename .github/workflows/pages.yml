@@ -60,6 +60,14 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           SITE_PRODUCTION: 'true'
+      # A page left open, or remembered by a phone, still asks for the files of an earlier publication.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: site/.kept
+          key: kept-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: kept-
+      - run: bun campaign/keep.ts build .kept
+        working-directory: site
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site/build
