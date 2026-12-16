@@ -1,0 +1,292 @@
+import { Hardware, Theme, Ui, Pages, Icon, Icons, Selection } from "../../components.slint";
+import { Pad } from "../../state.slint";
+import { LitKey } from "../../components.slint";
+import { PadTouch } from "parts.slint";
+import { PadsPage, PadConfirm } from "../pads.slint";
+
+component PadKey inherits Rectangle {
+    in property <length> u;
+    in property <int> index;
+    in property <Pad> pad;
+    /// A whole press and release: a tap by keyboard or assistive technology.
+    callback pressed();
+    callback held(bool);
+    property <int> global-index: PadsPage.bank * PadsPage.pads-per-bank + root.index;
+    property <[string]> colour-names: [@tr("Red"), @tr("Orange"), @tr("Amber"), @tr("Yellow"), @tr("Lime"), @tr("Green"), @tr("Turquoise"), @tr("Sky blue"), @tr("Blue"), @tr("Violet"), @tr("Purple"), @tr("Pink")];
+    function edit() {
+        PadsPage.selected-slot = root.index;
+        Selection.open-pad(root.index);
+    }
+    function tap() {
+        if root.pad.assigned {
+            root.pressed();
+        } else {
+            root.edit();
+        }
+    }
+    width: 142 * root.u;
+    height: 142 * root.u;
+    ContextMenuArea {
+        Menu {
+            MenuItem {
+                title: !root.pad.assigned ? @tr("Add a sound…") : root.pad.active ? @tr("Stop") : @tr("Play");
+                activated => {
+                    if root.pad.assigned {
+                        root.pressed();
+                    } else {
+                        root.edit();
+                    }
+                }
+            }
+
+            MenuSeparator { }
+
+            MenuItem {
+                title: @tr("Rename…");
+                enabled: root.pad.assigned;
+                activated => {
+                    root.edit();
+                }
+            }
+
+            Menu {
+                title: @tr("Colour");
+                enabled: root.pad.assigned;
+                for name[i] in root.colour-names: MenuItem {
+                    title: name;
+                    activated => {
+                        PadsPage.set-colour(root.global-index, i);
+                    }
+                }
+            }
+
+            MenuItem {
+                title: @tr("Edit pad {}", root.index + 1);
+                activated => {
+                    root.edit();
+                }
+            }
+
+            MenuSeparator { }
+
+            MenuItem {
+                title: @tr("Clear…");
+                enabled: root.pad.assigned;
+                activated => {
+                    PadsPage.selected-slot = root.index;
+                    PadsPage.confirm-index = root.global-index;
+                    PadsPage.confirm = PadConfirm.clear;
+                    Ui.page = Pages.pads;
+                }
+            }
+        }
+
+        key := LitKey {
+            u: root.u;
+            on-black: true;
+            width: 100%;
+            height: 100%;
+            face: !root.pad.assigned ? Hardware.unlit : root.pad.active ? root.pad.colour.mix(Hardware.white, 0.55) : root.pad.colour;
+            heart: root.pad.active ? 0.6 : 0;
+            rim: root.pad.assigned ? 0.2 : 0.04;
+            label: @tr("Pad {}", root.index + 1);
+            accessible-description: !root.pad.assigned ? @tr("Empty, press to add a sound") : root.pad.active ? (root.pad.latched ? @tr("{}, on", root.pad.label) : @tr("{}, playing", root.pad.label)) : root.pad.hold ? @tr("{}, plays while pressed", root.pad.label) : root.pad.label;
+            accessible-checkable: true;
+            accessible-checked: root.pad.active;
+            over: touch.has-hover;
+            down: touch.pressed;
+            clicked => {
+                root.tap();
+            }
+            if root.pad.assigned: Text {
+                x: 10 * root.u;
+                y: 12 * root.u;
+                width: parent.width - 14 * root.u;
+                height: parent.height - 22 * root.u;
+                text: root.pad.label;
+                wrap: root.u < 0.42px ? no-wrap : word-wrap;
+                overflow: elide;
+                vertical-alignment: bottom;
+                color: Theme.ink-on(key.face);
+                font-size: max(13px, 22 * root.u);
+                font-weight: Theme.bold;
+                line-height-factor: 1.05;
+            }
+            if root.pad.active: Rectangle {
+                x: 12 * root.u;
+                y: 14 * root.u;
+                width: parent.width - 24 * root.u;
+                height: max(3px, 7 * root.u);
+                background: Hardware.ink.with-alpha(0.3);
+                Rectangle {
+                    x: 0px;
+                    width: parent.width * (root.pad.latched ? 1 : max(0.02, min(1, root.pad.progress)));
+                    background: Hardware.ink;
+                }
+            }
+            touch := PadTouch {
+                assigned: root.pad.assigned;
+                hold: root.pad.hold;
+                tapped => {
+                    root.pressed();
+                }
+                held(down) => {
+                    root.held(down);
+                }
+                edit => {
+                    root.edit();
+                }
+            }
+        }
+    }
+}
+
+component BankKey inherits LitKey {
+    in property <bool> forward;
+    /// 60 units high on a Duo, 51 on a Pro II.
+    in property <bool> tall;
+    width: 88 * root.u;
+    height: (root.tall ? 60 : 51) * root.u;
+    face: Hardware.bank-key;
+    on-black: true;
+    heart: 0.6;
+    label: root.forward ? @tr("Next bank") : @tr("Previous bank");
+    Icon {
+        glyph: root.forward ? Icons.right : Icons.left;
+        size: 36 * root.u;
+        weight: 2.6;
+        tint: Hardware.ink;
+    }
+}
+
+/// The pads, numbered down each column, in their printed frame, with the two bank keys: eight in
+/// four rows on a Pro II (370 by 866 units), six in three rows on a Duo (432 by 753 units:
+/// pads of 156 at a pitch of 198).
+export component PadPanel inherits Rectangle {
+    in property <length> u;
+    in property <bool> duo;
+    in property <[Pad]> pads;
+    in property <int> bank;
+    property <int> rows: max(1, ceil(root.pads.length / 2));
+    /// A pad is 142 units on a Pro II and 156 on a Duo: its own parts are scaled to match.
+    property <length> pu: (root.duo ? 1.0986 : 1) * root.u;
+    callback pad-pressed(int);
+    callback pad-held(int, bool);
+    callback bank-previous();
+    callback bank-next();
+    property <bool> cooling;
+    width: (root.duo ? 432 : 370) * root.u;
+    height: (root.duo ? 753 : 866) * root.u;
+    border-radius: (root.duo ? 26 : 15) * root.u;
+    border-width: max(1px, 3 * root.u);
+    border-color: Hardware.print;
+
+    cool := Timer {
+        interval: 300ms;
+        running: root.cooling;
+        triggered => {
+            root.cooling = false;
+        }
+    }
+
+    swipe := TouchArea {
+        property <length> from;
+        pointer-event(event) => {
+            if event.button == PointerEventButton.left && event.kind == PointerEventKind.down {
+                self.from = self.mouse-x;
+            }
+            if event.button == PointerEventButton.left && event.kind == PointerEventKind.up {
+                if self.mouse-x - self.from > 36px {
+                    root.bank-previous();
+                } else if self.mouse-x - self.from < -36px {
+                    root.bank-next();
+                }
+            }
+        }
+        scroll-event(event) => {
+            if root.cooling {
+                return accept;
+            }
+            let way = abs(event.delta-x) > abs(event.delta-y) ? -event.delta-x : -event.delta-y;
+            if way == 0 {
+                return reject;
+            }
+            root.cooling = true;
+            if way > 0 {
+                root.bank-next();
+            } else {
+                root.bank-previous();
+            }
+            accept
+        }
+    }
+
+    for pad[i] in root.pads: PadKey {
+        u: root.pu;
+        x: (root.duo ? 39 + floor(i / root.rows) * 198 : 21 + floor(i / root.rows) * 187) * root.u;
+        y: (root.duo ? 44 + mod(i, root.rows) * 198 : 19 + mod(i, root.rows) * 191) * root.u;
+        index: i;
+        pad: pad;
+        pressed => {
+            root.pad-pressed(i);
+        }
+        held(down) => {
+            root.pad-held(i, down);
+        }
+    }
+
+    if !root.duo: Path {
+        width: 100%;
+        height: 866 * root.u;
+        viewbox-width: 370;
+        viewbox-height: 866;
+        stroke: Hardware.print;
+        stroke-width: max(1px, 2.6 * root.u);
+        stroke-line-cap: round;
+        commands: "M92 741 V757 A9 9 0 0 0 101 766 H280 A9 9 0 0 0 289 757 V741 M186 766 V787 M142 820 H230";
+    }
+
+    if root.duo: Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 432;
+        viewbox-height: 753;
+        stroke: Hardware.print;
+        stroke-width: max(1px, 2.4 * root.u);
+        stroke-line-cap: round;
+        commands: "M116.5 596 V623 A6 6 0 0 0 122.5 629 H308.5 A6 6 0 0 0 314.5 623 V596 M215.5 629 V695 M160 695 H272";
+    }
+
+    Text {
+        x: (root.duo ? 166 : 136) * root.u;
+        y: (root.duo ? 700 : 784) * root.u;
+        width: 100 * root.u;
+        height: (root.duo ? 50 : 34) * root.u;
+        text: root.duo && root.u < 0.42px ? "\{root.bank + 1}" : @tr("Bank {}", root.bank + 1);
+        color: Hardware.print;
+        font-size: max(13px, 22 * root.u);
+        horizontal-alignment: center;
+        vertical-alignment: root.duo ? TextVerticalAlignment.top : TextVerticalAlignment.center;
+    }
+
+    BankKey {
+        u: root.u;
+        tall: root.duo;
+        x: (root.duo ? 73 : 48) * root.u;
+        y: (root.duo ? 666 : 796) * root.u;
+        clicked => {
+            root.bank-previous();
+        }
+    }
+
+    BankKey {
+        u: root.u;
+        tall: root.duo;
+        x: (root.duo ? 271 : 236) * root.u;
+        y: (root.duo ? 666 : 796) * root.u;
+        forward: true;
+        clicked => {
+            root.bank-next();
+        }
+    }
+}

@@ -1,0 +1,23 @@
+import { expect, test } from 'bun:test';
+import { fileFor, type Choice } from '../src/lib/downloads.ts';
+
+const asset = (name: string) => ({ name, url: name, size: 1, sha256: null });
+const assets = ['a-1.x86_64.rpm', 'a-1.aarch64.rpm', 'a_1_amd64.deb', 'a_1_i386.deb', 'A-1-x86_64.AppImage', 'a-1-x64.msi', 'a-1-x86.msi', 'A-1.dmg', 'a-1-linux-x86_64.tar.gz'].map(asset);
+const pick = (choice: Partial<Choice>) => fileFor(assets, { system: 'linux', family: 'fedora', processor: 'x86-64', ...choice })?.name;
+
+test('gives each machine its own file', () => {
+	expect(pick({})).toBe('a-1.x86_64.rpm');
+	expect(pick({ processor: 'arm64' })).toBe('a-1.aarch64.rpm');
+	expect(pick({ family: 'debian' })).toBe('a_1_amd64.deb');
+	expect(pick({ family: 'debian', processor: 'x86' })).toBe('a_1_i386.deb');
+	expect(pick({ family: 'other' })).toBe('A-1-x86_64.AppImage');
+	expect(pick({ system: 'windows' })).toBe('a-1-x64.msi');
+	expect(pick({ system: 'windows', processor: 'x86' })).toBe('a-1-x86.msi');
+	expect(pick({ system: 'macos' })).toBe('A-1.dmg');
+});
+
+test('never gives a file made for another processor', () => {
+	expect(pick({ processor: 'riscv64' })).toBeUndefined();
+	expect(pick({ family: 'debian', processor: 'arm64' })).toBeUndefined();
+	expect(pick({ family: 'arch' })).toBeUndefined();
+});

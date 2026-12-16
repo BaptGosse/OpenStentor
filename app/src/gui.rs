@@ -1,0 +1,442 @@
+use std::cell::RefCell;
+use std::error::Error;
+use std::fs::File;
+use std::io::{self, BufWriter};
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::sync::Arc;
+use std::time::Duration;
+
+use openstentor_device::level;
+use openstentor_device::safety::KERNEL_PARAMETER;
+use slint::{ComponentHandle, Model, Rgba8Pixel, SharedPixelBuffer};
+
+use crate::computer::Scenario;
+use crate::connection::Platform;
+use crate::consoles::{Bases, Registry};
+use crate::desk::{self, Desk, Post, Sound};
+use crate::fleet::Fleet;
+use crate::prefs::{self, Preferences};
+use crate::window::{At, Component};
+use crate::worker::{Command, Source};
+use crate::{
+    AppWindow, ComputerPage, PadsPage, Selection, StorageQuestion, ToastKind, Ui, api, pages, paths,
+    platform, theme,
+};
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Options {
+    /// Simulated consoles to show in place of the real ones.
+    pub demo: Vec<crate::cli::DemoModel>,
+    /// The console to show first: its name, or the beginning of its key.
+    pub console: Option<String>,
+    pub page: i32,
+    /// Saves a PNG of the window shortly after start-up, then quits.
+    pub screenshot: Option<PathBuf>,
+    /// Size of the window in logical pixels.
+    pub size: Option<(u32, u32)>,
+    /// Opens in advanced mode, whatever the saved preference.
+    pub advanced: bool,
+    /// The theme of this session, whatever the saved one.
+    pub theme: Option<crate::theme::Choice>,
+    pub renderer: Renderer,
+    /// Records, plays, listens and mutes on the demo console, to show its lamps lit.
+    pub busy: bool,
+    /// States of the Settings page that a screenshot cannot reach by itself.
+    pub state: Vec<String>,
+    /// What the simulated computer of the demo shows, for screenshots of every state.
+    pub computer_state: Option<String>,
+    /// Brings the Shows page of the demo console to a state, for screenshots.
+    pub shows_state: Option<String>,
+}
+
+/// What draws the window.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, clap::ValueEnum)]
+pub enum Renderer {
+    /// The graphics card, or the processor when that fails
+    #[default]
+    Auto,
+    /// The graphics card, through OpenGL
+    Gpu,
+    /// The processor: old graphics cards, virtual machines, remote desktops
+    Software,
+}
+
+/// Parses `WIDTHxHEIGHT`.
+pub fn parse_size(text: &str) -> Option<(u32, u32)> {
+    let (w, h) = text.split_once('x')?;
+    Some((w.parse().ok().filter(|w| *w > 0)?, h.parse().ok().filter(|h| *h > 0)?))
+}
+
+/// The command that enables freeze protection on this system for a Pro II, until a console is
+/// known. Empty when there is no command for this system.
+fn freeze_command() -> String {
+    use openstentor_device::safety::{BootEnv, freeze_remedy};
+    freeze_remedy(&BootEnv::probe(), &[0x0094]).commands().join(" && ")
+}
+
+/// What every window shows whatever its console: the fader scale, the version, the kernel parameter.
+pub fn dress(window: &Component) {
+    wire_levels(window);
+    window.set_version(env!("CARGO_PKG_VERSION").into());
+    window.set_kernel_parameter(KERNEL_PARAMETER.into());
+    window.set_kernel_command(freeze_command().into());
+}
+
+pub fn prepare(ui: &AppWindow, shows_dir: &Path) {
+    dress(ui);
+    pages::shows::refresh(ui, shows_dir);
+}
+
+/// The strip of this console that was given back to its fader last, and the level it had.
+#[derive(Default)]
+struct GivenBack(Option<(usize, f32)>);
+
+/// Forgets the strip that was given back: the link to its console changed.
+pub fn forget(ui: &AppWindow) {
+    ui.state::<GivenBack>().borrow_mut().0 = None;
+}
+
+/// Connects the drawn console: levels, mutes, listen, record, pads and banks become commands for
+/// the console. Pads send their press and release as the mouse button goes down and up, so that
+/// a hold pad plays only while it is held.
+pub fn wire_console(ui: &AppWindow, send: std::rc::Rc<dyn Fn(Command)>) {
+    use openstentor_device::controls::{self, Button};
+    let s = send.clone();
+    ui.on_level_changed(move |strip, level| {
+        if let Ok(strip) = usize::try_from(strip) {
+            s(Command::SetLevel { strip, level });
+        }
+    });
+    let s = send.clone();
+    ui.on_pad_pressed(move |slot| {
+        if let Ok(slot) = usize::try_from(slot) {
+            s(Command::Press(Button::Pad(slot)));
+        }
+    });
+    let (weak, s) = (ui.as_weak(), send.clone());
+    ui.on_pad_held(move |slot, down| {
+        if let Ok(slot) = usize::try_from(slot) {
+            pages::pad_held(&weak, slot, down);
+            s(Command::Edit(Box::new(move |tree| {
+                let bank = openstentor_device::pads::selected_bank(tree).unwrap_or(0);
+                let per_bank = openstentor_device::pads::Grid::of(tree).per_bank();
+                controls::hold_writes(tree, Button::Pad(bank * per_bank + slot), down)
+            })));
+        }
+    });
+    let s = send.clone();
+    ui.on_listen_toggled(move |strip| {
+        if let Ok(strip) = usize::try_from(strip) {
+            s(Command::Press(Button::Listen(strip)));
+        }
+    });
+    let s = send.clone();
+    ui.on_pad_bank_previous(move || s(Command::StepBank(-1)));
+    let s = send.clone();
+    ui.on_pad_bank_next(move || s(Command::StepBank(1)));
+    let s = send.clone();
+    ui.on_mute_toggled(move |strip| {
+        if let Ok(strip) = usize::try_from(strip) {
+            s(Command::ToggleMute { strip });
+        }
+    });
+    let (s, weak) = (send.clone(), ui.as_weak());
+    ui.on_hand_back(move |index| {
+        let (Some(ui), Ok(strip)) = (weak.upgrade(), usize::try_from(index)) else { return };
+        let row = ui.get_physical_strips().row_data(strip).filter(|row| row.can_hand_back);
+        let Some(row) = row else { return };
+        ui.state::<GivenBack>().borrow_mut().0 = Some((strip, row.level));
+        s(Command::HandBack { strip });
+        let text = format!("Channel {} follows its fader again.", row.label);
+        pages::notify_action(&ui, pages::ToastOwner::Console, ToastKind::Success, &text, "Undo");
+    });
+    pages::on_toast_action(ui, pages::ToastOwner::Console, move |ui| {
+        let given_back = ui.state::<GivenBack>().borrow_mut().0.take();
+        if let Some((strip, level)) = given_back {
+            send(Command::SetLevel { strip, level });
+        }
+    });
+}
+
+/// Gives the interface the fader scale of the console: positions shown and typed in decibels.
+pub fn wire_levels(ui: &Component) {
+    let state = ui.global::<Ui>();
+    state.on_level_text(|position| level::format_db(level::position_to_db(f64::from(position))).into());
+    state.on_level_number(|position| {
+        level::format_db_value(level::position_to_db(f64::from(position))).into()
+    });
+    state.on_parse_level(|text| level::parse_position(&text).map_or(-1.0, |p| p as f32));
+}
+
+/// Restores the interface mode and saves it each time the user changes it, in every window.
+pub fn wire_preferences(ui: &Component, path: PathBuf, force_advanced: bool) {
+    let state = ui.global::<Ui>();
+    state.set_advanced(force_advanced || Preferences::load(&path).advanced);
+    let weak = ui.as_weak();
+    state.on_advanced_changed(move |advanced| {
+        let preferences = Preferences { advanced, ..Preferences::load(&path) };
+        if let Err(e) = preferences.save(&path)
+            && let Some(ui) = weak.upgrade()
+        {
+            let text = format!("The interface mode could not be saved: {e}");
+            ui.global::<Ui>().invoke_notify(ToastKind::Warning, text.into());
+        }
+        desk::with(|desk| desk.each_window(|window| window.global::<Ui>().set_advanced(advanced)));
+    });
+}
+
+/// The answers to a transfer mode OpenStentor did not start.
+pub fn wire_storage(ui: &AppWindow, send: impl Fn(Command) + 'static) {
+    ui.global::<StorageQuestion>()
+        .on_give_back(move |even_if_mounted| send(Command::TakeStorageBack { even_if_mounted }));
+}
+
+/// Takes the control socket. `Ok(None)` when it is turned off or cannot be created; an error
+/// when another OpenStentor holds it, after asking that one to show its window.
+fn claim_socket(
+    options: &Options,
+    prefs: &Preferences,
+) -> Result<Option<(api::socket::Listener, PathBuf)>, ()> {
+    if options.screenshot.is_some() || !prefs.api_socket {
+        return Ok(None);
+    }
+    let path = api::socket::socket_path(&options.demo);
+    match api::socket::bind(&path) {
+        Ok(listener) => Ok(Some((listener, path))),
+        Err(api::socket::BindError::AlreadyRunning) => {
+            let _ = api::socket::activate_existing(&path);
+            Err(())
+        }
+        Err(e) => {
+            eprintln!("openstentor: {e}");
+            Ok(None)
+        }
+    }
+}
+
+/// Identifier of the desktop entry, of the icon and of the packages.
+pub const APP_ID: &str = "io.github.baptgosse.OpenStentor";
+
+/// Opens the window and returns when it closes. When the graphics card cannot draw it, starts
+/// again with the processor: a window system can only be joined once per process.
+pub fn run(options: Options) -> Result<(), Box<dyn Error>> {
+    let automatic = options.renderer == Renderer::Auto && std::env::var_os("SLINT_BACKEND").is_none();
+    match open_window(options) {
+        Err(why) if automatic => {
+            eprintln!("openstentor: {why}; trying again without the graphics card");
+            let status = openstentor_device::platform::command(std::env::current_exe()?)
+                .args(std::env::args_os().skip(1))
+                .args(["--renderer", "software"])
+                .status()?;
+            if status.success() { Ok(()) } else { Err(why) }
+        }
+        result => result,
+    }
+}
+
+fn choose_renderer(renderer: Renderer) -> Result<(), slint::PlatformError> {
+    let name = match renderer {
+        Renderer::Auto => return Ok(()),
+        Renderer::Gpu => "femtovg",
+        Renderer::Software => "software",
+    };
+    slint::BackendSelector::new().backend_name("winit".into()).renderer_name(name.into()).select()
+}
+
+fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
+    let demo = !options.demo.is_empty();
+    if demo {
+        paths::set_demo(true);
+    }
+    let prefs = Preferences::load(&prefs::path());
+    let Ok(socket) = claim_socket(&options, &prefs) else { return Ok(()) };
+    choose_renderer(options.renderer)?;
+    let words: Vec<String> =
+        options.computer_state.iter().flat_map(|s| s.split(',')).map(str::to_owned).collect();
+    let registry = Arc::new(Registry::open(Bases::system()));
+    let roster = api::Roster::new();
+    let desk = Desk::open(desk::Setup {
+        registry: registry.clone(),
+        roster: roster.clone(),
+        preferences: prefs::path(),
+        demo,
+        advanced: options.advanced,
+        size: options.size,
+        sound: if demo {
+            Sound::Demo(words.iter().find_map(|w| Scenario::parse(w)).unwrap_or_default())
+        } else {
+            Sound::Real
+        },
+    })?;
+    // The desktop finds the name and the icon of the window through this identifier.
+    slint::set_xdg_app_id(APP_ID)?;
+    let pictured = demo || options.screenshot.is_some();
+    desk.set_theme(theme::Choice::at_start(options.theme, pictured, &prefs.theme));
+    std::thread::spawn(|| {
+        let reduced = platform::reduced_motion();
+        let _ = slint::invoke_from_event_loop(move || {
+            desk::with(|desk| desk.set_reduced_motion(reduced));
+        });
+    });
+
+    let post = Post::default();
+    let (letters, record) = (post.clone(), roster.clone());
+    let notify = move |id, event| {
+        record.record(id, &event);
+        letters.send(id, event);
+    };
+    let fleet = if demo {
+        let models: Vec<Source> = options.demo.iter().map(|m| m.source()).collect();
+        Fleet::demo(&models, registry, notify)
+    } else {
+        Fleet::start(Platform::system(), registry, notify)
+    };
+    post.deliver();
+    if let Some(wanted) = &options.console {
+        match roster.find(wanted) {
+            Ok(entry) => desk.choose(entry.remote.id()),
+            Err(e) => eprintln!("openstentor: {e}"),
+        }
+    }
+    let ui = desk.main_window().ok_or("no window could be made for the consoles")?;
+    ui.set_page(options.page);
+    let settle = show_states(&ui, &options, &words);
+
+    let service = api::Service::start(
+        &prefs,
+        roster,
+        paths::shows_dir(),
+        || {
+            let _ = slint::invoke_from_event_loop(desk::raise);
+        },
+        socket,
+    );
+    for warning in &service.warnings {
+        eprintln!("openstentor: {warning}");
+    }
+    let service = Rc::new(RefCell::new(Some(service)));
+    let settings = pages::app_settings::open(prefs::path(), service.clone());
+    desk.set_settings(settings.clone());
+    pages::app_settings::apply_state(&ui, &options.state);
+
+    let interactive = options.screenshot.is_none();
+    if let Some(path) = options.screenshot {
+        if let Some((w, h)) = options.size {
+            let weak = ui.as_weak();
+            slint::Timer::single_shot(Duration::from_millis(700), move || {
+                if let Some(ui) = weak.upgrade() {
+                    ui.window().set_size(slint::LogicalSize::new(w as f32, h as f32));
+                }
+            });
+        }
+        let wait = Duration::from_millis(1500) + settle;
+        slint::Timer::single_shot(wait, move || take_picture(path, if demo { PICTURE_TRIES } else { 0 }));
+    }
+
+    let hidden = interactive && settings.wants_hidden();
+    if interactive {
+        settings.begin(hidden);
+    }
+    let mut result = Ok(());
+    if !hidden {
+        desk.raise();
+        result = ui.show();
+    }
+    drop(ui);
+    if result.is_ok() {
+        result = slint::run_event_loop_until_quit();
+    }
+    desk.stop();
+    if let Some(service) = service.borrow_mut().take() {
+        service.stop();
+    }
+    fleet.stop();
+    Ok(result?)
+}
+
+/// How often the demo console is waited for before a picture: the first start is slow.
+const PICTURE_TRIES: u32 = 20;
+
+/// Saves a picture of the main window, then quits. While the demo console is not there yet, tries
+/// again a little later.
+fn take_picture(path: PathBuf, tries: u32) {
+    let mut early = false;
+    desk::with(|desk| {
+        let Some(ui) = desk.main_window() else { return };
+        early = tries > 0 && !ui.global::<Ui>().get_live();
+        if early {
+            return;
+        }
+        let result = ui.window().take_snapshot().map_err(io::Error::other).and_then(|b| save_png(&path, &b));
+        if let Err(e) = result {
+            eprintln!("screenshot failed: {e}");
+        }
+    });
+    if early {
+        return slint::Timer::single_shot(Duration::from_millis(250), move || take_picture(path, tries - 1));
+    }
+    let _ = slint::quit_event_loop();
+}
+
+/// Brings the window to the states asked on the command line, which a screenshot cannot reach by
+/// itself. Returns how long that takes.
+fn show_states(ui: &AppWindow, options: &Options, words: &[String]) -> Duration {
+    let page = ui.global::<ComputerPage>();
+    for word in words {
+        match word.as_str() {
+            "mics" => page.set_tab(1),
+            "checks" => page.set_tab(2),
+            _ => {}
+        }
+    }
+    let (form, presets) = (words.iter().any(|w| w == "form"), words.iter().any(|w| w == "presets"));
+    let weak = ui.as_weak();
+    if form || presets {
+        slint::Timer::single_shot(Duration::from_millis(500), move || {
+            let Some(ui) = weak.upgrade() else { return };
+            let page = ui.global::<ComputerPage>();
+            if form {
+                page.invoke_open_form();
+            }
+            if presets {
+                page.set_presets_open(true);
+                page.invoke_preview_preset("four-way".into());
+            }
+        });
+    }
+    let Some(model) = options.demo.first() else { return Duration::ZERO };
+    if options.busy {
+        let busy_pad = match model {
+            crate::cli::DemoModel::ProII => 6,
+            crate::cli::DemoModel::Duo => 4,
+        };
+        let weak = ui.as_weak();
+        slint::Timer::single_shot(Duration::from_millis(500), move || {
+            if let Some(ui) = weak.upgrade() {
+                ui.invoke_record_pressed();
+                ui.invoke_listen_toggled(0);
+                ui.invoke_mute_toggled(3);
+                ui.invoke_mute_toggled(7);
+                ui.invoke_pad_pressed(busy_pad);
+                ui.global::<PadsPage>().set_selected_slot(busy_pad);
+                ui.global::<Selection>().set_panel(true);
+            }
+        });
+    }
+    match &options.shows_state {
+        Some(state) => {
+            let session = ui.session();
+            pages::shows::demo::show(ui, state, &paths::shows_dir(), move |command| session.send(command))
+        }
+        None => Duration::ZERO,
+    }
+}
+
+fn save_png(path: &Path, buffer: &SharedPixelBuffer<Rgba8Pixel>) -> io::Result<()> {
+    let mut encoder = png::Encoder::new(BufWriter::new(File::create(path)?), buffer.width(), buffer.height());
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    let mut writer = encoder.write_header().map_err(io::Error::other)?;
+    writer.write_image_data(buffer.as_bytes()).map_err(io::Error::other)
+}

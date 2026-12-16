@@ -1,0 +1,53 @@
+import { Theme, Ui, Touchable, KeyFace } from "../../components.slint";
+import { PadsPage } from "model.slint";
+
+/// What a pad does, in the order of the console's own list: one choice among six on a white key.
+/// It has the look of `Segmented` with a narrower gutter, so that the six words and the keys
+/// beside them still fit in the 514 px column of a small window.
+export component TypeBar inherits Rectangle {
+    in property <int> index;
+    /// Type of the pad, 1 to 6, or 0 when it has none.
+    in property <int> kind;
+    property <[string]> names: [@tr("Sound"), @tr("Effects"), @tr("Mixer"), @tr("MIDI"), @tr("Call"), @tr("Sync")];
+    property <[string]> labels: [@tr("Sound pad"), @tr("Effects pad"), @tr("Mixer pad"), @tr("MIDI trigger pad"), @tr("Call pad"), @tr("Sync pad")];
+    property <length> gutter: Ui.compact ? 7px : 12px;
+    height: Ui.compact ? 38px : 42px;
+    horizontal-stretch: 0;
+    border-radius: 6px;
+    background: Theme.trough;
+    accessible-role: radio-group;
+    accessible-label: @tr("Pad type");
+    HorizontalLayout {
+        padding: 3px;
+        spacing: 0px;
+        for name[i] in root.names: Touchable {
+            label: root.labels[i];
+            accessible-checkable: true;
+            accessible-checked: i + 1 == root.kind;
+            border-radius: 3px;
+            background: self.hovered && i + 1 != root.kind ? Theme.trough-hover : transparent;
+            clicked => { PadsPage.request-type(root.index, i + 1); }
+            if i + 1 == root.kind: KeyFace {
+                width: 100%;
+                height: 100%;
+                face: Theme.chosen-key;
+                heart: Theme.main-heart;
+                corner: 4px;
+                bevel: 1.2px;
+            }
+            HorizontalLayout {
+                padding-left: root.gutter;
+                padding-right: root.gutter;
+                alignment: center;
+                Text {
+                    text: name;
+                    color: i + 1 == root.kind ? Theme.on-chosen : Theme.legend-soft;
+                    font-size: Ui.compact ? Theme.text-body - 1px : Theme.text-body;
+                    font-weight: i + 1 == root.kind ? Theme.heavy : Theme.regular;
+                    vertical-alignment: center;
+                    horizontal-alignment: center;
+                }
+            }
+        }
+    }
+}

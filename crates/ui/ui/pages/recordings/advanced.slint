@@ -1,0 +1,104 @@
+import { Theme, Ui, Section, Field, Fact, Label, Legend, Segmented, Switch, ProgressBar } from "../../components.slint";
+import { RecordingsPage, RecordingVolume } from "state.slint";
+
+component VolumeRow inherits HorizontalLayout {
+    in property <RecordingVolume> volume;
+    spacing: Theme.s3;
+    height: 30px;
+    accessible-role: groupbox;
+    accessible-label: root.volume.name;
+    Label {
+        width: 148px;
+        text: root.volume.name;
+        color: root.volume.present ? Theme.legend : Theme.legend-off;
+        font-weight: root.volume.destination && root.volume.present ? Theme.bold : Theme.regular;
+    }
+
+    VerticalLayout {
+        width: 180px;
+        alignment: center;
+        if root.volume.present: ProgressBar {
+            value: root.volume.used;
+            label: @tr("Space used");
+        }
+    }
+
+    Label {
+        horizontal-stretch: 1;
+        text: root.volume.lent ? @tr("Lent to the computer") : root.volume.present ? root.volume.detail : @tr("Empty");
+        color: root.volume.present ? Theme.legend-soft : Theme.legend-off;
+        overflow: elide;
+    }
+}
+
+/// What the console records and how its key behaves: below the page, in Advanced only.
+export component Advanced inherits VerticalLayout {
+    spacing: Theme.s6;
+    Section {
+        title: @tr("Storage");
+        if RecordingsPage.volumes.length == 0: Legend {
+            text: @tr("The console reports no storage.");
+        }
+        for volume in RecordingsPage.volumes: VolumeRow {
+            volume: volume;
+        }
+        if RecordingsPage.volumes.length > 0: Legend {
+            text: @tr("Formatting a card is done on the console, where it cannot be started by mistake.");
+        }
+    }
+
+    Section {
+        title: @tr("Recording options");
+        Field {
+            label: @tr("Tracks");
+            Segmented {
+                label: @tr("Tracks recorded with the mix");
+                options: [@tr("Mix only"), @tr("Pre-fader"), @tr("Post-fader")];
+                current: RecordingsPage.multitrack-mode;
+                enabled: RecordingsPage.options-available && !RecordingsPage.recording;
+                selected(i) => {
+                    RecordingsPage.set-multitrack(i);
+                }
+            }
+
+            Rectangle { }
+        }
+
+        Field {
+            label: @tr("Processing");
+            Switch {
+                text: @tr("Record tracks without processing");
+                checked: RecordingsPage.bypass;
+                enabled: RecordingsPage.options-available && !RecordingsPage.recording && RecordingsPage.multitrack-mode == 1;
+                tip: RecordingsPage.multitrack-mode == 1 ? "" : @tr("Only the pre-fader tracks can skip the processing");
+                toggled(on) => {
+                    RecordingsPage.set-bypass(on);
+                }
+            }
+
+            Rectangle { }
+        }
+
+        Field {
+            label: @tr("Record key");
+            Segmented {
+                label: @tr("Record key");
+                options: [@tr("Short pauses"), @tr("Short stops")];
+                item-labels: [@tr("A short press pauses, a long press stops"), @tr("A short press stops, a long press pauses")];
+                current: RecordingsPage.key-mode;
+                enabled: RecordingsPage.options-available;
+                selected(i) => {
+                    RecordingsPage.set-key-mode(i);
+                }
+            }
+
+            Rectangle { }
+        }
+
+        for key in RecordingsPage.keys: Fact {
+            label: key.name;
+            value: key.text;
+            label-width: 148px;
+        }
+    }
+}

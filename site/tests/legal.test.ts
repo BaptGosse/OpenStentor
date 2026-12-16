@@ -1,0 +1,117 @@
+import { expect, test } from 'bun:test';
+import { SOURCE_PUBLIC } from '../src/lib/config.ts';
+import { guide, pieces } from '../src/lib/guides/index.ts';
+import { notice } from '../src/lib/legal/index.ts';
+import { HOST, type Publisher } from '../src/lib/legal/publisher.ts';
+import type { Notice } from '../src/lib/legal/types.ts';
+import { licences, COMPONENTS } from '../src/lib/server/licences.ts';
+
+const LANGUAGES = ['en', 'fr'] as const;
+const NAMED: Publisher = { form: 'named', name: 'Ada Example' };
+const COMPLETE: Publisher = { ...NAMED, address: '1 Example Street', telephone: '000', email: 'ada@example.org' };
+const ANONYMOUS: Publisher = { form: 'anonymous' };
+const FORMS: [Publisher, boolean][] = [NAMED, COMPLETE, ANONYMOUS].flatMap((form): [Publisher, boolean][] => [[form, true], [form, false]]);
+
+const texts = (page: Notice): string[] => [
+	page.title,
+	page.seoTitle,
+	page.description,
+	page.lead,
+	page.languages,
+	...page.sections.flatMap((section) => [section.title, ...section.blocks.flatMap((block) => ('p' in block ? [block.p] : 'ul' in block ? block.ul : block.facts.flat()))])
+];
+const whole = (page: Notice) => texts(page).join('\n');
+
+test('the host is named with its address in every form', () => {
+	for (const lang of LANGUAGES) {
+		for (const [form, held] of FORMS) {
+			const text = whole(notice(lang, form, held));
+			expect(text).toContain(HOST.name);
+			expect(text).toContain(HOST.street);
+			expect(text).toContain(HOST.country[lang]);
+		}
+	}
+});
+
+test('a publisher shows what was decided, and nothing more', () => {
+	for (const lang of LANGUAGES) {
+		const named = whole(notice(lang, NAMED, false));
+		expect(named).toContain('Ada Example');
+		expect(named).not.toMatch(/undefined|Example Street|example\.org/);
+		const complete = whole(notice(lang, COMPLETE, false));
+		for (const value of ['1 Example Street', '000', 'ada@example.org']) expect(complete).toContain(value);
+		expect(whole(notice(lang, ANONYMOUS, true))).not.toContain('Ada Example');
+	}
+});
+
+test('the page says that the host holds the identity only when it does', () => {
+	const claim = { en: /The host knows/, fr: /L’hébergeur connaît/ };
+	for (const lang of LANGUAGES) {
+		for (const form of [NAMED, ANONYMOUS]) {
+			expect(whole(notice(lang, form, true))).toMatch(claim[lang]);
+			expect(whole(notice(lang, form, false))).not.toMatch(claim[lang]);
+		}
+		expect(whole(notice(lang, COMPLETE, true))).not.toMatch(claim[lang]);
+	}
+});
+
+test('the published notice shows no address, telephone number or e-mail of the publisher', () => {
+	for (const lang of LANGUAGES) {
+		const mails = whole(notice(lang)).match(/[\w.+-]+@[\w.-]+\w/g) ?? [];
+		expect(mails.filter((mail) => !mail.endsWith('@github.com') && mail !== 'contact@baptgosse.eu')).toEqual([]);
+		const terms = notice(lang).sections[0]?.blocks.flatMap((block) => ('facts' in block ? block.facts.map(([term]) => term) : []));
+		expect(terms).toHaveLength(3);
+	}
+});
+
+test('both languages have the same parts, the required ones first', () => {
+	for (const [form, held] of FORMS) {
+		const [en, fr] = LANGUAGES.map((lang) => notice(lang, form, held).sections.map((section) => section.id));
+		expect(en).toEqual(fr ?? []);
+		expect(new Set(en).size).toBe(en?.length ?? 0);
+		expect(en?.slice(0, 3)).toEqual(['publisher', 'host', 'data']);
+	}
+});
+
+test('every link leads somewhere, and the typography is the one of the site', () => {
+	for (const lang of LANGUAGES) {
+		for (const [form, held] of FORMS) {
+			const page = notice(lang, form, held);
+			const ids = page.sections.map((section) => section.id);
+			for (const text of texts(page)) {
+				expect(text).not.toMatch(/[—–]| {2}/);
+				for (const piece of pieces(text)) {
+					if (piece.kind !== 'link' || /^(https:\/\/|mailto:)/.test(piece.href)) continue;
+					const [name = '', anchor = ''] = piece.href.split('#');
+					if (name === '') expect(ids).toContain(anchor);
+					else if (name === 'guide:linux') expect(guide(lang, 'linux').sections.map((section) => section.id)).toContain(anchor);
+					else expect(['features', 'licences']).toContain(name);
+				}
+			}
+		}
+		const { seoTitle, description } = notice(lang);
+		expect(`${seoTitle} | OpenStentor`.length).toBeLessThanOrEqual(72);
+		expect(description.length).toBeGreaterThan(90);
+		expect(description.length).toBeLessThanOrEqual(190);
+	}
+});
+
+test('each library keeps its notice', () => {
+	const text = licences();
+	for (const { name } of COMPONENTS) expect(text).toContain(name);
+	expect(text.match(/Copyright/g)?.length).toBeGreaterThanOrEqual(COMPONENTS.length);
+	expect(text).toContain('SIL OPEN FONT LICENSE');
+});
+
+test('the contact address is a link that works without a script, in every part that speaks of contact', () => {
+	for (const lang of LANGUAGES) {
+		const page = notice(lang, { form: 'named', name: 'Ada Example', email: 'contact@example.org' }, true);
+		for (const id of ['publisher', 'reply', 'data', 'contact', 'accessibility']) {
+			const section = page.sections.find((candidate) => candidate.id === id);
+			const text = JSON.stringify(section);
+			expect(text).toContain('[contact@example.org](mailto:contact@example.org)');
+		}
+		expect(JSON.stringify(page).includes('open an issue')).toBe(SOURCE_PUBLIC && lang === 'en');
+		expect(JSON.stringify(notice(lang, { form: 'named', name: 'Ada Example' }, true))).not.toContain('mailto:');
+	}
+});

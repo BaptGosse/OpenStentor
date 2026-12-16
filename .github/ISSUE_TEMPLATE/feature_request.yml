@@ -1,0 +1,42 @@
+name: Feature request
+description: Something OpenStentor could do, or do better.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Look at the [roadmap](https://github.com/BaptGosse/OpenStentor/blob/main/ROADMAP.md) and the
+        [open issues](https://github.com/BaptGosse/OpenStentor/issues) first: it may be planned already.
+  - type: textarea
+    id: need
+    attributes:
+      label: What you want to do
+      description: Describe the situation, not the solution. For example "mute my guest from the keyboard while I stream".
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: What you do today
+      description: With the console, with RØDE's own app or with another tool.
+  - type: dropdown
+    id: model
+    attributes:
+      label: Console model
+      options:
+        - RØDECaster Pro II
+        - RØDECaster Duo
+        - Both
+        - Not about a console
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      placeholder: "Linux, Windows or macOS"
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: Optional. How you imagine it, or where in the window it would be.

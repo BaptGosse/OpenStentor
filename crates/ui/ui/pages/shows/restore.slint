@@ -1,0 +1,459 @@
+import { Theme, Ui, Button, ButtonKind, Icon, Icons, Checkbox, Segmented, ScrollArea, Label, Legend, ProgressBar } from "../../components.slint";
+import { ShowsPage, ShowRestore } from "state.slint";
+import { UnderTest } from "../../state.slint";
+import { ShowConsole } from "console.slint";
+import { Words, MainKey, Line, StageRow, Lines, AsIs, Dangers, Hands } from "parts.slint";
+
+/// The console of the show that is restored, as it will be: lit where the restore writes,
+/// dimmed elsewhere. `reached` lights it up stage by stage while it runs.
+component Picture inherits ShowConsole {
+    in property <int> stage: 99;
+    u: (Ui.compact ? 330px : 520px) / 1626;
+    strips: ShowsPage.selected.strips;
+    pads: ShowsPage.selected.pads;
+    strip-marks: ShowRestore.strip-marks;
+    pad-marks: ShowRestore.pad-marks;
+    reached: root.stage;
+    label: @tr("Console as it will be after the restore of {}", ShowRestore.show-name);
+}
+
+/// The changes, by what they touch, with a tick on each when the restore can be chosen.
+component Changes inherits VerticalLayout {
+    spacing: Theme.s4;
+    if ShowRestore.aside != "": Line {
+        text: ShowRestore.aside;
+        color: Theme.legend-soft;
+    }
+    for category in ShowRestore.categories: VerticalLayout {
+        spacing: 4px;
+        HorizontalLayout {
+            spacing: Theme.s4;
+            Text {
+                text: Words.category(category.category);
+                color: Theme.legend;
+                font-size: Theme.text-strong;
+                font-weight: Theme.heavy;
+                vertical-alignment: center;
+                horizontal-stretch: 0;
+            }
+
+            if ShowRestore.can-apply && category.items.length > 1: Checkbox {
+                text: @tr("All");
+                label: @tr("All of {}", Words.category(category.category));
+                checked: category.chosen;
+                toggled(on) => {
+                    ShowRestore.choose-category(category.category, on);
+                }
+            }
+        }
+
+        for item in category.items: HorizontalLayout {
+            spacing: Theme.s3;
+            VerticalLayout {
+                alignment: start;
+                width: 190px;
+                if ShowRestore.can-apply: Checkbox {
+                    text: item.title;
+                    checked: item.chosen;
+                    toggled(on) => {
+                        ShowRestore.choose(item.id, on);
+                    }
+                }
+                if !ShowRestore.can-apply: Label {
+                    height: Theme.control;
+                    text: item.title;
+                    font-weight: Theme.bold;
+                    overflow: elide;
+                }
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: start;
+                padding-top: 8px;
+                padding-bottom: 6px;
+                spacing: 2px;
+                for line in item.lines: Line {
+                    text: line;
+                    color: item.chosen ? Theme.legend : Theme.legend-off;
+                }
+                if item.held > 0: Line {
+                    text: @tr("{n} change above needs your agreement" | "{n} changes above need your agreement" % item.held);
+                    color: Theme.legend-soft;
+                }
+            }
+        }
+    }
+    if !ShowRestore.can-apply && ShowRestore.faders.length > 0: Lines {
+        title: @tr("Faders");
+        lines: ShowRestore.faders;
+    }
+    if ShowRestore.error == "" && (ShowRestore.can-apply || ShowRestore.not-restorable.length > 0): AsIs { }
+    if Ui.advanced && ShowRestore.unknown.length > 0: VerticalLayout {
+        spacing: 4px;
+        Text {
+            text: @tr("Not understood yet");
+            color: Theme.legend;
+            font-size: Theme.text-strong;
+            font-weight: Theme.heavy;
+        }
+
+        Line {
+            text: @tr("These differ, but what they do is not known, so they are never written.");
+            color: Theme.legend-soft;
+        }
+
+        for name in ShowRestore.unknown: Line {
+            text: name;
+            color: Theme.legend-soft;
+        }
+    }
+    if Ui.advanced && ShowRestore.can-apply && ShowRestore.error == "": VerticalLayout {
+        spacing: Theme.s2;
+        Text {
+            text: @tr("Pace");
+            color: Theme.legend;
+            font-size: Theme.text-strong;
+            font-weight: Theme.heavy;
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s3;
+            alignment: start;
+            Segmented {
+                label: @tr("Pace of the restore");
+                options: [@tr("Normal"), @tr("Slow")];
+                current: ShowRestore.slow ? 1 : 0;
+                selected(i) => {
+                    ShowRestore.slow = i == 1;
+                }
+            }
+
+            Label {
+                text: ShowRestore.slow ? @tr("One change every 60 ms") : @tr("One change every 15 ms");
+                color: Theme.legend-soft;
+            }
+        }
+    }
+}
+
+/// While the console is written to: where it stands, stage by stage.
+component Running inherits VerticalLayout {
+    spacing: Theme.s4;
+    ProgressBar {
+        value: ShowRestore.progress;
+        indeterminate: ShowRestore.phase < 3 && !ShowRestore.paused;
+        label: @tr("Restoring");
+        height: 8px;
+        border-radius: 4px;
+    }
+
+    Text {
+        text: ShowRestore.planned > 0 ? @tr("{} of {} messages sent. You can still mute channels; everything else waits.", ShowRestore.written, ShowRestore.planned) : @tr("Nothing is written yet.");
+        color: Theme.legend-soft;
+        font-size: Theme.text-body;
+        wrap: word-wrap;
+    }
+
+    VerticalLayout {
+        for row in ShowRestore.stages: StageRow {
+            entry: row;
+        }
+    }
+}
+
+/// What a restore or an undo really did, and what is still different.
+component Result inherits VerticalLayout {
+    spacing: Theme.s4;
+    if ShowRestore.standing != "": Line {
+        text: ShowRestore.standing;
+    }
+    if ShowRestore.not-applied.length > 0: Lines {
+        title: @tr("Still different");
+        lines: ShowRestore.not-applied;
+    }
+    if ShowRestore.by-hand.length > 0: Lines {
+        title: @tr("Faders to move by hand");
+        lines: ShowRestore.by-hand;
+    }
+    if ShowRestore.not-allowed.length > 0: Lines {
+        title: @tr("Not changed, as you chose");
+        lines: ShowRestore.not-allowed;
+    }
+    if ShowRestore.not-restorable.length > 0: VerticalLayout {
+        spacing: 4px;
+        Text {
+            text: @tr("Left as it is");
+            color: Theme.legend;
+            font-size: Theme.text-strong;
+            font-weight: Theme.heavy;
+        }
+
+        for item in ShowRestore.not-restorable: Line {
+            text: @tr("{}: {}", item.what, item.reason);
+        }
+    }
+    if Ui.advanced && ShowRestore.unknown.length > 0: Lines {
+        title: @tr("Not understood yet");
+        lines: ShowRestore.unknown;
+    }
+}
+
+export component RestoreView inherits Rectangle {
+    /// Close ignores presses for its first 400 ms, so that a double press on the key that opened
+    /// the page, at the same place, can never reach anything.
+    property <bool> armed;
+    property <length> margin: Ui.compact ? 20px : 28px;
+    property <bool> preview: !ShowRestore.pending && !ShowRestore.finished;
+    property <bool> applying: root.preview && ShowRestore.can-apply && ShowRestore.error == "";
+    property <bool> comparing: root.preview && !ShowRestore.can-apply && ShowRestore.error == "";
+    property <bool> mismatch: ShowRestore.show-firmware != ShowRestore.console-firmware && ShowRestore.show-firmware != "" && ShowRestore.console-firmware != "";
+    property <bool> has-list: ShowRestore.categories.length > 0 || ShowRestore.faders.length > 0 || ShowRestore.not-restorable.length > 0;
+    property <bool> picture-shown: root.applying ? !ShowRestore.details || !root.has-list : ShowRestore.pending ? !ShowRestore.undoing : ShowRestore.finished && ShowRestore.outcome-good && !ShowRestore.undoing;
+    Timer {
+        interval: 400ms;
+        running: !root.armed;
+        triggered => {
+            root.armed = true;
+        }
+    }
+
+    VerticalLayout {
+        padding-left: root.margin;
+        padding-right: Ui.compact ? 20px : 32px;
+        padding-top: root.margin;
+        padding-bottom: 20px;
+        spacing: Theme.s4;
+        HorizontalLayout {
+            height: Ui.compact ? 40px : 44px;
+            spacing: Theme.s4;
+            Text {
+                text: ShowRestore.undoing && (ShowRestore.pending || ShowRestore.finished) ? @tr("Undo the restore of {}", ShowRestore.show-name)
+                    : ShowRestore.show-name == "" ? @tr("Show")
+                    : ShowRestore.can-apply || ShowRestore.pending || ShowRestore.finished ? @tr("Restore {}", ShowRestore.show-name)
+                    : ShowRestore.with-console ? @tr("What changed since {}", ShowRestore.show-name)
+                    : @tr("From {} to {}", ShowRestore.show-name, ShowRestore.other-name);
+                color: Theme.legend;
+                font-size: Ui.compact ? Theme.text-title-compact : Theme.text-title;
+                font-weight: Theme.heavy;
+                letter-spacing: Theme.tracking-title * self.font-size;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+
+            if root.preview: VerticalLayout {
+                alignment: center;
+                Button {
+                    text: @tr("Close");
+                    label: @tr("Close");
+                    clicked => {
+                        if root.armed {
+                            ShowRestore.close();
+                        }
+                    }
+                }
+            }
+        }
+
+        Text {
+            text: ShowRestore.pending
+                ? (ShowRestore.cancelling ? @tr("Stopping…")
+                    : ShowRestore.paused ? @tr("Paused. The console keeps what was already written.")
+                    : ShowRestore.phase <= 1 ? @tr("Reading the console…")
+                    : ShowRestore.phase == 2 ? @tr("Saving the console as it is now, for the undo…")
+                    : ShowRestore.phase == 4 ? @tr("Checking on the console…")
+                    : @tr("Writing to the console…"))
+                : ShowRestore.finished ? ShowRestore.outcome
+                : ShowRestore.error != "" ? ShowRestore.error
+                : ShowRestore.summary;
+            color: ShowRestore.error != "" && root.preview ? Theme.red-text : Theme.legend;
+            font-size: 20px;
+            font-weight: Theme.bold;
+            wrap: word-wrap;
+            accessible-role: text;
+        }
+
+        if root.mismatch && root.preview: HorizontalLayout {
+            spacing: Theme.s2;
+            VerticalLayout {
+                alignment: start;
+                Icon {
+                    glyph: Icons.warning;
+                    size: 20px;
+                    weight: 2.2;
+                    tint: Theme.orange;
+                }
+            }
+
+            Text {
+                text: ShowRestore.with-console
+                    ? @tr("The show was saved with firmware {} and the console runs {}. What one of them does not know is left as it is.", ShowRestore.show-firmware, ShowRestore.console-firmware)
+                    : @tr("They were saved with different firmware: {} and {}.", ShowRestore.show-firmware, ShowRestore.console-firmware);
+                color: Theme.orange-text;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
+                horizontal-stretch: 1;
+            }
+        }
+        HorizontalLayout {
+            vertical-stretch: 1;
+            spacing: Ui.compact ? 28px : 48px;
+            if root.picture-shown: VerticalLayout {
+                alignment: start;
+                width: Ui.compact ? 330px : 520px;
+                Picture {
+                    marked: !ShowRestore.finished;
+                    stage: ShowRestore.pending ? (ShowRestore.phase >= 3 ? ShowRestore.stage : -1) : 99;
+                }
+            }
+            if !root.picture-shown && !root.comparing && ShowRestore.error == "": ScrollArea {
+                width: Ui.compact ? 330px : 520px;
+                space-right: 14px;
+                space-below: 0px;
+                if root.applying: Changes { }
+                if ShowRestore.pending || ShowRestore.finished: VerticalLayout {
+                    if ShowRestore.undoing && ShowRestore.pending: Line {
+                        text: @tr("Everything the restore touched goes back to how it was before, including levels, mutes and 48 V phantom power.");
+                    }
+                    if ShowRestore.finished && ShowRestore.stages.length > 0: VerticalLayout {
+                        spacing: 0px;
+                        Text {
+                            text: @tr("Where it stands");
+                            color: Theme.legend;
+                            font-size: Theme.text-strong;
+                            font-weight: Theme.heavy;
+                            height: 32px;
+                        }
+
+                        for row in ShowRestore.stages: StageRow {
+                            entry: row;
+                        }
+                    }
+                }
+            }
+            if root.comparing: ScrollArea {
+                horizontal-stretch: 1;
+                space-right: 14px;
+                space-below: 0px;
+                Changes { }
+            }
+            if root.applying: Rectangle {
+                horizontal-stretch: 1;
+                Dangers {
+                    visible: ShowRestore.risks.length > 0;
+                    y: 0px;
+                    width: parent.width;
+                    most: parent.height - (ShowRestore.hands.length > 0 ? hands.height + Theme.s6 : 0px);
+                }
+
+                if ShowRestore.risks.length == 0: ScrollArea {
+                    y: 0px;
+                    height: parent.height - (ShowRestore.hands.length > 0 ? hands.height + Theme.s6 : 0px);
+                    space-right: 14px;
+                    space-below: 0px;
+                    AsIs { }
+                }
+                hands := Hands {
+                    width: parent.width;
+                    y: parent.height - self.height;
+                }
+            }
+            if ShowRestore.pending: VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: start;
+                Running { }
+            }
+            if ShowRestore.finished: ScrollArea {
+                horizontal-stretch: 1;
+                space-right: 14px;
+                space-below: 0px;
+                Result { }
+            }
+        }
+
+        Rectangle {
+            height: 1.5px;
+            background: Theme.line;
+        }
+
+        HorizontalLayout {
+            height: 56px;
+            spacing: Theme.s4;
+            if root.applying && root.has-list: VerticalLayout {
+                alignment: center;
+                Button {
+                    kind: ButtonKind.quiet;
+                    text: ShowRestore.details ? @tr("Hide the changes") : @tr("See the changes");
+                    icon: ShowRestore.details ? Icons.up : Icons.down;
+                    clicked => {
+                        ShowRestore.details = !ShowRestore.details;
+                    }
+                }
+            }
+            Rectangle { }
+            if root.applying: VerticalLayout {
+                alignment: center;
+                Text {
+                    text: UnderTest.restore ? @tr("The console is saved first, so this can be undone.") : UnderTest.notice;
+                    color: Theme.legend-soft;
+                    font-size: Theme.text-body;
+                    horizontal-alignment: right;
+                }
+            }
+            if root.applying: MainKey {
+                text: ShowRestore.change-count == 0 ? @tr("Nothing to restore") : @tr("Restore {n} change" | "Restore {n} changes" % ShowRestore.change-count);
+                enabled: Ui.live && UnderTest.restore && ShowRestore.change-count > 0;
+                tip: !Ui.live ? @tr("Connect the console first") : UnderTest.restore ? "" : UnderTest.notice;
+                clicked => {
+                    ShowRestore.confirm(ShowRestore.path);
+                }
+            }
+            if root.comparing && ShowRestore.with-console: MainKey {
+                text: @tr("Restore…");
+                label: @tr("Restore this show");
+                enabled: Ui.live;
+                clicked => {
+                    ShowRestore.compare(ShowRestore.path, true);
+                }
+            }
+            if ShowRestore.pending: Button {
+                height: Theme.control-main;
+                text: ShowRestore.paused ? @tr("Resume") : @tr("Pause");
+                icon: ShowRestore.paused ? Icons.play : Icons.pause;
+                enabled: !ShowRestore.cancelling;
+                clicked => {
+                    ShowRestore.pause(!ShowRestore.paused);
+                }
+            }
+            if ShowRestore.pending: Button {
+                height: Theme.control-main;
+                text: @tr("Cancel");
+                label: @tr("Cancel the restore");
+                enabled: !ShowRestore.cancelling;
+                clicked => {
+                    ShowRestore.cancel();
+                }
+            }
+            if ShowRestore.finished && ShowRestore.can-undo: Button {
+                height: Theme.control-main;
+                text: ShowRestore.stopped ? @tr("Go back to how it was…") : @tr("Undo…");
+                label: @tr("Undo the restore");
+                icon: Icons.undo;
+                kind: ShowRestore.outcome-good ? ButtonKind.normal : ButtonKind.main;
+                enabled: Ui.live;
+                tip: Ui.live ? "" : @tr("Connect the console first");
+                clicked => {
+                    ShowRestore.ask-undo = true;
+                }
+            }
+            if ShowRestore.finished: MainKey {
+                text: @tr("Done");
+                label: @tr("Close");
+                clicked => {
+                    ShowRestore.close();
+                }
+            }
+        }
+    }
+}

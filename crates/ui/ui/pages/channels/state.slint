@@ -1,0 +1,227 @@
+import { CurvePoint, CurveMark } from "../../components.slint";
+
+export struct ChannelTab {
+    label: string,
+    source: string,
+    colour: color,
+    has-colour: bool,
+}
+
+/// One control of a processor. `value` is the exact reading with its unit.
+export struct ChannelParam {
+    name: string,
+    label: string,
+    section: int,
+    is-bool: bool,
+    on: bool,
+    raw: float,
+    minimum: float,
+    maximum: float,
+    step: float,
+    default-raw: float,
+    value: string,
+    hint: string,
+    present: bool,
+}
+
+/// A processor of the chain with the switch of its header.
+export struct ChannelProcessor {
+    id: int,
+    title: string,
+    has-switch: bool,
+    on: bool,
+    present: bool,
+    note: string,
+    /// Which drawing goes with it: 0 none, 1 high-pass, 2 EQ, 3 compressor, 4 gate, 5 de-esser.
+    plot: int,
+    pasteable: bool,
+    changed: bool,
+}
+
+/// A drawing: its paths use a 1000 by 1000 box. For a transfer curve the numbers give the live
+/// marker.
+export struct ChannelPlot {
+    curve: string,
+    area: string,
+    reference: string,
+    columns: [CurveMark],
+    rows: [CurveMark],
+    threshold: float,
+    ratio: float,
+    gain: float,
+    range: float,
+    y-from: float,
+    y-to: float,
+}
+
+export struct ChannelFinding {
+    /// 0 problem, 1 warning, 2 hint.
+    severity: int,
+    text: string,
+    action: string,
+}
+
+export struct OwnPreset {
+    name: string,
+    detail: string,
+}
+
+export global ChannelsPage {
+    in property <[ChannelTab]> tabs;
+    in-out property <int> selected;
+    in property <bool> has-channel;
+    in property <string> title;
+    /// Index of the icon in `SourceIcons`.
+    in property <int> source-kind;
+
+    in property <[string]> sources;
+    in-out property <int> source-index;
+    in property <bool> has-input;
+    in property <bool> pair-offer;
+    in property <string> pair-text;
+    in property <string> pair-detail;
+    in property <bool> pair-split;
+
+    in property <color> colour;
+    in property <bool> has-colour;
+    in property <string> colour-hex;
+    in property <[color]> palette;
+    in property <[string]> palette-names;
+    in property <int> palette-current;
+
+    in property <bool> has-preamp;
+    in property <bool> model-known;
+    in property <[string]> models;
+    in-out property <int> model-index;
+    in property <string> model-hint;
+    in-out property <bool> confirm-model;
+    in property <string> confirm-model-text;
+    in property <int> model-pending;
+
+    in property <bool> gain-known;
+    in property <int> gain;
+    in property <int> gain-minimum: 0;
+    in property <int> gain-maximum: 76;
+    in property <string> gain-label: "Gain";
+    in property <string> gain-stage;
+    in property <bool> gain-range-known: true;
+
+    in property <bool> live-known;
+    in property <float> live-peak;
+    in property <float> live-hold;
+    in property <float> live-rms;
+    in property <bool> live-clip;
+    in property <float> live-db: -90;
+    in property <string> live-text;
+    in property <float> zone-from: 0.7;
+    in property <float> zone-to: 0.85;
+    in property <string> zone-text;
+
+    in property <int> assist-state;
+    in property <float> assist-progress;
+    in property <string> assist-text;
+    in property <bool> assist-can-apply;
+
+    in property <bool> phantom-available;
+    in property <bool> phantom;
+    in-out property <bool> confirm-phantom;
+    in property <string> phantom-advice;
+    in property <bool> phantom-caution;
+    in property <bool> phase-known;
+    in property <bool> phase;
+    in property <string> input-type;
+    in property <string> digital-gain;
+    in property <string> instrument-gain;
+
+    in property <bool> has-processing;
+    in property <bool> processing-known;
+    in property <bool> bypass;
+    in property <bool> before;
+    in property <bool> before-possible;
+    in property <string> before-tip;
+    in property <bool> editor-custom;
+    in property <[string]> presets;
+    in-out property <int> preset-index;
+    in property <bool> preset-known;
+
+    in property <[ChannelProcessor]> processors;
+    in property <[ChannelProcessor]> effects;
+    in property <[ChannelParam]> params;
+    /// The value controls and the switches of every section, by section id, in console order.
+    in property <[[ChannelParam]]> section-values;
+    in property <[[ChannelParam]]> section-flags;
+    /// Advanced: the processor shown under the chain (0 voice, 1 to 8 the chain, 9 effects) and the
+    /// effect shown when it is the last.
+    in-out property <int> stage: 0;
+    in-out property <int> effect-selected: 0;
+    in property <[CurvePoint]> eq-points;
+    in property <ChannelPlot> eq-plot;
+    in property <ChannelPlot> hpf-plot;
+    in property <ChannelPlot> compressor-plot;
+    in property <ChannelPlot> gate-plot;
+    in property <ChannelPlot> deesser-plot;
+    in-out property <int> eq-selected: -1;
+
+    in property <[ChannelFinding]> findings;
+    in-out property <int> confirm-fix: -1;
+    in property <string> confirm-fix-text;
+    /// A step of the history that turns 48 V on or raises a gain by a lot waits for an answer.
+    in-out property <bool> confirm-step;
+    in property <bool> confirm-step-redo;
+    in property <string> confirm-step-text;
+    callback step-confirmed(/* redo */ bool);
+
+    in property <bool> can-undo;
+    in property <bool> can-redo;
+    in property <string> undo-text;
+    in property <string> redo-text;
+    in property <string> clipboard-text;
+    in property <bool> can-paste;
+
+    in-out property <bool> presets-open;
+    in property <[OwnPreset]> own-presets;
+    in property <string> own-presets-message;
+    in property <bool> can-browse;
+    in-out property <int> confirm-delete: -1;
+
+    callback select(int);
+    callback source-selected(int, int);
+    callback pair-requested(int);
+    callback model-selected(int, int);
+    callback model-confirmed(int, int);
+    callback gain-changed(int, int);
+    callback gain-step(int, int);
+    callback assist-start(int);
+    callback assist-apply(int);
+    callback assist-cancel();
+    callback phantom-changed(int, bool);
+    callback phase-changed(int, bool);
+    callback colour-changed(int, string);
+    callback palette-selected(int, int);
+    callback bypass-changed(int, bool);
+    callback before-changed(int, bool);
+    callback preset-selected(int, int);
+    callback processor-toggled(int, int, bool);
+    callback processor-reset(int, int);
+    callback processor-copied(int, int);
+    callback processor-pasted(int, int);
+    callback channel-copied(int);
+    callback channel-pasted(int);
+    callback param-toggled(int, string, bool);
+    callback param-moved(int, string, float);
+    callback param-text(int, string, string);
+    callback eq-moved(int, int, float, float);
+    callback eq-scrolled(int, int, int);
+    /// Channel, section id and position from 0 to 1 over -60 to 0 dB.
+    callback threshold-moved(int, int, float);
+    callback finding-fixed(int, int);
+    callback finding-confirmed(int, int);
+    callback undo();
+    callback redo();
+    callback preset-saved(int, string);
+    callback preset-applied(int, int);
+    callback preset-deleted(int);
+    callback preset-exported(int);
+    callback preset-imported();
+    callback presets-folder-opened();
+}

@@ -1,0 +1,231 @@
+import { Hardware, SoundColours, Theme } from "../theme.slint";
+import { FocusRing } from "touch.slint";
+import { Plate } from "hardware.slint";
+
+export struct CurvePoint {
+    /// Position from 0 to 1, from the bottom left corner.
+    x: float,
+    y: float,
+    label: string,
+    /// What a screen reader says, such as "Low band, 80 Hz, +3 dB".
+    value: string,
+    colour: color,
+    enabled: bool,
+}
+
+export struct CurveMark {
+    at: float,
+    text: string,
+    strong: bool,
+}
+
+/// A curve on black glass: equaliser, compressor, gate. Paths use a 1000 by 1000 box with y going down.
+export component CurveView inherits Rectangle {
+    in property <string> curve;
+    /// Closed path filled under the curve.
+    in property <string> area;
+    /// A second, thin curve, such as the live spectrum or the curve before the change.
+    in property <string> reference;
+    in property <color> tint: SoundColours.colourless;
+    in property <[CurvePoint]> points;
+    in property <[CurveMark]> columns;
+    in property <[CurveMark]> rows;
+    in-out property <int> selected: -1;
+    /// A live reading drawn as a vertical line with a dot on the curve.
+    in property <bool> has-marker;
+    in property <float> marker-x;
+    in property <float> marker-y;
+    in property <bool> enabled: true;
+    in property <string> label;
+    /// A plate above the selected handle, such as "6800 Hz, +5.0 dB".
+    in property <string> reading;
+    callback point-moved(int, float, float);
+    callback point-released(int);
+    /// Wheel over a point, for its width: 1 or -1.
+    callback point-scrolled(int, int);
+    property <length> pad: 1px;
+    min-height: 160px;
+    min-width: 240px;
+    horizontal-stretch: 1;
+    background: Hardware.glass;
+    border-radius: Theme.radius-glass;
+    clip: true;
+    accessible-role: groupbox;
+    accessible-label: root.label;
+
+    for mark in root.columns: Rectangle {
+        x: parent.width * mark.at;
+        width: 1px;
+        background: mark.strong ? Hardware.glass-zero : Hardware.glass-line;
+        Text {
+            x: 5px;
+            y: root.height - self.height - 4px;
+            text: mark.text;
+            color: Hardware.screen-soft;
+            font-size: Theme.text-small;
+        }
+    }
+
+    for mark in root.rows: Rectangle {
+        y: parent.height * (1 - mark.at);
+        height: 1px;
+        background: mark.strong ? Hardware.glass-zero : Hardware.glass-line;
+        Text {
+            x: 5px;
+            y: 2px;
+            text: mark.text;
+            color: Hardware.screen-soft;
+            font-size: Theme.text-small;
+        }
+    }
+
+    if root.area != "": Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 1000;
+        viewbox-height: 1000;
+        fit: fill;
+        fill: root.tint.with-alpha(root.enabled ? 0.28 : 0.1);
+        commands: root.area;
+    }
+    if root.reference != "": Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 1000;
+        viewbox-height: 1000;
+        fit: fill;
+        stroke: Hardware.screen-soft;
+        stroke-width: 1.5px;
+        commands: root.reference;
+    }
+    if root.curve != "": Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 1000;
+        viewbox-height: 1000;
+        fit: fill;
+        stroke: root.enabled ? root.tint : Hardware.glass-off;
+        stroke-width: 4.5px;
+        stroke-line-join: round;
+        commands: root.curve;
+    }
+
+    if root.has-marker: Rectangle {
+        x: root.width * max(0, min(1, root.marker-x)) - 0.5px;
+        width: 1px;
+        background: Hardware.glass-text.with-alpha(0.55);
+    }
+    if root.has-marker: Rectangle {
+        x: root.width * max(0, min(1, root.marker-x)) - 4px;
+        y: root.height * (1 - max(0, min(1, root.marker-y))) - 4px;
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        background: Hardware.glass-text;
+    }
+
+    for point[i] in root.points: handle := Rectangle {
+        property <bool> usable: root.enabled && point.enabled;
+        x: root.width * point.x - self.width / 2;
+        y: root.height * (1 - point.y) - self.height / 2;
+        width: 48px;
+        height: 48px;
+        accessible-role: slider;
+        accessible-label: point.label;
+        accessible-value: point.value;
+        accessible-enabled: self.usable;
+        accessible-action-increment => {
+            root.point-moved(i, point.x, min(1, point.y + 0.02));
+        }
+        accessible-action-decrement => {
+            root.point-moved(i, point.x, max(0, point.y - 0.02));
+        }
+        scope := FocusScope {
+            enabled: handle.usable;
+            key-pressed(event) => {
+                let amount = event.modifiers.shift ? 0.002 : 0.02;
+                if event.text == Key.UpArrow {
+                    root.point-moved(i, point.x, min(1, point.y + amount));
+                    return accept;
+                }
+                if event.text == Key.DownArrow {
+                    root.point-moved(i, point.x, max(0, point.y - amount));
+                    return accept;
+                }
+                if event.text == Key.RightArrow {
+                    root.point-moved(i, min(1, point.x + amount), point.y);
+                    return accept;
+                }
+                if event.text == Key.LeftArrow {
+                    root.point-moved(i, max(0, point.x - amount), point.y);
+                    return accept;
+                }
+                reject
+            }
+            focus-gained => {
+                root.selected = i;
+            }
+        }
+
+        grab := TouchArea {
+            enabled: handle.usable;
+            mouse-cursor: handle.usable ? move : default;
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.down {
+                    root.selected = i;
+                    scope.focus();
+                }
+                if event.kind == PointerEventKind.up {
+                    root.point-released(i);
+                }
+            }
+            moved => {
+                root.point-moved(i, max(0, min(1, (handle.x + self.mouse-x) / root.width)), max(0, min(1, 1 - (handle.y + self.mouse-y) / root.height)));
+            }
+            scroll-event(event) => {
+                if handle.usable && event.delta-y != 0 {
+                    root.point-scrolled(i, event.delta-y > 0 ? 1 : -1);
+                    return accept;
+                }
+                reject
+            }
+        }
+
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 32px;
+            height: 32px;
+            border-radius: 16px;
+            background: root.selected == i ? Hardware.print : Hardware.glass;
+            border-width: 3.5px;
+            border-color: handle.usable ? Hardware.print : Hardware.glass-off;
+            Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                width: 12px;
+                height: 12px;
+                border-radius: 6px;
+                background: root.selected == i ? Hardware.ink : handle.usable ? Hardware.print : Hardware.glass-off;
+            }
+        }
+
+        if root.selected == i && root.reading != "": Plate {
+            large: true;
+            on-black: true;
+            text: root.reading;
+            x: (parent.width - self.width) / 2;
+            y: -self.height + 2px;
+        }
+
+        if scope.has-focus: Rectangle {
+            x: 8px;
+            y: 8px;
+            width: 32px;
+            height: 32px;
+            FocusRing {
+                radius: 16px;
+            }
+        }
+    }
+}

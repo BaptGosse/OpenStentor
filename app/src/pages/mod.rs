@@ -1,0 +1,168 @@
+//! Pages that read the console tree and send edits. Each page owns one module and one
+//! `ui/pages/*.slint` file with its own global.
+
+use std::collections::BTreeSet;
+use std::rc::Rc;
+
+use openstentor_protocol::{Change, Node};
+use slint::ComponentHandle;
+
+use crate::window::At;
+use crate::{AppWindow, RecordingsPage, ToastKind, Ui};
+
+pub mod app_settings;
+pub mod channels;
+pub mod computer;
+pub mod computer_sources;
+pub mod files;
+pub mod midi_bindings;
+pub mod mixes;
+pub mod mixes_strips;
+pub mod pads;
+pub mod recordings;
+pub mod settings;
+pub mod settings_index;
+pub mod shows;
+pub mod trim;
+
+/// The pages that offer an action on a message, such as `Undo`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ToastOwner {
+    Console,
+    Channels,
+    Pads,
+    Shows,
+    /// The desk, for what happens on a console that is not shown.
+    Desk,
+}
+
+type ToastHandler = Rc<dyn Fn(&AppWindow)>;
+
+#[derive(Default)]
+struct Toasts {
+    last: Option<ToastOwner>,
+    handlers: Vec<(ToastOwner, ToastHandler)>,
+}
+
+/// Shows a message with an action button that only `owner` answers.
+pub fn notify_action(ui: &AppWindow, owner: ToastOwner, kind: ToastKind, text: &str, action: &str) {
+    ui.state::<Toasts>().borrow_mut().last = Some(owner);
+    ui.global::<Ui>().invoke_notify_action(kind, text.into(), action.into());
+}
+
+/// Runs `handler` when the button of a message offered by `owner` is pressed. The window has one
+/// such callback: the pages share it here.
+pub fn on_toast_action(ui: &AppWindow, owner: ToastOwner, handler: impl Fn(&AppWindow) + 'static) {
+    let toasts = ui.state::<Toasts>();
+    {
+        let mut toasts = toasts.borrow_mut();
+        toasts.handlers.retain(|(o, _)| *o != owner);
+        toasts.handlers.push((owner, Rc::new(handler)));
+    }
+    let weak = ui.as_weak();
+    ui.global::<Ui>().on_toast_activated(move || {
+        let Some(ui) = weak.upgrade() else { return };
+        let handlers: Vec<ToastHandler> = {
+            let toasts = ui.state::<Toasts>();
+            let t = toasts.borrow();
+            t.handlers.iter().filter(|(o, _)| Some(*o) == t.last).map(|(_, h)| h.clone()).collect()
+        };
+        for handler in handlers {
+            handler(&ui);
+        }
+    });
+}
+
+/// Turns the current console tree into the writes to send. Runs on the connection thread.
+pub type EditFn = Box<dyn FnOnce(&Node) -> Vec<Change> + Send>;
+
+/// Queues an edit for the console.
+pub type Editor = Rc<dyn Fn(EditFn)>;
+
+/// Like [`EditFn`], with the consents the writes need while they are sent.
+pub type GuardedEditFn =
+    Box<dyn FnOnce(&Node) -> (Vec<Change>, Vec<openstentor_device::guard::Danger>) + Send>;
+
+/// Queues a guarded edit for the console.
+pub type GuardedEditor = Rc<dyn Fn(GuardedEditFn)>;
+
+pub fn apply_all(ui: &AppWindow, tree: &Node) {
+    channels::apply(ui, tree);
+    pads::apply(ui, tree);
+    mixes::apply(ui, tree);
+    settings::apply(ui, tree);
+    recordings::apply(ui, tree);
+    computer::apply(ui, tree);
+}
+
+/// The link to the console changed: forgets every undo, question and value that was about the
+/// console as it was. The order of its nodes depends on the unit, the firmware and the USB mode, and
+/// it may have been changed by hand since.
+pub fn forget_console(ui: &AppWindow) {
+    crate::gui::forget(ui);
+    channels::forget(ui);
+    mixes::forget(ui);
+    pads::session::forget(ui);
+}
+
+/// The window now shows this console: lists that another console may have changed are read again.
+pub fn shown(ui: &AppWindow) {
+    pads::sounds::shown(ui);
+    if let Some(home) = ui.session().home() {
+        shows::refresh(ui, &home.shows);
+    }
+}
+
+/// Buttons of the console held down with the mouse on its drawing.
+#[derive(Default)]
+struct Held {
+    /// Slots of the bank shown.
+    pads: BTreeSet<usize>,
+    record: bool,
+}
+
+/// Notes that a pad of the drawing went down or up.
+pub fn pad_held(at: &impl At, slot: usize, down: bool) {
+    let held = at.state::<Held>();
+    let pads = &mut held.borrow_mut().pads;
+    if down {
+        pads.insert(slot);
+    } else {
+        pads.remove(&slot);
+    }
+}
+
+/// Notes that the record button of the drawing went down or up.
+pub fn record_held(at: &impl At, down: bool) {
+    at.state::<Held>().borrow_mut().record = down;
+}
+
+/// This console leaves the screen: what only makes sense while somebody looks at it ends, and what
+/// the mouse holds is released, since the mouse button will go up on another console.
+pub fn hidden(ui: &AppWindow) {
+    channels::hidden(ui);
+    let held = std::mem::take(&mut *ui.state::<Held>().borrow_mut());
+    for slot in held.pads {
+        ui.invoke_pad_held(i32::try_from(slot).unwrap_or(-1), false);
+    }
+    if held.record {
+        ui.global::<RecordingsPage>().invoke_record_held(false);
+    }
+}
+
+/// Whose message is on the screen of this window.
+pub fn toast_owner(ui: &AppWindow) -> Option<ToastOwner> {
+    ui.state::<Toasts>().borrow().last
+}
+
+pub fn wire_all(ui: &AppWindow, edit: &Editor) {
+    channels::wire(ui, edit.clone());
+    pads::wire(ui, edit.clone());
+    settings::wire(ui, edit.clone());
+    recordings::wire(ui, edit.clone());
+}
+
+/// Wires the pages whose edits hold consents.
+pub fn wire_guarded(ui: &AppWindow, edit: &GuardedEditor) {
+    mixes::wire(ui, edit.clone());
+}

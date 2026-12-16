@@ -1,0 +1,157 @@
+import { SoundColours, Theme, Hardware, Ui, Icons, CapFader, LampKey, IconButton, Button, ButtonKind } from "../components.slint";
+
+/// A strip of the console seen from the front, between two printed lines: what it is at the top
+/// (the children), a fader with the cap of the console, its reading, and a mute key. Mixes and
+/// Computer share it, so that a fader is the same object on both.
+///
+/// An outlined cap (`ghost`) follows another fader; a white one is set here. With `has-follow`
+/// the strip shows where the other fader is, and the gap in the colour of `tint`.
+export component FaderStrip inherits Rectangle {
+    /// Room for the children, above the fader.
+    in property <length> head-height: 88px;
+    in property <string> name;
+    in property <float> value;
+    in property <float> maximum: 1;
+    in property <float> default-value: Ui.unity;
+    in property <bool> ghost;
+    /// False for a strip that carries nothing to move: the fader is hidden, the room is kept.
+    in property <bool> has-fader: true;
+    in property <bool> fader-enabled: true;
+    in property <string> fader-label;
+    /// The value is a fader position read in decibels; otherwise a percentage.
+    in property <bool> level;
+    in property <string> reading;
+    in property <bool> faint;
+    in property <bool> has-follow;
+    in property <float> follow;
+    in property <color> tint: SoundColours.colourless;
+    in property <bool> has-restore;
+    in property <string> restore-label;
+    /// Replaces the reading by a "Why?" key.
+    in property <bool> has-why;
+    in property <string> why-label;
+    in property <bool> has-mute: true;
+    in property <bool> mute-on;
+    in property <string> mute-label;
+    in property <bool> mute-enabled: true;
+    /// The strip under the pointer of a drag.
+    in property <bool> lit;
+    /// The printed line on the left; a strip inside another one has none.
+    in property <bool> line: true;
+    /// Pixels per unit of the cap drawing.
+    in property <length> cap: 0.43px;
+    out property <bool> dragging: fader.dragging;
+    callback moved(float);
+    callback restore-pressed();
+    callback why-pressed();
+    callback mute-pressed();
+    property <float> follow-fraction: min(1.0, max(0.0, root.follow / max(0.0001, root.maximum)));
+    background: root.lit ? Theme.legend.with-alpha(0.09) : transparent;
+    accessible-role: groupbox;
+    accessible-label: root.name;
+
+    if root.line: Rectangle {
+        x: 0px;
+        width: 1.6px;
+        background: Theme.lane;
+    }
+
+    VerticalLayout {
+        padding-left: 4px;
+        padding-right: 4px;
+        padding-bottom: 12px;
+        Rectangle {
+            height: root.head-height;
+            @children
+        }
+
+        fader := CapFader {
+            vertical-stretch: 1;
+            u: root.cap;
+            value: root.value;
+            minimum: 0;
+            maximum: root.maximum;
+            default-value: root.default-value;
+            has-default: true;
+            ghost: root.ghost;
+            enabled: root.has-fader && root.fader-enabled;
+            visible: root.has-fader;
+            label: root.fader-label;
+            level: root.level;
+            display: root.level ? "" : round(self.shown * 100) + " %";
+            tint: root.tint;
+            moved(v) => {
+                root.moved(v);
+            }
+
+            if root.has-follow && root.fader-enabled: Rectangle {
+                x: fader.middle - 3.5px;
+                y: fader.top + fader.run * (1 - max(fader.fraction, root.follow-fraction));
+                width: 7px;
+                height: fader.run * abs(fader.fraction - root.follow-fraction);
+                background: root.tint;
+            }
+            if root.has-follow && root.fader-enabled: Rectangle {
+                x: fader.middle + 8px;
+                y: fader.top + fader.run * (1 - root.follow-fraction) - self.height / 2;
+                width: 18px;
+                height: Theme.light ? 6px : 4px;
+                border-radius: 1px;
+                background: root.tint;
+                border-width: Theme.light ? 1px : 0px;
+                border-color: Theme.gap(root.tint);
+            }
+        }
+
+        HorizontalLayout {
+            height: 42px;
+            alignment: center;
+            spacing: 2px;
+            if !root.has-why: Text {
+                text: root.reading;
+                color: root.faint ? Theme.legend-faint : Theme.legend;
+                font-size: Ui.compact ? Theme.text-body : Theme.text-strong;
+                font-weight: Theme.heavy;
+                vertical-alignment: center;
+                horizontal-alignment: center;
+            }
+            if root.has-why: Button {
+                text: @tr("Why?");
+                kind: ButtonKind.quiet;
+                small: true;
+                label: root.why-label;
+                clicked => {
+                    root.why-pressed();
+                }
+            }
+            if root.has-restore && !root.has-why: IconButton {
+                icon: Icons.undo;
+                small: true;
+                label: root.restore-label;
+                clicked => {
+                    root.restore-pressed();
+                }
+            }
+        }
+
+        HorizontalLayout {
+            height: 46px;
+            alignment: center;
+            if root.has-mute: LampKey {
+                width: 44px;
+                height: 38px;
+                u: 1px;
+                on: root.mute-on;
+                lit: Hardware.mute;
+                unlit: Theme.mute-off;
+                unlit-drawing: Theme.mute-off-drawing;
+                icon: Icons.muted;
+                label: root.mute-label;
+                enabled: root.mute-enabled;
+                clicked => {
+                    root.mute-pressed();
+                }
+            }
+        }
+    }
+}

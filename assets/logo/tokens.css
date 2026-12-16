@@ -1,0 +1,37 @@
+:root {
+  --os-ink: #17171b;
+  --os-graphite: #6e6e73;
+  --os-mist: #f5f5f7;
+  --os-paper: #ffffff;
+  --os-action: #7a2bff;
+  --os-violet: #7a2bff;
+  --os-blue: #1f7bff;
+  --os-teal: #10c4b0;
+  --os-green: #22c55e;
+  --os-sun: #ffb300;
+  --os-coral: #ff5240;
+  --os-raspberry: #ec2d9c;
+  --os-bar-1: #ff8a1f;
+  --os-bar-2: #ffb300;
+  --os-bar-3: #86c22f;
+  --os-bar-4: #22c55e;
+  --os-bar-5: #10c4b0;
+  --os-bar-6: #12aee0;
+  --os-bar-7: #1f7bff;
+  --os-bar-8: #4a4dff;
+  --os-bar-9: #7a2bff;
+  --os-bar-10: #b026e0;
+  --os-bar-11: #ec2d9c;
+  --os-bar-12: #ff2e6e;
+  --os-bar-13: #ff5240;
+  --os-font-family: "Radio Canada";
+  --os-font-tracking-headline: -0.025em;
+  --os-font-leading-headline: 1.02;
+  --os-shape-pad-radius: 28%;
+  --os-shape-angle: 45deg;
+  --os-shape-opening: 62deg;
+  --os-duration-key: 120ms;
+  --os-duration-panel: 400ms;
+  --os-duration-logo: 1200ms;
+  --os-easing-arrive: cubic-bezier(0.16, 1, 0.3, 1);
+}

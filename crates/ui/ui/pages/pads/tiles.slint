@@ -1,0 +1,277 @@
+import { Theme, Hardware, Ui, Touchable, LitKey, Icon, Icons } from "../../components.slint";
+import { PadInfo, BankInfo, PadsPage } from "model.slint";
+
+/// A pad as it is on the console: a key lit from behind in its own colour, with its name. It
+/// brightens as soon as it is pressed and while it plays, where a bar runs along its foot.
+component PadFace inherits LitKey {
+    in property <PadInfo> pad;
+    in property <int> slot;
+    in property <bool> selected;
+    in property <bool> target;
+    in property <bool> lifted;
+    property <color> ink: Theme.ink-on(root.pad.colour);
+    property <bool> playing: root.pad.present && root.pad.active;
+    u: self.width / 84;
+    face: root.pad.present ? root.pad.colour : Theme.empty-pad;
+    heart: root.pad.present && (root.playing || root.pressed) ? 0.6 : 0;
+    rim: root.pad.present ? 0.2 : 0;
+    opacity: root.lifted ? 0.5 : 1;
+    label: @tr("Pad {}", root.slot + 1);
+    accessible-description: root.pad.present ? root.pad.name : @tr("Empty");
+    accessible-checked: root.selected;
+
+    VerticalLayout {
+        padding-left: root.width * 0.085 + 3px;
+        padding-right: 8px;
+        padding-top: 8px;
+        padding-bottom: root.width * 0.09 + 3px;
+        alignment: end;
+        if root.pad.present: Text {
+            text: root.pad.name == "" ? @tr("Untitled") : root.pad.name;
+            color: root.ink;
+            font-size: root.width < 100px ? 14px : 17px;
+            font-weight: Theme.heavy;
+            line-height-factor: 1.05;
+            wrap: word-wrap;
+            overflow: elide;
+            max-height: 2.4 * self.font-size;
+        }
+    }
+    if !root.pad.present: VerticalLayout {
+        alignment: center;
+        spacing: 2px;
+        HorizontalLayout {
+            alignment: center;
+            Icon {
+                glyph: Icons.plus;
+                size: 20px;
+                tint: root.target ? Theme.legend : Theme.legend-soft;
+            }
+        }
+        Text {
+            text: root.target ? @tr("Drop here") : @tr("Empty");
+            color: root.target ? Theme.legend : Theme.legend-soft;
+            font-size: Theme.text-small;
+            horizontal-alignment: center;
+        }
+    }
+    if root.playing: Icon {
+        x: parent.width - self.width - 9px;
+        y: 9px;
+        glyph: Icons.speaker;
+        size: 16px;
+        tint: root.ink;
+    }
+    if root.playing: Rectangle {
+        x: 7px;
+        y: parent.height - 9px;
+        height: 3px;
+        width: (parent.width - 14px) * clamp(root.pad.progress, 0, 1);
+        border-radius: 1.5px;
+        background: root.ink;
+    }
+    if root.target && root.pad.present: Rectangle {
+        border-radius: root.corner;
+        border-width: 3px;
+        border-color: root.ink;
+        background: root.ink.with-alpha(0.14);
+    }
+    if root.target && !root.pad.present: Rectangle {
+        border-radius: root.corner;
+        border-width: 2px;
+        border-color: Theme.print;
+    }
+    if root.selected: Rectangle {
+        x: -5px;
+        y: -5px;
+        width: parent.width + 10px;
+        height: parent.height + 10px;
+        border-radius: root.corner + 4px;
+        border-width: 2.4px;
+        border-color: Theme.print;
+    }
+}
+
+/// One pad of the bank: press it to play, drag it to move it (Ctrl copies), drop sounds on it.
+export component PadCell inherits DropArea {
+    in property <PadInfo> pad;
+    in property <int> slot;
+    in property <bool> selected;
+    callback clicked();
+    callback context(length, length);
+    callback dropped-here(data-transfer, bool);
+    can-drop(event) => {
+        let kind = PadsPage.drag-kind(event.data);
+        if kind == 1 { return event.proposed-action == DragAction.copy ? DragAction.copy : DragAction.move; }
+        if kind == 2 { return DragAction.copy; }
+        return DragAction.none;
+    }
+    dropped(event) => {
+        root.dropped-here(event.data, event.proposed-action == DragAction.copy);
+        return event.proposed-action;
+    }
+    drag := DragArea {
+        enabled: root.pad.present;
+        data: PadsPage.make-drag("pad:" + root.pad.index);
+        allow-move: true;
+        allow-copy: true;
+        changed dragging => {
+            PadsPage.drag-started(self.dragging ? root.pad.index : -1);
+        }
+        face := PadFace {
+            width: 100%;
+            height: 100%;
+            pad: root.pad;
+            slot: root.slot;
+            selected: root.selected;
+            target: root.has-drag;
+            lifted: drag.dragging;
+            clicked => {
+                root.clicked();
+            }
+            secondary-clicked(x, y) => {
+                root.context(face.absolute-position.x + x, face.absolute-position.y + y);
+            }
+        }
+    }
+}
+
+/// A bank seen from afar: its eight pads in their colours, its number, and a lamp when the
+/// console shows it. Ringed when it is the one open. A pad dropped on it goes to its first free place.
+export component BankChip inherits DropArea {
+    in property <BankInfo> info;
+    in property <bool> selected;
+    in property <bool> on-console;
+    callback clicked();
+    callback dropped-here(data-transfer, bool);
+    property <int> rows: max(1, PadsPage.pads-per-bank / 2);
+    property <length> mini-w: Ui.compact ? 19px : 26px;
+    property <length> mini-h: Ui.compact ? 30px : 40px;
+    property <length> gap: Ui.compact ? 2px : 3px;
+    property <length> top: Ui.compact ? 5px : 7px;
+    property <length> cell-w: (root.mini-w - root.gap) / 2;
+    property <length> cell-h: (root.mini-h - (root.rows - 1) * root.gap) / root.rows;
+    height: Ui.compact ? 60px : 76px;
+    can-drop(event) => {
+        let kind = PadsPage.drag-kind(event.data);
+        if kind == 1 { return event.proposed-action == DragAction.copy ? DragAction.copy : DragAction.move; }
+        return DragAction.none;
+    }
+    dropped(event) => {
+        root.dropped-here(event.data, event.proposed-action == DragAction.copy);
+        return event.proposed-action;
+    }
+    key := Touchable {
+        width: 100%;
+        height: 100%;
+        label: @tr("Bank {}", root.info.index + 1);
+        tip: root.on-console
+            ? (root.info.used == 0 ? @tr("Bank {}, empty, shown on the console", root.info.index + 1) : @tr("Bank {}, {} of {} pads used, shown on the console", root.info.index + 1, root.info.used, PadsPage.pads-per-bank))
+            : (root.info.used == 0 ? @tr("Bank {}, empty", root.info.index + 1) : @tr("Bank {}, {} of {} pads used", root.info.index + 1, root.info.used, PadsPage.pads-per-bank));
+        accessible-checkable: true;
+        accessible-checked: root.selected;
+        border-radius: Theme.radius;
+        clicked => {
+            root.clicked();
+        }
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            width: root.mini-w + 12px;
+            border-radius: 5px;
+            background: root.has-drag ? Theme.plate : key.pressed ? Theme.plate-pressed : key.hovered ? Theme.plate.with-alpha(0.5) : transparent;
+            border-width: root.selected ? 2px : 0px;
+            border-color: Theme.print;
+        }
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: root.top - 2px;
+            width: root.mini-w + 4px;
+            height: root.mini-h + 4px;
+            border-radius: 3px;
+            background: Theme.cell-slot;
+        }
+
+        for filled[slot] in root.info.filled: Rectangle {
+            x: (parent.width - root.mini-w) / 2 + floor(slot / root.rows) * (root.cell-w + root.gap);
+            y: root.top + mod(slot, root.rows) * (root.cell-h + root.gap);
+            width: root.cell-w;
+            height: root.cell-h;
+            border-radius: 1.5px;
+            background: filled ? root.info.colours[slot] : Hardware.unlit-slot;
+        }
+        HorizontalLayout {
+            y: root.top + root.mini-h + 1px;
+            height: Ui.compact ? 20px : 22px;
+            alignment: center;
+            spacing: 4px;
+            if root.on-console: VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 7px;
+                    height: 7px;
+                    border-radius: 3.5px;
+                    background: Theme.green;
+                }
+            }
+            Text {
+                text: root.info.index + 1;
+                color: root.selected ? Theme.print : Theme.legend-soft;
+                font-size: Ui.compact ? Theme.text-small : Theme.text-body - 1px;
+                font-weight: root.selected ? Theme.heavy : Theme.regular;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+/// The printed frame of the console around its pads, then its banks. It takes the height it is
+/// given: the pads shrink (never under 64 px) when there is not room for the full size ones.
+export component PadBoard inherits Rectangle {
+    in property <length> available-height;
+    /// A slot of the bank shown was pressed.
+    callback chosen(int);
+    /// Right click on a pad: its index, and a position in the window.
+    callback context(int, length, length);
+    callback bank-chosen(int);
+    property <int> rows: PadsPage.grid-slots.length / 2;
+    property <length> pd: Ui.compact ? 18px : 25px;
+    property <length> gx: Ui.compact ? 22px : 32px;
+    property <length> gy: Ui.compact ? 15px : 19px;
+    property <length> bank-height: Ui.compact ? 60px : 76px;
+    property <length> below: Ui.compact ? 14px + root.bank-height + 8px : 22px + root.bank-height + 22px;
+    property <length> best: Ui.compact ? 90px : 120px;
+    out property <length> pad-size: max(64px, min(root.best, (root.available-height - root.pd - root.below - max(0, root.rows - 1) * root.gy) / max(1, root.rows)));
+    property <length> bank-pitch: (root.width - 2 * root.pd) / max(1, PadsPage.bank-overviews.length);
+    width: 2 * root.pad-size + root.gx + 2 * root.pd;
+    height: root.pd + root.rows * root.pad-size + max(0, root.rows - 1) * root.gy + root.below;
+    border-radius: Theme.radius-frame;
+    border-width: Ui.compact ? 2px : 2.2px;
+    border-color: Theme.print;
+    accessible-role: groupbox;
+    accessible-label: @tr("Pads");
+
+    for index in root.rows * 2: PadCell {
+        property <int> grid-slot: PadsPage.grid-slots[index];
+        property <int> global-index: PadsPage.bank * PadsPage.pads-per-bank + self.grid-slot;
+        x: root.pd + mod(index, 2) * (root.pad-size + root.gx);
+        y: root.pd + floor(index / 2) * (root.pad-size + root.gy);
+        width: root.pad-size;
+        height: root.pad-size;
+        slot: self.grid-slot;
+        pad: PadsPage.pads[self.global-index];
+        selected: PadsPage.selected-slot == self.grid-slot;
+        clicked => { root.chosen(self.grid-slot); }
+        context(x, y) => { root.context(self.global-index, x, y); }
+        dropped-here(data, copy) => { PadsPage.drop-on-pad(data, self.global-index, copy); }
+    }
+    for info[i] in PadsPage.bank-overviews: BankChip {
+        x: root.pd + i * root.bank-pitch;
+        y: root.height - root.below + (Ui.compact ? 14px : 22px);
+        width: root.bank-pitch;
+        info: info;
+        selected: PadsPage.bank == info.index;
+        on-console: PadsPage.console-bank == info.index;
+        clicked => { root.bank-chosen(info.index); }
+        dropped-here(data, copy) => { PadsPage.drop-on-bank(data, info.index, copy); }
+    }
+}

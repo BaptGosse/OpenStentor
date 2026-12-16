@@ -1,0 +1,30 @@
+import { Hardware, SoundColours } from "../theme.slint";
+
+/// The Voice: fifty bars in their order, never recoloured nor stretched, the sound of the main mix and
+/// only that. Bar `i` has the length of the sign times 0.09 plus 0.91 times `levels[|i - 24.5|]`, never
+/// under 10 of its 300 units: the sound is born in the middle and travels to both ends. `levels` holds 25
+/// values, the first one is now; leave it empty to draw the Voice whole. `reach` is the distance from the
+/// first bar to the last (508 on the display, 304 on the small one).
+export component VoiceMeter inherits Rectangle {
+    in property <[float]> levels;
+    in property <length> reach: 508px;
+    /// 1.12 for the small display.
+    in property <float> fat: 1;
+    /// One colour for every bar, for a Voice that is not the main mix.
+    in property <bool> flat;
+    in property <color> flat-colour: Hardware.print;
+    property <length> k: root.reach / 1380;
+    property <[float]> xs: [16.0, 44.2, 72.3, 100.5, 128.6, 156.8, 185.0, 213.1, 241.3, 269.4, 297.6, 325.8, 353.9, 382.1, 410.2, 438.4, 466.6, 494.7, 522.9, 551.0, 579.2, 607.4, 635.5, 663.7, 691.8, 720.0, 748.2, 776.3, 804.5, 832.6, 860.8, 889.0, 917.1, 945.3, 973.4, 1001.6, 1029.8, 1057.9, 1086.1, 1114.2, 1142.4, 1170.6, 1198.7, 1226.9, 1255.0, 1283.2, 1311.4, 1339.5, 1367.7, 1395.8];
+    property <[float]> lengths: [44.6, 49.2, 57.4, 58.2, 76.4, 82.2, 90.6, 112.6, 97.8, 136.6, 140.0, 141.8, 178.6, 145.0, 196.6, 198.0, 184.6, 235.4, 186.4, 239.4, 240.8, 208.0, 267.8, 211.2, 254.4, 257.0, 206.8, 267.6, 212.2, 238.2, 241.6, 182.6, 235.0, 188.0, 195.6, 198.0, 142.0, 178.2, 143.8, 138.2, 137.4, 96.2, 112.4, 91.6, 81.4, 76.6, 58.2, 57.4, 49.2, 44.6];
+    width: root.reach + 14 * root.fat * root.k;
+    height: 280 * root.k;
+    for i in 50: Rectangle {
+        property <float> v: root.levels.length > 24 ? root.levels[floor(abs(i - 24.5))] : 1;
+        width: 14 * root.fat * root.k;
+        height: max(10, (root.lengths[i] - 14) * (0.09 + 0.91 * self.v)) * root.k + 14 * root.fat * root.k;
+        x: root.width / 2 + (root.xs[i] - 705.9) * root.k - self.width / 2;
+        y: (root.height - self.height) / 2;
+        border-radius: self.width / 2;
+        background: root.flat ? root.flat-colour : SoundColours.voice[i];
+    }
+}

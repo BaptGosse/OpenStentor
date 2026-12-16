@@ -1,0 +1,266 @@
+
+/// One output of the console, as a person or a place that listens.
+export struct MixOutput {
+    index: int,
+    name: string,
+    device: string,
+    colour: color,
+    status: string,
+    /// 0 everything, 1 everything except itself, 2 own choice, -1 not reported.
+    mode: int,
+    certain: bool,
+    mix-minus: bool,
+}
+
+/// One source on the selected output.
+export struct MixStrip {
+    source: int,
+    label: string,
+    name: string,
+    colour: color,
+    heard: bool,
+    on: bool,
+    level: float,
+    level-text: string,
+    /// Where the fader of the console is, from 0 to 1, whatever the level heard here.
+    fader: float,
+    /// 0 follows the fader, 1 own level, 2 off.
+    state: int,
+    sub: string,
+}
+
+/// One output for the selected source.
+export struct MixHearer {
+    output: int,
+    name: string,
+    colour: color,
+    heard: bool,
+    on: bool,
+    level: float,
+    level-text: string,
+    /// Where the fader of the source is, from 0 to 1.
+    fader: float,
+    /// 0 follows the fader, 1 own level, 2 off.
+    state: int,
+    sub: string,
+    mode: int,
+}
+
+export struct MixSourceItem {
+    source: int,
+    label: string,
+    name: string,
+    colour: color,
+    status: string,
+}
+
+/// The answer of the signal check.
+export struct MixCheck {
+    ok: bool,
+    source: int,
+    output: int,
+    heard: bool,
+    sentence: string,
+    hint: string,
+    note: string,
+    fix: string,
+    certain: bool,
+}
+
+export struct MixCellView {
+    level: float,
+    text: string,
+    /// 0 follows the fader, 1 own level, 2 off.
+    state: int,
+    heard: bool,
+    cut: bool,
+    /// An own level on an output that does not play a custom mix.
+    ignored: bool,
+    present: bool,
+}
+
+export struct MixOutputColumn {
+    name: string,
+    short: string,
+    mode: int,
+    mode-word: string,
+    certain: bool,
+}
+
+export struct MixSourceRow {
+    source: int,
+    name: string,
+    detail: string,
+    colour: color,
+    cells: [MixCellView],
+}
+
+/// The cell under the cursor of the matrix.
+export struct MixCursor {
+    valid: bool,
+    source: int,
+    output: int,
+    title: string,
+    sentence: string,
+    hint: string,
+    note: string,
+    state: int,
+    level: float,
+    custom: bool,
+    heard: bool,
+    fix: string,
+}
+
+export struct MixHeadphone {
+    name: string,
+    colour: color,
+    type-index: int,
+    knob: float,
+    raw: string,
+}
+
+export struct MixPreset {
+    index: int,
+    name: string,
+    created: bool,
+    active: bool,
+}
+
+export struct MixInfoRow {
+    label: string,
+    value: string,
+}
+
+export global MixesPage {
+    /// 0 outputs, 1 sources, 2 check, 3 settings, 4 matrix (advanced).
+    in-out property <int> tab;
+    in-out property <int> selected-output: -1;
+    in-out property <int> selected-source: -1;
+    in-out property <int> check-source;
+    in-out property <int> check-output;
+    in-out property <bool> show-all-sources;
+    in-out property <int> cursor-row: -1;
+    in-out property <int> cursor-col: -1;
+    in-out property <int> editing-row: -1;
+    in-out property <int> editing-col: -1;
+    in-out property <int> copy-target: -1;
+
+    in property <bool> has-data;
+    in property <bool> has-matrix;
+    in property <bool> has-emergency-mute;
+    in property <bool> emergency-mute;
+    in property <bool> can-undo;
+    in property <string> undo-label;
+    /// Channels in listen mode.
+    in property <int> listen-count;
+    /// What the output shown is: 0 neither, 1 headphones, 2 the speakers.
+    in property <int> listen-kind;
+    /// The same for the output the Check tab looks at.
+    in property <int> check-listen-kind;
+
+    in property <[MixOutput]> outputs;
+    /// How many of `outputs` are headphones (0 to 3) and callers (10 to 12), for the brackets.
+    in property <int> headphone-outputs;
+    in property <int> caller-outputs;
+    in property <MixOutput> current;
+    in property <[MixStrip]> strips;
+    in property <int> hidden-sources;
+    in property <string> echo-name;
+
+    in property <[MixSourceItem]> sources;
+    in property <MixSourceItem> current-source;
+    in property <[MixHearer]> hearers;
+
+    in property <[string]> check-sources;
+    in property <[string]> check-outputs;
+    in property <MixCheck> check;
+
+    in property <[MixOutputColumn]> columns;
+    in property <[MixSourceRow]> rows;
+    in property <MixCursor> cursor;
+    in property <[string]> copy-targets;
+
+    in property <[MixHeadphone]> headphones;
+    in property <[string]> headphone-types;
+    in property <bool> headphones-disabled;
+    in property <bool> has-prefader;
+    in property <bool> prefader;
+
+    in property <bool> has-output;
+    in property <string> monitor-level;
+    in property <bool> monitor-muted;
+    in property <bool> monitor-auto-mute;
+    in property <bool> monitor-auto-mute-active;
+    in property <bool> monitor-fixed;
+    in property <float> bluetooth-level;
+    in property <bool> bluetooth-muted;
+    in property <bool> bluetooth-auto-mute;
+    in property <bool> bluetooth-auto-mute-active;
+
+    in property <bool> has-delay;
+    in property <bool> delay-on;
+    in property <float> delay-ms;
+
+    in property <[string]> usb-modes;
+    in property <int> usb-mode;
+    in property <string> usb-note;
+    in property <bool> usb-bypass;
+    in property <bool> usb-bypass-enabled;
+    in property <[string]> recording-modes;
+    in property <int> recording-mode;
+    in property <string> recording-note;
+
+    in property <bool> has-ducker;
+    in property <float> ducker-depth;
+    in property <string> ducker-pads;
+
+    in property <[MixPreset]> presets;
+    in property <string> streamer-summary;
+    in property <string> sync-summary;
+    in property <[MixInfoRow]> output-rows;
+
+    in property <bool> asking;
+    in property <string> ask-title;
+    in property <string> ask-message;
+    in property <string> ask-confirm;
+    in property <bool> ask-danger;
+
+    callback refresh();
+    callback why(int, int);
+    callback set-mode(int, int);
+    callback power(int, int, bool);
+    callback level(int, int, float);
+    callback follow(int, int);
+    callback set-state(int, int, int);
+    callback fix(int, int);
+    callback copy-column(int, int);
+    callback reset-column(int);
+    callback undo();
+    callback ask-accepted();
+    callback ask-cancelled();
+
+    callback headphone-type(int, int);
+    callback prefader-clicked();
+    callback monitor-mute-clicked();
+    callback monitor-auto-mute-clicked();
+    callback monitor-fixed-clicked();
+    callback bluetooth-mute-clicked();
+    callback bluetooth-auto-mute-clicked();
+    callback bluetooth-level-changed(float);
+    callback delay-on-clicked();
+    callback delay-changed(float);
+    callback usb-mode-selected(int);
+    callback usb-bypass-clicked();
+    callback recording-mode-selected(int);
+    callback ducker-depth-changed(float);
+    callback preset-selected(int);
+    /// Turns the listen mode of the channels that are in it off; Undo turns it on again.
+    callback stop-listening();
+
+    public pure function listen-sentence(kind: int, count: int) -> string {
+        if kind == 2 {
+            return @tr("Listen is on for {n} channel: the speakers may play it instead of this mix." | "Listen is on for {n} channels: the speakers may play them instead of this mix." % count);
+        }
+        return @tr("Listen is on for {n} channel: these headphones may play it instead of this mix." | "Listen is on for {n} channels: these headphones may play them instead of this mix." % count);
+    }
+}

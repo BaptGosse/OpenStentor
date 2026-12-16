@@ -1,0 +1,208 @@
+import { Hardware, Theme, Ui, Pages, Icon, Icons, Touchable, Meter, Disc, KeyFace, ChannelKey } from "../components.slint";
+import { Strip } from "../state.slint";
+import { ChannelsPage, ChannelTab } from "../pages/channels.slint";
+import { RecordingsPage } from "../pages/recordings.slint";
+
+/// One channel of the bar: a meter, the whole name, its key and its mute. Selected on the
+/// Channels page, the cell takes a plate. Under 84 px the name goes to the tooltip.
+export component BridgeChannel inherits Touchable {
+    in property <ChannelTab> channel;
+    in property <Strip> strip;
+    in property <bool> has-strip;
+    in property <string> shortcut;
+    in property <bool> selected;
+    callback mute-toggled();
+    property <color> tint: root.channel.has-colour ? root.channel.colour : Theme.blank-key;
+    property <bool> named: root.width >= 84px;
+    property <length> key-x: root.named ? 22px : 19px;
+    property <length> key-width: root.named ? 30px : 27px;
+    property <length> key-y: root.named ? 31px : 20px;
+    label: "Channel " + root.channel.label;
+    accessible-role: AccessibleRole.tab;
+    accessible-item-selected: root.selected;
+    accessible-description: root.strip.muted ? @tr("{}, muted", root.channel.source) : root.channel.source;
+    tip: root.named ? "" : root.channel.source;
+    min-width: 66px;
+    horizontal-stretch: 1;
+    background: root.selected ? Theme.bar-selected : root.hovered ? Theme.bar-hover : transparent;
+    Meter {
+        x: 8px;
+        y: 8px;
+        width: 6px;
+        height: 48px;
+        thickness: 6px;
+        track: Theme.bar-slot;
+        level: root.strip.meter;
+        hold: root.strip.meter-hold;
+        clipping: root.strip.meter-clip;
+        muted: root.strip.muted;
+    }
+
+    if root.named: Text {
+        x: 22px;
+        y: 6px;
+        width: parent.width - 26px;
+        height: 22px;
+        text: root.channel.source;
+        color: root.selected ? Theme.print : Theme.bar-text;
+        font-size: Theme.text-small;
+        font-weight: root.selected ? Theme.heavy : Theme.regular;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    ChannelKey {
+        x: root.key-x;
+        y: root.key-y;
+        width: root.key-width;
+        height: 24px;
+        small: true;
+        enabled: false;
+        accessible-role: AccessibleRole.none;
+        over: root.hovered;
+        colour: root.tint;
+        text: root.channel.label;
+        text-size: Theme.text-small;
+    }
+
+    if root.has-strip: mute := Touchable {
+        x: root.key-x + root.key-width + 2px;
+        y: root.key-y - 8px;
+        width: root.named ? 36px : parent.width - self.x;
+        height: 40px;
+        label: @tr("Mute channel {}", root.channel.label);
+        tip: root.strip.muted ? @tr("Unmute channel {} ({})", root.channel.label, root.shortcut) : @tr("Mute channel {} ({})", root.channel.label, root.shortcut);
+        accessible-checkable: true;
+        accessible-checked: root.strip.muted;
+        clicked => {
+            root.mute-toggled();
+        }
+        if root.strip.muted: KeyFace {
+            x: root.named ? 2px : 0px;
+            y: 8px;
+            width: root.named ? 28px : 24px;
+            height: 24px;
+            u: 1px;
+            face: Hardware.mute;
+            corner: 4px;
+            bevel: 1.2px;
+        }
+        Icon {
+            x: (root.named ? 2px : 0px) + ((root.named ? 28px : 24px) - self.width) / 2;
+            y: 20px - self.height / 2;
+            size: 17px;
+            glyph: Icons.muted;
+            tint: root.strip.muted ? Hardware.ink : mute.hovered ? Theme.legend : Theme.legend-faint;
+        }
+    }
+}
+
+/// The record key of the console, 40 across, drawn like the one on the console page.
+component RecKey inherits Touchable {
+    property <color> lamp: !RecordingsPage.can-record ? Hardware.zone
+        : !RecordingsPage.recording ? Hardware.red-lit
+        : RecordingsPage.paused ? Hardware.orange
+        : Hardware.rec-live;
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    ring-radius: 20px;
+    background: Hardware.rec-rim;
+    Disc {
+        cx: 20px;
+        cy: 20px;
+        radius: root.hovered ? 18.4px : 17.8px;
+        background: @radial-gradient(circle, root.lamp.brighter(0.2) 50%, root.lamp 78%, root.lamp.darker(0.15) 100%);
+    }
+
+    Disc {
+        cx: 20px;
+        cy: 20px;
+        radius: 9.6px;
+        background: Hardware.pit;
+    }
+
+    Icon {
+        x: 20px - self.width / 2;
+        y: 20px - self.height / 2;
+        size: 12px;
+        glyph: RecordingsPage.recording && !RecordingsPage.paused ? Icons.pause : Icons.record;
+        tint: RecordingsPage.recording ? Hardware.glass-text : Hardware.rec;
+    }
+}
+
+/// The channels and the recorder, above every page but the console itself: their levels are
+/// always visible, and mute and record are always one press away. 64 high. Black glass on a dark desk;
+/// on a light one it is white like the navigation, and only the slots of its meters stay black.
+export component Bridge inherits Rectangle {
+    in property <[Strip]> physical-strips;
+    in property <[Strip]> virtual-strips;
+    callback mute-toggled(int);
+    height: Theme.bridge;
+    vertical-stretch: 0;
+    background: Theme.bar;
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.seam;
+    }
+
+    HorizontalLayout {
+        padding-left: 4px;
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            accessible-role: tab-list;
+            for channel[i] in ChannelsPage.tabs: BridgeChannel {
+                property <int> virtual-index: i - root.physical-strips.length;
+                channel: channel;
+                shortcut: "F" + (i + 1);
+                has-strip: i < root.physical-strips.length + root.virtual-strips.length;
+                strip: i < root.physical-strips.length ? root.physical-strips[i]
+                    : self.virtual-index < root.virtual-strips.length ? root.virtual-strips[self.virtual-index]
+                    : { };
+                selected: Ui.page == Pages.channels && i == ChannelsPage.selected;
+                clicked => {
+                    ChannelsPage.select(i);
+                    Ui.page = Pages.channels;
+                }
+                mute-toggled => {
+                    root.mute-toggled(i);
+                }
+            }
+        }
+
+        Rectangle {
+            width: 118px;
+            RecKey {
+                x: 6px;
+                y: 12px;
+                enabled: RecordingsPage.can-record;
+                label: RecordingsPage.paused ? @tr("Resume the recording") : RecordingsPage.recording ? @tr("Pause the recording") : @tr("Record now");
+                tip: RecordingsPage.can-record ? self.label : @tr("Nowhere to record: insert a card or a drive in the console");
+                accessible-checkable: true;
+                accessible-checked: RecordingsPage.recording;
+                clicked => {
+                    RecordingsPage.record-pressed();
+                }
+            }
+
+            Touchable {
+                x: 54px;
+                width: parent.width - 54px;
+                label: @tr("Recordings, {}", RecordingsPage.elapsed);
+                clicked => {
+                    Ui.page = Pages.recordings;
+                }
+                Text {
+                    width: 100%;
+                    height: 100%;
+                    text: RecordingsPage.elapsed;
+                    color: RecordingsPage.recording ? Theme.print : parent.hovered ? Theme.legend : Theme.bar-clock;
+                    font-size: Theme.text-clock;
+                    font-weight: Theme.heavy;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}

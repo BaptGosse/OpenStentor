@@ -1,0 +1,820 @@
+//! The settings of OpenStentor itself: interface, background, remote control, MIDI bindings,
+//! protection and diagnostics. Preferences are saved at each change and applied at once where
+//! the thing they control can change while the application runs.
+
+use std::cell::{Cell, RefCell};
+use std::net::IpAddr;
+use std::ops::Deref;
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use openstentor_device::Capability;
+use openstentor_device::remedy::{Problem, Remedy};
+use openstentor_device::safety::{self, Protection};
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+
+use crate::api::Service;
+use crate::api::midi::{self, Binding, Kind, Message};
+use crate::api::token;
+use crate::background::{self, Tray, TrayActions};
+use crate::desk;
+use crate::pages::midi_bindings::{ActionKind, Draft, KINDS, action_summary, kind_label, trigger_summary};
+use crate::pages::settings::open_url;
+use crate::prefs::Preferences;
+use crate::window::{self, At, Component};
+use crate::worker::Command;
+use crate::{
+    AppWindow, BindingRow, FolderRow, PrefsPage, Theme, ThemeChoice, ToastKind, Ui, UnderTest, paths, theme,
+};
+
+/// Longest wait for a pad press while the editor learns a trigger.
+const LEARN_TIMEOUT: Duration = Duration::from_secs(20);
+
+const LANGUAGES: [(&str, &str); 2] = [("", "Follow the system"), ("en", "English")];
+
+#[derive(Default)]
+struct Editor {
+    index: Option<usize>,
+    original: Option<Binding>,
+}
+
+struct Learning {
+    stop: Arc<AtomicBool>,
+    slot: Arc<Mutex<Option<Message>>>,
+    since: Instant,
+    timer: slint::Timer,
+}
+
+/// Everything the page needs, shared by its handlers in every window. It lives on the interface
+/// thread.
+pub struct Shared {
+    path: PathBuf,
+    prefs: RefCell<Preferences>,
+    service: Rc<RefCell<Option<Service>>>,
+    tray: Tray,
+    keep: Cell<bool>,
+    editor: RefCell<Editor>,
+    deleted: RefCell<Option<(usize, Binding)>>,
+    learning: RefCell<Option<Learning>>,
+    windows: RefCell<Vec<slint::Weak<Component>>>,
+}
+
+/// The page in one window. The preferences are the same in all of them; the editor, the messages
+/// and what is asked of a console stay in the window where the user acts.
+#[derive(Clone)]
+struct Panel {
+    shared: Rc<Shared>,
+    window: slint::Weak<Component>,
+}
+
+impl Deref for Panel {
+    type Target = Shared;
+
+    fn deref(&self) -> &Shared {
+        &self.shared
+    }
+}
+
+fn notify(ui: &AppWindow, kind: ToastKind, text: impl Into<SharedString>) {
+    ui.global::<Ui>().invoke_notify(kind, text.into());
+}
+
+fn strings(items: impl IntoIterator<Item = String>) -> ModelRc<SharedString> {
+    ModelRc::new(VecModel::from(items.into_iter().map(SharedString::from).collect::<Vec<_>>()))
+}
+
+fn language_index(language: &str) -> i32 {
+    LANGUAGES.iter().position(|(code, _)| *code == language).map_or(0, |i| i as i32)
+}
+
+/// The choice in force, which a command line may have set over the saved one.
+fn theme_index(ui: &Component) -> i32 {
+    match ui.global::<Theme>().get_choice() {
+        ThemeChoice::System => theme::Choice::System,
+        ThemeChoice::Light => theme::Choice::Light,
+        ThemeChoice::Dark => theme::Choice::Dark,
+    }
+    .index()
+}
+
+fn folder_list() -> Vec<(&'static str, PathBuf)> {
+    vec![
+        ("Shows", paths::shows_dir()),
+        ("Data", paths::data_dir()),
+        ("Settings", paths::config_dir()),
+        ("Cache", paths::cache_dir()),
+        ("State", paths::state_dir()),
+    ]
+}
+
+/// A web page origin as the WebSocket compares it: scheme, host and port, no path.
+pub fn clean_origin(text: &str) -> Result<String, String> {
+    let text = text.trim().trim_end_matches('/');
+    let rest = text
+        .strip_prefix("https://")
+        .or_else(|| text.strip_prefix("http://"))
+        .ok_or("An origin starts with http:// or https://")?;
+    if rest.is_empty() || rest.contains(['/', ' ', '?', '#']) {
+        return Err("An origin is a scheme, a host and perhaps a port, without a path".into());
+    }
+    Ok(text.to_string())
+}
+
+/// Whether `text` listens beyond this computer.
+pub fn exposes_network(text: &str) -> bool {
+    text.trim().parse::<IpAddr>().is_ok_and(|ip| !ip.is_loopback())
+}
+
+fn repository() -> String {
+    env!("CARGO_PKG_REPOSITORY").trim_end_matches('/').trim_end_matches(".git").to_string()
+}
+
+pub fn protection_text(protection: Option<Protection>) -> (&'static str, bool) {
+    match protection {
+        Some(Protection::KernelQuirk) => ("Protected by the kernel setting", true),
+        Some(Protection::Guarded) => ("Protected: its guard is listening", true),
+        Some(Protection::GuardStopped) => {
+            ("Not protected: its guard is installed but is not listening", false)
+        }
+        Some(Protection::Incomplete) => ("Protected in this USB mode, but not in every other one", false),
+        Some(Protection::SharedReader) => {
+            ("Not protected: another program listens to the console, and may stop", false)
+        }
+        Some(Protection::HeldOpen) => ("OpenStentor listens to the console until it quits", true),
+        Some(Protection::Unprotected) => {
+            ("Not protected: closing OpenStentor could freeze the console", false)
+        }
+        None => ("Known once a console is connected", false),
+    }
+}
+
+/// Shows the freeze protection of the console in use, and the command of `remedy` that provides or
+/// completes it.
+pub fn show_protection(ui: &AppWindow, protection: Option<Protection>, remedy: Option<&Remedy>) {
+    let page = ui.global::<PrefsPage>();
+    let remedy = remedy.filter(|r| r.problem == Problem::Unprotected);
+    let (text, ok) = match remedy {
+        Some(r) if protection_text(protection).1 => (r.title.as_str(), false),
+        _ => protection_text(protection),
+    };
+    page.set_protection_state(text.into());
+    page.set_protection_ok(ok);
+    page.set_protection_command(remedy.map(|r| r.commands().join(" && ")).unwrap_or_default().into());
+    let held = match openstentor_device::platform::HAS_BOOT_PROTECTION {
+        true => kernel_list(&safety::running_quirks()),
+        false => "This system has no such setting".into(),
+    };
+    page.set_protection_parameter(held.into());
+}
+
+/// The entries the running kernel holds, for the advanced view.
+fn kernel_list(list: &str) -> String {
+    let entries: Vec<&str> = list.trim().split(',').filter(|e| !e.is_empty() && *e != "(null)").collect();
+    if entries.is_empty() { "Not set".into() } else { entries.join(", ") }
+}
+
+/// Puts the page in a state named on the command line, for screenshots: `section=N`,
+/// `search=TEXT`, `editor`, `report`.
+pub fn apply_state(ui: &AppWindow, states: &[String]) {
+    let page = ui.global::<crate::SettingsPage>();
+    let prefs = ui.global::<PrefsPage>();
+    for state in states {
+        match state.split_once('=') {
+            Some(("section", n)) => page.set_section(n.parse().unwrap_or(0)),
+            Some(("search", text)) => {
+                page.set_query(text.into());
+                page.invoke_query_changed(text.into());
+            }
+            _ if state == "editor" => prefs.invoke_binding_new(),
+            _ if state == "report" => prefs.invoke_report_requested(),
+            _ => {}
+        }
+    }
+}
+
+/// Shows the diagnostics report that was asked for, so that it can be read before it is copied.
+pub fn show_report(ui: &AppWindow, text: &str) {
+    let page = ui.global::<PrefsPage>();
+    page.set_report(text.into());
+    page.set_report_loading(false);
+}
+
+impl Shared {
+    fn everywhere(&self, f: impl Fn(&Component)) {
+        for window in self.windows.borrow().iter().filter_map(slint::Weak::upgrade) {
+            f(&window);
+        }
+    }
+
+    fn reconfigure(&self) {
+        let prefs = self.prefs.borrow().clone();
+        if let Some(service) = self.service.borrow_mut().as_mut() {
+            service.reconfigure(&prefs);
+        }
+        self.show();
+    }
+
+    /// Whether closing the window leaves the application running.
+    pub fn keeps_running(&self) -> bool {
+        self.keep.get() && self.tray.active()
+    }
+
+    /// Creates the icon of the notification area when the application is to stay in the
+    /// background. When it cannot be shown and the window was to start hidden, the window opens.
+    pub fn begin(&self, hidden: bool) {
+        if self.keep.get() {
+            self.start_tray(hidden);
+        }
+    }
+
+    pub fn wants_hidden(&self) -> bool {
+        let prefs = self.prefs.borrow();
+        prefs.keep_in_background && prefs.start_hidden
+    }
+
+    fn start_tray(&self, open_on_failure: bool) {
+        let actions = TrayActions {
+            show: Arc::new(|| {
+                let _ = slint::invoke_from_event_loop(desk::raise);
+            }),
+            quit: Arc::new(|| {
+                let _ = slint::invoke_from_event_loop(|| {
+                    let _ = slint::quit_event_loop();
+                });
+            }),
+        };
+        self.everywhere(|ui| {
+            ui.global::<PrefsPage>().set_tray_state("Looking for the notification area".into())
+        });
+        let windows = self.windows.borrow().clone();
+        self.tray.start(actions, move |outcome| {
+            let _ = slint::invoke_from_event_loop(move || {
+                let text = match outcome {
+                    Ok(()) => "Icon shown in the notification area",
+                    Err(_) => "No notification area found: closing the window quits OpenStentor",
+                };
+                for ui in windows.iter().filter_map(slint::Weak::upgrade) {
+                    let page = ui.global::<PrefsPage>();
+                    page.set_tray_ok(outcome.is_ok());
+                    page.set_tray_state(text.into());
+                }
+                if outcome.is_err() && open_on_failure {
+                    desk::raise();
+                }
+            });
+        });
+    }
+
+    /// Fills the page from the preferences and the state of what they control.
+    pub fn show(&self) {
+        let prefs = self.prefs.borrow().clone();
+        let running = self.service.borrow().as_ref().map_or((false, false), Service::running);
+        let warnings = self.service.borrow().as_ref().map(|s| s.warnings.join("\n")).unwrap_or_default();
+        let bindings = self.bindings_rows(&prefs);
+        let deleted = self.deleted.borrow().as_ref().map(|(_, b)| binding_name(b)).unwrap_or_default();
+        let midi_state = if !prefs.midi_enabled {
+            ""
+        } else if prefs.midi_bindings.is_empty() {
+            "No binding to run yet"
+        } else if midi::any_device() {
+            "Listening to the console"
+        } else {
+            "Waiting for the console's MIDI port"
+        };
+        self.everywhere(|ui| {
+            let page = ui.global::<PrefsPage>();
+            page.set_theme(theme_index(ui));
+            page.set_language(language_index(&prefs.language));
+            page.set_auto_backup(prefs.auto_backup);
+            page.set_backups_kept(prefs.backups_kept as i32);
+            page.set_keep_background(prefs.keep_in_background);
+            page.set_start_hidden(prefs.start_hidden);
+            page.set_autostart(background::autostart_enabled());
+            page.set_ws_enabled(prefs.websocket_enabled);
+            page.set_ws_running(running.0);
+            page.set_ws_port(i32::from(prefs.websocket_port));
+            page.set_listen(prefs.bridge_listen.as_str().into());
+            page.set_listen_exposed(exposes_network(&prefs.bridge_listen));
+            page.set_origins(strings(prefs.websocket_origins.iter().cloned()));
+            page.set_osc_enabled(prefs.osc_enabled);
+            page.set_osc_running(running.1);
+            page.set_osc_port(i32::from(prefs.osc_port));
+            page.set_osc_feedback(prefs.osc_feedback.as_str().into());
+            page.set_bridge_warning(warnings.as_str().into());
+            page.set_midi_enabled(prefs.midi_enabled);
+            page.set_midi_state(midi_state.into());
+            page.set_bindings(ModelRc::new(VecModel::from(bindings.clone())));
+            page.set_deleted_binding(deleted.as_str().into());
+            page.set_physical_level(prefs.physical_level);
+            let test = ui.global::<UnderTest>();
+            let on = prefs.capabilities();
+            ui.set_physical_level(on.has(Capability::PhysicalLevel));
+            test.set_restore(on.has(Capability::Restore));
+            test.set_board_import(on.has(Capability::BoardImport));
+            test.set_unused_files(on.has(Capability::UnusedFiles));
+        });
+    }
+
+    fn bindings_rows(&self, prefs: &Preferences) -> Vec<BindingRow> {
+        prefs
+            .midi_bindings
+            .iter()
+            .map(|b| BindingRow {
+                name: b.name.as_str().into(),
+                trigger: trigger_summary(&b.trigger).into(),
+                action: action_summary(&b.action).into(),
+            })
+            .collect()
+    }
+}
+
+impl Panel {
+    fn with_ui(&self, f: impl FnOnce(&AppWindow)) {
+        if let Some(ui) = self.ui() {
+            f(&ui);
+        }
+    }
+
+    /// The window, with the console it shows now.
+    fn ui(&self) -> Option<AppWindow> {
+        window::showing(&self.window.upgrade()?)
+    }
+
+    fn save(&self) {
+        let result = self.prefs.borrow().save(&self.path);
+        if let Err(e) = result {
+            self.with_ui(|ui| {
+                notify(ui, ToastKind::Warning, format!("The settings could not be saved: {e}"))
+            });
+        }
+    }
+
+    fn load_draft(&self, draft: &Draft, custom: bool) {
+        self.with_ui(|ui| {
+            let page = ui.global::<PrefsPage>();
+            page.set_e_name(draft.name.as_str().into());
+            page.set_e_kind(super::midi_bindings::kind_index(draft.kind));
+            page.set_e_number(draft.number);
+            page.set_e_channel(draft.channel);
+            page.set_e_value_any(draft.value.is_none());
+            page.set_e_value(draft.value.unwrap_or(127));
+            page.set_e_action(if custom { -1 } else { draft.action.index() });
+            page.set_e_p1(draft.params[0]);
+            page.set_e_p2(draft.params[1]);
+            page.set_e_program(draft.program.as_str().into());
+            page.set_e_args(draft.args.as_str().into());
+            page.set_e_custom(custom);
+            page.set_e_error(SharedString::new());
+            self.set_labels(&page, draft.action);
+        });
+    }
+
+    fn set_labels(&self, page: &PrefsPage, action: ActionKind) {
+        let labels = action.parameters();
+        page.set_e_p1_label(labels.first().copied().unwrap_or_default().into());
+        page.set_e_p2_label(labels.get(1).copied().unwrap_or_default().into());
+    }
+
+    fn read_draft(&self, ui: &AppWindow) -> Draft {
+        let page = ui.global::<PrefsPage>();
+        let action = ActionKind::from_index(page.get_e_action());
+        Draft {
+            name: page.get_e_name().to_string(),
+            kind: usize::try_from(page.get_e_kind())
+                .ok()
+                .and_then(|i| KINDS.get(i))
+                .copied()
+                .unwrap_or(Kind::NoteOn),
+            number: page.get_e_number(),
+            channel: page.get_e_channel(),
+            value: if page.get_e_value_any() || page.get_e_kind() == 3 {
+                None
+            } else {
+                Some(page.get_e_value())
+            },
+            action: action.unwrap_or(ActionKind::Custom),
+            params: [page.get_e_p1(), page.get_e_p2()],
+            program: page.get_e_program().to_string(),
+            args: page.get_e_args().to_string(),
+        }
+    }
+
+    fn stop_learning(&self) {
+        if let Some(learning) = self.learning.borrow_mut().take() {
+            learning.stop.store(true, Ordering::Relaxed);
+            drop(learning.timer);
+            self.with_ui(|ui| ui.global::<PrefsPage>().set_learning(false));
+            self.reconfigure();
+        }
+    }
+
+    fn start_learning(&self) {
+        if self.learning.borrow().is_some() {
+            return;
+        }
+        let owner = self.ui().and_then(|ui| ui.session().seat()?.owner());
+        let Some(path) = midi::find_device(owner.as_ref()) else {
+            self.with_ui(|ui| {
+                ui.global::<PrefsPage>()
+                    .set_e_error("The console's MIDI port was not found. Is it plugged in?".into());
+            });
+            return;
+        };
+        if let Some(service) = self.service.borrow_mut().as_mut() {
+            service.pause_midi();
+        }
+        let stop = Arc::new(AtomicBool::new(false));
+        let slot: Arc<Mutex<Option<Message>>> = Arc::default();
+        let (flag, found) = (stop.clone(), slot.clone());
+        std::thread::spawn(move || {
+            let _ = midi::read_messages(&path, &flag, |message| {
+                let pad = matches!(message.kind, Kind::NoteOn | Kind::ControlChange | Kind::ProgramChange);
+                if pad && let Ok(mut slot) = found.lock() {
+                    slot.get_or_insert(message);
+                }
+            });
+        });
+        let timer = slint::Timer::default();
+        let (shared, window) = (Rc::downgrade(&self.shared), self.window.clone());
+        timer.start(slint::TimerMode::Repeated, Duration::from_millis(100), move || {
+            let Some(shared) = shared.upgrade() else { return };
+            let this = Panel { shared, window: window.clone() };
+            let (message, late) = {
+                let learning = this.learning.borrow();
+                let Some(l) = learning.as_ref() else { return };
+                (l.slot.lock().ok().and_then(|s| *s), l.since.elapsed() > LEARN_TIMEOUT)
+            };
+            if let Some(message) = message {
+                if let Some(ui) = this.ui() {
+                    let mut draft = this.read_draft(&ui);
+                    draft.learn(&message);
+                    let custom = ui.global::<PrefsPage>().get_e_custom();
+                    this.load_draft(&draft, custom);
+                }
+                this.stop_learning();
+            } else if late {
+                this.stop_learning();
+                this.with_ui(|ui| {
+                    ui.global::<PrefsPage>().set_e_error(
+                        "Nothing was received. Set a pad of the console to send a MIDI note, then try again."
+                            .into(),
+                    );
+                });
+            }
+        });
+        *self.learning.borrow_mut() = Some(Learning { stop, slot, since: Instant::now(), timer });
+        self.with_ui(|ui| {
+            let page = ui.global::<PrefsPage>();
+            page.set_learning(true);
+            page.set_e_error(SharedString::new());
+        });
+    }
+
+    fn open_editor(&self, index: Option<usize>) {
+        let original = index.and_then(|i| self.prefs.borrow().midi_bindings.get(i).cloned());
+        let draft = original.as_ref().map(Draft::of).unwrap_or_default();
+        let custom = draft.action == ActionKind::Custom;
+        *self.editor.borrow_mut() = Editor { index, original };
+        self.load_draft(&draft, custom);
+        self.with_ui(|ui| {
+            let page = ui.global::<PrefsPage>();
+            page.set_editing_new(index.is_none());
+            page.set_editing(true);
+        });
+    }
+
+    fn save_binding(&self) {
+        let Some(ui) = self.ui() else { return };
+        let draft = self.read_draft(&ui);
+        let (index, original) = {
+            let editor = self.editor.borrow();
+            (editor.index, editor.original.clone())
+        };
+        match draft.build(original.as_ref()) {
+            Err(why) => ui.global::<PrefsPage>().set_e_error(why.into()),
+            Ok(binding) => {
+                {
+                    let mut prefs = self.prefs.borrow_mut();
+                    match index.filter(|i| *i < prefs.midi_bindings.len()) {
+                        Some(i) => prefs.midi_bindings[i] = binding,
+                        None => prefs.midi_bindings.push(binding),
+                    }
+                }
+                self.save();
+                self.close_editor();
+                self.reconfigure();
+            }
+        }
+    }
+
+    fn close_editor(&self) {
+        self.stop_learning();
+        self.with_ui(|ui| ui.global::<PrefsPage>().set_editing(false));
+    }
+
+    fn delete_binding(&self, index: usize) {
+        let removed = {
+            let mut prefs = self.prefs.borrow_mut();
+            (index < prefs.midi_bindings.len()).then(|| prefs.midi_bindings.remove(index))
+        };
+        if let Some(binding) = removed {
+            *self.deleted.borrow_mut() = Some((index, binding));
+            self.save();
+            self.reconfigure();
+        }
+    }
+
+    fn undo_delete(&self) {
+        let restored = self.deleted.borrow_mut().take();
+        if let Some((index, binding)) = restored {
+            {
+                let mut prefs = self.prefs.borrow_mut();
+                let at = index.min(prefs.midi_bindings.len());
+                prefs.midi_bindings.insert(at, binding);
+            }
+            self.save();
+            self.reconfigure();
+        }
+    }
+
+    fn change(&self, edit: impl FnOnce(&mut Preferences)) {
+        edit(&mut self.prefs.borrow_mut());
+        self.save();
+        self.reconfigure();
+    }
+
+    fn bad_input(&self, text: &str) {
+        self.with_ui(|ui| notify(ui, ToastKind::Warning, text));
+    }
+}
+
+fn binding_name(b: &Binding) -> String {
+    if b.name.is_empty() { action_summary(&b.action) } else { b.name.clone() }
+}
+
+/// The settings kept in `path`, and the bridges they turn on and off. Connect the page of each
+/// window with [`wire`].
+pub fn open(path: PathBuf, service: Rc<RefCell<Option<Service>>>) -> Rc<Shared> {
+    let prefs = Preferences::load(&path);
+    Rc::new(Shared {
+        path,
+        keep: Cell::new(prefs.keep_in_background),
+        prefs: RefCell::new(prefs),
+        service,
+        tray: Tray::default(),
+        editor: RefCell::default(),
+        deleted: RefCell::default(),
+        learning: RefCell::default(),
+        windows: RefCell::default(),
+    })
+}
+
+/// Connects the page of one window, once for as long as the window exists.
+pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
+    let component: &Component = ui;
+    shared.windows.borrow_mut().push(component.as_weak());
+    let shared = Panel { shared: shared.clone(), window: component.as_weak() };
+    let page = ui.global::<PrefsPage>();
+    page.set_theme_choices(strings(theme::CHOICES.iter().map(|(_, _, name)| (*name).to_string())));
+    page.set_language_choices(strings(LANGUAGES.iter().map(|(_, name)| (*name).to_string())));
+    page.set_kind_choices(strings(KINDS.iter().map(|k| kind_label(*k).to_string())));
+    page.set_action_choices(strings(ActionKind::CHOICES.iter().map(|k| k.label().to_string())));
+    page.set_channel_choices(strings(
+        std::iter::once("Any channel".to_string()).chain((1..=16).map(|c| format!("Channel {c}"))),
+    ));
+    page.set_folders(ModelRc::new(VecModel::from(
+        folder_list()
+            .into_iter()
+            .map(|(label, dir)| FolderRow {
+                label: label.into(),
+                path: dir.to_string_lossy().as_ref().into(),
+            })
+            .collect::<Vec<_>>(),
+    )));
+    page.set_socket_path(crate::api::socket::socket_path(&[]).to_string_lossy().as_ref().into());
+    page.set_version(env!("CARGO_PKG_VERSION").into());
+    page.set_repository(repository().into());
+    page.set_notices(paths::notices().map(|f| f.display().to_string()).unwrap_or_default().into());
+    show_protection(ui, None, None);
+    shared.show();
+    page.set_tray_ok(false);
+
+    let s = shared.clone();
+    page.on_theme_selected(move |i| {
+        let choice = theme::Choice::from_index(i);
+        s.with_ui(|ui| theme::apply(ui, choice));
+        crate::desk::with(|desk| desk.set_theme(choice));
+        s.change(|p| p.theme = choice.saved().to_string());
+    });
+    let s = shared.clone();
+    page.on_language_selected(move |i| {
+        let code = usize::try_from(i).ok().and_then(|i| LANGUAGES.get(i)).map_or("", |(c, _)| *c);
+        s.change(|p| p.language = code.to_string());
+    });
+    let s = shared.clone();
+    page.on_auto_backup_toggled(move |on| s.change(|p| p.auto_backup = on));
+    let s = shared.clone();
+    page.on_backups_kept_changed(move |n| {
+        s.change(|p| p.backups_kept = u32::try_from(n.max(1)).unwrap_or(1))
+    });
+    page.on_open_folder(|i| {
+        if let Some((_, dir)) = usize::try_from(i).ok().and_then(|i| folder_list().into_iter().nth(i))
+            && let Err(e) = paths::open_folder(&dir)
+        {
+            eprintln!("could not open {}: {e}", dir.display());
+        }
+    });
+
+    let s = shared.clone();
+    page.on_keep_toggled(move |on| {
+        s.keep.set(on);
+        s.change(|p| p.keep_in_background = on);
+        if on {
+            s.start_tray(false);
+        } else {
+            s.tray.stop();
+            s.everywhere(|ui| {
+                let page = ui.global::<PrefsPage>();
+                page.set_tray_ok(false);
+                page.set_tray_state(SharedString::new());
+            });
+        }
+    });
+    let s = shared.clone();
+    page.on_hidden_toggled(move |on| s.change(|p| p.start_hidden = on));
+    let s = shared.clone();
+    page.on_autostart_toggled(move |on| {
+        if let Err(e) = background::set_autostart(on) {
+            s.with_ui(|ui| {
+                notify(ui, ToastKind::Error, format!("Starting at login could not be changed: {e}"))
+            });
+        }
+        s.show();
+    });
+
+    let s = shared.clone();
+    page.on_ws_toggled(move |on| s.change(|p| p.websocket_enabled = on));
+    let s = shared.clone();
+    page.on_ws_port_changed(move |n| s.change(|p| p.websocket_port = u16::try_from(n).unwrap_or(9171)));
+    let s = shared.clone();
+    page.on_osc_toggled(move |on| s.change(|p| p.osc_enabled = on));
+    let s = shared.clone();
+    page.on_osc_port_changed(move |n| s.change(|p| p.osc_port = u16::try_from(n).unwrap_or(9172)));
+    let s = shared.clone();
+    page.on_osc_feedback_applied(move |text| s.change(|p| p.osc_feedback = text.trim().to_string()));
+    let s = shared.clone();
+    page.on_listen_applied(move |text| {
+        let text = text.trim().to_string();
+        if text.parse::<IpAddr>().is_err() {
+            s.bad_input(&format!("\"{text}\" is not an IP address. Use 127.0.0.1 for this computer only."));
+            return;
+        }
+        s.change(|p| p.bridge_listen = text);
+    });
+    let s = shared.clone();
+    page.on_origin_added(move |text| match clean_origin(&text) {
+        Err(why) => s.bad_input(&why),
+        Ok(origin) => s.change(|p| {
+            if !p.websocket_origins.contains(&origin) {
+                p.websocket_origins.push(origin);
+            }
+        }),
+    });
+    let s = shared.clone();
+    page.on_origin_removed(move |i| {
+        s.change(|p| {
+            if let Ok(i) = usize::try_from(i)
+                && i < p.websocket_origins.len()
+            {
+                p.websocket_origins.remove(i);
+            }
+        });
+    });
+
+    let s = shared.clone();
+    page.on_token_wanted(move || {
+        let text = token::load_or_create(&token::path()).unwrap_or_default();
+        s.with_ui(|ui| ui.global::<PrefsPage>().set_token(text.into()));
+    });
+    let s = shared.clone();
+    page.on_token_forget(move || s.with_ui(|ui| ui.global::<PrefsPage>().set_token(SharedString::new())));
+    let s = shared.clone();
+    page.on_token_regenerated(move || match token::regenerate(&token::path()) {
+        Err(e) => {
+            s.with_ui(|ui| notify(ui, ToastKind::Error, format!("The token could not be replaced: {e}")))
+        }
+        Ok(new) => {
+            let prefs = s.prefs.borrow().clone();
+            if let Some(service) = s.service.borrow_mut().as_mut() {
+                service.restart_websocket(&prefs);
+            }
+            s.with_ui(|ui| {
+                let page = ui.global::<PrefsPage>();
+                if page.get_token_shown() {
+                    page.set_token(new.into());
+                }
+                notify(ui, ToastKind::Success, "New token created. Give it to the programs that need it.");
+            });
+            s.show();
+        }
+    });
+
+    let s = shared.clone();
+    page.on_midi_toggled(move |on| s.change(|p| p.midi_enabled = on));
+    let s = shared.clone();
+    page.on_binding_new(move || s.open_editor(None));
+    let s = shared.clone();
+    page.on_binding_edit(move |i| s.open_editor(usize::try_from(i).ok()));
+    let s = shared.clone();
+    page.on_binding_saved(move || s.save_binding());
+    let s = shared.clone();
+    page.on_binding_deleted(move |i| {
+        if let Ok(i) = usize::try_from(i) {
+            s.delete_binding(i);
+        }
+    });
+    let s = shared.clone();
+    page.on_binding_undo(move || s.undo_delete());
+    let s = shared.clone();
+    page.on_editor_closed(move || s.close_editor());
+    let s = shared.clone();
+    page.on_learn_started(move || s.start_learning());
+    let s = shared.clone();
+    page.on_learn_cancelled(move || s.stop_learning());
+    let s = shared.clone();
+    page.on_action_changed(move |i| {
+        if let Some(action) = ActionKind::from_index(i) {
+            s.with_ui(|ui| s.set_labels(&ui.global::<PrefsPage>(), action));
+        }
+    });
+
+    let s = shared.clone();
+    page.on_physical_level_toggled(move |on| {
+        s.change(|p| p.physical_level = on);
+        let allowed = s.prefs.borrow().capabilities();
+        desk::with(|desk| desk.allow(allowed));
+    });
+    let test = ui.global::<UnderTest>();
+    let s = shared.clone();
+    test.on_restore_toggled(move |on| s.change(|p| p.restore = on));
+    let s = shared.clone();
+    test.on_board_import_toggled(move |on| s.change(|p| p.board_import = on));
+    let s = shared.clone();
+    test.on_unused_files_toggled(move |on| s.change(|p| p.unused_files = on));
+
+    let s = shared.clone();
+    page.on_report_requested(move || {
+        s.with_ui(|ui| {
+            let page = ui.global::<PrefsPage>();
+            page.set_report(SharedString::new());
+            page.set_report_loading(true);
+            ui.session().send(Command::Diagnose);
+        });
+    });
+    page.on_open_link(|url| {
+        if url.starts_with("https://") {
+            open_url(&url);
+        }
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn origins_are_cleaned_or_refused() {
+        assert_eq!(clean_origin(" https://dock.example.com/ "), Ok("https://dock.example.com".into()));
+        assert_eq!(clean_origin("http://localhost:8080"), Ok("http://localhost:8080".into()));
+        assert!(clean_origin("dock.example.com").is_err());
+        assert!(clean_origin("https://dock.example.com/page").is_err());
+        assert!(clean_origin("https://").is_err());
+        assert!(clean_origin("https://a b").is_err());
+    }
+
+    #[test]
+    fn only_other_addresses_count_as_exposed() {
+        assert!(!exposes_network("127.0.0.1"));
+        assert!(!exposes_network("::1"));
+        assert!(!exposes_network("not an address"));
+        assert!(exposes_network("0.0.0.0"));
+        assert!(exposes_network("192.168.1.20"));
+    }
+
+    #[test]
+    fn protection_is_described_in_words() {
+        assert!(protection_text(Some(Protection::KernelQuirk)).1);
+        assert!(protection_text(Some(Protection::Guarded)).1);
+        assert!(!protection_text(Some(Protection::GuardStopped)).1);
+        assert!(!protection_text(Some(Protection::SharedReader)).1);
+        assert!(!protection_text(Some(Protection::Unprotected)).1);
+        assert!(!protection_text(None).1);
+        assert_eq!(kernel_list("a,b,(null),(null)\n"), "a, b");
+        assert_eq!(kernel_list("(null),(null),(null),(null)\n"), "Not set");
+        assert_eq!(language_index("en"), 1);
+        assert_eq!(language_index("fr"), 0);
+    }
+}

@@ -1,0 +1,52 @@
+import { SoundColours, Theme } from "../../components.slint";
+
+/// The fifty bars of the Voice, exactly as in the official drawing: the place of each bar on a
+/// line 1380 units wide, the length of its envelope in those units, and its colour (thirteen).
+global VoiceShape {
+    out property <[float]> centres: [16.0, 44.2, 72.3, 100.5, 128.6, 156.8, 185.0, 213.1, 241.3, 269.4, 297.6, 325.8, 353.9, 382.1, 410.2, 438.4, 466.6, 494.7, 522.9, 551.0, 579.2, 607.4, 635.5, 663.7, 691.8, 720.0, 748.2, 776.3, 804.5, 832.6, 860.8, 889.0, 917.1, 945.3, 973.4, 1001.6, 1029.8, 1057.9, 1086.1, 1114.2, 1142.4, 1170.6, 1198.7, 1226.9, 1255.0, 1283.2, 1311.4, 1339.5, 1367.7, 1395.8];
+    out property <[float]> heights: [44.6, 49.2, 57.4, 58.2, 76.4, 82.2, 90.6, 112.6, 97.8, 136.6, 140.0, 141.8, 178.6, 145.0, 196.6, 198.0, 184.6, 235.4, 186.4, 239.4, 240.8, 208.0, 267.8, 211.2, 254.4, 257.0, 206.8, 267.6, 212.2, 238.2, 241.6, 182.6, 235.0, 188.0, 195.6, 198.0, 142.0, 178.2, 143.8, 138.2, 137.4, 96.2, 112.4, 91.6, 81.4, 76.6, 58.2, 57.4, 49.2, 44.6];
+}
+
+/// The Voice drawn on the display: the level of the main mix, born in the middle and carried to
+/// both ends. Bar `i` has the length of the official envelope times `0.09 + 0.91 * level`, where
+/// `level` is the main level `d` updates ago, `d` being the distance of the bar to the middle
+/// (25 values kept, the newest in the middle). In silence the line is flat; with reduced motion
+/// every bar takes the present level. Nothing here moves by itself: once the level has been zero
+/// for a second the clock stops.
+///
+/// The height of the box is 300 units of the drawing, whatever the width.
+export component VoiceMeter inherits Rectangle {
+    /// Peak of the main mix over 60 dB, from 0 to 1.
+    in property <float> level;
+    in property <bool> live: true;
+    property <length> k: root.width / 1380;
+    property <[float]> history: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    property <int> newest;
+    property <int> quiet: 40;
+    property <bool> moving: root.live && !Theme.reduced-motion && (root.level > 0.004 || root.quiet < 26);
+    height: 300 * root.k;
+
+    for i in 50: Rectangle {
+        property <float> shown: Theme.reduced-motion ? root.level : root.history[floor(mod(root.newest + 25 - floor(abs(i - 24.5)), 25))];
+        width: max(1.5px, 14 * root.k);
+        height: (max(10, (VoiceShape.heights[i] - 14) * (0.09 + 0.91 * self.shown)) + 14) * root.k;
+        x: (VoiceShape.centres[i] - 705.9) * root.k + (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        border-radius: self.width / 2;
+        background: SoundColours.voice[i];
+    }
+
+    Timer {
+        interval: 50ms;
+        running: root.moving;
+        triggered => {
+            root.newest = floor(mod(root.newest + 1, 25));
+            root.history[root.newest] = root.level;
+            if root.level > 0.004 {
+                root.quiet = 0;
+            } else if root.quiet < 40 {
+                root.quiet += 1;
+            }
+        }
+    }
+}

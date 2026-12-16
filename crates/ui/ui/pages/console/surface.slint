@@ -1,0 +1,353 @@
+import { Hardware, Theme, Ui, Pages, Status, Icon, Icons, Selection } from "../../components.slint";
+import { Strip, Pad } from "../../state.slint";
+import { Print, Disc, Plate } from "../../components.slint";
+import { HardwareStrip } from "strip.slint";
+import { Display } from "display.slint";
+import { PadPanel } from "pads.slint";
+import { RecordKey, HeadphoneKnob, Encoder } from "knobs.slint";
+import { Combo } from "parts.slint";
+import { DuoChassis, DuoPlan } from "duo.slint";
+import { MixesPage } from "../mixes.slint";
+import { ChannelsPage } from "../channels.slint";
+
+/// The body and its fixed parts, drawn back to front. Nothing here depends on a level or on the
+/// state of the console, so the body is kept as one cached layer and is not drawn again when a
+/// meter moves. This is the Pro II, 1626 by 1443 units; the Duo has its own, `DuoChassis`.
+component Chassis inherits Rectangle {
+    in property <length> u;
+    cache-rendering-hint: true;
+    for x[i] in [131, 295, 459, 623]: Combo {
+        visible: i < Ui.combo-count;
+        u: root.u;
+        x: x * root.u;
+        y: 1 * root.u;
+    }
+
+    Rectangle {
+        x: 820 * root.u;
+        y: 15 * root.u;
+        width: 220 * root.u;
+        height: 6 * root.u;
+        background: Hardware.slit;
+    }
+
+    Path {
+        x: 1450 * root.u;
+        y: 4 * root.u;
+        width: 54 * root.u;
+        height: 18 * root.u;
+        viewbox-width: 54;
+        viewbox-height: 18;
+        fill: Hardware.red-tab;
+        commands: "M0 18 C4 7 14 2 27 1 C40 2 50 7 54 18 Z";
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 1626;
+        viewbox-height: 1443;
+        fill: Hardware.side;
+        commands: "M77 20 H1552 C1580 20 1594 34 1612 58 C1622 70 1626 80 1626 100 V1366 A77 77 0 0 1 1549 1443 H77 A77 77 0 0 1 0 1366 V100 C0 80 4 70 14 58 C32 34 48 20 77 20 Z";
+    }
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 1626;
+        viewbox-height: 1443;
+        fill: Hardware.slope;
+        commands: "M77 22 H1552 C1579 22 1592 35 1610 59 C1620 71 1624 80 1624 100 V150 H2 V100 C2 80 6 71 16 59 C34 35 48 22 77 22 Z";
+    }
+    Rectangle {
+        x: 8 * root.u;
+        y: 77 * root.u;
+        width: 1610 * root.u;
+        height: 1355 * root.u;
+        border-radius: 72 * root.u;
+        background: Hardware.top;
+        border-width: max(1px, 2 * root.u);
+        border-color: Hardware.top-edge;
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 1626;
+        viewbox-height: 1443;
+        fill: Hardware.deck;
+        stroke: Hardware.deck-edge;
+        stroke-width: max(1px, 2 * root.u);
+        commands: "M19 148 A59 59 0 0 1 78 89 H208 A30 30 0 0 1 238 119 V500 A32 32 0 0 0 270 532 H970 A32 32 0 0 0 1002 500 V119 A30 30 0 0 1 1032 89 H1548 A59 59 0 0 1 1607 148 V1364 A59 59 0 0 1 1548 1423 H78 A59 59 0 0 1 19 1364 Z";
+    }
+    Rectangle {
+        x: 247 * root.u;
+        y: 90 * root.u;
+        width: 746 * root.u;
+        height: 434 * root.u;
+        border-radius: 24 * root.u;
+        background: Hardware.frame;
+        border-width: max(1px, 3 * root.u);
+        border-color: Hardware.frame-edge;
+    }
+
+    Rectangle {
+        x: 262 * root.u;
+        y: 121 * root.u;
+        width: 714 * root.u;
+        height: 388 * root.u;
+        border-radius: 11 * root.u;
+        background: Hardware.screen;
+        border-width: max(1.5px, 5 * root.u);
+        border-color: Hardware.bezel-edge;
+    }
+
+    Rectangle {
+        x: 1007 * root.u;
+        y: 399 * root.u;
+        width: 94 * root.u;
+        height: max(1px, 3 * root.u);
+        background: Hardware.print;
+    }
+
+    for x[i] in [1096, 1234, 1372, 1509]: Print {
+        visible: i < Ui.headphone-count;
+        u: root.u;
+        x: (x - 30) * root.u;
+        y: 112 * root.u;
+        width: 60 * root.u;
+        height: 38 * root.u;
+        font-size: max(13px, 28 * root.u);
+        font-weight: Theme.bold;
+        text: i + 1;
+    }
+
+    Icon {
+        x: 1287 * root.u;
+        y: 115 * root.u;
+        glyph: Icons.headphones;
+        size: 32 * root.u;
+        tint: Hardware.print;
+    }
+}
+
+/// The console seen from above: a Pro II is 1626 units wide and 1443 high, a Duo 1434
+/// by 1498. No name and no logo is printed on the body. A Duo has no record key and no lamp: its
+/// recorder is on the display.
+export component ConsoleSurface inherits Rectangle {
+    in property <length> u;
+    /// The body of a Duo, in its own proportions: four faders, six pads, two headphone knobs.
+    in property <bool> duo;
+    in property <[Strip]> physical-strips;
+    in property <[Strip]> virtual-strips;
+    in property <[bool]> listening;
+    in property <[Pad]> pads;
+    in property <int> pad-bank;
+    in property <float> main-level;
+    in property <bool> recording;
+    in property <int> selected: -1;
+    /// The software may set the level of physical channels (`PhysicalLevel`).
+    in property <bool> physical-level;
+    /// A press on a channel key, a strip of the display or the encoder: select it, or close its panel.
+    callback channel-picked(int);
+    /// Open the full settings of the channel.
+    callback channel-opened(int);
+    /// A drag set a physical channel apart from its fader: show its panel, with the way back.
+    callback channel-set-apart(int);
+    callback level-changed(int, float);
+    callback mute-toggled(int);
+    callback listen-toggled(int);
+    callback hand-back(int);
+    callback pad-pressed(int);
+    callback pad-held(int, bool);
+    callback pad-bank-previous();
+    callback pad-bank-next();
+    callback record-pressed();
+    callback speaker-pressed();
+    property <int> turned: 0;
+    changed selected => {
+        if root.selected >= root.physical-strips.length && root.selected < root.physical-strips.length + root.virtual-strips.length {
+            root.turned = root.selected - root.physical-strips.length;
+        }
+    }
+    property <Strip> turned-strip: root.turned < root.virtual-strips.length ? root.virtual-strips[root.turned] : { };
+    /// Size of the Pro II parts on the Duo's body.
+    property <float> k: root.duo ? DuoPlan.hardware : 1;
+    width: (root.duo ? DuoPlan.width : 1626) * root.u;
+    height: (root.duo ? DuoPlan.height : 1443) * root.u;
+
+    if Theme.light: Rectangle {
+        x: (root.duo ? 4 : 2) * root.u;
+        y: 60 * root.u;
+        width: parent.width - 2 * self.x;
+        height: parent.height - self.y;
+        border-radius: (root.duo ? 110 : 77) * root.u;
+        background: Hardware.slit;
+        drop-shadow-color: Theme.body-shadow;
+        drop-shadow-blur: 28 * root.u;
+        drop-shadow-offset-y: 16 * root.u;
+    }
+
+    if !root.duo: Chassis {
+        u: root.u;
+        width: 100%;
+        height: 100%;
+    }
+    if root.duo: DuoChassis {
+        u: root.u;
+        width: 100%;
+        height: 100%;
+    }
+
+    if !root.duo: Disc {
+        cx: 128 * root.u;
+        cy: 225 * root.u;
+        radius: 15 * root.u;
+        background: Ui.status == Status.connected ? Hardware.green : Ui.status == Status.demo ? Hardware.status : Hardware.unlit;
+        border-width: max(1px, 1.5 * root.u);
+        border-color: Hardware.status-edge;
+    }
+
+    if !root.duo: RecordKey {
+        u: root.u;
+        x: 72 * root.u;
+        y: 346 * root.u;
+        recording: root.recording;
+        pressed => {
+            root.record-pressed();
+        }
+    }
+
+    for x[i] in root.duo ? DuoPlan.knobs : [1096, 1234, 1372, 1509]: HeadphoneKnob {
+        visible: i < Ui.headphone-count;
+        u: root.u * (root.duo ? DuoPlan.knob : 1);
+        x: x * root.u - self.width / 2;
+        y: (root.duo ? DuoPlan.knobs-y : 223) * root.u - self.height / 2;
+        reach-from: root.duo ? 52.5 : 57;
+        reach-to: root.duo ? 64.5 : 65;
+        index: i;
+        ring: i < MixesPage.headphones.length ? MixesPage.headphones[i].colour : Hardware.unlit;
+        position: i < MixesPage.headphones.length ? MixesPage.headphones[i].knob : -1;
+        clicked => {
+            Selection.open-output(i);
+        }
+    }
+
+    for strip[i] in root.physical-strips: HardwareStrip {
+        u: root.u * root.k;
+        x: (root.duo ? DuoPlan.strip-centre - 81 * DuoPlan.hardware + i * DuoPlan.strip-pitch : 128 + i * 164) * root.u;
+        y: (root.duo ? DuoPlan.strip-y : 562) * root.u;
+        travel: root.duo ? DuoPlan.travel : 536;
+        strong-mark: root.duo ? 5.2 : 8;
+        index: i;
+        strip: strip;
+        selected: i == root.selected;
+        can-move: root.physical-level && strip.has-anchor;
+        listening: i < root.listening.length ? root.listening[i] : false;
+        picked => {
+            root.channel-picked(i);
+        }
+        level-changed(level) => {
+            root.level-changed(i, level);
+        }
+        hand-back => {
+            root.hand-back(i);
+        }
+        set-apart => {
+            root.channel-set-apart(i);
+        }
+        opened => {
+            root.channel-opened(i);
+        }
+        mute-toggled => {
+            root.mute-toggled(i);
+        }
+        listen-toggled => {
+            root.listen-toggled(i);
+        }
+    }
+
+    PadPanel {
+        u: root.u;
+        duo: root.duo;
+        x: (root.duo ? DuoPlan.pads-x : 1171) * root.u;
+        y: (root.duo ? DuoPlan.pads-y : 535) * root.u;
+        pads: root.pads;
+        bank: root.pad-bank;
+        pad-pressed(i) => {
+            root.pad-pressed(i);
+        }
+        pad-held(i, down) => {
+            root.pad-held(i, down);
+        }
+        bank-previous => {
+            root.pad-bank-previous();
+        }
+        bank-next => {
+            root.pad-bank-next();
+        }
+    }
+
+    encoder := Encoder {
+        u: root.u * root.k;
+        cap: root.duo ? 57.7 : 54;
+        x: (root.duo ? DuoPlan.encoder-x : 1165) * root.u - self.width / 2;
+        y: (root.duo ? DuoPlan.encoder-y : 400) * root.u - self.height / 2;
+        enabled: root.virtual-strips.length > 0;
+        value: root.turned-strip.level;
+        level: true;
+        has-default: true;
+        default-value: Ui.unity;
+        label: @tr("Encoder");
+        accessible-description: @tr("Moves channel {}", root.turned-strip.label);
+        moved(v) => {
+            root.level-changed(root.physical-strips.length + root.turned, v);
+        }
+        tapped => {
+            root.channel-picked(root.physical-strips.length + root.turned);
+        }
+    }
+
+    Display {
+        u: root.u * root.k;
+        recorder-button: root.duo;
+        x: (root.duo ? DuoPlan.display-x : 272) * root.u;
+        y: (root.duo ? DuoPlan.display-y : 131) * root.u;
+        physical-strips: root.physical-strips;
+        virtual-strips: root.virtual-strips;
+        listening: root.listening;
+        main-level: root.main-level;
+        turned: root.turned;
+        selected: root.selected;
+        physical-level: root.physical-level;
+        virtual-touched(i) => {
+            root.turned = i;
+        }
+        channel-picked(strip) => {
+            root.channel-picked(strip);
+        }
+        channel-opened(strip) => {
+            root.channel-opened(strip);
+        }
+        channel-set-apart(strip) => {
+            root.channel-set-apart(strip);
+        }
+        level-changed(strip, level) => {
+            root.level-changed(strip, level);
+        }
+        mute-toggled(strip) => {
+            root.mute-toggled(strip);
+        }
+        record-pressed => {
+            root.record-pressed();
+        }
+        speaker-pressed => {
+            root.speaker-pressed();
+        }
+    }
+
+    if encoder.hovered || encoder.dragging: Plate {
+        x: encoder.x + encoder.width / 2 - self.width / 2;
+        y: encoder.y + encoder.height + 4px;
+        text: root.turned-strip.label + "  " + encoder.text;
+    }
+}

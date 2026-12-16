@@ -1,0 +1,250 @@
+import { SoundColours, Hardware, Theme, Ui, Status, ToastKind, Icon, Icons, Glyph, Button, ButtonKind, IconButton, Tip, Switch, Checkbox, Segmented, Tabs, Reading, NumberField, Slider, Knob, Fader, Meter, TextField, SearchField, Select, Palette, Label, Legend, Note, Heading, Rule, ScrollArea, PageHeader, Page, Section, Field, Fact, Well, ListRow, Lamp, Tag, Dialog, SideSheet, Toast, Banner, ProgressBar, EmptyState, CurveView, CurvePoint } from "../components.slint";
+import { ConnectionView } from "../shell/connection.slint";
+import { PadsPage } from "pads.slint";
+import { DesignScreens } from "design.slint";
+
+component Row inherits HorizontalLayout {
+    spacing: Theme.s4;
+    alignment: start;
+}
+
+/// Every component in every state. Hidden: `--page gallery`.
+export component GalleryPage inherits Rectangle {
+    in property <string> kernel-parameter;
+    in property <string> kernel-command;
+    property <float> level: 0.62;
+    property <float> gain: 39;
+    property <float> tone: -3.5;
+    property <bool> on: true;
+    property <int> choice: 1;
+    property <int> colour: 9;
+    property <int> tab;
+    property <bool> sheet;
+    property <bool> asking;
+    property <[CurvePoint]> bands: [
+        { x: 0.18, y: 0.62, label: "L", value: "Low band, 110 Hz, +3 dB", colour: SoundColours.rose, enabled: true },
+        { x: 0.5, y: 0.36, label: "M", value: "Mid band, 1 kHz, -4 dB", colour: SoundColours.sun, enabled: true },
+        { x: 0.82, y: 0.58, label: "H", value: "High band, 8 kHz, +2 dB", colour: SoundColours.blue, enabled: false },
+    ];
+    Page {
+        PageHeader {
+            title: "Gallery";
+        }
+
+        ScrollArea {
+            spacing: Theme.s6;
+            limit: Theme.content-width;
+            DesignScreens { }
+            Section {
+                title: "Buttons";
+                ruled: false;
+                Row {
+                    Button { text: "Save show"; kind: ButtonKind.main; }
+                    Button { text: "Compare"; }
+                    Button { text: "Not now"; kind: ButtonKind.quiet; }
+                    Button { text: "Clear pad"; kind: ButtonKind.danger; }
+                    Button { text: "Export"; icon: Icons.upload; }
+                    Button { text: "Listening"; icon: Icons.listen; on: true; lamp: Theme.green; }
+                    Button { text: "Muted"; icon: Icons.muted; on: true; lamp: Hardware.red-key; }
+                }
+                Row {
+                    Button { text: "Save show"; kind: ButtonKind.main; enabled: false; }
+                    Button { text: "Compare"; enabled: false; }
+                    Button { text: "Not now"; kind: ButtonKind.quiet; enabled: false; }
+                    Button { text: "Small"; small: true; }
+                    Button { text: "Small"; icon: Icons.plus; small: true; kind: ButtonKind.main; }
+                    IconButton { icon: Icons.edit; label: "Edit"; }
+                    IconButton { icon: Icons.trash; label: "Delete"; kind: ButtonKind.danger; }
+                    IconButton { icon: Icons.refresh; label: "Refresh"; kind: ButtonKind.normal; }
+                    IconButton { icon: Icons.loop; label: "Loop"; on: true; }
+                    IconButton { icon: Icons.copy; label: "Copy"; enabled: false; }
+                }
+            }
+            Section {
+                title: "Choices";
+                Row {
+                    Switch { text: "Loop"; checked: root.on; toggled(v) => { root.on = v; } }
+                    Switch { text: "Replay"; }
+                    Switch { text: "48 V"; checked: true; lamp: Theme.red; }
+                    Switch { text: "Unavailable"; checked: true; enabled: false; }
+                    Switch { text: "Unavailable"; enabled: false; }
+                }
+                Row {
+                    Checkbox { text: "Channels"; checked: root.on; toggled(v) => { root.on = v; } }
+                    Checkbox { text: "Pads"; }
+                    Checkbox { text: "Network"; enabled: false; }
+                    Checkbox { text: "Kept"; checked: true; enabled: false; }
+                }
+                Row {
+                    Segmented { options: ["One shot", "Toggle", "Hold"]; current: root.choice; selected(i) => { root.choice = i; } }
+                    Segmented { options: ["Pre", "Post"]; current: 0; small: true; }
+                    Segmented { options: ["On", "Off"]; current: 0; enabled: false; }
+                }
+                Tabs { options: ["Equaliser", "Compressor", "Noise gate"]; current: root.tab; selected(i) => { root.tab = i; } }
+            }
+            Section {
+                title: "Numbers";
+                Field {
+                    label: "Microphone gain";
+                    Slider { value: root.gain; maximum: 76; step: 1; unit: "dB"; label: "Gain"; tint: SoundColours.rose; has-default: true; default-value: 30; graduations: 11; moved(v) => { root.gain = v; } }
+                }
+                Field {
+                    label: "Tone";
+                    Slider { value: root.tone; minimum: -12; maximum: 12; origin: 0; decimals: 1; unit: "dB"; label: "Tone"; tint: SoundColours.blue; moved(v) => { root.tone = v; } }
+                }
+                Field {
+                    label: "Unavailable";
+                    enabled: false;
+                    Slider { value: 0.4; display: "40 %"; enabled: false; label: "Unavailable"; }
+                }
+                Field {
+                    label: "Note";
+                    NumberField { label: "Note"; value: 60; maximum: 127; }
+                    NumberField { label: "Depth"; value: -9; minimum: -120; maximum: 0; unit: "dB"; }
+                    NumberField { label: "Off"; value: 0; enabled: false; }
+                    Rectangle { }
+                }
+                Row {
+                    Knob { label: "Pan"; value: root.tone; minimum: -12; maximum: 12; origin: 0; tint: SoundColours.sun; decimals: 1; moved(v) => { root.tone = v; } }
+                    Knob { label: "Send"; value: root.level; tint: SoundColours.leaf; display: round(root.level * 100) + " %"; moved(v) => { root.level = v; } }
+                    Knob { label: "Off"; value: 0.3; enabled: false; display: "30 %"; }
+                    Fader { height: 190px; value: root.level; tint: SoundColours.rose; label: "Level"; marker: 0.4; has-marker: true; moved(v) => { root.level = v; } }
+                    Fader { height: 190px; value: 0.3; tint: SoundColours.sun; label: "Level"; }
+                    Fader { height: 190px; value: 0.5; enabled: false; label: "Level"; }
+                    Meter { height: 190px; level: 0.7; hold: 0.82; scale: true; thickness: 12px; }
+                    Meter { height: 190px; level: 0.93; hold: 0.97; thickness: 12px; }
+                    Meter { height: 190px; level: 1; hold: 1; clipping: true; thickness: 12px; }
+                    Meter { height: 190px; level: 0.5; muted: true; thickness: 12px; }
+                }
+                Meter { horizontal: true; level: 0.88; hold: 0.93; }
+            }
+            Section {
+                title: "Fields";
+                Row {
+                    TextField { label: "Name"; text: "Applause"; width: 220px; }
+                    TextField { label: "Name"; placeholder: "Untitled"; width: 220px; }
+                    TextField { label: "Path"; text: "/music/a.txt"; error: "Not a sound file"; width: 220px; }
+                    TextField { label: "Off"; text: "Read only"; enabled: false; width: 160px; }
+                }
+                Row {
+                    SearchField { width: 220px; text: "intro"; }
+                    Select { width: 220px; options: ["None", "Combo 1", "Combo 2", "Bluetooth"]; current: root.choice; label: "Source"; selected(i) => { root.choice = i; } }
+                    Select { width: 160px; options: ["None"]; label: "Source"; enabled: false; }
+                }
+                Palette { columns: 12; colours: SoundColours.pads; current: root.colour; selected(i) => { root.colour = i; } }
+            }
+            Section {
+                title: "Curve";
+                CurveView {
+                    height: 220px;
+                    label: "Equaliser";
+                    tint: SoundColours.rose;
+                    selected: 0;
+                    points: root.bands;
+                    columns: [{ at: 0.1, text: "50" }, { at: 0.3, text: "200" }, { at: 0.5, text: "1 k", strong: true }, { at: 0.7, text: "5 k" }, { at: 0.9, text: "15 k" }];
+                    rows: [{ at: 0.75, text: "+6" }, { at: 0.5, text: "0 dB", strong: true }, { at: 0.25, text: "-6" }];
+                    curve: "M0 480 C80 470 100 380 180 380 C300 380 360 640 500 640 C640 640 700 420 820 420 C900 420 950 470 1000 480";
+                    area: "M0 480 C80 470 100 380 180 380 C300 380 360 640 500 640 C640 640 700 420 820 420 C900 420 950 470 1000 480 L1000 500 L0 500 Z";
+                    reference: "M0 700 C200 500 300 760 500 600 C700 480 800 700 1000 820";
+                }
+            }
+            Section {
+                title: "Lists";
+                Well {
+                    VerticalLayout {
+                        ListRow { text: "Combo 1"; detail: "Fader 1"; has-mark: true; mark: SoundColours.rose; selected: true; }
+                        Rule { }
+                        ListRow { text: "Bluetooth"; detail: "Fader 2"; has-mark: true; mark: SoundColours.blue; Tag { text: "Live"; fill: Theme.green; } }
+                        Rule { }
+                        ListRow { text: "USB 2"; detail: "Not connected"; enabled: false; }
+                    }
+                }
+                Row {
+                    Lamp { text: "Connected"; }
+                    Lamp { text: "Recording"; lamp: Theme.red; }
+                    Lamp { text: "Paused"; lamp: Theme.orange; }
+                    Lamp { text: "Stopped"; lit: false; }
+                    Tag { text: "Default"; }
+                    Tag { text: "Clipping"; fill: Hardware.red-key; }
+                }
+                Fact { label: "Firmware"; value: "1.7.7"; }
+            }
+            Section {
+                title: "Messages";
+                Banner { kind: ToastKind.info; text: "This is a demo console."; }
+                Banner { kind: ToastKind.warning; text: "No console connected."; Button { text: "Help"; small: true; } }
+                Banner { kind: ToastKind.error; text: "The console is not protected against freezes."; Button { text: "Fix it"; small: true; } }
+                Row {
+                    Toast { kind: ToastKind.success; text: "Show saved"; action: "Open folder"; }
+                    Toast { kind: ToastKind.error; text: "The file could not be read"; }
+                }
+                ProgressBar { value: 0.42; label: "Copying"; }
+                ProgressBar { indeterminate: true; label: "Waiting"; }
+                EmptyState { title: "No recording yet"; message: "Start a recording from here."; Button { text: "Record"; } }
+                Row {
+                    Button { text: "Dialog"; clicked => { root.asking = true; } }
+                    Button { text: "Side sheet"; clicked => { root.sheet = true; } }
+                    Button { text: "Message"; clicked => { Ui.notify(ToastKind.success, "Show saved"); } }
+                }
+            }
+            Section {
+                title: "Icons";
+                for line in [
+                    [Icons.console, Icons.channels, Icons.pads, Icons.mixes, Icons.recordings, Icons.shows, Icons.computer, Icons.settings, Icons.about, Icons.play, Icons.pause, Icons.stop, Icons.record, Icons.marker, Icons.listen, Icons.speaker, Icons.muted, Icons.headphones, Icons.bluetooth, Icons.knob],
+                    [Icons.plus, Icons.minus, Icons.check, Icons.close, Icons.search, Icons.left, Icons.right, Icons.up, Icons.down, Icons.more, Icons.edit, Icons.trash, Icons.copy, Icons.folder, Icons.download, Icons.upload, Icons.undo, Icons.refresh, Icons.external, Icons.eye, Icons.lock, Icons.loop, Icons.warning, Icons.usb],
+                ]: Row {
+                    for glyph in line: Icon {
+                        glyph: glyph;
+                        size: 20px;
+                    }
+                }
+            }
+            for status in [Status.searching, Status.connecting, Status.protection-needed, Status.no-access, Status.busy, Status.unsupported, Status.failed]: VerticalLayout {
+                spacing: Theme.s6;
+                Rule { }
+                ConnectionView {
+                    status: status;
+                    title: "";
+                    reason: status == Status.failed ? "The console stopped answering." : "";
+                    detail: status == Status.failed ? "Timed out while reading the state" : "";
+                    steps: status == Status.no-access ? [
+                        { text: "Install the rule that gives your user access to the console.", command: "sudo cp 70-openstentor.rules /etc/udev/rules.d/" },
+                        { text: "Apply it without restarting.", command: "sudo udevadm control --reload && sudo udevadm trigger" },
+                    ] : status == Status.busy ? [{ text: "Close the official RØDE application.", command: "" }] : [];
+                    temporary: [];
+                    retry-seconds: 4;
+                    kernel-parameter: root.kernel-parameter;
+                    kernel-command: root.kernel-command;
+                }
+            }
+        }
+    }
+
+    SideSheet {
+        width: 100%;
+        height: 100%;
+        open: root.sheet;
+        title: "Combo 1";
+        closed => {
+            root.sheet = false;
+        }
+        Note {
+            text: "Details of the thing that was picked.";
+        }
+        Rectangle { }
+    }
+
+    if root.asking: Dialog {
+        title: "Clear “Applause”?";
+        message: "Pad 1 of bank 1 and its settings are removed from the console. This cannot be undone.";
+        confirm-text: "Clear pad";
+        cancel-text: "Keep pad";
+        danger: true;
+        accepted => {
+            root.asking = false;
+        }
+        cancelled => {
+            root.asking = false;
+        }
+    }
+}

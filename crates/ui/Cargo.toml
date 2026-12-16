@@ -1,0 +1,27 @@
+[package]
+name = "openstentor-ui"
+description = "Slint user interface of OpenStentor, generated code only"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+build = "build.rs"
+publish = false
+
+[features]
+# Keeps element ids and accessibility paths in the generated code, for headless interface tests.
+test-ids = []
+
+[lib]
+doctest = false
+
+[dependencies]
+slint.workspace = true
+
+[build-dependencies]
+slint-build = "1.18"
+
+[lints]
+workspace = true

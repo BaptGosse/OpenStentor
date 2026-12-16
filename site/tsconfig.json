@@ -1,0 +1,11 @@
+{
+	"extends": "$app/tsconfig",
+	"compilerOptions": {
+		"strict": true,
+		"noUncheckedIndexedAccess": true,
+		"exactOptionalPropertyTypes": true,
+		"allowImportingTsExtensions": true,
+		"types": ["$app/types", "bun"]
+	},
+	"include": ["src", "campaign", "tests", "vite.config.ts"]
+}

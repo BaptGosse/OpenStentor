@@ -1,0 +1,266 @@
+import { Hardware, Theme, Ui, Pages, Button, ButtonKind, IconButton, Icons, GainDial, Glass, LevelGauge, ProgressBar, Legend } from "../../components.slint";
+import { ChannelsPage } from "state.slint";
+
+/// The gain knob with the live level of the channel around it, and the two keys under it.
+/// `zoom` is the size of the knob (see `GainDial`); the keys follow its centre.
+export component GainBlock inherits Rectangle {
+    in property <float> zoom: 0.96;
+    in property <color> tint;
+    in property <length> key-width: 52px;
+    in property <length> key-height: 46px;
+    in property <length> half-gap: 52px;
+    in property <length> key-drop: 176px;
+    property <int> channel: ChannelsPage.selected;
+    width: 600px * root.zoom;
+    height: 600px * root.zoom;
+
+    GainDial {
+        zoom: root.zoom;
+        value: ChannelsPage.gain;
+        minimum: ChannelsPage.gain-minimum;
+        maximum: ChannelsPage.gain-maximum;
+        label: ChannelsPage.gain-label;
+        tint: root.tint;
+        enabled: ChannelsPage.has-input;
+        meter: ChannelsPage.live-peak;
+        meter-hold: ChannelsPage.live-hold;
+        meter-clip: ChannelsPage.live-clip;
+        meter-known: ChannelsPage.live-known;
+        zone-from: ChannelsPage.zone-from;
+        zone-to: ChannelsPage.zone-to;
+        moved(v) => {
+            ChannelsPage.gain-changed(root.channel, round(v));
+        }
+    }
+
+    IconButton {
+        x: root.width / 2 - root.half-gap - root.key-width;
+        y: root.height / 2 + root.key-drop;
+        width: root.key-width;
+        height: root.key-height;
+        icon: Icons.minus;
+        kind: ButtonKind.normal;
+        label: @tr("Decrease the gain");
+        enabled: ChannelsPage.gain > ChannelsPage.gain-minimum;
+        clicked => {
+            ChannelsPage.gain-step(root.channel, -1);
+        }
+    }
+
+    Text {
+        x: root.width / 2 - root.half-gap;
+        y: root.height / 2 + root.key-drop;
+        width: 2 * root.half-gap;
+        height: root.key-height;
+        text: ChannelsPage.gain-label;
+        color: Theme.legend;
+        font-size: Theme.text-strong;
+        font-weight: Theme.heavy;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    IconButton {
+        x: root.width / 2 + root.half-gap;
+        y: root.height / 2 + root.key-drop;
+        width: root.key-width;
+        height: root.key-height;
+        icon: Icons.plus;
+        kind: ButtonKind.normal;
+        label: @tr("Increase the gain");
+        enabled: ChannelsPage.gain < ChannelsPage.gain-maximum;
+        clicked => {
+            ChannelsPage.gain-step(root.channel, 1);
+        }
+    }
+}
+
+/// What the level of the channel says in words: the held peak, or why there is none.
+component PeaksText inherits VerticalLayout {
+    in property <length> head-size: 20px;
+    in property <bool> with-aim: true;
+    spacing: 2px;
+    Text {
+        text: !ChannelsPage.live-known ? @tr("No level") : ChannelsPage.live-hold > 0.02 ? @tr("Peaks at {} dB", (ChannelsPage.live-hold * 60 - 60).to-fixed(0)) : @tr("Silent");
+        color: Theme.legend;
+        font-size: root.head-size;
+        font-weight: Theme.heavy;
+    }
+
+    if root.with-aim || !ChannelsPage.live-known: Text {
+        text: ChannelsPage.live-known ? ChannelsPage.zone-text : @tr("No level reaches the application: the console's audio is not captured.");
+        color: Theme.legend-soft;
+        font-size: Theme.text-body - 1px;
+        wrap: word-wrap;
+    }
+}
+
+component SetTheGain inherits Button {
+    property <int> channel: ChannelsPage.selected;
+    text: @tr("Set the gain");
+    enabled: ChannelsPage.live-known && ChannelsPage.assist-state == 0;
+    tip: ChannelsPage.live-known ? @tr("Speak for five seconds and get a gain that suits your voice") : @tr("No level reaches the application: the console's audio is not captured");
+    clicked => {
+        ChannelsPage.assist-start(root.channel);
+    }
+}
+
+/// The gain assistant: what it asks, how far it is, and the keys that answer.
+component AssistText inherits VerticalLayout {
+    spacing: Theme.s2;
+    Text {
+        text: ChannelsPage.assist-text;
+        color: Theme.legend;
+        font-size: Theme.text-body;
+        wrap: word-wrap;
+    }
+
+    if ChannelsPage.assist-state == 1: ProgressBar {
+        value: ChannelsPage.assist-progress;
+        label: @tr("Measuring the level");
+    }
+}
+
+component AssistKeys inherits VerticalLayout {
+    property <int> channel: ChannelsPage.selected;
+    spacing: 6px;
+    alignment: center;
+    if ChannelsPage.assist-state == 2 && ChannelsPage.assist-can-apply: Button {
+        text: @tr("Apply");
+        kind: ButtonKind.main;
+        small: true;
+        clicked => {
+            ChannelsPage.assist-apply(root.channel);
+        }
+    }
+    Button {
+        text: ChannelsPage.assist-state == 2 && ChannelsPage.assist-can-apply ? @tr("Keep my gain") : ChannelsPage.assist-state == 2 ? @tr("Close") : @tr("Cancel");
+        small: true;
+        clicked => {
+            ChannelsPage.assist-cancel();
+        }
+    }
+
+    if ChannelsPage.assist-state == 2 && !ChannelsPage.assist-can-apply: Button {
+        text: @tr("Measure again");
+        small: true;
+        clicked => {
+            ChannelsPage.assist-start(root.channel);
+        }
+    }
+}
+
+/// Under the knob, next to it: the held peak, the aim, and "Set the gain"; while the assistant
+/// works, its question and its keys take the same place.
+export component GainSentence inherits HorizontalLayout {
+    spacing: Theme.s4;
+    if ChannelsPage.assist-state == 0: PeaksText {
+        horizontal-stretch: 1;
+        alignment: center;
+    }
+    if ChannelsPage.assist-state == 0: VerticalLayout {
+        alignment: center;
+        SetTheGain { }
+    }
+    if ChannelsPage.assist-state != 0: VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        AssistText { }
+    }
+    if ChannelsPage.assist-state != 0: AssistKeys {
+        width: 128px;
+    }
+}
+
+/// The same, in a narrow column: the sentence, then the key as a printed word.
+export component GainSentenceStacked inherits VerticalLayout {
+    spacing: Theme.s2;
+    if ChannelsPage.assist-state == 0: PeaksText {
+        head-size: 16px;
+        with-aim: false;
+    }
+    if ChannelsPage.assist-state == 0: HorizontalLayout {
+        SetTheGain {
+            kind: ButtonKind.quiet;
+            small: true;
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+    }
+    if ChannelsPage.assist-state != 0: AssistText { }
+    if ChannelsPage.assist-state != 0: HorizontalLayout {
+        spacing: Theme.s2;
+        AssistKeys {
+            width: 140px;
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+    }
+}
+
+/// A channel whose source has no gain to set: its level on black glass, large, and what the
+/// level depends on.
+export component LevelBlock inherits VerticalLayout {
+    in property <color> tint;
+    in property <bool> small;
+    spacing: Theme.s3;
+    Glass {
+        height: root.small ? 150px : 230px;
+        VerticalLayout {
+            padding: root.small ? Theme.s4 : Theme.s6;
+            spacing: Theme.s2;
+            alignment: center;
+            Text {
+                text: ChannelsPage.live-known && ChannelsPage.live-hold > 0.02 ? (ChannelsPage.live-hold * 60 - 60).to-fixed(0) : "–";
+                color: ChannelsPage.live-clip ? Hardware.red : Hardware.glass-text;
+                font-size: root.small ? 64px : Theme.text-readout;
+                font-weight: Theme.heavy;
+                letter-spacing: Theme.tracking-readout * self.font-size;
+                horizontal-alignment: center;
+                accessible-label: @tr("Peak level");
+                accessible-description: ChannelsPage.live-text;
+            }
+
+            Text {
+                text: ChannelsPage.live-known ? @tr("dB, held peak") : @tr("No level");
+                color: Hardware.glass-soft;
+                font-size: Theme.text-body;
+                horizontal-alignment: center;
+            }
+
+            LevelGauge {
+                label: @tr("Level of the channel");
+                reading: ChannelsPage.live-text;
+                level: ChannelsPage.live-peak;
+                hold: ChannelsPage.live-hold;
+                rms: ChannelsPage.live-rms;
+                clipping: ChannelsPage.live-clip;
+                known: ChannelsPage.live-known;
+                has-zone: false;
+                on-black: true;
+            }
+        }
+    }
+
+    Text {
+        text: ChannelsPage.source-kind == 5 ? @tr("Sound pads play on this channel. Their sounds and their levels are set on the Pads page.") : @tr("This source has no gain to set here. Its level follows what plays, and the fader of the channel.");
+        color: Theme.legend-soft;
+        font-size: Theme.text-body;
+        wrap: word-wrap;
+    }
+
+    if ChannelsPage.source-kind == 5: HorizontalLayout {
+        Button {
+            text: @tr("Open the pads");
+            clicked => {
+                Ui.page = Pages.pads;
+            }
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+    }
+}

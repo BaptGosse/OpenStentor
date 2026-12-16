@@ -1,0 +1,88 @@
+import { Theme, Ui, Button, Switch, Select, Legend, Note } from "../../components.slint";
+import { ChannelsPage } from "state.slint";
+import { KnobRow } from "params.slint";
+
+/// The switch of the whole voice processing of the channel.
+export component VoiceSwitch inherits Switch {
+    property <int> channel: ChannelsPage.selected;
+    label: @tr("Voice processing");
+    text: "";
+    checked: !ChannelsPage.bypass;
+    enabled: ChannelsPage.processing-known;
+    toggled(on) => {
+        ChannelsPage.bypass-changed(root.channel, !on);
+    }
+}
+
+/// The console's presets, and the sheet of the user's own.
+export component PresetRow inherits HorizontalLayout {
+    property <int> channel: ChannelsPage.selected;
+    spacing: Theme.s3;
+    Select {
+        label: @tr("Preset");
+        options: ChannelsPage.presets;
+        current: ChannelsPage.preset-index;
+        placeholder: ChannelsPage.preset-known ? @tr("Custom") : @tr("Custom settings");
+        enabled: ChannelsPage.processing-known;
+        selected(i) => {
+            ChannelsPage.preset-index = i;
+            ChannelsPage.preset-selected(root.channel, i);
+        }
+    }
+
+    VerticalLayout {
+        alignment: end;
+        padding-bottom: 4px;
+        Button {
+            text: @tr("My presets");
+            width: 112px;
+            height: 42px;
+            enabled: ChannelsPage.processing-known;
+            clicked => {
+                ChannelsPage.presets-open = true;
+            }
+        }
+    }
+}
+
+/// Simple mode: the voice of the channel, its preset and the three knobs.
+export component VoiceBlock inherits VerticalLayout {
+    in property <color> tint;
+    in property <length> cell: 130px;
+    in property <length> knob-size: 90px;
+    spacing: Ui.compact ? 10px : Theme.s4;
+    if !ChannelsPage.processing-known: Note {
+        text: @tr("The console reports no processing for this channel.");
+    }
+    HorizontalLayout {
+        height: 40px;
+        spacing: Theme.s3;
+        Text {
+            text: @tr("Voice");
+            color: Theme.legend;
+            font-size: Ui.compact ? Theme.text-section-compact : Theme.text-section;
+            font-weight: Theme.bold;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+
+        VerticalLayout {
+            alignment: center;
+            VoiceSwitch { }
+        }
+    }
+
+    PresetRow { }
+
+    if ChannelsPage.editor-custom && ChannelsPage.processing-known: Legend {
+        text: @tr("The advanced settings are in use. Moving Depth, Sparkle or Punch replaces them.");
+        wrap: word-wrap;
+    }
+    KnobRow {
+        section: 2;
+        tint: root.tint;
+        live: ChannelsPage.processing-known;
+        cell: root.cell;
+        size: root.knob-size;
+    }
+}

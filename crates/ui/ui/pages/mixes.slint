@@ -1,0 +1,125 @@
+import { Theme, Ui, ToastKind, ButtonKind, IconButton, Icons, Tabs, Banner, EmptyState, Dialog } from "../components.slint";
+import { MixesPage } from "mixes/state.slint";
+import { EmergencyLamp, ListenNotice } from "mixes/parts.slint";
+import { OutputBar, OutputsBody } from "mixes/outputs.slint";
+import { SourceBar, SourcesBody } from "mixes/sources.slint";
+import { CheckTab } from "mixes/check.slint";
+import { MatrixTab } from "mixes/matrix.slint";
+import { SettingsTab } from "mixes/settings.slint";
+
+export { MixesPage, MixOutput, MixStrip, MixHearer, MixSourceItem, MixCheck, MixCellView, MixOutputColumn, MixSourceRow, MixCursor, MixHeadphone, MixPreset, MixInfoRow } from "mixes/state.slint";
+
+/// Who hears what: the people and places of the console, the question as the title, and one
+/// strip of the console for each source.
+export component MixesView inherits Rectangle {
+    property <int> shown: MixesPage.tab == 4 && !Ui.advanced ? 0 : MixesPage.tab;
+    property <length> title-size: Ui.compact ? Theme.text-section-compact : Theme.text-title-compact;
+    property <string> title: root.shown == 0 ? (MixesPage.outputs.length > 0 ? @tr("What should {} hear?", MixesPage.current.name) : @tr("Who hears what?"))
+        : root.shown == 1 ? (MixesPage.sources.length > 0 ? @tr("Who hears {}?", MixesPage.current-source.name) : @tr("Who hears what?"))
+        : root.shown == 2 ? @tr("Why is a source silent on an output?")
+        : root.shown == 3 ? @tr("How are the outputs set?")
+        : @tr("Who hears what?");
+    property <length> title-room;
+    property <length> title-fit: probe-full.preferred-width <= root.title-room ? root.title-size
+        : probe-mid.preferred-width <= root.title-room ? root.title-size * 0.8
+        : root.title-size * 0.65;
+    probe-full := Text {
+        visible: false;
+        text: root.title;
+        font-size: root.title-size;
+        font-weight: Theme.heavy;
+        letter-spacing: Theme.tracking-title * self.font-size;
+    }
+
+    probe-mid := Text {
+        visible: false;
+        text: root.title;
+        font-size: root.title-size * 0.8;
+        font-weight: Theme.heavy;
+        letter-spacing: Theme.tracking-title * self.font-size;
+    }
+
+    VerticalLayout {
+        padding-left: Ui.compact ? 20px : 28px;
+        padding-right: Ui.compact ? 20px : 32px;
+        padding-top: Ui.compact ? 14px : 22px;
+        padding-bottom: Ui.compact ? 12px : 24px;
+        spacing: Ui.compact ? 10px : 14px;
+        if MixesPage.emergency-mute: Banner {
+            kind: ToastKind.error;
+            text: @tr("Emergency mute is on: nothing is heard on any output. Release it with the emergency mute button on the console.");
+        }
+        if !MixesPage.has-data: EmptyState {
+            title: @tr("Waiting for the console");
+            message: @tr("Its mixes appear here once it is connected.");
+        }
+        if MixesPage.has-data && root.shown == 0: OutputBar { }
+        if MixesPage.has-data && root.shown == 1: SourceBar { }
+        if MixesPage.has-data: HorizontalLayout {
+            spacing: Theme.s3;
+            height: Ui.compact ? 40px : 52px;
+            Text {
+                text: root.title;
+                color: Theme.legend;
+                font-size: root.title-fit;
+                font-weight: Theme.heavy;
+                letter-spacing: Theme.tracking-title * self.font-size;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+                min-width: 0px;
+                accessible-role: text;
+                changed width => { root.title-room = self.width; }
+            }
+
+            if MixesPage.has-emergency-mute && MixesPage.emergency-mute: EmergencyLamp {
+                active: MixesPage.emergency-mute;
+            }
+            if MixesPage.can-undo: IconButton {
+                icon: Icons.undo;
+                kind: ButtonKind.normal;
+                label: @tr("Undo {}", MixesPage.undo-label);
+                clicked => {
+                    MixesPage.undo();
+                }
+            }
+            VerticalLayout {
+                alignment: end;
+                horizontal-stretch: 0;
+                Tabs {
+                    options: Ui.advanced ? [@tr("Outputs"), @tr("Sources"), @tr("Check"), @tr("Settings"), @tr("Matrix")] : [@tr("Outputs"), @tr("Sources"), @tr("Check"), @tr("Settings")];
+                    current: root.shown;
+                    selected(i) => {
+                        MixesPage.tab = i;
+                        MixesPage.refresh();
+                    }
+                }
+            }
+        }
+        if MixesPage.has-data && root.shown == 0 && MixesPage.listen-count > 0 && MixesPage.listen-kind > 0: ListenNotice {
+            kind: MixesPage.listen-kind;
+        }
+        if MixesPage.has-data && root.shown == 0: OutputsBody {
+            vertical-stretch: 1;
+        }
+        if MixesPage.has-data && root.shown == 1: SourcesBody {
+            vertical-stretch: 1;
+        }
+        if MixesPage.has-data && root.shown == 2: CheckTab { }
+        if MixesPage.has-data && root.shown == 3: SettingsTab { }
+        if MixesPage.has-data && root.shown == 4: MatrixTab { }
+    }
+
+    if MixesPage.asking: Dialog {
+        title: MixesPage.ask-title;
+        message: MixesPage.ask-message;
+        confirm-text: MixesPage.ask-confirm;
+        danger: MixesPage.ask-danger;
+        accepted => {
+            MixesPage.ask-accepted();
+        }
+        cancelled => {
+            MixesPage.ask-cancelled();
+        }
+    }
+}

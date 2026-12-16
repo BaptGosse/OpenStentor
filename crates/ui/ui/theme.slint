@@ -1,0 +1,292 @@
+import "fonts/RadioCanada.ttf";
+import { Palette } from "std-widgets.slint";
+import { Hardware } from "materials.slint";
+
+export { Hardware, SoundColours } from "materials.slint";
+
+/// What the person chose in the settings.
+export enum ThemeChoice { system, light, dark }
+
+/// Design tokens. The reasons are in docs/design.md. A colour here belongs to the theme: each has a
+/// value for a dark desk and one for a light desk, chosen apart. The colours of the objects standing
+/// on the desk are in materials.slint and never change.
+export global Theme {
+    /// Removes every transition, when the desktop asks for less motion.
+    in property <bool> reduced-motion;
+
+    in property <ThemeChoice> choice: ThemeChoice.system;
+    /// The ground of the widgets of Slint, which follows the desktop live: the portal on Linux, the
+    /// system elsewhere. It is light when the desktop does not answer. `Palette.color-scheme` cannot
+    /// be read for that: once a theme is chosen by hand, the window tells it which one.
+    property <color> desktop-ground: Palette.background;
+    out property <bool> light: root.choice == ThemeChoice.light || (root.choice == ThemeChoice.system && root.desktop-ground.to-hsv().value > 0.5);
+    /// The choice or the theme shown has changed: the frame of the window has to follow.
+    callback dressed();
+
+    // Surfaces: the desk under the pages, and the frame of the window around it.
+    /// Ground of the Console page.
+    out property <color> desk: root.light ? #f5f5f7 : #2a2a2a;
+    /// Ground of the inner pages, lit like the deck of the drawn console in the dark.
+    out property <brush> deck: root.light ? #f5f5f7 : @linear-gradient(135deg, #222222 0%, #292929 40%, #323232 100%);
+    /// Navigation, and the panel of the Console page.
+    out property <color> cheek: root.light ? #ffffff : #1f1f1f;
+    /// The channel bar above the pages: black glass in the dark, the white of the frame in the light.
+    out property <color> bar: root.light ? #ffffff : #000000;
+    out property <color> bar-selected: root.light ? #e4e4e9 : #242424;
+    out property <color> bar-hover: root.light ? #f0f0f3 : #141414;
+    out property <color> bar-text: root.light ? #55555c : #cfcfcf;
+    out property <color> bar-clock: root.light ? #55555c : #b5b5b5;
+    /// The slot of a meter in the channel bar.
+    out property <color> bar-slot: root.light ? #1d1d21 : #232323;
+    /// Between the frame and the desk, where a dark theme needs no line.
+    out property <color> seam: root.light ? #dcdce1 : transparent;
+    /// Dialogs, menus, panels that slide in.
+    out property <color> sheet: root.light ? #ffffff : #333333;
+    out property <color> sheet-edge: root.light ? #7f7f87 : #3a3a3a;
+    /// Lists that open, and messages.
+    out property <color> menu: root.light ? #ffffff : #121212;
+    out property <color> toast-edge: root.light ? #17171b : #7c7c7c;
+    /// A message across the top of a page, then the same when it matters.
+    out property <color> notice: root.light ? #ffffff : #333333;
+    out property <color> success-ground: root.light ? #d9f2e1 : #173a22;
+    out property <color> error-ground: root.light ? #fbdcd9 : #46181a;
+    out property <color> warning-ground: root.light ? #fde6cf : #43301a;
+    /// Holds a list: black glass in the dark, paper in the light.
+    out property <color> tray: root.light ? #ffffff : #060606;
+    out property <color> tray-bezel: root.light ? #ffffff : #1a1a1a;
+    out property <brush> tray-edge: root.light ? #b9b9c0 : @linear-gradient(180deg, #6a6a6a 0%, #444444 12%, #333333 80%, #1c1c1c 100%);
+    /// One step above a tray: a cell, or the line under the pointer.
+    out property <color> tray-step: root.light ? #eeeef1 : #1f1f1f;
+    /// Behind the level of a cell and the small pads of a bank, so that their colours stay true.
+    out property <color> cell-slot: root.light ? #1d1d21 : transparent;
+    out property <color> scrim: root.light ? #17171b73 : #000000a8;
+
+    // What can be pressed or filled in.
+    /// An ordinary key: dark plastic in the dark, white in the light.
+    out property <color> key: root.light ? #ffffff : #3d3d3d;
+    out property <color> key-pressed: root.light ? #d4d4db : #323232;
+    out property <color> key-hover: root.light ? #e9e9ed : #4a4a4a;
+    out property <color> key-disabled: root.light ? #ebebef : #3d3d3d;
+    /// The one main key of a page, the furthest from its ground.
+    out property <color> main-key: root.light ? #1f1f23 : #e6e6e6;
+    out property <color> main-key-hover: root.light ? #34343a : #f5f5f5;
+    out property <color> on-main: root.light ? #ffffff : #141414;
+    /// How much the lamp whitens it at its centre.
+    out property <float> main-heart: root.light ? 0 : 0.5;
+    /// The chosen option in a trough.
+    out property <color> chosen-key: root.light ? #1f1f23 : #ececec;
+    out property <color> on-chosen: root.light ? #ffffff : #0a0a0a;
+    /// Under the options of a choice, a switch that is off, a bar of progress.
+    out property <color> trough: root.light ? #e2e2e7 : #121212;
+    out property <color> trough-hover: root.light ? #d4d4db : #1f1f1f;
+    out property <color> trough-edge: root.light ? #7f7f87 : #6a6a6a;
+    out property <color> thumb: root.light ? #ffffff : #f4f4f4;
+    out property <color> thumb-off: root.light ? #c4c4cb : #7c7c7c;
+    /// Where one types.
+    out property <color> field: root.light ? #ffffff : #121212;
+    out property <color> search: root.light ? #ffffff : #060606;
+    /// A reading that can be typed over, under the pointer.
+    out property <color> field-hover: root.light ? #e4e4e9 : #323232;
+    /// The selected line of text, and with some transparency the one under the pointer.
+    out property <color> plate: root.light ? #e4e4e9 : #3d3d3d;
+    out property <color> plate-pressed: root.light ? #d4d4db : #323232;
+    out property <color> nav-plate: root.light ? #e4e4e9 : #414141;
+    out property <color> nav-plate-hover: root.light ? #d4d4db : #4e4e4e;
+    /// The key of a channel that has no colour.
+    out property <color> blank-key: root.light ? #c9c9d0 : #3d3d3d;
+    out property <color> blank-pad: root.light ? #c9c9d0 : #3a3a3a;
+    out property <color> blank-panel-key: root.light ? #c9c9d0 : #414141;
+    /// What shows through the key of a channel that is cut.
+    out property <color> cut-ground: root.light ? #f5f5f7 : #292929;
+    out property <color> scroll: root.light ? #b4b4bc : #3d3d3d;
+    out property <color> scroll-hover: root.light ? #7f7f87 : #a8a8a8;
+    /// The square of a recording that is not ticked.
+    out property <color> tick: root.light ? #ffffff : #161616;
+    /// Edge of fields and empty boxes.
+    out property <color> edge: root.light ? #7f7f87 : #7c7c7c;
+    out property <color> edge-hover: root.light ? #4c4c53 : #a8a8a8;
+    /// Printed lines that only separate.
+    out property <color> line: root.light ? #d0d0d7 : #3a3a3a;
+    /// Selected text, then its letters.
+    out property <color> selection: root.light ? #17171b : #f2f2f2;
+    out property <color> on-selection: root.light ? #ffffff : #141414;
+    /// Mark of the keyboard focus.
+    out property <color> focus: root.light ? #17171b : #f2f2f2;
+    /// Around the mark, so that it shows on the black console too.
+    out property <color> focus-halo: root.light ? #ffffff : transparent;
+    /// A tooltip, or a reading beside the pointer.
+    out property <color> tip: root.light ? #1f1f23 : #e6e6e6;
+    out property <color> on-tip: root.light ? #ffffff : #141414;
+
+    // Lettering, and what is printed on the desk.
+    out property <color> legend: root.light ? #17171b : #f2f2f2;
+    out property <color> legend-soft: root.light ? #55555c : #bdbdbd;
+    out property <color> legend-faint: root.light ? #62626a : #9c9c9c;
+    out property <color> legend-off: root.light ? #7c7c84 : #7c7c7c;
+    /// Scales, frames, the ring of what is selected.
+    out property <color> print: root.light ? #17171b : #f4f4f4;
+    out property <color> print-strong: root.light ? #000000 : #ffffff;
+    out property <color> print-soft: root.light ? #55555c : #b4b4b4;
+    out property <color> print-minor: root.light ? #7f7f87 : #8e8e8e;
+    out property <color> print-off: root.light ? #a6a6ae : #6a6a6a;
+    /// Between the columns of the mixes and of the applications.
+    out property <color> lane: root.light ? #b9b9c0 : #f4f4f4;
+
+    // Lamps printed on the desk. The same inside a black slot are in `Hardware`.
+    out property <color> green: root.light ? #159447 : #35d05f;
+    out property <color> orange: root.light ? #d05c00 : #ff8a1f;
+    out property <color> red: root.light ? #d92b1f : #ff4b3e;
+    /// The seconds around the record dial.
+    out property <color> rec-bar: root.light ? #d92b1f : #ff3a33;
+    out property <color> rec-bar-paused: root.light ? #d05c00 : #ff9a1f;
+    out property <color> rec-bar-live: root.light ? #d92b1f : #ff3b30;
+    out property <color> green-text: root.light ? #0f7a38 : #35d05f;
+    out property <color> orange-text: root.light ? #a84a00 : #ff8a1f;
+    out property <color> red-text: root.light ? #b3261a : #ff8a80;
+    out property <color> on-lamp: root.light ? #ffffff : #141414;
+    out property <color> on-red: #ffffff;
+    out property <color> info: root.light ? #17171b : #4a4a4a;
+    out property <color> lamp-unlit: root.light ? #ffffff : #121212;
+    /// A pad with nothing on it.
+    out property <color> empty-pad: root.light ? #ffffff : #3a3a3a;
+    /// A lying fader without a colour. On paper the eye takes the darkest part for the full one, so the
+    /// full part is black there and the slot is light.
+    out property <brush> plain-slot: root.light ? #c4c4cb : Hardware.slot-lying;
+    out property <color> plain-fill: root.light ? #17171b : #f2f2f2;
+    /// The mute key of a page, not lit: a white key with a red drawing in the light.
+    out property <color> mute-off: root.light ? #ffffff : #6f1c17;
+    out property <color> mute-off-drawing: root.light ? #a3231a : #0a0a0a;
+    /// The bars around a dial: not lit, not lit but in the zone to aim for.
+    out property <color> dial-unlit: root.light ? #d3d3d9 : #141414;
+    out property <color> dial-zone: root.light ? #85858d : #8c8c8c;
+
+    // The edges of the objects that stand on the desk.
+    /// A white cap needs an outline on a light desk.
+    out property <color> cap-edge: root.light ? #6f6f76 : transparent;
+    out property <color> cap-ground: root.light ? #4c4c53 : #101010;
+    out property <color> cap-shadow: root.light ? #00000066 : #000000b0;
+    /// In units of the drawing of the cap.
+    out property <float> cap-blur: root.light ? 6 : 14;
+    /// The outline of a cap that follows another fader.
+    out property <color> ghost: root.light ? #f5f5f7 : #2a2a2a;
+    out property <color> ghost-edge: root.light ? #7f7f87 : #9c9c9c;
+    /// Under the drawn console.
+    out property <color> body-shadow: root.light ? #00000059 : transparent;
+    /// Under the keys of the picture of the Settings page.
+    out property <color> key-bed: root.light ? #0b0b0b : transparent;
+    /// Under a key that is being moved.
+    out property <color> lifted-shadow: root.light ? #00000040 : #00000080;
+
+    // What the Console page and the navigation keep from the first design.
+    out property <length> console-radius: 3px;
+    out property <length> console-text-small: 12px;
+    out property <length> console-text-body: 13px;
+    out property <length> console-text-strong: 14px;
+    out property <length> console-text-section: 15px;
+    out property <length> console-text-title: 20px;
+    out property <length> nav-text: 13px;
+    out property <length> nav-small: 13px;
+    out property <length> nav-brand: 15px;
+
+    // Type.
+    out property <string> font: "Radio Canada";
+    out property <length> text-small: 13px;
+    out property <length> text-body: 15px;
+    /// Names under knobs and faders, in bold.
+    out property <length> text-strong: 17px;
+    /// The value of a `Select`, at weight 600.
+    out property <length> text-value: 19px;
+    /// Name of a part of a page, in bold; 24 when compact, 20 in the Advanced columns.
+    out property <length> text-section: 28px;
+    out property <length> text-section-compact: 24px;
+    out property <length> text-section-advanced: 20px;
+    /// The thing a page is about, in bold, with `tracking-title`; 36 when compact.
+    out property <length> text-title: 44px;
+    out property <length> text-title-compact: 36px;
+    /// The gain in the knob, in bold, with `tracking-readout`.
+    out property <length> text-readout: 108px;
+    out property <length> text-clock: 20px;
+    /// The search of a page.
+    out property <length> text-large: 24px;
+    /// Letter spacing as a fraction of the font size.
+    out property <float> tracking-title: -0.02;
+    out property <float> tracking-readout: -0.03;
+    /// Sizes of the first design, for the parts of pages not redrawn yet.
+    out property <length> text-head: 15px;
+    out property <length> text-page: 20px;
+    out property <length> text-label: 14px;
+    out property <length> text-figure: 34px;
+    out property <int> regular: 400;
+    out property <int> bold: 600;
+    /// Titles, names and values.
+    out property <int> heavy: 700;
+
+    // Space, on a 4 px grid.
+    out property <length> s1: 4px;
+    out property <length> s2: 8px;
+    out property <length> s3: 12px;
+    out property <length> s4: 16px;
+    out property <length> s6: 24px;
+    out property <length> s8: 32px;
+
+    // Shape.
+    /// Keys.
+    out property <length> radius: 4px;
+    out property <length> radius-glass: 8px;
+    /// Printed frames, such as the one around the pads of the console.
+    out property <length> radius-frame: 10px;
+    /// Parts inside a control: caps, segments, plates.
+    out property <length> radius-inner: 2px;
+    out property <length> radius-pad: 6px;
+    out property <length> radius-display: 6px;
+    out property <length> radius-dialog: 8px;
+    out property <length> control: 40px;
+    /// The one main key of a page.
+    out property <length> control-main: 50px;
+    out property <length> control-compact: 36px;
+    /// Nothing pressable is lower, bridge keys excepted.
+    out property <length> control-small: 36px;
+    out property <length> bridge: 64px;
+    out property <length> row: 40px;
+    out property <length> label-column: 160px;
+    out property <length> content-width: 1120px;
+
+    // Motion.
+    out property <duration> fast: root.reduced-motion ? 0ms : 90ms;
+    out property <duration> normal: root.reduced-motion ? 0ms : 170ms;
+    /// Simple to Advanced on Channels.
+    out property <duration> open: root.reduced-motion ? 0ms : 260ms;
+
+    /// Dark or white lettering, whichever reads best on `fill`.
+    public pure function ink-on(fill: color) -> color {
+        if root.light {
+            return fill.to-oklch().lightness > 0.66 ? Hardware.key-ink : Hardware.white;
+        }
+        let hue = fill.to-hsv().hue;
+        let light = fill.to-hsv().value > 0.62 && (fill.to-hsv().saturation < 0.4 || (hue >= 20 && hue <= 200));
+        return light ? Hardware.key-ink : Hardware.white;
+    }
+
+    /// The gap around a key standing on the desk. On a light one it carries the contrast that a
+    /// yellow or a white face does not have.
+    public pure function gap(face: color) -> color {
+        if !root.light {
+            return Hardware.gap;
+        }
+        if face.to-hsv().saturation < 0.1 && face.to-hsv().value > 0.7 {
+            return root.edge;
+        }
+        return face.mix(Hardware.screen, face.to-hsv().value < 0.3 ? 0.3 : 0.56);
+    }
+
+    /// A key under the pointer. White cannot get brighter: it gets a little darker.
+    public pure function lift(face: color) -> color {
+        if root.light && face.to-hsv().saturation < 0.1 && face.to-hsv().value > 0.9 {
+            return face.darker(0.07);
+        }
+        if root.light && face.to-hsv().value < 0.3 {
+            return face.mix(Hardware.white, 0.88);
+        }
+        return face.brighter(0.07);
+    }
+}

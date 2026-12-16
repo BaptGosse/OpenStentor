@@ -1,0 +1,311 @@
+import { Hardware, Theme } from "../theme.slint";
+import { ToastKind } from "../state.slint";
+import { Icon, Icons, Glyph } from "icons.slint";
+import { Button, ButtonKind, IconButton } from "buttons.slint";
+
+/// A question that stops everything else. Escape keeps things as they are.
+export component Dialog inherits Rectangle {
+    in property <string> title;
+    in property <string> message;
+    in property <string> confirm-text;
+    in property <string> cancel-text: @tr("Cancel");
+    /// What a screen reader says for the confirming button.
+    in property <string> confirm-label: root.confirm-text;
+    in property <bool> danger;
+    /// False while what the dialog asks for cannot be done yet.
+    in property <bool> confirm-enabled: true;
+    in property <length> dialog-width: 440px;
+    callback accepted();
+    callback cancelled();
+    background: Theme.scrim;
+    init => {
+        scope.focus();
+    }
+    scope := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.cancelled();
+                return accept;
+            }
+            reject
+        }
+        TouchArea { }
+
+        Rectangle {
+            width: min(root.dialog-width, root.width - 48px);
+            height: box.preferred-height;
+            background: Theme.sheet;
+            border-radius: Theme.radius-dialog;
+            accessible-role: groupbox;
+            accessible-label: root.title;
+            accessible-description: root.message;
+            box := VerticalLayout {
+                padding: Theme.s6;
+                spacing: Theme.s3;
+                Text {
+                    text: root.title;
+                    color: Theme.legend;
+                    font-size: Theme.text-head;
+                    font-weight: Theme.bold;
+                    wrap: word-wrap;
+                }
+
+                if root.message != "": Text {
+                    text: root.message;
+                    color: Theme.legend-soft;
+                    font-size: Theme.text-body;
+                    wrap: word-wrap;
+                }
+                @children
+                HorizontalLayout {
+                    padding-top: Theme.s3;
+                    spacing: Theme.s2;
+                    alignment: end;
+                    Button {
+                        text: root.cancel-text;
+                        clicked => {
+                            root.cancelled();
+                        }
+                    }
+
+                    Button {
+                        text: root.confirm-text;
+                        label: root.confirm-label;
+                        enabled: root.confirm-enabled;
+                        kind: root.danger ? ButtonKind.danger : ButtonKind.main;
+                        clicked => {
+                            root.accepted();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Details that slide in from the right while the page stays visible. Keep it in the page and
+/// drive it with `open`.
+export component SideSheet inherits Rectangle {
+    in property <bool> open;
+    in property <string> title;
+    in property <length> sheet-width: 360px;
+    callback closed();
+    visible: self.reveal > 0;
+    property <float> reveal: root.open ? 1 : 0;
+    animate reveal { duration: Theme.normal; easing: ease-out; }
+    TouchArea {
+        clicked => {
+            root.closed();
+        }
+    }
+
+    Rectangle {
+        x: parent.width - self.width * root.reveal;
+        width: min(root.sheet-width, parent.width - 48px);
+        background: Theme.sheet;
+        accessible-role: groupbox;
+        accessible-label: root.title;
+        TouchArea { }
+
+        Rectangle {
+            x: 0px;
+            width: 1px;
+            background: Theme.seam;
+        }
+
+        VerticalLayout {
+            padding: Theme.s4;
+            spacing: Theme.s3;
+            HorizontalLayout {
+                spacing: Theme.s2;
+                Text {
+                    text: root.title;
+                    color: Theme.legend;
+                    font-size: Theme.text-head;
+                    font-weight: Theme.bold;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                }
+
+                IconButton {
+                    icon: Icons.close;
+                    label: @tr("Close");
+                    clicked => {
+                        root.closed();
+                    }
+                }
+            }
+
+            @children
+        }
+    }
+}
+
+component KindMark inherits Rectangle {
+    in property <ToastKind> kind;
+    width: 20px;
+    height: 20px;
+    border-radius: Theme.radius-inner;
+    background: root.kind == ToastKind.success ? Theme.green
+        : root.kind == ToastKind.warning ? Theme.orange
+        : root.kind == ToastKind.error ? Hardware.red-key
+        : Theme.info;
+    Icon {
+        size: 14px;
+        weight: 2.4;
+        glyph: root.kind == ToastKind.success ? Icons.check : root.kind == ToastKind.error ? Icons.close : root.kind == ToastKind.warning ? Icons.warning : Icons.about;
+        tint: root.kind == ToastKind.success || root.kind == ToastKind.warning ? Theme.on-lamp : Theme.on-red;
+    }
+}
+
+/// A short message about what just happened. Use `Ui.notify`, not this, from a page.
+export component Toast inherits Rectangle {
+    in property <ToastKind> kind;
+    in property <string> text;
+    in property <string> action;
+    callback activated();
+    callback dismissed();
+    background: Theme.menu;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.toast-edge;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+    HorizontalLayout {
+        padding: Theme.s2;
+        padding-left: Theme.s3;
+        spacing: Theme.s3;
+        VerticalLayout {
+            alignment: center;
+            KindMark {
+                kind: root.kind;
+            }
+        }
+
+        Text {
+            text: root.text;
+            color: Theme.legend;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+            max-width: 560px;
+        }
+
+        if root.action != "": VerticalLayout {
+            alignment: center;
+            Button {
+                text: root.action;
+                small: true;
+                clicked => {
+                    root.activated();
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                small: true;
+                icon: Icons.close;
+                label: @tr("Dismiss");
+                clicked => {
+                    root.dismissed();
+                }
+            }
+        }
+    }
+}
+
+/// A condition that lasts, across the top of a page. Children are its actions.
+export component Banner inherits Rectangle {
+    in property <ToastKind> kind;
+    in property <string> text;
+    min-height: 40px;
+    vertical-stretch: 0;
+    background: root.kind == ToastKind.error ? Theme.error-ground : root.kind == ToastKind.warning ? Theme.warning-ground : root.kind == ToastKind.success ? Theme.success-ground : Theme.notice;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.seam;
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.s6;
+        padding-right: Theme.s3;
+        padding-top: 6px;
+        padding-bottom: 6px;
+        spacing: Theme.s3;
+        VerticalLayout {
+            alignment: center;
+            KindMark {
+                kind: root.kind;
+            }
+        }
+
+        Text {
+            text: root.text;
+            color: Theme.legend;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+
+        @children
+    }
+}
+
+/// Progress of something that ends. Without a known end, set `indeterminate`.
+export component ProgressBar inherits Rectangle {
+    in property <float> value;
+    in property <bool> indeterminate;
+    in property <color> tint: Theme.legend;
+    in property <string> label;
+    height: 4px;
+    min-width: 80px;
+    horizontal-stretch: 1;
+    border-radius: Theme.radius-inner;
+    background: Theme.trough;
+    clip: true;
+    accessible-role: progress-indicator;
+    accessible-label: root.label;
+    accessible-value: root.indeterminate ? "" : round(root.value * 100) + "%";
+    Rectangle {
+        x: root.indeterminate ? (Theme.reduced-motion ? 0px : (parent.width + self.width) * mod(animation-tick() / 1.4s, 1) - self.width) : 0px;
+        width: root.indeterminate ? parent.width * 0.3 : parent.width * max(0, min(1, root.value));
+        border-radius: Theme.radius-inner;
+        background: root.tint;
+    }
+}
+
+/// What goes here and how to start, when there is nothing yet. Children are the actions.
+export component EmptyState inherits VerticalLayout {
+    in property <string> title;
+    in property <string> message;
+    alignment: start;
+    spacing: Theme.s2;
+    padding-top: Theme.s6;
+    padding-bottom: Theme.s6;
+    Text {
+        text: root.title;
+        color: Theme.legend;
+        font-size: Theme.text-head;
+        font-weight: Theme.bold;
+    }
+
+    if root.message != "": Text {
+        text: root.message;
+        color: Theme.legend-soft;
+        font-size: Theme.text-body;
+        wrap: word-wrap;
+    }
+    HorizontalLayout {
+        padding-top: Theme.s2;
+        alignment: start;
+        spacing: Theme.s2;
+        @children
+    }
+}

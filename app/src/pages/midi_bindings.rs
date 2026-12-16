@@ -1,0 +1,389 @@
+//! What the MIDI bindings editor shows and builds: summaries of triggers and actions, and the
+//! conversion between a binding and the fields of the editor.
+
+use crate::api::Command;
+use crate::api::midi::{Action, Binding, Kind, Message, Trigger};
+use crate::api::types::ChannelRef;
+
+/// What a binding does, as the editor lists it. `Custom` is an action the editor cannot show
+/// as fields (written in the preferences file); it is kept as it is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ActionKind {
+    Mute,
+    Unmute,
+    PadPress,
+    BankSelect,
+    BankNext,
+    BankPrevious,
+    RecordStart,
+    RecordPause,
+    RecordResume,
+    RecordStop,
+    RecordMarker,
+    SaveShow,
+    ShowWindow,
+    Program,
+    Custom,
+}
+
+impl ActionKind {
+    /// The ones that can be chosen, in the order of the list.
+    pub const CHOICES: [ActionKind; 14] = [
+        ActionKind::Mute,
+        ActionKind::Unmute,
+        ActionKind::PadPress,
+        ActionKind::BankSelect,
+        ActionKind::BankNext,
+        ActionKind::BankPrevious,
+        ActionKind::RecordStart,
+        ActionKind::RecordPause,
+        ActionKind::RecordResume,
+        ActionKind::RecordStop,
+        ActionKind::RecordMarker,
+        ActionKind::SaveShow,
+        ActionKind::ShowWindow,
+        ActionKind::Program,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            ActionKind::Mute => "Mute a channel",
+            ActionKind::Unmute => "Unmute a channel",
+            ActionKind::PadPress => "Press a pad",
+            ActionKind::BankSelect => "Select a pad bank",
+            ActionKind::BankNext => "Next pad bank",
+            ActionKind::BankPrevious => "Previous pad bank",
+            ActionKind::RecordStart => "Start recording",
+            ActionKind::RecordPause => "Pause recording",
+            ActionKind::RecordResume => "Resume recording",
+            ActionKind::RecordStop => "Stop recording",
+            ActionKind::RecordMarker => "Drop a marker",
+            ActionKind::SaveShow => "Save the show",
+            ActionKind::ShowWindow => "Show the OpenStentor window",
+            ActionKind::Program => "Run a program",
+            ActionKind::Custom => "Custom command",
+        }
+    }
+
+    /// Names of the numbers the action takes: none, one or two.
+    pub fn parameters(self) -> &'static [&'static str] {
+        match self {
+            ActionKind::Mute | ActionKind::Unmute => &["Channel"],
+            ActionKind::PadPress => &["Bank", "Pad"],
+            ActionKind::BankSelect => &["Bank"],
+            _ => &[],
+        }
+    }
+
+    pub fn index(self) -> i32 {
+        Self::CHOICES.iter().position(|k| *k == self).map_or(-1, |i| i as i32)
+    }
+
+    pub fn from_index(index: i32) -> Option<ActionKind> {
+        usize::try_from(index).ok().and_then(|i| Self::CHOICES.get(i)).copied()
+    }
+}
+
+pub const KINDS: [Kind; 4] = [Kind::NoteOn, Kind::NoteOff, Kind::ControlChange, Kind::ProgramChange];
+
+pub fn kind_label(kind: Kind) -> &'static str {
+    match kind {
+        Kind::NoteOn => "Note on",
+        Kind::NoteOff => "Note off",
+        Kind::ControlChange => "Controller",
+        Kind::ProgramChange => "Program change",
+    }
+}
+
+pub fn kind_index(kind: Kind) -> i32 {
+    KINDS.iter().position(|k| *k == kind).map_or(0, |i| i as i32)
+}
+
+/// "Note on 36 on channel 10, velocity 100", for the list.
+pub fn trigger_summary(t: &Trigger) -> String {
+    let mut text = format!("{} {}", kind_label(t.kind), t.number);
+    if let Some(c) = t.channel {
+        text.push_str(&format!(" on channel {c}"));
+    }
+    if let Some(v) = t.value {
+        let name = match t.kind {
+            Kind::NoteOn | Kind::NoteOff => "velocity",
+            _ => "value",
+        };
+        text.push_str(&format!(", {name} {v}"));
+    }
+    text
+}
+
+fn number(c: &ChannelRef) -> Option<u8> {
+    match c {
+        ChannelRef::Number(n) => u8::try_from(*n).ok(),
+        ChannelRef::Name(_) => None,
+    }
+}
+
+/// The kind of an action and its numbers.
+pub fn classify(action: &Action) -> (ActionKind, [i32; 2]) {
+    match action {
+        Action::Shell { .. } => (ActionKind::Program, [0, 0]),
+        Action::Api { command } => match command {
+            Command::ChannelMute { channel, muted } => match number(channel) {
+                Some(n) => (if *muted { ActionKind::Mute } else { ActionKind::Unmute }, [i32::from(n), 0]),
+                None => (ActionKind::Custom, [0, 0]),
+            },
+            Command::PadPress { bank, pad } => (ActionKind::PadPress, [i32::from(*bank), i32::from(*pad)]),
+            Command::BankSelect { bank } => (ActionKind::BankSelect, [i32::from(*bank), 0]),
+            Command::BankStep { step: 1 } => (ActionKind::BankNext, [0, 0]),
+            Command::BankStep { step: -1 } => (ActionKind::BankPrevious, [0, 0]),
+            Command::RecorderStart => (ActionKind::RecordStart, [0, 0]),
+            Command::RecorderPause => (ActionKind::RecordPause, [0, 0]),
+            Command::RecorderResume => (ActionKind::RecordResume, [0, 0]),
+            Command::RecorderStop => (ActionKind::RecordStop, [0, 0]),
+            Command::RecorderMarker => (ActionKind::RecordMarker, [0, 0]),
+            Command::ShowSave { include_credentials: false, output: None } => (ActionKind::SaveShow, [0, 0]),
+            Command::AppShow => (ActionKind::ShowWindow, [0, 0]),
+            _ => (ActionKind::Custom, [0, 0]),
+        },
+    }
+}
+
+/// "Mute channel 1", "Run notify-send", for the list.
+pub fn action_summary(action: &Action) -> String {
+    let (kind, n) = classify(action);
+    match (kind, action) {
+        (ActionKind::Mute, _) => format!("Mute channel {}", n[0]),
+        (ActionKind::Unmute, _) => format!("Unmute channel {}", n[0]),
+        (ActionKind::PadPress, _) => format!("Press pad {} of bank {}", n[1], n[0]),
+        (ActionKind::BankSelect, _) => format!("Select bank {}", n[0]),
+        (ActionKind::Program, Action::Shell { program, .. }) => format!("Run {program}"),
+        (ActionKind::Custom, Action::Api { command }) => {
+            let text = serde_json::to_value(command).ok();
+            let method = text.as_ref().and_then(|v| v.get("method")?.as_str().map(str::to_string));
+            format!("Command {}", method.unwrap_or_else(|| "unknown".into()))
+        }
+        _ => kind.label().to_string(),
+    }
+}
+
+/// Everything the editor holds for one binding.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Draft {
+    pub name: String,
+    pub kind: Kind,
+    pub number: i32,
+    /// 0 for any channel.
+    pub channel: i32,
+    /// `None` for any value.
+    pub value: Option<i32>,
+    pub action: ActionKind,
+    pub params: [i32; 2],
+    pub program: String,
+    pub args: String,
+}
+
+impl Default for Draft {
+    fn default() -> Self {
+        Draft {
+            name: String::new(),
+            kind: Kind::NoteOn,
+            number: 36,
+            channel: 0,
+            value: None,
+            action: ActionKind::Mute,
+            params: [1, 1],
+            program: String::new(),
+            args: String::new(),
+        }
+    }
+}
+
+impl Draft {
+    pub fn of(binding: &Binding) -> Draft {
+        let (action, params) = classify(&binding.action);
+        let (program, args) = match &binding.action {
+            Action::Shell { program, args } => (program.clone(), args.join(" ")),
+            Action::Api { .. } => (String::new(), String::new()),
+        };
+        Draft {
+            name: binding.name.clone(),
+            kind: binding.trigger.kind,
+            number: i32::from(binding.trigger.number),
+            channel: binding.trigger.channel.map_or(0, i32::from),
+            value: binding.trigger.value.map(i32::from),
+            action,
+            params,
+            program,
+            args,
+        }
+    }
+
+    /// Takes the trigger from a message the console sent.
+    pub fn learn(&mut self, message: &Message) {
+        self.kind = message.kind;
+        self.number = i32::from(message.number);
+        self.channel = i32::from(message.channel);
+        self.value = match message.kind {
+            Kind::NoteOn | Kind::NoteOff | Kind::ProgramChange => None,
+            Kind::ControlChange => Some(i32::from(message.value)),
+        };
+    }
+
+    /// The binding to save. `original` is the binding being edited: a custom action is kept.
+    pub fn build(&self, original: Option<&Binding>) -> Result<Binding, String> {
+        let byte = |v: i32, what: &str| {
+            u8::try_from(v)
+                .ok()
+                .filter(|v| *v <= 127)
+                .ok_or_else(|| format!("{what} must be between 0 and 127"))
+        };
+        let channel = match self.channel {
+            0 => None,
+            c if (1..=16).contains(&c) => Some(c as u8),
+            _ => return Err("The MIDI channel must be between 1 and 16".into()),
+        };
+        let trigger = Trigger {
+            kind: self.kind,
+            number: byte(self.number, "The note or controller number")?,
+            channel,
+            value: self.value.map(|v| byte(v, "The value")).transpose()?,
+        };
+        let range = |v: i32, what: &str, max: i32| {
+            u8::try_from(v)
+                .ok()
+                .filter(|v| (1..=max as u8).contains(v))
+                .ok_or_else(|| format!("{what} must be between 1 and {max}"))
+        };
+        let [p1, p2] = self.params;
+        let console = original.and_then(|b| b.console.clone());
+        let command = match self.action {
+            ActionKind::Mute => Command::ChannelMute {
+                channel: ChannelRef::Number(range(p1, "The channel", 9)?.into()),
+                muted: true,
+            },
+            ActionKind::Unmute => Command::ChannelMute {
+                channel: ChannelRef::Number(range(p1, "The channel", 9)?.into()),
+                muted: false,
+            },
+            ActionKind::PadPress => {
+                Command::PadPress { bank: range(p1, "The bank", 8)?, pad: range(p2, "The pad", 8)? }
+            }
+            ActionKind::BankSelect => Command::BankSelect { bank: range(p1, "The bank", 8)? },
+            ActionKind::BankNext => Command::BankStep { step: 1 },
+            ActionKind::BankPrevious => Command::BankStep { step: -1 },
+            ActionKind::RecordStart => Command::RecorderStart,
+            ActionKind::RecordPause => Command::RecorderPause,
+            ActionKind::RecordResume => Command::RecorderResume,
+            ActionKind::RecordStop => Command::RecorderStop,
+            ActionKind::RecordMarker => Command::RecorderMarker,
+            ActionKind::SaveShow => Command::ShowSave { include_credentials: false, output: None },
+            ActionKind::ShowWindow => Command::AppShow,
+            ActionKind::Program => {
+                let program = self.program.trim();
+                if program.is_empty() {
+                    return Err("Enter the program to run".into());
+                }
+                let args = self.args.split_whitespace().map(str::to_string).collect();
+                return Ok(Binding {
+                    name: self.name.trim().to_string(),
+                    console,
+                    trigger,
+                    action: Action::Shell { program: program.to_string(), args },
+                });
+            }
+            ActionKind::Custom => {
+                let action =
+                    original.map(|b| b.action.clone()).ok_or("This action cannot be created here")?;
+                return Ok(Binding { name: self.name.trim().to_string(), console, trigger, action });
+            }
+        };
+        Ok(Binding { name: self.name.trim().to_string(), console, trigger, action: Action::Api { command } })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn binding(action: Action) -> Binding {
+        Binding {
+            name: "Mic".into(),
+            console: Some("Studio".into()),
+            trigger: Trigger { kind: Kind::NoteOn, number: 36, channel: Some(10), value: Some(100) },
+            action,
+        }
+    }
+
+    #[test]
+    fn summaries_read_in_words() {
+        let b = binding(Action::Api {
+            command: Command::ChannelMute { channel: ChannelRef::Number(1), muted: true },
+        });
+        assert_eq!(trigger_summary(&b.trigger), "Note on 36 on channel 10, velocity 100");
+        assert_eq!(action_summary(&b.action), "Mute channel 1");
+        let cc = Trigger { kind: Kind::ControlChange, number: 7, channel: None, value: Some(127) };
+        assert_eq!(trigger_summary(&cc), "Controller 7, value 127");
+        assert_eq!(
+            action_summary(&Action::Shell { program: "notify-send".into(), args: vec![] }),
+            "Run notify-send"
+        );
+        assert_eq!(action_summary(&Action::Api { command: Command::Version }), "Command api.version");
+    }
+
+    #[test]
+    fn a_binding_round_trips_through_the_editor() {
+        for action in [
+            Action::Api { command: Command::ChannelMute { channel: ChannelRef::Number(3), muted: false } },
+            Action::Api { command: Command::PadPress { bank: 2, pad: 5 } },
+            Action::Api { command: Command::BankStep { step: -1 } },
+            Action::Api { command: Command::RecorderMarker },
+            Action::Shell { program: "notify-send".into(), args: vec!["Hello".into(), "world".into()] },
+        ] {
+            let original = binding(action);
+            let draft = Draft::of(&original);
+            assert_eq!(draft.build(Some(&original)).expect("build"), original);
+        }
+    }
+
+    #[test]
+    fn a_custom_action_is_kept_and_other_fields_are_checked() {
+        let custom = binding(Action::Api { command: Command::ParamGet { name: "x".into() } });
+        let mut draft = Draft::of(&custom);
+        assert_eq!(draft.action, ActionKind::Custom);
+        draft.number = 40;
+        let rebuilt = draft.build(Some(&custom)).expect("kept");
+        assert_eq!(rebuilt.action, custom.action);
+        assert_eq!(rebuilt.trigger.number, 40);
+        assert!(draft.build(None).is_err());
+
+        let mut bad = Draft::default();
+        bad.number = 200;
+        assert!(bad.build(None).is_err());
+        let mut bad = Draft { action: ActionKind::PadPress, params: [9, 1], ..Draft::default() };
+        assert!(bad.build(None).is_err());
+        bad.params = [8, 8];
+        assert!(bad.build(None).is_ok());
+        let empty = Draft { action: ActionKind::Program, ..Draft::default() };
+        assert!(empty.build(None).is_err());
+    }
+
+    #[test]
+    fn learning_takes_the_trigger_from_a_message() {
+        let mut draft = Draft::default();
+        draft.learn(&Message { kind: Kind::ControlChange, channel: 2, number: 7, value: 127 });
+        assert_eq!(
+            (draft.kind, draft.number, draft.channel, draft.value),
+            (Kind::ControlChange, 7, 2, Some(127))
+        );
+        draft.learn(&Message { kind: Kind::NoteOn, channel: 10, number: 36, value: 90 });
+        assert_eq!((draft.kind, draft.number, draft.channel, draft.value), (Kind::NoteOn, 36, 10, None));
+    }
+
+    #[test]
+    fn every_choice_has_an_index() {
+        for (i, k) in ActionKind::CHOICES.iter().enumerate() {
+            assert_eq!(k.index(), i as i32);
+            assert_eq!(ActionKind::from_index(i as i32), Some(*k));
+        }
+        assert_eq!(ActionKind::Custom.index(), -1);
+    }
+}

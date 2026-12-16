@@ -1,0 +1,322 @@
+import { Theme } from "../theme.slint";
+import { Ui } from "../state.slint";
+import { Icon, Glyph } from "icons.slint";
+import { Touchable } from "buttons.slint";
+
+/// Body text.
+export component Label inherits Text {
+    color: Theme.legend;
+    font-size: Theme.text-body;
+    vertical-alignment: center;
+}
+
+/// Printed legend: secondary text.
+export component Legend inherits Text {
+    color: Theme.legend-soft;
+    font-size: Theme.text-small;
+    vertical-alignment: center;
+}
+
+/// An explanation the user needs at this point. Use it sparingly.
+export component Note inherits Text {
+    color: Theme.legend-soft;
+    font-size: Theme.text-body;
+    wrap: word-wrap;
+}
+
+export component Heading inherits Text {
+    color: Theme.legend;
+    font-size: Theme.text-head;
+    font-weight: Theme.bold;
+}
+
+export component Rule inherits Rectangle {
+    height: 1px;
+    background: Theme.line;
+}
+
+/// Vertical scrolling with a thin bar. Children are laid out in a column.
+export component ScrollArea inherits Rectangle {
+    in property <length> spacing;
+    in property <length> space-below: Theme.s8;
+    in property <length> space-right: Theme.s6;
+    /// Widest content, left aligned; 0 for no limit.
+    in property <length> limit;
+    vertical-stretch: 1;
+    horizontal-stretch: 1;
+    min-height: 0px;
+    clip: true;
+    flick := Flickable {
+        width: 100%;
+        height: 100%;
+        mouse-drag-pan-enabled: false;
+        content-width: self.width;
+        content-height: content.preferred-height;
+        content := VerticalLayout {
+            x: 0px;
+            width: root.limit > 0px ? min(root.limit + root.space-right, flick.width) : flick.width;
+            height: self.preferred-height;
+            alignment: start;
+            padding-bottom: root.space-below;
+            padding-right: root.space-right;
+            spacing: root.spacing;
+            @children
+        }
+    }
+
+    /// Scrolls so that the point at `absolute-y` (a window coordinate) is near the top.
+    public function show(absolute-y: length) {
+        let top = absolute-y - root.absolute-position.y - flick.content-y;
+        flick.content-y = -max(0px, min(flick.content-height - flick.height, top - 72px));
+    }
+
+    if flick.content-height > flick.height + 1px: bar := Rectangle {
+        property <length> thumb: max(32px, root.height * (flick.height / flick.content-height));
+        property <length> range: flick.content-height - flick.height;
+        x: parent.width - self.width;
+        width: 12px;
+        Rectangle {
+            x: 4px;
+            y: -flick.content-y / bar.range * (bar.height - bar.thumb);
+            width: 5px;
+            height: bar.thumb;
+            border-radius: Theme.radius-inner;
+            background: handle.has-hover || handle.pressed ? Theme.scroll-hover : Theme.scroll;
+        }
+
+        handle := TouchArea {
+            property <length> from;
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.down {
+                    self.from = flick.content-y;
+                }
+            }
+            moved => {
+                flick.content-y = max(-bar.range, min(0px, self.from - (self.mouse-y - self.pressed-y) * (bar.range / max(1px, bar.height - bar.thumb))));
+            }
+        }
+    }
+}
+
+/// Name of the page, with its actions on the right.
+export component PageHeader inherits HorizontalLayout {
+    in property <string> title;
+    spacing: Theme.s2;
+    height: Theme.control;
+    vertical-stretch: 0;
+    Text {
+        text: root.title;
+        color: Theme.legend;
+        font-size: Theme.text-page;
+        font-weight: Theme.bold;
+        vertical-alignment: center;
+        horizontal-stretch: 1;
+        overflow: elide;
+    }
+
+    @children
+}
+
+/// A page: header, then whatever follows. `title` is empty when the page has its own header.
+export component Page inherits VerticalLayout {
+    padding-left: Theme.s6;
+    padding-top: Theme.s4;
+    spacing: Theme.s4;
+    @children
+}
+
+/// A named part of a page. The name has its own column when the window is wide enough, so that
+/// every control of the page starts on the same vertical.
+export component Section inherits VerticalLayout {
+    in property <string> title;
+    in property <bool> ruled: true;
+    /// Keeps the name above, for narrow columns.
+    in property <bool> stacked;
+    in property <length> content-spacing: Theme.s2;
+    property <bool> beside: Ui.wide && !root.stacked && root.title != "";
+    spacing: Theme.s4;
+    if root.ruled: Rule { }
+    HorizontalLayout {
+        spacing: root.beside ? Theme.s4 : 0px;
+        VerticalLayout {
+            width: root.beside ? Theme.label-column : 0px;
+            alignment: start;
+            padding-top: 5px;
+            if root.beside: Heading {
+                text: root.title;
+                wrap: word-wrap;
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: start;
+            spacing: root.content-spacing;
+            if !root.beside && root.title != "": Heading {
+                text: root.title;
+                height: 28px;
+            }
+            @children
+        }
+    }
+}
+
+/// A parameter: its name in a column, then its control.
+export component Field inherits HorizontalLayout {
+    in property <string> label;
+    in property <length> label-width: 148px;
+    in property <length> row-height: Theme.control;
+    in property <bool> enabled: true;
+    spacing: Theme.s3;
+    Text {
+        width: root.label-width;
+        min-height: root.row-height;
+        text: root.label;
+        color: root.enabled ? Theme.legend-soft : Theme.legend-off;
+        font-size: Theme.text-body;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    @children
+}
+
+/// A name and a value that can only be read. Values of a group share their left edge.
+export component Fact inherits HorizontalLayout {
+    in property <string> label;
+    in property <string> value;
+    in property <color> value-color: Theme.legend;
+    in property <length> label-width: 148px;
+    spacing: Theme.s3;
+    min-height: 24px;
+    Text {
+        width: root.label-width;
+        text: root.label;
+        color: Theme.legend-soft;
+        font-size: Theme.text-body;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    Text {
+        text: root.value;
+        color: root.value-color;
+        font-size: Theme.text-body;
+        vertical-alignment: center;
+        horizontal-stretch: 1;
+        overflow: elide;
+    }
+}
+
+/// A well that holds a list, a matrix or a display.
+export component Well inherits Rectangle {
+    background: Theme.field;
+    border-radius: Theme.radius;
+    border-width: Theme.light ? 1px : 0px;
+    border-color: Theme.line;
+    clip: true;
+}
+
+/// A line of a list. Children go to the right end.
+export component ListRow inherits Touchable {
+    in property <string> text;
+    in property <string> detail;
+    in property <bool> selected;
+    in property <bool> has-mark;
+    in property <color> mark;
+    label: root.text;
+    accessible-role: list-item;
+    accessible-item-selected: root.selected;
+    accessible-description: root.detail;
+    height: Theme.row;
+    horizontal-stretch: 1;
+    background: root.selected ? Theme.plate : root.pressed ? Theme.plate-pressed : transparent;
+    HorizontalLayout {
+        padding-left: Theme.s3;
+        padding-right: Theme.s2;
+        spacing: Theme.s3;
+        if root.has-mark: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 12px;
+                height: 12px;
+                border-radius: Theme.radius-inner;
+                background: root.mark;
+                border-width: Theme.light ? 1px : 0px;
+                border-color: Theme.gap(root.mark);
+            }
+        }
+        Text {
+            text: root.text;
+            color: root.enabled ? Theme.legend : Theme.legend-off;
+            font-size: Theme.text-body;
+            font-weight: root.selected ? Theme.bold : Theme.regular;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+
+        Text {
+            text: root.detail;
+            color: Theme.legend-soft;
+            font-size: Theme.text-small;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+        }
+
+        @children
+    }
+}
+
+/// A small lamp, lit or not, with its meaning in words.
+export component Lamp inherits HorizontalLayout {
+    in property <string> text;
+    in property <bool> lit: true;
+    in property <color> lamp: Theme.green;
+    in property <color> lettering: Theme.legend;
+    in property <length> text-size: Theme.text-body;
+    spacing: Theme.s2;
+    VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: 9px;
+            height: 9px;
+            border-radius: 5px;
+            background: root.lit ? root.lamp : Theme.lamp-unlit;
+            border-width: root.lit ? 0px : 1px;
+            border-color: Theme.edge;
+        }
+    }
+
+    if root.text != "": Text {
+        text: root.text;
+        color: root.lettering;
+        font-size: root.text-size;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+/// A state written on a small plate, for lists and headers.
+export component Tag inherits VerticalLayout {
+    in property <string> text;
+    in property <color> fill: Theme.plate;
+    alignment: center;
+    horizontal-stretch: 0;
+    Rectangle {
+        height: 20px;
+        border-radius: Theme.radius-inner;
+        background: root.fill;
+        HorizontalLayout {
+            padding-left: 7px;
+            padding-right: 7px;
+            Text {
+                text: root.text;
+                color: Theme.ink-on(root.fill);
+                font-size: Theme.text-small;
+                font-weight: Theme.bold;
+                vertical-alignment: center;
+            }
+        }
+    }
+}

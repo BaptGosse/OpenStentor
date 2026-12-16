@@ -1,0 +1,316 @@
+import { SoundColours, Hardware, Theme, Ui, Icons, Key, IconButton, ButtonKind, ChannelKey, Switch, Segmented, Select, Tabs, TextField, SearchField, Slider, Knob, RingKnob, GainDial, CapFader, Cap, SideCap, GhostCap, Glass, CurveView, CurvePoint, FocusRing, Plate, Touchable, ExtraIcons, RecordDial, RecordMode, VoiceMeter } from "../components.slint";
+import { BridgeChannel } from "../shell/bridge.slint";
+
+component Caption inherits Text {
+    color: Theme.legend-soft;
+    font-size: Theme.text-small;
+}
+
+component Title inherits Text {
+    color: Theme.legend;
+    font-size: Theme.text-strong;
+    font-weight: Theme.heavy;
+    height: 28px;
+    vertical-alignment: center;
+}
+
+component Line inherits HorizontalLayout {
+    spacing: 12px;
+    alignment: start;
+    height: 44px;
+}
+
+component Ringed inherits Rectangle {
+    in property <string> text;
+    in property <bool> white;
+    width: 96px;
+    height: Theme.control;
+    Key {
+        width: 100%;
+        text: root.text;
+        white: root.white;
+    }
+
+    FocusRing { }
+}
+
+/// Black glass, the channel bar and the plates, in a column of their own.
+component GlassBlock inherits VerticalLayout {
+    property <[CurvePoint]> bands: [
+        { x: 0.17, y: 0.62, label: "Low band", value: "Low band, 100 Hz, +3.5 dB", colour: SoundColours.pink, enabled: true },
+        { x: 0.5, y: 0.34, label: "Mid band", value: "Mid band, 420 Hz, -3.5 dB", colour: SoundColours.pink, enabled: true },
+        { x: 0.86, y: 0.8, label: "High band", value: "High band, 6800 Hz, +5.0 dB", colour: SoundColours.pink, enabled: false },
+    ];
+    horizontal-stretch: 1;
+    spacing: 8px;
+    alignment: start;
+    Title { text: "Glass and bar"; }
+    Glass {
+        height: 236px;
+        CurveView {
+            label: "Equaliser";
+            tint: SoundColours.pink;
+            selected: 1;
+            background: transparent;
+            reading: "420 Hz, -3.5 dB";
+            points: root.bands;
+            columns: [{ at: 0.2, text: "100" }, { at: 0.45, text: "1k" }, { at: 0.8, text: "10k" }];
+            rows: [{ at: 0.75, text: "+6" }, { at: 0.5, text: "0", strong: true }, { at: 0.25, text: "-6" }];
+            curve: "M0 440 C150 440 250 620 450 640 C600 650 700 560 780 380 C850 300 900 440 1000 470";
+            area: "M0 440 C150 440 250 620 450 640 C600 650 700 560 780 380 C850 300 900 440 1000 470 L1000 500 L0 500 Z";
+        }
+    }
+    Rectangle {
+        height: 18px;
+    }
+    Rectangle {
+        height: 64px;
+        background: Theme.bar;
+        HorizontalLayout {
+            alignment: start;
+            Rectangle {
+                width: 100px;
+                BridgeChannel {
+                    selected: true;
+                    has-strip: true;
+                    shortcut: "F1";
+                    channel: { label: "1", source: "Input 1", colour: SoundColours.pink, has-colour: true };
+                    strip: { meter: 0.72, meter-hold: 0.8, muted: false };
+                }
+            }
+
+            Rectangle {
+                width: 100px;
+                BridgeChannel {
+                    has-strip: true;
+                    shortcut: "F2";
+                    channel: { label: "2", source: "Music", colour: SoundColours.yellow, has-colour: true };
+                    strip: { meter: 0.5, meter-hold: 0.6, muted: true };
+                }
+            }
+
+            Rectangle {
+                width: 70px;
+                BridgeChannel {
+                    min-width: 0px;
+                    has-strip: true;
+                    shortcut: "F3";
+                    channel: { label: "3", source: "Input 3", colour: SoundColours.cyan, has-colour: true };
+                    strip: { meter: 0.9, meter-hold: 0.97, meter-clip: true, muted: false };
+                }
+            }
+        }
+    }
+    Caption { text: "Channel bar: selected, muted, compact with a clip"; }
+    Title { text: "Plates"; }
+    Line {
+        Plate { large: true; text: "6800 Hz, +5.0 dB"; }
+        Plate { text: "-4.5 dB"; }
+    }
+}
+
+/// The new parts in every state, on two screens of 800 high, for one picture. Hover and press
+/// are forced with `over` and `down`; the focus ring is the real one, drawn on its own.
+export component DesignScreens inherits VerticalLayout {
+    property <float> gain: 39;
+    property <float> slide: 0.45;
+    property <float> tone: -3.5;
+    property <bool> on: true;
+    property <int> choice: 1;
+    property <int> tab: 1;
+    property <float> dial-zoom: Ui.compact ? 0.24 : 0.4;
+    property <float> rec-zoom: Ui.compact ? 0.18 : 0.26;
+    spacing: 0px;
+
+    HorizontalLayout {
+        height: 800px;
+        padding-top: 20px;
+        padding-bottom: 20px;
+        spacing: 28px;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 8px;
+            alignment: start;
+            Title { text: "Keys"; }
+            Line {
+                Key { text: "Before"; icon: Icons.eye; }
+                Key { text: "Play"; white: true; }
+            }
+            Line {
+                Key { text: "48 V on"; tone: Hardware.red-key; }
+                Key { text: "Not now"; flat: true; }
+            }
+            Caption { text: "Hover, pressed, focus"; }
+            Line {
+                Key { text: "Hover"; over: true; }
+                Key { text: "Pressed"; down: true; }
+            }
+            Line {
+                Key { text: "Hover"; white: true; over: true; }
+                Key { text: "Pressed"; white: true; down: true; }
+            }
+            Line {
+                Ringed { text: "Focus"; }
+                Ringed { text: "Focus"; white: true; }
+            }
+            Caption { text: "Disabled, compact"; }
+            Line {
+                Key { text: "Dark"; enabled: false; }
+                Key { text: "White"; white: true; enabled: false; }
+                Key { text: "Flat"; flat: true; enabled: false; }
+            }
+            Line {
+                Key { text: "Compact"; small: true; }
+                Key { text: "Add"; icon: Icons.plus; small: true; white: true; }
+            }
+            Line {
+                IconButton { icon: Icons.minus; label: "Less"; kind: ButtonKind.normal; }
+                IconButton { icon: Icons.plus; label: "More"; kind: ButtonKind.normal; }
+                IconButton { icon: Icons.undo; label: "Undo"; }
+                IconButton { icon: ExtraIcons.redo; label: "Redo"; enabled: false; }
+            }
+            Title { text: "Channel keys"; }
+            HorizontalLayout {
+                height: 62px;
+                spacing: 20px;
+                alignment: start;
+                padding-left: 6px;
+                padding-top: 6px;
+                ChannelKey { colour: SoundColours.pink; text: "1"; }
+                ChannelKey { colour: SoundColours.yellow; text: "2"; selected: true; }
+                ChannelKey { colour: SoundColours.cyan; text: "3"; cut: true; }
+                VerticalLayout {
+                    alignment: start;
+                    padding-top: 12px;
+                    ChannelKey { colour: SoundColours.purple; text: "V1"; small: true; width: 30px; height: 24px; text-size: Theme.text-small; }
+                }
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 8px;
+            alignment: start;
+            Title { text: "Choices"; }
+            Line {
+                Switch { checked: true; }
+                Switch { checked: false; }
+                Switch { checked: true; lamp: Theme.red; }
+                Switch { checked: true; small: true; }
+                Switch { checked: false; small: true; }
+            }
+            Line {
+                Switch { checked: true; enabled: false; }
+                Switch { checked: false; enabled: false; }
+                Switch { text: "Voice"; checked: root.on; toggled(v) => { root.on = v; } }
+            }
+            Segmented { options: ["Mono", "Stereo"]; current: root.choice; selected(i) => { root.choice = i; } }
+            Segmented { options: ["Pre", "Post", "Off"]; current: 0; small: true; }
+            Segmented { options: ["On", "Off"]; current: 1; enabled: false; }
+            Select { label: "Source"; options: ["Input 1", "Input 2", "USB 1"]; current: 0; }
+            Select { label: "Microphone"; options: ["Condenser", "Dynamic"]; current: 1; enabled: false; }
+            Tabs { options: ["Level", "Voice", "Effects"]; current: root.tab; selected(i) => { root.tab = i; } }
+            SearchField { text: "night"; }
+            SearchField { large: true; text: "bright"; }
+            TextField { label: "Name"; text: "Applause"; }
+            Slider { value: root.slide; has-default: true; default-value: 0.5; label: "Brightness"; display: round(root.slide * 100) + " %"; tint: SoundColours.pink; graduations: 11; moved(v) => { root.slide = v; } }
+            Slider { value: root.tone; minimum: -12; maximum: 12; origin: 0; decimals: 1; unit: "dB"; label: "Tone"; tint: SoundColours.cyan; small: true; moved(v) => { root.tone = v; } }
+            Slider { value: 0.4; display: "40 %"; enabled: false; label: "Off"; }
+        }
+
+        if !Ui.compact: GlassBlock { }
+    }
+
+    HorizontalLayout {
+        height: 800px;
+        padding-top: 20px;
+        padding-bottom: 20px;
+        spacing: 28px;
+        VerticalLayout {
+            width: 292px;
+            spacing: 8px;
+            alignment: start;
+            Title { text: "Caps and faders"; }
+            Caption { text: "Lying cap: rest, hover, dragged with its plate"; }
+            HorizontalLayout {
+                height: 70px;
+                spacing: 26px;
+                alignment: start;
+                padding-top: 30px;
+                padding-left: 6px;
+                SideCap { }
+                SideCap { over: true; }
+                SideCap { dragging: true; reading: "-6.5 dB"; }
+            }
+            Caption { text: "Standing cap, outlined, white, and the faders"; }
+            HorizontalLayout {
+                height: 270px;
+                spacing: 10px;
+                alignment: start;
+                VerticalLayout {
+                    alignment: start;
+                    Cap { u: 0.43px; }
+                }
+                VerticalLayout {
+                    alignment: start;
+                    GhostCap { u: 0.43px; }
+                }
+                CapFader { value: root.slide; ghost: false; width: 66px; height: 260px; label: "Level"; tint: SoundColours.pink; moved(v) => { root.slide = v; } }
+                CapFader { value: 0.3; ghost: true; width: 66px; height: 260px; label: "Follows"; }
+                CapFader { value: 0.6; enabled: false; width: 66px; height: 260px; label: "Off"; }
+            }
+            Title { text: "Knobs"; }
+            HorizontalLayout {
+                height: 150px;
+                alignment: start;
+                spacing: 6px;
+                RingKnob { u: 0.8px; tint: SoundColours.pink; end: 0.6; pointer: 0.6; }
+                RingKnob { u: 0.8px; tint: SoundColours.cyan; end: 0.72; pointer: 0.72; over: true; }
+                RingKnob { u: 0.8px; tint: SoundColours.yellow; start: 0.5; end: 0.8; pointer: 0.8; }
+                RingKnob { u: 0.8px; tint: SoundColours.pink; end: 0.45; pointer: 0.45; enabled: false; }
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 4px;
+            alignment: start;
+            Title { text: "Gain dial"; }
+            Caption { text: "Level under the zone, in it with a held peak, over it, clipped, unknown, Advanced size."; wrap: word-wrap; }
+            HorizontalLayout {
+                spacing: 0px;
+                alignment: start;
+                GainDial { zoom: root.dial-zoom; show-scale: true; scale-size: 13px; value: root.gain; tint: SoundColours.pink; has-default: true; default-value: 30; meter: 0.5; meter-hold: 0.55; moved(v) => { root.gain = v; } }
+                GainDial { zoom: root.dial-zoom; show-scale: true; scale-size: 13px; value: root.gain; tint: SoundColours.cyan; meter: 0.78; meter-hold: 0.8; moved(v) => { root.gain = v; } }
+                GainDial { zoom: root.dial-zoom; show-scale: true; scale-size: 13px; value: 52; tint: SoundColours.yellow; meter: 0.9; meter-hold: 0.92; }
+            }
+            HorizontalLayout {
+                spacing: 0px;
+                alignment: start;
+                GainDial { zoom: root.dial-zoom; show-scale: true; scale-size: 13px; value: 61; tint: SoundColours.purple; meter: 1; meter-hold: 1; meter-clip: true; }
+                GainDial { zoom: root.dial-zoom; show-scale: true; scale-size: 13px; value: 12; tint: SoundColours.mint; meter-known: false; }
+                GainDial { zoom: root.dial-zoom * 1.1; value: 39; tint: SoundColours.pink; meter: 0.78; meter-hold: 0.8; }
+            }
+            Caption { text: "Record dial: at rest, recording, paused, copying. The Voice, whole and as the main mix speaks."; wrap: word-wrap; }
+            HorizontalLayout {
+                spacing: 0px;
+                alignment: start;
+                RecordDial { zoom: root.rec-zoom; mode: RecordMode.rest; time: "00:00"; sub: "Ready"; glyph: Icons.record; label: "Record"; }
+                RecordDial { zoom: root.rec-zoom; mode: RecordMode.recording; bars: 12; time: "47:12"; sub: "Recording"; glyph: Icons.pause; label: "Pause"; }
+                RecordDial { zoom: root.rec-zoom; mode: RecordMode.paused; bars: 40; time: "1:02:05"; sub: "Paused"; glyph: Icons.record; label: "Resume"; }
+                RecordDial { zoom: root.rec-zoom; mode: RecordMode.copying; bars: 38; time: "64 %"; sub: "3 min left"; label: "Copying"; }
+                if !Ui.compact: VerticalLayout {
+                    alignment: center;
+                    VoiceMeter { reach: 230px; }
+                    VoiceMeter { reach: 230px; levels: [0.9, 0.7, 0.5, 0.45, 0.3, 0.2, 0.15, 0.12, 0.1, 0.08, 0.06, 0.05, 0.04, 0.03, 0.02, 0.02, 0.01, 0.01, 0, 0, 0, 0, 0, 0, 0]; }
+                }
+            }
+        }
+    }
+
+    if Ui.compact: HorizontalLayout {
+        height: 420px;
+        padding-top: 20px;
+        GlassBlock { }
+    }
+}

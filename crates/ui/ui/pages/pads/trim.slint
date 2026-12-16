@@ -1,0 +1,441 @@
+import { Theme, Ui, Button, ButtonKind, Icons, Switch, Slider, Knob, Segmented, TextField, Legend, Note, Field } from "../../components.slint";
+import { PadInfo, PadsPage } from "model.slint";
+import { WaveGlass } from "wave.slint";
+import { TypeBar } from "kinds.slint";
+
+component PositionField inherits VerticalLayout {
+    in property <string> label;
+    in property <string> field-label;
+    in property <string> shown;
+    callback committed(string);
+    spacing: Theme.s1;
+    horizontal-stretch: 1;
+    changed shown => { edit.text = root.shown; }
+    init => { edit.text = root.shown; }
+    Legend {
+        text: root.label;
+        overflow: elide;
+    }
+    edit := TextField {
+        min-width: 70px;
+        preferred-width: 84px;
+        label: root.field-label;
+        accepted(text) => {
+            root.committed(text);
+            edit.text = root.shown;
+        }
+    }
+}
+
+/// Everything of a sound pad under its title: the waveform, play and length, how it behaves,
+/// gain and speed, then its type and where its sound comes from. A change that needs the sound
+/// to be made again (speed, loudness) waits, with its keys, until it is applied.
+export component TrimEditor inherits VerticalLayout {
+    in property <PadInfo> pad;
+    /// True when a scroll area holds the editor: the glass then keeps its height.
+    in property <bool> scrolls;
+    property <int> index: root.pad.index;
+    property <string> key: root.pad.index + "|" + root.pad.file-path;
+    property <bool> ready: wave.ready;
+    property <float> duration: wave.duration;
+    property <float> s: wave.s;
+    property <float> fi: wave.fi;
+    property <float> fo: wave.fo;
+    property <float> e: wave.e;
+    property <float> speed: 1;
+    property <bool> keep-pitch: true;
+    property <bool> level-on: false;
+    property <float> level-target: -16;
+    property <int> heard: 0;
+    property <float> applied-speed: wave.ready ? PadsPage.wave-speed : 1;
+    property <bool> applied-keep-pitch: wave.ready ? PadsPage.wave-keep-pitch : true;
+    property <float> applied-level: wave.ready ? PadsPage.wave-loudness : 0;
+    property <bool> sound-changed: abs(root.speed - root.applied-speed) > 0.001
+        || (abs(root.speed - 1) > 0.001 && root.keep-pitch != root.applied-keep-pitch)
+        || root.level-on != (root.applied-level < 0)
+        || (root.level-on && abs(root.level-target - root.applied-level) > 0.05);
+    property <bool> pending: root.ready && root.sound-changed;
+    property <float> speed-duration: root.duration * root.applied-speed / max(root.speed, 0.01);
+    property <float> level-value: root.level-on ? root.level-target : 0;
+    property <float> played: (root.e - root.s) * root.duration;
+    property <float> elapsed: root.pad.active ? clamp(root.pad.progress, 0, 1) * root.played : 0;
+    property <bool> hearing-original: root.heard == 1 && PadsPage.preview-pad == root.index;
+    property <bool> hearing-result: root.heard == 2 && PadsPage.preview-pad == root.index;
+    property <int> previewing: PadsPage.preview-pad;
+    property <length> glass-height: Ui.compact ? 186px : 268px;
+    changed applied-speed => { root.sync-sound(); }
+    changed applied-keep-pitch => { root.sync-sound(); }
+    changed applied-level => { root.sync-sound(); }
+    changed key => {
+        PadsPage.inspect(root.pad.index, root.pad.file-path);
+        root.sync-sound();
+    }
+    changed ready => {
+        if root.ready { root.sync-sound(); }
+    }
+    changed previewing => {
+        if root.previewing != root.index { root.heard = 0; }
+    }
+    init => {
+        PadsPage.inspect(root.pad.index, root.pad.file-path);
+        root.sync-sound();
+    }
+    spacing: 0px;
+
+    function sync-sound() {
+        root.speed = root.applied-speed;
+        root.keep-pitch = root.applied-keep-pitch;
+        root.level-on = root.applied-level < 0;
+        root.level-target = root.applied-level < 0 ? root.applied-level : -16;
+    }
+
+    wave := WaveGlass {
+        pad: root.pad;
+        vertical-stretch: root.scrolls ? 0 : 1;
+        min-height: Ui.compact ? 140px : 180px;
+        preferred-height: root.glass-height;
+        max-height: root.scrolls ? root.glass-height : 420px;
+    }
+    if wave.zoom > 1: Slider {
+        label: @tr("Scroll the waveform");
+        minimum: 0;
+        maximum: 1 - 1 / wave.zoom;
+        step: 0.001;
+        value: wave.view;
+        show-reading: false;
+        typed: false;
+        moved(v) => { wave.view = v; }
+    }
+    if Ui.advanced: HorizontalLayout {
+        padding-top: Theme.s3;
+        spacing: Theme.s2;
+        PositionField {
+            label: @tr("Start");
+            field-label: @tr("Start position");
+            shown: PadsPage.position-text(root.s, root.duration);
+            committed(text) => { PadsPage.commit-position(root.index, 0, text, root.duration); }
+        }
+        PositionField {
+            label: @tr("Fade in until");
+            field-label: @tr("Fade-in end");
+            shown: PadsPage.position-text(root.fi, root.duration);
+            committed(text) => { PadsPage.commit-position(root.index, 1, text, root.duration); }
+        }
+        PositionField {
+            label: @tr("Fade out from");
+            field-label: @tr("Fade-out start");
+            shown: PadsPage.position-text(root.fo, root.duration);
+            committed(text) => { PadsPage.commit-position(root.index, 2, text, root.duration); }
+        }
+        PositionField {
+            label: @tr("Stop");
+            field-label: @tr("Stop position");
+            shown: PadsPage.position-text(root.e, root.duration);
+            committed(text) => { PadsPage.commit-position(root.index, 3, text, root.duration); }
+        }
+    }
+    Rectangle {
+        height: Ui.compact ? 14px : 22px;
+    }
+    HorizontalLayout {
+        height: Ui.compact ? 44px : Theme.control-main;
+        spacing: Theme.s3;
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: root.pad.active ? @tr("Stop") : @tr("Play");
+                icon: root.pad.active ? Icons.stop : Icons.play;
+                kind: root.pending ? ButtonKind.normal : ButtonKind.main;
+                width: Ui.compact ? 112px : 132px;
+                height: Ui.compact ? 44px : Theme.control-main;
+                clicked => { PadsPage.press(root.pad.index); }
+            }
+        }
+        if !root.pending && root.ready: VerticalLayout {
+            alignment: center;
+            spacing: 1px;
+            Text {
+                text: PadsPage.position-text(root.elapsed / max(root.duration, 0.001), root.duration);
+                color: Theme.legend;
+                font-size: Theme.text-clock;
+                font-weight: Theme.heavy;
+                accessible-role: text;
+                accessible-label: @tr("Position");
+                accessible-value: self.text;
+            }
+            Text {
+                text: @tr("of {}", PadsPage.position-text(root.e - root.s, root.duration));
+                color: Theme.legend-soft;
+                font-size: Ui.compact ? Theme.text-small : Theme.text-body - 1px;
+                accessible-role: text;
+                accessible-label: @tr("Length");
+                accessible-value: self.text;
+            }
+        }
+        if root.pending: VerticalLayout {
+            alignment: center;
+            Button {
+                text: root.hearing-original ? @tr("Stop") : Ui.compact ? @tr("Original") : @tr("Hear the original");
+                label: @tr("Hear the original");
+                height: Ui.compact ? Theme.control-compact : Theme.control;
+                clicked => {
+                    root.heard = 1;
+                    PadsPage.preview(root.index, 0, 0, 1, 1, 1, true, 0);
+                }
+            }
+        }
+        if root.pending: VerticalLayout {
+            alignment: center;
+            Button {
+                text: root.hearing-result ? @tr("Stop") : Ui.compact ? @tr("Result") : @tr("Hear the result");
+                label: @tr("Preview on this computer");
+                height: Ui.compact ? Theme.control-compact : Theme.control;
+                clicked => {
+                    root.heard = 2;
+                    PadsPage.preview(root.index, root.s, root.fi, root.fo, root.e, root.speed, root.keep-pitch, root.level-value);
+                }
+            }
+        }
+        if root.pending: VerticalLayout {
+            alignment: center;
+            Button {
+                text: Ui.compact ? @tr("Apply") : @tr("Apply to the pad");
+                label: @tr("Apply speed");
+                kind: ButtonKind.main;
+                height: Ui.compact ? Theme.control-compact : Theme.control;
+                enabled: !PadsPage.session-active;
+                tip: @tr("The console's controls pause for a few seconds while the new sound is sent.");
+                clicked => { PadsPage.apply-sound(root.index, root.speed, root.keep-pitch, root.level-value); }
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+        if !root.pending: VerticalLayout {
+            alignment: center;
+            Button {
+                icon: Icons.minus;
+                label: @tr("Zoom out");
+                width: Ui.compact ? 40px : 44px;
+                height: Ui.compact ? 40px : 44px;
+                enabled: root.ready && wave.zoom > 1;
+                clicked => { wave.zoom-by(0.5); }
+            }
+        }
+        if !root.pending: VerticalLayout {
+            alignment: center;
+            Button {
+                icon: Icons.plus;
+                label: @tr("Zoom in");
+                width: Ui.compact ? 40px : 44px;
+                height: Ui.compact ? 40px : 44px;
+                enabled: root.ready && wave.zoom < 32;
+                clicked => { wave.zoom-by(2); }
+            }
+        }
+        if !root.pending: VerticalLayout {
+            alignment: center;
+            Button {
+                text: @tr("Cut the silence");
+                tip: @tr("Moves the start and the stop to where the sound begins and ends.");
+                width: Ui.compact ? 140px : 160px;
+                height: Ui.compact ? 40px : 44px;
+                enabled: root.ready;
+                clicked => { PadsPage.trim-silence(root.index); }
+            }
+        }
+    }
+    if root.pending: Note {
+        text: @tr("Plays {} at {} once applied. The sound is made again on this computer from the original and sent to the pad.", PadsPage.position-text(root.e - root.s, root.speed-duration), PadsPage.speed-text(root.speed));
+        font-size: Theme.text-small;
+        accessible-role: text;
+        accessible-label: @tr("Speed result");
+        accessible-value: self.text;
+    }
+    if PadsPage.preview-error != "": Text {
+        text: PadsPage.preview-error;
+        color: Theme.red-text;
+        font-size: Theme.text-small;
+        wrap: word-wrap;
+    }
+    if Ui.advanced: HorizontalLayout {
+        padding-top: Theme.s2;
+        spacing: Theme.s2;
+        Switch {
+            text: @tr("Snap to quiet places");
+            checked: wave.snap;
+            toggled(v) => { wave.snap = v; }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+        if !root.pending: Button {
+            text: root.hearing-original ? @tr("Stop") : Ui.compact ? @tr("Original") : @tr("Hear the original");
+            label: @tr("Hear the original");
+            icon: root.hearing-original ? Icons.stop : Icons.play;
+            small: true;
+            enabled: root.ready || root.hearing-original;
+            clicked => {
+                root.heard = 1;
+                PadsPage.preview(root.index, 0, 0, 1, 1, 1, true, 0);
+            }
+        }
+        if !root.pending: Button {
+            text: root.hearing-result ? @tr("Stop") : Ui.compact ? @tr("Result") : @tr("Hear the result");
+            label: @tr("Preview on this computer");
+            icon: root.hearing-result ? Icons.stop : Icons.play;
+            small: true;
+            enabled: root.ready || root.hearing-result;
+            clicked => {
+                root.heard = 2;
+                PadsPage.preview(root.index, root.s, root.fi, root.fo, root.e, root.speed, root.keep-pitch, root.level-value);
+            }
+        }
+    }
+    Rectangle {
+        height: Ui.compact ? 12px : 18px;
+    }
+    HorizontalLayout {
+        spacing: Theme.s4;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: Ui.compact ? 12px : 24px;
+            HorizontalLayout {
+                alignment: start;
+                Segmented {
+                    label: @tr("When pressed");
+                    options: [PadsPage.play-mode-name(0), PadsPage.play-mode-name(1), PadsPage.play-mode-name(2)];
+                    item-tips: [PadsPage.play-mode-hint(0), PadsPage.play-mode-hint(1), PadsPage.play-mode-hint(2)];
+                    current: root.pad.play-mode;
+                    width: Ui.compact ? 282px : 354px;
+                    height: Ui.compact ? 40px : 44px;
+                    selected(mode) => { PadsPage.set-play-mode(root.pad.index, mode); }
+                }
+            }
+            VerticalLayout {
+                spacing: 4px;
+                HorizontalLayout {
+                    alignment: start;
+                    Switch {
+                        text: @tr("Loop");
+                        checked: root.pad.looped;
+                        width: Ui.compact ? 140px : 172px;
+                        tip: @tr("Plays again and again until it is stopped.");
+                        toggled(v) => { PadsPage.set-loop(root.pad.index, v); }
+                    }
+                    Switch {
+                        text: @tr("Replay");
+                        checked: root.pad.replay;
+                        tip: @tr("On: each press starts from the beginning. Off: a press pauses, the next one resumes.");
+                        toggled(v) => { PadsPage.set-replay(root.pad.index, v); }
+                    }
+                }
+                HorizontalLayout {
+                    alignment: start;
+                    Switch {
+                        text: @tr("Keep pitch");
+                        checked: root.keep-pitch;
+                        width: Ui.compact ? 140px : 172px;
+                        enabled: root.ready;
+                        tip: @tr("On: the pitch stays the same when the speed changes. Off: it follows the speed.");
+                        toggled(v) => { root.keep-pitch = v; }
+                    }
+                    Switch {
+                        text: @tr("Even loudness");
+                        label: @tr("Normalise loudness");
+                        checked: root.level-on;
+                        enabled: root.ready;
+                        tip: root.level-on ? @tr("Evened out to {} LUFS", round(root.level-target)) : @tr("Makes the sound as loud as the others: the pad is made again from the original.");
+                        toggled(v) => { root.level-on = v; }
+                    }
+                }
+            }
+            if Ui.advanced && root.level-on: Field {
+                label-width: 96px;
+                label: @tr("Target");
+                Slider {
+                    label: @tr("Target loudness");
+                    value: root.level-target;
+                    minimum: -40;
+                    maximum: -5;
+                    step: 1;
+                    unit: "LUFS";
+                    default-value: -16;
+                    has-default: true;
+                    tint: root.pad.colour;
+                    moved(v) => { root.level-target = round(v); }
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 0px;
+            alignment: end;
+            Knob {
+                size: Ui.compact ? 76px : 108px;
+                label: @tr("Gain");
+                value: root.pad.gain;
+                minimum: PadsPage.gain-min;
+                maximum: PadsPage.gain-max;
+                step: 0.1;
+                key-step: 1;
+                decimals: 1;
+                unit: "dB";
+                tint: root.pad.colour;
+                moved(v) => { PadsPage.set-gain(root.pad.index, round(v * 10) / 10); }
+            }
+            Knob {
+                size: Ui.compact ? 76px : 108px;
+                label: @tr("Speed");
+                value: root.speed;
+                minimum: PadsPage.speed-min;
+                maximum: PadsPage.speed-max;
+                step: PadsPage.speed-step;
+                default-value: 1;
+                has-default: true;
+                origin: 1;
+                display: PadsPage.speed-text(root.speed);
+                tint: root.pad.colour;
+                enabled: root.ready;
+                moved(v) => { root.speed = clamp(round(v / PadsPage.speed-step) * PadsPage.speed-step, PadsPage.speed-min, PadsPage.speed-max); }
+            }
+        }
+    }
+    Rectangle {
+        height: Ui.compact ? 12px : 14px;
+    }
+    HorizontalLayout {
+        spacing: Theme.s2;
+        height: Ui.compact ? 38px : 42px;
+        VerticalLayout {
+            alignment: center;
+            TypeBar {
+                index: root.pad.index;
+                kind: root.pad.kind;
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: root.pad.file-name == "" ? @tr("Add a sound") : @tr("Replace");
+                label: root.pad.file-name == "" ? @tr("Add a sound") : @tr("Replace the sound");
+                height: Ui.compact ? Theme.control-compact : Theme.control;
+                enabled: !PadsPage.session-active;
+                tip: @tr("The console's controls pause for a few seconds while the sound is sent.");
+                clicked => { PadsPage.browse(root.pad.index, root.pad.name); }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: Ui.compact ? @tr("Library") : @tr("From the library");
+                label: @tr("From the library");
+                height: Ui.compact ? Theme.control-compact : Theme.control;
+                clicked => { PadsPage.library-open = true; }
+            }
+        }
+    }
+}

@@ -1,0 +1,503 @@
+name: Builds
+
+# Compiles and packages OpenStentor for every system and processor. It never runs the tests.
+#
+# A version tag builds everything and prepares a DRAFT release: nothing is published until the
+# draft is reviewed and published by hand. Started by hand, it builds the chosen systems and
+# keeps the files as artifacts of the run. A macOS minute counts ten times in the allowance of a
+# private repository and a Windows one twice: start with "checks others".
+# File names are documented in docs/install.md.
+#
+# A push to the assembly branch only compiles for Windows and macOS, on Linux machines.
+on:
+  push:
+    tags: ["v*"]
+    branches: [assembly]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version in the file names, without the leading v (default: the one of Cargo.toml)"
+        required: false
+        type: string
+      systems:
+        description: "Systems to build ('checks others' only compiles, on Linux machines: the cheapest)"
+        type: choice
+        default: checks others
+        options:
+          - linux windows macos others
+          - checks others
+          - linux
+          - windows
+          - macos
+          - others
+      draft:
+        description: "Prepare the draft release v<version> (needs every system)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+concurrency:
+  group: builds-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  meta:
+    name: Version
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      systems: ${{ steps.v.outputs.systems }}
+      draft: ${{ steps.v.outputs.draft }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: Cargo.toml
+          sparse-checkout-cone-mode: false
+      - id: v
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_SYSTEMS: ${{ inputs.systems }}
+          INPUT_DRAFT: ${{ inputs.draft }}
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          systems=${INPUT_SYSTEMS:-checks others}
+          draft=${INPUT_DRAFT:-false}
+          version=${INPUT_VERSION:-$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)}
+          if [ "$REF_TYPE" = tag ]; then
+            version=${REF_NAME#v}
+            systems="linux windows macos others"
+            draft=true
+          elif [ "$EVENT" = push ]; then
+            systems=checks
+          fi
+          case "$version" in
+            *[!0-9A-Za-z.+~-]* | "") echo "invalid version: $version" >&2; exit 1 ;;
+          esac
+          if [ "$draft" = true ] && [ "$systems" != "linux windows macos others" ]; then
+            echo "a draft release needs every system" >&2
+            exit 1
+          fi
+          {
+            echo "version=$version"
+            echo "systems=$systems"
+            echo "draft=$draft"
+          } >> "$GITHUB_OUTPUT"
+
+  sources:
+    name: Source and vendored crates
+    needs: meta
+    if: contains(needs.meta.outputs.systems, 'linux')
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Make the tarballs
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          mkdir -p dist
+          packaging/linux/make-sources.sh "$VERSION" dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-sources
+          path: dist/*
+          if-no-files-found: error
+
+  linux:
+    name: Linux ${{ matrix.arch }}
+    needs: meta
+    if: contains(needs.meta.outputs.systems, 'linux')
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            deb_arch: amd64
+            runner: ubuntu-22.04
+          - arch: aarch64
+            deb_arch: arm64
+            runner: ubuntu-22.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: builds-linux-${{ matrix.arch }}
+      - name: Install build libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libfontconfig1-dev libxkbcommon-dev pkg-config curl
+      - name: Build
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          cargo build --release --locked -p openstentor -p openstentor-device
+      - name: Package
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          ARCH: ${{ matrix.arch }}
+          DEB_ARCH: ${{ matrix.deb_arch }}
+        run: |
+          mkdir -p dist tree
+          packaging/linux/stage.sh target/release/openstentor "$PWD/tree" /usr
+          tar -C tree --owner=0 --group=0 -czf "dist/openstentor-$VERSION-linux-$ARCH.tar.gz" usr
+          packaging/linux/deb-build.sh target/release/openstentor "$VERSION" "$DEB_ARCH" dist
+          packaging/linux/appimage/build.sh target/release/openstentor "$VERSION" "$ARCH" dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-linux-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  linux-cross:
+    name: Linux ${{ matrix.arch }}
+    needs: meta
+    if: contains(needs.meta.outputs.systems, 'linux')
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: armv7, target: armv7-unknown-linux-gnueabihf, deb_arch: armhf, gnu: arm-linux-gnueabihf, lib: arm-linux-gnueabihf }
+          - { arch: riscv64, target: riscv64gc-unknown-linux-gnu, deb_arch: riscv64, gnu: riscv64-linux-gnu, lib: riscv64-linux-gnu }
+          - { arch: i686, target: i686-unknown-linux-gnu, deb_arch: i386, gnu: i686-linux-gnu, lib: i386-linux-gnu }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the cross compiler and libraries
+        env:
+          DEB_ARCH: ${{ matrix.deb_arch }}
+          GNU: ${{ matrix.gnu }}
+        run: packaging/linux/cross-setup.sh "$DEB_ARCH" "$GNU"
+      - name: Install the toolchain
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          rustup toolchain install stable --profile minimal --target "$TARGET"
+          rustup default stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: builds-linux-${{ matrix.arch }}
+      - name: Build
+        env:
+          TARGET: ${{ matrix.target }}
+          GNU: ${{ matrix.gnu }}
+          PKG_CONFIG_ALLOW_CROSS: "1"
+          PKG_CONFIG_LIBDIR: /usr/lib/${{ matrix.lib }}/pkgconfig:/usr/share/pkgconfig
+        run: |
+          linker=CARGO_TARGET_$(echo "$TARGET" | tr 'a-z-' 'A-Z_')_LINKER
+          export "$linker=$GNU-gcc"
+          cargo build --release --locked -p openstentor -p openstentor-device --target "$TARGET"
+      - name: Package
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          TARGET: ${{ matrix.target }}
+          ARCH: ${{ matrix.arch }}
+          DEB_ARCH: ${{ matrix.deb_arch }}
+        run: |
+          mkdir -p dist tree
+          binary=target/$TARGET/release/openstentor
+          "$binary" --version
+          packaging/linux/stage.sh "$binary" "$PWD/tree" /usr
+          tar -C tree --owner=0 --group=0 -czf "dist/openstentor-$VERSION-linux-$ARCH.tar.gz" usr
+          packaging/linux/deb-build.sh "$binary" "$VERSION" "$DEB_ARCH" dist
+          ls -l "$binary" dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-linux-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  linux-musl:
+    name: Linux musl ${{ matrix.arch }}
+    needs: meta
+    if: contains(needs.meta.outputs.systems, 'linux')
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-22.04 }
+          - { arch: aarch64, runner: ubuntu-22.04-arm }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and package in Alpine
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          ARCH: ${{ matrix.arch }}
+          IMAGE: docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+        run: |
+          mkdir -p dist
+          docker run --rm -v "$PWD:/work" -w /work -e VERSION -e ARCH "$IMAGE" sh packaging/linux/alpine-build.sh
+          ls -l dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-linux-musl-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  rpm:
+    name: RPM (${{ matrix.arch }})
+    needs: [meta, sources]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    container: registry.fedoraproject.org/fedora:44
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-22.04
+          - arch: aarch64
+            runner: ubuntu-22.04-arm
+    steps:
+      - name: Install tools
+        run: dnf install -y git rpm-build cargo rust gcc pkgconfig fontconfig-devel libxkbcommon-devel desktop-file-utils libappstream-glib systemd-rpm-macros tar gzip python3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-sources
+          path: sources
+      - name: Build
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          mkdir -p "$HOME/rpmbuild/SOURCES" "$HOME/rpmbuild/SPECS" dist
+          cp -n "sources/openstentor-$VERSION.tar.gz" "sources/openstentor-$VERSION-vendor.tar.gz" "$HOME/rpmbuild/SOURCES/"
+          sed "s/^Version:.*/Version:        $VERSION/" packaging/linux/rpm/openstentor.spec > "$HOME/rpmbuild/SPECS/openstentor.spec"
+          rpmbuild -bb "$HOME/rpmbuild/SPECS/openstentor.spec"
+          cp -n "$HOME"/rpmbuild/RPMS/*/openstentor-*.rpm dist/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-rpm-${{ matrix.arch }}
+          path: dist/*.rpm
+          if-no-files-found: error
+
+  windows:
+    name: Windows ${{ matrix.arch }}
+    needs: meta
+    if: contains(needs.meta.outputs.systems, 'windows')
+    runs-on: windows-2025
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, target: x86_64-pc-windows-msvc, msi: x64 }
+          - { arch: aarch64, target: aarch64-pc-windows-msvc, msi: arm64 }
+          - { arch: i686, target: i686-pc-windows-msvc, msi: x86 }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the toolchain and WiX
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          rustup toolchain install stable --profile minimal --target "$TARGET"
+          rustup default stable
+          dotnet tool install --global wix --version 5.0.2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: builds-windows-${{ matrix.arch }}
+      - name: Build
+        env:
+          TARGET: ${{ matrix.target }}
+          # The C runtime goes into the program: nothing else to install.
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: cargo build --release --locked -p openstentor --features desktop-executable --target "$TARGET"
+      - name: Package
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          TARGET: ${{ matrix.target }}
+          ARCH: ${{ matrix.arch }}
+          MSI_ARCH: ${{ matrix.msi }}
+        run: packaging/windows/package.sh "target/$TARGET/release" "$VERSION" "$ARCH" "$MSI_ARCH" dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-windows-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  macos:
+    name: macOS universal
+    needs: meta
+    if: contains(needs.meta.outputs.systems, 'macos')
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "12.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --target aarch64-apple-darwin,x86_64-apple-darwin
+          rustup default stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: builds-macos
+      - name: Build
+        run: cargo build --release --locked -p openstentor --target aarch64-apple-darwin --target x86_64-apple-darwin
+      - name: Package, sign, and notarise when the secrets are there
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: packaging/macos/package.sh "$VERSION" dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-macos
+          path: dist/*
+          if-no-files-found: error
+
+  others:
+    name: Compiles on ${{ matrix.target }}
+    needs: meta
+    if: contains(needs.meta.outputs.systems, 'others')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [x86_64-unknown-freebsd, x86_64-unknown-netbsd, powerpc64le-unknown-linux-gnu, s390x-unknown-linux-gnu]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the toolchain and libraries
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libfontconfig1-dev pkg-config
+          rustup toolchain install stable --profile minimal --target "$TARGET"
+          rustup default stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: builds-others-${{ matrix.target }}
+      - name: Add swap, the interface needs more memory than the machine has
+        run: |
+          free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+          size=$(( free / 2 > 10 ? 10 : free / 2 ))
+          sudo fallocate -l "${size}G" /more-swap && sudo chmod 600 /more-swap
+          sudo mkswap /more-swap && sudo swapon /more-swap
+      - name: Check
+        env:
+          TARGET: ${{ matrix.target }}
+          PKG_CONFIG_ALLOW_CROSS: "1"
+        run: cargo check -j 1 --workspace --locked --target "$TARGET"
+
+  checks:
+    name: Compiles for ${{ matrix.target }}
+    needs: meta
+    if: contains(needs.meta.outputs.systems, 'checks')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-gnu, features: "" }
+          - { target: x86_64-pc-windows-msvc, features: openstentor/desktop-executable }
+          - { target: aarch64-apple-darwin, features: "" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the toolchain and libraries
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libfontconfig1-dev libxkbcommon-dev pkg-config
+          rustup toolchain install stable --profile minimal --target "$TARGET"
+          rustup default stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: builds-checks-${{ matrix.target }}
+      - name: Add swap, the interface needs more memory than the machine has
+        run: |
+          free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+          size=$(( free / 2 > 10 ? 10 : free / 2 ))
+          sudo fallocate -l "${size}G" /more-swap && sudo chmod 600 /more-swap
+          sudo mkswap /more-swap && sudo swapon /more-swap
+      - name: Check
+        env:
+          TARGET: ${{ matrix.target }}
+          FEATURES: ${{ matrix.features }}
+          PKG_CONFIG_ALLOW_CROSS: "1"
+          CC_aarch64_apple_darwin: "true"
+          AR_aarch64_apple_darwin: "true"
+          SDKROOT: /tmp
+        run: cargo check -j 1 --workspace --all-targets --locked --keep-going --color never --target "$TARGET" --features "$FEATURES"
+      - name: Collect the notices of the third-party code
+        if: ${{ !cancelled() }}
+        env:
+          TARGET: ${{ matrix.target }}
+        run: packaging/third-party-notices.py "$RUNNER_TEMP/notices.txt" "$TARGET"
+
+  release:
+    name: Checksums, provenance, draft release
+    needs: [meta, sources, linux, linux-cross, linux-musl, rpm, windows, macos, others]
+    if: needs.meta.outputs.draft == 'true'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist-*
+          merge-multiple: true
+          path: dist
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum -- * > SHA256SUMS
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.meta.outputs.version }}
+          SHA: ${{ github.sha }}
+        run: |
+          gh release create "v$VERSION" --draft --target "$SHA" --title "OpenStentor $VERSION" \
+            --notes "Draft: review the notes, then publish. Checksums are in SHA256SUMS; provenance attestations can be checked with gh attestation verify." \
+            dist/*

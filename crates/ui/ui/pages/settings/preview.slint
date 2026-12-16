@@ -1,0 +1,154 @@
+import { SoundColours, Hardware, Theme, Glass, KeyFace, Icon, Icons } from "../../components.slint";
+
+/// The display of the console, drawn at the light it is set to: `level` goes from 0 (the lowest
+/// the console accepts) to 1.
+export component ScreenPicture inherits Rectangle {
+    in property <float> level: 1;
+    property <[string]> numbers: ["1", "2", "3", "4", "5", "6", "V1", "V2", "V3"];
+    property <[float]> levels: [0.9, 0.72, 0.6, 0.55, 0.62, 0.38, 0.85, 0.5, 0.5];
+    width: 308px;
+    height: 192px;
+    Glass {
+        x: 4px;
+        y: 4px;
+        width: 300px;
+        height: 164px;
+        opacity: 0.35 + 0.65 * root.level;
+        animate opacity { duration: Theme.normal; }
+        Text {
+            x: 12px;
+            y: 4px;
+            text: "00:00";
+            color: Hardware.print-soft;
+            font-size: 62px;
+            font-weight: Theme.heavy;
+            letter-spacing: -2px;
+        }
+
+        Rectangle {
+            x: 197px;
+            y: 15px;
+            width: 12px;
+            height: 12px;
+            border-radius: 6px;
+            background: Hardware.rec;
+        }
+
+        Text {
+            x: 216px;
+            y: 10px;
+            text: @tr("Ready");
+            color: Hardware.screen-text;
+            font-size: 15px;
+            font-weight: Theme.heavy;
+        }
+
+        Text {
+            x: 216px;
+            y: 36px;
+            text: @tr("92 h left");
+            color: Hardware.screen-text;
+            font-size: Theme.text-small;
+        }
+
+        Icon {
+            x: 272px;
+            y: 35px;
+            glyph: Icons.settings;
+            size: 18px;
+            tint: Hardware.screen-text;
+        }
+
+        Image {
+            x: 12px;
+            y: 62px;
+            width: 212px;
+            height: self.width * 300 / 1412;
+            image-fit: contain;
+            source: @image-url("../../../../../assets/logo/openstentor-voice.svg");
+        }
+
+        Icon {
+            x: 272px;
+            y: 71px;
+            glyph: Icons.speaker;
+            size: 18px;
+            tint: Hardware.screen-text;
+        }
+
+        for colour[i] in SoundColours.example: Rectangle {
+            x: 13px + i * 31.4px;
+            y: 112px;
+            width: 26.5px;
+            height: 44px;
+            border-radius: 2px;
+            background: Hardware.screen-track;
+            clip: true;
+            Rectangle {
+                y: parent.height - self.height;
+                height: 17px + (parent.height - 17px) * root.levels[i];
+                background: colour;
+            }
+
+            Rectangle {
+                y: parent.height - 17px - (parent.height - 17px) * root.levels[i] - 1.5px;
+                height: 3px;
+                background: Hardware.white;
+            }
+
+            Text {
+                y: parent.height - 17px;
+                width: parent.width;
+                height: 17px;
+                text: root.numbers[i];
+                color: Theme.ink-on(colour);
+                font-size: 14px;
+                font-weight: Theme.heavy;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+/// The listen and mute keys, lit or not, at the light they are set to.
+export component KeysPicture inherits Rectangle {
+    in property <bool> lit;
+    in property <float> level: 1;
+    width: 162px;
+    height: 192px;
+    /// The keys are set into the black body: dimmed, they go towards it and not towards the page.
+    for k in 2: Rectangle {
+        x: k * 86px;
+        y: 48px;
+        width: 76px;
+        height: 76px;
+        border-radius: 7px;
+        background: Theme.key-bed;
+    }
+    for k in 2: Rectangle {
+        x: k * 86px;
+        y: 48px;
+        width: 76px;
+        height: 76px;
+        opacity: 0.35 + 0.65 * root.level;
+        animate opacity { duration: Theme.normal; }
+        KeyFace {
+            width: 100%;
+            height: 100%;
+            u: 1.2px;
+            on-black: true;
+            face: k == 0 ? (root.lit ? Hardware.listen : Hardware.listen-off) : (root.lit ? Hardware.mute : Hardware.mute-off);
+            heart: root.lit ? 0.12 : 0;
+        }
+
+        Icon {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            glyph: k == 0 ? Icons.listen : Icons.muted;
+            size: 44px;
+            weight: 2.2;
+            tint: Hardware.ink;
+        }
+    }
+}

@@ -1,0 +1,189 @@
+name: Tests
+
+# Started by hand: see docs/tests/README.md. The results go to the test-results branch and the
+# Pages workflow then publishes them.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  RUSTFLAGS: -D warnings
+
+jobs:
+  static:
+    name: Static checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: "1.92"
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        with:
+          tool: cargo-deny
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - name: Install libraries and linters
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev desktop-file-utils appstream shellcheck rpm
+          pipx install actionlint-py==1.7.12.25
+      - run: bun install --frozen-lockfile
+        working-directory: site
+      - run: bun run campaign:static --out ../static.json
+        working-directory: site
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: report-static
+          path: static.json
+
+  unit:
+    name: Unit tests (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux, os: ubuntu-latest }
+          - { name: macos, os: macos-latest }
+          - { name: windows, os: windows-latest }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      NEXTEST_PROFILE: ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+          components: llvm-tools-preview
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        with:
+          tool: cargo-nextest,cargo-llvm-cov
+      - name: Install system libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev
+      - name: Run the tests with coverage
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p report
+          cargo llvm-cov nextest --workspace --locked --no-report
+          cargo llvm-cov report --json --summary-only --output-path report/coverage.json
+      - name: Run the tests
+        if: runner.os != 'Linux'
+        run: cargo nextest run --workspace --locked
+      - name: Gather the report
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p report
+          for file in target/nextest/ci/junit.xml target/llvm-cov-target/nextest/ci/junit.xml; do
+            if [ -f "$file" ]; then cp "$file" report/junit.xml; fi
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: report-unit-${{ matrix.name }}
+          path: report
+
+  e2e:
+    name: Demo mode
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 xvfb xauth
+      - run: cargo build -p openstentor --locked
+      - run: bun install --frozen-lockfile
+        working-directory: site
+      - run: xvfb-run -a bun run campaign:e2e --binary ../target/debug/openstentor --out ../e2e
+        working-directory: site
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: report-e2e
+          path: e2e
+
+  store:
+    name: Store the results
+    needs: [static, unit, e2e]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: report-*
+          path: reports
+      - name: Open the results branch
+        run: |
+          if git ls-remote --exit-code --heads origin test-results > /dev/null; then
+            git fetch --depth=1 origin test-results
+            git worktree add -B test-results results FETCH_HEAD
+          else
+            git worktree add --orphan -b test-results results
+          fi
+      - run: bun install --frozen-lockfile
+        working-directory: site
+      - name: Collect the campaign
+        working-directory: site
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          bun run campaign:collect \
+            --static ../reports/report-static/static.json \
+            --unit linux=../reports/report-unit-linux/junit.xml \
+            --unit macos=../reports/report-unit-macos/junit.xml \
+            --unit windows=../reports/report-unit-windows/junit.xml \
+            --e2e ../reports/report-e2e/e2e.json \
+            --coverage ../reports/report-unit-linux/coverage.json \
+            --commit "$GITHUB_SHA" --run-url "$RUN_URL" --out ../results
+      - name: Push the campaign
+        working-directory: results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add campaigns
+          if [ -d evidence ]; then git add evidence; fi
+          git commit -m "Add the campaign of ${GITHUB_SHA::7}"
+          git push origin test-results

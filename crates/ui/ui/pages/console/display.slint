@@ -1,0 +1,625 @@
+import { Hardware, Theme, Ui, Pages, Icon, Icons, Glyph, Control, Touchable, FocusRing, Selection, Tip } from "../../components.slint";
+import { Strip } from "../../state.slint";
+import { Plate, Disc } from "../../components.slint";
+import { ScreenPart } from "parts.slint";
+import { VoiceMeter } from "voice.slint";
+import { RecordingsPage } from "../recordings.slint";
+import { MixesPage } from "../mixes.slint";
+
+/// A lamp above a channel: the struck speaker, the ear, or the unlit mute of a virtual channel.
+component ScreenLamp inherits Rectangle {
+    in property <length> u;
+    in property <color> face;
+    in property <Glyph> glyph;
+    in property <color> ink: Hardware.ink;
+    border-radius: 5 * root.u;
+    background: root.face;
+    Icon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        size: min(parent.width, parent.height) * 0.86;
+        weight: 2.4;
+        glyph: root.glyph;
+        tint: root.ink;
+    }
+}
+
+/// One of the nine channels, standing: its colour rises out of its key, the white bar is its fader,
+/// the thin line above the colour is its held peak. A press selects it, a drag sets the level when
+/// the software may, and says why when it may not. Virtual channels also have their mute lamp.
+component ScreenChannel inherits Rectangle {
+    in property <length> u;
+    in property <Strip> strip;
+    in property <bool> listening;
+    in property <bool> is-virtual;
+    in property <bool> turned;
+    in property <bool> selected;
+    in property <bool> can-move;
+    callback level-changed(float);
+    callback mute-toggled();
+    callback touched();
+    callback picked();
+    callback opened();
+    callback refused();
+    callback set-apart();
+    property <color> tint: root.strip.muted ? Hardware.screen-silent : root.strip.has-colour ? root.strip.colour : Hardware.screen-unnamed;
+    property <length> top: 34 * root.u;
+    property <length> run: 50 * root.u;
+    property <length> bar: max(2px, 7 * root.u);
+    property <length> cap: root.top + (root.run - root.bar) * (1 - fader.shown);
+    width: 63.78 * root.u;
+    height: 128 * root.u;
+    ContextMenuArea {
+        Menu {
+            MenuItem {
+                title: root.strip.muted ? @tr("Unmute") : @tr("Mute");
+                activated => {
+                    root.mute-toggled();
+                }
+            }
+
+            MenuItem {
+                title: @tr("Set up channel {}", root.strip.label);
+                activated => {
+                    root.opened();
+                }
+            }
+        }
+
+        Rectangle {
+            y: root.top;
+            height: parent.height - root.top;
+            border-radius: 5 * root.u;
+            background: Hardware.screen-channel;
+            clip: true;
+            Rectangle {
+                y: root.run * (1 - root.strip.meter);
+                height: parent.height - self.y;
+                background: root.tint;
+            }
+
+            if root.strip.meter-hold > 0.02: Rectangle {
+                y: root.run * (1 - root.strip.meter-hold) - self.height;
+                height: max(1.5px, 2.5 * root.u);
+                background: root.tint.mix(Hardware.white, 0.5);
+            }
+        }
+
+        Rectangle {
+            x: -2 * root.u;
+            y: root.cap - (self.height - root.bar) / 2;
+            width: parent.width + 4 * root.u;
+            height: root.bar + max(1.5px, 3 * root.u);
+            border-radius: 3 * root.u;
+            background: Hardware.screen;
+        }
+
+        Rectangle {
+            x: -1 * root.u;
+            y: root.cap;
+            width: parent.width + 2 * root.u;
+            height: root.bar;
+            border-radius: 2 * root.u;
+            background: Hardware.print;
+        }
+
+        Text {
+            y: root.top + root.run + 4 * root.u;
+            width: parent.width;
+            height: parent.height - self.y;
+            text: root.strip.label;
+            color: root.strip.muted ? Hardware.print : Theme.ink-on(root.tint);
+            font-size: max(13px, 32 * root.u);
+            font-weight: Theme.heavy;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        if root.strip.muted: ScreenLamp {
+            u: root.u;
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: 30 * root.u;
+            face: Hardware.mute;
+            glyph: Icons.muted;
+        }
+        if !root.strip.muted && root.listening: ScreenLamp {
+            u: root.u;
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: 30 * root.u;
+            face: Hardware.listen;
+            glyph: Icons.listen;
+        }
+        if !root.strip.muted && !root.listening && root.is-virtual: ScreenLamp {
+            u: root.u;
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: 30 * root.u;
+            face: Hardware.mute-off;
+            glyph: Icons.muted;
+            ink: Hardware.screen-lamp-off;
+        }
+        if root.turned || root.selected: Rectangle {
+            x: -5 * root.u;
+            y: root.top - 5 * root.u;
+            width: parent.width + 10 * root.u;
+            height: parent.height - root.top + 10 * root.u;
+            border-radius: 9 * root.u;
+            border-width: max(1.5px, 3 * root.u);
+            border-color: Hardware.print;
+        }
+
+        fader := Control {
+            y: root.is-virtual ? root.top : 0px;
+            width: parent.width;
+            height: root.top + root.run - self.y;
+            vertical: true;
+            wheel: root.can-move;
+            read-only: !root.can-move;
+            reports-presses: true;
+            key-step: 0.02;
+            travel: max(1px, 212 * root.u);
+            value: root.strip.level;
+            label: root.is-virtual ? @tr("Fader {}", root.strip.label) : @tr("Screen fader {}", root.strip.label);
+            accessible-description: root.strip.name;
+            level: true;
+            has-default: root.can-move;
+            default-value: Ui.unity;
+            accessible-value-maximum: 100;
+            accessible-value-step: 1;
+            accessible-action-set-value(v) => {
+                self.put(v.to-float() / 100);
+            }
+            moved(v) => {
+                root.touched();
+                root.level-changed(v);
+            }
+            tapped => {
+                root.picked();
+            }
+            refused-drag => {
+                root.refused();
+            }
+            released(v) => {
+                if !root.is-virtual {
+                    root.set-apart();
+                }
+            }
+            if fader.hovered || fader.pressed: Rectangle {
+                x: -3 * root.u;
+                y: root.top - parent.y - 3 * root.u;
+                width: parent.width + 6 * root.u;
+                height: root.run + 6 * root.u;
+                border-radius: 6 * root.u;
+                border-width: 1.5px;
+                border-color: Hardware.screen-text;
+                background: fader.pressed ? Hardware.screen-text.with-alpha(0.14) : transparent;
+            }
+            if fader.focused: FocusRing { }
+        }
+
+        ScreenPart {
+            y: root.top + root.run;
+            width: parent.width;
+            height: parent.height - self.y;
+            radius: 5 * root.u;
+            label: @tr("Screen channel {}", root.strip.label);
+            description: root.strip.name;
+            clicked => {
+                root.picked();
+            }
+        }
+
+        if root.is-virtual: mute := Touchable {
+            y: -2 * root.u;
+            width: parent.width;
+            height: 34 * root.u;
+            label: @tr("Mute {}", root.strip.label);
+            accessible-checkable: true;
+            accessible-checked: root.strip.muted;
+            clicked => {
+                root.mute-toggled();
+            }
+            if mute.hovered: Rectangle {
+                y: 2 * root.u;
+                height: 30 * root.u;
+                border-radius: 5 * root.u;
+                border-width: 1.5px;
+                border-color: Hardware.screen-text;
+            }
+        }
+        if fader.dragging || fader.hovered: Plate {
+            x: (parent.width - self.width) / 2;
+            y: root.top - self.height - 6 * root.u;
+            text: fader.text;
+        }
+    }
+}
+
+/// The picture of the touchscreen, live: the time and the state of the recorder, the Voice, and
+/// the nine channels standing. It fills its glass edge to edge, 694 by 368 units. While recording
+/// the ground behind the time turns red, orange when paused; at rest it stays black.
+export component Display inherits Rectangle {
+    in property <length> u;
+    in property <[Strip]> physical-strips;
+    in property <[Strip]> virtual-strips;
+    in property <[bool]> listening;
+    in property <float> main-level;
+    in property <int> turned;
+    in property <int> selected;
+    in property <bool> physical-level;
+    /// The console has no record key on its body (a Duo): the recorder zone of the glass is then
+    /// the way to record, so it is drawn as a key, with a menu, and says so when pointed at.
+    in property <bool> recorder-button;
+    property <string> hint;
+    property <bool> paused: RecordingsPage.paused;
+    property <bool> on-air: RecordingsPage.recording && !RecordingsPage.paused;
+    property <bool> block: root.paused || root.on-air;
+    property <bool> wordy: root.u >= 0.4px;
+    property <color> ink: root.paused ? Hardware.ink : Hardware.white;
+    property <length> dot-x: (root.wordy ? 464 : 600) * root.u;
+    property <length> dot-y: (root.wordy ? 38 : 40) * root.u;
+    property <length> gear-y: (root.wordy ? 96 : 40) * root.u;
+    property <length> voice-y: 174 * root.u;
+    property <length> rec-x: (root.wordy ? 440 : 562) * root.u;
+    property <length> rec-w: (root.wordy ? 240 : 76) * root.u;
+    callback level-changed(int, float);
+    callback mute-toggled(int);
+    callback virtual-touched(int);
+    callback channel-picked(int);
+    callback channel-opened(int);
+    callback channel-set-apart(int);
+    callback record-pressed();
+    callback speaker-pressed();
+    width: 694 * root.u;
+    height: 368 * root.u;
+    background: Hardware.screen;
+    border-radius: 6 * root.u;
+    clip: true;
+
+    if root.block: Rectangle {
+        y: 0px;
+        height: 120 * root.u;
+        background: root.paused ? Hardware.screen-paused : Hardware.screen-on-air;
+    }
+
+    Text {
+        x: 18 * root.u;
+        y: 65 * root.u - self.height / 2;
+        width: 420 * root.u;
+        height: 160 * root.u;
+        text: RecordingsPage.elapsed;
+        color: root.block ? root.ink : Hardware.screen-rest-time;
+        font-size: (RecordingsPage.elapsed.character-count > 5 ? 106 : 136) * root.u;
+        font-weight: Theme.heavy;
+        letter-spacing: -0.035 * self.font-size;
+        vertical-alignment: center;
+        wrap: no-wrap;
+    }
+
+    if root.recorder-button: Rectangle {
+        x: root.rec-x;
+        y: 8 * root.u;
+        width: root.rec-w;
+        height: 62 * root.u;
+        border-radius: 12 * root.u;
+        background: root.block ? Hardware.screen-shade : Hardware.screen-button;
+        border-width: max(1.5px, 2.5 * root.u);
+        border-color: root.block ? root.ink : Hardware.screen-rest-time;
+    }
+
+    if !root.paused: Disc {
+        cx: root.dot-x;
+        cy: root.dot-y;
+        radius: 15 * root.u;
+        background: root.on-air ? Hardware.white : Hardware.screen-dot;
+    }
+    if root.paused: Rectangle {
+        x: root.dot-x - 11.25 * root.u;
+        y: root.dot-y - 15 * root.u;
+        width: 8.25 * root.u;
+        height: 30 * root.u;
+        border-radius: 2 * root.u;
+        background: root.ink;
+    }
+    if root.paused: Rectangle {
+        x: root.dot-x + 3 * root.u;
+        y: root.dot-y - 15 * root.u;
+        width: 8.25 * root.u;
+        height: 30 * root.u;
+        border-radius: 2 * root.u;
+        background: root.ink;
+    }
+
+    if root.wordy: Text {
+        x: 496 * root.u;
+        y: 39 * root.u - self.height / 2;
+        width: 190 * root.u;
+        height: 44 * root.u;
+        text: root.paused ? @tr("Paused") : root.on-air ? @tr("Recording") : !RecordingsPage.can-record ? @tr("No storage") : root.recorder-button ? @tr("Record") : @tr("Ready");
+        color: root.ink;
+        font-size: max(13px, 30 * root.u);
+        font-weight: Theme.heavy;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    if root.wordy: Icon {
+        x: 452 * root.u;
+        y: 83 * root.u;
+        glyph: Icons.card;
+        size: 25 * root.u;
+        tint: root.block ? root.ink : Hardware.print-soft;
+    }
+    if root.wordy: Text {
+        x: 496 * root.u;
+        y: 96 * root.u - self.height / 2;
+        width: 130 * root.u;
+        height: 40 * root.u;
+        text: RecordingsPage.remaining-short;
+        color: root.block ? root.ink : Hardware.screen-storage;
+        font-size: max(13px, 26 * root.u);
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    Icon {
+        x: 652 * root.u - self.width / 2;
+        y: root.gear-y - self.height / 2;
+        glyph: Icons.gear;
+        size: 36 * root.u;
+        weight: 2;
+        tint: root.block ? root.ink : Hardware.print;
+    }
+
+    VoiceMeter {
+        x: 24 * root.u;
+        y: root.voice-y - self.height / 2;
+        width: 508 * root.u;
+        level: root.main-level;
+    }
+
+    if MixesPage.monitor-muted: Rectangle {
+        x: 646 * root.u - self.width / 2;
+        y: root.voice-y - self.height / 2;
+        width: 52 * root.u;
+        height: 52 * root.u;
+        border-radius: 6 * root.u;
+        background: Hardware.mute;
+    }
+    Icon {
+        x: 646 * root.u - self.width / 2;
+        y: root.voice-y - self.height / 2;
+        glyph: MixesPage.monitor-muted ? Icons.muted : Icons.speaker;
+        size: 42 * root.u;
+        weight: 2.2;
+        tint: MixesPage.monitor-muted ? Hardware.ink : Hardware.print;
+    }
+
+    if !root.recorder-button: ScreenPart {
+        x: 440 * root.u;
+        y: 8 * root.u;
+        width: 240 * root.u;
+        height: 62 * root.u;
+        radius: 6 * root.u;
+        label: @tr("Screen record");
+        description: RecordingsPage.paused ? @tr("Paused") : RecordingsPage.recording ? @tr("Recording") : @tr("Stopped");
+        enabled: RecordingsPage.can-record;
+        clicked => {
+            root.record-pressed();
+        }
+    }
+
+    if root.recorder-button: ContextMenuArea {
+        Menu {
+            MenuItem {
+                title: !RecordingsPage.recording ? @tr("Start recording") : RecordingsPage.paused ? @tr("Resume") : @tr("Pause");
+                enabled: RecordingsPage.can-record;
+                activated => {
+                    root.record-pressed();
+                }
+            }
+
+            MenuItem {
+                title: @tr("Stop");
+                enabled: RecordingsPage.recording;
+                activated => {
+                    RecordingsPage.stop-pressed();
+                }
+            }
+
+            MenuItem {
+                title: @tr("Drop a marker");
+                enabled: RecordingsPage.recording;
+                activated => {
+                    RecordingsPage.marker-pressed();
+                }
+            }
+
+            MenuSeparator { }
+
+            MenuItem {
+                title: @tr("Show recordings");
+                activated => {
+                    Ui.page = Pages.recordings;
+                }
+            }
+        }
+
+        ScreenPart {
+            x: root.rec-x;
+            y: 8 * root.u;
+            width: root.rec-w;
+            height: 62 * root.u;
+            radius: 12 * root.u;
+            label: @tr("Screen record");
+            description: RecordingsPage.paused ? @tr("Paused") : RecordingsPage.recording ? @tr("Recording") : @tr("Stopped");
+            enabled: RecordingsPage.can-record;
+            clicked => {
+                root.record-pressed();
+            }
+            Tooltip {
+                Tip {
+                    text: @tr("The Duo has no record key: press here to record or pause. F12 does the same, a right click stops.");
+                }
+            }
+        }
+    }
+
+    ScreenPart {
+        x: 0px;
+        y: 0px;
+        width: 430 * root.u;
+        height: 120 * root.u;
+        radius: 6 * root.u;
+        label: @tr("Screen recording time");
+        description: RecordingsPage.elapsed;
+        clicked => {
+            Ui.page = Pages.recordings;
+        }
+    }
+
+    ScreenPart {
+        x: 440 * root.u;
+        y: 74 * root.u;
+        width: 188 * root.u;
+        height: 44 * root.u;
+        radius: 6 * root.u;
+        label: @tr("Screen storage");
+        description: RecordingsPage.remaining-short;
+        clicked => {
+            Ui.page = Pages.recordings;
+        }
+    }
+
+    ScreenPart {
+        x: 634 * root.u;
+        y: root.gear-y - 24 * root.u;
+        width: 56 * root.u;
+        height: 48 * root.u;
+        radius: 6 * root.u;
+        label: @tr("Screen settings");
+        clicked => {
+            Ui.page = Pages.settings;
+        }
+    }
+
+    ScreenPart {
+        x: 22 * root.u;
+        y: root.voice-y - 56 * root.u;
+        width: 512 * root.u;
+        height: 112 * root.u;
+        radius: 6 * root.u;
+        label: @tr("Screen main level");
+        clicked => {
+            Selection.open-output(-1);
+        }
+    }
+
+    ContextMenuArea {
+        Menu {
+            MenuItem {
+                title: MixesPage.monitor-muted ? @tr("Unmute the speakers") : @tr("Mute the speakers");
+                enabled: MixesPage.has-output;
+                activated => {
+                    root.speaker-pressed();
+                }
+            }
+
+            MenuItem {
+                title: @tr("Speaker settings…");
+                activated => {
+                    Selection.open-output(Selection.monitor);
+                }
+            }
+        }
+
+        ScreenPart {
+            x: 616 * root.u;
+            y: root.voice-y - 32 * root.u;
+            width: 60 * root.u;
+            height: 64 * root.u;
+            radius: 8 * root.u;
+            label: @tr("Screen speaker");
+            description: MixesPage.monitor-muted ? @tr("Muted") : MixesPage.monitor-level;
+            clicked => {
+                if MixesPage.has-output {
+                    root.speaker-pressed();
+                } else {
+                    Selection.open-output(Selection.monitor);
+                }
+            }
+        }
+    }
+
+    for strip[i] in root.physical-strips: ScreenChannel {
+        u: root.u;
+        x: (24 + i * 72.78) * root.u;
+        y: 228 * root.u;
+        strip: strip;
+        listening: i < root.listening.length ? root.listening[i] : false;
+        is-virtual: false;
+        selected: i == root.selected;
+        can-move: root.physical-level && strip.has-anchor;
+        picked => {
+            root.channel-picked(i);
+        }
+        opened => {
+            root.channel-opened(i);
+        }
+        level-changed(level) => {
+            root.level-changed(i, level);
+        }
+        mute-toggled => {
+            root.mute-toggled(i);
+        }
+        refused => {
+            root.hint = @tr("Physical fader: move it by hand on the console");
+        }
+        set-apart => {
+            root.channel-set-apart(i);
+        }
+    }
+
+    for strip[i] in root.virtual-strips: ScreenChannel {
+        u: root.u;
+        x: (24 + (root.physical-strips.length + i) * 72.78) * root.u;
+        y: 228 * root.u;
+        strip: strip;
+        is-virtual: true;
+        can-move: true;
+        turned: i == root.turned;
+        selected: root.physical-strips.length + i == root.selected;
+        touched => {
+            root.virtual-touched(i);
+        }
+        picked => {
+            root.channel-picked(root.physical-strips.length + i);
+        }
+        opened => {
+            root.channel-opened(root.physical-strips.length + i);
+        }
+        level-changed(level) => {
+            root.level-changed(root.physical-strips.length + i, level);
+        }
+        mute-toggled => {
+            root.mute-toggled(root.physical-strips.length + i);
+        }
+    }
+
+    if root.hint != "": Plate {
+        x: (parent.width - self.width) / 2;
+        y: 124 * root.u;
+        text: root.hint;
+    }
+    Timer {
+        interval: 3500ms;
+        running: root.hint != "";
+        triggered => {
+            root.hint = "";
+        }
+    }
+}

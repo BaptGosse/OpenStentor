@@ -1,0 +1,239 @@
+@import '@fontsource-variable/radio-canada/wght.css';
+@import '../../assets/logo/tokens.css';
+
+:root {
+	color-scheme: light dark;
+	--ground: light-dark(var(--os-paper), var(--os-ink));
+	--mist: light-dark(var(--os-mist), #202025);
+	--raised: light-dark(#e9e9ed, #2e2e35);
+	--line: light-dark(#dddde2, #36363e);
+	--edge: light-dark(#8a8a90, #85858d);
+	--ink: light-dark(var(--os-ink), #f5f5f7);
+	--ink-2: light-dark(#66666b, #a9a9b0);
+	--action: var(--os-action);
+	--link: light-dark(var(--os-action), #b594ff);
+	--passed: light-dark(#15803d, #22c55e);
+	--failed: light-dark(#c8281a, #ff7a6b);
+
+	--bar: 3.25rem;
+	--gutter: max(clamp(1.25rem, 4vw, 4rem), env(safe-area-inset-left), env(safe-area-inset-right));
+	--wide: 68rem;
+	--text: 'Radio Canada Variable', 'Radio Canada', system-ui, sans-serif;
+	--code: ui-monospace, 'Cascadia Code', 'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace;
+	--arrive: var(--os-easing-arrive);
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	background: var(--ground);
+	color: var(--ink);
+	font: 400 1.0625rem/1.5 var(--text);
+	scroll-padding-top: calc(var(--bar) + 1.5rem);
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+
+body {
+	margin: 0;
+}
+
+h1,
+h2,
+h3,
+h4 {
+	margin: 0;
+	font-weight: 700;
+	line-height: 1.15;
+	letter-spacing: -0.015em;
+	text-wrap: balance;
+}
+
+h1 {
+	font-size: clamp(2.5rem, 1.6rem + 3.6vw, 4.5rem);
+	line-height: var(--os-font-leading-headline);
+	letter-spacing: var(--os-font-tracking-headline);
+}
+
+h2 {
+	font-size: clamp(1.625rem, 1.3rem + 1.2vw, 2.25rem);
+	letter-spacing: -0.02em;
+}
+
+h3 {
+	font-size: 1.25rem;
+}
+
+p,
+ul,
+ol,
+dl,
+pre,
+figure {
+	margin: 0;
+}
+
+p {
+	max-width: 68ch;
+	text-wrap: pretty;
+}
+
+a {
+	color: var(--link);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.2em;
+}
+
+a:hover {
+	text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+	outline: 3px solid var(--link);
+	outline-offset: 3px;
+	border-radius: 4px;
+}
+
+img {
+	display: block;
+	max-width: 100%;
+	height: auto;
+}
+
+button,
+input,
+select {
+	font: inherit;
+	color: inherit;
+}
+
+button {
+	cursor: pointer;
+}
+
+code,
+pre {
+	font-family: var(--code);
+	font-size: 0.875em;
+	font-variant-ligatures: none;
+}
+
+code {
+	overflow-wrap: anywhere;
+}
+
+pre {
+	overflow-x: auto;
+	padding: 1.125rem 1.375rem;
+	border-radius: 14px;
+	background: var(--mist);
+	line-height: 1.6;
+}
+
+pre code {
+	font-size: inherit;
+	overflow-wrap: normal;
+}
+
+table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.9375rem;
+	line-height: 1.45;
+}
+
+th,
+td {
+	padding: 0.75rem 1.25rem 0.75rem 0;
+	border-top: 1px solid var(--line);
+	text-align: start;
+	vertical-align: top;
+}
+
+thead :is(th, td) {
+	border-top: 0;
+}
+
+th {
+	font-weight: 600;
+}
+
+.page {
+	max-width: calc(var(--wide) + 2 * var(--gutter));
+	margin-inline: auto;
+	padding: clamp(3.5rem, 8vw, 7rem) var(--gutter) 7rem;
+}
+
+.lead {
+	margin-top: 1.25rem;
+	max-width: 60ch;
+	color: var(--ink-2);
+	font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+	line-height: 1.45;
+}
+
+/* Positioned, so that hidden text inside stays in the scrolling box. */
+.scroll {
+	position: relative;
+	overflow-x: auto;
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem 1.5rem;
+	align-items: center;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.search {
+	width: 100%;
+	padding: 0.625rem 1.125rem;
+	border: 1px solid transparent;
+	border-radius: 99px;
+	background: var(--mist);
+}
+
+.search::placeholder {
+	color: var(--ink-2);
+	opacity: 1;
+}
+
+/* The main action: one in a page, and the one of the bar. */
+.action {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0.375rem 1rem;
+	border: 0;
+	border-radius: 99px;
+	background: var(--action);
+	color: #fff;
+	font-weight: 600;
+	text-decoration: none;
+	transition: background-color var(--os-duration-key);
+}
+
+.action:hover {
+	background: color-mix(in oklab, var(--action) 86%, #000);
+}
+
+.action.large {
+	padding: 1rem 2rem;
+	font-size: 1.25rem;
+}

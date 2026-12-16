@@ -1,0 +1,384 @@
+import { Theme, Hardware, Ui, Glass, Icon, Icons, Plate, Button } from "../../components.slint";
+import { PadInfo, PadsPage } from "model.slint";
+
+/// The sound of a pad on black glass: bars in the colour of the pad between the start and the
+/// stop, grey outside. Two white flags at the foot are the start and the stop, two dots at the
+/// top are where the fades end, joined by the line of the volume. Press anywhere and the nearest
+/// handle follows the pointer; the arrow keys move the handle that has the ring.
+export component WaveGlass inherits Glass {
+    in property <PadInfo> pad;
+    in-out property <bool> snap;
+    in-out property <float> zoom: 1;
+    in-out property <float> view: 0;
+    out property <bool> ready: root.mine && PadsPage.wave-state == 2;
+    out property <bool> loading: root.mine && PadsPage.wave-state == 1;
+    out property <float> duration: root.ready ? PadsPage.wave-duration : 0;
+    in-out property <float> s: clamp(root.pad.env-start, 0, 1);
+    in-out property <float> fi: clamp(root.pad.env-fade-in, root.s, 1);
+    in-out property <float> fo: clamp(root.pad.env-fade-out, root.fi, 1);
+    in-out property <float> e: clamp(root.pad.env-stop, root.fo, 1);
+    property <int> index: root.pad.index;
+    property <string> key: root.pad.index + "|" + root.pad.file-path;
+    property <bool> mine: PadsPage.wave-pad == root.index && PadsPage.wave-file == root.pad.file-path;
+    property <bool> fetching: PadsPage.fetch-pad == root.index && PadsPage.fetch-stage > 0 && PadsPage.fetch-stage < 6;
+    property <bool> fetch-ended: PadsPage.fetch-pad == root.index && PadsPage.fetch-stage >= 6;
+    property <int> grab: -1;
+    property <bool> dragged: false;
+    property <int> key-handle: 0;
+    property <float> src-start: root.pad.env-start;
+    property <float> src-fade-in: root.pad.env-fade-in;
+    property <float> src-fade-out: root.pad.env-fade-out;
+    property <float> src-stop: root.pad.env-stop;
+    property <length> margin: 12px;
+    property <length> plot-w: max(1px, root.width - 2 * root.margin);
+    property <length> flag-h: Ui.compact ? 26px : 30px;
+    property <length> flag-w: 24px;
+    property <length> wave-top: Ui.compact ? 24px : 30px;
+    property <length> wave-height: max(20px, root.height - root.wave-top - root.flag-h - 12px);
+    property <length> dot-y: Ui.compact ? 14px : 17px;
+    property <length> flag-y: root.height - root.flag-h - 6px;
+    property <int> level: root.zoom >= 8 ? 3 : root.zoom >= 4 ? 2 : root.zoom >= 2 ? 1 : 0;
+    property <float> bar-count: 120 * (root.level == 0 ? 1 : root.level == 1 ? 2 : root.level == 2 ? 4 : 8);
+    property <string> bars: root.ready && PadsPage.wave-bars.length > root.level ? PadsPage.wave-bars[root.level] : "";
+    property <length> bar-w: max(1px, 0.62 * root.plot-w * root.zoom / root.bar-count);
+    property <int> hot: root.grab >= 0 ? root.grab
+        : touch.has-hover ? root.pick(root.at(touch.mouse-x - root.margin), touch.mouse-y < root.height / 2)
+        : -1;
+    property <int> ringed: root.hot >= 0 ? root.hot : scope.has-focus ? root.key-handle : -1;
+    property <float> grab-value: root.grab == 0 ? root.s : root.grab == 1 ? root.fi : root.grab == 2 ? root.fo : root.e;
+    property <float> key-value: root.key-handle == 0 ? root.s : root.key-handle == 1 ? root.fi : root.key-handle == 2 ? root.fo : root.e;
+    property <string> key-name: root.key-handle == 0 ? @tr("Start") : root.key-handle == 1 ? @tr("Fade in until") : root.key-handle == 2 ? @tr("Fade out from") : @tr("Stop");
+    accessible-role: image;
+    accessible-label: @tr("Waveform");
+    accessible-description: @tr("Drag the markers: start and stop at the bottom, fade in and fade out at the top. With the keyboard, Up and Down choose a marker and Left and Right move it.");
+    changed src-start => { if root.grab < 0 { root.reset(); } }
+    changed src-fade-in => { if root.grab < 0 { root.reset(); } }
+    changed src-fade-out => { if root.grab < 0 { root.reset(); } }
+    changed src-stop => { if root.grab < 0 { root.reset(); } }
+    changed key => {
+        root.grab = -1;
+        root.zoom = 1;
+        root.view = 0;
+        root.reset();
+    }
+
+    function reset() {
+        root.s = clamp(root.pad.env-start, 0, 1);
+        root.fi = clamp(root.pad.env-fade-in, root.s, 1);
+        root.fo = clamp(root.pad.env-fade-out, root.fi, 1);
+        root.e = clamp(root.pad.env-stop, root.fo, 1);
+    }
+
+    pure function pick(x: float, high: bool) -> int {
+        if high {
+            if abs(x - root.fi) < abs(x - root.fo) { return 1; }
+            if abs(x - root.fo) < abs(x - root.fi) { return 2; }
+            return x < root.fi ? 1 : x > root.fo ? 2 : x < 0.5 ? 1 : 2;
+        }
+        if abs(x - root.s) < abs(x - root.e) { return 0; }
+        if abs(x - root.e) < abs(x - root.s) { return 3; }
+        return x < root.s ? 0 : x > root.e ? 3 : x < 0.5 ? 0 : 3;
+    }
+
+    function drag(point: int, value: float) {
+        if point == 0 {
+            root.s = value;
+            root.fi = max(root.fi, value);
+            root.fo = max(root.fo, value);
+            root.e = max(root.e, value);
+        } else if point == 1 {
+            root.fi = value;
+            root.s = min(root.s, value);
+            root.fo = max(root.fo, value);
+            root.e = max(root.e, value);
+        } else if point == 2 {
+            root.fo = value;
+            root.s = min(root.s, value);
+            root.fi = min(root.fi, value);
+            root.e = max(root.e, value);
+        } else if point == 3 {
+            root.e = value;
+            root.s = min(root.s, value);
+            root.fi = min(root.fi, value);
+            root.fo = min(root.fo, value);
+        }
+    }
+
+    pure function at(x: length) -> float {
+        return clamp(root.view + x / root.plot-w / root.zoom, 0, 1);
+    }
+
+    pure function px(fraction: float) -> length {
+        return (fraction - root.view) * root.zoom * root.plot-w;
+    }
+
+    public function zoom-by(factor: float) {
+        let centre = root.view + 0.5 / root.zoom;
+        root.zoom = clamp(root.zoom * factor, 1, 32);
+        root.view = clamp(centre - 0.5 / root.zoom, 0, 1 - 1 / root.zoom);
+    }
+
+    plot := Rectangle {
+        x: root.margin;
+        width: root.plot-w;
+        if root.bars != "": Path {
+            y: root.wave-top;
+            width: parent.width;
+            height: root.wave-height;
+            viewbox-x: root.view * root.bar-count;
+            viewbox-y: 0;
+            viewbox-width: root.bar-count / root.zoom;
+            viewbox-height: 200;
+            fit: fill;
+            commands: root.bars;
+            stroke: Hardware.glass-wave-rest;
+            stroke-width: root.bar-w;
+        }
+        if root.bars != "": Rectangle {
+            x: max(0px, root.px(root.s));
+            width: max(0px, min(parent.width, root.px(root.e)) - max(0px, root.px(root.s)));
+            clip: true;
+            Path {
+                x: -parent.x;
+                y: root.wave-top;
+                width: root.plot-w;
+                height: root.wave-height;
+                viewbox-x: root.view * root.bar-count;
+                viewbox-y: 0;
+                viewbox-width: root.bar-count / root.zoom;
+                viewbox-height: 200;
+                fit: fill;
+                commands: root.bars;
+                stroke: root.pad.colour;
+                stroke-width: root.bar-w;
+            }
+        }
+        if root.bars == "": Rectangle {
+            y: root.wave-top + root.wave-height / 2;
+            height: 1px;
+            background: Hardware.glass-zero;
+        }
+        Path {
+            width: parent.width;
+            height: parent.height;
+            viewbox-width: parent.width / 1px;
+            viewbox-height: parent.height / 1px;
+            stroke: Hardware.print;
+            stroke-width: 2px;
+            stroke-line-join: round;
+            MoveTo {
+                x: root.px(root.s) / 1px;
+                y: (root.height - 10px) / 1px;
+            }
+            LineTo {
+                x: root.px(root.fi) / 1px;
+                y: root.dot-y / 1px;
+            }
+            LineTo {
+                x: root.px(root.fo) / 1px;
+                y: root.dot-y / 1px;
+            }
+            LineTo {
+                x: root.px(root.e) / 1px;
+                y: (root.height - 10px) / 1px;
+            }
+        }
+        Rectangle {
+            x: root.px(root.s) - 1.25px;
+            y: 6px;
+            width: 2.5px;
+            height: root.height - 12px;
+            background: Hardware.print;
+        }
+        Rectangle {
+            x: root.px(root.e) - 1.25px;
+            y: 6px;
+            width: 2.5px;
+            height: root.height - 12px;
+            background: Hardware.print;
+        }
+        Rectangle {
+            x: root.px(root.s) - 1px;
+            y: root.flag-y;
+            width: root.flag-w;
+            height: root.flag-h;
+            border-radius: 3px;
+            background: Hardware.print;
+            Icon {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                glyph: Icons.right;
+                size: 18px;
+                weight: 2.6;
+                tint: Hardware.key-ink;
+            }
+        }
+        Rectangle {
+            x: root.px(root.e) + 1px - root.flag-w;
+            y: root.flag-y;
+            width: root.flag-w;
+            height: root.flag-h;
+            border-radius: 3px;
+            background: Hardware.print;
+            Icon {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                glyph: Icons.left;
+                size: 18px;
+                weight: 2.6;
+                tint: Hardware.key-ink;
+            }
+        }
+        for dot in 2: Rectangle {
+            x: root.px(dot == 0 ? root.fi : root.fo) - 8px;
+            y: root.dot-y - 8px;
+            width: 16px;
+            height: 16px;
+            border-radius: 8px;
+            background: Hardware.print;
+        }
+        if root.ringed >= 0: Rectangle {
+            property <bool> high: root.ringed == 1 || root.ringed == 2;
+            property <float> mark: root.ringed == 0 ? root.s : root.ringed == 1 ? root.fi : root.ringed == 2 ? root.fo : root.e;
+            x: root.px(self.mark) - 18px + (root.ringed == 0 ? 11px : root.ringed == 3 ? -11px : 0px);
+            y: self.high ? root.dot-y - 18px : root.flag-y - 5px;
+            width: 36px;
+            height: self.high ? 36px : root.flag-h + 10px;
+            border-radius: self.high ? 18px : 7px;
+            border-width: root.grab >= 0 ? 3px : 2px;
+            border-color: Hardware.print;
+        }
+        if root.grab >= 0: Plate {
+            large: true;
+            on-black: true;
+            text: PadsPage.position-text(root.grab-value, root.duration);
+            x: max(0px, min(parent.width - self.width, root.px(root.grab-value) - self.width / 2));
+            y: root.grab == 1 || root.grab == 2 ? root.dot-y + 26px : root.flag-y - self.height - 10px;
+        }
+    }
+
+    scope := FocusScope {
+        focus-on-click: false;
+        accessible-role: slider;
+        accessible-label: @tr("Waveform marker");
+        accessible-value: root.key-name + ", " + PadsPage.position-text(root.key-value, root.duration);
+        key-pressed(event) => {
+            if event.modifiers.control || event.modifiers.alt || event.modifiers.meta {
+                return reject;
+            }
+            if event.text == Key.UpArrow {
+                root.key-handle = max(0, root.key-handle - 1);
+                return accept;
+            }
+            if event.text == Key.DownArrow {
+                root.key-handle = min(3, root.key-handle + 1);
+                return accept;
+            }
+            if event.text == Key.LeftArrow || event.text == Key.RightArrow {
+                let step = (event.modifiers.shift ? 0.001 : 0.01) * (event.text == Key.LeftArrow ? -1 : 1);
+                root.drag(root.key-handle, clamp(root.key-value + step, 0, 1));
+                PadsPage.commit-envelope(root.index, root.s, root.fi, root.fo, root.e);
+                return accept;
+            }
+            reject
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: ew-resize;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                scope.focus();
+                root.grab = root.pick(root.at(self.pressed-x - root.margin), self.pressed-y < self.height / 2);
+                root.key-handle = root.grab;
+                root.dragged = false;
+            } else if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
+                if root.grab >= 0 && root.dragged {
+                    if root.snap {
+                        root.drag(root.grab, PadsPage.snap-silence(root.grab, root.grab-value));
+                    }
+                    PadsPage.commit-envelope(root.index, root.s, root.fi, root.fo, root.e);
+                }
+                root.grab = -1;
+                root.dragged = false;
+            }
+        }
+        moved => {
+            if root.grab >= 0 {
+                root.drag(root.grab, root.at(self.mouse-x - root.margin));
+                root.dragged = true;
+            }
+        }
+        scroll-event(event) => {
+            if !root.ready { return reject; }
+            if event.modifiers.control {
+                root.zoom-by(event.delta-y > 0 ? 1.25 : 0.8);
+            } else if root.zoom > 1 {
+                root.view = clamp(root.view - event.delta-y / 1000px / root.zoom * 4, 0, 1 - 1 / root.zoom);
+            } else {
+                return reject;
+            }
+            accept
+        }
+    }
+
+    if !root.ready: Rectangle {
+        width: min(root.width - 48px, 480px);
+        height: message.preferred-height;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: Theme.radius;
+        background: Hardware.glass.with-alpha(0.94);
+        message := VerticalLayout {
+            padding: Theme.s4;
+            spacing: Theme.s2;
+            alignment: center;
+            if root.loading: Text {
+                text: @tr("Reading the sound file…");
+                color: Hardware.glass-soft;
+                font-size: Theme.text-body;
+                horizontal-alignment: center;
+            }
+            if root.mine && PadsPage.wave-state == 3: Text {
+                text: @tr("The sound file could not be read: {}", PadsPage.wave-detail);
+                color: Hardware.glass-red;
+                font-size: Theme.text-small;
+                wrap: word-wrap;
+                horizontal-alignment: center;
+            }
+            if !root.loading: Text {
+                text: @tr("This sound is only on the console. Load it to see its waveform and to cut it by time. The console's controls pause for a few seconds; nothing on it is changed.");
+                color: Hardware.glass-soft;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
+                horizontal-alignment: center;
+            }
+            if !root.loading && !root.fetching: HorizontalLayout {
+                alignment: center;
+                Button {
+                    text: @tr("Load waveform from console");
+                    enabled: !PadsPage.transfer-busy && root.pad.file-path != "" && !PadsPage.session-active;
+                    clicked => { PadsPage.fetch-waveform(root.index); }
+                }
+            }
+            if root.fetching || root.fetch-ended: HorizontalLayout {
+                spacing: Theme.s2;
+                alignment: center;
+                Text {
+                    text: PadsPage.fetch-text(PadsPage.fetch-stage) + (PadsPage.fetch-detail != "" ? ": " + PadsPage.fetch-detail : "");
+                    color: PadsPage.fetch-stage == 7 ? Hardware.glass-red : Hardware.glass-soft;
+                    font-size: Theme.text-small;
+                    wrap: word-wrap;
+                    vertical-alignment: center;
+                    accessible-role: text;
+                    accessible-label: @tr("Waveform download status");
+                }
+                if root.fetching && PadsPage.fetch-stage <= 3: Button {
+                    text: @tr("Cancel");
+                    label: @tr("Cancel waveform download");
+                    clicked => { PadsPage.cancel-transfer(); }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,139 @@
+{
+	"scenarios": [
+		{
+			"name": "Console page",
+			"args": [
+				"--demo",
+				"--theme=dark",
+				"--page=console",
+				"--size",
+				"2560x1600"
+			],
+			"screenshot": "console",
+			"scale": 2
+		},
+		{
+			"name": "Channels page",
+			"args": [
+				"--demo",
+				"--theme=dark",
+				"--page=channels",
+				"--size",
+				"2560x1600"
+			],
+			"scale": 2,
+			"screenshot": "channels"
+		},
+		{
+			"name": "Channels page, advanced",
+			"args": [
+				"--demo",
+				"--theme=dark",
+				"--page=channels",
+				"--advanced",
+				"--size",
+				"2560x1600"
+			],
+			"scale": 2,
+			"screenshot": "channels-advanced"
+		},
+		{
+			"name": "Pads page",
+			"args": [
+				"--demo",
+				"--theme=dark",
+				"--page=pads",
+				"--size",
+				"2560x1600"
+			],
+			"screenshot": "pads",
+			"scale": 2
+		},
+		{
+			"name": "Mixes page",
+			"args": [
+				"--demo",
+				"--theme=dark",
+				"--page=mixes",
+				"--size",
+				"2560x1600"
+			],
+			"screenshot": "mixes",
+			"scale": 2
+		},
+		{
+			"name": "Recordings page",
+			"args": [
+				"--demo",
+				"--theme=dark",
+				"--page=recordings",
+				"--size",
+				"2560x1600"
+			],
+			"screenshot": "recordings",
+			"scale": 2
+		},
+		{
+			"name": "Shows page",
+			"args": [
+				"--demo",
+				"--theme=dark",
+				"--page=shows",
+				"--size",
+				"2560x1600",
+				"--shows-state=library"
+			],
+			"screenshot": "shows",
+			"scale": 2
+		},
+		{
+			"name": "Settings page",
+			"args": [
+				"--demo",
+				"--theme=dark",
+				"--page=settings",
+				"--size",
+				"2560x1600"
+			],
+			"screenshot": "settings",
+			"scale": 2
+		},
+		{
+			"name": "Computer page",
+			"args": [
+				"--demo",
+				"--theme=dark",
+				"--page=computer",
+				"--size",
+				"2560x1600"
+			],
+			"scale": 2,
+			"screenshot": "computer"
+		},
+		{
+			"name": "Console status",
+			"args": [
+				"info",
+				"--demo"
+			],
+			"stdout": "1\\.7\\.7"
+		},
+		{
+			"name": "Recording list",
+			"args": [
+				"recordings",
+				"--demo"
+			],
+			"stdout": "\\S"
+		},
+		{
+			"name": "Unknown page is refused",
+			"args": [
+				"--demo",
+				"--page",
+				"nowhere"
+			],
+			"exitCode": "failure"
+		}
+	]
+}

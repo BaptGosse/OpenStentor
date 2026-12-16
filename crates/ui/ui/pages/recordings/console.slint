@@ -1,0 +1,309 @@
+import { Theme, Ui, Button, ButtonKind, Icon, Icons, Touchable, ScrollArea, EmptyState } from "../../components.slint";
+import { RecordingsPage, RecordingRow } from "state.slint";
+import { RecordDial } from "dial.slint";
+import { Tick, PlayMark, RoomBar, Hint, Notice } from "parts.slint";
+
+/// A recording of the card: its tick, its name and date, its length, and what a press on play does.
+component FileRow inherits Rectangle {
+    in property <RecordingRow> entry;
+    in property <int> index;
+    property <bool> plays: root.entry.playing || root.entry.paused;
+    height: Ui.compact ? 54px : 67px;
+    accessible-role: list-item;
+    accessible-label: root.entry.name;
+    accessible-item-selected: root.entry.selected;
+    HorizontalLayout {
+        spacing: Theme.s4;
+        VerticalLayout {
+            alignment: center;
+            Tick {
+                side: Ui.compact ? 26px : 28px;
+                label: @tr("Select {}", root.entry.name);
+                checked: root.entry.selected;
+                toggled => {
+                    RecordingsPage.toggle-selected(root.index);
+                }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text {
+                text: root.entry.name;
+                color: Theme.legend;
+                font-size: Theme.text-strong;
+                font-weight: Theme.heavy;
+                overflow: elide;
+            }
+
+            HorizontalLayout {
+                spacing: Theme.s3;
+                Text {
+                    text: root.plays ? root.entry.position : root.entry.date;
+                    color: Theme.legend-soft;
+                    font-size: Theme.text-body;
+                    overflow: elide;
+                    horizontal-stretch: 0;
+                }
+
+                if root.entry.copied != "" && !root.plays: HorizontalLayout {
+                    spacing: 4px;
+                    horizontal-stretch: 0;
+                    VerticalLayout {
+                        alignment: center;
+                        Icon {
+                            glyph: Icons.check;
+                            size: 17px;
+                            weight: 2.6;
+                            tint: Theme.green;
+                        }
+                    }
+
+                    if !Ui.compact: Text {
+                        text: root.entry.copied;
+                        color: Theme.legend-soft;
+                        font-size: Theme.text-body;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+                Rectangle { }
+            }
+        }
+
+        Text {
+            text: root.entry.duration;
+            color: Theme.legend;
+            font-size: Theme.text-strong;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+            horizontal-stretch: 0;
+        }
+
+        VerticalLayout {
+            alignment: center;
+            PlayMark {
+                playing: root.entry.playing;
+                label: root.entry.playing ? @tr("Stop {}", root.entry.name) : @tr("Play {}", root.entry.name);
+                tip: root.entry.playing ? @tr("The console cannot pause a recording it plays: this stops it") : @tr("Play on the console");
+                clicked => {
+                    if root.entry.playing {
+                        RecordingsPage.play-stopped();
+                    } else {
+                        RecordingsPage.play-pressed(root.entry.path);
+                    }
+                }
+            }
+        }
+    }
+
+    if root.plays: Rectangle {
+        x: 0px;
+        y: parent.height - self.height;
+        height: 3px;
+        width: parent.width * max(0, min(1, root.entry.progress));
+        background: Theme.green;
+    }
+}
+
+/// The left column: the record key with the time inside, Stop and Marker, the room left.
+component Recorder inherits VerticalLayout {
+    spacing: Theme.s4;
+    Rectangle {
+        vertical-stretch: 1;
+        min-height: 160px;
+        RecordDial {
+            u: max(0.25px, min(Ui.compact ? 0.655px : 0.93px, min(parent.width, parent.height) / 520));
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+        }
+    }
+
+    HorizontalLayout {
+        alignment: center;
+        spacing: Theme.s4;
+        Button {
+            width: Ui.compact ? 118px : 170px;
+            text: @tr("Stop");
+            label: @tr("Stop recording");
+            icon: Icons.stop;
+            enabled: RecordingsPage.recording;
+            clicked => {
+                RecordingsPage.stop-pressed();
+            }
+        }
+
+        Button {
+            width: Ui.compact ? 118px : 170px;
+            text: @tr("Marker");
+            icon: Icons.marker;
+            enabled: RecordingsPage.recording;
+            tip: RecordingsPage.recording ? @tr("Drop a marker here in the recording") : @tr("Markers can be dropped while recording");
+            clicked => {
+                RecordingsPage.marker-pressed();
+            }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: Theme.s4;
+        if RecordingsPage.remaining != "" || RecordingsPage.room-text != "": VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Text {
+                text: RecordingsPage.remaining;
+                color: Theme.legend;
+                font-size: Ui.compact ? Theme.text-strong : 20px;
+                font-weight: Theme.heavy;
+                overflow: elide;
+            }
+
+            Text {
+                text: RecordingsPage.room-text;
+                color: Theme.legend-soft;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
+            }
+        }
+        if RecordingsPage.remaining != "" || RecordingsPage.room-text != "": VerticalLayout {
+            alignment: center;
+            RoomBar {
+                width: Ui.compact ? 98px : 216px;
+                value: RecordingsPage.room-used;
+                label: @tr("Space used");
+            }
+        }
+    }
+}
+
+/// The right column: what the card holds, and the key that brings recordings to the computer.
+component Card inherits VerticalLayout {
+    callback folder-pressed();
+    spacing: Theme.s3;
+    HorizontalLayout {
+        spacing: Theme.s4;
+        Text {
+            text: @tr("On the card");
+            color: Theme.legend;
+            font-size: Ui.compact ? Theme.text-section-compact : Theme.text-section;
+            font-weight: Theme.heavy;
+            vertical-alignment: center;
+            horizontal-stretch: 0;
+        }
+
+        Text {
+            text: RecordingsPage.totals;
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+    }
+
+    if RecordingsPage.recordings.length == 0: EmptyState {
+        vertical-stretch: 1;
+        padding-top: Theme.s2;
+        title: @tr("No recording on the card");
+        message: @tr("Start a recording from here.");
+    }
+    if RecordingsPage.recordings.length > 0: ScrollArea {
+        space-right: 14px;
+        space-below: 0px;
+        for file[i] in RecordingsPage.recordings: FileRow {
+            entry: file;
+            index: i;
+        }
+    }
+    if RecordingsPage.recordings.length > 1: HorizontalLayout {
+        alignment: start;
+        Button {
+            kind: ButtonKind.quiet;
+            small: true;
+            text: RecordingsPage.selected-count == RecordingsPage.recordings.length ? @tr("Select none") : @tr("Select all");
+            label: @tr("Select every recording");
+            clicked => {
+                RecordingsPage.select-all(RecordingsPage.selected-count != RecordingsPage.recordings.length);
+            }
+        }
+    }
+    if RecordingsPage.copy-open && RecordingsPage.copy-blocker != "": Notice {
+        kind: 1;
+        text: RecordingsPage.copy-blocker;
+    }
+    if RecordingsPage.copy-open && RecordingsPage.copy-blocker == "" && !RecordingsPage.copy-can-start && RecordingsPage.selected-count > 0: Notice {
+        kind: 0;
+        text: @tr("Nothing to copy: what is ticked is already on this computer.");
+    }
+    HorizontalLayout {
+        spacing: Theme.s4;
+        Button {
+            width: Ui.compact ? 232px : 262px;
+            text: RecordingsPage.selected-count == 0 ? @tr("Copy to this computer") : @tr("Copy {} to this computer", RecordingsPage.selected-count);
+            label: @tr("Copy the selected recordings to this computer");
+            icon: Icons.download;
+            kind: ButtonKind.main;
+            height: Ui.compact ? Theme.control-compact : Theme.control-main;
+            enabled: RecordingsPage.selected-count > 0;
+            tip: RecordingsPage.selected-count == 0 ? @tr("Tick the recordings to copy") : "";
+            clicked => {
+                RecordingsPage.open-copy();
+                RecordingsPage.start-copy();
+            }
+        }
+
+        Touchable {
+            label: @tr("Choose the folder for the copies");
+            tip: RecordingsPage.folder;
+            height: Theme.control;
+            horizontal-stretch: 1;
+            clicked => {
+                root.folder-pressed();
+            }
+            HorizontalLayout {
+                spacing: Theme.s2;
+                VerticalLayout {
+                    alignment: center;
+                    Icon {
+                        glyph: Icons.folder;
+                        size: 20px;
+                        tint: Theme.legend-soft;
+                    }
+                }
+
+                Text {
+                    text: RecordingsPage.folder-short;
+                    color: Theme.legend-soft;
+                    font-size: Theme.text-body;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                }
+            }
+        }
+    }
+    Hint {
+        text: @tr("Deleting is done on the console.");
+        tip: @tr("Deleting cannot be undone, and a mistaken tick would lose a recording for good. Delete on the console, after checking the copy.");
+        label: self.text;
+    }
+}
+
+/// The page of the console while nothing is being copied.
+export component ConsoleSide inherits HorizontalLayout {
+    callback folder-chosen();
+    spacing: Ui.compact ? 52px : 76px;
+    Recorder {
+        horizontal-stretch: 1;
+    }
+
+    Card {
+        width: Ui.compact ? 392px : 436px;
+        folder-pressed => {
+            root.folder-chosen();
+        }
+    }
+}

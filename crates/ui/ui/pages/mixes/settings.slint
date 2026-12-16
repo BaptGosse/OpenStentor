@@ -1,0 +1,292 @@
+import { Theme, Ui, ToastKind, Button, ButtonKind, IconButton, Icons, Switch, Slider, NumberField, Reading, Touchable, Segmented, Tabs, Select, Lamp, Tag, Label, Legend, Note, Heading, Rule, Page, PageHeader, ScrollArea, Section, Field, Fact, EmptyState, Well, ListRow, Banner, Dialog } from "../../components.slint";
+import { MixesPage, MixCellView } from "state.slint";
+import { Unreported } from "parts.slint";
+
+export component SettingsTab inherits ScrollArea {
+    limit: Theme.content-width;
+    spacing: Theme.s6;
+    space-right: Theme.s6;
+
+    Section {
+        title: @tr("Headphones");
+        if MixesPage.headphones-disabled: Banner {
+            kind: ToastKind.warning;
+            text: @tr("Every headphone output is turned off on the console.");
+        }
+        if MixesPage.headphones.length == 0: Unreported { }
+        for phone[i] in MixesPage.headphones: Field {
+            label: phone.name;
+            Select {
+                options: MixesPage.headphone-types;
+                current: phone.type-index;
+                placeholder: @tr("Not reported");
+                min-width: 220px;
+                horizontal-stretch: 0;
+                accessible-label: @tr("{} type", phone.name);
+                selected(t) => {
+                    MixesPage.headphone-type(i, t);
+                }
+            }
+
+            if phone.knob >= 0: Text {
+                text: Ui.advanced ? @tr("knob at {}%", round(phone.knob * 100)) : "";
+                color: Theme.legend-soft;
+                font-size: Theme.text-small;
+                vertical-alignment: center;
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+        if MixesPage.headphones.length > 0: Legend {
+            text: @tr("The type sets the output gain. A more sensitive type plays louder.");
+            wrap: word-wrap;
+        }
+        if MixesPage.has-prefader: Switch {
+            text: @tr("Hear a channel before its fader when listening");
+            label: @tr("Listen before the fader");
+            checked: MixesPage.prefader;
+            toggled => {
+                MixesPage.prefader-clicked();
+            }
+        }
+    }
+
+    Section {
+        title: @tr("Speakers");
+        if !MixesPage.has-output: Unreported { }
+        if MixesPage.has-output: Switch {
+            text: @tr("Mute the speakers");
+            label: @tr("Speakers mute");
+            checked: MixesPage.monitor-muted;
+            lamp: Theme.red;
+            toggled => {
+                MixesPage.monitor-mute-clicked();
+            }
+        }
+        if MixesPage.has-output: Switch {
+            text: MixesPage.monitor-auto-mute-active ? @tr("Mute while a microphone is live (muted now)") : @tr("Mute while a microphone is live");
+            label: @tr("Speakers auto-mute");
+            checked: MixesPage.monitor-auto-mute;
+            toggled => {
+                MixesPage.monitor-auto-mute-clicked();
+            }
+        }
+        if MixesPage.has-output: Switch {
+            text: @tr("Fixed level");
+            label: @tr("Speakers fixed level");
+            checked: MixesPage.monitor-fixed;
+            lamp: Theme.red;
+            toggled => {
+                MixesPage.monitor-fixed-clicked();
+            }
+        }
+        if MixesPage.has-output: Fact {
+            label: @tr("Level of the knob");
+            value: MixesPage.monitor-level;
+        }
+    }
+
+    Section {
+        title: @tr("Bluetooth");
+        if !MixesPage.has-output: Unreported { }
+        if MixesPage.has-output: Field {
+            label: @tr("Level");
+            NumberField {
+                label: @tr("Bluetooth level");
+                decrease-label: @tr("Bluetooth level down");
+                increase-label: @tr("Bluetooth level up");
+                value: round(MixesPage.bluetooth-level * 100);
+                step: 5;
+                unit: "%";
+                committed(v) => {
+                    MixesPage.bluetooth-level-changed(v / 100);
+                }
+            }
+
+            Rectangle { }
+        }
+        if MixesPage.has-output: Switch {
+            text: @tr("Mute Bluetooth");
+            label: @tr("Bluetooth mute");
+            checked: MixesPage.bluetooth-muted;
+            lamp: Theme.red;
+            toggled => {
+                MixesPage.bluetooth-mute-clicked();
+            }
+        }
+        if MixesPage.has-output: Switch {
+            text: MixesPage.bluetooth-auto-mute-active ? @tr("Mute while a microphone is live (muted now)") : @tr("Mute while a microphone is live");
+            label: @tr("Bluetooth auto-mute");
+            checked: MixesPage.bluetooth-auto-mute;
+            toggled => {
+                MixesPage.bluetooth-auto-mute-clicked();
+            }
+        }
+    }
+
+    Section {
+        title: @tr("Delay");
+        if !MixesPage.has-delay: Unreported { }
+        if MixesPage.has-delay: Switch {
+            text: @tr("Delay the main mix");
+            label: @tr("Output delay");
+            checked: MixesPage.delay-on;
+            toggled => {
+                MixesPage.delay-on-clicked();
+            }
+        }
+        if MixesPage.has-delay: Field {
+            label: @tr("Delay");
+            enabled: MixesPage.delay-on;
+            NumberField {
+                label: @tr("Output delay in milliseconds");
+                decrease-label: @tr("Output delay down");
+                increase-label: @tr("Output delay up");
+                enabled: MixesPage.delay-on;
+                value: MixesPage.delay-ms;
+                minimum: 0;
+                maximum: 2000;
+                step: 1;
+                decimals: 1;
+                unit: "ms";
+                committed(v) => {
+                    MixesPage.delay-changed(v);
+                }
+            }
+
+            Rectangle { }
+        }
+        if MixesPage.has-delay: Legend {
+            text: @tr("Waits before sending the main mix out, to line the sound up with a picture.");
+            wrap: word-wrap;
+        }
+    }
+
+    Section {
+        title: @tr("USB and recording");
+        if !MixesPage.has-output: Unreported { }
+        if MixesPage.has-output: Field {
+            label: @tr("USB 1 multitrack");
+            Select {
+                options: MixesPage.usb-modes;
+                current: MixesPage.usb-mode;
+                min-width: 280px;
+                horizontal-stretch: 0;
+                accessible-label: @tr("USB 1 multitrack mode");
+                selected(i) => {
+                    MixesPage.usb-mode-selected(i);
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+        if MixesPage.has-output: Note {
+            text: MixesPage.usb-note;
+        }
+        if MixesPage.has-output: Legend {
+            text: @tr("Changing it makes the console disconnect from the computer for a moment. It asks first.");
+            wrap: word-wrap;
+        }
+        if MixesPage.has-output: Switch {
+            text: @tr("Send the USB tracks without processing");
+            label: @tr("Multitrack without processing");
+            checked: MixesPage.usb-bypass;
+            enabled: MixesPage.usb-bypass-enabled;
+            toggled => {
+                MixesPage.usb-bypass-clicked();
+            }
+        }
+        if MixesPage.has-output && !MixesPage.usb-bypass-enabled: Legend {
+            text: @tr("Only the pre-fader modes can skip the processing.");
+        }
+        if MixesPage.has-output: Field {
+            label: @tr("Recorded tracks");
+            Segmented {
+                label: @tr("Recorded tracks");
+                options: MixesPage.recording-modes;
+                current: MixesPage.recording-mode;
+                selected(i) => {
+                    MixesPage.recording-mode-selected(i);
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+        if MixesPage.has-output: Legend {
+            text: MixesPage.recording-note;
+            wrap: word-wrap;
+        }
+    }
+
+    Section {
+        title: @tr("Ducking");
+        if !MixesPage.has-ducker: Unreported { }
+        if MixesPage.has-ducker: Field {
+            label: @tr("Other sources drop by");
+            Slider {
+                label: @tr("Ducker depth");
+                minimum: -12;
+                maximum: 0;
+                step: 0.1;
+                key-step: 0.5;
+                decimals: 1;
+                unit: "dB";
+                origin: 0;
+                value: MixesPage.ducker-depth;
+                has-default: true;
+                default-value: -9;
+                reading-width: 80px;
+                moved(v) => {
+                    MixesPage.ducker-depth-changed(v);
+                }
+            }
+        }
+        if MixesPage.has-ducker: Fact {
+            label: @tr("Ducked by");
+            value: MixesPage.ducker-pads;
+        }
+    }
+
+    if MixesPage.presets.length > 0: Section {
+        title: @tr("Streamer X");
+        HorizontalLayout {
+            alignment: start;
+            spacing: Theme.s1;
+            for preset in MixesPage.presets: Button {
+                text: preset.created ? preset.name : @tr("Empty");
+                label: @tr("Stream mix preset {}", preset.index + 1);
+                accessible-value: preset.name;
+                accessible-checkable: true;
+                accessible-checked: preset.active;
+                on: preset.active;
+                enabled: preset.created;
+                small: true;
+                clicked => {
+                    MixesPage.preset-selected(preset.index);
+                }
+            }
+        }
+
+        if Ui.advanced: Legend {
+            text: MixesPage.streamer-summary;
+            wrap: word-wrap;
+        }
+    }
+    if Ui.advanced && (MixesPage.output-rows.length > 0 || MixesPage.sync-summary != ""): Section {
+        title: @tr("Stored values");
+        content-spacing: 0px;
+        for line in MixesPage.output-rows: Fact {
+            label: line.label;
+            value: line.value;
+        }
+        if MixesPage.sync-summary != "": Legend {
+            text: MixesPage.sync-summary;
+            wrap: word-wrap;
+        }
+    }
+}

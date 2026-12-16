@@ -1,0 +1,37 @@
+/// A channel of the picture of a show. `level` is where its fader stands when `has-level` is true;
+/// a channel without a fader has none and gets no cap.
+export struct ShowPictureStrip {
+    label: string,
+    name: string,
+    colour: color,
+    has-colour: bool,
+    used: bool,
+    level: float,
+    has-level: bool,
+    is-virtual: bool,
+}
+
+export struct ShowPicturePad {
+    name: string,
+    colour: color,
+    assigned: bool,
+}
+
+/// What a restore does to one channel of the picture. `stage` is the first stage that writes to
+/// it. A danger rings the key or the mute; a fader that a hand must move stands now at `now` and
+/// must go to `target`.
+export struct StripMark {
+    lit: bool,
+    stage: int,
+    key-ring: bool,
+    mute-ring: bool,
+    hand: bool,
+    now: float,
+    target: float,
+}
+
+export struct PadMark {
+    lit: bool,
+    stage: int,
+    ring: bool,
+}

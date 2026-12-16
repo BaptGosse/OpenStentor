@@ -1,0 +1,4 @@
+[
+{"id": 620, "type": "PipeWire:Interface:Node", "info": {"state": "running", "props": {"media.class": "Stream/Output/Audio", "node.name": "Late Player", "object.serial": 1620, "media.name": "Song", "application.name": "Late Player", "application.process.binary": "late-player", "application.process.id": 620, "application.process.host": "testhost", "application.process.user": "testuser", "node.autoconnect": true, "stream.is-live": true, "application.icon-name": "multimedia-audio-player"}, "params": {"Props": [{"volume": 1.0, "mute": false, "channelVolumes": [1.0, 1.0]}]}}},
+{"id": 930, "type": "PipeWire:Interface:Link", "info": {"output-node-id": 620, "input-node-id": 126, "state": "active"}}
+]

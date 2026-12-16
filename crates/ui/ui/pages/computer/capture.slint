@@ -1,0 +1,502 @@
+import { Theme, Hardware, Ui, Icons, Icon, Button, ButtonKind, Switch, Touchable, KeyFace, ChannelKey, Legend, EmptyState } from "../../components.slint";
+import { ComputerPage, ListenItem, SourceRow } from "data.slint";
+import { AppIcon, SourcePicker } from "parts.slint";
+
+/// A jack of the patch. `fill` is the colour of the cable that ends in it, black when none does.
+component Jack inherits Rectangle {
+    in property <color> fill: Hardware.jack-hole;
+    in property <bool> plugged;
+    width: 28px;
+    height: 28px;
+    border-radius: 14px;
+    background: Hardware.jack;
+    Rectangle {
+        x: 1.2px;
+        y: 1.2px;
+        width: parent.width - 2.4px;
+        height: parent.height - 2.4px;
+        border-radius: self.width / 2;
+        border-width: 2.4px;
+        border-color: Hardware.jack-edge;
+    }
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: root.plugged ? parent.width * 0.62 : parent.width * 0.42;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: root.fill;
+    }
+}
+
+/// A cable between two points of its parent. It is drawn over the box of the two points, so that
+/// nothing is clipped; the black edge is a second one, thicker, under it.
+component CableLine inherits Path {
+    in property <length> x0;
+    in property <length> y0;
+    in property <length> x1;
+    in property <length> y1;
+    in property <length> thickness: 8px;
+    property <length> left: min(root.x0, root.x1) - 24px;
+    property <length> top: min(root.y0, root.y1) - 24px;
+    property <float> bend: (root.x1 - root.x0) / 2px;
+    x: root.left;
+    y: root.top;
+    width: abs(root.x1 - root.x0) + 48px;
+    height: abs(root.y1 - root.y0) + 48px;
+    viewbox-width: self.width / 1px;
+    viewbox-height: self.height / 1px;
+    stroke-width: root.thickness;
+    stroke-line-cap: round;
+    MoveTo {
+        x: (root.x0 - root.left) / 1px;
+        y: (root.y0 - root.top) / 1px;
+    }
+
+    CubicTo {
+        control-1-x: (root.x0 - root.left) / 1px + root.bend;
+        control-1-y: (root.y0 - root.top) / 1px;
+        control-2-x: (root.x1 - root.left) / 1px - root.bend;
+        control-2-y: (root.y1 - root.top) / 1px;
+        x: (root.x1 - root.left) / 1px;
+        y: (root.y1 - root.top) / 1px;
+    }
+}
+
+/// One line of the left column: what the source is, and the jack a cable ends in.
+component SourceLine inherits Rectangle {
+    in property <SourceRow> source;
+    in property <length> jack-x;
+    in property <length> jack-dy;
+    in property <length> text-width;
+    property <bool> combined: root.source.kind == 1;
+    property <bool> waits: root.source.status == 1 || root.source.status == 3;
+    property <bool> removable: root.source.slug != "" && root.source.status != 3 && root.source.status != 4;
+    property <length> name-height: Ui.compact ? 24px : 28px;
+    Text {
+        x: 0px;
+        y: 4px;
+        width: root.text-width - (root.removable ? 100px : 0px);
+        height: root.name-height;
+        text: root.source.name;
+        color: Theme.legend;
+        font-size: root.combined && !Ui.compact ? Theme.text-section-advanced : Ui.compact ? Theme.text-body : Theme.text-strong;
+        font-weight: Theme.heavy;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    Text {
+        x: 0px;
+        y: root.name-height + 6px;
+        width: root.text-width;
+        height: root.waits ? 20px : parent.height - root.name-height - 10px;
+        text: root.source.detail;
+        color: Theme.legend-soft;
+        font-size: Ui.compact ? Theme.text-small : Theme.text-body;
+        wrap: word-wrap;
+        overflow: elide;
+    }
+
+    if root.waits: Text {
+        x: 0px;
+        y: root.name-height + 28px;
+        width: root.text-width;
+        height: 20px;
+        text: root.source.status-text;
+        color: Theme.orange-text;
+        font-size: Theme.text-small;
+        font-weight: Theme.bold;
+        overflow: elide;
+    }
+    if root.removable: Button {
+        x: root.text-width - self.width;
+        y: 0px;
+        text: @tr("Remove");
+        small: true;
+        kind: ButtonKind.quiet;
+        label: @tr("Remove {}", root.source.name);
+        clicked => {
+            ComputerPage.confirm-remove-name = root.source.name;
+            ComputerPage.confirm-remove = root.source.slug;
+        }
+    }
+
+    Jack {
+        x: root.jack-x - 14px;
+        y: root.jack-dy - 14px;
+        accessible-role: AccessibleRole.text;
+        accessible-label: root.source.name;
+    }
+}
+
+/// The faders as keys: a cable ends on the key of the fader it listens to.
+component KeyLine inherits Rectangle {
+    in property <length> key;
+    in property <length> pitch;
+    in property <int> per-line;
+    Text {
+        x: 0px;
+        y: 4px;
+        height: Ui.compact ? 24px : 28px;
+        text: @tr("One fader alone");
+        color: Theme.legend;
+        font-size: Ui.compact ? Theme.text-body : Theme.text-strong;
+        font-weight: Theme.heavy;
+        vertical-alignment: center;
+    }
+
+    for item[i] in ComputerPage.source-keys: ChannelKey {
+        x: mod(i, root.per-line) * root.pitch;
+        y: 44px + floor(i / root.per-line) * root.pitch;
+        width: root.key;
+        height: root.key;
+        enabled: false;
+        label: item.name;
+        colour: item.has-colour ? item.colour : Theme.blank-key;
+        text: item.label;
+        text-size: Ui.compact ? 12px : 15px;
+    }
+}
+
+/// One application that listens, with the cable from its jack to the source it hears. The cable is
+/// dragged by its jack to another source; the list under the application does the same with the
+/// keyboard, and its key opens the list.
+component ListenCard inherits Rectangle {
+    in property <ListenItem> item;
+    /// Where its cable ends, in window coordinates.
+    in property <length> target-x;
+    in property <length> target-y;
+    callback cable-dropped(length, length);
+    property <bool> own: root.item.own-device != "";
+    property <bool> plugged: root.item.row >= 0 && !root.own;
+    property <length> key-size: Ui.compact ? 48px : 64px;
+    property <length> jack-dx: -34px;
+    property <length> jack-dy: root.key-size / 2;
+    property <bool> pulling;
+    property <length> pull-x;
+    property <length> pull-y;
+    property <color> cable: root.item.warning != "" ? Hardware.orange : Hardware.cable;
+    height: column.preferred-height;
+    accessible-role: groupbox;
+    accessible-label: root.item.name;
+
+    if root.plugged || root.pulling: CableLine {
+        x0: root.jack-dx;
+        y0: root.jack-dy;
+        x1: root.pulling ? root.pull-x - root.absolute-position.x : root.target-x - root.absolute-position.x;
+        y1: root.pulling ? root.pull-y - root.absolute-position.y : root.target-y - root.absolute-position.y;
+        thickness: 12px;
+        stroke: Hardware.cable-edge;
+    }
+    if root.plugged || root.pulling: CableLine {
+        x0: root.jack-dx;
+        y0: root.jack-dy;
+        x1: root.pulling ? root.pull-x - root.absolute-position.x : root.target-x - root.absolute-position.x;
+        y1: root.pulling ? root.pull-y - root.absolute-position.y : root.target-y - root.absolute-position.y;
+        stroke: root.cable;
+    }
+    if root.plugged && !root.pulling: Rectangle {
+        x: root.target-x - root.absolute-position.x - 8.5px;
+        y: root.target-y - root.absolute-position.y - 8.5px;
+        width: 17px;
+        height: 17px;
+        border-radius: 8.5px;
+        background: root.cable;
+    }
+
+    Jack {
+        x: root.jack-dx - 14px;
+        y: root.jack-dy - 14px;
+        fill: root.own ? Hardware.dead : root.plugged || root.pulling ? root.cable : Hardware.jack-hole;
+        plugged: root.plugged || root.pulling;
+        accessible-role: AccessibleRole.text;
+        accessible-label: root.own ? @tr("{} chooses its own input", root.item.name) : @tr("Cable of {}", root.item.name);
+    }
+
+    TouchArea {
+        x: root.jack-dx - 22px;
+        y: root.jack-dy - 22px;
+        width: 44px;
+        height: 44px;
+        enabled: !root.own;
+        mouse-cursor: self.pressed ? grabbing : pointer;
+        moved => {
+            if self.pressed {
+                root.pulling = true;
+                root.pull-x = self.absolute-position.x + self.mouse-x;
+                root.pull-y = self.absolute-position.y + self.mouse-y;
+            }
+        }
+        pointer-event(event) => {
+            if event.button == PointerEventButton.left && (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) && root.pulling {
+                root.pulling = false;
+                if event.kind == PointerEventKind.up {
+                    root.cable-dropped(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                }
+            }
+        }
+    }
+
+    column := VerticalLayout {
+        spacing: Theme.s2;
+        HorizontalLayout {
+            spacing: Ui.compact ? 10px : 20px;
+            height: root.key-size;
+            Touchable {
+                width: root.key-size;
+                height: root.key-size;
+                label: @tr("Choose the source heard by {}", root.item.name);
+                tip: root.own ? "" : @tr("Choose the source from the list");
+                enabled: !root.own;
+                ring-radius: 8px;
+                clicked => {
+                    picker.show();
+                }
+                KeyFace {
+                    width: 100%;
+                    height: 100%;
+                    u: 1px;
+                    face: Theme.key;
+                    corner: 8px;
+                    bevel: 1.6px;
+                    heart: 0.1;
+                    opacity: root.item.active ? 1 : 0.6;
+                }
+
+                AppIcon {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    size: root.key-size * 0.6;
+                    icon: root.item.icon;
+                    has-icon: root.item.has-icon;
+                    letter: root.item.letter;
+                    plate: transparent;
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                horizontal-stretch: 1;
+                Text {
+                    text: root.item.name;
+                    color: Theme.legend;
+                    font-size: Ui.compact ? Theme.text-strong : Theme.text-section-advanced;
+                    font-weight: Theme.heavy;
+                    wrap: word-wrap;
+                }
+
+                HorizontalLayout {
+                    spacing: 8px;
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 9px;
+                            height: 9px;
+                            border-radius: 4.5px;
+                            background: root.item.active ? Theme.green : Theme.legend-faint;
+                        }
+                    }
+
+                    Text {
+                        text: root.item.active ? @tr("Listening now") : @tr("Not recording");
+                        color: Theme.legend-soft;
+                        font-size: Ui.compact ? Theme.text-small : Theme.text-body;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 12px;
+                alignment: end;
+                horizontal-stretch: 0;
+                Text {
+                    text: @tr("Always");
+                    color: Theme.legend-soft;
+                    font-size: Ui.compact ? Theme.text-small : Theme.text-body;
+                    vertical-alignment: center;
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    Switch {
+                        label: @tr("Always use this source for {}", root.item.name);
+                        enabled: !root.own && root.item.current >= 1;
+                        checked: root.item.remembered != "";
+                        tip: root.item.current < 1 ? @tr("Choose a source first") : @tr("Use this source every time {} starts", root.item.name);
+                        toggled(on) => {
+                            if on {
+                                ComputerPage.remember-listen(root.item.key, root.item.current);
+                            } else {
+                                ComputerPage.forget-rule(root.item.rule-id);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        picker := SourcePicker {
+            names: ComputerPage.source-names;
+            details: ComputerPage.source-details;
+            current: root.item.current;
+            enabled: !root.own;
+            placeholder: root.item.listening;
+            label: @tr("Source heard by {}", root.item.name);
+            selected(i) => {
+                ComputerPage.listen(root.item.key, i);
+            }
+        }
+
+        if root.warn-text != "": Text {
+            text: root.warn-text;
+            color: Theme.orange-text;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+        if !root.own && root.item.explanation != "": Text {
+            text: root.item.explanation;
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+        if root.item.suggestion >= 0 && !root.own: Text {
+            text: root.item.suggestion-text;
+            color: Theme.legend;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+        if root.item.suggestion >= 0 && !root.own: HorizontalLayout {
+            alignment: start;
+            Button {
+                text: @tr("Use it");
+                label: @tr("Use the suggested source for {}", root.item.name);
+                clicked => {
+                    ComputerPage.listen(root.item.key, root.item.suggestion);
+                }
+            }
+        }
+        if Ui.advanced && root.item.detail != "": Legend {
+            text: root.item.detail;
+            color: Theme.legend-faint;
+            wrap: word-wrap;
+        }
+    }
+
+    property <string> warn-text: root.own ? root.item.own-device : root.item.warning;
+}
+
+/// The patch of the computer's inputs: sources on the left, each with its jack, applications on
+/// the right with theirs, and one cable for each application.
+export component CaptureTab inherits Rectangle {
+    property <length> row-height: Ui.compact ? 72px : 84px;
+    property <length> key: Ui.compact ? 28px : 36px;
+    property <length> pitch: root.key + 6px;
+    property <length> jack-x: root.width * 0.39;
+    property <length> jack-dy: Ui.compact ? 16px : 19px;
+    property <length> apps-x: root.width * 0.65;
+    property <length> left-width: root.jack-x - 38px;
+    property <int> per-line: max(1, floor(root.left-width / root.pitch));
+    property <int> lines: ceil(ComputerPage.source-keys.length / root.per-line);
+    property <length> group-height: max(root.row-height, 44px + root.lines * root.pitch + 8px);
+    property <length> extra: ComputerPage.group-row >= 0 ? root.group-height - root.row-height : 0px;
+    property <length> left-height: ComputerPage.source-rows.length * root.row-height + root.extra;
+    pure function row-top(r: int) -> length {
+        return r * root.row-height + (ComputerPage.group-row >= 0 && r > ComputerPage.group-row ? root.extra : 0px);
+    }
+    pure function key-x(slot: int) -> length {
+        return mod(slot, root.per-line) * root.pitch + root.key / 2;
+    }
+    pure function key-y(line: int, slot: int) -> length {
+        return root.row-top(line) + 44px + floor(slot / root.per-line) * root.pitch + root.key / 2;
+    }
+    /// Position in the list of sources of what lies at a point of the window, or -1.
+    pure function source-at(x: length, y: length) -> int {
+        let px = x - board.absolute-position.x;
+        let py = y - board.absolute-position.y;
+        if px < 0px || px > root.apps-x - 20px || py < 0px {
+            return -1;
+        }
+        let g = ComputerPage.group-row;
+        if g >= 0 && py >= root.row-top(g) && py < root.row-top(g) + root.group-height {
+            let line = floor((py - root.row-top(g) - 44px) / root.pitch);
+            let column = floor(px / root.pitch);
+            let slot = line * root.per-line + column;
+            if line < 0 || column >= root.per-line || slot >= ComputerPage.source-keys.length {
+                return -1;
+            }
+            return ComputerPage.source-keys[slot].index;
+        }
+        let r = g >= 0 && py >= root.row-top(g) + root.group-height ? floor((py - root.extra) / root.row-height) : floor(py / root.row-height);
+        if r < 0 || r >= ComputerPage.source-rows.length {
+            return -1;
+        }
+        return ComputerPage.source-rows[r].index;
+    }
+    height: max(root.left-height + 96px, apps.preferred-height + 32px);
+
+    board := Rectangle {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        for line[r] in ComputerPage.source-rows: Rectangle {
+            x: 0px;
+            y: root.row-top(r);
+            width: root.left-width;
+            height: line.kind == 4 ? root.group-height : root.row-height;
+            if line.kind != 4: SourceLine {
+                source: line;
+                jack-x: root.jack-x;
+                jack-dy: root.jack-dy;
+                text-width: root.left-width;
+            }
+            if line.kind == 4: KeyLine {
+                key: root.key;
+                pitch: root.pitch;
+                per-line: root.per-line;
+            }
+        }
+
+        if ComputerPage.listeners.length == 0: EmptyState {
+            x: root.apps-x;
+            y: 0px;
+            width: parent.width - root.apps-x;
+            height: 200px;
+            title: @tr("No application is listening");
+            message: @tr("Calls, streaming and recording software appear here while they run, with the source each one hears.");
+        }
+        apps := VerticalLayout {
+            x: root.apps-x;
+            y: 0px;
+            width: parent.width - root.apps-x;
+            spacing: Theme.s6;
+            alignment: start;
+            for item in ComputerPage.listeners: ListenCard {
+                item: item;
+                target-x: board.absolute-position.x + (item.slot >= 0 ? root.key-x(item.slot) : root.jack-x);
+                target-y: board.absolute-position.y + (item.slot >= 0 ? root.key-y(item.row, item.slot) : root.row-top(item.row) + root.jack-dy);
+                cable-dropped(x, y) => {
+                    let source = root.source-at(x, y);
+                    if source >= 0 {
+                        ComputerPage.listen(item.key, source);
+                    }
+                }
+            }
+        }
+
+        Button {
+            x: 0px;
+            y: root.left-height + 24px;
+            text: @tr("New combined source");
+            icon: Icons.plus;
+            tip: @tr("A combined source is one microphone for Discord, OBS or a call: your microphones, cleaned if you like, with your pads added, and no music.");
+            clicked => {
+                ComputerPage.open-form();
+            }
+        }
+    }
+}

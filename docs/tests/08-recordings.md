@@ -1,0 +1,77 @@
+# Epic 8: Recordings
+
+Rendering for the e2e lines: `openstentor --demo --page recordings --size WxH --screenshot FILE.png`, plus
+`--advanced`. Set `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_CACHE_HOME` to an empty folder first.
+The demo console has a card with three recordings: stereo mixes, and tracks in a `Multitrack` folder for
+recording 2, as real short WAV files made when the demo starts.
+
+## Tasks
+
+| Task | Actions | How |
+|------|---------|-----|
+| Start a recording and be sure it runs | 1 | record key; the time runs, the lamp is red, "Recording" is written, silence is reported after 10 s |
+| Find yesterday's recording and listen | 2 | recordings, play on the line; its position reads `00:12 of 03:45` |
+| Bring files to the computer, sure they are good | 3 | tick, "Copy to this computer", "Copy N recordings"; each file is checked by size and SHA-256 |
+| Know how long I can still record | 0 | "Room" under the recorder, warning under 30 min and 5 min |
+| Record on the computer | 3 | "On this computer", main mix or every channel, "Record" |
+
+## Unit tests
+
+| Id | Kind | Check | Expected | Result |
+|----|------|-------|----------|--------|
+| E08-01 | unit | `cargo test -p openstentor-device sdcard` | only a USB disk with identity 05e3:0764 is a candidate; an unmounted disk is mounted only when labelled RodeCaster; mounting is `ro`; a card the desktop mounted for writing is mounted again read-only, unless another program uses it; the card is released whoever mounted it, also when it is mounted during the release, and an error says when it stays mounted; the card is recognised by its `RODECaster` folder; the USB identity is read from sysfs | to run |
+| E08-02 | unit | `cargo test -p openstentor-device wavwriter` | file valid from creation, header kept up to date, a stale header repaired to whole frames, samples clip, headers for 20 channels | to run |
+| E08-03 | unit | `cargo test -p openstentor-device recfiles` | tracks found with the mix first, names safe on any file system, existing names never reused, formats follow ffmpeg encoders, WAV copied without ffmpeg, FLAC conversion when ffmpeg is installed | to run |
+| E08-04 | unit | `cargo test -p openstentor-device recordings` | recording options read and written in their stored type, a card lent to the computer is detected | to run |
+| E08-05 | unit | `cargo test -p openstentor copies` | readable names, copies recognised even in a renamed folder, names taken are never reused, interrupted copy continues, speed and time left, session follows a batch, notes written, settings round trip | to run |
+| E08-06 | unit | `cargo test -p openstentor local` | local list newest first, crash recovery spares the recording in progress, raw playback command, playback from a position, waveform path, exports never overwrite | to run |
+| E08-07 | unit | `cargo test -p openstentor capture` | tracks planned from the capture, pw-record command does not move other streams, files valid while recording and after stop, lost source ends cleanly, time left stops at the reserve | to run |
+| E08-08 | unit | `cargo test -p openstentor pages::files` | warnings (no card, lent card, little room, silence, disk full, source lost), key help follows the record key setting, positions, export summaries | to run |
+| E08-09 | unit | `cargo test -p openstentor transfers::tests::a_folder_copy` | folder copy keeps identical files, refuses different ones, never writes to the card, refuses paths that leave the volume | to run |
+| E08-10 | unit | `cargo test -p openstentor --test recordings_copy` | demo card copied with checks, nothing changed on the card, card given back, copy recognised next time, cancel then finish | to run |
+| E08-11 | unit | `cargo test -p openstentor --test recordings_page` | list, room left, record, seconds of the recording, marker, no card, console playback, copy needs a tick, deletion explained and not offered, silence warning | to run |
+| E08-13 | unit | `cargo test -p openstentor pages::recordings` | the waveform is drawn as 110 bars, each as high as the loudest sample it covers, silence still shows as a dot, a file of one column still draws; the order of the thirteen colours is the one of the Voice | to run |
+| E08-14 | unit | `cargo test -p openstentor --test connection bl1_` | a card mounted by the desktop is unmounted before the console takes it back: after the application was killed, and when the copy is cancelled before it began; a card in use is not withdrawn and the user is asked | to run |
+| E08-15 | unit | `cargo test -p openstentor-device --test simulator im5_` | "Pause" pauses and never stops, whatever the record key of the console is set to do; nothing is asked without storage | to run |
+| E08-12 | static | `cargo clippy -p openstentor -p openstentor-device --all-targets` | no warning | to run |
+
+## Demo mode scenarios
+
+| Id | Kind | Check | Expected | Result |
+|----|------|-------|----------|--------|
+| E08-20 | e2e | Recordings, tick two recordings, "Copy 2 to this computer" | the page becomes the copy: the record key shows the progress in white bars and a percentage, each recording has its bar and its state, speed and time left, then green bars, the summary, "Open folder" and "Done" | to run |
+| E08-21 | e2e | Copy again the same two | rows read "Already on this computer", the button says "Nothing to copy" | to run |
+| E08-22 | e2e | Copy, cancel in the middle, copy again | what was copied stays, the second run continues | to run |
+| E08-23 | e2e | Change the folder, quit, start again | the folder is remembered | to run |
+| E08-24 | e2e | "On this computer", pick a recording | waveform drawn, tracks listed (recording 2 has three), play, click the waveform to seek, position moves | to run |
+| E08-25 | e2e | Tick two tracks, format FLAC or MP3, "Export" | files in the Exports folder named after the recording and the track; a second export gets `(2)` names | to run |
+| E08-26 | e2e | "Every channel", "Record", wait, "Stop" | a folder with ten WAV files, listed with its duration | to run |
+| E08-27 | e2e | Record on the console in the demo, advanced mode | multitrack, bypass and record key choices shown; bypass disabled unless pre-fader | to run |
+| E08-28 | e2e | Look for delete, rename, format | the sentence "Deleting is done on the console." explains it, with the reason as its tooltip; no delete, rename or format control | to run |
+| E08-29 | e2e | 900x600 and 1280x800, simple and advanced | no sideways scroll, nothing cut | to run |
+| E08-30 | e2e | Record on the console in the demo for 12 s, pause, resume, stop | the time is inside the record key, 12 bars are lit from the top in red, orange while paused, none lit at rest; the long bars mark 15, 30 and 45 s; the title says Recording, Paused, Ready | to run |
+| E08-31 | e2e | Copy two recordings, press Cancel half-way | the ring stops on its bars with "Stopped", what was copied stays, the title says "Copy stopped", Done goes back to the list | to run |
+| E08-32 | e2e | "On this computer", open a recording, press and drag in the sound, release | the waveform is in the thirteen colours of the Voice, the part not played is veiled, the head follows the pointer and the sound starts where it is released | to run |
+| E08-33 | e2e | "On this computer" at 900x600 | the shelf is behind the title; pressing the title opens it, choosing a recording closes it; the tracks are in one column | to run |
+| E08-34 | e2e | Keyboard only on the Recordings page | the record key works by holding Space or Enter (a long press stops), each tick, play key and track is reached and says its name and state | to run |
+
+## Hardware
+
+Read the notes first: **care** marks what lends the card to the computer.
+
+| Id | Kind | Check | Expected | Result |
+|----|------|-------|----------|--------|
+| E08-40 | hardware | **care** With a card in the console, copy one short recording | the console shows its transfer screen, the card appears on the computer as `RodeCaster`, the copy is verified, the console comes back to normal; undo: unplug the cable if it stays in transfer mode | to run |
+| E08-41 | hardware | Plug another USB card reader and a USB disk, copy again | only the console's card is read; the other disks are not mounted nor listed | to run |
+| E08-42 | hardware | Copy with the card removed from the console | an error says there is no card, the console is not left in transfer mode | to run |
+| E08-43 | hardware | Copy a long recording, unplug the cable halfway, plug it back, copy again | the second copy continues the first and ends verified | to run |
+| E08-44 | hardware | Record with the console, press the marker, then stop | list shows the new recording; the marker request is accepted by the console | to run |
+| E08-45 | hardware | Record on the computer from USB, once with the console sending the main mix and once multitrack | the files play; with multitrack every channel has its own file | to run |
+| E08-46 | hardware | Record on the computer and pull the USB cable | the recording ends, a message says so, the files play | to run |
+| E08-47 | hardware | Change multitrack mode, bypass and record key in advanced mode, then check on the console's screen | the console shows the same setting | to run |
+| E08-48 | hardware | Play a recording from the page while the console is idle | it plays on the console; pressing again stops it | to run |
+| E08-49 | hardware | **care** With a desktop that mounts disks by itself, copy a recording and run `findmnt -S LABEL=RodeCaster -o OPTIONS` during the copy | the options start with `ro`; the copy ends verified and the card disappears from the desktop before the console comes back | to run |
+| E08-50 | hardware | **care** Start a copy and cancel it as soon as the console shows its transfer screen | the card is not left mounted, the desktop shows no error about a disk that was removed, the console comes back | to run |
+| E08-51 | hardware | **care** Open a terminal in the folder of the card during a copy and let the copy end | the console keeps lending the card and OpenStentor asks; close the terminal, "Give it back to the console": the card is unmounted, then the console comes back | to run |
+| E08-52 | hardware | with the record key set so that a short press stops ("What the record key does" in advanced mode), start a throwaway recording, press F12 twice, then Stop | F12 pauses then resumes, the recording goes on after it, Stop ends it; do it again with the other setting | to run |
+| E08-53 | hardware | **care** Copy a multitrack recording that takes more than 15 minutes | it goes on to the end and is verified; a copy that stops moving is cancelled after 15 minutes | to run |

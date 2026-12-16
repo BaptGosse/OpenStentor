@@ -1,0 +1,283 @@
+import { Theme, Ui, Button, Dialog, ScrollArea } from "../components.slint";
+import { SettingsPage, PrefsPage, SearchHit, SettingsRow, SettingsVolume, BindingRow, FolderRow } from "settings/state.slint";
+import { NavRow, GroupHeader, SectionPicker, SettingsSearch, HitRow } from "settings/parts.slint";
+import { ScreenSection, BehaviourSection, StorageSection, NetworkSection, CallsSection, SyncSection, FirmwareSection } from "settings/console.slint";
+import { AppearanceSection, GeneralSection, BackgroundSection, RemoteSection, MidiSection, BindingEditor, ProtectionSection, UnderTestSection, DiagnosticsSection, AboutSection } from "settings/openstentor.slint";
+
+export { SettingsPage, PrefsPage, SearchHit, SettingsRow, SettingsVolume, BindingRow, FolderRow }
+
+/// The two groups of sections. Only the group of the section shown is open; the other one opens
+/// at its first section when its name is pressed.
+component SettingsList inherits ScrollArea {
+    in property <int> shown;
+    callback go(int);
+    space-right: 12px;
+    space-below: Theme.s4;
+    spacing: 2px;
+    GroupHeader {
+        text: @tr("Console");
+        has-lamp: true;
+        lit: SettingsPage.has-data;
+        state: SettingsPage.has-data ? "" : @tr("Not connected");
+        folded: root.shown > 6;
+        clicked => {
+            if root.shown > 6 {
+                root.go(0);
+            }
+        }
+    }
+
+    if root.shown <= 6: VerticalLayout {
+        spacing: 2px;
+        for name[i] in [@tr("Screen and lights"), @tr("Behaviour"), @tr("Storage"), @tr("Network and Bluetooth"), @tr("Calls"), @tr("RØDECaster Sync"), @tr("Firmware")]: NavRow {
+            text: name;
+            selected: root.shown == i;
+            clicked => {
+                root.go(i);
+            }
+        }
+    }
+    Rectangle {
+        height: Theme.s4;
+    }
+
+    GroupHeader {
+        text: @tr("OpenStentor");
+        folded: root.shown <= 6;
+        clicked => {
+            if root.shown <= 6 {
+                root.go(7);
+            }
+        }
+    }
+
+    if root.shown > 6: VerticalLayout {
+        spacing: 2px;
+        for name[i] in [@tr("Appearance and language"), @tr("General"), @tr("Background"), @tr("Remote control"), @tr("MIDI bindings"), @tr("Freeze protection"), @tr("Under test"), @tr("Diagnostics"), @tr("About")]: NavRow {
+            text: name;
+            selected: root.shown == 7 + i;
+            clicked => {
+                root.go(7 + i);
+            }
+        }
+    }
+}
+
+/// The section shown, scrolled by itself; the line found by the search is brought into view.
+component SectionPane inherits ScrollArea {
+    in property <int> shown;
+    in property <string> section-name;
+    callback go(int);
+    property <int> serial: SettingsPage.reveal-serial;
+    changed serial => {
+        root.show(SettingsPage.reveal-y);
+    }
+    limit: 760px;
+    space-right: 12px;
+    if root.shown <= 6 && !SettingsPage.has-data: VerticalLayout {
+        alignment: start;
+        spacing: Theme.s3;
+        if !Ui.compact: Text {
+            text: root.section-name;
+            color: Theme.legend;
+            font-size: Theme.text-title;
+            font-weight: Theme.heavy;
+            letter-spacing: Theme.text-title * Theme.tracking-title;
+            wrap: word-wrap;
+        }
+        Text {
+            text: @tr("Waiting for the console");
+            color: Theme.legend;
+            font-size: Theme.text-section-compact;
+            font-weight: Theme.heavy;
+        }
+
+        Text {
+            text: @tr("Its settings appear here once it is connected. The settings of OpenStentor are in the list, below the console.");
+            color: Theme.legend-soft;
+            font-size: Theme.text-strong;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                text: @tr("Open the settings of OpenStentor");
+                clicked => {
+                    root.go(7);
+                }
+            }
+        }
+    }
+    if SettingsPage.has-data && root.shown == 0: ScreenSection { }
+    if SettingsPage.has-data && root.shown == 1: BehaviourSection { }
+    if SettingsPage.has-data && root.shown == 2: StorageSection { }
+    if SettingsPage.has-data && root.shown == 3: NetworkSection { }
+    if SettingsPage.has-data && root.shown == 4: CallsSection { }
+    if SettingsPage.has-data && root.shown == 5: SyncSection { }
+    if SettingsPage.has-data && root.shown == 6: FirmwareSection { }
+    if root.shown == 7: AppearanceSection { }
+    if root.shown == 8: GeneralSection { }
+    if root.shown == 9: BackgroundSection { }
+    if root.shown == 10: RemoteSection { }
+    if root.shown == 11: MidiSection { }
+    if root.shown == 12: ProtectionSection { }
+    if root.shown == 13: UnderTestSection { }
+    if root.shown == 14: DiagnosticsSection { }
+    if root.shown == 15: AboutSection { }
+}
+
+/// Settings of the console, then those of OpenStentor, under a search that takes the keyboard.
+export component SettingsView inherits Rectangle {
+    property <[string]> names: [@tr("Screen and lights"), @tr("Behaviour"), @tr("Storage"), @tr("Network and Bluetooth"), @tr("Calls"), @tr("RØDECaster Sync"), @tr("Firmware"), @tr("Appearance and language"), @tr("General"), @tr("Background"), @tr("Remote control"), @tr("MIDI bindings"), @tr("Freeze protection"), @tr("Under test"), @tr("Diagnostics"), @tr("About")];
+    property <int> shown: SettingsPage.section >= 0 ? SettingsPage.section : SettingsPage.has-data ? 0 : 7;
+    property <bool> searching: SettingsPage.query != "";
+    property <bool> list-open;
+    function choose(hit: SearchHit) {
+        SettingsPage.section = hit.section-index;
+        SettingsPage.highlight = hit.key;
+        SettingsPage.query = "";
+        SettingsPage.query-changed("");
+        root.list-open = false;
+    }
+    function go(index: int) {
+        SettingsPage.highlight = "";
+        SettingsPage.section = index;
+        root.list-open = false;
+    }
+    init => {
+        search.focus-field();
+    }
+    Timer {
+        interval: 3500ms;
+        running: SettingsPage.highlight != "";
+        triggered => {
+            SettingsPage.highlight = "";
+        }
+    }
+
+    VerticalLayout {
+        padding-left: Ui.compact ? 20px : 28px;
+        padding-right: Ui.compact ? 20px : 32px;
+        padding-top: Ui.compact ? 20px : 28px;
+        spacing: Ui.compact ? Theme.s4 : Theme.s8;
+        search := SettingsSearch {
+            text <=> SettingsPage.query;
+            edited(t) => {
+                SettingsPage.query-changed(t);
+            }
+            accepted => {
+                if SettingsPage.hits.length > 0 {
+                    root.choose(SettingsPage.hits[0]);
+                }
+            }
+        }
+
+        if root.searching && SettingsPage.hits.length == 0: VerticalLayout {
+            alignment: start;
+            spacing: Theme.s2;
+            padding-left: Theme.s3;
+            Text {
+                text: @tr("No setting found");
+                color: Theme.legend;
+                font-size: Ui.compact ? Theme.text-section-compact : Theme.text-section;
+                font-weight: Theme.heavy;
+            }
+
+            Text {
+                text: @tr("Nothing matches “{}”. Try another word, such as night, phone or obs.", SettingsPage.query);
+                color: Theme.legend-soft;
+                font-size: Theme.text-strong;
+                wrap: word-wrap;
+            }
+        }
+        if root.searching && SettingsPage.hits.length > 0: ScrollArea {
+            spacing: 4px;
+            space-right: 12px;
+            for hit[i] in SettingsPage.hits: HitRow {
+                text: hit.name;
+                section: hit.section;
+                first: i == 0;
+                clicked => {
+                    root.choose(hit);
+                }
+            }
+        }
+        if !root.searching && !Ui.compact: HorizontalLayout {
+            spacing: Theme.s8;
+            SettingsList {
+                width: 272px;
+                shown: root.shown;
+                go(i) => {
+                    root.go(i);
+                }
+            }
+
+            SectionPane {
+                shown: root.shown;
+                section-name: root.names[root.shown];
+                go(i) => {
+                    root.go(i);
+                }
+            }
+        }
+        if !root.searching && Ui.compact: VerticalLayout {
+            spacing: Theme.s3;
+            SectionPicker {
+                text: root.names[root.shown];
+                open: root.list-open;
+                clicked => {
+                    root.list-open = !root.list-open;
+                }
+            }
+
+            if root.list-open: SettingsList {
+                shown: root.shown;
+                go(i) => {
+                    root.go(i);
+                }
+            }
+            if !root.list-open: SectionPane {
+                shown: root.shown;
+                section-name: root.names[root.shown];
+                go(i) => {
+                    root.go(i);
+                }
+            }
+        }
+    }
+
+    BindingEditor {
+        width: 100%;
+        height: 100%;
+    }
+
+    if PrefsPage.confirm-token: Dialog {
+        title: @tr("Regenerate the token?");
+        message: @tr("Every program that uses the current token stops working until it is given the new one.");
+        confirm-text: @tr("Regenerate token");
+        cancel-text: @tr("Keep the token");
+        accepted => {
+            PrefsPage.confirm-token = false;
+            PrefsPage.token-regenerated();
+        }
+        cancelled => {
+            PrefsPage.confirm-token = false;
+        }
+    }
+
+    if PrefsPage.confirm-level: Dialog {
+        title: @tr("Test the level of physical channels?");
+        message: @tr("Writing this level cut the sound on a real console. It stays off unless you are helping to test it, and you can switch it off here at any time.");
+        confirm-text: @tr("Switch it on");
+        cancel-text: @tr("Leave it off");
+        danger: true;
+        accepted => {
+            PrefsPage.confirm-level = false;
+            PrefsPage.physical-level-toggled(true);
+        }
+        cancelled => {
+            PrefsPage.confirm-level = false;
+        }
+    }
+}

@@ -1,0 +1,146 @@
+import { Theme, Ui, Icon, Icons, Button, ButtonKind, Legend, Note, Section, Fact, Lamp, Rule, EmptyState } from "../../components.slint";
+import { ComputerPage, FindingItem, RuleItem } from "data.slint";
+
+component FindingRow inherits HorizontalLayout {
+    in property <FindingItem> item;
+    spacing: Theme.s3;
+    padding-bottom: Theme.s3;
+    VerticalLayout {
+        alignment: start;
+        padding-top: 1px;
+        width: 24px;
+        Icon {
+            glyph: root.item.level == 0 ? Icons.check : root.item.level == 1 ? Icons.about : Icons.warning;
+            size: 22px;
+            weight: 2.4;
+            tint: root.item.level == 0 ? Theme.green : root.item.level >= 3 ? Theme.red : root.item.level == 2 ? Theme.orange : Theme.legend-soft;
+            accessible-role: AccessibleRole.text;
+            accessible-label: root.item.level == 0 ? @tr("Fine") : root.item.level >= 3 ? @tr("Problem") : root.item.level == 2 ? @tr("Warning") : @tr("Information");
+        }
+    }
+
+    VerticalLayout {
+        spacing: 2px;
+        horizontal-stretch: 1;
+        Text {
+            text: root.item.title;
+            color: Theme.legend;
+            font-size: Theme.text-strong;
+            font-weight: Theme.heavy;
+            wrap: word-wrap;
+        }
+
+        if root.item.fix != "": Text {
+            text: root.item.fix;
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+    }
+
+    if root.item.action == "profile": VerticalLayout {
+        alignment: start;
+        Button {
+            text: @tr("Switch profile");
+            clicked => {
+                ComputerPage.confirm-profile = true;
+            }
+        }
+    }
+}
+
+component RuleRow inherits HorizontalLayout {
+    in property <RuleItem> item;
+    spacing: Theme.s3;
+    min-height: 44px;
+    VerticalLayout {
+        alignment: center;
+        spacing: 2px;
+        horizontal-stretch: 1;
+        Text {
+            text: root.item.listening ? @tr("{} listens to {}", root.item.app, root.item.target) : @tr("{} plays on {}", root.item.app, root.item.target);
+            color: Theme.legend;
+            font-size: Theme.text-body;
+            overflow: elide;
+        }
+
+        if root.item.problem != "": Text {
+            text: root.item.problem;
+            color: Theme.orange-text;
+            font-size: Theme.text-small;
+            wrap: word-wrap;
+        }
+    }
+
+    VerticalLayout {
+        alignment: center;
+        Button {
+            text: @tr("Forget");
+            small: true;
+            label: @tr("Forget the rule of {}", root.item.app);
+            clicked => {
+                ComputerPage.forget-rule(root.item.id);
+            }
+        }
+    }
+}
+
+export component ChecksTab inherits VerticalLayout {
+    spacing: Theme.s6;
+    Section {
+        title: @tr("Status");
+        ruled: false;
+        content-spacing: Theme.s3;
+        if ComputerPage.findings.length == 0: Legend {
+            text: ComputerPage.phase == 0 ? @tr("Looking at the computer's audio.") : @tr("Nothing to report.");
+        }
+        for item in ComputerPage.findings: FindingRow {
+            item: item;
+        }
+    }
+
+    Section {
+        title: @tr("Remembered");
+        content-spacing: Theme.s2;
+        if ComputerPage.rules.length == 0: Note {
+            text: @tr("Nothing yet. Open an application's menu on the Playback tab and choose Always here: it then goes there every time it starts.");
+        }
+        for item in ComputerPage.rules: RuleRow {
+            item: item;
+        }
+    }
+
+    if Ui.advanced: Section {
+        title: @tr("Computer");
+        content-spacing: 2px;
+        Fact {
+            label: @tr("Console mode");
+            value: ComputerPage.console-mode != "" ? ComputerPage.console-mode : "–";
+        }
+
+        Fact {
+            label: @tr("Card profile");
+            value: ComputerPage.console-profile != "" ? ComputerPage.console-profile : "–";
+        }
+
+        Fact {
+            label: @tr("Default output");
+            value: ComputerPage.default-output != "" ? ComputerPage.default-output : "–";
+        }
+
+        Fact {
+            label: @tr("Default input");
+            value: ComputerPage.default-input != "" ? ComputerPage.default-input : "–";
+        }
+
+        Fact {
+            label: @tr("Noise reduction");
+            value: ComputerPage.noise-plugin != "" ? ComputerPage.noise-plugin : @tr("Plugin not installed");
+        }
+
+        Fact {
+            label: @tr("Sources folder");
+            value: ComputerPage.config-dir;
+        }
+    }
+}

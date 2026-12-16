@@ -1,0 +1,297 @@
+import { Theme, Ui, Button, ButtonKind, IconButton, Icons, ChannelKey, Touchable, Tray, ScrollArea, Legend, TextField } from "../../components.slint";
+import { PadInfo, PadsPage, PadConfirm } from "model.slint";
+import { OptionList } from "options.slint";
+import { TypeBar } from "kinds.slint";
+
+/// The page's actions, always at the right of the title: sounds to send, the sound of the pad to
+/// take to this computer, and the board.
+export component PadActions inherits HorizontalLayout {
+    /// The pad open has a sound that can be saved.
+    in property <bool> can-save: false;
+    /// Where the board menu should open: the bottom left corner of its key, in window coordinates.
+    callback board-pressed(length, length);
+    /// Where the menu of the save should open, as for the board.
+    callback save-pressed(length, length);
+    spacing: Theme.s2;
+    VerticalLayout {
+        alignment: center;
+        Button {
+            text: Ui.compact ? "" : @tr("Add sounds");
+            icon: Icons.plus;
+            label: @tr("Add sounds");
+            height: Ui.compact ? Theme.control-compact : Theme.control;
+            enabled: !PadsPage.session-active;
+            tip: @tr("Choose several sound files at once. The console's controls pause for a few seconds when they are sent.");
+            clicked => { PadsPage.add-sounds(); }
+        }
+    }
+    if root.can-save: VerticalLayout {
+        alignment: center;
+        save := Button {
+            text: Ui.compact ? "" : @tr("Save sound");
+            icon: Icons.download;
+            label: @tr("Save to this computer");
+            height: Ui.compact ? Theme.control-compact : Theme.control;
+            tip: Ui.compact ? @tr("Save to this computer") : @tr("Save the sound of this pad to this computer, whole or cut at its limits.");
+            clicked => { root.save-pressed(save.absolute-position.x, save.absolute-position.y + save.height + 4px); }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        board := Button {
+            text: Ui.compact ? "" : @tr("Board");
+            icon: Ui.compact ? Icons.more : Icons.none;
+            label: @tr("Board");
+            height: Ui.compact ? Theme.control-compact : Theme.control;
+            tip: Ui.compact ? @tr("Board") : "";
+            clicked => { root.board-pressed(board.absolute-position.x, board.absolute-position.y + board.height + 4px); }
+        }
+    }
+}
+
+/// The pad that is open: its key (press it for its colour), its name (press it to rename it),
+/// and the key to clear it. The name takes the room it has, in three sizes.
+export component PadTitle inherits Rectangle {
+    in property <PadInfo> pad;
+    in property <int> index;
+    in property <int> slot;
+    callback colour-pressed();
+    property <bool> renaming: false;
+    property <bool> edit-focused: name-edit.focused;
+    property <length> big: Ui.compact ? Theme.text-title-compact : Theme.text-title;
+    property <length> room: name-box.width - (root.pad.present ? 84px : 0px);
+    property <length> name-size: probe-big.preferred-width <= root.room ? root.big : probe-mid.preferred-width <= root.room ? root.big * 0.77 : root.big * 0.6;
+    property <length> text-width: root.name-size == root.big ? probe-big.preferred-width : root.name-size == root.big * 0.77 ? probe-mid.preferred-width : probe-small.preferred-width;
+    property <length> fit-width: min(root.text-width, max(0px, root.room));
+    property <string> shown: root.pad.present ? (root.pad.name == "" ? @tr("Untitled") : root.pad.name) : @tr("Empty pad");
+    height: Ui.compact ? 40px : 48px;
+    changed index => { root.renaming = false; }
+    changed edit-focused => {
+        if !root.edit-focused && root.renaming {
+            root.finish(name-edit.text);
+        }
+    }
+
+    function begin() {
+        if root.pad.present {
+            name-edit.text = root.pad.name;
+            root.renaming = true;
+            name-edit.focus();
+        }
+    }
+
+    function finish(text: string) {
+        root.renaming = false;
+        if text != root.pad.name {
+            PadsPage.rename(root.pad.index, text);
+        }
+    }
+
+    HorizontalLayout {
+        spacing: Ui.compact ? 14px : 18px;
+        ChannelKey {
+            width: Ui.compact ? 40px : 48px;
+            height: Ui.compact ? 40px : 48px;
+            text-size: Ui.compact ? 19px : 22px;
+            colour: root.pad.present ? root.pad.colour : Theme.blank-pad;
+            text: root.slot + 1;
+            cut: !root.pad.present;
+            enabled: root.pad.present;
+            label: @tr("Pad colour");
+            tip: @tr("Change the colour of this pad");
+            clicked => { root.colour-pressed(); }
+        }
+        name-box := Rectangle {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            if !root.renaming: Touchable {
+                x: 0px;
+                y: 0px;
+                width: root.fit-width;
+                height: parent.height;
+                label: @tr("Rename pad");
+                enabled: root.pad.present;
+                clicked => { root.begin(); }
+                name-text := Text {
+                    width: 100%;
+                    text: root.shown;
+                    color: root.pad.present ? Theme.legend : Theme.legend-soft;
+                    font-size: root.name-size;
+                    font-weight: Theme.heavy;
+                    letter-spacing: Theme.tracking-title * self.font-size;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+            FocusScope {
+                x: 0px;
+                y: 0px;
+                width: root.renaming ? min(max(160px, root.room), 380px) : 0px;
+                height: parent.height;
+                visible: root.renaming;
+                key-pressed(event) => {
+                    if event.text == Key.Escape {
+                        root.renaming = false;
+                        return accept;
+                    }
+                    reject
+                }
+                VerticalLayout {
+                    alignment: center;
+                    name-edit := TextField {
+                        label: @tr("Pad name");
+                        placeholder: @tr("Untitled");
+                        accepted(text) => { root.finish(text); }
+                    }
+                }
+            }
+            if root.pad.present: HorizontalLayout {
+                x: (root.renaming ? min(max(160px, root.room), 380px) : root.fit-width) + 4px;
+                y: 0px;
+                width: 80px;
+                height: parent.height;
+                spacing: 4px;
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: Icons.edit;
+                        label: @tr("Rename pad");
+                        small: true;
+                        clicked => { root.begin(); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: Icons.trash;
+                        label: @tr("Clear pad");
+                        small: true;
+                        clicked => {
+                            PadsPage.confirm-index = root.pad.index;
+                            PadsPage.confirm = PadConfirm.clear;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    probe-big := Text {
+        visible: false;
+        text: root.shown;
+        font-size: root.big;
+        font-weight: Theme.heavy;
+        letter-spacing: Theme.tracking-title * self.font-size;
+    }
+    probe-small := Text {
+        visible: false;
+        text: root.shown;
+        font-size: root.big * 0.6;
+        font-weight: Theme.heavy;
+        letter-spacing: Theme.tracking-title * self.font-size;
+    }
+    probe-mid := Text {
+        visible: false;
+        text: root.shown;
+        font-size: root.big * 0.77;
+        font-weight: Theme.heavy;
+        letter-spacing: Theme.tracking-title * self.font-size;
+    }
+}
+
+/// A pad that is not a sound: its settings, one line each, then its type.
+export component OtherEditor inherits VerticalLayout {
+    in property <PadInfo> pad;
+    spacing: Theme.s4;
+    Text {
+        text: PadsPage.kind-name(root.pad.kind);
+        color: Theme.legend;
+        font-size: Ui.compact ? Theme.text-section-compact : Theme.text-section;
+        font-weight: Theme.heavy;
+    }
+    ScrollArea {
+        vertical-stretch: 1;
+        space-below: Theme.s4;
+        space-right: Theme.s4;
+        limit: 620px;
+        OptionList {
+            pad: root.pad.index;
+            tint: root.pad.colour;
+        }
+    }
+    HorizontalLayout {
+        height: Ui.compact ? 38px : 42px;
+        TypeBar {
+            index: root.pad.index;
+            kind: root.pad.kind;
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+    }
+}
+
+/// A pad with nothing in it: the quickest ways to give it a sound, then what else it can be.
+export component EmptyEditor inherits VerticalLayout {
+    in property <PadInfo> pad;
+    in property <int> index;
+    in property <int> slot;
+    spacing: Theme.s4;
+    Tray {
+        vertical-stretch: 1;
+        min-height: 150px;
+        max-height: 420px;
+        VerticalLayout {
+            alignment: center;
+            padding: Theme.s6;
+            spacing: Theme.s3;
+            Text {
+                text: root.pad.present ? @tr("This pad has no type yet") : @tr("This pad is empty");
+                color: Theme.legend;
+                font-size: Ui.compact ? Theme.text-section-compact : Theme.text-section;
+                font-weight: Theme.heavy;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            Text {
+                text: @tr("Drop a sound on the pad: from the waiting sounds, or from the library.");
+                color: Theme.legend-soft;
+                font-size: Theme.text-body;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                alignment: center;
+                spacing: Theme.s2;
+                padding-top: Theme.s2;
+                Button {
+                    text: @tr("Add a sound…");
+                    icon: Icons.upload;
+                    kind: ButtonKind.main;
+                    enabled: !PadsPage.session-active;
+                    tip: @tr("The console's controls pause for a few seconds while the sound is sent.");
+                    clicked => { PadsPage.browse(root.index, ""); }
+                }
+                Button {
+                    text: @tr("From the library");
+                    clicked => { PadsPage.library-open = true; }
+                }
+            }
+        }
+    }
+    VerticalLayout {
+        spacing: Theme.s2;
+        Legend {
+            text: @tr("Or make it something else");
+        }
+        HorizontalLayout {
+            height: Ui.compact ? 38px : 42px;
+            TypeBar {
+                index: root.index;
+                kind: 0;
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+    }
+}

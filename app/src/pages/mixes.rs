@@ -1,0 +1,1281 @@
+use std::rc::Rc;
+use std::sync::{Arc, Mutex};
+
+use openstentor_device::codes::{Certainty, Coded};
+use openstentor_device::controls;
+use openstentor_device::guard::{Danger, Plan};
+use openstentor_device::inputs::{self, NO_SOURCE};
+use openstentor_device::layout::Layout;
+use openstentor_device::level;
+use openstentor_device::mixes::{
+    self, CellState, HeadphoneType, MixEdit, MultitrackMode, OutputKind, OutputMemo, OutputMode,
+    OutputSwitch, RecordingMultitrack,
+};
+use openstentor_device::pads;
+use openstentor_device::processing;
+use openstentor_device::signal::{self, Cause, Fix, Reading};
+use openstentor_protocol::{Change, Node};
+use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel};
+
+use crate::pages::mixes_strips;
+use crate::pages::{GuardedEditFn, GuardedEditor};
+use crate::window::{At, WeakWindow};
+use crate::{
+    AppWindow, MixCellView, MixCheck, MixCursor, MixHeadphone, MixHearer, MixInfoRow, MixOutput,
+    MixOutputColumn, MixPreset, MixSourceItem, MixSourceRow, MixStrip, MixesPage, ToastKind, Ui,
+};
+
+const NEUTRAL: u32 = 0xff6e_6e6e;
+const UNDO_DEPTH: usize = 20;
+const TAB_CHECK: i32 = 2;
+/// `listen-kind`: the output shown is a pair of headphones, or the speakers.
+const LISTEN_HEADPHONES: i32 = 1;
+const LISTEN_SPEAKERS: i32 = 2;
+
+#[derive(Clone, Debug, PartialEq)]
+struct UndoEntry {
+    label: String,
+    /// The outputs before the edit.
+    memos: Vec<OutputMemo>,
+    /// The outputs as the edit left them. The step is only taken back while they are still so.
+    left: Vec<OutputMemo>,
+    /// Strips whose listen mode the step turned off; undoing it turns it on again.
+    listen: Vec<usize>,
+}
+
+impl UndoEntry {
+    /// `outputs` before and after `changes` are carried out on `tree`.
+    fn of(label: String, tree: &Node, outputs: &[usize], changes: &[Change]) -> UndoEntry {
+        let after = mixes::carried_out(tree, changes);
+        let memos = |t: &Node| outputs.iter().filter_map(|o| mixes::output_memo(t, *o)).collect();
+        UndoEntry { label, memos: memos(tree), left: memos(&after), listen: Vec::new() }
+    }
+
+    /// The step that turns the listen mode of `strips` off.
+    fn listening_off(label: String, strips: Vec<usize>) -> UndoEntry {
+        UndoEntry { label, memos: Vec::new(), left: Vec::new(), listen: strips }
+    }
+
+    fn still_there(&self, tree: &Node) -> bool {
+        let listening = controls::listened(tree);
+        self.left.iter().all(|memo| memo.holds(tree)) && self.listen.iter().all(|s| !listening.contains(s))
+    }
+}
+
+type Undo = Arc<Mutex<Vec<UndoEntry>>>;
+
+struct Pending {
+    changes: Vec<Change>,
+    dangers: Vec<Danger>,
+}
+
+#[derive(Default)]
+struct State {
+    tree: Option<Rc<Node>>,
+    undo: Undo,
+    pending: Option<Pending>,
+    check_sources: Vec<i64>,
+    check_outputs: Vec<usize>,
+    column_outputs: Vec<usize>,
+}
+
+fn color(argb: u32) -> Color {
+    Color::from_argb_u8((argb >> 24) as u8, (argb >> 16) as u8, (argb >> 8) as u8, argb as u8)
+}
+
+fn on_off(v: Option<bool>) -> String {
+    match v {
+        Some(true) => "on".into(),
+        Some(false) => "off".into(),
+        None => "–".into(),
+    }
+}
+
+fn percent(v: f64) -> String {
+    format!("{}%", (v * 100.0).round())
+}
+
+fn model<T: Clone + 'static>(rows: Vec<T>) -> ModelRc<T> {
+    ModelRc::from(Rc::new(VecModel::from(rows)))
+}
+
+/// Updates a model in place when its length is unchanged, so that the controls built from it
+/// keep their focus and their drag; returns a new model otherwise.
+fn update<T: Clone + PartialEq + 'static>(current: ModelRc<T>, rows: Vec<T>) -> Option<ModelRc<T>> {
+    if let Some(m) = current.as_any().downcast_ref::<VecModel<T>>()
+        && m.row_count() == rows.len()
+    {
+        for (i, row) in rows.into_iter().enumerate() {
+            if m.row_data(i).as_ref() != Some(&row) {
+                m.set_row_data(i, row);
+            }
+        }
+        return None;
+    }
+    Some(model(rows))
+}
+
+fn texts(items: Vec<String>) -> Vec<SharedString> {
+    items.into_iter().map(SharedString::from).collect()
+}
+
+fn mode_index(mode: Option<OutputMode>) -> i32 {
+    match mode {
+        Some(OutputMode::MainMix) => 0,
+        Some(OutputMode::MixMinus) => 1,
+        Some(OutputMode::Custom) => 2,
+        _ => -1,
+    }
+}
+
+fn mode_word(mode: Option<OutputMode>) -> &'static str {
+    match mode {
+        Some(OutputMode::MainMix) => "all",
+        Some(OutputMode::MixMinus) => "no echo",
+        Some(OutputMode::Custom) => "own",
+        _ => "?",
+    }
+}
+
+fn mode_phrase(mode: Option<OutputMode>) -> &'static str {
+    match mode {
+        Some(OutputMode::MainMix) => "everything",
+        Some(OutputMode::MixMinus) => "everything except itself",
+        Some(OutputMode::Custom) => "its own choice",
+        _ => "not reported",
+    }
+}
+
+fn state_index(state: CellState) -> i32 {
+    match state {
+        CellState::Linked => 0,
+        CellState::Unlinked => 1,
+        CellState::Disabled => 2,
+    }
+}
+
+fn strip_label(layout: &Layout, index: usize) -> String {
+    if layout.is_virtual(index) {
+        format!("V{}", index - layout.physical_faders + 1)
+    } else {
+        (index + 1).to_string()
+    }
+}
+
+fn colour_of(tree: &Node, source: i64) -> u32 {
+    inputs::input(tree, source).and_then(|i| i.colour).unwrap_or(NEUTRAL)
+}
+
+/// Sources of the faders in the console's order, then, on request, every other source. Also the
+/// number of sources that are not on a fader.
+fn ordered_sources(reading: &Reading, show_all: bool) -> (Vec<i64>, usize) {
+    let mut listed: Vec<i64> = Vec::new();
+    for strip in reading.strips() {
+        if let Some(source) = strip.source.filter(|s| *s != NO_SOURCE)
+            && !listed.contains(&source)
+            && reading.cell(source, 0).is_some()
+        {
+            listed.push(source);
+        }
+    }
+    let others: Vec<i64> = reading.sources().filter(|s| !listed.contains(s)).collect();
+    let hidden = others.len();
+    if show_all || listed.is_empty() {
+        listed.extend(others);
+    }
+    (listed, hidden)
+}
+
+struct RowFacts {
+    on: bool,
+    heard: bool,
+    state: i32,
+    level: f32,
+    level_text: String,
+    sub: String,
+}
+
+fn facts(reading: &Reading, source: i64, output: usize, with_fader: bool) -> RowFacts {
+    let sig = reading.check(source, output);
+    let cell = reading.cell(source, output);
+    let custom = reading.mode(output) == Some(OutputMode::Custom);
+    let off = matches!(sig.cause, Some(Cause::OffHere | Cause::LeftOutAgainstEcho));
+    let state = match (cell, custom, off) {
+        (_, _, true) => 2,
+        (Some(c), true, _) => state_index(c.state),
+        _ => 0,
+    };
+    let level = match (sig.level_db, cell) {
+        (_, Some(c)) if custom => c.position(),
+        (Some(db), _) => level::db_to_position(db) as f32,
+        (None, Some(c)) => c.position(),
+        _ => 0.0,
+    };
+    let level_text = match (sig.heard, sig.level_db) {
+        (true, Some(db)) => level::format_db(db),
+        _ if off => "off".to_owned(),
+        _ => "–".to_owned(),
+    };
+    let sub = if off {
+        match sig.cause {
+            Some(Cause::LeftOutAgainstEcho) => "Left out to avoid echo".to_owned(),
+            _ => "Left out".to_owned(),
+        }
+    } else if !sig.heard {
+        sig.cause.map_or("Silent", Cause::short).to_owned()
+    } else if custom {
+        if state == 1 { "Own level" } else { "Follows the fader" }.to_owned()
+    } else if with_fader {
+        reading
+            .strips_of(source)
+            .next()
+            .map_or_else(|| "Not on a fader".to_owned(), |s| signal::fader_name(reading.layout(), s.index))
+    } else {
+        String::new()
+    };
+    RowFacts { on: !off, heard: sig.heard, state, level, level_text, sub }
+}
+
+struct Selection {
+    output: i32,
+    source: i32,
+    check_source: i32,
+    check_output: i32,
+    show_all: bool,
+    cursor_row: i32,
+    cursor_col: i32,
+}
+
+impl Selection {
+    fn read(g: &MixesPage<'_>) -> Selection {
+        Selection {
+            output: g.get_selected_output(),
+            source: g.get_selected_source(),
+            check_source: g.get_check_source(),
+            check_output: g.get_check_output(),
+            show_all: g.get_show_all_sources(),
+            cursor_row: g.get_cursor_row(),
+            cursor_col: g.get_cursor_col(),
+        }
+    }
+}
+
+struct RowData {
+    source: i32,
+    name: SharedString,
+    detail: SharedString,
+    colour: Color,
+    cells: Vec<MixCellView>,
+}
+
+fn push_rows(g: &MixesPage<'_>, rows: Vec<RowData>) {
+    let current = g.get_rows();
+    let same_shape = current.row_count() == rows.len()
+        && rows.iter().enumerate().all(|(i, r)| {
+            current.row_data(i).is_some_and(|c| c.source == r.source && c.cells.row_count() == r.cells.len())
+        });
+    if !same_shape {
+        g.set_rows(model(
+            rows.into_iter()
+                .map(|r| MixSourceRow {
+                    source: r.source,
+                    name: r.name,
+                    detail: r.detail,
+                    colour: r.colour,
+                    cells: model(r.cells),
+                })
+                .collect(),
+        ));
+        return;
+    }
+    for (i, row) in rows.into_iter().enumerate() {
+        let Some(shown) = current.row_data(i) else { continue };
+        let fresh = update(shown.cells.clone(), row.cells);
+        let head = shown.name != row.name || shown.detail != row.detail || shown.colour != row.colour;
+        if fresh.is_some() || head {
+            current.set_row_data(
+                i,
+                MixSourceRow {
+                    source: row.source,
+                    name: row.name,
+                    detail: row.detail,
+                    colour: row.colour,
+                    cells: fresh.unwrap_or(shown.cells),
+                },
+            );
+        }
+    }
+}
+
+fn render(ui: &AppWindow) {
+    let Some(tree) = tree_now(ui) else { return };
+    let tree: &Node = &tree;
+    let g = ui.global::<MixesPage>();
+    let sel = Selection::read(&g);
+    g.set_has_data(true);
+
+    let reading = Reading::new(tree);
+    let layout = Layout::of(tree);
+    let m = mixes::read(tree);
+    let outputs = mixes::available_outputs(&layout);
+    g.set_has_matrix(!outputs.is_empty());
+    g.set_headphone_outputs(outputs.iter().filter(|o| o.index < 4).count() as i32);
+    g.set_caller_outputs(outputs.iter().filter(|o| (10..13).contains(&o.index)).count() as i32);
+    g.set_has_emergency_mute(m.emergency_mute.is_some());
+    g.set_emergency_mute(m.emergency_mute == Some(true));
+
+    let (listed, hidden) = ordered_sources(&reading, sel.show_all);
+    let faders: Vec<i64> = ordered_sources(&reading, false).0;
+    g.set_hidden_sources(hidden as i32);
+
+    let selected_output = outputs
+        .iter()
+        .find(|o| i32::try_from(o.index) == Ok(sel.output))
+        .or_else(|| outputs.first())
+        .copied();
+    let selected_source =
+        listed.iter().copied().find(|s| i64::from(sel.source) == *s).or_else(|| listed.first().copied());
+    if let Some(o) = selected_output {
+        g.set_selected_output(o.index as i32);
+    }
+    if let Some(s) = selected_source {
+        g.set_selected_source(s as i32);
+    }
+
+    let headphone_colour = |index: usize| -> u32 {
+        m.headphones.get(index).and_then(|h| h.colour).filter(|_| index < 4).unwrap_or(NEUTRAL)
+    };
+    let output_view = |info: &mixes::OutputInfo| -> MixOutput {
+        let signals: Vec<signal::Signal> = faders.iter().map(|s| reading.check(*s, info.index)).collect();
+        let count = signals.iter().filter(|s| s.heard).count();
+        let status = if signals.is_empty() {
+            "–".to_owned()
+        } else if count == 0 {
+            let first = signals.first().and_then(|s| s.cause);
+            if signals.iter().all(|s| s.cause == first) {
+                first.map_or("Silent", Cause::short).to_owned()
+            } else {
+                "Nothing heard".to_owned()
+            }
+        } else {
+            format!("{count} of {}", signals.len())
+        };
+        MixOutput {
+            index: info.index as i32,
+            name: info.kind.plain_name().into(),
+            device: info.name.into(),
+            colour: color(headphone_colour(info.index)),
+            status: status.into(),
+            mode: mode_index(reading.mode(info.index)),
+            certain: info.certainty.is_established(),
+            mix_minus: info.kind.supports_mix_minus(),
+        }
+    };
+    let output_views: Vec<MixOutput> = outputs.iter().map(output_view).collect();
+    if let Some(v) = update(g.get_outputs(), output_views) {
+        g.set_outputs(v);
+    }
+    let current = selected_output.map(|o| output_view(&o)).unwrap_or_default();
+    let echo = selected_output
+        .and_then(|o| o.kind.echo_source())
+        .filter(|_| current.mode == 1)
+        .map(|s| reading.source_name(s))
+        .unwrap_or_default();
+    g.set_current(current);
+    g.set_echo_name(echo.into());
+
+    let label_of = |s: i64| -> SharedString {
+        reading.strips_of(s).next().map(|st| strip_label(&layout, st.index)).unwrap_or_default().into()
+    };
+    let strips: Vec<MixStrip> = match selected_output {
+        Some(o) => listed
+            .iter()
+            .map(|s| {
+                let f = facts(&reading, *s, o.index, true);
+                MixStrip {
+                    source: *s as i32,
+                    label: label_of(*s),
+                    name: reading.source_name(*s).into(),
+                    colour: color(colour_of(tree, *s)),
+                    heard: f.heard,
+                    on: f.on,
+                    level: f.level,
+                    level_text: f.level_text.into(),
+                    fader: mixes_strips::fader_position(&reading, *s, o.index, f.level),
+                    state: f.state,
+                    sub: f.sub.into(),
+                }
+            })
+            .collect(),
+        None => Vec::new(),
+    };
+    if let Some(v) = update(g.get_strips(), strips) {
+        g.set_strips(v);
+    }
+
+    let source_items: Vec<MixSourceItem> = listed
+        .iter()
+        .map(|s| {
+            let heard = outputs.iter().filter(|o| reading.check(*s, o.index).heard).count();
+            MixSourceItem {
+                source: *s as i32,
+                label: label_of(*s),
+                name: reading.source_name(*s).into(),
+                colour: color(colour_of(tree, *s)),
+                status: format!("{heard} of {}", outputs.len()).into(),
+            }
+        })
+        .collect();
+    let current_source = selected_source
+        .and_then(|s| source_items.iter().find(|i| i64::from(i.source) == s).cloned())
+        .unwrap_or_default();
+    if let Some(v) = update(g.get_sources(), source_items) {
+        g.set_sources(v);
+    }
+    g.set_current_source(current_source);
+    let hearers: Vec<MixHearer> = match selected_source {
+        Some(s) => outputs
+            .iter()
+            .map(|o| {
+                let f = facts(&reading, s, o.index, false);
+                let mode = reading.mode(o.index);
+                let sub = if f.heard || !f.on || f.sub.is_empty() {
+                    format!("Plays {}", mode_phrase(mode))
+                } else {
+                    f.sub
+                };
+                MixHearer {
+                    output: o.index as i32,
+                    name: o.kind.plain_name().into(),
+                    colour: color(headphone_colour(o.index)),
+                    heard: f.heard,
+                    on: f.on,
+                    level: f.level,
+                    level_text: f.level_text.into(),
+                    fader: mixes_strips::fader_position(&reading, s, o.index, f.level),
+                    state: f.state,
+                    sub: sub.into(),
+                    mode: mode_index(mode),
+                }
+            })
+            .collect(),
+        None => Vec::new(),
+    };
+    if let Some(v) = update(g.get_hearers(), hearers) {
+        g.set_hearers(v);
+    }
+
+    let (all_sources, _) = ordered_sources(&reading, true);
+    let source_names = texts(all_sources.iter().map(|s| reading.source_name(*s)).collect());
+    let output_names: Vec<String> = outputs.iter().map(|o| o.kind.plain_name()).collect();
+    let check_source =
+        usize::try_from(sel.check_source).unwrap_or(0).min(all_sources.len().saturating_sub(1));
+    let check_output = usize::try_from(sel.check_output).unwrap_or(0).min(outputs.len().saturating_sub(1));
+    let kind_code = |kind: OutputKind| match kind {
+        OutputKind::Headphones(_) => LISTEN_HEADPHONES,
+        OutputKind::Monitor => LISTEN_SPEAKERS,
+        _ => 0,
+    };
+    g.set_listen_count(i32::try_from(controls::listened(tree).len()).unwrap_or(0));
+    g.set_listen_kind(selected_output.map_or(0, |o| kind_code(o.kind)));
+    g.set_check_listen_kind(outputs.get(check_output).map_or(0, |o| kind_code(o.kind)));
+    if let Some(v) = update(g.get_check_sources(), source_names) {
+        g.set_check_sources(v);
+    }
+    if let Some(v) = update(g.get_check_outputs(), texts(output_names.clone())) {
+        g.set_check_outputs(v);
+    }
+    if let Some(v) = update(g.get_copy_targets(), texts(output_names)) {
+        g.set_copy_targets(v);
+    }
+    g.set_check_source(check_source as i32);
+    g.set_check_output(check_output as i32);
+    let check = match (all_sources.get(check_source), outputs.get(check_output)) {
+        (Some(s), Some(o)) => {
+            let sig = reading.check(*s, o.index);
+            MixCheck {
+                ok: true,
+                source: *s as i32,
+                output: o.index as i32,
+                heard: sig.heard,
+                sentence: sig.sentence.clone().into(),
+                hint: sig.hint.clone().unwrap_or_default().into(),
+                note: sig.note.clone().unwrap_or_default().into(),
+                fix: sig.fix.as_ref().map(Fix::label).unwrap_or_default().into(),
+                certain: sig.certainty.is_established(),
+            }
+        }
+        _ => MixCheck::default(),
+    };
+    g.set_check(check);
+
+    let columns: Vec<MixOutputColumn> = outputs
+        .iter()
+        .map(|o| {
+            let mode = reading.mode(o.index);
+            MixOutputColumn {
+                name: o.kind.plain_name().into(),
+                short: o.short.into(),
+                mode: mode_index(mode),
+                mode_word: mode_word(mode).into(),
+                certain: o.certainty.is_established(),
+            }
+        })
+        .collect();
+    if let Some(v) = update(g.get_columns(), columns) {
+        g.set_columns(v);
+    }
+    let rows: Vec<RowData> = listed
+        .iter()
+        .map(|s| RowData {
+            source: *s as i32,
+            name: reading.source_name(*s).into(),
+            detail: reading
+                .strips_of(*s)
+                .next()
+                .map_or_else(|| "No fader".to_owned(), |st| signal::fader_name(&layout, st.index))
+                .into(),
+            colour: color(colour_of(tree, *s)),
+            cells: outputs.iter().map(|o| cell_view(&reading, *s, o.index)).collect(),
+        })
+        .collect();
+    push_rows(&g, rows);
+    g.set_cursor(cursor_view(&reading, &outputs, &listed, &sel));
+
+    let state = ui.state::<State>();
+    {
+        let mut s = state.borrow_mut();
+        s.check_sources = all_sources;
+        s.check_outputs = outputs.iter().map(|o| o.index).collect();
+        s.column_outputs = outputs.iter().map(|o| o.index).collect();
+    }
+
+    settings(&g, tree, &m, &layout, &outputs);
+    let undo = state.borrow().undo.clone();
+    let label = undo.lock().ok().and_then(|u| u.last().map(|e| e.label.clone()));
+    g.set_can_undo(label.is_some());
+    g.set_undo_label(label.unwrap_or_default().into());
+}
+
+fn cell_view(reading: &Reading, source: i64, output: usize) -> MixCellView {
+    let Some(c) = reading.cell(source, output) else { return MixCellView::default() };
+    let sig = reading.check(source, output);
+    let custom = reading.mode(output) == Some(OutputMode::Custom);
+    let cut = c.muted && c.state != CellState::Disabled;
+    let text = if cut {
+        "cut".to_owned()
+    } else if c.state == CellState::Disabled {
+        "off".to_owned()
+    } else {
+        level::format_db_value(c.db())
+    };
+    MixCellView {
+        level: c.position(),
+        text: text.into(),
+        state: state_index(c.state),
+        heard: sig.heard,
+        cut,
+        ignored: c.state == CellState::Unlinked && !custom,
+        present: true,
+    }
+}
+
+fn cursor_view(
+    reading: &Reading,
+    outputs: &[mixes::OutputInfo],
+    listed: &[i64],
+    sel: &Selection,
+) -> MixCursor {
+    let (Ok(row), Ok(col)) = (usize::try_from(sel.cursor_row), usize::try_from(sel.cursor_col)) else {
+        return MixCursor::default();
+    };
+    let (Some(source), Some(output)) = (listed.get(row).copied(), outputs.get(col)) else {
+        return MixCursor::default();
+    };
+    let Some(cell) = reading.cell(source, output.index) else { return MixCursor::default() };
+    let sig = reading.check(source, output.index);
+    let custom = reading.mode(output.index) == Some(OutputMode::Custom);
+    let hint = if custom {
+        sig.hint.clone().unwrap_or_default()
+    } else {
+        format!(
+            "{} plays {}: give it its own choice to set a source apart.",
+            output.kind.plain_name(),
+            mode_phrase(reading.mode(output.index))
+        )
+    };
+    MixCursor {
+        valid: true,
+        source: source as i32,
+        output: output.index as i32,
+        title: format!("{} to {}", reading.source_name(source), output.kind.plain_name()).into(),
+        sentence: sig.sentence.clone().into(),
+        hint: hint.into(),
+        note: sig.note.clone().unwrap_or_default().into(),
+        state: state_index(cell.state),
+        level: cell.position(),
+        custom,
+        heard: sig.heard,
+        fix: sig.fix.as_ref().map(Fix::label).unwrap_or_default().into(),
+    }
+}
+
+fn multitrack_note(mode: Option<MultitrackMode>) -> String {
+    let Some(mode) = mode else { return "The console does not report its USB mode.".into() };
+    let base = match mode.code() {
+        0 | 3 => "USB 1 sends the main mix only, without separate tracks.",
+        1 | 4 => "USB 1 also sends every channel as its own track, before its fader.",
+        2 | 5 => "USB 1 also sends every channel as its own track, after its fader.",
+        _ => "This mode is not known.",
+    };
+    if mode.is_expanded() {
+        format!("{base} The virtual devices (Game, Music, A and B) become separate inputs on the computer.")
+    } else {
+        base.to_owned()
+    }
+}
+
+fn recording_note(mode: Option<RecordingMultitrack>) -> String {
+    match mode.map(|m| m.code()) {
+        Some(0) => "The recording is the stereo mix only.",
+        Some(1) => "Each channel is also recorded as its own file, before its fader.",
+        Some(2) => "Each channel is also recorded as its own file, after its fader.",
+        _ => "The console does not report it.",
+    }
+    .to_owned()
+}
+
+fn position_in<T: Coded>(known: &[T], value: Option<T>) -> i32 {
+    value.and_then(|v| known.iter().position(|k| k.code() == v.code())).map_or(-1, |i| i as i32)
+}
+
+fn settings(
+    g: &MixesPage<'_>,
+    tree: &Node,
+    m: &mixes::Mixes,
+    layout: &Layout,
+    outputs: &[mixes::OutputInfo],
+) {
+    let types = texts(HeadphoneType::known().iter().map(|t| t.label().to_owned()).collect());
+    if let Some(v) = update(g.get_headphone_types(), types) {
+        g.set_headphone_types(v);
+    }
+    let phones: Vec<MixHeadphone> = m
+        .headphones
+        .iter()
+        .filter(|h| h.index < layout.headphones.clamp(1, 4))
+        .map(|h| MixHeadphone {
+            name: format!("Headphones {}", h.index + 1).into(),
+            colour: color(h.colour.unwrap_or(NEUTRAL)),
+            type_index: position_in(HeadphoneType::known(), h.kind),
+            knob: h.knob.map_or(-1.0, |k| k as f32),
+            raw: SharedString::default(),
+        })
+        .collect();
+    if let Some(v) = update(g.get_headphones(), phones) {
+        g.set_headphones(v);
+    }
+    g.set_headphones_disabled(m.headphones_disabled == Some(true));
+
+    let o = &m.outputs;
+    g.set_has_output(o.path.is_some());
+    g.set_has_prefader(o.prefader.is_some());
+    g.set_prefader(o.prefader == Some(true));
+    g.set_monitor_level(o.monitor.level.map_or_else(|| "–".to_owned(), percent).into());
+    g.set_monitor_muted(o.monitor.muted == Some(true));
+    g.set_monitor_auto_mute(o.monitor.auto_mute == Some(true));
+    g.set_monitor_auto_mute_active(o.monitor.auto_mute_active == Some(true));
+    g.set_monitor_fixed(o.monitor.fixed == Some(true));
+    g.set_bluetooth_level(o.bluetooth.level.unwrap_or(0.0) as f32);
+    g.set_bluetooth_muted(o.bluetooth.muted == Some(true));
+    g.set_bluetooth_auto_mute(o.bluetooth.auto_mute == Some(true));
+    g.set_bluetooth_auto_mute_active(o.bluetooth.auto_mute_active == Some(true));
+
+    let master = processing::master_path(tree).and_then(|p| tree.at(&p)).map(processing::read_master);
+    g.set_has_delay(master.is_some());
+    g.set_delay_on(master.as_ref().is_some_and(|p| p.delay_on));
+    g.set_delay_ms(master.as_ref().map_or(0.0, |p| (p.delay_seconds * 1000.0) as f32));
+
+    let usb = texts(MultitrackMode::known().iter().map(|k| k.label().to_owned()).collect());
+    if let Some(v) = update(g.get_usb_modes(), usb) {
+        g.set_usb_modes(v);
+    }
+    g.set_usb_mode(position_in(MultitrackMode::known(), o.multitrack));
+    g.set_usb_note(multitrack_note(o.multitrack).into());
+    g.set_usb_bypass(o.multitrack_bypass == Some(true));
+    g.set_usb_bypass_enabled(o.multitrack.is_some_and(MultitrackMode::is_pre_fader));
+    let rec = texts(RecordingMultitrack::known().iter().map(|k| k.label().to_owned()).collect());
+    if let Some(v) = update(g.get_recording_modes(), rec) {
+        g.set_recording_modes(v);
+    }
+    g.set_recording_mode(position_in(RecordingMultitrack::known(), o.recording_multitrack));
+    g.set_recording_note(recording_note(o.recording_multitrack).into());
+
+    g.set_has_ducker(m.ducker_depth.is_some());
+    g.set_ducker_depth(m.ducker_depth.unwrap_or(0.0) as f32);
+    let ducking: Vec<String> = pads::pads(tree)
+        .into_iter()
+        .filter(|p| p.kind == pads::PadType::Mixer && p.mixer.mode == 4)
+        .map(|p| if p.name.is_empty() { format!("Pad {}", p.index + 1) } else { p.name })
+        .collect();
+    g.set_ducker_pads(
+        if ducking.is_empty() { "No pad is set to duck the others.".to_owned() } else { ducking.join(", ") }
+            .into(),
+    );
+
+    let sx = &m.streamer_x;
+    let show_presets = mixes::streamer_x_present(tree);
+    let presets: Vec<MixPreset> = if show_presets {
+        sx.presets
+            .iter()
+            .map(|p| MixPreset {
+                index: p.index as i32,
+                name: SharedString::from(p.name.as_str()),
+                created: p.created,
+                active: sx.active_preset == Some(p.index as i64),
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    if let Some(v) = update(g.get_presets(), presets) {
+        g.set_presets(v);
+    }
+    g.set_streamer_summary(
+        if show_presets {
+            format!("{} source send levels, read only.", sx.levels.len())
+        } else {
+            String::new()
+        }
+        .into(),
+    );
+
+    let rc = &m.rc_sync;
+    g.set_sync_summary(
+        if rc.blocks.is_empty() {
+            String::new()
+        } else {
+            format!(
+                "Console sync mirror: {} sources by {} outputs, {} with mix-minus, state {}.",
+                rc.blocks.len(),
+                rc.mix_minuses.len(),
+                rc.mix_minuses.iter().filter(|x| x.is_mix_minus()).count(),
+                rc.state.map_or("–".to_owned(), |s| s.to_string())
+            )
+        }
+        .into(),
+    );
+    let mut rows: Vec<(String, String)> = Vec::new();
+    if o.path.is_some() {
+        let codes: Vec<String> =
+            m.mix_minuses.iter().map(|x| x.mode.map_or("–".to_owned(), |k| k.code().to_string())).collect();
+        rows.push(("Output modes".into(), codes.join(" ")));
+        rows.push(("USB multitrack code".into(), o.multitrack.map_or("–".into(), |k| k.code().to_string())));
+        rows.push((
+            "Recording tracks code".into(),
+            o.recording_multitrack.map_or("–".into(), |k| k.code().to_string()),
+        ));
+        rows.push(("Recording processing bypass".into(), on_off(o.recording_processing_bypass)));
+        rows.push((
+            "Recording compression".into(),
+            o.recording_compression_quality.map_or("–".into(), |v| v.to_string()),
+        ));
+    }
+    if outputs.iter().any(|x| x.certainty != Certainty::Confirmed) {
+        rows.push(("To be confirmed".into(), "The order of CallMe 2 and 3".into()));
+    }
+    let rows: Vec<MixInfoRow> = rows
+        .into_iter()
+        .map(|(label, value)| MixInfoRow { label: label.into(), value: value.into() })
+        .collect();
+    if let Some(v) = update(g.get_output_rows(), rows) {
+        g.set_output_rows(v);
+    }
+}
+
+pub fn apply(ui: &AppWindow, tree: &Node) {
+    ui.state::<State>().borrow_mut().tree = Some(Rc::new(tree.clone()));
+    render(ui);
+}
+
+/// Forgets the undo steps and the question about the console that was connected.
+pub fn forget(ui: &AppWindow) {
+    {
+        let state = ui.state::<State>();
+        let mut s = state.borrow_mut();
+        s.tree = None;
+        s.pending = None;
+        if let Ok(mut undo) = s.undo.lock() {
+            undo.clear();
+        }
+    }
+    let page = ui.global::<MixesPage>();
+    page.set_asking(false);
+    page.set_can_undo(false);
+}
+
+/// Adds a step made on `tree`. The steps of one gesture are one entry, as long as nothing else
+/// changed the outputs between them.
+fn push_undo(undo: &Undo, tree: &Node, entry: UndoEntry) {
+    if let Ok(mut stack) = undo.lock() {
+        if let Some(last) = stack.last_mut()
+            && last.label == entry.label
+            && last.still_there(tree)
+        {
+            last.left = entry.left;
+            let more: Vec<usize> = entry.listen.into_iter().filter(|s| !last.listen.contains(s)).collect();
+            last.listen.extend(more);
+            return;
+        }
+        stack.push(entry);
+        if stack.len() > UNDO_DEPTH {
+            stack.remove(0);
+        }
+    }
+}
+
+struct Ctx {
+    at: WeakWindow,
+    edit: GuardedEditor,
+    undo: Undo,
+}
+
+impl Ctx {
+    fn send(&self, f: impl FnOnce(&Node) -> (Vec<Change>, Vec<Danger>) + Send + 'static) {
+        let edit: GuardedEditFn = Box::new(f);
+        (self.edit)(edit);
+    }
+
+    /// Sends a group of writes built by the engine, remembering the outputs it touches so that
+    /// the whole group can be undone. Several steps of one gesture share a label and one entry.
+    fn group(
+        &self,
+        label: String,
+        outputs: Vec<usize>,
+        build: impl FnOnce(&Node) -> Option<MixEdit> + Send + 'static,
+    ) {
+        let undo = self.undo.clone();
+        self.send(move |tree| {
+            let Some(edit) = build(tree).filter(|e| !e.is_empty()) else { return (Vec::new(), Vec::new()) };
+            push_undo(&undo, tree, UndoEntry::of(label, tree, &outputs, &edit.changes));
+            let dangers = edit.dangers();
+            (edit.changes, dangers)
+        });
+    }
+
+    fn plain(&self, build: impl FnOnce(&Node) -> Option<Change> + Send + 'static) {
+        self.send(move |tree| (build(tree).into_iter().collect(), Vec::new()));
+    }
+}
+
+fn tree_now(at: &impl At) -> Option<Rc<Node>> {
+    at.state::<State>().borrow().tree.clone()
+}
+
+fn ask(ui: &AppWindow, title: String, message: String, confirm: String, danger: bool, pending: Pending) {
+    ui.state::<State>().borrow_mut().pending = Some(pending);
+    let g = ui.global::<MixesPage>();
+    g.set_ask_title(title.into());
+    g.set_ask_message(message.into());
+    g.set_ask_confirm(confirm.into());
+    g.set_ask_danger(danger);
+    g.set_asking(true);
+}
+
+fn describe(plan: &Plan) -> String {
+    plan.risks.iter().map(|r| r.describe()).collect::<Vec<_>>().join("\n")
+}
+
+fn notify(ui: &AppWindow, kind: ToastKind, text: String) {
+    ui.global::<Ui>().invoke_notify(kind, text.into());
+}
+
+fn names(tree: &Node, source: i64, output: usize) -> (String, String) {
+    let layout = Layout::of(tree);
+    let source_name = inputs::input(tree, source)
+        .map(|i| i.label().text)
+        .unwrap_or_else(|| inputs::Source::from_id(source).name_on(&layout));
+    (source_name, OutputKind::from_index(output).plain_name())
+}
+
+fn run_fix(ctx: &Ctx, source: i64, output: usize) {
+    let undo = ctx.undo.clone();
+    ctx.send(move |tree| {
+        let sig = signal::check(tree, source, output);
+        let Some(fix) = sig.fix else { return (Vec::new(), Vec::new()) };
+        let edit = fix.edit(tree, source, output);
+        if matches!(fix, Fix::TurnOn | Fix::RaiseOwnLevel | Fix::HearEverything) {
+            let (src, out) = names(tree, source, output);
+            let label = format!("{}: {src} on {out}", fix.label());
+            push_undo(&undo, tree, UndoEntry::of(label, tree, &[output], &edit.changes));
+        }
+        let dangers = edit.dangers();
+        (edit.changes, dangers)
+    });
+}
+
+pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
+    let g = ui.global::<MixesPage>();
+    let weak = ui.as_weak();
+    let undo = ui.state::<State>().borrow().undo.clone();
+    let ctx = Rc::new(Ctx { at: weak.clone(), edit, undo });
+
+    let w = weak.clone();
+    g.on_refresh(move || {
+        if let Some(ui) = w.upgrade() {
+            render(&ui);
+        }
+    });
+
+    let w = weak.clone();
+    g.on_why(move |source, output| {
+        let Some(ui) = w.upgrade() else { return };
+        let (sources, outputs) = {
+            let state = ui.state::<State>();
+            let s = state.borrow();
+            (s.check_sources.clone(), s.check_outputs.clone())
+        };
+        let g = ui.global::<MixesPage>();
+        if let Some(i) = sources.iter().position(|s| *s == i64::from(source)) {
+            g.set_check_source(i as i32);
+        }
+        if let Some(i) = usize::try_from(output).ok().and_then(|o| outputs.iter().position(|x| *x == o)) {
+            g.set_check_output(i as i32);
+        }
+        g.set_tab(TAB_CHECK);
+        render(&ui);
+    });
+
+    let c = ctx.clone();
+    g.on_set_mode(move |output, index| {
+        let modes = [OutputMode::MainMix, OutputMode::MixMinus, OutputMode::Custom];
+        let (Ok(output), Some(mode)) =
+            (usize::try_from(output), usize::try_from(index).ok().and_then(|i| modes.get(i).copied()))
+        else {
+            return;
+        };
+        let label = format!("{}: {}", OutputKind::from_index(output).plain_name(), mode_phrase(Some(mode)));
+        c.group(label, vec![output], move |tree| {
+            if mixes::output_mode(tree, output) == Some(mode) {
+                return None;
+            }
+            if mode == OutputMode::Custom {
+                let memo = mixes::effective_memo(tree, output)?;
+                Some(mixes::restore_edit(tree, &memo))
+            } else {
+                mixes::output_mode_write(tree, output, mode)
+                    .map(|change| MixEdit { changes: vec![change], cell_levels: false })
+            }
+        });
+    });
+
+    let (w, c) = (weak.clone(), ctx.clone());
+    g.on_power(move |source, output, on| {
+        let (Ok(output), source) = (usize::try_from(output), i64::from(source)) else { return };
+        let Some(tree) = tree_now(&c.at) else { return };
+        let (src, out) = names(&tree, source, output);
+        let custom = mixes::output_mode(&tree, output) == Some(OutputMode::Custom);
+        let acts = mixes::source_power_edit(&tree, source, output, on).is_some();
+        if !custom
+            && acts
+            && let Some(ui) = w.upgrade()
+        {
+            notify(
+                &ui,
+                ToastKind::Info,
+                format!("{out} now has its own choice of sources. Undo brings it back."),
+            );
+        }
+        c.group(format!("{src} {} {out}", if on { "on" } else { "off" }), vec![output], move |tree| {
+            mixes::source_power_edit(tree, source, output, on)
+        });
+    });
+
+    let (w, c) = (weak.clone(), ctx.clone());
+    g.on_level(move |source, output, position| {
+        let (Ok(output), source) = (usize::try_from(output), i64::from(source)) else { return };
+        if !position.is_finite() || position < 0.0 {
+            return;
+        }
+        let Some(tree) = tree_now(&c.at) else { return };
+        let (src, out) = names(&tree, source, output);
+        if mixes::output_mode(&tree, output) != Some(OutputMode::Custom)
+            && let Some(ui) = w.upgrade()
+        {
+            let text = format!("{out} now has its own choice of sources. Undo brings it back.");
+            let ui_state = ui.global::<Ui>();
+            if !(ui_state.get_toast_open() && ui_state.get_toast_text() == text.as_str()) {
+                notify(&ui, ToastKind::Info, text);
+            }
+        }
+        c.group(format!("Level of {src} on {out}"), vec![output], move |tree| {
+            mixes_strips::own_level_edit(tree, source, output, position)
+        });
+    });
+
+    let c = ctx.clone();
+    g.on_follow(move |source, output| {
+        let (Ok(output), source) = (usize::try_from(output), i64::from(source)) else { return };
+        let Some(tree) = tree_now(&c.at) else { return };
+        let (src, out) = names(&tree, source, output);
+        c.group(format!("{src} follows its fader on {out}"), vec![output], move |tree| {
+            mixes::cell_follow_edit(tree, source, output)
+        });
+    });
+
+    let (w, c) = (weak.clone(), ctx.clone());
+    g.on_set_state(move |source, output, state| {
+        let (Ok(output), source) = (usize::try_from(output), i64::from(source)) else { return };
+        let Some(tree) = tree_now(&c.at) else { return };
+        let (src, out) = names(&tree, source, output);
+        if mixes::output_mode(&tree, output) != Some(OutputMode::Custom) {
+            if let Some(ui) = w.upgrade() {
+                notify(
+                    &ui,
+                    ToastKind::Info,
+                    format!("Give {out} its own choice of sources to set a source apart."),
+                );
+            }
+            return;
+        }
+        match state {
+            0 => c.group(format!("{src} follows its fader on {out}"), vec![output], move |tree| {
+                mixes::cell_follow_edit(tree, source, output)
+            }),
+            1 => c.group(format!("Own level of {src} on {out}"), vec![output], move |tree| {
+                let at = Reading::new(tree).cell(source, output)?.position();
+                mixes::cell_level_edit(tree, source, output, at)
+            }),
+            _ => c.group(format!("{src} off on {out}"), vec![output], move |tree| {
+                mixes::cell_power_edit(tree, source, output, false)
+            }),
+        }
+    });
+
+    let c = ctx.clone();
+    g.on_fix(move |source, output| {
+        if let Ok(output) = usize::try_from(output) {
+            run_fix(&c, i64::from(source), output);
+        }
+    });
+
+    let c = ctx.clone();
+    g.on_copy_column(move |from, to| {
+        let outputs = c.at.state::<State>().borrow().column_outputs.clone();
+        let (Some(from), Some(to)) = (
+            usize::try_from(from).ok().and_then(|i| outputs.get(i).copied()),
+            usize::try_from(to).ok().and_then(|i| outputs.get(i).copied()),
+        ) else {
+            return;
+        };
+        let label = format!(
+            "Copy {} to {}",
+            OutputKind::from_index(from).plain_name(),
+            OutputKind::from_index(to).plain_name()
+        );
+        c.group(label, vec![to], move |tree| mixes::copy_output_edit(tree, from, to));
+    });
+
+    let c = ctx.clone();
+    g.on_reset_column(move |column| {
+        let outputs = c.at.state::<State>().borrow().column_outputs.clone();
+        let Some(output) = usize::try_from(column).ok().and_then(|i| outputs.get(i).copied()) else { return };
+        let label = format!("Reset {}", OutputKind::from_index(output).plain_name());
+        c.group(label, vec![output], move |tree| mixes::reset_output_edit(tree, output));
+    });
+
+    let (w, c) = (weak.clone(), ctx.clone());
+    g.on_stop_listening(move || {
+        let Some(ui) = w.upgrade() else { return };
+        let Some(tree) = tree_now(&ui) else { return };
+        let listened = controls::listened(&tree);
+        if listened.is_empty() {
+            return;
+        }
+        let count = listened.len();
+        let undo = c.undo.clone();
+        c.send(move |tree| {
+            let changes = controls::listen_writes(tree, &listened, false);
+            if changes.is_empty() {
+                return (Vec::new(), Vec::new());
+            }
+            let entry = UndoEntry::listening_off("Turn listening off".into(), listened);
+            push_undo(&undo, tree, entry);
+            (changes, Vec::new())
+        });
+        let channels = if count == 1 { "1 channel".to_string() } else { format!("{count} channels") };
+        notify(&ui, ToastKind::Info, format!("Listening is off for {channels}. Undo brings it back."));
+        render(&ui);
+    });
+
+    let (w, c) = (weak.clone(), ctx.clone());
+    g.on_undo(move || {
+        let entry = c.undo.lock().ok().and_then(|mut u| u.pop());
+        let current = tree_now(&w).is_some_and(|t| entry.as_ref().is_none_or(|e| e.still_there(&t)));
+        if let (Some(ui), Some(entry), false) = (w.upgrade(), &entry, current) {
+            notify(
+                &ui,
+                ToastKind::Warning,
+                format!("Not undone: the mix was changed since. ({})", entry.label),
+            );
+        }
+        if let Some(entry) = entry.filter(|_| current) {
+            c.send(move |tree| {
+                if !entry.still_there(tree) {
+                    return (Vec::new(), Vec::new());
+                }
+                let mut edit = MixEdit::default();
+                for memo in &entry.memos {
+                    let part = mixes::restore_edit(tree, memo);
+                    edit.changes.extend(part.changes);
+                    edit.cell_levels |= part.cell_levels;
+                }
+                edit.changes.extend(controls::listen_writes(tree, &entry.listen, true));
+                let dangers = edit.dangers();
+                (edit.changes, dangers)
+            });
+        }
+        if let Some(ui) = w.upgrade() {
+            render(&ui);
+        }
+    });
+
+    let (w, c) = (weak.clone(), ctx.clone());
+    g.on_ask_accepted(move || {
+        let Some(ui) = w.upgrade() else { return };
+        ui.global::<MixesPage>().set_asking(false);
+        let pending = ui.state::<State>().borrow_mut().pending.take();
+        if let Some(p) = pending {
+            c.send(move |_| (p.changes, p.dangers));
+        }
+    });
+    let w = weak.clone();
+    g.on_ask_cancelled(move || {
+        let Some(ui) = w.upgrade() else { return };
+        ui.global::<MixesPage>().set_asking(false);
+        ui.state::<State>().borrow_mut().pending = None;
+    });
+
+    let (w, c) = (weak.clone(), ctx.clone());
+    g.on_headphone_type(move |index, choice| {
+        let (Ok(index), Some(kind)) = (
+            usize::try_from(index),
+            usize::try_from(choice).ok().and_then(|i| HeadphoneType::known().get(i).copied()),
+        ) else {
+            return;
+        };
+        let Some(tree) = tree_now(&c.at) else { return };
+        let Some(plan) = mixes::headphone_type_plan(&tree, index, kind) else { return };
+        if plan.is_safe() {
+            c.send(move |_| (plan.changes, Vec::new()));
+        } else if let Some(ui) = w.upgrade() {
+            let message = describe(&plan);
+            ask(
+                &ui,
+                format!("Use {} on Headphones {}?", kind.label(), index + 1),
+                message,
+                format!("Use {}", kind.label()),
+                true,
+                Pending { changes: plan.changes, dangers: Vec::new() },
+            );
+        }
+    });
+
+    let toggle = |switch: OutputSwitch| {
+        let c = ctx.clone();
+        move || c.plain(move |tree| mixes::output_switch_toggle(tree, switch))
+    };
+    g.on_prefader_clicked(toggle(OutputSwitch::SoloPrefader));
+    g.on_monitor_mute_clicked(toggle(OutputSwitch::MonitorMute));
+    g.on_monitor_auto_mute_clicked(toggle(OutputSwitch::MonitorAutoMute));
+    g.on_bluetooth_mute_clicked(toggle(OutputSwitch::BluetoothMute));
+    g.on_bluetooth_auto_mute_clicked(toggle(OutputSwitch::BluetoothAutoMute));
+
+    let w = weak.clone();
+    g.on_monitor_fixed_clicked(move || {
+        let (Some(ui), Some(tree)) = (w.upgrade(), tree_now(&w)) else { return };
+        let fixed = mixes::outputs(&tree).monitor.fixed == Some(true);
+        let Some(plan) = mixes::monitor_fixed_plan(&tree, !fixed) else { return };
+        let message = describe(&plan);
+        let (title, confirm) = if fixed {
+            ("Give the speaker level back to the knob?", "Release the level")
+        } else {
+            ("Fix the speaker level?", "Fix the level")
+        };
+        ask(
+            &ui,
+            title.into(),
+            message,
+            confirm.into(),
+            true,
+            Pending { changes: plan.changes, dangers: vec![Danger::LoudOutput] },
+        );
+    });
+
+    let c = ctx.clone();
+    g.on_bluetooth_level_changed(move |level| {
+        c.plain(move |tree| mixes::bluetooth_level_write(tree, f64::from(level)));
+    });
+    let c = ctx.clone();
+    g.on_ducker_depth_changed(move |db| {
+        c.plain(move |tree| mixes::ducker_depth_write(tree, f64::from(db)));
+    });
+    let c = ctx.clone();
+    g.on_delay_on_clicked(move || {
+        c.plain(|tree| {
+            let path = processing::master_path(tree)?;
+            let on = processing::read_master(tree.at(&path)?).delay_on;
+            processing::set_named(&path, "masterDelayOn", !on)
+        });
+    });
+    let c = ctx.clone();
+    g.on_delay_changed(move |ms| {
+        c.plain(move |tree| {
+            let path = processing::master_path(tree)?;
+            processing::set_display(&path, processing::param("masterDelaySeconds")?, f64::from(ms))
+        });
+    });
+
+    let w = weak.clone();
+    g.on_usb_mode_selected(move |index| {
+        let (Some(ui), Some(tree), Some(mode)) = (
+            w.upgrade(),
+            tree_now(&w),
+            usize::try_from(index).ok().and_then(|i| MultitrackMode::known().get(i).copied()),
+        ) else {
+            return;
+        };
+        let Some(plan) = mixes::multitrack_plan(&tree, mode) else { return };
+        let message = format!("{}\n\nNew mode: {}.", describe(&plan), mode.label());
+        ask(
+            &ui,
+            "Change the USB mode?".into(),
+            message,
+            "Change USB mode".into(),
+            true,
+            Pending { changes: plan.changes, dangers: vec![Danger::UsbReenumerate] },
+        );
+    });
+    let c = ctx.clone();
+    g.on_usb_bypass_clicked(move || {
+        c.plain(|tree| {
+            let on = mixes::outputs(tree).multitrack_bypass == Some(true);
+            mixes::multitrack_bypass_write(tree, !on)
+        });
+    });
+    let c = ctx.clone();
+    g.on_recording_mode_selected(move |index| {
+        let Some(mode) =
+            usize::try_from(index).ok().and_then(|i| RecordingMultitrack::known().get(i).copied())
+        else {
+            return;
+        };
+        c.plain(move |tree| mixes::recording_multitrack_write(tree, mode));
+    });
+    let c = ctx;
+    g.on_preset_selected(move |index| {
+        if let Ok(index) = usize::try_from(index) {
+            c.plain(move |tree| mixes::streamer_preset_write(tree, index));
+        }
+    });
+}

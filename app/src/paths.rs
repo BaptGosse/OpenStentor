@@ -1,0 +1,152 @@
+use std::env;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use crate::platform;
+
+const APP: &str = "openstentor";
+
+static DEMO: AtomicBool = AtomicBool::new(false);
+
+/// Makes every folder of the application a `demo` subfolder of its usual place, so that a
+/// demonstration never reads or changes real shows, backups or settings.
+pub fn set_demo(on: bool) {
+    DEMO.store(on, Ordering::Relaxed);
+}
+
+pub fn is_demo() -> bool {
+    DEMO.load(Ordering::Relaxed)
+}
+
+/// The application folder inside `base`, and its `demo` subfolder in demo mode.
+pub fn scoped(base: PathBuf, demo: bool) -> PathBuf {
+    let dir = base.join(APP);
+    if demo { dir.join("demo") } else { dir }
+}
+
+/// Folder name of the application before it was renamed.
+const FORMER_NAME: &str = "opencaster";
+
+/// Copies the shows, settings and state kept under the former name into the folders of today, the
+/// first time only. The former folders are left as they are. Returns what could not be copied.
+pub fn adopt_former_folders() -> Vec<String> {
+    if is_demo() {
+        return Vec::new();
+    }
+    [data_dir(), config_dir(), state_dir()]
+        .iter()
+        .filter_map(|dir| adopt(dir).err().map(|e| format!("{}: {e}", dir.display())))
+        .collect()
+}
+
+fn adopt(dir: &Path) -> io::Result<()> {
+    let former = dir.with_file_name(FORMER_NAME);
+    if dir.exists() || !former.is_dir() {
+        return Ok(());
+    }
+    let partial = dir.with_extension("partial");
+    copy_folder(&former, &partial)?;
+    std::fs::rename(&partial, dir)
+}
+
+/// Copies files and folders, with their dates; links and special files are left out.
+fn copy_folder(from: &Path, to: &Path) -> io::Result<()> {
+    std::fs::create_dir_all(to)?;
+    std::fs::set_permissions(to, std::fs::metadata(from)?.permissions())?;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        let (kind, target) = (entry.file_type()?, to.join(entry.file_name()));
+        if kind.is_dir() {
+            copy_folder(&entry.path(), &target)?;
+        } else if kind.is_file() {
+            std::fs::copy(entry.path(), &target)?;
+            if let (Ok(date), Ok(file)) = (
+                entry.metadata().and_then(|m| m.modified()),
+                std::fs::File::options().write(true).open(&target),
+            ) {
+                let _ = file.set_modified(date);
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Per-user data folder: `$XDG_DATA_HOME/openstentor` on Linux, the platform equivalent elsewhere.
+pub fn data_dir() -> PathBuf {
+    scoped(platform::bases().data, is_demo())
+}
+
+/// Per-user cache folder: `$XDG_CACHE_HOME/openstentor` on Linux, the platform equivalent elsewhere.
+pub fn cache_dir() -> PathBuf {
+    scoped(platform::bases().cache, is_demo())
+}
+
+/// Per-user settings folder: `$XDG_CONFIG_HOME/openstentor` on Linux, the platform equivalent elsewhere.
+pub fn config_dir() -> PathBuf {
+    scoped(platform::bases().config, is_demo())
+}
+
+/// Per-user state folder (what to remember between runs, not user data): `$XDG_STATE_HOME/openstentor`
+/// on Linux, the platform equivalent elsewhere.
+pub fn state_dir() -> PathBuf {
+    scoped(platform::bases().state, is_demo())
+}
+
+/// Where shows are saved. `OPENSTENTOR_SHOWS_DIR` overrides it.
+pub fn shows_dir() -> PathBuf {
+    env::var_os("OPENSTENTOR_SHOWS_DIR").map(PathBuf::from).unwrap_or_else(|| data_dir().join("shows"))
+}
+
+/// The notices of the third-party code in this program, where its package put them.
+pub fn notices() -> Option<PathBuf> {
+    let program = env::current_exe().ok()?;
+    let folder = program.parent()?;
+    let above = folder.parent()?;
+    [above.join("share/licenses").join(APP), above.join("Resources"), folder.into(), above.into()]
+        .into_iter()
+        .map(|place| place.join("THIRD-PARTY-NOTICES.txt"))
+        .find(|file| file.is_file())
+}
+
+/// Opens a folder in the file manager, creating it first if needed.
+pub fn open_folder(dir: &Path) -> io::Result<()> {
+    std::fs::create_dir_all(dir)?;
+    platform::open(dir.as_os_str())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn demo_folders_are_apart_from_the_real_ones() {
+        let base = PathBuf::from("/x/.local/share");
+        assert_eq!(scoped(base.clone(), false), PathBuf::from("/x/.local/share/openstentor"));
+        assert_eq!(scoped(base, true), PathBuf::from("/x/.local/share/openstentor/demo"));
+    }
+
+    #[test]
+    fn folders_of_the_former_name_are_copied_once_and_left_in_place() {
+        let root = tempfile::tempdir().expect("temp dir");
+        let (former, dir) = (root.path().join(FORMER_NAME), root.path().join("openstentor"));
+        std::fs::create_dir_all(former.join("shows/backups")).expect("folders");
+        std::fs::write(former.join("shows/a.json"), "a").expect("show");
+        std::fs::write(former.join("shows/backups/b.json"), "b").expect("backup");
+        adopt(&dir).expect("adopt");
+        assert_eq!(std::fs::read_to_string(dir.join("shows/backups/b.json")).expect("copy"), "b");
+        assert_eq!(std::fs::read_to_string(former.join("shows/a.json")).expect("original"), "a");
+        let date = |p: &Path| std::fs::metadata(p).expect("metadata").modified().expect("date");
+        assert_eq!(date(&dir.join("shows/a.json")), date(&former.join("shows/a.json")));
+        std::fs::write(former.join("shows/a.json"), "changed later").expect("change");
+        adopt(&dir).expect("again");
+        assert_eq!(std::fs::read_to_string(dir.join("shows/a.json")).expect("kept"), "a");
+    }
+
+    #[test]
+    fn without_a_former_folder_nothing_is_created() {
+        let root = tempfile::tempdir().expect("temp dir");
+        adopt(&root.path().join("openstentor")).expect("nothing to do");
+        assert_eq!(std::fs::read_dir(root.path()).expect("list").count(), 0);
+    }
+}

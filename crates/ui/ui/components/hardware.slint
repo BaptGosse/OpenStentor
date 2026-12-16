@@ -1,0 +1,559 @@
+import { Hardware, Theme } from "../theme.slint";
+import { Touchable, FocusRing } from "touch.slint";
+import { Icon, Glyph } from "icons.slint";
+
+// The materials of the console, drawn once: keys lit from behind, the caps of the faders, the
+// caps of the knobs and the black glass of the displays. The Console page and the inner pages
+// both use them, so that a key, a cap or a knob looks the same wherever it is.
+
+/// Lettering printed on the body. `u` is one unit of the drawing, whose body is 1626 wide and
+/// 1443 high, in the proportions of the real console. Every position is given in that unit.
+export component Print inherits Text {
+    in property <length> u;
+    color: Hardware.print;
+    font-size: max(10px, 20 * root.u);
+    horizontal-alignment: center;
+    vertical-alignment: center;
+}
+
+export component Disc inherits Rectangle {
+    in property <length> radius;
+    in property <length> cx;
+    in property <length> cy;
+    x: root.cx - root.radius;
+    y: root.cy - root.radius;
+    width: 2 * root.radius;
+    height: 2 * root.radius;
+    border-radius: root.radius;
+}
+
+/// The face of a translucent key lit from behind, without any behaviour. `face` is the colour of
+/// its lamp at this moment, `u` one pixel of the drawing the key belongs to.
+export component KeyFace inherits Rectangle {
+    in property <length> u: 1px;
+    in property <color> face;
+    /// How much the lamp whitens the key at its centre, then at its edge.
+    in property <float> heart: 0.12;
+    in property <float> rim: 0;
+    /// Outer radius, bevel width, and the black frame around the face.
+    in property <length> corner: 6 * root.u;
+    in property <length> bevel: max(1px, 2 * root.u);
+    in property <length> inset: 1.5 * root.u;
+    /// Set into the body of the console or standing on black glass, which are the same in every theme.
+    in property <bool> on-black;
+    in property <color> gap: root.on-black ? Hardware.gap : Theme.gap(root.face);
+    border-radius: root.corner;
+    background: root.gap;
+    Rectangle {
+        x: root.inset;
+        y: root.inset;
+        width: parent.width - 2 * root.inset;
+        height: parent.height - 2 * root.inset;
+        border-radius: max(0px, root.corner - root.u);
+        background: @radial-gradient(circle, root.face.mix(Hardware.white, 1 - root.heart) 0%, root.face.mix(Hardware.white, 1 - root.rim * 0.45) 50%, root.face.mix(Hardware.white, 1 - root.rim) 100%);
+        border-width: root.bevel;
+        border-color: @linear-gradient(180deg, root.face.mix(Hardware.white, 0.62) 0%, root.face.darker(0.1) 45%, root.face.darker(0.35) 100%);
+    }
+}
+
+/// A translucent key lit from behind. `face` is the colour of its lamp at this moment.
+export component LitKey inherits Touchable {
+    in property <length> u;
+    in property <color> face;
+    in property <float> heart: 0.12;
+    in property <float> rim: 0;
+    /// Set by a key that answers the pointer itself, so that it still shows hover and press.
+    in property <bool> over;
+    in property <bool> down;
+    in property <length> corner: 6 * root.u;
+    in property <length> bevel: max(1px, 2 * root.u);
+    in property <length> inset: 1.5 * root.u;
+    /// No face at rest: the key appears under the pointer.
+    in property <bool> flat;
+    /// See `KeyFace`.
+    in property <bool> on-black;
+    property <color> shade: root.pressed || root.down ? root.face.darker(0.18) : root.hovered || root.over ? (root.on-black ? root.face.brighter(0.07) : Theme.lift(root.face)) : root.face;
+    border-radius: root.corner;
+    ring-radius: root.corner;
+    KeyFace {
+        width: 100%;
+        height: 100%;
+        u: root.u;
+        face: root.shade;
+        heart: root.heart;
+        rim: root.rim;
+        corner: root.corner;
+        bevel: root.bevel;
+        inset: root.inset;
+        on-black: root.on-black;
+        opacity: !root.flat || root.pressed || root.down ? 1 : root.hovered || root.over ? 0.6 : 0;
+        animate opacity { duration: Theme.fast; }
+    }
+}
+
+/// Listen and mute: a lit key with a black drawing.
+export component LampKey inherits LitKey {
+    in property <bool> on;
+    in property <color> lit;
+    in property <color> unlit;
+    in property <Glyph> icon;
+    /// The drawing of a key that is not lit.
+    in property <color> unlit-drawing: Hardware.ink;
+    face: root.on ? root.lit : root.unlit;
+    heart: root.on ? 0.12 : 0;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    Icon {
+        glyph: root.icon;
+        size: root.width * 0.56;
+        weight: 2.2;
+        tint: root.on ? Hardware.ink : root.unlit-drawing;
+    }
+}
+
+/// A key with words or an icon. Dark by default, `white` for the one action of a page, `tone` for
+/// a coloured one (48 V, mute), `flat` for a printed word that only lights under the pointer.
+export component Key inherits LitKey {
+    in property <string> text;
+    in property <Glyph> icon;
+    in property <bool> white;
+    in property <color> tone: Theme.key;
+    in property <bool> bold;
+    in property <bool> small;
+    /// Letters and icon.
+    out property <color> ink: !root.enabled ? Theme.legend-off
+        : root.flat ? (root.on-black ? Hardware.glass-text : Theme.legend)
+        : root.white ? Theme.on-main
+        : root.tone == Theme.key ? Theme.legend
+        : Theme.ink-on(root.tone);
+    property <bool> strong: root.white || root.bold || (root.tone != Theme.key && root.enabled);
+    u: 1px;
+    corner: Theme.radius + 1px;
+    bevel: 1.5px;
+    inset: 1.5px;
+    heart: root.white && root.enabled ? Theme.main-heart : 0;
+    face: !root.enabled ? Theme.key-disabled : root.white ? Theme.main-key : root.tone;
+    label: root.text;
+    height: root.small ? Theme.control-small : Theme.control;
+    min-width: self.height;
+    horizontal-stretch: 0;
+    HorizontalLayout {
+        padding-left: root.text == "" ? 0px : root.small ? 14px : 18px;
+        padding-right: self.padding-left;
+        spacing: 9px;
+        alignment: center;
+        if root.icon.line != "" || root.icon.solid != "": VerticalLayout {
+            alignment: center;
+            Icon {
+                glyph: root.icon;
+                size: root.small ? 18px : 20px;
+                tint: root.ink;
+            }
+        }
+        if root.text != "": Text {
+            text: root.text;
+            color: root.ink;
+            font-size: root.small ? Theme.text-body - 1px : Theme.text-body;
+            font-weight: root.strong ? Theme.heavy : Theme.bold;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+/// The key of a channel: its colour and its number. Selected, it is ringed with a printed line;
+/// cut, its colour is held back to 28 % so that the deck shows through.
+export component ChannelKey inherits LitKey {
+    in property <color> colour;
+    in property <string> text;
+    in property <bool> selected;
+    in property <bool> cut;
+    /// For the 24 px keys of the bridge.
+    in property <bool> small;
+    in property <length> text-size: 22px;
+    out property <color> shown: root.cut ? root.colour.mix(Theme.cut-ground, 0.28) : root.colour;
+    u: 1px;
+    width: 48px;
+    height: 48px;
+    corner: root.small ? 4px : 5px;
+    bevel: root.small ? 1.2px : 2px;
+    inset: 1.5px;
+    heart: root.small ? 0.12 : 0.18;
+    face: root.shown;
+    Text {
+        text: root.text;
+        color: Theme.ink-on(root.shown);
+        font-size: root.text-size;
+        font-weight: Theme.heavy;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    if root.selected: Rectangle {
+        x: -6px;
+        y: -6px;
+        width: parent.width + 12px;
+        height: parent.height + 12px;
+        border-radius: 7px;
+        border-width: 2px;
+        border-color: Theme.print;
+    }
+}
+
+/// The tall white cap of a physical fader, 58 by 120, with its finger scoop.
+export component Cap inherits Rectangle {
+    in property <length> u;
+    /// On the body of the console, which is the same in every theme.
+    in property <bool> on-black;
+    width: 58 * root.u;
+    height: 120 * root.u;
+    Rectangle {
+        x: 3 * root.u;
+        y: 10 * root.u;
+        width: parent.width - 2 * root.u;
+        height: parent.height - 14 * root.u;
+        border-radius: 12 * root.u;
+        background: root.on-black ? Hardware.cap-ground : Theme.cap-ground;
+        drop-shadow-color: root.on-black ? Hardware.cap-shadow : Theme.cap-shadow;
+        drop-shadow-blur: (root.on-black ? 14 : Theme.cap-blur) * root.u;
+        drop-shadow-offset-x: 7 * root.u;
+        drop-shadow-offset-y: 5 * root.u;
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 58;
+        viewbox-height: 120;
+        fill: Hardware.cap-standing;
+        stroke: root.on-black ? transparent : Theme.cap-edge;
+        stroke-width: !root.on-black && Theme.light ? 1.2px : 0px;
+        commands: "M0 14 C0 7 3 5 9 3.5 C21 -1 37 -1 49 3.5 C55 5 58 7 58 14 V106 C58 113 55 115 49 116.5 C37 121 21 121 9 116.5 C3 115 0 113 0 106 Z";
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 58;
+        viewbox-height: 120;
+        fill: Hardware.cap-standing-scoop;
+        commands: "M1 37 C14 15 44 15 57 37 C51 45 42 59 29 61 C16 59 7 45 1 37 Z";
+    }
+
+    for side in 2: Rectangle {
+        x: side == 0 ? 0px : parent.width - self.width;
+        y: 57.5 * root.u;
+        width: 18 * root.u;
+        height: max(1.5px, 5 * root.u);
+        border-radius: 2 * root.u;
+        background: Hardware.ink;
+    }
+}
+
+/// A reading next to what is being moved or pointed at. `large` is the plate of the inner pages.
+export component Plate inherits Rectangle {
+    in property <string> text;
+    in property <bool> large;
+    /// On the drawn console or on black glass, where it stays white.
+    in property <bool> on-black: !root.large;
+    width: words.preferred-width + (root.large ? 22px : 16px);
+    height: words.preferred-height + (root.large ? 10px : 8px);
+    border-radius: root.large ? Theme.radius : Theme.console-radius;
+    background: !root.large ? Hardware.white-key : root.on-black ? Hardware.plate : Theme.tip;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+    words := Text {
+        text: root.text;
+        color: root.on-black ? Hardware.key-ink : Theme.on-tip;
+        font-size: root.large ? Theme.text-body : Theme.console-text-strong;
+        font-weight: root.large ? Theme.heavy : Theme.bold;
+        horizontal-alignment: center;
+    }
+}
+
+/// The cap of the console drawn lying down, 120 by 58 units of `u`: its own path, no rotation, so
+/// that its edges stay sharp. Hover rings it, dragging puts a plate with `reading` above it.
+export component SideCap inherits Rectangle {
+    in property <length> u: 0.36px;
+    in property <bool> over;
+    in property <bool> dragging;
+    in property <bool> focused;
+    in property <bool> enabled: true;
+    in property <string> reading;
+    width: 120 * root.u;
+    height: 58 * root.u;
+    opacity: root.enabled ? 1 : 0.4;
+    Rectangle {
+        x: 4 * root.u;
+        y: 3 * root.u;
+        width: parent.width - 14 * root.u;
+        height: parent.height - 2 * root.u;
+        border-radius: 12 * root.u;
+        background: Theme.cap-ground;
+        drop-shadow-color: Theme.cap-shadow;
+        drop-shadow-blur: Theme.cap-blur * root.u;
+        drop-shadow-offset-x: 5 * root.u;
+        drop-shadow-offset-y: 6 * root.u;
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 120;
+        viewbox-height: 58;
+        fill: Hardware.cap-lying;
+        stroke: Theme.cap-edge;
+        stroke-width: Theme.light ? 1.2px : 0px;
+        commands: "M106 0 C113 0 115 3 116.5 9 C121 21 121 37 116.5 49 C115 55 113 58 106 58 L14 58 C7 58 5 55 3.5 49 C-1 37 -1 21 3.5 9 C5 3 7 0 14 0 Z";
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 120;
+        viewbox-height: 58;
+        fill: Hardware.cap-lying-scoop;
+        commands: "M83 1 C105 14 105 44 83 57 C75 51 61 42 59 29 C61 16 75 7 83 1 Z";
+    }
+
+    for side in 2: Rectangle {
+        x: 57.5 * root.u;
+        y: side == 0 ? 0px : parent.height - self.height;
+        width: max(1.5px, 5 * root.u);
+        height: 18 * root.u;
+        border-radius: 2 * root.u;
+        background: Hardware.ink;
+    }
+
+    if (root.over || root.dragging) && root.enabled: Rectangle {
+        x: -5px;
+        y: -5px;
+        width: parent.width + 10px;
+        height: parent.height + 10px;
+        border-radius: 12 * root.u + 5px;
+        border-width: 1.5px;
+        border-color: Theme.print;
+    }
+    if root.focused: FocusRing {
+        radius: 12 * root.u;
+    }
+    if root.dragging && root.reading != "": Plate {
+        large: true;
+        text: root.reading;
+        x: (parent.width - self.width) / 2;
+        y: -self.height - 10px;
+    }
+}
+
+/// The outline of a cap that follows another fader. `own` turns it into a white cap, with a fade.
+export component GhostCap inherits Rectangle {
+    in property <length> u;
+    in property <bool> own;
+    /// On the body of the console, which is the same in every theme.
+    in property <bool> on-black;
+    property <color> edge: root.on-black ? Hardware.ghost-edge : Theme.ghost-edge;
+    width: 58 * root.u;
+    height: 120 * root.u;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 58;
+        viewbox-height: 120;
+        fill: root.on-black ? Hardware.ghost : Theme.ghost;
+        stroke: root.edge;
+        stroke-width: 1.6px;
+        opacity: root.own ? 0 : 1;
+        animate opacity { duration: Theme.fast; }
+        commands: "M0 14 C0 7 3 5 9 3.5 C21 -1 37 -1 49 3.5 C55 5 58 7 58 14 V106 C58 113 55 115 49 116.5 C37 121 21 121 9 116.5 C3 115 0 113 0 106 Z";
+    }
+
+    for side in 2: Rectangle {
+        x: side == 0 ? 0px : parent.width - self.width;
+        y: 57.5 * root.u;
+        width: 18 * root.u;
+        height: max(1.5px, 5 * root.u);
+        border-radius: 2 * root.u;
+        background: root.edge;
+        opacity: root.own ? 0 : 1;
+        animate opacity { duration: Theme.fast; }
+    }
+
+    Cap {
+        u: root.u;
+        on-black: root.on-black;
+        opacity: root.own ? 1 : 0;
+        animate opacity { duration: Theme.fast; }
+    }
+}
+
+/// The black glass of a display: curves, meters, waveforms. It stays black in every theme, so what
+/// stands on it takes the `glass-` colours of `Hardware`, or `on-black`. The 3 px bezel is drawn
+/// outside the element, so the glass itself is exactly the size the page gives it.
+export component Glass inherits Rectangle {
+    /// See `Tray`.
+    in property <bool> tray;
+    Rectangle {
+        x: -3px;
+        y: -3px;
+        width: parent.width + 6px;
+        height: parent.height + 6px;
+        border-radius: Theme.radius-glass + 3px;
+        background: root.tray ? Theme.tray-bezel : Hardware.bezel;
+        border-width: 1.5px;
+        border-color: root.tray ? Theme.tray-edge : Hardware.bezel-edge;
+    }
+
+    Rectangle {
+        border-radius: Theme.radius-glass;
+        background: root.tray ? Theme.tray : Hardware.glass;
+        clip: true;
+        @children
+    }
+}
+
+/// Holds a list: black glass in the dark, paper in the light, with the lettering of the theme.
+export component Tray inherits Glass {
+    tray: true;
+}
+
+/// Part of a circle over the 270 degrees a knob can turn, in the units of a square viewbox of side
+/// `2 * centre`. The stroke width is in pixels.
+export component Sweep inherits Path {
+    in property <float> start;
+    in property <float> end: 1;
+    in property <float> radius: 43.5;
+    in property <float> centre: 70;
+    property <angle> a0: 135deg + 270deg * root.start;
+    property <angle> a1: 135deg + 270deg * max(root.end, root.start + 0.002);
+    viewbox-width: 2 * root.centre;
+    viewbox-height: 2 * root.centre;
+    MoveTo {
+        x: root.centre + root.radius * cos(root.a0);
+        y: root.centre + root.radius * sin(root.a0);
+    }
+
+    ArcTo {
+        x: root.centre + root.radius * cos(root.a1);
+        y: root.centre + root.radius * sin(root.a1);
+        radius-x: root.radius;
+        radius-y: root.radius;
+        sweep: true;
+        large-arc: root.a1 - root.a0 > 180deg;
+    }
+}
+
+/// The dark cap of a knob: a disc with its rim, and the dish in it.
+export component KnobCap inherits Rectangle {
+    in property <length> radius;
+    /// Size of the dish, as a fraction of the cap.
+    in property <float> inner: 0.67;
+    width: 2 * root.radius;
+    height: 2 * root.radius;
+    border-radius: root.radius;
+    background: Hardware.knob;
+    border-width: max(1px, root.radius * 0.012);
+    border-color: Hardware.knob-rim;
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: parent.width * root.inner;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: Hardware.knob-dish;
+    }
+}
+
+/// A knob with a value: a dark ring all round at 26 % of its colour, a bright arc from `start`
+/// to `end`, eleven printed marks and the pointer. `u` is the radius of the cap over 38.
+export component RingKnob inherits Rectangle {
+    in property <length> u;
+    in property <color> tint;
+    in property <float> start;
+    in property <float> end;
+    in property <float> pointer;
+    /// Hovered: ringed with a printed line.
+    in property <bool> over;
+    in property <bool> enabled: true;
+    in property <bool> marks: true;
+    property <angle> turn: 135deg + 270deg * root.pointer;
+    property <color> lit: root.enabled ? root.tint : Hardware.ring-dead;
+    width: 140 * root.u;
+    height: 140 * root.u;
+    if root.marks: Rectangle {
+        for i in 11: Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: 140;
+            viewbox-height: 140;
+            stroke: Theme.print;
+            stroke-width: max(1px, (mod(i, 5) == 0 ? 3.4 : 2) * root.u);
+            stroke-line-cap: round;
+            MoveTo {
+                x: 70 + 57 * cos(135deg + 27deg * i);
+                y: 70 + 57 * sin(135deg + 27deg * i);
+            }
+
+            LineTo {
+                x: 70 + (mod(i, 5) == 0 ? 65 : 61) * cos(135deg + 27deg * i);
+                y: 70 + (mod(i, 5) == 0 ? 65 : 61) * sin(135deg + 27deg * i);
+            }
+        }
+    }
+
+    Disc {
+        cx: 70 * root.u;
+        cy: 70 * root.u;
+        radius: 49 * root.u;
+        background: Hardware.ring-ground;
+    }
+
+    Disc {
+        cx: 70 * root.u;
+        cy: 70 * root.u;
+        radius: 47.75 * root.u;
+        border-width: 8.5 * root.u;
+        border-color: root.lit.mix(Hardware.ring-shade, 0.26);
+    }
+
+    if root.end > root.start + 0.004: Sweep {
+        width: 100%;
+        height: 100%;
+        start: root.start;
+        end: root.end;
+        stroke: root.lit;
+        stroke-width: 8.5 * root.u;
+    }
+
+    KnobCap {
+        x: 32 * root.u;
+        y: 32 * root.u;
+        radius: 38 * root.u;
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 140;
+        viewbox-height: 140;
+        stroke: Hardware.print;
+        stroke-width: max(1.5px, 4.5 * root.u);
+        stroke-line-cap: round;
+        MoveTo {
+            x: 70 + 15 * cos(root.turn);
+            y: 70 + 15 * sin(root.turn);
+        }
+
+        LineTo {
+            x: 70 + 31 * cos(root.turn);
+            y: 70 + 31 * sin(root.turn);
+        }
+    }
+
+    if root.over && root.enabled: Disc {
+        cx: 70 * root.u;
+        cy: 70 * root.u;
+        radius: 62 * root.u;
+        border-width: max(1.5px, 3 * root.u);
+        border-color: Theme.print;
+    }
+}

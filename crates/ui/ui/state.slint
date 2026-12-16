@@ -1,0 +1,289 @@
+/// State shared by every page.
+
+export enum Status {
+    searching,
+    protection-needed,
+    connecting,
+    connected,
+    demo,
+    unsupported,
+    failed,
+    /// The console was interrupted and its state is being read again.
+    resyncing,
+    /// The system refuses to open the console.
+    no-access,
+    /// Another program holds the console.
+    busy,
+}
+
+export enum ToastKind { info, success, warning, error }
+
+export struct Strip {
+    /// "1" to "6", then "V1" to "V3".
+    label: string,
+    /// Name of the source on this channel.
+    name: string,
+    /// Whether the source is one of the four microphone inputs.
+    mic: bool,
+    colour: color,
+    has-colour: bool,
+    /// Level heard, from 0 to 1.
+    level: float,
+    /// Position of the physical fader, from 0 to 1.
+    anchor: float,
+    has-anchor: bool,
+    /// The level heard is not the one of the fader.
+    detached: bool,
+    /// OpenStentor unlinked it from its fader and can give it back.
+    can-hand-back: bool,
+    muted: bool,
+    /// Peak and held peak as fractions of the 60 dB meter, and the peak in dBFS.
+    meter: float,
+    meter-hold: float,
+    meter-db: float,
+    meter-clip: bool,
+}
+
+export struct Pad {
+    label: string,
+    colour: color,
+    assigned: bool,
+    active: bool,
+    /// Playback position, from 0 to 1.
+    progress: float,
+    /// Plays only while pressed.
+    hold: bool,
+    /// Stays on after the press, with no playback position: an effect or a mixer action.
+    latched: bool,
+}
+
+export struct ConnectionStep {
+    text: string,
+    /// A command to run, or empty.
+    command: string,
+}
+
+/// Why no console answers and what to do about it.
+export global Connection {
+    in property <string> title;
+    in property <string> reason;
+    in property <[ConnectionStep]> steps;
+    /// Steps that only hold until the next restart.
+    in property <[ConnectionStep]> temporary;
+    in property <int> attempt;
+    in property <int> retry-seconds;
+    in-out property <string> report;
+    /// Asks for the diagnostics report, answered through `show-report`.
+    callback diagnose();
+    public function show-report(text: string) {
+        root.report = text;
+    }
+}
+
+/// What a console that is not shown needs the user for.
+export enum ConsoleAlarm {
+    none,
+    /// Its storage is lent to a computer and a decision is needed.
+    storage,
+    /// It records, and nothing is heard.
+    silence,
+}
+
+/// One of the consoles, in the navigation.
+export struct ConsoleTab {
+    /// What the callbacks of `Consoles` are given.
+    id: int,
+    name: string,
+    status: Status,
+    recording: bool,
+    /// A show is being restored to it, or a restore undone.
+    restoring: bool,
+    alarm: ConsoleAlarm,
+    /// Shown in a window of its own.
+    own-window: bool,
+}
+
+/// The console lends its storage to a computer and OpenStentor may not take it back by itself.
+export global StorageQuestion {
+    in property <bool> asked;
+    in property <string> text;
+    /// Something on this computer still uses the storage.
+    in property <bool> in-use;
+    /// The argument is true to go on although the storage is in use.
+    callback give-back(bool);
+}
+
+/// What stays off until it has been proven on a real console. Switched in Settings, Under test.
+export global UnderTest {
+    in property <bool> restore;
+    in property <bool> board-import;
+    in property <bool> unused-files;
+    /// Said where one of them would be used.
+    out property <string> notice: @tr("Not proven on a real console yet. Turn it on in Settings, Under test.");
+    callback restore-toggled(bool);
+    callback board-import-toggled(bool);
+    callback unused-files-toggled(bool);
+}
+
+/// Page numbers. The gallery is only reachable with `--page gallery`.
+export global Pages {
+    out property <int> console: 0;
+    out property <int> shows: 1;
+    out property <int> about: 2;
+    out property <int> channels: 3;
+    out property <int> pads: 4;
+    out property <int> mixes: 5;
+    out property <int> settings: 6;
+    out property <int> recordings: 7;
+    out property <int> computer: 8;
+    out property <int> gallery: 100;
+}
+
+export global Ui {
+    /// Shows every parameter instead of the essential ones. Every page reads it; only the switch
+    /// of the navigation changes it.
+    in-out property <bool> advanced;
+    in-out property <int> page;
+    in-out property <Status> status: Status.searching;
+    /// Whether a console, real or simulated, answers.
+    out property <bool> live: root.status == Status.connected || root.status == Status.demo;
+    in-out property <bool> demo-notice: true;
+
+    /// Set by the window: the navigation shows icons only.
+    in-out property <bool> compact;
+    /// Set by the window: section names have their own column.
+    in-out property <bool> wide: true;
+
+    in-out property <string> toast-text;
+    in-out property <string> toast-action;
+    in-out property <ToastKind> toast-kind;
+    in-out property <int> toast-serial;
+    /// The message is on screen.
+    in-out property <bool> toast-open;
+
+    /// Combo inputs and headphone outputs of the console drawn on the console page.
+    in property <int> combo-count: 4;
+    in property <int> headphone-count: 4;
+
+    /// Fader position of 0 dB.
+    out property <float> unity: 0.709;
+    /// A fader position in decibels, such as "-6.0 dB", then without the unit.
+    pure callback level-text(float) -> string;
+    pure callback level-number(float) -> string;
+    /// The fader position for a typed gain; -1 when it is not one.
+    callback parse-level(string) -> float;
+
+    /// Invoked when the user flips the Simple/Advanced switch, so that it gets saved.
+    callback advanced-changed(bool);
+    /// Invoked by the button of a message shown with `notify-action`.
+    callback toast-activated();
+
+    public function set-advanced(on: bool) {
+        if on != root.advanced {
+            root.advanced = on;
+            root.advanced-changed(on);
+        }
+    }
+
+    /// Shows a short message at the bottom of the window. The latest one replaces the others.
+    public function notify(kind: ToastKind, text: string) {
+        root.toast-action = "";
+        root.toast-kind = kind;
+        root.toast-text = text;
+        root.toast-serial += 1;
+    }
+
+    public function notify-action(kind: ToastKind, text: string, action: string) {
+        root.notify(kind, text);
+        root.toast-action = action;
+    }
+}
+
+/// The consoles of this computer and the one this window shows. It belongs to the window: it stays
+/// when another console comes in it.
+export global Consoles {
+    /// Title of the window.
+    in property <string> title: "OpenStentor";
+    /// Name given to the console shown; empty for the one of its model.
+    in property <string> name;
+    in property <[ConsoleTab]> list;
+    /// Index in `list` of the console of this window.
+    in property <int> current;
+    /// One row, replaced when another console comes in the window so that the page is made again.
+    in property <[int]> stage: [0];
+    /// Page where something is being typed, or -1.
+    in-out property <int> typed-on: -1;
+    callback choose(int);
+    callback open-window(int);
+    callback close-window(int);
+    callback rename(int, string);
+
+    /// Notes a key before anything uses it.
+    public function watch-key(event: KeyEvent) {
+        if event.text == Key.Return || event.text == Key.Escape {
+            root.typed-on = -1;
+        } else if !event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta && (event.text.is-float() || event.text.to-uppercase() != event.text.to-lowercase()) {
+            root.typed-on = Ui.page;
+        }
+    }
+
+    /// The digit of a key of the top row, also on French keyboards where it needs Shift.
+    pure function digit(key: string) -> int {
+        return key == "&" ? 1 : key == "é" ? 2 : key == "\"" ? 3 : key.is-float() ? key.to-float() : 0;
+    }
+
+    /// Ctrl and a digit choose a console. Any other key that arrives here was typed nowhere.
+    public function use-key(event: KeyEvent) -> bool {
+        let number = root.digit(event.text);
+        if event.modifiers.control && number >= 1 && number <= root.list.length {
+            root.choose(root.list[number - 1].id);
+            return true;
+        }
+        root.typed-on = -1;
+        return false;
+    }
+}
+
+/// What is selected, shared by every page so that opening a channel, a pad or an output from one
+/// page lands on the same object on the next. A page that has its own selection follows these
+/// properties; the console page and the meter bridge write them.
+export global Selection {
+    /// Index among the physical channels, then the virtual ones.
+    in-out property <int> channel;
+    /// Slot of the pad in the bank shown, or -1.
+    in-out property <int> pad: -1;
+    /// Output as numbered by the console (0 to 3 headphones, 4 speakers, 6 Bluetooth), or -1 for
+    /// the main mix.
+    in-out property <int> output: -1;
+    /// The channel panel of the console page is open (simple mode; in advanced mode it always is).
+    in-out property <bool> panel;
+    out property <int> monitor: 4;
+    out property <int> bluetooth: 6;
+
+    /// Opens the panel beside the console on `index`, or closes it when it already shows it.
+    public function toggle-panel(index: int) {
+        if Ui.advanced {
+            root.channel = index;
+        } else if root.panel && root.channel == index {
+            root.panel = false;
+        } else {
+            root.channel = index;
+            root.panel = true;
+        }
+    }
+
+    public function open-channel(index: int) {
+        root.channel = index;
+        Ui.page = Pages.channels;
+    }
+
+    public function open-pad(slot: int) {
+        root.pad = slot;
+        Ui.page = Pages.pads;
+    }
+
+    public function open-output(output: int) {
+        root.output = output;
+        Ui.page = Pages.mixes;
+    }
+}

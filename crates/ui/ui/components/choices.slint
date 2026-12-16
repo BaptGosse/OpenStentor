@@ -1,0 +1,228 @@
+import { Hardware, Theme } from "../theme.slint";
+import { Icon, Icons, Glyph } from "icons.slint";
+import { Touchable } from "touch.slint";
+import { KeyFace } from "hardware.slint";
+
+/// On or off, effective at once. Set `checked` and answer `toggled`: the switch never changes
+/// `checked` by itself.
+export component Switch inherits Touchable {
+    in property <string> text;
+    in property <bool> checked;
+    /// Colour of the lit track; red for what cuts sound or is risky.
+    in property <color> lamp: Theme.green;
+    /// 42 by 24 instead of 50 by 28.
+    in property <bool> small;
+    /// On black glass, which is the same in every theme.
+    in property <bool> on-black;
+    property <color> off: root.on-black ? Hardware.slot : Theme.trough;
+    callback toggled(bool);
+    label: root.text;
+    accessible-role: checkbox;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    height: Theme.control;
+    horizontal-stretch: 0;
+    clicked => {
+        root.toggled(!root.checked);
+    }
+    HorizontalLayout {
+        spacing: 12px;
+        alignment: start;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: root.small ? 42px : 50px;
+                height: root.small ? 24px : 28px;
+                border-radius: 5px;
+                background: !root.enabled ? root.off.with-alpha(0.5) : root.checked ? root.lamp : root.off;
+                border-width: root.checked && root.enabled ? 0px : 1.2px;
+                border-color: root.enabled ? (root.hovered ? Theme.edge-hover : root.on-black ? Hardware.glass-zero : Theme.trough-edge) : root.on-black ? Hardware.glass-rule : Theme.line;
+                animate background { duration: Theme.fast; }
+                KeyFace {
+                    x: root.checked ? parent.width - self.width - 3px : 3px;
+                    y: 2.5px;
+                    width: root.small ? 18px : 21px;
+                    height: parent.height - 5px;
+                    face: root.enabled ? Theme.thumb : Theme.thumb-off;
+                    heart: 0;
+                    corner: 4px;
+                    bevel: 1px;
+                    animate x { duration: Theme.fast; easing: ease-out; }
+                    Rectangle {
+                        x: (parent.width - self.width) / 2;
+                        y: 5.5px;
+                        width: 2.6px;
+                        height: parent.height - 11px;
+                        background: Hardware.ink;
+                    }
+                }
+            }
+        }
+
+        if root.text != "": Text {
+            text: root.text;
+            color: !root.enabled ? Theme.legend-off : root.on-black ? Hardware.glass-text : Theme.legend;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+        }
+    }
+}
+
+/// Part of a choice that is confirmed later. For an immediate effect use `Switch`.
+export component Checkbox inherits Touchable {
+    in property <string> text;
+    in property <bool> checked;
+    callback toggled(bool);
+    label: root.text;
+    accessible-role: checkbox;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    height: Theme.control;
+    horizontal-stretch: 0;
+    clicked => {
+        root.toggled(!root.checked);
+    }
+    HorizontalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                border-radius: Theme.radius;
+                background: root.checked && root.enabled ? Theme.main-key : Theme.field;
+                border-width: root.checked && root.enabled ? 0px : 1px;
+                border-color: root.enabled ? (root.hovered ? Theme.edge-hover : Theme.edge) : Theme.line;
+                if root.checked: Icon {
+                    glyph: Icons.check;
+                    size: 14px;
+                    weight: 3;
+                    tint: root.enabled ? Theme.on-main : Theme.legend-off;
+                }
+            }
+        }
+
+        Text {
+            text: root.text;
+            color: root.enabled ? Theme.legend : Theme.legend-off;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+    }
+}
+
+component Segment inherits Touchable {
+    in property <string> text;
+    in property <bool> selected;
+    in property <length> font-size: Theme.text-body;
+    label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.selected;
+    horizontal-stretch: 1;
+    border-radius: 3px;
+    background: root.hovered && !root.selected ? Theme.trough-hover : transparent;
+    if root.selected: KeyFace {
+        width: 100%;
+        height: 100%;
+        face: root.enabled ? Theme.chosen-key : Theme.key-disabled;
+        heart: root.enabled ? Theme.main-heart : 0;
+        corner: 4px;
+        bevel: 1.2px;
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        alignment: center;
+        Text {
+            text: root.text;
+            color: !root.enabled ? Theme.legend-off : root.selected ? Theme.on-chosen : root.hovered ? Theme.legend : Theme.legend-soft;
+            font-size: root.font-size;
+            font-weight: root.selected ? Theme.heavy : Theme.regular;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+/// One choice among two to eight short ones, all visible: printed words, the chosen one on the key
+/// that stands out most, white in the dark and black in the light. `item-labels` replaces what a screen reader says for each option.
+export component Segmented inherits Rectangle {
+    in property <[string]> options;
+    in property <[string]> item-labels;
+    /// Options that cannot be chosen now; an option past the end of the list is available.
+    in property <[bool]> item-enabled;
+    /// What a disabled option says, as its tooltip, to explain why.
+    in property <[string]> item-tips;
+    in property <int> current: -1;
+    in property <string> label;
+    in property <bool> enabled: true;
+    /// 38 high instead of 44.
+    in property <bool> small;
+    in property <length> font-size: root.small ? Theme.text-body - 1px : Theme.text-body;
+    callback selected(int);
+    height: root.small ? 38px : 44px;
+    horizontal-stretch: 0;
+    border-radius: 6px;
+    background: Theme.trough;
+    accessible-role: radio-group;
+    accessible-label: root.label;
+    HorizontalLayout {
+        padding: 3px;
+        spacing: 0px;
+        for option[i] in root.options: Segment {
+            text: option;
+            label: i < root.item-labels.length ? root.item-labels[i] : option;
+            font-size: root.font-size;
+            selected: i == root.current;
+            enabled: root.enabled && (i >= root.item-enabled.length || root.item-enabled[i]);
+            tip: i < root.item-tips.length ? root.item-tips[i] : "";
+            clicked => {
+                root.selected(i);
+            }
+        }
+    }
+}
+
+/// Views of one page. The selected one is underlined.
+export component Tabs inherits Rectangle {
+    in property <[string]> options;
+    in property <int> current;
+    callback selected(int);
+    height: Theme.control;
+    accessible-role: tab-list;
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.line;
+    }
+
+    HorizontalLayout {
+        spacing: Theme.s6;
+        alignment: start;
+        for option[i] in root.options: tab := Touchable {
+            label: option;
+            accessible-role: AccessibleRole.tab;
+            accessible-item-selected: i == root.current;
+            clicked => {
+                root.selected(i);
+            }
+            HorizontalLayout {
+                Text {
+                    text: option;
+                    color: i == root.current || tab.hovered ? Theme.legend : Theme.legend-soft;
+                    font-size: Theme.text-body;
+                    font-weight: i == root.current ? Theme.bold : Theme.regular;
+                    vertical-alignment: center;
+                }
+            }
+
+            if i == root.current: Rectangle {
+                y: parent.height - self.height;
+                height: 3px;
+                background: Theme.legend;
+            }
+        }
+    }
+}

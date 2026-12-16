@@ -1,0 +1,129 @@
+import { SoundColours, Theme, Icon, Icons, Touchable, KeyFace } from "../../components.slint";
+
+/// The thirteen colours of the Voice, from the first bar to the last: the sound of a recording
+/// takes them from its beginning to its end.
+export global Spectrum {
+    out property <brush> bars: SoundColours.recording;
+}
+
+/// The square that ticks a recording or a track.
+export component Tick inherits Touchable {
+    in property <bool> checked;
+    in property <length> side: 28px;
+    callback toggled();
+    accessible-role: checkbox;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    width: root.side;
+    height: root.side;
+    horizontal-stretch: 0;
+    clicked => {
+        root.toggled();
+    }
+    if root.checked: KeyFace {
+        width: 100%;
+        height: 100%;
+        face: Theme.main-key;
+        heart: Theme.main-heart;
+        corner: 4px;
+        bevel: 1.2px;
+        inset: 1px;
+    }
+    if !root.checked: Rectangle {
+        border-radius: Theme.radius;
+        background: Theme.tick;
+        border-width: 1.4px;
+        border-color: root.hovered ? Theme.edge-hover : Theme.edge;
+    }
+    if root.checked: Icon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        glyph: Icons.check;
+        size: root.side * 0.72;
+        weight: 3;
+        tint: Theme.on-main;
+    }
+}
+
+/// Play, or stop while it plays: a bare icon, with a target of 36 px.
+export component PlayMark inherits Touchable {
+    in property <bool> playing;
+    in property <bool> busy;
+    width: 36px;
+    height: 36px;
+    horizontal-stretch: 0;
+    Icon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        glyph: root.playing ? Icons.stop : Icons.play;
+        size: 22px;
+        tint: !root.enabled ? Theme.legend-off : root.playing ? Theme.green : root.busy ? Theme.legend-faint : root.hovered ? Theme.print-strong : Theme.print;
+    }
+}
+
+/// One condition to tell the user about, on one line: its icon is orange for a warning, red for
+/// an error.
+export component Notice inherits HorizontalLayout {
+    in property <int> kind;
+    in property <string> text;
+    spacing: Theme.s3;
+    min-height: 28px;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+    VerticalLayout {
+        alignment: center;
+        Icon {
+            glyph: root.kind == 0 ? Icons.about : Icons.warning;
+            size: 22px;
+            weight: 2;
+            tint: root.kind == 2 ? Theme.red : root.kind == 1 ? Theme.orange : Theme.legend-soft;
+        }
+    }
+
+    Text {
+        text: root.text;
+        color: Theme.legend;
+        font-size: Theme.text-body;
+        vertical-alignment: center;
+        wrap: word-wrap;
+        horizontal-stretch: 1;
+    }
+}
+
+/// A bar of 8 px that shows how much of something is used.
+export component RoomBar inherits Rectangle {
+    in property <float> value;
+    in property <color> tint: Theme.print;
+    in property <string> label;
+    height: 8px;
+    border-radius: 0px;
+    background: Theme.trough;
+    accessible-role: progress-indicator;
+    accessible-label: root.label;
+    accessible-value: round(root.value * 100) + "%";
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        height: parent.height;
+        width: parent.width * max(0, min(1, root.value));
+        border-radius: 0px;
+        background: root.tint;
+    }
+}
+
+/// A line of small print with a longer explanation as its tooltip.
+export component Hint inherits Touchable {
+    in property <string> text;
+    in property <color> tint: Theme.legend-soft;
+    accessible-role: AccessibleRole.text;
+    height: 28px;
+    horizontal-stretch: 0;
+    HorizontalLayout {
+        Text {
+            text: root.text;
+            color: root.tint;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+        }
+    }
+}

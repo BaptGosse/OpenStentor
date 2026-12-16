@@ -1,0 +1,63 @@
+import { Theme, Button, ButtonKind, Icon, Icons, Legend } from "../../components.slint";
+import { ChannelsPage } from "state.slint";
+
+/// What the application found that explains a bad sound, with the action that fixes it, and the
+/// offer to link two inputs as a stereo pair: one line each.
+export component Findings inherits VerticalLayout {
+    property <int> channel: ChannelsPage.selected;
+    spacing: 4px;
+    for finding[i] in ChannelsPage.findings: HorizontalLayout {
+        spacing: Theme.s3;
+        min-height: 36px;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                glyph: finding.severity == 2 ? Icons.about : Icons.warning;
+                size: 20px;
+                tint: finding.severity == 0 ? Theme.red : finding.severity == 1 ? Theme.orange : Theme.legend-soft;
+            }
+        }
+
+        Text {
+            text: finding.text;
+            color: Theme.legend;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+
+        if finding.action != "": VerticalLayout {
+            alignment: center;
+            Button {
+                text: finding.action;
+                small: true;
+                clicked => {
+                    ChannelsPage.finding-fixed(root.channel, i);
+                }
+            }
+        }
+    }
+
+    if ChannelsPage.has-input && (ChannelsPage.pair-offer || ChannelsPage.pair-split): HorizontalLayout {
+        spacing: Theme.s3;
+        min-height: 36px;
+        VerticalLayout {
+            alignment: center;
+            Button {
+                text: ChannelsPage.pair-text;
+                icon: Icons.channels;
+                small: true;
+                clicked => {
+                    ChannelsPage.pair-requested(root.channel);
+                }
+            }
+        }
+
+        Legend {
+            text: ChannelsPage.pair-detail;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+    }
+}

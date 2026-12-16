@@ -1,0 +1,182 @@
+//! Settings of the application itself, kept in `preferences.json` in the configuration folder.
+
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+
+use openstentor_device::{Capabilities, Capability};
+use serde::{Deserialize, Serialize};
+
+use crate::api::midi::Binding;
+use crate::paths;
+
+pub const FILE: &str = "preferences.json";
+
+/// Unknown fields are ignored and missing ones take their default, so that files written by
+/// another version still load.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Preferences {
+    /// Shows every parameter instead of the essential ones.
+    pub advanced: bool,
+    /// Interface language as a BCP 47 tag; empty to follow the system.
+    pub language: String,
+    /// `light` or `dark`; empty to follow the system.
+    pub theme: String,
+    /// Saves the show each time a console connects.
+    pub auto_backup: bool,
+    /// Automatic backups kept; older ones are moved to the trash.
+    pub backups_kept: u32,
+    /// Keeps running in the background when the window is closed.
+    pub keep_in_background: bool,
+    pub start_hidden: bool,
+    /// Serves the local control socket, which also keeps the application to one instance.
+    pub api_socket: bool,
+    /// Address the network bridges listen on; only this computer by default.
+    pub bridge_listen: String,
+    pub websocket_enabled: bool,
+    pub websocket_port: u16,
+    /// Web page origins allowed to use the WebSocket besides localhost.
+    pub websocket_origins: Vec<String>,
+    pub osc_enabled: bool,
+    pub osc_port: u16,
+    /// `host:port` receiving OSC feedback; empty to answer whoever sent messages.
+    pub osc_feedback: String,
+    /// Reads the console's MIDI port and runs the bindings below.
+    pub midi_enabled: bool,
+    pub midi_bindings: Vec<Binding>,
+    /// Folders of sounds the Pads page reads for its library; none until the user adds one.
+    pub library_folders: Vec<PathBuf>,
+    /// Behaviour that is still being checked on a console: the level of physical channels, writing
+    /// a saved show back, importing a board of pads, deleting the sounds no pad plays.
+    pub physical_level: bool,
+    pub restore: bool,
+    pub board_import: bool,
+    pub unused_files: bool,
+}
+
+impl Default for Preferences {
+    fn default() -> Self {
+        Preferences {
+            advanced: false,
+            language: String::new(),
+            theme: String::new(),
+            auto_backup: true,
+            backups_kept: 20,
+            keep_in_background: false,
+            start_hidden: false,
+            api_socket: true,
+            bridge_listen: "127.0.0.1".into(),
+            websocket_enabled: false,
+            websocket_port: 9171,
+            websocket_origins: Vec::new(),
+            osc_enabled: false,
+            osc_port: 9172,
+            osc_feedback: String::new(),
+            midi_enabled: false,
+            midi_bindings: Vec::new(),
+            library_folders: Vec::new(),
+            physical_level: false,
+            restore: false,
+            board_import: false,
+            unused_files: false,
+        }
+    }
+}
+
+pub fn path() -> PathBuf {
+    paths::config_dir().join(FILE)
+}
+
+impl Preferences {
+    /// The behaviour under test that is switched on, by the preference or by
+    /// `OPENSTENTOR_CAPABILITIES`.
+    pub fn capabilities(&self) -> Capabilities {
+        let mut capabilities = Capabilities::from_env();
+        for (chosen, capability) in [
+            (self.physical_level, Capability::PhysicalLevel),
+            (self.restore, Capability::Restore),
+            (self.board_import, Capability::BoardImport),
+            (self.unused_files, Capability::UnusedFiles),
+        ] {
+            if chosen {
+                capabilities.set(capability, true);
+            }
+        }
+        capabilities
+    }
+
+    /// Reads the preferences; a missing or unreadable file gives the defaults.
+    pub fn load(path: &Path) -> Preferences {
+        fs::read_to_string(path).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
+    }
+
+    /// Writes a temporary file next to `path`, then renames it, so that a crash never leaves a
+    /// truncated file.
+    pub fn save(&self, path: &Path) -> io::Result<()> {
+        if let Some(dir) = path.parent() {
+            fs::create_dir_all(dir)?;
+        }
+        let text = serde_json::to_string_pretty(self).map_err(io::Error::other)?;
+        let partial = path.with_extension("json.new");
+        fs::write(&partial, text)?;
+        fs::rename(&partial, path)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn preferences_survive_a_round_trip_and_partial_files() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let path = dir.path().join("openstentor").join(FILE);
+        assert_eq!(Preferences::load(&path), Preferences::default());
+        let prefs = Preferences {
+            advanced: true,
+            language: "fr".into(),
+            theme: "dark".into(),
+            ..Preferences::default()
+        };
+        prefs.save(&path).expect("save");
+        assert_eq!(Preferences::load(&path), prefs);
+        fs::write(&path, r#"{ "advanced": true, "from_the_future": 3 }"#).expect("write");
+        assert_eq!(Preferences::load(&path), Preferences { advanced: true, ..Preferences::default() });
+        fs::write(&path, "not json").expect("write");
+        assert_eq!(Preferences::load(&path), Preferences::default());
+    }
+
+    #[test]
+    fn behaviour_under_test_is_off_unless_chosen() {
+        let off = Preferences::default();
+        assert!(!off.physical_level && !off.restore && !off.board_import && !off.unused_files);
+        for (prefs, capability) in [
+            (Preferences { physical_level: true, ..off.clone() }, Capability::PhysicalLevel),
+            (Preferences { restore: true, ..off.clone() }, Capability::Restore),
+            (Preferences { board_import: true, ..off.clone() }, Capability::BoardImport),
+            (Preferences { unused_files: true, ..off.clone() }, Capability::UnusedFiles),
+        ] {
+            assert!(prefs.capabilities().has(capability), "{}", capability.name());
+        }
+    }
+
+    #[test]
+    fn automation_settings_are_safe_by_default_and_round_trip() {
+        let defaults = Preferences::default();
+        assert!(defaults.api_socket);
+        assert!(!defaults.websocket_enabled && !defaults.osc_enabled && !defaults.midi_enabled);
+        assert_eq!(defaults.bridge_listen, "127.0.0.1");
+        let text = r#"{ "midi_enabled": true, "midi_bindings": [
+            { "trigger": { "kind": "note_on", "number": 36 },
+              "action": { "type": "shell", "program": "true" } } ] }"#;
+        let dir = tempfile::tempdir().expect("temp dir");
+        let path = dir.path().join(FILE);
+        fs::write(&path, text).expect("write");
+        let loaded = Preferences::load(&path);
+        assert!(loaded.midi_enabled);
+        assert_eq!(loaded.midi_bindings.len(), 1);
+        loaded.save(&path).expect("save");
+        assert_eq!(Preferences::load(&path), loaded);
+    }
+}

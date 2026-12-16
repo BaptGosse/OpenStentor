@@ -1,0 +1,181 @@
+import { Theme, Ui, Pages, Status, Selection, Dialog } from "../components.slint";
+import { Strip, Pad } from "../state.slint";
+import { ConnectionView } from "../shell/connection.slint";
+import { ConsoleSurface } from "console/surface.slint";
+import { ChannelDetail } from "console/detail.slint";
+import { ChannelsPage } from "channels.slint";
+import { MixesPage } from "mixes.slint";
+
+export component ConsolePage inherits Rectangle {
+    in property <Status> status;
+    in property <string> status-detail;
+    in property <string> device-name;
+    in property <string> firmware;
+    in property <[Strip]> physical-strips;
+    in property <[Strip]> virtual-strips;
+    in property <[bool]> listening;
+    in property <[Pad]> pads;
+    in property <int> pad-bank;
+    in property <float> main-level;
+    in property <bool> recording;
+    in property <bool> physical-level;
+    in property <string> kernel-parameter;
+    in property <string> kernel-command;
+    callback level-changed(int, float);
+    callback mute-toggled(int);
+    callback listen-toggled(int);
+    callback hand-back(int);
+    callback pad-pressed(int);
+    callback pad-held(int, bool);
+    callback pad-bank-previous();
+    callback pad-bank-next();
+    callback record-pressed();
+    /// A Duo has two headphone outputs; a Pro II four. A Duo has no record key on its body: the
+    /// recorder is on its display, and F12 records on every model.
+    property <bool> duo: Ui.headphone-count <= 2;
+    property <bool> drawn: Ui.live || (root.status == Status.resyncing && root.physical-strips.length > 0);
+    property <int> physical: root.physical-strips.length;
+    property <int> shown: min(Selection.channel, root.physical + root.virtual-strips.length - 1);
+    property <bool> panel: Ui.live && (Ui.advanced || Selection.panel) && root.shown >= 0;
+    property <bool> confirm-speakers;
+    function open-settings(index: int) {
+        ChannelsPage.select(index);
+        Selection.open-channel(index);
+    }
+
+    HorizontalLayout {
+        stage := Rectangle {
+            horizontal-stretch: 1;
+            vertical-stretch: 1;
+            property <length> u: min((self.width - 2 * self.margin) / (root.duo ? 1434 : 1626), (self.height - 2 * self.margin) / (root.duo ? 1498 : 1443));
+            property <length> margin: min(24px, 0.025 * min(self.width, self.height));
+            if root.drawn: ConsoleSurface {
+                u: stage.u;
+                duo: root.duo;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                physical-strips: root.physical-strips;
+                virtual-strips: root.virtual-strips;
+                listening: root.listening;
+                pads: root.pads;
+                pad-bank: root.pad-bank;
+                main-level: root.main-level;
+                recording: root.recording;
+                physical-level: root.physical-level;
+                selected: root.shown;
+                channel-picked(i) => {
+                    Selection.toggle-panel(i);
+                    ChannelsPage.select(i);
+                }
+                channel-opened(i) => {
+                    root.open-settings(i);
+                }
+                channel-set-apart(i) => {
+                    Selection.channel = i;
+                    Selection.panel = true;
+                    ChannelsPage.select(i);
+                }
+                level-changed(strip, level) => {
+                    root.level-changed(strip, level);
+                }
+                mute-toggled(strip) => {
+                    root.mute-toggled(strip);
+                }
+                listen-toggled(strip) => {
+                    root.listen-toggled(strip);
+                }
+                hand-back(strip) => {
+                    root.hand-back(strip);
+                }
+                pad-pressed(pad) => {
+                    root.pad-pressed(pad);
+                }
+                pad-held(pad, down) => {
+                    root.pad-held(pad, down);
+                }
+                pad-bank-previous => {
+                    root.pad-bank-previous();
+                }
+                pad-bank-next => {
+                    root.pad-bank-next();
+                }
+                record-pressed => {
+                    root.record-pressed();
+                }
+                speaker-pressed => {
+                    if MixesPage.monitor-muted {
+                        root.confirm-speakers = true;
+                    } else {
+                        MixesPage.monitor-mute-clicked();
+                    }
+                }
+            }
+            if root.drawn && !Ui.live: Rectangle {
+                background: Theme.scrim;
+                TouchArea { }
+            }
+            if !root.drawn: ConnectionView {
+                x: max(Theme.s8, (parent.width - self.width) / 2);
+                y: max(Theme.s8, (parent.height - self.preferred-height) * 0.38);
+                width: min(640px, parent.width - 64px);
+                status: root.status;
+                detail: root.status-detail;
+                kernel-parameter: root.kernel-parameter;
+                kernel-command: root.kernel-command;
+            }
+        }
+
+        if root.panel: ChannelDetail {
+            index: root.shown;
+            is-virtual: root.shown >= root.physical;
+            can-move: root.shown >= root.physical || (root.physical-level && (root.shown < root.physical && root.physical-strips[root.shown].has-anchor));
+            strip: root.shown < root.physical ? root.physical-strips[root.shown] : root.virtual-strips[root.shown - root.physical];
+            listening: root.shown < root.listening.length ? root.listening[root.shown] : false;
+            level-changed(level) => {
+                root.level-changed(root.shown, level);
+            }
+            mute-toggled => {
+                root.mute-toggled(root.shown);
+            }
+            listen-toggled => {
+                root.listen-toggled(root.shown);
+            }
+            hand-back => {
+                root.hand-back(root.shown);
+            }
+            closed => {
+                Selection.panel = false;
+            }
+            opened => {
+                root.open-settings(root.shown);
+            }
+        }
+    }
+
+    if root.panel && ChannelsPage.confirm-phantom: Dialog {
+        title: @tr("Turn on phantom power?");
+        message: @tr("48 V can damage ribbon microphones and makes a loud pop. Lower the channel first, and check that the microphone needs it.");
+        confirm-text: @tr("Turn on phantom power");
+        danger: true;
+        cancelled => {
+            ChannelsPage.confirm-phantom = false;
+        }
+        accepted => {
+            ChannelsPage.confirm-phantom = false;
+            ChannelsPage.phantom-changed(root.shown, true);
+        }
+    }
+    if root.confirm-speakers: Dialog {
+        title: @tr("Unmute the speakers?");
+        message: @tr("The speakers play at the level of the monitor knob, which can be loud. Check the knob on the console first.");
+        confirm-text: @tr("Unmute the speakers");
+        danger: true;
+        cancelled => {
+            root.confirm-speakers = false;
+        }
+        accepted => {
+            root.confirm-speakers = false;
+            MixesPage.monitor-mute-clicked();
+        }
+    }
+}

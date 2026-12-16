@@ -1,0 +1,613 @@
+import { Theme, Hardware, Ui, Icons, IconButton, Switch, Legend, Glass, Touchable, ScrollArea, CurveView, CurvePoint, Slider, Reading } from "../../components.slint";
+import { ChannelsPage, ChannelProcessor, ChannelPlot, ChannelParam } from "state.slint";
+import { KnobRow, FlagRow } from "params.slint";
+import { VoiceSwitch, PresetRow } from "voice.slint";
+import { ChainStrip, MiniShape } from "chain.slint";
+
+/// The large drawing of a processor on glass: a response or a transfer curve. The equaliser has
+/// its three bands as handles; gate, de-esser and compressor have their threshold, which slides
+/// along the curve. The live level is a vertical line with a dot on the curve.
+component PlotView inherits VerticalLayout {
+    in property <int> plot;
+    in property <int> section;
+    in property <int> channel;
+    in property <color> tint;
+    in property <bool> on;
+    in property <string> label;
+    property <[CurvePoint]> no-points;
+    property <int> thr-selected: -1;
+    property <ChannelPlot> data: root.plot == 1 ? ChannelsPage.hpf-plot
+        : root.plot == 2 ? ChannelsPage.eq-plot
+        : root.plot == 3 ? ChannelsPage.compressor-plot
+        : root.plot == 4 ? ChannelsPage.gate-plot
+        : ChannelsPage.deesser-plot;
+    property <bool> transfer: root.plot >= 3;
+    property <float> out-db: root.plot == 4
+        ? (ChannelsPage.live-db < root.data.threshold ? ChannelsPage.live-db + min(0, root.data.range) : ChannelsPage.live-db)
+        : (ChannelsPage.live-db <= root.data.threshold ? ChannelsPage.live-db : root.data.threshold + (ChannelsPage.live-db - root.data.threshold) / max(1, root.data.ratio)) + root.data.gain;
+    property <[CurvePoint]> threshold-points: [{
+        x: max(0, min(1, (root.data.threshold + 60) / 60)),
+        y: max(0, min(1, (root.data.threshold + root.data.gain - root.data.y-from) / (root.data.y-to - root.data.y-from))),
+        label: @tr("Threshold"),
+        value: @tr("Threshold {} dB", root.data.threshold.to-fixed(1)),
+        colour: root.tint,
+        enabled: true
+    }];
+    property <string> eq-reading: ChannelsPage.eq-selected >= 0
+        ? ChannelsPage.section-values[root.section][3 * ChannelsPage.eq-selected].value + ", " + ChannelsPage.section-values[root.section][3 * ChannelsPage.eq-selected + 1].value
+        : "";
+
+    if root.plot == 2: CurveView {
+        label: root.label;
+        curve: root.data.curve;
+        area: root.data.area;
+        reference: root.data.reference;
+        columns: root.data.columns;
+        rows: root.data.rows;
+        tint: root.tint;
+        enabled: root.on;
+        points: ChannelsPage.eq-points;
+        selected <=> ChannelsPage.eq-selected;
+        reading: root.eq-reading;
+        point-moved(i, x, y) => {
+            ChannelsPage.eq-moved(root.channel, i, x, y);
+        }
+        point-scrolled(i, direction) => {
+            ChannelsPage.eq-scrolled(root.channel, i, direction);
+        }
+    }
+    if root.plot != 2: CurveView {
+        label: root.label;
+        curve: root.data.curve;
+        area: root.data.area;
+        reference: root.data.reference;
+        columns: root.data.columns;
+        rows: root.data.rows;
+        tint: root.tint;
+        enabled: root.on;
+        points: root.transfer ? root.threshold-points : root.no-points;
+        selected <=> root.thr-selected;
+        reading: root.thr-selected == 0 ? root.data.threshold.to-fixed(1) + " dB" : "";
+        has-marker: root.transfer && ChannelsPage.live-known && ChannelsPage.live-db > -80;
+        marker-x: (ChannelsPage.live-db + 60) / 60;
+        marker-y: (root.out-db - root.data.y-from) / (root.data.y-to - root.data.y-from);
+        point-moved(i, x, y) => {
+            ChannelsPage.threshold-moved(root.channel, root.section, x);
+        }
+    }
+}
+
+/// What a processor without a curve looks like, large, with a sentence about it.
+component StageDrawing inherits Rectangle {
+    in property <int> stage;
+    in property <color> tint;
+    in property <bool> off;
+    property <color> ink: root.off ? Hardware.glass-off : root.tint;
+
+    if root.stage == 0: Rectangle {
+        for param[i] in ChannelsPage.section-values[2]: Rectangle {
+            x: (parent.width - 330px) / 2 + i * 120px;
+            y: 12px;
+            width: 90px;
+            height: parent.height - 24px;
+            Rectangle {
+                x: 10px;
+                y: 0px;
+                width: 70px;
+                height: parent.height - 50px;
+                border-radius: Theme.radius;
+                background: Hardware.bar-unlit;
+                Rectangle {
+                    y: parent.height - self.height;
+                    height: parent.height * max(0, min(1, param.raw));
+                    border-radius: Theme.radius;
+                    background: root.ink;
+                }
+            }
+
+            Text {
+                y: parent.height - 46px;
+                width: parent.width;
+                height: 24px;
+                text: param.label;
+                color: root.off ? Hardware.glass-off : Hardware.glass-text;
+                font-size: Theme.text-body;
+                font-weight: Theme.bold;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+
+            Text {
+                y: parent.height - 22px;
+                width: parent.width;
+                height: 22px;
+                text: param.value;
+                color: Hardware.glass-soft;
+                font-size: Theme.text-small;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    if root.stage == 7: Rectangle {
+        Rectangle {
+            x: 60px;
+            y: parent.height / 2 - 70px;
+            width: parent.width - 120px;
+            height: 3px;
+            border-radius: 1.5px;
+            background: Hardware.glass-zero;
+            for param in ChannelsPage.section-values[1]: Rectangle {
+                x: (parent.width - self.width) * max(0, min(1, param.raw));
+                y: (parent.height - self.height) / 2;
+                width: 22px;
+                height: 22px;
+                border-radius: 11px;
+                background: root.ink;
+            }
+        }
+
+        Text {
+            x: 20px;
+            y: parent.height / 2 - 84px;
+            width: 40px;
+            height: 28px;
+            text: @tr("L");
+            color: Hardware.glass-soft;
+            font-size: Theme.text-body;
+            font-weight: Theme.bold;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        Text {
+            x: parent.width - 60px;
+            y: parent.height / 2 - 84px;
+            width: 40px;
+            height: 28px;
+            text: @tr("R");
+            color: Hardware.glass-soft;
+            font-size: Theme.text-body;
+            font-weight: Theme.bold;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        for param[i] in ChannelsPage.section-values[1]: Text {
+            x: 20px + i * (parent.width / 2 - 20px);
+            y: parent.height / 2 - 30px;
+            width: parent.width / 2 - 20px;
+            height: 28px;
+            text: param.label + "  " + param.value;
+            color: Hardware.glass-text;
+            font-size: Theme.text-body;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+
+    if root.stage == 6 || root.stage == 8: VerticalLayout {
+        padding: 24px;
+        spacing: 20px;
+        alignment: center;
+        Rectangle {
+            height: 96px;
+            MiniShape {
+                x: (parent.width - 240px) / 2;
+                width: 240px;
+                height: 96px;
+                d: root.stage == 6 ? "M2 28 Q14 2 26 28 Q38 2 50 28" : "M2 30 L24 16 Q34 9 58 6";
+                off: root.off;
+                tint: root.tint;
+            }
+        }
+
+        Text {
+            text: root.stage == 6 ? @tr("The Exciter adds brightness above the voice, Big Bottom adds weight below it.") : @tr("Evens out the level of the main output. It is shared by all channels.");
+            color: Hardware.glass-soft;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+/// The six effects as rows: switch, and the same reset, copy and paste as the processors.
+component EffectRows inherits ScrollArea {
+    property <int> channel: ChannelsPage.selected;
+    space-right: 8px;
+    space-below: 8px;
+    spacing: 2px;
+    for effect[i] in ChannelsPage.effects: Touchable {
+        height: 44px;
+        border-radius: Theme.radius;
+        label: @tr("{}, shown below", effect.title);
+        accessible-checkable: true;
+        accessible-checked: i == ChannelsPage.effect-selected;
+        background: i == ChannelsPage.effect-selected ? Hardware.glass-plate : self.hovered ? Hardware.glass-hover : transparent;
+        clicked => {
+            ChannelsPage.effect-selected = i;
+        }
+        HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 6px;
+            spacing: 10px;
+            Text {
+                text: effect.title;
+                color: effect.present ? Hardware.glass-text : Hardware.glass-off;
+                font-size: Theme.text-strong;
+                font-weight: Theme.heavy;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+
+            VerticalLayout {
+                alignment: center;
+                Switch {
+                    on-black: true;
+                    small: true;
+                    label: effect.title;
+                    text: "";
+                    checked: effect.on;
+                    enabled: effect.present;
+                    toggled(on) => {
+                        ChannelsPage.processor-toggled(root.channel, effect.id, on);
+                    }
+                }
+            }
+
+            IconButton {
+                on-black: true;
+                small: true;
+                icon: Icons.refresh;
+                label: @tr("Reset {} to its factory values", effect.title);
+                enabled: effect.changed && effect.present;
+                clicked => {
+                    ChannelsPage.processor-reset(root.channel, effect.id);
+                }
+            }
+
+            IconButton {
+                on-black: true;
+                small: true;
+                icon: Icons.copy;
+                label: @tr("Copy {}", effect.title);
+                enabled: effect.present;
+                clicked => {
+                    ChannelsPage.processor-copied(root.channel, effect.id);
+                }
+            }
+
+            IconButton {
+                on-black: true;
+                small: true;
+                icon: Icons.download;
+                label: @tr("Paste {}", effect.title);
+                enabled: effect.pasteable && effect.present;
+                clicked => {
+                    ChannelsPage.processor-pasted(root.channel, effect.id);
+                }
+            }
+        }
+    }
+}
+
+/// Name of the processor shown, its switch, and its reset, copy and paste.
+component StageHeader inherits HorizontalLayout {
+    in property <ChannelProcessor> info;
+    in property <int> stage;
+    in property <bool> narrow;
+    property <int> channel: ChannelsPage.selected;
+    height: 56px;
+    padding-left: 20px;
+    padding-right: 14px;
+    spacing: 12px;
+    Text {
+        text: root.stage == 9 ? @tr("Effects") : root.info.title;
+        color: Hardware.glass-text;
+        font-size: root.narrow ? Theme.text-section-advanced : 24px;
+        font-weight: Theme.heavy;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    if root.stage == 0: VerticalLayout {
+        alignment: center;
+        VoiceSwitch { }
+    }
+    if root.stage != 0 && root.stage != 9 && root.info.has-switch: VerticalLayout {
+        alignment: center;
+        Switch {
+            on-black: true;
+            label: root.info.title;
+            text: "";
+            checked: root.info.on;
+            enabled: root.info.present;
+            toggled(on) => {
+                ChannelsPage.processor-toggled(root.channel, root.info.id, on);
+            }
+        }
+    }
+    Rectangle {
+        horizontal-stretch: 1;
+    }
+
+    if root.stage != 9: VerticalLayout {
+        alignment: center;
+        IconButton {
+            on-black: true;
+            small: true;
+            icon: Icons.refresh;
+            label: @tr("Reset {} to its factory values", root.info.title);
+            enabled: root.info.changed && root.info.present;
+            clicked => {
+                ChannelsPage.processor-reset(root.channel, root.info.id);
+            }
+        }
+    }
+    if root.stage != 9: VerticalLayout {
+        alignment: center;
+        IconButton {
+            on-black: true;
+            small: true;
+            icon: Icons.copy;
+            label: @tr("Copy {}", root.info.title);
+            enabled: root.info.present;
+            clicked => {
+                ChannelsPage.processor-copied(root.channel, root.info.id);
+            }
+        }
+    }
+    if root.stage != 9: VerticalLayout {
+        alignment: center;
+        IconButton {
+            on-black: true;
+            small: true;
+            icon: Icons.download;
+            label: @tr("Paste {}", root.info.title);
+            enabled: root.info.pasteable && root.info.present;
+            clicked => {
+                ChannelsPage.processor-pasted(root.channel, root.info.id);
+            }
+        }
+    }
+}
+
+/// The three bands of the equaliser, each under its part of the curve.
+component EqBands inherits HorizontalLayout {
+    in property <int> section;
+    in property <color> tint;
+    in property <bool> live: true;
+    property <int> channel: ChannelsPage.selected;
+    spacing: 32px;
+    for b in 3: band := VerticalLayout {
+        property <ChannelParam> flag: ChannelsPage.section-flags[root.section][b];
+        property <ChannelParam> frequency: ChannelsPage.section-values[root.section][3 * b];
+        property <ChannelParam> gain: ChannelsPage.section-values[root.section][3 * b + 1];
+        property <ChannelParam> width-q: ChannelsPage.section-values[root.section][3 * b + 2];
+        property <bool> usable: root.live && self.flag.on && self.flag.present;
+        horizontal-stretch: 1;
+        spacing: 4px;
+        HorizontalLayout {
+            height: 36px;
+            spacing: Theme.s2;
+            Text {
+                text: band.flag.label;
+                color: band.usable ? Theme.legend : Theme.legend-soft;
+                font-size: 20px;
+                font-weight: Theme.heavy;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+
+            VerticalLayout {
+                alignment: center;
+                Switch {
+                    small: true;
+                    label: band.flag.label;
+                    text: "";
+                    checked: band.flag.on;
+                    enabled: band.flag.present && root.live;
+                    toggled(on) => {
+                        ChannelsPage.param-toggled(root.channel, band.flag.name, on);
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s4;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                Legend {
+                    text: @tr("Frequency");
+                }
+
+                Reading {
+                    alignment: left;
+                    height: 30px;
+                    font-size: 18px;
+                    font-weight: Theme.bold;
+                    value: band.frequency.raw;
+                    minimum: band.frequency.minimum;
+                    maximum: band.frequency.maximum;
+                    display: band.frequency.value;
+                    text-entry: true;
+                    enabled: band.usable;
+                    text-committed(typed) => {
+                        ChannelsPage.param-text(root.channel, band.frequency.name, typed);
+                    }
+                }
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                Legend {
+                    text: @tr("Gain");
+                }
+
+                Reading {
+                    alignment: left;
+                    height: 30px;
+                    font-size: 18px;
+                    font-weight: Theme.bold;
+                    value: band.gain.raw;
+                    minimum: band.gain.minimum;
+                    maximum: band.gain.maximum;
+                    display: band.gain.value;
+                    text-entry: true;
+                    enabled: band.usable;
+                    text-committed(typed) => {
+                        ChannelsPage.param-text(root.channel, band.gain.name, typed);
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s2;
+            Text {
+                width: 16px;
+                text: @tr("Q");
+                color: Theme.legend-soft;
+                font-size: Theme.text-small;
+                vertical-alignment: center;
+            }
+
+            Slider {
+                small: true;
+                label: band.width-q.label;
+                value: band.width-q.raw;
+                minimum: band.width-q.minimum;
+                maximum: band.width-q.maximum;
+                step: band.width-q.step;
+                has-default: true;
+                default-value: band.width-q.default-raw;
+                display: band.width-q.value;
+                text-entry: true;
+                enabled: band.usable;
+                tint: root.tint;
+                reading-width: 52px;
+                moved(v) => {
+                    ChannelsPage.param-moved(root.channel, band.width-q.name, v);
+                }
+                text-committed(typed) => {
+                    ChannelsPage.param-text(root.channel, band.width-q.name, typed);
+                }
+            }
+        }
+    }
+}
+
+/// Advanced mode: the chain drawn on glass with the processor chosen under it, its curve large,
+/// and its values below. One processor at a time.
+export component AdvancedPanel inherits VerticalLayout {
+    in property <color> tint;
+    in property <length> glass-min: 340px;
+    property <int> channel: ChannelsPage.selected;
+    property <int> stage: ChannelsPage.stage;
+    property <bool> wide: glass.width >= 700px;
+    property <ChannelProcessor> voice: {
+        id: 2,
+        title: @tr("Voice"),
+        has-switch: true,
+        on: !ChannelsPage.bypass,
+        present: ChannelsPage.processing-known,
+        note: "",
+        plot: 0,
+        pasteable: ChannelsPage.can-paste,
+        changed: true
+    };
+    property <ChannelProcessor> info: root.stage == 0 ? root.voice
+        : root.stage == 9 ? ChannelsPage.effects[ChannelsPage.effect-selected]
+        : ChannelsPage.processors[root.stage - 1];
+    property <bool> live: root.stage == 0 ? ChannelsPage.processing-known : root.info.has-switch ? root.info.on : true;
+    spacing: Theme.s6;
+
+    glass := Glass {
+        vertical-stretch: 1;
+        min-height: root.glass-min;
+        preferred-height: 420px;
+        VerticalLayout {
+            ChainStrip {
+                tint: root.tint;
+                names: root.wide;
+            }
+
+            Rectangle {
+                height: 1px;
+                background: Hardware.glass-rule;
+            }
+
+            StageHeader {
+                info: root.info;
+                stage: root.stage;
+                narrow: !root.wide;
+            }
+
+            Rectangle {
+                vertical-stretch: 1;
+                if root.stage == 9: EffectRows {
+                    width: parent.width;
+                    height: parent.height;
+                }
+                if root.stage != 9 && root.info.plot != 0: PlotView {
+                    width: parent.width;
+                    height: parent.height;
+                    plot: root.info.plot;
+                    section: root.info.id;
+                    channel: root.channel;
+                    tint: root.tint;
+                    on: root.live;
+                    label: root.info.title;
+                }
+                if root.stage != 9 && root.info.plot == 0: StageDrawing {
+                    width: parent.width;
+                    height: parent.height;
+                    stage: root.stage;
+                    tint: root.tint;
+                    off: !root.live;
+                }
+            }
+        }
+    }
+
+    VerticalLayout {
+        spacing: Theme.s2;
+        if root.info.note != "" && root.stage != 0 && root.stage != 9: Legend {
+            text: root.info.note;
+            wrap: word-wrap;
+        }
+        if root.stage == 0: PresetRow { }
+        if root.stage == 0 && ChannelsPage.editor-custom && ChannelsPage.processing-known: Legend {
+            text: @tr("The advanced settings are in use. Moving Depth, Sparkle or Punch replaces them.");
+            wrap: word-wrap;
+        }
+        if root.stage == 9: Text {
+            text: root.info.title;
+            color: Theme.legend;
+            font-size: 20px;
+            font-weight: Theme.heavy;
+        }
+        if root.info.plot == 2: EqBands {
+            section: root.info.id;
+            tint: root.tint;
+            live: root.live;
+        }
+        if root.info.plot != 2: KnobRow {
+            section: root.info.id;
+            tint: root.tint;
+            live: root.live;
+            cell: root.wide ? 126px : 100px;
+            size: 56px;
+        }
+        if root.info.plot != 2: FlagRow {
+            section: root.info.id;
+            live: root.live;
+        }
+        if root.stage == 9 && ChannelsPage.section-values[root.info.id].length == 0 && ChannelsPage.section-flags[root.info.id].length == 0: Legend {
+            text: @tr("This effect has no settings.");
+        }
+    }
+}

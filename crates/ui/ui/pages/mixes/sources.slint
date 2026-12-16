@@ -1,0 +1,184 @@
+import { SoundColours, Theme, Ui, Icon, Touchable, LitKey, ChannelKey } from "../../components.slint";
+import { FaderStrip } from "../strip.slint";
+import { MixesPage, MixSourceItem } from "state.slint";
+import { OutputLook, StripScroller, ScrollKeys, AllSources, Unreported } from "parts.slint";
+
+/// One source of the console, on its key, to be chosen.
+component SourceCell inherits Touchable {
+    in property <MixSourceItem> item;
+    in property <bool> selected;
+    label: @tr("{}, {}", root.item.name, root.item.status);
+    accessible-checkable: true;
+    accessible-checked: root.selected;
+    ring-radius: 10px;
+    clicked => {
+        MixesPage.selected-source = root.item.source;
+        MixesPage.refresh();
+    }
+    VerticalLayout {
+        alignment: start;
+        spacing: 6px;
+        HorizontalLayout {
+            alignment: center;
+            padding-top: 8px;
+            ChannelKey {
+                enabled: false;
+                label: root.item.name;
+                colour: root.item.colour;
+                text: root.item.label;
+                selected: root.selected;
+                width: Ui.compact ? 34px : 44px;
+                height: self.width;
+                text-size: Ui.compact ? 16px : 20px;
+            }
+        }
+
+        Text {
+            height: 36px;
+            text: root.item.name;
+            color: root.selected ? Theme.print : Theme.print-soft;
+            font-size: Theme.text-small;
+            font-weight: root.selected ? Theme.heavy : Theme.regular;
+            horizontal-alignment: center;
+            vertical-alignment: top;
+            wrap: word-wrap;
+            overflow: elide;
+        }
+    }
+}
+
+/// The sources that can be chosen, in the order of the faders.
+export component SourceBar inherits Rectangle {
+    property <length> cell: Ui.compact ? 76px : 90px;
+    property <bool> overflows: MixesPage.sources.length * root.cell > root.width;
+    height: Ui.compact ? 90px : 100px;
+    clip: true;
+    bar := Flickable {
+        width: 100%;
+        height: 100%;
+        content-width: max(self.width, MixesPage.sources.length * root.cell + (root.overflows ? keys.width + Theme.s2 : 0px));
+        content-height: self.height;
+        HorizontalLayout {
+            x: 0px;
+            width: MixesPage.sources.length * root.cell;
+            height: bar.height;
+            alignment: start;
+            for item in MixesPage.sources: SourceCell {
+                width: root.cell;
+                item: item;
+                selected: item.source == MixesPage.selected-source;
+            }
+        }
+    }
+
+    keys := ScrollKeys {
+        x: root.width - self.width;
+        y: (root.height - self.height) / 2;
+        shown: root.overflows;
+        nudged(direction) => {
+            bar.content-x = -max(0px, min(bar.content-width - bar.width, -bar.content-x + direction * root.cell * 3));
+        }
+    }
+}
+
+/// Who hears one source: one strip per output.
+export component SourcesBody inherits VerticalLayout {
+    spacing: Theme.s3;
+    HorizontalLayout {
+        spacing: Theme.s3;
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+
+        Text {
+            text: Ui.compact ? @tr("Outlined: follows its fader. White: set here.") : @tr("An outlined cap follows its fader. A white one is set here.");
+            color: Theme.legend-soft;
+            font-size: Ui.compact ? Theme.text-small : Theme.text-body;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+        }
+
+        if MixesPage.hidden-sources > 0 || MixesPage.show-all-sources: AllSources { }
+        ScrollKeys {
+            shown: scroller.overflowing;
+            nudged(direction) => {
+                scroller.nudge(direction);
+            }
+        }
+    }
+
+    if MixesPage.hearers.length == 0: Unreported { }
+    scroller := StripScroller {
+        count: MixesPage.hearers.length;
+        minimum: Ui.compact ? 87px : 115px;
+        for hearer in MixesPage.hearers: FaderStrip {
+            horizontal-stretch: 1;
+            name: hearer.name;
+            head-height: Ui.compact ? 78px : 90px;
+            cap: Ui.compact ? 0.374px : 0.43px;
+            value: hearer.level;
+            ghost: hearer.state != 1;
+            fader-enabled: hearer.on;
+            fader-label: @tr("Level of {} in {}", MixesPage.current-source.name, hearer.name);
+            level: true;
+            reading: hearer.state == 2 ? @tr("Off") : hearer.level-text;
+            faint: hearer.state == 2;
+            has-follow: hearer.state == 1;
+            follow: hearer.fader;
+            tint: SoundColours.colourless;
+            has-restore: hearer.state == 1;
+            restore-label: @tr("Follow the fader again on {}", hearer.name);
+            has-why: !hearer.heard && hearer.on;
+            why-label: @tr("Why is {} silent on {}", MixesPage.current-source.name, hearer.name);
+            mute-on: !hearer.on;
+            mute-label: @tr("{} off on {}", MixesPage.current-source.name, hearer.name);
+            moved(v) => {
+                MixesPage.level(MixesPage.current-source.source, hearer.output, v);
+            }
+            restore-pressed => {
+                MixesPage.follow(MixesPage.current-source.source, hearer.output);
+            }
+            why-pressed => {
+                MixesPage.why(MixesPage.current-source.source, hearer.output);
+            }
+            mute-pressed => {
+                MixesPage.power(MixesPage.current-source.source, hearer.output, !hearer.on);
+            }
+            VerticalLayout {
+                alignment: start;
+                spacing: 8px;
+                HorizontalLayout {
+                    alignment: center;
+                    LitKey {
+                        enabled: false;
+                        label: hearer.name;
+                        u: 1px;
+                        corner: 5px;
+                        bevel: 2px;
+                        inset: 1.5px;
+                        heart: 0.18;
+                        face: hearer.on ? hearer.colour : hearer.colour.mix(Theme.cut-ground, 0.28);
+                        width: Ui.compact ? 34px : 44px;
+                        height: self.width;
+                        Icon {
+                            x: (parent.width - self.width) / 2;
+                            y: (parent.height - self.height) / 2;
+                            glyph: OutputLook.glyph(hearer.output);
+                            size: parent.width * 0.5;
+                            tint: Theme.ink-on(Theme.light ? parent.face : hearer.colour);
+                        }
+                    }
+                }
+
+                Text {
+                    text: hearer.name;
+                    color: hearer.state == 2 ? Theme.legend-faint : Theme.legend;
+                    font-size: Ui.compact ? Theme.text-small : Theme.text-body;
+                    font-weight: Theme.heavy;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+}

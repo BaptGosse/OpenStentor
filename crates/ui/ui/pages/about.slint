@@ -1,0 +1,162 @@
+import { AboutSlint } from "std-widgets.slint";
+import { Theme, Ui, ScrollArea, Button, ButtonKind, Icons } from "../components.slint";
+import { Logo } from "../components/logo.slint";
+import { PrefsPage } from "settings/state.slint";
+
+component Block inherits VerticalLayout {
+    in property <string> title;
+    spacing: Theme.s3;
+    Text {
+        text: root.title;
+        color: Theme.legend;
+        font-size: Ui.compact ? Theme.text-section-compact : Theme.text-section;
+        font-weight: Theme.heavy;
+    }
+
+    @children
+}
+
+component Paragraph inherits Text {
+    color: Theme.legend-soft;
+    font-size: Theme.text-strong;
+    wrap: word-wrap;
+}
+
+/// The name, the mark, the sound, and what a person using or changing the application needs to
+/// know: its licence, who it does not belong to, what it is made with, where to ask.
+export component AboutPage inherits Rectangle {
+    in property <string> version;
+    VerticalLayout {
+        padding-left: Ui.compact ? 20px : 28px;
+        padding-right: Ui.compact ? 20px : 32px;
+        padding-top: Ui.compact ? 20px : 28px;
+        ScrollArea {
+            spacing: Theme.s8;
+            limit: 760px;
+            space-right: 12px;
+            HorizontalLayout {
+                spacing: Theme.s6;
+                alignment: start;
+                Logo {
+                    size: 112px;
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    spacing: Theme.s1;
+                    Text {
+                        text: "OpenStentor";
+                        color: Theme.legend;
+                        font-size: Ui.compact ? Theme.text-title-compact : Theme.text-title;
+                        font-weight: Theme.heavy;
+                        letter-spacing: (Ui.compact ? Theme.text-title-compact : Theme.text-title) * Theme.tracking-title;
+                    }
+
+                    Text {
+                        text: @tr("Version {}", root.version);
+                        color: Theme.legend-soft;
+                        font-size: Theme.text-value;
+                    }
+                }
+            }
+
+            Rectangle {
+                height: voice.height;
+                voice := Image {
+                    x: 0px;
+                    width: min(parent.width, 720px);
+                    height: self.width * 300 / 1412;
+                    image-fit: contain;
+                    source: @image-url("../../../../assets/logo/openstentor-voice.svg");
+                    accessible-role: none;
+                }
+            }
+
+            Text {
+                text: @tr("A native companion for the RØDECaster Pro II and Duo on Linux, made by its users.");
+                color: Theme.legend;
+                font-size: Theme.text-value;
+                wrap: word-wrap;
+            }
+
+            Block {
+                title: @tr("Licence");
+                Paragraph {
+                    text: @tr("OpenStentor is free software, under the Mozilla Public License 2.0.");
+                }
+
+                Paragraph {
+                    text: @tr("The name OpenStentor and its logo are reserved: the licence does not give the right to use them.");
+                }
+
+                HorizontalLayout {
+                    alignment: start;
+                    Button {
+                        text: @tr("Read the licence");
+                        icon: Icons.external;
+                        clicked => {
+                            PrefsPage.open-link("https://www.mozilla.org/MPL/2.0/");
+                        }
+                    }
+                }
+            }
+
+            Block {
+                title: @tr("Independence");
+                Paragraph {
+                    text: @tr("OpenStentor is not affiliated with RØDE Microphones, nor endorsed or supported by it. RØDE and RØDECaster are trademarks of their owner. The consoles drawn here are designed and made by RØDE.");
+                }
+            }
+
+            Block {
+                title: @tr("Made with");
+                Paragraph {
+                    text: @tr("The interface is made with Slint, used under the Slint Royalty-free Desktop, Mobile, and Web Applications License.");
+                }
+
+                HorizontalLayout {
+                    alignment: start;
+                    AboutSlint {
+                        max-width: 200px;
+                    }
+                }
+
+                Paragraph {
+                    text: @tr("The typeface is Radio Canada, under the SIL Open Font License 1.1.");
+                }
+
+                Paragraph {
+                    text: PrefsPage.notices == "" ? @tr("The other components and their licences are listed in THIRD-PARTY-NOTICES.txt, which comes with every package of OpenStentor.") : @tr("The other components and their licences are listed in {}", PrefsPage.notices);
+                }
+            }
+
+            Block {
+                title: @tr("Help");
+                Paragraph {
+                    text: @tr("A question, a problem or an idea: the project page is the place. In Settings, Diagnostics prepares a report without serial number or password, to attach to a problem.");
+                }
+
+                HorizontalLayout {
+                    spacing: Theme.s3;
+                    alignment: start;
+                    Button {
+                        text: @tr("Project page");
+                        icon: Icons.external;
+                        clicked => {
+                            PrefsPage.open-link(PrefsPage.repository);
+                        }
+                    }
+
+                    Button {
+                        text: @tr("Report a problem");
+                        icon: Icons.external;
+                        kind: ButtonKind.quiet;
+                        clicked => {
+                            PrefsPage.open-link(PrefsPage.repository + "/issues/new");
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

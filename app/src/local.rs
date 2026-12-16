@@ -1,0 +1,405 @@
+//! Recordings that are on this computer: the list, their waveform, playback and export.
+
+use std::fmt::Write as _;
+use std::fs::{self, File};
+use std::io::{Read, Seek, SeekFrom, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::thread::JoinHandle;
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
+
+use openstentor_device::audio::{self, Encoding, WavInfo, Waveform};
+use openstentor_device::recfiles::{self, Format, Track, free_name, safe_name};
+use openstentor_device::wavwriter;
+
+use crate::copies::{OPEN_FILE, Origin, read_note};
+use crate::platform;
+
+/// Folder of `base` that receives exports; it is not a recording.
+pub const EXPORTS_DIR: &str = "Exports";
+
+/// A folder of `base` that holds a recording.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LocalRecording {
+    pub dir: PathBuf,
+    pub name: String,
+    pub created_ms: Option<i64>,
+    pub origin: Origin,
+    pub tracks: Vec<Track>,
+    /// Length of the longest track.
+    pub duration_s: f64,
+    pub size: u64,
+    /// The recording was cut short (a crash, a full disk) and its files were put back in order.
+    pub recovered: bool,
+}
+
+fn modified_ms(path: &Path) -> Option<i64> {
+    let time = fs::metadata(path).ok()?.modified().ok()?;
+    i64::try_from(time.duration_since(UNIX_EPOCH).ok()?.as_millis()).ok()
+}
+
+fn recover(dir: &Path) -> bool {
+    let tracks = recfiles::scan_tracks(dir);
+    let mut changed = false;
+    for track in &tracks {
+        changed |= wavwriter::repair(&dir.join(&track.relative)).unwrap_or(false);
+    }
+    let _ = fs::remove_file(dir.join(OPEN_FILE));
+    changed
+}
+
+/// The recordings of `base`, newest first. A folder left with its "being recorded" marker by a
+/// crash is put back in order, except `active`, which is being written now.
+pub fn scan(base: &Path, active: Option<&Path>) -> Vec<LocalRecording> {
+    let Ok(entries) = fs::read_dir(base) else { return Vec::new() };
+    let mut out = Vec::new();
+    for entry in entries.filter_map(Result::ok) {
+        let dir = entry.path();
+        let Some(folder) = entry.file_name().to_str().map(str::to_string) else { continue };
+        if folder.starts_with('.') || folder == EXPORTS_DIR || !dir.is_dir() {
+            continue;
+        }
+        let is_active = active.is_some_and(|a| a == dir);
+        let recovered = !is_active && dir.join(OPEN_FILE).exists() && recover(&dir);
+        let tracks = recfiles::scan_tracks(&dir);
+        if tracks.is_empty() {
+            continue;
+        }
+        let note = read_note(&dir);
+        out.push(LocalRecording {
+            name: note.as_ref().map(|n| n.name.clone()).filter(|n| !n.is_empty()).unwrap_or(folder),
+            created_ms: note.as_ref().and_then(|n| n.created_ms).or_else(|| modified_ms(&dir)),
+            origin: note.map_or(Origin::Unknown, |n| n.origin),
+            duration_s: tracks.iter().map(|t| t.duration_s).fold(0.0, f64::max),
+            size: tracks.iter().map(|t| t.size).sum(),
+            tracks,
+            dir,
+            recovered,
+        });
+    }
+    out.sort_by(|a, b| b.created_ms.cmp(&a.created_ms).then_with(|| a.name.cmp(&b.name)));
+    out
+}
+
+/// SVG path of a waveform: the highest samples left to right, then the lowest back, in a box of one
+/// unit per column and 200 units high (100 is silence).
+pub fn wave_path(w: &Waveform) -> String {
+    let mut out = String::with_capacity(w.columns.len() * 24);
+    let y = |v: f32| 100.0 - f64::from(v.clamp(-1.0, 1.0)) * 100.0;
+    for (i, (_, hi)) in w.columns.iter().enumerate() {
+        let _ = write!(out, "{}{i}.5 {:.1} ", if i == 0 { "M" } else { "L" }, y(hi.max(0.01)));
+    }
+    for (i, (lo, _)) in w.columns.iter().enumerate().rev() {
+        let _ = write!(out, "L{i}.5 {:.1} ", y(lo.min(-0.01)));
+    }
+    if !out.is_empty() {
+        out.push('Z');
+    }
+    out
+}
+
+/// The `pw-play --format` name of a sample layout.
+pub fn raw_format(info: &WavInfo) -> Option<&'static str> {
+    Some(match (info.encoding, info.bits_per_sample) {
+        (Encoding::Pcm, 8) => "u8",
+        (Encoding::Pcm, 16) => "s16",
+        (Encoding::Pcm, 24) => "s24",
+        (Encoding::Pcm, 32) => "s32",
+        (Encoding::Float, 32) => "f32",
+        (Encoding::Float, 64) => "f64",
+        _ => return None,
+    })
+}
+
+/// The command that plays raw samples of `info` from its standard input. `None` for a layout it cannot
+/// play.
+pub fn play_command(program: &Path, info: &WavInfo) -> Option<Command> {
+    let format = raw_format(info)?;
+    if !(1..=2).contains(&info.channels) {
+        return None;
+    }
+    let mut command = Command::new(program);
+    command
+        .args(["--raw", "--rate", &info.sample_rate.to_string(), "--channels", &info.channels.to_string()])
+        .args(["--format", format, "--media-role", "Music", "-"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    Some(command)
+}
+
+/// A recording file that plays, started at any position.
+pub struct Playback {
+    child: Child,
+    stop: Arc<AtomicBool>,
+    feeder: Option<JoinHandle<()>>,
+    started: Instant,
+    offset_s: f64,
+    duration_s: f64,
+    pub path: PathBuf,
+}
+
+impl Playback {
+    /// Starts playing `file` from `from_s` seconds.
+    pub fn start(program: &Path, file: &Path, from_s: f64) -> Result<Playback, String> {
+        let info = audio::info(file).map_err(|e| format!("{} cannot be read: {e}", file.display()))?;
+        let fed = play_command(program, &info).ok_or_else(|| {
+            "this file has more than two channels or an unusual format: export it to listen to it".to_string()
+        })?;
+        let from = from_s.clamp(0.0, info.duration());
+        let mut command = platform::play_from(program, file, from).unwrap_or(fed);
+        let mut child = command.spawn().map_err(|e| format!("Cannot start {}: {e}", program.display()))?;
+        let stop = Arc::new(AtomicBool::new(false));
+        let (flag, path) = (stop.clone(), file.to_path_buf());
+        let first = (from * f64::from(info.sample_rate)) as u64;
+        let feeder = child.stdin.take().map(|mut stdin| {
+            std::thread::spawn(move || {
+                let _ = feed(&path, &info, first, &flag, &mut stdin);
+            })
+        });
+        Ok(Playback {
+            child,
+            stop,
+            feeder,
+            started: Instant::now(),
+            offset_s: from,
+            duration_s: info.duration(),
+            path: file.to_path_buf(),
+        })
+    }
+
+    /// Where playback is, in seconds.
+    pub fn position(&self) -> f64 {
+        (self.offset_s + self.started.elapsed().as_secs_f64()).min(self.duration_s)
+    }
+
+    /// Whether the player has finished or was closed.
+    pub fn finished(&mut self) -> bool {
+        matches!(self.child.try_wait(), Ok(Some(_)))
+    }
+
+    pub fn stop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        if let Some(feeder) = self.feeder.take() {
+            let _ = feeder.join();
+        }
+    }
+}
+
+impl Drop for Playback {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+fn feed(
+    path: &Path,
+    info: &WavInfo,
+    from_frame: u64,
+    stop: &AtomicBool,
+    out: &mut impl Write,
+) -> std::io::Result<()> {
+    let mut file = File::open(path)?;
+    let block = info.block_align().max(1);
+    let start = from_frame.min(info.frames()) * block;
+    file.seek(SeekFrom::Start(info.data_offset + start))?;
+    let mut left = info.data_len - start;
+    let mut buffer = vec![0u8; 1 << 16];
+    while left > 0 && !stop.load(Ordering::SeqCst) {
+        let want = left.min(buffer.len() as u64) as usize;
+        let n = file.read(&mut buffer[..want])?;
+        if n == 0 {
+            break;
+        }
+        out.write_all(&buffer[..n])?;
+        left -= n as u64;
+    }
+    Ok(())
+}
+
+/// What an export does.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ExportJob {
+    pub recording: String,
+    /// Tracks to export: path of the file and its title.
+    pub tracks: Vec<(PathBuf, String)>,
+    pub destination: PathBuf,
+    pub format: Format,
+    /// One file that sums the tracks, instead of one file per track.
+    pub mix: bool,
+}
+
+/// What an export wrote, and what it could not.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ExportResult {
+    pub written: Vec<PathBuf>,
+    pub failed: Vec<String>,
+}
+
+/// Runs an export; `ffmpeg` is needed for anything but copying one WAV file.
+pub fn export(job: &ExportJob, ffmpeg: Option<&Path>) -> ExportResult {
+    let mut result = ExportResult::default();
+    if let Err(e) = fs::create_dir_all(&job.destination) {
+        result.failed.push(format!("cannot create {}: {e}", job.destination.display()));
+        return result;
+    }
+    let ext = Some(job.format.extension());
+    let one = |name: String, inputs: Vec<PathBuf>, mix: bool, result: &mut ExportResult| {
+        let file = free_name(&job.destination, &safe_name(&name), ext);
+        let output = job.destination.join(file);
+        match recfiles::export(ffmpeg, &inputs, &output, job.format, mix) {
+            Ok(()) => result.written.push(output),
+            Err(e) => result.failed.push(format!("{name}: {e}")),
+        }
+    };
+    if job.mix && job.tracks.len() > 1 {
+        let inputs = job.tracks.iter().map(|(p, _)| p.clone()).collect();
+        one(format!("{} (mix of {} tracks)", job.recording, job.tracks.len()), inputs, true, &mut result);
+    } else {
+        for (path, title) in &job.tracks {
+            one(format!("{} - {title}", job.recording), vec![path.clone()], false, &mut result);
+        }
+    }
+    result
+}
+
+/// Current time in milliseconds since the epoch.
+pub fn now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::copies::{Note, write_note};
+    use openstentor_device::simulator::demo_recording;
+
+    fn folder(base: &Path, name: &str, files: &[(&str, u16)]) -> PathBuf {
+        let dir = base.join(name);
+        for (file, channels) in files {
+            let path = dir.join(file);
+            fs::create_dir_all(path.parent().expect("parent")).expect("dirs");
+            fs::write(path, demo_recording(*channels, 1.0, 3)).expect("wav");
+        }
+        dir
+    }
+
+    #[test]
+    fn the_list_is_every_folder_with_audio_newest_first() {
+        let base = tempfile::tempdir().expect("temp dir");
+        let a = folder(base.path(), "a", &[("Stereo Mix.wav", 2), ("Multitrack/Mic 1.wav", 1)]);
+        let b = folder(base.path(), "b", &[("Mix.wav", 2)]);
+        fs::create_dir(base.path().join("empty")).expect("empty");
+        fs::write(base.path().join("loose.wav"), b"x").expect("loose file");
+        write_note(
+            &a,
+            &Note {
+                origin: Origin::Console,
+                name: "Interview".into(),
+                created_ms: Some(100),
+                ..Note::default()
+            },
+        )
+        .expect("note");
+        write_note(&b, &Note { origin: Origin::Computer, created_ms: Some(900), ..Note::default() })
+            .expect("note");
+        let list = scan(base.path(), None);
+        assert_eq!(list.iter().map(|r| r.name.as_str()).collect::<Vec<_>>(), ["b", "Interview"]);
+        assert_eq!((list[1].origin, list[1].tracks.len()), (Origin::Console, 2));
+        assert_eq!(list[1].tracks[0].relative, "Stereo Mix.wav");
+        assert!((list[0].duration_s - 1.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn a_recording_cut_short_is_recovered_unless_it_is_being_written() {
+        let base = tempfile::tempdir().expect("temp dir");
+        let dir = folder(base.path(), "crash", &[("Main mix.wav", 2)]);
+        let wav = dir.join("Main mix.wav");
+        let mut bytes = fs::read(&wav).expect("read");
+        bytes.truncate(44 + 6 * 100);
+        fs::write(&wav, &bytes).expect("cut");
+        fs::write(dir.join(OPEN_FILE), "").expect("marker");
+        let mut stale = bytes[..44].to_vec();
+        stale[40..44].copy_from_slice(&1_000_000u32.to_le_bytes());
+        stale.extend_from_slice(&bytes[44..]);
+        fs::write(&wav, stale).expect("stale header");
+        assert!(scan(base.path(), Some(&dir)).iter().all(|r| !r.recovered));
+        assert!(dir.join(OPEN_FILE).exists(), "the recording in progress keeps its marker");
+        let list = scan(base.path(), None);
+        assert!(list[0].recovered && !dir.join(OPEN_FILE).exists());
+        assert_eq!(audio::info(&wav).expect("info").frames(), 100);
+    }
+
+    #[test]
+    fn the_player_gets_raw_samples_in_their_own_format() {
+        let info = WavInfo {
+            encoding: Encoding::Pcm,
+            channels: 2,
+            sample_rate: 48_000,
+            bits_per_sample: 24,
+            data_offset: 44,
+            data_len: 0,
+        };
+        let command = play_command(Path::new("/usr/bin/pw-play"), &info).expect("command");
+        let args: Vec<_> = command.get_args().filter_map(|a| a.to_str()).collect();
+        assert!(args.windows(2).any(|w| w == ["--format", "s24"]));
+        assert!(args.windows(2).any(|w| w == ["--rate", "48000"]));
+        assert_eq!(args.last(), Some(&"-"));
+        assert!(play_command(Path::new("pw-play"), &WavInfo { channels: 16, ..info }).is_none());
+        assert_eq!(
+            raw_format(&WavInfo { encoding: Encoding::Float, bits_per_sample: 32, ..info }),
+            Some("f32")
+        );
+        assert_eq!(raw_format(&WavInfo { bits_per_sample: 12, ..info }), None);
+    }
+
+    #[test]
+    fn playing_from_a_position_sends_only_what_follows() {
+        let base = tempfile::tempdir().expect("temp dir");
+        let dir = folder(base.path(), "p", &[("a.wav", 2)]);
+        let info = audio::info(&dir.join("a.wav")).expect("info");
+        let mut sent = Vec::new();
+        feed(&dir.join("a.wav"), &info, 24_000, &AtomicBool::new(false), &mut sent).expect("feed");
+        assert_eq!(sent.len() as u64, info.data_len - 24_000 * 6);
+        sent.clear();
+        feed(&dir.join("a.wav"), &info, 10_000_000, &AtomicBool::new(false), &mut sent)
+            .expect("past the end");
+        assert!(sent.is_empty());
+        feed(&dir.join("a.wav"), &info, 0, &AtomicBool::new(true), &mut sent).expect("stopped");
+        assert!(sent.is_empty());
+    }
+
+    #[test]
+    fn the_waveform_is_a_closed_shape_one_unit_per_column() {
+        let w =
+            Waveform { sample_rate: 48_000, channels: 2, frames: 3, columns: vec![(-0.5, 0.5), (-1.0, 1.0)] };
+        assert_eq!(wave_path(&w), "M0.5 50.0 L1.5 0.0 L1.5 200.0 L0.5 150.0 Z");
+        assert_eq!(wave_path(&Waveform { columns: vec![], ..w }), "");
+    }
+
+    #[test]
+    fn exports_never_overwrite_and_name_files_after_the_recording() {
+        let base = tempfile::tempdir().expect("temp dir");
+        let dir = folder(base.path(), "r", &[("Mic 1.wav", 1), ("Mic 2.wav", 1)]);
+        let job = ExportJob {
+            recording: "Interview".into(),
+            tracks: vec![(dir.join("Mic 1.wav"), "Mic 1".into()), (dir.join("Mic 2.wav"), "Mic 2".into())],
+            destination: base.path().join("out"),
+            format: Format::Wav,
+            mix: false,
+        };
+        let first = export(&job, None);
+        assert_eq!(first.written.len(), 2);
+        assert!(first.written[0].ends_with("Interview - Mic 1.wav"));
+        let second = export(&job, None);
+        assert!(second.written[0].ends_with("Interview - Mic 1 (2).wav"), "{:?}", second.written);
+        let mixed = export(&ExportJob { mix: true, ..job }, None);
+        assert!(mixed.written.is_empty() && mixed.failed[0].contains("ffmpeg"), "{:?}", mixed.failed);
+    }
+}

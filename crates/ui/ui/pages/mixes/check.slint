@@ -1,0 +1,95 @@
+import { Theme, Ui, ToastKind, Button, ButtonKind, IconButton, Icons, Switch, Slider, NumberField, Reading, Touchable, Segmented, Tabs, Select, Lamp, Tag, Label, Legend, Note, Heading, Rule, Page, PageHeader, ScrollArea, Section, Field, Fact, EmptyState, Well, ListRow, Banner, Dialog } from "../../components.slint";
+import { MixesPage, MixCellView } from "state.slint";
+import { Unreported, ListenNotice } from "parts.slint";
+
+export component CheckTab inherits ScrollArea {
+    limit: 760px;
+    spacing: Theme.s4;
+    VerticalLayout {
+        spacing: Theme.s2;
+        Field {
+            label: @tr("Source");
+            Select {
+                options: MixesPage.check-sources;
+                current: MixesPage.check-source;
+                accessible-label: @tr("Source to check");
+                selected(i) => {
+                    MixesPage.check-source = i;
+                    MixesPage.refresh();
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+
+        Field {
+            label: @tr("Output");
+            Select {
+                options: MixesPage.check-outputs;
+                current: MixesPage.check-output;
+                accessible-label: @tr("Output to check");
+                selected(i) => {
+                    MixesPage.check-output = i;
+                    MixesPage.refresh();
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+    }
+
+    if MixesPage.check.ok: VerticalLayout {
+        spacing: Theme.s3;
+        Rule { }
+        HorizontalLayout {
+            spacing: Theme.s3;
+            VerticalLayout {
+                alignment: start;
+                padding-top: 6px;
+                Lamp {
+                    lit: true;
+                    lamp: MixesPage.check.heard ? Theme.green : Theme.red;
+                }
+            }
+
+            Text {
+                text: MixesPage.check.sentence;
+                color: Theme.legend;
+                font-size: Theme.text-section-advanced;
+                font-weight: Theme.heavy;
+                wrap: word-wrap;
+                horizontal-stretch: 1;
+                accessible-role: text;
+            }
+        }
+
+        if MixesPage.check.hint != "": Note {
+            text: MixesPage.check.hint;
+        }
+        if MixesPage.check.note != "": Note {
+            text: MixesPage.check.note;
+        }
+        if MixesPage.listen-count > 0 && MixesPage.check-listen-kind > 0: ListenNotice {
+            kind: MixesPage.check-listen-kind;
+        }
+        if !MixesPage.check.certain: Legend {
+            text: @tr("To be confirmed: this reading rests on an inference that no console has shown yet.");
+            wrap: word-wrap;
+        }
+        if MixesPage.check.fix != "": HorizontalLayout {
+            alignment: start;
+            Button {
+                text: MixesPage.check.fix;
+                kind: ButtonKind.main;
+                label: @tr("Fix: {}", MixesPage.check.fix);
+                clicked => {
+                    MixesPage.fix(MixesPage.check.source, MixesPage.check.output);
+                }
+            }
+        }
+    }
+}

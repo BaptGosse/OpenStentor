@@ -1,0 +1,59 @@
+[workspace]
+resolver = "3"
+members = ["crates/protocol", "crates/device", "crates/computer", "crates/ui", "app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+license = "MPL-2.0"
+repository = "https://github.com/BaptGosse/OpenStentor"
+authors = ["BaptGosse"]
+
+[workspace.dependencies]
+openstentor-protocol = { path = "crates/protocol" }
+openstentor-device = { path = "crates/device" }
+openstentor-computer = { path = "crates/computer" }
+openstentor-ui = { path = "crates/ui" }
+slint = { version = "1.18", default-features = false, features = [
+    "std",
+    "compat-1-2",
+    "accessibility",
+    "backend-winit",
+    "renderer-femtovg",
+    "renderer-software",
+    "unstable-winit-030",
+] }
+serde_json = { version = "1", features = ["preserve_order"] }
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"
+print_stdout = "warn"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.fast]
+inherits = "release"
+lto = false
+codegen-units = 16
+
+[profile.release]
+# One codegen unit and fat LTO: smaller and faster, paid once by package builds. Unwinding stays
+# on: after a panic, the transfer code still has to take the console out of transfer mode.
+lto = "fat"
+codegen-units = 1
+strip = "symbols"

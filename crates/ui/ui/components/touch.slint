@@ -1,0 +1,117 @@
+import { Theme } from "../theme.slint";
+
+/// Keyboard focus mark, drawn outside its parent. On a light desk it has a white halo, so that it also
+/// shows on the drawn console, which stays black.
+export component FocusRing inherits Rectangle {
+    in property <length> radius: Theme.radius;
+    Rectangle {
+        x: -4px;
+        y: -4px;
+        width: root.width + 8px;
+        height: root.height + 8px;
+        border-radius: root.radius + 4px;
+        border-width: 2px;
+        border-color: Theme.focus;
+    }
+
+    if Theme.light: Rectangle {
+        x: -6px;
+        y: -6px;
+        width: root.width + 12px;
+        height: root.height + 12px;
+        border-radius: root.radius + 6px;
+        border-width: 2px;
+        border-color: Theme.focus-halo;
+    }
+}
+
+/// Text shown by a `Tooltip` element: `Tooltip { Tip { text: "..."; } }`.
+export component Tip inherits Rectangle {
+    in property <string> text;
+    background: Theme.tip;
+    border-radius: Theme.radius;
+    HorizontalLayout {
+        padding: 6px;
+        padding-left: 10px;
+        padding-right: 10px;
+        Text {
+            text: root.text;
+            color: Theme.on-tip;
+            font-size: Theme.text-small;
+            wrap: word-wrap;
+            max-width: 280px;
+        }
+    }
+}
+
+/// Anything that can be pressed: pointer, Space and Enter, focus ring and tooltip.
+export component Touchable inherits Rectangle {
+    in property <bool> enabled: true;
+    in property <string> label;
+    in property <string> tip;
+    in property <length> ring-radius: Theme.radius;
+    out property <bool> hovered: touch.has-hover && root.enabled;
+    out property <bool> pressed: (touch.pressed || root.held) && root.enabled;
+    out property <bool> focused: scope.has-focus;
+    callback clicked();
+    /// Right button, with the position of the pointer in this element.
+    callback secondary-clicked(length, length);
+    property <bool> held;
+    forward-focus: scope;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if root.enabled {
+            root.clicked();
+        }
+    }
+    scope := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == Key.Return {
+                root.held = true;
+                return accept;
+            }
+            reject
+        }
+        key-released(event) => {
+            if (event.text == " " || event.text == Key.Return) && root.held {
+                root.held = false;
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+        focus-lost => {
+            root.held = false;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => {
+            root.clicked();
+        }
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.right {
+                root.secondary-clicked(touch.mouse-x, touch.mouse-y);
+            }
+        }
+    }
+
+    @children
+
+    if root.focused: FocusRing {
+        radius: root.ring-radius;
+    }
+    if root.tip != "": Rectangle {
+        Tooltip {
+            Tip {
+                text: root.tip;
+            }
+        }
+    }
+}

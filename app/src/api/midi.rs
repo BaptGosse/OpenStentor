@@ -1,0 +1,400 @@
+//! The console's MIDI port: messages, the user's bindings and notes sent to the console.
+//!
+//! Reaching the port is the business of `platform::midi`. Hot plugging is handled by looking for
+//! the port again when it disappears.
+
+use std::collections::HashMap;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::process::Stdio;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::thread::{self, JoinHandle};
+use std::time::Duration;
+
+use openstentor_device::place::{Owner, Place, Thing};
+use serde::{Deserialize, Serialize};
+
+use super::dispatch::Api;
+use super::error::{ApiError, ErrorCode};
+use super::exec::Access;
+use super::roster::Entry;
+use super::types::Command;
+use crate::fleet::SessionId;
+use crate::platform::midi as port;
+
+/// What the names the kernel gives to the sound cards of the Pro II and the Duo have in common.
+pub const DEVICE_NAME: &str = "rodecaster";
+
+const SEARCH: Duration = Duration::from_secs(2);
+/// Programs a binding may have running at once.
+const MAX_PROGRAMS: usize = 8;
+
+/// True for the name a system gives a console's MIDI port.
+pub fn is_console_port(name: &str) -> bool {
+    name.to_lowercase().replace('ø', "o").contains(DEVICE_NAME)
+}
+
+/// The MIDI port of a console: a device file on Linux, the name of the port elsewhere.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Port {
+    pub path: PathBuf,
+    /// Where its console is plugged in, when the system tells.
+    pub place: Option<Place>,
+}
+
+/// Whether any console has a MIDI port on this computer.
+pub fn any_device() -> bool {
+    !port::ports().is_empty()
+}
+
+/// The MIDI port of `owner`, when it is plugged in. Without an owner, the one of the only console
+/// there is.
+pub fn find_device(owner: Option<&Owner>) -> Option<PathBuf> {
+    let mut ports = port::ports();
+    let own = match owner {
+        Some(owner) => {
+            let things: Vec<Thing> = ports.iter().map(|p| Thing::at(p.place.clone())).collect();
+            owner.own(&things).ok()?.first().copied()?
+        }
+        None if ports.len() == 1 => 0,
+        None => return None,
+    };
+    Some(ports.swap_remove(own).path)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Kind {
+    NoteOn,
+    NoteOff,
+    ControlChange,
+    ProgramChange,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Message {
+    pub kind: Kind,
+    /// 1 to 16.
+    pub channel: u8,
+    /// Note, controller or program number.
+    pub number: u8,
+    /// Velocity or controller value; 0 for program changes.
+    pub value: u8,
+}
+
+/// Turns a stream of MIDI bytes into messages, with running status.
+#[derive(Debug, Default)]
+pub struct Parser {
+    status: u8,
+    data: [u8; 2],
+    have: usize,
+}
+
+impl Parser {
+    pub fn feed(&mut self, byte: u8) -> Option<Message> {
+        match byte {
+            0xF8..=0xFF => None,
+            0xF0..=0xF7 => {
+                self.status = if byte == 0xF0 { 0xF0 } else { 0 };
+                self.have = 0;
+                None
+            }
+            0x80..=0xEF => {
+                self.status = byte;
+                self.have = 0;
+                None
+            }
+            _ => {
+                if self.status < 0x80 || self.status >= 0xF0 {
+                    return None;
+                }
+                self.data[self.have] = byte;
+                self.have += 1;
+                let needed = if matches!(self.status & 0xF0, 0xC0 | 0xD0) { 1 } else { 2 };
+                if self.have < needed {
+                    return None;
+                }
+                self.have = 0;
+                let channel = (self.status & 0x0F) + 1;
+                let [a, b] = self.data;
+                match self.status & 0xF0 {
+                    0x80 => Some(Message { kind: Kind::NoteOff, channel, number: a, value: b }),
+                    0x90 if b == 0 => Some(Message { kind: Kind::NoteOff, channel, number: a, value: 0 }),
+                    0x90 => Some(Message { kind: Kind::NoteOn, channel, number: a, value: b }),
+                    0xB0 => Some(Message { kind: Kind::ControlChange, channel, number: a, value: b }),
+                    0xC0 => Some(Message { kind: Kind::ProgramChange, channel, number: a, value: 0 }),
+                    _ => None,
+                }
+            }
+        }
+    }
+}
+
+/// What makes a binding fire.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Trigger {
+    pub kind: Kind,
+    pub number: u8,
+    /// MIDI channel 1 to 16; any channel when absent.
+    #[serde(default)]
+    pub channel: Option<u8>,
+    /// Required velocity or value; any when absent.
+    #[serde(default)]
+    pub value: Option<u8>,
+}
+
+impl Trigger {
+    pub fn matches(&self, message: &Message) -> bool {
+        self.kind == message.kind
+            && self.number == message.number
+            && self.channel.is_none_or(|c| c == message.channel)
+            && self.value.is_none_or(|v| v == message.value)
+    }
+}
+
+/// What a binding does. It only ever comes from the user's own preferences.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Action {
+    /// Runs a command of the automation interface.
+    Api { command: Command },
+    /// Starts a program with arguments, without a shell.
+    Shell {
+        program: String,
+        #[serde(default)]
+        args: Vec<String>,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Binding {
+    #[serde(default)]
+    pub name: String,
+    /// The console it acts on, by name or key; the one that sent the message when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub console: Option<String>,
+    pub trigger: Trigger,
+    pub action: Action,
+}
+
+/// Calls `on_message` for each message the console sends until `stop` is set. Returns when the
+/// device disappears or cannot be read.
+pub fn read_messages(path: &Path, stop: &AtomicBool, mut on_message: impl FnMut(Message)) -> io::Result<()> {
+    let mut parser = Parser::default();
+    port::read(path, stop, &mut |bytes| {
+        bytes.iter().filter_map(|b| parser.feed(*b)).for_each(&mut on_message);
+    })
+}
+
+/// Sends notes to the console.
+#[derive(Default)]
+pub struct MidiOut;
+
+impl MidiOut {
+    fn write(owner: Option<&Owner>, bytes: [u8; 3]) -> Result<(), ApiError> {
+        let path = find_device(owner).ok_or_else(|| {
+            ApiError::new(ErrorCode::NotConnected, "the console's MIDI port was not found; is it plugged in?")
+        })?;
+        port::write(&path, &bytes)
+            .map_err(|e| ApiError::new(ErrorCode::Failed, format!("cannot write to the MIDI port: {e}")))
+    }
+
+    /// Plays a note and waits for its release; for programs that exit right after.
+    pub fn play_note(
+        &self,
+        owner: Option<&Owner>,
+        channel: u8,
+        note: u8,
+        velocity: u8,
+        duration_ms: u32,
+    ) -> Result<(), ApiError> {
+        let status = channel.saturating_sub(1) & 0x0F;
+        Self::write(owner, [0x90 | status, note, velocity])?;
+        thread::sleep(Duration::from_millis(u64::from(duration_ms)));
+        Self::write(owner, [0x80 | status, note, 0])
+    }
+
+    /// Plays a note for `duration_ms`, then releases it from a background thread.
+    pub fn send_note(
+        &self,
+        owner: Option<&Owner>,
+        channel: u8,
+        note: u8,
+        velocity: u8,
+        duration_ms: u32,
+    ) -> Result<(), ApiError> {
+        let status = channel.saturating_sub(1) & 0x0F;
+        Self::write(owner, [0x90 | status, note, velocity])?;
+        let owner = owner.cloned();
+        thread::spawn(move || {
+            thread::sleep(Duration::from_millis(u64::from(duration_ms)));
+            let _ = Self::write(owner.as_ref(), [0x80 | status, note, 0]);
+        });
+        Ok(())
+    }
+}
+
+/// Reads the MIDI port of every console and runs the user's bindings.
+pub struct MidiService {
+    stop: Arc<AtomicBool>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl MidiService {
+    pub fn start(bindings: Vec<Binding>, api: Arc<Api>) -> MidiService {
+        let stop = Arc::new(AtomicBool::new(false));
+        let flag = stop.clone();
+        let thread = thread::spawn(move || {
+            let bindings = Arc::new(bindings);
+            let running = Arc::new(AtomicUsize::new(0));
+            let mut readers: HashMap<SessionId, JoinHandle<()>> = HashMap::new();
+            while !flag.load(Ordering::Relaxed) {
+                readers.retain(|_, reader| !reader.is_finished());
+                for entry in api.roster().entries() {
+                    let id = entry.remote.id();
+                    if readers.contains_key(&id) {
+                        continue;
+                    }
+                    let Some(path) = entry.remote.seat().owner().and_then(|o| find_device(Some(&o))) else {
+                        continue;
+                    };
+                    let (flag, api) = (flag.clone(), api.clone());
+                    let (bindings, running) = (bindings.clone(), running.clone());
+                    let reader = thread::spawn(move || {
+                        let _ = read_messages(&path, &flag, |message| {
+                            for binding in bindings.iter().filter(|b| b.trigger.matches(&message)) {
+                                run_action(binding, &message, &entry, &api, &running);
+                            }
+                        });
+                    });
+                    readers.insert(id, reader);
+                }
+                for _ in 0..20 {
+                    if flag.load(Ordering::Relaxed) {
+                        break;
+                    }
+                    thread::sleep(SEARCH / 20);
+                }
+            }
+            for (_, reader) in readers {
+                let _ = reader.join();
+            }
+        });
+        MidiService { stop, thread: Some(thread) }
+    }
+
+    pub fn stop(mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        if let Some(t) = self.thread.take() {
+            let _ = t.join();
+        }
+    }
+}
+
+/// Runs a binding for a message of the console `from`, which it acts on unless it names another.
+fn run_action(binding: &Binding, message: &Message, from: &Entry, api: &Api, running: &Arc<AtomicUsize>) {
+    let own = from.remote.seat().key().map(|k| k.to_hex());
+    let console = binding.console.clone().or(own);
+    match &binding.action {
+        Action::Api { command } => {
+            let _ = api.execute_on(console.as_deref(), command.clone(), None, Access::Local);
+        }
+        Action::Shell { program, args } => {
+            if running.load(Ordering::Relaxed) >= MAX_PROGRAMS {
+                return;
+            }
+            let child = std::process::Command::new(program)
+                .args(args)
+                .env("OPENSTENTOR_MIDI_KIND", format!("{:?}", message.kind))
+                .env("OPENSTENTOR_MIDI_CHANNEL", message.channel.to_string())
+                .env("OPENSTENTOR_MIDI_NUMBER", message.number.to_string())
+                .env("OPENSTENTOR_MIDI_VALUE", message.value.to_string())
+                .env("OPENSTENTOR_CONSOLE", console.unwrap_or_default())
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn();
+            if let Ok(mut child) = child {
+                running.fetch_add(1, Ordering::Relaxed);
+                let running = running.clone();
+                thread::spawn(move || {
+                    let _ = child.wait();
+                    running.fetch_sub(1, Ordering::Relaxed);
+                });
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_console_port_is_recognised_whatever_its_spelling() {
+        assert!(is_console_port("RODECaster Pro II"));
+        assert!(is_console_port("2- R\u{d8}DECaster Pro II MIDI 1"));
+        assert!(!is_console_port("USB MIDI Interface"));
+    }
+
+    fn feed(parser: &mut Parser, bytes: &[u8]) -> Vec<Message> {
+        bytes.iter().filter_map(|b| parser.feed(*b)).collect()
+    }
+
+    #[test]
+    fn messages_are_decoded_with_running_status() {
+        let mut p = Parser::default();
+        let got = feed(&mut p, &[0x90, 60, 100, 61, 90, 0x80, 60, 0, 0x90, 62, 0]);
+        assert_eq!(
+            got,
+            vec![
+                Message { kind: Kind::NoteOn, channel: 1, number: 60, value: 100 },
+                Message { kind: Kind::NoteOn, channel: 1, number: 61, value: 90 },
+                Message { kind: Kind::NoteOff, channel: 1, number: 60, value: 0 },
+                Message { kind: Kind::NoteOff, channel: 1, number: 62, value: 0 },
+            ]
+        );
+        let got = feed(&mut p, &[0xBF, 7, 127, 0xC2, 5]);
+        assert_eq!(got[0], Message { kind: Kind::ControlChange, channel: 16, number: 7, value: 127 });
+        assert_eq!(got[1], Message { kind: Kind::ProgramChange, channel: 3, number: 5, value: 0 });
+    }
+
+    #[test]
+    fn real_time_bytes_and_system_exclusive_are_skipped() {
+        let mut p = Parser::default();
+        let got = feed(&mut p, &[0x90, 60, 0xF8, 100, 0xF0, 1, 2, 3, 0xF7, 60, 100, 0x91, 10, 20]);
+        assert_eq!(got.len(), 2);
+        assert_eq!(got[0].number, 60);
+        assert_eq!(got[1], Message { kind: Kind::NoteOn, channel: 2, number: 10, value: 20 });
+        assert!(feed(&mut p, &[0xF0, 0x05, 0x06, 0xF7, 0x05]).is_empty());
+    }
+
+    #[test]
+    fn triggers_match_what_they_name() {
+        let on = Message { kind: Kind::NoteOn, channel: 10, number: 36, value: 127 };
+        let t = |channel, value| Trigger { kind: Kind::NoteOn, number: 36, channel, value };
+        assert!(t(None, None).matches(&on));
+        assert!(t(Some(10), Some(127)).matches(&on));
+        assert!(!t(Some(1), None).matches(&on));
+        assert!(!t(None, Some(1)).matches(&on));
+        assert!(!Trigger { kind: Kind::NoteOff, number: 36, channel: None, value: None }.matches(&on));
+    }
+
+    #[test]
+    fn bindings_round_trip_through_json() {
+        let text = r#"[
+            {"name":"mute mic","trigger":{"kind":"note_on","number":36,"channel":10},
+             "action":{"type":"api","command":{"method":"channel.mute","params":{"channel":1,"muted":true}}}},
+            {"trigger":{"kind":"control_change","number":7},
+             "action":{"type":"shell","program":"notify-send","args":["hello"]}}
+        ]"#;
+        let bindings: Vec<Binding> = serde_json::from_str(text).expect("parse");
+        assert_eq!(bindings.len(), 2);
+        assert!(matches!(&bindings[1].action, Action::Shell { program, .. } if program == "notify-send"));
+        assert!(bindings.iter().all(|b| b.console.is_none()), "bindings written before consoles had names");
+        let again: Vec<Binding> =
+            serde_json::from_str(&serde_json::to_string(&bindings).expect("write")).expect("read");
+        assert_eq!(again, bindings);
+    }
+}

@@ -1,0 +1,148 @@
+import { Theme, Ui, Icon, Icons, Touchable, ScrollArea, EmptyState, Tabs, Dialog, TextField } from "../components.slint";
+import { RecordingsPage, RecordingVolume, RecordingRow, RecWarning, RecKey, CopyRow, LocalRow, TrackRow } from "recordings/state.slint";
+import { ConsoleSide } from "recordings/console.slint";
+import { CopySide } from "recordings/copy.slint";
+import { LocalSide } from "recordings/local.slint";
+import { Advanced } from "recordings/advanced.slint";
+import { Notice } from "recordings/parts.slint";
+
+export { RecordingsPage, RecordingVolume, RecordingRow, RecWarning, RecKey, CopyRow, LocalRow, TrackRow }
+
+export component RecordingsView inherits Rectangle {
+    property <bool> copying: RecordingsPage.copy-busy || RecordingsPage.copy-finished;
+    property <bool> shelf-open;
+    property <bool> asking-folder;
+    property <length> margin: Ui.compact ? 20px : 28px;
+    property <length> title-size: Ui.compact ? Theme.text-title-compact : Theme.text-title;
+    property <string> title: root.copying
+        ? (RecordingsPage.copy-busy ? @tr("Copying {n} recording" | "Copying {n} recordings" % RecordingsPage.copy-rows.length)
+            : RecordingsPage.copy-outcome == 1 ? @tr("Copied {n} recording" | "Copied {n} recordings" % RecordingsPage.copy-rows.length)
+            : RecordingsPage.copy-outcome == 2 ? @tr("Copy stopped")
+            : @tr("Copy failed"))
+        : RecordingsPage.tab == 0 ? RecordingsPage.state-text
+        : RecordingsPage.local-selected >= 0 && RecordingsPage.local-selected < RecordingsPage.locals.length ? RecordingsPage.locals[RecordingsPage.local-selected].name
+        : @tr("On this computer");
+    VerticalLayout {
+        padding-left: root.margin;
+        padding-right: Ui.compact ? 20px : 32px;
+        padding-top: root.margin;
+        padding-bottom: Ui.compact ? 16px : 20px;
+        spacing: Ui.compact ? Theme.s4 : Theme.s6;
+        if !RecordingsPage.has-data: EmptyState {
+            title: @tr("Waiting for the console");
+            message: @tr("Its recordings appear here once it is connected.");
+        }
+        if RecordingsPage.has-data: HorizontalLayout {
+            height: Ui.compact ? 40px : 44px;
+            vertical-stretch: 0;
+            spacing: Theme.s6;
+            if RecordingsPage.tab == 1 && Ui.compact && !root.copying: Touchable {
+                label: root.title;
+                tip: @tr("Choose another recording");
+                accessible-expandable: true;
+                accessible-expanded: root.shelf-open;
+                horizontal-stretch: 1;
+                clicked => {
+                    root.shelf-open = !root.shelf-open;
+                }
+                HorizontalLayout {
+                    spacing: Theme.s3;
+                    alignment: start;
+                    Text {
+                        text: root.title;
+                        color: Theme.legend;
+                        font-size: root.title-size;
+                        font-weight: Theme.heavy;
+                        letter-spacing: Theme.tracking-title * root.title-size;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        Icon {
+                            glyph: root.shelf-open ? Icons.up : Icons.down;
+                            size: 22px;
+                            weight: 2.4;
+                            tint: Theme.legend-soft;
+                        }
+                    }
+                }
+            }
+            if !(RecordingsPage.tab == 1 && Ui.compact && !root.copying): Text {
+                text: root.title;
+                color: Theme.legend;
+                font-size: root.title-size;
+                font-weight: Theme.heavy;
+                letter-spacing: Theme.tracking-title * root.title-size;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 0;
+                Tabs {
+                    options: [@tr("On the console"), @tr("On this computer")];
+                    current: RecordingsPage.tab;
+                    selected(i) => {
+                        RecordingsPage.tab = i;
+                        RecordingsPage.tab-changed(i);
+                    }
+                }
+            }
+        }
+        if RecordingsPage.has-data && RecordingsPage.tab == 0 && !root.copying: VerticalLayout {
+            spacing: Theme.s2;
+            vertical-stretch: 0;
+            for warning in RecordingsPage.warnings: Notice {
+                kind: warning.kind;
+                text: warning.text;
+            }
+        }
+        if RecordingsPage.has-data && RecordingsPage.tab == 0 && !root.copying: scroller := ScrollArea {
+            preferred-height: 0px;
+            space-right: 0px;
+            space-below: 0px;
+            spacing: Theme.s6;
+            ConsoleSide {
+                height: max(Ui.compact ? 360px : 420px, scroller.height);
+                folder-chosen => {
+                    if RecordingsPage.can-browse {
+                        RecordingsPage.browse-folder();
+                    } else {
+                        root.asking-folder = true;
+                    }
+                }
+            }
+
+            if Ui.advanced: Advanced { }
+        }
+        if RecordingsPage.has-data && RecordingsPage.tab == 0 && root.copying: CopySide {
+            vertical-stretch: 1;
+        }
+        if RecordingsPage.has-data && RecordingsPage.tab == 1: LocalSide {
+            vertical-stretch: 1;
+            shelf-open <=> root.shelf-open;
+        }
+    }
+
+    if root.asking-folder: Dialog {
+        width: 100%;
+        height: 100%;
+        title: @tr("Folder for the copies");
+        message: @tr("Path of the folder. Install zenity or kdialog to choose it in a window.");
+        confirm-text: @tr("Use this folder");
+        accepted => {
+            RecordingsPage.set-folder(path.text);
+            root.asking-folder = false;
+        }
+        cancelled => {
+            root.asking-folder = false;
+        }
+        path := TextField {
+            label: @tr("Folder for the copies");
+            text: RecordingsPage.folder;
+        }
+    }
+}

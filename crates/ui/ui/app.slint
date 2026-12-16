@@ -1,0 +1,328 @@
+import { Palette } from "std-widgets.slint";
+import { Theme, ThemeChoice, Ui, Pages, Connection, Selection, Banner, Button, ButtonKind, IconButton, Icons, ToastKind } from "components.slint";
+import { Status, Strip, Pad, ConnectionStep, StorageQuestion, UnderTest, Consoles, ConsoleTab, ConsoleAlarm } from "state.slint";
+import { Navigation } from "shell/navigation.slint";
+import { Bridge } from "shell/bridge.slint";
+import { Toasts } from "shell/toasts.slint";
+import { SelectionSync } from "shell/selection.slint";
+import { ConsolePage } from "pages/console.slint";
+import { ChannelsPage, ChannelsView } from "pages/channels.slint";
+import { PadsPage, PadsView } from "pages/pads.slint";
+import { MixesPage, MixesView } from "pages/mixes.slint";
+import { SettingsPage, PrefsPage, SettingsView } from "pages/settings.slint";
+import { RecordingsPage, RecordingsView } from "pages/recordings.slint";
+import { ShowsView, ShowsPage, ShowRestore, ShowEntry, ShowKind, RestoreItem, RestoreCategory, RestoreRisk, RestoreSkipped, RestoreStage, RestoreStageState, ShowPictureStrip, ShowPicturePad } from "pages/shows.slint";
+import { ComputerView, ComputerPage } from "pages/computer.slint";
+import { AboutPage } from "pages/about.slint";
+import { GalleryPage } from "pages/gallery.slint";
+
+export { Theme, ThemeChoice, Ui, Pages, Connection, ConnectionStep, Status, Strip, Pad, ToastKind, Selection }
+export { ChannelsPage, PadsPage, MixesPage, SettingsPage, PrefsPage, RecordingsPage, StorageQuestion, UnderTest, ComputerPage }
+export { Consoles, ConsoleTab, ConsoleAlarm }
+export { ShowsPage, ShowRestore, ShowEntry, ShowKind, RestoreItem, RestoreCategory, RestoreRisk, RestoreSkipped, RestoreStage, RestoreStageState, ShowPictureStrip, ShowPicturePad }
+
+/// The window: navigation, banner, meter bridge, then the current page.
+export component AppWindow inherits Window {
+    title: Consoles.title;
+    icon: @image-url("../../../assets/icons/io.github.baptgosse.OpenStentor.svg");
+    preferred-width: 1280px;
+    preferred-height: 800px;
+    min-width: 900px;
+    min-height: 600px;
+    background: Theme.desk;
+    default-font-family: Theme.font;
+    default-font-size: Theme.text-body;
+    default-font-weight: Theme.regular;
+
+    in-out property <Status> status <=> Ui.status;
+    in property <string> status-detail;
+    in property <string> device-name;
+    in property <string> firmware;
+    in property <string> show-name;
+    in property <[Strip]> physical-strips;
+    in property <[Strip]> virtual-strips;
+    in property <[bool]> listening;
+    in property <[Pad]> pads;
+    in property <int> pad-bank: 0;
+    in property <float> main-level;
+    in property <bool> recording: false;
+    /// The software may set the level of physical channels.
+    in property <bool> physical-level: false;
+    in property <string> kernel-parameter;
+    in property <string> kernel-command;
+    in property <string> version;
+    in-out property <string> message;
+    in-out property <int> page <=> Ui.page;
+    callback level-changed(int, float);
+    callback mute-toggled(int);
+    callback listen-toggled(int);
+    callback pad-pressed(int);
+    callback pad-held(int, bool);
+    callback hand-back(int);
+    callback pad-bank-previous();
+    callback pad-bank-next();
+    callback record-pressed();
+
+    property <bool> narrow: self.width < 1100px;
+    property <bool> roomy: self.width >= 960px;
+    property <ThemeChoice> theme-choice: Theme.choice;
+    property <bool> light: Theme.light;
+    property <bool> about: Ui.page == Pages.about;
+    /// `Palette` is bound to the desktop until a theme is chosen by hand, and that binding does not
+    /// come back.
+    property <bool> palette-told;
+    /// The menus of Slint take the theme chosen by hand, or follow the desktop again. The mark of
+    /// Slint on the About page only knows a theme that is named.
+    function dress() {
+        if root.theme-choice != ThemeChoice.system {
+            root.palette-told = true;
+            Palette.color-scheme = root.theme-choice == ThemeChoice.light ? ColorScheme.light : ColorScheme.dark;
+        } else if root.palette-told {
+            Palette.color-scheme = root.about && !root.light ? ColorScheme.dark : ColorScheme.unknown;
+        }
+    }
+    init => {
+        Ui.compact = root.narrow;
+        Ui.wide = root.roomy;
+        keys.focus();
+    }
+    changed theme-choice => {
+        root.dress();
+        Theme.dressed();
+    }
+    changed light => {
+        Theme.dressed();
+    }
+    changed about => {
+        root.dress();
+    }
+    changed narrow => {
+        Ui.compact = root.narrow;
+    }
+    changed roomy => {
+        Ui.wide = root.roomy;
+    }
+
+    /// Ends the edition of a field, as a click elsewhere does.
+    public function leave-field() {
+        keys.focus();
+    }
+
+    /// Keys that work on every page: F1 to F9 mute the channels, F12 records and pauses.
+    function shortcut(key: string) -> bool {
+        let strip = key == Key.F1 ? 0 : key == Key.F2 ? 1 : key == Key.F3 ? 2 : key == Key.F4 ? 3 : key == Key.F5 ? 4 : key == Key.F6 ? 5 : key == Key.F7 ? 6 : key == Key.F8 ? 7 : key == Key.F9 ? 8 : -1;
+        if Ui.live && strip >= 0 && strip < root.physical-strips.length + root.virtual-strips.length {
+            root.mute-toggled(strip);
+            return true;
+        }
+        if Ui.live && key == Key.F12 && RecordingsPage.can-record {
+            RecordingsPage.record-pressed();
+            return true;
+        }
+        return false;
+    }
+
+    keys := FocusScope {
+        focus-on-tab-navigation: false;
+        capture-key-pressed(event) => {
+            Consoles.watch-key(event);
+            reject
+        }
+        key-pressed(event) => {
+            if Consoles.use-key(event) {
+                return accept;
+            }
+            if event.text == Key.Escape && Ui.page == Pages.console && Selection.panel && !Ui.advanced {
+                Selection.panel = false;
+                return accept;
+            }
+            if !event.repeat && root.shortcut(event.text) {
+                return accept;
+            }
+            reject
+        }
+
+        HorizontalLayout {
+            Navigation {
+                device-name: root.device-name;
+                firmware: root.firmware;
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+                background: Theme.desk;
+                Rectangle {
+                    visible: Ui.page != Pages.console;
+                    background: Theme.deck;
+                }
+
+                for stage in Consoles.stage: VerticalLayout {
+                if Ui.status == Status.demo && Ui.demo-notice && Ui.page == Pages.console: Banner {
+                    text: @tr("This is a demo console. Try anything: no real hardware is touched.");
+                    VerticalLayout {
+                        alignment: center;
+                        IconButton {
+                            small: true;
+                            icon: Icons.close;
+                            label: @tr("Hide this message");
+                            clicked => {
+                                Ui.demo-notice = false;
+                            }
+                        }
+                    }
+                }
+                if !Ui.live && (Ui.page != Pages.console || Ui.status == Status.resyncing) && Ui.page != Pages.about && Ui.page != Pages.gallery && Ui.page != Pages.computer: Banner {
+                    kind: Ui.status == Status.searching || Ui.status == Status.connecting || Ui.status == Status.resyncing ? ToastKind.warning : ToastKind.error;
+                    text: Ui.status == Status.resyncing ? (Connection.reason != "" ? Connection.reason + " " + @tr("Reading it again, the controls are paused.") : @tr("Reading the console again, the controls are paused."))
+                        : Ui.status == Status.connecting ? @tr("Reading the console…")
+                        : Ui.status == Status.searching ? @tr("No console connected. What you see may be out of date, and nothing can be changed.")
+                        : Connection.title != "" ? Connection.title
+                        : Ui.status == Status.protection-needed ? @tr("The console is not protected against freezes, so OpenStentor has not connected.")
+                        : Ui.status == Status.unsupported ? @tr("This system cannot reach the console yet.")
+                        : Ui.status == Status.no-access ? @tr("OpenStentor is not allowed to open the console.")
+                        : Ui.status == Status.busy ? @tr("Another program is using the console.")
+                        : @tr("The console did not answer. OpenStentor keeps trying.");
+                    if Ui.status != Status.resyncing && Ui.status != Status.connecting: VerticalLayout {
+                        alignment: center;
+                        Button {
+                            small: true;
+                            text: @tr("What to do");
+                            clicked => {
+                                Ui.page = Pages.console;
+                            }
+                        }
+                    }
+                }
+                if StorageQuestion.asked: Banner {
+                    kind: ToastKind.warning;
+                    text: StorageQuestion.text;
+                    VerticalLayout {
+                        alignment: center;
+                        HorizontalLayout {
+                            spacing: Theme.s2;
+                            if StorageQuestion.in-use: Button {
+                                small: true;
+                                kind: ButtonKind.quiet;
+                                text: @tr("Give it back although it is in use");
+                                clicked => {
+                                    StorageQuestion.give-back(true);
+                                }
+                            }
+                            Button {
+                                small: true;
+                                text: @tr("Give it back to the console");
+                                clicked => {
+                                    StorageQuestion.give-back(false);
+                                }
+                            }
+                        }
+                    }
+                }
+                if ShowRestore.pending && Ui.page != Pages.shows: Banner {
+                    text: ShowRestore.undoing ? @tr("A restore is being undone. You can still mute channels; everything else waits.") : @tr("A show is being restored. You can still mute channels; everything else waits.");
+                    VerticalLayout {
+                        alignment: center;
+                        Button {
+                            small: true;
+                            text: @tr("Show");
+                            label: @tr("Show the restore");
+                            clicked => {
+                                Ui.page = Pages.shows;
+                            }
+                        }
+                    }
+                }
+                if Ui.page != Pages.console && Ui.page != Pages.gallery && ChannelsPage.tabs.length > 0: Bridge {
+                    physical-strips: root.physical-strips;
+                    virtual-strips: root.virtual-strips;
+                    mute-toggled(strip) => {
+                        root.mute-toggled(strip);
+                    }
+                }
+                if Ui.page == Pages.console: ConsolePage {
+                    vertical-stretch: 1;
+                    status: root.status;
+                    status-detail: root.status-detail;
+                    device-name: root.device-name;
+                    firmware: root.firmware;
+                    physical-strips: root.physical-strips;
+                    virtual-strips: root.virtual-strips;
+                    listening: root.listening;
+                    pads: root.pads;
+                    pad-bank: root.pad-bank;
+                    main-level: root.main-level;
+                    recording: root.recording;
+                    physical-level: root.physical-level;
+                    kernel-parameter: root.kernel-parameter;
+                    kernel-command: root.kernel-command;
+                    level-changed(strip, level) => {
+                        root.level-changed(strip, level);
+                    }
+                    mute-toggled(strip) => {
+                        root.mute-toggled(strip);
+                    }
+                    listen-toggled(strip) => {
+                        root.listen-toggled(strip);
+                    }
+                    pad-pressed(pad) => {
+                        root.pad-pressed(pad);
+                    }
+                    pad-held(pad, down) => {
+                        root.pad-held(pad, down);
+                    }
+                    hand-back(strip) => {
+                        root.hand-back(strip);
+                    }
+                    pad-bank-previous => {
+                        root.pad-bank-previous();
+                    }
+                    pad-bank-next => {
+                        root.pad-bank-next();
+                    }
+                    record-pressed => {
+                        root.record-pressed();
+                    }
+                }
+                if Ui.page == Pages.shows: ShowsView {
+                    vertical-stretch: 1;
+                }
+                if Ui.page == Pages.channels: ChannelsView {
+                    vertical-stretch: 1;
+                }
+                if Ui.page == Pages.pads: PadsView {
+                    vertical-stretch: 1;
+                }
+                if Ui.page == Pages.mixes: MixesView {
+                    vertical-stretch: 1;
+                }
+                if Ui.page == Pages.settings: SettingsView {
+                    vertical-stretch: 1;
+                }
+                if Ui.page == Pages.recordings: RecordingsView {
+                    vertical-stretch: 1;
+                }
+                if Ui.page == Pages.computer: ComputerView {
+                    vertical-stretch: 1;
+                }
+                if Ui.page == Pages.about: AboutPage {
+                    vertical-stretch: 1;
+                    version: root.version;
+                }
+                if Ui.page == Pages.gallery: GalleryPage {
+                    vertical-stretch: 1;
+                    kernel-parameter: root.kernel-parameter;
+                    kernel-command: root.kernel-command;
+                }
+            }
+            }
+        }
+
+    }
+
+    SelectionSync { }
+
+    Toasts {
+        x: (parent.width - self.width) / 2;
+        y: parent.height - self.height - Theme.s6;
+    }
+}

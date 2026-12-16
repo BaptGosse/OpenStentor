@@ -1,0 +1,138 @@
+import { Theme, Ui, Switch, Slider, Segmented, Select, NumberField, Legend, Note, Heading, Field, Fact } from "../../components.slint";
+import { PadsPage, OptionRow, OptionKind } from "model.slint";
+
+component OptionLine inherits VerticalLayout {
+    in property <OptionRow> opt;
+    in property <int> pad;
+    in property <color> tint;
+    property <bool> shown: !root.opt.advanced || Ui.advanced;
+    property <string> reading: root.opt.display != "" ? root.opt.display : "";
+    padding-bottom: root.shown ? Theme.s2 : 0px;
+    spacing: Theme.s1;
+
+    if root.shown && root.opt.kind == OptionKind.heading: HorizontalLayout {
+        padding-top: Theme.s3;
+        spacing: Theme.s3;
+        Heading {
+            text: root.opt.label;
+            font-size: Theme.text-body;
+        }
+        if root.opt.unsure && Ui.advanced: Legend {
+            text: @tr("to be confirmed");
+        }
+    }
+    if root.shown && root.opt.kind == OptionKind.note: Note {
+        text: root.opt.label;
+        font-size: Theme.text-small;
+    }
+    if root.shown && root.opt.kind == OptionKind.fact: Fact {
+        label-width: 148px;
+        label: root.opt.label;
+        value: root.opt.display;
+    }
+    if root.shown && root.opt.kind == OptionKind.switch: Field {
+        label-width: 148px;
+        label: root.opt.label;
+        enabled: root.opt.enabled;
+        HorizontalLayout {
+            alignment: start;
+            Switch {
+                text: root.opt.value > 0.5 ? @tr("On") : @tr("Off");
+                label: root.opt.label;
+                checked: root.opt.value > 0.5;
+                enabled: root.opt.enabled;
+                tip: root.opt.enabled ? root.opt.hint : root.opt.reason;
+                toggled(v) => { PadsPage.set-option(root.pad, root.opt.key, v ? 1 : 0); }
+            }
+        }
+    }
+    if root.shown && root.opt.kind == OptionKind.slider: Field {
+        label-width: 148px;
+        label: root.opt.label;
+        enabled: root.opt.enabled;
+        Slider {
+            max-width: 360px;
+            label: root.opt.label;
+            value: root.opt.value;
+            minimum: root.opt.minimum;
+            maximum: root.opt.maximum;
+            step: root.opt.step;
+            decimals: root.opt.decimals;
+            unit: root.opt.unit;
+            display: root.opt.display;
+            typed: root.opt.display == "";
+            enabled: root.opt.enabled;
+            tint: root.tint;
+            moved(v) => { PadsPage.set-option(root.pad, root.opt.key, v); }
+        }
+        Rectangle { }
+    }
+    if root.shown && root.opt.kind == OptionKind.choice && root.opt.choices.length <= 3: Field {
+        label-width: 148px;
+        label: root.opt.label;
+        enabled: root.opt.enabled;
+        HorizontalLayout {
+            alignment: start;
+            Segmented {
+                label: root.opt.label;
+                options: root.opt.choices;
+                current: round(root.opt.value);
+                enabled: root.opt.enabled;
+                selected(i) => { PadsPage.set-option(root.pad, root.opt.key, i); }
+            }
+        }
+    }
+    if root.shown && root.opt.kind == OptionKind.choice && root.opt.choices.length > 3: Field {
+        label-width: 148px;
+        label: root.opt.label;
+        enabled: root.opt.enabled;
+        HorizontalLayout {
+            alignment: start;
+            Select {
+                label: root.opt.label;
+                min-width: 220px;
+                options: root.opt.choices;
+                current: round(root.opt.value);
+                enabled: root.opt.enabled;
+                selected(i) => { PadsPage.set-option(root.pad, root.opt.key, i); }
+            }
+        }
+    }
+    if root.shown && root.opt.kind == OptionKind.number: Field {
+        label-width: 148px;
+        label: root.opt.label;
+        enabled: root.opt.enabled;
+        HorizontalLayout {
+            alignment: start;
+            NumberField {
+                label: root.opt.label;
+                value: root.opt.value;
+                minimum: root.opt.minimum;
+                maximum: root.opt.maximum;
+                step: root.opt.step;
+                unit: root.opt.unit;
+                enabled: root.opt.enabled;
+                committed(v) => { PadsPage.set-option(root.pad, root.opt.key, v); }
+            }
+        }
+    }
+    if root.shown && !root.opt.enabled && root.opt.reason != "" && root.opt.kind != OptionKind.heading: HorizontalLayout {
+        padding-left: 160px;
+        Legend {
+            text: root.opt.reason;
+            overflow: elide;
+        }
+    }
+}
+
+/// The settings of a pad that is not a sound, one line each.
+export component OptionList inherits VerticalLayout {
+    in property <int> pad;
+    in property <color> tint;
+    spacing: 0px;
+    for row in PadsPage.options: OptionLine {
+        opt: row;
+        pad: root.pad;
+        tint: root.tint;
+    }
+}

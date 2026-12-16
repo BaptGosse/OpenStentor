@@ -1,0 +1,376 @@
+import { Theme, Ui, ToastKind, Button, ButtonKind, IconButton, Icons, Switch, Slider, NumberField, Reading, Touchable, Segmented, Tabs, Select, Lamp, Tag, Label, Legend, Note, Heading, Rule, Page, PageHeader, ScrollArea, Section, Field, Fact, EmptyState, Well, ListRow, Banner, Dialog } from "../../components.slint";
+import { MixesPage, MixCellView } from "state.slint";
+import { Unreported } from "parts.slint";
+
+component Mark inherits Rectangle {
+    in property <color> colour;
+    width: 4px;
+    border-radius: Theme.radius-inner;
+    background: root.colour;
+    border-width: Theme.light ? 1px : 0px;
+    border-color: Theme.gap(root.colour);
+}
+
+component MatrixCell inherits Rectangle {
+    in property <MixCellView> cell;
+    in property <color> tint;
+    in property <bool> cursor;
+    in property <bool> highlight;
+    in property <bool> editing;
+    in property <string> name;
+    callback activated();
+    callback edit-accepted(string);
+    callback edit-cancelled();
+    min-width: 44px;
+    height: 36px;
+    horizontal-stretch: 1;
+    accessible-role: checkbox;
+    accessible-label: root.name;
+    accessible-checkable: true;
+    accessible-checked: root.cell.present && root.cell.state != 2 && !root.cell.cut;
+    accessible-value: !root.cell.present ? @tr("missing") : root.cell.cut ? @tr("cut") : root.cell.state == 2 ? @tr("off") : root.cell.state == 1 ? @tr("own level {}", root.cell.text) : @tr("follows the fader {}", root.cell.text);
+    accessible-action-default => {
+        root.activated();
+    }
+    if root.highlight: Rectangle {
+        background: Theme.plate.with-alpha(0.35);
+    }
+    TouchArea {
+        enabled: root.cell.present;
+        clicked => {
+            root.activated();
+        }
+    }
+
+    if root.cell.present: Rectangle {
+        x: 3px;
+        y: 3px;
+        width: parent.width - 6px;
+        height: parent.height - 6px;
+        border-radius: Theme.radius-inner;
+        background: root.cell.cut ? Theme.error-ground : root.cell.state == 2 ? transparent : Theme.tray-step;
+        border-width: root.cell.state == 1 ? 1px : 0px;
+        border-color: root.cell.ignored ? Theme.legend-off : Theme.legend-soft;
+        clip: true;
+        if root.cell.state == 0 && root.cell.heard: Rectangle {
+            y: parent.height - 3px;
+            height: 3px;
+            background: Theme.cell-slot;
+        }
+        if root.cell.state == 0 && root.cell.heard: Rectangle {
+            x: 0px;
+            y: parent.height - self.height;
+            width: parent.width * max(0, min(1, root.cell.level));
+            height: 3px;
+            background: root.tint;
+        }
+    }
+    if root.cell.present && !root.editing: Text {
+        height: parent.height - 2px;
+        text: root.cell.text;
+        color: root.cell.cut ? Theme.red-text : root.cell.state == 2 || root.cell.ignored || !root.cell.heard ? Theme.legend-off : Theme.legend;
+        font-size: Theme.text-small;
+        font-weight: root.cell.state == 1 ? Theme.bold : Theme.regular;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if root.editing: Rectangle {
+        x: 2px;
+        y: 2px;
+        width: parent.width - 4px;
+        height: parent.height - 4px;
+        background: Theme.field;
+        border-width: 1px;
+        border-color: Theme.legend;
+        border-radius: Theme.radius-inner;
+        input := TextInput {
+            width: parent.width;
+            height: parent.height;
+            single-line: true;
+            color: Theme.legend;
+            font-size: Theme.text-small;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            selection-background-color: Theme.selection;
+            selection-foreground-color: Theme.on-selection;
+            accessible-label: root.name;
+            init => {
+                self.text = root.cell.text;
+                self.focus();
+                self.select-all();
+            }
+            accepted => {
+                root.edit-accepted(self.text);
+            }
+            key-pressed(event) => {
+                if event.text == Key.Escape {
+                    root.edit-cancelled();
+                    return accept;
+                }
+                reject
+            }
+        }
+    }
+    if root.cursor: Rectangle {
+        border-width: 2px;
+        border-color: Theme.legend;
+        border-radius: Theme.radius-inner;
+    }
+}
+
+component MatrixView inherits VerticalLayout {
+    spacing: Theme.s3;
+    property <int> mark-row: MixesPage.cursor-row;
+    property <int> mark-col: MixesPage.cursor-col;
+
+    function select(row: int, col: int) {
+        MixesPage.cursor-row = max(0, min(MixesPage.rows.length - 1, row));
+        MixesPage.cursor-col = max(0, min(MixesPage.columns.length - 1, col));
+        MixesPage.refresh();
+    }
+
+    HorizontalLayout {
+        spacing: Theme.s2;
+        alignment: start;
+        Text {
+            text: MixesPage.cursor-col >= 0 && MixesPage.cursor-col < MixesPage.columns.length ? @tr("Column: {}", MixesPage.columns[MixesPage.cursor-col].name) : @tr("Pick a cell to work on its column");
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+        }
+
+        Select {
+            min-width: 200px;
+            horizontal-stretch: 0;
+            enabled: MixesPage.cursor-col >= 0;
+            options: MixesPage.copy-targets;
+            current: MixesPage.copy-target;
+            placeholder: @tr("Copy this column to");
+            accessible-label: @tr("Copy this column to");
+            selected(i) => {
+                MixesPage.copy-target = -1;
+                MixesPage.copy-column(MixesPage.cursor-col, i);
+            }
+        }
+
+        Button {
+            text: @tr("Reset column");
+            enabled: MixesPage.cursor-col >= 0;
+            tip: @tr("Every source follows its fader again");
+            clicked => {
+                MixesPage.reset-column(MixesPage.cursor-col);
+            }
+        }
+    }
+
+    Well {
+        background: Theme.tray;
+        border-radius: Theme.radius-glass;
+        scope := FocusScope {
+            key-pressed(event) => {
+                if MixesPage.editing-row >= 0 {
+                    return reject;
+                }
+                if event.text == Key.LeftArrow {
+                    root.select(max(0, MixesPage.cursor-row), MixesPage.cursor-col - 1);
+                    return accept;
+                }
+                if event.text == Key.RightArrow {
+                    root.select(max(0, MixesPage.cursor-row), MixesPage.cursor-col + 1);
+                    return accept;
+                }
+                if event.text == Key.UpArrow {
+                    root.select(MixesPage.cursor-row - 1, max(0, MixesPage.cursor-col));
+                    return accept;
+                }
+                if event.text == Key.DownArrow {
+                    root.select(MixesPage.cursor-row + 1, max(0, MixesPage.cursor-col));
+                    return accept;
+                }
+                if event.text == Key.Home {
+                    root.select(max(0, MixesPage.cursor-row), 0);
+                    return accept;
+                }
+                if event.text == Key.End {
+                    root.select(max(0, MixesPage.cursor-row), MixesPage.columns.length - 1);
+                    return accept;
+                }
+                if event.text == Key.Return && MixesPage.cursor.valid && MixesPage.cursor.custom {
+                    MixesPage.editing-row = MixesPage.cursor-row;
+                    MixesPage.editing-col = MixesPage.cursor-col;
+                    return accept;
+                }
+                if event.text == " " && MixesPage.cursor.valid {
+                    MixesPage.power(MixesPage.cursor.source, MixesPage.cursor.output, MixesPage.cursor.state == 2);
+                    return accept;
+                }
+                reject
+            }
+            VerticalLayout {
+                padding: Theme.s2;
+                HorizontalLayout {
+                    Rectangle {
+                        width: 136px;
+                    }
+
+                    for column[col] in MixesPage.columns: Rectangle {
+                        min-width: 44px;
+                        height: 40px;
+                        horizontal-stretch: 1;
+                        background: col == root.mark-col ? Theme.plate.with-alpha(0.35) : transparent;
+                        VerticalLayout {
+                            alignment: center;
+                            Legend {
+                                text: column.certain ? column.short : column.short + " ?";
+                                horizontal-alignment: center;
+                                overflow: elide;
+                                font-weight: col == root.mark-col ? Theme.bold : Theme.regular;
+                            }
+
+                            Legend {
+                                text: column.mode-word;
+                                color: column.mode == 2 ? Theme.legend : Theme.legend-faint;
+                                horizontal-alignment: center;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                }
+
+                for row[r] in MixesPage.rows: HorizontalLayout {
+                    Rectangle {
+                        width: 136px;
+                        background: r == root.mark-row ? Theme.plate.with-alpha(0.35) : transparent;
+                        HorizontalLayout {
+                            padding-left: Theme.s1;
+                            padding-right: Theme.s2;
+                            spacing: Theme.s2;
+                            VerticalLayout {
+                                padding-top: 8px;
+                                padding-bottom: 8px;
+                                Mark {
+                                    colour: row.colour;
+                                }
+                            }
+
+                            Label {
+                                text: row.name;
+                                overflow: elide;
+                                horizontal-stretch: 1;
+                                font-weight: r == root.mark-row ? Theme.bold : Theme.regular;
+                            }
+
+                            if Ui.advanced: Legend {
+                                text: row.detail;
+                            }
+                        }
+                    }
+
+                    for cell[col] in row.cells: MatrixCell {
+                        cell: cell;
+                        tint: row.colour;
+                        name: row.name + " to " + (col < MixesPage.columns.length ? MixesPage.columns[col].name : "");
+                        highlight: r == root.mark-row || col == root.mark-col;
+                        cursor: scope.has-focus && r == MixesPage.cursor-row && col == MixesPage.cursor-col;
+                        editing: r == MixesPage.editing-row && col == MixesPage.editing-col;
+                        activated => {
+                            root.select(r, col);
+                            scope.focus();
+                        }
+                        edit-accepted(text) => {
+                            MixesPage.editing-row = -1;
+                            MixesPage.editing-col = -1;
+                            let position = Ui.parse-level(text);
+                            if position >= 0 {
+                                MixesPage.level(row.source, col, position);
+                            }
+                            scope.focus();
+                        }
+                        edit-cancelled => {
+                            MixesPage.editing-row = -1;
+                            MixesPage.editing-col = -1;
+                            scope.focus();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Legend {
+        text: @tr("A bar under the value follows the fader. An outlined value is its own level. Off and cut are written out.");
+        wrap: word-wrap;
+    }
+
+    if MixesPage.cursor.valid: VerticalLayout {
+        spacing: Theme.s2;
+        Rule { }
+        Text {
+            text: MixesPage.cursor.title;
+            color: Theme.legend;
+            font-size: Theme.text-strong;
+            font-weight: Theme.bold;
+        }
+
+        Note {
+            text: MixesPage.cursor.sentence;
+        }
+
+        if MixesPage.cursor.note != "": Legend {
+            text: MixesPage.cursor.note;
+            wrap: word-wrap;
+        }
+        if MixesPage.cursor.hint != "": Legend {
+            text: MixesPage.cursor.hint;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            spacing: Theme.s3;
+            alignment: start;
+            Segmented {
+                label: @tr("State of the cell");
+                options: [@tr("Follows the fader"), @tr("Own level"), @tr("Off")];
+                enabled: MixesPage.cursor.custom;
+                item-tips: [@tr("Only a custom mix can set a source apart"), "", ""];
+                current: MixesPage.cursor.state;
+                selected(i) => {
+                    MixesPage.set-state(MixesPage.cursor.source, MixesPage.cursor.output, i);
+                }
+            }
+
+            Reading {
+                width: 80px;
+                level: true;
+                value: MixesPage.cursor.level;
+                enabled: MixesPage.cursor.custom && MixesPage.cursor.state != 2;
+                height: Theme.control;
+                committed(v) => {
+                    MixesPage.level(MixesPage.cursor.source, MixesPage.cursor.output, v);
+                }
+            }
+
+            if MixesPage.cursor.fix != "": Button {
+                text: MixesPage.cursor.fix;
+                kind: ButtonKind.main;
+                clicked => {
+                    MixesPage.fix(MixesPage.cursor.source, MixesPage.cursor.output);
+                }
+            }
+        }
+    }
+}
+
+export component MatrixTab inherits ScrollArea {
+    spacing: Theme.s3;
+    space-right: Theme.s6;
+    if !MixesPage.has-matrix: Unreported { }
+    if MixesPage.has-matrix: MatrixView { }
+    if MixesPage.has-matrix: Switch {
+        text: @tr("Show all the sources, not only the ones on a fader");
+        checked: MixesPage.show-all-sources;
+        toggled(on) => {
+            MixesPage.show-all-sources = on;
+            MixesPage.refresh();
+        }
+    }
+}

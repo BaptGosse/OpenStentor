@@ -1,0 +1,144 @@
+import { Hardware } from "../../components.slint";
+
+/// A combo jack of the rear panel, seen from above: latch, shell and grounding lug.
+export component Combo inherits Rectangle {
+    in property <length> u;
+    width: 132 * root.u;
+    height: 20 * root.u;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 132;
+        viewbox-height: 20;
+        fill: Hardware.socket;
+        commands: "M0 20 V16 L14 12 H104 L110 16 V20 Z";
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 132;
+        viewbox-height: 20;
+        fill: Hardware.socket-lid;
+        commands: "M16 15 L20 6 Q54 -2 92 5 L98 15 Z";
+    }
+
+    Rectangle {
+        x: 46 * root.u;
+        y: 5 * root.u;
+        width: 22 * root.u;
+        height: 8 * root.u;
+        border-radius: 2 * root.u;
+        background: Hardware.socket-latch;
+        border-width: max(1px, 1 * root.u);
+        border-color: Hardware.socket-latch-edge;
+    }
+
+    Rectangle {
+        x: 106 * root.u;
+        y: 10 * root.u;
+        width: 20 * root.u;
+        height: 8 * root.u;
+        border-radius: 3 * root.u;
+        background: Hardware.socket-pin;
+    }
+}
+
+/// A part of the drawn touchscreen that answers the pointer: it shows when it is pointed at and
+/// pressed, and has a name for assistive technology.
+export component ScreenPart inherits Rectangle {
+    in property <string> label;
+    in property <string> description;
+    in property <bool> enabled: true;
+    in property <length> radius;
+    out property <bool> hovered: touch.has-hover && root.enabled;
+    out property <bool> pressed: touch.pressed && root.enabled;
+    callback clicked();
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-description: root.description;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if root.enabled {
+            root.clicked();
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+
+    @children
+
+    Rectangle {
+        border-radius: root.radius;
+        border-width: root.hovered || root.pressed ? 1.5px : 0px;
+        border-color: Hardware.screen-text;
+        background: root.pressed ? Hardware.screen-text.with-alpha(0.22) : root.hovered ? Hardware.screen-text.with-alpha(0.1) : transparent;
+    }
+}
+
+/// The pointer of a pad, drawn on the body or on the screen. A hold pad is held while the
+/// button is down; any other plays on release when the press was short; a long press, or a press
+/// on an empty pad, asks to edit it.
+export component PadTouch inherits TouchArea {
+    in property <bool> assigned;
+    in property <bool> hold;
+    /// A short press and release on a pad that is not a hold pad.
+    callback tapped();
+    callback held(bool);
+    callback edit();
+    property <bool> holding;
+    property <bool> long;
+    mouse-cursor: pointer;
+    function release() {
+        long-press.running = false;
+        if root.holding {
+            root.holding = false;
+            root.held(false);
+        }
+    }
+    long-press := Timer {
+        interval: 550ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.long = true;
+            root.edit();
+        }
+    }
+
+    pointer-event(event) => {
+        if event.button != PointerEventButton.left {
+            return;
+        }
+        if event.kind == PointerEventKind.down {
+            root.long = false;
+            if root.assigned && root.hold {
+                root.holding = true;
+                root.held(true);
+            } else if root.assigned {
+                long-press.running = true;
+            }
+        }
+        if event.kind == PointerEventKind.cancel {
+            root.release();
+        }
+        if event.kind == PointerEventKind.up {
+            let inside = self.mouse-x >= 0px && self.mouse-x <= self.width && self.mouse-y >= 0px && self.mouse-y <= self.height;
+            let was-holding = root.holding;
+            let short = long-press.running;
+            root.release();
+            if !was-holding && inside && !root.long {
+                if !root.assigned {
+                    root.edit();
+                } else if short {
+                    root.tapped();
+                }
+            }
+        }
+    }
+}

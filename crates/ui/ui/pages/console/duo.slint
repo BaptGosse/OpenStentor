@@ -1,0 +1,184 @@
+import { Hardware, Theme, Ui, Icon, Icons, Print } from "../../components.slint";
+import { Combo } from "parts.slint";
+
+/// Where everything stands on the body of a RØDECaster Duo, in the proportions of the real console
+/// (`docs/design.md`): the origin is the top left and the surface is 1434 by 1498 units. The
+/// parts of the Pro II come back at 1.17 times their size (the Duo is the same machine seen larger),
+/// the pads at 1.1, the display at 1.17. Nothing is printed on the body: no name, no logo, no lamp,
+/// and no record key (recording is started from the display).
+export global DuoPlan {
+    out property <float> width: 1434;
+    out property <float> height: 1498;
+    /// Pro II hardware (strips, encoder) over its size on the Pro II.
+    out property <float> hardware: 1.17;
+    out property <float> knob: 1.16;
+    out property <float> pad: 1.0986;
+    /// Centres of the two headphone knobs, and their common height.
+    out property <[float]> knobs: [1108.3, 1284.4];
+    out property <float> knobs-y: 293.6;
+    out property <float> figures-y: 375;
+    out property <float> encoder-x: 1130.2;
+    out property <float> encoder-y: 504.5;
+    /// Centre of the first strip, the distance between two, the top of the keys and the travel of a cap (in Pro II units).
+    out property <float> strip-centre: 223;
+    out property <float> strip-pitch: 195;
+    out property <float> strip-y: 698;
+    out property <float> travel: 332;
+    out property <float> pads-x: 935;
+    out property <float> pads-y: 695;
+    /// The black glass: top left, size, and the display (own composition, 694 by 368 at 1.17) centred on it.
+    out property <float> glass-x: 98;
+    out property <float> glass-y: 199;
+    out property <float> glass-w: 833.5;
+    out property <float> glass-h: 441;
+    out property <float> display-x: 98 + (833.5 - 694 * 1.17) / 2;
+    out property <float> display-y: 199 + (441 - 368 * 1.17) / 2;
+}
+
+/// The body of a Duo and its fixed parts, back to front, kept as one cached layer.
+export component DuoChassis inherits Rectangle {
+    in property <length> u;
+    cache-rendering-hint: true;
+    for x[i] in [140, 335]: Combo {
+        visible: i < Ui.combo-count;
+        u: root.u * 1.02;
+        x: x * root.u;
+        y: 0.5 * root.u;
+    }
+
+    Rectangle {
+        y: 19.5 * root.u;
+        width: 1434 * root.u;
+        height: 1478 * root.u;
+        border-radius: 110 * root.u;
+        background: Hardware.duo-side;
+        border-width: max(1px, 1.5 * root.u);
+        border-color: Hardware.duo-side-edge;
+    }
+
+    for x in [540, 647]: Rectangle {
+        x: x * root.u;
+        y: 17 * root.u;
+        width: 52 * root.u;
+        height: max(2px, 4.5 * root.u);
+        border-radius: 1.5 * root.u;
+        background: Hardware.duo-tab;
+    }
+
+    Rectangle {
+        x: 1219 * root.u;
+        y: 21.5 * root.u;
+        width: 90 * root.u;
+        height: max(1px, 1.2 * root.u);
+        background: Hardware.duo-red;
+    }
+
+    Path {
+        x: 1234 * root.u;
+        y: 5.5 * root.u;
+        width: 61 * root.u;
+        height: 17 * root.u;
+        viewbox-width: 54;
+        viewbox-height: 18;
+        fill: Hardware.red-tab;
+        commands: "M0 18 C4 7 14 2 27 1 C40 2 50 7 54 18 Z";
+    }
+
+    Rectangle {
+        x: 11.5 * root.u;
+        y: 25 * root.u;
+        width: 1411 * root.u;
+        height: 1460 * root.u;
+        border-radius: 100 * root.u;
+        background: Hardware.duo-top;
+    }
+
+    Rectangle {
+        x: 24 * root.u;
+        y: 98 * root.u;
+        width: 1386 * root.u;
+        height: 1375 * root.u;
+        border-radius: 85 * root.u;
+        border-width: max(1px, 1.8 * root.u);
+        border-color: Hardware.duo-top-edge;
+    }
+
+    Rectangle {
+        x: 26 * root.u;
+        y: 100.5 * root.u;
+        width: 1381.5 * root.u;
+        height: 1370 * root.u;
+        border-radius: 82 * root.u;
+        background: Hardware.duo-groove;
+    }
+
+    Rectangle {
+        x: 29.5 * root.u;
+        y: 104 * root.u;
+        width: 1374.5 * root.u;
+        height: 1363 * root.u;
+        border-radius: 78 * root.u;
+        background: Hardware.duo-deck;
+    }
+
+    Rectangle {
+        x: 73.5 * root.u;
+        y: 142 * root.u;
+        width: 883.5 * root.u;
+        height: 525.5 * root.u;
+        border-radius: 24 * root.u;
+        background: Hardware.duo-frame;
+        border-width: max(1px, 3 * root.u);
+        border-color: Hardware.duo-frame-edge;
+    }
+
+    Rectangle {
+        x: 88.5 * root.u;
+        y: 186.5 * root.u;
+        width: 853 * root.u;
+        height: 468 * root.u;
+        border-radius: 11 * root.u;
+        background: Hardware.duo-panel;
+        border-width: max(1px, 2.5 * root.u);
+        border-color: Hardware.duo-panel-edge;
+    }
+
+    Rectangle {
+        x: DuoPlan.glass-x * root.u;
+        y: DuoPlan.glass-y * root.u;
+        width: DuoPlan.glass-w * root.u;
+        height: DuoPlan.glass-h * root.u;
+        border-radius: 8 * root.u;
+        background: Hardware.duo-glass;
+        border-width: max(1.5px, 4 * root.u);
+        border-color: Hardware.bezel-edge;
+    }
+
+    Rectangle {
+        x: 962 * root.u;
+        y: 503 * root.u;
+        width: 84 * root.u;
+        height: max(1px, 3.5 * root.u);
+        background: Hardware.print;
+    }
+
+    for x[i] in DuoPlan.knobs: Print {
+        visible: i < Ui.headphone-count;
+        u: root.u;
+        x: (x - 30) * root.u;
+        y: (DuoPlan.figures-y - 22) * root.u;
+        width: 60 * root.u;
+        height: 44 * root.u;
+        font-size: max(13px, 32.8 * root.u);
+        font-weight: Theme.bold;
+        text: i + 1;
+    }
+
+    Icon {
+        x: (1196.5 - 16) * root.u;
+        y: (DuoPlan.figures-y - 16) * root.u;
+        glyph: Icons.headphones;
+        size: 32 * root.u;
+        tint: Hardware.print;
+    }
+}
