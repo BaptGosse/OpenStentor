@@ -24,7 +24,7 @@ backups. Every result is "to run".
 
 Run with `XDG_CACHE_HOME`, `XDG_DATA_HOME` and `XDG_CONFIG_HOME` set to a scratch folder.
 
-| Id | Kind | Scenario | Expected | Result |
+| Id | Kind | Check | Expected | Result |
 |----|------|----------|----------|--------|
 | E09-20 | e2e | `opencaster --demo --page shows`, save a show, change a channel switch, restore | preview lists the change in words; the restore ends with "checked on the console"; `backups/` holds one "before restore" file | to run |
 | E09-21 | e2e | Right after, ask for the undo | the switch returns to its state before the restore; a second undo says there is nothing to undo | to run |
@@ -36,9 +36,9 @@ Run with `XDG_CACHE_HOME`, `XDG_DATA_HOME` and `XDG_CONFIG_HOME` set to a scratc
 
 Read-only checks first. Keep the safety backup folder; every restore can be undone from it.
 
-| Id | Kind | Manipulation | Expected | Result |
+| Id | Kind | Check | Expected | Result |
 |----|------|--------------|----------|--------|
-| E09-30 | hardware | Connect, then request a fresh state after saving a show (the handshake the engine sends between stages), without writing anything | the console answers with its whole state, the interface stays open, no freeze, meters and faders keep working | to run |
+| E09-30 | hardware | `opencaster raw resync`: asks for a fresh state on the open connection (the handshake the engine sends between stages), without writing anything | the console answers with its whole state, the interface stays open, no freeze, meters and faders keep working | to run |
 | E09-31 | hardware | **Care.** Restore a show that differs by one switch (mute of one channel) with the default pace | one write, stage "Processing" verified by the fresh state, switch changed on the screen | to run |
 | E09-32 | hardware | Undo the previous restore | the switch returns; nothing else changed | to run |
 | E09-33 | hardware | **Care.** Restore a full show of the same console and firmware, all stages | each stage reports "proven"; physical faders listed with the position to set by hand and never written; no sound cut | to run |

@@ -22,7 +22,7 @@ Commands the page will use (worker `Command` and `Update::Batch`, `Update::Board
 
 Run with `XDG_CACHE_HOME`, `XDG_DATA_HOME`, `XDG_CONFIG_HOME` pointing to a scratch folder.
 
-| Id | Kind | Scenario | Expected | Result |
+| Id | Kind | Check | Expected | Result |
 |----|------|----------|----------|--------|
 | E07-10 | e2e | Send three sound files to three empty pads in one go | one transfer mode visit, three pads named after the files, no leftover mode 2 | to run |
 | E07-11 | e2e | Move a sound pad to another bank, then undo | the pad moves with its own copy of the file in the new folder, undo restores the old pad without a transfer | to run |
@@ -36,7 +36,7 @@ Run with `XDG_CACHE_HOME`, `XDG_DATA_HOME`, `XDG_CONFIG_HOME` pointing to a scra
 
 Always read the notes first: **care** marks what writes to the console's storage.
 
-| Id | Kind | Manipulation | Expected | Result |
+| Id | Kind | Check | Expected | Result |
 |----|------|--------------|----------|--------|
 | E07-20 | hardware | **care** Send three sounds in one batch to empty pads, then play them | one visit to transfer mode (console controls paused once), the three pads play, read-back verification passes. Undo: clear the three pads | to run |
 | E07-21 | hardware | Cancel a batch during the copy | console is back to mode 0 within seconds, no pad is left pointing at a half-written file | to run |

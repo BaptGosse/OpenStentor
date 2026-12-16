@@ -28,6 +28,9 @@ concurrency:
 jobs:
   build:
     name: Build the site
+    # The site is public as soon as it is deployed: set the repository variable PUBLISH_SITE to
+    # "true" to publish. Until then a run started by hand builds it without deploying.
+    if: vars.PUBLISH_SITE == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -108,6 +111,7 @@ jobs:
           path: site/build
 
   deploy:
+    if: vars.PUBLISH_SITE == 'true'
     name: Deploy
     needs: build
     runs-on: ubuntu-latest

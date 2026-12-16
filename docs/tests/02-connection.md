@@ -99,6 +99,7 @@ Read-only unless flagged **care**.
 | E02-73 | hardware | Windows 11, `hidapi`: plug, unplug, restart, sleep, with the console in each USB mode | same results as E02-60 to E02-65; confirm that the system keeps the console drained (no freeze when OpenCaster exits) | to run |
 | E02-74 | hardware | macOS, `hidapi`: same as E02-73 | same | to run |
 | E02-75 | hardware | A write to a frozen console, if one is ever observed: check that OpenCaster still stops when asked | the window can close; if it blocks, report it, as a blocking `write` on hidraw cannot be interrupted | to run |
+| E02-76 | hardware | `opencaster raw watch` for 45 s without touching the console | the console answers the idle question every 4 s, sends no full state, and its controls keep working | to run |
 
 The Windows and macOS transport (`crates/device/src/transport/hid.rs`) is about 100 lines and
 cannot be built or run on the development machine. Only E02-04, E02-73 and E02-74 cover it.

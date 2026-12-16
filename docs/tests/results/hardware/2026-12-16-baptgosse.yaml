@@ -1,0 +1,10 @@
+date: 2026-12-16
+tester: BaptGosse
+console: RØDECaster Pro II
+firmware: 1.7.7
+results:
+  - id: E02-76
+    result: passed
+  - id: E09-30
+    result: passed
+    note: Three times, 455 ms each, identical state.
