@@ -3,6 +3,7 @@
 
 pub use opencaster_ui::*;
 
+pub mod api;
 pub mod backend;
 pub mod bridge;
 pub mod cli;

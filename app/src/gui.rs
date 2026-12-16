@@ -8,8 +8,11 @@ use opencaster_device::Show;
 use opencaster_device::safety::KERNEL_PARAMETER;
 use slint::{ComponentHandle, Rgba8Pixel, SharedPixelBuffer};
 
+use std::os::unix::net::UnixListener;
+
+use crate::prefs::{self, Preferences};
 use crate::worker::{Command, Purpose, Source, Worker};
-use crate::{AppWindow, ShowRestore, bridge, paths, shows};
+use crate::{AppWindow, ShowRestore, api, bridge, paths, shows};
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Options {
@@ -55,16 +58,41 @@ pub fn wire_restore(ui: &AppWindow, send: impl Fn(Command) + 'static) {
     });
 }
 
+/// Takes the control socket. `Ok(None)` when it is turned off or cannot be created; an error
+/// when another OpenCaster holds it, after asking that one to show its window.
+fn claim_socket(options: &Options, prefs: &Preferences) -> Result<Option<(UnixListener, PathBuf)>, ()> {
+    if options.screenshot.is_some() || !prefs.api_socket {
+        return Ok(None);
+    }
+    let path = api::socket::socket_path(options.demo);
+    match api::socket::bind(&path) {
+        Ok(listener) => Ok(Some((listener, path))),
+        Err(api::socket::BindError::AlreadyRunning) => {
+            let _ = api::socket::activate_existing(&path);
+            Err(())
+        }
+        Err(e) => {
+            eprintln!("opencaster: {e}");
+            Ok(None)
+        }
+    }
+}
+
 pub fn run(options: Options) -> Result<(), Box<dyn Error>> {
+    let prefs = Preferences::load(&prefs::path());
+    let Ok(socket) = claim_socket(&options, &prefs) else { return Ok(()) };
     let ui = AppWindow::new()?;
     let shows_dir = paths::shows_dir();
+    let hub = api::Hub::new();
     prepare(&ui, &shows_dir);
     ui.set_page(options.page);
 
     let weak = ui.as_weak();
     let dir = shows_dir.clone();
     let source = if options.demo { Source::Demo } else { Source::Device };
+    let feed = hub.clone();
     let worker = Worker::spawn(source, shows_dir.clone(), move |update| {
+        feed.publish(&update);
         let weak = weak.clone();
         let dir = dir.clone();
         let _ = slint::invoke_from_event_loop(move || {
@@ -145,6 +173,26 @@ pub fn run(options: Options) -> Result<(), Box<dyn Error>> {
         }
     });
 
+    let window = std::sync::Mutex::new(ui.as_weak());
+    let service = api::Service::start(
+        &prefs,
+        hub,
+        worker.sender(),
+        shows_dir.clone(),
+        move || {
+            if let Ok(weak) = window.lock() {
+                let _ = weak.upgrade_in_event_loop(|ui| {
+                    let _ = ui.show();
+                    ui.window().set_minimized(false);
+                });
+            }
+        },
+        socket,
+    );
+    for warning in &service.warnings {
+        eprintln!("opencaster: {warning}");
+    }
+
     if let Some(path) = options.screenshot {
         let weak = ui.as_weak();
         slint::Timer::single_shot(Duration::from_millis(1500), move || {
@@ -160,6 +208,7 @@ pub fn run(options: Options) -> Result<(), Box<dyn Error>> {
     }
 
     ui.run()?;
+    service.stop();
     worker.stop();
     Ok(())
 }

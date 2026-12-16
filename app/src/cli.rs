@@ -1,109 +1,519 @@
+//! Command line. Without a subcommand the application opens; with one, the command runs
+//! through the running application when there is one, or on a console opened by the command
+//! itself.
+
 use std::path::PathBuf;
 
+use clap::error::ErrorKind;
+use clap::{Args, CommandFactory, Parser, Subcommand, ValueEnum};
+use clap_complete::Shell;
+
+use crate::api::types::{ChannelRef, Command, SubscribeParams, Topic};
 use crate::gui;
 
-pub const USAGE: &str = "\
-OpenCaster: unofficial companion for RØDECaster Pro II consoles
+const EXAMPLES: &str = "\
+Examples:
+  opencaster                          Open the application
+  opencaster info                     Show the console and its channels
+  opencaster channel 3 mute           Mute channel 3 (a number or a name such as V1)
+  opencaster channel V2 level 80%     Move a virtual fader
+  opencaster pad press 1 4            Press pad 4 of bank 1
+  opencaster record start             Start recording
+  opencaster watch --topic pad        Print pad events as they happen
+  opencaster --json state             Machine-readable state (also: --json on any command)
+  opencaster completions bash         Shell completions
 
-Usage:
-  opencaster [--demo]                        Open the application
-  opencaster save-show [--demo] [--include-credentials] [--output DIR]
-                                             Save the current show to a file
-  opencaster info [--demo]                   Show the console and freeze protection status
-  opencaster watch [--demo]                  Print every change sent by the console
-  opencaster recordings [--demo]             List the storage, the recorder state and the recordings
-  opencaster set [--demo] PATH NAME VALUE    Change one property (PATH like 0,10), for development
-  opencaster --help | --version
+When the application is running, commands go through it; otherwise they open the console
+themselves. See docs/automation.md for the full interface.";
 
-Options:
-  --demo                 Use a simulated console instead of a real one
-  --include-credentials  Keep Wi-Fi, network and account credentials in the saved show
-  --output DIR           Folder for saved shows (default: the application data folder)
-";
+#[derive(Parser, Debug)]
+#[command(
+    name = "opencaster",
+    version,
+    propagate_version = true,
+    about = "Unofficial companion for RØDECaster Pro II consoles",
+    after_help = EXAMPLES
+)]
+pub struct Cli {
+    /// Use a simulated console instead of a real one
+    #[arg(long, global = true)]
+    pub demo: bool,
+    /// Print results as JSON
+    #[arg(long, global = true)]
+    pub json: bool,
+    /// Page to open (without a command)
+    #[arg(long, value_enum, value_name = "PAGE")]
+    pub page: Option<Page>,
+    /// Save a PNG of the window shortly after start-up, then quit (without a command)
+    #[arg(long, value_name = "FILE")]
+    pub screenshot: Option<PathBuf>,
+    #[command(subcommand)]
+    pub command: Option<Cmd>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum Page {
+    Console,
+    Shows,
+    About,
+    Channels,
+    Pads,
+    Mixes,
+    Settings,
+    Recordings,
+}
+
+impl Page {
+    pub fn index(self) -> i32 {
+        match self {
+            Page::Console => 0,
+            Page::Shows => 1,
+            Page::About => 2,
+            Page::Channels => 3,
+            Page::Pads => 4,
+            Page::Mixes => 5,
+            Page::Settings => 6,
+            Page::Recordings => 7,
+        }
+    }
+}
+
+#[derive(Subcommand, Debug)]
+pub enum Cmd {
+    /// Save the current show to a file
+    SaveShow(SaveArgs),
+    /// Show the console, its channels and the freeze protection status
+    #[command(alias = "state")]
+    Info,
+    /// List the channels with their state
+    Channels,
+    /// List the storage, the recorder state and the recordings
+    Recordings,
+    /// List the pads of every bank
+    Pads,
+    /// Put the physical faders' outputs back on their hardware position
+    Realign,
+    /// Print events as they happen
+    Watch(WatchArgs),
+    /// Mute, listen to or set the level of a channel
+    Channel(ChannelArgs),
+    /// Press a pad
+    Pad(PadArgs),
+    /// Choose the pad bank shown on the console
+    Bank(BankArgs),
+    /// Control the recorder
+    #[command(alias = "recorder")]
+    Record(RecordArgs),
+    /// Saved shows
+    Show(ShowArgs),
+    /// Documented named parameters
+    Param(ParamArgs),
+    /// Developer access to the console's state tree
+    Raw(RawArgs),
+    /// The console's MIDI port
+    Midi(MidiArgs),
+    /// Bring the application window to the front
+    Raise,
+    /// Print shell completions
+    Completions {
+        /// Shell to generate completions for
+        shell: Shell,
+    },
+    /// Print the manual page
+    Man,
+}
+
+#[derive(Args, Debug)]
+pub struct SaveArgs {
+    /// Keep Wi-Fi, network and account credentials in the saved show
+    #[arg(long)]
+    pub include_credentials: bool,
+    /// Folder for saved shows (default: the application data folder)
+    #[arg(long, short, value_name = "DIR")]
+    pub output: Option<PathBuf>,
+}
+
+#[derive(Args, Debug)]
+pub struct WatchArgs {
+    /// Only these topics: connection, channel, pad, bank, recorder, meters (repeatable)
+    #[arg(long = "topic", short, value_name = "TOPIC", value_parser = parse_topic)]
+    pub topics: Vec<Topic>,
+    /// Only events about these channels (repeatable)
+    #[arg(long = "channel", short, value_name = "CHANNEL")]
+    pub channels: Vec<String>,
+    /// Also print audio levels, at most HZ times a second (default 10)
+    #[arg(long, value_name = "HZ", num_args = 0..=1, default_missing_value = "10")]
+    pub meters: Option<u8>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+pub enum Switch {
+    On,
+    Off,
+    Toggle,
+}
+
+#[derive(Args, Debug)]
+pub struct ChannelArgs {
+    /// Channel number (1 to 9) or name (V1, Combo 1...)
+    pub channel: String,
+    #[command(subcommand)]
+    pub action: ChannelAction,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum ChannelAction {
+    /// Mute the channel, or unmute it with `off`
+    Mute {
+        #[arg(value_enum, default_value_t = Switch::On)]
+        state: Switch,
+    },
+    /// Unmute the channel
+    Unmute,
+    /// Listen to a physical channel
+    Listen {
+        #[arg(value_enum, default_value_t = Switch::On)]
+        state: Switch,
+    },
+    /// Set the level of a virtual fader: 0 to 1, or a percentage such as 80%
+    Level { value: String },
+}
+
+#[derive(Args, Debug)]
+pub struct PadArgs {
+    #[command(subcommand)]
+    pub action: PadAction,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum PadAction {
+    /// Press a pad; bank and pad count from 1
+    Press { bank: u8, pad: u8 },
+}
+
+#[derive(Args, Debug)]
+pub struct BankArgs {
+    #[command(subcommand)]
+    pub action: BankAction,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum BankAction {
+    /// Show bank 1 to 8
+    Select {
+        bank: u8,
+    },
+    Next,
+    Previous,
+}
+
+#[derive(Args, Debug)]
+pub struct RecordArgs {
+    #[command(subcommand)]
+    pub action: RecordAction,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum RecordAction {
+    Start,
+    Pause,
+    Resume,
+    Stop,
+    /// Drop a marker in the running recording
+    Marker,
+    /// Show the recorder state
+    Status,
+}
+
+#[derive(Args, Debug)]
+pub struct ShowArgs {
+    #[command(subcommand)]
+    pub action: ShowAction,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum ShowAction {
+    /// List the saved shows
+    List,
+    /// Save the current show
+    Save(SaveArgs),
+}
+
+#[derive(Args, Debug)]
+pub struct ParamArgs {
+    #[command(subcommand)]
+    pub action: ParamAction,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum ParamAction {
+    /// List the parameters
+    List,
+    Get {
+        name: String,
+    },
+    Set {
+        name: String,
+        value: String,
+    },
+}
+
+#[derive(Args, Debug)]
+pub struct RawArgs {
+    #[command(subcommand)]
+    pub action: RawAction,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum RawAction {
+    /// Read one property; PATH like 0,10
+    Get {
+        path: String,
+        name: String,
+        /// Confirm that you know what raw access can do
+        #[arg(long = "unsafe")]
+        allow_unsafe: bool,
+    },
+    /// Write one property; PATH like 0,10. Can damage the console's configuration
+    Set {
+        path: String,
+        name: String,
+        value: String,
+        /// Confirm that you know what raw access can do
+        #[arg(long = "unsafe")]
+        allow_unsafe: bool,
+    },
+    /// Print every property change sent by the console (needs the console to itself)
+    Watch,
+}
+
+#[derive(Args, Debug)]
+pub struct MidiArgs {
+    #[command(subcommand)]
+    pub action: MidiAction,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum MidiAction {
+    /// Show the console's MIDI port
+    Devices,
+    /// Print what the console sends on its MIDI port (to write bindings)
+    Monitor,
+    /// Play a note on the console's MIDI port
+    Note {
+        /// MIDI channel, 1 to 16
+        channel: u8,
+        /// Note number, 0 to 127
+        note: u8,
+        #[arg(long, default_value_t = 100)]
+        velocity: u8,
+        /// How long the note is held, in milliseconds
+        #[arg(long, value_name = "MS", default_value_t = 100)]
+        duration: u32,
+    },
+}
+
+fn parse_topic(text: &str) -> Result<Topic, String> {
+    Topic::from_name(text).ok_or_else(|| {
+        let all: Vec<&str> = Topic::ALL.iter().map(|t| t.name()).collect();
+        format!("unknown topic \"{text}\"; choose from {}", all.join(", "))
+    })
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Toggled {
+    Mute,
+    Listen,
+}
+
+/// What a command line asks for once parsed.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Task {
+    Call(Command),
+    /// Flips a switch whose current state has to be read first.
+    Toggle {
+        channel: ChannelRef,
+        what: Toggled,
+    },
+    Realign,
+    Watch(SubscribeParams),
+    RawWatch,
+    MidiDevices,
+    MidiMonitor,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Run {
+    pub demo: bool,
+    pub json: bool,
+    pub task: Task,
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Action {
     Gui(gui::Options),
-    SaveShow { demo: bool, include_sensitive: bool, output: Option<PathBuf> },
-    Info { demo: bool },
-    Watch { demo: bool },
-    Realign { demo: bool },
-    Pads { demo: bool },
-    Recordings { demo: bool },
-    Set { demo: bool, path: Vec<usize>, name: String, value: String },
-    Help,
-    Version,
+    Run(Run),
+    Completions(Shell),
+    Man,
 }
 
-pub fn parse<S: AsRef<str>>(args: &[S]) -> Result<Action, String> {
-    let mut args = args.iter().map(AsRef::as_ref).peekable();
-    let command = match args.peek() {
-        Some(&c) if !c.starts_with('-') => {
-            args.next();
-            c
-        }
-        _ => "",
-    };
-    let mut demo = false;
-    let mut include_sensitive = false;
-    let mut output = None;
-    let mut screenshot = None;
-    let mut page = 0;
-    let mut positional: Vec<String> = Vec::new();
-    while let Some(arg) = args.next() {
-        match arg {
-            "-h" | "--help" => return Ok(Action::Help),
-            "-V" | "--version" => return Ok(Action::Version),
-            "--demo" => demo = true,
-            "--include-credentials" if command == "save-show" => include_sensitive = true,
-            "--output" if command == "save-show" => {
-                output = Some(PathBuf::from(args.next().ok_or("--output needs a folder")?));
+fn usage_error(message: impl std::fmt::Display) -> clap::Error {
+    Cli::command().error(ErrorKind::ValueValidation, message)
+}
+
+fn parse_level(text: &str) -> Result<f32, clap::Error> {
+    let text = text.trim();
+    let (number, scale) = text.strip_suffix('%').map_or((text, 1.0), |n| (n, 0.01));
+    number.trim().parse::<f32>().ok().filter(|n| n.is_finite()).map(|n| n * scale).ok_or_else(|| {
+        usage_error(format!("\"{text}\" is not a level; use 0 to 1 or a percentage such as 80%"))
+    })
+}
+
+fn parse_path(text: &str) -> Result<Vec<usize>, clap::Error> {
+    text.split(',')
+        .filter(|p| !p.trim().is_empty())
+        .map(|p| p.trim().parse::<usize>().map_err(|_| usage_error(format!("bad path element: {p}"))))
+        .collect()
+}
+
+/// A command line value as the JSON a raw write needs.
+pub fn parse_value(text: &str) -> serde_json::Value {
+    use serde_json::Value;
+    match text {
+        "true" => Value::Bool(true),
+        "false" => Value::Bool(false),
+        _ => {
+            if let Ok(i) = text.parse::<i32>() {
+                Value::from(i)
+            } else if let Some(n) = text.parse::<f64>().ok().and_then(serde_json::Number::from_f64) {
+                Value::Number(n)
+            } else {
+                Value::String(text.to_string())
             }
-            "--screenshot" if command.is_empty() => {
-                screenshot = Some(PathBuf::from(args.next().ok_or("--screenshot needs a file")?));
-            }
-            "--page" if command.is_empty() => {
-                page = match args.next() {
-                    Some("console") => 0,
-                    Some("shows") => 1,
-                    Some("about") => 2,
-                    Some("channels") => 3,
-                    Some("pads") => 4,
-                    Some("mixes") => 5,
-                    Some("settings") => 6,
-                    Some("recordings") => 7,
-                    _ => {
-                        return Err(
-                            "--page expects console, channels, pads, mixes, recordings, shows, settings or about"
-                                .into(),
-                        );
-                    }
-                };
-            }
-            other if command == "set" && !other.starts_with("--") => positional.push(other.to_string()),
-            other => return Err(format!("unexpected argument: {other}")),
         }
     }
+}
+
+fn switch_command(
+    channel: &str,
+    state: Switch,
+    what: Toggled,
+    make: impl Fn(ChannelRef, bool) -> Command,
+) -> Task {
+    let channel = ChannelRef::from(channel);
+    match state {
+        Switch::On => Task::Call(make(channel, true)),
+        Switch::Off => Task::Call(make(channel, false)),
+        Switch::Toggle => Task::Toggle { channel, what },
+    }
+}
+
+fn task(command: Cmd) -> Result<Option<Task>, clap::Error> {
+    let call = |c: Command| Ok(Some(Task::Call(c)));
     match command {
-        "" => Ok(Action::Gui(gui::Options { demo, page, screenshot })),
-        "save-show" => Ok(Action::SaveShow { demo, include_sensitive, output }),
-        "info" => Ok(Action::Info { demo }),
-        "watch" => Ok(Action::Watch { demo }),
-        "realign" => Ok(Action::Realign { demo }),
-        "pads" => Ok(Action::Pads { demo }),
-        "recordings" => Ok(Action::Recordings { demo }),
-        "set" => match <[String; 3]>::try_from(positional) {
-            Ok([path, name, value]) => {
-                let path = path
-                    .split(',')
-                    .filter(|p| !p.is_empty())
-                    .map(|p| p.trim().parse::<usize>().map_err(|_| format!("bad path element: {p}")))
-                    .collect::<Result<Vec<_>, _>>()?;
-                Ok(Action::Set { demo, path, name, value })
+        Cmd::SaveShow(a) | Cmd::Show(ShowArgs { action: ShowAction::Save(a) }) => {
+            call(Command::ShowSave { include_credentials: a.include_credentials, output: a.output })
+        }
+        Cmd::Info => call(Command::State),
+        Cmd::Channels => call(Command::Channels),
+        Cmd::Recordings => call(Command::Recordings),
+        Cmd::Pads => call(Command::Pads),
+        Cmd::Realign => Ok(Some(Task::Realign)),
+        Cmd::Watch(w) => {
+            let mut topics = w.topics;
+            if w.meters.is_some() && !topics.contains(&Topic::Meters) {
+                topics.push(Topic::Meters);
             }
-            Err(_) => Err("set expects PATH NAME VALUE".into()),
+            Ok(Some(Task::Watch(SubscribeParams {
+                topics,
+                channels: w.channels.iter().map(|c| ChannelRef::from(c.as_str())).collect(),
+                meters_hz: w.meters,
+            })))
+        }
+        Cmd::Channel(ChannelArgs { channel, action }) => Ok(Some(match action {
+            ChannelAction::Mute { state } => {
+                switch_command(&channel, state, Toggled::Mute, |channel, muted| Command::ChannelMute {
+                    channel,
+                    muted,
+                })
+            }
+            ChannelAction::Unmute => {
+                Task::Call(Command::ChannelMute { channel: ChannelRef::from(channel.as_str()), muted: false })
+            }
+            ChannelAction::Listen { state } => {
+                switch_command(&channel, state, Toggled::Listen, |channel, on| Command::ChannelListen {
+                    channel,
+                    on,
+                })
+            }
+            ChannelAction::Level { value } => Task::Call(Command::ChannelLevel {
+                channel: ChannelRef::from(channel.as_str()),
+                level: parse_level(&value)?,
+            }),
+        })),
+        Cmd::Pad(PadArgs { action: PadAction::Press { bank, pad } }) => call(Command::PadPress { bank, pad }),
+        Cmd::Bank(BankArgs { action }) => call(match action {
+            BankAction::Select { bank } => Command::BankSelect { bank },
+            BankAction::Next => Command::BankStep { step: 1 },
+            BankAction::Previous => Command::BankStep { step: -1 },
+        }),
+        Cmd::Record(RecordArgs { action }) => call(match action {
+            RecordAction::Start => Command::RecorderStart,
+            RecordAction::Pause => Command::RecorderPause,
+            RecordAction::Resume => Command::RecorderResume,
+            RecordAction::Stop => Command::RecorderStop,
+            RecordAction::Marker => Command::RecorderMarker,
+            RecordAction::Status => Command::Recorder,
+        }),
+        Cmd::Show(ShowArgs { action: ShowAction::List }) => call(Command::Shows),
+        Cmd::Param(ParamArgs { action }) => call(match action {
+            ParamAction::List => Command::ParamList,
+            ParamAction::Get { name } => Command::ParamGet { name },
+            ParamAction::Set { name, value } => Command::ParamSet { name, value: parse_value(&value) },
+        }),
+        Cmd::Raw(RawArgs { action }) => match action {
+            RawAction::Get { path, name, allow_unsafe } => {
+                call(Command::RawGet { path: parse_path(&path)?, name, allow_unsafe })
+            }
+            RawAction::Set { path, name, value, allow_unsafe } => call(Command::RawSet {
+                path: parse_path(&path)?,
+                name,
+                value: parse_value(&value),
+                allow_unsafe,
+            }),
+            RawAction::Watch => Ok(Some(Task::RawWatch)),
         },
-        other => Err(format!("unknown command: {other}")),
+        Cmd::Midi(MidiArgs { action }) => match action {
+            MidiAction::Devices => Ok(Some(Task::MidiDevices)),
+            MidiAction::Monitor => Ok(Some(Task::MidiMonitor)),
+            MidiAction::Note { channel, note, velocity, duration } => {
+                call(Command::MidiNote { channel, note, velocity, duration_ms: duration })
+            }
+        },
+        Cmd::Raise => call(Command::AppShow),
+        Cmd::Completions { .. } | Cmd::Man => Ok(None),
+    }
+}
+
+pub fn parse<S: AsRef<str>>(args: &[S]) -> Result<Action, clap::Error> {
+    let cli = Cli::try_parse_from(std::iter::once("opencaster").chain(args.iter().map(AsRef::as_ref)))?;
+    let Cli { demo, json, page, screenshot, command } = cli;
+    let Some(command) = command else {
+        return Ok(Action::Gui(gui::Options { demo, page: page.map_or(0, Page::index), screenshot }));
+    };
+    if page.is_some() || screenshot.is_some() {
+        return Err(Cli::command().error(
+            ErrorKind::ArgumentConflict,
+            "--page and --screenshot only apply when opening the application, without a command",
+        ));
+    }
+    match command {
+        Cmd::Completions { shell } => Ok(Action::Completions(shell)),
+        Cmd::Man => Ok(Action::Man),
+        other => match task(other)? {
+            Some(task) => Ok(Action::Run(Run { demo, json, task })),
+            None => Err(usage_error("this command needs a subcommand; try --help")),
+        },
     }
 }
 
@@ -111,34 +521,134 @@ pub fn parse<S: AsRef<str>>(args: &[S]) -> Result<Action, String> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn commands() {
-        assert_eq!(parse::<&str>(&[]), Ok(Action::Gui(gui::Options::default())));
-        assert_eq!(
-            parse(&["--demo", "--page", "shows"]),
-            Ok(Action::Gui(gui::Options { demo: true, page: 1, screenshot: None }))
-        );
-        assert_eq!(
-            parse(&["save-show", "--include-credentials", "--output", "/tmp/x"]),
-            Ok(Action::SaveShow { demo: false, include_sensitive: true, output: Some("/tmp/x".into()) })
-        );
-        assert_eq!(parse(&["info", "--demo"]), Ok(Action::Info { demo: true }));
-        assert_eq!(parse(&["recordings", "--demo"]), Ok(Action::Recordings { demo: true }));
-        assert_eq!(parse(&["recordings"]), Ok(Action::Recordings { demo: false }));
-        assert_eq!(
-            parse(&["--page", "recordings"]),
-            Ok(Action::Gui(gui::Options { demo: false, page: 7, screenshot: None }))
-        );
-        assert_eq!(parse(&["--help"]), Ok(Action::Help));
-        assert_eq!(parse(&["save-show", "-V"]), Ok(Action::Version));
+    fn run(args: &[&str]) -> Run {
+        match parse(args) {
+            Ok(Action::Run(r)) => r,
+            other => panic!("expected a command, got {other:?}"),
+        }
     }
 
     #[test]
-    fn mistakes() {
+    fn the_application_opens_without_a_command() {
+        assert_eq!(parse::<&str>(&[]).expect("parse"), Action::Gui(gui::Options::default()));
+        assert_eq!(
+            parse(&["--demo", "--page", "shows"]).expect("parse"),
+            Action::Gui(gui::Options { demo: true, page: 1, screenshot: None })
+        );
+        assert_eq!(
+            parse(&["--page", "recordings", "--screenshot", "/tmp/x.png"]).expect("parse"),
+            Action::Gui(gui::Options { demo: false, page: 7, screenshot: Some("/tmp/x.png".into()) })
+        );
+    }
+
+    #[test]
+    fn the_existing_commands_still_work() {
+        assert_eq!(
+            run(&["save-show", "--include-credentials", "--output", "/tmp/x"]).task,
+            Task::Call(Command::ShowSave { include_credentials: true, output: Some("/tmp/x".into()) })
+        );
+        assert_eq!(
+            run(&["info", "--demo"]),
+            Run { demo: true, json: false, task: Task::Call(Command::State) }
+        );
+        assert_eq!(run(&["recordings"]).task, Task::Call(Command::Recordings));
+        assert_eq!(run(&["pads"]).task, Task::Call(Command::Pads));
+        assert_eq!(run(&["realign", "--demo"]).task, Task::Realign);
+        assert_eq!(run(&["--json", "watch"]).json, true);
+        assert!(matches!(parse(&["--help"]), Err(e) if e.kind() == ErrorKind::DisplayHelp));
+        assert!(matches!(parse(&["save-show", "-V"]), Err(e) if e.kind() == ErrorKind::DisplayVersion));
+    }
+
+    #[test]
+    fn channels_can_be_named_or_numbered() {
+        assert_eq!(
+            run(&["channel", "3", "mute"]).task,
+            Task::Call(Command::ChannelMute { channel: ChannelRef::Number(3), muted: true })
+        );
+        assert_eq!(
+            run(&["channel", "V1", "mute", "off"]).task,
+            Task::Call(Command::ChannelMute { channel: ChannelRef::Name("V1".into()), muted: false })
+        );
+        assert_eq!(
+            run(&["channel", "2", "listen", "toggle"]).task,
+            Task::Toggle { channel: ChannelRef::Number(2), what: Toggled::Listen }
+        );
+        assert_eq!(
+            run(&["channel", "8", "level", "80%"]).task,
+            Task::Call(Command::ChannelLevel { channel: ChannelRef::Number(8), level: 0.8 })
+        );
+        assert!(parse(&["channel", "8", "level", "loud"]).is_err());
+    }
+
+    #[test]
+    fn pads_banks_recorder_and_shows() {
+        assert_eq!(run(&["pad", "press", "2", "5"]).task, Task::Call(Command::PadPress { bank: 2, pad: 5 }));
+        assert_eq!(run(&["bank", "previous"]).task, Task::Call(Command::BankStep { step: -1 }));
+        assert_eq!(run(&["record", "marker"]).task, Task::Call(Command::RecorderMarker));
+        assert_eq!(run(&["show", "list"]).task, Task::Call(Command::Shows));
+        assert_eq!(
+            run(&["show", "save", "--include-credentials"]).task,
+            Task::Call(Command::ShowSave { include_credentials: true, output: None })
+        );
+        assert_eq!(run(&["raise"]).task, Task::Call(Command::AppShow));
+    }
+
+    #[test]
+    fn raw_access_keeps_its_explicit_flag() {
+        assert_eq!(
+            run(&["raw", "set", "0,10", "faderLevel", "64", "--unsafe"]).task,
+            Task::Call(Command::RawSet {
+                path: vec![0, 10],
+                name: "faderLevel".into(),
+                value: serde_json::json!(64),
+                allow_unsafe: true
+            })
+        );
+        assert_eq!(
+            run(&["raw", "get", "0", "x"]).task,
+            Task::Call(Command::RawGet { path: vec![0], name: "x".into(), allow_unsafe: false })
+        );
+        assert!(parse(&["raw", "set", "a,b", "x", "1"]).is_err());
+        assert!(parse(&["set", "0,10", "faderLevel", "64"]).is_err());
+    }
+
+    #[test]
+    fn watch_filters() {
+        let Task::Watch(w) =
+            run(&["watch", "--topic", "pad", "-t", "bank", "--channel", "2", "--meters", "5"]).task
+        else {
+            panic!("expected a watch");
+        };
+        assert_eq!(w.topics, vec![Topic::Pad, Topic::Bank, Topic::Meters]);
+        assert_eq!(w.channels, vec![ChannelRef::Number(2)]);
+        assert_eq!(w.meters_hz, Some(5));
+        assert!(parse(&["watch", "--topic", "sound"]).is_err());
+    }
+
+    #[test]
+    fn mistakes_are_reported() {
         assert!(parse(&["export"]).is_err());
         assert!(parse(&["--include-credentials"]).is_err());
         assert!(parse(&["save-show", "--output"]).is_err());
         assert!(parse(&["--page", "nowhere"]).is_err());
         assert!(parse(&["recordings", "--output", "x"]).is_err());
+        assert!(parse(&["info", "--page", "shows"]).is_err());
+        assert!(parse(&["channel", "3"]).is_err());
+        assert!(parse(&["pad", "press", "1"]).is_err());
+    }
+
+    #[test]
+    fn completions_and_manual() {
+        assert_eq!(parse(&["completions", "bash"]).expect("parse"), Action::Completions(Shell::Bash));
+        assert_eq!(parse(&["man"]).expect("parse"), Action::Man);
+        assert!(parse(&["completions", "klingon"]).is_err());
+    }
+
+    #[test]
+    fn values_keep_their_type() {
+        assert_eq!(parse_value("true"), serde_json::json!(true));
+        assert_eq!(parse_value("12"), serde_json::json!(12));
+        assert_eq!(parse_value("0.5"), serde_json::json!(0.5));
+        assert_eq!(parse_value("hello"), serde_json::json!("hello"));
     }
 }

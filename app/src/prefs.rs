@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::api::midi::Binding;
 use crate::paths;
 
 pub const FILE: &str = "preferences.json";
@@ -26,6 +27,21 @@ pub struct Preferences {
     /// Keeps running in the background when the window is closed.
     pub keep_in_background: bool,
     pub start_hidden: bool,
+    /// Serves the local control socket, which also keeps the application to one instance.
+    pub api_socket: bool,
+    /// Address the network bridges listen on; only this computer by default.
+    pub bridge_listen: String,
+    pub websocket_enabled: bool,
+    pub websocket_port: u16,
+    /// Web page origins allowed to use the WebSocket besides localhost.
+    pub websocket_origins: Vec<String>,
+    pub osc_enabled: bool,
+    pub osc_port: u16,
+    /// `host:port` receiving OSC feedback; empty to answer whoever sent messages.
+    pub osc_feedback: String,
+    /// Reads the console's MIDI port and runs the bindings below.
+    pub midi_enabled: bool,
+    pub midi_bindings: Vec<Binding>,
 }
 
 impl Default for Preferences {
@@ -37,6 +53,16 @@ impl Default for Preferences {
             backups_kept: 20,
             keep_in_background: false,
             start_hidden: false,
+            api_socket: true,
+            bridge_listen: "127.0.0.1".into(),
+            websocket_enabled: false,
+            websocket_port: 9171,
+            websocket_origins: Vec::new(),
+            osc_enabled: false,
+            osc_port: 9172,
+            osc_feedback: String::new(),
+            midi_enabled: false,
+            midi_bindings: Vec::new(),
         }
     }
 }
@@ -80,5 +106,24 @@ mod tests {
         assert_eq!(Preferences::load(&path), Preferences { advanced: true, ..Preferences::default() });
         fs::write(&path, "not json").expect("write");
         assert_eq!(Preferences::load(&path), Preferences::default());
+    }
+
+    #[test]
+    fn automation_settings_are_safe_by_default_and_round_trip() {
+        let defaults = Preferences::default();
+        assert!(defaults.api_socket);
+        assert!(!defaults.websocket_enabled && !defaults.osc_enabled && !defaults.midi_enabled);
+        assert_eq!(defaults.bridge_listen, "127.0.0.1");
+        let text = r#"{ "midi_enabled": true, "midi_bindings": [
+            { "trigger": { "kind": "note_on", "number": 36 },
+              "action": { "type": "shell", "program": "true" } } ] }"#;
+        let dir = tempfile::tempdir().expect("temp dir");
+        let path = dir.path().join(FILE);
+        fs::write(&path, text).expect("write");
+        let loaded = Preferences::load(&path);
+        assert!(loaded.midi_enabled);
+        assert_eq!(loaded.midi_bindings.len(), 1);
+        loaded.save(&path).expect("save");
+        assert_eq!(Preferences::load(&path), loaded);
     }
 }

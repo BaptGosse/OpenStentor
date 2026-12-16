@@ -1,0 +1,342 @@
+# Automation and remote control
+
+Every control of the console can be scripted, and several programs can use it at once.
+Only one process talks to the console: the application. While it runs, the command line and every
+other program go through its **local socket**; when it does not run, the command line opens the
+console itself. The same commands are available, when you turn them on, over **WebSocket** and
+**OSC**, and the console's **MIDI** pad triggers can start any of them.
+
+- Version of the interface: **1** (`api.version`). It only changes when something is removed or
+  changes meaning; new methods and new fields can appear at any time, so clients must ignore
+  fields they do not know.
+- Commands use human names: a channel is a number from 1 to 9 or a name, a pad is a bank and a
+  pad counting from 1. Raw paths into the console's state tree are never needed.
+
+## Command line
+
+```
+opencaster                              open the application (a second launch shows the first window)
+opencaster info | channels | pads | recordings
+opencaster channel 3 mute [on|off|toggle]      channel 3, or V1, V2, "Combo 1"...
+opencaster channel 3 unmute
+opencaster channel 2 listen [on|off|toggle]    physical channels only
+opencaster channel V2 level 80%                virtual faders only (7 to 9); 0.8 works too
+opencaster pad press BANK PAD
+opencaster bank select N | next | previous
+opencaster record start|pause|resume|stop|marker|status
+opencaster show list | save [--include-credentials] [--output DIR]   (also: save-show)
+opencaster param list | get NAME | set NAME VALUE
+opencaster watch [--topic T]... [--channel C]... [--meters [HZ]]
+opencaster midi devices | monitor | note CHANNEL NOTE [--velocity V] [--duration MS]
+opencaster raise
+opencaster raw get|set PATH NAME [VALUE] --unsafe     developers only
+opencaster raw watch                                   every property change (console to itself)
+opencaster realign                                     existing maintenance command
+opencaster completions bash|zsh|fish|elvish|powershell
+opencaster man                                         manual page on standard output
+```
+
+`--json` prints the result of any command as JSON, `--demo` uses the simulated console (and the
+application's demo socket, if a demo application runs). Exit codes: 0 success, 1 failure, 2 wrong
+usage. `--page PAGE` and `--screenshot FILE` still apply to the application without a command.
+
+Install completions and the manual page, for example:
+
+```
+opencaster completions bash > ~/.local/share/bash-completion/completions/opencaster
+opencaster man > ~/.local/share/man/man1/opencaster.1
+```
+
+`set PATH NAME VALUE` is now `raw set PATH NAME VALUE --unsafe`, and the old `watch` output is
+`raw watch`; `watch` prints the human events below.
+
+## Local socket
+
+`$XDG_RUNTIME_DIR/opencaster.sock` (`opencaster-demo.sock` for `--demo`; `OPENCASTER_SOCKET`
+overrides the path). JSON-RPC 2.0, one JSON message per line, UTF-8. Lines are limited to 64 KiB.
+A client that reads too slowly (256 messages behind) or sends an oversized line is disconnected.
+Requests without `id` are notifications and get no answer.
+
+```
+-> {"jsonrpc":"2.0","id":1,"method":"channel.mute","params":{"channel":3,"muted":true}}
+<- {"jsonrpc":"2.0","id":1,"result":{"ok":true}}
+-> {"jsonrpc":"2.0","id":2,"method":"channel.mute","params":{"channel":42,"muted":true}}
+<- {"jsonrpc":"2.0","id":2,"error":{"code":-32001,"message":"channel 42 does not exist; channels are numbered 1 to 9","data":{"code":"unknown_channel"}}}
+```
+
+Writes are queued for the console and answered at once; read the state (or subscribe to events)
+to see the effect, which the console confirms a few milliseconds later. Batch requests are not
+supported.
+
+### Methods
+
+| Method | Params | Result |
+|---|---|---|
+| `api.version` | none | `{api_version, app, app_version}` |
+| `state.get` | none | connection, console, `channels[]`, current pad bank, recorder |
+| `channels.list` | none | `[{channel, label, name, virtual, muted, listening, level}]` |
+| `channel.mute` | `channel`, `muted` | `{ok}` |
+| `channel.listen` | `channel`, `on` (physical channels) | `{ok}` |
+| `channel.level` | `channel`, `level` 0 to 1 (virtual faders only) | `{ok}` |
+| `pads.list` | none | `[{bank, pad, kind, name, active, file}]` |
+| `pad.press` | `bank` 1 to 8, `pad` 1 to 8 | `{ok}` |
+| `bank.select` / `bank.step` | `bank` / `step` (+1, -1) | `{ok}` |
+| `recorder.get` | none | `{state, elapsed_ms, destination, remaining_s}` |
+| `recorder.start` `pause` `resume` `stop` `marker` | none | `{ok}` |
+| `recordings.list` | none | storage volumes, recorder, recordings |
+| `shows.list` | none | `[{name, exported_at, firmware, credentials_removed, file, path}]` |
+| `show.save` | `include_credentials` (false), `output` (local socket only) | `{file, path}` |
+| `param.list` / `param.get` / `param.set` | `name` [, `value`] | see below |
+| `midi.note` | `channel` 1 to 16, `note`, `velocity` (100), `duration_ms` (100, max 5000) | `{ok}` |
+| `app.show` | none | `{ok}`, raises the window |
+| `events.subscribe` / `events.unsubscribe` | see Events | `{subscribed}` |
+| `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | local socket only |
+
+`channel` is a number (`3`) or a name: the label (`"V1"`) or what the channel plays (`"Combo 1"`),
+case does not matter. A name that matches several channels is `ambiguous_channel`.
+
+A **level** can only be set on virtual faders. A physical channel's level follows its hardware
+fader; writing it from a program was found to cut the sound on a real console, so it is refused.
+`raw.set` also refuses `mixLevelWithAnchor`.
+
+`recorder.start` needs an idle recorder, `pause` a recording one, `resume` a paused one, `stop`
+and `marker` a running one; anything else is `wrong_state` (not a toggle that does the opposite
+of what you meant). The recorder commands press the record button the way the console does;
+their effect on a real console has not been checked yet.
+
+### Named parameters
+
+`param.get`/`param.set` give stable names to the useful values. `param.list` lists them:
+
+| Name | Type | Writable |
+|---|---|---|
+| `console.device`, `console.firmware`, `console.show`, `connection.state` | text | no |
+| `recorder.state`, `recorder.elapsed_ms` | text, integer | no |
+| `pads.bank` | integer 1 to 8 | yes |
+| `channel.<n>.label` | text | no |
+| `channel.<n>.mute`, `channel.<n>.listen` | boolean | yes |
+| `channel.<n>.level` | number 0 to 1 | yes, virtual faders |
+| `pad.<bank>.<pad>.name`, `pad.<bank>.<pad>.active` | text, boolean | no |
+
+`<n>` is a number or a name without dot. Booleans accept `true`/`false`, `on`/`off`, `1`/`0`.
+
+### Events
+
+`events.subscribe` with `topics` (empty: everything but meters), `channels` (empty: all) and
+`meters_hz` (1 to 30, default 10) turns the connection into an event stream. Events are
+notifications `{"jsonrpc":"2.0","method":"event","params":{"topic":...}}`:
+
+| Topic | Fields | When |
+|---|---|---|
+| `connection` | `state`, `detail` | link to the console changes |
+| `channel` | the whole channel as in `channels.list` | mute, listen, level (changes above 0.4 %) or name |
+| `pad` | `bank`, `pad`, `name`, `active` | a pad starts or stops, or is renamed |
+| `bank` | `bank` | the bank shown on the console changes |
+| `recorder` | as `recorder.get` | state change, and every second while recording |
+| `meters` | `channels[9]` and `main`, each `{peak_db, rms_db, clip}` | only when asked, at most `meters_hz` per second |
+
+Meters come from the application's audio capture of the console; `watch` without the
+application cannot show them.
+
+### Error codes
+
+The `error.data.code` string and the JSON-RPC number never change:
+
+`parse_error` -32700, `invalid_request` -32600, `method_not_found` -32601, `invalid_params`
+-32602, `internal` -32603, `not_connected` -32000, `unknown_channel` -32001, `ambiguous_channel`
+-32002, `unknown_pad` -32003, `unknown_parameter` -32004, `read_only` -32005, `not_allowed`
+-32006, `wrong_state` -32007, `timeout` -32008, `too_large` -32009, `unsupported` -32010,
+`failed` -32011, `not_running` -32012.
+
+## Examples
+
+### Shell
+
+```bash
+sock="$XDG_RUNTIME_DIR/opencaster.sock"
+echo '{"jsonrpc":"2.0","id":1,"method":"channels.list"}' | socat - UNIX-CONNECT:"$sock" | jq '.result[] | select(.muted)'
+
+opencaster channel 3 mute toggle
+opencaster --json record status | jq -r .state
+opencaster watch --topic recorder | while read -r line; do notify-send "OpenCaster" "$line"; done
+```
+
+### Python (standard library only)
+
+```python
+import json, os, socket
+
+class OpenCaster:
+    def __init__(self, path=None):
+        self.sock = socket.socket(socket.AF_UNIX)
+        self.sock.connect(path or os.path.join(os.environ["XDG_RUNTIME_DIR"], "opencaster.sock"))
+        self.file = self.sock.makefile("rw", encoding="utf-8", newline="\n")
+        self.next_id = 0
+
+    def call(self, method, **params):
+        self.next_id += 1
+        self.file.write(json.dumps({"jsonrpc": "2.0", "id": self.next_id, "method": method, "params": params}) + "\n")
+        self.file.flush()
+        while True:
+            message = json.loads(self.file.readline())
+            if message.get("id") == self.next_id:
+                if "error" in message:
+                    raise RuntimeError(message["error"]["data"]["code"] + ": " + message["error"]["message"])
+                return message["result"]
+
+oc = OpenCaster()
+oc.call("channel.mute", channel="V1", muted=True)
+oc.call("events.subscribe", topics=["pad", "recorder"])
+while True:                       # events arrive as notifications
+    message = json.loads(oc.file.readline())
+    print(message["params"])
+```
+
+### OBS
+
+A browser dock (View, Docks, Custom Browser Docks) loading this page from a local file served by
+`python3 -m http.server --bind 127.0.0.1` (the page's origin must be `localhost`, `127.0.0.1` or
+listed in the preferences). Turn the WebSocket on first and copy the token from
+`~/.config/opencaster/api-token`:
+
+```html
+<button id="mute">Mute mic</button> <span id="state"></span>
+<script>
+  const ws = new WebSocket("ws://127.0.0.1:9171/?token=PASTE_THE_TOKEN");
+  const call = (method, params) => ws.send(JSON.stringify({jsonrpc: "2.0", id: 1, method, params}));
+  ws.onopen = () => call("events.subscribe", {topics: ["channel"], channels: [1]});
+  ws.onmessage = (m) => {
+    const e = JSON.parse(m.data).params;
+    if (e && e.topic === "channel") document.getElementById("state").textContent = e.muted ? "muted" : "live";
+  };
+  document.getElementById("mute").onclick = () => call("channel.mute", {channel: 1, muted: true});
+</script>
+```
+
+Start the console's recorder with OBS, in an OBS Python script (Tools, Scripts):
+
+```python
+import subprocess
+import obspython as obs
+
+def on_event(event):
+    if event == obs.OBS_FRONTEND_EVENT_RECORDING_STARTED:
+        subprocess.Popen(["opencaster", "record", "start"])
+    elif event == obs.OBS_FRONTEND_EVENT_RECORDING_STOPPED:
+        subprocess.Popen(["opencaster", "record", "stop"])
+
+def script_load(settings):
+    obs.obs_frontend_add_event_callback(on_event)
+```
+
+### Stream Deck
+
+- Simplest: the **System, Open** action with `opencaster channel 3 mute toggle`, or
+  `opencaster pad press 1 4`. Each press starts a short command that talks to the running
+  application.
+- With feedback (a key that shows the mute state): Bitfocus Companion with a generic OSC or
+  WebSocket connection, using the addresses and messages below.
+
+## WebSocket
+
+Off by default. Turn it on in the preferences (`websocket_enabled`); it listens on
+`bridge_listen` (default `127.0.0.1`) and `websocket_port` (default 9171).
+
+- JSON-RPC over text frames, same methods and events as the socket; one message per frame, 64 KiB
+  at most.
+- The **token is required**: `ws://127.0.0.1:9171/?token=...` or `Authorization: Bearer ...`. It is
+  created once, readable by you only, in `~/.config/opencaster/api-token`; delete the file and
+  restart to change it.
+- A request with an `Origin` header (a web page) is refused unless the host is `localhost`,
+  `127.0.0.1` or `[::1]`, or the origin is in `websocket_origins`.
+- Not available from the network: `raw.*`, `show.save` with `output`, file paths in answers.
+
+## OSC
+
+Off by default (`osc_enabled`), UDP on `bridge_listen` and `osc_port` (default 9172). Addresses:
+
+| Address | Arguments | Effect |
+|---|---|---|
+| `/opencaster/channel/<n>/mute` | 1 or 0 (`i`, `T`, `F`) | mute, unmute |
+| `/opencaster/channel/<n>/listen` | 1 or 0 | listen on or off |
+| `/opencaster/channel/<n>/level` | float 0 to 1 | virtual fader level |
+| `/opencaster/pad/<bank>/<pad>` | none, or non-zero | press a pad (a 0 release is ignored) |
+| `/opencaster/bank` | integer 1 to 8 | select the bank |
+| `/opencaster/bank/next`, `/opencaster/bank/previous` | none | step |
+| `/opencaster/recorder/start`, `pause`, `resume`, `stop`, `marker` | none | recorder |
+| `/opencaster/show/save` | none | save the show |
+| `/opencaster/sync` | none | send every value back to the sender |
+
+Feedback goes to `osc_feedback` (`host:port`) or, when empty, to every sender of the last minute
+(at most 8): `/opencaster/channel/<n>/mute|listen` (`i`), `/level` (`f`),
+`/opencaster/pad/<bank>/<pad>/active` (`i`), `/opencaster/bank` (`i`),
+`/opencaster/recorder/state` (`s`) and `/elapsed` (`i`, ms), `/opencaster/connection` (`s`).
+A refused command is answered with `/opencaster/error` and a text. Bundles are accepted.
+
+## MIDI
+
+The console is a class-compliant USB MIDI device ("RODECaster Pro II MIDI 1"). OpenCaster uses
+the ALSA raw MIDI device file `/dev/snd/midiC<card>D0` directly, found through
+`/proc/asound/cards`: no library, no ALSA headers at build time, no `unsafe`, nothing to install,
+and it finds the console again after it is unplugged. (A binding to the `midir` crate was
+considered: it needs the ALSA development headers and `pkg-config` to build.) The device file must
+be readable by you, which is the case for a desktop session; the port can be used by one program
+at a time, so `opencaster midi monitor` and the bindings exclude each other.
+
+`opencaster midi monitor` prints what the console sends: set a pad's MIDI trigger in the console
+(or the Pads page) to send a note, press it, and read the channel and number. Then add bindings
+to `~/.config/opencaster/preferences.json`:
+
+```json
+{
+  "midi_enabled": true,
+  "midi_bindings": [
+    { "name": "Mute the mic",
+      "trigger": { "kind": "note_on", "number": 36, "channel": 10 },
+      "action": { "type": "api",
+                  "command": { "method": "channel.mute", "params": { "channel": 1, "muted": true } } } },
+    { "name": "Notify",
+      "trigger": { "kind": "control_change", "number": 7, "value": 127 },
+      "action": { "type": "shell", "program": "notify-send", "args": ["Fader at the top"] } }
+  ]
+}
+```
+
+A trigger is `note_on`, `note_off`, `control_change` or `program_change` with the `number`, and
+optionally the `channel` (1 to 16) and the `value` (velocity or controller value). `api` runs any
+command of this document. `shell` starts `program` with `args` **without a shell** (so no
+quoting, no `&&`, no pipes: write a script and call it), with the message in
+`OPENCASTER_MIDI_KIND`, `_CHANNEL`, `_NUMBER` and `_VALUE`; at most 8 programs run at once.
+Key shortcuts are not available yet. `midi.note` sends notes to the console, which only does
+something if the console is set to react to MIDI input.
+
+## Preferences
+
+| Key | Default | Meaning |
+|---|---|---|
+| `api_socket` | `true` | the local socket (and single instance) |
+| `bridge_listen` | `"127.0.0.1"` | address of the WebSocket and OSC bridges |
+| `websocket_enabled`, `websocket_port` | `false`, `9171` | WebSocket bridge |
+| `websocket_origins` | `[]` | web page origins allowed besides localhost |
+| `osc_enabled`, `osc_port`, `osc_feedback` | `false`, `9172`, `""` | OSC bridge |
+| `midi_enabled`, `midi_bindings` | `false`, `[]` | MIDI bindings |
+
+A bridge that cannot start (port taken, bad address) is reported on the terminal and the
+application keeps running.
+
+## Security
+
+- The socket is created in your runtime folder with mode 0600, and the user id of every
+  connecting process is checked, so only your own programs can use it. Any program running as
+  you can therefore control the console: that is the point of the interface.
+- Stale sockets from a crash are replaced; a socket that answers is never replaced.
+- The network bridges are **off by default** and bound to localhost. If you set `bridge_listen` to
+  another address, the WebSocket still needs its token and OSC has no authentication at all:
+  anyone who can reach the UDP port can press your pads. Keep OSC on a trusted network.
+- Shell commands only ever come from the bindings in your own preferences file. No method of any
+  interface, local or network, can create, change or run one.
+- Developer access (`raw.*`) needs the local socket and an explicit `unsafe: true` (`--unsafe`).
+  Credentials (Wi-Fi, accounts) are never part of the normal answers; a saved show leaves them out
+  unless you ask for `include_credentials`.
+- Requests are size limited and slow clients are dropped; there is no rate limit, so do not give
+  the token to a program you do not trust.
