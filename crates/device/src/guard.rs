@@ -39,16 +39,20 @@ pub enum Capability {
     /// Choosing the reverb size and the robot voice of an effect pad. Their values were seen in
     /// captures of other software but never written by OpenStentor to a console.
     VoiceEffects,
+    /// Choosing the 24 hour clock and showing the clock on the home screen. Both properties were
+    /// seen written by other software, never by OpenStentor.
+    ClockDisplay,
 }
 
 impl Capability {
-    pub const ALL: [Capability; 6] = [
+    pub const ALL: [Capability; 7] = [
         Capability::PhysicalLevel,
         Capability::Restore,
         Capability::BoardImport,
         Capability::UnusedFiles,
         Capability::StateRequest,
         Capability::VoiceEffects,
+        Capability::ClockDisplay,
     ];
 
     /// Stable name, as typed in `OPENSTENTOR_CAPABILITIES`.
@@ -60,6 +64,7 @@ impl Capability {
             Capability::UnusedFiles => "unused-files",
             Capability::StateRequest => "state-request",
             Capability::VoiceEffects => "voice-effects",
+            Capability::ClockDisplay => "clock-display",
         }
     }
 
@@ -71,6 +76,9 @@ impl Capability {
             Capability::UnusedFiles => tr!("Delete the sounds no pad plays from the console"),
             Capability::StateRequest => tr!("Ask the console for its whole state again after a lost message"),
             Capability::VoiceEffects => tr!("Choose the reverb size and the robot voice of an effect pad"),
+            Capability::ClockDisplay => {
+                tr!("Choose the 24 hour clock and show the clock on the console's home screen")
+            }
         }
     }
 }
@@ -84,6 +92,7 @@ pub struct Capabilities {
     unused_files: bool,
     state_request: bool,
     voice_effects: bool,
+    clock_display: bool,
 }
 
 impl Capabilities {
@@ -104,6 +113,7 @@ impl Capabilities {
             Capability::UnusedFiles => self.unused_files = on,
             Capability::StateRequest => self.state_request = on,
             Capability::VoiceEffects => self.voice_effects = on,
+            Capability::ClockDisplay => self.clock_display = on,
         }
     }
 
@@ -115,6 +125,7 @@ impl Capabilities {
             Capability::UnusedFiles => self.unused_files,
             Capability::StateRequest => self.state_request,
             Capability::VoiceEffects => self.voice_effects,
+            Capability::ClockDisplay => self.clock_display,
         }
     }
 
