@@ -65,8 +65,7 @@ real console.
 | Mute, listen, virtual faders and pads from the computer | Proven |
 | Sending sounds to pads, boards, sound library | Proven |
 | Recording control, copying recordings, multitrack export | Under test |
-| Recording a sound onto a pad | Proven |
-| Cutting and exporting recordings | Under test |
+| Recording a sound onto a pad, cutting and exporting recordings | Proven |
 | Backups, comparing shows, restoring a show | Under test, restoring is off until you switch it on |
 | Application routing, combined sources, noise reduction | Under test |
 | Command line, local socket, WebSocket, OSC, MIDI | Under test |

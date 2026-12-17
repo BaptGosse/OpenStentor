@@ -8,8 +8,8 @@ All notable changes to this project are written here. The format follows
 
 ### Confirmed on a real console
 
-- Muting, listening, the virtual faders, the pads, sending sounds to pads, boards, the sound library, and recording a
-  sound onto a pad, with a RØDECaster Pro II on firmware 1.7.7.
+- Muting, listening, the virtual faders, the pads, sending sounds to pads, boards, the sound library, recording a
+  sound onto a pad, and cutting and exporting recordings, with a RØDECaster Pro II on firmware 1.7.7.
 
 ### Added
 
