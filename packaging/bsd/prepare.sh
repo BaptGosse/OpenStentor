@@ -42,7 +42,7 @@ case $os in
         try pkg_add curl
         release=$(uname -r)
         machine=$(uname -m)
-        for set in xbase xserver xfont; do
+        for set in xbase xcomp xserver xfont; do
             try sh -c "curl -fsSL https://cdn.netbsd.org/pub/NetBSD/NetBSD-$release/$machine/binary/sets/$set.tar.xz | tar -xpf - -C /"
         done
         for name in rust bash python312 pkgconf fontconfig libxkbcommon xkeyboard-config dejavu-ttf; do
