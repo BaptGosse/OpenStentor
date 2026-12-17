@@ -35,8 +35,8 @@ echo "PACKAGER=\"BaptGosse <baptgosse@users.noreply.github.com>\"" >>"$home/.abu
 
 cp "$archive" "$home/pkg/openstentor-$apkver-linux-musl-$arch.tar.gz"
 cp "$here/openstentor.post-install" "$here/openstentor.post-upgrade" "$here/openstentor.post-deinstall" "$home/pkg/"
-cp "$here/openstentor-guard.initd" "$here/openstentor-guard-openrc" "$home/pkg/"
-sums=$(cd "$home/pkg" && sha512sum "openstentor-$apkver-linux-musl-$arch.tar.gz" openstentor-guard.initd openstentor-guard-openrc | sed 's/^\([0-9a-f]*\)  \(.*\)$/\1  \2/')
+cp "$here/openstentor-guard.initd" "$here/../openstentor-guard-supervisor" "$home/pkg/"
+sums=$(cd "$home/pkg" && sha512sum "openstentor-$apkver-linux-musl-$arch.tar.gz" openstentor-guard.initd openstentor-guard-supervisor | sed 's/^\([0-9a-f]*\)  \(.*\)$/\1  \2/')
 sed -e "s/@VERSION@/$apkver/" "$here/APKBUILD" | awk -v sums="$sums" '/^sha512sums=/ { print "sha512sums=\"" sums "\""; next } { print }' >"$home/pkg/APKBUILD"
 cp "$home/.abuild/$name.rsa.pub" /etc/apk/keys/
 chown -R builder:builder "$home"

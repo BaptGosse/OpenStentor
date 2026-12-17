@@ -34,16 +34,29 @@ installed() {
     version=${1:?version}
     prefix=${2:-/usr}
     step "the program answers"
-    answer=$(openstentor --version) || fail "openstentor --version"
-    echo "$answer"
-    case $answer in *"$version"*) ;; *) fail "the version is not $version" ;; esac
+    if [ "${TRIAL_RUN:-required}" = optional ] && ldd "$prefix/bin/openstentor" 2>&1 | grep -q "not found"; then
+        echo "the libraries of a desktop are not in this image: the program was not run"
+    else
+        answer=$(openstentor --version) || fail "openstentor --version"
+        echo "$answer"
+        case $answer in *"$version"*) ;; *) fail "the version is not $version" ;; esac
+    fi
     step "the files of the package"
     for f in $(files_of "$prefix"); do
+        # The container image of Void keeps udev rules from being extracted: its package list shows them instead.
+        case $f in
+            "${TRIAL_NOEXTRACT:-/nowhere}"*)
+                $TRIAL_LIST | grep -qx "$f" || fail "not in the package: $f"
+                continue
+                ;;
+        esac
         [ -s "$f" ] || fail "missing or empty: $f"
     done
     [ -x "$prefix/bin/openstentor" ] || fail "openstentor is not executable"
     [ -x "$prefix/libexec/openstentor/openstentor-guard" ] || fail "the guard is not executable"
-    grep -q 'TAG+="uaccess"' "$prefix/lib/udev/rules.d/70-openstentor.rules" || fail "the udev rule gives no access"
+    if [ -z "${TRIAL_NOEXTRACT:-}" ]; then
+        grep -q 'TAG+="uaccess"' "$prefix/lib/udev/rules.d/70-openstentor.rules" || fail "the udev rule gives no access"
+    fi
     if command -v desktop-file-validate >/dev/null 2>&1; then
         desktop-file-validate "$prefix/share/applications/$id.desktop" || fail "the desktop entry is not valid"
     fi
@@ -51,6 +64,7 @@ installed() {
         appstreamcli validate --no-net "$prefix/share/metainfo/$id.metainfo.xml" || fail "the metainfo is not valid"
     fi
     echo "all files are there"
+    [ -z "${TRIAL_NO_TOOLS:-}" ] || return 0
     step "the tools the program calls"
     for tool in pw-dump pw-record pw-play udisksctl xdg-open; do
         command -v "$tool" >/dev/null 2>&1 || fail "the package did not bring $tool"
@@ -67,7 +81,7 @@ removed() {
         [ ! -e "$f" ] || left="$left $f"
     done
     [ -z "$left" ] || fail "left behind:$left"
-    for f in $prefix/libexec/openstentor/openstentor-guard-openrc /etc/init.d/openstentor-guard; do
+    for f in $prefix/libexec/openstentor/openstentor-guard-supervisor /etc/init.d/openstentor-guard /etc/sv/openstentor-guard/run; do
         [ ! -e "$f" ] || fail "left behind: $f"
     done
     if command -v openstentor >/dev/null 2>&1; then fail "the program is still on the PATH"; fi
@@ -76,11 +90,19 @@ removed() {
 
 pages() {
     [ "${TRIAL_PAGES:-yes}" = yes ] || { echo "pages skipped"; return 0; }
+    if [ "${TRIAL_RUN:-required}" = optional ] && ldd "$(command -v openstentor)" 2>&1 | grep -q "not found"; then
+        echo "pages skipped: the libraries of a desktop are not in this image"
+        return 0
+    fi
     step "every page, without a graphics card"
     [ -n "${PICTURES:-}" ] || PICTURES=$(mktemp -d)
     mkdir -p "$PICTURES"
     if command -v xvfb-run >/dev/null 2>&1; then
         xvfb-run -a -s "-screen 0 1920x1200x24" bash "${SOURCE:?}/tools/software-pages.sh" "$(command -v openstentor)" "$PICTURES" || fail "a page did not open"
+    elif command -v Xvfb >/dev/null 2>&1; then
+        Xvfb :99 -screen 0 1920x1200x24 >/dev/null 2>&1 &
+        sleep 2
+        DISPLAY=:99 bash "${SOURCE:?}/tools/software-pages.sh" "$(command -v openstentor)" "$PICTURES" || fail "a page did not open"
     else
         xwfb-run -c weston -- bash "${SOURCE:?}/tools/software-pages.sh" "$(command -v openstentor)" "$PICTURES" || fail "a page did not open"
     fi

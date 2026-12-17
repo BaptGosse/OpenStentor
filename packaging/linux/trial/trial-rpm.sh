@@ -1,7 +1,7 @@
 #!/bin/sh
 # Trial of the rpm of one system, inside a container of that system, as root.
 # Usage: trial-rpm.sh SYSTEM VERSION PACKAGE_DIR PREVIOUS_DIR
-#   SYSTEM       suse or rhel
+#   SYSTEM       suse, rhel or mageia (which takes the rpm of Fedora)
 #   PACKAGE_DIR  holds the rpm to try (the one for this processor)
 #   PREVIOUS_DIR holds the rpm of the previous release for this system, or nothing: the update is then not tried
 # SOURCE is the source tree, for tools/software-pages.sh; PICTURES receives the pictures.
@@ -28,6 +28,14 @@ case $system in
         dnf install -y epel-release >/dev/null
         export TRIAL_FFMPEG=optional
         dnf install -y --setopt=install_weak_deps=False xwayland-run weston xorg-x11-xauth libX11 libxkbcommon-x11 libXcursor libXi libXrandr dejavu-sans-fonts desktop-file-utils libappstream-glib findutils tar >/dev/null
+        add() { dnf install -y --nogpgcheck --setopt=install_weak_deps=False "$@"; }
+        upgrade() { dnf upgrade -y --nogpgcheck --setopt=install_weak_deps=False "$@"; }
+        remove() { dnf remove -y "$@"; }
+        ;;
+    mageia)
+        # The rpm of Fedora, as it is: the names of the packages it needs are the same on Mageia. No xvfb-run there: the
+        # pages open on a bare Xvfb.
+        dnf install -y --setopt=install_weak_deps=False bash x11-server-xvfb xauth fonts-ttf-dejavu desktop-file-utils findutils tar 'libX11.so.6()(64bit)' 'libxkbcommon-x11.so.0()(64bit)' 'libXcursor.so.1()(64bit)' 'libXi.so.6()(64bit)' 'libXrandr.so.2()(64bit)' >/dev/null
         add() { dnf install -y --nogpgcheck --setopt=install_weak_deps=False "$@"; }
         upgrade() { dnf upgrade -y --nogpgcheck --setopt=install_weak_deps=False "$@"; }
         remove() { dnf remove -y "$@"; }

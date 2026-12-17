@@ -31,7 +31,7 @@ fi
 installed "$version"
 step "the OpenRC service"
 [ -x /etc/init.d/openstentor-guard ] || fail "the init script is missing"
-[ -x /usr/libexec/openstentor/openstentor-guard-openrc ] || fail "the supervisor of the guards is missing"
+[ -x /usr/libexec/openstentor/openstentor-guard-supervisor ] || fail "the supervisor of the guards is missing"
 rc-service --list | grep -q openstentor-guard || fail "OpenRC does not see the service"
 [ ! -e /usr/lib/systemd/system/openstentor-guard@.service ] || fail "a systemd unit was installed on a system without systemd"
 apk verify "$main" "$openrc" || fail "apk verify: a signature is not trusted"

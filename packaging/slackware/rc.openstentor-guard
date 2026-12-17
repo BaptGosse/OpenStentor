@@ -1,0 +1,28 @@
+#!/bin/sh
+# Freeze guard of the RODE consoles: one guard for each console that is plugged in.
+# Add to /etc/rc.d/rc.local:  [ -x /etc/rc.d/rc.openstentor-guard ] && /etc/rc.d/rc.openstentor-guard start
+# Stopping it leaves the guards of the consoles that are plugged in running until they are unplugged.
+
+SUPERVISOR=/usr/libexec/openstentor/openstentor-guard-supervisor
+PIDFILE=/var/run/openstentor-guard.pid
+
+case "$1" in
+  start)
+    if [ -f "$PIDFILE" ] && kill -0 "$(cat $PIDFILE)" 2>/dev/null; then
+      echo "openstentor-guard is already running"
+      exit 0
+    fi
+    nohup "$SUPERVISOR" >/dev/null 2>&1 &
+    echo $! >"$PIDFILE"
+    ;;
+  stop)
+    [ -f "$PIDFILE" ] && kill "$(cat $PIDFILE)" 2>/dev/null
+    ;;
+  restart)
+    "$0" stop
+    "$0" start
+    ;;
+  *)
+    echo "usage: $0 start|stop|restart"
+    ;;
+esac

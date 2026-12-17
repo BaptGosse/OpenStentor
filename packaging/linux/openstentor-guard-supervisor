@@ -1,6 +1,6 @@
 #!/bin/sh
 # Keeps the RØDE consoles from freezing on systems without systemd: starts one openstentor-guard for each
-# console that is plugged in, until the console is unplugged. The OpenRC service runs it; udev cannot, because
+# console that is plugged in, until the console is unplugged. An OpenRC or runit service runs it; udev cannot, because
 # it ends the programs that a rule starts.
 #
 # A guard that ends with success is not started again for the same plug (a RØDE device that is not a console),

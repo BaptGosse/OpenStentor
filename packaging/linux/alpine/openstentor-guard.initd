@@ -2,7 +2,7 @@
 # Freeze guard of the RØDE consoles, for systems without systemd.
 
 description="Keeps the RØDE consoles that are plugged in from freezing"
-command=/usr/libexec/openstentor/openstentor-guard-openrc
+command=/usr/libexec/openstentor/openstentor-guard-supervisor
 command_background=true
 pidfile=/run/openstentor-guard.pid
 

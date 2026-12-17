@@ -1,0 +1,38 @@
+#!/bin/sh
+# SlackBuild of OpenStentor: repackages the glibc archive of the release, nothing is compiled. As root, in this folder.
+#
+#   VERSION=0.4.0 ARCHIVE=/path/to/openstentor-0.4.0-linux-x86_64.tar.gz ./openstentor.SlackBuild
+#
+# ARCH is x86_64 or aarch64 (default: the one of the computer). The archive needs glibc 2.35: Slackware 15.0 has
+# 2.33, so this is for -current. The package goes to /tmp (OUTPUT) as openstentor-VERSION-ARCH-1_bg.txz.
+set -eu
+
+PRGNAM=openstentor
+VERSION=${VERSION:?the version, without the leading v}
+ARCH=${ARCH:-$(uname -m)}
+BUILD=${BUILD:-1}
+TAG=${TAG:-_bg}
+PKGTYPE=${PKGTYPE:-txz}
+ARCHIVE=${ARCHIVE:?the archive openstentor-VERSION-linux-ARCH.tar.gz of the release}
+OUTPUT=${OUTPUT:-/tmp}
+CWD=$(pwd)
+TMP=${TMP:-/tmp/SBo}
+PKG=$TMP/package-$PRGNAM
+PKGVERSION=$(printf '%s' "$VERSION" | tr '-' '_')
+
+umask 022
+mkdir -p "$TMP" "$PKG" "$OUTPUT"
+cd "$PKG"
+tar -xzf "$ARCHIVE" --no-same-owner --exclude=usr/lib/systemd
+[ ! -f usr/share/man/man1/openstentor.1 ] || gzip -9 usr/share/man/man1/openstentor.1
+
+# The udev rules of Slackware live in /lib/udev, which is /usr/lib/udev on a system with the merged folders.
+install -Dm755 "$CWD/../linux/openstentor-guard-supervisor" usr/libexec/openstentor/openstentor-guard-supervisor
+install -Dm755 "$CWD/rc.openstentor-guard" etc/rc.d/rc.openstentor-guard.new
+mkdir -p usr/doc/$PRGNAM-$VERSION install
+cp -a usr/share/licenses/openstentor/. usr/doc/$PRGNAM-$VERSION/
+cat "$CWD/$PRGNAM.SlackBuild" >usr/doc/$PRGNAM-$VERSION/$PRGNAM.SlackBuild
+cat "$CWD/slack-desc" >install/slack-desc
+cat "$CWD/doinst.sh" >install/doinst.sh
+
+/sbin/makepkg -l y -c n "$OUTPUT/$PRGNAM-$PKGVERSION-$ARCH-$BUILD$TAG.$PKGTYPE"

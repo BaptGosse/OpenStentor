@@ -15,7 +15,7 @@ options="!check !strip"
 source="
 	openstentor-$pkgver-linux-musl-$CARCH.tar.gz
 	openstentor-guard.initd
-	openstentor-guard-openrc
+	openstentor-guard-supervisor
 "
 builddir="$srcdir"
 
@@ -24,7 +24,7 @@ package() {
 	# The archive was staged for a system with systemd: its unit is of no use here.
 	tar -xzf "$srcdir/openstentor-$pkgver-linux-musl-$CARCH.tar.gz" -C "$pkgdir" --no-same-owner --exclude=usr/lib/systemd
 	[ ! -f "$pkgdir/usr/share/man/man1/openstentor.1" ] || gzip -9 "$pkgdir/usr/share/man/man1/openstentor.1"
-	install -Dm755 "$srcdir/openstentor-guard-openrc" "$pkgdir/usr/libexec/openstentor/openstentor-guard-openrc"
+	install -Dm755 "$srcdir/openstentor-guard-supervisor" "$pkgdir/usr/libexec/openstentor/openstentor-guard-supervisor"
 }
 
 openrc() {

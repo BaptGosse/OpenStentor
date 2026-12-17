@@ -156,7 +156,7 @@ jobs:
   linux:
     name: Linux ${{ matrix.arch }}
     needs: meta
-    if: contains(needs.meta.outputs.systems, 'linux')
+    if: needs.meta.outputs.more == 'true'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     strategy:
@@ -332,7 +332,7 @@ jobs:
   rpm:
     name: RPM (${{ matrix.arch }})
     needs: [meta, sources]
-    if: contains(needs.meta.outputs.systems, 'linux')
+    if: needs.meta.outputs.more == 'true'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     container: registry.fedoraproject.org/fedora:44
@@ -524,6 +524,47 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  trial-mageia:
+    name: Trial Mageia 10 with the rpm of Fedora (${{ matrix.arch }})
+    needs: [meta, rpm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-22.04 }
+          - { arch: aarch64, runner: ubuntu-22.04-arm }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-rpm-${{ matrix.arch }}
+          path: dist
+      - name: Previous release, to try the update
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.meta.outputs.version }}
+          ARCH: ${{ matrix.arch }}
+        run: packaging/linux/trial/previous.sh "$VERSION" "openstentor-*.fc*.$ARCH.rpm" previous
+      - name: Install, run, open every page, update, remove
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          IMAGE: docker.io/library/mageia:10
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work -e SOURCE=/work -e PICTURES=/work/pictures "$IMAGE" \
+            sh packaging/linux/trial/trial-rpm.sh mageia "$VERSION" dist previous
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-proof-mageia-${{ matrix.arch }}
+          path: pictures
+          if-no-files-found: ignore
+          retention-days: 14
+
   apk:
     name: apk (${{ matrix.arch }})
     needs: [meta, linux-musl]
@@ -622,6 +663,151 @@ jobs:
           path: pictures
           if-no-files-found: ignore
           retention-days: 14
+
+  void:
+    name: Void ${{ matrix.libc }} (${{ matrix.arch }})
+    needs: [meta, linux, linux-musl]
+    if: needs.meta.outputs.more == 'true'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, libc: glibc, xbps: x86_64, runner: ubuntu-22.04, image: "ghcr.io/void-linux/void-glibc:latest", artifact: dist-linux-x86_64, files: "openstentor-*-linux-x86_64.tar.gz" }
+          - { arch: aarch64, libc: glibc, xbps: aarch64, runner: ubuntu-22.04-arm, image: "ghcr.io/void-linux/void-glibc:latest", artifact: dist-linux-aarch64, files: "openstentor-*-linux-aarch64.tar.gz" }
+          - { arch: x86_64, libc: musl, xbps: x86_64-musl, runner: ubuntu-22.04, image: "ghcr.io/void-linux/void-musl:latest", artifact: dist-linux-musl-x86_64, files: "openstentor-*-linux-musl-x86_64.tar.gz" }
+          - { arch: aarch64, libc: musl, xbps: aarch64-musl, runner: ubuntu-22.04-arm, image: "ghcr.io/void-linux/void-musl:latest", artifact: dist-linux-musl-aarch64, files: "openstentor-*-linux-musl-aarch64.tar.gz" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ matrix.artifact }}
+          path: archives
+      - name: Make the xbps package from the archive of the same libc, signed with a key made for this run
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          XBPS: ${{ matrix.xbps }}
+          IMAGE: ${{ matrix.image }}
+          FILES: ${{ matrix.files }}
+        run: |
+          mkdir -p build
+          # shellcheck disable=SC2086
+          archive=$(ls archives/$FILES)
+          docker run --rm -v "$PWD:/work" -w /work "$IMAGE" sh packaging/linux/void/xbps-build.sh "$archive" "$VERSION" "$XBPS" build
+          mkdir -p dist
+          cp build/repo/*.xbps dist/
+      - name: Previous release, to try the update
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.meta.outputs.version }}
+          XBPS: ${{ matrix.xbps }}
+        run: packaging/linux/trial/previous.sh "$VERSION" "openstentor-*.$XBPS.xbps" previous
+      - name: Trial. Install from the signed repository, run, open every page, update, remove
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          IMAGE: ${{ matrix.image }}
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work -e SOURCE=/work -e PICTURES=/work/pictures "$IMAGE" \
+            sh packaging/linux/trial/trial-xbps.sh "$VERSION" build/repo previous
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-proof-void-${{ matrix.xbps }}
+          path: pictures
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-xbps-${{ matrix.xbps }}
+          path: dist/*.xbps
+          if-no-files-found: error
+
+  slackware:
+    name: Slackware (x86_64)
+    needs: [meta, linux]
+    if: needs.meta.outputs.more == 'true'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-linux-x86_64
+          path: archives
+      - name: Repackage the glibc archive (-current has glibc 2.35 or later, Slackware 15.0 has not)
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          IMAGE: docker.io/vbatts/slackware:current
+        run: |
+          mkdir -p dist
+          docker run --rm -v "$PWD:/work" -w /work/packaging/slackware -e VERSION -e ARCH=x86_64 \
+            -e "ARCHIVE=/work/archives/openstentor-$VERSION-linux-x86_64.tar.gz" -e OUTPUT=/work/dist "$IMAGE" ./openstentor.SlackBuild
+          ls -l dist
+      - name: Previous release, to try the upgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: packaging/linux/trial/previous.sh "$VERSION" "openstentor-*-x86_64-1_bg.txz" previous
+      - name: Trial. Install, check the files, upgrade, remove (the image has no desktop libraries, so the program is not run)
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          IMAGE: docker.io/vbatts/slackware:current
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work -e SOURCE=/work "$IMAGE" sh packaging/linux/trial/trial-slackware.sh "$VERSION" dist previous
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-slackware-x86_64
+          path: dist/*.txz
+          if-no-files-found: error
+
+  snap:
+    name: Snap (${{ matrix.arch }})
+    needs: meta
+    if: needs.meta.outputs.more == 'true'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-22.04 }
+          - { arch: aarch64, runner: ubuntu-22.04-arm }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: canonical/action-build@3bdaa03e1ba6bf59a65f84a751d943d549a54e79 # v1.3.0
+        id: build
+      - name: Trial. Install the snap, run it, open every page, remove it
+        env:
+          SNAP_FILE: ${{ steps.build.outputs.snap }}
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          sudo apt-get install -y --no-install-recommends xvfb xauth libxkbcommon-x11-0
+          sudo snap install --dangerous "$SNAP_FILE"
+          snap run openstentor --version | grep -F "$VERSION"
+          sudo snap connect openstentor:raw-usb
+          snap connections openstentor
+          printf '#!/bin/sh\nexec snap run openstentor "$@"\n' > "$RUNNER_TEMP/openstentor-snap"
+          chmod 755 "$RUNNER_TEMP/openstentor-snap"
+          mkdir -p "$HOME/pictures"
+          xvfb-run -a -s "-screen 0 1920x1200x24" bash tools/software-pages.sh "$RUNNER_TEMP/openstentor-snap" "$HOME/pictures"
+          sudo snap remove --purge openstentor
+          if snap list openstentor; then exit 1; fi
+          mkdir -p dist
+          cp "$SNAP_FILE" "dist/openstentor_${VERSION}_$(dpkg --print-architecture).snap"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-snap-${{ matrix.arch }}
+          path: dist/*.snap
+          if-no-files-found: error
 
   flatpak:
     name: Flatpak (${{ matrix.arch }})
