@@ -4,6 +4,17 @@ All notable changes to this project are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - unreleased
+
+### Confirmed on a real console
+
+- Muting, listening, the virtual faders, the pads, sending sounds to pads, boards, the sound library, and recording a
+  sound onto a pad, with a RØDECaster Pro II on firmware 1.7.7.
+
+### Fixed
+
+- The dot of the chosen source is in the centre of its circle in the pad recorder.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added

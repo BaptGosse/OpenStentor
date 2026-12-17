@@ -235,3 +235,20 @@ export component Tabs inherits Rectangle {
         }
     }
 }
+
+/// The round mark of a choice among several. Its dot is never placed by hand: it stays in the centre.
+export component ChoiceMark inherits Rectangle {
+    in property <bool> chosen;
+    in property <bool> enabled: true;
+    width: 22px;
+    height: 22px;
+    border-radius: 11px;
+    border-width: 2px;
+    border-color: !root.enabled ? Theme.legend-off : root.chosen ? Theme.legend : Theme.legend-soft;
+    if root.chosen: Rectangle {
+        width: 10px;
+        height: 10px;
+        border-radius: 5px;
+        background: root.enabled ? Theme.legend : Theme.legend-off;
+    }
+}

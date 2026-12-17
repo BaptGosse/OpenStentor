@@ -11,7 +11,7 @@ Reading the columns:
 - **Since FW**: first firmware that offers the feature, when RØDE documents it; `1.0.0` means "from launch";
   a dash means the sources do not say.
 - **OpenStentor today**: `yes`, `yes (sim)`, `partial`, `no`, `out of scope` or `n/a`, judged from the code and the test book.
-  `yes` means seen working on a real console: so far only reading the console live and saving a show. `yes (sim)` means written
+  `yes` means seen working on a real console. `yes (sim)` means written
   and usable with the built-in simulated console, but not yet confirmed on a real one. The tests are written but have not been run
   yet, so `(sim)` does not mean tested. `partial` says in the Notes what is missing. Treat this column as a snapshot: the code is
   changing fast.
@@ -72,9 +72,9 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 |---|---|---|---|---|
 | Six physical faders and three virtual faders (Pro II); four plus three (Duo) | both | 1.0.0 | yes | Live positions, colours and mutes are displayed. |
 | Assign any input to any fader; drag-and-drop layout | both | 1.0.0 | partial | Source assignment written; layout editing UI not complete. |
-| Fader level control from the computer | app | - | yes (sim) | A physical fader's level can be written only after you switch it on in Settings. |
-| Mute per channel | both | 1.0.0 | yes (sim) | From the Console page, the Mixes page and the command line. |
-| Listen (solo) per channel, after-fader or pre-fader mode | both | 1.0.0 | yes (sim) | Solo is heard only on Headphones 1. |
+| Fader level control from the computer | app | - | yes | Seen on the virtual faders. The level of a physical fader can be written only after you switch it on in Settings. |
+| Mute per channel | both | 1.0.0 | yes | From the Console page, the Mixes page and the command line. |
+| Listen (solo) per channel, after-fader or pre-fader mode | both | 1.0.0 | yes | Solo is heard only on Headphones 1. |
 | Back-channel by pressing Listen and Mute together | console | 1.0.0 | no | |
 | Level meters: Default or Broadcast (dBFS plus gain reduction) | console | 1.0.0 | partial | The style can be chosen in Settings; gain reduction is not shown. |
 | Unity gain markers, "fader at zero" indication | console | 1.0.5 | no | |
@@ -112,14 +112,14 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Pad names, colours | both | 1.0.0 | yes (sim) | |
 | Clear pad, change pad type | both | 1.0.0 | yes (sim) | |
 | Pad options cleared when switching bank (behaviour) | console | 1.0.5 | n/a | |
-| Sound pad: assign a WAV or MP3 file | both | 1.0.0 | yes (sim) | Via transfer mode; converts to 48 kHz 24-bit stereo WAV with ffmpeg. |
+| Sound pad: assign a WAV or MP3 file | both | 1.0.0 | yes | Via transfer mode; converts to 48 kHz 24-bit stereo WAV with ffmpeg. |
 | Sound pad: export the audio to the computer | app | 1.0.0 | yes (sim) | Saved whole or cut at its limits. |
 | Sound pad playback: Toggle / One Shot / Hold | both | 1.0.0 | yes (sim) | |
 | Sound pad: Loop (not in One Shot) | both | 1.0.0 | yes (sim) | |
 | Sound pad: Replay or Continue (in Toggle) | both | 1.0.2 | yes (sim) | |
 | Sound pad: trim start and end, fade in and out, scrubber | both | 1.0.0 | yes (sim) | Own page. |
 | Sound pad: per-pad trim (gain) | both | 1.3.2 | yes (sim) | Trim kept across reboots since 1.4.4. |
-| Sound pad: record straight into a pad from the mixer | console | 1.0.0 | yes (sim) | The computer records, from the main mix, one channel or the computer’s own sound, then puts it on the pad. Linux first. |
+| Sound pad: record straight into a pad from the mixer | console | 1.0.0 | yes | The computer records, from the main mix, one channel or the computer’s own sound, then puts it on the pad. Linux first. |
 | Sound pad: back-channel routing, including CallMe | both | 1.6.4 | no | |
 | Effects pad: choose one microphone channel (one per pad since 1.1.1) | both | 1.1.1 | yes (sim) | Four microphones and two wireless channels can be chosen. |
 | Effects pad: Latching or momentary | both | 1.0.0 | yes (sim) | |
@@ -175,7 +175,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 
 | Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
-| Transfer mode (console exposes storage; audio paused) | app | 1.0.1 | yes (sim) | Always taken out of transfer mode after use. |
+| Transfer mode (console exposes storage; audio paused) | app | 1.0.1 | yes | Always taken out of transfer mode after use. |
 | Drag-and-drop sound files to pads | app | 1.0.0 | yes (sim) | File dialog (zenity or kdialog) or path field. |
 | Only WAV and MP3 accepted; corrupt files are removed | both | 1.0.1 | yes (sim) | OpenStentor converts to the console's native WAV format. |
 | 4 GB internal storage for pad sounds | both | 1.0.0 | partial | Space is checked before sending; unused files can be listed and deleted. |

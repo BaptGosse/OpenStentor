@@ -11,7 +11,7 @@ Sådan læses kolonnerne:
 - **Siden FW**: den første firmware, der har funktionen, når RØDE dokumenterer det; `1.0.0` betyder »fra lanceringen«;
   en bindestreg betyder, at kilderne ikke siger det.
 - **OpenStentor i dag**: `yes`, `yes (sim)`, `partial`, `no`, `out of scope` eller `n/a`, vurderet ud fra koden og testbogen.
-  `yes` betyder set virke på en rigtig konsol: indtil videre kun at læse konsollen live og at gemme et show. `yes (sim)` betyder skrevet
+  `yes` betyder set virke på en rigtig konsol. `yes (sim)` betyder skrevet
   og brugbart med den indbyggede simulerede konsol, men endnu ikke bekræftet på en rigtig. Testene er skrevet, men er endnu ikke
   kørt, så `(sim)` betyder ikke testet. `partial` siger i Noterne, hvad der mangler. Betragt denne kolonne som et øjebliksbillede: koden ændrer sig hurtigt.
 - Punkter, som kun det officielle værktøj kan klare af natur, er mærket **out of scope** med en henvisning til det officielle værktøj.
@@ -71,9 +71,9 @@ og nogle sider siger stadig »RØDE Central«, som i dag er navnet på RØDEs se
 |---|---|---|---|---|
 | Seks fysiske fadere og tre virtuelle fadere (Pro II); fire plus tre (Duo) | both | 1.0.0 | yes | Faderes aktuelle placeringer, farver og mute vises. |
 | Tildel enhver indgang til enhver fader; opsætning med træk og slip | both | 1.0.0 | partial | Valg af kilde er skrevet; brugerfladen til at redigere opsætningen er ikke færdig. |
-| Styring af faderniveau fra computeren | app | - | yes (sim) | Niveauet på en fysisk fader kan først skrives, når du har slået det til i Settings. |
-| Mute pr. kanal | both | 1.0.0 | yes (sim) | Fra siden Console, siden Mixes og kommandolinjen. |
-| Listen (solo) pr. kanal, efter eller før fader | both | 1.0.0 | yes (sim) | Solo høres kun på Headphones 1. |
+| Styring af faderniveau fra computeren | app | - | yes | Set på de virtuelle fadere. Niveauet på en fysisk fader kan først skrives, når du har slået det til i indstillingerne. |
+| Mute pr. kanal | both | 1.0.0 | yes | Fra siden Console, siden Mixes og kommandolinjen. |
+| Listen (solo) pr. kanal, efter eller før fader | both | 1.0.0 | yes | Solo høres kun på Headphones 1. |
 | Back-channel ved at trykke på Listen og Mute samtidig | console | 1.0.0 | no | |
 | Niveaumålere: Default eller Broadcast (dBFS plus gain reduction) | console | 1.0.0 | partial | Stilen kan vælges i Settings; gain reduction vises ikke. |
 | Markeringer for unity gain, visning af »fader på nul« | console | 1.0.5 | no | |
@@ -111,14 +111,14 @@ og nogle sider siger stadig »RØDE Central«, som i dag er navnet på RØDEs se
 | Navne og farver på pads | both | 1.0.0 | yes (sim) | |
 | Ryd en pad, skift padtype | both | 1.0.0 | yes (sim) | |
 | Padindstillinger ryddes ved skift af bank (adfærd) | console | 1.0.5 | n/a | |
-| Lydpad: tildel en WAV- eller MP3-fil | both | 1.0.0 | yes (sim) | Via overførselstilstand; konverterer til 48 kHz 24-bit stereo-WAV med ffmpeg. |
+| Lydpad: tildel en WAV- eller MP3-fil | both | 1.0.0 | yes | Via overførselstilstand; konverterer til 48 kHz 24-bit stereo-WAV med ffmpeg. |
 | Lydpad: eksporter lyden til computeren | app | 1.0.0 | yes (sim) | Gemt helt eller beskåret ved sine grænser. |
 | Afspilning af lydpad: Toggle / One Shot / Hold | both | 1.0.0 | yes (sim) | |
 | Lydpad: Loop (ikke i One Shot) | both | 1.0.0 | yes (sim) | |
 | Lydpad: Replay eller Continue (i Toggle) | both | 1.0.2 | yes (sim) | |
 | Lydpad: beskær start og slut, ind- og udtoning, skubber | both | 1.0.0 | yes (sim) | Egen side. |
 | Lydpad: trim (gain) pr. pad | both | 1.3.2 | yes (sim) | Trim bevares over genstarter siden 1.4.4. |
-| Lydpad: optag direkte på en pad fra mixeren | console | 1.0.0 | yes (sim) | Computeren optager fra hovedmixet, én kanal eller computerens egen lyd og lægger det derefter på padden. Linux først. |
+| Lydpad: optag direkte på en pad fra mixeren | console | 1.0.0 | yes | Computeren optager fra hovedmixet, én kanal eller computerens egen lyd og lægger det derefter på padden. Linux først. |
 | Lydpad: routing til back-channel, også CallMe | both | 1.6.4 | no | |
 | Effektpad: vælg én mikrofonkanal (én pr. pad siden 1.1.1) | both | 1.1.1 | yes (sim) | Fire mikrofoner og to trådløse kanaler kan vælges. |
 | Effektpad: Latching eller momentary | both | 1.0.0 | yes (sim) | |
@@ -174,7 +174,7 @@ og nogle sider siger stadig »RØDE Central«, som i dag er navnet på RØDEs se
 
 | Funktion | Hvor officielt | Siden FW | OpenStentor i dag | Noter |
 |---|---|---|---|---|
-| Overførselstilstand (konsollen viser sit lager; lyden er sat på pause) | app | 1.0.1 | yes (sim) | Tages altid ud af overførselstilstand efter brug. |
+| Overførselstilstand (konsollen viser sit lager; lyden er sat på pause) | app | 1.0.1 | yes | Tages altid ud af overførselstilstand efter brug. |
 | Træk og slip lydfiler på pads | app | 1.0.0 | yes (sim) | Filvindue (zenity eller kdialog) eller felt til sti. |
 | Kun WAV og MP3 accepteres; ødelagte filer fjernes | both | 1.0.1 | yes (sim) | OpenStentor konverterer til konsollens eget WAV-format. |
 | 4 GB intern hukommelse til lyde på pads | both | 1.0.0 | partial | Pladsen kontrolleres før afsendelsen; ubrugte filer kan vises på en liste og slettes. |

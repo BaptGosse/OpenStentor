@@ -11,7 +11,7 @@ So liest du die Spalten:
 - **Seit FW**: die erste Firmware, die die Funktion bietet, soweit RØDE es dokumentiert; `1.0.0` heißt „seit dem Start“;
   ein Strich heißt, dass die Quellen es nicht sagen.
 - **OpenStentor heute**: `yes`, `yes (sim)`, `partial`, `no`, `out of scope` oder `n/a`, beurteilt anhand des Codes und des Testbuchs.
-  `yes` heißt: an einer echten Konsole gesehen, wie es funktioniert; bisher nur das Lesen der Konsole im laufenden Betrieb und das Speichern einer Show. `yes (sim)` heißt: geschrieben
+  `yes` heißt: an einer echten Konsole gesehen, wie es funktioniert. `yes (sim)` heißt: geschrieben
   und mit der eingebauten simulierten Konsole nutzbar, aber noch nicht an einer echten bestätigt. Die Tests sind geschrieben, wurden aber noch nicht
   ausgeführt, `(sim)` heißt also nicht getestet. Bei `partial` steht in den Hinweisen, was fehlt. Betrachte diese Spalte als Momentaufnahme: Der Code ändert sich schnell.
 - Was von Natur aus nur das offizielle Werkzeug kann, ist mit **out of scope** (so steht es in der Spalte) und einem Verweis auf das offizielle Werkzeug markiert.
@@ -71,9 +71,9 @@ und einige Seiten sagen noch „RØDE Central“, heute der Name der separaten M
 |---|---|---|---|---|
 | Sechs physische und drei virtuelle Fader (Pro II); vier plus drei (Duo) | both | 1.0.0 | yes | Live-Positionen, Farben und Mutes werden angezeigt. |
 | Jeden Eingang jedem Fader zuweisen; Layout per Drag-and-drop | both | 1.0.0 | partial | Zuweisung der Quelle geschrieben; Oberfläche zum Bearbeiten des Layouts nicht vollständig. |
-| Fader-Pegel vom Computer aus steuern | app | - | yes (sim) | Der Pegel eines physischen Faders lässt sich erst schreiben, nachdem du ihn in Settings eingeschaltet hast. |
-| Mute pro Kanal | both | 1.0.0 | yes (sim) | Von der Seite Console, der Seite Mixes und von der Kommandozeile aus. |
-| Listen (Solo) pro Kanal, Modus Post-Fader oder Pre-Fader | both | 1.0.0 | yes (sim) | Solo ist nur auf Headphones 1 zu hören. |
+| Fader-Pegel vom Computer aus steuern | app | - | yes | An den virtuellen Fadern gesehen. Der Pegel eines physischen Faders lässt sich erst schreiben, nachdem du ihn in den Einstellungen eingeschaltet hast. |
+| Mute pro Kanal | both | 1.0.0 | yes | Von der Seite Console, der Seite Mixes und von der Kommandozeile aus. |
+| Listen (Solo) pro Kanal, Modus Post-Fader oder Pre-Fader | both | 1.0.0 | yes | Solo ist nur auf Headphones 1 zu hören. |
 | Rückkanal durch gleichzeitiges Drücken von Listen und Mute | console | 1.0.0 | no | |
 | Pegelanzeigen: Default oder Broadcast (dBFS plus Pegelreduktion) | console | 1.0.0 | partial | Der Stil lässt sich in Settings wählen; die Pegelreduktion wird nicht angezeigt. |
 | Markierungen für Unity Gain, Anzeige „Fader auf null“ | console | 1.0.5 | no | |
@@ -111,14 +111,14 @@ und einige Seiten sagen noch „RØDE Central“, heute der Name der separaten M
 | Pad-Namen, Farben | both | 1.0.0 | yes (sim) | |
 | Pad leeren, Pad-Typ ändern | both | 1.0.0 | yes (sim) | |
 | Pad-Optionen werden beim Bankwechsel zurückgesetzt (Verhalten) | console | 1.0.5 | n/a | |
-| Sound-Pad: eine WAV- oder MP3-Datei zuweisen | both | 1.0.0 | yes (sim) | Über den Übertragungsmodus; wandelt mit ffmpeg in 48 kHz, 24 Bit, Stereo-WAV um. |
+| Sound-Pad: eine WAV- oder MP3-Datei zuweisen | both | 1.0.0 | yes | Über den Übertragungsmodus; wandelt mit ffmpeg in 48 kHz, 24 Bit, Stereo-WAV um. |
 | Sound-Pad: den Ton auf den Computer exportieren | app | 1.0.0 | yes (sim) | Ganz oder an seinen Grenzen gekürzt gespeichert. |
 | Wiedergabe des Sound-Pads: Toggle / One Shot / Hold | both | 1.0.0 | yes (sim) | |
 | Sound-Pad: Loop (nicht bei One Shot) | both | 1.0.0 | yes (sim) | |
 | Sound-Pad: Replay oder Continue (bei Toggle) | both | 1.0.2 | yes (sim) | |
 | Sound-Pad: Anfang und Ende kürzen, Ein- und Ausblenden, Scrubber | both | 1.0.0 | yes (sim) | Eigene Seite. |
 | Sound-Pad: Trim (Gain) pro Pad | both | 1.3.2 | yes (sim) | Trim bleibt seit 1.4.4 über Neustarts erhalten. |
-| Sound-Pad: direkt vom Mixer auf ein Pad aufnehmen | console | 1.0.0 | yes (sim) | Der Computer nimmt aus dem Main-Mix, einem Kanal oder dem eigenen Ton des Computers auf und legt das Ergebnis auf das Pad. Zuerst unter Linux. |
+| Sound-Pad: direkt vom Mixer auf ein Pad aufnehmen | console | 1.0.0 | yes | Der Computer nimmt aus dem Main-Mix, einem Kanal oder dem eigenen Ton des Computers auf und legt das Ergebnis auf das Pad. Zuerst unter Linux. |
 | Sound-Pad: Routing des Rückkanals, einschließlich CallMe | both | 1.6.4 | no | |
 | Effekt-Pad: einen Mikrofonkanal wählen (seit 1.1.1 einer pro Pad) | both | 1.1.1 | yes (sim) | Vier Mikrofone und zwei Funkkanäle lassen sich wählen. |
 | Effekt-Pad: Latching oder Momentary | both | 1.0.0 | yes (sim) | |
@@ -174,7 +174,7 @@ und einige Seiten sagen noch „RØDE Central“, heute der Name der separaten M
 
 | Funktion | Wo offiziell | Seit FW | OpenStentor heute | Hinweise |
 |---|---|---|---|---|
-| Übertragungsmodus (die Konsole stellt den Speicher bereit; Audio pausiert) | app | 1.0.1 | yes (sim) | Wird nach der Benutzung immer wieder aus dem Übertragungsmodus genommen. |
+| Übertragungsmodus (die Konsole stellt den Speicher bereit; Audio pausiert) | app | 1.0.1 | yes | Wird nach der Benutzung immer wieder aus dem Übertragungsmodus genommen. |
 | Sounddateien per Drag-and-drop auf Pads ziehen | app | 1.0.0 | yes (sim) | Dateidialog (zenity oder kdialog) oder Pfadfeld. |
 | Nur WAV und MP3 werden akzeptiert; beschädigte Dateien werden entfernt | both | 1.0.1 | yes (sim) | OpenStentor wandelt in das native WAV-Format der Konsole um. |
 | 4 GB interner Speicher für Pad-Sounds | both | 1.0.0 | partial | Der Platz wird vor dem Senden geprüft; ungenutzte Dateien lassen sich auflisten und löschen. |

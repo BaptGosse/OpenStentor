@@ -11,7 +11,7 @@ Cómo leer las columnas:
 - **Desde FW**: primer firmware que ofrece la función, cuando RØDE lo documenta; `1.0.0` significa «desde el lanzamiento»;
   un guion significa que las fuentes no lo dicen.
 - **OpenStentor hoy**: `yes`, `yes (sim)`, `partial`, `no`, `out of scope` o `n/a`, según el código y el libro de pruebas.
-  `yes` significa visto funcionando en una consola real: hasta ahora solo la lectura de la consola en directo y el guardado de un show. `yes (sim)` significa escrito
+  `yes` significa visto funcionando en una consola real. `yes (sim)` significa escrito
   y utilizable con la consola simulada integrada, pero aún sin confirmar en una real. Las pruebas están escritas pero todavía no se han
   ejecutado, así que `(sim)` no significa probado. `partial` indica en las Notas qué falta. Toma esta columna como una instantánea: el código cambia rápido.
 - Los elementos que por su naturaleza solo puede hacer la herramienta oficial se marcan como **fuera del alcance**, con una referencia a la herramienta oficial.
@@ -71,9 +71,9 @@ y algunas páginas aún dicen «RØDE Central», que hoy es el nombre de la apli
 |---|---|---|---|---|
 | Seis faders físicos y tres virtuales (Pro II); cuatro más tres (Duo) | both | 1.0.0 | yes | Se muestran las posiciones, los colores y los mutes en directo. |
 | Asignar cualquier entrada a cualquier fader; disposición con arrastrar y soltar | both | 1.0.0 | partial | La asignación de la fuente está escrita; la interfaz para editar la disposición no está completa. |
-| Control del nivel de los faders desde el ordenador | app | - | yes (sim) | El nivel de un fader físico solo se puede escribir después de activarlo en Settings. |
-| Mute por canal | both | 1.0.0 | yes (sim) | Desde la página Console, la página Mixes y la línea de comandos. |
-| Escucha (solo) por canal, en modo post-fader o pre-fader | both | 1.0.0 | yes (sim) | El solo solo se oye en Headphones 1. |
+| Control del nivel de los faders desde el ordenador | app | - | yes | Visto en los faders virtuales. El nivel de un fader físico solo se puede escribir después de activarlo en los ajustes. |
+| Mute por canal | both | 1.0.0 | yes | Desde la página Console, la página Mixes y la línea de comandos. |
+| Escucha (solo) por canal, en modo post-fader o pre-fader | both | 1.0.0 | yes | El solo solo se oye en Headphones 1. |
 | Canal de retorno al pulsar Listen y Mute a la vez | console | 1.0.0 | no | |
 | Medidores de nivel: Default o Broadcast (dBFS más reducción de ganancia) | console | 1.0.0 | partial | El estilo se puede elegir en Settings; la reducción de ganancia no se muestra. |
 | Marcas de ganancia unidad, indicación de «fader a cero» | console | 1.0.5 | no | |
@@ -111,14 +111,14 @@ y algunas páginas aún dicen «RØDE Central», que hoy es el nombre de la apli
 | Nombres y colores de los pads | both | 1.0.0 | yes (sim) | |
 | Vaciar un pad, cambiar el tipo de pad | both | 1.0.0 | yes (sim) | |
 | Las opciones del pad se borran al cambiar de banco (comportamiento) | console | 1.0.5 | n/a | |
-| Pad de sonido: asignar un archivo WAV o MP3 | both | 1.0.0 | yes (sim) | Mediante el modo de transferencia; convierte a WAV estéreo de 48 kHz y 24 bits con ffmpeg. |
+| Pad de sonido: asignar un archivo WAV o MP3 | both | 1.0.0 | yes | Mediante el modo de transferencia; convierte a WAV estéreo de 48 kHz y 24 bits con ffmpeg. |
 | Pad de sonido: exportar el audio al ordenador | app | 1.0.0 | yes (sim) | Se guarda entero o recortado en sus límites. |
 | Reproducción del pad de sonido: Toggle / One Shot / Hold | both | 1.0.0 | yes (sim) | |
 | Pad de sonido: Loop (no en One Shot) | both | 1.0.0 | yes (sim) | |
 | Pad de sonido: Replay o Continue (en Toggle) | both | 1.0.2 | yes (sim) | |
 | Pad de sonido: recortar el inicio y el final, fundido de entrada y de salida, barra de desplazamiento | both | 1.0.0 | yes (sim) | Página propia. |
 | Pad de sonido: trim (ganancia) por pad | both | 1.3.2 | yes (sim) | El trim se conserva tras los reinicios desde la 1.4.4. |
-| Pad de sonido: grabar directamente en un pad desde el mezclador | console | 1.0.0 | yes (sim) | El ordenador graba, desde el Main mix, un canal o el propio sonido del ordenador, y luego lo pone en el pad. Primero en Linux. |
+| Pad de sonido: grabar directamente en un pad desde el mezclador | console | 1.0.0 | yes | El ordenador graba, desde el Main mix, un canal o el propio sonido del ordenador, y luego lo pone en el pad. Primero en Linux. |
 | Pad de sonido: enrutamiento del canal de retorno, incluido CallMe | both | 1.6.4 | no | |
 | Pad de efectos: elegir un canal de micrófono (uno por pad desde la 1.1.1) | both | 1.1.1 | yes (sim) | Se pueden elegir cuatro micrófonos y dos canales inalámbricos. |
 | Pad de efectos: Latching o momentáneo | both | 1.0.0 | yes (sim) | |
@@ -174,7 +174,7 @@ y algunas páginas aún dicen «RØDE Central», que hoy es el nombre de la apli
 
 | Función | Dónde, oficialmente | Desde FW | OpenStentor hoy | Notas |
 |---|---|---|---|---|
-| Modo de transferencia (la consola expone el almacenamiento; el audio se pausa) | app | 1.0.1 | yes (sim) | Siempre se saca del modo de transferencia después de usarlo. |
+| Modo de transferencia (la consola expone el almacenamiento; el audio se pausa) | app | 1.0.1 | yes | Siempre se saca del modo de transferencia después de usarlo. |
 | Arrastrar y soltar archivos de sonido en los pads | app | 1.0.0 | yes (sim) | Cuadro de diálogo de archivos (zenity o kdialog) o campo de ruta. |
 | Solo se aceptan WAV y MP3; los archivos dañados se eliminan | both | 1.0.1 | yes (sim) | OpenStentor convierte al formato WAV nativo de la consola. |
 | 4 GB de almacenamiento interno para los sonidos de los pads | both | 1.0.0 | partial | Se comprueba el espacio antes de enviar; los archivos sin usar se pueden listar y eliminar. |

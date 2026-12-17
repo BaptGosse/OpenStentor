@@ -53,8 +53,8 @@ essential controls in plain words, or the advanced mode, which shows every param
 
 "Proven" means tried by hand on a real RØDECaster Pro II with firmware 1.7.7, on Linux. "Under test" means
 written, working against the built-in simulated console, and waiting for its check on a real one. Every check
-is in the [test book](docs/tests/README.md); two hardware lines of it have been run so far
-([results](docs/tests/results/hardware)).
+is in the [test book](docs/tests/README.md), with the [results](docs/tests/results/hardware) of those run on a
+real console.
 
 | Function | State |
 |----------|-------|
@@ -62,10 +62,11 @@ is in the [test book](docs/tests/README.md); two hardware lines of it have been 
 | Saving a show to your computer, credentials removed | Proven |
 | The freeze, and the kernel setting that stops it | Proven |
 | Channels, voice processing, mixes, headphones, ducker | Under test |
-| Mute, listen, virtual faders and pads from the computer | Under test |
-| Sending sounds to pads, boards, sound library | Under test |
+| Mute, listen, virtual faders and pads from the computer | Proven |
+| Sending sounds to pads, boards, sound library | Proven |
 | Recording control, copying recordings, multitrack export | Under test |
-| Recording a sound onto a pad, cutting and exporting recordings | Under test |
+| Recording a sound onto a pad | Proven |
+| Cutting and exporting recordings | Under test |
 | Backups, comparing shows, restoring a show | Under test, restoring is off until you switch it on |
 | Application routing, combined sources, noise reduction | Under test |
 | Command line, local socket, WebSocket, OSC, MIDI | Under test |
