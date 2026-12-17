@@ -1,15 +1,19 @@
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::time::Duration;
 
+use i_slint_backend_testing::mock_elapsed_time;
 use openstentor_app::pages::channels;
-use openstentor_app::pages::{EditFn, Editor};
-use openstentor_app::{AppWindow, ArrangePage};
+use openstentor_app::pages::{EditFn, Editor, forget_console};
+use openstentor_app::{AppWindow, ArrangePage, ChannelsPage, Ui};
 use openstentor_device::arrange::Arrangement;
 use openstentor_device::inputs;
 use openstentor_protocol::{Change, Node, Value, apply};
 use slint::{ComponentHandle, Model};
 
 type Queue = Rc<RefCell<Vec<EditFn>>>;
+
+const OUTPUTS: usize = 13;
 
 fn source(id: i32) -> Node {
     let mut s = Node::new("INPUTSOURCE");
@@ -20,13 +24,15 @@ fn source(id: i32) -> Node {
     s
 }
 
+/// A console whose faders all stand at `level`. As on a real one, only the sources they play tell it for
+/// the six physical faders.
 fn tree(level: i32) -> Node {
     let mut root = Node::new("Rodecaster");
     let mut panel = Node::new("PHYSICALINTERFACE");
-    for _ in 0..9 {
+    for index in 0..9 {
         let mut fader = Node::new("FADER");
         fader.set("faderMax", Value::Int(127));
-        fader.set("faderLevel", Value::Int(level));
+        fader.set("faderLevel", Value::Int(if index < 6 { 0 } else { level }));
         panel.children.push(fader);
     }
     root.children.push(panel);
@@ -34,12 +40,38 @@ fn tree(level: i32) -> Node {
         let mut channel = Node::new("CHANNEL");
         channel.set("channelInputSource", Value::Int(sources));
         channel.set("channelOutputMute", Value::Bool(false));
+        channel.set("channelCueEnable", Value::Bool(false));
         root.children.push(channel);
     }
-    for id in [0, 1, 7, 12, 13] {
+    for id in 0..14 {
         root.children.push(source(id));
     }
+    for _ in 0..OUTPUTS {
+        let mut output = Node::new("MIXMINUSES");
+        output.set("outputMixMinus", Value::Int(0));
+        root.children.push(output);
+    }
+    for _ in 0..14 * OUTPUTS {
+        let mut cell = Node::new("MIX");
+        cell.set("mixLink", Value::Bool(true));
+        cell.set("mixLevelWithAnchor", at(level));
+        root.children.push(cell);
+    }
     root
+}
+
+/// What an output says of a source whose fader stands at `level`.
+fn at(level: i32) -> Value {
+    let place = f64::from(level) / 127.0;
+    Value::String(format!("{place:.6}|{place:.6}"))
+}
+
+/// Moves the fader that plays `source`, by hand.
+fn raise(tree: &mut Node, source: usize, level: i32) {
+    let cells: Vec<usize> = tree.children_named("MIX").map(|(i, _)| i).collect();
+    for cell in &cells[source * OUTPUTS..(source + 1) * OUTPUTS] {
+        tree.children[*cell].set("mixLevelWithAnchor", at(level));
+    }
 }
 
 fn window() -> (AppWindow, Queue) {
@@ -113,33 +145,92 @@ fn nothing_is_written_while_the_faders_are_arranged() {
     assert_eq!(page.get_changes().row_count(), 0);
 }
 
-#[test]
-fn applying_writes_one_step_at_a_time_and_never_a_source_twice() {
-    let (ui, queue) = window();
-    let mut tree = tree(0);
-    channels::apply(&ui, &tree);
+fn toast(ui: &AppWindow) -> String {
+    ui.global::<Ui>().get_toast_text().to_string()
+}
+
+fn sources(tree: &Node) -> Vec<Option<i64>> {
+    (0..2).map(|channel| inputs::channel_source(tree, channel)).collect()
+}
+
+/// Lets the page write what it has to, one step after the other, until it has nothing more to give.
+/// `hears` stands for the console: what it does with each write. Returns the writes it was sent.
+fn carry_out_with(
+    ui: &AppWindow,
+    queue: &Queue,
+    tree: &mut Node,
+    mut hears: impl FnMut(&mut Node, usize, &Change),
+) -> usize {
+    let (mut written, mut idle) = (0, 0);
+    while idle < 15 {
+        let edits = take(queue);
+        assert!(edits.len() <= 1, "a step leaves once the one before was answered");
+        idle = if edits.is_empty() { idle + 1 } else { 0 };
+        for edit in edits {
+            for change in edit(tree) {
+                hears(tree, written, &change);
+                written += 1;
+                assert!(Arrangement::of(tree).check().is_ok(), "a source is on two faders");
+            }
+            channels::apply(ui, tree);
+        }
+        mock_elapsed_time(Duration::from_millis(100));
+    }
+    written
+}
+
+fn carry_out(ui: &AppWindow, queue: &Queue, tree: &mut Node) -> usize {
+    carry_out_with(ui, queue, tree, |tree, _, change| set(tree, change))
+}
+
+/// Opens the page, swaps faders 1 and 2 in the draft and presses Apply.
+fn swap_the_first_two(ui: &AppWindow) {
     let page = ui.global::<ArrangePage>();
     page.invoke_requested();
     page.invoke_fader_pressed(0);
     page.invoke_fader_pressed(1);
     page.invoke_applied();
-    assert!(!page.get_confirm(), "no fader is up");
-    let edits = take(&queue);
-    assert_eq!(edits.len(), 4, "three steps and the closing one");
-    for edit in edits {
-        for change in edit(&tree) {
-            set(&mut tree, &change);
-            assert!(Arrangement::of(&tree).check().is_ok());
-        }
-    }
-    assert_eq!(inputs::channel_source(&tree, 0), Some(1));
-    assert_eq!(inputs::channel_source(&tree, 1), Some(0));
 }
 
 #[test]
-fn a_fader_that_is_up_asks_before_a_source_arrives_on_it() {
+fn applying_writes_one_step_at_a_time_and_never_a_source_twice() {
     let (ui, queue) = window();
-    let tree = tree(90);
+    let mut tree = tree(0);
+    channels::apply(&ui, &tree);
+    swap_the_first_two(&ui);
+    let page = ui.global::<ArrangePage>();
+    assert!(!page.get_confirm(), "no fader is up");
+    assert_eq!(carry_out(&ui, &queue, &mut tree), 3);
+    assert_eq!(sources(&tree), [Some(1), Some(0)]);
+    assert!(!page.get_open() && toast(&ui).contains("Channels arranged"), "{}", toast(&ui));
+}
+
+#[test]
+fn nothing_is_said_to_be_done_before_the_console_had_time_to_answer() {
+    let (ui, queue) = window();
+    let mut tree = tree(0);
+    channels::apply(&ui, &tree);
+    swap_the_first_two(&ui);
+    carry_out_with(&ui, &queue, &mut tree, |tree, written, change| {
+        set(tree, change);
+        if written == 2 {
+            let back = Change::PropertyChanged {
+                path: inputs::channel_path(tree, 0).expect("channel"),
+                name: "channelInputSource".into(),
+                value: Value::Int(-1),
+            };
+            set(tree, &back);
+        }
+    });
+    let page = ui.global::<ArrangePage>();
+    assert!(page.get_open() && !toast(&ui).contains("Channels arranged"), "{}", toast(&ui));
+    assert!(page.get_report().contains("stopped after"), "{}", page.get_report());
+}
+
+#[test]
+fn a_physical_fader_that_is_up_asks_before_a_source_arrives_on_it() {
+    let (ui, queue) = window();
+    let mut tree = tree(90);
     channels::apply(&ui, &tree);
     let page = ui.global::<ArrangePage>();
     page.invoke_requested();
@@ -149,9 +240,143 @@ fn a_fader_that_is_up_asks_before_a_source_arrives_on_it() {
     page.invoke_applied();
     assert!(page.get_confirm());
     assert!(page.get_confirm_text().contains("Fader 3"));
+    assert!(page.get_confirm_text().contains("stay with the fader"), "{}", page.get_confirm_text());
     assert!(take(&queue).is_empty(), "nothing is written before the answer");
+    page.set_confirm(false);
     page.invoke_apply_confirmed();
-    assert!(!take(&queue).is_empty());
+    assert!(!page.get_confirm());
+    assert_eq!(carry_out(&ui, &queue, &mut tree), 3);
+}
+
+#[test]
+fn a_free_physical_fader_asks_since_nothing_tells_its_place() {
+    let (ui, queue) = window();
+    let tree = tree(0);
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ArrangePage>();
+    page.invoke_requested();
+    page.invoke_fader_pressed(0);
+    page.invoke_fader_pressed(4);
+    page.invoke_applied();
+    assert!(page.get_confirm());
+    assert!(page.get_confirm_text().contains("whether fader 5 is up"), "{}", page.get_confirm_text());
+    assert!(take(&queue).is_empty());
+}
+
+#[test]
+fn a_fader_raised_while_the_question_is_open_is_asked_about_in_its_turn() {
+    let (ui, queue) = window();
+    let mut tree = tree(0);
+    raise(&mut tree, 0, 90);
+    channels::apply(&ui, &tree);
+    swap_the_first_two(&ui);
+    let page = ui.global::<ArrangePage>();
+    assert!(page.get_confirm() && !page.get_confirm_text().contains("Fader 2"));
+    raise(&mut tree, 1, 90);
+    channels::apply(&ui, &tree);
+    page.set_confirm(false);
+    page.invoke_apply_confirmed();
+    assert!(page.get_confirm() && page.get_confirm_text().contains("Fader 2"));
+    assert!(page.get_confirm_text().contains("Something changed"), "{}", page.get_confirm_text());
+    assert!(take(&queue).is_empty(), "the first answer does not count for it");
+    page.set_confirm(false);
+    page.invoke_apply_confirmed();
+    assert_eq!(carry_out(&ui, &queue, &mut tree), 3);
+}
+
+#[test]
+fn an_undo_is_planned_from_the_console_and_asks_when_a_fader_was_raised_since() {
+    let (ui, queue) = window();
+    let mut tree = tree(0);
+    channels::apply(&ui, &tree);
+    swap_the_first_two(&ui);
+    carry_out(&ui, &queue, &mut tree);
+    let page = ui.global::<ChannelsPage>();
+    assert!(page.get_can_undo());
+    raise(&mut tree, 1, 90);
+    channels::apply(&ui, &tree);
+    page.invoke_undo();
+    assert!(page.get_confirm_step() && !page.get_confirm_step_redo());
+    assert!(
+        page.get_confirm_step_text().contains("Fader 1 is up: Input 1"),
+        "{}",
+        page.get_confirm_step_text()
+    );
+    assert!(take(&queue).is_empty(), "nothing is written before the answer");
+    page.set_confirm_step(false);
+    page.invoke_step_confirmed(false);
+    assert_eq!(carry_out(&ui, &queue, &mut tree), 3, "one step at a time too");
+    assert_eq!(sources(&tree), [Some(0), Some(1)]);
+    assert!(toast(&ui).contains("Undone"), "{}", toast(&ui));
+    assert!(!page.get_can_undo() && page.get_can_redo());
+    raise(&mut tree, 0, 45);
+    channels::apply(&ui, &tree);
+    raise(&mut tree, 0, 0);
+    raise(&mut tree, 1, 0);
+    channels::apply(&ui, &tree);
+    page.invoke_redo();
+    assert!(!page.get_confirm_step());
+    assert_eq!(carry_out(&ui, &queue, &mut tree), 3);
+    assert_eq!(sources(&tree), [Some(1), Some(0)]);
+}
+
+#[test]
+fn an_undo_is_left_alone_when_the_faders_changed_since_and_the_former_arrangement_is_kept() {
+    let (ui, queue) = window();
+    let mut tree = tree(0);
+    channels::apply(&ui, &tree);
+    swap_the_first_two(&ui);
+    carry_out(&ui, &queue, &mut tree);
+    let moved = inputs::channel_source_write(&tree, 4, Some(8)).expect("write");
+    set(&mut tree, &moved);
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+    page.invoke_undo();
+    assert_eq!(carry_out(&ui, &queue, &mut tree), 0, "nothing is written");
+    assert!(toast(&ui).contains("no longer arranged"), "{}", toast(&ui));
+    assert!(!page.get_can_undo());
+    let arrange = ui.global::<ArrangePage>();
+    arrange.invoke_requested();
+    assert!(arrange.get_has_former() && !arrange.get_report().is_empty());
+    arrange.invoke_former_applied();
+    assert!(!arrange.get_has_former(), "it is in the draft");
+    let lines: Vec<String> = arrange.get_changes().iter().map(|l| l.to_string()).collect();
+    assert_eq!(lines.len(), 3, "{lines:?}");
+}
+
+#[test]
+fn a_disconnection_half_way_writes_nothing_more_and_offers_the_former_arrangement() {
+    let (ui, queue) = window();
+    let mut tree = tree(0);
+    let mut system = Node::new("SYSTEM");
+    system.set("systemSerialNumber", Value::String("XX0000000".into()));
+    tree.children.push(system);
+    channels::apply(&ui, &tree);
+    swap_the_first_two(&ui);
+    for edit in take(&queue) {
+        for change in edit(&tree) {
+            set(&mut tree, &change);
+        }
+    }
+    channels::apply(&ui, &tree);
+    let mut waiting = Vec::new();
+    for _ in 0..5 {
+        mock_elapsed_time(Duration::from_millis(100));
+        waiting.extend(take(&queue));
+    }
+    assert_eq!(waiting.len(), 1);
+    forget_console(&ui);
+    for edit in waiting {
+        assert!(edit(&tree).is_empty(), "a step that waited is not written on the next connection");
+    }
+    assert!(toast(&ui).contains("1 of 3") && toast(&ui).contains("former arrangement"), "{}", toast(&ui));
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ArrangePage>();
+    page.invoke_requested();
+    assert!(page.get_has_former());
+    page.invoke_former_applied();
+    assert_eq!(page.get_changes().row_count(), 1, "the fader that was emptied gets its source back");
+    assert!(page.get_can_apply() && take(&queue).is_empty());
 }
 
 #[test]
@@ -159,24 +384,16 @@ fn a_refused_step_stops_everything_after_it() {
     let (ui, queue) = window();
     let mut tree = tree(0);
     channels::apply(&ui, &tree);
+    swap_the_first_two(&ui);
+    let written = carry_out_with(&ui, &queue, &mut tree, |tree, written, change| {
+        if written != 1 {
+            set(tree, change);
+        }
+    });
+    assert_eq!(written, 2, "the first step was taken, the second was refused, the rest was not written");
+    assert_eq!(sources(&tree), [None, Some(1)]);
     let page = ui.global::<ArrangePage>();
-    page.invoke_requested();
-    page.invoke_fader_pressed(0);
-    page.invoke_fader_pressed(1);
-    page.invoke_applied();
-    let edits = take(&queue);
-    let mut written = 0;
-    for (i, edit) in edits.into_iter().enumerate() {
-        let changes = edit(&tree);
-        if i == 1 {
-            continue;
-        }
-        for change in changes {
-            set(&mut tree, &change);
-            written += 1;
-        }
-    }
-    assert_eq!(written, 1, "the first step was taken, the second was refused, the rest was not written");
-    assert_eq!(inputs::channel_source(&tree, 0), None);
-    assert_eq!(inputs::channel_source(&tree, 1), Some(1));
+    assert!(page.get_open() && page.get_has_former());
+    assert!(page.get_report().contains("1 of 3"), "{}", page.get_report());
+    assert_eq!(page.get_changes().row_count(), 2, "what is left stays in the draft");
 }

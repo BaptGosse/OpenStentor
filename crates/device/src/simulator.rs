@@ -849,6 +849,13 @@ impl SimulatedConsole {
             if let Some(index) = channels.get(*nth) {
                 tree.children[*index].set("channelInputSource", int(*source));
             }
+            let Some(place) = self.sliders.get(*nth).copied() else { continue };
+            let Some(strip) = controls::strips(tree).into_iter().nth(*nth) else { continue };
+            for path in &strip.mixes {
+                if let Some(mix) = tree.at_mut(path) {
+                    mix.set("mixLevelWithAnchor", mix_text(place, place));
+                }
+            }
         }
         let flag = Value::Bool;
         match scene {

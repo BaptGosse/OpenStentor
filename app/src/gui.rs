@@ -17,6 +17,7 @@ use crate::connection::Platform;
 use crate::consoles::{Bases, Registry};
 use crate::desk::{self, Desk, Post, Sound};
 use crate::fleet::Fleet;
+use crate::pages::channels::arrange::Demo;
 use crate::prefs::{self, Preferences};
 use crate::window::{At, Component};
 use crate::worker::{Command, Source};
@@ -455,12 +456,13 @@ fn show_states(ui: &AppWindow, options: &Options, words: &[String]) -> Duration 
             }
         });
     }
-    let layouts = words.iter().any(|w| w == "arrange-layouts");
-    if layouts || words.iter().any(|w| w == "arrange") {
+    let states =
+        [("arrange-layouts", Demo::Layouts), ("arrange-question", Demo::Question), ("arrange", Demo::Page)];
+    if let Some((_, shown)) = states.into_iter().find(|(name, _)| words.iter().any(|w| w == name)) {
         let weak = ui.as_weak();
         slint::Timer::single_shot(Duration::from_millis(500), move || {
             if let Some(ui) = weak.upgrade() {
-                pages::channels::arrange::demo(&ui, layouts);
+                pages::channels::arrange::demo(&ui, shown);
             }
         });
     }

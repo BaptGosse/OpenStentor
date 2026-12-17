@@ -8,9 +8,11 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use openstentor_device::advice::{self, Accumulator, Fix, Measure, Suggestion, Verdict};
+use openstentor_device::arrange::Arrangement;
 use openstentor_device::channel_state::{self, Values};
 use openstentor_device::inputs::{self, MicrophoneType};
 use openstentor_device::layout::Layout;
+use openstentor_device::mixes;
 use openstentor_device::processing::{self, FxPreset, Mode, ParamValue, Scope, Section, Simple};
 use openstentor_protocol::{Change, Node};
 use slint::{ComponentHandle, Timer, TimerMode};
@@ -122,6 +124,9 @@ pub fn last_tree(at: &impl At) -> Option<Node> {
 
 pub fn apply(ui: &AppWindow, tree: &Node) {
     let left = with_mut(ui, |s| {
+        if let Some(before) = &s.last {
+            s.arrange.follow(before, tree);
+        }
         s.last = Some(tree.clone());
         s.left_before.take().zip(s.editor.clone())
     });
@@ -874,25 +879,25 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     let (w, e) = (weak.clone(), edit.clone());
     page.on_undo(move || {
         if let Some(ui) = w.upgrade() {
-            step_history(&ui, &e, true);
+            step_history(&ui, &e, true, false);
         }
     });
     let (w, e) = (weak.clone(), edit.clone());
     page.on_redo(move || {
         if let Some(ui) = w.upgrade() {
-            step_history(&ui, &e, false);
+            step_history(&ui, &e, false, false);
         }
     });
     let (w, e) = (weak.clone(), edit.clone());
     page.on_step_confirmed(move |redo| {
         if let Some(ui) = w.upgrade() {
-            take_step(&ui, &e, !redo);
+            step_history(&ui, &e, !redo, true);
         }
     });
     let e = edit.clone();
     super::on_toast_action(ui, super::ToastOwner::Channels, move |ui| {
         if ui.global::<Ui>().get_toast_action().as_str() == super::undo_action() {
-            step_history(ui, &e, true);
+            step_history(ui, &e, true, false);
         }
     });
 
@@ -936,21 +941,47 @@ fn apply_fix(ui: &AppWindow, edit: &Editor, channel: usize, index: usize) {
     say_undoable(ui, label);
 }
 
-/// Takes a step of the history back, or makes it again. When it would turn 48 V on or raise a gain
-/// by a lot, the user is asked first, as for the change itself.
-fn step_history(ui: &AppWindow, edit: &Editor, undo: bool) {
+/// Takes a step of the history back, or makes it again. When it would turn 48 V on, raise a gain by a
+/// lot or bring a source where it is heard at once, the user is asked first; `answered` says that they
+/// were and accepted. A step that would put a source on two channels is left alone: the console was
+/// changed since.
+fn step_history(ui: &AppWindow, edit: &Editor, undo: bool, answered: bool) {
     let Some(tree) = last_tree(ui) else { return };
-    let risks = with(ui, |s| {
-        let history = s.history.lock().ok()?;
-        Some(inputs::risks_of(&tree, history.peek(undo)?))
-    });
-    if let Some(risks) = risks.filter(|r| !r.is_empty()) {
-        let page = ui.global::<ChannelsPage>();
-        page.set_confirm_step_text(listing(&risks).into());
-        page.set_confirm_step_redo(!undo);
-        return page.set_confirm_step(true);
+    if arrange::retrace(ui, edit, undo, answered) {
+        return;
     }
-    take_step(ui, edit, undo);
+    let history = with(ui, |s| s.history.clone());
+    let Some(changes) = history.lock().ok().and_then(|h| h.peek(undo).map(<[Change]>::to_vec)) else {
+        return;
+    };
+    let (now, then) = (Arrangement::of(&tree), Arrangement::of(&mixes::carried_out(&tree, &changes)));
+    if now.check().is_ok() && then.check().is_err() {
+        return arrange::left_alone(ui, undo);
+    }
+    let risks = inputs::risks_of(&tree, &changes);
+    let heard = arrange::heard(ui, &tree, &now, &then);
+    let told = arrange::accepted(ui, &heard, answered);
+    if told && (answered || risks.is_empty()) {
+        return take_step(ui, edit, undo);
+    }
+    let mut question = Vec::new();
+    if !risks.is_empty() {
+        question.push(listing(&risks));
+    }
+    if !heard.is_empty() {
+        question.push(arrange::question(ui, &tree, &then, &heard, answered));
+    }
+    ask_step(ui, undo, &question.join("\n\n"));
+}
+
+/// Asks before a step of the history, on the page that can show the question: the step may have been
+/// asked for from the message of another one.
+fn ask_step(ui: &AppWindow, undo: bool, question: &str) {
+    ui.set_page(ui.global::<Pages>().get_channels());
+    let page = ui.global::<ChannelsPage>();
+    page.set_confirm_step_text(question.into());
+    page.set_confirm_step_redo(!undo);
+    page.set_confirm_step(true);
 }
 
 fn take_step(ui: &AppWindow, edit: &Editor, undo: bool) {
