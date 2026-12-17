@@ -175,3 +175,13 @@ function Click-Check($Window, [int] $Seconds = 20) {
     } while ((Get-Date) -lt $end)
     throw 'no check box'
 }
+
+function Click-Label($Window, [int] $Seconds = 20) {
+    $end = (Get-Date).AddSeconds($Seconds)
+    do {
+        $control = Controls $Window | Where-Object { $_.Class -match 'Button' -and $_.Visible -and $_.Enabled -and $_.Text.Length -gt 12 } | Select-Object -First 1
+        if ($control) { [Win]::Click($control.Handle); return }
+        Start-Sleep -Milliseconds 400
+    } while ((Get-Date) -lt $end)
+    throw 'no labelled check box'
+}

@@ -11,12 +11,12 @@ foreach ($code in $languages.Keys) {
     Start-Sleep -Seconds 2
     Take-Shot "lang-$code-1-welcome" $w
     Dump-Texts $w "lang-$code-1-welcome"
-    Click-Next $w
+    Keys $w '{ENTER}'
     Start-Sleep -Seconds 2
     $w = Find-Window 'OpenStentor' 20
-    Click-Check $w
+    Click-Label $w
     Start-Sleep -Seconds 1
-    Click-Next $w
+    Keys $w '{ENTER}'
     Start-Sleep -Seconds 2
     $w = Find-Window 'OpenStentor' 20
     Take-Shot "lang-$code-2-options" $w
