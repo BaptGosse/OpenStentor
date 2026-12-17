@@ -102,7 +102,7 @@ supportate.
 | `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | solo socket locale |
 
 `channel` è un numero (`3`) oppure un nome: l’etichetta (`"V1"`) o ciò che il canale riproduce (`"Combo 1"`),
-senza distinzione tra maiuscole e minuscole. Un nome che corrisponde a più canali dà `ambiguous_channel`.
+senza distinzione tra maiuscole e minuscole. Se l’etichetta non corrisponde a nulla, il nome dato a un canale e ciò che un canale riproduce contano insieme: un nome dato a un canale e riprodotto da un altro dà `ambiguous_channel`, come qualsiasi nome che corrisponde a più canali.
 
 Un **livello** si può impostare solo sui fader virtuali. Il livello di un canale fisico segue il suo fader
 hardware; scriverlo da un programma ha interrotto l’audio su una console vera, quindi viene rifiutato.

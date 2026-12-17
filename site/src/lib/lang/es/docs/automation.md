@@ -102,7 +102,7 @@ las peticiones por lotes.
 | `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | solo socket local |
 
 `channel` es un número (`3`) o un nombre: la etiqueta (`"V1"`) o lo que reproduce el canal (`"Combo 1"`);
-no se distinguen mayúsculas de minúsculas. Un nombre que coincide con varios canales da `ambiguous_channel`.
+no se distinguen mayúsculas de minúsculas. Si la etiqueta no coincide, cuentan juntos el nombre dado a un canal y lo que reproduce un canal: un nombre dado a un canal y reproducido por otro da `ambiguous_channel`, igual que cualquier nombre que coincide con varios canales.
 
 Un **nivel** solo se puede fijar en los faders virtuales. El nivel de un canal físico sigue a su fader
 de hardware; escribirlo desde un programa cortó el sonido en una consola real, así que se rechaza.

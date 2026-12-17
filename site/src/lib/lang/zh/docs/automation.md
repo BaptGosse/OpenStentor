@@ -84,7 +84,7 @@ openstentor man > ~/.local/share/man/man1/openstentor.1
 | `events.subscribe` / `events.unsubscribe` | 见“事件”一节 | `{subscribed}` |
 | `raw.get` / `raw.set` | `path`、`name` [, `value`]、`unsafe: true` | 仅限本地套接字 |
 
-`channel` 是一个数字（`3`）或一个名称：标签（`"V1"`），或者这个通道播放的内容（`"Combo 1"`），不区分大小写。一个名称如果对应多个通道，就会返回 `ambiguous_channel`。
+`channel` 是一个数字（`3`）或一个名称：标签（`"V1"`），或者这个通道播放的内容（`"Combo 1"`），不区分大小写。如果标签没有匹配项，则通道的自定义名称和通道播放的内容会一并参与匹配：一个名称若是某个通道的自定义名称、同时又是另一个通道播放的内容，也会返回 `ambiguous_channel`，和对应多个通道的名称一样。
 
 **电平**只能在虚拟推子上设置。物理通道的电平跟随它的硬件推子；在真实的调音台上，由程序写入物理通道的电平曾导致声音被切断，所以这个操作会被拒绝。`raw.set` 同样拒绝 `mixLevelWithAnchor`。
 

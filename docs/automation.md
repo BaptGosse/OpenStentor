@@ -105,8 +105,9 @@ supported.
 `channel` is a number (`3`) or a name: the label (`"V1"`), the name given to the channel on the
 Channels page (`"Alice"`) or what the channel plays (`"Combo 1"`), case does not matter. A number
 always means the position, even when a channel was given that number as its name. The label is looked
-at first, then the given name, then what the channel plays; a name that matches several channels of
-the same kind is `ambiguous_channel`. The names given to channels stay on the computer: they are
+at first; when it matches nothing, the name given to a channel and what a channel plays count
+together, so a name given to one channel and played by another is `ambiguous_channel`, like any name
+that matches several channels. The names given to channels stay on the computer: they are
 never written to the console, and the console that is asked decides which names count (`--console`).
 
 A **level** can only be set on virtual faders. A physical channel's level follows its hardware

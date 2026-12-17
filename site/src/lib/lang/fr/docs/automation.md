@@ -102,7 +102,7 @@ prises en charge.
 | `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | socket local seulement |
 
 `channel` est un numéro (`3`) ou un nom : l’étiquette (`"V1"`) ou ce que la voie joue (`"Combo 1"`),
-sans tenir compte des majuscules. Un nom qui correspond à plusieurs voies donne `ambiguous_channel`.
+sans tenir compte des majuscules. Si l’étiquette ne correspond à rien, le nom donné à une voie et ce qu’une voie joue comptent ensemble : un nom donné à une voie et joué par une autre donne aussi `ambiguous_channel`, comme tout nom qui correspond à plusieurs voies.
 
 Un **niveau** ne peut être réglé que sur les faders virtuels. Le niveau d’une voie physique suit son fader
 matériel ; l’écrire depuis un programme a coupé le son sur une vraie console, donc c’est refusé.

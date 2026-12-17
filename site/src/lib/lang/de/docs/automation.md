@@ -102,7 +102,7 @@ nicht unterstützt.
 | `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | nur lokaler Socket |
 
 `channel` ist eine Zahl (`3`) oder ein Name: das Label (`"V1"`) oder das, was der Kanal abspielt (`"Combo 1"`),
-Groß- und Kleinschreibung spielen keine Rolle. Ein Name, der auf mehrere Kanäle passt, ergibt `ambiguous_channel`.
+Groß- und Kleinschreibung spielen keine Rolle. Passt das Label nicht, zählen der Name, den ein Kanal bekommen hat, und das, was ein Kanal abspielt, zusammen: Ein Name, der einem Kanal gegeben wurde und den ein anderer abspielt, ergibt ebenfalls `ambiguous_channel`, genau wie jeder Name, der auf mehrere Kanäle passt.
 
 Ein **Pegel** lässt sich nur an virtuellen Fadern setzen. Der Pegel eines physischen Kanals folgt seinem Hardware-
 Fader. Ihn aus einem Programm zu schreiben, hat an einer echten Konsole den Ton abgeschnitten, deshalb wird es abgelehnt.

@@ -102,7 +102,7 @@ ondersteund.
 | `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | alleen lokale socket |
 
 `channel` is een getal (`3`) of een naam: het label (`"V1"`) of wat het kanaal afspeelt (`"Combo 1"`);
-hoofdletters maken niet uit. Een naam die bij meerdere kanalen past, geeft `ambiguous_channel`.
+hoofdletters maken niet uit. Past het label nergens bij, dan tellen de naam die een kanaal heeft gekregen en wat een kanaal afspeelt samen: een naam die aan het ene kanaal is gegeven en door een ander wordt afgespeeld, geeft `ambiguous_channel`, net als elke naam die bij meerdere kanalen past.
 
 Een **niveau** kan alleen op virtuele faders worden ingesteld. Het niveau van een fysiek kanaal volgt zijn hardwarefader;
 het vanuit een programma schrijven bleek op een echte console het geluid af te kappen, dus het wordt geweigerd.

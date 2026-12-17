@@ -102,7 +102,7 @@ understøttes ikke.
 | `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | kun lokal socket |
 
 `channel` er et tal (`3`) eller et navn: mærkaten (`"V1"`) eller det, kanalen afspiller (`"Combo 1"`);
-der skelnes ikke mellem store og små bogstaver. Et navn, der passer til flere kanaler, giver `ambiguous_channel`.
+der skelnes ikke mellem store og små bogstaver. Hvis mærkaten ikke passer, tæller det navn, en kanal har fået, og det, en kanal afspiller, sammen: et navn, der er givet til én kanal og afspilles af en anden, giver `ambiguous_channel`, ligesom ethvert navn, der passer til flere kanaler.
 
 Et **niveau** kan kun sættes på virtuelle fadere. En fysisk kanals niveau følger dens hardwarefader;
 da det viste sig at afbryde lyden på en rigtig konsol at skrive det fra et program, afvises det.
