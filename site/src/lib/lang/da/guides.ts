@@ -150,7 +150,8 @@ export const LIBRARY: Library = {
 			['Virker RODECaster Pro 2 med PipeWire?', 'Ja, til lyd. På en konsol med firmware 1.7.7 i multitrack-tilstand med udvidet indgang viser PipeWire seks stereoudgange og ti stereoindgange. De andre tilstande har vi endnu ikke registreret.'],
 			['Min RODECaster Pro 2 bliver ikke fundet på Linux. Hvad skal jeg tjekke?', 'Brug et datakabel i USB 1-porten, kør `lsusb -d 19f7:` for at se, om systemet overhovedet ser den, og kig derefter på `wpctl status`. Opdater PipeWire og systemets lydprofiler, og prøv kortets Pro Audio-profil. USB 2-porten er et separat, andet lydkort. Tjekkene, ét for ét, står på siden [konsollen bliver ikke fundet eller har ingen lyd](guide:detect).'],
 			['Hvorfor fryser faderne på min konsol?', 'Et program, der talte med konsollens kontrolgrænseflade, holdt op med at læse den, og konsollen venter i det uendelige. Sørg for, at noget bliver ved med at læse den: det gør kerneparameteren på denne side. Er konsollen allerede frosset, så genstart den.'],
-			['Kan jeg optage hver fader på sit eget spor på Linux?', 'Ja. Med multitrack slået til er hver fader sin egen indgangsenhed i PipeWire, så OBS, Ardour, Reaper eller Audacity kan optage dem hver for sig. Indgangene står i [OBS-guiden](guide:obs), som også fortæller, hvad vi ikke har prøvet.']
+			['Kan jeg optage hver fader på sit eget spor på Linux?', 'Ja. Med multitrack slået til er hver fader sin egen indgangsenhed i PipeWire, så OBS, Ardour, Reaper eller Audacity kan optage dem hver for sig. Indgangene står i [OBS-guiden](guide:obs), som også fortæller, hvad vi ikke har prøvet.'],
+			['Jeg har lige tilsluttet konsollen. Hvor begynder jeg?', 'Slut den til USB 1-porten, og åbn OpenStentor. Ved allerførste start, når en konsol svarer, åbner opsætningsguiden af sig selv, i seks trin, som du hver især kan springe over: sprog og tema, konsollen og dens firmware, mikrofonerne, hovedtelefonerne, ordningen af faderne og det, der er indstillet. Den åbner igen fra Indstillinger og Om. Der oprettes, slettes eller nulstilles intet på konsollen. Det er skrevet og endnu ikke prøvet på en rigtig konsol.']
 		]
 	},
 
@@ -216,7 +217,8 @@ export const LIBRARY: Library = {
 			['Hvor mange lyde kan RODECaster Pro 2 rumme?', 'Fireogtres, én pr. pad: otte pads i hver af otte banker. Den interne hukommelse er på 4 GB.'],
 			['Kan jeg lægge lyde på padsene uden RØDEs program?', 'Ja. Optag direkte på padden på konsollen, eller brug et program, der håndterer konsollens overførselstilstand, som OpenStentor gør på Linux.'],
 			['Hvorfor stopper lyden, mens jeg lægger en lyd på en pad?', 'Konsollen sætter sin lyd og sin betjening på pause i overførselstilstand, og det er sådan, den stiller sin hukommelse til rådighed for computeren. Det hele kommer tilbage, så snart overførslen er slut.'],
-			['Kan en pad afspille en lyd, der ligger på computeren?', 'Ja, med OpenStentor: editoren af en udløserpad har “På denne computer”, som afspiller en lyd, trykker en genvej eller kører en kommando, når padden trykkes. OpenStentor skal køre. Det er skrevet og endnu ikke prøvet på en rigtig konsol.']
+			['Kan en pad afspille en lyd, der ligger på computeren?', 'Ja, med OpenStentor: editoren af en udløserpad har “På denne computer”, som afspiller en lyd, trykker en genvej eller kører en kommando, når padden trykkes. OpenStentor skal køre. Det er skrevet og endnu ikke prøvet på en rigtig konsol.'],
+			['Hvordan afspiller jeg en lyd, der ikke er på konsollen?', 'I OpenStentor har siden Pads en anden side, “På denne computer”: fliser, der hver afspiller en lyd fra dit bibliotek, så mange du vil. En flise spiller ved et klik, fra en MIDI-udløser-pad på konsollen, en tastaturgenvej eller kommandolinjen, gennem den sædvanlige udgang eller en kanal på konsollen, så lyden når ind i streamen. Der skrives intet til konsollen. Det er skrevet og endnu ikke prøvet på en rigtig konsol.']
 		]
 	},
 
@@ -340,7 +342,8 @@ export const LIBRARY: Library = {
 			['Skal jeg bruge RØDEs driver til virtuelle enheder på Linux?', 'Nej. Driveren er til Windows og macOS. På Linux dukker kanalerne op af sig selv.'],
 			['Hvorfor vender et program tilbage til hovedudgangen efter en genstart?', 'En flytning i pavucontrol eller med pactl bliver ikke husket. OpenStentors »Altid her« husker den.'],
 			['Hvilken udgang bruger jeg til opkald?', 'Chat-parret, som både udgang og indgang i opkaldsprogrammet. Konsollen fjerner den, der ringer, fra vedkommendes eget retursignal.'],
-			['Kan jeg give en kanal et navn, jeg selv vælger?', 'På konsollen bærer en kanal navnet på sin kilde. I OpenStentor skriver du et navn på siden Kanaler: det vises overalt, hvor kanalen nævnes, bliver på computeren og skrives aldrig til konsollen.']
+			['Kan jeg give en kanal et navn, jeg selv vælger?', 'På konsollen bærer en kanal navnet på sin kilde. I OpenStentor skriver du et navn på siden Kanaler: det vises overalt, hvor kanalen nævnes, bliver på computeren og skrives aldrig til konsollen.'],
+			['Hvordan lægger jeg en mikrofon på en anden fader?', 'I OpenStentor trykker du på “Ordn kanalerne” øverst på siden Kanaler og trækker kilden hen på den fader, du vil have, eller trykker på en og så på, hvor den skal hen. Der skrives intet, mens du ordner. Før noget anvendes, spørger siden, når en kilde ville blive hørt med det samme, og den siger det for en mikrofon, der kunne give tilbagekobling. Det er skrevet og endnu ikke prøvet på en rigtig konsol.']
 		]
 	},
 

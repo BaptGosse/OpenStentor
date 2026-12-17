@@ -150,7 +150,8 @@ export const LIBRARY: Library = {
 			['Il RODECaster Pro 2 funziona con PipeWire?', 'Sì, per l’audio. Su una console con firmware 1.7.7 in modalità multitraccia con ingresso espanso, PipeWire elenca sei uscite stereo e dieci ingressi stereo. Le altre modalità non le abbiamo ancora osservate.'],
 			['Il mio RODECaster Pro 2 non compare su Linux. Cosa devo controllare?', 'Usa un cavo dati sulla porta USB 1, esegui `lsusb -d 19f7:` per sapere se il sistema lo vede, poi guarda `wpctl status`. Aggiorna PipeWire e i profili audio del sistema, e prova il profilo Pro Audio della scheda. La porta USB 2 è una seconda scheda audio, separata. Trovi i controlli, uno per uno, in [la console non riconosciuta o senza audio](guide:detect).'],
 			['Perché i fader della mia console si bloccano?', 'Un programma che parlava con l’interfaccia di controllo della console ha smesso di leggerla, e la console aspetta all’infinito. Serve che qualcosa continui a leggerla: ci pensa il parametro del kernel di questa pagina. Per sbloccare la console, riavviala.'],
-			['Posso registrare ogni fader su una traccia separata su Linux?', 'Sì. Con il multitraccia attivo, ogni fader è un dispositivo di ingresso a sé in PipeWire, quindi OBS, Ardour, Reaper o Audacity possono registrarli separatamente. Gli ingressi sono elencati nella [guida a OBS](guide:obs), che dice cosa non abbiamo provato.']
+			['Posso registrare ogni fader su una traccia separata su Linux?', 'Sì. Con il multitraccia attivo, ogni fader è un dispositivo di ingresso a sé in PipeWire, quindi OBS, Ardour, Reaper o Audacity possono registrarli separatamente. Gli ingressi sono elencati nella [guida a OBS](guide:obs), che dice cosa non abbiamo provato.'],
+			['Ho appena collegato la console. Da dove comincio?', 'Collegala alla porta USB 1 e apri OpenStentor. Al primissimo avvio, quando una console risponde, la guida iniziale si apre da sola, in sei passi che puoi saltare uno per uno: lingua e tema, la console e il suo firmware, i microfoni, le cuffie, la disposizione dei fader e ciò che è stato impostato. Si riapre da Impostazioni e da Informazioni. Sulla console non viene creato, cancellato né azzerato nulla. È scritto e non ancora provato su una console reale.']
 		]
 	},
 
@@ -216,7 +217,8 @@ export const LIBRARY: Library = {
 			['Quanti suoni può contenere il RODECaster Pro 2?', 'Sessantaquattro, uno per pad: otto pad in ciascuno di otto banchi. La memoria interna è di 4 GB.'],
 			['Posso caricare i pad senza l’app di RØDE?', 'Sì. Registra sul pad dalla console, oppure usa un’applicazione che gestisce la modalità trasferimento della console, come fa OpenStentor su Linux.'],
 			['Perché l’audio si ferma mentre carico un pad?', 'La console mette in pausa audio e comandi in modalità trasferimento, perché è così che mette la sua memoria a disposizione del computer. Tutto riprende appena finisce il trasferimento.'],
-			['Un pad può riprodurre un suono che sta sul computer?', 'Sì, con OpenStentor: l’editor di un pad trigger ha “Su questo computer”, che alla pressione del pad riproduce un suono, preme una scorciatoia o esegue un comando. OpenStentor deve essere in esecuzione. È scritto e non ancora provato su una console reale.']
+			['Un pad può riprodurre un suono che sta sul computer?', 'Sì, con OpenStentor: l’editor di un pad trigger ha “Su questo computer”, che alla pressione del pad riproduce un suono, preme una scorciatoia o esegue un comando. OpenStentor deve essere in esecuzione. È scritto e non ancora provato su una console reale.'],
+			['Come riproduco un suono che non è sulla console?', 'In OpenStentor la pagina Pad ha un secondo lato, “Su questo computer”: riquadri che riproducono ciascuno un suono della tua libreria, quanti ne vuoi. Un riquadro suona da un clic, da un pad trigger MIDI della console, da una scorciatoia da tastiera o dalla riga di comando, sull’uscita abituale o su un canale della console, così il suono arriva nello stream. Sulla console non si scrive nulla. È scritto e non ancora provato su una console reale.']
 		]
 	},
 
@@ -340,7 +342,8 @@ export const LIBRARY: Library = {
 			['Mi serve il driver dei dispositivi virtuali di RØDE su Linux?', 'No. Il driver è per Windows e macOS. Su Linux i canali compaiono da soli.'],
 			['Perché un’applicazione torna all’uscita principale dopo un riavvio?', 'Uno spostamento fatto in pavucontrol o con pactl non viene conservato. «Sempre qui» di OpenStentor lo ricorda.'],
 			['Quale uscita uso per le chiamate?', 'La coppia Chat, come uscita e come ingresso dell’applicazione di chiamata. La console toglie la voce di chi chiama dal suo ritorno.'],
-			['Posso dare a un canale un nome mio?', 'Sulla console un canale porta il nome della sua sorgente. In OpenStentor scrivi un nome nella pagina Canali: compare ovunque il canale viene nominato, resta sul computer e non viene mai scritto sulla console.']
+			['Posso dare a un canale un nome mio?', 'Sulla console un canale porta il nome della sua sorgente. In OpenStentor scrivi un nome nella pagina Canali: compare ovunque il canale viene nominato, resta sul computer e non viene mai scritto sulla console.'],
+			['Come metto un microfono su un altro fader?', 'In OpenStentor premi “Disponi i canali” in alto nella pagina Canali, poi trascina la sorgente sul fader che vuoi, oppure premine una e poi premi dove va. Mentre disponi non si scrive nulla. Prima di applicare qualsiasi cosa la pagina chiede conferma quando una sorgente si sentirebbe subito, e lo dice per un microfono che potrebbe innescare un fischio. È scritto e non ancora provato su una console reale.']
 		]
 	},
 
