@@ -13,33 +13,33 @@ pub fn is_tile_command(command: &Command) -> bool {
     matches!(command, Command::Sounds | Command::SoundPlay { .. } | Command::SoundStop { .. })
 }
 
-fn error_of(fault: Fault) -> ApiError {
+fn error_of(fault: Fault, access: Access) -> ApiError {
     let code = match &fault {
         Fault::Unknown(_) => ErrorCode::UnknownSound,
         Fault::Several(_) => ErrorCode::InvalidParams,
         Fault::Gone { .. } | Fault::Refused(_) => ErrorCode::Failed,
     };
-    ApiError::new(code, fault.to_string())
+    ApiError::new(code, fault.text(access == Access::Local))
 }
 
 /// The answer to `command`, or `None` when it is not about the soundboard.
 pub fn answer(command: &Command, access: Access) -> Option<Result<Json, ApiError>> {
     match command {
         Command::Sounds => Some(Ok(list(access))),
-        Command::SoundPlay { name } => Some(play(name)),
-        Command::SoundStop { name } => Some(stop(name.as_deref())),
+        Command::SoundPlay { name } => Some(play(name, access)),
+        Command::SoundStop { name } => Some(stop(name.as_deref(), access)),
         _ => None,
     }
 }
 
-fn play(name: &str) -> Result<Json, ApiError> {
-    let id = soundboard::resolve(name).map_err(error_of)?;
-    soundboard::trigger(id, Gesture::Whole).map_err(error_of)?;
+fn play(name: &str, access: Access) -> Result<Json, ApiError> {
+    let id = soundboard::resolve(name).map_err(|f| error_of(f, access))?;
+    soundboard::trigger(id, Gesture::Whole).map_err(|f| error_of(f, access))?;
     Ok(json!({ "ok": true }))
 }
 
-fn stop(name: Option<&str>) -> Result<Json, ApiError> {
-    let id = name.map(soundboard::resolve).transpose().map_err(error_of)?;
+fn stop(name: Option<&str>, access: Access) -> Result<Json, ApiError> {
+    let id = name.map(soundboard::resolve).transpose().map_err(|f| error_of(f, access))?;
     Ok(json!({ "ok": true, "stopped": soundboard::stop(id) }))
 }
 
@@ -91,16 +91,19 @@ mod tests {
 
     #[test]
     fn faults_become_the_errors_of_the_interface() {
-        assert_eq!(error_of(Fault::Unknown("x".into())).code, ErrorCode::UnknownSound);
-        assert_eq!(error_of(Fault::Several("x".into())).code, ErrorCode::InvalidParams);
+        let local = Access::Local;
+        assert_eq!(error_of(Fault::Unknown("x".into()), local).code, ErrorCode::UnknownSound);
+        assert_eq!(error_of(Fault::Several("x".into()), local).code, ErrorCode::InvalidParams);
         let gone = Fault::Gone { name: "x".into(), file: "/x.wav".into() };
-        assert_eq!(error_of(gone).code, ErrorCode::Failed);
-        assert_eq!(error_of(Fault::Refused("busy".into())).code, ErrorCode::Failed);
+        assert_eq!(error_of(gone.clone(), local).code, ErrorCode::Failed);
+        assert_eq!(error_of(Fault::Refused("busy".into()), local).code, ErrorCode::Failed);
+        assert!(error_of(gone.clone(), local).message.contains("/x.wav"));
+        assert!(!error_of(gone, Access::Network).message.contains("/x.wav"));
     }
 
     #[test]
     fn a_tile_nobody_called_that_is_unknown() {
-        let error = play("A tile that is nowhere on this board 7f3a").expect_err("unknown");
+        let error = play("A tile that is nowhere on this board 7f3a", Access::Local).expect_err("unknown");
         assert_eq!(error.code, ErrorCode::UnknownSound);
         assert!(error.message.contains("7f3a"));
     }

@@ -490,21 +490,33 @@ pub enum Fault {
     Refused(String),
 }
 
-impl fmt::Display for Fault {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl Fault {
+    /// What is told to whoever asked. A request that came over the network is not told a path of
+    /// this computer, nor what the system said about one.
+    pub fn text(&self, local: bool) -> String {
         match self {
-            Fault::Unknown(name) => f.write_str(&tr!("No tile of the soundboard is called {name}", name = name)),
-            Fault::Several(name) => f.write_str(&tr!(
+            Fault::Unknown(name) => tr!("No tile of the soundboard is called {name}", name = name),
+            Fault::Several(name) => tr!(
                 "Several tiles of the soundboard are called {name}: give them other names",
                 name = name
-            )),
-            Fault::Gone { name, file } => f.write_str(&tr!(
+            ),
+            Fault::Gone { name, file } if local => tr!(
                 "The sound of {name} is gone from this computer: {file}",
                 name = name,
                 file = file.display()
-            )),
-            Fault::Refused(why) => f.write_str(why),
+            ),
+            Fault::Gone { name, .. } => {
+                tr!("The sound of {name} is gone from the computer that runs OpenStentor", name = name)
+            }
+            Fault::Refused(why) if local => why.clone(),
+            Fault::Refused(_) => tr!("The sound could not be played on the computer that runs OpenStentor"),
         }
+    }
+}
+
+impl fmt::Display for Fault {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.text(true))
     }
 }
 
@@ -1041,6 +1053,17 @@ mod tests {
         let gone = Fault::Gone { name: "Horn".into(), file: "/s/horn.wav".into() }.to_string();
         assert!(gone.contains("Horn") && gone.contains("/s/horn.wav"), "{gone}");
         assert_eq!(Fault::Refused("busy".into()).to_string(), "busy");
+    }
+
+    #[test]
+    fn a_fault_told_over_the_network_names_no_path() {
+        let gone = Fault::Gone { name: "Horn".into(), file: "/home/me/horn.wav".into() };
+        let told = gone.text(false);
+        assert!(told.contains("Horn") && !told.contains("/home/me"), "{told}");
+        let refused = Fault::Refused("/home/me/horn.wav cannot be read: denied".into());
+        assert!(!refused.text(false).contains("/home/me"));
+        assert!(refused.text(true).contains("/home/me"));
+        assert_eq!(Fault::Unknown("Horn".into()).text(false), Fault::Unknown("Horn".into()).text(true));
     }
 
     #[test]
