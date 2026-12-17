@@ -120,6 +120,9 @@ fi
 %{_datadir}/icons/hicolor/symbolic/apps/io.github.baptgosse.OpenStentor-symbolic.svg
 
 %changelog
+* Thu Dec 17 2026 BaptGosse <baptgosse@users.noreply.github.com> - 0.4.0-1
+- The same recipe builds the rpm of openSUSE and of RHEL 10 with its family, with the names of their packages
+
 * Thu Dec 17 2026 BaptGosse <baptgosse@users.noreply.github.com> - 0.3.0-1
 - Names for the channels, mix profiles, pads that play a sound or press a shortcut on the computer
 - Wireless microphones, network and phone help, sample rate at export, reverb size and robot voice (under test)

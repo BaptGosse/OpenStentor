@@ -12,7 +12,7 @@ console owner's daily system for the boot helper.
 | E14-05 | static | `rpmspec -P packaging/linux/rpm/openstentor.spec` | expands without error | to run |
 | E14-06 | static | `actionlint .github/workflows/builds.yml` | no error | to run |
 | E14-07 | static | every `uses:` in builds.yml is a 40-character commit SHA, `permissions` minimal | yes | to run |
-| E14-08 | static | `nix flake check` and `nix flake lock` (commit the generated flake.lock) | passes | to run |
+| E14-08 | static | `nix flake check` and `nix flake lock --no-update-lock-file` (the committed flake.lock was computed by hand: its narHash must be accepted) | passes, no change to the lock | to run |
 | E14-09 | static | `assets/icons/render-png.sh <dir>`, view 16 px and 256 px on light and dark backgrounds | readable, flat, no soft edges | to run |
 | E14-10 | static | symbolic icon at 16 px in a GNOME and a KDE panel, light and dark theme | recoloured, readable | to run |
 | E14-11 | e2e | `packaging/linux/make-sources.sh 0.1.0 <dir>` | source and vendor tarballs written | to run |
@@ -55,6 +55,18 @@ console owner's daily system for the boot helper.
 | E14-72 | e2e | the job `Arch packages` of Builds on a tag | `dist-arch` holds both files, and the draft release lists them with their checksums and attestations | to run |
 | E14-73 | e2e | `aur-publish.sh` on `out/aur` with `AUR_REMOTE_BASE=file://<folder of two bare repositories>`, twice, then with one of them missing | first run pushes both; second says the AUR already has the version; the third pushes one, lists the other, and exits non-zero | to run |
 | E14-74 | e2e | the first real push to the AUR, with the account and the key | `openstentor` and `openstentor-bin` appear on aur.archlinux.org with the same version as the release; `yay -S openstentor-bin` installs | to run |
+| E14-75 | e2e | the jobs `RPM openSUSE`, `Trial openSUSE Leap 16.0` and `Trial openSUSE Tumbleweed` of Builds (system `more`), x86-64 and ARM64 | the rpm `openstentor-<version>-1.suse.<arch>.rpm` installs with `zypper` on both, `openstentor --version` answers, every page opens without a graphics card, the update from the previous release is tried when it has such a file, the removal leaves no file; tried in a container, without a console | to run |
+| E14-76 | e2e | the jobs `RPM RHEL 10 family` and `Trial AlmaLinux 10`, `Rocky Linux 10`, `CentOS Stream 10` | the rpm `openstentor-<version>-1.el10.<arch>.rpm` installs with `dnf` without ffmpeg, then with `ffmpeg-free` of EPEL; pages open through `xwfb-run` and weston; removal clean; tried in a container, without a console | to run |
+| E14-77 | e2e | the jobs `apk` and `Trial Alpine`: install `openstentor` and `openstentor-openrc` with the public key of the run in `/etc/apk/keys` (no `--allow-untrusted`) | signature verified by `apk verify`, no systemd unit installed, `rc-service --list` shows `openstentor-guard`, pages open, `apk del` leaves nothing; tried in a container, without a console | to run |
+| E14-78 | e2e | Alpine VM with OpenRC and eudev, a console plugged in: `rc-update add openstentor-guard default`, `rc-service openstentor-guard start` | one `openstentor-guard` process per console; `openstentor info` says the console is guarded; stopping the service leaves the guards running; unplugging ends them | to run |
+| E14-79 | e2e | postmarketOS on a phone or in qemu: `apk add` the packages, run the same checks as E14-77 and E14-78 | same results (the trial of Builds runs in Alpine only) | to run |
+| E14-80 | e2e | the job `Nix` on x86-64 and ARM64: `nix flake metadata --no-update-lock-file`, `nix build`, `nix run`, `nix profile install` then `remove`, every page without a graphics card | the lock is complete, the program answers `--version`, the pages open, the profile is clean | to run |
+| E14-81 | e2e | `nix build .#checks.x86_64-linux.module` (NixOS virtual machine with `programs.openstentor.enable = true`) | the program, a udev rule with `19f7` and `uaccess`, and the unit `openstentor-guard@` pointing to the store are there | to run |
+| E14-82 | e2e | the job `Flatpak` on x86-64 and ARM64: offline build from `cargo-sources.json`, bundle, `trial-flatpak.sh` | the bundle installs, `flatpak run ... --version` answers, the files are inside, the pages open, the removal leaves only `~/.var/app` | to run |
+| E14-83 | e2e | on the Flatpak: `flatpak info --show-permissions io.github.baptgosse.OpenStentor` | only the permissions of the manifest: no `filesystem=home`, no system bus | to run |
+| E14-84 | static | `flatpak run --command=flatpak-builder-lint org.flatpak.Builder manifest packaging/linux/flatpak/<manifest made by flathub-manifest.sh>` | no error other than the `--device=all` warning, which the submission explains | to run |
+| E14-85 | e2e | `previous.sh` and the update steps of the trials on the release after 0.4.0, which is the first with files for openSUSE, RHEL, Alpine and Flatpak | each trial installs the previous file, then the new one, one version installed, the guard not restarted | to run |
+| E14-86 | static | `bun test tests/downloads.test.ts` in `site/`, then type a name of each family on the download page | the same names, the right family, the command of that system, and `bun test` compares both | to run |
 
 ## Screenshots of the metainfo
 

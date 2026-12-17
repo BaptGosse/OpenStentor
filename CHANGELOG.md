@@ -8,6 +8,23 @@ All notable changes to this project are written here. The format follows
 
 ### Added
 
+- More distributions, each with a trial in a container of its system on GitHub (install, `openstentor --version`, every
+  page with the simulated console without a graphics card, update from the previous release, removal), tried without
+  a console:
+  - openSUSE Leap 16.0 and Tumbleweed: `openstentor-<version>-1.suse.<processor>.rpm`, x86-64 and ARM64, with the
+    names of the packages of openSUSE.
+  - RHEL 10, AlmaLinux, Rocky Linux and CentOS Stream: `openstentor-<version>-1.el10.<processor>.rpm`, built on
+    AlmaLinux 10 against its libraries. RHEL has no ffmpeg: the package only recommends it (EPEL or RPM Fusion).
+  - Alpine and postmarketOS: `openstentor-<version>-r0.<processor>.apk`, made from the musl build, and
+    `openstentor-openrc-<version>-r0.<processor>.apk`, the OpenRC service of the freeze guard, which starts one guard
+    for each console that is plugged in.
+  - Nix: `flake.nix` is locked (`flake.lock`), has `nix run`, and a check that starts a NixOS machine with the module
+    and looks for the program, the udev rule and the unit of the guard.
+  - Flatpak: `OpenStentor-<version>-<processor>.flatpak` in each release, built offline from `Cargo.lock`, with only
+    the permissions the application needs, and `flathub-manifest.sh` to make the submission to Flathub.
+- The download page finds a distribution by its name (Ubuntu, Zorin OS, Pop!_OS, Bazzite, AlmaLinux, openSUSE
+  Tumbleweed, CachyOS, SteamOS, postmarketOS and more) and gives the file and the command of its family, and says when
+  the base is too old. The same table is in the installation guide.
 - The soundboard of this computer. The Pads page has a second side, "On this computer", beside "On the console":
   tiles of the look of the pads, as many as you want, in pages that you name. Each tile has a name, a colour, a
   sound of the library, a volume, and toggle, one shot or hold. Click or touch plays it, a playing tile shows how
