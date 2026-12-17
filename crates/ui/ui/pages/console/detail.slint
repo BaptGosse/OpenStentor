@@ -1,4 +1,4 @@
-import { SoundColours, Theme, Hardware, Ui, Icons, Button, ButtonKind, IconButton, Key, ChannelKey, Switch, Slider, Select, Fader, Meter, Fact, Reading, Legend, Rule, ScrollArea, GainDial } from "../../components.slint";
+import { CutText, SoundColours, Theme, Hardware, Ui, Icons, Button, ButtonKind, IconButton, Key, ChannelKey, Switch, Slider, Select, Fader, Meter, Fact, Reading, Legend, Rule, ScrollArea, GainDial } from "../../components.slint";
 import { Strip } from "../../state.slint";
 import { ChannelsPage } from "../channels.slint";
 
@@ -74,14 +74,13 @@ export component ChannelDetail inherits Rectangle {
                 accessible-role: none;
             }
 
-            Text {
+            CutText {
                 text: root.strip.name;
                 color: Theme.legend;
                 font-size: Theme.text-section;
                 font-weight: Theme.heavy;
-                vertical-alignment: center;
                 horizontal-stretch: 1;
-                overflow: elide;
+                min-width: 0px;
             }
 
             if !Ui.advanced: IconButton {

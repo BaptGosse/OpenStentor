@@ -158,13 +158,18 @@ fn say_undoable(ui: &AppWindow, text: impl Into<String>) {
     super::notify_action(ui, super::ToastOwner::Channels, ToastKind::Success, &text, &super::undo_action());
 }
 
+/// How a channel is told in a message: its label, and the name given to it when it has one.
 fn name_of(at: &impl At, channel: usize) -> String {
-    with(at, |s| {
-        s.last.as_ref().map_or_else(
-            || (channel + 1).to_string(),
-            |t| channel_label_for(channel, Layout::of(t).physical_faders),
-        )
-    })
+    let tree = last_tree(at);
+    let label = tree.as_ref().map_or_else(
+        || (channel + 1).to_string(),
+        |t| channel_label_for(channel, Layout::of(t).physical_faders),
+    );
+    let names = crate::channel_names::of(at).get();
+    match tree.as_ref().and_then(|t| names.name(t, channel)) {
+        Some(name) => format!("{label} ({name})"),
+        None => label,
+    }
 }
 
 /// Sends the writes `f` makes, and remembers how to take them back. Writes made with the same
@@ -430,6 +435,18 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
                 page.set_live_db(-90.0);
             }
         });
+    });
+
+    let (w, e) = (weak.clone(), edit.clone());
+    page.on_rename(move |channel, name| {
+        let (Some(ch), Some(ui), Some(tree)) = (channel_of(channel), w.upgrade(), last_tree(&w)) else {
+            return;
+        };
+        if let Err(error) = crate::channel_names::of(&ui).rename(&tree, ch, &name) {
+            say(&ui, ToastKind::Warning, tr!("The name could not be kept: {error}", error = error));
+        }
+        send(&e, |_| Vec::new());
+        rerender(&ui);
     });
 
     let (w, e) = (weak.clone(), edit.clone());

@@ -18,6 +18,7 @@ use openstentor_app::api::types::{
 };
 use openstentor_app::backend::Backend;
 use openstentor_app::cli::{self, Action, Cli, DemoModel, Run, Task, Toggled};
+use openstentor_app::channel_names::Names;
 use openstentor_app::consoles::{self, Bases, Registry};
 use openstentor_app::worker::Link;
 use openstentor_app::{gui, paths, platform};
@@ -181,8 +182,10 @@ fn device_backend(wanted: &Wanted, report: &mut String) -> Result<(AnyBackend, O
         OpenError::Gone => remedy::gone().to_text(),
         other => other.to_string(),
     })?;
-    let backend =
+    let mut backend =
         Backend::connect(transport, console.firmware.clone(), TIMEOUT).map_err(|e| e.to_string())?;
+    let home = registry.meet(&console);
+    backend.set_names(Names::in_folder(&home.config));
     Ok((backend, Owner::new(bus, census, console)))
 }
 
@@ -274,11 +277,12 @@ fn recorder_line(r: &RecorderInfo) -> String {
 }
 
 fn channel_line(c: &ChannelInfo) -> String {
+    let shown = if c.title.is_empty() { c.name.clone() } else { format!("{} ({})", c.title, c.name) };
     format!(
         "  {:>2}  {:<4} {:<12} level {:.3}  {}\n",
         c.channel,
         c.label,
-        c.name,
+        shown,
         c.level,
         flags(&[(c.muted, "muted"), (c.listening, "listening")])
     )
@@ -461,8 +465,11 @@ fn find_channel<'a>(channels: &'a [ChannelInfo], channel: &ChannelRef) -> Option
     match channel {
         ChannelRef::Number(n) => channels.iter().find(|c| u32::from(c.channel) == *n),
         ChannelRef::Name(name) => {
-            let wanted = name.to_lowercase();
-            channels.iter().find(|c| c.label.to_lowercase() == wanted || c.name.to_lowercase() == wanted)
+            let wanted = name.trim().to_lowercase();
+            let by = |keep: &dyn Fn(&ChannelInfo) -> bool| channels.iter().find(|c| keep(c));
+            by(&|c| c.label.to_lowercase() == wanted)
+                .or_else(|| by(&|c| !c.title.is_empty() && c.title.to_lowercase() == wanted))
+                .or_else(|| by(&|c| c.name.to_lowercase() == wanted))
         }
     }
 }

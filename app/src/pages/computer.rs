@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 use openstentor_computer::combined::DEEPFILTER_HINT;
 use openstentor_computer::console::{CaptureChannel, PlaybackChannel};
 use openstentor_computer::system::Routing;
+use openstentor_device::channel_names::ChannelNames;
 use openstentor_device::controls;
 use openstentor_device::inputs::{self, Source};
 use openstentor_device::layout::Layout;
@@ -78,7 +79,7 @@ fn colour_of(all: &[inputs::Input], id: i64) -> Option<u32> {
 }
 
 /// Which fader carries each playback channel, with the console's names and colours.
-pub fn layout_of(tree: &Node) -> ConsoleLayout {
+pub fn layout_of(tree: &Node, names: &ChannelNames) -> ConsoleLayout {
     let strips = controls::strips(tree);
     let layout = Layout::of(tree);
     let all = inputs::inputs(tree);
@@ -105,7 +106,7 @@ pub fn layout_of(tree: &Node) -> ConsoleLayout {
                 } else {
                     (strip.index + 1).to_string()
                 },
-                source: source.map(|s| s.shown_on(&layout)).unwrap_or_default(),
+                source: source.map(|_| names.shown(tree, &layout, strip.index)).unwrap_or_default(),
                 colour: strip.source.and_then(|id| colour_of(&all, id)),
                 microphone: source
                     .is_some_and(|s| s.is_microphone_input() || matches!(s, Source::Wireless(_))),
@@ -671,7 +672,7 @@ pub fn handle(ui: &AppWindow, update: Update) {
 
 /// Remembers the console's layout and shows it. Called whenever the console's state changes.
 pub fn apply(ui: &AppWindow, tree: &Node) {
-    let layout = layout_of(tree);
+    let layout = layout_of(tree, &crate::channel_names::of(ui).get());
     let changed = with(ui, |m| {
         let changed = m.layout != layout;
         if changed {
@@ -848,7 +849,7 @@ mod tests {
 
     #[test]
     fn each_channel_is_found_on_the_fader_that_carries_it() {
-        let layout = layout_of(&SimulatedConsole::realistic().tree.expect("tree"));
+        let layout = layout_of(&SimulatedConsole::realistic().tree.expect("tree"), &ChannelNames::default());
         let lane = |c| layout.lanes.iter().find(|(x, _)| *x == c).map(|(_, i)| i.clone()).expect("lane");
         assert_eq!(lane(PlaybackChannel::System).fader.as_deref(), Some("4"));
         assert_eq!(lane(PlaybackChannel::Music).fader.as_deref(), Some("5"));
@@ -860,7 +861,7 @@ mod tests {
 
     #[test]
     fn faders_are_named_after_what_the_console_puts_on_them() {
-        let layout = layout_of(&SimulatedConsole::realistic().tree.expect("tree"));
+        let layout = layout_of(&SimulatedConsole::realistic().tree.expect("tree"), &ChannelNames::default());
         let first = &layout.faders[0];
         assert_eq!(first.channel, CaptureChannel::Fader(1));
         assert_eq!(first.source, "Input 1");

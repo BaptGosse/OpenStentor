@@ -24,7 +24,9 @@ use crate::background::{self, Tray, TrayActions};
 use crate::desk;
 use crate::desktop::{self, Keys};
 use crate::language;
-use crate::pages::midi_bindings::{ActionKind, Draft, KINDS, action_summary, kind_label, trigger_summary};
+use crate::pages::midi_bindings::{
+    ActionKind, Draft, KINDS, action_summary, action_summary_named, kind_label, trigger_summary,
+};
 use crate::pages::settings::open_url;
 use crate::prefs::Preferences;
 use crate::window::{self, At, Component};
@@ -449,16 +451,28 @@ impl Shared {
     }
 
     fn bindings_rows(&self, prefs: &Preferences) -> Vec<BindingRow> {
+        let given: Vec<Option<String>> = self.ui().map(|ui| given_names(&ui)).unwrap_or_default();
+        let name_of = |n: i32| {
+            usize::try_from(n - 1).ok().and_then(|i| given.get(i).cloned().flatten())
+        };
         prefs
             .midi_bindings
             .iter()
             .map(|b| BindingRow {
                 name: b.name.as_str().into(),
                 trigger: trigger_summary(&b.trigger).into(),
-                action: action_summary(&b.action).into(),
+                action: action_summary_named(&b.action, &name_of).into(),
             })
             .collect()
     }
+}
+
+/// The names the person gave to the channels of the console shown, the physical faders first.
+fn given_names(ui: &AppWindow) -> Vec<Option<String>> {
+    let named = |s: crate::Strip| s.given.then(|| s.name.to_string());
+    let mut all: Vec<Option<String>> = ui.get_physical_strips().iter().map(named).collect();
+    all.extend(ui.get_virtual_strips().iter().map(named));
+    all
 }
 
 impl Panel {

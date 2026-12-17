@@ -2,6 +2,7 @@ use openstentor_i18n::{tr, trn};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
+use openstentor_device::channel_names::ChannelNames;
 use openstentor_device::codes::{Certainty, Coded};
 use openstentor_device::controls;
 use openstentor_device::guard::{Danger, Plan};
@@ -315,7 +316,7 @@ fn render(ui: &AppWindow) {
     let sel = Selection::read(&g);
     g.set_has_data(true);
 
-    let reading = Reading::new(tree);
+    let reading = Reading::new(tree).with_names(&crate::channel_names::of(ui).get());
     let layout = Layout::of(tree);
     let m = mixes::read(tree);
     let outputs = mixes::available_outputs(&layout);
@@ -898,22 +899,25 @@ fn notify(ui: &AppWindow, kind: ToastKind, text: String) {
     ui.global::<Ui>().invoke_notify(kind, text.into());
 }
 
-fn names(tree: &Node, source: i64, output: usize) -> (String, String) {
+fn names(given: &ChannelNames, tree: &Node, source: i64, output: usize) -> (String, String) {
     let layout = Layout::of(tree);
-    let source_name = inputs::input(tree, source)
-        .map(|i| inputs::source_shown(i.id))
-        .unwrap_or_else(|| inputs::Source::from_id(source).shown_on(&layout));
+    let source_name = given.for_source(tree, source).map(str::to_string).unwrap_or_else(|| {
+        inputs::input(tree, source)
+            .map(|i| inputs::source_shown(i.id))
+            .unwrap_or_else(|| inputs::Source::from_id(source).shown_on(&layout))
+    });
     (source_name, OutputKind::from_index(output).plain_name())
 }
 
 fn run_fix(ctx: &Ctx, source: i64, output: usize) {
     let undo = ctx.undo.clone();
+    let given = crate::channel_names::of(&ctx.at).get();
     ctx.send(move |tree| {
         let sig = signal::check(tree, source, output);
         let Some(fix) = sig.fix else { return (Vec::new(), Vec::new()) };
         let edit = fix.edit(tree, source, output);
         if matches!(fix, Fix::TurnOn | Fix::RaiseOwnLevel | Fix::HearEverything) {
-            let (src, out) = names(tree, source, output);
+            let (src, out) = names(&given, tree, source, output);
             let label = tr!("{fix}: {source} on {output}", fix = fix.label(), source = src, output = out);
             push_undo(&undo, tree, UndoEntry::of(label, tree, &[output], &edit.changes));
         }
@@ -985,7 +989,7 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
     g.on_power(move |source, output, on| {
         let (Ok(output), source) = (usize::try_from(output), i64::from(source)) else { return };
         let Some(tree) = tree_now(&c.at) else { return };
-        let (src, out) = names(&tree, source, output);
+        let (src, out) = names(&crate::channel_names::of(&c.at).get(), &tree, source, output);
         let custom = mixes::output_mode(&tree, output) == Some(OutputMode::Custom);
         let acts = mixes::source_power_edit(&tree, source, output, on).is_some();
         if !custom
@@ -1016,7 +1020,7 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
             return;
         }
         let Some(tree) = tree_now(&c.at) else { return };
-        let (src, out) = names(&tree, source, output);
+        let (src, out) = names(&crate::channel_names::of(&c.at).get(), &tree, source, output);
         if mixes::output_mode(&tree, output) != Some(OutputMode::Custom)
             && let Some(ui) = w.upgrade()
         {
@@ -1037,7 +1041,7 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
     g.on_follow(move |source, output| {
         let (Ok(output), source) = (usize::try_from(output), i64::from(source)) else { return };
         let Some(tree) = tree_now(&c.at) else { return };
-        let (src, out) = names(&tree, source, output);
+        let (src, out) = names(&crate::channel_names::of(&c.at).get(), &tree, source, output);
         c.group(
             tr!("{source} follows its fader on {output}", source = src, output = out),
             vec![output],
@@ -1049,7 +1053,7 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
     g.on_set_state(move |source, output, state| {
         let (Ok(output), source) = (usize::try_from(output), i64::from(source)) else { return };
         let Some(tree) = tree_now(&c.at) else { return };
-        let (src, out) = names(&tree, source, output);
+        let (src, out) = names(&crate::channel_names::of(&c.at).get(), &tree, source, output);
         if mixes::output_mode(&tree, output) != Some(OutputMode::Custom) {
             if let Some(ui) = w.upgrade() {
                 notify(

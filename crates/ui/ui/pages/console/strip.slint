@@ -1,4 +1,4 @@
-import { Hardware, Theme, Icons, Touchable, Control, Meter, Ui, Pages, ToastKind } from "../../components.slint";
+import { CutText, Hardware, Theme, Icons, Touchable, Control, Meter, Ui, Pages, ToastKind } from "../../components.slint";
 import { Strip } from "../../state.slint";
 import { Print, LampKey, LitKey, Cap, Plate } from "../../components.slint";
 
@@ -127,15 +127,15 @@ export component HardwareStrip inherits Rectangle {
             }
         }
 
-        Print {
-            u: root.u;
+        CutText {
             x: 6 * root.u;
             y: 78 * root.u;
             width: parent.width - 12 * root.u;
             height: 36 * root.u;
             font-size: max(13px, 22 * root.u);
             text: root.strip.name;
-            overflow: elide;
+            color: Hardware.print;
+            horizontal-alignment: center;
         }
 
         for k in 11: Rectangle {

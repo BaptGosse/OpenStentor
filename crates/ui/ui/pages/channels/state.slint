@@ -71,6 +71,12 @@ export global ChannelsPage {
     in-out property <int> selected;
     in property <bool> has-channel;
     in property <string> title;
+    /// The title is a name the person gave, not the name of the source.
+    in property <bool> title-given;
+    /// The channel plays a source, so it can be given a name.
+    in property <bool> can-rename;
+    /// The name of the source of the channel: what an empty name gives back.
+    in property <string> source-name;
     /// Index of the icon in `SourceIcons`.
     in property <int> source-kind;
 
@@ -185,6 +191,8 @@ export global ChannelsPage {
     in-out property <int> confirm-delete: -1;
 
     callback select(int);
+    /// Channel and name; an empty name gives the name of the source back.
+    callback rename(int, string);
     callback source-selected(int, int);
     callback pair-requested(int);
     callback model-selected(int, int);

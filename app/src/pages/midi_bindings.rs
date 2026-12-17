@@ -149,10 +149,22 @@ pub fn classify(action: &Action) -> (ActionKind, [i32; 2]) {
 
 /// "Mute channel 1", "Run notify-send", for the list.
 pub fn action_summary(action: &Action) -> String {
+    action_summary_named(action, &|_| None)
+}
+
+/// [`action_summary`], with the name given to a channel after its number; `given` tells the name of
+/// the channel counted from 1.
+pub fn action_summary_named(action: &Action, given: &dyn Fn(i32) -> Option<String>) -> String {
     let (kind, n) = classify(action);
     match (kind, action) {
-        (ActionKind::Mute, _) => tr!("Mute channel {number}", number = n[0]),
-        (ActionKind::Unmute, _) => tr!("Unmute channel {number}", number = n[0]),
+        (ActionKind::Mute, _) => match given(n[0]) {
+            Some(name) => tr!("Mute channel {number} ({name})", number = n[0], name = name),
+            None => tr!("Mute channel {number}", number = n[0]),
+        },
+        (ActionKind::Unmute, _) => match given(n[0]) {
+            Some(name) => tr!("Unmute channel {number} ({name})", number = n[0], name = name),
+            None => tr!("Unmute channel {number}", number = n[0]),
+        },
         (ActionKind::PadPress, _) => tr!("Press pad {pad} of bank {bank}", pad = n[1], bank = n[0]),
         (ActionKind::BankSelect, _) => tr!("Select bank {bank}", bank = n[0]),
         (ActionKind::Program, Action::Shell { program, .. }) => tr!("Run {program}", program = program),
@@ -322,6 +334,9 @@ mod tests {
         });
         assert_eq!(trigger_summary(&b.trigger), "Note on 36 on channel 10, velocity 100");
         assert_eq!(action_summary(&b.action), "Mute channel 1");
+        let named = |n: i32| (n == 1).then(|| "Alice".to_string());
+        assert_eq!(action_summary_named(&b.action, &named), "Mute channel 1 (Alice)");
+        assert_eq!(action_summary_named(&b.action, &|_| None), "Mute channel 1");
         let cc = Trigger { kind: Kind::ControlChange, number: 7, channel: None, value: Some(127) };
         assert_eq!(trigger_summary(&cc), "Controller 7, value 127");
         assert_eq!(
