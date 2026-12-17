@@ -60,6 +60,11 @@ pub fn reduced_motion() -> bool {
         .any(|(domain, key)| answer(DEFAULTS, &["read", domain, key]).as_deref() == Some("1"))
 }
 
+/// "Increase contrast" of the accessibility settings.
+pub fn increased_contrast() -> bool {
+    answer(DEFAULTS, &["read", "com.apple.universalaccess", "increaseContrast"]).as_deref() == Some("1")
+}
+
 /// First preferred language: `defaults` prints the list as `( "fr-FR", "en-US" )`.
 pub fn language() -> Option<String> {
     let list = answer(DEFAULTS, &["read", "-g", "AppleLanguages"])?;

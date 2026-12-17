@@ -171,6 +171,9 @@ export global PrefsPage {
     /// Place of the size of the interface among 90, 100, 115, 130, 150 and 175 %.
     in property <int> size: 1;
     in property <[string]> size-choices;
+    /// 0 follows the system, 1 is on, 2 is off.
+    in property <int> contrast;
+    in property <[string]> contrast-choices;
     in property <int> language;
     in property <[string]> language-choices;
     in property <bool> auto-backup;
@@ -263,6 +266,7 @@ export global PrefsPage {
     in property <string> notices;
 
     callback theme-selected(int);
+    callback contrast-selected(int);
     callback size-selected(int);
     /// A key asks for a larger size (1), a smaller one (-1), or 100 % (0).
     callback size-step(int);

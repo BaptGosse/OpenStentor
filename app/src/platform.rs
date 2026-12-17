@@ -18,7 +18,7 @@
 //! | `notify` | notifications of the desktop |
 //! | `shortcuts` | global keyboard shortcuts, through the desktop's portal |
 //! | `autostart_enabled`, `set_autostart` | start at login |
-//! | `reduced_motion`, `language` | preferences of the system |
+//! | `reduced_motion`, `increased_contrast`, `language` | preferences of the system |
 //! | `chinese_font` | the family that draws Simplified Chinese |
 //! | `report_failure` | an error that prevents the window from opening |
 

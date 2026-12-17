@@ -121,6 +121,8 @@ export global Theme {
     out property <color> on-selection: root.hc ? (root.light ? #ffffff : #000000) : (root.light ? #ffffff : #141414);
     /// Mark of the keyboard focus.
     out property <color> focus: root.hc ? (root.light ? #000000 : #ffffff) : (root.light ? #17171b : #f2f2f2);
+    /// Thickness of the mark of the keyboard focus.
+    out property <length> focus-width: root.hc ? 3px : 2px;
     /// Around the mark, so that it shows on the black console too.
     out property <color> focus-halo: root.hc ? (root.light ? #ffffff : #000000) : (root.light ? #ffffff : transparent);
     /// A tooltip, or a reading beside the pointer.
@@ -283,6 +285,9 @@ export global Theme {
     public pure function gap(face: color) -> color {
         if !root.light {
             return Hardware.gap;
+        }
+        if root.hc {
+            return root.edge;
         }
         if face.to-hsv().saturation < 0.1 && face.to-hsv().value > 0.7 {
             return root.edge;

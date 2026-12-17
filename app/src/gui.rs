@@ -334,6 +334,8 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
     slint::set_xdg_app_id(APP_ID)?;
     desk.set_theme(theme::Choice::at_start(options.theme, pictured, &prefs.theme));
     desk.set_size(size_at_start(&options.state, &prefs));
+    desk.set_contrast(theme::Contrast::at_start(&options.state, &prefs.contrast));
+    theme::ask_system_contrast();
     std::thread::spawn(|| {
         let reduced = platform::reduced_motion();
         let _ = slint::invoke_from_event_loop(move || {

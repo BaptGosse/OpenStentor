@@ -27,6 +27,20 @@ export component AppearanceSection inherits VerticalLayout {
     }
 
     Row {
+        key: "app-contrast";
+        label: @tr("More contrast");
+        tip: @tr("Firmer text, edges and focus mark. System follows the setting of this computer.");
+        Segmented {
+            label: @tr("More contrast");
+            options: PrefsPage.contrast-choices;
+            current: PrefsPage.contrast;
+            selected(i) => {
+                PrefsPage.contrast-selected(i);
+            }
+        }
+    }
+
+    Row {
         key: "app-size";
         label: @tr("Size of the interface");
         tip: @tr("Makes everything larger or smaller, text included. Ctrl and plus, Ctrl and minus, and Ctrl and 0 do the same from anywhere.");

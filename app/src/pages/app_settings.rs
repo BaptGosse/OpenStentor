@@ -103,6 +103,7 @@ fn texts(ui: &Component) {
     let page = ui.global::<PrefsPage>();
     page.set_theme_choices(strings(theme::CHOICES.iter().map(|(_, _, name)| i18n::t(name))));
     page.set_size_choices(strings(zoom::names()));
+    page.set_contrast_choices(strings(theme::CONTRASTS.iter().map(|(_, _, name)| i18n::t(name))));
     page.set_language_choices(strings(language::choices()));
     page.set_kind_choices(strings(KINDS.iter().map(|k| i18n::t(kind_label(*k)))));
     page.set_action_choices(strings(ActionKind::CHOICES.iter().map(|k| i18n::t(k.label()))));
@@ -435,6 +436,7 @@ impl Shared {
             let page = ui.global::<PrefsPage>();
             page.set_theme(theme_index(ui));
             page.set_size(zoom::index(zoom::percent(ui)));
+            page.set_contrast(theme::contrast_of(ui).index());
             page.set_language(language::index(&self.language.borrow()));
             page.set_auto_backup(prefs.auto_backup);
             page.set_backups_kept(prefs.backups_kept as i32);
@@ -785,6 +787,13 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
         s.with_ui(|ui| theme::apply(ui, choice));
         crate::desk::with(|desk| desk.set_theme(choice));
         s.change(|p| p.theme = choice.saved().to_string());
+    });
+    let s = shared.clone();
+    page.on_contrast_selected(move |i| {
+        let choice = theme::Contrast::from_index(i);
+        crate::desk::with(|desk| desk.set_contrast(choice));
+        s.change(|p| p.contrast = choice.saved().to_string());
+        s.show();
     });
     let s = shared.clone();
     page.on_size_selected(move |i| {

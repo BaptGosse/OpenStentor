@@ -100,6 +100,15 @@ pub fn reduced_motion() -> bool {
         .is_ok_and(|mask| mask.get(4).is_some_and(|byte| byte & 0x02 == 0))
 }
 
+/// The high contrast mode of the accessibility settings. Its flags are in the registry, where
+/// `SystemParametersInfoW` with `SPI_GETHIGHCONTRAST` reads them: the first bit says it is on.
+pub fn increased_contrast() -> bool {
+    CURRENT_USER
+        .open(r"Control Panel\Accessibility\HighContrast")
+        .and_then(|key| key.get_string("Flags"))
+        .is_ok_and(|flags| flags.trim().parse::<u32>().is_ok_and(|flags| flags & 1 != 0))
+}
+
 pub fn language() -> Option<String> {
     let name = CURRENT_USER.open(r"Control Panel\International").ok()?.get_string("LocaleName").ok()?;
     super::language_tag(&name)
