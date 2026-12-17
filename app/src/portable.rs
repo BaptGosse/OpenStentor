@@ -48,6 +48,17 @@ pub fn root() -> Option<&'static Path> {
     }
 }
 
+/// Whether `error`, met while reading a file, means that there is no such file. While the drive of the
+/// portable folder is out, what it holds is not known: a file taken for missing then would be written
+/// over once the drive is back.
+pub fn is_missing(error: &io::Error) -> bool {
+    missing(error, root())
+}
+
+fn missing(error: &io::Error, root: Option<&Path>) -> bool {
+    error.kind() == io::ErrorKind::NotFound && root.is_none_or(Path::is_dir)
+}
+
 /// What the settings say of the mode, nothing when it is off.
 pub fn note() -> String {
     match mode() {
@@ -191,6 +202,19 @@ mod tests {
         let mode = decide(Path::new("/usb/x-portable.exe"), true, nothing, refuse);
         let folder = PathBuf::from("/usb/OpenStentor-data");
         assert_eq!(mode, Mode::Refused { folder, reason: "read-only".into() });
+    }
+
+    #[test]
+    fn a_file_is_only_missing_while_the_portable_folder_is_there() {
+        let drive = tempfile::tempdir().expect("temp dir");
+        let (there, out) = (drive.path().join(FOLDER), drive.path().join("unplugged").join(FOLDER));
+        fs::create_dir_all(&there).expect("folder");
+        let read = |root: &Path| fs::read_to_string(root.join("data/board.json")).expect_err("no such file");
+        assert!(missing(&read(&there), Some(&there)));
+        assert!(!missing(&read(&out), Some(&out)), "the drive is out: the file may be on it");
+        assert!(missing(&read(&out), None), "the folders of the user do not come and go");
+        let refused = io::Error::new(io::ErrorKind::PermissionDenied, "refused");
+        assert!(!missing(&refused, Some(&there)) && !missing(&refused, None));
     }
 
     #[test]

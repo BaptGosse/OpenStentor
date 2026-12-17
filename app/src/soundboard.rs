@@ -16,7 +16,7 @@ use openstentor_i18n::tr;
 use serde::{Deserialize, Serialize};
 
 use crate::api::sounds::{self, Play, SoundMode};
-use crate::paths;
+use crate::{paths, portable};
 
 pub const FILE: &str = "soundboard.json";
 /// The version of the file this program writes. A file with a higher one is read as far as it can
@@ -333,7 +333,7 @@ impl Store {
                 Ok(board) => (board, false),
                 Err(_) => (Soundboard::default(), true),
             },
-            Err(e) => (Soundboard::default(), e.kind() != io::ErrorKind::NotFound),
+            Err(e) => (Soundboard::default(), !portable::is_missing(&e)),
         };
         let newer = board.version > VERSION;
         Store { board, file: Some(file), damaged, newer }
