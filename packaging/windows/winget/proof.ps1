@@ -32,6 +32,14 @@ function Use-Winget([string] $Name, [string[]] $Arguments) {
     Run $Name 'winget' ($Arguments + @('--disable-interactivity', '--accept-source-agreements', '--log', (Join-Path $logs "$Name.winget.log")))
 }
 
+# An older winget than the manifests does not know the address of their schema and says so: that is the
+# only warning that passes. 0x8A150028 is "validated, with warnings".
+function Valid($Result) {
+    if ($Result.Code -eq 0) { return $true }
+    $warnings = @($Result.Output -split "`r?`n" | Where-Object { $_ -match '^Manifest (Warning|Error)' })
+    $Result.Code -eq -1978335192 -and $warnings.Count -gt 0 -and -not ($warnings | Where-Object { $_ -notmatch '^Manifest Warning: The schema header URL' })
+}
+
 function Manifests([string] $Name, [string] $For, [string[]] $More) {
     $out = Join-Path $work $Name
     $arguments = @('-I', $make, '--version', $For, '--out', $out) + $More
@@ -67,7 +75,7 @@ try {
     }
     Get-Content (Join-Path $new 'BaptGosse.OpenStentor.installer.yaml') | Write-Host
     $check = Run 'validate-new' 'winget' @('validate', '--manifest', $new)
-    Check ($check.Code -eq 0) 'winget validate accepts the manifests of the new version'
+    Check (Valid $check) 'winget validate accepts the manifests of the new version'
     $productCode = (Select-String -Path (Join-Path $new 'BaptGosse.OpenStentor.installer.yaml') -Pattern "^  ProductCode: '(\{[^}]+\})'" | Select-Object -First 1).Matches.Groups[1].Value
     Check ([bool] $productCode) "the product code of the x64 installer: $productCode"
 
@@ -85,7 +93,7 @@ try {
     if ($Previous) {
         $old = Manifests 'previous' $Previous @('--files', (Join-Path $work 'files-previous'), '--download', '--architectures', 'x64')
         $check = Run 'validate-previous' 'winget' @('validate', '--manifest', $old)
-        Check ($check.Code -eq 0) "winget validate accepts the manifests of $Previous"
+        Check (Valid $check) "winget validate accepts the manifests of $Previous"
         $install = Use-Winget 'install-previous' @('install', '--manifest', $old, '--silent', '--accept-package-agreements')
         Check ($install.Code -eq 0) "winget installs $Previous"
         $entries = Entries

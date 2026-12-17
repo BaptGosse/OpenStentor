@@ -14,7 +14,6 @@ import zipfile
 from pathlib import Path
 from xml.etree import ElementTree
 
-NS = {"n": "http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd"}
 BINARY = re.compile(r"\.(exe|msi|dll|zip|7z|msu|cab|nupkg)$", re.I)
 INTERNAL = re.compile(r"(^|/)(\.git|\.svn|\.hg|\.gitignore|\.gitattributes|\.DS_Store|Thumbs\.db|\.nobackup)(/|$)|\.(nupkg|orig|rej)$")
 
@@ -48,10 +47,15 @@ def main():
         text = ""
         need(False, "CPMR0054", "the nuspec is not UTF-8")
     root = ElementTree.fromstring(raw)
-    meta = root.find("n:metadata", NS)
+    # `choco pack` writes the nuspec again with the namespace of the oldest format that can hold it.
+    space = root.tag[: root.tag.index("}") + 1] if root.tag.startswith("{") else ""
+    meta = root.find(f"{space}metadata")
+    need(meta is not None, "package", "the nuspec has no metadata")
+    if meta is None:
+        return finish(problems)
 
     def field(name):
-        node = meta.find(f"n:{name}", NS)
+        node = meta.find(f"{space}{name}")
         return (node.text or "").strip() if node is not None else ""
 
     ident, description = field("id"), field("description")
