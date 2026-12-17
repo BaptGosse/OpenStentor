@@ -8,7 +8,7 @@
 use openstentor_protocol::{Change, Node};
 
 use crate::level::{Anchored, position_to_db};
-use crate::mixes::{self, CellMemo, CellState, MixEdit, OutputMemo, OutputMode};
+use crate::mixes::{self, CellMemo, CellState, MixEdit, OutputKind, OutputMemo, OutputMode};
 
 /// The most characters a name may have.
 pub const MAX_CHARS: usize = 32;
@@ -51,11 +51,31 @@ impl Heard {
     pub fn db(self) -> f64 {
         position_to_db(f64::from(self.level))
     }
+
+    /// It has a level of its own, or it follows its fader, wherever that fader is.
+    pub fn on(self) -> bool {
+        match self.state {
+            CellState::Linked => true,
+            CellState::Unlinked => self.level > 0.0,
+            CellState::Disabled => false,
+        }
+    }
+
+    /// Whether the source starts to play when it goes from this to `after`. One that was off does
+    /// whatever its level is, since it passes at its fader first; one that goes on following its
+    /// fader does not.
+    pub fn starts(self, after: Heard) -> bool {
+        match (self.state, after.state) {
+            (CellState::Disabled, then) => then != CellState::Disabled,
+            (CellState::Linked, CellState::Linked) => false,
+            _ => self.level <= 0.0 && after.on(),
+        }
+    }
 }
 
 /// How `output` plays each source now. Outside a custom mix a source plays at its fader, whatever its
 /// cell keeps.
-fn heard(tree: &Node, output: usize) -> Vec<(i64, Heard)> {
+pub(crate) fn heard(tree: &Node, output: usize) -> Vec<(i64, Heard)> {
     let Some(memo) = mixes::effective_memo(tree, output) else { return Vec::new() };
     let custom = mixes::output_mode(tree, output) == Some(OutputMode::Custom);
     let matrix = mixes::matrix(tree);
@@ -106,6 +126,9 @@ pub struct Preview {
     pub passing: Vec<i64>,
     /// The source of the output itself, kept off (see [`mixes::keep_echo_out`]).
     pub echo: Option<i64>,
+    /// The source of the output itself, when the output plays it then: whoever is there hears
+    /// themselves.
+    pub itself: Option<i64>,
     /// Sources of the profile that this console does not have: they are left out.
     pub missing: usize,
 }
@@ -134,7 +157,11 @@ impl Preview {
             .filter(|l| before == Some(OutputMode::Custom) && above(l))
             .map(|l| l.source)
             .collect();
-        Preview { output, mode: mode.filter(|_| mode != before), lines, passing, echo: None, missing: 0 }
+        let itself = OutputKind::from_index(output)
+            .echo_source()
+            .filter(|own| lines.iter().any(|l| l.source == *own && l.after.on()));
+        let mode = mode.filter(|_| mode != before);
+        Preview { output, mode, lines, passing, echo: None, itself, missing: 0 }
     }
 
     /// Nothing would change.
@@ -312,6 +339,42 @@ mod tests {
         let after = mixes::carried_out(&tree, &profile.edit(&tree, 8).expect("edit").changes);
         assert_eq!(output_memo(&after, 8).expect("memo").cells[8].state, CellState::Disabled);
         assert_eq!(profile.preview(&tree, 1).expect("headphones").echo, None);
+    }
+
+    #[test]
+    fn a_second_profile_on_the_same_caller_still_keeps_its_own_source_off() {
+        let mut tree = tree();
+        let (chat, _) = tree.children_named("MIXMINUSES").nth(8).expect("chat");
+        tree.children[chat].set("outputMixMinus", Value::Int(1));
+        let first = MixProfile::capture(&tree, 0, "Podcast").expect("profile");
+        let after = mixes::carried_out(&tree, &first.edit(&tree, 8).expect("edit").changes);
+        assert_eq!(mixes::output_mode(&after, 8), Some(OutputMode::Custom));
+        let second = MixProfile::capture(&tree, 1, "Gaming").expect("profile");
+        let preview = second.preview(&after, 8).expect("preview");
+        assert_eq!((preview.echo, preview.itself), (Some(8), None));
+        assert_eq!(line(&preview, 8).after.state, CellState::Disabled);
+        let again = mixes::carried_out(&after, &second.edit(&after, 8).expect("edit").changes);
+        assert_eq!(output_memo(&again, 8).expect("memo").cells[8].state, CellState::Disabled);
+        assert_eq!(output_memo(&again, 8).expect("memo").cells[12].state, CellState::Disabled);
+    }
+
+    #[test]
+    fn an_output_that_plays_its_own_source_on_purpose_is_named() {
+        let mut tree = tree();
+        let (chat, _) = tree.children_named("MIXMINUSES").nth(8).expect("chat");
+        tree.children[chat].set("outputMixMinus", Value::Int(2));
+        for key in ["mixDisabled", "mixMute"] {
+            set(&mut tree, 8, 8, key, Value::Bool(false));
+        }
+        set(&mut tree, 8, 8, "mixLink", Value::Bool(true));
+        set(&mut tree, 8, 8, "mixLevelWithAnchor", Value::String("0.5|0.5".into()));
+        let louder = MixProfile { name: "X".into(), cells: vec![own(8, 0.8)] };
+        let preview = louder.preview(&tree, 8).expect("preview");
+        assert_eq!((preview.echo, preview.itself), (None, Some(8)));
+        assert!(line(&preview, 8).louder());
+        let off = MixProfile { name: "X".into(), cells: vec![CellMemo::plain(8, CellState::Disabled)] };
+        assert_eq!(off.preview(&tree, 8).expect("preview").itself, None);
+        assert_eq!(louder.preview(&tree, 1).expect("headphones").itself, None, "nobody talks from there");
     }
 
     #[test]

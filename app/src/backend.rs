@@ -14,6 +14,7 @@ use openstentor_protocol::{Change, Node};
 
 use crate::channel_names::Names;
 use crate::held::{Held, Next};
+use crate::pages::{Gesture, GuardedEdit};
 use crate::shows;
 use crate::view::{self, ConsoleState};
 
@@ -39,9 +40,19 @@ pub struct Backend<T: Transport> {
 
 /// An edit that takes its turn: its writes are made from the state that the one before it left.
 enum Later {
-    Edit(crate::pages::GuardedEditFn),
+    Edit(GuardedEdit),
     Level { strip: usize, level: f32 },
     HandBack { strip: usize },
+}
+
+impl Later {
+    fn gesture(&self) -> Option<Gesture> {
+        match self {
+            Later::Edit(edit) => edit.gesture,
+            Later::Level { strip, .. } => Some(Gesture::Strip(*strip)),
+            Later::HandBack { .. } => None,
+        }
+    }
 }
 
 /// How long the whole state may take to come when it is asked again.
@@ -134,9 +145,15 @@ impl<T: Transport> Backend<T> {
         Ok(true)
     }
 
-    /// Sends what can be sent of the edits, in order. An edit that cannot be sent whole takes those
-    /// that waited behind it along, except what gives a strip back to its fader: they were asked
-    /// for what that edit was to leave, and sent later they would surprise.
+    /// Drops the edit being sent, with the other steps of its gesture. What else waits is kept: it is
+    /// made from the state the console is in, and a source turned off is never lost.
+    fn give_up(&mut self) {
+        if let Some(gesture) = self.held.take().and_then(|held| held.gesture()) {
+            self.later.retain(|later| later.gesture() != Some(gesture));
+        }
+    }
+
+    /// Sends what can be sent of the edits, in order.
     fn go_on(&mut self) -> Result<(), SessionError> {
         loop {
             let Some(tree) = self.session.tree() else { return Ok(()) };
@@ -145,31 +162,30 @@ impl<T: Transport> Backend<T> {
                     Next::Wait => return Ok(()),
                     Next::Done => self.held = None,
                     Next::GiveUp => {
-                        self.held = None;
-                        self.later.retain(|l| matches!(l, Later::HandBack { .. }));
+                        self.give_up();
                         return Err(Refusal::StillLinked.into());
                     }
                     Next::Send(change) => {
                         let _permits = held.permits();
                         if let Err(e) = self.session.send_change(change) {
-                            self.held = None;
-                            self.later.retain(|l| matches!(l, Later::HandBack { .. }));
+                            self.give_up();
                             return Err(e);
                         }
                     }
                 }
                 continue;
             }
-            let (changes, dangers) = match self.later.pop_front() {
-                None => return Ok(()),
-                Some(Later::Edit(edit)) => edit(tree),
-                Some(Later::Level { strip, level }) => {
+            let Some(next) = self.later.pop_front() else { return Ok(()) };
+            let gesture = next.gesture();
+            let (changes, dangers) = match next {
+                Later::Edit(edit) => (edit.make)(tree),
+                Later::Level { strip, level } => {
                     let writes = detached_level(tree, strip, level, &self.capabilities, &mut self.detached);
                     (writes, Vec::new())
                 }
-                Some(Later::HandBack { strip }) => (self.detached.hand_back(tree, strip), Vec::new()),
+                Later::HandBack { strip } => (self.detached.hand_back(tree, strip), Vec::new()),
             };
-            self.held = Some(Held::new(changes, dangers));
+            self.held = Some(Held::new(changes, dangers).step_of(gesture));
         }
     }
 
@@ -301,8 +317,9 @@ impl<T: Transport> Backend<T> {
     /// Like [`Backend::edit`], for writes that need the consent of the guard: the permits are held
     /// while the writes are sent, on this thread. An edit that gives a source its own level on an
     /// output waits until the console has taken it off its fader, and the next ones after it:
-    /// [`Backend::pump`] goes on with them.
-    pub fn edit_guarded(&mut self, edit: crate::pages::GuardedEditFn) -> Result<(), SessionError> {
+    /// [`Backend::pump`] goes on with them. When the console does not answer, only that edit and the
+    /// other steps of its gesture are given up.
+    pub fn edit_guarded(&mut self, edit: GuardedEdit) -> Result<(), SessionError> {
         self.prepare()?;
         self.later.push_back(Later::Edit(edit));
         self.go_on()
@@ -391,7 +408,7 @@ impl<T: Transport> Backend<T> {
     /// Compares the show saved at `path` with the console.
     pub fn compare(&self, path: &Path) -> Result<shows::Comparison, String> {
         let tree = self.session.tree().ok_or_else(|| tr!("the console state is not available yet"))?;
-        shows::compare(path, tree, self.firmware.as_deref())
+        shows::compare(path, tree, self.firmware.as_deref(), self.capabilities)
     }
 
     /// What changed on the console since the show at `path` was saved.
@@ -400,7 +417,8 @@ impl<T: Transport> Backend<T> {
         shows::changes_since(path, tree, &self.device, self.firmware.as_deref())
     }
 
-    /// Restores a show on the console: see [`openstentor_device::restore::execute::run`].
+    /// Restores a show on the console: see [`openstentor_device::restore::execute::run`]. What is
+    /// switched off under test is left out, whatever the request says.
     pub fn restore(
         &mut self,
         request: &openstentor_device::restore::execute::Request,
@@ -410,7 +428,9 @@ impl<T: Transport> Backend<T> {
     ) -> openstentor_device::restore::execute::Report {
         self.held = None;
         self.later.clear();
-        openstentor_device::restore::execute::run(&mut self.session, request, controls, host, progress)
+        let mut request = request.clone();
+        request.options.capabilities = self.capabilities;
+        openstentor_device::restore::execute::run(&mut self.session, &request, controls, host, progress)
     }
 
     /// Saves an automatic backup of the console as the preferences ask.
@@ -607,11 +627,23 @@ mod tests {
 
     /// Gives source 0 its own level on an output that plays the main mix.
     fn own_level(backend: &mut Backend<SimulatedConsole>, position: f32) -> Result<(), SessionError> {
-        backend.edit_guarded(Box::new(move |tree| {
-            let edit = crate::pages::mixes_strips::own_level_edit(tree, 0, OUTPUT, position).expect("edit");
+        let gesture = Some(Gesture::Level { source: 0, output: OUTPUT });
+        send(backend, gesture, move |tree| {
+            crate::pages::mixes_strips::own_level_edit(tree, 0, OUTPUT, position)
+        })
+    }
+
+    fn send(
+        backend: &mut Backend<SimulatedConsole>,
+        gesture: Option<Gesture>,
+        build: impl FnOnce(&Node) -> Option<mixes::MixEdit> + Send + 'static,
+    ) -> Result<(), SessionError> {
+        let make: crate::pages::GuardedEditFn = Box::new(move |tree| {
+            let edit = build(tree).unwrap_or_default();
             let dangers = edit.dangers();
             (edit.changes, dangers)
-        }))
+        });
+        backend.edit_guarded(GuardedEdit { make, gesture })
     }
 
     fn lagging(ignored: &[&str]) -> Backend<SimulatedConsole> {
@@ -670,7 +702,7 @@ mod tests {
     }
 
     #[test]
-    fn im7_what_waited_behind_an_edit_that_was_given_up_is_not_sent_later() {
+    fn im7_the_steps_of_a_gesture_that_was_given_up_are_not_sent_later() {
         let mut backend = lagging(&["mixUnlinkRequest"]);
         own_level(&mut backend, 0.3).expect("edit");
         own_level(&mut backend, 0.9).expect("the drag goes on");
@@ -680,6 +712,64 @@ mod tests {
         assert!(backend.held.is_none() && backend.later.is_empty());
         assert_eq!(sent(&mut backend, "mixUnlinkRequest").len(), 1);
         assert!(sent(&mut backend, "mixLevelWithAnchor").is_empty());
+    }
+
+    #[test]
+    fn im7_a_source_turned_off_behind_an_edit_that_was_given_up_is_still_turned_off() {
+        let mut backend = lagging(&["mixUnlinkRequest"]);
+        own_level(&mut backend, 0.3).expect("edit");
+        own_level(&mut backend, 0.9).expect("the drag goes on");
+        send(&mut backend, None, |tree| mixes::source_power_edit(tree, 1, OUTPUT, false)).expect("queued");
+        assert!(sent(&mut backend, "mixDisabled").is_empty(), "it takes its turn");
+        let refused = backend.wait_until(Duration::from_secs(3), |_| false).expect_err("given up");
+        assert!(matches!(refused, SessionError::Refused(Refusal::StillLinked)), "{refused}");
+        backend.wait_until(Duration::from_millis(100), |_| false).expect("nothing else is refused");
+        let console = backend.transport_mut().tree.clone().expect("tree");
+        assert_eq!(mixes::output_mode(&console, OUTPUT), Some(OutputMode::Custom));
+        let memo = mixes::output_memo(&console, OUTPUT).expect("output");
+        let off: Vec<i64> =
+            memo.cells.iter().filter(|c| c.state == CellState::Disabled).map(|c| c.source).collect();
+        assert!(off.contains(&1), "{off:?}");
+        assert!(sent(&mut backend, "mixLevelWithAnchor").is_empty(), "the level was given up");
+    }
+
+    #[test]
+    fn im7_a_mute_does_not_wait_behind_an_edit_that_waits() {
+        let mut backend = lagging(&["mixUnlinkRequest"]);
+        own_level(&mut backend, 0.3).expect("edit");
+        assert!(backend.held.is_some());
+        let mute = |tree: &Node| mixes::output_switch_write(tree, mixes::OutputSwitch::MonitorMute, true);
+        backend.edit(Box::new(move |tree| mute(tree).into_iter().collect())).expect("mute");
+        assert_eq!(sent(&mut backend, "outputMonMute").len(), 1);
+        assert!(backend.held.is_some(), "the level still waits");
+    }
+
+    #[test]
+    fn im7_the_level_of_a_strip_is_kept_behind_the_level_of_a_mix_that_was_given_up() {
+        let mut backend = lagging(&[]);
+        backend.set_capabilities(Capabilities::none().with(Capability::PhysicalLevel));
+        let tree = backend.tree().expect("tree").clone();
+        let source = |strip: usize| {
+            let channel = controls::strips(&tree)[strip].channel.clone().expect("channel");
+            tree.at(&channel).and_then(|c| c.prop("channelInputSource")).and_then(Value::as_i64)
+        };
+        let strip = (0..6).find(|s| source(*s).is_some_and(|id| id > 0)).expect("another strip");
+        let stuck = mixes::mix_path(&tree, 0, OUTPUT).expect("cell");
+        let level = Change::PropertyChanged {
+            path: stuck,
+            name: "mixLevelWithAnchor".into(),
+            value: Value::String("0.3|0.5".into()),
+        };
+        let make: crate::pages::GuardedEditFn = Box::new(move |_| (vec![level], Vec::new()));
+        let gesture = Some(Gesture::Level { source: 0, output: OUTPUT });
+        backend.edit_guarded(GuardedEdit { make, gesture }).expect("it waits: nothing frees its cell");
+        backend.set_level(strip, 0.4).expect("queued");
+        assert!(sent(&mut backend, "mixUnlinkRequest").is_empty(), "it takes its turn");
+        backend.wait_until(Duration::from_secs(3), |_| false).expect_err("given up");
+        backend.wait_until(Duration::from_millis(500), |_| false).expect("the strip goes on");
+        assert!(!sent(&mut backend, "mixUnlinkRequest").is_empty());
+        assert!(!sent(&mut backend, "mixLevelWithAnchor").is_empty(), "the strip has its level");
+        assert!(backend.held.is_none() && backend.later.is_empty());
     }
 
     #[test]

@@ -1123,7 +1123,7 @@ fn wire_restore(ui: &AppWindow, send: &Rc<dyn Fn(Command)>) {
         }
         let mut job = RestoreJob::new(PathBuf::from(path.as_str()));
         with(&ui, |state| {
-            job.options = Options { allow: state.allowed.clone() };
+            job.options = Options { allow: state.allowed.clone(), ..Options::default() };
             job.selection = state.selection();
         });
         if ui.global::<ShowRestore>().get_slow() {

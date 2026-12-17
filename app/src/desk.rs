@@ -579,7 +579,7 @@ impl Desk {
         pages::wire_all(ui, &editor);
         let s = send.clone();
         let guarded: pages::GuardedEditor = Rc::new(move |edit| s(Command::EditGuarded(edit)));
-        pages::wire_guarded(ui, &guarded);
+        pages::wire_guarded(ui, &editor, &guarded);
 
         let r = remote.clone();
         let shared: pads::Sender = Arc::new(move |command| {

@@ -57,7 +57,8 @@ All notable changes to this project are written here. The format follows
 - Settings, Behaviour: Date and time says that the console does not send the date, the time or whether it sets
   them by itself; the daylight saving is shown in advanced mode. The 24 hour clock and the clock on the home
   screen can be chosen, but have never been written to a real console: they stay locked until Settings, Under
-  test, "Clock format and home screen clock", is switched on. The time zone and the theme are shown and not
+  test, "Clock format and home screen clock", is switched on, and until then the restore of a show leaves them as
+  they are and says so. The time zone and the theme are shown and not
   changed, because only one zone is named and the theme numbers have no known meaning.
 - A sample rate for exports in advanced mode: as recorded (the default), 44.1 or 48 kHz. Opus is always written
   at 48 kHz and MP3 never above it; a WAV is only copied as it is when its rate does not change.
@@ -83,10 +84,15 @@ All notable changes to this project are written here. The format follows
 
 - Mixes, Undo: moving a fader no longer stops the undo of a source that has its own level. When a mix was really
   changed since, Undo keeps the step and asks, with the levels it would bring back, instead of dropping it.
-- Mixes, Matrix: copying an output to one that plays "everything except itself" (Chat, Bluetooth, a caller) keeps
-  its own source off, so that nobody starts to hear themselves, and says so. Profiles do the same.
-- Mixes: when the console does not take a source off its fader, the edits that waited behind that one are dropped
-  with it instead of being sent at the next action.
+- Mixes: nobody starts to hear themselves by surprise. Copying an output to one that leaves its own source out
+  (Chat, Bluetooth, a caller), in "everything except itself" or in its own choice, keeps that source off and says
+  so, and so do resetting it and bringing a profile back, however many times. Switching that source on,
+  "Everything", the button of the Check tab and an Undo that would bring it back ask first.
+- Mixes: when the console does not take a source off its fader, only the steps of that drag are dropped instead of
+  being sent at the next action. A source switched off meanwhile is switched off, and mutes, the ducker and the
+  other settings no longer wait behind it.
+- Mixes: "now has its own choice of sources" and "Listening is off" are said once the console has it, no longer
+  when the key is pressed.
 - Without a graphics card the drawn console, its knobs, its record key and its keys keep their round shape and
   flat colours instead of square gradients, and the installer's progress dialog no longer cuts its status line.
   On Windows without OpenGL 2 the flat colours are used too when the system itself draws the window with the
