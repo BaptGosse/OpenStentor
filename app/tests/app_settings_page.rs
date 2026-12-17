@@ -31,7 +31,7 @@ fn preferences_are_saved_at_each_change() {
     page.invoke_physical_level_toggled(true);
     page.invoke_language_selected(1);
     let saved = Preferences::load(&path);
-    assert!(!saved.restore && !saved.board_import && !saved.unused_files);
+    assert!(!saved.restore && !saved.board_import && !saved.unused_files && !saved.voice_effects);
     assert!(!saved.auto_backup && saved.start_hidden && saved.physical_level);
     assert_eq!((saved.backups_kept, saved.language.as_str()), (7, "en"));
     assert!(!page.get_auto_backup() && page.get_physical_level() && page.get_language() == 1);
@@ -44,17 +44,24 @@ fn what_is_not_proven_on_a_console_is_off_until_it_is_switched_on_one_by_one() {
     let path = dir.path().join("preferences.json");
     let (ui, _shared) = window(&path);
     let test = ui.global::<UnderTest>();
-    let state = || (test.get_restore(), test.get_board_import(), test.get_unused_files());
-    assert_eq!(state(), (false, false, false));
+    let state =
+        || (test.get_restore(), test.get_board_import(), test.get_unused_files(), test.get_voice_effects());
+    assert_eq!(state(), (false, false, false, false));
     test.invoke_restore_toggled(true);
-    assert_eq!(state(), (true, false, false));
+    assert_eq!(state(), (true, false, false, false));
     test.invoke_board_import_toggled(true);
     test.invoke_unused_files_toggled(true);
-    assert_eq!(state(), (true, true, true));
+    assert_eq!(state(), (true, true, true, false));
     test.invoke_restore_toggled(false);
     let saved = Preferences::load(&path);
-    assert!(!saved.restore && saved.board_import && saved.unused_files);
-    assert_eq!(state(), (false, true, true));
+    assert!(!saved.restore && saved.board_import && saved.unused_files && !saved.voice_effects);
+    assert_eq!(state(), (false, true, true, false));
+    test.invoke_voice_effects_toggled(true);
+    assert_eq!(state(), (false, true, true, true));
+    let saved = Preferences::load(&path);
+    assert!(saved.voice_effects && saved.board_import);
+    test.invoke_voice_effects_toggled(false);
+    assert!(!Preferences::load(&path).voice_effects);
 }
 
 #[test]

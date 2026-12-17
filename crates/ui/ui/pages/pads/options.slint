@@ -1,11 +1,14 @@
 import { Theme, Ui, Switch, Slider, Segmented, Select, NumberField, Legend, Note, Heading, Field, Fact } from "../../components.slint";
 import { PadsPage, OptionRow, OptionKind } from "model.slint";
+import { UnderTest } from "../../state.slint";
 
 component OptionLine inherits VerticalLayout {
     in property <OptionRow> opt;
     in property <int> pad;
     in property <color> tint;
     property <bool> shown: !root.opt.advanced || Ui.advanced;
+    property <bool> locked: root.opt.test && !UnderTest.voice-effects;
+    property <bool> usable: root.opt.enabled && !root.locked;
     property <string> reading: root.opt.display != "" ? root.opt.display : "";
     padding-bottom: root.shown ? Theme.s2 : 0px;
     spacing: Theme.s1;
@@ -33,15 +36,15 @@ component OptionLine inherits VerticalLayout {
     if root.shown && root.opt.kind == OptionKind.switch: Field {
         label-width: 148px;
         label: root.opt.label;
-        enabled: root.opt.enabled;
+        enabled: root.usable;
         HorizontalLayout {
             alignment: start;
             Switch {
                 text: root.opt.value > 0.5 ? @tr("On") : @tr("Off");
                 label: root.opt.label;
                 checked: root.opt.value > 0.5;
-                enabled: root.opt.enabled;
-                tip: root.opt.enabled ? root.opt.hint : root.opt.reason;
+                enabled: root.usable;
+                tip: root.usable ? root.opt.hint : root.opt.reason;
                 toggled(v) => { PadsPage.set-option(root.pad, root.opt.key, v ? 1 : 0); }
             }
         }
@@ -49,7 +52,7 @@ component OptionLine inherits VerticalLayout {
     if root.shown && root.opt.kind == OptionKind.slider: Field {
         label-width: 148px;
         label: root.opt.label;
-        enabled: root.opt.enabled;
+        enabled: root.usable;
         Slider {
             max-width: 360px;
             label: root.opt.label;
@@ -61,7 +64,7 @@ component OptionLine inherits VerticalLayout {
             unit: root.opt.unit;
             display: root.opt.display;
             typed: root.opt.display == "";
-            enabled: root.opt.enabled;
+            enabled: root.usable;
             tint: root.tint;
             moved(v) => { PadsPage.set-option(root.pad, root.opt.key, v); }
         }
@@ -70,14 +73,14 @@ component OptionLine inherits VerticalLayout {
     if root.shown && root.opt.kind == OptionKind.choice && root.opt.choices.length <= 3: Field {
         label-width: 148px;
         label: root.opt.label;
-        enabled: root.opt.enabled;
+        enabled: root.usable;
         HorizontalLayout {
             alignment: start;
             Segmented {
                 label: root.opt.label;
                 options: root.opt.choices;
                 current: round(root.opt.value);
-                enabled: root.opt.enabled;
+                enabled: root.usable;
                 selected(i) => { PadsPage.set-option(root.pad, root.opt.key, i); }
             }
         }
@@ -85,7 +88,7 @@ component OptionLine inherits VerticalLayout {
     if root.shown && root.opt.kind == OptionKind.choice && root.opt.choices.length > 3: Field {
         label-width: 148px;
         label: root.opt.label;
-        enabled: root.opt.enabled;
+        enabled: root.usable;
         HorizontalLayout {
             alignment: start;
             Select {
@@ -93,7 +96,7 @@ component OptionLine inherits VerticalLayout {
                 min-width: 220px;
                 options: root.opt.choices;
                 current: round(root.opt.value);
-                enabled: root.opt.enabled;
+                enabled: root.usable;
                 selected(i) => { PadsPage.set-option(root.pad, root.opt.key, i); }
             }
         }
@@ -101,7 +104,7 @@ component OptionLine inherits VerticalLayout {
     if root.shown && root.opt.kind == OptionKind.number: Field {
         label-width: 148px;
         label: root.opt.label;
-        enabled: root.opt.enabled;
+        enabled: root.usable;
         HorizontalLayout {
             alignment: start;
             NumberField {
@@ -111,7 +114,7 @@ component OptionLine inherits VerticalLayout {
                 maximum: root.opt.maximum;
                 step: root.opt.step;
                 unit: root.opt.unit;
-                enabled: root.opt.enabled;
+                enabled: root.usable;
                 committed(v) => { PadsPage.set-option(root.pad, root.opt.key, v); }
             }
         }
@@ -121,6 +124,13 @@ component OptionLine inherits VerticalLayout {
         Legend {
             text: root.opt.reason;
             overflow: elide;
+        }
+    }
+    if root.shown && root.opt.enabled && root.locked: VerticalLayout {
+        padding-left: 160px;
+        Legend {
+            text: UnderTest.notice;
+            wrap: word-wrap;
         }
     }
 }

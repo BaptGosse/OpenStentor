@@ -36,15 +36,19 @@ pub enum Capability {
     /// check `E09-30` of the test book passed: the message was never sent to a console that had
     /// already answered it.
     StateRequest,
+    /// Choosing the reverb size and the robot voice of an effect pad. Their values were seen in
+    /// captures of other software but never written by OpenStentor to a console.
+    VoiceEffects,
 }
 
 impl Capability {
-    pub const ALL: [Capability; 5] = [
+    pub const ALL: [Capability; 6] = [
         Capability::PhysicalLevel,
         Capability::Restore,
         Capability::BoardImport,
         Capability::UnusedFiles,
         Capability::StateRequest,
+        Capability::VoiceEffects,
     ];
 
     /// Stable name, as typed in `OPENSTENTOR_CAPABILITIES`.
@@ -55,6 +59,7 @@ impl Capability {
             Capability::BoardImport => "board-import",
             Capability::UnusedFiles => "unused-files",
             Capability::StateRequest => "state-request",
+            Capability::VoiceEffects => "voice-effects",
         }
     }
 
@@ -65,6 +70,7 @@ impl Capability {
             Capability::BoardImport => tr!("Import a board of pads from a file"),
             Capability::UnusedFiles => tr!("Delete the sounds no pad plays from the console"),
             Capability::StateRequest => tr!("Ask the console for its whole state again after a lost message"),
+            Capability::VoiceEffects => tr!("Choose the reverb size and the robot voice of an effect pad"),
         }
     }
 }
@@ -77,6 +83,7 @@ pub struct Capabilities {
     board_import: bool,
     unused_files: bool,
     state_request: bool,
+    voice_effects: bool,
 }
 
 impl Capabilities {
@@ -96,6 +103,7 @@ impl Capabilities {
             Capability::BoardImport => self.board_import = on,
             Capability::UnusedFiles => self.unused_files = on,
             Capability::StateRequest => self.state_request = on,
+            Capability::VoiceEffects => self.voice_effects = on,
         }
     }
 
@@ -106,6 +114,7 @@ impl Capabilities {
             Capability::BoardImport => self.board_import,
             Capability::UnusedFiles => self.unused_files,
             Capability::StateRequest => self.state_request,
+            Capability::VoiceEffects => self.voice_effects,
         }
     }
 

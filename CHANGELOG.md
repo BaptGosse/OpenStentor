@@ -6,15 +6,36 @@ All notable changes to this project are written here. The format follows
 
 ## [0.3.0] - unreleased
 
+## [0.3.0] - unreleased
+
 ### Confirmed on a real console
 
 - Muting, listening, the virtual faders, the pads, sending sounds to pads, boards, the sound library, and recording a
   sound onto a pad, with a RØDECaster Pro II on firmware 1.7.7.
 
+### Added
+
+- Faders: a unity mark at 0 dB on the faders drawn in Mixes, Computer and the Console page, with a second one
+  facing it; both thicken when the cap is on it, and the lowest mark turns long and red when the fader is at
+  zero. Nothing is written.
+- Mixes, Settings: the output delay of the main mix has "-100 ms" and "+100 ms" keys beside the field, which
+  goes by the millisecond up to 2 seconds. The console keeps a single delay, so there is none per output.
+- Pads: the bar that shows how far a sound has played now has a track, so that it reads as progress on the
+  Pads page and on the Console page.
+- Pads, effects: the reverb size (five, named 1 to 5) and the robot type (three, named 1 to 3) can be chosen, and
+  the robot level is shown. Choosing them has never been tried on a real console: it stays off until
+  Settings, Under test, "Reverb size and robot voice", is switched on. The robot level is only shown, because
+  what it does is not known.
+
 ### Fixed
 
 - The dot of the chosen source is in the centre of its circle in the pad recorder.
 - Without a graphics card the drawn console, its knobs, its record key and its keys keep their round shape and flat colours instead of square gradients, and the installer's progress dialog no longer cuts its status line.
+
+### Known limits
+
+- Gain reduction is not shown, in Broadcast metering or elsewhere: the console sends no value for what the
+  compressor, the gate and the de-esser take away. The test book has a line that looks for one.
 
 ## [0.2.0] - 2026-12-17
 

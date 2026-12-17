@@ -50,6 +50,7 @@ Before starting: save the current show on the console, and turn the monitors dow
 - [ ] Apply the Neutral preset, then Broadcast, to an input set to Dynamic, then to one set to Condenser: note Depth,
       Sparkle and Punch each time.
 - [ ] Channel echo delay at its maximum: expect `echoDelay` = 1.0, and note the time shown or heard (expected: 1 second).
+- [ ] Robot level of an effect pad: move it on the console and note `robotLevel` and what it does. The application shows it and never writes it.
 - [ ] Robot voice pad, step through its three choices: expect `robotMix` = 0, 0.333, 0.667, and note the names. Same for the
       five reverb sizes with `reverbModel` = 0, 0.2, 0.4, 0.6, 0.8.
 
@@ -58,6 +59,7 @@ Before starting: save the current show on the console, and turn the monitors dow
 - [ ] Sound pad, gain fully down then fully up: note the two limits of `padGain`.
 - [ ] MIDI pad, step through "send on": expect `padTriggerSend` = 0 press, 1 release, 2 both.
 - [ ] Call pad, step through the slots: note `padSIPCallSlot` for each choice.
+- [ ] Play a sound pad: expect `padActive` true while it plays; note whether `padProgress` goes from 0 to 1 and back to 0 at the end, and how often it changes.
 - [ ] Press each of the eight pads once: expect `padButtonPressed` on `PADBUTTON` nodes 0 to 7, in reading order.
 - [ ] During a call, use the flash function of a call pad: note `padSIPFlashState`.
 
@@ -96,6 +98,8 @@ Before starting: save the current show on the console, and turn the monitors dow
 - [ ] Change the theme on the console: expect `themeId` to change; note one code per theme.
 - [ ] Step through the dim timer choices: expect `screenDimAfterSeconds` = 0, 30, 60, 300, 900, 1800, and note any other.
 - [ ] Change the listen (solo) settings: expect `outputPrefader` = 1 before the fader, 0 after; note `channelListenSource`.
+- [ ] With Broadcast metering and a compressor, gate or de-esser at work, read the state before and during speech: note every property that changes besides the `METER` levels and peaks. Expected: none, so no gain reduction can be shown.
+- [ ] Output delay: note whether a headphone output, the speakers or a USB output is late as well as the main mix, and whether any other property holds a delay.
 - [ ] Choose each source offered for the meters on the home screen: note `assignableMeterSource`.
 - [ ] Connect a phone by Bluetooth, play music, then take a call: note `btConnectedType` each time.
 - [ ] Pair a RØDECaster Video with RØDECaster Sync: note `rcSyncState` at each step, and `rcSyncDeviceModel`.

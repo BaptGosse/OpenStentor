@@ -73,6 +73,7 @@ export component FaderStrip inherits Rectangle {
             maximum: root.maximum;
             default-value: root.default-value;
             has-default: true;
+            unity: min(1.0, root.default-value / max(0.0001, root.maximum));
             ghost: root.ghost;
             enabled: root.has-fader && root.fader-enabled;
             visible: root.has-fader;

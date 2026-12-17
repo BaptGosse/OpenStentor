@@ -276,6 +276,37 @@ fn emergency_mute_is_shown_everywhere_and_cannot_be_switched_from_here() {
     assert!(g.get_check().fix.is_empty());
 }
 
+fn master_delay(tree: &Node) -> f64 {
+    let (_, master) = tree.find("MASTERCHANNEL").expect("master channel");
+    master.prop("masterDelaySeconds").and_then(Value::as_f64).expect("delay")
+}
+
+#[test]
+fn the_output_delay_goes_by_the_millisecond_and_by_a_hundred_up_to_two_seconds() {
+    let (ui, queue) = harness();
+    let mut tree = console();
+    let (i, _) = tree.children_named("MASTERCHANNEL").next().expect("master");
+    tree.children[i].set("masterDelayOn", Value::Bool(true));
+    tree.children[i].set("masterDelaySeconds", Value::Double(0.0));
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    assert!(g.get_has_delay() && g.get_delay_on());
+    assert_eq!(g.get_delay_ms(), 0.0);
+
+    for (asked, stored) in
+        [(100.0, 0.1), (200.0, 0.2), (201.0, 0.201), (1.0, 0.001), (2000.0, 2.0), (2100.0, 2.0)]
+    {
+        g.invoke_delay_changed(asked);
+        run(&queue, &mut tree);
+        assert!((master_delay(&tree) - stored).abs() < 1e-9, "{asked} ms gives {}", master_delay(&tree));
+        page::apply(&ui, &tree);
+        assert!((g.get_delay_ms() - stored as f32 * 1000.0).abs() < 0.01);
+    }
+    g.invoke_delay_changed(-100.0);
+    run(&queue, &mut tree);
+    assert_eq!(master_delay(&tree), 0.0, "never below nothing");
+}
+
 #[test]
 fn risky_settings_wait_for_the_answer_of_the_dialog() {
     let (ui, queue) = harness();

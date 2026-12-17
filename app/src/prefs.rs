@@ -57,11 +57,13 @@ pub struct Preferences {
     /// Folders of sounds the Pads page reads for its library; none until the user adds one.
     pub library_folders: Vec<PathBuf>,
     /// Behaviour that is still being checked on a console: the level of physical channels, writing
-    /// a saved show back, importing a board of pads, deleting the sounds no pad plays.
+    /// a saved show back, importing a board of pads, deleting the sounds no pad plays, choosing the
+    /// reverb size and the robot voice of an effect pad.
     pub physical_level: bool,
     pub restore: bool,
     pub board_import: bool,
     pub unused_files: bool,
+    pub voice_effects: bool,
 }
 
 impl Default for Preferences {
@@ -95,6 +97,7 @@ impl Default for Preferences {
             restore: false,
             board_import: false,
             unused_files: false,
+            voice_effects: false,
         }
     }
 }
@@ -113,6 +116,7 @@ impl Preferences {
             (self.restore, Capability::Restore),
             (self.board_import, Capability::BoardImport),
             (self.unused_files, Capability::UnusedFiles),
+            (self.voice_effects, Capability::VoiceEffects),
         ] {
             if chosen {
                 capabilities.set(capability, true);
@@ -165,12 +169,19 @@ mod tests {
     #[test]
     fn behaviour_under_test_is_off_unless_chosen() {
         let off = Preferences::default();
-        assert!(!off.physical_level && !off.restore && !off.board_import && !off.unused_files);
+        assert!(
+            !off.physical_level
+                && !off.restore
+                && !off.board_import
+                && !off.unused_files
+                && !off.voice_effects
+        );
         for (prefs, capability) in [
             (Preferences { physical_level: true, ..off.clone() }, Capability::PhysicalLevel),
             (Preferences { restore: true, ..off.clone() }, Capability::Restore),
             (Preferences { board_import: true, ..off.clone() }, Capability::BoardImport),
             (Preferences { unused_files: true, ..off.clone() }, Capability::UnusedFiles),
+            (Preferences { voice_effects: true, ..off.clone() }, Capability::VoiceEffects),
         ] {
             assert!(prefs.capabilities().has(capability), "{}", capability.name());
         }

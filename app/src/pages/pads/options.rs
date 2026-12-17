@@ -3,7 +3,8 @@
 
 use openstentor_device::pads::options::{
     self, CALL_TYPE, CallSlot, EffectsEdit, EffectsOptions, MixerAction, MixerEdit, MixerOptions, PadOptions,
-    SyncAction, TriggerEdit, TriggerMode, TriggerOptions, TriggerSend, TriggerType, Unknown,
+    REVERB_SIZES, ROBOT_VOICES, SyncAction, TriggerEdit, TriggerMode, TriggerOptions, TriggerSend,
+    TriggerType, Unknown,
 };
 use openstentor_device::pads::{self, BackChannel, PadType};
 use openstentor_i18n::{self as i18n, tr};
@@ -31,6 +32,8 @@ pub struct Row {
     pub enabled: bool,
     pub reason: String,
     pub unsure: bool,
+    /// Never written to a real console: the control stays locked until "Under test" allows it.
+    pub test: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -63,7 +66,13 @@ impl Row {
             enabled: true,
             reason: String::new(),
             unsure: false,
+            test: false,
         }
+    }
+
+    fn under_test(mut self) -> Row {
+        self.test = true;
+        self
     }
 
     fn adv(mut self) -> Row {
@@ -112,6 +121,7 @@ impl Row {
             enabled: self.enabled,
             reason: self.reason.as_str().into(),
             unsure: self.unsure,
+            test: self.test,
         }
     }
 }
@@ -134,6 +144,10 @@ fn choice(key: &str, label: &str, choices: &[&str], current: usize) -> Row {
         choices: choices.iter().map(|c| (*c).to_string()).collect(),
         ..Row::new(OptionKindName::Choice, key, label)
     }
+}
+
+fn choice_of(key: &str, label: &str, choices: Vec<String>, current: usize) -> Row {
+    Row { value: current as f64, choices, ..Row::new(OptionKindName::Choice, key, label) }
 }
 
 fn percent(key: &str, label: &str, fraction: f64) -> Row {
@@ -211,6 +225,16 @@ fn effects(o: &EffectsOptions, rows: &mut Vec<Row>) {
     rows.push(switch("reverb.on", "Reverb", o.reverb.on));
     rows.push(percent("reverb.mix", "Amount", o.reverb.mix).only_if(o.reverb.on, reverb_off));
     rows.push(
+        choice_of(
+            "reverb.size",
+            &tr!("Size"),
+            (1..=REVERB_SIZES).map(|n| n.to_string()).collect(),
+            o.reverb.size,
+        )
+        .under_test()
+        .only_if(o.reverb.on, reverb_off),
+    );
+    rows.push(
         cut("reverb.low", "Low cut", o.reverb.low_cut, 20.0, 500.0).adv().only_if(o.reverb.on, reverb_off),
     );
     rows.push(
@@ -251,7 +275,21 @@ fn effects(o: &EffectsOptions, rows: &mut Vec<Row>) {
         }
         .only_if(o.megaphone.on, "Turn the megaphone on first."),
     );
+    let robot_off = "Turn the robot on first.";
     rows.push(switch("robot.on", "Robot", o.robot_on));
+    rows.push(
+        choice_of(
+            "robot.voice",
+            &tr!("Robot type"),
+            (1..=ROBOT_VOICES).map(|n| tr!("Type {n}", n = n)).collect(),
+            o.robot_voice,
+        )
+        .under_test()
+        .only_if(o.robot_on, robot_off),
+    );
+    let mut level = Row::new(OptionKindName::Fact, "", &tr!("Robot level"));
+    level.display = tr!("{value} %, shown only", value = (o.robot_level * 100.0).round() as i32);
+    rows.push(level);
     rows.push(switch("disguise.on", "Voice disguise", o.voice_disguise_on));
 }
 
@@ -497,6 +535,12 @@ fn back(pad: &pads::Pad, key: &str, value: f64) -> Option<BackChannel> {
     Some(b)
 }
 
+/// The settings that were never written to a real console: the interface refuses them until the
+/// switch "Under test" is on.
+pub fn needs_test(key: &str) -> bool {
+    matches!(key, "reverb.size" | "robot.voice")
+}
+
 /// The writes that give the setting `key` of pad `index` the value `value`; nothing for a key or a
 /// pad that does not fit.
 pub fn set_option(tree: &Node, index: i32, key: &str, value: f64) -> Vec<Change> {
@@ -540,6 +584,8 @@ pub fn set_option(tree: &Node, index: i32, key: &str, value: f64) -> Vec<Change>
             }
         }
         "robot.on" => fx(EffectsEdit { robot_on: Some(on(value)), ..d }),
+        "reverb.size" => fx(EffectsEdit { reverb_size: Some(index_of(value)), ..d }),
+        "robot.voice" => fx(EffectsEdit { robot_voice: Some(index_of(value)), ..d }),
         "disguise.on" => fx(EffectsEdit { voice_disguise_on: Some(on(value)), ..d }),
         "mixer.action" => mx(MixerEdit {
             action: Some(MixerAction::from_raw(index_of(value) as i32)),
@@ -676,6 +722,65 @@ mod tests {
         assert!(set_option(&tree, 0, "nothing", 1.0).is_empty());
         assert!(set_option(&tree, 0, "reverb.on", f64::NAN).is_empty());
         assert!(set_option(&tree, 63, "reverb.on", 1.0).is_empty());
+    }
+
+    fn effect_pad(tree: &Node) -> i32 {
+        typed_pads(tree).into_iter().find(|(_, k)| *k == PadType::Effect).map(|(i, _)| i).expect("effect pad")
+    }
+
+    #[test]
+    fn the_reverb_size_and_the_robot_voice_are_locked_rows_in_simple_mode() {
+        let tree = tree();
+        let index = effect_pad(&tree);
+        let rows = rows_for(&tree, index);
+        let find = |key: &str| rows.iter().find(|r| r.key == key).expect("row");
+        let (size, voice) = (find("reverb.size"), find("robot.voice"));
+        assert!(size.test && !size.advanced && size.choices.len() == REVERB_SIZES);
+        assert!(voice.test && !voice.advanced && voice.choices.len() == ROBOT_VOICES);
+        assert!(rows.iter().filter(|r| r.test).count() == 2);
+        assert!(rows.iter().all(|r| r.test == needs_test(&r.key)));
+    }
+
+    #[test]
+    fn choosing_a_size_or_a_voice_writes_one_property_each() {
+        let tree = tree();
+        let index = effect_pad(&tree);
+        let rows = rows_for(&tree, index);
+        let current = |key: &str| rows.iter().find(|r| r.key == key).expect("row").value as usize;
+        let written = |key: &str, to: usize| {
+            set_option(&tree, index, key, to as f64)
+                .into_iter()
+                .filter_map(|c| match c {
+                    Change::PropertyChanged { name, value, .. } => Some((name, value)),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        let size = (current("reverb.size") + 1) % REVERB_SIZES;
+        let voice = (current("robot.voice") + 1) % ROBOT_VOICES;
+        assert_eq!(
+            written("reverb.size", size),
+            vec![("reverbModel".to_string(), Value::Double(options::reverb_model(size)))]
+        );
+        assert_eq!(
+            written("robot.voice", voice),
+            vec![("robotMix".to_string(), Value::Double(options::robot_mix(voice)))]
+        );
+        assert!(written("reverb.size", current("reverb.size")).is_empty());
+    }
+
+    #[test]
+    fn the_robot_level_is_shown_and_never_written() {
+        let tree = tree();
+        let index = effect_pad(&tree);
+        let rows = rows_for(&tree, index);
+        let level = rows.iter().find(|r| r.label == "Robot level").expect("robot level");
+        assert_eq!(level.kind, OptionKindName::Fact);
+        assert!(level.key.is_empty() && level.display.contains('%'));
+        for key in ["robot.level", "robot.mix", "robotLevel"] {
+            assert!(set_option(&tree, index, key, 1.0).is_empty(), "{key}");
+        }
+        assert!(!rows.iter().any(|r| r.label == "robotLevel"));
     }
 
     #[test]

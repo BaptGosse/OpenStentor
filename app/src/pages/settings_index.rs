@@ -295,6 +295,12 @@ pub const ENTRIES: &[Entry] = &[
         Section::UnderTest,
     ),
     entry(
+        "voice-effects",
+        tr_noop!("Reverb size and robot voice"),
+        tr_noop!("experimental pads effects reverb robot level voice"),
+        Section::UnderTest,
+    ),
+    entry(
         "diagnostics",
         tr_noop!("Diagnostics report"),
         tr_noop!("bug issue copy support"),

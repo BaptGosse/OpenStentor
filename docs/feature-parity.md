@@ -51,7 +51,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 |---|---|---|---|---|
 | Processing on/off per channel (any channel except SMART pads) | both | 1.0.0 | yes (sim) | Fixed in 1.3.3: processing stayed on after reboot when it had been turned off. |
 | Simple editor (Depth, Sparkle, Punch) | both | 1.0.0 | yes (sim) | Displayed scale is assumed, to confirm on hardware. |
-| Advanced editor, one page per APHEX processor, live visualiser | both | 1.0.0 | yes (sim) | Curves are drawn for the EQ, filter, gate, de-esser and compressor; gain reduction is not shown. |
+| Advanced editor, one page per APHEX processor, live visualiser | both | 1.0.0 | yes (sim) | Curves are drawn for the EQ, filter, gate, de-esser and compressor. Gain reduction is not shown: the console sends no value for it (see the Broadcast metering row). |
 | High-pass filter | both | 1.0.0 | yes (sim) | Some range extension flags have unknown meaning. |
 | Noise gate (threshold, attack, hold, release, range, hysteresis) | both | 1.0.0 | yes (sim) | Display units are still being calibrated. Labels corrected in 1.0.6. |
 | De-esser | both | 1.0.0 | yes (sim) | |
@@ -63,7 +63,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Processing presets: Neutral, Podcast Studio, Broadcast | both | 1.0.0 | yes (sim) | Preset selection is written; presets are not cleared on new show before 1.0.8. |
 | Save and delete user processing presets | console | 1.0.0 | partial | Your presets are saved on the computer, not on the console. |
 | Always-on channel effects: reverb and echo | console | 1.0.0 | yes (sim) | Reverb and echo are in the Effects step of the Channels page. |
-| Gain reduction meter shown in Broadcast metering mode | console | 1.0.0 | no | Level meters are drawn; gain reduction is not. |
+| Gain reduction meter shown in Broadcast metering mode | console | 1.0.0 | no | Nothing to draw: the state of the console has level and peak meters only, and no document of the protocol names a value for what the compressor, the gate or the de-esser take away. Not shown rather than invented. The test book (E05-40) asks a console for it. |
 | Voice effects fine controls | console | 1.0.9 | yes (sim) | The Effects step of the Channels page has them. |
 
 ## 3. Faders and mixes
@@ -76,8 +76,8 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Mute per channel | both | 1.0.0 | yes | From the Console page, the Mixes page and the command line. |
 | Listen (solo) per channel, after-fader or pre-fader mode | both | 1.0.0 | yes | Solo is heard only on Headphones 1. |
 | Back-channel by pressing Listen and Mute together | console | 1.0.0 | no | |
-| Level meters: Default or Broadcast (dBFS plus gain reduction) | console | 1.0.0 | partial | The style can be chosen in Settings; gain reduction is not shown. |
-| Unity gain markers, "fader at zero" indication | console | 1.0.5 | no | |
+| Level meters: Default or Broadcast (dBFS plus gain reduction) | console | 1.0.0 | partial | The style can be chosen in Settings; gain reduction is not shown, the console sends no value for it. |
+| Unity gain markers, "fader at zero" indication | console | 1.0.5 | yes (sim) | On the faders drawn in Mixes, Computer and on the Console page: the long mark stands at 0 dB and a second one faces it; both thicken when the cap is on 0 dB, and the lowest mark turns long and red when the fader is at the bottom. Nothing is written. |
 | Encoder: press cycles monitor outputs and virtual channels, hold mutes the selected virtual channel | console | 1.0.5 / 1.0.6 | no | Hardware action only. |
 | Custom sub-mix per output: per-channel level, link to main mix with offset, mute | both | 1.0.8 | yes (sim) | Level, link to the main mix and mute are set in the matrix of the Mixes page. |
 | Mix-minus per output (default on for USB Chat, USB 2 and CallMe) | both | 1.0.0 | yes (sim) | Each output can leave out its own source. |
@@ -99,7 +99,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Fixed (line-level) monitor output level | both | 1.0.0 | yes (sim) | |
 | Output level control for monitor and Bluetooth on the recording playback screen | console | 1.0.5 | no | |
 | Master Compellor (compressor on the Main Mix outputs) | both | 1.0.0 | yes (sim) | Applied to main-mix recording files since 1.3.2. |
-| Output delay, 0 to 2 s, 1 ms steps (100 ms buttons) | both | 1.0.0 | partial | Only the delay of the main mix can be set. |
+| Output delay, 0 to 2 s, 1 ms steps (100 ms buttons) | both | 1.0.0 | partial | The delay of the main mix goes by the millisecond or by 100 ms keys, from 0 to 2 s. The console keeps one delay (`masterDelayOn`, `masterDelaySeconds`) and no property of any other output is known, so there is no per-output delay to offer. |
 | USB 1 Main stereo or multitrack switch | both | 1.0.5 | yes (sim) | The console disconnects for a moment when it changes; OpenStentor asks first. |
 | Expanded (virtual device) USB 1 input mode | both | 1.3.4 | no | Windows and macOS driver feature. |
 | Listen mode (pre/post-fader) | both | 1.0.0 | yes (sim) | |
@@ -123,10 +123,10 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Sound pad: back-channel routing, including CallMe | both | 1.6.4 | no | |
 | Effects pad: choose one microphone channel (one per pad since 1.1.1) | both | 1.1.1 | yes (sim) | Four microphones and two wireless channels can be chosen. |
 | Effects pad: Latching or momentary | both | 1.0.0 | yes (sim) | |
-| Effects pad: reverb (low cut, high cut, size/type) | both | 1.0.0 | partial | Amount, low cut and high cut can be set; the reverb type cannot. |
+| Effects pad: reverb (low cut, high cut, size/type) | both | 1.0.0 | partial | Amount, low cut and high cut can be set. The size is chosen among the console's five, named 1 to 5 because the names are not known; it is behind Under test. |
 | Effects pad: echo (level, low cut, high cut, delay up to 1 s, decay) | both | 1.0.0 | yes (sim) | |
 | Effects pad: megaphone (intensity) | both | 1.0.0 | yes (sim) | |
-| Effects pad: robot (three voice types, level), voice disguise, pitch shift (coarse and fine, plus or minus 12 semitones) | both | 1.0.0 (more control 1.0.9) | partial | Robot, voice disguise and pitch shift can be set; the robot voice types and level cannot. |
+| Effects pad: robot (three voice types, level), voice disguise, pitch shift (coarse and fine, plus or minus 12 semitones) | both | 1.0.0 (more control 1.0.9) | partial | Robot, voice disguise and pitch shift can be set. The three robot types are chosen behind Under test, named 1 to 3 because the names are not known. The robot level is shown, never written: its meaning is only guessed. |
 | Mixer pad: Censor (default beep or custom recorded sound, latching or momentary, level trim since 1.6.9) | both | 1.0.0 | partial | The beep level and mode can be set; the own sound is chosen on the console. |
 | Mixer pad: Trash Talk (cuts the feed to mix-minus USB and Bluetooth channels) | both | 1.0.0 | yes (sim) | |
 | Mixer pad: Fade In/Out (fade times, Exclude Host option) | both | 1.0.0 | yes (sim) | |
@@ -136,7 +136,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Trigger pad: keyboard shortcut | none | - | no | Planned. Not an official feature. |
 | Quick Dial pad (CallMe, with call-state indication since 1.7.0) | both | 1.6.5 | partial | The phone book entry and the call slot can be set. |
 | Video pad (Input 1-4, Scene A-E, Media A-E, Overlay A-E, Auto, Cut, FTB) in Sync mode | console | 1.7.3 | yes (sim) | The action and its input or letter can be chosen. |
-| Pad playback progress shown on screen | console | - | no | |
+| Pad playback progress shown on screen | console | - | yes (sim) | A bar runs along the foot of the pad while its sound plays, on the Pads page and on the Console page, from `padProgress`. Nothing is written. It is not known whether a real console pushes that value while a sound plays: The test book (E07-116) looks. |
 | Copy, move, import and export a whole bank | none | - | yes (sim) | Importing stays off until you switch it on in Settings. |
 
 ## 6. Recording and storage
