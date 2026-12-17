@@ -133,9 +133,13 @@ fn conflict_text(ui: &AppWindow, pad: &PadTrigger, others: &[i32]) -> String {
 
 fn hold_note(pad: &PadTrigger) -> String {
     if pad.send != Sends::Both {
-        tr!("Hold needs the pad to send a message when it is released. Choose Both under Sends, above.")
+        tr!(
+            "Hold needs the pad to send a message when it is released. Choose {both} under {sends}, below.",
+            both = tr!("Both"),
+            sends = tr!("Sends")
+        )
     } else if pad.pressed() == pad.released() {
-        tr!("Hold needs the value when released to differ from the value when pressed. Change one, above.")
+        tr!("Hold needs the value when released to differ from the value when pressed. Change one, below.")
     } else {
         String::new()
     }

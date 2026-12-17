@@ -198,9 +198,9 @@ def slint_texts(path, text, add, problems):
 
 
 def rust_texts(path, text, add, problems):
-    cut = text.find("#[cfg(test)]")
-    if cut >= 0:
-        text = text[:cut]
+    found = re.search(r"#\[cfg\(test\)\]\s*(?:pub(?:\([a-z]+\))?\s+)?mod\s", text)
+    if found:
+        text = text[: found.start()]
     for marker, i in scan(text, ["trn!(", "tr_noop!(", "tr!("], True):
         where = f"{path.relative_to(ROOT)}:{line_of(text, i)}"
         i = skip_space(text, i)
