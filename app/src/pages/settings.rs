@@ -795,6 +795,17 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
             ui.global::<SettingsPage>().set_hits(ModelRc::new(VecModel::from(hits(&query))));
         }
     });
+    let weak = ui.as_weak();
+    page.on_open_setting(move |key| {
+        if let Some(ui) = weak.upgrade()
+            && let Some(entry) = settings_index::find(&key)
+        {
+            let page = ui.global::<SettingsPage>();
+            page.set_query(SharedString::new());
+            page.set_section(entry.section as i32);
+            page.set_highlight(key);
+        }
+    });
 
     let weak = ui.as_weak();
     let send = edit.clone();
