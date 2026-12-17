@@ -37,8 +37,10 @@ The full list is in [CHANGELOG.md](https://github.com/BaptGosse/OpenStentor/blob
 ## Which file
 
 The repositories come first: they update OpenStentor with the system, and their commands are in the
-[installation guide](https://github.com/BaptGosse/OpenStentor/blob/main/docs/install.md). Not yet: Flatpak, AUR,
-Homebrew, winget.
+[installation guide](https://github.com/BaptGosse/OpenStentor/blob/main/docs/install.md). They have a new address,
+[packages.baptgosse.eu](https://packages.baptgosse.eu), shared with other programs. If you added the repository for the
+0.2.0, your next update moves the computer there by itself; `dnf` asks once more to accept the key, which is the same
+(`81F9713FF802032E525D7450016A27829811841F`). Not yet: Flatpak, AUR, Homebrew, winget.
 
 | System | Repository | File of this release |
 |--------|------------|----------------------|
