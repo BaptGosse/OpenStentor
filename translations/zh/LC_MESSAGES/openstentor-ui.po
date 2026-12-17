@@ -1698,7 +1698,7 @@ msgstr "切断"
 
 #: crates/ui/ui/pages/mixes/matrix.slint
 #: app/src/pages/mixes.rs
-#: app/src/pages/settings.rs
+#: app/src/pages/pads/options.rs
 #, rust-format
 msgid "off"
 msgstr "关"
@@ -2048,6 +2048,7 @@ msgstr "Bluetooth 自动静音"
 
 #: crates/ui/ui/pages/mixes/settings.slint
 #: app/src/pages/channels/render.rs
+#: app/src/pages/pads/options.rs
 #, rust-format
 msgid "Delay"
 msgstr "延迟"
@@ -2119,6 +2120,8 @@ msgid "Recorded tracks"
 msgstr "录制的音轨"
 
 #: crates/ui/ui/pages/mixes/settings.slint
+#: app/src/pages/pads/options.rs
+#, rust-format
 msgid "Ducking"
 msgstr "闪避"
 
@@ -2464,6 +2467,8 @@ msgstr "不经 shell 启动。带空格的参数请放在英文双引号 (\") �
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/pads/options.rs
+#, rust-format
 msgid "Action"
 msgstr "操作"
 
@@ -2757,6 +2762,8 @@ msgid "Waiting for the console's storage…"
 msgstr "正在等待调音台的存储…"
 
 #: crates/ui/ui/pages/pads/model.slint
+#: app/src/pages/pads/session.rs
+#, rust-format
 msgid "Copying…"
 msgstr "正在复制…"
 
@@ -3166,6 +3173,8 @@ msgid "Snap to quiet places"
 msgstr "吸附到安静处"
 
 #: crates/ui/ui/pages/pads/trim.slint
+#: app/src/pages/pads/options.rs
+#, rust-format
 msgid "When pressed"
 msgstr "按下时"
 
@@ -3762,7 +3771,7 @@ msgstr "在这台电脑上录音"
 
 #: crates/ui/ui/pages/recordings/local.slint
 #: app/src/pages/pads/record.rs
-#: crates/device/src/mixes.rs
+#: crates/computer/src/console.rs
 #, rust-format
 msgid "Main mix"
 msgstr "主混音"
@@ -4161,7 +4170,7 @@ msgstr "在调音台上设为 {}"
 
 #: crates/ui/ui/pages/settings/console.slint
 #: crates/ui/ui/pages/settings.slint
-#: app/src/pages/settings_index.rs
+#: app/src/pages/pads/options.rs
 #, rust-format
 msgid "Behaviour"
 msgstr "行为"
@@ -5983,6 +5992,11 @@ msgstr "无法保存 Show：{error}"
 msgid "Not changed: {reason}."
 msgstr "未更改：{reason}。"
 
+#: app/src/capture.rs
+#, rust-format
+msgid "there is nothing to record"
+msgstr "没有可录制的内容"
+
 #: app/src/channel_names.rs
 #: app/src/consoles.rs
 #: app/src/mix_profiles.rs
@@ -6375,6 +6389,11 @@ msgstr "{console} - OpenStentor"
 
 #: app/src/desktop.rs
 #, rust-format
+msgid "the desktop closed the dialog"
+msgstr "桌面关闭了对话框"
+
+#: app/src/desktop.rs
+#, rust-format
 msgid "The global shortcuts stopped working: your desktop ended them. Choose the keys again in the settings."
 msgstr "全局快捷键已停止工作：你的桌面结束了它们。请在设置中重新选择按键。"
 
@@ -6717,13 +6736,25 @@ msgstr "其他音效垫发送相同的消息。"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
-msgid "Hold needs the pad to send a message when it is released. Choose Both under Sends, above."
-msgstr "“按住”要求音效垫在松开时发送消息。请在上方的 Sends 中选择 Both。"
+msgid "Hold needs the pad to send a message when it is released. Choose {both} under {sends}, below."
+msgstr "“按住”要求音效垫在松开时发送消息。请在下方的“{sends}”中选择“{both}”。"
+
+#: app/src/pages/app_settings/pad_link.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Both"
+msgstr "两者"
+
+#: app/src/pages/app_settings/pad_link.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Sends"
+msgstr "发送"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
-msgid "Hold needs the value when released to differ from the value when pressed. Change one, above."
-msgstr "“按住”要求松开时的值与按下时的值不同。请在上方更改其中一个。"
+msgid "Hold needs the value when released to differ from the value when pressed. Change one, below."
+msgstr "“按住”要求松开时的值与按下时的值不同。请在下方更改其中一个。"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -7257,16 +7288,19 @@ msgid "Room size"
 msgstr "房间大小"
 
 #: app/src/pages/channels/render.rs
+#: app/src/pages/pads/options.rs
 #, rust-format
 msgid "Low cut"
 msgstr "低切"
 
 #: app/src/pages/channels/render.rs
+#: app/src/pages/pads/options.rs
 #, rust-format
 msgid "High cut"
 msgstr "高切"
 
 #: app/src/pages/channels/render.rs
+#: app/src/pages/pads/options.rs
 #, rust-format
 msgid "Pitch"
 msgstr "音高"
@@ -7611,6 +7645,7 @@ msgstr "其他输出"
 
 #: app/src/pages/computer.rs
 #: app/src/pages/pads/record.rs
+#: crates/computer/src/console.rs
 #, rust-format
 msgid "Fader {fader}"
 msgstr "推子 {fader}"
@@ -8160,6 +8195,11 @@ msgid "There is not enough room on this disk to record: free some space or choos
 msgstr "这块磁盘空间不足，无法录音：请腾出一些空间，或选择另一个文件夹。"
 
 #: app/src/pages/files.rs
+#, rust-format
+msgid "Computer recording"
+msgstr "电脑录音"
+
+#: app/src/pages/files.rs
 #: app/src/pages/pads/record.rs
 #, rust-format
 msgid "The recording could not start: {error}"
@@ -8263,6 +8303,7 @@ msgid "Note off"
 msgstr "音符关"
 
 #: app/src/pages/midi_bindings.rs
+#: app/src/pages/pads/options.rs
 #, rust-format
 msgid "Controller"
 msgstr "控制器"
@@ -8411,6 +8452,7 @@ msgid_plural "Listening is off for {n} channels. Undo brings it back."
 msgstr[0] "已关闭 {n} 个通道的监听。撤销可恢复。"
 
 #: app/src/pages/mixes.rs
+#: app/src/pages/pads/options.rs
 #, rust-format
 msgid "on"
 msgstr "开"
@@ -9076,7 +9118,453 @@ msgstr "没有等待中的声音。"
 msgid "Bank {bank} is full. Choose another bank."
 msgstr "第 {bank} 组已满。请选择另一组。"
 
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "{value} kHz"
+msgstr "{value} kHz"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "{value} Hz"
+msgstr "{value} Hz"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Only while held"
+msgstr "按住时"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Switches on and off"
+msgstr "切换"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Only while held: the effect lasts as long as the pad is down. Otherwise each press switches it."
+msgstr "按住时：按住音效垫期间效果持续。否则每按一次就在开和关之间切换。"
+
+#: app/src/pages/pads/options.rs
+#: crates/device/src/inputs.rs
+#, rust-format
+msgid "Source {number}"
+msgstr "来源 {number}"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Applies to"
+msgstr "作用于"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Turn the reverb on first."
+msgstr "请先打开混响。"
+
+#: app/src/pages/pads/options.rs
+#: crates/device/src/processing.rs
+#, rust-format
+msgid "Reverb"
+msgstr "混响"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Amount"
+msgstr "用量"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Size"
+msgstr "大小"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Turn the echo on first."
+msgstr "请先打开回声。"
+
+#: app/src/pages/pads/options.rs
+#: crates/device/src/processing.rs
+#, rust-format
+msgid "Echo"
+msgstr "回声"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Repeats"
+msgstr "重复次数"
+
+#: app/src/pages/pads/options.rs
+#: crates/device/src/processing.rs
+#, rust-format
+msgid "Pitch shift"
+msgstr "变调"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "semitones"
+msgstr "半音"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Change"
+msgstr "变化量"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Turn the pitch shift on first."
+msgstr "请先打开变调。"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Character"
+msgstr "特色"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Megaphone"
+msgstr "扩音器"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "{n} of 10"
+msgstr "{n} / 10"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Strength"
+msgstr "强度"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Turn the megaphone on first."
+msgstr "请先打开扩音器。"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Turn the robot on first."
+msgstr "请先打开机器人。"
+
+#: app/src/pages/pads/options.rs
+#: crates/device/src/processing.rs
+#, rust-format
+msgid "Robot"
+msgstr "机器人"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Robot type"
+msgstr "机器人类型"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Type {n}"
+msgstr "类型 {n}"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Robot level"
+msgstr "机器人电平"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "{value} %, shown only"
+msgstr "{value} %，仅显示"
+
+#: app/src/pages/pads/options.rs
+#: crates/device/src/processing.rs
+#, rust-format
+msgid "Voice disguise"
+msgstr "变声"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Censor"
+msgstr "Censor"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Trash talk"
+msgstr "Trash talk"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Fade"
+msgstr "淡入淡出"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Back channel"
+msgstr "Back channel"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgctxt "seconds, short"
+msgid "s"
+msgstr "秒"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Beep level"
+msgstr "哔声电平"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Own sound"
+msgstr "自己的声音"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Plays a sound of your own instead of the beep. Choose it on the console."
+msgstr "用你自己的声音代替哔声。请在调音台上选择。"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Sound file"
+msgstr "声音文件"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Fade in"
+msgstr "淡入"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Fade out"
+msgstr "淡出"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Leave the host alone"
+msgstr "不影响主持人"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "The host's microphone is left out of the fade, so only the guests fade."
+msgstr "主持人的麦克风不参与淡入淡出，只有嘉宾会淡出。"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Choose who hears you while the pad is held."
+msgstr "选择按住音效垫期间谁能听到你。"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "This action has no setting here."
+msgstr "这个操作在这里没有设置。"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgctxt "MIDI"
+msgid "Note"
+msgstr "音符"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Turn on “{own}” to change this."
+msgstr "打开“{own}”才能更改。"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Own message"
+msgstr "自定义消息"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Message"
+msgstr "消息"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Off: the console sends its usual message for this pad. On: you choose it."
+msgstr "关：调音台为这个音效垫发送默认消息。开：由你选择。"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Control change"
+msgstr "控制变化 (CC)"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgctxt "MIDI"
+msgid "Channel"
+msgstr "MIDI 通道"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Value when pressed"
+msgstr "按下时的值"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Value when released"
+msgstr "松开时的值"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "When released"
+msgstr "松开时"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Pad acts"
+msgstr "模式"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Momentary"
+msgstr "按住时"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Latching"
+msgstr "切换"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Momentary: on while held. Latching: each press switches between on and off."
+msgstr "按住时：按住音效垫期间为开。切换：每按一次在开和关之间切换。"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Slot {n}"
+msgstr "通话位 {n}"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Drop the call"
+msgstr "挂断"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "First free slot"
+msgstr "第一个空闲通话位"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Quick dial"
+msgstr "Quick dial"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Phone book entry"
+msgstr "电话簿条目"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Uses"
+msgstr "使用"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Video input"
+msgstr "视频输入"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Media"
+msgstr "媒体"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Scene"
+msgstr "场景"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Overlay"
+msgstr "叠加层"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Fade to black"
+msgstr "渐隐到黑"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Automatic transition"
+msgstr "自动转场"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgctxt "video action"
+msgid "Cut"
+msgstr "切换"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Does"
+msgstr "执行"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Input"
+msgstr "输入"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Not decoded"
+msgstr "未解码"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "This pad starts an Icecast stream. OpenStentor does not know its settings yet: change them on the console."
+msgstr "这个音效垫会启动 Icecast 流。OpenStentor 还不了解它的设置，请在调音台上修改。"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Pad type {kind} is not known to OpenStentor. Its settings are left as they are."
+msgstr "OpenStentor 不认识音效垫类型 {kind}，它的设置保持原样。"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "The pad keeps its name and colour but loses its sound, trim and fades, play mode and gain."
+msgstr "音效垫保留名称和颜色，但会失去声音、裁剪和淡入淡出、播放模式及增益。"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "The pad keeps its name and colour but loses its play mode and gain."
+msgstr "音效垫保留名称和颜色，但会失去播放模式和增益。"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "The pad keeps its name and colour but loses its effect settings."
+msgstr "音效垫保留名称和颜色，但会失去效果设置。"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "The pad keeps its name and colour but loses its mixer action and settings."
+msgstr "音效垫保留名称和颜色，但会失去混音操作及其设置。"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "The pad keeps its name and colour but loses its MIDI message."
+msgstr "音效垫保留名称和颜色，但会失去 MIDI 消息。"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "The pad keeps its name and colour but loses its video action."
+msgstr "音效垫保留名称和颜色，但会失去视频操作。"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "The pad keeps its name and colour but loses its contact and call slot."
+msgstr "音效垫保留名称和颜色，但会失去联系人和通话位。"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "The pad keeps its name and colour but loses its settings."
+msgstr "音效垫保留名称和颜色，但会失去设置。"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Its sound is copied to this computer first."
+msgstr "它的声音会先复制到这台电脑。"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Undo brings them back."
+msgstr "撤销即可恢复。"
+
 #: app/src/pages/pads/record.rs
+#: crates/computer/src/console.rs
 #, rust-format
 msgid "Virtual fader {fader}"
 msgstr "虚拟推子 {fader}"
@@ -9099,6 +9587,7 @@ msgid "USB 2"
 msgstr "USB 2"
 
 #: app/src/pages/pads/record.rs
+#: crates/computer/src/console.rs
 #, rust-format
 msgid "Chat send"
 msgstr "聊天发送"
@@ -9145,6 +9634,11 @@ msgstr "这台电脑正在播放的内容"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
+msgid "the sound of this computer cannot be recorded here"
+msgstr "这里无法录制这台电脑的声音"
+
+#: app/src/pages/pads/record.rs
+#, rust-format
 msgid "The sound could not be opened: {error}"
 msgstr "无法打开声音：{error}"
 
@@ -9168,6 +9662,11 @@ msgstr[0] "录音已停止：一段声音最长 {n} 分钟。"
 #, rust-format
 msgid "Choose a sound to record."
 msgstr "请选择要录制的声音。"
+
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "Pad recording"
+msgstr "音效垫录音"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
@@ -9315,6 +9814,11 @@ msgstr "正在取消，等正在复制的声音完成…"
 
 #: app/src/pages/pads/session.rs
 #, rust-format
+msgid "Preparing…"
+msgstr "正在准备…"
+
+#: app/src/pages/pads/session.rs
+#, rust-format
 msgid "Putting the console in transfer mode. Its controls pause."
 msgstr "正在把调音台切换到传输模式。它的控件会暂停。"
 
@@ -9332,6 +9836,21 @@ msgstr "正在复制第 {current} 个声音，共 {total} 个…"
 #, rust-format
 msgid "Giving the console back…"
 msgstr "正在交还给调音台…"
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "Done."
+msgstr "完成。"
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "Failed."
+msgstr "失败。"
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "Cancelled."
+msgstr "已取消。"
 
 #: app/src/pages/pads/session.rs
 #, rust-format
@@ -11096,6 +11615,28 @@ msgstr "声音已更新"
 msgid "Undo sound change"
 msgstr "撤销声音更改"
 
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "this computer has no sound output"
+msgstr "这台电脑没有声音输出"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "the sound output uses {other}, which is not handled"
+msgstr "声音输出使用 {other}，暂不支持"
+
+#: app/src/platform/freedesktop.rs
+#: app/src/shows.rs
+#, rust-format
+msgid "no file name"
+msgstr "没有文件名"
+
+#: app/src/platform/freedesktop.rs
+#: app/src/shows.rs
+#, rust-format
+msgid "the trash holds too many files with this name"
+msgstr "回收站里同名文件太多"
+
 #: app/src/platform/freedesktop.rs
 #: app/src/platform/native.rs
 #, rust-format
@@ -11112,10 +11653,36 @@ msgstr "没有安装 pw-play：试听需要 PipeWire（软件包 pipewire-utils�
 msgid "pw-play is not installed, so recordings cannot be played here (package pipewire-utils)."
 msgstr "没有安装 pw-play，所以这里无法播放录音（软件包 pipewire-utils）。"
 
+#: app/src/platform/freedesktop.rs
+#, rust-format
+msgid "Playing sounds without pw-play"
+msgstr "没有 pw-play 的声音播放"
+
+#: app/src/platform/freedesktop.rs
+#, rust-format
+msgid "pw-play could not play the file"
+msgstr "pw-play 无法播放该文件"
+
+#: app/src/platform/no_keys.rs
+#, rust-format
+msgid "Pressing a key"
+msgstr "按键"
+
+#: app/src/platform/no_shortcuts.rs
+#, rust-format
+msgid "A global shortcut"
+msgstr "全局快捷键"
+
 #: app/src/platform/portal_keys.rs
 #, rust-format
 msgid "This desktop does not let an application press keys."
 msgstr "这个桌面不允许应用程序按下按键。"
+
+#: app/src/platform/portal_keys.rs
+#: app/src/platform/portal_shortcuts.rs
+#, rust-format
+msgid "the portal gave no session"
+msgstr "门户没有提供会话"
 
 #: app/src/platform/portal_keys.rs
 #, rust-format
@@ -11131,6 +11698,21 @@ msgstr "桌面没有响应。"
 #, rust-format
 msgid "The desktop was never asked: open the pad on the Pads page and choose Allow pressing keys."
 msgstr "还没有向桌面请求过权限：请在“音效垫”页面打开该音效垫，然后选择“允许按键”。"
+
+#: app/src/platform/portal_shortcuts.rs
+#, rust-format
+msgid "the session bus gave no name"
+msgstr "会话总线没有提供名称"
+
+#: app/src/platform/portal_shortcuts.rs
+#, rust-format
+msgid "the portal did not answer"
+msgstr "门户没有响应"
+
+#: app/src/platform/portal_shortcuts.rs
+#, rust-format
+msgid "the desktop refused"
+msgstr "桌面拒绝了"
 
 #: app/src/platform/status_icon.rs
 #, rust-format
@@ -11179,6 +11761,16 @@ msgstr "显示 OpenStentor"
 msgid "Quit"
 msgstr "退出"
 
+#: app/src/platform/windows.rs
+#, rust-format
+msgid "Windows keeps OpenStentor out of the startup apps: change it in Settings, Apps, Startup"
+msgstr "Windows 没有让 OpenStentor 随系统启动：请在“设置”“应用”“启动”中更改"
+
+#: app/src/platform.rs
+#, rust-format
+msgid "{what} is not available on this system"
+msgstr "此系统不支持{what}"
+
 #: app/src/shortcuts.rs
 #, rust-format
 msgid "Start or stop recording"
@@ -11221,13 +11813,28 @@ msgstr "此调音台没有这个通道。"
 
 #: app/src/shows.rs
 #, rust-format
+msgid "too many shows saved in the same second"
+msgstr "同一秒内保存的 Show 太多"
+
+#: app/src/shows.rs
+#, rust-format
 msgid "Sounds too large for this file, not stored: pads {pads}."
 msgstr "声音太大，放不进这个文件，没有存储：音效垫 {pads}。"
 
 #: app/src/shows.rs
 #, rust-format
+msgid "a show needs a name"
+msgstr "Show 需要一个名称"
+
+#: app/src/shows.rs
+#, rust-format
 msgid "{name} copy"
 msgstr "{name} 副本"
+
+#: app/src/shows.rs
+#, rust-format
+msgid "this is not a show file"
+msgstr "这不是 Show 文件"
 
 #: app/src/shows.rs
 #, rust-format
@@ -11297,6 +11904,21 @@ msgid "Dark"
 msgstr "深色"
 
 #: app/src/transfers.rs
+#, rust-format
+msgid "the connection was closed during the transfer"
+msgstr "传输过程中连接被关闭"
+
+#: app/src/transfers.rs
+#, rust-format
+msgid "the console is recording, and its controls stop while it lends its storage. Stop the recording first"
+msgstr "调音台正在录音，借出存储空间时它的控件会暂停。请先停止录音"
+
+#: app/src/transfers.rs
+#, rust-format
+msgid "the copy is incomplete"
+msgstr "复制不完整"
+
+#: app/src/transfers.rs
 #: crates/device/src/transfer.rs
 #, rust-format
 msgid "there is no pad {pad_index}"
@@ -11339,6 +11961,36 @@ msgstr "另一项传输正在进行"
 
 #: app/src/transfers.rs
 #, rust-format
+msgid "this pad does not exist"
+msgstr "这个音效垫不存在"
+
+#: app/src/transfers.rs
+#, rust-format
+msgid "this pad has no sound file"
+msgstr "这个音效垫没有声音文件"
+
+#: app/src/transfers.rs
+#, rust-format
+msgid "there is no copy of this sound on this computer: load the waveform from the console first"
+msgstr "这台电脑上没有这个声音的副本：请先从调音台加载波形"
+
+#: app/src/transfers.rs
+#, rust-format
+msgid "the pad's sound file is not in the console's pad storage"
+msgstr "这个音效垫的声音文件不在调音台的音效垫存储中"
+
+#: app/src/transfers.rs
+#, rust-format
+msgid "there is nothing to do"
+msgstr "没有要做的事"
+
+#: app/src/transfers.rs
+#, rust-format
+msgid "the console is already lending its storage to a computer"
+msgstr "调音台已经把存储空间借给了一台电脑"
+
+#: app/src/transfers.rs
+#, rust-format
 msgid "there is no pad to export"
 msgstr "没有可导出的音效垫"
 
@@ -11371,6 +12023,11 @@ msgstr "无法从调音台读取全部声音"
 #, rust-format
 msgid "{count} of {total} operations failed: {value}"
 msgstr "{total} 项操作中有 {count} 项失败：{value}"
+
+#: app/src/transfers.rs
+#, rust-format
+msgid "the console did not answer"
+msgstr "调音台没有响应"
 
 #: app/src/transfers.rs
 #, rust-format
@@ -11511,6 +12168,21 @@ msgstr "{c} 被选了两次"
 #, rust-format
 msgid "the attenuation must be between 0 and 100 dB"
 msgstr "衰减必须在 0 到 100 dB 之间"
+
+#: crates/computer/src/combined.rs
+#, rust-format
+msgid "Source \"{name}\": microphones {list}"
+msgstr "音源“{name}”：麦克风 {list}"
+
+#: crates/computer/src/combined.rs
+#, rust-format
+msgid "noise reduction on the microphones"
+msgstr "对麦克风启用降噪"
+
+#: crates/computer/src/combined.rs
+#, rust-format
+msgid "then pads {list} added without filtering"
+msgstr "然后加入音效垫 {list}（不经过滤）"
 
 #: crates/computer/src/combined.rs
 #, rust-format
@@ -11739,6 +12411,21 @@ msgstr "{file} 已存在，但不是 OpenStentor 写的；没有动它。请先�
 msgid "{file} is not an OpenStentor configuration file."
 msgstr "{file} 不是 OpenStentor 的配置文件。"
 
+#: crates/computer/src/flow.rs
+#, rust-format
+msgid "Enabling this source would create a feedback loop: {path}."
+msgstr "启用这个音源会产生反馈回路：{path}。"
+
+#: crates/computer/src/flow.rs
+#, rust-format
+msgid "The audio graph already contains a feedback loop: {path}."
+msgstr "音频图中已经存在反馈回路：{path}。"
+
+#: crates/computer/src/flow.rs
+#, rust-format
+msgid "Feedback is possible if the console sends the playback channel back to a channel used by this source: {path}."
+msgstr "如果调音台把播放通道送回这个音源使用的通道，就可能产生反馈：{path}。"
+
 #: crates/computer/src/presets.rs
 #, rust-format
 msgid "Game, music, chat and system apart"
@@ -11773,6 +12460,76 @@ msgstr "和四路分开一样，音乐放在 Virtual A 上，这样可以在调�
 #, rust-format
 msgid "the console has no {channel} channel in its current mode"
 msgstr "调音台在当前模式下没有 {channel} 通道"
+
+#: crates/computer/src/system/linux.rs
+#, rust-format
+msgid "Applications and console channels"
+msgstr "应用程序与调音台通道"
+
+#: crates/computer/src/system/linux.rs
+#, rust-format
+msgid "OpenStentor moves applications between the console's channels through PipeWire."
+msgstr "OpenStentor 通过 PipeWire 在调音台的通道之间移动应用程序。"
+
+#: crates/computer/src/system/macos.rs
+#, rust-format
+msgid "macOS chooses where applications play"
+msgstr "macOS 决定应用程序从哪里播放"
+
+#: crates/computer/src/system/macos.rs
+#, rust-format
+msgid "macOS has one output for the whole computer and offers no way for a program to move the sound of another one, short of installing a virtual sound driver. OpenStentor does not install one."
+msgstr "macOS 整台电脑只有一个输出，除非安装虚拟声卡驱动，否则程序无法移动其他程序的声音。OpenStentor 不会安装这类驱动。"
+
+#: crates/computer/src/system/macos.rs
+#, rust-format
+msgid "Choose the console as the output and the input of the computer in System Settings, Sound."
+msgstr "在“系统设置”“声音”中，把调音台选为这台电脑的输出和输入。"
+
+#: crates/computer/src/system/macos.rs
+#, rust-format
+msgid "Applications with their own sound settings, such as Discord, OBS or Logic, can use another of the console's devices: choose it there, for example the Chat device for a call."
+msgstr "有自己声音设置的应用程序（例如 Discord、OBS 或 Logic）可以使用调音台的其他设备：请在那里选择，例如通话时选择 Chat 设备。"
+
+#: crates/computer/src/system/other.rs
+#, rust-format
+msgid "Not available on this system"
+msgstr "此系统不可用"
+
+#: crates/computer/src/system/other.rs
+#, rust-format
+msgid "OpenStentor moves applications through PipeWire, which it only uses on Linux."
+msgstr "OpenStentor 通过 PipeWire 移动应用程序，而它只在 Linux 上使用 PipeWire。"
+
+#: crates/computer/src/system/other.rs
+#, rust-format
+msgid "Choose the console's device in the settings of each application."
+msgstr "在每个应用程序的设置中选择调音台的设备。"
+
+#: crates/computer/src/system/windows.rs
+#, rust-format
+msgid "Windows chooses where applications play"
+msgstr "Windows 决定应用程序从哪里播放"
+
+#: crates/computer/src/system/windows.rs
+#, rust-format
+msgid "Windows lets you give each application its own output and input, and remembers it, but offers no documented way for a program to make that choice for you."
+msgstr "Windows 允许为每个应用程序指定各自的输出和输入并会记住，但没有公开的方法让程序替你做出这个选择。"
+
+#: crates/computer/src/system/windows.rs
+#, rust-format
+msgid "Open the volume mixer of the Windows settings."
+msgstr "打开 Windows 设置中的音量合成器。"
+
+#: crates/computer/src/system/windows.rs
+#, rust-format
+msgid "Start the application and let it play something, so that it appears in the list."
+msgstr "启动该应用程序并让它播放点什么，这样它就会出现在列表中。"
+
+#: crates/computer/src/system/windows.rs
+#, rust-format
+msgid "Choose the console's device as its output, for example the Chat device for a call."
+msgstr "把调音台的设备选为输出，例如通话时选择 Chat 设备。"
 
 #: crates/device/src/advice.rs
 #, rust-format
@@ -12156,11 +12913,6 @@ msgstr "视频通道 {number}"
 
 #: crates/device/src/inputs.rs
 #, rust-format
-msgid "Source {number}"
-msgstr "来源 {number}"
-
-#: crates/device/src/inputs.rs
-#, rust-format
 msgid "Headset"
 msgstr "耳麦"
 
@@ -12344,33 +13096,8 @@ msgstr "闪避"
 
 #: crates/device/src/processing.rs
 #, rust-format
-msgid "Reverb"
-msgstr "混响"
-
-#: crates/device/src/processing.rs
-#, rust-format
-msgid "Echo"
-msgstr "回声"
-
-#: crates/device/src/processing.rs
-#, rust-format
-msgid "Pitch shift"
-msgstr "变调"
-
-#: crates/device/src/processing.rs
-#, rust-format
 msgid "Distortion"
 msgstr "失真"
-
-#: crates/device/src/processing.rs
-#, rust-format
-msgid "Robot"
-msgstr "机器人"
-
-#: crates/device/src/processing.rs
-#, rust-format
-msgid "Voice disguise"
-msgstr "变声"
 
 #: crates/device/src/processing.rs
 #, rust-format
@@ -12447,6 +13174,11 @@ msgstr "U 盘"
 #, rust-format
 msgid "Internal"
 msgstr "内置"
+
+#: crates/device/src/recordings.rs
+#, rust-format
+msgid "Recording {number}"
+msgstr "录音 {number}"
 
 #: crates/device/src/recordings.rs
 #, rust-format
@@ -13005,6 +13737,11 @@ msgstr "重新生成 GRUB 配置。"
 
 #: crates/device/src/safety.rs
 #, rust-format
+msgid "Add `{parameter}` to the kernel command line, the way your boot loader does it, in place of any other usbhid.quirks."
+msgstr "按照引导程序的方式，把 `{parameter}` 添加到内核命令行，替换其他任何 usbhid.quirks。"
+
+#: crates/device/src/safety.rs
+#, rust-format
 msgid "The kernel protects the current USB mode of the console, but not every other one: {modes}. After a change to one of these modes, OpenStentor waits for the protection again."
 msgstr "内核保护调音台当前的 USB 模式，但没有保护其他所有模式：{modes}。更改其中某一种模式后，OpenStentor 会重新等待保护生效。"
 
@@ -13242,6 +13979,11 @@ msgstr "放到一个推子上"
 #, rust-format
 msgid "Heard"
 msgstr "能听到"
+
+#: crates/device/src/signal.rs
+#, rust-format
+msgid "Virtual {number}"
+msgstr "虚拟 {number}"
 
 #: crates/device/src/signal.rs
 #, rust-format
@@ -13800,6 +14542,14 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#, rust-format
+#~ msgid "Hold needs the pad to send a message when it is released. Choose Both under Sends, above."
+#~ msgstr "“按住”要求音效垫在松开时发送消息。请在上方的 Sends 中选择 Both。"
+
+#, rust-format
+#~ msgid "Hold needs the value when released to differ from the value when pressed. Change one, above."
+#~ msgstr "“按住”要求松开时的值与按下时的值不同。请在上方更改其中一个。"
 
 #~ msgid "Started without a shell. For quotes or pipes, write a script and run it."
 #~ msgstr "不经 shell 启动。需要引号或管道时，请写一个脚本再运行它。"
