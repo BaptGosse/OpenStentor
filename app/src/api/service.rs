@@ -211,6 +211,7 @@ impl Service {
     }
 
     pub fn stop(self) {
+        super::sounds::board().stop_all();
         if let Some(s) = self.socket {
             s.stop();
         }

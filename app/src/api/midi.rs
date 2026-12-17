@@ -19,9 +19,11 @@ use super::dispatch::Api;
 use super::error::{ApiError, ErrorCode};
 use super::exec::Access;
 use super::roster::Entry;
+use super::sounds::{self, Play, SoundMode};
 use super::types::Command;
+use crate::chord::Chord;
 use crate::fleet::SessionId;
-use crate::platform::midi as port;
+use crate::platform::{self, midi as port};
 
 /// What the names the kernel gives to the sound cards of the Pro II and the Duo have in common.
 pub const DEVICE_NAME: &str = "rodecaster";
@@ -151,6 +153,19 @@ impl Trigger {
             && self.channel.is_none_or(|c| c == message.channel)
             && self.value.is_none_or(|v| v == message.value)
     }
+
+    /// Whether `message` is the release of the press this trigger waits for: the note off of a
+    /// note, a controller back at 0.
+    pub fn releases(&self, message: &Message) -> bool {
+        let same = self.number == message.number && self.channel.is_none_or(|c| c == message.channel);
+        match self.kind {
+            Kind::NoteOn => same && message.kind == Kind::NoteOff,
+            Kind::ControlChange => {
+                same && message.kind == Kind::ControlChange && message.value == 0 && self.value != Some(0)
+            }
+            Kind::NoteOff | Kind::ProgramChange => false,
+        }
+    }
 }
 
 /// What a binding does. It only ever comes from the user's own preferences.
@@ -165,6 +180,12 @@ pub enum Action {
         #[serde(default)]
         args: Vec<String>,
     },
+    /// Plays a sound on this computer.
+    Sound(Play),
+    /// Presses a keyboard shortcut on this computer, when the desktop allows it.
+    Keys { keys: String },
+    /// Stops every sound the bindings started.
+    StopSounds,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -263,8 +284,19 @@ impl MidiService {
                     let (bindings, running) = (bindings.clone(), running.clone());
                     let reader = thread::spawn(move || {
                         let _ = read_messages(&path, &flag, |message| {
-                            for binding in bindings.iter().filter(|b| b.trigger.matches(&message)) {
-                                run_action(binding, &message, &entry, &api, &running);
+                            for binding in bindings.iter() {
+                                match &binding.action {
+                                    Action::Sound(play)
+                                        if play.mode == SoundMode::Hold
+                                            && binding.trigger.releases(&message) =>
+                                    {
+                                        sounds::board().release(play);
+                                    }
+                                    _ if binding.trigger.matches(&message) => {
+                                        run_action(binding, &message, &entry, &api, &running);
+                                    }
+                                    _ => {}
+                                }
                             }
                         });
                     });
@@ -299,6 +331,19 @@ fn run_action(binding: &Binding, message: &Message, from: &Entry, api: &Api, run
     match &binding.action {
         Action::Api { command } => {
             let _ = api.execute_on(console.as_deref(), command.clone(), None, Access::Local);
+        }
+        Action::Sound(play) => {
+            let _ = sounds::board().press(play);
+        }
+        Action::StopSounds => {
+            sounds::board().stop_all();
+        }
+        Action::Keys { keys } => {
+            if let Ok(chord) = Chord::parse(keys) {
+                thread::spawn(move || {
+                    let _ = platform::keys::press(&chord.sequence());
+                });
+            }
         }
         Action::Shell { program, args } => {
             if running.load(Ordering::Relaxed) >= MAX_PROGRAMS {
@@ -393,6 +438,48 @@ mod tests {
         assert_eq!(bindings.len(), 2);
         assert!(matches!(&bindings[1].action, Action::Shell { program, .. } if program == "notify-send"));
         assert!(bindings.iter().all(|b| b.console.is_none()), "bindings written before consoles had names");
+        let again: Vec<Binding> =
+            serde_json::from_str(&serde_json::to_string(&bindings).expect("write")).expect("read");
+        assert_eq!(again, bindings);
+    }
+
+    #[test]
+    fn a_release_is_the_end_of_the_press_a_trigger_waits_for() {
+        let note = Trigger { kind: Kind::NoteOn, number: 36, channel: Some(10), value: None };
+        let off = Message { kind: Kind::NoteOff, channel: 10, number: 36, value: 0 };
+        assert!(note.releases(&off));
+        assert!(!note.releases(&Message { channel: 9, ..off }));
+        assert!(!note.releases(&Message { number: 37, ..off }));
+        assert!(!note.releases(&Message { kind: Kind::NoteOn, value: 100, ..off }));
+
+        let cc = Trigger { kind: Kind::ControlChange, number: 7, channel: Some(1), value: Some(127) };
+        let back = Message { kind: Kind::ControlChange, channel: 1, number: 7, value: 0 };
+        assert!(cc.releases(&back));
+        assert!(!cc.releases(&Message { value: 127, ..back }));
+        let any = Trigger { value: None, ..cc.clone() };
+        assert!(any.releases(&back) && any.matches(&back), "a press of any value also matches the release");
+        assert!(!Trigger { value: Some(0), ..cc }.releases(&back));
+    }
+
+    #[test]
+    fn the_actions_of_a_computer_round_trip_through_json() {
+        let text = r#"[
+            {"trigger":{"kind":"note_on","number":40,"channel":1},
+             "action":{"type":"sound","file":"/sounds/horn.wav","output":"game","volume":70,"mode":"hold"}},
+            {"trigger":{"kind":"note_on","number":41,"channel":1},
+             "action":{"type":"keys","keys":"Ctrl+Shift+M"}},
+            {"trigger":{"kind":"note_on","number":42,"channel":1},
+             "action":{"type":"stop_sounds"}},
+            {"trigger":{"kind":"note_on","number":43},
+             "action":{"type":"sound","file":"/sounds/a.wav"}}
+        ]"#;
+        let bindings: Vec<Binding> = serde_json::from_str(text).expect("parse");
+        assert!(
+            matches!(&bindings[0].action, Action::Sound(p) if p.mode == SoundMode::Hold && p.volume == 70)
+        );
+        assert!(matches!(&bindings[1].action, Action::Keys { keys } if keys == "Ctrl+Shift+M"));
+        assert_eq!(bindings[2].action, Action::StopSounds);
+        assert!(matches!(&bindings[3].action, Action::Sound(p) if p.volume == 100 && p.output.is_none()));
         let again: Vec<Binding> =
             serde_json::from_str(&serde_json::to_string(&bindings).expect("write")).expect("read");
         assert_eq!(again, bindings);

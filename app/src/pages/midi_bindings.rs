@@ -24,12 +24,18 @@ pub enum ActionKind {
     SaveShow,
     ShowWindow,
     Program,
+    StopSounds,
+    /// A sound played on this computer; it is set from the pad on the Pads page and kept as it is here.
+    PlaySound,
+    /// A keyboard shortcut pressed on this computer; set from the pad, kept as it is here.
+    PressKeys,
     Custom,
 }
 
 impl ActionKind {
-    /// The ones that can be chosen, in the order of the list.
-    pub const CHOICES: [ActionKind; 14] = [
+    /// The ones that can be chosen, in the order of the list. The program stays at index 13: the
+    /// editor of the settings knows it by that number.
+    pub const CHOICES: [ActionKind; 15] = [
         ActionKind::Mute,
         ActionKind::Unmute,
         ActionKind::PadPress,
@@ -44,7 +50,18 @@ impl ActionKind {
         ActionKind::SaveShow,
         ActionKind::ShowWindow,
         ActionKind::Program,
+        ActionKind::StopSounds,
     ];
+
+    /// The actions of OpenStentor itself, for the pad editor, where a program has a choice of its own.
+    pub fn of_openstentor() -> Vec<ActionKind> {
+        Self::CHOICES.iter().copied().filter(|k| *k != ActionKind::Program).collect()
+    }
+
+    /// Whether the editor of the settings only shows this action: the pad sets it.
+    pub fn from_pad(self) -> bool {
+        matches!(self, ActionKind::PlaySound | ActionKind::PressKeys)
+    }
 
     pub fn label(self) -> &'static str {
         match self {
@@ -62,6 +79,9 @@ impl ActionKind {
             ActionKind::SaveShow => tr_noop!("Save the show"),
             ActionKind::ShowWindow => tr_noop!("Show the OpenStentor window"),
             ActionKind::Program => tr_noop!("Run a program"),
+            ActionKind::StopSounds => tr_noop!("Stop all sounds of this computer"),
+            ActionKind::PlaySound => tr_noop!("Play a sound"),
+            ActionKind::PressKeys => tr_noop!("Press a keyboard shortcut"),
             ActionKind::Custom => tr_noop!("Custom command"),
         }
     }
@@ -126,6 +146,9 @@ fn number(c: &ChannelRef) -> Option<u8> {
 pub fn classify(action: &Action) -> (ActionKind, [i32; 2]) {
     match action {
         Action::Shell { .. } => (ActionKind::Program, [0, 0]),
+        Action::Sound(_) => (ActionKind::PlaySound, [0, 0]),
+        Action::Keys { .. } => (ActionKind::PressKeys, [0, 0]),
+        Action::StopSounds => (ActionKind::StopSounds, [0, 0]),
         Action::Api { command } => match command {
             Command::ChannelMute { channel, muted } => match number(channel) {
                 Some(n) => (if *muted { ActionKind::Mute } else { ActionKind::Unmute }, [i32::from(n), 0]),
@@ -168,6 +191,11 @@ pub fn action_summary_named(action: &Action, given: &dyn Fn(i32) -> Option<Strin
         (ActionKind::PadPress, _) => tr!("Press pad {pad} of bank {bank}", pad = n[1], bank = n[0]),
         (ActionKind::BankSelect, _) => tr!("Select bank {bank}", bank = n[0]),
         (ActionKind::Program, Action::Shell { program, .. }) => tr!("Run {program}", program = program),
+        (ActionKind::PlaySound, Action::Sound(play)) => {
+            let name = play.file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            tr!("Play {sound}", sound = name)
+        }
+        (ActionKind::PressKeys, Action::Keys { keys }) => tr!("Press {keys}", keys = keys),
         (ActionKind::Custom, Action::Api { command }) => {
             let text = serde_json::to_value(command).ok();
             let method = text.as_ref().and_then(|v| v.get("method")?.as_str().map(str::to_string));
@@ -214,7 +242,9 @@ impl Draft {
         let (action, params) = classify(&binding.action);
         let (program, args) = match &binding.action {
             Action::Shell { program, args } => (program.clone(), args.join(" ")),
-            Action::Api { .. } => (String::new(), String::new()),
+            Action::Api { .. } | Action::Sound(_) | Action::Keys { .. } | Action::StopSounds => {
+                (String::new(), String::new())
+            }
         };
         Draft {
             name: binding.name.clone(),
@@ -290,6 +320,14 @@ impl Draft {
             ActionKind::RecordMarker => Command::RecorderMarker,
             ActionKind::SaveShow => Command::ShowSave { include_credentials: false, output: None },
             ActionKind::ShowWindow => Command::AppShow,
+            ActionKind::StopSounds => {
+                return Ok(Binding {
+                    name: self.name.trim().to_string(),
+                    console,
+                    trigger,
+                    action: Action::StopSounds,
+                });
+            }
             ActionKind::Program => {
                 let program = self.program.trim();
                 if program.is_empty() {
@@ -303,7 +341,7 @@ impl Draft {
                     action: Action::Shell { program: program.to_string(), args },
                 });
             }
-            ActionKind::Custom => {
+            ActionKind::Custom | ActionKind::PlaySound | ActionKind::PressKeys => {
                 let action = original
                     .map(|b| b.action.clone())
                     .ok_or_else(|| tr!("This action cannot be created here"))?;
@@ -317,6 +355,7 @@ impl Draft {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::api::sounds::{Play, SoundMode};
 
     fn binding(action: Action) -> Binding {
         Binding {
@@ -344,6 +383,11 @@ mod tests {
             "Run notify-send"
         );
         assert_eq!(action_summary(&Action::Api { command: Command::Version }), "Command api.version");
+        assert_eq!(action_summary(&Action::Keys { keys: "Alt+F4".into() }), "Press Alt+F4");
+        assert_eq!(action_summary(&Action::StopSounds), "Stop all sounds of this computer");
+        let sound =
+            Play { file: "/sounds/horn.wav".into(), output: None, volume: 100, mode: SoundMode::Toggle };
+        assert_eq!(action_summary(&Action::Sound(sound)), "Play horn.wav");
     }
 
     #[test]
@@ -354,6 +398,14 @@ mod tests {
             Action::Api { command: Command::BankStep { step: -1 } },
             Action::Api { command: Command::RecorderMarker },
             Action::Shell { program: "notify-send".into(), args: vec!["Hello".into(), "world".into()] },
+            Action::StopSounds,
+            Action::Keys { keys: "Ctrl+Shift+M".into() },
+            Action::Sound(Play {
+                file: "/sounds/horn.wav".into(),
+                output: Some("game".into()),
+                volume: 60,
+                mode: SoundMode::Hold,
+            }),
         ] {
             let original = binding(action);
             let draft = Draft::of(&original);
@@ -393,6 +445,23 @@ mod tests {
         );
         draft.learn(&Message { kind: Kind::NoteOn, channel: 10, number: 36, value: 90 });
         assert_eq!((draft.kind, draft.number, draft.channel, draft.value), (Kind::NoteOn, 36, 10, None));
+    }
+
+    #[test]
+    fn the_actions_of_the_pad_are_shown_but_not_offered_in_the_settings() {
+        let sound = Action::Sound(Play {
+            file: "/a.wav".into(),
+            output: None,
+            volume: 100,
+            mode: SoundMode::OneShot,
+        });
+        assert_eq!(classify(&sound).0, ActionKind::PlaySound);
+        assert!(ActionKind::PlaySound.from_pad() && ActionKind::PressKeys.from_pad());
+        assert!(!ActionKind::Mute.from_pad());
+        assert_eq!(ActionKind::PlaySound.index(), -1);
+        let list = ActionKind::of_openstentor();
+        assert!(!list.contains(&ActionKind::Program) && list.contains(&ActionKind::StopSounds));
+        assert_eq!(ActionKind::Program.index(), 13);
     }
 
     #[test]

@@ -1,0 +1,317 @@
+//! Sounds a pad of the console plays on this computer.
+//!
+//! Each sound is the program that plays the previews of the library and the recordings, started
+//! once for each press, so that several sounds play together. A sound that the player cannot read
+//! is converted once and kept in the cache. The sound reaches the stream through the output it
+//! plays on: a channel of the console, when the person chose one.
+
+use std::collections::hash_map::DefaultHasher;
+use std::fs;
+use std::hash::{Hash, Hasher};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Stdio};
+use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
+use std::time::UNIX_EPOCH;
+
+use openstentor_device::audio;
+use openstentor_device::transfer;
+use openstentor_i18n::tr;
+use serde::{Deserialize, Serialize};
+
+use crate::{paths, platform};
+
+/// Sounds that may play at once.
+pub const MAX_SOUNDS: usize = 16;
+
+const CACHE_FOLDER: &str = "computer-sounds";
+
+/// What a press and a release of the pad do to the sound.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SoundMode {
+    /// A press starts the sound, the next one stops it.
+    #[default]
+    Toggle,
+    /// A press starts the sound from its beginning and it plays to its end.
+    OneShot,
+    /// The sound plays while the pad is held.
+    Hold,
+}
+
+impl SoundMode {
+    pub const ALL: [SoundMode; 3] = [SoundMode::Toggle, SoundMode::OneShot, SoundMode::Hold];
+
+    pub fn index(self) -> i32 {
+        Self::ALL.iter().position(|m| *m == self).map_or(0, |i| i as i32)
+    }
+
+    pub fn from_index(index: i32) -> SoundMode {
+        usize::try_from(index).ok().and_then(|i| Self::ALL.get(i)).copied().unwrap_or_default()
+    }
+}
+
+fn full() -> u8 {
+    100
+}
+
+/// One sound to play: the file, where, how loud and how a press acts on it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Play {
+    pub file: PathBuf,
+    /// The name of the output in the sound system; the usual output when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output: Option<String>,
+    /// 0 to 100.
+    #[serde(default = "full")]
+    pub volume: u8,
+    #[serde(default)]
+    pub mode: SoundMode,
+}
+
+impl Play {
+    /// What makes two presses the same sound: the file and the output.
+    pub fn id(&self) -> String {
+        format!("{}\u{1f}{}", self.file.display(), self.output.as_deref().unwrap_or_default())
+    }
+
+    fn level(&self) -> f32 {
+        f32::from(self.volume.min(100)) / 100.0
+    }
+}
+
+struct Running {
+    id: String,
+    child: Child,
+}
+
+/// The sounds that play now.
+#[derive(Default)]
+pub struct Board {
+    running: Mutex<Vec<Running>>,
+}
+
+static BOARD: LazyLock<Board> = LazyLock::new(Board::default);
+
+/// The sounds of this program, whoever asked for them.
+pub fn board() -> &'static Board {
+    &BOARD
+}
+
+fn stop_one(list: &mut Vec<Running>, id: &str) -> bool {
+    let before = list.len();
+    list.retain_mut(|r| {
+        if r.id != id {
+            return true;
+        }
+        let _ = r.child.kill();
+        let _ = r.child.wait();
+        false
+    });
+    list.len() != before
+}
+
+impl Board {
+    fn list(&self) -> MutexGuard<'_, Vec<Running>> {
+        let mut list = self.running.lock().unwrap_or_else(PoisonError::into_inner);
+        list.retain_mut(|r| matches!(r.child.try_wait(), Ok(None)));
+        list
+    }
+
+    /// How many sounds play now.
+    pub fn count(&self) -> usize {
+        self.list().len()
+    }
+
+    pub fn is_playing(&self, play: &Play) -> bool {
+        let id = play.id();
+        self.list().iter().any(|r| r.id == id)
+    }
+
+    /// The pad was pressed.
+    pub fn press(&self, play: &Play) -> Result<(), String> {
+        self.press_with(play, start)
+    }
+
+    /// [`Board::press`] with the way a sound is started given, so that the rules can be tried
+    /// without a sound card.
+    pub fn press_with(
+        &self,
+        play: &Play,
+        spawn: impl FnOnce(&Play) -> Result<Child, String>,
+    ) -> Result<(), String> {
+        let id = play.id();
+        {
+            let mut list = self.list();
+            let playing = list.iter().any(|r| r.id == id);
+            if playing {
+                stop_one(&mut list, &id);
+                if play.mode == SoundMode::Toggle {
+                    return Ok(());
+                }
+            }
+            if list.len() >= MAX_SOUNDS {
+                return Err(tr!("{count} sounds already play: stop one first", count = MAX_SOUNDS));
+            }
+        }
+        let child = spawn(play)?;
+        self.list().push(Running { id, child });
+        Ok(())
+    }
+
+    /// The pad was released: a sound that plays while it is held stops.
+    pub fn release(&self, play: &Play) {
+        if play.mode == SoundMode::Hold {
+            self.stop(play);
+        }
+    }
+
+    /// Stops the sound of `play`, whatever its mode.
+    pub fn stop(&self, play: &Play) {
+        stop_one(&mut self.list(), &play.id());
+    }
+
+    /// Stops every sound; tells how many played.
+    pub fn stop_all(&self) -> usize {
+        let mut list = self.list();
+        let count = list.len();
+        for r in list.iter_mut() {
+            let _ = r.child.kill();
+            let _ = r.child.wait();
+        }
+        list.clear();
+        count
+    }
+}
+
+/// The folder where converted sounds are kept.
+fn cache_folder() -> PathBuf {
+    paths::cache_dir().join(CACHE_FOLDER)
+}
+
+/// Where the converted copy of `file` is kept: the name changes when the file does.
+fn converted_path(file: &Path, folder: &Path) -> Result<PathBuf, String> {
+    let meta = fs::metadata(file)
+        .map_err(|e| tr!("{file} cannot be read: {error}", file = file.display(), error = e))?;
+    let changed =
+        meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
+    let mut hasher = DefaultHasher::new();
+    (file, meta.len(), changed).hash(&mut hasher);
+    Ok(folder.join(format!("{:016x}.wav", hasher.finish())))
+}
+
+/// The file the player can read for `file`: the file itself, or its converted copy, made now when
+/// there is none yet.
+pub fn playable(file: &Path) -> Result<PathBuf, String> {
+    if audio::info(file).is_ok() {
+        return Ok(file.to_path_buf());
+    }
+    let folder = cache_folder();
+    let copy = converted_path(file, &folder)?;
+    if copy.is_file() {
+        return Ok(copy);
+    }
+    fs::create_dir_all(&folder).map_err(|e| tr!("cannot prepare the preview: {error}", error = e))?;
+    transfer::render(file, &copy, None).map_err(|e| e.to_string())?;
+    Ok(copy)
+}
+
+/// Starts the player on `play`.
+fn start(play: &Play) -> Result<Child, String> {
+    let program = platform::player()
+        .ok_or_else(|| tr!("The program that plays sounds was not found on this computer."))?;
+    let file = playable(&play.file)?;
+    let mut command = openstentor_device::platform::command(&program);
+    command
+        .args(platform::player_arguments(&program))
+        .args(platform::sound_arguments(play.level(), play.output.as_deref()))
+        .arg(file)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    command
+        .spawn()
+        .map_err(|e| tr!("Cannot start {program}: {error}", program = program.display(), error = e))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn play(mode: SoundMode) -> Play {
+        Play { file: PathBuf::from("/sounds/applause.wav"), output: Some("game".into()), volume: 80, mode }
+    }
+
+    #[cfg(unix)]
+    fn sleeper(_: &Play) -> Result<Child, String> {
+        std::process::Command::new("sleep").arg("30").spawn().map_err(|e| e.to_string())
+    }
+
+    #[test]
+    fn a_play_round_trips_and_has_defaults() {
+        let p = play(SoundMode::Hold);
+        let text = serde_json::to_string(&p).expect("write");
+        assert!(text.contains("\"mode\":\"hold\""));
+        assert_eq!(serde_json::from_str::<Play>(&text).expect("read"), p);
+        let short: Play = serde_json::from_str(r#"{"file":"/a.wav"}"#).expect("short");
+        assert_eq!((short.volume, short.mode, short.output), (100, SoundMode::Toggle, None));
+    }
+
+    #[test]
+    fn the_same_file_on_another_output_is_another_sound() {
+        let a = play(SoundMode::Toggle);
+        let b = Play { output: None, ..a.clone() };
+        assert_ne!(a.id(), b.id());
+        assert_eq!(a.id(), Play { volume: 10, mode: SoundMode::OneShot, ..a.clone() }.id());
+        assert!((a.level() - 0.8).abs() < 1e-6);
+        assert!((Play { volume: 250, ..a }.level() - 1.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn modes_have_an_index() {
+        for (i, mode) in SoundMode::ALL.iter().enumerate() {
+            assert_eq!(mode.index(), i as i32);
+            assert_eq!(SoundMode::from_index(i as i32), *mode);
+        }
+        assert_eq!(SoundMode::from_index(-1), SoundMode::Toggle);
+        assert_eq!(SoundMode::from_index(9), SoundMode::Toggle);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_toggle_starts_then_stops_and_a_hold_stops_on_release() {
+        let board = Board::default();
+        let toggle = play(SoundMode::Toggle);
+        board.press_with(&toggle, sleeper).expect("start");
+        assert!(board.is_playing(&toggle));
+        board.press_with(&toggle, sleeper).expect("stop");
+        assert!(!board.is_playing(&toggle));
+
+        let hold = play(SoundMode::Hold);
+        board.press_with(&hold, sleeper).expect("hold");
+        assert_eq!(board.count(), 1);
+        board.release(&toggle);
+        assert_eq!(board.count(), 1, "a release only stops a sound that is held");
+        board.release(&hold);
+        assert_eq!(board.count(), 0);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn sounds_play_together_and_stop_together() {
+        let board = Board::default();
+        let one = play(SoundMode::OneShot);
+        let other = Play { file: PathBuf::from("/sounds/other.wav"), ..one.clone() };
+        board.press_with(&one, sleeper).expect("one");
+        board.press_with(&other, sleeper).expect("other");
+        board.press_with(&one, sleeper).expect("again restarts it");
+        assert_eq!(board.count(), 2);
+        assert_eq!(board.stop_all(), 2);
+        assert_eq!(board.count(), 0);
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_read_is_said() {
+        let error = converted_path(Path::new("/nowhere/none.mp3"), Path::new("/tmp")).expect_err("missing");
+        assert!(error.contains("/nowhere/none.mp3"), "{error}");
+    }
+}

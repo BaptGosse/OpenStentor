@@ -13,6 +13,8 @@ use windows_registry::CURRENT_USER;
 
 use super::{Bases, PLAY_COMMAND};
 
+#[path = "no_keys.rs"]
+pub mod keys;
 #[path = "notify_windows.rs"]
 pub mod notify;
 #[path = "no_shortcuts.rs"]
@@ -77,6 +79,16 @@ pub fn player() -> Option<PathBuf> {
 /// What to give `program` before the name of the file, when it is [`player`].
 pub fn player_arguments(program: &Path) -> &'static [&'static str] {
     if player().as_deref() == Some(program) { &[PLAY_COMMAND] } else { &[] }
+}
+
+/// Whether the volume of a sound played for a pad can be set: it cannot, the player has no such option.
+pub const SOUND_VOLUME: bool = false;
+
+/// Whether the output of a sound played for a pad can be chosen: it cannot, the player uses the usual one.
+pub const SOUND_OUTPUT: bool = false;
+
+pub fn sound_arguments(_volume: f32, _output: Option<&str>) -> Vec<std::ffi::OsString> {
+    Vec::new()
 }
 
 /// "Animation effects" of the accessibility settings: the second bit of the fifth byte.

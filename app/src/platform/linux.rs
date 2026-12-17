@@ -7,6 +7,8 @@ use openstentor_device::place::Owner;
 use crate::meters::{Ballistics, CaptureKind, Meters, captures_of, fader_counts};
 use crate::worker::{MeterFrame, meter_frame_for};
 
+#[path = "portal_keys.rs"]
+pub mod keys;
 #[path = "alsa_midi.rs"]
 pub mod midi;
 #[path = "notify_dbus.rs"]

@@ -14,28 +14,28 @@ use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
 use crate::background::APP_ID;
 use crate::platform::{Shortcut, ShortcutEvent};
 
-const DESTINATION: &str = "org.freedesktop.portal.Desktop";
-const PATH: &str = "/org/freedesktop/portal/desktop";
+pub(super) const DESTINATION: &str = "org.freedesktop.portal.Desktop";
+pub(super) const PATH: &str = "/org/freedesktop/portal/desktop";
 const INTERFACE: &str = "org.freedesktop.portal.GlobalShortcuts";
 const REQUEST: &str = "org.freedesktop.portal.Request";
 const SESSION: &str = "org.freedesktop.portal.Session";
 /// Time the portal has to answer what it answers by itself.
-const ANSWER: Duration = Duration::from_secs(20);
+pub(super) const ANSWER: Duration = Duration::from_secs(20);
 /// Time the person has to choose the keys in the dialog of the desktop.
-const CHOICE: Duration = Duration::from_secs(10 * 60);
+pub(super) const CHOICE: Duration = Duration::from_secs(10 * 60);
 
 static TOKENS: AtomicU32 = AtomicU32::new(1);
 
-fn wrong(e: impl std::fmt::Display) -> String {
+pub(super) fn wrong(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 
-fn token(what: &str) -> String {
+pub(super) fn token(what: &str) -> String {
     format!("openstentor_{what}_{}", TOKENS.fetch_add(1, Ordering::Relaxed))
 }
 
 /// A connection of its own for each session: closing it ends everything that listens on it.
-fn connect() -> Result<Connection, String> {
+pub(super) fn connect() -> Result<Connection, String> {
     connection::Builder::session().and_then(|b| b.method_timeout(ANSWER).build()).map_err(wrong)
 }
 
@@ -62,10 +62,11 @@ fn request_path(connection: &Connection, token: &str) -> Result<String, String> 
     Ok(format!("/org/freedesktop/portal/desktop/request/{sender}/{token}"))
 }
 
-/// Calls `method` and waits at most `limit` for the `Response` that follows. The listener is ready
-/// before the call, so that a quick answer is not missed.
-fn ask<B>(
+/// Calls `method` of `interface` and waits at most `limit` for the `Response` that follows. The
+/// listener is ready before the call, so that a quick answer is not missed.
+pub(super) fn ask<B>(
     connection: &Connection,
+    interface: &str,
     method: &str,
     token: &str,
     body: &B,
@@ -83,7 +84,7 @@ where
             let _ = tell.send(message);
         }
     });
-    let portal = Proxy::new(connection, DESTINATION, PATH, INTERFACE).map_err(wrong)?;
+    let portal = Proxy::new(connection, DESTINATION, PATH, interface.to_string()).map_err(wrong)?;
     let _: OwnedObjectPath = portal.call(method, body).map_err(wrong)?;
     let message = told.recv_timeout(limit).map_err(|e| {
         if e == RecvTimeoutError::Timeout {
@@ -220,7 +221,7 @@ fn start(connection: &Connection, on_event: OnEvent) -> Result<OwnedObjectPath, 
     let mut options: HashMap<&str, Value<'_>> = HashMap::new();
     options.insert("handle_token", Value::from(first.clone()));
     options.insert("session_handle_token", Value::from(second));
-    let results = ask(connection, "CreateSession", &first, &(options,), ANSWER)?;
+    let results = ask(connection, INTERFACE, "CreateSession", &first, &(options,), ANSWER)?;
     let handle: String = results
         .get("session_handle")
         .and_then(|v| v.try_clone().ok())
@@ -249,8 +250,8 @@ impl Session {
             .collect();
         let mut options: HashMap<&str, Value<'_>> = HashMap::new();
         options.insert("handle_token", Value::from(token.clone()));
-        let results =
-            ask(&self.connection, "BindShortcuts", &token, &(&self.handle, shortcuts, "", options), CHOICE)?;
+        let body = (&self.handle, shortcuts, "", options);
+        let results = ask(&self.connection, INTERFACE, "BindShortcuts", &token, &body, CHOICE)?;
         Ok(keys_in(&results))
     }
 
