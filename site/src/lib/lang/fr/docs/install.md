@@ -1,6 +1,6 @@
 # Installer OpenStentor
 
-**C’est une version bêta (0.2.0).** Les paquets sont publiés, mais peu de choses ont été confirmées sur une vraie console, et les fichiers Windows et macOS n’ont été ouverts que sur des machines d’essai, sans console. Ne l’utilisez pas pour la première fois pendant une émission en direct, et sauvegardez d’abord vos réglages. Les dépôts rpm, deb et Arch décrits plus bas arrivent dans les prochains jours : d’ici là, installez le fichier de la [version publiée](https://github.com/BaptGosse/OpenStentor/releases).
+**C’est une version bêta (0.2.0).** Les paquets sont publiés, mais peu de choses ont été confirmées sur une vraie console, et les fichiers Windows et macOS n’ont été ouverts que sur des machines d’essai, sans console. Ne l’utilisez pas pour la première fois pendant une émission en direct, et sauvegardez d’abord vos réglages. Le plus court est le dépôt rpm, deb ou Arch décrit plus bas : OpenStentor se met alors à jour avec le système. Tous les fichiers sont aussi sur la [page des versions](https://github.com/BaptGosse/OpenStentor/releases).
 
 [Windows](#windows), [macOS](#macos), ou Linux plus bas. Ce qui fonctionne sur chaque système est dans
 [platforms.md](platforms.md).
@@ -67,8 +67,6 @@ gh attestation verify <file> --repo BaptGosse/OpenStentor
 ```
 
 ## Dépôts
-
-**Les dépôts arrivent dans les prochains jours.** Tant que cette phrase est là, les commandes ci-dessous ne marchent pas encore : installez le fichier de la version publiée (voir « Chemin court par distribution »).
 
 Deux commandes par système, puis `dnf upgrade`, `apt upgrade` ou `pacman -Syu` maintiennent OpenStentor à jour. Les
 dépôts sont signés. La clé du projet a l’empreinte suivante, à comparer avant de lui faire confiance :

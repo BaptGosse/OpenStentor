@@ -1,6 +1,6 @@
 # OpenStentor installieren
 
-**Dies ist eine Beta-Version (0.2.0).** Die Pakete sind erschienen, aber nur wenig davon wurde an einer echten Konsole bestätigt, und die Windows- und macOS-Dateien wurden bisher nur auf Testrechnern geöffnet, ohne Konsole. Benutze sie nicht zum ersten Mal während einer Live-Sendung, und sichere zuerst deine Einstellungen. Die unten beschriebenen Repositorys für rpm, deb und Arch folgen in den nächsten Tagen: Bis dahin installierst du die Datei der [veröffentlichten Version](https://github.com/BaptGosse/OpenStentor/releases).
+**Dies ist eine Beta-Version (0.2.0).** Die Pakete sind erschienen, aber nur wenig davon wurde an einer echten Konsole bestätigt, und die Windows- und macOS-Dateien wurden bisher nur auf Testrechnern geöffnet, ohne Konsole. Benutze sie nicht zum ersten Mal während einer Live-Sendung, und sichere zuerst deine Einstellungen. Am kürzesten geht es mit dem unten beschriebenen Repository für rpm, deb oder Arch: OpenStentor wird dann mit dem System aktualisiert. Alle Dateien liegen auch auf der [Seite der Versionen](https://github.com/BaptGosse/OpenStentor/releases).
 
 [Windows](#windows), [macOS](#macos) oder Linux weiter unten. Was auf welchem System funktioniert, steht in
 [platforms.md](platforms.md).
@@ -66,8 +66,6 @@ gh attestation verify <file> --repo BaptGosse/OpenStentor
 ```
 
 ## Repositorys
-
-**Die Repositorys folgen in den nächsten Tagen.** Solange dieser Satz hier steht, funktionieren die Befehle unten noch nicht: Installiere die Datei der veröffentlichten Version (siehe „Kurzer Weg pro Distribution“).
 
 Zwei Befehle pro System, danach halten `dnf upgrade`, `apt upgrade` oder `pacman -Syu` OpenStentor aktuell. Die
 Repositorys sind signiert. Der Schlüssel des Projekts hat diesen Fingerabdruck, den du vergleichen solltest, bevor du ihm vertraust:

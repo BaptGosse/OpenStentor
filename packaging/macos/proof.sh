@@ -22,15 +22,20 @@ for processor in arm64 x86_64; do
     within 30 arch "-$processor" "$program" --version
     for attempt in 1 2 3; do
         # On a machine that has just started, the window can be slower than its picture.
-        within 90 arch "-$processor" "$program" --demo --page=console --screenshot "$pictures/own-$processor.png" && break
+        within 90 arch "-$processor" "$program" --demo --page=console --screenshot "$pictures/own-$processor.png" || true
+        [ -s "$pictures/own-$processor.png" ] && break
         echo "$processor: no picture at attempt $attempt"
         sleep 5
     done
     [ "$(wc -c < "$pictures/own-$processor.png")" -gt 20000 ] || { echo "$processor: the picture is empty" >&2; exit 1; }
 done
 
-open -n /Applications/OpenStentor.app --args --demo
-sleep 15
-pgrep -x openstentor || { echo "the application did not stay open" >&2; exit 1; }
-screencapture -x "$pictures/desktop.png" || echo "this machine refuses pictures of its desktop"
-pkill -x openstentor
+for processor in arm64 x86_64; do
+    arch "-$processor" "$program" --demo &
+    opened=$!
+    sleep 20
+    kill -0 "$opened" || { echo "$processor: the application did not stay open" >&2; exit 1; }
+    screencapture -x "$pictures/desktop-$processor.png" || echo "this machine refuses pictures of its desktop"
+    kill "$opened"
+    wait "$opened" || true
+done

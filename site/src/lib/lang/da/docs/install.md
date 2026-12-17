@@ -1,6 +1,6 @@
 # Installer OpenStentor
 
-**Dette er en betaversion (0.2.0).** Pakkerne er udgivet, men kun lidt er bekræftet på en rigtig konsol, og filerne til Windows og macOS er kun blevet åbnet på testmaskiner, uden konsol. Brug den ikke for første gang under en live-udsendelse, og gem først dine indstillinger. Arkiverne til rpm, deb og Arch, som er beskrevet længere nede, kommer i de næste dage: indtil da skal du installere filen fra den [udgivne version](https://github.com/BaptGosse/OpenStentor/releases).
+**Dette er en betaversion (0.2.0).** Pakkerne er udgivet, men kun lidt er bekræftet på en rigtig konsol, og filerne til Windows og macOS er kun blevet åbnet på testmaskiner, uden konsol. Brug den ikke for første gang under en live-udsendelse, og gem først dine indstillinger. Den korteste vej er arkivet til rpm, deb eller Arch, som er beskrevet længere nede: OpenStentor opdateres så sammen med systemet. Alle filer ligger også på [siden med versioner](https://github.com/BaptGosse/OpenStentor/releases).
 
 [Windows](#windows), [macOS](#macos) eller Linux længere nede. Hvad der virker på hvert system, står i
 [platforms.md](platforms.md).
@@ -67,8 +67,6 @@ gh attestation verify <file> --repo BaptGosse/OpenStentor
 ```
 
 ## Arkiver
-
-**Arkiverne kommer i de næste dage.** Så længe denne sætning står her, virker kommandoerne herunder endnu ikke: installer filen fra den udgivne version (se “Den korte vej for hver distribution”).
 
 To kommandoer pr. system, så holder `dnf upgrade`, `apt upgrade` eller `pacman -Syu` OpenStentor ajour. Arkiverne
 er signerede. Projektets nøgle har dette fingeraftryk, som du skal sammenligne med, før du stoler på den:

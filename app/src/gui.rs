@@ -375,8 +375,8 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
 /// How often the demo console is waited for before a picture: the first start is slow.
 const PICTURE_TRIES: u32 = 20;
 
-/// Saves a picture of the main window, then quits. While the demo console is not there yet, tries
-/// again a little later.
+/// Saves a picture of the main window, then quits. While the demo console is not there yet, or the
+/// window has not been drawn, tries again a little later.
 fn take_picture(path: PathBuf, tries: u32) {
     let mut early = false;
     desk::with(|desk| {
@@ -386,8 +386,10 @@ fn take_picture(path: PathBuf, tries: u32) {
             return;
         }
         let result = ui.window().take_snapshot().map_err(io::Error::other).and_then(|b| save_png(&path, &b));
-        if let Err(e) = result {
-            eprintln!("screenshot failed: {e}");
+        match result {
+            Ok(()) => {}
+            Err(_) if tries > 0 => early = true,
+            Err(e) => eprintln!("screenshot failed: {e}"),
         }
     });
     if early {
