@@ -22,7 +22,8 @@ else
     step "no previous version of the package exists: the upgrade was not tried"
     installpkg "$new"
 fi
-[ "$(ls /var/log/packages | grep -c '^openstentor-')" -eq 1 ] || fail "two versions are installed"
+set -- /var/log/packages/openstentor-*
+[ $# -eq 1 ] || fail "two versions are installed"
 installed "$version"
 [ -x /etc/rc.d/rc.openstentor-guard ] || fail "the rc script of the guard is missing"
 [ -x /usr/libexec/openstentor/openstentor-guard-supervisor ] || fail "the supervisor of the guards is missing"
