@@ -4,6 +4,30 @@ All notable changes to this project are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - unreleased
+
+### Added
+
+- Arrange the channels. The key at the top of the Channels page opens the faders of the console in their order,
+  physical then virtual, each with its number, colour, icon, source and the name you gave it, and beside them
+  the sources that are on no fader. Drag a source onto a fader, or a fader onto
+  another one to change places, or a fader onto the list of free sources to free it. The same works by pressing
+  one and then pressing where it goes, and by keyboard, with names for screen readers.
+- Nothing is written while you arrange. The changes are listed ("Fader 3: Music instead of Game"), a fader that is up
+  and not muted that changes source is announced before applying (what arrives there is heard at once, and a
+  microphone can feed back), then the changes are written one at a time in an order where a source is never on two
+  faders. If the console refuses, changes meanwhile or disconnects, the rest is not written and the page says what
+  was done and what was not. One undo brings the former arrangement back.
+- Keep an arrangement of the faders under a name, for each console (`fader-layouts.json` of the settings folder, a
+  damaged file is never overwritten), and bring it back later into the draft. "As on a new console" gives the
+  assignment of the guides (Pro II: inputs 1 to 4, Bluetooth, pads, USB 1, USB 1 chat, USB 2; Duo: inputs 1 and 2,
+  Bluetooth, pads, then the same three).
+
+### Changed
+
+- The name you gave a channel now follows its source when that source is put on another channel, and comes back
+  with it when it returns.
+
 ## [0.3.0] - unreleased
 
 ### Confirmed on a real console
