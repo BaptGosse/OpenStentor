@@ -117,6 +117,8 @@ component BeforeKey inherits Rectangle {
 component ChannelTitle inherits Rectangle {
     property <int> channel: ChannelsPage.selected;
     property <bool> renaming: false;
+    property <int> editing: 0;
+    property <string> before-edit: "";
     property <bool> edit-focused: name-edit.focused;
     property <length> size: Ui.compact ? Theme.text-title-compact : Theme.text-title;
     property <string> shown: ChannelsPage.title != "" ? ChannelsPage.title : @tr("Channels");
@@ -127,7 +129,9 @@ component ChannelTitle inherits Rectangle {
     horizontal-stretch: 1;
     min-width: 0px;
     changed channel => {
-        root.renaming = false;
+        if root.renaming {
+            root.finish(name-edit.text);
+        }
     }
     changed edit-focused => {
         if !root.edit-focused && root.renaming {
@@ -137,6 +141,8 @@ component ChannelTitle inherits Rectangle {
 
     function begin() {
         if ChannelsPage.can-rename {
+            root.editing = root.channel;
+            root.before-edit = root.given;
             name-edit.text = root.given;
             root.renaming = true;
             name-edit.focus();
@@ -145,8 +151,8 @@ component ChannelTitle inherits Rectangle {
 
     function finish(text: string) {
         root.renaming = false;
-        if text != root.given {
-            ChannelsPage.rename(root.channel, text);
+        if text != root.before-edit {
+            ChannelsPage.rename(root.editing, text);
         }
     }
 
