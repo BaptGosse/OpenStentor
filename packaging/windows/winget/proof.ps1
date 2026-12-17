@@ -17,7 +17,6 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $make = Join-Path $PSScriptRoot 'make.py'
 $work = Join-Path $PWD 'winget-proof'
 $logs = Join-Path $work 'logs'
