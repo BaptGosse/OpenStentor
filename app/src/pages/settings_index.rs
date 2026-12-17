@@ -386,6 +386,11 @@ fn fold(text: &str) -> String {
     text.to_lowercase().replace(['ø', 'Ø'], "o")
 }
 
+/// The setting whose line has this key.
+pub fn find(key: &str) -> Option<Entry> {
+    ENTRIES.iter().find(|entry| entry.key == key).copied()
+}
+
 /// Settings matching every word of `query`, best matches first. A match on the name beats one
 /// on the keywords, which beats one on the section; the console sections come first on a tie.
 pub fn search(query: &str, console_visible: bool) -> Vec<Hit> {
@@ -436,6 +441,13 @@ mod tests {
         }
         assert!(Section::Firmware.is_console() && !Section::Appearance.is_console());
         assert!(Section::ALL.iter().all(|s| ENTRIES.iter().any(|e| e.section == *s)));
+    }
+
+    #[test]
+    fn the_settings_other_pages_lead_to_are_found_by_their_key() {
+        assert_eq!(find("keep-background").map(|e| e.section), Some(Section::Background));
+        assert_eq!(find("midi-bindings").map(|e| e.section), Some(Section::Midi));
+        assert_eq!(find("no-such-setting"), None);
     }
 
     #[test]

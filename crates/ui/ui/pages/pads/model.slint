@@ -374,6 +374,14 @@ export global PadsPage {
     }
 }
 
+/// A binding that has to do with the pad, besides the one its editor changes.
+export struct PadBinding {
+    text: string,
+    detail: string,
+    /// It can be removed here; otherwise it answers more than this pad and is changed in Settings.
+    removable: bool,
+}
+
 /// What a MIDI trigger pad does on this computer. The application fills it from the binding of
 /// the settings that answers the pad's message, and applies what the person changes.
 export global PadsComputer {
@@ -394,6 +402,13 @@ export global PadsComputer {
     in property <string> error;
     /// What the choice made lacks before it works.
     in property <string> missing;
+    /// What the pad keeps doing until then.
+    in property <string> pending;
+    in property <[PadBinding]> others;
+    /// The bindings are switched off, so the pad does nothing; what switching them on runs besides.
+    in property <string> off-note;
+    /// What was just removed from the pad, to give back.
+    in property <string> removed;
 
     in property <string> sound-name;
     in-out property <string> sound-path;
@@ -431,6 +446,12 @@ export global PadsComputer {
     callback kind-selected(int);
     /// The person changed a field: apply it.
     callback changed();
+    /// Text is being typed: it is applied by Enter, or when the person goes elsewhere.
+    callback typed();
+    callback typing-done();
+    callback remove-other(int);
+    callback undo-remove();
+    callback run-bindings();
     callback pick-sound();
     callback sound-chosen(string);
     callback test-sound();

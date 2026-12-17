@@ -778,8 +778,8 @@ msgid "Redo"
 msgstr "Повторить"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/session.slint
-#: crates/ui/ui/pages/recordings/local.slint
 #, rust-format
 msgid "Undo"
 msgstr "Отменить"
@@ -1889,10 +1889,12 @@ msgid "Only an output that leads to someone or something that is also a source c
 msgstr "Исключить источник может только выход, который ведёт к тому, кто сам тоже источник."
 
 #: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes.slint
 msgid "Profiles"
 msgstr "Профили"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes.slint
 msgid "Keep the mix of this output under a name, and bring it back later or on another output"
 msgstr "Сохраните микс этого выхода под именем и верните его позже или на другом выходе"
 
@@ -2427,6 +2429,20 @@ msgid "Do this"
 msgstr "Выполнить"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Run the bindings"
+msgstr "Запускать привязки"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/recordings/local.slint
+msgid "Remove it"
+msgstr "Убрать"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Open the MIDI bindings"
+msgstr "Открыть привязки MIDI"
+
+#: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/kinds.slint
 #: crates/ui/ui/pages/pads/model.slint
 #, rust-format
@@ -2543,8 +2559,8 @@ msgstr "Аргументы через пробел"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Started without a shell. For quotes or pipes, write a script and run it."
-msgstr "Запускается без оболочки. Для кавычек или конвейеров напишите скрипт и запустите его."
+msgid "Started without a shell. Put an argument that has spaces between double quotes. For pipes, write a script and run it."
+msgstr "Запускается без оболочки. Аргумент с пробелами заключите в прямые кавычки (\"). Для конвейеров напишите скрипт и запустите его."
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -4144,10 +4160,6 @@ msgid "The passage to remove ends here"
 msgstr "Удаляемый фрагмент заканчивается здесь"
 
 #: crates/ui/ui/pages/recordings/local.slint
-msgid "Remove it"
-msgstr "Убрать"
-
-#: crates/ui/ui/pages/recordings/local.slint
 msgid "Takes the passage out of the exported sound"
 msgstr "Убирает фрагмент из экспортируемого звука"
 
@@ -4941,10 +4953,6 @@ msgstr "Изменить: {}"
 #, rust-format
 msgid "MIDI bindings"
 msgstr "Привязки MIDI"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Run the bindings"
-msgstr "Запускать привязки"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "No binding yet. A pad press on the console can mute a channel, start the recorder or run a program."
@@ -6989,6 +6997,19 @@ msgstr "Этот пэд на показанной консоли не относ
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
+msgid "The bindings are switched off, so this pad does nothing on the computer."
+msgstr "Привязки выключены, поэтому на компьютере этот пэд ничего не делает."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The bindings are switched off, so this pad does nothing on the computer. Running them also runs {n} other binding of Settings."
+msgid_plural "The bindings are switched off, so this pad does nothing on the computer. Running them also runs {n} other bindings of Settings."
+msgstr[0] "Привязки выключены, поэтому на компьютере этот пэд ничего не делает. Вместе с ними заработает ещё {n} привязка из настроек."
+msgstr[1] "Привязки выключены, поэтому на компьютере этот пэд ничего не делает. Вместе с ними заработают ещё {n} привязки из настроек."
+msgstr[2] "Привязки выключены, поэтому на компьютере этот пэд ничего не делает. Вместе с ними заработают ещё {n} привязок из настроек."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
 msgid "Your desktop asks once before OpenStentor can press keys. Nothing is pressed without your answer."
 msgstr "Рабочий стол один раз спросит вас, прежде чем OpenStentor сможет нажимать клавиши. Без вашего ответа ничего нажато не будет."
 
@@ -6998,9 +7019,20 @@ msgid "OpenStentor cannot press keys on Windows and macOS yet."
 msgstr "OpenStentor пока не умеет нажимать клавиши в Windows и macOS."
 
 #: app/src/pages/app_settings/pad_link.rs
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Looking for the portal of your desktop"
+msgstr "Поиск портала рабочего стола"
+
+#: app/src/pages/app_settings/pad_link.rs
 #, rust-format
 msgid "This desktop does not let an application press keys. GNOME and KDE do, through their portal."
 msgstr "Этот рабочий стол не позволяет приложению нажимать клавиши. GNOME и KDE позволяют это через свой портал."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The record key of the console sends the same message."
+msgstr "Кнопка записи консоли отправляет то же сообщение."
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -7016,6 +7048,41 @@ msgstr "Другие пэды отправляют то же сообщение.
 #, rust-format
 msgid "Hold needs the pad to send a message when it is released. Choose Both under Sends, above."
 msgstr "Для режима «Удержание» пэд должен отправлять сообщение при отпускании. Выберите Both в поле Sends выше."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Hold needs the value when released to differ from the value when pressed. Change one, above."
+msgstr "Для режима «Удержание» значение при отпускании должно отличаться от значения при нажатии. Измените одно из них выше."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "This pad also does this: {action}"
+msgstr "Этот пэд делает ещё и это: {action}"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "{message}: it can answer other pads too, so it is changed in Settings."
+msgstr "{message}: эта привязка может отвечать и другим пэдам, поэтому она меняется в настройках."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "This stays on the message the pad sent before: {action}"
+msgstr "Это осталось на сообщении, которое пэд отправлял раньше: {action}"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "{message}: another pad still sends it."
+msgstr "{message}: его всё ещё отправляет другой пэд."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Removed from this pad: {action}"
+msgstr "Убрано с этого пэда: {action}"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Until then, this pad still does this: {action}"
+msgstr "До тех пор этот пэд по-прежнему делает это: {action}"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -7042,11 +7109,6 @@ msgstr "Данные"
 #, rust-format
 msgid "Cache"
 msgstr "Кэш"
-
-#: app/src/pages/app_settings.rs
-#, rust-format
-msgid "Looking for the portal of your desktop"
-msgstr "Поиск портала рабочего стола"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -8857,6 +8919,11 @@ msgstr "неизвестно"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
+msgid "A double quote is not closed."
+msgstr "Кавычка (\") не закрыта."
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
 msgid "{what} must be between 0 and 127"
 msgstr "{what}: от 0 до 127"
 
@@ -8905,6 +8972,19 @@ msgstr "Укажите программу для запуска"
 #, rust-format
 msgid "This action cannot be created here"
 msgstr "Здесь это действие создать нельзя"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{output} now has its own choice of sources. Undo brings it back."
+msgstr "У {output} теперь собственный выбор источников. Отмена вернёт прежний."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Listening is off for {n} channel. Undo brings it back."
+msgid_plural "Listening is off for {n} channels. Undo brings it back."
+msgstr[0] "Прослушка выключена для {n} канала. Отмена вернёт её."
+msgstr[1] "Прослушка выключена для {n} каналов. Отмена вернёт её."
+msgstr[2] "Прослушка выключена для {n} каналов. Отмена вернёт их."
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -9001,6 +9081,11 @@ msgstr[2] "{n} источников профиля отсутствуют на �
 #, rust-format
 msgid "{source} stays off: {output} would hear itself."
 msgstr "{source} остаётся выключенным: иначе {output} услышит сам себя."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{source} is on: {output} will hear itself. Whoever speaks from there gets their own voice back."
+msgstr "Источник {source} включён: {output} услышит сам себя. Тот, кто говорит оттуда, услышит свой голос обратно."
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -9119,6 +9204,16 @@ msgstr "Порядок CallMe 2 и 3"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "Let {output} hear itself?"
+msgstr "Разрешить, чтобы {output} слышал сам себя?"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Let it hear itself"
+msgstr "Разрешить"
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "Nothing to change: {output} already plays “{name}”."
 msgstr "Менять нечего: {output} уже воспроизводит «{name}»."
 
@@ -9204,11 +9299,6 @@ msgstr "Не удалось сохранить микс: {error}"
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "{output} now has its own choice of sources. Undo brings it back."
-msgstr "У {output} теперь собственный выбор источников. Отмена вернёт прежний."
-
-#: app/src/pages/mixes.rs
-#, rust-format
 msgid "{source} on {output}"
 msgstr "{source} на {output}"
 
@@ -9251,14 +9341,6 @@ msgstr "Копировать {from} в {to}"
 #, rust-format
 msgid "Reset {output}"
 msgstr "Сбросить {output}"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Listening is off for {n} channel. Undo brings it back."
-msgid_plural "Listening is off for {n} channels. Undo brings it back."
-msgstr[0] "Прослушка выключена для {n} канала. Отмена вернёт её."
-msgstr[1] "Прослушка выключена для {n} каналов. Отмена вернёт её."
-msgstr[2] "Прослушка выключена для {n} каналов. Отмена вернёт их."
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -13231,6 +13313,11 @@ msgstr "у этой консоли нет такой настройки"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
+msgid "switched off in Settings, Under test"
+msgstr "выключено в «Настройках», раздел «На проверке»"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
 msgid "set by the console for wireless transmitters"
 msgstr "задаётся консолью для беспроводных передатчиков"
 
@@ -14421,6 +14508,9 @@ msgstr "дек."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "Started without a shell. For quotes or pipes, write a script and run it."
+#~ msgstr "Запускается без оболочки. Для кавычек или конвейеров напишите скрипт и запустите его."
 
 #, rust-format
 #~ msgid "Serial numbers of the transmitters"

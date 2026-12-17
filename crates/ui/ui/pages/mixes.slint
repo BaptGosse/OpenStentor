@@ -76,6 +76,18 @@ export component MixesView inherits Rectangle {
             if MixesPage.has-emergency-mute && MixesPage.emergency-mute: EmergencyLamp {
                 active: MixesPage.emergency-mute;
             }
+            if Ui.compact && root.shown == 0 && MixesPage.outputs.length > 0: VerticalLayout {
+                alignment: end;
+                horizontal-stretch: 0;
+                Button {
+                    small: true;
+                    text: @tr("Profiles");
+                    tip: @tr("Keep the mix of this output under a name, and bring it back later or on another output");
+                    clicked => {
+                        MixesPage.profiles-open = true;
+                    }
+                }
+            }
             if MixesPage.can-undo: IconButton {
                 icon: Icons.undo;
                 kind: ButtonKind.normal;

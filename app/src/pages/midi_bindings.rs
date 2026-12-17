@@ -205,6 +205,42 @@ pub fn action_summary_named(action: &Action, given: &dyn Fn(i32) -> Option<Strin
     }
 }
 
+/// The arguments of a program as one line of text: one that is empty, or that has a space or a
+/// double quote, stands between double quotes.
+pub fn join_args(args: &[String]) -> String {
+    let written = |arg: &String| {
+        if arg.is_empty() || arg.contains(|c: char| c.is_whitespace() || c == '"') {
+            format!("\"{}\"", arg.replace('"', "\"\""))
+        } else {
+            arg.clone()
+        }
+    };
+    args.iter().map(written).collect::<Vec<_>>().join(" ")
+}
+
+/// The arguments written in a line of text, as [`join_args`] writes them: separated by spaces, but
+/// for those between double quotes, where two quotes in a row are one quote.
+pub fn split_args(text: &str) -> Result<Vec<String>, String> {
+    let (mut args, mut arg, mut quoted) = (Vec::new(), None::<String>, false);
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '"' if quoted && chars.next_if_eq(&'"').is_some() => arg.get_or_insert_default().push('"'),
+            '"' => {
+                quoted = !quoted;
+                arg.get_or_insert_default();
+            }
+            c if c.is_whitespace() && !quoted => args.extend(arg.take()),
+            c => arg.get_or_insert_default().push(c),
+        }
+    }
+    if quoted {
+        return Err(tr!("A double quote is not closed."));
+    }
+    args.extend(arg);
+    Ok(args)
+}
+
 /// Everything the editor holds for one binding.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Draft {
@@ -241,7 +277,7 @@ impl Draft {
     pub fn of(binding: &Binding) -> Draft {
         let (action, params) = classify(&binding.action);
         let (program, args) = match &binding.action {
-            Action::Shell { program, args } => (program.clone(), args.join(" ")),
+            Action::Shell { program, args } => (program.clone(), join_args(args)),
             Action::Api { .. } | Action::Sound(_) | Action::Keys { .. } | Action::StopSounds => {
                 (String::new(), String::new())
             }
@@ -297,6 +333,7 @@ impl Draft {
         };
         let [p1, p2] = self.params;
         let console = original.and_then(|b| b.console.clone());
+        let source = original.and_then(|b| b.source.clone());
         let command = match self.action {
             ActionKind::Mute => Command::ChannelMute {
                 channel: ChannelRef::Number(range(p1, &tr!("The channel"), 9)?.into()),
@@ -324,6 +361,7 @@ impl Draft {
                 return Ok(Binding {
                     name: self.name.trim().to_string(),
                     console,
+                    source,
                     trigger,
                     action: Action::StopSounds,
                 });
@@ -333,10 +371,11 @@ impl Draft {
                 if program.is_empty() {
                     return Err(tr!("Enter the program to run").into());
                 }
-                let args = self.args.split_whitespace().map(str::to_string).collect();
+                let args = split_args(&self.args)?;
                 return Ok(Binding {
                     name: self.name.trim().to_string(),
                     console,
+                    source,
                     trigger,
                     action: Action::Shell { program: program.to_string(), args },
                 });
@@ -345,10 +384,11 @@ impl Draft {
                 let action = original
                     .map(|b| b.action.clone())
                     .ok_or_else(|| tr!("This action cannot be created here"))?;
-                return Ok(Binding { name: self.name.trim().to_string(), console, trigger, action });
+                return Ok(Binding { name: self.name.trim().to_string(), console, source, trigger, action });
             }
         };
-        Ok(Binding { name: self.name.trim().to_string(), console, trigger, action: Action::Api { command } })
+        let name = self.name.trim().to_string();
+        Ok(Binding { name, console, source, trigger, action: Action::Api { command } })
     }
 }
 
@@ -361,6 +401,7 @@ mod tests {
         Binding {
             name: "Mic".into(),
             console: Some("Studio".into()),
+            source: Some("00000000000000ff".into()),
             trigger: Trigger { kind: Kind::NoteOn, number: 36, channel: Some(10), value: Some(100) },
             action,
         }
@@ -398,6 +439,7 @@ mod tests {
             Action::Api { command: Command::BankStep { step: -1 } },
             Action::Api { command: Command::RecorderMarker },
             Action::Shell { program: "notify-send".into(), args: vec!["Hello".into(), "world".into()] },
+            Action::Shell { program: "notify-send".into(), args: vec!["Fader at the top".into()] },
             Action::StopSounds,
             Action::Keys { keys: "Ctrl+Shift+M".into() },
             Action::Sound(Play {
@@ -411,6 +453,25 @@ mod tests {
             let draft = Draft::of(&original);
             assert_eq!(draft.build(Some(&original)).expect("build"), original);
         }
+    }
+
+    #[test]
+    fn arguments_are_the_same_once_written_in_a_line_and_read_again() {
+        for args in [
+            vec![],
+            vec!["-l", "/home/me"],
+            vec!["Fader at the top", "-t", "10"],
+            vec!["", " ", "a\tb"],
+            vec![r#"say "hello""#, r#"5""#, r"C:\Program Files\x\", r#"""#],
+        ] {
+            let args: Vec<String> = args.into_iter().map(str::to_string).collect();
+            assert_eq!(split_args(&join_args(&args)), Ok(args));
+        }
+        assert_eq!(join_args(&["-t".into(), "Fader at the top".into()]), r#"-t "Fader at the top""#);
+        let read = |text| split_args(text).expect("read");
+        assert_eq!(read("  Hello   world "), ["Hello", "world"]);
+        assert_eq!(read(r#"--title="On air" it's"#), ["--title=On air", "it's"]);
+        assert!(split_args(r#"one "two three"#).is_err());
     }
 
     #[test]

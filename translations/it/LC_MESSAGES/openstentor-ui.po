@@ -778,8 +778,8 @@ msgid "Redo"
 msgstr "Ripeti"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/session.slint
-#: crates/ui/ui/pages/recordings/local.slint
 #, rust-format
 msgid "Undo"
 msgstr "Annulla"
@@ -1889,10 +1889,12 @@ msgid "Only an output that leads to someone or something that is also a source c
 msgstr "Solo un’uscita che porta a qualcuno o qualcosa che è anche una sorgente può escluderla."
 
 #: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes.slint
 msgid "Profiles"
 msgstr "Profili"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes.slint
 msgid "Keep the mix of this output under a name, and bring it back later or on another output"
 msgstr "Conserva il mix di questa uscita con un nome e ripristinalo più tardi o su un’altra uscita"
 
@@ -2425,6 +2427,20 @@ msgid "Do this"
 msgstr "Fai questo"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Run the bindings"
+msgstr "Esegui le associazioni"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/recordings/local.slint
+msgid "Remove it"
+msgstr "Rimuovi"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Open the MIDI bindings"
+msgstr "Apri le associazioni MIDI"
+
+#: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/kinds.slint
 #: crates/ui/ui/pages/pads/model.slint
 #, rust-format
@@ -2541,8 +2557,8 @@ msgstr "Argomenti, separati da spazi"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Started without a shell. For quotes or pipes, write a script and run it."
-msgstr "Avviato senza shell. Per virgolette o pipe, scrivi uno script ed eseguilo."
+msgid "Started without a shell. Put an argument that has spaces between double quotes. For pipes, write a script and run it."
+msgstr "Avviato senza shell. Metti tra virgolette dritte (\") un argomento che contiene spazi. Per le pipe, scrivi uno script ed eseguilo."
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -4142,10 +4158,6 @@ msgid "The passage to remove ends here"
 msgstr "Il passaggio da rimuovere finisce qui"
 
 #: crates/ui/ui/pages/recordings/local.slint
-msgid "Remove it"
-msgstr "Rimuovi"
-
-#: crates/ui/ui/pages/recordings/local.slint
 msgid "Takes the passage out of the exported sound"
 msgstr "Toglie il passaggio dal suono esportato"
 
@@ -4937,10 +4949,6 @@ msgstr "Modifica {}"
 #, rust-format
 msgid "MIDI bindings"
 msgstr "Associazioni MIDI"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Run the bindings"
-msgstr "Esegui le associazioni"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "No binding yet. A pad press on the console can mute a channel, start the recorder or run a program."
@@ -6975,6 +6983,18 @@ msgstr "Questo pad non è un pad trigger MIDI della console mostrata."
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
+msgid "The bindings are switched off, so this pad does nothing on the computer."
+msgstr "Le associazioni sono disattivate, quindi questo pad non fa nulla sul computer."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The bindings are switched off, so this pad does nothing on the computer. Running them also runs {n} other binding of Settings."
+msgid_plural "The bindings are switched off, so this pad does nothing on the computer. Running them also runs {n} other bindings of Settings."
+msgstr[0] "Le associazioni sono disattivate, quindi questo pad non fa nulla sul computer. Eseguirle attiva anche {n} altra associazione delle Impostazioni."
+msgstr[1] "Le associazioni sono disattivate, quindi questo pad non fa nulla sul computer. Eseguirle attiva anche altre {n} associazioni delle Impostazioni."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
 msgid "Your desktop asks once before OpenStentor can press keys. Nothing is pressed without your answer."
 msgstr "Il tuo desktop chiede una volta prima che OpenStentor possa premere dei tasti. Senza la tua risposta non viene premuto nulla."
 
@@ -6984,9 +7004,20 @@ msgid "OpenStentor cannot press keys on Windows and macOS yet."
 msgstr "OpenStentor non può ancora premere dei tasti su Windows e macOS."
 
 #: app/src/pages/app_settings/pad_link.rs
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Looking for the portal of your desktop"
+msgstr "Ricerca del portale del desktop"
+
+#: app/src/pages/app_settings/pad_link.rs
 #, rust-format
 msgid "This desktop does not let an application press keys. GNOME and KDE do, through their portal."
 msgstr "Questo desktop non permette a un’applicazione di premere dei tasti. GNOME e KDE lo permettono, tramite il loro portale."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The record key of the console sends the same message."
+msgstr "Il tasto di registrazione della console invia lo stesso messaggio."
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -7002,6 +7033,41 @@ msgstr "Altri pad inviano lo stesso messaggio."
 #, rust-format
 msgid "Hold needs the pad to send a message when it is released. Choose Both under Sends, above."
 msgstr "Tieni richiede che il pad invii un messaggio al rilascio. Scegli Both sotto Sends, qui sopra."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Hold needs the value when released to differ from the value when pressed. Change one, above."
+msgstr "Tieni richiede che il valore al rilascio sia diverso da quello alla pressione. Cambiane uno, qui sopra."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "This pad also does this: {action}"
+msgstr "Questo pad fa anche questo: {action}"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "{message}: it can answer other pads too, so it is changed in Settings."
+msgstr "{message}: questa associazione può rispondere anche ad altri pad, quindi si modifica nelle Impostazioni."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "This stays on the message the pad sent before: {action}"
+msgstr "Questo resta sul messaggio che il pad inviava prima: {action}"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "{message}: another pad still sends it."
+msgstr "{message}: un altro pad lo invia ancora."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Removed from this pad: {action}"
+msgstr "Rimosso da questo pad: {action}"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Until then, this pad still does this: {action}"
+msgstr "Fino ad allora, questo pad continua a fare questo: {action}"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -7028,11 +7094,6 @@ msgstr "Dati"
 #, rust-format
 msgid "Cache"
 msgstr "Cache"
-
-#: app/src/pages/app_settings.rs
-#, rust-format
-msgid "Looking for the portal of your desktop"
-msgstr "Ricerca del portale del desktop"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -8831,6 +8892,11 @@ msgstr "sconosciuto"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
+msgid "A double quote is not closed."
+msgstr "Una virgoletta (\") non è chiusa."
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
 msgid "{what} must be between 0 and 127"
 msgstr "{what} deve essere compreso tra 0 e 127"
 
@@ -8879,6 +8945,18 @@ msgstr "Inserisci il programma da eseguire"
 #, rust-format
 msgid "This action cannot be created here"
 msgstr "Questa azione non può essere creata qui"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{output} now has its own choice of sources. Undo brings it back."
+msgstr "{output} ora ha una scelta propria di sorgenti. Annulla ripristina la situazione precedente."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Listening is off for {n} channel. Undo brings it back."
+msgid_plural "Listening is off for {n} channels. Undo brings it back."
+msgstr[0] "L’ascolto è disattivato per {n} canale. Annulla lo riattiva."
+msgstr[1] "L’ascolto è disattivato per {n} canali. Annulla lo riattiva."
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -8973,6 +9051,11 @@ msgstr[1] "{n} sorgenti del profilo non sono presenti su questa console e vengon
 #, rust-format
 msgid "{source} stays off: {output} would hear itself."
 msgstr "{source} resta disattivata: altrimenti {output} sentirebbe sé stesso."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{source} is on: {output} will hear itself. Whoever speaks from there gets their own voice back."
+msgstr "{source} è attiva: {output} sentirà sé stesso. Chi parla da lì risente la propria voce."
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -9090,6 +9173,16 @@ msgstr "L’ordine di CallMe 2 e 3"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "Let {output} hear itself?"
+msgstr "Lasciare che {output} senta sé stesso?"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Let it hear itself"
+msgstr "Lascia che si senta"
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "Nothing to change: {output} already plays “{name}”."
 msgstr "Niente da cambiare: {output} riproduce già “{name}”."
 
@@ -9175,11 +9268,6 @@ msgstr "Non è stato possibile conservare il mix: {error}"
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "{output} now has its own choice of sources. Undo brings it back."
-msgstr "{output} ora ha una scelta propria di sorgenti. Annulla ripristina la situazione precedente."
-
-#: app/src/pages/mixes.rs
-#, rust-format
 msgid "{source} on {output}"
 msgstr "{source} su {output}"
 
@@ -9222,13 +9310,6 @@ msgstr "Copia {from} su {to}"
 #, rust-format
 msgid "Reset {output}"
 msgstr "Reimposta {output}"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Listening is off for {n} channel. Undo brings it back."
-msgid_plural "Listening is off for {n} channels. Undo brings it back."
-msgstr[0] "L’ascolto è disattivato per {n} canale. Annulla lo riattiva."
-msgstr[1] "L’ascolto è disattivato per {n} canali. Annulla lo riattiva."
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -13178,6 +13259,11 @@ msgstr "questa console non ha questa impostazione"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
+msgid "switched off in Settings, Under test"
+msgstr "disattivata in Impostazioni, In fase di prova"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
 msgid "set by the console for wireless transmitters"
 msgstr "impostata dalla console per i trasmettitori wireless"
 
@@ -14368,6 +14454,9 @@ msgstr "dic"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "Started without a shell. For quotes or pipes, write a script and run it."
+#~ msgstr "Avviato senza shell. Per virgolette o pipe, scrivi uno script ed eseguilo."
 
 #, rust-format
 #~ msgid "Serial numbers of the transmitters"

@@ -654,6 +654,10 @@ impl<'a> Builder<'a> {
                     if !differs && !again {
                         continue;
                     }
+                    if classify::needs(key).is_some_and(|c| !self.options.capabilities.has(c)) {
+                        self.skip(what, tr!("switched off in Settings, Under test"));
+                        continue;
+                    }
                     if key == "inputMicrophoneType" && value.as_i64() == Some(WIRELESS_TYPE) {
                         self.skip(what, tr!("set by the console for wireless transmitters"));
                         continue;

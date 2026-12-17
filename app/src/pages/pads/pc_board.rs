@@ -208,11 +208,8 @@ pub fn refresh(ui: &AppWindow) {
     if !crate::platform::SOUND_OUTPUT {
         outputs.truncate(1);
     }
-    let output = if crate::platform::SOUND_OUTPUT {
-        pad_actions::with_output(&mut outputs, &board.output)
-    } else {
-        0
-    };
+    let output =
+        if crate::platform::SOUND_OUTPUT { pad_actions::with_output(&mut outputs, &board.output) } else { 0 };
     page.set_outputs(strings(outputs.iter().map(|o| o.label.clone())));
     page.set_output(i32::try_from(output).unwrap_or(0));
     page.set_output_ok(crate::platform::SOUND_OUTPUT);
@@ -237,7 +234,12 @@ pub fn tick(ui: &AppWindow) {
     let running = soundboard::running();
     page.set_any_playing(!running.is_empty());
     let follow = |row: &mut SoundTile| {
-        let play = Play { file: PathBuf::from(row.file.as_str()), output: output.clone(), volume: 100, mode: SoundMode::Toggle };
+        let play = Play {
+            file: PathBuf::from(row.file.as_str()),
+            output: output.clone(),
+            volume: 100,
+            mode: SoundMode::Toggle,
+        };
         let status = soundboard::status_of(&play, &running);
         let changed = row.playing != status.playing || (row.progress - status.progress).abs() > STEP;
         row.playing = status.playing;
@@ -301,7 +303,8 @@ fn follow_pad(ui: &AppWindow, id: u32) {
 }
 
 fn follow_every_pad(ui: &AppWindow) {
-    let ids: Vec<u32> = soundboard::with(|s| s.board().tiles().filter(|t| t.pad.is_some()).map(|t| t.id).collect());
+    let ids: Vec<u32> =
+        soundboard::with(|s| s.board().tiles().filter(|t| t.pad.is_some()).map(|t| t.id).collect());
     for id in ids {
         follow_pad(ui, id);
     }
@@ -506,7 +509,9 @@ pub fn wire(ui: &AppWindow) {
         let to = match from {
             None => 0,
             Some(at) => {
-                let moved = i64::try_from(at).unwrap_or(0) + i64::from(dx) + i64::from(dy) * i64::from(columns.max(1));
+                let moved = i64::try_from(at).unwrap_or(0)
+                    + i64::from(dx)
+                    + i64::from(dy) * i64::from(columns.max(1));
                 usize::try_from(moved.clamp(0, i64::try_from(last).unwrap_or(0))).unwrap_or(at)
             }
         };
@@ -531,7 +536,9 @@ pub fn wire(ui: &AppWindow) {
     });
     let weak = ui.as_weak();
     page.on_set_colour(move |id, index| {
-        let (Some(ui), Some(id), Ok(index)) = (weak.upgrade(), tile_id(id), u8::try_from(index)) else { return };
+        let (Some(ui), Some(id), Ok(index)) = (weak.upgrade(), tile_id(id), u8::try_from(index)) else {
+            return;
+        };
         if index < soundboard::COLOURS {
             edit(&ui, |b| b.edit_tile(id, |t| t.colour = index));
             refresh(&ui);
@@ -574,10 +581,14 @@ pub fn wire(ui: &AppWindow) {
         if let Some(pad) = wanted {
             let play = soundboard::with(|s| s.board().tile(id).map(|t| s.board().play_of(t)));
             let Some(play) = play else { return };
-            if let Err(why) = app_settings::bind_tile(&ui, pad, Some(play)) {
-                notify(&ui, why);
-                refresh(&ui);
-                return;
+            match app_settings::bind_tile(&ui, pad, Some(play)) {
+                Ok(None) => {}
+                Ok(Some(note)) => notify(&ui, note),
+                Err(why) => {
+                    notify(&ui, why);
+                    refresh(&ui);
+                    return;
+                }
             }
         }
         let_go_of_pad(&ui, before);

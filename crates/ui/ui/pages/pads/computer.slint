@@ -63,6 +63,7 @@ export component ComputerActions inherits VerticalLayout {
     spacing: Theme.s3;
     padding-top: Theme.s3;
     init => {
+        PadsComputer.typing-done();
         PadsComputer.refresh(root.pad.index);
     }
     changed signature => {
@@ -82,7 +83,7 @@ export component ComputerActions inherits VerticalLayout {
         spacing: Theme.s2;
         Text {
             text: PadsComputer.conflict;
-            color: Theme.orange;
+            color: Theme.orange-text;
             font-size: Theme.text-body;
             wrap: word-wrap;
         }
@@ -107,7 +108,7 @@ export component ComputerActions inherits VerticalLayout {
                 label: @tr("Do this");
                 min-width: 220px;
                 options: PadsComputer.kinds;
-                current: PadsComputer.kind;
+                current <=> PadsComputer.kind;
                 selected(i) => {
                     PadsComputer.kind-selected(i);
                 }
@@ -115,6 +116,71 @@ export component ComputerActions inherits VerticalLayout {
         }
     }
 
+    if PadsComputer.removed != "": VerticalLayout {
+        spacing: Theme.s2;
+        Note {
+            text: PadsComputer.removed;
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                text: @tr("Undo");
+                icon: Icons.undo;
+                clicked => {
+                    PadsComputer.undo-remove();
+                }
+            }
+        }
+    }
+    if PadsComputer.off-note != "": VerticalLayout {
+        spacing: Theme.s2;
+        Text {
+            text: PadsComputer.off-note;
+            color: Theme.orange-text;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                text: @tr("Run the bindings");
+                kind: ButtonKind.main;
+                clicked => {
+                    PadsComputer.run-bindings();
+                }
+            }
+        }
+    }
+    for other[i] in PadsComputer.others: VerticalLayout {
+        spacing: Theme.s2;
+        Text {
+            text: other.text;
+            color: Theme.orange-text;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+
+        Note {
+            text: other.detail;
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                text: other.removable ? @tr("Remove it") : @tr("Open the MIDI bindings");
+                clicked => {
+                    if other.removable {
+                        PadsComputer.remove-other(i);
+                    } else {
+                        SettingsPage.open-setting("midi-bindings");
+                        Ui.page = Pages.settings;
+                    }
+                }
+            }
+        }
+    }
     if PadsComputer.kind == 1: VerticalLayout {
         spacing: Theme.s3;
         Field {
@@ -148,9 +214,8 @@ export component ComputerActions inherits VerticalLayout {
                     label: @tr("Plays on");
                     min-width: 220px;
                     options: PadsComputer.outputs;
-                    current: PadsComputer.output;
+                    current <=> PadsComputer.output;
                     selected(i) => {
-                        PadsComputer.output = i;
                         PadsComputer.changed();
                     }
                 }
@@ -209,7 +274,7 @@ export component ComputerActions inherits VerticalLayout {
 
         if PadsComputer.note != "": Text {
             text: PadsComputer.note;
-            color: Theme.orange;
+            color: Theme.orange-text;
             font-size: Theme.text-body;
             wrap: word-wrap;
         }
@@ -284,12 +349,15 @@ export component ComputerActions inherits VerticalLayout {
             label: @tr("Program to run");
             text <=> PadsComputer.program;
             placeholder: "notify-send";
+            edited(text) => {
+                PadsComputer.typed();
+            }
             accepted(text) => {
-                PadsComputer.changed();
+                PadsComputer.typing-done();
             }
             changed focused => {
                 if !self.focused {
-                    PadsComputer.changed();
+                    PadsComputer.typing-done();
                 }
             }
         }
@@ -298,18 +366,21 @@ export component ComputerActions inherits VerticalLayout {
             label: @tr("Arguments");
             text <=> PadsComputer.args;
             placeholder: @tr("Arguments, separated by spaces");
+            edited(text) => {
+                PadsComputer.typed();
+            }
             accepted(text) => {
-                PadsComputer.changed();
+                PadsComputer.typing-done();
             }
             changed focused => {
                 if !self.focused {
-                    PadsComputer.changed();
+                    PadsComputer.typing-done();
                 }
             }
         }
 
         Legend {
-            text: @tr("Started without a shell. For quotes or pipes, write a script and run it.");
+            text: @tr("Started without a shell. Put an argument that has spaces between double quotes. For pipes, write a script and run it.");
             wrap: word-wrap;
         }
     }
@@ -324,7 +395,7 @@ export component ComputerActions inherits VerticalLayout {
                     min-width: 220px;
                     list-height: 220px;
                     options: PadsComputer.actions;
-                    current: PadsComputer.action;
+                    current <=> PadsComputer.action;
                     selected(i) => {
                         PadsComputer.action-selected(i);
                     }
@@ -378,6 +449,12 @@ export component ComputerActions inherits VerticalLayout {
         text: PadsComputer.missing;
         wrap: word-wrap;
     }
+    if PadsComputer.pending != "": Text {
+        text: PadsComputer.pending;
+        color: Theme.orange-text;
+        font-size: Theme.text-body;
+        wrap: word-wrap;
+    }
     if PadsComputer.error != "": Text {
         text: PadsComputer.error;
         color: Theme.red-text;
@@ -396,8 +473,7 @@ export component ComputerActions inherits VerticalLayout {
             kind: ButtonKind.quiet;
             text: @tr("Keep running in the background");
             clicked => {
-                SettingsPage.section = 9;
-                SettingsPage.highlight = "keep-background";
+                SettingsPage.open-setting("keep-background");
                 Ui.page = Pages.settings;
             }
         }

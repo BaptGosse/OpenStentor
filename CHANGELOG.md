@@ -68,11 +68,13 @@ All notable changes to this project are written here. The format follows
   there. A sound comes from the library, plays on the usual output or on a channel of the console (so that it
   reaches the stream), with a volume, toggle, one shot or hold, and a key that stops every sound; several play
   together. A shortcut is recorded by pressing it and pressed through the RemoteDesktop portal of the desktop,
-  which asks once. Two pads that send the same message are told, with a free number to use. It only works while
-  OpenStentor runs, and the editor says so with a link to the background setting. None of it has been tried on a
-  real console yet.
+  which asks once. Two pads that send the same message are told, with a free number to use. The page says
+  everything the pad runs: the bindings that answer it besides its own, an action that stayed on the message it
+  sent before, and that nothing runs while "Run the bindings" is off, which only you turn on. "Nothing" has an
+  undo on the page. It only works while OpenStentor runs, and the editor says so with a link to the background
+  setting. None of it has been tried on a real console yet.
 - Settings, MIDI bindings: an action "Stop all sounds of this computer", and the sounds and shortcuts set from
-  a pad are listed and kept as they are.
+  a pad are listed and kept as they are. A binding made from a pad answers its console only.
 - Mix profiles on the Mixes page: save what an output plays under a name and bring it back on any output. A
   question lists every source with its level in dB before anything is written, those that become louder than now
   first and marked, and it is asked again if the mix changes meanwhile. Only values the page already writes are
@@ -96,7 +98,8 @@ All notable changes to this project are written here. The format follows
 - Settings, Behaviour: Date and time says that the console does not send the date, the time or whether it sets
   them by itself; the daylight saving is shown in advanced mode. The 24 hour clock and the clock on the home
   screen can be chosen, but have never been written to a real console: they stay locked until Settings, Under
-  test, "Clock format and home screen clock", is switched on. The time zone and the theme are shown and not
+  test, "Clock format and home screen clock", is switched on, and until then the restore of a show leaves them as
+  they are and says so. The time zone and the theme are shown and not
   changed, because only one zone is named and the theme numbers have no known meaning.
 - A sample rate for exports in advanced mode: as recorded (the default), 44.1 or 48 kHz. Opus is always written
   at 48 kHz and MP3 never above it; a WAV is only copied as it is when its rate does not change.
@@ -120,12 +123,22 @@ All notable changes to this project are written here. The format follows
 
 ### Fixed
 
+- Settings: changing a setting no longer brings back the folders of sounds and the interface mode of when
+  OpenStentor was started. A preferences file that cannot be read is left alone, with a message, instead of being
+  replaced by the defaults at the next change.
+- Settings, MIDI bindings: opening and saving a binding no longer cuts the arguments of its program at every
+  space. An argument with spaces is written between double quotes.
 - Mixes, Undo: moving a fader no longer stops the undo of a source that has its own level. When a mix was really
   changed since, Undo keeps the step and asks, with the levels it would bring back, instead of dropping it.
-- Mixes, Matrix: copying an output to one that plays "everything except itself" (Chat, Bluetooth, a caller) keeps
-  its own source off, so that nobody starts to hear themselves, and says so. Profiles do the same.
-- Mixes: when the console does not take a source off its fader, the edits that waited behind that one are dropped
-  with it instead of being sent at the next action.
+- Mixes: nobody starts to hear themselves by surprise. Copying an output to one that leaves its own source out
+  (Chat, Bluetooth, a caller), in "everything except itself" or in its own choice, keeps that source off and says
+  so, and so do resetting it and bringing a profile back, however many times. Switching that source on,
+  "Everything", the button of the Check tab and an Undo that would bring it back ask first.
+- Mixes: when the console does not take a source off its fader, only the steps of that drag are dropped instead of
+  being sent at the next action. A source switched off meanwhile is switched off, and mutes, the ducker and the
+  other settings no longer wait behind it.
+- Mixes: "now has its own choice of sources" and "Listening is off" are said once the console has it, no longer
+  when the key is pressed.
 - Without a graphics card the drawn console, its knobs, its record key and its keys keep their round shape and
   flat colours instead of square gradients, and the installer's progress dialog no longer cuts its status line.
   On Windows without OpenGL 2 the flat colours are used too when the system itself draws the window with the

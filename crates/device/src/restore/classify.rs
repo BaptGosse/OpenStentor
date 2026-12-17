@@ -9,7 +9,7 @@ use openstentor_i18n::tr;
 use openstentor_protocol::{Node, Value};
 
 use super::{Category, Stage, ranges};
-use crate::guard;
+use crate::guard::{self, Capability};
 use crate::snapshot::is_sensitive;
 
 /// Gain increase, in dB, above which a restore asks for confirmation.
@@ -299,6 +299,12 @@ const FORBIDDEN: &[&str] = &[
 /// the user has to agree to for it. `None` for a property the guard lets through.
 pub fn guarded(property: &str) -> Option<(Danger, guard::Danger)> {
     (property == "outputMonFixed").then_some((Danger::Speakers, guard::Danger::LoudOutput))
+}
+
+/// The behaviour under test that has to be on for a property to be written: the pages that set it
+/// are locked without it, and a restore leaves it alone too.
+pub fn needs(property: &str) -> Option<Capability> {
+    matches!(property, "systemDateTime24h" | "systemDateTimeOnHome").then_some(Capability::ClockDisplay)
 }
 
 /// True for a property that must never be written by a restore.

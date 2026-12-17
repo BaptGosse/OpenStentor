@@ -778,8 +778,8 @@ msgid "Redo"
 msgstr "[Rédö ñöñ]"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/session.slint
-#: crates/ui/ui/pages/recordings/local.slint
 #, rust-format
 msgid "Undo"
 msgstr "[Üñdö ñöñ]"
@@ -1889,10 +1889,12 @@ msgid "Only an output that leads to someone or something that is also a source c
 msgstr "[Öñlý áñ öütpüt thát léádš tö šöméöñé ör šöméthíñg thát íš álšö á šöürçé çáñ léávé ít öüt. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñö]"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes.slint
 msgid "Profiles"
 msgstr "[Pröfíléš ñöñöé ñ]"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes.slint
 msgid "Keep the mix of this output under a name, and bring it back later or on another output"
 msgstr "[Kéép thé míx öf thíš öütpüt üñdér á ñámé, áñd bríñg ít báçk látér ör öñ áñöthér öütpüt ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñ]"
 
@@ -2425,6 +2427,20 @@ msgid "Do this"
 msgstr "[Dö thíš ñöñöé]"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Run the bindings"
+msgstr "[Rüñ thé bíñdíñgš ñöñöé ñ]"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/recordings/local.slint
+msgid "Remove it"
+msgstr "[Rémövé ít ñöñöé ñ]"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Open the MIDI bindings"
+msgstr "[Öpéñ thé MÍDÍ bíñdíñgš ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/kinds.slint
 #: crates/ui/ui/pages/pads/model.slint
 #, rust-format
@@ -2541,8 +2557,8 @@ msgstr "[Árgüméñtš, šépárátéd bý špáçéš ñöñöé ñöÿñö]"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Started without a shell. For quotes or pipes, write a script and run it."
-msgstr "[Štártéd wíthöüt á šhéll. För qüötéš ör pípéš, wríté á šçrípt áñd rüñ ít. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+msgid "Started without a shell. Put an argument that has spaces between double quotes. For pipes, write a script and run it."
+msgstr "[Štártéd wíthöüt á šhéll. Püt áñ árgüméñt thát háš špáçéš bétwééñ döüblé qüötéš. För pípéš, wríté á šçrípt áñd rüñ ít. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öé]"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -4142,10 +4158,6 @@ msgid "The passage to remove ends here"
 msgstr "[Thé páššágé tö rémövé éñdš héré ñöñöé ñöÿñö]"
 
 #: crates/ui/ui/pages/recordings/local.slint
-msgid "Remove it"
-msgstr "[Rémövé ít ñöñöé ñ]"
-
-#: crates/ui/ui/pages/recordings/local.slint
 msgid "Takes the passage out of the exported sound"
 msgstr "[Tákéš thé páššágé öüt öf thé éxpörtéd šöüñd ñöñöé ñöÿñö ñöéñ]"
 
@@ -4937,10 +4949,6 @@ msgstr "[Édít {} ñöñ]"
 #, rust-format
 msgid "MIDI bindings"
 msgstr "[MÍDÍ bíñdíñgš ñöñöé]"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Run the bindings"
-msgstr "[Rüñ thé bíñdíñgš ñöñöé ñ]"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "No binding yet. A pad press on the console can mute a channel, start the recorder or run a program."
@@ -6975,6 +6983,18 @@ msgstr "[Thíš pád íš ñöt á MÍDÍ tríggér pád öf thé çöñšölé 
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
+msgid "The bindings are switched off, so this pad does nothing on the computer."
+msgstr "[Thé bíñdíñgš áré šwítçhéd öff, šö thíš pád döéš ñöthíñg öñ thé çömpütér. ñöñöé ñöÿñö ñöéñö ÿñöñö éñö]"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The bindings are switched off, so this pad does nothing on the computer. Running them also runs {n} other binding of Settings."
+msgid_plural "The bindings are switched off, so this pad does nothing on the computer. Running them also runs {n} other bindings of Settings."
+msgstr[0] "[Thé bíñdíñgš áré šwítçhéd öff, šö thíš pád döéš ñöthíñg öñ thé çömpütér. Rüññíñg thém álšö rüñš {n} öthér bíñdíñg öf Šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ]"
+msgstr[1] "[Thé bíñdíñgš áré šwítçhéd öff, šö thíš pád döéš ñöthíñg öñ thé çömpütér. Rüññíñg thém álšö rüñš {n} öthér bíñdíñgš öf Šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ]"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
 msgid "Your desktop asks once before OpenStentor can press keys. Nothing is pressed without your answer."
 msgstr "[Ýöür déšktöp áškš öñçé béföré ÖpéñŠtéñtör çáñ préšš kéýš. Ñöthíñg íš préššéd wíthöüt ýöür áñšwér. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿ]"
 
@@ -6984,9 +7004,20 @@ msgid "OpenStentor cannot press keys on Windows and macOS yet."
 msgstr "[ÖpéñŠtéñtör çáññöt préšš kéýš öñ Wíñdöwš áñd máçÖŠ ýét. ñöñöé ñöÿñö ñöéñö ÿñö]"
 
 #: app/src/pages/app_settings/pad_link.rs
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Looking for the portal of your desktop"
+msgstr "[Löökíñg för thé pörtál öf ýöür déšktöp ñöñöé ñöÿñö ñöé]"
+
+#: app/src/pages/app_settings/pad_link.rs
 #, rust-format
 msgid "This desktop does not let an application press keys. GNOME and KDE do, through their portal."
 msgstr "[Thíš déšktöp döéš ñöt lét áñ ápplíçátíöñ préšš kéýš. GÑÖMÉ áñd KDÉ dö, thröügh théír pörtál. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The record key of the console sends the same message."
+msgstr "[Thé réçörd kéý öf thé çöñšölé šéñdš thé šámé méššágé. ñöñöé ñöÿñö ñöéñö ÿñ]"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -7002,6 +7033,41 @@ msgstr "[Öthér pádš šéñd thé šámé méššágé. ñöñöé ñöÿñö
 #, rust-format
 msgid "Hold needs the pad to send a message when it is released. Choose Both under Sends, above."
 msgstr "[Höld ñéédš thé pád tö šéñd á méššágé whéñ ít íš réléášéd. Çhööšé Böth üñdér Šéñdš, ábövé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñö]"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Hold needs the value when released to differ from the value when pressed. Change one, above."
+msgstr "[Höld ñéédš thé válüé whéñ réléášéd tö díffér fröm thé válüé whéñ préššéd. Çháñgé öñé, ábövé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "This pad also does this: {action}"
+msgstr "[Thíš pád álšö döéš thíš: {action} ñöñöé ñöÿñö]"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "{message}: it can answer other pads too, so it is changed in Settings."
+msgstr "[{message}: ít çáñ áñšwér öthér pádš töö, šö ít íš çháñgéd íñ Šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "This stays on the message the pad sent before: {action}"
+msgstr "[Thíš štáýš öñ thé méššágé thé pád šéñt béföré: {action} ñöñöé ñöÿñö ñöéñö ÿñ]"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "{message}: another pad still sends it."
+msgstr "[{message}: áñöthér pád štíll šéñdš ít. ñöñöé ñöÿñö ñö]"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Removed from this pad: {action}"
+msgstr "[Rémövéd fröm thíš pád: {action} ñöñöé ñöÿñö]"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Until then, this pad still does this: {action}"
+msgstr "[Üñtíl théñ, thíš pád štíll döéš thíš: {action} ñöñöé ñöÿñö ñöéñ]"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -7028,11 +7094,6 @@ msgstr "[Dátá ñöñ]"
 #, rust-format
 msgid "Cache"
 msgstr "[Çáçhé ñöñö]"
-
-#: app/src/pages/app_settings.rs
-#, rust-format
-msgid "Looking for the portal of your desktop"
-msgstr "[Löökíñg för thé pörtál öf ýöür déšktöp ñöñöé ñöÿñö ñöé]"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -8831,6 +8892,11 @@ msgstr "[üñkñöwñ ñöñöé ñ]"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
+msgid "A double quote is not closed."
+msgstr "[Á döüblé qüöté íš ñöt çlöšéd. ñöñöé ñöÿñ]"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
 msgid "{what} must be between 0 and 127"
 msgstr "[{what} müšt bé bétwééñ 0 áñd 127 ñöñöé ñöÿ]"
 
@@ -8879,6 +8945,18 @@ msgstr "[Éñtér thé prögrám tö rüñ ñöñöé ñöÿ]"
 #, rust-format
 msgid "This action cannot be created here"
 msgstr "[Thíš áçtíöñ çáññöt bé çréátéd héré ñöñöé ñöÿñö ñö]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{output} now has its own choice of sources. Undo brings it back."
+msgstr "[{output} ñöw háš ítš öwñ çhöíçé öf šöürçéš. Üñdö bríñgš ít báçk. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Listening is off for {n} channel. Undo brings it back."
+msgid_plural "Listening is off for {n} channels. Undo brings it back."
+msgstr[0] "[Líštéñíñg íš öff för {n} çháññél. Üñdö bríñgš ít báçk. ñöñöé ñöÿñö ñöéñö ÿ]"
+msgstr[1] "[Líštéñíñg íš öff för {n} çháññélš. Üñdö bríñgš ít báçk. ñöñöé ñöÿñö ñöéñö ÿñ]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -8973,6 +9051,11 @@ msgstr[1] "[{n} šöürçéš öf thé pröfílé áré ñöt öñ thíš çöñ
 #, rust-format
 msgid "{source} stays off: {output} would hear itself."
 msgstr "[{source} štáýš öff: {output} wöüld héár ítšélf. ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{source} is on: {output} will hear itself. Whoever speaks from there gets their own voice back."
+msgstr "[{source} íš öñ: {output} wíll héár ítšélf. Whöévér špéákš fröm théré gétš théír öwñ vöíçé báçk. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöé]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -9090,6 +9173,16 @@ msgstr "[Thé ördér öf ÇállMé 2 áñd 3 ñöñöé ñöÿ]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "Let {output} hear itself?"
+msgstr "[Lét {output} héár ítšélf? ñöñöé ñöÿ]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Let it hear itself"
+msgstr "[Lét ít héár ítšélf ñöñöé ñ]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "Nothing to change: {output} already plays “{name}”."
 msgstr "[Ñöthíñg tö çháñgé: {output} álréádý pláýš “{name}”. ñöñöé ñöÿñö ñöéñö]"
 
@@ -9175,11 +9268,6 @@ msgstr "[Thé míx çöüld ñöt bé képt: {error} ñöñöé ñöÿñö]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "{output} now has its own choice of sources. Undo brings it back."
-msgstr "[{output} ñöw háš ítš öwñ çhöíçé öf šöürçéš. Üñdö bríñgš ít báçk. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
-
-#: app/src/pages/mixes.rs
-#, rust-format
 msgid "{source} on {output}"
 msgstr "[{source} öñ {output} ñöñöé ñ]"
 
@@ -9222,13 +9310,6 @@ msgstr "[Çöpý {from} tö {to} ñöñöé]"
 #, rust-format
 msgid "Reset {output}"
 msgstr "[Réšét {output} ñöñö]"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Listening is off for {n} channel. Undo brings it back."
-msgid_plural "Listening is off for {n} channels. Undo brings it back."
-msgstr[0] "[Líštéñíñg íš öff för {n} çháññél. Üñdö bríñgš ít báçk. ñöñöé ñöÿñö ñöéñö ÿ]"
-msgstr[1] "[Líštéñíñg íš öff för {n} çháññélš. Üñdö bríñgš ít báçk. ñöñöé ñöÿñö ñöéñö ÿñ]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -13177,6 +13258,11 @@ msgstr "[ñöt réštöréd: thé éfféçt öf thíš šéttíñg íš ñöt k�
 #, rust-format
 msgid "this console does not have this setting"
 msgstr "[thíš çöñšölé döéš ñöt hávé thíš šéttíñg ñöñöé ñöÿñö ñöé]"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "switched off in Settings, Under test"
+msgstr "[šwítçhéd öff íñ Šéttíñgš, Üñdér téšt ñöñöé ñöÿñö ñö]"
 
 #: crates/device/src/restore/build.rs
 #, rust-format

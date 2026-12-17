@@ -778,8 +778,8 @@ msgid "Redo"
 msgstr "重做"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/session.slint
-#: crates/ui/ui/pages/recordings/local.slint
 #, rust-format
 msgid "Undo"
 msgstr "撤销"
@@ -1889,10 +1889,12 @@ msgid "Only an output that leads to someone or something that is also a source c
 msgstr "只有通向某个同时也是来源的人或设备的输出，才能把它排除在外。"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes.slint
 msgid "Profiles"
 msgstr "配置"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes.slint
 msgid "Keep the mix of this output under a name, and bring it back later or on another output"
 msgstr "用一个名字保存这个输出的混音，之后可在此输出或其他输出上恢复"
 
@@ -2423,6 +2425,20 @@ msgid "Do this"
 msgstr "执行"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Run the bindings"
+msgstr "运行绑定"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/recordings/local.slint
+msgid "Remove it"
+msgstr "删除"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Open the MIDI bindings"
+msgstr "打开 MIDI 绑定"
+
+#: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/kinds.slint
 #: crates/ui/ui/pages/pads/model.slint
 #, rust-format
@@ -2539,8 +2555,8 @@ msgstr "参数，用空格分隔"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Started without a shell. For quotes or pipes, write a script and run it."
-msgstr "不经 shell 启动。需要引号或管道时，请写一个脚本再运行它。"
+msgid "Started without a shell. Put an argument that has spaces between double quotes. For pipes, write a script and run it."
+msgstr "不经 shell 启动。带空格的参数请放在英文双引号 (\") 之间。需要管道时，请写一个脚本再运行它。"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -4140,10 +4156,6 @@ msgid "The passage to remove ends here"
 msgstr "要删除的片段到这里结束"
 
 #: crates/ui/ui/pages/recordings/local.slint
-msgid "Remove it"
-msgstr "删除"
-
-#: crates/ui/ui/pages/recordings/local.slint
 msgid "Takes the passage out of the exported sound"
 msgstr "把这个片段从导出的声音中去掉"
 
@@ -4933,10 +4945,6 @@ msgstr "编辑 {}"
 #, rust-format
 msgid "MIDI bindings"
 msgstr "MIDI 绑定"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Run the bindings"
-msgstr "运行绑定"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "No binding yet. A pad press on the console can mute a channel, start the recorder or run a program."
@@ -6961,6 +6969,17 @@ msgstr "这个音效垫不是当前所示调音台上的 MIDI 触发音效垫。
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
+msgid "The bindings are switched off, so this pad does nothing on the computer."
+msgstr "绑定已关闭，因此这个音效垫在电脑上什么也不做。"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The bindings are switched off, so this pad does nothing on the computer. Running them also runs {n} other binding of Settings."
+msgid_plural "The bindings are switched off, so this pad does nothing on the computer. Running them also runs {n} other bindings of Settings."
+msgstr[0] "绑定已关闭，因此这个音效垫在电脑上什么也不做。运行绑定也会运行“设置”中的另外 {n} 条绑定。"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
 msgid "Your desktop asks once before OpenStentor can press keys. Nothing is pressed without your answer."
 msgstr "OpenStentor 按键之前，你的桌面会先询问一次。没有你的答复，不会按下任何键。"
 
@@ -6970,9 +6989,20 @@ msgid "OpenStentor cannot press keys on Windows and macOS yet."
 msgstr "OpenStentor 目前还不能在 Windows 和 macOS 上按键。"
 
 #: app/src/pages/app_settings/pad_link.rs
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Looking for the portal of your desktop"
+msgstr "正在查找桌面的门户"
+
+#: app/src/pages/app_settings/pad_link.rs
 #, rust-format
 msgid "This desktop does not let an application press keys. GNOME and KDE do, through their portal."
 msgstr "这个桌面不允许应用程序按下按键。GNOME 和 KDE 可以通过各自的门户实现。"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The record key of the console sends the same message."
+msgstr "调音台的录音键发送相同的消息。"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -6988,6 +7018,41 @@ msgstr "其他音效垫发送相同的消息。"
 #, rust-format
 msgid "Hold needs the pad to send a message when it is released. Choose Both under Sends, above."
 msgstr "“按住”要求音效垫在松开时发送消息。请在上方的 Sends 中选择 Both。"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Hold needs the value when released to differ from the value when pressed. Change one, above."
+msgstr "“按住”要求松开时的值与按下时的值不同。请在上方更改其中一个。"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "This pad also does this: {action}"
+msgstr "这个音效垫还会执行：{action}"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "{message}: it can answer other pads too, so it is changed in Settings."
+msgstr "{message}：这条绑定也可能响应其他音效垫，因此请在“设置”中更改。"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "This stays on the message the pad sent before: {action}"
+msgstr "这个动作仍留在音效垫之前发送的消息上：{action}"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "{message}: another pad still sends it."
+msgstr "{message}：另一个音效垫仍在发送它。"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Removed from this pad: {action}"
+msgstr "已从这个音效垫移除：{action}"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Until then, this pad still does this: {action}"
+msgstr "在此之前，这个音效垫仍会执行：{action}"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -7014,11 +7079,6 @@ msgstr "数据"
 #, rust-format
 msgid "Cache"
 msgstr "缓存"
-
-#: app/src/pages/app_settings.rs
-#, rust-format
-msgid "Looking for the portal of your desktop"
-msgstr "正在查找桌面的门户"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -8805,6 +8865,11 @@ msgstr "未知"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
+msgid "A double quote is not closed."
+msgstr "有一个双引号 (\") 没有闭合。"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
 msgid "{what} must be between 0 and 127"
 msgstr "{what}必须在 0 到 127 之间"
 
@@ -8853,6 +8918,17 @@ msgstr "请输入要运行的程序"
 #, rust-format
 msgid "This action cannot be created here"
 msgstr "这里不能创建这个动作"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{output} now has its own choice of sources. Undo brings it back."
+msgstr "{output} 现在可以自选来源。撤销可恢复原状。"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Listening is off for {n} channel. Undo brings it back."
+msgid_plural "Listening is off for {n} channels. Undo brings it back."
+msgstr[0] "已关闭 {n} 个通道的监听。撤销可恢复。"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -8945,6 +9021,11 @@ msgstr[0] "配置中有 {n} 个音源不在这台控制台上，将被跳过。"
 #, rust-format
 msgid "{source} stays off: {output} would hear itself."
 msgstr "{source} 保持关闭：否则 {output} 会听到自己的声音。"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{source} is on: {output} will hear itself. Whoever speaks from there gets their own voice back."
+msgstr "{source} 已打开：{output} 会听到自己的声音。从那边说话的人会听到自己的声音传回来。"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -9061,6 +9142,16 @@ msgstr "CallMe 2 和 3 的顺序"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "Let {output} hear itself?"
+msgstr "要让 {output} 听到自己的声音吗？"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Let it hear itself"
+msgstr "允许听到自己"
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "Nothing to change: {output} already plays “{name}”."
 msgstr "无需更改：{output} 已在播放“{name}”。"
 
@@ -9146,11 +9237,6 @@ msgstr "无法保存混音：{error}"
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "{output} now has its own choice of sources. Undo brings it back."
-msgstr "{output} 现在可以自选来源。撤销可恢复原状。"
-
-#: app/src/pages/mixes.rs
-#, rust-format
 msgid "{source} on {output}"
 msgstr "在 {output} 上开启 {source}"
 
@@ -9193,12 +9279,6 @@ msgstr "把 {from} 复制到 {to}"
 #, rust-format
 msgid "Reset {output}"
 msgstr "重置 {output}"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Listening is off for {n} channel. Undo brings it back."
-msgid_plural "Listening is off for {n} channels. Undo brings it back."
-msgstr[0] "已关闭 {n} 个通道的监听。撤销可恢复。"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -13125,6 +13205,11 @@ msgstr "这台调音台没有这项设置"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
+msgid "switched off in Settings, Under test"
+msgstr "已在“设置”的“测试中”里关闭"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
 msgid "set by the console for wireless transmitters"
 msgstr "由调音台为无线发射机设定"
 
@@ -14315,6 +14400,9 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#~ msgid "Started without a shell. For quotes or pipes, write a script and run it."
+#~ msgstr "不经 shell 启动。需要引号或管道时，请写一个脚本再运行它。"
 
 #, rust-format
 #~ msgid "Serial numbers of the transmitters"

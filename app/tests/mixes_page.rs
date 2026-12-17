@@ -3,7 +3,9 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use i_slint_backend_testing::mock_elapsed_time;
-use openstentor_app::pages::{GuardedEditFn, GuardedEditor, mixes as page};
+use openstentor_app::pages::{
+    EditFn, Editor, Gesture, GuardedEdit, GuardedEditFn, GuardedEditor, mixes as page,
+};
 use openstentor_app::{AppWindow, MixesPage, Ui};
 use openstentor_device::guard::Danger;
 use openstentor_device::mixes::{self, OUTPUTS, OutputMode};
@@ -88,15 +90,19 @@ fn console_with(sources: usize) -> Node {
     root
 }
 
-type Queue = Rc<RefCell<Vec<GuardedEditFn>>>;
+type Queue = Rc<RefCell<Vec<GuardedEdit>>>;
 
 fn harness() -> (AppWindow, Queue) {
     i_slint_backend_testing::init_no_event_loop();
     let ui = AppWindow::new().expect("window");
     let queue: Queue = Rc::default();
-    let sink = queue.clone();
-    let editor: GuardedEditor = Rc::new(move |edit| sink.borrow_mut().push(edit));
-    page::wire(&ui, editor);
+    let (plain, sink) = (queue.clone(), queue.clone());
+    let editor: Editor = Rc::new(move |edit: EditFn| {
+        let make: GuardedEditFn = Box::new(move |tree| (edit(tree), Vec::new()));
+        plain.borrow_mut().push(GuardedEdit { make, gesture: None });
+    });
+    let guarded: GuardedEditor = Rc::new(move |edit| sink.borrow_mut().push(edit));
+    page::wire(&ui, editor, guarded);
     ui.window().set_size(slint::LogicalSize::new(1600.0, 2400.0));
     ui.set_page(MIXES_PAGE);
     (ui, queue)
@@ -107,7 +113,7 @@ fn run(queue: &Queue, tree: &mut Node) -> (Vec<Change>, Vec<Danger>) {
     let mut all = Vec::new();
     let mut dangers = Vec::new();
     for edit in queue.borrow_mut().drain(..) {
-        let (changes, wanted) = edit(slot.as_ref().expect("tree"));
+        let (changes, wanted) = (edit.make)(slot.as_ref().expect("tree"));
         for change in &changes {
             assert!(apply(&mut slot, change), "apply");
         }
@@ -122,7 +128,7 @@ fn run(queue: &Queue, tree: &mut Node) -> (Vec<Change>, Vec<Danger>) {
 fn carry_out(queue: &Queue, tree: &mut Node) -> Vec<Change> {
     let mut all = Vec::new();
     for edit in queue.borrow_mut().drain(..) {
-        let (changes, _) = edit(tree);
+        let (changes, _) = (edit.make)(tree);
         *tree = mixes::carried_out(tree, &changes);
         all.extend(changes);
     }
@@ -132,7 +138,7 @@ fn carry_out(queue: &Queue, tree: &mut Node) -> Vec<Change> {
 /// Carries out the first `kept` writes only, as a console that leaves in the middle.
 fn carry_out_a_part(queue: &Queue, tree: &mut Node, kept: usize) {
     for edit in queue.borrow_mut().drain(..) {
-        let (changes, _) = edit(tree);
+        let (changes, _) = (edit.make)(tree);
         let kept = kept.min(changes.len());
         *tree = mixes::carried_out(tree, &changes[..kept]);
     }
@@ -506,9 +512,11 @@ fn turning_listening_off_touches_the_listened_channels_only_and_can_be_undone() 
     let (changes, dangers) = run(&queue, &mut tree);
     assert_eq!(names(&changes), ["soloPressed", "soloPressed"], "one button, pressed and released");
     assert!(dangers.is_empty());
-    assert!(ui.global::<Ui>().get_toast_text().contains("Listening is off for 1 channel"));
+    page::apply(&ui, &tree);
+    assert!(!toast(&ui).contains("Listening is off"), "the console still listens to it");
     set_listening(&mut tree, &[1], false);
     page::apply(&ui, &tree);
+    assert!(toast(&ui).contains("Listening is off for 1 channel"), "{}", toast(&ui));
     assert_eq!(g.get_listen_count(), 0);
     assert!(g.get_can_undo());
     assert_eq!(g.get_undo_label().as_str(), "Turn listening off");
@@ -706,6 +714,199 @@ fn a_copy_to_a_caller_output_keeps_its_own_source_off_and_says_so() {
     run(&queue, &mut tree);
     assert_eq!(mixes::output_mode(&tree, 8), Some(OutputMode::Custom));
     assert!(mixes::read(&tree).matrix[8].cells[8].disabled());
+}
+
+#[test]
+fn a_second_copy_and_a_reset_still_keep_the_caller_from_hearing_itself() {
+    let (ui, queue) = harness();
+    let mut tree = console_with(9);
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    g.invoke_copy_column(0, 8);
+    carry_out(&queue, &mut tree);
+    page::apply(&ui, &tree);
+    g.invoke_power(0, 8, false);
+    carry_out(&queue, &mut tree);
+    page::apply(&ui, &tree);
+    assert!(!g.get_asking());
+
+    for again in [true, false] {
+        ui.global::<Ui>().set_toast_text("".into());
+        if again {
+            g.invoke_copy_column(0, 8);
+        } else {
+            g.invoke_power(0, 8, false);
+            carry_out(&queue, &mut tree);
+            page::apply(&ui, &tree);
+            g.invoke_reset_column(8);
+        }
+        assert!(toast(&ui).contains("stays off"), "{}", toast(&ui));
+        carry_out(&queue, &mut tree);
+        page::apply(&ui, &tree);
+        assert!(!g.get_asking(), "its own source did not come back: nothing to ask");
+        let m = mixes::read(&tree);
+        assert!(m.matrix[8].cells[8].disabled());
+        assert!(m.matrix[0].cells[8].linked());
+    }
+}
+
+#[test]
+fn a_caller_hears_itself_only_once_the_person_accepted() {
+    let (ui, queue) = harness();
+    let mut tree = console_with(9);
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    g.invoke_power(8, 8, true);
+    assert!(carry_out(&queue, &mut tree).is_empty(), "nothing is sent before the answer");
+    page::apply(&ui, &tree);
+    assert!(g.get_asking() && g.get_ask_danger());
+    assert_eq!(g.get_ask_title(), "Let Chat hear itself?");
+    assert!(g.get_ask_message().contains("their own voice back"), "{}", g.get_ask_message());
+    assert_eq!(g.get_ask_rows().row_count(), 0);
+    g.invoke_ask_cancelled();
+    page::apply(&ui, &tree);
+    assert!(!g.get_asking() && !g.get_can_undo() && queue.borrow().is_empty());
+
+    g.invoke_power(8, 8, true);
+    carry_out(&queue, &mut tree);
+    page::apply(&ui, &tree);
+    g.invoke_ask_accepted();
+    assert!(!carry_out(&queue, &mut tree).is_empty());
+    assert!(mixes::source_on(&tree, 8, 8));
+    page::apply(&ui, &tree);
+    assert!(!g.get_asking() && toast(&ui).contains("its own choice of sources"), "{}", toast(&ui));
+    g.invoke_undo();
+    assert!(!g.get_asking(), "the undo takes the echo away");
+    carry_out(&queue, &mut tree);
+    assert_eq!(mixes::output_mode(&tree, 8), Some(OutputMode::MixMinus));
+
+    page::apply(&ui, &tree);
+    g.invoke_set_mode(8, 0);
+    assert!(carry_out(&queue, &mut tree).is_empty());
+    page::apply(&ui, &tree);
+    assert!(g.get_asking(), "everything is also what they say");
+    g.invoke_ask_cancelled();
+    g.invoke_power(0, 8, false);
+    assert!(!carry_out(&queue, &mut tree).is_empty(), "another source asks nothing");
+}
+
+#[test]
+fn an_undo_that_brings_the_echo_back_asks_first() {
+    let (ui, queue) = harness();
+    let mut tree = console_with(9);
+    set_mode(&mut tree, 8, 0);
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    g.invoke_set_mode(8, 1);
+    carry_out(&queue, &mut tree);
+    assert_eq!(mixes::output_mode(&tree, 8), Some(OutputMode::MixMinus));
+    page::apply(&ui, &tree);
+    g.invoke_undo();
+    assert!(g.get_asking() && queue.borrow().is_empty());
+    assert!(g.get_ask_message().contains("their own voice back"), "{}", g.get_ask_message());
+    assert!(!g.get_ask_message().contains("changed meanwhile"));
+    g.invoke_ask_accepted();
+    carry_out(&queue, &mut tree);
+    assert_eq!(mixes::output_mode(&tree, 8), Some(OutputMode::MainMix));
+    page::apply(&ui, &tree);
+    assert!(!g.get_can_undo());
+}
+
+#[test]
+fn the_button_of_the_check_asks_before_a_caller_hears_itself() {
+    let (ui, queue) = harness();
+    let mut tree = console_with(9);
+    let (i, _) = tree.children_named("CHANNEL").next().expect("channel");
+    tree.children[i].set("channelInputSource", Value::Int(8));
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    g.invoke_why(8, 8);
+    assert_eq!(g.get_check().fix.as_str(), "Hear everything");
+    g.invoke_fix(8, 8);
+    assert!(carry_out(&queue, &mut tree).is_empty());
+    page::apply(&ui, &tree);
+    assert_eq!(g.get_ask_title(), "Let Chat hear itself?");
+    g.invoke_ask_accepted();
+    assert_eq!(names(&carry_out(&queue, &mut tree)), ["outputMixMinus"]);
+    assert_eq!(mixes::output_mode(&tree, 8), Some(OutputMode::MainMix));
+}
+
+#[test]
+fn the_question_names_the_echo_of_an_output_that_plays_its_own_source_on_purpose() {
+    let (ui, queue) = harness();
+    let mut tree = console_with(9);
+    set_mode(&mut tree, 8, 2);
+    set_cell(&mut tree, 8, 8, "mixLevelWithAnchor", level("0.5|0.5"));
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    g.invoke_power(1, 1, false);
+    carry_out(&queue, &mut tree);
+    page::apply(&ui, &tree);
+    g.set_selected_output(1);
+    g.invoke_profile_saved("Podcast".into());
+    g.set_selected_output(8);
+    g.invoke_profile_applied(0);
+    assert!(g.get_asking());
+    assert!(g.get_ask_message().contains("Chat will hear itself"), "{}", g.get_ask_message());
+    g.invoke_ask_cancelled();
+    set_cell(&mut tree, 8, 8, "mixDisabled", Value::Bool(true));
+    page::apply(&ui, &tree);
+    g.invoke_profile_applied(0);
+    assert!(g.get_ask_message().contains("stays off"), "{}", g.get_ask_message());
+    assert!(!g.get_ask_message().contains("will hear itself"));
+}
+
+#[test]
+fn im7_a_mix_that_was_not_sent_is_not_announced() {
+    let (ui, queue) = harness();
+    let mut tree = console();
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    g.invoke_level(0, 4, 0.3);
+    assert!(!toast(&ui).contains("its own choice"), "nothing is sent yet");
+    for edit in queue.borrow_mut().drain(..) {
+        (edit.make)(&tree);
+    }
+    page::apply(&ui, &tree);
+    assert!(!toast(&ui).contains("its own choice"), "it was given up: {}", toast(&ui));
+    g.invoke_level(0, 4, 0.3);
+    carry_out(&queue, &mut tree);
+    page::apply(&ui, &tree);
+    assert!(toast(&ui).contains("Speakers now has its own choice"), "{}", toast(&ui));
+    ui.global::<Ui>().set_toast_text("".into());
+    g.invoke_level(0, 4, 0.2);
+    carry_out(&queue, &mut tree);
+    page::apply(&ui, &tree);
+    assert_eq!(toast(&ui), "", "said once");
+}
+
+#[test]
+fn im7_settings_do_not_wait_behind_a_mix_and_a_gesture_is_known() {
+    i_slint_backend_testing::init_no_event_loop();
+    let ui = AppWindow::new().expect("window");
+    let plain: Rc<RefCell<Vec<EditFn>>> = Rc::default();
+    let queue: Queue = Rc::default();
+    let (at_once, in_turn) = (plain.clone(), queue.clone());
+    let editor: Editor = Rc::new(move |edit| at_once.borrow_mut().push(edit));
+    let guarded: GuardedEditor = Rc::new(move |edit| in_turn.borrow_mut().push(edit));
+    page::wire(&ui, editor, guarded);
+    let mut tree = console();
+    with_listen_buttons(&mut tree, &[0]);
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    g.invoke_monitor_mute_clicked();
+    g.invoke_bluetooth_mute_clicked();
+    g.invoke_ducker_depth_changed(-6.0);
+    let written: Vec<Change> = plain.borrow_mut().drain(..).flat_map(|edit| edit(&tree)).collect();
+    assert_eq!(names(&written), ["outputMonMute", "outputBTMute", "duckerDepth"]);
+    assert!(queue.borrow().is_empty());
+
+    g.invoke_level(0, 4, 0.3);
+    g.invoke_power(1, 4, false);
+    g.invoke_stop_listening();
+    assert!(plain.borrow().is_empty());
+    let gestures: Vec<Option<Gesture>> = queue.borrow().iter().map(|edit| edit.gesture).collect();
+    assert_eq!(gestures, [Some(Gesture::Level { source: 0, output: 4 }), None, None]);
 }
 
 #[test]
