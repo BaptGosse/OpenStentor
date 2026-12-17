@@ -11,7 +11,7 @@ export const CHROME: Chrome = {
 	main: 'Navegación principal',
 	more: 'Pie de página',
 	motto: ['Alto y claro,', 'libre como el aire'],
-	story: 'En la Ilíada, Estentor tenía la voz de cincuenta hombres. Cincuenta barras, una sola voz.',
+	story: 'En la Ilíada, Estentor grita tanto como cincuenta hombres, y por eso el dibujo tiene cincuenta barras.',
 	brandStory: 'La historia del logotipo',
 	brand: 'Logotipo e identidad visual',
 	skip: 'Saltar al contenido',
@@ -35,7 +35,7 @@ export const CHROME: Chrome = {
 		missing: {
 			title: 'Esta página no existe',
 			seo: 'Página no encontrada',
-			text: 'Puede que haya cambiado de lugar con una nueva versión de la documentación. Búscala en la [ayuda](docs) o vuelve a empezar desde el [inicio](home).'
+			text: 'Puede que su dirección haya cambiado al actualizar la documentación. Búscala en la [ayuda](docs) o vuelve a empezar desde el [inicio](home).'
 		},
 		failed: 'No se pudo mostrar esta página',
 		home: 'Ir al inicio'

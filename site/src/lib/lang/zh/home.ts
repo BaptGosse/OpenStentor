@@ -4,7 +4,7 @@ import type { DownloadCopy, HomeCopy } from '../types.ts';
 
 export const COPY: HomeCopy = {
 	title: `${NAME}：${COMPATIBLE} 开源控制软件`,
-	description: `免费开源的应用，在 Linux 上控制 ${COMPATIBLE}：推子、混音、音效垫、录音和 Show。Windows 和 macOS 版还没有连接调音台试用过。`,
+	description: `免费开源的应用，在 Linux 上控制 ${COMPATIBLE}：麦克风、推子、混音、音效垫、录音。Windows 和 macOS 版本仍在测试。`,
 	note: '独立项目，与 RØDE 没有关联。',
 	pictured: `RØDE 的 ${COMPATIBLE}`,
 	plain: `${NAME} 是一款免费开源的应用，用来控制你的 ${COMPATIBLE}。`,
@@ -13,52 +13,52 @@ export const COPY: HomeCopy = {
 	film: { skip: '跳过动画', again: '再看一遍' },
 	controls: { record: '录音', fader: '推子 {number}', pad: '音效垫 {number}，{name}' },
 	scenes: {
-		opening: { title: '有声，\n有色。', text: '为你的调音台写的自由软件' },
+		opening: { title: '有声，\n有色。', text: `免费开源的 ${COMPATIBLE} 控制软件` },
 		voice: {
-			title: '放开嗓子说。',
-			text: `选好麦克风，开口说话，${NAME} 会告诉你增益该调多少。幻象电源、滤波器和压缩器就在旁边，名字和调音台上的一样。`
+			title: '设置麦克风',
+			text: `选好麦克风型号，开口说话，${NAME} 会建议一个增益值。48 V 开关、滤波器和压缩器在同一页，名称和调音台上的一样。`
 		},
 		faders: {
-			title: '手到，屏到。',
-			text: '在调音台上推动推子，屏幕上的推子跟着动；在屏幕上推，声音也跟着变。九个通道都在，包括手够不到的那三个。'
+			title: '推子，在哪边推都行',
+			text: '在调音台上推动推子，屏幕上的推子会跟着动；在屏幕上推，声音也会跟着变。三个虚拟推子和六个实体推子画在一起。'
 		},
 		mixes: {
-			title: '各听各的。',
-			text: '四副耳机、音箱、直播、通话：每个输出都有自己的混音。别把嘉宾自己的声音再送回给他，回声也就没了。'
+			title: '每个人听到什么，由你决定',
+			text: '耳机、音箱、直播、通话：每个输出都有自己的混音。如果嘉宾听到了自己声音的回声，就把他的声音从返送给他的混音里去掉。'
 		},
 		pads: {
-			title: '一拍即响。',
-			text: `给音效垫放一个文件，裁掉多余的部分，选好颜色，再决定按下去会发生什么。格式不用操心：${NAME} 会转换成调音台能用的格式。`
+			title: '64 个音效垫等你来填',
+			text: `在电脑上选一个文件，裁剪好，再给音效垫选个颜色。不管是 MP3、FLAC 还是别的格式，${NAME} 都会转换成调音台能用的格式。`
 		},
 		record: {
-			title: '录下来，才算数。',
-			text: '在调音台上或者在电脑上都能开始、暂停录音，录好之后再传到电脑里。存储卡不用拔。'
+			title: '不用拔卡，直接复制录音',
+			text: '在电脑上或调音台上开始录音，然后通过 USB 线把文件复制过来。'
 		},
 		app: {
-			title: '大处着眼。',
-			text: '每个通道一整页，增益放在正中间。第一天用起来很简单，需要均衡器和其他功能时，打开一个开关就行。'
+			title: '每个通道一页',
+			text: '“简单”模式显示增益、麦克风和预设。“高级”模式再加上均衡器、压缩器和其他所有功能。'
 		},
 		setup: {
-			title: '一切照旧。',
-			text: '整台调音台的设置存成一个文件，叫 Show。放心试，随便改，然后原样恢复。密码默认不会存进去，除非你要求。'
+			title: '把整台调音台存进一个文件',
+			text: '通道、混音和音效垫调成满意的样子后，把它们全部保存下来。以后可以对比，也可以恢复。密码默认不会存进去，除非你要求。'
 		},
 		apps: {
 			title: '调低游戏，别调低朋友。',
-			text: `在 Linux 上，${NAME} 能把每个应用分到你选的推子上：音乐一个，游戏一个，聊天再一个。`
+			text: `在 Linux 上，每个应用都可以有自己的推子，比如音乐一个，Discord 一个。`
 		},
-		download: { title: '该你开麦了。', text: '' }
+		download: { title: `下载 ${NAME}`, text: '' }
 	},
 	channels: ['人声', '嘉宾', '网络', '聊天', '游戏', '音乐']
 };
 
 export const DOWNLOAD: DownloadCopy = {
 	button: { plain: '下载', soon: '即将推出', file: '下载 {name} 版' },
-	title: '一个文件，就是你的了。',
-	text: '不用账号，不用注册。一切都留在你的电脑里。',
-	soonText: `第一批安装包正在准备中。在那之前，可以从源代码编译 ${NAME}。`,
+	title: '适合你系统的文件',
+	text: '不需要创建账号。应用不会发送任何数据，所以你的设置都留在你的电脑里。',
+	soonText: `第一批安装包正在准备中。在那之前，你可以用源代码自己编译 ${NAME}。`,
 	soonPrivate: '第一批安装包正在准备中。源代码将随第一个版本一起发布。',
-	unknownText: '生成这个页面时 GitHub 没有响应，所以这里列不出文件。',
-	beta: '这是测试版：只有很少的功能在真实的调音台上得到确认。请不要第一次就在直播中使用，并先备份你的设置。',
+	unknownText: '生成这个页面时 GitHub 没有响应，所以文件列表缺失。',
+	beta: '这是测试版，目前在真实调音台上试过的功能还很少。请不要第一次运行就用在直播里，并先备份你的设置。',
 	betaShort: '测试版',
 	system: '系统',
 	family: '发行版',
@@ -67,7 +67,7 @@ export const DOWNLOAD: DownloadCopy = {
 	families: { fedora: 'Fedora', debian: 'Debian、Ubuntu', arch: 'Arch', other: '其他发行版' },
 	processors: { 'x86-64': 'Intel 或 AMD，64 位', arm64: 'ARM，64 位', armv7: 'ARM，32 位', riscv64: 'RISC-V', x86: 'Intel 或 AMD，32 位' },
 	preparing: '{name} 的文件正在准备中。',
-	repository: { title: '使用软件包管理器', text: `推荐方式。这些命令会添加 ${NAME} 的签名软件源，并安装已经编译好的版本。之后的新版本会随系统更新一起到来。` },
+	repository: { title: '使用软件包管理器', text: `这是推荐的方式。这些命令会添加 ${NAME} 的签名软件源，并安装编译好的版本。之后的更新会随系统更新一起到来。` },
 	setup: '一个文件，适用于所有处理器',
 	store: '从 Microsoft Store 获取',
 	mac: '一个应用，同时支持 Apple 芯片和 Intel。',
@@ -77,16 +77,16 @@ export const DOWNLOAD: DownloadCopy = {
 	checksum: '校验值',
 	copy: '复制',
 	copied: '已复制',
-	next: '接下来两件事',
+	next: '安装好之后',
 	steps: [
-		{ title: '保护调音台', text: 'rpm、deb 和 Arch 的安装包会装上一个小小的守护程序，防止程序停止读取调音台的数据时调音台卡死：不需要任何设置。AppImage 做不到这一点，请阅读安装指南。' },
-		{ title: '接上电脑', text: `把调音台的 USB 1 接口连到电脑上，再打开 ${NAME}。它会自己找到调音台。` }
+		{ title: '保护调音台', text: '程序停止读取调音台数据时，调音台可能会卡死。rpm、deb 和 Arch 的安装包会装上一个小小的守护程序来避免这种情况，不需要任何设置。AppImage 装不了它，这种情况请阅读安装指南。' },
+		{ title: '接上调音台', text: `把调音台的 USB 1 接口连到电脑上，再打开 ${NAME}，它会自己找到调音台。` }
 	],
 	guide: '安装指南',
 	every: '全部文件',
 	needsScript: '所有文件都在下载页面。',
 	compatible: {
-		title: '适用范围',
+		title: '兼容性',
 		rows: [
 			['调音台', `${COMPATIBLE}，在固件 1.7.7 上研究过。Duo 还没有试过。`],
 			['Linux', 'Intel 和 AMD，64 位，已用调音台试过。ARM、32 位和 RISC-V：从未试过。'],
@@ -94,7 +94,7 @@ export const DOWNLOAD: DownloadCopy = {
 			['把应用分到推子上', '需要 Linux 和 PipeWire。'],
 			['固件更新', '仍然在调音台上完成，或者用官方应用。']
 		],
-		state: `${NAME} 刚起步不久，有些设置只在模拟调音台上试过。究竟是哪些，功能列表里逐项写明。`,
+		state: `${NAME} 还很年轻，有些设置只在模拟调音台上试过。具体是哪些，功能列表里有说明。`,
 		features: '功能列表',
 		tests: '测试结果'
 	}
