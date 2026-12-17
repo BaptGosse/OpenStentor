@@ -1,6 +1,6 @@
 # Instalar OpenStentor
 
-**Esta es una versión beta (0.1.0).** Los paquetes ya han salido, pero se ha confirmado poco en una consola real, y los archivos de Windows y macOS nunca se han arrancado en una máquina real. No la uses por primera vez durante un directo, y guarda antes tu configuración. Los repositorios rpm, deb y Arch descritos más abajo llegarán en los próximos días: hasta entonces, instala el archivo de la [versión publicada](https://github.com/BaptGosse/OpenStentor/releases).
+**Esta es una versión beta (0.2.0).** Los paquetes ya han salido, pero se ha confirmado poco en una consola real, y los archivos de Windows y macOS nunca se han arrancado en una máquina real. No la uses por primera vez durante un directo, y guarda antes tu configuración. Los repositorios rpm, deb y Arch descritos más abajo llegarán en los próximos días: hasta entonces, instala el archivo de la [versión publicada](https://github.com/BaptGosse/OpenStentor/releases).
 
 [Windows](#windows), [macOS](#macos) o Linux, más abajo. Lo que funciona en cada sistema está en
 [platforms.md](platforms.md).
@@ -150,6 +150,8 @@ La tabla instala un archivo que has descargado; no se actualiza solo. Si tu sist
 
 El RPM y el deb instalan solos las herramientas que necesitan para funcionar. El AppImage, el Flatpak y Nix
 (fuera de NixOS) necesitan las herramientas que se indican más abajo en el sistema anfitrión.
+
+La aplicación habla nueve idiomas. El chino necesita en el sistema una fuente con los caracteres han: el rpm y el deb recomiendan una, el paquete de Arch la lista como opcional (`noto-fonts-cjk`). Sin una fuente así, los caracteres chinos pueden verse como cuadrados vacíos: instala una, por ejemplo Noto Sans CJK.
 
 ## Desde una versión con el nombre anterior
 

@@ -1,6 +1,6 @@
 # 安装 OpenStentor
 
-**这是测试版（0.1.0）。** 安装包已经发布，但只有很少的功能在真实的调音台上得到确认，Windows 和 macOS 的文件也从未在真实的机器上运行过。请不要第一次就在直播中使用，并先备份你的设置。下面介绍的 rpm、deb 和 Arch 软件源将在接下来几天上线：在那之前，请安装[已发布版本](https://github.com/BaptGosse/OpenStentor/releases)的文件。
+**这是测试版（0.2.0）。** 安装包已经发布，但只有很少的功能在真实的调音台上得到确认，Windows 和 macOS 的文件也从未在真实的机器上运行过。请不要第一次就在直播中使用，并先备份你的设置。下面介绍的 rpm、deb 和 Arch 软件源将在接下来几天上线：在那之前，请安装[已发布版本](https://github.com/BaptGosse/OpenStentor/releases)的文件。
 
 下面分别介绍 [Windows](#windows)、[macOS](#macos) 和 Linux。各个系统上哪些功能可用，见 [platforms.md](platforms.md)。
 
@@ -121,6 +121,8 @@ AppImage、压缩包、Nix 和 Flatpak：见后面几节。
 | 不可变系统或只能用沙盒的系统 | Flatpak，有一些限制：见 [Flatpak](#flatpak) |
 
 RPM 和 deb 会自动带上它们运行时需要的工具。AppImage、Flatpak 和 Nix（在 NixOS 之外）则需要在主机上装好下面列出的工具。
+
+应用支持九种语言。中文界面需要系统里有包含汉字的字体：rpm 和 deb 会推荐一个，Arch 软件包把它列为可选依赖（`noto-fonts-cjk`）。没有这样的字体时，中文字符可能显示为空方块：请安装一个，例如 Noto Sans CJK。
 
 ## 从使用旧名称的版本升级
 

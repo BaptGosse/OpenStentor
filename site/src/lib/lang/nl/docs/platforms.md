@@ -52,6 +52,8 @@ niet ondersteund.
 | Prullenmand | freedesktop | Prullenbak | Prullenmand | freedesktop |
 | Starten bij inloggen | desktopbestand | registersleutel `Run` | launch agent | desktopbestand |
 | Pictogram in het systeemvak, om open te blijven zonder venster | ja | nee | nee | nee |
+| Bureaubladmeldingen | de dienst van het bureaublad | een toast gemaakt door PowerShell, zonder knop | `osascript`, zonder knop | de dienst van het bureaublad |
+| Globale sneltoetsen | het GlobalShortcuts-portaal, waar het bureaublad het heeft | geen: de pagina geeft de opdracht om te koppelen | geen: de pagina geeft de opdracht om te koppelen | het GlobalShortcuts-portaal, waar het bureaublad het heeft |
 | Geluid omzetten | ffmpeg | ffmpeg | ffmpeg | ffmpeg |
 
 ## Bescherming tegen vastlopen

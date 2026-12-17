@@ -52,6 +52,8 @@ es compatible.
 | Papelera | freedesktop | Papelera de reciclaje | Papelera | freedesktop |
 | Iniciar al abrir sesión | entrada de escritorio | clave `Run` del registro | agente de arranque | entrada de escritorio |
 | Icono en el área de notificación, para seguir abierta sin ventana | sí | no | no | no |
+| Notificaciones del escritorio | el servicio del escritorio | un toast hecho por PowerShell, sin botón | `osascript`, sin botón | el servicio del escritorio |
+| Atajos de teclado globales | el portal GlobalShortcuts, donde el escritorio lo tiene | ninguno: la página da el comando que hay que asociar | ninguno: la página da el comando que hay que asociar | el portal GlobalShortcuts, donde el escritorio lo tiene |
 | Conversión de sonido | ffmpeg | ffmpeg | ffmpeg | ffmpeg |
 
 ## Protección contra bloqueos

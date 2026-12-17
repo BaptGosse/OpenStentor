@@ -47,6 +47,8 @@
 | 废纸篓 | freedesktop | 回收站 | 废纸篓 | freedesktop |
 | 开机自动启动 | 桌面入口 | 注册表 `Run` 项 | launch agent | 桌面入口 |
 | 通知区域的图标，用于没有窗口时保持运行 | 支持 | 不支持 | 不支持 | 不支持 |
+| 桌面通知 | 桌面的服务 | 由 PowerShell 生成的 toast，没有按钮 | `osascript`，没有按钮 | 桌面的服务 |
+| 全局键盘快捷键 | GlobalShortcuts 门户，桌面有它时可用 | 没有：页面给出要绑定的命令 | 没有：页面给出要绑定的命令 | GlobalShortcuts 门户，桌面有它时可用 |
 | 声音转换 | ffmpeg | ffmpeg | ffmpeg | ffmpeg |
 
 ## 防卡死保护

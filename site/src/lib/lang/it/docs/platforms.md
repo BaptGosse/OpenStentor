@@ -52,6 +52,8 @@ supportato.
 | Cestino | freedesktop | Cestino | Cestino | freedesktop |
 | Avvio all’accesso | voce del desktop | chiave `Run` del registro | launch agent | voce del desktop |
 | Icona nell’area di notifica, per restare aperta senza finestra | sì | no | no | no |
+| Notifiche del desktop | il servizio del desktop | un toast creato da PowerShell, senza pulsante | `osascript`, senza pulsante | il servizio del desktop |
+| Scorciatoie da tastiera globali | il portale GlobalShortcuts, dove il desktop lo ha | nessuna: la pagina dà il comando da associare | nessuna: la pagina dà il comando da associare | il portale GlobalShortcuts, dove il desktop lo ha |
 | Conversione dei suoni | ffmpeg | ffmpeg | ffmpeg | ffmpeg |
 
 ## Protezione dai blocchi

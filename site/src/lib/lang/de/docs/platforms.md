@@ -52,6 +52,8 @@ nicht unterstützt.
 | Papierkorb | freedesktop | Papierkorb | Papierkorb | freedesktop |
 | Beim Anmelden starten | Desktop-Eintrag | Registry-Schlüssel `Run` | Launch Agent | Desktop-Eintrag |
 | Symbol im Benachrichtigungsbereich, um ohne Fenster geöffnet zu bleiben | ja | nein | nein | nein |
+| Desktop-Benachrichtigungen | der Dienst des Desktops | ein von PowerShell erzeugter Toast, ohne Schaltfläche | `osascript`, ohne Schaltfläche | der Dienst des Desktops |
+| Globale Tastenkürzel | das GlobalShortcuts-Portal, wo der Desktop es hat | keine: die Seite nennt den Befehl zum Binden | keine: die Seite nennt den Befehl zum Binden | das GlobalShortcuts-Portal, wo der Desktop es hat |
 | Umwandlung von Sounds | ffmpeg | ffmpeg | ffmpeg | ffmpeg |
 
 ## Schutz vor dem Einfrieren
