@@ -139,6 +139,16 @@ export global ChannelsPage {
     in property <string> digital-gain;
     in property <string> instrument-gain;
 
+    /// The channel plays a wireless source and the console lists its transmitter.
+    in property <bool> wireless-known;
+    /// 0 nothing paired, 1 paired but not connected, 2 connected.
+    in property <int> wireless-state;
+    in property <string> wireless-status;
+    in property <string> wireless-detail;
+    in property <bool> wireless-low;
+    in property <string> wireless-advice;
+    in property <string> wireless-raw;
+
     in property <bool> has-processing;
     in property <bool> processing-known;
     in property <bool> bypass;

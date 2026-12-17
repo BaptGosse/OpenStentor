@@ -10,6 +10,7 @@ use openstentor_device::inputs::{
 use openstentor_device::layout::Layout;
 use openstentor_device::level;
 use openstentor_device::processing::{self, Kind, Param, ParamValue, Scope, Section};
+use openstentor_device::wireless::{self, Presence};
 use openstentor_protocol::{Node, Value};
 use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
@@ -422,6 +423,37 @@ fn render_input(page: &ChannelsPage<'_>, tree: &Node, channel: usize, input: Opt
     };
     put!(page, get_digital_gain, set_digital_gain, raw(digital));
     put!(page, get_instrument_gain, set_instrument_gain, raw(instrument));
+    render_wireless(page, tree, channel, input);
+}
+
+/// The transmitter a wireless channel plays: whether it is there, and what it says about itself.
+fn render_wireless(page: &ChannelsPage<'_>, tree: &Node, channel: usize, input: Option<&Input>) {
+    let transmitter = input.and_then(|i| wireless::for_source(tree, i.source()));
+    put!(page, get_wireless_known, set_wireless_known, transmitter.is_some());
+    let Some(t) = transmitter else {
+        put!(page, get_wireless_status, set_wireless_status, text(""));
+        put!(page, get_wireless_detail, set_wireless_detail, text(""));
+        put!(page, get_wireless_advice, set_wireless_advice, text(""));
+        put!(page, get_wireless_raw, set_wireless_raw, text(""));
+        return;
+    };
+    let presence = t.presence();
+    put!(
+        page,
+        get_wireless_state,
+        set_wireless_state,
+        match presence {
+            Presence::Empty => 0,
+            Presence::Away => 1,
+            Presence::Connected => 2,
+        }
+    );
+    put!(page, get_wireless_status, set_wireless_status, text(presence.shown()));
+    let mute = wireless::channel_mute(tree, channel);
+    put!(page, get_wireless_detail, set_wireless_detail, text(t.detail(mute)));
+    put!(page, get_wireless_low, set_wireless_low, t.battery_low());
+    put!(page, get_wireless_advice, set_wireless_advice, text(presence.advice_shown()));
+    put!(page, get_wireless_raw, set_wireless_raw, text(t.raw()));
 }
 
 /// Display name of a processor.

@@ -1,6 +1,6 @@
 import { Ui, Note } from "../../components.slint";
 import { ChannelsPage } from "state.slint";
-import { SourceSelect, MicrophoneRow, PhantomAdvice, NoSourceNote } from "input.slint";
+import { SourceSelect, MicrophoneRow, PhantomAdvice, NoSourceNote, WirelessCard } from "input.slint";
 import { VoiceBlock } from "voice.slint";
 
 /// Simple mode, right column: the source, the microphone with its 48 V, then the voice.
@@ -10,6 +10,7 @@ export component SimpleColumn inherits VerticalLayout {
     in property <length> knob-size: 90px;
     spacing: Ui.compact ? 12px : 20px;
     SourceSelect { }
+    if ChannelsPage.has-input && ChannelsPage.wireless-known: WirelessCard { }
     if ChannelsPage.has-input && (ChannelsPage.model-known || ChannelsPage.phantom-available): MicrophoneRow { }
     if ChannelsPage.has-input && ChannelsPage.phantom-available && ChannelsPage.phantom-caution: PhantomAdvice { }
     if !ChannelsPage.has-input: NoSourceNote { }

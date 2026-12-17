@@ -638,3 +638,62 @@ fn the_messages_of_a_named_channel_say_its_number_and_its_name() {
     channels::apply(&ui, &tree);
     assert!(page.get_undo_text().contains("1 (Alice)"), "{}", page.get_undo_text());
 }
+
+fn with_transmitter(tree: &mut Node, props: &[(&str, Value)]) {
+    set_channel(tree, 2, "channelInputSource", Value::Int(19));
+    tree.children.push(source(19, 0, -1, 3, "ff00cbf8"));
+    let mut radio = Node::new("RADIO");
+    let mut slot = Node::new("RADIOTX");
+    for (k, v) in props {
+        slot.set(k, v.clone());
+    }
+    radio.children.push(slot);
+    radio.children.push(Node::new("RADIOTX"));
+    tree.children.push(radio);
+}
+
+#[test]
+fn a_wireless_channel_says_whether_its_transmitter_is_there_and_what_it_reports() {
+    let (ui, _, _) = window();
+    let page = ui.global::<ChannelsPage>();
+    let mut tree = tree();
+    channels::apply(&ui, &tree);
+    assert!(!page.get_wireless_known(), "an ordinary channel has no wireless card");
+
+    with_transmitter(
+        &mut tree,
+        &[
+            ("txDeviceType", Value::Int(1)),
+            ("txConnected", Value::Bool(true)),
+            ("txBatteryLevel", Value::Int(12)),
+            ("txRecord", Value::Bool(true)),
+            ("txRemoteMute", Value::Bool(true)),
+            ("txDeviceSN", Value::String("SERIAL123".into())),
+        ],
+    );
+    page.set_selected(2);
+    channels::apply(&ui, &tree);
+    assert!(page.get_wireless_known() && page.get_wireless_state() == 2 && page.get_wireless_low());
+    assert_eq!(page.get_wireless_status(), "Transmitter connected");
+    assert_eq!(page.get_wireless_detail(), "Battery: 12 %, Recording, Muted");
+    assert!(page.get_wireless_advice().is_empty());
+    assert!(!page.get_wireless_raw().contains("SERIAL123"));
+
+    set_channel(&mut tree, 2, "channelWirelessMute", Value::Bool(true));
+    channels::apply(&ui, &tree);
+    assert!(page.get_wireless_detail().ends_with("Muted"));
+}
+
+#[test]
+fn a_wireless_channel_without_a_transmitter_says_what_to_do() {
+    let (ui, _, _) = window();
+    let page = ui.global::<ChannelsPage>();
+    let mut tree = tree();
+    with_transmitter(&mut tree, &[("txDeviceType", Value::Int(-1)), ("txConnected", Value::Bool(false))]);
+    page.set_selected(2);
+    channels::apply(&ui, &tree);
+    assert!(page.get_wireless_known() && page.get_wireless_state() == 0);
+    assert_eq!(page.get_wireless_status(), "No transmitter paired");
+    assert!(page.get_wireless_detail().is_empty());
+    assert!(page.get_wireless_advice().contains("Pair a transmitter"));
+}
