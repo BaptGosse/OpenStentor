@@ -831,6 +831,7 @@ export component BindingEditor inherits SideSheet {
             }
 
             Select {
+                accessible-label: @tr("Kind of message");
                 options: PrefsPage.kind-choices;
                 current: PrefsPage.e-kind;
                 selected(i) => {
@@ -853,6 +854,7 @@ export component BindingEditor inherits SideSheet {
             }
 
             Select {
+                accessible-label: @tr("MIDI channel");
                 options: PrefsPage.channel-choices;
                 current: PrefsPage.e-channel;
                 selected(i) => {
@@ -887,6 +889,7 @@ export component BindingEditor inherits SideSheet {
         }
 
         Select {
+            accessible-label: @tr("Action to run");
             options: PrefsPage.action-choices;
             current: PrefsPage.e-action;
             enabled: !PrefsPage.e-custom;
@@ -963,6 +966,7 @@ export component BindingEditor inherits SideSheet {
             color: Theme.red-text;
             font-size: Theme.text-body;
             wrap: word-wrap;
+            accessible-live-region: AccessibleLiveness.assertive;
         }
         HorizontalLayout {
             spacing: Theme.s2;

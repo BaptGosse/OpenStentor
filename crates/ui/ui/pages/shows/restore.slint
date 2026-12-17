@@ -272,6 +272,7 @@ export component RestoreView inherits Rectangle {
             font-weight: Theme.bold;
             wrap: word-wrap;
             accessible-role: text;
+            accessible-live-region: polite;
         }
 
         if root.mismatch && root.preview: HorizontalLayout {

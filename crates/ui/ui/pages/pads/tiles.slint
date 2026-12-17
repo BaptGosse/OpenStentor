@@ -19,7 +19,8 @@ export component PadFace inherits LitKey {
     rim: root.pad.present ? 0.2 : 0;
     opacity: root.lifted ? 0.5 : 1;
     label: root.spoken != "" ? root.spoken : @tr("Pad {}", root.slot + 1);
-    accessible-description: root.pad.present ? root.pad.name : @tr("Empty");
+    accessible-description: root.pad.present ? (root.playing ? @tr("{}, playing", root.pad.name) : root.pad.name) : @tr("Empty");
+    accessible-checkable: true;
     accessible-checked: root.selected;
 
     VerticalLayout {

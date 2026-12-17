@@ -22,6 +22,9 @@ component KeyRecorder inherits FocusScope {
             PadsComputer.recording = false;
             return accept;
         }
+        if event.repeat {
+            return accept;
+        }
         PadsComputer.keys-recorded(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
         return accept;
     }
@@ -37,6 +40,7 @@ component KeyRecorder inherits FocusScope {
             text: PadsComputer.recording ? @tr("Press the keys…") : PadsComputer.keys == "" ? @tr("Record the keys") : PadsComputer.keys-shown;
             label: @tr("Keyboard shortcut");
             on: PadsComputer.recording;
+            tip: PadsComputer.recording ? @tr("Press the keys, or Escape to stop.") : "";
             min-width: 190px;
             enabled: PadsComputer.keys-allowed && !PadsComputer.demo;
             clicked => {

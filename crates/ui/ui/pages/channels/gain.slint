@@ -113,6 +113,7 @@ component AssistText inherits VerticalLayout {
         color: Theme.legend;
         font-size: Theme.text-body;
         wrap: word-wrap;
+        accessible-live-region: AccessibleLiveness.polite;
     }
 
     if ChannelsPage.assist-state == 1: ProgressBar {

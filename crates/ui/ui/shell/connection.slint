@@ -72,6 +72,7 @@ export component ConnectionView inherits VerticalLayout {
         }
     }
     Text {
+        accessible-live-region: polite;
         text: root.title != "" && !root.waiting ? root.title
             : root.status == Status.protection-needed ? @tr("Protect the console before connecting")
             : root.status == Status.unsupported ? @tr("This system is not supported yet")

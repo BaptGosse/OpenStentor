@@ -30,6 +30,9 @@ export component Dialog inherits Rectangle {
     }
     scope := FocusScope {
         focus-on-tab-navigation: false;
+        accessible-role: groupbox;
+        accessible-label: root.title;
+        accessible-description: root.message;
         key-pressed(event) => {
             if event.text == Key.Escape {
                 root.leave();
@@ -45,9 +48,6 @@ export component Dialog inherits Rectangle {
             height: box.preferred-height;
             background: Theme.sheet;
             border-radius: Theme.radius-dialog;
-            accessible-role: groupbox;
-            accessible-label: root.title;
-            accessible-description: root.message;
             guard-first := FocusScope {
                 width: 0px;
                 height: 0px;
@@ -224,7 +224,8 @@ export component Toast inherits Rectangle {
     border-width: 1px;
     border-color: Theme.toast-edge;
     accessible-role: AccessibleRole.text;
-    accessible-label: root.text;
+    accessible-label: root.kind == ToastKind.error ? @tr("Error: {}", root.text) : root.kind == ToastKind.warning ? @tr("Warning: {}", root.text) : root.text;
+    accessible-live-region: root.kind == ToastKind.error ? AccessibleLiveness.assertive : AccessibleLiveness.polite;
     HorizontalLayout {
         padding: Theme.s2;
         padding-left: Theme.s3;
@@ -278,7 +279,8 @@ export component Banner inherits Rectangle {
     vertical-stretch: 0;
     background: root.kind == ToastKind.error ? Theme.error-ground : root.kind == ToastKind.warning ? Theme.warning-ground : root.kind == ToastKind.success ? Theme.success-ground : Theme.notice;
     accessible-role: AccessibleRole.text;
-    accessible-label: root.text;
+    accessible-label: root.kind == ToastKind.error ? @tr("Error: {}", root.text) : root.kind == ToastKind.warning ? @tr("Warning: {}", root.text) : root.text;
+    accessible-live-region: AccessibleLiveness.polite;
     Rectangle {
         y: parent.height - 1px;
         height: 1px;

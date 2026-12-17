@@ -1,4 +1,4 @@
-import { Hardware, Theme, Ui, Pages, Icon, Icons, Glyph, Control, Touchable, FocusRing, Selection, Tip } from "../../components.slint";
+import { Hardware, Theme, Ui, Pages, Icon, Icons, Glyph, Control, Touchable, FocusRing, Selection } from "../../components.slint";
 import { Strip } from "../../state.slint";
 import { Plate, Disc } from "../../components.slint";
 import { ScreenPart } from "parts.slint";
@@ -49,7 +49,7 @@ component ScreenChannel inherits Rectangle {
     property <length> cap: root.top + (root.run - root.bar) * (1 - fader.shown);
     width: 63.78 * root.u;
     height: 128 * root.u;
-    ContextMenuArea {
+    menu := ContextMenuArea {
         Menu {
             MenuItem {
                 title: root.strip.muted ? @tr("Unmute") : @tr("Mute");
@@ -209,8 +209,13 @@ component ScreenChannel inherits Rectangle {
             radius: 5 * root.u;
             label: @tr("Screen channel {}", root.strip.label);
             description: root.strip.name;
+            accessible-item-selectable: true;
+            accessible-item-selected: root.selected;
             clicked => {
                 root.picked();
+            }
+            secondary-clicked(x, y) => {
+                menu.show({ x: self.absolute-position.x - menu.absolute-position.x + x, y: self.absolute-position.y - menu.absolute-position.y + y });
             }
         }
 
@@ -232,7 +237,7 @@ component ScreenChannel inherits Rectangle {
                 border-color: Hardware.screen-text;
             }
         }
-        if fader.dragging || fader.hovered: Plate {
+        if fader.dragging || fader.hovered || fader.focused: Plate {
             x: (parent.width - self.width) / 2;
             y: root.top - self.height - 6 * root.u;
             text: fader.text;
@@ -413,7 +418,7 @@ export component Display inherits Rectangle {
         }
     }
 
-    if root.recorder-button: ContextMenuArea {
+    if root.recorder-button: record-menu := ContextMenuArea {
         Menu {
             MenuItem {
                 title: !RecordingsPage.recording ? @tr("Start recording") : RecordingsPage.paused ? @tr("Resume") : @tr("Pause");
@@ -458,13 +463,12 @@ export component Display inherits Rectangle {
             label: @tr("Screen record");
             description: RecordingsPage.paused ? @tr("Paused") : RecordingsPage.recording ? @tr("Recording") : @tr("Stopped");
             enabled: RecordingsPage.can-record;
+            tip: @tr("The Duo has no record key: press here to record or pause. F12 does the same, a right click stops.");
             clicked => {
                 root.record-pressed();
             }
-            Tooltip {
-                Tip {
-                    text: @tr("The Duo has no record key: press here to record or pause. F12 does the same, a right click stops.");
-                }
+            secondary-clicked(x, y) => {
+                record-menu.show({ x: self.absolute-position.x - record-menu.absolute-position.x + x, y: self.absolute-position.y - record-menu.absolute-position.y + y });
             }
         }
     }
@@ -519,7 +523,7 @@ export component Display inherits Rectangle {
         }
     }
 
-    ContextMenuArea {
+    speaker-menu := ContextMenuArea {
         Menu {
             MenuItem {
                 title: MixesPage.monitor-muted ? @tr("Unmute the speakers") : @tr("Mute the speakers");
@@ -551,6 +555,9 @@ export component Display inherits Rectangle {
                 } else {
                     Selection.open-output(Selection.monitor);
                 }
+            }
+            secondary-clicked(x, y) => {
+                speaker-menu.show({ x: self.absolute-position.x - speaker-menu.absolute-position.x + x, y: self.absolute-position.y - speaker-menu.absolute-position.y + y });
             }
         }
     }
@@ -611,6 +618,7 @@ export component Display inherits Rectangle {
     }
 
     if root.hint != "": Plate {
+        accessible-live-region: polite;
         x: (parent.width - self.width) / 2;
         y: 124 * root.u;
         text: root.hint;

@@ -197,17 +197,17 @@ export component DesignScreens inherits VerticalLayout {
                 Switch { checked: true; }
                 Switch { checked: false; }
                 Switch { checked: true; lamp: Theme.red; }
-                Switch { checked: true; small: true; }
-                Switch { checked: false; small: true; }
+                Switch { label: "Small on"; checked: true; small: true; }
+                Switch { label: "Small off"; checked: false; small: true; }
             }
             Line {
-                Switch { checked: true; enabled: false; }
-                Switch { checked: false; enabled: false; }
+                Switch { label: "Unavailable on"; checked: true; enabled: false; }
+                Switch { label: "Unavailable off"; checked: false; enabled: false; }
                 Switch { text: "Voice"; checked: root.on; toggled(v) => { root.on = v; } }
             }
-            Segmented { options: ["Mono", "Stereo"]; current: root.choice; selected(i) => { root.choice = i; } }
-            Segmented { options: ["Pre", "Post", "Off"]; current: 0; small: true; }
-            Segmented { options: ["On", "Off"]; current: 1; enabled: false; }
+            Segmented { label: "Channels"; options: ["Mono", "Stereo"]; current: root.choice; selected(i) => { root.choice = i; } }
+            Segmented { label: "Position"; options: ["Pre", "Post", "Off"]; current: 0; small: true; }
+            Segmented { label: "State"; options: ["On", "Off"]; current: 1; enabled: false; }
             Select { label: "Source"; options: ["Input 1", "Input 2", "USB 1"]; current: root.input; selected(i) => { root.input = i; } }
             Select { label: "Microphone"; options: ["Condenser", "Dynamic"]; current: 1; enabled: false; }
             Tabs { options: ["Level", "Voice", "Effects"]; current: root.tab; selected(i) => { root.tab = i; } }

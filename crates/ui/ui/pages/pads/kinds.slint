@@ -19,39 +19,76 @@ export component TypeBar inherits Rectangle {
     background: Theme.trough;
     accessible-role: radio-group;
     accessible-label: @tr("Pad type");
-    row := HorizontalLayout {
-        padding: 3px;
-        spacing: 0px;
-        for name[i] in root.names: Touchable {
-            label: root.labels[i];
-            preferred-width: 2 * root.gutter + word.preferred-width;
-            min-width: 2 * root.gutter + word.preferred-width;
-            cut-text: word.width + 0.5px < word.preferred-width ? name : "";
-            accessible-checkable: true;
-            accessible-checked: i + 1 == root.kind;
-            border-radius: 3px;
-            background: self.hovered && i + 1 != root.kind ? Theme.trough-hover : transparent;
-            clicked => { PadsPage.request-type(root.index, i + 1); }
-            if i + 1 == root.kind: KeyFace {
-                width: 100%;
-                height: 100%;
-                face: Theme.chosen-key;
-                heart: Theme.main-heart;
-                corner: 4px;
-                bevel: 1.2px;
+    property <int> cursor: max(0, root.kind - 1);
+    property <bool> moving;
+    changed kind => { root.cursor = max(0, root.kind - 1); }
+    scope := FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            let way = event.text == Key.RightArrow || event.text == Key.DownArrow ? 1 : event.text == Key.LeftArrow || event.text == Key.UpArrow ? -1 : 0;
+            if way != 0 {
+                root.moving = true;
+                root.cursor = max(0, min(root.names.length - 1, root.cursor + way));
+                root.moving = false;
+                return accept;
             }
-            HorizontalLayout {
-                padding-left: root.gutter;
-                padding-right: root.gutter;
-                alignment: center;
-                word := Text {
-                    text: name;
-                    overflow: elide;
-                    color: i + 1 == root.kind ? Theme.on-chosen : Theme.legend-soft;
-                    font-size: Ui.compact ? Theme.text-body - 1px : Theme.text-body;
-                    font-weight: i + 1 == root.kind ? Theme.heavy : Theme.regular;
-                    vertical-alignment: center;
-                    horizontal-alignment: center;
+            if event.text == Key.Home && !event.repeat {
+                root.moving = true;
+                root.cursor = 0;
+                root.moving = false;
+                return accept;
+            }
+            if event.text == Key.End && !event.repeat {
+                root.moving = true;
+                root.cursor = root.names.length - 1;
+                root.moving = false;
+                return accept;
+            }
+            reject
+        }
+        row := HorizontalLayout {
+            padding: 3px;
+            spacing: 0px;
+            for name[i] in root.names: Touchable {
+                property <bool> wanted: root.cursor == i;
+                changed wanted => {
+                    if self.wanted && root.moving {
+                        self.focus-now();
+                    }
+                }
+                tab-stop: self.wanted;
+                focused-in => { root.cursor = i; }
+                label: root.labels[i];
+                preferred-width: 2 * root.gutter + word.preferred-width;
+                min-width: 2 * root.gutter + word.preferred-width;
+                cut-text: word.width + 0.5px < word.preferred-width ? name : "";
+                accessible-checkable: true;
+                accessible-checked: i + 1 == root.kind;
+                border-radius: 3px;
+                background: self.hovered && i + 1 != root.kind ? Theme.trough-hover : transparent;
+                clicked => { PadsPage.request-type(root.index, i + 1); }
+                if i + 1 == root.kind: KeyFace {
+                    width: 100%;
+                    height: 100%;
+                    face: Theme.chosen-key;
+                    heart: Theme.main-heart;
+                    corner: 4px;
+                    bevel: 1.2px;
+                }
+                HorizontalLayout {
+                    padding-left: root.gutter;
+                    padding-right: root.gutter;
+                    alignment: center;
+                    word := Text {
+                        text: name;
+                        overflow: elide;
+                        color: i + 1 == root.kind ? Theme.on-chosen : Theme.legend-soft;
+                        font-size: Ui.compact ? Theme.text-body - 1px : Theme.text-body;
+                        font-weight: i + 1 == root.kind ? Theme.heavy : Theme.regular;
+                        vertical-alignment: center;
+                        horizontal-alignment: center;
+                    }
                 }
             }
         }

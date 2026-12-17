@@ -121,6 +121,23 @@ component FaderRow inherits DropArea {
         ArrangePage.dropped(event.data, root.index);
         return event.proposed-action;
     }
+    FocusScope {
+        focus-on-tab-navigation: false;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.modifiers.alt && !event.modifiers.control && !event.repeat && !ArrangePage.busy {
+                if event.text == Key.UpArrow && root.index > 0 {
+                    ArrangePage.dropped(ArrangePage.make-drag("fader:" + root.index), root.index - 1);
+                    return accept;
+                }
+                if event.text == Key.DownArrow && root.index < ArrangePage.faders.length - 1 {
+                    ArrangePage.dropped(ArrangePage.make-drag("fader:" + root.index), root.index + 1);
+                    return accept;
+                }
+            }
+            reject
+        }
+
     drag := DragArea {
         enabled: !root.fader.empty && !ArrangePage.busy;
         data: ArrangePage.make-drag("fader:" + root.index);
@@ -130,7 +147,7 @@ component FaderRow inherits DropArea {
             height: 100%;
             enabled: !ArrangePage.busy;
             label: root.fader.label;
-            accessible-description: root.fader.hint;
+            accessible-description: root.fader.hint + ". " + @tr("Alt with the up or down arrow swaps it with the fader above or below.");
             accessible-checkable: true;
             accessible-checked: root.fader.held;
             border-radius: Theme.radius;
@@ -202,6 +219,7 @@ component FaderRow inherits DropArea {
                 border-color: Theme.print;
             }
         }
+    }
     }
 }
 
@@ -398,6 +416,7 @@ export component ArrangeView inherits Rectangle {
             color: Theme.legend-soft;
             font-size: Theme.text-body;
             wrap: word-wrap;
+            accessible-live-region: AccessibleLiveness.polite;
         }
 
         if !Ui.compact: Text {
