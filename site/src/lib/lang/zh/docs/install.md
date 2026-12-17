@@ -36,7 +36,7 @@ OpenStentor 只为 Windows 10 和 11 构建：Rust 从 1.78 起要求 Windows 10
 
 另有两种无需安装，适合 U 盘或不能安装软件的电脑：
 
-- **便携版程序**，`openstentor-<version>-windows-<处理器>-portable.exe`：只有一个文件，不想要别的时选它。在它所在的位置直接打开。它把设置、Show、录音和缓存保存在自己旁边的 `OpenStentor-data` 文件夹里，不会向 `%APPDATA%`、`%LOCALAPPDATA%` 或注册表写入任何内容。如果无法写入那里（只读磁盘、Program Files），它会说明，并改用通常的文件夹。它不能随 Windows 启动，它的通知会显示为 Windows PowerShell，而且因为没有签名，Windows 会像对其他文件一样拦截它（见下文）。
+- **便携版程序**，`openstentor-<version>-windows-<processor>-portable.exe`：只有一个文件，不想要别的时选它。在它所在的位置直接打开。它把设置、Show、录音和缓存保存在自己旁边的 `OpenStentor-data` 文件夹里，不会向 `%APPDATA%`、`%LOCALAPPDATA%` 或注册表写入任何内容。如果无法写入那里（只读磁盘、Program Files），它会说明，并改用通常的文件夹。它不能随 Windows 启动，它的通知会显示为 Windows PowerShell，而且因为没有签名，Windows 会像对其他文件一样拦截它（见下文）。
 - **`.zip`**：解压到任意位置，打开 `OpenStentor.exe`；其中也有命令行程序 `bin\openstentor.exe`。它和 MSI 一样使用 `%APPDATA%\openstentor`，除非 `OpenStentor.exe` 旁边有一个名为 `OpenStentor-data` 的文件夹：创建一个，它也就成了便携版，命令行程序会跟随这个文件夹。
 
 静默安装，适用于脚本和成批的电脑：
