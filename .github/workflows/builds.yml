@@ -821,7 +821,8 @@ jobs:
       - name: Install Flatpak, its builder, and the tools of the trial
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder python3-venv xvfb xauth dbus-x11 libxkbcommon-x11-0
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder librsvg2-common python3-venv xvfb xauth dbus-x11 libxkbcommon-x11-0
+          # librsvg2-common: AppStream reads the SVG icon through it, and fails with "file-read-error" without.
           # Ubuntu 24.04 forbids the user namespaces that the sandbox of Flatpak needs.
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -842,12 +843,6 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/dist"
           flatpak build-bundle repo "$GITHUB_WORKSPACE/dist/OpenStentor-$VERSION-$ARCH.flatpak" io.github.baptgosse.OpenStentor
           ls -l "$GITHUB_WORKSPACE/dist"
-      - name: What the AppStream compose reports, when the build failed
-        if: failure()
-        run: |
-          cd packaging/linux/flatpak
-          find . -path ./repo -prune -o \( -iname '*issue*' -o -iname '*report*' -o -iname '*.yml' -o -iname '*.xml.gz' \) -type f -print | head -n 40
-          find . -path ./repo -prune -o \( -iname '*issue*' -o -iname '*report*' \) -type f -exec sh -c 'echo "== $1"; head -c 4000 "$1"' _ {} \;
       - name: Trial. Install the bundle, run it, open the pages, remove it
         env:
           VERSION: ${{ needs.meta.outputs.version }}
