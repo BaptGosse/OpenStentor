@@ -34,7 +34,7 @@ settle). Anything that fails is fixed before anything new is added.
 | [#15 Every system, every processor](https://github.com/BaptGosse/OpenStentor/issues/15) | the first real runs on Windows and macOS, a freeze protection for them, signed installers, Homebrew and winget, a Raspberry Pi 4 |
 | [#20 RØDECaster Duo](https://github.com/BaptGosse/OpenStentor/issues/20) | every page checked with the simulated Duo, shows between a Pro II and a Duo, checks on a real Duo by someone who owns one |
 | [#21 Two consoles at the same time](https://github.com/BaptGosse/OpenStentor/issues/21) | the switcher, names, own windows, storage attached to the right console, checks on two real consoles |
-| [#16 Accessibility and languages](https://github.com/BaptGosse/OpenStentor/issues/16) | full keyboard use with visible focus, screen reader names, high contrast, reduced motion, text size, the translations, a light theme, language and theme taken from the system |
+| [#16 Accessibility and languages](https://github.com/BaptGosse/OpenStentor/issues/16) | full keyboard use with visible focus, screen reader names, high contrast, reduced motion, text size, the translations, language taken from the system |
 
 ## Later: the rest of the console
 

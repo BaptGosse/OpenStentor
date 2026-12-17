@@ -82,7 +82,7 @@ gpg --list-keys --fingerprint "$FPR"
 `<private folder>` is a folder of your choice that only you can read, and that no repository holds. `gpg` asks for a
 passphrase twice: use a long random one.
 
-Put the fingerprint in the project and commit (until then, `settings.env`, the installation guide and the website data read `NOT-SET-YET`,
+Put the fingerprint in the project and commit (until then, `settings.env`, the installation guide and the website data read `81F9713FF802032E525D7450016A27829811841F`,
 and the workflow refuses to run):
 
 ```

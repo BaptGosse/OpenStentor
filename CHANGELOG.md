@@ -6,7 +6,7 @@ All notable changes to this project are written here. The format follows
 
 ## [0.1.0] - unreleased
 
-The first public version. It works with a RØDECaster Pro II on Linux first. Most of it is written and tested
+The first public version, a beta. It works with a RØDECaster Pro II on Linux first. Most of it is written and tested
 against the built-in simulated console; what was tried on a real one is listed in the
 [README](README.md#what-works-today).
 
@@ -28,6 +28,8 @@ against the built-in simulated console; what was tried on a real one is listed i
   backups, and a restore that previews every change, in stages, with an undo.
 - Computer: which application plays on which console channel, rules remembered per application, combined sources
   and microphone noise reduction (Linux, through PipeWire).
+- A light and a dark theme, and a "System" choice that follows the desktop (light when it says nothing), also with
+  `--theme`.
 - Settings: the console menus, the application, remote control, MIDI bindings, the freeze guard, "Under test"
   switches, and a diagnostics report without personal data.
 - A connection that recovers from unplugging, a console restart and computer sleep, with a full resync, and one
@@ -39,8 +41,8 @@ against the built-in simulated console; what was tried on a real one is listed i
 - Several consoles recognised and chosen from the window, and a RØDECaster Duo drawn and supported in the code.
 - `--demo` and `--demo duo`: a simulated console that never touches your own data folders.
 - Packages and builds: rpm, deb, Arch, AppImage, Nix, Flatpak manifest, archives for Linux (glibc and musl, five
-  processor families), `.msi` and `.zip` for Windows, a universal `.dmg` for macOS, signed package repositories
-  and checksums with build provenance.
+  processor families), `.msi` and `.zip` for Windows, a universal `.dmg` for macOS, checksums with build provenance, and signed rpm, deb
+  and Arch repositories that follow the release by a few days.
 - The website, with guides and the test results page.
 
 ### Known limits
@@ -50,5 +52,5 @@ against the built-in simulated console; what was tried on a real one is listed i
 - Setting the level of a physical channel from the computer is refused unless you switch it on there: writing it once
   cut the sound of a real console.
 - Windows and macOS builds have never been started on a real machine, and have no freeze protection of their own.
-- The interface is in English and dark only. Translations and a light theme are in preparation.
+- The interface is in English only. Translations are in preparation.
 - No Wi-Fi, Bluetooth or call settings yet, and no firmware update: that stays with RØDE's tools.

@@ -1,6 +1,6 @@
 # 安装 OpenStentor
 
-**安装包还没有发布。** 本页是按第一个版本写的：在那之前，只有[从源代码构建](#building-from-source)可行，这里提到的文件和仓库也都还不存在。
+**这是测试版（0.1.0）。** 安装包已经发布，但只有很少的功能在真实的调音台上得到确认，Windows 和 macOS 的文件也从未在真实的机器上运行过。请不要第一次就在直播中使用，并先备份你的设置。下面介绍的 rpm、deb 和 Arch 软件源将在接下来几天上线：在那之前，请安装[已发布版本](https://github.com/BaptGosse/OpenStentor/releases)的文件。
 
 下面分别介绍 [Windows](#windows)、[macOS](#macos) 和 Linux。各个系统上哪些功能可用，见 [platforms.md](platforms.md)。
 
@@ -56,10 +56,12 @@ gh attestation verify <file> --repo BaptGosse/OpenStentor
 
 ## 软件源
 
+**软件源将在接下来几天上线。** 只要这句话还在，下面的命令就还不能用：请安装已发布版本的文件（见“各发行版的简短做法”）。
+
 每个系统只需两条命令，之后用 `dnf upgrade`、`apt upgrade` 或 `pacman -Syu` 就能让 OpenStentor 保持最新。软件源都有签名。项目密钥的指纹如下，信任它之前请先核对：
 
 ```
-NOT-SET-YET
+81F9713FF802032E525D7450016A27829811841F
 ```
 
 软件源里的包都叫 `openstentor`。软件源的配置文件很小：地址和密钥放在随应用一起安装的 `openstentor-release` 包里，所以以后地址或密钥有变动，会通过一次普通更新送到你手上。构建和发布的方式见 [repositories.md](repositories.md)。
@@ -91,13 +93,13 @@ sudo apt update && sudo apt install openstentor
 ### Arch、Manjaro、EndeavourOS（x86-64、ARM64）
 
 ```
-curl -fsSL https://openstentor.baptgosse.eu/arch/openstentor.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key NOT-SET-YET && sudo pacman -U https://openstentor.baptgosse.eu/arch/openstentor-release.pkg.tar.zst
+curl -fsSL https://openstentor.baptgosse.eu/arch/openstentor.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key 81F9713FF802032E525D7450016A27829811841F && sudo pacman -U https://openstentor.baptgosse.eu/arch/openstentor-release.pkg.tar.zst
 printf '\n[openstentor]\nInclude = /etc/pacman.d/openstentor-mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor
 ```
 
 第一条命令只信任你给出指纹的那把密钥：如果下载到的是另一把，命令会失败。软件包不能修改 `pacman.conf`，所以这里只让它指向 `/etc/pacman.d/openstentor-mirrorlist`，这个文件归 `openstentor-release` 所有，也由它更新。AUR 里的 `openstentor-bin` 是同一个程序，由 AUR 助手根据发布的文件构建。
 
-卸载：`sudo pacman -Rns openstentor openstentor-release`，删掉 `/etc/pacman.conf` 里 `[openstentor]` 的那两行，然后执行 `sudo pacman-key --delete NOT-SET-YET`。
+卸载：`sudo pacman -Rns openstentor openstentor-release`，删掉 `/etc/pacman.conf` 里 `[openstentor]` 的那两行，然后执行 `sudo pacman-key --delete 81F9713FF802032E525D7450016A27829811841F`。
 
 ### 其他发行版
 

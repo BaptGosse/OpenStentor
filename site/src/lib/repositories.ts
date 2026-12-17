@@ -9,7 +9,7 @@
  * to remove everything.
  */
 export const REPOSITORY_BASE_URL = 'https://openstentor.baptgosse.eu';
-export const REPOSITORY_KEY_FINGERPRINT = 'NOT-SET-YET';
+export const REPOSITORY_KEY_FINGERPRINT = '81F9713FF802032E525D7450016A27829811841F';
 export const REPOSITORY_PACKAGE = 'openstentor';
 
 export type RepositoryFamily = 'fedora' | 'debian' | 'arch';

@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { isBeta } from '#lib/downloads.ts';
 	import { formatSize } from '#lib/format.ts';
+	import { typo } from '#lib/i18n.ts';
 	import { page } from '$app/state';
 	import { fill } from '#lib/lang/plural.ts';
 	import { needed } from '#lib/lang/needed.ts';
@@ -22,11 +24,19 @@
 {:else}
 	<a class={['action', large && 'large']} href="#downloads">{machine.file || !machine.sure ? fill(text.button.file, { name: name ?? '' }) : text.button.plain}</a>
 {/if}
+{#if machine.release && isBeta(machine.release.version)}<p class="beta">{typo(text.beta, lang)}</p>{/if}
 
 <style>
 	p {
 		margin-top: 0.75rem;
 		color: var(--ink-2);
 		font-size: 0.9375rem;
+	}
+
+	.beta {
+		max-width: min(21em, 100%);
+		margin-inline: auto;
+		font-size: clamp(0.8125rem, var(--radius, 17rem) * 0.056, 1rem);
+		line-height: 1.35;
 	}
 </style>

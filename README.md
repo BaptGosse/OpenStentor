@@ -22,7 +22,7 @@
 OpenStentor is made for people who podcast and stream, and it is open to developers too. It runs on Linux
 first, where RØDE has no app. It is an independent project: see [Independence](#independence).
 
-**Status: first public version.** Read [what works today](#what-works-today) before you trust it with a show.
+**Status: first public version, a beta (0.1.0).** Read [what works today](#what-works-today) before you trust it with a show.
 Little of it has been checked on a real console yet, and that section says which.
 
 ## What it does
@@ -82,30 +82,20 @@ is in the [test book](docs/tests/README.md); two hardware lines of it have been 
 | Two consoles at once | Written, never tried with two real consoles |
 | Phones and tablets | Planned: [Android](https://github.com/BaptGosse/OpenStentor/issues/22) |
 
-Details per system: [docs/platforms.md](docs/platforms.md). What comes next: [ROADMAP.md](ROADMAP.md).
+Details per system: [docs/platforms.md](docs/platforms.md). To make a release: [docs/releasing.md](docs/releasing.md). What comes next: [ROADMAP.md](ROADMAP.md).
 
 ## Install
 
-**The packages are not out yet.** They come once the freeze guard, the pads and the restoring of shows have been
-tried on a real console. Until then, [build from source](docs/install.md#building-from-source): the repositories and
-files named below do not exist yet.
+**This is a beta (0.1.0).** Little of it has been confirmed on a real console, and the Windows and macOS files have
+never been started on a real machine. Do not use it for the first time during a live show, and save your setup first.
+Every file is on the [releases page](https://github.com/BaptGosse/OpenStentor/releases), with `SHA256SUMS` to check
+them: `sha256sum -c SHA256SUMS --ignore-missing`.
 
-Fedora, Nobara and other rpm systems:
-
-```sh
-sudo dnf config-manager addrepo --from-repofile=https://openstentor.baptgosse.eu/rpm/openstentor.repo
-sudo dnf install openstentor
-```
-
-Debian, Ubuntu, Mint and Pop!_OS:
-
-```sh
-sudo curl -fsSL --create-dirs -o /etc/apt/keyrings/openstentor.gpg https://openstentor.baptgosse.eu/deb/openstentor.gpg -o /etc/apt/sources.list.d/openstentor.sources https://openstentor.baptgosse.eu/deb/openstentor.sources
-sudo apt update && sudo apt install openstentor
-```
-
-- **Arch, Manjaro, EndeavourOS**: two commands as well, with the fingerprint of the signing key to compare before
-  you trust it: [docs/install.md](docs/install.md#arch-manjaro-endeavouros-x86-64-arm64).
+- **Fedora, Nobara and other rpm systems**: `sudo dnf install ./openstentor-*.rpm` on the downloaded file.
+- **Debian, Ubuntu, Mint and Pop!_OS**: `sudo apt install ./openstentor_*_amd64.deb` (`arm64` on ARM).
+- **Arch, Manjaro, EndeavourOS**: [docs/install.md](docs/install.md#short-path-per-distribution).
+- The rpm, deb and Arch repositories, which update OpenStentor with the system, are coming in the next days:
+  [docs/install.md](docs/install.md#repositories).
 - **AppImage** (any Linux): download it from the [releases](https://github.com/BaptGosse/OpenStentor/releases),
   then `chmod +x OpenStentor-*.AppImage` and run it. It cannot install the freeze guard: see [first start](#first-start).
 - **Windows**: open the `.msi` from the releases. It is not signed yet, so Windows says "Windows protected your
@@ -143,9 +133,9 @@ number. Never share a show that you saved with credentials.
 
 ## Languages and themes
 
-Today the interface is in English and dark. French, German, Dutch, Italian, Spanish, Simplified Chinese, Russian
-and Danish are in preparation, and so is a light theme. Both will follow your system, with English and light when
-the system says nothing, and your own choice will win and be kept.
+The theme is System, Light or Dark (Settings, Appearance and language). System follows your desktop and is light
+when the desktop says nothing; your own choice wins and is kept. The interface is in English today. French, German,
+Dutch, Italian, Spanish, Simplified Chinese, Russian and Danish are in preparation, and will follow your system.
 
 ## Help and contributing
 

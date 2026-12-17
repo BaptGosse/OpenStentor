@@ -1,11 +1,10 @@
-import { COMPATIBLE, NAME, SLUG } from '#lib/brand.ts';
+import { COMPATIBLE, NAME } from '#lib/brand.ts';
 import type { DownloadCopy, HomeCopy } from '../types.ts';
 
-const PROTECT = `sudo /usr/libexec/${SLUG}/${SLUG}-protect apply`;
 
 export const COPY: HomeCopy = {
 	title: `${NAME}: gratis open source-program til ${COMPATIBLE}`,
-	description: `Gratis open source-program, der styrer ${COMPATIBLE} fra Linux: fadere, mix, pads, optagelser og shows. Windows og macOS er under forberedelse.`,
+	description: `Gratis open source-program, der styrer ${COMPATIBLE} fra Linux: fadere, mix, pads, optagelser og shows. Windows og macOS er aldrig prøvet på en rigtig maskine.`,
 	note: 'Uafhængigt projekt, ikke tilknyttet RØDE.',
 	pictured: `Konsollen på billedet: ${COMPATIBLE}, udviklet og fremstillet af RØDE. ${NAME} er et uafhængigt projekt uden forbindelse til RØDE.`,
 	plain: `${NAME} er et gratis open source-program til at styre din ${COMPATIBLE}.`,
@@ -67,6 +66,7 @@ export const DOWNLOAD: DownloadCopy = {
 	soonPrivate: 'De første pakker er under forberedelse. Kildekoden udgives sammen med den første version.',
 	soonText: `De første pakker er under forberedelse. Indtil da kan ${NAME} bygges fra kildekoden.`,
 	unknownText: 'GitHub svarede ikke, da siden blev lavet, så filerne kan ikke vises her.',
+	beta: 'Dette er en betaversion: kun lidt er bekræftet på en rigtig konsol. Brug den ikke for første gang under en live-udsendelse, og gem først dine indstillinger.',
 	system: 'System',
 	family: 'Distribution',
 	processor: 'Processor',
@@ -83,23 +83,23 @@ export const DOWNLOAD: DownloadCopy = {
 	copied: 'Kopieret',
 	next: 'Derefter to ting',
 	steps: [
-		{ title: 'Beskyt konsollen', text: 'Uden denne indstilling fryser konsollen, når et program holder op med at lytte til den. Kør kommandoen én gang, og genstart derefter computeren.', code: PROTECT },
+		{ title: 'Beskyt konsollen', text: 'Pakkerne til rpm, deb og Arch installerer en lille vagt, der forhindrer konsollen i at fryse, når et program holder op med at lytte til den: Der er intet at indstille. AppImage kan ikke det, så læs installationsvejledningen.' },
 		{ title: 'Slut den til', text: `Forbind konsollens USB 1-port med computeren, og åbn ${NAME}. Programmet finder selv konsollen.` }
 	],
-	guide: 'Installationsguide (på engelsk)',
+	guide: 'Installationsguide',
 	every: 'Alle filer',
 	needsScript: 'Alle filerne ligger på siden med downloads.',
 	compatible: {
 		title: 'Hvad det virker sammen med',
 		rows: [
 			['Konsol', `${COMPATIBLE}, undersøgt på firmware 1.7.7. Duo er ikke prøvet.`],
-			['Linux', 'Intel, AMD og ARM, 64 bit. 32 bit og RISC-V er under forberedelse.'],
-			['Windows og macOS', 'Under forberedelse.'],
+			['Linux', 'Intel og AMD, 64 bit, prøvet med en konsol. ARM, 32 bit og RISC-V: aldrig prøvet.'],
+			['Windows og macOS', 'Aldrig prøvet på en rigtig maskine.'],
 			['Programmer på fadere', 'Linux med PipeWire.'],
 			['Firmwareopdateringer', 'Sker stadig på konsollen eller med det officielle program.']
 		],
 		state: `${NAME} er ungt, og nogle indstillinger er kun prøvet på en simuleret konsol. Listen over funktioner viser hvilke, punkt for punkt.`,
 		features: 'Liste over funktioner',
-		tests: 'Testresultater (på engelsk)'
+		tests: 'Testresultater'
 	}
 };

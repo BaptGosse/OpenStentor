@@ -1,11 +1,10 @@
-import { COMPATIBLE, NAME, SLUG } from '#lib/brand.ts';
+import { COMPATIBLE, NAME } from '#lib/brand.ts';
 import type { DownloadCopy, HomeCopy } from '../types.ts';
 
-const PROTECT = `sudo /usr/libexec/${SLUG}/${SLUG}-protect apply`;
 
 export const COPY: HomeCopy = {
 	title: `${NAME}: software libre para la ${COMPATIBLE}`,
-	description: `Aplicación libre y gratuita para controlar la ${COMPATIBLE} desde Linux: faders, mezclas, pads, grabaciones y shows. Windows y macOS, en preparación.`,
+	description: `Aplicación libre y gratuita para controlar la ${COMPATIBLE} desde Linux: faders, mezclas, pads, grabaciones y shows. Windows y macOS nunca se han probado en una máquina real.`,
 	note: 'Proyecto independiente, no afiliado a RØDE.',
 	pictured: `Consola de la imagen: ${COMPATIBLE}, diseñada y fabricada por RØDE. ${NAME} es un proyecto independiente, sin ningún vínculo con RØDE.`,
 	plain: `${NAME} es una aplicación libre y gratuita para controlar tu ${COMPATIBLE}.`,
@@ -67,6 +66,7 @@ export const DOWNLOAD: DownloadCopy = {
 	soonPrivate: 'Los primeros paquetes están en preparación. El código fuente se publicará con la primera versión.',
 	soonText: `Los primeros paquetes están en preparación. Mientras tanto, ${NAME} se compila desde su código fuente.`,
 	unknownText: 'GitHub no respondió cuando se generó esta página, así que aquí no se pueden listar los archivos.',
+	beta: 'Esta es una versión beta: se ha confirmado poco en una consola real. No la uses por primera vez durante un directo y guarda antes tu configuración.',
 	system: 'Sistema',
 	family: 'Distribución',
 	processor: 'Procesador',
@@ -83,23 +83,23 @@ export const DOWNLOAD: DownloadCopy = {
 	copied: 'Copiado',
 	next: 'Después, dos pasos',
 	steps: [
-		{ title: 'Protege la consola', text: 'Sin este ajuste, la consola se bloquea cuando un programa deja de escucharla. Ejecuta esto una vez y reinicia el PC.', code: PROTECT },
+		{ title: 'Protege la consola', text: 'Los paquetes rpm, deb y Arch instalan un pequeño guardián que evita que la consola se bloquee cuando un programa deja de escucharla: no hay nada que configurar. El AppImage no puede, así que lee la guía de instalación.' },
 		{ title: 'Conéctala', text: `Conecta el puerto USB 1 de la consola a tu PC y abre ${NAME}: la encuentra solo.` }
 	],
-	guide: 'Guía de instalación (en inglés)',
+	guide: 'Guía de instalación',
 	every: 'Todos los archivos',
 	needsScript: 'Todos los archivos están en la página de descargas.',
 	compatible: {
 		title: 'Con qué funciona',
 		rows: [
 			['Consola', `${COMPATIBLE}, estudiada con el firmware 1.7.7. La Duo no se ha probado.`],
-			['Linux', 'Intel, AMD y ARM, de 64 bits. Los de 32 bits y RISC-V, en preparación.'],
-			['Windows y macOS', 'En preparación.'],
+			['Linux', 'Intel y AMD, 64 bits, probado con una consola. ARM, 32 bits y RISC-V: nunca probados.'],
+			['Windows y macOS', 'Nunca probado en una máquina real.'],
 			['Aplicaciones en los faders', 'Linux con PipeWire.'],
 			['Actualizaciones del firmware', 'Se siguen haciendo desde la consola o con la aplicación oficial.']
 		],
 		state: `${NAME} es joven y algunos ajustes solo se han probado en una consola simulada. La lista de funciones dice cuáles, una por una.`,
 		features: 'Lista de funciones',
-		tests: 'Resultados de las pruebas (en inglés)'
+		tests: 'Resultados de las pruebas'
 	}
 };

@@ -98,6 +98,8 @@ export interface DownloadCopy {
 	/** Said instead of it while the source repository is private. A language without it says it in English. */
 	soonPrivate?: string;
 	unknownText: string;
+	/** One plain sentence beside every file of a release below 1.0: what that makes it, and what to do. */
+	beta: string;
 	system: string;
 	family: string;
 	processor: string;

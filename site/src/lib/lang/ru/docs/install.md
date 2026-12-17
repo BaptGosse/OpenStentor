@@ -1,7 +1,6 @@
 # Установка OpenStentor
 
-**Пакетов пока нет.** Эта страница написана для первой версии: до её выхода работает только
-[сборка из исходного кода](#building-from-source), а названных здесь файлов и репозиториев ещё не существует.
+**Это бета-версия (0.1.0).** Пакеты вышли, но на настоящей консоли подтверждено немногое, а файлы для Windows и macOS ни разу не запускались на настоящей машине. Не пользуйтесь ею впервые во время прямого эфира и сначала сохраните свои настройки. Репозитории rpm, deb и Arch, описанные ниже, появятся в ближайшие дни: до тех пор установите файл [выпущенной версии](https://github.com/BaptGosse/OpenStentor/releases).
 
 [Windows](#windows), [macOS](#macos) или Linux, см. ниже. Что работает в каждой системе, описано в
 [platforms.md](platforms.md).
@@ -67,11 +66,13 @@ gh attestation verify <file> --repo BaptGosse/OpenStentor
 
 ## Репозитории
 
+**Репозитории появятся в ближайшие дни.** Пока здесь стоит эта фраза, команды ниже ещё не работают: установите файл выпущенной версии (см. «Короткий путь для каждого дистрибутива»).
+
 Для каждой системы нужны две команды, а потом `dnf upgrade`, `apt upgrade` или `pacman -Syu` поддерживают OpenStentor в
 актуальном состоянии. Репозитории подписаны. Отпечаток ключа проекта указан ниже: сверьте его, прежде чем доверять ключу:
 
 ```
-NOT-SET-YET
+81F9713FF802032E525D7450016A27829811841F
 ```
 
 Пакеты в репозиториях называются `openstentor`. Файлы репозиториев невелики: адрес и ключ лежат в пакете
@@ -115,7 +116,7 @@ sudo apt update && sudo apt install openstentor
 ### Arch, Manjaro, EndeavourOS (x86-64, ARM64)
 
 ```
-curl -fsSL https://openstentor.baptgosse.eu/arch/openstentor.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key NOT-SET-YET && sudo pacman -U https://openstentor.baptgosse.eu/arch/openstentor-release.pkg.tar.zst
+curl -fsSL https://openstentor.baptgosse.eu/arch/openstentor.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key 81F9713FF802032E525D7450016A27829811841F && sudo pacman -U https://openstentor.baptgosse.eu/arch/openstentor-release.pkg.tar.zst
 printf '\n[openstentor]\nInclude = /etc/pacman.d/openstentor-mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor
 ```
 
@@ -125,7 +126,7 @@ printf '\n[openstentor]\nInclude = /etc/pacman.d/openstentor-mirrorlist\n' | sud
 помощник AUR собирает из файлов релиза.
 
 Удаление: `sudo pacman -Rns openstentor openstentor-release`, затем удалите две строки `[openstentor]` в
-`/etc/pacman.conf` и выполните `sudo pacman-key --delete NOT-SET-YET`.
+`/etc/pacman.conf` и выполните `sudo pacman-key --delete 81F9713FF802032E525D7450016A27829811841F`.
 
 ### Другие дистрибутивы
 

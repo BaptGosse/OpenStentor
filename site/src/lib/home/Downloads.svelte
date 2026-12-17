@@ -3,7 +3,7 @@
 	import Choice from '#lib/components/Choice.svelte';
 	import Command from '#lib/components/Command.svelte';
 	import { SOURCE } from '#lib/config.ts';
-	import { FAMILIES, MADE_FOR, SYSTEMS } from '#lib/downloads.ts';
+	import { FAMILIES, isBeta, MADE_FOR, SYSTEMS } from '#lib/downloads.ts';
 	import { formatSize } from '#lib/format.ts';
 	import { typo } from '#lib/i18n.ts';
 	import { fromSource } from '#lib/install.ts';
@@ -32,6 +32,7 @@
 <section class="downloads" id="downloads" aria-labelledby="downloads-title">
 	<svelte:element this={`h${level}`} id="downloads-title" class="title">{typo(text.title, lang)}</svelte:element>
 	<p class="lead">{typo(machine.release ? text.text : machine.state.status === 'none' ? (SOURCE.open ? text.soonText : (text.soonPrivate ?? 'The first packages are being prepared. The source code will be published with the first version.')) : text.unknownText, lang)}</p>
+	{#if machine.release && isBeta(machine.release.version)}<p class="beta">{typo(text.beta, lang)}</p>{/if}
 
 	<div class="chooser">
 		<Choice titled legend={text.system} options={SYSTEMS.map((value) => ({ value, label: text.systems[value] }))} bind:value={choice.system} />
@@ -104,6 +105,14 @@
 		font-size: clamp(2.5rem, 1.4rem + 3.6vw, 4.5rem);
 		line-height: var(--os-font-leading-headline);
 		letter-spacing: var(--os-font-tracking-headline);
+	}
+
+	.beta {
+		max-width: 40rem;
+		margin-top: 1rem;
+		color: var(--ink-2);
+		font-size: 1rem;
+		font-weight: 600;
 	}
 
 	.chooser {

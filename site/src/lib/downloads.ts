@@ -28,11 +28,17 @@ const NAMES: Record<Processor, RegExp> = {
 
 const KINDS: Record<Family, RegExp | null> = { fedora: /\.rpm$/i, debian: /\.deb$/i, arch: null, other: /\.AppImage$/i };
 
+/** A version below 1.0 is a beta: the site says so beside every file. */
+export const isBeta = (version: string) => /^0\./.test(version);
+
 /** The file of a release for a machine, or nothing while it is in preparation. */
 export function fileFor(assets: Asset[], { system, family, processor }: Choice): Asset | null {
 	if (system === 'macos') return assets.find((a) => /\.dmg$/i.test(a.name)) ?? null;
 	const kind = system === 'windows' ? /\.(msi|exe)$/i : KINDS[family];
-	return (kind && assets.find((a) => kind.test(a.name) && NAMES[processor].test(a.name))) ?? null;
+	const found = kind && assets.find((a) => kind.test(a.name) && NAMES[processor].test(a.name));
+	if (found) return found;
+	if (system === 'linux' && family === 'other') return assets.find((a) => /-linux-(?!musl)[^/]*\.tar\.gz$/i.test(a.name) && NAMES[processor].test(a.name)) ?? null;
+	return null;
 }
 
 /** What the browser says of the machine. Anything it keeps to itself is left out. */

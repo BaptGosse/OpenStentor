@@ -143,7 +143,7 @@ export const LIBRARY: Library = {
 				id: 'where',
 				title: `Dónde encaja ${NAME}`,
 				blocks: [
-					{ p: `${NAME} lee la consola en tiempo real y la ajusta desde el PC: voces, faders, mezclas, pads, grabaciones y shows. Funciona primero en Linux; Windows y macOS están en preparación. Es software MPL-2.0 y no cuesta nada. [Descárgalo](downloads) o lee [qué hace](features).` }
+					{ p: `${NAME} lee la consola en tiempo real y la ajusta desde el PC: voces, faders, mezclas, pads, grabaciones y shows. Funciona primero en Linux; las versiones para Windows y macOS aún no se han probado en un equipo real. Es software MPL-2.0 y no cuesta nada. [Descárgalo](downloads) o lee [qué hace](features).` }
 				]
 			}
 		],

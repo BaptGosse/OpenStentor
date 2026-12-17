@@ -61,7 +61,7 @@ changes.
 ## Repositories (rpm, deb, Arch)
 
 The scripts are in `packaging/repository/`, the workflow in `.github/workflows/repositories.yml`. The address
-is `https://openstentor.baptgosse.eu` and the key fingerprint reads `NOT-SET-YET` until the key exists.
+is `https://openstentor.baptgosse.eu` and the key fingerprint reads `81F9713FF802032E525D7450016A27829811841F` until the key exists.
 Nothing below needs the real key, the real domain or a secret, except the lines that say so.
 
 | Id | Kind | Check | Expected | Result |
@@ -70,7 +70,7 @@ Nothing below needs the real key, the real domain or a secret, except the lines 
 | E14-42 | static | `actionlint .github/workflows/repositories.yml .github/workflows/pages.yml` | no error; every `uses:` is a 40-character SHA; `PUBLISH_SITE` still guards the deployment | to run |
 | E14-43 | static | `packaging/repository/check-settings.sh` | passes: every file shows the one address and the one fingerprint | to run |
 | E14-44 | static | `packaging/repository/set-setting.sh REPOSITORY_BASE_URL https://example.org`, then `check-settings.sh`, `git diff --stat`, then `git checkout -- .` | the address changes in settings.env, docs and the site data only, the revision goes up by one, the check passes; after the restore nothing is left | to run |
-| E14-45 | static | `check-settings.sh --for-release` while the fingerprint is `NOT-SET-YET` | refuses, naming docs/repositories.md | to run |
+| E14-45 | static | `check-settings.sh --for-release` while the fingerprint is `81F9713FF802032E525D7450016A27829811841F` | refuses, naming docs/repositories.md | to run |
 | E14-46 | e2e | the full rehearsal below | rpm, deb and Arch containers install from address A, update, then use address B | to run |
 | E14-47 | e2e | `build.sh rpm`, `deb` and `arch` on a folder without the ARM64 files | each stops with "the build of that processor is missing" | to run |
 | E14-48 | e2e | `rpm_verify` of `build.sh` on an unsigned rpm of the release | refuses with "unsigned or badly signed rpm" | to run |

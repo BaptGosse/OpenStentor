@@ -3,7 +3,7 @@ import type { DownloadsPage } from '../types.ts';
 
 export const DOWNLOADS: DownloadsPage = {
 	title: `${NAME} 下载：Linux 版`,
-	description: `免费开源的 ${NAME}，为各个 Linux 发行版和处理器提供安装包，并附校验值。Windows 和 macOS 版本正在准备中。`,
+	description: `免费开源的 ${NAME}，为各个 Linux 发行版和处理器提供安装包，并附校验值。Windows 和 macOS 从未在真实的机器上试过。`,
 	every: '全部文件',
 	released: '版本 {version}，发布于 {date}。',
 	notes: '更新说明',
