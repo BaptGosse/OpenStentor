@@ -41,6 +41,8 @@ export component Row inherits Findable {
     in property <color> label-tint: Theme.legend;
     in property <length> label-width: Ui.compact ? 200px : 248px;
     in property <length> row-height: 56px;
+    /// The complete name for a screen reader, when the line shows a short one under a heading.
+    in property <string> full-label;
     property <bool> stack: self.width < 620px;
     /// Height of the name when it sits beside the control and takes more than one line.
     out property <length> label-need: root.stack ? 0px : label-probe.preferred-height + 4px;
@@ -74,6 +76,7 @@ export component Row inherits Findable {
             font-weight: Theme.heavy;
             vertical-alignment: center;
             wrap: word-wrap;
+            accessible-label: root.full-label != "" ? root.full-label : root.label;
         }
         VerticalLayout {
             alignment: center;
@@ -85,6 +88,7 @@ export component Row inherits Findable {
                 font-size: Theme.text-strong;
                 font-weight: Theme.heavy;
                 wrap: word-wrap;
+                accessible-label: root.full-label != "" ? root.full-label : root.label;
             }
             HorizontalLayout {
                 spacing: Theme.s3;
@@ -140,6 +144,7 @@ export component ReadRow inherits Row {
     in property <SettingsRow> entry;
     key: root.entry.key;
     label: root.entry.label;
+    full-label: root.entry.full;
     visible: !root.entry.raw-only || Ui.advanced;
     height: self.visible ? max(self.preferred-height, self.label-need) : 0px;
     VerticalLayout {

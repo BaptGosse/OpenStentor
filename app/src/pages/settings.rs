@@ -109,6 +109,8 @@ fn row(key: &str, label: &str, value: impl Into<SharedString>) -> SettingsRow {
         raw: SharedString::new(),
         warn: false,
         raw_only: false,
+        group: false,
+        full: SharedString::new(),
     }
 }
 
@@ -116,6 +118,8 @@ trait RowExt {
     fn raw(self, raw: impl Into<SharedString>) -> Self;
     fn warn(self, warn: bool) -> Self;
     fn advanced(self) -> Self;
+    fn group(self) -> Self;
+    fn full(self, full: impl Into<SharedString>) -> Self;
 }
 
 impl RowExt for SettingsRow {
@@ -133,6 +137,16 @@ impl RowExt for SettingsRow {
         self.raw_only = true;
         self
     }
+
+    fn group(mut self) -> Self {
+        self.group = true;
+        self
+    }
+
+    fn full(mut self, full: impl Into<SharedString>) -> Self {
+        self.full = full.into();
+        self
+    }
 }
 
 fn set_rows<T: Clone + PartialEq + 'static>(current: ModelRc<T>, rows: Vec<T>, set: impl FnOnce(ModelRc<T>)) {
@@ -141,10 +155,6 @@ fn set_rows<T: Clone + PartialEq + 'static>(current: ModelRc<T>, rows: Vec<T>, s
     if !same {
         set(ModelRc::new(VecModel::from(rows)));
     }
-}
-
-fn locked(on: bool) -> &'static str {
-    if on { "yes" } else { "no" }
 }
 
 fn yes_no(on: bool) -> String {
@@ -156,7 +166,7 @@ fn screen_rows(s: &Settings) -> Vec<SettingsRow> {
         .theme
         .map(|t| {
             row("theme", &tr!("Theme of the screen"), tr!("Theme {number}", number = t + 1))
-                .raw(format!("themeId {t}, meaning not established"))
+                .raw(tr!("Stored as {value}, meaning not established", value = t))
                 .advanced()
         })
         .into_iter()
@@ -166,7 +176,11 @@ fn screen_rows(s: &Settings) -> Vec<SettingsRow> {
 fn zone_row(zone: i64) -> SettingsRow {
     let value =
         if zone == CENTRAL_EUROPE { tr!("Amsterdam, Berlin, Rome") } else { tr!("Set on the console") };
-    row("timezone", &tr!("Time zone"), value).raw(format!("zone {zone} of {TIME_ZONES}, west to east"))
+    row("timezone", &tr!("Time zone"), value).raw(tr!(
+        "Zone {zone} of {total}, from west to east",
+        zone = zone,
+        total = TIME_ZONES
+    ))
 }
 
 fn lock_row(b: &Behaviour) -> SettingsRow {
@@ -180,19 +194,13 @@ fn lock_row(b: &Behaviour) -> SettingsRow {
     if b.line_outputs_silenced == Some(true) {
         active.push(tr!("line outputs silenced"));
     }
-    let raw = format!(
-        "keys locked {}, headphones silenced {}, line outputs silenced {}",
-        b.buttons_locked.map_or("-", |v| locked(v)),
-        b.headphones_silenced.map_or("-", |v| locked(v)),
-        b.line_outputs_silenced.map_or("-", |v| locked(v)),
-    );
     if active.is_empty() {
-        row("locks", &tr!("Locks"), tr!("None")).raw(raw).advanced()
+        row("locks", &tr!("Locks"), tr!("None")).advanced()
     } else {
         let text = active.join(", ");
         let mut chars = text.chars();
         let text: String = chars.next().map(|c| c.to_uppercase().chain(chars).collect()).unwrap_or_default();
-        row("locks", &tr!("Locks"), text).raw(raw).warn(true)
+        row("locks", &tr!("Locks"), text).warn(true)
     }
 }
 
@@ -208,22 +216,20 @@ fn behaviour_rows(b: &Behaviour) -> Vec<SettingsRow> {
                 &tr!("Date and time"),
                 tr!("The console does not send the date, the time or whether it sets them by itself. Read them on the console."),
             )
-            .raw("no property of the state carries the date, the time or the automatic setting (NTP)"),
+            .raw(tr!("The console has no setting that carries them")),
         );
     }
     if let Some(on) = b.daylight_saving {
         rows.push(
             row("daylight", &tr!("Daylight saving"), yes_no(on))
-                .raw(format!(
-                    "systemDateTimeDaylightSavings {on}: read only, the console stores a write and leaves its clock alone"
-                ))
+                .raw(tr!("Read only: the console accepts a written value and leaves its clock alone"))
                 .advanced(),
         );
     }
     if let Some(mode) = b.transfer_mode {
         rows.push(
             row("usb-mode", &tr!("USB mode"), mode.shown())
-                .raw(format!("transferModeType {}", mode.code()))
+                .raw(tr!("Stored as {value}", value = mode.code()))
                 .warn(mode != TransferMode::Normal),
         );
     }
@@ -233,7 +239,7 @@ fn behaviour_rows(b: &Behaviour) -> Vec<SettingsRow> {
     if let Some(on) = b.broadcast_meters {
         rows.push(
             row("meters-broadcast", &tr!("Meters sent to the computer"), yes_no(on))
-                .raw("broadcastMeters, likely, to be confirmed")
+                .raw(tr!("Probably the meters sent to the computer, to be confirmed"))
                 .advanced(),
         );
     }
@@ -356,10 +362,11 @@ fn network_rows(held: &Held, reveal: bool) -> Vec<SettingsRow> {
     } else {
         row("online", &tr!("Network"), tr!("Connected through {links}", links = links.join(", ")))
     }];
-    rows.push(
-        row("ethernet", &tr!("Ethernet"), if n.wired_connected { tr!("Connected") } else { tr!("No cable") })
-            .raw(format!("wiredConnected {}", n.wired_connected)),
-    );
+    rows.push(row(
+        "ethernet",
+        &tr!("Ethernet"),
+        if n.wired_connected { tr!("Connected") } else { tr!("No cable") },
+    ));
     let wifi = if !n.wifi_enabled {
         tr!("Off")
     } else if n.wifi_connected {
@@ -369,9 +376,7 @@ fn network_rows(held: &Held, reveal: bool) -> Vec<SettingsRow> {
     } else {
         tr!("On, not connected")
     };
-    rows.push(
-        row("wifi", &tr!("Wi-Fi"), wifi).raw(format!("wifi {}", n.wifi_enabled)).warn(n.wifi_key_rejected),
-    );
+    rows.push(row("wifi", &tr!("Wi-Fi"), wifi).warn(n.wifi_key_rejected));
     if n.wifi_enabled {
         let name = match (&held.wifi_name, reveal) {
             (Some(name), true) => name.as_str().to_string(),
@@ -381,11 +386,7 @@ fn network_rows(held: &Held, reveal: bool) -> Vec<SettingsRow> {
         rows.push(row("wifi-name", &tr!("Wi-Fi network"), name));
     }
     if n.wifi_connected {
-        rows.push(
-            row("wifi-signal", &tr!("Wi-Fi signal"), tr!("Not sent by the console"))
-                .raw("no property of the network node carries the signal strength")
-                .advanced(),
-        );
+        rows.push(row("wifi-signal", &tr!("Wi-Fi signal"), tr!("Not sent by the console")).advanced());
     }
     if reveal {
         if held.addresses.is_empty() {
@@ -431,11 +432,14 @@ fn wireless_rows(held: &Held, reveal: bool) -> Vec<SettingsRow> {
     for (t, channel_mute) in &held.wireless {
         let n = t.index + 1;
         let presence = t.presence();
-        let key = if t.index == 0 { "wireless" } else { "" };
+        let item = |name: &str, label: String, full: String, value: String| {
+            row(&format!("wireless-{n}-{name}"), &label, value).full(full)
+        };
         rows.push(
-            row(key, &tr!("Wireless {number}", number = n), presence.shown())
+            row(&format!("wireless-{n}"), &tr!("Wireless {number}", number = n), presence.shown())
                 .warn(presence == Presence::Away)
-                .raw(t.raw()),
+                .raw(tr!("Type {code}, probably {model}", code = t.model.code(), model = t.model.label()))
+                .group(),
         );
         let advice = presence.advice_shown();
         if !advice.is_empty() {
@@ -443,28 +447,42 @@ fn wireless_rows(held: &Held, reveal: bool) -> Vec<SettingsRow> {
         }
         if t.connected {
             let battery = t.battery_text().unwrap_or_else(|| tr!("Not reported"));
-            rows.push(row("", &tr!("Battery, wireless {number}", number = n), battery).warn(t.battery_low()));
+            rows.push(
+                item("battery", tr!("Battery"), tr!("Battery, wireless {number}", number = n), battery)
+                    .warn(t.battery_low()),
+            );
             let muted = if t.muted_now(*channel_mute) { tr!("Muted") } else { tr!("Not muted") };
-            rows.push(row("", &tr!("Mute, wireless {number}", number = n), muted));
+            rows.push(item("mute", tr!("Mute"), tr!("Mute, wireless {number}", number = n), muted));
             let recording = if t.recording == Some(true) { tr!("Recording") } else { tr!("Not recording") };
-            rows.push(row("", &tr!("Recording, wireless {number}", number = n), recording));
+            rows.push(item(
+                "recording",
+                tr!("Recording"),
+                tr!("Recording, wireless {number}", number = n),
+                recording,
+            ));
         }
         if t.connected && (t.signal_quality.is_some() || t.rssi.is_some()) {
             let quality = t.signal_quality.map_or_else(|| "-".to_string(), |q| q.to_string());
             let level = t.rssi.map_or_else(|| "-".to_string(), |r| r.to_string());
             rows.push(
-                row(
-                    "",
-                    &tr!("Signal, wireless {number}", number = n),
+                item(
+                    "signal",
+                    tr!("Signal"),
+                    tr!("Signal, wireless {number}", number = n),
                     tr!("Quality {quality}, level {level}", quality = quality, level = level),
                 )
-                .raw("txSignalQuality and txRssi: the console's own figures, scale and unit not established")
+                .raw(tr!("Figures given by the console itself, scale and unit not established"))
                 .advanced(),
             );
         }
         if let Some(Some(serial)) = held.serials.get(t.index) {
             let shown = if reveal { serial.as_str().to_string() } else { tr!("Hidden") };
-            rows.push(row("wireless-serials", &tr!("Serial number, wireless {number}", number = n), shown));
+            rows.push(item(
+                "serial",
+                tr!("Serial number"),
+                tr!("Serial number, wireless {number}", number = n),
+                shown,
+            ));
         }
     }
     rows
@@ -478,10 +496,9 @@ fn call_rows(held: &Held, reveal: bool) -> Vec<SettingsRow> {
     let mut rows = Vec::new();
     if let Some(on) = c.hosting {
         let mut r =
-            row("callme", &tr!("CallMe"), if on { tr!("Ready to host calls") } else { tr!("Hosting off") })
-                .raw(format!("sipCallHostingEnabled {on}"));
+            row("callme", &tr!("CallMe"), if on { tr!("Ready to host calls") } else { tr!("Hosting off") });
         if let Some(version) = &c.callme_version {
-            r.raw = format!("{}, version {version}", r.raw).into();
+            r = r.raw(tr!("Version {version}, as sent by the console", version = version.as_str()));
         }
         rows.push(r);
     }
@@ -520,7 +537,7 @@ fn call_rows(held: &Held, reveal: bool) -> Vec<SettingsRow> {
     if let Some(t) = c.remaining_call_time {
         rows.push(
             row("", &tr!("Call time left"), t.to_string())
-                .raw("sipRemainingCalltime, unit unknown")
+                .raw(tr!("Unit not established, shown as the console sends it"))
                 .advanced(),
         );
     }
@@ -528,17 +545,21 @@ fn call_rows(held: &Held, reveal: bool) -> Vec<SettingsRow> {
 }
 
 fn slot_raw(slot: &settings::CallSlot) -> String {
-    let mut raw = format!("slot {}", slot.index);
-    if slot.state.is_busy() {
-        let figure = |v: Option<f64>| v.map_or_else(|| "-".to_string(), |v| v.to_string());
-        raw.push_str(&format!(
-            ", sipSlotCallQuality {}, jitter {}, bitrate {}, packet loss {}, started here {}; units not established",
-            slot.quality.map_or_else(|| "-".to_string(), |q| q.to_string()),
-            figure(slot.jitter),
-            figure(slot.bitrate),
-            figure(slot.packet_loss),
-            slot.is_host.map_or("-", |h| if h { "yes (likely)" } else { "no (likely)" }),
-        ));
+    if !slot.state.is_busy() {
+        return String::new();
+    }
+    let figure = |v: Option<f64>| v.map_or_else(|| "-".to_string(), |v| v.to_string());
+    let mut raw = tr!(
+        "Quality {quality}, jitter {jitter}, bitrate {bitrate}, packet loss {loss}, as sent by the console",
+        quality = slot.quality.map_or_else(|| "-".to_string(), |q| q.to_string()),
+        jitter = figure(slot.jitter),
+        bitrate = figure(slot.bitrate),
+        loss = figure(slot.packet_loss),
+    );
+    match slot.is_host {
+        Some(true) => raw.push_str(&format!(". {}", tr!("Probably started on the console"))),
+        Some(false) => raw.push_str(&format!(". {}", tr!("Probably started by the other party"))),
+        None => {}
     }
     raw
 }
@@ -547,14 +568,14 @@ fn sync_rows(b: &Behaviour) -> Vec<SettingsRow> {
     let mut rows = Vec::new();
     if let Some(state) = b.sync_state {
         let (text, raw) = match state {
-            SyncState::Unknown(code) => (tr!("Unknown state"), format!("rcSyncState {code}")),
-            known => (known.shown(), format!("rcSyncState {}", known.code())),
+            SyncState::Unknown(code) => (tr!("Unknown state"), tr!("Stored as {value}", value = code)),
+            known => (known.shown(), tr!("Stored as {value}", value = known.code())),
         };
         rows.push(row("sync", &tr!("RØDECaster Sync"), text).raw(raw));
     }
     if let Some(model) = b.sync_device_model {
         let text = if model == -1 { tr!("No device paired") } else { tr!("A device is paired") };
-        rows.push(row("", &tr!("Paired device"), text).raw(format!("rcSyncDeviceModel {model}")));
+        rows.push(row("", &tr!("Paired device"), text).raw(tr!("Stored as {value}", value = model)));
     }
     rows
 }
