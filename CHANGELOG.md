@@ -28,15 +28,21 @@ All notable changes to this project are written here. The format follows
   the sources that are on no fader. Drag a source onto a fader, or a fader onto
   another one to change places, or a fader onto the list of free sources to free it. The same works by pressing
   one and then pressing where it goes, and by keyboard, with names for screen readers.
-- Nothing is written while you arrange. The changes are listed ("Fader 3: Music instead of Game"), a fader that is up
-  and not muted that changes source is announced before applying (what arrives there is heard at once, and a
-  microphone can feed back), then the changes are written one at a time in an order where a source is never on two
-  faders. If the console refuses, changes meanwhile or disconnects, the rest is not written and the page says what
-  was done and what was not. One undo brings the former arrangement back.
-- Keep an arrangement of the faders under a name, for each console (`fader-layouts.json` of the settings folder, a
-  damaged file is never overwritten), and bring it back later into the draft. "As on a new console" gives the
-  assignment of the guides (Pro II: inputs 1 to 4, Bluetooth, pads, USB 1, USB 1 chat, USB 2; Duo: inputs 1 and 2,
-  Bluetooth, pads, then the same three).
+- Nothing is written while you arrange. The changes are listed ("Fader 3: Music instead of Game"), and what would be
+  heard as soon as it arrives is announced before applying, a microphone with its risk of feedback: a fader that is
+  up and not muted, one whose place the console does not tell, a channel in listen mode, a source with its own level
+  in a mix. What changes while the question is open is asked in its turn. The page also says what stays with the
+  fader (gate, EQ, compressor, de-esser, preset, pan, mute) and what goes with the source (gain, 48 V, microphone
+  type, colour, mix levels).
+- The changes are then written one at a time, each once the console had time to answer the one before, in an order
+  where a source is never on two faders. If the console refuses, changes meanwhile or disconnects, the rest is not
+  written, the page says what was done and what was not, and the former arrangement can be brought back into the
+  draft. One undo brings it back too, with the same question, and does nothing when the faders changed since.
+- Keep an arrangement of the faders under a name, for each console (`fader-layouts.json` of the settings folder; a
+  damaged file or one of a newer version is never overwritten), and bring it back later into the draft. "As on a new
+  console" gives the assignment of the guides (Pro II: inputs 1 to 4, Bluetooth, pads, USB 1, USB 1 chat, USB 2; Duo:
+  inputs 1 and 2, Bluetooth, pads, then the same three), and leaves a source where it is when it plays on a channel
+  that has no fader.
 
 - A setup guide for a person who has just plugged the console in, in six steps that can each be skipped, with "Back"
   and a way out at any time: the language and theme of the application; the console, its model and firmware and
@@ -54,7 +60,11 @@ All notable changes to this project are written here. The format follows
 ### Changed
 
 - The name you gave a channel now follows its source when that source is put on another channel, and comes back
-  with it when it returns.
+  with it when it returns. Renaming a channel, or emptying its name, only changes the name of the source it plays.
+- Taking back or making again a change of source on the Channels page asks first when the source would be heard at
+  once, and does nothing when it would put one source on two channels.
+- The demonstration console reads its physical faders as a real one does: their own level stays at 0 and their place
+  shows in the source they play.
 
 ## [0.3.0] - 2026-12-17
 
