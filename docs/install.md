@@ -107,8 +107,6 @@ gh attestation verify <file> --repo BaptGosse/OpenStentor
 
 ## Repositories
 
-**The repositories are coming in the next days.** While this sentence is here, the commands below do not work yet: install the file of the published release (see [Short path per distribution](#short-path-per-distribution)).
-
 Two commands per system, then `dnf upgrade`, `apt upgrade` or `pacman -Syu` keep OpenStentor up to date. The
 repositories are signed. The key of the project has this fingerprint, to compare before you trust it:
 

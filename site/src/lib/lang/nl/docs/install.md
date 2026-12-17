@@ -68,8 +68,6 @@ gh attestation verify <file> --repo BaptGosse/OpenStentor
 
 ## Repositories
 
-**De repositories komen in de komende dagen.** Zolang deze zin hier staat, werken de opdrachten hieronder nog niet: installeer het bestand van de uitgebrachte versie (zie ‘Korte weg per distributie’).
-
 Twee opdrachten per systeem; daarna houden `dnf upgrade`, `apt upgrade` of `pacman -Syu` OpenStentor up-to-date. De
 repositories zijn ondertekend. De sleutel van het project heeft deze vingerafdruk, die je vergelijkt voordat je hem vertrouwt:
 

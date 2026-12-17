@@ -68,8 +68,6 @@ gh attestation verify <file> --repo BaptGosse/OpenStentor
 
 ## Dépôts
 
-**Les dépôts arrivent dans les prochains jours.** Tant que cette phrase est là, les commandes ci-dessous ne marchent pas encore : installez le fichier de la version publiée (voir « Chemin court par distribution »).
-
 Deux commandes par système, puis `dnf upgrade`, `apt upgrade` ou `pacman -Syu` maintiennent OpenStentor à jour. Les
 dépôts sont signés. La clé du projet a l’empreinte suivante, à comparer avant de lui faire confiance :
 

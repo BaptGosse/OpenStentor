@@ -68,8 +68,6 @@ gh attestation verify <file> --repo BaptGosse/OpenStentor
 
 ## Arkiver
 
-**Arkiverne kommer i de næste dage.** Så længe denne sætning står her, virker kommandoerne herunder endnu ikke: installer filen fra den udgivne version (se “Den korte vej for hver distribution”).
-
 To kommandoer pr. system, så holder `dnf upgrade`, `apt upgrade` eller `pacman -Syu` OpenStentor ajour. Arkiverne
 er signerede. Projektets nøgle har dette fingeraftryk, som du skal sammenligne med, før du stoler på den:
 

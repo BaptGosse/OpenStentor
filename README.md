@@ -95,11 +95,11 @@ only been opened on test machines, without a console. Do not use it for the firs
 Every file is on the [releases page](https://github.com/BaptGosse/OpenStentor/releases), with `SHA256SUMS` to check
 them: `sha256sum -c SHA256SUMS --ignore-missing`.
 
+- **The shortest way on Fedora, Debian, Ubuntu and Arch** is the repository of the project, two commands, then OpenStentor
+  is updated with the system: [docs/install.md](docs/install.md#repositories).
 - **Fedora, Nobara and other rpm systems**: `sudo dnf install ./openstentor-*.rpm` on the downloaded file.
 - **Debian, Ubuntu, Mint and Pop!_OS**: `sudo apt install ./openstentor_*_amd64.deb` (`arm64` on ARM).
 - **Arch, Manjaro, EndeavourOS**: [docs/install.md](docs/install.md#short-path-per-distribution).
-- The rpm, deb and Arch repositories, which update OpenStentor with the system, are coming in the next days:
-  [docs/install.md](docs/install.md#repositories).
 - **AppImage** (any Linux): download it from the [releases](https://github.com/BaptGosse/OpenStentor/releases),
   then `chmod +x OpenStentor-*.AppImage` and run it. It cannot install the freeze guard: see [first start](#first-start).
 - **Windows**: open the `.msi` from the releases. It is not signed yet, so Windows says "Windows protected your

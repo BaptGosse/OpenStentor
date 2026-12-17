@@ -56,8 +56,6 @@ gh attestation verify <file> --repo BaptGosse/OpenStentor
 
 ## 软件源
 
-**软件源将在接下来几天上线。** 只要这句话还在，下面的命令就还不能用：请安装已发布版本的文件（见“各发行版的简短做法”）。
-
 每个系统只需两条命令，之后用 `dnf upgrade`、`apt upgrade` 或 `pacman -Syu` 就能让 OpenStentor 保持最新。软件源都有签名。项目密钥的指纹如下，信任它之前请先核对：
 
 ```

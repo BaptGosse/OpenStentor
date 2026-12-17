@@ -67,8 +67,6 @@ gh attestation verify <file> --repo BaptGosse/OpenStentor
 
 ## Repository
 
-**I repository arriveranno nei prossimi giorni.** Finché questa frase è qui, i comandi qui sotto non funzionano ancora: installa il file della versione pubblicata (vedi «Percorso breve per distribuzione»).
-
 Due comandi per sistema, poi `dnf upgrade`, `apt upgrade` o `pacman -Syu` tengono OpenStentor aggiornato. I
 repository sono firmati. La chiave del progetto ha questa impronta, da confrontare prima di fidarti:
 
