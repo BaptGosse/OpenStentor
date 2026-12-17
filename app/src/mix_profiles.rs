@@ -105,7 +105,7 @@ impl Profiles {
                 Ok(saved) => (saved.profiles(), false),
                 Err(_) => (Vec::new(), true),
             },
-            Err(_) => (Vec::new(), false),
+            Err(e) => (Vec::new(), e.kind() != io::ErrorKind::NotFound),
         };
         Profiles { list, file: Some(file), damaged }
     }
@@ -213,6 +213,15 @@ mod tests {
         assert!(kept.save(profile("A", None)).is_err());
         assert_eq!(fs::read_to_string(one.path().join(FILE)).expect("read"), "{ not json");
         assert!(Profiles::in_folder(two.path()).list().is_empty());
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_opened_is_not_taken_for_an_empty_one() {
+        let dir = tempfile::tempdir().expect("dir");
+        fs::create_dir(dir.path().join(FILE)).expect("something in the way");
+        let mut kept = Profiles::in_folder(dir.path());
+        assert!(kept.save(profile("A", None)).is_err());
+        assert!(dir.path().join(FILE).is_dir());
     }
 
     #[test]
