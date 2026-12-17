@@ -11,7 +11,7 @@ export const CHROME: Chrome = {
 	main: 'Navigazione principale',
 	more: 'Piè di pagina',
 	motto: ['Forte e chiaro,', 'libero come l’aria'],
-	story: 'Nell’Iliade, Stentore aveva la voce di cinquanta uomini. Cinquanta barre, una sola voce.',
+	story: 'Nell’Iliade Stentore grida forte quanto cinquanta uomini, per questo il disegno ha cinquanta barre.',
 	brandStory: 'La storia del logo',
 	brand: 'Logo e identità visiva',
 	sourceSoon: 'Il codice sorgente sarà pubblicato con la prima versione.',
@@ -35,7 +35,7 @@ export const CHROME: Chrome = {
 		missing: {
 			title: 'Questa pagina non esiste',
 			seo: 'Pagina non trovata',
-			text: 'Forse si è spostata con una nuova versione della documentazione. Cercala nelle [pagine di aiuto](docs) oppure riparti dalla [home page](home).'
+			text: 'L’indirizzo potrebbe essere cambiato quando è stata aggiornata la documentazione. Cercala nelle [pagine di aiuto](docs) oppure riparti dalla [home page](home).'
 		},
 		failed: 'Non è stato possibile mostrare questa pagina',
 		home: 'Vai alla home page'

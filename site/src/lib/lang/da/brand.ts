@@ -4,35 +4,35 @@ import type { BrandCopy } from '../types.ts';
 export const BRAND: BrandCopy = {
 	title: `Logo og designguide til ${NAME}`,
 	description: `Sådan blev logoet til ${NAME} til, fra den første skitse til Stemmens halvtreds streger. Hent alle filer: SVG, PNG, farver og retningslinjer.`,
-	heading: 'En drejeknap\nog dens lyd.',
-	lead: `${NAME} lægger en hel konsol i hænderne på alle. Logoet viser netop den bevægelse: Du drejer på en knap, og lyden svarer.`,
+	heading: 'Logo og\ndesignpakke',
+	lead: `Logoet er en drejeknap med lydstreger rundt om. På en konsol drejer du på en knap og hører resultatet, og med ${NAME} kan du gøre det samme fra en computer.`,
 	kit: 'Hent hele pakken',
 	choose: 'Vælg en enkelt fil',
 	steps: {
 		knob: {
-			title: 'Først en drejeknap.',
-			text: 'En sort knap, en hvid markør og en ring, der åbner sig dér, hvor markøren peger. Den åbning blev i alle de tegninger, der fulgte. Cirklen lukker sig aldrig. Det gør koden heller ikke.'
+			title: 'Den første tegning',
+			text: 'Det var en sort drejeknap med en hvid markør, i en ring der blev åben, hvor markøren peger. Hver senere tegning beholdt den åbning, som en påmindelse om, at koden er åben.'
 		},
 		colours: {
-			title: 'Så farverne fra dine pads.',
-			text: 'En anden skitse viste otte pads, hver i sin farve. Drejeknappen lånte dem, og dens ring blev delt i stykker.'
+			title: 'Padsenes farver',
+			text: 'En anden skitse viste otte pads, hver i sin egen farve. Drejeknappen overtog farverne, og dens ring blev delt i stykker.'
 		},
 		sound: {
-			title: 'Så lyden.',
-			text: 'Ved siden af viste en ring af streger lyden helt alene, uden noget i midten. De to ideer blev til én: en drejeknap i midten og lyden, der svarer den hele vejen rundt.'
+			title: 'Lydstregerne',
+			text: 'Der var også en ring af streger, som stod for lyd, med ingenting i midten. Drejeknappen kom ind i midten, og stregerne trådte i stedet for dens ring.'
 		},
 		bars: {
-			title: 'Femten, tretten eller elleve?',
-			text: 'Tegningen blev prøvet med femten, tretten og elleve streger. De tretten blev, i samme farver som dine pads. Den længste er dobbelt så lang som den korteste, og åbningen følger markøren: 45°, opad mod højre.'
+			title: 'Tretten streger',
+			text: 'Tegningen blev prøvet med femten, tretten og elleve streger, og versionen med tretten blev. Stregerne har padsenes farver. Den længste er dobbelt så lang som den korteste, og åbningen følger markøren, 45° opad mod højre.'
 		},
 		voice: {
-			title: 'Rul så ringen ud.',
-			text: 'Og dér er Stemmen. I Iliaden er Stentor grækernes herold, og han råber lige så højt som halvtreds mænd tilsammen: halvtreds streger, én stemme. Open siger resten: Koden er åben, og alle kan være med.'
+			title: 'Stemmen',
+			text: 'Det er ringen rullet ud, med halvtreds streger. Tallet kommer fra Iliaden, hvor Stentor, grækernes herold, råber lige så højt som halvtreds mænd tilsammen. Programmet er opkaldt efter ham, med »Open« foran, fordi koden er åben, og alle kan være med.'
 		}
 	},
 	aside: {
-		title: 'De blev på papiret.',
-		text: 'Der blev tegnet andre ideer, på hvidt, på sort og så små som i en fane i browseren. Her er seks af dem ved siden af den, der blev.',
+		title: 'De andre ideer',
+		text: 'De blev tegnet på hvidt og på sort, og også helt små, i størrelsen af en fane i browseren. Her er seks af dem ved siden af den, der blev valgt.',
 		kept: 'En drejeknap og tretten streger',
 		names: {
 			onAir: 'I luften',
@@ -44,9 +44,9 @@ export const BRAND: BrandCopy = {
 		}
 	},
 	colours: {
-		title: 'Farve er lyd.',
-		lead: 'Hvid, lysegrå og blæk fylder ni tiendedele af fladen. Farven kommer først, når noget lyder, lyser eller bliver rørt.',
-		text: 'Det første udkast til brugerfladen lignede alle andre mørke lydprogrammer: en næsten sort baggrund, en enkelt violet accent, afrundede kort. Det sagde intet om en mixer. Kanalernes farver tog accentens plads, og violet er nu kun til hovedknappen og links.',
+		title: 'Farver',
+		lead: 'Hvid, lysegrå og blæk fylder ni tiendedele af fladen. Kraftige farver er til ting, der giver lyd, der lyser, og som du kan røre ved.',
+		text: 'Det første udkast til brugerfladen lignede mange mørke lydprogrammer, med en næsten sort baggrund, en violet accent og afrundede kort. Intet i det mindede om en mixer. Derfor tog kanalernes farver accentens plads, og violet bruges nu kun til hovedknappen og links.',
 		press: 'Tryk på en farve for at kopiere dens værdi.',
 		copied: '{value} kopieret',
 		names: { paper: 'Papir', mist: 'Tåge', ink: 'Blæk', graphite: 'Grafit', violet: 'Violet', blue: 'Blå', teal: 'Turkis', green: 'Grøn', sun: 'Sol', coral: 'Koral', raspberry: 'Hindbær' },
@@ -61,42 +61,42 @@ export const BRAND: BrandCopy = {
 		}
 	},
 	typeface: {
-		title: 'En skrift fra radioen.',
-		text: 'Radio Canada er tegnet til skærmene hos en offentlig radiofoni. Formerne er åbne, alle de franske accenter er med, og tallene er lige brede: Et ur eller et niveau skifter uden at ryste.',
-		others: 'Den kan hverken skrive russisk eller kinesisk: På de sider lægger webstedet Onest og Noto Sans SC til.',
+		title: 'Skrifttypen',
+		text: 'Radio Canada er tegnet til skærmene hos en offentlig radio- og tv-station. Bogstaverne har åbne former, og alle de franske accenter er med. Fordi tallene alle er lige brede, kan et ur eller et niveau løbe uden at teksten flytter sig.',
+		others: 'Den har hverken russisk eller kinesisk. På de to sprog bruger webstedet også Onest og Noto Sans SC.',
 		licence: 'Den er fri, under [SIL Open Font-licensen](https://openfontlicense.org/). Hent den hos [Google Fonts](https://fonts.google.com/specimen/Radio+Canada) eller i [dens repository](https://github.com/cbcrc/radiocanadafonts).'
 	},
 	files: {
-		title: 'Tag, hvad du skal bruge.',
-		text: 'En SVG er skarp i alle størrelser. PNG-filerne har gennemsigtig baggrund.',
+		title: 'Filer til download',
+		text: 'SVG-filerne er skarpe i enhver størrelse, og PNG-filerne har en gennemsigtig baggrund.',
 		light: 'Lys bund',
 		dark: 'Mørk bund',
 		everything: { name: 'Hele pakken', use: 'Logoerne i SVG og PNG, farverne og retningslinjerne på engelsk og fransk.' },
 		guidelines: { name: 'Retningslinjerne', fr: 'På fransk', en: 'På engelsk' },
 		tokens: 'Farver, størrelser og tider til din kode',
-		again: 'Drej igen',
+		again: 'Afspil igen',
 		items: {
-			horizontal: { name: 'Vandret logo', use: 'Altid førstevalget: Mærket og navnet følges ad, så længe der er plads.' },
+			horizontal: { name: 'Vandret logo', use: 'Brug den først, når der er plads til navnet.' },
 			stacked: { name: 'Lodret logo', use: 'Plakater, klistermærker, kvadratiske formater.' },
 			mark: { name: 'Kun mærket', use: 'Ikon, avatar, favicon. Fra 40 px.' },
 			small: { name: 'Mærket i små størrelser', use: 'Under 40 px sin egen tegning: ni tykkere streger.' },
 			oneColour: { name: 'Én farve', use: 'Gravering, stempel, tryk i én farve.' },
 			animated: { name: 'Mærket i bevægelse', use: 'Åbningen af et program eller en video på 1,2 s.' },
-			voice: { name: 'Stemmen', use: 'Altid hel, altid i denne rækkefølge, aldrig strakt og aldrig i stedet for logoet.' }
+			voice: { name: 'Stemmen', use: 'Brug den hel og uden at strække den, med stregerne i denne rækkefølge. Den erstatter ikke logoet.' }
 		}
 	},
 	rules: {
-		title: 'Luft omkring.',
-		space: { title: 'Den frie plads', text: 'Mindst én radius af drejeknappen på hver side.' },
+		title: 'Sådan bruger du det',
+		space: { title: 'Den frie plads', text: 'Lad mindst én radius af drejeknappen være fri på hver side.' },
 		size: { title: 'Den mindste størrelse', text: 'Vandret logo: 120 px eller 30 mm bredt. Mærket: 16 px eller 5 mm.' },
 		name: { title: 'Navnet', text: `${NAME}, ét ord, to store bogstaver. Aldrig »Open Stentor«, »OPENSTENTOR« eller »OS«.` },
 		never: {
-			title: 'Det gør vi aldrig ved det.',
+			title: 'Det skal du undgå',
 			items: { recolour: 'Ændrer farverne', tilt: 'Vipper det', stretch: 'Strækker det', shadow: 'Giver det skygge', close: 'Lukker cirklen', busy: 'Lægger det på en urolig bund' }
 		}
 	},
 	rights: {
-		title: 'Hvad du må bruge det til.',
+		title: 'Det må du gøre med det',
 		text: 'Koden er fri software under MPL 2.0. Navnet, logoet, Stemmen, mottoet og retningslinjerne er ikke en del af den licens: De tilhører deres ophavsmand, alle rettigheder forbeholdes. Filerne tokens.css og tokens.json følger derimod kodens licens.',
 		may: {
 			title: 'Uden at spørge',

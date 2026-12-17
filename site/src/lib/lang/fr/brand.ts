@@ -4,35 +4,35 @@ import type { BrandCopy } from '../types.ts';
 export const BRAND: BrandCopy = {
 	title: `Logo et charte graphique d’${NAME}`,
 	description: `L’histoire du logo d’${NAME}, de la première esquisse aux cinquante barres de la Voix, et ses fichiers à télécharger : SVG, PNG, couleurs et charte.`,
-	heading: 'Un potard\net son son.',
-	lead: `${NAME} met une console entière entre les mains de tout le monde. Son logo montre ce geste : on tourne un bouton, et le son répond.`,
+	heading: 'Le logo et\nla charte',
+	lead: `Le logo est un potard entouré de barres de son. Sur une console, on tourne un bouton et on entend le résultat, et ${NAME} permet de faire la même chose depuis un ordinateur.`,
 	kit: 'Télécharger le kit',
 	choose: 'Choisir un fichier',
 	steps: {
 		knob: {
-			title: 'D’abord, un potard.',
-			text: 'Un bouton noir, un repère blanc, et un anneau qui s’ouvre là où pointe le repère. Cette ouverture est restée dans tous les dessins suivants. Le cercle n’est jamais fermé, le code non plus.'
+			title: 'Le premier dessin',
+			text: 'C’était un bouton noir avec un repère blanc, dans un anneau ouvert à l’endroit où pointe le repère. Tous les dessins suivants ont gardé cette ouverture, qui rappelle que le code est ouvert.'
 		},
 		colours: {
-			title: 'Puis les couleurs des pads.',
-			text: 'Une autre esquisse montrait huit pads, chacun dans sa couleur. Le potard les leur a prises, et son anneau s’est découpé.'
+			title: 'Les couleurs des pads',
+			text: 'Une autre esquisse montrait huit pads, chacun dans sa couleur. Le potard a repris leurs couleurs, et son anneau a été découpé en morceaux.'
 		},
 		sound: {
-			title: 'Puis le son.',
-			text: 'À côté, un anneau de barres montrait le son tout seul, sans rien au milieu. Les deux idées n’en ont plus fait qu’une : un potard au centre, et le son qui lui répond tout autour.'
+			title: 'Les barres de son',
+			text: 'Il y avait aussi un anneau de barres qui représentait le son, vide au milieu. Le potard a été posé au centre, et les barres ont remplacé son anneau.'
 		},
 		bars: {
-			title: 'Quinze, treize ou onze ?',
-			text: 'Le dessin a été essayé avec quinze barres, treize et onze. Treize sont restées, dans les couleurs des pads. La plus longue fait deux fois la plus courte, et l’ouverture suit le repère : 45°, en haut à droite.'
+			title: 'Treize barres',
+			text: 'Le dessin a été essayé avec quinze, treize et onze barres, et la version à treize est restée. Les barres ont les couleurs des pads. La plus longue fait deux fois la plus courte, et l’ouverture suit le repère, à 45° en haut à droite.'
 		},
 		voice: {
-			title: 'Déroulez l’anneau.',
-			text: 'Et voilà la Voix. Dans l’Iliade, Stentor est le héraut des Grecs, et il crie aussi fort que cinquante hommes réunis : cinquante barres, une seule voix. Open dit le reste : le code est ouvert, et chacun peut y prendre part.'
+			title: 'La Voix',
+			text: 'C’est l’anneau mis à plat, avec cinquante barres. Le nombre vient de l’Iliade, où Stentor, le héraut des Grecs, crie aussi fort que cinquante hommes réunis. Le logiciel porte son nom, avec « Open » devant parce que le code est ouvert et que chacun peut y prendre part.'
 		}
 	},
 	aside: {
-		title: 'Restées sur la feuille.',
-		text: 'D’autres idées ont été dessinées, sur du blanc, sur du noir, et aussi petites que dans un onglet. En voici six, à côté de celle qui est restée.',
+		title: 'Les autres idées',
+		text: 'Elles ont été dessinées sur du blanc et sur du noir, et aussi en tout petit, à la taille d’un onglet de navigateur. En voici six, à côté de celle qui a été gardée.',
 		kept: 'Un potard et treize barres',
 		names: {
 			onAir: 'À l’antenne',
@@ -44,9 +44,9 @@ export const BRAND: BrandCopy = {
 		}
 	},
 	colours: {
-		title: 'La couleur est du son.',
-		lead: 'Blanc, gris clair et encre occupent les neuf dixièmes de la surface. La couleur arrive quand quelque chose sonne, s’allume ou se touche.',
-		text: 'Le premier projet d’interface avait ce qu’ont toutes les applications audio sombres : un fond presque noir, un accent violet, des cartes arrondies. Il ne disait rien d’une table de mixage. Les couleurs des canaux ont pris la place de l’accent, et le violet ne sert plus qu’au bouton principal et aux liens.',
+		title: 'Les couleurs',
+		lead: 'Le blanc, le gris clair et l’encre occupent les neuf dixièmes de la surface. Les couleurs vives servent à ce qui fait du son, à ce qui s’allume et à ce qu’on peut toucher.',
+		text: 'Le premier projet d’interface ressemblait à beaucoup d’applications audio sombres, avec un fond presque noir, un accent violet et des cartes arrondies. Rien n’y faisait penser à une table de mixage. L’accent a donc été remplacé par les couleurs des canaux, et le violet ne sert plus que pour le bouton principal et les liens.',
 		press: 'Appuyez sur une couleur pour copier sa valeur.',
 		copied: '{value} copié',
 		names: { paper: 'Papier', mist: 'Brume', ink: 'Encre', graphite: 'Graphite', violet: 'Violet', blue: 'Bleu', teal: 'Turquoise', green: 'Vert', sun: 'Soleil', coral: 'Corail', raspberry: 'Framboise' },
@@ -61,42 +61,42 @@ export const BRAND: BrandCopy = {
 		}
 	},
 	typeface: {
-		title: 'Une lettre venue de la radio.',
-		text: 'Radio Canada a été dessinée pour les écrans d’une radio publique. Ses formes sont ouvertes, tous les accents du français y sont, et ses chiffres ont la même largeur : un chrono ou un niveau change sans trembler.',
-		others: 'Elle n’écrit ni le russe ni le chinois : sur ces pages, le site lui ajoute Onest et Noto Sans SC.',
-		licence: 'Elle est libre, sous [licence SIL Open Font](https://openfontlicense.org/). Prenez-la chez [Google Fonts](https://fonts.google.com/specimen/Radio+Canada) ou dans [son dépôt](https://github.com/cbcrc/radiocanadafonts).'
+		title: 'La police',
+		text: 'Radio Canada a été dessinée pour les écrans d’une radio publique. Ses lettres ont des formes ouvertes et elle a tous les accents du français. Comme ses chiffres font tous la même largeur, un chrono ou un niveau peut défiler sans que le texte bouge.',
+		others: 'Il lui manque le russe et le chinois. Dans ces deux langues, le site utilise aussi Onest et Noto Sans SC.',
+		licence: 'Elle est libre, sous [licence SIL Open Font](https://openfontlicense.org/). Vous la trouverez sur [Google Fonts](https://fonts.google.com/specimen/Radio+Canada) ou dans [son dépôt](https://github.com/cbcrc/radiocanadafonts).'
 	},
 	files: {
-		title: 'Prenez ce qu’il vous faut.',
-		text: 'Un SVG reste net à toutes les tailles. Les PNG ont un fond transparent.',
+		title: 'Les fichiers à télécharger',
+		text: 'Les SVG restent nets à toutes les tailles, et les PNG ont un fond transparent.',
 		light: 'Fond clair',
 		dark: 'Fond sombre',
 		everything: { name: 'Tout le kit', use: 'Les logos en SVG et en PNG, les couleurs, et la charte en français et en anglais.' },
 		guidelines: { name: 'La charte graphique', fr: 'En français', en: 'En anglais' },
 		tokens: 'Les couleurs, les tailles et les durées, pour votre code',
-		again: 'Tourner encore',
+		again: 'Rejouer',
 		items: {
-			horizontal: { name: 'Logo horizontal', use: 'Le premier à utiliser : l’insigne et le nom voyagent ensemble tant qu’il y a la place.' },
+			horizontal: { name: 'Logo horizontal', use: 'Celui à utiliser en priorité, tant qu’il y a la place pour le nom.' },
 			stacked: { name: 'Logo vertical', use: 'Affiches, autocollants, formats carrés.' },
 			mark: { name: 'Insigne seul', use: 'Icône, avatar, favicon. À partir de 40 px.' },
 			small: { name: 'Insigne, petites tailles', use: 'Sous 40 px, un dessin à part : neuf barres, plus épaisses.' },
 			oneColour: { name: 'Une seule couleur', use: 'Gravure, tampon, impression en une couleur.' },
 			animated: { name: 'Insigne animé', use: 'Ouverture d’une application ou d’une vidéo, en 1,2 s.' },
-			voice: { name: 'La Voix', use: 'Toujours entière, toujours dans cet ordre, jamais étirée, et jamais à la place du logo.' }
+			voice: { name: 'La Voix', use: 'À utiliser entière et sans l’étirer, avec les barres dans cet ordre. Elle ne remplace pas le logo.' }
 		}
 	},
 	rules: {
-		title: 'De l’air autour.',
-		space: { title: 'L’espace libre', text: 'Au moins un rayon de potard, de chaque côté.' },
+		title: 'Comment l’utiliser',
+		space: { title: 'L’espace libre', text: 'Laissez au moins un rayon de potard de chaque côté.' },
 		size: { title: 'La plus petite taille', text: 'Logo horizontal : 120 px ou 30 mm de large. Insigne : 16 px ou 5 mm.' },
 		name: { title: 'Le nom', text: `${NAME}, en un mot, avec deux capitales. Jamais « Open Stentor », « OPENSTENTOR » ni « OS ».` },
 		never: {
-			title: 'Ce qu’on ne lui fait pas.',
+			title: 'À ne pas faire',
 			items: { recolour: 'Changer ses couleurs', tilt: 'Le pencher', stretch: 'L’étirer', shadow: 'Lui ajouter une ombre', close: 'Fermer le cercle', busy: 'Le poser sur un fond chargé' }
 		}
 	},
 	rights: {
-		title: 'Ce que vous pouvez en faire.',
+		title: 'Ce que vous pouvez en faire',
 		text: 'Le code est un logiciel libre, sous licence MPL 2.0. Le nom, le logo, la Voix, la devise et la charte n’en font pas partie : ils appartiennent à leur auteur, tous droits réservés. Les fichiers tokens.css et tokens.json, eux, suivent la licence du code.',
 		may: {
 			title: 'Sans rien demander',

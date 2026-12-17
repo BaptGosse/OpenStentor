@@ -11,7 +11,7 @@ export const CHROME: Chrome = {
 	main: 'Navigation principale',
 	more: 'Pied de page',
 	motto: ['Haut, fort', 'et libre comme l’air'],
-	story: 'Dans l’Iliade, Stentor avait la voix de cinquante hommes. Cinquante barres, une seule voix.',
+	story: 'Dans l’Iliade, Stentor crie aussi fort que cinquante hommes. Le dessin a donc cinquante barres.',
 	brandStory: 'L’histoire du logo',
 	brand: 'Logo et charte graphique',
 	skip: 'Aller au contenu',
@@ -35,7 +35,7 @@ export const CHROME: Chrome = {
 		missing: {
 			title: 'Cette page n’existe pas',
 			seo: 'Page introuvable',
-			text: 'Elle a peut-être changé de place avec une nouvelle version de la documentation. Cherchez-la dans l’[aide](docs), ou repartez de l’[accueil](home).'
+			text: 'Elle a pu changer d’adresse avec une mise à jour de la documentation. Cherchez-la dans l’[aide](docs), ou repartez de l’[accueil](home).'
 		},
 		failed: 'Cette page n’a pas pu s’afficher',
 		home: 'Aller à l’accueil'

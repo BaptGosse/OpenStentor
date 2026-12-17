@@ -10,8 +10,8 @@ export const TESTS: TestsCopy = {
 	last: 'Ultima campagna il {date}, commit {commit}.',
 	log: 'Registro completo',
 	areas: {
-		'01': 'Conoscere ogni valore della console',
-		'02': 'Una connessione che non cade mai',
+		'01': 'Valori della console',
+		'02': 'Connessione alla console',
 		'03': 'Sistema di design e struttura dell’app',
 		'04': 'Pagina Console',
 		'05': 'Ingressi e microfoni',
@@ -24,7 +24,7 @@ export const TESTS: TestsCopy = {
 		'12': 'Integrazione dell’audio del computer',
 		'13': 'Automazione e controllo remoto',
 		'14': 'Pacchetti Linux',
-		'15': 'Ogni sistema, ogni processore',
+		'15': 'Sistemi e processori',
 		'16': 'Lingue dell’applicazione',
 		'19': 'Sito web e risultati dei test',
 		'20': 'RØDECaster Duo',
@@ -49,11 +49,11 @@ export const TESTS: TestsCopy = {
 		failed: 'Fallite',
 		notRun: 'Non eseguite',
 		share: 'Ripartizione',
-		empty: 'La prima campagna comparirà qui con i suoi numeri e un link al suo registro.'
+		empty: 'Nessuna campagna per ora. La prima sarà aggiunta qui, con un link al suo registro.'
 	},
 	hardware: {
 		title: `Sessioni su un vero ${COMPATIBLE}`,
-		text: 'Una sessione è una persona davanti a una console vera, che segue le manovre del libro dei test e annota il risultato di ciascuna.',
+		text: 'Durante una sessione, qualcuno segue il libro dei test con una console vera e annota il risultato di ogni passaggio.',
 		date: 'Data',
 		console: 'Console',
 		firmware: 'Firmware',
@@ -67,6 +67,6 @@ export const TESTS: TestsCopy = {
 		crate: 'Crate',
 		lines: 'Righe eseguite dai test',
 		of: '{percent} % di {total}',
-		empty: 'Misurata con i test unitari, quindi non c’è ancora una cifra.'
+		empty: 'La copertura viene misurata mentre girano i test unitari e non c’è ancora una cifra.'
 	}
 };

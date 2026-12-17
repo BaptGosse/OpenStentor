@@ -210,7 +210,7 @@ test('the pseudo-language is longer by a third, with accents, and keeps names, l
 test('English holds the texts moved from the first version of the site', async () => {
 	const { messages } = english;
 	expect(messages.home.copy.scenes.opening.title).toBe('Sounds like\na plan.');
-	expect(messages.home.copy.scenes.faders.title).toBe('They keep in touch.');
+	expect(messages.home.copy.scenes.faders.title).toBe('Move the faders from either side');
 	expect(messages.chrome.docs).toBe('Help');
 	const fr = (await load('fr')).messages;
 	expect(fr.home.copy.scenes.opening.title).toBe('Ça va\ns’entendre.');

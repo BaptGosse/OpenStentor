@@ -70,7 +70,6 @@ export interface Chrome {
 }
 
 interface Chapter {
-	above: string;
 	title: string;
 	text: string;
 }

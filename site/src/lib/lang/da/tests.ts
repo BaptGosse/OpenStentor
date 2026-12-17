@@ -10,8 +10,8 @@ export const TESTS: TestsCopy = {
 	last: 'Seneste kampagne den {date}, commit {commit}.',
 	log: 'Hele loggen',
 	areas: {
-		'01': 'Kend alle konsollens værdier',
-		'02': 'En forbindelse, der aldrig knækker',
+		'01': 'Konsollens værdier',
+		'02': 'Forbindelse til konsollen',
 		'03': 'Designsystem og appens ramme',
 		'04': 'Konsolsiden',
 		'05': 'Indgange og mikrofoner',
@@ -24,7 +24,7 @@ export const TESTS: TestsCopy = {
 		'12': 'Computerlyd',
 		'13': 'Automatisering og fjernstyring',
 		'14': 'Linux-pakker',
-		'15': 'Alle systemer, alle processorer',
+		'15': 'Systemer og processorer',
 		'16': 'Programmets sprog',
 		'19': 'Websted og testresultater',
 		'20': 'RØDECaster Duo',
@@ -49,11 +49,11 @@ export const TESTS: TestsCopy = {
 		failed: 'Fejlet',
 		notRun: 'Ikke kørt',
 		share: 'Fordeling',
-		empty: 'Den første kampagne vises her med sine tal og et link til sin log.'
+		empty: 'Der er ingen kampagne endnu. Den første kommer her, med et link til dens log.'
 	},
 	hardware: {
 		title: `Sessioner på en rigtig ${COMPATIBLE}`,
-		text: 'En session er en person ved en rigtig konsol, der følger håndgrebene i testbogen og skriver resultatet af hvert enkelt ned.',
+		text: 'Under en session gennemgår en person testbogen på en rigtig konsol og skriver resultatet af hvert trin ned.',
 		date: 'Dato',
 		console: 'Konsol',
 		firmware: 'Firmware',
@@ -67,6 +67,6 @@ export const TESTS: TestsCopy = {
 		crate: 'Crate',
 		lines: 'Linjer, som testene kører',
 		of: '{percent} % af {total}',
-		empty: 'Målt med enhedstestene, så der er endnu intet tal.'
+		empty: 'Dækningen måles, mens enhedstestene kører, og der er endnu intet tal.'
 	}
 };

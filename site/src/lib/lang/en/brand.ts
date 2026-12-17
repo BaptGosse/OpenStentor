@@ -4,35 +4,35 @@ import type { BrandCopy } from '../types.ts';
 export const BRAND: BrandCopy = {
 	title: `${NAME} logo and brand kit`,
 	description: `How the ${NAME} logo was drawn, from the first sketch to the fifty bars of the Voice, and every file to download: SVG, PNG, colours and guidelines.`,
-	heading: 'A knob\nand its sound.',
-	lead: `${NAME} puts a whole console in everyone’s hands. Its logo shows that gesture: turn a knob, and the sound answers.`,
+	heading: 'Logo and\nbrand kit',
+	lead: `The logo is a knob with bars of sound around it. On a console you turn a knob and hear the result, and ${NAME} lets you do the same from a computer.`,
 	kit: 'Download the kit',
 	choose: 'Pick one file',
 	steps: {
 		knob: {
-			title: 'First, a knob.',
-			text: 'A black knob, a white pointer, and a ring that opens where the pointer points. That opening stayed in every drawing that followed. The circle never closes. Neither does the code.'
+			title: 'The first drawing',
+			text: 'It was a black knob with a white pointer, inside a ring left open where the pointer points. Every later drawing kept that opening, as a reminder that the code is open.'
 		},
 		colours: {
-			title: 'Then the colours of the pads.',
-			text: 'Another sketch showed eight pads, each in its own colour. The knob borrowed them, and its ring was cut into pieces.'
+			title: 'The colours of the pads',
+			text: 'Another sketch showed eight pads, each in its own colour. The knob took their colours, and its ring was cut into pieces.'
 		},
 		sound: {
-			title: 'Then the sound.',
-			text: 'Next to it, a ring of bars showed sound by itself, with nothing in the middle. The two ideas became one: a knob at the centre, and the sound that answers it all around.'
+			title: 'The bars of sound',
+			text: 'There was also a ring of bars that stood for sound, with nothing in the middle. The knob was placed at the centre, and the bars replaced its ring.'
 		},
 		bars: {
-			title: 'Fifteen, thirteen or eleven?',
-			text: 'The drawing was tried with fifteen bars, thirteen and eleven. Thirteen stayed, in the colours of the pads. The longest is twice the shortest, and the opening follows the pointer: 45°, to the upper right.'
+			title: 'Thirteen bars',
+			text: 'The drawing was tried with fifteen, thirteen and eleven bars, and the version with thirteen stayed. The bars have the colours of the pads. The longest is twice the length of the shortest, and the opening follows the pointer, at 45° to the upper right.'
 		},
 		voice: {
-			title: 'Now unroll the ring.',
-			text: 'And there is the Voice. In the Iliad, Stentor is the herald of the Greeks, as loud as fifty men together: fifty bars, one voice. Open says the rest: the code is open, and anyone can take part.'
+			title: 'The Voice',
+			text: 'This is the ring laid flat, with fifty bars. The number comes from the Iliad, where Stentor, the herald of the Greeks, shouts as loud as fifty men together. The software is named after him, with “Open” in front because the code is open and anyone can take part.'
 		}
 	},
 	aside: {
-		title: 'Left on the sheet.',
-		text: 'Other ideas were drawn, on white, on black, and as small as in a browser tab. Here are six of them, next to the one that stayed.',
+		title: 'The other ideas',
+		text: 'They were drawn on white and on black, and also very small, at the size of a browser tab. Here are six of them, next to the one that was kept.',
 		kept: 'A knob and thirteen bars',
 		names: {
 			onAir: 'On air',
@@ -44,9 +44,9 @@ export const BRAND: BrandCopy = {
 		}
 	},
 	colours: {
-		title: 'Colour is sound.',
-		lead: 'White, light grey and ink fill nine tenths of the surface. Colour arrives when something sounds, lights up or is touched.',
-		text: 'The first plan of the interface was what any dark audio application gets: a near-black background, one violet accent, rounded cards. It said nothing about a mixing desk. The colours of the channels took the place of the accent, and violet is now for the main button and links only.',
+		title: 'Colours',
+		lead: 'White, light grey and ink fill nine tenths of the surface. Bright colours are for things that make sound, things that light up and things you can touch.',
+		text: 'The first design of the interface looked like many dark audio applications, with a near-black background, a violet accent and rounded cards. Nothing in it suggested a mixing desk. The colours of the channels therefore replaced the accent, and violet is now only used for the main button and links.',
 		press: 'Press a colour to copy its value.',
 		copied: '{value} copied',
 		names: { paper: 'Paper', mist: 'Mist', ink: 'Ink', graphite: 'Graphite', violet: 'Violet', blue: 'Blue', teal: 'Teal', green: 'Green', sun: 'Sun', coral: 'Coral', raspberry: 'Raspberry' },
@@ -61,42 +61,42 @@ export const BRAND: BrandCopy = {
 		}
 	},
 	typeface: {
-		title: 'Lettering from the radio.',
-		text: 'Radio Canada was drawn for the screens of a public broadcaster. Its shapes are open, it has every French accent, and its figures are all the same width: a clock or a level changes without a tremble.',
-		others: 'It writes neither Russian nor Chinese: on those pages, the site adds Onest and Noto Sans SC to it.',
-		licence: 'It is free, under the [SIL Open Font License](https://openfontlicense.org/). Get it from [Google Fonts](https://fonts.google.com/specimen/Radio+Canada) or from [its repository](https://github.com/cbcrc/radiocanadafonts).'
+		title: 'The typeface',
+		text: 'Radio Canada was drawn for the screens of a public broadcaster. Its letters have open shapes and it has every French accent. Because its figures are all the same width, a clock or a level can run without the text moving.',
+		others: 'It has no Russian or Chinese. In those two languages, the site also uses Onest and Noto Sans SC.',
+		licence: 'It is free, under the [SIL Open Font License](https://openfontlicense.org/). You can get it from [Google Fonts](https://fonts.google.com/specimen/Radio+Canada) or from [its repository](https://github.com/cbcrc/radiocanadafonts).'
 	},
 	files: {
-		title: 'Take what you need.',
-		text: 'An SVG stays sharp at any size. The PNG files have a transparent background.',
+		title: 'Files to download',
+		text: 'The SVG files stay sharp at any size, and the PNG files have a transparent background.',
 		light: 'Light ground',
 		dark: 'Dark ground',
 		everything: { name: 'The whole kit', use: 'The logos in SVG and PNG, the colours, and the guidelines in English and French.' },
 		guidelines: { name: 'The brand guidelines', fr: 'In French', en: 'In English' },
 		tokens: 'Colours, sizes and durations, for your code',
-		again: 'Turn it again',
+		again: 'Play again',
 		items: {
-			horizontal: { name: 'Horizontal logo', use: 'The first one to use: the mark and the name travel together whenever there is room.' },
+			horizontal: { name: 'Horizontal logo', use: 'The one to use first, whenever there is room for the name.' },
 			stacked: { name: 'Stacked logo', use: 'Posters, stickers, square formats.' },
 			mark: { name: 'Mark alone', use: 'Icon, avatar, favicon. From 40 px.' },
 			small: { name: 'Mark for small sizes', use: 'Under 40 px, its own drawing: nine thicker bars.' },
 			oneColour: { name: 'One colour', use: 'Engraving, stamps, one-colour printing.' },
 			animated: { name: 'Animated mark', use: 'The opening of an application or of a video, in 1.2 s.' },
-			voice: { name: 'The Voice', use: 'Always whole, always in this order, never stretched, and never in place of the logo.' }
+			voice: { name: 'The Voice', use: 'Use it whole and without stretching it, with the bars in this order. It does not replace the logo.' }
 		}
 	},
 	rules: {
-		title: 'Room to breathe.',
-		space: { title: 'Free space', text: 'At least one knob radius, on every side.' },
+		title: 'How to use it',
+		space: { title: 'Free space', text: 'Leave at least one knob radius on every side.' },
 		size: { title: 'Smallest size', text: 'Horizontal logo: 120 px or 30 mm wide. Mark: 16 px or 5 mm.' },
 		name: { title: 'The name', text: `${NAME}, one word, two capitals. Never “Open Stentor”, “OPENSTENTOR” or “OS”.` },
 		never: {
-			title: 'What we never do to it.',
+			title: 'What to avoid',
 			items: { recolour: 'Change its colours', tilt: 'Tilt it', stretch: 'Stretch it', shadow: 'Add a shadow', close: 'Close the circle', busy: 'Put it on a busy ground' }
 		}
 	},
 	rights: {
-		title: 'What you may do with it.',
+		title: 'What you may do with it',
 		text: 'The code is free software, under the MPL 2.0. The name, the logo, the Voice, the motto and the guidelines are not part of that licence: they belong to their author, all rights reserved. The files tokens.css and tokens.json do follow the licence of the code.',
 		may: {
 			title: 'Without asking',
