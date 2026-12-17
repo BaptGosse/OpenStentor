@@ -66,7 +66,7 @@ openstentor man > ~/.local/share/man/man1/openstentor.1
 
 | 方法 | 参数 | 结果 |
 |---|---|---|
-| `api.version` | 无 | `{api_version, app, app_version}` |
+| `api.version` | 无 | `{api_version, app, app_version}`；在本地套接字上还有 `program`（作出应答的那个副本）和 `folder`（它存放文件的位置） |
 | `consoles.list` | 无 | `[{number, name, model, state, shown}]`，在本地套接字上还带有 `key` |
 | `state.get` | 无 | 连接状态、调音台、`channels[]`、当前音效垫组、录音器 |
 | `channels.list` | 无 | `[{channel, label, name, title?, virtual, muted, listening, level}]`; `title` 是给通道起的名字，没有名字时不出现 |

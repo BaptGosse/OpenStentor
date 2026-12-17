@@ -83,7 +83,7 @@ openstentor man > ~/.local/share/man/man1/openstentor.1
 
 | Метод | Параметры | Результат |
 |---|---|---|
-| `api.version` | нет | `{api_version, app, app_version}` |
+| `api.version` | нет | `{api_version, app, app_version}`; на локальном сокете также `program`, отвечающая копия, и `folder`, где она хранит свои файлы |
 | `consoles.list` | нет | `[{number, name, model, state, shown}]`, на локальном сокете добавляется `key` |
 | `state.get` | нет | подключение, консоль, `channels[]`, текущий банк пэдов, рекордер |
 | `channels.list` | нет | `[{channel, label, name, title?, virtual, muted, listening, level}]`; `title` — имя, данное каналу; отсутствует, когда имени нет |

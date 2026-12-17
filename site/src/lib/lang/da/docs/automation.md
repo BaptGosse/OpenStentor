@@ -83,7 +83,7 @@ understøttes ikke.
 
 | Metode | Parametre | Resultat |
 |---|---|---|
-| `api.version` | ingen | `{api_version, app, app_version}` |
+| `api.version` | ingen | `{api_version, app, app_version}`; på den lokale socket også `program`, den kopi der svarer, og `folder`, hvor den har sine filer |
 | `consoles.list` | ingen | `[{number, name, model, state, shown}]`, med `key` på den lokale socket |
 | `state.get` | ingen | forbindelse, konsol, `channels[]`, den aktuelle padbank, optager |
 | `channels.list` | ingen | `[{channel, label, name, title?, virtual, muted, listening, level}]`; `title` er det navn, kanalen er givet, og mangler, når der ikke er noget |

@@ -51,9 +51,11 @@ Two more need no installation, for a USB stick or a computer where you may not i
 
 - **The portable program**, `openstentor-<version>-windows-<processor>-portable.exe`: one file, to take when you want
   nothing else. Open it where it is. It keeps its settings, shows, recordings and cache in an `OpenStentor-data` folder
-  beside itself, and writes nothing in `%APPDATA%`, `%LOCALAPPDATA%` or the registry. When it cannot write there (a
-  read-only drive, Program Files) it says so and uses the usual folders. It cannot start with Windows, and its
-  notifications come under the name of Windows PowerShell.
+  beside itself, and writes nothing in `%APPDATA%`, `%LOCALAPPDATA%` or the registry. What you delete goes to the
+  `Trash` folder in it, which you empty yourself. When it cannot write there (a read-only drive, Program Files) it says
+  so and uses the usual folders. If another copy of OpenStentor is already running, that one answers and the portable
+  program says so: quit the other one first. It cannot start with Windows, and its notifications come under the name of
+  Windows PowerShell.
 - **The `.zip`**: unpack it anywhere and open `OpenStentor.exe`; it also holds the command line program,
   `bin\openstentor.exe`. It uses `%APPDATA%\openstentor` like the MSI, unless a folder named `OpenStentor-data` stands
   beside `OpenStentor.exe`: create one to make it portable too, and the command line program follows it.

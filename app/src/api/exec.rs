@@ -19,6 +19,7 @@ use super::hub::{Filter, Whose};
 use super::read;
 use super::types::{ChannelRef, Command, ParamDoc, ShowEntry, SubscribeParams, Topic, VERSION};
 use crate::pages::EditFn;
+use crate::paths;
 use crate::shows;
 use crate::view::ConsoleState;
 use crate::worker::Link;
@@ -473,11 +474,19 @@ pub fn run(cmd: &Command, snap: &Snapshot, ctx: &Context) -> Result<Outcome, Api
     }
     let done = |value: Json| Ok(Outcome::Done(value));
     match cmd {
-        Command::Version => done(json!({
-            "api_version": VERSION,
-            "app": "openstentor",
-            "app_version": env!("CARGO_PKG_VERSION"),
-        })),
+        Command::Version => {
+            let mut version = json!({
+                "api_version": VERSION,
+                "app": "openstentor",
+                "app_version": env!("CARGO_PKG_VERSION"),
+            });
+            if ctx.access == Access::Local {
+                let shown = |path: PathBuf| path.to_string_lossy().into_owned();
+                version["program"] = json!(std::env::current_exe().ok().map(shown));
+                version["folder"] = json!(shown(paths::data_dir()));
+            }
+            done(version)
+        }
         Command::Consoles => Ok(Outcome::Consoles),
         Command::State => done(to_json(&read::state(snap.link, &snap.detail, &snap.state))),
         Command::Channels => done(to_json(&read::channels(&snap.state))),

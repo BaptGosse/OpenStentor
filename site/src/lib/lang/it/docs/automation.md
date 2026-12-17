@@ -83,7 +83,7 @@ supportate.
 
 | Metodo | Parametri | Risultato |
 |---|---|---|
-| `api.version` | nessuno | `{api_version, app, app_version}` |
+| `api.version` | nessuno | `{api_version, app, app_version}`; sul socket locale anche `program`, la copia che risponde, e `folder`, dove tiene i suoi file |
 | `consoles.list` | nessuno | `[{number, name, model, state, shown}]`, con `key` sul socket locale |
 | `state.get` | nessuno | connessione, console, `channels[]`, banco di pad attuale, registratore |
 | `channels.list` | nessuno | `[{channel, label, name, title?, virtual, muted, listening, level}]`; `title` è il nome dato al canale, assente quando non ce n’è uno |
