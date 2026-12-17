@@ -38,6 +38,7 @@ pub mod platform;
 pub mod prefs;
 pub mod shortcuts;
 pub mod shows;
+pub mod soundboard;
 pub mod theme;
 pub mod transfers;
 pub mod view;
