@@ -85,7 +85,7 @@ const windowsFiles = WINDOWS.flatMap((name) => ['msi', 'zip', 'exe'].map((kind) 
 test('offers the portable program and the archive for each processor of Windows, after the installer', () => {
 	const each: [Choice['processor'], string][] = [['x86-64', 'x86_64'], ['arm64', 'aarch64'], ['x86', 'i686']];
 	for (const [processor, name] of each) {
-		const choice = { system: 'windows', family: 'fedora', processor } as const;
+		const choice = { system: 'windows', family: 'fedora', processor, bsd: 'freebsd14' } as const;
 		expect(fileFor(windowsFiles, choice)?.name).toBe(`openstentor-0.4.0-windows-${name}.msi`);
 		expect(portableFor(windowsFiles, choice)?.name).toBe(`openstentor-0.4.0-windows-${name}-portable.exe`);
 		expect(archiveFor(windowsFiles, choice)?.name).toBe(`openstentor-0.4.0-windows-${name}.zip`);
@@ -94,7 +94,7 @@ test('offers the portable program and the archive for each processor of Windows,
 
 test('offers the portable program and the archive on Windows only, and only when they exist', () => {
 	const linux = { system: 'linux', family: 'fedora', processor: 'x86-64' } as const;
-	const windows = { system: 'windows', family: 'fedora', processor: 'x86-64' } as const;
+	const windows = { system: 'windows', family: 'fedora', processor: 'x86-64', bsd: 'freebsd14' } as const;
 	expect(portableFor(windowsFiles, linux)).toBeNull();
 	expect(archiveFor(windowsFiles, linux)).toBeNull();
 	expect(portableFor([], windows)).toBeNull();
