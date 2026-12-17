@@ -29,7 +29,9 @@ test('picks the right file for each family of Linux', () => {
 	expect(pick({ family: 'other', processor: 'arm64' })).toBe('OpenStentor-0.1.0-aarch64.AppImage');
 	expect(pick({ family: 'other', processor: 'riscv64' })).toBe('openstentor-0.1.0-linux-riscv64.tar.gz');
 	expect(pick({ family: 'other', processor: 'x86' })).toBe('openstentor-0.1.0-linux-i686.tar.gz');
-	expect(pick({ family: 'arch' })).toBeUndefined();
+	expect(pick({ family: 'arch' })).toBe('openstentor-0.1.0-1-x86_64.pkg.tar.zst');
+	expect(pick({ family: 'arch', processor: 'arm64' })).toBe('openstentor-0.1.0-1-aarch64.pkg.tar.zst');
+	expect(pick({ family: 'arch', processor: 'riscv64' })).toBeUndefined();
 	expect(pick({ processor: 'x86' })).toBeUndefined();
 });
 

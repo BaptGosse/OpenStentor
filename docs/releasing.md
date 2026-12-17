@@ -21,7 +21,8 @@ tag v<version>  ->  Builds  ->  draft release  ->  you publish it  ->  Repositor
 
 1. `git tag v0.1.0 && git push origin v0.1.0`. Without a tag: Actions, Builds, Run workflow, version `0.1.0`,
    systems `linux windows macos others`, draft ticked.
-2. Builds compiles every system (about 20 to 30 minutes, the longest is the 32-bit and cross builds), then the job
+2. Builds compiles every system (about 20 to 30 minutes, the longest is the 32-bit and cross builds), makes the Arch
+   packages from the Linux archives, then the job
    `Checksums, provenance, draft release` adds `SHA256SUMS`, the provenance attestations and creates the
    **draft** `v0.1.0`, titled "OpenStentor 0.1.0 (beta)", with `packaging/release-notes.md` as its text. The
    compile-only jobs (BSD, POWER, IBM Z) do not block it.
@@ -31,7 +32,9 @@ tag v<version>  ->  Builds  ->  draft release  ->  you publish it  ->  Repositor
    the "latest" link only see a release that is not a pre-release. Publish.
 5. Publishing starts two workflows. `Pages` rebuilds the site, which now finds the release and offers its files.
    `Repositories` downloads the packages, checks `SHA256SUMS` and the attestations, builds and signs the rpm, deb
-   and Arch trees, stores them in the release `repository-tree`, then starts `Pages` again, which carries them.
+   and Arch trees, stores them in the release `repository-tree`, then starts `Pages` again, which carries them. It also
+   calls `AUR`, which pushes `openstentor` and `openstentor-bin` to the AUR: it fails alone, and stays red until the
+   AUR account and its key exist (see [repositories.md](repositories.md#5-the-aur-account-optional)).
 6. Check: the release page, `https://openstentor.baptgosse.eu/downloads/`, then
    `curl -fsSI https://openstentor.baptgosse.eu/rpm/openstentor.repo` and `.../deb/openstentor.sources`.
 

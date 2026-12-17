@@ -6,13 +6,14 @@ pkgdesc='Unofficial desktop companion for RØDECaster Pro II consoles (developme
 arch=(x86_64 aarch64)
 url='https://github.com/BaptGosse/OpenStentor'
 license=('MPL-2.0')
-depends=(fontconfig libxkbcommon ffmpeg pipewire udisks2 xdg-utils hicolor-icon-theme)
+depends=(glibc gcc-libs fontconfig libxkbcommon ffmpeg pipewire udisks2 xdg-utils hicolor-icon-theme)
 makedepends=(cargo git python)
 optdepends=('zenity: file dialogs on GNOME and others'
             'kdialog: file dialogs on KDE'
             'pipewire-pulse: audio for applications that expect PulseAudio')
 provides=(openstentor)
 conflicts=(openstentor 'opencaster<0.2')  # FORMER name
+options=(!debug)
 source=("$pkgname::git+$url.git")
 sha256sums=('SKIP')
 

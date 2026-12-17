@@ -9,7 +9,10 @@ This page is for the person who publishes.
 Builds (tag v*)  ->  draft release  ->  you publish it  ->  Repositories workflow  ->  release asset  ->  Pages
 ```
 
-1. A version tag starts `builds.yml`, which prepares a draft release with the rpm, deb and tar.gz files.
+1. A version tag starts `builds.yml`, which prepares a draft release with the rpm, deb, AppImage, tar.gz, msi files and
+   the Arch packages `openstentor-<version>-1-x86_64.pkg.tar.zst` and `-aarch64`. The job `Arch packages` makes them
+   from the Linux archives with `packaging/repository/build.sh package` (no compilation, no signature: they carry the
+   checksum and the provenance attestation of the release like every other file).
 2. You review and publish the release. That starts `.github/workflows/repositories.yml`.
 3. It downloads the release files, checks `SHA256SUMS` and the build provenance, then runs
    `packaging/repository/build.sh` in a Fedora, a Debian and an Arch container (the tools differ):
@@ -17,13 +20,14 @@ Builds (tag v*)  ->  draft release  ->  you publish it  ->  Repositories workflo
    - `deb/` with `apt-ftparchive`, `InRelease` and `Release.gpg`;
    - `arch/<processor>/` with `makepkg` (from the Linux archives, no compilation) and `repo-add`, every
      package and the database signed;
-   - the AUR files `PKGBUILD` and `.SRCINFO` of `openstentor-bin`.
 4. It keeps the two last versions of each package (the previous tree is read from the release asset),
    refuses an unsigned package, a missing processor, or a tree over 900 MB, and checks every signature
    with the published key.
 5. The tree is stored in the release `repository-tree`, asset `repositories.tar`, and `pages.yml` is started.
 6. `pages.yml` builds the site, unpacks `repositories.tar` into it and deploys, only when the variable
    `PUBLISH_SITE` is `true`.
+7. At the same time `aur.yml` is called, which prepares and pushes the two AUR packages (section 5 below). It
+   fails alone when the AUR refuses the push; the repositories and the site do not wait for it.
 
 **Why a release asset.** A Pages deployment replaces the whole site. If the repositories were only
 in the deployment that made them, the next deployment of the site alone (a new page, a new screenshot)
@@ -131,14 +135,45 @@ before step 1 and 2, and delete it when the project is retired.
 
 ### 5. The AUR account (optional)
 
-1. Create an account on aur.archlinux.org.
-2. `ssh-keygen -t ed25519 -f "<private folder>/aur_ed25519" -C openstentor-aur -N ''`
-3. Add the `.pub` file in the account's SSH keys.
-4. `gh secret set AUR_SSH_PRIVATE_KEY -R BaptGosse/OpenStentor < "<private folder>/aur_ed25519"`
-5. Compare the AUR host key in `settings.env` (`AUR_HOST_KEY_SHA256`) with the one on
-   https://wiki.archlinux.org/title/AUR_submission_guidelines. The workflow refuses to push if they differ.
+Two packages go to the AUR, each in its own repository `ssh://aur@aur.archlinux.org/<name>.git`:
 
-Without the secret, the workflow still prepares `PKGBUILD` and `.SRCINFO` (artifact `output-aur`).
+- `openstentor`: built from the source archive and the vendored-crates archive of the release (fixed assets, the
+  checksums are in the `PKGBUILD`), offline, `makedepends=(cargo python)`. The build needs about 7 GB of memory: the
+  workflow `Arch source build` proves it on a GitHub machine (Actions, Arch source build, Run workflow).
+- `openstentor-bin`: the Linux archive of the release, for x86_64 and aarch64, `provides=(openstentor=<version>)` and
+  `conflicts=(openstentor)`.
+
+`openstentor-git` (`packaging/linux/arch/git/PKGBUILD`) is kept for later and is not published.
+Both published packages carry the licence file `LICENSE` (0BSD, the text Arch asks for) and `REUSE.toml`, copied
+from `packaging/linux/arch/aur/`; the maintainer line holds the noreply address only.
+
+1. Create an account on aur.archlinux.org (its registration is sometimes closed: nothing here depends on it).
+2. `ssh-keygen -t ed25519 -f "<private folder>/aur_ed25519" -C openstentor-aur -N ''`
+3. Add the `.pub` file in the account, My Account, SSH Public Key.
+4. `gh secret set AUR_SSH_PRIVATE_KEY -R BaptGosse/OpenStentor < "<private folder>/aur_ed25519"`
+5. The host key in `settings.env` (`AUR_HOST_KEY_SHA256`) is the one that `ssh-keyscan -t ed25519 aur.archlinux.org`
+   and the home page https://aur.archlinux.org show (the wiki page no longer lists it). The workflow refuses to push
+   if it differs.
+
+To start the AUR job alone for a published release, by hand: Actions, AUR, Run workflow, tag `v0.1.0`. Or
+`gh workflow run aur.yml -R BaptGosse/OpenStentor -f tag=v0.1.0`. It downloads the files of the release, checks them
+against `SHA256SUMS` and the attestations, makes the packages (artifact `output-aur`, to read before the first push) and
+pushes them. Each package is tried even if the other fails; the job ends red with the reason of each failure, for
+example "the AUR refused the key" while the account or its key is missing. Nothing else fails with it.
+
+**Sentence for install.md, to add only once the packages are on the AUR.** It goes at the end of the paragraph that
+follows the Arch commands, after the sentence about `openstentor-mirrorlist` (the old sentence about the AUR is gone on
+purpose). One per language, in `docs/install.md` and `site/src/lib/lang/<code>/docs/install.md`:
+
+- English (`en`): The AUR also has `openstentor` (built from the source archive of the release) and `openstentor-bin` (the program of the release, not compiled): install them with your AUR helper.
+- French (`fr`): L’AUR propose aussi `openstentor` (construit depuis l’archive des sources de la version) et `openstentor-bin` (le programme de la version, sans compilation) : installez-les avec votre assistant AUR.
+- German (`de`): Das AUR hat auch `openstentor` (aus dem Quellarchiv des Releases gebaut) und `openstentor-bin` (das Programm des Releases, ohne Kompilieren): mit dem AUR-Helfer installieren.
+- Dutch (`nl`): De AUR heeft ook `openstentor` (gebouwd uit het bronarchief van de release) en `openstentor-bin` (het programma van de release, zonder compileren): installeer ze met je AUR-helper.
+- Italian (`it`): L’AUR offre anche `openstentor` (compilato dall’archivio dei sorgenti della versione) e `openstentor-bin` (il programma della versione, senza compilazione): installali con il tuo helper AUR.
+- Spanish (`es`): El AUR también tiene `openstentor` (compilado desde el archivo de código fuente de la versión) y `openstentor-bin` (el programa de la versión, sin compilar): instálalos con tu asistente del AUR.
+- Chinese (`zh`): AUR 里还有 `openstentor`（由发布的源码包构建）和 `openstentor-bin`（直接使用发布的程序，不需要编译）：用你的 AUR 助手安装。
+- Russian (`ru`): В AUR есть также `openstentor` (собирается из архива исходников релиза) и `openstentor-bin` (программа из релиза, без компиляции): установите их помощником AUR.
+- Danish (`da`): AUR har også `openstentor` (bygget ud fra kildearkivet i udgivelsen) og `openstentor-bin` (udgivelsens program, uden kompilering): installer dem med din AUR-hjælper.
 
 ### 6. Switch on
 

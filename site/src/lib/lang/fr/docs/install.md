@@ -16,8 +16,8 @@ bouton de téléchargement puisse se calculer à partir du système et du proces
 | Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | `.zip` |
 | Windows 10 | x86 32 bits | `openstentor-<version>-windows-i686.msi` | `.zip` |
 | macOS 12 et suivants | Apple silicon et Intel | `openstentor-<version>-macos-universal.dmg` | |
-| Linux, glibc 2.35 et suivantes | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.*.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz` |
-| Linux, glibc 2.35 et suivantes | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`, `openstentor-<version>-1.*.aarch64.rpm`, `openstentor-<version>-linux-aarch64.tar.gz` |
+| Linux, glibc 2.35 et suivantes | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.*.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz`, `openstentor-<version>-1-x86_64.pkg.tar.zst` |
+| Linux, glibc 2.35 et suivantes | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`, `openstentor-<version>-1.*.aarch64.rpm`, `openstentor-<version>-linux-aarch64.tar.gz`, `openstentor-<version>-1-aarch64.pkg.tar.zst` |
 | Linux, glibc 2.35 et suivantes | ARMv7 avec calcul flottant matériel | `openstentor_<version>_armhf.deb` | `openstentor-<version>-linux-armv7.tar.gz` |
 | Linux, glibc 2.35 et suivantes | RISC-V 64 | `openstentor_<version>_riscv64.deb` | `openstentor-<version>-linux-riscv64.tar.gz` |
 | Linux, glibc 2.35 et suivantes | x86 32 bits | `openstentor_<version>_i386.deb` | `openstentor-<version>-linux-i686.tar.gz` |
@@ -124,8 +124,7 @@ printf '\n[openstentor]\nInclude = /etc/pacman.d/openstentor-mirrorlist\n' | sud
 
 La première commande ne fait confiance qu’à la clé dont vous donnez l’empreinte : elle échoue si la clé téléchargée est une autre.
 Un paquet ne pouvant pas modifier `pacman.conf`, ce fichier pointe seulement vers `/etc/pacman.d/openstentor-mirrorlist`, un fichier
-que `openstentor-release` possède et met à jour. Le paquet AUR `openstentor-bin` est le même programme, construit par l’assistant
-AUR à partir des fichiers de la version.
+que `openstentor-release` possède et met à jour.
 
 Désinstaller : `sudo pacman -Rns openstentor openstentor-release`, supprimez les deux lignes `[openstentor]` de
 `/etc/pacman.conf`, puis `sudo pacman-key --delete 81F9713FF802032E525D7450016A27829811841F`.
@@ -143,7 +142,7 @@ Ce tableau installe un fichier que vous avez téléchargé ; il ne se met pas à
 | Fedora, Nobara, Bazzite (RPM) | `sudo dnf install ./openstentor-<version>-1.*.rpm` |
 | Fedora Silverblue, Kinoite, Bazzite | `rpm-ostree install ./openstentor-<version>-1.*.rpm`, puis redémarrer |
 | Debian, Ubuntu, Mint, Pop!_OS | `sudo apt install ./openstentor_<version>_amd64.deb` (`arm64` sur ARM) |
-| Arch, Manjaro, EndeavourOS | télécharger `packaging/linux/arch/PKGBUILD` (ou `git/PKGBUILD` pour la version de développement), puis `makepkg -si` |
+| Arch, Manjaro, EndeavourOS | `sudo pacman -U ./openstentor-<version>-1-x86_64.pkg.tar.zst` (`aarch64` sur ARM) |
 | NixOS | voir [Nix](#nix) |
 | Toute autre distribution | AppImage : `chmod +x OpenStentor-<version>-x86_64.AppImage && ./OpenStentor-<version>-x86_64.AppImage` |
 | Alpine, postmarketOS | `sudo apk add fontconfig libxkbcommon mesa-gles ffmpeg pipewire-tools udisks2 xdg-utils zenity`, puis décompresser l’archive `linux-musl` |

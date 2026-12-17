@@ -26,7 +26,7 @@ const NAMES: Record<Processor, RegExp> = {
 	x86: /(i[3-6]86|x86(?![_-]64)|win32)/i
 };
 
-const KINDS: Record<Family, RegExp | null> = { fedora: /\.rpm$/i, debian: /\.deb$/i, arch: null, other: /\.AppImage$/i };
+const KINDS: Record<Family, RegExp | null> = { fedora: /\.rpm$/i, debian: /\.deb$/i, arch: /\.pkg\.tar\.zst$/i, other: /\.AppImage$/i };
 
 /** A version below 1.0 is a beta: the site says so beside every file. */
 export const isBeta = (version: string) => /^0\./.test(version);

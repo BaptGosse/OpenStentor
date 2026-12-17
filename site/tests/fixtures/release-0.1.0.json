@@ -154,6 +154,18 @@
    "digest": "sha256:e0831c1ca7a43f9a38fd047bd7b3b3bf8379b0e4f88f3cc820e96c0939edcc66"
   },
   {
+   "name": "openstentor-0.1.0-1-x86_64.pkg.tar.zst",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor-0.1.0-1-x86_64.pkg.tar.zst",
+   "size": 22672875,
+   "digest": "sha256:82898df779516e8d9f12e0b90bec878876b4b8aa177e93fb04ce35576d409467"
+  },
+  {
+   "name": "openstentor-0.1.0-1-aarch64.pkg.tar.zst",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor-0.1.0-1-aarch64.pkg.tar.zst",
+   "size": 22095994,
+   "digest": "sha256:8b543653f6d69642c1ac89f09c4f99fb7d3f7854fe03f4adc326a205b33dc997"
+  },
+  {
    "name": "SHA256SUMS",
    "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/SHA256SUMS",
    "size": 28197975,

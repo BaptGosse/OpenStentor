@@ -14,8 +14,8 @@
 |Windows 11|ARM64|`openstentor-<version>-windows-aarch64.msi`|`.zip`|
 | Windows 10 | 32 位 x86 | `openstentor-<version>-windows-i686.msi` | `.zip` |
 | macOS 12 及更高版本 | Apple 芯片和 Intel | `openstentor-<version>-macos-universal.dmg` | |
-| Linux，glibc 2.35 及更高版本 | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`、`openstentor-<version>-1.*.x86_64.rpm`、`openstentor-<version>-linux-x86_64.tar.gz` |
-| Linux，glibc 2.35 及更高版本 | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`、`openstentor-<version>-1.*.aarch64.rpm`、`openstentor-<version>-linux-aarch64.tar.gz` |
+| Linux，glibc 2.35 及更高版本 | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`、`openstentor-<version>-1.*.x86_64.rpm`、`openstentor-<version>-linux-x86_64.tar.gz`、`openstentor-<version>-1-x86_64.pkg.tar.zst` |
+| Linux，glibc 2.35 及更高版本 | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`、`openstentor-<version>-1.*.aarch64.rpm`、`openstentor-<version>-linux-aarch64.tar.gz`、`openstentor-<version>-1-aarch64.pkg.tar.zst` |
 | Linux，glibc 2.35 及更高版本 | ARMv7，带硬件浮点 | `openstentor_<version>_armhf.deb` | `openstentor-<version>-linux-armv7.tar.gz` |
 | Linux，glibc 2.35 及更高版本 | RISC-V 64 | `openstentor_<version>_riscv64.deb` | `openstentor-<version>-linux-riscv64.tar.gz` |
 | Linux，glibc 2.35 及更高版本 | 32 位 x86 | `openstentor_<version>_i386.deb` | `openstentor-<version>-linux-i686.tar.gz` |
@@ -97,7 +97,7 @@ curl -fsSL https://openstentor.baptgosse.eu/arch/openstentor.asc | sudo pacman-k
 printf '\n[openstentor]\nInclude = /etc/pacman.d/openstentor-mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor
 ```
 
-第一条命令只信任你给出指纹的那把密钥：如果下载到的是另一把，命令会失败。软件包不能修改 `pacman.conf`，所以这里只让它指向 `/etc/pacman.d/openstentor-mirrorlist`，这个文件归 `openstentor-release` 所有，也由它更新。AUR 里的 `openstentor-bin` 是同一个程序，由 AUR 助手根据发布的文件构建。
+第一条命令只信任你给出指纹的那把密钥：如果下载到的是另一把，命令会失败。软件包不能修改 `pacman.conf`，所以这里只让它指向 `/etc/pacman.d/openstentor-mirrorlist`，这个文件归 `openstentor-release` 所有，也由它更新。
 
 卸载：`sudo pacman -Rns openstentor openstentor-release`，删掉 `/etc/pacman.conf` 里 `[openstentor]` 的那两行，然后执行 `sudo pacman-key --delete 81F9713FF802032E525D7450016A27829811841F`。
 
@@ -114,7 +114,7 @@ AppImage、压缩包、Nix 和 Flatpak：见后面几节。
 | Fedora、Nobara、Bazzite（RPM） | `sudo dnf install ./openstentor-<version>-1.*.rpm` |
 | Fedora Silverblue、Kinoite、Bazzite | `rpm-ostree install ./openstentor-<version>-1.*.rpm`，然后重启 |
 | Debian、Ubuntu、Mint、Pop!_OS | `sudo apt install ./openstentor_<version>_amd64.deb`（ARM 上用 `arm64`） |
-| Arch、Manjaro、EndeavourOS | 下载 `packaging/linux/arch/PKGBUILD`（开发版用 `git/PKGBUILD`），然后执行 `makepkg -si` |
+| Arch、Manjaro、EndeavourOS | `sudo pacman -U ./openstentor-<version>-1-x86_64.pkg.tar.zst`（ARM 上用 `aarch64`） |
 | NixOS | 见 [Nix](#nix) |
 | 其他任何发行版 | AppImage：`chmod +x OpenStentor-<version>-x86_64.AppImage && ./OpenStentor-<version>-x86_64.AppImage` |
 | Alpine、postmarketOS | `sudo apk add fontconfig libxkbcommon mesa-gles ffmpeg pipewire-tools udisks2 xdg-utils zenity`，然后解压 `linux-musl` 压缩包 |

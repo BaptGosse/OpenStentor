@@ -58,6 +58,10 @@ make_key() {
     note "rehearsal key $fpr (private key of the signing subkey only, in the environment)"
 }
 
+wanted() {
+    case " $systems " in *" $1 "*) return 0 ;; *) return 1 ;; esac
+}
+
 # build_tree TREE ADDRESS REVISION PREVIOUS
 build_tree() {
     local tree=$work/$1 previous=$work/$4
@@ -69,12 +73,16 @@ build_tree() {
         -e REPOSITORY_KEY_FINGERPRINT -e PACKAGE_NAME -e ARCH_GUARD_HOOK=/hook)
     local build=(/repo/packaging/repository/build.sh)
     local args=(--packages /packages --previous /previous --out /tree)
-    note "== $1: rpm"
-    podman run "${common[@]}" "$image_rpm" bash -c 'dnf -y -q install createrepo_c rpm-build rpm-sign gnupg2 findutils >/dev/null && "$@"' _ "${build[@]}" rpm "${args[@]}" >"$work/log/$1-rpm.log" 2>&1
-    note "== $1: deb"
-    podman run "${common[@]}" "$image_deb" bash -c 'apt-get update -qq >/dev/null && apt-get install -y -qq --no-install-recommends apt-utils gnupg gpgv xz-utils >/dev/null && "$@"' _ "${build[@]}" deb "${args[@]}" >"$work/log/$1-deb.log" 2>&1
-    note "== $1: arch"
-    podman run "${common[@]}" "$image_arch" bash -c 'pacman -Sy --noconfirm --needed base-devel zstd gnupg util-linux >/dev/null 2>&1 && "$@"' _ "${build[@]}" arch "${args[@]}" >"$work/log/$1-arch.log" 2>&1
+    wanted rpm || note "== $1: rpm skipped"
+    ! wanted rpm || note "== $1: rpm"
+    ! wanted rpm || podman run "${common[@]}" "$image_rpm" bash -c 'dnf -y -q install createrepo_c rpm-build rpm-sign gnupg2 findutils >/dev/null && "$@"' _ "${build[@]}" rpm "${args[@]}" >"$work/log/$1-rpm.log" 2>&1
+    wanted deb || note "== $1: deb skipped"
+    ! wanted deb || note "== $1: deb"
+    ! wanted deb || podman run "${common[@]}" "$image_deb" bash -c 'apt-get update -qq >/dev/null && apt-get install -y -qq --no-install-recommends apt-utils gnupg gpgv xz-utils >/dev/null && "$@"' _ "${build[@]}" deb "${args[@]}" >"$work/log/$1-deb.log" 2>&1
+    wanted arch || note "== $1: arch skipped"
+    ! wanted arch || note "== $1: arch"
+    ! wanted arch || podman run "${common[@]}" "$image_arch" bash -c 'pacman -Sy --noconfirm --needed base-devel zstd gnupg util-linux >/dev/null 2>&1 && "$@"' _ "${build[@]}" arch "${args[@]}" >"$work/log/$1-arch.log" 2>&1
+    wanted rpm && wanted deb && wanted arch || { note "== $1: check skipped (needs the three systems)"; return 0; }
     note "== $1: check"
     podman run "${common[@]}" "$image_rpm" bash -c 'dnf -y -q install rpm gnupg2 findutils >/dev/null && "$@"' _ "${build[@]}" check "${args[@]}" >"$work/log/$1-check.log" 2>&1
 }
@@ -116,11 +124,11 @@ try_system() {
                 client "$name" "apt-get update && apt-cache policy $PACKAGE_NAME | head -n 8"
                 ;;
             arch)
-                client "$name" "pacman-key --init >/dev/null 2>&1 && pacman-key --populate archlinux >/dev/null 2>&1 && curl -fsSL $address_a/arch/openstentor.asc | pacman-key --add - && pacman-key --lsign-key $REPOSITORY_KEY_FINGERPRINT && pacman -Sy --noconfirm >/dev/null 2>&1; pacman -U --noconfirm $address_a/arch/openstentor-release.pkg.tar.zst && printf '\n[openstentor]\nInclude = /etc/pacman.d/openstentor-mirrorlist\n' >> /etc/pacman.conf && pacman -Syu --noconfirm $PACKAGE_NAME && pacman -Q $PACKAGE_NAME openstentor-release && cat /etc/pacman.d/openstentor-mirrorlist"
+                client "$name" "pacman-key --init >/dev/null 2>&1 && pacman-key --populate archlinux >/dev/null 2>&1 && curl -fsSL $address_a/arch/openstentor.asc | pacman-key --add - && pacman-key --lsign-key $REPOSITORY_KEY_FINGERPRINT && pacman -Sy --noconfirm >/dev/null 2>&1; pacman -U --noconfirm $address_a/arch/openstentor-release.pkg.tar.zst && printf '\n[openstentor]\nInclude = /etc/pacman.d/openstentor-mirrorlist\n' >> /etc/pacman.conf && pacman -Syu --noconfirm $PACKAGE_NAME && pacman -Q $PACKAGE_NAME openstentor-release && cat /etc/pacman.d/openstentor-mirrorlist && openstentor --version && openstentor --demo channels | head -n 3 && pacman -Qkk $PACKAGE_NAME && pacman -Si $PACKAGE_NAME | grep -E '^(Repository|Name|Version|Licenses|Depends On|Conflicts With|Replaces)'"
                 ln -sfn "$work/tree2" "$work/live-a"
                 client "$name" "pacman -Syu --noconfirm && pacman -Q openstentor-release && cat /etc/pacman.d/openstentor-mirrorlist"
                 kill "$server_a"
-                client "$name" "pacman -Sy --noconfirm && pacman -Si $PACKAGE_NAME | head -n 3"
+                client "$name" "pacman -Sy --noconfirm && pacman -Si $PACKAGE_NAME | head -n 3 && pacman -Rns --noconfirm $PACKAGE_NAME openstentor-release && ! pacman -Q $PACKAGE_NAME"
                 ;;
         esac
     } >"$work/log/try-$system.log" 2>&1 || {

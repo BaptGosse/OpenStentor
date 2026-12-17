@@ -13,7 +13,8 @@ name: Repositories
 # Nothing becomes public before the repository variable PUBLISH_SITE is "true": pages.yml decides.
 #
 # Secrets: REPOSITORY_SIGNING_KEY (required), REPOSITORY_SIGNING_PASSPHRASE (when the key has one),
-# AUR_SSH_PRIVATE_KEY (optional: without it the AUR package is only prepared). See docs/repositories.md.
+# AUR_SSH_PRIVATE_KEY (used by aur.yml, which this workflow calls last: it fails alone when the AUR
+# refuses the push). See docs/repositories.md.
 on:
   release:
     types: [published]
@@ -174,7 +175,7 @@ jobs:
           if-no-files-found: error
 
   arch:
-    name: Arch repositories and AUR files
+    name: Arch repositories
     needs: fetch
     runs-on: ubuntu-22.04
     timeout-minutes: 30
@@ -211,12 +212,6 @@ jobs:
         with:
           name: output-arch
           path: out/arch
-          if-no-files-found: error
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: output-aur
-          path: out/aur
-          include-hidden-files: true
           if-no-files-found: error
 
   assemble:
@@ -287,20 +282,12 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   aur:
-    name: AUR package
-    needs: [fetch, arch, assemble]
-    runs-on: ubuntu-22.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.repository.default_branch }}
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: output-aur
-          path: aur
-      - name: Push to the AUR when the account key exists
-        env:
-          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
-        run: packaging/repository/aur-publish.sh aur
+    name: AUR packages
+    needs: [fetch, assemble]
+    permissions:
+      contents: read
+      attestations: read
+    uses: ./.github/workflows/aur.yml
+    with:
+      tag: ${{ needs.fetch.outputs.tag }}
+    secrets: inherit
