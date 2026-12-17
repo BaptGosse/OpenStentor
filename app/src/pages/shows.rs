@@ -316,15 +316,9 @@ fn subject_of(step: &Step) -> Subject {
     (step.category, step.subject().cloned().unwrap_or_else(|| ItemRef::Other(step.title.clone())))
 }
 
-const EFFECTS_OF_A_PAD: &str = " effects";
-
 /// A change as listed under its subject.
 fn line(step: &Step) -> String {
-    if step.category == Category::Pads && step.title.ends_with(EFFECTS_OF_A_PAD) {
-        labels::sentence("Effects", &step.change())
-    } else {
-        step.change()
-    }
+    if step.owner != step.title { labels::sentence(&tr!("Effects"), &step.change()) } else { step.change() }
 }
 
 /// A channel as a chip shows it: its number and its colour on the console now.
@@ -430,14 +424,11 @@ impl State {
             for (id, subject) in subjects.iter().enumerate().filter(|(_, s)| s.0 == *category) {
                 let own = |s: &&Step| subject_of(s) == *subject;
                 let named: Vec<&Step> = self.steps().filter(own).collect();
-                let title = named
-                    .iter()
-                    .map(|s| s.title.as_str())
-                    .min_by_key(|t| (t.ends_with(EFFECTS_OF_A_PAD), t.len()))
-                    .unwrap_or_default();
+                let title =
+                    named.iter().map(|s| s.owner.as_str()).min_by_key(|t| t.len()).unwrap_or_default();
                 items.push(RestoreItem {
                     id: id as i32,
-                    title: title.trim_end_matches(EFFECTS_OF_A_PAD).into(),
+                    title: title.into(),
                     lines: strings(plan.steps.iter().filter(own).map(line)),
                     held: plan.dangerous.iter().filter(own).count() as i32,
                     chosen: self.chosen.contains(subject),
@@ -585,7 +576,7 @@ fn open_comparison(
             true => {
                 tr!("{label}: move to {target}, now at {now}", label = f.label, target = target, now = now)
             }
-            false => labels::sentence(&f.label, &labels::change("Level", &now, &target)),
+            false => labels::sentence(&f.label, &labels::change(&tr!("Level"), &now, &target)),
         }
     })));
     panel.set_not_restorable(known_lines(&plan.not_restorable));

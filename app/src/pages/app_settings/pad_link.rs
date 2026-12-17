@@ -242,6 +242,12 @@ fn play_of(fields: &Fields) -> Option<Play> {
     }
 }
 
+/// Puts the shortcut on the page: kept as it is written, shown with the keys of the language.
+fn show_keys(page: &PadsComputer<'_>, keys: &str) {
+    page.set_keys(keys.into());
+    page.set_keys_shown(Chord::parse(keys).map_or_else(|_| keys.to_string(), |c| c.shown()).into());
+}
+
 fn keys_note(offered: Option<bool>) -> String {
     if offered == Some(true) {
         tr!(
@@ -431,7 +437,7 @@ pub fn show(shared: &Shared, ui: &AppWindow) {
         ask_desktop(ui);
     }
     let offered = linked.borrow().offered;
-    page.set_keys(fields.keys.as_str().into());
+    show_keys(&page, &fields.keys);
     page.set_keys_offered(offered == Some(true));
     page.set_keys_allowed(offered == Some(true) && crate::platform::keys::allowed());
     page.set_keys_note(keys_note(offered).into());
@@ -759,7 +765,7 @@ pub fn wire(ui: &AppWindow, panel: &Panel) {
         let Some(ui) = p.ui() else { return };
         let Some(chord) = Chord::from_event(&text, Modifiers { ctrl, alt, shift, meta }) else { return };
         let page = ui.global::<PadsComputer>();
-        page.set_keys(chord.text().into());
+        show_keys(&page, &chord.text());
         page.set_recording(false);
         let fields = read_fields(&ui);
         p.commit(&ui, fields);
@@ -768,7 +774,7 @@ pub fn wire(ui: &AppWindow, panel: &Panel) {
     page.on_keys_clear(move || {
         let Some(ui) = p.ui() else { return };
         let page = ui.global::<PadsComputer>();
-        page.set_keys(SharedString::new());
+        show_keys(&page, "");
         page.set_recording(false);
         let fields = read_fields(&ui);
         p.commit(&ui, fields);

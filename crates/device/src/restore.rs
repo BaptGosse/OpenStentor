@@ -27,7 +27,7 @@ pub mod target;
 
 mod build;
 
-use openstentor_i18n::tr;
+use openstentor_i18n::{t, tr, tr_noop};
 use std::collections::{BTreeMap, BTreeSet};
 
 use openstentor_protocol::{Node, Value};
@@ -89,15 +89,21 @@ impl Stage {
     pub const ALL: [Stage; 6] =
         [Stage::Structure, Stage::Inputs, Stage::Processing, Stage::Mixes, Stage::Pads, Stage::Settings];
 
+    /// The name of the stage, to translate with [`Stage::shown`].
     pub fn label(self) -> &'static str {
         match self {
-            Stage::Structure => "Structure",
-            Stage::Inputs => "Inputs",
-            Stage::Processing => "Processing",
-            Stage::Mixes => "Mixes",
-            Stage::Pads => "Pads",
-            Stage::Settings => "Settings",
+            Stage::Structure => tr_noop!("Structure"),
+            Stage::Inputs => tr_noop!("Inputs"),
+            Stage::Processing => tr_noop!("Processing"),
+            Stage::Mixes => tr_noop!("Mixes"),
+            Stage::Pads => tr_noop!("Pads"),
+            Stage::Settings => tr_noop!("Settings"),
         }
+    }
+
+    /// [`Stage::label`] in the language in force.
+    pub fn shown(self) -> String {
+        t(self.label())
     }
 }
 
@@ -297,6 +303,8 @@ pub struct Step {
     pub description: String,
     /// What the change belongs to: `Channel 2`.
     pub title: String,
+    /// What the title is about without a qualifier: `Pad 3` for the title `Pad 3 effects`.
+    pub owner: String,
     /// What changes: `Microphone gain`.
     pub label: String,
     pub from: String,

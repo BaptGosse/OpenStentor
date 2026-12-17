@@ -600,14 +600,7 @@ pub fn undo(ui: &AppWindow, send: &Sender) {
     let Some(entry) = with(ui, |s| s.undo.pop()) else { return };
     show_undo(ui);
     let id = next_id(ui);
-    let label = entry.label.trim_start_matches("Undo ").to_string();
-    let running = Running::new(
-        id,
-        Kind::Undo,
-        tr!("Undoing {label}", label = label),
-        tr!("Undone: {label}", label = label),
-        "",
-    );
+    let running = Running::new(id, Kind::Undo, tr!("{label}…", label = entry.label), tr!("Undone."), "");
     start(ui, send, running, Vec::new(), Command::PadOperation { id, operation: entry.operation });
 }
 

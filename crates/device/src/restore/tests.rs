@@ -309,7 +309,7 @@ fn a_different_layout_restores_what_both_share_and_says_what_it_skipped() {
 
     let mut other = tree.clone();
     other.name = "Duo".into();
-    assert!(super::plan(&tree, &show_of(&other), None).not_restorable.iter().any(|n| n.what == "Show"));
+    assert!(super::plan(&tree, &show_of(&other), None).not_restorable.iter().any(|n| n.what == "The show"));
 }
 
 #[test]

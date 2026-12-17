@@ -195,7 +195,10 @@ pub fn action_summary_named(action: &Action, given: &dyn Fn(i32) -> Option<Strin
             let name = play.file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
             tr!("Play {sound}", sound = name)
         }
-        (ActionKind::PressKeys, Action::Keys { keys }) => tr!("Press {keys}", keys = keys),
+        (ActionKind::PressKeys, Action::Keys { keys }) => {
+            let shown = crate::chord::Chord::parse(keys).map_or_else(|_| keys.clone(), |c| c.shown());
+            tr!("Press {keys}", keys = shown)
+        }
         (ActionKind::Custom, Action::Api { command }) => {
             let text = serde_json::to_value(command).ok();
             let method = text.as_ref().and_then(|v| v.get("method")?.as_str().map(str::to_string));

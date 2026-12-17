@@ -121,7 +121,7 @@ fn a_restore_brings_the_console_back_to_the_show() {
     let reported: Vec<String> =
         plan.not_restorable.iter().map(|n| format!("{}: {}", n.what, n.reason)).collect();
     assert_eq!(reported.len(), 2, "{reported:#?}");
-    assert!(reported.iter().any(|r| r.starts_with("Pad 1 \"Applause\": padFilePath")));
+    assert!(reported.iter().any(|r| r.starts_with("Pad 1 \"Applause\": Sound file")));
     assert!(reported.iter().any(|r| r.contains("themeId")));
 
     let mut request = Request::new(&show);
