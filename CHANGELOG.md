@@ -43,7 +43,7 @@ All notable changes to this project are written here. The format follows
 - The name you gave a channel now follows its source when that source is put on another channel, and comes back
   with it when it returns.
 
-## [0.3.0] - unreleased
+## [0.3.0] - 2026-12-17
 
 ### Confirmed on a real console
 
