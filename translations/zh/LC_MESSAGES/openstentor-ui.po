@@ -3722,6 +3722,10 @@ msgid "Cancel the export"
 msgstr "取消导出"
 
 #: crates/ui/ui/pages/recordings/local.slint
+msgid "{} is ticked in the list: it is the one that is exported."
+msgstr "列表中勾选了“{}”：导出的是这条录音。"
+
+#: crates/ui/ui/pages/recordings/local.slint
 msgid "Exports go to {}/Exports."
 msgstr "导出的文件放在 {}/Exports。"
 
@@ -3732,6 +3736,10 @@ msgstr "打开导出文件夹"
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Export {} recordings"
 msgstr "导出 {} 条录音"
+
+#: crates/ui/ui/pages/recordings/local.slint
+msgid "Export 1 recording"
+msgstr "导出 1 条录音"
 
 #: crates/ui/ui/pages/recordings/local.slint
 #: crates/ui/ui/pages/shows/library.slint
@@ -7344,6 +7352,11 @@ msgstr "裁剪后：{kept}，原为 {all}"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
+msgid "Install ffmpeg to change the volume."
+msgstr "安装 ffmpeg 后才能更改音量。"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
 msgid "The cover is written in the file."
 msgstr "封面会写入文件。"
 
@@ -7407,6 +7420,11 @@ msgstr "正在准备导出…"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
+msgid "Wait for the export to end before renaming this recording."
+msgstr "请等导出结束，再重命名这条录音。"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
 msgid "Stop recording on this computer before renaming this recording."
 msgstr "请先停止在这台电脑上的录音，再重命名这条录音。"
 
@@ -7424,6 +7442,11 @@ msgstr "无法保存新名称：{error}"
 #, rust-format
 msgid "Renamed to {name}."
 msgstr "已重命名为 {name}。"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "Wait for the export to end before moving this recording to the trash."
+msgstr "请等导出结束，再把这条录音移到回收站。"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -8902,8 +8925,8 @@ msgstr "开头"
 
 #: app/src/pages/recordings/export.rs
 #, rust-format
-msgid "nothing is left once the cuts are applied"
-msgstr "应用裁剪后什么都不剩"
+msgid "ffmpeg stopped before the end of the sound"
+msgstr "ffmpeg 在声音结束之前就停止了"
 
 #: app/src/pages/recordings/export.rs
 #: crates/device/src/recfiles.rs
@@ -8913,8 +8936,18 @@ msgstr "没有可导出的内容"
 
 #: app/src/pages/recordings/export.rs
 #, rust-format
+msgid "nothing is left once the cuts are applied"
+msgstr "应用裁剪后什么都不剩"
+
+#: app/src/pages/recordings/export.rs
+#, rust-format
 msgid "ffmpeg is needed to cut, to set the loudness and to write MP3, AAC, FLAC and Opus files"
 msgstr "裁剪、调整音量以及写入 MP3、AAC、FLAC 和 Opus 文件都需要 ffmpeg"
+
+#: app/src/pages/recordings/export.rs
+#, rust-format
+msgid "its loudness could not be measured: choose “{choice}” to export it"
+msgstr "无法测量它的响度：请选择“{choice}”再导出"
 
 #: app/src/pages/recordings/export.rs
 #, rust-format
@@ -10965,6 +10998,11 @@ msgstr "裁剪的部分对 WAV 文件来说太长"
 #, rust-format
 msgid "the sound file is shorter than its header says"
 msgstr "声音文件比它的文件头所说的更短"
+
+#: crates/device/src/audio.rs
+#, rust-format
+msgid "the files of this recording do not have the same format"
+msgstr "这条录音的各个文件格式不同"
 
 #: crates/device/src/audio_cache.rs
 #, rust-format

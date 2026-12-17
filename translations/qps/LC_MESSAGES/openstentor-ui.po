@@ -3724,6 +3724,10 @@ msgid "Cancel the export"
 msgstr "[Çáñçél thé éxpört ñöñöé ñ]"
 
 #: crates/ui/ui/pages/recordings/local.slint
+msgid "{} is ticked in the list: it is the one that is exported."
+msgstr "[{} íš tíçkéd íñ thé líšt: ít íš thé öñé thát íš éxpörtéd. ñöñöé ñöÿñö ñöéñö ÿ]"
+
+#: crates/ui/ui/pages/recordings/local.slint
 msgid "Exports go to {}/Exports."
 msgstr "[Éxpörtš gö tö {}/Éxpörtš. ñöñöé ñö]"
 
@@ -3734,6 +3738,10 @@ msgstr "[Öpéñ éxpörtš ñöñö]"
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Export {} recordings"
 msgstr "[Éxpört {} réçördíñgš ñöñöé ñ]"
+
+#: crates/ui/ui/pages/recordings/local.slint
+msgid "Export 1 recording"
+msgstr "[Éxpört 1 réçördíñg ñöñöé ñ]"
 
 #: crates/ui/ui/pages/recordings/local.slint
 #: crates/ui/ui/pages/shows/library.slint
@@ -7359,6 +7367,11 @@ msgstr "[Áftér thé çütš: {kept} íñštéád öf {all} ñöñöé ñöÿñ
 
 #: app/src/pages/files/detail.rs
 #, rust-format
+msgid "Install ffmpeg to change the volume."
+msgstr "[Íñštáll ffmpég tö çháñgé thé völümé. ñöñöé ñöÿñö ñö]"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
 msgid "The cover is written in the file."
 msgstr "[Thé çövér íš wríttéñ íñ thé fílé. ñöñöé ñöÿñö]"
 
@@ -7424,6 +7437,11 @@ msgstr "[Géttíñg réádý tö éxpört… ñöñöé ñöÿ]"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
+msgid "Wait for the export to end before renaming this recording."
+msgstr "[Wáít för thé éxpört tö éñd béföré réñámíñg thíš réçördíñg. ñöñöé ñöÿñö ñöéñö ÿñöñ]"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
 msgid "Stop recording on this computer before renaming this recording."
 msgstr "[Štöp réçördíñg öñ thíš çömpütér béföré réñámíñg thíš réçördíñg. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
 
@@ -7441,6 +7459,11 @@ msgstr "[Thé ñéw ñámé çöüld ñöt bé képt: {error} ñöñöé ñöÿ�
 #, rust-format
 msgid "Renamed to {name}."
 msgstr "[Réñáméd tö {name}. ñöñöé]"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "Wait for the export to end before moving this recording to the trash."
+msgstr "[Wáít för thé éxpört tö éñd béföré mövíñg thíš réçördíñg tö thé trášh. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -8935,8 +8958,8 @@ msgstr "[Bégíññíñg ñöñöé ñö]"
 
 #: app/src/pages/recordings/export.rs
 #, rust-format
-msgid "nothing is left once the cuts are applied"
-msgstr "[ñöthíñg íš léft öñçé thé çütš áré ápplíéd ñöñöé ñöÿñö ñöéñ]"
+msgid "ffmpeg stopped before the end of the sound"
+msgstr "[ffmpég štöppéd béföré thé éñd öf thé šöüñd ñöñöé ñöÿñö ñöéñ]"
 
 #: app/src/pages/recordings/export.rs
 #: crates/device/src/recfiles.rs
@@ -8946,8 +8969,18 @@ msgstr "[théré íš ñöthíñg tö éxpört ñöñöé ñöÿñ]"
 
 #: app/src/pages/recordings/export.rs
 #, rust-format
+msgid "nothing is left once the cuts are applied"
+msgstr "[ñöthíñg íš léft öñçé thé çütš áré ápplíéd ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/pages/recordings/export.rs
+#, rust-format
 msgid "ffmpeg is needed to cut, to set the loudness and to write MP3, AAC, FLAC and Opus files"
 msgstr "[ffmpég íš ñéédéd tö çüt, tö šét thé löüdñéšš áñd tö wríté MP3, ÁÁÇ, FLÁÇ áñd Öpüš fíléš ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
+
+#: app/src/pages/recordings/export.rs
+#, rust-format
+msgid "its loudness could not be measured: choose “{choice}” to export it"
+msgstr "[ítš löüdñéšš çöüld ñöt bé méášüréd: çhööšé “{choice}” tö éxpört ít ñöñöé ñöÿñö ñöéñö ÿñöñö]"
 
 #: app/src/pages/recordings/export.rs
 #, rust-format
@@ -11013,6 +11046,11 @@ msgstr "[thé çüt íš töö löñg för á WÁV fílé ñöñöé ñöÿñö]
 #, rust-format
 msgid "the sound file is shorter than its header says"
 msgstr "[thé šöüñd fílé íš šhörtér tháñ ítš héádér šáýš ñöñöé ñöÿñö ñöéñö]"
+
+#: crates/device/src/audio.rs
+#, rust-format
+msgid "the files of this recording do not have the same format"
+msgstr "[thé fíléš öf thíš réçördíñg dö ñöt hávé thé šámé förmát ñöñöé ñöÿñö ñöéñö ÿñö]"
 
 #: crates/device/src/audio_cache.rs
 #, rust-format

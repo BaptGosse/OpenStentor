@@ -3724,6 +3724,10 @@ msgid "Cancel the export"
 msgstr "Export annuleren"
 
 #: crates/ui/ui/pages/recordings/local.slint
+msgid "{} is ticked in the list: it is the one that is exported."
+msgstr "{} is aangevinkt in de lijst: die opname wordt geëxporteerd."
+
+#: crates/ui/ui/pages/recordings/local.slint
 msgid "Exports go to {}/Exports."
 msgstr "Exports komen in {}/Exports."
 
@@ -3734,6 +3738,10 @@ msgstr "Exports openen"
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Export {} recordings"
 msgstr "{} opnames exporteren"
+
+#: crates/ui/ui/pages/recordings/local.slint
+msgid "Export 1 recording"
+msgstr "1 opname exporteren"
 
 #: crates/ui/ui/pages/recordings/local.slint
 #: crates/ui/ui/pages/shows/library.slint
@@ -7359,6 +7367,11 @@ msgstr "Na de sneden: {kept} in plaats van {all}"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
+msgid "Install ffmpeg to change the volume."
+msgstr "Installeer ffmpeg om het volume te veranderen."
+
+#: app/src/pages/files/detail.rs
+#, rust-format
 msgid "The cover is written in the file."
 msgstr "De hoes wordt in het bestand geschreven."
 
@@ -7424,6 +7437,11 @@ msgstr "Export voorbereiden…"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
+msgid "Wait for the export to end before renaming this recording."
+msgstr "Wacht tot de export klaar is voordat je deze opname hernoemt."
+
+#: app/src/pages/files/detail.rs
+#, rust-format
 msgid "Stop recording on this computer before renaming this recording."
 msgstr "Stop de opname op deze computer voordat je deze opname hernoemt."
 
@@ -7441,6 +7459,11 @@ msgstr "De nieuwe naam kon niet worden bewaard: {error}"
 #, rust-format
 msgid "Renamed to {name}."
 msgstr "Hernoemd naar {name}."
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "Wait for the export to end before moving this recording to the trash."
+msgstr "Wacht tot de export klaar is voordat je deze opname naar de prullenbak verplaatst."
 
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -8935,8 +8958,8 @@ msgstr "Begin"
 
 #: app/src/pages/recordings/export.rs
 #, rust-format
-msgid "nothing is left once the cuts are applied"
-msgstr "na de sneden blijft er niets over"
+msgid "ffmpeg stopped before the end of the sound"
+msgstr "ffmpeg is gestopt voor het einde van het geluid"
 
 #: app/src/pages/recordings/export.rs
 #: crates/device/src/recfiles.rs
@@ -8946,8 +8969,18 @@ msgstr "er is niets om te exporteren"
 
 #: app/src/pages/recordings/export.rs
 #, rust-format
+msgid "nothing is left once the cuts are applied"
+msgstr "na de sneden blijft er niets over"
+
+#: app/src/pages/recordings/export.rs
+#, rust-format
 msgid "ffmpeg is needed to cut, to set the loudness and to write MP3, AAC, FLAC and Opus files"
 msgstr "ffmpeg is nodig om te knippen, het volume in te stellen en MP3-, AAC-, FLAC- en Opus-bestanden te schrijven"
+
+#: app/src/pages/recordings/export.rs
+#, rust-format
+msgid "its loudness could not be measured: choose “{choice}” to export it"
+msgstr "de luidheid kon niet worden gemeten: kies “{choice}” om de opname te exporteren"
 
 #: app/src/pages/recordings/export.rs
 #, rust-format
@@ -11013,6 +11046,11 @@ msgstr "de knip is te lang voor een WAV-bestand"
 #, rust-format
 msgid "the sound file is shorter than its header says"
 msgstr "het geluidsbestand is korter dan zijn header aangeeft"
+
+#: crates/device/src/audio.rs
+#, rust-format
+msgid "the files of this recording do not have the same format"
+msgstr "de bestanden van deze opname hebben niet hetzelfde formaat"
 
 #: crates/device/src/audio_cache.rs
 #, rust-format

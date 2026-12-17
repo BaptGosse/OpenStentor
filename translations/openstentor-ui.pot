@@ -3723,6 +3723,10 @@ msgid "Cancel the export"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/local.slint
+msgid "{} is ticked in the list: it is the one that is exported."
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/local.slint
 msgid "Exports go to {}/Exports."
 msgstr ""
 
@@ -3732,6 +3736,10 @@ msgstr ""
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Export {} recordings"
+msgstr ""
+
+#: crates/ui/ui/pages/recordings/local.slint
+msgid "Export 1 recording"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings/local.slint
@@ -7358,6 +7366,11 @@ msgstr ""
 
 #: app/src/pages/files/detail.rs
 #, rust-format
+msgid "Install ffmpeg to change the volume."
+msgstr ""
+
+#: app/src/pages/files/detail.rs
+#, rust-format
 msgid "The cover is written in the file."
 msgstr ""
 
@@ -7423,6 +7436,11 @@ msgstr ""
 
 #: app/src/pages/files/detail.rs
 #, rust-format
+msgid "Wait for the export to end before renaming this recording."
+msgstr ""
+
+#: app/src/pages/files/detail.rs
+#, rust-format
 msgid "Stop recording on this computer before renaming this recording."
 msgstr ""
 
@@ -7439,6 +7457,11 @@ msgstr ""
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "Renamed to {name}."
+msgstr ""
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "Wait for the export to end before moving this recording to the trash."
 msgstr ""
 
 #: app/src/pages/files/detail.rs
@@ -8931,7 +8954,7 @@ msgstr ""
 
 #: app/src/pages/recordings/export.rs
 #, rust-format
-msgid "nothing is left once the cuts are applied"
+msgid "ffmpeg stopped before the end of the sound"
 msgstr ""
 
 #: app/src/pages/recordings/export.rs
@@ -8942,7 +8965,17 @@ msgstr ""
 
 #: app/src/pages/recordings/export.rs
 #, rust-format
+msgid "nothing is left once the cuts are applied"
+msgstr ""
+
+#: app/src/pages/recordings/export.rs
+#, rust-format
 msgid "ffmpeg is needed to cut, to set the loudness and to write MP3, AAC, FLAC and Opus files"
+msgstr ""
+
+#: app/src/pages/recordings/export.rs
+#, rust-format
+msgid "its loudness could not be measured: choose “{choice}” to export it"
 msgstr ""
 
 #: app/src/pages/recordings/export.rs
@@ -11008,6 +11041,11 @@ msgstr ""
 #: crates/device/src/audio.rs
 #, rust-format
 msgid "the sound file is shorter than its header says"
+msgstr ""
+
+#: crates/device/src/audio.rs
+#, rust-format
+msgid "the files of this recording do not have the same format"
 msgstr ""
 
 #: crates/device/src/audio_cache.rs
