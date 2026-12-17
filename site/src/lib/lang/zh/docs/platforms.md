@@ -19,6 +19,11 @@
 | Linux，Alpine 3.24（apk） | x86-64 和 ARM64 | Alpine 自己的 | 由 musl 版本制作 apk，在 Alpine 容器中试过，没有调音台 |
 | NixOS、Nix | x86-64 和 ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | 由 Nix 依据 `flake.nix` 构建，在装有 Nix 的机器和 NixOS 虚拟机中试过，没有调音台 |
 | Flatpak | x86-64 和 ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | 在 Flatpak 沙盒中依据 `Cargo.lock` 构建，在该沙盒中试过，没有调音台 |
+| Linux, Void (xbps) | x86-64 和 ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | 由 glibc 和 musl 压缩包制作 xbps，在 Void 容器中试过，没有调音台 |
+| Linux, Slackware -current | x86-64 | `x86_64-unknown-linux-gnu` | 重新打包 glibc 压缩包的 SlackBuild（Slackware -current），只在容器中安装、升级和删除过 |
+| Linux, Gentoo | x86-64 和 ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | 带有源代码 ebuild 和二进制 ebuild 的 overlay，没有试过 |
+| Linux, Mageia 10 | x86-64 和 ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | Fedora 的 rpm，在 Mageia 10 容器中试过，没有调音台 |
+| Snap | x86-64 和 ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | 在 GitHub 上构建的 snapcraft 配方，在运行机器上安装并运行过，没有调音台 |
 | Windows 10 和 11 | x86-64 | `x86_64-pc-windows-msvc` | 在 Windows Server 2025 上构建 |
 | Windows 11 | ARM64 | `aarch64-pc-windows-msvc` | 在 Windows Server 2025 上交叉编译 |
 | Windows 10 | 32 位 x86 | `i686-pc-windows-msvc` | 在 Windows Server 2025 上交叉编译 |

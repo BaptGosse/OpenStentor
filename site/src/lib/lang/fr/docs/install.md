@@ -17,8 +17,8 @@ bouton de téléchargement puisse se calculer à partir du système et du proces
 | Windows 10 | x86 32 bits | `openstentor-<version>-windows-i686.msi` | `.zip` ; le même `-windows-setup.exe` |
 | Windows 10, 11 | les trois | `openstentor-<version>-windows.msixbundle`, seulement une fois signé | `openstentor-<version>-windows.appinstaller` à côté |
 | macOS 12 et suivants | Apple silicon et Intel | `openstentor-<version>-macos-universal.dmg` | |
-| Linux, glibc 2.35 et suivantes | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.fc44.x86_64.rpm`, `openstentor-<version>-1.el10.x86_64.rpm`, `openstentor-<version>-1.suse.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz`, `openstentor-<version>-1-x86_64.pkg.tar.zst`, `OpenStentor-<version>-x86_64.flatpak` |
-| Linux, glibc 2.35 et suivantes | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`, `openstentor-<version>-1.fc44.aarch64.rpm`, `openstentor-<version>-1.el10.aarch64.rpm`, `openstentor-<version>-1.suse.aarch64.rpm`, `openstentor-<version>-linux-aarch64.tar.gz`, `openstentor-<version>-1-aarch64.pkg.tar.zst`, `OpenStentor-<version>-aarch64.flatpak` |
+| Linux, glibc 2.35 et suivantes | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.fc44.x86_64.rpm`, `openstentor-<version>-1.el10.x86_64.rpm`, `openstentor-<version>-1.suse.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz`, `openstentor-<version>-1-x86_64.pkg.tar.zst`, `OpenStentor-<version>-x86_64.flatpak`, `openstentor_<version>_amd64.snap`, `openstentor-<version>_1.x86_64.xbps`, `openstentor-<version>_1.x86_64-musl.xbps`, `openstentor-<version>-x86_64-1_bg.txz` |
+| Linux, glibc 2.35 et suivantes | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`, `openstentor-<version>-1.fc44.aarch64.rpm`, `openstentor-<version>-1.el10.aarch64.rpm`, `openstentor-<version>-1.suse.aarch64.rpm`, `openstentor-<version>-linux-aarch64.tar.gz`, `openstentor-<version>-1-aarch64.pkg.tar.zst`, `OpenStentor-<version>-aarch64.flatpak`, `openstentor_<version>_arm64.snap`, `openstentor-<version>_1.aarch64.xbps`, `openstentor-<version>_1.aarch64-musl.xbps` |
 | Linux, glibc 2.35 et suivantes | ARMv7 avec calcul flottant matériel | `openstentor_<version>_armhf.deb` | `openstentor-<version>-linux-armv7.tar.gz` |
 | Linux, glibc 2.35 et suivantes | RISC-V 64 | `openstentor_<version>_riscv64.deb` | `openstentor-<version>-linux-riscv64.tar.gz` |
 | Linux, glibc 2.35 et suivantes | x86 32 bits | `openstentor_<version>_i386.deb` | `openstentor-<version>-linux-i686.tar.gz` |
@@ -191,6 +191,8 @@ Un seul paquet sert toute une famille : Ubuntu, Zorin OS et Pop!_OS prennent le 
 | Fedora | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
 | Nobara | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
 | Ultramarine | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
+| Mageia | Fedora | `sudo dnf install ./<file>` | Mageia 10+ |
+| OpenMandriva | Fedora | `sudo dnf install ./<file>` |  |
 | Bazzite | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
 | Fedora Silverblue | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
 | Fedora Kinoite | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
@@ -212,9 +214,9 @@ Un seul paquet sert toute une famille : Ubuntu, Zorin OS et Pop!_OS prennent le 
 | Alpine Linux | Alpine | `sudo apk add --allow-untrusted ./<file>` | Alpine 3.24+ |
 | postmarketOS | Alpine | `sudo apk add --allow-untrusted ./<file>` | Alpine 3.24+ |
 | NixOS | Nix | `nix run github:BaptGosse/OpenStentor` |  |
-| Void Linux | AppImage | `chmod +x ./<file>.AppImage && ./<file>.AppImage` |  |
-| Gentoo | AppImage | `chmod +x ./<file>.AppImage && ./<file>.AppImage` |  |
-| Slackware | AppImage | `chmod +x ./<file>.AppImage && ./<file>.AppImage` |  |
+| Void Linux | Void | `xbps-rindex -a ./<file>.xbps && sudo xbps-install --repository=. openstentor` |  |
+| Gentoo | AppImage, overlay | `chmod +x ./<file>.AppImage && ./<file>.AppImage` |  |
+| Slackware | Slackware | `sudo upgradepkg --install-new ./<file>` | Slackware -current+ |
 <!-- /distributions -->
 
 Sur Bazzite, Silverblue, Kinoite, Bluefin et Aurora, la commande superpose le paquet avec `rpm-ostree` : redémarrez pour l’utiliser. Sur openSUSE MicroOS, Aeon et Kalpa, le fichier entre dans le prochain instantané et le système doit redémarrer. Sur SteamOS, les dossiers du système sont en lecture seule et une mise à jour de SteamOS efface ce qu’on y a mis : utilisez l’AppImage depuis votre dossier personnel. La règle udev et la garde contre le gel demandent le système, et n’ont pas été essayées là.
@@ -232,6 +234,20 @@ Le rpm `openstentor-<version>-1.el10.<processeur>.rpm` est construit sur AlmaLin
 ### Alpine et postmarketOS
 
 Deux paquets apk par processeur, faits à partir de l’archive musl sans recompiler : `openstentor` et `openstentor-openrc`, le service de la garde contre le gel, installé avec OpenRC. Tant que le dépôt signé n’existe pas : `sudo apk add --allow-untrusted ./openstentor-<version>-r0.x86_64.apk ./openstentor-openrc-<version>-r0.x86_64.apk`. Ils amènent `ffmpeg`, `pipewire-tools`, `udisks2`, `xdg-utils` et `zenity`. Démarrez la garde avec `sudo rc-update add openstentor-guard default && sudo rc-service openstentor-guard start` : une garde tourne pour chaque console branchée, et arrêter le service les laisse tourner jusqu’à ce que la console soit débranchée. La règle udev donne à l’utilisateur devant l’écran l’accès à la console avec udev (eudev) et elogind ; avec mdev seul, seul root peut l’ouvrir. Désinstaller : `sudo apk del openstentor-openrc openstentor`. postmarketOS prend les mêmes paquets ; pas essayé, l’essai tourne dans Alpine.
+
+### Void, Gentoo, Slackware, Mageia, Snap
+
+**Void Linux.** `openstentor-<version>_1.<processeur>.xbps` (`x86_64` ou `aarch64`, et `-musl` pour la variante musl), fait à partir de l’archive de la même libc : `xbps-rindex -a ./openstentor-<version>_1.x86_64.xbps && sudo xbps-install --repository=. openstentor`. Il amène `ffmpeg`, `pipewire`, `udisks2`, `xdg-utils` et `zenity`, et un service runit pour la garde : `sudo ln -s /etc/sv/openstentor-guard /var/service/`. `packaging/linux/void/srcpkgs/openstentor/template` est le modèle pour void-packages, pas encore construit. Les paquets xbps ont été essayés dans un conteneur, sans console.
+
+**Gentoo.** L’overlay est le dossier `packaging/gentoo` : `media-sound/openstentor` se construit depuis les sources avec les crates fournies (Rust 1.92), `media-sound/openstentor-bin` prend l’archive de la version. Placez le dossier là où Portage lit un overlay, faites le `Manifest` avec `pkgdev manifest` une fois la version publiée, puis `sudo emerge media-sound/openstentor-bin`. Avec OpenRC, démarrez la garde avec `rc-update add openstentor-guard default`. Pas essayé : il faut l’arbre Portage.
+
+**Slackware.** `openstentor-<version>-x86_64-1_bg.txz`, fait par `packaging/slackware/openstentor.SlackBuild` à partir de l’archive glibc. Il est pour Slackware -current : le programme demande glibc 2.35 et Slackware 15.0 a la 2.33. `sudo upgradepkg --install-new ./<fichier>`, puis lancez `/etc/rc.d/rc.openstentor-guard` depuis `rc.local`. Seuls l’installation, la mise à jour et la suppression ont été essayées, dans une image de base sans bureau, et le programme n’y a pas été lancé.
+
+**Mageia et OpenMandriva.** Le rpm de Fedora s’installe tel quel sur Mageia 10, parce que les paquets dont il a besoin y portent les mêmes noms (essayé dans un conteneur, sans console). Sur OpenMandriva, les noms ont été vérifiés et le rpm n’a pas été installé.
+
+**Snap.** `snap/snapcraft.yaml` construit `openstentor_<version>_<arch>.snap` : `sudo snap install --dangerous ./<fichier>`, puis connectez à la main `sudo snap connect openstentor:raw-usb`, sinon la console reste hors d’atteinte. La garde et le stockage de la console ne marchent pas dans un snap. Publier dans le Snap Store demande un compte et revient au mainteneur.
+
+**GNU Guix et Solus** n’ont pas de paquet : tous deux compilent depuis les sources dans leur propre dépôt, avec leur propre Rust, et l’AppImage, le Flatpak et l’archive y tournent déjà.
 
 ## Chemin court par distribution
 

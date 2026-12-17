@@ -17,8 +17,8 @@
 | Windows 10 | 32-разрядный x86 | `openstentor-<version>-windows-i686.msi` | `.zip`; тот же `-windows-setup.exe` |
 | Windows 10, 11 | все три | `openstentor-<version>-windows.msixbundle`, только после подписи | `openstentor-<version>-windows.appinstaller` рядом |
 | macOS 12 и новее | Apple silicon и Intel | `openstentor-<version>-macos-universal.dmg` | |
-| Linux, glibc 2.35 и новее | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.fc44.x86_64.rpm`, `openstentor-<version>-1.el10.x86_64.rpm`, `openstentor-<version>-1.suse.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz`, `openstentor-<version>-1-x86_64.pkg.tar.zst`, `OpenStentor-<version>-x86_64.flatpak` |
-| Linux, glibc 2.35 и новее | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`, `openstentor-<version>-1.fc44.aarch64.rpm`, `openstentor-<version>-1.el10.aarch64.rpm`, `openstentor-<version>-1.suse.aarch64.rpm`, `openstentor-<version>-linux-aarch64.tar.gz`, `openstentor-<version>-1-aarch64.pkg.tar.zst`, `OpenStentor-<version>-aarch64.flatpak` |
+| Linux, glibc 2.35 и новее | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.fc44.x86_64.rpm`, `openstentor-<version>-1.el10.x86_64.rpm`, `openstentor-<version>-1.suse.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz`, `openstentor-<version>-1-x86_64.pkg.tar.zst`, `OpenStentor-<version>-x86_64.flatpak`, `openstentor_<version>_amd64.snap`, `openstentor-<version>_1.x86_64.xbps`, `openstentor-<version>_1.x86_64-musl.xbps`, `openstentor-<version>-x86_64-1_bg.txz` |
+| Linux, glibc 2.35 и новее | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`, `openstentor-<version>-1.fc44.aarch64.rpm`, `openstentor-<version>-1.el10.aarch64.rpm`, `openstentor-<version>-1.suse.aarch64.rpm`, `openstentor-<version>-linux-aarch64.tar.gz`, `openstentor-<version>-1-aarch64.pkg.tar.zst`, `OpenStentor-<version>-aarch64.flatpak`, `openstentor_<version>_arm64.snap`, `openstentor-<version>_1.aarch64.xbps`, `openstentor-<version>_1.aarch64-musl.xbps` |
 | Linux, glibc 2.35 и новее | ARMv7 с аппаратной плавающей запятой | `openstentor_<version>_armhf.deb` | `openstentor-<version>-linux-armv7.tar.gz` |
 | Linux, glibc 2.35 и новее | RISC-V 64 | `openstentor_<version>_riscv64.deb` | `openstentor-<version>-linux-riscv64.tar.gz` |
 | Linux, glibc 2.35 и новее | 32-разрядный x86 | `openstentor_<version>_i386.deb` | `openstentor-<version>-linux-i686.tar.gz` |
@@ -190,6 +190,8 @@ AppImage, архивы, Nix и Flatpak: см. следующие разделы.
 | Fedora | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
 | Nobara | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
 | Ultramarine | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
+| Mageia | Fedora | `sudo dnf install ./<file>` | Mageia 10+ |
+| OpenMandriva | Fedora | `sudo dnf install ./<file>` |  |
 | Bazzite | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
 | Fedora Silverblue | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
 | Fedora Kinoite | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
@@ -211,9 +213,9 @@ AppImage, архивы, Nix и Flatpak: см. следующие разделы.
 | Alpine Linux | Alpine | `sudo apk add --allow-untrusted ./<file>` | Alpine 3.24+ |
 | postmarketOS | Alpine | `sudo apk add --allow-untrusted ./<file>` | Alpine 3.24+ |
 | NixOS | Nix | `nix run github:BaptGosse/OpenStentor` |  |
-| Void Linux | AppImage | `chmod +x ./<file>.AppImage && ./<file>.AppImage` |  |
-| Gentoo | AppImage | `chmod +x ./<file>.AppImage && ./<file>.AppImage` |  |
-| Slackware | AppImage | `chmod +x ./<file>.AppImage && ./<file>.AppImage` |  |
+| Void Linux | Void | `xbps-rindex -a ./<file>.xbps && sudo xbps-install --repository=. openstentor` |  |
+| Gentoo | AppImage, overlay | `chmod +x ./<file>.AppImage && ./<file>.AppImage` |  |
+| Slackware | Slackware | `sudo upgradepkg --install-new ./<file>` | Slackware -current+ |
 <!-- /distributions -->
 
 В Bazzite, Silverblue, Kinoite, Bluefin и Aurora команда накладывает пакет через `rpm-ostree`: чтобы им пользоваться, перезагрузитесь. В openSUSE MicroOS, Aeon и Kalpa файл попадает в следующий снимок, и систему нужно перезагрузить. В SteamOS системные папки доступны только для чтения, а обновление SteamOS стирает всё, что туда положили: используйте AppImage из домашней папки. Правило udev и защита от зависания требуют системы, и там их не пробовали.
@@ -231,6 +233,20 @@ rpm `openstentor-<версия>-1.el10.<процессор>.rpm` собран н
 ### Alpine и postmarketOS
 
 Два пакета apk на процессор, сделанные из архива musl без повторной компиляции: `openstentor` и `openstentor-openrc`, служба защиты от зависания, которая ставится вместе с OpenRC. Пока нет подписанного репозитория: `sudo apk add --allow-untrusted ./openstentor-<версия>-r0.x86_64.apk ./openstentor-openrc-<версия>-r0.x86_64.apk`. Они приносят `ffmpeg`, `pipewire-tools`, `udisks2`, `xdg-utils` и `zenity`. Запустите сторожа командой `sudo rc-update add openstentor-guard default && sudo rc-service openstentor-guard start`: для каждого подключённого пульта работает свой сторож, а остановка службы оставляет их работать, пока пульт не отключат. Правило udev даёт пользователю за экраном доступ к пульту с udev (eudev) и elogind; с одним mdev открыть его может только root. Удаление: `sudo apk del openstentor-openrc openstentor`. postmarketOS берёт те же пакеты; не проверялось, проверка идёт в Alpine.
+
+### Void, Gentoo, Slackware, Mageia, Snap
+
+**Void Linux.** `openstentor-<версия>_1.<процессор>.xbps` (`x86_64` или `aarch64`, и `-musl` для варианта с musl), сделан из архива с той же libc: `xbps-rindex -a ./openstentor-<версия>_1.x86_64.xbps && sudo xbps-install --repository=. openstentor`. Он приносит `ffmpeg`, `pipewire`, `udisks2`, `xdg-utils` и `zenity`, а также службу runit для сторожа: `sudo ln -s /etc/sv/openstentor-guard /var/service/`. `packaging/linux/void/srcpkgs/openstentor/template` это шаблон для void-packages, пока не собранный. Пакеты xbps проверены в контейнере, без пульта.
+
+**Gentoo.** Оверлей это папка `packaging/gentoo`: `media-sound/openstentor` собирается из исходников с готовыми крейтами (Rust 1.92), `media-sound/openstentor-bin` берёт архив версии. Положите папку туда, где Portage читает оверлеи, сделайте `Manifest` командой `pkgdev manifest` после публикации версии, затем `sudo emerge media-sound/openstentor-bin`. С OpenRC запустите сторожа командой `rc-update add openstentor-guard default`. Не проверено: нужно дерево Portage.
+
+**Slackware.** `openstentor-<версия>-x86_64-1_bg.txz`, сделан скриптом `packaging/slackware/openstentor.SlackBuild` из архива glibc. Он для Slackware -current: программе нужна glibc 2.35, а в Slackware 15.0 версия 2.33. `sudo upgradepkg --install-new ./<файл>`, затем запустите `/etc/rc.d/rc.openstentor-guard` из `rc.local`. Проверены только установка, обновление и удаление, в базовом образе без рабочего стола, и программу там не запускали.
+
+**Mageia и OpenMandriva.** Rpm для Fedora ставится на Mageia 10 как есть, потому что нужные ему пакеты называются там так же (проверено в контейнере, без пульта). В OpenMandriva названия проверены, а rpm не устанавливали.
+
+**Snap.** `snap/snapcraft.yaml` собирает `openstentor_<версия>_<арх>.snap`: `sudo snap install --dangerous ./<файл>`, затем вручную подключите `sudo snap connect openstentor:raw-usb`, иначе пульт останется недоступным. Сторож и хранилище пульта в snap не работают. Для публикации в Snap Store нужна учётная запись, это остаётся за сопровождающим.
+
+**GNU Guix и Solus** без пакета: оба собирают из исходников в своём репозитории, со своим Rust, а AppImage, Flatpak и архив там уже работают.
 
 ## Короткий путь для каждого дистрибутива
 

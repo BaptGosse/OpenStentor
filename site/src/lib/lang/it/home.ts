@@ -72,7 +72,7 @@ export const DOWNLOAD: DownloadCopy = {
 	family: 'Distribuzione',
 	processor: 'Processore',
 	systems: { linux: 'Linux', windows: 'Windows', macos: 'macOS' },
-	families: { debian: 'Debian, Ubuntu', fedora: 'Fedora', rhel: 'RHEL, AlmaLinux, Rocky', suse: 'openSUSE', arch: 'Arch', alpine: 'Alpine, postmarketOS', nix: 'NixOS, Nix', other: 'Un’altra' },
+	families: { debian: 'Debian, Ubuntu', fedora: 'Fedora', rhel: 'RHEL, AlmaLinux, Rocky', suse: 'openSUSE', arch: 'Arch', alpine: 'Alpine, postmarketOS', void: 'Void', slackware: 'Slackware', nix: 'NixOS, Nix', other: 'Un’altra' },
 	distribution: 'La tua distribuzione',
 	distributionHint: 'Scrivi il suo nome, per esempio Ubuntu o Bazzite',
 	needsFrom: 'Richiede una versione basata su {base} {from} o successiva.',

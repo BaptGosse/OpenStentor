@@ -22,6 +22,11 @@ les vérifications de [tests/15-platforms.md](tests/15-platforms.md).
 | Linux, Alpine 3.24 (apk) | x86-64 et ARM64 | celle d’Alpine | apk fait à partir de la version musl, essayé dans un conteneur Alpine, sans console |
 | NixOS, Nix | x86-64 et ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | construit par Nix depuis `flake.nix`, essayé sur une machine Nix et dans une machine virtuelle NixOS, sans console |
 | Flatpak | x86-64 et ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | construit dans le bac à sable Flatpak à partir de `Cargo.lock`, essayé dans ce bac à sable, sans console |
+| Linux, Void (xbps) | x86-64 et ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | xbps fait à partir des archives glibc et musl, essayé dans des conteneurs Void, sans console |
+| Linux, Slackware -current | x86-64 | `x86_64-unknown-linux-gnu` | SlackBuild qui reconditionne l’archive glibc (Slackware -current), seulement installé, mis à jour et supprimé dans un conteneur |
+| Linux, Gentoo | x86-64 et ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | overlay avec un ebuild source et un ebuild binaire, pas essayé |
+| Linux, Mageia 10 | x86-64 et ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | le rpm de Fedora, essayé dans un conteneur Mageia 10, sans console |
+| Snap | x86-64 et ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | recette snapcraft construite sur GitHub, installée et lancée sur la machine, sans console |
 | Windows 10 et 11 | x86-64 | `x86_64-pc-windows-msvc` | sur Windows Server 2025 |
 | Windows 11 | ARM64 | `aarch64-pc-windows-msvc` | compilation croisée sur Windows Server 2025 |
 | Windows 10 | x86 32 bits | `i686-pc-windows-msvc` | compilation croisée sur Windows Server 2025 |

@@ -72,7 +72,7 @@ export const DOWNLOAD: DownloadCopy = {
 	family: '发行版',
 	processor: '处理器',
 	systems: { linux: 'Linux', windows: 'Windows', macos: 'macOS' },
-	families: { debian: 'Debian、Ubuntu', fedora: 'Fedora', rhel: 'RHEL、AlmaLinux、Rocky', suse: 'openSUSE', arch: 'Arch', alpine: 'Alpine、postmarketOS', nix: 'NixOS、Nix', other: '其他发行版' },
+	families: { debian: 'Debian、Ubuntu', fedora: 'Fedora', rhel: 'RHEL、AlmaLinux、Rocky', suse: 'openSUSE', arch: 'Arch', alpine: 'Alpine、postmarketOS', void: 'Void', slackware: 'Slackware', nix: 'NixOS、Nix', other: '其他发行版' },
 	distribution: '你的发行版',
 	distributionHint: '输入名称，例如 Ubuntu 或 Bazzite',
 	needsFrom: '需要基于 {base} {from} 或更新版本的系统。',

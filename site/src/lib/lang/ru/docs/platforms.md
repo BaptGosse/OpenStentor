@@ -22,6 +22,11 @@
 | Linux, Alpine 3.24 (apk) | x86-64 и ARM64 | собственные цели Alpine | apk сделан из сборки musl, проверен в контейнере Alpine, без пульта |
 | NixOS, Nix | x86-64 и ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | собирается Nix из `flake.nix`, проверен на машине с Nix и в виртуальной машине NixOS, без пульта |
 | Flatpak | x86-64 и ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | собран в песочнице Flatpak из `Cargo.lock`, проверен в этой песочнице, без пульта |
+| Linux, Void (xbps) | x86-64 и ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | xbps из архивов glibc и musl, проверен в контейнерах Void, без пульта |
+| Linux, Slackware -current | x86-64 | `x86_64-unknown-linux-gnu` | SlackBuild, который переупаковывает архив glibc (Slackware -current), в контейнере только установлен, обновлён и удалён |
+| Linux, Gentoo | x86-64 и ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | оверлей с ebuild из исходников и бинарным ebuild, не проверен |
+| Linux, Mageia 10 | x86-64 и ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | rpm для Fedora, проверен в контейнере Mageia 10, без пульта |
+| Snap | x86-64 и ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | рецепт snapcraft, собран на GitHub, установлен и запущен на машине, без пульта |
 | Windows 10 и 11 | x86-64 | `x86_64-pc-windows-msvc` | в Windows Server 2025 |
 | Windows 11 | ARM64 | `aarch64-pc-windows-msvc` | кросс-компиляция в Windows Server 2025 |
 | Windows 10 | 32-разрядный x86 | `i686-pc-windows-msvc` | кросс-компиляция в Windows Server 2025 |

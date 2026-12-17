@@ -7,11 +7,11 @@ export type System = (typeof SYSTEMS)[number];
 export const PROCESSORS = ['x86-64', 'arm64', 'armv7', 'riscv64', 'x86'] as const;
 export type Processor = (typeof PROCESSORS)[number];
 
-export const FAMILIES = ['debian', 'fedora', 'rhel', 'suse', 'arch', 'alpine', 'nix', 'other'] as const;
+export const FAMILIES = ['debian', 'fedora', 'rhel', 'suse', 'arch', 'alpine', 'void', 'slackware', 'nix', 'other'] as const;
 export type Family = (typeof FAMILIES)[number];
 
 const COMMON: readonly Processor[] = ['x86-64', 'arm64'];
-const PACKAGED: Record<Family, readonly Processor[]> = { debian: PROCESSORS, fedora: COMMON, rhel: COMMON, suse: COMMON, arch: COMMON, alpine: COMMON, nix: COMMON, other: PROCESSORS };
+const PACKAGED: Record<Family, readonly Processor[]> = { debian: PROCESSORS, fedora: COMMON, rhel: COMMON, suse: COMMON, arch: COMMON, alpine: COMMON, void: COMMON, slackware: ['x86-64'], nix: COMMON, other: PROCESSORS };
 
 /** Families that have no file to download: Nix builds the program from the flake of the source. */
 export const FILELESS: readonly Family[] = ['nix'];
@@ -43,14 +43,18 @@ const KINDS: Record<Family, RegExp | null> = {
 	suse: /\.suse\.[^/]*\.rpm$/i,
 	arch: /\.pkg\.tar\.zst$/i,
 	alpine: /^openstentor-\d[^/]*\.apk$/i,
+	void: /\.(x86_64|aarch64)\.xbps$/i,
+	slackware: /\.txz$/i,
 	nix: null,
 	other: /\.AppImage$/i
 };
 
-/** Other files that suit the same machine, listed after the preferred one: the Flatpak bundle and the archive. */
+/** Other files that suit the same machine, listed after the preferred one: the Flatpak bundle, the snap and the archive, or the musl package of Void. */
 export function moreFor(assets: Asset[], { system, family, processor }: Choice): Asset[] {
-	if (system !== 'linux' || family !== 'other') return [];
-	const kinds = [/\.flatpak$/i, /-linux-(?!musl)[^/]*\.tar\.gz$/i];
+	if (system !== 'linux') return [];
+	if (family === 'void') return assets.filter((a) => /-musl\.xbps$/i.test(a.name) && NAMES[processor].test(a.name));
+	if (family !== 'other') return [];
+	const kinds = [/\.flatpak$/i, /\.snap$/i, /-linux-(?!musl)[^/]*\.tar\.gz$/i];
 	return kinds.flatMap((kind) => assets.filter((a) => kind.test(a.name) && NAMES[processor].test(a.name)));
 }
 

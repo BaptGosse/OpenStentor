@@ -22,6 +22,10 @@ All notable changes to this project are written here. The format follows
     and looks for the program, the udev rule and the unit of the guard.
   - Flatpak: `OpenStentor-<version>-<processor>.flatpak` in each release, built offline from `Cargo.lock`, with only
     the permissions the application needs, and `flathub-manifest.sh` to make the submission to Flathub.
+  - Void Linux: `openstentor-<version>_1.<processor>.xbps` for glibc and musl, with a runit service for the guard, and a
+    template for void-packages. Slackware -current: a SlackBuild. Gentoo: an overlay with a source and a binary
+    ebuild. Mageia 10: the rpm of Fedora installs as it is. Snap: `snap/snapcraft.yaml`, with `raw-usb` to connect by
+    hand. Void, Slackware and Mageia have a trial in a container too, without a console.
 - The download page finds a distribution by its name (Ubuntu, Zorin OS, Pop!_OS, Bazzite, AlmaLinux, openSUSE
   Tumbleweed, CachyOS, SteamOS, postmarketOS and more) and gives the file and the command of its family, and says when
   the base is too old. The same table is in the installation guide.

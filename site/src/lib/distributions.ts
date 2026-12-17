@@ -21,6 +21,8 @@ export interface Distribution {
 	aliases?: readonly string[];
 	/** The file was installed and run in a container of this system on GitHub, without a console. */
 	tried?: boolean;
+	/** What the table says of the package when it is not the one of the family. */
+	label?: string;
 }
 
 const DEBIAN = { base: 'Debian', from: '12' };
@@ -43,6 +45,8 @@ export const DISTRIBUTIONS: readonly Distribution[] = [
 	{ name: 'Fedora', family: 'fedora', needs: FEDORA, aliases: ['Fedora Workstation'] },
 	{ name: 'Nobara', family: 'fedora', needs: FEDORA },
 	{ name: 'Ultramarine', family: 'fedora', needs: FEDORA, aliases: ['Ultramarine Linux'] },
+	{ name: 'Mageia', family: 'fedora', needs: { base: 'Mageia', from: '10' }, tried: true },
+	{ name: 'OpenMandriva', family: 'fedora', aliases: ['OpenMandriva Lx'] },
 	{ name: 'Bazzite', family: 'fedora', way: 'ostree', needs: FEDORA },
 	{ name: 'Fedora Silverblue', family: 'fedora', way: 'ostree', needs: FEDORA, aliases: ['Silverblue'] },
 	{ name: 'Fedora Kinoite', family: 'fedora', way: 'ostree', needs: FEDORA, aliases: ['Kinoite'] },
@@ -64,9 +68,9 @@ export const DISTRIBUTIONS: readonly Distribution[] = [
 	{ name: 'Alpine Linux', family: 'alpine', needs: { base: 'Alpine', from: '3.24' }, aliases: ['Alpine'], tried: true },
 	{ name: 'postmarketOS', family: 'alpine', needs: { base: 'Alpine', from: '3.24' }, aliases: ['pmOS'] },
 	{ name: 'NixOS', family: 'nix', aliases: ['Nix'], tried: true },
-	{ name: 'Void Linux', family: 'other', aliases: ['Void'] },
-	{ name: 'Gentoo', family: 'other', aliases: ['Funtoo'] },
-	{ name: 'Slackware', family: 'other' }
+	{ name: 'Void Linux', family: 'void', aliases: ['Void'], tried: true },
+	{ name: 'Gentoo', family: 'other', aliases: ['Funtoo'], label: 'AppImage, overlay' },
+	{ name: 'Slackware', family: 'slackware', needs: { base: 'Slackware', from: '-current' } }
 ];
 
 const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -97,6 +101,10 @@ export function installFile(distribution: Pick<Distribution, 'family' | 'way'> |
 			return `sudo pacman -U ./${file}`;
 		case 'alpine':
 			return `sudo apk add --allow-untrusted ./${file}`;
+		case 'void':
+			return `xbps-rindex -a ./${file} && sudo xbps-install --repository=. openstentor`;
+		case 'slackware':
+			return `sudo upgradepkg --install-new ./${file}`;
 		case 'other':
 			return /\.AppImage$/i.test(file) ? `chmod +x ./${file} && ./${file}` : null;
 		default:
@@ -111,6 +119,8 @@ const FAMILY_NAMES: Record<Family, string> = {
 	suse: 'openSUSE',
 	arch: 'Arch',
 	alpine: 'Alpine',
+	void: 'Void',
+	slackware: 'Slackware',
 	nix: 'Nix',
 	other: 'AppImage'
 };
@@ -119,7 +129,7 @@ const FAMILY_NAMES: Record<Family, string> = {
 export function table(): string {
 	const rows = DISTRIBUTIONS.map((d) => {
 		const needs = d.needs ? `${d.needs.base} ${d.needs.from}+` : '';
-		return `| ${d.name} | ${FAMILY_NAMES[d.family]} | \`${installFile(d, d.family === 'other' ? '<file>.AppImage' : '<file>') ?? FLAKE}\` | ${needs} |`;
+		return `| ${d.name} | ${d.label ?? FAMILY_NAMES[d.family]} | \`${installFile(d, d.family === 'other' ? '<file>.AppImage' : d.family === 'void' ? '<file>.xbps' : '<file>') ?? FLAKE}\` | ${needs} |`;
 	});
 	return ['| Distribution | Package | Install the file | Based on |', '|--------------|---------|------------------|----------|', ...rows].join('\n');
 }

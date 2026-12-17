@@ -9,6 +9,8 @@ const LIBRARIES: Record<Family, string | null> = {
 	suse: 'sudo zypper install cargo fontconfig-devel libxkbcommon-devel',
 	arch: 'sudo pacman -S --needed rust fontconfig libxkbcommon',
 	alpine: 'sudo apk add cargo fontconfig-dev libxkbcommon-dev',
+	void: 'sudo xbps-install cargo pkg-config fontconfig-devel libxkbcommon-devel',
+	slackware: null,
 	nix: null,
 	other: '# First install Rust and the development files of fontconfig and xkbcommon'
 };
