@@ -149,7 +149,7 @@ Tabellen installerer én fil, du har hentet; den opdaterer sig ikke selv. Brug h
 RPM- og deb-pakkerne henter selv de programmer, de skal bruge. AppImage, Flatpak og Nix
 (uden for NixOS) kræver de programmer, der er nævnt nedenfor, på værten.
 
-Programmet taler ni sprog. Kinesisk kræver en skrifttype med han-tegnene på systemet: rpm og deb anbefaler en, Arch-pakken opfører den som valgfri (`noto-fonts-cjk`). Uden en sådan skrifttype kan de kinesiske tegn vises som tomme firkanter: installér en, for eksempel Noto Sans CJK.
+Programmet taler ni sprog. Kinesisk kræver en skrifttype med han-tegnene på systemet: de fleste skriveborde har allerede en, og pakkerne foreslår den kun. Uden en sådan skrifttype kan de kinesiske tegn vises som tomme firkanter: installér en, for eksempel Noto Sans CJK.
 
 ## Fra en version med det tidligere navn
 

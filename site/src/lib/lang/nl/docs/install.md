@@ -149,7 +149,7 @@ Met de tabel installeer je één bestand dat je hebt gedownload; het werkt zichz
 De RPM en de deb halen de benodigde hulpprogramma’s zelf binnen. Voor de AppImage, de Flatpak en Nix
 (buiten NixOS) moeten de hieronder genoemde hulpprogramma’s op de host staan.
 
-De app spreekt negen talen. Het Chinees heeft op het systeem een lettertype met de Han-tekens nodig: het rpm en het deb raden er een aan, het Arch-pakket noemt het als optioneel (`noto-fonts-cjk`). Zonder zo’n lettertype kunnen de Chinese tekens als lege vierkantjes verschijnen: installeer er een, bijvoorbeeld Noto Sans CJK.
+De app spreekt negen talen. Het Chinees heeft op het systeem een lettertype met de Han-tekens nodig: de meeste bureaubladen hebben er al een, en de pakketten stellen het alleen voor. Zonder zo’n lettertype kunnen de Chinese tekens als lege vierkantjes verschijnen: installeer er een, bijvoorbeeld Noto Sans CJK.
 
 ## Vanaf een versie met de vroegere naam
 

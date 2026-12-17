@@ -151,7 +151,7 @@ Ce tableau installe un fichier que vous avez téléchargé ; il ne se met pas à
 Le RPM et le deb installent d’eux-mêmes les outils dont ils ont besoin. L’AppImage, le Flatpak et Nix
 (hors NixOS) demandent les outils listés plus bas sur l’hôte.
 
-L’application parle neuf langues. Le chinois demande une police avec les caractères han sur le système : le rpm et le deb en recommandent une, le paquet Arch la propose en option (`noto-fonts-cjk`). Sans police de ce genre, les caractères chinois peuvent s’afficher comme des carrés vides : installez-en une, par exemple Noto Sans CJK.
+L’application parle neuf langues. Le chinois demande une police avec les caractères han sur le système : la plupart des bureaux en ont déjà une, et les paquets ne font que la suggérer. Sans police de ce genre, les caractères chinois peuvent s’afficher comme des carrés vides : installez-en une, par exemple Noto Sans CJK.
 
 ## Depuis une version sous l’ancien nom
 

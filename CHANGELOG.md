@@ -45,7 +45,7 @@ All notable changes to this project are written here. The format follows
 
 ### Changed
 
-- The rpm, deb and Arch packages recommend or suggest a font with the Chinese characters (`noto-fonts-cjk` and the like),
+- The rpm, deb and Arch packages suggest a font with the Chinese characters, without installing it,
   and the Flatpak may talk to the desktop's notification and tray services.
 
 ### Fixed

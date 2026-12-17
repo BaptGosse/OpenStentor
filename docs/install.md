@@ -190,9 +190,9 @@ The table installs one file you downloaded; it does not update itself. Prefer th
 The RPM and the deb pull their runtime tools in by themselves. The AppImage, Flatpak and Nix
 (outside NixOS) need the tools listed below on the host.
 
-The application speaks nine languages. The Chinese one needs a font with the Han characters on the system: the rpm and
-the deb recommend one, the Arch package lists it as optional (`noto-fonts-cjk`). Without such a font, the Chinese
-characters may show as empty squares: install one, for example Noto Sans CJK.
+The application speaks nine languages. The Chinese one needs a font with the Han characters on the system: most
+desktops already have one, and the packages only suggest it. Without such a font, the Chinese characters may show as
+empty squares: install one, for example Noto Sans CJK.
 
 ## From a version with the former name
 

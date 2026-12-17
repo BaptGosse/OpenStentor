@@ -151,7 +151,7 @@ La tabla instala un archivo que has descargado; no se actualiza solo. Si tu sist
 El RPM y el deb instalan solos las herramientas que necesitan para funcionar. El AppImage, el Flatpak y Nix
 (fuera de NixOS) necesitan las herramientas que se indican más abajo en el sistema anfitrión.
 
-La aplicación habla nueve idiomas. El chino necesita en el sistema una fuente con los caracteres han: el rpm y el deb recomiendan una, el paquete de Arch la lista como opcional (`noto-fonts-cjk`). Sin una fuente así, los caracteres chinos pueden verse como cuadrados vacíos: instala una, por ejemplo Noto Sans CJK.
+La aplicación habla nueve idiomas. El chino necesita en el sistema una fuente con los caracteres han: la mayoría de los escritorios ya tienen una, y los paquetes solo la sugieren. Sin una fuente así, los caracteres chinos pueden verse como cuadrados vacíos: instala una, por ejemplo Noto Sans CJK.
 
 ## Desde una versión con el nombre anterior
 

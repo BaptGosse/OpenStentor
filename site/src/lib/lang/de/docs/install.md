@@ -148,7 +148,7 @@ Die Tabelle installiert eine Datei, die du heruntergeladen hast. Sie aktualisier
 RPM und deb ziehen ihre Laufzeitwerkzeuge von selbst nach. Beim AppImage, beim Flatpak und bei Nix
 (außerhalb von NixOS) müssen die unten aufgeführten Werkzeuge auf dem Rechner vorhanden sein.
 
-Die Anwendung spricht neun Sprachen. Chinesisch braucht auf dem System eine Schrift mit den Han-Zeichen: Das rpm und das deb empfehlen eine, das Arch-Paket führt sie als optional (`noto-fonts-cjk`). Ohne eine solche Schrift können die chinesischen Zeichen als leere Kästchen erscheinen: Installiere eine, zum Beispiel Noto Sans CJK.
+Die Anwendung spricht neun Sprachen. Chinesisch braucht auf dem System eine Schrift mit den Han-Zeichen: Die meisten Desktops haben schon eine, und die Pakete schlagen sie nur vor. Ohne eine solche Schrift können die chinesischen Zeichen als leere Kästchen erscheinen: Installiere eine, zum Beispiel Noto Sans CJK.
 
 ## Von einer Version mit dem früheren Namen
 

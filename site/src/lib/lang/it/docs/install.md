@@ -150,7 +150,7 @@ La tabella installa un file che hai scaricato; non si aggiorna da sola. Se il tu
 I pacchetti RPM e deb installano da soli gli strumenti di cui hanno bisogno. L’AppImage, il Flatpak e Nix
 (fuori da NixOS) richiedono sul sistema gli strumenti elencati qui sotto.
 
-L’applicazione parla nove lingue. Il cinese richiede nel sistema un carattere con gli ideogrammi han: il rpm e il deb ne raccomandano uno, il pacchetto Arch lo elenca come opzionale (`noto-fonts-cjk`). Senza un carattere così, i caratteri cinesi possono comparire come quadratini vuoti: installane uno, per esempio Noto Sans CJK.
+L’applicazione parla nove lingue. Il cinese richiede nel sistema un carattere con gli ideogrammi han: quasi tutti i desktop ne hanno già uno, e i pacchetti si limitano a suggerirlo. Senza un carattere così, i caratteri cinesi possono comparire come quadratini vuoti: installane uno, per esempio Noto Sans CJK.
 
 ## Da una versione con il vecchio nome
 
