@@ -566,3 +566,75 @@ fn helpers() {
     );
     assert_eq!(channels::param_change(&tree, 0, "eqOn", ParamValue::Bool(true)), None);
 }
+
+#[test]
+fn a_channel_is_given_a_name_and_emptying_it_gives_the_source_back() {
+    let (ui, queue, _) = window();
+    let tree = tree();
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+    assert!(page.get_can_rename() && !page.get_title_given());
+    assert_eq!(page.get_source_name(), "Input 1");
+
+    page.invoke_rename(0, "  Alice  ".into());
+    assert_eq!(queue.borrow().len(), 1, "the console state is asked again, so that every page follows");
+    assert_eq!(page.get_title(), "Alice");
+    assert!(page.get_title_given());
+    assert_eq!(page.get_source_name(), "Input 1", "what an empty name gives back");
+    assert_eq!(page.get_tabs().row_data(0).expect("tab").source, "Alice");
+    assert_ne!(page.get_tabs().row_data(1).expect("tab").source, "Alice");
+
+    page.invoke_rename(0, "".into());
+    assert_eq!(page.get_title(), "Input 1");
+    assert!(!page.get_title_given());
+}
+
+#[test]
+fn a_name_waits_while_the_channel_plays_another_source_and_the_page_says_so() {
+    let (ui, _, _) = window();
+    let mut tree = tree();
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+    page.invoke_rename(0, "Alice".into());
+    assert_eq!(page.get_title(), "Alice");
+
+    set_channel(&mut tree, 0, "channelInputSource", Value::Int(1));
+    channels::apply(&ui, &tree);
+    assert_ne!(page.get_title(), "Alice");
+    assert!(!page.get_title_given());
+    let says = page.get_findings().iter().any(|f| f.text.contains("Alice") && f.severity == 2);
+    assert!(says, "one short sentence tells where the name went");
+
+    set_channel(&mut tree, 0, "channelInputSource", Value::Int(0));
+    channels::apply(&ui, &tree);
+    assert_eq!(page.get_title(), "Alice");
+    assert!(page.get_findings().iter().all(|f| !f.text.contains("Alice")));
+}
+
+#[test]
+fn a_channel_that_plays_nothing_cannot_be_named() {
+    let (ui, queue, _) = window();
+    let tree = tree();
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+    page.invoke_select(2);
+    assert!(!page.get_can_rename());
+    page.invoke_rename(2, "Nobody".into());
+    assert!(page.get_title().starts_with("Channel"));
+    assert!(!page.get_tabs().iter().any(|t| t.source == "Nobody"));
+    let _ = queue;
+}
+
+#[test]
+fn the_messages_of_a_named_channel_say_its_number_and_its_name() {
+    let (ui, queue, _) = window();
+    let mut tree = tree();
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+    page.invoke_rename(0, "Alice".into());
+    queue.borrow_mut().clear();
+    page.invoke_gain_changed(0, 41);
+    run(&queue, &mut tree);
+    channels::apply(&ui, &tree);
+    assert!(page.get_undo_text().contains("1 (Alice)"), "{}", page.get_undo_text());
+}

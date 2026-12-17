@@ -413,3 +413,90 @@ fn an_undo_of_listening_leaves_a_channel_that_was_set_listening_since() {
     assert!(changes.is_empty(), "the channel is listened to again: nothing to bring back");
     assert!(ui.global::<Ui>().get_toast_text().contains("changed since"));
 }
+
+#[test]
+fn a_mix_kept_under_a_name_is_brought_back_after_the_question_and_can_be_undone() {
+    let (ui, queue) = harness();
+    let mut tree = console();
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    g.invoke_power(1, 1, false);
+    run(&queue, &mut tree);
+    page::apply(&ui, &tree);
+    g.set_selected_output(1);
+    g.invoke_refresh();
+    g.invoke_profile_saved("  Podcast ".into());
+    assert_eq!(g.get_profiles().row_count(), 1);
+    assert_eq!(g.get_profiles().row_data(0).expect("row").name, "Podcast");
+    assert!(queue.borrow().is_empty(), "keeping a mix writes nothing to the console");
+
+    g.set_selected_output(2);
+    g.invoke_refresh();
+    g.invoke_profile_applied(0);
+    assert!(g.get_asking() && !g.get_ask_danger());
+    assert!(g.get_ask_message().contains("Turned off"), "{}", g.get_ask_message());
+    assert!(queue.borrow().is_empty(), "nothing is sent before the answer");
+    g.invoke_ask_cancelled();
+    assert!(!g.get_asking() && queue.borrow().is_empty());
+
+    g.invoke_profile_applied(0);
+    g.invoke_ask_accepted();
+    let (changes, _) = run(&queue, &mut tree);
+    assert!(!changes.is_empty());
+    assert_eq!(mixes::output_mode(&tree, 2), Some(OutputMode::Custom));
+    assert!(mixes::read(&tree).matrix[1].cells[2].disabled());
+    assert!(mixes::read(&tree).matrix[0].cells[2].linked(), "the other sources stay as they were");
+
+    page::apply(&ui, &tree);
+    assert!(g.get_can_undo());
+    g.invoke_undo();
+    run(&queue, &mut tree);
+    assert_eq!(mixes::output_mode(&tree, 2), Some(OutputMode::MainMix));
+    assert!(!mixes::read(&tree).matrix[1].cells[2].disabled());
+}
+
+#[test]
+fn bringing_a_mix_back_where_it_already_plays_changes_nothing_and_says_so() {
+    let (ui, queue) = harness();
+    let mut tree = console();
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    g.invoke_power(1, 1, false);
+    run(&queue, &mut tree);
+    page::apply(&ui, &tree);
+    g.set_selected_output(1);
+    g.invoke_refresh();
+    g.invoke_profile_saved("Podcast".into());
+    g.invoke_profile_applied(0);
+    assert!(!g.get_asking());
+    assert!(g.get_profiles_message().contains("Nothing to change"));
+    assert!(queue.borrow().is_empty());
+}
+
+#[test]
+fn a_mix_under_a_name_that_is_used_again_is_replaced_and_a_profile_can_be_deleted() {
+    let (ui, _) = harness();
+    let tree = console();
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    g.invoke_profile_saved("Live".into());
+    g.invoke_profile_saved("LIVE".into());
+    assert_eq!(g.get_profiles().row_count(), 1);
+    assert!(g.get_profiles_message().contains("Replaced"));
+    g.invoke_profile_saved("   ".into());
+    assert_eq!(g.get_profiles().row_count(), 1, "a name is needed");
+    g.invoke_profile_deleted(0);
+    assert_eq!(g.get_profiles().row_count(), 0);
+}
+
+#[test]
+fn the_sources_are_called_by_the_names_given_to_their_channels() {
+    let (ui, _) = harness();
+    let tree = console();
+    openstentor_app::channel_names::of(&ui).rename(&tree, 0, "Alice").expect("rename");
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    let strips: Vec<_> = g.get_strips().iter().map(|s| (s.source, s.name.to_string())).collect();
+    assert!(strips.contains(&(1, "Alice".to_string())), "{strips:?}");
+    assert!(g.get_check_sources().iter().any(|n| n == "Alice"));
+}

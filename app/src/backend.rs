@@ -463,6 +463,20 @@ mod tests {
     }
 
     #[test]
+    fn the_state_calls_a_channel_by_the_name_given_to_it() {
+        let mut backend = demo();
+        let tree = backend.tree().expect("tree").clone();
+        let before = backend.state().strips[0].name.clone();
+        let names = Names::memory();
+        names.rename(&tree, 0, "Alice").expect("rename");
+        backend.set_names(names);
+        let strips = backend.state().strips;
+        assert_eq!((strips[0].name.as_str(), strips[0].given), ("Alice", true));
+        assert_ne!(before, "Alice");
+        assert!(!strips[1].given);
+    }
+
+    #[test]
     fn state_reflects_live_changes() {
         let mut backend = demo();
         assert_eq!(backend.device(), "Simulated RØDECaster");

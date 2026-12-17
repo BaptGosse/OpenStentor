@@ -643,6 +643,19 @@ mod tests {
     }
 
     #[test]
+    fn a_track_file_carries_the_name_given_to_its_channel_and_stays_a_safe_file_name() {
+        let c = capture(20, CaptureKind::Multitrack);
+        let names = HashMap::from([
+            (Source::Fader(1), "Alice".to_string()),
+            (Source::Fader(2), "AC/DC: live? <1>".to_string()),
+        ]);
+        let all = plan_tracks(&c, Mode::EveryChannel, &names);
+        assert_eq!(all[1].name, "Fader 1 Alice");
+        assert!(all[2].name.starts_with("Fader 2 AC DC"), "{}", all[2].name);
+        assert!(!all[2].name.contains(['/', ':', '?', '<', '>']));
+    }
+
+    #[test]
     fn two_channels_with_one_name_stay_two_files() {
         let c = capture(20, CaptureKind::Multitrack);
         let names =
