@@ -4,7 +4,8 @@ param([string] $Msi)
 $languages = [ordered]@{ en = 1033; fr = 1036; de = 1031; es = 3082; it = 1040; nl = 1043; ru = 1049; zh = 2052; da = 1030 }
 foreach ($code in $languages.Keys) {
     $id = $languages[$code]
-    Start-Process msiexec.exe -ArgumentList "/i `"$Msi`" TRANSFORMS=:$id /l*v `"$Logs\lang-$code.log`""
+    $transform = if ($code -eq 'en') { '' } else { "TRANSFORMS=:$id" }
+    Start-Process msiexec.exe -ArgumentList "/i `"$Msi`" $transform /l*v `"$Logs\lang-$code.log`""
     $w = Find-Window 'OpenStentor' 40
     if ($w -eq [IntPtr]::Zero) { throw "no window in $code" }
     Start-Sleep -Seconds 2
