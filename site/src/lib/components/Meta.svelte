@@ -4,7 +4,7 @@
 	import { generated } from '#lib/generated.ts';
 	import { typo } from '#lib/i18n.ts';
 	import { DEFAULT, language, LANGUAGES } from '#lib/lang/languages.ts';
-	import { basePath } from '#lib/lang/resolve.ts';
+	import { ownPath } from '#lib/lang/here.ts';
 	import { address, jsonLd } from '#lib/seo.ts';
 
 	interface Props {
@@ -21,10 +21,9 @@
 
 	let { title, description, lang = page.data.lang, type = 'website', noindex = false, data = [] }: Props = $props();
 
-	const base = basePath();
 	const full = $derived(typo(title.includes(NAME) ? title : `${title} | ${NAME}`, lang));
 	const summary = $derived(typo(description, lang));
-	const url = $derived(address(page.url.pathname.slice(base.length) || '/'));
+	const url = $derived(address(ownPath()));
 	/** The same page in each language that has it. */
 	const versions = $derived(LANGUAGES.filter(({ code }) => page.data.alternates?.[code]));
 	const here = $derived(language(lang));

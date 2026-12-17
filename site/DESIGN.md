@@ -148,9 +148,7 @@ and Danish (`/<code>/`). `src/lib/lang/languages.ts` is the only list: code, nam
 `og:locale`, region of the formats, direction, script, typography. No component tests a language. The texts
 of a language are in its folder `src/lib/lang/<code>/`, typed: a missing text does not compile, a page not
 translated yet is named in `index.ts` and is not offered (no route, no `hreflang`, no sitemap line, links to it
-lead to the English page). The home page of a language it does not know is never a redirection: only `/`,
-at the first visit, goes to the language of the browser (the script of the head, made from
-`src/lib/lang/choose.ts`), and a choice made in the menu, kept in local storage, wins. Radio Canada has neither
+lead to the English page). Radio Canada has neither
 Cyrillic nor Chinese: Russian pages add Onest, Chinese pages Noto Sans SC cut to their characters
 (`bun run fonts`), under the same font name, so that the letters of the film and the names drawn in the 3D scene
 need nothing else. `PSEUDO=1 bun run build` adds `/qps/`, English longer by a third with accents, to try the
@@ -163,11 +161,36 @@ layout; it is never published. How to translate: `docs/translating.md`.
 - Every address inside the site is written with `link()` (`src/lib/link.ts`): it adds the base path and the final slash
   that GitHub Pages would otherwise redirect to. `bun run build` ends with `tests/build.test.ts`, which fails when a link
   has no slash, leads to no page, or when a French page links to an English-only page without saying so.
-- The first visit to `/` goes by itself to the language of the browser when the site has it, English otherwise. A language
-  chosen by a click is remembered (`site-language`) and wins; an address that names a language is respected; a click
-  from inside the site is not a first visit. The decision is one function, `chooseLanguage` in `src/lib/lang/choose.ts`,
-  run by an inline script of the head (`src/lib/lang/inline.txt`) whose hash `vite.config.ts` puts in the policy. Never test
-  the user agent. To add a language, follow `docs/translating.md`.
+- **Neutral addresses.** The English address of a page (`/`, `/guides/`, `/guides/<slug>/`, `/features/`, `/docs/...`,
+  `/tests/`, `/downloads/`, the legal notice) is the neutral one: it is shown to each visitor in their language, kept
+  from their choice in the menu (`site-language`), else the first language of their browser that has the page, else
+  English. Never test the user agent. The addresses with a language (`/fr/...`) stay for search engines (canonical,
+  `hreflang` and sitemap unchanged, `x-default` is the neutral one) and for visitors without scripts; the neutral
+  address is what the bar shows.
+  - The script of the head (`src/lib/lang/inline.txt`, made by `campaign/language.ts`, minified, under 1800 bytes
+    gzipped, its hash in the policy by `vite.config.ts`) is told by `+layout.svelte`, in `data-offered`, the languages
+    that have the page and, where the slug differs, its address (`neutral.ts`, `tell`). On a neutral page it chooses
+    (`chooseLanguage`, `choose.ts`) and leads there with `location.replace`, query and anchor kept, before anything is
+    painted. A language chosen that lacks the page leaves the English one; a crawler asking in English stays.
+  - Once the router has started (`afterNavigate`, `enter`), `showNeutral` (`lang/bar.ts`) puts the neutral address in
+    the bar with `history.replaceState`, only when `neutralOf` says the neutral address would show this same page to
+    this same visitor: a page opened at an explicit `/de/` address by someone whose language is another stays German and
+    keeps its address, so that a reload does not change the language. The router's own shallow replacement is not used:
+    it marks the history entry with the real address, and the Back key across anchors would then navigate again. The
+    router's `page.url` may be either address, so the canonical address and the current link read `ownPath()`
+    (`lang/here.ts`), never `page.url`.
+  - The redirection hides how the visit began from the browser (`navigate`, not `reload` or `back_forward`), and from the
+    router the history entry that holds the place of the page. The script hands both to the next page through
+    `sessionStorage` (`site-arrival`, read and removed at once, valid a few seconds): the history state is put back
+    before the router starts, and `arrival()` (`src/lib/arrival.ts`) gives the true kind of visit to the film
+    (`Home.svelte`) and to the reload of `hooks.client.ts`, so that neither is fooled. Storage refused: the language still
+    leads, only the place is lost. The key of the film's place is the language, not the address.
+  - The menu and the foot list keep the choice (`switch.ts`) and link to the real addresses, the anchor with them.
+    Links inside a page are real addresses as well; the bar shows the neutral one after the click.
+  - Known quirk, Firefox only (161): from the second visit of a session, the first click on an anchor of a help page can
+    load the real address in full instead of staying on the page (never with an English visitor, who has no redirection;
+    the cause was not found, and it vanishes when a listener of the Navigation API is installed). The page, the anchor, the
+    place and the neutral bar are the same afterwards, and Back and Forward work.
 - `SOURCE_PUBLIC` in `src/lib/config.ts` says whether the repository can be read. While it is false no page links to
   it, its releases, issues or files, nor shows `cargo install --git`: a sentence says that the source code comes with the
   first version. The legal notice then needs a contact: the `email` of `PUBLISHER`; the build of the workflow

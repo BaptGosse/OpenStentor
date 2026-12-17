@@ -10,16 +10,23 @@ interface Visit {
 	refused?: boolean;
 	dark?: boolean;
 	languages?: string[];
-	referrer?: string;
 	path?: string;
 	search?: string;
 	hash?: string;
 	data?: Record<string, string>;
+	/** What an earlier page left for this one in session storage. */
+	left?: string;
+	/** How the browser says the visit began. */
+	type?: string;
+	state?: object | null;
+	now?: number;
 }
 
-function visit({ stored = {}, refused = false, dark = false, languages = [], referrer = '', path = '/', search = '', hash = '', data = { base: '', offered: 'fr,de' } }: Visit) {
+function visit({ stored = {}, refused = false, dark = false, languages = [], path = '/', search = '', hash = '', data = { base: '', offered: 'fr,de' }, left, type = 'navigate', state = null, now = 1_000_000 }: Visit) {
 	const moved: string[] = [];
 	const asked: string[] = [];
+	const replaced: unknown[] = [];
+	const session = new Map<string, string>(left === undefined ? [] : [['site-arrival', left]]);
 	const root = { dataset: {} as Record<string, string>, removeAttribute: (name: string) => void (name === 'data-theme' && delete root.dataset['theme']) };
 	const meta = (attributes: Record<string, string>) => ({ attributes, getAttribute: (name: string) => attributes[name] ?? null, setAttribute: (name: string, value: string) => void (attributes[name] = value) });
 	const scheme = meta({ content: 'light dark' });
@@ -28,7 +35,6 @@ function visit({ stored = {}, refused = false, dark = false, languages = [], ref
 	const document = {
 		currentScript: { dataset: data },
 		documentElement: root,
-		referrer,
 		querySelector: () => scheme,
 		querySelectorAll: () => bars,
 		createElement: () => ({}),
@@ -40,6 +46,20 @@ function visit({ stored = {}, refused = false, dark = false, languages = [], ref
 			return stored[key] ?? null;
 		}
 	};
+	const tab = {
+		getItem(key: string) {
+			if (refused) throw new Error('denied');
+			return session.get(key) ?? null;
+		},
+		setItem(key: string, value: string) {
+			if (refused) throw new Error('denied');
+			session.set(key, value);
+		},
+		removeItem(key: string) {
+			if (refused) throw new Error('denied');
+			session.delete(key);
+		}
+	};
 	class MutationObserver {
 		constructor(call: typeof read) {
 			read = call;
@@ -47,8 +67,30 @@ function visit({ stored = {}, refused = false, dark = false, languages = [], ref
 		observe() {}
 		disconnect() {}
 	}
-	const location = { pathname: path, origin: 'https://site.test', search, hash, replace: (to: string) => void moved.push(to) };
-	const globals = { document, location, navigator: { languages }, window: { localStorage: store, sessionStorage: store, name: '' }, matchMedia: () => ({ matches: dark }), MutationObserver, addEventListener: () => undefined };
+	const location = {
+		pathname: path,
+		origin: 'https://site.test',
+		search,
+		hash,
+		toString: () => `https://site.test${path}${search}${hash}`,
+		replace: (to: URL) => void moved.push(to.pathname + to.search + to.hash)
+	};
+	const history = { state, replaceState: (value: unknown) => void replaced.push(value) };
+	const performance = { getEntriesByType: () => [{ type }] };
+	const clock = { now: () => now };
+	const globals = {
+		document,
+		location,
+		history,
+		performance,
+		Date: clock,
+		navigator: { languages },
+		window: { localStorage: store, sessionStorage: tab, name: '' },
+		sessionStorage: tab,
+		matchMedia: () => ({ matches: dark }),
+		MutationObserver,
+		addEventListener: () => undefined
+	};
 	new Function(...Object.keys(globals), text)(...Object.values(globals));
 	/** The condition of a dark picture, once the page has been read. */
 	const media = (own: string) => {
@@ -56,7 +98,7 @@ function visit({ stored = {}, refused = false, dark = false, languages = [], ref
 		read?.([{ addedNodes: [{ nodeName: '#text' }, node] }]);
 		return node.media;
 	};
-	return { moved, asked, theme: root.dataset['theme'], scheme: scheme.attributes['content'], bars: bars.map(({ attributes }) => attributes['content']), media };
+	return { moved, asked, replaced, session, arrival: root.dataset['arrival'], theme: root.dataset['theme'], scheme: scheme.attributes['content'], bars: bars.map(({ attributes }) => attributes['content']), media };
 }
 
 test('the script of the head is made from the modules of the site', () => {
@@ -110,14 +152,55 @@ test('a browser that refuses storage gets the theme of the computer and its lang
 	expect(page.moved).toEqual(['/de/']);
 });
 
-test('it sends a first visit to the language of the browser, and leaves a click inside the site, a choice and the other addresses alone', () => {
+test('every neutral page leads to the language of the visitor: the choice first, then the browser, then English', () => {
 	const run = (visited: Visit) => visit(visited).moved;
 	expect(run({ languages: ['fr-FR'], search: '?a=1', hash: '#b' })).toEqual(['/fr/?a=1#b']);
-	expect(run({ languages: ['de-AT', 'fr'], referrer: 'https://other.test/page' })).toEqual(['/de/']);
-	expect(run({ languages: ['fr'], referrer: 'https://site.test/features/' })).toEqual([]);
+	expect(run({ languages: ['de-AT', 'fr'] })).toEqual(['/de/']);
+	expect(run({ languages: ['zh-TW'], data: { base: '', offered: 'fr,zh' } })).toEqual(['/zh/']);
 	expect(run({ languages: ['fr'], stored: { 'site-language': 'en' } })).toEqual([]);
-	expect(run({ languages: ['en'], stored: { 'site-language': 'de' }, referrer: 'https://site.test/features/' })).toEqual(['/de/']);
+	expect(run({ languages: ['en'], stored: { 'site-language': 'de' } })).toEqual(['/de/']);
 	expect(run({ languages: ['en-GB'] })).toEqual([]);
-	expect(run({ languages: ['fr'], path: '/fr/' })).toEqual([]);
-	expect(run({ languages: ['fr'], path: '/guides/' })).toEqual([]);
+	expect(run({ languages: ['en-US', 'fr'] })).toEqual([]);
+	expect(run({ languages: [], data: { base: '', offered: 'fr' } })).toEqual([]);
+});
+
+test('a page leaves for the address it has in the language, with its query and its anchor', () => {
+	const run = (visited: Visit) => visit(visited).moved;
+	expect(run({ languages: ['fr'], path: '/features/', data: { base: '', offered: 'fr,de' } })).toEqual(['/fr/features/']);
+	expect(run({ languages: ['de'], path: '/docs/overview/', hash: '#a', data: { base: '', offered: 'fr,de' } })).toEqual(['/de/docs/overview/#a']);
+	const guide = { base: '', offered: 'fr:guides/installer-sous-linux/,de:guides/linux-installieren/,es' };
+	expect(run({ languages: ['fr'], path: '/guides/install-linux/', search: '?x=1', data: guide })).toEqual(['/fr/guides/installer-sous-linux/?x=1']);
+	expect(run({ languages: ['de'], path: '/guides/install-linux/', data: guide })).toEqual(['/de/guides/linux-installieren/']);
+	expect(run({ languages: ['es'], path: '/guides/install-linux/', data: guide })).toEqual(['/es/guides/install-linux/']);
+	expect(run({ languages: ['fr'], path: '/preview/features/', data: { base: '/preview', offered: 'fr' } })).toEqual(['/preview/fr/features/']);
+	expect(run({ languages: ['fr'], path: '/preview/', data: { base: '/preview', offered: 'fr' } })).toEqual(['/preview/fr/']);
+});
+
+test('a language that lacks the page keeps the English one, chosen or not, and the other addresses are left alone', () => {
+	const run = (visited: Visit) => visit(visited).moved;
+	expect(run({ languages: ['de'], stored: { 'site-language': 'fr' }, path: '/features/', data: { base: '', offered: 'de' } })).toEqual([]);
+	expect(run({ languages: ['it'], path: '/features/', data: { base: '', offered: 'de' } })).toEqual([]);
+	expect(run({ languages: ['fr'], path: '/fr/', data: { base: '' } })).toEqual([]);
+	expect(run({ languages: ['fr'], path: '/fr/guides/x/', data: { base: '', offered: '' } })).toEqual([]);
+	expect(run({ languages: ['fr'], path: '/nothing/', data: { base: '', offered: 'fr', missing: '1' } })).toEqual([]);
+});
+
+test('the visit that the redirection hides is handed to the page it leads to, once', () => {
+	const sent = visit({ languages: ['fr'], path: '/guides/', type: 'reload', state: { 'sveltekit:history': { historyIndex: 4 } }, now: 5000 });
+	expect(JSON.parse(sent.session.get('site-arrival') ?? 'null')).toEqual(['/fr/guides/', 'reload', { 'sveltekit:history': { historyIndex: 4 } }, 5000]);
+	const given = (left: string, path = '/fr/', now = 6000) => visit({ path, left, now, data: { base: '' } });
+	const left = JSON.stringify(['/fr/', 'back_forward', { 'sveltekit:history': { historyIndex: 9 } }, 5000]);
+	const arrived = given(left);
+	expect([arrived.arrival, arrived.replaced]).toEqual(['back_forward', [{ 'sveltekit:history': { historyIndex: 9 } }]]);
+	expect(arrived.session.has('site-arrival')).toBe(false);
+	const plain = given(JSON.stringify(['/fr/', 'navigate', null, 5000]));
+	expect([plain.arrival, plain.replaced]).toEqual(['navigate', []]);
+	for (const other of [given(left, '/de/'), given(left, '/fr/', 5000 + 9000)]) expect([other.arrival, other.replaced, other.session.has('site-arrival')]).toEqual([undefined, [], false]);
+	expect(visit({ data: { base: '' } }).arrival).toBeUndefined();
+});
+
+test('a browser that keeps nothing still leads to the language, and the page is not held back by what it cannot hand over', () => {
+	const page = visit({ refused: true, languages: ['fr'], path: '/features/' });
+	expect(page.moved).toEqual(['/fr/features/']);
+	expect(page.session.size).toBe(0);
 });

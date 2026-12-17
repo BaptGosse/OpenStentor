@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { page } from '$app/state';
 	import { search } from '#lib/search.ts';
 	import { docPath, searchPath } from '#lib/lang/paths.ts';
+	import { ownHref } from '#lib/lang/here.ts';
 	import { href as place } from '#lib/lang/resolve.ts';
 	import { fill, forms } from '#lib/lang/plural.ts';
 	import type { SearchEntry } from '../search.json/+server.ts';
@@ -47,7 +47,7 @@
 			<ul>
 				{#each data.pages as item (item.slug)}
 					{@const href = place(docPath(data.lang, item.slug))}
-					<li><a {href} aria-current={page.url.pathname === href ? 'page' : undefined}>{item.title}</a></li>
+					<li><a {href} aria-current={ownHref() === href ? 'page' : undefined}>{item.title}</a></li>
 				{/each}
 			</ul>
 		</nav>
