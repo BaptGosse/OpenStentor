@@ -25,6 +25,8 @@
 use std::io;
 use std::path::PathBuf;
 
+use openstentor_i18n::tr;
+
 #[cfg_attr(target_os = "linux", path = "platform/linux.rs")]
 #[cfg_attr(target_os = "macos", path = "platform/macos.rs")]
 #[cfg_attr(target_os = "windows", path = "platform/windows.rs")]
@@ -96,7 +98,7 @@ pub enum ShortcutEvent {
 
 /// An error for something this system does not offer.
 pub fn unavailable(what: &str) -> io::Error {
-    io::Error::new(io::ErrorKind::Unsupported, format!("{what} is not available on this system"))
+    io::Error::new(io::ErrorKind::Unsupported, tr!("{what} is not available on this system", what = what))
 }
 
 /// Turns `fr_FR.UTF-8`, `fr-FR` or `fr` into a language tag; `None` for `C` and `POSIX`.

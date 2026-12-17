@@ -2,7 +2,7 @@
 """Keeps the translation catalogues of OpenStentor in step with the sources.
 
     tools/translations.py update   find every text, rewrite the template and bring each language up to date
-    tools/translations.py check    say what is missing, wrong or out of date; exit 1 on a mistake
+    tools/translations.py check    say what is missing, wrong or out of date, and which texts of the pages skipped tr!; exit 1 on a mistake
     tools/translations.py stats    count the texts and the words
 
 A text is an `@tr(...)` of a `.slint` file, or a `tr!`, `trn!` or `tr_noop!` of a `.rs` file. Everything
@@ -533,6 +533,70 @@ def update():
     print(f"{PSEUDO}: made from the template{' (written)' if changed else ''}")
 
 
+# ---------------------------------------------------------------- texts that skipped tr!
+
+TEXT_FUNCTIONS = ["label", "hint", "tip", "heading", "note", "choice", "Row::new"]
+# Literals that are given to those functions and are not words a person reads: a brand, a unit, a key.
+NOT_TRANSLATED = {"USB", "MIDI", "OSC", "dB", "Hz", "kHz"}
+TRANSLATED_CALLS = ["trn!(", "tr_noop!(", "tr!("]
+
+
+def closing(text, i):
+    """The offset of the parenthesis that closes the one opened just before `text[i]`."""
+    depth = 0
+    while i < len(text):
+        c = text[i]
+        if c == '"':
+            _, i = read_string(text, i, True)
+            continue
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            if depth == 0:
+                return i
+            depth -= 1
+        i += 1
+    return len(text)
+
+
+def plain_literals(path, text):
+    """Words given in plain English to the functions that make a label, a hint, a tip, a heading, a
+    note or a choice, in the pages of the application, with the line where they are."""
+    found = []
+    marks = scan(text, [name + "(" for name in TEXT_FUNCTIONS], True)
+    for marker, start in marks:
+        end = closing(text, start)
+        span = text[start:end]
+        for _, inner in scan(span, TRANSLATED_CALLS, True):
+            inner_end = closing(span, inner)
+            span = span[:inner] + " " * (inner_end - inner) + span[inner_end:]
+        i = 0
+        while i < len(span):
+            if span[i] == '"':
+                literal, after = read_string(span, i, True)
+                words = re.findall(r"[A-Za-z]{2,}", literal)
+                if words and literal[:1].isupper() and literal not in NOT_TRANSLATED:
+                    found.append((line_of(text, start + i), marker[:-1], literal))
+                i = after
+            else:
+                i += 1
+    return found
+
+
+def literals_without_tr():
+    problems = []
+    for path in sorted((ROOT / "app" / "src" / "pages").rglob("*.rs")):
+        text = path.read_text(encoding="utf-8")
+        cut = re.search(r"#\[cfg\(test\)\]\s*(?:pub(?:\([a-z]+\))?\s+)?mod\s", text)
+        if cut:
+            text = text[: cut.start()]
+        for line, name, literal in plain_literals(path, text):
+            problems.append(
+                f"{path.relative_to(ROOT)}:{line}: \"{literal}\" goes to {name}() without tr!"
+            )
+    return problems
+
+
 # ---------------------------------------------------------------- checking
 
 
@@ -543,7 +607,7 @@ def placeholders(text):
 
 def check(strict):
     texts, problems = collect()
-    mistakes = list(problems)
+    mistakes = list(problems) + literals_without_tr()
     template = template_entries(texts)
     if not TEMPLATE.exists() or TEMPLATE.read_text(encoding="utf-8") != render("", template, []):
         mistakes.append(f"{TEMPLATE.relative_to(ROOT)} is out of date: run tools/translations.py update")

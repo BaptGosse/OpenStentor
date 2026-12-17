@@ -294,9 +294,9 @@ pub fn sound_arguments(volume: f32, output: Option<&str>) -> Vec<std::ffi::OsStr
 
 /// Plays a sound file from its start and returns when it ends.
 pub fn play(file: &Path, _seconds: f64) -> io::Result<()> {
-    let program = player().ok_or_else(|| super::unavailable("Playing sounds without pw-play"))?;
+    let program = player().ok_or_else(|| super::unavailable(&tr!("Playing sounds without pw-play")))?;
     let status = Command::new(program).arg(file).stdin(Stdio::null()).status()?;
-    if status.success() { Ok(()) } else { Err(io::Error::other("pw-play could not play the file")) }
+    if status.success() { Ok(()) } else { Err(io::Error::other(tr!("pw-play could not play the file"))) }
 }
 
 #[cfg(test)]
