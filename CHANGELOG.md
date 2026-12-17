@@ -26,6 +26,20 @@ All notable changes to this project are written here. The format follows
   the robot level is shown. Choosing them has never been tried on a real console: it stays off until
   Settings, Under test, "Reverb size and robot voice", is switched on. The robot level is only shown, because
   what it does is not known.
+- Names for the channels. Press the title of the Channels page, type "Alice" or "Guest", press Enter: the name
+  is shown wherever the channel is named (the bar at the top, the Console page, Channels, Mixes, the recorder of
+  the pads, the Computer page, the messages, the MIDI bindings, the command line and the files of a recording
+  made channel by channel). It is kept on this computer, for each console and each channel, and never written
+  to the console. Emptying it gives the name of the source back. The name belongs to the source the channel
+  played when you gave it: with another source on the channel the name waits (one line says so) and comes back
+  with the first source. A long name is cut with "…" and its tooltip tells it whole.
+- The command line and the local API find a channel by the name you gave it: `openstentor channel Alice mute`.
+  A number always means the position. `channels.list` has a `title` field with the name.
+- Mix profiles on the Mixes page: save what an output plays under a name and bring it back on any output. A
+  question says what would change before anything is written, only values the page already writes are written,
+  with the same consents, and the Undo of the page takes the mix back.
+- A sample rate for exports in advanced mode: as recorded (the default), 44.1 or 48 kHz. Opus is always written
+  at 48 kHz and MP3 never above it; a WAV is only copied as it is when its rate does not change.
 
 ### Fixed
 

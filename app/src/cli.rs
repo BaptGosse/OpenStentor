@@ -16,7 +16,8 @@ const EXAMPLES: &str = "\
 Examples:
   openstentor                          Open the application
   openstentor info                     Show the console and its channels
-  openstentor channel 3 mute           Mute channel 3 (a number or a name such as V1)
+  openstentor channel 3 mute           Mute channel 3 (a number, a label such as V1, or the name you gave it)
+  openstentor channel Alice mute       Mute the channel named Alice
   openstentor channel V2 level 80%     Move a virtual fader
   openstentor pad press 1 4            Press pad 4 of bank 1
   openstentor pad save 1 4 --cut       Save the sound of pad 4 of bank 1, cut at its limits
@@ -258,7 +259,7 @@ pub enum Switch {
 
 #[derive(Args, Debug)]
 pub struct ChannelArgs {
-    /// Channel number (1 to 9) or name (V1, Combo 1...)
+    /// Channel number (1 to 9), label (V1), the name given to the channel (Alice) or its source (Combo 1)
     pub channel: String,
     #[command(subcommand)]
     pub action: ChannelAction,

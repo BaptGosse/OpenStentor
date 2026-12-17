@@ -17,7 +17,8 @@ console itself. The same commands are available, when you turn them on, over **W
 ```
 openstentor                              # open the application (a second launch shows the first window)
 openstentor info | channels | pads | recordings
-openstentor channel 3 mute [on|off|toggle]      # channel 3, or V1, V2, "Combo 1"...
+openstentor channel 3 mute [on|off|toggle]      # channel 3, or V1, V2, "Combo 1", or the name you gave it
+openstentor channel Alice mute                  # a channel you named Alice on the Channels page
 openstentor channel 3 unmute
 openstentor channel 2 listen [on|off|toggle]    # physical channels only
 openstentor channel V2 level 80%                # virtual faders only (7 to 9); 0.8 works too
@@ -82,7 +83,7 @@ supported.
 | `api.version` | none | `{api_version, app, app_version}` |
 | `consoles.list` | none | `[{number, name, model, state, shown}]`, with `key` on the local socket |
 | `state.get` | none | connection, console, `channels[]`, current pad bank, recorder |
-| `channels.list` | none | `[{channel, label, name, virtual, muted, listening, level}]` |
+| `channels.list` | none | `[{channel, label, name, title?, virtual, muted, listening, level}]`; `title` is the name given to the channel, absent when there is none |
 | `channel.mute` | `channel`, `muted` | `{ok}` |
 | `channel.listen` | `channel`, `on` (physical channels) | `{ok}` |
 | `channel.level` | `channel`, `level` 0 to 1 (virtual faders only) | `{ok}` |
@@ -101,8 +102,12 @@ supported.
 | `events.subscribe` / `events.unsubscribe` | see Events | `{subscribed}` |
 | `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | local socket only |
 
-`channel` is a number (`3`) or a name: the label (`"V1"`) or what the channel plays (`"Combo 1"`),
-case does not matter. A name that matches several channels is `ambiguous_channel`.
+`channel` is a number (`3`) or a name: the label (`"V1"`), the name given to the channel on the
+Channels page (`"Alice"`) or what the channel plays (`"Combo 1"`), case does not matter. A number
+always means the position, even when a channel was given that number as its name. The label is looked
+at first, then the given name, then what the channel plays; a name that matches several channels of
+the same kind is `ambiguous_channel`. The names given to channels stay on the computer: they are
+never written to the console, and the console that is asked decides which names count (`--console`).
 
 A **level** can only be set on virtual faders. A physical channel's level follows its hardware
 fader; writing it from a program was found to cut the sound on a real console, so it is refused.

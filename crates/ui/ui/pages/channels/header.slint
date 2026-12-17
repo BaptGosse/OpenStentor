@@ -1,4 +1,4 @@
-import { Hardware, Theme, Ui, IconButton, Icons, Icon, ExtraIcons, KeyFace, Tip } from "../../components.slint";
+import { Hardware, Theme, Ui, IconButton, Icons, Icon, ExtraIcons, KeyFace, Tip, Touchable, TextField } from "../../components.slint";
 import { ChannelsPage, ChannelTab } from "state.slint";
 import { ColourKey } from "colour.slint";
 
@@ -111,6 +111,116 @@ component BeforeKey inherits Rectangle {
     }
 }
 
+/// The title of the page: the name of the channel. Pressed, it turns into a field where the
+/// channel is given a name, the way a pad is renamed; emptied, the name of the source is back. A
+/// name that does not fit is cut with "…"; a name that was given is told whole by its tooltip.
+component ChannelTitle inherits Rectangle {
+    property <int> channel: ChannelsPage.selected;
+    property <bool> renaming: false;
+    property <bool> edit-focused: name-edit.focused;
+    property <length> size: Ui.compact ? Theme.text-title-compact : Theme.text-title;
+    property <string> shown: ChannelsPage.title != "" ? ChannelsPage.title : @tr("Channels");
+    property <string> given: ChannelsPage.title-given ? ChannelsPage.title : "";
+    property <length> room: root.width - (ChannelsPage.can-rename ? 40px : 0px) - 4px;
+    property <length> fit: min(probe.preferred-width + 4px, max(0px, root.room));
+    property <length> field: min(max(160px, root.room), 380px);
+    horizontal-stretch: 1;
+    min-width: 0px;
+    changed channel => {
+        root.renaming = false;
+    }
+    changed edit-focused => {
+        if !root.edit-focused && root.renaming {
+            root.finish(name-edit.text);
+        }
+    }
+
+    function begin() {
+        if ChannelsPage.can-rename {
+            name-edit.text = root.given;
+            root.renaming = true;
+            name-edit.focus();
+        }
+    }
+
+    function finish(text: string) {
+        root.renaming = false;
+        if text != root.given {
+            ChannelsPage.rename(root.channel, text);
+        }
+    }
+
+    probe := Text {
+        visible: false;
+        text: root.shown;
+        font-size: root.size;
+        font-weight: Theme.heavy;
+        letter-spacing: Theme.tracking-title * self.font-size;
+    }
+
+    if !root.renaming: Touchable {
+        x: 0px;
+        y: 0px;
+        width: root.fit;
+        height: parent.height;
+        label: @tr("Rename channel");
+        cut-text: ChannelsPage.title-given ? root.shown : "";
+        enabled: ChannelsPage.can-rename;
+        clicked => {
+            root.begin();
+        }
+        Text {
+            width: 100%;
+            text: root.shown;
+            color: Theme.legend;
+            font-size: root.size;
+            font-weight: Theme.heavy;
+            letter-spacing: Theme.tracking-title * self.font-size;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    FocusScope {
+        x: 0px;
+        y: 0px;
+        width: root.renaming ? root.field : 0px;
+        height: parent.height;
+        visible: root.renaming;
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.renaming = false;
+                return accept;
+            }
+            reject
+        }
+        VerticalLayout {
+            alignment: center;
+            name-edit := TextField {
+                label: @tr("Channel name");
+                placeholder: ChannelsPage.source-name;
+                accepted(text) => {
+                    root.finish(text);
+                }
+            }
+        }
+    }
+    if ChannelsPage.can-rename && !root.renaming: VerticalLayout {
+        x: root.fit + 4px;
+        y: 0px;
+        width: 32px;
+        height: parent.height;
+        alignment: center;
+        IconButton {
+            icon: Icons.edit;
+            label: @tr("Rename channel");
+            small: true;
+            clicked => {
+                root.begin();
+            }
+        }
+    }
+}
+
 /// The lit key of the channel, its name, then the tools that act on the whole channel.
 export component ChannelHeader inherits HorizontalLayout {
     in property <ChannelTab> tab;
@@ -127,16 +237,7 @@ export component ChannelHeader inherits HorizontalLayout {
         width: Ui.compact ? Theme.s2 : Theme.s3;
     }
 
-    Text {
-        text: ChannelsPage.title != "" ? ChannelsPage.title : @tr("Channels");
-        color: Theme.legend;
-        font-size: Ui.compact ? Theme.text-title-compact : Theme.text-title;
-        font-weight: Theme.heavy;
-        letter-spacing: Theme.tracking-title * self.font-size;
-        vertical-alignment: center;
-        overflow: elide;
-        horizontal-stretch: 1;
-    }
+    ChannelTitle { }
 
     if ChannelsPage.has-processing: VerticalLayout {
         alignment: center;

@@ -1,4 +1,4 @@
-import { Theme, Ui, ToastKind, ButtonKind, IconButton, Icons, Tabs, Banner, EmptyState, Dialog } from "../components.slint";
+import { Theme, Ui, ToastKind, Button, ButtonKind, IconButton, Icons, Tabs, Banner, EmptyState, Dialog } from "../components.slint";
 import { MixesPage } from "mixes/state.slint";
 import { EmergencyLamp, ListenNotice } from "mixes/parts.slint";
 import { OutputBar, OutputsBody } from "mixes/outputs.slint";
@@ -6,8 +6,9 @@ import { SourceBar, SourcesBody } from "mixes/sources.slint";
 import { CheckTab } from "mixes/check.slint";
 import { MatrixTab } from "mixes/matrix.slint";
 import { SettingsTab } from "mixes/settings.slint";
+import { ProfilesSheet } from "mixes/profiles.slint";
 
-export { MixesPage, MixOutput, MixStrip, MixHearer, MixSourceItem, MixCheck, MixCellView, MixOutputColumn, MixSourceRow, MixCursor, MixHeadphone, MixPreset, MixInfoRow } from "mixes/state.slint";
+export { MixesPage, MixOutput, MixStrip, MixHearer, MixSourceItem, MixCheck, MixCellView, MixOutputColumn, MixSourceRow, MixCursor, MixHeadphone, MixPreset, MixInfoRow, MixProfileRow } from "mixes/state.slint";
 
 /// Who hears what: the people and places of the console, the question as the title, and one
 /// strip of the console for each source.
@@ -75,6 +76,14 @@ export component MixesView inherits Rectangle {
             if MixesPage.has-emergency-mute && MixesPage.emergency-mute: EmergencyLamp {
                 active: MixesPage.emergency-mute;
             }
+            if root.shown == 0 && MixesPage.outputs.length > 0: Button {
+                text: @tr("Profiles");
+                tip: @tr("Keep the mix of this output under a name, and bring it back later or on another output");
+                horizontal-stretch: 0;
+                clicked => {
+                    MixesPage.profiles-open = true;
+                }
+            }
             if MixesPage.can-undo: IconButton {
                 icon: Icons.undo;
                 kind: ButtonKind.normal;
@@ -108,6 +117,27 @@ export component MixesView inherits Rectangle {
         if MixesPage.has-data && root.shown == 2: CheckTab { }
         if MixesPage.has-data && root.shown == 3: SettingsTab { }
         if MixesPage.has-data && root.shown == 4: MatrixTab { }
+    }
+
+    ProfilesSheet {
+        width: 100%;
+        height: 100%;
+    }
+
+    if MixesPage.profile-delete >= 0: Dialog {
+        title: @tr("Delete this profile?");
+        message: @tr("The mix kept under this name is forgotten. The outputs do not change.");
+        confirm-text: @tr("Delete profile");
+        cancel-text: @tr("Keep profile");
+        danger: true;
+        cancelled => {
+            MixesPage.profile-delete = -1;
+        }
+        accepted => {
+            let index = MixesPage.profile-delete;
+            MixesPage.profile-delete = -1;
+            MixesPage.profile-deleted(index);
+        }
     }
 
     if MixesPage.asking: Dialog {

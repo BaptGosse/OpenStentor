@@ -10,7 +10,8 @@ use serde_json::Value as Json;
 pub const VERSION: u32 = 1;
 
 /// A channel, by position (1 to 9: the six faders, then the three virtual ones) or by name
-/// (`"V2"`, `"Combo 1"`, case does not matter).
+/// (`"V2"`, the name given to the channel, `"Combo 1"`; case does not matter). A number always
+/// means the position.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum ChannelRef {
@@ -265,6 +266,9 @@ pub struct ChannelInfo {
     pub label: String,
     /// What the channel plays, such as "Combo 1".
     pub name: String,
+    /// The name the person gave to the channel on this computer; absent when there is none.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub title: String,
     #[serde(rename = "virtual")]
     pub is_virtual: bool,
     pub muted: bool,

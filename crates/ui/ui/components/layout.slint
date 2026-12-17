@@ -1,7 +1,43 @@
 import { Theme } from "../theme.slint";
 import { Ui } from "../state.slint";
 import { Icon, Glyph } from "icons.slint";
-import { Touchable } from "buttons.slint";
+import { Touchable, Tip } from "buttons.slint";
+
+/// A name on one line. When it does not fit it is cut with "…" and its tooltip tells it whole.
+export component CutText inherits Rectangle {
+    in property <string> text;
+    in property <color> tint: Theme.legend;
+    in property <length> size: Theme.text-body;
+    in property <int> weight: Theme.regular;
+    in property <TextHorizontalAlignment> align: left;
+    out property <bool> cut: probe.preferred-width > root.width;
+    probe := Text {
+        visible: false;
+        text: root.text;
+        font-size: root.size;
+        font-weight: root.weight;
+    }
+
+    Text {
+        width: 100%;
+        height: 100%;
+        text: root.text;
+        color: root.tint;
+        font-size: root.size;
+        font-weight: root.weight;
+        horizontal-alignment: root.align;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    if root.cut: Rectangle {
+        Tooltip {
+            Tip {
+                text: root.text;
+            }
+        }
+    }
+}
 
 /// Body text.
 export component Label inherits Text {

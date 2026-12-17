@@ -8,6 +8,7 @@
 pub mod advice;
 pub mod audio;
 pub mod audio_cache;
+pub mod channel_names;
 pub mod channel_state;
 pub mod codes;
 pub mod controls;
@@ -19,6 +20,7 @@ pub mod guard;
 pub mod inputs;
 pub mod layout;
 pub mod level;
+pub mod mix_profiles;
 pub mod mixes;
 pub mod pads;
 pub mod place;
