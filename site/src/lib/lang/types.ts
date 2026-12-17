@@ -107,8 +107,10 @@ export interface DownloadCopy {
 	families: Record<Family, string>;
 	processors: Record<Processor, string>;
 	preparing: string;
-	/** The repository of the distribution, under the file. */
+	/** The repository of the distribution, right under the file: the recommended way. */
 	repository: { title: string; text: string };
+	/** The setup program of Windows, that holds the installer of each processor. */
+	setup: string;
 	/** The button of the Microsoft Store, shown beside the installer once the listing exists. */
 	store: string;
 	mac: string;

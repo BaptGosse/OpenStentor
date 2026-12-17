@@ -92,21 +92,43 @@ Details per system: [docs/platforms.md](docs/platforms.md). To make a release: [
 
 **This is a beta (0.2.0).** Little of it has been confirmed on a real console, and the Windows and macOS files have
 only been opened on test machines, without a console. Do not use it for the first time during a live show, and save your setup first.
-Every file is on the [releases page](https://github.com/BaptGosse/OpenStentor/releases), with `SHA256SUMS` to check
-them: `sha256sum -c SHA256SUMS --ignore-missing`.
+**Linux, with your package manager.** The recommended way: the first command adds the signed repository, the second
+installs the version that is already built. New versions then come with the updates of your system.
 
-- **The shortest way on Fedora, Debian, Ubuntu and Arch** is the repository of the project, two commands, then OpenStentor
-  is updated with the system: [docs/install.md](docs/install.md#repositories).
-- **Fedora, Nobara and other rpm systems**: `sudo dnf install ./openstentor-*.rpm` on the downloaded file.
-- **Debian, Ubuntu, Mint and Pop!_OS**: `sudo apt install ./openstentor_*_amd64.deb` (`arm64` on ARM).
-- **Arch, Manjaro, EndeavourOS**: [docs/install.md](docs/install.md#short-path-per-distribution).
-- **AppImage** (any Linux): download it from the [releases](https://github.com/BaptGosse/OpenStentor/releases),
-  then `chmod +x OpenStentor-*.AppImage` and run it. It cannot install the freeze guard: see [first start](#first-start).
-- **Windows**: open the `.msi` from the releases. It is not signed yet, so Windows says "Windows protected your
-  PC": choose "More info", then "Run anyway".
+Fedora, Nobara and other rpm systems:
+
+```
+sudo dnf config-manager addrepo --from-repofile=https://openstentor.baptgosse.eu/rpm/openstentor.repo
+sudo dnf install openstentor
+```
+
+Debian, Ubuntu, Mint, Pop!_OS:
+
+```
+sudo curl -fsSL --create-dirs -o /etc/apt/keyrings/openstentor.gpg https://openstentor.baptgosse.eu/deb/openstentor.gpg -o /etc/apt/sources.list.d/openstentor.sources https://openstentor.baptgosse.eu/deb/openstentor.sources
+sudo apt update && sudo apt install openstentor
+```
+
+Arch, Manjaro, EndeavourOS:
+
+```
+curl -fsSL https://openstentor.baptgosse.eu/arch/openstentor.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key 81F9713FF802032E525D7450016A27829811841F && sudo pacman -U https://openstentor.baptgosse.eu/arch/openstentor-release.pkg.tar.zst
+printf '\n[openstentor]\nInclude = /etc/pacman.d/openstentor-mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor
+```
+
+**Windows, macOS, or a single file.** Everything is on the
+[releases page](https://github.com/BaptGosse/OpenStentor/releases), with `SHA256SUMS` to check it:
+`sha256sum -c SHA256SUMS --ignore-missing`.
+
+- **Windows**: the `.msi` of your processor, or `openstentor-*-windows-setup.exe` for any of them. They are not signed
+  yet, so Windows says "Windows protected your PC": choose "More info", then "Run anyway".
 - **macOS**: open the `.dmg` and drag OpenStentor to Applications. It is not notarised yet: the first time, allow
   it in System Settings, Privacy and Security, "Open Anyway".
-- **Nix, Flatpak, archives, source**: [docs/install.md](docs/install.md).
+- **Any other Linux**: the AppImage, after `chmod +x OpenStentor-*.AppImage`. It cannot install the freeze guard: see
+  [first start](#first-start).
+
+**From source**, with Rust 1.92 or later: `cargo install --locked --git https://github.com/BaptGosse/OpenStentor openstentor`.
+The libraries it needs, Nix, Flatpak and the archives: [docs/install.md](docs/install.md).
 
 To look around without a console, run `openstentor --demo`: it opens a simulated one (`--demo duo` a Duo).
 

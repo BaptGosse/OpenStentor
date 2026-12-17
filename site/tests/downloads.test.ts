@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'bun:test';
-import { FAMILIES, fileFor, madeFor, storeFor, SYSTEMS, type Choice } from '../src/lib/downloads.ts';
+import { FAMILIES, fileFor, madeFor, setupFor, storeFor, SYSTEMS, type Choice } from '../src/lib/downloads.ts';
 import { fromRepository } from '../src/lib/install.ts';
 
 const asset = (name: string) => ({ name, url: name, size: 1, sha256: null });
@@ -55,4 +55,11 @@ test('gives the commands of the guide for each repository', () => {
 	const guide = readFileSync(new URL('../../docs/install.md', import.meta.url), 'utf8');
 	for (const family of ['fedora', 'debian', 'arch'] as const) expect(guide).toContain(`\`\`\`\n${fromRepository(family)}\n\`\`\``);
 	expect(fromRepository('other')).toBeNull();
+});
+
+test('offers the setup program on Windows only', () => {
+	const files = ['a-1-windows-x86_64.msi', 'a-1-windows-setup.exe'].map(asset);
+	expect(setupFor(files, 'windows')?.name).toBe('a-1-windows-setup.exe');
+	expect(setupFor(files, 'linux')).toBeNull();
+	expect(setupFor([], 'windows')).toBeNull();
 });
