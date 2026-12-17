@@ -81,6 +81,36 @@
 		return () => show?.stop();
 	};
 
+	/** The bar of the site, and the one of the browser on a phone, take the colour of the page that passes under them. */
+	const blend: Attachment<HTMLElement> = (journey) => {
+		const { style } = document.documentElement;
+		const header = document.querySelector<HTMLElement>('body header');
+		if (!header) return;
+		void theme.dark;
+		let shown = -1;
+		let frame = 0;
+		const paint = () => {
+			frame = 0;
+			const left = (journey.getBoundingClientRect().bottom - header.offsetHeight) / (innerHeight * 0.8);
+			const stage = Math.round(Math.min(1, Math.max(0, left)) * 100);
+			if (stage === shown) return;
+			shown = stage;
+			style.setProperty('--under-bar', `color-mix(in srgb, var(--stage) ${stage}%, var(--ground))`);
+			const { backgroundColor } = getComputedStyle(header);
+			for (const bar of document.querySelectorAll('meta[name=theme-color]')) bar.setAttribute('content', backgroundColor);
+		};
+		const later = () => (frame ||= requestAnimationFrame(paint));
+		paint();
+		addEventListener('scroll', later, { passive: true });
+		addEventListener('resize', later);
+		return () => {
+			cancelAnimationFrame(frame);
+			removeEventListener('scroll', later);
+			removeEventListener('resize', later);
+			style.removeProperty('--under-bar');
+		};
+	};
+
 	/* The film draws its next picture in the light of the page. */
 	$effect(() => {
 		void theme.dark;
@@ -117,7 +147,7 @@
 	data={[application(lang, copy.description, homePath(lang), release.status === 'released' ? { version: release.release.version, url: release.release.url } : undefined), ...(lang === DEFAULT ? [website()] : [])]}
 />
 
-<div class={['journey', live && 'live']} {@attach play}>
+<div class={['journey', live && 'live']} {@attach play} {@attach blend}>
 	{#if live}<Skip {step} labels={copy.film} {travel} />{/if}
 	<div class="view">
 		{#if live && views.includes('channels')}

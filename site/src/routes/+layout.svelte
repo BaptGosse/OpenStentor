@@ -128,8 +128,12 @@
 		height: var(--bar);
 		margin-bottom: calc(-1 * var(--bar));
 		padding-inline: max(var(--gutter), (100% - var(--wide)) / 2);
-		background: var(--ground);
+		background: var(--under-bar, var(--ground));
 		font-size: 0.9375rem;
+	}
+
+	header:has(:global(~ main > .journey)) {
+		background: var(--under-bar, var(--stage));
 	}
 
 	header ~ main {
