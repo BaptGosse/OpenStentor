@@ -64,56 +64,52 @@ changes.
 
 ## Repositories (rpm, deb, Arch)
 
-The scripts are in `packaging/repository/`, the workflow in `.github/workflows/repositories.yml`. The address
-is `https://openstentor.baptgosse.eu` and the key fingerprint reads `81F9713FF802032E525D7450016A27829811841F` until the key exists.
-Nothing below needs the real key, the real domain or a secret, except the lines that say so.
+Newcomers add `https://packages.baptgosse.eu`, built by BaptGosse/linux-packages, which has its own rehearsal. Here are the former
+address, `https://openstentor.baptgosse.eu`, and the move of those who added it for the 0.2.0. The scripts are in
+`packaging/repository/`, the workflow in `.github/workflows/repositories.yml`. The fingerprint of the key is
+`81F9713FF802032E525D7450016A27829811841F` for both. Nothing below needs the real key, the real domain or a secret, except the lines that
+say so.
 
 | Id | Kind | Check | Expected | Result |
 |----|------|-------|----------|--------|
-| E14-41 | static | `shellcheck packaging/repository/build.sh packaging/repository/lib.sh packaging/repository/rehearse.sh packaging/repository/set-setting.sh packaging/repository/check-settings.sh packaging/repository/aur-publish.sh` | no warning | to run |
-| E14-42 | static | `actionlint .github/workflows/repositories.yml .github/workflows/pages.yml` | no error; every `uses:` is a 40-character SHA; `PUBLISH_SITE` still guards the deployment | to run |
-| E14-43 | static | `packaging/repository/check-settings.sh` | passes: every file shows the one address and the one fingerprint | to run |
-| E14-44 | static | `packaging/repository/set-setting.sh REPOSITORY_BASE_URL https://example.org`, then `check-settings.sh`, `git diff --stat`, then `git checkout -- .` | the address changes in settings.env, docs and the site data only, the revision goes up by one, the check passes; after the restore nothing is left | to run |
-| E14-45 | static | `check-settings.sh --for-release` while the fingerprint is `81F9713FF802032E525D7450016A27829811841F` | refuses, naming docs/repositories.md | to run |
-| E14-46 | e2e | the full rehearsal below | rpm, deb and Arch containers install from address A, update, then use address B | to run |
+| E14-41 | static | `shellcheck -e SC2016,SC2153 packaging/repository/*.sh` | no warning | to run |
+| E14-42 | static | `actionlint .github/workflows/repositories.yml .github/workflows/shared-repository.yml .github/workflows/aur.yml .github/workflows/pages.yml` | no error; every `uses:` is a 40-character SHA; `PUBLISH_SITE` still guards the deployment | to run |
+| E14-43 | static | `packaging/repository/check-settings.sh` | passes: every file shows the one address and the one fingerprint, and no guide gives the former address | to run |
+| E14-44 | static | `packaging/repository/set-setting.sh SHARED_BASE_URL https://example.org`, then `check-settings.sh`, `git diff --stat`, then `git checkout -- .` | the address changes in settings.env, README, docs and the site data only, the check passes; after the restore nothing is left | to run |
+| E14-45 | static | `packaging/repository/shared-release.sh <empty folder>` while the shared repository does not answer | refuses, naming docs/repositories.md | to run |
+| E14-46 | e2e | the full rehearsal below | the three clients end with the shared repository alone, and go on when the former address stops | to run |
 | E14-47 | e2e | `build.sh rpm`, `deb` and `arch` on a folder without the ARM64 files | each stops with "the build of that processor is missing" | to run |
-| E14-48 | e2e | `rpm_verify` of `build.sh` on an unsigned rpm of the release | refuses with "unsigned or badly signed rpm" | to run |
+| E14-48 | e2e | `build.sh rpm`, `deb` and `arch` on a folder without `release/` | each stops with "run shared-release.sh first" | to run |
 | E14-49 | e2e | `MAX_REPOSITORY_MB=10 build.sh check --out <tree>` | refuses, giving the size and the limit | to run |
-| E14-50 | e2e | build three trees in a row with revisions 1, 2, 3, each one given the previous tree | the third holds the release package 2 and 3 only, for every system | to run |
+| E14-50 | e2e | `grep -E '^(Origin|Label)' deb/dists/stable/Release` in the tree of the former repository | still `OpenStentor`: `apt-get update` fails when they change | to run |
 | E14-51 | e2e | `build.sh check` on a tree where one `.sig` file is changed by one byte | refuses, naming the file | to run |
 | E14-52 | e2e | `rpm -qlp` of the Arch package, `dpkg -c` of the deb, `rpm -ql` of the rpm of a release built with the freeze guard | each holds the service, the two udev rules and the reload script; the Arch one also `usr/share/libalpm/hooks/90-openstentor-guard.hook` | to run |
 | E14-53 | e2e | install the package from the repository in a container of each system, with systemd absent | the install succeeds, the reload script does nothing and does not fail | to run |
 | E14-54 | e2e | after install on a Fedora and a Debian VM, plug the console in | `openstentor-guard@hidraw*.service` is active without any command from the user | to run |
 | E14-55 | e2e | `build.sh aur` on the files of a real release in an Arch container, then `makepkg --printsrcinfo` in `aur/openstentor` and `aur/openstentor-bin` | `.SRCINFO` equals the one made by the workflow; `pkgctl license check` passes; `makepkg -s` in `aur/openstentor-bin` builds and installs | to run |
-| E14-56 | e2e | with the real key: run Repositories on a fork for `v0.0.0-test`, then the four commands of each section of install.md on a fresh VM of each system | every install works, `dnf upgrade`, `apt upgrade`, `pacman -Syu` find a second release | to run |
+| E14-56 | e2e | with the real key and the real address: the commands of each section of install.md on a fresh VM of each system | every install works, `dnf upgrade`, `apt upgrade`, `pacman -Syu` find the next release | to run |
 | E14-57 | e2e | run Pages by hand after a Repositories run, then once more after a change of the site only | `/rpm/openstentor.repo`, `/deb/dists/stable/InRelease` and `/arch/x86_64/openstentor.db` answer in both cases | to run |
 | E14-58 | e2e | create the release `repository-tree` with a damaged asset, then run Pages | the run stops with an error and deploys nothing | to run |
 | E14-59 | e2e | run Repositories without the secret `REPOSITORY_SIGNING_KEY` | the three build jobs fail with "REPOSITORY_SIGNING_KEY is empty", nothing is published | to run |
-| E14-60 | e2e | run the AUR workflow (Actions, AUR, tag of a release) while the AUR account does not exist | only that job fails, with "the AUR refused the key" for each of the two packages; the files are in the artifact `output-aur`; Repositories and Pages are green | to run |
+| E14-60 | e2e | run the AUR workflow (Actions, AUR, tag of a release) while the AUR account does not exist | only that workflow fails, with "the AUR refused the key" for each of the two packages; the files are in the artifact `output-aur` | to run |
 | E14-61 | unit | `bun test` in `site/` | `tests/repositories.test.ts` passes | to run |
 | E14-62 | static | the commands of the three sections of `docs/install.md` against the dnf5, apt and pacman manuals | every option exists | to run |
 | E14-63 | hardware | **care**: on a real Fedora, Debian and Arch computer with a console, install through the repository, `openstentor info` | installs, the guard runs, boot parameters unchanged | to run |
+| E14-75 | e2e | with the real key: a computer of each system that added the former repository for the 0.2.0, after the first run of Repositories that follows the move | one normal update later, its only address is the new one; `dnf` asked once to accept the key | to run |
 
 ### Full rehearsal, step by step
 
-Needs `podman` and `python3`. Everything stays in the work folder; the key is thrown away with it. The packages
-are the files of one run of Builds (`gh run download <id> -R BaptGosse/OpenStentor`): the rpm, deb and
-`linux-<processor>.tar.gz` files, whatever their subfolders.
+Needs `podman`, `python3`, the tag `v0.2.0` and a checkout of BaptGosse/linux-packages. Everything stays in the work folder; the
+key is thrown away with it. The packages are the files of the release 0.2.0.
 
-1. `mkdir -p /tmp/try/packages /tmp/try/work`, then put the files of the run in `/tmp/try/packages` (with `ln` or `cp -n`).
-2. The pacman hook of the freeze guard is `packaging/linux/arch/90-openstentor-guard.hook`.
-3. `packaging/repository/rehearse.sh /tmp/try/work /tmp/try/packages packaging/linux/arch/90-openstentor-guard.hook`. It:
-   1. makes a throwaway key (primary and signing subkey, with a passphrase) in `/tmp/try/work/gnupg`;
-   2. builds the tree `tree1` with the address `http://127.0.0.1:8081` and the revision 1: the rpm step in a
-      Fedora 44 container, the deb step in Debian stable, the Arch step in `archlinux:base-devel`, then the check;
-   3. builds `tree2` from `tree1` with the address `http://127.0.0.1:8082` and the revision 2;
-   4. for each system, starts a container with `--network=host`, serves `tree1` on 8081, runs the two
-      commands of `docs/install.md` with that address, installs the application and the release package;
-   5. makes `tree2` the content of 8081 (the old address keeps working and carries the update), updates the container
-      (`dnf --refresh upgrade`, `apt update && apt upgrade`, `pacman -Syu`), and prints the address that the system now uses;
-   6. stops the server of 8081 and refreshes the metadata again: the system works from 8082 alone.
-4. Read `/tmp/try/work/log/try-rpm.log`, `try-deb.log`, `try-arch.log`: after the update the `baseurl`, the
-   `URIs` or the `Server` line show port 8082.
-5. To try the failures: remove the `aarch64` files from a copy of the packages (E14-47), run `check` with a tiny
-   `MAX_REPOSITORY_MB` (E14-49), change a byte of a `.sig` file (E14-51).
-6. Stop: the script ends the servers and the containers itself. Delete `/tmp/try` by hand when done.
+1. `gh release download v0.2.0 -R BaptGosse/OpenStentor --dir packages --pattern '*.rpm' --pattern '*.deb' --pattern '*.pkg.tar.zst' --pattern 'openstentor-0.2.0-linux-x86_64.tar.gz' --pattern 'openstentor-0.2.0-linux-aarch64.tar.gz'`.
+2. `mkdir work && packaging/repository/rehearse.sh work packages <linux-packages>`. It:
+   1. makes a throwaway key (primary and signing subkey, with a passphrase);
+   2. builds the former repository with the scripts of the tag `v0.2.0`, address `http://127.0.0.1:8081`;
+   3. builds the shared one with the scripts of linux-packages, address `http://127.0.0.1:8082`, twice: the second one has a newer release package;
+   4. takes the release packages from the shared one with `shared-release.sh`, and builds the former repository again with the scripts of today;
+   5. for each system, starts a container, installs with the commands of the 0.2.0, then serves the new tree at the former address
+      and makes a normal update (`dnf upgrade`, `apt-get upgrade`, `pacman -Syu`): one repository must be left, the shared one;
+   6. makes the shared repository publish, updates again, stops the former address, and updates once more;
+   7. removes everything, then follows the commands of the 0.2.0 again: the same single repository must be left.
+3. Read `work/log/client-rpm.log`, `client-deb.log` and `client-arch.log`. The script stops at the first command that fails.
