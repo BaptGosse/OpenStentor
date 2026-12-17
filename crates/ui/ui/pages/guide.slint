@@ -183,7 +183,7 @@ component MicrophonesStep inherits VerticalLayout {
 
         MicrophoneRow { }
         if ChannelsPage.phantom-available && ChannelsPage.phantom-caution: PhantomAdvice { }
-        if ChannelsPage.phantom-available: Body {
+        if ChannelsPage.phantom-available && !ChannelsPage.phantom: Body {
             text: @tr("48 V powers condenser microphones. It stays off until you turn it on here, and you are asked first.");
         }
         if ChannelsPage.gain-known: Fact {
