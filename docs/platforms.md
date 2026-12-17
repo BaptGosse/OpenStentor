@@ -17,6 +17,11 @@ for the checks of [tests/15-platforms.md](tests/15-platforms.md).
 | Linux, glibc 2.35 | RISC-V 64 | `riscv64gc-unknown-linux-gnu` | cross-compiled, started under QEMU |
 | Linux, glibc 2.35 | 32-bit x86 with SSE2 | `i686-unknown-linux-gnu` | cross-compiled, started on the build machine |
 | Linux, musl | x86-64 and ARM64 | Alpine's own | natively in Alpine 3.24 |
+| Linux, openSUSE Leap 16.0 and Tumbleweed | x86-64 and ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | rpm built in a Leap 16.0 container, tried in Leap and Tumbleweed containers, without a console |
+| Linux, RHEL 10 and its family | x86-64 and ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | rpm built in an AlmaLinux 10 container, tried in AlmaLinux, Rocky Linux and CentOS Stream containers, without a console |
+| Linux, Alpine 3.24 (apk) | x86-64 and ARM64 | Alpine's own | apk made from the musl build, tried in an Alpine container, without a console |
+| NixOS, Nix | x86-64 and ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | built by Nix from `flake.nix`, tried on a Nix machine and in a NixOS virtual machine, without a console |
+| Flatpak | x86-64 and ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | built in the Flatpak sandbox from `Cargo.lock`, tried in that sandbox, without a console |
 | Windows 10 and 11 | x86-64 | `x86_64-pc-windows-msvc` | on Windows Server 2025 |
 | Windows 11 | ARM64 | `aarch64-pc-windows-msvc` | cross-compiled on Windows Server 2025 |
 | Windows 10 | 32-bit x86 | `i686-pc-windows-msvc` | cross-compiled on Windows Server 2025 |

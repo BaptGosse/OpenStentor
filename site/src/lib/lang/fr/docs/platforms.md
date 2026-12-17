@@ -17,6 +17,11 @@ les vérifications de [tests/15-platforms.md](tests/15-platforms.md).
 | Linux, glibc 2.35 | RISC-V 64 | `riscv64gc-unknown-linux-gnu` | compilation croisée, lancé sous QEMU |
 | Linux, glibc 2.35 | x86 32 bits avec SSE2 | `i686-unknown-linux-gnu` | compilation croisée, lancé sur la machine de construction |
 | Linux, musl | x86-64 et ARM64 | celle d’Alpine | nativement dans Alpine 3.24 |
+| Linux, openSUSE Leap 16.0 et Tumbleweed | x86-64 et ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | rpm construit dans un conteneur Leap 16.0, essayé dans des conteneurs Leap et Tumbleweed, sans console |
+| Linux, RHEL 10 et sa famille | x86-64 et ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | rpm construit dans un conteneur AlmaLinux 10, essayé dans des conteneurs AlmaLinux, Rocky Linux et CentOS Stream, sans console |
+| Linux, Alpine 3.24 (apk) | x86-64 et ARM64 | celle d’Alpine | apk fait à partir de la version musl, essayé dans un conteneur Alpine, sans console |
+| NixOS, Nix | x86-64 et ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | construit par Nix depuis `flake.nix`, essayé sur une machine Nix et dans une machine virtuelle NixOS, sans console |
+| Flatpak | x86-64 et ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | construit dans le bac à sable Flatpak à partir de `Cargo.lock`, essayé dans ce bac à sable, sans console |
 | Windows 10 et 11 | x86-64 | `x86_64-pc-windows-msvc` | sur Windows Server 2025 |
 | Windows 11 | ARM64 | `aarch64-pc-windows-msvc` | compilation croisée sur Windows Server 2025 |
 | Windows 10 | x86 32 bits | `i686-pc-windows-msvc` | compilation croisée sur Windows Server 2025 |

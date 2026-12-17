@@ -14,6 +14,11 @@
 | Linux，glibc 2.35 | RISC-V 64 | `riscv64gc-unknown-linux-gnu` | 交叉编译，在 QEMU 下运行 |
 | Linux，glibc 2.35 | 带 SSE2 的 32 位 x86 | `i686-unknown-linux-gnu` | 交叉编译，在构建机器上运行 |
 | Linux，musl | x86-64 和 ARM64 | Alpine 自己的 | 在 Alpine 3.24 中原生构建 |
+| Linux，openSUSE Leap 16.0 和 Tumbleweed | x86-64 和 ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | 在 Leap 16.0 容器中构建 rpm，在 Leap 和 Tumbleweed 容器中试过，没有调音台 |
+| Linux，RHEL 10 及其家族 | x86-64 和 ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | 在 AlmaLinux 10 容器中构建 rpm，在 AlmaLinux、Rocky Linux 和 CentOS Stream 容器中试过，没有调音台 |
+| Linux，Alpine 3.24（apk） | x86-64 和 ARM64 | Alpine 自己的 | 由 musl 版本制作 apk，在 Alpine 容器中试过，没有调音台 |
+| NixOS、Nix | x86-64 和 ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | 由 Nix 依据 `flake.nix` 构建，在装有 Nix 的机器和 NixOS 虚拟机中试过，没有调音台 |
+| Flatpak | x86-64 和 ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | 在 Flatpak 沙盒中依据 `Cargo.lock` 构建，在该沙盒中试过，没有调音台 |
 | Windows 10 和 11 | x86-64 | `x86_64-pc-windows-msvc` | 在 Windows Server 2025 上构建 |
 | Windows 11 | ARM64 | `aarch64-pc-windows-msvc` | 在 Windows Server 2025 上交叉编译 |
 | Windows 10 | 32 位 x86 | `i686-pc-windows-msvc` | 在 Windows Server 2025 上交叉编译 |

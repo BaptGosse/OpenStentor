@@ -72,11 +72,12 @@ jobs:
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
           mkdir -p packages
+          # Only the rpm of Fedora: the openSUSE (.suse) and RHEL (.el10) ones are for repositories of their own.
           gh release download "$TAG" --dir packages \
-            --pattern '*.rpm' --pattern '*.deb' --pattern '*-linux-*.tar.gz' --pattern SHA256SUMS
+            --pattern '*.fc*.rpm' --pattern '*.deb' --pattern '*-linux-*.tar.gz' --pattern SHA256SUMS
           cd packages
           sha256sum -c SHA256SUMS --ignore-missing
-          for file in *.rpm *.deb *-linux-*.tar.gz; do
+          for file in *.fc*.rpm *.deb *-linux-*.tar.gz; do
             gh attestation verify "$file" --repo "$GH_REPO"
           done
       - name: Previous tree

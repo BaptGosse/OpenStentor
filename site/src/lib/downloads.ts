@@ -7,11 +7,14 @@ export type System = (typeof SYSTEMS)[number];
 export const PROCESSORS = ['x86-64', 'arm64', 'armv7', 'riscv64', 'x86'] as const;
 export type Processor = (typeof PROCESSORS)[number];
 
-export const FAMILIES = ['fedora', 'debian', 'arch', 'other'] as const;
+export const FAMILIES = ['debian', 'fedora', 'rhel', 'suse', 'arch', 'alpine', 'nix', 'other'] as const;
 export type Family = (typeof FAMILIES)[number];
 
 const COMMON: readonly Processor[] = ['x86-64', 'arm64'];
-const PACKAGED: Record<Family, readonly Processor[]> = { fedora: COMMON, debian: PROCESSORS, arch: COMMON, other: PROCESSORS };
+const PACKAGED: Record<Family, readonly Processor[]> = { debian: PROCESSORS, fedora: COMMON, rhel: COMMON, suse: COMMON, arch: COMMON, alpine: COMMON, nix: COMMON, other: PROCESSORS };
+
+/** Families that have no file to download: Nix builds the program from the flake of the source. */
+export const FILELESS: readonly Family[] = ['nix'];
 
 /** The processors a file is made for. A Mac has a single application for both of its own. */
 export const madeFor = (system: System, family: Family): readonly Processor[] =>
@@ -21,6 +24,8 @@ export interface Choice {
 	system: System;
 	family: Family;
 	processor: Processor;
+	/** The name a visitor gave, when it is one of src/lib/distributions.ts. */
+	distribution?: string;
 }
 
 const NAMES: Record<Processor, RegExp> = {
@@ -31,7 +36,23 @@ const NAMES: Record<Processor, RegExp> = {
 	x86: /(i[3-6]86|x86(?![_-]64)|win32)/i
 };
 
-const KINDS: Record<Family, RegExp | null> = { fedora: /\.rpm$/i, debian: /\.deb$/i, arch: /\.pkg\.tar\.zst$/i, other: /\.AppImage$/i };
+const KINDS: Record<Family, RegExp | null> = {
+	debian: /\.deb$/i,
+	fedora: /\.fc\d+\.[^/]*\.rpm$/i,
+	rhel: /\.el\d+\.[^/]*\.rpm$/i,
+	suse: /\.suse\.[^/]*\.rpm$/i,
+	arch: /\.pkg\.tar\.zst$/i,
+	alpine: /^openstentor-\d[^/]*\.apk$/i,
+	nix: null,
+	other: /\.AppImage$/i
+};
+
+/** Other files that suit the same machine, listed after the preferred one: the Flatpak bundle and the archive. */
+export function moreFor(assets: Asset[], { system, family, processor }: Choice): Asset[] {
+	if (system !== 'linux' || family !== 'other') return [];
+	const kinds = [/\.flatpak$/i, /-linux-(?!musl)[^/]*\.tar\.gz$/i];
+	return kinds.flatMap((kind) => assets.filter((a) => kind.test(a.name) && NAMES[processor].test(a.name)));
+}
 
 /** A version below 1.0 is a beta: the site says so beside every file. */
 export const isBeta = (version: string) => /^0\./.test(version);
@@ -74,8 +95,10 @@ export async function detect(): Promise<Machine> {
 	if (/Win/i.test(platform)) machine.system = 'windows';
 	else if (/Mac/i.test(platform)) machine.system = 'macos';
 	else if (/Linux|X11/i.test(platform)) machine.system = 'linux';
-	if (/Fedora|Nobara|Red Hat/i.test(agent)) machine.family = 'fedora';
+	if (/Fedora|Nobara/i.test(agent)) machine.family = 'fedora';
+	else if (/Red Hat|CentOS|AlmaLinux|Rocky/i.test(agent)) machine.family = 'rhel';
 	else if (/Ubuntu|Debian/i.test(agent)) machine.family = 'debian';
+	else if (/SUSE/i.test(agent)) machine.family = 'suse';
 	const known = PROCESSORS.find((p) => NAMES[p].test(agent));
 	if (known) machine.processor = known;
 	try {

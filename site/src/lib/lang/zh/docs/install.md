@@ -15,13 +15,13 @@
 | Windows 10 | 32 位 x86 | `openstentor-<version>-windows-i686.msi` | `.zip`；同一个 `-windows-setup.exe` |
 | Windows 10、11 | 三种都适用 | `openstentor-<version>-windows.msixbundle`，签名之后才提供 | 旁边的 `openstentor-<version>-windows.appinstaller` |
 | macOS 12 及更高版本 | Apple 芯片和 Intel | `openstentor-<version>-macos-universal.dmg` | |
-| Linux，glibc 2.35 及更高版本 | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`、`openstentor-<version>-1.*.x86_64.rpm`、`openstentor-<version>-linux-x86_64.tar.gz`、`openstentor-<version>-1-x86_64.pkg.tar.zst` |
-| Linux，glibc 2.35 及更高版本 | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`、`openstentor-<version>-1.*.aarch64.rpm`、`openstentor-<version>-linux-aarch64.tar.gz`、`openstentor-<version>-1-aarch64.pkg.tar.zst` |
+| Linux，glibc 2.35 及更高版本 | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`、`openstentor-<version>-1.fc44.x86_64.rpm`, `openstentor-<version>-1.el10.x86_64.rpm`, `openstentor-<version>-1.suse.x86_64.rpm`、`openstentor-<version>-linux-x86_64.tar.gz`、`openstentor-<version>-1-x86_64.pkg.tar.zst`, `OpenStentor-<version>-x86_64.flatpak` |
+| Linux，glibc 2.35 及更高版本 | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`、`openstentor-<version>-1.fc44.aarch64.rpm`, `openstentor-<version>-1.el10.aarch64.rpm`, `openstentor-<version>-1.suse.aarch64.rpm`、`openstentor-<version>-linux-aarch64.tar.gz`、`openstentor-<version>-1-aarch64.pkg.tar.zst`, `OpenStentor-<version>-aarch64.flatpak` |
 | Linux，glibc 2.35 及更高版本 | ARMv7，带硬件浮点 | `openstentor_<version>_armhf.deb` | `openstentor-<version>-linux-armv7.tar.gz` |
 | Linux，glibc 2.35 及更高版本 | RISC-V 64 | `openstentor_<version>_riscv64.deb` | `openstentor-<version>-linux-riscv64.tar.gz` |
 | Linux，glibc 2.35 及更高版本 | 32 位 x86 | `openstentor_<version>_i386.deb` | `openstentor-<version>-linux-i686.tar.gz` |
-| Linux，musl（Alpine 3.24 及更高版本） | x86-64 | `openstentor-<version>-linux-musl-x86_64.tar.gz` | |
-| Linux，musl（Alpine 3.24 及更高版本） | ARM64 | `openstentor-<version>-linux-musl-aarch64.tar.gz` | |
+| Linux，musl（Alpine 3.24 及更高版本） | x86-64 | `openstentor-<version>-linux-musl-x86_64.tar.gz` | `openstentor-<version>-r0.x86_64.apk`, `openstentor-openrc-<version>-r0.x86_64.apk` |
+| Linux，musl（Alpine 3.24 及更高版本） | ARM64 | `openstentor-<version>-linux-musl-aarch64.tar.gz` | `openstentor-<version>-r0.aarch64.apk`, `openstentor-openrc-<version>-r0.aarch64.apk` |
 
 `<version>` 前面没有 `v`。Linux 的压缩包里有一个 `usr` 文件夹，要解压到根目录：`sudo tar -xzf openstentor-<version>-linux-<processor>.tar.gz -C /`。
 
@@ -134,14 +134,77 @@ printf '\n[openstentor]\nInclude = /etc/pacman.d/openstentor-mirrorlist\n' | sud
 
 AppImage、压缩包、Nix 和 Flatpak：见后面几节。
 
+## 你的发行版
+
+一个软件包服务一整个家族：Ubuntu、Zorin OS 和 Pop!_OS 用同一个 deb，AlmaLinux 和 Rocky Linux 用同一个 rpm。[下载页面](https://openstentor.baptgosse.eu/downloads/)会按名称找到你的发行版，并给出它所属家族的文件和命令；下表是同一份清单。“基于”是文件能安装的最旧基础：deb 需要 glibc 2.35（Debian 12、Ubuntu 22.04），Fedora 的 rpm 在 Fedora 44 上构建，RHEL 的在 RHEL 10 上构建，openSUSE 的在 Leap 16.0 上构建。更旧的基础无法安装该文件，AppImage 也需要同样的 glibc：请使用有局限的 Flatpak，或从源代码构建。
+
+<!-- distributions -->
+| 发行版 | 软件包 | 安装文件 | 基于 |
+|--------------|---------|------------------|----------|
+| Debian | Debian | `sudo apt install ./<file>` | Debian 12+ |
+| Ubuntu | Debian | `sudo apt install ./<file>` | Ubuntu 22.04+ |
+| Linux Mint | Debian | `sudo apt install ./<file>` | Linux Mint 21+ |
+| Zorin OS | Debian | `sudo apt install ./<file>` | Zorin OS 17+ |
+| Pop!_OS | Debian | `sudo apt install ./<file>` | Ubuntu 22.04+ |
+| elementary OS | Debian | `sudo apt install ./<file>` | elementary OS 7+ |
+| KDE neon | Debian | `sudo apt install ./<file>` |  |
+| MX Linux | Debian | `sudo apt install ./<file>` | MX Linux 23+ |
+| Kali Linux | Debian | `sudo apt install ./<file>` |  |
+| Raspberry Pi OS | Debian | `sudo apt install ./<file>` | Raspberry Pi OS 12 (Bookworm)+ |
+| Deepin | Debian | `sudo apt install ./<file>` | Deepin 23+ |
+| Fedora | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
+| Nobara | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
+| Ultramarine | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
+| Bazzite | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
+| Fedora Silverblue | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
+| Fedora Kinoite | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
+| Bluefin | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
+| Aurora | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
+| AlmaLinux | RHEL | `sudo dnf install ./<file>` | RHEL 10+ |
+| Rocky Linux | RHEL | `sudo dnf install ./<file>` | RHEL 10+ |
+| RHEL | RHEL | `sudo dnf install ./<file>` | RHEL 10+ |
+| CentOS Stream | RHEL | `sudo dnf install ./<file>` | RHEL 10+ |
+| openSUSE Tumbleweed | openSUSE | `sudo zypper install --allow-unsigned-rpm ./<file>` |  |
+| openSUSE Leap | openSUSE | `sudo zypper install --allow-unsigned-rpm ./<file>` | openSUSE Leap 16.0+ |
+| openSUSE MicroOS | openSUSE | `sudo transactional-update pkg install --allow-unsigned-rpm ./<file>` |  |
+| Arch Linux | Arch | `sudo pacman -U ./<file>` |  |
+| Manjaro | Arch | `sudo pacman -U ./<file>` |  |
+| EndeavourOS | Arch | `sudo pacman -U ./<file>` |  |
+| CachyOS | Arch | `sudo pacman -U ./<file>` |  |
+| Garuda Linux | Arch | `sudo pacman -U ./<file>` |  |
+| SteamOS | AppImage | `chmod +x ./<file>.AppImage && ./<file>.AppImage` |  |
+| Alpine Linux | Alpine | `sudo apk add --allow-untrusted ./<file>` | Alpine 3.24+ |
+| postmarketOS | Alpine | `sudo apk add --allow-untrusted ./<file>` | Alpine 3.24+ |
+| NixOS | Nix | `nix run github:BaptGosse/OpenStentor` |  |
+| Void Linux | AppImage | `chmod +x ./<file>.AppImage && ./<file>.AppImage` |  |
+| Gentoo | AppImage | `chmod +x ./<file>.AppImage && ./<file>.AppImage` |  |
+| Slackware | AppImage | `chmod +x ./<file>.AppImage && ./<file>.AppImage` |  |
+<!-- /distributions -->
+
+在 Bazzite、Silverblue、Kinoite、Bluefin 和 Aurora 上，该命令用 `rpm-ostree` 叠加软件包：重启后才能使用。在 openSUSE MicroOS、Aeon 和 Kalpa 上，文件进入下一个快照，系统必须重启。在 SteamOS 上，系统文件夹是只读的，SteamOS 的更新会抹掉放在那里的东西：请从主目录运行 AppImage。udev 规则和防冻结守护程序需要系统文件夹，在那里没有试过。
+
+已在容器中试过，没有调音台：openSUSE Leap 和 Tumbleweed（zypper）、AlmaLinux、Rocky Linux 和 CentOS Stream（dnf）、Alpine（apk）、NixOS（虚拟机）以及 Flatpak（它自己的沙盒）。每次试验都会安装文件、运行 `openstentor --version`、在没有显卡的情况下用模拟调音台打开每个页面、在上一版本有同类文件时从上一版本更新，然后将其卸载。没有试过：RHEL 本身、postmarketOS、openSUSE MicroOS、SteamOS，以及使用其他系统软件包的系统。
+
+### openSUSE（Tumbleweed、Leap、MicroOS）
+
+rpm `openstentor-<版本>-1.suse.<处理器>.rpm` 在 Leap 16.0 上构建，也可以安装在 Tumbleweed 上。`sudo zypper install --allow-unsigned-rpm ./<文件>` 会连同所需组件一起安装：`pipewire-tools`、`udisks2`、`xdg-utils`、文件对话框（`zenity` 或 `kdialog`）以及 `ffmpeg`（系统软件源中的 `ffmpeg-7`，或 Packman 的）。需要这个选项，是因为软件包还没有签名。更新时用同样的方式安装下一个文件：守护程序不会重新启动。卸载：`sudo zypper remove openstentor`。在 MicroOS 上：`sudo transactional-update pkg install --allow-unsigned-rpm ./<文件>`，然后重启（没有试过）。
+
+### RHEL 10、AlmaLinux、Rocky Linux、CentOS Stream
+
+rpm `openstentor-<版本>-1.el10.<处理器>.rpm` 在 AlmaLinux 10 上构建，使用 RHEL 10 的库。RHEL 不带用于转换声音的 ffmpeg：它来自 EPEL（`sudo dnf install epel-release`，然后 `sudo dnf install ffmpeg-free`）或 RPM Fusion，所以软件包只是推荐它，没有它时，除声音和录音的转换外一切正常。安装：`sudo dnf install ./<文件>`；卸载：`sudo dnf remove openstentor`。RHEL 9 及更早版本（glibc 2.34）无法运行该文件：请使用 Flatpak 或从源代码构建。RHEL 本身没有试过：它需要订阅，而且这个文件与 AlmaLinux 的文件用的是相同的源代码和库。
+
+### Alpine 和 postmarketOS
+
+每种处理器有两个 apk 包，由 musl 压缩包制作，不重新编译：`openstentor` 和 `openstentor-openrc`（防冻结守护程序的服务，随 OpenRC 一起安装）。在签名的软件仓库出现之前：`sudo apk add --allow-untrusted ./openstentor-<版本>-r0.x86_64.apk ./openstentor-openrc-<版本>-r0.x86_64.apk`。它们会带上 `ffmpeg`、`pipewire-tools`、`udisks2`、`xdg-utils` 和 `zenity`。用 `sudo rc-update add openstentor-guard default && sudo rc-service openstentor-guard start` 启动守护程序：每台插着的调音台都有一个守护程序，停止服务后它们仍会运行，直到调音台被拔掉。udev 规则借助 udev（eudev）和 elogind 让坐在屏幕前的用户访问调音台；只有 mdev 时，只有 root 能打开它。卸载：`sudo apk del openstentor-openrc openstentor`。postmarketOS 使用同样的软件包；没有试过，试验在 Alpine 中运行。
+
 ## 各发行版的简短做法
 
 下表安装的是你自己下载的一个文件，它不会自动更新。如果你的系统有软件源，优先用上面的软件源。
 
 | 发行版 | 命令 |
 |--------|------|
-| Fedora、Nobara、Bazzite（RPM） | `sudo dnf install ./openstentor-<version>-1.*.rpm` |
-| Fedora Silverblue、Kinoite、Bazzite | `rpm-ostree install ./openstentor-<version>-1.*.rpm`，然后重启 |
+| Fedora、Nobara、Bazzite（RPM） | `sudo dnf install ./openstentor-<version>-1.fc44.x86_64.rpm` |
+| Fedora Silverblue、Kinoite、Bazzite | `rpm-ostree install ./openstentor-<version>-1.fc44.x86_64.rpm`，然后重启 |
 | Debian、Ubuntu、Mint、Pop!_OS | `sudo apt install ./openstentor_<version>_amd64.deb`（ARM 上用 `arm64`） |
 | Arch、Manjaro、EndeavourOS | `sudo pacman -U ./openstentor-<version>-1-x86_64.pkg.tar.zst`（ARM 上用 `aarch64`） |
 | NixOS | 见 [Nix](#nix) |
@@ -295,20 +358,15 @@ nix develop github:BaptGosse/OpenStentor      # 开发环境
 }
 ```
 
+flake 已锁定：`flake.lock` 固定了 nixpkgs 的版本。Builds 工作流在 x86-64 和 ARM64 上构建它、运行它、打开每个页面、通过配置文件安装并移除它，并启动一台开启了该模块的 NixOS 虚拟机，在其中查找程序、udev 规则和守护程序的单元。
+
 ## Flatpak
 
-清单文件是 `packaging/linux/flatpak/io.github.baptgosse.OpenStentor.yml`。目前只能在本地构建（crate 清单是生成的，没有提交到仓库）：
+每个版本都带有软件包 `OpenStentor-<版本>-<处理器>.flatpak`：`flatpak install --user ./OpenStentor-<版本>-x86_64.flatpak`（运行时来自 Flathub）。它按清单 `packaging/linux/flatpak/io.github.baptgosse.OpenStentor.yml` 依据 `Cargo.lock` 离线构建。提交到 Flathub 由维护者负责：`packaging/linux/flatpak/flathub-manifest.sh` 会生成带有该版本源代码压缩包的清单，以及需要交给他们的 crate 列表。
 
-```
-git clone https://github.com/flatpak/flatpak-builder-tools
-packaging/linux/flatpak/generate-sources.sh flatpak-builder-tools/cargo/flatpak-cargo-generator.py
-cd packaging/linux/flatpak
-flatpak-builder --user --install --force-clean build-dir io.github.baptgosse.OpenStentor.yml
-```
+沙盒得到的权限，仅此而已：`--device=all`（访问 `/dev/hidraw*` 的唯一办法，它会暴露所有设备）、窗口（Wayland 或 X11 以及显卡）、PipeWire 套接字、对 `/run/openstentor-guard` 和 `/sys/module/usbhid` 的只读视图，以及通知和托盘服务。它不能访问你的文件、USB 磁盘或系统总线：`flatpak override --user --filesystem=<文件夹>` 可以给它一个文件夹。
 
-沙盒授予的权限：`--device=all`（访问 `/dev/hidraw*` 的唯一办法，同时它会暴露所有设备）、Wayland/X11、GPU、PipeWire 套接字、UDisks2 系统总线和 `/run/media`。
-
-不能用的部分：沙盒不能安装 udev 规则，也不能安装防卡死守护程序（两样都要在主机上装，见上文；装好守护程序之后，要重新启动 Flatpak），而且运行时里没有 `pw-dump`、`pw-record`、`pw-play`、`udisksctl`、`ffmpeg`、`zenity` 和 `kdialog`，所以音频采集和播放、导入录音，以及依赖这些工具的对话框都用不了。有条件的话，请优先选原生软件包或 AppImage。
+在里面不能用的：沙盒既不能安装 udev 规则，也不能安装防冻结守护程序（请在宿主系统上装好两者，见上文，然后重新启动 Flatpak），而且运行时里没有 `pw-dump`、`pw-record`、`pw-play`、`udisksctl`、`ffmpeg`、`zenity` 和 `kdialog`。调音台的音频设备、录音和播放、从 SD 卡和打击垫存储传输、声音的转换以及文件对话框都不可用。有条件时请优先使用原生软件包或 AppImage。该软件包在 Flatpak 沙盒中试过，没有调音台。
 
 ## 从源代码构建
 
@@ -323,4 +381,4 @@ packaging/linux/stage.sh target/release/openstentor "$PWD/stage" /usr   # 可选
 
 ## 卸载
 
-使用你的包管理器（`dnf remove openstentor`、`apt remove openstentor`、`pacman -R openstentor`）。插着的调音台所对应的守护程序会一直运行，直到你把调音台拔掉，免得调音台卡死。如果你设置过内核参数，请在卸载软件包之前运行 `openstentor-protect undo`，或者在卸载之后从源代码目录里运行。偏好设置和 Show 仍留在 `~/.config/openstentor` 和 `~/.local/share/openstentor` 里；想删除的话，请手动删除。
+使用你的包管理器（`dnf remove openstentor`、`apt remove openstentor`、`pacman -R openstentor`, `zypper remove openstentor`, `apk del openstentor-openrc openstentor`）。插着的调音台所对应的守护程序会一直运行，直到你把调音台拔掉，免得调音台卡死。如果你设置过内核参数，请在卸载软件包之前运行 `openstentor-protect undo`，或者在卸载之后从源代码目录里运行。偏好设置和 Show 仍留在 `~/.config/openstentor` 和 `~/.local/share/openstentor` 里；想删除的话，请手动删除。

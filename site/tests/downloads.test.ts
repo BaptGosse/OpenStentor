@@ -1,15 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'bun:test';
-import { FAMILIES, fileFor, madeFor, setupFor, storeFor, SYSTEMS, type Choice } from '../src/lib/downloads.ts';
-import { fromRepository } from '../src/lib/install.ts';
+import { DISTRIBUTIONS, find, installFile, named, table } from '../src/lib/distributions.ts';
+import { FAMILIES, FILELESS, fileFor, madeFor, moreFor, setupFor, storeFor, SYSTEMS, type Choice } from '../src/lib/downloads.ts';
+import { FLAKE, fromRepository, fromSource } from '../src/lib/install.ts';
 
 const asset = (name: string) => ({ name, url: name, size: 1, sha256: null });
-const assets = ['a-1.x86_64.rpm', 'a-1.aarch64.rpm', 'a_1_amd64.deb', 'a_1_i386.deb', 'A-1-x86_64.AppImage', 'a-1-x64.msi', 'a-1-x86.msi', 'A-1.dmg', 'a-1-linux-x86_64.tar.gz', 'a-1-1-x86_64.pkg.tar.zst'].map(asset);
+const assets = ['a-1.fc44.x86_64.rpm', 'a-1.fc44.aarch64.rpm', 'a-1.el10.x86_64.rpm', 'a-1.suse.aarch64.rpm', 'a-1.suse.x86_64.rpm', 'openstentor-openrc-1-r0.x86_64.apk', 'openstentor-1-r0.x86_64.apk', 'OpenStentor-1-x86_64.flatpak', 'a_1_amd64.deb', 'a_1_i386.deb', 'A-1-x86_64.AppImage', 'a-1-x64.msi', 'a-1-x86.msi', 'A-1.dmg', 'a-1-linux-x86_64.tar.gz', 'a-1-1-x86_64.pkg.tar.zst'].map(asset);
 const pick = (choice: Partial<Choice>) => fileFor(assets, { system: 'linux', family: 'fedora', processor: 'x86-64', ...choice })?.name;
 
 test('gives each machine its own file', () => {
-	expect(pick({})).toBe('a-1.x86_64.rpm');
-	expect(pick({ processor: 'arm64' })).toBe('a-1.aarch64.rpm');
+	expect(pick({})).toBe('a-1.fc44.x86_64.rpm');
+	expect(pick({ processor: 'arm64' })).toBe('a-1.fc44.aarch64.rpm');
+	expect(pick({ family: 'rhel' })).toBe('a-1.el10.x86_64.rpm');
+	expect(pick({ family: 'suse' })).toBe('a-1.suse.x86_64.rpm');
+	expect(pick({ family: 'suse', processor: 'arm64' })).toBe('a-1.suse.aarch64.rpm');
+	expect(pick({ family: 'alpine' })).toBe('openstentor-1-r0.x86_64.apk');
 	expect(pick({ family: 'debian' })).toBe('a_1_amd64.deb');
 	expect(pick({ family: 'debian', processor: 'x86' })).toBe('a_1_i386.deb');
 	expect(pick({ family: 'other' })).toBe('A-1-x86_64.AppImage');
@@ -23,6 +28,21 @@ test('never gives a file made for another processor', () => {
 	expect(pick({ processor: 'riscv64' })).toBeUndefined();
 	expect(pick({ family: 'debian', processor: 'arm64' })).toBeUndefined();
 	expect(pick({ family: 'arch', processor: 'arm64' })).toBeUndefined();
+	expect(pick({ family: 'rhel', processor: 'arm64' })).toBeUndefined();
+	expect(pick({ family: 'alpine', processor: 'arm64' })).toBeUndefined();
+});
+
+test('never gives the rpm of one system to another, nor a file to Nix', () => {
+	const rpms = ['openstentor-1-1.fc44.x86_64.rpm', 'openstentor-1-1.suse.x86_64.rpm', 'openstentor-1-1.el10.x86_64.rpm'].map(asset);
+	for (const [family, wanted] of [['fedora', 'fc44'], ['suse', 'suse'], ['rhel', 'el10']] as const) expect(fileFor(rpms, { system: 'linux', family, processor: 'x86-64' })?.name).toContain(wanted);
+	expect(fileFor(rpms, { system: 'linux', family: 'nix', processor: 'x86-64' })).toBeNull();
+	expect(FILELESS).toEqual(['nix']);
+});
+
+test('lists the Flatpak bundle and the archive beside the AppImage', () => {
+	const more = moreFor(assets, { system: 'linux', family: 'other', processor: 'x86-64' }).map((a) => a.name);
+	expect(more).toEqual(['OpenStentor-1-x86_64.flatpak', 'a-1-linux-x86_64.tar.gz']);
+	expect(moreFor(assets, { system: 'linux', family: 'debian', processor: 'x86-64' })).toEqual([]);
 });
 
 test('shows the Microsoft Store only on Windows and only once the listing exists', () => {
@@ -40,13 +60,14 @@ test('never offers the MSIX bundle or the setup program in place of the installe
 
 test('never offers a processor that the release has no file for', () => {
 	const files = [
-		'openstentor-0.3.0-1.fc44.x86_64.rpm', 'openstentor-0.3.0-1.fc44.aarch64.rpm', 'openstentor-0.3.0-1-x86_64.pkg.tar.zst', 'openstentor-0.3.0-1-aarch64.pkg.tar.zst',
+		'openstentor-0.3.0-1.fc44.x86_64.rpm', 'openstentor-0.3.0-1.fc44.aarch64.rpm', 'openstentor-0.3.0-1.el10.x86_64.rpm', 'openstentor-0.3.0-1.el10.aarch64.rpm', 'openstentor-0.3.0-1.suse.x86_64.rpm', 'openstentor-0.3.0-1.suse.aarch64.rpm',
+		'openstentor-0.3.0-r0.x86_64.apk', 'openstentor-0.3.0-r0.aarch64.apk', 'openstentor-openrc-0.3.0-r0.x86_64.apk', 'openstentor-0.3.0-1-x86_64.pkg.tar.zst', 'openstentor-0.3.0-1-aarch64.pkg.tar.zst',
 		...['amd64', 'arm64', 'armhf', 'riscv64', 'i386'].map((name) => `openstentor_0.3.0_${name}.deb`),
 		'OpenStentor-0.3.0-x86_64.AppImage', 'OpenStentor-0.3.0-aarch64.AppImage',
 		...['x86_64', 'aarch64', 'armv7', 'riscv64', 'i686'].map((name) => `openstentor-0.3.0-linux-${name}.tar.gz`),
 		...['x86_64', 'aarch64', 'i686'].map((name) => `openstentor-0.3.0-windows-${name}.msi`)
 	].map(asset);
-	for (const system of SYSTEMS) for (const family of FAMILIES) for (const processor of madeFor(system, family)) {
+	for (const system of SYSTEMS) for (const family of FAMILIES.filter((f) => !FILELESS.includes(f))) for (const processor of madeFor(system, family)) {
 		expect([system, family, processor, fileFor(files, { system, family, processor })?.name]).not.toContain(undefined);
 	}
 });
@@ -62,4 +83,48 @@ test('offers the setup program on Windows only', () => {
 	expect(setupFor(files, 'windows')?.name).toBe('a-1-windows-setup.exe');
 	expect(setupFor(files, 'linux')).toBeNull();
 	expect(setupFor([], 'windows')).toBeNull();
+});
+
+test('finds a distribution by its name, and gives the family of its package', () => {
+	expect(find('ubuntu')?.family).toBe('debian');
+	expect(find('Pop!_OS')?.family).toBe('debian');
+	expect(find('pop os')?.name).toBe('Pop!_OS');
+	expect(find('Zorin')?.family).toBe('debian');
+	expect(find('bazzite')).toMatchObject({ family: 'fedora', way: 'ostree' });
+	expect(find('AlmaLinux')?.family).toBe('rhel');
+	expect(find('tumbleweed')?.family).toBe('suse');
+	expect(find('Aeon')).toMatchObject({ family: 'suse', way: 'transactional' });
+	expect(find('CachyOS')?.family).toBe('arch');
+	expect(find('postmarketOS')?.family).toBe('alpine');
+	expect(find('NixOS')?.family).toBe('nix');
+	expect(find('SteamOS')).toMatchObject({ family: 'other', way: 'readonly' });
+	expect(find('nothing of that name')).toBeNull();
+	expect(find('')).toBeNull();
+});
+
+test('writes each name once, and every family has names under it', () => {
+	const names = DISTRIBUTIONS.flatMap((d) => [d.name, ...(d.aliases ?? [])].map((name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '')));
+	expect(new Set(names).size).toBe(names.length);
+	for (const family of FAMILIES.filter((f) => f !== 'other')) expect(named(family).length).toBeGreaterThan(0);
+});
+
+test('gives the command that works on each system', () => {
+	const on = (name: string, file: string) => installFile(find(name)!, file);
+	expect(on('Ubuntu', 'x.deb')).toBe('sudo apt install ./x.deb');
+	expect(on('Fedora', 'x.rpm')).toBe('sudo dnf install ./x.rpm');
+	expect(on('Bazzite', 'x.rpm')).toBe('rpm-ostree install ./x.rpm');
+	expect(on('Rocky Linux', 'x.rpm')).toBe('sudo dnf install ./x.rpm');
+	expect(on('openSUSE Leap', 'x.rpm')).toBe('sudo zypper install --allow-unsigned-rpm ./x.rpm');
+	expect(on('MicroOS', 'x.rpm')).toBe('sudo transactional-update pkg install --allow-unsigned-rpm ./x.rpm');
+	expect(on('Manjaro', 'x.pkg.tar.zst')).toBe('sudo pacman -U ./x.pkg.tar.zst');
+	expect(on('Alpine', 'x.apk')).toBe('sudo apk add --allow-untrusted ./x.apk');
+	expect(on('SteamOS', 'x.AppImage')).toBe('chmod +x ./x.AppImage && ./x.AppImage');
+	expect(on('NixOS', 'x')).toBeNull();
+	expect(fromSource('nix', { url: 'https://example.org/x' } as never)).toBeNull();
+});
+
+test('shows the same names in the guide', () => {
+	const guide = readFileSync(new URL('../../docs/install.md', import.meta.url), 'utf8');
+	expect(guide).toContain(`<!-- distributions -->\n${table()}\n<!-- /distributions -->`);
+	expect(guide).toContain(FLAKE);
 });

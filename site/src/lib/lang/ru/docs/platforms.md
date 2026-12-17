@@ -17,6 +17,11 @@
 | Linux, glibc 2.35 | RISC-V 64 | `riscv64gc-unknown-linux-gnu` | кросс-компиляция, запуск под QEMU |
 | Linux, glibc 2.35 | 32-разрядный x86 с SSE2 | `i686-unknown-linux-gnu` | кросс-компиляция, запуск на машине сборки |
 | Linux, musl | x86-64 и ARM64 | собственные цели Alpine | нативно в Alpine 3.24 |
+| Linux, openSUSE Leap 16.0 и Tumbleweed | x86-64 и ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | rpm собран в контейнере Leap 16.0, проверен в контейнерах Leap и Tumbleweed, без пульта |
+| Linux, RHEL 10 и его семейство | x86-64 и ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | rpm собран в контейнере AlmaLinux 10, проверен в контейнерах AlmaLinux, Rocky Linux и CentOS Stream, без пульта |
+| Linux, Alpine 3.24 (apk) | x86-64 и ARM64 | собственные цели Alpine | apk сделан из сборки musl, проверен в контейнере Alpine, без пульта |
+| NixOS, Nix | x86-64 и ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | собирается Nix из `flake.nix`, проверен на машине с Nix и в виртуальной машине NixOS, без пульта |
+| Flatpak | x86-64 и ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | собран в песочнице Flatpak из `Cargo.lock`, проверен в этой песочнице, без пульта |
 | Windows 10 и 11 | x86-64 | `x86_64-pc-windows-msvc` | в Windows Server 2025 |
 | Windows 11 | ARM64 | `aarch64-pc-windows-msvc` | кросс-компиляция в Windows Server 2025 |
 | Windows 10 | 32-разрядный x86 | `i686-pc-windows-msvc` | кросс-компиляция в Windows Server 2025 |
