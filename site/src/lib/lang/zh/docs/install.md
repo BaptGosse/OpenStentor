@@ -10,9 +10,9 @@
 
 | 系统 | 处理器 | 首选文件 | 其他文件 |
 |------|--------|----------|----------|
-| Windows 10、11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `.zip`，无需安装；`openstentor-<version>-windows-setup.exe`，适用于任何处理器 |
-| Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | `.zip`；同一个 `-windows-setup.exe` |
-| Windows 10 | 32 位 x86 | `openstentor-<version>-windows-i686.msi` | `.zip`；同一个 `-windows-setup.exe` |
+| Windows 10、11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `openstentor-<version>-windows-setup.exe`，适用于任何处理器；`openstentor-<version>-windows-x86_64-portable.exe` 和 `openstentor-<version>-windows-x86_64.zip`，无需安装 |
+| Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | 同一个 `-windows-setup.exe`；`-windows-aarch64-portable.exe` 和 `-windows-aarch64.zip` |
+| Windows 10 | 32 位 x86 | `openstentor-<version>-windows-i686.msi` | 同一个 `-windows-setup.exe`；`-windows-i686-portable.exe` 和 `-windows-i686.zip` |
 | Windows 10、11 | 三种都适用 | `openstentor-<version>-windows.msixbundle`，签名之后才提供 | 旁边的 `openstentor-<version>-windows.appinstaller` |
 | macOS 12 及更高版本 | Apple 芯片和 Intel | `openstentor-<version>-macos-universal.dmg` | |
 | Linux，glibc 2.35 及更高版本 | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`、`openstentor-<version>-1.*.x86_64.rpm`、`openstentor-<version>-linux-x86_64.tar.gz`、`openstentor-<version>-1-x86_64.pkg.tar.zst` |
@@ -33,7 +33,11 @@ OpenStentor 只为 Windows 10 和 11 构建：Rust 从 1.78 起要求 Windows 10
 
 - **`.msi`**（推荐）：打开它，按向导操作。向导会询问安装文件夹，询问是否在开始菜单和桌面上添加快捷方式、是否让 `openstentor` 命令在新终端中可用，最后还会提示打开 OpenStentor。向导使用 Windows 的语言：英语、法语、德语、西班牙语、意大利语、荷兰语、俄语、简体中文和丹麦语。旧版本（包括 0.1.0）会被替换，“已安装的应用”里只保留一个条目。
 - **`-windows-setup.exe`**：一个文件适用于三种处理器。它会选出合适的 MSI，以同样的语言显示同样的页面，并完成安装。卸载同样在“已安装的应用”里进行，和 MSI 一样，那里只留下 MSI 这一个条目。它的体积约为 MSI 的三倍，因为三个 MSI 都在里面。
-- **`.zip`**：解压到任意位置，打开 `OpenStentor.exe`；命令行程序是 `bin\openstentor.exe`。
+
+另有两种无需安装，适合 U 盘或不能安装软件的电脑：
+
+- **便携版程序**，`openstentor-<version>-windows-<处理器>-portable.exe`：只有一个文件，不想要别的时选它。在它所在的位置直接打开。它把设置、Show、录音和缓存保存在自己旁边的 `OpenStentor-data` 文件夹里，不会向 `%APPDATA%`、`%LOCALAPPDATA%` 或注册表写入任何内容。如果无法写入那里（只读磁盘、Program Files），它会说明，并改用通常的文件夹。它不能随 Windows 启动，它的通知会显示为 Windows PowerShell，而且因为没有签名，Windows 会像对其他文件一样拦截它（见下文）。
+- **`.zip`**：解压到任意位置，打开 `OpenStentor.exe`；其中也有命令行程序 `bin\openstentor.exe`。它和 MSI 一样使用 `%APPDATA%\openstentor`，除非 `OpenStentor.exe` 旁边有一个名为 `OpenStentor-data` 的文件夹：创建一个，它也就成了便携版，命令行程序会跟随这个文件夹。
 
 静默安装，适用于脚本和成批的电脑：
 

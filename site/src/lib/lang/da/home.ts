@@ -77,6 +77,7 @@ export const DOWNLOAD: DownloadCopy = {
 	preparing: 'Filen til {name} er under forberedelse.',
 	repository: { title: 'Med din pakkehåndtering', text: `Den anbefalede måde. Disse kommandoer tilføjer det signerede arkiv for ${NAME} og installerer den færdige version. Nye versioner kommer derefter sammen med systemets opdateringer.` },
 	setup: 'Én fil til alle processorer',
+	portable: { exe: 'Bærbart program', exeText: 'Én fil til en USB-nøgle eller en computer, hvor du ikke må installere noget. Det gemmer sine indstillinger ved siden af sig selv.', zip: 'Arkiv', zipText: 'Der er heller intet at installere, og det indeholder også kommandolinjeprogrammet (bin\\openstentor.exe).' },
 	store: 'Hent det i Microsoft Store',
 	mac: 'Ét program til både Apple silicon og Intel.',
 	arch: 'På Arch bygger du pakken ud fra opskriften i projektets repository.',

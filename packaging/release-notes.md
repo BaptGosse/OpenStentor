@@ -48,18 +48,19 @@ Homebrew, winget.
 | Any other Linux | none | `OpenStentor-0.3.0-x86_64.AppImage` (or `aarch64`): it cannot install the freeze guard, see the guide |
 | Alpine, postmarketOS | none | `openstentor-0.3.0-linux-musl-<processor>.tar.gz` |
 | Windows 10, 11 | none | `openstentor-0.3.0-windows-setup.exe` for any processor, or the smaller `openstentor-0.3.0-windows-x86_64.msi` (`aarch64`, `i686`) |
+| Windows 10, 11, without installing | none | for a USB stick or a computer where you may not install: `openstentor-0.3.0-windows-x86_64-portable.exe` (`aarch64`, `i686`), one file that keeps its settings in an `OpenStentor-data` folder beside itself, or `openstentor-0.3.0-windows-x86_64.zip`, which also holds the command line program (`bin\openstentor.exe`) |
 | macOS 12 and later | none | `openstentor-0.3.0-macos-universal.dmg` |
 
 Check the files: `sha256sum -c SHA256SUMS --ignore-missing`. Each one also carries a build provenance
 attestation: `gh attestation verify <file> --repo BaptGosse/OpenStentor`.
 
 Windows shows "Windows protected your PC": choose "More info", then "Run anyway". macOS refuses the first opening:
-System Settings, Privacy and Security, "Open Anyway". Both are expected: the files are not signed.
+System Settings, Privacy and Security, "Open Anyway". Both are expected: the files are not signed, the portable program included.
 
 ## Coming back
 
 The application writes its settings, shows and state in your own folders only (on Linux `~/.config/openstentor`,
-`~/.local/share/openstentor` and `~/.local/state/openstentor`, on Windows `%APPDATA%\openstentor`) and changes the
+`~/.local/share/openstentor` and `~/.local/state/openstentor`, on Windows `%APPDATA%\openstentor`, or `OpenStentor-data` beside the portable program) and changes the
 console only when you ask it to. To uninstall, use the package manager or the Windows settings; the folders stay
 until you delete them. The freeze guard of a plugged console keeps running until you unplug it. More: the
 [installation guide](https://github.com/BaptGosse/OpenStentor/blob/main/docs/install.md#uninstalling).

@@ -8,6 +8,15 @@ All notable changes to this project are written here. The format follows
 
 ### Added
 
+- A portable program for Windows: `openstentor-<version>-windows-<processor>-portable.exe`, the same program in one
+  file for each processor, for a USB stick or a computer where one may not install. When the name of the program ends
+  in `-portable.exe`, or when a folder `OpenStentor-data` stands beside it (also for the `.zip`, and for the command
+  line program in `bin`), everything it writes (settings, state, shows, recordings, pad sounds, cache, token) goes in
+  that folder, and nothing in `%APPDATA%`, `%LOCALAPPDATA%` or the registry. Start at login is off and says why, the
+  notifications borrow the identity of PowerShell instead of registering one, and the data of earlier versions is not
+  copied. When the folder cannot be written the program says so and keeps the usual folders. Settings lists the folder
+  and opens it. The `.zip` stays, with its command line program. The proof of the Windows files opens the portable
+  program from a folder of its own.
 - The soundboard of this computer. The Pads page has a second side, "On this computer", beside "On the console":
   tiles of the look of the pads, as many as you want, in pages that you name. Each tile has a name, a colour, a
   sound of the library, a volume, and toggle, one shot or hold. Click or touch plays it, a playing tile shows how
@@ -68,6 +77,8 @@ All notable changes to this project are written here. The format follows
 
 ### Changed
 
+- The progress page of the MSI no longer cuts the foot of the line "Status: Creating shortcuts": its text lines are
+  taller and its bar sits lower, in every language.
 - The name you gave a channel now follows its source when that source is put on another channel, and comes back
   with it when it returns. Renaming a channel, or emptying its name, only changes the name of the source it plays.
 - Taking back or making again a change of source on the Channels page asks first when the source would be heard at

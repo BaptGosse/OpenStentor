@@ -12,9 +12,9 @@
 
 | Система | Процессор | Основной файл | Другие файлы |
 |---------|-----------|---------------|--------------|
-| Windows 10, 11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `.zip`, устанавливать не нужно; `openstentor-<version>-windows-setup.exe`, любой процессор |
-| Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | `.zip`; тот же `-windows-setup.exe` |
-| Windows 10 | 32-разрядный x86 | `openstentor-<version>-windows-i686.msi` | `.zip`; тот же `-windows-setup.exe` |
+| Windows 10, 11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `openstentor-<version>-windows-setup.exe`, любой процессор; `openstentor-<version>-windows-x86_64-portable.exe` и `openstentor-<version>-windows-x86_64.zip`, устанавливать не нужно |
+| Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | тот же `-windows-setup.exe`; `-windows-aarch64-portable.exe` и `-windows-aarch64.zip` |
+| Windows 10 | 32-разрядный x86 | `openstentor-<version>-windows-i686.msi` | тот же `-windows-setup.exe`; `-windows-i686-portable.exe` и `-windows-i686.zip` |
 | Windows 10, 11 | все три | `openstentor-<version>-windows.msixbundle`, только после подписи | `openstentor-<version>-windows.appinstaller` рядом |
 | macOS 12 и новее | Apple silicon и Intel | `openstentor-<version>-macos-universal.dmg` | |
 | Linux, glibc 2.35 и новее | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.*.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz`, `openstentor-<version>-1-x86_64.pkg.tar.zst` |
@@ -42,7 +42,11 @@ OpenStentor собирается только для Windows 10 и 11: Rust тр
 - **`-windows-setup.exe`**: один файл для трёх процессоров. Он выбирает нужный MSI, показывает те же страницы на тех же языках
   и устанавливает его. Удаляется он в «Установленных приложениях», как и MSI, который остаётся там единственной записью.
   Он примерно втрое больше, потому что содержит все три.
-- **`.zip`**: распакуйте его куда угодно и откройте `OpenStentor.exe`; программа для командной строки лежит в `bin\openstentor.exe`.
+
+Ещё два файла не требуют установки, для флешки или компьютера, где нельзя устанавливать программы:
+
+- **Переносная программа**, `openstentor-<version>-windows-<процессор>-portable.exe`: один файл, если вам больше ничего не нужно. Откройте её там, где она лежит. Настройки, шоу, записи и кэш она хранит в папке `OpenStentor-data` рядом с собой и ничего не пишет в `%APPDATA%`, `%LOCALAPPDATA%` и в реестр. Если писать туда нельзя (диск только для чтения, Program Files), она скажет об этом и будет использовать обычные папки. Вместе с Windows она запускаться не может, её уведомления приходят от имени Windows PowerShell, а Windows блокирует её, как и остальные файлы, потому что она не подписана (см. ниже).
+- **`.zip`**: распакуйте его куда угодно и откройте `OpenStentor.exe`; в нём есть и программа для командной строки, `bin\openstentor.exe`. Он использует `%APPDATA%\openstentor`, как и MSI, если только рядом с `OpenStentor.exe` нет папки `OpenStentor-data`: создайте её, чтобы и он стал переносным, и программа для командной строки пойдёт за ней.
 
 Тихая установка, для скриптов и для парка компьютеров:
 

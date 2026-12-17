@@ -77,6 +77,7 @@ export const DOWNLOAD: DownloadCopy = {
 	preparing: '{name} 的文件正在准备中。',
 	repository: { title: '使用软件包管理器', text: `推荐方式。这些命令会添加 ${NAME} 的签名软件源，并安装已经编译好的版本。之后的新版本会随系统更新一起到来。` },
 	setup: '一个文件，适用于所有处理器',
+	portable: { exe: '便携版程序', exeText: '一个文件，适合放在 U 盘里，或用在不能安装软件的电脑上。它把设置保存在自己旁边。', zip: '压缩包', zipText: '同样无需安装，并且还包含命令行程序（bin\\openstentor.exe）。' },
 	store: '从 Microsoft Store 获取',
 	mac: '一个应用，同时支持 Apple 芯片和 Intel。',
 	arch: '在 Arch 上，请用仓库里的 PKGBUILD 自己构建软件包。',

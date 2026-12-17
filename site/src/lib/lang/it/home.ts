@@ -77,6 +77,7 @@ export const DOWNLOAD: DownloadCopy = {
 	preparing: 'Il file per {name} è in preparazione.',
 	repository: { title: 'Con il tuo gestore di pacchetti', text: `Il modo consigliato. Questi comandi aggiungono il repository firmato di ${NAME} e installano la versione già compilata. Le nuove versioni arrivano poi con gli aggiornamenti del sistema.` },
 	setup: 'Un solo file per tutti i processori',
+	portable: { exe: 'Programma portatile', exeText: 'Un solo file per una chiavetta USB o un computer su cui non si può installare. Tiene le sue impostazioni accanto a sé.', zip: 'Archivio', zipText: 'Neanche qui c’è nulla da installare, e contiene anche il programma da riga di comando (bin\\openstentor.exe).' },
 	store: 'Scaricalo da Microsoft Store',
 	mac: 'Un’unica applicazione per i chip Apple e per Intel.',
 	arch: 'Su Arch, crea il pacchetto con la ricetta del repository.',

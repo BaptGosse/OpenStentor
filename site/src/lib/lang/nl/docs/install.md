@@ -12,9 +12,9 @@ downloadknop kan worden berekend uit het systeem en de processor:
 
 | Systeem | Processor | Voorkeursbestand | Andere bestanden |
 |--------|-----------|----------------|-------------|
-| Windows 10, 11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `.zip`, niets te installeren; `openstentor-<version>-windows-setup.exe`, elke processor |
-| Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | `.zip`; dezelfde `-windows-setup.exe` |
-| Windows 10 | 32-bit x86 | `openstentor-<version>-windows-i686.msi` | `.zip`; dezelfde `-windows-setup.exe` |
+| Windows 10, 11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `openstentor-<version>-windows-setup.exe`, elke processor; `openstentor-<version>-windows-x86_64-portable.exe` en `openstentor-<version>-windows-x86_64.zip`, niets te installeren |
+| Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | dezelfde `-windows-setup.exe`; `-windows-aarch64-portable.exe` en `-windows-aarch64.zip` |
+| Windows 10 | 32-bit x86 | `openstentor-<version>-windows-i686.msi` | dezelfde `-windows-setup.exe`; `-windows-i686-portable.exe` en `-windows-i686.zip` |
 | Windows 10, 11 | alle drie | `openstentor-<version>-windows.msixbundle`, pas als het ondertekend is | `openstentor-<version>-windows.appinstaller` ernaast |
 | macOS 12 en nieuwer | Apple silicon en Intel | `openstentor-<version>-macos-universal.dmg` | |
 | Linux, glibc 2.35 en nieuwer | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.*.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz`, `openstentor-<version>-1-x86_64.pkg.tar.zst` |
@@ -42,7 +42,11 @@ Er zijn drie manieren om het te installeren, met hetzelfde uiterlijk en hetzelfd
 - **De `-windows-setup.exe`**: één bestand voor de drie processors. Het kiest de juiste MSI, toont dezelfde pagina's in dezelfde
   talen en installeert hem. Verwijderen doe je in Geïnstalleerde apps, net als de MSI, die daar de enige vermelding blijft.
   Het is ongeveer drie keer zo groot, omdat het alle drie bevat.
-- **De `.zip`**: pak hem ergens uit en open `OpenStentor.exe`; het opdrachtregelprogramma is `bin\openstentor.exe`.
+
+Twee andere hebben geen installatie nodig, voor een USB-stick of een computer waarop je niets mag installeren:
+
+- **Het draagbare programma**, `openstentor-<version>-windows-<processor>-portable.exe`: één bestand, voor wie niets anders wil. Open het waar het staat. Het bewaart zijn instellingen, shows, opnamen en cache in een map `OpenStentor-data` naast zichzelf en schrijft niets naar `%APPDATA%`, `%LOCALAPPDATA%` of het register. Kan het daar niet schrijven (alleen-lezenschijf, Program Files), dan zegt het dat en gebruikt het de gebruikelijke mappen. Het kan niet met Windows starten, zijn meldingen komen onder de naam Windows PowerShell, en Windows blokkeert het zoals de andere bestanden, omdat het niet ondertekend is (zie hieronder).
+- **De `.zip`**: pak hem ergens uit en open `OpenStentor.exe`; hij bevat ook het opdrachtregelprogramma, `bin\openstentor.exe`. Hij gebruikt `%APPDATA%\openstentor` zoals de MSI, tenzij er naast `OpenStentor.exe` een map `OpenStentor-data` staat: maak er een om ook hem draagbaar te maken, en het opdrachtregelprogramma volgt die.
 
 Stille installaties, voor scripts en voor een vloot computers:
 

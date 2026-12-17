@@ -77,6 +77,7 @@ export const DOWNLOAD: DownloadCopy = {
 	preparing: 'Het bestand voor {name} is in voorbereiding.',
 	repository: { title: 'Met je pakketbeheerder', text: `De aanbevolen manier. Deze opdrachten voegen de ondertekende repository van ${NAME} toe en installeren de kant-en-klare versie. Nieuwe versies komen daarna mee met de updates van je systeem.` },
 	setup: 'Eén bestand voor elke processor',
+	portable: { exe: 'Draagbaar programma', exeText: 'Eén bestand voor een USB-stick of een computer waarop je niets mag installeren. Het bewaart zijn instellingen naast zichzelf.', zip: 'Archief', zipText: 'Ook hier valt niets te installeren, en het bevat ook het opdrachtregelprogramma (bin\\openstentor.exe).' },
 	store: 'Ophalen in de Microsoft Store',
 	mac: 'Eén app voor Apple silicon en Intel.',
 	arch: 'Op Arch bouw je het pakket met het recept uit de repository.',

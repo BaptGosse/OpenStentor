@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'bun:test';
-import { FAMILIES, fileFor, madeFor, setupFor, storeFor, SYSTEMS, type Choice } from '../src/lib/downloads.ts';
+import { archiveFor, FAMILIES, fileFor, madeFor, portableFor, setupFor, storeFor, SYSTEMS, type Choice } from '../src/lib/downloads.ts';
 import { fromRepository } from '../src/lib/install.ts';
 
 const asset = (name: string) => ({ name, url: name, size: 1, sha256: null });
@@ -62,4 +62,27 @@ test('offers the setup program on Windows only', () => {
 	expect(setupFor(files, 'windows')?.name).toBe('a-1-windows-setup.exe');
 	expect(setupFor(files, 'linux')).toBeNull();
 	expect(setupFor([], 'windows')).toBeNull();
+});
+
+const WINDOWS = ['x86_64', 'aarch64', 'i686'];
+const windowsFiles = WINDOWS.flatMap((name) => ['msi', 'zip', 'exe'].map((kind) => `openstentor-0.4.0-windows-${name}${kind === 'exe' ? '-portable' : ''}.${kind}`)).concat('openstentor-0.4.0-windows-setup.exe').map(asset);
+
+test('offers the portable program and the archive for each processor of Windows, after the installer', () => {
+	const each: [Choice['processor'], string][] = [['x86-64', 'x86_64'], ['arm64', 'aarch64'], ['x86', 'i686']];
+	for (const [processor, name] of each) {
+		const choice = { system: 'windows', family: 'fedora', processor } as const;
+		expect(fileFor(windowsFiles, choice)?.name).toBe(`openstentor-0.4.0-windows-${name}.msi`);
+		expect(portableFor(windowsFiles, choice)?.name).toBe(`openstentor-0.4.0-windows-${name}-portable.exe`);
+		expect(archiveFor(windowsFiles, choice)?.name).toBe(`openstentor-0.4.0-windows-${name}.zip`);
+	}
+});
+
+test('offers the portable program and the archive on Windows only, and only when they exist', () => {
+	const linux = { system: 'linux', family: 'fedora', processor: 'x86-64' } as const;
+	const windows = { system: 'windows', family: 'fedora', processor: 'x86-64' } as const;
+	expect(portableFor(windowsFiles, linux)).toBeNull();
+	expect(archiveFor(windowsFiles, linux)).toBeNull();
+	expect(portableFor([], windows)).toBeNull();
+	expect(archiveFor([asset('openstentor-0.4.0-windows-aarch64.zip')], windows)).toBeNull();
+	expect(fileFor([asset('openstentor-0.4.0-windows-x86_64-portable.exe')], windows)).toBeNull();
 });
