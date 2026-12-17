@@ -439,28 +439,52 @@ export component TrimEditor inherits VerticalLayout {
                 font-weight: Theme.bold;
             }
         }
-        VerticalLayout {
+        if !root.keys-iconic: VerticalLayout {
             alignment: center;
             Button {
-                text: root.keys-iconic ? "" : root.pad.file-name == "" ? @tr("Add a sound") : @tr("Replace");
-                icon: root.keys-iconic ? Icons.swap : Icons.none;
+                text: root.pad.file-name == "" ? @tr("Add a sound") : @tr("Replace");
+                icon: Icons.none;
                 label: root.pad.file-name == "" ? @tr("Add a sound") : @tr("Replace the sound");
-                cut-text: root.keys-iconic ? (root.pad.file-name == "" ? @tr("Add a sound") : @tr("Replace")) : "";
-                min-width: root.keys-iconic ? Theme.control : replace-probe.preferred-width + 36px;
+                min-width: replace-probe.preferred-width + 36px;
                 height: Ui.compact ? Theme.control-compact : Theme.control;
                 enabled: !PadsPage.session-active;
                 tip: @tr("The console's controls pause for a few seconds while the sound is sent.");
                 clicked => { PadsPage.browse(root.pad.index, root.pad.name); }
             }
         }
-        VerticalLayout {
+        if root.keys-iconic: VerticalLayout {
             alignment: center;
             Button {
-                text: root.keys-iconic ? "" : Ui.compact ? @tr("Library") : @tr("From the library");
-                icon: root.keys-iconic ? Icons.folder : Icons.none;
+                text: "";
+                icon: Icons.swap;
+                label: root.pad.file-name == "" ? @tr("Add a sound") : @tr("Replace the sound");
+                cut-text: root.pad.file-name == "" ? @tr("Add a sound") : @tr("Replace");
+                min-width: Theme.control;
+                height: Ui.compact ? Theme.control-compact : Theme.control;
+                enabled: !PadsPage.session-active;
+                tip: @tr("The console's controls pause for a few seconds while the sound is sent.");
+                clicked => { PadsPage.browse(root.pad.index, root.pad.name); }
+            }
+        }
+        if !root.keys-iconic: VerticalLayout {
+            alignment: center;
+            Button {
+                text: Ui.compact ? @tr("Library") : @tr("From the library");
+                icon: Icons.none;
                 label: @tr("From the library");
-                cut-text: root.keys-iconic ? @tr("From the library") : "";
-                min-width: root.keys-iconic ? Theme.control : library-probe.preferred-width + 36px;
+                min-width: library-probe.preferred-width + 36px;
+                height: Ui.compact ? Theme.control-compact : Theme.control;
+                clicked => { PadsPage.library-open = true; }
+            }
+        }
+        if root.keys-iconic: VerticalLayout {
+            alignment: center;
+            Button {
+                text: "";
+                icon: Icons.folder;
+                label: @tr("From the library");
+                cut-text: @tr("From the library");
+                min-width: Theme.control;
                 height: Ui.compact ? Theme.control-compact : Theme.control;
                 clicked => { PadsPage.library-open = true; }
             }
