@@ -1,28 +1,37 @@
 //! A keyboard shortcut as a person writes it ("Ctrl+Shift+M"), read from the keys the interface
 //! heard and turned into the key symbols a desktop wants.
+//!
+//! What is kept and sent to the desktop is [`Chord::text`], always in English; [`Chord::shown`]
+//! gives the words of the keys in the language of the program, for the screen.
+
+use openstentor_i18n::{tr_noop, translate};
 
 /// Named keys: the words of the shortcut and the X11 key symbol each one stands for.
 const NAMED: [(&str, i32); 16] = [
-    ("Space", 0x20),
-    ("Enter", 0xff0d),
-    ("Tab", 0xff09),
-    ("Escape", 0xff1b),
-    ("Backspace", 0xff08),
-    ("Delete", 0xffff),
-    ("Insert", 0xff63),
-    ("Home", 0xff50),
-    ("End", 0xff57),
-    ("Page Up", 0xff55),
-    ("Page Down", 0xff56),
-    ("Left", 0xff51),
-    ("Up", 0xff52),
-    ("Right", 0xff53),
-    ("Down", 0xff54),
-    ("Menu", 0xff67),
+    (tr_noop!("key" => "Space"), 0x20),
+    (tr_noop!("key" => "Enter"), 0xff0d),
+    (tr_noop!("key" => "Tab"), 0xff09),
+    (tr_noop!("key" => "Escape"), 0xff1b),
+    (tr_noop!("key" => "Backspace"), 0xff08),
+    (tr_noop!("key" => "Delete"), 0xffff),
+    (tr_noop!("key" => "Insert"), 0xff63),
+    (tr_noop!("key" => "Home"), 0xff50),
+    (tr_noop!("key" => "End"), 0xff57),
+    (tr_noop!("key" => "Page Up"), 0xff55),
+    (tr_noop!("key" => "Page Down"), 0xff56),
+    (tr_noop!("key" => "Left"), 0xff51),
+    (tr_noop!("key" => "Up"), 0xff52),
+    (tr_noop!("key" => "Right"), 0xff53),
+    (tr_noop!("key" => "Down"), 0xff54),
+    (tr_noop!("key" => "Menu"), 0xff67),
 ];
 
 /// Named keys that are rarely used.
-const RARE: [(&str, i32); 3] = [("Pause", 0xff13), ("Scroll Lock", 0xff14), ("Print Screen", 0xff61)];
+const RARE: [(&str, i32); 3] = [
+    (tr_noop!("key" => "Pause"), 0xff13),
+    (tr_noop!("key" => "Scroll Lock"), 0xff14),
+    (tr_noop!("key" => "Print Screen"), 0xff61),
+];
 
 const FIRST_FUNCTION: i32 = 0xffbe;
 const FUNCTION_KEYS: u8 = 24;
@@ -174,6 +183,27 @@ impl Chord {
         words.join("+")
     }
 
+    /// The shortcut as a person reads it, with the names of the keys in the language in force.
+    pub fn shown(&self) -> String {
+        let word = |name: &str| translate("key", name);
+        let m = self.modifiers;
+        let mut words: Vec<String> = [
+            (m.ctrl, tr_noop!("key" => "Ctrl")),
+            (m.alt, tr_noop!("key" => "Alt")),
+            (m.shift, tr_noop!("key" => "Shift")),
+            (m.meta, tr_noop!("key" => "Super")),
+        ]
+        .into_iter()
+        .filter(|(on, _)| *on)
+        .map(|(_, name)| word(name))
+        .collect();
+        words.push(match &self.key {
+            Key::Char(c) => c.to_uppercase().collect(),
+            Key::Named(name) => word(name),
+        });
+        words.join("+")
+    }
+
     /// The key symbol of the key itself.
     pub fn key_symbol(&self) -> i32 {
         match &self.key {
@@ -314,6 +344,13 @@ mod tests {
             Chord::from_event("\u{f72c}", held(true, false, false, false)).expect("page").text(),
             "Ctrl+Page Up"
         );
+    }
+
+    #[test]
+    fn the_screen_shows_the_words_of_the_language_and_the_text_stays_english() {
+        let chord = Chord::parse("ctrl+page down").expect("parse");
+        assert_eq!(chord.text(), "Ctrl+Page Down");
+        assert_eq!(chord.shown(), "Ctrl+Page Down");
     }
 
     #[test]

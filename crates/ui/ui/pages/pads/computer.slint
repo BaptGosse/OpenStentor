@@ -34,7 +34,7 @@ component KeyRecorder inherits FocusScope {
         spacing: Theme.s2;
         alignment: start;
         Button {
-            text: PadsComputer.recording ? @tr("Press the keys…") : PadsComputer.keys == "" ? @tr("Record the keys") : PadsComputer.keys;
+            text: PadsComputer.recording ? @tr("Press the keys…") : PadsComputer.keys == "" ? @tr("Record the keys") : PadsComputer.keys-shown;
             label: @tr("Keyboard shortcut");
             on: PadsComputer.recording;
             min-width: 190px;
