@@ -14,6 +14,7 @@ All notable changes to this project are written here. The format follows
 ### Fixed
 
 - The dot of the chosen source is in the centre of its circle in the pad recorder.
+- Without a graphics card the drawn console, its knobs, its record key and its keys keep their round shape and flat colours instead of square gradients, and the installer's progress dialog no longer cuts its status line.
 
 ## [0.2.0] - 2026-12-17
 
