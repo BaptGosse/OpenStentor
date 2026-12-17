@@ -141,7 +141,7 @@ export const LIBRARY: Library = {
 				id: 'where',
 				title: `${NAME} 能帮上什么`,
 				blocks: [
-					{ p: `${NAME} 实时读取调音台的状态，并在电脑上设置它：人声、推子、混音、音效垫、录音和 Show（整套设置）。它首先支持 Linux，Windows 和 macOS 版本还没有在真实的电脑上试用过。它采用 MPL-2.0 许可证，不收费。[去下载](downloads)，或者看看[它能做什么](features)。` }
+					{ p: `${NAME} 实时读取调音台的状态，并在电脑上设置它：人声、推子、混音、音效垫、录音和 Show（整套设置）。它首先支持 Linux，Windows 和 macOS 版本还没有连接调音台试用过。它采用 MPL-2.0 许可证，不收费。[去下载](downloads)，或者看看[它能做什么](features)。` }
 				]
 			}
 		],

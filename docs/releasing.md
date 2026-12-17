@@ -57,5 +57,5 @@ start on GitHub's machines with this variable set: such a site must never be pub
 
 The signing of the three repositories with the real key, the size of the tree against the limits of Pages (1 GB per
 site, 900 MB for the tree), the first deployment that unpacks the tree, the installation from each repository on a
-clean system, the Windows and macOS packages (never started on a real machine), and the provenance of a release
+clean system, the Windows and macOS packages with a console (they are only opened on test machines), and the provenance of a release
 published from a draft that the workflow created.

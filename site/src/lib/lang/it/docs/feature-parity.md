@@ -274,7 +274,7 @@ e alcune pagine dicono ancora «RØDE Central», che oggi è il nome dell’app 
 | Scorciatoie da tastiera e script attivati dai pad | none | - | partial | I pad eseguono comandi tramite associazioni MIDI. Le scorciatoie globali funzionano dove il desktop le offre (GNOME 48 e successivi, KDE). |
 | Riga di comando: `save-show`, `info` | none | - | yes (sim) | Non è una funzione ufficiale. |
 | Area di notifica, avvio all’accesso, notifiche di disconnessione | none | - | yes (sim) | Ogni notifica ha il suo interruttore. GNOME non mostra alcuna icona nell’area di notifica senza la sua estensione. |
-| macOS e Windows | app | - | partial | Esistono build per entrambi, ma non sono mai state eseguite su una macchina reale. |
+| macOS e Windows | app | - | partial | Entrambi si installano e si aprono su macchine di prova; nessuno è ancora stato usato con una console. |
 
 ## Non riprodotto di proposito
 

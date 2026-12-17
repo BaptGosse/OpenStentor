@@ -1,6 +1,6 @@
 **OpenStentor 0.2.0 is a beta.** Little of it has been confirmed on a real console: the Linux x86-64 build was tried
-with a RØDECaster Pro II, nothing else was. The Windows and macOS files have never been started on a real machine,
-and are not signed. Do not use it for the first time during a live show, and save your setup first (Shows page,
+with a RØDECaster Pro II, nothing else was. The Windows and macOS files were installed and opened on test machines,
+without a console, and are not signed. Do not use it for the first time during a live show, and save your setup first (Shows page,
 "Save the console as it is now").
 
 OpenStentor is a free, native companion for the RØDECaster Pro II: see the console live and set it from your
@@ -18,6 +18,8 @@ project, not made by RØDE. Details: [README](https://github.com/BaptGosse/OpenS
 - A few desktop notifications, each with its switch, and global keyboard shortcuts where your desktop offers them
   (GNOME 48 and later, KDE). The list is in [CHANGELOG.md](https://github.com/BaptGosse/OpenStentor/blob/main/CHANGELOG.md).
 - New commands: `openstentor record toggle`, `mute-all` and `pad shown`.
+- **Windows: 0.1.0 closed as soon as it was opened. This version corrects it**, with a real installer in nine languages
+  that replaces 0.1.0 and keeps your shows.
 
 None of this has been seen on a real console yet: it was written against the simulated one.
 
@@ -30,7 +32,7 @@ None of this has been seen on a real console yet: it was written against the sim
 | Arch, Manjaro, EndeavourOS | `openstentor-0.2.0-1-x86_64.pkg.tar.zst` (`aarch64`), then `sudo pacman -U ./<file>` |
 | Any other Linux | `OpenStentor-0.2.0-x86_64.AppImage` (or `aarch64`): it cannot install the freeze guard, see the guide |
 | Alpine, postmarketOS | `openstentor-0.2.0-linux-musl-<processor>.tar.gz` |
-| Windows 10, 11 | `openstentor-0.2.0-windows-x86_64.msi` (`aarch64`, `i686`, or the `.zip`) |
+| Windows 10, 11 | `openstentor-0.2.0-windows-setup.exe` for any processor, or the smaller `openstentor-0.2.0-windows-x86_64.msi` (`aarch64`, `i686`) |
 | macOS 12 and later | `openstentor-0.2.0-macos-universal.dmg` |
 
 The rpm, deb and Arch repositories, which update OpenStentor with the system, are described in the
@@ -61,8 +63,8 @@ problems are reported in private: see SECURITY.md.
 ## En français
 
 **OpenStentor 0.2.0 est une bêta.** Peu de choses ont été confirmées sur une vraie console : seule la version
-Linux x86-64 a été essayée avec une RØDECaster Pro II. Les fichiers Windows et macOS n'ont jamais été lancés sur une
-vraie machine et ne sont pas signés (Windows et macOS les refusent d'abord : « Informations complémentaires » puis
+Linux x86-64 a été essayée avec une RØDECaster Pro II. Les fichiers Windows et macOS ont été installés et ouverts
+sur des machines d'essai, sans console, et ne sont pas signés (Windows et macOS les refusent d'abord : « Informations complémentaires » puis
 « Exécuter quand même », ou Réglages Système, Confidentialité et sécurité, « Ouvrir quand même »). Ne l'utilisez pas
 pour la première fois pendant une émission en direct, et sauvegardez d'abord vos réglages (page Shows, enregistrer la
 console dans un fichier).

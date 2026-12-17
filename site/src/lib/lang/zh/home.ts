@@ -4,7 +4,7 @@ import type { DownloadCopy, HomeCopy } from '../types.ts';
 
 export const COPY: HomeCopy = {
 	title: `${NAME}：${COMPATIBLE} 开源控制软件`,
-	description: `免费开源的应用，在 Linux 上控制 ${COMPATIBLE}：推子、混音、音效垫、录音和 Show。Windows 和 macOS 从未在真实的机器上试过。`,
+	description: `免费开源的应用，在 Linux 上控制 ${COMPATIBLE}：推子、混音、音效垫、录音和 Show。Windows 和 macOS 版还没有连接调音台试用过。`,
 	note: '独立项目，与 RØDE 没有关联。',
 	pictured: `图中的调音台：${COMPATIBLE}，由 RØDE 设计和制造。${NAME} 是独立项目，与 RØDE 没有任何关系。`,
 	plain: `${NAME} 是一款免费开源的应用，用来控制你的 ${COMPATIBLE}。`,
@@ -94,7 +94,7 @@ export const DOWNLOAD: DownloadCopy = {
 		rows: [
 			['调音台', `${COMPATIBLE}，在固件 1.7.7 上研究过。Duo 还没有试过。`],
 			['Linux', 'Intel 和 AMD，64 位，已用调音台试过。ARM、32 位和 RISC-V：从未试过。'],
-			['Windows 和 macOS', '从未在真实的机器上试过。'],
+			['Windows 和 macOS', '在测试机器上打开过，从未连接调音台。'],
 			['把应用分到推子上', '需要 Linux 和 PipeWire。'],
 			['固件更新', '仍然在调音台上完成，或者用官方应用。']
 		],

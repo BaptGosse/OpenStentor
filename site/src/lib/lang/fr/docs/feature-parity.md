@@ -275,7 +275,7 @@ et certaines pages disent encore « RØDE Central », qui est aujourd’hui le n
 | Raccourcis clavier et scripts déclenchés par les pads | none | - | partial | Les pads lancent des commandes par des liaisons MIDI. Les raccourcis globaux fonctionnent là où le bureau les propose (GNOME 48 et suivants, KDE). |
 | Ligne de commande : `save-show`, `info` | none | - | yes (sim) | Pas une fonction officielle. |
 | Zone de notification, lancement à l’ouverture de session, notifications de déconnexion | none | - | yes (sim) | Chaque notification a son interrupteur. GNOME n’affiche aucune icône de zone de notification sans son extension. |
-| macOS et Windows | app | - | partial | Des versions existent pour les deux, mais elles n’ont jamais été lancées sur une vraie machine. |
+| macOS et Windows | app | - | partial | Les deux s’installent et s’ouvrent sur des machines d’essai ; aucune n’a encore servi avec une console. |
 
 ## Volontairement non reproduit
 

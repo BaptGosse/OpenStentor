@@ -141,7 +141,7 @@ export const LIBRARY: Library = {
 				id: 'where',
 				title: `Waar ${NAME} in beeld komt`,
 				blocks: [
-					{ p: `${NAME} leest de console live uit en stelt hem in vanaf de computer: stemmen, faders, mixes, pads, opnames en shows. Linux komt eerst, de versies voor Windows en macOS zijn nog op geen enkele echte computer geprobeerd. De software valt onder de MPL-2.0 en kost niets. [Download de app](downloads) of lees [wat hij doet](features).` }
+					{ p: `${NAME} leest de console live uit en stelt hem in vanaf de computer: stemmen, faders, mixes, pads, opnames en shows. Linux komt eerst, de versies voor Windows en macOS zijn nog niet met een console geprobeerd. De software valt onder de MPL-2.0 en kost niets. [Download de app](downloads) of lees [wat hij doet](features).` }
 				]
 			}
 		],

@@ -274,7 +274,7 @@ y algunas páginas aún dicen «RØDE Central», que hoy es el nombre de la apli
 | Atajos de teclado y scripts activados con los pads | none | - | partial | Los pads lanzan comandos mediante enlaces MIDI. Los atajos globales funcionan donde el escritorio los ofrece (GNOME 48 y posteriores, KDE). |
 | Línea de comandos: `save-show`, `info` | none | - | yes (sim) | No es una función oficial. |
 | Bandeja del sistema, inicio al abrir sesión, avisos de desconexión | none | - | yes (sim) | Cada notificación tiene su interruptor. GNOME no muestra ningún icono en el área de notificación sin su extensión. |
-| macOS y Windows | app | - | partial | Existen compilaciones para ambos, pero nunca se ejecutaron en una máquina real. |
+| macOS y Windows | app | - | partial | Ambos se instalan y se abren en máquinas de prueba; ninguno se ha usado todavía con una consola. |
 
 ## No se reproduce a propósito
 

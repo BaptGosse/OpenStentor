@@ -80,8 +80,8 @@ is in the [test book](docs/tests/README.md); two hardware lines of it have been 
 |--------|-------|
 | Linux, x86-64 | The console was proven here. Packages are built, not yet installed from the repositories |
 | Linux, ARM64, ARMv7, RISC-V, 32-bit x86, musl | Builds exist, never used with a console |
-| Windows 10 and 11 | Builds exist, never started on a real machine |
-| macOS 12 and later | Builds exist, never started on a real machine |
+| Windows 10 and 11 | Installed and opened on a test machine, never used with a console |
+| macOS 12 and later | Installed and opened on a test machine, never used with a console |
 | RØDECaster Duo | Drawn and supported in the code, never tried on a real one |
 | Two consoles at once | Written, never tried with two real consoles |
 | Phones and tablets | Planned: [Android](https://github.com/BaptGosse/OpenStentor/issues/22) |
@@ -91,7 +91,7 @@ Details per system: [docs/platforms.md](docs/platforms.md). To make a release: [
 ## Install
 
 **This is a beta (0.2.0).** Little of it has been confirmed on a real console, and the Windows and macOS files have
-never been started on a real machine. Do not use it for the first time during a live show, and save your setup first.
+only been opened on test machines, without a console. Do not use it for the first time during a live show, and save your setup first.
 Every file is on the [releases page](https://github.com/BaptGosse/OpenStentor/releases), with `SHA256SUMS` to check
 them: `sha256sum -c SHA256SUMS --ignore-missing`.
 

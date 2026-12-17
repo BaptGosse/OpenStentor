@@ -269,7 +269,7 @@
 | 由音效垫触发的键盘快捷键和脚本 | none | - | partial | 音效垫通过 MIDI 绑定运行命令。全局快捷键在桌面提供它们的地方可用（GNOME 48 及更高版本、KDE）。 |
 | 命令行：`save-show`、`info` | none | - | yes (sim) | 不是官方功能。 |
 | 系统托盘、开机自动启动、断开连接通知 | none | - | yes (sim) | 每种通知都有自己的开关。没有扩展，GNOME 就不显示通知区域的图标。 |
-| macOS 和 Windows | app | - | partial | 两者都有构建版本，但从未在真实的机器上运行过。 |
+| macOS 和 Windows | app | - | partial | 两者都能在测试机器上安装并打开，但都还没有连接调音台使用过。 |
 
 ## 有意不照搬的内容
 

@@ -141,7 +141,7 @@ export const LIBRARY: Library = {
 				id: 'where',
 				title: `Hvor ${NAME} kommer ind`,
 				blocks: [
-					{ p: `${NAME} læser konsollen live og indstiller den fra computeren: stemmer, fadere, mix, pads, optagelser og shows. Linux kommer først, og versionerne til Windows og macOS er endnu ikke prøvet på en rigtig computer. Det er software under MPL-2.0, og det koster ingenting. [Download det](downloads), eller læs, [hvad det kan](features).` }
+					{ p: `${NAME} læser konsollen live og indstiller den fra computeren: stemmer, fadere, mix, pads, optagelser og shows. Linux kommer først, og versionerne til Windows og macOS er endnu ikke prøvet med en konsol. Det er software under MPL-2.0, og det koster ingenting. [Download det](downloads), eller læs, [hvad det kan](features).` }
 				]
 			}
 		],

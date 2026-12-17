@@ -275,7 +275,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Keyboard shortcuts and scripts triggered by pads | none | - | partial | Pads run commands through MIDI bindings. Global shortcuts work where the desktop offers them (GNOME 48 and later, KDE). |
 | Command line: `save-show`, `info` | none | - | yes (sim) | Not an official feature. |
 | System tray, start at login, disconnect notifications | none | - | yes (sim) | Notifications each have their switch. GNOME shows no tray icon without its extension. |
-| macOS and Windows | app | - | partial | Builds exist for both and were never run on a real machine. |
+| macOS and Windows | app | - | partial | Both install and open on test machines; neither was used with a console yet. |
 
 ## Not reproduced on purpose
 

@@ -141,7 +141,7 @@ export const LIBRARY: Library = {
 				id: 'where',
 				title: `Dove entra in gioco ${NAME}`,
 				blocks: [
-					{ p: `${NAME} legge la console in tempo reale e la regola dal computer: voci, fader, mix, pad, registrazioni e show. Funziona prima di tutto su Linux; le versioni per Windows e macOS non sono ancora state provate su un computer reale. È software MPL-2.0 e non costa nulla. [Scaricalo](downloads) o leggi [cosa fa](features).` }
+					{ p: `${NAME} legge la console in tempo reale e la regola dal computer: voci, fader, mix, pad, registrazioni e show. Funziona prima di tutto su Linux; le versioni per Windows e macOS non sono ancora state provate con una console. È software MPL-2.0 e non costa nulla. [Scaricalo](downloads) o leggi [cosa fa](features).` }
 				]
 			}
 		],

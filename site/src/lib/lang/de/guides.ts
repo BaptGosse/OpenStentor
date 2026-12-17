@@ -141,7 +141,7 @@ export const LIBRARY: Library = {
 				id: 'where',
 				title: `Wo ${NAME} ins Spiel kommt`,
 				blocks: [
-					{ p: `${NAME} liest die Konsole live aus und stellt sie vom Computer aus ein: Stimmen, Fader, Mixe, Pads, Aufnahmen und Shows. Linux kommt zuerst, die Versionen für Windows und macOS hat noch niemand auf einem echten Rechner ausprobiert. Die Software steht unter der MPL-2.0 und kostet nichts. [Lade es herunter](downloads) oder lies, [was es kann](features).` }
+					{ p: `${NAME} liest die Konsole live aus und stellt sie vom Computer aus ein: Stimmen, Fader, Mixe, Pads, Aufnahmen und Shows. Linux kommt zuerst, die Versionen für Windows und macOS hat noch niemand mit einer Konsole ausprobiert. Die Software steht unter der MPL-2.0 und kostet nichts. [Lade es herunter](downloads) oder lies, [was es kann](features).` }
 				]
 			}
 		],

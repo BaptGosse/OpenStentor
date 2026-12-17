@@ -4,7 +4,7 @@ import type { DownloadCopy, HomeCopy } from '../types.ts';
 
 export const COPY: HomeCopy = {
 	title: `${NAME} : logiciel libre pour la ${COMPATIBLE}`,
-	description: `Application libre et gratuite pour piloter la ${COMPATIBLE} sous Linux : faders, mixages, pads, enregistrements, shows. Windows et macOS : jamais essayés.`,
+	description: `Application libre et gratuite pour piloter la ${COMPATIBLE} sous Linux : faders, mixages, pads, enregistrements, shows. Windows et macOS : pas encore essayés avec une console.`,
 	note: 'Projet indépendant, non affilié à RØDE.',
 	pictured: `Console représentée : ${COMPATIBLE}, conçue et fabriquée par RØDE. ${NAME} est un projet indépendant, sans lien avec RØDE.`,
 	plain: `${NAME} est une application libre et gratuite pour contrôler votre ${COMPATIBLE}.`,
@@ -94,7 +94,7 @@ export const DOWNLOAD: DownloadCopy = {
 		rows: [
 			['Console', `${COMPATIBLE}, étudiée avec le firmware 1.7.7. La Duo n’a pas été essayée.`],
 			['Linux', 'Intel et AMD, 64 bits, essayé avec une console. ARM, 32 bits et RISC-V : jamais essayés.'],
-			['Windows et macOS', 'Jamais essayé sur une vraie machine.'],
+			['Windows et macOS', 'Ouvert sur des machines d’essai, jamais avec une console.'],
 			['Applications sur les faders', 'Linux avec PipeWire.'],
 			['Mises à jour du firmware', 'Toujours depuis la console ou avec l’application officielle.']
 		],

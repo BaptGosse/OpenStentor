@@ -274,7 +274,7 @@ en sommige pagina’s zeggen nog "RØDE Central", wat nu de naam is van de apart
 | Sneltoetsen en scripts die door pads worden geactiveerd | none | - | partial | Pads voeren opdrachten uit via MIDI-koppelingen. Globale sneltoetsen werken waar het bureaublad ze aanbiedt (GNOME 48 en nieuwer, KDE). |
 | Opdrachtregel: `save-show`, `info` | none | - | yes (sim) | Geen officiële functie. |
 | Systeemvak, starten bij inloggen, meldingen bij loskoppelen | none | - | yes (sim) | Elke melding heeft haar eigen schakelaar. GNOME toont zonder zijn extensie geen pictogram in het systeemvak. |
-| macOS en Windows | app | - | partial | Er zijn builds voor beide, maar ze zijn nooit op een echte machine uitgevoerd. |
+| macOS en Windows | app | - | partial | Beide worden op testmachines geïnstalleerd en geopend; geen van beide is al met een console gebruikt. |
 
 ## Bewust niet overgenomen
 

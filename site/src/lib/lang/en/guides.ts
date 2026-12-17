@@ -141,7 +141,7 @@ export const LIBRARY: Library = {
 				id: 'where',
 				title: `Where ${NAME} fits`,
 				blocks: [
-					{ p: `${NAME} reads the console live and sets it from the computer: voices, faders, mixes, pads, recordings and shows. It runs on Linux first, with Windows and macOS builds that nobody has tried on a real machine yet. It is MPL-2.0 software and costs nothing. [Download it](downloads) or read [what it does](features).` }
+					{ p: `${NAME} reads the console live and sets it from the computer: voices, faders, mixes, pads, recordings and shows. It runs on Linux first, with Windows and macOS builds that nobody has tried with a console yet. It is MPL-2.0 software and costs nothing. [Download it](downloads) or read [what it does](features).` }
 				]
 			}
 		],

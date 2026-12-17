@@ -141,7 +141,7 @@ export const LIBRARY: Library = {
 				id: 'where',
 				title: `Où se place ${NAME}`,
 				blocks: [
-					{ p: `${NAME} lit la console en direct et la règle depuis l’ordinateur : voix, faders, mixages, pads, enregistrements et shows. Il fonctionne d’abord sous Linux ; les versions Windows et macOS n’ont encore été essayées sur aucune vraie machine. C’est un logiciel sous licence MPL 2.0, et il est gratuit. [Téléchargez-le](downloads) ou lisez [ce qu’il fait](features).` }
+					{ p: `${NAME} lit la console en direct et la règle depuis l’ordinateur : voix, faders, mixages, pads, enregistrements et shows. Il fonctionne d’abord sous Linux ; les versions Windows et macOS n’ont pas encore été essayées avec une console. C’est un logiciel sous licence MPL 2.0, et il est gratuit. [Téléchargez-le](downloads) ou lisez [ce qu’il fait](features).` }
 				]
 			}
 		],

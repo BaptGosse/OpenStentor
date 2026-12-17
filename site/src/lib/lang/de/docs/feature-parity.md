@@ -274,7 +274,7 @@ und einige Seiten sagen noch „RØDE Central“, heute der Name der separaten M
 | Tastenkürzel und Skripte, die von Pads ausgelöst werden | none | - | partial | Pads führen Befehle über MIDI-Bindungen aus. Globale Tastenkürzel funktionieren, wo der Desktop sie anbietet (GNOME 48 und neuer, KDE). |
 | Kommandozeile: `save-show`, `info` | none | - | yes (sim) | Keine offizielle Funktion. |
 | Systemleiste, Start beim Anmelden, Benachrichtigungen bei Trennung | none | - | yes (sim) | Jede Benachrichtigung hat ihren Schalter. GNOME zeigt ohne seine Erweiterung kein Symbol im Benachrichtigungsbereich. |
-| macOS und Windows | app | - | partial | Builds gibt es für beide, sie wurden aber nie auf einem echten Rechner ausgeführt. |
+| macOS und Windows | app | - | partial | Beide lassen sich auf Testrechnern installieren und öffnen; mit einer Konsole wurde noch keine benutzt. |
 
 ## Absichtlich nicht nachgebildet
 

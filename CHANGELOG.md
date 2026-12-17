@@ -39,6 +39,10 @@ All notable changes to this project are written here. The format follows
   a check of the room left on the disk.
 - Rename a copy on the computer (its cuts and cover follow it) and move it to the desktop's trash.
 
+- Windows: an installer with an interface of its own in nine languages, which replaces 0.1.0 and keeps your shows, and
+  `openstentor-<version>-windows-setup.exe`, one file for x86-64, ARM64 and 32-bit computers. MSIX packages are ready
+  for the Microsoft Store and not published yet.
+
 ### Changed
 
 - The rpm, deb and Arch packages recommend or suggest a font with the Chinese characters (`noto-fonts-cjk` and the like),
@@ -46,6 +50,7 @@ All notable changes to this project are written here. The format follows
 
 ### Fixed
 
+- Windows: the application of 0.1.0 closed as soon as it was opened. Its main thread now has the room it needs.
 - The recordings already on the computer can be opened, cut and exported while no console is connected.
 - The name of an empty pad is no longer cut.
 

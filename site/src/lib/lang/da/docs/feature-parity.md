@@ -274,7 +274,7 @@ og nogle sider siger stadig »RØDE Central«, som i dag er navnet på RØDEs se
 | Tastaturgenveje og scripts, der udløses af pads | none | - | partial | Pads kører kommandoer gennem MIDI-bindinger. Globale genveje virker, hvor skrivebordet tilbyder dem (GNOME 48 og nyere, KDE). |
 | Kommandolinje: `save-show`, `info` | none | - | yes (sim) | Ikke en officiel funktion. |
 | Systembakke, start ved login, meddelelser om afbrudt forbindelse | none | - | yes (sim) | Hver besked har sin egen kontakt. GNOME viser intet ikon i meddelelsesfeltet uden sin udvidelse. |
-| macOS og Windows | app | - | partial | Der findes builds til begge, men de er aldrig kørt på en rigtig maskine. |
+| macOS og Windows | app | - | partial | Begge kan installeres og åbnes på testmaskiner; ingen af dem er brugt med en konsol endnu. |
 
 ## Ikke gengivet med vilje
 
