@@ -1,125 +1,91 @@
 <script lang="ts">
-	import { link } from '#lib/link.ts';
+	import { page } from '$app/state';
 	import Meta from '#lib/components/Meta.svelte';
 	import { typo } from '#lib/i18n.ts';
-	import type { Language } from '#lib/seo.ts';
+	import { language } from '#lib/lang/languages.ts';
+	import { fill } from '#lib/lang/plural.ts';
+	import { guidePath, guidesPath, homePath } from '#lib/lang/paths.ts';
+	import { href } from '#lib/lang/resolve.ts';
 	import { article, breadcrumbs } from '#lib/structured.ts';
 	import Inline from './Inline.svelte';
-	import { guide, guidePath, GUIDES, indexPath, plain, words, type GuideId } from './index.ts';
+	import Sections from './Sections.svelte';
+	import { GUIDES, type GuideId } from './index.ts';
 
-	let { lang, id }: { lang: Language; id: GuideId } = $props();
+	let { lang, id }: { lang: string; id: GuideId } = $props();
 
-	const page = $derived(guide(lang, id));
-	const text = $derived(words(lang));
-	const path = $derived(guidePath(lang, id));
-	const other = $derived<Language>(lang === 'fr' ? 'en' : 'fr');
+	const library = $derived(page.data.guides?.library);
+	const text = $derived(page.data.guides?.words);
+	const chrome = $derived(page.data.chrome);
+	const guide = $derived(library?.[id]);
 	const others = $derived(GUIDES.filter((candidate) => candidate !== id));
-	const href = (code: Language, guideId: GuideId) => link(code === 'fr' ? '/fr/guides/[slug]' : '/guides/[slug]', { slug: guide(code, guideId).slug });
-	const list = $derived(link(lang === 'fr' ? '/fr/guides' : '/guides'));
-	const home = $derived(link(lang === 'fr' ? '/fr' : '/'));
-	const seoTitle = $derived(typo(page.seoTitle, lang));
-	const description = $derived(typo(page.description, lang));
-	const modified = $derived(new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { dateStyle: 'long' }).format(new Date(page.modified)));
+	const modified = $derived(guide ? new Intl.DateTimeFormat(language(lang).formats, { dateStyle: 'long' }).format(new Date(guide.modified)) : '');
 </script>
 
-<Meta
-	title={seoTitle}
-	{description}
-	{lang}
-	type="article"
-	alternates={{ en: guidePath('en', id), fr: guidePath('fr', id) }}
-	data={[
-		article(lang, page.title, page.description, path, page.published, page.modified),
-		breadcrumbs([
-			{ name: text.home, path: lang === 'fr' ? '/fr/' : '/' },
-			{ name: text.guides, path: indexPath(lang) },
-			{ name: page.title, path }
-		])
-	]}
-/>
+{#if guide && library && text}
+	<Meta
+		title={typo(guide.seoTitle, lang)}
+		description={guide.description}
+		{lang}
+		type="article"
+		data={[
+			article(lang, guide.title, guide.description, guidePath(lang, guide.slug), guide.published ?? guide.modified, guide.modified),
+			breadcrumbs([
+				{ name: text.home, path: homePath(lang) },
+				{ name: text.guides, path: guidesPath(lang) },
+				{ name: guide.title, path: guidePath(lang, guide.slug) }
+			])
+		]}
+	/>
 
-<div class="page">
-	<article>
-		<nav class="crumbs" aria-label={lang === 'fr' ? 'Fil d’Ariane' : 'Breadcrumb'}>
-			<a href={home}>{text.home}</a><span aria-hidden="true">/</span><a href={list}>{text.guides}</a>
-		</nav>
-		<h1>{typo(page.title, lang)}</h1>
-		<p class="lead"><Inline text={page.lead} {lang} /></p>
-		<p class="meta">{typo(`${text.checked}${lang === 'fr' ? ' :' : ':'}`, lang)} <time datetime={page.modified}>{modified}</time>.
-			<a href={href(other, id)} hreflang={other} lang={other}>{other === 'fr' ? 'Français' : 'English'}</a></p>
+	<div class="page">
+		<article>
+			<nav class="crumbs" aria-label={chrome.breadcrumb}>
+				<a href={href(homePath(lang))}>{text.home}</a><span aria-hidden="true">/</span><a href={href(guidesPath(lang))}>{text.guides}</a>
+			</nav>
+			<h1>{typo(guide.title, lang)}</h1>
+			<p class="lead"><Inline text={guide.lead} {lang} /></p>
+			<p class="meta"><time datetime={guide.modified}>{typo(fill(text.checkedOn, { date: modified }), lang)}</time></p>
+			{#if guide.credit}<p class="credit">{typo(guide.credit, lang)}</p>{/if}
 
-		<nav class="contents" aria-label={text.onThisPage}>
-			<ul>
-				{#each page.sections as section (section.id)}
-					<li><a href={`#${section.id}`}>{typo(section.title, lang)}</a></li>
-				{/each}
-				<li><a href="#questions">{text.questions}</a></li>
-			</ul>
-		</nav>
-
-		<div class="content">
-			{#each page.sections as section (section.id)}
-				<section aria-labelledby={section.id}>
-					<h2 id={section.id}>{typo(section.title, lang)}</h2>
-					{#each section.blocks as block, index (index)}
-						{#if 'p' in block}
-							<p><Inline text={block.p} {lang} /></p>
-						{:else if 'ul' in block}
-							<ul>{#each block.ul as item, i (i)}<li><Inline text={item} {lang} /></li>{/each}</ul>
-						{:else if 'ol' in block}
-							<ol>{#each block.ol as item, i (i)}<li><Inline text={item} {lang} /></li>{/each}</ol>
-						{:else if 'code' in block}
-							<pre><code>{block.code}</code></pre>
-						{:else if 'note' in block}
-							<p class="note"><Inline text={block.note} {lang} /></p>
-						{:else}
-							<div class="scroll">
-								<table>
-									<thead>
-										<tr>{#each block.table.head as cell (cell)}<th scope="col">{typo(cell, lang)}</th>{/each}</tr>
-									</thead>
-									<tbody>
-										{#each block.table.rows as row, r (r)}
-											<tr>
-												{#each row as cell, c (c)}
-													{#if c === 0}<th scope="row"><Inline text={cell} {lang} /></th>{:else}<td><Inline text={cell} {lang} /></td>{/if}
-												{/each}
-											</tr>
-										{/each}
-									</tbody>
-								</table>
-							</div>
-						{/if}
+			<nav class="contents" aria-label={text.onThisPage}>
+				<ul>
+					{#each guide.sections as section (section.id)}
+						<li><a href={`#${section.id}`}>{typo(section.title, lang)}</a></li>
 					{/each}
-				</section>
-			{/each}
-
-			<section aria-labelledby="questions">
-				<h2 id="questions">{text.questions}</h2>
-				<dl>
-					{#each page.questions as [question, answer] (question)}
-						<dt>{typo(question, lang)}</dt>
-						<dd><Inline text={answer} {lang} /></dd>
-					{/each}
-				</dl>
-			</section>
-
-			<section aria-labelledby="related">
-				<h2 id="related">{text.related}</h2>
-				<ul class="related">
-					{#each others as other_id (other_id)}
-						<li><a href={href(lang, other_id)}>{typo(guide(lang, other_id).title, lang)}</a> <span>{typo(guide(lang, other_id).summary, lang)}</span></li>
-					{/each}
-					<li><a href={list}>{text.back}</a></li>
+					<li><a href="#questions">{text.questions}</a></li>
 				</ul>
-				<p>{typo(text.moreText, lang)} <a href={link('/docs')}>{lang === 'fr' ? 'Aide (en anglais)' : 'Help'}</a>, <a href={link('/features')}>{lang === 'fr' ? 'Fonctions (en anglais)' : 'Features'}</a>.</p>
-			</section>
-		</div>
+			</nav>
 
-		<p class="status">{typo(text.status, lang)}</p>
-		<p class="independence">{typo(text.independence, lang)}</p>
-	</article>
-</div>
+			<div class="content">
+				<Sections sections={guide.sections} {lang} />
+
+				<section aria-labelledby="questions">
+					<h2 id="questions">{text.questions}</h2>
+					<dl>
+						{#each guide.questions as [question, answer] (question)}
+							<dt>{typo(question, lang)}</dt>
+							<dd><Inline text={answer} {lang} /></dd>
+						{/each}
+					</dl>
+				</section>
+
+				<section aria-labelledby="related">
+					<h2 id="related">{text.related}</h2>
+					<ul class="related">
+						{#each others as other (other)}
+							<li><a href={href(guidePath(lang, library[other].slug))}>{typo(library[other].title, lang)}</a> <span>{typo(library[other].summary, lang)}</span></li>
+						{/each}
+						<li><a href={href(guidesPath(lang))}>{text.back}</a></li>
+					</ul>
+					<p>{typo(text.moreText, lang)} <Inline text={`[${chrome.docs}](docs), [${chrome.features}](features).`} {lang} /></p>
+				</section>
+			</div>
+
+			<p class="status">{typo(text.status, lang)}</p>
+			<p class="independence">{typo(text.independence, lang)}</p>
+		</article>
+	</div>
+{/if}
 
 <style>
 	article {
@@ -140,6 +106,13 @@
 
 	h1 {
 		font-size: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+	}
+
+	.credit {
+		margin-top: 0.5rem;
+		color: var(--ink-2);
+		font-size: 0.9375rem;
+		max-width: 68ch;
 	}
 
 	.meta {
@@ -178,8 +151,7 @@
 		margin-top: 1.125rem;
 	}
 
-	ul,
-	ol {
+	ul {
 		max-width: 68ch;
 		padding-inline-start: 1.25rem;
 	}
@@ -197,21 +169,6 @@
 		display: block;
 		color: var(--ink-2);
 		font-size: 0.9375rem;
-	}
-
-	table :global(code) {
-		white-space: nowrap;
-	}
-
-	th[scope='row'] {
-		font-weight: 500;
-	}
-
-	.note {
-		padding: 1rem 1.25rem;
-		border-inline-start: 3px solid var(--link);
-		border-radius: 4px;
-		background: var(--mist);
 	}
 
 	dt {

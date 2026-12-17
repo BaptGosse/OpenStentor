@@ -1,0 +1,41 @@
+import { NAME } from '#lib/brand.ts';
+import type { Chrome } from '../types.ts';
+
+export const CHROME: Chrome = {
+	features: 'Funciones',
+	docs: 'Ayuda',
+	guides: 'Guías',
+	linux: 'Usar la RØDECaster Pro II en Linux',
+	tests: 'Pruebas',
+	download: 'Descargar',
+	main: 'Navegación principal',
+	more: 'Pie de página',
+	motto: ['Alto y claro,', 'libre como el aire'],
+	story: 'En la Ilíada, Estentor tenía la voz de cincuenta hombres. Cincuenta barras, una sola voz.',
+	skip: 'Saltar al contenido',
+	legal:
+		`${NAME} es un proyecto independiente. No está afiliado a RØDE Microphones, ni aprobado ni respaldado por dicha empresa. RØDE y RØDECaster son marcas de su titular.`,
+	sourceSoon: 'El código fuente se publicará con la primera versión.',
+	licence: ['Software libre bajo la', 'Licencia Pública de Mozilla 2.0'],
+	reserved: 'El nombre y el logotipo están reservados.',
+	source: 'Código fuente',
+	thirdParty: 'Obras de terceros',
+	language: 'Idioma',
+	languages: 'Idiomas',
+	theme: 'Tema',
+	themes: { system: 'Sistema', light: 'Claro', dark: 'Oscuro' },
+	breadcrumb: 'Ruta de navegación',
+	legalNotice: 'Aviso legal',
+	english: 'en inglés',
+	social: `${NAME}, software independiente para la RØDECaster Pro II, una consola diseñada y fabricada por RØDE.`,
+	byline: 'Para la RØDECaster Pro II de RØDE. Proyecto independiente.',
+	errors: {
+		missing: {
+			title: 'Esta página no existe',
+			seo: 'Página no encontrada',
+			text: 'Puede que haya cambiado de lugar con una nueva versión de la documentación. Búscala en la [ayuda](docs) o vuelve a empezar desde el [inicio](home).'
+		},
+		failed: 'No se pudo mostrar esta página',
+		home: 'Ir al inicio'
+	}
+};

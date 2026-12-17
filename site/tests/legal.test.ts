@@ -1,12 +1,21 @@
 import { expect, test } from 'bun:test';
-import { SOURCE_PUBLIC } from '../src/lib/config.ts';
-import { guide, pieces } from '../src/lib/guides/index.ts';
-import { notice } from '../src/lib/legal/index.ts';
-import { HOST, type Publisher } from '../src/lib/legal/publisher.ts';
+import { SOURCE, SOURCE_PUBLIC, type Source } from '../src/lib/config.ts';
+import { pieces } from '../src/lib/guides/index.ts';
+import { HOST, IDENTITY_HELD_BY_HOST, PUBLISHER, type Publisher } from '../src/lib/legal/publisher.ts';
+import { messagesOf } from '../src/lib/server/messages.ts';
+import { CODES } from './support.ts';
 import type { Notice } from '../src/lib/legal/types.ts';
-import { licences, COMPONENTS } from '../src/lib/server/licences.ts';
+import { licences, COMPONENTS, KEPT } from '../src/lib/server/licences.ts';
 
 const LANGUAGES = ['en', 'fr'] as const;
+const COUNTRY = { en: 'United States', fr: 'États-Unis' };
+const MESSAGES = { en: await messagesOf('en'), fr: await messagesOf('fr') };
+const notice = (lang: (typeof LANGUAGES)[number], form: Publisher = PUBLISHER, held: boolean = IDENTITY_HELD_BY_HOST, source: Source = SOURCE): Notice => {
+	const write = MESSAGES[lang].legal?.write;
+	if (!write) throw new Error(`No legal notice in ${lang}.`);
+	return write(form, held, source);
+};
+const guide = (lang: (typeof LANGUAGES)[number], id: 'linux') => MESSAGES[lang].guides.library[id];
 const NAMED: Publisher = { form: 'named', name: 'Ada Example' };
 const COMPLETE: Publisher = { ...NAMED, address: '1 Example Street', telephone: '000', email: 'ada@example.org' };
 const ANONYMOUS: Publisher = { form: 'anonymous' };
@@ -28,7 +37,7 @@ test('the host is named with its address in every form', () => {
 			const text = whole(notice(lang, form, held));
 			expect(text).toContain(HOST.name);
 			expect(text).toContain(HOST.street);
-			expect(text).toContain(HOST.country[lang]);
+			expect(text).toContain(COUNTRY[lang]);
 		}
 	}
 });
@@ -98,8 +107,8 @@ test('every link leads somewhere, and the typography is the one of the site', ()
 
 test('each library keeps its notice', () => {
 	const text = licences();
-	for (const { name } of COMPONENTS) expect(text).toContain(name);
-	expect(text.match(/Copyright/g)?.length).toBeGreaterThanOrEqual(COMPONENTS.length);
+	for (const { name } of [...COMPONENTS, ...KEPT]) expect(text).toContain(name);
+	expect(text.match(/Copyright/g)?.length).toBeGreaterThanOrEqual(COMPONENTS.length + KEPT.length);
 	expect(text).toContain('SIL OPEN FONT LICENSE');
 });
 
@@ -113,5 +122,20 @@ test('the contact address is a link that works without a script, in every part t
 		}
 		expect(JSON.stringify(page).includes('open an issue')).toBe(SOURCE_PUBLIC && lang === 'en');
 		expect(JSON.stringify(notice(lang, { form: 'named', name: 'Ada Example' }, true))).not.toContain('mailto:');
+	}
+});
+
+test('every language says the same four things about the maker, with a way to write', async () => {
+	for (const code of CODES) {
+		const write = (await messagesOf(code)).legal?.write;
+		if (!write) continue;
+		const section = write(NAMED, false, SOURCE).sections.find((one) => one.id === 'rode');
+		expect(section?.blocks.length).toBe(5);
+		const strong = section?.blocks.filter((block) => 'p' in block && block.p.startsWith('**')) ?? [];
+		expect(strong.length).toBe(4);
+		const display = 'p' in (section?.blocks[1] ?? {}) ? (section?.blocks[1] as { p: string }).p : '';
+		expect(display).toContain('RØDE');
+		const last = 'p' in (section?.blocks[4] ?? {}) ? (section?.blocks[4] as { p: string }).p : '';
+		expect(last).toContain('#contact');
 	}
 });

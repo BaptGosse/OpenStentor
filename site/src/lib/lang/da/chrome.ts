@@ -1,0 +1,41 @@
+import { NAME } from '#lib/brand.ts';
+import type { Chrome } from '../types.ts';
+
+export const CHROME: Chrome = {
+	features: 'Funktioner',
+	docs: 'Hjælp',
+	guides: 'Guides',
+	linux: 'Brug RØDECaster Pro II på Linux',
+	tests: 'Tests',
+	download: 'Download',
+	main: 'Hovedmenu',
+	more: 'Sidefod',
+	motto: ['Højt, klart', 'og frit som en fugl'],
+	story: 'I Iliaden havde Stentor en stemme som halvtreds mænd. Halvtreds streger, én stemme.',
+	skip: 'Gå til indholdet',
+	legal:
+		`${NAME} er et uafhængigt projekt. Det er ikke tilknyttet RØDE Microphones og er hverken godkendt eller understøttet af virksomheden. RØDE og RØDECaster er varemærker, der tilhører deres ejer.`,
+	sourceSoon: 'Kildekoden udgives sammen med den første version.',
+	licence: ['Fri software under', 'Mozilla Public License, version 2.0'],
+	reserved: 'Alle rettigheder til navn og logo forbeholdes.',
+	source: 'Kildekode',
+	thirdParty: 'Tredjepartsværker',
+	language: 'Sprog',
+	languages: 'Sprog',
+	theme: 'Tema',
+	themes: { system: 'System', light: 'Lyst', dark: 'Mørkt' },
+	breadcrumb: 'Brødkrummesti',
+	legalNotice: 'Juridiske oplysninger',
+	english: 'på engelsk',
+	social: `${NAME}, uafhængig software til RØDECaster Pro II, en konsol designet og fremstillet af RØDE.`,
+	byline: 'Til RØDECaster Pro II fra RØDE. Uafhængigt projekt.',
+	errors: {
+		missing: {
+			title: 'Siden findes ikke',
+			seo: 'Siden blev ikke fundet',
+			text: 'Den er måske flyttet med en ny version af dokumentationen. Led efter den i [hjælpen](docs), eller begynd forfra på [forsiden](home).'
+		},
+		failed: 'Siden kunne ikke vises',
+		home: 'Gå til forsiden'
+	}
+};

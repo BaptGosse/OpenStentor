@@ -2,4 +2,4 @@ import { sitemap } from '#lib/server/sitemap.ts';
 
 export const prerender = true;
 
-export const GET = () => new Response(sitemap(), { headers: { 'content-type': 'application/xml; charset=utf-8' } });
+export const GET = async () => new Response(await sitemap(), { headers: { 'content-type': 'application/xml; charset=utf-8' } });

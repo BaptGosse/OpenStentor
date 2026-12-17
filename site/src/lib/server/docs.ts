@@ -1,66 +1,74 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, normalize, relative } from 'node:path';
-import { link } from '#lib/link.ts';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, normalize, relative, resolve } from 'node:path';
+import { href as place } from '#lib/lang/resolve.ts';
 import { ROOT } from '#lib/campaign/load.ts';
-import { REPOSITORY, SOURCE } from '#lib/config.ts';
+import { REPOSITORY, SOURCE, type Source } from '#lib/config.ts';
+import { DOCS, type DocId } from '#lib/docs.ts';
+import { DEFAULT, language, type Code } from '#lib/lang/languages.ts';
+import { docPath, featuresPath, testsPath } from '#lib/lang/paths.ts';
 import { withoutRepository } from './hide.ts';
-import { render, type Rendered } from './markdown.ts';
+import { messagesOf } from './messages.ts';
+import { render, type Rendered, type Target } from './markdown.ts';
 
 export interface DocPage extends Rendered {
-	slug: string;
+	slug: DocId;
 	title: string;
+	/** The file of the repository the page is made from, in English. */
 	file: string;
-	group: 'Using it' | 'Protocol' | 'Project';
 }
 
-/** Order of the pages that have one; the others follow in alphabetical order. */
-const ORDER = ['docs/install.md', 'docs/automation.md', 'docs/reference-values.md', 'docs/protocol/README.md', 'docs/protocol/values.md'];
-/** Pages of the site itself, and notes that are only useful inside the repository. The README says what the home page says. */
-const EXCLUDED = ['docs/design.md', 'docs/feature-parity.md', 'docs/repositories.md', 'docs/protocol/values.md', 'docs/protocol/hardware-checks.md'];
+const fileOf = (id: DocId) => `docs/${id}.md`;
 
-function files(): string[] {
-	const found = ['CONTRIBUTING.md'];
-	for (const dir of ['docs', 'docs/protocol']) {
-		if (!existsSync(join(ROOT, dir))) continue;
-		found.push(...readdirSync(join(ROOT, dir)).filter((n) => n.endsWith('.md')).map((n) => `${dir}/${n}`));
-	}
-	const rank = (file: string) => (ORDER.includes(file) ? ORDER.indexOf(file) : ORDER.length);
-	return found.filter((f) => !EXCLUDED.includes(f)).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+/** The Markdown of a page in a language: the file of `docs/` for English, the one of the folder of the language for the others. */
+export function sourceOf(code: Code, id: DocId): string {
+	const file = code === DEFAULT ? join(ROOT, fileOf(id)) : resolve('src/lib/lang', code, 'docs', `${id}.md`);
+	if (!existsSync(file)) throw new Error(`${file} is missing: the help is written in every language.`);
+	return readFileSync(file, 'utf8');
 }
 
-function slugOf(file: string): string {
-	return file.replace(/^docs\//, '').replace(/\/README\.md$/, '').replace(/\.md$/, '').toLowerCase();
-}
-
-function linker(file: string, pages: string[]) {
-	return (href: string) => {
-		if (!SOURCE.open && href.includes(REPOSITORY)) return null;
+/**
+ * Where a link of a page leads. The pages of the help and of the list of features stay in the language of the reader;
+ * a file of the repository is in English, and the link says so. `note` is how the language says it.
+ */
+export function linker(file: string, code: Code, note: string, source: Source = SOURCE) {
+	return (href: string): Target => {
+		if (!source.open && href.includes(REPOSITORY)) return null;
 		if (/^([a-z]+:|#)/i.test(href)) return href;
 		const [path = '', hash] = href.split('#', 2);
 		const target = relative('.', normalize(join(dirname(file), path)));
 		const anchor = hash ? `#${hash}` : '';
-		if (target === 'docs/feature-parity.md') return link('/features');
-		if (target.startsWith('docs/tests')) return link('/tests');
-		if (pages.includes(target)) return `${link('/docs/[...slug]', { slug: slugOf(target) })}${anchor}`;
-		const url = SOURCE.file(target);
-		return url && `${url}${anchor}`;
+		if (target === 'docs/feature-parity.md') return `${place(featuresPath(code))}${anchor}`;
+		if (target.startsWith('docs/tests')) return place(testsPath(code));
+		const page = DOCS.find((id) => fileOf(id) === target);
+		if (page) return `${place(docPath(code, page))}${anchor}`;
+		const url = source.file(target);
+		if (!url) return null;
+		return code === DEFAULT ? `${url}${anchor}` : { href: `${url}${anchor}`, note };
 	};
 }
 
-let cache: DocPage[] | undefined;
+const cache = new Map<Code, DocPage[]>();
 
-export function docs(): DocPage[] {
-	if (cache) return cache;
-	const list = files();
-	cache = list.map((file) => {
-		const rendered = render(withoutRepository(readFileSync(join(ROOT, file), 'utf8'), SOURCE.open), linker(file, list));
-		return {
-			...rendered,
-			slug: slugOf(file),
-			title: rendered.headings.find((h) => h.depth === 1)?.text ?? slugOf(file),
-			file,
-			group: file.startsWith('docs/protocol/') ? 'Protocol' : file === 'CONTRIBUTING.md' ? 'Project' : 'Using it'
-		};
+/** The pages of the help in a language, rendered. Their titles carry the anchors of the English pages, by place. */
+export function docs(code: Code, note = '', table = 'Table'): DocPage[] {
+	const found = cache.get(code);
+	if (found) return found;
+	const typeset = language(code).typo;
+	const made = DOCS.map((id): DocPage => {
+		const file = fileOf(id);
+		const read = (from: Code) => withoutRepository(sourceOf(from, id), SOURCE.open);
+		const rendered =
+			code === DEFAULT
+				? render(read(code), linker(file, code, note), { typeset, table })
+				: render(read(code), linker(file, code, note), { typeset, table, ids: render(read(DEFAULT), linker(file, DEFAULT, '')).headings.map((heading) => heading.id) });
+		return { ...rendered, slug: id, title: rendered.headings.find((heading) => heading.depth === 1)?.text ?? id, file };
 	});
-	return cache;
+	cache.set(code, made);
+	return made;
+}
+
+/** The pages of the help in a language, with the words of the language for what the pages say of themselves. */
+export async function pagesOf(code: Code): Promise<DocPage[]> {
+	const { chrome, docs: copy } = await messagesOf(code);
+	return docs(code, chrome.english, copy.table);
 }

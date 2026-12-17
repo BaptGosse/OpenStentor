@@ -10,10 +10,17 @@
 	--edge: light-dark(#8a8a90, #85858d);
 	--ink: light-dark(var(--os-ink), #f5f5f7);
 	--ink-2: light-dark(#66666b, #a9a9b0);
-	--action: var(--os-action);
+	--action: light-dark(var(--os-action), #8747ff);
 	--link: light-dark(var(--os-action), #b594ff);
 	--passed: light-dark(#15803d, #22c55e);
 	--failed: light-dark(#c8281a, #ff7a6b);
+
+	/* The ground of the film, and the words on it that come second. */
+	--stage: light-dark(var(--os-mist), #26262b);
+	--quiet: light-dark(var(--os-graphite), #b3b3bb);
+	/* What is not a colour: `var(--day, …) var(--night, …)` keeps the first value on a light page and the second on a dark one. */
+	--day: initial;
+	--night: ;
 
 	--bar: 3.25rem;
 	--gutter: max(clamp(1.25rem, 4vw, 4rem), env(safe-area-inset-left), env(safe-area-inset-right));
@@ -21,6 +28,24 @@
 	--text: 'Radio Canada Variable', 'Radio Canada', system-ui, sans-serif;
 	--code: ui-monospace, 'Cascadia Code', 'JetBrains Mono', 'DejaVu Sans Mono', Menlo, monospace;
 	--arrive: var(--os-easing-arrive);
+}
+
+/* The choice made in the menu. Without one, the page follows the computer. */
+:root[data-theme='light'] {
+	color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+	color-scheme: dark;
+	--day: ;
+	--night: initial;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) {
+		--day: ;
+		--night: initial;
+	}
 }
 
 *,
@@ -51,6 +76,7 @@ h4 {
 	line-height: 1.15;
 	letter-spacing: -0.015em;
 	text-wrap: balance;
+	overflow-wrap: anywhere;
 }
 
 h1 {
@@ -236,4 +262,20 @@ th {
 .action.large {
 	padding: 1rem 2rem;
 	font-size: 1.25rem;
+}
+
+/* Language: the browser cuts long words where the language allows, and Chinese keeps its punctuation off the start of a line. */
+html[data-hyphens='true'] :is(h1, h2, h3, p, li, dt, dd, td, th, summary) {
+	hyphens: auto;
+}
+
+html[data-script='han'] {
+	line-break: strict;
+	text-autospace: normal;
+}
+
+/* A word of the headlines that the line cannot hold breaks between its letters rather than leave the window. */
+.word {
+	max-width: 100%;
+	overflow-wrap: anywhere;
 }

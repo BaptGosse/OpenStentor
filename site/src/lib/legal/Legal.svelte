@@ -1,29 +1,30 @@
 <script lang="ts">
-	import { link } from '#lib/link.ts';
+	import { page as current } from '$app/state';
 	import Meta from '#lib/components/Meta.svelte';
 	import Inline from '#lib/guides/Inline.svelte';
 	import { typo } from '#lib/i18n.ts';
-	import type { Language } from '#lib/seo.ts';
-	import { legalPath, MODIFIED, notice } from './index.ts';
+	import { fill } from '#lib/lang/plural.ts';
+	import { language } from '#lib/lang/languages.ts';
+	import { homePath } from '#lib/lang/paths.ts';
+	import { href } from '#lib/lang/resolve.ts';
+	import { MODIFIED } from './index.ts';
+	import type { Notice } from './types.ts';
 
-	let { lang }: { lang: Language } = $props();
+	let { lang, page }: { lang: string; page: Notice } = $props();
 
-	const page = $derived(notice(lang));
-	const other = $derived<Language>(lang === 'fr' ? 'en' : 'fr');
-	const modified = $derived(new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { dateStyle: 'long' }).format(new Date(MODIFIED)));
+	const modified = $derived(new Intl.DateTimeFormat(language(lang).formats, { dateStyle: 'long' }).format(new Date(MODIFIED)));
 </script>
 
-<Meta title={page.seoTitle} description={page.description} {lang} alternates={{ en: legalPath('en'), fr: legalPath('fr') }} />
+<Meta title={page.seoTitle} description={page.description} {lang} />
 
 <div class="page">
 	<article>
-		<nav class="crumbs" aria-label={lang === 'fr' ? 'Fil d’Ariane' : 'Breadcrumb'}>
-			<a href={link(lang === 'fr' ? '/fr' : '/')}>{page.home}</a>
+		<nav class="crumbs" aria-label={current.data.chrome.breadcrumb}>
+			<a href={href(homePath(lang))}>{page.home}</a>
 		</nav>
 		<h1>{page.title}</h1>
 		<p class="lead">{typo(page.lead, lang)}</p>
-		<p class="meta">{typo(lang === 'fr' ? `${page.updated} :` : `${page.updated}:`, lang)} <time datetime={MODIFIED}>{modified}</time>.
-			<a href={link(other === 'fr' ? '/fr/mentions-legales' : '/legal')} hreflang={other} lang={other}>{other === 'fr' ? 'Français' : 'English'}</a></p>
+		<p class="meta"><time datetime={MODIFIED}>{typo(fill(page.updated, { date: modified }), lang)}</time></p>
 
 		<nav class="contents" aria-label={page.onThisPage}>
 			<ul>

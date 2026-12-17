@@ -3,16 +3,17 @@
  * are shown before the film starts, with reduced motion, without WebGL and without JavaScript.
  */
 import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'vite';
+import { liveCodes, messagesOf } from '../src/lib/server/messages.ts';
 import { SCENES } from '../src/lib/studio/scenes.ts';
 
 const OUT = 'static/stills';
 const DEBUG = 9247;
-/** `STILLS=social` draws the pictures that go with a link and leaves the others as they are. */
-const ONLY_SOCIAL = process.env['STILLS'] === 'social';
+/** `STILLS=light`, `dark` or `social` (the pictures that go with a link) draws one set and leaves the others as they are. */
+const ONLY = process.env['STILLS'];
 const browser = process.env['CHROME'] ?? Bun.which('google-chrome') ?? Bun.which('chromium') ?? Bun.which('chromium-browser');
 if (!browser) throw new Error('Chrome or Chromium is needed. Give its path in CHROME.');
 
@@ -21,7 +22,7 @@ const server = await createServer({ server: { port: 4747, strictPort: true, hmr:
 await server.listen();
 const chrome = spawn(
 	browser,
-	['--headless=new', '--no-first-run', '--no-sandbox', '--enable-unsafe-swiftshader', `--remote-debugging-port=${DEBUG}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'openstentor-stills-'))}`, 'about:blank'],
+	['--headless=new', '--no-first-run', '--no-sandbox', '--enable-unsafe-swiftshader', `--remote-debugging-port=${DEBUG}`, `--user-data-dir=${mkdtempSync(join(process.env['STILLS_PROFILE'] ?? tmpdir(), 'openstentor-stills-'))}`, 'about:blank'],
 	{ stdio: 'ignore' }
 );
 
@@ -78,17 +79,26 @@ try {
 		writeFileSync(join(OUT, file), bytes);
 		console.log(`${file.padEnd(24)}${Math.round(bytes.length / 1000)} kB`);
 	};
-	if (!ONLY_SOCIAL) {
-		await draw('rear(1600)', 'opening.webp');
-		await draw('ring(1)', 'ring.webp');
-		await draw('ring(0)', 'ring-bare.webp');
+	for (const set of ['light', 'dark']) {
+		if (ONLY && ONLY !== set) continue;
+		const night = set === 'dark';
+		const end = night ? '-dark.webp' : '.webp';
+		await draw(`rear(1600, ${night})`, `opening${end}`);
+		await draw(`ring(1, ${night})`, `ring${end}`);
+		await draw(`ring(0, ${night})`, `ring-bare${end}`);
 		for (const scene of SCENES) {
 			if (scene === 'opening' || scene === 'app') continue;
-			await draw(`still('${scene}')`, `${scene}.webp`);
-			await draw(`still('${scene}', true)`, `${scene}-narrow.webp`);
+			await draw(`still('${scene}', false, ${night})`, `${scene}${end}`);
+			await draw(`still('${scene}', true, ${night})`, `${scene}-narrow${end}`);
 		}
 	}
-	for (const lang of ['en', 'fr']) await draw(`social('${lang}')`, `social-${lang}.jpg`);
+	if (!ONLY || ONLY === 'social') for (const code of await liveCodes()) {
+		if (existsSync(`static/fonts/${code}.css`)) {
+			await send('Runtime.evaluate', { expression: `document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/fonts/${code}.css' }))` });
+			await Bun.sleep(500);
+		}
+		await draw(`social(${JSON.stringify((await messagesOf(code)).chrome.byline)})`, `social-${code}.jpg`);
+	}
 	await send('Browser.close', {});
 } finally {
 	chrome.kill();

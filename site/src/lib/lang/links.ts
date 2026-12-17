@@ -1,0 +1,19 @@
+import { DEFAULT, type Code } from './languages.ts';
+import { downloadsPath, featuresPath, docPath, docsPath, homePath, testsPath } from './paths.ts';
+import type { PageId } from './types.ts';
+
+/**
+ * The address a link of the texts leads to, without the base path: a page of the site, in the language of the reader when it is done in it.
+ * A language whose page is not done yet leads to the English one: the tests refuse that for every language of the site.
+ */
+export function pathOf(name: string, lang: Code, offered: Record<PageId, boolean>): string {
+	const own = (page: PageId, path: (code: Code) => string) => path(offered[page] ? lang : DEFAULT);
+	if (name === 'home') return homePath(lang);
+	if (name === 'features') return own('features', featuresPath);
+	if (name === 'downloads') return own('downloads', downloadsPath);
+	if (name === 'docs') return own('docs', docsPath);
+	if (name === 'tests') return own('tests', testsPath);
+	if (name === 'licences') return '/licences.txt';
+	if (name.startsWith('docs:')) return own('docs', (code) => docPath(code, name.slice(5)));
+	return homePath(lang);
+}

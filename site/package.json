@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "vite dev",
-    "build": "bun campaign/pictures.ts && vite build",
+    "build": "bun campaign/language.ts && bun campaign/fonts.ts && bun campaign/pictures.ts && vite build",
     "postbuild": "bun test tests/build.test.ts",
     "preview": "vite preview",
     "check": "svelte-kit sync && svelte-check --fail-on-warnings",
@@ -16,9 +16,13 @@
     "stills": "bun campaign/stills.ts",
     "campaign:static": "bun campaign/static.ts",
     "campaign:e2e": "bun campaign/e2e.ts",
-    "campaign:collect": "bun campaign/collect.ts"
+    "campaign:collect": "bun campaign/collect.ts",
+    "lang": "bun campaign/lang.ts",
+    "fonts": "bun campaign/fonts.ts",
+    "pseudo": "PSEUDO=1 bun run build"
   },
   "devDependencies": {
+    "@fontsource-variable/onest": "^5.3.2",
     "@fontsource-variable/radio-canada": "^5.3.1",
     "@sveltejs/adapter-static": "^4.0.1",
     "@sveltejs/kit": "^3.5.3",
@@ -27,6 +31,7 @@
     "@types/three": "0.187.0",
     "fast-xml-parser": "^5.12.1",
     "marked": "^18.4.2",
+    "subset-font": "^2.10.0",
     "svelte": "^5.61.1",
     "svelte-check": "^4.8.1",
     "three": "0.187.0",
