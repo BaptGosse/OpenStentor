@@ -15,8 +15,9 @@ try() {
 }
 
 openbsd_pick() {
-    found=$(pkg_info -Q "$1" 2> /dev/null | sed 's/ .*//' | head -n 1)
-    echo "prepare.sh: pkg_info -Q $1: ${found:-nothing}" >&2
+    all=$(pkg_info -Q "$1" 2> /dev/null | sed 's/ .*//')
+    echo "prepare.sh: pkg_info -Q $1:" $all >&2
+    found=$(echo "$all" | grep -E "^(ttf-)?$1(-ttf|-fonts)?-[0-9]" | head -n 1)
     if [ -n "$found" ]; then
         try pkg_add -I "$found"
     fi
@@ -34,17 +35,21 @@ case $os in
         for name in rust bash python%3 libxkbcommon curl; do
             try pkg_add -I "$name"
         done
-        openbsd_pick xkeyboard-config
         openbsd_pick dejavu
-        sh "$here/swap.sh" openbsd
+        try sh "$here/swap.sh" openbsd
         ;;
     netbsd)
-        for name in mozilla-rootcerts-openssl rust bash python312 pkgconf fontconfig libxkbcommon \
-            xkeyboard-config dejavu-ttf curl modular-xorg-server; do
+        release=$(uname -r)
+        machine=$(uname -m)
+        for set in xbase xserver xfont; do
+            try sh -c "curl -fsSL https://cdn.netbsd.org/pub/NetBSD/NetBSD-$release/$machine/binary/sets/$set.tar.xz | tar -xpf - -C /"
+        done
+        for name in rust bash python312 pkgconf fontconfig libxkbcommon xkeyboard-config dejavu-ttf \
+            curl; do
             try pkg_add "$name"
         done
-        try mozilla-rootcerts install
-        sh "$here/swap.sh" netbsd
+        try ln -sf /usr/pkg/bin/python3.12 /usr/pkg/bin/python3
+        try sh "$here/swap.sh" netbsd
         ;;
     dragonfly)
         for name in rust bash python3 pkgconf fontconfig libxkbcommon xkeyboard-config dejavu curl \

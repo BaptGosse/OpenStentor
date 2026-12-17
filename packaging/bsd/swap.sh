@@ -23,7 +23,7 @@ if [ "$mb" -lt 1024 ]; then
     exit 0
 fi
 file=$dir/openstentor-swap
-head -c "$((mb * 1048576))" /dev/zero > "$file"
+dd if=/dev/zero bs=1048576 count="$mb" > "$file"
 chmod 600 "$file"
 case $os in
     dragonfly) vnconfig -e vn0 "$file" swap ;;
