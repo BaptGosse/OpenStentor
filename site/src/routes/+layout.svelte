@@ -132,6 +132,17 @@
 		font-size: 0.9375rem;
 	}
 
+	@media (prefers-reduced-motion: no-preference) {
+		header {
+			transition: translate 0.28s cubic-bezier(0.3, 0, 0.2, 1);
+		}
+	}
+
+	/* Someone who uses the bar, with the keyboard or a menu, keeps it. */
+	header:global([data-away]):not(:focus-within, :has(:popover-open)) {
+		translate: 0 -100%;
+	}
+
 	header:has(:global(~ main > .journey)) {
 		background: var(--under-bar, var(--stage));
 	}

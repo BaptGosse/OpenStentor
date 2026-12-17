@@ -16,6 +16,8 @@ export interface Booth {
 
 /** After this long, in milliseconds, the visitor is reading the pictures: the film comes only where it changes nothing. */
 const PATIENCE = 12_000;
+/** A film that is ready waits this long, in milliseconds, for the visitor to stop scrolling. Then it comes as they scroll. */
+const COURTESY = 400;
 /** A film that is not ready after this long is given up, and tried again later. */
 const DEADLINE = 25_000;
 /** How long to wait before each new try, in milliseconds. After them, the pictures stay. */
@@ -78,7 +80,7 @@ export function projector({ journey, build, lay, outdated }: Booth) {
 	const floor = () => journey.getBoundingClientRect().bottom;
 	const unseen = () => scrollY < 2 || floor() < 0;
 
-	/** Once the page is at rest. When it is late, once the film can come without being noticed. */
+	/** Once the page is at rest, or after a short wait. When it is late, once the film can come without being noticed. */
 	const still = (mine: number) =>
 		new Promise<void>((done) => {
 			const listening = new AbortController();
@@ -86,15 +88,18 @@ export function projector({ journey, build, lay, outdated }: Booth) {
 			signal.addEventListener('abort', () => listening.abort(), { once: true });
 			let timer: ReturnType<typeof setTimeout>;
 			let touched = false;
+			const asked = performance.now();
+			const enter = () => {
+				if (mine !== turn) return listening.abort();
+				const late = shown || performance.now() - opened > PATIENCE;
+				if (document.hidden || touched || (late && !unseen())) return;
+				listening.abort();
+				done();
+			};
 			const settle = () => {
 				clearTimeout(timer);
-				timer = setTimeout(() => {
-					if (mine !== turn) return listening.abort();
-					const late = shown || performance.now() - opened > PATIENCE;
-					if (document.hidden || touched || (late && !unseen())) return;
-					listening.abort();
-					done();
-				}, 160);
+				if (performance.now() - asked > COURTESY) return enter();
+				timer = setTimeout(enter, 160);
 			};
 			addEventListener('scroll', settle, options);
 			addEventListener('touchstart', () => (touched = true), options);

@@ -84,7 +84,10 @@
 		return () => show?.stop();
 	};
 
-	/** The bar of the site, and the one of the browser on a phone, take the colour of the page that passes under them. */
+	/**
+	 * The bar of the site, and the one of the browser on a phone, take the colour of the page that passes under them.
+	 * Going down, the bar leaves the film alone; it comes back with the first move up.
+	 */
 	const blend: Attachment<HTMLElement> = (journey) => {
 		const { style } = document.documentElement;
 		const header = document.querySelector<HTMLElement>('body header');
@@ -92,8 +95,13 @@
 		void theme.dark;
 		let shown = -1;
 		let frame = 0;
+		let last = scrollY;
 		const paint = () => {
 			frame = 0;
+			if (scrollY < 8 || Math.abs(scrollY - last) > 6) {
+				header.toggleAttribute('data-away', scrollY >= 8 && scrollY > last);
+				last = scrollY;
+			}
 			const left = (journey.getBoundingClientRect().bottom - header.offsetHeight) / (innerHeight * 0.8);
 			const stage = Math.round(Math.min(1, Math.max(0, left)) * 100);
 			if (stage === shown) return;
@@ -111,6 +119,7 @@
 			removeEventListener('scroll', later);
 			removeEventListener('resize', later);
 			style.removeProperty('--under-bar');
+			header.removeAttribute('data-away');
 		};
 	};
 
