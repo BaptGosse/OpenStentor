@@ -1907,6 +1907,10 @@ msgid "Show the sources that are not on a fader"
 msgstr "显示不在推子上的来源"
 
 #: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Louder than now"
+msgstr "比现在更响"
+
+#: crates/ui/ui/pages/mixes/profiles.slint
 msgid "Mix profiles"
 msgstr "混音配置"
 
@@ -8403,39 +8407,34 @@ msgstr[0] "{n} 个音源"
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "{names} and {n} more"
-msgstr "{names} 等另外 {n} 个"
-
-#: app/src/pages/mixes.rs
-#, rust-format
 msgid "{output} will play its own choice of sources."
 msgstr "{output} 将播放它自己选定的音源。"
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "Turned on: {sources}"
-msgstr "打开：{sources}"
+msgid "{output}: {mode}"
+msgstr "{output}：{mode}"
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "Turned off: {sources}"
-msgstr "关闭：{sources}"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Own level: {sources}"
-msgstr "独立电平：{sources}"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Follows its fader again: {sources}"
-msgstr "重新跟随推子：{sources}"
+msgid "{sources}: at the level of the fader for a moment, then at the level below."
+msgstr "{sources}：会先以推子的电平响一下，然后才变为下方所示的电平。"
 
 #: app/src/pages/mixes.rs
 #, rust-format
 msgid "{n} source of the profile is not on this console and is left out."
 msgid_plural "{n} sources of the profile are not on this console and are left out."
 msgstr[0] "配置中有 {n} 个音源不在这台控制台上，将被跳过。"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{source} stays off: {output} would hear itself."
+msgstr "{source} 保持关闭：否则 {output} 会听到自己的声音。"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Not in the profile: stays as it is"
+msgstr "配置中没有：保持原样"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -8547,6 +8546,66 @@ msgstr "CallMe 2 和 3 的顺序"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "Nothing to change: {output} already plays “{name}”."
+msgstr "无需更改：{output} 已在播放“{name}”。"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Not undone: the mix was changed since. ({label})"
+msgstr "未撤销：混音在此之后已被更改。（{label}）"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Bring back “{name}” on {output}?"
+msgstr "要在 {output} 上恢复“{name}”吗？"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Bring it back"
+msgstr "恢复"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Put the mix back as it was before this step?"
+msgstr "要把混音恢复到这一步之前的样子吗？"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Put it back"
+msgstr "恢复"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "The mix changed meanwhile: this is what would change now."
+msgstr "混音在此期间已被更改：以下是现在会发生的变化。"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "“{name}” on {output}"
+msgstr "“{name}”用于 {output}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "“{name}” was not brought back: nothing changed on {output}."
+msgstr "未恢复“{name}”：{output} 上没有任何更改。"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{output} plays “{name}”. Undo brings the mix back."
+msgstr "{output} 正在播放“{name}”。撤销可恢复原来的混音。"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Only a part of “{name}” got to {output}. Set: {done}. Not set: {rest}. Undo brings the mix back."
+msgstr "“{name}”只有一部分应用到了 {output}。已设置：{done}。未设置：{rest}。撤销可恢复原来的混音。"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "“{name}” could not be set whole, so {output} still plays what it played. Undo clears what was set."
+msgstr "“{name}”未能完整设置，因此 {output} 仍在播放原来的内容。撤销会清除已设置的部分。"
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "{fix}: {source} on {output}"
 msgstr "{fix}：{output} 上的 {source}"
 
@@ -8572,28 +8631,8 @@ msgstr "无法保存混音：{error}"
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "Nothing to change: {output} already plays “{name}”."
-msgstr "无需更改：{output} 已在播放“{name}”。"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Bring back “{name}” on {output}?"
-msgstr "要在 {output} 上恢复“{name}”吗？"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Bring it back"
-msgstr "恢复"
-
-#: app/src/pages/mixes.rs
-#, rust-format
 msgid "Deleted “{name}”."
 msgstr "已删除“{name}”。"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "{output}: {mode}"
-msgstr "{output}：{mode}"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -8650,21 +8689,6 @@ msgstr "重置 {output}"
 msgid "Listening is off for {n} channel. Undo brings it back."
 msgid_plural "Listening is off for {n} channels. Undo brings it back."
 msgstr[0] "已关闭 {n} 个通道的监听。撤销可恢复。"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Not undone: the mix was changed since. ({label})"
-msgstr "未撤销：混音在此之后已被更改。（{label}）"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "“{name}” on {output}"
-msgstr "“{name}”用于 {output}"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "{output} plays “{name}”. Undo brings the mix back."
-msgstr "{output} 正在播放“{name}”。撤销可恢复原来的混音。"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -13550,6 +13574,26 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#, rust-format
+#~ msgid "{names} and {n} more"
+#~ msgstr "{names} 等另外 {n} 个"
+
+#, rust-format
+#~ msgid "Turned on: {sources}"
+#~ msgstr "打开：{sources}"
+
+#, rust-format
+#~ msgid "Turned off: {sources}"
+#~ msgstr "关闭：{sources}"
+
+#, rust-format
+#~ msgid "Own level: {sources}"
+#~ msgstr "独立电平：{sources}"
+
+#, rust-format
+#~ msgid "Follows its fader again: {sources}"
+#~ msgstr "重新跟随推子：{sources}"
 
 #~ msgid "The reverb size and the robot voice of an effect pad have never been written to a real console. Try them on a pad you do not mind changing, and note what you hear."
 #~ msgstr "音效垫的混响大小和机器人声音还从未写入过真实的调音台。请在一个你不介意改动的音效垫上试试，并记下你听到的声音。"

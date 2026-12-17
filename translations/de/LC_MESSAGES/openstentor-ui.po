@@ -1907,6 +1907,10 @@ msgid "Show the sources that are not on a fader"
 msgstr "Quellen anzeigen, die auf keinem Fader liegen"
 
 #: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Louder than now"
+msgstr "Lauter als jetzt"
+
+#: crates/ui/ui/pages/mixes/profiles.slint
 msgid "Mix profiles"
 msgstr "Mix-Profile"
 
@@ -8427,33 +8431,18 @@ msgstr[1] "{n} Quellen"
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "{names} and {n} more"
-msgstr "{names} und {n} weitere"
-
-#: app/src/pages/mixes.rs
-#, rust-format
 msgid "{output} will play its own choice of sources."
 msgstr "{output} spielt dann seine eigene Quellenauswahl."
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "Turned on: {sources}"
-msgstr "Eingeschaltet: {sources}"
+msgid "{output}: {mode}"
+msgstr "{output}: {mode}"
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "Turned off: {sources}"
-msgstr "Ausgeschaltet: {sources}"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Own level: {sources}"
-msgstr "Eigener Pegel: {sources}"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Follows its fader again: {sources}"
-msgstr "Folgen wieder ihrem Fader: {sources}"
+msgid "{sources}: at the level of the fader for a moment, then at the level below."
+msgstr "{sources}: einen Moment lang mit dem Pegel des Faders, dann mit dem Pegel unten."
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -8461,6 +8450,16 @@ msgid "{n} source of the profile is not on this console and is left out."
 msgid_plural "{n} sources of the profile are not on this console and are left out."
 msgstr[0] "{n} Quelle des Profils gibt es an dieser Konsole nicht, sie wird ausgelassen."
 msgstr[1] "{n} Quellen des Profils gibt es an dieser Konsole nicht, sie werden ausgelassen."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{source} stays off: {output} would hear itself."
+msgstr "{source} bleibt aus: {output} würde sich sonst selbst hören."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Not in the profile: stays as it is"
+msgstr "Nicht im Profil: bleibt, wie sie ist"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -8573,6 +8572,66 @@ msgstr "Die Reihenfolge von CallMe 2 und 3"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "Nothing to change: {output} already plays “{name}”."
+msgstr "Nichts zu ändern: {output} spielt „{name}“ schon."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Not undone: the mix was changed since. ({label})"
+msgstr "Nicht rückgängig gemacht: Der Mix wurde seitdem geändert. ({label})"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Bring back “{name}” on {output}?"
+msgstr "„{name}“ auf {output} wiederherstellen?"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Bring it back"
+msgstr "Wiederherstellen"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Put the mix back as it was before this step?"
+msgstr "Den Mix so wiederherstellen, wie er vor diesem Schritt war?"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Put it back"
+msgstr "Wiederherstellen"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "The mix changed meanwhile: this is what would change now."
+msgstr "Der Mix hat sich inzwischen geändert: Das würde sich jetzt ändern."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "“{name}” on {output}"
+msgstr "„{name}“ auf {output}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "“{name}” was not brought back: nothing changed on {output}."
+msgstr "„{name}“ wurde nicht wiederhergestellt: Auf {output} hat sich nichts geändert."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{output} plays “{name}”. Undo brings the mix back."
+msgstr "{output} spielt „{name}“. Mit Rückgängig kommt der Mix zurück."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Only a part of “{name}” got to {output}. Set: {done}. Not set: {rest}. Undo brings the mix back."
+msgstr "Nur ein Teil von „{name}“ ist auf {output} angekommen. Eingestellt: {done}. Nicht eingestellt: {rest}. Mit Rückgängig kommt der Mix zurück."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "“{name}” could not be set whole, so {output} still plays what it played. Undo clears what was set."
+msgstr "„{name}“ konnte nicht vollständig eingestellt werden, {output} spielt also weiter, was vorher lief. Rückgängig entfernt, was schon eingestellt war."
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "{fix}: {source} on {output}"
 msgstr "{fix}: {source} auf {output}"
 
@@ -8598,28 +8657,8 @@ msgstr "Der Mix konnte nicht gespeichert werden: {error}"
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "Nothing to change: {output} already plays “{name}”."
-msgstr "Nichts zu ändern: {output} spielt „{name}“ schon."
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Bring back “{name}” on {output}?"
-msgstr "„{name}“ auf {output} wiederherstellen?"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Bring it back"
-msgstr "Wiederherstellen"
-
-#: app/src/pages/mixes.rs
-#, rust-format
 msgid "Deleted “{name}”."
 msgstr "„{name}“ gelöscht."
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "{output}: {mode}"
-msgstr "{output}: {mode}"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -8677,21 +8716,6 @@ msgid "Listening is off for {n} channel. Undo brings it back."
 msgid_plural "Listening is off for {n} channels. Undo brings it back."
 msgstr[0] "Das Abhören ist für {n} Kanal aus. Mit „Rückgängig“ ist es wieder da."
 msgstr[1] "Das Abhören ist für {n} Kanäle aus. Mit „Rückgängig“ ist es wieder da."
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Not undone: the mix was changed since. ({label})"
-msgstr "Nicht rückgängig gemacht: Der Mix wurde seitdem geändert. ({label})"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "“{name}” on {output}"
-msgstr "„{name}“ auf {output}"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "{output} plays “{name}”. Undo brings the mix back."
-msgstr "{output} spielt „{name}“. Mit Rückgängig kommt der Mix zurück."
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -13600,6 +13624,26 @@ msgstr "Dez"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day}. {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "{names} and {n} more"
+#~ msgstr "{names} und {n} weitere"
+
+#, rust-format
+#~ msgid "Turned on: {sources}"
+#~ msgstr "Eingeschaltet: {sources}"
+
+#, rust-format
+#~ msgid "Turned off: {sources}"
+#~ msgstr "Ausgeschaltet: {sources}"
+
+#, rust-format
+#~ msgid "Own level: {sources}"
+#~ msgstr "Eigener Pegel: {sources}"
+
+#, rust-format
+#~ msgid "Follows its fader again: {sources}"
+#~ msgstr "Folgen wieder ihrem Fader: {sources}"
 
 #~ msgid "The reverb size and the robot voice of an effect pad have never been written to a real console. Try them on a pad you do not mind changing, and note what you hear."
 #~ msgstr "Die Hallgröße und die Roboterstimme eines Effekt-Pads wurden noch nie auf eine echte Konsole geschrieben. Probiere sie an einem Pad aus, das du ruhig ändern darfst, und notiere, was du hörst."

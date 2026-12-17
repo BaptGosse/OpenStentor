@@ -1906,6 +1906,10 @@ msgid "Show the sources that are not on a fader"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Louder than now"
+msgstr ""
+
+#: crates/ui/ui/pages/mixes/profiles.slint
 msgid "Mix profiles"
 msgstr ""
 
@@ -8426,32 +8430,17 @@ msgstr[1] ""
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "{names} and {n} more"
-msgstr ""
-
-#: app/src/pages/mixes.rs
-#, rust-format
 msgid "{output} will play its own choice of sources."
 msgstr ""
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "Turned on: {sources}"
+msgid "{output}: {mode}"
 msgstr ""
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "Turned off: {sources}"
-msgstr ""
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Own level: {sources}"
-msgstr ""
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Follows its fader again: {sources}"
+msgid "{sources}: at the level of the fader for a moment, then at the level below."
 msgstr ""
 
 #: app/src/pages/mixes.rs
@@ -8460,6 +8449,16 @@ msgid "{n} source of the profile is not on this console and is left out."
 msgid_plural "{n} sources of the profile are not on this console and are left out."
 msgstr[0] ""
 msgstr[1] ""
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{source} stays off: {output} would hear itself."
+msgstr ""
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Not in the profile: stays as it is"
+msgstr ""
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -8572,6 +8571,66 @@ msgstr ""
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "Nothing to change: {output} already plays “{name}”."
+msgstr ""
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Not undone: the mix was changed since. ({label})"
+msgstr ""
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Bring back “{name}” on {output}?"
+msgstr ""
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Bring it back"
+msgstr ""
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Put the mix back as it was before this step?"
+msgstr ""
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Put it back"
+msgstr ""
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "The mix changed meanwhile: this is what would change now."
+msgstr ""
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "“{name}” on {output}"
+msgstr ""
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "“{name}” was not brought back: nothing changed on {output}."
+msgstr ""
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{output} plays “{name}”. Undo brings the mix back."
+msgstr ""
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Only a part of “{name}” got to {output}. Set: {done}. Not set: {rest}. Undo brings the mix back."
+msgstr ""
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "“{name}” could not be set whole, so {output} still plays what it played. Undo clears what was set."
+msgstr ""
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "{fix}: {source} on {output}"
 msgstr ""
 
@@ -8597,27 +8656,7 @@ msgstr ""
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "Nothing to change: {output} already plays “{name}”."
-msgstr ""
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Bring back “{name}” on {output}?"
-msgstr ""
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Bring it back"
-msgstr ""
-
-#: app/src/pages/mixes.rs
-#, rust-format
 msgid "Deleted “{name}”."
-msgstr ""
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "{output}: {mode}"
 msgstr ""
 
 #: app/src/pages/mixes.rs
@@ -8676,21 +8715,6 @@ msgid "Listening is off for {n} channel. Undo brings it back."
 msgid_plural "Listening is off for {n} channels. Undo brings it back."
 msgstr[0] ""
 msgstr[1] ""
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Not undone: the mix was changed since. ({label})"
-msgstr ""
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "“{name}” on {output}"
-msgstr ""
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "{output} plays “{name}”. Undo brings the mix back."
-msgstr ""
 
 #: app/src/pages/mixes.rs
 #, rust-format

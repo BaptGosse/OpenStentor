@@ -1907,6 +1907,10 @@ msgid "Show the sources that are not on a fader"
 msgstr "[Šhöw thé šöürçéš thát áré ñöt öñ á fádér ñöñöé ñöÿñö ñöé]"
 
 #: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Louder than now"
+msgstr "[Löüdér tháñ ñöw ñöñöé]"
+
+#: crates/ui/ui/pages/mixes/profiles.slint
 msgid "Mix profiles"
 msgstr "[Míx pröfíléš ñöñö]"
 
@@ -8427,33 +8431,18 @@ msgstr[1] "[{n} šöürçéš ñöñöé ñ]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "{names} and {n} more"
-msgstr "[{names} áñd {n} möré ñöñöé]"
-
-#: app/src/pages/mixes.rs
-#, rust-format
 msgid "{output} will play its own choice of sources."
 msgstr "[{output} wíll pláý ítš öwñ çhöíçé öf šöürçéš. ñöñöé ñöÿñö ñöéñ]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "Turned on: {sources}"
-msgstr "[Türñéd öñ: {sources} ñöñöé ñ]"
+msgid "{output}: {mode}"
+msgstr "[{output}: {mode} ñöñöé ñöÿ]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "Turned off: {sources}"
-msgstr "[Türñéd öff: {sources} ñöñöé ñ]"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Own level: {sources}"
-msgstr "[Öwñ lévél: {sources} ñöñöé ñ]"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Follows its fader again: {sources}"
-msgstr "[Föllöwš ítš fádér ágáíñ: {sources} ñöñöé ñöÿñö ñ]"
+msgid "{sources}: at the level of the fader for a moment, then at the level below."
+msgstr "[{sources}: át thé lévél öf thé fádér för á möméñt, théñ át thé lévél bélöw. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -8461,6 +8450,16 @@ msgid "{n} source of the profile is not on this console and is left out."
 msgid_plural "{n} sources of the profile are not on this console and are left out."
 msgstr[0] "[{n} šöürçé öf thé pröfílé íš ñöt öñ thíš çöñšölé áñd íš léft öüt. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
 msgstr[1] "[{n} šöürçéš öf thé pröfílé áré ñöt öñ thíš çöñšölé áñd áré léft öüt. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{source} stays off: {output} would hear itself."
+msgstr "[{source} štáýš öff: {output} wöüld héár ítšélf. ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Not in the profile: stays as it is"
+msgstr "[Ñöt íñ thé pröfílé: štáýš áš ít íš ñöñöé ñöÿñö]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -8573,6 +8572,66 @@ msgstr "[Thé ördér öf ÇállMé 2 áñd 3 ñöñöé ñöÿ]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "Nothing to change: {output} already plays “{name}”."
+msgstr "[Ñöthíñg tö çháñgé: {output} álréádý pláýš “{name}”. ñöñöé ñöÿñö ñöéñö]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Not undone: the mix was changed since. ({label})"
+msgstr "[Ñöt üñdöñé: thé míx wáš çháñgéd šíñçé. ({label}) ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Bring back “{name}” on {output}?"
+msgstr "[Bríñg báçk “{name}” öñ {output}? ñöñöé ñöÿ]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Bring it back"
+msgstr "[Bríñg ít báçk ñöñö]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Put the mix back as it was before this step?"
+msgstr "[Püt thé míx báçk áš ít wáš béföré thíš štép? ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Put it back"
+msgstr "[Püt ít báçk ñöñöé ñö]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "The mix changed meanwhile: this is what would change now."
+msgstr "[Thé míx çháñgéd méáñwhílé: thíš íš whát wöüld çháñgé ñöw. ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "“{name}” on {output}"
+msgstr "[“{name}” öñ {output} ñöñöé]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "“{name}” was not brought back: nothing changed on {output}."
+msgstr "[“{name}” wáš ñöt bröüght báçk: ñöthíñg çháñgéd öñ {output}. ñöñöé ñöÿñö ñöéñö ÿñ]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{output} plays “{name}”. Undo brings the mix back."
+msgstr "[{output} pláýš “{name}”. Üñdö bríñgš thé míx báçk. ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Only a part of “{name}” got to {output}. Set: {done}. Not set: {rest}. Undo brings the mix back."
+msgstr "[Öñlý á párt öf “{name}” göt tö {output}. Šét: {done}. Ñöt šét: {rest}. Üñdö bríñgš thé míx báçk. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "“{name}” could not be set whole, so {output} still plays what it played. Undo clears what was set."
+msgstr "[“{name}” çöüld ñöt bé šét whölé, šö {output} štíll pláýš whát ít pláýéd. Üñdö çléárš whát wáš šét. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöé]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "{fix}: {source} on {output}"
 msgstr "[{fix}: {source} öñ {output} ñöñöé ñö]"
 
@@ -8598,28 +8657,8 @@ msgstr "[Thé míx çöüld ñöt bé képt: {error} ñöñöé ñöÿñö]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "Nothing to change: {output} already plays “{name}”."
-msgstr "[Ñöthíñg tö çháñgé: {output} álréádý pláýš “{name}”. ñöñöé ñöÿñö ñöéñö]"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Bring back “{name}” on {output}?"
-msgstr "[Bríñg báçk “{name}” öñ {output}? ñöñöé ñöÿ]"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Bring it back"
-msgstr "[Bríñg ít báçk ñöñö]"
-
-#: app/src/pages/mixes.rs
-#, rust-format
 msgid "Deleted “{name}”."
 msgstr "[Délétéd “{name}”. ñöñö]"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "{output}: {mode}"
-msgstr "[{output}: {mode} ñöñöé ñöÿ]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -8677,21 +8716,6 @@ msgid "Listening is off for {n} channel. Undo brings it back."
 msgid_plural "Listening is off for {n} channels. Undo brings it back."
 msgstr[0] "[Líštéñíñg íš öff för {n} çháññél. Üñdö bríñgš ít báçk. ñöñöé ñöÿñö ñöéñö ÿ]"
 msgstr[1] "[Líštéñíñg íš öff för {n} çháññélš. Üñdö bríñgš ít báçk. ñöñöé ñöÿñö ñöéñö ÿñ]"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Not undone: the mix was changed since. ({label})"
-msgstr "[Ñöt üñdöñé: thé míx wáš çháñgéd šíñçé. ({label}) ñöñöé ñöÿñö ñöéñ]"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "“{name}” on {output}"
-msgstr "[“{name}” öñ {output} ñöñöé]"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "{output} plays “{name}”. Undo brings the mix back."
-msgstr "[{output} pláýš “{name}”. Üñdö bríñgš thé míx báçk. ñöñöé ñöÿñö ñöéñ]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
