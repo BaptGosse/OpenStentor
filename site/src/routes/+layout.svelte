@@ -11,7 +11,7 @@
 	import { LICENCE_URL, SOURCE } from '#lib/config.ts';
 	import { generated } from '#lib/generated.ts';
 	import script from '#lib/lang/inline.txt?raw';
-	import { keepLanguage, showNeutral } from '#lib/lang/bar.ts';
+	import { dressLinks, followLinks, keepLanguage, showNeutral } from '#lib/lang/bar.ts';
 	import { DEFAULT } from '#lib/lang/languages.ts';
 	import { ownHref } from '#lib/lang/here.ts';
 	import { pathOf } from '#lib/lang/links.ts';
@@ -47,7 +47,9 @@
 	const isCurrent = (target: string) => ownHref().startsWith(target.replace(/\/$/, ''));
 
 	afterNavigate(({ type }) => {
-		if (type === 'enter') showNeutral();
+		if (type !== 'enter') return;
+		showNeutral();
+		dressLinks();
 	});
 </script>
 
@@ -61,7 +63,7 @@
 	{/if}
 </svelte:head>
 
-<svelte:document {@attach theme.listen} />
+<svelte:document {@attach theme.listen} {@attach followLinks} />
 <svelte:window onpageshow={keepLanguage} />
 
 {#if page.data.missing}

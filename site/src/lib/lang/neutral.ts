@@ -39,3 +39,9 @@ export function neutralOf(
 	const offered = Object.keys(alternates).filter((other) => other !== fallback);
 	return chooseLanguage(preferences, offered, remembered, languages, fallback) === code ? neutral : null;
 }
+
+/** The neutral address of a link to a page of this language, or null for any other link. `own` gives those that are not the English one behind the code. */
+export function neutralLink(path: string, code: string, own: Record<string, string>, fallback = 'en'): string | null {
+	if (code === fallback || !path.startsWith(`/${code}/`)) return null;
+	return own[path] ?? path.slice(code.length + 1);
+}
