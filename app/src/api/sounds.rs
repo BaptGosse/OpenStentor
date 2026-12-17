@@ -5,6 +5,7 @@
 //! is converted once and kept in the cache. The sound reaches the stream through the output it
 //! plays on: a channel of the console, when the person chose one.
 
+use std::collections::HashMap;
 use std::collections::hash_map::DefaultHasher;
 use std::fs;
 use std::hash::{Hash, Hasher};
@@ -86,10 +87,25 @@ struct Running {
     started: Instant,
 }
 
+/// How many times every sound, and each sound by its identity, was stopped: a sound that was being
+/// prepared when its stop came must not start afterwards.
+#[derive(Default)]
+struct Stops {
+    all: u64,
+    each: HashMap<String, u64>,
+}
+
+impl Stops {
+    fn seen(&self, id: &str) -> (u64, u64) {
+        (self.all, self.each.get(id).copied().unwrap_or(0))
+    }
+}
+
 /// The sounds that play now.
 #[derive(Default)]
 pub struct Board {
     running: Mutex<Vec<Running>>,
+    stops: Mutex<Stops>,
 }
 
 static BOARD: LazyLock<Board> = LazyLock::new(Board::default);
@@ -129,6 +145,10 @@ impl Board {
         self.list().iter().map(|r| (r.id.clone(), r.started.elapsed())).collect()
     }
 
+    fn stops(&self) -> MutexGuard<'_, Stops> {
+        self.stops.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
     pub fn is_playing(&self, play: &Play) -> bool {
         let id = play.id();
         self.list().iter().any(|r| r.id == id)
@@ -147,8 +167,9 @@ impl Board {
         spawn: impl FnOnce(&Play) -> Result<Child, String>,
     ) -> Result<(), String> {
         let id = play.id();
-        {
+        let seen = {
             let mut list = self.list();
+            let seen = self.stops().seen(&id);
             let playing = list.iter().any(|r| r.id == id);
             if playing {
                 stop_one(&mut list, &id);
@@ -159,9 +180,16 @@ impl Board {
             if list.len() >= MAX_SOUNDS {
                 return Err(tr!("{count} sounds already play: stop one first", count = MAX_SOUNDS));
             }
+            seen
+        };
+        let mut child = spawn(play)?;
+        let mut list = self.list();
+        if self.stops().seen(&id) != seen {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Ok(());
         }
-        let child = spawn(play)?;
-        self.list().push(Running { id, child, started: Instant::now() });
+        list.push(Running { id, child, started: Instant::now() });
         Ok(())
     }
 
@@ -172,14 +200,19 @@ impl Board {
         }
     }
 
-    /// Stops the sound of `play`, whatever its mode.
+    /// Stops the sound of `play`, whatever its mode, and the same sound that is still being
+    /// prepared.
     pub fn stop(&self, play: &Play) {
-        stop_one(&mut self.list(), &play.id());
+        let id = play.id();
+        let mut list = self.list();
+        stop_one(&mut list, &id);
+        *self.stops().each.entry(id).or_insert(0) += 1;
     }
 
     /// Stops every sound; tells how many played.
     pub fn stop_all(&self) -> usize {
         let mut list = self.list();
+        self.stops().all += 1;
         let count = list.len();
         for r in list.iter_mut() {
             let _ = r.child.kill();
@@ -328,6 +361,56 @@ mod tests {
         assert_eq!(board.count(), 2);
         assert_eq!(board.stop_all(), 2);
         assert_eq!(board.count(), 0);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_sound_stopped_while_it_is_prepared_does_not_start() {
+        let board = Board::default();
+        let one = play(SoundMode::OneShot);
+        let other = Play { file: PathBuf::from("/sounds/other.wav"), ..one.clone() };
+        board.press_with(&one, |p| {
+            board.stop_all();
+            sleeper(p)
+        })
+        .expect("dropped");
+        assert_eq!(board.count(), 0, "Escape came before the sound was ready");
+        board.press_with(&one, |p| {
+            board.stop(&other);
+            sleeper(p)
+        })
+        .expect("started");
+        assert_eq!(board.count(), 1, "the stop of another sound does not reach it");
+        board.press_with(&other, |p| {
+            board.stop(p);
+            sleeper(p)
+        })
+        .expect("dropped");
+        assert_eq!(board.count(), 1, "the stop of this very sound does");
+        board.press_with(&other, sleeper).expect("a later press starts again");
+        assert_eq!(board.count(), 2);
+        board.stop_all();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_held_sound_that_is_let_go_while_it_is_prepared_never_plays() {
+        let board = Board::default();
+        let hold = play(SoundMode::Hold);
+        board.press_with(&hold, |p| {
+            board.release(p);
+            sleeper(p)
+        })
+        .expect("dropped");
+        assert_eq!(board.count(), 0);
+        let toggle = play(SoundMode::Toggle);
+        board.press_with(&toggle, |p| {
+            board.release(p);
+            sleeper(p)
+        })
+        .expect("started");
+        assert_eq!(board.count(), 1, "a release only matters to a sound that plays while held");
+        board.stop_all();
     }
 
     #[test]
