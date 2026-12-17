@@ -607,6 +607,12 @@ impl Panel {
                 if let Some(ui) = this.ui() {
                     let mut draft = this.read_draft(&ui);
                     draft.learn(&message);
+                    let from = ui.session().seat().and_then(|seat| seat.key());
+                    if let Some(b) = this.editor.borrow_mut().original.as_mut()
+                        && b.source.is_some()
+                    {
+                        b.source = from.map(|key| key.to_hex());
+                    }
                     let custom = ui.global::<PrefsPage>().get_e_custom();
                     this.load_draft(&draft, custom);
                 }

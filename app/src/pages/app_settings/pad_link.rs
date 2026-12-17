@@ -1,44 +1,66 @@
 //! The Pads page side of the bindings: what a MIDI trigger pad does on this computer. The editor of
 //! a pad reads and writes the binding of Settings, MIDI bindings, that answers the pad's message;
-//! it never keeps a list of its own.
+//! it never keeps a list of its own. Everything else that the pad runs is said on its page.
 
+use std::collections::HashMap;
 use std::time::Duration;
 
-use openstentor_i18n::{self as i18n, tr};
-use slint::{ComponentHandle, Model, SharedString};
+use openstentor_i18n::{self as i18n, tr, trn};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
-use super::{Panel, Shared, strings};
+use super::{Panel, Shared, binding_name, strings};
+use crate::api::midi::Binding;
 use crate::api::sounds::{self, Play, SoundMode};
 use crate::chord::{Chord, Modifiers};
 use crate::pages::computer;
-use crate::pages::midi_bindings::ActionKind;
-use crate::pages::pad_actions::{self, Applied, Built, Fields, Output, PadTrigger, Sends, What};
+use crate::pages::midi_bindings::{ActionKind, action_summary, trigger_summary};
+use crate::pages::pad_actions::{self, Applied, Built, Fields, Followed, Output, PadTrigger, Sends, What};
 use crate::window::{self, At, Component};
-use crate::{AppWindow, PadsComputer, PadsPage};
+use crate::{AppWindow, PadBinding, PadsComputer, PadsPage};
 
 /// The raw `padType` of a MIDI trigger pad.
 const TRIGGER_PAD: i32 = 4;
 /// How often a sound that was tried is looked at, to tell the button when it ends.
 const WATCH: Duration = Duration::from_millis(400);
 
-/// What the editor remembers in a window between two fills.
+/// A choice that lacks something, or cannot be read: it stays on the screen of its pad for as long
+/// as the binding it would replace is the same.
+struct Unfinished {
+    fields: Fields,
+    over: Option<Binding>,
+}
+
+/// What the editor remembers of the pads of one console between two fills.
 #[derive(Default)]
 struct Linked {
     /// The outputs of the list shown, in order.
     outputs: Vec<Output>,
-    /// What the person chose for a pad but did not finish, so that the choice stays on the screen.
-    draft: Option<(i32, Fields)>,
-    /// Whether the desktop offers to press keys; asked once for each pad opened.
+    unfinished: HashMap<i32, Unfinished>,
+    /// The text being typed, and the pad it is for.
+    typed: Option<(PadTrigger, Fields)>,
+    /// The pad shown, with the message its binding was last seen on.
+    followed: Option<PadTrigger>,
+    /// The bindings listed under the choice, in order.
+    others: Vec<Binding>,
+    /// The binding just removed, and the pad it was removed from.
+    removed: Option<(i32, Binding)>,
+    /// Whether the desktop offers to press keys, once it has answered; asked for each pad opened.
     offered: Option<bool>,
+    asked: bool,
 }
 
 fn pad_triggers(ui: &AppWindow) -> Vec<PadTrigger> {
+    let session = ui.session();
+    let console = session.seat().and_then(|seat| seat.key());
+    let alone = session.seat().is_none_or(|seat| seat.registry().count() < 2);
     ui.global::<PadsPage>()
         .get_pads()
         .iter()
         .filter(|p| p.present && p.kind == TRIGGER_PAD)
         .map(|p| PadTrigger {
             index: p.index,
+            console,
+            alone,
             custom: p.trigger_custom,
             note: p.trigger_type == 1,
             control: p.trigger_control,
@@ -68,21 +90,37 @@ fn play_of(fields: &Fields) -> Option<Play> {
     }
 }
 
-fn keys_note(offered: bool) -> String {
-    if offered {
+fn keys_note(offered: Option<bool>) -> String {
+    if offered == Some(true) {
         tr!(
             "Your desktop asks once before OpenStentor can press keys. Nothing is pressed without your answer."
         )
     } else if cfg!(any(windows, target_os = "macos")) {
         tr!("OpenStentor cannot press keys on Windows and macOS yet.")
+    } else if offered.is_none() {
+        tr!("Looking for the portal of your desktop")
     } else {
         tr!("This desktop does not let an application press keys. GNOME and KDE do, through their portal.")
     }
 }
 
-fn conflict_text(ui: &AppWindow, others: &[i32]) -> String {
+/// Asks the desktop, away from the interface, whether it lets an application press keys.
+fn ask_desktop(ui: &AppWindow) {
+    let component: &Component = ui;
+    let window = component.as_weak();
+    std::thread::spawn(move || {
+        let offered = crate::platform::keys::offered();
+        later(window, move |shared, ui| {
+            ui.state::<Linked>().borrow_mut().offered = Some(offered);
+            show(shared, ui);
+        });
+    });
+}
+
+fn conflict_text(ui: &AppWindow, pad: &PadTrigger, others: &[i32]) -> String {
     let per_bank = ui.global::<PadsPage>().get_pads_per_bank().max(1);
     match others {
+        [] if pad.same_as_record() => tr!("The record key of the console sends the same message."),
         [] => String::new(),
         [one] => tr!(
             "Pad {pad} of bank {bank} sends the same message.",
@@ -93,25 +131,126 @@ fn conflict_text(ui: &AppWindow, others: &[i32]) -> String {
     }
 }
 
+fn hold_note(pad: &PadTrigger) -> String {
+    if pad.send != Sends::Both {
+        tr!("Hold needs the pad to send a message when it is released. Choose Both under Sends, above.")
+    } else if pad.pressed() == pad.released() {
+        tr!("Hold needs the value when released to differ from the value when pressed. Change one, above.")
+    } else {
+        String::new()
+    }
+}
+
+fn own_of(shared: &Shared, pad: &PadTrigger) -> Option<Binding> {
+    let bindings = &shared.prefs.borrow().midi_bindings;
+    pad_actions::own_binding(bindings, pad).map(|i| bindings[i].clone())
+}
+
+/// Lists what the pad runs besides its own binding, and the one that stayed on the message it sent
+/// before; says when nothing runs because the bindings are switched off.
+fn show_others(shared: &Shared, ui: &AppWindow, pad: &PadTrigger, all: &[PadTrigger]) {
+    let page = ui.global::<PadsComputer>();
+    let linked = ui.state::<Linked>();
+    let prefs = shared.prefs.borrow();
+    let bindings = &prefs.midi_bindings;
+    let own = pad_actions::own_binding(bindings, pad);
+    let shared_with = |i: usize| all.iter().any(|o| o.index != pad.index && o.runs(&bindings[i]));
+    let before = linked.borrow().followed.filter(|p| p.index == pad.index);
+    let left = before.and_then(|before| pad_actions::own_binding(bindings, &before));
+    if left.is_none() && own.is_some_and(|i| !shared_with(i)) {
+        linked.borrow_mut().followed = Some(*pad);
+    }
+    let also: Vec<usize> =
+        pad_actions::bindings_for(bindings, pad).into_iter().filter(|i| Some(*i) != own).collect();
+    let mut rows: Vec<PadBinding> = also
+        .iter()
+        .map(|i| {
+            let binding = &bindings[*i];
+            let wide = pad_actions::is_wide(binding, pad);
+            let trigger = trigger_summary(&binding.trigger);
+            PadBinding {
+                text: tr!("This pad also does this: {action}", action = action_summary(&binding.action))
+                    .into(),
+                detail: match wide {
+                    true => tr!(
+                        "{message}: it can answer other pads too, so it is changed in Settings.",
+                        message = trigger
+                    ),
+                    false => trigger,
+                }
+                .into(),
+                removable: !wide,
+            }
+        })
+        .collect();
+    let left = left.filter(|i| Some(*i) != own && !also.contains(i));
+    if let Some(i) = left {
+        let binding = &bindings[i];
+        rows.push(PadBinding {
+            text: tr!(
+                "This stays on the message the pad sent before: {action}",
+                action = action_summary(&binding.action)
+            )
+            .into(),
+            detail: match shared_with(i) {
+                true => {
+                    tr!("{message}: another pad still sends it.", message = trigger_summary(&binding.trigger))
+                }
+                false => trigger_summary(&binding.trigger),
+            }
+            .into(),
+            removable: true,
+        });
+    }
+    page.set_others(ModelRc::new(VecModel::from(rows)));
+
+    let off = !prefs.midi_enabled && (own.is_some() || !also.is_empty());
+    let more = bindings.len() - usize::from(own.is_some());
+    let note = match (off, more) {
+        (false, _) => String::new(),
+        (true, 0) => tr!("The bindings are switched off, so this pad does nothing on the computer."),
+        (true, _) => trn!(
+            "The bindings are switched off, so this pad does nothing on the computer. Running them also runs {n} other binding of Settings.",
+            "The bindings are switched off, so this pad does nothing on the computer. Running them also runs {n} other bindings of Settings.",
+            more
+        ),
+    };
+    page.set_off_note(note.into());
+
+    let deleted = shared.deleted.borrow();
+    let mut linked = linked.borrow_mut();
+    let removed = match (&linked.removed, deleted.as_ref()) {
+        (Some((index, gone)), Some((_, last))) if *index == pad.index && gone == last => {
+            tr!("Removed from this pad: {action}", action = binding_name(gone))
+        }
+        _ => String::new(),
+    };
+    page.set_removed(removed.into());
+    linked.others = also.into_iter().chain(left).map(|i| bindings[i].clone()).collect();
+}
+
 /// Fills the editor from the pad it shows and the binding that answers it.
 pub fn show(shared: &Shared, ui: &AppWindow) {
     let page = ui.global::<PadsComputer>();
     let Some((pad, all)) = current(ui) else { return };
     let linked = ui.state::<Linked>();
-    let original = {
-        let prefs = shared.prefs.borrow();
-        pad_actions::bindings_for(&prefs.midi_bindings, &pad)
-            .first()
-            .map(|i| prefs.midi_bindings[*i].action.clone())
+    let own = own_of(shared, &pad);
+    let original = own.as_ref().map(|b| b.action.clone());
+    let unfinished = {
+        let mut linked = linked.borrow_mut();
+        linked.unfinished.retain(|index, choice| *index != pad.index || choice.over == own);
+        let typed = linked.typed.as_ref().filter(|(p, _)| p.index == pad.index).map(|(_, f)| f.clone());
+        typed.or_else(|| linked.unfinished.get(&pad.index).map(|choice| choice.fields.clone()))
     };
-    let draft = linked.borrow().draft.as_ref().filter(|(i, _)| *i == pad.index).map(|(_, f)| f.clone());
-    let fields = draft.or_else(|| original.as_ref().map(Fields::of)).unwrap_or_default();
+    let fields = unfinished.or_else(|| original.as_ref().map(Fields::of)).unwrap_or_default();
 
     page.set_message(pad.summary().into());
     let others = pad_actions::sharing(&all, &pad);
-    page.set_conflict(conflict_text(ui, &others).into());
-    let free = if others.is_empty() { None } else { pad_actions::free_number(&all, &pad) };
+    let conflict = conflict_text(ui, &pad, &others);
+    let free = if conflict.is_empty() { None } else { pad_actions::free_number(&all, &pad) };
+    page.set_conflict(conflict.into());
     page.set_free_number(free.map_or(-1, i32::from));
+    show_others(shared, ui, &pad, &all);
 
     page.set_kinds(strings(What::ALL.iter().map(|w| i18n::t(w.label()))));
     page.set_kind(fields.what.index());
@@ -136,25 +275,17 @@ pub fn show(shared: &Shared, ui: &AppWindow) {
     page.set_volume(fields.volume);
     page.set_mode(fields.mode.index());
     page.set_playing(play_of(&fields).is_some_and(|p| sounds::board().is_playing(&p)));
-    let hold_note = fields.what == What::Sound && fields.mode == SoundMode::Hold && pad.send != Sends::Both;
-    let note = if hold_note {
-        tr!("Hold needs the pad to send a message when it is released. Choose Both under Sends, above.")
-    } else {
-        String::new()
-    };
+    let hold = fields.what == What::Sound && fields.mode == SoundMode::Hold;
+    let note = if hold { hold_note(&pad) } else { String::new() };
     page.set_note(note.into());
 
-    let offered = {
-        let known = linked.borrow().offered;
-        known.unwrap_or_else(|| {
-            let now = crate::platform::keys::offered();
-            linked.borrow_mut().offered = Some(now);
-            now
-        })
-    };
+    if fields.what == What::Keys && !std::mem::replace(&mut linked.borrow_mut().asked, true) {
+        ask_desktop(ui);
+    }
+    let offered = linked.borrow().offered;
     page.set_keys(fields.keys.as_str().into());
-    page.set_keys_offered(offered);
-    page.set_keys_allowed(offered && crate::platform::keys::allowed());
+    page.set_keys_offered(offered == Some(true));
+    page.set_keys_allowed(offered == Some(true) && crate::platform::keys::allowed());
     page.set_keys_note(keys_note(offered).into());
 
     page.set_program(fields.program.as_str().into());
@@ -169,13 +300,24 @@ pub fn show(shared: &Shared, ui: &AppWindow) {
     page.set_p1_label(labels.first().map(|l| i18n::t(l)).unwrap_or_default().into());
     page.set_p2_label(labels.get(1).map(|l| i18n::t(l)).unwrap_or_default().into());
     page.set_p1_max(if matches!(fields.action, Some(ActionKind::Mute | ActionKind::Unmute)) { 9 } else { 8 });
-    page.set_custom(fields.what == What::Openstentor && fields.action.is_none());
-
-    let missing = match pad_actions::build(&fields, original.as_ref()) {
-        Ok(Built::Incomplete(text)) => text,
+    let built = pad_actions::build(&fields, original.as_ref());
+    let missing = match &built {
+        Ok(Built::Incomplete(text)) => text.as_str(),
+        _ => "",
+    };
+    let custom = fields.what == What::Openstentor && fields.action.is_none() && missing.is_empty();
+    page.set_custom(custom);
+    page.set_missing(missing.into());
+    if let Err(why) = &built {
+        page.set_error(why.as_str().into());
+    }
+    let pending = match (&built, &original) {
+        (Ok(Built::Incomplete(_)) | Err(_), Some(action)) => {
+            tr!("Until then, this pad still does this: {action}", action = action_summary(action))
+        }
         _ => String::new(),
     };
-    page.set_missing(missing.into());
+    page.set_pending(pending.into());
 }
 
 /// Fills the editors of every window, after the bindings changed.
@@ -210,45 +352,95 @@ fn read_fields(ui: &AppWindow) -> Fields {
 }
 
 impl Panel {
-    /// Makes the bindings say what the editor says.
+    /// Makes the bindings say what the editor says of the pad it shows.
     fn commit(&self, ui: &AppWindow, fields: Fields) {
-        let page = ui.global::<PadsComputer>();
-        let Some((pad, _)) = current(ui) else { return };
-        let original = {
-            let prefs = self.prefs.borrow();
-            pad_actions::bindings_for(&prefs.midi_bindings, &pad)
-                .first()
-                .map(|i| prefs.midi_bindings[*i].action.clone())
-        };
-        let built = match pad_actions::build(&fields, original.as_ref()) {
-            Ok(built) => built,
-            Err(why) => {
-                page.set_error(why.into());
-                return;
+        if let Some((pad, _)) = current(ui) {
+            self.commit_on(ui, pad, fields);
+        }
+    }
+
+    fn commit_on(&self, ui: &AppWindow, pad: PadTrigger, fields: Fields) {
+        let linked = ui.state::<Linked>();
+        let over = own_of(self, &pad);
+        let built = pad_actions::build(&fields, over.as_ref().map(|b| &b.action));
+        ui.global::<PadsComputer>().set_error(SharedString::new());
+        {
+            let mut linked = linked.borrow_mut();
+            linked.typed = None;
+            if matches!(built, Ok(Built::Incomplete(_)) | Err(_)) {
+                linked.unfinished.insert(pad.index, Unfinished { fields, over });
+            } else {
+                linked.unfinished.remove(&pad.index);
             }
-        };
-        page.set_error(SharedString::new());
-        let incomplete = matches!(built, Built::Incomplete(_));
-        ui.state::<Linked>().borrow_mut().draft = incomplete.then(|| (pad.index, fields));
-        let applied = {
-            let mut prefs = self.prefs.borrow_mut();
-            let applied = pad_actions::apply(&mut prefs.midi_bindings, &pad, built);
-            if applied == Applied::Changed {
-                prefs.midi_enabled = true;
-            }
-            applied
-        };
+        }
+        let Ok(built) = built else { return show(self, ui) };
+        let applied = pad_actions::apply(&mut self.prefs.borrow_mut().midi_bindings, &pad, built);
         match applied {
-            Applied::Unchanged => show(self, ui),
+            Applied::Unchanged => return show(self, ui),
             Applied::Changed => {
-                self.save();
-                self.reconfigure();
+                let mut linked = linked.borrow_mut();
+                linked.removed = None;
+                linked.followed = Some(pad);
             }
-            Applied::Removed(index, binding) => {
-                *self.deleted.borrow_mut() = Some((index, binding));
-                self.save();
-                self.reconfigure();
+            Applied::Removed(index, binding) => self.removed(ui, pad.index, index, binding),
+        }
+        self.save();
+        self.reconfigure();
+    }
+
+    /// Remembers a binding that was removed from a pad, for the undo of the pad and of Settings.
+    fn removed(&self, ui: &AppWindow, pad: i32, index: usize, binding: Binding) {
+        ui.state::<Linked>().borrow_mut().removed = Some((pad, binding.clone()));
+        *self.deleted.borrow_mut() = Some((index, binding));
+    }
+
+    /// Applies the text that was typed and not confirmed, to the pad it was typed for.
+    fn finish_typing(&self, ui: &AppWindow) {
+        let typed = ui.state::<Linked>().borrow_mut().typed.take();
+        if let Some((pad, fields)) = typed {
+            self.commit_on(ui, pad, fields);
+        }
+    }
+
+    /// Keeps the binding of the pad shown on the message it sends, when that message has changed.
+    fn follow(&self, ui: &AppWindow) {
+        let Some((pad, all)) = current(ui) else { return };
+        let linked = ui.state::<Linked>();
+        let before = linked.borrow().followed.filter(|p| p.index == pad.index && p.console == pad.console);
+        if let Some((typed, _)) = linked.borrow_mut().typed.as_mut() {
+            *typed = pad;
+        }
+        let Some(before) = before else {
+            linked.borrow_mut().followed = Some(pad);
+            return;
+        };
+        let followed = pad_actions::follow(&mut self.prefs.borrow_mut().midi_bindings, &all, &before, &pad);
+        if followed != Followed::Moved {
+            return;
+        }
+        {
+            let mut linked = linked.borrow_mut();
+            linked.followed = Some(pad);
+            if let Some(choice) = linked.unfinished.get_mut(&pad.index) {
+                choice.over = own_of(self, &pad);
             }
+        }
+        self.save();
+        self.reconfigure();
+    }
+
+    fn remove_other(&self, ui: &AppWindow, row: usize) {
+        let wanted = ui.state::<Linked>().borrow().others.get(row).cloned();
+        let Some((pad, _)) = current(ui) else { return };
+        let gone = {
+            let bindings = &mut self.prefs.borrow_mut().midi_bindings;
+            let at = bindings.iter().position(|b| Some(b) == wanted.as_ref());
+            at.map(|i| (i, bindings.remove(i)))
+        };
+        if let Some((index, binding)) = gone {
+            self.removed(ui, pad.index, index, binding);
+            self.save();
+            self.reconfigure();
         }
     }
 
@@ -320,25 +512,60 @@ pub fn wire(ui: &AppWindow, panel: &Panel) {
     page.on_refresh(move |index| {
         let Some(ui) = p.ui() else { return };
         let page = ui.global::<PadsComputer>();
+        let linked = ui.state::<Linked>();
+        let elsewhere = linked.borrow().typed.as_ref().is_some_and(|(pad, _)| pad.index != index);
+        if elsewhere {
+            p.finish_typing(&ui);
+        }
         page.set_pad(index);
         page.set_error(SharedString::new());
         page.set_sound_error(SharedString::new());
         page.set_recording(false);
+        linked.borrow_mut().asked = false;
+        p.follow(&ui);
+        show(&p, &ui);
+    });
+    let p = panel.clone();
+    page.on_typed(move || {
+        let Some(ui) = p.ui() else { return };
+        if let Some((pad, _)) = current(&ui) {
+            ui.state::<Linked>().borrow_mut().typed = Some((pad, read_fields(&ui)));
+        }
+    });
+    let p = panel.clone();
+    page.on_typing_done(move || {
+        if let Some(ui) = p.ui() {
+            p.finish_typing(&ui);
+        }
+    });
+    let p = panel.clone();
+    page.on_remove_other(move |row| {
+        if let (Some(ui), Ok(row)) = (p.ui(), usize::try_from(row)) {
+            p.remove_other(&ui, row);
+        }
+    });
+    let p = panel.clone();
+    page.on_undo_remove(move || {
+        let Some(ui) = p.ui() else { return };
         {
             let linked = ui.state::<Linked>();
             let mut linked = linked.borrow_mut();
-            linked.offered = None;
-            if linked.draft.as_ref().is_some_and(|(i, _)| *i != index) {
-                linked.draft = None;
-            }
+            linked.removed = None;
+            linked.unfinished.remove(&ui.global::<PadsComputer>().get_pad());
         }
-        show(&p, &ui);
+        p.undo_delete();
     });
+    let p = panel.clone();
+    page.on_run_bindings(move || p.change(|prefs| prefs.midi_enabled = true));
     let p = panel.clone();
     page.on_kind_selected(move |i| {
         let Some(ui) = p.ui() else { return };
         ui.global::<PadsComputer>().set_kind(i);
-        let fields = read_fields(&ui);
+        let mut fields = read_fields(&ui);
+        if fields.what == What::Openstentor {
+            let own = current(&ui).and_then(|(pad, _)| own_of(&p, &pad)).map(|b| Fields::of(&b.action));
+            fields.action = own.filter(|f| f.what == What::Openstentor).and_then(|f| f.action);
+        }
         p.commit(&ui, fields);
     });
     let p = panel.clone();

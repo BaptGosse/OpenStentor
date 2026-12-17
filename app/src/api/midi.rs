@@ -10,7 +10,7 @@ use std::process::Stdio;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use openstentor_device::place::{Owner, Place, Thing};
 use serde::{Deserialize, Serialize};
@@ -31,6 +31,8 @@ pub const DEVICE_NAME: &str = "rodecaster";
 const SEARCH: Duration = Duration::from_secs(2);
 /// Programs a binding may have running at once.
 const MAX_PROGRAMS: usize = 8;
+/// Time during which a message can be what the console answers to a pad or a note OpenStentor sent.
+const ECHO: Duration = Duration::from_millis(400);
 
 /// True for the name a system gives a console's MIDI port.
 pub fn is_console_port(name: &str) -> bool {
@@ -155,14 +157,13 @@ impl Trigger {
     }
 
     /// Whether `message` is the release of the press this trigger waits for: the note off of a
-    /// note, a controller back at 0.
+    /// note, or any value but the one of the press. A trigger for any value only knows 0.
     pub fn releases(&self, message: &Message) -> bool {
         let same = self.number == message.number && self.channel.is_none_or(|c| c == message.channel);
+        let back = self.value.map_or(message.value == 0, |pressed| message.value != pressed);
         match self.kind {
-            Kind::NoteOn => same && message.kind == Kind::NoteOff,
-            Kind::ControlChange => {
-                same && message.kind == Kind::ControlChange && message.value == 0 && self.value != Some(0)
-            }
+            Kind::NoteOn => same && (message.kind == Kind::NoteOff || (message.kind == Kind::NoteOn && back)),
+            Kind::ControlChange => same && message.kind == Kind::ControlChange && back,
             Kind::NoteOff | Kind::ProgramChange => false,
         }
     }
@@ -195,8 +196,39 @@ pub struct Binding {
     /// The console it acts on, by name or key; the one that sent the message when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub console: Option<String>,
+    /// The key of the console whose messages it answers; every console when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
     pub trigger: Trigger,
     pub action: Action,
+}
+
+impl Binding {
+    /// Whether it answers the console whose key is `from`.
+    pub fn listens_to(&self, from: Option<&str>) -> bool {
+        self.source.is_none() || self.source.as_deref() == from
+    }
+}
+
+/// Keeps a binding that presses a pad or plays a note on the console from answering its own effect,
+/// which would press it again without end.
+#[derive(Debug, Default)]
+struct Echoes {
+    sent: HashMap<usize, Instant>,
+}
+
+impl Echoes {
+    /// Whether the binding at `index` may run at `now`.
+    fn allows(&mut self, index: usize, action: &Action, now: Instant) -> bool {
+        if !matches!(action, Action::Api { command: Command::PadPress { .. } | Command::MidiNote { .. } }) {
+            return true;
+        }
+        if self.sent.get(&index).is_some_and(|at| now.saturating_duration_since(*at) < ECHO) {
+            return false;
+        }
+        self.sent.insert(index, now);
+        true
+    }
 }
 
 /// Calls `on_message` for each message the console sends until `stop` is set. Returns when the
@@ -264,9 +296,20 @@ pub struct MidiService {
 
 impl MidiService {
     pub fn start(bindings: Vec<Binding>, api: Arc<Api>) -> MidiService {
+        MidiService::start_after(None, bindings, api)
+    }
+
+    /// [`MidiService::start`], once `before` has let go of the ports. The caller does not wait.
+    pub fn start_after(before: Option<MidiService>, bindings: Vec<Binding>, api: Arc<Api>) -> MidiService {
         let stop = Arc::new(AtomicBool::new(false));
+        if let Some(before) = &before {
+            before.stop.store(true, Ordering::Relaxed);
+        }
         let flag = stop.clone();
         let thread = thread::spawn(move || {
+            if let Some(before) = before {
+                before.stop();
+            }
             let bindings = Arc::new(bindings);
             let running = Arc::new(AtomicUsize::new(0));
             let mut readers: HashMap<SessionId, JoinHandle<()>> = HashMap::new();
@@ -283,22 +326,40 @@ impl MidiService {
                     let (flag, api) = (flag.clone(), api.clone());
                     let (bindings, running) = (bindings.clone(), running.clone());
                     let reader = thread::spawn(move || {
+                        let mut echoes = Echoes::default();
+                        let mut held: Vec<Play> = Vec::new();
                         let _ = read_messages(&path, &flag, |message| {
-                            for binding in bindings.iter() {
+                            let own = entry.remote.seat().key().map(|k| k.to_hex());
+                            for (i, binding) in bindings.iter().enumerate() {
+                                if !binding.listens_to(own.as_deref()) {
+                                    continue;
+                                }
                                 match &binding.action {
                                     Action::Sound(play)
                                         if play.mode == SoundMode::Hold
                                             && binding.trigger.releases(&message) =>
                                     {
                                         sounds::board().release(play);
+                                        held.retain(|p| p != play);
                                     }
-                                    _ if binding.trigger.matches(&message) => {
+                                    action if binding.trigger.matches(&message) => {
+                                        if !echoes.allows(i, action, Instant::now()) {
+                                            continue;
+                                        }
+                                        if let Action::Sound(play) = action
+                                            && play.mode == SoundMode::Hold
+                                        {
+                                            held.push(play.clone());
+                                        }
                                         run_action(binding, &message, &entry, &api, &running);
                                     }
                                     _ => {}
                                 }
                             }
                         });
+                        for play in &held {
+                            sounds::board().release(play);
+                        }
                     });
                     readers.insert(id, reader);
                 }
@@ -438,6 +499,7 @@ mod tests {
         assert_eq!(bindings.len(), 2);
         assert!(matches!(&bindings[1].action, Action::Shell { program, .. } if program == "notify-send"));
         assert!(bindings.iter().all(|b| b.console.is_none()), "bindings written before consoles had names");
+        assert!(bindings.iter().all(|b| b.listens_to(Some("00ff")) && b.listens_to(None)));
         let again: Vec<Binding> =
             serde_json::from_str(&serde_json::to_string(&bindings).expect("write")).expect("read");
         assert_eq!(again, bindings);
@@ -458,7 +520,39 @@ mod tests {
         assert!(!cc.releases(&Message { value: 127, ..back }));
         let any = Trigger { value: None, ..cc.clone() };
         assert!(any.releases(&back) && any.matches(&back), "a press of any value also matches the release");
-        assert!(!Trigger { value: Some(0), ..cc }.releases(&back));
+        assert!(!any.releases(&Message { value: 64, ..back }));
+        assert!(!Trigger { value: Some(0), ..cc.clone() }.releases(&back));
+        assert!(cc.releases(&Message { value: 64, ..back }), "the pad has its own value when released");
+        assert!(
+            !cc.releases(&Message { channel: 2, ..back }) && !cc.releases(&Message { number: 8, ..back })
+        );
+
+        let loud = Trigger { value: Some(100), ..note };
+        assert!(loud.releases(&Message { kind: Kind::NoteOn, value: 10, ..off }) && loud.releases(&off));
+        assert!(!loud.releases(&Message { kind: Kind::NoteOn, value: 100, ..off }));
+    }
+
+    #[test]
+    fn a_binding_made_for_one_console_does_not_answer_another() {
+        let text = r#"{"source":"00000000000000ff","trigger":{"kind":"note_on","number":36},
+                       "action":{"type":"stop_sounds"}}"#;
+        let binding: Binding = serde_json::from_str(text).expect("parse");
+        assert!(binding.listens_to(Some("00000000000000ff")));
+        assert!(!binding.listens_to(Some("00000000000000fe")) && !binding.listens_to(None));
+        assert!(serde_json::to_string(&binding).expect("write").contains("\"source\":\"00000000000000ff\""));
+    }
+
+    #[test]
+    fn a_pad_pressed_by_a_binding_does_not_press_it_again() {
+        let press = Action::Api { command: Command::PadPress { bank: 1, pad: 1 } };
+        let marker = Action::Api { command: Command::RecorderMarker };
+        let (mut echoes, start) = (Echoes::default(), Instant::now());
+        assert!(echoes.allows(0, &press, start));
+        assert!(!echoes.allows(0, &press, start + ECHO / 4), "what comes back is not a press");
+        assert!(echoes.allows(1, &press, start + ECHO / 4), "another binding may run once");
+        assert!(!echoes.allows(1, &press, start + ECHO / 2), "two that press each other stop too");
+        assert!(echoes.allows(0, &press, start + ECHO), "the next press of the person counts");
+        assert!(echoes.allows(2, &marker, start) && echoes.allows(2, &marker, start));
     }
 
     #[test]

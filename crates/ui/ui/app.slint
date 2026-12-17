@@ -63,6 +63,10 @@ export component AppWindow inherits Window {
     callback pad-bank-next();
     callback record-pressed();
 
+    changed page => {
+        PadsComputer.typing-done();
+    }
+
     property <bool> narrow: self.width < 1100px;
     property <bool> roomy: self.width >= 960px;
     property <ThemeChoice> theme-choice: Theme.choice;
