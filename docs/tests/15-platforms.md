@@ -38,6 +38,17 @@ E15-25 to E15-30, in that order: they tell whether the console is safe there.
 | E15-51 | e2e | Windows and macOS: open each file dialog (sound, several sounds, folder of sounds, board, show, voice preset, folder of the recordings) | the dialog of the system, with the right kinds of files; cancelling changes nothing | to run |
 | E15-52 | e2e | Windows and macOS: Recordings page, `On this computer`; play a recording from the middle, then try to record the console's sound | plays from there and stops at once; the page says that recording on the computer is for Linux only | to run |
 | E15-53 | e2e | Every system: Settings, start at login, on then off, with a restart of the session in between; then the same with `--demo` | starts with the session, then no longer; the demonstration never changes it | to run |
+| E15-57 | unit | `cargo test -p openstentor --lib portable` | the name `-portable.exe` in any case, or a folder `OpenStentor-data` beside the program, turns the mode on; `bin` follows the program above on Windows only; a place that cannot be written is refused with its reason | to run |
+| E15-58 | unit | `cargo test -p openstentor --lib paths` | the folders of the portable mode are named after their use and keep `demo` apart | to run |
+| E15-59 | static | `actionlint .github/workflows/builds.yml .github/workflows/windows-proof.yml` | no error | to run |
+| E15-60 | e2e | Windows 11: Windows proof workflow with `only` set to `portable` | the portable program opens from a folder of its own; `OpenStentor-data` appears beside it; nothing new in `%APPDATA%`, `%LOCALAPPDATA%` or the registry; picture `portable-01-folder-beside` | to run |
+| E15-61 | e2e | Windows: unpack the `.zip`, start `OpenStentor.exe` with `--demo`, then create `OpenStentor-data` beside it and start again; run `bin\openstentor.exe --demo info` | the first start writes in `%APPDATA%\openstentor`, the second in `OpenStentor-data`, and the command line program uses the same folder | to run |
+| E15-62 | e2e | Windows: put the portable program in a folder where you have no right to write (read-only drive, or Program Files) and start it | a warning says that it cannot write there and why; the usual folders are used; nothing is lost | to run |
+| E15-63 | e2e | Windows: portable program, Settings | the folders show `Portable folder` and its button opens it; one sentence says that everything is kept beside the program; Start at login is off, unavailable, and says why | to run |
+| E15-64 | e2e | Windows: portable program, make a notification appear (lose the demo console, or a copy ends) | the notification appears under the name of Windows PowerShell; no key is made in `HKCU\Software\Classes\AppUserModelId` | to run |
+| E15-65 | e2e | Windows: MSI wizard to the progress page, in each of the nine languages | the line "Status: Creating shortcuts" and its label are whole, the bar is under them | to run |
+| E15-66 | e2e | Windows: read the table `Control` of the final MSI for `ProgressDlg` (`WindowsInstaller.Installer`, then install in French) | `ActionText` and `StatusLabel` are 15 high, `ProgressBar` is at 118 or lower, and the French transform still applies | to run |
+| E15-67 | unit | `bun test` in `site/` | `tests/downloads.test.ts` passes: the portable program and the `.zip` are found for x86-64, ARM64 and 32-bit x86, and never offered in place of an installer | to run |
 
 ## Windows and macOS with a console
 

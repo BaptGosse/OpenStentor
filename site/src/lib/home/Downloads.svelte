@@ -3,7 +3,7 @@
 	import Choice from '#lib/components/Choice.svelte';
 	import Command from '#lib/components/Command.svelte';
 	import { SOURCE } from '#lib/config.ts';
-	import { FAMILIES, isBeta, madeFor, setupFor, storeFor, SYSTEMS } from '#lib/downloads.ts';
+	import { archiveFor, FAMILIES, isBeta, madeFor, portableFor, setupFor, storeFor, SYSTEMS } from '#lib/downloads.ts';
 	import { formatSize } from '#lib/format.ts';
 	import { typo } from '#lib/i18n.ts';
 	import { fromRepository, fromSource } from '#lib/install.ts';
@@ -24,6 +24,8 @@
 	const full = $derived([linux && choice.family === 'other' ? 'Linux' : name, choice.system === 'macos' ? '' : text.processors[choice.processor]].filter(Boolean).join(', '));
 	const source = $derived(fromSource(choice.family, SOURCE, choice.system));
 	const setup = $derived(machine.release ? setupFor(machine.release.assets, choice.system) : null);
+	const portable = $derived(machine.release ? portableFor(machine.release.assets, choice) : null);
+	const archive = $derived(machine.release ? archiveFor(machine.release.assets, choice) : null);
 	const repository = $derived(linux && machine.file ? fromRepository(choice.family) : null);
 	const all = $derived(pathOf('downloads', lang, page.data.offered));
 	const store = $derived(storeFor(choice.system));
@@ -58,6 +60,8 @@
 				</details>
 			{/if}
 			{#if setup}<p class="file"><a href={setup.url} rel="external">{text.setup}</a> (.exe, {formatSize(setup.size, lang)})</p>{/if}
+			{#if portable}<p class="file"><a href={portable.url} rel="external">{text.portable.exe}</a> (.exe, {formatSize(portable.size, lang)}). {typo(text.portable.exeText, lang)}</p>{/if}
+			{#if archive}<p class="file"><a href={archive.url} rel="external">{text.portable.zip}</a> (.zip, {formatSize(archive.size, lang)}). {typo(text.portable.zipText, lang)}</p>{/if}
 		{:else}
 			<p class="wait">
 				{#if linux && choice.family === 'arch' && SOURCE.file('packaging/linux/arch/PKGBUILD')}<a href={SOURCE.file('packaging/linux/arch/PKGBUILD')}>{typo(text.arch, lang)}</a>{:else}{typo(fill(text.preparing, { name: full }), lang)}{/if}

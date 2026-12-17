@@ -12,9 +12,9 @@ bouton de téléchargement puisse se calculer à partir du système et du proces
 
 | Système | Processeur | Fichier conseillé | Autres fichiers |
 |--------|-----------|----------------|-------------|
-| Windows 10, 11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `.zip`, rien à installer ; `openstentor-<version>-windows-setup.exe`, tout processeur |
-| Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | `.zip` ; le même `-windows-setup.exe` |
-| Windows 10 | x86 32 bits | `openstentor-<version>-windows-i686.msi` | `.zip` ; le même `-windows-setup.exe` |
+| Windows 10, 11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `openstentor-<version>-windows-setup.exe`, tout processeur ; `openstentor-<version>-windows-x86_64-portable.exe` et `openstentor-<version>-windows-x86_64.zip`, rien à installer |
+| Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | le même `-windows-setup.exe` ; `-windows-aarch64-portable.exe` et `-windows-aarch64.zip` |
+| Windows 10 | x86 32 bits | `openstentor-<version>-windows-i686.msi` | le même `-windows-setup.exe` ; `-windows-i686-portable.exe` et `-windows-i686.zip` |
 | Windows 10, 11 | les trois | `openstentor-<version>-windows.msixbundle`, seulement une fois signé | `openstentor-<version>-windows.appinstaller` à côté |
 | macOS 12 et suivants | Apple silicon et Intel | `openstentor-<version>-macos-universal.dmg` | |
 | Linux, glibc 2.35 et suivantes | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.*.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz`, `openstentor-<version>-1-x86_64.pkg.tar.zst` |
@@ -42,7 +42,11 @@ Trois façons de l’installer, avec le même aspect et le même résultat :
 - **Le `-windows-setup.exe`** : un seul fichier pour les trois processeurs. Il choisit le bon MSI, affiche les mêmes pages dans les
   mêmes langues et l’installe. On le désinstalle dans Applications installées, comme le MSI, qui reste la seule entrée.
   Il est environ trois fois plus lourd, car il embarque les trois.
-- **Le `.zip`** : décompressez-le où vous voulez et ouvrez `OpenStentor.exe` ; le programme en ligne de commande est `bin\openstentor.exe`.
+
+Deux autres ne demandent aucune installation, pour une clé USB ou un ordinateur où l’installation est interdite :
+
+- **Le programme portable**, `openstentor-<version>-windows-<processeur>-portable.exe` : un seul fichier, à prendre quand vous ne voulez rien d’autre. Ouvrez-le là où il est. Il garde ses réglages, ses shows, ses enregistrements et son cache dans un dossier `OpenStentor-data` à côté de lui, et n’écrit rien dans `%APPDATA%`, `%LOCALAPPDATA%` ni dans le registre. S’il ne peut pas écrire à cet endroit (disque en lecture seule, Program Files), il le dit et utilise les dossiers habituels. Il ne peut pas démarrer avec Windows, ses notifications portent le nom de Windows PowerShell, et Windows le bloque comme les autres fichiers, car il n’est pas signé (voir plus bas).
+- **Le `.zip`** : décompressez-le où vous voulez et ouvrez `OpenStentor.exe` ; il contient aussi le programme en ligne de commande, `bin\openstentor.exe`. Il utilise `%APPDATA%\openstentor` comme le MSI, sauf si un dossier nommé `OpenStentor-data` se trouve à côté de `OpenStentor.exe` : créez-en un pour le rendre portable lui aussi, et le programme en ligne de commande le suit.
 
 Installations silencieuses, pour les scripts et pour un parc d’ordinateurs :
 

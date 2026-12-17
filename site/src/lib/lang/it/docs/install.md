@@ -12,9 +12,9 @@ può essere calcolato a partire dal sistema e dal processore:
 
 | Sistema | Processore | File consigliato | Altri file |
 |--------|-----------|----------------|-------------|
-| Windows 10, 11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `.zip`, senza installazione; `openstentor-<version>-windows-setup.exe`, qualsiasi processore |
-| Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | `.zip`; lo stesso `-windows-setup.exe` |
-| Windows 10 | x86 a 32 bit | `openstentor-<version>-windows-i686.msi` | `.zip`; lo stesso `-windows-setup.exe` |
+| Windows 10, 11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `openstentor-<version>-windows-setup.exe`, qualsiasi processore; `openstentor-<version>-windows-x86_64-portable.exe` e `openstentor-<version>-windows-x86_64.zip`, senza installazione |
+| Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | lo stesso `-windows-setup.exe`; `-windows-aarch64-portable.exe` e `-windows-aarch64.zip` |
+| Windows 10 | x86 a 32 bit | `openstentor-<version>-windows-i686.msi` | lo stesso `-windows-setup.exe`; `-windows-i686-portable.exe` e `-windows-i686.zip` |
 | Windows 10, 11 | tutti e tre | `openstentor-<version>-windows.msixbundle`, solo quando sarà firmato | `openstentor-<version>-windows.appinstaller` accanto |
 | macOS 12 e successivi | Apple silicon e Intel | `openstentor-<version>-macos-universal.dmg` | |
 | Linux, glibc 2.35 e successive | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.*.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz`, `openstentor-<version>-1-x86_64.pkg.tar.zst` |
@@ -42,7 +42,11 @@ Ci sono tre modi per installarlo, con lo stesso aspetto e lo stesso risultato:
 - **Il file `-windows-setup.exe`**: un solo file per i tre processori. Sceglie l’MSI giusto, mostra le stesse pagine nelle stesse
   lingue e lo installa. Si rimuove da App installate, come l’MSI, che resta l’unica voce.
   Pesa circa tre volte di più, perché li contiene tutti e tre.
-- **Il file `.zip`**: estrai l’archivio dove vuoi e apri `OpenStentor.exe`; il programma da riga di comando è `bin\openstentor.exe`.
+
+Altri due non richiedono installazione, per una chiavetta USB o un computer su cui non si può installare:
+
+- **Il programma portatile**, `openstentor-<version>-windows-<processore>-portable.exe`: un solo file, da prendere quando non vuoi altro. Aprilo dove si trova. Tiene impostazioni, show, registrazioni e cache in una cartella `OpenStentor-data` accanto a sé, e non scrive nulla in `%APPDATA%`, `%LOCALAPPDATA%` né nel registro. Se non può scrivere lì (unità in sola lettura, Program Files) lo dice e usa le cartelle abituali. Non può avviarsi con Windows, le sue notifiche compaiono con il nome di Windows PowerShell, e Windows lo blocca come gli altri file, perché non è firmato (vedi sotto).
+- **Il file `.zip`**: estrai l’archivio dove vuoi e apri `OpenStentor.exe`; contiene anche il programma da riga di comando, `bin\openstentor.exe`. Usa `%APPDATA%\openstentor` come l’MSI, a meno che accanto a `OpenStentor.exe` ci sia una cartella chiamata `OpenStentor-data`: creane una per renderlo portatile anch’esso, e il programma da riga di comando la segue.
 
 Installazioni silenziose, per gli script e per un parco di computer:
 

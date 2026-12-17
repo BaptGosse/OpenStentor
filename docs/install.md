@@ -12,9 +12,9 @@ button can be computed from the system and the processor:
 
 | System | Processor | Preferred file | Other files |
 |--------|-----------|----------------|-------------|
-| Windows 10, 11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `.zip`, nothing to install; `openstentor-<version>-windows-setup.exe`, any processor |
-| Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | `.zip`; the same `-windows-setup.exe` |
-| Windows 10 | 32-bit x86 | `openstentor-<version>-windows-i686.msi` | `.zip`; the same `-windows-setup.exe` |
+| Windows 10, 11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `openstentor-<version>-windows-setup.exe`, any processor; `openstentor-<version>-windows-x86_64-portable.exe` and `openstentor-<version>-windows-x86_64.zip`, nothing to install |
+| Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | the same `-windows-setup.exe`; `-windows-aarch64-portable.exe` and `-windows-aarch64.zip` |
+| Windows 10 | 32-bit x86 | `openstentor-<version>-windows-i686.msi` | the same `-windows-setup.exe`; `-windows-i686-portable.exe` and `-windows-i686.zip` |
 | Windows 10, 11 | all three | `openstentor-<version>-windows.msixbundle`, only once it is signed | `openstentor-<version>-windows.appinstaller` beside it |
 | macOS 12 and later | Apple silicon and Intel | `openstentor-<version>-macos-universal.dmg` | |
 | Linux, glibc 2.35 and later | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.*.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz`, `openstentor-<version>-1-x86_64.pkg.tar.zst` |
@@ -42,7 +42,17 @@ Three ways to install it, with the same look and the same result:
 - **The `-windows-setup.exe`**: one file for the three processors. It picks the right MSI, shows the same pages in the
   same languages, and installs it. Removing it is done in Installed apps, like the MSI, which it leaves as the only entry.
   It is about three times heavier, because it carries all three.
-- **The `.zip`**: unpack it anywhere and open `OpenStentor.exe`; the command line program is `bin\openstentor.exe`.
+
+Two more need no installation, for a USB stick or a computer where you may not install:
+
+- **The portable program**, `openstentor-<version>-windows-<processor>-portable.exe`: one file, to take when you want
+  nothing else. Open it where it is. It keeps its settings, shows, recordings and cache in an `OpenStentor-data` folder
+  beside itself, and writes nothing in `%APPDATA%`, `%LOCALAPPDATA%` or the registry. When it cannot write there (a
+  read-only drive, Program Files) it says so and uses the usual folders. It cannot start with Windows, and its
+  notifications come under the name of Windows PowerShell.
+- **The `.zip`**: unpack it anywhere and open `OpenStentor.exe`; it also holds the command line program,
+  `bin\openstentor.exe`. It uses `%APPDATA%\openstentor` like the MSI, unless a folder named `OpenStentor-data` stands
+  beside `OpenStentor.exe`: create one to make it portable too, and the command line program follows it.
 
 Silent installs, for scripts and for a fleet of computers:
 
@@ -56,7 +66,7 @@ msiexec /x openstentor-<version>-windows-x86_64.msi /qn
 Removing OpenStentor never deletes your shows, your sounds and your settings: they stay in `%APPDATA%\openstentor`, and the
 wizard says so before it removes anything.
 
-The files are not signed yet: Windows shows "Windows protected your PC"; choose "More info", then "Run anyway".
+The files are not signed yet, the portable program included: Windows shows "Windows protected your PC"; choose "More info", then "Run anyway".
 
 **MSIX.** The `.msixbundle` is the format of the Microsoft Store and of the "Install" button of Windows 11. It is not
 offered to anybody until it is signed, because Windows refuses a package that is unsigned or signed by a stranger.

@@ -77,6 +77,7 @@ export const DOWNLOAD: DownloadCopy = {
 	preparing: 'Die Datei für {name} ist in Vorbereitung.',
 	repository: { title: 'Mit deinem Paketmanager', text: `Der empfohlene Weg. Diese Befehle fügen das signierte Repository von ${NAME} hinzu und installieren die fertig gebaute Version. Neue Versionen kommen dann mit den Updates deines Systems.` },
 	setup: 'Eine Datei für jeden Prozessor',
+	portable: { exe: 'Portables Programm', exeText: 'Eine einzelne Datei für einen USB-Stick oder einen Computer, auf dem du nichts installieren darfst. Es speichert seine Einstellungen neben sich.', zip: 'Archiv', zipText: 'Ebenfalls ohne Installation, und es enthält auch das Kommandozeilenprogramm (bin\\openstentor.exe).' },
 	store: 'Im Microsoft Store holen',
 	mac: 'Eine App für Apple Silicon und Intel.',
 	arch: 'Unter Arch baust du das Paket mit dem Rezept aus dem Repository.',

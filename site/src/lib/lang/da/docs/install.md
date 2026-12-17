@@ -12,9 +12,9 @@ udregnes ud fra system og processor:
 
 | System | Processor | Foretrukken fil | Andre filer |
 |--------|-----------|-----------------|-------------|
-| Windows 10, 11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `.zip`, intet at installere; `openstentor-<version>-windows-setup.exe`, enhver processor |
-| Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | `.zip`; den samme `-windows-setup.exe` |
-| Windows 10 | 32-bit x86 | `openstentor-<version>-windows-i686.msi` | `.zip`; den samme `-windows-setup.exe` |
+| Windows 10, 11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `openstentor-<version>-windows-setup.exe`, enhver processor; `openstentor-<version>-windows-x86_64-portable.exe` og `openstentor-<version>-windows-x86_64.zip`, intet at installere |
+| Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | den samme `-windows-setup.exe`; `-windows-aarch64-portable.exe` og `-windows-aarch64.zip` |
+| Windows 10 | 32-bit x86 | `openstentor-<version>-windows-i686.msi` | den samme `-windows-setup.exe`; `-windows-i686-portable.exe` og `-windows-i686.zip` |
 | Windows 10, 11 | alle tre | `openstentor-<version>-windows.msixbundle`, først når den er signeret | `openstentor-<version>-windows.appinstaller` ved siden af |
 | macOS 12 og nyere | Apple silicon og Intel | `openstentor-<version>-macos-universal.dmg` | |
 | Linux, glibc 2.35 og nyere | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.*.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz`, `openstentor-<version>-1-x86_64.pkg.tar.zst` |
@@ -42,7 +42,11 @@ Der er tre måder at installere det på, med samme udseende og samme resultat:
 - **`-windows-setup.exe`**: én fil til de tre processorer. Den vælger den rigtige MSI, viser de samme sider på de samme
   sprog og installerer den. Den fjernes i Installerede apps, ligesom MSI-filen, som forbliver den eneste post.
   Den er cirka tre gange så stor, fordi den indeholder alle tre.
-- **`.zip`-filen**: pak den ud, hvor du vil, og åbn `OpenStentor.exe`; kommandolinjeprogrammet er `bin\openstentor.exe`.
+
+To andre kræver ingen installation, til en USB-nøgle eller en computer, hvor du ikke må installere noget:
+
+- **Det bærbare program**, `openstentor-<version>-windows-<processor>-portable.exe`: én fil, til dig der ikke vil have andet. Åbn den, hvor den ligger. Den gemmer sine indstillinger, shows, optagelser og cache i en mappe `OpenStentor-data` ved siden af sig selv og skriver intet i `%APPDATA%`, `%LOCALAPPDATA%` eller registreringsdatabasen. Kan den ikke skrive der (skrivebeskyttet drev, Program Files), siger den det og bruger de sædvanlige mapper. Den kan ikke starte med Windows, dens beskeder kommer under navnet Windows PowerShell, og Windows blokerer den som de andre filer, fordi den ikke er signeret (se nedenfor).
+- **`.zip`-filen**: pak den ud, hvor du vil, og åbn `OpenStentor.exe`; den indeholder også kommandolinjeprogrammet, `bin\openstentor.exe`. Den bruger `%APPDATA%\openstentor` som MSI-filen, medmindre en mappe ved navn `OpenStentor-data` ligger ved siden af `OpenStentor.exe`: opret en for at gøre den bærbar også, og kommandolinjeprogrammet følger den.
 
 Lydløse installationer, til scripts og til mange computere:
 

@@ -63,7 +63,9 @@ published from a draft that the workflow created.
 ## Windows: signing and the Microsoft Store
 
 Every Windows file is unsigned until a certificate exists. The job `Windows installer and MSIX bundle` makes the
-`-windows-setup.exe` and the MSIX bundle after the three `Windows` jobs.
+`-windows-setup.exe` and the MSIX bundle after the three `Windows` jobs. Each `Windows` job also makes the `.zip` and
+`-windows-<arch>-portable.exe`, a copy of `OpenStentor.exe` whose name makes it keep its files in `OpenStentor-data`; they
+reach `SHA256SUMS` and the attestations with the other files of `dist`.
 
 - **Unsigned bundle.** With no certificate, `openstentor-<version>-windows.msixbundle` goes to the artifact
   `store-windows`, never to the release, because Windows cannot install it. It is the file to upload to the Store.

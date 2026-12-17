@@ -113,6 +113,8 @@ export interface DownloadCopy {
 	repository: { title: string; text: string };
 	/** The setup program of Windows, that holds the installer of each processor. */
 	setup: string;
+	/** The portable program and the archive of Windows, each with the one sentence that says when to take it. */
+	portable: { exe: string; exeText: string; zip: string; zipText: string };
 	/** The button of the Microsoft Store, shown beside the installer once the listing exists. */
 	store: string;
 	mac: string;

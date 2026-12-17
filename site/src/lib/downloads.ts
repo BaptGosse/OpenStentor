@@ -39,7 +39,7 @@ export const isBeta = (version: string) => /^0\./.test(version);
 /** The file of a release for a machine, or nothing while it is in preparation. */
 export function fileFor(assets: Asset[], { system, family, processor }: Choice): Asset | null {
 	if (system === 'macos') return assets.find((a) => /\.dmg$/i.test(a.name)) ?? null;
-	const kind = system === 'windows' ? /\.(msi|exe)$/i : KINDS[family];
+	const kind = system === 'windows' ? /(?<!-portable)\.(msi|exe)$/i : KINDS[family];
 	const found = kind && assets.find((a) => kind.test(a.name) && NAMES[processor].test(a.name));
 	if (found) return found;
 	if (system === 'linux' && family === 'other') return assets.find((a) => /-linux-(?!musl)[^/]*\.tar\.gz$/i.test(a.name) && NAMES[processor].test(a.name)) ?? null;
@@ -48,6 +48,14 @@ export function fileFor(assets: Asset[], { system, family, processor }: Choice):
 
 /** The setup program of Windows, one file for every processor. */
 export const setupFor = (assets: Asset[], system: System): Asset | null => (system === 'windows' ? (assets.find((a) => /-windows-setup\.exe$/i.test(a.name)) ?? null) : null);
+
+/** The portable program of Windows: one file for a processor, that keeps its settings beside itself. */
+export const portableFor = (assets: Asset[], { system, processor }: Pick<Choice, 'system' | 'processor'>): Asset | null =>
+	system === 'windows' ? (assets.find((a) => /-windows-[^/]*-portable\.exe$/i.test(a.name) && NAMES[processor].test(a.name)) ?? null) : null;
+
+/** The archive of Windows, with the program, the command line program and nothing to install. */
+export const archiveFor = (assets: Asset[], { system, processor }: Pick<Choice, 'system' | 'processor'>): Asset | null =>
+	system === 'windows' ? (assets.find((a) => /-windows-[^/]*\.zip$/i.test(a.name) && NAMES[processor].test(a.name)) ?? null) : null;
 
 /** The Microsoft Store page, for a Windows machine, once the listing exists. */
 export const storeFor = (system: System, url: string | null = STORE_URL): string | null => (system === 'windows' ? url : null);

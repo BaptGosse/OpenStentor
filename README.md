@@ -127,7 +127,9 @@ printf '\n[openstentor]\nInclude = /etc/pacman.d/openstentor-mirrorlist\n' | sud
 [releases page](https://github.com/BaptGosse/OpenStentor/releases), with `SHA256SUMS` to check it:
 `sha256sum -c SHA256SUMS --ignore-missing`.
 
-- **Windows**: the `.msi` of your processor, or `openstentor-*-windows-setup.exe` for any of them. They are not signed
+- **Windows**: the `.msi` of your processor, or `openstentor-*-windows-setup.exe` for any of them. For a USB stick or a computer where you may not install, take
+  `openstentor-*-windows-<processor>-portable.exe`, one file that keeps its settings beside itself, or the `.zip`, which
+  also holds the command line program. None of them is signed
   yet, so Windows says "Windows protected your PC": choose "More info", then "Run anyway".
 - **macOS**: open the `.dmg` and drag OpenStentor to Applications. It is not notarised yet: the first time, allow
   it in System Settings, Privacy and Security, "Open Anyway".

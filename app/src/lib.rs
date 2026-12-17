@@ -36,6 +36,7 @@ pub mod pad_save;
 pub mod pages;
 pub mod paths;
 pub mod platform;
+pub mod portable;
 pub mod prefs;
 pub mod shortcuts;
 pub mod shows;

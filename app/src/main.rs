@@ -21,7 +21,7 @@ use openstentor_app::channel_names::Names;
 use openstentor_app::cli::{self, Action, Cli, DemoModel, Run, Task, Toggled};
 use openstentor_app::consoles::{self, Bases, Registry};
 use openstentor_app::worker::Link;
-use openstentor_app::{gui, paths, platform};
+use openstentor_app::{gui, paths, platform, portable};
 use openstentor_device::discovery::{self, Bus, Console};
 use openstentor_device::place::{Census, Owner};
 use openstentor_device::remedy;
@@ -37,6 +37,9 @@ const TIMEOUT: Duration = Duration::from_secs(5);
 pub fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     paths::set_demo(args.iter().any(|a| a == "--demo"));
+    if let Some(note) = portable::refusal() {
+        eprintln!("openstentor: {note}");
+    }
     for problem in paths::adopt_former_folders().into_iter().chain(paths::adopt_unpackaged_data()) {
         eprintln!("openstentor: the former folder could not be copied: {problem}");
     }

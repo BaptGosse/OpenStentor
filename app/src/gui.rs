@@ -345,6 +345,9 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
     }
     let ui = desk.main_window().ok_or_else(|| tr!("no window could be made for the consoles"))?;
     ui.set_page(options.page);
+    if let Some(note) = crate::portable::refusal() {
+        ui.global::<Ui>().invoke_notify(ToastKind::Warning, note.into());
+    }
     let settle = show_states(&ui, &options, &words);
 
     let service = api::Service::start(

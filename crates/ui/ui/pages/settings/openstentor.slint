@@ -130,6 +130,17 @@ export component GeneralSection inherits VerticalLayout {
             }
         }
     }
+
+    if PrefsPage.portable-note != "": Row {
+        label: @tr("Portable program");
+        Text {
+            text: PrefsPage.portable-note;
+            color: Theme.legend;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+    }
 }
 
 export component BackgroundSection inherits VerticalLayout {
@@ -174,6 +185,8 @@ export component BackgroundSection inherits VerticalLayout {
         key: "autostart";
         text: @tr("Start at login");
         checked: PrefsPage.autostart;
+        enabled: !PrefsPage.portable;
+        note: PrefsPage.portable ? @tr("A portable program leaves nothing in the system, so it cannot start with the session") : "";
         toggled(on) => {
             PrefsPage.autostart-toggled(on);
         }
