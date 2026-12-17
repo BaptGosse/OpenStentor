@@ -474,27 +474,32 @@ fn carry_out_behind(
     (written, requests)
 }
 
+/// Swaps the first two faders on a console that ignores one of the three steps without a word.
+fn swap_with_a_step_ignored(ignored: usize, left: [Option<i64>; 2], said: &str) -> AppWindow {
+    let rig = window_that_asks();
+    let mut console = tree(0);
+    connect(&rig.0, &console);
+    swap_the_first_two(&rig.0);
+    let done = carry_out_behind(&rig, &mut console, true, |step| step != ignored);
+    assert_eq!(done, (3, 1), "the console is asked once, after the last step");
+    assert_eq!(sources(&console), left);
+    let page = rig.0.global::<ArrangePage>();
+    assert!(page.get_open() && !toast(&rig.0).contains("Channels arranged"), "{}", toast(&rig.0));
+    assert!(page.get_report().contains(said), "{}", page.get_report());
+    rig.0
+}
+
 #[test]
-fn a_write_that_the_console_ignores_without_a_word_is_never_said_to_be_done() {
-    for (ignored, left, said) in [
-        (2, [None, Some(0)], "stopped after 2 of 3"),
-        (1, [Some(1), Some(1)], "another arrangement than the one you asked for"),
-    ] {
-        let rig = window_that_asks();
-        let mut console = tree(0);
-        connect(&rig.0, &console);
-        swap_the_first_two(&rig.0);
-        let done = carry_out_behind(&rig, &mut console, true, |step| step != ignored);
-        assert_eq!(done, (3, 1), "the console is asked once, after the last step");
-        assert_eq!(sources(&console), left);
-        let page = rig.0.global::<ArrangePage>();
-        assert!(page.get_open() && !toast(&rig.0).contains("Channels arranged"), "{}", toast(&rig.0));
-        assert!(page.get_report().contains(said), "{}", page.get_report());
-        if ignored == 1 {
-            let shown = page.get_faders().row_data(1).expect("fader").title;
-            assert_eq!(shown, "Input 2", "the faders are shown as the console says");
-        }
-    }
+fn a_last_write_that_the_console_ignores_without_a_word_is_never_said_to_be_done() {
+    swap_with_a_step_ignored(2, [None, Some(0)], "stopped after 2 of 3");
+}
+
+#[test]
+fn a_write_ignored_between_two_others_is_told_and_the_faders_are_shown_as_the_console_says() {
+    let said = "another arrangement than the one you asked for";
+    let ui = swap_with_a_step_ignored(1, [Some(1), Some(1)], said);
+    let shown = ui.global::<ArrangePage>().get_faders().row_data(1).expect("fader").title;
+    assert_eq!(shown, "Input 2");
 }
 
 #[test]
