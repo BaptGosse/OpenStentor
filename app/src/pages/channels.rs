@@ -21,6 +21,7 @@ use crate::window::{At, WeakWindow};
 use crate::worker::MeterFrame;
 use crate::{AppWindow, ChannelsPage, Pages, ToastKind, Ui};
 
+pub mod arrange;
 mod climb;
 mod groups;
 mod handles;
@@ -69,6 +70,7 @@ struct State {
     before: Option<usize>,
     /// A channel left without its processing when the link was lost, and the console it is on.
     left_before: Option<(usize, String)>,
+    arrange: arrange::Working,
     assist: Option<Assist>,
     measures: HashMap<usize, Measure>,
     findings: Vec<advice::Finding>,
@@ -91,6 +93,7 @@ impl Default for State {
             clipboard: None,
             before: None,
             left_before: None,
+            arrange: arrange::Working::default(),
             assist: None,
             measures: HashMap::new(),
             findings: Vec::new(),
@@ -129,6 +132,7 @@ pub fn apply(ui: &AppWindow, tree: &Node) {
         release_before(ui, &editor);
     }
     render::render(ui, tree);
+    arrange::on_state(ui, tree);
 }
 
 /// True when a channel of this console still has to get its processing back, whether somebody
@@ -893,6 +897,7 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     });
 
     handles::wire(ui, &edit);
+    arrange::wire(ui, &edit);
     wire_presets(ui, &weak, &edit);
 }
 
@@ -1171,6 +1176,7 @@ pub fn forget(ui: &AppWindow) {
         }
     });
     cancel_assist(ui);
+    arrange::forgotten(ui);
     let page = ui.global::<ChannelsPage>();
     page.set_before(false);
     page.set_can_undo(false);

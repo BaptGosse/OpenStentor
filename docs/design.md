@@ -204,6 +204,7 @@ The pages are drawn from what people do, counted in actions (press, key, drag) f
 | Bring a show back | 4 | shows, the show, "Restore…", confirm the changes |
 | Undo a restore | 2 | "Undo…" in the message that ends it or on the Shows page, confirm |
 | Know what changed since a show | 3 | shows, the show, "What changed since" |
+| Put a source on another fader | 3 | channels, "Arrange the channels", drag the source onto the fader (or press it, then the fader), "Apply" |
 | Change who hears what | 2 | mixes, the cell of the source and the output |
 | Hear why headphones play something else than their mix | 1 | mixes, the line under the title when listen mode is on, "Turn listening off" |
 

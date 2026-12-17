@@ -1,0 +1,597 @@
+import { Theme, Ui, Button, ButtonKind, IconButton, Icons, Icon, SourceIcons, Touchable, SideSheet, TextField, ListRow, Legend, Well, EmptyState, Dialog, ScrollArea, Tag, Banner, ToastKind } from "../../components.slint";
+
+/// One fader of the console in the arrangement being made.
+export struct ArrangeFader {
+    /// "1" to "6", then "V1" to "V3".
+    number: string,
+    colour: color,
+    has-colour: bool,
+    /// Index in `SourceIcons`.
+    icon: int,
+    /// The name the person gave, else the source.
+    title: string,
+    /// The source, when the title is a name the person gave.
+    detail: string,
+    empty: bool,
+    changed: bool,
+    held: bool,
+    /// The name of the group when this fader starts one.
+    heading: string,
+    label: string,
+    hint: string,
+}
+
+/// A source that is on no fader.
+export struct ArrangeSource {
+    icon: int,
+    title: string,
+    detail: string,
+    held: bool,
+    label: string,
+    hint: string,
+}
+
+export struct ArrangeLayout {
+    name: string,
+    detail: string,
+}
+
+/// Arranging the faders: what is shown is a draft, and nothing is written until it is applied.
+export global ArrangePage {
+    in property <bool> open;
+    in property <[ArrangeFader]> faders;
+    in property <[ArrangeSource]> pool;
+    /// One line for each fader that will change.
+    in property <[string]> changes;
+    /// What is held, or how to begin.
+    in property <string> status;
+    /// A fader that is up changes source: it will be heard at once.
+    in property <string> warning;
+    /// What an application that stopped half way did and did not do.
+    in property <string> report;
+    in property <bool> can-apply;
+    /// A fader that has a source is held: it can be freed.
+    in property <bool> can-free;
+    in property <bool> busy;
+    in-out property <bool> confirm;
+    in property <string> confirm-text;
+    in-out property <bool> layouts-open;
+    in property <[ArrangeLayout]> layouts;
+    in property <string> layouts-message;
+    in property <bool> has-factory;
+
+    callback requested();
+    callback cancelled();
+    callback escaped();
+    callback reset();
+    callback applied();
+    callback apply-confirmed();
+    callback fader-pressed(int);
+    callback source-pressed(int);
+    callback free-pressed();
+    /// What was dropped, and the fader it was dropped on; -1 for the list of sources that are on no fader.
+    callback dropped(data-transfer, int);
+    pure callback make-drag(string) -> data-transfer;
+    /// 1 for a fader that is dragged, 2 for a source, 0 for anything else.
+    pure callback drag-kind(data-transfer) -> int;
+    callback layout-saved(string);
+    callback layout-applied(int);
+    callback layout-deleted(int);
+    callback factory-applied();
+}
+
+/// A fader: its colour and number, what it plays, and what the person called it. Drag it onto another
+/// fader to change places, onto the list of free sources to free it; press it to choose it, then press
+/// where it goes.
+component FaderRow inherits DropArea {
+    in property <ArrangeFader> fader;
+    in property <int> index;
+    height: 52px;
+    can-drop(event) => {
+        if ArrangePage.drag-kind(event.data) > 0 {
+            return DragAction.move;
+        }
+        return DragAction.none;
+    }
+    dropped(event) => {
+        ArrangePage.dropped(event.data, root.index);
+        return event.proposed-action;
+    }
+    drag := DragArea {
+        enabled: !root.fader.empty && !ArrangePage.busy;
+        data: ArrangePage.make-drag("fader:" + root.index);
+        allow-move: true;
+        row := Touchable {
+            width: 100%;
+            height: 100%;
+            enabled: !ArrangePage.busy;
+            label: root.fader.label;
+            accessible-description: root.fader.hint;
+            accessible-checkable: true;
+            accessible-checked: root.fader.held;
+            border-radius: Theme.radius;
+            background: root.fader.held ? Theme.plate : row.pressed ? Theme.plate-pressed : root.has-drag || row.hovered ? Theme.plate.with-alpha(0.55) : transparent;
+            clicked => {
+                ArrangePage.fader-pressed(root.index);
+            }
+            HorizontalLayout {
+                padding-left: Theme.s2;
+                padding-right: Theme.s2;
+                spacing: Theme.s3;
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 36px;
+                        height: 36px;
+                        border-radius: 5px;
+                        background: root.fader.has-colour ? root.fader.colour : Theme.blank-key;
+                        border-width: Theme.light ? 1px : 0px;
+                        border-color: Theme.gap(root.fader.has-colour ? root.fader.colour : Theme.blank-key);
+                        Text {
+                            text: root.fader.number;
+                            color: root.fader.has-colour ? Theme.ink-on(root.fader.colour) : Theme.legend;
+                            font-size: 16px;
+                            font-weight: Theme.heavy;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    Icon {
+                        glyph: SourceIcons.glyphs[root.fader.icon];
+                        size: 20px;
+                        tint: root.fader.empty ? Theme.legend-off : Theme.legend-soft;
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    spacing: 1px;
+                    Text {
+                        text: root.fader.title;
+                        color: root.fader.empty ? Theme.legend-soft : Theme.legend;
+                        font-size: Theme.text-body;
+                        font-weight: root.fader.empty ? Theme.regular : Theme.heavy;
+                        overflow: elide;
+                    }
+
+                    if root.fader.detail != "": Text {
+                        text: root.fader.detail;
+                        color: Theme.legend-soft;
+                        font-size: Theme.text-small;
+                        overflow: elide;
+                    }
+                }
+
+                if root.fader.changed: Tag {
+                    text: @tr("Changed");
+                }
+            }
+
+            if root.has-drag: Rectangle {
+                border-radius: Theme.radius;
+                border-width: 2px;
+                border-color: Theme.print;
+            }
+        }
+    }
+}
+
+/// A source that is on no fader: drag it onto a fader, or press it and then the fader.
+component PoolRow inherits DragArea {
+    in property <ArrangeSource> source;
+    in property <int> index;
+    height: 48px;
+    enabled: !ArrangePage.busy;
+    data: ArrangePage.make-drag("source:" + root.index);
+    allow-move: true;
+    row := Touchable {
+        width: 100%;
+        height: 100%;
+        enabled: !ArrangePage.busy;
+        label: root.source.label;
+        accessible-description: root.source.hint;
+        accessible-checkable: true;
+        accessible-checked: root.source.held;
+        border-radius: Theme.radius;
+        background: root.source.held ? Theme.plate : row.pressed ? Theme.plate-pressed : row.hovered ? Theme.plate.with-alpha(0.55) : transparent;
+        clicked => {
+            ArrangePage.source-pressed(root.index);
+        }
+        HorizontalLayout {
+            padding-left: Theme.s3;
+            padding-right: Theme.s2;
+            spacing: Theme.s3;
+            VerticalLayout {
+                alignment: center;
+                Icon {
+                    glyph: SourceIcons.glyphs[root.source.icon];
+                    size: 20px;
+                    tint: Theme.legend-soft;
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                spacing: 1px;
+                Text {
+                    text: root.source.title;
+                    color: Theme.legend;
+                    font-size: Theme.text-body;
+                    font-weight: Theme.heavy;
+                    overflow: elide;
+                }
+
+                if root.source.detail != "": Text {
+                    text: root.source.detail;
+                    color: Theme.legend-soft;
+                    font-size: Theme.text-small;
+                    overflow: elide;
+                }
+            }
+        }
+    }
+}
+
+/// The arrangements that were kept under a name, and the factory one.
+component LayoutsSheet inherits SideSheet {
+    open: ArrangePage.layouts-open;
+    title: @tr("Saved arrangements");
+    sheet-width: 400px;
+    closed => {
+        ArrangePage.layouts-open = false;
+    }
+    VerticalLayout {
+        spacing: Theme.s3;
+        vertical-stretch: 1;
+        Legend {
+            text: @tr("Keep the faders as they are arranged now under a name, then bring them back later. Nothing is written to the console until you apply.");
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s2;
+            name := TextField {
+                placeholder: @tr("Name of the arrangement");
+                label: @tr("Name of the arrangement");
+                accepted(text) => {
+                    ArrangePage.layout-saved(text);
+                }
+            }
+
+            Button {
+                text: @tr("Save");
+                kind: ButtonKind.main;
+                enabled: name.text != "";
+                clicked => {
+                    ArrangePage.layout-saved(name.text);
+                }
+            }
+        }
+
+        if ArrangePage.layouts-message != "": Legend {
+            text: ArrangePage.layouts-message;
+            wrap: word-wrap;
+            color: Theme.legend;
+        }
+        if ArrangePage.has-factory: Button {
+            text: @tr("As on a new console");
+            icon: Icons.refresh;
+            clicked => {
+                ArrangePage.factory-applied();
+            }
+        }
+        Well {
+            vertical-stretch: 1;
+            min-height: 120px;
+            if ArrangePage.layouts.length == 0: EmptyState {
+                title: @tr("No arrangement kept yet");
+                message: @tr("Arrange the faders, then keep them here under a name.");
+            }
+            VerticalLayout {
+                alignment: start;
+                for layout[i] in ArrangePage.layouts: ListRow {
+                    text: layout.name;
+                    detail: layout.detail;
+                    clicked => {
+                        ArrangePage.layout-applied(i);
+                    }
+                    IconButton {
+                        icon: Icons.trash;
+                        label: @tr("Delete {}", layout.name);
+                        small: true;
+                        clicked => {
+                            ArrangePage.layout-deleted(i);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Arrange the channels: the faders in their order on the left, the sources that are on no fader on the
+/// right. Drag, or press one and then where it goes. Nothing is written until "Apply".
+export component ArrangeView inherits Rectangle {
+    property <length> pad: Ui.compact ? 20px : 28px;
+    background: Theme.deck;
+    accessible-role: groupbox;
+    accessible-label: @tr("Arrange the channels");
+    TouchArea { }
+
+    scope := FocusScope {
+        init => {
+            self.focus();
+        }
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                ArrangePage.escaped();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    VerticalLayout {
+        padding-left: root.pad;
+        padding-right: root.pad;
+        padding-top: Ui.compact ? 18px : 26px;
+        padding-bottom: Ui.compact ? 16px : 24px;
+        spacing: Theme.s3;
+        HorizontalLayout {
+            spacing: Theme.s2;
+            Text {
+                text: @tr("Arrange the channels");
+                color: Theme.legend;
+                font-size: Ui.compact ? Theme.text-section-compact : Theme.text-section;
+                font-weight: Theme.bold;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+
+            VerticalLayout {
+                alignment: center;
+                IconButton {
+                    icon: Icons.close;
+                    label: @tr("Cancel the arrangement");
+                    enabled: !ArrangePage.busy;
+                    clicked => {
+                        ArrangePage.cancelled();
+                    }
+                }
+            }
+        }
+
+        Text {
+            text: ArrangePage.status;
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+
+        if ArrangePage.report != "": Banner {
+            kind: ToastKind.warning;
+            text: ArrangePage.report;
+        }
+        HorizontalLayout {
+            spacing: Ui.compact ? Theme.s4 : Theme.s6;
+            vertical-stretch: 1;
+            Well {
+                horizontal-stretch: 5;
+                min-width: 300px;
+                ScrollArea {
+                    space-right: 12px;
+                    space-below: Theme.s2;
+                    spacing: 2px;
+                    for entry[i] in ArrangePage.faders: VerticalLayout {
+                        spacing: 2px;
+                        if entry.heading != "": HorizontalLayout {
+                            padding-left: Theme.s3;
+                            height: 28px;
+                            Text {
+                                text: entry.heading;
+                                color: Theme.legend-soft;
+                                font-size: Theme.text-small;
+                                font-weight: Theme.bold;
+                                vertical-alignment: bottom;
+                            }
+                        }
+                        FaderRow {
+                            fader: entry;
+                            index: i;
+                        }
+                    }
+                }
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 4;
+                min-width: 260px;
+                spacing: Theme.s2;
+                HorizontalLayout {
+                    spacing: Theme.s2;
+                    Text {
+                        text: @tr("Not on a fader");
+                        color: Theme.legend;
+                        font-size: Theme.text-strong;
+                        font-weight: Theme.heavy;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                    }
+
+                    Button {
+                        text: @tr("Free the fader");
+                        small: true;
+                        enabled: ArrangePage.can-free && !ArrangePage.busy;
+                        tip: ArrangePage.can-free ? "" : @tr("Choose a fader that has a source, then press here. A fader dropped on this list is freed too.");
+                        clicked => {
+                            ArrangePage.free-pressed();
+                        }
+                    }
+                }
+
+                free-zone := DropArea {
+                    vertical-stretch: 3;
+                    min-height: 110px;
+                    can-drop(event) => {
+                        if ArrangePage.drag-kind(event.data) == 1 {
+                            return DragAction.move;
+                        }
+                        return DragAction.none;
+                    }
+                    dropped(event) => {
+                        ArrangePage.dropped(event.data, -1);
+                        return event.proposed-action;
+                    }
+                    Well {
+                        width: 100%;
+                        height: 100%;
+                        border-width: free-zone.has-drag ? 2px : Theme.light ? 1px : 0px;
+                        border-color: free-zone.has-drag ? Theme.print : Theme.line;
+                        if ArrangePage.pool.length == 0: EmptyState {
+                            padding-left: Theme.s3;
+                            padding-right: Theme.s3;
+                            title: @tr("Every source is on a fader");
+                            message: @tr("Drag a fader here to free it.");
+                        }
+                        ScrollArea {
+                            space-right: 12px;
+                            space-below: Theme.s2;
+                            spacing: 2px;
+                            for entry[i] in ArrangePage.pool: PoolRow {
+                                source: entry;
+                                index: i;
+                            }
+                        }
+                    }
+                }
+
+                Text {
+                    text: @tr("What changes");
+                    color: Theme.legend;
+                    font-size: Theme.text-strong;
+                    font-weight: Theme.heavy;
+                }
+
+                Well {
+                    vertical-stretch: 2;
+                    min-height: 64px;
+                    if ArrangePage.changes.length == 0: Text {
+                        x: Theme.s3;
+                        y: Theme.s3;
+                        width: parent.width - 2 * Theme.s3;
+                        text: @tr("Nothing changes yet.");
+                        color: Theme.legend-soft;
+                        font-size: Theme.text-body;
+                        wrap: word-wrap;
+                    }
+                    ScrollArea {
+                        space-right: 12px;
+                        space-below: Theme.s2;
+                        spacing: Theme.s1;
+                        for line in ArrangePage.changes: HorizontalLayout {
+                            padding-left: Theme.s3;
+                            padding-top: Theme.s1;
+                            Text {
+                                text: line;
+                                color: Theme.legend;
+                                font-size: Theme.text-body;
+                                wrap: word-wrap;
+                                horizontal-stretch: 1;
+                            }
+                        }
+                    }
+                }
+
+                if ArrangePage.warning != "": HorizontalLayout {
+                    spacing: Theme.s2;
+                    VerticalLayout {
+                        alignment: start;
+                        padding-top: 2px;
+                        Icon {
+                            glyph: Icons.warning;
+                            size: 20px;
+                            tint: Theme.orange;
+                        }
+                    }
+
+                    Text {
+                        text: ArrangePage.warning;
+                        color: Theme.orange-text;
+                        font-size: Theme.text-body;
+                        wrap: word-wrap;
+                        horizontal-stretch: 1;
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s2;
+            alignment: end;
+            Button {
+                text: @tr("Saved arrangements");
+                icon: Icons.folder;
+                enabled: !ArrangePage.busy;
+                clicked => {
+                    ArrangePage.layouts-open = true;
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+
+            Button {
+                text: @tr("Start again");
+                enabled: ArrangePage.can-apply && !ArrangePage.busy;
+                clicked => {
+                    ArrangePage.reset();
+                }
+            }
+
+            Button {
+                text: @tr("Cancel");
+                enabled: !ArrangePage.busy;
+                clicked => {
+                    ArrangePage.cancelled();
+                }
+            }
+
+            Button {
+                text: @tr("Apply");
+                kind: ButtonKind.main;
+                enabled: ArrangePage.can-apply && !ArrangePage.busy;
+                clicked => {
+                    ArrangePage.applied();
+                }
+            }
+        }
+    }
+
+    if ArrangePage.confirm: Dialog {
+        title: @tr("A fader that is up changes source");
+        message: ArrangePage.confirm-text;
+        confirm-text: @tr("Apply anyway");
+        danger: true;
+        cancelled => {
+            ArrangePage.confirm = false;
+        }
+        accepted => {
+            ArrangePage.confirm = false;
+            ArrangePage.apply-confirmed();
+        }
+    }
+
+    LayoutsSheet {
+        width: 100%;
+        height: 100%;
+    }
+}

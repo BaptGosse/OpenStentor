@@ -121,7 +121,8 @@ pub struct Cli {
     /// Settings page state for screenshots: section=N, search=TEXT, editor, report
     #[arg(long, hide = true, value_name = "NAME")]
     pub state: Vec<String>,
-    /// What the demo computer shows on the Computer page: normal, basic, profile, absent or tools
+    /// What the demo computer shows on the Computer page: normal, basic, profile, absent or tools; on
+    /// Channels, `arrange` opens the arrangement of the faders with changes pending, `arrange-layouts` adds its saved list
     #[arg(long, hide = true, requires = "demo", value_name = "NAME")]
     pub computer_state: Option<String>,
     /// Bring the Shows page of the demo console to a state, for screenshots

@@ -1,5 +1,6 @@
 import { Hardware, Theme, Ui, IconButton, Icons, Icon, ExtraIcons, KeyFace, Tip, Touchable, TextField } from "../../components.slint";
 import { ChannelsPage, ChannelTab } from "state.slint";
+import { ArrangePage } from "arrange.slint";
 import { ColourKey } from "colour.slint";
 
 /// Hears the channel without its processing. Held down it comes back on release; a quick press
@@ -258,6 +259,17 @@ export component ChannelHeader inherits HorizontalLayout {
     }
     Rectangle {
         width: Theme.s2;
+    }
+
+    VerticalLayout {
+        alignment: center;
+        IconButton {
+            icon: Icons.swap;
+            label: @tr("Arrange the channels");
+            clicked => {
+                ArrangePage.requested();
+            }
+        }
     }
 
     VerticalLayout {
