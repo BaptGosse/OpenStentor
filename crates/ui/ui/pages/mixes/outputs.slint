@@ -1,4 +1,4 @@
-import { CutText, Theme, Hardware, Ui, Icon, Icons, Touchable, RingKnob, ChannelKey, Segmented, Legend } from "../../components.slint";
+import { Button, CutText, Theme, Hardware, Ui, Icon, Icons, Touchable, RingKnob, ChannelKey, Segmented, Legend } from "../../components.slint";
 import { FaderStrip } from "../strip.slint";
 import { MixesPage, MixOutput } from "state.slint";
 import { OutputLook, Bracket, StripScroller, ScrollKeys, AllSources, Unreported } from "parts.slint";
@@ -171,6 +171,19 @@ export component OutputsBody inherits VerticalLayout {
             current: MixesPage.current.mode;
             selected(i) => {
                 MixesPage.set-mode(MixesPage.current.index, i);
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+            Button {
+                small: Ui.compact;
+                text: @tr("Profiles");
+                tip: @tr("Keep the mix of this output under a name, and bring it back later or on another output");
+                clicked => {
+                    MixesPage.profiles-open = true;
+                }
             }
         }
 

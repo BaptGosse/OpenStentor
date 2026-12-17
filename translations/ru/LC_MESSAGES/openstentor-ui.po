@@ -1807,6 +1807,14 @@ msgid "Only an output that leads to someone or something that is also a source c
 msgstr "Исключить источник может только выход, который ведёт к тому, кто сам тоже источник."
 
 #: crates/ui/ui/pages/mixes/outputs.slint
+msgid "Profiles"
+msgstr "Профили"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
+msgid "Keep the mix of this output under a name, and bring it back later or on another output"
+msgstr "Сохраните микс этого выхода под именем и верните его позже или на другом выходе"
+
+#: crates/ui/ui/pages/mixes/outputs.slint
 msgid "Leaves out {}, so that nobody hears their own voice back."
 msgstr "Исключает {}, чтобы никто не слышал свой голос обратно."
 
@@ -2193,14 +2201,6 @@ msgstr "Ожидание консоли"
 #: crates/ui/ui/pages/mixes.slint
 msgid "Its mixes appear here once it is connected."
 msgstr "Её миксы появятся здесь после подключения."
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "Profiles"
-msgstr "Профили"
-
-#: crates/ui/ui/pages/mixes.slint
-msgid "Keep the mix of this output under a name, and bring it back later or on another output"
-msgstr "Сохраните микс этого выхода под именем и верните его позже или на другом выходе"
 
 #: crates/ui/ui/pages/mixes.slint
 msgid "Undo {}"
