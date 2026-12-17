@@ -198,9 +198,22 @@ enum Caller {
     Direct { local: Box<Local<Box<dyn Transport>>>, report: String },
 }
 
+/// Connects to the running application, and says which copy it is when it keeps its files elsewhere than
+/// this program.
+fn reach(demo: &[DemoModel]) -> io::Result<Client> {
+    let mut client = Client::connect(&socket_path(demo))?;
+    if let Some(program) = client.other_copy() {
+        eprintln!(
+            "openstentor: another copy of OpenStentor answers, {program}; this one keeps its files in {}",
+            paths::data_dir().display()
+        );
+    }
+    Ok(client)
+}
+
 impl Caller {
     fn open(wanted: &Wanted) -> Result<Caller, String> {
-        match Client::connect(&socket_path(wanted.demo)) {
+        match reach(wanted.demo) {
             Ok(client) => Ok(Caller::Remote { client, console: wanted.console.map(str::to_string) }),
             Err(e) if matches!(e.kind(), io::ErrorKind::ConnectionRefused | io::ErrorKind::NotFound) => {
                 Caller::direct(wanted)
@@ -377,10 +390,10 @@ fn plain(value: &Json) -> String {
 fn format_sounds(value: &Json) -> String {
     let mut out = String::new();
     for page in value["pages"].as_array().into_iter().flatten() {
-        let name = page["name"].as_str().filter(|n| !n.is_empty()).map_or_else(
-            || format!("Page {}", plain(&page["page"])),
-            str::to_string,
-        );
+        let name = page["name"]
+            .as_str()
+            .filter(|n| !n.is_empty())
+            .map_or_else(|| format!("Page {}", plain(&page["page"])), str::to_string);
         out.push_str(&format!("{name}\n"));
         for tile in page["tiles"].as_array().into_iter().flatten() {
             let state = flags(&[
@@ -529,14 +542,14 @@ fn execute(run: Run) -> Result<(), String> {
     let run = &run;
     match &run.task {
         Task::Call(Command::Consoles) => {
-            let value = match Client::connect(&socket_path(&run.demo)) {
+            let value = match reach(&run.demo) {
                 Ok(mut client) => client.call(&Command::Consoles).map_err(hint)?,
                 Err(_) => list_consoles(run)?,
             };
             print_value(run, &Command::Consoles, &value)
         }
         Task::Call(command) if openstentor_app::api::tiles::is_tile_command(command) => {
-            let value = match Client::connect(&socket_path(&run.demo)) {
+            let value = match reach(&run.demo) {
                 Ok(mut client) => client.call(command).map_err(hint)?,
                 Err(_) if *command == Command::Sounds => {
                     openstentor_app::api::tiles::answer(command, Access::Local)

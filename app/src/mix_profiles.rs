@@ -10,6 +10,8 @@ use openstentor_device::mixes::{CellMemo, CellState};
 use openstentor_i18n::tr;
 use serde::{Deserialize, Serialize};
 
+use crate::portable;
+
 pub const FILE: &str = "mix-profiles.json";
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -106,7 +108,7 @@ impl Profiles {
                 Ok(saved) => (saved.profiles(), false),
                 Err(_) => (Vec::new(), true),
             },
-            Err(e) => (Vec::new(), e.kind() != io::ErrorKind::NotFound),
+            Err(e) => (Vec::new(), !portable::is_missing(&e)),
         };
         Profiles { list, file: Some(file), damaged }
     }

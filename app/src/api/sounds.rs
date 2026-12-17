@@ -93,12 +93,26 @@ struct Running {
 struct Stops {
     all: u64,
     each: HashMap<String, u64>,
+    /// The ones of `each` that a person asked for. The release of a held pad is not one: it can be
+    /// carried out after the next press of that pad was made.
+    asked: HashMap<String, u64>,
 }
 
 impl Stops {
     fn seen(&self, id: &str) -> (u64, u64) {
         (self.all, self.each.get(id).copied().unwrap_or(0))
     }
+
+    fn asked(&self, id: &str) -> (u64, u64) {
+        (self.all, self.asked.get(id).copied().unwrap_or(0))
+    }
+}
+
+/// When a press was made, for one that is carried out later: a stop asked meanwhile drops it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Moment {
+    id: String,
+    stops: (u64, u64),
 }
 
 /// The sounds that play now.
@@ -154,22 +168,40 @@ impl Board {
         self.list().iter().any(|r| r.id == id)
     }
 
-    /// The pad was pressed.
-    pub fn press(&self, play: &Play) -> Result<(), String> {
-        self.press_with(play, start)
+    /// Now, for a press of the sound of `play` that will be carried out later.
+    pub fn moment(&self, play: &Play) -> Moment {
+        let id = play.id();
+        let stops = self.stops().asked(&id);
+        Moment { id, stops }
     }
 
-    /// [`Board::press`] with the way a sound is started given, so that the rules can be tried
+    /// The pad was pressed.
+    pub fn press(&self, play: &Play) -> Result<(), String> {
+        self.press_since(play, &self.moment(play))
+    }
+
+    /// The pad was pressed at `made`.
+    pub fn press_since(&self, play: &Play, made: &Moment) -> Result<(), String> {
+        self.press_with(play, made, start)
+    }
+
+    /// [`Board::press_since`] with the way a sound is started given, so that the rules can be tried
     /// without a sound card.
     pub fn press_with(
         &self,
         play: &Play,
+        made: &Moment,
         spawn: impl FnOnce(&Play) -> Result<Child, String>,
     ) -> Result<(), String> {
         let id = play.id();
         let seen = {
             let mut list = self.list();
-            let seen = self.stops().seen(&id);
+            let stops = self.stops();
+            if stops.asked(&made.id) != made.stops {
+                return Ok(());
+            }
+            let seen = stops.seen(&id);
+            drop(stops);
             let playing = list.iter().any(|r| r.id == id);
             if playing {
                 stop_one(&mut list, &id);
@@ -196,17 +228,25 @@ impl Board {
     /// The pad was released: a sound that plays while it is held stops.
     pub fn release(&self, play: &Play) {
         if play.mode == SoundMode::Hold {
-            self.stop(play);
+            self.silence(play, false);
         }
     }
 
     /// Stops the sound of `play`, whatever its mode, and the same sound that is still being
     /// prepared.
     pub fn stop(&self, play: &Play) {
+        self.silence(play, true);
+    }
+
+    fn silence(&self, play: &Play, asked: bool) {
         let id = play.id();
         let mut list = self.list();
         stop_one(&mut list, &id);
-        *self.stops().each.entry(id).or_insert(0) += 1;
+        let mut stops = self.stops();
+        if asked {
+            *stops.asked.entry(id.clone()).or_insert(0) += 1;
+        }
+        *stops.each.entry(id).or_insert(0) += 1;
     }
 
     /// Stops every sound; tells how many played.
@@ -300,6 +340,15 @@ mod tests {
         std::process::Command::new("sleep").arg("30").spawn().map_err(|e| e.to_string())
     }
 
+    #[cfg(unix)]
+    fn press(
+        board: &Board,
+        play: &Play,
+        spawn: impl FnOnce(&Play) -> Result<Child, String>,
+    ) -> Result<(), String> {
+        board.press_with(play, &board.moment(play), spawn)
+    }
+
     #[test]
     fn a_play_round_trips_and_has_defaults() {
         let p = play(SoundMode::Hold);
@@ -335,13 +384,13 @@ mod tests {
     fn a_toggle_starts_then_stops_and_a_hold_stops_on_release() {
         let board = Board::default();
         let toggle = play(SoundMode::Toggle);
-        board.press_with(&toggle, sleeper).expect("start");
+        press(&board, &toggle, sleeper).expect("start");
         assert!(board.is_playing(&toggle));
-        board.press_with(&toggle, sleeper).expect("stop");
+        press(&board, &toggle, sleeper).expect("stop");
         assert!(!board.is_playing(&toggle));
 
         let hold = play(SoundMode::Hold);
-        board.press_with(&hold, sleeper).expect("hold");
+        press(&board, &hold, sleeper).expect("hold");
         assert_eq!(board.count(), 1);
         board.release(&toggle);
         assert_eq!(board.count(), 1, "a release only stops a sound that is held");
@@ -355,9 +404,9 @@ mod tests {
         let board = Board::default();
         let one = play(SoundMode::OneShot);
         let other = Play { file: PathBuf::from("/sounds/other.wav"), ..one.clone() };
-        board.press_with(&one, sleeper).expect("one");
-        board.press_with(&other, sleeper).expect("other");
-        board.press_with(&one, sleeper).expect("again restarts it");
+        press(&board, &one, sleeper).expect("one");
+        press(&board, &other, sleeper).expect("other");
+        press(&board, &one, sleeper).expect("again restarts it");
         assert_eq!(board.count(), 2);
         assert_eq!(board.stop_all(), 2);
         assert_eq!(board.count(), 0);
@@ -369,29 +418,61 @@ mod tests {
         let board = Board::default();
         let one = play(SoundMode::OneShot);
         let other = Play { file: PathBuf::from("/sounds/other.wav"), ..one.clone() };
-        board
-            .press_with(&one, |p| {
-                board.stop_all();
-                sleeper(p)
-            })
-            .expect("dropped");
+        press(&board, &one, |p| {
+            board.stop_all();
+            sleeper(p)
+        })
+        .expect("dropped");
         assert_eq!(board.count(), 0, "Escape came before the sound was ready");
-        board
-            .press_with(&one, |p| {
-                board.stop(&other);
-                sleeper(p)
-            })
-            .expect("started");
+        press(&board, &one, |p| {
+            board.stop(&other);
+            sleeper(p)
+        })
+        .expect("started");
         assert_eq!(board.count(), 1, "the stop of another sound does not reach it");
-        board
-            .press_with(&other, |p| {
-                board.stop(p);
-                sleeper(p)
-            })
-            .expect("dropped");
+        press(&board, &other, |p| {
+            board.stop(p);
+            sleeper(p)
+        })
+        .expect("dropped");
         assert_eq!(board.count(), 1, "the stop of this very sound does");
-        board.press_with(&other, sleeper).expect("a later press starts again");
+        press(&board, &other, sleeper).expect("a later press starts again");
         assert_eq!(board.count(), 2);
+        board.stop_all();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_press_that_waited_behind_another_sound_is_dropped_by_a_stop_that_came_after_it() {
+        let board = Board::default();
+        let waiting = play(SoundMode::OneShot);
+        let other = Play { file: PathBuf::from("/sounds/other.wav"), ..waiting.clone() };
+        let (made, unrelated) = (board.moment(&waiting), board.moment(&other));
+        board.stop(&waiting);
+        board.press_with(&waiting, &made, sleeper).expect("dropped");
+        assert_eq!(board.count(), 0, "the sound was stopped before its turn came");
+        board.press_with(&other, &unrelated, sleeper).expect("started");
+        assert_eq!(board.count(), 1, "the stop of another sound does not reach it");
+        let (first, second) = (board.moment(&waiting), board.moment(&other));
+        board.stop_all();
+        board.press_with(&waiting, &first, sleeper).expect("dropped");
+        board.press_with(&other, &second, sleeper).expect("dropped");
+        assert_eq!(board.count(), 0, "Escape stops what waits too");
+        press(&board, &waiting, sleeper).expect("a later press starts again");
+        assert_eq!(board.count(), 1);
+        board.stop_all();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_held_pad_pressed_again_before_its_release_was_carried_out_plays() {
+        let board = Board::default();
+        let hold = play(SoundMode::Hold);
+        let (first, second) = (board.moment(&hold), board.moment(&hold));
+        board.press_with(&hold, &first, sleeper).expect("first");
+        board.release(&hold);
+        board.press_with(&hold, &second, sleeper).expect("second");
+        assert_eq!(board.count(), 1);
         board.stop_all();
     }
 
@@ -400,20 +481,18 @@ mod tests {
     fn a_held_sound_that_is_let_go_while_it_is_prepared_never_plays() {
         let board = Board::default();
         let hold = play(SoundMode::Hold);
-        board
-            .press_with(&hold, |p| {
-                board.release(p);
-                sleeper(p)
-            })
-            .expect("dropped");
+        press(&board, &hold, |p| {
+            board.release(p);
+            sleeper(p)
+        })
+        .expect("dropped");
         assert_eq!(board.count(), 0);
         let toggle = play(SoundMode::Toggle);
-        board
-            .press_with(&toggle, |p| {
-                board.release(p);
-                sleeper(p)
-            })
-            .expect("started");
+        press(&board, &toggle, |p| {
+            board.release(p);
+            sleeper(p)
+        })
+        .expect("started");
         assert_eq!(board.count(), 1, "a release only matters to a sound that plays while held");
         board.stop_all();
     }

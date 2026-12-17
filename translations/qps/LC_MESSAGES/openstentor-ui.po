@@ -4678,6 +4678,10 @@ msgid "Move this recording to the trash?"
 msgstr "[Mövé thíš réçördíñg tö thé trášh? ñöñöé ñöÿñö ñ]"
 
 #: crates/ui/ui/pages/recordings.slint
+msgid "It goes to the Trash folder of OpenStentor-data and can be put back from there. The recording on the console is not touched."
+msgstr "[Ít göéš tö thé Trášh földér öf ÖpéñŠtéñtör-dátá áñd çáñ bé püt báçk fröm théré. Thé réçördíñg öñ thé çöñšölé íš ñöt töüçhéd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ]"
+
+#: crates/ui/ui/pages/recordings.slint
 msgid "It goes to the trash of your desktop and can be put back from there. The recording on the console is not touched."
 msgstr "[Ít göéš tö thé trášh öf ýöür déšktöp áñd çáñ bé püt báçk fröm théré. Thé réçördíñg öñ thé çöñšölé íš ñöt töüçhéd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ ö]"
 
@@ -6085,6 +6089,10 @@ msgid "Move {} to the trash?"
 msgstr "[Mövé {} tö thé trášh? ñöñöé ñ]"
 
 #: crates/ui/ui/pages/shows.slint
+msgid "You can bring it back from the Trash folder of OpenStentor-data."
+msgstr "[Ýöü çáñ bríñg ít báçk fröm thé Trášh földér öf ÖpéñŠtéñtör-dátá. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: crates/ui/ui/pages/shows.slint
 msgid "You can bring it back from the trash of the desktop."
 msgstr "[Ýöü çáñ bríñg ít báçk fröm thé trášh öf thé déšktöp. ñöñöé ñöÿñö ñöéñö ÿ]"
 
@@ -7224,6 +7232,11 @@ msgstr "[Thé íñtérfáçé mödé çöüld ñöt bé šávéd: {error} ñöñ
 
 #: app/src/gui.rs
 #, rust-format
+msgid "Another copy of OpenStentor is already running, so its window is shown instead of this one: {program}. To use this copy, which keeps its files in {folder}, quit the other one first. With its window closed it may still run: its icon in the notification area quits it."
+msgstr "[Áñöthér çöpý öf ÖpéñŠtéñtör íš álréádý rüññíñg, šö ítš wíñdöw íš šhöwñ íñštéád öf thíš öñé: {program}. Tö üšé thíš çöpý, whíçh kéépš ítš fíléš íñ {folder}, qüít thé öthér öñé fíršt. Wíth ítš wíñdöw çlöšéd ít máý štíll rüñ: ítš íçöñ íñ thé ñötífíçátíöñ áréá qüítš ít. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñ]"
+
+#: app/src/gui.rs
+#, rust-format
 msgid "no window could be made for the consoles"
 msgstr "[ñö wíñdöw çöüld bé mádé för thé çöñšöléš ñöñöé ñöÿñö ñöé]"
 
@@ -7958,11 +7971,6 @@ msgstr "[árráñgéméñt öf thé fádérš ñöñöé ñöÿñ]"
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
-msgid "The arrangement was not finished."
-msgstr "[Thé árráñgéméñt wáš ñöt fíñíšhéd. ñöñöé ñöÿñö ñ]"
-
-#: app/src/pages/channels/arrange.rs
-#, rust-format
 msgid "Channels arranged"
 msgstr "[Çháññélš árráñgéd ñöñöé ñ]"
 
@@ -7995,6 +8003,26 @@ msgstr "[Thé çöñšölé štöppéd áftér {done} öf {total} çháñgéš. 
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
+msgid "Every change was sent, but the console has another arrangement than the one you asked for. The faders are shown as the console says they are."
+msgstr "[Évérý çháñgé wáš šéñt, büt thé çöñšölé háš áñöthér árráñgéméñt tháñ thé öñé ýöü áškéd för. Thé fádérš áré šhöwñ áš thé çöñšölé šáýš théý áré. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console changed while the arrangement was written, so the rest was not written. The faders are shown as they are now."
+msgstr "[Thé çöñšölé çháñgéd whílé thé árráñgéméñt wáš wríttéñ, šö thé réšt wáš ñöt wríttéñ. Thé fádérš áré šhöwñ áš théý áré ñöw. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñö]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Every change was sent, but the console did not say what it has now, so nothing confirms them. Look at the faders on the console."
+msgstr "[Évérý çháñgé wáš šéñt, büt thé çöñšölé díd ñöt šáý whát ít háš ñöw, šö ñöthíñg çöñfírmš thém. Löök át thé fádérš öñ thé çöñšölé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console did not answer in time: the changes may not have been written. The faders are shown as they are now."
+msgstr "[Thé çöñšölé díd ñöt áñšwér íñ tímé: thé çháñgéš máý ñöt hávé bééñ wríttéñ. Thé fádérš áré šhöwñ áš théý áré ñöw. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
 msgid "Done: {lines}"
 msgstr "[Döñé: {lines} ñöñöé ñö]"
 
@@ -8010,13 +8038,13 @@ msgstr "[Thé árráñgéméñt štöppéd hálf wáý. Ñöthíñg möré wáš
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
-msgid "The console changed while the arrangement was written, so the rest was not written. The faders are shown as they are now."
-msgstr "[Thé çöñšölé çháñgéd whílé thé árráñgéméñt wáš wríttéñ, šö thé réšt wáš ñöt wríttéñ. Thé fádérš áré šhöwñ áš théý áré ñöw. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñö]"
+msgid "The console does not have the arrangement you asked for."
+msgstr "[Thé çöñšölé döéš ñöt hávé thé árráñgéméñt ýöü áškéd för. ñöñöé ñöÿñö ñöéñö ÿñö]"
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
-msgid "The console did not answer in time: the changes may not have been written. The faders are shown as they are now."
-msgstr "[Thé çöñšölé díd ñöt áñšwér íñ tímé: thé çháñgéš máý ñöt hávé bééñ wríttéñ. Thé fádérš áré šhöwñ áš théý áré ñöw. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ]"
+msgid "The console did not confirm the arrangement."
+msgstr "[Thé çöñšölé díd ñöt çöñfírm thé árráñgéméñt. ñöñöé ñöÿñö ñöéñö]"
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
@@ -14284,6 +14312,28 @@ msgid "several consoles are connected, and telling their disks apart was never t
 msgstr "[šévérál çöñšöléš áré çöññéçtéd, áñd téllíñg théír díškš ápárt wáš ñévér tríéd öñ thíš šýštém ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ ö]"
 
 #: crates/device/src/platform/freebsd.rs
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "cannot run {program}: {error}"
+msgstr "[çáññöt rüñ {program}: {error} ñöñöé ñöÿ]"
+
+#: crates/device/src/platform/freebsd.rs
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "{program} failed: {error}"
+msgstr "[{program} fáíléd: {error} ñöñöé ñö]"
+
+#: crates/device/src/platform/freebsd.rs
+#, rust-format
+msgid "{device} is not mounted: mount it, then try again"
+msgstr "[{device} íš ñöt möüñtéd: möüñt ít, théñ trý ágáíñ ñöñöé ñöÿñö ñöéñö]"
+
+#: crates/device/src/platform/freebsd.rs
+#, rust-format
+msgid "the console's storage is not mounted. OpenStentor does not mount disks: mount it, for example with mount -t msdosfs /dev/da0s1 /mnt as root, or let your desktop do it, then try again"
+msgstr "[thé çöñšölé'š štörágé íš ñöt möüñtéd. ÖpéñŠtéñtör döéš ñöt möüñt díškš: möüñt ít, för éxámplé wíth möüñt -t mšdöšfš /dév/dá0š1 /mñt áš rööt, ör lét ýöür déšktöp dö ít, théñ trý ágáíñ ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿ]"
+
+#: crates/device/src/platform/freebsd.rs
 #, rust-format
 msgid "reaching the console's SD card is not available on this system"
 msgstr "[réáçhíñg thé çöñšölé'š ŠD çárd íš ñöt áváíláblé öñ thíš šýštém ñöñöé ñöÿñö ñöéñö ÿñöñö]"
@@ -14472,8 +14522,8 @@ msgstr "[Jöíñ thé gröüp thát máý öpéñ thé çöñšölé, théñ lö
 
 #: crates/device/src/remedy.rs
 #, rust-format
-msgid "Give that group the console that is plugged in now."
-msgstr "[Gívé thát gröüp thé çöñšölé thát íš plüggéd íñ ñöw. ñöñöé ñöÿñö ñöéñö ÿ]"
+msgid "Give that group the console: now, each time it is plugged in and at every start."
+msgstr "[Gívé thát gröüp thé çöñšölé: ñöw, éáçh tímé ít íš plüggéd íñ áñd át évérý štárt. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ]"
 
 #: crates/device/src/remedy.rs
 #, rust-format
@@ -16473,18 +16523,13 @@ msgstr "[ít íš ñéédéd tö réáçh thé çöñšölé'š štörágé (pá
 
 #: crates/device/src/transfer.rs
 #, rust-format
-msgid "cannot run {program}: {error}"
-msgstr "[çáññöt rüñ {program}: {error} ñöñöé ñöÿ]"
-
-#: crates/device/src/transfer.rs
-#, rust-format
-msgid "{program} failed: {error}"
-msgstr "[{program} fáíléd: {error} ñöñöé ñö]"
-
-#: crates/device/src/transfer.rs
-#, rust-format
 msgid "the volume is mounted again each time it is unmounted"
 msgstr "[thé völümé íš möüñtéd ágáíñ éáçh tímé ít íš üñmöüñtéd ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: crates/device/src/transport/bsd.rs
+#, rust-format
+msgid "FreeBSD refused to write to the console ({error}): the interface has no output pipe for a report of this size, or the console was just unplugged"
+msgstr "[FrééBŠD réfüšéd tö wríté tö thé çöñšölé ({error}): thé íñtérfáçé háš ñö öütpüt pípé för á répört öf thíš šížé, ör thé çöñšölé wáš jüšt üñplüggéd ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé]"
 
 #: crates/device/src/wireless.rs
 #, rust-format

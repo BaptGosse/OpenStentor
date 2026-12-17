@@ -295,6 +295,23 @@ impl<T: Transport> Backend<T> {
         }
     }
 
+    /// Asks the console for its whole state and takes it in place of what is known here, which after a
+    /// write is only what was asked of it. False when the state did not come in time. Asking twice on one
+    /// connection was tried on a RØDECaster Pro II (check `E09-30`).
+    pub fn read_again(&mut self) -> Result<bool, SessionError> {
+        match resync(&mut self.session, STATE_TIMEOUT) {
+            Ok(()) => {
+                self.asked = None;
+                if let Some(held) = &mut self.held {
+                    held.hear(&[Event::FullSync]);
+                }
+                Ok(true)
+            }
+            Err(SessionError::Timeout) => Ok(false),
+            Err(e) => Err(e),
+        }
+    }
+
     /// [`Backend::be_sure`] for an edit whose writes are not known yet: the ones that count on it are
     /// refused one by one.
     fn prepare(&mut self) -> Result<(), SessionError> {
@@ -481,6 +498,7 @@ fn detached_level(
 mod tests {
     use super::*;
     use openstentor_device::SimulatedConsole;
+    use openstentor_device::inputs;
     use openstentor_device::mixes::{self, CellState, OutputMode};
     use openstentor_device::simulator::Quirks;
     use openstentor_protocol::{Change, Value};
@@ -577,6 +595,34 @@ mod tests {
 
     fn asking() -> Backend<Deaf> {
         deaf(Capabilities::none().with(Capability::StateRequest))
+    }
+
+    /// The simulated console carries out every write unless it is told to ignore some: without that, what
+    /// is known here and what it has could not differ, and the comparison would say nothing.
+    #[test]
+    fn a_write_the_console_ignores_is_only_seen_in_the_state_it_gives_again() {
+        let quirks = Quirks { ignored: ["channelInputSource".to_string()].into(), ..Quirks::default() };
+        let console = SimulatedConsole::realistic().with_quirks(quirks);
+        let mut backend = Backend::connect(console, None, Duration::from_secs(1)).expect("connect");
+        let played = |b: &Backend<SimulatedConsole>| inputs::channel_source(b.tree().expect("tree"), 0);
+        let before = played(&backend);
+        assert!(before.is_some());
+        backend
+            .edit(Box::new(|tree| inputs::channel_source_write(tree, 0, None).into_iter().collect()))
+            .expect("edit");
+        assert_eq!(played(&backend), None, "what is known here is what was asked of it");
+        assert!(backend.read_again().expect("answer"));
+        assert_eq!(played(&backend), before);
+    }
+
+    #[test]
+    fn a_console_that_does_not_give_its_state_again_is_not_taken_for_one_that_did() {
+        let mut backend = deaf(Capabilities::none());
+        backend.transport_mut().deaf = true;
+        assert!(!backend.read_again().expect("no answer"));
+        assert_eq!(backend.transport_mut().asked, 2, "when connecting, then once");
+        backend.transport_mut().deaf = false;
+        assert!(backend.read_again().expect("answer"));
     }
 
     #[test]

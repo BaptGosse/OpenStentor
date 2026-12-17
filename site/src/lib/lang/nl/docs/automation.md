@@ -83,7 +83,7 @@ ondersteund.
 
 | Methode | Parameters | Resultaat |
 |---|---|---|
-| `api.version` | geen | `{api_version, app, app_version}` |
+| `api.version` | geen | `{api_version, app, app_version}`; op de lokale socket ook `program`, de kopie die antwoordt, en `folder`, waar die haar bestanden bewaart |
 | `consoles.list` | geen | `[{number, name, model, state, shown}]`, met `key` op de lokale socket |
 | `state.get` | geen | verbinding, console, `channels[]`, huidige padbank, recorder |
 | `channels.list` | geen | `[{channel, label, name, title?, virtual, muted, listening, level}]`; `title` is de naam die aan het kanaal is gegeven, ontbreekt als er geen is |

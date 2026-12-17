@@ -511,6 +511,27 @@ fn the_question_before_an_undo_stays_with_its_console() {
     assert!(!rig.ui(1).global::<ChannelsPage>().get_confirm_step());
 }
 
+fn a_question_about_a_source_stays_on(page: Page) {
+    let rig = Rig::pro_and_duo();
+    let main = rig.main();
+    main.set_page(page.index());
+    main.global::<ChannelsPage>().set_confirm_source(true);
+    rig.choose(1);
+    assert_eq!(rig.desk.shown(), Some(rig.id(0)));
+    assert!(rig.main().global::<ChannelsPage>().get_confirm_source());
+    assert!(!rig.ui(1).global::<ChannelsPage>().get_confirm_source());
+}
+
+#[test]
+fn the_question_about_a_source_stays_with_its_console() {
+    a_question_about_a_source_stays_on(Page::Channels);
+}
+
+#[test]
+fn the_question_about_a_source_stays_with_its_console_on_the_guide() {
+    a_question_about_a_source_stays_on(Page::Guide);
+}
+
 #[test]
 fn saved_shows_are_common_and_listed_again_after_a_switch() {
     let rig = Rig::pro_and_duo();

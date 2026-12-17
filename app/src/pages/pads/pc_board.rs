@@ -15,7 +15,7 @@ use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMo
 use super::moves::Payload;
 use super::sounds::library_files;
 use crate::api::midi::Binding;
-use crate::api::sounds::{self, Play, SoundMode};
+use crate::api::sounds::{self, Moment, Play, SoundMode};
 use crate::pages::app_settings::{self, Bound};
 use crate::pages::midi_bindings::action_summary;
 use crate::pages::pad_actions::{self, Output};
@@ -82,6 +82,8 @@ impl Typed {
 struct Job {
     id: u32,
     gesture: Gesture,
+    /// When the person made the gesture: the stops that come before its turn count.
+    made: Option<Moment>,
     window: WeakWindow,
 }
 
@@ -91,7 +93,7 @@ static JOBS: LazyLock<Mutex<mpsc::Sender<Job>>> = LazyLock::new(|| {
     let (sender, jobs) = mpsc::channel::<Job>();
     std::thread::spawn(move || {
         for job in jobs {
-            let result = soundboard::trigger(job.id, job.gesture);
+            let result = soundboard::trigger_since(job.id, job.gesture, job.made);
             let _ = job.window.upgrade_in_event_loop(move |ui| {
                 if let Err(why) = result {
                     notify(&ui, why.to_string());
@@ -399,8 +401,9 @@ fn edit<R>(ui: &AppWindow, change: impl FnOnce(&mut Board) -> R) -> R {
 
 fn trigger(ui: &AppWindow, id: i32, gesture: Gesture) {
     let Some(id) = tile_id(id) else { return };
+    let made = soundboard::moment(id);
     let sender = JOBS.lock().unwrap_or_else(PoisonError::into_inner);
-    let _ = sender.send(Job { id, gesture, window: ui.as_weak() });
+    let _ = sender.send(Job { id, gesture, made, window: ui.as_weak() });
 }
 
 /// Chooses the tile `id`, without showing the whole board again: a tile that is pressed is chosen

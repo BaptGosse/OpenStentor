@@ -3,15 +3,17 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use i_slint_backend_testing::mock_elapsed_time;
-use openstentor_app::pages::channels;
-use openstentor_app::pages::{EditFn, Editor, forget_console};
-use openstentor_app::{AppWindow, ArrangePage, ChannelsPage, Ui};
+use openstentor_app::pages::{
+    EditFn, Editor, GuardedEditor, ReadFn, Reader, channels, forget_console, mixes,
+};
+use openstentor_app::{AppWindow, ArrangePage, ChannelsPage, MixesPage, Ui};
 use openstentor_device::arrange::Arrangement;
-use openstentor_device::inputs;
+use openstentor_device::{controls, inputs};
 use openstentor_protocol::{Change, Node, Value, apply};
 use slint::{ComponentHandle, Model};
 
 type Queue = Rc<RefCell<Vec<EditFn>>>;
+type Requests = Rc<RefCell<Vec<ReadFn>>>;
 
 const OUTPUTS: usize = 13;
 
@@ -80,10 +82,35 @@ fn window() -> (AppWindow, Queue) {
     ui.set_page(3);
     ui.window().set_size(slint::LogicalSize::new(1400.0, 900.0));
     let queue: Queue = Rc::default();
+    channels::wire(&ui, editor_of(&queue));
     let q = queue.clone();
-    let editor: Editor = Rc::new(move |edit| q.borrow_mut().push(edit));
-    channels::wire(&ui, editor);
+    let reader: Reader = Rc::new(move |read| {
+        q.borrow_mut().push(Box::new(move |tree| {
+            read(Some(tree));
+            Vec::new()
+        }));
+    });
+    channels::wire_reader(&ui, &reader);
     (ui, queue)
+}
+
+fn editor_of(queue: &Queue) -> Editor {
+    let q = queue.clone();
+    Rc::new(move |edit| q.borrow_mut().push(edit))
+}
+
+/// The console answers with `tree`, and each of its physical faders is moved and put back, which tells
+/// their places.
+fn connect(ui: &AppWindow, tree: &Node) {
+    let mut moved = tree.clone();
+    for strip in controls::strips(tree).iter().filter(|s| !s.is_virtual) {
+        if let Some(source) = strip.source.and_then(|s| usize::try_from(s).ok()) {
+            raise(&mut moved, source, 45);
+        }
+    }
+    for state in [tree, &moved, tree] {
+        channels::apply(ui, state);
+    }
 }
 
 fn take(queue: &Queue) -> Vec<EditFn> {
@@ -196,7 +223,7 @@ fn swap_the_first_two(ui: &AppWindow) {
 fn applying_writes_one_step_at_a_time_and_never_a_source_twice() {
     let (ui, queue) = window();
     let mut tree = tree(0);
-    channels::apply(&ui, &tree);
+    connect(&ui, &tree);
     swap_the_first_two(&ui);
     let page = ui.global::<ArrangePage>();
     assert!(!page.get_confirm(), "no fader is up");
@@ -209,7 +236,7 @@ fn applying_writes_one_step_at_a_time_and_never_a_source_twice() {
 fn nothing_is_said_to_be_done_before_the_console_had_time_to_answer() {
     let (ui, queue) = window();
     let mut tree = tree(0);
-    channels::apply(&ui, &tree);
+    connect(&ui, &tree);
     swap_the_first_two(&ui);
     carry_out_with(&ui, &queue, &mut tree, |tree, written, change| {
         set(tree, change);
@@ -268,7 +295,7 @@ fn a_fader_raised_while_the_question_is_open_is_asked_about_in_its_turn() {
     let (ui, queue) = window();
     let mut tree = tree(0);
     raise(&mut tree, 0, 90);
-    channels::apply(&ui, &tree);
+    connect(&ui, &tree);
     swap_the_first_two(&ui);
     let page = ui.global::<ArrangePage>();
     assert!(page.get_confirm() && !page.get_confirm_text().contains("Fader 2"));
@@ -288,7 +315,7 @@ fn a_fader_raised_while_the_question_is_open_is_asked_about_in_its_turn() {
 fn an_undo_is_planned_from_the_console_and_asks_when_a_fader_was_raised_since() {
     let (ui, queue) = window();
     let mut tree = tree(0);
-    channels::apply(&ui, &tree);
+    connect(&ui, &tree);
     swap_the_first_two(&ui);
     carry_out(&ui, &queue, &mut tree);
     let page = ui.global::<ChannelsPage>();
@@ -324,7 +351,7 @@ fn an_undo_is_planned_from_the_console_and_asks_when_a_fader_was_raised_since() 
 fn an_undo_is_left_alone_when_the_faders_changed_since_and_the_former_arrangement_is_kept() {
     let (ui, queue) = window();
     let mut tree = tree(0);
-    channels::apply(&ui, &tree);
+    connect(&ui, &tree);
     swap_the_first_two(&ui);
     carry_out(&ui, &queue, &mut tree);
     let moved = inputs::channel_source_write(&tree, 4, Some(8)).expect("write");
@@ -351,7 +378,7 @@ fn a_disconnection_half_way_writes_nothing_more_and_offers_the_former_arrangemen
     let mut system = Node::new("SYSTEM");
     system.set("systemSerialNumber", Value::String("XX0000000".into()));
     tree.children.push(system);
-    channels::apply(&ui, &tree);
+    connect(&ui, &tree);
     swap_the_first_two(&ui);
     for edit in take(&queue) {
         for change in edit(&tree) {
@@ -380,22 +407,192 @@ fn a_disconnection_half_way_writes_nothing_more_and_offers_the_former_arrangemen
 }
 
 #[test]
-fn a_refused_step_stops_everything_after_it() {
+fn a_step_the_console_takes_back_stops_everything_after_it() {
     let (ui, queue) = window();
     let mut tree = tree(0);
-    channels::apply(&ui, &tree);
+    connect(&ui, &tree);
     swap_the_first_two(&ui);
     let written = carry_out_with(&ui, &queue, &mut tree, |tree, written, change| {
         if written != 1 {
             set(tree, change);
         }
     });
-    assert_eq!(written, 2, "the first step was taken, the second was refused, the rest was not written");
+    assert_eq!(written, 2, "the first step was taken, the second was taken back, the rest was not written");
     assert_eq!(sources(&tree), [None, Some(1)]);
     let page = ui.global::<ArrangePage>();
     assert!(page.get_open() && page.get_has_former());
     assert!(page.get_report().contains("1 of 3"), "{}", page.get_report());
     assert_eq!(page.get_changes().row_count(), 2, "what is left stays in the draft");
+}
+
+/// [`window`], with the requests for the whole state kept apart: the computer only knows what it asked of
+/// the console, and a test answers them with what the console has.
+fn window_that_asks() -> (AppWindow, Queue, Requests) {
+    let (ui, queue) = window();
+    let asked = Requests::default();
+    let kept = asked.clone();
+    let reader: Reader = Rc::new(move |read| kept.borrow_mut().push(read));
+    channels::wire_reader(&ui, &reader);
+    (ui, queue, asked)
+}
+
+/// Writes every step in what the computer knows, as a session does since a console answers no write, and
+/// in `console` only those that `takes` keeps. The whole state is the one of `console`, or no answer
+/// without `answers`. Returns the writes and the requests.
+fn carry_out_behind(
+    (ui, queue, asked): &(AppWindow, Queue, Requests),
+    console: &mut Node,
+    answers: bool,
+    takes: impl Fn(usize) -> bool,
+) -> (usize, usize) {
+    let mut known = console.clone();
+    let (mut written, mut requests, mut idle) = (0, 0, 0);
+    while idle < 15 {
+        idle += 1;
+        for edit in take(queue) {
+            idle = 0;
+            for change in edit(&known) {
+                set(&mut known, &change);
+                if takes(written) {
+                    set(console, &change);
+                }
+                written += 1;
+            }
+            channels::apply(ui, &known);
+        }
+        let waiting: Vec<ReadFn> = asked.borrow_mut().drain(..).collect();
+        for read in waiting {
+            idle = 0;
+            requests += 1;
+            if answers {
+                known = console.clone();
+                channels::apply(ui, &known);
+            }
+            read(answers.then_some(&known));
+        }
+        mock_elapsed_time(Duration::from_millis(100));
+    }
+    (written, requests)
+}
+
+/// Swaps the first two faders on a console that ignores one of the three steps without a word.
+fn swap_with_a_step_ignored(ignored: usize, left: [Option<i64>; 2], said: &str) -> AppWindow {
+    let rig = window_that_asks();
+    let mut console = tree(0);
+    connect(&rig.0, &console);
+    swap_the_first_two(&rig.0);
+    let done = carry_out_behind(&rig, &mut console, true, |step| step != ignored);
+    assert_eq!(done, (3, 1), "the console is asked once, after the last step");
+    assert_eq!(sources(&console), left);
+    let page = rig.0.global::<ArrangePage>();
+    assert!(page.get_open() && !toast(&rig.0).contains("Channels arranged"), "{}", toast(&rig.0));
+    assert!(page.get_report().contains(said), "{}", page.get_report());
+    rig.0
+}
+
+#[test]
+fn a_last_write_that_the_console_ignores_without_a_word_is_never_said_to_be_done() {
+    swap_with_a_step_ignored(2, [None, Some(0)], "stopped after 2 of 3");
+}
+
+#[test]
+fn a_write_ignored_between_two_others_is_told_and_the_faders_are_shown_as_the_console_says() {
+    let said = "another arrangement than the one you asked for";
+    let ui = swap_with_a_step_ignored(1, [Some(1), Some(1)], said);
+    let shown = ui.global::<ArrangePage>().get_faders().row_data(1).expect("fader").title;
+    assert_eq!(shown, "Input 2");
+}
+
+#[test]
+fn a_console_that_took_every_step_is_asked_once_and_the_arrangement_is_said_to_be_done() {
+    let rig = window_that_asks();
+    let mut console = tree(0);
+    connect(&rig.0, &console);
+    swap_the_first_two(&rig.0);
+    assert_eq!(carry_out_behind(&rig, &mut console, true, |_| true), (3, 1));
+    assert_eq!(sources(&console), [Some(1), Some(0)]);
+    assert!(toast(&rig.0).contains("Channels arranged"), "{}", toast(&rig.0));
+}
+
+#[test]
+fn a_console_that_does_not_give_its_state_again_confirms_nothing_and_undo_stays() {
+    let rig = window_that_asks();
+    let mut console = tree(0);
+    connect(&rig.0, &console);
+    swap_the_first_two(&rig.0);
+    assert_eq!(carry_out_behind(&rig, &mut console, false, |_| true), (3, 1));
+    let page = rig.0.global::<ArrangePage>();
+    assert!(page.get_open() && toast(&rig.0).contains("did not confirm"), "{}", toast(&rig.0));
+    assert!(page.get_report().contains("nothing confirms them"), "{}", page.get_report());
+    assert!(rig.0.global::<ChannelsPage>().get_can_undo());
+}
+
+#[test]
+fn a_source_chosen_in_the_list_is_compared_with_the_console_too() {
+    let rig = window_that_asks();
+    let mut console = tree(0);
+    channels::apply(&rig.0, &console);
+    let page = rig.0.global::<ChannelsPage>();
+    page.invoke_source_selected(7, place_in_list(&console, 7, 12));
+    assert!(!page.get_confirm_source(), "a virtual fader tells that it is down");
+    assert_eq!(carry_out_behind(&rig, &mut console, true, |_| false), (2, 1));
+    assert_eq!(inputs::channel_source(&console, 6), Some(12));
+    assert!(toast(&rig.0).contains("Nothing was written"), "{}", toast(&rig.0));
+}
+
+#[test]
+fn a_fader_that_reads_down_since_the_connection_is_asked_about_until_it_moves() {
+    let (ui, queue) = window();
+    let tree = tree(0);
+    let page = ui.global::<ArrangePage>();
+    channels::apply(&ui, &tree);
+    swap_the_first_two(&ui);
+    assert!(page.get_confirm(), "a source may have arrived on it before the connection");
+    assert!(page.get_confirm_text().contains("whether fader 1 is up"), "{}", page.get_confirm_text());
+    page.set_confirm(false);
+    page.invoke_cancelled();
+    connect(&ui, &tree);
+    forget_console(&ui);
+    channels::apply(&ui, &tree);
+    swap_the_first_two(&ui);
+    assert!(page.get_confirm(), "what was known went with the connection");
+    assert!(take(&queue).is_empty());
+}
+
+#[test]
+fn a_source_that_the_mixes_put_on_a_fader_is_planned_and_asked_about_as_any_other() {
+    let (ui, queue) = window();
+    let guarded: GuardedEditor = Rc::new(|_| panic!("nothing is written beside the plan"));
+    mixes::wire(&ui, editor_of(&queue), guarded);
+    ui.set_page(5);
+    let mut tree = tree(0);
+    let cells: Vec<usize> = tree.children_named("MIX").map(|(i, _)| i).collect();
+    for cell in &cells[2 * OUTPUTS..3 * OUTPUTS] {
+        tree.children[*cell].set("mixLevelWithAnchor", Value::String("-1|0".into()));
+    }
+    let show = |tree: &Node| {
+        channels::apply(&ui, tree);
+        mixes::apply(&ui, tree);
+    };
+    show(&tree);
+    let (mixes_page, page) = (ui.global::<MixesPage>(), ui.global::<ChannelsPage>());
+    mixes_page.invoke_why(2, 0);
+    assert_eq!(mixes_page.get_check().fix, "Put it on a fader");
+    mixes_page.invoke_fix(2, 0);
+    assert!(page.get_confirm_source(), "nothing tells where the free fader 5 stands");
+    assert!(page.get_confirm_source_text().contains("feed back"), "{}", page.get_confirm_source_text());
+    assert!(take(&queue).is_empty(), "nothing is written before the answer");
+    page.set_confirm_source(false);
+    page.invoke_source_confirmed();
+    assert_eq!(carry_out(&ui, &queue, &mut tree), 1);
+    assert_eq!(inputs::channel_source(&tree, 4), Some(2));
+
+    let pair = inputs::channel_source_write(&tree, 4, Some(6)).expect("write");
+    set(&mut tree, &pair);
+    show(&tree);
+    mixes_page.invoke_fix(2, 0);
+    assert!(!page.get_confirm_source() && take(&queue).is_empty(), "its input is on fader 5 already");
+    assert!(toast(&ui).contains("fader 5 already plays"), "{}", toast(&ui));
 }
 
 /// The place of `source` in the list of the Channels page for `channel`.
@@ -461,6 +658,21 @@ fn a_source_chosen_for_a_fader_that_is_up_is_asked_again_when_the_console_moved_
     page.invoke_source_confirmed();
     assert_eq!(carry_out(&ui, &queue, &mut tree), 2);
     assert_eq!(inputs::channel_source(&tree, 4), Some(12));
+}
+
+#[test]
+fn the_question_about_a_source_goes_away_with_the_console_it_is_about() {
+    let (ui, queue) = window();
+    let tree = tree(90);
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+    page.invoke_source_selected(7, place_in_list(&tree, 7, 12));
+    assert!(page.get_confirm_source());
+    forget_console(&ui);
+    assert!(!page.get_confirm_source());
+    channels::apply(&ui, &tree);
+    page.invoke_source_confirmed();
+    assert!(!page.get_confirm_source() && take(&queue).is_empty(), "the answer was about the former console");
 }
 
 #[test]

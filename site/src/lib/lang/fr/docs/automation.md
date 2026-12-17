@@ -83,7 +83,7 @@ prises en charge.
 
 | Méthode | Paramètres | Résultat |
 |---|---|---|
-| `api.version` | aucun | `{api_version, app, app_version}` |
+| `api.version` | aucun | `{api_version, app, app_version}` ; sur le socket local aussi `program`, la copie qui répond, et `folder`, où elle garde ses fichiers |
 | `consoles.list` | aucun | `[{number, name, model, state, shown}]`, avec `key` sur le socket local |
 | `state.get` | aucun | connexion, console, `channels[]`, banque de pads actuelle, enregistreur |
 | `channels.list` | aucun | `[{channel, label, name, title?, virtual, muted, listening, level}]`; `title` est le nom donné à la voie, absent quand il n’y en a pas |

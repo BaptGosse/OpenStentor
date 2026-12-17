@@ -4678,6 +4678,10 @@ msgid "Move this recording to the trash?"
 msgstr "¿Mover esta grabación a la papelera?"
 
 #: crates/ui/ui/pages/recordings.slint
+msgid "It goes to the Trash folder of OpenStentor-data and can be put back from there. The recording on the console is not touched."
+msgstr "Va a la carpeta Trash de OpenStentor-data y se puede recuperar desde allí. La grabación de la consola no se toca."
+
+#: crates/ui/ui/pages/recordings.slint
 msgid "It goes to the trash of your desktop and can be put back from there. The recording on the console is not touched."
 msgstr "Va a la papelera de tu escritorio y se puede recuperar desde allí. La grabación de la consola no se toca."
 
@@ -6085,6 +6089,10 @@ msgid "Move {} to the trash?"
 msgstr "¿Mover {} a la papelera?"
 
 #: crates/ui/ui/pages/shows.slint
+msgid "You can bring it back from the Trash folder of OpenStentor-data."
+msgstr "Puedes recuperarlo desde la carpeta Trash de OpenStentor-data."
+
+#: crates/ui/ui/pages/shows.slint
 msgid "You can bring it back from the trash of the desktop."
 msgstr "Puedes recuperarlo desde la papelera del escritorio."
 
@@ -7224,6 +7232,11 @@ msgstr "No se pudo guardar el modo de interfaz: {error}"
 
 #: app/src/gui.rs
 #, rust-format
+msgid "Another copy of OpenStentor is already running, so its window is shown instead of this one: {program}. To use this copy, which keeps its files in {folder}, quit the other one first. With its window closed it may still run: its icon in the notification area quits it."
+msgstr "Ya hay otra copia de OpenStentor en marcha, así que aparece su ventana en lugar de esta: {program}. Para usar esta copia, que guarda sus archivos en {folder}, cierra antes la otra del todo. Con la ventana cerrada puede seguir en marcha: su icono en el área de notificación la cierra."
+
+#: app/src/gui.rs
+#, rust-format
 msgid "no window could be made for the consoles"
 msgstr "no se pudo crear ninguna ventana para las consolas"
 
@@ -7958,11 +7971,6 @@ msgstr "disposición de los faders"
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
-msgid "The arrangement was not finished."
-msgstr "La disposición no se completó."
-
-#: app/src/pages/channels/arrange.rs
-#, rust-format
 msgid "Channels arranged"
 msgstr "Canales ordenados"
 
@@ -7995,6 +8003,26 @@ msgstr "La consola se detuvo tras {done} de {total} cambios."
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
+msgid "Every change was sent, but the console has another arrangement than the one you asked for. The faders are shown as the console says they are."
+msgstr "Se enviaron todos los cambios, pero la consola tiene una disposición distinta de la que pediste. Los faders se muestran como los indica la consola."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console changed while the arrangement was written, so the rest was not written. The faders are shown as they are now."
+msgstr "La consola cambió mientras se escribía la disposición, así que no se escribió el resto. Los faders se muestran como están ahora."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Every change was sent, but the console did not say what it has now, so nothing confirms them. Look at the faders on the console."
+msgstr "Se enviaron todos los cambios, pero la consola no dijo qué tiene ahora, así que nada los confirma. Mira los faders en la consola."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console did not answer in time: the changes may not have been written. The faders are shown as they are now."
+msgstr "La consola no respondió a tiempo: puede que los cambios no se hayan escrito. Los faders se muestran como están ahora."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
 msgid "Done: {lines}"
 msgstr "Hecho: {lines}"
 
@@ -8010,13 +8038,13 @@ msgstr "La disposición se detuvo a medias. No se escribió nada más."
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
-msgid "The console changed while the arrangement was written, so the rest was not written. The faders are shown as they are now."
-msgstr "La consola cambió mientras se escribía la disposición, así que no se escribió el resto. Los faders se muestran como están ahora."
+msgid "The console does not have the arrangement you asked for."
+msgstr "La consola no tiene la disposición que pediste."
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
-msgid "The console did not answer in time: the changes may not have been written. The faders are shown as they are now."
-msgstr "La consola no respondió a tiempo: puede que los cambios no se hayan escrito. Los faders se muestran como están ahora."
+msgid "The console did not confirm the arrangement."
+msgstr "La consola no confirmó la disposición."
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
@@ -14284,6 +14312,28 @@ msgid "several consoles are connected, and telling their disks apart was never t
 msgstr "hay varias consolas conectadas y nunca se probó distinguir sus discos en este sistema"
 
 #: crates/device/src/platform/freebsd.rs
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "cannot run {program}: {error}"
+msgstr "no se puede ejecutar {program}: {error}"
+
+#: crates/device/src/platform/freebsd.rs
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "{program} failed: {error}"
+msgstr "{program} falló: {error}"
+
+#: crates/device/src/platform/freebsd.rs
+#, rust-format
+msgid "{device} is not mounted: mount it, then try again"
+msgstr "{device} no está montado: móntalo y vuelve a intentarlo"
+
+#: crates/device/src/platform/freebsd.rs
+#, rust-format
+msgid "the console's storage is not mounted. OpenStentor does not mount disks: mount it, for example with mount -t msdosfs /dev/da0s1 /mnt as root, or let your desktop do it, then try again"
+msgstr "el almacenamiento de la consola no está montado. OpenStentor no monta discos: móntalo, por ejemplo como root con mount -t msdosfs /dev/da0s1 /mnt, o deja que lo haga tu escritorio, y vuelve a intentarlo"
+
+#: crates/device/src/platform/freebsd.rs
 #, rust-format
 msgid "reaching the console's SD card is not available on this system"
 msgstr "el acceso a la tarjeta SD de la consola no está disponible en este sistema"
@@ -14470,8 +14520,8 @@ msgstr "Únete al grupo que puede abrir la consola y vuelve a iniciar sesión."
 
 #: crates/device/src/remedy.rs
 #, rust-format
-msgid "Give that group the console that is plugged in now."
-msgstr "Da a ese grupo la consola que está conectada ahora."
+msgid "Give that group the console: now, each time it is plugged in and at every start."
+msgstr "Da la consola a ese grupo: ahora, cada vez que se conecte y en cada arranque."
 
 #: crates/device/src/remedy.rs
 #, rust-format
@@ -16471,18 +16521,13 @@ msgstr "hace falta para acceder al almacenamiento de la consola (paquetes util-l
 
 #: crates/device/src/transfer.rs
 #, rust-format
-msgid "cannot run {program}: {error}"
-msgstr "no se puede ejecutar {program}: {error}"
-
-#: crates/device/src/transfer.rs
-#, rust-format
-msgid "{program} failed: {error}"
-msgstr "{program} falló: {error}"
-
-#: crates/device/src/transfer.rs
-#, rust-format
 msgid "the volume is mounted again each time it is unmounted"
 msgstr "el volumen se vuelve a montar cada vez que se desmonta"
+
+#: crates/device/src/transport/bsd.rs
+#, rust-format
+msgid "FreeBSD refused to write to the console ({error}): the interface has no output pipe for a report of this size, or the console was just unplugged"
+msgstr "FreeBSD se negó a escribir en la consola ({error}): la interfaz no tiene una tubería de salida para un informe de este tamaño, o la consola se acaba de desconectar"
 
 #: crates/device/src/wireless.rs
 #, rust-format
@@ -16606,6 +16651,14 @@ msgstr "dic"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "The arrangement was not finished."
+#~ msgstr "La disposición no se completó."
+
+#, rust-format
+#~ msgid "Give that group the console that is plugged in now."
+#~ msgstr "Da a ese grupo la consola que está conectada ahora."
 
 #, rust-format
 #~ msgid "Undoing {label}"

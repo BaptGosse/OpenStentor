@@ -83,7 +83,7 @@ supported.
 
 | Method | Params | Result |
 |---|---|---|
-| `api.version` | none | `{api_version, app, app_version}` |
+| `api.version` | none | `{api_version, app, app_version}`; on the local socket also `program`, the copy that answers, and `folder`, where it keeps its files |
 | `consoles.list` | none | `[{number, name, model, state, shown}]`, with `key` on the local socket |
 | `state.get` | none | connection, console, `channels[]`, current pad bank, recorder |
 | `channels.list` | none | `[{channel, label, name, title?, virtual, muted, listening, level}]`; `title` is the name given to the channel, absent when there is none |

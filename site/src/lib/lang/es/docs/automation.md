@@ -83,7 +83,7 @@ las peticiones por lotes.
 
 | Método | Parámetros | Resultado |
 |---|---|---|
-| `api.version` | ninguno | `{api_version, app, app_version}` |
+| `api.version` | ninguno | `{api_version, app, app_version}`; en el socket local también `program`, la copia que responde, y `folder`, donde guarda sus archivos |
 | `consoles.list` | ninguno | `[{number, name, model, state, shown}]`, con `key` en el socket local |
 | `state.get` | ninguno | conexión, consola, `channels[]`, banco de pads actual, grabadora |
 | `channels.list` | ninguno | `[{channel, label, name, title?, virtual, muted, listening, level}]`; `title` es el nombre dado al canal, ausente cuando no hay ninguno |

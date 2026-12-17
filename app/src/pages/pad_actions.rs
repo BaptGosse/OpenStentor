@@ -230,10 +230,11 @@ pub fn bindings_for(bindings: &[Binding], pad: &PadTrigger) -> Vec<usize> {
 /// Whether `binding` can answer something else than `pad`: any channel, any value of a controller,
 /// any of several consoles.
 pub fn is_wide(binding: &Binding, pad: &PadTrigger) -> bool {
-    let trigger = &binding.trigger;
-    trigger.channel.is_none()
-        || (trigger.kind == Kind::ControlChange && trigger.value.is_none())
-        || (binding.source.is_none() && !pad.alone)
+    answers_several(&binding.trigger) || (binding.source.is_none() && !pad.alone)
+}
+
+fn answers_several(trigger: &Trigger) -> bool {
+    trigger.channel.is_none() || (trigger.kind == Kind::ControlChange && trigger.value.is_none())
 }
 
 /// The binding of `pad` itself, which its editor shows and changes: the first that answers the
@@ -465,6 +466,49 @@ pub fn plan_tile(found: Option<&Binding>, play: Option<&Play>, was: Option<&Play
         }
         (None, Some(b)) => TilePlan::Replace(built(), b.clone()),
     }
+}
+
+/// The binding that a tile made for the pad `index` of `console`, while the message of that pad is not
+/// known because its console is not the one shown: the one that plays exactly `was`. Among several, the
+/// one for the usual message of the pad; `None` when nothing tells them apart.
+fn away_binding(bindings: &[Binding], index: i32, console: Option<&str>, was: &Play) -> Option<usize> {
+    let ours = Action::Sound(was.clone());
+    let found: Vec<usize> = bindings
+        .iter()
+        .enumerate()
+        .filter(|(_, b)| b.action == ours && b.listens_to(console) && !answers_several(&b.trigger))
+        .map(|(i, _)| i)
+        .collect();
+    if let [one] = found.as_slice() {
+        return Some(*one);
+    }
+    let mut usual = found.into_iter().filter(|i| {
+        let trigger = &bindings[*i].trigger;
+        trigger.kind == Kind::ControlChange
+            && trigger.channel == Some(1)
+            && trigger.number == seven_bits(index)
+    });
+    usual.next().filter(|_| usual.next().is_none())
+}
+
+/// Makes the pad `index` of `console`, which is not the console shown, play `play` in place of `was`, or
+/// nothing without `play`. `None` when its binding is not found.
+pub fn apply_away(
+    bindings: &mut Vec<Binding>,
+    index: i32,
+    console: Option<&str>,
+    play: Option<Play>,
+    was: &Play,
+) -> Option<Applied> {
+    let at = away_binding(bindings, index, console, was)?;
+    Some(match play {
+        None => Applied::Removed(at, bindings.remove(at)),
+        Some(play) if play == *was => Applied::Unchanged,
+        Some(play) => {
+            bindings[at].action = Action::Sound(play);
+            Applied::Changed
+        }
+    })
 }
 
 /// An output a sound can play on: the label of the list, and the name the sound system knows it by.
@@ -819,6 +863,46 @@ mod tests {
         );
         assert_eq!(plan_tile(Some(&other), None, None), TilePlan::Nothing);
         assert_eq!(plan_tile(None, None, None), TilePlan::Nothing);
+    }
+
+    #[test]
+    fn a_tile_changed_while_its_console_is_absent_takes_its_pad_along() {
+        let play =
+            |file: &str| Play { file: file.into(), output: None, volume: 100, mode: SoundMode::Toggle };
+        let louder = Play { volume: 60, ..play("/a.wav") };
+        let on = |pad: PadTrigger, console: &str, file: &str| Binding {
+            source: Some(console.into()),
+            ..binding(pad.trigger(), sound(file))
+        };
+        let mut list = vec![
+            on(pad(3), "b2", "/a.wav"),
+            on(own(3, true, 40, 2), "a1", "/a.wav"),
+            on(pad(4), "a1", "/b.wav"),
+        ];
+        let change =
+            |list: &mut Vec<Binding>, to: Option<Play>, was: &Play| apply_away(list, 3, Some("a1"), to, was);
+        assert_eq!(change(&mut list, Some(louder.clone()), &play("/a.wav")), Some(Applied::Changed));
+        assert_eq!(list[1].action, Action::Sound(louder.clone()), "found by its console and its sound");
+        assert_eq!(list[0].action, sound("/a.wav"), "the pad of another console keeps its own");
+        assert_eq!(change(&mut list, Some(louder.clone()), &play("/a.wav")), None, "no such sound any more");
+        assert!(matches!(change(&mut list, None, &louder), Some(Applied::Removed(1, _))));
+        assert_eq!(list.len(), 2, "a tile that is removed frees its pad");
+    }
+
+    #[test]
+    fn two_pads_of_an_absent_console_with_one_sound_are_told_apart_by_the_usual_message() {
+        let was = Play { file: "/a.wav".into(), output: None, volume: 100, mode: SoundMode::Toggle };
+        let on = |pad: PadTrigger| Binding {
+            source: Some("a1".into()),
+            ..binding(pad.trigger(), sound("/a.wav"))
+        };
+        let usual = [on(pad(3)), on(pad(5))];
+        assert_eq!(away_binding(&usual, 5, Some("a1"), &was), Some(1));
+        let changed = [on(own(3, true, 40, 1)), on(own(5, true, 41, 1))];
+        assert_eq!(away_binding(&changed, 5, Some("a1"), &was), None, "nothing tells which is which");
+        let any = Trigger { kind: Kind::ControlChange, number: 5, channel: None, value: None };
+        let wide = [Binding { source: Some("a1".into()), ..binding(any, sound("/a.wav")) }];
+        assert_eq!(away_binding(&wide, 5, Some("a1"), &was), None, "the person made that one");
     }
 
     #[test]

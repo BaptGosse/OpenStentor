@@ -6,6 +6,7 @@
 //! same socket makes the application a single instance: starting it again asks the running one
 //! to show its window.
 
+use std::fs;
 use std::io::{self, BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -22,6 +23,7 @@ use super::exec::Access;
 use super::types::Command;
 use crate::cli::DemoModel;
 use crate::platform::ipc::{self, Stream};
+use crate::{paths, portable};
 
 /// Longest request line accepted, in bytes.
 pub const MAX_LINE: usize = 64 * 1024;
@@ -269,6 +271,13 @@ impl Client {
         }
     }
 
+    /// Names the copy of OpenStentor that answers, when it keeps its files elsewhere than this one: a
+    /// portable program and an installed one share the socket.
+    pub fn other_copy(&mut self) -> Option<String> {
+        let version = self.call(&Command::Version).ok()?;
+        other_copy(&version, &paths::data_dir(), portable::root().is_some())
+    }
+
     /// Sends a command for the console shown and waits for its result.
     pub fn call(&mut self, command: &Command) -> Result<Json, ApiError> {
         self.call_on(None, command)
@@ -291,6 +300,28 @@ impl Client {
             };
         }
     }
+}
+
+/// The program behind `version`, or its number when it does not say more, unless its files are in
+/// `ours`. A version that does not tell its folder only knows the usual ones.
+fn other_copy(version: &Json, ours: &Path, portable: bool) -> Option<String> {
+    let text = |key: &str| version.get(key).and_then(Json::as_str);
+    let same = match text("folder").map(Path::new) {
+        None => !portable,
+        Some(theirs) => {
+            theirs == ours
+                || matches!((fs::canonicalize(theirs), fs::canonicalize(ours)), (Ok(a), Ok(b)) if a == b)
+        }
+    };
+    let named = || text("program").map(str::to_string);
+    (!same).then(|| named().unwrap_or_else(|| format!("OpenStentor {}", text("app_version").unwrap_or("?"))))
+}
+
+/// [`Client::other_copy`] for the application listening on `path`.
+pub fn copy_on(path: &Path) -> Option<String> {
+    let mut client = Client::connect(path).ok()?;
+    client.set_timeout(Some(Duration::from_secs(3))).ok()?;
+    client.other_copy()
 }
 
 /// Asks the application listening on `path` to show its window. `Ok(false)` when nothing
@@ -323,6 +354,22 @@ mod tests {
         assert_eq!(read_line(&mut long, 10).expect("line"), Line::TooLong);
         let mut exact = Cursor::new(b"0123456789\n".to_vec());
         assert_eq!(read_line(&mut exact, 10).expect("line"), Line::Text(b"0123456789".to_vec()));
+    }
+
+    #[test]
+    fn the_copy_that_answers_is_named_when_its_files_are_elsewhere() {
+        let ours = Path::new("/usb/OpenStentor-data/data");
+        let installed = json!({
+            "app_version": "0.4.0",
+            "program": "/programs/OpenStentor.exe",
+            "folder": "/account/openstentor",
+        });
+        assert_eq!(other_copy(&installed, ours, true).as_deref(), Some("/programs/OpenStentor.exe"));
+        let same = json!({ "app_version": "0.4.0", "program": "/usb/x.exe", "folder": ours.to_str() });
+        assert_eq!(other_copy(&same, ours, true), None);
+        let older = json!({ "app_version": "0.3.0" });
+        assert_eq!(other_copy(&older, ours, true).as_deref(), Some("OpenStentor 0.3.0"));
+        assert_eq!(other_copy(&older, Path::new("/account/openstentor"), false), None);
     }
 
     #[test]

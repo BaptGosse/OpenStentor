@@ -110,8 +110,8 @@ fn devd_steps() -> Vec<Step> {
             "sudo pw groupmod openstentor -m \"$USER\"",
         ),
         Step::run(
-            tr!("Give that group the console that is plugged in now."),
-            "sudo /usr/local/libexec/openstentor-hidraw-access",
+            tr!("Give that group the console: now, each time it is plugged in and at every start."),
+            "sudo sysrc openstentor_hidraw_enable=YES; sudo service devd restart; sudo service openstentor_hidraw start",
         ),
         Step::text(tr!("OpenStentor connects by itself as soon as the rule is active.")),
     ]
@@ -200,7 +200,9 @@ mod tests {
         let commands: Vec<&str> = steps.iter().filter_map(|s| s.command.as_deref()).collect();
         assert!(commands[0].contains("kldload hidraw"));
         assert!(commands[1].contains("openstentor"));
-        assert!(commands[2].contains("openstentor-hidraw-access"));
+        for part in ["openstentor_hidraw_enable=YES", "service devd restart", "openstentor_hidraw start"] {
+            assert!(commands[2].contains(part), "{part}");
+        }
         assert!(commands.iter().all(|c| !c.contains('!')));
     }
 

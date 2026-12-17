@@ -83,7 +83,7 @@ nicht unterstützt.
 
 | Methode | Parameter | Ergebnis |
 |---|---|---|
-| `api.version` | keine | `{api_version, app, app_version}` |
+| `api.version` | keine | `{api_version, app, app_version}`; am lokalen Socket auch `program`, die Kopie, die antwortet, und `folder`, wo sie ihre Dateien ablegt |
 | `consoles.list` | keine | `[{number, name, model, state, shown}]`, mit `key` am lokalen Socket |
 | `state.get` | keine | Verbindung, Konsole, `channels[]`, aktuelle Pad-Bank, Recorder |
 | `channels.list` | keine | `[{channel, label, name, title?, virtual, muted, listening, level}]`; `title` ist der dem Kanal gegebene Name, fehlt, wenn es keinen gibt |

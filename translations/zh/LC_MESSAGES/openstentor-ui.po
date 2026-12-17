@@ -4671,6 +4671,10 @@ msgid "Move this recording to the trash?"
 msgstr "把这条录音移到回收站吗？"
 
 #: crates/ui/ui/pages/recordings.slint
+msgid "It goes to the Trash folder of OpenStentor-data and can be put back from there. The recording on the console is not touched."
+msgstr "它会进入 OpenStentor-data 的 Trash 文件夹，可以从那里恢复。调音台上的录音不会受影响。"
+
+#: crates/ui/ui/pages/recordings.slint
 msgid "It goes to the trash of your desktop and can be put back from there. The recording on the console is not touched."
 msgstr "它会进入桌面的回收站，可以从那里恢复。调音台上的录音不会受影响。"
 
@@ -6075,6 +6079,10 @@ msgid "Move {} to the trash?"
 msgstr "把 {} 移到回收站？"
 
 #: crates/ui/ui/pages/shows.slint
+msgid "You can bring it back from the Trash folder of OpenStentor-data."
+msgstr "你可以从 OpenStentor-data 的 Trash 文件夹里把它找回来。"
+
+#: crates/ui/ui/pages/shows.slint
 msgid "You can bring it back from the trash of the desktop."
 msgstr "你可以从桌面的回收站里把它找回来。"
 
@@ -7210,6 +7218,11 @@ msgstr "无法保存界面模式：{error}"
 
 #: app/src/gui.rs
 #, rust-format
+msgid "Another copy of OpenStentor is already running, so its window is shown instead of this one: {program}. To use this copy, which keeps its files in {folder}, quit the other one first. With its window closed it may still run: its icon in the notification area quits it."
+msgstr "另一个 OpenStentor 副本已经在运行，因此显示的是它的窗口：{program}。要使用这个副本（它把文件存放在 {folder}），请先退出另一个。关闭窗口后它可能仍在运行：用通知区域里的图标可以退出它。"
+
+#: app/src/gui.rs
+#, rust-format
 msgid "no window could be made for the consoles"
 msgstr "无法为调音台创建窗口"
 
@@ -7937,11 +7950,6 @@ msgstr "推子布局"
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
-msgid "The arrangement was not finished."
-msgstr "布局没有完成。"
-
-#: app/src/pages/channels/arrange.rs
-#, rust-format
 msgid "Channels arranged"
 msgstr "已整理通道"
 
@@ -7974,6 +7982,26 @@ msgstr "调音台在完成 {done} 项更改（共 {total} 项）后停止。"
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
+msgid "Every change was sent, but the console has another arrangement than the one you asked for. The faders are shown as the console says they are."
+msgstr "所有更改都已发送，但调音台上的布局与你要求的不同。推子按调音台给出的状态显示。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console changed while the arrangement was written, so the rest was not written. The faders are shown as they are now."
+msgstr "写入布局期间调音台发生了变化，因此其余部分没有写入。推子按当前状态显示。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Every change was sent, but the console did not say what it has now, so nothing confirms them. Look at the faders on the console."
+msgstr "所有更改都已发送，但调音台没有说明它现在的状态，因此无法确认这些更改。请查看调音台上的推子。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console did not answer in time: the changes may not have been written. The faders are shown as they are now."
+msgstr "调音台没有及时响应：更改可能没有写入。推子按当前状态显示。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
 msgid "Done: {lines}"
 msgstr "已完成：{lines}"
 
@@ -7989,13 +8017,13 @@ msgstr "布局中途停止，之后没有再写入任何内容。"
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
-msgid "The console changed while the arrangement was written, so the rest was not written. The faders are shown as they are now."
-msgstr "写入布局期间调音台发生了变化，因此其余部分没有写入。推子按当前状态显示。"
+msgid "The console does not have the arrangement you asked for."
+msgstr "调音台上的布局不是你要求的布局。"
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
-msgid "The console did not answer in time: the changes may not have been written. The faders are shown as they are now."
-msgstr "调音台没有及时响应：更改可能没有写入。推子按当前状态显示。"
+msgid "The console did not confirm the arrangement."
+msgstr "调音台没有确认布局。"
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
@@ -14226,6 +14254,28 @@ msgid "several consoles are connected, and telling their disks apart was never t
 msgstr "连接了多台调音台，而且在这个系统上还没试过如何区分它们的磁盘"
 
 #: crates/device/src/platform/freebsd.rs
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "cannot run {program}: {error}"
+msgstr "无法运行 {program}：{error}"
+
+#: crates/device/src/platform/freebsd.rs
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "{program} failed: {error}"
+msgstr "{program} 失败：{error}"
+
+#: crates/device/src/platform/freebsd.rs
+#, rust-format
+msgid "{device} is not mounted: mount it, then try again"
+msgstr "{device} 未挂载：请先挂载，然后重试"
+
+#: crates/device/src/platform/freebsd.rs
+#, rust-format
+msgid "the console's storage is not mounted. OpenStentor does not mount disks: mount it, for example with mount -t msdosfs /dev/da0s1 /mnt as root, or let your desktop do it, then try again"
+msgstr "调音台的存储未挂载。OpenStentor 不会挂载磁盘：请自己挂载，例如以 root 身份运行 mount -t msdosfs /dev/da0s1 /mnt，或让桌面来挂载，然后重试"
+
+#: crates/device/src/platform/freebsd.rs
 #, rust-format
 msgid "reaching the console's SD card is not available on this system"
 msgstr "这个系统无法访问调音台的 SD 卡"
@@ -14412,8 +14462,8 @@ msgstr "加入有权打开调音台的组，然后重新登录。"
 
 #: crates/device/src/remedy.rs
 #, rust-format
-msgid "Give that group the console that is plugged in now."
-msgstr "把现在已连接的调音台交给这个组。"
+msgid "Give that group the console: now, each time it is plugged in and at every start."
+msgstr "把调音台交给这个组：现在、每次接入时以及每次启动时。"
 
 #: crates/device/src/remedy.rs
 #, rust-format
@@ -16413,18 +16463,13 @@ msgstr "访问调音台的存储需要它（软件包 util-linux 和 udisks2）"
 
 #: crates/device/src/transfer.rs
 #, rust-format
-msgid "cannot run {program}: {error}"
-msgstr "无法运行 {program}：{error}"
-
-#: crates/device/src/transfer.rs
-#, rust-format
-msgid "{program} failed: {error}"
-msgstr "{program} 失败：{error}"
-
-#: crates/device/src/transfer.rs
-#, rust-format
 msgid "the volume is mounted again each time it is unmounted"
 msgstr "这个卷每次被卸载后都会再次挂载"
+
+#: crates/device/src/transport/bsd.rs
+#, rust-format
+msgid "FreeBSD refused to write to the console ({error}): the interface has no output pipe for a report of this size, or the console was just unplugged"
+msgstr "FreeBSD 拒绝向调音台写入（{error}）：该接口没有适合这种大小报告的输出管道，或者调音台刚被拔出"
 
 #: crates/device/src/wireless.rs
 #, rust-format
@@ -16548,6 +16593,14 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#, rust-format
+#~ msgid "The arrangement was not finished."
+#~ msgstr "布局没有完成。"
+
+#, rust-format
+#~ msgid "Give that group the console that is plugged in now."
+#~ msgstr "把现在已连接的调音台交给这个组。"
 
 #, rust-format
 #~ msgid "Undoing {label}"

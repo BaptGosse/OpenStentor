@@ -218,6 +218,15 @@ fn claim_socket(
         Ok(listener) => Ok(Some((listener, path))),
         Err(api::socket::BindError::AlreadyRunning) => {
             let _ = api::socket::activate_existing(&path);
+            if let Some(program) = api::socket::copy_on(&path) {
+                let text = tr!(
+                    "Another copy of OpenStentor is already running, so its window is shown instead of this one: {program}. To use this copy, which keeps its files in {folder}, quit the other one first. With its window closed it may still run: its icon in the notification area quits it.",
+                    program = program,
+                    folder = paths::data_dir().display()
+                );
+                eprintln!("openstentor: {text}");
+                platform::report_failure(&text);
+            }
             Err(())
         }
         Err(e) => {

@@ -30,6 +30,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
+use openstentor_i18n::tr;
 use openstentor_protocol::usb::REPORT_SIZE;
 
 use crate::discovery::{Bus, Candidate, Console, Interface, VENDOR_ID, Wake, WatchGuard, distinguish};
@@ -304,8 +305,9 @@ fn refusal(e: io::Error) -> io::Error {
     match e.raw_os_error() {
         Some(ENODEV | ENOBUFS | EOPNOTSUPP) => io::Error::new(
             io::ErrorKind::Unsupported,
-            format!(
-                "FreeBSD refused to write to the console ({e}): the interface has no output pipe for a report of this size, or the console was just unplugged"
+            tr!(
+                "FreeBSD refused to write to the console ({error}): the interface has no output pipe for a report of this size, or the console was just unplugged",
+                error = e
             ),
         ),
         _ => e,

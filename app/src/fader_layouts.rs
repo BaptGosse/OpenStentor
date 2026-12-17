@@ -9,6 +9,8 @@ use openstentor_device::channel_names::clean;
 use openstentor_i18n::tr;
 use serde::{Deserialize, Serialize};
 
+use crate::portable;
+
 pub const FILE: &str = "fader-layouts.json";
 
 /// Form of the file that this version reads and writes; a file without a number is of the first one.
@@ -79,7 +81,7 @@ impl Layouts {
                 Ok(saved) => (saved.layouts(), State::Ours),
                 Err(_) => (Vec::new(), State::Damaged),
             },
-            Err(e) if e.kind() == io::ErrorKind::NotFound => (Vec::new(), State::Ours),
+            Err(e) if portable::is_missing(&e) => (Vec::new(), State::Ours),
             Err(_) => (Vec::new(), State::Damaged),
         };
         Layouts { list, file: Some(file), state }

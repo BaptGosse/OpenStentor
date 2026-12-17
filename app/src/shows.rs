@@ -554,14 +554,25 @@ pub trait Trash {
     fn trash(&self, path: &Path) -> io::Result<()>;
 }
 
-/// The trash of the desktop.
+/// The trash of the desktop. What lies in the portable folder goes to its own, `Trash`: a removable
+/// drive may have none.
 pub struct DesktopTrash;
 
 impl Trash for DesktopTrash {
     fn trash(&self, path: &Path) -> io::Result<()> {
-        crate::platform::trash(path)
+        match own_trash(path, crate::portable::root()) {
+            Some(trash) => trash.trash(path),
+            None => crate::platform::trash(path),
+        }
     }
 }
+
+fn own_trash(path: &Path, portable: Option<&Path>) -> Option<FolderTrash> {
+    portable.filter(|root| path.starts_with(root)).map(|root| FolderTrash(root.join(TRASH)))
+}
+
+/// Name of the folder that stands in for the trash in the portable folder.
+pub const TRASH: &str = "Trash";
 
 /// A folder that stands in for the trash.
 pub struct FolderTrash(pub PathBuf);
@@ -1102,6 +1113,19 @@ mod tests {
         assert!(trash.path().join(copy.file_name().expect("name")).exists());
         assert!(delete(&dir.path().join(INDEX_FILE), &FolderTrash(trash.path().into())).is_err());
         assert_eq!(list(dir.path()).len(), 1);
+    }
+
+    #[test]
+    fn what_the_portable_folder_holds_goes_to_its_own_trash() {
+        let drive = tempfile::tempdir().expect("drive");
+        let backups = drive.path().join("data/shows/backups");
+        fs::create_dir_all(&backups).expect("folder");
+        let old = backups.join("old.json");
+        fs::write(&old, "{}").expect("backup");
+        own_trash(&old, Some(drive.path())).expect("its own").trash(&old).expect("moved");
+        assert!(!old.exists() && drive.path().join(TRASH).join("old.json").is_file());
+        assert!(own_trash(Path::new("/elsewhere/a.json"), Some(drive.path())).is_none());
+        assert!(own_trash(&old, None).is_none(), "the trash of the desktop is for the usual folders");
     }
 
     #[test]

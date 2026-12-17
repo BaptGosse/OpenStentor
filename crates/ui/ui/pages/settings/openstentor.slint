@@ -803,7 +803,10 @@ export component BindingEditor inherits SideSheet {
 
             Select {
                 options: PrefsPage.kind-choices;
-                current <=> PrefsPage.e-kind;
+                current: PrefsPage.e-kind;
+                selected(i) => {
+                    PrefsPage.e-kind = i;
+                }
             }
         }
 
@@ -822,7 +825,10 @@ export component BindingEditor inherits SideSheet {
 
             Select {
                 options: PrefsPage.channel-choices;
-                current <=> PrefsPage.e-channel;
+                current: PrefsPage.e-channel;
+                selected(i) => {
+                    PrefsPage.e-channel = i;
+                }
             }
         }
 

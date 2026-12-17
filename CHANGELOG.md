@@ -14,13 +14,15 @@ All notable changes to this project are written here. The format follows
   to free it. The same works by pressing one and then pressing where it goes, and with the keyboard.
 - Nothing is written while you arrange. The changes are listed ("Fader 3: Music instead of Game"), and when a source
   would be heard as soon as it arrives, the page asks before it applies anything and says why: a fader that is up and
-  not muted, a fader whose place the console does not tell, a channel in listen mode, or a source with its own level
-  in a mix. A microphone is named as a risk of feedback. The page also says what stays with the fader (gate, EQ,
-  compressor, de-esser, preset, pan, mute) and what goes with the source (gain, 48 V, microphone type, colour, mix
-  levels).
-- The changes are then written one at a time, and a source is never on two faders. If the console refuses, changes
-  meanwhile or disconnects, the rest is not written and the page says what was done and what was not. One undo
-  brings the former arrangement back, with the same question.
+  not muted, a fader whose place the console does not tell (a free one, or a physical one that reads down and has not
+  moved since the console was connected), a channel in listen mode, or a source with its own level in a mix. A
+  microphone is named as a risk of feedback. The page also says what stays with the fader (gate, EQ, compressor,
+  de-esser, preset, pan, mute) and what goes with the source (gain, 48 V, microphone type, colour, mix levels).
+- The changes are then written one at a time, in an order that never asks for a source on two faders. If a source is
+  changed on the console meanwhile, or the console disconnects, the rest is not written and the page says how far it
+  went. A console does not answer a write, so OpenStentor asks it for its whole state once at the end and compares:
+  the page says "Channels arranged" only when the console has what you asked for, and otherwise says what it has, or
+  that it did not answer. One undo brings the former arrangement back, with the same question.
 - Keep an arrangement of the faders under a name, for each console, and bring it back later. "As on a new console"
   gives the assignment of the guides (Pro II: inputs 1 to 4, Bluetooth, pads, USB 1, USB 1 chat, USB 2; Duo: inputs
   1 and 2, Bluetooth, pads, then the same three).
@@ -74,17 +76,19 @@ All notable changes to this project are written here. The format follows
   processor, for a USB stick or a computer where one may not install. When its name ends in `-portable.exe`, or when
   a folder `OpenStentor-data` stands beside it (also for the `.zip`), everything it writes (settings, shows,
   recordings, pad sounds) goes in that folder, and nothing in `%APPDATA%`, `%LOCALAPPDATA%` or the registry. Start
-  at login is off and says why, and the data of earlier versions is not copied. When the folder cannot be written
-  the program says so and keeps the usual folders. Settings lists the folder and opens it.
+  at login is off and says why, and the data of earlier versions is not copied. What you delete goes to a `Trash`
+  folder in it. When the folder cannot be written the program says so and keeps the usual folders. Settings lists the
+  folder and opens it. When another copy of OpenStentor is already running, that one answers, and the portable program
+  or the command line says which.
 - None of the functions of this version that act on the console has been tried on a real console yet.
 
 ### Changed
 
-- Choosing a source in the list of a channel, and linking or splitting a stereo pair, go through the same plan and the
-  same question as arranging the channels. Nothing is asked when nothing can be heard (fader down or channel muted);
-  when something can, the question names the source and the reason before anything is written. A source that is on
-  another channel leaves it, or changes places with the one that was here, and the page says so, instead of playing
-  on two channels.
+- Choosing a source in the list of a channel, linking or splitting a stereo pair, and "Put it on a fader" on the Mixes
+  page go through the same plan, the same question and the same last check as arranging the channels. Nothing is asked
+  when nothing can be heard (fader known to be down, or channel muted); when something can, the question names the
+  source and the reason before anything is written. A source that is on another channel leaves it, or changes places
+  with the one that was here, and the page says so, instead of playing on two channels.
 - Taking back or making again a change of source asks first when the source would be heard at once, and does nothing
   when it would put one source on two channels.
 - The name you gave a channel now follows its source when that source is put on another channel, and comes back with
@@ -96,8 +100,10 @@ All notable changes to this project are written here. The format follows
 ### Fixed
 
 - The progress page of the MSI no longer cuts the foot of the line "Status: Creating shortcuts".
-- A sound of the soundboard that was stopped while its file was still being converted no longer starts afterwards, and
-  a held sound always ends when it is let go.
+- A sound of the soundboard that was stopped while its file was still being converted, or while it waited behind
+  another one, no longer starts afterwards, and a held sound always ends when it is let go.
+- A list whose choice was refused or cancelled (source, microphone type, headphones, USB mode) shows again what is in
+  force, and follows the channel you select next.
 
 ## [0.3.0] - 2026-12-17
 

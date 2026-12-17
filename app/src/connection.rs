@@ -344,6 +344,10 @@ pub(crate) fn decline(notify: &dyn Fn(Update), command: Command, why: &str) -> b
             notify(Update::Batch(BatchUpdate::Finished(failed_report(id, why))));
             true
         }
+        Command::ReadAgain(read) => {
+            read(None);
+            false
+        }
         Command::SetLevel { .. }
         | Command::HandBack { .. }
         | Command::ToggleMute { .. }

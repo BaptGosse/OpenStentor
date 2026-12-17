@@ -4685,6 +4685,10 @@ msgid "Move this recording to the trash?"
 msgstr "Переместить эту запись в корзину?"
 
 #: crates/ui/ui/pages/recordings.slint
+msgid "It goes to the Trash folder of OpenStentor-data and can be put back from there. The recording on the console is not touched."
+msgstr "Она попадёт в папку Trash внутри OpenStentor-data, и её можно будет оттуда вернуть. Запись на консоли не затрагивается."
+
+#: crates/ui/ui/pages/recordings.slint
 msgid "It goes to the trash of your desktop and can be put back from there. The recording on the console is not touched."
 msgstr "Она попадёт в корзину вашего рабочего стола, и её можно будет оттуда вернуть. Запись на консоли не затрагивается."
 
@@ -6095,6 +6099,10 @@ msgid "Move {} to the trash?"
 msgstr "Переместить {} в корзину?"
 
 #: crates/ui/ui/pages/shows.slint
+msgid "You can bring it back from the Trash folder of OpenStentor-data."
+msgstr "Вернуть его можно из папки Trash внутри OpenStentor-data."
+
+#: crates/ui/ui/pages/shows.slint
 msgid "You can bring it back from the trash of the desktop."
 msgstr "Вернуть его можно из корзины рабочего стола."
 
@@ -7238,6 +7246,11 @@ msgstr "Не удалось сохранить режим интерфейса: 
 
 #: app/src/gui.rs
 #, rust-format
+msgid "Another copy of OpenStentor is already running, so its window is shown instead of this one: {program}. To use this copy, which keeps its files in {folder}, quit the other one first. With its window closed it may still run: its icon in the notification area quits it."
+msgstr "Другая копия OpenStentor уже запущена, поэтому вместо этого окна показано её окно: {program}. Чтобы пользоваться этой копией, которая хранит файлы в {folder}, сначала завершите другую. Даже с закрытым окном она может работать: её завершает значок в области уведомлений."
+
+#: app/src/gui.rs
+#, rust-format
 msgid "no window could be made for the consoles"
 msgstr "не удалось создать окно для консолей"
 
@@ -7979,11 +7992,6 @@ msgstr "расстановка фейдеров"
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
-msgid "The arrangement was not finished."
-msgstr "Расстановка не завершена."
-
-#: app/src/pages/channels/arrange.rs
-#, rust-format
 msgid "Channels arranged"
 msgstr "Каналы расставлены"
 
@@ -8016,6 +8024,26 @@ msgstr "Консоль остановилась после {done} из {total} �
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
+msgid "Every change was sent, but the console has another arrangement than the one you asked for. The faders are shown as the console says they are."
+msgstr "Все изменения отправлены, но расстановка на консоли не та, которую вы просили. Фейдеры показаны так, как о них сообщает консоль."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console changed while the arrangement was written, so the rest was not written. The faders are shown as they are now."
+msgstr "Консоль изменилась во время записи расстановки, поэтому остальное не записано. Фейдеры показаны в нынешнем состоянии."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Every change was sent, but the console did not say what it has now, so nothing confirms them. Look at the faders on the console."
+msgstr "Все изменения отправлены, но консоль не сообщила, что у неё сейчас, поэтому их ничто не подтверждает. Посмотрите на фейдеры на консоли."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console did not answer in time: the changes may not have been written. The faders are shown as they are now."
+msgstr "Консоль не ответила вовремя: изменения могли не записаться. Фейдеры показаны в нынешнем состоянии."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
 msgid "Done: {lines}"
 msgstr "Сделано: {lines}"
 
@@ -8031,13 +8059,13 @@ msgstr "Расстановка остановилась на полпути. Б�
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
-msgid "The console changed while the arrangement was written, so the rest was not written. The faders are shown as they are now."
-msgstr "Консоль изменилась во время записи расстановки, поэтому остальное не записано. Фейдеры показаны в нынешнем состоянии."
+msgid "The console does not have the arrangement you asked for."
+msgstr "Расстановка на консоли не та, которую вы просили."
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
-msgid "The console did not answer in time: the changes may not have been written. The faders are shown as they are now."
-msgstr "Консоль не ответила вовремя: изменения могли не записаться. Фейдеры показаны в нынешнем состоянии."
+msgid "The console did not confirm the arrangement."
+msgstr "Консоль не подтвердила расстановку."
 
 #: app/src/pages/channels/arrange.rs
 #, rust-format
@@ -14342,6 +14370,28 @@ msgid "several consoles are connected, and telling their disks apart was never t
 msgstr "подключено несколько консолей, а различать их диски в этой системе ещё не пробовали"
 
 #: crates/device/src/platform/freebsd.rs
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "cannot run {program}: {error}"
+msgstr "не удаётся запустить {program}: {error}"
+
+#: crates/device/src/platform/freebsd.rs
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "{program} failed: {error}"
+msgstr "{program} завершилась ошибкой: {error}"
+
+#: crates/device/src/platform/freebsd.rs
+#, rust-format
+msgid "{device} is not mounted: mount it, then try again"
+msgstr "{device} не смонтирован: смонтируйте его и повторите попытку"
+
+#: crates/device/src/platform/freebsd.rs
+#, rust-format
+msgid "the console's storage is not mounted. OpenStentor does not mount disks: mount it, for example with mount -t msdosfs /dev/da0s1 /mnt as root, or let your desktop do it, then try again"
+msgstr "хранилище консоли не смонтировано. OpenStentor не монтирует диски: смонтируйте его, например от имени root командой mount -t msdosfs /dev/da0s1 /mnt, или доверьте это рабочему столу, затем повторите попытку"
+
+#: crates/device/src/platform/freebsd.rs
 #, rust-format
 msgid "reaching the console's SD card is not available on this system"
 msgstr "доступ к SD-карте консоли в этой системе недоступен"
@@ -14528,8 +14578,8 @@ msgstr "Войдите в группу, которой разрешено отк
 
 #: crates/device/src/remedy.rs
 #, rust-format
-msgid "Give that group the console that is plugged in now."
-msgstr "Отдайте этой группе консоль, подключённую сейчас."
+msgid "Give that group the console: now, each time it is plugged in and at every start."
+msgstr "Отдайте консоль этой группе: сейчас, при каждом подключении и при каждом запуске."
 
 #: crates/device/src/remedy.rs
 #, rust-format
@@ -16529,18 +16579,13 @@ msgstr "он нужен для доступа к памяти консоли (п
 
 #: crates/device/src/transfer.rs
 #, rust-format
-msgid "cannot run {program}: {error}"
-msgstr "не удаётся запустить {program}: {error}"
-
-#: crates/device/src/transfer.rs
-#, rust-format
-msgid "{program} failed: {error}"
-msgstr "{program} завершилась ошибкой: {error}"
-
-#: crates/device/src/transfer.rs
-#, rust-format
 msgid "the volume is mounted again each time it is unmounted"
 msgstr "том монтируется заново каждый раз после отключения"
+
+#: crates/device/src/transport/bsd.rs
+#, rust-format
+msgid "FreeBSD refused to write to the console ({error}): the interface has no output pipe for a report of this size, or the console was just unplugged"
+msgstr "FreeBSD отказалась записывать в консоль ({error}): у интерфейса нет выходного канала для отчёта такого размера, или консоль только что отключили"
 
 #: crates/device/src/wireless.rs
 #, rust-format
@@ -16664,6 +16709,14 @@ msgstr "дек."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "The arrangement was not finished."
+#~ msgstr "Расстановка не завершена."
+
+#, rust-format
+#~ msgid "Give that group the console that is plugged in now."
+#~ msgstr "Отдайте этой группе консоль, подключённую сейчас."
 
 #, rust-format
 #~ msgid "Undoing {label}"

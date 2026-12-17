@@ -153,6 +153,7 @@ fn busy(ui: &AppWindow) -> bool {
         || channels.get_confirm_phantom()
         || channels.get_confirm_model()
         || channels.get_confirm_step()
+        || channels.get_confirm_source()
         || ui.global::<MixesPage>().get_asking()
 }
 
