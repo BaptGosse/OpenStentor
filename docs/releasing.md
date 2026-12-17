@@ -78,7 +78,8 @@ Every Windows file is unsigned until a certificate exists. The job `Windows inst
 - **The site.** Set `STORE_URL` in `site/src/lib/config.ts` once the listing exists; the button shows in nine languages.
   Nothing of the MSIX shows on the site before.
 - **Opened before it is published.** On a tag, the Windows files are installed and opened on a Windows machine, and the
-  macOS disk image on a Mac, for Apple and Intel processors. Look at the pictures of the artifacts `windows-proof` and
+  macOS disk image on a Mac, for Apple and Intel processors. Every page is opened without a graphics card on Linux
+  (`tools/software-pages.sh PROGRAM` does it here), and the draft is not made when one of them fails. Look at the pictures of the artifacts `windows-proof` and
   `macos-proof` before publishing the draft.
 - **Proof.** Actions, Builds, Run workflow, system `windows`, "proof" ticked: installs every format on a Windows machine,
   with and without interface, and keeps the pictures in the artifact `windows-proof`. `programs_run` packages again the

@@ -670,9 +670,38 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: packaging/third-party-notices.py "$RUNNER_TEMP/notices.txt" "$TARGET"
 
+  pages:
+    name: Every page, without a graphics card
+    needs: [meta, linux]
+    if: contains(needs.meta.outputs.systems, 'linux')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-linux-x86_64
+          path: dist
+      - name: Open each of them with the simulated console
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 > /dev/null
+          mkdir program && tar -xzf dist/openstentor-*-linux-x86_64.tar.gz -C program
+          program=$(find program -type f -name openstentor -perm -u+x | head -n 1)
+          xvfb-run -a -s "-screen 0 1920x1200x24" tools/software-pages.sh "$program" pictures
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-proof
+          path: pictures
+          if-no-files-found: ignore
+          retention-days: 14
+
   release:
     name: Checksums, provenance, draft release
-    needs: [meta, sources, linux, linux-cross, linux-musl, arch, rpm, windows, windows-bundle, macos]
+    needs: [meta, sources, linux, linux-cross, linux-musl, arch, rpm, windows, windows-bundle, macos, pages]
     if: needs.meta.outputs.draft == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 20

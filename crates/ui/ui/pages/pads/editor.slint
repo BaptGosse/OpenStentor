@@ -103,16 +103,26 @@ export component FitHeading inherits Rectangle {
         letter-spacing: Theme.tracking-title * self.font-size;
     }
 
-    Text {
+    if root.small-fits: Text {
         width: 100%;
         height: 100%;
         text: root.text;
         color: Theme.legend;
-        font-size: root.big-fits ? root.big : root.mid-fits ? root.big * 0.77 : root.small-fits ? root.big * 0.6 : root.big * 0.45;
+        font-size: root.big-fits ? root.big : root.mid-fits ? root.big * 0.77 : root.big * 0.6;
         font-weight: Theme.heavy;
         letter-spacing: Theme.tracking-title * self.font-size;
         vertical-alignment: center;
-        wrap: root.small-fits ? no-wrap : word-wrap;
+    }
+    if !root.small-fits: Text {
+        width: 100%;
+        height: 100%;
+        text: root.text;
+        color: Theme.legend;
+        font-size: root.big * 0.45;
+        font-weight: Theme.heavy;
+        letter-spacing: Theme.tracking-title * self.font-size;
+        vertical-alignment: center;
+        wrap: word-wrap;
     }
 }
 

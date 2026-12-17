@@ -20,7 +20,12 @@ within() {
 
 for processor in arm64 x86_64; do
     within 30 arch "-$processor" "$program" --version
-    within 90 arch "-$processor" "$program" --demo --page=console --screenshot "$pictures/own-$processor.png"
+    for attempt in 1 2 3; do
+        # On a machine that has just started, the window can be slower than its picture.
+        within 90 arch "-$processor" "$program" --demo --page=console --screenshot "$pictures/own-$processor.png" && break
+        echo "$processor: no picture at attempt $attempt"
+        sleep 5
+    done
     [ "$(wc -c < "$pictures/own-$processor.png")" -gt 20000 ] || { echo "$processor: the picture is empty" >&2; exit 1; }
 done
 
