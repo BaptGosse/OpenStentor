@@ -54,6 +54,8 @@ es compatible.
 | Icono en el área de notificación, para seguir abierta sin ventana | sí | no | no | no |
 | Notificaciones del escritorio | el servicio del escritorio | un toast hecho por PowerShell, sin botón | `osascript`, sin botón | el servicio del escritorio |
 | Atajos de teclado globales | el portal GlobalShortcuts, donde el escritorio lo tiene | ninguno: la página da el comando que hay que asociar | ninguno: la página da el comando que hay que asociar | el portal GlobalShortcuts, donde el escritorio lo tiene |
+| Sonidos reproducidos por un pad | `pw-play`, en la salida habitual o en un canal de la consola | la propia aplicación | `afplay` | `pw-play` si está instalado |
+| Atajos de teclado pulsados por un pad | el portal RemoteDesktop, donde el escritorio lo tiene | ninguno: la página lo dice | ninguno: la página lo dice | el portal RemoteDesktop, donde el escritorio lo tiene |
 | Conversión de sonido | ffmpeg | ffmpeg | ffmpeg | ffmpeg |
 
 ## Protección contra bloqueos

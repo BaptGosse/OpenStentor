@@ -54,6 +54,8 @@ supportato.
 | Icona nell’area di notifica, per restare aperta senza finestra | sì | no | no | no |
 | Notifiche del desktop | il servizio del desktop | un toast creato da PowerShell, senza pulsante | `osascript`, senza pulsante | il servizio del desktop |
 | Scorciatoie da tastiera globali | il portale GlobalShortcuts, dove il desktop lo ha | nessuna: la pagina dà il comando da associare | nessuna: la pagina dà il comando da associare | il portale GlobalShortcuts, dove il desktop lo ha |
+| Suoni riprodotti da un pad | `pw-play`, sull’uscita abituale o su un canale della console | l’applicazione stessa | `afplay` | `pw-play` se installato |
+| Scorciatoie da tastiera premute da un pad | il portale RemoteDesktop, dove il desktop lo ha | nessuna: la pagina lo dice | nessuna: la pagina lo dice | il portale RemoteDesktop, dove il desktop lo ha |
 | Conversione dei suoni | ffmpeg | ffmpeg | ffmpeg | ffmpeg |
 
 ## Protezione dai blocchi

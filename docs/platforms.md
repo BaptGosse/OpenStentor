@@ -54,6 +54,8 @@ not supported.
 | Icon in the notification area, to stay open without a window | yes | no | no | no |
 | Desktop notifications | the service of the desktop | a toast made by PowerShell, no button | `osascript`, no button | the service of the desktop |
 | Global keyboard shortcuts | the GlobalShortcuts portal, where the desktop has it | none: the page gives the command to bind | none: the page gives the command to bind | the GlobalShortcuts portal, where the desktop has it |
+| Sounds played by a pad | `pw-play`, on the usual output or a console channel | the application itself | `afplay` | `pw-play` when installed |
+| Keyboard shortcuts pressed by a pad | the RemoteDesktop portal, where the desktop has it | none: the page says so | none: the page says so | the RemoteDesktop portal, where the desktop has it |
 | Sound conversion | ffmpeg | ffmpeg | ffmpeg | ffmpeg |
 
 ## Freeze protection

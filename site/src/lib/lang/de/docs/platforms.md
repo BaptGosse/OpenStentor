@@ -54,6 +54,8 @@ nicht unterstützt.
 | Symbol im Benachrichtigungsbereich, um ohne Fenster geöffnet zu bleiben | ja | nein | nein | nein |
 | Desktop-Benachrichtigungen | der Dienst des Desktops | ein von PowerShell erzeugter Toast, ohne Schaltfläche | `osascript`, ohne Schaltfläche | der Dienst des Desktops |
 | Globale Tastenkürzel | das GlobalShortcuts-Portal, wo der Desktop es hat | keine: die Seite nennt den Befehl zum Binden | keine: die Seite nennt den Befehl zum Binden | das GlobalShortcuts-Portal, wo der Desktop es hat |
+| Von einem Pad gespielte Sounds | `pw-play`, auf dem gewohnten Ausgang oder einem Kanal der Konsole | die Anwendung selbst | `afplay` | `pw-play`, wenn installiert |
+| Von einem Pad gedrückte Tastenkürzel | das RemoteDesktop-Portal, wo der Desktop es hat | keine: die Seite sagt es | keine: die Seite sagt es | das RemoteDesktop-Portal, wo der Desktop es hat |
 | Umwandlung von Sounds | ffmpeg | ffmpeg | ffmpeg | ffmpeg |
 
 ## Schutz vor dem Einfrieren
