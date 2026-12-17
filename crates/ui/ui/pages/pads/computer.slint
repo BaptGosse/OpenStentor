@@ -5,8 +5,8 @@ import { SettingsPage } from "../settings/state.slint";
 /// A field that listens to the keys pressed while it is recording, and gives the shortcut back.
 component KeyRecorder inherits FocusScope {
     property <bool> listening: PadsComputer.recording;
-    min-width: 300px;
-    preferred-width: 300px;
+    min-width: 270px;
+    preferred-width: 270px;
     height: Theme.control;
     horizontal-stretch: 0;
     changed listening => {
@@ -105,7 +105,7 @@ export component ComputerActions inherits VerticalLayout {
             alignment: start;
             Select {
                 label: @tr("Do this");
-                min-width: 260px;
+                min-width: 220px;
                 options: PadsComputer.kinds;
                 current: PadsComputer.kind;
                 selected(i) => {
@@ -146,7 +146,7 @@ export component ComputerActions inherits VerticalLayout {
                 alignment: start;
                 if PadsComputer.output-ok: Select {
                     label: @tr("Plays on");
-                    min-width: 260px;
+                    min-width: 220px;
                     options: PadsComputer.outputs;
                     current: PadsComputer.output;
                     selected(i) => {
@@ -321,7 +321,7 @@ export component ComputerActions inherits VerticalLayout {
                 alignment: start;
                 Select {
                     label: @tr("Action");
-                    min-width: 260px;
+                    min-width: 220px;
                     list-height: 220px;
                     options: PadsComputer.actions;
                     current: PadsComputer.action;
