@@ -77,7 +77,7 @@ export const DOWNLOAD: DownloadCopy = {
 	bsds: { freebsd14: 'FreeBSD 14', freebsd15: 'FreeBSD 15', openbsd: 'OpenBSD', netbsd: 'NetBSD', dragonfly: 'DragonFly BSD' },
 	distribution: '你的发行版',
 	distributionHint: '输入名称，例如 Ubuntu 或 Bazzite',
-	needsFrom: '需要基于 {base} {from} 或更新版本的系统。',
+	needsFrom: '最低版本：{base} {from}。',
 	install: { title: '安装这个文件', text: '在保存文件的文件夹中运行下面的命令。它会安装该文件及其所需的组件，不会自动更新。' },
 	nix: { title: '使用 Nix', text: '没有可下载的文件：Nix 会用项目的源代码构建程序。指南中的 NixOS 模块还会安装访问规则和防冻结保护。' },
 	more: '适用于这台电脑的其他文件：',

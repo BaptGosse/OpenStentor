@@ -77,7 +77,7 @@ export const DOWNLOAD: DownloadCopy = {
 	bsds: { freebsd14: 'FreeBSD 14', freebsd15: 'FreeBSD 15', openbsd: 'OpenBSD', netbsd: 'NetBSD', dragonfly: 'DragonFly BSD' },
 	distribution: 'Din distribution',
 	distributionHint: 'Skriv dens navn, for eksempel Ubuntu eller Bazzite',
-	needsFrom: 'Kræver en version baseret på {base} {from} eller nyere.',
+	needsFrom: 'Mindst {base} {from}.',
 	install: { title: 'Installér filen', text: 'Kør dette i den mappe, hvor du gemte filen. Det installerer filen og det, den har brug for, og opdaterer sig ikke selv.' },
 	nix: { title: 'Med Nix', text: 'Der er ingen fil at hente: Nix bygger programmet ud fra projektets kildekode. Vejledningen viser NixOS-modulet, som også installerer adgangsreglen og beskyttelsen mod fastfrysning.' },
 	more: 'Andre filer til denne computer:',

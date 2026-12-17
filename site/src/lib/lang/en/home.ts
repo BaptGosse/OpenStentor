@@ -77,7 +77,7 @@ export const DOWNLOAD: DownloadCopy = {
 	bsds: { freebsd14: 'FreeBSD 14', freebsd15: 'FreeBSD 15', openbsd: 'OpenBSD', netbsd: 'NetBSD', dragonfly: 'DragonFly BSD' },
 	distribution: 'Your distribution',
 	distributionHint: 'Type its name, for example Ubuntu or Bazzite',
-	needsFrom: 'Needs a version based on {base} {from} or later.',
+	needsFrom: 'Oldest version: {base} {from}.',
 	install: { title: 'Install the file', text: 'Run this in the folder where you saved the file. It installs the file and what it needs, and does not update by itself.' },
 	nix: { title: 'With Nix', text: 'There is no file to download: Nix builds the program from the source of the project. The guide shows the NixOS module, which also installs the access rule and the freeze guard.' },
 	more: 'Other files for this machine:',
