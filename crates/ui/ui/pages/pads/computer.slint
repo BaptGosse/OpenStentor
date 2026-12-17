@@ -106,6 +106,7 @@ export component ComputerActions inherits VerticalLayout {
             alignment: start;
             Select {
                 label: @tr("Do this");
+                label-beside: true;
                 min-width: 220px;
                 options: PadsComputer.kinds;
                 current <=> PadsComputer.kind;
@@ -212,6 +213,7 @@ export component ComputerActions inherits VerticalLayout {
                 alignment: start;
                 if PadsComputer.output-ok: Select {
                     label: @tr("Plays on");
+                    label-beside: true;
                     min-width: 220px;
                     options: PadsComputer.outputs;
                     current <=> PadsComputer.output;
@@ -392,6 +394,7 @@ export component ComputerActions inherits VerticalLayout {
                 alignment: start;
                 Select {
                     label: @tr("Action");
+                    label-beside: true;
                     min-width: 220px;
                     list-height: 220px;
                     options: PadsComputer.actions;

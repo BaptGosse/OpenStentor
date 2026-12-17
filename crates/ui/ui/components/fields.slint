@@ -211,8 +211,11 @@ export component Select inherits Touchable {
     in property <string> placeholder: @tr("Choose");
     in property <length> list-height: 280px;
     in property <length> value-size: Theme.text-value;
+    /// The label stands beside the list already: it is only spoken.
+    in property <bool> label-beside;
+    property <bool> captioned: root.label != "" && !root.label-beside;
     callback selected(int);
-    height: root.label == "" ? 36px : 52px;
+    height: root.captioned ? 52px : 36px;
     min-width: 140px;
     horizontal-stretch: 1;
     accessible-role: combobox;
@@ -234,7 +237,7 @@ export component Select inherits Touchable {
     clicked => {
         popup.show();
     }
-    if root.label != "": Text {
+    if root.captioned: Text {
         x: 0px;
         y: 0px;
         width: parent.width;
@@ -245,7 +248,7 @@ export component Select inherits Touchable {
     }
     Text {
         x: 0px;
-        y: root.label == "" ? 0px : 15px;
+        y: root.captioned ? 15px : 0px;
         width: parent.width - 30px;
         height: 26px;
         text: root.current >= 0 && root.current < root.options.length ? root.options[root.current] : root.placeholder;
@@ -258,7 +261,7 @@ export component Select inherits Touchable {
 
     Icon {
         x: parent.width - self.width - 4px;
-        y: root.label == "" ? 4px : 19px;
+        y: root.captioned ? 19px : 4px;
         glyph: Icons.down;
         size: 18px;
         weight: 2;
