@@ -55,6 +55,14 @@ on:
           - none
           - before
           - after
+      chocolatey:
+        description: "Chocolatey proof: 'before' serves the MSI of this run (or of the run proof_run) to choco through a local package; 'after' installs the published release v<version> from GitHub. Nothing is pushed to Chocolatey"
+        type: choice
+        default: none
+        options:
+          - none
+          - before
+          - after
       programs_run:
         description: "Windows packaging only: id of an earlier run whose compiled programs are packaged again, without compiling"
         required: false
@@ -552,6 +560,41 @@ jobs:
           path: |
             winget-proof/new/manifests
             winget-proof/logs
+          if-no-files-found: warn
+
+  chocolatey-proof:
+    name: Chocolatey proof (${{ inputs.chocolatey }})
+    needs: [meta, windows-bundle]
+    if: ${{ !cancelled() && (inputs.chocolatey == 'after' || (inputs.chocolatey == 'before' && (needs.windows-bundle.result == 'success' || inputs.proof_run != ''))) }}
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      VERSION: ${{ needs.meta.outputs.version }}
+      STAGE: ${{ inputs.chocolatey }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ inputs.chocolatey == 'before' }}
+        with:
+          pattern: dist-windows-*
+          merge-multiple: true
+          path: files
+          run-id: ${{ inputs.proof_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Pack, install, upgrade, remove
+        shell: pwsh
+        run: ./packaging/windows/chocolatey/proof.ps1 -Version "$env:VERSION" -Stage "$env:STAGE" -Files files
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: chocolatey-proof-${{ inputs.chocolatey }}
+          path: |
+            chocolatey-proof/feed
+            chocolatey-proof/new/openstentor
+            chocolatey-proof/logs
           if-no-files-found: warn
 
   macos-parts:
