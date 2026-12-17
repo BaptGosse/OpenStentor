@@ -18,6 +18,7 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{Device, FromSample, Sample, SampleFormat, SizedSample, Stream, SupportedStreamConfig};
 use openstentor_device::place::{Owner, Thing};
 use openstentor_device::{audio, platform};
+use openstentor_i18n::tr;
 
 use crate::meters::{Ballistics, CaptureKind, Live, fader_counts, kind_from_name, tracks_for};
 use crate::worker::{MeterFrame, meter_frame_for};
@@ -193,7 +194,7 @@ where
 pub fn play(file: &Path, seconds: f64) -> io::Result<()> {
     let device = cpal::default_host()
         .default_output_device()
-        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "this computer has no sound output"))?;
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, tr!("this computer has no sound output")))?;
     let config = device.default_output_config().map_err(|e| failed(&e))?;
     let info = audio::info(file)?;
     let (tx, rx) = mpsc::sync_channel::<Vec<f32>>(QUEUE);
@@ -204,7 +205,7 @@ pub fn play(file: &Path, seconds: f64) -> io::Result<()> {
         SampleFormat::I24 => speaker::<cpal::I24>(&device, &config, rx, over.clone()),
         SampleFormat::I32 => speaker::<i32>(&device, &config, rx, over.clone()),
         other => {
-            return Err(io::Error::other(format!("the sound output uses {other}, which is not handled")));
+            return Err(io::Error::other(tr!("the sound output uses {other}, which is not handled", other = other)));
         }
     }?;
     stream.play().map_err(|e| failed(&e))?;

@@ -8,6 +8,7 @@ use std::sync::mpsc::RecvTimeoutError;
 use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
+use openstentor_i18n::tr;
 use zbus::blocking::{Connection, Proxy, connection};
 use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
 
@@ -81,7 +82,7 @@ pub struct Session {
 /// Where the answer to a request is sent: the portal builds the path from the name of the caller
 /// and the token it gave.
 fn request_path(connection: &Connection, token: &str) -> Result<String, String> {
-    let name = connection.unique_name().ok_or_else(|| wrong("the session bus gave no name"))?;
+    let name = connection.unique_name().ok_or_else(|| wrong(tr!("the session bus gave no name")))?;
     let sender = name.as_str().trim_start_matches(':').replace('.', "_");
     Ok(format!("/org/freedesktop/portal/desktop/request/{sender}/{token}"))
 }
@@ -111,7 +112,7 @@ where
     let portal = Proxy::new(connection, DESTINATION, PATH, interface.to_string()).map_err(wrong)?;
     let _: OwnedObjectPath = portal.call(method, body).map_err(wrong)?;
     let message = told.recv_timeout(limit).map_err(|e| {
-        let text = wrong("the portal did not answer");
+        let text = wrong(tr!("the portal did not answer"));
         if e == RecvTimeoutError::Timeout {
             let _ = request.call_noreply("Close", &());
             return NoAnswer::Late(text);
@@ -122,7 +123,7 @@ where
     match code {
         0 => Ok(results),
         1 => Err(NoAnswer::Refused("cancelled".into())),
-        _ => Err(NoAnswer::Refused("the desktop refused".into())),
+        _ => Err(NoAnswer::Refused(tr!("the desktop refused"))),
     }
 }
 
@@ -252,7 +253,7 @@ fn start(connection: &Connection, on_event: OnEvent) -> Result<OwnedObjectPath, 
         .get("session_handle")
         .and_then(|v| v.try_clone().ok())
         .and_then(|v| String::try_from(v).ok())
-        .ok_or_else(|| wrong("the portal gave no session"))?;
+        .ok_or_else(|| wrong(tr!("the portal gave no session")))?;
     let handle = OwnedObjectPath::try_from(handle).map_err(wrong)?;
     watch_session(connection, &handle, on_event.clone())?;
     watch_portal(connection, on_event)?;

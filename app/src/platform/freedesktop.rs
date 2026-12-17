@@ -71,7 +71,7 @@ pub fn trash_into(path: &Path, trash: &Path) -> io::Result<()> {
     let name = absolute
         .file_name()
         .and_then(|n| n.to_str())
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "no file name"))?
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, tr!("no file name")))?
         .to_string();
     let date = Zoned::now().strftime("%Y-%m-%dT%H:%M:%S").to_string();
     let record = format!("[Trash Info]\nPath={}\nDeletionDate={date}\n", percent_encode(&absolute));
@@ -90,7 +90,7 @@ pub fn trash_into(path: &Path, trash: &Path) -> io::Result<()> {
         record_file.write_all(record.as_bytes())?;
         return fs::rename(&absolute, &target);
     }
-    Err(io::Error::new(io::ErrorKind::AlreadyExists, "the trash holds too many files with this name"))
+    Err(io::Error::new(io::ErrorKind::AlreadyExists, tr!("the trash holds too many files with this name")))
 }
 
 /// A file dialog run as a separate program.

@@ -127,7 +127,7 @@ fn begin(connection: &Connection, limit: Duration) -> Result<Open, NoAnswer> {
     options.insert("session_handle_token", Value::from(second));
     let results = ask(connection, INTERFACE, "CreateSession", &first, &(options,), ANSWER)
         .map_err(|why| NoAnswer::Broken(why.into()))?;
-    let handle = text(&results, "session_handle").ok_or_else(|| wrong("the portal gave no session"))?;
+    let handle = text(&results, "session_handle").ok_or_else(|| wrong(tr!("the portal gave no session")))?;
     let handle = OwnedObjectPath::try_from(handle).map_err(wrong)?;
 
     let closed = Arc::new(AtomicBool::new(false));

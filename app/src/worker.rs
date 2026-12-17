@@ -425,7 +425,7 @@ pub(crate) fn serve<T: Transport>(
     for command in held.queue {
         let _ = ctx.jobs.send(command);
     }
-    let _ = transfers.abort_with(backend, storage, notify, crate::transfers::CLOSED);
+    let _ = transfers.abort_with(backend, storage, notify, &crate::transfers::closed());
     ended
 }
 

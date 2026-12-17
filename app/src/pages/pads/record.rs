@@ -478,7 +478,7 @@ fn open_source(
             let make = env
                 .computer
                 .as_ref()
-                .ok_or_else(|| io::Error::other("the sound of this computer cannot be recorded here"))?;
+                .ok_or_else(|| io::Error::other(tr!("the sound of this computer cannot be recorded here")))?;
             let source = make()?;
             Ok((source, capture::COMPUTER_CHANNELS, capture::COMPUTER_RATE, Track::stereo(Source::System, 0)))
         }

@@ -1033,7 +1033,7 @@ mod tests {
         assert!(remedy("the console's storage did not appear on this computer").contains("USB"));
         assert!(remedy("ffmpeg is not installed").contains("ffmpeg"));
         assert!(remedy("no such file").contains("moved"));
-        assert_eq!(remedy(crate::transfers::RECORDING), "Then try again.");
+        assert_eq!(remedy(&crate::transfers::recording()), "Then try again.");
         assert!(remedy("something unforeseen").contains("Try again"));
     }
 
