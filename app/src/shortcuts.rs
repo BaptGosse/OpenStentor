@@ -12,9 +12,11 @@ use std::time::{Duration, Instant};
 use openstentor_i18n::tr;
 
 use crate::api::exec::Access;
+use crate::api::roster::Entry;
 use crate::api::types::Command;
 use crate::api::{Api, read};
 use crate::background::APP_ID;
+use crate::fleet::SessionId;
 
 /// Channels of a console: six faders and three virtual ones.
 pub const CHANNELS: u8 = 9;
@@ -24,13 +26,16 @@ pub const PADS: u8 = 8;
 pub const LISTENS: u8 = 6;
 /// The same action heard again within this time is the same press.
 pub const SAME_PRESS: Duration = Duration::from_millis(400);
+/// A key that is held down speaks again within this time: longer than the delay before its first
+/// repetition, 500 to 660 ms on the usual desktops.
+pub const HELD: Duration = Duration::from_secs(1);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Action {
     /// Starts a recording, or stops the one that runs.
     Record,
     Marker,
-    /// Mutes every channel, and puts back what was muted before when pressed again.
+    /// Mutes every channel, and unmutes the ones it muted when pressed again.
     MuteAll,
     /// Mutes or unmutes a channel, counted from 1.
     Mute(u8),
@@ -116,21 +121,64 @@ pub fn program() -> String {
     }
 }
 
-/// The writes that make the emergency: what to set on each channel, and what to remember to put
-/// back. When every channel is muted already, the memory is put back, or everything is unmuted
-/// when there is none.
-pub fn mute_all_plan(muted: &[bool], saved: Option<&[bool]>) -> (Vec<(usize, bool)>, Option<Vec<bool>>) {
-    if !muted.is_empty() && muted.iter().all(|m| *m) {
-        let target: Vec<bool> = match saved {
-            Some(before) if before.len() == muted.len() => before.to_vec(),
-            _ => vec![false; muted.len()],
-        };
-        let writes =
-            target.iter().enumerate().filter(|(i, t)| muted[*i] != **t).map(|(i, t)| (i, *t)).collect();
-        (writes, None)
-    } else {
-        let writes = muted.iter().enumerate().filter(|(_, m)| !**m).map(|(i, _)| (i, true)).collect();
-        (writes, Some(muted.to_vec()))
+/// The channels of `silenced` that are still muted: what the next press of the emergency puts back.
+fn to_put_back(muted: &[bool], silenced: &[usize]) -> Vec<usize> {
+    silenced.iter().copied().filter(|i| muted.get(*i) == Some(&true)).collect()
+}
+
+/// The writes that make the emergency, and the channels it silences, to remember. While channels that
+/// an earlier press silenced are still muted, they are unmuted and nothing is remembered; a channel
+/// muted by hand stays muted. When everything is muted and nothing is remembered, nothing is written.
+pub fn mute_all_plan(muted: &[bool], silenced: &[usize]) -> (Vec<(usize, bool)>, Vec<usize>) {
+    let back = to_put_back(muted, silenced);
+    if !back.is_empty() {
+        return (back.into_iter().map(|i| (i, false)).collect(), Vec::new());
+    }
+    let open: Vec<usize> = muted.iter().enumerate().filter(|(_, m)| !**m).map(|(i, _)| i).collect();
+    (open.iter().map(|i| (*i, true)).collect(), open)
+}
+
+/// What the next press of the emergency does.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Emergency {
+    #[default]
+    Mutes,
+    PutsBack,
+    /// Everything is muted already, and not by the emergency.
+    Nothing,
+}
+
+/// The channels the emergency silenced on a console, each with whether it was seen muted since: the
+/// console takes a moment to obey.
+#[derive(Debug, Default)]
+struct Silenced(Vec<(usize, bool)>);
+
+impl Silenced {
+    /// Forgets the channels that were opened since, by hand or by another program: muted again later,
+    /// they are no longer the emergency's to open.
+    fn follow(&mut self, muted: &[bool]) {
+        self.0.retain_mut(|(channel, seen)| match muted.get(*channel) {
+            Some(true) => {
+                *seen = true;
+                true
+            }
+            Some(false) => !*seen,
+            None => true,
+        });
+    }
+
+    fn channels(&self) -> Vec<usize> {
+        self.0.iter().map(|(channel, _)| *channel).collect()
+    }
+
+    fn next(&self, muted: &[bool]) -> Emergency {
+        if !to_put_back(muted, &self.channels()).is_empty() {
+            Emergency::PutsBack
+        } else if !muted.is_empty() && muted.iter().all(|m| *m) {
+            Emergency::Nothing
+        } else {
+            Emergency::Mutes
+        }
     }
 }
 
@@ -139,7 +187,8 @@ pub fn mute_all_plan(muted: &[bool], saved: Option<&[bool]>) -> (Vec<(usize, boo
 pub struct Runner {
     api: Mutex<Option<Arc<Api>>>,
     recent: Mutex<HashMap<Action, Instant>>,
-    before: Mutex<Option<Vec<bool>>>,
+    down: Mutex<HashMap<Action, Instant>>,
+    silenced: Mutex<HashMap<SessionId, Silenced>>,
 }
 
 static RUNNER: LazyLock<Runner> = LazyLock::new(Runner::default);
@@ -159,14 +208,52 @@ impl Runner {
         *lock(&self.api) = Some(api);
     }
 
-    /// Whether this is a new press of `action`, and not the echo of the last one.
+    /// Whether this is a new press of `action`, and not the echo of the last one. An echo counts as
+    /// the last one too.
     fn fresh(&self, action: Action, now: Instant) -> bool {
-        let mut recent = lock(&self.recent);
-        if recent.get(&action).is_some_and(|at| now.saturating_duration_since(*at) < SAME_PRESS) {
-            return false;
+        let before = lock(&self.recent).insert(action, now);
+        before.is_none_or(|at| now.saturating_duration_since(at) >= SAME_PRESS)
+    }
+
+    /// The desktop says that the key of `action` is down: false when it was already, as a key that is
+    /// held repeats itself.
+    pub fn key_down(&self, action: Action, now: Instant) -> bool {
+        let before = lock(&self.down).insert(action, now);
+        before.is_none_or(|at| now.saturating_duration_since(at) >= HELD)
+    }
+
+    /// The desktop says that the key of `action` is up.
+    pub fn key_up(&self, action: Action) {
+        lock(&self.down).remove(&action);
+    }
+
+    /// What a press of the emergency writes on the console `id`, whose channels are `muted` or not.
+    fn emergency(&self, id: SessionId, muted: &[bool]) -> Vec<(usize, bool)> {
+        let mut silenced = lock(&self.silenced);
+        let memory = silenced.entry(id).or_default();
+        memory.follow(muted);
+        let (writes, channels) = mute_all_plan(muted, &memory.channels());
+        if !writes.is_empty() {
+            memory.0 = channels.into_iter().map(|channel| (channel, false)).collect();
         }
-        recent.insert(action, now);
-        true
+        writes
+    }
+
+    /// Follows the channels the emergency silenced, on every console, and says what its next press does
+    /// on the one shown. To be called when a channel changes.
+    pub fn follow(&self) -> Emergency {
+        let Some(api) = lock(&self.api).clone() else { return Emergency::default() };
+        let muted = |entry: &Entry| -> Vec<bool> {
+            entry.hub.snapshot().state.strips.iter().map(|s| s.muted).collect()
+        };
+        let mut silenced = lock(&self.silenced);
+        for entry in api.roster().entries() {
+            if let Some(memory) = silenced.get_mut(&entry.remote.id()).filter(|m| !m.0.is_empty()) {
+                memory.follow(&muted(&entry));
+            }
+        }
+        let Some(shown) = api.roster().shown() else { return Emergency::default() };
+        silenced.entry(shown.remote.id()).or_default().next(&muted(&shown))
     }
 
     /// Does what `action` says, once. The error is in words for the person.
@@ -175,7 +262,8 @@ impl Runner {
             return Ok(());
         }
         let api = lock(&self.api).clone().ok_or_else(|| tr!("OpenStentor is not ready yet."))?;
-        let snapshot = api.roster().shown().ok_or_else(|| tr!("No console is connected."))?.hub.snapshot();
+        let console = api.roster().shown().ok_or_else(|| tr!("No console is connected."))?;
+        let snapshot = console.hub.snapshot();
         let state = &snapshot.state;
         let strip = |n: u8| state.strips.get(usize::from(n) - 1);
         let commands = match action {
@@ -203,9 +291,7 @@ impl Runner {
             }
             Action::MuteAll => {
                 let muted: Vec<bool> = state.strips.iter().map(|s| s.muted).collect();
-                let (writes, remembered) = mute_all_plan(&muted, lock(&self.before).as_deref());
-                *lock(&self.before) = remembered;
-                writes
+                self.emergency(console.remote.id(), &muted)
                     .into_iter()
                     .filter_map(|(i, muted)| {
                         let channel = u32::try_from(i + 1).ok()?.into();
@@ -252,21 +338,58 @@ mod tests {
 
     #[test]
     fn the_emergency_mutes_everything_and_the_second_press_puts_back() {
-        let (writes, remembered) = mute_all_plan(&[false, true, false], None);
+        let (writes, silenced) = mute_all_plan(&[false, true, false], &[]);
         assert_eq!(writes, vec![(0, true), (2, true)]);
-        assert_eq!(remembered, Some(vec![false, true, false]));
-        let (back, forgotten) = mute_all_plan(&[true, true, true], remembered.as_deref());
+        assert_eq!(silenced, vec![0, 2]);
+        let (back, forgotten) = mute_all_plan(&[true, true, true], &silenced);
         assert_eq!(back, vec![(0, false), (2, false)]);
-        assert_eq!(forgotten, None);
+        assert!(forgotten.is_empty());
     }
 
     #[test]
-    fn without_a_memory_the_second_press_unmutes_everything() {
-        let (writes, remembered) = mute_all_plan(&[true, true], None);
-        assert_eq!(writes, vec![(0, false), (1, false)]);
-        assert_eq!(remembered, None);
-        let (nothing, _) = mute_all_plan(&[], None);
-        assert!(nothing.is_empty());
+    fn a_channel_unmuted_by_hand_is_not_muted_again_by_the_second_press() {
+        let (_, silenced) = mute_all_plan(&[false, true, false], &[]);
+        let (back, forgotten) = mute_all_plan(&[false, true, true], &silenced);
+        assert_eq!(back, vec![(2, false)], "the first one stays open, the second one stays muted");
+        assert!(forgotten.is_empty());
+        let (again, _) = mute_all_plan(&[false, true, false], &silenced);
+        assert_eq!(again, vec![(0, true), (2, true)], "all of them were put back by hand");
+    }
+
+    #[test]
+    fn everything_muted_by_hand_stays_muted() {
+        assert_eq!(mute_all_plan(&[true, true], &[]), (Vec::new(), Vec::new()));
+        assert_eq!(mute_all_plan(&[], &[]), (Vec::new(), Vec::new()));
+    }
+
+    #[test]
+    fn each_console_has_its_own_memory_of_the_emergency() {
+        let runner = Runner::default();
+        let (one, two) = (SessionId::next(), SessionId::next());
+        assert_eq!(runner.emergency(one, &[false, true]), vec![(0, true)]);
+        assert!(runner.emergency(two, &[true, true]).is_empty(), "nothing was silenced there");
+        assert_eq!(runner.emergency(two, &[true, false]), vec![(1, true)]);
+        assert!(runner.emergency(one, &[]).is_empty(), "a console that is away forgets nothing");
+        assert_eq!(runner.emergency(one, &[true, true]), vec![(0, false)]);
+        assert!(runner.emergency(one, &[true, true]).is_empty());
+        assert_eq!(runner.emergency(two, &[true, true]), vec![(1, false)]);
+    }
+
+    #[test]
+    fn a_channel_opened_then_muted_by_hand_is_no_longer_the_emergencys() {
+        let mut memory = Silenced(vec![(0, false), (2, false)]);
+        assert_eq!(memory.next(&[false, false, false]), Emergency::Mutes);
+        memory.follow(&[false, false, false]);
+        assert_eq!(memory.channels(), [0, 2], "the console has not obeyed yet");
+        memory.follow(&[true, false, true]);
+        assert_eq!(memory.next(&[true, false, true]), Emergency::PutsBack);
+        memory.follow(&[]);
+        memory.follow(&[false, false, true]);
+        assert_eq!(memory.channels(), [2]);
+        memory.follow(&[false, false, false]);
+        assert_eq!(memory.next(&[true, false, false]), Emergency::Mutes);
+        assert_eq!(memory.next(&[true, true, true]), Emergency::Nothing);
+        assert_eq!(memory.next(&[]), Emergency::Mutes);
     }
 
     #[test]
@@ -277,6 +400,23 @@ mod tests {
         assert!(!runner.fresh(Action::Record, t + Duration::from_millis(100)));
         assert!(runner.fresh(Action::Marker, t + Duration::from_millis(100)), "another action");
         assert!(runner.fresh(Action::Record, t + Duration::from_millis(900)), "a new press");
+        assert!(!runner.fresh(Action::Record, t + Duration::from_millis(1200)));
+        assert!(!runner.fresh(Action::Record, t + Duration::from_millis(1500)), "an echo of the echo");
+    }
+
+    #[test]
+    fn a_key_held_down_acts_once() {
+        let runner = Runner::default();
+        let t = Instant::now();
+        let at = |ms: u64| t + Duration::from_millis(ms);
+        assert!(runner.key_down(Action::MuteAll, at(0)));
+        for ms in (660..3000).step_by(40) {
+            assert!(!runner.key_down(Action::MuteAll, at(ms)), "{ms} ms");
+        }
+        assert!(runner.key_down(Action::Marker, at(3000)), "another key");
+        runner.key_up(Action::MuteAll);
+        assert!(runner.key_down(Action::MuteAll, at(3100)), "pressed again");
+        assert!(runner.key_down(Action::MuteAll, at(4200)), "a desktop that never says a key is up");
     }
 
     #[test]

@@ -22,7 +22,7 @@ use crate::notices::{Finished, Kind, Notice, Offer, Policy, Switches, presence};
 use crate::pages::files;
 use crate::platform::{self, Shortcut, ShortcutEvent, Toast};
 use crate::prefs::Preferences;
-use crate::shortcuts::{self, Action};
+use crate::shortcuts::{self, Action, Emergency};
 use crate::{ToastKind, Ui, desk};
 
 /// Name of the variable that brings the demo to a state for pictures: words separated by commas.
@@ -150,7 +150,6 @@ impl Inner {
 
     fn tray_state(&self) -> TrayState {
         let seen = lock(&self.seen);
-        let mut state = TrayState::default();
         for console in seen.values() {
             state.recording |= console.recording;
             state.paused |= console.paused;
@@ -165,6 +164,7 @@ impl Inner {
     fn show_in_tray(&self) {
         let state = self.tray_state();
         if let Some(tray) = lock(&self.tray).as_ref() {
+        let mut state = TrayState { emergency: shortcuts::runner().follow(), ..TrayState::default() };
             tray.set_state(state);
         }
     }
@@ -522,6 +522,7 @@ mod tests {
             destination: None,
             remaining_s: Some(7200),
         })
+        emergency: if has("tray-muted") { Emergency::PutsBack } else { Emergency::Mutes },
     }
 
     fn channel(number: u8, muted: bool) -> Event {

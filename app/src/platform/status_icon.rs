@@ -10,6 +10,7 @@ use ksni::blocking::TrayMethods;
 use openstentor_i18n::{tr, trn};
 
 use crate::background::{APP_ID, TrayAction, TrayActions, TrayState};
+use crate::shortcuts::Emergency;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Look {
@@ -137,8 +138,12 @@ impl ksni::Tray for Icon {
             }
             .into(),
             StandardItem {
-                label: if state.all_muted { tr!("Unmute everything") } else { tr!("Mute everything") },
+                label: match state.emergency {
+                    Emergency::PutsBack => tr!("Put the channels back"),
+                    Emergency::Mutes | Emergency::Nothing => tr!("Mute everything"),
+                },
                 icon_name: "audio-volume-muted".into(),
+                enabled: state.emergency != Emergency::Nothing,
                 activate: act(TrayAction::MuteAll),
                 ..Default::default()
             }

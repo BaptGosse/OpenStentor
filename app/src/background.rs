@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex};
 
 use crate::paths;
 use crate::platform::{self, tray as icon};
+use crate::shortcuts::Emergency;
 
 pub use crate::gui::APP_ID;
 
@@ -62,6 +63,8 @@ pub struct TrayState {
     /// Channels muted on the console shown, and whether that is all of them.
     pub muted: usize,
     pub all_muted: bool,
+    /// What the emergency of the menu does now.
+    pub emergency: Emergency,
 }
 
 /// The icon of the notification area, once it exists.
