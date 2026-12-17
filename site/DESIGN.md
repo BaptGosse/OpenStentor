@@ -103,8 +103,9 @@ brought close to them but never behind:
 - The console is the design of its maker, shown to say what the software works with: no mark on it,
   theirs or ours, and the sentence under the opening says whose it is.
 - Its display shows our own picture, never the home screen of the console. Pictures of settings are
-  screenshots of the application. They go in `screenshots/`, as PNG; `bun run pictures`, which the
-  build starts, makes the WebP files the pages serve. Drawings of the interface can stand in for them.
+  screenshots of the application, in the language of the page. `bun campaign/screens.ts BINARY` takes
+  them all in `screenshots/<language>/`; `bun run pictures`, which the build starts, makes the WebP
+  files the pages serve. Drawings of the interface can stand in for them.
 - Their name appears in plain text only, never in a headline nor before our name in a title. No
   comparison with other software.
 - What is not ready is said to be in preparation.

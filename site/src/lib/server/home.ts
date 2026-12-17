@@ -16,6 +16,6 @@ function stills(): Record<string, Size> {
 	}));
 }
 
-export async function home() {
-	return { release: await latestRelease(), stills: stills(), views: pictures() };
+export async function home(lang: string) {
+	return { release: await latestRelease(), stills: stills(), views: pictures(lang) };
 }

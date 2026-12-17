@@ -15,5 +15,5 @@ export const load: PageServerLoad = async ({ params }) => {
 	const lang = params.lang ?? DEFAULT;
 	if (!(await offers(lang, 'features'))) error(404, 'No such page');
 	const { features } = await messagesOf(lang);
-	return { ...parity(lang, features), views: pictures(), features, alternates: await alternates('features', featuresPath) };
+	return { ...parity(lang, features), views: pictures(lang), features, alternates: await alternates('features', featuresPath) };
 };
