@@ -13,7 +13,7 @@ use crate::platform::{BUSY_CODES, GONE_CODES};
 #[cfg(target_os = "linux")]
 pub mod hidraw;
 
-#[cfg(any(target_os = "freebsd", test))]
+#[cfg(any(target_os = "freebsd", all(test, unix)))]
 pub mod bsd;
 
 #[cfg(any(target_os = "windows", target_os = "macos"))]
