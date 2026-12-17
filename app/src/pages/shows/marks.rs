@@ -88,6 +88,7 @@ mod tests {
             stage,
             description: String::new(),
             title: String::new(),
+            owner: String::new(),
             label: String::new(),
             from: String::new(),
             to: String::new(),
