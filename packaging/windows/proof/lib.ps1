@@ -16,6 +16,7 @@ public static class Win {
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr window);
     [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr window, int message, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Rect rect);
+    [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr window, int index);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
     public struct Rect { public int Left, Top, Right, Bottom; }
     public static string Text(IntPtr window) { var s = new StringBuilder(1024); GetWindowText(window, s, s.Capacity); return s.ToString(); }
@@ -30,6 +31,7 @@ public static class Win {
         EnumChildWindows(window, (h, l) => { list.Add(h); return true; }, IntPtr.Zero);
         return list;
     }
+    public static int Style(IntPtr window) { return GetWindowLong(window, -16); }
     public static bool Enabled(IntPtr window) { return IsWindowEnabled(window); }
     public static bool Visible(IntPtr window) { return IsWindowVisible(window); }
     public static void Click(IntPtr control) { SendMessage(control, 0x00F5, IntPtr.Zero, IntPtr.Zero); }
@@ -79,7 +81,7 @@ function Find-Window([string] $Pattern, [int] $Seconds = 60) {
 
 function Controls($Window) {
     foreach ($child in [Win]::Children($Window)) {
-        [pscustomobject]@{ Handle = $child; Class = [Win]::Class($child); Text = ([Win]::Text($child) -replace '&', ''); Enabled = [Win]::Enabled($child); Visible = [Win]::Visible($child) }
+        [pscustomobject]@{ Handle = $child; Style = [Win]::Style($child); Class = [Win]::Class($child); Text = ([Win]::Text($child) -replace '&', ''); Enabled = [Win]::Enabled($child); Visible = [Win]::Visible($child) }
     }
 }
 
@@ -151,4 +153,24 @@ function Run-Demo([string] $Program, [string] $Name) {
     Get-Content $err -ErrorAction SilentlyContinue | Select-Object -First 10 | ForEach-Object { Write-Host "stderr: $_" }
     Get-Process | Where-Object { $_.ProcessName -like '*tentor*' } | Stop-Process -Force
     if (-not $alive -or -not $found) { throw "the program of $Name did not show a window" }
+}
+
+function Click-Default($Window, [int] $Seconds = 20) {
+    $end = (Get-Date).AddSeconds($Seconds)
+    do {
+        $control = Controls $Window | Where-Object { $_.Class -match 'Button' -and $_.Visible -and $_.Enabled -and (($_.Style -band 0xF) -eq 1) } | Select-Object -First 1
+        if ($control) { [Win]::Click($control.Handle); return }
+        Start-Sleep -Milliseconds 400
+    } while ((Get-Date) -lt $end)
+    throw 'no default button'
+}
+
+function Click-Check($Window, [int] $Seconds = 20) {
+    $end = (Get-Date).AddSeconds($Seconds)
+    do {
+        $control = Controls $Window | Where-Object { $_.Class -match 'Button' -and $_.Visible -and $_.Enabled -and (($_.Style -band 0xF) -in 2, 3, 5, 6) } | Select-Object -First 1
+        if ($control) { [Win]::Click($control.Handle); return }
+        Start-Sleep -Milliseconds 400
+    } while ((Get-Date) -lt $end)
+    throw 'no check box'
 }
