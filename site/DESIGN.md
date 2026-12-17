@@ -40,6 +40,9 @@ knob, their letters follow the pads.
 - `src/lib/studio`: `model.ts` builds the console from measurements, `stage.ts` lights and draws it,
   `ring.ts` is the ring of sound, `journey.ts` holds the key positions of each scene, `sound.ts`
   the level line of the voice.
+- The console is a wedge: 22 mm thick in front, 61 mm at the rear, its joint parallel to the table. Its face leans by 8.6 degrees
+  towards the person, and the display by 13.3 more. In the scene the face lies flat at y = 0, so that the controls keep the
+  coordinates of the drawing: it is the underside and the table that go down. Elevations are measured from the face.
 - The ring that faces the visitor is always behind the console: whole, or hidden by the body, never
   over the display nor cut by the bar. The words of the opening are under the canvas for the same reason.
 - The mark of the last scene is not drawn in 3D: `Mark.svelte` reads the bars, the cap and the pointer from
