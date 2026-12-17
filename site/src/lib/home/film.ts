@@ -18,6 +18,8 @@ export interface Parts {
 	names: string[];
 	/** The mark of the last scene, and what turns its knob. */
 	mark: { element: HTMLElement | null; turn(volume: number, time: number): void };
+	/** Whether the page is dark: the studio is lit accordingly. */
+	night(): boolean;
 	/** The film is at its first screen, where the console waits in a narrow window, then under way, then over. */
 	onstep(step: Step): void;
 	/** The film cannot go on: too slow at its lowest quality, its context taken away, or no room left by the words. */
@@ -33,6 +35,8 @@ export interface Film {
 	 */
 	enter(place: Place | null): boolean;
 	where(): Place;
+	/** Draws again, after a gesture or a change of light. */
+	wake(): void;
 	/** Goes to a scene without showing the others: only the moment before it plays. */
 	jump(scene: number): void;
 	stop(): void;
@@ -89,12 +93,12 @@ const START = 2.4;
 const PATIENCE = { living: 25, other: 6 };
 
 /** Ties the console to the scroll. Nothing of it is seen before `enter`. */
-export async function film({ view, canvas, window: application, scenes, desk, names, mark, onstep, onfail }: Parts): Promise<Film> {
+export async function film({ view, canvas, window: application, scenes, desk, names, mark, night, onstep, onfail }: Parts): Promise<Film> {
 	const touch = matchMedia(TOUCH).matches;
 	const listening = new AbortController();
 	const { signal } = listening;
 	canvas.addEventListener('webglcontextlost', () => onfail('lost'), { signal });
-	const stage = await Stage.create(canvas, desk, names, { light: touch });
+	const stage = await Stage.create(canvas, desk, names, { light: touch, night: night() });
 	const end = SCENES.length - 1;
 	let journey = new Journey({ w: 1440, h: 900 });
 	let rooms: Layout['rooms'] = {};
@@ -350,6 +354,7 @@ export async function film({ view, canvas, window: application, scenes, desk, na
 		const sounding = desk.sounding ? (desk.channels[5]?.level ?? 0) : 0;
 		const turned = SCENES[sceneAt(position)] === 'mixes' ? smooth(0.04, 0.5, position % 1) : 1;
 		levels(stage.ring.levels, time, 0.25 + 0.75 * turned, sounding * 0.6);
+		stage.light(night());
 		const drawn = stage.render(shot, elapsed, time);
 		show();
 		turn();
@@ -475,6 +480,7 @@ export async function film({ view, canvas, window: application, scenes, desk, na
 			return true;
 		},
 		where,
+		wake,
 		jump(scene) {
 			arrival = { from: scene ? -LEAD : LEAD, start: performance.now() + 60 };
 			scrollTo({ top: (tops[scene] ?? 0) + (scene === end ? COMPOSED * (heights[scene] ?? 0) : 0), behavior: 'instant' });

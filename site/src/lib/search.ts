@@ -1,4 +1,4 @@
-import type { SearchEntry } from '../routes/search.json/+server.ts';
+import type { SearchEntry } from '../routes/[[lang=lang]]/search.json/+server.ts';
 
 export interface Hit extends SearchEntry {
 	excerpt: string;

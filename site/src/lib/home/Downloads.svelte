@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { link } from '#lib/link.ts';
+	import { page } from '$app/state';
 	import Choice from '#lib/components/Choice.svelte';
 	import Command from '#lib/components/Command.svelte';
 	import { SOURCE } from '#lib/config.ts';
@@ -7,18 +7,22 @@
 	import { formatSize } from '#lib/format.ts';
 	import { typo } from '#lib/i18n.ts';
 	import { fromSource } from '#lib/install.ts';
-	import type { Lang } from './copy.ts';
-	import { DOWNLOAD } from './download.ts';
+	import { pathOf } from '#lib/lang/links.ts';
+	import { docPath } from '#lib/lang/paths.ts';
+	import { fill } from '#lib/lang/plural.ts';
+	import { needed } from '#lib/lang/needed.ts';
+	import { href } from '#lib/lang/resolve.ts';
 	import type { Machine } from './machine.svelte.ts';
 
-	let { machine, lang, level = 2 }: { machine: Machine; lang: Lang; level?: 1 | 2 } = $props();
+	let { machine, lang, level = 2 }: { machine: Machine; lang: string; level?: 1 | 2 } = $props();
 
-	const text = $derived(DOWNLOAD[lang]);
+	const text = $derived(needed(page.data.download));
 	const choice = $derived(machine.choice);
 	const linux = $derived(choice.system === 'linux');
 	const name = $derived(linux ? text.families[choice.family] : text.systems[choice.system]);
 	const full = $derived([linux && choice.family === 'other' ? 'Linux' : name, choice.system === 'macos' ? '' : text.processors[choice.processor]].filter(Boolean).join(', '));
 	const source = $derived(linux ? fromSource(choice.family) : null);
+	const all = $derived(pathOf('downloads', lang, page.data.offered));
 
 	$effect(() => {
 		if (!MADE_FOR[choice.system].includes(choice.processor) && choice.system === 'windows') choice.processor = 'x86-64';
@@ -27,7 +31,7 @@
 
 <section class="downloads" id="downloads" aria-labelledby="downloads-title">
 	<svelte:element this={`h${level}`} id="downloads-title" class="title">{typo(text.title, lang)}</svelte:element>
-	<p class="lead">{typo(machine.release ? text.text : machine.state.status === 'none' ? (SOURCE.open ? text.soonText : text.soonPrivate) : text.unknownText, lang)}</p>
+	<p class="lead">{typo(machine.release ? text.text : machine.state.status === 'none' ? (SOURCE.open ? text.soonText : (text.soonPrivate ?? 'The first packages are being prepared. The source code will be published with the first version.')) : text.unknownText, lang)}</p>
 
 	<div class="chooser">
 		<Choice titled legend={text.system} options={SYSTEMS.map((value) => ({ value, label: text.systems[value] }))} bind:value={choice.system} />
@@ -39,7 +43,7 @@
 
 	<div class="answer" aria-live="polite">
 		{#if machine.file}
-			<a class="action large" href={machine.file.url} rel="external">{text.button.file(full)}</a>
+			<a class="action large" href={machine.file.url} rel="external">{fill(text.button.file, { name: full })}</a>
 			<p class="file">{machine.file.name}, {formatSize(machine.file.size, lang)}</p>
 			{#if machine.file.sha256}
 				<details>
@@ -49,7 +53,7 @@
 			{/if}
 		{:else}
 			<p class="wait">
-				{#if linux && choice.family === 'arch' && SOURCE.file('packaging/linux/arch/PKGBUILD')}<a href={SOURCE.file('packaging/linux/arch/PKGBUILD')}>{typo(text.arch, lang)}</a>{:else}{typo(text.preparing(full), lang)}{/if}
+				{#if linux && choice.family === 'arch' && SOURCE.file('packaging/linux/arch/PKGBUILD')}<a href={SOURCE.file('packaging/linux/arch/PKGBUILD')}>{typo(text.arch, lang)}</a>{:else}{typo(fill(text.preparing, { name: full }), lang)}{/if}
 			</p>
 			{#if choice.system === 'macos'}<p class="file">{text.mac}</p>{/if}
 			{#if source}
@@ -60,7 +64,7 @@
 				</details>
 			{/if}
 		{/if}
-		<noscript><p><a href={link('/downloads')}>{text.needsScript}</a></p></noscript>
+		<noscript><p><a href={href(all)}>{text.needsScript}</a></p></noscript>
 	</div>
 
 	{#if linux}
@@ -79,8 +83,8 @@
 	{/if}
 
 	<p class="links">
-		<a href={link('/docs/[...slug]', { slug: 'install' })}>{text.guide}</a>
-		{#if machine.release && level === 2}<a href={link('/downloads')}>{text.every}</a>{/if}
+		<a href={href(docPath(lang, 'install'))}>{text.guide}</a>
+		{#if machine.release && level === 2}<a href={href(all)}>{text.every}</a>{/if}
 		{#if SOURCE.releases}<a href={SOURCE.releases}>GitHub</a>{/if}
 	</p>
 </section>

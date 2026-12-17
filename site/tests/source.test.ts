@@ -1,8 +1,10 @@
 import { expect, test } from 'bun:test';
 import { contactProblem } from '../src/lib/contact.ts';
-import { source } from '../src/lib/config.ts';
+import { source, type Source } from '../src/lib/config.ts';
 import { fromSource } from '../src/lib/install.ts';
-import { notice } from '../src/lib/legal/index.ts';
+import { LEGAL as EN } from '../src/lib/lang/en/legal.ts';
+import { LEGAL as FR } from '../src/lib/lang/fr/legal.ts';
+import { scrub } from '../src/lib/legal/scrub.ts';
 import type { Publisher } from '../src/lib/legal/publisher.ts';
 import { withoutRepository } from '../src/lib/server/hide.ts';
 import { sameAs } from '../src/lib/author.ts';
@@ -11,6 +13,7 @@ const PRIVATE = source(false);
 const PUBLIC = source(true);
 const NAMED: Publisher = { form: 'named', name: 'Ada Example' };
 const WITH_MAIL: Publisher = { ...NAMED, email: 'project@example.org' };
+const notice = (lang: 'en' | 'fr', publisher: Publisher, held: boolean, open: Source) => (lang === 'en' ? EN : FR).write(publisher, held, open);
 const texts = (lang: 'en' | 'fr', publisher: Publisher, open: boolean) => JSON.stringify(notice(lang, publisher, false, source(open)));
 
 test('a private repository has no address at all', () => {
@@ -68,4 +71,12 @@ test('the commands that name a private repository leave the documents, with the 
 	expect(hidden).toContain('sha256sum -c SUMS');
 	expect(hidden.match(/```/g)).toHaveLength(2);
 	expect(withoutRepository(text, true)).toBe(text);
+});
+
+test('a notice written before the switch loses its links into a private repository, and the licence points to its public text', () => {
+	const old = { ...notice('en', NAMED, false, PUBLIC), lead: 'See [the code](https://github.com/BaptGosse/OpenStentor/issues) and [the licence](https://github.com/BaptGosse/OpenStentor/blob/main/LICENSE).' };
+	const shown = JSON.stringify(scrub(old, PRIVATE));
+	expect(shown).not.toContain('github.com/BaptGosse');
+	expect(shown).toContain('See the code and [the licence](https://www.mozilla.org/MPL/2.0/).');
+	expect(scrub(old, PUBLIC)).toEqual(old);
 });

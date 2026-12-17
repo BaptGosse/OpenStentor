@@ -1,0 +1,296 @@
+# 自动化与远程控制
+
+调音台的每一项控制都可以用脚本操作，而且多个程序可以同时使用。
+只有一个进程和调音台通信，就是这个应用。它运行时，命令行和其他所有程序都通过它的**本地套接字**（local socket）工作；它没有运行时，命令行自己打开调音台。开启之后，同样的命令也可以通过 **WebSocket** 和 **OSC** 使用，调音台上的 **MIDI** 音效垫触发器也可以启动其中任何一个。
+
+- 接口版本：**1**（`api.version`）。只有在删除了某项功能或改变了它的含义时，这个版本号才会变；新的方法和新的字段随时可能出现，所以客户端必须忽略自己不认识的字段。
+- 命令使用人能看懂的名称：通道是 1 到 9 的数字或一个名称，音效垫由组号和音效垫号表示，都从 1 开始数。永远不需要直接使用调音台状态树里的原始路径。
+
+## 命令行
+
+```
+openstentor                              # 打开应用（再次启动会显示已有的窗口）
+openstentor info | channels | pads | recordings
+openstentor channel 3 mute [on|off|toggle]      # 通道 3，也可以写 V1、V2、"Combo 1"...
+openstentor channel 3 unmute
+openstentor channel 2 listen [on|off|toggle]    # 仅限物理通道
+openstentor channel V2 level 80%                # 仅限虚拟推子（7 到 9）；写 0.8 也可以
+openstentor pad press BANK PAD
+openstentor pad save BANK PAD [--cut] [--output DIR]   # 把音效垫的声音保存到这台电脑
+openstentor bank select N | next | previous
+openstentor record start|pause|resume|stop|marker|status
+openstentor show list | save [--include-credentials] [--output DIR]   # （也可以写：save-show）
+openstentor param list | get NAME | set NAME VALUE
+openstentor watch [--topic T]... [--channel C]... [--meters [HZ]]
+openstentor midi devices | monitor | note CHANNEL NOTE [--velocity V] [--duration MS]
+openstentor consoles                                    # 所有调音台，以及 --console 接受的名称
+openstentor raise
+openstentor raw get|set PATH NAME [VALUE] --unsafe     # 仅供开发者使用
+openstentor raw watch                                   # 每一次属性变化（调音台发给自己的）
+openstentor realign                                     # 指出哪些电平与推子位置不一致
+openstentor completions bash|zsh|fish|elvish|powershell
+openstentor man                                         # 把手册页写到标准输出
+```
+
+连接了多台调音台时，用 `--console NAME|KEY` 选择其中一台，见[多台调音台](#several-consoles)。`--json` 把任何命令的结果以 JSON 输出；`--demo` 使用模拟的调音台（`--demo duo` 是模拟的 RØDECaster Duo，`--demo pro-ii` 或者单独一个 `--demo` 是 Pro II）（如果有演示模式的应用在运行，也包括这个应用的演示套接字）。重复写 `--demo` 可以同时模拟多台调音台：`--demo pro-ii --demo duo`。退出码：0 表示成功，1 表示失败，2 表示用法有误。`--page PAGE`、`--screenshot FILE` 和 `--theme light|dark|system` 在不带命令时仍然作用于应用本身。不带 `--theme` 时，`--demo` 和 `--screenshot` 一律使用浅色主题，不管电脑本身设置如何。
+
+安装补全脚本和手册页，例如：
+
+```
+openstentor completions bash > ~/.local/share/bash-completion/completions/openstentor
+openstentor man > ~/.local/share/man/man1/openstentor.1
+```
+
+`set PATH NAME VALUE` 现在是 `raw set PATH NAME VALUE --unsafe`，旧的 `watch` 输出现在是 `raw watch`；`watch` 现在输出下面这些人能看懂的事件。
+
+## 本地套接字
+
+`$XDG_RUNTIME_DIR/openstentor.sock`（`--demo` 用 `openstentor-demo.sock`，`--demo duo` 用 `openstentor-demo-duo.sock`，同时模拟多台时把名称连起来；`OPENSTENTOR_SOCKET` 可以改写这个路径）。协议是 JSON-RPC 2.0，每行一条 JSON 消息，UTF-8 编码。每行最长 64 KiB。读取太慢（落后 256 条消息）或者发送了超长行的客户端会被断开。没有 `id` 的请求是通知，不会得到回答。
+
+```
+-> {"jsonrpc":"2.0","id":1,"method":"channel.mute","params":{"channel":3,"muted":true}}
+<- {"jsonrpc":"2.0","id":1,"result":{"ok":true}}
+-> {"jsonrpc":"2.0","id":2,"method":"channel.mute","params":{"channel":42,"muted":true}}
+<- {"jsonrpc":"2.0","id":2,"error":{"code":-32001,"message":"channel 42 does not exist; channels are numbered 1 to 9","data":{"code":"unknown_channel"}}}
+```
+
+写入的内容会排队发给调音台，并且立即得到回答；要看到效果，请读取状态（或者订阅事件），调音台会在几毫秒后确认。不支持批量请求。
+
+### 方法
+
+| 方法 | 参数 | 结果 |
+|---|---|---|
+| `api.version` | 无 | `{api_version, app, app_version}` |
+| `consoles.list` | 无 | `[{number, name, model, state, shown}]`，在本地套接字上还带有 `key` |
+| `state.get` | 无 | 连接状态、调音台、`channels[]`、当前音效垫组、录音器 |
+| `channels.list` | 无 | `[{channel, label, name, virtual, muted, listening, level}]` |
+| `channel.mute` | `channel`、`muted` | `{ok}` |
+| `channel.listen` | `channel`、`on`（物理通道） | `{ok}` |
+| `channel.level` | `channel`、`level`，0 到 1（仅限虚拟推子） | `{ok}` |
+| `pads.list` | 无 | `[{bank, pad, kind, name, active, file}]` |
+| `pad.press` | `bank` 1 到 8、`pad` 1 到 8 | `{ok}` |
+| `pad.save` | `bank`、`pad`、`cut`（false）、`output`（仅限本地套接字） | `{folder, files[], skipped[]}`；路径仅在本地套接字上提供 |
+| `bank.select` / `bank.step` | `bank` / `step`（+1、-1） | `{ok}` |
+| `recorder.get` | 无 | `{state, elapsed_ms, destination, remaining_s}` |
+| `recorder.start` `pause` `resume` `stop` `marker` | 无 | `{ok}` |
+| `recordings.list` | 无 | 存储卷、录音器、录音 |
+| `shows.list` | 无 | `[{name, exported_at, firmware, credentials_removed, file, path}]` |
+| `show.save` | `include_credentials`（false）、`output`（仅限本地套接字） | `{file, path}` |
+| `param.list` / `param.get` / `param.set` | `name` [, `value`] | 见下文 |
+| `midi.note` | `channel` 1 到 16、`note`、`velocity`（100）、`duration_ms`（100，最大 5000） | `{ok}` |
+| `app.show` | 无 | `{ok}`，把窗口提到前面 |
+| `events.subscribe` / `events.unsubscribe` | 见“事件”一节 | `{subscribed}` |
+| `raw.get` / `raw.set` | `path`、`name` [, `value`]、`unsafe: true` | 仅限本地套接字 |
+
+`channel` 是一个数字（`3`）或一个名称：标签（`"V1"`），或者这个通道播放的内容（`"Combo 1"`），不区分大小写。一个名称如果对应多个通道，就会返回 `ambiguous_channel`。
+
+**电平**只能在虚拟推子上设置。物理通道的电平跟随它的硬件推子；在真实的调音台上，由程序写入物理通道的电平曾导致声音被切断，所以这个操作会被拒绝。`raw.set` 同样拒绝 `mixLevelWithAnchor`。
+
+`recorder.start` 要求录音器处于空闲状态，`pause` 要求正在录音，`resume` 要求已暂停，`stop` 和 `marker` 要求正在运行；其他情况都会返回 `wrong_state`（它不是一个开关，不会去做和你本意相反的事）。录音器的命令模拟的是调音台上按下录音键的动作；它们在真实调音台上的效果还没有验证过。
+
+### 多台调音台
+
+每个涉及某台调音台的方法，除了自己的参数之外，还接受 `console`：可以是应用里显示的名称（不区分大小写）、`consoles.list` 里的编号、密钥（key）的前几个字符（至少 4 个），或者名称里其他调音台没有的某个词（比如 `duo`）。`param.set` 带上 `"console": "studio"`，就只作用于那一台，不管窗口当前显示的是哪一台。
+
+没有 `console` 时，命令会发给主窗口当前显示的那台调音台。连着两台调音台时，无法撤销的操作（会写入的 `recorder.*`、`param.set`、`raw.set`、`realign`）会被拒绝，返回 `ambiguous_console` 和名称列表。没有任何调音台叫这个名字，则返回 `unknown_console`。
+
+事件带有 `console`，即它来自的那台调音台的名称。`events.subscribe` 跟随当前显示的调音台：切换之后，会发送它的完整状态。带上 `"console": "studio"` 就跟随那一台，带上 `"console": "*"` 则跟随所有的调音台。
+
+### 命名参数
+
+`param.get`/`param.set` 为那些有用的值提供了稳定的名称。`param.list` 会把它们列出来：
+
+| 名称 | 类型 | 可写 |
+|---|---|---|
+| `console.device`、`console.firmware`、`console.show`、`connection.state` | 文本 | 否 |
+| `recorder.state`、`recorder.elapsed_ms` | 文本、整数 | 否 |
+| `pads.bank` | 整数 1 到 8 | 是 |
+| `channel.<n>.label` | 文本 | 否 |
+| `channel.<n>.mute`、`channel.<n>.listen` | 布尔值 | 是 |
+| `channel.<n>.level` | 数字 0 到 1 | 是，仅限虚拟推子 |
+| `pad.<bank>.<pad>.name`、`pad.<bank>.<pad>.active` | 文本、布尔值 | 否 |
+
+`<n>` 是一个数字，或者一个不含点号的名称。布尔值接受 `true`/`false`、`on`/`off`、`1`/`0`。
+
+### 事件
+
+`events.subscribe` 带上 `topics`（留空：除电平表之外的全部）、`channels`（留空：全部）和 `meters_hz`（1 到 30，默认 10），就会把这个连接变成事件流。事件是这样的通知：`{"jsonrpc":"2.0","method":"event","params":{"topic":...}}`：
+
+| 主题 | 字段 | 何时发出 |
+|---|---|---|
+| `connection` | `state`、`detail` | 与调音台的连接发生变化：`searching`、`connecting`、`resyncing`、`connected`、`demo`、`no_access`、`busy`、`protection_needed`、`unsupported`、`failed` |
+| `channel` | 完整的通道信息，和 `channels.list` 里的一样 | 静音、监听、电平（变化超过 0.4 %）或名称发生变化 |
+| `pad` | `bank`、`pad`、`name`、`active` | 一个音效垫开始或停止播放，或者被重命名 |
+| `bank` | `bank` | 调音台上显示的音效垫组发生变化 |
+| `recorder` | 与 `recorder.get` 相同 | 状态变化时，以及录音期间每秒一次 |
+| `meters` | `channels[9]` 和 `main`，每项都是 `{peak_db, rms_db, clip}` | 只在被请求时发出，每秒最多 `meters_hz` 次 |
+
+电平数据来自应用对调音台音频的采集；没有应用时，`watch` 无法显示电平。
+
+### 错误码
+
+`error.data.code` 字符串和 JSON-RPC 数字永远不会变：
+
+`parse_error` -32700、`invalid_request` -32600、`method_not_found` -32601、`invalid_params` -32602、`internal` -32603、`not_connected` -32000、`unknown_channel` -32001、`ambiguous_channel` -32002、`unknown_pad` -32003、`unknown_parameter` -32004、`read_only` -32005、`not_allowed` -32006、`wrong_state` -32007、`timeout` -32008、`too_large` -32009、`unsupported` -32010、`failed` -32011、`not_running` -32012、`unknown_console` -32013、`ambiguous_console` -32014。
+
+## 示例
+
+### Shell
+
+```bash
+sock="$XDG_RUNTIME_DIR/openstentor.sock"
+echo '{"jsonrpc":"2.0","id":1,"method":"channels.list"}' | socat - UNIX-CONNECT:"$sock" | jq '.result[] | select(.muted)'
+
+openstentor channel 3 mute toggle
+openstentor --json record status | jq -r .state
+openstentor watch --topic recorder | while read -r line; do notify-send "OpenStentor" "$line"; done
+```
+
+### Python（只用标准库）
+
+```python
+import json, os, socket
+
+class OpenStentor:
+    def __init__(self, path=None):
+        self.sock = socket.socket(socket.AF_UNIX)
+        self.sock.connect(path or os.path.join(os.environ["XDG_RUNTIME_DIR"], "openstentor.sock"))
+        self.file = self.sock.makefile("rw", encoding="utf-8", newline="\n")
+        self.next_id = 0
+
+    def call(self, method, **params):
+        self.next_id += 1
+        self.file.write(json.dumps({"jsonrpc": "2.0", "id": self.next_id, "method": method, "params": params}) + "\n")
+        self.file.flush()
+        while True:
+            message = json.loads(self.file.readline())
+            if message.get("id") == self.next_id:
+                if "error" in message:
+                    raise RuntimeError(message["error"]["data"]["code"] + ": " + message["error"]["message"])
+                return message["result"]
+
+oc = OpenStentor()
+oc.call("channel.mute", channel="V1", muted=True)
+oc.call("events.subscribe", topics=["pad", "recorder"])
+while True:                       # 事件以通知的形式到达
+    message = json.loads(oc.file.readline())
+    print(message["params"])
+```
+
+### OBS
+
+用一个浏览器停靠面板（“视图”，“停靠面板”，“自定义浏览器停靠面板”）加载这个页面，页面是本地文件，由 `python3 -m http.server --bind 127.0.0.1` 提供（页面的来源必须是 `localhost`、`127.0.0.1`，或者已列在偏好设置里）。先打开 WebSocket，再从 `~/.config/openstentor/api-token` 复制令牌：
+
+```html
+<button id="mute">Mute mic</button> <span id="state"></span>
+<script>
+  const ws = new WebSocket("ws://127.0.0.1:9171/?token=PASTE_THE_TOKEN");
+  const call = (method, params) => ws.send(JSON.stringify({jsonrpc: "2.0", id: 1, method, params}));
+  ws.onopen = () => call("events.subscribe", {topics: ["channel"], channels: [1]});
+  ws.onmessage = (m) => {
+    const e = JSON.parse(m.data).params;
+    if (e && e.topic === "channel") document.getElementById("state").textContent = e.muted ? "muted" : "live";
+  };
+  document.getElementById("mute").onclick = () => call("channel.mute", {channel: 1, muted: true});
+</script>
+```
+
+用 OBS 来启动调音台的录音器，写成 OBS 的 Python 脚本（“工具”，“脚本”）：
+
+```python
+import subprocess
+import obspython as obs
+
+def on_event(event):
+    if event == obs.OBS_FRONTEND_EVENT_RECORDING_STARTED:
+        subprocess.Popen(["openstentor", "record", "start"])
+    elif event == obs.OBS_FRONTEND_EVENT_RECORDING_STOPPED:
+        subprocess.Popen(["openstentor", "record", "stop"])
+
+def script_load(settings):
+    obs.obs_frontend_add_event_callback(on_event)
+```
+
+### Stream Deck
+
+- 最简单的办法：用 **System, Open** 动作，执行 `openstentor channel 3 mute toggle` 或 `openstentor pad press 1 4`。每按一次，就会启动一条很短的命令，去和正在运行的应用通信。
+- 如果需要反馈（让按键显示静音状态）：用 Bitfocus Companion，建立一个通用的 OSC 或 WebSocket 连接，使用下面的地址和消息。
+
+## WebSocket
+
+默认关闭。在偏好设置里打开它（`websocket_enabled`）；它监听 `bridge_listen`（默认 `127.0.0.1`）和 `websocket_port`（默认 9171）。
+
+- 在文本帧上跑 JSON-RPC，方法和事件与套接字相同；每帧一条消息，最大 64 KiB。
+- **必须使用令牌**：`ws://127.0.0.1:9171/?token=...` 或者 `Authorization: Bearer ...`。令牌只创建一次，只有你自己能读取，保存在 `~/.config/openstentor/api-token`；要更换令牌，删掉这个文件并重启。
+- 带有 `Origin` 请求头的请求（来自网页）会被拒绝，除非主机是 `localhost`、`127.0.0.1` 或 `[::1]`，或者这个来源列在 `websocket_origins` 里。
+- 不能通过网络使用的有：`raw.*`、带 `output` 的 `show.save`，以及回答中的文件路径。
+
+## OSC
+
+默认关闭（`osc_enabled`），在 `bridge_listen` 和 `osc_port`（默认 9172）上使用 UDP。地址如下：
+
+| 地址 | 参数 | 作用 |
+|---|---|---|
+| `/openstentor/channel/<n>/mute` | 1 或 0（`i`、`T`、`F`） | 静音、取消静音 |
+| `/openstentor/channel/<n>/listen` | 1 或 0 | 打开或关闭监听 |
+| `/openstentor/channel/<n>/level` | 浮点数 0 到 1 | 虚拟推子的电平 |
+| `/openstentor/pad/<bank>/<pad>` | 无，或非零 | 按下一个音效垫（值为 0 的松开会被忽略） |
+| `/openstentor/bank` | 整数 1 到 8 | 选择音效垫组 |
+| `/openstentor/bank/next`、`/openstentor/bank/previous` | 无 | 切换到下一组或上一组 |
+| `/openstentor/recorder/start`、`pause`、`resume`、`stop`、`marker` | 无 | 录音器 |
+| `/openstentor/show/save` | 无 | 保存 Show |
+| `/openstentor/sync` | 无 | 把每一个值都回送给发送者 |
+| `/openstentor/console/<name>/…` | 同上 | 针对某一台调音台的同一组地址，例如 `/openstentor/console/studio/channel/1/mute` |
+
+`<name>` 是调音台的名称，改成小写，词与词之间用 `-` 连接；也可以用它的编号，或者它的密钥的开头部分。不带它的地址作用于当前显示的那台调音台，录音器除外：连着多台调音台时，录音器必须带上它。
+
+反馈会发到 `osc_feedback`（`host:port`）；如果它为空，就发给最近一分钟内的每个发送者（最多 8 个）：`/openstentor/channel/<n>/mute|listen`（`i`）、`/level`（`f`）、`/openstentor/pad/<bank>/<pad>/active`（`i`）、`/openstentor/bank`（`i`）、`/openstentor/recorder/state`（`s`）和 `/elapsed`（`i`，毫秒）、`/openstentor/connection`（`s`）。被拒绝的命令会得到 `/openstentor/error` 和一段文字作为回答。接受 bundle。
+
+## MIDI
+
+调音台是一个符合 class-compliant 规范的 USB MIDI 设备（“RODECaster Pro II MIDI 1”）。OpenStentor 直接使用 ALSA 的原始 MIDI 设备文件 `/dev/snd/midiC<card>D0`，并通过 `/proc/asound/cards` 找到它：不用任何库，构建时不需要 ALSA 头文件，没有 `unsafe`，也不用安装任何东西，调音台拔掉后再插上，它还能重新找到。（曾经考虑过使用 `midir` crate 的绑定：构建它需要 ALSA 开发头文件和 `pkg-config`。）这个设备文件必须是你能读取的，桌面会话里就是这样；这个端口同一时间只能被一个程序使用，所以 `openstentor midi monitor` 和绑定不能同时使用。
+
+`openstentor midi monitor` 会打印调音台发出的内容：在调音台上（或者在 Pads 页面里）把某个音效垫的 MIDI 触发器设为发送一个音符，按下它，然后读出通道和编号。接着把绑定添加到 `~/.config/openstentor/preferences.json`：
+
+```json
+{
+  "midi_enabled": true,
+  "midi_bindings": [
+    { "name": "Mute the mic",
+      "trigger": { "kind": "note_on", "number": 36, "channel": 10 },
+      "action": { "type": "api",
+                  "command": { "method": "channel.mute", "params": { "channel": 1, "muted": true } } } },
+    { "name": "Notify",
+      "trigger": { "kind": "control_change", "number": 7, "value": 127 },
+      "action": { "type": "shell", "program": "notify-send", "args": ["Fader at the top"] } }
+  ]
+}
+```
+
+触发器是 `note_on`、`note_off`、`control_change` 或 `program_change`，带有 `number`，还可以带 `channel`（1 到 16）和 `value`（力度或控制器的值）。`api` 运行本文档里的任何命令。`shell` 用 `args` 启动 `program`，**不经过 shell**（所以没有引号处理，不能用 `&&`，也不能用管道：请写一个脚本再去调用它），并把消息放在 `OPENSTENTOR_MIDI_KIND`、`_CHANNEL`、`_NUMBER` 和 `_VALUE` 里；同时最多运行 8 个程序。连着多台调音台时，绑定作用于消息来自的那台调音台；在 `trigger` 旁边写上 `console`，可以是名称或密钥，就会把它发给另一台。`shell` 程序会在 `OPENSTENTOR_CONSOLE` 里得到调音台的名称。键盘快捷键目前还不能用。`midi.note` 会向调音台发送音符，只有调音台被设置为响应 MIDI 输入时，才会有效果。
+
+## 偏好设置
+
+| 键 | 默认值 | 含义 |
+|---|---|---|
+| `api_socket` | `true` | 本地套接字（同时也是单实例） |
+| `bridge_listen` | `"127.0.0.1"` | WebSocket 和 OSC 桥接的地址 |
+| `websocket_enabled`、`websocket_port` | `false`、`9171` | WebSocket 桥接 |
+| `websocket_origins` | `[]` | 除 localhost 之外允许的网页来源 |
+| `osc_enabled`、`osc_port`、`osc_feedback` | `false`、`9172`、`""` | OSC 桥接 |
+| `midi_enabled`、`midi_bindings` | `false`、`[]` | MIDI 绑定 |
+| `keep_in_background`、`start_hidden` | `false`、`false` | 关闭窗口后应用继续运行（Linux 上在通知区域显示图标）；启动时不显示窗口 |
+| `physical_level`、`restore`、`board_import`、`unused_files` | `false` | 仍在测试中的行为，见下文 |
+
+应用的 Settings 页面可以编辑以上所有设置，修改立即生效（不用重启），可以按需显示令牌、复制令牌或者更换令牌，还有一个 MIDI 绑定的编辑器，里面的“Learn”按钮会从按下的音效垫读出触发器。`physical_level`（默认 `false`）会打开一个仍在测试中的行为，用来设置物理通道的电平；它曾在真实的调音台上导致声音被切断，所以除非你在帮忙测试，否则请保持关闭。`restore` 允许把保存的 Show 写回去，`board_import` 允许用一个面板文件替换音效垫，`unused_files` 允许从调音台上删除声音。这三项只在模拟的调音台上试过：打开其中任何一项之前，请先在调音台上保存好你的 Show。
+
+桥接如果无法启动（端口被占用、地址有误），会在终端里报告，应用则继续运行。
+
+## 安全
+
+- 套接字创建在你的运行时文件夹里，权限为 0600，并且会检查每个连接进程的用户 ID，所以只有你自己的程序才能使用它。因此，任何以你的身份运行的程序都能控制调音台：这正是这个接口的用途。
+- 崩溃留下的陈旧套接字会被替换；仍有回应的套接字绝不会被替换。
+- 网络桥接**默认关闭**，并且只绑定到 localhost。如果把 `bridge_listen` 设成别的地址，WebSocket 仍然需要令牌，而 OSC 完全没有身份验证：任何能访问这个 UDP 端口的人，都能按你的音效垫。请只在可信的网络里使用 OSC。
+- shell 命令只会来自你自己偏好设置文件里的绑定。任何接口的任何方法，不论本地还是网络，都不能创建、修改或运行它。
+- 开发者访问（`raw.*`）需要本地套接字和明确的 `unsafe: true`（`--unsafe`）。凭据（Wi-Fi、账号）绝不会出现在正常的回答里；保存的 Show 会略去它们，除非你要求 `include_credentials`。
+- 请求有大小限制，慢客户端会被断开；没有速率限制，所以不要把令牌交给你不信任的程序。

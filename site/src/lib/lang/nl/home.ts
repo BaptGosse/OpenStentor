@@ -1,0 +1,105 @@
+import { COMPATIBLE, NAME, SLUG } from '#lib/brand.ts';
+import type { DownloadCopy, HomeCopy } from '../types.ts';
+
+const PROTECT = `sudo /usr/libexec/${SLUG}/${SLUG}-protect apply`;
+
+export const COPY: HomeCopy = {
+	title: `${NAME}: gratis opensource-app voor de ${COMPATIBLE}`,
+	description: `Gratis opensource-app die de ${COMPATIBLE} vanaf Linux bedient: faders, mixes, pads, opnames en shows. Windows en macOS zijn in voorbereiding.`,
+	note: 'Onafhankelijk project, niet gelieerd aan RØDE.',
+	pictured: `Afgebeelde console: ${COMPATIBLE}, ontworpen en gemaakt door RØDE. ${NAME} is een onafhankelijk project zonder enige band met RØDE.`,
+	plain: `${NAME} is een gratis opensource-app om je ${COMPATIBLE} te bedienen.`,
+	console: 'Gesimuleerde console',
+	screen: `De pagina van een kanaal in ${NAME}: een grote gainknop op 39 dB, omringd door het niveau van de stem, dan de bron, de microfoon en de stempreset.`,
+	film: { skip: 'Film overslaan', again: 'Film opnieuw bekijken' },
+	controls: { record: 'Opnemen', fader: 'Fader {number}', pad: 'Pad {number}, {name}' },
+	scenes: {
+		opening: { above: 'Vrije software voor je mengpaneel', title: 'Klinkt als\neen plan.', text: '' },
+		voice: {
+			above: 'Microfoons',
+			title: 'Zeg het maar.',
+			text: `Kies je microfoon en begin te praten: ${NAME} zegt hoeveel gain je nodig hebt. Fantoomvoeding, filters en compressor staan er direct naast, met dezelfde namen als op de console.`
+		},
+		faders: {
+			above: 'Faders',
+			title: 'Ze trekken samen op.',
+			text: 'Schuif een fader op de console en hij beweegt op het scherm. Schuif hem op het scherm en het geluid volgt. Alle negen kanalen staan erin, ook de drie die je niet met de hand kunt bereiken.'
+		},
+		mixes: {
+			above: 'Mixes',
+			title: 'Voor elk oor een mix.',
+			text: 'Vier koptelefoons, de speakers, de stream, het gesprek: elke uitgang heeft zijn eigen mix. Haal een beller uit de mix die hij zelf hoort, en zijn echo is ook weg.'
+		},
+		pads: {
+			above: 'Vierenzestig pads',
+			title: 'Hit na hit.',
+			text: `Geef een pad een bestand, knip het bij, kies de kleur en bepaal wat een druk op de pad doet. De meeste audioformaten zijn goed: ${NAME} zet ze om voor de console.`
+		},
+		record: {
+			above: 'Opname',
+			title: 'Staat erop.',
+			text: 'Start en pauzeer op de console of op de computer, en haal je opnames daarna naar de computer. De kaart blijft waar hij zit.'
+		},
+		app: {
+			above: 'De app',
+			title: 'Het grote plaatje.',
+			text: 'Elk kanaal krijgt een hele pagina, met de gain in het midden. De eerste dag blijft het simpel: zet één schakelaar om als je de EQ en al het andere erbij wilt.'
+		},
+		setup: {
+			above: 'Shows',
+			title: 'Zoals je het achterliet.',
+			text: 'De hele console past in één bestand. Probeer alles, verander alles en zet daarna alles terug. Wachtwoorden blijven erbuiten, tenzij je erom vraagt.'
+		},
+		apps: {
+			above: 'Geluid van de computer',
+			title: 'Zet de game zachter, niet je vrienden.',
+			text: `Op Linux stuurt ${NAME} elke app naar de fader die je kiest: de muziek naar de ene, de game naar een andere, de chat naar een derde.`
+		},
+		download: { above: '', title: 'Jouw beurt.', text: '' }
+	},
+	channels: ['Stem', 'Gast', 'Web', 'Chat', 'Game', 'Muziek']
+};
+
+export const DOWNLOAD: DownloadCopy = {
+	button: { plain: 'Downloaden', soon: 'Binnenkort beschikbaar', file: 'Download voor {name}' },
+	title: 'Eén bestand, en het is van jou.',
+	text: 'Geen account, geen aanmelding. Alles blijft op je computer.',
+	soonText: `De eerste pakketten worden voorbereid. Tot die tijd bouw je ${NAME} zelf vanuit de broncode.`,
+	soonPrivate: 'De eerste pakketten worden voorbereid. De broncode wordt met de eerste versie gepubliceerd.',
+	unknownText: 'GitHub gaf geen antwoord toen deze pagina werd gemaakt, dus de bestanden kunnen hier niet worden getoond.',
+	system: 'Systeem',
+	family: 'Distributie',
+	processor: 'Processor',
+	systems: { linux: 'Linux', windows: 'Windows', macos: 'macOS' },
+	families: { fedora: 'Fedora', debian: 'Debian, Ubuntu', arch: 'Arch', other: 'Een andere' },
+	processors: { 'x86-64': 'Intel of AMD, 64-bits', arm64: 'ARM, 64-bits', armv7: 'ARM, 32-bits', riscv64: 'RISC-V', x86: 'Intel of AMD, 32-bits' },
+	preparing: 'Het bestand voor {name} is in voorbereiding.',
+	mac: 'Eén app voor Apple silicon en Intel.',
+	arch: 'Op Arch bouw je het pakket met het recept uit de repository.',
+	source: 'Bouwen vanuit de broncode',
+	sourceText: 'Je hebt Rust 1.92 of nieuwer nodig. Voeg --demo toe om het zonder console uit te proberen.',
+	checksum: 'Checksum',
+	copy: 'Kopiëren',
+	copied: 'Gekopieerd',
+	next: 'Daarna nog twee dingen',
+	steps: [
+		{ title: 'Bescherm de console', text: 'Zonder deze instelling loopt de console vast zodra een programma er niet meer naar luistert. Voer dit één keer uit en start daarna de computer opnieuw op.', code: PROTECT },
+		{ title: 'Sluit hem aan', text: `Verbind de USB 1-poort van de console met de computer en open ${NAME}. De app vindt de console vanzelf.` }
+	],
+	guide: 'Installatiehandleiding (in het Engels)',
+	every: 'Alle bestanden',
+	needsScript: 'Alle bestanden staan op de downloadpagina.',
+	compatible: {
+		title: 'Waarmee het werkt',
+		rows: [
+			['Console', `${COMPATIBLE}, onderzocht met firmware 1.7.7. De Duo is niet uitgeprobeerd.`],
+			['Linux', 'Intel, AMD en ARM, 64-bits. 32-bits en RISC-V zijn in voorbereiding.'],
+			['Windows en macOS', 'In voorbereiding.'],
+			['Apps op faders', 'Linux met PipeWire.'],
+			['Firmware-updates', 'Nog steeds op de console zelf, of met de officiële app.']
+		],
+		state: `${NAME} is jong en sommige instellingen zijn tot nu toe alleen op een gesimuleerde console geprobeerd. Welke dat zijn, staat punt voor punt in de lijst met functies.`,
+		features: 'Lijst met functies',
+		tests: 'Testresultaten (in het Engels)'
+	}
+};

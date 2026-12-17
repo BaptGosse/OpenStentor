@@ -1,0 +1,371 @@
+# Установка OpenStentor
+
+**Пакетов пока нет.** Эта страница написана для первой версии: до её выхода работает только
+[сборка из исходного кода](#building-from-source), а названных здесь файлов и репозиториев ещё не существует.
+
+[Windows](#windows), [macOS](#macos) или Linux, см. ниже. Что работает в каждой системе, описано в
+[platforms.md](platforms.md).
+
+## Имена файлов
+
+Для каждой системы и каждого процессора в релизе есть свой файл. Форма имён не меняется, поэтому кнопку
+загрузки можно подобрать по системе и процессору:
+
+| Система | Процессор | Основной файл | Другие файлы |
+|---------|-----------|---------------|--------------|
+| Windows 10, 11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `.zip`, устанавливать не нужно |
+| Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | `.zip` |
+| Windows 10 | 32-разрядный x86 | `openstentor-<version>-windows-i686.msi` | `.zip` |
+| macOS 12 и новее | Apple silicon и Intel | `openstentor-<version>-macos-universal.dmg` | |
+| Linux, glibc 2.35 и новее | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.*.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz` |
+| Linux, glibc 2.35 и новее | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`, `openstentor-<version>-1.*.aarch64.rpm`, `openstentor-<version>-linux-aarch64.tar.gz` |
+| Linux, glibc 2.35 и новее | ARMv7 с аппаратной плавающей запятой | `openstentor_<version>_armhf.deb` | `openstentor-<version>-linux-armv7.tar.gz` |
+| Linux, glibc 2.35 и новее | RISC-V 64 | `openstentor_<version>_riscv64.deb` | `openstentor-<version>-linux-riscv64.tar.gz` |
+| Linux, glibc 2.35 и новее | 32-разрядный x86 | `openstentor_<version>_i386.deb` | `openstentor-<version>-linux-i686.tar.gz` |
+| Linux, musl (Alpine 3.24 и новее) | x86-64 | `openstentor-<version>-linux-musl-x86_64.tar.gz` | |
+| Linux, musl (Alpine 3.24 и новее) | ARM64 | `openstentor-<version>-linux-musl-aarch64.tar.gz` | |
+
+В `<version>` нет начальной буквы `v`. В архивах для Linux лежит папка `usr`, которую нужно распаковать в корень:
+`sudo tar -xzf openstentor-<version>-linux-<processor>.tar.gz -C /`.
+
+## Windows
+
+Откройте файл `.msi` и следуйте указаниям. Установщик добавит OpenStentor в меню «Пуск», а команду `openstentor` в новые
+терминалы. Файл пока не подписан: Windows покажет «Windows защитила ваш компьютер». Нажмите «Подробнее», затем
+«Выполнить в любом случае».
+
+С архивом `.zip` распакуйте его куда угодно и откройте `OpenStentor.exe`; программа для командной строки лежит в
+`bin\openstentor.exe`. В обоих случаях настройки и шоу хранятся в `%APPDATA%\openstentor`.
+
+Для преобразования звуков нужен ffmpeg: `winget install Gyan.FFmpeg`.
+
+## macOS
+
+Откройте файл `.dmg` и перетащите OpenStentor в «Программы». Приложение пока не нотаризовано: в первый раз macOS
+откажется его открыть. Зайдите в «Системные настройки», затем в «Конфиденциальность и безопасность» и выберите «Всё равно открыть».
+
+Индикаторы уровня слушают звук USB консоли, поэтому macOS спросит доступ к микрофону. Ничего не записывается и не
+отправляется. Если отказать, всё работает, кроме индикаторов. Для преобразования звуков нужен ffmpeg: `brew install ffmpeg`.
+
+## Linux
+
+Цель: от загрузки до подключённой консоли за две минуты. Два шага:
+
+1. установите пакет (короткий путь ниже);
+2. подключите консоль и запустите OpenStentor.
+
+Для AppImage и Flatpak нужен ещё и третий шаг, см. [Защита от зависаний](#freeze-protection).
+
+Пакеты лежат на [странице релизов](https://github.com/BaptGosse/OpenStentor/releases). Для Fedora, Debian, Ubuntu и Arch
+есть также [репозиторий](#repositories): добавьте его один раз, и система будет обновлять OpenStentor вместе со всем остальным.
+Каждый файл указан в `SHA256SUMS` и снабжён аттестацией происхождения сборки:
+
+```
+sha256sum -c SHA256SUMS --ignore-missing
+gh attestation verify <file> --repo BaptGosse/OpenStentor
+```
+
+## Репозитории
+
+Для каждой системы нужны две команды, а потом `dnf upgrade`, `apt upgrade` или `pacman -Syu` поддерживают OpenStentor в
+актуальном состоянии. Репозитории подписаны. Отпечаток ключа проекта указан ниже: сверьте его, прежде чем доверять ключу:
+
+```
+NOT-SET-YET
+```
+
+Пакеты в репозиториях называются `openstentor`. Файлы репозиториев невелики: адрес и ключ лежат в пакете
+`openstentor-release`, который устанавливается вместе с приложением, поэтому смена адреса или ключа дойдёт до вас
+с обычным обновлением. Как всё это собирается и публикуется, описано в
+[repositories.md](repositories.md).
+
+### Fedora, Nobara, Bazzite и другие системы на rpm (x86-64, ARM64)
+
+```
+sudo dnf config-manager addrepo --from-repofile=https://openstentor.baptgosse.eu/rpm/openstentor.repo
+sudo dnf install openstentor
+```
+
+`dnf` при первом запуске покажет ключ и его отпечаток и предложит импортировать ключ: сверьте отпечаток с указанным выше.
+В dnf 4 (Fedora 40 и старше, семейство Red Hat) первая команда выглядит так:
+`sudo dnf config-manager --add-repo https://openstentor.baptgosse.eu/rpm/openstentor.repo`.
+В Silverblue, Kinoite и Bazzite:
+`sudo curl -fsSLo /etc/yum.repos.d/openstentor.repo https://openstentor.baptgosse.eu/rpm/openstentor.repo && rpm-ostree install openstentor`,
+затем перезагрузитесь.
+
+Проверить ключ, ничего не устанавливая:
+`curl -fsSL https://openstentor.baptgosse.eu/rpm/openstentor.asc | gpg --show-keys --fingerprint`.
+
+Удаление: `sudo dnf remove openstentor openstentor-release`. Ключ остаётся в базе rpm. Чтобы удалить и его, найдите его
+командой `rpm -qa gpg-pubkey --qf '%{NAME}-%{VERSION}-%{RELEASE} %{SUMMARY}\n'` и передайте имя команде `sudo rpm -e`.
+
+### Debian, Ubuntu, Mint, Pop!_OS (amd64, arm64, armhf, riscv64, i386)
+
+```
+sudo curl -fsSL --create-dirs -o /etc/apt/keyrings/openstentor.gpg https://openstentor.baptgosse.eu/deb/openstentor.gpg -o /etc/apt/sources.list.d/openstentor.sources https://openstentor.baptgosse.eu/deb/openstentor.sources
+sudo apt update && sudo apt install openstentor
+```
+
+Ключ используется только для этого репозитория (`Signed-By` в файле `.sources`), никогда через `apt-key`. Если `curl`
+не установлен, поставьте его: `sudo apt install curl`. Проверка ключа: `gpg --show-keys --fingerprint /etc/apt/keyrings/openstentor.gpg`.
+
+Удаление: `sudo apt purge openstentor openstentor-release`. Если `openstentor-release` никогда не был установлен, выполните ещё
+`sudo rm /etc/apt/sources.list.d/openstentor.sources /etc/apt/keyrings/openstentor.gpg`.
+
+### Arch, Manjaro, EndeavourOS (x86-64, ARM64)
+
+```
+curl -fsSL https://openstentor.baptgosse.eu/arch/openstentor.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key NOT-SET-YET && sudo pacman -U https://openstentor.baptgosse.eu/arch/openstentor-release.pkg.tar.zst
+printf '\n[openstentor]\nInclude = /etc/pacman.d/openstentor-mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor
+```
+
+Первая команда доверяет только ключу с указанным вами отпечатком: если скачанный ключ другой, она завершится ошибкой.
+Пакет не может изменить `pacman.conf`, поэтому там лишь ссылка на `/etc/pacman.d/openstentor-mirrorlist`, файл,
+которым владеет и который обновляет `openstentor-release`. Пакет AUR `openstentor-bin` содержит ту же программу, которую
+помощник AUR собирает из файлов релиза.
+
+Удаление: `sudo pacman -Rns openstentor openstentor-release`, затем удалите две строки `[openstentor]` в
+`/etc/pacman.conf` и выполните `sudo pacman-key --delete NOT-SET-YET`.
+
+### Другие дистрибутивы
+
+AppImage, архивы, Nix и Flatpak: см. следующие разделы.
+
+## Короткий путь для каждого дистрибутива
+
+Таблица относится к одному скачанному вами файлу: он сам не обновляется. Если для вашей системы есть репозиторий, лучше воспользуйтесь им, см. выше.
+
+| Дистрибутив | Команда |
+|-------------|---------|
+| Fedora, Nobara, Bazzite (RPM) | `sudo dnf install ./openstentor-<version>-1.*.rpm` |
+| Fedora Silverblue, Kinoite, Bazzite | `rpm-ostree install ./openstentor-<version>-1.*.rpm`, затем перезагрузка |
+| Debian, Ubuntu, Mint, Pop!_OS | `sudo apt install ./openstentor_<version>_amd64.deb` (`arm64` на ARM) |
+| Arch, Manjaro, EndeavourOS | скачайте `packaging/linux/arch/PKGBUILD` (или `git/PKGBUILD` для разрабатываемой версии), затем `makepkg -si` |
+| NixOS | см. [Nix](#nix) |
+| Любой другой дистрибутив | AppImage: `chmod +x OpenStentor-<version>-x86_64.AppImage && ./OpenStentor-<version>-x86_64.AppImage` |
+| Alpine, postmarketOS | `sudo apk add fontconfig libxkbcommon mesa-gles ffmpeg pipewire-tools udisks2 xdg-utils zenity`, затем распакуйте архив `linux-musl` |
+| Неизменяемые системы или только песочница | Flatpak, с ограничениями: см. [Flatpak](#flatpak) |
+
+RPM и deb сами подтягивают нужные для работы программы. Для AppImage, Flatpak и Nix
+(вне NixOS) перечисленные ниже программы должны быть установлены в основной системе.
+
+## Переход с версии под прежним названием
+
+До первой публичной версии приложение называлось OpenCaster. <!-- FORMER name -->
+
+1. Установите OpenStentor. Его пакеты rpm, deb и Arch сами удаляют пакет с прежним названием; в Windows новый `.msi`
+   заменяет старый. В macOS старое приложение перетащите в корзину.
+2. Если старая версия была установлена вручную, один раз выполните `packaging/linux/remove-former.sh` из дерева исходного кода:
+   сначала с `sudo` для общесистемных файлов, затем без него для файлов в вашей домашней папке. Скрипт покажет
+   список и спросит подтверждение. Обе версии можно держать установленными одновременно: два сторожа, читающие одну консоль, не мешают друг другу.
+3. Отключите консоль и подключите её снова, если она вам сейчас не нужна: на этом старый сторож завершится. Не останавливайте
+   его, пока консоль подключена.
+
+При первом запуске OpenStentor копирует шоу, настройки и состояние старой версии, а оригиналы оставляет на месте.
+Он открывает шоу, панели и голосовые пресеты, сохранённые старой версией. Параметр ядра, заданный прежним помощником,
+продолжает работать: `openstentor-protect` его узнаёт. Два пункта не переносятся: «Запуск при входе», его нужно снова включить в
+настройках, и источники микрофона, созданные на странице Computer: они продолжают работать, но больше не показываются в списке
+(файлы `60-*.conf` в `~/.config/pipewire/pipewire.conf.d`, их нужно удалить вручную).
+
+## Программы, нужные для работы
+
+OpenStentor вызывает эти программы; нативные пакеты от них зависят.
+
+| Программа | Пакет (Fedora / Debian / Arch) | Для чего |
+|-----------|--------------------------------|----------|
+| `ffmpeg` | ffmpeg-free или ffmpeg / ffmpeg / ffmpeg | преобразование записей и звуков для пэдов |
+| `pw-dump`, `pw-record`, `pw-play` | pipewire-utils / pipewire-bin / pipewire | звуковые устройства консоли и индикаторы уровня |
+| `udisksctl` | udisks2 / udisks2 / udisks2 | подключение хранилища консоли |
+| `zenity` или `kdialog` | zenity или kdialog | диалоги выбора файлов |
+| `xdg-open` | xdg-utils | открытие ссылок и папок |
+
+## Доступ к консоли (udev)
+
+Пакеты устанавливают `70-openstentor.rules`: это правило помечает узел `hidraw` консоли как `uaccess`, и вошедший в систему
+пользователь может открыть его без прав root. Пакет применяет правило сразу, в том числе для уже подключённой
+консоли. Для AppImage и Flatpak установите его один раз вручную:
+
+```
+sudo install -Dm644 70-openstentor.rules /etc/udev/rules.d/70-openstentor.rules
+sudo udevadm control --reload-rules
+```
+
+(файл лежит в `packaging/linux/` исходного кода, а во Flatpak в `share/openstentor/udev/`).
+
+## Защита от зависаний
+
+Когда программа однажды поговорила с консолью, консоль сообщает компьютеру о каждом изменении и ждёт,
+пока сообщение будет прочитано. Если её интерфейс управления больше никто не читает, она ждёт бесконечно: фейдеры и
+кнопки перестают отвечать, пока консоль не перезапустят. Кто-то должен всё время читать.
+
+### Сторож
+
+Пакеты устанавливают его сами, ничего настраивать не нужно: ни команд, ни перезагрузки, ни параметров загрузки.
+
+1. `openstentor-guard` — маленькая программа, которая делает одно: читает интерфейс управления одной
+   консоли и выбрасывает всё прочитанное. Она никогда ничего туда не пишет.
+2. Правило udev запускает её как службу, как только подключена консоль RØDE, какой бы ни была её модель и режим USB:
+   `openstentor-guard@hidraw12.service`, по одной на каждую консоль.
+3. Linux даёт каждой программе собственную копию того, что отправляет консоль, поэтому сторож ничего не отбирает
+   у OpenStentor. Между двумя сообщениями он спит и обходится без таймера.
+4. Он работает без каких-либо прав root: без сети, с одним устройством, только для чтения.
+5. Прежде чем открыть консоль, OpenStentor проверяет, что именно эту консоль слушает сторож или что её слушает
+   ядро (см. ниже). Если нет, он её не открывает и говорит, что делать.
+6. Сторож завершается, когда консоль отключают, и не раньше: обновление его не перезапускает, а удаление пакета не
+   останавливает.
+
+На чём это держится, шаг за шагом: [docs/architecture/freeze-guard.md](architecture/freeze-guard.md).
+
+Проверка:
+
+```
+openstentor info                                  # Protection:  active (the guard is listening to the console)
+systemctl list-units 'openstentor-guard@*'        # по строке на каждую консоль, active (running)
+```
+
+Чтобы удалить сторожа, удалите пакет, затем один раз отключите консоль. Чтобы оставить пакет без сторожа, выполните
+`sudo systemctl mask openstentor-guard@.service`, затем отключите консоль и подключите её снова. Не останавливайте
+службу, пока консоль подключена: если с консолью уже говорила какая-то программа, она зависнет при
+следующем изменении.
+
+| Откуда установлено | Сторож |
+|--------------------|--------|
+| rpm, deb, Arch | да, в том числе для уже подключённой консоли |
+| модуль NixOS | да (`freezeProtection`) |
+| архив `openstentor-<version>-linux-<arch>.tar.gz` | `sudo tar -xzf openstentor-*-linux-*.tar.gz -C /`, затем `sudo /usr/libexec/openstentor/openstentor-guard-reload` |
+| исходный код | `just install`, а для удаления `just uninstall` |
+| AppImage, Flatpak | нет: они не могут установить службу. Установите рядом архив, указанный выше, или задайте параметр ядра |
+
+### Без systemd
+
+udev не умеет запускать долгоживущую программу, поэтому сторожа должен запускать ваш менеджер служб. Проще всего
+воспользоваться параметром ядра, описанным ниже. Или возьмите сторожа из архива и запустите этот скрипт как службу,
+которая стартует заново после завершения, например как `/etc/sv/openstentor-guard/run` в runit или с
+`supervisor=supervise-daemon` и `respawn_delay=2` в OpenRC:
+
+```sh
+#!/bin/sh
+# Следит за первой найденной консолью RØDE.
+for uevent in /sys/class/hidraw/hidraw*/device/uevent; do
+    grep -qs '^HID_ID=0003:000019F7:' "$uevent" || continue
+    node=${uevent#/sys/class/hidraw/}
+    exec /usr/libexec/openstentor/openstentor-guard "/dev/${node%%/*}"
+done
+sleep 2
+```
+
+OpenStentor узнаёт такого сторожа так же, как и первого. В этих системах пока никто не проверял.
+
+### Параметр ядра
+
+Ядро может читать консоль само. Для этого нужны параметр загрузки и перезагрузка. Для Pro II:
+
+```
+usbhid.quirks=0x19f7:0x0094:0x00000400,0x19f7:0x0037:0x00000400,0x19f7:0x0092:0x00000400,0x19f7:0x0078:0x00000400
+```
+
+для Duo:
+
+```
+usbhid.quirks=0x19f7:0x0095:0x00000400,0x19f7:0x0050:0x00000400,0x19f7:0x0093:0x00000400,0x19f7:0x0079:0x00000400
+```
+
+а для обеих консолей на одном компьютере, которые делят между собой места, по два режима USB на каждую:
+
+```
+usbhid.quirks=0x19f7:0x0094:0x00000400,0x19f7:0x0095:0x00000400,0x19f7:0x0037:0x00000400,0x19f7:0x0050:0x00000400
+```
+
+Параметр заменяет прежний целиком: никогда не используйте строку одной модели на компьютере, где есть обе. Сторож
+покрывает все режимы всех консолей.
+
+Ядро принимает **всего четыре записи**, на все устройства вместе. Остальные оно игнорирует, а там, где `usbhid` — это
+модуль (Debian, Ubuntu), более длинный список мешает загрузке драйвера: клавиатуры и мыши USB перестают
+работать, со сторожем или без него. В более ранних версиях этой страницы было от семи до четырнадцати записей: если вы
+их копировали, запустите помощника ниже до перезагрузки. OpenStentor предупреждает о таком списке. Второй `usbhid.quirks` затирает первый: оставьте один.
+
+Четыре идентификатора относятся к обычным режимам USB этой модели. Второй порт USB, который не принимает команд, и
+режим обновления прошивки в список не входят.
+
+**Ни один пакет не меняет параметры загрузки.** Это делаете вы, при подключённой консоли и с помощником, который сначала
+показывает свой план:
+
+```
+sudo /usr/libexec/openstentor/openstentor-protect            # показать план, ничего не менять
+sudo /usr/libexec/openstentor/openstentor-protect apply      # показать план, спросить, применить
+sudo /usr/libexec/openstentor/openstentor-protect undo       # убрать только наши записи
+```
+
+Он сохраняет записи ваших других устройств и отдаёт консоли оставшиеся места, а её текущий идентификатор USB ставит
+первым. Pro II и Duo делят эти места, даже когда одна из консолей отключена. Если уже есть четыре записи других устройств, для консоли места нет, и помощник об этом скажет: пользуйтесь сторожем.
+
+Он распознаёт rpm-ostree, grubby, GRUB (`/etc/default/grub`) и systemd-boot (`/etc/kernel/cmdline`),
+ничего не делает, если параметр уже применён, никогда не удаляет файлы (у изменённых файлов остаётся копия `.openstentor.bak`)
+и спрашивает перед действием (`--yes` отключает вопрос, `--method` задаёт способ вместо автоопределения, `--console
+pro-ii` или `--console duo`, когда консоль не подключена). После этого перезагрузитесь: ядро читает
+параметр только при запуске, и раньше он не применится. `openstentor info` сообщает, действует ли
+защита, и предупреждает, если после следующей перезагрузки она пропадёт. Скрипт есть и в дереве исходного кода
+(`packaging/linux/openstentor-protect`), для AppImage, Flatpak и установки вручную.
+
+Параметр и сторож можно использовать вместе. Если у вас есть сторож, параметр можно убрать командой
+`undo`.
+
+## Nix
+
+```
+nix run github:BaptGosse/OpenStentor          # попробовать
+nix develop github:BaptGosse/OpenStentor      # среда разработки
+```
+
+В NixOS добавьте flake как входной параметр и включите модуль. Он устанавливает пакет, правила udev и
+сторожа от зависаний (отключается через `freezeProtection = false`). `kernelParameter = true` добавляет параметр
+ядра: для Pro II, для Duo с `console = "duo"` или для обеих с `console = "both"`; записи других устройств тогда указываются в
+`otherQuirks`, а не во втором `usbhid.quirks`:
+
+```nix
+{
+  imports = [ openstentor.nixosModules.default ];
+  programs.openstentor.enable = true;
+}
+```
+
+## Flatpak
+
+Манифест называется `packaging/linux/flatpak/io.github.baptgosse.OpenStentor.yml`. Пока его собирают локально
+(список крейтов создаётся, а не хранится в репозитории):
+
+```
+git clone https://github.com/flatpak/flatpak-builder-tools
+packaging/linux/flatpak/generate-sources.sh flatpak-builder-tools/cargo/flatpak-cargo-generator.py
+cd packaging/linux/flatpak
+flatpak-builder --user --install --force-clean build-dir io.github.baptgosse.OpenStentor.yml
+```
+
+Что даёт песочница: `--device=all` (единственный способ добраться до `/dev/hidraw*`, при этом открываются все
+устройства), Wayland/X11, GPU, сокет PipeWire, системную шину UDisks2 и `/run/media`.
+
+Что не работает: песочница не может установить правило udev и сторожа от зависаний (сделайте оба в основной системе,
+см. выше; после установки сторожа запустите Flatpak заново), а в среде выполнения нет `pw-dump`, `pw-record`, `pw-play`, `udisksctl`,
+`ffmpeg`, `zenity` и `kdialog`, поэтому захват и воспроизведение звука, импорт записей и диалоги,
+которые опираются на эти программы, недоступны. По возможности предпочитайте нативный пакет или AppImage.
+
+## Сборка из исходного кода
+
+Rust 1.92 или новее, а также файлы разработки fontconfig и xkbcommon:
+
+```
+cargo build --release --locked -p openstentor -p openstentor-device
+packaging/linux/stage.sh target/release/openstentor "$PWD/stage" /usr   # необязательно, раскладывает файлы
+```
+
+Профиль release использует fat LTO, один codegen unit и вырезает символы: компоновка
+занимает от нескольких минут до получаса и требует около 7 ГБ свободной памяти. Для быстрых локальных сборок используйте
+`cargo build -p openstentor`.
+
+## Удаление
+
+Воспользуйтесь менеджером пакетов (`dnf remove openstentor`, `apt remove openstentor`, `pacman -R openstentor`).
+Сторож подключённой консоли работает, пока вы не отключите консоль, чтобы она
+не зависла. Если вы задавали параметр ядра, выполните `openstentor-protect undo` до удаления пакета или
+после него из дерева исходного кода. Настройки и шоу остаются в `~/.config/openstentor` и
+`~/.local/share/openstentor`; при желании удалите их вручную.

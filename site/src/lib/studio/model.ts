@@ -30,6 +30,7 @@ import {
 import { BODY, FACE } from '#lib/desk.ts';
 import { GLASS, grain, groundShadow, iconKey, keyLight, lettering, nameplate, recordLight, sheet } from './paint.ts';
 import { createSound, type Sound } from './sound.ts';
+import { TABLE } from './table.ts';
 import { box, flat, hole, lay, path, project, skin, solid, toX, toZ, UNIT } from './shapes.ts';
 
 export const centre = (index: number) => 297 + 164 * index;
@@ -80,8 +81,20 @@ export interface Model {
 	knobs: Group[];
 	names: Mesh[];
 	sound: Sound;
-	glow: IUniform<Texture | null>;
+	lights: Lights;
+	/** How the materials answer to the light: by day, or in the dark studio. */
+	dress(night: boolean): void;
 	dispose(): void;
+}
+
+type Finish = Partial<Pick<MeshStandardMaterial, 'roughness' | 'emissiveIntensity'>>;
+
+/** What lights the surfaces besides the room. */
+interface Lights {
+	glow: IUniform<Texture | null>;
+	edges: IUniform<number>;
+	/** How much more light the white plastic gives back than the black one around it. */
+	whites: IUniform<number>;
 }
 
 const canvasTexture = (canvas: HTMLCanvasElement, anisotropy: number) => {
@@ -91,14 +104,20 @@ const canvasTexture = (canvas: HTMLCanvasElement, anisotropy: number) => {
 	return texture;
 };
 
+/** Whether an edge is wide enough on screen to be drawn: thinner than a pixel, a bright line would be dotted. */
+const THICK = (bevel: number) => `float thick(vec3 place) { return smoothstep(0.7, 2.2, ${bevel.toFixed(3)} / max(length(fwidth(place)), 0.00001)); }`;
+
 /**
  * Lets a surface receive the light of the lamps around it, read from their map a little in front of it,
  * and moves the reflections of the soft boxes with the place, as they do close to an object. `contact` darkens
- * what is near the table, `fill` is the light that upright faces get back from the room.
+ * what is near the table, `fill` is the light that upright faces get back from the room. In the dark studio, `edges` is
+ * the light that narrow strips behind the console and on its sides leave on every rounded edge, `bevel` wide.
  */
-function receive(material: MeshStandardMaterial, glow: IUniform<Texture | null>, strength: number, contact = 0, fill = 0): MeshStandardMaterial {
+function receive(material: MeshStandardMaterial, { glow, edges, whites }: Lights, strength: number, { contact = 0, fill = 0, bevel = 0.05 } = {}): MeshStandardMaterial {
 	material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
 		shader.uniforms['glowMap'] = glow;
+		shader.uniforms['edges'] = edges;
+		if (fill) shader.uniforms['whites'] = whites;
 		shader.vertexShader = shader.vertexShader
 			.replace('#include <common>', '#include <common>\nvarying vec3 vPlace;\nvarying vec3 vFacing;')
 			.replace(
@@ -116,17 +135,21 @@ function receive(material: MeshStandardMaterial, glow: IUniform<Texture | null>,
 			'envMapRotation * normalize(reflectVec + vPlace * 0.036)'
 		);
 		shader.fragmentShader = shader.fragmentShader
-			.replace('#include <common>', '#include <common>\nuniform sampler2D glowMap;\nvarying vec3 vPlace;\nvarying vec3 vFacing;')
+			.replace('#include <common>', `#include <common>\nuniform sampler2D glowMap;\nuniform float edges;${fill ? '\nuniform float whites;' : ''}\nvarying vec3 vPlace;\nvarying vec3 vFacing;\n${THICK(bevel)}`)
 			.replace('#include <envmap_physical_pars_fragment>', reflections)
 			.replace(
 				'#include <emissivemap_fragment>',
 				`#include <emissivemap_fragment>
 				{
 					vec3 facing = normalize(vFacing);
+					float drawn = thick(vPlace);
 					vec2 at = (vPlace.xz + facing.xz * 0.28) / vec2(${(1658 / UNIT).toFixed(3)}, ${(1456 / UNIT).toFixed(3)}) + 0.5;
 					float near = exp(-max(vPlace.y, 0.0) * 1.1) * smoothstep(-1.2, 0.0, vPlace.y);
 					float side = 0.55 + 0.75 * length(facing.xz);
 					totalEmissiveRadiance += (diffuseColor.rgb + 0.045) * texture2D(glowMap, at).rgb * near * side * ${strength.toFixed(2)};
+					float round = mix(0.094, exp(-pow((facing.y - 0.8) / 0.13, 2.0)), drawn);
+					float strips = 0.3 + 0.45 * max(-facing.z, 0.0) + 0.5 * abs(facing.x);
+					totalEmissiveRadiance += vec3(0.94, 0.95, 1.0) * round * strips * edges;
 				}`
 			)
 			.replace(
@@ -136,10 +159,15 @@ function receive(material: MeshStandardMaterial, glow: IUniform<Texture | null>,
 					float shade = mix(1.0, smoothstep(-0.25, 0.75, vPlace.y), ${contact.toFixed(2)} * (1.0 - 0.7 * max(normalize(vFacing).y, 0.0)));
 					reflectedLight.indirectDiffuse *= shade * (1.0 + ${fill.toFixed(2)} * (1.0 - max(normalize(vFacing).y, 0.0)));
 					reflectedLight.indirectSpecular *= shade;
+					float drawn = thick(vPlace);
+					if (edges > 0.0 && normalize(vFacing).y > 0.05 && normalize(vFacing).y < 0.99) {
+						reflectedLight.indirectSpecular *= drawn;
+						reflectedLight.directSpecular *= drawn;
+					}${fill ? '\n\t\t\t\t\treflectedLight.indirectDiffuse *= whites;\n\t\t\t\t\treflectedLight.directDiffuse *= 1.0 + (whites - 1.0) * 0.6;' : ''}
 				}`
 			);
 	};
-	material.customProgramCacheKey = () => `receive-${strength}-${contact}-${fill}`;
+	material.customProgramCacheKey = () => `receive-${strength}-${contact}-${fill}-${bevel}`;
 	return material;
 }
 
@@ -330,7 +358,7 @@ const ringGeometry = (inner: number, outer: number, height: number) =>
 /** Builds the console. `pause` is awaited between its parts. */
 export async function createModel(anisotropy: number, labels: string[], light: boolean, pause: () => Promise<void>): Promise<Model> {
 	const root = new Group();
-	const glow: IUniform<Texture | null> = { value: null };
+	const lights: Lights = { glow: { value: null }, edges: { value: 0 }, whites: { value: 1 } };
 	const disposables: { dispose(): void }[] = [];
 	const keep = <T extends { dispose(): void }>(item: T): T => {
 		disposables.push(item);
@@ -346,13 +374,13 @@ export async function createModel(anisotropy: number, labels: string[], light: b
 		metal.bumpMap = noise;
 		metal.bumpScale = 0.5;
 	}
-	const paint = keep(receive(metal, glow, 4.5));
-	const casing = keep(receive(new MeshStandardMaterial({ color: '#181818', roughness: 0.4 }), glow, 1.1));
-	const shell = keep(receive(new MeshStandardMaterial({ color: '#131313', roughness: 0.34 }), glow, 2));
-	const black = keep(receive(new MeshStandardMaterial({ color: '#0b0b0b', roughness: 0.4 }), glow, 4));
-	const rubber = keep(receive(new MeshStandardMaterial({ color: '#101010', roughness: 0.42 }), glow, 1.5, 0.6));
+	const paint = keep(receive(metal, lights, 4.5, { bevel: 0.018 }));
+	const casing = keep(receive(new MeshStandardMaterial({ color: '#181818', roughness: 0.4 }), lights, 1.1));
+	const shell = keep(receive(new MeshStandardMaterial({ color: '#131313', roughness: 0.34 }), lights, 2, { bevel: 0.19 }));
+	const black = keep(receive(new MeshStandardMaterial({ color: '#0b0b0b', roughness: 0.4 }), lights, 4));
+	const rubber = keep(receive(new MeshStandardMaterial({ color: '#101010', roughness: 0.42 }), lights, 1.5, { contact: 0.6 }));
 	const pit = keep(new MeshBasicMaterial({ color: '#050505' }));
-	const ink = keep(receive(new MeshStandardMaterial({ color: '#f2f2f2', roughness: 0.7, emissive: '#ffffff', emissiveIntensity: 0.12 }), glow, 0.25));
+	const ink = keep(receive(new MeshStandardMaterial({ color: '#f2f2f2', roughness: 0.7, emissive: '#ffffff', emissiveIntensity: 0.12 }), lights, 0.25));
 
 	const add = (geometry: BufferGeometry, material: MeshStandardMaterial | MeshBasicMaterial, parent: Object3D = root, shadow = false) => {
 		const mesh = new Mesh(keep(geometry), material);
@@ -449,7 +477,7 @@ export async function createModel(anisotropy: number, labels: string[], light: b
 	const picture = sheet(Math.round(GLASS.w * pictureScale), Math.round(GLASS.h * pictureScale));
 	const pictureTexture = keep(canvasTexture(picture.canvas, anisotropy));
 	pictureTexture.generateMipmaps = true;
-	const glass = keep(receive(new MeshStandardMaterial({ color: '#000000', roughness: 0.1, envMapIntensity: 0.14, emissive: '#ffffff', emissiveMap: pictureTexture }), glow, 0));
+	const glass = keep(receive(new MeshStandardMaterial({ color: '#000000', roughness: 0.1, envMapIntensity: 0.14, emissive: '#ffffff', emissiveMap: pictureTexture }), lights, 0));
 	add(project(flat(box(352, 126, 710, 379, 9), 0.37), GLASS.x, GLASS.y, GLASS.w, GLASS.h), glass);
 
 	await pause();
@@ -459,7 +487,7 @@ export async function createModel(anisotropy: number, labels: string[], light: b
 	const padMap = keep(canvasTexture(keyLight(true), anisotropy));
 	const lamp = (material: MeshStandardMaterial, x: number, y: number, w: number, h: number, shine: number, spill: number): Lamp => ({ material, colour: new Color('#fff'), level: 1, x, y, w, h, shine, spill });
 	const silicone = (map: Texture) =>
-		lit(receive(new MeshStandardMaterial({ color: '#1c1c1c', roughness: 0.36, emissiveMap: map, emissive: '#fff' }), glow, 0.2), keep);
+		lit(receive(new MeshStandardMaterial({ color: '#1c1c1c', roughness: 0.36, emissiveMap: map, emissive: '#fff' }), lights, 0.2), keep);
 	const key = (x: number, y: number, w: number, h: number, height: number, map: Texture, shine: number, spill: number) => {
 		add(flat(box(x - 3, y - 3, w + 6, h + 6, 7), 0.002), pit);
 		const material = silicone(map);
@@ -499,7 +527,7 @@ export async function createModel(anisotropy: number, labels: string[], light: b
 	const knobs: Group[] = [];
 	const ringOf = (inner: number, outer: number, x: number, y: number, height: number) => {
 		put(lathe([[outer + 2, 0.004], [inner - 2, 0.004]]), pit, x, y).rotation.y = 0;
-		const material = keep(receive(new MeshStandardMaterial({ color: '#2a2a2a', roughness: 0.45, emissive: '#fff' }), glow, 0.2));
+		const material = keep(receive(new MeshStandardMaterial({ color: '#2a2a2a', roughness: 0.45, emissive: '#fff' }), lights, 0.2));
 		put(ringGeometry(inner, outer, height), material, x, y);
 		return lamp(material, x, y, outer * 1.7, outer * 1.7, 1.1, 0.55);
 	};
@@ -524,7 +552,7 @@ export async function createModel(anisotropy: number, labels: string[], light: b
 
 	/* Caps */
 	const capShape = keep(capGeometry(light ? 2 : 1));
-	const capMaterial = keep(marked(receive(new MeshStandardMaterial({ color: '#d4d4d6', roughness: 0.36 }), glow, 0.8, 0.3, 1.5)));
+	const capMaterial = keep(marked(receive(new MeshStandardMaterial({ color: '#d4d4d6', roughness: 0.36 }), lights, 0.8, { contact: 0.3, fill: 1.5 })));
 	const stem = keep(new BoxGeometry(0.07, 0.36, 0.34));
 	const steel = keep(new MeshStandardMaterial({ color: '#6a6a6a', metalness: 1, roughness: 0.35 }));
 	const contact = sheet(128, 192);
@@ -550,14 +578,27 @@ export async function createModel(anisotropy: number, labels: string[], light: b
 		return cap;
 	});
 
+	/* Black paint takes the light of the lamps in a smaller, harder patch at night: its edges are drawn by it. */
+	const finishes = ([
+		[paint, { roughness: 0.36 }],
+		[casing, { roughness: 0.26 }],
+		[shell, { roughness: 0.26 }],
+		[black, { roughness: 0.3 }],
+		[rubber, { roughness: 0.34 }],
+		[ink, { emissiveIntensity: 0.5 }]
+	] as [MeshStandardMaterial, Finish][]).map(([material, dark]) => {
+		const day = Object.fromEntries((Object.keys(dark) as (keyof Finish)[]).map((name) => [name, material[name]])) as Finish;
+		return [material, day, dark] as const;
+	});
+
 	await pause();
 	const sound = createSound(keep);
 	root.add(sound.object);
 
 	const shade = keep(canvasTexture(groundShadow(), 1));
 	shade.minFilter = LinearFilter;
-	const shadow = new Mesh(keep(lay(new PlaneGeometry(26.2, 24.6))), keep(new MeshBasicMaterial({ map: shade, transparent: true, depthWrite: false, toneMapped: false })));
-	shadow.position.set(0, -DEPTH - 0.06, 0.35);
+	const shadow = new Mesh(keep(lay(new PlaneGeometry(TABLE.w, TABLE.d))), keep(new MeshBasicMaterial({ map: shade, transparent: true, depthWrite: false, toneMapped: false })));
+	shadow.position.set(0, -DEPTH - 0.06, TABLE.z);
 	shadow.renderOrder = -1;
 	root.add(shadow);
 
@@ -582,13 +623,56 @@ export async function createModel(anisotropy: number, labels: string[], light: b
 		knobs,
 		names,
 		sound,
-		glow,
+		lights,
+		dress(night) {
+			for (const [material, day, dark] of finishes) Object.assign(material, night ? dark : day);
+		},
 		dispose: () => disposables.forEach((d) => d.dispose())
 	};
 }
 
-/** The room around the console: a dark studio with large soft boxes, brighter in their middle. */
-export function createRoom(): { scene: Scene; dispose(): void } {
+type Triple = [number, number, number];
+/** A soft box: its size, its power, where it hangs and what it looks at. */
+type Panel = [w: number, h: number, power: number, at: Triple, target?: Triple];
+
+interface Room {
+	walls: Triple;
+	panels: Panel[];
+}
+
+/** By day, large soft boxes over the table, brighter in their middle. */
+const DAY: Room = {
+	walls: [0.11, 0.11, 0.115],
+	panels: [
+		[30, 18, 7, [-4, 21, -9]],
+		[22, 13, 4.2, [-15, 12, -24]],
+		[8, 24, 3.4, [-28, 8, 3]],
+		[6, 22, 3.4, [29, 8, -8]],
+		[16, 12, 3.6, [24, 13, 17]],
+		[34, 12, 1.5, [4, 13, 27]],
+		[60, 5, 1.2, [0, 1.5, -31]],
+		[26, 4, 1.6, [-8, 1, 30]]
+	]
+};
+
+/**
+ * At night, a black object in a dark studio: low narrow strips, behind it and along its sides, draw its edges, and a weak box
+ * overhead gives its top a slope of light.
+ */
+const NIGHT: Room = {
+	walls: [0.02, 0.02, 0.023],
+	panels: [
+		[64, 1.4, 12, [0, 2, -32]],
+		[54, 1.6, 12, [-33, 3, -6]],
+		[54, 1.6, 12, [33, 3, -6]],
+		[26, 10, 1, [-8, 24, -10]],
+		[34, 2, 3, [0, 9, 32]]
+	]
+};
+
+/** The room around the console, with its soft boxes. */
+export function createRoom(night = false): { scene: Scene; dispose(): void } {
+	const { walls: [red, green, blue], panels } = night ? NIGHT : DAY;
 	const scene = new Scene();
 	const items: { dispose(): void }[] = [];
 	const soft = sheet(256, 256);
@@ -600,26 +684,18 @@ export function createRoom(): { scene: Scene; dispose(): void } {
 	soft.fillRect(0, 0, 256, 256);
 	const map = new CanvasTexture(soft.canvas);
 	items.push(map);
-	const panel = (w: number, h: number, power: number, at: [number, number, number], target: [number, number, number] = [0, 0, 0]) => {
+	const walls = new MeshBasicMaterial({ color: new Color().setRGB(red, green, blue), side: BackSide });
+	const room = new BoxGeometry(70, 50, 70);
+	scene.add(new Mesh(room, walls));
+	items.push(walls, room);
+	for (const [w, h, power, at, [x, y, z] = [0, 0, 0]] of panels) {
 		const material = new MeshBasicMaterial({ color: new Color(power, power, power), map, side: DoubleSide });
 		const geometry = new PlaneGeometry(w, h);
 		const mesh = new Mesh(geometry, material);
 		mesh.position.set(...at);
-		mesh.lookAt(...target);
+		mesh.lookAt(x, y, z);
 		scene.add(mesh);
 		items.push(material, geometry);
-	};
-	const walls = new MeshBasicMaterial({ color: new Color(0.11, 0.11, 0.115), side: BackSide });
-	const room = new BoxGeometry(70, 50, 70);
-	scene.add(new Mesh(room, walls));
-	items.push(walls, room);
-	panel(30, 18, 7, [-4, 21, -9]);
-	panel(22, 13, 4.2, [-15, 12, -24]);
-	panel(8, 24, 3.4, [-28, 8, 3]);
-	panel(6, 22, 3.4, [29, 8, -8]);
-	panel(16, 12, 3.6, [24, 13, 17]);
-	panel(34, 12, 1.5, [4, 13, 27]);
-	panel(60, 5, 1.2, [0, 1.5, -31]);
-	panel(26, 4, 1.6, [-8, 1, 30]);
+	}
 	return { scene, dispose: () => items.forEach((i) => i.dispose()) };
 }

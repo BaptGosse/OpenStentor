@@ -15,27 +15,27 @@ console itself. The same commands are available, when you turn them on, over **W
 ## Command line
 
 ```
-openstentor                              open the application (a second launch shows the first window)
+openstentor                              # open the application (a second launch shows the first window)
 openstentor info | channels | pads | recordings
-openstentor channel 3 mute [on|off|toggle]      channel 3, or V1, V2, "Combo 1"...
+openstentor channel 3 mute [on|off|toggle]      # channel 3, or V1, V2, "Combo 1"...
 openstentor channel 3 unmute
-openstentor channel 2 listen [on|off|toggle]    physical channels only
-openstentor channel V2 level 80%                virtual faders only (7 to 9); 0.8 works too
+openstentor channel 2 listen [on|off|toggle]    # physical channels only
+openstentor channel V2 level 80%                # virtual faders only (7 to 9); 0.8 works too
 openstentor pad press BANK PAD
-openstentor pad save BANK PAD [--cut] [--output DIR]   save the sound of a pad to this computer
+openstentor pad save BANK PAD [--cut] [--output DIR]   # save the sound of a pad to this computer
 openstentor bank select N | next | previous
 openstentor record start|pause|resume|stop|marker|status
-openstentor show list | save [--include-credentials] [--output DIR]   (also: save-show)
+openstentor show list | save [--include-credentials] [--output DIR]   # (also: save-show)
 openstentor param list | get NAME | set NAME VALUE
 openstentor watch [--topic T]... [--channel C]... [--meters [HZ]]
 openstentor midi devices | monitor | note CHANNEL NOTE [--velocity V] [--duration MS]
-openstentor consoles                                    every console, with the names --console takes
+openstentor consoles                                    # every console, with the names --console takes
 openstentor raise
-openstentor raw get|set PATH NAME [VALUE] --unsafe     developers only
-openstentor raw watch                                   every property change (console to itself)
-openstentor realign                                     tell which levels are not the one of the fader
+openstentor raw get|set PATH NAME [VALUE] --unsafe     # developers only
+openstentor raw watch                                   # every property change (console to itself)
+openstentor realign                                     # tell which levels are not the one of the fader
 openstentor completions bash|zsh|fish|elvish|powershell
-openstentor man                                         manual page on standard output
+openstentor man                                         # manual page on standard output
 ```
 
 `--console NAME|KEY` chooses a console when several are connected, see [Several

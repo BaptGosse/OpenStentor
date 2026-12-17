@@ -1,5 +1,3 @@
-import type { Language } from '../seo.ts';
-
 /** A publisher who shows a name. What is left out is not shown; the postal address and the telephone number become a duty once the site is a professional activity. */
 export interface Named {
 	form: 'named';
@@ -35,7 +33,6 @@ export const mailto = (address: string): string => `[${address}](mailto:${addres
 export const HOST = {
 	name: 'GitHub, Inc.',
 	street: '88 Colin P. Kelly Jr. Street, San Francisco, CA 94107',
-	country: { en: 'United States', fr: 'États-Unis' } satisfies Record<Language, string>,
 	support: 'https://support.github.com',
 	privacy: 'https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement',
 	abuse: 'https://docs.github.com/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam'

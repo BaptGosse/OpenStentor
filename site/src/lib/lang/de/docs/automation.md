@@ -1,0 +1,380 @@
+# Automatisierung und Fernsteuerung
+
+Jede Funktion der Konsole lässt sich per Skript steuern, und mehrere Programme können sie gleichzeitig nutzen.
+Nur ein Prozess spricht mit der Konsole: die Anwendung. Solange sie läuft, gehen die Kommandozeile und jedes
+andere Programm über ihren **lokalen Socket**. Läuft sie nicht, öffnet die Kommandozeile die
+Konsole selbst. Dieselben Befehle gibt es, wenn du sie einschaltest, auch über **WebSocket** und
+**OSC**, und die **MIDI**-Auslöser der Pads an der Konsole können jeden davon starten.
+
+- Version der Schnittstelle: **1** (`api.version`). Sie ändert sich nur, wenn etwas entfernt wird oder
+  seine Bedeutung wechselt. Neue Methoden und neue Felder können jederzeit hinzukommen, deshalb müssen Clients Felder ignorieren,
+  die sie nicht kennen.
+- Befehle verwenden Namen, die ein Mensch versteht: Ein Kanal ist eine Zahl von 1 bis 9 oder ein Name, ein Pad ist eine Bank und ein
+  Pad, ab 1 gezählt. Rohe Pfade in den Zustandsbaum der Konsole sind nie nötig.
+
+## Kommandozeile
+
+```
+openstentor                              # öffnet die Anwendung (ein zweiter Start zeigt das erste Fenster)
+openstentor info | channels | pads | recordings
+openstentor channel 3 mute [on|off|toggle]      # Kanal 3, oder V1, V2, "Combo 1"...
+openstentor channel 3 unmute
+openstentor channel 2 listen [on|off|toggle]    # nur physische Kanäle
+openstentor channel V2 level 80%                # nur virtuelle Fader (7 bis 9); 0.8 geht auch
+openstentor pad press BANK PAD
+openstentor pad save BANK PAD [--cut] [--output DIR]   # speichert den Sound eines Pads auf diesem Computer
+openstentor bank select N | next | previous
+openstentor record start|pause|resume|stop|marker|status
+openstentor show list | save [--include-credentials] [--output DIR]   # (auch: save-show)
+openstentor param list | get NAME | set NAME VALUE
+openstentor watch [--topic T]... [--channel C]... [--meters [HZ]]
+openstentor midi devices | monitor | note CHANNEL NOTE [--velocity V] [--duration MS]
+openstentor consoles                                    # alle Konsolen, mit den Namen, die --console annimmt
+openstentor raise
+openstentor raw get|set PATH NAME [VALUE] --unsafe     # nur für Entwickler
+openstentor raw watch                                   # jede Änderung einer Eigenschaft (Konsole an sich selbst)
+openstentor realign                                     # zeigt, welche Pegel nicht dem Fader entsprechen
+openstentor completions bash|zsh|fish|elvish|powershell
+openstentor man                                         # Handbuchseite auf der Standardausgabe
+```
+
+`--console NAME|KEY` wählt eine Konsole, wenn mehrere angeschlossen sind, siehe [Mehrere
+Konsolen](#several-consoles). `--json` gibt das Ergebnis jedes Befehls als JSON aus, `--demo` nutzt die simulierte Konsole (`--demo duo` den simulierten RØDECaster Duo, `--demo pro-ii` oder `--demo` allein den Pro II) (und den
+Demo-Socket der Anwendung, falls eine Demo-Anwendung läuft). Wiederhole `--demo`, um mehrere
+Konsolen gleichzeitig zu simulieren: `--demo pro-ii --demo duo`. Exit-Codes: 0 Erfolg, 1 Fehler, 2 falsche
+Verwendung. `--page PAGE`, `--screenshot FILE` und `--theme light|dark|system` gelten weiterhin für die Anwendung
+ohne Befehl. `--demo` und `--screenshot` sind ohne `--theme` hell, unabhängig vom Computer.
+
+Die Vervollständigungen und die Handbuchseite installierst du zum Beispiel so:
+
+```
+openstentor completions bash > ~/.local/share/bash-completion/completions/openstentor
+openstentor man > ~/.local/share/man/man1/openstentor.1
+```
+
+`set PATH NAME VALUE` heißt jetzt `raw set PATH NAME VALUE --unsafe`, und die alte Ausgabe von `watch` ist
+`raw watch`. `watch` gibt die unten beschriebenen Ereignisse in lesbarer Form aus.
+
+## Lokaler Socket
+
+`$XDG_RUNTIME_DIR/openstentor.sock` (`openstentor-demo.sock` für `--demo`, `openstentor-demo-duo.sock` für `--demo duo`, bei mehreren werden die Namen aneinandergehängt; `OPENSTENTOR_SOCKET`
+überschreibt den Pfad). JSON-RPC 2.0, eine JSON-Nachricht pro Zeile, UTF-8. Zeilen sind auf 64 KiB begrenzt.
+Ein Client, der zu langsam liest (256 Nachrichten im Rückstand) oder eine zu lange Zeile sendet, wird getrennt.
+Anfragen ohne `id` sind Benachrichtigungen und bekommen keine Antwort.
+
+```
+-> {"jsonrpc":"2.0","id":1,"method":"channel.mute","params":{"channel":3,"muted":true}}
+<- {"jsonrpc":"2.0","id":1,"result":{"ok":true}}
+-> {"jsonrpc":"2.0","id":2,"method":"channel.mute","params":{"channel":42,"muted":true}}
+<- {"jsonrpc":"2.0","id":2,"error":{"code":-32001,"message":"channel 42 does not exist; channels are numbered 1 to 9","data":{"code":"unknown_channel"}}}
+```
+
+Schreibzugriffe werden für die Konsole in eine Warteschlange gestellt und sofort beantwortet. Lies den Zustand aus (oder abonniere die Ereignisse),
+um die Wirkung zu sehen, die die Konsole einige Millisekunden später bestätigt. Batch-Anfragen werden
+nicht unterstützt.
+
+### Methoden
+
+| Methode | Parameter | Ergebnis |
+|---|---|---|
+| `api.version` | keine | `{api_version, app, app_version}` |
+| `consoles.list` | keine | `[{number, name, model, state, shown}]`, mit `key` am lokalen Socket |
+| `state.get` | keine | Verbindung, Konsole, `channels[]`, aktuelle Pad-Bank, Recorder |
+| `channels.list` | keine | `[{channel, label, name, virtual, muted, listening, level}]` |
+| `channel.mute` | `channel`, `muted`  | `{ok}` |
+| `channel.listen` | `channel`, `on` (physische Kanäle) | `{ok}` |
+| `channel.level` | `channel`, `level` 0 bis 1 (nur virtuelle Fader) | `{ok}` |
+| `pads.list` | keine | `[{bank, pad, kind, name, active, file}]` |
+| `pad.press` | `bank` 1 bis 8, `pad` 1 bis 8 | `{ok}` |
+| `pad.save` | `bank`, `pad`, `cut` (false), `output` (nur lokaler Socket) | `{folder, files[], skipped[]}`; Pfade nur am lokalen Socket |
+| `bank.select` / `bank.step` | `bank` / `step` (+1, -1)  | `{ok}` |
+| `recorder.get` | keine | `{state, elapsed_ms, destination, remaining_s}` |
+| `recorder.start` `pause` `resume` `stop` `marker` | keine | `{ok}` |
+| `recordings.list` | keine | Speichermedien, Recorder, Aufnahmen |
+| `shows.list` | keine | `[{name, exported_at, firmware, credentials_removed, file, path}]` |
+| `show.save` | `include_credentials` (false), `output` (nur lokaler Socket) | `{file, path}` |
+| `param.list` / `param.get` / `param.set` | `name` [, `value`] | siehe unten |
+| `midi.note` | `channel` 1 bis 16, `note`, `velocity` (100), `duration_ms` (100, höchstens 5000) | `{ok}` |
+| `app.show` | keine | `{ok}`, holt das Fenster nach vorn |
+| `events.subscribe` / `events.unsubscribe` | siehe Ereignisse | `{subscribed}` |
+| `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | nur lokaler Socket |
+
+`channel` ist eine Zahl (`3`) oder ein Name: das Label (`"V1"`) oder das, was der Kanal abspielt (`"Combo 1"`),
+Groß- und Kleinschreibung spielen keine Rolle. Ein Name, der auf mehrere Kanäle passt, ergibt `ambiguous_channel`.
+
+Ein **Pegel** lässt sich nur an virtuellen Fadern setzen. Der Pegel eines physischen Kanals folgt seinem Hardware-
+Fader. Ihn aus einem Programm zu schreiben, hat an einer echten Konsole den Ton abgeschnitten, deshalb wird es abgelehnt.
+`raw.set` lehnt außerdem `mixLevelWithAnchor` ab.
+
+`recorder.start` braucht einen Recorder im Leerlauf, `pause` einen aufnehmenden, `resume` einen pausierten, `stop`
+und `marker` einen laufenden. Alles andere ergibt `wrong_state` (kein Umschalter, der das Gegenteil
+dessen tut, was du meintest). Die Recorder-Befehle drücken die Aufnahmetaste so, wie es die Konsole tut.
+Ihre Wirkung an einer echten Konsole wurde noch nicht geprüft.
+
+### Mehrere Konsolen
+
+Jede Methode, die eine Konsole betrifft, nimmt neben ihren eigenen Parametern `console` an: den Namen, den die
+Anwendung anzeigt (Groß- und Kleinschreibung spielen keine Rolle), die Nummer aus `consoles.list`, die ersten Zeichen (mindestens 4)
+des Schlüssels oder ein Wort des Namens, das keine andere Konsole hat (`duo`). `param.set` mit `"console": "studio"` gilt für genau diese, was auch immer das Fenster anzeigt.
+
+Ohne `console` geht ein Befehl an die Konsole, die das Hauptfenster anzeigt. Sind zwei Konsolen angeschlossen,
+wird alles, was sich nicht zurücknehmen lässt (schreibende `recorder.*`, `param.set`, `raw.set`, `realign`),
+mit `ambiguous_console` und der Liste der Namen abgelehnt. Ein Name, den niemand trägt, ergibt `unknown_console`.
+
+Ereignisse tragen `console`, den Namen der Konsole, von der sie kommen. `events.subscribe` folgt der angezeigten
+Konsole: Nach einem Wechsel wird ihr gesamter Zustand gesendet. Mit `"console": "studio"` folgt es genau dieser,
+mit `"console": "*"` allen.
+
+### Benannte Parameter
+
+`param.get`/`param.set` geben den nützlichen Werten stabile Namen. `param.list` listet sie auf:
+
+| Name | Typ | Beschreibbar |
+|---|---|---|
+| `console.device`, `console.firmware`, `console.show`, `connection.state` | Text | nein |
+| `recorder.state`, `recorder.elapsed_ms` | Text, Ganzzahl | nein |
+| `pads.bank` | Ganzzahl 1 bis 8 | ja |
+| `channel.<n>.label` | Text | nein |
+| `channel.<n>.mute`, `channel.<n>.listen` | Boolean | ja |
+| `channel.<n>.level` | Zahl 0 bis 1 | ja, virtuelle Fader |
+| `pad.<bank>.<pad>.name`, `pad.<bank>.<pad>.active` | Text, Boolean | nein |
+
+`<n>` ist eine Zahl oder ein Name ohne Punkt. Booleans akzeptieren `true`/`false`, `on`/`off`, `1`/`0`.
+
+### Ereignisse
+
+`events.subscribe` mit `topics` (leer: alles außer den Pegelanzeigen), `channels` (leer: alle) und
+`meters_hz` (1 bis 30, Standard 10) macht aus der Verbindung einen Ereignisstrom. Ereignisse sind
+Benachrichtigungen `{"jsonrpc":"2.0","method":"event","params":{"topic":...}}`:
+
+| Thema | Felder | Wann |
+|---|---|---|
+| `connection` | `state`, `detail` | die Verbindung zur Konsole ändert sich: `searching`, `connecting`, `resyncing`, `connected`, `demo`, `no_access`, `busy`, `protection_needed`, `unsupported`, `failed` |
+| `channel` | der ganze Kanal wie in `channels.list` | Mute, Listen, Pegel (Änderungen über 0,4 %) oder Name |
+| `pad` | `bank`, `pad`, `name`, `active` | ein Pad startet oder stoppt oder wird umbenannt |
+| `bank` | `bank` | die an der Konsole angezeigte Bank wechselt |
+| `recorder` | wie `recorder.get` | Zustandswechsel und jede Sekunde während der Aufnahme |
+| `meters` | `channels[9]` und `main`, jeweils `{peak_db, rms_db, clip}` | nur auf Anfrage, höchstens `meters_hz` pro Sekunde |
+
+Die Pegelanzeigen stammen aus der Audioaufnahme der Anwendung von der Konsole. `watch` ohne die
+Anwendung kann sie nicht zeigen.
+
+### Fehlercodes
+
+Der String `error.data.code` und die JSON-RPC-Nummer ändern sich nie:
+
+`parse_error` -32700, `invalid_request` -32600, `method_not_found` -32601, `invalid_params` -32602,
+`internal` -32603, `not_connected` -32000, `unknown_channel` -32001, `ambiguous_channel` -32002,
+`unknown_pad` -32003, `unknown_parameter` -32004, `read_only` -32005, `not_allowed` -32006,
+`wrong_state` -32007, `timeout` -32008, `too_large` -32009, `unsupported` -32010, `failed` -32011,
+`not_running` -32012, `unknown_console` -32013, `ambiguous_console` -32014.
+
+## Beispiele
+
+### Shell
+
+```bash
+sock="$XDG_RUNTIME_DIR/openstentor.sock"
+echo '{"jsonrpc":"2.0","id":1,"method":"channels.list"}' | socat - UNIX-CONNECT:"$sock" | jq '.result[] | select(.muted)'
+
+openstentor channel 3 mute toggle
+openstentor --json record status | jq -r .state
+openstentor watch --topic recorder | while read -r line; do notify-send "OpenStentor" "$line"; done
+```
+
+### Python (nur Standardbibliothek)
+
+```python
+import json, os, socket
+
+class OpenStentor:
+    def __init__(self, path=None):
+        self.sock = socket.socket(socket.AF_UNIX)
+        self.sock.connect(path or os.path.join(os.environ["XDG_RUNTIME_DIR"], "openstentor.sock"))
+        self.file = self.sock.makefile("rw", encoding="utf-8", newline="\n")
+        self.next_id = 0
+
+    def call(self, method, **params):
+        self.next_id += 1
+        self.file.write(json.dumps({"jsonrpc": "2.0", "id": self.next_id, "method": method, "params": params}) + "\n")
+        self.file.flush()
+        while True:
+            message = json.loads(self.file.readline())
+            if message.get("id") == self.next_id:
+                if "error" in message:
+                    raise RuntimeError(message["error"]["data"]["code"] + ": " + message["error"]["message"])
+                return message["result"]
+
+oc = OpenStentor()
+oc.call("channel.mute", channel="V1", muted=True)
+oc.call("events.subscribe", topics=["pad", "recorder"])
+while True:                       # Ereignisse kommen als Benachrichtigungen an
+    message = json.loads(oc.file.readline())
+    print(message["params"])
+```
+
+### OBS
+
+Ein Browser-Dock (View, Docks, Custom Browser Docks), das diese Seite aus einer lokalen Datei lädt, die von
+`python3 -m http.server --bind 127.0.0.1` ausgeliefert wird (der Origin der Seite muss `localhost`, `127.0.0.1` sein oder
+in den Einstellungen stehen). Schalte zuerst den WebSocket ein und kopiere den Token aus
+`~/.config/openstentor/api-token`:
+
+```html
+<button id="mute">Mute mic</button> <span id="state"></span>
+<script>
+  const ws = new WebSocket("ws://127.0.0.1:9171/?token=PASTE_THE_TOKEN");
+  const call = (method, params) => ws.send(JSON.stringify({jsonrpc: "2.0", id: 1, method, params}));
+  ws.onopen = () => call("events.subscribe", {topics: ["channel"], channels: [1]});
+  ws.onmessage = (m) => {
+    const e = JSON.parse(m.data).params;
+    if (e && e.topic === "channel") document.getElementById("state").textContent = e.muted ? "muted" : "live";
+  };
+  document.getElementById("mute").onclick = () => call("channel.mute", {channel: 1, muted: true});
+</script>
+```
+
+Den Recorder der Konsole mit OBS starten, in einem Python-Skript von OBS (Tools, Scripts):
+
+```python
+import subprocess
+import obspython as obs
+
+def on_event(event):
+    if event == obs.OBS_FRONTEND_EVENT_RECORDING_STARTED:
+        subprocess.Popen(["openstentor", "record", "start"])
+    elif event == obs.OBS_FRONTEND_EVENT_RECORDING_STOPPED:
+        subprocess.Popen(["openstentor", "record", "stop"])
+
+def script_load(settings):
+    obs.obs_frontend_add_event_callback(on_event)
+```
+
+### Stream Deck
+
+- Am einfachsten: die Aktion **System, Open** mit `openstentor channel 3 mute toggle` oder
+  `openstentor pad press 1 4`. Jeder Tastendruck startet einen kurzen Befehl, der mit der laufenden
+  Anwendung spricht.
+- Mit Rückmeldung (eine Taste, die den Mute-Zustand anzeigt): Bitfocus Companion mit einer allgemeinen OSC- oder
+  WebSocket-Verbindung, mit den Adressen und Nachrichten weiter unten.
+
+## WebSocket
+
+Standardmäßig aus. Schalte ihn in den Einstellungen ein (`websocket_enabled`). Er lauscht auf
+`bridge_listen` (Standard `127.0.0.1`) und `websocket_port` (Standard 9171).
+
+- JSON-RPC über Text-Frames, dieselben Methoden und Ereignisse wie am Socket; eine Nachricht pro Frame, höchstens 64 KiB.
+- Der **Token ist Pflicht**: `ws://127.0.0.1:9171/?token=...` oder `Authorization: Bearer ...`. Er wird
+  einmal angelegt, ist nur für dich lesbar und liegt in `~/.config/openstentor/api-token`. Lösche die Datei und
+  starte neu, um ihn zu ändern.
+- Eine Anfrage mit einem `Origin`-Header (eine Webseite) wird abgelehnt, es sei denn, der Host ist `localhost`,
+  `127.0.0.1` oder `[::1]` oder der Origin steht in `websocket_origins`.
+- Nicht aus dem Netzwerk verfügbar: `raw.*`, `show.save` mit `output`, Dateipfade in Antworten.
+
+## OSC
+
+Standardmäßig aus (`osc_enabled`), UDP auf `bridge_listen` und `osc_port` (Standard 9172). Adressen:
+
+| Adresse | Argumente | Wirkung |
+|---|---|---|
+| `/openstentor/channel/<n>/mute` | 1 oder 0 (`i`, `T`, `F`) | Mute ein, Mute aus |
+| `/openstentor/channel/<n>/listen` | 1 oder 0 | Abhören ein oder aus |
+| `/openstentor/channel/<n>/level` | Fließkommazahl 0 bis 1 | Pegel eines virtuellen Faders |
+| `/openstentor/pad/<bank>/<pad>` | keine oder ungleich null | ein Pad drücken (ein Loslassen mit 0 wird ignoriert) |
+| `/openstentor/bank` | Ganzzahl 1 bis 8 | die Bank wählen |
+| `/openstentor/bank/next`, `/openstentor/bank/previous` | keine | weiterschalten |
+| `/openstentor/recorder/start`, `pause`, `resume`, `stop`, `marker` | keine | Recorder |
+| `/openstentor/show/save` | keine | die Show speichern |
+| `/openstentor/sync` | keine | jeden Wert an den Absender zurückschicken |
+| `/openstentor/console/<name>/…` | wie oben | dieselben Adressen für eine bestimmte Konsole, etwa `/openstentor/console/studio/channel/1/mute` |
+
+`<name>` ist der Name der Konsole in Kleinbuchstaben, mit `-` zwischen den Wörtern, ihre Nummer oder der
+Anfang ihres Schlüssels. Die Adressen ohne ihn gelten für die angezeigte Konsole, außer beim Recorder, der ihn
+braucht, wenn mehrere Konsolen angeschlossen sind.
+
+Die Rückmeldungen gehen an `osc_feedback` (`host:port`) oder, wenn das leer ist, an jeden Absender der letzten Minute
+(höchstens 8): `/openstentor/channel/<n>/mute|listen` (`i`), `/level` (`f`),
+`/openstentor/pad/<bank>/<pad>/active` (`i`), `/openstentor/bank` (`i`),
+`/openstentor/recorder/state` (`s`) und `/elapsed` (`i`, ms), `/openstentor/connection` (`s`).
+Auf einen abgelehnten Befehl antwortet `/openstentor/error` mit einem Text. Bundles werden akzeptiert.
+
+## MIDI
+
+Die Konsole ist ein klassenkonformes USB-MIDI-Gerät („RODECaster Pro II MIDI 1“). OpenStentor nutzt
+die rohe ALSA-MIDI-Gerätedatei `/dev/snd/midiC<card>D0` direkt, gefunden über
+`/proc/asound/cards`: keine Bibliothek, keine ALSA-Header beim Bauen, kein `unsafe`, nichts zu installieren,
+und es findet die Konsole wieder, nachdem sie abgezogen wurde. (Eine Anbindung an das Crate `midir` wurde
+erwogen: Sie braucht zum Bauen die ALSA-Entwicklungsheader und `pkg-config`.) Die Gerätedatei muss
+für dich lesbar sein, was in einer Desktop-Sitzung der Fall ist. Der Port kann nur von einem Programm
+gleichzeitig benutzt werden, deshalb schließen sich `openstentor midi monitor` und die Bindungen gegenseitig aus.
+
+`openstentor midi monitor` gibt aus, was die Konsole sendet: Stelle den MIDI-Auslöser eines Pads an der Konsole
+(oder auf der Seite Pads) so ein, dass er eine Note sendet, drücke es und lies Kanal und Nummer ab. Dann trage die Bindungen
+in `~/.config/openstentor/preferences.json` ein:
+
+```json
+{
+  "midi_enabled": true,
+  "midi_bindings": [
+    { "name": "Mute the mic",
+      "trigger": { "kind": "note_on", "number": 36, "channel": 10 },
+      "action": { "type": "api",
+                  "command": { "method": "channel.mute", "params": { "channel": 1, "muted": true } } } },
+    { "name": "Notify",
+      "trigger": { "kind": "control_change", "number": 7, "value": 127 },
+      "action": { "type": "shell", "program": "notify-send", "args": ["Fader at the top"] } }
+  ]
+}
+```
+
+Ein Auslöser ist `note_on`, `note_off`, `control_change` oder `program_change` mit der `number` und
+optional dem `channel` (1 bis 16) und dem `value` (Anschlagstärke oder Reglerwert). `api` führt jeden
+Befehl dieses Dokuments aus. `shell` startet `program` mit `args` **ohne Shell** (also kein
+Quoting, kein `&&`, keine Pipes: schreibe ein Skript und rufe es auf), mit der Nachricht in
+`OPENSTENTOR_MIDI_KIND`, `_CHANNEL`, `_NUMBER` und `_VALUE`; höchstens 8 Programme laufen gleichzeitig.
+Bei mehreren Konsolen wirkt eine Bindung auf die Konsole, von der ihre Nachricht kam. Mit `console`, einem Namen oder einem
+Schlüssel neben `trigger`, schickst du sie an eine andere. `shell`-Programme bekommen den Namen in
+`OPENSTENTOR_CONSOLE`. Tastenkürzel gibt es noch nicht. `midi.note` sendet Noten an die Konsole, was nur
+etwas bewirkt, wenn die Konsole auf MIDI-Eingang reagieren soll.
+
+## Einstellungen
+
+| Schlüssel | Standard | Bedeutung |
+|---|---|---|
+| `api_socket` | `true` | der lokale Socket (und einzelne Instanz) |
+| `bridge_listen` | `"127.0.0.1"` | Adresse der Brücken für WebSocket und OSC |
+| `websocket_enabled`, `websocket_port` | `false`, `9171` | WebSocket-Brücke |
+| `websocket_origins` | `[]` | Origins von Webseiten, die neben localhost erlaubt sind |
+| `osc_enabled`, `osc_port`, `osc_feedback` | `false`, `9172`, `""` | OSC-Brücke |
+| `midi_enabled`, `midi_bindings` | `false`, `[]` | MIDI-Bindungen |
+| `keep_in_background`, `start_hidden` | `false`, `false` | beim Schließen des Fensters läuft die Anwendung weiter (Symbol im Benachrichtigungsbereich, Linux); ohne Fenster öffnen |
+| `physical_level`, `restore`, `board_import`, `unused_files` | `false` | Verhalten in der Testphase, siehe unten |
+
+Die Seite Settings der Anwendung bearbeitet all das, wendet es sofort an (ohne Neustart),
+zeigt den Token auf Wunsch an, kopiert oder ersetzt ihn und hat einen Editor für die MIDI-Bindungen mit
+einer Schaltfläche „Learn“, die den Auslöser aus einem Pad-Druck abliest. `physical_level` (Standard `false`) schaltet
+das Verhalten in der Testphase ein, das den Pegel physischer Kanäle setzt. Es hat an einer echten Konsole
+den Ton abgeschnitten, lass es also aus, es sei denn, du hilfst beim Testen. `restore` erlaubt, eine gespeicherte Show
+zurückzuschreiben, `board_import` erlaubt, Pads durch eine Board-Datei zu ersetzen, und `unused_files` erlaubt, Sounds
+von der Konsole zu löschen. Alle drei wurden nur an einer simulierten Konsole ausprobiert: Sichere deine Show
+an der Konsole selbst, bevor du eine davon einschaltest.
+
+Eine Brücke, die nicht starten kann (Port belegt, falsche Adresse), wird im Terminal gemeldet, und die
+Anwendung läuft weiter.
+
+## Sicherheit
+
+- Der Socket wird in deinem Laufzeitordner mit dem Modus 0600 angelegt, und die Benutzer-ID jedes
+  verbindenden Prozesses wird geprüft, sodass nur deine eigenen Programme ihn nutzen können. Jedes Programm, das als du läuft,
+  kann die Konsole also steuern: Das ist der Zweck der Schnittstelle.
+- Veraltete Sockets nach einem Absturz werden ersetzt. Ein Socket, der antwortet, wird nie ersetzt.
+- Die Netzwerkbrücken sind **standardmäßig aus** und an localhost gebunden. Setzt du `bridge_listen` auf eine
+  andere Adresse, braucht der WebSocket weiterhin seinen Token, und OSC hat überhaupt keine Authentifizierung:
+  Wer den UDP-Port erreichen kann, kann deine Pads drücken. Betreibe OSC nur in einem vertrauenswürdigen Netzwerk.
+- Shell-Befehle kommen immer nur aus den Bindungen in deiner eigenen Einstellungsdatei. Keine Methode irgendeiner
+  Schnittstelle, ob lokal oder im Netzwerk, kann einen anlegen, ändern oder ausführen.
+- Der Entwicklerzugriff (`raw.*`) braucht den lokalen Socket und ein ausdrückliches `unsafe: true` (`--unsafe`).
+  Zugangsdaten (WLAN, Konten) sind nie Teil der normalen Antworten. Eine gespeicherte Show lässt sie weg,
+  es sei denn, du verlangst `include_credentials`.
+- Anfragen sind in der Größe begrenzt, und langsame Clients werden getrennt. Es gibt keine Ratenbegrenzung, gib den
+  Token also nicht an ein Programm weiter, dem du nicht vertraust.
