@@ -4989,6 +4989,10 @@ msgid "Open the {} folder"
 msgstr "打开 {} 文件夹"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Portable program"
+msgstr "便携版程序"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -5022,6 +5026,12 @@ msgstr "下次启动起，打开时不显示窗口。"
 #, rust-format
 msgid "Start at login"
 msgstr "登录时启动"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/background.rs
+#, rust-format
+msgid "A portable program leaves nothing in the system, so it cannot start with the session"
+msgstr "便携版程序不会在系统里留下任何东西，因此不能随会话启动"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -7542,6 +7552,11 @@ msgstr "数据"
 #, rust-format
 msgid "Cache"
 msgstr "缓存"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Portable folder"
+msgstr "便携版文件夹"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -12850,6 +12865,16 @@ msgstr "Windows 没有让 OpenStentor 随系统启动：请在“设置”“应
 #, rust-format
 msgid "{what} is not available on this system"
 msgstr "此系统不支持{what}"
+
+#: app/src/portable.rs
+#, rust-format
+msgid "Everything OpenStentor writes is kept in this folder, beside the program: nothing goes in the folders or the registry of your account."
+msgstr "OpenStentor 写入的所有内容都保存在程序旁边的这个文件夹里：不会向你账户的文件夹或注册表写入任何内容。"
+
+#: app/src/portable.rs
+#, rust-format
+msgid "OpenStentor cannot write in {folder} ({reason}), so it keeps its files in the usual folders of your account."
+msgstr "OpenStentor 无法写入 {folder}（{reason}），因此改把文件保存在你账户的常用文件夹里。"
 
 #: app/src/shortcuts.rs
 #, rust-format

@@ -4996,6 +4996,10 @@ msgid "Open the {} folder"
 msgstr "Åbn mappen {}"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Portable program"
+msgstr "Bærbart program"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -5029,6 +5033,12 @@ msgstr "Åbner uden vindue fra næste start."
 #, rust-format
 msgid "Start at login"
 msgstr "Start ved login"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/background.rs
+#, rust-format
+msgid "A portable program leaves nothing in the system, so it cannot start with the session"
+msgstr "Et bærbart program efterlader intet i systemet og kan derfor ikke starte med sessionen"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -7560,6 +7570,11 @@ msgstr "Data"
 #, rust-format
 msgid "Cache"
 msgstr "Cache"
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Portable folder"
+msgstr "Bærbar mappe"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -12905,6 +12920,16 @@ msgstr "Windows holder OpenStentor uden for startprogrammerne: Ændr det i Indst
 #, rust-format
 msgid "{what} is not available on this system"
 msgstr "{what} er ikke tilgængelig på dette system"
+
+#: app/src/portable.rs
+#, rust-format
+msgid "Everything OpenStentor writes is kept in this folder, beside the program: nothing goes in the folders or the registry of your account."
+msgstr "Alt, hvad OpenStentor skriver, gemmes i denne mappe ved siden af programmet: Der skrives intet i din kontos mapper eller registreringsdatabase."
+
+#: app/src/portable.rs
+#, rust-format
+msgid "OpenStentor cannot write in {folder} ({reason}), so it keeps its files in the usual folders of your account."
+msgstr "OpenStentor kan ikke skrive i {folder} ({reason}) og gemmer derfor sine filer i de sædvanlige mapper på din konto."
 
 #: app/src/shortcuts.rs
 #, rust-format

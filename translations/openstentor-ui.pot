@@ -4995,6 +4995,10 @@ msgid "Open the {} folder"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Portable program"
+msgstr ""
+
+#: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -5027,6 +5031,12 @@ msgstr ""
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Start at login"
+msgstr ""
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/background.rs
+#, rust-format
+msgid "A portable program leaves nothing in the system, so it cannot start with the session"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -7558,6 +7568,11 @@ msgstr ""
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Cache"
+msgstr ""
+
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Portable folder"
 msgstr ""
 
 #: app/src/pages/app_settings.rs
@@ -12900,6 +12915,16 @@ msgstr ""
 #: app/src/platform.rs
 #, rust-format
 msgid "{what} is not available on this system"
+msgstr ""
+
+#: app/src/portable.rs
+#, rust-format
+msgid "Everything OpenStentor writes is kept in this folder, beside the program: nothing goes in the folders or the registry of your account."
+msgstr ""
+
+#: app/src/portable.rs
+#, rust-format
+msgid "OpenStentor cannot write in {folder} ({reason}), so it keeps its files in the usual folders of your account."
 msgstr ""
 
 #: app/src/shortcuts.rs
