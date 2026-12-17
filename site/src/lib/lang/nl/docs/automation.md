@@ -342,9 +342,11 @@ opdracht uit dit document uit. `shell` start `program` met `args` **zonder shell
 aanhalingstekens, geen `&&`, geen pipes: schrijf een script en roep dat aan), met het bericht in
 `OPENSTENTOR_MIDI_KIND`, `_CHANNEL`, `_NUMBER` en `_VALUE`; hoogstens 8 programma’s draaien tegelijk.
 Bij meerdere consoles werkt een koppeling op de console waar haar bericht vandaan kwam; `console`, een naam of een
-sleutel naast `trigger`, stuurt het naar een andere. `shell`-programma’s krijgen de naam in
+sleutel naast `trigger`, stuurt het naar een andere, en `source`, de hele sleutel van een console, laat haar alleen op
+die console reageren. `shell`-programma’s krijgen de naam in
 `OPENSTENTOR_CONSOLE`. `midi.note` stuurt noten naar de console, die alleen
-iets doet als de console is ingesteld om op MIDI-invoer te reageren.
+iets doet als de console is ingesteld om op MIDI-invoer te reageren. Een koppeling die een pad indrukt of een noot
+stuurt, draait niet opnieuw binnen 0,4 seconde, zodat het antwoord van de console haar niet eindeloos start.
 
 ### Iets doen op deze computer
 
@@ -367,8 +369,9 @@ kunnen ook met de hand worden geschreven:
   `pw-dump` het geeft, en is bij ontbreken de gebruikelijke uitgang: alleen Linux. `volume` loopt van 0 tot 100 (100 bij
   ontbreken), alleen Linux en macOS. `mode` is `toggle` (de standaard: een druk start het geluid, de volgende stopt
   het), `one_shot` (elke druk speelt het vanaf het begin tot het einde) of `hold` (het speelt zolang het pad
-  ingedrukt wordt: het pad moet ook het loslaten sturen, wat een note doet met een note off en een controller door
-  terug te gaan naar 0). Meerdere geluiden spelen tegelijk, hoogstens zestien. Een bestand dat de speler niet kan
+  ingedrukt wordt: het pad moet ook het loslaten sturen, wat een note doet met een note off en een controller met elke
+  andere waarde dan die van de druk, of met 0 als de trigger geen `value` heeft; het stopt ook als de console
+  verdwijnt). Meerdere geluiden spelen tegelijk, hoogstens zestien. Een bestand dat de speler niet kan
   lezen (MP3, bijvoorbeeld) wordt eenmaal met `ffmpeg` omgezet en de kopie blijft in de cachemap.
 - `keys` drukt een sneltoets in: de modifiers `Ctrl`, `Alt`, `Shift` en `Super`, dan één toets, zoals `F5`, `Space`,
   `Page Down` of een letter. Het bureaublad moet het toestaan, zie hieronder.
@@ -382,8 +385,11 @@ Toetsen indrukken gaat op Linux via de RemoteDesktop-portal (`org.freedesktop.po
 bieden: OpenStentor vraagt alleen om het toetsenbord, met `persist_mode` 2 (tot het wordt ingetrokken), en bewaart het
 herstelteken in `keyboard-token` in de statusmap, zodat het bureaublad één keer vraagt. Daarna stuurt het de
 toetssymbolen met `NotifyKeyboardKeysym`, modifiers eerst en als laatste losgelaten. Er wordt niets ingedrukt voordat
-de persoon in de padeditor “Toetsen indrukken toestaan” heeft gekozen; als de toestemming is ingetrokken, wordt het
-indrukken geweigerd. Op Windows en macOS, en op een bureaublad zonder die portal, doet `keys` niets en de pagina Pads
+de persoon in de padeditor “Toetsen indrukken toestaan” heeft gekozen. Als de toestemming is ingetrokken, kan het
+bureaublad het bij een druk één keer vragen; wordt het geweigerd of antwoordt niemand binnen 20 seconden, dan wordt het
+herstelteken vergeten en biedt het pad opnieuw “Toetsen indrukken toestaan” aan. Een sneltoets die niet binnen een
+seconde kan worden ingedrukt, vervalt, zodat hij niet in een ander venster terechtkomt. Alleen jij kunt het herstelteken
+lezen. Op Windows en macOS, en op een bureaublad zonder die portal, doet `keys` niets en de pagina Pads
 zegt dat.
 
 Niets hiervan werkt zolang OpenStentor niet draait: de koppelingen worden uitgevoerd door de toepassing, die moet
@@ -397,12 +403,22 @@ een sneltoets indrukken, een opdracht uitvoeren of een actie van OpenStentor. De
 deze lijst: de editor zoekt de koppeling waarvan de trigger antwoordt op het bericht van het pad (het kanaal en het
 note- of controllernummer van het pad; voor een pad zonder eigen bericht controller 0 tot 63 op kanaal 1, genummerd
 als het pad) en maakt, wijzigt of verwijdert die. Ze verschijnt in Instellingen, MIDI-koppelingen, waar ze kan worden
-hernoemd of verwijderd, en een geluid of een sneltoets blijft daar zoals het is. Iets kiezen zet “De koppelingen
-uitvoeren” aan.
+hernoemd of verwijderd, en een geluid of een sneltoets blijft daar zoals het is. De koppeling heeft de sleutel van de
+console in `source`. In de argumenten van een opdracht staat er een met spaties tussen rechte aanhalingstekens.
 
-Als twee pads hetzelfde bericht sturen, zegt de editor dat en biedt het laagste nummer aan dat geen ander pad stuurt.
+Iets kiezen zet “De koppelingen uitvoeren” nooit aan: zolang dat uit staat, zegt het pad dat het niets doet en hoeveel
+andere koppelingen zouden draaien, met een toets om het aan te zetten. Een onvolledige keuze laat staan wat het pad
+deed, en de pagina zegt wat dat is. “Niets” verwijdert de koppeling, en de pagina kan dat ongedaan maken. Elke andere
+koppeling die een druk of een loslaten van het pad uitvoert, staat er ook: een die alleen voor dit pad is, kan daar
+worden verwijderd; een voor elk kanaal, elke waarde van een controller of, bij meerdere consoles, elke console wijzig je
+alleen in Instellingen.
+
+Als twee pads hetzelfde bericht sturen, of een pad dat van de opnametoets (controller 17 op kanaal 1, 1 en dan 0), zegt
+de editor dat en biedt het laagste nummer aan dat niets anders stuurt.
 Het gebruiken schrijft `padTriggerCustom` en `padTriggerControl` van dat pad met dezelfde schrijfactie als de regels
-“Eigen bericht” en “Controller”. De koppeling blijft op het oude bericht.
+“Eigen bericht” en “Controller”. De koppeling van een pad volgt zijn bericht als dat in de editor verandert, tenzij een
+ander pad het oude of het nieuwe stuurt, of het nieuwe al een koppeling heeft: dan blijft ze op het oude bericht, en de
+pagina zegt dat met een toets om haar te verwijderen.
 
 ## Bureaublad: meldingen, sneltoetsen en het systeemvak
 

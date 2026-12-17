@@ -58,6 +58,8 @@ export global SettingsPage {
     in-out property <int> reveal-serial;
     in-out property <length> reveal-y;
     callback query-changed(string);
+    /// Shows a setting, found by the key of its line: its section, with the line lit.
+    callback open-setting(string);
 
     in property <bool> has-data;
 

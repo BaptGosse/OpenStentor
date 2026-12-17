@@ -342,9 +342,11 @@ command of this document. `shell` starts `program` with `args` **without a shell
 quoting, no `&&`, no pipes: write a script and call it), with the message in
 `OPENSTENTOR_MIDI_KIND`, `_CHANNEL`, `_NUMBER` and `_VALUE`; at most 8 programs run at once.
 With several consoles, a binding acts on the console its message came from; `console`, a name or a
-key next to `trigger`, sends it to another one. `shell` programs get the name in
+key next to `trigger`, sends it to another one, and `source`, the whole key of a console, makes it answer
+that console only. `shell` programs get the name in
 `OPENSTENTOR_CONSOLE`. `midi.note` sends notes to the console, which only does
-something if the console is set to react to MIDI input.
+something if the console is set to react to MIDI input. A binding that presses a pad or sends a note does
+not run again within 0.4 seconds, so that what the console answers does not start it without end.
 
 ### Doing something on this computer
 
@@ -367,7 +369,8 @@ and can be written by hand:
   as `pw-dump` gives it, and is the usual output when absent: Linux only. `volume` is 0 to 100 (100 when
   absent), Linux and macOS only. `mode` is `toggle` (the default: a press starts it, the next press stops it),
   `one_shot` (each press plays it from the start, to its end) or `hold` (it plays while the pad is held: the
-  pad has to send its release too, which a note does with a note off and a controller by going back to 0).
+  pad has to send its release too, which a note does with a note off and a controller with any value but the
+  one of the press, or with 0 when the trigger has no `value`; it also stops when the console goes away).
   Several sounds play together, sixteen at most. A file the player cannot read (MP3, for instance) is
   converted once with `ffmpeg` and the copy is kept in the cache folder.
 - `keys` presses a shortcut: modifiers `Ctrl`, `Alt`, `Shift` and `Super`, then one key, such as `F5`,
@@ -383,7 +386,10 @@ Pressing keys on Linux goes through the RemoteDesktop portal (`org.freedesktop.p
 GNOME and KDE offer: OpenStentor asks for the keyboard only, with `persist_mode` 2 (until revoked), and keeps the
 restore token in `keyboard-token` in the state folder, so that the desktop asks once. It then sends the key
 symbols with `NotifyKeyboardKeysym`, modifiers first and released last. Nothing is pressed before the
-person chose "Allow pressing keys" in the pad editor; if the permission was withdrawn, the press is refused. On
+person chose "Allow pressing keys" in the pad editor. If the permission was withdrawn, the desktop may ask once at
+a press; when it is refused, or nobody answers within 20 seconds, the token is forgotten and the pad offers "Allow
+pressing keys" again. A shortcut that cannot be pressed within a second is dropped, so that it does not go to
+another window. The token is readable by you only. On
 Windows and macOS, and on a desktop without that portal, `keys` does nothing and the Pads page says so.
 
 None of this works while OpenStentor is not running: the bindings are run by the application, which has to
@@ -397,11 +403,21 @@ press a keyboard shortcut, run a command, or an action of OpenStentor. The choic
 list: the editor finds the binding whose trigger answers the message of the pad (the channel and the note or
 controller number of the pad; for a pad that has no message of its own, controller 0 to 63 on channel 1, numbered
 like the pad) and creates, changes or removes it. It shows in Settings, MIDI bindings, where it can be renamed or
-deleted, and a sound or a shortcut is kept as it is there. Choosing something turns "Run the bindings" on.
+deleted, and a sound or a shortcut is kept as it is there. The binding has the key of the console in `source`. In
+the arguments of a command, one that has spaces stands between double quotes.
 
-When two pads send the same message, the editor says so and offers the lowest number that no other pad sends.
+Choosing something never turns "Run the bindings" on: while it is off, the pad says that it does nothing and how
+many other bindings would run, with a key to turn it on. A choice that is not complete leaves what the pad did,
+and the page says what that is. "Nothing" removes the binding, with an undo on the page. Any other binding that a
+press or a release of the pad runs is listed too: one for this pad alone can be removed there; one for any
+channel, any value of a controller or, with several consoles, any console is only changed in Settings.
+
+When two pads send the same message, or a pad the one of the record key (controller 17 on channel 1, 1 then 0),
+the editor says so and offers the lowest number that nothing else sends.
 Using it writes `padTriggerCustom` and `padTriggerControl` of that pad through the same write as the "Own
-message" and "Controller" rows. The binding stays on the old message.
+message" and "Controller" rows. The binding of a pad follows its message when it changes in the editor, unless
+another pad sends the old or the new one, or the new one has a binding already: then it stays on the old message,
+and the page says so with a key to remove it.
 
 ## Desktop: notifications, keyboard shortcuts and the tray
 

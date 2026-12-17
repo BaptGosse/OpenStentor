@@ -342,9 +342,11 @@ comando de este documento. `shell` inicia `program` con `args` **sin shell** (es
 comillas, sin `&&`, sin tuberías: escribe un script y llámalo), con el mensaje en
 `OPENSTENTOR_MIDI_KIND`, `_CHANNEL`, `_NUMBER` y `_VALUE`; se ejecutan como máximo 8 programas a la vez.
 Con varias consolas, una asignación actúa sobre la consola de la que vino su mensaje; `console`, un nombre o una
-clave junto a `trigger`, la envía a otra. Los programas `shell` reciben el nombre en
+clave junto a `trigger`, la envía a otra, y `source`, la clave entera de una consola, hace que responda solo a esa
+consola. Los programas `shell` reciben el nombre en
 `OPENSTENTOR_CONSOLE`. `midi.note` envía notas a la consola, que solo hace
-algo si está configurada para reaccionar a la entrada MIDI.
+algo si está configurada para reaccionar a la entrada MIDI. Una asignación que pulsa un pad o envía una nota no vuelve a
+ejecutarse antes de 0,4 segundos, para que la respuesta de la consola no la inicie sin fin.
 
 ### Hacer algo en este PC
 
@@ -367,8 +369,9 @@ a mano:
   tal como lo da `pw-dump`, y si falta es la salida habitual: solo Linux. `volume` va de 0 a 100 (100 si falta), solo
   Linux y macOS. `mode` es `toggle` (el valor por defecto: una pulsación lo arranca, la siguiente lo detiene),
   `one_shot` (cada pulsación lo reproduce desde el principio hasta el final) o `hold` (suena mientras se mantiene el
-  pad: el pad tiene que enviar también su liberación, lo que una nota hace con un note off y un controlador volviendo
-  a 0). Varios sonidos suenan a la vez, dieciséis como máximo. Un archivo que el reproductor no sabe leer (un MP3, por
+  pad: el pad tiene que enviar también su liberación, lo que una nota hace con un note off y un controlador con
+  cualquier valor distinto del de la pulsación, o con 0 cuando el disparador no tiene `value`; también se detiene cuando
+  la consola desaparece). Varios sonidos suenan a la vez, dieciséis como máximo. Un archivo que el reproductor no sabe leer (un MP3, por
   ejemplo) se convierte una vez con `ffmpeg` y la copia se guarda en la carpeta de caché.
 - `keys` pulsa un atajo: los modificadores `Ctrl`, `Alt`, `Shift` y `Super`, luego una sola tecla, como `F5`, `Space`,
   `Page Down` o una letra. El escritorio tiene que permitirlo, véase más abajo.
@@ -382,7 +385,10 @@ En Linux, pulsar teclas pasa por el portal RemoteDesktop (`org.freedesktop.porta
 KDE: OpenStentor pide solo el teclado, con `persist_mode` 2 (hasta que se revoque), y guarda el token de restauración
 en `keyboard-token` en la carpeta de estado, para que el escritorio pregunte una sola vez. Luego envía los símbolos de
 las teclas con `NotifyKeyboardKeysym`, los modificadores primero y soltados al final. No se pulsa nada antes de que la
-persona haya elegido «Permitir pulsar teclas» en el editor del pad; si se retiró el permiso, la pulsación se rechaza.
+persona haya elegido «Permitir pulsar teclas» en el editor del pad. Si se retiró el permiso, el escritorio puede
+preguntar una vez al pulsar; si se rechaza, o nadie responde en 20 segundos, el token se olvida y el pad vuelve a ofrecer
+«Permitir pulsar teclas». Un atajo que no se puede pulsar en un segundo se descarta, para que no vaya a otra ventana.
+Solo tú puedes leer el token.
 En Windows y macOS, y en un escritorio sin ese portal, `keys` no hace nada y la página Pads lo dice.
 
 Nada de esto funciona mientras OpenStentor no esté en marcha: las asignaciones las ejecuta la aplicación, que tiene que
@@ -396,11 +402,22 @@ pulsar un atajo de teclado, ejecutar un comando o una acción de OpenStentor. La
 misma lista: el editor busca la asignación cuyo disparador responde al mensaje del pad (el canal y el número de la
 nota o del controlador del pad; para un pad que no tiene mensaje propio, el controlador de 0 a 63 en el canal 1,
 numerado como el pad) y la crea, la cambia o la quita. Aparece en Ajustes, Asignaciones MIDI, donde se puede renombrar
-o borrar, y un sonido o un atajo se guarda allí tal como está. Elegir algo activa «Ejecutar las asignaciones».
+o borrar, y un sonido o un atajo se guarda allí tal como está. La asignación lleva la clave de la consola en `source`.
+En los argumentos de un comando, el que tiene espacios va entre comillas rectas.
 
-Cuando dos pads envían el mismo mensaje, el editor lo dice y ofrece el número más bajo que ningún otro pad envía.
+Elegir algo nunca activa «Ejecutar las asignaciones»: mientras está desactivado, el pad dice que no hace nada y cuántas
+asignaciones más se ejecutarían, con una tecla para activarlo. Una elección incompleta deja lo que hacía el pad, y la
+página dice qué es. «Nada» quita la asignación, y la página permite deshacerlo. También aparece cualquier otra
+asignación que ejecute una pulsación o una liberación del pad: la que es solo para este pad se puede quitar ahí; la que
+vale para cualquier canal, cualquier valor de un controlador o, con varias consolas, cualquier consola, solo se cambia
+en Ajustes.
+
+Cuando dos pads envían el mismo mensaje, o un pad el de la tecla de grabación (controlador 17 en el canal 1, 1 y luego
+0), el editor lo dice y ofrece el número más bajo que nada más envía.
 Usarlo escribe `padTriggerCustom` y `padTriggerControl` de ese pad con la misma escritura que las filas «Mensaje
-propio» y «Controlador». La asignación se queda en el mensaje antiguo.
+propio» y «Controlador». La asignación de un pad sigue a su mensaje cuando cambia en el editor, salvo que otro pad envíe
+el antiguo o el nuevo, o que el nuevo ya tenga una asignación: entonces se queda en el mensaje antiguo, y la página lo
+dice con una tecla para quitarla.
 
 ## Escritorio: notificaciones, atajos de teclado y área de notificación
 

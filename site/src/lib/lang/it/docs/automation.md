@@ -341,9 +341,11 @@ comando di questo documento. `shell` avvia `program` con `args` **senza una shel
 virgolette da gestire, niente `&&`, niente pipe: scrivi uno script e richiamalo), con il messaggio in
 `OPENSTENTOR_MIDI_KIND`, `_CHANNEL`, `_NUMBER` e `_VALUE`; al massimo 8 programmi in esecuzione contemporaneamente.
 Con più console, un binding agisce sulla console da cui è arrivato il suo messaggio; `console`, un nome o una
-chiave accanto a `trigger`, lo manda a un’altra. I programmi `shell` ricevono il nome in
+chiave accanto a `trigger`, lo manda a un’altra, e `source`, la chiave intera di una console, lo fa rispondere solo a
+quella console. I programmi `shell` ricevono il nome in
 `OPENSTENTOR_CONSOLE`. `midi.note` invia note alla console, che fa
-qualcosa solo se è impostata per reagire all’ingresso MIDI.
+qualcosa solo se è impostata per reagire all’ingresso MIDI. Un binding che preme un pad o invia una nota non riparte
+entro 0,4 secondi, così la risposta della console non lo riavvia senza fine.
 
 ### Fare qualcosa su questo computer
 
@@ -366,7 +368,8 @@ a mano:
   assenza è l’uscita abituale: solo Linux. `volume` va da 0 a 100 (100 in sua assenza), solo Linux e macOS. `mode` è
   `toggle` (il valore predefinito: una pressione lo avvia, la successiva lo ferma), `one_shot` (ogni pressione lo
   riproduce dall’inizio fino alla fine) o `hold` (suona finché il pad è tenuto premuto: il pad deve inviare anche il
-  rilascio, cosa che una nota fa con un note off e un controller tornando a 0). Più suoni suonano insieme, sedici al
+  rilascio, cosa che una nota fa con un note off e un controller con qualsiasi valore diverso da quello della pressione,
+  o con 0 quando il trigger non ha un `value`; si ferma anche quando la console scompare). Più suoni suonano insieme, sedici al
   massimo. Un file che il lettore non sa leggere (un MP3, per esempio) viene convertito una volta con `ffmpeg` e la
   copia resta nella cartella della cache.
 - `keys` preme una scorciatoia: i modificatori `Ctrl`, `Alt`, `Shift` e `Super`, poi un solo tasto, come `F5`, `Space`,
@@ -381,8 +384,10 @@ Su Linux la pressione dei tasti passa dal portale RemoteDesktop (`org.freedeskto
 KDE offrono: OpenStentor chiede solo la tastiera, con `persist_mode` 2 (finché non viene revocato), e conserva il token
 di ripristino in `keyboard-token` nella cartella dello stato, così il desktop chiede una sola volta. Poi invia i
 simboli dei tasti con `NotifyKeyboardKeysym`, prima i modificatori e rilasciati per ultimi. Non viene premuto nulla
-prima che la persona abbia scelto “Consenti di premere i tasti” nell’editor del pad; se il permesso è stato ritirato,
-la pressione viene rifiutata. Su Windows e macOS, e su un desktop senza quel portale, `keys` non fa nulla e la pagina
+prima che la persona abbia scelto “Consenti di premere i tasti” nell’editor del pad. Se il permesso è stato ritirato,
+il desktop può chiederlo una volta a una pressione; se viene rifiutato, o nessuno risponde entro 20 secondi, il token
+viene dimenticato e il pad propone di nuovo “Consenti di premere i tasti”. Una scorciatoia che non si può premere entro
+un secondo viene scartata, così non finisce in un’altra finestra. Solo tu puoi leggere il token. Su Windows e macOS, e su un desktop senza quel portale, `keys` non fa nulla e la pagina
 Pad lo dice.
 
 Nulla di tutto questo funziona se OpenStentor non è in esecuzione: le associazioni sono eseguite dall’applicazione, che
@@ -396,12 +401,22 @@ suono, premere una scorciatoia da tastiera, eseguire un comando o un’azione di
 un’associazione di questo stesso elenco: l’editor trova l’associazione il cui trigger risponde al messaggio del pad (il
 canale e il numero della nota o del controller del pad; per un pad che non ha un messaggio proprio, il controller da 0
 a 63 sul canale 1, numerato come il pad) e la crea, la modifica o la rimuove. Compare in Impostazioni, Associazioni
-MIDI, dove si può rinominare o eliminare, e un suono o una scorciatoia vi è conservato così com’è. Scegliere qualcosa
-attiva “Esegui le associazioni”.
+MIDI, dove si può rinominare o eliminare, e un suono o una scorciatoia vi è conservato così com’è. L’associazione porta
+la chiave della console in `source`. Negli argomenti di un comando, quello che contiene spazi sta tra virgolette dritte.
 
-Quando due pad inviano lo stesso messaggio, l’editor lo dice e propone il numero più basso che nessun altro pad invia.
+Scegliere qualcosa non attiva mai “Esegui le associazioni”: finché è disattivato, il pad dice che non fa nulla e quante
+altre associazioni verrebbero eseguite, con un tasto per attivarlo. Una scelta incompleta lascia quello che il pad
+faceva, e la pagina dice che cos’è. “Niente” rimuove l’associazione, e la pagina permette di annullare. È elencata anche
+ogni altra associazione che una pressione o un rilascio del pad esegue: quella che riguarda solo questo pad si può
+rimuovere lì; quella per qualsiasi canale, qualsiasi valore di un controller o, con più console, qualsiasi console si
+modifica solo nelle Impostazioni.
+
+Quando due pad inviano lo stesso messaggio, o un pad quello del tasto di registrazione (controller 17 sul canale 1, 1 poi
+0), l’editor lo dice e propone il numero più basso che nient’altro invia.
 Usarlo scrive `padTriggerCustom` e `padTriggerControl` di quel pad con la stessa scrittura delle righe “Messaggio
-proprio” e “Controller”. L’associazione resta sul vecchio messaggio.
+proprio” e “Controller”. L’associazione di un pad segue il suo messaggio quando cambia nell’editor, a meno che un altro
+pad invii il vecchio o il nuovo, o che il nuovo abbia già un’associazione: allora resta sul vecchio messaggio, e la
+pagina lo dice con un tasto per rimuoverla.
 
 ## Desktop: notifiche, scorciatoie da tastiera e area di notifica
 

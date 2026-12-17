@@ -29,11 +29,13 @@ All notable changes to this project are written here. The format follows
   there. A sound comes from the library, plays on the usual output or on a channel of the console (so that it
   reaches the stream), with a volume, toggle, one shot or hold, and a key that stops every sound; several play
   together. A shortcut is recorded by pressing it and pressed through the RemoteDesktop portal of the desktop,
-  which asks once. Two pads that send the same message are told, with a free number to use. It only works while
-  OpenStentor runs, and the editor says so with a link to the background setting. None of it has been tried on a
-  real console yet.
+  which asks once. Two pads that send the same message are told, with a free number to use. The page says
+  everything the pad runs: the bindings that answer it besides its own, an action that stayed on the message it
+  sent before, and that nothing runs while "Run the bindings" is off, which only you turn on. "Nothing" has an
+  undo on the page. It only works while OpenStentor runs, and the editor says so with a link to the background
+  setting. None of it has been tried on a real console yet.
 - Settings, MIDI bindings: an action "Stop all sounds of this computer", and the sounds and shortcuts set from
-  a pad are listed and kept as they are.
+  a pad are listed and kept as they are. A binding made from a pad answers its console only.
 - Mix profiles on the Mixes page: save what an output plays under a name and bring it back on any output. A
   question lists every source with its level in dB before anything is written, those that become louder than now
   first and marked, and it is asked again if the mix changes meanwhile. Only values the page already writes are
@@ -82,6 +84,11 @@ All notable changes to this project are written here. The format follows
 
 ### Fixed
 
+- Settings: changing a setting no longer brings back the folders of sounds and the interface mode of when
+  OpenStentor was started. A preferences file that cannot be read is left alone, with a message, instead of being
+  replaced by the defaults at the next change.
+- Settings, MIDI bindings: opening and saving a binding no longer cuts the arguments of its program at every
+  space. An argument with spaces is written between double quotes.
 - Mixes, Undo: moving a fader no longer stops the undo of a source that has its own level. When a mix was really
   changed since, Undo keeps the step and asks, with the levels it would bring back, instead of dropping it.
 - Mixes: nobody starts to hear themselves by surprise. Copying an output to one that leaves its own source out

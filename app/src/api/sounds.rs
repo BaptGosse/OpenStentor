@@ -10,6 +10,7 @@ use std::fs;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Stdio};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::UNIX_EPOCH;
 
@@ -199,6 +200,20 @@ fn converted_path(file: &Path, folder: &Path) -> Result<PathBuf, String> {
     Ok(folder.join(format!("{:016x}.wav", hasher.finish())))
 }
 
+/// Makes `copy` under another name, so that it is never found half written: the pad can be pressed
+/// while its sound is converted, and the program can end before.
+fn make_copy(copy: &Path, make: impl FnOnce(&Path) -> Result<(), String>) -> Result<(), String> {
+    static MADE: AtomicU64 = AtomicU64::new(0);
+    let number = MADE.fetch_add(1, Ordering::Relaxed);
+    let partial = copy.with_extension(format!("{}-{number}.new", std::process::id()));
+    let made = make(&partial).and_then(|()| match fs::rename(&partial, copy) {
+        Err(e) if !copy.is_file() => Err(tr!("cannot prepare the preview: {error}", error = e)),
+        _ => Ok(()),
+    });
+    let _ = fs::remove_file(&partial);
+    made
+}
+
 /// The file the player can read for `file`: the file itself, or its converted copy, made now when
 /// there is none yet.
 pub fn playable(file: &Path) -> Result<PathBuf, String> {
@@ -211,7 +226,7 @@ pub fn playable(file: &Path) -> Result<PathBuf, String> {
         return Ok(copy);
     }
     fs::create_dir_all(&folder).map_err(|e| tr!("cannot prepare the preview: {error}", error = e))?;
-    transfer::render(file, &copy, None).map_err(|e| e.to_string())?;
+    make_copy(&copy, |partial| transfer::render(file, partial, None).map_err(|e| e.to_string()))?;
     Ok(copy)
 }
 
@@ -307,6 +322,25 @@ mod tests {
         assert_eq!(board.count(), 2);
         assert_eq!(board.stop_all(), 2);
         assert_eq!(board.count(), 0);
+    }
+
+    #[test]
+    fn a_converted_sound_is_never_found_half_written() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let copy = dir.path().join("0123.wav");
+        let names = || fs::read_dir(dir.path()).expect("folder").filter_map(Result::ok).count();
+        let failed = make_copy(&copy, |partial| {
+            fs::write(partial, "half").map_err(|e| e.to_string())?;
+            assert!(!copy.exists(), "a press at this moment does not find it");
+            Err("stopped".into())
+        });
+        assert_eq!(failed, Err("stopped".into()));
+        assert_eq!(names(), 0, "nothing is left of a conversion that failed");
+        let write =
+            |text: &'static str| move |partial: &Path| fs::write(partial, text).map_err(|e| e.to_string());
+        assert_eq!(make_copy(&copy, write("whole")), Ok(()));
+        assert_eq!(make_copy(&copy, write("again")), Ok(()), "two conversions at once give the same file");
+        assert_eq!((fs::read_to_string(&copy).expect("copy").as_str(), names()), ("again", 1));
     }
 
     #[test]

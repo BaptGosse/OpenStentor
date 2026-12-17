@@ -1,14 +1,15 @@
 //! What a MIDI trigger pad does on this computer: the message the pad sends, the pads that send the
 //! same one, a free number for it, and the binding of the settings that answers it. The binding is
 //! the one of Settings, MIDI bindings: the pad only finds it by its message, and creates or changes
-//! it.
+//! it. A binding that can answer more than the pad is shown on it and left as it is.
 
+use openstentor_device::discovery::ConsoleKey;
 use openstentor_i18n::{tr, tr_noop};
 
 use crate::api::midi::{Action, Binding, Kind, Message, Trigger};
 use crate::api::sounds::{Play, SoundMode};
 use crate::chord::Chord;
-use crate::pages::midi_bindings::{ActionKind, Draft, classify, trigger_summary};
+use crate::pages::midi_bindings::{ActionKind, Draft, classify, join_args, trigger_summary};
 
 /// What a pad does on this computer, in the order of the list of the editor.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -70,6 +71,10 @@ impl Sends {
     }
 }
 
+/// What the record key of the console sends, by its user guide: controller 17 on channel 1, with the
+/// value 1 then 0.
+const RECORD_KEY: u8 = 17;
+
 fn seven_bits(value: i32) -> u8 {
     value.clamp(0, 127) as u8
 }
@@ -79,6 +84,10 @@ fn seven_bits(value: i32) -> u8 {
 pub struct PadTrigger {
     /// Index of the pad on the console, all banks counted.
     pub index: i32,
+    /// The console of the pad, once it is known.
+    pub console: Option<ConsoleKey>,
+    /// This computer never met another console: a binding made for any console is for this one.
+    pub alone: bool,
     /// False: the console sends its usual message, whatever the other fields hold.
     pub custom: bool,
     /// A note instead of a controller.
@@ -138,6 +147,32 @@ impl PadTrigger {
         if self.send == Sends::Release { self.released() } else { self.pressed() }
     }
 
+    /// Every message the pad sends, the press first.
+    pub fn messages(&self) -> Vec<Message> {
+        match self.send {
+            Sends::Press => vec![self.pressed()],
+            Sends::Release => vec![self.released()],
+            Sends::Both => vec![self.pressed(), self.released()],
+        }
+    }
+
+    /// Whether pressing or releasing the pad runs `binding`.
+    pub fn runs(&self, binding: &Binding) -> bool {
+        self.is_heard_by(binding) && self.messages().iter().any(|m| binding.trigger.matches(m))
+    }
+
+    fn is_heard_by(&self, binding: &Binding) -> bool {
+        binding.listens_to(self.console.map(|k| k.to_hex()).as_deref())
+    }
+
+    /// Whether the record key of the console sends what a binding made for this pad waits for.
+    pub fn same_as_record(&self) -> bool {
+        let trigger = self.trigger();
+        [1, 0].into_iter().any(|value| {
+            trigger.matches(&Message { kind: Kind::ControlChange, channel: 1, number: RECORD_KEY, value })
+        })
+    }
+
     /// The trigger of a binding made for this pad.
     pub fn trigger(&self) -> Trigger {
         let message = self.answered();
@@ -173,11 +208,11 @@ pub fn sharing(all: &[PadTrigger], pad: &PadTrigger) -> Vec<i32> {
     all.iter().filter(|o| o.index != pad.index && o.same_message(pad)).map(|o| o.index).collect()
 }
 
-/// The lowest number no other pad sends with the note or controller and the channel `pad` has
-/// once its message is its own.
+/// The lowest number that no other pad, nor the record key, sends with the note or controller and
+/// the channel `pad` has once its message is its own.
 pub fn free_number(all: &[PadTrigger], pad: &PadTrigger) -> Option<u8> {
     let (note, channel) = (pad.note, pad.channel.clamp(1, 16) as u8);
-    (0..=127u8).find(|n| {
+    (0..=127u8).filter(|n| note || channel != 1 || *n != RECORD_KEY).find(|n| {
         !all.iter().any(|o| {
             o.index != pad.index
                 && o.sends_note() == note
@@ -187,10 +222,59 @@ pub fn free_number(all: &[PadTrigger], pad: &PadTrigger) -> Option<u8> {
     })
 }
 
-/// The bindings of the settings that answer the message of `pad`, first to last.
+/// The bindings of the settings that a press or a release of `pad` runs, first to last.
 pub fn bindings_for(bindings: &[Binding], pad: &PadTrigger) -> Vec<usize> {
+    bindings.iter().enumerate().filter(|(_, b)| pad.runs(b)).map(|(i, _)| i).collect()
+}
+
+/// Whether `binding` can answer something else than `pad`: any channel, any value of a controller,
+/// any of several consoles.
+pub fn is_wide(binding: &Binding, pad: &PadTrigger) -> bool {
+    let trigger = &binding.trigger;
+    trigger.channel.is_none()
+        || (trigger.kind == Kind::ControlChange && trigger.value.is_none())
+        || (binding.source.is_none() && !pad.alone)
+}
+
+/// The binding of `pad` itself, which its editor shows and changes: the first that answers the
+/// message of the pad and nothing else.
+pub fn own_binding(bindings: &[Binding], pad: &PadTrigger) -> Option<usize> {
     let message = pad.answered();
-    bindings.iter().enumerate().filter(|(_, b)| b.trigger.matches(&message)).map(|(i, _)| i).collect()
+    bindings.iter().position(|b| pad.is_heard_by(b) && b.trigger.matches(&message) && !is_wide(b, pad))
+}
+
+/// What became of the binding of a pad whose message changed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Followed {
+    /// There was none, or it answers the new message too.
+    Same,
+    Moved,
+    /// It stays on the message the pad sent before.
+    Left,
+}
+
+/// Puts the binding of a pad that was like `before` on the message it sends `now`. It stays where
+/// it is when another pad sends one of the two messages, or when the new one has a binding.
+pub fn follow(
+    bindings: &mut [Binding],
+    all: &[PadTrigger],
+    before: &PadTrigger,
+    now: &PadTrigger,
+) -> Followed {
+    let Some(i) = own_binding(bindings, before) else { return Followed::Same };
+    if bindings[i].trigger.matches(&now.answered()) {
+        return Followed::Same;
+    }
+    let trigger = now.trigger();
+    let shared = all
+        .iter()
+        .filter(|o| o.index != now.index)
+        .any(|o| o.runs(&bindings[i]) || o.messages().iter().any(|message| trigger.matches(message)));
+    if shared || own_binding(bindings, now).is_some() {
+        return Followed::Left;
+    }
+    bindings[i].trigger = trigger;
+    Followed::Moved
 }
 
 /// What the editor holds.
@@ -205,7 +289,7 @@ pub struct Fields {
     pub keys: String,
     pub program: String,
     pub args: String,
-    /// The action of OpenStentor; `None` for one the editor cannot show.
+    /// The action of OpenStentor; `None` for one the editor cannot show, or not chosen yet.
     pub action: Option<ActionKind>,
     pub params: [i32; 2],
 }
@@ -241,7 +325,7 @@ impl Fields {
             Action::Keys { keys } => fields.keys = keys.clone(),
             Action::Shell { program, args } => {
                 fields.program = program.clone();
-                fields.args = args.join(" ");
+                fields.args = join_args(args);
             }
             Action::Api { .. } | Action::StopSounds => {
                 let (kind, params) = classify(action);
@@ -256,10 +340,10 @@ impl Fields {
 /// What the editor asks for.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Built {
-    /// No binding answers the pad.
+    /// The pad has no binding of its own.
     Remove,
     Set(Action),
-    /// Something is missing, which this says: there is no binding until it is given.
+    /// Something is missing, which this says: the binding stays as it is until it is given.
     Incomplete(String),
 }
 
@@ -304,7 +388,7 @@ pub fn build(fields: &Fields, original: Option<&Action>) -> Result<Built, String
                 let draft = Draft { action: kind, params: fields.params, ..Draft::default() };
                 Ok(Built::Set(draft.build(None)?.action))
             }
-            None => Ok(original.map_or_else(
+            None => Ok(original.filter(|a| What::of(a) == What::Openstentor).map_or_else(
                 || Built::Incomplete(tr!("Choose the action to run.")),
                 |a| Built::Set(a.clone()),
             )),
@@ -321,12 +405,13 @@ pub enum Applied {
     Removed(usize, Binding),
 }
 
-/// Creates the binding of `pad`, changes the one that answers it, or removes it.
+/// Creates the binding of `pad`, changes it or removes it; those that answer more than the pad are
+/// left alone.
 pub fn apply(bindings: &mut Vec<Binding>, pad: &PadTrigger, built: Built) -> Applied {
-    let found = bindings_for(bindings, pad).first().copied();
+    let found = own_binding(bindings, pad);
     match (built, found) {
-        (Built::Incomplete(_) | Built::Remove, None) => Applied::Unchanged,
-        (Built::Incomplete(_) | Built::Remove, Some(i)) => Applied::Removed(i, bindings.remove(i)),
+        (Built::Incomplete(_), _) | (Built::Remove, None) => Applied::Unchanged,
+        (Built::Remove, Some(i)) => Applied::Removed(i, bindings.remove(i)),
         (Built::Set(action), Some(i)) => {
             if bindings[i].action == action {
                 Applied::Unchanged
@@ -336,7 +421,13 @@ pub fn apply(bindings: &mut Vec<Binding>, pad: &PadTrigger, built: Built) -> App
             }
         }
         (Built::Set(action), None) => {
-            bindings.push(Binding { name: String::new(), console: None, trigger: pad.trigger(), action });
+            bindings.push(Binding {
+                name: String::new(),
+                console: None,
+                source: pad.console.map(|k| k.to_hex()),
+                trigger: pad.trigger(),
+                action,
+            });
             Applied::Changed
         }
     }
@@ -369,6 +460,8 @@ mod tests {
     fn pad(index: i32) -> PadTrigger {
         PadTrigger {
             index,
+            console: ConsoleKey::from_hex("ff"),
+            alone: true,
             custom: false,
             note: false,
             control: 0,
@@ -385,6 +478,10 @@ mod tests {
 
     fn sound(file: &str) -> Action {
         Action::Sound(Play { file: file.into(), output: None, volume: 100, mode: SoundMode::Toggle })
+    }
+
+    fn binding(trigger: Trigger, action: Action) -> Binding {
+        Binding { name: String::new(), console: None, source: None, trigger, action }
     }
 
     #[test]
@@ -430,21 +527,122 @@ mod tests {
         assert_eq!(free_number(&busy, &own(0, false, 5, 1)), None);
         assert_eq!(free_number(&busy, &own(0, true, 5, 1)), Some(0), "notes have their own numbers");
         assert_eq!(free_number(&busy, &own(0, false, 5, 2)), Some(0), "so does each channel");
+        let most: Vec<PadTrigger> = (0..17).map(|n| own(n + 1, false, n, 1)).collect();
+        assert_eq!(free_number(&most, &own(0, false, 5, 1)), Some(18), "17 is the one of the record key");
+        assert_eq!(free_number(&most, &own(0, false, 5, 2)), Some(0));
+    }
+
+    #[test]
+    fn a_pad_that_sends_what_the_record_key_sends_is_known() {
+        let usual = pad(17);
+        assert!(!usual.same_as_record(), "its press is 127, the record key sends 1");
+        assert!(PadTrigger { send: Sends::Release, ..usual }.same_as_record());
+        assert!(PadTrigger { on: 1, ..own(3, false, 17, 1) }.same_as_record());
+        assert!(!PadTrigger { on: 1, ..own(3, false, 17, 2) }.same_as_record());
+        assert!(!PadTrigger { send: Sends::Release, ..own(3, true, 17, 1) }.same_as_record());
     }
 
     #[test]
     fn a_pad_finds_the_binding_of_the_settings() {
         let p = own(1, false, 20, 3);
-        let mine =
-            Binding { name: "Horn".into(), console: None, trigger: p.trigger(), action: sound("/a.wav") };
-        let wide = Binding {
-            name: String::new(),
-            console: None,
-            trigger: Trigger { kind: Kind::ControlChange, number: 20, channel: None, value: None },
-            action: Action::StopSounds,
+        let mine = binding(p.trigger(), sound("/a.wav"));
+        let any = Trigger { kind: Kind::ControlChange, number: 20, channel: None, value: None };
+        let wide = binding(any, Action::StopSounds);
+        let other = binding(Trigger { number: 21, ..p.trigger() }, sound("/a.wav"));
+        let list = [other, wide, mine];
+        assert_eq!(bindings_for(&list, &p), vec![1, 2]);
+        assert_eq!(own_binding(&list, &p), Some(2), "the one for any channel is not the pad's own");
+    }
+
+    #[test]
+    fn a_binding_that_answers_more_than_the_pad_is_shown_and_left_alone() {
+        let p = own(1, false, 20, 3);
+        for trigger in [
+            Trigger { channel: None, ..p.trigger() },
+            Trigger { value: None, ..p.trigger() },
+            Trigger { channel: None, value: None, ..p.trigger() },
+        ] {
+            let mut list = vec![binding(trigger, Action::StopSounds)];
+            assert_eq!(bindings_for(&list, &p), vec![0]);
+            assert!(is_wide(&list[0], &p) && own_binding(&list, &p).is_none());
+            assert_eq!(apply(&mut list, &p, Built::Remove), Applied::Unchanged);
+            assert_eq!(apply(&mut list, &p, Built::Set(sound("/a.wav"))), Applied::Changed);
+            assert_eq!((list.len(), &list[0].action), (2, &Action::StopSounds));
+            assert_eq!(own_binding(&list, &p), Some(1));
+        }
+        let note = own(1, true, 40, 1);
+        assert!(
+            !is_wide(&binding(note.trigger(), Action::StopSounds), &note),
+            "a note has no value to wait for"
+        );
+    }
+
+    #[test]
+    fn a_binding_belongs_to_the_console_it_was_made_for() {
+        let here = own(1, true, 40, 1);
+        let there = PadTrigger { console: ConsoleKey::from_hex("ee"), ..here };
+        let mut list = Vec::new();
+        apply(&mut list, &here, Built::Set(Action::StopSounds));
+        assert_eq!(list[0].source.as_deref(), Some("00000000000000ff"));
+        assert!(here.runs(&list[0]) && !there.runs(&list[0]));
+        assert!(own_binding(&list, &there).is_none());
+
+        list[0].source = None;
+        assert_eq!(own_binding(&list, &here), Some(0), "made before consoles were told apart");
+        let one_of_two = PadTrigger { alone: false, ..here };
+        assert!(one_of_two.runs(&list[0]) && own_binding(&list, &one_of_two).is_none());
+        assert_eq!(apply(&mut list, &one_of_two, Built::Remove), Applied::Unchanged);
+    }
+
+    #[test]
+    fn a_binding_follows_the_message_of_its_pad() {
+        let before = PadTrigger { send: Sends::Release, ..own(1, false, 20, 1) };
+        for now in [
+            PadTrigger { send: Sends::Both, ..before },
+            PadTrigger { control: 21, ..before },
+            PadTrigger { channel: 2, ..before },
+            PadTrigger { note: true, ..before },
+            PadTrigger { off: 3, ..before },
+        ] {
+            let mut list = Vec::new();
+            apply(&mut list, &before, Built::Set(Action::StopSounds));
+            assert_eq!(follow(&mut list, &[now, pad(5)], &before, &now), Followed::Moved, "{now:?}");
+            assert_eq!((list.len(), own_binding(&list, &now)), (1, Some(0)));
+            assert_eq!(follow(&mut list, &[now, pad(5)], &before, &now), Followed::Same);
+        }
+    }
+
+    #[test]
+    fn a_release_that_still_runs_something_is_found() {
+        let both = own(1, false, 20, 1);
+        let release = PadTrigger { send: Sends::Release, ..both };
+        let mut list = Vec::new();
+        apply(&mut list, &release, Built::Set(Action::StopSounds));
+        assert!(own_binding(&list, &both).is_none());
+        assert_eq!(bindings_for(&list, &both), vec![0], "the pad says what its release does");
+        assert!(bindings_for(&list, &PadTrigger { send: Sends::Press, ..both }).is_empty());
+    }
+
+    #[test]
+    fn a_binding_stays_where_another_pad_has_to_do_with_it() {
+        let before = own(1, false, 20, 1);
+        let now = PadTrigger { control: 21, ..before };
+        let made = || {
+            let mut list = Vec::new();
+            apply(&mut list, &before, Built::Set(Action::StopSounds));
+            list
         };
-        let other = Binding { trigger: Trigger { number: 21, ..p.trigger() }, ..mine.clone() };
-        assert_eq!(bindings_for(&[other, wide, mine], &p), vec![1, 2]);
+        for other in [own(2, false, 20, 1), own(2, false, 21, 1)] {
+            let mut list = made();
+            assert_eq!(follow(&mut list, &[now, other], &before, &now), Followed::Left);
+            assert_eq!(list, made());
+        }
+        let mut list = made();
+        apply(&mut list, &now, Built::Set(sound("/a.wav")));
+        let both = list.clone();
+        assert_eq!(follow(&mut list, &[now], &before, &now), Followed::Left, "two would run at once");
+        assert_eq!(list, both);
+        assert_eq!(follow(&mut [], &[now], &before, &now), Followed::Same);
     }
 
     #[test]
@@ -489,6 +687,7 @@ mod tests {
         assert_eq!((fields.what, fields.action), (What::Openstentor, None));
         assert_eq!(build(&fields, Some(&custom)), Ok(Built::Set(custom)));
         assert!(matches!(build(&fields, None), Ok(Built::Incomplete(_))));
+        assert!(matches!(build(&fields, Some(&sound("/a.wav"))), Ok(Built::Incomplete(_))));
     }
 
     #[test]
@@ -506,6 +705,11 @@ mod tests {
         assert_eq!((keys.what, keys.keys.as_str()), (What::Keys, "F5"));
         let shell = Action::Shell { program: "ls".into(), args: vec!["-l".into()] };
         assert_eq!(build(&Fields::of(&shell), None), Ok(Built::Set(shell)));
+        let spaced = Action::Shell { program: "notify-send".into(), args: vec!["Fader at the top".into()] };
+        assert_eq!(build(&Fields::of(&spaced), None), Ok(Built::Set(spaced)));
+        let open =
+            Fields { what: What::Command, program: "ls".into(), args: "\"a".into(), ..Fields::default() };
+        assert!(build(&open, None).is_err());
         let mute = Action::Api {
             command: Command::ChannelMute { channel: crate::api::types::ChannelRef::Number(3), muted: true },
         };
@@ -534,13 +738,9 @@ mod tests {
         }
         assert!(list.is_empty());
         apply(&mut list, &p, Built::Set(sound("/b.wav")));
-        assert!(
-            matches!(
-                apply(&mut list, &p, Built::Incomplete("a sound is missing".into())),
-                Applied::Removed(0, _)
-            ),
-            "a choice that lacks something leaves no binding"
-        );
+        let missing = Built::Incomplete("a sound is missing".into());
+        assert_eq!(apply(&mut list, &p, missing), Applied::Unchanged);
+        assert_eq!(list[0].action, sound("/b.wav"), "what the pad does stays until the choice is complete");
     }
 
     #[test]

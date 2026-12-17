@@ -340,9 +340,11 @@ kommando i dette dokument. `shell` starter `program` med `args` **uden en shell*
 anførselstegn, ingen `&&`, ingen rør: skriv et script, og kald det), med meddelelsen i
 `OPENSTENTOR_MIDI_KIND`, `_CHANNEL`, `_NUMBER` og `_VALUE`; højst 8 programmer kører på én gang.
 Med flere konsoller virker en binding på den konsol, dens meddelelse kom fra; `console`, et navn eller en
-nøgle ved siden af `trigger`, sender den til en anden. `shell`-programmer får navnet i
+nøgle ved siden af `trigger`, sender den til en anden, og `source`, hele nøglen til en konsol, får den til kun at svare
+den konsol. `shell`-programmer får navnet i
 `OPENSTENTOR_CONSOLE`. `midi.note` sender noder til konsollen, hvilket kun
-virker, hvis konsollen er sat til at reagere på MIDI-indgang.
+virker, hvis konsollen er sat til at reagere på MIDI-indgang. En binding, der trykker på en pad eller sender en node,
+kører ikke igen inden for 0,4 sekund, så konsollens svar ikke starter den i det uendelige.
 
 ### Gøre noget på denne computer
 
@@ -365,7 +367,8 @@ hånden:
   sædvanlige udgang, når det mangler: kun Linux. `volume` er 0 til 100 (100, når det mangler), kun Linux og macOS.
   `mode` er `toggle` (standarden: et tryk starter lyden, næste tryk stopper den), `one_shot` (hvert tryk afspiller den
   fra begyndelsen til enden) eller `hold` (den spiller, mens padden holdes nede: padden skal også sende sin slip, hvad
-  en note gør med en note off og en controller ved at gå tilbage til 0). Flere lyde spiller sammen, højst seksten. En
+  en note gør med en note off og en controller med enhver anden værdi end trykkets, eller med 0, når udløseren ikke har
+  nogen `value`; den stopper også, når konsollen forsvinder). Flere lyde spiller sammen, højst seksten. En
   fil, afspilleren ikke kan læse (en MP3, for eksempel), konverteres én gang med `ffmpeg`, og kopien gemmes i
   cachemappen.
 - `keys` trykker en genvej: modifikatorerne `Ctrl`, `Alt`, `Shift` og `Super`, så én tast, som `F5`, `Space`,
@@ -380,7 +383,10 @@ På Linux går tastetryk gennem RemoteDesktop-portalen (`org.freedesktop.portal.
 tilbyder: OpenStentor beder kun om tastaturet, med `persist_mode` 2 (til det trækkes tilbage), og gemmer
 gendannelsesnøglen i `keyboard-token` i tilstandsmappen, så skrivebordet kun spørger én gang. Så sender det
 tastesymbolerne med `NotifyKeyboardKeysym`, modifikatorerne først og sluppet sidst. Intet trykkes, før personen har
-valgt “Tillad tastetryk” i padeditoren; er tilladelsen trukket tilbage, afvises trykket. På Windows og macOS og på et
+valgt “Tillad tastetryk” i padeditoren. Er tilladelsen trukket tilbage, kan skrivebordet spørge én gang ved et tryk;
+afvises det, eller svarer ingen inden for 20 sekunder, glemmes gendannelsesnøglen, og padden tilbyder igen “Tillad
+tastetryk”. En genvej, der ikke kan trykkes inden for et sekund, droppes, så den ikke havner i et andet vindue. Kun du
+kan læse gendannelsesnøglen. På Windows og macOS og på et
 skrivebord uden denne portal gør `keys` ingenting, og siden Pads siger det.
 
 Intet af dette virker, mens OpenStentor ikke kører: bindingerne køres af programmet, som skal køre, i baggrunden, når
@@ -393,11 +399,20 @@ en tastaturgenvej, køre en kommando eller en handling i OpenStentor. Valget er 
 editoren finder den binding, hvis udløser svarer på padens meddelelse (padens kanal og nodens eller controllerens
 nummer; for en pad uden egen meddelelse controller 0 til 63 på kanal 1, nummereret som padden), og opretter, ændrer
 eller fjerner den. Den vises i Indstillinger, MIDI-bindinger, hvor den kan omdøbes eller slettes, og en lyd eller en
-genvej gemmes der, som den er. At vælge noget slår “Kør bindingerne” til.
+genvej gemmes der, som den er. Bindingen har konsollens nøgle i `source`. I en kommandos argumenter står et med
+mellemrum mellem lige anførselstegn.
 
-Når to pads sender den samme meddelelse, siger editoren det og tilbyder det laveste nummer, som ingen anden pad
-sender. At bruge det skriver `padTriggerCustom` og `padTriggerControl` for den pad med den samme skrivning som rækkerne
-“Egen meddelelse” og “Controller”. Bindingen bliver på den gamle meddelelse.
+At vælge noget slår aldrig “Kør bindingerne” til: Så længe det er slået fra, siger padden, at den ingenting gør, og hvor
+mange andre bindinger der ville køre, med en tast til at slå det til. Et ufuldstændigt valg lader det være, padden
+gjorde, og siden siger, hvad det er. “Ingenting” fjerner bindingen, og det kan fortrydes på siden. Enhver anden binding,
+som et tryk eller et slip på padden kører, står der også: En, der kun er til denne pad, kan fjernes dér; en til enhver
+kanal, enhver værdi af en controller eller, med flere konsoller, enhver konsol ændres kun i Indstillinger.
+
+Når to pads sender den samme meddelelse, eller en pad sender optagetastens (controller 17 på kanal 1, 1 og så 0), siger
+editoren det og tilbyder det laveste nummer, som intet andet sender. At bruge det skriver `padTriggerCustom` og `padTriggerControl` for den pad med den samme skrivning som rækkerne
+“Egen meddelelse” og “Controller”. En pads binding følger dens meddelelse, når den ændres i editoren, medmindre en anden
+pad sender den gamle eller den nye, eller den nye allerede har en binding: Så bliver den på den gamle meddelelse, og
+siden siger det med en tast til at fjerne den.
 
 ## Skrivebord: beskeder, tastaturgenveje og meddelelsesfeltet
 
