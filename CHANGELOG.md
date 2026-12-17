@@ -4,6 +4,26 @@ All notable changes to this project are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - unreleased
+
+### Added
+
+- The soundboard of this computer. The Pads page has a second side, "On this computer", beside "On the console":
+  tiles of the look of the pads, as many as you want, in pages that you name. Each tile has a name, a colour, a
+  sound of the library, a volume, and toggle, one shot or hold. Click or touch plays it, a playing tile shows how
+  far it is and stops when pressed again, and Escape stops every sound. Sounds are added by dropping files on the
+  board or from the library, and tiles are moved by dragging or with Ctrl and the arrow keys. A sound whose file is
+  gone is marked and can be given another.
+- The output of the board is chosen once (the usual output of the system, or a channel of the console, so that the
+  sound reaches the stream). Nothing is written to the console.
+- A tile can be played by a MIDI trigger pad of the console (through the binding of Settings, MIDI bindings), by a
+  global keyboard shortcut where the desktop offers them, by the command line (`openstentor sound play NAME`, `sound
+  stop`, `sound list`) and by the local API (`sound.play`, `sound.stop`, `sounds.list`, error `unknown_sound`).
+- A tile can be sent to a pad of the console through the usual sending of sounds, and a sound pad whose sound is in
+  the library can be added to the board from its menu.
+- The board is kept in `soundboard.json` of the data folder, written to a temporary file then renamed. A file that
+  cannot be read is never overwritten.
+
 ## [0.3.0] - unreleased
 
 ### Confirmed on a real console

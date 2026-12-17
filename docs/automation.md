@@ -26,6 +26,9 @@ openstentor mute-all [on|off|toggle]            # every channel at once, for an 
 openstentor pad press BANK PAD
 openstentor pad shown PAD                       # a pad of the bank the console shows now
 openstentor pad save BANK PAD [--cut] [--output DIR]   # save the sound of a pad to this computer
+openstentor sound play NAME                     # a tile of the soundboard of this computer, whatever the case
+openstentor sound stop [NAME]                   # one tile, or every sound of this computer
+openstentor sound list                          # the tiles, page by page
 openstentor bank select N | next | previous
 openstentor record start|pause|resume|stop|toggle|marker|status
 openstentor show list | save [--include-credentials] [--output DIR]   # (also: save-show)
@@ -99,6 +102,9 @@ supported.
 | `param.list` / `param.get` / `param.set` | `name` [, `value`] | see below |
 | `midi.note` | `channel` 1 to 16, `note`, `velocity` (100), `duration_ms` (100, max 5000) | `{ok}` |
 | `app.show` | none | `{ok}`, raises the window |
+| `sounds.list` | none | `{output, pages: [{page, name, tiles: [{name, mode, volume, playing, gone, file}]}]}`; `file` on the local socket only |
+| `sound.play` | `name` | `{ok}`: presses the tile of the soundboard called `name`; no console is needed |
+| `sound.stop` | `name` (every sound without it) | `{ok, stopped}` |
 | `events.subscribe` / `events.unsubscribe` | see Events | `{subscribed}` |
 | `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | local socket only |
 
@@ -175,7 +181,8 @@ The `error.data.code` string and the JSON-RPC number never change:
 -32602, `internal` -32603, `not_connected` -32000, `unknown_channel` -32001, `ambiguous_channel`
 -32002, `unknown_pad` -32003, `unknown_parameter` -32004, `read_only` -32005, `not_allowed`
 -32006, `wrong_state` -32007, `timeout` -32008, `too_large` -32009, `unsupported` -32010,
-`failed` -32011, `not_running` -32012, `unknown_console` -32013, `ambiguous_console` -32014.
+`failed` -32011, `not_running` -32012, `unknown_console` -32013, `ambiguous_console` -32014,
+`unknown_sound` -32015.
 
 ## Examples
 
@@ -402,6 +409,39 @@ deleted, and a sound or a shortcut is kept as it is there. Choosing something tu
 When two pads send the same message, the editor says so and offers the lowest number that no other pad sends.
 Using it writes `padTriggerCustom` and `padTriggerControl` of that pad through the same write as the "Own
 message" and "Controller" rows. The binding stays on the old message.
+
+## The soundboard of this computer
+
+The Pads page has two sides, "On the console" and "On this computer". The second is a board of tiles that play
+sounds of the library on this computer: as many tiles as you want, in pages that you name. A tile has a name, a
+colour, a sound, a volume and a way of acting: toggle (press to play, press again to stop), one shot (each press
+plays it from the start) or hold (plays while it is pressed). A tile that plays shows how far it is and stops when it
+is pressed again; Escape, the key "Stop all sounds" and the global shortcut of the same name stop everything. Files
+are added by dropping them on the board, from the library, or from a sound pad ("Add to the soundboard" in its
+menu, when the sound is in the library under the same name). Tiles are moved by dragging, or with Ctrl and the
+arrow keys. A sound whose file is gone is marked "Missing" and can be given another.
+
+The output is chosen once for the board: the usual output of the system, or a channel of the console, which brings
+the sound to the stream through the fader of that channel. Nothing is written to the console. The board is kept in
+`soundboard.json` of the data folder, written to a temporary file then renamed; only a missing file is an empty
+board, and a file that cannot be read is left alone.
+
+A tile can be played by:
+
+- a click or a touch on the page;
+- a pad of the console: in the editor of the tile, "Played by a pad of the console" lists the MIDI trigger pads,
+  and the choice is the binding of Settings, MIDI bindings, that answers the message of the pad (see From a pad),
+  which the tile keeps up to date when its sound, volume, mode or the output changes;
+- a global keyboard shortcut, in advanced mode: the tile is then listed in Settings, Keyboard shortcuts, as "Play
+  NAME on the soundboard", with the command that does the same. Choose the keys again so that the desktop asks for
+  it;
+- the command line and the local API: `openstentor sound play NAME`, `sound.play` with `name`. An unknown name is
+  `unknown_sound`, a name that two tiles share is `invalid_params`, a sound that is gone is `failed`, and when the
+  application is not running `sound play` is `not_running` like the other commands that need it. A tile that plays
+  while held plays to its end when it is asked this way.
+
+At most 16 sounds play together. A sound never starts by itself when the application opens, nor after an
+import: only a press, a pad, a shortcut or a command starts one. In demonstration mode nothing is heard.
 
 ## Desktop: notifications, keyboard shortcuts and the tray
 
