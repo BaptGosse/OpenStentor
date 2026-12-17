@@ -21,10 +21,12 @@ openstentor channel 3 mute [on|off|toggle]      # voie 3, ou V1, V2, "Combo 1"..
 openstentor channel 3 unmute
 openstentor channel 2 listen [on|off|toggle]    # voies physiques seulement
 openstentor channel V2 level 80%                # faders virtuels seulement (7 à 9) ; 0.8 marche aussi
+openstentor mute-all [on|off|toggle]            # toutes les voies à la fois, pour une urgence
 openstentor pad press BANK PAD
+openstentor pad shown PAD                       # un pad de la banque que la console affiche en ce moment
 openstentor pad save BANK PAD [--cut] [--output DIR]   # enregistre le son d’un pad sur cet ordinateur
 openstentor bank select N | next | previous
-openstentor record start|pause|resume|stop|marker|status
+openstentor record start|pause|resume|stop|toggle|marker|status
 openstentor show list | save [--include-credentials] [--output DIR]   # (aussi : save-show)
 openstentor param list | get NAME | set NAME VALUE
 openstentor watch [--topic T]... [--channel C]... [--meters [HZ]]
@@ -335,8 +337,75 @@ guillemets, ni `&&`, ni tubes : écrivez un script et appelez-le), avec le messa
 `OPENSTENTOR_MIDI_KIND`, `_CHANNEL`, `_NUMBER` et `_VALUE` ; 8 programmes au plus tournent en même temps.
 Avec plusieurs consoles, une liaison agit sur la console dont son message est venu ; `console`, un nom ou une
 clé placé à côté de `trigger`, l’envoie à une autre. Les programmes `shell` reçoivent le nom dans
-`OPENSTENTOR_CONSOLE`. Les raccourcis clavier ne sont pas encore disponibles. `midi.note` envoie des notes à la console, ce qui ne fait
+`OPENSTENTOR_CONSOLE`. `midi.note` envoie des notes à la console, ce qui ne fait
 quelque chose que si la console est réglée pour réagir à l’entrée MIDI.
+
+## Bureau : notifications, raccourcis clavier et zone de notification
+
+Ces trois fonctions vivent dans l’application, pas dans un programme à part, et n’agissent que par les commandes
+ci-dessus, avec les mêmes garde-fous : rien n’est écrit sur la console que la ligne de commande ne pourrait pas écrire.
+
+### Notifications
+
+Réglages, Notifications a un interrupteur pour chacune. Toutes sont activées sauf la dernière.
+
+| Notification | Quand | Bouton |
+|---|---|---|
+| Console perdue pendant un enregistrement | une console qui enregistrait ne répond plus | |
+| Espace d’enregistrement presque plein | il reste moins de 15 minutes d’enregistrement, une fois par enregistrement | |
+| Enregistrement terminé | un enregistrement se termine : sa durée est indiquée | La copier : ouvre la page Enregistrements sur l’enregistrement le plus récent, la copie n’est pas lancée |
+| Longue copie ou export terminé | l’opération a duré plus de 20 secondes et la fenêtre n’est pas au premier plan | |
+| Console de retour | la console répond de nouveau après avoir disparu | |
+
+Les règles : pendant qu’un enregistrement tourne, seules les deux premières parlent. Rien n’est dit de ce que vous
+venez de faire dans la fenêtre (un enregistrement terminé ou une copie finie pendant que la fenêtre est au premier
+plan reste silencieux), et un seul événement donne une seule notification. Une console qu’on relit seulement après un
+accroc n’est pas « absente ».
+
+Linux et les BSD utilisent le service du bureau, `org.freedesktop.Notifications`, auquel répondent GNOME, KDE et les
+autres bureaux et qu’un Flatpak peut appeler (son manifeste l’autorise). Windows affiche un toast fabriqué par
+PowerShell, sous le nom OpenStentor, et macOS utilise `osascript` ; ni l’un ni l’autre n’affiche de bouton pour
+l’instant. Quand le système refuse, le message reste dans la fenêtre.
+
+### Raccourcis clavier globaux
+
+Réglages, Raccourcis clavier indique ce que fait chaque raccourci :
+
+| Action | Ligne de commande |
+|---|---|
+| Démarrer ou arrêter l’enregistrement | `openstentor record toggle` |
+| Ajouter un marqueur | `openstentor record marker` |
+| Tout mettre en muet (urgence) ; un second appui remet ce qui était en muet avant | `openstentor mute-all toggle` |
+| Couper ou réactiver le son de la voie 1 à 9 | `openstentor channel N mute toggle` |
+| Appuyer sur le pad 1 à 8 de la banque affichée | `openstentor pad shown N` |
+| Écouter la voie 1 à 6 | `openstentor channel N listen toggle` |
+
+Aucune touche n’est définie au départ, et OpenStentor n’en choisit jamais. Là où le bureau propose le portail
+GlobalShortcuts (GNOME 48 et suivants, KDE, sous Wayland et souvent sous X11), le bouton « Choisir les touches »
+enregistre les raccourcis et le bureau affiche sa propre fenêtre, où vous choisissez chaque touche. Le bureau les garde
+et, une fois choisis, ils sont enregistrés de nouveau à chaque démarrage. Un appui sur une touche est une seule action,
+même si la fenêtre a le focus et l’entend aussi : la même action entendue deux fois en moins de 0,4 s ne s’exécute
+qu’une fois.
+
+Sous Windows, macOS et sur les bureaux sans portail, OpenStentor ne définit pas encore de raccourci lui-même. La page
+le dit et donne la commande exacte de chaque action avec un bouton Copier : associez-la dans les réglages du clavier de
+votre système. Avec un Flatpak, la commande est `flatpak run --command=openstentor io.github.baptgosse.OpenStentor ...`.
+
+### L’icône de la zone de notification
+
+Tant que l’application reste en arrière-plan (Réglages, Arrière-plan), son icône est un disque rouge pendant un
+enregistrement, orange quand toutes les voies sont en muet et gris quand une console est absente ; son infobulle le dit
+dans votre langue. Son menu contient l’état, Démarrer ou Arrêter l’enregistrement, Tout mettre en muet ou Tout
+réactiver, Ajouter un marqueur, Afficher OpenStentor et Quitter.
+
+GNOME ne dessine aucune icône de ce genre sans son extension « AppIndicator and KStatusNotifierItem Support ». Quand
+aucune n’est trouvée, Réglages le dit, et fermer la fenêtre quitte l’application au lieu de la cacher dans une zone de
+notification qui n’apparaît jamais.
+
+Pour les captures d’écran, `OPENSTENTOR_DESKTOP_STATE` accepte des mots en mode démo : `shortcuts-bound` (touches
+d’exemple), `shortcuts-none` (pas de portail), `shortcuts-failed`, `notifications-none` ; les états `tray-gnome` et
+`tray-ok` de Réglages viennent avec `--state`. Une démonstration n’envoie jamais de notification au bureau et n’y
+enregistre jamais de raccourci.
 
 ## Préférences
 
@@ -349,11 +418,13 @@ quelque chose que si la console est réglée pour réagir à l’entrée MIDI.
 | `osc_enabled`, `osc_port`, `osc_feedback` | `false`, `9172`, `""` | passerelle OSC |
 | `midi_enabled`, `midi_bindings` | `false`, `[]` | liaisons MIDI |
 | `keep_in_background`, `start_hidden` | `false`, `false` | fermer la fenêtre laisse l’application tourner (icône dans la zone de notification, Linux) ; ouvrir sans fenêtre |
+| `notify_lost`, `notify_full`, `notify_ended`, `notify_copied`, `notify_back` | `true` pour les quatre premières, `false` | les cinq notifications |
+| `shortcuts_chosen` | `false` | les raccourcis globaux ont été choisis une fois : le portail est interrogé à chaque démarrage |
 | `physical_level`, `restore`, `board_import`, `unused_files` | `false` | comportements en cours de test, voir plus bas |
 
-La page Settings de l’application modifie toutes ces clés, les applique aussitôt (sans redémarrage),
+La page Réglages de l’application modifie toutes ces clés, les applique aussitôt (sans redémarrage),
 affiche le jeton sur demande, le copie ou le remplace, et propose un éditeur pour les liaisons MIDI avec
-un bouton « Learn » qui lit le déclencheur à partir d’un appui sur un pad. `physical_level` (`false` par défaut) active
+un bouton « Apprendre » qui lit le déclencheur à partir d’un appui sur un pad. `physical_level` (`false` par défaut) active
 le comportement en cours de test qui règle le niveau des voies physiques ; il a coupé le
 son sur une vraie console, donc laissez-le désactivé sauf si vous aidez à le tester. `restore` permet de réécrire un show enregistré
 sur la console, `board_import` permet à un fichier de tableau de remplacer des pads et `unused_files` permet de supprimer des sons

@@ -53,7 +53,7 @@ og nogle sider siger stadig »RØDE Central«, som i dag er navnet på RØDEs se
 | Avanceret editor, én side pr. APHEX-processor, visning i realtid | both | 1.0.0 | yes (sim) | Der tegnes kurver for EQ, filter, gate, de-esser og kompressor; gain reduction vises ikke. |
 | Højpasfilter | both | 1.0.0 | yes (sim) | Nogle flag for udvidet område har ukendt betydning. |
 | Noise gate (threshold, attack, hold, release, range, hysteresis) | both | 1.0.0 | yes (sim) | Enhederne i visningen kalibreres stadig. Mærkater rettet i 1.0.6. |
-| De-esser | both | 1.0.0 | yes (sim) | |
+| De-esser (dæmper hvislelyde) | both | 1.0.0 | yes (sim) | |
 | Kompressor | both | 1.0.0 | yes (sim) | Håndteringen af ratio rettet i 1.6.3 og 1.7.0. Visningskurven for ratio er ikke bekræftet. |
 | Parametrisk EQ med tre bånd (low shelf, mid bell, high bell, gain, Q) | both | 1.0.0 | yes (sim) | |
 | Aural Exciter | both | 1.0.0 | yes (sim) | Støjproblem rettet i 1.5.2. |
@@ -118,7 +118,7 @@ og nogle sider siger stadig »RØDE Central«, som i dag er navnet på RØDEs se
 | Lydpad: Replay eller Continue (i Toggle) | both | 1.0.2 | yes (sim) | |
 | Lydpad: beskær start og slut, ind- og udtoning, skubber | both | 1.0.0 | yes (sim) | Egen side. |
 | Lydpad: trim (gain) pr. pad | both | 1.3.2 | yes (sim) | Trim bevares over genstarter siden 1.4.4. |
-| Lydpad: optag direkte på en pad fra mixeren | console | 1.0.0 | no | |
+| Lydpad: optag direkte på en pad fra mixeren | console | 1.0.0 | yes (sim) | Computeren optager fra hovedmixet, én kanal eller computerens egen lyd og lægger det derefter på padden. Linux først. |
 | Lydpad: routing til back-channel, også CallMe | both | 1.6.4 | no | |
 | Effektpad: vælg én mikrofonkanal (én pr. pad siden 1.1.1) | both | 1.1.1 | yes (sim) | Fire mikrofoner og to trådløse kanaler kan vælges. |
 | Effektpad: Latching eller momentary | both | 1.0.0 | yes (sim) | |
@@ -150,11 +150,11 @@ og nogle sider siger stadig »RØDE Central«, som i dag er navnet på RØDEs se
 | Multitrack på microSD / USB: fra, pre-fader eller post-fader | both | 1.0.0 | yes (sim) | |
 | Spring behandlingen over i multitrackfiler | console | 1.0.0 | yes (sim) | Filen med hovedmixet er stadig behandlet. |
 | Multitrackindholdet følger mixerens opsætning af kanaler (CallMe og Wireless med) | console | 1.7.3 | no | CallMe-kanaler er ikke med i USB-multitrack. |
-| Liste over optagelser og afspilning på enheden, spring på 15 s og 30 s, spring mellem markører | console | 1.0.0 | partial | Listen samt afspil og stop findes; spring findes ikke. |
-| Ikke-destruktiv beskæring og ind- og udtoning på enheden | console | 1.0.0 | no | |
-| Slet optagelser (på konsollen eller fra programmet) | both | 1.0.0 | no | |
+| Liste over optagelser og afspilning på enheden, spring på 15 s og 30 s, spring mellem markører | console | 1.0.0 | partial | På konsollen: listen, afspilning og stop. På kopierne: afspilning fra et vilkårligt sted, spring på 15 og 30 sekunder, 1x til 2x, markører. |
+| Ikke-destruktiv beskæring og ind- og udtoning på enheden | console | 1.0.0 | partial | Gøres på kopierne på computeren, som aldrig ændres: klippene anvendes ved eksporten. |
+| Slet optagelser (på konsollen eller fra programmet) | both | 1.0.0 | partial | En kopi på computeren kommer i papirkurven; sletning på konsollen sker på konsollen. |
 | Hent optagelser fra SD-kortet | app | 1.0.0 | yes (sim) | Hver fil kontrolleres, efter den er kopieret. |
-| Eksport med forudindstillinger til platforme eller eget format, samplingfrekvens, bitrate, lydstyrke; beskæring; eksport af mange filer | app | - | partial | Eksport til WAV, FLAC, MP3, AAC eller Opus, hver for sig eller blandet i én fil; ingen lydstyrke, preset eller beskæring. |
+| Eksport med forudindstillinger til platforme eller eget format, samplingfrekvens, bitrate, lydstyrke; beskæring; eksport af mange filer | app | - | partial | WAV, FLAC, MP3, AAC eller Opus, i den lydstyrke, som podcasts eller videosider forlanger, med klip, cover og kapitler; intet valg af samplingfrekvens. |
 | USB-multitrack til en DAW: 16 kanaler | both | 1.0.0 | no | Linux: PipeWire viser enheden. |
 | REC-knappen sender MIDI CC 17 (kanal 1) for at starte en DAW | console | 1.0.0 | no | |
 | Upload optagelser til RØDECaster Studio | both | 1.8.0 beta | out of scope | RØDEs skytjeneste; out of scope. |
@@ -271,9 +271,9 @@ og nogle sider siger stadig »RØDE Central«, som i dag er navnet på RØDEs se
 | Funktion | Hvor officielt | Siden FW | OpenStentor i dag | Noter |
 |---|---|---|---|---|
 | Styring af Stream Deck gennem MIDI | none (help article) | - | partial | Et Stream Deck kan køre OpenStentors kommandoer; det går ikke gennem MIDI. |
-| Tastaturgenveje og scripts, der udløses af pads | none | - | partial | Pads kan køre kommandoer gennem MIDI-bindinger; globale tastaturgenveje findes ikke. |
+| Tastaturgenveje og scripts, der udløses af pads | none | - | partial | Pads kører kommandoer gennem MIDI-bindinger. Globale genveje virker, hvor skrivebordet tilbyder dem (GNOME 48 og nyere, KDE). |
 | Kommandolinje: `save-show`, `info` | none | - | yes (sim) | Ikke en officiel funktion. |
-| Systembakke, start ved login, meddelelser om afbrudt forbindelse | none | - | partial | Start ved login tilbydes på alle systemer og ikonet i systembakken på Linux; skrivebordsnotifikationer tilbydes ikke. |
+| Systembakke, start ved login, meddelelser om afbrudt forbindelse | none | - | yes (sim) | Hver besked har sin egen kontakt. GNOME viser intet ikon i meddelelsesfeltet uden sin udvidelse. |
 | macOS og Windows | app | - | partial | Der findes builds til begge, men de er aldrig kørt på en rigtig maskine. |
 
 ## Ikke gengivet med vilje

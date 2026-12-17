@@ -15,10 +15,12 @@ openstentor channel 3 mute [on|off|toggle]      # 通道 3，也可以写 V1、V
 openstentor channel 3 unmute
 openstentor channel 2 listen [on|off|toggle]    # 仅限物理通道
 openstentor channel V2 level 80%                # 仅限虚拟推子（7 到 9）；写 0.8 也可以
+openstentor mute-all [on|off|toggle]            # 一次静音所有通道，用于紧急情况
 openstentor pad press BANK PAD
+openstentor pad shown PAD                       # 当前调音台显示的那一组里的一个音效垫
 openstentor pad save BANK PAD [--cut] [--output DIR]   # 把音效垫的声音保存到这台电脑
 openstentor bank select N | next | previous
-openstentor record start|pause|resume|stop|marker|status
+openstentor record start|pause|resume|stop|toggle|marker|status
 openstentor show list | save [--include-credentials] [--output DIR]   # （也可以写：save-show）
 openstentor param list | get NAME | set NAME VALUE
 openstentor watch [--topic T]... [--channel C]... [--meters [HZ]]
@@ -267,7 +269,52 @@ def script_load(settings):
 }
 ```
 
-触发器是 `note_on`、`note_off`、`control_change` 或 `program_change`，带有 `number`，还可以带 `channel`（1 到 16）和 `value`（力度或控制器的值）。`api` 运行本文档里的任何命令。`shell` 用 `args` 启动 `program`，**不经过 shell**（所以没有引号处理，不能用 `&&`，也不能用管道：请写一个脚本再去调用它），并把消息放在 `OPENSTENTOR_MIDI_KIND`、`_CHANNEL`、`_NUMBER` 和 `_VALUE` 里；同时最多运行 8 个程序。连着多台调音台时，绑定作用于消息来自的那台调音台；在 `trigger` 旁边写上 `console`，可以是名称或密钥，就会把它发给另一台。`shell` 程序会在 `OPENSTENTOR_CONSOLE` 里得到调音台的名称。键盘快捷键目前还不能用。`midi.note` 会向调音台发送音符，只有调音台被设置为响应 MIDI 输入时，才会有效果。
+触发器是 `note_on`、`note_off`、`control_change` 或 `program_change`，带有 `number`，还可以带 `channel`（1 到 16）和 `value`（力度或控制器的值）。`api` 运行本文档里的任何命令。`shell` 用 `args` 启动 `program`，**不经过 shell**（所以没有引号处理，不能用 `&&`，也不能用管道：请写一个脚本再去调用它），并把消息放在 `OPENSTENTOR_MIDI_KIND`、`_CHANNEL`、`_NUMBER` 和 `_VALUE` 里；同时最多运行 8 个程序。连着多台调音台时，绑定作用于消息来自的那台调音台；在 `trigger` 旁边写上 `console`，可以是名称或密钥，就会把它发给另一台。`shell` 程序会在 `OPENSTENTOR_CONSOLE` 里得到调音台的名称。`midi.note` 会向调音台发送音符，只有调音台被设置为响应 MIDI 输入时，才会有效果。
+
+## 桌面：通知、键盘快捷键和通知区域
+
+这三项都在应用里，不是单独的程序，它们只通过上面的命令起作用，并且受同样的保护：命令行写不进调音台的东西，它们也写不进去。
+
+### 通知
+
+“设置”里的“通知”为每一种通知提供一个开关。除了最后一种，其余都默认开启。
+
+| 通知 | 何时 | 按钮 |
+|---|---|---|
+| 录音时调音台断开 | 正在录音的调音台不再响应 | |
+| 录音空间快满了 | 剩余的录音时间不足 15 分钟，每次录音只提醒一次 | |
+| 录音结束 | 一次录音结束：会说出它的时长 | 复制：在最新的录音上打开“录音”页面，不会开始复制 |
+| 长时间复制或导出完成 | 操作用了超过 20 秒，并且窗口不在最前面 | |
+| 调音台已恢复 | 调音台消失之后重新响应 | |
+
+规则：录音进行时，只有前两种会提醒。你刚刚在窗口里做的事不会被提醒（窗口在最前面时结束的录音或完成的复制保持安静），一个事件只给出一条通知。调音台只是在短暂卡顿之后被重新读取，不算“断开”。
+
+Linux 和各种 BSD 使用桌面的服务 `org.freedesktop.Notifications`，GNOME、KDE 和其他桌面都能响应它，Flatpak 也可以调用它（它的清单允许这样做）。Windows 显示一个由 PowerShell 生成的 toast，名称是 OpenStentor，macOS 使用 `osascript`；目前这两者都不显示按钮。系统拒绝时，消息会留在窗口里。
+
+### 全局键盘快捷键
+
+“设置”里的“键盘快捷键”列出每个快捷键的作用：
+
+| 操作 | 命令行 |
+|---|---|
+| 开始或停止录音 | `openstentor record toggle` |
+| 添加标记 | `openstentor record marker` |
+| 全部静音（紧急）；再按一次，恢复之前静音的通道 | `openstentor mute-all toggle` |
+| 静音或取消静音通道 1 到 9 | `openstentor channel N mute toggle` |
+| 按下当前组的音效垫 1 到 8 | `openstentor pad shown N` |
+| 监听通道 1 到 6 | `openstentor channel N listen toggle` |
+
+一开始没有设置任何按键，OpenStentor 也永远不会替你选。桌面提供 GlobalShortcuts 门户的地方（GNOME 48 及更高版本、KDE，在 Wayland 上，在 X11 上通常也有），“选择按键”按钮会注册这些快捷键，桌面会显示它自己的对话框，你在里面为每一项选择按键。桌面会保存它们，选定之后，每次启动都会重新注册。按一次键就是一次操作，即使窗口有焦点、也听到了这次按键：同一个操作在 0.4 秒内被听到两次，只会执行一次。
+
+在 Windows、macOS 和没有门户的桌面上，OpenStentor 目前还不会自己设置任何快捷键。页面会这样说明，并给出每个操作的确切命令和一个“复制”按钮：请在你系统的键盘设置里绑定它。使用 Flatpak 时，命令是 `flatpak run --command=openstentor io.github.baptgosse.OpenStentor ...`。
+
+### 通知区域的图标
+
+应用留在后台时（“设置”里的“后台”），它的图标在录音时是红色圆点，所有通道都静音时是橙色，有调音台断开时是灰色；它的提示文字会用你的语言说明。它的菜单包含状态、开始录音或停止录音、全部静音或取消全部静音、添加标记、显示 OpenStentor 和退出。
+
+没有扩展“AppIndicator and KStatusNotifierItem Support”，GNOME 不会绘制这样的图标。找不到时，“设置”会这样说明，并且关闭窗口会退出应用，而不是把它藏进一个永远不会出现的通知区域。
+
+为了截图，演示模式下 `OPENSTENTOR_DESKTOP_STATE` 接受这些词：`shortcuts-bound`（示例按键）、`shortcuts-none`（没有门户）、`shortcuts-failed`、`notifications-none`；“设置”的状态 `tray-gnome` 和 `tray-ok` 通过 `--state` 使用。演示从不向桌面发送通知，也从不向它注册快捷键。
 
 ## 偏好设置
 
@@ -280,9 +327,11 @@ def script_load(settings):
 | `osc_enabled`、`osc_port`、`osc_feedback` | `false`、`9172`、`""` | OSC 桥接 |
 | `midi_enabled`、`midi_bindings` | `false`、`[]` | MIDI 绑定 |
 | `keep_in_background`、`start_hidden` | `false`、`false` | 关闭窗口后应用继续运行（Linux 上在通知区域显示图标）；启动时不显示窗口 |
+| `notify_lost`、`notify_full`、`notify_ended`、`notify_copied`、`notify_back` | 前四个为 `true`，其余为 `false` | 五种通知 |
+| `shortcuts_chosen` | `false` | 全局快捷键已经选过一次：每次启动都会向门户请求它们 |
 | `physical_level`、`restore`、`board_import`、`unused_files` | `false` | 仍在测试中的行为，见下文 |
 
-应用的 Settings 页面可以编辑以上所有设置，修改立即生效（不用重启），可以按需显示令牌、复制令牌或者更换令牌，还有一个 MIDI 绑定的编辑器，里面的“Learn”按钮会从按下的音效垫读出触发器。`physical_level`（默认 `false`）会打开一个仍在测试中的行为，用来设置物理通道的电平；它曾在真实的调音台上导致声音被切断，所以除非你在帮忙测试，否则请保持关闭。`restore` 允许把保存的 Show 写回去，`board_import` 允许用一个面板文件替换音效垫，`unused_files` 允许从调音台上删除声音。这三项只在模拟的调音台上试过：打开其中任何一项之前，请先在调音台上保存好你的 Show。
+应用的“设置”页面可以编辑以上所有设置，修改立即生效（不用重启），可以按需显示令牌、复制令牌或者更换令牌，还有一个 MIDI 绑定的编辑器，里面的“学习”按钮会从按下的音效垫读出触发器。`physical_level`（默认 `false`）会打开一个仍在测试中的行为，用来设置物理通道的电平；它曾在真实的调音台上导致声音被切断，所以除非你在帮忙测试，否则请保持关闭。`restore` 允许把保存的 Show 写回去，`board_import` 允许用一个面板文件替换音效垫，`unused_files` 允许从调音台上删除声音。这三项只在模拟的调音台上试过：打开其中任何一项之前，请先在调音台上保存好你的 Show。
 
 桥接如果无法启动（端口被占用、地址有误），会在终端里报告，应用则继续运行。
 

@@ -21,10 +21,12 @@ openstentor channel 3 mute [on|off|toggle]      # kanal 3, eller V1, V2, "Combo 
 openstentor channel 3 unmute
 openstentor channel 2 listen [on|off|toggle]    # kun fysiske kanaler
 openstentor channel V2 level 80%                # kun virtuelle fadere (7 til 9); 0.8 virker også
+openstentor mute-all [on|off|toggle]            # alle kanaler på én gang, til en nødsituation
 openstentor pad press BANK PAD
+openstentor pad shown PAD                       # en pad i den bank, som konsollen viser nu
 openstentor pad save BANK PAD [--cut] [--output DIR]   # gemmer lyden fra en pad på denne computer
 openstentor bank select N | next | previous
-openstentor record start|pause|resume|stop|marker|status
+openstentor record start|pause|resume|stop|toggle|marker|status
 openstentor show list | save [--include-credentials] [--output DIR]   # (også: save-show)
 openstentor param list | get NAME | set NAME VALUE
 openstentor watch [--topic T]... [--channel C]... [--meters [HZ]]
@@ -334,8 +336,72 @@ anførselstegn, ingen `&&`, ingen rør: skriv et script, og kald det), med medde
 `OPENSTENTOR_MIDI_KIND`, `_CHANNEL`, `_NUMBER` og `_VALUE`; højst 8 programmer kører på én gang.
 Med flere konsoller virker en binding på den konsol, dens meddelelse kom fra; `console`, et navn eller en
 nøgle ved siden af `trigger`, sender den til en anden. `shell`-programmer får navnet i
-`OPENSTENTOR_CONSOLE`. Tastaturgenveje findes endnu ikke. `midi.note` sender noder til konsollen, hvilket kun
+`OPENSTENTOR_CONSOLE`. `midi.note` sender noder til konsollen, hvilket kun
 virker, hvis konsollen er sat til at reagere på MIDI-indgang.
+
+## Skrivebord: beskeder, tastaturgenveje og meddelelsesfeltet
+
+Disse tre lever i programmet, ikke i et program for sig, og de virker kun gennem kommandoerne ovenfor, med de samme
+sikringer: der skrives intet til konsollen, som kommandolinjen ikke kunne skrive.
+
+### Beskeder
+
+Indstillinger, Beskeder har en kontakt til hver af dem. Alle er slået til undtagen den sidste.
+
+| Besked | Hvornår | Knap |
+|---|---|---|
+| Konsol tabt under optagelse | en konsol, der var i gang med at optage, svarer ikke mere | |
+| Optagepladsen er næsten fuld | der er mindre end 15 minutters optagelse tilbage, én gang pr. optagelse | |
+| Optagelsen er slut | en optagelse slutter: dens længde oplyses | Kopiér den: åbner siden Optagelser ved den nyeste optagelse, kopieringen startes ikke |
+| Lang kopi eller eksport færdig | den tog mere end 20 sekunder, og vinduet er ikke forrest | |
+| Konsollen er tilbage | konsollen svarer igen, efter at den var væk | |
+
+Reglerne: mens en optagelse kører, taler kun de to første. Der siges intet om det, du lige har gjort i vinduet (en
+optagelse, der slutter, eller en kopi, der bliver færdig, mens vinduet er forrest, forbliver tavs), og én hændelse giver
+én besked. En konsol, der kun læses igen efter et hik, er ikke »væk«.
+
+Linux og BSD-systemerne bruger skrivebordets tjeneste, `org.freedesktop.Notifications`, som GNOME, KDE og de andre
+skriveborde svarer på, og som en Flatpak må kalde (dens manifest tillader det). Windows viser en toast lavet af
+PowerShell, under navnet OpenStentor, og macOS bruger `osascript`; ingen af dem viser en knap for nu. Når systemet
+afviser, bliver beskeden i vinduet.
+
+### Globale tastaturgenveje
+
+Indstillinger, Tastaturgenveje viser, hvad hver genvej gør:
+
+| Handling | Kommandolinje |
+|---|---|
+| Start eller stop optagelse | `openstentor record toggle` |
+| Tilføj en markør | `openstentor record marker` |
+| Mute alt (nødsituation); et andet tryk sætter tilbage, hvad der var mutet før | `openstentor mute-all toggle` |
+| Mute eller slå lyden til på kanal 1 til 9 | `openstentor channel N mute toggle` |
+| Tryk på pad 1 til 8 i den viste bank | `openstentor pad shown N` |
+| Lyt til kanal 1 til 6 | `openstentor channel N listen toggle` |
+
+Først er ingen tast sat, og OpenStentor vælger aldrig en. Hvor skrivebordet tilbyder portalen GlobalShortcuts (GNOME 48
+og nyere, KDE, under Wayland og ofte under X11), registrerer knappen »Vælg taster« genvejene, og skrivebordet viser sin
+egen dialog, hvor du vælger hver tast. Skrivebordet husker dem, og når de er valgt, registreres de igen ved hver start.
+Et tastetryk er én handling, også selv om vinduet har fokus og hører det med: den samme handling, der høres to gange
+inden for 0,4 s, udføres én gang.
+
+På Windows, macOS og skriveborde uden portalen sætter OpenStentor endnu ingen genvej selv. Siden siger det og giver den
+præcise kommando for hver handling med en knap, Kopiér: knyt den til en tast i dit systems tastaturindstillinger. Med en
+Flatpak er kommandoen `flatpak run --command=openstentor io.github.baptgosse.OpenStentor ...`.
+
+### Ikonet i meddelelsesfeltet
+
+Så længe programmet bliver i baggrunden (Indstillinger, Baggrund), er dets ikon en rød skive, mens en optagelse kører,
+en orange, når alle kanaler er mutet, og en grå, når en konsol er væk; værktøjstippet siger det på dit sprog. Menuen
+rummer tilstanden, Start optagelse eller Stop optagelsen, Mute alt eller Slå lyden til overalt, Tilføj en markør, Vis
+OpenStentor og Afslut.
+
+GNOME tegner intet sådant ikon uden sin udvidelse »AppIndicator and KStatusNotifierItem Support«. Når ingen findes,
+siger Indstillinger det, og når vinduet lukkes, afsluttes programmet i stedet for at gemme sig i et meddelelsesfelt, der
+aldrig dukker op.
+
+Til billeder tager `OPENSTENTOR_DESKTOP_STATE` ord i demotilstand: `shortcuts-bound` (eksempeltaster), `shortcuts-none`
+(ingen portal), `shortcuts-failed`, `notifications-none`; tilstandene `tray-gnome` og `tray-ok` i Indstillinger kommer
+med `--state`. En demonstration sender aldrig en besked til skrivebordet og registrerer aldrig en genvej hos det.
 
 ## Indstillinger
 
@@ -348,11 +414,13 @@ virker, hvis konsollen er sat til at reagere på MIDI-indgang.
 | `osc_enabled`, `osc_port`, `osc_feedback` | `false`, `9172`, `""` | OSC-bro |
 | `midi_enabled`, `midi_bindings` | `false`, `[]` | MIDI-bindinger |
 | `keep_in_background`, `start_hidden` | `false`, `false` | når vinduet lukkes, kører programmet videre (ikon i meddelelsesfeltet, Linux); åbn uden et vindue |
+| `notify_lost`, `notify_full`, `notify_ended`, `notify_copied`, `notify_back` | `true` for de første fire, `false` | de fem beskeder |
+| `shortcuts_chosen` | `false` | de globale genveje er valgt én gang: portalen spørges om dem ved hver start |
 | `physical_level`, `restore`, `board_import`, `unused_files` | `false` | adfærd under test, se nedenfor |
 
-Programmets side Settings redigerer alle disse, tager dem i brug med det samme (ingen genstart),
+Programmets side Indstillinger redigerer alle disse, tager dem i brug med det samme (ingen genstart),
 viser tokenet, når du beder om det, kopierer det eller erstatter det, og har en editor til MIDI-bindingerne med
-en knap, »Learn«, der aflæser udløseren fra et tryk på en pad. `physical_level` (standard `false`) slår
+en knap, »Lær«, der aflæser udløseren fra et tryk på en pad. `physical_level` (standard `false`) slår
 den adfærd til, der er under test, og som sætter fysiske kanalers niveau; det viste sig at afbryde
 lyden på en rigtig konsol, så lad den være slået fra, medmindre du hjælper med at teste den. `restore` gør det muligt at skrive et gemt show
 tilbage, `board_import` gør det muligt for en boardfil at erstatte pads, og `unused_files` gør det muligt at slette lyde

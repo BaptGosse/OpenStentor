@@ -119,7 +119,7 @@ et certaines pages disent encore « RØDE Central », qui est aujourd’hui le n
 | Pad de son : Replay ou Continue (en Toggle) | both | 1.0.2 | yes (sim) | |
 | Pad de son : début et fin de rognage, fondu d’entrée et de sortie, curseur de lecture | both | 1.0.0 | yes (sim) | Page à part. |
 | Pad de son : réglage de niveau (trim) par pad | both | 1.3.2 | yes (sim) | Trim conservé après un redémarrage depuis 1.4.4. |
-| Pad de son : enregistrer directement dans un pad depuis le mélangeur | console | 1.0.0 | no | |
+| Pad de son : enregistrer directement dans un pad depuis le mélangeur | console | 1.0.0 | yes (sim) | L’ordinateur enregistre, depuis le mixage principal, une voie ou le son de l’ordinateur lui-même, puis le met sur le pad. Linux d’abord. |
 | Pad de son : routage du canal de retour, CallMe compris | both | 1.6.4 | no | |
 | Pad d’effets : choisir une voie de microphone (une par pad depuis 1.1.1) | both | 1.1.1 | yes (sim) | Quatre microphones et deux voies sans fil peuvent être choisis. |
 | Pad d’effets : à verrouillage (latching) ou momentané | both | 1.0.0 | yes (sim) | |
@@ -151,11 +151,11 @@ et certaines pages disent encore « RØDE Central », qui est aujourd’hui le n
 | Multipiste sur microSD / USB : désactivé, pré-fader ou post-fader | both | 1.0.0 | yes (sim) | |
 | Contourner le traitement dans les fichiers multipistes | console | 1.0.0 | yes (sim) | Le fichier du mixage principal reste traité. |
 | Le contenu multipiste suit la disposition des voies du mélangeur (CallMe et Wireless compris) | console | 1.7.3 | no | Les voies CallMe ne sont pas dans le multipiste USB. |
-| Liste des enregistrements et lecture sur l’appareil, sauts de 15 s et de 30 s, sauts de marqueur | console | 1.0.0 | partial | La liste ainsi que la lecture et l’arrêt sont là ; les sauts, non. |
-| Rognage et fondus non destructifs sur l’appareil | console | 1.0.0 | no | |
-| Supprimer des enregistrements (sur la console ou depuis l’application) | both | 1.0.0 | no | |
+| Liste des enregistrements et lecture sur l’appareil, sauts de 15 s et de 30 s, sauts de marqueur | console | 1.0.0 | partial | Sur la console : la liste, la lecture et l’arrêt. Sur les copies : lecture depuis n’importe quel endroit, sauts de 15 et de 30 secondes, de 1x à 2x, marqueurs. |
+| Rognage et fondus non destructifs sur l’appareil | console | 1.0.0 | partial | Fait sur les copies de l’ordinateur, qui ne sont jamais modifiées : les coupes sont appliquées à l’export. |
+| Supprimer des enregistrements (sur la console ou depuis l’application) | both | 1.0.0 | partial | Une copie sur l’ordinateur va à la corbeille ; la suppression sur la console se fait sur la console. |
 | Télécharger les enregistrements de la carte SD | app | 1.0.0 | yes (sim) | Chaque fichier est vérifié après sa copie. |
-| Exporter avec des préréglages de plateforme ou un format, une fréquence d’échantillonnage, un débit et une sonie personnalisés ; rognage ; export par lot | app | - | partial | Export en WAV, FLAC, MP3, AAC ou Opus, seul ou mélangé dans un seul fichier ; ni sonie, ni préréglage, ni rognage. |
+| Exporter avec des préréglages de plateforme ou un format, une fréquence d’échantillonnage, un débit et une sonie personnalisés ; rognage ; export par lot | app | - | partial | WAV, FLAC, MP3, AAC ou Opus, au volume voulu pour les podcasts ou les sites de vidéo, avec coupes, pochette et chapitres ; pas de choix de la fréquence d’échantillonnage. |
 | Multipiste USB vers une station de travail audio : 16 voies | both | 1.0.0 | no | Linux : PipeWire expose le périphérique. |
 | Le bouton REC envoie MIDI CC 17 (canal 1) pour démarrer une station de travail audio | console | 1.0.0 | no | |
 | Envoyer les enregistrements vers RØDECaster Studio | both | 1.8.0 beta | out of scope | Service en ligne de RØDE ; hors périmètre. |
@@ -272,9 +272,9 @@ et certaines pages disent encore « RØDE Central », qui est aujourd’hui le n
 | Fonction | Où, officiellement | Depuis le micrologiciel | OpenStentor aujourd’hui | Notes |
 |---|---|---|---|---|
 | Commande du Stream Deck par MIDI | none (help article) | - | partial | Un Stream Deck peut lancer des commandes d’OpenStentor ; il ne passe pas par MIDI. |
-| Raccourcis clavier et scripts déclenchés par les pads | none | - | partial | Les pads peuvent lancer des commandes par des liaisons MIDI ; les raccourcis clavier globaux n’existent pas. |
+| Raccourcis clavier et scripts déclenchés par les pads | none | - | partial | Les pads lancent des commandes par des liaisons MIDI. Les raccourcis globaux fonctionnent là où le bureau les propose (GNOME 48 et suivants, KDE). |
 | Ligne de commande : `save-show`, `info` | none | - | yes (sim) | Pas une fonction officielle. |
-| Zone de notification, lancement à l’ouverture de session, notifications de déconnexion | none | - | partial | Le lancement à l’ouverture de session est proposé sur tous les systèmes et l’icône de la zone de notification sous Linux ; les notifications du bureau, non. |
+| Zone de notification, lancement à l’ouverture de session, notifications de déconnexion | none | - | yes (sim) | Chaque notification a son interrupteur. GNOME n’affiche aucune icône de zone de notification sans son extension. |
 | macOS et Windows | app | - | partial | Des versions existent pour les deux, mais elles n’ont jamais été lancées sur une vraie machine. |
 
 ## Volontairement non reproduit

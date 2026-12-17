@@ -21,10 +21,12 @@ openstentor channel 3 mute [on|off|toggle]      # Kanal 3, oder V1, V2, "Combo 1
 openstentor channel 3 unmute
 openstentor channel 2 listen [on|off|toggle]    # nur physische Kanäle
 openstentor channel V2 level 80%                # nur virtuelle Fader (7 bis 9); 0.8 geht auch
+openstentor mute-all [on|off|toggle]            # alle Kanäle auf einmal, für den Notfall
 openstentor pad press BANK PAD
+openstentor pad shown PAD                       # ein Pad der Bank, die die Konsole gerade zeigt
 openstentor pad save BANK PAD [--cut] [--output DIR]   # speichert den Sound eines Pads auf diesem Computer
 openstentor bank select N | next | previous
-openstentor record start|pause|resume|stop|marker|status
+openstentor record start|pause|resume|stop|toggle|marker|status
 openstentor show list | save [--include-credentials] [--output DIR]   # (auch: save-show)
 openstentor param list | get NAME | set NAME VALUE
 openstentor watch [--topic T]... [--channel C]... [--meters [HZ]]
@@ -334,8 +336,75 @@ Quoting, kein `&&`, keine Pipes: schreibe ein Skript und rufe es auf), mit der N
 `OPENSTENTOR_MIDI_KIND`, `_CHANNEL`, `_NUMBER` und `_VALUE`; höchstens 8 Programme laufen gleichzeitig.
 Bei mehreren Konsolen wirkt eine Bindung auf die Konsole, von der ihre Nachricht kam. Mit `console`, einem Namen oder einem
 Schlüssel neben `trigger`, schickst du sie an eine andere. `shell`-Programme bekommen den Namen in
-`OPENSTENTOR_CONSOLE`. Tastenkürzel gibt es noch nicht. `midi.note` sendet Noten an die Konsole, was nur
+`OPENSTENTOR_CONSOLE`. `midi.note` sendet Noten an die Konsole, was nur
 etwas bewirkt, wenn die Konsole auf MIDI-Eingang reagieren soll.
+
+## Desktop: Benachrichtigungen, Tastenkürzel und Infobereich
+
+Diese drei leben in der Anwendung, nicht in einem eigenen Programm, und sie wirken nur über die obigen Befehle, mit
+denselben Sicherungen: Es wird nichts auf die Konsole geschrieben, was die Kommandozeile nicht schreiben könnte.
+
+### Benachrichtigungen
+
+Unter Einstellungen, Benachrichtigungen hat jede einen eigenen Schalter. Alle sind eingeschaltet, außer der letzten.
+
+| Benachrichtigung | Wann | Schaltfläche |
+|---|---|---|
+| Konsole während Aufnahme verloren | eine Konsole, die gerade aufnahm, antwortet nicht mehr | |
+| Aufnahmespeicher fast voll | es bleiben weniger als 15 Minuten Aufnahme, einmal pro Aufnahme | |
+| Aufnahme beendet | eine Aufnahme endet: ihre Länge wird genannt | Kopieren: öffnet die Seite Aufnahmen bei der neuesten Aufnahme, die Kopie wird nicht gestartet |
+| Lange Kopie oder Export fertig | der Vorgang hat länger als 20 Sekunden gedauert und das Fenster ist nicht im Vordergrund | |
+| Konsole ist zurück | die Konsole antwortet wieder, nachdem sie weg war | |
+
+Die Regeln: Solange eine Aufnahme läuft, melden sich nur die ersten beiden. Über das, was du gerade im Fenster getan
+hast, wird nichts gesagt (eine beendete Aufnahme oder eine fertige Kopie bleibt still, wenn das Fenster im Vordergrund
+ist), und ein einzelnes Ereignis ergibt eine einzige Benachrichtigung. Eine Konsole, die nach einem Aussetzer nur neu
+gelesen wird, ist nicht „weg“.
+
+Linux und die BSDs nutzen den Dienst des Desktops, `org.freedesktop.Notifications`, den GNOME, KDE und die anderen
+Desktops beantworten und den ein Flatpak aufrufen darf (sein Manifest erlaubt es). Windows zeigt einen Toast, den
+PowerShell erzeugt, unter dem Namen OpenStentor, und macOS nutzt `osascript`; beide zeigen vorerst keine
+Schaltfläche. Wenn das System ablehnt, bleibt die Meldung im Fenster.
+
+### Globale Tastenkürzel
+
+Unter Einstellungen, Tastenkürzel steht, was jedes Kürzel tut:
+
+| Aktion | Kommandozeile |
+|---|---|
+| Aufnahme starten oder beenden | `openstentor record toggle` |
+| Marker setzen | `openstentor record marker` |
+| Alles stummschalten (Notfall); ein zweiter Druck stellt wieder her, was vorher stumm war | `openstentor mute-all toggle` |
+| Kanal 1 bis 9 stummschalten oder wieder einschalten | `openstentor channel N mute toggle` |
+| Pad 1 bis 8 der angezeigten Bank drücken | `openstentor pad shown N` |
+| Kanal 1 bis 6 abhören | `openstentor channel N listen toggle` |
+
+Zu Anfang ist keine Taste gesetzt, und OpenStentor wählt nie eine aus. Wo der Desktop das GlobalShortcuts-Portal
+anbietet (GNOME 48 und neuer, KDE, unter Wayland und oft auch unter X11), registriert die Schaltfläche „Tasten wählen“
+die Kürzel, und der Desktop zeigt seinen eigenen Dialog, in dem du jede Taste wählst. Der Desktop merkt sie sich, und
+einmal gewählt, werden sie bei jedem Start neu registriert. Ein Tastendruck ist eine einzige Aktion, auch wenn das
+Fenster den Fokus hat und ihn ebenfalls hört: Dieselbe Aktion, die innerhalb von 0,4 s zweimal gehört wird, läuft
+nur einmal.
+
+Unter Windows, macOS und auf Desktops ohne das Portal setzt OpenStentor noch kein Kürzel selbst. Die Seite sagt das
+und nennt den genauen Befehl jeder Aktion mit einer Schaltfläche Kopieren: Binde ihn in den Tastatureinstellungen
+deines Systems. Bei einem Flatpak lautet der Befehl `flatpak run --command=openstentor io.github.baptgosse.OpenStentor ...`.
+
+### Das Symbol im Benachrichtigungsbereich
+
+Solange die Anwendung im Hintergrund bleibt (Einstellungen, Im Hintergrund), ist ihr Symbol eine rote Scheibe, während
+eine Aufnahme läuft, eine orange, wenn alle Kanäle stummgeschaltet sind, und eine graue, wenn eine Konsole weg ist; der
+Tooltip sagt es in deiner Sprache. Das Menü enthält den Zustand, Aufnahme starten oder Aufnahme beenden, Alles
+stummschalten oder Alles wieder einschalten, Marker setzen, OpenStentor anzeigen und Beenden.
+
+GNOME zeichnet ohne seine Erweiterung „AppIndicator and KStatusNotifierItem Support“ kein solches Symbol. Wird keine
+gefunden, sagen das die Einstellungen, und das Schließen des Fensters beendet die Anwendung, statt sie in einem
+Infobereich zu verstecken, der nie erscheint.
+
+Für Bilder nimmt `OPENSTENTOR_DESKTOP_STATE` im Demomodus Wörter an: `shortcuts-bound` (Beispieltasten),
+`shortcuts-none` (kein Portal), `shortcuts-failed`, `notifications-none`; die Zustände `tray-gnome` und `tray-ok` der
+Einstellungen kommen mit `--state`. Eine Demonstration sendet nie eine Benachrichtigung an den Desktop und
+registriert nie ein Kürzel bei ihm.
 
 ## Einstellungen
 
@@ -348,11 +417,13 @@ etwas bewirkt, wenn die Konsole auf MIDI-Eingang reagieren soll.
 | `osc_enabled`, `osc_port`, `osc_feedback` | `false`, `9172`, `""` | OSC-Brücke |
 | `midi_enabled`, `midi_bindings` | `false`, `[]` | MIDI-Bindungen |
 | `keep_in_background`, `start_hidden` | `false`, `false` | beim Schließen des Fensters läuft die Anwendung weiter (Symbol im Benachrichtigungsbereich, Linux); ohne Fenster öffnen |
+| `notify_lost`, `notify_full`, `notify_ended`, `notify_copied`, `notify_back` | `true` für die ersten vier, `false` | die fünf Benachrichtigungen |
+| `shortcuts_chosen` | `false` | die globalen Tastenkürzel wurden einmal gewählt: das Portal wird bei jedem Start danach gefragt |
 | `physical_level`, `restore`, `board_import`, `unused_files` | `false` | Verhalten in der Testphase, siehe unten |
 
-Die Seite Settings der Anwendung bearbeitet all das, wendet es sofort an (ohne Neustart),
+Die Seite Einstellungen der Anwendung bearbeitet all das, wendet es sofort an (ohne Neustart),
 zeigt den Token auf Wunsch an, kopiert oder ersetzt ihn und hat einen Editor für die MIDI-Bindungen mit
-einer Schaltfläche „Learn“, die den Auslöser aus einem Pad-Druck abliest. `physical_level` (Standard `false`) schaltet
+einer Schaltfläche „Lernen“, die den Auslöser aus einem Pad-Druck abliest. `physical_level` (Standard `false`) schaltet
 das Verhalten in der Testphase ein, das den Pegel physischer Kanäle setzt. Es hat an einer echten Konsole
 den Ton abgeschnitten, lass es also aus, es sei denn, du hilfst beim Testen. `restore` erlaubt, eine gespeicherte Show
 zurückzuschreiben, `board_import` erlaubt, Pads durch eine Board-Datei zu ersetzen, und `unused_files` erlaubt, Sounds

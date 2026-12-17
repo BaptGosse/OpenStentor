@@ -118,7 +118,7 @@ y algunas páginas aún dicen «RØDE Central», que hoy es el nombre de la apli
 | Pad de sonido: Replay o Continue (en Toggle) | both | 1.0.2 | yes (sim) | |
 | Pad de sonido: recortar el inicio y el final, fundido de entrada y de salida, barra de desplazamiento | both | 1.0.0 | yes (sim) | Página propia. |
 | Pad de sonido: trim (ganancia) por pad | both | 1.3.2 | yes (sim) | El trim se conserva tras los reinicios desde la 1.4.4. |
-| Pad de sonido: grabar directamente en un pad desde el mezclador | console | 1.0.0 | no | |
+| Pad de sonido: grabar directamente en un pad desde el mezclador | console | 1.0.0 | yes (sim) | El ordenador graba, desde el Main mix, un canal o el propio sonido del ordenador, y luego lo pone en el pad. Primero en Linux. |
 | Pad de sonido: enrutamiento del canal de retorno, incluido CallMe | both | 1.6.4 | no | |
 | Pad de efectos: elegir un canal de micrófono (uno por pad desde la 1.1.1) | both | 1.1.1 | yes (sim) | Se pueden elegir cuatro micrófonos y dos canales inalámbricos. |
 | Pad de efectos: Latching o momentáneo | both | 1.0.0 | yes (sim) | |
@@ -150,11 +150,11 @@ y algunas páginas aún dicen «RØDE Central», que hoy es el nombre de la apli
 | Multipista en microSD / USB: desactivado, pre-fader o post-fader | both | 1.0.0 | yes (sim) | |
 | Saltarse el procesamiento en los archivos multipista | console | 1.0.0 | yes (sim) | El archivo de la mezcla principal sigue procesado. |
 | El contenido multipista sigue la disposición de los canales del mezclador (incluidos CallMe y los inalámbricos) | console | 1.7.3 | no | Los canales CallMe no están en el multipista USB. |
-| Lista de grabaciones y reproducción en el aparato, saltos de 15 s y de 30 s, saltos entre marcadores | console | 1.0.0 | partial | Están la lista y la reproducción o la parada; los saltos no. |
-| Recorte y fundidos no destructivos en el aparato | console | 1.0.0 | no | |
-| Borrar grabaciones (en la consola o desde la aplicación) | both | 1.0.0 | no | |
+| Lista de grabaciones y reproducción en el aparato, saltos de 15 s y de 30 s, saltos entre marcadores | console | 1.0.0 | partial | En la consola: la lista, la reproducción y la parada. En las copias: reproducir desde cualquier punto, saltos de 15 y 30 segundos, de 1x a 2x, marcadores. |
+| Recorte y fundidos no destructivos en el aparato | console | 1.0.0 | partial | Se hace en las copias del ordenador, que nunca se modifican: los cortes se aplican a la exportación. |
+| Borrar grabaciones (en la consola o desde la aplicación) | both | 1.0.0 | partial | Una copia en el ordenador va a la papelera; borrar en la consola se hace en la consola. |
 | Descargar las grabaciones de la tarjeta SD | app | 1.0.0 | yes (sim) | Cada archivo se comprueba después de copiarse. |
-| Exportar con ajustes preestablecidos de plataformas o con formato, frecuencia de muestreo, tasa de bits y sonoridad propios; recorte; exportación por lotes | app | - | partial | Exportación a WAV, FLAC, MP3, AAC u Opus, por separado o mezclados en un solo archivo; sin sonoridad, preset ni recorte. |
+| Exportar con ajustes preestablecidos de plataformas o con formato, frecuencia de muestreo, tasa de bits y sonoridad propios; recorte; exportación por lotes | app | - | partial | WAV, FLAC, MP3, AAC u Opus, con el volumen que piden los pódcast o los sitios de vídeo, con cortes, portada y capítulos; sin elección de la frecuencia de muestreo. |
 | Multipista USB hacia un DAW: 16 canales | both | 1.0.0 | no | Linux: PipeWire expone el dispositivo. |
 | El botón REC envía MIDI CC 17 (canal 1) para iniciar un DAW | console | 1.0.0 | no | |
 | Subir grabaciones a RØDECaster Studio | both | 1.8.0 beta | out of scope | Servicio en la nube de RØDE; fuera del alcance. |
@@ -271,9 +271,9 @@ y algunas páginas aún dicen «RØDE Central», que hoy es el nombre de la apli
 | Función | Dónde, oficialmente | Desde FW | OpenStentor hoy | Notas |
 |---|---|---|---|---|
 | Control de Stream Deck mediante MIDI | none (help article) | - | partial | Un Stream Deck puede ejecutar comandos de OpenStentor; no pasa por MIDI. |
-| Atajos de teclado y scripts activados con los pads | none | - | partial | Los pads pueden ejecutar comandos mediante enlaces MIDI; no hay atajos de teclado globales. |
+| Atajos de teclado y scripts activados con los pads | none | - | partial | Los pads lanzan comandos mediante enlaces MIDI. Los atajos globales funcionan donde el escritorio los ofrece (GNOME 48 y posteriores, KDE). |
 | Línea de comandos: `save-show`, `info` | none | - | yes (sim) | No es una función oficial. |
-| Bandeja del sistema, inicio al abrir sesión, avisos de desconexión | none | - | partial | El inicio al iniciar sesión se ofrece en todos los sistemas y el icono de la bandeja en Linux; las notificaciones de escritorio no. |
+| Bandeja del sistema, inicio al abrir sesión, avisos de desconexión | none | - | yes (sim) | Cada notificación tiene su interruptor. GNOME no muestra ningún icono en el área de notificación sin su extensión. |
 | macOS y Windows | app | - | partial | Existen compilaciones para ambos, pero nunca se ejecutaron en una máquina real. |
 
 ## No se reproduce a propósito

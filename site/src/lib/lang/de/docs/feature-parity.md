@@ -118,7 +118,7 @@ und einige Seiten sagen noch „RØDE Central“, heute der Name der separaten M
 | Sound-Pad: Replay oder Continue (bei Toggle) | both | 1.0.2 | yes (sim) | |
 | Sound-Pad: Anfang und Ende kürzen, Ein- und Ausblenden, Scrubber | both | 1.0.0 | yes (sim) | Eigene Seite. |
 | Sound-Pad: Trim (Gain) pro Pad | both | 1.3.2 | yes (sim) | Trim bleibt seit 1.4.4 über Neustarts erhalten. |
-| Sound-Pad: direkt vom Mixer auf ein Pad aufnehmen | console | 1.0.0 | no | |
+| Sound-Pad: direkt vom Mixer auf ein Pad aufnehmen | console | 1.0.0 | yes (sim) | Der Computer nimmt aus dem Main-Mix, einem Kanal oder dem eigenen Ton des Computers auf und legt das Ergebnis auf das Pad. Zuerst unter Linux. |
 | Sound-Pad: Routing des Rückkanals, einschließlich CallMe | both | 1.6.4 | no | |
 | Effekt-Pad: einen Mikrofonkanal wählen (seit 1.1.1 einer pro Pad) | both | 1.1.1 | yes (sim) | Vier Mikrofone und zwei Funkkanäle lassen sich wählen. |
 | Effekt-Pad: Latching oder Momentary | both | 1.0.0 | yes (sim) | |
@@ -150,11 +150,11 @@ und einige Seiten sagen noch „RØDE Central“, heute der Name der separaten M
 | Multitrack auf microSD / USB: aus, Pre-Fader oder Post-Fader | both | 1.0.0 | yes (sim) | |
 | Bearbeitung in Multitrack-Dateien umgehen | console | 1.0.0 | yes (sim) | Die Datei des Main Mix bleibt bearbeitet. |
 | Multitrack-Inhalt folgt der Kanalanordnung des Mixers (CallMe und Wireless eingeschlossen) | console | 1.7.3 | no | CallMe-Kanäle sind nicht im USB-Multitrack. |
-| Aufnahmenliste und Wiedergabe am Gerät, Sprünge von 15 s und 30 s, Sprünge zu Markern | console | 1.0.0 | partial | Die Liste sowie Wiedergabe und Stopp sind da; die Sprünge nicht. |
-| Nicht destruktives Kürzen und Ausblenden am Gerät | console | 1.0.0 | no | |
-| Aufnahmen löschen (an der Konsole oder in der App) | both | 1.0.0 | no | |
+| Aufnahmenliste und Wiedergabe am Gerät, Sprünge von 15 s und 30 s, Sprünge zu Markern | console | 1.0.0 | partial | An der Konsole: die Liste, Wiedergabe und Stopp. An den Kopien: Wiedergabe von jeder Stelle, Sprünge von 15 und 30 Sekunden, 1x bis 2x, Marker. |
+| Nicht destruktives Kürzen und Ausblenden am Gerät | console | 1.0.0 | partial | Wird an den Kopien auf dem Computer gemacht, die nie verändert werden: Die Schnitte werden beim Export angewendet. |
+| Aufnahmen löschen (an der Konsole oder in der App) | both | 1.0.0 | partial | Eine Kopie auf dem Computer kommt in den Papierkorb; das Löschen an der Konsole geschieht an der Konsole. |
 | Aufnahmen von der SD-Karte herunterladen | app | 1.0.0 | yes (sim) | Jede Datei wird nach dem Kopieren geprüft. |
-| Export mit Plattform-Presets oder eigenem Format, eigener Abtastrate, Bitrate, Lautheit; Kürzen; Stapelexport | app | - | partial | Export als WAV, FLAC, MP3, AAC oder Opus, einzeln oder zu einer Datei gemischt; keine Lautheit, kein Preset, kein Kürzen. |
+| Export mit Plattform-Presets oder eigenem Format, eigener Abtastrate, Bitrate, Lautheit; Kürzen; Stapelexport | app | - | partial | WAV, FLAC, MP3, AAC oder Opus, in der Lautheit, die Podcasts oder Videoportale verlangen, mit Schnitten, Cover und Kapiteln; keine Wahl der Abtastrate. |
 | USB-Multitrack an eine DAW: 16 Kanäle | both | 1.0.0 | no | Linux: PipeWire stellt das Gerät bereit. |
 | Die Taste REC sendet MIDI CC 17 (Kanal 1), um eine DAW zu starten | console | 1.0.0 | no | |
 | Aufnahmen zu RØDECaster Studio hochladen | both | 1.8.0 beta | out of scope | Cloud-Dienst von RØDE; nicht Teil von OpenStentor. |
@@ -271,9 +271,9 @@ und einige Seiten sagen noch „RØDE Central“, heute der Name der separaten M
 | Funktion | Wo offiziell | Seit FW | OpenStentor heute | Hinweise |
 |---|---|---|---|---|
 | Stream-Deck-Steuerung über MIDI | none (help article) | - | partial | Ein Stream Deck kann Befehle von OpenStentor ausführen; es läuft nicht über MIDI. |
-| Tastenkürzel und Skripte, die von Pads ausgelöst werden | none | - | partial | Pads können Befehle über MIDI-Bindungen ausführen; globale Tastenkürzel gibt es nicht. |
+| Tastenkürzel und Skripte, die von Pads ausgelöst werden | none | - | partial | Pads führen Befehle über MIDI-Bindungen aus. Globale Tastenkürzel funktionieren, wo der Desktop sie anbietet (GNOME 48 und neuer, KDE). |
 | Kommandozeile: `save-show`, `info` | none | - | yes (sim) | Keine offizielle Funktion. |
-| Systemleiste, Start beim Anmelden, Benachrichtigungen bei Trennung | none | - | partial | Start beim Anmelden wird auf jedem System angeboten, das Symbol in der Systemleiste unter Linux; Desktop-Benachrichtigungen nicht. |
+| Systemleiste, Start beim Anmelden, Benachrichtigungen bei Trennung | none | - | yes (sim) | Jede Benachrichtigung hat ihren Schalter. GNOME zeigt ohne seine Erweiterung kein Symbol im Benachrichtigungsbereich. |
 | macOS und Windows | app | - | partial | Builds gibt es für beide, sie wurden aber nie auf einem echten Rechner ausgeführt. |
 
 ## Absichtlich nicht nachgebildet
