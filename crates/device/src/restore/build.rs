@@ -7,13 +7,13 @@
 //! `work` is the console as it will be once the structure steps are done, including what the
 //! console does by itself after them.
 
-use openstentor_i18n::tr;
+use openstentor_i18n::{t, tr, tr_noop};
 use std::collections::{BTreeMap, BTreeSet};
 
 use openstentor_protocol::{Node, Value, apply};
 
 use super::classify::{self, Danger, NodeRule, Verdict};
-use super::labels::{self, format_value, pad_label, property_label, switch_label};
+use super::labels::{self, format_value, pad_label, property_label};
 use super::ranges;
 use super::target::{Target, Write, is_linked, key_of, owns_file};
 use super::{
@@ -42,6 +42,8 @@ const WIRELESS_TYPE: i64 = 11;
 
 struct Where {
     title: String,
+    /// What the title is about without a qualifier: the pad, for the effects of a pad.
+    owner: String,
     items: Vec<ItemRef>,
     category: Category,
     stage: Stage,
@@ -54,7 +56,8 @@ struct Where {
 
 impl Where {
     fn new(title: impl Into<String>, items: Vec<ItemRef>, category: Category, stage: Stage) -> Where {
-        Where { title: title.into(), items, category, stage, prefix: None, dangers: Vec::new() }
+        let title = title.into();
+        Where { owner: title.clone(), title, items, category, stage, prefix: None, dangers: Vec::new() }
     }
 }
 
@@ -132,34 +135,46 @@ enum Cell {
 /// `physical` sliders.
 fn channel_name(index: usize, physical: usize) -> String {
     match index.checked_sub(physical) {
-        Some(n) if index < FADERS => format!("Channel V{}", n + 1),
-        _ => format!("Channel {}", index + 1),
+        Some(n) if index < FADERS => tr!("Channel V{channel}", channel = n + 1),
+        _ => tr!("Channel {channel}", channel = index + 1),
     }
 }
 
-fn pretty(name: &str) -> &str {
+fn pretty(name: &str) -> String {
+    let text = match name {
+        "CHANNEL" => tr_noop!("Channels"),
+        "INPUTSOURCE" => tr_noop!("Inputs"),
+        "EFFECTS_PARAMETERS" => tr_noop!("Effects"),
+        "MASTERCHANNEL" => tr_noop!("Master"),
+        "DUCKER" => tr_noop!("Ducker"),
+        "FXPRESETS" | "FXPRESET" => tr_noop!("Effect presets"),
+        "MIX" => tr_noop!("Mixes"),
+        "RCSYNCMIX" => tr_noop!("Sync mixes"),
+        "MIXMINUSES" => tr_noop!("Mix-minus"),
+        "RCSYNCMIXMINUES" => tr_noop!("Sync mix-minus"),
+        "STREAMERXMIXPRESET" => tr_noop!("Streamer X presets"),
+        "STREAMERXSTREAMMIX" => tr_noop!("Streamer X mixes"),
+        "OUTPUT" => tr_noop!("Outputs"),
+        "HEADPHONE" => tr_noop!("Headphones"),
+        "AUDIO" => tr_noop!("Audio"),
+        "SOUNDPADS" | "PAD" => tr_noop!("Pads"),
+        "PADEFFECTS" => tr_noop!("Pad effects"),
+        "GUI" => tr_noop!("Screen"),
+        "THEME" => tr_noop!("Theme"),
+        "SYSTEM" => tr_noop!("System"),
+        other => return other.to_string(),
+    };
+    t(text)
+}
+
+/// "Input 2, 3": the things of one kind that the show has and the console has not.
+fn listed(name: &str, list: &str) -> String {
     match name {
-        "CHANNEL" => "Channels",
-        "INPUTSOURCE" => "Inputs",
-        "EFFECTS_PARAMETERS" => "Effects",
-        "MASTERCHANNEL" => "Master",
-        "DUCKER" => "Ducker",
-        "FXPRESETS" | "FXPRESET" => "Effect presets",
-        "MIX" => "Mixes",
-        "RCSYNCMIX" => "Sync mixes",
-        "MIXMINUSES" => "Mix-minus",
-        "RCSYNCMIXMINUES" => "Sync mix-minus",
-        "STREAMERXMIXPRESET" => "Streamer X presets",
-        "STREAMERXSTREAMMIX" => "Streamer X mixes",
-        "OUTPUT" => "Outputs",
-        "HEADPHONE" => "Headphones",
-        "AUDIO" => "Audio",
-        "SOUNDPADS" | "PAD" => "Pads",
-        "PADEFFECTS" => "Pad effects",
-        "GUI" => "Screen",
-        "THEME" => "Theme",
-        "SYSTEM" => "System",
-        other => other,
+        "INPUTSOURCE" => tr!("Input {list}", list = list),
+        "EFFECTS_PARAMETERS" => tr!("Effects {list}", list = list),
+        "PAD" => tr!("Pad {list}", list = list),
+        "FXPRESET" => tr!("Preset {list}", list = list),
+        other => format!("{other} {list}"),
     }
 }
 
@@ -269,6 +284,7 @@ impl<'a> Builder<'a> {
             stage: w.stage,
             description: labels::sentence(&w.title, &labels::change(label, &from, &to)),
             title: w.title.clone(),
+            owner: w.owner.clone(),
             label: label.to_string(),
             from,
             to,
@@ -308,6 +324,7 @@ impl<'a> Builder<'a> {
             stage: Stage::Structure,
             description: labels::sentence(&w.title, what),
             title: w.title.clone(),
+            owner: w.owner.clone(),
             label: what.to_string(),
             from: String::new(),
             to: String::new(),
@@ -329,12 +346,19 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn pad_where(&self, index: i32, name: &str, stage: Stage, suffix: &str) -> Where {
+    fn pad_where(&self, index: i32, name: &str, stage: Stage, effects: bool) -> Where {
         let mut items = vec![ItemRef::Pad(index)];
         if let Some((bank, _)) = self.grid.slot_of(index) {
             items.push(ItemRef::Bank(bank));
         }
-        Where::new(format!("{}{suffix}", pad_label(index, name)), items, Category::Pads, stage)
+        let pad = pad_label(index, name);
+        if effects {
+            let mut w = Where::new(tr!("{pad} effects", pad = pad), items, Category::Pads, stage);
+            w.owner = pad;
+            w
+        } else {
+            Where::new(pad, items, Category::Pads, stage)
+        }
     }
 
     fn pads(&mut self) -> bool {
@@ -348,14 +372,14 @@ impl<'a> Builder<'a> {
         let saved_nodes: Vec<(usize, &Node)> = saved_list.children.iter().enumerate().collect();
         let live_nodes: Vec<(usize, &Node)> = live_list.children.iter().enumerate().collect();
         if has_duplicate_keys(&saved_nodes) || has_duplicate_keys(&live_nodes) {
-            self.skip("Pads", tr!("two pads share the same position"));
+            self.skip(t(tr_noop!("Pads")), tr!("two pads share the same position"));
             return false;
         }
         let live = pads::pads(work);
         let saved = pads::pads(&show.tree);
 
         for old in live.iter().filter(|l| !saved.iter().any(|s| s.index == l.index)) {
-            let w = self.pad_where(old.index, &old.name, Stage::Structure, "");
+            let w = self.pad_where(old.index, &old.name, Stage::Structure, false);
             if !self.selected(&w) {
                 continue;
             }
@@ -363,22 +387,26 @@ impl<'a> Builder<'a> {
                 self.skip(w.title, tr!("not in the show; kept so that its sound file is not deleted"));
                 continue;
             }
-            if !self.structural(&w, "Removed", vec![Write::RemovePad { index: old.index, kind: old.kind }]) {
+            if !self.structural(
+                &w,
+                &tr!("Removed"),
+                vec![Write::RemovePad { index: old.index, kind: old.kind }],
+            ) {
                 self.skip(w.title, tr!("the pad could not be told from the others"));
             }
         }
 
         for new in &saved {
-            let w = self.pad_where(new.index, &new.name, Stage::Structure, "");
+            let w = self.pad_where(new.index, &new.name, Stage::Structure, false);
             let old = live.iter().find(|l| l.index == new.index);
             if old.is_some_and(|o| o.kind == new.kind) || !self.selected(&w) {
                 continue;
             }
             if new.kind == PadType::Sound {
                 let reason = if show.sound_for(new.index).is_some() {
-                    "its sound is stored in the show; add it from the pad page, which sends the file"
+                    tr!("its sound is stored in the show; add it from the pad page, which sends the file")
                 } else {
-                    "a sound pad cannot be created without its sound file"
+                    tr!("a sound pad cannot be created without its sound file")
                 };
                 self.skip(w.title, reason);
                 continue;
@@ -397,8 +425,8 @@ impl<'a> Builder<'a> {
                 writes.push(Write::RemovePad { index: old.index, kind: old.kind });
             }
             writes.push(Write::AddPad(pad));
-            let verb = if old.is_some() { "Type changed" } else { "Added" };
-            if !self.structural(&w, verb, writes) {
+            let verb = if old.is_some() { tr!("Type changed") } else { tr!("Added") };
+            if !self.structural(&w, &verb, writes) {
                 self.skip(w.title, tr!("the pad cannot be created at this position"));
             }
         }
@@ -423,7 +451,7 @@ impl<'a> Builder<'a> {
         for change in &changes {
             apply(&mut self.work, change);
         }
-        let label = switch_label(&property_label("CHANNEL", MUTE));
+        let label = property_label("CHANNEL", MUTE);
         let words = (format_value(MUTE, &Value::Bool(false)), format_value(MUTE, &Value::Bool(true)));
         self.push(w, &label, words, vec![write], Vec::new());
     }
@@ -466,7 +494,7 @@ impl<'a> Builder<'a> {
             {
                 match ranges::check("CHANNEL", SOURCE, value) {
                     Ok(()) => wanted = value.as_i64().unwrap_or(now),
-                    Err(reason) => self.skip(format!("{}: Source", w.title), reason),
+                    Err(reason) => self.skip(labels::titled(&w.title, &tr!("Source")), reason),
                 }
             }
             slots.push(Slot { path, now, wanted });
@@ -477,7 +505,7 @@ impl<'a> Builder<'a> {
         }) {
             slots[k].wanted = slots[k].now;
             self.skip(
-                format!("{}: Source", channel_name(k, physical)),
+                labels::titled(&channel_name(k, physical), &tr!("Source")),
                 tr!(
                     "{channel} already plays it, and a source cannot be on two channels",
                     channel = channel_name(other, physical)
@@ -503,7 +531,7 @@ impl<'a> Builder<'a> {
             let text = |v: i64| format_value(SOURCE, &Value::Int(v as i32));
             let Some(target) = Target::of(&live, &[path]) else { return };
             let write = Write::Set { target, property: SOURCE.into(), value: Value::Int(to as i32) };
-            builder.push(&place(k), "Source", (text(from), text(to)), vec![write], dangers.clone());
+            builder.push(&place(k), &tr!("Source"), (text(from), text(to)), vec![write], dangers.clone());
         };
         let mut freed = BTreeSet::new();
         for (k, slot) in slots.iter().enumerate().filter(|(_, s)| s.wanted != s.now && s.now >= 0) {
@@ -531,7 +559,10 @@ impl<'a> Builder<'a> {
             return;
         }
         if saved_strips.len() != live_strips.len() {
-            self.skip("Faders", tr!("the console and the show have a different number of faders"));
+            self.skip(
+                t(tr_noop!("Faders")),
+                tr!("the console and the show have a different number of faders"),
+            );
             return;
         }
         for (saved, current) in saved_strips.iter().zip(&live_strips) {
@@ -546,7 +577,7 @@ impl<'a> Builder<'a> {
             }
             if saved.is_virtual != current.is_virtual {
                 self.skip(
-                    format!("{}: Level", w.title),
+                    labels::titled(&w.title, &tr!("Level")),
                     tr!("its fader is not of the same kind on this console"),
                 );
                 continue;
@@ -559,7 +590,7 @@ impl<'a> Builder<'a> {
                 };
                 if target != now {
                     if let Err(reason) = ranges::check("FADER", "faderLevel", &target) {
-                        self.skip(format!("{}: Level", w.title), reason);
+                        self.skip(labels::titled(&w.title, &tr!("Level")), reason);
                         continue;
                     }
                     let (Some(node), Some(at)) = (live.at(&current.fader), Target::of(live, &current.fader))
@@ -569,7 +600,7 @@ impl<'a> Builder<'a> {
                     let dangers = classify::risks(live, node, "faderLevel", &now, &target);
                     let words = (format_value("faderLevel", &now), format_value("faderLevel", &target));
                     let write = Write::Set { target: at, property: "faderLevel".into(), value: target };
-                    self.push(&w, "Level", words, vec![write], dangers);
+                    self.push(&w, &tr!("Level"), words, vec![write], dangers);
                 }
                 continue;
             }
@@ -580,7 +611,7 @@ impl<'a> Builder<'a> {
             if (target - now).abs() > FADER_TOLERANCE {
                 self.plan.faders.push(FaderMove {
                     strip: saved.index,
-                    label: format!("Fader {}", saved.index + 1),
+                    label: tr!("Fader {fader}", fader = saved.index + 1),
                     current: now,
                     target,
                 });
@@ -617,15 +648,10 @@ impl<'a> Builder<'a> {
             let current = live.prop(key);
             let verdict = classify::classify(&saved.name, key);
             let label = property_label(&saved.name, key);
-            let label = if matches!(value, Value::Bool(_)) { switch_label(&label) } else { label };
             let label = match &w.prefix {
-                Some(prefix) => format!(
-                    "{prefix} {}",
-                    label
-                        .chars()
-                        .next()
-                        .map_or(String::new(), |c| c.to_lowercase().chain(label.chars().skip(1)).collect())
-                ),
+                Some(prefix) => {
+                    tr!("{source} {property}", source = prefix, property = labels::lowered(&label))
+                }
                 None => label,
             };
             let differs = current.is_some_and(|c| !values_equal(c, value));
@@ -633,19 +659,19 @@ impl<'a> Builder<'a> {
                 Verdict::Deny(_) => {}
                 Verdict::Report(reason) => {
                     if differs {
-                        self.skip(format!("{}: {label}", w.title), reason);
+                        self.skip(labels::titled(&w.title, &label), t(reason));
                     }
                 }
                 Verdict::Unclassified => {
                     if differs {
                         self.unclassified(
-                            format!("{}: {key}", w.title),
+                            labels::titled(&w.title, key),
                             tr!("not restored: the effect of this setting is not known"),
                         );
                     }
                 }
                 Verdict::Write => {
-                    let what = format!("{}: {label}", w.title);
+                    let what = labels::titled(&w.title, &label);
                     let Some(current) = current else {
                         self.skip(what, tr!("this console does not have this setting"));
                         continue;
@@ -695,11 +721,7 @@ impl<'a> Builder<'a> {
                     };
                     let before = self.references.before(live, key, current);
                     let dangers = classify::risks(&tree, live, key, before, value);
-                    let from = if again && !differs {
-                        labels::RESET.to_string()
-                    } else {
-                        format_value(key, current)
-                    };
+                    let from = if again && !differs { labels::reset() } else { format_value(key, current) };
                     let write = Write::Set { target, property: key.clone(), value: value.clone() };
                     if key == "channelCurrentFxPreset" && !differs {
                         if let Some(step) = self.plan.steps.last_mut() {
@@ -728,9 +750,9 @@ impl<'a> Builder<'a> {
         let live_nodes: Vec<(usize, &Node)> = live.children_named(name).collect();
         if saved_nodes.len() != live_nodes.len() {
             let what = if parent.is_empty() {
-                pretty(name).to_string()
+                pretty(name)
             } else {
-                format!("{parent}, {}", pretty(name))
+                tr!("{parent}, {kind}", parent = parent, kind = pretty(name))
             };
             self.skip(
                 what,
@@ -757,15 +779,14 @@ impl<'a> Builder<'a> {
         saved: &'n Node,
         live: &'n Node,
         parent: &str,
-        singular: &str,
     ) -> Vec<(i64, &'n Node, usize, &'n Node)> {
         let saved_nodes: Vec<(usize, &Node)> = saved.children_named(name).collect();
         let live_nodes: Vec<(usize, &Node)> = live.children_named(name).collect();
         if has_duplicate_keys(&saved_nodes) || has_duplicate_keys(&live_nodes) {
             let what = if parent.is_empty() {
-                pretty(name).to_string()
+                pretty(name)
             } else {
-                format!("{parent}, {}", pretty(name))
+                tr!("{parent}, {kind}", parent = parent, kind = pretty(name))
             };
             self.skip(what, tr!("two of them share the same position"));
             return Vec::new();
@@ -782,7 +803,7 @@ impl<'a> Builder<'a> {
         if !missing.is_empty() {
             let list: Vec<String> = missing.iter().map(i64::to_string).collect();
             self.skip(
-                format!("{singular} {}", list.join(", ")),
+                listed(name, &list.join(", ")),
                 tr!("the show has it but this console does not; the layout differs"),
             );
         }
@@ -801,7 +822,11 @@ impl<'a> Builder<'a> {
     ) {
         let pairs = self.positional(name, saved, live, "");
         for (i, s, index, l) in pairs {
-            let title = if i == 0 { title.to_string() } else { format!("{title} {}", i + 1) };
+            let title = if i == 0 {
+                title.to_string()
+            } else {
+                tr!("{title} {number}", title = title, number = i + 1)
+            };
             let w = Where::new(title, items.clone(), category, stage);
             self.properties(s, l, &[index], &w);
         }
@@ -824,7 +849,7 @@ impl<'a> Builder<'a> {
         } else {
             if per_saved != per_live {
                 self.skip(
-                    "Mixes",
+                    t(tr_noop!("Mixes")),
                     tr!("the show has {per_saved} outputs per source and the console {per_live}; the common ones are restored", per_saved = per_saved, per_live = per_live),
                 );
             }
@@ -832,7 +857,7 @@ impl<'a> Builder<'a> {
             let live_sources = live_cells.len() / per_live;
             if sources != live_sources {
                 self.skip(
-                    "Mixes",
+                    t(tr_noop!("Mixes")),
                     tr!("the show has {sources} sources and the console {live_sources}; the common ones are restored", sources = sources, live_sources = live_sources),
                 );
             }
@@ -892,9 +917,9 @@ impl<'a> Builder<'a> {
                 .filter(|l| l.is_finite())
         };
         let decibels = |l: Option<f32>| {
-            l.map_or("none".to_string(), |l| level::format_db(level::position_to_db(f64::from(l))))
+            l.map_or_else(|| tr!("none"), |l| level::format_db(level::position_to_db(f64::from(l))))
         };
-        let follows = "follows the fader".to_string();
+        let follows = tr!("follows the fader");
         if !self.selected(w) {
             return Cell::Same;
         }
@@ -907,13 +932,13 @@ impl<'a> Builder<'a> {
         if !kept && !custom {
             return Cell::Unheard;
         }
-        let label = format!("{} custom level", w.prefix.as_deref().unwrap_or_default());
+        let label = tr!("{source} custom level", source = w.prefix.as_deref().unwrap_or_default());
         let Some(cell) = self.work.as_ref().and_then(|t| Target::of(t, path)) else { return Cell::Same };
         let (words, writes) = if kept {
             ((decibels(now), follows), vec![Write::Relink(cell)])
         } else {
             let Some(wanted_level) = wanted else {
-                self.skip(format!("{}: {label}", w.title), tr!("the show holds no level for it"));
+                self.skip(labels::titled(&w.title, &label), tr!("the show holds no level for it"));
                 return Cell::Same;
             };
             let set = Write::CellLevel { cell: cell.clone(), level: wanted_level };
@@ -931,7 +956,7 @@ impl<'a> Builder<'a> {
     }
 
     fn input_sources(&mut self, saved: &Node, live: &Node) {
-        for (id, s, index, l) in self.keyed("INPUTSOURCE", saved, live, "", "Input") {
+        for (id, s, index, l) in self.keyed("INPUTSOURCE", saved, live, "") {
             let mut items = vec![ItemRef::Input(id)];
             items.extend(self.input_channels(id).into_iter().map(ItemRef::Channel));
             let w = Where::new(self.input_name(id), items, Category::Channels, Stage::Inputs);
@@ -940,22 +965,22 @@ impl<'a> Builder<'a> {
     }
 
     fn effects(&mut self, saved: &Node, live: &Node, base: &[usize], pad_effects: bool) {
-        let parent = if pad_effects { "Pad effects" } else { "" };
+        let parent = if pad_effects { t(tr_noop!("Pad effects")) } else { String::new() };
         let of_a_pad = |n: &&Node| {
             let index = key_of(n).and_then(|i| i32::try_from(i).ok());
             !pad_effects || index.is_some_and(|i| pads::find_pad(&self.show.tree, i).is_some())
         };
         let saved =
             &Node { children: saved.children.iter().filter(of_a_pad).cloned().collect(), ..Node::new("") };
-        for (idx, s, index, l) in self.keyed("EFFECTS_PARAMETERS", saved, live, parent, "Effects") {
+        for (idx, s, index, l) in self.keyed("EFFECTS_PARAMETERS", saved, live, &parent) {
             let mut path = base.to_vec();
             path.push(index);
             let index_i32 = i32::try_from(idx).unwrap_or(-1);
             let w = if pad_effects {
-                self.pad_where(index_i32, "", Stage::Pads, " effects")
+                self.pad_where(index_i32, "", Stage::Pads, true)
             } else {
                 Where::new(
-                    format!("Effects {}", idx + 1),
+                    tr!("Effects {number}", number = idx + 1),
                     vec![ItemRef::Effects(index_i32)],
                     Category::Processing,
                     Stage::Processing,
@@ -971,11 +996,11 @@ impl<'a> Builder<'a> {
         else {
             return;
         };
-        for (idx, s, index, l) in self.keyed("PAD", saved_list, live_list, "", "Pad") {
+        for (idx, s, index, l) in self.keyed("PAD", saved_list, live_list, "") {
             let mut path = live_path.clone();
             path.push(index);
             let name = s.prop("padName").and_then(Value::as_str).unwrap_or_default();
-            let w = self.pad_where(i32::try_from(idx).unwrap_or(-1), name, Stage::Pads, "");
+            let w = self.pad_where(i32::try_from(idx).unwrap_or(-1), name, Stage::Pads, false);
             self.properties(s, l, &path, &w);
         }
     }
@@ -986,11 +1011,11 @@ impl<'a> Builder<'a> {
         else {
             return;
         };
-        for (idx, s, index, l) in self.keyed("FXPRESET", saved_list, live_list, "", "Preset") {
+        for (idx, s, index, l) in self.keyed("FXPRESET", saved_list, live_list, "") {
             let mut path = live_path.clone();
             path.push(index);
             let w = Where::new(
-                format!("Effect preset {}", idx + 1),
+                tr!("Effect preset {number}", number = idx + 1),
                 vec![ItemRef::Other(format!("preset {idx}"))],
                 Category::Processing,
                 Stage::Processing,
@@ -1022,9 +1047,15 @@ impl<'a> Builder<'a> {
         }
         self.input_sources(saved, live);
         for (name, title, items, category, stage) in [
-            ("CHANNEL", "Channel", Vec::new(), Category::Channels, Stage::Processing),
-            ("MASTERCHANNEL", "Master", vec![ItemRef::Master], Category::Processing, Stage::Processing),
-            ("DUCKER", "Ducker", vec![ItemRef::Ducker], Category::Processing, Stage::Processing),
+            ("CHANNEL", tr_noop!("Channels"), Vec::new(), Category::Channels, Stage::Processing),
+            (
+                "MASTERCHANNEL",
+                tr_noop!("Master"),
+                vec![ItemRef::Master],
+                Category::Processing,
+                Stage::Processing,
+            ),
+            ("DUCKER", tr_noop!("Ducker"), vec![ItemRef::Ducker], Category::Processing, Stage::Processing),
         ] {
             if name == "CHANNEL" {
                 for (i, s, index, l) in self.positional("CHANNEL", saved, live, "") {
@@ -1037,7 +1068,7 @@ impl<'a> Builder<'a> {
                     self.properties(s, l, &[index], &w);
                 }
             } else {
-                self.singleton(name, saved, live, title, items, category, stage);
+                self.singleton(name, saved, live, &t(title), items, category, stage);
             }
         }
         self.effects(saved, live, &[], false);
@@ -1045,7 +1076,7 @@ impl<'a> Builder<'a> {
         self.mixes(saved, live);
         for (i, s, index, l) in self.positional("RCSYNCMIX", saved, live, "") {
             let w = Where::new(
-                format!("Sync mix {}", i + 1),
+                tr!("Sync mix {number}", number = i + 1),
                 vec![ItemRef::Other("sync mixes".into())],
                 Category::Mixes,
                 Stage::Mixes,
@@ -1067,19 +1098,22 @@ impl<'a> Builder<'a> {
         }
         for (i, s, index, l) in self.positional("RCSYNCMIXMINUES", saved, live, "") {
             let w = Where::new(
-                format!("Sync mix-minus {}", i + 1),
+                tr!("Sync mix-minus {number}", number = i + 1),
                 vec![ItemRef::Other("sync mixes".into())],
                 Category::Mixes,
                 Stage::Mixes,
             );
             self.properties(s, l, &[index], &w);
         }
-        for (name, title) in
-            [("STREAMERXMIXPRESET", "Streamer X preset"), ("STREAMERXSTREAMMIX", "Streamer X mix")]
-        {
+        for (name, preset) in [("STREAMERXMIXPRESET", true), ("STREAMERXSTREAMMIX", false)] {
             for (i, s, index, l) in self.positional(name, saved, live, "") {
+                let number = i + 1;
                 let w = Where::new(
-                    format!("{title} {}", i + 1),
+                    if preset {
+                        tr!("Streamer X preset {number}", number = number)
+                    } else {
+                        tr!("Streamer X mix {number}", number = number)
+                    },
                     vec![ItemRef::Other("streamer x".into())],
                     Category::Mixes,
                     Stage::Mixes,
@@ -1091,7 +1125,7 @@ impl<'a> Builder<'a> {
             "OUTPUT",
             saved,
             live,
-            "Outputs",
+            &t(tr_noop!("Outputs")),
             vec![ItemRef::Other("outputs".into())],
             Category::Mixes,
             Stage::Mixes,
@@ -1109,7 +1143,7 @@ impl<'a> Builder<'a> {
             "AUDIO",
             saved,
             live,
-            "Audio",
+            &t(tr_noop!("Audio")),
             vec![ItemRef::Other("audio".into())],
             Category::Mixes,
             Stage::Mixes,
@@ -1126,7 +1160,7 @@ impl<'a> Builder<'a> {
             "GUI",
             saved,
             live,
-            "Screen",
+            &t(tr_noop!("Screen")),
             vec![ItemRef::Screen],
             Category::Screen,
             Stage::Settings,
@@ -1135,7 +1169,7 @@ impl<'a> Builder<'a> {
             "THEME",
             saved,
             live,
-            "Theme",
+            &t(tr_noop!("Theme")),
             vec![ItemRef::Screen],
             Category::Screen,
             Stage::Settings,
@@ -1144,7 +1178,7 @@ impl<'a> Builder<'a> {
             "SYSTEM",
             saved,
             live,
-            "System",
+            &t(tr_noop!("System")),
             vec![ItemRef::System],
             Category::Other,
             Stage::Settings,
@@ -1163,7 +1197,7 @@ impl<'a> Builder<'a> {
             self.plan.firmware = Some(FirmwareMismatch { show, console });
         }
         if self.work.as_ref().is_none_or(|w| show.tree.name != w.name) {
-            self.skip("Show", tr!("the show was saved from a different kind of device"));
+            self.skip(t(tr_noop!("The show")), tr!("the show was saved from a different kind of device"));
             return self.plan;
         }
         let board =
@@ -1171,7 +1205,10 @@ impl<'a> Builder<'a> {
         if let (Some(theirs), Some(ours)) = (board(&show.tree), self.work.as_ref().and_then(board))
             && theirs != ours
         {
-            self.skip("Show", tr!("it was saved on another model of console, so nothing of it is restored"));
+            self.skip(
+                t(tr_noop!("The show")),
+                tr!("it was saved on another model of console, so nothing of it is restored"),
+            );
             return self.plan;
         }
         let pads_ok = self.pads();
