@@ -54,7 +54,7 @@ export const COPY: HomeCopy = {
 export const DOWNLOAD: DownloadCopy = {
 	button: { plain: 'Download', soon: 'Kommer snart', file: 'Download til {name}' },
 	title: 'Filen til dit system',
-	text: 'Du behøver ikke oprette en konto. Programmet sender ingenting, så dine indstillinger bliver på din computer.',
+	text: 'Du behøver ikke oprette en konto, og dine indstillinger bliver på din computer.',
 	soonPrivate: 'De første pakker er under forberedelse. Kildekoden udgives sammen med den første version.',
 	soonText: `De første pakker er under forberedelse. Indtil da kan du bygge ${NAME} fra kildekoden.`,
 	unknownText: 'GitHub svarede ikke, da siden blev lavet, så listen over filer mangler.',

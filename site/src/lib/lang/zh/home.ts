@@ -54,7 +54,7 @@ export const COPY: HomeCopy = {
 export const DOWNLOAD: DownloadCopy = {
 	button: { plain: '下载', soon: '即将推出', file: '下载 {name} 版' },
 	title: '适合你系统的文件',
-	text: '不需要创建账号。应用不会发送任何数据，所以你的设置都留在你的电脑里。',
+	text: '不需要创建账号，你的设置都留在你的电脑里。',
 	soonText: `第一批安装包正在准备中。在那之前，你可以用源代码自己编译 ${NAME}。`,
 	soonPrivate: '第一批安装包正在准备中。源代码将随第一个版本一起发布。',
 	unknownText: '生成这个页面时 GitHub 没有响应，所以文件列表缺失。',
