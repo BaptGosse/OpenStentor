@@ -3,13 +3,15 @@ name: Arch source build
 # Builds the AUR package openstentor from the PKGBUILD of the repository and the source archive of
 # the published release, in an Arch container, then checks it with namcap and installs it. The build
 # needs about 7 GB of memory: a machine of GitHub has 16 GB, a laptop may not. Started by hand before
-# the first push of a new version to the AUR.
+# the first push of a new version to the AUR. The second job makes the package of the release and the
+# AUR files from the Linux archives of the latest release, as Builds and AUR do, and installs the package.
 on:
   workflow_dispatch:
   push:
     branches: [feat/arch-packages]
     paths:
       - packaging/linux/arch/**
+      - packaging/repository/**
       - .github/workflows/arch-source-build.yml
 
 permissions:
@@ -52,4 +54,47 @@ jobs:
         with:
           name: arch-source-package
           path: /home/builder/aur/openstentor-*.pkg.tar.zst
+          if-no-files-found: error
+
+  release-files:
+    name: package and AUR files from the release
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    container: docker.io/library/archlinux:base-devel
+    steps:
+      - name: Install tools
+        run: pacman -Syu --noconfirm --needed git github-cli namcap zstd
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the files of the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p packages
+          gh release download --dir packages --pattern 'openstentor-*.tar.gz' --pattern SHA256SUMS
+          cd packages
+          sha256sum -c SHA256SUMS --ignore-missing
+      - name: Make the packages and the AUR files
+        run: |
+          packaging/repository/build.sh package --packages packages --out out-package
+          packaging/repository/build.sh aur --packages packages --out out-aur
+          ls -l out-package out-aur/aur/*
+          cat out-aur/aur/openstentor/.SRCINFO
+      - name: Install the package and start it
+        run: |
+          package=$(ls "$PWD"/out-package/openstentor-*-x86_64.pkg.tar.zst)
+          namcap "$package" || true
+          pacman -U --noconfirm "$package"
+          openstentor --version
+          openstentor --demo channels
+          pacman -Rns --noconfirm openstentor
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files-arch
+          path: |
+            out-package
+            out-aur
+          include-hidden-files: true
           if-no-files-found: error

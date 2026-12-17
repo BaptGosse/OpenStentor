@@ -12,6 +12,7 @@ optdepends=('zenity: file dialogs on GNOME and others'
             'kdialog: file dialogs on KDE'
             'pipewire-pulse: audio for applications that expect PulseAudio')
 conflicts=('opencaster<0.2')
+options=(!debug)
 source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz"
         "$pkgname-$pkgver-vendor.tar.gz::$url/releases/download/v$pkgver/$pkgname-$pkgver-vendor.tar.gz")
 sha256sums=('2e14106947595b5d053d96deffa739a9e728ef40bc55bf053bc7698d902580bb' 'ecfce7b2bec9c65aca840deec9a1d87da9504655aa5c72641289c988f7fb7da7')

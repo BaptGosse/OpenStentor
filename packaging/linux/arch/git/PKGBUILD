@@ -13,6 +13,7 @@ optdepends=('zenity: file dialogs on GNOME and others'
             'pipewire-pulse: audio for applications that expect PulseAudio')
 provides=(openstentor)
 conflicts=(openstentor 'opencaster<0.2')  # FORMER name
+options=(!debug)
 source=("$pkgname::git+$url.git")
 sha256sums=('SKIP')
 
