@@ -57,7 +57,7 @@ All notable changes to this project are written here. The format follows
     for each console that is plugged in.
   - Void Linux: `openstentor-<version>_1.<processor>.xbps` for glibc and musl, with a runit service for the guard, and a
     template for void-packages. Slackware -current: a SlackBuild. Gentoo: an overlay with a source and a binary
-    ebuild. Mageia 10: the rpm of Fedora installs as it is.
+    ebuild.
   - Nix: `flake.nix` is locked (`flake.lock`), has `nix run`, and a check that starts a NixOS machine with the module
     and looks for the program, the udev rule and the unit of the guard.
   - Flatpak: `OpenStentor-<version>-<processor>.flatpak` in each release, built offline from `Cargo.lock`, with only

@@ -50,7 +50,7 @@ Homebrew, winget.
 | Any other Linux | none | `OpenStentor-0.3.0-x86_64.AppImage` (or `aarch64`): it cannot install the freeze guard, see the guide |
 | Alpine, postmarketOS | none yet | `openstentor-0.4.0-r0.x86_64.apk` and `openstentor-openrc-0.4.0-r0.x86_64.apk` (`aarch64`), then `sudo apk add --allow-untrusted ./<files>`; or `openstentor-0.3.0-linux-musl-<processor>.tar.gz`; tried in a container, without a console |
 | Void Linux | none yet | `openstentor-0.4.0_1.x86_64.xbps` (`aarch64`, `-musl`), see the guide; tried in a container, without a console |
-| Slackware -current, Gentoo, Mageia, Snap | none | `openstentor-0.4.0-x86_64-1_bg.txz`, the overlay `packaging/gentoo`, the rpm of Fedora on Mageia 10, `openstentor_0.4.0_amd64.snap`: see the guide |
+| Slackware -current, Gentoo, Snap | none | `openstentor-0.4.0-x86_64-1_bg.txz`, the overlay `packaging/gentoo`, `openstentor_0.4.0_amd64.snap`: see the guide |
 | NixOS, Nix | the flake | `nix run github:BaptGosse/OpenStentor`, and a module for NixOS in the guide |
 | Flatpak, any distribution | none | `OpenStentor-0.4.0-x86_64.flatpak` (`aarch64`), with limits: see the guide |
 | Windows 10, 11 | none | `openstentor-0.3.0-windows-setup.exe` for any processor, or the smaller `openstentor-0.3.0-windows-x86_64.msi` (`aarch64`, `i686`) |

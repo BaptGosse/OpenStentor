@@ -225,8 +225,6 @@ Un solo pacchetto serve un’intera famiglia: Ubuntu, Zorin OS e Pop!_OS usano l
 | Fedora | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
 | Nobara | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
 | Ultramarine | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
-| Mageia | Fedora | `sudo dnf install ./<file>` | Mageia 10+ |
-| OpenMandriva | Fedora | `sudo dnf install ./<file>` |  |
 | Bazzite | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
 | Fedora Silverblue | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
 | Fedora Kinoite | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
@@ -269,15 +267,13 @@ L’rpm `openstentor-<version>-1.el10.<processor>.rpm` è compilato su AlmaLinux
 
 Due pacchetti apk per processore, fatti dall’archivio musl senza ricompilare: `openstentor` e `openstentor-openrc`, il servizio della protezione dal blocco, che si installa con OpenRC. Finché non esiste il repository firmato: `sudo apk add --allow-untrusted ./openstentor-<version>-r0.x86_64.apk ./openstentor-openrc-<version>-r0.x86_64.apk`. Portano con sé `ffmpeg`, `pipewire-tools`, `udisks2`, `xdg-utils` e `zenity`. Avvia il guardiano con `sudo rc-update add openstentor-guard default && sudo rc-service openstentor-guard start`: gira un guardiano per ogni console collegata, e fermare il servizio li lascia in esecuzione finché la console non viene scollegata. La regola udev dà all’utente davanti allo schermo l’accesso alla console con udev (eudev) ed elogind; con il solo mdev può aprirla solo root. Rimuovere: `sudo apk del openstentor-openrc openstentor`. postmarketOS usa gli stessi pacchetti; non provato, la prova gira in Alpine.
 
-### Void, Gentoo, Slackware, Mageia, Snap
+### Void, Gentoo, Slackware, Snap
 
 **Void Linux.** `openstentor-<version>_1.<processor>.xbps` (`x86_64` o `aarch64`, e `-musl` per la variante musl), fatto dall’archivio della stessa libc: `xbps-rindex -a ./openstentor-<version>_1.x86_64.xbps && sudo xbps-install --repository=. openstentor`. Porta con sé `ffmpeg`, `pipewire`, `udisks2`, `xdg-utils` e `zenity`, e un servizio runit per il guardiano: `sudo ln -s /etc/sv/openstentor-guard /var/service/`. `packaging/linux/void/srcpkgs/openstentor/template` è il modello per void-packages, non ancora compilato. I pacchetti xbps sono stati provati in un container, senza console.
 
 **Gentoo.** L’overlay è la cartella `packaging/gentoo`: `media-sound/openstentor` si compila dai sorgenti con i crate inclusi (Rust 1.92), `media-sound/openstentor-bin` prende l’archivio della versione. Metti la cartella dove Portage legge un overlay, genera il `Manifest` con `pkgdev manifest` quando la versione è pubblicata, poi `sudo emerge media-sound/openstentor-bin`. Con OpenRC avvia il guardiano con `rc-update add openstentor-guard default`. Non provato: serve l’albero di Portage.
 
 **Slackware.** `openstentor-<version>-x86_64-1_bg.txz`, fatto da `packaging/slackware/openstentor.SlackBuild` dall’archivio glibc. È per Slackware -current: il programma richiede glibc 2.35 e Slackware 15.0 ha la 2.33. `sudo upgradepkg --install-new ./<file>`, poi avvia `/etc/rc.d/rc.openstentor-guard` da `rc.local`. Sono stati provati solo l’installazione, l’aggiornamento e la rimozione, in un’immagine di base senza desktop, e lì il programma non è stato avviato.
-
-**Mageia e OpenMandriva.** L’rpm di Fedora si installa così com’è su Mageia 10, perché i pacchetti di cui ha bisogno hanno lì gli stessi nomi (provato in un container, senza console). Su OpenMandriva i nomi sono stati controllati e l’rpm non è stato installato.
 
 **Snap.** `snap/snapcraft.yaml` compila `openstentor_<version>_<arch>.snap`: `sudo snap install --dangerous ./<file>`, poi collega a mano `sudo snap connect openstentor:raw-usb`, altrimenti la console resta irraggiungibile. Il guardiano e la memoria della console non funzionano in uno snap. Pubblicare nello Snap Store richiede un account ed è lasciato al maintainer.
 

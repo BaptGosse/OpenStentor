@@ -223,8 +223,6 @@ Ein Paket bedient eine ganze Familie: Ubuntu, Zorin OS und Pop!_OS nehmen dassel
 | Fedora | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
 | Nobara | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
 | Ultramarine | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
-| Mageia | Fedora | `sudo dnf install ./<file>` | Mageia 10+ |
-| OpenMandriva | Fedora | `sudo dnf install ./<file>` |  |
 | Bazzite | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
 | Fedora Silverblue | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
 | Fedora Kinoite | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
@@ -267,15 +265,13 @@ Das rpm `openstentor-<version>-1.el10.<processor>.rpm` ist auf AlmaLinux 10 geba
 
 Zwei apk-Pakete pro Prozessor, aus dem musl-Archiv gemacht, ohne neu zu kompilieren: `openstentor` und `openstentor-openrc`, der Dienst des Schutzes vor dem Einfrieren, der mit OpenRC installiert wird. Bis es das signierte Repository gibt: `sudo apk add --allow-untrusted ./openstentor-<version>-r0.x86_64.apk ./openstentor-openrc-<version>-r0.x86_64.apk`. Sie bringen `ffmpeg`, `pipewire-tools`, `udisks2`, `xdg-utils` und `zenity` mit. Starte den Wächter mit `sudo rc-update add openstentor-guard default && sudo rc-service openstentor-guard start`: für jedes angeschlossene Mischpult läuft ein Wächter, und wer den Dienst beendet, lässt sie laufen, bis das Mischpult abgezogen wird. Die udev-Regel gibt dem Benutzer am Bildschirm mit udev (eudev) und elogind Zugriff auf das Mischpult; mit mdev allein kann nur root es öffnen. Entfernen: `sudo apk del openstentor-openrc openstentor`. postmarketOS nimmt dieselben Pakete; nicht ausprobiert, der Versuch läuft in Alpine.
 
-### Void, Gentoo, Slackware, Mageia, Snap
+### Void, Gentoo, Slackware, Snap
 
 **Void Linux.** `openstentor-<version>_1.<processor>.xbps` (`x86_64` oder `aarch64`, und `-musl` für die musl-Variante), aus dem Archiv derselben libc gemacht: `xbps-rindex -a ./openstentor-<version>_1.x86_64.xbps && sudo xbps-install --repository=. openstentor`. Es bringt `ffmpeg`, `pipewire`, `udisks2`, `xdg-utils` und `zenity` mit und einen runit-Dienst für den Wächter: `sudo ln -s /etc/sv/openstentor-guard /var/service/`. `packaging/linux/void/srcpkgs/openstentor/template` ist die Vorlage für void-packages, noch nicht gebaut. Die xbps-Pakete wurden in einem Container ausprobiert, ohne Mischpult.
 
 **Gentoo.** Das Overlay ist der Ordner `packaging/gentoo`: `media-sound/openstentor` baut aus dem Quellcode mit den mitgelieferten Crates (Rust 1.92), `media-sound/openstentor-bin` nimmt das Archiv der Version. Lege den Ordner dorthin, wo Portage ein Overlay liest, erzeuge das `Manifest` mit `pkgdev manifest`, sobald die Version veröffentlicht ist, und dann `sudo emerge media-sound/openstentor-bin`. Mit OpenRC startest du den Wächter mit `rc-update add openstentor-guard default`. Nicht ausprobiert: es braucht den Portage-Baum.
 
 **Slackware.** `openstentor-<version>-x86_64-1_bg.txz`, von `packaging/slackware/openstentor.SlackBuild` aus dem glibc-Archiv gemacht. Es ist für Slackware -current: das Programm braucht glibc 2.35, Slackware 15.0 hat 2.33. `sudo upgradepkg --install-new ./<file>`, dann `/etc/rc.d/rc.openstentor-guard` aus `rc.local` starten. Ausprobiert wurden nur Installation, Aktualisierung und Entfernen, in einem Basis-Image ohne Desktop, und das Programm wurde dort nicht gestartet.
-
-**Mageia und OpenMandriva.** Das rpm für Fedora lässt sich auf Mageia 10 unverändert installieren, weil die Pakete, die es braucht, dort dieselben Namen haben (in einem Container ausprobiert, ohne Mischpult). Auf OpenMandriva wurden die Namen geprüft, das rpm wurde nicht installiert.
 
 **Snap.** `snap/snapcraft.yaml` baut `openstentor_<version>_<arch>.snap`: `sudo snap install --dangerous ./<file>`, dann von Hand `sudo snap connect openstentor:raw-usb`, sonst bleibt das Mischpult unerreichbar. Der Wächter und der Speicher des Mischpults funktionieren in einem Snap nicht. Die Veröffentlichung im Snap Store braucht ein Konto und bleibt dem Maintainer überlassen.
 

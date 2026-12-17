@@ -45,8 +45,6 @@ export const DISTRIBUTIONS: readonly Distribution[] = [
 	{ name: 'Fedora', family: 'fedora', needs: FEDORA, aliases: ['Fedora Workstation'] },
 	{ name: 'Nobara', family: 'fedora', needs: FEDORA },
 	{ name: 'Ultramarine', family: 'fedora', needs: FEDORA, aliases: ['Ultramarine Linux'] },
-	{ name: 'Mageia', family: 'fedora', needs: { base: 'Mageia', from: '10' }, tried: true },
-	{ name: 'OpenMandriva', family: 'fedora', aliases: ['OpenMandriva Lx'] },
 	{ name: 'Bazzite', family: 'fedora', way: 'ostree', needs: FEDORA },
 	{ name: 'Fedora Silverblue', family: 'fedora', way: 'ostree', needs: FEDORA, aliases: ['Silverblue'] },
 	{ name: 'Fedora Kinoite', family: 'fedora', way: 'ostree', needs: FEDORA, aliases: ['Kinoite'] },
