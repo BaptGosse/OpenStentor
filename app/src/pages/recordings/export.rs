@@ -7,14 +7,15 @@
 
 use std::ffi::OsString;
 use std::fmt::Write as _;
-use std::fs;
-use std::io::{BufRead, BufReader, Read};
+use std::fs::{self, File, OpenOptions};
+use std::io::{self, BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::JoinHandle;
 
-use openstentor_device::recfiles::{Format, free_name, safe_name};
+use openstentor_device::audio;
+use openstentor_device::recfiles::{Format, safe_name};
 use openstentor_device::transfer::free_space;
 use openstentor_i18n::tr;
 
@@ -26,6 +27,10 @@ use crate::pages::settings::size_text;
 pub const TRUE_PEAK: f64 = -1.0;
 const RANGE: f64 = 11.0;
 const EDGE: f64 = 0.0005;
+/// Length of the blocks loudness is measured on: a shorter sound has none.
+const LOUDNESS_BLOCK_S: f64 = 0.4;
+/// How far before the end of a sound ffmpeg may say that it ended.
+const SHORT_S: f64 = 0.5;
 
 /// How loud the exported sound is made.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -122,8 +127,8 @@ pub struct Chapter {
 pub struct Item {
     /// The name of the file, without its extension.
     pub name: String,
-    /// The tracks it is made of: one, or several that are mixed.
-    pub inputs: Vec<PathBuf>,
+    /// The tracks it is made of: one, or several that are mixed. A long track is in several files.
+    pub inputs: Vec<Vec<PathBuf>>,
     pub mix: bool,
     pub rate: u32,
     pub channels: u16,
@@ -161,9 +166,9 @@ pub fn carries_cover(format: Format) -> bool {
     matches!(format, Format::Mp3 | Format::Aac | Format::Flac)
 }
 
-/// Formats that carry chapters.
+/// Formats in which ffmpeg writes chapters.
 pub fn carries_chapters(format: Format) -> bool {
-    format != Format::Wav
+    matches!(format, Format::Mp3 | Format::Aac | Format::Opus)
 }
 
 impl Job {
@@ -228,20 +233,34 @@ pub struct Measured {
     pub offset: f64,
 }
 
-/// Reads the measurement `loudnorm` prints at the end of its first pass. None when it is not
-/// there, or when the sound is silent and has nothing to measure.
-pub fn parse_measured(stderr: &str) -> Option<Measured> {
+/// What the first pass says of the loudness of a sound.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Loud {
+    Measured(Measured),
+    /// Nothing in the sound is loud enough to count.
+    Silent,
+}
+
+/// Reads the measurement `loudnorm` prints at the end of its first pass; none when it is not there.
+pub fn parse_measured(stderr: &str) -> Option<Loud> {
     let end = stderr.rfind('}')?;
     let start = stderr[..end].rfind('{')?;
     let value: serde_json::Value = serde_json::from_str(&stderr[start..=end]).ok()?;
-    let number = |key: &str| value.get(key)?.as_str()?.trim().parse::<f64>().ok().filter(|v| v.is_finite());
-    Some(Measured {
-        integrated: number("input_i")?,
+    let number = |key: &str| value.get(key)?.as_str()?.trim().parse::<f64>().ok();
+    let integrated = number("input_i")?;
+    if integrated == f64::NEG_INFINITY {
+        return Some(Loud::Silent);
+    }
+    let measured = Measured {
+        integrated,
         peak: number("input_tp")?,
         range: number("input_lra")?,
         threshold: number("input_thresh")?,
         offset: number("target_offset")?,
-    })
+    };
+    let Measured { peak, range, threshold, offset, .. } = measured;
+    let known = [integrated, peak, range, threshold, offset].iter().all(|v| v.is_finite());
+    known.then_some(Loud::Measured(measured))
 }
 
 /// How the sound goes through the filters.
@@ -253,19 +272,31 @@ pub enum Pass {
     Apply(Measured),
 }
 
-/// The ffmpeg filter graph of an item: the tracks mixed, the cuts with a fade at each join, a
-/// single channel when asked, then the loudness. Its result is `[out]`.
+/// The ffmpeg filter graph of an item: the files of each track joined, the tracks mixed, the cuts
+/// with a fade at each join, a single channel when asked, then the loudness. Its result is `[out]`.
 pub fn filter_graph(item: &Item, loudness: Loudness, pass: Pass) -> String {
     let mut parts: Vec<String> = Vec::new();
     let n = item.inputs.len();
+    let mut sources = Vec::with_capacity(n);
+    let mut first = 0;
+    for (track, files) in item.inputs.iter().enumerate() {
+        if files.len() > 1 {
+            let labels: String = (first..first + files.len()).map(|i| format!("[{i}:a]")).collect();
+            parts.push(format!("{labels}concat=n={}:v=0:a=1[t{track}]", files.len()));
+            sources.push(format!("[t{track}]"));
+        } else {
+            sources.push(format!("[{first}:a]"));
+        }
+        first += files.len();
+    }
     if item.mix && n > 1 {
-        for i in 0..n {
-            parts.push(format!("[{i}:a]aformat=channel_layouts=stereo[a{i}]"));
+        for (i, source) in sources.iter().enumerate() {
+            parts.push(format!("{source}aformat=channel_layouts=stereo[a{i}]"));
         }
         let labels: String = (0..n).map(|i| format!("[a{i}]")).collect();
         parts.push(format!("{labels}amix=inputs={n}:normalize=0,alimiter=limit=0.95[mix]"));
     } else {
-        parts.push("[0:a]anull[mix]".into());
+        parts.push(format!("{}anull[mix]", sources.first().map_or("[0:a]", String::as_str)));
     }
     let mut last = "mix";
     if !item.whole() {
@@ -371,8 +402,8 @@ fn arg(text: impl Into<OsString>) -> OsString {
     text.into()
 }
 
-/// The ffmpeg arguments that write `item` to `output` (or measure it, for [`Pass::Measure`]).
-/// `meta` is the file of the chapters.
+/// The ffmpeg arguments that write `item` over `output`, a file of ours (or measure it, for
+/// [`Pass::Measure`]). `meta` is the file of the chapters.
 pub fn ffmpeg_args(job: &Job, item: &Item, output: &Path, pass: Pass, meta: Option<&Path>) -> Vec<OsString> {
     let measuring = pass == Pass::Measure;
     let mut args: Vec<OsString> =
@@ -381,12 +412,17 @@ pub fn ffmpeg_args(job: &Job, item: &Item, output: &Path, pass: Pass, meta: Opti
             .map(arg)
             .collect();
     args.push(arg(if measuring { "info" } else { "error" }));
-    args.push(arg("-n"));
-    for input in &item.inputs {
+    args.push(arg("-y"));
+    let mut next = 0;
+    for input in item.inputs.iter().flatten() {
+        if let Some(info) = audio::info(input).ok().filter(|i| i.wrapped) {
+            args.extend(["-ignore_length", "1", "-t"].map(arg));
+            args.push(arg(format!("{:.6}", info.duration())));
+        }
         args.push(arg("-i"));
         args.push(arg(input));
+        next += 1;
     }
-    let mut next = item.inputs.len();
     let cover = item.tags.cover.as_ref().filter(|_| carries_cover(job.format) && !measuring);
     let cover_at = cover.map(|c| {
         args.push(arg("-i"));
@@ -431,8 +467,9 @@ pub fn ffmpeg_args(job: &Job, item: &Item, output: &Path, pass: Pass, meta: Opti
     }
     args.extend(job.format.codec_args().iter().copied().map(arg));
     if job.loudness.lufs().is_some() {
-        args.extend(["-ar".to_string(), item.rate.to_string()].map(arg));
+        args.extend(["-ar".to_string(), job.format.rate(item.rate).to_string()].map(arg));
     }
+    args.extend(["-f", job.format.muxer()].map(arg));
     args.push(arg(output));
     args
 }
@@ -477,24 +514,27 @@ fn start(ffmpeg: &Path, args: &[OsString]) -> Result<Running, Stop> {
         .map_err(|e| Stop::Failed(tr!("cannot run ffmpeg: {error}", error = e)))?;
     let errors = child.stderr.take().map(|mut pipe| {
         std::thread::spawn(move || {
-            let mut text = String::new();
-            let _ = pipe.read_to_string(&mut text);
-            text
+            let mut text = Vec::new();
+            let _ = pipe.read_to_end(&mut text);
+            String::from_utf8_lossy(&text).into_owned()
         })
     });
     Ok(Running { child, errors })
 }
 
 /// Runs ffmpeg to its end, telling how far it got (from 0 to 1, of `seconds` of sound), and
-/// answers what it printed on its error output.
+/// answers what it printed on its error output. With `timed`, what it says last is the length it
+/// wrote: a source that could not be read to its end is an error, which ffmpeg does not make of it.
 fn run_ffmpeg(
     ffmpeg: &Path,
     args: &[OsString],
     seconds: f64,
+    timed: bool,
     cancel: &AtomicBool,
     mut report: impl FnMut(f64),
 ) -> Result<String, Stop> {
     let mut run = start(ffmpeg, args)?;
+    let mut reached: Option<f64> = None;
     if let Some(out) = run.child.stdout.take() {
         for line in BufReader::new(out).lines().map_while(Result::ok) {
             if cancel.load(Ordering::SeqCst) {
@@ -505,7 +545,9 @@ fn run_ffmpeg(
             if let Some(us) = line.strip_prefix("out_time_us=").and_then(|v| v.trim().parse::<f64>().ok())
                 && seconds > 0.0
             {
-                report((us / 1_000_000.0 / seconds).clamp(0.0, 1.0));
+                let at = reached.unwrap_or(0.0).max(us / 1_000_000.0);
+                reached = Some(at);
+                report((at / seconds).clamp(0.0, 1.0));
             }
         }
     }
@@ -515,10 +557,71 @@ fn run_ffmpeg(
         return Err(Stop::Cancelled);
     }
     if status.success() {
+        if timed && reached.is_some_and(|at| at + SHORT_S < seconds) {
+            return Err(Stop::Failed(tr!("ffmpeg stopped before the end of the sound")));
+        }
         Ok(text)
     } else {
         let last = text.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or_default();
         Err(Stop::Failed(last.trim().to_string()))
+    }
+}
+
+fn cannot_write(file: &Path, error: &io::Error) -> Stop {
+    Stop::Failed(tr!("cannot write {file}: {error}", file = file.display(), error = error))
+}
+
+/// Creates a file in `dir` that was not there: `name.extension`, else `name (2).extension`.
+fn create_free(dir: &Path, name: &str, extension: &str) -> Result<PathBuf, Stop> {
+    let mut path = dir.join(format!("{name}.{extension}"));
+    for number in 2..1000 {
+        match File::create_new(&path) {
+            Ok(_) => return Ok(path),
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
+                path = dir.join(format!("{name} ({number}).{extension}"));
+            }
+            Err(e) => return Err(cannot_write(&path, &e)),
+        }
+    }
+    Err(cannot_write(&path, &io::ErrorKind::AlreadyExists.into()))
+}
+
+/// Gives a finished file its name: the first free one, taken before the file is moved over it.
+fn finish(partial: &Path, dir: &Path, name: &str, extension: &str) -> Result<PathBuf, Stop> {
+    if let Ok(file) = OpenOptions::new().write(true).open(partial) {
+        file.sync_all().map_err(|e| cannot_write(partial, &e))?;
+    }
+    let output = create_free(dir, name, extension)?;
+    fs::rename(partial, &output).map_err(|e| {
+        let _ = fs::remove_file(&output);
+        cannot_write(&output, &e)
+    })?;
+    Ok(output)
+}
+
+fn copy_plainly(
+    files: &[PathBuf],
+    output: &Path,
+    cancel: &AtomicBool,
+    mut report: impl FnMut(f64),
+) -> Result<(), Stop> {
+    let copied = match files {
+        [] => return Err(Stop::Failed(tr!("there is nothing to export"))),
+        [file] => fs::copy(file, output),
+        _ => File::create(output).and_then(|mut out| {
+            audio::write_joined(files, &mut out, |share| {
+                report(share);
+                !cancel.load(Ordering::SeqCst)
+            })
+        }),
+    };
+    match copied {
+        Ok(_) => {
+            report(1.0);
+            Ok(())
+        }
+        Err(_) if cancel.load(Ordering::SeqCst) => Err(Stop::Cancelled),
+        Err(e) => Err(cannot_write(output, &e)),
     }
 }
 
@@ -534,12 +637,12 @@ fn write_item(
         return Err(Stop::Failed(tr!("nothing is left once the cuts are applied")));
     }
     if job.copies_plainly(item) {
-        let from = item.inputs.first().ok_or_else(|| Stop::Failed(tr!("there is nothing to export")))?;
-        fs::copy(from, output).map(|_| ()).map_err(|e| {
-            Stop::Failed(tr!("cannot write {file}: {error}", file = output.display(), error = e))
-        })?;
-        report(1.0);
-        return Ok(());
+        return copy_plainly(
+            item.inputs.first().map(Vec::as_slice).unwrap_or_default(),
+            output,
+            cancel,
+            report,
+        );
     }
     let ffmpeg = ffmpeg.ok_or_else(|| {
         Stop::Failed(tr!(
@@ -547,35 +650,40 @@ fn write_item(
         ))
     })?;
     let seconds = item.length();
-    let meta = (carries_chapters(job.format) && !item.chapters.is_empty()).then(|| {
-        let file = output.with_extension("ffmeta");
-        fs::write(&file, ffmetadata(&item.chapters)).map(|_| file)
-    });
-    let meta = match meta {
-        Some(Ok(file)) => Some(file),
-        Some(Err(e)) => {
-            return Err(Stop::Failed(tr!(
-                "cannot write {file}: {error}",
-                file = output.display(),
-                error = e
-            )));
-        }
-        None => None,
+    let meta = if carries_chapters(job.format) && !item.chapters.is_empty() {
+        let name = output.file_name().and_then(|n| n.to_str()).unwrap_or("chapters");
+        Some(create_free(&job.destination, name, "ffmeta")?)
+    } else {
+        None
     };
     let result = (|| {
-        let mut pass = Pass::Plain;
-        let two = job.loudness.lufs().is_some();
-        if two {
-            let args = ffmpeg_args(job, item, output, Pass::Measure, None);
-            let text = run_ffmpeg(ffmpeg, &args, seconds, cancel, |f| report(f * 0.5))?;
-            if let Some(measured) = parse_measured(&text) {
-                pass = Pass::Apply(measured);
-            }
+        if let Some(file) = &meta {
+            fs::write(file, ffmetadata(&item.chapters)).map_err(|e| cannot_write(file, &e))?;
         }
-        let (from, share) = if two && matches!(pass, Pass::Apply(_)) { (0.5, 0.5) } else { (0.0, 1.0) };
+        let (mut pass, mut from) = (Pass::Plain, 0.0);
+        if job.loudness.lufs().is_some() {
+            let args = ffmpeg_args(job, item, output, Pass::Measure, None);
+            let text = run_ffmpeg(ffmpeg, &args, seconds, true, cancel, |f| report(f * 0.5))?;
+            from = 0.5;
+            pass = match parse_measured(&text) {
+                Some(Loud::Measured(measured)) => Pass::Apply(measured),
+                Some(Loud::Silent) if seconds >= LOUDNESS_BLOCK_S => Pass::Plain,
+                _ => {
+                    return Err(Stop::Failed(tr!(
+                        "its loudness could not be measured: choose \u{201c}{choice}\u{201d} to export it",
+                        choice = Loudness::AsRecorded.title()
+                    )));
+                }
+            };
+        }
+        let timed = item.tags.cover.is_none() || !carries_cover(job.format);
         let args = ffmpeg_args(job, item, output, pass, meta.as_deref());
-        run_ffmpeg(ffmpeg, &args, seconds, cancel, |f| report(from + f * share))?;
-        if output.is_file() { Ok(()) } else { Err(Stop::Failed(tr!("ffmpeg wrote no file"))) }
+        run_ffmpeg(ffmpeg, &args, seconds, timed, cancel, |f| report(from + f * (1.0 - from)))?;
+        if fs::metadata(output).is_ok_and(|m| m.len() > 0) {
+            Ok(())
+        } else {
+            Err(Stop::Failed(tr!("ffmpeg wrote no file")))
+        }
     })();
     if let Some(file) = &meta {
         let _ = fs::remove_file(file);
@@ -583,8 +691,8 @@ fn write_item(
     result
 }
 
-/// Writes every item of `job`. `report` hears of the progress; `cancel` stops it between two
-/// reports and removes the file that was being written.
+/// Writes every item of `job`, each under a `.part` name until it is complete. `report` hears of
+/// the progress; `cancel` stops it between two reports and removes the file that was being written.
 pub fn run(
     job: &Job,
     ffmpeg: Option<&Path>,
@@ -612,31 +720,29 @@ pub fn run(
             outcome.cancelled = true;
             break;
         }
-        let file = free_name(&job.destination, &safe_name(&item.name), Some(job.format.extension()));
-        let output = job.destination.join(file);
+        let (file, extension) = (safe_name(&item.name), job.format.extension());
         let (count, name, weight) = (job.items.len(), item.name.clone(), work[index]);
-        let result = write_item(job, item, ffmpeg, &output, cancel, |f| {
-            report(Progress {
-                index,
-                count,
-                name: name.clone(),
-                fraction: ((before + f * weight) / total).clamp(0.0, 1.0),
+        let result = create_free(&job.destination, &format!("{file}.{extension}"), "part").and_then(|part| {
+            let written = write_item(job, item, ffmpeg, &part, cancel, |f| {
+                report(Progress {
+                    index,
+                    count,
+                    name: name.clone(),
+                    fraction: ((before + f * weight) / total).clamp(0.0, 1.0),
+                });
             });
+            written.and_then(|()| finish(&part, &job.destination, &file, extension)).inspect_err(|_| {
+                let _ = fs::remove_file(&part);
+            })
         });
         before += weight;
         match result {
-            Ok(()) => outcome.written.push(output),
+            Ok(output) => outcome.written.push(output),
             Err(Stop::Cancelled) => {
-                let _ = fs::remove_file(&output);
                 outcome.cancelled = true;
                 break;
             }
-            Err(Stop::Failed(why)) => {
-                if output.is_file() {
-                    let _ = fs::remove_file(&output);
-                }
-                outcome.failed.push(format!("{}: {why}", item.name));
-            }
+            Err(Stop::Failed(why)) => outcome.failed.push(format!("{}: {why}", item.name)),
         }
     }
     outcome
@@ -650,7 +756,7 @@ mod tests {
     fn item(kept: Vec<(f64, f64)>) -> Item {
         Item {
             name: "Episode".into(),
-            inputs: vec![PathBuf::from("/r/Mix.wav")],
+            inputs: vec![vec![PathBuf::from("/r/Mix.wav")]],
             mix: false,
             rate: 48_000,
             channels: 2,
@@ -718,12 +824,47 @@ mod tests {
     #[test]
     fn tracks_are_mixed_before_the_cuts_and_mono_comes_before_loudness() {
         let mut two = item(vec![(0.0, 100.0)]);
-        two.inputs.push(PathBuf::from("/r/Mic.wav"));
+        two.inputs.push(vec![PathBuf::from("/r/Mic.wav")]);
         two.mix = true;
         let graph = filter_graph(&two, Loudness::PodcastMono, Pass::Measure);
         assert!(graph.starts_with("[0:a]aformat=channel_layouts=stereo[a0];[1:a]aformat=channel_layouts=stereo[a1];[a0][a1]amix=inputs=2:normalize=0,alimiter=limit=0.95[mix]"), "{graph}");
         assert!(graph.contains("[mix]aformat=channel_layouts=mono[mono]"));
         assert!(graph.ends_with("[mono]loudnorm=I=-19:TP=-1:LRA=11:print_format=json[out]"), "{graph}");
+    }
+
+    #[test]
+    fn the_files_of_a_long_track_are_joined_before_the_cuts_and_the_mix() {
+        let long = |name: &str| vec![format!("/r/{name}.wav").into(), format!("/r/{name} part 2.wav").into()];
+        let mut one = item(vec![(0.0, 40.0), (60.0, 100.0)]);
+        one.inputs = vec![long("Mix")];
+        let graph = filter_graph(&one, Loudness::AsRecorded, Pass::Plain);
+        assert!(
+            graph.starts_with("[0:a][1:a]concat=n=2:v=0:a=1[t0];[t0]anull[mix];[mix]asplit=2[m0][m1];"),
+            "{graph}"
+        );
+        let mut mixed = item(vec![(0.0, 100.0)]);
+        mixed.inputs = vec![long("Mix"), vec!["/r/Music.wav".into()], long("Mic")];
+        mixed.mix = true;
+        mixed.tags.cover = Some("/r/cover.png".into());
+        let graph = filter_graph(&mixed, Loudness::AsRecorded, Pass::Plain);
+        assert!(
+            graph.contains("[t0]aformat=channel_layouts=stereo[a0]")
+                && graph.contains("[2:a]aformat=channel_layouts=stereo[a1]")
+                && graph.contains("[3:a][4:a]concat=n=2:v=0:a=1[t2]")
+                && graph.contains("[t2]aformat=channel_layouts=stereo[a2]")
+                && graph.contains("[a0][a1][a2]amix=inputs=3"),
+            "{graph}"
+        );
+        let args = words(&ffmpeg_args(
+            &job(mixed.clone(), Format::Mp3, Loudness::AsRecorded),
+            &mixed,
+            Path::new("/out/a.part"),
+            Pass::Plain,
+            Some(Path::new("/out/a.ffmeta")),
+        ))
+        .join(" ");
+        assert!(args.contains("-i /r/Mic part 2.wav -i /r/cover.png -i /out/a.ffmeta"), "{args}");
+        assert!(args.contains("-map 5:v") && args.contains("-map_chapters 6"), "{args}");
     }
 
     #[test]
@@ -738,10 +879,12 @@ mod tests {
     #[test]
     fn the_measure_is_read_from_the_end_of_what_ffmpeg_printed() {
         let text = "size=N/A\n[Parsed_loudnorm_0 @ 0x55] \n{\n\t\"input_i\" : \"-23.41\",\n\t\"input_tp\" : \"-2.10\",\n\t\"input_lra\" : \"7.00\",\n\t\"input_thresh\" : \"-33.62\",\n\t\"output_i\" : \"-16.0\",\n\t\"target_offset\" : \"0.31\"\n}\n";
-        let m = parse_measured(text).expect("measured");
-        assert_eq!((m.integrated, m.peak, m.range, m.threshold, m.offset), (-23.41, -2.1, 7.0, -33.62, 0.31));
-        let silent = text.replace("-23.41", "-inf");
-        assert_eq!(parse_measured(&silent), None);
+        let measured =
+            Measured { integrated: -23.41, peak: -2.1, range: 7.0, threshold: -33.62, offset: 0.31 };
+        assert_eq!(parse_measured(text), Some(Loud::Measured(measured)));
+        let silent = text.replace("-23.41", "-inf").replace("0.31", "inf");
+        assert_eq!(parse_measured(&silent), Some(Loud::Silent));
+        assert_eq!(parse_measured(&text.replace("-33.62", "nan")), None);
         assert_eq!(parse_measured("nothing here"), None);
     }
 
@@ -758,7 +901,7 @@ mod tests {
         let mp3 = words(&ffmpeg_args(
             &job(it.clone(), Format::Mp3, Loudness::Podcast),
             &it,
-            Path::new("/out/Episode.mp3"),
+            Path::new("/out/Episode.mp3.part"),
             Pass::Plain,
             Some(Path::new("/out/Episode.ffmeta")),
         ));
@@ -773,7 +916,7 @@ mod tests {
         assert!(mp3.windows(2).any(|w| w == ["-metadata", "artist=Ana"]));
         assert!(mp3.windows(2).any(|w| w == ["-metadata", "album=The show"]));
         assert!(mp3.windows(2).any(|w| w == ["-ar", "48000"]));
-        assert_eq!(mp3.last().map(String::as_str), Some("/out/Episode.mp3"));
+        assert!(mp3.ends_with(&["-f".into(), "mp3".into(), "/out/Episode.mp3.part".into()]), "{joined}");
         let opus = words(&ffmpeg_args(
             &job(it.clone(), Format::Opus, Loudness::AsRecorded),
             &it,
@@ -783,6 +926,24 @@ mod tests {
         ));
         assert!(!opus.iter().any(|a| a == "attached_pic"), "{opus:?}");
         assert!(!opus.iter().any(|a| a == "-ar"));
+        it.rate = 44_100;
+        let loud = words(&ffmpeg_args(
+            &job(it.clone(), Format::Opus, Loudness::Podcast),
+            &it,
+            Path::new("/out/Episode.opus.part"),
+            Pass::Plain,
+            None,
+        ));
+        assert!(loud.windows(2).any(|w| w == ["-ar", "48000"]), "{loud:?}");
+        let wav = words(&ffmpeg_args(
+            &job(it.clone(), Format::Wav, Loudness::Podcast),
+            &it,
+            Path::new("/out/Episode.wav.part"),
+            Pass::Plain,
+            None,
+        ));
+        assert!(wav.windows(2).any(|w| w == ["-ar", "44100"]), "{wav:?}");
+        assert!(wav.windows(2).any(|w| w == ["-rf64", "auto"]), "{wav:?}");
         let measure = words(&ffmpeg_args(
             &job(it.clone(), Format::Mp3, Loudness::Podcast),
             &it,
@@ -852,13 +1013,41 @@ mod tests {
     fn nothing_left_after_the_cuts_is_a_failure_that_says_so_and_cancel_writes_nothing() {
         let dir = tempfile::tempdir().expect("temp dir");
         let mut nothing = item(Vec::new());
-        nothing.inputs = vec![dir.path().join("a.wav")];
+        nothing.inputs = vec![vec![dir.path().join("a.wav")]];
         let mut j = job(nothing, Format::Wav, Loudness::AsRecorded);
         j.destination = dir.path().join("out");
         let result = run(&j, None, &AtomicBool::new(false), |_| {});
         assert!(result.written.is_empty() && result.failed[0].contains("nothing is left"), "{result:?}");
         let cancelled = run(&j, None, &AtomicBool::new(true), |_| {});
         assert!(cancelled.cancelled && cancelled.written.is_empty());
+        assert_eq!(fs::read_dir(&j.destination).expect("folder").count(), 0);
+    }
+
+    #[test]
+    fn a_stopped_export_leaves_nothing_and_never_touches_the_files_of_others() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let (out, wav) = (dir.path().join("out"), dir.path().join("a.wav"));
+        fs::write(&wav, openstentor_device::simulator::demo_recording(2, 1.0, 1)).expect("wav");
+        fs::create_dir(&out).expect("folder");
+        for name in ["Episode.wav.part", "Episode.wav"] {
+            fs::write(out.join(name), b"not ours").expect("file");
+        }
+        let mut it = item(vec![(0.0, 2.0)]);
+        it.inputs = vec![vec![wav.clone(), wav]];
+        it.duration = 2.0;
+        let mut j = job(it, Format::Wav, Loudness::AsRecorded);
+        j.destination = out.clone();
+        let stop = AtomicBool::new(false);
+        let stopped = run(&j, None, &stop, |_| stop.store(true, Ordering::SeqCst));
+        assert!(stopped.cancelled && stopped.written.is_empty(), "{stopped:?}");
+        assert_eq!(fs::read_dir(&out).expect("folder").count(), 2);
+        let done = run(&j, None, &AtomicBool::new(false), |_| {});
+        assert!(done.written[0].ends_with("Episode (2).wav"), "{done:?}");
+        assert_eq!(audio::info(&done.written[0]).expect("info").frames(), 96_000);
+        assert_eq!(fs::read_dir(&out).expect("folder").count(), 3);
+        for name in ["Episode.wav.part", "Episode.wav"] {
+            assert_eq!(fs::read(out.join(name)).expect("file"), b"not ours");
+        }
     }
 
     #[test]
@@ -867,7 +1056,7 @@ mod tests {
         let wav = dir.path().join("a.wav");
         fs::write(&wav, openstentor_device::simulator::demo_recording(2, 1.0, 1)).expect("wav");
         let mut it = item(vec![(0.0, 1.0)]);
-        it.inputs = vec![wav];
+        it.inputs = vec![vec![wav]];
         it.duration = 1.0;
         let mut j = job(it, Format::Wav, Loudness::AsRecorded);
         j.destination = dir.path().join("out");
@@ -885,7 +1074,7 @@ mod tests {
         let wav = dir.path().join("a.wav");
         fs::write(&wav, openstentor_device::simulator::demo_recording(2, 4.0, 3)).expect("wav");
         let mut it = item(vec![(0.5, 1.5), (2.5, 4.0)]);
-        it.inputs = vec![wav];
+        it.inputs = vec![vec![wav]];
         it.duration = 4.0;
         it.tags.title = "Test".into();
         it.chapters = vec![Chapter { start: 0.0, end: 2.5, title: "One".into() }];
@@ -896,5 +1085,31 @@ mod tests {
         assert!(result.failed.is_empty(), "{result:?}");
         assert!(result.written[0].is_file());
         assert!(seen.windows(2).all(|w| w[0] <= w[1] + 1e-9), "{seen:?}");
+    }
+
+    #[test]
+    fn with_ffmpeg_a_cut_over_the_join_of_two_files_is_exact() {
+        let Some(ffmpeg) = openstentor_device::transfer::find_program("ffmpeg") else { return };
+        let dir = tempfile::tempdir().expect("temp dir");
+        let files = [dir.path().join("Main mix.wav"), dir.path().join("Main mix part 2.wav")];
+        fs::write(&files[0], openstentor_device::simulator::demo_recording(2, 3.0, 3)).expect("wav");
+        fs::write(&files[1], openstentor_device::simulator::demo_recording(2, 2.0, 4)).expect("wav");
+        let mut it = item(vec![(0.0, 2.5), (3.5, 5.0)]);
+        it.inputs = vec![files.to_vec()];
+        it.duration = 5.0;
+        let mut j = job(it, Format::Wav, Loudness::AsRecorded);
+        j.destination = dir.path().join("out");
+        let result = run(&j, Some(&ffmpeg), &AtomicBool::new(false), |_| {});
+        assert!(result.failed.is_empty(), "{result:?}");
+        let frames = |path: &Path| {
+            let mut all = Vec::new();
+            audio::read_frames(path, 0, |f| all.push((f[0], f[1]))).expect("read");
+            all
+        };
+        let (out, first, second) = (frames(&result.written[0]), frames(&files[0]), frames(&files[1]));
+        assert_eq!(out.len(), 4 * 48_000);
+        let (join, fade) = (120_000, 1_920);
+        assert_eq!(out[..join - fade], first[..join - fade]);
+        assert_eq!(out[join + fade..], second[24_000 + fade..]);
     }
 }

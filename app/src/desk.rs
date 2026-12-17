@@ -1053,7 +1053,7 @@ impl Desk {
             let mut state = self.state.borrow_mut();
             state.views.iter_mut().map(|v| (v.session.clone(), v.computer.take())).unzip()
         };
-        sessions.iter().for_each(files::shutdown);
+        sessions.iter().for_each(files::quit);
         workers.into_iter().flatten().for_each(ComputerWorker::stop);
         for pane in &self.state.borrow().panes {
             let _ = pane.window.hide();

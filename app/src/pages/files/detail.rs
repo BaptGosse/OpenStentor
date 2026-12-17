@@ -6,9 +6,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use openstentor_device::recfiles::{Format, free_name, safe_name};
+use openstentor_device::recfiles::{Format, Track, free_name, safe_name};
 use openstentor_i18n::{self as i18n, tr, trn};
 use slint::{ComponentHandle, SharedString};
 
@@ -25,6 +26,8 @@ use crate::{AppWindow, CutRow, LoudnessRow, MarkerRow, RecordingsPage, ToastKind
 
 /// The speeds of playback.
 pub const SPEEDS: [f64; 5] = [1.0, 1.25, 1.5, 1.75, 2.0];
+/// How long closing the application waits for an export to stop.
+const QUIT_WAIT: Duration = Duration::from_secs(3);
 
 /// What the page knows about the recording that is open.
 pub struct Detail {
@@ -34,12 +37,16 @@ pub struct Detail {
     pub sidecar: Sidecar,
     /// The folder the cuts and the sidecar were read from.
     pub dir: Option<PathBuf>,
+    /// The file that the cuts and the markers belong to, when they are not those of the recording.
+    pub apart: Option<String>,
     pub start: Option<f64>,
     pub end: Option<f64>,
     pub loudness: Loudness,
     /// Recordings ticked on the shelf to be exported together.
     pub ticked: BTreeSet<PathBuf>,
     pub cancel: Option<Arc<AtomicBool>>,
+    /// The thread of the export that runs.
+    pub writer: Option<JoinHandle<()>>,
     pub progress: f32,
     pub stage: String,
 }
@@ -52,19 +59,40 @@ impl Detail {
             cuts: Cuts::default(),
             sidecar: Sidecar::default(),
             dir: None,
+            apart: None,
             start: None,
             end: None,
             loudness: Loudness::from_code(&settings.loudness),
             ticked: BTreeSet::new(),
             cancel: None,
+            writer: None,
             progress: 0.0,
             stage: String::new(),
         }
     }
 }
 
-fn main_track(local: &LocalRecording) -> Option<PathBuf> {
-    local.tracks.first().map(|t| local.dir.join(&t.relative))
+/// The file whose cuts and markers go with `track`; none when they are those of the recording.
+fn apart(local: &LocalRecording, track: &Track) -> Option<String> {
+    let leader = local.leader(track);
+    (local.tracks.first() != Some(leader)).then(|| leader.relative.clone())
+}
+
+/// The markers that go with the tracks of `apart`.
+fn markers_of(local: &LocalRecording, apart: Option<&str>) -> Vec<Marker> {
+    let track = match apart {
+        None => local.tracks.first(),
+        Some(file) => local.tracks.iter().find(|t| t.relative == file),
+    };
+    track.map(|t| markers::read_all(&local.files(t))).unwrap_or_default()
+}
+
+fn load(st: &mut State, local: &LocalRecording, apart: Option<String>) {
+    st.detail.cuts = Cuts::new(st.detail.sidecar.cuts_of(apart.as_deref()));
+    st.detail.markers = markers_of(local, apart.as_deref());
+    st.detail.start = None;
+    st.detail.end = None;
+    st.detail.apart = apart;
 }
 
 /// Reads what is kept beside the selected recording, when it is not the one that is loaded.
@@ -76,18 +104,20 @@ pub fn open(st: &mut State) {
     if st.detail.dir.as_ref() == Some(&local.dir) {
         return;
     }
-    let sidecar = cuts::load(&local.dir);
-    st.detail.cuts = Cuts::new(sidecar.cuts.clone());
-    st.detail.sidecar = sidecar;
-    st.detail.markers = main_track(&local)
-        .map(|p| markers::read(&p))
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|m| m.seconds < local.duration_s)
-        .collect();
-    st.detail.start = None;
-    st.detail.end = None;
+    st.detail.sidecar = cuts::load(&local.dir);
+    load(st, &local, None);
     st.detail.dir = Some(local.dir);
+}
+
+/// Brings the cuts and the markers of the sound that starts at `path`, when they are not those
+/// that are loaded.
+pub fn follow(st: &mut State, path: &Path) {
+    let Some(local) = st.selected_local().cloned() else { return };
+    let Some(track) = local.track_at(path) else { return };
+    let apart = apart(&local, track);
+    if st.detail.apart != apart {
+        load(st, &local, apart);
+    }
 }
 
 /// Whether the speed can be changed here.
@@ -300,7 +330,9 @@ pub fn push(ui: &AppWindow, st: &State) {
 
 fn save(ui: &AppWindow, st: &mut State) {
     let Some(dir) = st.detail.dir.clone() else { return };
-    st.detail.sidecar.cuts = st.detail.cuts.list().to_vec();
+    let cuts = st.detail.cuts.list().to_vec();
+    let d = &mut st.detail;
+    d.sidecar.set_cuts(d.apart.as_deref(), cuts);
     if let Err(e) = cuts::save(&dir, &st.detail.sidecar) {
         notify(ui, ToastKind::Warning, tr!("The cuts could not be kept: {error}", error = e));
     }
@@ -416,54 +448,65 @@ fn choose_cover(ui: &AppWindow) {
     }
 }
 
+/// The recordings that an export writes, each with its tracks: those ticked on the shelf, else the
+/// open one. A recording without a track to write is left out.
+fn exported(st: &State) -> Vec<(&LocalRecording, Vec<&Track>)> {
+    let Some(open) = st.selected_local() else { return Vec::new() };
+    let ticked = &st.detail.ticked;
+    st.locals
+        .iter()
+        .filter(|l| if ticked.is_empty() { l.dir == open.dir } else { ticked.contains(&l.dir) })
+        .map(|local| {
+            let chosen = if local.dir == open.dir {
+                local.tracks.iter().filter(|t| st.track_selected.contains(&t.relative)).collect()
+            } else {
+                local.main_tracks()
+            };
+            (local, chosen)
+        })
+        .filter(|(_, chosen)| !chosen.is_empty())
+        .collect()
+}
+
 /// The recordings to export and what to write of each.
 pub fn job(st: &State) -> Option<Job> {
     let open = st.selected_local()?;
-    let ticked: Vec<&LocalRecording> = if st.detail.ticked.is_empty() {
-        vec![open]
-    } else {
-        st.locals.iter().filter(|l| st.detail.ticked.contains(&l.dir)).collect()
-    };
     let mut items = Vec::new();
-    for local in ticked {
+    for (local, chosen) in exported(st) {
         let is_open = local.dir == open.dir;
-        let (sidecar, cuts) = if is_open {
-            (st.detail.sidecar.clone(), st.detail.cuts.clone())
-        } else {
-            let sidecar = cuts::load(&local.dir);
-            let cuts = Cuts::new(sidecar.cuts.clone());
-            (sidecar, cuts)
-        };
-        let chosen: Vec<_> = if is_open {
-            local.tracks.iter().filter(|t| st.track_selected.contains(&t.relative)).collect()
-        } else {
-            local.tracks.iter().find(|t| t.is_mix).or(local.tracks.first()).into_iter().collect()
-        };
-        if chosen.is_empty() {
-            continue;
-        }
-        let markers = main_track(local).map(|p| markers::read(&p)).unwrap_or_default();
-        let chapters = export::chapters(&markers, &cuts, local.duration_s);
+        let sidecar = if is_open { st.detail.sidecar.clone() } else { cuts::load(&local.dir) };
         let title = if sidecar.title.trim().is_empty() { local.name.clone() } else { sidecar.title.clone() };
         let cover =
             (!sidecar.cover.is_empty()).then(|| local.dir.join(&sidecar.cover)).filter(|p| p.is_file());
-        let item =
-            |name: String, tracks: &[&openstentor_device::recfiles::Track], mix: bool, title: String| Item {
+        let item = |name: String, tracks: &[&Track], mix: bool, title: String| {
+            let longest = tracks.iter().max_by(|a, b| a.duration_s.total_cmp(&b.duration_s));
+            let duration = longest.map_or(0.0, |t| t.duration_s);
+            let apart = longest.and_then(|t| apart(local, t));
+            let cuts = if is_open && apart == st.detail.apart {
+                st.detail.cuts.clone()
+            } else {
+                Cuts::new(sidecar.cuts_of(apart.as_deref()))
+            };
+            Item {
                 name,
-                inputs: tracks.iter().map(|t| local.dir.join(&t.relative)).collect(),
+                inputs: tracks
+                    .iter()
+                    .map(|t| local.files(t).into_iter().map(|(file, _)| file).collect())
+                    .collect(),
                 mix,
                 rate: tracks.first().map_or(48_000, |t| t.sample_rate),
                 channels: if mix { 2 } else { tracks.first().map_or(2, |t| t.channels) },
-                duration: local.duration_s,
-                kept: cuts.kept(local.duration_s),
+                duration,
+                kept: cuts.kept(duration),
                 tags: Tags {
                     title,
                     author: st.settings.author.clone(),
                     show: st.settings.show.clone(),
                     cover: cover.clone(),
                 },
-                chapters: chapters.clone(),
-            };
+                chapters: export::chapters(&markers_of(local, apart.as_deref()), &cuts, duration),
+            }
+        };
         if is_open && st.mix && chosen.len() > 1 {
             items.push(item(
                 tr!("{recording} (mix of {count} tracks)", recording = local.name, count = chosen.len()),
@@ -528,6 +571,7 @@ fn finish(ui: &AppWindow, outcome: Outcome, took: Duration) {
         let mut st = shared.borrow_mut();
         st.export_busy = false;
         st.detail.cancel = None;
+        st.detail.writer = None;
         st.detail.progress = 0.0;
         st.detail.stage.clear();
         st.export_summary = export_outcome_text(&outcome);
@@ -568,17 +612,19 @@ pub fn export_now(ui: &AppWindow) {
         st.detail.stage = tr!("Getting ready to export…");
         let (ffmpeg, background, weak) = (st.env.ffmpeg.clone(), st.env.background, ui.as_weak());
         push_local(ui, &st);
-        drop(st);
         let started = Instant::now();
         if background {
-            std::thread::spawn(move || {
+            st.detail.writer = Some(std::thread::spawn(move || {
                 let beat = weak.clone();
                 let outcome = export::run(&job, ffmpeg.as_deref(), &cancel, move |p| {
                     let _ = beat.upgrade_in_event_loop(move |ui| progress(&ui, p));
                 });
                 let _ = weak.upgrade_in_event_loop(move |ui| finish(&ui, outcome, started.elapsed()));
-            });
-        } else if let Some(ui) = weak.upgrade() {
+            }));
+            return;
+        }
+        drop(st);
+        if let Some(ui) = weak.upgrade() {
             let outcome = export::run(&job, ffmpeg.as_deref(), &cancel, |p| progress(&ui, p));
             finish(&ui, outcome, started.elapsed());
         }
@@ -591,6 +637,17 @@ fn cancel_export(ui: &AppWindow) {
             flag.store(true, Ordering::SeqCst);
         }
     });
+}
+
+/// Stops the export that runs, as the application closes, and gives it the time to remove the file
+/// it was writing.
+pub fn abandon(st: &mut State) {
+    let (Some(flag), Some(writer)) = (st.detail.cancel.take(), st.detail.writer.take()) else { return };
+    flag.store(true, Ordering::SeqCst);
+    let since = Instant::now();
+    while !writer.is_finished() && since.elapsed() < QUIT_WAIT {
+        std::thread::sleep(Duration::from_millis(20));
+    }
 }
 
 fn toggle_local(ui: &AppWindow, index: i32) {

@@ -563,6 +563,12 @@ impl State {
         self.locals.get(self.local_selected?)
     }
 
+    /// The files of the sound that starts at `path`, in order, each with its length.
+    fn files_at(&self, path: &Path) -> Vec<(PathBuf, f64)> {
+        let track = self.selected_local().and_then(|l| Some((l, l.track_at(path)?)));
+        track.map_or_else(|| vec![(path.to_path_buf(), self.wave_duration)], |(l, t)| l.files(t))
+    }
+
     fn sd_volume(&self) -> Option<&Volume> {
         self.view
             .volumes
@@ -1125,9 +1131,12 @@ fn browse(ui: &AppWindow) {
 fn load_wave(ui: &AppWindow, st: &mut State, path: PathBuf) {
     st.wave_path = Some(path.clone());
     st.play_from = 0.0;
-    st.wave_duration = audio::info(&path).map_or(0.0, |i| i.duration());
+    detail::follow(st, &path);
+    let files: Vec<PathBuf> = st.files_at(&path).into_iter().map(|(file, _)| file).collect();
+    st.wave_duration = files.iter().filter_map(|f| audio::info(f).ok()).map(|i| i.duration()).sum();
     let page = ui.global::<RecordingsPage>();
-    if let Some(w) = st.wave_cache.get(&path) {
+    let as_long = |w: &&audio::Waveform| (w.duration() - st.wave_duration).abs() < 0.001;
+    if let Some(w) = st.wave_cache.get(&path).filter(as_long) {
         page.set_wave_path(bars::path(w).into());
         page.set_wave_columns(bars::WIDTH);
         st.wave_state = Wave::Ready;
@@ -1138,7 +1147,7 @@ fn load_wave(ui: &AppWindow, st: &mut State, path: PathBuf) {
     let weak = ui.as_weak();
     let cache = st.env.cache.clone();
     let read = move || {
-        crate::pages::recordings::wavecache::peaks(cache.as_deref(), &path, OVERVIEW_COLUMNS)
+        crate::pages::recordings::wavecache::peaks(cache.as_deref(), &files, OVERVIEW_COLUMNS)
             .map(|w| (path.clone(), w))
     };
     let apply = move |ui: AppWindow, result: std::io::Result<(PathBuf, audio::Waveform)>| {
@@ -1179,17 +1188,7 @@ fn select_local(ui: &AppWindow, index: i32) {
         st.export_summary.clear();
         detail::open(&mut st);
         let local = st.locals[i].clone();
-        st.track_selected = local
-            .tracks
-            .iter()
-            .filter(|t| t.is_mix || local.tracks.len() == 1)
-            .map(|t| t.relative.clone())
-            .collect();
-        if st.track_selected.is_empty()
-            && let Some(first) = local.tracks.first()
-        {
-            st.track_selected.insert(first.relative.clone());
-        }
+        st.track_selected = local.main_tracks().into_iter().map(|t| t.relative.clone()).collect();
         if let Some(first) = local.tracks.first() {
             load_wave(ui, &mut st, local.dir.join(&first.relative));
         }
@@ -1212,10 +1211,12 @@ fn play_from(ui: &AppWindow, st: &mut State, path: PathBuf, from: f64) {
     }
     let from = st.detail.cuts.skip_to(from).unwrap_or(from);
     let speed = detail::speed(st);
-    match Playback::start_at(&player, st.env.ffmpeg.as_deref(), &path, from, speed) {
+    let files = st.files_at(&path);
+    let Some((file, start)) = local::part_at(&files, from) else { return };
+    match Playback::start_at(&player, st.env.ffmpeg.as_deref(), file, from - start, speed) {
         Ok(p) => {
             st.play_from = from;
-            st.playback = Some(p);
+            st.playback = Some(p.part_of(&path, start));
         }
         Err(e) => notify(ui, ToastKind::Error, e),
     }
@@ -1370,8 +1371,13 @@ fn tick(ui: &AppWindow) {
         if let Some(p) = st.playback.as_mut()
             && p.finished()
         {
-            st.playback = None;
-            st.play_from = 0.0;
+            let (path, end, heard) = (p.path.clone(), p.end(), p.position());
+            if heard > end - 1.0 && end < st.wave_duration - 0.05 {
+                play_from(ui, &mut st, path, end);
+            } else {
+                st.playback = None;
+                st.play_from = 0.0;
+            }
             push_local(ui, &st);
         }
         detail::skip_cuts(ui, &mut st);
@@ -1574,7 +1580,7 @@ pub fn step(ui: &AppWindow) {
     tick(ui);
 }
 
-/// Stops what runs on this computer, as the application closes.
+/// Stops what plays and records on this computer.
 pub fn shutdown(at: &impl At) {
     with_state(at, |s| {
         let mut st = s.borrow_mut();
@@ -1583,6 +1589,12 @@ pub fn shutdown(at: &impl At) {
             run.recorder.stop();
         }
     });
+}
+
+/// Stops what runs on this computer and the export that is being written, as the application closes.
+pub fn quit(at: &impl At) {
+    shutdown(at);
+    with_state(at, |s| detail::abandon(&mut s.borrow_mut()));
 }
 
 /// Whether the console records and nothing has been heard for a while.

@@ -1,6 +1,7 @@
 //! What is taken out of a recording on this computer: a short list of passages kept beside the
 //! copy, never in the original, with undo and redo. The export applies it.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::io;
 use std::path::Path;
@@ -170,10 +171,35 @@ impl Cuts {
 #[serde(default)]
 pub struct Sidecar {
     pub cuts: Vec<Cut>,
+    /// Cuts of the files that were not recorded together with the first one, by their path.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub apart: BTreeMap<String, Vec<Cut>>,
     /// Title for the exported files; empty means the name of the recording.
     pub title: String,
     /// File name of the cover, in the same folder; empty when there is none.
     pub cover: String,
+}
+
+impl Sidecar {
+    /// The cuts of the recording, or those of `file` when it has its own.
+    pub fn cuts_of(&self, file: Option<&str>) -> Vec<Cut> {
+        match file {
+            None => self.cuts.clone(),
+            Some(file) => self.apart.get(file).cloned().unwrap_or_default(),
+        }
+    }
+
+    pub fn set_cuts(&mut self, file: Option<&str>, cuts: Vec<Cut>) {
+        match file {
+            None => self.cuts = cuts,
+            Some(file) if cuts.is_empty() => {
+                self.apart.remove(file);
+            }
+            Some(file) => {
+                self.apart.insert(file.to_string(), cuts);
+            }
+        }
+    }
 }
 
 pub fn load(dir: &Path) -> Sidecar {
@@ -269,9 +295,20 @@ mod tests {
     fn the_sidecar_stays_beside_the_copy_and_a_missing_one_is_empty() {
         let dir = tempfile::tempdir().expect("temp dir");
         assert_eq!(load(dir.path()), Sidecar::default());
-        let sidecar = Sidecar { cuts: vec![cut(1.0, 2.5)], title: "Pilot".into(), cover: "cover.png".into() };
+        let mut sidecar = Sidecar {
+            cuts: vec![cut(1.0, 2.5)],
+            title: "Pilot".into(),
+            cover: "cover.png".into(),
+            ..Sidecar::default()
+        };
         save(dir.path(), &sidecar).expect("save");
         assert_eq!(load(dir.path()), sidecar);
+        sidecar.set_cuts(Some("Other.wav"), vec![cut(3.0, 4.0)]);
+        save(dir.path(), &sidecar).expect("save");
+        let read = load(dir.path());
+        assert_eq!(read.cuts_of(None), [cut(1.0, 2.5)]);
+        assert_eq!(read.cuts_of(Some("Other.wav")), [cut(3.0, 4.0)]);
+        assert!(read.cuts_of(Some("Third.wav")).is_empty());
         fs::write(dir.path().join(FILE), "not json").expect("damage");
         assert_eq!(load(dir.path()), Sidecar::default());
     }
