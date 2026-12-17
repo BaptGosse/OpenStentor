@@ -35,7 +35,7 @@ All notable changes to this project are written here. The format follows
 - Settings: "Console name" is now "Console model", since the console only sends its model and not a name given
   by a person. The section list gained "Wireless microphones" after "Network and Bluetooth", so the sections
   after it moved down by one for `--state section=N`.
-- Demonstration: `OPENSTENTOR_DEMO_SCENE` set to `offline` or `wifi-refused` shows the states that need an
+- Demonstration: `OPENSTENTOR_DEMO_SCENE` set to `connected`, `offline` or `wifi-refused` shows the states that need an
   explanation (a transmitter away or missing, no network, a refused password, a phone paired and not connected).
 
 - Faders: a unity mark at 0 dB on the faders drawn in Mixes, Computer and the Console page, with a second one

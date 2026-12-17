@@ -612,8 +612,10 @@ fn mix_text(level: f32, anchor: f32) -> Value {
 /// What a demonstration console says about its transmitters, network, phone and calls.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum DemoScene {
-    /// Two transmitters, Ethernet and Wi-Fi, a phone, three busy call lines.
+    /// Nothing more than the console itself.
     #[default]
+    Quiet,
+    /// Two transmitters, Ethernet and Wi-Fi, a phone, three busy call lines.
     Connected,
     /// A transmitter that is away and none paired, no network, a phone paired but not connected.
     Offline,
@@ -624,6 +626,7 @@ pub enum DemoScene {
 impl DemoScene {
     pub fn from_name(name: &str) -> Option<DemoScene> {
         match name.trim().to_ascii_lowercase().as_str() {
+            "quiet" => Some(DemoScene::Quiet),
             "connected" => Some(DemoScene::Connected),
             "offline" => Some(DemoScene::Offline),
             "wifi-refused" => Some(DemoScene::WifiRefused),
@@ -631,7 +634,7 @@ impl DemoScene {
         }
     }
 
-    /// The scene named by `OPENSTENTOR_DEMO_SCENE`: `connected` (the default), `offline` or `wifi-refused`.
+    /// The scene named by `OPENSTENTOR_DEMO_SCENE`: `quiet` (the default), `connected`, `offline` or `wifi-refused`.
     pub fn from_env() -> DemoScene {
         std::env::var("OPENSTENTOR_DEMO_SCENE")
             .ok()
@@ -798,6 +801,9 @@ impl SimulatedConsole {
     /// phone and its calls, so that each state of the pages can be seen. The values are made up:
     /// the scales of the signal figures are not established.
     pub fn with_demo_connections(mut self, scene: DemoScene) -> Self {
+        if scene == DemoScene::Quiet {
+            return self;
+        }
         let Some(tree) = self.tree.as_mut() else { return self };
         let tx = |tree: &mut Node, nth: usize, props: Vec<(&str, Value)>| {
             if let Some(radio) = tree.children.iter_mut().find(|n| n.name == "RADIO")
@@ -826,6 +832,7 @@ impl SimulatedConsole {
         }
         let flag = Value::Bool;
         match scene {
+            DemoScene::Quiet => {}
             DemoScene::Connected => {
                 tx(
                     tree,
