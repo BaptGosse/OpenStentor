@@ -78,9 +78,6 @@ export function clock(seconds: number): string {
 	return [whole / 3600, (whole / 60) % 60, whole % 60].map((n) => String(Math.floor(n)).padStart(2, '0')).join(':');
 }
 
-export const BODY =
-	'M165 20H1640C1676 22 1712 48 1714 84V1368a75 75 0 0 1-75 75H163a75 75 0 0 1-75-75V84C90 48 126 22 165 20z';
-
 /** The top face, with the recess that holds the display housing. */
 export const FACE =
 	'M167 90H298a28 28 0 0 1 28 28V505a28 28 0 0 0 28 28H1061a28 28 0 0 0 28-28V116a28 28 0 0 1 28-28H1635a60 60 0 0 1 60 60V1363a60 60 0 0 1-60 60H167a60 60 0 0 1-60-60V150a60 60 0 0 1 60-60z';

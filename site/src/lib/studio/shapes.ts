@@ -1,4 +1,4 @@
-import { BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Matrix4, Path, Shape, ShapeGeometry, Vector2 } from 'three';
+import { BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Matrix4, Path, Shape, ShapeGeometry, Vector2, Vector3 } from 'three';
 
 /** One unit of the scene is a hundred pixels of the drawing; its origin is the middle of the drawing. */
 export const UNIT = 100;
@@ -8,6 +8,7 @@ const CY = VIEW.y + VIEW.h / 2;
 
 export const toX = (x: number) => (x - CX) / UNIT;
 export const toZ = (y: number) => (y - CY) / UNIT;
+export const fromZ = (z: number) => z * UNIT + CY;
 
 const point = (x: number, y: number) => new Vector2(toX(x), -toZ(y));
 const FLAT = new Matrix4().makeRotationX(-Math.PI / 2);
@@ -137,6 +138,52 @@ export function project(geometry: BufferGeometry, x: number, y: number, w: numbe
 	}
 	geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2));
 	return geometry;
+}
+
+/** A point of an outline, in the units of the drawing, and the direction that leaves it. */
+export interface Edge {
+	x: number;
+	y: number;
+	nx: number;
+	ny: number;
+}
+
+/** A rectangle with round corners, always with the same number of points: two of them can be joined point by point. */
+export function rounded(left: number, top: number, right: number, foot: number, radius: number, steps = 20): Edge[] {
+	const corners: [number, number, number][] = [[left, top, 1], [right, top, 1.5], [right, foot, 0], [left, foot, 0.5]];
+	return corners.flatMap(([x, y, quarter]) =>
+		Array.from({ length: steps + 1 }, (_, i) => {
+			const turn = (quarter + i / steps / 2) * Math.PI;
+			const [nx, ny] = [Math.cos(turn), Math.sin(turn)];
+			return { x: x + radius * (x === left ? 1 : -1) + radius * nx, y: y + radius * (y === top ? 1 : -1) + radius * ny, nx, ny };
+		})
+	);
+}
+
+/** A bend of a profile: a place on the drawing, its height above the face, and how far from it the bend begins. */
+export type Bend = [x: number, y: number, lift: number, soft?: number];
+
+const BEND = 4;
+
+/** A skin through profiles that have the same bends, one for each point of an outline, from the foot to the top. */
+export function loft(profiles: Bend[][]): BufferGeometry {
+	const smooth = profiles.map((bends) =>
+		bends.flatMap(([x, y, lift, soft = 0], i): [number, number, number][] => {
+			const bend = new Vector3(x, y, lift);
+			const ends = [bends[i - 1], bends[i + 1]].map((next) => {
+				if (!next) return bend;
+				const away = new Vector3(next[0], next[1], next[2]).sub(bend);
+				return bend.clone().addScaledVector(away, Math.min(next[3] ? 0.5 : 0.9, soft / away.length()));
+			});
+			const [from = bend, to = bend] = ends;
+			return Array.from({ length: soft ? BEND + 1 : 1 }, (_, k) => {
+				const t = k / BEND;
+				const p = soft ? from.clone().multiplyScalar((1 - t) ** 2).addScaledVector(bend, 2 * t * (1 - t)).addScaledVector(to, t * t) : bend;
+				return [toX(p.x), p.z / UNIT, toZ(p.y)];
+			});
+		})
+	);
+	return skin((smooth[0] ?? []).map((_, k) => smooth.map((profile) => profile[k] as [number, number, number])));
 }
 
 /** Joins rings that have the same number of points into a closed skin. */
