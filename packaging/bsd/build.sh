@@ -3,7 +3,8 @@
 # Usage: build.sh OS VERSION [PROGRAM]
 # FreeBSD gets a pkg, the others an archive of the tree that stage.sh makes. PROGRAM is a program
 # that was compiled elsewhere (FreeBSD: see cross-freebsd.sh). Without it, the program is built here,
-# in the biggest filesystem of the machine and with two jobs, because the interface needs memory.
+# in the biggest filesystem of the machine and with two jobs, because the interface needs memory
+# (DragonFly does without).
 # The files are left in dist/.
 set -eu
 
@@ -20,7 +21,10 @@ if [ -z "$program" ]; then
     space=$(big_dir)/openstentor-build
     mkdir -p "$space"
     export CARGO_HOME="$space/cargo"
-    export CARGO_BUILD_JOBS=2
+    case $os in
+        dragonfly) ;;
+        *) export CARGO_BUILD_JOBS=2 ;;
+    esac
     df -h "$space"
     cargo --version
     cargo build --locked --profile fast -p openstentor --target-dir "$space/target"

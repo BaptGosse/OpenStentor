@@ -2,7 +2,7 @@
 # Installs what building and trying OpenStentor needs in a BSD virtual machine.
 # Usage: prepare.sh OS        (freebsd, freebsd-nopages, openbsd, netbsd or dragonfly)
 # FreeBSD only gets what the program needs to run and what the trial needs: it is compiled on Linux.
-# The others also get the Rust toolchain and a swap file. What a package manager does not know is
+# The others also get the Rust toolchain, and a swap file except DragonFly, which builds without. What a package manager does not know is
 # left out: the build then says what is missing.
 set -u
 
@@ -25,7 +25,7 @@ openbsd_pick() {
 case $os in
     freebsd)
         pkg install -y bash fontconfig freetype2 libxkbcommon xkeyboard-config libX11 libXcursor \
-            libXi libXrandr libxcb xorg-vfbserver dejavu ca_root_nss
+            libXi libXrandr libXext libXrender libxcb xorg-vfbserver dejavu ca_root_nss
         ;;
     freebsd-nopages)
         pkg install -y fontconfig libxkbcommon ca_root_nss
@@ -48,10 +48,9 @@ case $os in
         ;;
     dragonfly)
         for name in rust bash python3 pkgconf fontconfig libxkbcommon xkeyboard-config dejavu curl \
-            xorg-vfbserver; do
+            xorg-vfbserver libX11 libXcursor libXi libXrandr libXext libXrender libxcb; do
             try pkg install -y "$name"
         done
-        sh "$here/swap.sh" dragonfly
         ;;
     *)
         echo "prepare.sh: unknown system $os" >&2
