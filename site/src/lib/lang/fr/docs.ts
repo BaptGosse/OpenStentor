@@ -3,7 +3,7 @@ import type { DocsCopy } from '../types.ts';
 
 export const DOCS: DocsCopy = {
 	title: `Aide ${NAME} : guides, installation et automatisation`,
-	description: `Guides pour la ${COMPATIBLE} sous Linux, installation et utilisation de ${NAME}, systèmes pris en charge et automatisation par scripts.`,
+	description: `Guides pour la ${COMPATIBLE} sous Linux, installation et utilisation d’${NAME}, systèmes pris en charge et automatisation par scripts.`,
 	heading: 'Aide',
 	guides: 'Guides',
 	using: 'Installer et utiliser',

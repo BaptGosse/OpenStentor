@@ -2,7 +2,7 @@ import { NAME } from '#lib/brand.ts';
 import type { DownloadsPage } from '../types.ts';
 
 export const DOWNLOADS: DownloadsPage = {
-	title: `Téléchargements de ${NAME} : paquets Linux et sources`,
+	title: `Téléchargements d’${NAME} : paquets Linux et sources`,
 	description: `Téléchargez ${NAME} gratuitement pour Fedora, Debian, Ubuntu, Arch ou une autre distribution Linux, ou compilez son code. Windows et macOS en essai.`,
 	every: 'Tous les fichiers',
 	released: 'Version {version}, publiée le {date}.',

@@ -2,7 +2,7 @@ import { COMPATIBLE, NAME } from '#lib/brand.ts';
 import type { TestsCopy } from '../types.ts';
 
 export const TESTS: TestsCopy = {
-	title: `Tests et résultats de ${NAME}`,
+	title: `Tests et résultats d’${NAME}`,
 	description: `Chaque vérification prévue pour ${NAME}, avec le résultat de la dernière campagne de tests sur une console simulée et sur du vrai matériel.`,
 	heading: 'Tests',
 	none: { one: '{count} vérification est écrite et aucune n’a encore été exécutée.', other: '{count} vérifications sont écrites et aucune n’a encore été exécutée.' },
