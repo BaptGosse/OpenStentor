@@ -16,8 +16,8 @@ downloadknop kan worden berekend uit het systeem en de processor:
 | Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | `.zip` |
 | Windows 10 | 32-bit x86 | `openstentor-<version>-windows-i686.msi` | `.zip` |
 | macOS 12 en nieuwer | Apple silicon en Intel | `openstentor-<version>-macos-universal.dmg` | |
-| Linux, glibc 2.35 en nieuwer | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.*.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz` |
-| Linux, glibc 2.35 en nieuwer | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`, `openstentor-<version>-1.*.aarch64.rpm`, `openstentor-<version>-linux-aarch64.tar.gz` |
+| Linux, glibc 2.35 en nieuwer | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.*.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz`, `openstentor-<version>-1-x86_64.pkg.tar.zst` |
+| Linux, glibc 2.35 en nieuwer | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`, `openstentor-<version>-1.*.aarch64.rpm`, `openstentor-<version>-linux-aarch64.tar.gz`, `openstentor-<version>-1-aarch64.pkg.tar.zst` |
 | Linux, glibc 2.35 en nieuwer | ARMv7 met hardwarematige floating point | `openstentor_<version>_armhf.deb` | `openstentor-<version>-linux-armv7.tar.gz` |
 | Linux, glibc 2.35 en nieuwer | RISC-V 64 | `openstentor_<version>_riscv64.deb` | `openstentor-<version>-linux-riscv64.tar.gz` |
 | Linux, glibc 2.35 en nieuwer | 32-bit x86 | `openstentor_<version>_i386.deb` | `openstentor-<version>-linux-i686.tar.gz` |
@@ -122,8 +122,7 @@ printf '\n[openstentor]\nInclude = /etc/pacman.d/openstentor-mirrorlist\n' | sud
 
 De eerste opdracht vertrouwt alleen de sleutel met de vingerafdruk die je opgeeft: ze mislukt als de gedownloade sleutel een andere is.
 `pacman.conf` kan niet door een pakket worden gewijzigd, dus het verwijst alleen naar `/etc/pacman.d/openstentor-mirrorlist`, een bestand
-dat `openstentor-release` beheert en bijwerkt. Het AUR-pakket `openstentor-bin` is hetzelfde programma, door de AUR-helper
-gebouwd uit de releasebestanden.
+dat `openstentor-release` beheert en bijwerkt.
 
 Verwijderen: `sudo pacman -Rns openstentor openstentor-release`, verwijder de twee regels `[openstentor]` uit
 `/etc/pacman.conf` en voer dan `sudo pacman-key --delete 81F9713FF802032E525D7450016A27829811841F` uit.
@@ -141,7 +140,7 @@ Met de tabel installeer je één bestand dat je hebt gedownload; het werkt zichz
 | Fedora, Nobara, Bazzite (RPM) | `sudo dnf install ./openstentor-<version>-1.*.rpm` |
 | Fedora Silverblue, Kinoite, Bazzite | `rpm-ostree install ./openstentor-<version>-1.*.rpm`, en daarna opnieuw opstarten |
 | Debian, Ubuntu, Mint, Pop!_OS | `sudo apt install ./openstentor_<version>_amd64.deb` (`arm64` op ARM) |
-| Arch, Manjaro, EndeavourOS | download `packaging/linux/arch/PKGBUILD` (of `git/PKGBUILD` voor de ontwikkelversie) en voer dan `makepkg -si` uit |
+| Arch, Manjaro, EndeavourOS | `sudo pacman -U ./openstentor-<version>-1-x86_64.pkg.tar.zst` (`aarch64` op ARM) |
 | NixOS | zie [Nix](#nix) |
 | Elke andere distributie | AppImage: `chmod +x OpenStentor-<version>-x86_64.AppImage && ./OpenStentor-<version>-x86_64.AppImage` |
 | Alpine, postmarketOS | `sudo apk add fontconfig libxkbcommon mesa-gles ffmpeg pipewire-tools udisks2 xdg-utils zenity`, en pak dan het archief `linux-musl` uit |

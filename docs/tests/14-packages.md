@@ -20,7 +20,7 @@ console owner's daily system for the boot helper.
 | E14-13 | e2e | the RPM builds when `openstentor man` / `completions` do not exist yet | build succeeds, man and completions absent from the file list | to run |
 | E14-14 | e2e | `sudo dnf install ./openstentor-*.rpm` on a clean Fedora VM | installs with dependencies, icon and menu entry appear, boot parameters unchanged (`cat /proc/cmdline`, `grubby --info=DEFAULT`) | to run |
 | E14-15 | e2e | `packaging/linux/deb-build.sh` on Ubuntu 22.04 and Debian 12 containers, then `apt install ./*.deb`, `dpkg -L openstentor`, `lintian` | installs, runs `openstentor --demo`, boot parameters unchanged | to run |
-| E14-16 | e2e | `makepkg -si` with `arch/PKGBUILD` and `arch/git/PKGBUILD` in an Arch container | both build, `pkgver` of the git package is sane, `namcap` clean | to run |
+| E14-16 | e2e | the workflow `Arch source build` (Actions, Run workflow) for `arch/PKGBUILD`, and `makepkg -si` with `arch/git/PKGBUILD` in an Arch container | both build, `pkgver` of the git package is sane, `namcap` shows only the `libexec` notes | to run |
 | E14-17 | e2e | `packaging/linux/appimage/build.sh`, run the AppImage on Fedora, Ubuntu LTS and Arch | starts in `--demo`, checksums of the tools verified | to run |
 | E14-18 | e2e | Flatpak: generate sources, `flatpak-builder`, `flatpak run io.github.baptgosse.OpenStentor --demo` | starts in demo mode | to run |
 | E14-19 | e2e | `nix build`, `nix develop -c cargo check`, NixOS VM with the module | package builds, the rules are in `/etc/udev/rules.d`, the unit in `/etc/systemd/system` points to the store; switching the system does not restart a running guard; `freezeProtection = false` removes it; with `kernelParameter = true`, `/proc/cmdline` has four entries at most, `console = "duo"` gives those of the Duo, `otherQuirks` are kept, a second `usbhid.quirks` is refused | to run |
@@ -51,6 +51,10 @@ console owner's daily system for the boot helper.
 | E14-68 | static | `packaging/third-party-notices.py notices.txt` for each target of the Builds workflow | every component has a text; with one line of `EXCEPTIONS` taken out, it stops and names the crates | to run |
 | E14-69 | e2e | open the rpm, the deb, the Arch package, the AppImage, the archives, the Flatpak, the `.msi`, the `.zip` and the `.dmg` of a release | each has `LICENSE`, `TRADEMARKS` and `THIRD-PARTY-NOTICES.txt`; the AppImage also has `usr/share/doc/*/copyright` for every library of `usr/lib` | to run |
 | E14-70 | e2e | About page of each installed package | it names the file of the notices where it really is, and the Slint mark is visible | to run |
+| E14-71 | e2e | `build.sh package` on the Linux archives of a release in `archlinux:base-devel`, then `namcap` on each file and `pacman -U` of the x86_64 one | `openstentor-<version>-1-x86_64.pkg.tar.zst` and `-aarch64` exist; `openstentor --version` and `openstentor --demo channels` run; the guard hook line is shown at install; `pacman -Rns` removes it; the aarch64 binaries are ELF aarch64 | to run |
+| E14-72 | e2e | the job `Arch packages` of Builds on a tag | `dist-arch` holds both files, and the draft release lists them with their checksums and attestations | to run |
+| E14-73 | e2e | `aur-publish.sh` on `out/aur` with `AUR_REMOTE_BASE=file://<folder of two bare repositories>`, twice, then with one of them missing | first run pushes both; second says the AUR already has the version; the third pushes one, lists the other, and exits non-zero | to run |
+| E14-74 | e2e | the first real push to the AUR, with the account and the key | `openstentor` and `openstentor-bin` appear on aur.archlinux.org with the same version as the release; `yay -S openstentor-bin` installs | to run |
 
 ## Screenshots of the metainfo
 
@@ -80,12 +84,12 @@ Nothing below needs the real key, the real domain or a secret, except the lines 
 | E14-52 | e2e | `rpm -qlp` of the Arch package, `dpkg -c` of the deb, `rpm -ql` of the rpm of a release built with the freeze guard | each holds the service, the two udev rules and the reload script; the Arch one also `usr/share/libalpm/hooks/90-openstentor-guard.hook` | to run |
 | E14-53 | e2e | install the package from the repository in a container of each system, with systemd absent | the install succeeds, the reload script does nothing and does not fail | to run |
 | E14-54 | e2e | after install on a Fedora and a Debian VM, plug the console in | `openstentor-guard@hidraw*.service` is active without any command from the user | to run |
-| E14-55 | e2e | `makepkg --printsrcinfo` in `out/aur` of a real release, then `makepkg -s` there | `.SRCINFO` equals the one made by the workflow, the package builds and installs | to run |
+| E14-55 | e2e | `build.sh aur` on the files of a real release in an Arch container, then `makepkg --printsrcinfo` in `aur/openstentor` and `aur/openstentor-bin` | `.SRCINFO` equals the one made by the workflow; `pkgctl license check` passes; `makepkg -s` in `aur/openstentor-bin` builds and installs | to run |
 | E14-56 | e2e | with the real key: run Repositories on a fork for `v0.0.0-test`, then the four commands of each section of install.md on a fresh VM of each system | every install works, `dnf upgrade`, `apt upgrade`, `pacman -Syu` find a second release | to run |
 | E14-57 | e2e | run Pages by hand after a Repositories run, then once more after a change of the site only | `/rpm/openstentor.repo`, `/deb/dists/stable/InRelease` and `/arch/x86_64/openstentor.db` answer in both cases | to run |
 | E14-58 | e2e | create the release `repository-tree` with a damaged asset, then run Pages | the run stops with an error and deploys nothing | to run |
 | E14-59 | e2e | run Repositories without the secret `REPOSITORY_SIGNING_KEY` | the three build jobs fail with "REPOSITORY_SIGNING_KEY is empty", nothing is published | to run |
-| E14-60 | e2e | run Repositories without `AUR_SSH_PRIVATE_KEY` | the AUR job succeeds and says nothing was pushed; the files are in the artifact `output-aur` | to run |
+| E14-60 | e2e | run the AUR workflow (Actions, AUR, tag of a release) while the AUR account does not exist | only that job fails, with "the AUR refused the key" for each of the two packages; the files are in the artifact `output-aur`; Repositories and Pages are green | to run |
 | E14-61 | unit | `bun test` in `site/` | `tests/repositories.test.ts` passes | to run |
 | E14-62 | static | the commands of the three sections of `docs/install.md` against the dnf5, apt and pacman manuals | every option exists | to run |
 | E14-63 | hardware | **care**: on a real Fedora, Debian and Arch computer with a console, install through the repository, `openstentor info` | installs, the guard runs, boot parameters unchanged | to run |

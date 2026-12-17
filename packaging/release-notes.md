@@ -14,7 +14,7 @@ project, not made by RØDE. Details: [README](https://github.com/BaptGosse/OpenS
 |--------|------|
 | Fedora, Nobara, Bazzite | `openstentor-0.1.0-1.*.x86_64.rpm` (or `aarch64`), then `sudo dnf install ./<file>` |
 | Debian, Ubuntu, Mint, Pop!_OS | `openstentor_0.1.0_amd64.deb` (`arm64`, `armhf`, `riscv64`, `i386`), then `sudo apt install ./<file>` |
-| Arch, Manjaro, EndeavourOS | see the [installation guide](https://github.com/BaptGosse/OpenStentor/blob/main/docs/install.md#short-path-per-distribution) |
+| Arch, Manjaro, EndeavourOS | `openstentor-0.1.0-1-x86_64.pkg.tar.zst` (`aarch64`), then `sudo pacman -U ./<file>` |
 | Any other Linux | `OpenStentor-0.1.0-x86_64.AppImage` (or `aarch64`): it cannot install the freeze guard, see the guide |
 | Alpine, postmarketOS | `openstentor-0.1.0-linux-musl-<processor>.tar.gz` |
 | Windows 10, 11 | `openstentor-0.1.0-windows-x86_64.msi` (`aarch64`, `i686`, or the `.zip`) |
