@@ -12,6 +12,8 @@ export const CHROME: Chrome = {
 	more: 'Piè di pagina',
 	motto: ['Forte e chiaro,', 'libero come l’aria'],
 	story: 'Nell’Iliade, Stentore aveva la voce di cinquanta uomini. Cinquanta barre, una sola voce.',
+	brandStory: 'La storia del logo',
+	brand: 'Logo e identità visiva',
 	sourceSoon: 'Il codice sorgente sarà pubblicato con la prima versione.',
 	skip: 'Vai al contenuto',
 	legal:

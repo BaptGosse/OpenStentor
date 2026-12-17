@@ -12,6 +12,8 @@ export const CHROME: Chrome = {
 	more: 'Pie de página',
 	motto: ['Alto y claro,', 'libre como el aire'],
 	story: 'En la Ilíada, Estentor tenía la voz de cincuenta hombres. Cincuenta barras, una sola voz.',
+	brandStory: 'La historia del logotipo',
+	brand: 'Logotipo e identidad visual',
 	skip: 'Saltar al contenido',
 	legal:
 		`${NAME} es un proyecto independiente. No está afiliado a RØDE Microphones, ni aprobado ni respaldado por dicha empresa. RØDE y RØDECaster son marcas de su titular. La consola que se muestra en este sitio es la RØDECaster Pro II, diseñada y fabricada por RØDE.`,
