@@ -15,6 +15,7 @@ export const DOWNLOADS: DownloadsPage = {
 		any: 'Any Linux distribution',
 		windows: 'Windows',
 		macos: 'macOS',
+		bsd: 'BSD',
 		source: 'Source and archives',
 		other: 'Other files'
 	}

@@ -4,7 +4,7 @@ import { pretended } from '../src/lib/server/releases.ts';
 
 const state = pretended('tests/fixtures/release-0.1.0.json', false);
 const assets = state?.status === 'released' ? state.release.assets : [];
-const pick = (choice: Partial<Choice>) => fileFor(assets, { system: 'linux', family: 'fedora', processor: 'x86-64', ...choice })?.name;
+const pick = (choice: Partial<Choice>) => fileFor(assets, { system: 'linux', family: 'fedora', processor: 'x86-64', bsd: 'freebsd14', ...choice })?.name;
 
 test('reads a pretended release with the real names of the packaging', () => {
 	expect(state?.status).toBe('released');
@@ -61,6 +61,9 @@ test('detects a computer from what the browser says', async () => {
 	expect(await look('Mozilla/5.0 (X11; Linux aarch64) AppleWebKit/537.36 Chrome/126 Safari/537.36')).toMatchObject({ system: 'linux', processor: 'arm64' });
 	expect(await look('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36')).toMatchObject({ system: 'windows', processor: 'x86-64' });
 	expect(await look('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17 Safari/605.1.15')).toMatchObject({ system: 'macos' });
+	expect(await look('Mozilla/5.0 (X11; FreeBSD amd64; rv:128.0) Gecko/20100101 Firefox/128.0')).toMatchObject({ system: 'bsd', bsd: 'freebsd14', processor: 'x86-64' });
+	expect(await look('Mozilla/5.0 (X11; OpenBSD amd64; rv:128.0) Gecko/20100101 Firefox/128.0')).toMatchObject({ system: 'bsd', bsd: 'openbsd' });
+	expect(await look('Mozilla/5.0 (X11; NetBSD amd64; rv:128.0) Gecko/20100101 Firefox/128.0')).toMatchObject({ system: 'bsd', bsd: 'netbsd' });
 });
 
 test('a version below 1.0 is a beta', () => {

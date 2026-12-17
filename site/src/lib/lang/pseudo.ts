@@ -9,7 +9,7 @@ const LOOKALIKES: Record<string, string> = {
 const VOWELS = /[aeiouAEIOU]/;
 
 /** Names, systems and terms that no language changes. */
-const KEPT = new Set(['OpenStentor', 'RØDECaster', 'RØDE', 'Linux', 'Windows', 'macOS', 'PipeWire', 'Fedora', 'Debian', 'Ubuntu', 'Arch', 'GitHub', 'SHA', 'USB', 'RISC', 'ARM', 'Intel', 'AMD', 'Rust', 'Pro', 'II', 'EQ', 'MIDI']);
+const KEPT = new Set(['OpenStentor', 'RØDECaster', 'RØDE', 'Linux', 'Windows', 'macOS', 'BSD', 'FreeBSD', 'OpenBSD', 'NetBSD', 'DragonFly', 'PipeWire', 'Fedora', 'Debian', 'Ubuntu', 'Arch', 'GitHub', 'SHA', 'USB', 'RISC', 'ARM', 'Intel', 'AMD', 'Rust', 'Pro', 'II', 'EQ', 'MIDI']);
 const SKIPPED_KEYS = new Set(['slug', 'id', 'modified', 'code', 'href']);
 
 /** Lengthens a word by a third: the extra letters repeat its first vowel. */
