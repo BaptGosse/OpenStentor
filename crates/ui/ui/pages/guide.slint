@@ -159,14 +159,47 @@ component MicrophonesStep inherits VerticalLayout {
     }
     if Ui.live && GuidePage.inputs.length > 0: Well {
         height: list.preferred-height;
-        list := VerticalLayout {
-            padding: Theme.s1;
-            for input in GuidePage.inputs: ListRow {
-                text: input.name;
-                detail: (input.model != "" ? input.model : @tr("Type unknown")) + (input.phantom-available ? ", " + (input.phantom ? @tr("48 V on") : @tr("48 V off")) : "");
-                selected: input.channel == ChannelsPage.selected;
-                clicked => {
-                    ChannelsPage.select(input.channel);
+        keys := FocusScope {
+            property <int> cursor;
+            accessible-role: AccessibleRole.list;
+            accessible-label: @tr("Microphone inputs");
+            key-pressed(event) => {
+                if event.text == Key.DownArrow {
+                    self.cursor = min(GuidePage.inputs.length - 1, self.cursor + 1);
+                    return accept;
+                }
+                if event.text == Key.UpArrow {
+                    self.cursor = max(0, self.cursor - 1);
+                    return accept;
+                }
+                if event.text == Key.Home {
+                    self.cursor = 0;
+                    return accept;
+                }
+                if event.text == Key.End {
+                    self.cursor = max(0, GuidePage.inputs.length - 1);
+                    return accept;
+                }
+                if (event.text == Key.Return || event.text == " ") && !event.repeat {
+                    if self.cursor >= 0 && self.cursor < GuidePage.inputs.length {
+                        ChannelsPage.select(GuidePage.inputs[self.cursor].channel);
+                    }
+                    return accept;
+                }
+                reject
+            }
+            list := VerticalLayout {
+                padding: Theme.s1;
+                for input[i] in GuidePage.inputs: ListRow {
+                    text: input.name;
+                    detail: (input.model != "" ? input.model : @tr("Type unknown")) + (input.phantom-available ? ", " + (input.phantom ? @tr("48 V on") : @tr("48 V off")) : "");
+                    selected: input.channel == ChannelsPage.selected;
+                    cursor: keys.has-focus && keys.cursor == i;
+                    tab-stop: false;
+                    clicked => {
+                        keys.cursor = i;
+                        ChannelsPage.select(input.channel);
+                    }
                 }
             }
         }
@@ -442,6 +475,18 @@ export component GuideView inherits Rectangle {
             reject
         }
 
+        guard-first := FocusScope {
+            width: 0px;
+            height: 0px;
+            accessible-role: groupbox;
+            accessible-label: @tr("Setup guide");
+            focus-gained(reason) => {
+                if reason == FocusReason.tab-navigation {
+                    advance.focus-now();
+                }
+            }
+        }
+
         VerticalLayout {
             padding-left: root.pad;
             padding-right: root.pad;
@@ -457,9 +502,12 @@ export component GuideView inherits Rectangle {
                         text: @tr("Setup guide, step {} of {}", root.step + 1, root.last + 1);
                         color: Theme.legend-soft;
                         font-size: Theme.text-small;
+                        accessible-role: AccessibleRole.none;
                     }
 
                     Text {
+                        accessible-label: @tr("{}, step {} of {}", root.titles[root.step], root.step + 1, root.last + 1);
+                        accessible-live-region: AccessibleLiveness.polite;
                         text: root.titles[root.step];
                         color: Theme.legend;
                         font-size: Ui.compact ? Theme.text-section-compact : Theme.text-section;
@@ -525,7 +573,7 @@ export component GuideView inherits Rectangle {
                         GuidePage.step = root.step + 1;
                     }
                 }
-                Button {
+                advance := Button {
                     text: root.step < root.last ? @tr("Next") : @tr("Done");
                     kind: ButtonKind.main;
                     clicked => {
@@ -535,6 +583,16 @@ export component GuideView inherits Rectangle {
                             GuidePage.leave();
                         }
                     }
+                }
+            }
+        }
+
+        guard-last := FocusScope {
+            width: 0px;
+            height: 0px;
+            focus-gained(reason) => {
+                if reason == FocusReason.tab-navigation {
+                    guard-first.focus();
                 }
             }
         }

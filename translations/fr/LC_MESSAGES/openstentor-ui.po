@@ -117,6 +117,14 @@ msgid "Close"
 msgstr "Fermer"
 
 #: crates/ui/ui/components/feedback.slint
+msgid "Error: {}"
+msgstr "Erreur : {}"
+
+#: crates/ui/ui/components/feedback.slint
+msgid "Warning: {}"
+msgstr "Attention : {}"
+
+#: crates/ui/ui/components/feedback.slint
 msgid "Dismiss"
 msgstr "Ignorer"
 
@@ -251,6 +259,10 @@ msgid "This source has no voice processing."
 msgstr "Cette source n’a pas de traitement de la voix."
 
 #: crates/ui/ui/pages/channels/arrange.slint
+msgid "Alt with the up or down arrow swaps it with the fader above or below."
+msgstr "Alt avec la flèche haut ou bas l'échange avec le fader du dessus ou du dessous."
+
+#: crates/ui/ui/pages/channels/arrange.slint
 msgid "Changed"
 msgstr "Modifié"
 
@@ -358,6 +370,10 @@ msgstr "Appliquer quand même"
 #: crates/ui/ui/pages/channels/chain.slint
 msgid "{}, off"
 msgstr "{}, désactivé"
+
+#: crates/ui/ui/pages/channels/chain.slint
+msgid "Processing chain"
+msgstr "Chaîne de traitement"
 
 #: crates/ui/ui/pages/channels/chain.slint
 #: crates/ui/ui/pages/channels/processors.slint
@@ -1612,16 +1628,16 @@ msgid "{} %"
 msgstr "{} %"
 
 #: crates/ui/ui/pages/console/knobs.slint
-msgid "Turned on the console only. Press to open its settings."
-msgstr "Se règle uniquement sur la console. Appuyez pour ouvrir ses réglages."
-
-#: crates/ui/ui/pages/console/knobs.slint
 msgid "Headphones {}: {} %, turned on the console only"
 msgstr "Casque {} : {} %, se règle uniquement sur la console"
 
 #: crates/ui/ui/pages/console/knobs.slint
 msgid "Headphones {}: turned on the console only"
 msgstr "Casque {} : se règle uniquement sur la console"
+
+#: crates/ui/ui/pages/console/knobs.slint
+msgid "Turned on the console only. Press to open its settings."
+msgstr "Se règle uniquement sur la console. Appuyez pour ouvrir ses réglages."
 
 #: crates/ui/ui/pages/console/pads.slint
 #: app/src/pages/channels/render.rs
@@ -1744,6 +1760,7 @@ msgid "{}, on"
 msgstr "{}, activé"
 
 #: crates/ui/ui/pages/console/pads.slint
+#: crates/ui/ui/pages/pads/tiles.slint
 msgid "{}, playing"
 msgstr "{}, en lecture"
 
@@ -1909,6 +1926,10 @@ msgid "Choose an input, then say which microphone is plugged into it. Nothing is
 msgstr "Choisissez une entrée, puis indiquez quel micro y est branché. Rien n’est écrit sur la console tant que vous n’avez rien choisi ici."
 
 #: crates/ui/ui/pages/guide.slint
+msgid "Microphone inputs"
+msgstr "Entrées micro"
+
+#: crates/ui/ui/pages/guide.slint
 msgid "Type unknown"
 msgstr "Type inconnu"
 
@@ -2056,6 +2077,10 @@ msgid "Setup guide, step {} of {}"
 msgstr "Guide de configuration, étape {} sur {}"
 
 #: crates/ui/ui/pages/guide.slint
+msgid "{}, step {} of {}"
+msgstr "{}, étape {} sur {}"
+
+#: crates/ui/ui/pages/guide.slint
 msgid "Leave the guide"
 msgstr "Quitter le guide"
 
@@ -2132,6 +2157,14 @@ msgstr "Réinitialiser la colonne"
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "Every source follows its fader again"
 msgstr "Toutes les sources suivent de nouveau leur fader"
+
+#: crates/ui/ui/pages/mixes/matrix.slint
+msgid "Mixes: who hears what"
+msgstr "Mixages : qui entend quoi"
+
+#: crates/ui/ui/pages/mixes/matrix.slint
+msgid "Arrow keys move between cells, Space turns a cell on or off, Enter types a level."
+msgstr "Les flèches passent d'une case à l'autre, Espace allume ou éteint une case, Entrée saisit un niveau."
 
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "A bar under the value follows the fader. An outlined value is its own level. Off and cut are written out."
@@ -2709,6 +2742,10 @@ msgid "Keyboard shortcut"
 msgstr "Raccourci clavier"
 
 #: crates/ui/ui/pages/pads/computer.slint
+msgid "Press the keys, or Escape to stop."
+msgstr "Appuyez sur les touches, ou sur Échap pour arrêter."
+
+#: crates/ui/ui/pages/pads/computer.slint
 msgid "Clear"
 msgstr "Effacer"
 
@@ -3109,6 +3146,10 @@ msgid "Change the words, or add a folder."
 msgstr "Changez les mots, ou ajoutez un dossier."
 
 #: crates/ui/ui/pages/pads/library.slint
+msgid "Sounds"
+msgstr "Sons"
+
+#: crates/ui/ui/pages/pads/library.slint
 msgid "Use this sound for the tile"
 msgstr "Utiliser ce son pour la touche"
 
@@ -3122,6 +3163,7 @@ msgid "Play this sound from the computer"
 msgstr "Jouer ce son depuis l’ordinateur"
 
 #: crates/ui/ui/pages/pads/library.slint
+#: crates/ui/ui/pages/pads/session.slint
 #: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Send to pad {}"
 msgstr "Envoyer vers le pad {}"
@@ -3271,6 +3313,11 @@ msgid "Start"
 msgstr "Début"
 
 #: crates/ui/ui/pages/pads/record.slint
+#: crates/ui/ui/pages/pads/wave.slint
+msgid "Up and Down choose a marker. Left and Right move it, Shift for finer steps, Page Up and Page Down for larger ones, Home and End for the ends."
+msgstr "Haut et Bas choisissent un repère. Gauche et Droite le déplacent, Maj pour des pas plus fins, Page précédente et Page suivante pour des pas plus grands, Début et Fin pour les extrémités."
+
+#: crates/ui/ui/pages/pads/record.slint
 msgid "Look again"
 msgstr "Actualiser"
 
@@ -3287,10 +3334,6 @@ msgstr "Quoi enregistrer"
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Time recorded on this computer"
 msgstr "Durée enregistrée sur cet ordinateur"
-
-#: crates/ui/ui/pages/pads/record.slint
-msgid "Level of the sound to record"
-msgstr "Niveau du son à enregistrer"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "No sound arrives from this source. Check that something plays on it."
@@ -3441,6 +3484,14 @@ msgstr "{} sons en attente"
 #: crates/ui/ui/pages/pads/session.slint
 msgid "Drag them all onto a pad"
 msgstr "Faites-les tous glisser sur un pad"
+
+#: crates/ui/ui/pages/pads/session.slint
+msgid "Send {} to pad {}"
+msgstr "Envoyer {} au pad {}"
+
+#: crates/ui/ui/pages/pads/session.slint
+msgid "Select a pad first."
+msgstr "Choisissez d'abord un pad."
 
 #: crates/ui/ui/pages/pads/session.slint
 msgid "Forget {}"
@@ -3930,6 +3981,14 @@ msgid "Move to bank {}"
 msgstr "Déplacer vers la banque {}"
 
 #: crates/ui/ui/pages/pads.slint
+msgid "Copy to bank"
+msgstr "Copier dans la banque"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Copy to bank {}"
+msgstr "Copier dans la banque {}"
+
+#: crates/ui/ui/pages/pads.slint
 msgid "Whole sound"
 msgstr "Son entier"
 
@@ -4360,6 +4419,10 @@ msgid "Recovered"
 msgstr "Récupéré"
 
 #: crates/ui/ui/pages/recordings/local.slint
+msgid "Recordings on this computer"
+msgstr "Enregistrements sur cet ordinateur"
+
+#: crates/ui/ui/pages/recordings/local.slint
 msgid "Record on this computer"
 msgstr "Enregistrer sur cet ordinateur"
 
@@ -4393,10 +4456,6 @@ msgstr "Démarrer l’enregistrement sur cet ordinateur"
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Recording on this computer"
 msgstr "Enregistrement sur cet ordinateur"
-
-#: crates/ui/ui/pages/recordings/local.slint
-msgid "Level of the main mix"
-msgstr "Niveau du mixage principal"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Stop recording on this computer"
@@ -4947,6 +5006,22 @@ msgid "System follows the light or dark setting of this computer. When it has no
 msgstr "Système suit le réglage clair ou sombre de cet ordinateur. À défaut, le thème est clair."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+msgid "More contrast"
+msgstr "Plus de contraste"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Firmer text, edges and focus mark. System follows the setting of this computer."
+msgstr "Texte, bords et marque du focus plus nets. Système suit le réglage de cet ordinateur."
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Size of the interface"
+msgstr "Taille de l'interface"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Makes everything larger or smaller, text included. Ctrl and plus, Ctrl and minus, and Ctrl and 0 do the same from anywhere."
+msgstr "Agrandit ou réduit tout, texte compris. Ctrl et plus, Ctrl et moins, et Ctrl et 0 font de même depuis n'importe où."
+
+#: crates/ui/ui/pages/settings/openstentor.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Interface mode"
@@ -5333,6 +5408,10 @@ msgid "Learn"
 msgstr "Apprendre"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Kind of message"
+msgstr "Type de message"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Controller number"
 msgstr "Numéro de contrôleur"
 
@@ -5345,6 +5424,12 @@ msgid "Note number"
 msgstr "Numéro de note"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "MIDI channel"
+msgstr "Canal MIDI"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Any value"
 msgstr "Toute valeur"
 
@@ -5355,6 +5440,10 @@ msgstr "Toute vélocité"
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Required value"
 msgstr "Valeur requise"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Action to run"
+msgstr "Action à lancer"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "This action is set from its pad, on the Pads page. It is kept as it is here."
@@ -5530,6 +5619,20 @@ msgid "Look for a new version"
 msgstr "Chercher une nouvelle version"
 
 #: crates/ui/ui/pages/settings.slint
+msgid "Sections"
+msgstr "Sections"
+
+#: crates/ui/ui/pages/settings.slint
+msgid "Search results"
+msgstr "Résultats de la recherche"
+
+#: crates/ui/ui/pages/settings.slint
+msgid "{n} setting found"
+msgid_plural "{n} settings found"
+msgstr[0] "{n} réglage trouvé"
+msgstr[1] "{n} réglages trouvés"
+
+#: crates/ui/ui/pages/settings.slint
 #: crates/ui/ui/shell/switcher.slint
 #: app/src/computer/snapshot.rs
 #, rust-format
@@ -5639,6 +5742,10 @@ msgstr "Vos shows seront listés ici."
 #: crates/ui/ui/pages/shows/library.slint
 msgid "No show matches. The search looks at names, tags and notes."
 msgstr "Aucun show ne correspond. La recherche porte sur les noms, les étiquettes et les notes."
+
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Saved shows"
+msgstr "Shows enregistrés"
 
 #: crates/ui/ui/pages/shows/library.slint
 msgid "{}, in use"
@@ -6188,8 +6295,9 @@ msgid "Nowhere to record: insert a card or a drive in the console"
 msgstr "Nulle part où enregistrer : insérez une carte SD ou une clé USB dans la console"
 
 #: crates/ui/ui/shell/bridge.slint
-msgid "Recordings, {}"
-msgstr "Enregistrements, {}"
+#: crates/ui/ui/shell/navigation.slint
+msgid "Recordings"
+msgstr "Enregistrements"
 
 #: crates/ui/ui/shell/connection.slint
 msgid "Diagnostics copied, without serial number or password"
@@ -6308,10 +6416,6 @@ msgstr "Accès refusé"
 #: crates/ui/ui/shell/switcher.slint
 msgid "In use elsewhere"
 msgstr "Utilisée ailleurs"
-
-#: crates/ui/ui/shell/navigation.slint
-msgid "Recordings"
-msgstr "Enregistrements"
 
 #: crates/ui/ui/shell/navigation.slint
 #: app/src/dialogs.rs
@@ -15666,11 +15770,6 @@ msgstr "Contrôle de déclenchement"
 
 #: crates/device/src/restore/labels.rs
 #, rust-format
-msgid "MIDI channel"
-msgstr "Canal MIDI"
-
-#: crates/device/src/restore/labels.rs
-#, rust-format
 msgid "Sound start"
 msgstr "Début du son"
 
@@ -16736,6 +16835,15 @@ msgstr "déc."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "Level of the sound to record"
+#~ msgstr "Niveau du son à enregistrer"
+
+#~ msgid "Level of the main mix"
+#~ msgstr "Niveau du mixage principal"
+
+#~ msgid "Recordings, {}"
+#~ msgstr "Enregistrements, {}"
 
 #, rust-format
 #~ msgid "The arrangement was not finished."

@@ -18,6 +18,8 @@ export component Reading inherits Rectangle {
     in property <bool> level;
     in property <bool> enabled: true;
     in property <bool> editable: true;
+    /// What the number is, for a screen reader.
+    in property <string> label;
     /// The text is typed and handed over as written, for values that need the unit of a console.
     in property <bool> text-entry;
     in property <length> font-size: Theme.text-body;
@@ -41,6 +43,14 @@ export component Reading inherits Rectangle {
     border-width: root.editing && !root.bare ? 1px : 0px;
     border-color: root.on-black ? Hardware.glass-text : Theme.focus;
     forward-focus: scope;
+    accessible-role: text-input;
+    accessible-label: root.label;
+    accessible-value: root.shown;
+    accessible-enabled: root.enabled;
+    accessible-read-only: !root.editable;
+    accessible-action-set-value(v) => {
+        root.commit-text(v);
+    }
 
     /// Starts typing, as a click does.
     public function start() {
@@ -51,18 +61,25 @@ export component Reading inherits Rectangle {
             input.select-all();
         }
     }
-    function finish(apply: bool) {
-        if root.editing {
-            root.editing = false;
-            if apply && root.text-entry {
-                root.text-committed(input.text);
-            } else if apply && root.level {
-                let position = Ui.parse-level(input.text);
+    function commit-text(typed: string) {
+        if root.enabled && root.editable {
+            if root.text-entry {
+                root.text-committed(typed);
+            } else if root.level {
+                let position = Ui.parse-level(typed);
                 if position >= 0 {
                     root.committed(position);
                 }
-            } else if apply && input.text.is-float() {
-                root.committed(max(root.minimum, min(root.maximum, input.text.to-float())));
+            } else if typed.is-float() {
+                root.committed(max(root.minimum, min(root.maximum, typed.to-float())));
+            }
+        }
+    }
+    function finish(apply: bool) {
+        if root.editing {
+            root.editing = false;
+            if apply {
+                root.commit-text(input.text);
             }
         }
     }
@@ -70,7 +87,7 @@ export component Reading inherits Rectangle {
         enabled: root.enabled && root.editable && !root.editing;
         focus-on-click: false;
         key-pressed(event) => {
-            if event.text == Key.Return {
+            if event.text == Key.Return && !event.repeat {
                 root.start();
                 return accept;
             }
@@ -204,6 +221,7 @@ export component NumberField inherits Rectangle {
             height: 28px;
             alignment: center;
             horizontal-stretch: 1;
+            label: root.label;
             value: root.value;
             minimum: root.minimum;
             maximum: root.maximum;
@@ -339,20 +357,10 @@ export component Control inherits Rectangle {
                 root.put(root.value - amount);
                 return accept;
             }
-            if event.text == Key.PageUp {
-                root.put(root.value + 5 * root.key-step);
-                return accept;
-            }
-            if event.text == Key.PageDown {
-                root.put(root.value - 5 * root.key-step);
-                return accept;
-            }
-            if event.text == Key.Home {
-                root.put(root.minimum);
-                return accept;
-            }
-            if event.text == Key.End {
-                root.put(root.maximum);
+            if event.text == Key.PageUp || event.text == Key.PageDown || event.text == Key.Home || event.text == Key.End {
+                if !event.repeat {
+                    root.put(event.text == Key.PageUp ? root.value + 5 * root.key-step : event.text == Key.PageDown ? root.value - 5 * root.key-step : event.text == Key.Home ? root.minimum : root.maximum);
+                }
                 return accept;
             }
             reject
@@ -893,6 +901,7 @@ export component Meter inherits Rectangle {
 
     if root.scale && !root.horizontal: Rectangle {
         for db in [0, -6, -12, -24, -36, -48, -60]: Text {
+            accessible-role: AccessibleRole.none;
             x: root.thickness + 6px;
             y: max(0px, min(root.height - self.height, root.height * (-db / 60) - self.height / 2));
             text: db;

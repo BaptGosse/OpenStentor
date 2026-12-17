@@ -87,9 +87,90 @@ was chosen for what it does.
 the ring of a knob, or it is lit in a black slot or on glass. That is the answer to yellow and lime.
 
 Contrast is computed for each pair of tokens by `app/tests/theme.rs`: 4.5 for text, 3 for controls and
-signs, in both themes. Bars that are not lit (`dial-unlit`) and lines that only separate (`line`, `seam`,
+signs, in both themes (7 and 4.5 with more contrast, see below). Bars that are not lit (`dial-unlit`) and lines that only separate (`line`, `seam`,
 `lane`) are lighter on purpose: nothing is lost without them. Four pairs of the dark theme are under
 these limits and are named in the test.
+
+### More contrast
+
+A third axis beside light and dark, in Settings, Appearance and language: System (the default), On, Off. System
+follows the desktop: the `contrast` setting of the appearance portal on Linux (1 means more), the high contrast mode on
+Windows, "Increase contrast" on macOS. It changes tokens in `theme.slint` only (`Theme.hc` is the switch), so the look
+stays the one described here, only firmer, in the light and in the dark theme:
+
+- text is at 7 to 1 at least on every ground it is printed on (`legend`, `legend-soft`, `legend-faint`, `print`,
+  `print-soft`, `bar-text`, the lettering on keys and lamps, `green-text`, `orange-text`, `red-text`): black on white in the
+  light, white on black in the dark, and the greys that remain are dark or light enough to hold 7;
+- the edges of controls (`edge`, `trough-edge`, `sheet-edge`, `toast-edge`, `ghost-edge`, `cap-edge`), the scales
+  (`print-minor`, `print-off`), the lamps, the zone of a dial and the disabled lettering (`legend-off`) are at 4.5 to 1 at
+  least, so that no meaning is carried by a soft grey; a key of any colour has the `edge` as its gap on the light desk;
+- the focus ring is 3 px (`focus-width`, 2 px otherwise) with its halo on both themes;
+- a few grounds (`key-hover`, `nav-plate-hover`) go one step away from their text so that 7 holds on them too; the
+  lines that only separate (`line`) are firmer.
+
+`app/tests/theme.rs` computes 7 for text and 4.5 for controls on each pair, for both themes, with more contrast on.
+
+Values with more contrast (the ones of the normal themes are above):
+
+| Name | Dark | Light |
+|------|------|-------|
+| `legend` | `#ffffff` | `#000000` |
+| `legend-soft` | `#f0f0f0` | `#26262b` |
+| `legend-faint` | `#e6e6e6` | `#2e2e34` |
+| `legend-off` | `#b4b4b4` | `#5c5c63` |
+| `print` | `#ffffff` | `#000000` |
+| `print-strong` | `#ffffff` | `#000000` |
+| `print-soft` | `#f0f0f0` | `#26262b` |
+| `print-minor` | `#bdbdbd` | `#55555c` |
+| `print-off` | `#9a9a9a` | `#6a6a72` |
+| `bar-text` | `#f0f0f0` | `#26262b` |
+| `bar-clock` | `#e6e6e6` | `#26262b` |
+| `main-key` | `#ffffff` | `#000000` |
+| `main-key-hover` | `#e6e6e6` | `#26262b` |
+| `on-main` | `#000000` | `#ffffff` |
+| `chosen-key` | `#ffffff` | `#000000` |
+| `on-chosen` | `#000000` | `#ffffff` |
+| `selection` | `#ffffff` | `#000000` |
+| `on-selection` | `#000000` | `#ffffff` |
+| `tip` | `#ffffff` | `#000000` |
+| `on-tip` | `#000000` | `#ffffff` |
+| `green-text` | `#5cf283` | `#00541d` |
+| `orange-text` | `#ffd08a` | `#762f00` |
+| `red-text` | `#ffb0a8` | `#8a1a10` |
+| `green` | `#5cf283` | `#08602a` |
+| `orange` | `#ffa84d` | `#8c3a00` |
+| `red` | `#ff7468` | `#a8160c` |
+| `rec-bar` | `#ff6a5e` | `#b01a10` |
+| `rec-bar-paused` | `#ffa84d` | `#8c3a00` |
+| `rec-bar-live` | `#ff6a5e` | `#b01a10` |
+| `on-lamp` | `#000000` | `#ffffff` |
+| `edge` | `#a8a8a8` | `#4a4a52` |
+| `edge-hover` | `#ffffff` | `#000000` |
+| `trough-edge` | `#a8a8a8` | `#4a4a52` |
+| `focus` | `#ffffff` | `#000000` |
+| `focus-halo` | `#000000` | `#ffffff` |
+| `sheet-edge` | `#a8a8a8` | `#4a4a52` |
+| `toast-edge` | `#ffffff` | `#000000` |
+| `cap-edge` | `transparent` | `#4a4a52` |
+| `ghost-edge` | `#c4c4c4` | `#4a4a52` |
+| `dial-zone` | `#b0b0b0` | `#5a5a62` |
+| `mute-off-drawing` | `#ffffff` | `#8a1a10` |
+| `plain-fill` | `#ffffff` | `#000000` |
+| `line` | `#7c7c7c` | `#8a8a92` |
+| `key-hover` | `#444444` | `#e0e0e6` |
+| `nav-plate-hover` | `#444444` | `#d0d0d8` |
+| `focus-width` | `3px` | `3px` |
+| `zoom` | factor of the size of the interface, 1.0 by default, set by the application | |
+
+### Size of the interface
+
+Settings, Appearance and language: 90, 100 (default), 115, 130, 150 and 175 %, or Ctrl and plus, Ctrl and minus,
+Ctrl and 0 from anywhere. It is one factor over the whole window, not a change of font sizes: the scale factor of the
+window is the one of its screen multiplied by the size chosen (`app/src/zoom.rs`), applied to every window, kept when a
+window moves to a screen of another factor. The minimum window stays 900 by 600 logical pixels, so the screen has to hold 810 by 540 pixels at
+90 %, 900 by 600 at 100 %, 1035 by 690 at 115 %, 1170 by 780 at 130 %, 1350 by 900 at 150 % and 1575 by 1050 at 175 %
+(at a screen scale of 1). Below 1100 logical pixels the pages use their compact layout, which a larger size reaches
+sooner.
 
 ## Tokens
 
@@ -167,7 +248,7 @@ of text. Tick marks only where they carry a scale: decibels and the travel of a 
 |-------|-----------|
 | hover | keys get one step lighter; plain text and rows do not move |
 | pressed | one step darker than at rest |
-| focus | 2 px ring in the colour of the lettering, 2 px away from the control, keyboard focus only where possible |
+| focus | 2 px ring (3 px with more contrast) in the colour of the lettering, 2 px away from the control, keyboard focus only where possible; the tooltip of the control is shown with it |
 | on | a lamp lights up: green, or the colour of the channel it belongs to; red when it cuts sound |
 | disabled | legend at 40 %, no hover, still readable by a screen reader |
 | unknown | an en dash, with the reason in a tooltip; never an invented number |

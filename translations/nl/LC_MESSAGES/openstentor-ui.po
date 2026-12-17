@@ -117,6 +117,14 @@ msgid "Close"
 msgstr "Sluiten"
 
 #: crates/ui/ui/components/feedback.slint
+msgid "Error: {}"
+msgstr "Fout: {}"
+
+#: crates/ui/ui/components/feedback.slint
+msgid "Warning: {}"
+msgstr "Let op: {}"
+
+#: crates/ui/ui/components/feedback.slint
 msgid "Dismiss"
 msgstr "Negeren"
 
@@ -251,6 +259,10 @@ msgid "This source has no voice processing."
 msgstr "Deze bron heeft geen stemverwerking."
 
 #: crates/ui/ui/pages/channels/arrange.slint
+msgid "Alt with the up or down arrow swaps it with the fader above or below."
+msgstr "Alt met pijl omhoog of omlaag wisselt hem met de fader erboven of eronder."
+
+#: crates/ui/ui/pages/channels/arrange.slint
 msgid "Changed"
 msgstr "Gewijzigd"
 
@@ -358,6 +370,10 @@ msgstr "Toch toepassen"
 #: crates/ui/ui/pages/channels/chain.slint
 msgid "{}, off"
 msgstr "{}, uit"
+
+#: crates/ui/ui/pages/channels/chain.slint
+msgid "Processing chain"
+msgstr "Verwerkingsketen"
 
 #: crates/ui/ui/pages/channels/chain.slint
 #: crates/ui/ui/pages/channels/processors.slint
@@ -1612,16 +1628,16 @@ msgid "{} %"
 msgstr "{} %"
 
 #: crates/ui/ui/pages/console/knobs.slint
-msgid "Turned on the console only. Press to open its settings."
-msgstr "Alleen op de console gedraaid. Druk om de instellingen te openen."
-
-#: crates/ui/ui/pages/console/knobs.slint
 msgid "Headphones {}: {} %, turned on the console only"
 msgstr "Koptelefoon {}: {} %, alleen op de console gedraaid"
 
 #: crates/ui/ui/pages/console/knobs.slint
 msgid "Headphones {}: turned on the console only"
 msgstr "Koptelefoon {}: alleen op de console gedraaid"
+
+#: crates/ui/ui/pages/console/knobs.slint
+msgid "Turned on the console only. Press to open its settings."
+msgstr "Alleen op de console gedraaid. Druk om de instellingen te openen."
 
 #: crates/ui/ui/pages/console/pads.slint
 #: app/src/pages/channels/render.rs
@@ -1744,6 +1760,7 @@ msgid "{}, on"
 msgstr "{}, aan"
 
 #: crates/ui/ui/pages/console/pads.slint
+#: crates/ui/ui/pages/pads/tiles.slint
 msgid "{}, playing"
 msgstr "{}, speelt af"
 
@@ -1909,6 +1926,10 @@ msgid "Choose an input, then say which microphone is plugged into it. Nothing is
 msgstr "Kies een ingang en geef dan aan welke microfoon erop is aangesloten. Er wordt niets naar de console geschreven zolang je hier niets kiest."
 
 #: crates/ui/ui/pages/guide.slint
+msgid "Microphone inputs"
+msgstr "Microfoon-ingangen"
+
+#: crates/ui/ui/pages/guide.slint
 msgid "Type unknown"
 msgstr "Type onbekend"
 
@@ -2056,6 +2077,10 @@ msgid "Setup guide, step {} of {}"
 msgstr "Installatiegids, stap {} van {}"
 
 #: crates/ui/ui/pages/guide.slint
+msgid "{}, step {} of {}"
+msgstr "{}, stap {} van {}"
+
+#: crates/ui/ui/pages/guide.slint
 msgid "Leave the guide"
 msgstr "De gids verlaten"
 
@@ -2132,6 +2157,14 @@ msgstr "Kolom resetten"
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "Every source follows its fader again"
 msgstr "Elke bron volgt weer zijn fader"
+
+#: crates/ui/ui/pages/mixes/matrix.slint
+msgid "Mixes: who hears what"
+msgstr "Mixen: wie hoort wat"
+
+#: crates/ui/ui/pages/mixes/matrix.slint
+msgid "Arrow keys move between cells, Space turns a cell on or off, Enter types a level."
+msgstr "De pijltjestoetsen gaan van vakje naar vakje, spatie zet een vakje aan of uit, Enter voert een niveau in."
 
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "A bar under the value follows the fader. An outlined value is its own level. Off and cut are written out."
@@ -2709,6 +2742,10 @@ msgid "Keyboard shortcut"
 msgstr "Sneltoets"
 
 #: crates/ui/ui/pages/pads/computer.slint
+msgid "Press the keys, or Escape to stop."
+msgstr "Druk op de toetsen, of op Esc om te stoppen."
+
+#: crates/ui/ui/pages/pads/computer.slint
 msgid "Clear"
 msgstr "Wissen"
 
@@ -3109,6 +3146,10 @@ msgid "Change the words, or add a folder."
 msgstr "Wijzig de woorden of voeg een map toe."
 
 #: crates/ui/ui/pages/pads/library.slint
+msgid "Sounds"
+msgstr "Geluiden"
+
+#: crates/ui/ui/pages/pads/library.slint
 msgid "Use this sound for the tile"
 msgstr "Dit geluid voor de tegel gebruiken"
 
@@ -3122,6 +3163,7 @@ msgid "Play this sound from the computer"
 msgstr "Dit geluid afspelen vanaf de computer"
 
 #: crates/ui/ui/pages/pads/library.slint
+#: crates/ui/ui/pages/pads/session.slint
 #: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Send to pad {}"
 msgstr "Naar pad {} sturen"
@@ -3271,6 +3313,11 @@ msgid "Start"
 msgstr "Begin"
 
 #: crates/ui/ui/pages/pads/record.slint
+#: crates/ui/ui/pages/pads/wave.slint
+msgid "Up and Down choose a marker. Left and Right move it, Shift for finer steps, Page Up and Page Down for larger ones, Home and End for the ends."
+msgstr "Omhoog en omlaag kiezen een markering. Links en rechts verplaatsen hem, Shift voor fijnere stappen, Page Up en Page Down voor grotere, Home en End voor de uiteinden."
+
+#: crates/ui/ui/pages/pads/record.slint
 msgid "Look again"
 msgstr "Opnieuw zoeken"
 
@@ -3287,10 +3334,6 @@ msgstr "Wat op te nemen"
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Time recorded on this computer"
 msgstr "Op deze computer opgenomen tijd"
-
-#: crates/ui/ui/pages/pads/record.slint
-msgid "Level of the sound to record"
-msgstr "Niveau van het geluid dat wordt opgenomen"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "No sound arrives from this source. Check that something plays on it."
@@ -3441,6 +3484,14 @@ msgstr "{} wachtende geluiden"
 #: crates/ui/ui/pages/pads/session.slint
 msgid "Drag them all onto a pad"
 msgstr "Sleep ze allemaal naar een pad"
+
+#: crates/ui/ui/pages/pads/session.slint
+msgid "Send {} to pad {}"
+msgstr "{} naar pad {} sturen"
+
+#: crates/ui/ui/pages/pads/session.slint
+msgid "Select a pad first."
+msgstr "Kies eerst een pad."
 
 #: crates/ui/ui/pages/pads/session.slint
 msgid "Forget {}"
@@ -3930,6 +3981,14 @@ msgid "Move to bank {}"
 msgstr "Naar bank {} verplaatsen"
 
 #: crates/ui/ui/pages/pads.slint
+msgid "Copy to bank"
+msgstr "Kopiëren naar bank"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Copy to bank {}"
+msgstr "Kopiëren naar bank {}"
+
+#: crates/ui/ui/pages/pads.slint
 msgid "Whole sound"
 msgstr "Heel geluid"
 
@@ -4360,6 +4419,10 @@ msgid "Recovered"
 msgstr "Hersteld"
 
 #: crates/ui/ui/pages/recordings/local.slint
+msgid "Recordings on this computer"
+msgstr "Opnames op deze computer"
+
+#: crates/ui/ui/pages/recordings/local.slint
 msgid "Record on this computer"
 msgstr "Op deze computer opnemen"
 
@@ -4393,10 +4456,6 @@ msgstr "Opname op deze computer starten"
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Recording on this computer"
 msgstr "Opname op deze computer"
-
-#: crates/ui/ui/pages/recordings/local.slint
-msgid "Level of the main mix"
-msgstr "Niveau van de Main mix"
 
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Stop recording on this computer"
@@ -4947,6 +5006,22 @@ msgid "System follows the light or dark setting of this computer. When it has no
 msgstr "Systeem volgt de lichte of donkere instelling van deze computer. Heeft die er geen, dan is het thema licht."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+msgid "More contrast"
+msgstr "Meer contrast"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Firmer text, edges and focus mark. System follows the setting of this computer."
+msgstr "Scherpere tekst, randen en focusmarkering. Systeem volgt de instelling van deze computer."
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Size of the interface"
+msgstr "Grootte van de interface"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Makes everything larger or smaller, text included. Ctrl and plus, Ctrl and minus, and Ctrl and 0 do the same from anywhere."
+msgstr "Maakt alles groter of kleiner, tekst inbegrepen. Ctrl en plus, Ctrl en min en Ctrl en 0 doen hetzelfde vanuit elke plek."
+
+#: crates/ui/ui/pages/settings/openstentor.slint
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Interface mode"
@@ -5333,6 +5408,10 @@ msgid "Learn"
 msgstr "Leren"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Kind of message"
+msgstr "Soort bericht"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Controller number"
 msgstr "Controllernummer"
 
@@ -5345,6 +5424,12 @@ msgid "Note number"
 msgstr "Notennummer"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "MIDI channel"
+msgstr "MIDI-kanaal"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Any value"
 msgstr "Elke waarde"
 
@@ -5355,6 +5440,10 @@ msgstr "Elke velocity"
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Required value"
 msgstr "Vereiste waarde"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Action to run"
+msgstr "Uit te voeren actie"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "This action is set from its pad, on the Pads page. It is kept as it is here."
@@ -5530,6 +5619,20 @@ msgid "Look for a new version"
 msgstr "Zoeken naar een nieuwe versie"
 
 #: crates/ui/ui/pages/settings.slint
+msgid "Sections"
+msgstr "Onderdelen"
+
+#: crates/ui/ui/pages/settings.slint
+msgid "Search results"
+msgstr "Zoekresultaten"
+
+#: crates/ui/ui/pages/settings.slint
+msgid "{n} setting found"
+msgid_plural "{n} settings found"
+msgstr[0] "{n} instelling gevonden"
+msgstr[1] "{n} instellingen gevonden"
+
+#: crates/ui/ui/pages/settings.slint
 #: crates/ui/ui/shell/switcher.slint
 #: app/src/computer/snapshot.rs
 #, rust-format
@@ -5639,6 +5742,10 @@ msgstr "Je shows worden hier vermeld."
 #: crates/ui/ui/pages/shows/library.slint
 msgid "No show matches. The search looks at names, tags and notes."
 msgstr "Geen show komt overeen. De zoekopdracht kijkt naar namen, tags en notities."
+
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Saved shows"
+msgstr "Opgeslagen shows"
 
 #: crates/ui/ui/pages/shows/library.slint
 msgid "{}, in use"
@@ -6188,8 +6295,9 @@ msgid "Nowhere to record: insert a card or a drive in the console"
 msgstr "Nergens om op te nemen: plaats een kaart of schijf in de console"
 
 #: crates/ui/ui/shell/bridge.slint
-msgid "Recordings, {}"
-msgstr "Opnames, {}"
+#: crates/ui/ui/shell/navigation.slint
+msgid "Recordings"
+msgstr "Opnames"
 
 #: crates/ui/ui/shell/connection.slint
 msgid "Diagnostics copied, without serial number or password"
@@ -6308,10 +6416,6 @@ msgstr "Toegang geweigerd"
 #: crates/ui/ui/shell/switcher.slint
 msgid "In use elsewhere"
 msgstr "Elders in gebruik"
-
-#: crates/ui/ui/shell/navigation.slint
-msgid "Recordings"
-msgstr "Opnames"
 
 #: crates/ui/ui/shell/navigation.slint
 #: app/src/dialogs.rs
@@ -15666,11 +15770,6 @@ msgstr "Triggercontroller"
 
 #: crates/device/src/restore/labels.rs
 #, rust-format
-msgid "MIDI channel"
-msgstr "MIDI-kanaal"
-
-#: crates/device/src/restore/labels.rs
-#, rust-format
 msgid "Sound start"
 msgstr "Start van het geluid"
 
@@ -16736,6 +16835,15 @@ msgstr "dec"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "Level of the sound to record"
+#~ msgstr "Niveau van het geluid dat wordt opgenomen"
+
+#~ msgid "Level of the main mix"
+#~ msgstr "Niveau van de Main mix"
+
+#~ msgid "Recordings, {}"
+#~ msgstr "Opnames, {}"
 
 #, rust-format
 #~ msgid "The arrangement was not finished."

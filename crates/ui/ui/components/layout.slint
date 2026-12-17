@@ -269,6 +269,8 @@ export component ListRow inherits Touchable {
     in property <bool> selected;
     in property <bool> has-mark;
     in property <color> mark;
+    /// The arrows of the list it belongs to are on this line; the list holds the keyboard.
+    in property <bool> cursor;
     label: root.text;
     accessible-role: list-item;
     accessible-item-selected: root.selected;
@@ -310,6 +312,11 @@ export component ListRow inherits Touchable {
         }
 
         @children
+    }
+
+    if root.cursor: Rectangle {
+        border-width: Theme.focus-width;
+        border-color: Theme.focus;
     }
 }
 

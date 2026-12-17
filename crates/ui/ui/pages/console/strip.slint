@@ -1,4 +1,4 @@
-import { CutText, Hardware, Theme, Icons, Touchable, Control, Meter, Ui, Pages, ToastKind } from "../../components.slint";
+import { CutText, Hardware, Theme, Icons, Touchable, Control, Meter, FocusRing, Ui, Pages, ToastKind } from "../../components.slint";
 import { Strip } from "../../state.slint";
 import { Print, LampKey, LitKey, Cap, Plate } from "../../components.slint";
 
@@ -47,7 +47,7 @@ export component HardwareStrip inherits Rectangle {
         background: Hardware.print;
     }
 
-    ContextMenuArea {
+    menu := ContextMenuArea {
         Menu {
             MenuItem {
                 title: root.strip.muted ? @tr("Unmute") : @tr("Mute");
@@ -127,6 +127,9 @@ export component HardwareStrip inherits Rectangle {
             accessible-checked: root.selected;
             clicked => {
                 root.picked();
+            }
+            secondary-clicked(x, y) => {
+                menu.show({ x: self.absolute-position.x - menu.absolute-position.x + x, y: self.absolute-position.y - menu.absolute-position.y + y });
             }
         }
 
@@ -238,12 +241,19 @@ export component HardwareStrip inherits Rectangle {
             released(v) => {
                 root.set-apart();
             }
-            Cap {
+            cap := Cap {
                 u: root.u;
                 on-black: true;
                 x: 19 * root.u;
                 y: 29 * root.u + root.run * (1 - root.position) - self.height / 2;
                 animate y { duration: Theme.normal; easing: ease-out; }
+            }
+            if rail.focused: FocusRing {
+                x: cap.x;
+                y: cap.y;
+                width: cap.width;
+                height: cap.height;
+                radius: 6 * root.u;
             }
         }
 
@@ -267,6 +277,7 @@ export component HardwareStrip inherits Rectangle {
             unlit: Hardware.listen-off;
             icon: Icons.listen;
             label: @tr("Listen {}", root.strip.label);
+            accessible-description: root.strip.name;
             clicked => {
                 root.listen-toggled();
             }
@@ -284,12 +295,14 @@ export component HardwareStrip inherits Rectangle {
             unlit: Hardware.mute-off;
             icon: Icons.muted;
             label: @tr("Mute {}", root.strip.label);
+            accessible-description: root.strip.name;
             clicked => {
                 root.mute-toggled();
             }
         }
 
-        if rail.hovered || rail.dragging || root.hinted: Plate {
+        if rail.hovered || rail.dragging || rail.focused || root.hinted: Plate {
+            accessible-live-region: root.hinted ? AccessibleLiveness.polite : AccessibleLiveness.off;
             x: root.index < 3 ? root.cx + 36 * root.u : root.cx - 36 * root.u - self.width;
             y: root.top + root.run * (1 - root.position) - self.height / 2;
             text: root.hinted ? @tr("Physical fader: move it by hand on the console") : root.apart ? @tr("Heard at {}, fader at {}: set apart by software", Ui.level-text(root.heard), Ui.level-text(root.strip.anchor)) : Ui.level-text(root.heard);

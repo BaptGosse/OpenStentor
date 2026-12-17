@@ -44,6 +44,9 @@ export component Row inherits Findable {
     /// The complete name for a screen reader, when the line shows a short one under a heading.
     in property <string> full-label;
     property <bool> stack: self.width < 620px;
+    accessible-role: groupbox;
+    accessible-label: root.full-label != "" ? root.full-label : root.label;
+    accessible-description: root.tip;
     /// Height of the name when it sits beside the control and takes more than one line.
     out property <length> label-need: root.stack ? 0px : label-probe.preferred-height + 4px;
     min-height: root.row-height;
@@ -200,9 +203,19 @@ export component NotReported inherits Text {
 export component NavRow inherits Touchable {
     in property <string> text;
     in property <bool> selected;
+    /// The arrows of the list are on this entry.
+    in property <bool> cursor;
+    /// Asks the list to bring the entry into view, with its window position.
+    callback reveal(length);
     label: root.text;
+    tab-stop: false;
     accessible-role: list-item;
     accessible-item-selected: root.selected;
+    changed cursor => {
+        if self.cursor {
+            root.reveal(self.absolute-position.y);
+        }
+    }
     height: 38px;
     border-radius: Theme.radius;
     background: root.selected ? Theme.plate : root.pressed ? Theme.plate-pressed : root.hovered ? Theme.plate.with-alpha(0.45) : transparent;
@@ -218,6 +231,12 @@ export component NavRow inherits Touchable {
             overflow: elide;
         }
     }
+
+    if root.cursor: Rectangle {
+        border-radius: Theme.radius;
+        border-width: Theme.focus-width;
+        border-color: Theme.focus;
+    }
 }
 
 /// Name of a group of sections. The group that is open has no chevron; the other one opens when
@@ -229,6 +248,8 @@ export component GroupHeader inherits Touchable {
     in property <bool> lit;
     in property <bool> folded;
     label: root.state != "" ? root.text + ", " + root.state : root.text;
+    accessible-expandable: true;
+    accessible-expanded: !root.folded;
     accessible-description: root.has-lamp && root.lit ? @tr("Connected") : "";
     height: 44px;
     border-radius: Theme.radius;
@@ -323,6 +344,8 @@ export component SettingsSearch inherits Rectangle {
     in-out property <string> text;
     callback edited(string);
     callback accepted(string);
+    /// The Down arrow was pressed in the field: the results take the keyboard.
+    callback down();
     public function focus-field() {
         input.focus();
     }
@@ -391,6 +414,13 @@ export component SettingsSearch inherits Rectangle {
                     edited => {
                         root.edited(self.text);
                     }
+                    key-pressed(event) => {
+                        if event.text == Key.DownArrow {
+                            root.down();
+                            return accept;
+                        }
+                        reject
+                    }
                 }
             }
 
@@ -416,10 +446,20 @@ export component HitRow inherits Touchable {
     in property <string> text;
     in property <string> section;
     in property <bool> first;
+    /// The arrows of the list are on this result.
+    in property <bool> cursor;
+    /// Asks the list to bring the result into view, with its window position.
+    callback reveal(length);
     label: root.text;
+    tab-stop: false;
     accessible-role: list-item;
     accessible-description: root.section;
     accessible-item-selected: root.first;
+    changed cursor => {
+        if self.cursor {
+            root.reveal(self.absolute-position.y);
+        }
+    }
     height: 72px;
     border-radius: Theme.radius;
     background: root.pressed ? Theme.plate-pressed : root.first ? Theme.plate : root.hovered ? Theme.plate.with-alpha(0.5) : transparent;
@@ -444,5 +484,11 @@ export component HitRow inherits Touchable {
             vertical-alignment: center;
             horizontal-alignment: right;
         }
+    }
+
+    if root.cursor: Rectangle {
+        border-radius: Theme.radius;
+        border-width: Theme.focus-width;
+        border-color: Theme.focus;
     }
 }

@@ -220,7 +220,15 @@ export component SourcePicker inherits Touchable {
                         root.cursor = max(0, root.cursor - 1);
                         return accept;
                     }
-                    if event.text == Key.Return {
+                    if event.text == Key.Home && !event.repeat {
+                        root.cursor = 0;
+                        return accept;
+                    }
+                    if event.text == Key.End && !event.repeat {
+                        root.cursor = max(0, root.names.length - 1);
+                        return accept;
+                    }
+                    if (event.text == Key.Return || event.text == " ") && !event.repeat {
                         root.selected(root.cursor);
                         popup.close();
                         return accept;

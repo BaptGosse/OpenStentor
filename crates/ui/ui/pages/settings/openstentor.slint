@@ -27,6 +27,34 @@ export component AppearanceSection inherits VerticalLayout {
     }
 
     Row {
+        key: "app-contrast";
+        label: @tr("More contrast");
+        tip: @tr("Firmer text, edges and focus mark. System follows the setting of this computer.");
+        Segmented {
+            label: @tr("More contrast");
+            options: PrefsPage.contrast-choices;
+            current: PrefsPage.contrast;
+            selected(i) => {
+                PrefsPage.contrast-selected(i);
+            }
+        }
+    }
+
+    Row {
+        key: "app-size";
+        label: @tr("Size of the interface");
+        tip: @tr("Makes everything larger or smaller, text included. Ctrl and plus, Ctrl and minus, and Ctrl and 0 do the same from anywhere.");
+        Segmented {
+            label: @tr("Size of the interface");
+            options: PrefsPage.size-choices;
+            current: PrefsPage.size;
+            selected(i) => {
+                PrefsPage.size-selected(i);
+            }
+        }
+    }
+
+    Row {
         key: "app-language";
         label: @tr("Language");
         tip: @tr("Follow the computer uses the language it asks for. A language you choose here applies at once.");
@@ -803,6 +831,7 @@ export component BindingEditor inherits SideSheet {
             }
 
             Select {
+                accessible-label: @tr("Kind of message");
                 options: PrefsPage.kind-choices;
                 current: PrefsPage.e-kind;
                 selected(i) => {
@@ -825,6 +854,7 @@ export component BindingEditor inherits SideSheet {
             }
 
             Select {
+                accessible-label: @tr("MIDI channel");
                 options: PrefsPage.channel-choices;
                 current: PrefsPage.e-channel;
                 selected(i) => {
@@ -859,6 +889,7 @@ export component BindingEditor inherits SideSheet {
         }
 
         Select {
+            accessible-label: @tr("Action to run");
             options: PrefsPage.action-choices;
             current: PrefsPage.e-action;
             enabled: !PrefsPage.e-custom;
@@ -935,6 +966,7 @@ export component BindingEditor inherits SideSheet {
             color: Theme.red-text;
             font-size: Theme.text-body;
             wrap: word-wrap;
+            accessible-live-region: AccessibleLiveness.assertive;
         }
         HorizontalLayout {
             spacing: Theme.s2;

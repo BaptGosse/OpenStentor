@@ -109,6 +109,7 @@ export component FaderStrip inherits Rectangle {
             alignment: center;
             spacing: 2px;
             if !root.has-why: Text {
+                accessible-role: none;
                 text: root.reading;
                 color: root.faint ? Theme.legend-faint : Theme.legend;
                 font-size: Ui.compact ? Theme.text-body : Theme.text-strong;

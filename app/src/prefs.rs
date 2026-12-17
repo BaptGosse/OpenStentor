@@ -24,6 +24,10 @@ pub struct Preferences {
     pub language: String,
     /// `light` or `dark`; empty to follow the system.
     pub theme: String,
+    /// Size of the interface in percent: 90, 100, 115, 130, 150 or 175.
+    pub size: u32,
+    /// More contrast: `on` or `off`; empty to follow the system.
+    pub contrast: String,
     /// Saves the show each time a console connects.
     pub auto_backup: bool,
     /// Automatic backups kept; older ones are moved to the trash.
@@ -79,6 +83,8 @@ impl Default for Preferences {
             advanced: false,
             language: String::new(),
             theme: String::new(),
+            size: 100,
+            contrast: String::new(),
             auto_backup: true,
             backups_kept: 20,
             keep_in_background: false,

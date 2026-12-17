@@ -1,4 +1,4 @@
-import { Hardware, Theme, Ui, IconButton, Icons, Icon, ExtraIcons, KeyFace, Tip, Touchable, TextField } from "../../components.slint";
+import { Hardware, Theme, Ui, FocusRing, IconButton, Icons, Icon, ExtraIcons, KeyFace, Tip, Touchable, TextField } from "../../components.slint";
 import { ChannelsPage, ChannelTab } from "state.slint";
 import { ArrangePage } from "arrange.slint";
 import { ColourKey } from "colour.slint";
@@ -22,6 +22,7 @@ component BeforeKey inherits Rectangle {
     accessible-checkable: true;
     accessible-checked: root.active;
     accessible-enabled: root.enabled;
+    accessible-description: root.tip;
     property <color> face: root.active ? Hardware.orange : Theme.key;
     accessible-action-default => {
         root.changed(!root.active);
@@ -41,7 +42,9 @@ component BeforeKey inherits Rectangle {
         focus-on-click: false;
         key-pressed(event) => {
             if event.text == " " || event.text == Key.Return {
-                root.changed(!root.active);
+                if !event.repeat {
+                    root.changed(!root.active);
+                }
                 return accept;
             }
             reject
@@ -94,14 +97,8 @@ component BeforeKey inherits Rectangle {
         }
     }
 
-    if scope.has-focus: Rectangle {
-        x: -4px;
-        y: -4px;
-        width: root.width + 8px;
-        height: root.height + 8px;
-        border-radius: Theme.radius + 4px;
-        border-width: 2px;
-        border-color: Theme.focus;
+    if scope.has-focus: FocusRing {
+        radius: Theme.radius;
     }
     if root.tip != "": Rectangle {
         Tooltip {

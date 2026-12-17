@@ -37,7 +37,7 @@ mod pad_link;
 mod updates;
 use crate::{
     AppWindow, BindingRow, FolderRow, GuidePage, PrefsPage, ShortcutRow, Theme, ThemeChoice, ToastKind, Ui,
-    UnderTest, paths, portable, theme,
+    UnderTest, paths, portable, theme, zoom,
 };
 pub use pad_link::{Bound, bind_tile, give_back, shown_console, trigger_pads};
 
@@ -102,6 +102,8 @@ fn strings(items: impl IntoIterator<Item = String>) -> ModelRc<SharedString> {
 fn texts(ui: &Component) {
     let page = ui.global::<PrefsPage>();
     page.set_theme_choices(strings(theme::CHOICES.iter().map(|(_, _, name)| i18n::t(name))));
+    page.set_size_choices(strings(zoom::names()));
+    page.set_contrast_choices(strings(theme::CONTRASTS.iter().map(|(_, _, name)| i18n::t(name))));
     page.set_language_choices(strings(language::choices()));
     page.set_kind_choices(strings(KINDS.iter().map(|k| i18n::t(kind_label(*k)))));
     page.set_action_choices(strings(ActionKind::CHOICES.iter().map(|k| i18n::t(k.label()))));
@@ -433,6 +435,8 @@ impl Shared {
         self.everywhere(|ui| {
             let page = ui.global::<PrefsPage>();
             page.set_theme(theme_index(ui));
+            page.set_size(zoom::index(zoom::percent(ui)));
+            page.set_contrast(theme::contrast_of(ui).index());
             page.set_language(language::index(&self.language.borrow()));
             page.set_auto_backup(prefs.auto_backup);
             page.set_backups_kept(prefs.backups_kept as i32);
@@ -510,6 +514,10 @@ impl Panel {
         if let Some(ui) = self.ui() {
             f(&ui);
         }
+    }
+
+    fn with_ui_value<T>(&self, f: impl FnOnce(&AppWindow) -> T) -> Option<T> {
+        self.ui().map(|ui| f(&ui))
     }
 
     /// The window, with the console it shows now.
@@ -779,6 +787,27 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
         s.with_ui(|ui| theme::apply(ui, choice));
         crate::desk::with(|desk| desk.set_theme(choice));
         s.change(|p| p.theme = choice.saved().to_string());
+    });
+    let s = shared.clone();
+    page.on_contrast_selected(move |i| {
+        let choice = theme::Contrast::from_index(i);
+        crate::desk::with(|desk| desk.set_contrast(choice));
+        s.change(|p| p.contrast = choice.saved().to_string());
+        s.show();
+    });
+    let s = shared.clone();
+    page.on_size_selected(move |i| {
+        let percent = zoom::from_index(i);
+        crate::desk::with(|desk| desk.set_size(percent));
+        s.change(|p| p.size = percent);
+        s.show();
+    });
+    let s = shared.clone();
+    page.on_size_step(move |direction| {
+        let percent = zoom::step(s.with_ui_value(|ui| zoom::percent(ui)).unwrap_or(zoom::DEFAULT), direction);
+        crate::desk::with(|desk| desk.set_size(percent));
+        s.change(|p| p.size = percent);
+        s.show();
     });
     let s = shared.clone();
     ui.global::<GuidePage>().on_seen(move || {

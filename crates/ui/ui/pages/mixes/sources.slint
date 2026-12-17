@@ -63,10 +63,17 @@ export component SourceBar inherits Rectangle {
             width: MixesPage.sources.length * root.cell;
             height: bar.height;
             alignment: start;
-            for item in MixesPage.sources: SourceCell {
+            for item[i] in MixesPage.sources: SourceCell {
                 width: root.cell;
                 item: item;
                 selected: item.source == MixesPage.selected-source;
+                focused-in => {
+                    if i * root.cell < -bar.content-x {
+                        bar.content-x = -i * root.cell;
+                    } else if (i + 1) * root.cell > -bar.content-x + bar.width {
+                        bar.content-x = bar.width - (i + 1) * root.cell;
+                    }
+                }
             }
         }
     }

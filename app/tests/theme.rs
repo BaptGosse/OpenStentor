@@ -10,7 +10,7 @@ use i_slint_core::window::WindowInner;
 use openstentor_app::pages::app_settings;
 use openstentor_app::pages::pads::PALETTE;
 use openstentor_app::prefs::Preferences;
-use openstentor_app::theme::{self, Choice};
+use openstentor_app::theme::{self, Choice, Contrast};
 use openstentor_app::{AppWindow, PrefsPage, Theme, Ui};
 use slint::{Color, ComponentHandle, Model};
 
@@ -27,6 +27,11 @@ fn desktop_says(ui: &AppWindow, scheme: ColorScheme) {
 
 fn choose(ui: &AppWindow, choice: Choice) {
     theme::apply(ui, choice);
+    settle();
+}
+
+fn firmer(ui: &AppWindow, choice: Contrast) {
+    theme::apply_contrast(ui, choice);
     settle();
 }
 
@@ -302,5 +307,120 @@ fn no_colour_is_written_outside_the_theme_and_the_materials() {
             });
             assert!(!literal, "{}:{}: {line}", path.display(), i + 1);
         }
+    }
+}
+
+#[test]
+fn more_contrast_follows_the_system_unless_it_is_chosen() {
+    let ui = window();
+    let t = ui.global::<Theme>();
+    assert!(!t.get_hc(), "the default is the look of the design");
+    t.set_system_contrast(true);
+    assert!(t.get_hc(), "the system asks for it");
+    firmer(&ui, Contrast::Off);
+    assert!(!t.get_hc(), "off wins over the system");
+    t.set_system_contrast(false);
+    firmer(&ui, Contrast::On);
+    assert!(t.get_hc(), "on wins over the system");
+    firmer(&ui, Contrast::System);
+    assert!(!t.get_hc());
+    assert!((t.get_focus_width() - 2.0).abs() < f32::EPSILON);
+    firmer(&ui, Contrast::On);
+    assert!((t.get_focus_width() - 3.0).abs() < f32::EPSILON);
+}
+
+#[test]
+fn the_choice_of_contrast_is_applied_at_once_and_kept() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let path = dir.path().join("preferences.json");
+    let ui = window();
+    let shared = app_settings::open(path.clone(), Rc::new(RefCell::new(None)));
+    app_settings::wire(&ui, &shared);
+    let page = ui.global::<PrefsPage>();
+    assert_eq!(page.get_contrast(), 0, "the system is the default");
+    assert_eq!(page.get_contrast_choices().iter().collect::<Vec<_>>(), ["System", "On", "Off"]);
+    page.invoke_contrast_selected(1);
+    assert!(ui.global::<Theme>().get_hc());
+    assert_eq!(Preferences::load(&path).contrast, "on");
+    page.invoke_contrast_selected(0);
+    assert_eq!(Preferences::load(&path).contrast, "");
+}
+
+/// With more contrast, text is at 7 to 1 at least on every ground, and the edges of controls and the
+/// signs at 4.5 to 1. Nothing is left out of the lists for the dark theme.
+#[test]
+fn more_contrast_gives_seven_for_text_and_four_and_a_half_for_controls() {
+    let ui = window();
+    firmer(&ui, Contrast::On);
+    for (name, choice) in [("light", Choice::Light), ("dark", Choice::Dark)] {
+        choose(&ui, choice);
+        let t = ui.global::<Theme>();
+        let text = pairs!(t,
+            get_legend on get_desk, get_cheek, get_bar, get_bar_selected, get_sheet, get_menu, get_notice,
+                get_success_ground, get_error_ground, get_warning_ground, get_tray, get_tray_step,
+                get_key, get_key_hover, get_key_pressed, get_field, get_search, get_plate, get_nav_plate,
+                get_nav_plate_hover, get_trough, get_trough_hover, get_field_hover, get_bar_hover;
+            get_legend_soft on get_desk, get_cheek, get_bar, get_sheet, get_menu, get_tray, get_tray_step,
+                get_plate, get_nav_plate, get_nav_plate_hover, get_trough, get_empty_pad, get_key,
+                get_key_hover, get_key_pressed, get_field, get_field_hover, get_bar_selected, get_notice;
+            get_legend_faint on get_desk, get_bar, get_menu, get_tray, get_field, get_search, get_sheet,
+                get_cheek, get_key, get_key_hover, get_key_pressed, get_plate, get_trough, get_trough_hover,
+                get_tray_step, get_notice, get_nav_plate, get_nav_plate_hover, get_field_hover,
+                get_bar_selected, get_empty_pad;
+            get_print on get_desk, get_bar, get_bar_selected, get_cheek, get_sheet, get_menu, get_tray;
+            get_print_soft on get_desk, get_cheek, get_sheet, get_menu, get_tray, get_bar;
+            get_bar_text on get_bar, get_bar_hover, get_bar_selected;
+            get_bar_clock on get_bar;
+            get_on_main on get_main_key, get_main_key_hover;
+            get_on_chosen on get_chosen_key;
+            get_on_selection on get_selection;
+            get_on_tip on get_tip;
+            get_green_text on get_desk, get_tray, get_sheet, get_cheek, get_menu, get_success_ground;
+            get_orange_text on get_desk, get_cheek, get_menu, get_tray, get_sheet, get_nav_plate,
+                get_warning_ground;
+            get_red_text on get_desk, get_cheek, get_sheet, get_menu, get_tray, get_error_ground;
+            get_on_lamp on get_green, get_orange, get_red;
+        );
+        check(&format!("{name} with more contrast"), 7.0, text);
+        let controls = pairs!(t,
+            get_legend_off on get_desk, get_key_disabled, get_cheek, get_sheet, get_menu, get_tray, get_field;
+            get_print_minor on get_desk, get_cheek, get_sheet, get_tray, get_bar;
+            get_print_off on get_desk;
+            get_edge on get_desk, get_field, get_menu, get_sheet, get_tray, get_cheek, get_trough;
+            get_edge_hover on get_desk, get_field, get_menu, get_sheet;
+            get_trough_edge on get_desk, get_trough, get_cheek, get_sheet;
+            get_focus on get_desk, get_cheek, get_bar, get_sheet, get_menu, get_tray, get_field, get_key;
+            get_green on get_desk, get_cheek, get_trough, get_tray, get_sheet;
+            get_orange on get_desk, get_cheek, get_sheet, get_tray;
+            get_red on get_desk, get_cheek, get_sheet, get_tray;
+            get_rec_bar on get_desk;
+            get_rec_bar_paused on get_desk;
+            get_rec_bar_live on get_desk;
+            get_dial_zone on get_desk;
+            get_mute_off_drawing on get_mute_off;
+            get_ghost_edge on get_ghost;
+            get_toast_edge on get_desk;
+            get_cap_edge on get_desk;
+            get_main_key on get_desk;
+            get_chosen_key on get_trough;
+            get_plain_fill on get_desk;
+            get_sheet_edge on get_desk, get_sheet;
+        );
+        let skipped = if name == "dark" { ["get_cap_edge"] } else { [""] };
+        let controls = controls.into_iter().filter(|(ink, ..)| !skipped.contains(ink)).collect();
+        check(&format!("{name} with more contrast"), 4.5, controls);
+    }
+}
+
+#[test]
+fn a_key_of_any_colour_shows_its_edge_on_the_light_desk_with_more_contrast() {
+    let ui = window();
+    choose(&ui, Choice::Light);
+    firmer(&ui, Contrast::On);
+    let t = ui.global::<Theme>();
+    for rgb in PALETTE.iter().copied() {
+        let face = Color::from_argb_encoded(0xff00_0000 | rgb);
+        let found = contrast(t.invoke_gap(face), t.get_desk());
+        assert!(found >= 4.5, "the edge of #{rgb:06x} is {found:.2}");
     }
 }

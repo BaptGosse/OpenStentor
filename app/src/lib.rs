@@ -47,3 +47,4 @@ pub mod update;
 pub mod view;
 pub mod window;
 pub mod worker;
+pub mod zoom;

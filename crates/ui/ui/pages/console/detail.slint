@@ -184,6 +184,7 @@ export component ChannelDetail inherits Rectangle {
                     }
                 }
                 if root.dial: Text {
+                    accessible-role: none;
                     height: 24px;
                     text: root.strip.meter-hold > 0.01 ? @tr("Peaks at {} dB", round(root.strip.meter-hold * 60 - 60)) : @tr("No signal yet");
                     color: Theme.legend-soft;
@@ -203,6 +204,8 @@ export component ChannelDetail inherits Rectangle {
                         icon: Icons.listen;
                         on: root.listening;
                         lamp: Hardware.listen;
+                        accessible-checkable: true;
+                        accessible-checked: root.listening;
                         clicked => {
                             root.listen-toggled();
                         }
@@ -218,6 +221,8 @@ export component ChannelDetail inherits Rectangle {
                         icon: Icons.listen;
                         on: root.listening;
                         lamp: Hardware.listen;
+                        accessible-checkable: true;
+                        accessible-checked: root.listening;
                         clicked => {
                             root.listen-toggled();
                         }
@@ -232,6 +237,8 @@ export component ChannelDetail inherits Rectangle {
                         icon: Icons.muted;
                         on: root.strip.muted;
                         lamp: Hardware.red-lit;
+                        accessible-checkable: true;
+                        accessible-checked: root.strip.muted;
                         clicked => {
                             root.mute-toggled();
                         }
@@ -247,6 +254,8 @@ export component ChannelDetail inherits Rectangle {
                         icon: Icons.muted;
                         on: root.strip.muted;
                         lamp: Hardware.red-lit;
+                        accessible-checkable: true;
+                        accessible-checked: root.strip.muted;
                         clicked => {
                             root.mute-toggled();
                         }

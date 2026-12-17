@@ -1,12 +1,21 @@
-import { Hardware, Theme, Ui, ChoiceMark, Button, ButtonKind, IconButton, Icon, Icons, Touchable, ScrollArea, EmptyState, Segmented, Switch, Glass, Plate, Lamp, LitKey, ProgressBar, TextField } from "../../components.slint";
+import { Hardware, Theme, Ui, FocusRing, ChoiceMark, Button, ButtonKind, IconButton, Icon, Icons, Touchable, ScrollArea, EmptyState, Segmented, Switch, Glass, Plate, Lamp, LitKey, ProgressBar, TextField } from "../../components.slint";
 import { RecordingsPage, LocalRow, TrackRow, LoudnessRow } from "state.slint";
-import { Spectrum, Tick, PlayMark, RoomBar, Hint } from "parts.slint";
+import { Spectrum, Tick, PlayMark, Hint } from "parts.slint";
 
 /// A recording of this computer, on the shelf. The open one stands on a grey plate.
 component LocalLine inherits Touchable {
     in property <LocalRow> entry;
     in property <bool> open;
+    /// The arrows of the list are on this row.
+    in property <bool> cursor;
     callback ticked();
+    callback reveal(length);
+    changed cursor => {
+        if root.cursor {
+            root.reveal(root.absolute-position.y);
+        }
+    }
+    tab-stop: false;
     label: root.entry.name;
     accessible-role: list-item;
     accessible-item-selected: root.open;
@@ -23,6 +32,7 @@ component LocalLine inherits Touchable {
             horizontal-stretch: 0;
             Tick {
                 side: 24px;
+                tab-stop: false;
                 label: @tr("Include {} in the export", root.entry.name);
                 checked: root.entry.ticked;
                 toggled => {
@@ -74,6 +84,79 @@ component LocalLine inherits Touchable {
             }
         }
     }
+    }
+    if root.cursor: FocusRing { }
+}
+
+/// The recordings of this computer: one stop of the Tab key, the arrows move between the rows, Space
+/// ticks the row for the export and Enter opens it.
+component LocalList inherits Rectangle {
+    callback picked();
+    callback reveal(length);
+    property <int> cursor: -1;
+    property <int> count: RecordingsPage.locals.length;
+    height: col.preferred-height;
+    accessible-role: list;
+    accessible-label: @tr("Recordings on this computer");
+    accessible-value: root.cursor >= 0 && root.cursor < root.count ? RecordingsPage.locals[root.cursor].name : "";
+    scope := FocusScope {
+        width: parent.width;
+        height: parent.height;
+        focus-on-click: false;
+        focus-gained => {
+            if root.cursor < 0 || root.cursor >= root.count {
+                root.cursor = max(0, min(root.count - 1, RecordingsPage.local-selected));
+            }
+        }
+        key-pressed(event) => {
+            if event.text == Key.DownArrow {
+                root.cursor = min(root.count - 1, root.cursor + 1);
+                return accept;
+            }
+            if event.text == Key.UpArrow {
+                root.cursor = max(0, root.cursor - 1);
+                return accept;
+            }
+            if event.text == Key.Home && !event.repeat {
+                root.cursor = 0;
+                return accept;
+            }
+            if event.text == Key.End && !event.repeat {
+                root.cursor = root.count - 1;
+                return accept;
+            }
+            if event.text == " " && !event.repeat && root.cursor >= 0 && root.cursor < root.count {
+                RecordingsPage.toggle-local(root.cursor);
+                return accept;
+            }
+            if event.text == Key.Return && !event.repeat && root.cursor >= 0 && root.cursor < root.count {
+                RecordingsPage.select-local(root.cursor);
+                root.picked();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    col := VerticalLayout {
+        spacing: 4px;
+        for file[i] in RecordingsPage.locals: LocalLine {
+            entry: file;
+            open: i == RecordingsPage.local-selected;
+            cursor: scope.has-focus && i == root.cursor;
+            reveal(y) => {
+                root.reveal(y);
+            }
+            ticked => {
+                RecordingsPage.toggle-local(i);
+            }
+            clicked => {
+                scope.focus();
+                root.cursor = i;
+                RecordingsPage.select-local(i);
+                root.picked();
+            }
+        }
     }
 }
 
@@ -151,10 +234,14 @@ component Shelf inherits VerticalLayout {
             text: @tr("Recording on this computer");
         }
 
-        RoomBar {
-            value: RecordingsPage.computer-level;
-            tint: Theme.green;
-            label: @tr("Level of the main mix");
+        Rectangle {
+            height: 8px;
+            background: Theme.trough;
+            Rectangle {
+                height: parent.height;
+                width: parent.width * max(0, min(1, RecordingsPage.computer-level));
+                background: Theme.green;
+            }
         }
 
         Text {
@@ -193,19 +280,16 @@ component Shelf inherits VerticalLayout {
         title: @tr("No recording here yet");
         message: @tr("Copy recordings from the card, or record on this computer.");
     }
-    if RecordingsPage.locals.length > 0: ScrollArea {
+    if RecordingsPage.locals.length > 0: area := ScrollArea {
         space-right: 14px;
         space-below: 0px;
         spacing: 4px;
-        for file[i] in RecordingsPage.locals: LocalLine {
-            entry: file;
-            open: i == RecordingsPage.local-selected;
-            ticked => {
-                RecordingsPage.toggle-local(i);
-            }
-            clicked => {
-                RecordingsPage.select-local(i);
+        LocalList {
+            picked => {
                 root.picked();
+            }
+            reveal(y) => {
+                area.show(y);
             }
         }
     }
@@ -278,12 +362,50 @@ component Sound inherits Glass {
     accessible-role: slider;
     accessible-label: @tr("Position in the recording");
     accessible-value: RecordingsPage.play-text;
+    accessible-enabled: root.ready;
     accessible-action-increment => {
         RecordingsPage.seek(min(1, RecordingsPage.play-fraction + 0.05));
     }
     accessible-action-decrement => {
         RecordingsPage.seek(max(0, RecordingsPage.play-fraction - 0.05));
     }
+    scope := FocusScope {
+        width: parent.width;
+        height: parent.height;
+        enabled: root.ready;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.repeat {
+                return reject;
+            }
+            if event.text == Key.RightArrow {
+                RecordingsPage.jump(5);
+                return accept;
+            }
+            if event.text == Key.LeftArrow {
+                RecordingsPage.jump(-5);
+                return accept;
+            }
+            if event.text == Key.PageUp {
+                RecordingsPage.jump(30);
+                return accept;
+            }
+            if event.text == Key.PageDown {
+                RecordingsPage.jump(-30);
+                return accept;
+            }
+            if event.text == Key.Home {
+                RecordingsPage.seek(0);
+                return accept;
+            }
+            if event.text == Key.End {
+                RecordingsPage.seek(1);
+                return accept;
+            }
+            reject
+        }
+    }
+
     host := Rectangle {
         x: 14px;
         y: 16px;
@@ -362,6 +484,9 @@ component Sound inherits Glass {
         x: max(4px, min(parent.width - self.width - 4px, host.x + root.head * host.width - self.width / 2));
         y: 10px;
     }
+    if scope.has-focus: FocusRing {
+        radius: Theme.radius-glass;
+    }
     TouchArea {
         enabled: root.ready;
         mouse-cursor: root.ready ? pointer : default;
@@ -389,11 +514,6 @@ component Sound inherits Glass {
         y: parent.height - 34px;
         width: 28px;
         height: 28px;
-        accessible-role: button;
-        accessible-label: marker.name + ", " + marker.time;
-        accessible-action-default => {
-            RecordingsPage.seek(marker.fraction);
-        }
         Icon {
             x: 5px;
             y: 5px;
@@ -711,6 +831,13 @@ component Cuts inherits VerticalLayout {
 component Choice inherits Touchable {
     in property <LoudnessRow> entry;
     in property <bool> chosen;
+    /// The arrows brought the keyboard focus here.
+    in property <bool> aimed;
+    changed aimed => {
+        if root.aimed {
+            root.focus-now();
+        }
+    }
     enabled: root.entry.enabled;
     accessible-checkable: true;
     accessible-checked: root.chosen;
@@ -762,6 +889,62 @@ component Choice inherits Touchable {
     }
 }
 
+/// The ways to set one thing, as a group: the Tab key stops on the chosen one, the arrows move to the
+/// others, Space or Enter chooses.
+component ChoiceList inherits Rectangle {
+    in property <[LoudnessRow]> rows;
+    in property <int> current;
+    in property <string> label;
+    callback chosen(int);
+    property <int> cursor: -1;
+    property <int> stop: root.current >= 0 && root.current < root.rows.length && root.rows[root.current].enabled ? root.current : root.first();
+    height: col.preferred-height;
+    accessible-role: radio-group;
+    accessible-label: root.label;
+    pure function usable(i: int) -> bool {
+        return i >= 0 && i < root.rows.length && root.rows[i].enabled;
+    }
+    pure function first() -> int {
+        return root.usable(0) ? 0 : root.usable(1) ? 1 : root.usable(2) ? 2 : root.usable(3) ? 3 : 0;
+    }
+    pure function neighbour(from: int, way: int) -> int {
+        return root.usable(from + way) ? from + way : root.usable(from + 2 * way) ? from + 2 * way : from;
+    }
+    FocusScope {
+        width: parent.width;
+        height: parent.height;
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            if root.cursor < 0 {
+                return reject;
+            }
+            if event.text == Key.DownArrow || event.text == Key.RightArrow {
+                root.cursor = root.neighbour(root.cursor, 1);
+                return accept;
+            }
+            if event.text == Key.UpArrow || event.text == Key.LeftArrow {
+                root.cursor = root.neighbour(root.cursor, -1);
+                return accept;
+            }
+            reject
+        }
+        col := VerticalLayout {
+            for item[i] in root.rows: Choice {
+                entry: item;
+                chosen: i == root.current;
+                tab-stop: i == root.stop;
+                aimed: i == root.cursor;
+                focused-in => {
+                    root.cursor = i;
+                }
+                clicked => {
+                    root.chosen(i);
+                }
+            }
+        }
+    }
+}
+
 /// What comes out: the format, the loudness, the tags and the cover, then the key that writes the files.
 component Export inherits VerticalLayout {
     spacing: Theme.s3;
@@ -799,13 +982,12 @@ component Export inherits VerticalLayout {
             font-size: Theme.text-small;
         }
 
-        VerticalLayout {
-            for item[i] in RecordingsPage.loudness-rows: Choice {
-                entry: item;
-                chosen: i == RecordingsPage.loudness;
-                clicked => {
-                    RecordingsPage.set-loudness(i);
-                }
+        ChoiceList {
+            rows: RecordingsPage.loudness-rows;
+            current: RecordingsPage.loudness;
+            label: @tr("Volume");
+            chosen(i) => {
+                RecordingsPage.set-loudness(i);
             }
         }
 
@@ -815,13 +997,12 @@ component Export inherits VerticalLayout {
             font-size: Theme.text-small;
         }
 
-        if Ui.advanced: VerticalLayout {
-            for item[i] in RecordingsPage.rate-rows: Choice {
-                entry: item;
-                chosen: i == RecordingsPage.rate;
-                clicked => {
-                    RecordingsPage.set-rate(i);
-                }
+        if Ui.advanced: ChoiceList {
+            rows: RecordingsPage.rate-rows;
+            current: RecordingsPage.rate;
+            label: @tr("Sample rate");
+            chosen(i) => {
+                RecordingsPage.set-rate(i);
             }
         }
 
