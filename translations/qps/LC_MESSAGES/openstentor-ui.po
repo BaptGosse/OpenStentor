@@ -13,6 +13,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: crates/ui/ui/app.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "This is a demo console. Try anything: no real hardware is touched."
 msgstr "[Thíš íš á démö çöñšölé. Trý áñýthíñg: ñö réál hárdwáré íš töüçhéd. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
 
@@ -95,8 +96,8 @@ msgid "Microphone gain"
 msgstr "[Míçröphöñé gáíñ ñöñöé ñ]"
 
 #: crates/ui/ui/components/feedback.slint
+#: crates/ui/ui/pages/channels/arrange.slint
 #: crates/ui/ui/pages/channels/gain.slint
-#: crates/ui/ui/pages/computer/sheets.slint
 msgid "Cancel"
 msgstr "[Çáñçél ñöñöé]"
 
@@ -126,7 +127,7 @@ msgstr "[Çhööšé ñöñöé]"
 
 #: crates/ui/ui/components/fields.slint
 #: crates/ui/ui/pages/console/pads.slint
-#: crates/device/src/restore/labels.rs
+#: crates/ui/ui/pages/pads/soundboard.slint
 #, rust-format
 msgid "Colour"
 msgstr "[Çölöür ñöñöé]"
@@ -212,6 +213,13 @@ msgid "Project page"
 msgstr "[Pröjéçt págé ñöñö]"
 
 #: crates/ui/ui/pages/about.slint
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+#, rust-format
+msgid "Setup guide"
+msgstr "[Šétüp güídé ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/about.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Report a problem"
 msgstr "[Répört á pröblém ñöñöé ñ]"
@@ -220,6 +228,109 @@ msgstr "[Répört á pröblém ñöñöé ñ]"
 #: crates/ui/ui/pages/channels/simple.slint
 msgid "This source has no voice processing."
 msgstr "[Thíš šöürçé háš ñö vöíçé pröçéššíñg. ñöñöé ñöÿñö ñö]"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Changed"
+msgstr "[Çháñgéd ñöñöé ñ]"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Saved arrangements"
+msgstr "[Šávéd árráñgéméñtš ñöñöé ñö]"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Keep the faders as they are arranged now under a name, then bring them back later. Nothing is written to the console until you apply."
+msgstr "[Kéép thé fádérš áš théý áré árráñgéd ñöw üñdér á ñámé, théñ bríñg thém báçk látér. Ñöthíñg íš wríttéñ tö thé çöñšölé üñtíl ýöü ápplý. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñö]"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Name of the arrangement"
+msgstr "[Ñámé öf thé árráñgéméñt ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/presets.slint
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Save"
+msgstr "[Šávé ñöñ]"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "As on a new console"
+msgstr "[Áš öñ á ñéw çöñšölé ñöñöé ñ]"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "No arrangement kept yet"
+msgstr "[Ñö árráñgéméñt képt ýét ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Arrange the faders, then keep them here under a name."
+msgstr "[Árráñgé thé fádérš, théñ kéép thém héré üñdér á ñámé. ñöñöé ñöÿñö ñöéñö ÿñ]"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/presets.slint
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Delete {}"
+msgstr "[Délété {} ñöñöé]"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/header.slint
+#: crates/ui/ui/pages/guide.slint
+msgid "Arrange the channels"
+msgstr "[Árráñgé thé çháññélš ñöñöé ñö]"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Cancel the arrangement"
+msgstr "[Çáñçél thé árráñgéméñt ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Bring the former arrangement back"
+msgstr "[Bríñg thé förmér árráñgéméñt báçk ñöñöé ñöÿñö ñö]"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+#: app/src/pages/mixes.rs
+#: crates/device/src/signal.rs
+#, rust-format
+msgid "Not on a fader"
+msgstr "[Ñöt öñ á fádér ñöñö]"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Free the fader"
+msgstr "[Fréé thé fádér ñöñöé]"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Choose a fader that has a source, then press here. A fader dropped on this list is freed too."
+msgstr "[Çhööšé á fádér thát háš á šöürçé, théñ préšš héré. Á fádér dröppéd öñ thíš líšt íš frééd töö. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöé]"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Every source is on a fader"
+msgstr "[Évérý šöürçé íš öñ á fádér ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Drag a fader here to free it."
+msgstr "[Drág á fádér héré tö fréé ít. ñöñöé ñöÿñ]"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "What changes"
+msgstr "[Whát çháñgéš ñöñö]"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Nothing changes yet."
+msgstr "[Ñöthíñg çháñgéš ýét. ñöñöé ñö]"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Start again"
+msgstr "[Štárt ágáíñ ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/gain.slint
+#: crates/ui/ui/pages/channels.slint
+msgid "Apply"
+msgstr "[Ápplý ñöñö]"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Some sources may be heard at once"
+msgstr "[Šömé šöürçéš máý bé héárd át öñçé ñöñöé ñöÿñö ñ]"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Apply anyway"
+msgstr "[Ápplý áñýwáý ñöñö]"
 
 #: crates/ui/ui/pages/channels/chain.slint
 msgid "{}, off"
@@ -364,12 +475,6 @@ msgid "Measuring the level"
 msgstr "[Méášüríñg thé lévél ñöñöé ñö]"
 
 #: crates/ui/ui/pages/channels/gain.slint
-#: crates/ui/ui/pages/channels.slint
-#: crates/ui/ui/pages/computer/sheets.slint
-msgid "Apply"
-msgstr "[Ápplý ñöñö]"
-
-#: crates/ui/ui/pages/channels/gain.slint
 msgid "Keep my gain"
 msgstr "[Kéép mý gáíñ ñöñöé ñöÿ]"
 
@@ -410,8 +515,8 @@ msgid "Before"
 msgstr "[Béföré ñöñöé]"
 
 #: crates/ui/ui/pages/channels/header.slint
+#: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/shows/parts.slint
-#: crates/ui/ui/shell/navigation.slint
 #, rust-format
 msgid "Channels"
 msgstr "[Çháññélš ñöñöé ñ]"
@@ -459,11 +564,13 @@ msgstr "[Ñö šöürçé ñöñöé ñ]"
 
 #: crates/ui/ui/pages/channels/input.slint
 #: crates/ui/ui/pages/console/detail.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "48 V on"
 msgstr "[48 V öñ ñö]"
 
 #: crates/ui/ui/pages/channels/input.slint
 #: crates/ui/ui/pages/console/detail.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "48 V off"
 msgstr "[48 V öff ñöñ]"
 
@@ -543,12 +650,6 @@ msgid "Name of the preset"
 msgstr "[Ñámé öf thé préšét ñöñöé ñ]"
 
 #: crates/ui/ui/pages/channels/presets.slint
-#: crates/ui/ui/pages/mixes/profiles.slint
-#: crates/ui/ui/pages/shows/library.slint
-msgid "Save"
-msgstr "[Šávé ñöñ]"
-
-#: crates/ui/ui/pages/channels/presets.slint
 msgid "No preset yet"
 msgstr "[Ñö préšét ýét ñöñö]"
 
@@ -561,12 +662,6 @@ msgstr "[Tüñé á çháññél, théñ šávé ít héré. ñöñöé ñöÿñ
 #: crates/ui/ui/pages/shows.slint
 msgid "Export {}"
 msgstr "[Éxpört {} ñöñöé]"
-
-#: crates/ui/ui/pages/channels/presets.slint
-#: crates/ui/ui/pages/mixes/profiles.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Delete {}"
-msgstr "[Délété {} ñöñöé]"
 
 #: crates/ui/ui/pages/channels/presets.slint
 #: crates/ui/ui/pages/shows.slint
@@ -674,51 +769,36 @@ msgstr "[Thé çöñšölé répörtš ñö pröçéššíñg för thíš çhá�
 
 #: crates/ui/ui/pages/channels.slint
 #: crates/ui/ui/pages/console.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Turn on phantom power?"
 msgstr "[Türñ öñ pháñtöm pöwér? ñöñöé ñö]"
 
 #: crates/ui/ui/pages/channels.slint
 #: crates/ui/ui/pages/console.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "48 V can damage ribbon microphones and makes a loud pop. Lower the channel first, and check that the microphone needs it."
 msgstr "[48 V çáñ dámágé ríbböñ míçröphöñéš áñd mákéš á löüd pöp. Löwér thé çháññél fíršt, áñd çhéçk thát thé míçröphöñé ñéédš ít. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñ]"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
 #: crates/device/src/advice.rs
 #, rust-format
 msgid "Turn on 48 V"
 msgstr "[Türñ öñ 48 V ñöñöé ñ]"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Change the microphone?"
 msgstr "[Çháñgé thé míçröphöñé? ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Change microphone"
 msgstr "[Çháñgé míçröphöñé ñöñöé ñ]"
 
 #: crates/ui/ui/pages/channels.slint
 msgid "Apply this fix?"
 msgstr "[Ápplý thíš fíx? ñöñöé]"
-
-#: crates/ui/ui/pages/channels.slint
-msgid "Redo this change?"
-msgstr "[Rédö thíš çháñgé? ñöñöé ñ]"
-
-#: crates/ui/ui/pages/channels.slint
-msgid "Undo this change?"
-msgstr "[Üñdö thíš çháñgé? ñöñöé ñ]"
-
-#: crates/ui/ui/pages/channels.slint
-#: crates/ui/ui/pages/recordings/local.slint
-msgid "Redo"
-msgstr "[Rédö ñöñ]"
-
-#: crates/ui/ui/pages/channels.slint
-#: crates/ui/ui/pages/pads/computer.slint
-#: crates/ui/ui/pages/pads/session.slint
-#, rust-format
-msgid "Undo"
-msgstr "[Üñdö ñöñ]"
 
 #: crates/ui/ui/pages/channels.slint
 msgid "Delete this preset?"
@@ -735,6 +815,29 @@ msgstr "[Délété préšét ñöñöé]"
 #: crates/ui/ui/pages/channels.slint
 msgid "Keep preset"
 msgstr "[Kéép préšét ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
+msgid "Redo this change?"
+msgstr "[Rédö thíš çháñgé? ñöñöé ñ]"
+
+#: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
+msgid "Undo this change?"
+msgstr "[Üñdö thíš çháñgé? ñöñöé ñ]"
+
+#: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/recordings/local.slint
+msgid "Redo"
+msgstr "[Rédö ñöñ]"
+
+#: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/pads/computer.slint
+#, rust-format
+msgid "Undo"
+msgstr "[Üñdö ñöñ]"
 
 #: crates/ui/ui/pages/computer/capture.slint
 msgid "Remove"
@@ -1009,6 +1112,7 @@ msgid "Applying moves them now and remembers it: each one goes there every time 
 msgstr "[Ápplýíñg mövéš thém ñöw áñd rémémbérš ít: éáçh öñé göéš théré évérý tímé ít štártš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñ]"
 
 #: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Back"
 msgstr "[Báçk ñöñ]"
 
@@ -1022,6 +1126,7 @@ msgstr "[Šöürçé wríttéñ ñöñöé]"
 
 #: crates/ui/ui/pages/computer/sheets.slint
 #: crates/ui/ui/pages/computer.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Microphones"
 msgstr "[Míçröphöñéš ñöñö]"
 
@@ -1038,8 +1143,8 @@ msgid "Remove background noise from the microphones"
 msgstr "[Rémövé báçkgröüñd ñöíšé fröm thé míçröphöñéš ñöñöé ñöÿñö ñöéñö ÿ]"
 
 #: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/pads/tiles.slint
-#: crates/ui/ui/pages/shows/parts.slint
 #, rust-format
 msgid "Pads"
 msgstr "[Pádš ñöñ]"
@@ -1113,8 +1218,8 @@ msgid "Command copied"
 msgstr "[Çömmáñd çöpíéd ñöñöé]"
 
 #: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/pads/model.slint
-#: crates/ui/ui/pages/pads/session.slint
 msgid "Done"
 msgstr "[Döñé ñöñ]"
 
@@ -1586,7 +1691,7 @@ msgstr "[Ádd á šöüñd… ñöñöé ñö]"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/computer.slint
-#: crates/ui/ui/pages/pads/trim.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Play"
 msgstr "[Pláý ñöñ]"
 
@@ -1687,6 +1792,257 @@ msgstr "[Üñmüté thé špéákérš? ñöñöé ñö]"
 #: crates/ui/ui/pages/console.slint
 msgid "The speakers play at the level of the monitor knob, which can be loud. Check the knob on the console first."
 msgstr "[Thé špéákérš pláý át thé lévél öf thé möñítör kñöb, whíçh çáñ bé löüd. Çhéçk thé kñöb öñ thé çöñšölé fíršt. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "This step needs the console. Connect it, or go on to the next step."
+msgstr "[Thíš štép ñéédš thé çöñšölé. Çöññéçt ít, ör gö öñ tö thé ñéxt štép. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Choose the language and the theme of OpenStentor. This only changes the application, never the console."
+msgstr "[Çhööšé thé láñgüágé áñd thé thémé öf ÖpéñŠtéñtör. Thíš öñlý çháñgéš thé ápplíçátíöñ, ñévér thé çöñšölé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Theme"
+msgstr "[Thémé ñöñö]"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Language"
+msgstr "[Láñgüágé ñöñöé ñ]"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Follow the computer uses the language it asks for. A language you choose here applies at once."
+msgstr "[Föllöw thé çömpütér üšéš thé láñgüágé ít áškš för. Á láñgüágé ýöü çhööšé héré ápplíéš át öñçé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "OpenStentor has not found a console yet. You can go on without it: the steps that need it stay empty, and this guide opens again from Settings."
+msgstr "[ÖpéñŠtéñtör háš ñöt föüñd á çöñšölé ýét. Ýöü çáñ gö öñ wíthöüt ít: thé štépš thát ñééd ít štáý émptý, áñd thíš güídé öpéñš ágáíñ fröm Šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "OpenStentor found your console."
+msgstr "[ÖpéñŠtéñtör föüñd ýöür çöñšölé. ñöñöé ñöÿñö ñ]"
+
+#: crates/ui/ui/pages/guide.slint
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Console model"
+msgstr "[Çöñšölé mödél ñöñöé]"
+
+#: crates/ui/ui/pages/guide.slint
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Installed"
+msgstr "[Íñštálléd ñöñöé ñö]"
+
+#: crates/ui/ui/pages/guide.slint
+#: app/src/pages/settings.rs
+#: crates/device/src/codes.rs
+#, rust-format
+msgid "Unknown"
+msgstr "[Üñkñöwñ ñöñöé ñ]"
+
+#: crates/ui/ui/pages/guide.slint
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Latest known"
+msgstr "[Látéšt kñöwñ ñöñö]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "This is the firmware OpenStentor was made and tried with."
+msgstr "[Thíš íš thé fírmwáré ÖpéñŠtéñtör wáš mádé áñd tríéd wíth. ñöñöé ñöÿñö ñöéñö ÿñöñ]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "A newer firmware is known: {}. The console works as it is, and updating is up to you."
+msgstr "[Á ñéwér fírmwáré íš kñöwñ: {}. Thé çöñšölé wörkš áš ít íš, áñd üpdátíñg íš üp tö ýöü. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "This firmware is newer than the latest one OpenStentor knows: {}. It should work, but something may not show up yet."
+msgstr "[Thíš fírmwáré íš ñéwér tháñ thé látéšt öñé ÖpéñŠtéñtör kñöwš: {}. Ít šhöüld wörk, büt šöméthíñg máý ñöt šhöw üp ýét. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ ö]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "OpenStentor could not read the firmware version."
+msgstr "[ÖpéñŠtéñtör çöüld ñöt réád thé fírmwáré véršíöñ. ñöñöé ñöÿñö ñöéñö ÿ]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Open the firmware settings"
+msgstr "[Öpéñ thé fírmwáré šéttíñgš ñöñöé ñöÿñ]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "To start from a blank show, use New show on the console itself. OpenStentor never erases or resets the console."
+msgstr "[Tö štárt fröm á bláñk šhöw, üšé Ñéw šhöw öñ thé çöñšölé ítšélf. ÖpéñŠtéñtör ñévér érášéš ör réšétš thé çöñšölé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ ö]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "The console reports no microphone input."
+msgstr "[Thé çöñšölé répörtš ñö míçröphöñé íñpüt. ñöñöé ñöÿñö ñöéñ]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Choose an input, then say which microphone is plugged into it. Nothing is written to the console until you choose something here."
+msgstr "[Çhööšé áñ íñpüt, théñ šáý whíçh míçröphöñé íš plüggéd íñtö ít. Ñöthíñg íš wríttéñ tö thé çöñšölé üñtíl ýöü çhööšé šöméthíñg héré. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñö]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Type unknown"
+msgstr "[Týpé üñkñöwñ ñöñö]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "48 V powers condenser microphones. It stays off until you turn it on here, and you are asked first."
+msgstr "[48 V pöwérš çöñdéñšér míçröphöñéš. Ít štáýš öff üñtíl ýöü türñ ít öñ héré, áñd ýöü áré áškéd fíršt. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "{} dB"
+msgstr "[{} dB ñö]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Choose the model of the headphones plugged into each output."
+msgstr "[Çhööšé thé mödél öf thé héádphöñéš plüggéd íñtö éáçh öütpüt. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/mixes/settings.slint
+#: crates/device/src/signal.rs
+#, rust-format
+msgid "Every headphone output is turned off on the console."
+msgstr "[Évérý héádphöñé öütpüt íš türñéd öff öñ thé çöñšölé. ñöñöé ñöÿñö ñöéñö ÿñ]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "The console does not report its headphone outputs."
+msgstr "[Thé çöñšölé döéš ñöt répört ítš héádphöñé öütpütš. ñöñöé ñöÿñö ñöéñö ÿñ]"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/mixes/settings.slint
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Not reported"
+msgstr "[Ñöt répörtéd ñöñö]"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/mixes/settings.slint
+msgid "{} type"
+msgstr "[{} týpé ñöñ]"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/mixes/settings.slint
+msgid "The type sets the output gain. A more sensitive type plays louder."
+msgstr "[Thé týpé šétš thé öütpüt gáíñ. Á möré šéñšítívé týpé pláýš löüdér. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "These are the sources on the faders of the console. Arrange them to your liking: nothing is written until you apply."
+msgstr "[Théšé áré thé šöürçéš öñ thé fádérš öf thé çöñšölé. Árráñgé thém tö ýöür líkíñg: ñöthíñg íš wríttéñ üñtíl ýöü ápplý. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öé]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Set"
+msgstr "[Šét ñö]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "As it was"
+msgstr "[Áš ít wáš ñöñöé ñ]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Here is what this guide set, and what it left as it was."
+msgstr "[Héré íš whát thíš güídé šét, áñd whát ít léft áš ít wáš. ñöñöé ñöÿñö ñöéñö ÿñ]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Language and theme"
+msgstr "[Láñgüágé áñd thémé ñöñöé ñ]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "{n} input changed"
+msgid_plural "{n} inputs changed"
+msgstr[0] "[{n} íñpüt çháñgéd ñöñöé]"
+msgstr[1] "[{n} íñpütš çháñgéd ñöñöé ñ]"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes/settings.slint
+#, rust-format
+msgid "Headphones"
+msgstr "[Héádphöñéš ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "{n} output changed"
+msgid_plural "{n} outputs changed"
+msgstr[0] "[{n} öütpüt çháñgéd ñöñöé ñ]"
+msgstr[1] "[{n} öütpütš çháñgéd ñöñöé ñ]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "{n} fader changed"
+msgid_plural "{n} faders changed"
+msgstr[0] "[{n} fádér çháñgéd ñöñöé]"
+msgstr[1] "[{n} fádérš çháñgéd ñöñöé ñ]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Keep a copy"
+msgstr "[Kéép á çöpý ñöñöé ñö]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Save the console as it is now, so that you can bring it back later. The copy stays on this computer, and the Shows page lists it."
+msgstr "[Šávé thé çöñšölé áš ít íš ñöw, šö thát ýöü çáñ bríñg ít báçk látér. Thé çöpý štáýš öñ thíš çömpütér, áñd thé Šhöwš págé líštš ít. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ]"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Save show"
+msgstr "[Šávé šhöw ñöñöé ñ]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "The show is saved. It is on the Shows page."
+msgstr "[Thé šhöw íš šávéd. Ít íš öñ thé Šhöwš págé. ñöñöé ñöÿñö ñöé]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Where to go next"
+msgstr "[Whéré tö gö ñéxt ñöñöé]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Shape each voice: gain, compressor and equaliser."
+msgstr "[Šhápé éáçh vöíçé: gáíñ, çömpréššör áñd éqüálíšér. ñöñöé ñöÿñö ñöéñö ÿ]"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/shell/navigation.slint
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Mixes"
+msgstr "[Míxéš ñöñö]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Choose what each person hears."
+msgstr "[Çhööšé whát éáçh péršöñ héárš. ñöñöé ñöÿñö]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Put sounds on the pads and play them."
+msgstr "[Püt šöüñdš öñ thé pádš áñd pláý thém. ñöñöé ñöÿñö ñö]"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/settings.slint
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Console"
+msgstr "[Çöñšölé ñöñöé ñ]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Your console"
+msgstr "[Ýöür çöñšölé ñöñö]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "All set"
+msgstr "[Áll šét ñöñöé]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Setup guide, step {} of {}"
+msgstr "[Šétüp güídé, štép {} öf {} ñöñöé ñ]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Leave the guide"
+msgstr "[Léávé thé güídé ñöñöé]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Skip this step"
+msgstr "[Škíp thíš štép ñöñöé]"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Next"
+msgstr "[Ñéxt ñöñ]"
 
 #: crates/ui/ui/pages/mixes/check.slint
 msgid "Source to check"
@@ -1796,13 +2152,6 @@ msgstr "[RÉÇ ñö]"
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "{}"
 msgstr "[{} ñö]"
-
-#: crates/ui/ui/pages/mixes/outputs.slint
-#: crates/ui/ui/pages/mixes/settings.slint
-#: crates/device/src/restore/build.rs
-#, rust-format
-msgid "Headphones"
-msgstr "[Héádphöñéš ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "Callers"
@@ -1967,29 +2316,8 @@ msgid "Pressing a profile asks first, and says what would change on the output a
 msgstr "[Préššíñg á pröfílé áškš fíršt, áñd šáýš whát wöüld çháñgé öñ thé öütpüt ábövé. Üñdö tákéš thé míx báçk. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñ]"
 
 #: crates/ui/ui/pages/mixes/settings.slint
-#: crates/device/src/signal.rs
-#, rust-format
-msgid "Every headphone output is turned off on the console."
-msgstr "[Évérý héádphöñé öütpüt íš türñéd öff öñ thé çöñšölé. ñöñöé ñöÿñö ñöéñö ÿñ]"
-
-#: crates/ui/ui/pages/mixes/settings.slint
-#: app/src/pages/settings.rs
-#: crates/device/src/signal.rs
-#, rust-format
-msgid "Not reported"
-msgstr "[Ñöt répörtéd ñöñö]"
-
-#: crates/ui/ui/pages/mixes/settings.slint
-msgid "{} type"
-msgstr "[{} týpé ñöñ]"
-
-#: crates/ui/ui/pages/mixes/settings.slint
 msgid "knob at {}%"
 msgstr "[kñöb át {}% ñöñöé]"
-
-#: crates/ui/ui/pages/mixes/settings.slint
-msgid "The type sets the output gain. A more sensitive type plays louder."
-msgstr "[Thé týpé šétš thé öütpüt gáíñ. Á möré šéñšítívé týpé pláýš löüdér. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
 
 #: crates/ui/ui/pages/mixes/settings.slint
 msgid "Hear a channel before its fader when listening"
@@ -2290,6 +2618,7 @@ msgid "Keep profile"
 msgstr "[Kéép pröfílé ñöñö]"
 
 #: crates/ui/ui/pages/pads/board.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Add"
 msgstr "[Ádd ñö]"
@@ -2352,6 +2681,7 @@ msgid "Record the keys"
 msgstr "[Réçörd thé kéýš ñöñöé]"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Keyboard shortcut"
 msgstr "[Kéýböárd šhörtçüt ñöñöé ñ]"
 
@@ -2360,8 +2690,8 @@ msgid "Clear"
 msgstr "[Çléár ñöñö]"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads.slint
 #: crates/ui/ui/pages/recordings.slint
-#: app/src/pages/files.rs
 #, rust-format
 msgid "On this computer"
 msgstr "[Öñ thíš çömpütér ñöñöé ñ]"
@@ -2400,6 +2730,7 @@ msgstr "[Öpéñ thé MÍDÍ bíñdíñgš ñöñöé ñöÿ]"
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/kinds.slint
 #: crates/ui/ui/pages/pads/model.slint
+#, rust-format
 msgid "Sound"
 msgstr "[Šöüñd ñöñö]"
 
@@ -2408,66 +2739,76 @@ msgid "Choose a sound…"
 msgstr "[Çhööšé á šöüñd… ñöñöé]"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Change the sound…"
 msgstr "[Çháñgé thé šöüñd… ñöñöé ñ]"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Plays on"
 msgstr "[Pláýš öñ ñöñöé ñ]"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "The usual output of this system. It cannot be chosen here."
 msgstr "[Thé üšüál öütpüt öf thíš šýštém. Ít çáññöt bé çhöšéñ héré. ñöñöé ñöÿñö ñöéñö ÿñö]"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "This sound plays from the computer, not from the console. To bring it to the stream, play it on a channel of the console: it reaches the mix through the fader of that channel."
 msgstr "[Thíš šöüñd pláýš fröm thé çömpütér, ñöt fröm thé çöñšölé. Tö bríñg ít tö thé štréám, pláý ít öñ á çháññél öf thé çöñšölé: ít réáçhéš thé míx thröügh thé fádér öf thát çháññél. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö]"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Volume"
 msgstr "[Völümé ñöñöé]"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Pressing it"
 msgstr "[Préššíñg ít ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
-#: crates/device/src/restore/labels.rs
+#: crates/ui/ui/pages/pads/soundboard.slint
 #, rust-format
 msgid "Toggle"
 msgstr "[Tögglé ñöñöé]"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
-#: crates/device/src/restore/labels.rs
+#: crates/ui/ui/pages/pads/soundboard.slint
 #, rust-format
 msgid "One shot"
 msgstr "[Öñé šhöt ñöñöé ñ]"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
-#: crates/device/src/restore/labels.rs
+#: crates/ui/ui/pages/pads/soundboard.slint
 #, rust-format
 msgid "Hold"
 msgstr "[Höld ñöñ]"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Press once to play, press again to stop."
 msgstr "[Préšš öñçé tö pláý, préšš ágáíñ tö štöp. ñöñöé ñöÿñö ñö]"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Each press plays it from the start, to its end."
 msgstr "[Éáçh préšš pláýš ít fröm thé štárt, tö ítš éñd. ñöñöé ñöÿñö ñöéñ]"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Plays while the pad is held down."
 msgstr "[Pláýš whílé thé pád íš héld döwñ. ñöñöé ñöÿñö]"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Stop all sounds"
 msgstr "[Štöp áll šöüñdš ñöñöé]"
 
@@ -2533,6 +2874,7 @@ msgid "Keep running in the background"
 msgstr "[Kéép rüññíñg íñ thé báçkgröüñd ñöñöé ñöÿñö]"
 
 #: crates/ui/ui/pages/pads/editor.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 #: crates/ui/ui/pages/pads.slint
 msgid "Add sounds"
 msgstr "[Ádd šöüñdš ñöñöé ñö]"
@@ -2614,7 +2956,7 @@ msgstr "[Dröp á šöüñd öñ thé pád: fröm thé wáítíñg šöüñdš, 
 
 #: crates/ui/ui/pages/pads/editor.slint
 #: crates/ui/ui/pages/pads/library.slint
-#: crates/ui/ui/pages/pads/trim.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "The console's controls pause for a few seconds while the sound is sent."
 msgstr "[Thé çöñšölé'š çöñtrölš páüšé för á féw šéçöñdš whílé thé šöüñd íš šéñt. ñöñöé ñöÿñö ñöéñö ÿñöñö éñö]"
 
@@ -2695,6 +3037,10 @@ msgid "Choose the sound this pad plays on the computer."
 msgstr "[Çhööšé thé šöüñd thíš pád pláýš öñ thé çömpütér. ñöñöé ñöÿñö ñöéñö ÿ]"
 
 #: crates/ui/ui/pages/pads/library.slint
+msgid "Choose the sound this tile plays."
+msgstr "[Çhööšé thé šöüñd thíš tílé pláýš. ñöñöé ñöÿñö ñ]"
+
+#: crates/ui/ui/pages/pads/library.slint
 msgid "No sounds yet"
 msgstr "[Ñö šöüñdš ýét ñöñö]"
 
@@ -2740,14 +3086,25 @@ msgid "Change the words, or add a folder."
 msgstr "[Çháñgé thé wördš, ör ádd á földér. ñöñöé ñöÿñö]"
 
 #: crates/ui/ui/pages/pads/library.slint
+msgid "Use this sound for the tile"
+msgstr "[Üšé thíš šöüñd för thé tílé ñöñöé ñöÿñ]"
+
+#: crates/ui/ui/pages/pads/library.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Add to the soundboard"
+msgstr "[Ádd tö thé šöüñdböárd ñöñöé ñö]"
+
+#: crates/ui/ui/pages/pads/library.slint
 msgid "Play this sound from the computer"
 msgstr "[Pláý thíš šöüñd fröm thé çömpütér ñöñöé ñöÿñö ñ]"
 
 #: crates/ui/ui/pages/pads/library.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Send to pad {}"
 msgstr "[Šéñd tö pád {} ñöñöé ñö]"
 
 #: crates/ui/ui/pages/pads/library.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Send to a pad"
 msgstr "[Šéñd tö á pád ñöñöé ñöÿ]"
 
@@ -2952,8 +3309,8 @@ msgid "Keep the whole recording"
 msgstr "[Kéép thé whölé réçördíñg ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/pads/record.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Name"
 msgstr "[Ñámé ñöñ]"
@@ -3093,6 +3450,167 @@ msgstr "[Thíš báñk háš ñö fréé pád. Çhööšé áñöthér báñk. �
 #: crates/ui/ui/pages/pads/session.slint
 msgid "Forget all waiting sounds"
 msgstr "[Förgét áll wáítíñg šöüñdš ñöñöé ñöÿñ]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "{}, its sound is gone"
+msgstr "[{}, ítš šöüñd íš göñé ñöñöé ñ]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "The sound is gone from this computer. Choose another one."
+msgstr "[Thé šöüñd íš göñé fröm thíš çömpütér. Çhööšé áñöthér öñé. ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Missing"
+msgstr "[Míššíñg ñöñöé ñ]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Drop the sounds here"
+msgstr "[Dröp thé šöüñdš héré ñöñöé ñö]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "No tiles yet"
+msgstr "[Ñö tíléš ýét ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Drop sound files here, or add them from your library. Each one becomes a tile that plays it."
+msgstr "[Dröp šöüñd fíléš héré, ör ádd thém fröm ýöür líbrárý. Éáçh öñé béçöméš á tílé thát pláýš ít. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöé]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Add from the library"
+msgstr "[Ádd fröm thé líbrárý ñöñöé ñö]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Name of the page"
+msgstr "[Ñámé öf thé págé ñöñöé]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Page {}"
+msgstr "[Págé {} ñöñ]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Remove page"
+msgstr "[Rémövé págé ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Tile"
+msgstr "[Tílé ñöñ]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Close the tile editor"
+msgstr "[Çlöšé thé tílé édítör ñöñöé ñö]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Choose another sound…"
+msgstr "[Çhööšé áñöthér šöüñd… ñöñöé ñö]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Played by a pad of the console"
+msgstr "[Pláýéd bý á pád öf thé çöñšölé ñöñöé ñöÿñö]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "No pad of the console is a MIDI trigger yet. Give a pad that type to play this tile from it."
+msgstr "[Ñö pád öf thé çöñšölé íš á MÍDÍ tríggér ýét. Gívé á pád thát týpé tö pláý thíš tílé fröm ít. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñö]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Copy to the console"
+msgstr "[Çöpý tö thé çöñšölé ñöñöé ñ]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Copies the sound to the pad chosen under “On the console”."
+msgstr "[Çöpíéš thé šöüñd tö thé pád çhöšéñ üñdér “Öñ thé çöñšölé”. ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "The key is chosen in Settings, with the other keyboard shortcuts. Choose the keys again there so that your desktop asks for this one."
+msgstr "[Thé kéý íš çhöšéñ íñ Šéttíñgš, wíth thé öthér kéýböárd šhörtçütš. Çhööšé thé kéýš ágáíñ théré šö thát ýöür déšktöp áškš för thíš öñé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñ]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Page"
+msgstr "[Págé ñöñ]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Remove tile"
+msgstr "[Rémövé tílé ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "New page"
+msgstr "[Ñéw págé ñöñöé ñ]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Edit"
+msgstr "[Édít ñöñ]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Edit tiles"
+msgstr "[Édít tíléš ñöñöé ñö]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Stop all"
+msgstr "[Štöp áll ñöñöé ñ]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Stops every sound of this computer. The Escape key does the same."
+msgstr "[Štöpš évérý šöüñd öf thíš çömpütér. Thé Éšçápé kéý döéš thé šámé. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "The file of the soundboard cannot be read, so it was left alone. Nothing you change here is kept."
+msgstr "[Thé fílé öf thé šöüñdböárd çáññöt bé réád, šö ít wáš léft álöñé. Ñöthíñg ýöü çháñgé héré íš képt. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "The soundboard was saved by a newer version of OpenStentor, so it was left alone. Nothing you change here is kept."
+msgstr "[Thé šöüñdböárd wáš šávéd bý á ñéwér véršíöñ öf ÖpéñŠtéñtör, šö ít wáš léft álöñé. Ñöthíñg ýöü çháñgé héré íš képt. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ ö]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Choose a sound for the tile"
+msgstr "[Çhööšé á šöüñd för thé tílé ñöñöé ñöÿñ]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Sound library"
+msgstr "[Šöüñd líbrárý ñöñöé]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Close the library"
+msgstr "[Çlöšé thé líbrárý ñöñöé ñ]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Choose a tile to change its name, colour and sound."
+msgstr "[Çhööšé á tílé tö çháñgé ítš ñámé, çölöür áñd šöüñd. ñöñöé ñöÿñö ñöéñö ÿ]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Edit tile"
+msgstr "[Édít tílé ñöñöé ñ]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Move earlier"
+msgstr "[Mövé éárlíér ñöñö]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Move later"
+msgstr "[Mövé látér ñöñöé ñö]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Remove “{}”?"
+msgstr "[Rémövé “{}”? ñöñöé]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "The tile leaves the soundboard. The sound file stays where it is."
+msgstr "[Thé tílé léávéš thé šöüñdböárd. Thé šöüñd fílé štáýš whéré ít íš. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Keep tile"
+msgstr "[Kéép tílé ñöñöé ñ]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Remove this page?"
+msgstr "[Rémövé thíš págé? ñöñöé ñ]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Its tiles leave the soundboard. The sound files stay where they are."
+msgstr "[Ítš tíléš léávé thé šöüñdböárd. Thé šöüñd fíléš štáý whéré théý áré. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Keep page"
+msgstr "[Kéép págé ñöñöé ñ]"
 
 #: crates/ui/ui/pages/pads/tiles.slint
 msgid "Drop here"
@@ -3330,10 +3848,6 @@ msgid "Back to the pad"
 msgstr "[Báçk tö thé pád ñöñöé]"
 
 #: crates/ui/ui/pages/pads.slint
-msgid "Sound library"
-msgstr "[Šöüñd líbrárý ñöñöé]"
-
-#: crates/ui/ui/pages/pads.slint
 msgid "Record a sound"
 msgstr "[Réçörd á šöüñd ñöñöé]"
 
@@ -3352,6 +3866,12 @@ msgstr "[Préšš á pád tö pláý ít. Ítš šöüñd, çölöür áñd béh
 #: crates/ui/ui/pages/pads.slint
 msgid "Colour of pad {}"
 msgstr "[Çölöür öf pád {} ñöñö]"
+
+#: crates/ui/ui/pages/pads.slint
+#: crates/ui/ui/pages/recordings.slint
+#: crates/ui/ui/pages/shows/library.slint
+msgid "On the console"
+msgstr "[Öñ thé çöñšölé ñöñöé]"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Edit pad"
@@ -4123,11 +4643,6 @@ msgid "Copy failed"
 msgstr "[Çöpý fáíléd ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/recordings.slint
-#: crates/ui/ui/pages/shows/library.slint
-msgid "On the console"
-msgstr "[Öñ thé çöñšölé ñöñöé]"
-
-#: crates/ui/ui/pages/recordings.slint
 msgid "Choose another recording"
 msgstr "[Çhööšé áñöthér réçördíñg ñöñöé ñöÿñ]"
 
@@ -4401,24 +4916,8 @@ msgid "Appearance and language"
 msgstr "[Áppéáráñçé áñd láñgüágé ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/device/src/restore/build.rs
-#, rust-format
-msgid "Theme"
-msgstr "[Thémé ñöñö]"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "System follows the light or dark setting of this computer. When it has none, the theme is light."
 msgstr "[Šýštém föllöwš thé líght ör dárk šéttíñg öf thíš çömpütér. Whéñ ít háš ñöñé, thé thémé íš líght. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/device/src/restore/labels.rs
-#, rust-format
-msgid "Language"
-msgstr "[Láñgüágé ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Follow the computer uses the language it asks for. A language you choose here applies at once."
-msgstr "[Föllöw thé çömpütér üšéš thé láñgüágé ít áškš för. Á láñgüágé ýöü çhööšé héré ápplíéš át öñçé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: app/src/pages/settings_index.rs
@@ -4441,6 +4940,14 @@ msgstr "[Šímplé ñöñöé]"
 #: crates/ui/ui/shell/navigation.slint
 msgid "Advanced"
 msgstr "[Ádváñçéd ñöñöé ñ]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "A walk through the language, the console, the microphones, the headphones and the faders. Nothing is changed unless you choose it."
+msgstr "[Á wálk thröügh thé láñgüágé, thé çöñšölé, thé míçröphöñéš, thé héádphöñéš áñd thé fádérš. Ñöthíñg íš çháñgéd üñléšš ýöü çhööšé ít. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñö]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Open the setup guide"
+msgstr "[Öpéñ thé šétüp güídé ñöñöé ñö]"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -4972,12 +5479,6 @@ msgid "92 h left"
 msgstr "[92 h léft ñöñö]"
 
 #: crates/ui/ui/pages/settings.slint
-#: crates/ui/ui/pages/shows/library.slint
-#: crates/ui/ui/shell/navigation.slint
-msgid "Console"
-msgstr "[Çöñšölé ñöñöé ñ]"
-
-#: crates/ui/ui/pages/settings.slint
 #: crates/ui/ui/shell/switcher.slint
 #: app/src/computer/snapshot.rs
 #, rust-format
@@ -5043,10 +5544,6 @@ msgstr "[Çöñšölé öf {} ñöñöé ñö]"
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Passwords"
 msgstr "[Páššwördš ñöñöé ñö]"
-
-#: crates/ui/ui/pages/shows/library.slint
-msgid "Save show"
-msgstr "[Šávé šhöw ñöñöé ñ]"
 
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Copies every setting of the console to a file on this computer."
@@ -5758,13 +6255,6 @@ msgid "In use elsewhere"
 msgstr "[Íñ üšé élšéwhéré ñöñöé ñ]"
 
 #: crates/ui/ui/shell/navigation.slint
-#: crates/device/src/restore/build.rs
-#: crates/device/src/restore.rs
-#, rust-format
-msgid "Mixes"
-msgstr "[Míxéš ñöñö]"
-
-#: crates/ui/ui/shell/navigation.slint
 msgid "Recordings"
 msgstr "[Réçördíñgš ñöñöé ñöÿ]"
 
@@ -6073,7 +6563,7 @@ msgstr "[théré íš ñöthíñg tö réçörd ñöñöé ñöÿñ]"
 
 #: app/src/channel_names.rs
 #: app/src/consoles.rs
-#: app/src/mix_profiles.rs
+#: app/src/fader_layouts.rs
 #, rust-format
 msgid "{file} cannot be read, so it was left alone"
 msgstr "[{file} çáññöt bé réád, šö ít wáš léft álöñé ñöñöé ñöÿñö ñöé]"
@@ -6695,6 +7185,21 @@ msgstr "[ÖpéñŠtéñtör böárdš ñöñöé ñö]"
 msgid "Voice presets"
 msgstr "[Vöíçé préšétš ñöñöé]"
 
+#: app/src/fader_layouts.rs
+#, rust-format
+msgid "{file} was written by a newer version of OpenStentor, so it was left alone"
+msgstr "[{file} wáš wríttéñ bý á ñéwér véršíöñ öf ÖpéñŠtéñtör, šö ít wáš léft álöñé ñöñöé ñöÿñö ñöéñö ÿñöñö éñö]"
+
+#: app/src/fader_layouts.rs
+#, rust-format
+msgid "Give the arrangement a name first."
+msgstr "[Gívé thé árráñgéméñt á ñámé fíršt. ñöñöé ñöÿñö ñ]"
+
+#: app/src/fader_layouts.rs
+#, rust-format
+msgid "{n} arrangements are kept already: delete one first."
+msgstr "[{n} árráñgéméñtš áré képt álréádý: délété öñé fíršt. ñöñöé ñöÿñö ñöéñö ÿ]"
+
 #: app/src/gui.rs
 #, rust-format
 msgid "Channel {label} follows its fader again."
@@ -6874,6 +7379,7 @@ msgstr "[{saved} Ñöt šávéd: {left} ñöñöé ñö]"
 
 #: app/src/pad_save.rs
 #: app/src/pages/pads/moves.rs
+#: app/src/soundboard.rs
 #, rust-format
 msgid "Bank {bank} pad {pad}"
 msgstr "[Báñk {bank} pád {pad} ñöñöé ñ]"
@@ -6914,6 +7420,28 @@ msgstr "[ítš štárt áñd ítš štöp áré át thé šámé pláçé, šö 
 #, rust-format
 msgid "there are too many files named {stem} in {file}"
 msgstr "[théré áré töö máñý fíléš ñáméd {stem} íñ {file} ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The settings are not ready yet."
+msgstr "[Thé šéttíñgš áré ñöt réádý ýét. ñöñöé ñöÿñö]"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "This pad is not a MIDI trigger pad of the console shown."
+msgstr "[Thíš pád íš ñöt á MÍDÍ tríggér pád öf thé çöñšölé šhöwñ. ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The bindings are switched off, so this pad does nothing on the computer."
+msgstr "[Thé bíñdíñgš áré šwítçhéd öff, šö thíš pád döéš ñöthíñg öñ thé çömpütér. ñöñöé ñöÿñö ñöéñö ÿñöñö éñö]"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The bindings are switched off, so this pad does nothing on the computer. Running them also runs {n} other binding of Settings."
+msgid_plural "The bindings are switched off, so this pad does nothing on the computer. Running them also runs {n} other bindings of Settings."
+msgstr[0] "[Thé bíñdíñgš áré šwítçhéd öff, šö thíš pád döéš ñöthíñg öñ thé çömpütér. Rüññíñg thém álšö rüñš {n} öthér bíñdíñg öf Šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ]"
+msgstr[1] "[Thé bíñdíñgš áré šwítçhéd öff, šö thíš pád döéš ñöthíñg öñ thé çömpütér. Rüññíñg thém álšö rüñš {n} öthér bíñdíñgš öf Šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ]"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -6992,18 +7520,6 @@ msgstr "[Thíš štáýš öñ thé méššágé thé pád šéñt béföré: {a
 #, rust-format
 msgid "{message}: another pad still sends it."
 msgstr "[{message}: áñöthér pád štíll šéñdš ít. ñöñöé ñöÿñö ñö]"
-
-#: app/src/pages/app_settings/pad_link.rs
-#, rust-format
-msgid "The bindings are switched off, so this pad does nothing on the computer."
-msgstr "[Thé bíñdíñgš áré šwítçhéd öff, šö thíš pád döéš ñöthíñg öñ thé çömpütér. ñöñöé ñöÿñö ñöéñö ÿñöñö éñö]"
-
-#: app/src/pages/app_settings/pad_link.rs
-#, rust-format
-msgid "The bindings are switched off, so this pad does nothing on the computer. Running them also runs {n} other binding of Settings."
-msgid_plural "The bindings are switched off, so this pad does nothing on the computer. Running them also runs {n} other bindings of Settings."
-msgstr[0] "[Thé bíñdíñgš áré šwítçhéd öff, šö thíš pád döéš ñöthíñg öñ thé çömpütér. Rüññíñg thém álšö rüñš {n} öthér bíñdíñg öf Šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ]"
-msgstr[1] "[Thé bíñdíñgš áré šwítçhéd öff, šö thíš pád döéš ñöthíñg öñ thé çömpütér. Rüññíñg thém álšö rüñš {n} öthér bíñdíñgš öf Šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ]"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -7213,6 +7729,315 @@ msgstr "[Thé tökéñ çöüld ñöt bé répláçéd: {error} ñöñöé ñö�
 #, rust-format
 msgid "New token created. Give it to the programs that need it."
 msgstr "[Ñéw tökéñ çréátéd. Gívé ít tö thé prögrámš thát ñééd ít. ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader}: {new} instead of {old}"
+msgstr "[Fádér {fader}: {new} íñštéád öf {old} ñöñöé ñöÿñö]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader}: {new} on a fader that was free"
+msgstr "[Fádér {fader}: {new} öñ á fádér thát wáš fréé ñöñöé ñöÿñö ñöé]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader}: free, {old} leaves"
+msgstr "[Fádér {fader}: fréé, {old} léávéš ñöñöé ñöÿñ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader}: free"
+msgstr "[Fádér {fader}: fréé ñöñöé ñ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader} is up: {source} will be heard at once, and a microphone can feed back into the speakers or the headphones."
+msgstr "[Fádér {fader} íš üp: {source} wíll bé héárd át öñçé, áñd á míçröphöñé çáñ fééd báçk íñtö thé špéákérš ör thé héádphöñéš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öé]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader} is up: {source} will be heard at once."
+msgstr "[Fádér {fader} íš üp: {source} wíll bé héárd át öñçé. ñöñöé ñöÿñö ñöéñö]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console does not tell whether fader {fader} is up: {source} may be heard at once."
+msgstr "[Thé çöñšölé döéš ñöt téll whéthér fádér {fader} íš üp: {source} máý bé héárd át öñçé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Channel {fader} is in listen mode: {source} will be heard at once in the headphones or the speakers, even with the fader down."
+msgstr "[Çháññél {fader} íš íñ líštéñ mödé: {source} wíll bé héárd át öñçé íñ thé héádphöñéš ör thé špéákérš, évéñ wíth thé fádér döwñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñö]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{source} has its own level in these mixes: {mixes}. It will be heard there at once, even with fader {fader} down or muted."
+msgstr "[{source} háš ítš öwñ lévél íñ théšé míxéš: {mixes}. Ít wíll bé héárd théré át öñçé, évéñ wíth fádér {fader} döwñ ör mütéd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ ö]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "A microphone can feed back into the speakers or the headphones."
+msgstr "[Á míçröphöñé çáñ fééd báçk íñtö thé špéákérš ör thé héádphöñéš. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The gate, EQ, compressor, de-esser, preset, pan, mute and listen mode stay with the fader. The gain, 48 V, microphone type, colour and mix levels go with the source."
+msgstr "[Thé gáté, ÉQ, çömpréššör, dé-éššér, préšét, páñ, müté áñd líštéñ mödé štáý wíth thé fádér. Thé gáíñ, 48 V, míçröphöñé týpé, çölöür áñd míx lévélš gö wíth thé šöürçé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Something changed since you were asked."
+msgstr "[Šöméthíñg çháñgéd šíñçé ýöü wéré áškéd. ñöñöé ñöÿñö ñöé]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Lower those faders or the headphones first if you are not sure."
+msgstr "[Löwér thöšé fádérš ör thé héádphöñéš fíršt íf ýöü áré ñöt šüré. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{n} fader is up and not muted: the source that arrives there is heard at once."
+msgid_plural "{n} faders are up and not muted: the sources that arrive there are heard at once."
+msgstr[0] "[{n} fádér íš üp áñd ñöt mütéd: thé šöürçé thát árrívéš théré íš héárd át öñçé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿ]"
+msgstr[1] "[{n} fádérš áré üp áñd ñöt mütéd: thé šöürçéš thát árrívé théré áré héárd át öñçé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{n} source may be heard as soon as it arrives. You are told why before anything is written."
+msgid_plural "{n} sources may be heard as soon as they arrive. You are told why before anything is written."
+msgstr[0] "[{n} šöürçé máý bé héárd áš šööñ áš ít árrívéš. Ýöü áré töld whý béföré áñýthíñg íš wríttéñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñö]"
+msgstr[1] "[{n} šöürçéš máý bé héárd áš šööñ áš théý árrívé. Ýöü áré töld whý béföré áñýthíñg íš wríttéñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöé]"
+
+#: app/src/pages/channels/arrange.rs
+#: app/src/pages/computer.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "Fader {fader}"
+msgstr "[Fádér {fader} ñöñöé ñöÿ]"
+
+#: app/src/pages/channels/arrange.rs
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "Free"
+msgstr "[Fréé ñöñ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader}: {source}"
+msgstr "[Fádér {fader}: {source} ñöñöé ñ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader}: {name} ({source})"
+msgstr "[Fádér {fader}: {name} ({source}) ñöñöé ñöÿ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{label}, changed"
+msgstr "[{label}, çháñgéd ñöñöé]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Press Enter to put it down again."
+msgstr "[Préšš Éñtér tö püt ít döwñ ágáíñ. ñöñöé ñöÿñö]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Press Enter to put {what} here."
+msgstr "[Préšš Éñtér tö püt {what} héré. ñöñöé ñöÿñ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Press Enter to pick it up, then choose where it goes."
+msgstr "[Préšš Éñtér tö píçk ít üp, théñ çhööšé whéré ít göéš. ñöñöé ñöÿñö ñöéñö ÿ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Press Enter to choose this free fader, then choose its source."
+msgstr "[Préšš Éñtér tö çhööšé thíš fréé fádér, théñ çhööšé ítš šöürçé. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Physical faders"
+msgstr "[Phýšíçál fádérš ñöñöé ñ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Virtual faders"
+msgstr "[Vírtüál fádérš ñöñöé]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{name} ({source})"
+msgstr "[{name} ({source}) ñöñöé ñöÿ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Press Enter to put this source on the fader you picked up."
+msgstr "[Préšš Éñtér tö püt thíš šöürçé öñ thé fádér ýöü píçkéd üp. ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Press Enter to pick it up, then choose the fader it goes on."
+msgstr "[Préšš Éñtér tö píçk ít üp, théñ çhööšé thé fádér ít göéš öñ. ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The arrangement of the faders from before the last one is kept. Bring it back here, then apply."
+msgstr "[Thé árráñgéméñt öf thé fádérš fröm béföré thé lášt öñé íš képt. Bríñg ít báçk héré, théñ ápplý. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Writing the changes to the console, one at a time."
+msgstr "[Wrítíñg thé çháñgéš tö thé çöñšölé, öñé át á tímé. ñöñöé ñöÿñö ñöéñö ÿ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Drag a source or a fader onto a fader, or choose one and then choose where it goes."
+msgstr "[Drág á šöürçé ör á fádér öñtö á fádér, ör çhööšé öñé áñd théñ çhööšé whéré ít göéš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{what} is picked up. Choose the fader it changes places with, or a source from the list, or free the fader."
+msgstr "[{what} íš píçkéd üp. Çhööšé thé fádér ít çháñgéš pláçéš wíth, ör á šöürçé fröm thé líšt, ör fréé thé fádér. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader} is free. Choose a source for it, from the list or from another fader."
+msgstr "[Fádér {fader} íš fréé. Çhööšé á šöürçé för ít, fröm thé líšt ör fröm áñöthér fádér. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{what} is picked up. Choose the fader it goes on."
+msgstr "[{what} íš píçkéd üp. Çhööšé thé fádér ít göéš öñ. ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{n} fader"
+msgid_plural "{n} faders"
+msgstr[0] "[{n} fádér ñöñöé]"
+msgstr[1] "[{n} fádérš ñöñöé ñ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console changed while you were arranging, so your changes were dropped."
+msgstr "[Thé çöñšölé çháñgéd whílé ýöü wéré árráñgíñg, šö ýöür çháñgéš wéré dröppéd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Open “Arrange the channels” to bring the former arrangement back."
+msgstr "[Öpéñ “Árráñgé thé çháññélš” tö bríñg thé förmér árráñgéméñt báçk. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console was disconnected while the arrangement was written: {sent} of {total} changes were sent. Look at the faders, they may be half done."
+msgstr "[Thé çöñšölé wáš díšçöññéçtéd whílé thé árráñgéméñt wáš wríttéñ: {sent} öf {total} çháñgéš wéré šéñt. Löök át thé fádérš, théý máý bé hálf döñé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "arrangement of the faders"
+msgstr "[árráñgéméñt öf thé fádérš ñöñöé ñöÿñ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Channels arranged"
+msgstr "[Çháññélš árráñgéd ñöñöé ñ]"
+
+#: app/src/pages/channels/arrange.rs
+#: app/src/pages/channels.rs
+#, rust-format
+msgid "Undone: {label}"
+msgstr "[Üñdöñé: {label} ñöñö]"
+
+#: app/src/pages/channels/arrange.rs
+#: app/src/pages/channels.rs
+#, rust-format
+msgid "Redone: {label}"
+msgstr "[Rédöñé: {label} ñöñö]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The arrangement was not finished."
+msgstr "[Thé árráñgéméñt wáš ñöt fíñíšhéd. ñöñöé ñöÿñö ñ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "A fader was raised, or a channel unmuted or listened to, in the meantime. Nothing more was written after {done} of {total} changes."
+msgstr "[Á fádér wáš ráíšéd, ör á çháññél üñmütéd ör líštéñéd tö, íñ thé méáñtímé. Ñöthíñg möré wáš wríttéñ áftér {done} öf {total} çháñgéš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Nothing was written: the console did not take the first change."
+msgstr "[Ñöthíñg wáš wríttéñ: thé çöñšölé díd ñöt táké thé fíršt çháñgé. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console stopped after {done} of {total} changes."
+msgstr "[Thé çöñšölé štöppéd áftér {done} öf {total} çháñgéš. ñöñöé ñöÿñö ñöéñö ÿ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Done: {lines}"
+msgstr "[Döñé: {lines} ñöñöé ñö]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Not done: {lines}"
+msgstr "[Ñöt döñé: {lines} ñöñöé]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The arrangement stopped half way. Nothing more was written."
+msgstr "[Thé árráñgéméñt štöppéd hálf wáý. Ñöthíñg möré wáš wríttéñ. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console changed while the arrangement was written, so the rest was not written. The faders are shown as they are now."
+msgstr "[Thé çöñšölé çháñgéd whílé thé árráñgéméñt wáš wríttéñ, šö thé réšt wáš ñöt wríttéñ. Thé fádérš áré šhöwñ áš théý áré ñöw. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñö]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console did not answer in time: the changes may not have been written. The faders are shown as they are now."
+msgstr "[Thé çöñšölé díd ñöt áñšwér íñ tímé: thé çháñgéš máý ñöt hávé bééñ wríttéñ. Thé fádérš áré šhöwñ áš théý áré ñöw. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The faders are no longer arranged as this step left them, so nothing was changed."
+msgstr "[Thé fádérš áré ñö löñgér árráñgéd áš thíš štép léft thém, šö ñöthíñg wáš çháñgéd. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{n} source of the arrangement is not on this console and is left out."
+msgid_plural "{n} sources of the arrangement are not on this console and are left out."
+msgstr[0] "[{n} šöürçé öf thé árráñgéméñt íš ñöt öñ thíš çöñšölé áñd íš léft öüt. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+msgstr[1] "[{n} šöürçéš öf thé árráñgéméñt áré ñöt öñ thíš çöñšölé áñd áré léft öüt. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Left where it is, on a channel of the console that has no fader: {sources}."
+msgstr "[Léft whéré ít íš, öñ á çháññél öf thé çöñšölé thát háš ñö fádér: {sources}. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Saved “{name}”."
+msgstr "[Šávéd “{name}”. ñöñöé ñö]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Replaced “{name}” by the faders as they are arranged now."
+msgstr "[Répláçéd “{name}” bý thé fádérš áš théý áré árráñgéd ñöw. ñöñöé ñöÿñö ñöéñö ÿñ]"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The arrangement could not be kept: {error}"
+msgstr "[Thé árráñgéméñt çöüld ñöt bé képt: {error} ñöñöé ñöÿñö ñöé]"
+
+#: app/src/pages/channels/arrange.rs
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Deleted “{name}”."
+msgstr "[Délétéd “{name}”. ñöñö]"
 
 #: app/src/pages/channels/handles.rs
 #: app/src/pages/channels.rs
@@ -7710,16 +8535,6 @@ msgstr "[{action} öñ çháññél {channel} ñöñöé ñöÿñ]"
 
 #: app/src/pages/channels.rs
 #, rust-format
-msgid "Undone: {label}"
-msgstr "[Üñdöñé: {label} ñöñö]"
-
-#: app/src/pages/channels.rs
-#, rust-format
-msgid "Redone: {label}"
-msgstr "[Rédöñé: {label} ñöñö]"
-
-#: app/src/pages/channels.rs
-#, rust-format
 msgid "Saved \"{name}\"."
 msgstr "[Šávéd \"{name}\". ñöñöé ñö]"
 
@@ -7867,13 +8682,6 @@ msgstr "[Ñöt líštéd ñöñöé ñö]"
 #, rust-format
 msgid "Other outputs"
 msgstr "[Öthér öütpütš ñöñöé]"
-
-#: app/src/pages/computer.rs
-#: app/src/pages/pads/record.rs
-#: crates/computer/src/console.rs
-#, rust-format
-msgid "Fader {fader}"
-msgstr "[Fádér {fader} ñöñöé ñöÿ]"
 
 #: app/src/pages/computer.rs
 #, rust-format
@@ -8490,6 +9298,7 @@ msgid "Run a program"
 msgstr "[Rüñ á prögrám ñöñö]"
 
 #: app/src/pages/midi_bindings.rs
+#: app/src/shortcuts.rs
 #, rust-format
 msgid "Stop all sounds of this computer"
 msgstr "[Štöp áll šöüñdš öf thíš çömpütér ñöñöé ñöÿñö ñ]"
@@ -8731,12 +9540,6 @@ msgstr "[ítš öwñ çhöíçé ñöñöé]"
 #, rust-format
 msgid "Left out to avoid echo"
 msgstr "[Léft öüt tö ávöíd éçhö ñöñöé ñö]"
-
-#: app/src/pages/mixes.rs
-#: crates/device/src/signal.rs
-#, rust-format
-msgid "Not on a fader"
-msgstr "[Ñöt öñ á fádér ñöñö]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -9003,11 +9806,6 @@ msgstr "[Thé míx çöüld ñöt bé képt: {error} ñöñöé ñöÿñö]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "Deleted “{name}”."
-msgstr "[Délétéd “{name}”. ñöñö]"
-
-#: app/src/pages/mixes.rs
-#, rust-format
 msgid "{source} on {output}"
 msgstr "[{source} öñ {output} ñöñöé ñ]"
 
@@ -9138,6 +9936,7 @@ msgid "Choose the action to run."
 msgstr "[Çhööšé thé áçtíöñ tö rüñ. ñöñöé ñöÿ]"
 
 #: app/src/pages/pad_actions.rs
+#: app/src/pages/pads/pc_board.rs
 #, rust-format
 msgid "{name} (not connected)"
 msgstr "[{name} (ñöt çöññéçtéd) ñöñöé ñ]"
@@ -9818,6 +10617,66 @@ msgstr "[Ítš šöüñd íš çöpíéd tö thíš çömpütér fíršt. ñöñ
 #, rust-format
 msgid "Undo brings them back."
 msgstr "[Üñdö bríñgš thém báçk. ñöñöé ñö]"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "Page {number}"
+msgstr "[Págé {number} ñöñöé ñöÿ]"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "No pad"
+msgstr "[Ñö pád ñöñö]"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "{pad}, already set"
+msgstr "[{pad}, álréádý šét ñöñöé]"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "The soundboard could not be kept: {error}"
+msgstr "[Thé šöüñdböárd çöüld ñöt bé képt: {error} ñöñöé ñöÿñö ñöé]"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "The tile {name} no longer plays from {pad}, which now does this: {action}"
+msgstr "[Thé tílé {name} ñö löñgér pláýš fröm {pad}, whíçh ñöw döéš thíš: {action} ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "The tile {name} no longer plays from {pad}: its binding was removed."
+msgstr "[Thé tílé {name} ñö löñgér pláýš fröm {pad}: ítš bíñdíñg wáš rémövéd. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "The sound took the place of this action of {pad}: {action}"
+msgstr "[Thé šöüñd töök thé pláçé öf thíš áçtíöñ öf {pad}: {action} ñöñöé ñöÿñö ñöéñö ÿñ]"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "The pad does something else by now, so it was left as it is."
+msgstr "[Thé pád döéš šöméthíñg élšé bý ñöw, šö ít wáš léft áš ít íš. ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "Only sound files can be added to the soundboard."
+msgstr "[Öñlý šöüñd fíléš çáñ bé áddéd tö thé šöüñdböárd. ñöñöé ñöÿñö ñöéñö ÿ]"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "Only the sound files were added to the soundboard."
+msgstr "[Öñlý thé šöüñd fíléš wéré áddéd tö thé šöüñdböárd. ñöñöé ñöÿñö ñöéñö ÿ]"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "This sound is not in your library. Save it to this computer from the pad, add its folder to the library, then try again."
+msgstr "[Thíš šöüñd íš ñöt íñ ýöür líbrárý. Šávé ít tö thíš çömpütér fröm thé pád, ádd ítš földér tö thé líbrárý, théñ trý ágáíñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öé]"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "{name} is on the soundboard."
+msgstr "[{name} íš öñ thé šöüñdböárd. ñöñöé ñöÿ]"
 
 #: app/src/pages/pads/record.rs
 #: crates/computer/src/console.rs
@@ -10640,13 +11499,6 @@ msgid "Newer than the latest known release"
 msgstr "[Ñéwér tháñ thé látéšt kñöwñ réléášé ñöñöé ñöÿñö ñö]"
 
 #: app/src/pages/settings.rs
-#: crates/device/src/codes.rs
-#: crates/device/src/processing.rs
-#, rust-format
-msgid "Unknown"
-msgstr "[Üñkñöwñ ñöñöé ñ]"
-
-#: app/src/pages/settings.rs
 #, rust-format
 msgid "The console cannot reach the update server"
 msgstr "[Thé çöñšölé çáññöt réáçh thé üpdáté šérvér ñöñöé ñöÿñö ñöéñ]"
@@ -10668,23 +11520,8 @@ msgstr "[Íñštállíñg, dö ñöt šwítçh thé çöñšölé öff ñöñö�
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "Installed"
-msgstr "[Íñštálléd ñöñöé ñö]"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "Latest known"
-msgstr "[Látéšt kñöwñ ñöñö]"
-
-#: app/src/pages/settings.rs
-#, rust-format
 msgid "Update in progress"
 msgstr "[Üpdáté íñ prögréšš ñöñöé ñ]"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "Console model"
-msgstr "[Çöñšölé mödél ñöñöé]"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -11342,6 +12179,11 @@ msgstr "[éñglíšh fréñçh šýštém ñöñöé ñöÿ]"
 #, rust-format
 msgid "simple advanced"
 msgstr "[šímplé ádváñçéd ñöñöé ñ]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "welcome wizard first start help"
+msgstr "[wélçömé wížárd fíršt štárt hélp ñöñöé ñöÿñö ñ]"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -12074,6 +12916,16 @@ msgstr "[Líštéñ tö çháññél {channel} ñöñöé ñöÿñ]"
 
 #: app/src/shortcuts.rs
 #, rust-format
+msgid "Play {name} on the soundboard"
+msgstr "[Pláý {name} öñ thé šöüñdböárd ñöñöé ñöÿñ]"
+
+#: app/src/shortcuts.rs
+#, rust-format
+msgid "Play a tile of the soundboard"
+msgstr "[Pláý á tílé öf thé šöüñdböárd ñöñöé ñöÿñö]"
+
+#: app/src/shortcuts.rs
+#, rust-format
 msgid "OpenStentor is not ready yet."
 msgstr "[ÖpéñŠtéñtör íš ñöt réádý ýét. ñöñöé ñöÿñö]"
 
@@ -12175,6 +13027,36 @@ msgstr "[Théré íš ñö réštöré tö üñdö. ñöñöé ñöÿñ]"
 #, rust-format
 msgid "The safety backup could not be read: {error}."
 msgstr "[Thé šáfétý báçküp çöüld ñöt bé réád: {error}. ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/soundboard.rs
+#, rust-format
+msgid "{file} was saved by a newer version of OpenStentor, so it was left alone"
+msgstr "[{file} wáš šávéd bý á ñéwér véršíöñ öf ÖpéñŠtéñtör, šö ít wáš léft álöñé ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+
+#: app/src/soundboard.rs
+#, rust-format
+msgid "No tile of the soundboard is called {name}"
+msgstr "[Ñö tílé öf thé šöüñdböárd íš çálléd {name} ñöñöé ñöÿñö ñöé]"
+
+#: app/src/soundboard.rs
+#, rust-format
+msgid "Several tiles of the soundboard are called {name}: give them other names"
+msgstr "[Šévérál tíléš öf thé šöüñdböárd áré çálléd {name}: gívé thém öthér ñáméš ñöñöé ñöÿñö ñöéñö ÿñöñö éñö]"
+
+#: app/src/soundboard.rs
+#, rust-format
+msgid "The sound of {name} is gone from this computer: {file}"
+msgstr "[Thé šöüñd öf {name} íš göñé fröm thíš çömpütér: {file} ñöñöé ñöÿñö ñöéñö ÿ]"
+
+#: app/src/soundboard.rs
+#, rust-format
+msgid "The sound of {name} is gone from the computer that runs OpenStentor"
+msgstr "[Thé šöüñd öf {name} íš göñé fröm thé çömpütér thát rüñš ÖpéñŠtéñtör ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+
+#: app/src/soundboard.rs
+#, rust-format
+msgid "The sound could not be played on the computer that runs OpenStentor"
+msgstr "[Thé šöüñd çöüld ñöt bé pláýéd öñ thé çömpütér thát rüñš ÖpéñŠtéñtör ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
 
 #: app/src/theme.rs
 #, rust-format
@@ -12874,6 +13756,36 @@ msgstr "[Thé çömpréššör štártš át {level} dB wíth á rátíö öf {r
 #, rust-format
 msgid "The gain is very high: the background noise rises with it."
 msgstr "[Thé gáíñ íš vérý hígh: thé báçkgröüñd ñöíšé ríšéš wíth ít. ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: crates/device/src/arrange.rs
+#, rust-format
+msgid "The console has no fader {fader}."
+msgstr "[Thé çöñšölé háš ñö fádér {fader}. ñöñöé ñöÿñö]"
+
+#: crates/device/src/arrange.rs
+#, rust-format
+msgid "That source uses an input that fader {fader} already plays."
+msgstr "[Thát šöürçé üšéš áñ íñpüt thát fádér {fader} álréádý pláýš. ñöñöé ñöÿñö ñöéñö ÿñöñ]"
+
+#: crates/device/src/arrange.rs
+#, rust-format
+msgid "{source} would be on two faders."
+msgstr "[{source} wöüld bé öñ twö fádérš. ñöñöé ñöÿñö]"
+
+#: crates/device/src/arrange.rs
+#, rust-format
+msgid "The faders of the console are not the ones of this arrangement."
+msgstr "[Thé fádérš öf thé çöñšölé áré ñöt thé öñéš öf thíš árráñgéméñt. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: crates/device/src/arrange.rs
+#, rust-format
+msgid "The console has no source called {source}."
+msgstr "[Thé çöñšölé háš ñö šöürçé çálléd {source}. ñöñöé ñöÿñö ñöé]"
+
+#: crates/device/src/arrange.rs
+#, rust-format
+msgid "No order of changes leads to this arrangement."
+msgstr "[Ñö ördér öf çháñgéš léádš tö thíš árráñgéméñt. ñöñöé ñöÿñö ñöéñö]"
 
 #: crates/device/src/audio.rs
 #, rust-format
@@ -14946,11 +15858,6 @@ msgstr "[Tö çöññéçt á phöñé, öpéñ Blüétööth íñ thé çöñš
 #, rust-format
 msgid "A phone is paired but not connected. Switch Bluetooth on in the phone, then choose the console in its list."
 msgstr "[Á phöñé íš páíréd büt ñöt çöññéçtéd. Šwítçh Blüétööth öñ íñ thé phöñé, théñ çhööšé thé çöñšölé íñ ítš líšt. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
-
-#: crates/device/src/settings.rs
-#, rust-format
-msgid "Free"
-msgstr "[Fréé ñöñ]"
 
 #: crates/device/src/settings.rs
 #, rust-format

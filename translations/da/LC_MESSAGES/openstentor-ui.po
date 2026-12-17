@@ -13,6 +13,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: crates/ui/ui/app.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "This is a demo console. Try anything: no real hardware is touched."
 msgstr "Dette er en demokonsol. Prøv, hvad du vil: ingen rigtig hardware bliver rørt."
 
@@ -95,8 +96,8 @@ msgid "Microphone gain"
 msgstr "Mikrofongain"
 
 #: crates/ui/ui/components/feedback.slint
+#: crates/ui/ui/pages/channels/arrange.slint
 #: crates/ui/ui/pages/channels/gain.slint
-#: crates/ui/ui/pages/computer/sheets.slint
 msgid "Cancel"
 msgstr "Annullér"
 
@@ -126,7 +127,7 @@ msgstr "Vælg"
 
 #: crates/ui/ui/components/fields.slint
 #: crates/ui/ui/pages/console/pads.slint
-#: crates/device/src/restore/labels.rs
+#: crates/ui/ui/pages/pads/soundboard.slint
 #, rust-format
 msgid "Colour"
 msgstr "Farve"
@@ -212,6 +213,13 @@ msgid "Project page"
 msgstr "Projektside"
 
 #: crates/ui/ui/pages/about.slint
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+#, rust-format
+msgid "Setup guide"
+msgstr "Opsætningsguide"
+
+#: crates/ui/ui/pages/about.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Report a problem"
 msgstr "Meld et problem"
@@ -220,6 +228,109 @@ msgstr "Meld et problem"
 #: crates/ui/ui/pages/channels/simple.slint
 msgid "This source has no voice processing."
 msgstr "Denne kilde har ingen stemmebehandling."
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Changed"
+msgstr "Ændret"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Saved arrangements"
+msgstr "Gemte opstillinger"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Keep the faders as they are arranged now under a name, then bring them back later. Nothing is written to the console until you apply."
+msgstr "Gem faderne, som de er ordnet nu, under et navn, og hent dem frem igen senere. Der skrives intet til konsollen, før du anvender."
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Name of the arrangement"
+msgstr "Navn på opstillingen"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/presets.slint
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Save"
+msgstr "Gem"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "As on a new console"
+msgstr "Som på en ny konsol"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "No arrangement kept yet"
+msgstr "Ingen opstilling gemt endnu"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Arrange the faders, then keep them here under a name."
+msgstr "Ordn faderne, og gem dem her under et navn."
+
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/presets.slint
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Delete {}"
+msgstr "Slet {}"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/header.slint
+#: crates/ui/ui/pages/guide.slint
+msgid "Arrange the channels"
+msgstr "Ordn kanalerne"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Cancel the arrangement"
+msgstr "Annullér opstillingen"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Bring the former arrangement back"
+msgstr "Hent den tidligere opstilling tilbage"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+#: app/src/pages/mixes.rs
+#: crates/device/src/signal.rs
+#, rust-format
+msgid "Not on a fader"
+msgstr "Ikke på en fader"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Free the fader"
+msgstr "Frigør faderen"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Choose a fader that has a source, then press here. A fader dropped on this list is freed too."
+msgstr "Vælg en fader med en kilde, og tryk så her. En fader, der slippes på denne liste, bliver også frigjort."
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Every source is on a fader"
+msgstr "Alle kilder ligger på en fader"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Drag a fader here to free it."
+msgstr "Træk en fader herhen for at frigøre den."
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "What changes"
+msgstr "Hvad der ændres"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Nothing changes yet."
+msgstr "Der ændres endnu ikke noget."
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Start again"
+msgstr "Start forfra"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/gain.slint
+#: crates/ui/ui/pages/channels.slint
+msgid "Apply"
+msgstr "Anvend"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Some sources may be heard at once"
+msgstr "Nogle kilder kan høres med det samme"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Apply anyway"
+msgstr "Anvend alligevel"
 
 #: crates/ui/ui/pages/channels/chain.slint
 msgid "{}, off"
@@ -364,12 +475,6 @@ msgid "Measuring the level"
 msgstr "Måler niveauet"
 
 #: crates/ui/ui/pages/channels/gain.slint
-#: crates/ui/ui/pages/channels.slint
-#: crates/ui/ui/pages/computer/sheets.slint
-msgid "Apply"
-msgstr "Anvend"
-
-#: crates/ui/ui/pages/channels/gain.slint
 msgid "Keep my gain"
 msgstr "Behold mit gain"
 
@@ -410,8 +515,8 @@ msgid "Before"
 msgstr "Før"
 
 #: crates/ui/ui/pages/channels/header.slint
+#: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/shows/parts.slint
-#: crates/ui/ui/shell/navigation.slint
 #, rust-format
 msgid "Channels"
 msgstr "Kanaler"
@@ -459,11 +564,13 @@ msgstr "Ingen kilde"
 
 #: crates/ui/ui/pages/channels/input.slint
 #: crates/ui/ui/pages/console/detail.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "48 V on"
 msgstr "48 V til"
 
 #: crates/ui/ui/pages/channels/input.slint
 #: crates/ui/ui/pages/console/detail.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "48 V off"
 msgstr "48 V fra"
 
@@ -543,12 +650,6 @@ msgid "Name of the preset"
 msgstr "Presettets navn"
 
 #: crates/ui/ui/pages/channels/presets.slint
-#: crates/ui/ui/pages/mixes/profiles.slint
-#: crates/ui/ui/pages/shows/library.slint
-msgid "Save"
-msgstr "Gem"
-
-#: crates/ui/ui/pages/channels/presets.slint
 msgid "No preset yet"
 msgstr "Intet preset endnu"
 
@@ -561,12 +662,6 @@ msgstr "Justér en kanal, og gem den så her."
 #: crates/ui/ui/pages/shows.slint
 msgid "Export {}"
 msgstr "Eksportér {}"
-
-#: crates/ui/ui/pages/channels/presets.slint
-#: crates/ui/ui/pages/mixes/profiles.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Delete {}"
-msgstr "Slet {}"
 
 #: crates/ui/ui/pages/channels/presets.slint
 #: crates/ui/ui/pages/shows.slint
@@ -674,51 +769,36 @@ msgstr "Konsollen melder ingen behandling for denne kanal."
 
 #: crates/ui/ui/pages/channels.slint
 #: crates/ui/ui/pages/console.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Turn on phantom power?"
 msgstr "Slå fantomstrøm til?"
 
 #: crates/ui/ui/pages/channels.slint
 #: crates/ui/ui/pages/console.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "48 V can damage ribbon microphones and makes a loud pop. Lower the channel first, and check that the microphone needs it."
 msgstr "48 V kan beskadige båndmikrofoner og giver et højt brag. Skru først kanalen ned, og kontrollér, at mikrofonen har brug for det."
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
 #: crates/device/src/advice.rs
 #, rust-format
 msgid "Turn on 48 V"
 msgstr "Slå 48 V til"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Change the microphone?"
 msgstr "Skift mikrofon?"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Change microphone"
 msgstr "Skift mikrofon"
 
 #: crates/ui/ui/pages/channels.slint
 msgid "Apply this fix?"
 msgstr "Anvend denne rettelse?"
-
-#: crates/ui/ui/pages/channels.slint
-msgid "Redo this change?"
-msgstr "Gentag denne ændring?"
-
-#: crates/ui/ui/pages/channels.slint
-msgid "Undo this change?"
-msgstr "Fortryd denne ændring?"
-
-#: crates/ui/ui/pages/channels.slint
-#: crates/ui/ui/pages/recordings/local.slint
-msgid "Redo"
-msgstr "Gentag"
-
-#: crates/ui/ui/pages/channels.slint
-#: crates/ui/ui/pages/pads/computer.slint
-#: crates/ui/ui/pages/pads/session.slint
-#, rust-format
-msgid "Undo"
-msgstr "Fortryd"
 
 #: crates/ui/ui/pages/channels.slint
 msgid "Delete this preset?"
@@ -735,6 +815,29 @@ msgstr "Slet preset"
 #: crates/ui/ui/pages/channels.slint
 msgid "Keep preset"
 msgstr "Behold preset"
+
+#: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
+msgid "Redo this change?"
+msgstr "Gentag denne ændring?"
+
+#: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
+msgid "Undo this change?"
+msgstr "Fortryd denne ændring?"
+
+#: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/recordings/local.slint
+msgid "Redo"
+msgstr "Gentag"
+
+#: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/pads/computer.slint
+#, rust-format
+msgid "Undo"
+msgstr "Fortryd"
 
 #: crates/ui/ui/pages/computer/capture.slint
 msgid "Remove"
@@ -1009,6 +1112,7 @@ msgid "Applying moves them now and remembers it: each one goes there every time 
 msgstr "Når du anvender det, flyttes de nu, og det huskes: hvert program går derhen, hver gang det starter."
 
 #: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Back"
 msgstr "Tilbage"
 
@@ -1022,6 +1126,7 @@ msgstr "Kilde skrevet"
 
 #: crates/ui/ui/pages/computer/sheets.slint
 #: crates/ui/ui/pages/computer.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Microphones"
 msgstr "Mikrofoner"
 
@@ -1038,8 +1143,8 @@ msgid "Remove background noise from the microphones"
 msgstr "Fjern baggrundsstøj fra mikrofonerne"
 
 #: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/pads/tiles.slint
-#: crates/ui/ui/pages/shows/parts.slint
 #, rust-format
 msgid "Pads"
 msgstr "Pads"
@@ -1113,8 +1218,8 @@ msgid "Command copied"
 msgstr "Kommandoen er kopieret"
 
 #: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/pads/model.slint
-#: crates/ui/ui/pages/pads/session.slint
 msgid "Done"
 msgstr "Færdig"
 
@@ -1586,7 +1691,7 @@ msgstr "Tilføj en lyd…"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/computer.slint
-#: crates/ui/ui/pages/pads/trim.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Play"
 msgstr "Afspil"
 
@@ -1687,6 +1792,257 @@ msgstr "Fjern mute på højttalerne?"
 #: crates/ui/ui/pages/console.slint
 msgid "The speakers play at the level of the monitor knob, which can be loud. Check the knob on the console first."
 msgstr "Højttalerne spiller på monitorknappens niveau, hvilket kan være højt. Kontrollér først knappen på konsollen."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "This step needs the console. Connect it, or go on to the next step."
+msgstr "Dette trin kræver konsollen. Tilslut den, eller gå videre til næste trin."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Choose the language and the theme of OpenStentor. This only changes the application, never the console."
+msgstr "Vælg sprog og tema for OpenStentor. Det ændrer kun programmet, aldrig konsollen."
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Theme"
+msgstr "Tema"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Language"
+msgstr "Sprog"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Follow the computer uses the language it asks for. A language you choose here applies at once."
+msgstr "Følg computeren bruger det sprog, den beder om. Et sprog, du vælger her, træder i kraft med det samme."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "OpenStentor has not found a console yet. You can go on without it: the steps that need it stay empty, and this guide opens again from Settings."
+msgstr "OpenStentor har ikke fundet en konsol endnu. Du kan fortsætte uden: de trin, der kræver den, forbliver tomme, og guiden kan åbnes igen fra Indstillinger."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "OpenStentor found your console."
+msgstr "OpenStentor har fundet din konsol."
+
+#: crates/ui/ui/pages/guide.slint
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Console model"
+msgstr "Konsollens model"
+
+#: crates/ui/ui/pages/guide.slint
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Installed"
+msgstr "Installeret"
+
+#: crates/ui/ui/pages/guide.slint
+#: app/src/pages/settings.rs
+#: crates/device/src/codes.rs
+#, rust-format
+msgid "Unknown"
+msgstr "Ukendt"
+
+#: crates/ui/ui/pages/guide.slint
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Latest known"
+msgstr "Seneste kendte"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "This is the firmware OpenStentor was made and tried with."
+msgstr "Det er den firmware, OpenStentor er lavet og afprøvet med."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "A newer firmware is known: {}. The console works as it is, and updating is up to you."
+msgstr "Der findes en nyere firmware: {}. Konsollen virker, som den er, og det er op til dig, om du opdaterer."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "This firmware is newer than the latest one OpenStentor knows: {}. It should work, but something may not show up yet."
+msgstr "Denne firmware er nyere end den seneste, OpenStentor kender: {}. Den bør virke, men nogle ting vises måske ikke endnu."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "OpenStentor could not read the firmware version."
+msgstr "OpenStentor kunne ikke læse firmwareversionen."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Open the firmware settings"
+msgstr "Åbn firmwareindstillingerne"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "To start from a blank show, use New show on the console itself. OpenStentor never erases or resets the console."
+msgstr "Vil du starte med et tomt show, så brug „Nyt show” på selve konsollen. OpenStentor sletter eller nulstiller aldrig konsollen."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "The console reports no microphone input."
+msgstr "Konsollen rapporterer ingen mikrofonindgang."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Choose an input, then say which microphone is plugged into it. Nothing is written to the console until you choose something here."
+msgstr "Vælg en indgang, og angiv så, hvilken mikrofon der er sluttet til den. Der skrives intet til konsollen, før du vælger noget her."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Type unknown"
+msgstr "Ukendt type"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "48 V powers condenser microphones. It stays off until you turn it on here, and you are asked first."
+msgstr "48 V forsyner kondensatormikrofoner. Den er slået fra, indtil du slår den til her, og du bliver spurgt først."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "{} dB"
+msgstr "{} dB"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Choose the model of the headphones plugged into each output."
+msgstr "Vælg modellen af de hovedtelefoner, der er sluttet til hver udgang."
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/mixes/settings.slint
+#: crates/device/src/signal.rs
+#, rust-format
+msgid "Every headphone output is turned off on the console."
+msgstr "Alle hovedtelefonudgange er slået fra på konsollen."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "The console does not report its headphone outputs."
+msgstr "Konsollen rapporterer ikke sine hovedtelefonudgange."
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/mixes/settings.slint
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Not reported"
+msgstr "Ikke rapporteret"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/mixes/settings.slint
+msgid "{} type"
+msgstr "Type {}"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/mixes/settings.slint
+msgid "The type sets the output gain. A more sensitive type plays louder."
+msgstr "Typen bestemmer udgangens gain. En mere følsom type spiller højere."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "These are the sources on the faders of the console. Arrange them to your liking: nothing is written until you apply."
+msgstr "Det er kilderne på konsollens fadere. Ordn dem, som du vil: der skrives intet, før du anvender."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Set"
+msgstr "Indstillet"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "As it was"
+msgstr "Uændret"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Here is what this guide set, and what it left as it was."
+msgstr "Her er, hvad guiden har indstillet, og hvad den har ladet være, som det var."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Language and theme"
+msgstr "Sprog og tema"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "{n} input changed"
+msgid_plural "{n} inputs changed"
+msgstr[0] "{n} indgang ændret"
+msgstr[1] "{n} indgange ændret"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes/settings.slint
+#, rust-format
+msgid "Headphones"
+msgstr "Hovedtelefoner"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "{n} output changed"
+msgid_plural "{n} outputs changed"
+msgstr[0] "{n} udgang ændret"
+msgstr[1] "{n} udgange ændret"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "{n} fader changed"
+msgid_plural "{n} faders changed"
+msgstr[0] "{n} fader ændret"
+msgstr[1] "{n} fadere ændret"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Keep a copy"
+msgstr "Gem en kopi"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Save the console as it is now, so that you can bring it back later. The copy stays on this computer, and the Shows page lists it."
+msgstr "Gem konsollen, som den er nu, så du kan hente den frem igen senere. Kopien bliver på denne computer, og siden Shows viser den."
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Save show"
+msgstr "Gem show"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "The show is saved. It is on the Shows page."
+msgstr "Showet er gemt. Det ligger på siden Shows."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Where to go next"
+msgstr "Hvor du kan gå hen nu"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Shape each voice: gain, compressor and equaliser."
+msgstr "Form hver stemme: gain, kompressor og equalizer."
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/shell/navigation.slint
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Mixes"
+msgstr "Mix"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Choose what each person hears."
+msgstr "Vælg, hvad hver person hører."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Put sounds on the pads and play them."
+msgstr "Læg lyde på padsene, og afspil dem."
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/settings.slint
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Console"
+msgstr "Konsol"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Your console"
+msgstr "Din konsol"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "All set"
+msgstr "Alt er klart"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Setup guide, step {} of {}"
+msgstr "Opsætningsguide, trin {} af {}"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Leave the guide"
+msgstr "Forlad guiden"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Skip this step"
+msgstr "Spring dette trin over"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Next"
+msgstr "Næste"
 
 #: crates/ui/ui/pages/mixes/check.slint
 msgid "Source to check"
@@ -1796,13 +2152,6 @@ msgstr "REC"
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "{}"
 msgstr "{}"
-
-#: crates/ui/ui/pages/mixes/outputs.slint
-#: crates/ui/ui/pages/mixes/settings.slint
-#: crates/device/src/restore/build.rs
-#, rust-format
-msgid "Headphones"
-msgstr "Hovedtelefoner"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "Callers"
@@ -1967,29 +2316,8 @@ msgid "Pressing a profile asks first, and says what would change on the output a
 msgstr "Når du trykker på en profil, spørges der først, og det fortælles, hvad der ville ændre sig på udgangen ovenfor. Fortryd bringer mixet tilbage."
 
 #: crates/ui/ui/pages/mixes/settings.slint
-#: crates/device/src/signal.rs
-#, rust-format
-msgid "Every headphone output is turned off on the console."
-msgstr "Alle hovedtelefonudgange er slået fra på konsollen."
-
-#: crates/ui/ui/pages/mixes/settings.slint
-#: app/src/pages/settings.rs
-#: crates/device/src/signal.rs
-#, rust-format
-msgid "Not reported"
-msgstr "Ikke rapporteret"
-
-#: crates/ui/ui/pages/mixes/settings.slint
-msgid "{} type"
-msgstr "Type {}"
-
-#: crates/ui/ui/pages/mixes/settings.slint
 msgid "knob at {}%"
 msgstr "knap ved {} %"
-
-#: crates/ui/ui/pages/mixes/settings.slint
-msgid "The type sets the output gain. A more sensitive type plays louder."
-msgstr "Typen bestemmer udgangens gain. En mere følsom type spiller højere."
 
 #: crates/ui/ui/pages/mixes/settings.slint
 msgid "Hear a channel before its fader when listening"
@@ -2290,6 +2618,7 @@ msgid "Keep profile"
 msgstr "Behold profil"
 
 #: crates/ui/ui/pages/pads/board.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Add"
 msgstr "Tilføj"
@@ -2352,6 +2681,7 @@ msgid "Record the keys"
 msgstr "Optag tasterne"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Keyboard shortcut"
 msgstr "Tastaturgenvej"
 
@@ -2360,8 +2690,8 @@ msgid "Clear"
 msgstr "Ryd"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads.slint
 #: crates/ui/ui/pages/recordings.slint
-#: app/src/pages/files.rs
 #, rust-format
 msgid "On this computer"
 msgstr "På denne computer"
@@ -2400,6 +2730,7 @@ msgstr "Åbn MIDI-bindingerne"
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/kinds.slint
 #: crates/ui/ui/pages/pads/model.slint
+#, rust-format
 msgid "Sound"
 msgstr "Lyd"
 
@@ -2408,66 +2739,76 @@ msgid "Choose a sound…"
 msgstr "Vælg en lyd…"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Change the sound…"
 msgstr "Skift lyd…"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Plays on"
 msgstr "Afspilles på"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "The usual output of this system. It cannot be chosen here."
 msgstr "Systemets sædvanlige udgang. Den kan ikke vælges her."
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "This sound plays from the computer, not from the console. To bring it to the stream, play it on a channel of the console: it reaches the mix through the fader of that channel."
 msgstr "Denne lyd afspilles fra computeren, ikke fra konsollen. For at få den med i streamen skal du afspille den på en kanal på konsollen: Den når mixet gennem den kanals fader."
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Volume"
 msgstr "Lydstyrke"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Pressing it"
 msgstr "Når den trykkes"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
-#: crates/device/src/restore/labels.rs
+#: crates/ui/ui/pages/pads/soundboard.slint
 #, rust-format
 msgid "Toggle"
 msgstr "Skift"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
-#: crates/device/src/restore/labels.rs
+#: crates/ui/ui/pages/pads/soundboard.slint
 #, rust-format
 msgid "One shot"
 msgstr "Én gang"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
-#: crates/device/src/restore/labels.rs
+#: crates/ui/ui/pages/pads/soundboard.slint
 #, rust-format
 msgid "Hold"
 msgstr "Hold"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Press once to play, press again to stop."
 msgstr "Tryk én gang for at afspille, tryk igen for at stoppe."
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Each press plays it from the start, to its end."
 msgstr "Hvert tryk afspiller den fra start til slut."
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Plays while the pad is held down."
 msgstr "Afspiller, mens padden holdes nede."
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Stop all sounds"
 msgstr "Stop alle lyde"
 
@@ -2533,6 +2874,7 @@ msgid "Keep running in the background"
 msgstr "Bliv ved med at køre i baggrunden"
 
 #: crates/ui/ui/pages/pads/editor.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 #: crates/ui/ui/pages/pads.slint
 msgid "Add sounds"
 msgstr "Tilføj lyde"
@@ -2614,7 +2956,7 @@ msgstr "Slip en lyd på padden: fra de ventende lyde eller fra biblioteket."
 
 #: crates/ui/ui/pages/pads/editor.slint
 #: crates/ui/ui/pages/pads/library.slint
-#: crates/ui/ui/pages/pads/trim.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "The console's controls pause for a few seconds while the sound is sent."
 msgstr "Konsollens betjening holder pause i nogle sekunder, mens lyden sendes."
 
@@ -2695,6 +3037,10 @@ msgid "Choose the sound this pad plays on the computer."
 msgstr "Vælg den lyd, som denne pad afspiller på computeren."
 
 #: crates/ui/ui/pages/pads/library.slint
+msgid "Choose the sound this tile plays."
+msgstr "Vælg den lyd, som denne flise afspiller."
+
+#: crates/ui/ui/pages/pads/library.slint
 msgid "No sounds yet"
 msgstr "Ingen lyde endnu"
 
@@ -2740,14 +3086,25 @@ msgid "Change the words, or add a folder."
 msgstr "Ændr ordene, eller tilføj en mappe."
 
 #: crates/ui/ui/pages/pads/library.slint
+msgid "Use this sound for the tile"
+msgstr "Brug denne lyd til flisen"
+
+#: crates/ui/ui/pages/pads/library.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Add to the soundboard"
+msgstr "Føj til soundboardet"
+
+#: crates/ui/ui/pages/pads/library.slint
 msgid "Play this sound from the computer"
 msgstr "Afspil denne lyd fra computeren"
 
 #: crates/ui/ui/pages/pads/library.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Send to pad {}"
 msgstr "Send til pad {}"
 
 #: crates/ui/ui/pages/pads/library.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Send to a pad"
 msgstr "Send til en pad"
 
@@ -2952,8 +3309,8 @@ msgid "Keep the whole recording"
 msgstr "Behold hele optagelsen"
 
 #: crates/ui/ui/pages/pads/record.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Name"
 msgstr "Navn"
@@ -3093,6 +3450,167 @@ msgstr "Denne bank har ingen ledig pad. Vælg en anden bank."
 #: crates/ui/ui/pages/pads/session.slint
 msgid "Forget all waiting sounds"
 msgstr "Glem alle ventende lyde"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "{}, its sound is gone"
+msgstr "{}, lyden mangler"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "The sound is gone from this computer. Choose another one."
+msgstr "Lyden findes ikke længere på denne computer. Vælg en anden."
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Missing"
+msgstr "Mangler"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Drop the sounds here"
+msgstr "Slip lydene her"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "No tiles yet"
+msgstr "Ingen fliser endnu"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Drop sound files here, or add them from your library. Each one becomes a tile that plays it."
+msgstr "Træk lydfiler hertil, eller tilføj dem fra dit bibliotek. Hver bliver til en flise, der afspiller den."
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Add from the library"
+msgstr "Tilføj fra biblioteket"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Name of the page"
+msgstr "Sidens navn"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Page {}"
+msgstr "Side {}"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Remove page"
+msgstr "Fjern side"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Tile"
+msgstr "Flise"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Close the tile editor"
+msgstr "Luk flisens editor"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Choose another sound…"
+msgstr "Vælg en anden lyd…"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Played by a pad of the console"
+msgstr "Afspilles af en pad på konsollen"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "No pad of the console is a MIDI trigger yet. Give a pad that type to play this tile from it."
+msgstr "Ingen pad på konsollen er en MIDI-trigger endnu. Giv en pad den type for at afspille denne flise fra den."
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Copy to the console"
+msgstr "Kopiér til konsollen"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Copies the sound to the pad chosen under “On the console”."
+msgstr "Kopierer lyden til den pad, der er valgt under “På konsollen”."
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "The key is chosen in Settings, with the other keyboard shortcuts. Choose the keys again there so that your desktop asks for this one."
+msgstr "Tasten vælges i indstillingerne sammen med de andre tastaturgenveje. Vælg tasterne igen dér, så dit skrivebord også spørger om denne."
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Page"
+msgstr "Side"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Remove tile"
+msgstr "Fjern flise"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "New page"
+msgstr "Ny side"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Edit"
+msgstr "Rediger"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Edit tiles"
+msgstr "Rediger fliser"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Stop all"
+msgstr "Stop alle"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Stops every sound of this computer. The Escape key does the same."
+msgstr "Stopper alle lyde på denne computer. Esc-tasten gør det samme."
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "The file of the soundboard cannot be read, so it was left alone. Nothing you change here is kept."
+msgstr "Soundboardets fil kan ikke læses og er derfor ladt urørt. Intet, du ændrer her, bliver gemt."
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "The soundboard was saved by a newer version of OpenStentor, so it was left alone. Nothing you change here is kept."
+msgstr "Soundboardet er gemt af en nyere version af OpenStentor og er derfor ladet i fred. Intet, du ændrer her, bliver gemt."
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Choose a sound for the tile"
+msgstr "Vælg en lyd til flisen"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Sound library"
+msgstr "Lydbibliotek"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Close the library"
+msgstr "Luk biblioteket"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Choose a tile to change its name, colour and sound."
+msgstr "Vælg en flise for at ændre dens navn, farve og lyd."
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Edit tile"
+msgstr "Rediger flise"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Move earlier"
+msgstr "Flyt tidligere"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Move later"
+msgstr "Flyt senere"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Remove “{}”?"
+msgstr "Skal “{}” fjernes?"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "The tile leaves the soundboard. The sound file stays where it is."
+msgstr "Flisen forlader soundboardet. Lydfilen bliver, hvor den er."
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Keep tile"
+msgstr "Behold flise"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Remove this page?"
+msgstr "Skal denne side fjernes?"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Its tiles leave the soundboard. The sound files stay where they are."
+msgstr "Dens fliser forlader soundboardet. Lydfilerne bliver, hvor de er."
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Keep page"
+msgstr "Behold side"
 
 #: crates/ui/ui/pages/pads/tiles.slint
 msgid "Drop here"
@@ -3330,10 +3848,6 @@ msgid "Back to the pad"
 msgstr "Tilbage til padden"
 
 #: crates/ui/ui/pages/pads.slint
-msgid "Sound library"
-msgstr "Lydbibliotek"
-
-#: crates/ui/ui/pages/pads.slint
 msgid "Record a sound"
 msgstr "Optag en lyd"
 
@@ -3352,6 +3866,12 @@ msgstr "Tryk på en pad for at afspille den. Dens lyd, farve og funktion åbnes 
 #: crates/ui/ui/pages/pads.slint
 msgid "Colour of pad {}"
 msgstr "Farve for pad {}"
+
+#: crates/ui/ui/pages/pads.slint
+#: crates/ui/ui/pages/recordings.slint
+#: crates/ui/ui/pages/shows/library.slint
+msgid "On the console"
+msgstr "På konsollen"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Edit pad"
@@ -4123,11 +4643,6 @@ msgid "Copy failed"
 msgstr "Kopieringen mislykkedes"
 
 #: crates/ui/ui/pages/recordings.slint
-#: crates/ui/ui/pages/shows/library.slint
-msgid "On the console"
-msgstr "På konsollen"
-
-#: crates/ui/ui/pages/recordings.slint
 msgid "Choose another recording"
 msgstr "Vælg en anden optagelse"
 
@@ -4401,24 +4916,8 @@ msgid "Appearance and language"
 msgstr "Udseende og sprog"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/device/src/restore/build.rs
-#, rust-format
-msgid "Theme"
-msgstr "Tema"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "System follows the light or dark setting of this computer. When it has none, the theme is light."
 msgstr "System følger computerens lyse eller mørke indstilling. Hvis den ikke har nogen, er temaet lyst."
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-#: crates/device/src/restore/labels.rs
-#, rust-format
-msgid "Language"
-msgstr "Sprog"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Follow the computer uses the language it asks for. A language you choose here applies at once."
-msgstr "Følg computeren bruger det sprog, den beder om. Et sprog, du vælger her, træder i kraft med det samme."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: app/src/pages/settings_index.rs
@@ -4441,6 +4940,14 @@ msgstr "Enkel"
 #: crates/ui/ui/shell/navigation.slint
 msgid "Advanced"
 msgstr "Avanceret"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "A walk through the language, the console, the microphones, the headphones and the faders. Nothing is changed unless you choose it."
+msgstr "En rundtur gennem sprog, konsol, mikrofoner, hovedtelefoner og fadere. Intet ændres, medmindre du selv vælger det."
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Open the setup guide"
+msgstr "Åbn opsætningsguiden"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -4972,12 +5479,6 @@ msgid "92 h left"
 msgstr "92 t"
 
 #: crates/ui/ui/pages/settings.slint
-#: crates/ui/ui/pages/shows/library.slint
-#: crates/ui/ui/shell/navigation.slint
-msgid "Console"
-msgstr "Konsol"
-
-#: crates/ui/ui/pages/settings.slint
 #: crates/ui/ui/shell/switcher.slint
 #: app/src/computer/snapshot.rs
 #, rust-format
@@ -5043,10 +5544,6 @@ msgstr "Konsol tilhørende {}"
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Passwords"
 msgstr "Adgangskoder"
-
-#: crates/ui/ui/pages/shows/library.slint
-msgid "Save show"
-msgstr "Gem show"
 
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Copies every setting of the console to a file on this computer."
@@ -5758,13 +6255,6 @@ msgid "In use elsewhere"
 msgstr "I brug et andet sted"
 
 #: crates/ui/ui/shell/navigation.slint
-#: crates/device/src/restore/build.rs
-#: crates/device/src/restore.rs
-#, rust-format
-msgid "Mixes"
-msgstr "Mix"
-
-#: crates/ui/ui/shell/navigation.slint
 msgid "Recordings"
 msgstr "Optagelser"
 
@@ -6073,7 +6563,7 @@ msgstr "der er intet at optage"
 
 #: app/src/channel_names.rs
 #: app/src/consoles.rs
-#: app/src/mix_profiles.rs
+#: app/src/fader_layouts.rs
 #, rust-format
 msgid "{file} cannot be read, so it was left alone"
 msgstr "{file} kan ikke læses og blev derfor ladt i fred"
@@ -6695,6 +7185,21 @@ msgstr "OpenStentor-boards"
 msgid "Voice presets"
 msgstr "Stemmepresets"
 
+#: app/src/fader_layouts.rs
+#, rust-format
+msgid "{file} was written by a newer version of OpenStentor, so it was left alone"
+msgstr "{file} er skrevet af en nyere version af OpenStentor og blev derfor ladt i fred"
+
+#: app/src/fader_layouts.rs
+#, rust-format
+msgid "Give the arrangement a name first."
+msgstr "Giv først opstillingen et navn."
+
+#: app/src/fader_layouts.rs
+#, rust-format
+msgid "{n} arrangements are kept already: delete one first."
+msgstr "Der er allerede gemt {n} opstillinger: Slet en først."
+
 #: app/src/gui.rs
 #, rust-format
 msgid "Channel {label} follows its fader again."
@@ -6874,6 +7379,7 @@ msgstr "{saved} Ikke gemt: {left}"
 
 #: app/src/pad_save.rs
 #: app/src/pages/pads/moves.rs
+#: app/src/soundboard.rs
 #, rust-format
 msgid "Bank {bank} pad {pad}"
 msgstr "Bank {bank} pad {pad}"
@@ -6914,6 +7420,28 @@ msgstr "dens start og stop er samme sted, så der ville intet være tilbage"
 #, rust-format
 msgid "there are too many files named {stem} in {file}"
 msgstr "der er for mange filer med navnet {stem} i {file}"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The settings are not ready yet."
+msgstr "Indstillingerne er ikke klar endnu."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "This pad is not a MIDI trigger pad of the console shown."
+msgstr "Denne pad er ikke en MIDI-triggerpad på den viste konsol."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The bindings are switched off, so this pad does nothing on the computer."
+msgstr "Bindingerne er slået fra, så denne pad gør ingenting på computeren."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The bindings are switched off, so this pad does nothing on the computer. Running them also runs {n} other binding of Settings."
+msgid_plural "The bindings are switched off, so this pad does nothing on the computer. Running them also runs {n} other bindings of Settings."
+msgstr[0] "Bindingerne er slået fra, så denne pad gør ingenting på computeren. Når du kører dem, kører også {n} anden binding fra Indstillinger."
+msgstr[1] "Bindingerne er slået fra, så denne pad gør ingenting på computeren. Når du kører dem, kører også {n} andre bindinger fra Indstillinger."
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -6992,18 +7520,6 @@ msgstr "Dette bliver på den besked, padden sendte før: {action}"
 #, rust-format
 msgid "{message}: another pad still sends it."
 msgstr "{message}: En anden pad sender den stadig."
-
-#: app/src/pages/app_settings/pad_link.rs
-#, rust-format
-msgid "The bindings are switched off, so this pad does nothing on the computer."
-msgstr "Bindingerne er slået fra, så denne pad gør ingenting på computeren."
-
-#: app/src/pages/app_settings/pad_link.rs
-#, rust-format
-msgid "The bindings are switched off, so this pad does nothing on the computer. Running them also runs {n} other binding of Settings."
-msgid_plural "The bindings are switched off, so this pad does nothing on the computer. Running them also runs {n} other bindings of Settings."
-msgstr[0] "Bindingerne er slået fra, så denne pad gør ingenting på computeren. Når du kører dem, kører også {n} anden binding fra Indstillinger."
-msgstr[1] "Bindingerne er slået fra, så denne pad gør ingenting på computeren. Når du kører dem, kører også {n} andre bindinger fra Indstillinger."
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -7213,6 +7729,315 @@ msgstr "Tokenet kunne ikke erstattes: {error}"
 #, rust-format
 msgid "New token created. Give it to the programs that need it."
 msgstr "Nyt token oprettet. Giv det til de programmer, der har brug for det."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader}: {new} instead of {old}"
+msgstr "Fader {fader}: {new} i stedet for {old}"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader}: {new} on a fader that was free"
+msgstr "Fader {fader}: {new} på en fader, der var ledig"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader}: free, {old} leaves"
+msgstr "Fader {fader}: ledig, {old} fjernes"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader}: free"
+msgstr "Fader {fader}: ledig"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader} is up: {source} will be heard at once, and a microphone can feed back into the speakers or the headphones."
+msgstr "Fader {fader} er oppe: {source} høres med det samme, og en mikrofon kan give feedback i højttalerne eller hovedtelefonerne."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader} is up: {source} will be heard at once."
+msgstr "Fader {fader} er oppe: {source} høres med det samme."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console does not tell whether fader {fader} is up: {source} may be heard at once."
+msgstr "Konsollen fortæller ikke, om fader {fader} er oppe: {source} kan måske høres med det samme."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Channel {fader} is in listen mode: {source} will be heard at once in the headphones or the speakers, even with the fader down."
+msgstr "Der lyttes til kanal {fader}: {source} høres med det samme i hovedtelefonerne eller højttalerne, også når faderen er nede."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{source} has its own level in these mixes: {mixes}. It will be heard there at once, even with fader {fader} down or muted."
+msgstr "{source} har sit eget niveau i disse mix: {mixes}. Der høres kilden med det samme, også når fader {fader} er nede eller slået fra."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "A microphone can feed back into the speakers or the headphones."
+msgstr "En mikrofon kan give feedback i højttalerne eller hovedtelefonerne."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The gate, EQ, compressor, de-esser, preset, pan, mute and listen mode stay with the fader. The gain, 48 V, microphone type, colour and mix levels go with the source."
+msgstr "Gate, EQ, kompressor, de-esser, preset, panorering, lyd fra og lytning bliver på faderen. Gain, 48 V, mikrofontype, farve og mixniveauer følger kilden."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Something changed since you were asked."
+msgstr "Noget har ændret sig, siden du blev spurgt."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Lower those faders or the headphones first if you are not sure."
+msgstr "Skru først ned for disse fadere eller hovedtelefonerne, hvis du er i tvivl."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{n} fader is up and not muted: the source that arrives there is heard at once."
+msgid_plural "{n} faders are up and not muted: the sources that arrive there are heard at once."
+msgstr[0] "{n} fader er oppe og ikke slået fra: Kilden, der kommer dertil, høres med det samme."
+msgstr[1] "{n} fadere er oppe og ikke slået fra: Kilderne, der kommer dertil, høres med det samme."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{n} source may be heard as soon as it arrives. You are told why before anything is written."
+msgid_plural "{n} sources may be heard as soon as they arrive. You are told why before anything is written."
+msgstr[0] "{n} kilde kan måske høres, så snart den ankommer. Du får grunden at vide, før noget skrives."
+msgstr[1] "{n} kilder kan måske høres, så snart de ankommer. Du får grunden at vide, før noget skrives."
+
+#: app/src/pages/channels/arrange.rs
+#: app/src/pages/computer.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "Fader {fader}"
+msgstr "Fader {fader}"
+
+#: app/src/pages/channels/arrange.rs
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "Free"
+msgstr "Ledig"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader}: {source}"
+msgstr "Fader {fader}: {source}"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader}: {name} ({source})"
+msgstr "Fader {fader}: {name} ({source})"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{label}, changed"
+msgstr "{label}, ændret"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Press Enter to put it down again."
+msgstr "Tryk på Enter for at lægge den ned igen."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Press Enter to put {what} here."
+msgstr "Tryk på Enter for at lægge {what} her."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Press Enter to pick it up, then choose where it goes."
+msgstr "Tryk på Enter for at tage den op, og vælg så, hvor den skal hen."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Press Enter to choose this free fader, then choose its source."
+msgstr "Tryk på Enter for at vælge denne ledige fader, og vælg så dens kilde."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Physical faders"
+msgstr "Fysiske fadere"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Virtual faders"
+msgstr "Virtuelle fadere"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{name} ({source})"
+msgstr "{name} ({source})"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Press Enter to put this source on the fader you picked up."
+msgstr "Tryk på Enter for at lægge denne kilde på den fader, du har taget op."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Press Enter to pick it up, then choose the fader it goes on."
+msgstr "Tryk på Enter for at tage den op, og vælg så den fader, den skal på."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The arrangement of the faders from before the last one is kept. Bring it back here, then apply."
+msgstr "Opstillingen af faderne fra før den seneste er gemt. Hent den tilbage her, og anvend den så."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Writing the changes to the console, one at a time."
+msgstr "Ændringerne skrives til konsollen én ad gangen."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Drag a source or a fader onto a fader, or choose one and then choose where it goes."
+msgstr "Træk en kilde eller en fader hen på en fader, eller vælg en, og vælg så, hvor den skal hen."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{what} is picked up. Choose the fader it changes places with, or a source from the list, or free the fader."
+msgstr "{what} er taget op. Vælg den fader, den bytter plads med, eller en kilde fra listen, eller gør faderen ledig."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader} is free. Choose a source for it, from the list or from another fader."
+msgstr "Fader {fader} er ledig. Vælg en kilde til den, fra listen eller fra en anden fader."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{what} is picked up. Choose the fader it goes on."
+msgstr "{what} er taget op. Vælg den fader, den skal på."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{n} fader"
+msgid_plural "{n} faders"
+msgstr[0] "{n} fader"
+msgstr[1] "{n} fadere"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console changed while you were arranging, so your changes were dropped."
+msgstr "Konsollen ændrede sig, mens du ordnede, så dine ændringer blev kasseret."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Open “Arrange the channels” to bring the former arrangement back."
+msgstr "Åbn “Ordn kanalerne” for at hente den tidligere opstilling tilbage."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console was disconnected while the arrangement was written: {sent} of {total} changes were sent. Look at the faders, they may be half done."
+msgstr "Konsollen blev afbrudt, mens opstillingen blev skrevet: {sent} af {total} ændringer blev sendt. Se på faderne, de kan være halvt færdige."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "arrangement of the faders"
+msgstr "opstilling af faderne"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Channels arranged"
+msgstr "Kanaler ordnet"
+
+#: app/src/pages/channels/arrange.rs
+#: app/src/pages/channels.rs
+#, rust-format
+msgid "Undone: {label}"
+msgstr "Fortrudt: {label}"
+
+#: app/src/pages/channels/arrange.rs
+#: app/src/pages/channels.rs
+#, rust-format
+msgid "Redone: {label}"
+msgstr "Gentaget: {label}"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The arrangement was not finished."
+msgstr "Opstillingen blev ikke færdig."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "A fader was raised, or a channel unmuted or listened to, in the meantime. Nothing more was written after {done} of {total} changes."
+msgstr "I mellemtiden blev en fader skruet op, eller en kanal blev slået til eller lyttet til. Der blev ikke skrevet mere efter {done} af {total} ændringer."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Nothing was written: the console did not take the first change."
+msgstr "Intet blev skrevet: Konsollen tog ikke imod den første ændring."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console stopped after {done} of {total} changes."
+msgstr "Konsollen stoppede efter {done} af {total} ændringer."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Done: {lines}"
+msgstr "Gjort: {lines}"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Not done: {lines}"
+msgstr "Ikke gjort: {lines}"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The arrangement stopped half way. Nothing more was written."
+msgstr "Opstillingen stoppede halvvejs. Der blev ikke skrevet mere."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console changed while the arrangement was written, so the rest was not written. The faders are shown as they are now."
+msgstr "Konsollen ændrede sig, mens opstillingen blev skrevet, så resten blev ikke skrevet. Faderne vises, som de er nu."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console did not answer in time: the changes may not have been written. The faders are shown as they are now."
+msgstr "Konsollen svarede ikke i tide: Ændringerne er måske ikke blevet skrevet. Faderne vises, som de er nu."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The faders are no longer arranged as this step left them, so nothing was changed."
+msgstr "Faderne er ikke længere stillet op, som dette trin efterlod dem, så intet blev ændret."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{n} source of the arrangement is not on this console and is left out."
+msgid_plural "{n} sources of the arrangement are not on this console and are left out."
+msgstr[0] "{n} kilde i opstillingen findes ikke på denne konsol og er udeladt."
+msgstr[1] "{n} kilder i opstillingen findes ikke på denne konsol og er udeladt."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Left where it is, on a channel of the console that has no fader: {sources}."
+msgstr "Bliver, hvor det er, på en kanal på konsollen uden fader: {sources}."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Saved “{name}”."
+msgstr "“{name}” gemt."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Replaced “{name}” by the faders as they are arranged now."
+msgstr "“{name}” erstattet af faderne, som de er ordnet nu."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The arrangement could not be kept: {error}"
+msgstr "Opstillingen kunne ikke gemmes: {error}"
+
+#: app/src/pages/channels/arrange.rs
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Deleted “{name}”."
+msgstr "“{name}” slettet."
 
 #: app/src/pages/channels/handles.rs
 #: app/src/pages/channels.rs
@@ -7710,16 +8535,6 @@ msgstr "{action} på kanal {channel}"
 
 #: app/src/pages/channels.rs
 #, rust-format
-msgid "Undone: {label}"
-msgstr "Fortrudt: {label}"
-
-#: app/src/pages/channels.rs
-#, rust-format
-msgid "Redone: {label}"
-msgstr "Gentaget: {label}"
-
-#: app/src/pages/channels.rs
-#, rust-format
 msgid "Saved \"{name}\"."
 msgstr "»{name}« er gemt."
 
@@ -7867,13 +8682,6 @@ msgstr "Ikke på listen"
 #, rust-format
 msgid "Other outputs"
 msgstr "Andre udgange"
-
-#: app/src/pages/computer.rs
-#: app/src/pages/pads/record.rs
-#: crates/computer/src/console.rs
-#, rust-format
-msgid "Fader {fader}"
-msgstr "Fader {fader}"
 
 #: app/src/pages/computer.rs
 #, rust-format
@@ -8490,6 +9298,7 @@ msgid "Run a program"
 msgstr "Kør et program"
 
 #: app/src/pages/midi_bindings.rs
+#: app/src/shortcuts.rs
 #, rust-format
 msgid "Stop all sounds of this computer"
 msgstr "Stop alle lyde fra denne computer"
@@ -8731,12 +9540,6 @@ msgstr "eget valg"
 #, rust-format
 msgid "Left out to avoid echo"
 msgstr "Udeladt for at undgå ekko"
-
-#: app/src/pages/mixes.rs
-#: crates/device/src/signal.rs
-#, rust-format
-msgid "Not on a fader"
-msgstr "Ikke på en fader"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -9003,11 +9806,6 @@ msgstr "Mixet kunne ikke gemmes: {error}"
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "Deleted “{name}”."
-msgstr "“{name}” slettet."
-
-#: app/src/pages/mixes.rs
-#, rust-format
 msgid "{source} on {output}"
 msgstr "{source} på {output}"
 
@@ -9138,6 +9936,7 @@ msgid "Choose the action to run."
 msgstr "Vælg den handling, der skal udføres."
 
 #: app/src/pages/pad_actions.rs
+#: app/src/pages/pads/pc_board.rs
 #, rust-format
 msgid "{name} (not connected)"
 msgstr "{name} (ikke forbundet)"
@@ -9818,6 +10617,66 @@ msgstr "Dens lyd kopieres først til denne computer."
 #, rust-format
 msgid "Undo brings them back."
 msgstr "Fortryd bringer dem tilbage."
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "Page {number}"
+msgstr "Side {number}"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "No pad"
+msgstr "Ingen pad"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "{pad}, already set"
+msgstr "{pad}, allerede indstillet"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "The soundboard could not be kept: {error}"
+msgstr "Soundboardet kunne ikke gemmes: {error}"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "The tile {name} no longer plays from {pad}, which now does this: {action}"
+msgstr "Flisen {name} afspilles ikke længere fra {pad}, som nu gør dette: {action}"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "The tile {name} no longer plays from {pad}: its binding was removed."
+msgstr "Flisen {name} afspilles ikke længere fra {pad}: Dens binding er fjernet."
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "The sound took the place of this action of {pad}: {action}"
+msgstr "Lyden har erstattet denne handling på {pad}: {action}"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "The pad does something else by now, so it was left as it is."
+msgstr "Padden gør noget andet nu og er derfor ladet uændret."
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "Only sound files can be added to the soundboard."
+msgstr "Kun lydfiler kan føjes til soundboardet."
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "Only the sound files were added to the soundboard."
+msgstr "Kun lydfilerne blev føjet til soundboardet."
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "This sound is not in your library. Save it to this computer from the pad, add its folder to the library, then try again."
+msgstr "Denne lyd er ikke i dit bibliotek. Gem den fra padden på denne computer, føj dens mappe til biblioteket, og prøv igen."
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "{name} is on the soundboard."
+msgstr "{name} er på soundboardet."
 
 #: app/src/pages/pads/record.rs
 #: crates/computer/src/console.rs
@@ -10640,13 +11499,6 @@ msgid "Newer than the latest known release"
 msgstr "Nyere end den seneste kendte udgave"
 
 #: app/src/pages/settings.rs
-#: crates/device/src/codes.rs
-#: crates/device/src/processing.rs
-#, rust-format
-msgid "Unknown"
-msgstr "Ukendt"
-
-#: app/src/pages/settings.rs
 #, rust-format
 msgid "The console cannot reach the update server"
 msgstr "Konsollen kan ikke nå opdateringsserveren"
@@ -10668,23 +11520,8 @@ msgstr "Installerer, sluk ikke konsollen"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "Installed"
-msgstr "Installeret"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "Latest known"
-msgstr "Seneste kendte"
-
-#: app/src/pages/settings.rs
-#, rust-format
 msgid "Update in progress"
 msgstr "Opdatering i gang"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "Console model"
-msgstr "Konsollens model"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -11342,6 +12179,11 @@ msgstr "engelsk fransk system"
 #, rust-format
 msgid "simple advanced"
 msgstr "enkel avanceret"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "welcome wizard first start help"
+msgstr "velkommen guide første start hjælp"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -12074,6 +12916,16 @@ msgstr "Lyt til kanal {channel}"
 
 #: app/src/shortcuts.rs
 #, rust-format
+msgid "Play {name} on the soundboard"
+msgstr "Afspil {name} på soundboardet"
+
+#: app/src/shortcuts.rs
+#, rust-format
+msgid "Play a tile of the soundboard"
+msgstr "Afspil en flise på soundboardet"
+
+#: app/src/shortcuts.rs
+#, rust-format
 msgid "OpenStentor is not ready yet."
 msgstr "OpenStentor er ikke klar endnu."
 
@@ -12175,6 +13027,36 @@ msgstr "Der er ingen gendannelse at fortryde."
 #, rust-format
 msgid "The safety backup could not be read: {error}."
 msgstr "Sikkerhedskopien kunne ikke læses: {error}."
+
+#: app/src/soundboard.rs
+#, rust-format
+msgid "{file} was saved by a newer version of OpenStentor, so it was left alone"
+msgstr "{file} er gemt af en nyere version af OpenStentor og er derfor ladet i fred"
+
+#: app/src/soundboard.rs
+#, rust-format
+msgid "No tile of the soundboard is called {name}"
+msgstr "Ingen flise på soundboardet hedder {name}"
+
+#: app/src/soundboard.rs
+#, rust-format
+msgid "Several tiles of the soundboard are called {name}: give them other names"
+msgstr "Flere fliser på soundboardet hedder {name}: giv dem andre navne"
+
+#: app/src/soundboard.rs
+#, rust-format
+msgid "The sound of {name} is gone from this computer: {file}"
+msgstr "Lyden til {name} findes ikke længere på denne computer: {file}"
+
+#: app/src/soundboard.rs
+#, rust-format
+msgid "The sound of {name} is gone from the computer that runs OpenStentor"
+msgstr "Lyden fra {name} er væk fra computeren, der kører OpenStentor"
+
+#: app/src/soundboard.rs
+#, rust-format
+msgid "The sound could not be played on the computer that runs OpenStentor"
+msgstr "Lyden kunne ikke afspilles på computeren, der kører OpenStentor"
 
 #: app/src/theme.rs
 #, rust-format
@@ -12874,6 +13756,36 @@ msgstr "Kompressoren starter ved {level} dB med forholdet {ratio}:1: stemmen kan
 #, rust-format
 msgid "The gain is very high: the background noise rises with it."
 msgstr "Gainet er meget højt: baggrundsstøjen stiger med det."
+
+#: crates/device/src/arrange.rs
+#, rust-format
+msgid "The console has no fader {fader}."
+msgstr "Konsollen har ingen fader {fader}."
+
+#: crates/device/src/arrange.rs
+#, rust-format
+msgid "That source uses an input that fader {fader} already plays."
+msgstr "Den kilde bruger en indgang, som fader {fader} allerede afspiller."
+
+#: crates/device/src/arrange.rs
+#, rust-format
+msgid "{source} would be on two faders."
+msgstr "{source} ville være på to fadere."
+
+#: crates/device/src/arrange.rs
+#, rust-format
+msgid "The faders of the console are not the ones of this arrangement."
+msgstr "Konsollens fadere er ikke dem i denne opstilling."
+
+#: crates/device/src/arrange.rs
+#, rust-format
+msgid "The console has no source called {source}."
+msgstr "Konsollen har ingen kilde ved navn {source}."
+
+#: crates/device/src/arrange.rs
+#, rust-format
+msgid "No order of changes leads to this arrangement."
+msgstr "Ingen rækkefølge af ændringer fører til denne opstilling."
 
 #: crates/device/src/audio.rs
 #, rust-format
@@ -14944,11 +15856,6 @@ msgstr "For at tilslutte en telefon skal du åbne Bluetooth i konsollens egne in
 #, rust-format
 msgid "A phone is paired but not connected. Switch Bluetooth on in the phone, then choose the console in its list."
 msgstr "En telefon er parret, men ikke tilsluttet. Slå Bluetooth til på telefonen, og vælg derefter konsollen på dens liste."
-
-#: crates/device/src/settings.rs
-#, rust-format
-msgid "Free"
-msgstr "Ledig"
 
 #: crates/device/src/settings.rs
 #, rust-format
