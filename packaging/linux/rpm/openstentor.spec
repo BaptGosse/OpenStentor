@@ -2,7 +2,7 @@
 %global FORMER_NAME opencaster
 
 Name:           openstentor
-Version:        0.2.0
+Version:        0.3.0
 Release:        1%{?dist}
 Summary:        Unofficial desktop companion for RØDECaster Pro II consoles
 
@@ -95,6 +95,10 @@ fi
 %{_datadir}/icons/hicolor/symbolic/apps/io.github.baptgosse.OpenStentor-symbolic.svg
 
 %changelog
+* Thu Dec 17 2026 BaptGosse <baptgosse@users.noreply.github.com> - 0.3.0-1
+- Names for the channels, mix profiles, pads that play a sound or press a shortcut on the computer
+- Wireless microphones, network and phone help, sample rate at export, reverb size and robot voice (under test)
+
 * Thu Dec 17 2026 BaptGosse <baptgosse@users.noreply.github.com> - 0.2.0-1
 - Nine languages, pad recorder, editing and export of recordings, notifications, global shortcuts
 - Recommends a font with the Chinese characters

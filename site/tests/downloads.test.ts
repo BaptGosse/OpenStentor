@@ -40,11 +40,11 @@ test('never offers the MSIX bundle or the setup program in place of the installe
 
 test('never offers a processor that the release has no file for', () => {
 	const files = [
-		'openstentor-0.2.0-1.fc44.x86_64.rpm', 'openstentor-0.2.0-1.fc44.aarch64.rpm', 'openstentor-0.2.0-1-x86_64.pkg.tar.zst', 'openstentor-0.2.0-1-aarch64.pkg.tar.zst',
-		...['amd64', 'arm64', 'armhf', 'riscv64', 'i386'].map((name) => `openstentor_0.2.0_${name}.deb`),
-		'OpenStentor-0.2.0-x86_64.AppImage', 'OpenStentor-0.2.0-aarch64.AppImage',
-		...['x86_64', 'aarch64', 'armv7', 'riscv64', 'i686'].map((name) => `openstentor-0.2.0-linux-${name}.tar.gz`),
-		...['x86_64', 'aarch64', 'i686'].map((name) => `openstentor-0.2.0-windows-${name}.msi`)
+		'openstentor-0.3.0-1.fc44.x86_64.rpm', 'openstentor-0.3.0-1.fc44.aarch64.rpm', 'openstentor-0.3.0-1-x86_64.pkg.tar.zst', 'openstentor-0.3.0-1-aarch64.pkg.tar.zst',
+		...['amd64', 'arm64', 'armhf', 'riscv64', 'i386'].map((name) => `openstentor_0.3.0_${name}.deb`),
+		'OpenStentor-0.3.0-x86_64.AppImage', 'OpenStentor-0.3.0-aarch64.AppImage',
+		...['x86_64', 'aarch64', 'armv7', 'riscv64', 'i686'].map((name) => `openstentor-0.3.0-linux-${name}.tar.gz`),
+		...['x86_64', 'aarch64', 'i686'].map((name) => `openstentor-0.3.0-windows-${name}.msi`)
 	].map(asset);
 	for (const system of SYSTEMS) for (const family of FAMILIES) for (const processor of madeFor(system, family)) {
 		expect([system, family, processor, fileFor(files, { system, family, processor })?.name]).not.toContain(undefined);
