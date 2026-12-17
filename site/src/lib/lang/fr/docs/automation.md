@@ -26,6 +26,9 @@ openstentor mute-all [on|off|toggle]            # toutes les voies à la fois, p
 openstentor pad press BANK PAD
 openstentor pad shown PAD                       # un pad de la banque que la console affiche en ce moment
 openstentor pad save BANK PAD [--cut] [--output DIR]   # enregistre le son d’un pad sur cet ordinateur
+openstentor sound play NAME                     # une touche de la table de sons de cet ordinateur, sans tenir compte de la casse
+openstentor sound stop [NAME]                   # une touche, ou tous les sons de cet ordinateur
+openstentor sound list                          # les touches, page par page
 openstentor bank select N | next | previous
 openstentor record start|pause|resume|stop|toggle|marker|status
 openstentor show list | save [--include-credentials] [--output DIR]   # (aussi : save-show)
@@ -99,6 +102,9 @@ prises en charge.
 | `param.list` / `param.get` / `param.set` | `name` [, `value`] | voir plus bas |
 | `midi.note` | `channel` de 1 à 16, `note`, `velocity` (100), `duration_ms` (100, 5000 au plus) | `{ok}` |
 | `app.show` | aucun | `{ok}`, fait remonter la fenêtre |
+| `sounds.list` | aucun | `{output, pages: [{page, name, tiles: [{name, mode, volume, playing, gone, file}]}]}` ; `file` sur le socket local seulement |
+| `sound.play` | `name` | `{ok}` : appuie sur la touche de la table de sons nommée `name` ; aucune console n’est nécessaire |
+| `sound.stop` | `name` (tous les sons sans lui) | `{ok, stopped}` |
 | `events.subscribe` / `events.unsubscribe` | voir Événements | `{subscribed}` |
 | `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | socket local seulement |
 
@@ -180,7 +186,8 @@ La chaîne `error.data.code` et le numéro JSON-RPC ne changent jamais :
 -32602, `internal` -32603, `not_connected` -32000, `unknown_channel` -32001, `ambiguous_channel`
 -32002, `unknown_pad` -32003, `unknown_parameter` -32004, `read_only` -32005, `not_allowed`
 -32006, `wrong_state` -32007, `timeout` -32008, `too_large` -32009, `unsupported` -32010,
-`failed` -32011, `not_running` -32012, `unknown_console` -32013, `ambiguous_console` -32014.
+`failed` -32011, `not_running` -32012, `unknown_console` -32013, `ambiguous_console` -32014,
+`unknown_sound` -32015.
 
 ## Exemples
 
@@ -496,6 +503,50 @@ Pour les captures d’écran, `OPENSTENTOR_DESKTOP_STATE` accepte des mots en mo
 d’exemple), `shortcuts-none` (pas de portail), `shortcuts-failed`, `notifications-none` ; les états `tray-gnome` et
 `tray-ok` de Réglages viennent avec `--state`. Une démonstration n’envoie jamais de notification au bureau et n’y
 enregistre jamais de raccourci.
+
+## La table de sons de cet ordinateur
+
+La page Pads a deux côtés, « Sur la console » et « Sur cet ordinateur ». Le second est une table de touches qui jouent
+des sons de la bibliothèque sur cet ordinateur : autant de touches que vous voulez, dans des pages que vous nommez.
+Une touche a un nom, une couleur, un son, un volume et une manière d’agir : bascule (un appui joue, un nouvel appui
+arrête), une fois (chaque appui le joue depuis le début) ou maintenu (il joue tant qu’on appuie). Une touche qui joue
+montre où elle en est et s’arrête quand on appuie de nouveau dessus ; Échap, la touche « Arrêter tous les sons » et le
+raccourci global du même nom arrêtent tout. Les fichiers s’ajoutent en les déposant sur la table, depuis la
+bibliothèque, ou depuis un pad sonore (« Ajouter à la table de sons » dans son menu, quand le son est dans la
+bibliothèque sous le même nom). Les touches se déplacent en les faisant glisser, ou avec Ctrl et les flèches. Un son
+dont le fichier a disparu est marqué « Manquant » et peut être remplacé par un autre.
+
+La sortie se choisit une fois pour la table : la sortie habituelle du système, ou une voie de la console, qui amène le
+son dans le stream par le fader de cette voie. Rien n’est écrit sur la console. La table est gardée dans
+`soundboard.json` du dossier de données, écrit dans un fichier temporaire puis renommé. Elle porte un `version` ; seul
+un fichier absent est une table vide, un fichier illisible est laissé tel quel, et un fichier dont la version est plus
+haute que celle que ce programme écrit est montré autant qu’il se lit et n’est jamais récrit, pour que rien de ce
+qu’une version plus récente a gardé ne se perde.
+
+Une touche peut être jouée par :
+
+- un clic ou un toucher sur la page ;
+- un pad de la console : dans l’éditeur de la touche, « Jouée par un pad de la console » liste les pads déclencheurs
+  MIDI, et le choix est la liaison de Réglages, Liaisons MIDI, qui répond au message du pad (voir Depuis un pad), que
+  la touche tient à jour quand son son, son volume, son mode ou la sortie changent. La touche ne touche à cette
+  liaison que tant qu’elle est exactement le son que la touche y a mis : si le pad fait autre chose entre-temps, ou si
+  la liaison a été retirée dans Réglages, la touche lâche le pad et dit ce que le pad fait maintenant. Choisir un pad
+  « déjà réglé » remplace son action, nomme l’action qui s’en va et propose « Annuler ». La touche retient la console
+  de son pad, si bien qu’une seconde console ne reçoit jamais le même numéro ; un pad appartient à une seule touche ;
+  une touche Maintenu sur un pad qui n’envoie pas de relâchement le dit : le son jouerait jusqu’au bout ;
+- un raccourci clavier global, en mode avancé : la touche est alors listée dans Réglages, Raccourcis clavier, sous le
+  nom « Jouer NAME sur la table de sons », avec la commande qui fait la même chose. Choisissez de nouveau les touches
+  pour que le bureau le demande ;
+- la ligne de commande et l’API locale : `openstentor sound play NAME`, `sound.play` avec `name`. Un nom inconnu donne
+  `unknown_sound`, un nom que deux touches partagent donne `invalid_params`, un son disparu donne `failed`, et quand
+  l’application ne tourne pas `sound play` donne `not_running`, comme les autres commandes qui en ont besoin. Une
+  touche qui joue tant qu’elle est tenue joue jusqu’au bout quand on la demande ainsi. Sur le réseau (WebSocket, OSC),
+  les erreurs ne portent jamais le chemin d’un fichier : un son disparu n’est dit que par le nom de sa touche.
+
+Un son qui a été arrêté (Échap, un relâchement, `sound.stop`, le retrait de la touche) alors que son fichier était
+encore en conversion ne démarre pas à la fin de la conversion. Seize sons jouent ensemble au plus. Un son ne démarre
+jamais tout seul à l’ouverture de l’application, ni après un import : seuls un appui, un pad, un raccourci ou une
+commande en démarrent un. En mode démonstration, rien ne s’entend.
 
 ## Préférences
 
