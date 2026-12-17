@@ -3799,23 +3799,23 @@ msgid "Copy failed"
 msgstr "Échec de la copie"
 
 #: crates/ui/ui/pages/recordings.slint
+#: crates/ui/ui/pages/shows/library.slint
+msgid "On the console"
+msgstr "Sur la console"
+
+#: crates/ui/ui/pages/recordings.slint
 #: app/src/pages/files.rs
 #, rust-format
 msgid "On this computer"
 msgstr "Sur cet ordinateur"
 
 #: crates/ui/ui/pages/recordings.slint
-msgid "Its recordings appear here once it is connected."
-msgstr "Ses enregistrements apparaîtront ici une fois connectée."
-
-#: crates/ui/ui/pages/recordings.slint
 msgid "Choose another recording"
 msgstr "Choisir un autre enregistrement"
 
 #: crates/ui/ui/pages/recordings.slint
-#: crates/ui/ui/pages/shows/library.slint
-msgid "On the console"
-msgstr "Sur la console"
+msgid "Its recordings appear here once it is connected."
+msgstr "Ses enregistrements apparaîtront ici dès qu’elle sera connectée."
 
 #: crates/ui/ui/pages/recordings.slint
 msgid "Folder for the copies"

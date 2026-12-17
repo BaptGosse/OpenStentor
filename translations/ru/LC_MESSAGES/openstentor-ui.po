@@ -3803,23 +3803,23 @@ msgid "Copy failed"
 msgstr "Копирование не удалось"
 
 #: crates/ui/ui/pages/recordings.slint
+#: crates/ui/ui/pages/shows/library.slint
+msgid "On the console"
+msgstr "На консоли"
+
+#: crates/ui/ui/pages/recordings.slint
 #: app/src/pages/files.rs
 #, rust-format
 msgid "On this computer"
 msgstr "На этом компьютере"
 
 #: crates/ui/ui/pages/recordings.slint
-msgid "Its recordings appear here once it is connected."
-msgstr "Его записи появятся здесь после подключения."
-
-#: crates/ui/ui/pages/recordings.slint
 msgid "Choose another recording"
 msgstr "Выберите другую запись"
 
 #: crates/ui/ui/pages/recordings.slint
-#: crates/ui/ui/pages/shows/library.slint
-msgid "On the console"
-msgstr "На консоли"
+msgid "Its recordings appear here once it is connected."
+msgstr "Его записи появятся здесь после подключения."
 
 #: crates/ui/ui/pages/recordings.slint
 msgid "Folder for the copies"

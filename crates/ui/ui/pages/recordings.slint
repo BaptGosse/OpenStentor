@@ -21,7 +21,7 @@ export component RecordingsView inherits Rectangle {
             : RecordingsPage.copy-outcome == 1 ? @tr("Copied {n} recording" | "Copied {n} recordings" % RecordingsPage.copy-rows.length)
             : RecordingsPage.copy-outcome == 2 ? @tr("Copy stopped")
             : @tr("Copy failed"))
-        : RecordingsPage.tab == 0 ? RecordingsPage.state-text
+        : RecordingsPage.tab == 0 ? (RecordingsPage.has-data ? RecordingsPage.state-text : @tr("On the console"))
         : RecordingsPage.local-selected >= 0 && RecordingsPage.local-selected < RecordingsPage.locals.length ? RecordingsPage.locals[RecordingsPage.local-selected].name
         : @tr("On this computer");
     VerticalLayout {
@@ -30,11 +30,7 @@ export component RecordingsView inherits Rectangle {
         padding-top: root.margin;
         padding-bottom: Ui.compact ? 16px : 20px;
         spacing: Ui.compact ? Theme.s4 : Theme.s6;
-        if !RecordingsPage.has-data: EmptyState {
-            title: @tr("Waiting for the console");
-            message: @tr("Its recordings appear here once it is connected.");
-        }
-        if RecordingsPage.has-data: HorizontalLayout {
+        HorizontalLayout {
             height: Ui.compact ? 40px : 44px;
             vertical-stretch: 0;
             spacing: Theme.s6;
@@ -94,6 +90,10 @@ export component RecordingsView inherits Rectangle {
                 }
             }
         }
+        if !RecordingsPage.has-data && RecordingsPage.tab == 0: EmptyState {
+            title: @tr("Waiting for the console");
+            message: @tr("Its recordings appear here once it is connected.");
+        }
         if RecordingsPage.has-data && RecordingsPage.tab == 0 && !root.copying: VerticalLayout {
             spacing: Theme.s2;
             vertical-stretch: 0;
@@ -123,7 +123,7 @@ export component RecordingsView inherits Rectangle {
         if RecordingsPage.has-data && RecordingsPage.tab == 0 && root.copying: CopySide {
             vertical-stretch: 1;
         }
-        if RecordingsPage.has-data && RecordingsPage.tab == 1: LocalSide {
+        if RecordingsPage.tab == 1: LocalSide {
             vertical-stretch: 1;
             shelf-open <=> root.shelf-open;
             rename-asked => {

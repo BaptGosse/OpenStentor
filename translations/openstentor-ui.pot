@@ -3798,13 +3798,14 @@ msgid "Copy failed"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings.slint
-#: app/src/pages/files.rs
-#, rust-format
-msgid "On this computer"
+#: crates/ui/ui/pages/shows/library.slint
+msgid "On the console"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings.slint
-msgid "Its recordings appear here once it is connected."
+#: app/src/pages/files.rs
+#, rust-format
+msgid "On this computer"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings.slint
@@ -3812,8 +3813,7 @@ msgid "Choose another recording"
 msgstr ""
 
 #: crates/ui/ui/pages/recordings.slint
-#: crates/ui/ui/pages/shows/library.slint
-msgid "On the console"
+msgid "Its recordings appear here once it is connected."
 msgstr ""
 
 #: crates/ui/ui/pages/recordings.slint

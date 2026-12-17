@@ -36,7 +36,7 @@ export component PadsView inherits Rectangle {
     property <bool> plain: !PadsPage.library-open && !PadsPage.record-open;
     property <bool> can-record: root.selected-index >= 0 && (root.sound-open || root.empty-open);
     property <string> shown-name: root.selected-pad.present ? (root.selected-pad.name == "" ? @tr("Untitled") : root.selected-pad.name) : @tr("Empty pad");
-    property <length> title-need: root.plain && root.selected-index >= 0 ? (Ui.compact ? 54px : 66px) + min(name-probe.preferred-width, 150px) + (root.selected-pad.present ? 84px : 0px) : 200px;
+    property <length> title-need: root.plain && root.selected-index >= 0 ? (Ui.compact ? 54px : 66px) + 4px + min(name-probe.preferred-width, root.selected-pad.present ? 150px : 260px) + (root.selected-pad.present ? 84px : 0px) : 200px;
     property <length> actions-full: 65px + add-probe.preferred-width + (root.can-record ? 65px + record-probe.preferred-width + Theme.s2 : 0px) + (root.plain && root.sound-open && root.selected-pad.file-path != "" ? 65px + save-probe.preferred-width + Theme.s2 : 0px) + Theme.s2 + 36px + board-probe.preferred-width;
     property <length> column-width: root.width - root.side - root.edge - board.width - (Ui.compact ? 36px : 42px);
     property <bool> iconic-actions: Ui.compact || root.actions-full + root.title-need + Theme.s4 > root.column-width;

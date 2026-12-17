@@ -3799,23 +3799,23 @@ msgid "Copy failed"
 msgstr "Kopiëren mislukt"
 
 #: crates/ui/ui/pages/recordings.slint
+#: crates/ui/ui/pages/shows/library.slint
+msgid "On the console"
+msgstr "Op de console"
+
+#: crates/ui/ui/pages/recordings.slint
 #: app/src/pages/files.rs
 #, rust-format
 msgid "On this computer"
 msgstr "Op deze computer"
 
 #: crates/ui/ui/pages/recordings.slint
-msgid "Its recordings appear here once it is connected."
-msgstr "Zijn opnames verschijnen hier zodra hij is verbonden."
-
-#: crates/ui/ui/pages/recordings.slint
 msgid "Choose another recording"
 msgstr "Kies een andere opname"
 
 #: crates/ui/ui/pages/recordings.slint
-#: crates/ui/ui/pages/shows/library.slint
-msgid "On the console"
-msgstr "Op de console"
+msgid "Its recordings appear here once it is connected."
+msgstr "Zijn opnames verschijnen hier zodra hij is verbonden."
 
 #: crates/ui/ui/pages/recordings.slint
 msgid "Folder for the copies"

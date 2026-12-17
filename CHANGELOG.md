@@ -44,6 +44,11 @@ All notable changes to this project are written here. The format follows
 - The rpm, deb and Arch packages recommend or suggest a font with the Chinese characters (`noto-fonts-cjk` and the like),
   and the Flatpak may talk to the desktop's notification and tray services.
 
+### Fixed
+
+- The recordings already on the computer can be opened, cut and exported while no console is connected.
+- The name of an empty pad is no longer cut.
+
 ### Known limits
 
 - Still a beta. Pad recording, editing and export, notifications and shortcuts were written and tried against the

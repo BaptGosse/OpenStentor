@@ -3799,23 +3799,23 @@ msgid "Copy failed"
 msgstr "[Çöpý fáíléd ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/recordings.slint
+#: crates/ui/ui/pages/shows/library.slint
+msgid "On the console"
+msgstr "[Öñ thé çöñšölé ñöñöé]"
+
+#: crates/ui/ui/pages/recordings.slint
 #: app/src/pages/files.rs
 #, rust-format
 msgid "On this computer"
 msgstr "[Öñ thíš çömpütér ñöñöé ñ]"
 
 #: crates/ui/ui/pages/recordings.slint
-msgid "Its recordings appear here once it is connected."
-msgstr "[Ítš réçördíñgš áppéár héré öñçé ít íš çöññéçtéd. ñöñöé ñöÿñö ñöéñö ÿ]"
-
-#: crates/ui/ui/pages/recordings.slint
 msgid "Choose another recording"
 msgstr "[Çhööšé áñöthér réçördíñg ñöñöé ñöÿñ]"
 
 #: crates/ui/ui/pages/recordings.slint
-#: crates/ui/ui/pages/shows/library.slint
-msgid "On the console"
-msgstr "[Öñ thé çöñšölé ñöñöé]"
+msgid "Its recordings appear here once it is connected."
+msgstr "[Ítš réçördíñgš áppéár héré öñçé ít íš çöññéçtéd. ñöñöé ñöÿñö ñöéñö ÿ]"
 
 #: crates/ui/ui/pages/recordings.slint
 msgid "Folder for the copies"

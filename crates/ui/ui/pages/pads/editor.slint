@@ -126,10 +126,11 @@ export component PadTitle inherits Rectangle {
     property <bool> renaming: false;
     property <bool> edit-focused: name-edit.focused;
     property <length> big: Ui.compact ? Theme.text-title-compact : Theme.text-title;
-    property <length> room: name-box.width - (root.pad.present ? 84px : 0px);
+    /// A width equal to the text to the pixel can cut its last word: 4px are kept aside.
+    property <length> room: name-box.width - (root.pad.present ? 84px : 0px) - 4px;
     property <length> name-size: probe-big.preferred-width <= root.room ? root.big : probe-mid.preferred-width <= root.room ? root.big * 0.77 : root.big * 0.6;
     property <length> text-width: root.name-size == root.big ? probe-big.preferred-width : root.name-size == root.big * 0.77 ? probe-mid.preferred-width : probe-small.preferred-width;
-    property <length> fit-width: min(root.text-width, max(0px, root.room));
+    property <length> fit-width: min(root.text-width, max(0px, root.room)) + 4px;
     property <string> shown: root.pad.present ? (root.pad.name == "" ? @tr("Untitled") : root.pad.name) : @tr("Empty pad");
     height: Ui.compact ? 40px : 48px;
     changed index => { root.renaming = false; }

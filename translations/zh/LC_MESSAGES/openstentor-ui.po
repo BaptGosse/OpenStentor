@@ -3795,23 +3795,23 @@ msgid "Copy failed"
 msgstr "复制失败"
 
 #: crates/ui/ui/pages/recordings.slint
+#: crates/ui/ui/pages/shows/library.slint
+msgid "On the console"
+msgstr "在调音台上"
+
+#: crates/ui/ui/pages/recordings.slint
 #: app/src/pages/files.rs
 #, rust-format
 msgid "On this computer"
 msgstr "在这台电脑上"
 
 #: crates/ui/ui/pages/recordings.slint
-msgid "Its recordings appear here once it is connected."
-msgstr "连接后，它的录音会出现在这里。"
-
-#: crates/ui/ui/pages/recordings.slint
 msgid "Choose another recording"
 msgstr "选择另一条录音"
 
 #: crates/ui/ui/pages/recordings.slint
-#: crates/ui/ui/pages/shows/library.slint
-msgid "On the console"
-msgstr "在调音台上"
+msgid "Its recordings appear here once it is connected."
+msgstr "连接后，它的录音会出现在这里。"
 
 #: crates/ui/ui/pages/recordings.slint
 msgid "Folder for the copies"
