@@ -32,7 +32,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Phase (polarity) flip | console | - | yes (sim) | Not documented in the public guide. |
 | Stereo linking of adjacent inputs (1-2, 2-3, 3-4) | both | 1.0.0 | yes (sim) | Linked pair is hard-panned left and right, two meters per fader. |
 | Channel colour | both | 1.0.0 | yes (sim) | |
-| Custom channel names | console | - | no | Channels are named after the source they play. |
+| Custom channel names | console | - | partial | You can name a channel from the title of the Channels page; the name stays on this computer, for each console and each channel, and is never written to the console. It shows while the channel plays the source it was given for; emptying it gives the name of the source back. |
 | Bluetooth channel (one device at a time) | both | 1.0.0 | yes (sim) | Gain/trim active since 1.1.2. |
 | USB 1 Main, USB 1 Chat, USB 2 channels | both | 1.0.0 | yes (sim) | The source can be chosen and its level set. |
 | Wireless channels: RØDE Series IV receivers built in (two on Pro II, one on Duo) | both | 1.2.0 | partial | A wireless channel can be given to a fader; its transmitters are not shown. |
@@ -155,7 +155,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | On-device non-destructive trim and fades | console | 1.0.0 | partial | Done on the copies on the computer, which are never changed: the cuts are applied to the export. |
 | Delete recordings (on console or from the app) | both | 1.0.0 | partial | A copy on the computer goes to the trash; deleting on the console is done on the console. |
 | Download recordings from the SD card | app | 1.0.0 | yes (sim) | Each file is checked after it is copied. |
-| Export with platform presets or custom format, sample rate, bit rate, loudness; trim; batch export | app | - | partial | WAV, FLAC, MP3, AAC or Opus, at the volume that podcasts or video sites ask for, with cuts, cover and chapters; no choice of sample rate. |
+| Export with platform presets or custom format, sample rate, bit rate, loudness; trim; batch export | app | - | partial | WAV, FLAC, MP3, AAC or Opus, at the volume that podcasts or video sites ask for, with cuts, cover and chapters; in advanced mode the sample rate can be 44.1 or 48 kHz (as recorded by default; Opus is always 48 kHz and MP3 never above 48 kHz). |
 | USB multitrack to a DAW: 16 channels | both | 1.0.0 | no | Linux: PipeWire exposes the device. |
 | REC button sends MIDI CC 17 (channel 1) to start a DAW | console | 1.0.0 | no | |
 | Upload recordings to RØDECaster Studio | both | 1.8.0 beta | out of scope | Cloud service of RØDE; out of scope. |
@@ -225,7 +225,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Stream mix and monitor mix faders per channel | app | - | partial | Stream mix presets are shown and can be chosen. |
-| Profiles: Streaming, Presentation, Video Call, Gaming, Custom (saved in the app) | app | app 2.0.62 | partial | The stream mix preset can be chosen; profiles are not saved. |
+| Profiles: Streaming, Presentation, Video Call, Gaming, Custom (saved in the app) | app | app 2.0.62 | partial | The stream mix preset can be chosen. Your own profiles of a mix are kept on this computer: what an output plays is saved under a name and brought back on any output, after a question that says what would change; the factory profiles are not reproduced. |
 | Per-channel APHEX processing, phantom power, instrument mode, wireless pairing | app | - | no | |
 | Presentation mode for pads | app | - | no | |
 | Firmware of the Streamer X | app | - | out of scope | Use the official RØDECaster App. |
