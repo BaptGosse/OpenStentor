@@ -89,6 +89,8 @@ real console.
 | Linux, ARM64, ARMv7, RISC-V, 32-bit x86, musl | Builds exist, never used with a console |
 | Windows 10 and 11 | Installed and opened on a test machine, never used with a console |
 | macOS 12 and later | Installed and opened on a test machine, never used with a console |
+| FreeBSD 14 and 15 | Tried in a virtual machine, without a console. The console goes through `hidraw(4)`, written and never tried |
+| OpenBSD, NetBSD, DragonFly | Tried in a virtual machine, without a console. They open with the simulated console only |
 | RØDECaster Duo | Drawn and supported in the code, never tried on a real one |
 | Two consoles at once | Written, never tried with two real consoles |
 | Phones and tablets | Planned: [Android](https://github.com/BaptGosse/OpenStentor/issues/22) |
@@ -97,7 +99,7 @@ Details per system: [docs/platforms.md](docs/platforms.md). To make a release: [
 
 ## Install
 
-**This is a beta (0.3.0).** Little of it has been confirmed on a real console, and the Windows and macOS files have
+**This is a beta (0.3.0).** Little of it has been confirmed on a real console, and the Windows, macOS and BSD files have
 only been opened on test machines, without a console. Do not use it for the first time during a live show, and save your setup first.
 **Linux, with your package manager.** The recommended way: the first command adds the signed repository, the second
 installs the version that is already built. New versions then come with the updates of your system.
@@ -123,7 +125,7 @@ curl -fsSL https://openstentor.baptgosse.eu/arch/openstentor.asc | sudo pacman-k
 printf '\n[openstentor]\nInclude = /etc/pacman.d/openstentor-mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor
 ```
 
-**Windows, macOS, or a single file.** Everything is on the
+**Windows, macOS, BSD, or a single file.** Everything is on the
 [releases page](https://github.com/BaptGosse/OpenStentor/releases), with `SHA256SUMS` to check it:
 `sha256sum -c SHA256SUMS --ignore-missing`.
 
@@ -131,6 +133,8 @@ printf '\n[openstentor]\nInclude = /etc/pacman.d/openstentor-mirrorlist\n' | sud
   yet, so Windows says "Windows protected your PC": choose "More info", then "Run anyway".
 - **macOS**: open the `.dmg` and drag OpenStentor to Applications. It is not notarised yet: the first time, allow
   it in System Settings, Privacy and Security, "Open Anyway".
+- **FreeBSD**: `sudo pkg add ./openstentor-*-freebsd14-amd64.pkg` (or `freebsd15`), then the steps of
+  [docs/install.md](docs/install.md#freebsd). **OpenBSD, NetBSD, DragonFly**: the archive, unpacked at the root.
 - **Any other Linux**: the AppImage, after `chmod +x OpenStentor-*.AppImage`. It cannot install the freeze guard: see
   [first start](#first-start).
 

@@ -1,8 +1,8 @@
 # Installing OpenStentor
 
-**This is a beta (0.3.0).** The packages are out, but little of the application has been confirmed on a real console, and the Windows and macOS files have only been opened on test machines, without a console. Do not use it for the first time during a live show, and save your setup first. The shortest way is the rpm, deb or Arch repository described below: OpenStentor is then updated with the system. Every file is also on the [releases page](https://github.com/BaptGosse/OpenStentor/releases).
+**This is a beta (0.3.0).** The packages are out, but little of the application has been confirmed on a real console, and the Windows, macOS and BSD files have only been opened on test machines, without a console. Do not use it for the first time during a live show, and save your setup first. The shortest way is the rpm, deb or Arch repository described below: OpenStentor is then updated with the system. Every file is also on the [releases page](https://github.com/BaptGosse/OpenStentor/releases).
 
-[Windows](#windows), [macOS](#macos), or Linux below. What works on each system is in
+[Windows](#windows), [macOS](#macos), [FreeBSD](#freebsd), [OpenBSD, NetBSD and DragonFly](#openbsd-netbsd-and-dragonfly), or Linux below. What works on each system is in
 [platforms.md](platforms.md).
 
 ## File names
@@ -17,6 +17,10 @@ button can be computed from the system and the processor:
 | Windows 10 | 32-bit x86 | `openstentor-<version>-windows-i686.msi` | `.zip`; the same `-windows-setup.exe` |
 | Windows 10, 11 | all three | `openstentor-<version>-windows.msixbundle`, only once it is signed | `openstentor-<version>-windows.appinstaller` beside it |
 | macOS 12 and later | Apple silicon and Intel | `openstentor-<version>-macos-universal.dmg` | |
+| FreeBSD 14 | x86-64 | `openstentor-<version>-freebsd14-amd64.pkg` | |
+| FreeBSD 14 | ARM64 | `openstentor-<version>-freebsd14-aarch64.pkg` | |
+| FreeBSD 15 | x86-64 | `openstentor-<version>-freebsd15-amd64.pkg` | |
+| OpenBSD, NetBSD, DragonFly | x86-64 | `openstentor-<version>-openbsd-x86_64.tar.gz` | `-netbsd-` and `-dragonfly-` in place of `-openbsd-` |
 | Linux, glibc 2.35 and later | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.*.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz`, `openstentor-<version>-1-x86_64.pkg.tar.zst` |
 | Linux, glibc 2.35 and later | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`, `openstentor-<version>-1.*.aarch64.rpm`, `openstentor-<version>-linux-aarch64.tar.gz`, `openstentor-<version>-1-aarch64.pkg.tar.zst` |
 | Linux, glibc 2.35 and later | ARMv7 with hardware floating point | `openstentor_<version>_armhf.deb` | `openstentor-<version>-linux-armv7.tar.gz` |
@@ -86,6 +90,42 @@ Anyway".
 The level meters listen to the console's USB audio, so macOS asks for access to the microphone.
 Nothing is recorded or sent; refuse and everything but the meters works. Converting sounds needs
 ffmpeg: `brew install ffmpeg`.
+
+## FreeBSD
+
+Take the `.pkg` of your release, 14 or 15: a package only installs on the release it was made for.
+
+```
+sudo pkg add ./openstentor-<version>-freebsd14-amd64.pkg
+sudo pkg install libxkbcommon dejavu ffmpeg pipewire
+```
+
+It creates the group `openstentor`. To reach a console, load the driver, join the group and let the rule give
+it the console. A console that is plugged in gets the group by itself; the script is for the ones that were there
+when the machine started:
+
+```
+sudo kldload hidraw
+sudo sysrc -f /boot/loader.conf hidraw_load=YES
+sudo pw groupmod openstentor -m "$USER"
+sudo sysrc openstentor_hidraw_enable=YES
+sudo service devd restart
+sudo service openstentor_hidraw start
+```
+
+Log in again so that the group counts. If OpenStentor says that it is not allowed to open the console, the same
+steps are on its page. The window needs a font, an X11 or Wayland session and `libxkbcommon`; converting sounds
+needs ffmpeg and previews need `pw-play`. The pad storage is used when you mount it, for example
+`sudo mount -t msdosfs /dev/da0s1 /mnt`, or when your desktop does; OpenStentor never mounts or formats a disk.
+This was tried in a virtual machine, without a console: [platforms.md](platforms.md#freebsd).
+
+## OpenBSD, NetBSD and DragonFly
+
+Unpack the archive at the root, which puts the files in `/usr/local`:
+`sudo tar -xzf openstentor-<version>-openbsd-x86_64.tar.gz -C /`. The window needs a font, libxkbcommon and an
+X11 session. These systems open the interface with the simulated console only (`openstentor --demo`): they have
+no access to the console, and [platforms.md](platforms.md#openbsd-netbsd-and-dragonfly) says why. Tried in a
+virtual machine, without a console.
 
 ## Linux
 
@@ -407,7 +447,9 @@ takes from a few minutes to half an hour and needs about 7 GB of free memory. Fo
 
 ## Uninstalling
 
-Use your package manager (`dnf remove openstentor`, `apt remove openstentor`, `pacman -R openstentor`).
+Use your package manager (`dnf remove openstentor`, `apt remove openstentor`, `pacman -R openstentor`,
+`pkg delete openstentor` on FreeBSD). The archives of the other BSDs have no remover: delete the files that
+`tar -tzf` lists.
 The guard of a console that is plugged in goes on until you unplug it, so that the console does not
 freeze. If you had set the kernel parameter, run `openstentor-protect undo` before removing the package, or
 from the source tree afterwards. Preferences and shows stay in `~/.config/openstentor` and

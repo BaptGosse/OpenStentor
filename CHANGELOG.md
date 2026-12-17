@@ -8,6 +8,19 @@ All notable changes to this project are written here. The format follows
 
 ### Added
 
+- The BSDs. FreeBSD 14 and 15 on x86-64, and FreeBSD 14 on ARM64, have a `.pkg` made with `pkg create`; OpenBSD, NetBSD
+  and DragonFly have an archive. Everything was tried in a virtual machine, without a console: installed, started,
+  every page drawn with the simulated console, updated and removed (`.github/workflows/bsd.yml`, called by `Builds`).
+  The download page offers a "BSD" choice beside Linux, Windows and macOS, and the repository holds a skeleton of port
+  (`packaging/freebsd/port`) for FreeBSD.
+- On FreeBSD the console goes through `hidraw(4)`: it is found in the device tree with `sysctl`, opened as
+  `/dev/hidrawN` and kept open until it is unplugged, and the writes are those of Linux, from the same code. A write that
+  FreeBSD refuses before sending it (`ENOBUFS`, `ENODEV`) is reported and never reaches the console. The package creates
+  the group `openstentor` and a `devd` rule that gives it the console, and the access steps of the application say how to
+  load the driver and join the group. The pad storage is used when it is mounted; OpenStentor never mounts nor formats a
+  disk. The SD card, the level meters, recording and moving applications between channels are not offered there.
+- OpenBSD, NetBSD and DragonFly open with the simulated console only: `docs/platforms.md` says why the console itself is
+  not offered.
 - The soundboard of this computer. The Pads page has a second side, "On this computer", beside "On the console":
   tiles of the look of the pads, as many as you want, in pages that you name. Each tile has a name, a colour, a
   sound of the library, a volume, and toggle, one shot or hold. Click or touch plays it, a playing tile shows how

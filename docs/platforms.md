@@ -21,7 +21,9 @@ for the checks of [tests/15-platforms.md](tests/15-platforms.md).
 | Windows 11 | ARM64 | `aarch64-pc-windows-msvc` | cross-compiled on Windows Server 2025 |
 | Windows 10 | 32-bit x86 | `i686-pc-windows-msvc` | cross-compiled on Windows Server 2025 |
 | macOS 12 and later | Apple silicon and Intel | both in one application | on macOS 15 |
-| FreeBSD, NetBSD | x86-64 | `x86_64-unknown-freebsd`, `x86_64-unknown-netbsd` | checked by the compiler only, no package |
+| FreeBSD 14 and 15 | x86-64 | `x86_64-unknown-freebsd` | in a virtual machine of each release, as a `.pkg` |
+| FreeBSD 14 | ARM64 | `aarch64-unknown-freebsd` | cross-compiled on Linux, installed in an ARM64 virtual machine |
+| OpenBSD 8.0, NetBSD 11.1, DragonFly 6.4 | x86-64 | `x86_64-unknown-openbsd`, `-netbsd`, `-dragonfly` | in a virtual machine, as an archive; a failure there stops nothing else |
 | Linux | POWER, IBM Z (big-endian) | `powerpc64le-`, `s390x-unknown-linux-gnu` | checked by the compiler only, no package |
 
 No code depends on SSE, NEON or on the order of bytes in memory. 32-bit processors need 64-bit atomic
@@ -34,11 +36,11 @@ not supported.
 
 | | Linux | Windows | macOS | BSD |
 |-|-------|---------|-------|-----|
-| Console: faders, pads, settings, shows | works | written | written | no access to the console; the demo works |
-| Plugging and unplugging | told by the system | looked up every second | looked up every second | no |
-| Freeze protection | guard or kernel, checked before opening | see [below](#freeze-protection) | see below | not applicable |
-| Several consoles | yes | yes, storage refused while two are connected | same as Windows | no |
-| Pad storage and SD card | udisks | written | written | no |
+| Console: faders, pads, settings, shows | works | written | written | FreeBSD: written. The others: no access to the console, the demo works |
+| Plugging and unplugging | told by the system | looked up every second | looked up every second | FreeBSD: looked up every two seconds. The others: no |
+| Freeze protection | guard or kernel, checked before opening | see [below](#freeze-protection) | see below | FreeBSD: see below. The others: no console |
+| Several consoles | yes | yes, storage refused while two are connected | same as Windows | FreeBSD: yes, storage refused while two are connected. The others: no |
+| Pad storage and SD card | udisks | written | written | FreeBSD: the pad storage when it is mounted, not the card. The others: no |
 | Level meters | PipeWire | WASAPI, written | Core Audio, written | no |
 | Recording the console's sound on the computer | PipeWire | no | no | no |
 | Playing recordings | `pw-play` | the application itself | the application itself | `pw-play` when installed |
@@ -80,6 +82,11 @@ On Windows and macOS:
 Check E15-30 settles the question. If the console freezes after OpenStentor quits, the remedy is to keep
 OpenStentor running.
 
+On FreeBSD, `hidraw(4)` reads the interrupt pipe only while its node is open, and a second open is refused
+(`EBUSY`). Whether the console freezes when nothing reads it was not observed there. OpenStentor does what it
+does on Windows and macOS: the first connection starts a reader that stays until the console is unplugged or
+OpenStentor quits, so no other program can open the node meanwhile. Check E15-72 settles the question.
+
 ## Console storage
 
 The console lends its pad storage and its SD card as USB disks. OpenStentor recognises them by their
@@ -91,6 +98,7 @@ identity and their folders, and never touches another disk.
   storage is part of the same USB device as the control interface and the sound card, and Windows
   would switch all of it off. This goes through Windows PowerShell; a computer whose policy forbids
   `Add-Type` (constrained language mode, Windows in S mode) cannot use transfers.
+- FreeBSD: `geom disk list` and `mount -p`; see [BSD](#bsd).
 - macOS: `diskutil`, and `system_profiler` for the USB identity of each disk. When it says nothing, the SD
   card is recognised by its name and folder only.
 
@@ -135,6 +143,55 @@ openstentor --renderer software
 
 `--renderer gpu` forbids the fallback. The variable `SLINT_BACKEND` (`winit-software`,
 `winit-femtovg`) does the same and turns the automatic fallback off.
+
+## BSD
+
+Every BSD file was tried in a virtual machine, without a console: installed, started with `--version`, every
+page drawn with the simulated console and no graphics card, updated and removed (`.github/workflows/bsd.yml`).
+No BSD has seen a real console.
+
+### FreeBSD
+
+The console goes through `hidraw(4)`, read in `sys/dev/hid/hidraw.c` of FreeBSD 15.
+
+- The module `hidraw` has to be loaded (`kldload hidraw`). The kernel of 14.2 and later has the USB part of the
+  HID stack (`usbhid`); the earlier ones were not looked at.
+- `/dev/hidrawN` opens once (a second open gives `EBUSY`) and belongs to root, group `operator`, mode 0600. The
+  package creates the group `openstentor`, and a `devd` rule gives it the nodes of vendor `19f7`. A script does the
+  same for the nodes that are there when the machine starts ([install.md](install.md#freebsd)).
+- Reports are read and written as on Linux: one `read(2)` for each report, and the first byte of a write is the
+  report number. The writes to the console are the ones of Linux, from the same code, in the same order and at
+  the same pace.
+- FreeBSD refuses a write before sending it when it has more bytes than the output report holds (`ENOBUFS`) or
+  when the interface has no interrupt output pipe (`ENODEV`); it does not fall back to a control transfer as
+  Linux does. Nothing reaches the console then, and OpenStentor says so.
+- The consoles come from the device tree (`sysctl dev.hidraw dev.hidbus dev.usbhid`): USB id, serial number,
+  version and port. The report descriptor is not read, which takes an `ioctl`: only the USB ids of the table are
+  recognised, and a USB device that shows several HID interfaces is refused instead of guessed. The nodes of
+  `/dev` are looked at every two seconds. Unplugging ends the reads with `EIO`; OpenStentor connects again when
+  the console comes back.
+- Pad storage: used when it is mounted, by you (`mount -t msdosfs`) or by your desktop. OpenStentor never mounts
+  a disk, never formats one, and only unmounts the volume it was given (`umount`, which needs the right to). The
+  disk is recognised by its description in `geom disk list` and by its folder, never by its USB id: storage is
+  refused while two consoles are connected. The SD card is exFAT, which FreeBSD reads through a port only, and
+  it gives no label: it is not offered.
+- Sound: previews and the sounds of pads play with `pw-play` when PipeWire is installed. Level meters, recording
+  the console's sound and moving applications between channels need what PipeWire only tells with ALSA, on
+  Linux: the pages say "not available on this system". The OSS plugin of PipeWire was not tried.
+- Folders, trash, notifications and portals follow the freedesktop conventions, through D-Bus where the desktop
+  has it.
+
+### OpenBSD, NetBSD and DragonFly
+
+They compile, and the window opens with the simulated console (`openstentor --demo`). The console itself is not
+offered; the application says "This system cannot reach the console yet." It was not started, because a wrong
+guess writes to a real console:
+
+- OpenBSD and NetBSD (`sys/dev/usb/uhid.c`, `sys/dev/hid/uhid.c`) attach one `uhid` node for each report number
+  of an interface. The console uses four (1 to 4), so a transport would open four nodes and write without the
+  report number, which the node adds itself. None of this was tried, and without an `ioctl` nothing tells which
+  node is which console.
+- DragonFly keeps the former `uhid(4)` of FreeBSD, which was not read here.
 
 ## Where the code is
 
