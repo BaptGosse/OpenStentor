@@ -397,3 +397,80 @@ fn a_refused_step_stops_everything_after_it() {
     assert!(page.get_report().contains("1 of 3"), "{}", page.get_report());
     assert_eq!(page.get_changes().row_count(), 2, "what is left stays in the draft");
 }
+
+/// The place of `source` in the list of the Channels page for `channel`.
+fn place_in_list(tree: &Node, channel: usize, source: i64) -> i32 {
+    (0..30)
+        .find(|index| channels::source_pick(tree, channel, *index) == Some(Some(source)))
+        .expect("the list offers the source")
+}
+
+#[test]
+fn a_source_chosen_for_a_fader_that_is_down_leaves_the_channel_that_had_it_without_a_question() {
+    let (ui, queue) = window();
+    let mut tree = tree(0);
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+    page.invoke_source_selected(7, place_in_list(&tree, 7, 12));
+    assert!(!page.get_confirm_source(), "the fader stands down");
+    assert_eq!(carry_out(&ui, &queue, &mut tree), 2);
+    assert_eq!((inputs::channel_source(&tree, 6), inputs::channel_source(&tree, 7)), (None, Some(12)));
+    assert!(toast(&ui).contains("moved here from channel V1"), "{}", toast(&ui));
+}
+
+#[test]
+fn a_source_chosen_for_a_fader_that_is_up_asks_first_and_is_computed_again_on_accept() {
+    let (ui, queue) = window();
+    let mut tree = tree(90);
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+    page.invoke_source_selected(7, place_in_list(&tree, 7, 12));
+    assert!(page.get_confirm_source());
+    assert!(page.get_confirm_source_text().contains("Fader V2 is up"), "{}", page.get_confirm_source_text());
+    assert!(take(&queue).is_empty(), "nothing is written before the answer");
+    page.set_confirm_source(false);
+    page.invoke_source_confirmed();
+    assert!(!page.get_confirm_source());
+    assert_eq!(carry_out(&ui, &queue, &mut tree), 2);
+    assert_eq!((inputs::channel_source(&tree, 6), inputs::channel_source(&tree, 7)), (None, Some(12)));
+}
+
+#[test]
+fn a_source_chosen_for_a_fader_that_is_up_is_asked_again_when_the_console_moved_meanwhile() {
+    let (ui, queue) = window();
+    let mut tree = tree(0);
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+    page.invoke_source_selected(4, place_in_list(&tree, 4, 12));
+    assert!(page.get_confirm_source(), "nothing tells where a free physical fader stands");
+    assert!(!page.get_confirm_source_text().contains("listen mode"));
+    let mut moved = tree.clone();
+    moved.children[5].set("channelCueEnable", Value::Bool(true));
+    channels::apply(&ui, &moved);
+    page.set_confirm_source(false);
+    page.invoke_source_confirmed();
+    assert!(page.get_confirm_source(), "the answer counts for what was told");
+    assert!(
+        page.get_confirm_source_text().contains("Something changed"),
+        "{}",
+        page.get_confirm_source_text()
+    );
+    assert!(take(&queue).is_empty());
+    tree = moved;
+    page.set_confirm_source(false);
+    page.invoke_source_confirmed();
+    assert_eq!(carry_out(&ui, &queue, &mut tree), 2);
+    assert_eq!(inputs::channel_source(&tree, 4), Some(12));
+}
+
+#[test]
+fn a_source_taken_off_a_channel_is_written_alone_and_asks_nothing() {
+    let (ui, queue) = window();
+    let mut tree = tree(90);
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+    page.invoke_source_selected(6, 0);
+    assert!(!page.get_confirm_source());
+    assert_eq!(carry_out(&ui, &queue, &mut tree), 1);
+    assert_eq!(inputs::channel_source(&tree, 6), None);
+}

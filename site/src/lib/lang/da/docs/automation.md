@@ -113,6 +113,12 @@ Et **niveau** kan kun sættes på virtuelle fadere. En fysisk kanals niveau føl
 da det viste sig at afbryde lyden på en rigtig konsol at skrive det fra et program, afvises det.
 `raw.set` afviser også `mixLevelWithAnchor`.
 
+En rå skrivning af `channelInputSource` kontrolleres på samme måde som siden Kanaler kontrollerer valget af en kilde.
+Uden `unsafe: true` (`--unsafe`) nævner fejlen årsagen, når kilden ville stå på to kanaler på én gang eller ville
+blive hørt, så snart den kommer (fader oppe, kanal i aflytning, et eget niveau i en mix eller en fader, hvis position
+konsollen ikke oplyser). Med flaget går skrivningen igennem uændret: rå adgang fjerner aldrig en kilde fra en anden
+kanal.
+
 `recorder.start` kræver en optager i hvile, `pause` en, der optager, `resume` en, der er sat på pause, og `stop`
 og `marker` en, der kører; alt andet giver `wrong_state` (der er ingen knap, der skifter og gør det modsatte
 af det, du mente). Optagerkommandoerne trykker på optageknappen, sådan som konsollen selv gør;

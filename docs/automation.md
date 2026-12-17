@@ -120,6 +120,11 @@ A **level** can only be set on virtual faders. A physical channel's level follow
 fader; writing it from a program was found to cut the sound on a real console, so it is refused.
 `raw.set` also refuses `mixLevelWithAnchor`.
 
+A raw write of `channelInputSource` is checked the way the Channels page checks a choice of source. Without
+`unsafe: true` (`--unsafe`), the error says why when the source would be on two channels at once, or would be heard
+as soon as it arrives (fader up, channel in listen mode, a level of its own in a mix, or a fader whose place the
+console does not tell). With it, the write goes through as given: raw access never moves a source off another channel.
+
 `recorder.start` needs an idle recorder, `pause` a recording one, `resume` a paused one, `stop`
 and `marker` a running one; anything else is `wrong_state` (not a toggle that does the opposite
 of what you meant). The recorder commands press the record button the way the console does;

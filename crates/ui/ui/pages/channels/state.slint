@@ -186,6 +186,10 @@ export global ChannelsPage {
     in property <bool> confirm-step-redo;
     in property <string> confirm-step-text;
     callback step-confirmed(/* redo */ bool);
+    /// A source chosen for a channel, or inputs linked, that would be heard at once waits for an answer.
+    in-out property <bool> confirm-source;
+    in property <string> confirm-source-text;
+    callback source-confirmed();
 
     in property <bool> can-undo;
     in property <bool> can-redo;

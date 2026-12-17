@@ -246,6 +246,20 @@ export component ChannelsView inherits Rectangle {
         height: 100%;
     }
 
+    if ChannelsPage.confirm-source: LongQuestion {
+        title: @tr("Some sources may be heard at once");
+        text: ChannelsPage.confirm-source-text;
+        confirm-text: @tr("Apply anyway");
+        danger: true;
+        cancelled => {
+            ChannelsPage.confirm-source = false;
+        }
+        accepted => {
+            ChannelsPage.confirm-source = false;
+            ChannelsPage.source-confirmed();
+        }
+    }
+
     if ChannelsPage.confirm-step: LongQuestion {
         title: ChannelsPage.confirm-step-redo ? @tr("Redo this change?") : @tr("Undo this change?");
         text: ChannelsPage.confirm-step-text;

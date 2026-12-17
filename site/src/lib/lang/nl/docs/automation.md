@@ -114,6 +114,12 @@ Een **niveau** kan alleen op virtuele faders worden ingesteld. Het niveau van ee
 het vanuit een programma schrijven bleek op een echte console het geluid af te kappen, dus het wordt geweigerd.
 `raw.set` weigert ook `mixLevelWithAnchor`.
 
+Een ruwe schrijfactie op `channelInputSource` wordt gecontroleerd zoals de pagina Kanalen de keuze van een bron
+controleert. Zonder `unsafe: true` (`--unsafe`) noemt de fout de reden wanneer de bron op twee kanalen tegelijk zou
+staan of meteen bij aankomst te horen zou zijn (fader omhoog, kanaal in luistermodus, een eigen niveau in een mix, of
+een fader waarvan de console de stand niet doorgeeft). Met die vlag wordt de schrijfactie ongewijzigd uitgevoerd: ruwe
+toegang haalt nooit een bron van een ander kanaal af.
+
 `recorder.start` vraagt een stilstaande recorder, `pause` een opnemende, `resume` een gepauzeerde, `stop`
 en `marker` een lopende; al het andere is `wrong_state` (geen schakelaar die het tegenovergestelde doet
 van wat je bedoelde). De recorderopdrachten drukken op de opnameknop zoals de console dat doet;

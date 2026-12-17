@@ -72,6 +72,14 @@ All notable changes to this project are written here. The format follows
   with it when it returns. Renaming a channel, or emptying its name, only changes the name of the source it plays.
 - Taking back or making again a change of source on the Channels page asks first when the source would be heard at
   once, and does nothing when it would put one source on two channels.
+- Choosing a source in the list of a channel, and linking or splitting a stereo pair, go through the same plan and the
+  same question as arranging the channels. Nothing is asked when nothing can be heard (fader down or channel
+  muted); when something can, the question names the source and the reason before anything is written, and is asked
+  again if the console changed meanwhile. A source that is on another channel leaves it, or changes places with the
+  one that was here, and the page says so, instead of playing on two channels. Undo goes through the arrangement.
+- A raw write of `channelInputSource`, from the local API (`raw.set`) or the command line (`raw set`), says why it is
+  refused without `unsafe` (`--unsafe`) when it would put a source on two channels or bring it where it is heard at
+  once.
 - The demonstration console reads its physical faders as a real one does: their own level stays at 0 and their place
   shows in the source they play.
 

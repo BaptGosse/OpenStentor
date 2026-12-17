@@ -114,6 +114,11 @@ Un **niveau** ne peut être réglé que sur les faders virtuels. Le niveau d’u
 matériel ; l’écrire depuis un programme a coupé le son sur une vraie console, donc c’est refusé.
 `raw.set` refuse aussi `mixLevelWithAnchor`.
 
+Une écriture brute de `channelInputSource` est vérifiée comme la page Voies vérifie le choix d’une source. Sans
+`unsafe: true` (`--unsafe`), l’erreur dit pourquoi quand la source serait sur deux voies à la fois, ou serait entendue
+dès son arrivée (fader levé, voie en écoute, niveau propre dans un mixage, ou fader dont la console ne dit pas la
+position). Avec lui, l’écriture passe telle quelle : l’accès brut ne retire jamais une source d’une autre voie.
+
 `recorder.start` demande un enregistreur au repos, `pause` un enregistreur en cours d’enregistrement, `resume` un enregistreur en pause, `stop`
 et `marker` un enregistreur en marche ; tout le reste donne `wrong_state` (ce n’est pas une bascule qui ferait le contraire
 de ce que vous vouliez). Les commandes de l’enregistreur appuient sur le bouton d’enregistrement comme le fait la console ;

@@ -300,16 +300,28 @@ fn input_writes_target_the_source() {
     page.invoke_palette_selected(0, 2);
     page.invoke_colour_changed(0, "#123456".into());
     page.invoke_colour_changed(0, "nope".into());
-    page.invoke_source_selected(2, 2);
     assert_eq!(
         run(&queue, &mut tree),
         vec![
             write(vec![12], "inputPhaseFlip", Value::Bool(true)),
             write(vec![12], "inputColour", Value::String("ff00c0e0".into())),
             write(vec![12], "inputColour", Value::String("ff123456".into())),
-            write(vec![3], "channelInputSource", Value::Int(1)),
         ]
     );
+}
+
+#[test]
+fn a_source_that_is_on_another_channel_is_asked_about_then_taken_from_it() {
+    let (ui, queue, _) = window();
+    let mut tree = tree();
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+    page.invoke_source_selected(2, 2);
+    assert!(page.get_confirm_source(), "the console does not tell whether fader 3 is up");
+    assert!(queue.borrow().is_empty(), "nothing is written before the answer");
+    page.set_confirm_source(false);
+    page.invoke_source_confirmed();
+    assert_eq!(run(&queue, &mut tree), vec![write(vec![2], "channelInputSource", Value::Int(-1))]);
 }
 
 #[test]
@@ -555,11 +567,9 @@ fn helpers() {
     let attack = processing::param("compressorAttack").expect("attack");
     assert_eq!(channels::format_value(attack, 0.4226), "0.7 ms");
     let tree = tree();
-    assert_eq!(
-        channels::source_change(&tree, 0, 0),
-        Some(write(vec![1], "channelInputSource", Value::Int(-1)))
-    );
-    assert_eq!(channels::source_change(&tree, 0, 9), None);
+    assert_eq!(channels::source_pick(&tree, 0, 0), Some(None));
+    assert_eq!(channels::source_pick(&tree, 0, 9), None);
+    assert_eq!(channels::source_pick(&tree, 2, 2), Some(Some(1)));
     assert_eq!(
         channels::preset_change(&tree, 0, 0),
         vec![write(vec![1], "channelCurrentFxPreset", Value::Int(0))]

@@ -115,6 +115,12 @@ Ein **Pegel** lässt sich nur an virtuellen Fadern setzen. Der Pegel eines physi
 Fader. Ihn aus einem Programm zu schreiben, hat an einer echten Konsole den Ton abgeschnitten, deshalb wird es abgelehnt.
 `raw.set` lehnt außerdem `mixLevelWithAnchor` ab.
 
+Ein roher Schreibzugriff auf `channelInputSource` wird so geprüft, wie die Seite „Kanäle“ die Wahl einer Quelle prüft.
+Ohne `unsafe: true` (`--unsafe`) nennt der Fehler den Grund, wenn die Quelle auf zwei Kanälen zugleich läge oder
+gleich beim Eintreffen zu hören wäre (Fader oben, Kanal im Abhörmodus, ein eigener Pegel in einem Mix oder ein Fader,
+dessen Stellung die Konsole nicht meldet). Mit der Angabe wird die Änderung unverändert geschrieben: Der Rohzugriff
+nimmt nie eine Quelle von einem anderen Kanal weg.
+
 `recorder.start` braucht einen Recorder im Leerlauf, `pause` einen aufnehmenden, `resume` einen pausierten, `stop`
 und `marker` einen laufenden. Alles andere ergibt `wrong_state` (kein Umschalter, der das Gegenteil
 dessen tut, was du meintest). Die Recorder-Befehle drücken die Aufnahmetaste so, wie es die Konsole tut.

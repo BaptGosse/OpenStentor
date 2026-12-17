@@ -707,6 +707,60 @@ impl Draft {
     }
 }
 
+/// A change of source made from the Channels page, as the arrangement would make it: the same
+/// plan, the same question, never a source on two channels.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Choice {
+    pub from: Arrangement,
+    pub to: Arrangement,
+    /// What it did to the others: a source that was elsewhere moved here, or changed places.
+    pub done: Done,
+}
+
+/// `source` on the channel at `channel`, or no source with `None`. A source that is on another
+/// fader leaves it, or changes places with the one that was here, as when arranging; a channel without
+/// a fader never takes a source from one.
+pub fn choose(tree: &Node, channel: usize, source: Option<i64>) -> Result<Choice, Fault> {
+    let from = Arrangement::of(tree);
+    if channel >= from.sources.len() {
+        return Err(Fault::NoFader(channel));
+    }
+    let mut draft = Draft::new(from.clone());
+    let done = match (source, channel < from.faders) {
+        (Some(id), true) => draft.drop_on(Hold::Source(id), Some(channel)),
+        (None, true) => draft.drop_on(Hold::Fader(channel), None),
+        (source, false) => {
+            let clash = source.and_then(|id| {
+                let others = from.sources.iter().enumerate().filter(|(j, _)| *j != channel);
+                others.into_iter().find(|(_, s)| s.is_some_and(|s| overlap(s, id)))
+            });
+            if let Some((other, _)) = clash {
+                Done::Refused(Fault::Overlaps { fader: from.label(other) })
+            } else if from.sources[channel] == source {
+                Done::Nothing
+            } else {
+                let mut now = from.clone();
+                now.sources[channel] = source;
+                draft.set(now);
+                if source.is_some() { Done::Moved } else { Done::Freed }
+            }
+        }
+    };
+    match done {
+        Done::Refused(fault) => Err(fault),
+        done => Ok(Choice { to: draft.now().clone(), from, done }),
+    }
+}
+
+/// What the faders play once the console has carried out `changes` of sources, such as the ones that
+/// link two inputs into a stereo pair or split it.
+pub fn following(tree: &Node, changes: &[Change]) -> Choice {
+    let from = Arrangement::of(tree);
+    let to = Arrangement::of(&mixes::carried_out(tree, changes));
+    let done = if from == to { Done::Nothing } else { Done::Moved };
+    Choice { from, to, done }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1163,5 +1217,66 @@ mod tests {
         assert_eq!(draft.changed().len(), 2);
         assert!(draft.rebase(arrangement(&[0, 1, 5])));
         assert!(draft.changed().is_empty() && draft.held().is_none());
+    }
+
+    fn without(tree: &Node, channel: usize) -> Node {
+        let write = inputs::channel_source_write(tree, channel, None).expect("write");
+        mixes::carried_out(tree, &[write])
+    }
+
+    #[test]
+    fn a_source_chosen_for_a_channel_changes_places_with_the_fader_that_has_it() {
+        let tree = pro();
+        let from = Arrangement::of(&tree);
+        let (first, other) = (from.get(0).expect("source"), from.get(3).expect("source"));
+        let swapped = choose(&tree, 0, Some(other)).expect("choice");
+        assert_eq!(swapped.done, Done::Swapped);
+        assert_eq!((swapped.to.get(0), swapped.to.get(3)), (Some(other), Some(first)));
+        assert!(swapped.to.check().is_ok());
+        assert!(plan(&tree, &swapped.from, &swapped.to).is_ok());
+        assert_eq!(choose(&tree, 0, Some(first)).expect("choice").done, Done::Nothing);
+    }
+
+    #[test]
+    fn a_source_that_is_on_no_fader_replaces_the_one_that_was_here() {
+        let tree = pro();
+        let from = Arrangement::of(&tree);
+        let (left, kept) = (from.get(3).expect("source"), from.get(0).expect("source"));
+        let quiet = without(&tree, 3);
+        let moved = choose(&quiet, 0, Some(left)).expect("choice");
+        assert_eq!(moved.done, Done::Moved);
+        assert_eq!((moved.to.get(0), moved.to.holder(kept)), (Some(left), None));
+        let freed = choose(&tree, 3, None).expect("choice");
+        assert_eq!((freed.done, freed.to.get(3)), (Done::Freed, None));
+        assert_eq!(choose(&quiet, 3, None).expect("choice").done, Done::Nothing);
+    }
+
+    #[test]
+    fn a_channel_without_a_fader_takes_no_source_from_a_fader() {
+        let tree = pro();
+        let from = Arrangement::of(&tree);
+        let own = from.sources().len() - 1;
+        let on_fader = from.get(0).expect("source");
+        assert_eq!(choose(&tree, own, Some(on_fader)), Err(Fault::Overlaps { fader: "1".into() }));
+        let freed = choose(&tree, own, None).expect("choice");
+        assert_eq!((freed.done, freed.to.sources()[own]), (Done::Freed, None));
+        assert!(plan(&tree, &freed.from, &freed.to).is_ok());
+        let quiet = without(&tree, 0);
+        let taken = choose(&quiet, own, Some(on_fader)).expect("choice");
+        assert_eq!((taken.done, taken.to.sources()[own]), (Done::Moved, Some(on_fader)));
+        assert_eq!(choose(&tree, own + 1, None), Err(Fault::NoFader(own + 1)));
+    }
+
+    #[test]
+    fn linking_two_inputs_is_followed_as_a_pair_on_the_first_fader() {
+        let tree = pro();
+        let (channel, offer) =
+            (0..9).find_map(|c| inputs::pair_offer(&tree, c).map(|o| (c, o))).expect("a pair to link");
+        let writes = inputs::pair_channels_writes(&tree, channel, offer.pair).expect("writes");
+        let linked = following(&tree, &writes);
+        assert_eq!((linked.to.get(channel), linked.to.get(channel + 1)), (Some(offer.pair), None));
+        let steps = plan(&tree, &linked.from, &linked.to).expect("plan");
+        assert!(steps.iter().any(|s| s.fader == channel && s.to == Some(offer.pair)));
+        assert_eq!(following(&tree, &[]).done, Done::Nothing);
     }
 }

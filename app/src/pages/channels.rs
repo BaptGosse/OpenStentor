@@ -240,13 +240,13 @@ fn climbing(tree: &Node, channel: usize, change: Option<Change>, climb: &Mutex<C
     target.and_then(|db| inputs::gain_write(tree, id, db)).into_iter().collect()
 }
 
-/// Assigns the source at `index` of the page's source list (0 is "None").
-pub fn source_change(tree: &Node, channel: usize, index: i32) -> Option<Change> {
-    let source = match usize::try_from(index).ok()? {
-        0 => None,
-        i => Some(*render::source_choices(tree, channel).get(i - 1)?),
-    };
-    inputs::channel_source_write(tree, channel, source)
+/// The source at `index` of the page's source list (0 is "None"): `Some(None)` for none, `None` when
+/// the list has no such place.
+pub fn source_pick(tree: &Node, channel: usize, index: i32) -> Option<Option<i64>> {
+    match usize::try_from(index).ok()? {
+        0 => Some(None),
+        i => render::source_choices(tree, channel).get(i - 1).map(|id| Some(*id)),
+    }
 }
 
 /// Selects the preset at `index` of the page's preset list. The values of a preset are written
@@ -474,28 +474,26 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
 
     let (w, e) = (weak.clone(), edit.clone());
     page.on_source_selected(move |channel, index| {
-        let Some(ch) = channel_of(channel) else { return };
-        record(
-            &w,
-            &e,
-            format!("source:{ch}"),
-            tr!("source of channel {channel}", channel = name_of(&w, ch)),
-            move |tree| source_change(tree, ch, index).into_iter().collect(),
-        );
+        let (Some(ch), Some(ui), Some(tree)) = (channel_of(channel), w.upgrade(), last_tree(&w)) else {
+            return;
+        };
+        match source_pick(&tree, ch, index) {
+            Some(source) => arrange::make(&ui, &e, arrange::Pending::Source { channel: ch, source }, false),
+            None => rerender(&ui),
+        }
     });
 
     let (w, e) = (weak.clone(), edit.clone());
     page.on_pair_requested(move |channel| {
         let (Some(ch), Some(ui)) = (channel_of(channel), w.upgrade()) else { return };
-        let label = tr!("stereo pair on channel {channel}", channel = name_of(&w, ch));
-        record(&w, &e, format!("pair:{ch}"), label, move |tree| {
-            match (inputs::unpair_channels_writes(tree, ch), inputs::pair_offer(tree, ch)) {
-                (Some(writes), _) => writes,
-                (None, Some(offer)) => inputs::pair_channels_writes(tree, ch, offer.pair).unwrap_or_default(),
-                (None, None) => Vec::new(),
-            }
-        });
-        say_undoable(&ui, tr!("Inputs linked or split"));
+        arrange::make(&ui, &e, arrange::Pending::Pair { channel: ch }, false);
+    });
+
+    let (w, e) = (weak.clone(), edit.clone());
+    page.on_source_confirmed(move || {
+        if let Some(ui) = w.upgrade() {
+            arrange::confirm(&ui, &e);
+        }
     });
 
     let (w, e) = (weak.clone(), edit.clone());
@@ -982,6 +980,15 @@ fn ask_step(ui: &AppWindow, undo: bool, question: &str) {
     page.set_confirm_step_text(question.into());
     page.set_confirm_step_redo(!undo);
     page.set_confirm_step(true);
+}
+
+/// Asks before a source arrives where it is heard at once, on the page that shows the question: the
+/// choice may have been made on the Console page.
+fn ask_source(ui: &AppWindow, question: &str) {
+    ui.set_page(ui.global::<Pages>().get_channels());
+    let page = ui.global::<ChannelsPage>();
+    page.set_confirm_source_text(question.into());
+    page.set_confirm_source(true);
 }
 
 fn take_step(ui: &AppWindow, edit: &Editor, undo: bool) {
