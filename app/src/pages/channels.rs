@@ -1220,6 +1220,7 @@ pub fn forget(ui: &AppWindow) {
     page.set_can_undo(false);
     page.set_can_redo(false);
     page.set_confirm_step(false);
+    page.set_confirm_source(false);
     page.set_confirm_phantom(false);
     page.set_confirm_model(false);
     page.set_confirm_fix(-1);

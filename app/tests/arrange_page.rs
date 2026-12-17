@@ -464,6 +464,21 @@ fn a_source_chosen_for_a_fader_that_is_up_is_asked_again_when_the_console_moved_
 }
 
 #[test]
+fn the_question_about_a_source_goes_away_with_the_console_it_is_about() {
+    let (ui, queue) = window();
+    let tree = tree(90);
+    channels::apply(&ui, &tree);
+    let page = ui.global::<ChannelsPage>();
+    page.invoke_source_selected(7, place_in_list(&tree, 7, 12));
+    assert!(page.get_confirm_source());
+    forget_console(&ui);
+    assert!(!page.get_confirm_source());
+    channels::apply(&ui, &tree);
+    page.invoke_source_confirmed();
+    assert!(!page.get_confirm_source() && take(&queue).is_empty(), "the answer was about the former console");
+}
+
+#[test]
 fn a_source_taken_off_a_channel_is_written_alone_and_asks_nothing() {
     let (ui, queue) = window();
     let mut tree = tree(90);

@@ -1127,6 +1127,7 @@ fn unfinished(ui: &AppWindow) -> Option<Unfinished> {
             page.get_confirm_model()
                 || page.get_confirm_phantom()
                 || page.get_confirm_step()
+                || page.get_confirm_source()
                 || page.get_confirm_fix() >= 0
                 || page.get_confirm_delete() >= 0
         }
@@ -1140,6 +1141,7 @@ fn unfinished(ui: &AppWindow) -> Option<Unfinished> {
             page.get_confirm_model()
                 || page.get_confirm_phantom()
                 || page.get_confirm_step()
+                || page.get_confirm_source()
                 || ui.global::<MixesPage>().get_asking()
         }
         Page::Shows => {
