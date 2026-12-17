@@ -28,7 +28,7 @@ test.skipIf(!built)('every page of English is in each of the nine languages, wit
 	const english = pages.filter((file) => langOfFile(file) === DEFAULT && !/^(?:docs\/(?:reference-values|contributing|translating))\//.test(file));
 	expect(english.length).toBeGreaterThan(10);
 	const names = english.map((file) => file.replace(/index\.html$/, ''));
-	expect(names).toEqual(expect.arrayContaining(['', 'features/', 'downloads/', 'guides/', 'docs/', 'tests/', ...DOCS.map((id) => `docs/${id}/`)]));
+	expect(names).toEqual(expect.arrayContaining(['', 'features/', 'downloads/', 'guides/', 'docs/', 'tests/', 'brand/', ...DOCS.map((id) => `docs/${id}/`)]));
 	for (const file of english) {
 		const found = alternates(file);
 		for (const entry of LANGUAGES) {

@@ -1,6 +1,6 @@
 import type { GuideId } from '#lib/guides/types.ts';
 import type { Notice } from '#lib/legal/types.ts';
-import type { Chrome, DownloadCopy, DownloadsPage, FeaturesCopy, GuidesBundle, HomeCopy, PageId } from '#lib/lang/types.ts';
+import type { BrandCopy, Chrome, DownloadCopy, DownloadsPage, FeaturesCopy, GuidesBundle, HomeCopy, PageId } from '#lib/lang/types.ts';
 
 declare global {
 	namespace App {
@@ -33,6 +33,7 @@ declare global {
 			downloads?: DownloadsPage;
 			guides?: GuidesBundle;
 			features?: FeaturesCopy;
+			brand?: BrandCopy;
 			/** The legal notice, on its own page. */
 			notice?: Notice;
 		}

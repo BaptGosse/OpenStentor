@@ -12,6 +12,8 @@ export const CHROME: Chrome = {
 	more: 'Sidefod',
 	motto: ['Højt, klart', 'og frit som en fugl'],
 	story: 'I Iliaden havde Stentor en stemme som halvtreds mænd. Halvtreds streger, én stemme.',
+	brandStory: 'Sådan blev logoet til',
+	brand: 'Logo og designguide',
 	skip: 'Gå til indholdet',
 	legal:
 		`${NAME} er et uafhængigt projekt. Det er ikke tilknyttet RØDE Microphones og er hverken godkendt eller understøttet af virksomheden. RØDE og RØDECaster er varemærker, der tilhører deres ejer. Konsollen på dette websted er RØDECaster Pro II, udviklet og fremstillet af RØDE.`,

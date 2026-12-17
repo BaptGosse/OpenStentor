@@ -12,6 +12,8 @@ export const CHROME: Chrome = {
 	more: 'Footer',
 	motto: ['Loud, clear', 'and free as the air'],
 	story: 'In the Iliad, Stentor had the voice of fifty men. Fifty bars, one voice.',
+	brandStory: 'How the logo was drawn',
+	brand: 'Logo and brand kit',
 	skip: 'Skip to the content',
 	legal:
 		`${NAME} is an independent project. It is not affiliated with, endorsed by or supported by RØDE Microphones. RØDE and RØDECaster are trademarks of their owner. The console shown on this site is the RØDECaster Pro II, designed and made by RØDE.`,

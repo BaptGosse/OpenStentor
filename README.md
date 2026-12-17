@@ -208,4 +208,5 @@ updates stay with RØDE's own tools. What belongs to RØDE, what belongs to this
 <img src="assets/logo/openstentor-voice.svg" alt="" width="100%">
 
 In the Iliad, Stentor is the herald whose voice is as loud as that of fifty men. A console gives people a voice
-and carries it far; this one is open to everybody.
+and carries it far; this one is open to everybody. How the logo was drawn, and its files:
+[openstentor.baptgosse.eu/brand](https://openstentor.baptgosse.eu/brand/).

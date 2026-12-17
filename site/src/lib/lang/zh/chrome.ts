@@ -13,6 +13,8 @@ export const CHROME: Chrome = {
 	motto: ['响亮，清晰', '像风一样自由'],
 	sourceSoon: '源代码将随第一个版本一起发布。',
 	story: '在《伊利亚特》里，斯滕托耳的嗓音抵得上五十个人。五十根线条，一个声音。',
+	brandStory: '标志的由来',
+	brand: '标志与品牌素材',
 	skip: '跳到正文',
 	legal: `${NAME} 是独立项目，与 RØDE Microphones 没有任何关联或隶属关系，未获得其认可，也不由其提供支持。RØDE 和 RØDECaster 是其所有者的商标。本站展示的调音台是 RØDE 设计和制造的 RØDECaster Pro II。`,
 	licence: ['自由软件，采用', 'Mozilla 公共许可证 2.0'],

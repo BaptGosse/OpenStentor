@@ -12,6 +12,8 @@ export const CHROME: Chrome = {
 	more: 'Fußbereich',
 	motto: ['Laut, klar', 'und frei wie der Wind'],
 	story: 'In der Ilias hatte Stentor die Stimme von fünfzig Männern. Fünfzig Balken, eine Stimme.',
+	brandStory: 'Wie das Logo entstand',
+	brand: 'Logo und Gestaltung',
 	skip: 'Zum Inhalt springen',
 	legal:
 		`${NAME} ist ein unabhängiges Projekt. Es ist nicht mit RØDE Microphones verbunden und wird von diesem Unternehmen weder gebilligt noch unterstützt. RØDE und RØDECaster sind Marken ihres Inhabers. Die auf dieser Website gezeigte Konsole ist der RØDECaster Pro II, entwickelt und hergestellt von RØDE.`,
