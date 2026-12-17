@@ -194,12 +194,11 @@ export component ChannelDetail inherits Rectangle {
                 HorizontalLayout {
                     height: 46px;
                     spacing: 10px;
-                    if !root.is-virtual: Button {
+                    if !root.is-virtual && root.words-fit: Button {
                         horizontal-stretch: 1;
                         height: 46px;
                         small: true;
-                        text: root.words-fit ? @tr("Listen") : "";
-                        cut-text: root.words-fit ? "" : @tr("Listen");
+                        text: @tr("Listen");
                         label: @tr("Listen to channel {}", root.strip.label);
                         icon: Icons.listen;
                         on: root.listening;
@@ -209,12 +208,41 @@ export component ChannelDetail inherits Rectangle {
                         }
                     }
 
-                    Button {
+                    if !root.is-virtual && !root.words-fit: Button {
                         horizontal-stretch: 1;
                         height: 46px;
                         small: true;
-                        text: root.words-fit ? (root.strip.muted ? @tr("Muted") : @tr("Mute")) : "";
-                        cut-text: root.words-fit ? "" : root.strip.muted ? @tr("Muted") : @tr("Mute");
+                        text: "";
+                        cut-text: @tr("Listen");
+                        label: @tr("Listen to channel {}", root.strip.label);
+                        icon: Icons.listen;
+                        on: root.listening;
+                        lamp: Hardware.listen;
+                        clicked => {
+                            root.listen-toggled();
+                        }
+                    }
+
+                    if root.words-fit: Button {
+                        horizontal-stretch: 1;
+                        height: 46px;
+                        small: true;
+                        text: root.strip.muted ? @tr("Muted") : @tr("Mute");
+                        label: @tr("Mute channel {}", root.strip.label);
+                        icon: Icons.muted;
+                        on: root.strip.muted;
+                        lamp: Hardware.red-lit;
+                        clicked => {
+                            root.mute-toggled();
+                        }
+                    }
+
+                    if !root.words-fit: Button {
+                        horizontal-stretch: 1;
+                        height: 46px;
+                        small: true;
+                        text: "";
+                        cut-text: root.strip.muted ? @tr("Muted") : @tr("Mute");
                         label: @tr("Mute channel {}", root.strip.label);
                         icon: Icons.muted;
                         on: root.strip.muted;
