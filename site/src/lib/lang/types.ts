@@ -5,6 +5,8 @@ import type { DocId } from '#lib/docs.ts';
 import type { Bsd, Family, Processor, System } from '#lib/downloads.ts';
 import type { FeatureState } from '#lib/parity.ts';
 import type { Picture } from '#lib/screenshots.ts';
+import type { AsideId } from '#lib/identity/sketches.ts';
+import type { ColourId, RoleId } from '#lib/identity/colours.ts';
 import type { Scene } from '#lib/studio/scenes.ts';
 import type { Library, Words } from '#lib/guides/types.ts';
 import type { Write } from '#lib/legal/types.ts';
@@ -13,7 +15,7 @@ import type { Theme } from '#lib/theme.ts';
 export type { Library, Words };
 
 /** Every page that a language can offer. A page is offered in a language when its texts are done. */
-export const PAGES = ['home', 'downloads', 'guides', 'features', 'docs', 'tests', 'legal'] as const;
+export const PAGES = ['home', 'downloads', 'guides', 'features', 'docs', 'tests', 'brand', 'legal'] as const;
 export type PageId = (typeof PAGES)[number];
 
 /** A page needs the texts of the pages it shows a part of. */
@@ -31,6 +33,9 @@ export interface Chrome {
 	more: string;
 	motto: [string, string];
 	story: string;
+	/** The link to the page of the logo: after the story of the name, then in the footer. */
+	brandStory: string;
+	brand: string;
 	skip: string;
 	legal: string;
 	/** The sentence about the licence, then its name, which is the link. */
@@ -65,7 +70,6 @@ export interface Chrome {
 }
 
 interface Chapter {
-	above: string;
 	title: string;
 	text: string;
 }
@@ -238,6 +242,45 @@ export interface TestsCopy {
 	coverage: { title: string; crate: string; lines: string; of: string; empty: string };
 }
 
+/** The page of the logo: its story, its files, what may be done with them. */
+export interface BrandCopy {
+	title: string;
+	description: string;
+	/** On two lines. */
+	heading: string;
+	lead: string;
+	/** The main button, which downloads everything, and the link that leads down to the files. */
+	kit: string;
+	choose: string;
+	/** The story, one part for each turn of the knob. */
+	steps: Record<'knob' | 'colours' | 'sound' | 'bars' | 'voice', { title: string; text: string }>;
+	/** The drawings that were set aside, with the name each had, and the one that was kept. */
+	aside: { title: string; text: string; kept: string; names: Record<AsideId, string> };
+	colours: { title: string; lead: string; text: string; press: string; copied: string; names: Record<ColourId, string>; roles: Record<RoleId, string> };
+	typeface: { title: string; text: string; others: string; licence: string };
+	files: {
+		title: string;
+		text: string;
+		light: string;
+		dark: string;
+		/** A whole archive, the guidelines in two languages, and the values for a program. */
+		everything: { name: string; use: string };
+		guidelines: { name: string; fr: string; en: string };
+		tokens: string;
+		again: string;
+		items: Record<'horizontal' | 'stacked' | 'mark' | 'small' | 'oneColour' | 'animated' | 'voice', { name: string; use: string }>;
+	};
+	rules: {
+		title: string;
+		space: { title: string; text: string };
+		size: { title: string; text: string };
+		name: { title: string; text: string };
+		never: { title: string; items: Record<'recolour' | 'tilt' | 'stretch' | 'shadow' | 'close' | 'busy', string> };
+	};
+	/** What `TRADEMARKS.md` allows and what it keeps, in plain words. */
+	rights: { title: string; text: string; may: { title: string; items: string[] }; ask: { title: string; items: string[] }; more: string };
+}
+
 /** The legal notice: the last part of its address, and how it is written for a publisher. */
 export interface LegalCopy {
 	slug: string;
@@ -260,6 +303,7 @@ export interface Messages {
 	features: FeaturesCopy;
 	docs: DocsCopy;
 	tests: TestsCopy;
+	brand: BrandCopy;
 	legal: LegalCopy | null;
 }
 

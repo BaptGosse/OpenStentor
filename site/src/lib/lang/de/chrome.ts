@@ -11,7 +11,9 @@ export const CHROME: Chrome = {
 	main: 'Hauptnavigation',
 	more: 'Fußbereich',
 	motto: ['Laut, klar', 'und frei wie der Wind'],
-	story: 'In der Ilias hatte Stentor die Stimme von fünfzig Männern. Fünfzig Balken, eine Stimme.',
+	story: 'In der Ilias ruft Stentor so laut wie fünfzig Männer, deshalb hat die Zeichnung fünfzig Balken.',
+	brandStory: 'Wie das Logo entstand',
+	brand: 'Logo und Gestaltung',
 	skip: 'Zum Inhalt springen',
 	legal:
 		`${NAME} ist ein unabhängiges Projekt. Es ist nicht mit RØDE Microphones verbunden und wird von diesem Unternehmen weder gebilligt noch unterstützt. RØDE und RØDECaster sind Marken ihres Inhabers. Die auf dieser Website gezeigte Konsole ist der RØDECaster Pro II, entwickelt und hergestellt von RØDE.`,
@@ -33,7 +35,7 @@ export const CHROME: Chrome = {
 		missing: {
 			title: 'Diese Seite gibt es nicht',
 			seo: 'Seite nicht gefunden',
-			text: 'Vielleicht ist sie mit einer neuen Version der Dokumentation umgezogen. Such sie in der [Hilfe](docs) oder fang auf der [Startseite](home) von vorn an.'
+			text: 'Ihre Adresse hat sich vielleicht geändert, als die Dokumentation aktualisiert wurde. Such sie in der [Hilfe](docs) oder fang auf der [Startseite](home) von vorn an.'
 		},
 		failed: 'Diese Seite konnte nicht angezeigt werden',
 		home: 'Zur Startseite'

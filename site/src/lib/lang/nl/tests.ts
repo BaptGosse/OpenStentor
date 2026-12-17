@@ -10,8 +10,8 @@ export const TESTS: TestsCopy = {
 	last: 'Laatste campagne op {date}, commit {commit}.',
 	log: 'Volledig logboek',
 	areas: {
-		'01': 'Elke waarde van de console kennen',
-		'02': 'Een verbinding die nooit wegvalt',
+		'01': 'Waarden van de console',
+		'02': 'Verbinding met de console',
 		'03': 'Ontwerpsysteem en app-kader',
 		'04': 'Consolepagina',
 		'05': 'Ingangen en microfoons',
@@ -24,7 +24,7 @@ export const TESTS: TestsCopy = {
 		'12': 'Computergeluid integreren',
 		'13': 'Automatisering en afstandsbediening',
 		'14': 'Linux-pakketten',
-		'15': 'Elk systeem, elke processor',
+		'15': 'Systemen en processors',
 		'16': 'Talen van de app',
 		'19': 'Website en testresultaten',
 		'20': 'RØDECaster Duo',
@@ -49,11 +49,11 @@ export const TESTS: TestsCopy = {
 		failed: 'Mislukt',
 		notRun: 'Niet uitgevoerd',
 		share: 'Verdeling',
-		empty: 'De eerste campagne verschijnt hier met haar aantallen en een link naar het logboek.'
+		empty: 'Er is nog geen campagne. De eerste komt hier te staan, met een link naar het logboek.'
 	},
 	hardware: {
 		title: `Sessies op een echte ${COMPATIBLE}`,
-		text: 'Een sessie is iemand aan een echte console, die de handelingen uit het testboek volgt en van elke handeling het resultaat opschrijft.',
+		text: 'Tijdens een sessie loopt iemand het testboek door met een echte console en noteert het resultaat van elke stap.',
 		date: 'Datum',
 		console: 'Console',
 		firmware: 'Firmware',
@@ -67,6 +67,6 @@ export const TESTS: TestsCopy = {
 		crate: 'Crate',
 		lines: 'Regels die de tests uitvoeren',
 		of: '{percent} % van {total}',
-		empty: 'Gemeten met de unittests, dus er is nog geen cijfer.'
+		empty: 'De dekking wordt gemeten terwijl de unittests draaien, en er is nog geen cijfer.'
 	}
 };

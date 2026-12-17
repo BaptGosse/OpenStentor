@@ -11,7 +11,9 @@ export const CHROME: Chrome = {
 	main: 'Hovedmenu',
 	more: 'Sidefod',
 	motto: ['Højt, klart', 'og frit som en fugl'],
-	story: 'I Iliaden havde Stentor en stemme som halvtreds mænd. Halvtreds streger, én stemme.',
+	story: 'I Iliaden råber Stentor lige så højt som halvtreds mænd, derfor har tegningen halvtreds streger.',
+	brandStory: 'Sådan blev logoet til',
+	brand: 'Logo og designguide',
 	skip: 'Gå til indholdet',
 	legal:
 		`${NAME} er et uafhængigt projekt. Det er ikke tilknyttet RØDE Microphones og er hverken godkendt eller understøttet af virksomheden. RØDE og RØDECaster er varemærker, der tilhører deres ejer. Konsollen på dette websted er RØDECaster Pro II, udviklet og fremstillet af RØDE.`,
@@ -33,7 +35,7 @@ export const CHROME: Chrome = {
 		missing: {
 			title: 'Siden findes ikke',
 			seo: 'Siden blev ikke fundet',
-			text: 'Den er måske flyttet med en ny version af dokumentationen. Led efter den i [hjælpen](docs), eller begynd forfra på [forsiden](home).'
+			text: 'Adressen kan være ændret, da dokumentationen blev opdateret. Led efter siden i [hjælpen](docs), eller begynd forfra på [forsiden](home).'
 		},
 		failed: 'Siden kunne ikke vises',
 		home: 'Gå til forsiden'

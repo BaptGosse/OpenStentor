@@ -228,7 +228,7 @@ export async function film({ view, canvas, window: application, scenes, desk, na
 		}
 		if (shown < 0.01) return;
 		/* The sentence comes first, so that there is time to read it. */
-		const text = index === end ? smooth(...END.rest, p) : upright ? smooth(0.02, 0.12, p) : smooth(0.1 / length[name], 0.35 / length[name], p);
+		const text = index === 0 ? 1 : index === end ? smooth(...END.rest, p) : upright ? smooth(0.02, 0.12, p) : smooth(0.1 / length[name], 0.35 / length[name], p);
 		element.style.setProperty('--text', text.toFixed(3));
 		const list = letters[index] ?? [];
 		list.forEach((letter, i) => {

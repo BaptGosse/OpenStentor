@@ -13,7 +13,11 @@ A knob and its sound: thirteen bars in the colours of the pads, open where the k
 | `openstentor-voice.svg` | the Voice: fifty bars for the fifty men of Stentor, with the motto or alone |
 | `tokens.css`, `tokens.json` | colours, type, shapes, durations |
 
-Pick the `light` or `dark` file after the background. Keep one bar's length of free space around
-it. Do not recolour, tilt or redraw it. The name is set in Radio Canada Bold, as outlines.
+Pick the `light` or `dark` file after the background. Keep the radius of the knob free on every
+side of it. Do not recolour, tilt or redraw it. The name is set in Radio Canada Bold, as outlines.
 
-The complete guidelines are in `docs/brand`, in English and French.
+The complete guidelines are two PDF files, in English and French: `docs/brand` in the repository.
+https://openstentor.baptgosse.eu/brand/ shows how the mark was drawn and gives every file, as SVG and PNG.
+`bun run brand` in `site/` makes the archive it offers.
+
+`sketches/` keeps drawings that came before the mark, as they were. They are not logos: do not use them as such.

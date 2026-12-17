@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<p align="center"><b>OpenStentor is a free, native companion for the RØDECaster Pro II: see the console live and set it from your computer.</b></p>
+<p align="center"><b>OpenStentor is a free, open-source application for the RØDECaster Pro II. It shows the console live and lets you control it from your computer.</b></p>
 
 <p align="center"><i>Loud, clear and free as the air.</i></p>
 
@@ -15,22 +15,22 @@
   </picture>
 </p>
 
-<p align="center"><sub>Console drawn: RØDECaster Pro II, designed and made by RØDE. The display is our own.</sub></p>
+<p align="center"><sub>Console drawn: RØDECaster Pro II, designed and made by RØDE. The display is not RØDE's: it was drawn for this project.</sub></p>
 
 <p align="center"><a href="https://openstentor.baptgosse.eu">Website</a> | <a href="docs/install.md">Install</a> | <a href="docs/automation.md">Automation</a> | <a href="ROADMAP.md">Roadmap</a> | <a href="SUPPORT.md">Help</a></p>
 
-OpenStentor is made for people who podcast and stream, and it is open to developers too. It runs on Linux
-first, where RØDE has no app. It is an independent project: see [Independence](#independence).
+OpenStentor is for people who podcast or stream with this console, and developers can script it. It is made for Linux
+first, because RØDE has no app there. It is an independent project: see [Independence](#independence).
 
-**Status: a beta (0.3.0).** Read [what works today](#what-works-today) before you trust it with a show.
-Little of it has been checked on a real console yet, and that section says which.
+**Status: a beta (0.3.0).** Only part of it has been checked on a real console so far. Read
+[what works today](#what-works-today) before you use it for a show.
 
 ## What it does
 
-The window has one page for each part of the console. A switch gives you the simple mode, which shows the
-essential controls in plain words, or the advanced mode, which shows every parameter with its exact value.
+The window has one page for each part of the console. A switch at the bottom changes between the simple mode, with the
+main controls in plain words, and the advanced mode, with every parameter and its exact value.
 
-- **Console**: the console drawn from above, with a display of our own, live. Faders, mutes, listen keys, pads,
+- **Console**: a live drawing of the console, seen from above. Faders, mutes, listen keys, pads,
   the record key and level meters follow the real one, and you can use them from the screen or the keyboard.
 - **Channels**: the source of each channel, a name of your own for it, a screen to arrange the channels by dragging
   (it asks first when something would be heard at once), microphone gain, 48 V with a warning, the wireless
@@ -39,8 +39,9 @@ essential controls in plain words, or the advanced mode, which shows every param
 - **Pads**: every pad type, sounds sent from your computer (converted for you), a recorder that puts what the
   console sends on a pad, trim and fades, boards you can copy, move, import and export, and a sound library with
   preview. A pad can also play a sound, press a keyboard shortcut or run a command on your computer. A second side,
-  "On this computer", is a soundboard of tiles that play your sounds through the computer or a channel of the console.
-- **Mixes**: who hears what. The routing of every output, custom mixes you can save under a name, headphones, monitor,
+  "On this computer", is a soundboard of tiles that play your sounds through the computer or through a channel of the
+  console.
+- **Mixes**: what each output plays: the routing, custom mixes you can save under a name, headphones, monitor,
   Bluetooth, ducker and emergency mute.
 - **Recordings**: record, pause, mark and stop, then copy the files to your computer, checked file by file. The
   copies open on a waveform: listen from any place, cut the start, the end or a passage without touching the
@@ -108,8 +109,9 @@ Details per system: [docs/platforms.md](docs/platforms.md). To make a release: [
 
 **This is a beta (0.3.0).** Little of it has been confirmed on a real console, and the Windows, macOS and BSD files have
 only been opened on test machines, without a console. Do not use it for the first time during a live show, and save your setup first.
-**Linux, with your package manager.** The recommended way: the first command adds the signed repository, the second
-installs the version that is already built. New versions then come with the updates of your system.
+
+**Linux, with your package manager.** This is the recommended way. The first command adds the signed repository, the second
+installs the version that is already built. Updates then come with those of your system.
 
 Fedora, Nobara and other rpm systems:
 
@@ -154,11 +156,12 @@ To look around without a console, run `openstentor --demo`: it opens a simulated
 
 ## First start
 
-Plug the console in with a USB cable, switch it on and open OpenStentor: it finds the console by itself. The
-console freezes when a program stops listening to it: faders and mutes stop answering until you restart it. The
-Linux packages install a small guard service that keeps listening, with nothing to set up and no restart, and
-OpenStentor refuses to open a console that nothing protects. The AppImage and Flatpak cannot install it: use the
-archive beside them, or the kernel setting that `openstentor-protect` shows and applies after asking you.
+Plug the console in with a USB cable, switch it on and open OpenStentor, which finds it by itself.
+
+The console can freeze when a program stops listening to it. Faders and mutes then stop answering until you restart
+it. The Linux packages install a small guard service that keeps listening. You do not have to set it up or restart the
+computer. OpenStentor refuses to open a console that nothing protects. The AppImage and Flatpak cannot install the
+guard: use the archive beside them, or the kernel setting that `openstentor-protect` shows and applies after asking you.
 [How it works, how to check it, how to remove it](docs/install.md#freeze-protection).
 
 ## Command line and automation
@@ -172,8 +175,8 @@ Everything is in [docs/automation.md](docs/automation.md), with OBS and Bitfocus
 
 ## Privacy
 
-Nothing leaves your computer. OpenStentor has no account, no telemetry, no update check and no HTTP client: it
-talks to the console over USB and to your own programs on this machine. A show is saved without Wi-Fi, network
+OpenStentor sends nothing over the Internet. It has no account, no telemetry, no update check and no HTTP client. It
+only talks to the console over USB and to your own programs on this machine. A show is saved without Wi-Fi, network
 and account credentials unless you ask for them, and the diagnostics report holds no name, host name or serial
 number. Never share a show that you saved with credentials.
 
@@ -182,8 +185,8 @@ number. Never share a show that you saved with credentials.
 The theme is System, Light or Dark (Settings, Appearance and language). System follows your desktop and is light
 when the desktop says nothing; your own choice wins and is kept. The interface speaks English, French, German,
 Dutch, Italian, Spanish, Simplified Chinese, Russian and Danish. It follows the language of your computer, and the
-same place changes it at once. A wrong word is worth an issue, and a native speaker's reading is welcome:
-[CONTRIBUTING.md](CONTRIBUTING.md#translations). The Chinese interface needs a font with the Han characters on the
+same place changes it at once. If you find a wrong word, please open an issue. Help from native speakers is
+welcome: [CONTRIBUTING.md](CONTRIBUTING.md#translations). The Chinese interface needs a font with the Han characters on the
 system.
 
 ## Help and contributing
@@ -198,14 +201,14 @@ system.
 
 ## Thanks
 
-OpenStentor owes much to people who shared their work on these consoles, first of all AccessCaster by Shaun Preece, whose
-measurements give the decibels of the faders, and rodecaster-protocol by Yeradon, whose framing of the USB messages is
-followed here. Everyone is named in [CREDITS.md](CREDITS.md). Thank you.
+Several people had already shared their work on these consoles. The decibels of the faders come from the measurements of
+AccessCaster, by Shaun Preece, and the framing of the USB messages follows rodecaster-protocol, by Yeradon. Thank you to
+them, and to everyone else named in [CREDITS.md](CREDITS.md).
 
 ## Licence
 
-OpenStentor is free software under the [Mozilla Public License 2.0](LICENSE). Use it, change it and share it; the
-files that come from here stay free, whoever publishes them, and what you add in files of your own is yours. The
+OpenStentor is free software under the [Mozilla Public License 2.0](LICENSE). You can use it, change it and share it. The
+files that come from here stay under this licence, and the files you add yourself are yours. The
 name and the logo are not part of the licence: see [TRADEMARKS.md](TRADEMARKS.md). The interface is made with
 [Slint](https://slint.dev), used under the Slint Royalty-free Desktop, Mobile, and Web Applications License.
 
@@ -220,5 +223,6 @@ updates stay with RØDE's own tools. What belongs to RØDE, what belongs to this
 
 <img src="assets/logo/openstentor-voice.svg" alt="" width="100%">
 
-In the Iliad, Stentor is the herald whose voice is as loud as that of fifty men. A console gives people a voice
-and carries it far; this one is open to everybody.
+In the Iliad, Stentor is the herald whose voice is as loud as that of fifty men. "Open" is there because the code is
+open. The page of the logo tells how it was drawn and has its files:
+[openstentor.baptgosse.eu/brand](https://openstentor.baptgosse.eu/brand/).

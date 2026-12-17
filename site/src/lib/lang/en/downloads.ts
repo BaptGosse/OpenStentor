@@ -3,7 +3,7 @@ import type { DownloadsPage } from '../types.ts';
 
 export const DOWNLOADS: DownloadsPage = {
 	title: `${NAME} downloads for Linux`,
-	description: `Download ${NAME}, free and open source, for each Linux distribution and processor, with checksums. Windows and macOS: not tried with a console.`,
+	description: `Download ${NAME} for free on Fedora, Debian, Ubuntu, Arch or another Linux distribution, or build it from source. Windows and macOS: still being tested.`,
 	every: 'Every file',
 	released: 'Version {version}, released on {date}.',
 	notes: 'Release notes',

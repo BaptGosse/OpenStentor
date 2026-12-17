@@ -124,7 +124,7 @@ Save-Data and no JavaScript: the drawing, still.
 
 ## Other pages
 
-Same type, grounds and bar, no other animation. Features opens with five pages of the application,
+Same type, grounds and bar, no other animation, except on the page of the logo. Features opens with five pages of the application,
 large, one idea for each, then goes point by point. The tests page is a log: one lamp for each check, by epic
 and kind, then the list. Light and dark, like the home page.
 
@@ -133,6 +133,22 @@ the site, and what is shown of them, is decided in `src/lib/legal/publisher.ts` 
 (`src/lib/lang/<code>/legal.ts`) holds the words. `/licences.txt` gathers the notices of the libraries and the typeface the pages
 carry: add a line to `src/lib/server/licences.ts` with any new one. A new request, cookie or stored
 value changes the text of the notice too.
+
+## The page of the logo
+
+`/brand/` tells how the mark was drawn and gives its files. Its idea is the gesture of the mark: **one turn of the knob, one drawing**.
+The place in the page turns the knob once, backwards, to the first sketch, then once for each drawing that followed. What the pointer
+has passed is the next drawing, what it has not is still the one before. At each stop the drawing is exactly its file. At the end the ring turns
+its opening down, unrolls and becomes the fifty bars of the Voice. With a mouse, the hand on the knob turns it and the page follows.
+
+- `src/lib/identity/turn.ts` reads every shape from the files: the sketches in `assets/logo/sketches`, the mark and the Voice. It cuts each ring in as
+  many pieces as the Voice has bars and moves the pieces. `Story.svelte` ties it to the page, `Turn.svelte` draws it.
+- The story says only what the guidelines, `docs/design.md` and the sheets of sketches say. A drawing that was set aside is shown without a reason when
+  none was written.
+- Reduced motion and no JavaScript: the mark, then each drawing beside its words.
+- `campaign/brand.ts` makes the files of the kit in `static/brand` before each build: the drawings, their PNG, the guidelines, and an archive whose bytes
+  depend on the sources alone. A drawing added to `assets/logo` goes in `kit.ts`: a test says so.
+- The colours are pads to press, the calm ones are grounds that touch. What each is for follows the contrast table of the guidelines.
 
 ## Theme
 

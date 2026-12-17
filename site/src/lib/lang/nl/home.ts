@@ -4,7 +4,7 @@ import type { DownloadCopy, HomeCopy } from '../types.ts';
 
 export const COPY: HomeCopy = {
 	title: `${NAME}: gratis opensource-app voor de ${COMPATIBLE}`,
-	description: `Gratis opensource-app die de ${COMPATIBLE} vanaf Linux bedient: faders, mixes, pads, opnames en shows. Windows en macOS: in proef.`,
+	description: `Gratis opensource-app om de ${COMPATIBLE} vanaf Linux te bedienen: microfoons, faders, mixes, pads, opnames. Windows en macOS: nog in test.`,
 	note: 'Onafhankelijk project, niet gelieerd aan RØDE.',
 	pictured: `${COMPATIBLE} van RØDE`,
 	plain: `${NAME} is een gratis opensource-app om je ${COMPATIBLE} te bedienen.`,
@@ -13,60 +13,52 @@ export const COPY: HomeCopy = {
 	film: { skip: 'Film overslaan', again: 'Film opnieuw bekijken' },
 	controls: { record: 'Opnemen', fader: 'Fader {number}', pad: 'Pad {number}, {name}' },
 	scenes: {
-		opening: { above: 'Vrije software voor je mengpaneel', title: 'Klinkt als\neen plan.', text: '' },
+		opening: { title: 'Klinkt als\neen plan.', text: `Een gratis opensource-app voor de ${COMPATIBLE}` },
 		voice: {
-			above: 'Microfoons',
-			title: 'Zeg het maar.',
-			text: `Kies je microfoon en begin te praten: ${NAME} zegt hoeveel gain je nodig hebt. Fantoomvoeding, filters en compressor staan er direct naast, met dezelfde namen als op de console.`
+			title: 'Stel je microfoon in',
+			text: `Kies je type microfoon en begin te praten: ${NAME} stelt een gain voor. De 48 V-schakelaar, de filters en de compressor staan op dezelfde pagina, met dezelfde namen als op de console.`
 		},
 		faders: {
-			above: 'Faders',
-			title: 'Ze trekken samen op.',
-			text: 'Schuif een fader op de console en hij beweegt op het scherm. Schuif hem op het scherm en het geluid volgt. Alle negen kanalen staan erin, ook de drie die je niet met de hand kunt bereiken.'
+			title: 'Beweeg de faders van beide kanten',
+			text: 'Beweeg je een fader op de console, dan beweegt hij ook op het scherm. Beweeg je hem op het scherm, dan volgt het geluid. De drie virtuele faders staan naast de zes echte.'
 		},
 		mixes: {
-			above: 'Mixes',
-			title: 'Voor elk oor een mix.',
-			text: 'Vier koptelefoons, de speakers, de stream, het gesprek: elke uitgang heeft zijn eigen mix. Haal een beller uit de mix die hij zelf hoort, en zijn echo is ook weg.'
+			title: 'Bepaal wat ieder hoort',
+			text: 'Koptelefoons, speakers, stream, gesprekken: elke uitgang heeft zijn eigen mix. Hoort een gast zijn eigen stem als echo, haal die dan uit de mix die hij terugkrijgt.'
 		},
 		pads: {
-			above: 'Vierenzestig pads',
-			title: 'Hit na hit.',
-			text: `Geef een pad een bestand, knip het bij, kies de kleur en bepaal wat een druk op de pad doet. De meeste audioformaten zijn goed: ${NAME} zet ze om voor de console.`
+			title: '64 pads om te vullen',
+			text: `Kies een bestand op je computer, knip het bij en geef de pad een kleur. MP3, FLAC of iets anders: ${NAME} zet het om voor de console.`
 		},
 		record: {
-			above: 'Opname',
-			title: 'Staat erop.',
-			text: 'Start en pauzeer op de console of op de computer, en haal je opnames daarna naar de computer. De kaart blijft waar hij zit.'
+			title: 'Opnames kopiëren, kaart blijft zitten',
+			text: 'Start de opname vanaf de computer of vanaf de console en kopieer de bestanden daarna via de USB-kabel.'
 		},
 		app: {
-			above: 'De app',
-			title: 'Het grote plaatje.',
-			text: 'Elk kanaal krijgt een hele pagina, met de gain in het midden. De eerste dag blijft het simpel: zet één schakelaar om als je de EQ en al het andere erbij wilt.'
+			title: 'Eén pagina per kanaal',
+			text: 'In de modus Basis zie je de gain, de microfoon en een preset. Expert voegt de EQ, de compressor en al het andere toe.'
 		},
 		setup: {
-			above: 'Shows',
-			title: 'Zoals je het achterliet.',
-			text: 'De hele console past in één bestand. Probeer alles, verander alles en zet daarna alles terug. Wachtwoorden blijven erbuiten, tenzij je erom vraagt.'
+			title: 'De hele console in één bestand',
+			text: 'Staan de kanalen, mixes en pads zoals je ze wilt, bewaar dan alles. Later kun je het vergelijken of terugzetten. Wachtwoorden blijven erbuiten, tenzij je erom vraagt.'
 		},
 		apps: {
-			above: 'Geluid van de computer',
 			title: 'Zet de game zachter, niet je vrienden.',
-			text: `Op Linux stuurt ${NAME} elke app naar de fader die je kiest: de muziek naar de ene, de game naar een andere, de chat naar een derde.`
+			text: 'Op Linux kan elke app een eigen fader krijgen, de muziek op de ene en Discord op een andere.'
 		},
-		download: { above: '', title: 'Jouw beurt.', text: '' }
+		download: { title: `${NAME} downloaden`, text: '' }
 	},
 	channels: ['Stem', 'Gast', 'Web', 'Chat', 'Game', 'Muziek']
 };
 
 export const DOWNLOAD: DownloadCopy = {
 	button: { plain: 'Downloaden', soon: 'Binnenkort beschikbaar', file: 'Download voor {name}' },
-	title: 'Eén bestand, en het is van jou.',
-	text: 'Geen account, geen aanmelding. Alles blijft op je computer.',
-	soonText: `De eerste pakketten worden voorbereid. Tot die tijd bouw je ${NAME} zelf vanuit de broncode.`,
+	title: 'Het bestand voor jouw systeem',
+	text: 'Je hoeft geen account aan te maken. De app verstuurt niets, dus je instellingen blijven op je computer.',
+	soonText: `De eerste pakketten worden voorbereid. Tot die tijd kun je ${NAME} zelf bouwen vanuit de broncode.`,
 	soonPrivate: 'De eerste pakketten worden voorbereid. De broncode wordt met de eerste versie gepubliceerd.',
-	unknownText: 'GitHub gaf geen antwoord toen deze pagina werd gemaakt, dus de bestanden kunnen hier niet worden getoond.',
-	beta: 'Dit is een bètaversie: er is weinig bevestigd op een echte console. Gebruik haar niet voor het eerst tijdens een live-uitzending en bewaar eerst je instellingen.',
+	unknownText: 'GitHub gaf geen antwoord toen deze pagina werd gemaakt, dus de lijst met bestanden ontbreekt.',
+	beta: 'Dit is een bèta, en er is nog weinig van op een echte console geprobeerd. Start de app niet voor het eerst tijdens een live-uitzending en bewaar eerst je instellingen.',
 	betaShort: 'Bètaversie',
 	system: 'Systeem',
 	family: 'Distributie',
@@ -83,7 +75,7 @@ export const DOWNLOAD: DownloadCopy = {
 	more: 'Andere bestanden voor deze computer:',
 	processors: { 'x86-64': 'Intel of AMD, 64-bits', arm64: 'ARM, 64-bits', armv7: 'ARM, 32-bits', riscv64: 'RISC-V', x86: 'Intel of AMD, 32-bits' },
 	preparing: 'Het bestand voor {name} is in voorbereiding.',
-	repository: { title: 'Met je pakketbeheerder', text: `De aanbevolen manier. Deze opdrachten voegen de ondertekende repository van ${NAME} toe en installeren de kant-en-klare versie. Nieuwe versies komen daarna mee met de updates van je systeem.` },
+	repository: { title: 'Met je pakketbeheerder', text: `Dit is de aanbevolen manier. Deze opdrachten voegen de ondertekende repository van ${NAME} toe en installeren een kant-en-klare versie. Updates komen daarna mee met die van je systeem.` },
 	setup: 'Eén bestand voor elke processor',
 	portable: { exe: 'Draagbaar programma', exeText: 'Eén bestand voor een USB-stick of een computer waarop je niets mag installeren. Het bewaart zijn instellingen naast zichzelf.', zip: 'Archief', zipText: 'Ook hier valt niets te installeren, en het bevat ook het opdrachtregelprogramma (bin\\openstentor.exe).' },
 	store: 'Ophalen in de Microsoft Store',
@@ -95,16 +87,16 @@ export const DOWNLOAD: DownloadCopy = {
 	checksum: 'Checksum',
 	copy: 'Kopiëren',
 	copied: 'Gekopieerd',
-	next: 'Daarna nog twee dingen',
+	next: 'Na de installatie',
 	steps: [
-		{ title: 'Bescherm de console', text: 'De rpm-, deb- en Arch-pakketten installeren een kleine bewaker die voorkomt dat de console vastloopt zodra een programma er niet meer naar luistert: er valt niets in te stellen. De AppImage kan dat niet, lees dus de installatiegids.' },
-		{ title: 'Sluit hem aan', text: `Verbind de USB 1-poort van de console met de computer en open ${NAME}. De app vindt de console vanzelf.` }
+		{ title: 'Bescherm de console', text: 'De console kan vastlopen als een programma er niet meer naar luistert. De rpm-, deb- en Arch-pakketten installeren een kleine bewaker die dat voorkomt, je hoeft niets in te stellen. De AppImage kan die niet installeren: volg dan de installatiehandleiding.' },
+		{ title: 'Sluit de console aan', text: `Verbind de USB 1-poort met de computer en open ${NAME}, dat de console vanzelf vindt.` }
 	],
 	guide: 'Installatiehandleiding',
 	every: 'Alle bestanden',
 	needsScript: 'Alle bestanden staan op de downloadpagina.',
 	compatible: {
-		title: 'Waarmee het werkt',
+		title: 'Compatibiliteit',
 		rows: [
 			['Console', `${COMPATIBLE}, onderzocht met firmware 1.7.7. De Duo is niet uitgeprobeerd.`],
 			['Linux', 'Intel en AMD, 64-bit, met een console geprobeerd. ARM, 32-bit en RISC-V: nooit geprobeerd.'],
@@ -113,7 +105,7 @@ export const DOWNLOAD: DownloadCopy = {
 			['Apps op faders', 'Linux met PipeWire.'],
 			['Firmware-updates', 'Nog steeds op de console zelf, of met de officiële app.']
 		],
-		state: `${NAME} is jong en sommige instellingen zijn tot nu toe alleen op een gesimuleerde console geprobeerd. Welke dat zijn, staat punt voor punt in de lijst met functies.`,
+		state: `${NAME} is nog jong, en een deel van de instellingen is alleen op een gesimuleerde console geprobeerd. In de lijst met functies staat welke.`,
 		features: 'Lijst met functies',
 		tests: 'Testresultaten'
 	}
