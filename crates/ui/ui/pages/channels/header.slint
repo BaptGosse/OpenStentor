@@ -113,7 +113,7 @@ component BeforeKey inherits Rectangle {
 
 /// The title of the page: the name of the channel. Pressed, it turns into a field where the
 /// channel is given a name, the way a pad is renamed; emptied, the name of the source is back. A
-/// name that does not fit is cut with "…" and told whole by its tooltip.
+/// name that does not fit is cut with "…"; a name that was given is told whole by its tooltip.
 component ChannelTitle inherits Rectangle {
     property <int> channel: ChannelsPage.selected;
     property <bool> renaming: false;
@@ -164,7 +164,7 @@ component ChannelTitle inherits Rectangle {
         width: root.fit;
         height: parent.height;
         label: @tr("Rename channel");
-        cut-text: probe.preferred-width > root.room ? root.shown : "";
+        cut-text: ChannelsPage.title-given ? root.shown : "";
         enabled: ChannelsPage.can-rename;
         clicked => {
             root.begin();
