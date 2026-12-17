@@ -15,7 +15,7 @@ use std::process::Child;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use openstentor_device::audio;
 use openstentor_device::pads::{self, PadType};
@@ -26,6 +26,7 @@ use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use super::{Sender, session};
 use crate::capture::{self, AudioSource, Demo, Ended, Feed, PipeWire, RESERVE, Recorder, Spec, TrackPlan};
 use crate::copies::{NOTE_FILE, OPEN_FILE};
+use crate::kept;
 use crate::library::{self, PreviewSettings};
 use crate::meters::{Capture, Level, SampleFormat, Source, Track, decode, to_db};
 use crate::pages::recordings::{clock_text, remaining_on_disk_text, remaining_text};
@@ -48,6 +49,11 @@ const SILENT_AFTER: Duration = Duration::from_secs(3);
 const TICK: Duration = Duration::from_millis(80);
 /// How much the meter falls at each tick.
 const FALL: f32 = 0.07;
+/// Folder of [`Env::folder`] for the sounds that are sent, each alone in a folder that [`kept`] names.
+const SENT_DIR: &str = "send";
+/// Empty file beside a sound that is on no pad yet. It tells the next start about it, and [`kept::tidy`]
+/// leaves a folder that holds two files alone.
+const UNSENT: &str = "not-on-a-pad";
 
 /// `step` of the page.
 pub const CLOSED: i32 = 0;
@@ -361,7 +367,6 @@ struct State {
     take: Option<Take>,
     shown_level: f32,
     playing: Arc<Playing>,
-    sent: Option<PathBuf>,
     /// The sound is not listened to while another page is shown.
     parked: bool,
     timer: slint::Timer,
@@ -898,21 +903,86 @@ pub fn send(ui: &AppWindow, pad: i32, start: f32, stop: f32, name: &str) {
         return say(ui, ToastKind::Warning, &tr!("Choose an empty pad or a sound pad."));
     }
     let Some(sender) = with(ui, |s| s.sender.clone()) else { return };
-    let setup = with(ui, |s| {
-        Some((s.take.as_ref()?.file.clone(), s.env.as_ref()?.folder.join("send"), s.sent.take()))
-    });
-    let Some((file, dir, before)) = setup else { return };
+    let setup = with(ui, |s| Some((s.take.as_ref()?.file.clone(), s.env.as_ref()?.folder.join(SENT_DIR))));
+    let Some((file, dir)) = setup else { return };
     stop_preview(ui);
-    if let Some(old) = before {
-        let _ = fs::remove_file(old);
-    }
-    let target = dir.join(format!("{}.wav", sent_name(name)));
-    if let Err(e) = write_cut(&file, &dir, &target, f64::from(start), f64::from(stop)) {
-        return problem(ui, &tr!("The sound could not be cut: {error}", error = e));
-    }
-    with(ui, |s| s.sent = Some(target.clone()));
+    let target = match keep_cut(&file, &dir, pad, name, f64::from(start), f64::from(stop)) {
+        Ok(target) => target,
+        Err(e) => return problem(ui, &tr!("The sound could not be cut: {error}", error = e)),
+    };
     close(ui);
-    session::begin_send(ui, &sender, vec![(pad, target)], false);
+    if !session::begin_send(ui, &sender, vec![(pad, target.clone())], false) {
+        session::add_waiting(ui, vec![target]);
+    }
+}
+
+/// Cuts the take into a file of its own, marked as on no pad yet. The take can go once it is written.
+fn keep_cut(take: &Path, dir: &Path, pad: i32, name: &str, start: f64, stop: f64) -> io::Result<PathBuf> {
+    let target = kept::place(dir, SystemTime::now(), pad, 0, &format!("{}.wav", sent_name(name)));
+    let folder = target.parent().unwrap_or(dir);
+    let written = write_cut(take, folder, &target, start, stop)
+        .and_then(|()| File::create(target.with_file_name(UNSENT)).map(drop));
+    if let Err(e) = written {
+        let _ = fs::remove_file(&target);
+        let _ = fs::remove_dir(folder);
+        return Err(e);
+    }
+    Ok(target)
+}
+
+/// Whether `file` is a recording made here that is on no pad yet: nothing else holds its sound.
+pub fn is_unsent(file: &Path) -> bool {
+    file.with_file_name(UNSENT).is_file()
+}
+
+/// The recording `file` is on its pad. It stays as the local copy of that sound, until the next ones
+/// need its room. False when it is another file, or was on a pad already.
+pub fn reached(file: &Path) -> bool {
+    if !is_unsent(file) {
+        return false;
+    }
+    let _ = fs::remove_file(file.with_file_name(UNSENT));
+    if let Some(dir) = file.parent().and_then(Path::parent) {
+        let now = SystemTime::now();
+        kept::tidy(dir, now, now);
+    }
+    true
+}
+
+/// Deletes a recording that is on no pad, and its folder once it is empty.
+pub fn throw_away(file: &Path) {
+    if !is_unsent(file) {
+        return;
+    }
+    let _ = fs::remove_file(file);
+    let _ = fs::remove_file(file.with_file_name(UNSENT));
+    if let Some(folder) = file.parent() {
+        let _ = fs::remove_dir(folder);
+    }
+}
+
+/// The recordings of `dir` that are on no pad yet, the oldest first.
+fn unsent(dir: &Path) -> Vec<PathBuf> {
+    let Ok(folders) = fs::read_dir(dir) else { return Vec::new() };
+    let mut files: Vec<PathBuf> = folders
+        .filter_map(Result::ok)
+        .filter_map(|folder| fs::read_dir(folder.path()).ok())
+        .filter_map(|inside| {
+            let mut files = inside.filter_map(Result::ok).map(|entry| entry.path());
+            files.find(|file| file.extension().is_some_and(|e| e == "wav") && is_unsent(file))
+        })
+        .collect();
+    files.sort();
+    files
+}
+
+/// Puts the recordings that a former run left on no pad among the waiting sounds.
+pub fn recover(ui: &AppWindow) {
+    let Some(env) = with(ui, |s| s.env.clone()) else { return };
+    let left = unsent(&env.folder.join(SENT_DIR));
+    if !left.is_empty() {
+        session::add_waiting(ui, left);
+    }
 }
 
 fn write_cut(source: &Path, dir: &Path, target: &Path, start: f64, stop: f64) -> io::Result<()> {
@@ -926,8 +996,12 @@ fn write_cut(source: &Path, dir: &Path, target: &Path, start: f64, stop: f64) ->
 /// Connects the panel. `files` says where the sound comes from; nothing is opened before the user
 /// presses the key to record.
 pub fn wire(ui: &AppWindow, send_command: Sender, files: &files::Env, demo: bool) {
+    static RECOVERED: AtomicBool = AtomicBool::new(false);
     let env = if demo { Env::demo(files) } else { Env::system(files) };
     wire_with(ui, send_command, env);
+    if !demo && !RECOVERED.swap(true, Ordering::SeqCst) {
+        recover(ui);
+    }
 }
 
 /// [`wire`] with an environment of its own, for tests.
@@ -1130,17 +1204,67 @@ mod tests {
         assert!(!folder.exists());
     }
 
-    #[test]
-    fn a_cut_is_a_console_file_of_the_part_between_the_markers() {
-        let base = tempfile::tempdir().expect("temp dir");
-        let raw = base.path().join("raw.wav");
-        let mut writer = openstentor_device::wavwriter::WavWriter::create(&raw, 2, 48_000).expect("writer");
+    /// One second of sound.
+    fn raw_take(path: &Path) {
+        let mut writer = openstentor_device::wavwriter::WavWriter::create(path, 2, 48_000).expect("writer");
         let mut bytes = Vec::new();
         for _ in 0..48_000 * 2 {
             openstentor_device::wavwriter::push_pcm24(0.25, &mut bytes);
         }
         writer.write(&bytes).expect("write");
         writer.finish().expect("finish");
+    }
+
+    #[test]
+    fn a_recording_is_found_again_until_its_pad_has_it() {
+        let base = tempfile::tempdir().expect("temp dir");
+        let raw = base.path().join("raw.wav");
+        raw_take(&raw);
+        let dir = base.path().join(SENT_DIR);
+        let one = keep_cut(&raw, &dir, 2, "Intro", 0.0, 1.0).expect("cut");
+        let two = keep_cut(&raw, &dir, 3, "Intro", 0.5, 1.0).expect("cut");
+        assert_ne!(one, two, "the same name takes nothing from the first");
+        assert_eq!(one.file_name(), two.file_name());
+        assert_eq!(unsent(&dir), [one.clone(), two.clone()]);
+        let now = SystemTime::now() + Duration::from_secs(365 * 24 * 60 * 60);
+        kept::tidy(&dir, now, now);
+        assert!(one.is_file() && two.is_file(), "time takes nothing that is on no pad");
+
+        assert!(reached(&one) && !reached(&one));
+        assert!(one.is_file(), "it is the local copy of the sound of its pad");
+        assert_eq!(unsent(&dir), [two.clone()]);
+        kept::tidy(&dir, now, now);
+        assert!(!one.exists() && two.is_file());
+
+        throw_away(&two);
+        assert!(!two.exists() && unsent(&dir).is_empty());
+        assert!(two.parent().is_some_and(|folder| !folder.exists()));
+    }
+
+    #[test]
+    fn a_file_of_the_user_is_never_thrown_away() {
+        let base = tempfile::tempdir().expect("temp dir");
+        let file = base.path().join("song.wav");
+        raw_take(&file);
+        assert!(!is_unsent(&file));
+        throw_away(&file);
+        assert!(!reached(&file) && file.is_file());
+    }
+
+    #[test]
+    fn a_cut_that_fails_leaves_nothing_behind() {
+        let base = tempfile::tempdir().expect("temp dir");
+        let dir = base.path().join(SENT_DIR);
+        assert!(keep_cut(&base.path().join("missing.wav"), &dir, 2, "Intro", 0.0, 1.0).is_err());
+        assert!(unsent(&dir).is_empty());
+        assert_eq!(fs::read_dir(&dir).map_or(0, Iterator::count), 0);
+    }
+
+    #[test]
+    fn a_cut_is_a_console_file_of_the_part_between_the_markers() {
+        let base = tempfile::tempdir().expect("temp dir");
+        let raw = base.path().join("raw.wav");
+        raw_take(&raw);
         let target = base.path().join("send").join("Intro.wav");
         write_cut(&raw, &base.path().join("send"), &target, 0.25, 0.75).expect("cut");
         let info = audio::info(&target).expect("info");

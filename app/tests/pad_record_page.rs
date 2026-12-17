@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
@@ -8,8 +8,11 @@ use std::time::Duration;
 use openstentor_app::capture::{AudioSource, Demo};
 use openstentor_app::meters::{Capture, CaptureKind};
 use openstentor_app::pages::pads::record::{self, CHOOSING, CLOSED, Env, RECORDING, REVIEWING};
+use openstentor_app::pages::pads::session;
 use openstentor_app::pages::{Editor, pads as page};
-use openstentor_app::transfers::{Item, SendItem};
+use openstentor_app::transfers::{
+    BatchReport, BatchStatus, BatchUpdate, Item, ItemOutput, ItemReport, ItemState, SendItem,
+};
 use openstentor_app::worker::Command;
 use openstentor_app::{AppWindow, PadsPage};
 use openstentor_device::audio;
@@ -61,6 +64,10 @@ fn capture(channels: usize) -> Capture {
 
 fn setup(channels: usize, folder: &Path, with_sound: bool) -> (AppWindow, Receiver<Command>) {
     i_slint_backend_testing::init_no_event_loop();
+    window(channels, folder, with_sound)
+}
+
+fn window(channels: usize, folder: &Path, with_sound: bool) -> (AppWindow, Receiver<Command>) {
     let ui = AppWindow::new().expect("window");
     ui.window().set_size(slint::LogicalSize::new(1120.0, 900.0));
     ui.set_page(4);
@@ -177,4 +184,112 @@ fn a_pad_that_does_not_exist_gets_nothing_and_the_take_can_be_made_again() {
     page.invoke_record_again();
     assert_eq!(page.get_record_step(), CHOOSING);
     page.invoke_record_close();
+}
+
+/// Records a short sound and puts it on pad 3 under the name `name`: the id of the transfer and the
+/// file that is sent.
+fn send_a_recording(ui: &AppWindow, rx: &Receiver<Command>, name: &str) -> (u64, PathBuf) {
+    let page = ui.global::<PadsPage>();
+    page.invoke_open_record();
+    page.invoke_record_begin();
+    sleep(Duration::from_millis(700));
+    page.invoke_record_stop();
+    assert_eq!(page.get_record_step(), REVIEWING);
+    page.invoke_record_send(2, 0.0, 1.0, name.into());
+    let Ok(Command::Batch(request)) = rx.try_recv() else { panic!("the sound is sent in one batch") };
+    let [Item::Send(SendItem { source, .. })] = request.items.as_slice() else {
+        panic!("one sound: {:?}", request.items)
+    };
+    (request.id, source.clone())
+}
+
+fn end(ui: &AppWindow, id: u64, status: BatchStatus, items: Vec<ItemState>) {
+    let items = items.into_iter().map(|state| ItemReport { state, output: ItemOutput::None }).collect();
+    let (warning, inverse) = (None, None);
+    let report =
+        BatchReport { id, status, items, warning, applied: Vec::new(), skipped: Vec::new(), inverse };
+    session::on_batch(ui, BatchUpdate::Finished(report));
+}
+
+fn sender() -> page::Sender {
+    Arc::new(|_| {})
+}
+
+fn waiting(ui: &AppWindow) -> Vec<String> {
+    ui.global::<PadsPage>().get_waiting().iter().map(|w| w.path.to_string()).collect()
+}
+
+#[test]
+fn a_recording_waits_again_whatever_stopped_its_transfer() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let (ui, rx) = setup(2, dir.path(), false);
+    let failed = || BatchStatus::Failed("the console is recording".into());
+    let mut kept: Vec<String> = Vec::new();
+    for (status, items, copied) in [
+        (failed(), Vec::new(), false),
+        (failed(), Vec::new(), true),
+        (failed(), vec![ItemState::Failed("the storage is full".into())], false),
+        (BatchStatus::Cancelled, vec![ItemState::Cancelled], false),
+    ] {
+        let (id, file) = send_a_recording(&ui, &rx, "Intro");
+        assert_eq!(file.file_name().and_then(|n| n.to_str()), Some("Intro.wav"), "the name that was typed");
+        if copied {
+            let state = ItemState::Done;
+            session::on_batch(&ui, BatchUpdate::Item { id, index: 0, total: 1, state });
+        }
+        end(&ui, id, status, items);
+        kept.push(file.to_string_lossy().into_owned());
+        assert_eq!(waiting(&ui), kept);
+        assert!(kept.iter().all(|path| Path::new(path).is_file()), "no recording takes the place of another");
+        let state = ui.global::<PadsPage>().get_session_items().row_data(0).map(|row| row.state);
+        assert!(matches!(state, Some(5 | 6)), "{state:?}");
+    }
+    let (next, _rx) = window(2, dir.path(), false);
+    assert!(waiting(&next).is_empty());
+    record::recover(&next);
+    assert_eq!(waiting(&next), kept, "the next start finds them");
+}
+
+#[test]
+fn a_recording_that_reached_its_pad_does_not_come_back() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let (ui, rx) = setup(2, dir.path(), false);
+    let (id, file) = send_a_recording(&ui, &rx, "Intro");
+    end(&ui, id, BatchStatus::Done, vec![ItemState::Done]);
+    assert!(waiting(&ui).is_empty());
+    assert!(file.is_file(), "the waveform of the pad is read from it");
+    record::recover(&ui);
+    assert!(waiting(&ui).is_empty());
+
+    let (id, file) = send_a_recording(&ui, &rx, "Outro");
+    end(&ui, id, BatchStatus::Cancelled, vec![ItemState::Cancelled]);
+    session::drop_on_pad(&ui, &sender(), &format!("sound:{}", file.display()), 2, false);
+    assert!(session::is_busy(&ui));
+    let id = session::next_id(&ui) - 1;
+    end(&ui, id, BatchStatus::Done, vec![ItemState::Done]);
+    assert!(waiting(&ui).is_empty(), "dropped from the waiting sounds, it is on its pad");
+}
+
+#[test]
+fn forgetting_a_recording_that_is_on_no_pad_asks_first() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let (ui, rx) = setup(2, dir.path(), false);
+    let page = ui.global::<PadsPage>();
+    let (id, file) = send_a_recording(&ui, &rx, "Intro");
+    end(&ui, id, BatchStatus::Failed("no".into()), Vec::new());
+    let song = dir.path().join("song.wav");
+    std::fs::copy(&file, &song).expect("a file of the user");
+    session::add_waiting(&ui, vec![song.clone()]);
+
+    page.invoke_forget_sounds();
+    assert_eq!((page.get_record_confirm(), page.get_record_thrown()), (3, 1));
+    assert_eq!(waiting(&ui), [file.to_string_lossy()], "only the file of the user left the list");
+    assert!(file.is_file() && song.is_file());
+    page.set_record_confirm(0);
+    assert_eq!(waiting(&ui).len(), 1, "kept");
+
+    page.invoke_forget_sound(0);
+    page.invoke_throw_waiting();
+    assert!(waiting(&ui).is_empty() && !file.exists());
+    assert!(song.is_file());
 }

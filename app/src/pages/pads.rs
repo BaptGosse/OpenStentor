@@ -602,6 +602,12 @@ pub fn wire_transfer(ui: &AppWindow, send: Sender, picker: Option<Picker>) {
             session::forget_all(&ui);
         }
     });
+    let weak = ui.as_weak();
+    page.on_throw_waiting(move || {
+        if let Some(ui) = weak.upgrade() {
+            session::throw_away(&ui);
+        }
+    });
     let (weak, s) = (ui.as_weak(), send.clone());
     page.on_send_waiting(move |bank| {
         if let Some(ui) = weak.upgrade() {

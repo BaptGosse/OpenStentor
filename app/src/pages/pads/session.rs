@@ -122,6 +122,8 @@ struct State {
     next_id: u64,
     picker: Option<Picker>,
     sender: Option<Sender>,
+    /// Recordings that are on no pad, until the user says whether they are thrown away.
+    doomed: Vec<PathBuf>,
 }
 
 impl Default for State {
@@ -134,6 +136,7 @@ impl Default for State {
             next_id: FIRST_ID,
             picker: None,
             sender: None,
+            doomed: Vec::new(),
         }
     }
 }
@@ -446,10 +449,10 @@ fn send_items(at: &impl At, sends: &[(i32, PathBuf)]) -> (Vec<Item>, Vec<(String
     (items, lines)
 }
 
-/// Sends sound files to pads, in one session.
-pub fn begin_send(ui: &AppWindow, send: &Sender, sends: Vec<(i32, PathBuf)>, from_tray: bool) {
+/// Sends sound files to pads, in one session. False when it did not start.
+pub fn begin_send(ui: &AppWindow, send: &Sender, sends: Vec<(i32, PathBuf)>, from_tray: bool) -> bool {
     if sends.is_empty() {
-        return;
+        return false;
     }
     let count = sends.len();
     let first = sends.first().map(|(p, _)| *p).unwrap_or_default();
@@ -473,16 +476,20 @@ pub fn begin_send(ui: &AppWindow, send: &Sender, sends: Vec<(i32, PathBuf)>, fro
     );
     running.sources = sends.clone();
     let (items, lines) = send_items(ui, &sends);
-    if start(ui, send, running, lines, Command::Batch(BatchRequest::new(id, items))) && from_tray {
+    let started = start(ui, send, running, lines, Command::Batch(BatchRequest::new(id, items)));
+    if started && from_tray {
         with(ui, |s| s.waiting.retain(|w| !sends.iter().any(|(_, p)| *p == w.path)));
         show_waiting(ui);
     }
+    started
 }
 
 /// Runs a plan made by [`moves`].
 pub fn run_plan(ui: &AppWindow, send: &Sender, plan: Plan) {
     match plan {
-        Plan::Send { sends, from_tray } => begin_send(ui, send, sends, from_tray),
+        Plan::Send { sends, from_tray } => {
+            begin_send(ui, send, sends, from_tray);
+        }
         Plan::Operation { operation, done, undo } => {
             let id = next_id(ui);
             let running = Running::new(id, Kind::Operation, done.clone(), done, &undo);
@@ -752,6 +759,11 @@ fn finish(ui: &AppWindow, report: BatchReport) {
             }
         }
     }
+    if let (Kind::Send, BatchStatus::Failed(why)) = (running.kind, &report.status) {
+        for line in running.lines.iter_mut().skip(report.items.len()) {
+            apply_item(line, &ItemState::Failed(why.clone()));
+        }
+    }
     let failed = failed_count(&report);
     let total = running.lines.len().max(report.items.len());
     let undoable = report.inverse.is_some() && !report.applied.is_empty() && running.kind != Kind::Undo;
@@ -762,27 +774,7 @@ fn finish(ui: &AppWindow, report: BatchReport) {
         reset_waveform_of(ui, *pad);
     }
     if running.kind == Kind::Send {
-        let back: Vec<Waiting> = running
-            .sources
-            .iter()
-            .zip(&running.lines)
-            .filter(|(_, l)| matches!(l.state, 5 | 6))
-            .map(|((_, path), l)| {
-                let mut w = describe(path);
-                if w.problem.is_empty() {
-                    w.detail = if l.state == 5 {
-                        tr!("Failed, send it again").into()
-                    } else {
-                        tr!("Not sent").into()
-                    };
-                }
-                w
-            })
-            .collect();
-        if !back.is_empty() {
-            with(ui, |s| s.waiting.extend(back));
-            show_waiting(ui);
-        }
+        settle_sources(ui, &running, &report);
     }
     let summary = match &report.status {
         BatchStatus::Done => running.done.clone(),
@@ -872,6 +864,31 @@ fn finish(ui: &AppWindow, report: BatchReport) {
     }
 }
 
+/// Puts every sound that did not reach its pad back among the waiting ones, however the transfer
+/// ended: only an item reported done has reached it. A recording that did stops waiting.
+fn settle_sources(ui: &AppWindow, running: &Running, report: &BatchReport) {
+    let (mut back, mut settled): (Vec<Waiting>, Vec<&PathBuf>) = (Vec::new(), Vec::new());
+    for (i, ((_, path), line)) in running.sources.iter().zip(&running.lines).enumerate() {
+        if report.items.get(i).is_some_and(|item| item.state == ItemState::Done) {
+            if super::record::reached(path) {
+                settled.push(path);
+            }
+            continue;
+        }
+        let mut w = describe(path);
+        if w.problem.is_empty() {
+            w.detail = if line.state == 5 { tr!("Failed, send it again") } else { tr!("Not sent") };
+        }
+        settled.push(path);
+        back.push(w);
+    }
+    with(ui, |s| {
+        s.waiting.retain(|w| !settled.contains(&&w.path));
+        s.waiting.extend(back);
+    });
+    show_waiting(ui);
+}
+
 fn sentence(why: &str) -> String {
     let why = why.trim().trim_end_matches('.');
     let mut chars = why.chars();
@@ -931,16 +948,47 @@ pub fn set_picker(at: &impl At, picker: Option<Picker>) {
 }
 
 pub fn forget_sound(ui: &AppWindow, index: usize) {
-    with(ui, |s| {
-        if index < s.waiting.len() {
-            s.waiting.remove(index);
-        }
-    });
-    show_waiting(ui);
+    let path = with(ui, |s| s.waiting.get(index).map(|w| w.path.clone()));
+    leave_out(ui, path.into_iter().collect());
 }
 
 pub fn forget_all(ui: &AppWindow) {
-    with(ui, |s| s.waiting.clear());
+    let paths = with(ui, |s| s.waiting.iter().map(|w| w.path.clone()).collect());
+    leave_out(ui, paths);
+}
+
+/// Takes sounds off the waiting ones. A recording that is on no pad exists nowhere else: the page asks
+/// before it goes.
+fn leave_out(ui: &AppWindow, paths: Vec<PathBuf>) {
+    let (unsent, others): (Vec<PathBuf>, Vec<PathBuf>) =
+        paths.into_iter().partition(|path| super::record::is_unsent(path));
+    let count = i32::try_from(unsent.len()).unwrap_or(i32::MAX);
+    with(ui, |s| {
+        s.waiting.retain(|w| !others.contains(&w.path));
+        s.doomed = unsent;
+    });
+    show_waiting(ui);
+    if count > 0 {
+        let page = ui.global::<PadsPage>();
+        page.set_record_thrown(count);
+        page.set_record_confirm(3);
+    }
+}
+
+/// The user agreed to throw the recordings away. The one that is being sent only leaves the waiting
+/// sounds: the transfer needs its file, and puts it back when it fails.
+pub fn throw_away(ui: &AppWindow) {
+    let gone: Vec<PathBuf> = with(ui, |s| {
+        let mut doomed = std::mem::take(&mut s.doomed);
+        s.waiting.retain(|w| !doomed.contains(&w.path));
+        if let Some(running) = &s.running {
+            doomed.retain(|path| !running.sources.iter().any(|(_, sent)| sent == path));
+        }
+        doomed
+    });
+    for path in &gone {
+        super::record::throw_away(path);
+    }
     show_waiting(ui);
 }
 

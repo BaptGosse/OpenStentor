@@ -193,8 +193,11 @@ export global PadsPage {
     in-out property <float> record-cut-stop: 1;
     in property <bool> record-playing: false;
     in-out property <string> record-name;
-    /// A question before something is lost: 1 replace the sound of the pad, 2 throw the take away.
+    /// A question before something is lost: 1 replace the sound of the pad, 2 throw the take away,
+    /// 3 throw away waiting recordings that are on no pad.
     in-out property <int> record-confirm: 0;
+    /// How many recordings question 3 is about.
+    in property <int> record-thrown: 1;
 
     in-out property <BoardStep> board-step: BoardStep.none;
     in property <string> import-name;
@@ -264,6 +267,7 @@ export global PadsPage {
     callback add-path(string);
     callback forget-sound(int);
     callback forget-sounds();
+    callback throw-waiting();
     callback send-waiting(int);
     callback close-session();
     callback cancel-session();

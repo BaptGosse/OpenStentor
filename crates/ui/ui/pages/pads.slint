@@ -587,6 +587,19 @@ export component PadsView inherits Rectangle {
         }
         cancelled => { PadsPage.record-confirm = 0; }
     }
+    if PadsPage.record-confirm == 3: Dialog {
+        title: PadsPage.record-thrown == 1 ? @tr("Throw this recording away?") : @tr("Throw these recordings away?");
+        message: PadsPage.record-thrown == 1 ? @tr("It is not on any pad yet. Once thrown away it cannot be brought back.") : @tr("They are not on any pad yet. Once thrown away they cannot be brought back.");
+        confirm-text: @tr("Throw away");
+        confirm-label: PadsPage.record-thrown == 1 ? @tr("Throw this recording away now") : @tr("Throw these recordings away now");
+        cancel-text: PadsPage.record-thrown == 1 ? @tr("Keep it") : @tr("Keep them");
+        danger: true;
+        accepted => {
+            PadsPage.record-confirm = 0;
+            PadsPage.throw-waiting();
+        }
+        cancelled => { PadsPage.record-confirm = 0; }
+    }
     if PadsPage.confirm == PadConfirm.change-type: Dialog {
         title: @tr("Make it a {} pad?", PadsPage.kind-name(PadsPage.confirm-kind));
         message: PadsPage.confirm-loss;
