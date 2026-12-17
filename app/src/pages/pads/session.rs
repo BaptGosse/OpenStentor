@@ -349,17 +349,17 @@ fn stage_text(running: &Running) -> String {
     let total = running.lines.len();
     let current = running.lines.iter().position(|l| !matches!(l.state, 4..=6)).map_or(total, |i| i + 1);
     match running.stage {
-        None | Some(Stage::Preparing) => "Preparing…".into(),
+        None | Some(Stage::Preparing) => tr!("Preparing…"),
         Some(Stage::Entering) => tr!("Putting the console in transfer mode. Its controls pause.").into(),
         Some(Stage::Waiting) => tr!("Waiting for the console's storage to appear…").into(),
         Some(Stage::Copying) if total > 1 => {
             tr!("Copying sound {current} of {total}…", current = current.min(total), total = total)
         }
-        Some(Stage::Copying) => "Copying…".into(),
+        Some(Stage::Copying) => tr!("Copying…"),
         Some(Stage::Leaving) => tr!("Giving the console back…").into(),
-        Some(Stage::Done) => "Done.".into(),
-        Some(Stage::Failed) => "Failed.".into(),
-        Some(Stage::Cancelled) => "Cancelled.".into(),
+        Some(Stage::Done) => tr!("Done."),
+        Some(Stage::Failed) => tr!("Failed."),
+        Some(Stage::Cancelled) => tr!("Cancelled."),
     }
 }
 
@@ -1033,7 +1033,7 @@ mod tests {
         assert!(remedy("the console's storage did not appear on this computer").contains("USB"));
         assert!(remedy("ffmpeg is not installed").contains("ffmpeg"));
         assert!(remedy("no such file").contains("moved"));
-        assert_eq!(remedy(crate::transfers::RECORDING), "Then try again.");
+        assert_eq!(remedy(&crate::transfers::recording()), "Then try again.");
         assert!(remedy("something unforeseen").contains("Try again"));
     }
 

@@ -1331,10 +1331,10 @@ fn computer_record(ui: &AppWindow) {
             );
             return push_computer(ui, &st);
         }
-        let name = copies::readable_name(Some(local::now_ms()), "Computer recording", &st.env.tz);
+        let name = copies::readable_name(Some(local::now_ms()), &tr!("Computer recording"), &st.env.tz);
         let folder = base.join(free_name(&base, &name, None));
         let spec = Spec {
-            name: "Computer recording".into(),
+            name: tr!("Computer recording"),
             folder,
             channels: capture.channels,
             rate: capture.rate,

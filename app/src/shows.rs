@@ -211,7 +211,7 @@ fn create_unique(dir: &Path, base: &str, extension: &str) -> io::Result<(File, P
             Err(e) => return Err(e),
         }
     }
-    Err(io::Error::new(io::ErrorKind::AlreadyExists, "too many shows saved in the same second"))
+    Err(io::Error::new(io::ErrorKind::AlreadyExists, tr!("too many shows saved in the same second")))
 }
 
 /// Writes `show` into `dir` under a new, dated file name, never over an existing file. `label`
@@ -415,7 +415,7 @@ fn container_of(path: &Path) -> bool {
 pub fn rename(path: &Path, name: &str) -> io::Result<PathBuf> {
     let name = name.trim();
     if name.is_empty() {
-        return Err(io::Error::new(io::ErrorKind::InvalidInput, "a show needs a name"));
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, tr!("a show needs a name")));
     }
     edit(path, |show| show.name = name.to_string())?;
     let (Some(dir), Some(old)) = (path.parent(), path.file_stem().and_then(|s| s.to_str())) else {
@@ -569,8 +569,9 @@ pub struct FolderTrash(pub PathBuf);
 impl Trash for FolderTrash {
     fn trash(&self, path: &Path) -> io::Result<()> {
         fs::create_dir_all(&self.0)?;
-        let name =
-            path.file_name().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "no file name"))?;
+        let name = path
+            .file_name()
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, tr!("no file name")))?;
         for attempt in 0..100 {
             let target = if attempt == 0 {
                 self.0.join(name)
@@ -581,14 +582,17 @@ impl Trash for FolderTrash {
                 return fs::rename(path, target);
             }
         }
-        Err(io::Error::new(io::ErrorKind::AlreadyExists, "the trash holds too many files with this name"))
+        Err(io::Error::new(
+            io::ErrorKind::AlreadyExists,
+            tr!("the trash holds too many files with this name"),
+        ))
     }
 }
 
 /// Moves a show file to the trash.
 pub fn delete(path: &Path, trash: &dyn Trash) -> io::Result<()> {
     if !path.is_file() || !is_library_file(path) {
-        return Err(io::Error::new(io::ErrorKind::InvalidInput, "this is not a show file"));
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, tr!("this is not a show file")));
     }
     trash.trash(path)
 }

@@ -292,12 +292,12 @@ export component OtherEditor inherits VerticalLayout {
         space-below: Theme.s4;
         space-right: Theme.s4;
         limit: 620px;
+        if root.pad.kind == 4: ComputerActions {
+            pad: root.pad;
+        }
         OptionList {
             pad: root.pad.index;
             tint: root.pad.colour;
-        }
-        if root.pad.kind == 4: ComputerActions {
-            pad: root.pad;
         }
     }
     HorizontalLayout {
