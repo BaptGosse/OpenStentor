@@ -101,7 +101,7 @@ All notable changes to this project are written here. The format follows
 - Mixes: "now has its own choice of sources" and "Listening is off" are said once the console has it, no longer
   when the key is pressed.
 - Without a graphics card the drawn console, its knobs, its record key and its keys keep their round shape and
-  flat colours instead of square gradients, and the installer's progress dialog no longer cuts its status line.
+  flat colours instead of square gradients.
   On Windows without OpenGL 2 the flat colours are used too when the system itself draws the window with the
   processor, not only after `--renderer software`.
 - The dot of the chosen source is in the centre of its circle in the pad recorder.
