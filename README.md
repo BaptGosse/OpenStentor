@@ -192,6 +192,14 @@ same place changes it at once. If you find a wrong word, please open an issue. H
 welcome: [CONTRIBUTING.md](CONTRIBUTING.md#translations). The Chinese interface needs a font with the Han characters on the
 system.
 
+## Accessibility
+
+Settings, Appearance and language holds "More contrast" (System, On or Off) and "Size of the interface" (90 to 175 %;
+Ctrl and plus, Ctrl and minus, Ctrl and 0). The application is made to be used with the keyboard alone: Tab, the arrow keys,
+Space, Enter and Escape, and the Menu key or Shift and F10 for a context menu. Controls carry a name, a value and a state
+for screen readers through Slint. Nothing has been tried with a screen reader yet, and some parts may still need a mouse:
+please report them.
+
 ## Help and contributing
 
 - A question or an idea: [Discussions](https://github.com/BaptGosse/OpenStentor/discussions) and [SUPPORT.md](SUPPORT.md).

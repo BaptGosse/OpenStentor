@@ -8,6 +8,17 @@ All notable changes to this project are written here. The format follows
 
 ### Added
 
+- Accessibility (issue #16). Settings, Appearance and language has "Size of the interface" (90, 100, 115, 130, 150 and 175 %;
+  Ctrl and plus, Ctrl and minus and Ctrl and 0 work from anywhere), applied to each window as a whole, and "More contrast"
+  (System, On, Off): text at 7 to 1, edges and signs at 4.5 to 1, a 3 px focus ring. The system wish is read from the
+  appearance portal on Linux, the high contrast mode on Windows and "Increase contrast" on macOS.
+- The application can be used with the keyboard alone: one Tab stop for each list and choice, then the arrows; a context
+  menu opens with the Menu key or Shift and F10; a tooltip shows on focus; dialogs and sheets keep the focus, close with Escape
+  and give it back; a drag has a keyboard route (Alt and the arrows for pads and faders, a menu for applications). A key
+  held down never unmutes, toggles twice, moves a fader by a jump or starts a recording.
+- Names, values and states for screen readers on the controls, messages and questions announced when they appear, level
+  meters left out. Nothing has been tried with a screen reader yet.
+
 - A notice that a newer version exists (issue #14). In About, and in Settings under About, "Look for a new version" asks the
   site once and says the result in one sentence, with a button to the download page; "Look once a day" is off until it is
   turned on, looks once a day at most, a minute or more after the application starts and never while a recording runs, and
