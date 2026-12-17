@@ -32,7 +32,7 @@
 		{
 			name: 'cuts',
 			group: 'recording-and-storage',
-			part: [562, 150, 690, 620]
+			part: [544, 146, 708, 640]
 		},
 		{
 			name: 'computer',
