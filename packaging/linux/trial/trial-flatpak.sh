@@ -50,7 +50,8 @@ flatpak run --command=sh "$id" -c '
 
 step "every page, without a graphics card"
 wrapper=$(mktemp)
-printf '#!/bin/sh\nexec flatpak run --filesystem=%s %s "$@"\n' "$pictures" "$id" >"$wrapper"
+installation=${XDG_DATA_HOME:-$HOME/.local/share}/flatpak
+printf '#!/bin/sh\nFLATPAK_USER_DIR=%s\nexport FLATPAK_USER_DIR\nexec flatpak run --filesystem=%s %s "$@"\n' "$installation" "$pictures" "$id" >"$wrapper"
 chmod 755 "$wrapper"
 xvfb-run -a -s "-screen 0 1920x1200x24" dbus-run-session -- bash "$root/tools/software-pages.sh" "$wrapper" "$pictures" || fail "a page did not open"
 

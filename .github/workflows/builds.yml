@@ -37,6 +37,10 @@ on:
           - macos
           - others
           - none
+      only:
+        description: "System 'more' only: build just these families, separated by spaces (suse rhel mageia apk void slackware snap flatpak nix). Empty: all"
+        required: false
+        type: string
       draft:
         description: "Prepare the draft release v<version> (needs every system)"
         type: boolean
@@ -80,6 +84,7 @@ jobs:
       systems: ${{ steps.v.outputs.systems }}
       draft: ${{ steps.v.outputs.draft }}
       more: ${{ steps.v.outputs.more }}
+      only: ${{ steps.v.outputs.only }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -91,6 +96,7 @@ jobs:
           INPUT_VERSION: ${{ inputs.version }}
           INPUT_SYSTEMS: ${{ inputs.systems }}
           INPUT_DRAFT: ${{ inputs.draft }}
+          INPUT_ONLY: ${{ inputs.only }}
           EVENT: ${{ github.event_name }}
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
@@ -118,6 +124,10 @@ jobs:
             echo "a draft release needs every system" >&2
             exit 1
           fi
+          only=${INPUT_ONLY:-}
+          case "$only" in
+            *[!a-z\ ]*) echo "invalid families: $only" >&2; exit 1 ;;
+          esac
           more=false
           case "$systems" in
             *linux* | *more*) more=true ;;
@@ -127,12 +137,13 @@ jobs:
             echo "systems=$systems"
             echo "draft=$draft"
             echo "more=$more"
+            echo "only=$only"
           } >> "$GITHUB_OUTPUT"
 
   sources:
     name: Source and vendored crates
     needs: meta
-    if: needs.meta.outputs.more == 'true'
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'suse') || contains(needs.meta.outputs.only, 'rhel') || contains(needs.meta.outputs.only, 'mageia') || contains(needs.meta.outputs.only, 'flatpak'))
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     steps:
@@ -156,7 +167,7 @@ jobs:
   linux:
     name: Linux ${{ matrix.arch }}
     needs: meta
-    if: needs.meta.outputs.more == 'true'
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'void') || contains(needs.meta.outputs.only, 'slackware'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     strategy:
@@ -266,7 +277,7 @@ jobs:
   linux-musl:
     name: Linux musl ${{ matrix.arch }}
     needs: meta
-    if: needs.meta.outputs.more == 'true'
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'apk') || contains(needs.meta.outputs.only, 'void'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     strategy:
@@ -332,7 +343,7 @@ jobs:
   rpm:
     name: RPM (${{ matrix.arch }})
     needs: [meta, sources]
-    if: needs.meta.outputs.more == 'true'
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'mageia'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     container: registry.fedoraproject.org/fedora:44
@@ -372,7 +383,7 @@ jobs:
   rpm-suse:
     name: RPM openSUSE (${{ matrix.arch }})
     needs: [meta, sources]
-    if: needs.meta.outputs.more == 'true'
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'suse'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     strategy:
@@ -448,7 +459,7 @@ jobs:
   rpm-rhel:
     name: RPM RHEL 10 family (${{ matrix.arch }})
     needs: [meta, sources]
-    if: needs.meta.outputs.more == 'true'
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'rhel'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     strategy:
@@ -465,6 +476,13 @@ jobs:
         with:
           name: dist-sources
           path: sources
+      - name: Add swap, the Slint crate needs more memory than the 16 GB of the machine on this Rust
+        run: |
+          sudo fallocate -l 8G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          free -m
       - name: Build on AlmaLinux 10 against its own libraries
         env:
           VERSION: ${{ needs.meta.outputs.version }}
@@ -568,7 +586,7 @@ jobs:
   apk:
     name: apk (${{ matrix.arch }})
     needs: [meta, linux-musl]
-    if: needs.meta.outputs.more == 'true'
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'apk'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     strategy:
@@ -667,7 +685,7 @@ jobs:
   void:
     name: Void ${{ matrix.libc }} (${{ matrix.arch }})
     needs: [meta, linux, linux-musl]
-    if: needs.meta.outputs.more == 'true'
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'void'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
@@ -729,7 +747,7 @@ jobs:
   slackware:
     name: Slackware (x86_64)
     needs: [meta, linux]
-    if: needs.meta.outputs.more == 'true'
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'slackware'))
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -770,7 +788,7 @@ jobs:
   snap:
     name: Snap (${{ matrix.arch }})
     needs: meta
-    if: needs.meta.outputs.more == 'true'
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'snap'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     strategy:
@@ -812,7 +830,7 @@ jobs:
   flatpak:
     name: Flatpak (${{ matrix.arch }})
     needs: [meta, sources]
-    if: needs.meta.outputs.more == 'true'
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'flatpak'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     strategy:
@@ -874,7 +892,7 @@ jobs:
   nix:
     name: Nix (${{ matrix.arch }})
     needs: meta
-    if: needs.meta.outputs.more == 'true'
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'nix'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
     strategy:
