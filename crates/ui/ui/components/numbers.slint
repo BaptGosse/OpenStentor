@@ -339,20 +339,10 @@ export component Control inherits Rectangle {
                 root.put(root.value - amount);
                 return accept;
             }
-            if event.text == Key.PageUp {
-                root.put(root.value + 5 * root.key-step);
-                return accept;
-            }
-            if event.text == Key.PageDown {
-                root.put(root.value - 5 * root.key-step);
-                return accept;
-            }
-            if event.text == Key.Home {
-                root.put(root.minimum);
-                return accept;
-            }
-            if event.text == Key.End {
-                root.put(root.maximum);
+            if event.text == Key.PageUp || event.text == Key.PageDown || event.text == Key.Home || event.text == Key.End {
+                if !event.repeat {
+                    root.put(event.text == Key.PageUp ? root.value + 5 * root.key-step : event.text == Key.PageDown ? root.value - 5 * root.key-step : event.text == Key.Home ? root.minimum : root.maximum);
+                }
                 return accept;
             }
             reject

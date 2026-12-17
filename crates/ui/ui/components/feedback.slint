@@ -1,5 +1,5 @@
 import { Hardware, Theme } from "../theme.slint";
-import { ToastKind } from "../state.slint";
+import { ToastKind, Keyboard } from "../state.slint";
 import { Icon, Icons, Glyph } from "icons.slint";
 import { Button, ButtonKind, IconButton } from "buttons.slint";
 
@@ -19,11 +19,20 @@ export component Dialog inherits Rectangle {
     callback cancelled();
     background: Theme.scrim;
     init => {
-        scope.focus();
+        if Keyboard.opener != 0 {
+            cancel.focus-now();
+        } else {
+            scope.focus();
+        }
+    }
+    function leave() {
+        Keyboard.close-question();
     }
     scope := FocusScope {
+        focus-on-tab-navigation: false;
         key-pressed(event) => {
             if event.text == Key.Escape {
+                root.leave();
                 root.cancelled();
                 return accept;
             }
@@ -39,6 +48,22 @@ export component Dialog inherits Rectangle {
             accessible-role: groupbox;
             accessible-label: root.title;
             accessible-description: root.message;
+            guard-first := FocusScope {
+                width: 0px;
+                height: 0px;
+                accessible-role: groupbox;
+                accessible-label: root.title;
+                accessible-description: root.message;
+                focus-gained(reason) => {
+                    if reason == FocusReason.tab-navigation {
+                        if root.confirm-enabled {
+                            confirm.focus-now();
+                        } else {
+                            cancel.focus-now();
+                        }
+                    }
+                }
+            }
             box := VerticalLayout {
                 padding: Theme.s6;
                 spacing: Theme.s3;
@@ -61,21 +86,32 @@ export component Dialog inherits Rectangle {
                     padding-top: Theme.s3;
                     spacing: Theme.s2;
                     alignment: end;
-                    Button {
+                    cancel := Button {
                         text: root.cancel-text;
                         clicked => {
+                            root.leave();
                             root.cancelled();
                         }
                     }
 
-                    Button {
+                    confirm := Button {
                         text: root.confirm-text;
                         label: root.confirm-label;
                         enabled: root.confirm-enabled;
                         kind: root.danger ? ButtonKind.danger : ButtonKind.main;
                         clicked => {
+                            root.leave();
                             root.accepted();
                         }
+                    }
+                }
+            }
+            guard-last := FocusScope {
+                width: 0px;
+                height: 0px;
+                focus-gained(reason) => {
+                    if reason == FocusReason.tab-navigation {
+                        guard-first.focus();
                     }
                 }
             }
@@ -93,6 +129,13 @@ export component SideSheet inherits Rectangle {
     visible: self.reveal > 0;
     property <float> reveal: root.open ? 1 : 0;
     animate reveal { duration: Theme.normal; easing: ease-out; }
+    changed open => {
+        if root.open && Keyboard.opener != 0 {
+            closer.focus-now();
+        } else if !root.open {
+            Keyboard.close-question();
+        }
+    }
     TouchArea {
         clicked => {
             root.closed();
@@ -113,31 +156,41 @@ export component SideSheet inherits Rectangle {
             background: Theme.seam;
         }
 
-        VerticalLayout {
-            padding: Theme.s4;
-            spacing: Theme.s3;
-            HorizontalLayout {
-                spacing: Theme.s2;
-                Text {
-                    text: root.title;
-                    color: Theme.legend;
-                    font-size: Theme.text-head;
-                    font-weight: Theme.bold;
-                    vertical-alignment: center;
-                    horizontal-stretch: 1;
-                    overflow: elide;
+        sheet-scope := FocusScope {
+            focus-on-tab-navigation: false;
+            key-pressed(event) => {
+                if event.text == Key.Escape && root.open {
+                    root.closed();
+                    return accept;
                 }
+                reject
+            }
+            VerticalLayout {
+                padding: Theme.s4;
+                spacing: Theme.s3;
+                HorizontalLayout {
+                    spacing: Theme.s2;
+                    Text {
+                        text: root.title;
+                        color: Theme.legend;
+                        font-size: Theme.text-head;
+                        font-weight: Theme.bold;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        overflow: elide;
+                    }
 
-                IconButton {
-                    icon: Icons.close;
-                    label: @tr("Close");
-                    clicked => {
-                        root.closed();
+                    closer := IconButton {
+                        icon: Icons.close;
+                        label: @tr("Close");
+                        clicked => {
+                            root.closed();
+                        }
                     }
                 }
-            }
 
-            @children
+                @children
+            }
         }
     }
 }

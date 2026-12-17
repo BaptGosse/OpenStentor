@@ -55,6 +55,10 @@ export component TextField inherits Rectangle {
         }
     }
 
+    if input.has-focus: FocusRing {
+        radius: root.large ? Theme.radius-frame : Theme.radius;
+    }
+
     HorizontalLayout {
         padding-left: root.large ? 22px : 9px;
         padding-right: root.clearable && root.text != "" ? 2px : root.large ? 22px : 9px;
@@ -151,6 +155,8 @@ export component TextArea inherits Rectangle {
             input.focus();
         }
     }
+
+    if input.has-focus: FocusRing { }
 
     if root.text == "" && input.preedit-text == "": Text {
         x: 9px;
@@ -297,7 +303,15 @@ export component Select inherits Touchable {
                         self.cursor = max(0, self.cursor - 1);
                         return accept;
                     }
-                    if event.text == Key.Return {
+                    if event.text == Key.Home {
+                        self.cursor = 0;
+                        return accept;
+                    }
+                    if event.text == Key.End {
+                        self.cursor = max(0, root.options.length - 1);
+                        return accept;
+                    }
+                    if (event.text == Key.Return || event.text == " ") && !event.repeat {
                         root.pick(self.cursor);
                         popup.close();
                         return accept;

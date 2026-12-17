@@ -26,10 +26,19 @@ export component ContextMenu inherits Rectangle {
 
     property <length> at-x;
     property <length> at-y;
+    /// The entry the arrows are on.
+    property <int> cursor;
+    pure function usable(i: int) -> bool {
+        return i >= 0 && i < root.entries.length && root.entries[i].enabled;
+    }
+    pure function neighbour(from: int, way: int) -> int {
+        return root.usable(from + way) ? from + way : root.usable(from + 2 * way) ? from + 2 * way : root.usable(from + 3 * way) ? from + 3 * way : root.usable(from + 4 * way) ? from + 4 * way : from;
+    }
 
     public function open(x: length, y: length) {
         root.at-x = x;
         root.at-y = y;
+        root.cursor = root.usable(0) ? 0 : root.neighbour(0, 1);
         popup.show();
     }
 
@@ -50,9 +59,37 @@ export component ContextMenu inherits Rectangle {
             border-color: Theme.sheet-edge;
             clip: true;
             accessible-role: groupbox;
+            keys := FocusScope {
+                key-pressed(event) => {
+                    if event.text == Key.DownArrow {
+                        root.cursor = root.neighbour(root.cursor, 1);
+                        return accept;
+                    }
+                    if event.text == Key.UpArrow {
+                        root.cursor = root.neighbour(root.cursor, -1);
+                        return accept;
+                    }
+                    if (event.text == Key.Return || event.text == " ") && !event.repeat {
+                        if root.usable(root.cursor) {
+                            popup.close();
+                            root.chosen(root.entries[root.cursor].id);
+                        }
+                        return accept;
+                    }
+                    if event.text == Key.Escape {
+                        popup.close();
+                        return accept;
+                    }
+                    reject
+                }
+            }
+
+            init => {
+                keys.focus();
+            }
             box := VerticalLayout {
                 padding: Theme.s1;
-                for entry in root.entries: VerticalLayout {
+                for entry[i] in root.entries: VerticalLayout {
                     if entry.rule: Rectangle {
                         height: 9px;
                         Rectangle {
@@ -66,8 +103,9 @@ export component ContextMenu inherits Rectangle {
                         enabled: entry.enabled;
                         label: entry.text;
                         tip: !entry.enabled ? entry.reason : "";
+                        tab-stop: false;
                         border-radius: Theme.radius;
-                        background: self.pressed ? Theme.plate-pressed : self.hovered ? Theme.plate : transparent;
+                        background: self.pressed ? Theme.plate-pressed : self.hovered || i == root.cursor ? Theme.plate : transparent;
                         clicked => {
                             popup.close();
                             root.chosen(entry.id);
