@@ -696,10 +696,17 @@ export component CapFader inherits Control {
     in property <length> u: 0.43px;
     in property <bool> ghost;
     in property <bool> graduated: true;
+    /// Where unity is, as a fraction of the travel; negative for a fader that has none. The long
+    /// mark stands there, and a second one faces it on the other side of the slot.
+    in property <float> unity: -1;
     /// Top of the travel of the cap centre, its length and the centre line, for children.
     out property <length> top: 60 * self.u + 2px;
     out property <length> run: self.height - 2 * self.top;
     out property <length> middle: self.width / 2;
+    /// The cap stands on unity (to within half a step of the console's fader).
+    out property <bool> at-unity: self.unity >= 0 && abs(self.fraction - self.unity) < 0.004;
+    /// The cap is at the bottom: nothing passes.
+    out property <bool> at-zero: self.fraction < 0.001;
     vertical: true;
     absolute: true;
     travel: max(1px, self.run);
@@ -709,12 +716,22 @@ export component CapFader inherits Control {
 
     if root.graduated: Rectangle {
         for k in 11: Rectangle {
+            property <float> place: k == 3 && root.unity >= 0 ? 1 - root.unity : k / 10;
+            property <bool> lit: root.enabled && ((k == 3 && root.at-unity) || (k == 10 && root.at-zero));
             x: root.middle - 28px;
-            y: root.top + root.run * k / 10 - self.height / 2;
-            width: k == 3 ? 16px : 11px;
-            height: k == 0 || k == 3 || k == 10 ? 3.2px : 1.2px;
-            background: root.enabled ? Theme.print : Theme.print-off;
+            y: root.top + root.run * self.place - self.height / 2;
+            width: k == 3 || (k == 10 && root.at-zero) ? 16px : 11px;
+            height: k == 0 || k == 3 || k == 10 ? (self.lit ? 4.4px : 3.2px) : 1.2px;
+            background: !root.enabled ? Theme.print-off : k == 10 && root.at-zero ? Theme.red : self.lit ? Theme.print-strong : Theme.print;
         }
+    }
+
+    if root.graduated && root.unity >= 0: Rectangle {
+        x: root.middle + 17px;
+        y: root.top + root.run * (1 - root.unity) - self.height / 2;
+        width: root.at-unity ? 14px : 11px;
+        height: root.at-unity ? 4.4px : 3.2px;
+        background: !root.enabled ? Theme.print-off : root.at-unity ? Theme.print-strong : Theme.print;
     }
 
     Rectangle {
