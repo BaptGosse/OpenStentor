@@ -124,13 +124,19 @@ impl<T: Transport> Backend<T> {
     pub fn pump(&mut self, wait: Duration) -> Result<bool, SessionError> {
         let events = self.session.drain(wait)?;
         let heard = events.iter().any(|e| !matches!(e, Event::Name(_)));
-        let Some(held) = &mut self.held else { return Ok(heard) };
-        held.hear(&events);
+        if self.held.is_none() && self.later.is_empty() {
+            return Ok(heard);
+        }
+        if let Some(held) = &mut self.held {
+            held.hear(&events);
+        }
         self.go_on()?;
         Ok(true)
     }
 
-    /// Sends what can be sent of the edits, in order.
+    /// Sends what can be sent of the edits, in order. An edit that cannot be sent whole takes those
+    /// that waited behind it along, except what gives a strip back to its fader: they were asked
+    /// for what that edit was to leave, and sent later they would surprise.
     fn go_on(&mut self) -> Result<(), SessionError> {
         loop {
             let Some(tree) = self.session.tree() else { return Ok(()) };
@@ -140,12 +146,14 @@ impl<T: Transport> Backend<T> {
                     Next::Done => self.held = None,
                     Next::GiveUp => {
                         self.held = None;
+                        self.later.retain(|l| matches!(l, Later::HandBack { .. }));
                         return Err(Refusal::StillLinked.into());
                     }
                     Next::Send(change) => {
                         let _permits = held.permits();
                         if let Err(e) = self.session.send_change(change) {
                             self.held = None;
+                            self.later.retain(|l| matches!(l, Later::HandBack { .. }));
                             return Err(e);
                         }
                     }
@@ -659,6 +667,19 @@ mod tests {
         assert!(sent(&mut backend, "mixLevelWithAnchor").is_empty());
         assert!(sent(&mut backend, "outputMixMinus").is_empty());
         assert!(!backend.wait_until(Duration::from_millis(50), |_| false).expect("the next edits are free"));
+    }
+
+    #[test]
+    fn im7_what_waited_behind_an_edit_that_was_given_up_is_not_sent_later() {
+        let mut backend = lagging(&["mixUnlinkRequest"]);
+        own_level(&mut backend, 0.3).expect("edit");
+        own_level(&mut backend, 0.9).expect("the drag goes on");
+        backend.hand_back(0).expect("queued");
+        backend.wait_until(Duration::from_secs(3), |_| false).expect_err("given up");
+        backend.wait_until(Duration::from_millis(50), |_| false).expect("nothing else is refused");
+        assert!(backend.held.is_none() && backend.later.is_empty());
+        assert_eq!(sent(&mut backend, "mixUnlinkRequest").len(), 1);
+        assert!(sent(&mut backend, "mixLevelWithAnchor").is_empty());
     }
 
     #[test]
