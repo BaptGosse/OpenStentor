@@ -555,6 +555,14 @@ The release profile uses fat LTO, one codegen unit, and stripped symbols: the li
 takes from a few minutes to half an hour and needs about 7 GB of free memory. For quick local builds use
 `cargo build -p openstentor`.
 
+## Updating
+
+A package from a repository and Nix update with the system. A file you installed by hand (rpm, deb, Flatpak, AppImage, archive, Windows or macOS installer) does not: install the next version over it. Your shows and settings stay.
+
+OpenStentor can tell you that a new version is out. In Settings, About, **Look for a new version** asks once and says the result in one sentence: you have the latest version, a version is out, or why it could not look. **Look once a day** is off until you turn it on. A look is one ordinary request to `openstentor.baptgosse.eu`, for a file of a few bytes that names the latest release (`https://openstentor.baptgosse.eu/version.json`). It carries the name `OpenStentor` and nothing else: no version, no system, no identifier. Nothing is downloaded or installed.
+
+With the switch on, the application looks once a day at most, a minute or more after it starts, never while a recording runs, and says something only when there is a new version: one quiet line, once for each version, which "Not now" hides. If a package manager of your system installed OpenStentor (dnf, apt, pacman, snap, Homebrew or Nix), the line says that it will bring the new version; otherwise it opens the download page. Without a window, `openstentor check-update` (or `openstentor --check-update`) prints the result and exits with 0 whether or not there is something new, and with an error only when it could not look. The Flatpak has no access to the network, so it cannot look: the latest version is on the download page.
+
 ## Uninstalling
 
 Use your package manager (`dnf remove openstentor`, `apt remove openstentor`, `pacman -R openstentor`, `zypper remove openstentor`, `apk del openstentor-openrc openstentor`, `pkg delete openstentor` on FreeBSD). The archives of the other BSDs have no remover: delete the files that

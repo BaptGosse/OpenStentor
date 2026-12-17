@@ -4,6 +4,24 @@ All notable changes to this project are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- A notice that a newer version exists (issue #14). In About, and in Settings under About, "Look for a new version" asks the
+  site once and says the result in one sentence, with a button to the download page; "Look once a day" is off until it is
+  turned on, looks once a day at most, a minute or more after the application starts and never while a recording runs, and
+  shows one quiet line, once for each version, only when there is something new. When a package manager will bring
+  the new version (a repository of OpenStentor for dnf, apt or pacman, the Snap store, Homebrew, Nix), the sentence says so
+  instead of offering a download. The Flatpak has no access to the network: it says so and opens the download page. `openstentor check-update` (also `--check-update`) prints the
+  result and fails only when it could not look.
+- A look is one ordinary HTTPS request to `openstentor.baptgosse.eu` for `version.json`, a file the site writes at each
+  build from the latest published release. It carries the user agent `OpenStentor` and nothing else, is refused over 4 KB
+  or if the version is not plain numbers, and downloads or runs nothing. The privacy page of the site and the "Updating"
+  section of the installation guide say so, in the nine languages.
+- New dependencies: `ureq` 3 with `rustls` (the `ring` provider, no `aws-lc-rs`, so no cmake or nasm) and the roots of
+  `webpki-roots`, whose licence, CDLA-Permissive-2.0, `deny.toml` now allows.
+
 ## [0.4.1] - 2026-12-18
 
 The application is the one of 0.4.0. This version adds the systems whose trial had not passed in time for it.

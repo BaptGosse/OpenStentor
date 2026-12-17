@@ -189,8 +189,11 @@ Everything is in [docs/automation.md](docs/automation.md), with OBS and Bitfocus
 
 ## Privacy
 
-OpenStentor sends nothing over the Internet. It has no account, no telemetry, no update check and no HTTP client. It
-only talks to the console over USB and to your own programs on this machine. A show is saved without Wi-Fi, network
+OpenStentor sends nothing over the Internet unless you ask it to look for a new version: the button "Look for a new
+version" in About, or the switch "Look once a day", which is off until you turn it on. A look is one ordinary request to
+`openstentor.baptgosse.eu` for a small file that names the latest version. It carries the name `OpenStentor` and nothing
+else, and nothing is downloaded or installed. There is no account and no telemetry. Otherwise the application only talks
+to the console over USB and to your own programs on this machine. A show is saved without Wi-Fi, network
 and account credentials unless you ask for them, and the diagnostics report holds no name, host name or serial
 number. Never share a show that you saved with credentials.
 

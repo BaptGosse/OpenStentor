@@ -34,6 +34,7 @@ use crate::window::{self, At, Component};
 use crate::worker::Command;
 
 mod pad_link;
+mod updates;
 use crate::{
     AppWindow, BindingRow, FolderRow, GuidePage, PrefsPage, ShortcutRow, Theme, ThemeChoice, ToastKind, Ui,
     UnderTest, paths, portable, theme,
@@ -70,6 +71,7 @@ pub struct Shared {
     windows: RefCell<Vec<slint::Weak<Component>>>,
     /// What the language choice is now: the saved word, or the one of a command line.
     language: RefCell<String>,
+    update: updates::State,
 }
 
 /// The page in one window. The preferences are the same in all of them; the editor, the messages
@@ -361,6 +363,16 @@ impl Shared {
         }
     }
 
+    /// Starts the clock of the daily look for a new version.
+    pub fn watch_updates(self: &Rc<Self>) {
+        updates::watch(self);
+    }
+
+    /// Takes the states of a demonstration that concern the look for a new version.
+    pub fn simulate_updates(self: &Rc<Self>, states: &[String]) {
+        updates::simulate(self, states);
+    }
+
     pub fn wants_hidden(&self) -> bool {
         let prefs = self.prefs.borrow();
         prefs.keep_in_background && prefs.start_hidden
@@ -466,6 +478,7 @@ impl Shared {
             test.set_clock_display(on.has(Capability::ClockDisplay));
         });
         pad_link::show_everywhere(self);
+        self.render_update();
     }
 
     /// The bindings, with the names given to the channels of the console that this window shows.
@@ -739,6 +752,7 @@ pub fn open(path: PathBuf, service: Rc<RefCell<Option<Service>>>) -> Rc<Shared> 
         deleted: RefCell::default(),
         learning: RefCell::default(),
         windows: RefCell::default(),
+        update: updates::State::new(),
     })
 }
 
@@ -756,6 +770,7 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
     show_protection(ui, None, None);
     shared.show();
     pad_link::wire(ui, &shared);
+    updates::wire(ui, &shared);
     page.set_tray_ok(false);
 
     let s = shared.clone();

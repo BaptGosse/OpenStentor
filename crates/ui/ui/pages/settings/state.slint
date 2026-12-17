@@ -139,6 +139,30 @@ export global SettingsPage {
     callback open-updater();
 }
 
+/// Looking for a newer version: the button, the switch, what the last look said, and the quiet line
+/// across the window when a version came out.
+export global UpdatePage {
+    /// Looks once a day while the application runs.
+    in property <bool> daily;
+    in property <bool> looking;
+    /// False in a Flatpak, which has no network: the switch is off and cannot be turned on.
+    in property <bool> can-look: true;
+    /// What the last look found, in one sentence; empty before the first look.
+    in property <string> result;
+    /// The last look found a version that is offered as a download.
+    in property <bool> download;
+    /// The quiet line is shown.
+    in property <bool> offered;
+    in property <string> notice;
+    in property <bool> notice-download;
+    /// What is sent by a look, under the switch.
+    out property <string> daily-note: @tr("Sends nothing but an ordinary request to openstentor.baptgosse.eu, once a day at most. Says something only when there is a new version.");
+    callback look();
+    callback daily-toggled(bool);
+    callback open-download();
+    callback dismiss();
+}
+
 /// Settings of OpenStentor itself.
 export global PrefsPage {
     /// 0 follows the system, 1 is light, 2 is dark.

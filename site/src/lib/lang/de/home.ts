@@ -54,7 +54,7 @@ export const COPY: HomeCopy = {
 export const DOWNLOAD: DownloadCopy = {
 	button: { plain: 'Download', soon: 'Bald verfügbar', file: 'Download für {name}' },
 	title: 'Die Datei für dein System',
-	text: 'Du musst kein Konto anlegen. Die Anwendung sendet nichts, deine Einstellungen bleiben also auf deinem Computer.',
+	text: 'Du musst kein Konto anlegen, und deine Einstellungen bleiben auf deinem Computer.',
 	soonText: `Die ersten Pakete sind in Vorbereitung. Bis dahin kannst du ${NAME} aus dem Quellcode bauen.`,
 	soonPrivate: 'Die ersten Pakete sind in Vorbereitung. Der Quellcode wird mit der ersten Version veröffentlicht.',
 	unknownText: 'GitHub hat nicht geantwortet, als diese Seite erstellt wurde, deshalb fehlt die Liste der Dateien.',

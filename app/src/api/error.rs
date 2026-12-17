@@ -139,15 +139,13 @@ mod tests {
 
     #[test]
     fn names_match_serde() {
-        for code in
-            [
-                ErrorCode::ParseError,
-                ErrorCode::NotRunning,
-                ErrorCode::WrongState,
-                ErrorCode::AmbiguousConsole,
-                ErrorCode::UnknownSound,
-            ]
-        {
+        for code in [
+            ErrorCode::ParseError,
+            ErrorCode::NotRunning,
+            ErrorCode::WrongState,
+            ErrorCode::AmbiguousConsole,
+            ErrorCode::UnknownSound,
+        ] {
             assert_eq!(serde_json::to_value(code).expect("serialize"), json!(code.name()));
         }
     }

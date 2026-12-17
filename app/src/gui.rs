@@ -394,9 +394,11 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
         slint::Timer::single_shot(wait, move || take_picture(path, if demo { PICTURE_TRIES } else { 0 }));
     }
 
+    settings.simulate_updates(&options.state);
     let hidden = interactive && settings.wants_hidden();
     if interactive {
         settings.begin(hidden);
+        settings.watch_updates();
     }
     let mut result = Ok(());
     if !hidden {

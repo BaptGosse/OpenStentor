@@ -1,5 +1,6 @@
 import { Theme, Ui, Pages, Button, ButtonKind, IconButton, Icons, Segmented, Switch, Select, NumberField, TextField, Checkbox, Lamp, Legend, SideSheet, ToastKind, Tray } from "../../components.slint";
-import { PrefsPage, BindingRow, FolderRow } from "state.slint";
+import { PrefsPage, UpdatePage, BindingRow, FolderRow } from "state.slint";
+import { UpdateLook } from "update.slint";
 import { Findable, Row, ToggleRow, SectionTitle, Warning } from "parts.slint";
 import { UnderTest } from "../../state.slint";
 import { GuidePage } from "../guide/state.slint";
@@ -1222,6 +1223,30 @@ export component AboutSection inherits VerticalLayout {
             color: Theme.legend;
             font-size: Theme.text-value;
             vertical-alignment: center;
+        }
+    }
+
+    Row {
+        key: "update-look";
+        label: @tr("Updates");
+        UpdateLook { }
+    }
+
+    ToggleRow {
+        key: "update-daily";
+        text: @tr("Look once a day");
+        checked: UpdatePage.daily && UpdatePage.can-look;
+        enabled: UpdatePage.can-look;
+        toggled(on) => {
+            UpdatePage.daily-toggled(on);
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.s3;
+        padding-bottom: Theme.s2;
+        Warning {
+            text: UpdatePage.daily-note;
         }
     }
 

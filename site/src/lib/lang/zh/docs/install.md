@@ -452,6 +452,14 @@ packaging/linux/stage.sh target/release/openstentor "$PWD/stage" /usr   # 可选
 
 发布版的配置使用 fat LTO、单个代码生成单元并去除符号：链接需要几分钟到半小时，并占用约 7 GB 的空闲内存。日常快速构建请用 `cargo build -p openstentor`。
 
+## 更新
+
+来自软件源的软件包和 Nix 会随系统一起更新。手动安装的文件（rpm、deb、Flatpak、AppImage、压缩包、Windows 或 macOS 安装程序）不会：把新版本直接装在旧版本上即可。你的 Show 和设置都会保留。
+
+OpenStentor 可以告诉你有新版本发布。在“设置”的“关于”里，**检查新版本**只询问一次，并用一句话给出结果：你使用的已是最新版本，有新版本发布，或者为什么没能检查。**每天检查一次**在你打开之前一直是关闭的。一次检查就是向 `openstentor.baptgosse.eu` 发出的一个普通请求，取回一个只有几个字节、写明最新发布版本的文件（`https://openstentor.baptgosse.eu/version.json`）。请求只带名称 `OpenStentor`，别无其他：没有版本，没有系统，没有标识符。不会下载或安装任何东西。
+
+开关打开后，应用每天最多检查一次，在启动一分钟或更久之后，录音期间绝不检查，只有出现新版本时才会提示：一行不打扰的文字，每个版本只出现一次，点“暂不”即可隐藏。如果 OpenStentor 是由你系统的包管理器（dnf、apt、pacman、snap、Homebrew 或 Nix）安装的，这行文字会说明新版本将由它提供；否则会打开下载页面。不开窗口时，`openstentor check-update`（或 `openstentor --check-update`）会打印结果，不论有没有新版本都以 0 退出，只有没能检查时才以错误退出。Flatpak 不能访问网络，因此无法检查：最新版本请看下载页面。
+
 ## 卸载
 
 使用你的包管理器（`dnf remove openstentor`、`apt remove openstentor`、`pacman -R openstentor`、`zypper remove openstentor`、`apk del openstentor-openrc openstentor`，FreeBSD 上用 `pkg delete openstentor`）。其他 BSD 的压缩包没有卸载程序：删除 `tar -tzf` 列出的文件。插着的调音台所对应的守护程序会一直运行，直到你把调音台拔掉，免得调音台卡死。如果你设置过内核参数，请在卸载软件包之前运行 `openstentor-protect undo`，或者在卸载之后从源代码目录里运行。偏好设置和 Show 仍留在 `~/.config/openstentor` 和 `~/.local/share/openstentor` 里；想删除的话，请手动删除。

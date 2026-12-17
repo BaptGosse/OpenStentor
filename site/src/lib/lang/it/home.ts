@@ -54,7 +54,7 @@ export const COPY: HomeCopy = {
 export const DOWNLOAD: DownloadCopy = {
 	button: { plain: 'Scarica', soon: 'In arrivo', file: 'Scarica per {name}' },
 	title: 'Il file per il tuo sistema',
-	text: 'Non serve creare nessun account. L’applicazione non invia niente, quindi le tue impostazioni restano sul computer.',
+	text: 'Non serve creare nessun account e le tue impostazioni restano sul computer.',
 	soonPrivate: 'I primi pacchetti sono in preparazione. Il codice sorgente sarà pubblicato con la prima versione.',
 	soonText: `I primi pacchetti sono in preparazione. Nel frattempo puoi compilare ${NAME} dal codice sorgente.`,
 	unknownText: 'GitHub non ha risposto quando è stata generata questa pagina, perciò manca l’elenco dei file.',

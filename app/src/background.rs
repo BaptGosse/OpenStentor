@@ -9,8 +9,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use crate::paths;
-use crate::portable;
 use crate::platform::{self, tray as icon};
+use crate::portable;
 use crate::shortcuts::Emergency;
 
 pub use crate::gui::APP_ID;
