@@ -149,6 +149,10 @@ export global Ui {
     out property <bool> live: root.status == Status.connected || root.status == Status.demo;
     in-out property <bool> demo-notice: true;
 
+    /// Set at start: the processor draws the window, which cannot round a gradient, fill a shape
+    /// with one, blur a shadow or clip with a radius. Drawn parts then use flat colours.
+    in-out property <bool> software;
+
     /// Set by the window: the navigation shows icons only.
     in-out property <bool> compact;
     /// Set by the window: section names have their own column.

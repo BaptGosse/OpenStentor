@@ -81,6 +81,7 @@ fn freeze_command() -> String {
 /// What every window shows whatever its console: the fader scale, the version, the kernel parameter.
 pub fn dress(window: &Component) {
     wire_levels(window);
+    window.global::<Ui>().set_software(drawn_by_processor());
     window.set_version(env!("CARGO_PKG_VERSION").into());
     window.set_kernel_parameter(KERNEL_PARAMETER.into());
     window.set_kernel_command(freeze_command().into());
@@ -244,7 +245,16 @@ pub fn run(options: Options) -> Result<(), Box<dyn Error>> {
     }
 }
 
+static SOFTWARE_CHOSEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether the processor draws the window, which cannot round a gradient or blur a shadow.
+fn drawn_by_processor() -> bool {
+    SOFTWARE_CHOSEN.load(std::sync::atomic::Ordering::Relaxed)
+        || std::env::var("SLINT_BACKEND").is_ok_and(|name| name.contains("software"))
+}
+
 fn choose_renderer(renderer: Renderer) -> Result<(), slint::PlatformError> {
+    SOFTWARE_CHOSEN.store(renderer == Renderer::Software, std::sync::atomic::Ordering::Relaxed);
     let name = match renderer {
         Renderer::Auto => return Ok(()),
         Renderer::Gpu => "femtovg",
