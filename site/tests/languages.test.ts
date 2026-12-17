@@ -17,11 +17,11 @@ const LOANWORDS = new Set(['web', 'tests', 'test', 'guides', 'guide', 'shows', '
 /** Words that one language writes like English, because its speakers do. Each translator keeps their own line. */
 const OWN: Partial<Record<string, readonly string[]>> = {
 	de: ['host', 'system', 'simulator', 'game', 'hosting', 'in', 'unit'],
-	nl: ['help', 'processor', 'game', 'host', 'simulator', 'checksum', 'bit', 'multitrack in', 'in', 'unit'],
-	da: ['processor', 'system', 'simulator', 'host'],
+	nl: ['violet', 'help', 'processor', 'game', 'host', 'simulator', 'checksum', 'bit', 'multitrack in', 'in', 'unit'],
+	da: ['violet', 'processor', 'system', 'simulator', 'host'],
 	it: ['home', 'in', 'area', 'end to end'],
-	fr: ['notes', 'date'],
-	es: [],
+	fr: ['notes', 'date', 'violet', 'graphite'],
+	es: ['coral'],
 	ru: [],
 	zh: []
 };
@@ -62,7 +62,7 @@ describe.each(ALL.map((code) => [code]))('language %s', (code) => {
 
 	test('says which of its pages are not done, and only pages that exist', async () => {
 		const { fallback } = await load(code);
-		for (const page of fallback) expect(['home', 'downloads', 'guides', 'features', 'docs', 'tests', 'legal']).toContain(page);
+		for (const page of fallback) expect(['home', 'downloads', 'guides', 'features', 'docs', 'tests', 'brand', 'legal']).toContain(page);
 		expect(new Set(fallback).size).toBe(fallback.length);
 		if (code === DEFAULT) expect(fallback).toEqual([]);
 		const { messages } = await load(code);
@@ -173,6 +173,7 @@ describe.each(ALL.map((code) => [code]))('language %s', (code) => {
 			for (const [id, { description }] of Object.entries(messages.docs.pages)) check(messages.docs.title, description, `docs ${id}`);
 		}
 		if (pages.includes('tests')) check(messages.tests.title, messages.tests.description, 'tests');
+		if (pages.includes('brand')) check(messages.brand.title, messages.brand.description, 'brand', Math.min(158, limit.description[1]));
 		if (pages.includes('guides'))
 			for (const guide of Object.values(messages.guides.library)) {
 				check(guide.seoTitle, guide.description, guide.slug);
@@ -209,7 +210,7 @@ test('the pseudo-language is longer by a third, with accents, and keeps names, l
 test('English holds the texts moved from the first version of the site', async () => {
 	const { messages } = english;
 	expect(messages.home.copy.scenes.opening.title).toBe('Sounds like\na plan.');
-	expect(messages.home.copy.scenes.faders.title).toBe('They keep in touch.');
+	expect(messages.home.copy.scenes.faders.title).toBe('Move the faders from either side');
 	expect(messages.chrome.docs).toBe('Help');
 	const fr = (await load('fr')).messages;
 	expect(fr.home.copy.scenes.opening.title).toBe('Ça va\ns’entendre.');
@@ -221,7 +222,7 @@ test('a page is offered in a language when it is written there, and only then', 
 	const { offers } = await import('../src/lib/server/messages.ts');
 	for (const { code } of LANGUAGES) {
 		const written = await done(code);
-		for (const page of ['home', 'downloads', 'guides', 'features', 'docs', 'tests', 'legal'] as const) expect(`${code} ${page} ${await offers(code, page)}`).toBe(`${code} ${page} ${written.includes(page)}`);
+		for (const page of ['home', 'downloads', 'guides', 'features', 'docs', 'tests', 'brand', 'legal'] as const) expect(`${code} ${page} ${await offers(code, page)}`).toBe(`${code} ${page} ${written.includes(page)}`);
 	}
 });
 

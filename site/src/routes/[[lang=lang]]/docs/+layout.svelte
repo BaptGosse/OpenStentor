@@ -64,7 +64,7 @@
 			<ul class="hits">
 				{#each hits as hit (`${hit.slug}#${hit.id}`)}
 					<li>
-						<a href={`${place(docPath(data.lang, hit.slug))}${hit.id ? `#${hit.id}` : ''}`} onclick={() => (query = '')}>{hit.heading}</a>
+						<a href={`${place(hit.path ?? docPath(data.lang, hit.slug))}${hit.id ? `#${hit.id}` : ''}`} onclick={() => (query = '')}>{hit.heading}</a>
 						<span>{fill(text.results.in, { page: hit.page })}</span>
 						<p>{hit.excerpt}</p>
 					</li>

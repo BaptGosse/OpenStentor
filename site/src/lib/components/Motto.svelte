@@ -3,7 +3,7 @@
 	import { bump, smooth } from '#lib/speech.ts';
 	import Voice from './Voice.svelte';
 
-	let { motto, story }: { motto: readonly [string, string]; story: string } = $props();
+	let { motto, story, link }: { motto: readonly [string, string]; story: string; link?: { href: string; label: string } | undefined } = $props();
 
 	let voice: Voice;
 	let title: HTMLElement;
@@ -89,6 +89,7 @@
 	<h2 id="motto" bind:this={title}><span class="first" data-text={motto[0]}><span>{motto[0]}</span></span> <span class="second" data-text={motto[1]}><span>{motto[1]}</span></span></h2>
 	<div class="voice"><Voice bind:this={voice} /></div>
 	<p>{story}</p>
+	{#if link}<p class="more"><a href={link.href}>{link.label}</a></p>{/if}
 </section>
 
 <style>
@@ -145,5 +146,17 @@
 		max-width: 44ch;
 		color: #c9c9cf;
 		font-size: 1.0625rem;
+	}
+
+	.more {
+		margin-top: 0.75rem;
+	}
+
+	a {
+		color: #f5f5f7;
+	}
+
+	a:focus-visible {
+		outline-color: #f5f5f7;
 	}
 </style>

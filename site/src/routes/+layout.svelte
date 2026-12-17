@@ -34,6 +34,7 @@
 			{ path: pathOf('tests', lang, offered), label: text.tests }
 		].map(({ path, label }) => ({ href: href(path), label }))
 	);
+	const brand = $derived(href(pathOf('brand', lang, offered)));
 	const fonts = $derived(page.data.fonts ? generated(`fonts/${lang}`) : '');
 
 	/** What the script of the head must know: the site's base, the languages that have this page when it is a neutral one (and where), and on a home page the first picture. It runs once, as the page is read. */
@@ -92,7 +93,7 @@
 	{@render children()}
 </main>
 
-<Motto motto={text.motto} story={text.story} />
+<Motto motto={text.motto} story={text.story} link={isCurrent(brand) ? undefined : { href: brand, label: text.brandStory }} />
 
 <footer>
 	<p class="logo"><img src={href('/icon.svg')} alt="" width="44" height="44" />{NAME}</p>
@@ -100,6 +101,7 @@
 		{#each links as link (link.href)}<a href={link.href}>{link.label}</a>{/each}
 		{#if offered.guides}<a href={guides}>{text.guides}</a>{/if}
 		<a href={href(page.data.linux)}>{text.linux}</a>
+		<a href={brand}>{text.brand}</a>
 		{#if page.data.legal}<a href={href(page.data.legal)}>{text.legalNotice}</a>{/if}
 		{#if SOURCE.url}<a href={SOURCE.url}>{text.source}</a>{/if}
 		<a href={href('/licences.txt')}>{text.thirdParty}</a>

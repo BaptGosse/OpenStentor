@@ -4,14 +4,14 @@ Linux x86-64. Nothing that is new in this version has been seen on a real consol
 installed and opened on test machines, without a console, and are not signed. Do not use it for the first time during a
 live show, and save your setup first (Shows page, "Save the console as it is now").
 
-OpenStentor is a free, native companion for the RØDECaster Pro II: see the console live and set it from your
-computer, with a simple mode and an advanced mode, a command line and a local control socket. It is an independent
-project, not made by RØDE. Details: [README](https://github.com/BaptGosse/OpenStentor#readme),
+OpenStentor is a free, open-source application for the RØDECaster Pro II. It shows the console live and lets you control
+it from your computer, with a simple mode and an advanced mode, a command line and a local control socket. It is an
+independent project, not made by RØDE. Details: [README](https://github.com/BaptGosse/OpenStentor#readme),
 [what works today](https://github.com/BaptGosse/OpenStentor#what-works-today).
 
 ## What is new
 
-The three things you will notice first:
+The main additions:
 
 - **Names for the channels.** Press the title of the Channels page, type "Alice" or "Guest" and press Enter: the name
   shows wherever the channel is named, and `openstentor channel Alice mute` finds it. It stays on your computer and is
@@ -19,10 +19,10 @@ The three things you will notice first:
 - **Pads that act on your computer.** The editor of a trigger pad has "On this computer": play a sound (even into the
   stream), press a keyboard shortcut, run a command. It works while OpenStentor runs, and the shortcuts need a desktop
   with the RemoteDesktop portal (GNOME, KDE).
-- **Profiles of a mix.** Save what an output plays under a name and bring it back on any output, after a question that
-  says what would change.
+- **Profiles of a mix.** Save what an output plays under a name and bring it back on any output. It asks first, and
+  tells you what would change.
 
-And also:
+Also new:
 
 - Wireless microphones: whether a transmitter is connected, its battery, mute and recording, as far as the console says.
   Network, Bluetooth, calls and the date are shown with what to do when nothing is connected. All of it is read only.
@@ -36,7 +36,7 @@ The full list is in [CHANGELOG.md](https://github.com/BaptGosse/OpenStentor/blob
 
 ## Which file
 
-The repositories come first: they update OpenStentor with the system, and their commands are in the
+Use a repository if there is one for your system: it updates OpenStentor with the rest. The commands are in the
 [installation guide](https://github.com/BaptGosse/OpenStentor/blob/main/docs/install.md). Not yet: Flatpak, AUR,
 Homebrew, winget.
 
@@ -56,7 +56,7 @@ attestation: `gh attestation verify <file> --repo BaptGosse/OpenStentor`.
 Windows shows "Windows protected your PC": choose "More info", then "Run anyway". macOS refuses the first opening:
 System Settings, Privacy and Security, "Open Anyway". Both are expected: the files are not signed.
 
-## Coming back
+## Uninstalling
 
 The application writes its settings, shows and state in your own folders only (on Linux `~/.config/openstentor`,
 `~/.local/share/openstentor` and `~/.local/state/openstentor`, on Windows `%APPDATA%\openstentor`) and changes the
@@ -82,9 +82,9 @@ console, et ne sont pas signés (Windows et macOS les refusent d'abord : « Info
 pour la première fois pendant une émission en direct, et sauvegardez d'abord vos réglages (page Shows, enregistrer la
 console dans un fichier).
 
-C'est un compagnon libre et natif de la RØDECaster Pro II, indépendant de RØDE.
+OpenStentor est une application libre et gratuite pour la RØDECaster Pro II. C'est un projet indépendant de RØDE.
 
-Nouveautés. Les trois que vous verrez d'abord :
+Les principales nouveautés :
 
 - des noms pour les voies : cliquez sur le titre de la page Voies, tapez « Alice » ou « Invité », validez ; le nom
   s'affiche partout où la voie est nommée, et `openstentor channel Alice mute` la trouve. Il reste sur votre ordinateur
@@ -92,8 +92,8 @@ Nouveautés. Les trois que vous verrez d'abord :
 - des pads qui agissent sur votre ordinateur : jouer un son (même dans le stream), appuyer sur un raccourci clavier,
   lancer une commande. Cela marche tant qu'OpenStentor tourne, et les raccourcis demandent un bureau avec le portail
   RemoteDesktop (GNOME, KDE) ;
-- des profils de mixage : enregistrez ce que joue une sortie sous un nom et rappelez-le sur n'importe quelle sortie,
-  après une question qui dit ce qui changerait.
+- des profils de mixage : enregistrez ce que joue une sortie sous un nom et rappelez-le sur n'importe quelle sortie.
+  L'application demande d'abord, et dit ce qui changerait.
 
 Et aussi : les micros sans fil (connecté ou non, batterie, coupure du son et enregistrement, dans la mesure où la
 console les envoie) ; le réseau, le Bluetooth, les appels et la date, affichés avec ce qu'il faut faire quand rien
@@ -104,7 +104,7 @@ couleur sans carte graphique. La liste complète est dans le CHANGELOG.
 
 Prenez le fichier de votre système dans le tableau ci-dessus, en commençant par les dépôts, qui mettent OpenStentor à
 jour avec le système ; vérifiez-le avec `sha256sum -c SHA256SUMS --ignore-missing`. Les dépôts rpm, deb et Arch sont
-décrits dans le guide d'installation. Pour revenir en arrière, désinstallez avec le gestionnaire de paquets ; les
+décrits dans le guide d'installation. Pour désinstaller, passez par le gestionnaire de paquets ; les
 réglages et les shows restent dans `~/.config/openstentor` et `~/.local/share/openstentor` (`%APPDATA%\openstentor`
 sous Windows) jusqu'à ce que vous les supprimiez. Pour signaler un problème, ouvrez un ticket « Bug report » avec le
 rapport de diagnostic (Réglages, Diagnostic).

@@ -10,8 +10,8 @@ export const TESTS: TestsCopy = {
 	last: 'Dernière campagne le {date}, commit {commit}.',
 	log: 'Journal complet',
 	areas: {
-		'01': 'Connaître chaque valeur de la console',
-		'02': 'Une connexion qui ne casse jamais',
+		'01': 'Valeurs de la console',
+		'02': 'Connexion à la console',
 		'03': 'Système de design et cadre de l’application',
 		'04': 'Page Console',
 		'05': 'Entrées et microphones',
@@ -24,7 +24,7 @@ export const TESTS: TestsCopy = {
 		'12': 'Intégration du son de l’ordinateur',
 		'13': 'Automatisation et télécommande',
 		'14': 'Paquets Linux',
-		'15': 'Tous les systèmes, tous les processeurs',
+		'15': 'Systèmes et processeurs',
 		'16': 'Langues de l’application',
 		'19': 'Site web et résultats des tests',
 		'20': 'RØDECaster Duo',
@@ -49,11 +49,11 @@ export const TESTS: TestsCopy = {
 		failed: 'Échouées',
 		notRun: 'Non exécutées',
 		share: 'Répartition',
-		empty: 'La première campagne sera listée ici, avec ses chiffres et un lien vers son journal.'
+		empty: 'Aucune campagne pour l’instant. La première sera ajoutée ici, avec un lien vers son journal.'
 	},
 	hardware: {
 		title: `Séances sur une vraie ${COMPATIBLE}`,
-		text: 'Chaque séance, c’est une personne devant une vraie console, qui suit les manipulations du cahier de tests et note le résultat de chacune.',
+		text: 'Pendant une séance, quelqu’un suit le cahier de tests devant une vraie console et note ce que donne chaque manipulation.',
 		date: 'Date',
 		console: 'Console',
 		firmware: 'Micrologiciel',
@@ -67,6 +67,6 @@ export const TESTS: TestsCopy = {
 		crate: 'Crate',
 		lines: 'Lignes exécutées par les tests',
 		of: '{percent} % de {total}',
-		empty: 'Mesurée avec les tests unitaires : il n’y a pas encore de chiffre.'
+		empty: 'La couverture se mesure pendant les tests unitaires, et il n’y a pas encore de chiffre.'
 	}
 };
