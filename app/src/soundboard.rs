@@ -162,9 +162,10 @@ impl Soundboard {
 
     /// The page and the place in it of the tile `id`.
     pub fn position(&self, id: u32) -> Option<(usize, usize)> {
-        self.pages.iter().enumerate().find_map(|(p, page)| {
-            page.tiles.iter().position(|t| t.id == id).map(|i| (p, i))
-        })
+        self.pages
+            .iter()
+            .enumerate()
+            .find_map(|(p, page)| page.tiles.iter().position(|t| t.id == id).map(|i| (p, i)))
     }
 
     /// The tile called `name`, whatever the case.
@@ -296,7 +297,8 @@ impl Soundboard {
         let Some((page, from)) = self.position(id) else { return false };
         let list = &mut self.pages[page].tiles;
         let last = list.len().saturating_sub(1);
-        let to = (i64::try_from(from).unwrap_or(0) + i64::from(step)).clamp(0, i64::try_from(last).unwrap_or(0));
+        let to =
+            (i64::try_from(from).unwrap_or(0) + i64::from(step)).clamp(0, i64::try_from(last).unwrap_or(0));
         let to = usize::try_from(to).unwrap_or(from);
         if to == from {
             return false;
@@ -496,10 +498,9 @@ impl Fault {
     pub fn text(&self, local: bool) -> String {
         match self {
             Fault::Unknown(name) => tr!("No tile of the soundboard is called {name}", name = name),
-            Fault::Several(name) => tr!(
-                "Several tiles of the soundboard are called {name}: give them other names",
-                name = name
-            ),
+            Fault::Several(name) => {
+                tr!("Several tiles of the soundboard are called {name}: give them other names", name = name)
+            }
             Fault::Gone { name, file } if local => tr!(
                 "The sound of {name} is gone from this computer: {file}",
                 name = name,
@@ -668,7 +669,9 @@ pub fn status_of(play: &Play, running: &[(String, Duration)]) -> Status {
 
 /// Whether `path` is a sound file, by its extension.
 pub fn is_sound_file(path: &Path) -> bool {
-    path.extension().and_then(|e| e.to_str()).is_some_and(|e| EXTENSIONS.iter().any(|x| x.eq_ignore_ascii_case(e)))
+    path.extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| EXTENSIONS.iter().any(|x| x.eq_ignore_ascii_case(e)))
 }
 
 /// The index of a pad of the console in words, from its place in the banks: "Bank 2 pad 3".
@@ -796,7 +799,10 @@ mod tests {
         assert!(!board.move_before(c, 0, Some(c)), "before itself is nowhere");
         assert!(!board.move_before(c, 0, Some(a)), "already there");
         assert!(board.move_before(c, second, None));
-        assert_eq!((names(&board, 0), names(&board, 1)), (vec!["d".into(), "b".into(), "a".into()], vec!["c".into()]));
+        assert_eq!(
+            (names(&board, 0), names(&board, 1)),
+            (vec!["d".into(), "b".into(), "a".into()], vec!["c".into()])
+        );
         assert!(!board.move_before(c, 9, None));
         assert!(!board.move_before(777, 0, None));
     }

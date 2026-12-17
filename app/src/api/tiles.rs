@@ -110,7 +110,8 @@ mod tests {
 
     #[test]
     fn the_commands_travel_as_json() {
-        let play: Command = serde_json::from_str(r#"{"method":"sound.play","params":{"name":"Horn"}}"#).expect("play");
+        let play: Command =
+            serde_json::from_str(r#"{"method":"sound.play","params":{"name":"Horn"}}"#).expect("play");
         assert_eq!(play, Command::SoundPlay { name: "Horn".into() });
         let stop: Command = serde_json::from_str(r#"{"method":"sound.stop","params":{}}"#).expect("stop");
         assert_eq!(stop, Command::SoundStop { name: None });

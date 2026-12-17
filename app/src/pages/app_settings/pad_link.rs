@@ -15,7 +15,9 @@ use crate::api::sounds::{self, Play, SoundMode};
 use crate::chord::{Chord, Modifiers};
 use crate::pages::computer;
 use crate::pages::midi_bindings::{ActionKind, action_summary, trigger_summary};
-use crate::pages::pad_actions::{self, Applied, Built, Fields, Followed, Output, PadTrigger, Sends, What};
+use crate::pages::pad_actions::{
+    self, Applied, Built, Fields, Followed, Output, PadTrigger, Sends, TilePlan, What,
+};
 use crate::window::{self, At, Component};
 use crate::{AppWindow, PadBinding, PadsComputer, PadsPage};
 
@@ -103,27 +105,62 @@ pub fn trigger_pads(ui: &AppWindow, own: Option<i32>) -> Vec<(i32, bool)> {
         .collect()
 }
 
-/// Makes the pad `pad` play `play` when it is pressed, through the binding of the settings that
-/// answers its message; without `play`, takes that binding away. Nothing is written to the console.
-/// Gives what the person has to know when the bindings are switched off: they stay off.
-pub fn bind_tile(ui: &AppWindow, pad: i32, play: Option<Play>) -> Result<Option<String>, String> {
+/// What became of a pad that a tile of the soundboard plays.
+#[derive(Debug, PartialEq)]
+pub enum Bound {
+    /// The pad does what was asked. Says what the person has to know: the bindings are switched
+    /// off, or the pad does not send a release.
+    Done(Option<String>),
+    /// Another action of the person was there and the sound took its place; it can be given back.
+    Replaced(Binding, Option<String>),
+    /// What the pad does is no longer what the tile put there, or the binding is gone: nothing was
+    /// touched and the tile has to let go of the pad.
+    Lost(Option<Binding>),
+    /// The pad is one of another console than the one shown: nothing was touched.
+    Elsewhere,
+}
+
+/// The key of the console shown, which a pad of a tile is tied to.
+pub fn shown_console(ui: &AppWindow) -> Option<String> {
+    ui.session().seat().and_then(|seat| seat.key()).map(|key| key.to_hex())
+}
+
+/// Makes the pad `pad` of the console `console` play `play` when it is pressed, through the binding
+/// of the settings that answers its message; without `play`, lets go of it. `was` is the sound the
+/// tile put there before: the binding is only touched while it is exactly that, and a tile that
+/// takes a pad (`was` is `None`) names what it replaces. Nothing is written to the console.
+pub fn bind_tile(
+    ui: &AppWindow,
+    pad: i32,
+    console: Option<&str>,
+    play: Option<Play>,
+    was: Option<&Play>,
+) -> Result<Bound, String> {
     let shared = settings().ok_or_else(|| tr!("The settings are not ready yet."))?;
     let Some(pad) = pad_triggers(ui).into_iter().find(|p| p.index == pad) else {
         return Err(tr!("This pad is not a MIDI trigger pad of the console shown."));
     };
+    if console.is_some_and(|key| pad.console.map(|k| k.to_hex()).as_deref() != Some(key)) {
+        return Ok(Bound::Elsewhere);
+    }
     let component: &Component = ui;
     let panel = Panel { shared, window: component.as_weak() };
     let sets = play.is_some();
-    let built = match play {
-        Some(play) => Built::Set(crate::api::midi::Action::Sound(play)),
-        None => Built::Remove,
-    };
-    let (applied, off) = {
-        let mut prefs = panel.prefs.borrow_mut();
-        let applied = pad_actions::apply(&mut prefs.midi_bindings, &pad, built);
+    let hold = play.as_ref().is_some_and(|p| p.mode == SoundMode::Hold);
+    let (planned, off) = {
+        let prefs = panel.prefs.borrow();
+        let found = pad_actions::own_binding(&prefs.midi_bindings, &pad).map(|i| &prefs.midi_bindings[i]);
+        let planned = pad_actions::plan_tile(found, play.as_ref(), was);
         let off = sets && !prefs.midi_enabled;
-        (applied, off.then(|| off_text(prefs.midi_bindings.len().saturating_sub(1))))
+        (planned, off.then(|| off_text(prefs.midi_bindings.len().saturating_sub(1))))
     };
+    let (built, replaced) = match planned {
+        TilePlan::Nothing => return Ok(Bound::Done(None)),
+        TilePlan::Lost(binding) => return Ok(Bound::Lost(binding)),
+        TilePlan::Apply(built) => (built, None),
+        TilePlan::Replace(built, binding) => (built, Some(binding)),
+    };
+    let applied = pad_actions::apply(&mut panel.prefs.borrow_mut().midi_bindings, &pad, built);
     match applied {
         Applied::Unchanged => {}
         Applied::Changed => {
@@ -136,7 +173,50 @@ pub fn bind_tile(ui: &AppWindow, pad: i32, play: Option<Play>) -> Result<Option<
             panel.reconfigure();
         }
     }
-    Ok(off)
+    let hold = hold.then(|| hold_note(&pad)).filter(|note| !note.is_empty());
+    let note = match (off, hold) {
+        (Some(off), Some(hold)) => Some(format!("{off} {hold}")),
+        (one, other) => one.or(other),
+    };
+    Ok(match replaced {
+        Some(binding) => Bound::Replaced(binding, note),
+        None => Bound::Done(note),
+    })
+}
+
+/// Gives back to the pad the action that a tile replaced, if the pad still plays that tile's sound.
+/// Tells whether it did.
+pub fn give_back(
+    ui: &AppWindow,
+    pad: i32,
+    console: Option<&str>,
+    previous: &Binding,
+    ours: &Play,
+) -> Result<bool, String> {
+    let shared = settings().ok_or_else(|| tr!("The settings are not ready yet."))?;
+    let Some(pad) = pad_triggers(ui).into_iter().find(|p| p.index == pad) else {
+        return Err(tr!("This pad is not a MIDI trigger pad of the console shown."));
+    };
+    if console.is_some_and(|key| pad.console.map(|k| k.to_hex()).as_deref() != Some(key)) {
+        return Ok(false);
+    }
+    let component: &Component = ui;
+    let panel = Panel { shared, window: component.as_weak() };
+    let still_ours = {
+        let prefs = panel.prefs.borrow();
+        pad_actions::own_binding(&prefs.midi_bindings, &pad)
+            .is_some_and(|i| prefs.midi_bindings[i].action == crate::api::midi::Action::Sound(ours.clone()))
+    };
+    if !still_ours {
+        return Ok(false);
+    }
+    let built = Built::Set(previous.action.clone());
+    let applied = pad_actions::apply(&mut panel.prefs.borrow_mut().midi_bindings, &pad, built);
+    if applied == Applied::Changed {
+        panel.save();
+        panel.reconfigure();
+    }
+    Ok(true)
 }
 
 /// Says that the bindings are switched off, and how many others run with them.

@@ -507,8 +507,13 @@ export global Soundboard {
     in property <[string]> pad-choices;
     in property <int> pad-choice;
     in property <bool> pad-offered;
+    /// Says what a tile put its sound over on its pad, which `undo-pad` gives back; empty when it
+    /// replaced nothing.
+    in property <string> pad-taken;
     /// The file of the soundboard cannot be read, so it is left alone.
     in property <bool> damaged;
+    /// The file was written by a newer version, so it is shown and never written over.
+    in property <bool> newer;
     in property <bool> any-playing;
     /// 1 asks whether to remove the tile chosen, 2 the page shown.
     in-out property <int> confirm;
@@ -527,6 +532,12 @@ export global Soundboard {
     callback set-mode(int, int);
     callback set-shortcut(int, bool);
     callback set-pad(int, int);
+    callback undo-pad();
+    /// A name is being typed, not confirmed yet: the tile or the page, and what is typed.
+    callback tile-name-typed(int, string);
+    callback page-name-typed(int, string);
+    /// Lets go of the tiles that a press holds down.
+    callback release-held();
     callback move-to-page(int, int);
     callback remove-tile(int);
     callback sound-chosen(string);

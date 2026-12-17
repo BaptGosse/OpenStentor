@@ -369,23 +369,26 @@ mod tests {
         let board = Board::default();
         let one = play(SoundMode::OneShot);
         let other = Play { file: PathBuf::from("/sounds/other.wav"), ..one.clone() };
-        board.press_with(&one, |p| {
-            board.stop_all();
-            sleeper(p)
-        })
-        .expect("dropped");
+        board
+            .press_with(&one, |p| {
+                board.stop_all();
+                sleeper(p)
+            })
+            .expect("dropped");
         assert_eq!(board.count(), 0, "Escape came before the sound was ready");
-        board.press_with(&one, |p| {
-            board.stop(&other);
-            sleeper(p)
-        })
-        .expect("started");
+        board
+            .press_with(&one, |p| {
+                board.stop(&other);
+                sleeper(p)
+            })
+            .expect("started");
         assert_eq!(board.count(), 1, "the stop of another sound does not reach it");
-        board.press_with(&other, |p| {
-            board.stop(p);
-            sleeper(p)
-        })
-        .expect("dropped");
+        board
+            .press_with(&other, |p| {
+                board.stop(p);
+                sleeper(p)
+            })
+            .expect("dropped");
         assert_eq!(board.count(), 1, "the stop of this very sound does");
         board.press_with(&other, sleeper).expect("a later press starts again");
         assert_eq!(board.count(), 2);
@@ -397,18 +400,20 @@ mod tests {
     fn a_held_sound_that_is_let_go_while_it_is_prepared_never_plays() {
         let board = Board::default();
         let hold = play(SoundMode::Hold);
-        board.press_with(&hold, |p| {
-            board.release(p);
-            sleeper(p)
-        })
-        .expect("dropped");
+        board
+            .press_with(&hold, |p| {
+                board.release(p);
+                sleeper(p)
+            })
+            .expect("dropped");
         assert_eq!(board.count(), 0);
         let toggle = play(SoundMode::Toggle);
-        board.press_with(&toggle, |p| {
-            board.release(p);
-            sleeper(p)
-        })
-        .expect("started");
+        board
+            .press_with(&toggle, |p| {
+                board.release(p);
+                sleeper(p)
+            })
+            .expect("started");
         assert_eq!(board.count(), 1, "a release only matters to a sound that plays while held");
         board.stop_all();
     }
