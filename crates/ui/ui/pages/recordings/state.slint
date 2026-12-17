@@ -90,8 +90,10 @@ export struct CutRow {
 /// A way to set the loudness: its name, what it does, and the numbers for the advanced mode.
 export struct LoudnessRow {
     title: string,
+    /// What it does, or why it cannot be chosen.
     hint: string,
     numbers: string,
+    enabled: bool,
 }
 
 export global RecordingsPage {
@@ -166,7 +168,8 @@ export global RecordingsPage {
     in property <bool> can-mix;
     in property <bool> mix;
     in property <int> export-count;
-    in property <string> export-blocker;
+    /// What this computer lacks to write every format.
+    in property <string> export-note;
     in property <string> export-summary;
     in property <bool> export-busy;
 
@@ -202,7 +205,10 @@ export global RecordingsPage {
     in property <string> cover-note;
     in property <string> chapters-note;
     in property <string> export-estimate;
+    /// How many of the recordings ticked on the shelf are exported in place of the open one.
     in property <int> export-recordings: 0;
+    /// The name of the one that is ticked, when it is the only one.
+    in property <string> export-ticked;
     in property <float> export-progress;
     in property <string> export-stage;
     in property <string> local-name;

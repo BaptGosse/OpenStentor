@@ -711,6 +711,7 @@ component Cuts inherits VerticalLayout {
 component Choice inherits Touchable {
     in property <LoudnessRow> entry;
     in property <bool> chosen;
+    enabled: root.entry.enabled;
     accessible-checkable: true;
     accessible-checked: root.chosen;
     label: root.entry.title;
@@ -747,7 +748,7 @@ component Choice inherits Touchable {
             horizontal-stretch: 1;
             Text {
                 text: root.entry.title;
-                color: Theme.legend;
+                color: root.enabled ? Theme.legend : Theme.legend-soft;
                 font-size: Theme.text-strong;
                 font-weight: root.chosen ? Theme.heavy : Theme.bold;
                 wrap: word-wrap;
@@ -905,8 +906,8 @@ component Export inherits VerticalLayout {
             font-size: Theme.text-body;
             wrap: word-wrap;
         }
-        if RecordingsPage.export-blocker != "": Text {
-            text: RecordingsPage.export-blocker;
+        if RecordingsPage.export-note != "": Text {
+            text: RecordingsPage.export-note;
             color: Theme.legend-soft;
             font-size: Theme.text-small;
             wrap: word-wrap;
@@ -957,6 +958,12 @@ component Export inherits VerticalLayout {
     }
     if !RecordingsPage.export-busy: VerticalLayout {
         spacing: Theme.s2;
+        if RecordingsPage.export-ticked != "": Text {
+            text: @tr("{} is ticked in the list: it is the one that is exported.", RecordingsPage.export-ticked);
+            color: Theme.legend;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
         HorizontalLayout {
             spacing: Theme.s3;
             Text {
@@ -981,9 +988,9 @@ component Export inherits VerticalLayout {
             Button {
                 height: Theme.control-main;
                 kind: ButtonKind.main;
-                text: RecordingsPage.export-recordings > 1 ? @tr("Export {} recordings", RecordingsPage.export-recordings) : RecordingsPage.export-count == 0 ? @tr("Export") : RecordingsPage.export-count == 1 ? @tr("Export 1 track") : @tr("Export {} tracks", RecordingsPage.export-count);
+                text: RecordingsPage.export-recordings > 1 ? @tr("Export {} recordings", RecordingsPage.export-recordings) : RecordingsPage.export-recordings == 1 ? @tr("Export 1 recording") : RecordingsPage.export-count == 0 ? @tr("Export") : RecordingsPage.export-count == 1 ? @tr("Export 1 track") : @tr("Export {} tracks", RecordingsPage.export-count);
                 icon: Icons.upload;
-                enabled: (RecordingsPage.export-count > 0 || RecordingsPage.export-recordings > 1) && RecordingsPage.export-blocker == "";
+                enabled: RecordingsPage.export-count > 0 || RecordingsPage.export-recordings > 0;
                 clicked => {
                     RecordingsPage.export-tracks();
                 }

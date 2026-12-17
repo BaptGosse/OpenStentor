@@ -802,7 +802,7 @@ fn push_local(ui: &AppWindow, st: &State) {
     page.set_mix(st.mix);
     page.set_export_summary(st.export_summary.as_str().into());
     page.set_export_busy(st.export_busy);
-    page.set_export_blocker(export_blocker(st).into());
+    page.set_export_note(export_note(st).into());
     page.set_player_missing(
         if st.env.player.is_none() { i18n::t(platform::RECORDING_PLAYER_MISSING) } else { String::new() }
             .into(),
@@ -826,7 +826,7 @@ fn push_local(ui: &AppWindow, st: &State) {
     detail::push(ui, st);
 }
 
-fn export_blocker(st: &State) -> String {
+fn export_note(st: &State) -> String {
     if st.env.ffmpeg.is_none() {
         let how = openstentor_device::platform::install_hint("ffmpeg").unwrap_or("see ffmpeg.org");
         return tr!(

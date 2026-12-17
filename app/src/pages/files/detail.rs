@@ -213,6 +213,11 @@ fn format_of(st: &State) -> Format {
     st.formats.get(st.format).copied().unwrap_or(Format::Wav)
 }
 
+/// The volume of the exports: the one that was chosen, if this computer can change it.
+fn loudness_of(st: &State) -> Loudness {
+    if st.env.ffmpeg.is_some() { st.detail.loudness } else { Loudness::AsRecorded }
+}
+
 /// What the page shows of the open recording beyond the waveform.
 pub fn push(ui: &AppWindow, st: &State) {
     let page = ui.global::<RecordingsPage>();
@@ -280,10 +285,18 @@ pub fn push(ui: &AppWindow, st: &State) {
     );
     let loud: Vec<LoudnessRow> = Loudness::ALL
         .iter()
-        .map(|l| LoudnessRow { title: l.title().into(), hint: l.hint().into(), numbers: l.numbers().into() })
+        .map(|l| {
+            let enabled = st.env.ffmpeg.is_some() || l.lufs().is_none();
+            LoudnessRow {
+                title: l.title().into(),
+                hint: if enabled { l.hint() } else { tr!("Install ffmpeg to change the volume.") }.into(),
+                numbers: l.numbers().into(),
+                enabled,
+            }
+        })
         .collect();
     set_rows(page.get_loudness_rows(), loud, |m| page.set_loudness_rows(m));
-    page.set_loudness(Loudness::ALL.iter().position(|l| *l == d.loudness).unwrap_or(0) as i32);
+    page.set_loudness(Loudness::ALL.iter().position(|l| *l == loudness_of(st)).unwrap_or(0) as i32);
     page.set_tag_title(effective_title(st).into());
     page.set_tag_author(st.settings.author.as_str().into());
     page.set_tag_show(st.settings.show.as_str().into());
@@ -321,8 +334,12 @@ pub fn push(ui: &AppWindow, st: &State) {
             .unwrap_or_default()
             .into(),
     );
-    let batch = st.locals.iter().filter(|l| d.ticked.contains(&l.dir)).count();
-    page.set_export_recordings(batch as i32);
+    let ticked = if d.ticked.is_empty() { Vec::new() } else { exported(st) };
+    page.set_export_recordings(ticked.len() as i32);
+    page.set_export_ticked(match ticked.as_slice() {
+        [(local, _)] => local.name.as_str().into(),
+        _ => SharedString::new(),
+    });
     page.set_export_progress(d.progress);
     page.set_export_stage(d.stage.as_str().into());
     page.set_local_name(st.selected_local().map(|l| l.name.as_str()).unwrap_or_default().into());
@@ -531,7 +548,7 @@ pub fn job(st: &State) -> Option<Job> {
         items,
         destination: exports_dir(&st.folder()),
         format: format_of(st),
-        loudness: st.detail.loudness,
+        loudness: loudness_of(st),
     })
 }
 
