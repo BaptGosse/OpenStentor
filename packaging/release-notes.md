@@ -1,7 +1,8 @@
-**OpenStentor 0.2.0 is a beta.** Little of it has been confirmed on a real console: the Linux x86-64 build was tried
-with a RØDECaster Pro II, nothing else was. The Windows and macOS files were installed and opened on test machines,
-without a console, and are not signed. Do not use it for the first time during a live show, and save your setup first (Shows page,
-"Save the console as it is now").
+**OpenStentor 0.3.0 is a beta.** Muting, listening, the virtual faders, the pads, sending sounds to pads, recording a
+sound onto a pad, and cutting and exporting recordings were tried by hand with a RØDECaster Pro II on firmware 1.7.7, on
+Linux x86-64. Nothing that is new in this version has been seen on a real console yet. The Windows and macOS files were
+installed and opened on test machines, without a console, and are not signed. Do not use it for the first time during a
+live show, and save your setup first (Shows page, "Save the console as it is now").
 
 OpenStentor is a free, native companion for the RØDECaster Pro II: see the console live and set it from your
 computer, with a simple mode and an advanced mode, a command line and a local control socket. It is an independent
@@ -10,34 +11,44 @@ project, not made by RØDE. Details: [README](https://github.com/BaptGosse/OpenS
 
 ## What is new
 
-- The application speaks nine languages: English, French, German, Dutch, Italian, Spanish, Chinese, Russian and
-  Danish. It follows your computer; Settings, Appearance and language changes it at once.
-- Pads: record a sound on the computer from what the console sends, cut it and put it on a pad.
-- Recordings on the computer: listen from any place, cut the start, the end or a passage without touching the
-  original, rename, delete to the trash, and export for podcasts or video sites with title, cover and chapters.
-- A few desktop notifications, each with its switch, and global keyboard shortcuts where your desktop offers them
-  (GNOME 48 and later, KDE). The list is in [CHANGELOG.md](https://github.com/BaptGosse/OpenStentor/blob/main/CHANGELOG.md).
-- New commands: `openstentor record toggle`, `mute-all` and `pad shown`.
-- **Windows: 0.1.0 closed as soon as it was opened. This version corrects it**, with a real installer in nine languages
-  that replaces 0.1.0 and keeps your shows.
+The three things you will notice first:
 
-None of this has been seen on a real console yet: it was written against the simulated one.
+- **Names for the channels.** Press the title of the Channels page, type "Alice" or "Guest" and press Enter: the name
+  shows wherever the channel is named, and `openstentor channel Alice mute` finds it. It stays on your computer and is
+  never written to the console.
+- **Pads that act on your computer.** The editor of a trigger pad has "On this computer": play a sound (even into the
+  stream), press a keyboard shortcut, run a command. It works while OpenStentor runs, and the shortcuts need a desktop
+  with the RemoteDesktop portal (GNOME, KDE).
+- **Profiles of a mix.** Save what an output plays under a name and bring it back on any output, after a question that
+  says what would change.
+
+And also:
+
+- Wireless microphones: whether a transmitter is connected, its battery, mute and recording, as far as the console says.
+  Network, Bluetooth, calls and the date are shown with what to do when nothing is connected. All of it is read only.
+- A sample rate for exports (as recorded, 44.1 or 48 kHz) in advanced mode.
+- The size of the reverb and the type of the robot voice of an effect pad, under test: they stay off until Settings,
+  Under test, is switched on.
+- A look that keeps its round shapes and flat colours without a graphics card, and a few details: a unity mark on the
+  faders, "-100 ms" and "+100 ms" keys for the output delay, a track for the progress of a pad.
+
+The full list is in [CHANGELOG.md](https://github.com/BaptGosse/OpenStentor/blob/main/CHANGELOG.md).
 
 ## Which file
 
-| System | File |
-|--------|------|
-| Fedora, Nobara, Bazzite | `openstentor-0.2.0-1.*.x86_64.rpm` (or `aarch64`), then `sudo dnf install ./<file>` |
-| Debian, Ubuntu, Mint, Pop!_OS | `openstentor_0.2.0_amd64.deb` (`arm64`, `armhf`, `riscv64`, `i386`), then `sudo apt install ./<file>` |
-| Arch, Manjaro, EndeavourOS | `openstentor-0.2.0-1-x86_64.pkg.tar.zst` (`aarch64`), then `sudo pacman -U ./<file>` |
-| Any other Linux | `OpenStentor-0.2.0-x86_64.AppImage` (or `aarch64`): it cannot install the freeze guard, see the guide |
-| Alpine, postmarketOS | `openstentor-0.2.0-linux-musl-<processor>.tar.gz` |
-| Windows 10, 11 | `openstentor-0.2.0-windows-setup.exe` for any processor, or the smaller `openstentor-0.2.0-windows-x86_64.msi` (`aarch64`, `i686`) |
-| macOS 12 and later | `openstentor-0.2.0-macos-universal.dmg` |
-
-The rpm, deb and Arch repositories, which update OpenStentor with the system, are described in the
+The repositories come first: they update OpenStentor with the system, and their commands are in the
 [installation guide](https://github.com/BaptGosse/OpenStentor/blob/main/docs/install.md). Not yet: Flatpak, AUR,
 Homebrew, winget.
+
+| System | Repository | File of this release |
+|--------|------------|----------------------|
+| Fedora, Nobara, Bazzite | rpm repository | `openstentor-0.3.0-1.*.x86_64.rpm` (or `aarch64`), then `sudo dnf install ./<file>` |
+| Debian, Ubuntu, Mint, Pop!_OS | deb repository | `openstentor_0.3.0_amd64.deb` (`arm64`, `armhf`, `riscv64`, `i386`), then `sudo apt install ./<file>` |
+| Arch, Manjaro, EndeavourOS | Arch repository | `openstentor-0.3.0-1-x86_64.pkg.tar.zst` (`aarch64`), then `sudo pacman -U ./<file>` |
+| Any other Linux | none | `OpenStentor-0.3.0-x86_64.AppImage` (or `aarch64`): it cannot install the freeze guard, see the guide |
+| Alpine, postmarketOS | none | `openstentor-0.3.0-linux-musl-<processor>.tar.gz` |
+| Windows 10, 11 | none | `openstentor-0.3.0-windows-setup.exe` for any processor, or the smaller `openstentor-0.3.0-windows-x86_64.msi` (`aarch64`, `i686`) |
+| macOS 12 and later | none | `openstentor-0.3.0-macos-universal.dmg` |
 
 Check the files: `sha256sum -c SHA256SUMS --ignore-missing`. Each one also carries a build provenance
 attestation: `gh attestation verify <file> --repo BaptGosse/OpenStentor`.
@@ -62,31 +73,38 @@ problems are reported in private: see SECURITY.md.
 
 ## En français
 
-**OpenStentor 0.2.0 est une bêta.** Peu de choses ont été confirmées sur une vraie console : seule la version
-Linux x86-64 a été essayée avec une RØDECaster Pro II. Les fichiers Windows et macOS ont été installés et ouverts
-sur des machines d'essai, sans console, et ne sont pas signés (Windows et macOS les refusent d'abord : « Informations complémentaires » puis
+**OpenStentor 0.3.0 est une bêta.** Couper le son, écouter, les faders virtuels, les pads, envoyer des sons sur les
+pads, enregistrer un son sur un pad, et couper et exporter des enregistrements ont été essayés à la main avec une
+RØDECaster Pro II en firmware 1.7.7, sous Linux x86-64. Rien de ce qui est nouveau dans cette version n'a encore été vu
+sur une vraie console. Les fichiers Windows et macOS ont été installés et ouverts sur des machines d'essai, sans
+console, et ne sont pas signés (Windows et macOS les refusent d'abord : « Informations complémentaires » puis
 « Exécuter quand même », ou Réglages Système, Confidentialité et sécurité, « Ouvrir quand même »). Ne l'utilisez pas
 pour la première fois pendant une émission en direct, et sauvegardez d'abord vos réglages (page Shows, enregistrer la
 console dans un fichier).
 
 C'est un compagnon libre et natif de la RØDECaster Pro II, indépendant de RØDE.
 
-Nouveautés :
+Nouveautés. Les trois que vous verrez d'abord :
 
-- l'application parle neuf langues (anglais, français, allemand, néerlandais, italien, espagnol, chinois, russe et
-  danois) ; elle suit votre ordinateur, et Réglages, Apparence et langue la change aussitôt ;
-- pads : enregistrer un son sur l'ordinateur à partir de ce que la console envoie, le couper et le poser sur un pad ;
-- enregistrements sur l'ordinateur : écouter depuis n'importe quel endroit, couper le début, la fin ou un passage
-  sans toucher à l'original, renommer, mettre à la corbeille, et exporter pour les podcasts ou les sites de vidéo avec
-  titre, pochette et chapitres ;
-- quelques notifications du bureau, chacune avec son interrupteur, et des raccourcis clavier globaux là où votre bureau
-  les propose (GNOME 48 et suivants, KDE) ;
-- nouvelles commandes : `openstentor record toggle`, `mute-all` et `pad shown`.
+- des noms pour les voies : cliquez sur le titre de la page Voies, tapez « Alice » ou « Invité », validez ; le nom
+  s'affiche partout où la voie est nommée, et `openstentor channel Alice mute` la trouve. Il reste sur votre ordinateur
+  et n'est jamais écrit sur la console ;
+- des pads qui agissent sur votre ordinateur : jouer un son (même dans le stream), appuyer sur un raccourci clavier,
+  lancer une commande. Cela marche tant qu'OpenStentor tourne, et les raccourcis demandent un bureau avec le portail
+  RemoteDesktop (GNOME, KDE) ;
+- des profils de mixage : enregistrez ce que joue une sortie sous un nom et rappelez-le sur n'importe quelle sortie,
+  après une question qui dit ce qui changerait.
 
-Rien de cela n'a encore été vu sur une vraie console : tout a été écrit contre la console simulée.
+Et aussi : les micros sans fil (connecté ou non, batterie, coupure du son et enregistrement, dans la mesure où la
+console les envoie) ; le réseau, le Bluetooth, les appels et la date, affichés avec ce qu'il faut faire quand rien
+n'est connecté, le tout en lecture seule ; une fréquence d'échantillonnage pour les exports (telle qu'enregistrée,
+44,1 ou 48 kHz) en mode avancé ; la taille de la réverbération et la voix de robot d'un pad d'effets, en test
+(désactivées tant que Réglages, En test, n'est pas activé) ; un aspect qui garde ses formes rondes et ses aplats de
+couleur sans carte graphique. La liste complète est dans le CHANGELOG.
 
-Prenez le fichier de votre système dans le tableau ci-dessus ; vérifiez-le avec `sha256sum -c SHA256SUMS
---ignore-missing`. Les dépôts rpm, deb et Arch sont décrits dans le guide d'installation. Pour revenir en arrière,
-désinstallez avec le gestionnaire de paquets ; les réglages et les shows restent dans `~/.config/openstentor` et
-`~/.local/share/openstentor` (`%APPDATA%\openstentor` sous Windows) jusqu'à ce que vous les supprimiez. Pour signaler
-un problème, ouvrez un ticket « Bug report » avec le rapport de diagnostic (Réglages, Diagnostic).
+Prenez le fichier de votre système dans le tableau ci-dessus, en commençant par les dépôts, qui mettent OpenStentor à
+jour avec le système ; vérifiez-le avec `sha256sum -c SHA256SUMS --ignore-missing`. Les dépôts rpm, deb et Arch sont
+décrits dans le guide d'installation. Pour revenir en arrière, désinstallez avec le gestionnaire de paquets ; les
+réglages et les shows restent dans `~/.config/openstentor` et `~/.local/share/openstentor` (`%APPDATA%\openstentor`
+sous Windows) jusqu'à ce que vous les supprimiez. Pour signaler un problème, ouvrez un ticket « Bug report » avec le
+rapport de diagnostic (Réglages, Diagnostic).
