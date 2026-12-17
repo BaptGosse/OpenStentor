@@ -610,6 +610,32 @@ fn finish_batch(notify: &dyn Fn(Update), report: BatchReport) {
     notify(Update::Batch(BatchUpdate::Finished(report)));
 }
 
+/// Fails the sounds whose pad was not told about them, though their file was copied: they are on no
+/// pad. Returns why for the first one; without `why`, the pad itself is missing.
+fn fail_untold(
+    items: &mut [ItemReport],
+    sends: &[SendMeta],
+    tree: Option<&Node>,
+    why: Option<&str>,
+) -> Option<String> {
+    let mut first = None;
+    for send in sends {
+        let Some(item) = items.get_mut(send.item).filter(|item| item.state == ItemState::Done) else {
+            continue;
+        };
+        let ItemOutput::Placed { placed, .. } = &item.output else { continue };
+        let pad = tree.and_then(|t| pads::find_pad(t, send.pad_index));
+        if pad.is_some_and(|pad| pad.file_path == placed.console_path) {
+            continue;
+        }
+        let why = why
+            .map_or_else(|| tr!("there is no pad {pad_index}", pad_index = send.pad_index), str::to_string);
+        item.state = ItemState::Failed(why.clone());
+        first.get_or_insert(why);
+    }
+    first
+}
+
 fn file_name_of(path: &str) -> String {
     path.rsplit(['/', '\\']).next().unwrap_or_default().to_string()
 }
@@ -1252,7 +1278,7 @@ impl Transfers {
         storage: StorageFactory,
         notify: &dyn Fn(Update),
     ) -> Result<(), SessionError> {
-        let Outcome { mut status, items, mut warning } = outcome;
+        let Outcome { mut status, mut items, mut warning } = outcome;
         if active.overdue && status == BatchStatus::Cancelled {
             status = BatchStatus::Failed(tr!("the transfer stopped moving").into());
         }
@@ -1265,6 +1291,7 @@ impl Transfers {
             if !active.sends.is_empty() || active.plan.is_some() {
                 status = BatchStatus::Failed(why.to_string());
             }
+            fail_untold(&mut items, &active.sends, backend.tree(), Some(&why.to_string()));
             self.give_back(backend, storage, false)?;
         } else if active.entered.is_some()
             && let Some(tree) = backend.tree()
@@ -1285,9 +1312,13 @@ impl Transfers {
                     }
                 }
             }
-            match send_all(backend, changes) {
-                Err(SessionError::Refused(why)) => status = BatchStatus::Failed(why.to_string()),
-                sent => sent?,
+            let refused = match send_all(backend, changes) {
+                Err(SessionError::Refused(why)) => Some(why.to_string()),
+                sent => sent.map(|()| None)?,
+            };
+            let untold = fail_untold(&mut items, &active.sends, backend.tree(), refused.as_deref());
+            if let Some(why) = refused.or(untold) {
+                status = BatchStatus::Failed(why);
             }
             let copied = |(item, report): (&Item, &ItemReport)| match (item, &report.output) {
                 (Item::Keep { console_path, .. }, ItemOutput::Copied { path, .. }) => {
@@ -1667,7 +1698,7 @@ fn run_batch(job: &JobContext, storage: &mut dyn Storage) -> Outcome {
             let _ = storage.detach();
             match e {
                 transfer::Error::Cancelled => run.cancel_pending(),
-                e => run.fail_pending(&e.to_string()),
+                e => run.fail_pending(&failure_text(&e)),
             }
             return run.outcome(None);
         }
@@ -1683,7 +1714,7 @@ fn run_batch(job: &JobContext, storage: &mut dyn Storage) -> Outcome {
     };
     match free {
         Some(free) if needed > 0 && needed.saturating_add(FREE_SPACE_MARGIN) > free => {
-            let why = transfer::Error::NoSpace { needed, free }.to_string();
+            let why = failure_text(&transfer::Error::NoSpace { needed, free });
             for i in run.pending() {
                 if matches!(job.items[i], Item::Send(_) | Item::Place(_)) {
                     run.set(i, ItemState::Failed(why.clone()));
@@ -2454,8 +2485,80 @@ mod tests {
         let report = h.run(request);
         let ItemState::Failed(why) = &report.items[0].state else { panic!("expected a failure") };
         assert!(why.contains("too full"), "{why}");
+        assert_eq!(
+            advice_for(why),
+            Some(transfer::Advice::FreeSpace),
+            "whatever the language of the message"
+        );
         assert!(std::fs::read_dir(h.volume.root().join("pads").join("21")).map_or(true, |d| d.count() == 0));
         assert_eq!(h.mode(), Some(transfer::TRANSFER_OFF));
+    }
+
+    /// A storage that never appears on this computer.
+    struct Absent;
+
+    impl Storage for Absent {
+        fn attach(&mut self, _: Duration, _: &dyn Fn() -> bool) -> Result<Volume, transfer::Error> {
+            Err(transfer::Error::VolumeNotFound)
+        }
+
+        fn detach(&mut self) -> Result<(), transfer::Error> {
+            Ok(())
+        }
+
+        fn release(&mut self) -> Result<(), transfer::Error> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_storage_that_does_not_appear_says_to_look_at_the_cable() {
+        let mut h = Harness::new();
+        let file = h.ctx.home.shows.join("s.wav");
+        wav(&file, 100, 7);
+        let factory = |_: VolumeKind, _: bool| -> Box<dyn Storage> { Box::new(Absent) };
+        let notify = h.notify();
+        let request = BatchRequest::new(5, vec![Item::Send(SendItem::new(20, file, ""))]);
+        h.transfers.run_batch(&h.backend, request, &h.ctx, &factory, &notify);
+        while h.finished(5).is_none() {
+            if let Ok(Command::Job(Job(message))) = h.rx.recv_timeout(Duration::from_secs(5)) {
+                h.transfers.handle(&mut h.backend, message, &h.ctx, &factory, &notify).expect("handle");
+            }
+        }
+        let report = h.finished(5).expect("report");
+        let ItemState::Failed(why) = &report.items[0].state else { panic!("expected a failure") };
+        assert_eq!(advice_for(why), Some(transfer::Advice::CheckCable));
+        assert_eq!(h.mode(), Some(transfer::TRANSFER_OFF));
+    }
+
+    #[test]
+    fn a_sound_whose_pad_was_not_told_is_not_sent() {
+        let h = Harness::new();
+        let tree = h.backend.tree().expect("tree");
+        let path = h.pad(0).expect("pad 0").file_path;
+        let item = |console_path: &str| ItemReport {
+            state: ItemState::Done,
+            output: ItemOutput::Placed {
+                placed: Placed {
+                    file_name: "s.wav".into(),
+                    volume_path: PathBuf::new(),
+                    console_path: console_path.into(),
+                },
+                reused: false,
+            },
+        };
+        let send = |item: usize, pad_index: i32| SendMeta { item, pad_index, name: "s".into() };
+        let mut items = vec![item(&path), item("/Application/emmc-data/pads/1/new.wav")];
+        let told = [send(0, 0)];
+        assert_eq!(fail_untold(&mut items, &told, Some(tree), None), None);
+        assert_eq!(items[0].state, ItemState::Done, "its pad plays it");
+        let both = [send(0, 0), send(1, 0)];
+        assert_eq!(fail_untold(&mut items, &both, Some(tree), Some("refused")), Some("refused".into()));
+        assert_eq!(items[0].state, ItemState::Done);
+        assert_eq!(items[1].state, ItemState::Failed("refused".into()));
+        let mut items = vec![item(&path)];
+        assert!(fail_untold(&mut items, &[send(0, 999)], Some(tree), None).is_some(), "no such pad");
+        assert!(matches!(items[0].state, ItemState::Failed(_)));
     }
 
     #[test]
