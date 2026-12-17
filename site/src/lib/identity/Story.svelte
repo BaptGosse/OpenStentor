@@ -250,8 +250,7 @@
 		display: block;
 	}
 
-	.opening .lead {
-		hyphens: manual;
+	.lead {
 		max-width: min(24em, max(var(--room), 18rem));
 	}
 
