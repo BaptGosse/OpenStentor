@@ -31,11 +31,11 @@ e alcune pagine dicono ancora «RØDE Central», che oggi è il nome dell’app 
 | Inversione di fase (polarità) | console | - | yes (sim) | Non documentato nella guida pubblica. |
 | Collegamento stereo di ingressi adiacenti (1-2, 2-3, 3-4) | both | 1.0.0 | yes (sim) | La coppia collegata è panpottata tutta a sinistra e tutta a destra, due indicatori per fader. |
 | Colore del canale | both | 1.0.0 | yes (sim) | |
-| Nomi personalizzati dei canali | console | - | no | I canali prendono il nome della sorgente che riproducono. |
+| Nomi personalizzati dei canali | console | - | partial | Puoi dare un nome a un canale dal titolo della pagina Canali; il nome resta su questo computer, per ogni console e per ogni canale, e non viene mai scritto sulla console. Viene mostrato finché il canale riproduce la sorgente per cui è stato dato; svuotandolo torna il nome della sorgente. |
 | Canale Bluetooth (un dispositivo alla volta) | both | 1.0.0 | yes (sim) | Gain/trim attivi dal 1.1.2. |
 | Canali USB 1 Main, USB 1 Chat, USB 2 | both | 1.0.0 | yes (sim) | La sorgente si può scegliere e se ne può impostare il livello. |
-| Canali wireless: ricevitori RØDE Series IV integrati (due sul Pro II, uno sul Duo) | both | 1.2.0 | partial | Un canale wireless si può assegnare a un fader; i suoi trasmettitori non vengono mostrati. |
-| Associare / dissociare un trasmettitore wireless, stato (connessione, registrazione, mute, batteria) | both | 1.2.0 | no | I numeri di serie sono sensibili: nasconderli in modo predefinito. |
+| Canali wireless: ricevitori RØDE Series IV integrati (due sul Pro II, uno sul Duo) | both | 1.2.0 | partial | Un canale wireless può essere assegnato a un fader. Impostazioni, Microfoni wireless, e la pagina Canali mostrano il trasmettitore di ogni ricevitore: connesso o no, batteria, muto e registrazione, per quanto la console li invia. Finora non è stato letto nulla da un trasmettitore reale, quindi il significato di questi valori è la migliore lettura dei loro nomi (vedi [values.md](protocol/values.md), sezione 2.4). Il nome di un trasmettitore non viene inviato: solo il suo modello, che è una lettura probabile. |
+| Associare / dissociare un trasmettitore wireless, stato (connessione, registrazione, mute, batteria) | both | 1.2.0 | partial | Lo stato viene letto, mai scritto. L’abbinamento e la separazione si fanno sulla console. I numeri di serie restano nascosti finché non li chiedi e non finiscono mai in un registro né in un’esportazione. I valori del segnale sono mostrati come vengono inviati in modalità avanzata: la loro scala non è nota. |
 | Controllo dalla console del trasmettitore Wireless PRO | console | 1.3.2 | no | |
 | Ricevitore Wireless GO II / GO (Gen 3) / ME / PRO su USB 2 come canale stereo aggiuntivo | both | 1.5.0 | no | |
 | Ricevitore Wireless MICRO CAMERA su USB 2 | both | 1.6.5 | no | |
@@ -50,7 +50,7 @@ e alcune pagine dicono ancora «RØDE Central», che oggi è il nome dell’app 
 |---|---|---|---|---|
 | Elaborazione attiva/disattiva per canale (qualsiasi canale tranne i SMART pad) | both | 1.0.0 | yes (sim) | Corretto nel 1.3.3: l’elaborazione restava attiva dopo il riavvio anche se era stata disattivata. |
 | Editor semplice (Depth, Sparkle, Punch) | both | 1.0.0 | yes (sim) | La scala visualizzata è presunta, da confermare su hardware. |
-| Editor avanzato, una pagina per ogni processore APHEX, visualizzatore in tempo reale | both | 1.0.0 | yes (sim) | Le curve sono disegnate per l’EQ, il filtro, il gate, il de-esser e il compressore; la riduzione di guadagno non viene mostrata. |
+| Editor avanzato, una pagina per ogni processore APHEX, visualizzatore in tempo reale | both | 1.0.0 | yes (sim) | Le curve sono tracciate per l’equalizzatore, il filtro, il gate, il de-esser e il compressore. La riduzione del guadagno non è mostrata: la console non invia alcun valore per essa (vedi la riga sulla misura Broadcast). |
 | Filtro passa-alto | both | 1.0.0 | yes (sim) | Alcuni flag di estensione dell’intervallo hanno un significato sconosciuto. |
 | Noise gate (soglia, attacco, hold, rilascio, range, isteresi) | both | 1.0.0 | yes (sim) | Le unità visualizzate sono ancora in fase di calibrazione. Etichette corrette nel 1.0.6. |
 | De-esser (attenua le sibilanti) | both | 1.0.0 | yes (sim) | |
@@ -62,7 +62,7 @@ e alcune pagine dicono ancora «RØDE Central», che oggi è il nome dell’app 
 | Preset di elaborazione: Neutral, Podcast Studio, Broadcast | both | 1.0.0 | yes (sim) | La scelta del preset viene scritta; prima del 1.0.8 i preset non venivano azzerati con un nuovo show. |
 | Salvare ed eliminare i preset di elaborazione dell’utente | console | 1.0.0 | partial | I tuoi preset sono salvati sul computer, non sulla console. |
 | Effetti di canale sempre attivi: riverbero ed eco | console | 1.0.0 | yes (sim) | Riverbero ed eco si trovano nel passaggio Effects della pagina Channels. |
-| Indicatore della riduzione del guadagno mostrato nella modalità di misurazione Broadcast | console | 1.0.0 | no | Gli indicatori di livello sono disegnati; la riduzione di guadagno no. |
+| Indicatore della riduzione del guadagno mostrato nella modalità di misurazione Broadcast | console | 1.0.0 | no | Niente da tracciare: lo stato della console contiene solo indicatori di livello e di picco, e nessun documento del protocollo nomina un valore per ciò che compressore, gate o de-esser tolgono. Non mostrata piuttosto che inventata. Il registro dei test (E05-40) la chiede a una console. |
 | Controlli di dettaglio degli effetti vocali | console | 1.0.9 | yes (sim) | Il passaggio Effects della pagina Channels li offre. |
 
 ## 3. Fader e mix
@@ -75,8 +75,8 @@ e alcune pagine dicono ancora «RØDE Central», che oggi è il nome dell’app 
 | Mute per canale | both | 1.0.0 | yes | Dalla pagina Console, dalla pagina Mixes e dalla riga di comando. |
 | Listen (solo) per canale, in modalità post-fader o pre-fader | both | 1.0.0 | yes | Il solo si sente unicamente su Headphones 1. |
 | Back-channel premendo insieme Listen e Mute | console | 1.0.0 | no | |
-| Indicatori di livello: Default o Broadcast (dBFS più riduzione del guadagno) | console | 1.0.0 | partial | Lo stile si può scegliere in Settings; la riduzione di guadagno non viene mostrata. |
-| Marcatori di guadagno unitario, indicazione «fader a zero» | console | 1.0.5 | no | |
+| Indicatori di livello: Default o Broadcast (dBFS più riduzione del guadagno) | console | 1.0.0 | partial | Lo stile si può scegliere in Impostazioni; la riduzione del guadagno non è mostrata, la console non ne invia alcun valore. |
+| Marcatori di guadagno unitario, indicazione «fader a zero» | console | 1.0.5 | yes (sim) | Sui fader disegnati in Mix e Computer e sulla pagina Console: il segno lungo sta a 0 dB e un secondo gli sta di fronte; entrambi si ispessiscono quando il cursore è su 0 dB, e il segno più basso diventa lungo e rosso quando il fader è in fondo. Non viene scritto nulla. |
 | Encoder: premendo si passa tra le uscite di monitor e i canali virtuali, tenendo premuto si mette in mute il canale virtuale selezionato | console | 1.0.5 / 1.0.6 | no | Azione solo hardware. |
 | Sub-mix personalizzato per uscita: livello per canale, collegamento al mix principale con scarto, mute | both | 1.0.8 | yes (sim) | Livello, collegamento al mix principale e mute si impostano nella matrice della pagina Mixes. |
 | Mix-minus per uscita (attivo in modo predefinito per USB Chat, USB 2 e CallMe) | both | 1.0.0 | yes (sim) | Ogni uscita può escludere la propria sorgente. |
@@ -98,7 +98,7 @@ e alcune pagine dicono ancora «RØDE Central», che oggi è il nome dell’app 
 | Livello fisso (livello di linea) dell’uscita monitor | both | 1.0.0 | yes (sim) | |
 | Controllo del livello di uscita di monitor e Bluetooth nella schermata di riproduzione delle registrazioni | console | 1.0.5 | no | |
 | Master Compellor (compressore sulle uscite del Main Mix) | both | 1.0.0 | yes (sim) | Applicato ai file di registrazione del mix principale dalla 1.3.2. |
-| Ritardo dell’uscita, da 0 a 2 s, a passi di 1 ms (pulsanti da 100 ms) | both | 1.0.0 | partial | Si può impostare solo il ritardo del mix principale. |
+| Ritardo dell’uscita, da 0 a 2 s, a passi di 1 ms (pulsanti da 100 ms) | both | 1.0.0 | partial | Il ritardo del mix principale va al millisecondo o a tasti da 100 ms, da 0 a 2 s. La console tiene un solo ritardo (`masterDelayOn`, `masterDelaySeconds`) e di nessun’altra uscita è nota una proprietà, quindi non c’è un ritardo per uscita da offrire. |
 | Commutazione di USB 1 Main tra stereo e multitraccia | both | 1.0.5 | yes (sim) | La console si disconnette per un momento quando cambia; OpenStentor chiede prima. |
 | Modalità di ingresso USB 1 espansa (dispositivo virtuale) | both | 1.3.4 | no | Funzione del driver per Windows e macOS. |
 | Modalità Listen (pre/post-fader) | both | 1.0.0 | yes (sim) | |
@@ -122,20 +122,22 @@ e alcune pagine dicono ancora «RØDE Central», che oggi è il nome dell’app 
 | Pad di suono: routing del back-channel, CallMe compreso | both | 1.6.4 | no | |
 | Pad di effetti: scegliere un canale microfono (uno per pad dal 1.1.1) | both | 1.1.1 | yes (sim) | Si possono scegliere quattro microfoni e due canali wireless. |
 | Pad di effetti: con blocco (latching) o momentaneo | both | 1.0.0 | yes (sim) | |
-| Pad di effetti: riverbero (taglio dei bassi, taglio degli acuti, dimensione/tipo) | both | 1.0.0 | partial | Quantità, low cut e high cut si possono impostare; il tipo di riverbero no. |
+| Pad di effetti: riverbero (taglio dei bassi, taglio degli acuti, dimensione/tipo) | both | 1.0.0 | partial | Quantità, low cut e high cut si possono impostare. La dimensione si sceglie tra le cinque della console, chiamate da 1 a 5 perché i nomi non sono noti; sta dietro In fase di prova. |
 | Pad di effetti: eco (livello, taglio dei bassi, taglio degli acuti, ritardo fino a 1 s, decadimento) | both | 1.0.0 | yes (sim) | |
 | Pad di effetti: megafono (intensità) | both | 1.0.0 | yes (sim) | |
-| Pad di effetti: robot (tre tipi di voce, livello), camuffamento della voce, cambio di intonazione (grossolano e fine, più o meno 12 semitoni) | both | 1.0.0 (more control 1.0.9) | partial | Robot, travestimento della voce e pitch shift si possono impostare; i tipi di voce del robot e il livello no. |
+| Pad di effetti: robot (tre tipi di voce, livello), camuffamento della voce, cambio di intonazione (grossolano e fine, più o meno 12 semitoni) | both | 1.0.0 (more control 1.0.9) | partial | Robot, camuffamento della voce e pitch shift si possono impostare. I tre tipi di robot si scelgono dietro In fase di prova, chiamati da 1 a 3 perché i nomi non sono noti. Il livello del robot è mostrato e l’editor del pad non lo cambia mai, perché il suo significato è solo ipotizzato; copiare, spostare o scambiare un pad, un nuovo pad di effetti, un’importazione di board e un ripristino ne portano con sé il valore, e un’importazione di board rifiuta un valore fuori dall’intervallo della sua proprietà. |
 | Pad del mixer: Censor (beep predefinito o suono registrato personalizzato, con blocco o momentaneo, trim del livello dal 1.6.9) | both | 1.0.0 | partial | Livello e modalità del beep si possono impostare; il suono personale si sceglie sulla console. |
 | Pad del mixer: Trash Talk (interrompe il segnale verso i canali mix-minus USB e Bluetooth) | both | 1.0.0 | yes (sim) | |
 | Pad del mixer: Fade In/Out (tempi di dissolvenza, opzione Exclude Host) | both | 1.0.0 | yes (sim) | |
 | Pad del mixer: Back Channel (scelta delle sorgenti partecipanti) | both | 1.0.0 | yes (sim) | Le sorgenti che ti sentono mentre il pad è tenuto premuto si possono spuntare. |
 | Pad del mixer: Ducking | both | 1.0.0 | yes (sim) | |
 | Pad trigger: messaggio MIDI (CC o Note, numero, canale, valore, on / off / entrambi) | both | 1.0.0 | yes (sim) | La mappatura MIDI parte dal canale 1 dal 1.0.8. |
-| Pad trigger: scorciatoia da tastiera | none | - | no | In programma. Non è una funzione ufficiale. |
+| Pad trigger: riprodurre un suono sul computer | none | - | partial | L’editor di un pad trigger ha “Su questo computer”: un suono della libreria, l’uscita (quella abituale o un canale della console, Linux), il volume (Linux e macOS), toggle, one shot o hold, e fermare tutto. Non è una funzione ufficiale. Mai ascoltato su una console reale. |
+| Pad trigger: scorciatoia da tastiera | none | - | partial | La scorciatoia si registra premendola. Viene premuta attraverso il portale RemoteDesktop del desktop (GNOME, KDE), che chiede una sola volta; Windows, macOS e un desktop senza il portale non possono premerla, e la pagina lo dice. Non è una funzione ufficiale. |
+| Pad trigger: eseguire un comando o un’azione di OpenStentor | none | - | yes (sim) | Impostato dal pad; l’associazione è quella di Impostazioni, Associazioni MIDI. Funziona solo finché OpenStentor è in esecuzione. |
 | Pad Quick Dial (CallMe, con indicazione dello stato della chiamata dal 1.7.0) | both | 1.6.5 | partial | La voce della rubrica e lo slot di chiamata si possono impostare. |
 | Pad Video (Input 1-4, Scene A-E, Media A-E, Overlay A-E, Auto, Cut, FTB) in modalità Sync | console | 1.7.3 | yes (sim) | L’azione e il suo ingresso o la sua lettera si possono scegliere. |
-| Avanzamento della riproduzione del pad mostrato sullo schermo | console | - | no | |
+| Avanzamento della riproduzione del pad mostrato sullo schermo | console | - | yes (sim) | Una barra corre ai piedi del pad mentre il suo suono è in riproduzione, sulla pagina Pad e sulla pagina Console, da `padProgress`. Non viene scritto nulla. Non si sa se una console reale invii questo valore durante la riproduzione di un suono: il registro dei test (E07-116) lo verifica. |
 | Copiare, spostare, importare ed esportare un intero banco | none | - | yes (sim) | L’importazione resta disattivata finché non la attivi in Settings. |
 
 ## 6. Registrazione e memoria
@@ -154,7 +156,7 @@ e alcune pagine dicono ancora «RØDE Central», che oggi è il nome dell’app 
 | Taglio e dissolvenze non distruttivi sul dispositivo | console | 1.0.0 | partial | Si fa sulle copie sul computer, che non vengono mai modificate: i tagli sono applicati all’esportazione. |
 | Eliminare registrazioni (sulla console o dall’app) | both | 1.0.0 | partial | Una copia sul computer va nel cestino; l’eliminazione sulla console si fa sulla console. |
 | Scaricare le registrazioni dalla scheda SD | app | 1.0.0 | yes (sim) | Ogni file viene controllato dopo la copia. |
-| Esportazione con preset per piattaforma o formato, frequenza di campionamento, bitrate e loudness personalizzati; taglio; esportazione in blocco | app | - | partial | WAV, FLAC, MP3, AAC o Opus, al volume richiesto da podcast o siti di video, con tagli, copertina e capitoli; nessuna scelta della frequenza di campionamento. |
+| Esportazione con preset per piattaforma o formato, frequenza di campionamento, bitrate e loudness personalizzati; taglio; esportazione in blocco | app | - | partial | WAV, FLAC, MP3, AAC o Opus, al volume richiesto da podcast o siti di video, con tagli, copertina e capitoli; in modalità avanzata la frequenza di campionamento può essere 44,1 o 48 kHz (come registrato per impostazione predefinita; Opus è sempre a 48 kHz e MP3 mai oltre 48 kHz). |
 | Multitraccia USB verso una DAW: 16 canali | both | 1.0.0 | no | Linux: PipeWire espone il dispositivo. |
 | Il pulsante REC invia MIDI CC 17 (canale 1) per avviare una DAW | console | 1.0.0 | no | |
 | Caricare le registrazioni su RØDECaster Studio | both | 1.8.0 beta | out of scope | Servizio cloud di RØDE; fuori ambito. |
@@ -184,16 +186,16 @@ e alcune pagine dicono ancora «RØDE Central», che oggi è il nome dell’app 
 
 | Funzione | Dove, ufficialmente | Da FW | OpenStentor oggi | Note |
 |---|---|---|---|---|
-| Associazione Bluetooth (Settings, System, Bluetooth) con voce a banda larga; un dispositivo alla volta | console | 1.0.0 | partial | Stato letto. |
+| Associazione Bluetooth (Settings, System, Bluetooth) con voce a banda larga; un dispositivo alla volta | console | 1.0.0 | partial | Stato letto: connesso o no, quanti dispositivi sono abbinati, visibile o no, con ciò che si deve fare quando nulla è connesso. L’indirizzo del telefono non viene mai mostrato e l’abbinamento si fa sulla console. |
 | Supporto del dispositivo di uscita cuffia Bluetooth, mute automatico, gestione del rumore ambientale | console | 1.0.2 / 1.0.4 / 1.0.6 | no | |
-| Wi-Fi (2,4 e 5 GHz) ed Ethernet, con connessioni simultanee | console | 1.6.3 | partial | Stato letto; le credenziali non vengono mai registrate nei log. WEP supportato dal 1.0.4; reti WPA3 non elencate (1.6.6). |
-| Data e ora, sincronizzazione NTP, fuso orario, visualizzazione nella schermata iniziale | console | 1.0.7 | no | |
+| Wi-Fi (2,4 e 5 GHz) ed Ethernet, con connessioni simultanee | console | 1.6.3 | partial | Impostazioni, Rete e Bluetooth, dice che cosa è connesso (Ethernet, Wi-Fi), con ciò che si deve fare quando nulla lo è, e una password Wi-Fi rifiutata viene nominata. Nomi e indirizzi restano nascosti finché non li chiedi; le password non vengono mai lette, mostrate né scritte in un registro. L’intensità del segnale non è inviata dalla console. WEP supportato dal 1.0.4; reti WPA3 non elencate (1.6.6). |
+| Data e ora, sincronizzazione NTP, fuso orario, visualizzazione nella schermata iniziale | console | 1.0.7 | partial | Fuso orario, ora legale, formato dell’ora e orologio della schermata iniziale sono mostrati. La data, l’ora e l’impostazione NTP non sono nello stato della console, quindi l’applicazione lo dice invece di mostrare un valore. Il formato dell’ora e l’orologio della schermata iniziale si scrivono solo dietro Impostazioni, In fase di prova. Il fuso orario viene letto, mai scritto: è nominata una sola zona e una scrittura non sposta l’orologio. |
 | Lingua (10 lingue dell’interfaccia) | both | 1.0.0 | yes (sim) | Imposta la lingua dello schermo della console. |
 | RØDE CallMe: chiamate da RØDECaster a RØDECaster tramite codice | console | 1.6.3 (final 1.6.5) | no | Richiede la registrazione del dispositivo sul portale di RØDE. |
 | Ospiti CallMe da browser web (URL e codice QR) | console | 1.6.3 | no | |
-| Interruttore per ospitare CallMe, accettare o rifiutare, coda fino a due chiamanti | console | 1.6.3 | partial | L’interruttore dell’hosting e gli slot di chiamata vengono mostrati, non modificati. |
+| Interruttore per ospitare CallMe, accettare o rifiutare, coda fino a due chiamanti | console | 1.6.3 | partial | L’interruttore dell’hosting e lo stato di ogni slot di chiamata (libero, in connessione, in chiamata, chiamata in chiusura) sono mostrati in parole semplici, mai modificati. L’altro capo di una chiamata non viene mai letto. |
 | Slot Quick Dial di CallMe, conferma dell’eliminazione (1.6.8) | console | 1.6.3 | no | |
-| CallMe Pro: SIP (UDP, TCP, TLS, risposta automatica), codec (Opus, G.722, G.711, PCM), jitter buffer, fino a tre canali | console | 1.6.3 | partial | Lo stato dell’account SIP viene mostrato, non modificato. I pagamenti sono fuori ambito. |
+| CallMe Pro: SIP (UDP, TCP, TLS, risposta automatica), codec (Opus, G.722, G.711, PCM), jitter buffer, fino a tre canali | console | 1.6.3 | partial | Si mostra se un account è compilato e se la console è registrata; il nome dell’account resta nascosto finché non lo chiedi e le password non vengono mai lette. Non modificato. I pagamenti sono fuori ambito. |
 | CallMe: uscita in streaming Icecast («CALLME ICECAST») | console | 1.7.4 beta | no | |
 | Crittografia end-to-end dell’audio di CallMe | console | 1.6.3 | n/a | |
 | Uso di Tailscale o di un’altra rete privata | none | - | n/a | Non è una funzione ufficiale. |
@@ -224,7 +226,7 @@ e alcune pagine dicono ancora «RØDE Central», che oggi è il nome dell’app 
 | Funzione | Dove, ufficialmente | Da FW | OpenStentor oggi | Note |
 |---|---|---|---|---|
 | Fader del mix per lo streaming e del mix del monitor per canale | app | - | partial | I preset del mix dello stream vengono mostrati e si possono scegliere. |
-| Profili: Streaming, Presentation, Video Call, Gaming, Custom (salvati nell’app) | app | app 2.0.62 | partial | Il preset del mix dello stream si può scegliere; i profili non vengono salvati. |
+| Profili: Streaming, Presentation, Video Call, Gaming, Custom (salvati nell’app) | app | app 2.0.62 | partial | Il preset del mix dello stream si può scegliere. I tuoi profili di un mix sono conservati su questo computer: ciò che riproduce un’uscita viene salvato con un nome e richiamato su qualsiasi uscita, dopo una domanda che dice che cosa cambierebbe; i profili di fabbrica non sono riprodotti. |
 | Elaborazione APHEX per canale, alimentazione phantom, modalità strumento, associazione wireless | app | - | no | |
 | Modalità Presentation per i pad | app | - | no | |
 | Firmware dello Streamer X | app | - | out of scope | Usa la RØDECaster App ufficiale. |
@@ -245,7 +247,7 @@ e alcune pagine dicono ancora «RØDE Central», che oggi è il nome dell’app 
 | Luminosità dello schermo | both | 1.4.4 persistent | yes (sim) | |
 | Luminosità dei LED dei pulsanti | both | - | yes (sim) | |
 | Timer di attenuazione | console | - | yes (sim) | Si sceglie da un elenco fisso di durate. |
-| Tema | console | - | partial | Il numero del tema viene mostrato ma non si può cambiare. |
+| Tema | console | - | partial | Il numero del tema è mostrato in modalità avanzata. Non si sa che aspetto abbia ogni numero, quindi non viene modificato. |
 | Stile degli indicatori (Default o Broadcast) | both | 1.0.0 | yes (sim) | |
 | Comportamento del pulsante REC | console | 1.0.0 | yes (sim) | |
 | Informazioni sul dispositivo (numero di serie, firmware, memoria) | both | 1.0.0 | partial | Firmware, memoria e dettagli della build vengono mostrati; il numero di serie è nascosto. |
@@ -253,7 +255,7 @@ e alcune pagine dicono ancora «RØDE Central», che oggi è il nome dell’app 
 | Alimentazione: USB-C PD da 30 W (15 V, 2 A); avviso di bassa potenza | console | 1.0.0 | n/a | |
 | Spegnimento con doppia pressione del pulsante di accensione | console | 1.0.6 | n/a | |
 | Frequenza di campionamento audio, buffer, latenza, numero di canali USB | none | - | yes (sim) | Diagnostica di sola lettura. |
-| Nome della console | both | - | partial | Il nome viene mostrato, non modificato. |
+| Nome della console | both | - | partial | La console invia solo il suo modello (“RODECaster Pro II”), non un nome dato da una persona: Impostazioni lo mostra quindi come modello. |
 
 ## 15. Firmware
 
@@ -271,7 +273,7 @@ e alcune pagine dicono ancora «RØDE Central», che oggi è il nome dell’app 
 | Funzione | Dove, ufficialmente | Da FW | OpenStentor oggi | Note |
 |---|---|---|---|---|
 | Controllo di Stream Deck tramite MIDI | none (help article) | - | partial | Uno Stream Deck può eseguire i comandi di OpenStentor; non passa da MIDI. |
-| Scorciatoie da tastiera e script attivati dai pad | none | - | partial | I pad eseguono comandi tramite associazioni MIDI. Le scorciatoie globali funzionano dove il desktop le offre (GNOME 48 e successivi, KDE). |
+| Scorciatoie da tastiera e script attivati dai pad | none | - | partial | I pad avviano comandi, suoni e scorciatoie tramite associazioni MIDI, impostate dalla pagina Pad o da Impostazioni. Le scorciatoie globali funzionano dove il desktop le offre (GNOME 48 e successivi, KDE). |
 | Riga di comando: `save-show`, `info` | none | - | yes (sim) | Non è una funzione ufficiale. |
 | Area di notifica, avvio all’accesso, notifiche di disconnessione | none | - | yes (sim) | Ogni notifica ha il suo interruttore. GNOME non mostra alcuna icona nell’area di notifica senza la sua estensione. |
 | macOS e Windows | app | - | partial | Entrambi si installano e si aprono su macchine di prova; nessuno è ancora stato usato con una console. |

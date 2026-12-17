@@ -17,7 +17,8 @@ console da sola. Gli stessi comandi sono disponibili, se li attivi, via **WebSoc
 ```
 openstentor                              # apre l’applicazione (un secondo avvio mostra la prima finestra)
 openstentor info | channels | pads | recordings
-openstentor channel 3 mute [on|off|toggle]      # canale 3, oppure V1, V2, "Combo 1"...
+openstentor channel 3 mute [on|off|toggle]      # canale 3, oppure V1, V2, "Combo 1", oppure il nome che gli hai dato
+openstentor channel Alice mute                  # un canale che hai chiamato Alice nella pagina Canali
 openstentor channel 3 unmute
 openstentor channel 2 listen [on|off|toggle]    # solo canali fisici
 openstentor channel V2 level 80%                # solo fader virtuali (da 7 a 9); va bene anche 0.8
@@ -82,7 +83,7 @@ supportate.
 | `api.version` | nessuno | `{api_version, app, app_version}` |
 | `consoles.list` | nessuno | `[{number, name, model, state, shown}]`, con `key` sul socket locale |
 | `state.get` | nessuno | connessione, console, `channels[]`, banco di pad attuale, registratore |
-| `channels.list` | nessuno | `[{channel, label, name, virtual, muted, listening, level}]` |
+| `channels.list` | nessuno | `[{channel, label, name, title?, virtual, muted, listening, level}]`; `title` è il nome dato al canale, assente quando non ce n’è uno |
 | `channel.mute` | `channel`, `muted` | `{ok}` |
 | `channel.listen` | `channel`, `on` (canali fisici) | `{ok}` |
 | `channel.level` | `channel`, `level` da 0 a 1 (solo fader virtuali) | `{ok}` |
@@ -101,8 +102,13 @@ supportate.
 | `events.subscribe` / `events.unsubscribe` | vedi Eventi | `{subscribed}` |
 | `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | solo socket locale |
 
-`channel` è un numero (`3`) oppure un nome: l’etichetta (`"V1"`) o ciò che il canale riproduce (`"Combo 1"`),
-senza distinzione tra maiuscole e minuscole. Se l’etichetta non corrisponde a nulla, il nome dato a un canale e ciò che un canale riproduce contano insieme: un nome dato a un canale e riprodotto da un altro dà `ambiguous_channel`, come qualsiasi nome che corrisponde a più canali.
+`channel` è un numero (`3`) oppure un nome: l’etichetta (`"V1"`), il nome dato al canale nella pagina Canali
+(`"Alice"`) o ciò che il canale riproduce (`"Combo 1"`); maiuscole e minuscole non contano. Un numero indica sempre la
+posizione, anche quando a un canale è stato dato quel numero come nome. Si guarda prima l’etichetta; se non
+corrisponde a nulla, il nome dato a un canale e ciò che un canale riproduce contano insieme: un nome dato a un canale
+e riprodotto da un altro dà quindi `ambiguous_channel`, come ogni nome che corrisponde a più canali. I nomi dati ai
+canali restano sul computer: non vengono mai scritti sulla console, e la console interrogata decide quali nomi
+contano (`--console`).
 
 Un **livello** si può impostare solo sui fader virtuali. Il livello di un canale fisico segue il suo fader
 hardware; scriverlo da un programma ha interrotto l’audio su una console vera, quindi viene rifiutato.
@@ -338,6 +344,64 @@ Con più console, un binding agisce sulla console da cui è arrivato il suo mess
 chiave accanto a `trigger`, lo manda a un’altra. I programmi `shell` ricevono il nome in
 `OPENSTENTOR_CONSOLE`. `midi.note` invia note alla console, che fa
 qualcosa solo se è impostata per reagire all’ingresso MIDI.
+
+### Fare qualcosa su questo computer
+
+Tre altre azioni agiscono sul computer e non sulla console. Le scrive la pagina Pad (più avanti) e si possono scrivere
+a mano:
+
+```json
+{ "name": "Applause",
+  "trigger": { "kind": "note_on", "number": 40, "channel": 1 },
+  "action": { "type": "sound", "file": "/home/me/Sounds/applause.wav",
+              "output": "RODECaster Pro II Game", "volume": 80, "mode": "one_shot" } },
+{ "trigger": { "kind": "control_change", "number": 12, "channel": 1, "value": 127 },
+  "action": { "type": "keys", "keys": "Ctrl+Shift+M" } },
+{ "trigger": { "kind": "control_change", "number": 13, "channel": 1, "value": 127 },
+  "action": { "type": "stop_sounds" } }
+```
+
+- `sound` riproduce un file con il programma che riproduce le anteprime della libreria (`pw-play` su Linux, `afplay` su
+  macOS, OpenStentor stesso su Windows). `output` è il nome di un nodo del sistema audio, come lo dà `pw-dump`, e in sua
+  assenza è l’uscita abituale: solo Linux. `volume` va da 0 a 100 (100 in sua assenza), solo Linux e macOS. `mode` è
+  `toggle` (il valore predefinito: una pressione lo avvia, la successiva lo ferma), `one_shot` (ogni pressione lo
+  riproduce dall’inizio fino alla fine) o `hold` (suona finché il pad è tenuto premuto: il pad deve inviare anche il
+  rilascio, cosa che una nota fa con un note off e un controller tornando a 0). Più suoni suonano insieme, sedici al
+  massimo. Un file che il lettore non sa leggere (un MP3, per esempio) viene convertito una volta con `ffmpeg` e la
+  copia resta nella cartella della cache.
+- `keys` preme una scorciatoia: i modificatori `Ctrl`, `Alt`, `Shift` e `Super`, poi un solo tasto, come `F5`, `Space`,
+  `Page Down` o una lettera. Il desktop deve consentirlo, vedi sotto.
+- `stop_sounds` ferma ogni suono avviato dalle associazioni. La stessa azione è nell’elenco dell’editor di
+  Impostazioni, Associazioni MIDI, come “Ferma tutti i suoni di questo computer”.
+
+Il suono esce dal computer, non dalla console. Per portarlo nello stream, dai a `output` il nodo di un canale della
+console (la pagina Computer li elenca): raggiunge allora il mix attraverso il fader che porta quel canale.
+
+Su Linux la pressione dei tasti passa dal portale RemoteDesktop (`org.freedesktop.portal.RemoteDesktop`), che GNOME e
+KDE offrono: OpenStentor chiede solo la tastiera, con `persist_mode` 2 (finché non viene revocato), e conserva il token
+di ripristino in `keyboard-token` nella cartella dello stato, così il desktop chiede una sola volta. Poi invia i
+simboli dei tasti con `NotifyKeyboardKeysym`, prima i modificatori e rilasciati per ultimi. Non viene premuto nulla
+prima che la persona abbia scelto “Consenti di premere i tasti” nell’editor del pad; se il permesso è stato ritirato,
+la pressione viene rifiutata. Su Windows e macOS, e su un desktop senza quel portale, `keys` non fa nulla e la pagina
+Pad lo dice.
+
+Nulla di tutto questo funziona se OpenStentor non è in esecuzione: le associazioni sono eseguite dall’applicazione, che
+deve essere in esecuzione, in background quando la finestra è chiusa (Impostazioni, In background, “Resta in
+esecuzione in background”).
+
+### Da un pad
+
+Nell’editor di un pad con trigger MIDI, “Su questo computer” sceglie che cosa fa il pad qui: niente, riprodurre un
+suono, premere una scorciatoia da tastiera, eseguire un comando o un’azione di OpenStentor. La scelta è
+un’associazione di questo stesso elenco: l’editor trova l’associazione il cui trigger risponde al messaggio del pad (il
+canale e il numero della nota o del controller del pad; per un pad che non ha un messaggio proprio, il controller da 0
+a 63 sul canale 1, numerato come il pad) e la crea, la modifica o la rimuove. Compare in Impostazioni, Associazioni
+MIDI, dove si può rinominare o eliminare, e un suono o una scorciatoia vi è conservato così com’è. Scegliere qualcosa
+attiva “Esegui le associazioni”.
+
+Quando due pad inviano lo stesso messaggio, l’editor lo dice e propone il numero più basso che nessun altro pad invia.
+Usarlo scrive `padTriggerCustom` e `padTriggerControl` di quel pad con la stessa scrittura delle righe “Messaggio
+proprio” e “Controller”. L’associazione resta sul vecchio messaggio.
 
 ## Desktop: notifiche, scorciatoie da tastiera e area di notifica
 
