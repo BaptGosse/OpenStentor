@@ -18,7 +18,7 @@ use openstentor_device::snapshot::archive::{MAX_DOCUMENT, MAX_FILE, MAX_SOUND, M
 use openstentor_device::snapshot::{
     ARCHIVE_EXTENSION, Header, JSON_EXTENSION, PadSound, Summary, is_archive_name,
 };
-use openstentor_device::{ExportOptions, Show, Transport, audio_cache, inputs, level};
+use openstentor_device::{Capabilities, ExportOptions, Show, Transport, audio_cache, inputs, level};
 use openstentor_protocol::{Change, Node, Value};
 use serde_json::{Value as Json, json};
 
@@ -633,9 +633,16 @@ pub struct Comparison {
     pub plan: Plan,
 }
 
-pub fn compare(path: &Path, tree: &Node, firmware: Option<&str>) -> Result<Comparison, String> {
+/// What a restore of the show at `path` would do on a console with `capabilities` on.
+pub fn compare(
+    path: &Path,
+    tree: &Node,
+    firmware: Option<&str>,
+    capabilities: Capabilities,
+) -> Result<Comparison, String> {
     let show = Show::load_state(path)?;
-    let plan = restore::plan(tree, &show, firmware);
+    let options = Options::default().capable(capabilities);
+    let plan = restore::plan_with(tree, &show, firmware, &options, &Selection::all());
     Ok(Comparison { name: show.name, plan })
 }
 

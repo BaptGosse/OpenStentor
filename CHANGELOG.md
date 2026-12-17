@@ -57,7 +57,8 @@ All notable changes to this project are written here. The format follows
 - Settings, Behaviour: Date and time says that the console does not send the date, the time or whether it sets
   them by itself; the daylight saving is shown in advanced mode. The 24 hour clock and the clock on the home
   screen can be chosen, but have never been written to a real console: they stay locked until Settings, Under
-  test, "Clock format and home screen clock", is switched on. The time zone and the theme are shown and not
+  test, "Clock format and home screen clock", is switched on, and until then the restore of a show leaves them as
+  they are and says so. The time zone and the theme are shown and not
   changed, because only one zone is named and the theme numbers have no known meaning.
 - A sample rate for exports in advanced mode: as recorded (the default), 44.1 or 48 kHz. Opus is always written
   at 48 kHz and MP3 never above it; a WAV is only copied as it is when its rate does not change.

@@ -4,7 +4,9 @@ use std::time::Duration;
 use openstentor_device::pads::{self, PadType};
 use openstentor_device::restore::execute::{Controls, Interruption, Pace, Progress, Report, Request, run};
 use openstentor_device::restore::{self, Category, Danger, ItemRef, Options, Selection, Stage};
-use openstentor_device::{ExportOptions, Session, Show, SimulatedConsole, Transport, is_sensitive};
+use openstentor_device::{
+    Capabilities, Capability, ExportOptions, Session, Show, SimulatedConsole, Transport, is_sensitive,
+};
 use openstentor_protocol::{Change, Node, Value, usb};
 use proptest::prelude::*;
 
@@ -113,6 +115,7 @@ fn restore_all(session: &mut Session<Wire>, show: &Show) -> (Report, Vec<Progres
     let mut request = Request::new(show);
     request.pace = FAST;
     request.firmware = Some("1.7.7".into());
+    request.options.capabilities = Capabilities::none().with(Capability::ClockDisplay);
     let report = run(session, &request, &Controls::new(), &mut keep, &mut |p| events.push(p));
     (report, events)
 }

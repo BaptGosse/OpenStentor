@@ -36,6 +36,7 @@ use self::build::Builder;
 pub use self::classify::{Danger, Denied, Verdict};
 pub use self::labels::pad_label;
 pub use self::target::{Target, Write};
+use crate::guard::{Capabilities, Capability};
 use crate::pads::{self, Pad};
 use crate::snapshot::Show;
 
@@ -241,15 +242,17 @@ impl Selection {
     }
 }
 
-/// Which dangerous kinds of change the user agreed to.
+/// Which dangerous kinds of change the user agreed to, and what is switched on under test.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Options {
     pub allow: BTreeSet<Danger>,
+    /// A setting whose capability is off is reported, never written (see [`classify::needs`]).
+    pub capabilities: Capabilities,
 }
 
 impl Options {
     pub fn allowing(danger: Danger) -> Options {
-        Options { allow: BTreeSet::from([danger]) }
+        Options::default().with(danger)
     }
 
     pub fn with(mut self, danger: Danger) -> Options {
@@ -257,9 +260,17 @@ impl Options {
         self
     }
 
-    /// Every dangerous kind of change allowed, to see every difference.
+    pub fn capable(mut self, capabilities: Capabilities) -> Options {
+        self.capabilities = capabilities;
+        self
+    }
+
+    /// Every dangerous kind of change allowed and everything under test on, to see every difference.
     pub fn everything() -> Options {
-        Options { allow: Danger::ALL.into_iter().collect() }
+        Options {
+            allow: Danger::ALL.into_iter().collect(),
+            capabilities: Capability::ALL.into_iter().fold(Capabilities::none(), Capabilities::with),
+        }
     }
 
     /// What an undo uses: everything, since it returns to a state the console was in a moment

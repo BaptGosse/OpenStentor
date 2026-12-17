@@ -391,7 +391,7 @@ impl<T: Transport> Backend<T> {
     /// Compares the show saved at `path` with the console.
     pub fn compare(&self, path: &Path) -> Result<shows::Comparison, String> {
         let tree = self.session.tree().ok_or_else(|| tr!("the console state is not available yet"))?;
-        shows::compare(path, tree, self.firmware.as_deref())
+        shows::compare(path, tree, self.firmware.as_deref(), self.capabilities)
     }
 
     /// What changed on the console since the show at `path` was saved.
@@ -400,7 +400,8 @@ impl<T: Transport> Backend<T> {
         shows::changes_since(path, tree, &self.device, self.firmware.as_deref())
     }
 
-    /// Restores a show on the console: see [`openstentor_device::restore::execute::run`].
+    /// Restores a show on the console: see [`openstentor_device::restore::execute::run`]. What is
+    /// switched off under test is left out, whatever the request says.
     pub fn restore(
         &mut self,
         request: &openstentor_device::restore::execute::Request,
@@ -410,7 +411,9 @@ impl<T: Transport> Backend<T> {
     ) -> openstentor_device::restore::execute::Report {
         self.held = None;
         self.later.clear();
-        openstentor_device::restore::execute::run(&mut self.session, request, controls, host, progress)
+        let mut request = request.clone();
+        request.options.capabilities = self.capabilities;
+        openstentor_device::restore::execute::run(&mut self.session, &request, controls, host, progress)
     }
 
     /// Saves an automatic backup of the console as the preferences ask.
