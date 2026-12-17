@@ -364,7 +364,10 @@ mod tests {
         ids.sort();
         ids.dedup();
         assert_eq!(ids.len(), all.len());
-        for wrong in ["", "mute", "mute-0", "mute-10", "pad-9", "listen-7", "mute-x", "volume-1", "sound-", "sound-x", "stop"] {
+        for wrong in [
+            "", "mute", "mute-0", "mute-10", "pad-9", "listen-7", "mute-x", "volume-1", "sound-", "sound-x",
+            "stop",
+        ] {
             assert_eq!(Action::from_id(wrong), None, "{wrong}");
         }
     }

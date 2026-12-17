@@ -145,6 +145,8 @@ export global UpdatePage {
     /// Looks once a day while the application runs.
     in property <bool> daily;
     in property <bool> looking;
+    /// False in a Flatpak, which has no network: the switch is off and cannot be turned on.
+    in property <bool> can-look: true;
     /// What the last look found, in one sentence; empty before the first look.
     in property <string> result;
     /// The last look found a version that is offered as a download.

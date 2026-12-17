@@ -115,7 +115,9 @@ pub fn autostart_enabled() -> bool {
     if packaged() {
         return startup_task()
             .and_then(|task| task.State().map_err(|e| io::Error::other(e.to_string())))
-            .is_ok_and(|state| state == StartupTaskState::Enabled || state == StartupTaskState::EnabledByPolicy);
+            .is_ok_and(|state| {
+                state == StartupTaskState::Enabled || state == StartupTaskState::EnabledByPolicy
+            });
     }
     CURRENT_USER.open(RUN_KEY).and_then(|key| key.get_string(RUN_NAME)).is_ok()
 }

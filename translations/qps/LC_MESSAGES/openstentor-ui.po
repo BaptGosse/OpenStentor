@@ -13376,6 +13376,11 @@ msgstr "[ÖpéñŠtéñtör {version} íš öüt. ñöñöé ñöÿñ]"
 
 #: app/src/update.rs
 #, rust-format
+msgid "The Flatpak has no access to the network, so it cannot look. The download page shows the latest version."
+msgstr "[Thé Flátpák háš ñö áççéšš tö thé ñétwörk, šö ít çáññöt löök. Thé döwñlöád págé šhöwš thé látéšt véršíöñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñ]"
+
+#: app/src/update.rs
+#, rust-format
 msgid "Could not look for a new version: there is no network."
 msgstr "[Çöüld ñöt löök för á ñéw véršíöñ: théré íš ñö ñétwörk. ñöñöé ñöÿñö ñöéñö ÿñ]"
 

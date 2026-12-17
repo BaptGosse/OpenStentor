@@ -100,6 +100,7 @@ pub(super) fn watch(shared: &Rc<Shared>) {
         let Some(shared) = weak.upgrade() else { return };
         let daily = shared.prefs.borrow().update_daily;
         let last = shared.update.memory.borrow().last_look;
+        let daily = daily && Install::here().can_look();
         let due = update::due(daily, recording(&shared), last, shared.update.opened, update::now());
         if due && !shared.update.looking.get() {
             look(&shared, Asked::Daily);
@@ -197,15 +198,22 @@ impl Shared {
         let looking = self.update.looking.get();
         let result = self.update.result.borrow().clone();
         let notice = self.update.notice.borrow().clone();
+        let can_look = match self.update.simulation.get() {
+            Some(simulation) => simulation != Simulation::Enclosed,
+            None => Install::here().can_look(),
+        };
         self.everywhere(|ui| {
             let page = ui.global::<UpdatePage>();
             page.set_daily(daily);
             page.set_looking(looking);
+            page.set_can_look(can_look);
             let (text, download) = match &result {
                 Some((Ok(verdict), install)) => {
                     (update::sentence(verdict, *install), verdict.newer && !install.managed())
                 }
-                Some((Err(failure), _)) => (update::failure_sentence(*failure), false),
+                Some((Err(failure), _)) => {
+                    (update::failure_sentence(*failure), *failure == Failure::Enclosed)
+                }
                 None => (String::new(), false),
             };
             page.set_result(text.as_str().into());

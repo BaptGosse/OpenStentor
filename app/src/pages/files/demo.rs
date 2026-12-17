@@ -155,7 +155,12 @@ pub fn apply(ui: &AppWindow) {
                         let mut st = shared.borrow_mut();
                         st.export_busy = true;
                         st.detail.progress = 0.45;
-                        st.detail.stage = openstentor_i18n::tr!("Exporting {n} of {count}: {name}", n = 1, count = 2, name = "Episode 12, rough cut");
+                        st.detail.stage = openstentor_i18n::tr!(
+                            "Exporting {n} of {count}: {name}",
+                            n = 1,
+                            count = 2,
+                            name = "Episode 12, rough cut"
+                        );
                         push_local(&ui, &st);
                     });
                 }

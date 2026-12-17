@@ -1235,7 +1235,8 @@ export component AboutSection inherits VerticalLayout {
     ToggleRow {
         key: "update-daily";
         text: @tr("Look once a day");
-        checked: UpdatePage.daily;
+        checked: UpdatePage.daily && UpdatePage.can-look;
+        enabled: UpdatePage.can-look;
         toggled(on) => {
             UpdatePage.daily-toggled(on);
         }

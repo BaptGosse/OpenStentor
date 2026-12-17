@@ -13433,6 +13433,11 @@ msgstr "Вышел OpenStentor {version}."
 
 #: app/src/update.rs
 #, rust-format
+msgid "The Flatpak has no access to the network, so it cannot look. The download page shows the latest version."
+msgstr "У Flatpak нет доступа к сети, поэтому проверить он не может. Последняя версия указана на странице загрузки."
+
+#: app/src/update.rs
+#, rust-format
 msgid "Could not look for a new version: there is no network."
 msgstr "Не удалось проверить наличие новой версии: нет сети."
 

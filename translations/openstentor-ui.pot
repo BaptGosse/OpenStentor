@@ -13372,6 +13372,11 @@ msgstr ""
 
 #: app/src/update.rs
 #, rust-format
+msgid "The Flatpak has no access to the network, so it cannot look. The download page shows the latest version."
+msgstr ""
+
+#: app/src/update.rs
+#, rust-format
 msgid "Could not look for a new version: there is no network."
 msgstr ""
 

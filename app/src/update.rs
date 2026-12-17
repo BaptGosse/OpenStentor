@@ -33,6 +33,16 @@ const TIMEOUT: Duration = Duration::from_secs(10);
 pub const DAY: u64 = 24 * 60 * 60;
 /// Seconds the application runs before it may look by itself.
 pub const WAIT: u64 = 60;
+/// The files that add the package repositories of OpenStentor to a system: without one of them, a
+/// package was installed from its file and nothing brings the next one.
+const REPOSITORIES: [&str; 6] = [
+    "/etc/yum.repos.d/baptgosse.repo",
+    "/etc/yum.repos.d/openstentor.repo",
+    "/etc/apt/sources.list.d/baptgosse.sources",
+    "/etc/apt/sources.list.d/openstentor.sources",
+    "/etc/pacman.d/baptgosse-mirrorlist",
+    "/etc/pacman.d/openstentor-mirrorlist",
+];
 const MOST_NUMBERS: usize = 4;
 const MOST_DIGITS: usize = 9;
 /// The version a simulated look finds.
@@ -97,35 +107,52 @@ impl Ord for Version {
 /// How the program came to this computer, as far as it matters for an update.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Install {
-    /// An rpm, deb, pacman, apk or xbps package: the program is in `/usr/bin`.
+    /// A package of the system, with a repository that brings the next one.
     System,
+    /// A snap that came from the store.
     Snap,
+    /// Enclosed without the network, so it cannot look.
     Flatpak,
     Nix,
     Homebrew,
-    /// An installer, an archive, an AppImage, a build of the person's own, or anything not known.
+    /// An installer, a package installed from its file, an archive, an AppImage, a build of the
+    /// person's own, or anything not known.
     Own,
 }
 
 impl Install {
     /// Whether a package manager of the system brings the next version.
     pub fn managed(self) -> bool {
-        self != Install::Own
+        !matches!(self, Install::Own | Install::Flatpak)
     }
 
-    /// How this run was installed. `set` says whether an environment variable is set.
-    pub fn of(program: &Path, set: impl Fn(&str) -> bool) -> Install {
-        if set("APPIMAGE") {
+    /// Whether the program may reach the site at all.
+    pub fn can_look(self) -> bool {
+        self != Install::Flatpak
+    }
+
+    /// How this run was installed. `variable` reads the environment and `exists` the file system. The
+    /// revision of a snap installed from its file starts with an `x`.
+    pub fn of(
+        program: &Path,
+        variable: impl Fn(&str) -> Option<String>,
+        exists: impl Fn(&str) -> bool,
+    ) -> Install {
+        if variable("APPIMAGE").is_some() {
             Install::Own
-        } else if set("SNAP") {
-            Install::Snap
-        } else if set("FLATPAK_ID") {
+        } else if variable("SNAP").is_some() {
+            if variable("SNAP_REVISION").is_some_and(|r| r.starts_with('x')) {
+                Install::Own
+            } else {
+                Install::Snap
+            }
+        } else if variable("FLATPAK_ID").is_some() {
             Install::Flatpak
         } else if program.starts_with("/nix/store") {
             Install::Nix
         } else if is_homebrew(program) {
             Install::Homebrew
-        } else if program.starts_with("/usr/bin") {
+        } else if program.starts_with("/usr/bin") && REPOSITORIES.iter().any(|file| exists(file)) {
             Install::System
         } else {
             Install::Own
@@ -134,7 +161,11 @@ impl Install {
 
     pub fn here() -> Install {
         match env::current_exe() {
-            Ok(program) => Install::of(&program, |name| env::var_os(name).is_some()),
+            Ok(program) => Install::of(
+                &program,
+                |name| env::var_os(name).map(|value| value.to_string_lossy().into_owned()),
+                |file| Path::new(file).exists(),
+            ),
             Err(_) => Install::Own,
         }
     }
@@ -157,6 +188,8 @@ pub struct Verdict {
 /// Why a look came back with nothing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Failure {
+    /// The program runs in an enclosure that has no network.
+    Enclosed,
     /// The computer could not reach the site.
     Offline,
     /// The site did not answer in time, or answered with an error.
@@ -182,6 +215,11 @@ pub fn sentence(verdict: &Verdict, install: Install) -> String {
 /// The one sentence that says why a look could not be made.
 pub fn failure_sentence(failure: Failure) -> String {
     match failure {
+        Failure::Enclosed => {
+            tr!(
+                "The Flatpak has no access to the network, so it cannot look. The download page shows the latest version."
+            )
+        }
         Failure::Offline => tr!("Could not look for a new version: there is no network."),
         Failure::NoAnswer => tr!("Could not look for a new version: the site did not answer."),
         Failure::Unreadable => {
@@ -275,6 +313,8 @@ pub enum Simulation {
     Newer,
     /// A newer version, for a program that a package manager keeps.
     Package,
+    /// A Flatpak, which has no network.
+    Enclosed,
     Offline,
     NoAnswer,
     Unreadable,
@@ -286,6 +326,7 @@ impl Simulation {
             "latest" => Simulation::Latest,
             "new" => Simulation::Newer,
             "package" => Simulation::Package,
+            "enclosed" => Simulation::Enclosed,
             "offline" => Simulation::Offline,
             "no-answer" => Simulation::NoAnswer,
             "unreadable" => Simulation::Unreadable,
@@ -311,6 +352,7 @@ impl Simulation {
             Simulation::Latest => (found(false), Install::Own),
             Simulation::Newer => (found(true), Install::Own),
             Simulation::Package => (found(true), Install::System),
+            Simulation::Enclosed => (Err(Failure::Enclosed), Install::Flatpak),
             Simulation::Offline => (Err(Failure::Offline), Install::Own),
             Simulation::NoAnswer => (Err(Failure::NoAnswer), Install::Own),
             Simulation::Unreadable => (Err(Failure::Unreadable), Install::Own),
@@ -322,7 +364,10 @@ impl Simulation {
 pub fn check(simulation: Option<Simulation>) -> (Result<Verdict, Failure>, Install) {
     match simulation {
         Some(simulation) => simulation.look(),
-        None => (look(), Install::here()),
+        None => {
+            let install = Install::here();
+            (if install.can_look() { look() } else { Err(Failure::Enclosed) }, install)
+        }
     }
 }
 
@@ -480,7 +525,36 @@ mod tests {
     }
 
     fn how(program: &str, set: &[&str]) -> Install {
-        Install::of(Path::new(program), |name| set.contains(&name))
+        how_with(program, set, &["/etc/apt/sources.list.d/baptgosse.sources"])
+    }
+
+    /// `set` holds names, or `NAME=VALUE`.
+    fn how_with(program: &str, set: &[&str], files: &[&str]) -> Install {
+        let variable = |name: &str| {
+            set.iter().find_map(|entry| {
+                let (key, value) = entry.split_once('=').unwrap_or((entry, "1"));
+                (key == name).then(|| value.to_string())
+            })
+        };
+        Install::of(Path::new(program), variable, |file| files.contains(&file))
+    }
+
+    #[test]
+    fn a_package_installed_from_its_file_is_offered_a_download() {
+        assert_eq!(how_with("/usr/bin/openstentor", &[], &[]), Install::Own);
+        for file in REPOSITORIES {
+            assert_eq!(how_with("/usr/bin/openstentor", &[], &[file]), Install::System);
+        }
+        let snap = "/snap/openstentor/x1/bin/openstentor";
+        assert_eq!(how_with(snap, &["SNAP", "SNAP_REVISION=x1"], &[]), Install::Own);
+        assert_eq!(how_with(snap, &["SNAP", "SNAP_REVISION=12"], &[]), Install::Snap);
+    }
+
+    #[test]
+    fn a_flatpak_does_not_look_and_shows_the_download_page() {
+        assert!(!Install::Flatpak.can_look() && !Install::Flatpak.managed());
+        assert!(Install::Own.can_look() && Install::System.can_look());
+        assert_eq!(Simulation::Enclosed.look(), (Err(Failure::Enclosed), Install::Flatpak));
     }
 
     #[test]
@@ -505,7 +579,7 @@ mod tests {
         assert_eq!(how("/tmp/.mount_OpenStxyz/usr/bin/openstentor", &["APPIMAGE"]), Install::Own);
         assert_eq!(how("/usr/bin/openstentor", &["APPIMAGE"]), Install::Own, "an AppImage updates by itself");
         assert!(!Install::Own.managed());
-        for packaged in [Install::System, Install::Snap, Install::Flatpak, Install::Nix, Install::Homebrew] {
+        for packaged in [Install::System, Install::Snap, Install::Nix, Install::Homebrew] {
             assert!(packaged.managed());
         }
     }
