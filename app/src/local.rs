@@ -36,6 +36,47 @@ pub struct LocalRecording {
     pub recovered: bool,
 }
 
+/// Tracks whose lengths differ by less than this were recorded together, even when a crash ended
+/// each of them at another moment.
+const TOGETHER_S: f64 = 2.0;
+
+impl LocalRecording {
+    /// The files of `track` in order, each with its length in seconds.
+    pub fn files(&self, track: &Track) -> Vec<(PathBuf, f64)> {
+        track.parts.iter().map(|p| (self.dir.join(&p.relative), p.duration_s)).collect()
+    }
+
+    /// The track whose first file is `path`.
+    pub fn track_at(&self, path: &Path) -> Option<&Track> {
+        self.tracks.iter().find(|t| self.dir.join(&t.relative) == path)
+    }
+
+    /// The tracks that stand for the recording when none is chosen: its mixes, else the first one.
+    pub fn main_tracks(&self) -> Vec<&Track> {
+        let mixes: Vec<&Track> = self.tracks.iter().filter(|t| t.is_mix).collect();
+        if mixes.is_empty() { self.tracks.first().into_iter().collect() } else { mixes }
+    }
+
+    /// The track whose cuts and markers also go with `track`: the first one that lasts as long. A
+    /// file of another length was not recorded at the same time and has its own.
+    pub fn leader<'a>(&'a self, track: &'a Track) -> &'a Track {
+        let together = |t: &&Track| (t.duration_s - track.duration_s).abs() < TOGETHER_S;
+        self.tracks.iter().find(together).unwrap_or(track)
+    }
+}
+
+/// The file that holds the moment `at` of a sound kept in `files`, and the moment it starts at.
+pub fn part_at(files: &[(PathBuf, f64)], at: f64) -> Option<(&Path, f64)> {
+    let mut start = 0.0;
+    for (i, (file, length)) in files.iter().enumerate() {
+        if at < start + length || i + 1 == files.len() {
+            return Some((file, start));
+        }
+        start += length;
+    }
+    None
+}
+
 fn modified_ms(path: &Path) -> Option<i64> {
     let time = fs::metadata(path).ok()?.modified().ok()?;
     i64::try_from(time.duration_since(UNIX_EPOCH).ok()?.as_millis()).ok()
@@ -44,8 +85,8 @@ fn modified_ms(path: &Path) -> Option<i64> {
 fn recover(dir: &Path) -> bool {
     let tracks = recfiles::scan_tracks(dir);
     let mut changed = false;
-    for track in &tracks {
-        changed |= wavwriter::repair(&dir.join(&track.relative)).unwrap_or(false);
+    for part in tracks.iter().flat_map(|t| &t.parts) {
+        changed |= wavwriter::repair(&dir.join(&part.relative)).unwrap_or(false);
     }
     let _ = fs::remove_file(dir.join(OPEN_FILE));
     changed
@@ -139,9 +180,12 @@ pub struct Playback {
     stop: Arc<AtomicBool>,
     feeder: Option<JoinHandle<()>>,
     started: Instant,
+    /// Where the file that plays starts in the sound it is a part of.
+    start_s: f64,
     offset_s: f64,
     speed: f64,
     duration_s: f64,
+    /// The sound that plays, named by its first file.
     pub path: PathBuf,
 }
 
@@ -212,6 +256,7 @@ impl Playback {
                 stop,
                 feeder: None,
                 started: Instant::now(),
+                start_s: 0.0,
                 offset_s: from,
                 speed,
                 duration_s: info.duration(),
@@ -238,6 +283,7 @@ impl Playback {
             stop,
             feeder,
             started: Instant::now(),
+            start_s: 0.0,
             offset_s: from,
             speed: 1.0,
             duration_s: info.duration(),
@@ -245,9 +291,22 @@ impl Playback {
         })
     }
 
+    /// The same playback, as that of one file of `sound`, in which the file starts at `start_s`.
+    pub fn part_of(mut self, sound: &Path, start_s: f64) -> Playback {
+        self.path = sound.to_path_buf();
+        self.start_s = start_s;
+        self
+    }
+
     /// Where playback is, in seconds of the recording.
     pub fn position(&self) -> f64 {
-        (self.offset_s + self.started.elapsed().as_secs_f64() * self.speed).min(self.duration_s)
+        let heard = self.started.elapsed().as_secs_f64() * self.speed;
+        self.start_s + (self.offset_s + heard).min(self.duration_s)
+    }
+
+    /// Where the file that plays ends, in seconds of the recording.
+    pub fn end(&self) -> f64 {
+        self.start_s + self.duration_s
     }
 
     /// Whether the player has finished or was closed.
@@ -425,6 +484,43 @@ mod tests {
     }
 
     #[test]
+    fn a_recording_in_several_files_is_as_long_as_all_of_them_and_each_is_recovered() {
+        let base = tempfile::tempdir().expect("temp dir");
+        let names = ["Main mix.wav", "Main mix part 2.wav", "Fader 1.wav", "Fader 1 part 2.wav"];
+        let dir = folder(base.path(), "long", &names.map(|n| (n, 2)));
+        for name in ["Main mix part 2.wav", "Fader 1 part 2.wav"] {
+            let mut bytes = fs::read(dir.join(name)).expect("read");
+            bytes[40..44].copy_from_slice(&600u32.to_le_bytes());
+            fs::write(dir.join(name), bytes).expect("stale header");
+        }
+        fs::write(dir.join(OPEN_FILE), "").expect("marker");
+        let list = scan(base.path(), None);
+        let r = &list[0];
+        assert!(r.recovered);
+        assert_eq!(r.tracks.len(), 2);
+        assert!((r.duration_s - 2.0).abs() < 1e-6, "{}", r.duration_s);
+        let files = r.files(&r.tracks[0]);
+        assert_eq!(part_at(&files, 0.5), Some((dir.join("Main mix.wav").as_path(), 0.0)));
+        assert_eq!(part_at(&files, 1.0), Some((dir.join("Main mix part 2.wav").as_path(), 1.0)));
+        assert_eq!(part_at(&files, 9.0), Some((dir.join("Main mix part 2.wav").as_path(), 1.0)));
+        assert_eq!(part_at(&[], 0.0), None);
+        assert_eq!(r.track_at(&dir.join("Main mix.wav")), Some(&r.tracks[0]));
+        assert_eq!(r.track_at(&dir.join("Main mix part 2.wav")), None);
+    }
+
+    #[test]
+    fn a_file_of_another_length_does_not_share_the_cuts_of_the_mix() {
+        let base = tempfile::tempdir().expect("temp dir");
+        let dir = folder(base.path(), "r", &[("Mix.wav", 2), ("Mic 1.wav", 1)]);
+        fs::write(dir.join("Other.wav"), demo_recording(2, 6.0, 1)).expect("wav");
+        let list = scan(base.path(), None);
+        let r = &list[0];
+        assert_eq!(r.main_tracks().iter().map(|t| t.title.as_str()).collect::<Vec<_>>(), ["Mix"]);
+        let leaders: Vec<&str> = r.tracks.iter().map(|t| r.leader(t).title.as_str()).collect();
+        assert_eq!(leaders, ["Mix", "Mix", "Other"]);
+    }
+
+    #[test]
     fn the_player_gets_raw_samples_in_their_own_format() {
         let info = WavInfo {
             encoding: Encoding::Pcm,
@@ -433,6 +529,7 @@ mod tests {
             bits_per_sample: 24,
             data_offset: 44,
             data_len: 0,
+            wrapped: false,
         };
         let command = play_command(Path::new("/usr/bin/pw-play"), &info).expect("command");
         let args: Vec<_> = command.get_args().filter_map(|a| a.to_str()).collect();
@@ -456,6 +553,7 @@ mod tests {
             bits_per_sample: 24,
             data_offset: 44,
             data_len: 0,
+            wrapped: false,
         };
         let args: Vec<String> = speed_args(Path::new("/r/a.wav"), 12.5, 1.5, &info)
             .iter()

@@ -2,8 +2,9 @@
 
 use std::fs::File;
 use std::io::{self, BufReader, Read, Seek, SeekFrom};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
+use openstentor_device::audio;
 use openstentor_i18n::tr;
 
 /// A place of a recording that was marked.
@@ -30,6 +31,7 @@ fn u32_at(b: &[u8], i: usize) -> Option<u32> {
 }
 
 fn parse<R: Read + Seek>(reader: &mut R) -> io::Result<Vec<Marker>> {
+    let sound = audio::read_info(reader).ok();
     let total = reader.seek(SeekFrom::End(0))?;
     reader.seek(SeekFrom::Start(12))?;
     let (mut rate, mut points, mut labels) = (0u32, Vec::<(u32, u32)>::new(), Vec::<(u32, String)>::new());
@@ -37,7 +39,10 @@ fn parse<R: Read + Seek>(reader: &mut R) -> io::Result<Vec<Marker>> {
     while pos + 8 <= total {
         let mut head = [0u8; 8];
         reader.read_exact(&mut head)?;
-        let size = u64::from(u32_at(&head, 4).unwrap_or(0));
+        let mut size = u64::from(u32_at(&head, 4).unwrap_or(0));
+        if let Some(sound) = sound.filter(|s| s.data_offset == pos + 8) {
+            size = sound.data_len;
+        }
         let next = pos + 8 + size + (size & 1);
         match &head[..4] {
             b"fmt " if size >= 8 => {
@@ -101,10 +106,30 @@ pub fn read(path: &Path) -> Vec<Marker> {
     let Ok(file) = File::open(path) else { return Vec::new() };
     let mut reader = BufReader::new(file);
     let mut tag = [0u8; 12];
-    if reader.read_exact(&mut tag).is_err() || &tag[..4] != b"RIFF" || &tag[8..] != b"WAVE" {
+    if reader.read_exact(&mut tag).is_err()
+        || !matches!(&tag[..4], b"RIFF" | b"RF64" | b"BW64")
+        || &tag[8..] != b"WAVE"
+    {
         return Vec::new();
     }
     parse(&mut reader).unwrap_or_default()
+}
+
+/// The markers of a sound kept in several files, each given with its length, in seconds of the
+/// whole sound.
+pub fn read_all(files: &[(PathBuf, f64)]) -> Vec<Marker> {
+    let mut start = 0.0;
+    let mut out = Vec::new();
+    for (file, length) in files {
+        out.extend(
+            read(file)
+                .into_iter()
+                .filter(|m| m.seconds < *length)
+                .map(|m| Marker { seconds: start + m.seconds, ..m }),
+        );
+        start += length;
+    }
+    out
 }
 
 /// `wav` with `markers` (seconds and label) written after its samples, as the cue points that
@@ -162,6 +187,38 @@ mod tests {
         assert_eq!(found[0].name(1), "Marker 1");
         assert_eq!(found[2].name(3), "Guest");
         assert_eq!(openstentor_device::audio::info(&path).expect("info").frames(), 96_000);
+    }
+
+    #[test]
+    fn the_markers_of_a_second_file_count_from_the_start_of_the_first() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let files = [(dir.path().join("a.wav"), 2.0), (dir.path().join("b.wav"), 1.0)];
+        let marked = |seconds, at: &[(f64, &str)]| with_markers(demo_recording(2, seconds, 1), 48_000, at);
+        std::fs::write(&files[0].0, marked(2.0, &[(1.5, "Guest"), (5.0, "past the end")])).expect("write");
+        std::fs::write(&files[1].0, marked(1.0, &[(0.25, "Ad")])).expect("write");
+        let found = read_all(&files);
+        assert_eq!(found.iter().map(|m| m.seconds).collect::<Vec<_>>(), [1.5, 2.25]);
+        assert_eq!(found[1].label, "Ad");
+    }
+
+    #[test]
+    fn markers_are_found_after_samples_whose_size_is_told_elsewhere() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let plain = demo_recording(2, 1.0, 1);
+        let samples = (plain.len() - 44) as u64;
+        let marked = with_markers(plain, 48_000, &[(0.5, "Here")]);
+        let mut long = b"RF64\xff\xff\xff\xffWAVEds64".to_vec();
+        long.extend_from_slice(&28u32.to_le_bytes());
+        for word in [72 + samples, samples, samples / 6] {
+            long.extend_from_slice(&word.to_le_bytes());
+        }
+        long.extend_from_slice(&0u32.to_le_bytes());
+        long.extend_from_slice(&marked[12..40]);
+        long.extend_from_slice(&u32::MAX.to_le_bytes());
+        long.extend_from_slice(&marked[44..]);
+        let path = dir.path().join("long.wav");
+        std::fs::write(&path, long).expect("write");
+        assert_eq!(read(&path), [Marker { seconds: 0.5, label: "Here".into() }]);
     }
 
     #[test]

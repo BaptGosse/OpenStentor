@@ -3,7 +3,9 @@
 //!
 //! The layout of a recording on the console's card is not published: every WAV file found in a
 //! recording folder, at most three levels down, is a track. The stereo mix is the one named like
-//! one (`Stereo Mix.wav`); a file with more than two channels is listed as it is.
+//! one (`Stereo Mix.wav`); a file with more than two channels is listed as it is. A recording of
+//! this computer that goes past the room of a WAV file continues in `Main mix part 2.wav`: the files
+//! of such a series are one track.
 
 use openstentor_i18n::{tr, tr_noop};
 use std::ffi::OsString;
@@ -17,17 +19,29 @@ use crate::transfer::Error;
 const MAX_DEPTH: usize = 3;
 const MAX_NAME: usize = 80;
 
-/// One audio file of a recording.
+/// One file of a track.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Track {
+pub struct Part {
     /// Path inside the recording folder, `/`-separated.
     pub relative: String,
-    /// Name to show: the file name without its extension.
+    pub duration_s: f64,
+}
+
+/// One sound of a recording.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Track {
+    /// Path of its first file inside the recording folder, `/`-separated.
+    pub relative: String,
+    /// The files it is made of, in order: several when a long recording went on in new files.
+    pub parts: Vec<Part>,
+    /// Name to show: the name of its first file without the extension.
     pub title: String,
+    /// Bytes of all its files.
     pub size: u64,
     pub channels: u16,
     pub sample_rate: u32,
     pub bits: u16,
+    /// Length of all its files together.
     pub duration_s: f64,
     pub is_mix: bool,
 }
@@ -47,9 +61,19 @@ fn stem(name: &str) -> String {
     Path::new(name).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()
 }
 
+/// The name of the file that `title` continues and its number in the series: `Main mix part 2` is
+/// the second file of `Main mix`.
+fn series(title: &str) -> Option<(&str, usize)> {
+    let (first, number) = title.rsplit_once(" part ")?;
+    let plain = number.bytes().all(|b| b.is_ascii_digit()) && !number.starts_with('0');
+    let number = number.parse::<usize>().ok().filter(|n| plain && *n >= 2)?;
+    Some((first, number))
+}
+
 /// Whether a file name is the stereo mix of a recording.
 pub fn is_mix_name(name: &str) -> bool {
-    let s = stem(name).to_ascii_lowercase();
+    let s = stem(name);
+    let s = series(&s).map_or(s.as_str(), |(first, _)| first).to_ascii_lowercase();
     s == "mix" || s.ends_with(" mix") || s.starts_with("mix ") || s.contains("main mix")
 }
 
@@ -68,6 +92,7 @@ fn walk(base: &Path, prefix: &str, depth: usize, out: &mut Vec<Track>) {
             let path = base.join(&relative);
             let Ok(info) = audio::info(&path) else { continue };
             out.push(Track {
+                parts: vec![Part { relative: relative.clone(), duration_s: info.duration() }],
                 title: stem(&name),
                 size: entry.metadata().map_or(0, |m| m.len()),
                 channels: info.channels,
@@ -81,11 +106,39 @@ fn walk(base: &Path, prefix: &str, depth: usize, out: &mut Vec<Track>) {
     }
 }
 
-/// The audio files of a recording folder, the stereo mix first, then by path.
+fn folder(track: &Track) -> &str {
+    track.relative.rsplit_once('/').map_or("", |(folder, _)| folder)
+}
+
+/// Whether `next` is the file that `track` goes on in.
+fn goes_on(track: &Track, next: &Track) -> bool {
+    let layout = |t: &Track| (t.channels, t.sample_rate, t.bits);
+    series(&next.title) == Some((track.title.as_str(), track.parts.len() + 1))
+        && folder(track) == folder(next)
+        && layout(track) == layout(next)
+}
+
+/// The tracks of a recording folder, the stereo mix first, then by path. Files that continue one
+/// another are one track.
 pub fn scan_tracks(dir: &Path) -> Vec<Track> {
-    let mut out = Vec::new();
-    walk(dir, "", 1, &mut out);
-    out.sort_by(|a, b| b.is_mix.cmp(&a.is_mix).then_with(|| a.relative.cmp(&b.relative)));
+    let mut files = Vec::new();
+    walk(dir, "", 1, &mut files);
+    let place = |t: &Track| {
+        let (first, number) = series(&t.title).unwrap_or((t.title.as_str(), 1));
+        (!t.is_mix, folder(t).to_string(), first.to_string(), number)
+    };
+    files.sort_by_cached_key(place);
+    let mut out: Vec<Track> = Vec::with_capacity(files.len());
+    for file in files {
+        match out.last_mut() {
+            Some(track) if goes_on(track, &file) => {
+                track.size += file.size;
+                track.duration_s += file.duration_s;
+                track.parts.extend(file.parts);
+            }
+            _ => out.push(file),
+        }
+    }
     out
 }
 
@@ -148,6 +201,27 @@ impl Format {
         }
     }
 
+    /// The name ffmpeg gives to the container, for a file whose name does not tell.
+    pub fn muxer(self) -> &'static str {
+        match self {
+            Format::Wav => "wav",
+            Format::Flac => "flac",
+            Format::Mp3 => "mp3",
+            Format::Aac => "ipod",
+            Format::Opus => "opus",
+        }
+    }
+
+    /// The sample rate to write a sound of `rate` at: the nearest one the encoder takes.
+    pub fn rate(self, rate: u32) -> u32 {
+        match self {
+            Format::Wav | Format::Flac => rate,
+            Format::Mp3 => rate.min(48_000),
+            Format::Aac => rate.min(96_000),
+            Format::Opus => 48_000,
+        }
+    }
+
     /// The ffmpeg encoder, `None` for WAV which is copied as it is.
     fn encoder(self) -> Option<&'static str> {
         match self {
@@ -161,7 +235,7 @@ impl Format {
 
     pub fn codec_args(self) -> &'static [&'static str] {
         match self {
-            Format::Wav => &["-c:a", "pcm_s24le"],
+            Format::Wav => &["-c:a", "pcm_s24le", "-rf64", "auto"],
             Format::Flac => &["-c:a", "flac"],
             Format::Mp3 => &["-c:a", "libmp3lame", "-q:a", "2"],
             Format::Aac => &["-c:a", "aac", "-b:a", "192k"],
@@ -298,8 +372,60 @@ mod tests {
     }
 
     #[test]
+    fn the_files_of_a_long_recording_are_one_track_in_their_order() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let write = |rel: &str, seconds: f64, channels: u16| {
+            fs::write(dir.path().join(rel), crate::simulator::demo_recording(channels, seconds, 1))
+                .expect("wav");
+        };
+        fs::create_dir(dir.path().join("Multitrack")).expect("dir");
+        write("Main mix.wav", 1.0, 2);
+        for part in 2..=10 {
+            write(&format!("Main mix part {part}.wav"), 0.5, 2);
+        }
+        write("Multitrack/Main mix part 11.wav", 0.5, 2);
+        write("Fader 1 Mic.wav", 1.0, 1);
+        write("Fader 1 Mic part 2.wav", 0.5, 1);
+        write("Fader 2 part 2.wav", 0.5, 1);
+        write("Fader 3.wav", 0.5, 1);
+        write("Fader 3 part 2.wav", 0.5, 2);
+        write("Fader 3 part 4.wav", 0.5, 1);
+        let tracks = scan_tracks(dir.path());
+        let names: Vec<(&str, usize)> = tracks.iter().map(|t| (t.relative.as_str(), t.parts.len())).collect();
+        assert_eq!(
+            names,
+            [
+                ("Main mix.wav", 10),
+                ("Multitrack/Main mix part 11.wav", 1),
+                ("Fader 1 Mic.wav", 2),
+                ("Fader 2 part 2.wav", 1),
+                ("Fader 3.wav", 1),
+                ("Fader 3 part 2.wav", 1),
+                ("Fader 3 part 4.wav", 1),
+            ]
+        );
+        assert_eq!(tracks[0].parts[1].relative, "Main mix part 2.wav");
+        assert_eq!(tracks[0].parts[9].relative, "Main mix part 10.wav");
+        assert_eq!(tracks[0].title, "Main mix");
+        assert!((tracks[0].duration_s - 5.5).abs() < 0.001);
+        let on_disk: u64 = tracks.iter().map(|t| t.size).sum();
+        assert!(on_disk > tracks[0].size && tracks[0].size > 5 * 48_000 * 6);
+    }
+
+    #[test]
+    fn each_encoder_gets_a_rate_it_takes_and_each_container_its_name() {
+        assert_eq!(Format::Opus.rate(44_100), 48_000);
+        assert_eq!((Format::Mp3.rate(44_100), Format::Mp3.rate(96_000)), (44_100, 48_000));
+        assert_eq!((Format::Aac.rate(96_000), Format::Aac.rate(192_000)), (96_000, 96_000));
+        assert_eq!((Format::Wav.rate(192_000), Format::Flac.rate(192_000)), (192_000, 192_000));
+        assert_eq!(Format::ALL.map(Format::muxer), ["wav", "flac", "mp3", "ipod", "opus"]);
+        assert!(Format::Wav.codec_args().windows(2).any(|w| w == ["-rf64", "auto"]));
+    }
+
+    #[test]
     fn mixes_are_recognised_by_name() {
         assert!(is_mix_name("Stereo Mix.wav"));
+        assert!(is_mix_name("Stereo Mix part 3.wav"));
         assert!(is_mix_name("Main mix.wav"));
         assert!(!is_mix_name("Mic 1.wav"));
         assert!(!is_mix_name("Mixer 3.wav"));
