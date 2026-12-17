@@ -485,7 +485,7 @@ jobs:
   windows-proof:
     name: Windows proof
     needs: [meta, windows-bundle]
-    if: ${{ !cancelled() && (inputs.proof || inputs.proof_run != '') && (needs.windows-bundle.result == 'success' || inputs.proof_run != '') }}
+    if: ${{ !cancelled() && (inputs.proof || inputs.proof_run != '' || startsWith(github.ref, 'refs/tags/')) && (needs.windows-bundle.result == 'success' || inputs.proof_run != '') }}
     permissions:
       contents: read
       actions: read
@@ -569,6 +569,15 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
         run: packaging/macos/package.sh "$VERSION" dist
+      - name: Install it from the disk image and open it
+        run: packaging/macos/proof.sh dist/*.dmg pictures
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-proof
+          path: pictures
+          if-no-files-found: ignore
+          retention-days: 14
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-macos
