@@ -122,7 +122,7 @@ export const LIBRARY: Library = {
 				id: 'freeze',
 				title: 'Keep the console from freezing',
 				blocks: [
-					{ p: `During the tests, the console never froze while playing sound or reading the card. The problem comes from the programs that control it from the computer, ${NAME} included. Once such a program has opened a session, the console reports every change to it, a moved fader for example, and waits for the computer to read it. If the program closes or crashes, nothing reads any more and the console waits forever. The faders and buttons stop answering, and you have to restart it.` },
+					{ p: `During the tests, playing sound and reading the card never froze the console. The problem comes from the programs that control it from the computer, ${NAME} included. Once such a program has opened a session, the console reports every change to it, a moved fader for example, and waits for the computer to read it. If the program closes or crashes, nothing reads any more and the console waits forever. The faders and buttons stop answering, and you have to restart it.` },
 					{ p: 'To prevent this, something has to keep reading. The Linux kernel can do it with a parameter, `HID_QUIRK_ALWAYS_POLL`. This is the line for a Pro II, with the four USB modes of the table above:' },
 					{ code: PARAMETER },
 					{
@@ -266,7 +266,7 @@ export const LIBRARY: Library = {
 					},
 					{
 						ul: [
-							'The application asks the console for transfer mode, opens its card and never another disk, and gives the card back at the end.',
+							'The application asks the console for transfer mode, opens only its card and gives it back at the end.',
 							'It writes nothing to the card and deletes nothing from it.',
 							'After the copy, it compares the size and the SHA-256 of each file.',
 							'If the copy is interrupted, it continues where it stopped. Recordings that are already copied are marked in the list.',
@@ -379,7 +379,7 @@ export const LIBRARY: Library = {
 				blocks: [
 					{ p: 'Plug the console into its USB 1 port, wait a few seconds, then run:' },
 					{ code: 'lsusb -d 19f7:' },
-					{ p: 'The vendor id is always `19f7`. The product id depends on the USB settings of the console. You may find one of these:' },
+					{ p: 'The vendor id is always `19f7`. The product id depends on the USB settings of the console. The possible ids are:' },
 					{
 						table: {
 							head: ['Id', 'What it is'],

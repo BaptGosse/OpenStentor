@@ -74,7 +74,7 @@ export const LIBRARY: Library = {
 							`**Les mises à jour du micrologiciel.** Elles passent par l’application de RØDE. ${NAME} ne met pas le micrologiciel à jour.`
 						]
 					},
-					{ p: `${NAME} est une application libre et gratuite qui permet de faire une partie de tout ça sous Linux. La [liste des fonctions](features) indique ce qui marche, ce qui n’a été essayé qu’avec une console simulée et ce qui se fait encore sur la console.` }
+					{ p: `${NAME} est une application libre et gratuite qui permet d’en faire une partie sous Linux. La [liste des fonctions](features) indique ce qui marche, ce qui n’a été essayé qu’avec une console simulée et ce qui se fait encore sur la console.` }
 				]
 			},
 			{
@@ -122,7 +122,7 @@ export const LIBRARY: Library = {
 				id: 'blocage',
 				title: 'Éviter que la console se fige',
 				blocks: [
-					{ p: `Pendant les essais, la console ne s’est jamais figée en jouant du son ou en lisant la carte. Le problème vient des programmes qui la règlent depuis l’ordinateur, ${NAME} compris. Dès qu’un de ces programmes a ouvert une session, la console lui signale chaque changement, par exemple un fader bougé, et attend que l’ordinateur le lise. Si le programme se ferme ou plante, plus rien ne lit et la console attend indéfiniment. Les faders et les boutons ne répondent plus, et il faut la redémarrer.` },
+					{ p: `Pendant les essais, jouer du son et lire la carte n’ont jamais figé la console. Le problème vient des programmes qui la règlent depuis l’ordinateur, ${NAME} compris. Dès qu’un de ces programmes a ouvert une session, la console lui signale chaque changement, par exemple un fader bougé, et attend que l’ordinateur le lise. Si le programme se ferme ou plante, plus rien ne lit et la console attend indéfiniment. Les faders et les boutons ne répondent plus, et il faut la redémarrer.` },
 					{ p: 'Pour éviter ça, il faut que quelque chose continue à lire. Le noyau Linux peut s’en charger avec un paramètre, `HID_QUIRK_ALWAYS_POLL`. Voici la ligne pour une Pro II, avec les quatre modes USB du tableau ci-dessus :' },
 					{ code: PARAMETER },
 					{
@@ -266,7 +266,7 @@ export const LIBRARY: Library = {
 					},
 					{
 						ul: [
-							'L’application demande le mode de transfert à la console, n’ouvre que sa carte, jamais un autre disque, et la rend à la fin.',
+							'L’application demande le mode de transfert à la console, n’ouvre que sa carte et la rend à la fin.',
 							'Elle n’écrit rien sur la carte et n’y supprime rien.',
 							'Après la copie, elle compare la taille et le SHA-256 de chaque fichier.',
 							'Si la copie est interrompue, elle reprend là où elle s’était arrêtée. Les enregistrements déjà copiés sont indiqués dans la liste.',
@@ -291,7 +291,7 @@ export const LIBRARY: Library = {
 		seoTitle: 'Mettre chaque appli sur son fader RØDECaster',
 		description: 'Sous Linux avec PipeWire, envoyez le jeu, la musique et la discussion sur des faders séparés de la RODECaster Pro 2 et réglez le volume de chacun à part.',
 		summary: 'Mettre le jeu, la musique et la discussion sur des faders séparés, avec PipeWire et sans pilote.',
-		lead: `Pour baisser le jeu sans baisser vos amis, il faut que chaque application arrive sur sa propre voie. Sous Windows et macOS, c’est le pilote de RØDE qui s’en charge. Sous Linux, il n’y en a pas besoin : les voies de la ${COMPATIBLE} sont déjà là, comme des sorties USB, et PipeWire peut envoyer une application sur celle que vous voulez.`,
+		lead: `Pour baisser le jeu sans baisser vos amis, il faut que chaque application arrive sur sa propre voie. Sous Windows et macOS, c’est le pilote de RØDE qui s’en charge. Sous Linux, pas besoin de pilote : les voies de la ${COMPATIBLE} sont déjà là, comme des sorties USB, et PipeWire peut envoyer une application sur celle que vous voulez.`,
 		published: '2026-12-16',
 		modified: '2026-12-17',
 		sections: [
@@ -301,7 +301,7 @@ export const LIBRARY: Library = {
 				blocks: [
 					{ p: 'Activez le multipiste et choisissez l’entrée USB 1 étendue dans les réglages USB de la console. Elle revient alors sur le bus USB sous l’identifiant `19f7:0094`. C’est le seul mode relevé pour l’instant, les autres sont [listés ici](guide:linux#usb-modes). Pour vérifier :' },
 					{ code: 'lsusb -d 19f7:\nwpctl status' },
-					{ p: 'Côté lecture, six sorties doivent apparaître : RODECaster Pro II System, Chat, Game, Music, Virtual A et Virtual B. Sur la console, chacune est une voie de la table de mixage, à qui il faut donner un fader.' }
+					{ p: 'Côté lecture, six sorties doivent apparaître : RODECaster Pro II System, Chat, Game, Music, Virtual A et Virtual B. Sur la console, chacune est une voie de la table de mixage, à laquelle il faut donner un fader.' }
 				]
 			},
 			{
@@ -379,7 +379,7 @@ export const LIBRARY: Library = {
 				blocks: [
 					{ p: 'Branchez la console sur son port USB 1, attendez quelques secondes, puis lancez :' },
 					{ code: 'lsusb -d 19f7:' },
-					{ p: 'L’identifiant du fabricant est toujours `19f7`. L’identifiant du produit dépend des réglages USB de la console. Vous pouvez trouver ceux-ci :' },
+					{ p: 'L’identifiant du fabricant est toujours `19f7`. L’identifiant du produit dépend des réglages USB de la console. Les identifiants possibles sont :' },
 					{
 						table: {
 							head: ['Identifiant', 'Ce que c’est'],
