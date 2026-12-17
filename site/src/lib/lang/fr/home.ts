@@ -74,6 +74,7 @@ export const DOWNLOAD: DownloadCopy = {
 	families: { fedora: 'Fedora', debian: 'Debian, Ubuntu', arch: 'Arch', other: 'Une autre' },
 	processors: { 'x86-64': 'Intel ou AMD, 64 bits', arm64: 'ARM, 64 bits', armv7: 'ARM, 32 bits', riscv64: 'RISC-V', x86: 'Intel ou AMD, 32 bits' },
 	preparing: 'Le fichier pour {name} est en préparation.',
+	repository: { title: 'Ou laissez votre système le tenir à jour', text: `Ces commandes ajoutent le dépôt signé d’${NAME}. Chaque nouvelle version arrive ensuite avec les mises à jour de votre système.` },
 	store: 'L’obtenir sur le Microsoft Store',
 	mac: 'Une seule application pour les puces Apple et Intel.',
 	arch: 'Sur Arch, construisez le paquet avec la recette du dépôt.',

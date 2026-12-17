@@ -107,6 +107,8 @@ export interface DownloadCopy {
 	families: Record<Family, string>;
 	processors: Record<Processor, string>;
 	preparing: string;
+	/** The repository of the distribution, under the file. */
+	repository: { title: string; text: string };
 	/** The button of the Microsoft Store, shown beside the installer once the listing exists. */
 	store: string;
 	mac: string;

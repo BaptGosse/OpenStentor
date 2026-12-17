@@ -13,3 +13,15 @@ const build = (libraries: string, url: string) => `${libraries}\ncargo install -
 
 /** The shortest way to build and run the application, for each family of distributions; nothing while the source is private. */
 export const fromSource = (family: Family, source: Source = SOURCE): string | null => (source.url ? build(LIBRARIES[family], source.url) : null);
+
+/** The commands that add the signed repository of the project, the same as in docs/install.md. */
+const REPOSITORIES: Partial<Record<Family, string>> = {
+	fedora: `sudo dnf config-manager addrepo --from-repofile=https://openstentor.baptgosse.eu/rpm/openstentor.repo
+sudo dnf install openstentor`,
+	debian: `sudo curl -fsSL --create-dirs -o /etc/apt/keyrings/openstentor.gpg https://openstentor.baptgosse.eu/deb/openstentor.gpg -o /etc/apt/sources.list.d/openstentor.sources https://openstentor.baptgosse.eu/deb/openstentor.sources
+sudo apt update && sudo apt install openstentor`,
+	arch: `curl -fsSL https://openstentor.baptgosse.eu/arch/openstentor.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key 81F9713FF802032E525D7450016A27829811841F && sudo pacman -U https://openstentor.baptgosse.eu/arch/openstentor-release.pkg.tar.zst
+printf '\\n[openstentor]\\nInclude = /etc/pacman.d/openstentor-mirrorlist\\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor`
+};
+
+export const fromRepository = (family: Family): string | null => REPOSITORIES[family] ?? null;

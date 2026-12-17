@@ -74,6 +74,7 @@ export const DOWNLOAD: DownloadCopy = {
 	families: { fedora: 'Fedora', debian: 'Debian, Ubuntu', arch: 'Arch', other: 'En anden' },
 	processors: { 'x86-64': 'Intel eller AMD, 64 bit', arm64: 'ARM, 64 bit', armv7: 'ARM, 32 bit', riscv64: 'RISC-V', x86: 'Intel eller AMD, 32 bit' },
 	preparing: 'Filen til {name} er under forberedelse.',
+	repository: { title: 'Eller lad dit system holde det opdateret', text: `Disse kommandoer tilføjer det signerede arkiv for ${NAME}. Derefter kommer hver ny version sammen med systemets opdateringer.` },
 	store: 'Hent det i Microsoft Store',
 	mac: 'Ét program til både Apple silicon og Intel.',
 	arch: 'På Arch bygger du pakken ud fra opskriften i projektets repository.',
