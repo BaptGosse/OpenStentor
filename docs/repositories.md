@@ -65,6 +65,26 @@ Then run the Repositories workflow again on the last release (Actions, Repositor
 the last release). The new `openstentor-release` (revision +1) is in the tree. Serve it from both addresses
 until the users have updated (a CNAME or a redirect from the old site), then retire the old one.
 
+## The files of the other systems
+
+Builds also makes the files below. No repository serves them yet: they are release files, and the repository
+workflow above takes the rpm of Fedora only (`*.fc*.rpm`), so that an openSUSE or a RHEL rpm never lands in the Fedora
+repository. A repository for them belongs to the shared package repository, which needs:
+
+| System | Release files | What a repository needs |
+|--------|---------------|--------------------------|
+| openSUSE (Leap 16.0 and Tumbleweed) | `openstentor-<version>-1.suse.<arch>.rpm`, x86_64 and aarch64 | `opensuse/<arch>/` made by `createrepo_c`, with signed `repomd.xml` (`repomd.xml.asc` and the key), every rpm signed (`rpmsign`); a `.repo` file for `zypper addrepo`; `zypper addrepo --gpgcheck-strict` and `zypper refresh` import the key |
+| RHEL 10, AlmaLinux, Rocky, CentOS Stream | `openstentor-<version>-1.el10.<arch>.rpm` | `el10/<arch>/` the same way, a `.repo` with `$basearch`; the package only recommends ffmpeg, which comes from EPEL |
+| Alpine, postmarketOS | `openstentor-<version>-r0.<arch>.apk` and `openstentor-openrc-<version>-r0.<arch>.apk`, one folder per processor | `alpine/v3.24/main/<arch>/` holding the packages named `openstentor-<version>-r0.apk` (take `.<arch>` off the release name), `APKINDEX.tar.gz` made by `apk index` and signed with `abuild-sign`; the public key `<name>.rsa.pub` in `/etc/apk/keys` (served beside the repository) and a line in `/etc/apk/repositories` |
+
+| Void Linux | `openstentor-<version>_1.<arch>.xbps`, `<arch>` being `x86_64`, `aarch64`, `x86_64-musl`, `aarch64-musl` | one folder per libc (`void/`, `void/musl/`) with the packages and the `<arch>-repodata` made by `xbps-rindex -a`, then signed by `xbps-rindex --privkey <key.pem> --signedby <name> -s <folder>` and `-S <packages>`; the user imports the key the first time with `xbps-install -S -R <url>` |
+
+The apk files of a release are signed with an RSA key when the secret `APK_SIGNING_KEY` (the private key in PEM) and
+the variable `APK_KEY_NAME` (the name of the public key file, without `.rsa.pub`) exist; without them Builds signs with a
+key made for the run, which only the trial of that run trusts, and `--allow-untrusted` is needed to install them.
+Make the key with `openssl genrsa -out key.rsa 4096`, give the public part to the repository, and keep the private
+part in the secret.
+
 ## What you do once
 
 ### 1. The signing key

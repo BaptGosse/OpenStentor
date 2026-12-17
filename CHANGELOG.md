@@ -46,16 +46,36 @@ All notable changes to this project are written here. The format follows
 - The guide opens by itself once, at the first start on a computer with no preferences and no console ever met, when
   the first console answers. It never opens by itself for somebody who already uses OpenStentor. It opens again from
   Settings, Appearance and language, and from About.
+- More Linux distributions, each tried in a container of its system on GitHub (install, `openstentor --version`, every
+  page with the simulated console without a graphics card, update from the previous release, removal), without a
+  console:
+  - openSUSE Leap 16.0 and Tumbleweed: `openstentor-<version>-1.suse.<processor>.rpm`, x86-64 and ARM64.
+  - RHEL 10, AlmaLinux, Rocky Linux and CentOS Stream: `openstentor-<version>-1.el10.<processor>.rpm`, built on
+    AlmaLinux 10. RHEL has no ffmpeg: the package only recommends it (EPEL or RPM Fusion).
+  - Alpine and postmarketOS: `openstentor-<version>-r0.<processor>.apk`, made from the musl build, and
+    `openstentor-openrc-<version>-r0.<processor>.apk`, the OpenRC service of the freeze guard, which starts one guard
+    for each console that is plugged in.
+  - Void Linux: `openstentor-<version>_1.<processor>.xbps` for glibc and musl, with a runit service for the guard, and a
+    template for void-packages. Slackware -current: a SlackBuild. Gentoo: an overlay with a source and a binary
+    ebuild. Mageia 10: the rpm of Fedora installs as it is.
+  - Nix: `flake.nix` is locked (`flake.lock`), has `nix run`, and a check that starts a NixOS machine with the module
+    and looks for the program, the udev rule and the unit of the guard.
+  - Flatpak: `OpenStentor-<version>-<processor>.flatpak` in each release, built offline from `Cargo.lock`, with only
+    the permissions the application needs, and `flathub-manifest.sh` to make the submission to Flathub. Snap:
+    `snap/snapcraft.yaml`, with `raw-usb` to connect by hand.
+- The download page finds a distribution by its name (Ubuntu, Zorin OS, Pop!_OS, Bazzite, AlmaLinux, openSUSE
+  Tumbleweed, CachyOS, SteamOS, postmarketOS and more), gives the file and the command of its family, and says when
+  the base is too old. The same table is in the installation guide.
+- FreeBSD and the other BSDs. FreeBSD 14 and 15 have a package (`.pkg`) for x86-64, and FreeBSD 14 for ARM64; OpenBSD,
+  NetBSD and DragonFly have an archive. On FreeBSD the console is controlled as on Linux; the level meters, recording,
+  the SD card and moving applications between channels are not offered there. OpenBSD, NetBSD and DragonFly open with
+  the simulated console only: `docs/platforms.md` says why. Everything was tried in a virtual machine, without a console.
 - A portable program for Windows, `openstentor-<version>-windows-<processor>-portable.exe`, in one file for each
   processor, for a USB stick or a computer where one may not install. When its name ends in `-portable.exe`, or when
   a folder `OpenStentor-data` stands beside it (also for the `.zip`), everything it writes (settings, shows,
   recordings, pad sounds) goes in that folder, and nothing in `%APPDATA%`, `%LOCALAPPDATA%` or the registry. Start
   at login is off and says why, and the data of earlier versions is not copied. When the folder cannot be written
   the program says so and keeps the usual folders. Settings lists the folder and opens it.
-- FreeBSD and the other BSDs. FreeBSD 14 and 15 have a package (`.pkg`) for x86-64, and FreeBSD 14 for ARM64; OpenBSD,
-  NetBSD and DragonFly have an archive. On FreeBSD the console is controlled as on Linux; the level meters, recording,
-  the SD card and moving applications between channels are not offered there. OpenBSD, NetBSD and DragonFly open with
-  the simulated console only: `docs/platforms.md` says why. Everything was tried in a virtual machine, without a console.
 - None of the functions of this version that act on the console has been tried on a real console yet.
 
 ### Changed

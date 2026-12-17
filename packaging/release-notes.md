@@ -37,7 +37,7 @@ The full list is in [CHANGELOG.md](https://github.com/BaptGosse/OpenStentor/blob
 ## Which file
 
 The repositories come first: they update OpenStentor with the system, and their commands are in the
-[installation guide](https://github.com/BaptGosse/OpenStentor/blob/main/docs/install.md). Not yet: Flatpak, AUR,
+[installation guide](https://github.com/BaptGosse/OpenStentor/blob/main/docs/install.md). Not yet: Flathub, AUR,
 Homebrew, winget.
 
 | System | Repository | File of this release |
@@ -45,8 +45,14 @@ Homebrew, winget.
 | Fedora, Nobara, Bazzite | rpm repository | `openstentor-0.3.0-1.*.x86_64.rpm` (or `aarch64`), then `sudo dnf install ./<file>` |
 | Debian, Ubuntu, Mint, Pop!_OS | deb repository | `openstentor_0.3.0_amd64.deb` (`arm64`, `armhf`, `riscv64`, `i386`), then `sudo apt install ./<file>` |
 | Arch, Manjaro, EndeavourOS | Arch repository | `openstentor-0.3.0-1-x86_64.pkg.tar.zst` (`aarch64`), then `sudo pacman -U ./<file>` |
+| openSUSE Leap 16.0, Tumbleweed | none yet | `openstentor-0.4.0-1.suse.x86_64.rpm` (`aarch64`), then `sudo zypper install --allow-unsigned-rpm ./<file>`; tried in a container, without a console |
+| RHEL 10, AlmaLinux, Rocky Linux, CentOS Stream | none yet | `openstentor-0.4.0-1.el10.x86_64.rpm` (`aarch64`), then `sudo dnf install ./<file>`; ffmpeg comes from EPEL; tried in a container, without a console |
 | Any other Linux | none | `OpenStentor-0.3.0-x86_64.AppImage` (or `aarch64`): it cannot install the freeze guard, see the guide |
-| Alpine, postmarketOS | none | `openstentor-0.3.0-linux-musl-<processor>.tar.gz` |
+| Alpine, postmarketOS | none yet | `openstentor-0.4.0-r0.x86_64.apk` and `openstentor-openrc-0.4.0-r0.x86_64.apk` (`aarch64`), then `sudo apk add --allow-untrusted ./<files>`; or `openstentor-0.3.0-linux-musl-<processor>.tar.gz`; tried in a container, without a console |
+| Void Linux | none yet | `openstentor-0.4.0_1.x86_64.xbps` (`aarch64`, `-musl`), see the guide; tried in a container, without a console |
+| Slackware -current, Gentoo, Mageia, Snap | none | `openstentor-0.4.0-x86_64-1_bg.txz`, the overlay `packaging/gentoo`, the rpm of Fedora on Mageia 10, `openstentor_0.4.0_amd64.snap`: see the guide |
+| NixOS, Nix | the flake | `nix run github:BaptGosse/OpenStentor`, and a module for NixOS in the guide |
+| Flatpak, any distribution | none | `OpenStentor-0.4.0-x86_64.flatpak` (`aarch64`), with limits: see the guide |
 | Windows 10, 11 | none | `openstentor-0.3.0-windows-setup.exe` for any processor, or the smaller `openstentor-0.3.0-windows-x86_64.msi` (`aarch64`, `i686`) |
 | Windows 10, 11, without installing | none | for a USB stick or a computer where you may not install: `openstentor-0.3.0-windows-x86_64-portable.exe` (`aarch64`, `i686`), one file that keeps its settings in an `OpenStentor-data` folder beside itself, or `openstentor-0.3.0-windows-x86_64.zip`, which also holds the command line program (`bin\openstentor.exe`) |
 | macOS 12 and later | none | `openstentor-0.3.0-macos-universal.dmg` |

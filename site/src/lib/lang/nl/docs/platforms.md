@@ -17,6 +17,16 @@ op de controles van [tests/15-platforms.md](tests/15-platforms.md).
 | Linux, glibc 2.35 | RISC-V 64 | `riscv64gc-unknown-linux-gnu` | cross-gecompileerd, gestart onder QEMU |
 | Linux, glibc 2.35 | 32-bit x86 met SSE2 | `i686-unknown-linux-gnu` | cross-gecompileerd, gestart op de buildmachine |
 | Linux, musl | x86-64 en ARM64 | die van Alpine zelf | native in Alpine 3.24 |
+| Linux, openSUSE Leap 16.0 en Tumbleweed | x86-64 en ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | rpm gebouwd in een Leap 16.0-container, geprobeerd in Leap- en Tumbleweed-containers, zonder mengpaneel |
+| Linux, RHEL 10 en zijn familie | x86-64 en ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | rpm gebouwd in een AlmaLinux 10-container, geprobeerd in AlmaLinux-, Rocky Linux- en CentOS Stream-containers, zonder mengpaneel |
+| Linux, Alpine 3.24 (apk) | x86-64 en ARM64 | die van Alpine zelf | apk gemaakt van de musl-versie, geprobeerd in een Alpine-container, zonder mengpaneel |
+| NixOS, Nix | x86-64 en ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | door Nix gebouwd uit `flake.nix`, geprobeerd op een Nix-machine en in een virtuele NixOS-machine, zonder mengpaneel |
+| Flatpak | x86-64 en ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | gebouwd in de Flatpak-sandbox uit `Cargo.lock`, geprobeerd in die sandbox, zonder mengpaneel |
+| Linux, Void (xbps) | x86-64 en ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | xbps gemaakt van de glibc- en musl-archieven, geprobeerd in Void-containers, zonder mengpaneel |
+| Linux, Slackware -current | x86-64 | `x86_64-unknown-linux-gnu` | SlackBuild die het glibc-archief opnieuw verpakt (Slackware -current), alleen geïnstalleerd, bijgewerkt en verwijderd in een container |
+| Linux, Gentoo | x86-64 en ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | overlay met een bron- en een binaire ebuild, niet geprobeerd |
+| Linux, Mageia 10 | x86-64 en ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | de rpm van Fedora, geprobeerd in een Mageia 10-container, zonder mengpaneel |
+| Snap | x86-64 en ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | snapcraft-recept gebouwd op GitHub, geïnstalleerd en gestart op de machine, zonder mengpaneel |
 | Windows 10 en 11 | x86-64 | `x86_64-pc-windows-msvc` | op Windows Server 2025 |
 | Windows 11 | ARM64 | `aarch64-pc-windows-msvc` | cross-gecompileerd op Windows Server 2025 |
 | Windows 10 | 32-bit x86 | `i686-pc-windows-msvc` | cross-gecompileerd op Windows Server 2025 |

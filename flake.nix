@@ -22,12 +22,12 @@
         wayland
         libGL
         vulkan-loader
-        xorg.libX11
-        xorg.libXcursor
-        xorg.libXi
-        xorg.libXrandr
+        libx11
+        libxcursor
+        libxi
+        libxrandr
       ];
-      toolsFor = pkgs: with pkgs; [ ffmpeg pipewire udisks2 xdg-utils zenity ];
+      toolsFor = pkgs: with pkgs; [ ffmpeg pipewire udisks xdg-utils zenity ];
     in
     {
       packages = forAll (pkgs: rec {
@@ -62,6 +62,32 @@
         };
         default = openstentor;
       });
+
+      apps = forAll (pkgs: rec {
+        openstentor = {
+          type = "app";
+          program = "${self.packages.${pkgs.stdenv.hostPlatform.system}.openstentor}/bin/openstentor";
+        };
+        default = openstentor;
+      });
+
+      # A virtual machine with the module switched on: the program, the udev rule and the unit of the guard are
+      # where the system looks for them. It needs /dev/kvm, so it runs on x86-64 only.
+      checks.x86_64-linux.module = nixpkgs.legacyPackages.x86_64-linux.testers.runNixOSTest {
+        name = "openstentor-module";
+        nodes.machine = { ... }: {
+          imports = [ self.nixosModules.default ];
+          programs.openstentor.enable = true;
+        };
+        testScript = ''
+          machine.wait_for_unit("multi-user.target")
+          machine.succeed("openstentor --version")
+          machine.succeed("grep -rl 19f7 /etc/udev/rules.d")
+          machine.succeed("grep -rl uaccess /etc/udev/rules.d")
+          machine.succeed("systemctl cat openstentor-guard@hidraw0.service | grep -q openstentor-guard")
+          machine.succeed("test -x $(dirname $(readlink -f $(command -v openstentor)))/../libexec/openstentor/openstentor-guard")
+        '';
+      };
 
       devShells = forAll (pkgs: {
         default = pkgs.mkShell {

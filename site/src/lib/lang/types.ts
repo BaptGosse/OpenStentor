@@ -110,6 +110,17 @@ export interface DownloadCopy {
 	systems: Record<System, string>;
 	families: Record<Family, string>;
 	bsds: Record<Bsd, string>;
+	/** The field where a visitor types the name of the distribution. */
+	distribution: string;
+	distributionHint: string;
+	/** Said when the distribution needs a recent enough base: {base} and {from}. */
+	needsFrom: string;
+	/** The command that installs the downloaded file. */
+	install: { title: string; text: string };
+	/** Nix has no file: its command and what it does. */
+	nix: { title: string; text: string };
+	/** Introduces the other files that suit the same machine. */
+	more: string;
 	processors: Record<Processor, string>;
 	preparing: string;
 	/** The repository of the distribution, right under the file: the recommended way. */

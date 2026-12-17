@@ -17,17 +17,17 @@ aus System und Prozessor berechnen lässt:
 | Windows 10 | 32-Bit-x86 | `openstentor-<version>-windows-i686.msi` | dieselbe `-windows-setup.exe`; `-windows-i686-portable.exe` und `-windows-i686.zip` |
 | Windows 10, 11 | alle drei | `openstentor-<version>-windows.msixbundle`, erst wenn sie signiert ist | `openstentor-<version>-windows.appinstaller` daneben |
 | macOS 12 und neuer | Apple Silicon und Intel | `openstentor-<version>-macos-universal.dmg` | |
+| Linux, glibc 2.35 und neuer | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.fc44.x86_64.rpm`, `openstentor-<version>-1.el10.x86_64.rpm`, `openstentor-<version>-1.suse.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz`, `openstentor-<version>-1-x86_64.pkg.tar.zst`, `OpenStentor-<version>-x86_64.flatpak`, `openstentor_<version>_amd64.snap`, `openstentor-<version>_1.x86_64.xbps`, `openstentor-<version>_1.x86_64-musl.xbps`, `openstentor-<version>-x86_64-1_bg.txz` |
+| Linux, glibc 2.35 und neuer | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`, `openstentor-<version>-1.fc44.aarch64.rpm`, `openstentor-<version>-1.el10.aarch64.rpm`, `openstentor-<version>-1.suse.aarch64.rpm`, `openstentor-<version>-linux-aarch64.tar.gz`, `openstentor-<version>-1-aarch64.pkg.tar.zst`, `OpenStentor-<version>-aarch64.flatpak`, `openstentor_<version>_arm64.snap`, `openstentor-<version>_1.aarch64.xbps`, `openstentor-<version>_1.aarch64-musl.xbps` |
+| Linux, glibc 2.35 und neuer | ARMv7 mit Hardware-Gleitkommaeinheit | `openstentor_<version>_armhf.deb` | `openstentor-<version>-linux-armv7.tar.gz` |
+| Linux, glibc 2.35 und neuer | RISC-V 64 | `openstentor_<version>_riscv64.deb` | `openstentor-<version>-linux-riscv64.tar.gz` |
+| Linux, glibc 2.35 und neuer | 32-Bit-x86 | `openstentor_<version>_i386.deb` | `openstentor-<version>-linux-i686.tar.gz` |
+| Linux, musl (Alpine 3.24 und neuer) | x86-64 | `openstentor-<version>-linux-musl-x86_64.tar.gz` | `openstentor-<version>-r0.x86_64.apk`, `openstentor-openrc-<version>-r0.x86_64.apk` |
+| Linux, musl (Alpine 3.24 und neuer) | ARM64 | `openstentor-<version>-linux-musl-aarch64.tar.gz` | `openstentor-<version>-r0.aarch64.apk`, `openstentor-openrc-<version>-r0.aarch64.apk` |
 | FreeBSD 14 | x86-64 | `openstentor-<version>-freebsd14-amd64.pkg` | |
 | FreeBSD 14 | ARM64 | `openstentor-<version>-freebsd14-aarch64.pkg` | |
 | FreeBSD 15 | x86-64 | `openstentor-<version>-freebsd15-amd64.pkg` | |
 | OpenBSD, NetBSD, DragonFly | x86-64 | `openstentor-<version>-openbsd-x86_64.tar.gz` | `-netbsd-` und `-dragonfly-` statt `-openbsd-` |
-| Linux, glibc 2.35 und neuer | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.*.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz`, `openstentor-<version>-1-x86_64.pkg.tar.zst` |
-| Linux, glibc 2.35 und neuer | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`, `openstentor-<version>-1.*.aarch64.rpm`, `openstentor-<version>-linux-aarch64.tar.gz`, `openstentor-<version>-1-aarch64.pkg.tar.zst` |
-| Linux, glibc 2.35 und neuer | ARMv7 mit Hardware-Gleitkommaeinheit | `openstentor_<version>_armhf.deb` | `openstentor-<version>-linux-armv7.tar.gz` |
-| Linux, glibc 2.35 und neuer | RISC-V 64 | `openstentor_<version>_riscv64.deb` | `openstentor-<version>-linux-riscv64.tar.gz` |
-| Linux, glibc 2.35 und neuer | 32-Bit-x86 | `openstentor_<version>_i386.deb` | `openstentor-<version>-linux-i686.tar.gz` |
-| Linux, musl (Alpine 3.24 und neuer) | x86-64 | `openstentor-<version>-linux-musl-x86_64.tar.gz` | |
-| Linux, musl (Alpine 3.24 und neuer) | ARM64 | `openstentor-<version>-linux-musl-aarch64.tar.gz` | |
 
 `<version>` hat kein vorangestelltes `v`. Die Archive für Linux enthalten einen Ordner `usr`, der im Wurzelverzeichnis entpackt wird:
 `sudo tar -xzf openstentor-<version>-linux-<processor>.tar.gz -C /`.
@@ -202,19 +202,100 @@ Entfernen: `sudo pacman -Rns openstentor openstentor-release`, die beiden Zeilen
 
 AppImage, Archive, Nix und Flatpak: siehe die nächsten Abschnitte.
 
+## Deine Distribution
+
+Ein Paket bedient eine ganze Familie: Ubuntu, Zorin OS und Pop!_OS nehmen dasselbe deb, AlmaLinux und Rocky Linux dasselbe rpm. Die [Download-Seite](https://openstentor.baptgosse.eu/downloads/) findet deine Distribution über ihren Namen und nennt die Datei und den Befehl ihrer Familie; diese Tabelle ist dieselbe Liste. „Basiert auf“ ist die älteste Basis, auf der sich die Datei installieren lässt: das deb braucht glibc 2.35 (Debian 12, Ubuntu 22.04), das Fedora-rpm ist auf Fedora 44 gebaut, das für RHEL auf RHEL 10, das für openSUSE auf Leap 16.0. Eine ältere Basis kann die Datei nicht installieren, und das AppImage braucht dieselbe glibc: nimm das Flatpak, mit seinen Grenzen, oder baue aus dem Quellcode.
+
+<!-- distributions -->
+| Distribution | Paket | Die Datei installieren | Basiert auf |
+|--------------|---------|------------------|----------|
+| Debian | Debian | `sudo apt install ./<file>` | Debian 12+ |
+| Ubuntu | Debian | `sudo apt install ./<file>` | Ubuntu 22.04+ |
+| Linux Mint | Debian | `sudo apt install ./<file>` | Linux Mint 21+ |
+| Zorin OS | Debian | `sudo apt install ./<file>` | Zorin OS 17+ |
+| Pop!_OS | Debian | `sudo apt install ./<file>` | Ubuntu 22.04+ |
+| elementary OS | Debian | `sudo apt install ./<file>` | elementary OS 7+ |
+| KDE neon | Debian | `sudo apt install ./<file>` |  |
+| MX Linux | Debian | `sudo apt install ./<file>` | MX Linux 23+ |
+| Kali Linux | Debian | `sudo apt install ./<file>` |  |
+| Raspberry Pi OS | Debian | `sudo apt install ./<file>` | Raspberry Pi OS 12 (Bookworm)+ |
+| Deepin | Debian | `sudo apt install ./<file>` | Deepin 23+ |
+| Fedora | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
+| Nobara | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
+| Ultramarine | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
+| Mageia | Fedora | `sudo dnf install ./<file>` | Mageia 10+ |
+| OpenMandriva | Fedora | `sudo dnf install ./<file>` |  |
+| Bazzite | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
+| Fedora Silverblue | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
+| Fedora Kinoite | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
+| Bluefin | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
+| Aurora | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
+| AlmaLinux | RHEL | `sudo dnf install ./<file>` | RHEL 10+ |
+| Rocky Linux | RHEL | `sudo dnf install ./<file>` | RHEL 10+ |
+| RHEL | RHEL | `sudo dnf install ./<file>` | RHEL 10+ |
+| CentOS Stream | RHEL | `sudo dnf install ./<file>` | RHEL 10+ |
+| openSUSE Tumbleweed | openSUSE | `sudo zypper install --allow-unsigned-rpm ./<file>` |  |
+| openSUSE Leap | openSUSE | `sudo zypper install --allow-unsigned-rpm ./<file>` | openSUSE Leap 16.0+ |
+| openSUSE MicroOS | openSUSE | `sudo transactional-update pkg install --allow-unsigned-rpm ./<file>` |  |
+| Arch Linux | Arch | `sudo pacman -U ./<file>` |  |
+| Manjaro | Arch | `sudo pacman -U ./<file>` |  |
+| EndeavourOS | Arch | `sudo pacman -U ./<file>` |  |
+| CachyOS | Arch | `sudo pacman -U ./<file>` |  |
+| Garuda Linux | Arch | `sudo pacman -U ./<file>` |  |
+| SteamOS | AppImage | `chmod +x ./<file>.AppImage && ./<file>.AppImage` |  |
+| Alpine Linux | Alpine | `sudo apk add --allow-untrusted ./<file>` | Alpine 3.24+ |
+| postmarketOS | Alpine | `sudo apk add --allow-untrusted ./<file>` | Alpine 3.24+ |
+| NixOS | Nix | `nix run github:BaptGosse/OpenStentor` |  |
+| Void Linux | Void | `xbps-rindex -a ./<file>.xbps && sudo xbps-install --repository=. openstentor` |  |
+| Gentoo | AppImage, overlay | `chmod +x ./<file>.AppImage && ./<file>.AppImage` |  |
+| Slackware | Slackware | `sudo upgradepkg --install-new ./<file>` | Slackware -current+ |
+<!-- /distributions -->
+
+Auf Bazzite, Silverblue, Kinoite, Bluefin und Aurora legt der Befehl das Paket mit `rpm-ostree` darüber: zum Benutzen neu starten. Auf openSUSE MicroOS, Aeon und Kalpa kommt die Datei in den nächsten Snapshot, und das System muss neu starten. Auf SteamOS sind die Systemordner schreibgeschützt, und ein Update von SteamOS löscht, was dort abgelegt wurde: nimm das AppImage aus deinem Home-Ordner. Die udev-Regel und der Schutz vor dem Einfrieren brauchen das System und wurden dort nicht ausprobiert.
+
+In einem Container ausprobiert, ohne Mischpult: openSUSE Leap und Tumbleweed (zypper), AlmaLinux, Rocky Linux und CentOS Stream (dnf), Alpine (apk), NixOS (eine virtuelle Maschine) und das Flatpak (seine eigene Sandbox). Jeder Versuch installiert die Datei, startet `openstentor --version`, öffnet jede Seite mit dem simulierten Mischpult ohne Grafikkarte, aktualisiert von der vorigen Version, wenn sie dieselbe Art Datei hat, und entfernt sie wieder. Nicht ausprobiert: RHEL selbst, postmarketOS, openSUSE MicroOS, SteamOS und die Systeme, die das Paket eines anderen nehmen.
+
+### openSUSE (Tumbleweed, Leap, MicroOS)
+
+Das rpm `openstentor-<version>-1.suse.<processor>.rpm` ist auf Leap 16.0 gebaut und lässt sich auch auf Tumbleweed installieren. `sudo zypper install --allow-unsigned-rpm ./<file>` installiert es mit allem, was es braucht: `pipewire-tools`, `udisks2`, `xdg-utils`, einen Dateidialog (`zenity` oder `kdialog`) und ein `ffmpeg` (das `ffmpeg-7` der Systemquellen oder das von Packman). Die Option ist nötig, weil das Paket noch nicht signiert ist. Zum Aktualisieren installierst du die nächste Datei genauso: der Wächter wird nicht neu gestartet. Entfernen: `sudo zypper remove openstentor`. Auf MicroOS: `sudo transactional-update pkg install --allow-unsigned-rpm ./<file>`, danach neu starten (nicht ausprobiert).
+
+### RHEL 10, AlmaLinux, Rocky Linux, CentOS Stream
+
+Das rpm `openstentor-<version>-1.el10.<processor>.rpm` ist auf AlmaLinux 10 gebaut, gegen die Bibliotheken von RHEL 10. RHEL liefert kein ffmpeg, das die Klänge umwandelt: es kommt aus EPEL (`sudo dnf install epel-release`, dann `sudo dnf install ffmpeg-free`) oder aus RPM Fusion, daher empfiehlt das Paket es nur, und ohne es funktioniert alles außer dem Umwandeln von Klängen und Aufnahmen. Installieren: `sudo dnf install ./<file>`; entfernen: `sudo dnf remove openstentor`. RHEL 9 und älter (glibc 2.34) können die Datei nicht ausführen: nimm das Flatpak oder baue aus dem Quellcode. RHEL selbst wurde nicht ausprobiert: es braucht ein Abonnement, und die Datei ist aus denselben Quellen und Bibliotheken gebaut wie die für AlmaLinux.
+
+### Alpine und postmarketOS
+
+Zwei apk-Pakete pro Prozessor, aus dem musl-Archiv gemacht, ohne neu zu kompilieren: `openstentor` und `openstentor-openrc`, der Dienst des Schutzes vor dem Einfrieren, der mit OpenRC installiert wird. Bis es das signierte Repository gibt: `sudo apk add --allow-untrusted ./openstentor-<version>-r0.x86_64.apk ./openstentor-openrc-<version>-r0.x86_64.apk`. Sie bringen `ffmpeg`, `pipewire-tools`, `udisks2`, `xdg-utils` und `zenity` mit. Starte den Wächter mit `sudo rc-update add openstentor-guard default && sudo rc-service openstentor-guard start`: für jedes angeschlossene Mischpult läuft ein Wächter, und wer den Dienst beendet, lässt sie laufen, bis das Mischpult abgezogen wird. Die udev-Regel gibt dem Benutzer am Bildschirm mit udev (eudev) und elogind Zugriff auf das Mischpult; mit mdev allein kann nur root es öffnen. Entfernen: `sudo apk del openstentor-openrc openstentor`. postmarketOS nimmt dieselben Pakete; nicht ausprobiert, der Versuch läuft in Alpine.
+
+### Void, Gentoo, Slackware, Mageia, Snap
+
+**Void Linux.** `openstentor-<version>_1.<processor>.xbps` (`x86_64` oder `aarch64`, und `-musl` für die musl-Variante), aus dem Archiv derselben libc gemacht: `xbps-rindex -a ./openstentor-<version>_1.x86_64.xbps && sudo xbps-install --repository=. openstentor`. Es bringt `ffmpeg`, `pipewire`, `udisks2`, `xdg-utils` und `zenity` mit und einen runit-Dienst für den Wächter: `sudo ln -s /etc/sv/openstentor-guard /var/service/`. `packaging/linux/void/srcpkgs/openstentor/template` ist die Vorlage für void-packages, noch nicht gebaut. Die xbps-Pakete wurden in einem Container ausprobiert, ohne Mischpult.
+
+**Gentoo.** Das Overlay ist der Ordner `packaging/gentoo`: `media-sound/openstentor` baut aus dem Quellcode mit den mitgelieferten Crates (Rust 1.92), `media-sound/openstentor-bin` nimmt das Archiv der Version. Lege den Ordner dorthin, wo Portage ein Overlay liest, erzeuge das `Manifest` mit `pkgdev manifest`, sobald die Version veröffentlicht ist, und dann `sudo emerge media-sound/openstentor-bin`. Mit OpenRC startest du den Wächter mit `rc-update add openstentor-guard default`. Nicht ausprobiert: es braucht den Portage-Baum.
+
+**Slackware.** `openstentor-<version>-x86_64-1_bg.txz`, von `packaging/slackware/openstentor.SlackBuild` aus dem glibc-Archiv gemacht. Es ist für Slackware -current: das Programm braucht glibc 2.35, Slackware 15.0 hat 2.33. `sudo upgradepkg --install-new ./<file>`, dann `/etc/rc.d/rc.openstentor-guard` aus `rc.local` starten. Ausprobiert wurden nur Installation, Aktualisierung und Entfernen, in einem Basis-Image ohne Desktop, und das Programm wurde dort nicht gestartet.
+
+**Mageia und OpenMandriva.** Das rpm für Fedora lässt sich auf Mageia 10 unverändert installieren, weil die Pakete, die es braucht, dort dieselben Namen haben (in einem Container ausprobiert, ohne Mischpult). Auf OpenMandriva wurden die Namen geprüft, das rpm wurde nicht installiert.
+
+**Snap.** `snap/snapcraft.yaml` baut `openstentor_<version>_<arch>.snap`: `sudo snap install --dangerous ./<file>`, dann von Hand `sudo snap connect openstentor:raw-usb`, sonst bleibt das Mischpult unerreichbar. Der Wächter und der Speicher des Mischpults funktionieren in einem Snap nicht. Die Veröffentlichung im Snap Store braucht ein Konto und bleibt dem Maintainer überlassen.
+
+**GNU Guix und Solus** haben kein Paket: beide bauen aus dem Quellcode in ihrem eigenen Repository, mit ihrem eigenen Rust, und das AppImage, das Flatpak und das Archiv laufen dort schon.
+
 ## Kurzer Weg pro Distribution
 
 Die Tabelle installiert eine Datei, die du heruntergeladen hast. Sie aktualisiert sich nicht selbst. Nimm lieber die Repositorys von oben, wenn dein System eines hat.
 
 | Distribution | Befehl |
 |--------------|--------|
-| Fedora, Nobara und Bazzite (RPM) | `sudo dnf install ./openstentor-<version>-1.*.rpm` |
-| Fedora Silverblue, Kinoite, Bazzite | `rpm-ostree install ./openstentor-<version>-1.*.rpm`, danach neu starten |
+| Fedora, Nobara und Bazzite (RPM) | `sudo dnf install ./openstentor-<version>-1.fc44.x86_64.rpm` |
+| Fedora Silverblue, Kinoite, Bazzite | `rpm-ostree install ./openstentor-<version>-1.fc44.x86_64.rpm`, danach neu starten |
+| openSUSE Tumbleweed, Leap | `sudo zypper install --allow-unsigned-rpm ./openstentor-<version>-1.suse.x86_64.rpm` |
+| AlmaLinux, Rocky Linux, RHEL, CentOS Stream 10 | `sudo dnf install ./openstentor-<version>-1.el10.x86_64.rpm` |
 | Debian, Ubuntu, Mint, Pop!_OS | `sudo apt install ./openstentor_<version>_amd64.deb` (`arm64` auf ARM) |
 | Arch, Manjaro, EndeavourOS | `sudo pacman -U ./openstentor-<version>-1-x86_64.pkg.tar.zst` (`aarch64` auf ARM) |
 | NixOS | siehe [Nix](#nix) |
 | Jede andere Distribution | AppImage: `chmod +x OpenStentor-<version>-x86_64.AppImage && ./OpenStentor-<version>-x86_64.AppImage` |
-| Alpine, postmarketOS | `sudo apk add fontconfig libxkbcommon mesa-gles ffmpeg pipewire-tools udisks2 xdg-utils zenity`, dann das Archiv `linux-musl` entpacken |
+| Alpine, postmarketOS | `sudo apk add --allow-untrusted ./openstentor-<version>-r0.x86_64.apk ./openstentor-openrc-<version>-r0.x86_64.apk` |
 | Unveränderlich oder nur Sandbox | Flatpak, mit Einschränkungen: siehe [Flatpak](#flatpak) |
 
 RPM und deb ziehen ihre Laufzeitwerkzeuge von selbst nach. Beim AppImage, beim Flatpak und bei Nix
@@ -307,6 +388,7 @@ nächsten Änderung ein.
 | NixOS-Modul | ja (`freezeProtection`) |
 | Archiv `openstentor-<version>-linux-<arch>.tar.gz` | `sudo tar -xzf openstentor-*-linux-*.tar.gz -C /`, dann `sudo /usr/libexec/openstentor/openstentor-guard-reload` |
 | Quellcode | `just install`, zum Entfernen `just uninstall` |
+| apk (Alpine, postmarketOS) | mit OpenRC: `rc-update add openstentor-guard default` (siehe oben) |
 | AppImage, Flatpak | nein: Sie können keinen Dienst installieren. Installiere das Archiv von oben daneben oder setze den Kernel-Parameter |
 
 ### Ohne systemd
@@ -402,25 +484,15 @@ Parameter hinzu, für einen Pro II, für einen Duo mit `console = "duo"` oder f�
 }
 ```
 
+Der Flake ist gesperrt: `flake.lock` legt die Version von nixpkgs fest. Der Workflow Builds baut ihn auf x86-64 und ARM64, startet ihn, öffnet jede Seite, installiert und entfernt ihn über ein Profil und startet eine virtuelle NixOS-Maschine mit eingeschaltetem Modul, in der das Programm, die udev-Regel und die Unit des Wächters gesucht werden.
+
 ## Flatpak
 
-Das Manifest ist `packaging/linux/flatpak/io.github.baptgosse.OpenStentor.yml`. Es wird vorerst lokal gebaut
-(die Liste der Crates wird erzeugt, nicht eingecheckt):
+Das Bundle `OpenStentor-<version>-<processor>.flatpak` liegt in jeder Version: `flatpak install --user ./OpenStentor-<version>-x86_64.flatpak` (die Runtime kommt von Flathub). Es wird offline aus `Cargo.lock` gebaut, mit dem Manifest `packaging/linux/flatpak/io.github.baptgosse.OpenStentor.yml`. Es bei Flathub einzureichen bleibt dem Maintainer überlassen: `packaging/linux/flatpak/flathub-manifest.sh` erzeugt das Manifest mit dem Quellarchiv der Version und die Liste der Crates, die man dort abgibt.
 
-```
-git clone https://github.com/flatpak/flatpak-builder-tools
-packaging/linux/flatpak/generate-sources.sh flatpak-builder-tools/cargo/flatpak-cargo-generator.py
-cd packaging/linux/flatpak
-flatpak-builder --user --install --force-clean build-dir io.github.baptgosse.OpenStentor.yml
-```
+Was die Sandbox bekommt, und sonst nichts: `--device=all` (der einzige Weg zu `/dev/hidraw*`, und es legt alle Geräte offen), das Fenster (Wayland oder X11 und die Grafikkarte), den PipeWire-Socket, schreibgeschützte Ansichten von `/run/openstentor-guard` und `/sys/module/usbhid` sowie die Dienste für Benachrichtigungen und Tray. Sie hat keinen Zugriff auf deine Dateien, auf USB-Datenträger oder auf den Systembus: `flatpak override --user --filesystem=<folder>` gibt ihr einen Ordner.
 
-Was die Sandbox erlaubt: `--device=all` (der einzige Weg zu `/dev/hidraw*`, und es legt alle
-Geräte offen), Wayland/X11, GPU, den PipeWire-Socket, den UDisks2-Systembus und `/run/media`.
-
-Was nicht funktioniert: Die Sandbox kann weder die udev-Regel noch den Wächter gegen das Einfrieren installieren (beides auf dem Rechner einrichten,
-siehe oben, und das Flatpak nach der Installation des Wächters neu starten). Außerdem fehlen in der Laufzeitumgebung `pw-dump`, `pw-record`, `pw-play`, `udisksctl`,
-`ffmpeg`, `zenity` und `kdialog`, sodass Audioaufnahme und -wiedergabe, der Import von Aufnahmen und die Dialoge,
-die auf diesen Werkzeugen beruhen, nicht verfügbar sind. Nimm wenn möglich ein natives Paket oder das AppImage.
+Was darin nicht funktioniert: die Sandbox kann weder die udev-Regel noch den Schutz vor dem Einfrieren installieren (beides auf dem Host einrichten, siehe oben, dann das Flatpak neu starten), und die Runtime hat weder `pw-dump`, `pw-record`, `pw-play`, `udisksctl`, `ffmpeg`, `zenity` noch `kdialog`. Die Audiogeräte des Mischpults, Aufnehmen und Abspielen, die Übertragungen von der SD-Karte und vom Pad-Speicher, das Umwandeln von Klängen und die Dateidialoge sind nicht verfügbar. Nimm lieber ein natives Paket oder das AppImage, wenn du kannst. Das Bundle wurde in einer Flatpak-Sandbox ausprobiert, ohne Mischpult.
 
 ## Aus dem Quellcode kompilieren
 
@@ -437,7 +509,7 @@ dauert einige Minuten bis eine halbe Stunde und braucht etwa 7 GB freien Arbeits
 
 ## Deinstallieren
 
-Nutze deine Paketverwaltung (`dnf remove openstentor`, `apt remove openstentor`, `pacman -R openstentor`, unter FreeBSD `pkg delete openstentor`). Die Archive der anderen BSD haben kein Deinstallationsprogramm: Lösche die Dateien, die `tar -tzf` auflistet.
+Nutze deine Paketverwaltung (`dnf remove openstentor`, `apt remove openstentor`, `pacman -R openstentor`, `zypper remove openstentor`, `apk del openstentor-openrc openstentor`, unter FreeBSD `pkg delete openstentor`). Die Archive der anderen BSD haben kein Deinstallationsprogramm: Lösche die Dateien, die `tar -tzf` auflistet.
 Der Wächter einer angeschlossenen Konsole läuft weiter, bis du sie abziehst, damit die Konsole nicht
 einfriert. Hast du den Kernel-Parameter gesetzt, führe vor dem Entfernen des Pakets `openstentor-protect undo` aus, oder
 danach aus dem Quellbaum. Einstellungen und Shows bleiben in `~/.config/openstentor` und

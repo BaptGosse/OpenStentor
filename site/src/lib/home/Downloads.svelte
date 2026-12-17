@@ -3,10 +3,11 @@
 	import Choice from '#lib/components/Choice.svelte';
 	import Command from '#lib/components/Command.svelte';
 	import { SOURCE } from '#lib/config.ts';
-	import { archiveFor, BSDS, FAMILIES, isBeta, madeFor, portableFor, setupFor, storeFor, SYSTEMS } from '#lib/downloads.ts';
+	import { DISTRIBUTIONS, find, installFile, named } from '#lib/distributions.ts';
+	import { archiveFor, BSDS, FAMILIES, FILELESS, isBeta, madeFor, moreFor, portableFor, setupFor, storeFor, SYSTEMS } from '#lib/downloads.ts';
 	import { formatSize } from '#lib/format.ts';
 	import { typo } from '#lib/i18n.ts';
-	import { fromRepository, fromSource } from '#lib/install.ts';
+	import { FLAKE, fromRepository, fromSource } from '#lib/install.ts';
 	import { pathOf } from '#lib/lang/links.ts';
 	import { docPath } from '#lib/lang/paths.ts';
 	import { fill } from '#lib/lang/plural.ts';
@@ -31,6 +32,19 @@
 	const all = $derived(pathOf('downloads', lang, page.data.offered));
 	const store = $derived(storeFor(choice.system));
 	const bsdInstall = $derived(bsd && machine.file ? (machine.file.name.endsWith('.pkg') ? `sudo pkg add ./${machine.file.name}` : `sudo tar -xzf ${machine.file.name} -C /`) : null);
+	const distribution = $derived(DISTRIBUTIONS.find((d) => d.name === choice.distribution && d.family === choice.family));
+	const fileless = $derived(linux && FILELESS.includes(choice.family));
+	const install = $derived(linux && machine.file ? installFile(distribution ?? { family: choice.family }, machine.file.name) : null);
+	const more = $derived(linux && machine.release ? moreFor(machine.release.assets, choice) : []);
+	let typed = $state('');
+
+	function look() {
+		const found = find(typed);
+		if (!found) return;
+		choice.system = 'linux';
+		choice.family = found.family;
+		choice.distribution = found.name;
+	}
 
 	$effect(() => {
 		if (processors.length && !processors.includes(choice.processor)) choice.processor = 'x86-64';
@@ -44,7 +58,15 @@
 
 	<div class="chooser">
 		<Choice titled legend={text.system} options={SYSTEMS.map((value) => ({ value, label: text.systems[value] }))} bind:value={choice.system} />
-		{#if linux}<Choice titled legend={text.family} options={FAMILIES.map((value) => ({ value, label: text.families[value] }))} bind:value={choice.family} />{/if}
+		{#if linux}
+			<div class="finder">
+				<label for="distribution">{text.distribution}</label>
+				<input id="distribution" type="search" list="distributions" autocomplete="off" placeholder={text.distributionHint} bind:value={typed} oninput={look} onchange={look} />
+				<datalist id="distributions">{#each DISTRIBUTIONS as d (d.name)}<option value={d.name}></option>{/each}</datalist>
+			</div>
+			<Choice titled legend={text.family} options={FAMILIES.map((value) => ({ value, label: text.families[value] }))} bind:value={choice.family} />
+			<p class="names">{named(choice.family).map((d) => d.name).join(', ')}</p>
+		{/if}
 		{#if bsd}<Choice titled legend={text.bsd} options={BSDS.map((value) => ({ value, label: text.bsds[value] }))} bind:value={choice.bsd} />{/if}
 		{#if choice.system !== 'macos'}
 			<Choice titled legend={text.processor} options={processors.map((value) => ({ value, label: text.processors[value] }))} bind:value={choice.processor} />
@@ -65,11 +87,29 @@
 			{#if setup}<p class="file"><a href={setup.url} rel="external">{text.setup}</a> (.exe, {formatSize(setup.size, lang)})</p>{/if}
 			{#if portable}<p class="file"><a href={portable.url} rel="external">{text.portable.exe}</a> (.exe, {formatSize(portable.size, lang)}). {typo(text.portable.exeText, lang)}</p>{/if}
 			{#if archive}<p class="file"><a href={archive.url} rel="external">{text.portable.zip}</a> (.zip, {formatSize(archive.size, lang)}). {typo(text.portable.zipText, lang)}</p>{/if}
-		{:else}
+			{#if distribution?.needs}<p class="file">{fill(text.needsFrom, distribution.needs)}</p>{/if}
+		{:else if !fileless}
 			<p class="wait">
 				{#if linux && choice.family === 'arch' && SOURCE.file('packaging/linux/arch/PKGBUILD')}<a href={SOURCE.file('packaging/linux/arch/PKGBUILD')}>{typo(text.arch, lang)}</a>{:else}{typo(fill(text.preparing, { name: full }), lang)}{/if}
 			</p>
 			{#if choice.system === 'macos'}<p class="file">{text.mac}</p>{/if}
+		{/if}
+		{#if install}
+			<div class="way">
+				<h3>{typo(text.install.title, lang)}</h3>
+				<p>{typo(text.install.text, lang)}</p>
+				<Command code={install} copy={text.copy} copied={text.copied} />
+			</div>
+		{/if}
+		{#if fileless}
+			<div class="way">
+				<h3>{typo(text.nix.title, lang)}</h3>
+				<p>{typo(text.nix.text, lang)}</p>
+				<Command code={FLAKE} copy={text.copy} copied={text.copied} />
+			</div>
+		{/if}
+		{#if more.length}
+			<p class="file">{text.more} {#each more as file, i (file.name)}{#if i}, {/if}<a href={file.url} rel="external">{file.name}</a>{/each}</p>
 		{/if}
 		{#if repository}
 			<div class="way">
@@ -150,6 +190,34 @@
 
 	.chooser :global(fieldset > div) {
 		justify-content: center;
+	}
+
+	.finder {
+		display: grid;
+		justify-items: center;
+		gap: 0.5rem;
+	}
+
+	.finder label {
+		font-weight: 600;
+	}
+
+	.finder input {
+		width: min(100%, 22rem);
+		padding: 0.5rem 1rem;
+		border: 1px solid var(--ink-2);
+		border-radius: 99px;
+		background: var(--mist);
+		color: var(--ink);
+		font: inherit;
+		font-size: 1rem;
+	}
+
+	.names {
+		max-width: 40rem;
+		margin-top: 0.5rem;
+		color: var(--ink-2);
+		font-size: 0.9375rem;
 	}
 
 	.answer {
