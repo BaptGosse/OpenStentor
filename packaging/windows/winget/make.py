@@ -131,9 +131,10 @@ def sha256(path):
     return digest.hexdigest().upper()
 
 
-def download(version, files, tag):
+def download(version, files, tag, architectures):
     files.mkdir(parents=True, exist_ok=True)
-    names = [f"openstentor-{version}-{item['file']}.msi" for item in INSTALLERS] + ["SHA256SUMS"]
+    names = [f"openstentor-{version}-{item['file']}.msi" for item in INSTALLERS if item["architecture"] in architectures]
+    names.append("SHA256SUMS")
     for name in names:
         target = files / name
         if target.exists():
@@ -157,7 +158,7 @@ def release_date(tag):
         return None
 
 
-def installer_entries(version, files, base_url):
+def installer_entries(version, files, base_url, architectures):
     sums = {}
     sums_file = files / "SHA256SUMS"
     if sums_file.exists():
@@ -168,6 +169,8 @@ def installer_entries(version, files, base_url):
     numeric = re.split(r"[-+~]", version)[0]
     entries = []
     for item in INSTALLERS:
+        if item["architecture"] not in architectures:
+            continue
         name = f"openstentor-{version}-{item['file']}.msi"
         path = files / name
         if not path.exists():
@@ -223,6 +226,7 @@ def main():
     parser.add_argument("--out", type=Path, default=Path("winget-manifests"), help="where manifests/b/BaptGosse/... is written")
     parser.add_argument("--download", action="store_true", help="fetch the files of the GitHub release into --files first")
     parser.add_argument("--base-url", help="address that serves the MSI, without trailing slash; default: the GitHub release")
+    parser.add_argument("--architectures", default="x64,arm64,x86", help="comma-separated; fewer than three only to test an old version")
     parser.add_argument("--release-date", help="YYYY-MM-DD; with --download, the date of the release when omitted")
     args = parser.parse_args()
 
@@ -230,8 +234,11 @@ def main():
     if not re.match(r"^[0-9]+\.[0-9]+\.[0-9]+([-+~][0-9A-Za-z.+~-]+)?$", version):
         fail(f"invalid version {version!r}")
     tag = f"v{version}"
+    architectures = args.architectures.split(",")
+    if not architectures or any(a not in {i["architecture"] for i in INSTALLERS} for a in architectures):
+        fail(f"invalid architectures {args.architectures!r}")
     if args.download:
-        download(version, args.files, tag)
+        download(version, args.files, tag, architectures)
     base_url = (args.base_url or f"https://github.com/{REPO}/releases/download/{tag}").rstrip("/")
     date = args.release_date or (release_date(tag) if args.download and not args.base_url else None)
     if date and not re.match(r"^\d{4}-\d{2}-\d{2}$", date):
@@ -254,7 +261,7 @@ def main():
     ]
     if date:
         installer.append(("ReleaseDate", date))
-    installer.append(("Installers", installer_entries(version, args.files, base_url)))
+    installer.append(("Installers", installer_entries(version, args.files, base_url, architectures)))
     write(target / f"{IDENTIFIER}.installer.yaml", "installer", installer)
 
     for locale in LOCALES:
