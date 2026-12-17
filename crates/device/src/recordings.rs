@@ -233,7 +233,7 @@ pub fn recordings(tree: &Node) -> Vec<Recording> {
                 .and_then(Value::as_str)
                 .and_then(parse_recording_content)
                 .unwrap_or_default();
-            let fallback = format!("Recording {}", uid.unwrap_or(i as i64 + 1));
+            let fallback = openstentor_i18n::tr!("Recording {number}", number = uid.unwrap_or(i as i64 + 1));
             Recording {
                 uid,
                 name: content.name.unwrap_or(fallback),

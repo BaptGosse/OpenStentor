@@ -478,7 +478,7 @@ fn open_source(
             let make = env
                 .computer
                 .as_ref()
-                .ok_or_else(|| io::Error::other("the sound of this computer cannot be recorded here"))?;
+                .ok_or_else(|| io::Error::other(tr!("the sound of this computer cannot be recorded here")))?;
             let source = make()?;
             Ok((source, capture::COMPUTER_CHANNELS, capture::COMPUTER_RATE, Track::stereo(Source::System, 0)))
         }
@@ -666,7 +666,7 @@ pub fn begin(ui: &AppWindow) {
     let started = open_source(&env, capture.as_ref(), origin).and_then(|(source, channels, rate, track)| {
         let folder = env.folder.join(openstentor_device::recfiles::free_name(&env.folder, "Take", None));
         let spec = Spec {
-            name: "Pad recording".into(),
+            name: tr!("Pad recording"),
             folder,
             channels,
             rate,

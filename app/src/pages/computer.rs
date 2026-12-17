@@ -730,9 +730,9 @@ fn lane_of(index: i32) -> Option<Lane> {
 pub fn show_elsewhere(ui: &AppWindow, routing: &'static Routing) {
     let page = ui.global::<ComputerPage>();
     page.set_phase(ELSEWHERE);
-    page.set_elsewhere_title(routing.title.into());
-    page.set_elsewhere_text(routing.explanation.into());
-    let steps: Vec<SharedString> = routing.steps.iter().map(|s| SharedString::from(*s)).collect();
+    page.set_elsewhere_title(i18n::t(routing.title).into());
+    page.set_elsewhere_text(i18n::t(routing.explanation).into());
+    let steps: Vec<SharedString> = routing.steps.iter().map(|s| SharedString::from(i18n::t(s))).collect();
     page.set_elsewhere_steps(ModelRc::new(VecModel::from(steps)));
     page.set_elsewhere_settings(routing.settings.is_some());
     page.on_open_sound_settings(move || {

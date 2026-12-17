@@ -381,7 +381,7 @@ impl Inner {
         } else if has("shortcuts-none") {
             (Keys::NoPortal, HashMap::new())
         } else if has("shortcuts-failed") {
-            (Keys::Failed("the desktop closed the dialog".into()), HashMap::new())
+            (Keys::Failed(tr!("the desktop closed the dialog")), HashMap::new())
         } else {
             (Keys::NotChosen, HashMap::new())
         };

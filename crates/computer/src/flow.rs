@@ -8,6 +8,8 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
+use openstentor_i18n::tr;
+
 use crate::apps::Overview;
 use crate::console::{CaptureChannel, ChannelRef, Console};
 use crate::graph::{Graph, Node, NodeId};
@@ -35,13 +37,14 @@ impl LoopFinding {
         let path = self.path.join(" -> ");
         match (self.certainty, self.involves_new_source) {
             (Certainty::Certain, true) => {
-                format!("Enabling this source would create a feedback loop: {path}.")
+                tr!("Enabling this source would create a feedback loop: {path}.", path = path)
             }
             (Certainty::Certain, false) => {
-                format!("The audio graph already contains a feedback loop: {path}.")
+                tr!("The audio graph already contains a feedback loop: {path}.", path = path)
             }
-            (Certainty::Possible, _) => format!(
-                "Feedback is possible if the console sends the playback channel back to a channel used by this source: {path}."
+            (Certainty::Possible, _) => tr!(
+                "Feedback is possible if the console sends the playback channel back to a channel used by this source: {path}.",
+                path = path
             ),
         }
     }

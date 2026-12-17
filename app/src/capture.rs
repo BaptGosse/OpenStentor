@@ -20,6 +20,7 @@ use std::time::{Duration, Instant};
 use openstentor_device::recfiles::{free_name, safe_name};
 use openstentor_device::transfer::free_space;
 use openstentor_device::wavwriter::{WavWriter, push_pcm24};
+use openstentor_i18n::tr;
 
 use crate::copies::{Note, NoteFile, OPEN_FILE, Origin, write_note};
 use crate::local::now_ms;
@@ -446,7 +447,7 @@ impl Recorder {
     /// Creates the folder (which must not exist), then records from `source` until stopped.
     pub fn start(spec: Spec, source: Box<dyn AudioSource>) -> io::Result<Recorder> {
         if spec.tracks.is_empty() || spec.channels == 0 {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "there is nothing to record"));
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, tr!("there is nothing to record")));
         }
         fs::create_dir_all(spec.folder.parent().unwrap_or(Path::new(".")))?;
         fs::create_dir(&spec.folder)?;

@@ -230,9 +230,9 @@ impl Signal {
 /// Name of fader `index`: "Fader 3", "Virtual 1".
 pub fn fader_name(layout: &Layout, index: usize) -> String {
     if layout.is_virtual(index) {
-        format!("Virtual {}", index - layout.physical_faders + 1)
+        tr!("Virtual {number}", number = index - layout.physical_faders + 1)
     } else {
-        format!("Fader {}", index + 1)
+        tr!("Fader {fader}", fader = index + 1)
     }
 }
 

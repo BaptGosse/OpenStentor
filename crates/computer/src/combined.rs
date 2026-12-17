@@ -184,14 +184,18 @@ impl CombinedSourceRecipe {
         let list = |channels: &[CaptureChannel]| {
             channels.iter().map(|c| c.display_name()).collect::<Vec<_>>().join(", ")
         };
-        let mut text = format!("Source \"{}\": microphones {}", self.description, list(&self.microphones));
+        let mut parts = vec![tr!(
+            "Source \"{name}\": microphones {list}",
+            name = self.description,
+            list = list(&self.microphones)
+        )];
         if self.noise_reduction.is_on() {
-            text.push_str(", noise reduction on the microphones");
+            parts.push(tr!("noise reduction on the microphones"));
         }
         if !self.pads.is_empty() {
-            let _ = write!(text, ", then pads {} added without filtering", list(&self.pads));
+            parts.push(tr!("then pads {list} added without filtering", list = list(&self.pads)));
         }
-        text
+        parts.join(", ")
     }
 
     /// Where users pick the source.

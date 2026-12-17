@@ -2044,7 +2044,7 @@ msgstr "cortado"
 
 #: crates/ui/ui/pages/mixes/matrix.slint
 #: app/src/pages/mixes.rs
-#: app/src/pages/settings.rs
+#: app/src/pages/pads/options.rs
 #, rust-format
 msgid "off"
 msgstr "apagado"
@@ -2368,6 +2368,7 @@ msgstr "Silencio automático de Bluetooth"
 
 #: crates/ui/ui/pages/mixes/settings.slint
 #: app/src/pages/channels/render.rs
+#: app/src/pages/pads/options.rs
 #, rust-format
 msgid "Delay"
 msgstr "Retardo"
@@ -2439,6 +2440,8 @@ msgid "Recorded tracks"
 msgstr "Pistas grabadas"
 
 #: crates/ui/ui/pages/mixes/settings.slint
+#: app/src/pages/pads/options.rs
+#, rust-format
 msgid "Ducking"
 msgstr "Ducking"
 
@@ -2571,6 +2574,7 @@ msgid "Keep profile"
 msgstr "Conservar perfil"
 
 #: crates/ui/ui/pages/pads/board.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Add"
 msgstr "Añadir"
@@ -2801,6 +2805,8 @@ msgstr "Se inicia sin shell. Pon entre comillas rectas (\") un argumento que ten
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/pads/options.rs
+#, rust-format
 msgid "Action"
 msgstr "Acción"
 
@@ -3110,6 +3116,8 @@ msgid "Waiting for the console's storage…"
 msgstr "Esperando el almacenamiento de la consola…"
 
 #: crates/ui/ui/pages/pads/model.slint
+#: app/src/pages/pads/session.rs
+#, rust-format
 msgid "Copying…"
 msgstr "Copiando…"
 
@@ -3400,6 +3408,10 @@ msgid "{}, its sound is gone"
 msgstr "{}, falta su sonido"
 
 #: crates/ui/ui/pages/pads/soundboard.slint
+msgid "The sound is gone from this computer. Choose another one."
+msgstr "El sonido ya no está en este ordenador. Elige otro."
+
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Missing"
 msgstr "Falta"
 
@@ -3420,6 +3432,18 @@ msgid "Add from the library"
 msgstr "Añadir desde la biblioteca"
 
 #: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Name of the page"
+msgstr "Nombre de la página"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Page {}"
+msgstr "Página {}"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Remove page"
+msgstr "Quitar página"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Tile"
 msgstr "Botón"
 
@@ -3428,20 +3452,12 @@ msgid "Close the tile editor"
 msgstr "Cerrar el editor del botón"
 
 #: crates/ui/ui/pages/pads/soundboard.slint
-msgid "The sound is gone from this computer. Choose another one."
-msgstr "El sonido ya no está en este ordenador. Elige otro."
-
-#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Choose another sound…"
 msgstr "Elegir otro sonido…"
 
 #: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Played by a pad of the console"
 msgstr "Reproducido por un pad de la consola"
-
-#: crates/ui/ui/pages/pads/soundboard.slint
-msgid "Pad of the console"
-msgstr "Pad de la consola"
 
 #: crates/ui/ui/pages/pads/soundboard.slint
 msgid "No pad of the console is a MIDI trigger yet. Give a pad that type to play this tile from it."
@@ -3468,28 +3484,20 @@ msgid "Remove tile"
 msgstr "Quitar botón"
 
 #: crates/ui/ui/pages/pads/soundboard.slint
-msgid "Name of the page"
-msgstr "Nombre de la página"
-
-#: crates/ui/ui/pages/pads/soundboard.slint
-msgid "Page {}"
-msgstr "Página {}"
-
-#: crates/ui/ui/pages/pads/soundboard.slint
-msgid "Remove page"
-msgstr "Quitar página"
-
-#: crates/ui/ui/pages/pads/soundboard.slint
-msgid "Press a tile to play it. Escape stops every sound. Nothing here is written to the console."
-msgstr "Pulsa un botón para reproducirlo. Esc detiene todos los sonidos. Aquí no se escribe nada en la consola."
-
-#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "New page"
 msgstr "Nueva página"
 
 #: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Edit"
+msgstr "Editar"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Edit tiles"
 msgstr "Editar botones"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Stop all"
+msgstr "Detener todo"
 
 #: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Stops every sound of this computer. The Escape key does the same."
@@ -3498,6 +3506,10 @@ msgstr "Detiene todos los sonidos de este ordenador. La tecla Esc hace lo mismo.
 #: crates/ui/ui/pages/pads/soundboard.slint
 msgid "The file of the soundboard cannot be read, so it was left alone. Nothing you change here is kept."
 msgstr "El archivo del soundboard no se puede leer, así que no se ha tocado. Nada de lo que cambies aquí se guarda."
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "The soundboard was saved by a newer version of OpenStentor, so it was left alone. Nothing you change here is kept."
+msgstr "El soundboard lo guardó una versión más reciente de OpenStentor, así que se dejó como está. Nada de lo que cambies aquí se guarda."
 
 #: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Choose a sound for the tile"
@@ -3677,6 +3689,8 @@ msgid "Snap to quiet places"
 msgstr "Ajustar a puntos tranquilos"
 
 #: crates/ui/ui/pages/pads/trim.slint
+#: app/src/pages/pads/options.rs
+#, rust-format
 msgid "When pressed"
 msgstr "Al pulsar"
 
@@ -4275,7 +4289,7 @@ msgstr "Grabar en este PC"
 
 #: crates/ui/ui/pages/recordings/local.slint
 #: app/src/pages/pads/record.rs
-#: crates/device/src/mixes.rs
+#: crates/computer/src/console.rs
 #, rust-format
 msgid "Main mix"
 msgstr "Main mix"
@@ -4671,7 +4685,7 @@ msgstr "Fijado en {} en la consola"
 
 #: crates/ui/ui/pages/settings/console.slint
 #: crates/ui/ui/pages/settings.slint
-#: app/src/pages/settings_index.rs
+#: app/src/pages/pads/options.rs
 #, rust-format
 msgid "Behaviour"
 msgstr "Comportamiento"
@@ -6481,6 +6495,11 @@ msgstr "No se pudo guardar el show: {error}"
 msgid "Not changed: {reason}."
 msgstr "Sin cambios: {reason}."
 
+#: app/src/capture.rs
+#, rust-format
+msgid "there is nothing to record"
+msgstr "no hay nada que grabar"
+
 #: app/src/channel_names.rs
 #: app/src/consoles.rs
 #: app/src/fader_layouts.rs
@@ -6874,6 +6893,11 @@ msgstr "{console}, OpenStentor"
 
 #: app/src/desktop.rs
 #, rust-format
+msgid "the desktop closed the dialog"
+msgstr "el escritorio cerró el diálogo"
+
+#: app/src/desktop.rs
+#, rust-format
 msgid "The global shortcuts stopped working: your desktop ended them. Choose the keys again in the settings."
 msgstr "Los atajos globales han dejado de funcionar: tu escritorio los ha cerrado. Elige de nuevo las teclas en los ajustes."
 
@@ -7252,13 +7276,25 @@ msgstr "Otros pads envían el mismo mensaje."
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
-msgid "Hold needs the pad to send a message when it is released. Choose Both under Sends, above."
-msgstr "Mantener necesita que el pad envíe un mensaje al soltarlo. Elige Both en Sends, más arriba."
+msgid "Hold needs the pad to send a message when it is released. Choose {both} under {sends}, below."
+msgstr "Mantener necesita que el pad envíe un mensaje al soltarlo. Elige {both} en {sends}, más abajo."
+
+#: app/src/pages/app_settings/pad_link.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Both"
+msgstr "Ambos"
+
+#: app/src/pages/app_settings/pad_link.rs
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Sends"
+msgstr "Envía"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
-msgid "Hold needs the value when released to differ from the value when pressed. Change one, above."
-msgstr "Mantener necesita que el valor al soltar sea distinto del valor al pulsar. Cambia uno de los dos, más arriba."
+msgid "Hold needs the value when released to differ from the value when pressed. Change one, below."
+msgstr "Mantener necesita que el valor al soltar sea distinto del valor al pulsar. Cambia uno de los dos, más abajo."
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -8021,16 +8057,19 @@ msgid "Room size"
 msgstr "Tamaño de sala"
 
 #: app/src/pages/channels/render.rs
+#: app/src/pages/pads/options.rs
 #, rust-format
 msgid "Low cut"
 msgstr "Corte de graves"
 
 #: app/src/pages/channels/render.rs
+#: app/src/pages/pads/options.rs
 #, rust-format
 msgid "High cut"
 msgstr "Corte de agudos"
 
 #: app/src/pages/channels/render.rs
+#: app/src/pages/pads/options.rs
 #, rust-format
 msgid "Pitch"
 msgstr "Tono"
@@ -8927,6 +8966,11 @@ msgid "There is not enough room on this disk to record: free some space or choos
 msgstr "No hay espacio suficiente en este disco para grabar: libera espacio o elige otra carpeta."
 
 #: app/src/pages/files.rs
+#, rust-format
+msgid "Computer recording"
+msgstr "Grabación del PC"
+
+#: app/src/pages/files.rs
 #: app/src/pages/pads/record.rs
 #, rust-format
 msgid "The recording could not start: {error}"
@@ -9031,6 +9075,7 @@ msgid "Note off"
 msgstr "Note off"
 
 #: app/src/pages/midi_bindings.rs
+#: app/src/pages/pads/options.rs
 #, rust-format
 msgid "Controller"
 msgstr "Controlador"
@@ -9180,6 +9225,7 @@ msgstr[0] "La escucha está desactivada en {n} canal. Deshacer la recupera."
 msgstr[1] "La escucha está desactivada en {n} canales. Deshacer la recupera."
 
 #: app/src/pages/mixes.rs
+#: app/src/pages/pads/options.rs
 #, rust-format
 msgid "on"
 msgstr "sí"
@@ -9842,6 +9888,451 @@ msgstr "No hay sonidos en espera."
 msgid "Bank {bank} is full. Choose another bank."
 msgstr "El banco {bank} está lleno. Elige otro banco."
 
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "{value} kHz"
+msgstr "{value} kHz"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "{value} Hz"
+msgstr "{value} Hz"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Only while held"
+msgstr "Mantenido"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Switches on and off"
+msgstr "Alterna"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Only while held: the effect lasts as long as the pad is down. Otherwise each press switches it."
+msgstr "Mantenido: el efecto dura mientras el pad está pulsado. Si no, cada pulsación lo activa o lo desactiva."
+
+#: app/src/pages/pads/options.rs
+#: crates/device/src/inputs.rs
+#, rust-format
+msgid "Source {number}"
+msgstr "Fuente {number}"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Applies to"
+msgstr "Se aplica a"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Turn the reverb on first."
+msgstr "Activa primero la reverb."
+
+#: app/src/pages/pads/options.rs
+#: crates/device/src/processing.rs
+#, rust-format
+msgid "Reverb"
+msgstr "Reverb"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Amount"
+msgstr "Cantidad"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Size"
+msgstr "Tamaño"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Turn the echo on first."
+msgstr "Activa primero el eco."
+
+#: app/src/pages/pads/options.rs
+#: crates/device/src/processing.rs
+#, rust-format
+msgid "Echo"
+msgstr "Eco"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Repeats"
+msgstr "Repeticiones"
+
+#: app/src/pages/pads/options.rs
+#: crates/device/src/processing.rs
+#, rust-format
+msgid "Pitch shift"
+msgstr "Cambio de tono"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "semitones"
+msgstr "semitonos"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Change"
+msgstr "Cambio"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Turn the pitch shift on first."
+msgstr "Activa primero el cambio de tono."
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Character"
+msgstr "Carácter"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Megaphone"
+msgstr "Megáfono"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "{n} of 10"
+msgstr "{n} de 10"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Strength"
+msgstr "Intensidad"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Turn the megaphone on first."
+msgstr "Activa primero el megáfono."
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Turn the robot on first."
+msgstr "Activa primero el robot."
+
+#: app/src/pages/pads/options.rs
+#: crates/device/src/processing.rs
+#, rust-format
+msgid "Robot"
+msgstr "Robot"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Robot type"
+msgstr "Tipo de robot"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Type {n}"
+msgstr "Tipo {n}"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Robot level"
+msgstr "Nivel del robot"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "{value} %, shown only"
+msgstr "{value} %, solo lectura"
+
+#: app/src/pages/pads/options.rs
+#: crates/device/src/processing.rs
+#, rust-format
+msgid "Voice disguise"
+msgstr "Disfraz de voz"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Censor"
+msgstr "Censor"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Trash talk"
+msgstr "Trash talk"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Fade"
+msgstr "Fundido"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Back channel"
+msgstr "Back channel"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgctxt "seconds, short"
+msgid "s"
+msgstr "s"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Beep level"
+msgstr "Nivel del pitido"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Own sound"
+msgstr "Sonido propio"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Plays a sound of your own instead of the beep. Choose it on the console."
+msgstr "Reproduce un sonido propio en lugar del pitido. Elígelo en la consola."
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Sound file"
+msgstr "Archivo de sonido"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Fade in"
+msgstr "Entrada del fundido"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Fade out"
+msgstr "Salida del fundido"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Leave the host alone"
+msgstr "Excluir al presentador"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "The host's microphone is left out of the fade, so only the guests fade."
+msgstr "El micrófono del presentador queda fuera del fundido, así que solo se atenúan los invitados."
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Choose who hears you while the pad is held."
+msgstr "Elige quién te oye mientras se mantiene el pad."
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "This action has no setting here."
+msgstr "Esta acción no tiene ajustes aquí."
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgctxt "MIDI"
+msgid "Note"
+msgstr "Nota"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Turn on “{own}” to change this."
+msgstr "Activa «{own}» para cambiarlo."
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Own message"
+msgstr "Mensaje propio"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Message"
+msgstr "Mensaje"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Off: the console sends its usual message for this pad. On: you choose it."
+msgstr "Apagado: la consola envía su mensaje habitual para este pad. Encendido: lo eliges tú."
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Control change"
+msgstr "Control Change"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgctxt "MIDI"
+msgid "Channel"
+msgstr "Canal MIDI"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Value when pressed"
+msgstr "Valor al pulsar"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Value when released"
+msgstr "Valor al soltar"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "When released"
+msgstr "Al soltar"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Pad acts"
+msgstr "Modo"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Momentary"
+msgstr "Mantenido"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Latching"
+msgstr "Alterna"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Momentary: on while held. Latching: each press switches between on and off."
+msgstr "Mantenido: encendido mientras se pulsa el pad. Alterna: cada pulsación cambia entre encendido y apagado."
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Slot {n}"
+msgstr "Ranura {n}"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Drop the call"
+msgstr "Colgar"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "First free slot"
+msgstr "Primera ranura libre"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Quick dial"
+msgstr "Quick dial"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Phone book entry"
+msgstr "Agenda"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Uses"
+msgstr "Usa"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Video input"
+msgstr "Entrada de vídeo"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Media"
+msgstr "Medios"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Scene"
+msgstr "Escena"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Overlay"
+msgstr "Superposición"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Fade to black"
+msgstr "Fundido a negro"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Automatic transition"
+msgstr "Transición automática"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgctxt "video action"
+msgid "Cut"
+msgstr "Corte"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Does"
+msgstr "Ejecuta"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Input"
+msgstr "Entrada"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Not decoded"
+msgstr "Sin decodificar"
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "This pad starts an Icecast stream. OpenStentor does not know its settings yet: change them on the console."
+msgstr "Este pad inicia una emisión Icecast. OpenStentor aún no conoce sus ajustes: cámbialos en la consola."
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Pad type {kind} is not known to OpenStentor. Its settings are left as they are."
+msgstr "OpenStentor no conoce el tipo de pad {kind}. Sus ajustes se dejan como están."
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "The pad keeps its name and colour but loses its sound, trim and fades, play mode and gain."
+msgstr "El pad conserva su nombre y su color, pero pierde su sonido, el recorte y los fundidos, el modo de reproducción y la ganancia."
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "The pad keeps its name and colour but loses its play mode and gain."
+msgstr "El pad conserva su nombre y su color, pero pierde el modo de reproducción y la ganancia."
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "The pad keeps its name and colour but loses its effect settings."
+msgstr "El pad conserva su nombre y su color, pero pierde los ajustes del efecto."
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "The pad keeps its name and colour but loses its mixer action and settings."
+msgstr "El pad conserva su nombre y su color, pero pierde la acción de mezclador y los ajustes."
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "The pad keeps its name and colour but loses its MIDI message."
+msgstr "El pad conserva su nombre y su color, pero pierde el mensaje MIDI."
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "The pad keeps its name and colour but loses its video action."
+msgstr "El pad conserva su nombre y su color, pero pierde la acción de vídeo."
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "The pad keeps its name and colour but loses its contact and call slot."
+msgstr "El pad conserva su nombre y su color, pero pierde el contacto y la ranura de llamada."
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "The pad keeps its name and colour but loses its settings."
+msgstr "El pad conserva su nombre y su color, pero pierde los ajustes."
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Its sound is copied to this computer first."
+msgstr "Su sonido se copia antes en este PC."
+
+#: app/src/pages/pads/options.rs
+#, rust-format
+msgid "Undo brings them back."
+msgstr "Deshacer los recupera."
+
 #: app/src/pages/pads/pc_board.rs
 #, rust-format
 msgid "Page {number}"
@@ -9864,6 +10355,26 @@ msgstr "No se pudo guardar el soundboard: {error}"
 
 #: app/src/pages/pads/pc_board.rs
 #, rust-format
+msgid "The tile {name} no longer plays from {pad}, which now does this: {action}"
+msgstr "El botón {name} ya no suena desde {pad}, que ahora hace esto: {action}"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "The tile {name} no longer plays from {pad}: its binding was removed."
+msgstr "El botón {name} ya no suena desde {pad}: se quitó su asignación."
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "The sound took the place of this action of {pad}: {action}"
+msgstr "El sonido ha sustituido esta acción de {pad}: {action}"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "The pad does something else by now, so it was left as it is."
+msgstr "El pad hace ahora otra cosa, así que se dejó como está."
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
 msgid "Only sound files can be added to the soundboard."
 msgstr "Solo se pueden añadir archivos de sonido al soundboard."
 
@@ -9883,6 +10394,7 @@ msgid "{name} is on the soundboard."
 msgstr "{name} está en el soundboard."
 
 #: app/src/pages/pads/record.rs
+#: crates/computer/src/console.rs
 #, rust-format
 msgid "Virtual fader {fader}"
 msgstr "Fader virtual {fader}"
@@ -9905,6 +10417,7 @@ msgid "USB 2"
 msgstr "USB 2"
 
 #: app/src/pages/pads/record.rs
+#: crates/computer/src/console.rs
 #, rust-format
 msgid "Chat send"
 msgstr "Envío de chat"
@@ -9951,6 +10464,11 @@ msgstr "Lo que reproduce este PC"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
+msgid "the sound of this computer cannot be recorded here"
+msgstr "el sonido de este PC no se puede grabar aquí"
+
+#: app/src/pages/pads/record.rs
+#, rust-format
 msgid "The sound could not be opened: {error}"
 msgstr "No se pudo abrir el sonido: {error}"
 
@@ -9975,6 +10493,11 @@ msgstr[1] "La grabación se detuvo: un sonido puede durar hasta {n} minutos."
 #, rust-format
 msgid "Choose a sound to record."
 msgstr "Elige un sonido para grabar."
+
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "Pad recording"
+msgstr "Grabación de pad"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
@@ -10123,6 +10646,11 @@ msgstr "Cancelando después del sonido que se está copiando…"
 
 #: app/src/pages/pads/session.rs
 #, rust-format
+msgid "Preparing…"
+msgstr "Preparando…"
+
+#: app/src/pages/pads/session.rs
+#, rust-format
 msgid "Putting the console in transfer mode. Its controls pause."
 msgstr "Poniendo la consola en modo de transferencia. Sus controles se pausan."
 
@@ -10140,6 +10668,21 @@ msgstr "Copiando el sonido {current} de {total}…"
 #, rust-format
 msgid "Giving the console back…"
 msgstr "Devolviendo la consola…"
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "Done."
+msgstr "Hecho."
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "Failed."
+msgstr "Error."
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "Cancelled."
+msgstr "Cancelado."
 
 #: app/src/pages/pads/session.rs
 #, rust-format
@@ -11900,6 +12443,28 @@ msgstr "Sonido actualizado"
 msgid "Undo sound change"
 msgstr "Deshacer cambio de sonido"
 
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "this computer has no sound output"
+msgstr "este PC no tiene salida de sonido"
+
+#: app/src/platform/audio.rs
+#, rust-format
+msgid "the sound output uses {other}, which is not handled"
+msgstr "la salida de sonido usa {other}, que no se admite"
+
+#: app/src/platform/freedesktop.rs
+#: app/src/shows.rs
+#, rust-format
+msgid "no file name"
+msgstr "sin nombre de archivo"
+
+#: app/src/platform/freedesktop.rs
+#: app/src/shows.rs
+#, rust-format
+msgid "the trash holds too many files with this name"
+msgstr "la papelera contiene demasiados archivos con este nombre"
+
 #: app/src/platform/freedesktop.rs
 #: app/src/platform/native.rs
 #, rust-format
@@ -11916,10 +12481,36 @@ msgstr "pw-play no está instalado: la vista previa necesita PipeWire (paquete p
 msgid "pw-play is not installed, so recordings cannot be played here (package pipewire-utils)."
 msgstr "pw-play no está instalado, así que aquí no se pueden reproducir grabaciones (paquete pipewire-utils)."
 
+#: app/src/platform/freedesktop.rs
+#, rust-format
+msgid "Playing sounds without pw-play"
+msgstr "La reproducción de sonidos sin pw-play"
+
+#: app/src/platform/freedesktop.rs
+#, rust-format
+msgid "pw-play could not play the file"
+msgstr "pw-play no pudo reproducir el archivo"
+
+#: app/src/platform/no_keys.rs
+#, rust-format
+msgid "Pressing a key"
+msgstr "Pulsar una tecla"
+
+#: app/src/platform/no_shortcuts.rs
+#, rust-format
+msgid "A global shortcut"
+msgstr "Un atajo global"
+
 #: app/src/platform/portal_keys.rs
 #, rust-format
 msgid "This desktop does not let an application press keys."
 msgstr "Este escritorio no permite que una aplicación pulse teclas."
+
+#: app/src/platform/portal_keys.rs
+#: app/src/platform/portal_shortcuts.rs
+#, rust-format
+msgid "the portal gave no session"
+msgstr "el portal no dio ninguna sesión"
 
 #: app/src/platform/portal_keys.rs
 #, rust-format
@@ -11935,6 +12526,21 @@ msgstr "El escritorio no respondió."
 #, rust-format
 msgid "The desktop was never asked: open the pad on the Pads page and choose Allow pressing keys."
 msgstr "Nunca se ha preguntado al escritorio: abre el pad en la página Pads y elige Permitir pulsar teclas."
+
+#: app/src/platform/portal_shortcuts.rs
+#, rust-format
+msgid "the session bus gave no name"
+msgstr "el bus de sesión no dio ningún nombre"
+
+#: app/src/platform/portal_shortcuts.rs
+#, rust-format
+msgid "the portal did not answer"
+msgstr "el portal no respondió"
+
+#: app/src/platform/portal_shortcuts.rs
+#, rust-format
+msgid "the desktop refused"
+msgstr "el escritorio lo rechazó"
 
 #: app/src/platform/status_icon.rs
 #, rust-format
@@ -11983,6 +12589,16 @@ msgstr "Mostrar OpenStentor"
 #, rust-format
 msgid "Quit"
 msgstr "Salir"
+
+#: app/src/platform/windows.rs
+#, rust-format
+msgid "Windows keeps OpenStentor out of the startup apps: change it in Settings, Apps, Startup"
+msgstr "Windows excluye OpenStentor de las aplicaciones de inicio: cámbialo en Configuración, Aplicaciones, Inicio"
+
+#: app/src/platform.rs
+#, rust-format
+msgid "{what} is not available on this system"
+msgstr "{what} no está disponible en este sistema"
 
 #: app/src/shortcuts.rs
 #, rust-format
@@ -12036,13 +12652,28 @@ msgstr "Esta consola no tiene ese canal."
 
 #: app/src/shows.rs
 #, rust-format
+msgid "too many shows saved in the same second"
+msgstr "demasiados shows guardados en el mismo segundo"
+
+#: app/src/shows.rs
+#, rust-format
 msgid "Sounds too large for this file, not stored: pads {pads}."
 msgstr "Sonidos demasiado grandes para este archivo, no guardados: pads {pads}."
 
 #: app/src/shows.rs
 #, rust-format
+msgid "a show needs a name"
+msgstr "un show necesita un nombre"
+
+#: app/src/shows.rs
+#, rust-format
 msgid "{name} copy"
 msgstr "Copia de {name}"
+
+#: app/src/shows.rs
+#, rust-format
+msgid "this is not a show file"
+msgstr "este no es un archivo de show"
 
 #: app/src/shows.rs
 #, rust-format
@@ -12105,6 +12736,11 @@ msgstr "No se pudo leer la copia de seguridad previa: {error}."
 
 #: app/src/soundboard.rs
 #, rust-format
+msgid "{file} was saved by a newer version of OpenStentor, so it was left alone"
+msgstr "{file} lo guardó una versión más reciente de OpenStentor, así que se dejó como está"
+
+#: app/src/soundboard.rs
+#, rust-format
 msgid "No tile of the soundboard is called {name}"
 msgstr "Ningún botón del soundboard se llama {name}"
 
@@ -12118,6 +12754,16 @@ msgstr "Varios botones del soundboard se llaman {name}: ponles otros nombres"
 msgid "The sound of {name} is gone from this computer: {file}"
 msgstr "El sonido de {name} ya no está en este ordenador: {file}"
 
+#: app/src/soundboard.rs
+#, rust-format
+msgid "The sound of {name} is gone from the computer that runs OpenStentor"
+msgstr "El sonido de {name} ya no está en el ordenador que ejecuta OpenStentor"
+
+#: app/src/soundboard.rs
+#, rust-format
+msgid "The sound could not be played on the computer that runs OpenStentor"
+msgstr "No se pudo reproducir el sonido en el ordenador que ejecuta OpenStentor"
+
 #: app/src/theme.rs
 #, rust-format
 msgid "Light"
@@ -12127,6 +12773,21 @@ msgstr "Claro"
 #, rust-format
 msgid "Dark"
 msgstr "Oscuro"
+
+#: app/src/transfers.rs
+#, rust-format
+msgid "the connection was closed during the transfer"
+msgstr "la conexión se cerró durante la transferencia"
+
+#: app/src/transfers.rs
+#, rust-format
+msgid "the console is recording, and its controls stop while it lends its storage. Stop the recording first"
+msgstr "la consola está grabando y sus controles se detienen mientras presta su almacenamiento. Detén antes la grabación"
+
+#: app/src/transfers.rs
+#, rust-format
+msgid "the copy is incomplete"
+msgstr "la copia está incompleta"
 
 #: app/src/transfers.rs
 #: crates/device/src/transfer.rs
@@ -12171,6 +12832,36 @@ msgstr "ya hay otra transferencia en curso"
 
 #: app/src/transfers.rs
 #, rust-format
+msgid "this pad does not exist"
+msgstr "este pad no existe"
+
+#: app/src/transfers.rs
+#, rust-format
+msgid "this pad has no sound file"
+msgstr "este pad no tiene archivo de sonido"
+
+#: app/src/transfers.rs
+#, rust-format
+msgid "there is no copy of this sound on this computer: load the waveform from the console first"
+msgstr "no hay copia de este sonido en este PC: carga antes la forma de onda desde la consola"
+
+#: app/src/transfers.rs
+#, rust-format
+msgid "the pad's sound file is not in the console's pad storage"
+msgstr "el archivo de sonido del pad no está en el almacenamiento de pads de la consola"
+
+#: app/src/transfers.rs
+#, rust-format
+msgid "there is nothing to do"
+msgstr "no hay nada que hacer"
+
+#: app/src/transfers.rs
+#, rust-format
+msgid "the console is already lending its storage to a computer"
+msgstr "la consola ya está prestando su almacenamiento a un ordenador"
+
+#: app/src/transfers.rs
+#, rust-format
 msgid "there is no pad to export"
 msgstr "no hay ningún pad que exportar"
 
@@ -12203,6 +12894,11 @@ msgstr "no se pudieron leer todos los sonidos de la consola"
 #, rust-format
 msgid "{count} of {total} operations failed: {value}"
 msgstr "{count} de {total} operaciones fallaron: {value}"
+
+#: app/src/transfers.rs
+#, rust-format
+msgid "the console did not answer"
+msgstr "la consola no respondió"
 
 #: app/src/transfers.rs
 #, rust-format
@@ -12343,6 +13039,21 @@ msgstr "{c} está elegido dos veces"
 #, rust-format
 msgid "the attenuation must be between 0 and 100 dB"
 msgstr "la atenuación debe estar entre 0 y 100 dB"
+
+#: crates/computer/src/combined.rs
+#, rust-format
+msgid "Source \"{name}\": microphones {list}"
+msgstr "Fuente «{name}»: micrófonos {list}"
+
+#: crates/computer/src/combined.rs
+#, rust-format
+msgid "noise reduction on the microphones"
+msgstr "reducción de ruido en los micrófonos"
+
+#: crates/computer/src/combined.rs
+#, rust-format
+msgid "then pads {list} added without filtering"
+msgstr "luego los pads {list} añadidos sin filtrar"
 
 #: crates/computer/src/combined.rs
 #, rust-format
@@ -12572,6 +13283,21 @@ msgstr "{file} existe pero no lo escribió OpenStentor; se dejó intacto. Renóm
 msgid "{file} is not an OpenStentor configuration file."
 msgstr "{file} no es un archivo de configuración de OpenStentor."
 
+#: crates/computer/src/flow.rs
+#, rust-format
+msgid "Enabling this source would create a feedback loop: {path}."
+msgstr "Activar esta fuente crearía un bucle de realimentación: {path}."
+
+#: crates/computer/src/flow.rs
+#, rust-format
+msgid "The audio graph already contains a feedback loop: {path}."
+msgstr "El grafo de audio ya contiene un bucle de realimentación: {path}."
+
+#: crates/computer/src/flow.rs
+#, rust-format
+msgid "Feedback is possible if the console sends the playback channel back to a channel used by this source: {path}."
+msgstr "Puede haber realimentación si la consola devuelve el canal de reproducción a un canal que usa esta fuente: {path}."
+
 #: crates/computer/src/presets.rs
 #, rust-format
 msgid "Game, music, chat and system apart"
@@ -12606,6 +13332,76 @@ msgstr "Como el reparto en cuatro, con la música en Virtual A para poder dejarl
 #, rust-format
 msgid "the console has no {channel} channel in its current mode"
 msgstr "la consola no tiene ningún canal {channel} en su modo actual"
+
+#: crates/computer/src/system/linux.rs
+#, rust-format
+msgid "Applications and console channels"
+msgstr "Aplicaciones y canales de la consola"
+
+#: crates/computer/src/system/linux.rs
+#, rust-format
+msgid "OpenStentor moves applications between the console's channels through PipeWire."
+msgstr "OpenStentor mueve las aplicaciones entre los canales de la consola mediante PipeWire."
+
+#: crates/computer/src/system/macos.rs
+#, rust-format
+msgid "macOS chooses where applications play"
+msgstr "macOS elige dónde suenan las aplicaciones"
+
+#: crates/computer/src/system/macos.rs
+#, rust-format
+msgid "macOS has one output for the whole computer and offers no way for a program to move the sound of another one, short of installing a virtual sound driver. OpenStentor does not install one."
+msgstr "macOS tiene una sola salida para todo el PC y no permite que un programa mueva el sonido de otro, salvo instalando un controlador de sonido virtual. OpenStentor no instala ninguno."
+
+#: crates/computer/src/system/macos.rs
+#, rust-format
+msgid "Choose the console as the output and the input of the computer in System Settings, Sound."
+msgstr "Elige la consola como salida y entrada del PC en Ajustes del Sistema, Sonido."
+
+#: crates/computer/src/system/macos.rs
+#, rust-format
+msgid "Applications with their own sound settings, such as Discord, OBS or Logic, can use another of the console's devices: choose it there, for example the Chat device for a call."
+msgstr "Las aplicaciones con sus propios ajustes de sonido, como Discord, OBS o Logic, pueden usar otro dispositivo de la consola: elígelo allí, por ejemplo el dispositivo Chat para una llamada."
+
+#: crates/computer/src/system/other.rs
+#, rust-format
+msgid "Not available on this system"
+msgstr "No disponible en este sistema"
+
+#: crates/computer/src/system/other.rs
+#, rust-format
+msgid "OpenStentor moves applications through PipeWire, which it only uses on Linux."
+msgstr "OpenStentor mueve las aplicaciones mediante PipeWire, que solo usa en Linux."
+
+#: crates/computer/src/system/other.rs
+#, rust-format
+msgid "Choose the console's device in the settings of each application."
+msgstr "Elige el dispositivo de la consola en los ajustes de cada aplicación."
+
+#: crates/computer/src/system/windows.rs
+#, rust-format
+msgid "Windows chooses where applications play"
+msgstr "Windows elige dónde suenan las aplicaciones"
+
+#: crates/computer/src/system/windows.rs
+#, rust-format
+msgid "Windows lets you give each application its own output and input, and remembers it, but offers no documented way for a program to make that choice for you."
+msgstr "Windows te permite dar a cada aplicación su propia salida y entrada, y lo recuerda, pero no ofrece ninguna forma documentada de que un programa haga esa elección por ti."
+
+#: crates/computer/src/system/windows.rs
+#, rust-format
+msgid "Open the volume mixer of the Windows settings."
+msgstr "Abre el mezclador de volumen de la configuración de Windows."
+
+#: crates/computer/src/system/windows.rs
+#, rust-format
+msgid "Start the application and let it play something, so that it appears in the list."
+msgstr "Inicia la aplicación y haz que reproduzca algo, para que aparezca en la lista."
+
+#: crates/computer/src/system/windows.rs
+#, rust-format
+msgid "Choose the console's device as its output, for example the Chat device for a call."
+msgstr "Elige el dispositivo de la consola como salida, por ejemplo el dispositivo Chat para una llamada."
 
 #: crates/device/src/advice.rs
 #, rust-format
@@ -13019,11 +13815,6 @@ msgstr "Canal de vídeo {number}"
 
 #: crates/device/src/inputs.rs
 #, rust-format
-msgid "Source {number}"
-msgstr "Fuente {number}"
-
-#: crates/device/src/inputs.rs
-#, rust-format
 msgid "Headset"
 msgstr "Auriculares con micro"
 
@@ -13207,33 +13998,8 @@ msgstr "Ducker"
 
 #: crates/device/src/processing.rs
 #, rust-format
-msgid "Reverb"
-msgstr "Reverb"
-
-#: crates/device/src/processing.rs
-#, rust-format
-msgid "Echo"
-msgstr "Eco"
-
-#: crates/device/src/processing.rs
-#, rust-format
-msgid "Pitch shift"
-msgstr "Cambio de tono"
-
-#: crates/device/src/processing.rs
-#, rust-format
 msgid "Distortion"
 msgstr "Distorsión"
-
-#: crates/device/src/processing.rs
-#, rust-format
-msgid "Robot"
-msgstr "Robot"
-
-#: crates/device/src/processing.rs
-#, rust-format
-msgid "Voice disguise"
-msgstr "Disfraz de voz"
 
 #: crates/device/src/processing.rs
 #, rust-format
@@ -13310,6 +14076,11 @@ msgstr "Unidad USB"
 #, rust-format
 msgid "Internal"
 msgstr "Interna"
+
+#: crates/device/src/recordings.rs
+#, rust-format
+msgid "Recording {number}"
+msgstr "Grabación {number}"
 
 #: crates/device/src/recordings.rs
 #, rust-format
@@ -13868,6 +14639,11 @@ msgstr "Regenera la configuración de GRUB."
 
 #: crates/device/src/safety.rs
 #, rust-format
+msgid "Add `{parameter}` to the kernel command line, the way your boot loader does it, in place of any other usbhid.quirks."
+msgstr "Añade `{parameter}` a la línea de comandos del kernel, como lo hace tu gestor de arranque, en lugar de cualquier otro usbhid.quirks."
+
+#: crates/device/src/safety.rs
+#, rust-format
 msgid "The kernel protects the current USB mode of the console, but not every other one: {modes}. After a change to one of these modes, OpenStentor waits for the protection again."
 msgstr "El kernel protege el modo USB actual de la consola, pero no todos los demás: {modes}. Tras un cambio a uno de estos modos, OpenStentor vuelve a esperar la protección."
 
@@ -14100,6 +14876,11 @@ msgstr "Ponerla en un fader"
 #, rust-format
 msgid "Heard"
 msgstr "Se oye"
+
+#: crates/device/src/signal.rs
+#, rust-format
+msgid "Virtual {number}"
+msgstr "Virtual {number}"
 
 #: crates/device/src/signal.rs
 #, rust-format
@@ -14658,6 +15439,14 @@ msgstr "dic"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "Hold needs the pad to send a message when it is released. Choose Both under Sends, above."
+#~ msgstr "Mantener necesita que el pad envíe un mensaje al soltarlo. Elige Both en Sends, más arriba."
+
+#, rust-format
+#~ msgid "Hold needs the value when released to differ from the value when pressed. Change one, above."
+#~ msgstr "Mantener necesita que el valor al soltar sea distinto del valor al pulsar. Cambia uno de los dos, más arriba."
 
 #~ msgid "Started without a shell. For quotes or pipes, write a script and run it."
 #~ msgstr "Se inicia sin shell. Para comillas o tuberías, escribe un script y ejecútalo."
