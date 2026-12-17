@@ -100,6 +100,8 @@ export interface DownloadCopy {
 	unknownText: string;
 	/** One plain sentence beside every file of a release below 1.0: what that makes it, and what to do. */
 	beta: string;
+	/** The same, in two words, under the button of the opening. */
+	betaShort: string;
 	system: string;
 	family: string;
 	processor: string;

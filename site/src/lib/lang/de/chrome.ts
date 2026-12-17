@@ -14,7 +14,7 @@ export const CHROME: Chrome = {
 	story: 'In der Ilias hatte Stentor die Stimme von fünfzig Männern. Fünfzig Balken, eine Stimme.',
 	skip: 'Zum Inhalt springen',
 	legal:
-		`${NAME} ist ein unabhängiges Projekt. Es ist nicht mit RØDE Microphones verbunden und wird von diesem Unternehmen weder gebilligt noch unterstützt. RØDE und RØDECaster sind Marken ihres Inhabers.`,
+		`${NAME} ist ein unabhängiges Projekt. Es ist nicht mit RØDE Microphones verbunden und wird von diesem Unternehmen weder gebilligt noch unterstützt. RØDE und RØDECaster sind Marken ihres Inhabers. Die auf dieser Website gezeigte Konsole ist der RØDECaster Pro II, entwickelt und hergestellt von RØDE.`,
 	licence: ['Freie Software unter der', 'Mozilla Public License, Version 2.0'],
 	reserved: 'Alle Rechte an Name und Logo vorbehalten.',
 	source: 'Quellcode',

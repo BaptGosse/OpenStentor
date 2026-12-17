@@ -14,7 +14,7 @@ export const CHROME: Chrome = {
 	story: 'En la Ilíada, Estentor tenía la voz de cincuenta hombres. Cincuenta barras, una sola voz.',
 	skip: 'Saltar al contenido',
 	legal:
-		`${NAME} es un proyecto independiente. No está afiliado a RØDE Microphones, ni aprobado ni respaldado por dicha empresa. RØDE y RØDECaster son marcas de su titular.`,
+		`${NAME} es un proyecto independiente. No está afiliado a RØDE Microphones, ni aprobado ni respaldado por dicha empresa. RØDE y RØDECaster son marcas de su titular. La consola que se muestra en este sitio es la RØDECaster Pro II, diseñada y fabricada por RØDE.`,
 	sourceSoon: 'El código fuente se publicará con la primera versión.',
 	licence: ['Software libre bajo la', 'Licencia Pública de Mozilla 2.0'],
 	reserved: 'El nombre y el logotipo están reservados.',

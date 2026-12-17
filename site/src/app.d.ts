@@ -21,6 +21,8 @@ declare global {
 			guideLinks: { lang: string; slugs: Record<GuideId, string> };
 			/** Address of the legal notice, when this language has it. */
 			legal: string | null;
+			/** The neutral address of the pages whose address has words of this language: the guides and the legal notice. */
+			neutral: Record<string, string>;
 			/** The same page in each language that offers it. */
 			alternates?: Record<string, string>;
 			/** The texts of the home page and of the download section, where a page has them. */
