@@ -1,6 +1,12 @@
 %global debug_package %{nil}
 %global FORMER_NAME opencaster
 
+# One recipe for Fedora, openSUSE (Tumbleweed and Leap) and RHEL 10 with its family. "--with rustup" builds with a
+# Rust toolchain that is already on the PATH, for a system whose own Rust is older than the one OpenStentor needs.
+%bcond_with rustup
+%{!?_metainfodir:%global _metainfodir %{_datadir}/metainfo}
+%{!?_udevrulesdir:%global _udevrulesdir %{_prefix}/lib/udev/rules.d}
+
 Name:           openstentor
 Version:        0.3.0
 Release:        1%{?dist}
@@ -11,24 +17,43 @@ URL:            https://github.com/BaptGosse/OpenStentor
 Source0:        %{url}/releases/download/v%{version}/openstentor-%{version}.tar.gz
 Source1:        %{url}/releases/download/v%{version}/openstentor-%{version}-vendor.tar.gz
 
+%if %{without rustup}
 BuildRequires:  cargo >= 1.92
 BuildRequires:  rust >= 1.92
+%endif
 BuildRequires:  gcc
 BuildRequires:  python3
 BuildRequires:  pkgconfig(fontconfig)
 BuildRequires:  pkgconfig(xkbcommon)
 BuildRequires:  desktop-file-utils
+%if 0%{?suse_version}
+BuildRequires:  appstream-glib
+%else
 BuildRequires:  libappstream-glib
+%endif
 BuildRequires:  systemd-rpm-macros
 
-Requires:       /usr/bin/ffmpeg
-Requires:       pipewire-utils
 Requires:       udisks2
 Requires:       xdg-utils
 Requires:       (zenity or kdialog)
 Requires:       hicolor-icon-theme
+%if 0%{?suse_version}
+Requires:       /usr/bin/ffmpeg
+Requires:       pipewire-tools
+Suggests:       google-noto-sans-cjk-fonts
+%else
+%if 0%{?rhel}
+# RHEL and its family do not ship ffmpeg: it comes from EPEL or RPM Fusion, so it is only recommended here.
+Recommends:     /usr/bin/ffmpeg
+Requires:       pipewire-utils
+Suggests:       google-noto-sans-cjk-ttc-fonts
+%else
+Requires:       /usr/bin/ffmpeg
+Requires:       pipewire-utils
 Recommends:     openstentor-release
 Suggests:       google-noto-sans-cjk-vf-fonts
+%endif
+%endif
 # Only the versions of this program: an unrelated one has the same name, with higher versions.
 Obsoletes:      %{FORMER_NAME} < 0.2
 %{?systemd_requires}
@@ -49,7 +74,7 @@ tar -xzf %{SOURCE1} --strip-components=1
 export CARGO_HOME=%{_builddir}/cargo-home
 # Fedora's debug information makes the link-time optimisation need more memory than a build
 # machine of GitHub has.
-export RUSTFLAGS="%{build_rustflags} -Cdebuginfo=0"
+export RUSTFLAGS="%{?build_rustflags} -Cdebuginfo=0"
 cargo build --release --frozen --offline -p openstentor -p openstentor-device
 
 %install
@@ -72,7 +97,7 @@ appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/io.github.bapt
 # The guard is never restarted by an update nor stopped by a removal: a console with an open session
 # and no reader freezes. A running guard ends when its console is unplugged.
 %post
-%{_libexecdir}/openstentor/openstentor-guard-reload >/dev/null 2>&1 || :
+%{_prefix}/libexec/openstentor/openstentor-guard-reload >/dev/null 2>&1 || :
 
 %postun
 if [ "$1" -eq 0 ]; then
@@ -85,7 +110,7 @@ fi
 %license %{_datadir}/licenses/openstentor/TRADEMARKS.md
 %license %{_datadir}/licenses/openstentor/THIRD-PARTY-NOTICES.txt
 %{_bindir}/openstentor
-%{_libexecdir}/openstentor/
+%{_prefix}/libexec/openstentor/
 %{_udevrulesdir}/70-openstentor.rules
 %{_udevrulesdir}/71-openstentor-guard.rules
 %{_unitdir}/openstentor-guard@.service

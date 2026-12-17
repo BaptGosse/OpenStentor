@@ -1,24 +1,27 @@
-# Flatpak manifest. Build and install locally:
-#   ./generate-sources.sh PATH_TO_flatpak-cargo-generator.py   (see docs/install.md)
-#   flatpak-builder --user --install --force-clean build-dir io.github.baptgosse.OpenStentor.yml
+# Flatpak manifest. Built offline: every crate comes from cargo-sources.json, which generate-sources.sh makes from
+# Cargo.lock. The Builds workflow builds it into the bundle of the release; flathub-manifest.sh makes the copy to
+# submit to Flathub (docs/install.md).
 #
-# What the sandbox allows, and what it does not:
-#   --device=all           the only way to reach /dev/hidraw* from a Flatpak. It also exposes
-#                          every other device node, which is why Flathub shows a warning.
-#                          The sandbox can install neither the udev rule nor the freeze guard:
-#                          the host needs both (docs/install.md), or the usbhid kernel parameter
-#                          in place of the guard.
-#   /run/openstentor-guard  read-only: how the application knows that a guard of the host listens to
-#                          the console. /sys/module/usbhid, read-only: the kernel parameter, which
-#                          a sandbox does not see otherwise.
-#   --socket=wayland, x11  window. --device=dri: GPU rendering.
-#   xdg-run/pipewire-0     PipeWire socket for the sound meters and the console audio devices.
-#   UDisks2 system bus     lets the application see and mount the console's storage over D-Bus.
-#                          Mounts appear under /run/media, which is granted below.
-#   Not available inside the runtime: pw-dump, pw-record, pw-play, udisksctl, ffmpeg, zenity,
-#   kdialog. Features that call them (audio capture and playback, recording import, file
-#   dialogs through those tools) do not work in this build until a module provides them.
-#   The native packages and the AppImage do not have this limit.
+# What the sandbox is given, and why (nothing else):
+#   --device=all            the only way to reach /dev/hidraw* from a Flatpak, the control interface of the console.
+#                           It also exposes the other device nodes, which is why Flathub shows a warning.
+#   --device=dri            the graphics card, to draw the window.
+#   --socket=wayland, fallback-x11, --share=ipc   the window.
+#   xdg-run/pipewire-0      the PipeWire socket, for the level meters.
+#   /run/openstentor-guard  read-only: how the application knows that a guard of the host listens to the console.
+#   /sys/module/usbhid      read-only: the usbhid kernel parameter, which the sandbox does not show otherwise.
+#   Notifications, StatusNotifierWatcher   desktop notifications and the icon in the notification area.
+# The portals (file chooser, GlobalShortcuts, RemoteDesktop) need no permission. No access to the home folder, the
+# documents, the downloads, the USB disks or the system bus is given: ask for what you need with
+# `flatpak override --user --filesystem=...`.
+#
+# What cannot work inside:
+#   - the freeze guard and the udev rule: a sandbox installs neither. The host needs both (docs/install.md), or the
+#     usbhid kernel parameter. Start the Flatpak again after installing the guard.
+#   - pw-dump, pw-record, pw-play, udisksctl, ffmpeg, zenity and kdialog are not in the runtime, so the console audio
+#     devices, recording and playing, the transfers from the SD card and the pad storage, the conversion of sounds
+#     and the file dialogs that rely on them do not work in this build. The native packages, the AppImage and the Nix
+#     package do not have this limit.
 app-id: io.github.baptgosse.OpenStentor
 runtime: org.freedesktop.Platform
 runtime-version: '25.08'
@@ -33,14 +36,10 @@ finish-args:
   - --device=dri
   - --device=all
   - --filesystem=xdg-run/pipewire-0
-  - --filesystem=/run/media
   - --filesystem=/run/openstentor-guard:ro
   - --filesystem=/sys/module/usbhid:ro
-  - --system-talk-name=org.freedesktop.UDisks2
   - --talk-name=org.freedesktop.Notifications
   - --talk-name=org.kde.StatusNotifierWatcher
-  - --filesystem=xdg-documents
-  - --filesystem=xdg-download
 modules:
   - name: openstentor
     buildsystem: simple
