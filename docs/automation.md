@@ -439,24 +439,33 @@ arrow keys. A sound whose file is gone is marked "Missing" and can be given anot
 
 The output is chosen once for the board: the usual output of the system, or a channel of the console, which brings
 the sound to the stream through the fader of that channel. Nothing is written to the console. The board is kept in
-`soundboard.json` of the data folder, written to a temporary file then renamed; only a missing file is an empty
-board, and a file that cannot be read is left alone.
+`soundboard.json` of the data folder, written to a temporary file then renamed. It carries a `version`; only a
+missing file is an empty board, a file that cannot be read is left alone, and a file with a higher version than
+this program writes is shown as far as it can be read and never written over, so that nothing a newer version
+kept is lost.
 
 A tile can be played by:
 
 - a click or a touch on the page;
 - a pad of the console: in the editor of the tile, "Played by a pad of the console" lists the MIDI trigger pads,
   and the choice is the binding of Settings, MIDI bindings, that answers the message of the pad (see From a pad),
-  which the tile keeps up to date when its sound, volume, mode or the output changes;
+  which the tile keeps up to date when its sound, volume, mode or the output changes. The tile only touches that
+  binding while it is exactly the sound the tile put there: if the pad does something else by then, or the
+  binding was removed in Settings, the tile lets go of the pad and says what the pad does now. Choosing a pad that
+  is "already set" replaces its action, names the action that goes and offers "Undo". The tile remembers the
+  console of its pad, so a second console never gets the same number written; a pad belongs to one tile;
+  a Hold tile on a pad that sends no release says that the sound would play to its end;
 - a global keyboard shortcut, in advanced mode: the tile is then listed in Settings, Keyboard shortcuts, as "Play
   NAME on the soundboard", with the command that does the same. Choose the keys again so that the desktop asks for
   it;
 - the command line and the local API: `openstentor sound play NAME`, `sound.play` with `name`. An unknown name is
   `unknown_sound`, a name that two tiles share is `invalid_params`, a sound that is gone is `failed`, and when the
   application is not running `sound play` is `not_running` like the other commands that need it. A tile that plays
-  while held plays to its end when it is asked this way.
+  while held plays to its end when it is asked this way. Over the network (WebSocket, OSC) the errors never carry
+  the path of a file: a sound that is gone is told by the name of its tile only.
 
-At most 16 sounds play together. A sound never starts by itself when the application opens, nor after an
+A sound that was stopped (Escape, a release, `sound.stop`, removing the tile) while its file was still being
+converted does not start when the conversion ends. At most 16 sounds play together. A sound never starts by itself when the application opens, nor after an
 import: only a press, a pad, a shortcut or a command starts one. In demonstration mode nothing is heard.
 
 ## Desktop: notifications, keyboard shortcuts and the tray

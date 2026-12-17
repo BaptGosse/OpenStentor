@@ -435,15 +435,15 @@ fn lost_text(ui: &AppWindow, name: &str, pad: i32, other: Option<&Binding>) -> S
     let words = soundboard::pad_words(pad, ui.global::<PadsPage>().get_pads_per_bank().max(1));
     match other {
         Some(binding) => tr!(
-            "{pad} now does this: {action}. The tile {name} let go of it.",
+            "The tile {name} no longer plays from {pad}, which now does this: {action}",
+            name = name,
             pad = words,
-            action = action_summary(&binding.action),
-            name = name
+            action = action_summary(&binding.action)
         ),
         None => tr!(
-            "The binding of {pad} was removed, so the tile {name} let go of it.",
-            pad = words,
-            name = name
+            "The tile {name} no longer plays from {pad}: its binding was removed.",
+            name = name,
+            pad = words
         ),
     }
 }
