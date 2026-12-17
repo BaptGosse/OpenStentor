@@ -93,8 +93,8 @@ msgid "Microphone gain"
 msgstr "Microfoongain"
 
 #: crates/ui/ui/components/feedback.slint
+#: crates/ui/ui/pages/channels/arrange.slint
 #: crates/ui/ui/pages/channels/gain.slint
-#: crates/ui/ui/pages/computer/sheets.slint
 msgid "Cancel"
 msgstr "Annuleren"
 
@@ -124,6 +124,7 @@ msgstr "Kiezen"
 
 #: crates/ui/ui/components/fields.slint
 #: crates/ui/ui/pages/console/pads.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Colour"
 msgstr "Kleur"
 
@@ -216,6 +217,104 @@ msgstr "Een probleem melden"
 #: crates/ui/ui/pages/channels/simple.slint
 msgid "This source has no voice processing."
 msgstr "Deze bron heeft geen stemverwerking."
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Changed"
+msgstr "Gewijzigd"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Saved arrangements"
+msgstr "Opgeslagen indelingen"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Keep the faders as they are arranged now under a name, then bring them back later. Nothing is written to the console until you apply."
+msgstr "Bewaar de faders zoals ze nu zijn ingedeeld onder een naam en haal ze later terug. Er wordt pas iets naar de console geschreven als je toepast."
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Name of the arrangement"
+msgstr "Naam van de indeling"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/presets.slint
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Save"
+msgstr "Opslaan"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "As on a new console"
+msgstr "Zoals op een nieuwe console"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "No arrangement kept yet"
+msgstr "Nog geen indeling bewaard"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Arrange the faders, then keep them here under a name."
+msgstr "Deel de faders in en bewaar ze hier onder een naam."
+
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/presets.slint
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Delete {}"
+msgstr "{} verwijderen"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/header.slint
+msgid "Arrange the channels"
+msgstr "Kanalen indelen"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Cancel the arrangement"
+msgstr "Indeling annuleren"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+#: app/src/pages/mixes.rs
+#: crates/device/src/signal.rs
+#, rust-format
+msgid "Not on a fader"
+msgstr "Niet op een fader"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Free the fader"
+msgstr "Fader vrijmaken"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Choose a fader that has a source, then press here. A fader dropped on this list is freed too."
+msgstr "Kies een fader met een bron en druk dan hier. Een fader die op deze lijst wordt neergezet, wordt ook vrijgemaakt."
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Every source is on a fader"
+msgstr "Elke bron staat op een fader"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Drag a fader here to free it."
+msgstr "Sleep een fader hierheen om hem vrij te maken."
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "What changes"
+msgstr "Wat verandert"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Nothing changes yet."
+msgstr "Er verandert nog niets."
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Start again"
+msgstr "Opnieuw beginnen"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/gain.slint
+#: crates/ui/ui/pages/channels.slint
+msgid "Apply"
+msgstr "Toepassen"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "A fader that is up changes source"
+msgstr "Een fader die openstaat krijgt een andere bron"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Apply anyway"
+msgstr "Toch toepassen"
 
 #: crates/ui/ui/pages/channels/chain.slint
 msgid "{}, off"
@@ -353,12 +452,6 @@ msgstr "Er bereikt geen niveau de toepassing: de audio van de console wordt niet
 #: crates/ui/ui/pages/channels/gain.slint
 msgid "Measuring the level"
 msgstr "Het niveau meten"
-
-#: crates/ui/ui/pages/channels/gain.slint
-#: crates/ui/ui/pages/channels.slint
-#: crates/ui/ui/pages/computer/sheets.slint
-msgid "Apply"
-msgstr "Toepassen"
 
 #: crates/ui/ui/pages/channels/gain.slint
 msgid "Keep my gain"
@@ -526,12 +619,6 @@ msgid "Name of the preset"
 msgstr "Naam van de preset"
 
 #: crates/ui/ui/pages/channels/presets.slint
-#: crates/ui/ui/pages/mixes/profiles.slint
-#: crates/ui/ui/pages/shows/library.slint
-msgid "Save"
-msgstr "Opslaan"
-
-#: crates/ui/ui/pages/channels/presets.slint
 msgid "No preset yet"
 msgstr "Nog geen preset"
 
@@ -544,12 +631,6 @@ msgstr "Stem een kanaal af en sla het hier op."
 #: crates/ui/ui/pages/shows.slint
 msgid "Export {}"
 msgstr "{} exporteren"
-
-#: crates/ui/ui/pages/channels/presets.slint
-#: crates/ui/ui/pages/mixes/profiles.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Delete {}"
-msgstr "{} verwijderen"
 
 #: crates/ui/ui/pages/channels/presets.slint
 #: crates/ui/ui/pages/shows.slint
@@ -1022,7 +1103,7 @@ msgstr "Achtergrondruis uit de microfoons halen"
 
 #: crates/ui/ui/pages/computer/sheets.slint
 #: crates/ui/ui/pages/pads/tiles.slint
-#: crates/ui/ui/pages/shows/parts.slint
+#: crates/ui/ui/pages/pads.slint
 #, rust-format
 msgid "Pads"
 msgstr "Pads"
@@ -1563,7 +1644,7 @@ msgstr "Een geluid toevoegen…"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/computer.slint
-#: crates/ui/ui/pages/pads/trim.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Play"
 msgstr "Afspelen"
 
@@ -2311,6 +2392,7 @@ msgid "Record the keys"
 msgstr "Toetsen opnemen"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Keyboard shortcut"
 msgstr "Sneltoets"
 
@@ -2319,8 +2401,8 @@ msgid "Clear"
 msgstr "Wissen"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads.slint
 #: crates/ui/ui/pages/recordings.slint
-#: app/src/pages/files.rs
 #, rust-format
 msgid "On this computer"
 msgstr "Op deze computer"
@@ -2345,6 +2427,7 @@ msgstr "Doe dit"
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/kinds.slint
 #: crates/ui/ui/pages/pads/model.slint
+#, rust-format
 msgid "Sound"
 msgstr "Geluid"
 
@@ -2353,60 +2436,73 @@ msgid "Choose a sound…"
 msgstr "Een geluid kiezen…"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Change the sound…"
 msgstr "Ander geluid kiezen…"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Plays on"
 msgstr "Speelt af op"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "The usual output of this system. It cannot be chosen here."
 msgstr "De standaarduitgang van dit systeem. Die kun je hier niet kiezen."
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "This sound plays from the computer, not from the console. To bring it to the stream, play it on a channel of the console: it reaches the mix through the fader of that channel."
 msgstr "Dit geluid komt van de computer, niet van de console. Om het in de stream te krijgen, speel je het af op een kanaal van de console: het bereikt de mix via de fader van dat kanaal."
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Volume"
 msgstr "Volume"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Pressing it"
 msgstr "Bij indrukken"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Toggle"
 msgstr "Schakelen"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "One shot"
 msgstr "Eenmalig"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Hold"
 msgstr "Vasthouden"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Press once to play, press again to stop."
 msgstr "Druk één keer om af te spelen, druk opnieuw om te stoppen."
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Each press plays it from the start, to its end."
 msgstr "Elke druk speelt het af van het begin tot het einde."
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Plays while the pad is held down."
 msgstr "Speelt af zolang de pad ingedrukt wordt gehouden."
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Stop all sounds"
 msgstr "Alle geluiden stoppen"
 
@@ -2470,6 +2566,7 @@ msgid "Keep running in the background"
 msgstr "Op de achtergrond blijven draaien"
 
 #: crates/ui/ui/pages/pads/editor.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 #: crates/ui/ui/pages/pads.slint
 msgid "Add sounds"
 msgstr "Geluiden toevoegen"
@@ -2551,7 +2648,7 @@ msgstr "Zet een geluid op de pad: uit de wachtende geluiden of uit de bibliothee
 
 #: crates/ui/ui/pages/pads/editor.slint
 #: crates/ui/ui/pages/pads/library.slint
-#: crates/ui/ui/pages/pads/trim.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "The console's controls pause for a few seconds while the sound is sent."
 msgstr "De bediening van de console pauzeert een paar seconden terwijl het geluid wordt verstuurd."
 
@@ -2632,6 +2729,10 @@ msgid "Choose the sound this pad plays on the computer."
 msgstr "Kies het geluid dat deze pad op de computer afspeelt."
 
 #: crates/ui/ui/pages/pads/library.slint
+msgid "Choose the sound this tile plays."
+msgstr "Kies het geluid dat deze tegel afspeelt."
+
+#: crates/ui/ui/pages/pads/library.slint
 msgid "No sounds yet"
 msgstr "Nog geen geluiden"
 
@@ -2677,14 +2778,25 @@ msgid "Change the words, or add a folder."
 msgstr "Wijzig de woorden of voeg een map toe."
 
 #: crates/ui/ui/pages/pads/library.slint
+msgid "Use this sound for the tile"
+msgstr "Dit geluid voor de tegel gebruiken"
+
+#: crates/ui/ui/pages/pads/library.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Add to the soundboard"
+msgstr "Aan het soundboard toevoegen"
+
+#: crates/ui/ui/pages/pads/library.slint
 msgid "Play this sound from the computer"
 msgstr "Dit geluid afspelen vanaf de computer"
 
 #: crates/ui/ui/pages/pads/library.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Send to pad {}"
 msgstr "Naar pad {} sturen"
 
 #: crates/ui/ui/pages/pads/library.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Send to a pad"
 msgstr "Naar een pad sturen"
 
@@ -2887,6 +2999,7 @@ msgid "Keep the whole recording"
 msgstr "De hele opname bewaren"
 
 #: crates/ui/ui/pages/pads/record.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Name"
 msgstr "Naam"
@@ -3026,6 +3139,163 @@ msgstr "Deze bank heeft geen vrije pad. Kies een andere bank."
 #: crates/ui/ui/pages/pads/session.slint
 msgid "Forget all waiting sounds"
 msgstr "Alle wachtende geluiden vergeten"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "{}, its sound is gone"
+msgstr "{}, het geluid ontbreekt"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Missing"
+msgstr "Ontbreekt"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Drop the sounds here"
+msgstr "Laat de geluiden hier los"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "No tiles yet"
+msgstr "Nog geen tegels"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Drop sound files here, or add them from your library. Each one becomes a tile that plays it."
+msgstr "Sleep geluidsbestanden hierheen of voeg ze toe vanuit je bibliotheek. Elk wordt een tegel die het afspeelt."
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Add from the library"
+msgstr "Toevoegen uit de bibliotheek"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Tile"
+msgstr "Tegel"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Close the tile editor"
+msgstr "Tegeleditor sluiten"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "The sound is gone from this computer. Choose another one."
+msgstr "Het geluid staat niet meer op deze computer. Kies een ander."
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Choose another sound…"
+msgstr "Kies een ander geluid…"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Played by a pad of the console"
+msgstr "Afgespeeld door een pad van de console"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Pad of the console"
+msgstr "Pad van de console"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "No pad of the console is a MIDI trigger yet. Give a pad that type to play this tile from it."
+msgstr "Nog geen pad van de console is een MIDI-trigger. Geef een pad dat type om deze tegel ermee af te spelen."
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Copy to the console"
+msgstr "Naar de console kopiëren"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Copies the sound to the pad chosen under “On the console”."
+msgstr "Kopieert het geluid naar de pad die onder “Op de console” is gekozen."
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "The key is chosen in Settings, with the other keyboard shortcuts. Choose the keys again there so that your desktop asks for this one."
+msgstr "De toets kies je in de instellingen, samen met de andere sneltoetsen. Kies daar de toetsen opnieuw, zodat je bureaublad ook om deze vraagt."
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Page"
+msgstr "Pagina"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Remove tile"
+msgstr "Tegel verwijderen"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Name of the page"
+msgstr "Naam van de pagina"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Page {}"
+msgstr "Pagina {}"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Remove page"
+msgstr "Pagina verwijderen"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Press a tile to play it. Escape stops every sound. Nothing here is written to the console."
+msgstr "Druk op een tegel om hem af te spelen. Esc stopt alle geluiden. Hier wordt niets naar de console geschreven."
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "New page"
+msgstr "Nieuwe pagina"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Edit tiles"
+msgstr "Tegels bewerken"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Stops every sound of this computer. The Escape key does the same."
+msgstr "Stopt alle geluiden van deze computer. De Esc-toets doet hetzelfde."
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "The file of the soundboard cannot be read, so it was left alone. Nothing you change here is kept."
+msgstr "Het bestand van het soundboard is onleesbaar en is daarom met rust gelaten. Wat je hier wijzigt, wordt niet bewaard."
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Choose a sound for the tile"
+msgstr "Kies een geluid voor de tegel"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Sound library"
+msgstr "Geluidsbibliotheek"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Close the library"
+msgstr "Bibliotheek sluiten"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Choose a tile to change its name, colour and sound."
+msgstr "Kies een tegel om de naam, kleur en het geluid te wijzigen."
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Edit tile"
+msgstr "Tegel bewerken"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Move earlier"
+msgstr "Eerder plaatsen"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Move later"
+msgstr "Later plaatsen"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Remove “{}”?"
+msgstr "“{}” verwijderen?"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "The tile leaves the soundboard. The sound file stays where it is."
+msgstr "De tegel verdwijnt van het soundboard. Het geluidsbestand blijft waar het is."
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Keep tile"
+msgstr "Tegel behouden"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Remove this page?"
+msgstr "Deze pagina verwijderen?"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Its tiles leave the soundboard. The sound files stay where they are."
+msgstr "De tegels verdwijnen van het soundboard. De geluidsbestanden blijven waar ze zijn."
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Keep page"
+msgstr "Pagina behouden"
 
 #: crates/ui/ui/pages/pads/tiles.slint
 msgid "Drop here"
@@ -3257,10 +3527,6 @@ msgid "Back to the pad"
 msgstr "Terug naar de pad"
 
 #: crates/ui/ui/pages/pads.slint
-msgid "Sound library"
-msgstr "Geluidsbibliotheek"
-
-#: crates/ui/ui/pages/pads.slint
 msgid "Record a sound"
 msgstr "Een geluid opnemen"
 
@@ -3279,6 +3545,12 @@ msgstr "Druk op een pad om hem af te spelen. Zijn geluid, kleur en gedrag openen
 #: crates/ui/ui/pages/pads.slint
 msgid "Colour of pad {}"
 msgstr "Kleur van pad {}"
+
+#: crates/ui/ui/pages/pads.slint
+#: crates/ui/ui/pages/recordings.slint
+#: crates/ui/ui/pages/shows/library.slint
+msgid "On the console"
+msgstr "Op de console"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Edit pad"
@@ -4051,11 +4323,6 @@ msgstr "Kopiëren gestopt"
 #: crates/ui/ui/pages/recordings.slint
 msgid "Copy failed"
 msgstr "Kopiëren mislukt"
-
-#: crates/ui/ui/pages/recordings.slint
-#: crates/ui/ui/pages/shows/library.slint
-msgid "On the console"
-msgstr "Op de console"
 
 #: crates/ui/ui/pages/recordings.slint
 msgid "Choose another recording"
@@ -5987,7 +6254,7 @@ msgstr "Niet gewijzigd: {reason}."
 
 #: app/src/channel_names.rs
 #: app/src/consoles.rs
-#: app/src/mix_profiles.rs
+#: app/src/fader_layouts.rs
 #, rust-format
 msgid "{file} cannot be read, so it was left alone"
 msgstr "{file} kan niet worden gelezen en is daarom met rust gelaten"
@@ -6466,6 +6733,16 @@ msgstr "OpenStentor-boards"
 msgid "Voice presets"
 msgstr "Stempresets"
 
+#: app/src/fader_layouts.rs
+#, rust-format
+msgid "Give the arrangement a name first."
+msgstr "Geef de indeling eerst een naam."
+
+#: app/src/fader_layouts.rs
+#, rust-format
+msgid "{n} arrangements are kept already: delete one first."
+msgstr "Er zijn al {n} indelingen bewaard: verwijder eerst een."
+
 #: app/src/gui.rs
 #, rust-format
 msgid "Channel {label} follows its fader again."
@@ -6645,6 +6922,7 @@ msgstr "{saved} Niet opgeslagen: {left}"
 
 #: app/src/pad_save.rs
 #: app/src/pages/pads/moves.rs
+#: app/src/soundboard.rs
 #, rust-format
 msgid "Bank {bank} pad {pad}"
 msgstr "Bank {bank}, pad {pad}"
@@ -6684,6 +6962,16 @@ msgstr "begin en einde liggen op dezelfde plek, dus er zou niets overblijven"
 #, rust-format
 msgid "there are too many files named {stem} in {file}"
 msgstr "er zijn te veel bestanden met de naam {stem} in {file}"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The settings are not ready yet."
+msgstr "De instellingen zijn nog niet klaar."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "This pad is not a MIDI trigger pad of the console shown."
+msgstr "Deze pad is geen MIDI-triggerpad van de getoonde console."
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -6916,6 +7204,246 @@ msgstr "Het token kon niet worden vervangen: {error}"
 #, rust-format
 msgid "New token created. Give it to the programs that need it."
 msgstr "Nieuw token aangemaakt. Geef het aan de programma’s die het nodig hebben."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader}: {new} instead of {old}"
+msgstr "Fader {fader}: {new} in plaats van {old}"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader}: {new} on a fader that was free"
+msgstr "Fader {fader}: {new} op een fader die vrij was"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader}: free, {old} leaves"
+msgstr "Fader {fader}: vrij, {old} verdwijnt"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader}: free"
+msgstr "Fader {fader}: vrij"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader} is up: {source} will be heard at once, and a microphone can feed back into the speakers or the headphones."
+msgstr "Fader {fader} staat open: {source} is meteen te horen, en een microfoon kan terugkoppelen in de speakers of de koptelefoon."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader} is up: {source} will be heard at once."
+msgstr "Fader {fader} staat open: {source} is meteen te horen."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{n} fader is up and not muted: the source that arrives there is heard at once."
+msgid_plural "{n} faders are up and not muted: the sources that arrive there are heard at once."
+msgstr[0] "{n} fader staat open en is niet gedempt: de bron die daar aankomt, is meteen te horen."
+msgstr[1] "{n} faders staan open en zijn niet gedempt: de bronnen die daar aankomen, zijn meteen te horen."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "A microphone can feed back into the speakers or the headphones."
+msgstr "Een microfoon kan terugkoppelen in de speakers of de koptelefoon."
+
+#: app/src/pages/channels/arrange.rs
+#: app/src/pages/computer.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "Fader {fader}"
+msgstr "Fader {fader}"
+
+#: app/src/pages/channels/arrange.rs
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "Free"
+msgstr "Vrij"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader}: {source}"
+msgstr "Fader {fader}: {source}"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader}: {name} ({source})"
+msgstr "Fader {fader}: {name} ({source})"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{label}, changed"
+msgstr "{label}, gewijzigd"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Press Enter to put it down again."
+msgstr "Druk op Enter om het weer neer te zetten."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Press Enter to put {what} here."
+msgstr "Druk op Enter om {what} hier neer te zetten."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Press Enter to pick it up, then choose where it goes."
+msgstr "Druk op Enter om het op te pakken en kies dan waar het heen gaat."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Press Enter to choose this free fader, then choose its source."
+msgstr "Druk op Enter om deze vrije fader te kiezen en kies dan de bron."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Physical faders"
+msgstr "Fysieke faders"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Virtual faders"
+msgstr "Virtuele faders"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{name} ({source})"
+msgstr "{name} ({source})"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Press Enter to put this source on the fader you picked up."
+msgstr "Druk op Enter om deze bron op de opgepakte fader te zetten."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Press Enter to pick it up, then choose the fader it goes on."
+msgstr "Druk op Enter om hem op te pakken en kies dan de fader waar hij op komt."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Writing the changes to the console, one at a time."
+msgstr "De wijzigingen worden één voor één naar de console geschreven."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Drag a source or a fader onto a fader, or choose one and then choose where it goes."
+msgstr "Sleep een bron of een fader naar een fader, of kies er een en kies dan waar hij heen gaat."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{what} is picked up. Choose the fader it changes places with, or a source from the list, or free the fader."
+msgstr "{what} is opgepakt. Kies de fader waarmee hij van plaats wisselt, of een bron uit de lijst, of maak de fader vrij."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader} is free. Choose a source for it, from the list or from another fader."
+msgstr "Fader {fader} is vrij. Kies een bron voor deze fader, uit de lijst of van een andere fader."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{what} is picked up. Choose the fader it goes on."
+msgstr "{what} is opgepakt. Kies de fader waar het op komt."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{n} fader"
+msgid_plural "{n} faders"
+msgstr[0] "{n} fader"
+msgstr[1] "{n} faders"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console changed while you were arranging, so your changes were dropped."
+msgstr "De console is veranderd terwijl je bezig was met indelen, dus je wijzigingen zijn vervallen."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console was disconnected while the arrangement was written: {sent} of {total} changes were sent. Look at the faders, they may be half done."
+msgstr "De console is losgekoppeld tijdens het schrijven van de indeling: {sent} van {total} wijzigingen zijn verstuurd. Kijk naar de faders, ze staan misschien half goed."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "arrangement of the faders"
+msgstr "indeling van de faders"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Channels arranged"
+msgstr "Kanalen ingedeeld"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Nothing was written: the console did not take the first change."
+msgstr "Er is niets geschreven: de console nam de eerste wijziging niet aan."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console stopped after {done} of {total} changes."
+msgstr "De console stopte na {done} van {total} wijzigingen."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Done: {lines}"
+msgstr "Gedaan: {lines}"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Not done: {lines}"
+msgstr "Niet gedaan: {lines}"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The arrangement stopped half way. Nothing more was written."
+msgstr "De indeling bleef halverwege steken. Er is verder niets geschreven."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console changed while the arrangement was written, so the rest was not written. The faders are shown as they are now."
+msgstr "De console veranderde tijdens het schrijven van de indeling, dus de rest is niet geschreven. De faders staan zoals ze nu zijn."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console did not answer in time: the changes may not have been written. The faders are shown as they are now."
+msgstr "De console antwoordde niet op tijd: de wijzigingen zijn misschien niet geschreven. De faders staan zoals ze nu zijn."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The arrangement was not finished."
+msgstr "De indeling is niet afgerond."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Lower those faders or the headphones first if you are not sure."
+msgstr "Zet die faders of de koptelefoon eerst lager als je het niet zeker weet."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{n} source of the arrangement is not on this console and is left out."
+msgid_plural "{n} sources of the arrangement are not on this console and are left out."
+msgstr[0] "{n} bron van de indeling staat niet op deze console en wordt overgeslagen."
+msgstr[1] "{n} bronnen van de indeling staan niet op deze console en worden overgeslagen."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Saved “{name}”."
+msgstr "“{name}” opgeslagen."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Replaced “{name}” by the faders as they are arranged now."
+msgstr "“{name}” vervangen door de faders zoals ze nu zijn ingedeeld."
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The arrangement could not be kept: {error}"
+msgstr "De indeling kon niet worden bewaard: {error}"
+
+#: app/src/pages/channels/arrange.rs
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Deleted “{name}”."
+msgstr "“{name}” verwijderd."
 
 #: app/src/pages/channels/handles.rs
 #: app/src/pages/channels.rs
@@ -7564,12 +8092,6 @@ msgid "Other outputs"
 msgstr "Andere uitgangen"
 
 #: app/src/pages/computer.rs
-#: app/src/pages/pads/record.rs
-#, rust-format
-msgid "Fader {fader}"
-msgstr "Fader {fader}"
-
-#: app/src/pages/computer.rs
 #, rust-format
 msgid "{n} stream, node {node}, {kind}"
 msgid_plural "{n} streams, node {node}, {kind}"
@@ -8179,6 +8701,7 @@ msgid "Run a program"
 msgstr "Een programma uitvoeren"
 
 #: app/src/pages/midi_bindings.rs
+#: app/src/shortcuts.rs
 #, rust-format
 msgid "Stop all sounds of this computer"
 msgstr "Alle geluiden van deze computer stoppen"
@@ -8401,12 +8924,6 @@ msgstr "eigen keuze"
 #, rust-format
 msgid "Left out to avoid echo"
 msgstr "Weggelaten om echo te voorkomen"
-
-#: app/src/pages/mixes.rs
-#: crates/device/src/signal.rs
-#, rust-format
-msgid "Not on a fader"
-msgstr "Niet op een fader"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -8658,11 +9175,6 @@ msgstr "De mix kon niet worden bewaard: {error}"
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "Deleted “{name}”."
-msgstr "“{name}” verwijderd."
-
-#: app/src/pages/mixes.rs
-#, rust-format
 msgid "{output} now has its own choice of sources. Undo brings it back."
 msgstr "{output} heeft nu een eigen keuze aan bronnen. Ongedaan maken brengt het terug."
 
@@ -8805,6 +9317,7 @@ msgid "Choose the action to run."
 msgstr "Kies de actie die moet worden uitgevoerd."
 
 #: app/src/pages/pad_actions.rs
+#: app/src/pages/pads/pc_board.rs
 #, rust-format
 msgid "{name} (not connected)"
 msgstr "{name} (niet verbonden)"
@@ -9026,6 +9539,46 @@ msgstr "Er zijn geen wachtende geluiden."
 #, rust-format
 msgid "Bank {bank} is full. Choose another bank."
 msgstr "Bank {bank} is vol. Kies een andere bank."
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "Page {number}"
+msgstr "Pagina {number}"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "No pad"
+msgstr "Geen pad"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "{pad}, already set"
+msgstr "{pad}, al ingesteld"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "The soundboard could not be kept: {error}"
+msgstr "Het soundboard kon niet worden bewaard: {error}"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "Only sound files can be added to the soundboard."
+msgstr "Alleen geluidsbestanden kunnen aan het soundboard worden toegevoegd."
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "Only the sound files were added to the soundboard."
+msgstr "Alleen de geluidsbestanden zijn aan het soundboard toegevoegd."
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "This sound is not in your library. Save it to this computer from the pad, add its folder to the library, then try again."
+msgstr "Dit geluid staat niet in je bibliotheek. Bewaar het vanaf de pad op deze computer, voeg de map toe aan de bibliotheek en probeer het opnieuw."
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "{name} is on the soundboard."
+msgstr "{name} staat op het soundboard."
 
 #: app/src/pages/pads/record.rs
 #, rust-format
@@ -11168,6 +11721,16 @@ msgstr "Kanaal {channel} beluisteren"
 
 #: app/src/shortcuts.rs
 #, rust-format
+msgid "Play {name} on the soundboard"
+msgstr "{name} afspelen op het soundboard"
+
+#: app/src/shortcuts.rs
+#, rust-format
+msgid "Play a tile of the soundboard"
+msgstr "Een tegel van het soundboard afspelen"
+
+#: app/src/shortcuts.rs
+#, rust-format
 msgid "OpenStentor is not ready yet."
 msgstr "OpenStentor is nog niet klaar."
 
@@ -11254,6 +11817,21 @@ msgstr "Er is geen terugzetting om ongedaan te maken."
 #, rust-format
 msgid "The safety backup could not be read: {error}."
 msgstr "De veiligheidsback-up kon niet worden gelezen: {error}."
+
+#: app/src/soundboard.rs
+#, rust-format
+msgid "No tile of the soundboard is called {name}"
+msgstr "Geen tegel van het soundboard heet {name}"
+
+#: app/src/soundboard.rs
+#, rust-format
+msgid "Several tiles of the soundboard are called {name}: give them other names"
+msgstr "Meerdere tegels van het soundboard heten {name}: geef ze andere namen"
+
+#: app/src/soundboard.rs
+#, rust-format
+msgid "The sound of {name} is gone from this computer: {file}"
+msgstr "Het geluid van {name} staat niet meer op deze computer: {file}"
 
 #: app/src/theme.rs
 #, rust-format
@@ -11803,6 +12381,36 @@ msgstr "De compressor begint bij {level} dB met een ratio van {ratio}:1: de stem
 #, rust-format
 msgid "The gain is very high: the background noise rises with it."
 msgstr "De gain is erg hoog: de achtergrondruis stijgt mee."
+
+#: crates/device/src/arrange.rs
+#, rust-format
+msgid "The console has no fader {fader}."
+msgstr "De console heeft geen fader {fader}."
+
+#: crates/device/src/arrange.rs
+#, rust-format
+msgid "That source uses an input that fader {fader} already plays."
+msgstr "Die bron gebruikt een ingang die fader {fader} al speelt."
+
+#: crates/device/src/arrange.rs
+#, rust-format
+msgid "{source} would be on two faders."
+msgstr "{source} zou op twee faders staan."
+
+#: crates/device/src/arrange.rs
+#, rust-format
+msgid "The faders of the console are not the ones of this arrangement."
+msgstr "De faders van de console zijn niet die van deze indeling."
+
+#: crates/device/src/arrange.rs
+#, rust-format
+msgid "The console has no source called {source}."
+msgstr "De console heeft geen bron met de naam {source}."
+
+#: crates/device/src/arrange.rs
+#, rust-format
+msgid "No order of changes leads to this arrangement."
+msgstr "Geen volgorde van wijzigingen leidt tot deze indeling."
 
 #: crates/device/src/audio.rs
 #, rust-format
@@ -13072,11 +13680,6 @@ msgstr "Om een telefoon te verbinden open je Bluetooth in de eigen instellingen 
 #, rust-format
 msgid "A phone is paired but not connected. Switch Bluetooth on in the phone, then choose the console in its list."
 msgstr "Er is een telefoon gekoppeld maar niet verbonden. Zet Bluetooth aan op de telefoon en kies daarna de console in de lijst."
-
-#: crates/device/src/settings.rs
-#, rust-format
-msgid "Free"
-msgstr "Vrij"
 
 #: crates/device/src/settings.rs
 #, rust-format

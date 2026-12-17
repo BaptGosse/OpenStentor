@@ -93,8 +93,8 @@ msgid "Microphone gain"
 msgstr "麦克风增益"
 
 #: crates/ui/ui/components/feedback.slint
+#: crates/ui/ui/pages/channels/arrange.slint
 #: crates/ui/ui/pages/channels/gain.slint
-#: crates/ui/ui/pages/computer/sheets.slint
 msgid "Cancel"
 msgstr "取消"
 
@@ -124,6 +124,7 @@ msgstr "选择"
 
 #: crates/ui/ui/components/fields.slint
 #: crates/ui/ui/pages/console/pads.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Colour"
 msgstr "颜色"
 
@@ -216,6 +217,104 @@ msgstr "报告问题"
 #: crates/ui/ui/pages/channels/simple.slint
 msgid "This source has no voice processing."
 msgstr "这个来源没有人声处理。"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Changed"
+msgstr "已更改"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Saved arrangements"
+msgstr "已保存的布局"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Keep the faders as they are arranged now under a name, then bring them back later. Nothing is written to the console until you apply."
+msgstr "把当前的推子布局保存成一个名称，以后可以调回来。在你应用之前，不会向调音台写入任何内容。"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Name of the arrangement"
+msgstr "布局名称"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/presets.slint
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Save"
+msgstr "保存"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "As on a new console"
+msgstr "与全新调音台相同"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "No arrangement kept yet"
+msgstr "尚未保存任何布局"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Arrange the faders, then keep them here under a name."
+msgstr "整理好推子后，在这里以名称保存。"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/presets.slint
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Delete {}"
+msgstr "删除 {}"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/header.slint
+msgid "Arrange the channels"
+msgstr "整理通道"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Cancel the arrangement"
+msgstr "取消布局"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+#: app/src/pages/mixes.rs
+#: crates/device/src/signal.rs
+#, rust-format
+msgid "Not on a fader"
+msgstr "不在推子上"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Free the fader"
+msgstr "清空推子"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Choose a fader that has a source, then press here. A fader dropped on this list is freed too."
+msgstr "先选中有音源的推子，再点这里。把推子拖到这个列表上也会清空它。"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Every source is on a fader"
+msgstr "每个音源都在推子上"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Drag a fader here to free it."
+msgstr "把推子拖到这里即可清空。"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "What changes"
+msgstr "将要更改的内容"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Nothing changes yet."
+msgstr "暂时没有任何更改。"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Start again"
+msgstr "重新开始"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+#: crates/ui/ui/pages/channels/gain.slint
+#: crates/ui/ui/pages/channels.slint
+msgid "Apply"
+msgstr "应用"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "A fader that is up changes source"
+msgstr "已推高的推子要更换音源"
+
+#: crates/ui/ui/pages/channels/arrange.slint
+msgid "Apply anyway"
+msgstr "仍然应用"
 
 #: crates/ui/ui/pages/channels/chain.slint
 msgid "{}, off"
@@ -353,12 +452,6 @@ msgstr "没有电平到达应用：没有采集到调音台的音频"
 #: crates/ui/ui/pages/channels/gain.slint
 msgid "Measuring the level"
 msgstr "正在测量电平"
-
-#: crates/ui/ui/pages/channels/gain.slint
-#: crates/ui/ui/pages/channels.slint
-#: crates/ui/ui/pages/computer/sheets.slint
-msgid "Apply"
-msgstr "应用"
 
 #: crates/ui/ui/pages/channels/gain.slint
 msgid "Keep my gain"
@@ -526,12 +619,6 @@ msgid "Name of the preset"
 msgstr "预设名称"
 
 #: crates/ui/ui/pages/channels/presets.slint
-#: crates/ui/ui/pages/mixes/profiles.slint
-#: crates/ui/ui/pages/shows/library.slint
-msgid "Save"
-msgstr "保存"
-
-#: crates/ui/ui/pages/channels/presets.slint
 msgid "No preset yet"
 msgstr "还没有预设"
 
@@ -544,12 +631,6 @@ msgstr "先调好一个通道，再保存到这里。"
 #: crates/ui/ui/pages/shows.slint
 msgid "Export {}"
 msgstr "导出 {}"
-
-#: crates/ui/ui/pages/channels/presets.slint
-#: crates/ui/ui/pages/mixes/profiles.slint
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Delete {}"
-msgstr "删除 {}"
 
 #: crates/ui/ui/pages/channels/presets.slint
 #: crates/ui/ui/pages/shows.slint
@@ -1022,7 +1103,7 @@ msgstr "去除麦克风的背景噪声"
 
 #: crates/ui/ui/pages/computer/sheets.slint
 #: crates/ui/ui/pages/pads/tiles.slint
-#: crates/ui/ui/pages/shows/parts.slint
+#: crates/ui/ui/pages/pads.slint
 #, rust-format
 msgid "Pads"
 msgstr "音效垫"
@@ -1563,7 +1644,7 @@ msgstr "添加声音…"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/computer.slint
-#: crates/ui/ui/pages/pads/trim.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Play"
 msgstr "播放"
 
@@ -2309,6 +2390,7 @@ msgid "Record the keys"
 msgstr "录入按键"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Keyboard shortcut"
 msgstr "键盘快捷键"
 
@@ -2317,8 +2399,8 @@ msgid "Clear"
 msgstr "清除"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads.slint
 #: crates/ui/ui/pages/recordings.slint
-#: app/src/pages/files.rs
 #, rust-format
 msgid "On this computer"
 msgstr "在这台电脑上"
@@ -2343,6 +2425,7 @@ msgstr "执行"
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/kinds.slint
 #: crates/ui/ui/pages/pads/model.slint
+#, rust-format
 msgid "Sound"
 msgstr "声音"
 
@@ -2351,60 +2434,73 @@ msgid "Choose a sound…"
 msgstr "选择声音…"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Change the sound…"
 msgstr "更换声音…"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Plays on"
 msgstr "播放到"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "The usual output of this system. It cannot be chosen here."
 msgstr "系统的默认输出，无法在这里选择。"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "This sound plays from the computer, not from the console. To bring it to the stream, play it on a channel of the console: it reaches the mix through the fader of that channel."
 msgstr "这个声音来自电脑，而不是调音台。要让它进入直播，请把它播放到调音台的某个通道：它会经由该通道的推子进入混音。"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Volume"
 msgstr "音量"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Pressing it"
 msgstr "按下时"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Toggle"
 msgstr "切换"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "One shot"
 msgstr "单次播放"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Hold"
 msgstr "按住"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Press once to play, press again to stop."
 msgstr "按一下播放，再按一下停止。"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Each press plays it from the start, to its end."
 msgstr "每次按下都会从头播放到结尾。"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Plays while the pad is held down."
 msgstr "按住音效垫时播放。"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Stop all sounds"
 msgstr "停止所有声音"
 
@@ -2468,6 +2564,7 @@ msgid "Keep running in the background"
 msgstr "在后台保持运行"
 
 #: crates/ui/ui/pages/pads/editor.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 #: crates/ui/ui/pages/pads.slint
 msgid "Add sounds"
 msgstr "添加声音"
@@ -2549,7 +2646,7 @@ msgstr "把声音放到音效垫上：从等待中的声音里，或从声音库
 
 #: crates/ui/ui/pages/pads/editor.slint
 #: crates/ui/ui/pages/pads/library.slint
-#: crates/ui/ui/pages/pads/trim.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "The console's controls pause for a few seconds while the sound is sent."
 msgstr "发送声音时，调音台的控件会暂停几秒钟。"
 
@@ -2630,6 +2727,10 @@ msgid "Choose the sound this pad plays on the computer."
 msgstr "请选择这个音效垫在电脑上播放的声音。"
 
 #: crates/ui/ui/pages/pads/library.slint
+msgid "Choose the sound this tile plays."
+msgstr "选择这个音效键要播放的声音。"
+
+#: crates/ui/ui/pages/pads/library.slint
 msgid "No sounds yet"
 msgstr "还没有声音"
 
@@ -2675,14 +2776,25 @@ msgid "Change the words, or add a folder."
 msgstr "请换个关键词，或添加一个文件夹。"
 
 #: crates/ui/ui/pages/pads/library.slint
+msgid "Use this sound for the tile"
+msgstr "用这个声音作为音效键"
+
+#: crates/ui/ui/pages/pads/library.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Add to the soundboard"
+msgstr "添加到音效板"
+
+#: crates/ui/ui/pages/pads/library.slint
 msgid "Play this sound from the computer"
 msgstr "从电脑播放这个声音"
 
 #: crates/ui/ui/pages/pads/library.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Send to pad {}"
 msgstr "发送到音效垫 {}"
 
 #: crates/ui/ui/pages/pads/library.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 msgid "Send to a pad"
 msgstr "发送到音效垫"
 
@@ -2885,6 +2997,7 @@ msgid "Keep the whole recording"
 msgstr "保留整段录音"
 
 #: crates/ui/ui/pages/pads/record.slint
+#: crates/ui/ui/pages/pads/soundboard.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Name"
 msgstr "名称"
@@ -3024,6 +3137,163 @@ msgstr "这一组没有空闲的音效垫。请选择另一组。"
 #: crates/ui/ui/pages/pads/session.slint
 msgid "Forget all waiting sounds"
 msgstr "忘记所有等待中的声音"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "{}, its sound is gone"
+msgstr "{}，声音文件缺失"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Missing"
+msgstr "缺失"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Drop the sounds here"
+msgstr "把声音拖放到这里"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "No tiles yet"
+msgstr "还没有音效键"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Drop sound files here, or add them from your library. Each one becomes a tile that plays it."
+msgstr "把声音文件拖到这里，或从声音库添加。每个文件会成为一个播放它的音效键。"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Add from the library"
+msgstr "从声音库添加"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Tile"
+msgstr "音效键"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Close the tile editor"
+msgstr "关闭音效键编辑器"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "The sound is gone from this computer. Choose another one."
+msgstr "这台电脑上已找不到该声音。请选择另一个。"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Choose another sound…"
+msgstr "选择其他声音…"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Played by a pad of the console"
+msgstr "由调音台上的音效垫播放"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Pad of the console"
+msgstr "调音台音效垫"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "No pad of the console is a MIDI trigger yet. Give a pad that type to play this tile from it."
+msgstr "调音台上还没有 MIDI 触发类型的音效垫。把某个音效垫设为该类型，即可用它播放这个音效键。"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Copy to the console"
+msgstr "复制到调音台"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Copies the sound to the pad chosen under “On the console”."
+msgstr "将声音复制到“在调音台上”中选中的音效垫。"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "The key is chosen in Settings, with the other keyboard shortcuts. Choose the keys again there so that your desktop asks for this one."
+msgstr "按键在“设置”中与其他键盘快捷键一起选择。请在那里重新选择按键，让你的桌面环境为这个快捷键提示。"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Page"
+msgstr "页面"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Remove tile"
+msgstr "移除音效键"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Name of the page"
+msgstr "页面名称"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Page {}"
+msgstr "第 {} 页"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Remove page"
+msgstr "移除页面"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Press a tile to play it. Escape stops every sound. Nothing here is written to the console."
+msgstr "点击音效键即可播放。按 Esc 停止所有声音。这里不会向调音台写入任何内容。"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "New page"
+msgstr "新建页面"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Edit tiles"
+msgstr "编辑音效键"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Stops every sound of this computer. The Escape key does the same."
+msgstr "停止这台电脑上的所有声音。按 Esc 键效果相同。"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "The file of the soundboard cannot be read, so it was left alone. Nothing you change here is kept."
+msgstr "无法读取音效板的文件，因此未作改动。你在这里所做的更改都不会被保存。"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Choose a sound for the tile"
+msgstr "为该音效键选择声音"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+#: crates/ui/ui/pages/pads.slint
+msgid "Sound library"
+msgstr "声音库"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Close the library"
+msgstr "关闭声音库"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Choose a tile to change its name, colour and sound."
+msgstr "选择一个音效键，即可更改它的名称、颜色和声音。"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Edit tile"
+msgstr "编辑音效键"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Move earlier"
+msgstr "前移"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Move later"
+msgstr "后移"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Remove “{}”?"
+msgstr "移除“{}”？"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "The tile leaves the soundboard. The sound file stays where it is."
+msgstr "该音效键会从音效板中移除，声音文件仍保留在原处。"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Keep tile"
+msgstr "保留音效键"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Remove this page?"
+msgstr "移除此页面？"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Its tiles leave the soundboard. The sound files stay where they are."
+msgstr "该页面的音效键会从音效板中移除，声音文件仍保留在原处。"
+
+#: crates/ui/ui/pages/pads/soundboard.slint
+msgid "Keep page"
+msgstr "保留页面"
 
 #: crates/ui/ui/pages/pads/tiles.slint
 msgid "Drop here"
@@ -3255,10 +3525,6 @@ msgid "Back to the pad"
 msgstr "回到音效垫"
 
 #: crates/ui/ui/pages/pads.slint
-msgid "Sound library"
-msgstr "声音库"
-
-#: crates/ui/ui/pages/pads.slint
 msgid "Record a sound"
 msgstr "录一个声音"
 
@@ -3277,6 +3543,12 @@ msgstr "按一下音效垫就能播放。它的声音、颜色和行为会在这
 #: crates/ui/ui/pages/pads.slint
 msgid "Colour of pad {}"
 msgstr "音效垫 {} 的颜色"
+
+#: crates/ui/ui/pages/pads.slint
+#: crates/ui/ui/pages/recordings.slint
+#: crates/ui/ui/pages/shows/library.slint
+msgid "On the console"
+msgstr "在调音台上"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Edit pad"
@@ -4047,11 +4319,6 @@ msgstr "复制已停止"
 #: crates/ui/ui/pages/recordings.slint
 msgid "Copy failed"
 msgstr "复制失败"
-
-#: crates/ui/ui/pages/recordings.slint
-#: crates/ui/ui/pages/shows/library.slint
-msgid "On the console"
-msgstr "在调音台上"
 
 #: crates/ui/ui/pages/recordings.slint
 msgid "Choose another recording"
@@ -5977,7 +6244,7 @@ msgstr "未更改：{reason}。"
 
 #: app/src/channel_names.rs
 #: app/src/consoles.rs
-#: app/src/mix_profiles.rs
+#: app/src/fader_layouts.rs
 #, rust-format
 msgid "{file} cannot be read, so it was left alone"
 msgstr "无法读取 {file}，已保持原样"
@@ -6455,6 +6722,16 @@ msgstr "OpenStentor 音效板"
 msgid "Voice presets"
 msgstr "人声预设"
 
+#: app/src/fader_layouts.rs
+#, rust-format
+msgid "Give the arrangement a name first."
+msgstr "请先为布局起个名字。"
+
+#: app/src/fader_layouts.rs
+#, rust-format
+msgid "{n} arrangements are kept already: delete one first."
+msgstr "已保存 {n} 个布局：请先删除一个。"
+
 #: app/src/gui.rs
 #, rust-format
 msgid "Channel {label} follows its fader again."
@@ -6631,6 +6908,7 @@ msgstr "{saved} 未保存：{left}"
 
 #: app/src/pad_save.rs
 #: app/src/pages/pads/moves.rs
+#: app/src/soundboard.rs
 #, rust-format
 msgid "Bank {bank} pad {pad}"
 msgstr "第 {bank} 组，音效垫 {pad}"
@@ -6670,6 +6948,16 @@ msgstr "它的起点和终点在同一位置，所以不会留下任何内容"
 #, rust-format
 msgid "there are too many files named {stem} in {file}"
 msgstr "{file} 里有太多名为 {stem} 的文件"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The settings are not ready yet."
+msgstr "设置尚未就绪。"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "This pad is not a MIDI trigger pad of the console shown."
+msgstr "这个音效垫不是当前所示调音台上的 MIDI 触发音效垫。"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -6902,6 +7190,243 @@ msgstr "无法更换令牌：{error}"
 #, rust-format
 msgid "New token created. Give it to the programs that need it."
 msgstr "已创建新令牌。请把它交给需要的程序。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader}: {new} instead of {old}"
+msgstr "推子 {fader}：{new}，替换 {old}"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader}: {new} on a fader that was free"
+msgstr "推子 {fader}：{new}，该推子原先空闲"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader}: free, {old} leaves"
+msgstr "推子 {fader}：空闲，{old} 离开"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader}: free"
+msgstr "推子 {fader}：空闲"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader} is up: {source} will be heard at once, and a microphone can feed back into the speakers or the headphones."
+msgstr "推子 {fader} 已推高：{source} 会立刻被听到，麦克风还可能在音箱或耳机里产生啸叫。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader} is up: {source} will be heard at once."
+msgstr "推子 {fader} 已推高：{source} 会立刻被听到。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{n} fader is up and not muted: the source that arrives there is heard at once."
+msgid_plural "{n} faders are up and not muted: the sources that arrive there are heard at once."
+msgstr[0] "有 {n} 个推子已推高且未静音：到达的音源会立刻被听到。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "A microphone can feed back into the speakers or the headphones."
+msgstr "麦克风可能在音箱或耳机里产生啸叫。"
+
+#: app/src/pages/channels/arrange.rs
+#: app/src/pages/computer.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "Fader {fader}"
+msgstr "推子 {fader}"
+
+#: app/src/pages/channels/arrange.rs
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "Free"
+msgstr "空闲"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader}: {source}"
+msgstr "推子 {fader}：{source}"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader}: {name} ({source})"
+msgstr "推子 {fader}：{name}（{source}）"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{label}, changed"
+msgstr "{label}，已更改"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Press Enter to put it down again."
+msgstr "按 Enter 键放回原处。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Press Enter to put {what} here."
+msgstr "按 Enter 键把 {what} 放到这里。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Press Enter to pick it up, then choose where it goes."
+msgstr "按 Enter 键拿起，然后选择放到哪里。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Press Enter to choose this free fader, then choose its source."
+msgstr "按 Enter 键选中这个空闲的推子，然后选择它的音源。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Physical faders"
+msgstr "实体推子"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Virtual faders"
+msgstr "虚拟推子"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{name} ({source})"
+msgstr "{name}（{source}）"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Press Enter to put this source on the fader you picked up."
+msgstr "按 Enter 键把这个音源放到已拿起的推子上。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Press Enter to pick it up, then choose the fader it goes on."
+msgstr "按 Enter 键拿起，然后选择要放到的推子。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Writing the changes to the console, one at a time."
+msgstr "正在逐项把更改写入调音台。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Drag a source or a fader onto a fader, or choose one and then choose where it goes."
+msgstr "把音源或推子拖到某个推子上，也可以先选中一项，再选择它的去处。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{what} is picked up. Choose the fader it changes places with, or a source from the list, or free the fader."
+msgstr "已拿起 {what}。请选择与它交换位置的推子或列表中的音源，也可以让这个推子空闲。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Fader {fader} is free. Choose a source for it, from the list or from another fader."
+msgstr "推子 {fader} 空闲。请从列表或另一个推子中为它选择音源。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{what} is picked up. Choose the fader it goes on."
+msgstr "已拿起 {what}。请选择要放到的推子。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{n} fader"
+msgid_plural "{n} faders"
+msgstr[0] "{n} 个推子"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console changed while you were arranging, so your changes were dropped."
+msgstr "整理期间调音台发生了变化，所以你的更改已被丢弃。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console was disconnected while the arrangement was written: {sent} of {total} changes were sent. Look at the faders, they may be half done."
+msgstr "写入布局时调音台断开了连接：已发送 {sent} 项更改，共 {total} 项。请看一下推子，它们可能只完成了一半。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "arrangement of the faders"
+msgstr "推子布局"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Channels arranged"
+msgstr "已整理通道"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Nothing was written: the console did not take the first change."
+msgstr "没有写入任何内容：调音台没有接受第一项更改。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console stopped after {done} of {total} changes."
+msgstr "调音台在完成 {done} 项更改（共 {total} 项）后停止。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Done: {lines}"
+msgstr "已完成：{lines}"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Not done: {lines}"
+msgstr "未完成：{lines}"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The arrangement stopped half way. Nothing more was written."
+msgstr "布局中途停止，之后没有再写入任何内容。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console changed while the arrangement was written, so the rest was not written. The faders are shown as they are now."
+msgstr "写入布局期间调音台发生了变化，因此其余部分没有写入。推子按当前状态显示。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The console did not answer in time: the changes may not have been written. The faders are shown as they are now."
+msgstr "调音台没有及时响应：更改可能没有写入。推子按当前状态显示。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The arrangement was not finished."
+msgstr "布局没有完成。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Lower those faders or the headphones first if you are not sure."
+msgstr "如果拿不准，请先把这些推子或耳机音量调低。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "{n} source of the arrangement is not on this console and is left out."
+msgid_plural "{n} sources of the arrangement are not on this console and are left out."
+msgstr[0] "布局中有 {n} 个音源不在这台调音台上，已略过。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Saved “{name}”."
+msgstr "已保存“{name}”。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "Replaced “{name}” by the faders as they are arranged now."
+msgstr "已用当前的推子布局替换“{name}”。"
+
+#: app/src/pages/channels/arrange.rs
+#, rust-format
+msgid "The arrangement could not be kept: {error}"
+msgstr "无法保存布局：{error}"
+
+#: app/src/pages/channels/arrange.rs
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Deleted “{name}”."
+msgstr "已删除“{name}”。"
 
 #: app/src/pages/channels/handles.rs
 #: app/src/pages/channels.rs
@@ -7550,12 +8075,6 @@ msgid "Other outputs"
 msgstr "其他输出"
 
 #: app/src/pages/computer.rs
-#: app/src/pages/pads/record.rs
-#, rust-format
-msgid "Fader {fader}"
-msgstr "推子 {fader}"
-
-#: app/src/pages/computer.rs
 #, rust-format
 msgid "{n} stream, node {node}, {kind}"
 msgid_plural "{n} streams, node {node}, {kind}"
@@ -8156,6 +8675,7 @@ msgid "Run a program"
 msgstr "运行程序"
 
 #: app/src/pages/midi_bindings.rs
+#: app/src/shortcuts.rs
 #, rust-format
 msgid "Stop all sounds of this computer"
 msgstr "停止这台电脑上的所有声音"
@@ -8378,12 +8898,6 @@ msgstr "自选"
 #, rust-format
 msgid "Left out to avoid echo"
 msgstr "为避免回声而排除"
-
-#: app/src/pages/mixes.rs
-#: crates/device/src/signal.rs
-#, rust-format
-msgid "Not on a fader"
-msgstr "不在推子上"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -8632,11 +9146,6 @@ msgstr "无法保存混音：{error}"
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "Deleted “{name}”."
-msgstr "已删除“{name}”。"
-
-#: app/src/pages/mixes.rs
-#, rust-format
 msgid "{output} now has its own choice of sources. Undo brings it back."
 msgstr "{output} 现在可以自选来源。撤销可恢复原状。"
 
@@ -8778,6 +9287,7 @@ msgid "Choose the action to run."
 msgstr "请选择要执行的操作。"
 
 #: app/src/pages/pad_actions.rs
+#: app/src/pages/pads/pc_board.rs
 #, rust-format
 msgid "{name} (not connected)"
 msgstr "{name}（未连接）"
@@ -8995,6 +9505,46 @@ msgstr "没有等待中的声音。"
 #, rust-format
 msgid "Bank {bank} is full. Choose another bank."
 msgstr "第 {bank} 组已满。请选择另一组。"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "Page {number}"
+msgstr "第 {number} 页"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "No pad"
+msgstr "无音效垫"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "{pad}, already set"
+msgstr "{pad}，已有设置"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "The soundboard could not be kept: {error}"
+msgstr "无法保存音效板：{error}"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "Only sound files can be added to the soundboard."
+msgstr "音效板只能添加声音文件。"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "Only the sound files were added to the soundboard."
+msgstr "只有声音文件被添加到了音效板。"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "This sound is not in your library. Save it to this computer from the pad, add its folder to the library, then try again."
+msgstr "这个声音不在你的声音库中。请先从音效垫把它保存到这台电脑，再把它所在的文件夹添加到声音库，然后重试。"
+
+#: app/src/pages/pads/pc_board.rs
+#, rust-format
+msgid "{name} is on the soundboard."
+msgstr "{name} 已加入音效板。"
 
 #: app/src/pages/pads/record.rs
 #, rust-format
@@ -11121,6 +11671,16 @@ msgstr "监听通道 {channel}"
 
 #: app/src/shortcuts.rs
 #, rust-format
+msgid "Play {name} on the soundboard"
+msgstr "在音效板上播放 {name}"
+
+#: app/src/shortcuts.rs
+#, rust-format
+msgid "Play a tile of the soundboard"
+msgstr "播放音效板上的一个音效键"
+
+#: app/src/shortcuts.rs
+#, rust-format
 msgid "OpenStentor is not ready yet."
 msgstr "OpenStentor 尚未就绪。"
 
@@ -11205,6 +11765,21 @@ msgstr "没有可撤销的还原。"
 #, rust-format
 msgid "The safety backup could not be read: {error}."
 msgstr "无法读取安全备份：{error}。"
+
+#: app/src/soundboard.rs
+#, rust-format
+msgid "No tile of the soundboard is called {name}"
+msgstr "音效板中没有名为 {name} 的音效键"
+
+#: app/src/soundboard.rs
+#, rust-format
+msgid "Several tiles of the soundboard are called {name}: give them other names"
+msgstr "音效板中有多个音效键名为 {name}：请改成不同的名称"
+
+#: app/src/soundboard.rs
+#, rust-format
+msgid "The sound of {name} is gone from this computer: {file}"
+msgstr "{name} 的声音已不在这台电脑上：{file}"
 
 #: app/src/theme.rs
 #, rust-format
@@ -11753,6 +12328,36 @@ msgstr "压缩器从 {level} dB 开始起作用，压缩比为 {ratio}:1：人�
 #, rust-format
 msgid "The gain is very high: the background noise rises with it."
 msgstr "增益很高：背景噪声也会随之升高。"
+
+#: crates/device/src/arrange.rs
+#, rust-format
+msgid "The console has no fader {fader}."
+msgstr "调音台没有推子 {fader}。"
+
+#: crates/device/src/arrange.rs
+#, rust-format
+msgid "That source uses an input that fader {fader} already plays."
+msgstr "这个音源使用的输入已经由推子 {fader} 播放。"
+
+#: crates/device/src/arrange.rs
+#, rust-format
+msgid "{source} would be on two faders."
+msgstr "{source} 会同时出现在两个推子上。"
+
+#: crates/device/src/arrange.rs
+#, rust-format
+msgid "The faders of the console are not the ones of this arrangement."
+msgstr "调音台的推子与这个布局不一致。"
+
+#: crates/device/src/arrange.rs
+#, rust-format
+msgid "The console has no source called {source}."
+msgstr "调音台上没有名为 {source} 的音源。"
+
+#: crates/device/src/arrange.rs
+#, rust-format
+msgid "No order of changes leads to this arrangement."
+msgstr "没有任何更改顺序能得到这个布局。"
 
 #: crates/device/src/audio.rs
 #, rust-format
@@ -13022,11 +13627,6 @@ msgstr "要连接手机，请先在调音台自己的设置里打开 Bluetooth�
 #, rust-format
 msgid "A phone is paired but not connected. Switch Bluetooth on in the phone, then choose the console in its list."
 msgstr "有一部手机已配对但未连接。请在手机上打开 Bluetooth，然后在它的列表里选择这台调音台。"
-
-#: crates/device/src/settings.rs
-#, rust-format
-msgid "Free"
-msgstr "空闲"
 
 #: crates/device/src/settings.rs
 #, rust-format
