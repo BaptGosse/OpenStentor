@@ -294,6 +294,8 @@ export global PrefsPage {
     callback binding-new();
     callback binding-edit(int);
     callback binding-saved();
+    /// Where the keyboard focus goes once a binding is deleted: the index of a row, -2 for the key that adds one, -1 for nowhere.
+    in-out property <int> binding-focus: -1;
     callback binding-deleted(int);
     callback binding-undo();
     callback editor-closed();

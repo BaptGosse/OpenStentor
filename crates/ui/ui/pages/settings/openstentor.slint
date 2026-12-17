@@ -1,8 +1,8 @@
-import { Theme, Ui, Pages, Button, ButtonKind, IconButton, Icons, Segmented, Switch, Select, NumberField, TextField, Checkbox, Lamp, Legend, SideSheet, ToastKind, Tray } from "../../components.slint";
+import { Theme, Ui, Pages, Button, ToggleButton, ButtonKind, IconButton, Icons, Segmented, Switch, Select, NumberField, TextField, Checkbox, Lamp, Legend, SideSheet, ToastKind, Tray } from "../../components.slint";
 import { PrefsPage, UpdatePage, BindingRow, FolderRow } from "state.slint";
 import { UpdateLook } from "update.slint";
 import { Findable, Row, ToggleRow, SectionTitle, Warning } from "parts.slint";
-import { UnderTest } from "../../state.slint";
+import { UnderTest, Keyboard } from "../../state.slint";
 import { GuidePage } from "../guide/state.slint";
 
 /// How OpenStentor looks and speaks. Both follow the computer until something else is chosen here.
@@ -687,6 +687,12 @@ component BindingLine inherits HorizontalLayout {
     height: 64px;
     padding-left: Theme.s3;
     padding-right: Theme.s2;
+    init => {
+        if PrefsPage.binding-focus == root.index {
+            PrefsPage.binding-focus = -1;
+            edit.focus-now();
+        }
+    }
     VerticalLayout {
         alignment: center;
         horizontal-stretch: 1;
@@ -708,7 +714,7 @@ component BindingLine inherits HorizontalLayout {
 
     VerticalLayout {
         alignment: center;
-        IconButton {
+        edit := IconButton {
             icon: Icons.edit;
             label: @tr("Edit {}", root.binding.name != "" ? root.binding.name : root.binding.action);
             clicked => {
@@ -723,6 +729,10 @@ component BindingLine inherits HorizontalLayout {
             icon: Icons.trash;
             label: @tr("Delete {}", root.binding.name != "" ? root.binding.name : root.binding.action);
             clicked => {
+                if Keyboard.opener != 0 {
+                    let left = PrefsPage.bindings.length - 1;
+                    PrefsPage.binding-focus = left <= 0 ? -2 : root.index < left ? root.index : left - 1;
+                }
                 PrefsPage.binding-deleted(root.index);
             }
         }
@@ -731,6 +741,24 @@ component BindingLine inherits HorizontalLayout {
 
 export component MidiSection inherits VerticalLayout {
     spacing: 0px;
+    property <int> pending: PrefsPage.binding-focus;
+    changed pending => {
+        if root.pending != -1 {
+            settle.running = true;
+        }
+    }
+    settle := Timer {
+        interval: 150ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            if PrefsPage.binding-focus == -2 {
+                add.focus-now();
+            }
+            PrefsPage.binding-focus = -1;
+        }
+    }
+
     SectionTitle {
         text: @tr("MIDI bindings");
     }
@@ -770,7 +798,7 @@ export component MidiSection inherits VerticalLayout {
         padding-top: Theme.s2;
         spacing: Theme.s3;
         alignment: start;
-        Button {
+        add := Button {
             text: @tr("New binding");
             icon: Icons.plus;
             tip: @tr("Set a pad of the console to send a MIDI note, then press Learn in the editor and press that pad. The port can be used by one program at a time.");
@@ -817,10 +845,10 @@ export component BindingEditor inherits SideSheet {
 
         HorizontalLayout {
             spacing: Theme.s2;
-            Button {
+            ToggleButton {
                 text: PrefsPage.learning ? @tr("Press a pad on the console") : @tr("Learn");
                 icon: Icons.pads;
-                on: PrefsPage.learning;
+                checked: PrefsPage.learning;
                 clicked => {
                     if PrefsPage.learning {
                         PrefsPage.learn-cancelled();

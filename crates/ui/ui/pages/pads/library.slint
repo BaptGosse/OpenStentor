@@ -1,4 +1,4 @@
-import { Theme, Ui, Button, ButtonKind, IconButton, Icons, Icon, Touchable, FocusRing, Segmented, SearchField, TextField, ScrollArea, Legend, Note, EmptyState, Tray } from "../../components.slint";
+import { Theme, Ui, Button, ToggleButton, ButtonKind, IconButton, Icons, Icon, Touchable, FocusRing, Segmented, SearchField, TextField, ScrollArea, Legend, Note, EmptyState, Tray } from "../../components.slint";
 import { PadsPage, PadsComputer, LibrarySound, Soundboard } from "model.slint";
 
 component SoundRow inherits DragArea {
@@ -166,10 +166,10 @@ export component LibraryPanel inherits VerticalLayout {
         if PadsPage.library-tags.length > 0: HorizontalLayout {
             spacing: Theme.s1;
             alignment: start;
-            for tag in PadsPage.library-tags: Button {
+            for tag in PadsPage.library-tags: ToggleButton {
                 small: true;
                 text: tag;
-                on: PadsPage.library-tag == tag;
+                checked: PadsPage.library-tag == tag;
                 label: @tr("Tag {}", tag);
                 clicked => {
                     PadsPage.library-tag = PadsPage.library-tag == tag ? "" : tag;
@@ -345,11 +345,11 @@ export component LibraryPanel inherits VerticalLayout {
                 horizontal-stretch: 1;
                 overflow: elide;
             }
-            Button {
+            ToggleButton {
                 small: true;
                 kind: ButtonKind.quiet;
                 text: @tr("Folders");
-                on: root.folders-open;
+                checked: root.folders-open;
                 lamp: Theme.key;
                 clicked => { root.folders-open = !root.folders-open; }
             }

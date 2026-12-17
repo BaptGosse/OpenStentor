@@ -91,6 +91,9 @@ export global Keyboard {
     in-out property <int> opener;
     /// Rises each time a question closes.
     in-out property <int> closed;
+    /// The number of the last element that took the focus and asked to be remembered; a message that
+    /// closes gives the focus back to it.
+    in-out property <int> last;
     /// Numbers an element that can open a question.
     public function number() -> int {
         root.counter += 1;

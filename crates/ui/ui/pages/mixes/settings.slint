@@ -1,4 +1,4 @@
-import { Theme, Ui, ToastKind, Button, ButtonKind, IconButton, Icons, Switch, Slider, NumberField, Reading, Touchable, Segmented, Tabs, Select, Lamp, Tag, Label, Legend, Note, Heading, Rule, Page, PageHeader, ScrollArea, Section, Field, Fact, EmptyState, Well, ListRow, Banner, Dialog } from "../../components.slint";
+import { Theme, Ui, ToastKind, Button, ToggleButton, ButtonKind, IconButton, Icons, Switch, Slider, NumberField, Reading, Touchable, Segmented, Tabs, Select, Lamp, Tag, Label, Legend, Note, Heading, Rule, Page, PageHeader, ScrollArea, Section, Field, Fact, EmptyState, Well, ListRow, Banner, Dialog } from "../../components.slint";
 import { MixesPage, MixCellView } from "state.slint";
 import { Unreported } from "parts.slint";
 
@@ -275,13 +275,11 @@ export component SettingsTab inherits ScrollArea {
         HorizontalLayout {
             alignment: start;
             spacing: Theme.s1;
-            for preset in MixesPage.presets: Button {
+            for preset in MixesPage.presets: ToggleButton {
                 text: preset.created ? preset.name : @tr("Empty");
                 label: @tr("Stream mix preset {}", preset.index + 1);
                 accessible-value: preset.name;
-                accessible-checkable: true;
-                accessible-checked: preset.active;
-                on: preset.active;
+                checked: preset.active;
                 enabled: preset.created;
                 small: true;
                 clicked => {

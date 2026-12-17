@@ -1,8 +1,8 @@
-import { Theme, Ui, Icon, Icons, Legend, Touchable, Tip, IconButton, Switch } from "../../components.slint";
+import { Theme, Ui, Icon, Icons, Legend, Touchable, Tip, IconButton, Switch, FocusRing } from "../../components.slint";
 import { SettingsPage, SettingsRow } from "state.slint";
 
-/// Anything the search can point at: lit for a moment when it is the setting found, and scrolled
-/// into view.
+/// Anything the search can point at: lit for a moment when it is the setting found, scrolled
+/// into view, and given the keyboard focus, which the Tab key then carries to its first control.
 export component Findable inherits Rectangle {
     in property <string> key;
     property <bool> found: root.key != "" && SettingsPage.highlight == root.key;
@@ -21,7 +21,24 @@ export component Findable inherits Rectangle {
             self.running = false;
             SettingsPage.reveal-y = root.absolute-position.y;
             SettingsPage.reveal-serial += 1;
+            mark.focus();
         }
+    }
+
+    mark := FocusScope {
+        width: 0px;
+        height: 0px;
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        accessible-role: groupbox;
+        accessible-label: root.accessible-label;
+        accessible-description: root.accessible-description;
+    }
+
+    if mark.has-focus: FocusRing {
+        width: root.width;
+        height: root.height;
+        radius: Theme.radius;
     }
 
     if root.found: Rectangle {

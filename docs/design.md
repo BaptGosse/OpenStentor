@@ -361,6 +361,7 @@ from `Icons`. Every control has `enabled`, `label` (read aloud) and keyboard foc
 
 ```
 Button         text, icon: g, kind: k(normal main quiet danger), small, on, lamp, tip -> clicked()
+ToggleButton   as Button, checked                                    a key that stays down, announced as checked or not
 IconButton     icon: g, label!, kind, small, on, lamp, tip -> clicked()
 Key            text, icon, white, tone, bold, small, flat, over, down; out ink      the lit key both are made of
 Touchable      label, tip, ring-radius; out hovered pressed focused -> clicked(), secondary-clicked(x, y)   base of every key
@@ -389,13 +390,13 @@ TextField      text placeholder icon error read-only clearable large input-type
                -> accepted(string) edited(string); select-all() copy-all()
 TextArea       text placeholder most -> edited(string)          several lines, grows up to `most`; out focused
 SearchField    as TextField, on black glass in the dark; large: 64 high, text 24, the first object of a page
-Palette        colours: [color], names, current, columns, cell -> selected(int)
+Palette        colours: [color], names, current, columns, cell, grab -> selected(int)   one Tab stop, arrows, Home, End
 CurveView      curve area reference (path in a 1000 x 1000 box), tint, points: [CurvePoint{x y label value
                colour enabled}], columns rows: [CurveMark{at text strong}], selected,
                has-marker marker-x marker-y (live level, 0 to 1), reading (plate over the selected handle)
                -> point-moved(int, x, y) point-released(int) point-scrolled(int, +1/-1)
 Page           column with the page margins;  PageHeader title { actions }
-ScrollArea     limit spacing space-below space-right { column };  show(absolute-y) scrolls a window coordinate near the top
+ScrollArea     limit spacing space-below space-right label { column };  show(absolute-y) scrolls a window coordinate near the top; when it overflows it is a Tab stop and takes Page Up, Page Down, Home, End and the arrows; a control that takes the focus is scrolled into view by Slint itself
 Section        title ruled stacked content-spacing { rows }
 Field          label label-width row-height { control; Rectangle {} }
 Fact           label value value-color

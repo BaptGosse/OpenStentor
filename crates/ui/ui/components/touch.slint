@@ -58,6 +58,8 @@ export component Touchable inherits Rectangle {
     in property <bool> tab-stop: true;
     /// Where the tooltip is shown for the keyboard: below the element, or above it.
     in property <bool> tip-above;
+    /// False for an element that must not count as where the focus was before, such as the keys of a message.
+    in property <bool> remember: true;
     property <string> shown-tip: root.cut-text == "" ? root.tip : root.tip == "" ? root.cut-text : root.cut-text + ": " + root.tip;
     out property <bool> hovered: touch.has-hover && root.enabled;
     out property <bool> pressed: (touch.pressed || root.held) && root.enabled;
@@ -97,6 +99,9 @@ export component Touchable inherits Rectangle {
         focus-on-tab-navigation: root.tab-stop;
         focus-gained(reason) => {
             root.by-keyboard = reason == FocusReason.tab-navigation || reason == FocusReason.programmatic;
+            if root.remember {
+                Keyboard.last = root.number;
+            }
             root.focused-in();
         }
         key-pressed(event) => {

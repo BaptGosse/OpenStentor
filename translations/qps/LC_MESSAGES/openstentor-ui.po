@@ -143,16 +143,20 @@ msgid "Choose"
 msgstr "[Çhööšé ñöñöé]"
 
 #: crates/ui/ui/components/fields.slint
+#: crates/ui/ui/pages/channels/colour.slint
+msgid "Colour {}"
+msgstr "[Çölöür {} ñöñöé]"
+
+#: crates/ui/ui/components/fields.slint
 #: crates/ui/ui/pages/console/pads.slint
 #: crates/ui/ui/pages/pads/soundboard.slint
 #, rust-format
 msgid "Colour"
 msgstr "[Çölöür ñöñöé]"
 
-#: crates/ui/ui/components/fields.slint
-#: crates/ui/ui/pages/channels/colour.slint
-msgid "Colour {}"
-msgstr "[Çölöür {} ñöñöé]"
+#: crates/ui/ui/components/layout.slint
+msgid "Scrollable area"
+msgstr "[Šçrölláblé áréá ñöñöé ñ]"
 
 #: crates/ui/ui/components/numbers.slint
 msgid "Decrease {}"

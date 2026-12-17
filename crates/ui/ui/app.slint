@@ -376,5 +376,8 @@ export component AppWindow inherits Window {
     Toasts {
         x: (parent.width - self.width) / 2;
         y: parent.height - self.height - Theme.s6;
+        to-page => {
+            root.leave-field();
+        }
     }
 }

@@ -18,7 +18,10 @@ export component Dialog inherits Rectangle {
     callback accepted();
     callback cancelled();
     background: Theme.scrim;
+    /// The element that opened the question with a key, kept apart from the keys of the question itself.
+    property <int> origin;
     init => {
+        root.origin = Keyboard.opener;
         if Keyboard.opener != 0 {
             cancel.focus-now();
         } else {
@@ -26,6 +29,7 @@ export component Dialog inherits Rectangle {
         }
     }
     function leave() {
+        Keyboard.opener = root.origin;
         Keyboard.close-question();
     }
     scope := FocusScope {
@@ -129,10 +133,16 @@ export component SideSheet inherits Rectangle {
     visible: self.reveal > 0;
     property <float> reveal: root.open ? 1 : 0;
     animate reveal { duration: Theme.normal; easing: ease-out; }
+    /// The element that opened the sheet with a key, kept apart from the keys of the sheet itself.
+    property <int> origin;
     changed open => {
+        if root.open {
+            root.origin = Keyboard.opener;
+        }
         if root.open && Keyboard.opener != 0 {
             closer.focus-now();
         } else if !root.open {
+            Keyboard.opener = root.origin;
             Keyboard.close-question();
         }
     }
@@ -217,6 +227,10 @@ export component Toast inherits Rectangle {
     in property <ToastKind> kind;
     in property <string> text;
     in property <string> action;
+    /// The focus is on one of its keys.
+    out property <bool> has-focus: root.action-focused || root.dismiss-focused;
+    property <bool> action-focused;
+    property <bool> dismiss-focused;
     callback activated();
     callback dismissed();
     background: Theme.menu;
@@ -252,6 +266,10 @@ export component Toast inherits Rectangle {
             Button {
                 text: root.action;
                 small: true;
+                remember: false;
+                changed focused => {
+                    root.action-focused = self.focused;
+                }
                 clicked => {
                     root.activated();
                 }
@@ -263,6 +281,10 @@ export component Toast inherits Rectangle {
                 small: true;
                 icon: Icons.close;
                 label: @tr("Dismiss");
+                remember: false;
+                changed focused => {
+                    root.dismiss-focused = self.focused;
+                }
                 clicked => {
                     root.dismissed();
                 }

@@ -16,6 +16,11 @@ All notable changes to this project are written here. The format follows
   menu opens with the Menu key or Shift and F10; a tooltip shows on focus; dialogs and sheets keep the focus, close with Escape
   and give it back; a drag has a keyboard route (Alt and the arrows for pads and faders, a menu for applications). A key
   held down never unmutes, toggles twice, moves a fader by a jump or starts a recording.
+  The arrangement of the faders keeps the focus like a dialog and gives it back; the colour popups take the focus and
+  the colours are one stop with arrows; a search result in Settings moves the focus to its line; deleting a MIDI binding
+  leaves the focus on the next one; the faders of the arrangement keep the focus when swapped; the output, source and
+  effect lists are one stop each; a message that closes gives the focus back; a page that scrolls takes Page Up, Page
+  Down, Home and End, and keys that stay down are announced as checked.
 - Names, values and states for screen readers on the controls, messages and questions announced when they appear, level
   meters left out. Nothing has been tried with a screen reader yet.
 

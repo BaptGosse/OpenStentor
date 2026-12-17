@@ -4,7 +4,7 @@ import { GuidePage } from "guide/state.slint";
 import { ChannelsPage } from "channels/state.slint";
 import { MicrophoneRow, PhantomAdvice } from "channels/input.slint";
 import { GainSentenceStacked } from "channels/gain.slint";
-import { ArrangePage, ArrangeView } from "channels/arrange.slint";
+import { ArrangePage, ArrangeHost } from "channels/arrange.slint";
 import { MixesPage } from "mixes/state.slint";
 import { PrefsPage, SettingsPage } from "settings/state.slint";
 import { ShowsPage, ShowRestore } from "shows/state.slint";
@@ -653,7 +653,7 @@ export component GuideView inherits Rectangle {
         }
     }
 
-    if ArrangePage.open: ArrangeView {
+    ArrangeHost {
         width: 100%;
         height: 100%;
     }

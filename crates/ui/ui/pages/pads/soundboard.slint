@@ -1,7 +1,7 @@
 /// The soundboard of this computer, reached from the Pads page as "On this computer": tiles of the
 /// look of the pads, each playing a sound of the library. Nothing here is written to the console.
 
-import { Theme, Ui, Button, ButtonKind, IconButton, Icons, Icon, Select, Segmented, Slider, TextField, Palette, ScrollArea, Legend, Note, Heading, EmptyState, Dialog, ContextMenu, MenuEntry, Switch } from "../../components.slint";
+import { Theme, Ui, Button, ToggleButton, ButtonKind, IconButton, Icons, Icon, Select, Segmented, Slider, TextField, Palette, ScrollArea, Legend, Note, Heading, EmptyState, Dialog, ContextMenu, MenuEntry, Switch } from "../../components.slint";
 import { PadsPage, Soundboard, SoundTile } from "model.slint";
 import { PadFace } from "tiles.slint";
 import { LibraryPanel } from "library.slint";
@@ -544,12 +544,12 @@ export component SoundboardView inherits Rectangle {
                 }
                 VerticalLayout {
                     alignment: center;
-                    Button {
+                    ToggleButton {
                         text: @tr("Add");
                         label: @tr("Add sounds");
                         tip: @tr("Add sounds");
                         icon: Icons.folder;
-                        on: Soundboard.library && Soundboard.library-tile < 0;
+                        checked: Soundboard.library && Soundboard.library-tile < 0;
                         clicked => {
                             if Soundboard.library && Soundboard.library-tile < 0 {
                                 Soundboard.library = false;
@@ -562,12 +562,12 @@ export component SoundboardView inherits Rectangle {
                 }
                 VerticalLayout {
                     alignment: center;
-                    Button {
+                    ToggleButton {
                         text: @tr("Edit");
                         label: @tr("Edit tiles");
                         tip: @tr("Edit tiles");
                         icon: Icons.edit;
-                        on: Soundboard.editing;
+                        checked: Soundboard.editing;
                         clicked => {
                             Soundboard.release-held();
                             Soundboard.editing = !Soundboard.editing;

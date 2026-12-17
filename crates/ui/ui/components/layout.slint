@@ -78,6 +78,8 @@ export component ScrollArea inherits Rectangle {
     in property <length> space-right: Theme.s6;
     /// Widest content, left aligned; 0 for no limit.
     in property <length> limit;
+    /// What a screen reader says for the area when it takes the focus.
+    in property <string> label: @tr("Scrollable area");
     /// Draws a line along the foot while there is more below, so that a cut control shows that the
     /// area scrolls.
     in property <bool> more-rule;
@@ -85,22 +87,73 @@ export component ScrollArea inherits Rectangle {
     horizontal-stretch: 1;
     min-height: 0px;
     clip: true;
-    flick := Flickable {
+    /// More content than room: the area takes a stop of the Tab key, and keys can scroll it.
+    property <bool> overflowing: flick.content-height > flick.height + 1px;
+    keys := FocusScope {
         width: 100%;
         height: 100%;
-        mouse-drag-pan-enabled: false;
-        content-width: self.width;
-        content-height: content.preferred-height;
-        content := VerticalLayout {
-            x: 0px;
-            width: root.limit > 0px ? min(root.limit + root.space-right, flick.width) : flick.width;
-            height: self.preferred-height;
-            alignment: start;
-            padding-bottom: root.space-below;
-            padding-right: root.space-right;
-            spacing: root.spacing;
-            @children
+        focus-on-tab-navigation: root.overflowing;
+        focus-on-click: false;
+        accessible-role: groupbox;
+        accessible-label: root.label;
+        key-pressed(event) => {
+            if !root.overflowing {
+                return reject;
+            }
+            if event.text == Key.PageDown {
+                root.scroll-by(flick.height - 40px);
+                return accept;
+            }
+            if event.text == Key.PageUp {
+                root.scroll-by(-(flick.height - 40px));
+                return accept;
+            }
+            if event.text == Key.Home && !event.repeat {
+                root.scroll-by(-flick.content-height);
+                return accept;
+            }
+            if event.text == Key.End && !event.repeat {
+                root.scroll-by(flick.content-height);
+                return accept;
+            }
+            if keys.has-focus && event.text == Key.DownArrow {
+                root.scroll-by(48px);
+                return accept;
+            }
+            if keys.has-focus && event.text == Key.UpArrow {
+                root.scroll-by(-48px);
+                return accept;
+            }
+            reject
         }
+
+        flick := Flickable {
+            width: 100%;
+            height: 100%;
+            mouse-drag-pan-enabled: false;
+            content-width: self.width;
+            content-height: content.preferred-height;
+            content := VerticalLayout {
+                x: 0px;
+                width: root.limit > 0px ? min(root.limit + root.space-right, flick.width) : flick.width;
+                height: self.preferred-height;
+                alignment: start;
+                padding-bottom: root.space-below;
+                padding-right: root.space-right;
+                spacing: root.spacing;
+                @children
+            }
+        }
+    }
+
+    if keys.has-focus: Rectangle {
+        border-radius: Theme.radius;
+        border-width: Theme.focus-width;
+        border-color: Theme.focus;
+    }
+
+    function scroll-by(dy: length) {
+        flick.content-y = -max(0px, min(flick.content-height - flick.height, -flick.content-y + dy));
     }
 
     /// Scrolls so that the point at `absolute-y` (a window coordinate) is near the top.
