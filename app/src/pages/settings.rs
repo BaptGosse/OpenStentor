@@ -5,6 +5,7 @@ use openstentor_device::settings::{
     KNOWN_LATEST_FIRMWARE, Language, Link, MAX_BRIGHTNESS, MIN_SCREEN_BRIGHTNESS, MeterMode, Network,
     RecordState, Revealed, Settings, SyncState, TransferMode, UPDATER_URL,
 };
+use openstentor_device::wireless::{self, Presence, Transmitter};
 use openstentor_i18n::{self as i18n, tr, tr_noop};
 use openstentor_protocol::Node;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
@@ -12,7 +13,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use crate::pages::Editor;
 use crate::pages::settings_index::{self, Section};
 use crate::window::At;
-use crate::{AppWindow, SearchHit, SettingsPage, SettingsRow, SettingsVolume};
+use crate::{AppWindow, SearchHit, SettingsPage, SettingsRow, SettingsVolume, UnderTest};
 
 /// What the user may ask to see. It stays here, off the interface, until it is asked for.
 #[derive(Default)]
@@ -23,6 +24,8 @@ struct Held {
     addresses: Vec<Address>,
     wifi_name: Option<Revealed>,
     account: Option<Revealed>,
+    wireless: Vec<(Transmitter, Option<bool>)>,
+    serials: Vec<Option<Revealed>>,
 }
 
 /// Position of the time zone the console shows for Amsterdam, Berlin and Rome.
@@ -198,10 +201,22 @@ fn behaviour_rows(b: &Behaviour) -> Vec<SettingsRow> {
     if let Some(zone) = b.timezone {
         rows.push(zone_row(zone));
     }
-    if let Some(on) = b.clock_24h {
+    if b.timezone.is_some() || b.clock_24h.is_some() || b.clock_on_home.is_some() {
         rows.push(
-            row("clock", &tr!("Clock format"), if on { tr!("24 hours") } else { tr!("12 hours") })
-                .raw(format!("systemDateTime24h {on}, to be confirmed"))
+            row(
+                "datetime",
+                &tr!("Date and time"),
+                tr!("The console does not send the date, the time or whether it sets them by itself. Read them on the console."),
+            )
+            .raw("no property of the state carries the date, the time or the automatic setting (NTP)"),
+        );
+    }
+    if let Some(on) = b.daylight_saving {
+        rows.push(
+            row("daylight", &tr!("Daylight saving"), yes_no(on))
+                .raw(format!(
+                    "systemDateTimeDaylightSavings {on}: read only, the console stores a write and leaves its clock alone"
+                ))
                 .advanced(),
         );
     }
@@ -283,7 +298,7 @@ fn firmware_rows(s: &Settings, update: &FirmwareUpdate) -> Vec<SettingsRow> {
 
 fn system_rows(s: &Settings) -> Vec<SettingsRow> {
     let mut rows: Vec<SettingsRow> =
-        s.system.name.iter().map(|name| row("console-name", &tr!("Console name"), name.as_str())).collect();
+        s.system.name.iter().map(|name| row("console-name", &tr!("Console model"), name.as_str())).collect();
     rows.extend(s.system.build.iter().map(|(k, v)| row("", &build_label(k), v.as_str()).advanced()));
     rows
 }
@@ -326,10 +341,25 @@ fn network_rows(held: &Held, reveal: bool) -> Vec<SettingsRow> {
     if !n.present {
         return Vec::new();
     }
-    let mut rows = vec![
+    let mut links = Vec::new();
+    if n.wired_connected {
+        links.push(tr!("Ethernet"));
+    }
+    if n.wifi_connected {
+        links.push(tr!("Wi-Fi"));
+    }
+    if n.cellular_connected {
+        links.push(tr!("Cellular"));
+    }
+    let mut rows = vec![if links.is_empty() {
+        row("online", &tr!("Network"), tr!("Not connected to any network")).warn(true)
+    } else {
+        row("online", &tr!("Network"), tr!("Connected through {links}", links = links.join(", ")))
+    }];
+    rows.push(
         row("ethernet", &tr!("Ethernet"), if n.wired_connected { tr!("Connected") } else { tr!("No cable") })
             .raw(format!("wiredConnected {}", n.wired_connected)),
-    ];
+    );
     let wifi = if !n.wifi_enabled {
         tr!("Off")
     } else if n.wifi_connected {
@@ -349,6 +379,13 @@ fn network_rows(held: &Held, reveal: bool) -> Vec<SettingsRow> {
             (_, false) => tr!("Hidden"),
         };
         rows.push(row("wifi-name", &tr!("Wi-Fi network"), name));
+    }
+    if n.wifi_connected {
+        rows.push(
+            row("wifi-signal", &tr!("Wi-Fi signal"), tr!("Not sent by the console"))
+                .raw("no property of the network node carries the signal strength")
+                .advanced(),
+        );
     }
     if reveal {
         if held.addresses.is_empty() {
@@ -375,6 +412,64 @@ fn network_rows(held: &Held, reveal: bool) -> Vec<SettingsRow> {
     rows
 }
 
+fn network_help(held: &Held) -> String {
+    if !held.network.present {
+        return String::new();
+    }
+    let mut parts = Vec::new();
+    if let Some(help) = held.network.help() {
+        parts.push(help.shown());
+    }
+    if let Some(help) = held.bluetooth.help() {
+        parts.push(i18n::t(help));
+    }
+    parts.join("\n\n")
+}
+
+fn wireless_rows(held: &Held, reveal: bool) -> Vec<SettingsRow> {
+    let mut rows = Vec::new();
+    for (t, channel_mute) in &held.wireless {
+        let n = t.index + 1;
+        let presence = t.presence();
+        let key = if t.index == 0 { "wireless" } else { "" };
+        rows.push(
+            row(key, &tr!("Wireless {number}", number = n), presence.shown())
+                .warn(presence == Presence::Away)
+                .raw(t.raw()),
+        );
+        let advice = presence.advice_shown();
+        if !advice.is_empty() {
+            rows.push(row("", "", advice));
+        }
+        if t.connected {
+            let battery = t.battery_text().unwrap_or_else(|| tr!("Not reported"));
+            rows.push(row("", &tr!("Battery, wireless {number}", number = n), battery).warn(t.battery_low()));
+            let muted = if t.muted_now(*channel_mute) { tr!("Muted") } else { tr!("Not muted") };
+            rows.push(row("", &tr!("Mute, wireless {number}", number = n), muted));
+            let recording = if t.recording == Some(true) { tr!("Recording") } else { tr!("Not recording") };
+            rows.push(row("", &tr!("Recording, wireless {number}", number = n), recording));
+        }
+        if t.connected && (t.signal_quality.is_some() || t.rssi.is_some()) {
+            let quality = t.signal_quality.map_or_else(|| "-".to_string(), |q| q.to_string());
+            let level = t.rssi.map_or_else(|| "-".to_string(), |r| r.to_string());
+            rows.push(
+                row(
+                    "",
+                    &tr!("Signal, wireless {number}", number = n),
+                    tr!("Quality {quality}, level {level}", quality = quality, level = level),
+                )
+                .raw("txSignalQuality and txRssi: the console's own figures, scale and unit not established")
+                .advanced(),
+            );
+        }
+        if let Some(Some(serial)) = held.serials.get(t.index) {
+            let shown = if reveal { serial.as_str().to_string() } else { tr!("Hidden") };
+            rows.push(row("wireless-serials", &tr!("Serial number, wireless {number}", number = n), shown));
+        }
+    }
+    rows
+}
+
 fn call_rows(held: &Held, reveal: bool) -> Vec<SettingsRow> {
     let c = &held.calls;
     if !c.present {
@@ -395,7 +490,7 @@ fn call_rows(held: &Held, reveal: bool) -> Vec<SettingsRow> {
         rows.push(
             row(key, &tr!("Line {number}", number = slot.index + 1), slot.state.shown())
                 .warn(slot.state.is_busy())
-                .raw(format!("slot {}", slot.index)),
+                .raw(slot_raw(slot)),
         );
     }
     if !c.registrations.is_empty() {
@@ -413,6 +508,8 @@ fn call_rows(held: &Held, reveal: bool) -> Vec<SettingsRow> {
             _ => tr!("Hidden"),
         };
         rows.push(row("", &tr!("SIP account"), account));
+    } else {
+        rows.push(row("", &tr!("SIP account"), tr!("None")));
     }
     if let Some(name) = &c.unit_name {
         rows.push(row("", &tr!("Unit name"), name.as_str()));
@@ -428,6 +525,22 @@ fn call_rows(held: &Held, reveal: bool) -> Vec<SettingsRow> {
         );
     }
     rows
+}
+
+fn slot_raw(slot: &settings::CallSlot) -> String {
+    let mut raw = format!("slot {}", slot.index);
+    if slot.state.is_busy() {
+        let figure = |v: Option<f64>| v.map_or_else(|| "-".to_string(), |v| v.to_string());
+        raw.push_str(&format!(
+            ", sipSlotCallQuality {}, jitter {}, bitrate {}, packet loss {}, started here {}; units not established",
+            slot.quality.map_or_else(|| "-".to_string(), |q| q.to_string()),
+            figure(slot.jitter),
+            figure(slot.bitrate),
+            figure(slot.packet_loss),
+            slot.is_host.map_or("-", |h| if h { "yes (likely)" } else { "no (likely)" }),
+        ));
+    }
+    raw
 }
 
 fn sync_rows(b: &Behaviour) -> Vec<SettingsRow> {
@@ -534,6 +647,12 @@ fn refresh_held_rows(ui: &AppWindow) {
     let held = state.borrow();
     set_rows(page.get_network_rows(), network_rows(&held, reveal), |m| page.set_network_rows(m));
     set_rows(page.get_calls_rows(), call_rows(&held, reveal), |m| page.set_calls_rows(m));
+    let serials = page.get_reveal_serials();
+    set_rows(page.get_wireless_rows(), wireless_rows(&held, serials), |m| page.set_wireless_rows(m));
+    let help: SharedString = network_help(&held).into();
+    if page.get_network_help() != help {
+        page.set_network_help(help);
+    }
 }
 
 pub fn apply(ui: &AppWindow, tree: &Node) {
@@ -556,6 +675,10 @@ pub fn apply(ui: &AppWindow, tree: &Node) {
     page.set_dim_index(DIM_CHOICES.iter().position(|c| *c == dim).map_or(-1, |i| i as i32));
     set_rows(page.get_screen_rows(), screen_rows(&s), |m| page.set_screen_rows(m));
 
+    page.set_clock_known(b.clock_24h.is_some());
+    page.set_clock_24h(b.clock_24h == Some(true));
+    page.set_clock_home_known(b.clock_on_home.is_some());
+    page.set_clock_home(b.clock_on_home == Some(true));
     page.set_haptics_known(b.haptics.is_some());
     page.set_haptics(code_index(b.haptics.filter(|h| !matches!(h, Haptics::Unknown(_)))));
     page.set_meters_known(b.meters.is_some());
@@ -592,7 +715,16 @@ pub fn apply(ui: &AppWindow, tree: &Node) {
         addresses: settings::revealed_addresses(tree),
         wifi_name: settings::revealed_wifi_name(tree),
         account: settings::revealed_account(tree),
+        wireless: wireless::transmitters(tree)
+            .into_iter()
+            .map(|t| {
+                let mute = wireless::mute_for(tree, &t);
+                (t, mute)
+            })
+            .collect(),
+        serials: wireless::revealed_serials(tree),
     });
+    page.set_wireless_known(tree.find("RADIO").is_some());
     refresh_held_rows(ui);
     set_rows(page.get_sync_rows(), sync_rows(&b), |m| page.set_sync_rows(m));
 
@@ -634,7 +766,7 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     page.set_record_choices(ModelRc::new(VecModel::from(labels::<RecordButton>())));
     page.set_language_choices(ModelRc::new(VecModel::from(language_choices())));
     page.set_brightness_minimum(to_percent(MIN_SCREEN_BRIGHTNESS));
-    debug_assert_eq!(Section::ALL.len(), 18);
+    debug_assert_eq!(Section::ALL.len(), 19);
 
     let weak = ui.as_weak();
     page.on_query_changed(move |query| {
@@ -735,6 +867,26 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
         }
     });
 
+    let (weak, send) = (ui.as_weak(), edit.clone());
+    page.on_clock_24h_selected(move |on| {
+        let Some(ui) = weak.upgrade() else { return };
+        if !ui.global::<UnderTest>().get_clock_display() {
+            return;
+        }
+        send(Box::new(move |tree| settings::clock_24h_write(tree, on).into_iter().collect()));
+        ui.global::<SettingsPage>().set_clock_24h(on);
+    });
+
+    let (weak, send) = (ui.as_weak(), edit.clone());
+    page.on_clock_home_toggled(move |on| {
+        let Some(ui) = weak.upgrade() else { return };
+        if !ui.global::<UnderTest>().get_clock_display() {
+            return;
+        }
+        send(Box::new(move |tree| settings::clock_on_home_write(tree, on).into_iter().collect()));
+        ui.global::<SettingsPage>().set_clock_home(on);
+    });
+
     let weak = ui.as_weak();
     page.on_language_selected(move |index| {
         let Some(language) = usize::try_from(index).ok().and_then(|i| Language::ALL.get(i)).copied() else {
@@ -748,6 +900,13 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
 
     let weak = ui.as_weak();
     page.on_reveal_toggled(move |_| {
+        if let Some(ui) = weak.upgrade() {
+            refresh_held_rows(&ui);
+        }
+    });
+
+    let weak = ui.as_weak();
+    page.on_reveal_serials_toggled(move |_| {
         if let Some(ui) = weak.upgrade() {
             refresh_held_rows(&ui);
         }

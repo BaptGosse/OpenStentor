@@ -62,6 +62,12 @@ fn what_is_not_proven_on_a_console_is_off_until_it_is_switched_on_one_by_one() {
     assert!(saved.voice_effects && saved.board_import);
     test.invoke_voice_effects_toggled(false);
     assert!(!Preferences::load(&path).voice_effects);
+    assert!(!test.get_clock_display() && !Preferences::load(&path).clock_display);
+    test.invoke_clock_display_toggled(true);
+    assert!(test.get_clock_display() && Preferences::load(&path).clock_display);
+    assert!(!Preferences::load(&path).voice_effects);
+    test.invoke_clock_display_toggled(false);
+    assert!(!test.get_clock_display() && !Preferences::load(&path).clock_display);
 }
 
 #[test]
@@ -143,7 +149,7 @@ fn the_page_shows_what_each_control_does() {
     assert_eq!(page.get_folders().row_count(), 5);
     assert!(!page.get_version().is_empty());
     assert!(page.get_protection_state().contains("once a console is connected"));
-    ui.global::<openstentor_app::SettingsPage>().set_section(16);
+    ui.global::<openstentor_app::SettingsPage>().set_section(17);
     assert!(ElementHandle::find_by_accessible_label(&*ui, "Prepare the report").next().is_some());
 }
 

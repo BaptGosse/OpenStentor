@@ -16,7 +16,8 @@ use openstentor_device::safety::Protection;
 use openstentor_device::transfer::{Speed, Storage, VolumeKind};
 use openstentor_device::transport::OpenError;
 use openstentor_device::{
-    Capabilities, SessionError, SimulatedConsole, SimulatedDisks, SimulatedVolume, Transport, controls,
+    Capabilities, DemoScene, SessionError, SimulatedConsole, SimulatedDisks, SimulatedVolume, Transport,
+    controls,
 };
 use openstentor_protocol::{Change, Node, Value};
 
@@ -232,8 +233,10 @@ impl Source {
 
     fn console(self) -> SimulatedConsole {
         match self {
-            Source::Demo => SimulatedConsole::realistic().with_demo_mixes(),
-            Source::DemoDuo => SimulatedConsole::duo(),
+            Source::Demo => {
+                SimulatedConsole::realistic().with_demo_mixes().with_demo_connections(DemoScene::from_env())
+            }
+            Source::DemoDuo => SimulatedConsole::duo().with_demo_connections(DemoScene::from_env()),
         }
     }
 }

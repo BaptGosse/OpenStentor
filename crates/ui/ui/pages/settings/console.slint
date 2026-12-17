@@ -1,4 +1,5 @@
 import { Theme, Button, Icons, Segmented, Slider, Select, Lamp, ProgressBar } from "../../components.slint";
+import { UnderTest } from "../../state.slint";
 import { SettingsPage, SettingsRow, SettingsVolume } from "state.slint";
 import { Findable, Row, ToggleRow, ReadRow, SectionTitle, NotReported, Warning } from "parts.slint";
 import { ScreenPicture, KeysPicture } from "preview.slint";
@@ -258,6 +259,36 @@ export component BehaviourSection inherits VerticalLayout {
         if !SettingsPage.language-known: NotReported { }
     }
 
+    if SettingsPage.clock-known: Row {
+        key: "clock";
+        label: @tr("Clock format");
+        Segmented {
+            label: @tr("Clock format");
+            options: [@tr("12 hours"), @tr("24 hours")];
+            current: SettingsPage.clock-24h ? 1 : 0;
+            enabled: UnderTest.clock-display;
+            selected(i) => {
+                SettingsPage.clock-24h-selected(i == 1);
+            }
+        }
+    }
+    if SettingsPage.clock-home-known: ToggleRow {
+        key: "clock-home";
+        text: @tr("Clock on the home screen");
+        checked: SettingsPage.clock-home;
+        enabled: UnderTest.clock-display;
+        toggled(on) => {
+            SettingsPage.clock-home-toggled(on);
+        }
+    }
+    if (SettingsPage.clock-known || SettingsPage.clock-home-known) && !UnderTest.clock-display: HorizontalLayout {
+        padding-left: Theme.s3;
+        padding-bottom: Theme.s2;
+        Warning {
+            text: UnderTest.notice;
+        }
+    }
+
     for row in SettingsPage.behaviour-rows: ReadRow {
         entry: row;
     }
@@ -351,6 +382,14 @@ export component NetworkSection inherits VerticalLayout {
     for row in SettingsPage.network-rows: ReadRow {
         entry: row;
     }
+    if SettingsPage.network-help != "": HorizontalLayout {
+        padding-top: Theme.s3;
+        padding-left: Theme.s3;
+        Warning {
+            text: SettingsPage.network-help;
+            horizontal-stretch: 1;
+        }
+    }
     if SettingsPage.network-known: HorizontalLayout {
         padding-top: Theme.s4;
         padding-left: Theme.s3;
@@ -362,6 +401,35 @@ export component NetworkSection inherits VerticalLayout {
             clicked => {
                 SettingsPage.reveal-names = !SettingsPage.reveal-names;
                 SettingsPage.reveal-toggled(SettingsPage.reveal-names);
+            }
+        }
+    }
+}
+
+export component WirelessSection inherits VerticalLayout {
+    spacing: 0px;
+    SectionTitle {
+        text: @tr("Wireless microphones");
+    }
+
+    if !SettingsPage.wireless-known: NotReported {
+        text: @tr("The console has not reported wireless microphones.");
+        height: Theme.control;
+    }
+    for row[i] in SettingsPage.wireless-rows: ReadRow {
+        entry: row;
+        tip: i != 0 ? "" : @tr("Transmitters are paired and unpaired on the console. Serial numbers stay hidden until you ask for them.");
+    }
+    if SettingsPage.wireless-known: HorizontalLayout {
+        padding-top: Theme.s4;
+        padding-left: Theme.s3;
+        alignment: start;
+        Button {
+            text: SettingsPage.reveal-serials ? @tr("Hide the serial numbers") : @tr("Show the serial numbers");
+            icon: Icons.eye;
+            clicked => {
+                SettingsPage.reveal-serials = !SettingsPage.reveal-serials;
+                SettingsPage.reveal-serials-toggled(SettingsPage.reveal-serials);
             }
         }
     }
