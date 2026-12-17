@@ -9,6 +9,7 @@ use openstentor_device::guard::{Danger, Plan};
 use openstentor_device::inputs::{self, NO_SOURCE};
 use openstentor_device::layout::Layout;
 use openstentor_device::level;
+use openstentor_device::mix_profiles::{MixProfile, Preview};
 use openstentor_device::mixes::{
     self, CellState, HeadphoneType, MixEdit, MultitrackMode, OutputKind, OutputMemo, OutputMode,
     OutputSwitch, RecordingMultitrack,
@@ -19,12 +20,14 @@ use openstentor_device::signal::{self, Cause, Fix, Reading};
 use openstentor_protocol::{Change, Node};
 use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
+use crate::mix_profiles::Profiles;
 use crate::pages::mixes_strips;
 use crate::pages::{GuardedEditFn, GuardedEditor};
 use crate::window::{At, WeakWindow};
 use crate::{
     AppWindow, MixCellView, MixCheck, MixCursor, MixHeadphone, MixHearer, MixInfoRow, MixOutput,
-    MixOutputColumn, MixPreset, MixSourceItem, MixSourceRow, MixStrip, MixesPage, ToastKind, Ui,
+    MixOutputColumn, MixPreset, MixProfileRow, MixSourceItem, MixSourceRow, MixStrip, MixesPage, ToastKind,
+    Ui,
 };
 
 const NEUTRAL: u32 = 0xff6e_6e6e;
@@ -79,6 +82,28 @@ struct State {
     check_sources: Vec<i64>,
     check_outputs: Vec<usize>,
     column_outputs: Vec<usize>,
+    /// The profile whose bringing back waits for an answer, and the output it is for.
+    profile_pending: Option<(MixProfile, usize)>,
+}
+
+/// The mixes kept under a name for this console, read from its folder the first time.
+#[derive(Default)]
+struct Kept {
+    profiles: Profiles,
+    loaded: bool,
+    message: String,
+}
+
+fn with_kept<R>(at: &impl At, f: impl FnOnce(&mut Kept) -> R) -> R {
+    let kept = at.state::<Kept>();
+    let mut kept = kept.borrow_mut();
+    if !kept.loaded {
+        kept.loaded = true;
+        if let Some(home) = at.session().home() {
+            kept.profiles = Profiles::in_folder(&home.config);
+        }
+    }
+    f(&mut kept)
 }
 
 fn color(argb: u32) -> Color {
@@ -554,10 +579,72 @@ fn render(ui: &AppWindow) {
     }
 
     settings(&g, tree, &m, &layout, &outputs);
+    render_profiles(ui, &g, &outputs, selected_output);
     let undo = state.borrow().undo.clone();
     let label = undo.lock().ok().and_then(|u| u.last().map(|e| e.label.clone()));
     g.set_can_undo(label.is_some());
     g.set_undo_label(label.unwrap_or_default().into());
+}
+
+fn render_profiles(
+    ui: &AppWindow,
+    g: &MixesPage<'_>,
+    outputs: &[mixes::OutputInfo],
+    shown: Option<mixes::OutputInfo>,
+) {
+    let (rows, message) = with_kept(ui, |k| {
+        let rows: Vec<MixProfileRow> = k
+            .profiles
+            .list()
+            .iter()
+            .map(|p| MixProfileRow {
+                name: p.name.as_str().into(),
+                detail: trn!("{n} source", "{n} sources", p.cells.len()).into(),
+            })
+            .collect();
+        (rows, k.message.clone())
+    });
+    if let Some(v) = update(g.get_profiles(), rows) {
+        g.set_profiles(v);
+    }
+    g.set_profiles_message(message.into());
+    let position = shown.and_then(|s| outputs.iter().position(|o| o.index == s.index));
+    g.set_profile_output(position.map_or(-1, |p| p as i32));
+}
+
+/// What bringing a profile back changes, in a few lines, the sources named as the page names them.
+fn preview_text(preview: &Preview, name_of: &dyn Fn(i64) -> String, output: &str) -> String {
+    let list = |sources: &[i64]| {
+        let names: Vec<String> = sources.iter().take(4).map(|s| name_of(*s)).collect();
+        match sources.len().saturating_sub(4) {
+            0 => names.join(", "),
+            more => tr!("{names} and {n} more", names = names.join(", "), n = more),
+        }
+    };
+    let mut lines: Vec<String> = Vec::new();
+    if preview.starts_own_choice {
+        lines.push(tr!("{output} will play its own choice of sources.", output = output));
+    }
+    if !preview.turned_on.is_empty() {
+        lines.push(tr!("Turned on: {sources}", sources = list(&preview.turned_on)));
+    }
+    if !preview.turned_off.is_empty() {
+        lines.push(tr!("Turned off: {sources}", sources = list(&preview.turned_off)));
+    }
+    if !preview.own_level.is_empty() {
+        lines.push(tr!("Own level: {sources}", sources = list(&preview.own_level)));
+    }
+    if !preview.follow_fader.is_empty() {
+        lines.push(tr!("Follows its fader again: {sources}", sources = list(&preview.follow_fader)));
+    }
+    if preview.missing > 0 {
+        lines.push(trn!(
+            "{n} source of the profile is not on this console and is left out.",
+            "{n} sources of the profile are not on this console and are left out.",
+            preview.missing
+        ));
+    }
+    lines.join("\n")
 }
 
 fn cell_view(reading: &Reading, source: i64, output: usize) -> MixCellView {
@@ -814,6 +901,7 @@ pub fn forget(ui: &AppWindow) {
         let mut s = state.borrow_mut();
         s.tree = None;
         s.pending = None;
+        s.profile_pending = None;
         if let Ok(mut undo) = s.undo.lock() {
             undo.clear();
         }
@@ -923,6 +1011,83 @@ fn run_fix(ctx: &Ctx, source: i64, output: usize) {
         }
         let dangers = edit.dangers();
         (edit.changes, dangers)
+    });
+}
+
+fn wire_profiles(g: &MixesPage<'_>, weak: &WeakWindow) {
+    let w = weak.clone();
+    g.on_profile_saved(move |name| {
+        let (Some(ui), Some(tree)) = (w.upgrade(), tree_now(&w)) else { return };
+        let output = usize::try_from(ui.global::<MixesPage>().get_selected_output()).unwrap_or(0);
+        let out = OutputKind::from_index(output).plain_name();
+        let message = match MixProfile::capture(&tree, output, &name) {
+            None => tr!("Give the mix a name first."),
+            Some(profile) => {
+                let shown = profile.name.clone();
+                match with_kept(&ui, |k| k.profiles.save(profile)) {
+                    Ok(false) => tr!("Saved “{name}” from {output}.", name = shown, output = out),
+                    Ok(true) => tr!("Replaced “{name}” by what {output} plays now.", name = shown, output = out),
+                    Err(e) => tr!("The mix could not be kept: {error}", error = e),
+                }
+            }
+        };
+        with_kept(&ui, |k| k.message = message);
+        render(&ui);
+    });
+
+    let w = weak.clone();
+    g.on_profile_output_picked(move |position| {
+        let Some(ui) = w.upgrade() else { return };
+        let outputs = ui.state::<State>().borrow().column_outputs.clone();
+        if let Some(output) = usize::try_from(position).ok().and_then(|p| outputs.get(p).copied()) {
+            ui.global::<MixesPage>().set_selected_output(output as i32);
+            render(&ui);
+        }
+    });
+
+    let w = weak.clone();
+    g.on_profile_applied(move |index| {
+        let (Some(ui), Some(tree)) = (w.upgrade(), tree_now(&w)) else { return };
+        let Some(profile) =
+            usize::try_from(index).ok().and_then(|i| with_kept(&ui, |k| k.profiles.list().get(i).cloned()))
+        else {
+            return;
+        };
+        let output = usize::try_from(ui.global::<MixesPage>().get_selected_output()).unwrap_or(0);
+        let out = OutputKind::from_index(output).plain_name();
+        let Some(preview) = profile.preview(&tree, output).filter(|p| !p.is_empty()) else {
+            with_kept(&ui, |k| {
+                k.message = tr!("Nothing to change: {output} already plays “{name}”.", output = out, name = profile.name)
+            });
+            render(&ui);
+            return;
+        };
+        let reading = Reading::new(&tree).with_names(&crate::channel_names::of(&ui).get());
+        let message = preview_text(&preview, &|s| reading.source_name(s), &out);
+        ui.state::<State>().borrow_mut().profile_pending = Some((profile.clone(), output));
+        ask(
+            &ui,
+            tr!("Bring back “{name}” on {output}?", name = profile.name, output = out),
+            message,
+            tr!("Bring it back"),
+            false,
+            Pending { changes: Vec::new(), dangers: Vec::new() },
+        );
+    });
+
+    let w = weak.clone();
+    g.on_profile_deleted(move |index| {
+        let Some(ui) = w.upgrade() else { return };
+        let Ok(index) = usize::try_from(index) else { return };
+        let message = with_kept(&ui, |k| {
+            let name = k.profiles.list().get(index).map(|p| p.name.clone()).unwrap_or_default();
+            match k.profiles.delete(index) {
+                Ok(()) => tr!("Deleted “{name}”.", name = name),
+                Err(e) => tr!("The mix could not be kept: {error}", error = e),
+            }
+        });
+        with_kept(&ui, |k| k.message = message);
+        render(&ui);
     });
 }
 
@@ -1185,6 +1350,19 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
     g.on_ask_accepted(move || {
         let Some(ui) = w.upgrade() else { return };
         ui.global::<MixesPage>().set_asking(false);
+        let profile = ui.state::<State>().borrow_mut().profile_pending.take();
+        if let Some((profile, output)) = profile {
+            ui.state::<State>().borrow_mut().pending = None;
+            let out = OutputKind::from_index(output).plain_name();
+            let label = tr!("“{name}” on {output}", name = profile.name, output = out);
+            notify(
+                &ui,
+                ToastKind::Success,
+                tr!("{output} plays “{name}”. Undo brings the mix back.", output = out, name = profile.name),
+            );
+            c.group(label, vec![output], move |tree| profile.edit(tree, output));
+            return;
+        }
         let pending = ui.state::<State>().borrow_mut().pending.take();
         if let Some(p) = pending {
             c.send(move |_| (p.changes, p.dangers));
@@ -1194,8 +1372,13 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
     g.on_ask_cancelled(move || {
         let Some(ui) = w.upgrade() else { return };
         ui.global::<MixesPage>().set_asking(false);
-        ui.state::<State>().borrow_mut().pending = None;
+        let state = ui.state::<State>();
+        let mut state = state.borrow_mut();
+        state.pending = None;
+        state.profile_pending = None;
     });
+
+    wire_profiles(&g, &weak);
 
     let (w, c) = (weak.clone(), ctx.clone());
     g.on_headphone_type(move |index, choice| {

@@ -20,6 +20,7 @@ pub mod guard;
 pub mod inputs;
 pub mod layout;
 pub mod level;
+pub mod mix_profiles;
 pub mod mixes;
 pub mod pads;
 pub mod place;

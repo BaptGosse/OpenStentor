@@ -1,0 +1,91 @@
+import { Theme, Button, ButtonKind, IconButton, Icons, SideSheet, TextField, ListRow, Legend, Well, EmptyState, Select } from "../../components.slint";
+import { MixesPage } from "state.slint";
+
+/// The mixes kept under a name: what the output shown plays is saved here, then brought back on
+/// that output or on another one, after a question that says what would change.
+export component ProfilesSheet inherits SideSheet {
+    open: MixesPage.profiles-open;
+    title: @tr("Mix profiles");
+    sheet-width: 400px;
+    closed => {
+        MixesPage.profiles-open = false;
+    }
+    VerticalLayout {
+        spacing: Theme.s3;
+        vertical-stretch: 1;
+        Legend {
+            text: @tr("Save what an output plays under a name, then bring it back on the same output or on another one.");
+            wrap: word-wrap;
+        }
+
+        Legend {
+            text: @tr("Output");
+        }
+
+        Select {
+            options: MixesPage.copy-targets;
+            current: MixesPage.profile-output;
+            accessible-label: @tr("Output of the profiles");
+            selected(i) => {
+                MixesPage.profile-output-picked(i);
+            }
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s2;
+            name := TextField {
+                placeholder: @tr("Name of the profile");
+                label: @tr("Name of the profile");
+                accepted(text) => {
+                    MixesPage.profile-saved(text);
+                }
+            }
+
+            Button {
+                text: @tr("Save");
+                kind: ButtonKind.main;
+                enabled: name.text != "";
+                clicked => {
+                    MixesPage.profile-saved(name.text);
+                }
+            }
+        }
+
+        if MixesPage.profiles-message != "": Legend {
+            text: MixesPage.profiles-message;
+            wrap: word-wrap;
+            color: Theme.legend;
+        }
+        Well {
+            vertical-stretch: 1;
+            min-height: 120px;
+            if MixesPage.profiles.length == 0: EmptyState {
+                title: @tr("No profile yet");
+                message: @tr("Set an output the way you like, then save it here.");
+            }
+            VerticalLayout {
+                alignment: start;
+                for profile[i] in MixesPage.profiles: ListRow {
+                    text: profile.name;
+                    detail: profile.detail;
+                    clicked => {
+                        MixesPage.profile-applied(i);
+                    }
+                    IconButton {
+                        icon: Icons.trash;
+                        label: @tr("Delete {}", profile.name);
+                        small: true;
+                        clicked => {
+                            MixesPage.profile-delete = i;
+                        }
+                    }
+                }
+            }
+        }
+
+        Legend {
+            text: @tr("Pressing a profile asks first, and says what would change on the output above. Undo takes the mix back.");
+            wrap: word-wrap;
+        }
+    }
+}

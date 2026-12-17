@@ -28,6 +28,7 @@ pub mod language;
 pub mod library;
 pub mod local;
 pub mod meters;
+pub mod mix_profiles;
 pub mod notices;
 pub mod pad_save;
 pub mod pages;
