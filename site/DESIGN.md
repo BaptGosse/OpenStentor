@@ -40,6 +40,9 @@ knob, their letters follow the pads.
 - `src/lib/studio`: `model.ts` builds the console from measurements, `stage.ts` lights and draws it,
   `ring.ts` is the ring of sound, `journey.ts` holds the key positions of each scene, `sound.ts`
   the level line of the voice.
+- The console is a wedge: 22 mm thick in front, 61 mm at the rear, its joint parallel to the table. Its face leans by 8.6 degrees
+  towards the person, and the display by 13.3 more. In the scene the face lies flat at y = 0, so that the controls keep the
+  coordinates of the drawing: it is the underside and the table that go down. Elevations are measured from the face.
 - The ring that faces the visitor is always behind the console: whole, or hidden by the body, never
   over the display nor cut by the bar. The words of the opening are under the canvas for the same reason.
 - The mark of the last scene is not drawn in 3D: `Mark.svelte` reads the bars, the cap and the pointer from
@@ -59,7 +62,7 @@ The same film, the same camera, words and lengths. Only the light changes, at on
   its sides draw its edges; the sun is weak, so that its top stays black; the caps stay white. The lamps light more of the console, and
   a little of the table close to it (`table.ts`): light on a surface, never a halo behind the object. The ground is `--stage`, #26262b, not black. The ring
   is made of light.
-- An edge thinner than a pixel is not lit: it would be dotted.
+- An edge thinner than a pixel is not lit: it would be dotted. On the body and the display, the line spreads and pales before that.
 - Everything in the page takes its colours from `app.css`: `light-dark()` for a colour, `var(--day, …) var(--night, …)` for anything else.
 - The pictures without film have a dark set, `*-dark.webp`, made for that ground and no heavier than the light one. The social pictures have one look.
 
