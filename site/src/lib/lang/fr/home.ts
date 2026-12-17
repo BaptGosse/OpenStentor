@@ -4,7 +4,7 @@ import type { DownloadCopy, HomeCopy } from '../types.ts';
 
 export const COPY: HomeCopy = {
 	title: `${NAME} : logiciel libre pour la ${COMPATIBLE}`,
-	description: `Application libre et gratuite pour piloter la ${COMPATIBLE} sous Linux : faders, mixages, pads, enregistrements, shows. Windows et macOS : pas encore essayés avec une console.`,
+	description: `Application libre et gratuite pour piloter la ${COMPATIBLE} sous Linux : faders, mixages, pads, enregistrements, shows. Windows et macOS : en essai.`,
 	note: 'Projet indépendant, non affilié à RØDE.',
 	pictured: `Console représentée : ${COMPATIBLE}, conçue et fabriquée par RØDE. ${NAME} est un projet indépendant, sans lien avec RØDE.`,
 	plain: `${NAME} est une application libre et gratuite pour contrôler votre ${COMPATIBLE}.`,

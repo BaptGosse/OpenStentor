@@ -4,7 +4,7 @@ import type { DownloadCopy, HomeCopy } from '../types.ts';
 
 export const COPY: HomeCopy = {
 	title: `${NAME}: свободное приложение для ${COMPATIBLE}`,
-	description: `Свободное приложение с открытым кодом: управляйте ${COMPATIBLE} из Linux. Фейдеры, миксы, пэды, записи и сохранённые шоу. Windows и macOS ещё не проверялись с консолью.`,
+	description: `Свободное приложение с открытым кодом: управляйте ${COMPATIBLE} из Linux. Фейдеры, миксы, пэды, записи и сохранённые шоу. Windows и macOS: тестируются.`,
 	note: 'Независимый проект, не связан с RØDE.',
 	pictured: `На рисунке консоль ${COMPATIBLE}, разработанная и выпускаемая компанией RØDE. ${NAME} — независимый проект, не связанный с RØDE.`,
 	plain: `${NAME} — свободное приложение с открытым кодом для управления вашей консолью ${COMPATIBLE}.`,

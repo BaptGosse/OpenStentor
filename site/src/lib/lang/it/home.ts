@@ -4,7 +4,7 @@ import type { DownloadCopy, HomeCopy } from '../types.ts';
 
 export const COPY: HomeCopy = {
 	title: `${NAME}: app gratuita e open source per il ${COMPATIBLE}`,
-	description: `App gratuita e open source che controlla il ${COMPATIBLE} da Linux: fader, mix, pad, registrazioni e show. Windows e macOS: non ancora provati con una console.`,
+	description: `App gratuita e open source che controlla il ${COMPATIBLE} da Linux: fader, mix, pad, registrazioni e show. Windows e macOS: in prova.`,
 	note: 'Progetto indipendente, non affiliato a RØDE.',
 	pictured: `Nell’immagine: ${COMPATIBLE}, progettato e prodotto da RØDE. ${NAME} è un progetto indipendente, senza alcun legame con RØDE.`,
 	plain: `${NAME} è un software libero e gratuito per controllare il tuo ${COMPATIBLE}.`,

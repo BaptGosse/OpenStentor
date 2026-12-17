@@ -4,7 +4,7 @@ import type { DownloadCopy, HomeCopy } from '../types.ts';
 
 export const COPY: HomeCopy = {
 	title: `${NAME}: gratis open source-program til ${COMPATIBLE}`,
-	description: `Gratis open source-program, der styrer ${COMPATIBLE} fra Linux: fadere, mix, pads, optagelser og shows. Windows og macOS er endnu ikke prøvet med en konsol.`,
+	description: `Gratis open source-program, der styrer ${COMPATIBLE} fra Linux: fadere, mix, pads, optagelser og shows. Windows og macOS: under afprøvning.`,
 	note: 'Uafhængigt projekt, ikke tilknyttet RØDE.',
 	pictured: `Konsollen på billedet: ${COMPATIBLE}, udviklet og fremstillet af RØDE. ${NAME} er et uafhængigt projekt uden forbindelse til RØDE.`,
 	plain: `${NAME} er et gratis open source-program til at styre din ${COMPATIBLE}.`,
