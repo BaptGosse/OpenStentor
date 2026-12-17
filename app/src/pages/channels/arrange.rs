@@ -6,10 +6,10 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use openstentor_device::arrange::{
-    self, Arrangement, Cause, Done, Draft, Fitted, Heard, Hold, Pick, Places, Step,
+    self, Arrangement, Cause, Choice, Done, Draft, Fitted, Heard, Hold, Pick, Places, Step,
 };
 use openstentor_device::channel_names::ChannelNames;
-use openstentor_device::inputs::Source;
+use openstentor_device::inputs::{self, Source};
 use openstentor_device::layout::Layout;
 use openstentor_device::mixes;
 use openstentor_i18n::{tr, trn};
@@ -17,7 +17,9 @@ use openstentor_protocol::{Change, Node};
 use slint::{Color, ComponentHandle, SharedString, Timer, TimerMode};
 
 use super::render;
-use super::{ask_step, identity, last_tree, rerender, say, say_undoable, with, with_mut};
+use super::{
+    ask_source, ask_step, identity, last_tree, name_of, rerender, say, say_undoable, with, with_mut,
+};
 use crate::fader_layouts::Layouts;
 use crate::pages::Editor;
 use crate::window::{At, WeakWindow};
@@ -77,6 +79,21 @@ enum Origin {
         undo: bool,
         label: String,
     },
+    /// A source chosen on the Channels page, or two inputs linked or split: `label` names the step of
+    /// the history, `said` what the page tells when it is done.
+    Choice {
+        label: String,
+        said: Option<String>,
+    },
+}
+
+/// A change of source made from the Channels page, while the person is asked about it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Pending {
+    /// This channel plays this source, or none.
+    Source { channel: usize, source: Option<i64> },
+    /// The channel and the next one are linked into a stereo pair, or the pair it plays is split.
+    Pair { channel: usize },
 }
 
 /// Steps being written to the console.
@@ -112,6 +129,7 @@ pub(super) struct Working {
     asked: Vec<Heard>,
     places: Places,
     former: Option<Former>,
+    pending: Option<Pending>,
     applying: Option<Applying>,
     layouts: Layouts,
     loaded: bool,
@@ -616,6 +634,7 @@ pub fn forgotten(ui: &AppWindow) {
         s.arrange.poll.stop();
         s.arrange.places = Places::default();
         s.arrange.asked.clear();
+        s.arrange.pending = None;
         if s.arrange.former.as_ref().is_some_and(|former| former.console.is_none()) {
             s.arrange.former = None;
         }
@@ -709,10 +728,13 @@ fn start(
     with_mut(ui, |s| {
         let work = &mut s.arrange;
         let keeps = work.former.as_ref().is_some_and(|f| f.console == console);
-        if matches!(origin, Origin::History { undo: true, .. }) {
-            work.former = Some(Former { console, arrangement: to.clone() });
-        } else if !keeps {
-            work.former = Some(Former { console, arrangement: from.clone() });
+        match &origin {
+            Origin::History { undo: true, .. } => {
+                work.former = Some(Former { console, arrangement: to.clone() });
+            }
+            Origin::Choice { .. } => {}
+            _ if !keeps => work.former = Some(Former { console, arrangement: from.clone() }),
+            _ => {}
         }
         work.notice.clear();
         work.report.clear();
@@ -805,9 +827,12 @@ fn record(ui: &AppWindow, applying: &Applying, upto: usize) {
     if upto == 0 {
         return;
     }
+    let label = match &applying.origin {
+        Origin::Choice { label, .. } => label.clone(),
+        _ => tr!("arrangement of the faders"),
+    };
     let history = with(ui, |s| s.history.clone());
     if let Ok(mut history) = history.lock() {
-        let label = tr!("arrangement of the faders");
         history.record_faders(&label, first.clone(), reached.clone(), Instant::now());
     }
 }
@@ -819,10 +844,28 @@ fn finished(ui: &AppWindow, tree: &Node, applying: &Applying, ended: Option<(End
     let now = ended.map_or_else(|| Arrangement::of(tree), |(_, now)| now);
     let complete = matches!(end, Some(End::After(done)) if done >= total);
     ui.global::<ArrangePage>().set_busy(false);
-    if complete {
+    if complete && !matches!(applying.origin, Origin::Choice { .. }) {
         with_mut(ui, |s| s.arrange.former = None);
     }
     match &applying.origin {
+        Origin::Choice { said, .. } => {
+            if complete {
+                record(ui, applying, total);
+                if let Some(said) = said {
+                    say_undoable(ui, said.clone());
+                }
+            } else {
+                let text = match end {
+                    Some(End::After(done)) => {
+                        record(ui, applying, done);
+                        how_far(applying, done)
+                    }
+                    _ => tr!("The arrangement was not finished."),
+                };
+                say(ui, ToastKind::Warning, text);
+            }
+            rerender(ui);
+        }
         Origin::Draft if complete => {
             record(ui, applying, total);
             close(ui);
@@ -938,6 +981,90 @@ fn apply_or_ask(ui: &AppWindow, edit: &Editor, answered: bool) {
     let page = ui.global::<ArrangePage>();
     page.set_confirm_text(question(ui, &tree, draft.now(), &heard, answered).into());
     page.set_confirm(true);
+}
+
+/// What a change of source from the Channels page leads to: the arrangement before and after, the name
+/// of its step in the history, and what to tell when it moved a source from another channel. The
+/// text of a refusal when it cannot be made.
+fn shape(ui: &AppWindow, tree: &Node, pending: Pending) -> Result<(Choice, String, Option<String>), String> {
+    match pending {
+        Pending::Source { channel, source } => {
+            let choice = arrange::choose(tree, channel, source).map_err(|fault| fault.to_string())?;
+            let names = crate::channel_names::of(ui).get();
+            let layout = Layout::of(tree);
+            let say_source = |id: i64| titles(&names, tree, &layout, id).0;
+            let held = source.and_then(|id| choice.from.holder(id)).filter(|from| *from != channel);
+            let said = match (source, held, &choice.done) {
+                (Some(id), Some(from), Done::Moved) => Some(tr!(
+                    "{source} moved here from channel {channel}.",
+                    source = say_source(id),
+                    channel = choice.from.label(from)
+                )),
+                (Some(id), Some(_), Done::Swapped) => choice.from.get(channel).map(|other| {
+                    tr!(
+                        "{source} and {other} changed places.",
+                        source = say_source(id),
+                        other = say_source(other)
+                    )
+                }),
+                _ => None,
+            };
+            let label = tr!("source of channel {channel}", channel = name_of(ui, channel));
+            Ok((choice, label, said))
+        }
+        Pending::Pair { channel } => {
+            let writes =
+                match (inputs::unpair_channels_writes(tree, channel), inputs::pair_offer(tree, channel)) {
+                    (Some(writes), _) => writes,
+                    (None, Some(offer)) => {
+                        inputs::pair_channels_writes(tree, channel, offer.pair).unwrap_or_default()
+                    }
+                    (None, None) => Vec::new(),
+                };
+            let label = tr!("stereo pair on channel {channel}", channel = name_of(ui, channel));
+            Ok((arrange::following(tree, &writes), label, Some(tr!("Inputs linked or split"))))
+        }
+    }
+}
+
+/// Makes a change of source asked for on the Channels page, the way an arrangement is made: the same
+/// plan, the same question when something would be heard at once, the same steps one at a time. A
+/// source that is on another channel leaves it or changes places with the one that was here. With
+/// `answered`, the person was asked and accepted; what is computed again decides what is asked next.
+pub(super) fn make(ui: &AppWindow, edit: &Editor, pending: Pending, answered: bool) {
+    let Some(tree) = last_tree(ui) else { return };
+    if with(ui, |s| s.arrange.applying.is_some()) {
+        return rerender(ui);
+    }
+    let (choice, label, said) = match shape(ui, &tree, pending) {
+        Ok(shaped) => shaped,
+        Err(why) => {
+            say(ui, ToastKind::Warning, why);
+            return rerender(ui);
+        }
+    };
+    if choice.from == choice.to {
+        return rerender(ui);
+    }
+    if let Err(fault) = arrange::plan(&tree, &choice.from, &choice.to) {
+        say(ui, ToastKind::Warning, fault.to_string());
+        return rerender(ui);
+    }
+    let heard = heard(ui, &tree, &choice.from, &choice.to);
+    if !accepted(ui, &heard, answered) {
+        with_mut(ui, |s| s.arrange.pending = Some(pending));
+        ask_source(ui, &question(ui, &tree, &choice.to, &heard, answered));
+        return rerender(ui);
+    }
+    start(ui, edit, &choice.from, &choice.to, heard, Origin::Choice { label, said });
+    rerender(ui);
+}
+
+/// The person accepted the question about a change of source.
+pub(super) fn confirm(ui: &AppWindow, edit: &Editor) {
+    if let Some(pending) = with_mut(ui, |s| s.arrange.pending.take()) {
+        make(ui, edit, pending, true);
+    }
 }
 
 /// Forgets a step of the history that cannot be made any more, and says why.
@@ -1410,6 +1537,25 @@ mod tests {
         let other = vec![now];
         finish(&tree, &other, &progress);
         assert_eq!(lock(&progress).ended, Some((End::Elsewhere, base)));
+    }
+
+    #[test]
+    fn a_source_chosen_for_a_channel_asks_only_when_something_can_be_heard() {
+        let tree = tree();
+        let freed = arrange::choose(&tree, 3, None).expect("choice");
+        assert!(arrange::heard(&tree, &Places::default(), &freed.from, &freed.to).is_empty());
+        let other = freed.from.get(3).expect("source");
+        let swapped = arrange::choose(&tree, 0, Some(other)).expect("choice");
+        let heard = arrange::heard(&tree, &Places::default(), &swapped.from, &swapped.to);
+        assert!(!heard.is_empty(), "fader 1 is up");
+        let names = ChannelNames::default();
+        let layout = Layout::of(&tree);
+        let say_source = |id: i64| titles(&names, &tree, &layout, id).0;
+        let lines = heard_lines(&swapped.to, &heard, &say_source);
+        assert!(lines[0].contains(&say_source(other)), "{}", lines[0]);
+        let route = route(&tree, &swapped.from, &swapped.to, heard);
+        assert!(route.states.iter().all(|state| state.check().is_ok()), "never a source on two channels");
+        assert_eq!(route.states.last(), Some(&swapped.to));
     }
 
     #[test]
