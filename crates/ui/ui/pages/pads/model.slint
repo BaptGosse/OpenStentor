@@ -58,6 +58,8 @@ export struct OptionRow {
     enabled: bool,
     reason: string,
     unsure: bool,
+    /// Never written to a real console: locked until "Under test" allows it.
+    test: bool,
 }
 
 /// A sound file chosen on this computer and not sent yet.

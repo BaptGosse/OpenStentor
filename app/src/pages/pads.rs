@@ -13,7 +13,7 @@ use crate::pages::Editor;
 use crate::pages::trim;
 use crate::window::At;
 use crate::worker::{Command as WorkerCommand, Stage, TransferKind, TransferUpdate};
-use crate::{AppWindow, BankInfo, PadConfirm, PadInfo, PadsPage, Ui};
+use crate::{AppWindow, BankInfo, PadConfirm, PadInfo, PadsPage, Ui, UnderTest};
 
 pub mod boards;
 pub mod demo;
@@ -515,8 +515,12 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
             None => e(Box::new(move |tree| change_type_writes(tree, index, kind))),
         }
     });
-    let e = edit.clone();
+    let (weak, e) = (ui.as_weak(), edit.clone());
     page.on_set_option(move |index, key, value| {
+        let allowed = weak.upgrade().is_some_and(|ui| ui.global::<UnderTest>().get_voice_effects());
+        if options::needs_test(&key) && !allowed {
+            return;
+        }
         let (key, value) = (key.to_string(), f64::from(value));
         e(Box::new(move |tree| options::set_option(tree, index, &key, value)));
     });

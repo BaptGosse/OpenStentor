@@ -1050,6 +1050,25 @@ export component UnderTestSection inherits VerticalLayout {
             text: @tr("These three write a lot to the console and have only been tried on a simulated one. Save your show on the console itself before you turn one on. Seeing what a restore or an import would change is always possible: it writes nothing.");
         }
     }
+
+    ToggleRow {
+        key: "voice-effects";
+        text: @tr("Reverb size and robot voice");
+        checked: UnderTest.voice-effects;
+        lamp: Theme.red;
+        toggled(on) => {
+            UnderTest.voice-effects-toggled(on);
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.s3;
+        padding-top: Theme.s2;
+        Warning {
+            color: Theme.orange-text;
+            text: @tr("The reverb size and the robot voice of an effect pad have never been written to a real console. Try them on a pad you do not mind changing, and note what you hear.");
+        }
+    }
 }
 
 export component DiagnosticsSection inherits VerticalLayout {

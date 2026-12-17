@@ -231,12 +231,42 @@ pub struct SoundOptions {
     pub unknown: Vec<Unknown>,
 }
 
+/// The reverb sizes the console offers: `reverbModel` is 0, 0.2, 0.4, 0.6 or 0.8. What each size is
+/// called is not known.
+pub const REVERB_SIZES: usize = 5;
+
+/// The robot voices the console offers: `robotMix` is 0, 1/3 or 2/3. What each voice is called is
+/// not known.
+pub const ROBOT_VOICES: usize = 3;
+
+/// The position of a `reverbModel` value among the sizes, counted from 0.
+pub fn reverb_size(model: f64) -> usize {
+    ((model * 5.0).round().max(0.0) as usize).min(REVERB_SIZES - 1)
+}
+
+/// The `reverbModel` value of size `size`, the nearest single precision number the console reports.
+pub fn reverb_model(size: usize) -> f64 {
+    f64::from(size.min(REVERB_SIZES - 1) as f32 / 5.0)
+}
+
+/// The position of a `robotMix` value among the voices, counted from 0.
+pub fn robot_voice(mix: f64) -> usize {
+    ((mix * 3.0).round().max(0.0) as usize).min(ROBOT_VOICES - 1)
+}
+
+/// The `robotMix` value of voice `voice`.
+pub fn robot_mix(voice: usize) -> f64 {
+    f64::from(voice.min(ROBOT_VOICES - 1) as f32 / 3.0)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Reverb {
     pub on: bool,
     pub mix: f64,
     pub low_cut: f64,
     pub high_cut: f64,
+    /// Position of `reverbModel` among [`REVERB_SIZES`].
+    pub size: usize,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -271,11 +301,15 @@ pub struct EffectsOptions {
     pub pitch_shift: PitchShift,
     pub megaphone: Megaphone,
     pub robot_on: bool,
+    /// Position of `robotMix` among [`ROBOT_VOICES`].
+    pub robot_voice: usize,
+    /// `robotLevel`, 0 to 1. Its meaning is a guess: it is shown and never written.
+    pub robot_level: f64,
     pub voice_disguise_on: bool,
     /// Source id the effect applies to: 0 to 3 inputs, 19 and 20 wireless.
     pub input: i32,
     pub trigger_mode: TriggerMode,
-    /// The reverb model and the robot knobs.
+    /// What no field covers.
     pub unknown: Vec<Unknown>,
 }
 
@@ -418,13 +452,14 @@ pub fn options(tree: &Node, index: i32) -> Option<PadOptions> {
                 _ => 0.0,
             };
             let knob = |k: &str| d(k, default(k));
-            let unknown = raw(&fx, &["reverbModel", "robotMix", "robotLevel"]);
+            let unknown = Vec::new();
             PadOptions::Effects(EffectsOptions {
                 reverb: Reverb {
                     on: flag(&fx, "reverbOn", false),
                     mix: knob("reverbMix"),
                     low_cut: knob("reverbLowCut"),
                     high_cut: knob("reverbHighCut"),
+                    size: reverb_size(knob("reverbModel")),
                 },
                 echo: Echo {
                     on: flag(&fx, "echoOn", false),
@@ -443,6 +478,8 @@ pub fn options(tree: &Node, index: i32) -> Option<PadOptions> {
                     intensity: knob("distortionIntensity"),
                 },
                 robot_on: flag(&fx, "robotOn", false),
+                robot_voice: robot_voice(knob("robotMix")),
+                robot_level: knob("robotLevel"),
                 voice_disguise_on: flag(&fx, "voiceDisguiseOn", false),
                 input: pad.effect_input,
                 trigger_mode: TriggerMode::from_raw(pad.effect_trigger_mode),
@@ -555,6 +592,10 @@ pub struct EffectsEdit {
     pub megaphone_on: Option<bool>,
     pub megaphone_intensity: Option<f64>,
     pub robot_on: Option<bool>,
+    /// Position among [`REVERB_SIZES`]; written as `reverbModel`.
+    pub reverb_size: Option<usize>,
+    /// Position among [`ROBOT_VOICES`]; written as `robotMix`.
+    pub robot_voice: Option<usize>,
     pub voice_disguise_on: Option<bool>,
 }
 
@@ -584,7 +625,15 @@ pub fn effects_writes(tree: &Node, pad_index: i32, edit: &EffectsEdit) -> Result
     let semitones =
         edit.pitch_shift_semitones.filter(|v| v.is_finite()).map(|v| Value::Double(v.clamp(-12.0, 12.0)));
     let on = |v: Option<bool>| v.map(Value::Bool);
-    let wanted: [(&str, Option<Value>); 16] = [
+    let size = edit
+        .reverb_size
+        .filter(|size| node.prop("reverbModel").and_then(Value::as_f64).map(reverb_size) != Some(*size))
+        .map(|size| Value::Double(reverb_model(size)));
+    let voice = edit
+        .robot_voice
+        .filter(|voice| node.prop("robotMix").and_then(Value::as_f64).map(robot_voice) != Some(*voice))
+        .map(|voice| Value::Double(robot_mix(voice)));
+    let wanted: [(&str, Option<Value>); 18] = [
         ("reverbOn", on(edit.reverb_on)),
         ("reverbMix", knob(edit.reverb_mix)),
         ("reverbLowCut", knob(edit.reverb_low_cut)),
@@ -601,6 +650,8 @@ pub fn effects_writes(tree: &Node, pad_index: i32, edit: &EffectsEdit) -> Result
         ("distortionIntensity", knob(edit.megaphone_intensity)),
         ("robotOn", on(edit.robot_on)),
         ("voiceDisguiseOn", on(edit.voice_disguise_on)),
+        ("reverbModel", size),
+        ("robotMix", voice),
     ];
     Ok(wanted
         .into_iter()

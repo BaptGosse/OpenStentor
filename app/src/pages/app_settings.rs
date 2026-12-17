@@ -445,6 +445,7 @@ impl Shared {
             test.set_restore(on.has(Capability::Restore));
             test.set_board_import(on.has(Capability::BoardImport));
             test.set_unused_files(on.has(Capability::UnusedFiles));
+            test.set_voice_effects(on.has(Capability::VoiceEffects));
         });
     }
 
@@ -904,6 +905,8 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
     test.on_board_import_toggled(move |on| s.change(|p| p.board_import = on));
     let s = shared.clone();
     test.on_unused_files_toggled(move |on| s.change(|p| p.unused_files = on));
+    let s = shared.clone();
+    test.on_voice_effects_toggled(move |on| s.change(|p| p.voice_effects = on));
 
     let s = shared.clone();
     page.on_report_requested(move || {
