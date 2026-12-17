@@ -17,7 +17,8 @@ console zelf. Dezelfde opdrachten zijn beschikbaar, als je ze inschakelt, via **
 ```
 openstentor                              # opent de toepassing (een tweede start toont het eerste venster)
 openstentor info | channels | pads | recordings
-openstentor channel 3 mute [on|off|toggle]      # kanaal 3, of V1, V2, "Combo 1"...
+openstentor channel 3 mute [on|off|toggle]      # kanaal 3, of V1, V2, "Combo 1", of de naam die je eraan gaf
+openstentor channel Alice mute                  # een kanaal dat je op de pagina Kanalen Alice noemde
 openstentor channel 3 unmute
 openstentor channel 2 listen [on|off|toggle]    # alleen fysieke kanalen
 openstentor channel V2 level 80%                # alleen virtuele faders (7 tot en met 9); 0.8 werkt ook
@@ -82,7 +83,7 @@ ondersteund.
 | `api.version` | geen | `{api_version, app, app_version}` |
 | `consoles.list` | geen | `[{number, name, model, state, shown}]`, met `key` op de lokale socket |
 | `state.get` | geen | verbinding, console, `channels[]`, huidige padbank, recorder |
-| `channels.list` | geen | `[{channel, label, name, virtual, muted, listening, level}]` |
+| `channels.list` | geen | `[{channel, label, name, title?, virtual, muted, listening, level}]`; `title` is de naam die aan het kanaal is gegeven, ontbreekt als er geen is |
 | `channel.mute` | `channel`, `muted` | `{ok}` |
 | `channel.listen` | `channel`, `on` (fysieke kanalen) | `{ok}` |
 | `channel.level` | `channel`, `level` 0 tot 1 (alleen virtuele faders) | `{ok}` |
@@ -101,8 +102,13 @@ ondersteund.
 | `events.subscribe` / `events.unsubscribe` | zie Gebeurtenissen | `{subscribed}` |
 | `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | alleen lokale socket |
 
-`channel` is een getal (`3`) of een naam: het label (`"V1"`) of wat het kanaal afspeelt (`"Combo 1"`);
-hoofdletters maken niet uit. Past het label nergens bij, dan tellen de naam die een kanaal heeft gekregen en wat een kanaal afspeelt samen: een naam die aan het ene kanaal is gegeven en door een ander wordt afgespeeld, geeft `ambiguous_channel`, net als elke naam die bij meerdere kanalen past.
+`channel` is een getal (`3`) of een naam: het label (`"V1"`), de naam die je het kanaal op de pagina Kanalen gaf
+(`"Alice"`) of wat het kanaal afspeelt (`"Combo 1"`); hoofdletters maken niet uit. Een getal betekent altijd de
+positie, ook als een kanaal dat getal als naam kreeg. Eerst wordt naar het label gekeken; past dat nergens op, dan
+tellen de naam die aan een kanaal is gegeven en wat een kanaal afspeelt samen: een naam die aan het ene kanaal is
+gegeven en door een ander wordt afgespeeld, geeft dus `ambiguous_channel`, zoals elke naam die bij meerdere kanalen
+past. De namen die aan kanalen zijn gegeven blijven op de computer: ze worden nooit naar de console geschreven, en de
+console waarnaar wordt gevraagd bepaalt welke namen tellen (`--console`).
 
 Een **niveau** kan alleen op virtuele faders worden ingesteld. Het niveau van een fysiek kanaal volgt zijn hardwarefader;
 het vanuit een programma schrijven bleek op een echte console het geluid af te kappen, dus het wordt geweigerd.
@@ -339,6 +345,64 @@ Bij meerdere consoles werkt een koppeling op de console waar haar bericht vandaa
 sleutel naast `trigger`, stuurt het naar een andere. `shell`-programma’s krijgen de naam in
 `OPENSTENTOR_CONSOLE`. `midi.note` stuurt noten naar de console, die alleen
 iets doet als de console is ingesteld om op MIDI-invoer te reageren.
+
+### Iets doen op deze computer
+
+Drie extra acties werken op de computer en niet op de console. Ze worden geschreven door de pagina Pads (hieronder) en
+kunnen ook met de hand worden geschreven:
+
+```json
+{ "name": "Applause",
+  "trigger": { "kind": "note_on", "number": 40, "channel": 1 },
+  "action": { "type": "sound", "file": "/home/me/Sounds/applause.wav",
+              "output": "RODECaster Pro II Game", "volume": 80, "mode": "one_shot" } },
+{ "trigger": { "kind": "control_change", "number": 12, "channel": 1, "value": 127 },
+  "action": { "type": "keys", "keys": "Ctrl+Shift+M" } },
+{ "trigger": { "kind": "control_change", "number": 13, "channel": 1, "value": 127 },
+  "action": { "type": "stop_sounds" } }
+```
+
+- `sound` speelt een bestand af met het programma dat de voorbeelden van de bibliotheek afspeelt (`pw-play` op Linux,
+  `afplay` op macOS, OpenStentor zelf op Windows). `output` is de naam van een knooppunt van het geluidssysteem, zoals
+  `pw-dump` het geeft, en is bij ontbreken de gebruikelijke uitgang: alleen Linux. `volume` loopt van 0 tot 100 (100 bij
+  ontbreken), alleen Linux en macOS. `mode` is `toggle` (de standaard: een druk start het geluid, de volgende stopt
+  het), `one_shot` (elke druk speelt het vanaf het begin tot het einde) of `hold` (het speelt zolang het pad
+  ingedrukt wordt: het pad moet ook het loslaten sturen, wat een note doet met een note off en een controller door
+  terug te gaan naar 0). Meerdere geluiden spelen tegelijk, hoogstens zestien. Een bestand dat de speler niet kan
+  lezen (MP3, bijvoorbeeld) wordt eenmaal met `ffmpeg` omgezet en de kopie blijft in de cachemap.
+- `keys` drukt een sneltoets in: de modifiers `Ctrl`, `Alt`, `Shift` en `Super`, dan één toets, zoals `F5`, `Space`,
+  `Page Down` of een letter. Het bureaublad moet het toestaan, zie hieronder.
+- `stop_sounds` stopt elk geluid dat de koppelingen hebben gestart. Dezelfde actie staat in de lijst van de editor van
+  Instellingen, MIDI-koppelingen, als “Alle geluiden van deze computer stoppen”.
+
+Het geluid komt uit de computer, niet uit de console. Om het in de stream te brengen, geef je `output` het knooppunt
+van een kanaal van de console (de pagina Computer toont ze): het bereikt dan de mix via de fader die dat kanaal draagt.
+
+Toetsen indrukken gaat op Linux via de RemoteDesktop-portal (`org.freedesktop.portal.RemoteDesktop`), die GNOME en KDE
+bieden: OpenStentor vraagt alleen om het toetsenbord, met `persist_mode` 2 (tot het wordt ingetrokken), en bewaart het
+herstelteken in `keyboard-token` in de statusmap, zodat het bureaublad één keer vraagt. Daarna stuurt het de
+toetssymbolen met `NotifyKeyboardKeysym`, modifiers eerst en als laatste losgelaten. Er wordt niets ingedrukt voordat
+de persoon in de padeditor “Toetsen indrukken toestaan” heeft gekozen; als de toestemming is ingetrokken, wordt het
+indrukken geweigerd. Op Windows en macOS, en op een bureaublad zonder die portal, doet `keys` niets en de pagina Pads
+zegt dat.
+
+Niets hiervan werkt zolang OpenStentor niet draait: de koppelingen worden uitgevoerd door de toepassing, die moet
+draaien, op de achtergrond als het venster gesloten is (Instellingen, Op de achtergrond, “Op de achtergrond blijven
+draaien”).
+
+### Vanaf een pad
+
+In de editor van een pad met MIDI-trigger kiest “Op deze computer” wat het pad hier doet: niets, een geluid afspelen,
+een sneltoets indrukken, een opdracht uitvoeren of een actie van OpenStentor. De keuze is een koppeling van precies
+deze lijst: de editor zoekt de koppeling waarvan de trigger antwoordt op het bericht van het pad (het kanaal en het
+note- of controllernummer van het pad; voor een pad zonder eigen bericht controller 0 tot 63 op kanaal 1, genummerd
+als het pad) en maakt, wijzigt of verwijdert die. Ze verschijnt in Instellingen, MIDI-koppelingen, waar ze kan worden
+hernoemd of verwijderd, en een geluid of een sneltoets blijft daar zoals het is. Iets kiezen zet “De koppelingen
+uitvoeren” aan.
+
+Als twee pads hetzelfde bericht sturen, zegt de editor dat en biedt het laagste nummer aan dat geen ander pad stuurt.
+Het gebruiken schrijft `padTriggerCustom` en `padTriggerControl` van dat pad met dezelfde schrijfactie als de regels
+“Eigen bericht” en “Controller”. De koppeling blijft op het oude bericht.
 
 ## Bureaublad: meldingen, sneltoetsen en het systeemvak
 

@@ -31,11 +31,11 @@ en sommige pagina’s zeggen nog "RØDE Central", wat nu de naam is van de apart
 | Fase omkeren (polariteit) | console | - | yes (sim) | Niet beschreven in de openbare handleiding. |
 | Stereokoppeling van aangrenzende ingangen (1-2, 2-3, 3-4) | both | 1.0.0 | yes (sim) | Het gekoppelde paar staat hard links en rechts gepand, twee niveaumeters per fader. |
 | Kanaalkleur | both | 1.0.0 | yes (sim) | |
-| Eigen kanaalnamen | console | - | no | Kanalen zijn genoemd naar de bron die ze afspelen. |
+| Eigen kanaalnamen | console | - | partial | Je kunt een kanaal een naam geven via de titel van de pagina Kanalen; de naam blijft op deze computer, voor elke console en elk kanaal, en wordt nooit naar de console geschreven. Hij wordt getoond zolang het kanaal de bron afspeelt waarvoor hij is gegeven; maak je hem leeg, dan komt de naam van de bron terug. |
 | Bluetooth-kanaal (één apparaat tegelijk) | both | 1.0.0 | yes (sim) | Gain/trim actief sinds 1.1.2. |
 | Kanalen USB 1 Main, USB 1 Chat, USB 2 | both | 1.0.0 | yes (sim) | De bron kan worden gekozen en het niveau ingesteld. |
-| Draadloze kanalen: ingebouwde RØDE Series IV-ontvangers (twee op de Pro II, één op de Duo) | both | 1.2.0 | partial | Een draadloos kanaal kan aan een fader worden toegewezen; de zenders worden niet getoond. |
-| Een nieuwe draadloze zender koppelen / ontkoppelen, status (verbinding, opname, mute, batterij) | both | 1.2.0 | no | Serienummers zijn gevoelig: standaard verbergen. |
+| Draadloze kanalen: ingebouwde RØDE Series IV-ontvangers (twee op de Pro II, één op de Duo) | both | 1.2.0 | partial | Een draadloos kanaal kan aan een fader worden gegeven. Instellingen, Draadloze microfoons, en de pagina Kanalen tonen de zender van elke ontvanger: verbonden of niet, batterij, gedempt en opname, voor zover de console ze stuurt. Van een echte zender is nog niets gelezen, dus de betekenis van deze waarden is de beste lezing van hun namen (zie [values.md](protocol/values.md), sectie 2.4). De naam van een zender wordt niet gestuurd, alleen het model, en dat is een waarschijnlijke lezing. |
+| Een nieuwe draadloze zender koppelen / ontkoppelen, status (verbinding, opname, mute, batterij) | both | 1.2.0 | partial | De status wordt gelezen, nooit geschreven. Koppelen en ontkoppelen doe je op de console. Serienummers blijven verborgen tot je ze vraagt en komen nooit in een logboek of een export. De signaalwaarden worden in de geavanceerde modus getoond zoals ze zijn gestuurd: hun schaal is onbekend. |
 | Bediening van de draadloze PRO-zender vanaf de console | console | 1.3.2 | no | |
 | Ontvanger Wireless GO II / GO (Gen 3) / ME / PRO op USB 2 als extra stereokanaal | both | 1.5.0 | no | |
 | Ontvanger Wireless MICRO CAMERA op USB 2 | both | 1.6.5 | no | |
@@ -50,7 +50,7 @@ en sommige pagina’s zeggen nog "RØDE Central", wat nu de naam is van de apart
 |---|---|---|---|---|
 | Processing aan/uit per kanaal (elk kanaal behalve SMART pads) | both | 1.0.0 | yes (sim) | Opgelost in 1.3.3: processing bleef aan na een herstart terwijl ze was uitgezet. |
 | Eenvoudige editor (Depth, Sparkle, Punch) | both | 1.0.0 | yes (sim) | De getoonde schaal is aangenomen, nog te bevestigen op hardware. |
-| Geavanceerde editor, één pagina per APHEX-processor, live visualisatie | both | 1.0.0 | yes (sim) | Curven worden getekend voor de EQ, het filter, de gate, de de-esser en de compressor; gain reduction wordt niet getoond. |
+| Geavanceerde editor, één pagina per APHEX-processor, live visualisatie | both | 1.0.0 | yes (sim) | Er worden curves getekend voor de EQ, het filter, de gate, de de-esser en de compressor. De gain reduction wordt niet getoond: de console stuurt er geen waarde voor (zie de regel over de Broadcast-meting). |
 | Hoogdoorlaatfilter | both | 1.0.0 | yes (sim) | De betekenis van sommige vlaggen voor bereikuitbreiding is onbekend. |
 | Noise gate (threshold, attack, hold, release, range, hysteresis) | both | 1.0.0 | yes (sim) | De weergegeven eenheden worden nog gekalibreerd. Labels gecorrigeerd in 1.0.6. |
 | De-esser (tegen scherpe s-klanken) | both | 1.0.0 | yes (sim) | |
@@ -62,7 +62,7 @@ en sommige pagina’s zeggen nog "RØDE Central", wat nu de naam is van de apart
 | Presets voor processing: Neutral, Podcast Studio, Broadcast | both | 1.0.0 | yes (sim) | De keuze van de preset wordt geschreven; presets werden vóór 1.0.8 niet gewist bij een nieuwe show. |
 | Eigen presets voor processing opslaan en verwijderen | console | 1.0.0 | partial | Je presets worden op de computer opgeslagen, niet op de console. |
 | Altijd actieve kanaaleffecten: reverb en echo | console | 1.0.0 | yes (sim) | Galm en echo staan in de stap Effects van de Channels-pagina. |
-| Gain-reductiemeter getoond in de meetmodus Broadcast | console | 1.0.0 | no | Niveaumeters worden getekend; gain reduction niet. |
+| Gain-reductiemeter getoond in de meetmodus Broadcast | console | 1.0.0 | no | Niets om te tekenen: de toestand van de console bevat alleen niveau- en piekmeters, en geen enkel document van het protocol noemt een waarde voor wat de compressor, de gate of de de-esser wegnemen. Niet getoond in plaats van verzonnen. Het testboek (E05-40) vraagt het aan een console. |
 | Fijne regeling van stemeffecten | console | 1.0.9 | yes (sim) | De stap Effects van de Channels-pagina heeft ze. |
 
 ## 3. Faders en mixes
@@ -75,8 +75,8 @@ en sommige pagina’s zeggen nog "RØDE Central", wat nu de naam is van de apart
 | Mute per kanaal | both | 1.0.0 | yes | Vanaf de Console-pagina, de Mixes-pagina en de opdrachtregel. |
 | Listen (solo) per kanaal, na de fader of vóór de fader | both | 1.0.0 | yes | Solo is alleen te horen op Headphones 1. |
 | Back-channel door Listen en Mute samen in te drukken | console | 1.0.0 | no | |
-| Niveaumeters: Default of Broadcast (dBFS plus gain reduction) | console | 1.0.0 | partial | De stijl kan in Settings worden gekozen; gain reduction wordt niet getoond. |
-| Markeringen voor unity gain, aanduiding "fader op nul" | console | 1.0.5 | no | |
+| Niveaumeters: Default of Broadcast (dBFS plus gain reduction) | console | 1.0.0 | partial | De stijl kan in Instellingen worden gekozen; de gain reduction wordt niet getoond, de console stuurt er geen waarde voor. |
+| Markeringen voor unity gain, aanduiding "fader op nul" | console | 1.0.5 | yes (sim) | Op de faders die zijn getekend in Mixes en Computer en op de pagina Console: de lange markering staat op 0 dB en een tweede staat ertegenover; beide worden dikker als de dop op 0 dB staat, en de laagste markering wordt lang en rood als de fader helemaal onderaan staat. Er wordt niets geschreven. |
 | Encoder: indrukken wisselt tussen monitoruitgangen en virtuele kanalen, ingedrukt houden muet het gekozen virtuele kanaal | console | 1.0.5 / 1.0.6 | no | Alleen een hardwarehandeling. |
 | Eigen submix per uitgang: niveau per kanaal, koppeling aan de hoofdmix met offset, mute | both | 1.0.8 | yes (sim) | Niveau, koppeling aan de main mix en mute worden ingesteld in de matrix van de Mixes-pagina. |
 | Mix-minus per uitgang (standaard aan voor USB Chat, USB 2 en CallMe) | both | 1.0.0 | yes (sim) | Elke uitgang kan zijn eigen bron weglaten. |
@@ -98,7 +98,7 @@ en sommige pagina’s zeggen nog "RØDE Central", wat nu de naam is van de apart
 | Vast (line-level) niveau van de monitoruitgang | both | 1.0.0 | yes (sim) | |
 | Niveauregeling van monitor en Bluetooth op het afspeelscherm van opnames | console | 1.0.5 | no | |
 | Master Compellor (compressor op de uitgangen van de Main Mix) | both | 1.0.0 | yes (sim) | Sinds 1.3.2 toegepast op de opnamebestanden van de main mix. |
-| Uitgangsvertraging, 0 tot 2 s, stappen van 1 ms (knoppen van 100 ms) | both | 1.0.0 | partial | Alleen de vertraging van de main mix kan worden ingesteld. |
+| Uitgangsvertraging, 0 tot 2 s, stappen van 1 ms (knoppen van 100 ms) | both | 1.0.0 | partial | De vertraging van de hoofdmix gaat per milliseconde of met toetsen van 100 ms, van 0 tot 2 s. De console houdt één vertraging bij (`masterDelayOn`, `masterDelaySeconds`) en van geen enkele andere uitgang is een eigenschap bekend, dus er is geen vertraging per uitgang aan te bieden. |
 | Schakelaar USB 1 Main stereo of multitrack | both | 1.0.5 | yes (sim) | De console wordt even losgekoppeld als dit verandert; OpenStentor vraagt eerst. |
 | Uitgebreide invoermodus (virtueel apparaat) van USB 1 | both | 1.3.4 | no | Functie van het stuurprogramma voor Windows en macOS. |
 | Listen-modus (pre/post-fader) | both | 1.0.0 | yes (sim) | |
@@ -122,20 +122,22 @@ en sommige pagina’s zeggen nog "RØDE Central", wat nu de naam is van de apart
 | Geluidspad: back-channel-routing, inclusief CallMe | both | 1.6.4 | no | |
 | Effectpad: één microfoonkanaal kiezen (één per pad sinds 1.1.1) | both | 1.1.1 | yes (sim) | Vier microfoons en twee draadloze kanalen kunnen worden gekozen. |
 | Effectpad: vergrendelend (latching) of kortstondig | both | 1.0.0 | yes (sim) | |
-| Effectpad: reverb (low cut, high cut, grootte/type) | both | 1.0.0 | partial | Hoeveelheid, low cut en high cut kunnen worden ingesteld; het galmtype niet. |
+| Effectpad: reverb (low cut, high cut, grootte/type) | both | 1.0.0 | partial | Hoeveelheid, low cut en high cut kunnen worden ingesteld. De grootte wordt gekozen uit de vijf van de console, genoemd 1 tot 5 omdat de namen niet bekend zijn; ze zit achter In test. |
 | Effectpad: echo (niveau, low cut, high cut, vertraging tot 1 s, decay) | both | 1.0.0 | yes (sim) | |
 | Effectpad: megafoon (intensiteit) | both | 1.0.0 | yes (sim) | |
-| Effectpad: robot (drie stemtypen, niveau), stemvermomming, pitch shift (grof en fijn, plus of min 12 halve tonen) | both | 1.0.0 (more control 1.0.9) | partial | Robot, stemvermomming en pitch shift kunnen worden ingesteld; de robotstemtypen en het niveau niet. |
+| Effectpad: robot (drie stemtypen, niveau), stemvermomming, pitch shift (grof en fijn, plus of min 12 halve tonen) | both | 1.0.0 (more control 1.0.9) | partial | Robot, stemvermomming en pitch shift kunnen worden ingesteld. De drie robottypen worden gekozen achter In test, genoemd 1 tot 3 omdat de namen niet bekend zijn. Het robotniveau wordt getoond en de padeditor verandert het nooit, omdat de betekenis alleen wordt vermoed; een pad kopiëren, verplaatsen of verwisselen, een nieuw effectpad, een boardimport en een herstel nemen de waarde mee, en een boardimport weigert een waarde buiten het bereik van de eigenschap. |
 | Mixerpad: Censor (standaard piep of eigen opgenomen geluid, vergrendelend of kortstondig, niveautrim sinds 1.6.9) | both | 1.0.0 | partial | Niveau en modus van de pieptoon kunnen worden ingesteld; het eigen geluid kies je op de console. |
 | Mixerpad: Trash Talk (onderbreekt de aanvoer naar de mix-minus-kanalen USB en Bluetooth) | both | 1.0.0 | yes (sim) | |
 | Mixerpad: Fade In/Out (fadetijden, optie Exclude Host) | both | 1.0.0 | yes (sim) | |
 | Mixerpad: Back Channel (de deelnemende bronnen kiezen) | both | 1.0.0 | yes (sim) | De bronnen die je horen terwijl de pad wordt ingedrukt gehouden, kunnen worden aangevinkt. |
 | Mixerpad: Ducking | both | 1.0.0 | yes (sim) | |
 | Triggerpad: MIDI-bericht (CC of Note, nummer, kanaal, waarde, aan / uit / beide) | both | 1.0.0 | yes (sim) | De MIDI-toewijzing begint sinds 1.0.8 bij kanaal 1. |
-| Triggerpad: sneltoets op het toetsenbord | none | - | no | Gepland. Geen officiële functie. |
+| Triggerpad: een geluid afspelen op de computer | none | - | partial | De editor van een triggerpad heeft “Op deze computer”: een geluid uit de bibliotheek, de uitgang (de gebruikelijke of een kanaal van de console, Linux), het volume (Linux en macOS), toggle, one shot of hold, en alles stoppen. Geen officiële functie. Nog nooit gehoord op een echte console. |
+| Triggerpad: sneltoets op het toetsenbord | none | - | partial | De sneltoets wordt opgenomen door hem in te drukken. Hij wordt ingedrukt via de RemoteDesktop-portal van het bureaublad (GNOME, KDE), die één keer vraagt; Windows, macOS en een bureaublad zonder de portal kunnen hem niet indrukken, en de pagina zegt dat. Geen officiële functie. |
+| Triggerpad: een opdracht of een actie van OpenStentor uitvoeren | none | - | yes (sim) | Ingesteld vanaf het pad; de koppeling is die van Instellingen, MIDI-koppelingen. Werkt alleen zolang OpenStentor draait. |
 | Quick Dial-pad (CallMe, met aanduiding van de gespreksstatus sinds 1.7.0) | both | 1.6.5 | partial | De telefoonboekregel en de belplek kunnen worden ingesteld. |
 | Videopad (Input 1-4, Scene A-E, Media A-E, Overlay A-E, Auto, Cut, FTB) in Sync-modus | console | 1.7.3 | yes (sim) | De actie en de bijbehorende ingang of letter kunnen worden gekozen. |
-| Voortgang van het afspelen van een pad op het scherm | console | - | no | |
+| Voortgang van het afspelen van een pad op het scherm | console | - | yes (sim) | Een balk loopt langs de voet van het pad zolang zijn geluid speelt, op de pagina Pads en op de pagina Console, uit `padProgress`. Er wordt niets geschreven. Het is niet bekend of een echte console deze waarde stuurt tijdens het afspelen van een geluid: het testboek (E07-116) zoekt het uit. |
 | Een hele bank kopiëren, verplaatsen, importeren en exporteren | none | - | yes (sim) | Importeren blijft uit totdat je het in Settings inschakelt. |
 
 ## 6. Opnemen en opslag
@@ -154,7 +156,7 @@ en sommige pagina’s zeggen nog "RØDE Central", wat nu de naam is van de apart
 | Niet-destructief bijsnijden en faden op het apparaat | console | 1.0.0 | partial | Gebeurt op de kopieën op de computer, die nooit worden gewijzigd: de sneden worden bij het exporteren toegepast. |
 | Opnames verwijderen (op de console of vanuit de app) | both | 1.0.0 | partial | Een kopie op de computer gaat naar de prullenbak; verwijderen op de console doe je op de console. |
 | Opnames downloaden van de SD-kaart | app | 1.0.0 | yes (sim) | Elk bestand wordt na het kopiëren gecontroleerd. |
-| Exporteren met platformpresets of eigen formaat, samplefrequentie, bitrate, loudness; bijsnijden; batchexport | app | - | partial | WAV, FLAC, MP3, AAC of Opus, met het volume dat podcasts of videosites vragen, met sneden, hoes en hoofdstukken; geen keuze van de samplefrequentie. |
+| Exporteren met platformpresets of eigen formaat, samplefrequentie, bitrate, loudness; bijsnijden; batchexport | app | - | partial | WAV, FLAC, MP3, AAC of Opus, op het volume dat podcasts of videosites vragen, met knippen, cover en hoofdstukken; in de geavanceerde modus kan de samplefrequentie 44,1 of 48 kHz zijn (standaard zoals opgenomen; Opus is altijd 48 kHz en MP3 nooit hoger dan 48 kHz). |
 | USB-multitrack naar een DAW: 16 kanalen | both | 1.0.0 | no | Linux: PipeWire maakt het apparaat zichtbaar. |
 | REC-knop stuurt MIDI CC 17 (kanaal 1) om een DAW te starten | console | 1.0.0 | no | |
 | Opnames uploaden naar RØDECaster Studio | both | 1.8.0 beta | out of scope | Clouddienst van RØDE; buiten bereik. |
@@ -184,16 +186,16 @@ en sommige pagina’s zeggen nog "RØDE Central", wat nu de naam is van de apart
 
 | Functie | Waar officieel | Sinds FW | OpenStentor nu | Opmerkingen |
 |---|---|---|---|---|
-| Bluetooth koppelen (Settings, System, Bluetooth) met breedbandspraak; één apparaat tegelijk | console | 1.0.0 | partial | Status gelezen. |
+| Bluetooth koppelen (Settings, System, Bluetooth) met breedbandspraak; één apparaat tegelijk | console | 1.0.0 | partial | Status gelezen: verbonden of niet, hoeveel apparaten zijn gekoppeld, zichtbaar of niet, met wat je moet doen als er niets is verbonden. Het adres van de telefoon wordt nooit getoond en het koppelen doe je op de console. |
 | Ondersteuning van Bluetooth-headsets als uitgang, automute, omgang met omgevingsgeluid | console | 1.0.2 / 1.0.4 / 1.0.6 | no | |
-| Wifi (2,4 en 5 GHz) en Ethernet, met gelijktijdige verbindingen | console | 1.6.3 | partial | Status gelezen; inloggegevens worden nooit gelogd. WEP ondersteund sinds 1.0.4; WPA3-netwerken staan niet in de lijst (1.6.6). |
-| Datum en tijd, NTP-synchronisatie, tijdzone, show op het beginscherm | console | 1.0.7 | no | |
+| Wifi (2,4 en 5 GHz) en Ethernet, met gelijktijdige verbindingen | console | 1.6.3 | partial | Instellingen, Netwerk en Bluetooth, zegt wat er verbonden is (Ethernet, wifi), met wat je moet doen als er niets is, en een geweigerd wifi-wachtwoord wordt genoemd. Namen en adressen blijven verborgen tot je ze vraagt; wachtwoorden worden nooit gelezen, getoond of gelogd. De signaalsterkte stuurt de console niet. WEP wordt ondersteund sinds 1.0.4; WPA3-netwerken worden niet getoond (1.6.6). |
+| Datum en tijd, NTP-synchronisatie, tijdzone, show op het beginscherm | console | 1.0.7 | partial | Tijdzone, zomertijd, klokformaat en de klok op het beginscherm worden getoond. De datum, de tijd en de NTP-instelling staan niet in de toestand van de console, dus de toepassing zegt dat in plaats van een waarde te tonen. Het klokformaat en de klok op het beginscherm worden alleen geschreven achter Instellingen, In test. De tijdzone wordt gelezen, nooit geschreven: er is maar één zone genoemd en een schrijfactie verplaatst de klok niet. |
 | Taal (10 talen van de interface) | both | 1.0.0 | yes (sim) | Stelt de taal van het console-scherm in. |
 | RØDE CallMe: gesprekken van RØDECaster naar RØDECaster met een code | console | 1.6.3 (final 1.6.5) | no | Vraagt registratie van het apparaat op het portaal van RØDE. |
 | CallMe-gasten via een webbrowser (URL en QR-code) | console | 1.6.3 | no | |
-| CallMe-hosting aan/uit, accepteren of weigeren, wachtrij van maximaal twee bellers | console | 1.6.3 | partial | De hostingschakelaar en de belplekken worden getoond, niet gewijzigd. |
+| CallMe-hosting aan/uit, accepteren of weigeren, wachtrij van maximaal twee bellers | console | 1.6.3 | partial | De hostingschakelaar en de toestand van elke gesprekspositie (vrij, verbinden, in gesprek, gesprek bijna afgelopen) worden in gewone woorden getoond, nooit gewijzigd. De andere kant van een gesprek wordt nooit gelezen. |
 | CallMe Quick Dial-plaatsen, bevestiging bij verwijderen (1.6.8) | console | 1.6.3 | no | |
-| CallMe Pro: SIP (UDP, TCP, TLS, automatisch opnemen), codecs (Opus, G.722, G.711, PCM), jitterbuffer, tot drie kanalen | console | 1.6.3 | partial | De status van het SIP-account wordt getoond, niet gewijzigd. Betalingen vallen buiten het bereik. |
+| CallMe Pro: SIP (UDP, TCP, TLS, automatisch opnemen), codecs (Opus, G.722, G.711, PCM), jitterbuffer, tot drie kanalen | console | 1.6.3 | partial | Of een account is ingevuld en of de console is geregistreerd, wordt getoond; de accountnaam blijft verborgen tot je hem vraagt en de wachtwoorden worden nooit gelezen. Niet gewijzigd. Betalingen vallen buiten het bereik. |
 | CallMe: Icecast-streamuitgang ("CALLME ICECAST") | console | 1.7.4 beta | no | |
 | End-to-endversleuteling van CallMe-audio | console | 1.6.3 | n/a | |
 | Tailscale of ander gebruik van een privénetwerk | none | - | n/a | Geen officiële functie. |
@@ -224,7 +226,7 @@ en sommige pagina’s zeggen nog "RØDE Central", wat nu de naam is van de apart
 | Functie | Waar officieel | Sinds FW | OpenStentor nu | Opmerkingen |
 |---|---|---|---|---|
 | Faders voor streammix en monitormix per kanaal | app | - | partial | De presets van de streammix worden getoond en kunnen worden gekozen. |
-| Profielen: Streaming, Presentation, Video Call, Gaming, Custom (opgeslagen in de app) | app | app 2.0.62 | partial | De preset van de streammix kan worden gekozen; profielen worden niet opgeslagen. |
+| Profielen: Streaming, Presentation, Video Call, Gaming, Custom (opgeslagen in de app) | app | app 2.0.62 | partial | De voorinstelling van de streammix kan worden gekozen. Je eigen profielen van een mix worden op deze computer bewaard: wat een uitgang afspeelt, wordt onder een naam opgeslagen en teruggezet op elke uitgang, na een vraag die zegt wat er zou veranderen; de fabrieksprofielen worden niet nagebouwd. |
 | APHEX-processing per kanaal, fantoomvoeding, instrumentmodus, koppelen van draadloos | app | - | no | |
 | Presentatiemodus voor pads | app | - | no | |
 | Firmware van de Streamer X | app | - | out of scope | Gebruik de officiële RØDECaster App. |
@@ -245,7 +247,7 @@ en sommige pagina’s zeggen nog "RØDE Central", wat nu de naam is van de apart
 | Schermhelderheid | both | 1.4.4 persistent | yes (sim) | |
 | Helderheid van de knopleds | both | - | yes (sim) | |
 | Dimtimer | console | - | yes (sim) | Je kiest uit een vaste lijst met tijden. |
-| Thema | console | - | partial | Het themanummer wordt getoond maar kan niet worden gewijzigd. |
+| Thema | console | - | partial | Het themanummer wordt in de geavanceerde modus getoond. Hoe elk nummer eruitziet, is niet bekend, dus het wordt niet gewijzigd. |
 | Meterstijl (Default of Broadcast) | both | 1.0.0 | yes (sim) | |
 | Gedrag van de REC-knop | console | 1.0.0 | yes (sim) | |
 | Apparaatinformatie (serienummer, firmware, opslag) | both | 1.0.0 | partial | Firmware, opslag en builddetails worden getoond; het serienummer is verborgen. |
@@ -253,7 +255,7 @@ en sommige pagina’s zeggen nog "RØDE Central", wat nu de naam is van de apart
 | Voeding: 30 W USB-C PD (15 V, 2 A); waarschuwing bij laag vermogen | console | 1.0.0 | n/a | |
 | Uitschakelen door tweemaal op de aan/uit-knop te drukken | console | 1.0.6 | n/a | |
 | Samplefrequentie, buffer, latency, aantal USB-kanalen van de audio | none | - | yes (sim) | Diagnose, alleen-lezen. |
-| Naam van de console | both | - | partial | De naam wordt getoond, niet gewijzigd. |
+| Naam van de console | both | - | partial | De console stuurt alleen haar model (“RODECaster Pro II”), geen naam die iemand haar heeft gegeven; Instellingen toont het daarom als model. |
 
 ## 15. Firmware
 
@@ -271,7 +273,7 @@ en sommige pagina’s zeggen nog "RØDE Central", wat nu de naam is van de apart
 | Functie | Waar officieel | Sinds FW | OpenStentor nu | Opmerkingen |
 |---|---|---|---|---|
 | Stream Deck-bediening via MIDI | none (help article) | - | partial | Een Stream Deck kan opdrachten van OpenStentor uitvoeren; het loopt niet via MIDI. |
-| Sneltoetsen en scripts die door pads worden geactiveerd | none | - | partial | Pads voeren opdrachten uit via MIDI-koppelingen. Globale sneltoetsen werken waar het bureaublad ze aanbiedt (GNOME 48 en nieuwer, KDE). |
+| Sneltoetsen en scripts die door pads worden geactiveerd | none | - | partial | Pads starten opdrachten, geluiden en sneltoetsen via MIDI-koppelingen, ingesteld vanaf de pagina Pads of in Instellingen. Globale sneltoetsen werken waar het bureaublad ze aanbiedt (GNOME 48 en nieuwer, KDE). |
 | Opdrachtregel: `save-show`, `info` | none | - | yes (sim) | Geen officiële functie. |
 | Systeemvak, starten bij inloggen, meldingen bij loskoppelen | none | - | yes (sim) | Elke melding heeft haar eigen schakelaar. GNOME toont zonder zijn extensie geen pictogram in het systeemvak. |
 | macOS en Windows | app | - | partial | Beide worden op testmachines geïnstalleerd en geopend; geen van beide is al met een console gebruikt. |
