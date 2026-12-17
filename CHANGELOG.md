@@ -35,8 +35,11 @@ All notable changes to this project are written here. The format follows
 - Settings, MIDI bindings: an action "Stop all sounds of this computer", and the sounds and shortcuts set from
   a pad are listed and kept as they are.
 - Mix profiles on the Mixes page: save what an output plays under a name and bring it back on any output. A
-  question says what would change before anything is written, only values the page already writes are written,
-  with the same consents, and the Undo of the page takes the mix back.
+  question lists every source with its level in dB before anything is written, those that become louder than now
+  first and marked, and it is asked again if the mix changes meanwhile. Only values the page already writes are
+  written, with the same consents, and no own level goes past the top of the scale. The page says that the
+  output plays the profile once the console has it whole; when only a part got there it says which, and its Undo
+  takes the mix back in both cases, even after a disconnection.
 - Wireless microphones: Settings has a "Wireless microphones" section and the Channels page a card, for the
   channel that plays Wireless 1 or 2. Each receiver says whether a transmitter is paired and connected, its
   battery, whether it is muted and whether it records, as far as the console sends them, and what to do when none
@@ -78,6 +81,12 @@ All notable changes to this project are written here. The format follows
 
 ### Fixed
 
+- Mixes, Undo: moving a fader no longer stops the undo of a source that has its own level. When a mix was really
+  changed since, Undo keeps the step and asks, with the levels it would bring back, instead of dropping it.
+- Mixes, Matrix: copying an output to one that plays "everything except itself" (Chat, Bluetooth, a caller) keeps
+  its own source off, so that nobody starts to hear themselves, and says so. Profiles do the same.
+- Mixes: when the console does not take a source off its fader, the edits that waited behind that one are dropped
+  with it instead of being sent at the next action.
 - Without a graphics card the drawn console, its knobs, its record key and its keys keep their round shape and
   flat colours instead of square gradients, and the installer's progress dialog no longer cuts its status line.
   On Windows without OpenGL 2 the flat colours are used too when the system itself draws the window with the

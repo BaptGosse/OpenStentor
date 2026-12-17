@@ -1,6 +1,8 @@
 use openstentor_i18n::{tr, trn};
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use openstentor_device::channel_names::ChannelNames;
 use openstentor_device::codes::{Certainty, Coded};
@@ -9,7 +11,7 @@ use openstentor_device::guard::{Danger, Plan};
 use openstentor_device::inputs::{self, NO_SOURCE};
 use openstentor_device::layout::Layout;
 use openstentor_device::level;
-use openstentor_device::mix_profiles::{MixProfile, Preview};
+use openstentor_device::mix_profiles::{Heard, MixProfile, Preview};
 use openstentor_device::mixes::{
     self, CellState, HeadphoneType, MixEdit, MultitrackMode, OutputKind, OutputMemo, OutputMode,
     OutputSwitch, RecordingMultitrack,
@@ -22,17 +24,19 @@ use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::mix_profiles::Profiles;
 use crate::pages::mixes_strips;
-use crate::pages::{GuardedEditFn, GuardedEditor};
+use crate::pages::{GuardedEditFn, GuardedEditor, ToastOwner};
 use crate::window::{At, WeakWindow};
 use crate::{
-    AppWindow, MixCellView, MixCheck, MixCursor, MixHeadphone, MixHearer, MixInfoRow, MixOutput,
-    MixOutputColumn, MixPreset, MixProfileRow, MixSourceItem, MixSourceRow, MixStrip, MixesPage, ToastKind,
-    Ui,
+    AppWindow, MixCellView, MixChangeRow, MixCheck, MixCursor, MixHeadphone, MixHearer, MixInfoRow,
+    MixOutput, MixOutputColumn, MixPreset, MixProfileRow, MixSourceItem, MixSourceRow, MixStrip, MixesPage,
+    ToastKind, Ui,
 };
 
 const NEUTRAL: u32 = 0xff6e_6e6e;
 const UNDO_DEPTH: usize = 20;
 const TAB_CHECK: i32 = 2;
+/// Time the console has to carry out the last requests of an edit once they are sent.
+const ANSWER: Duration = Duration::from_secs(1);
 /// `listen-kind`: the output shown is a pair of headphones, or the speakers.
 const LISTEN_HEADPHONES: i32 = 1;
 const LISTEN_SPEAKERS: i32 = 2;
@@ -65,9 +69,102 @@ impl UndoEntry {
         let listening = controls::listened(tree);
         self.left.iter().all(|memo| memo.holds(tree)) && self.listen.iter().all(|s| !listening.contains(s))
     }
+
+    /// The writes that put everything back as it was before the step.
+    fn restore(&self, tree: &Node) -> MixEdit {
+        let mut edit = MixEdit::default();
+        for memo in &self.memos {
+            let part = mixes::restore_edit(tree, memo);
+            edit.changes.extend(part.changes);
+            edit.cell_levels |= part.cell_levels;
+        }
+        edit.changes.extend(controls::listen_writes(tree, &self.listen, true));
+        edit
+    }
+
+    /// The sources that the step changes: those that are on `tree` as it leaves them, then the others.
+    fn done_and_not(&self, tree: &Node) -> (Vec<i64>, Vec<i64>) {
+        let (mut done, mut not) = (Vec::new(), Vec::new());
+        for (before, left) in self.memos.iter().zip(&self.left) {
+            let Some(now) = mixes::output_memo(tree, left.output) else { continue };
+            for ((was, wanted), is) in before.cells.iter().zip(&left.cells).zip(&now.cells) {
+                if was.holds(wanted) {
+                    continue;
+                }
+                if wanted.holds(is) { done.push(is.source) } else { not.push(is.source) }
+            }
+        }
+        (done, not)
+    }
+
+    fn same_step(&self, other: &UndoEntry) -> bool {
+        self.label == other.label && self.memos == other.memos && self.listen == other.listen
+    }
 }
 
 type Undo = Arc<Mutex<Vec<UndoEntry>>>;
+
+/// What a question with a list of sources is about.
+enum Asked {
+    /// Bringing a profile back on an output.
+    Profile(MixProfile, usize),
+    /// Undoing a step whose outputs were changed since.
+    Undo(UndoEntry),
+}
+
+impl Asked {
+    /// What it would change on `tree`.
+    fn previews(&self, tree: &Node) -> Vec<Preview> {
+        match self {
+            Asked::Profile(profile, output) => profile.preview(tree, *output).into_iter().collect(),
+            Asked::Undo(entry) => entry
+                .memos
+                .iter()
+                .map(|memo| Preview::of(tree, memo.output, &mixes::restore_edit(tree, memo).changes))
+                .collect(),
+        }
+    }
+}
+
+/// What the connection thread says of a profile that is being written.
+#[derive(Default)]
+struct Told {
+    /// The step of the undo, once the writes are known.
+    step: Option<UndoEntry>,
+    /// Nothing was written: it would have changed something else than what was accepted.
+    changed: bool,
+    /// Nothing more will be sent.
+    over: bool,
+}
+
+/// Says that nothing more will be sent, when the edit that holds it is carried out or thrown away.
+struct Over(Arc<Mutex<Told>>);
+
+impl Drop for Over {
+    fn drop(&mut self) {
+        if let Ok(mut told) = self.0.lock() {
+            told.over = true;
+        }
+    }
+}
+
+/// How long to wait before telling that a profile got to the console in part only.
+#[derive(Clone, Copy, PartialEq)]
+enum Wait {
+    Writing,
+    /// Everything is sent, the console is given the time to carry it out.
+    Answer,
+    Over,
+}
+
+/// The profile that is being written to the console.
+struct Bringing {
+    profile: MixProfile,
+    output: usize,
+    told: Arc<Mutex<Told>>,
+    wait: Wait,
+    turn: u32,
+}
 
 struct Pending {
     changes: Vec<Change>,
@@ -82,8 +179,11 @@ struct State {
     check_sources: Vec<i64>,
     check_outputs: Vec<usize>,
     column_outputs: Vec<usize>,
-    /// The profile whose bringing back waits for an answer, and the output it is for.
-    profile_pending: Option<(MixProfile, usize)>,
+    /// What waits for an answer, and what the question says it would change.
+    asked: Option<(Asked, Vec<Preview>)>,
+    bringing: Option<Bringing>,
+    /// Number of profiles brought back, to tell them apart.
+    turn: u32,
 }
 
 /// The mixes kept under a name for this console, read from its folder the first time.
@@ -612,39 +712,71 @@ fn render_profiles(
     g.set_profile_output(position.map_or(-1, |p| p as i32));
 }
 
-/// What bringing a profile back changes, in a few lines, the sources named as the page names them.
-fn preview_text(preview: &Preview, name_of: &dyn Fn(i64) -> String, output: &str) -> String {
-    let list = |sources: &[i64]| {
-        let names: Vec<String> = sources.iter().take(4).map(|s| name_of(*s)).collect();
-        match sources.len().saturating_sub(4) {
-            0 => names.join(", "),
-            more => tr!("{names} and {n} more", names = names.join(", "), n = more),
+/// What a change means for the whole output, before the list of its sources.
+fn preview_notes(preview: &Preview, name_of: &dyn Fn(i64) -> String) -> Vec<String> {
+    let output = OutputKind::from_index(preview.output).plain_name();
+    let mut notes: Vec<String> = Vec::new();
+    match preview.mode {
+        Some(OutputMode::Custom) => {
+            notes.push(tr!("{output} will play its own choice of sources.", output = output));
         }
-    };
-    let mut lines: Vec<String> = Vec::new();
-    if preview.starts_own_choice {
-        lines.push(tr!("{output} will play its own choice of sources.", output = output));
+        Some(mode) => {
+            notes.push(tr!("{output}: {mode}", output = output, mode = mode_phrase(Some(mode))));
+        }
+        None => {}
     }
-    if !preview.turned_on.is_empty() {
-        lines.push(tr!("Turned on: {sources}", sources = list(&preview.turned_on)));
+    if let Some(source) = preview.echo {
+        notes.push(kept_out_note(&name_of(source), &output));
     }
-    if !preview.turned_off.is_empty() {
-        lines.push(tr!("Turned off: {sources}", sources = list(&preview.turned_off)));
-    }
-    if !preview.own_level.is_empty() {
-        lines.push(tr!("Own level: {sources}", sources = list(&preview.own_level)));
-    }
-    if !preview.follow_fader.is_empty() {
-        lines.push(tr!("Follows its fader again: {sources}", sources = list(&preview.follow_fader)));
+    if !preview.passing.is_empty() {
+        notes.push(tr!(
+            "{sources}: at the level of the fader for a moment, then at the level below.",
+            sources = listed(&preview.passing, name_of)
+        ));
     }
     if preview.missing > 0 {
-        lines.push(trn!(
+        notes.push(trn!(
             "{n} source of the profile is not on this console and is left out.",
             "{n} sources of the profile are not on this console and are left out.",
             preview.missing
         ));
     }
-    lines.join("\n")
+    notes
+}
+
+fn kept_out_note(source: &str, output: &str) -> String {
+    tr!("{source} stays off: {output} would hear itself.", source = source, output = output)
+}
+
+fn listed(sources: &[i64], name_of: &dyn Fn(i64) -> String) -> String {
+    if sources.is_empty() {
+        return "–".to_owned();
+    }
+    sources.iter().map(|s| name_of(*s)).collect::<Vec<_>>().join(", ")
+}
+
+/// Every source on a fader, and any other that changes or is heard, with its level.
+fn change_rows(preview: &Preview, faders: &[i64], name_of: &dyn Fn(i64) -> String) -> Vec<MixChangeRow> {
+    let level = |heard: Heard| match heard.state {
+        CellState::Disabled => tr!("off"),
+        _ => level::format_db(heard.db()),
+    };
+    preview
+        .lines
+        .iter()
+        .filter(|l| faders.contains(&l.source) || l.changes() || l.after.level > 0.0)
+        .map(|l| {
+            let (now, after) = (level(l.now), level(l.after));
+            let detail =
+                if l.unknown { tr!("Not in the profile: stays as it is") } else { l.after.state.shown() };
+            MixChangeRow {
+                name: name_of(l.source).into(),
+                level: if now == after { after } else { format!("{now} → {after}") }.into(),
+                detail: detail.into(),
+                louder: l.louder(),
+            }
+        })
+        .collect()
 }
 
 fn cell_view(reading: &Reading, source: i64, output: usize) -> MixCellView {
@@ -891,17 +1023,22 @@ fn settings(
 
 pub fn apply(ui: &AppWindow, tree: &Node) {
     ui.state::<State>().borrow_mut().tree = Some(Rc::new(tree.clone()));
+    settle(ui);
     render(ui);
 }
 
-/// Forgets the undo steps and the question about the console that was connected.
+/// Forgets the undo steps and the question about the console that was connected. What became of a
+/// profile that was being written is told once the console is back.
 pub fn forget(ui: &AppWindow) {
     {
         let state = ui.state::<State>();
         let mut s = state.borrow_mut();
         s.tree = None;
         s.pending = None;
-        s.profile_pending = None;
+        s.asked = None;
+        if let Some(bringing) = &mut s.bringing {
+            bringing.wait = Wait::Over;
+        }
         if let Ok(mut undo) = s.undo.lock() {
             undo.clear();
         }
@@ -960,8 +1097,52 @@ impl Ctx {
         });
     }
 
+    /// Undoes `entry`, which leaves the list once its writes are sent. They are only sent while its
+    /// outputs are as it left them, or while they would change what `shown` says.
+    fn take_back(&self, entry: UndoEntry, shown: Option<Vec<Preview>>) {
+        let sent = Arc::new(AtomicBool::new(false));
+        let (undo, step, done) = (self.undo.clone(), entry.clone(), sent.clone());
+        self.send(move |tree| {
+            let agreed = match &shown {
+                Some(shown) => Asked::Undo(entry.clone()).previews(tree) == *shown,
+                None => entry.still_there(tree),
+            };
+            if !agreed {
+                return (Vec::new(), Vec::new());
+            }
+            sent.store(true, Ordering::Relaxed);
+            let edit = entry.restore(tree);
+            let dangers = edit.dangers();
+            (edit.changes, dangers)
+        });
+        self.send(move |_| {
+            if done.load(Ordering::Relaxed) {
+                drop_step(&undo, &step);
+            }
+            (Vec::new(), Vec::new())
+        });
+    }
+
     fn plain(&self, build: impl FnOnce(&Node) -> Option<Change> + Send + 'static) {
         self.send(move |tree| (build(tree).into_iter().collect(), Vec::new()));
+    }
+}
+
+fn drop_step(undo: &Undo, step: &UndoEntry) {
+    if let Ok(mut stack) = undo.lock()
+        && let Some(at) = stack.iter().rposition(|e| e.same_step(step))
+    {
+        stack.remove(at);
+    }
+}
+
+/// Puts `step` in the place of the same one, or on top when it went away with the connection.
+fn keep_step(undo: &Undo, step: UndoEntry) {
+    if let Ok(mut stack) = undo.lock() {
+        match stack.iter().rposition(|e| e.same_step(&step)) {
+            Some(at) => stack[at] = step,
+            None => stack.push(step),
+        }
     }
 }
 
@@ -970,13 +1151,204 @@ fn tree_now(at: &impl At) -> Option<Rc<Node>> {
 }
 
 fn ask(ui: &AppWindow, title: String, message: String, confirm: String, danger: bool, pending: Pending) {
-    ui.state::<State>().borrow_mut().pending = Some(pending);
+    {
+        let state = ui.state::<State>();
+        let mut s = state.borrow_mut();
+        s.pending = Some(pending);
+        s.asked = None;
+    }
     let g = ui.global::<MixesPage>();
+    g.set_ask_rows(ModelRc::default());
+    g.set_ask_again(false);
     g.set_ask_title(title.into());
     g.set_ask_message(message.into());
     g.set_ask_confirm(confirm.into());
     g.set_ask_danger(danger);
     g.set_asking(true);
+}
+
+/// Asks before a mix is brought back, with every source and its level. `again` when the console
+/// changed since the question was asked. When nothing would change, says so instead.
+fn question(ui: &AppWindow, asked: Asked, again: bool) {
+    let Some(tree) = tree_now(ui) else { return };
+    let previews = asked.previews(&tree);
+    if previews.iter().all(Preview::is_empty) {
+        match asked {
+            Asked::Profile(profile, output) => with_kept(ui, |k| {
+                k.message = tr!(
+                    "Nothing to change: {output} already plays “{name}”.",
+                    output = OutputKind::from_index(output).plain_name(),
+                    name = profile.name
+                );
+            }),
+            Asked::Undo(entry) => {
+                let undo = ui.state::<State>().borrow().undo.clone();
+                drop_step(&undo, &entry);
+                notify(
+                    ui,
+                    ToastKind::Warning,
+                    tr!("Not undone: the mix was changed since. ({label})", label = entry.label),
+                );
+            }
+        }
+        render(ui);
+        return;
+    }
+    let reading = Reading::new(&tree).with_names(&crate::channel_names::of(ui).get());
+    let faders = ordered_sources(&reading, false).0;
+    let name_of = |s: i64| reading.source_name(s);
+    let mut notes: Vec<String> = Vec::new();
+    let (title, confirm) = match &asked {
+        Asked::Profile(profile, output) => (
+            tr!(
+                "Bring back “{name}” on {output}?",
+                name = profile.name,
+                output = OutputKind::from_index(*output).plain_name()
+            ),
+            tr!("Bring it back"),
+        ),
+        Asked::Undo(entry) => {
+            notes.push(entry.label.clone());
+            (tr!("Put the mix back as it was before this step?"), tr!("Put it back"))
+        }
+    };
+    if again || matches!(asked, Asked::Undo(_)) {
+        notes.push(tr!("The mix changed meanwhile: this is what would change now."));
+    }
+    let mut rows: Vec<MixChangeRow> = Vec::new();
+    for preview in &previews {
+        notes.extend(preview_notes(preview, &name_of));
+        rows.extend(change_rows(preview, &faders, &name_of));
+    }
+    let nothing_else = Pending { changes: Vec::new(), dangers: Vec::new() };
+    ask(ui, title, notes.join("\n"), confirm, false, nothing_else);
+    ui.state::<State>().borrow_mut().asked = Some((asked, previews));
+    let g = ui.global::<MixesPage>();
+    g.set_ask_rows(model(rows));
+    g.set_ask_again(again);
+}
+
+/// Writes a profile once the question about it was accepted. [`settle`] tells how it ended.
+fn bring(ui: &AppWindow, ctx: &Ctx, profile: MixProfile, output: usize, shown: Vec<Preview>) {
+    let label = tr!(
+        "“{name}” on {output}",
+        name = profile.name,
+        output = OutputKind::from_index(output).plain_name()
+    );
+    let told: Arc<Mutex<Told>> = Arc::default();
+    {
+        let state = ui.state::<State>();
+        let mut s = state.borrow_mut();
+        let turn = s.turn.wrapping_add(1);
+        s.turn = turn;
+        let (profile, told) = (profile.clone(), told.clone());
+        s.bringing = Some(Bringing { profile, output, told, wait: Wait::Writing, turn });
+    }
+    let (undo, over) = (ctx.undo.clone(), Over(told.clone()));
+    ctx.send(move |tree| {
+        let agreed = profile.preview(tree, output).is_some_and(|now| shown == [now]);
+        let edit = profile.edit(tree, output).filter(|_| agreed);
+        let step = edit.as_ref().map(|edit| UndoEntry::of(label, tree, &[output], &edit.changes));
+        if let Ok(mut told) = told.lock() {
+            told.changed = step.is_none();
+            told.step = step.clone();
+        }
+        let (Some(edit), Some(step)) = (edit, step) else { return (Vec::new(), Vec::new()) };
+        push_undo(&undo, tree, step);
+        let dangers = edit.dangers();
+        (edit.changes, dangers)
+    });
+    ctx.send(move |_| {
+        drop(over);
+        (Vec::new(), Vec::new())
+    });
+}
+
+/// Tells how the profile that is being written ended, once it is known: the output plays it, or a
+/// part of it only got there. The step that puts the mix back stays in both cases.
+fn settle(ui: &AppWindow) {
+    let Some(tree) = tree_now(ui) else { return };
+    let state = ui.state::<State>();
+    let Some(mut bringing) = state.borrow_mut().bringing.take() else { return };
+    let undo = state.borrow().undo.clone();
+    let (step, changed, over) =
+        bringing.told.lock().map(|t| (t.step.clone(), t.changed, t.over)).unwrap_or((None, false, true));
+    let name = bringing.profile.name.clone();
+    let output = OutputKind::from_index(bringing.output).plain_name();
+    let Some(step) = step else {
+        if !changed && !over {
+            state.borrow_mut().bringing = Some(bringing);
+        } else if changed && !ui.global::<MixesPage>().get_asking() {
+            question(ui, Asked::Profile(bringing.profile, bringing.output), true);
+        } else {
+            let text = tr!(
+                "“{name}” was not brought back: nothing changed on {output}.",
+                name = name,
+                output = output
+            );
+            notify(ui, ToastKind::Warning, text);
+        }
+        return;
+    };
+    if step.still_there(&tree) {
+        keep_step(&undo, step);
+        let text = tr!("{output} plays “{name}”. Undo brings the mix back.", output = output, name = name);
+        notify(ui, ToastKind::Success, text);
+        return;
+    }
+    if bringing.wait != Wait::Over {
+        if over && bringing.wait == Wait::Writing {
+            bringing.wait = Wait::Answer;
+            let (weak, turn) = (ui.as_weak(), bringing.turn);
+            slint::Timer::single_shot(ANSWER, move || answer_is_late(&weak, turn));
+        }
+        state.borrow_mut().bringing = Some(bringing);
+        return;
+    }
+    let followed = undo.lock().is_ok_and(|stack| {
+        stack.iter().rposition(|e| e.same_step(&step)).is_some_and(|at| at + 1 < stack.len())
+    });
+    if followed {
+        return;
+    }
+    let now: Vec<OutputMemo> =
+        step.left.iter().filter_map(|memo| mixes::output_memo(&tree, memo.output)).collect();
+    let text = if step.left.iter().zip(&now).all(|(left, now)| left.mode == now.mode) {
+        let reading = Reading::new(&tree).with_names(&crate::channel_names::of(ui).get());
+        let name_of = |s: i64| reading.source_name(s);
+        let (done, not) = step.done_and_not(&tree);
+        tr!(
+            "Only a part of “{name}” got to {output}. Set: {done}. Not set: {rest}. Undo brings the mix back.",
+            name = name,
+            output = output,
+            done = listed(&done, &name_of),
+            rest = listed(&not, &name_of)
+        )
+    } else {
+        tr!(
+            "“{name}” could not be set whole, so {output} still plays what it played. Undo clears what was set.",
+            name = name,
+            output = output
+        )
+    };
+    keep_step(&undo, UndoEntry { left: now, ..step });
+    super::notify_action(ui, ToastOwner::Mixes, ToastKind::Warning, &text, &super::undo_action());
+}
+
+fn answer_is_late(weak: &WeakWindow, turn: u32) {
+    let Some(ui) = weak.upgrade() else { return };
+    let state = ui.state::<State>();
+    let ours = match &mut state.borrow_mut().bringing {
+        Some(bringing) if bringing.turn == turn => {
+            bringing.wait = Wait::Over;
+            true
+        }
+        _ => false,
+    };
+    if ours {
+        settle(&ui);
+        render(&ui);
+    }
 }
 
 fn describe(plan: &Plan) -> String {
@@ -1049,36 +1421,14 @@ fn wire_profiles(g: &MixesPage<'_>, weak: &WeakWindow) {
 
     let w = weak.clone();
     g.on_profile_applied(move |index| {
-        let (Some(ui), Some(tree)) = (w.upgrade(), tree_now(&w)) else { return };
+        let Some(ui) = w.upgrade() else { return };
         let Some(profile) =
             usize::try_from(index).ok().and_then(|i| with_kept(&ui, |k| k.profiles.list().get(i).cloned()))
         else {
             return;
         };
         let output = usize::try_from(ui.global::<MixesPage>().get_selected_output()).unwrap_or(0);
-        let out = OutputKind::from_index(output).plain_name();
-        let Some(preview) = profile.preview(&tree, output).filter(|p| !p.is_empty()) else {
-            with_kept(&ui, |k| {
-                k.message = tr!(
-                    "Nothing to change: {output} already plays “{name}”.",
-                    output = out,
-                    name = profile.name
-                )
-            });
-            render(&ui);
-            return;
-        };
-        let reading = Reading::new(&tree).with_names(&crate::channel_names::of(&ui).get());
-        let message = preview_text(&preview, &|s| reading.source_name(s), &out);
-        ui.state::<State>().borrow_mut().profile_pending = Some((profile.clone(), output));
-        ask(
-            &ui,
-            tr!("Bring back “{name}” on {output}?", name = profile.name, output = out),
-            message,
-            tr!("Bring it back"),
-            false,
-            Pending { changes: Vec::new(), dangers: Vec::new() },
-        );
+        question(&ui, Asked::Profile(profile, output), false);
     });
 
     let w = weak.clone();
@@ -1264,7 +1614,7 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
         }
     });
 
-    let c = ctx.clone();
+    let (w, c) = (weak.clone(), ctx.clone());
     g.on_copy_column(move |from, to| {
         let outputs = c.at.state::<State>().borrow().column_outputs.clone();
         let (Some(from), Some(to)) = (
@@ -1278,6 +1628,12 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
             from = OutputKind::from_index(from).plain_name(),
             to = OutputKind::from_index(to).plain_name()
         );
+        if let (Some(ui), Some(tree)) = (w.upgrade(), tree_now(&c.at))
+            && let Some((_, Some(echo))) = mixes::copy_memo(&tree, from, to)
+        {
+            let (source, output) = names(&crate::channel_names::of(&ui).get(), &tree, echo, to);
+            notify(&ui, ToastKind::Info, kept_out_note(&source, &output));
+        }
         c.group(label, vec![to], move |tree| mixes::copy_output_edit(tree, from, to));
     });
 
@@ -1322,54 +1678,37 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
 
     let (w, c) = (weak.clone(), ctx.clone());
     g.on_undo(move || {
-        let entry = c.undo.lock().ok().and_then(|mut u| u.pop());
-        let current = tree_now(&w).is_some_and(|t| entry.as_ref().is_none_or(|e| e.still_there(&t)));
-        if let (Some(ui), Some(entry), false) = (w.upgrade(), &entry, current) {
-            notify(
-                &ui,
-                ToastKind::Warning,
-                tr!("Not undone: the mix was changed since. ({label})", label = entry.label),
-            );
-        }
-        if let Some(entry) = entry.filter(|_| current) {
-            c.send(move |tree| {
-                if !entry.still_there(tree) {
-                    return (Vec::new(), Vec::new());
-                }
-                let mut edit = MixEdit::default();
-                for memo in &entry.memos {
-                    let part = mixes::restore_edit(tree, memo);
-                    edit.changes.extend(part.changes);
-                    edit.cell_levels |= part.cell_levels;
-                }
-                edit.changes.extend(controls::listen_writes(tree, &entry.listen, true));
-                let dangers = edit.dangers();
-                (edit.changes, dangers)
-            });
-        }
-        if let Some(ui) = w.upgrade() {
-            render(&ui);
+        let Some(ui) = w.upgrade() else { return };
+        let Some(tree) = tree_now(&ui) else { return };
+        let Some(entry) = c.undo.lock().ok().and_then(|stack| stack.last().cloned()) else { return };
+        ui.state::<State>().borrow_mut().bringing = None;
+        if entry.still_there(&tree) {
+            c.take_back(entry, None);
+        } else {
+            question(&ui, Asked::Undo(entry), false);
         }
     });
+    super::on_toast_action(ui, ToastOwner::Mixes, |ui| ui.global::<MixesPage>().invoke_undo());
 
     let (w, c) = (weak.clone(), ctx.clone());
     g.on_ask_accepted(move || {
         let Some(ui) = w.upgrade() else { return };
         ui.global::<MixesPage>().set_asking(false);
-        let profile = ui.state::<State>().borrow_mut().profile_pending.take();
-        if let Some((profile, output)) = profile {
-            ui.state::<State>().borrow_mut().pending = None;
-            let out = OutputKind::from_index(output).plain_name();
-            let label = tr!("“{name}” on {output}", name = profile.name, output = out);
-            notify(
-                &ui,
-                ToastKind::Success,
-                tr!("{output} plays “{name}”. Undo brings the mix back.", output = out, name = profile.name),
-            );
-            c.group(label, vec![output], move |tree| profile.edit(tree, output));
-            return;
+        let (asked, pending) = {
+            let state = ui.state::<State>();
+            let mut s = state.borrow_mut();
+            (s.asked.take(), s.pending.take())
+        };
+        if let Some((asked, shown)) = asked {
+            let Some(tree) = tree_now(&ui) else { return };
+            if asked.previews(&tree) != shown {
+                return question(&ui, asked, true);
+            }
+            return match asked {
+                Asked::Profile(profile, output) => bring(&ui, &c, profile, output, shown),
+                Asked::Undo(entry) => c.take_back(entry, Some(shown)),
+            };
         }
-        let pending = ui.state::<State>().borrow_mut().pending.take();
         if let Some(p) = pending {
             c.send(move |_| (p.changes, p.dangers));
         }
@@ -1381,7 +1720,7 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
         let state = ui.state::<State>();
         let mut state = state.borrow_mut();
         state.pending = None;
-        state.profile_pending = None;
+        state.asked = None;
     });
 
     wire_profiles(&g, &weak);

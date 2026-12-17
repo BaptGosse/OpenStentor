@@ -1,6 +1,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::time::Duration;
 
+use i_slint_backend_testing::mock_elapsed_time;
 use openstentor_app::pages::{GuardedEditFn, GuardedEditor, mixes as page};
 use openstentor_app::{AppWindow, MixesPage, Ui};
 use openstentor_device::guard::Danger;
@@ -20,6 +22,10 @@ fn node(name: &str, props: &[(&str, Value)]) -> Node {
 }
 
 fn console() -> Node {
+    console_with(SOURCES)
+}
+
+fn console_with(sources: usize) -> Node {
     let mut root = Node::new("Rodecaster");
     let mut panel = Node::new("PHYSICALINTERFACE");
     for _ in 0..2 {
@@ -57,7 +63,7 @@ fn console() -> Node {
         root.children
             .push(node("MIXMINUSES", &[("outputMixMinus", Value::Int(i32::from(i == 6 || i >= 8)))]));
     }
-    for source in 0..SOURCES {
+    for source in 0..sources {
         for _ in 0..OUTPUTS {
             let text = if source < 2 { "0.5|0.5" } else { "-1|0" };
             root.children.push(node(
@@ -71,7 +77,7 @@ fn console() -> Node {
             ));
         }
     }
-    for id in 0..SOURCES {
+    for id in 0..sources {
         root.children.push(node("INPUTSOURCE", &[("inputId", Value::Int(id as i32))]));
     }
     for source in [1, 0] {
@@ -110,6 +116,44 @@ fn run(queue: &Queue, tree: &mut Node) -> (Vec<Change>, Vec<Danger>) {
     }
     *tree = slot.expect("tree");
     (all, dangers)
+}
+
+/// Like [`run`], on a console that links and unlinks its cells when it is asked to.
+fn carry_out(queue: &Queue, tree: &mut Node) -> Vec<Change> {
+    let mut all = Vec::new();
+    for edit in queue.borrow_mut().drain(..) {
+        let (changes, _) = edit(tree);
+        *tree = mixes::carried_out(tree, &changes);
+        all.extend(changes);
+    }
+    all
+}
+
+/// Carries out the first `kept` writes only, as a console that leaves in the middle.
+fn carry_out_a_part(queue: &Queue, tree: &mut Node, kept: usize) {
+    for edit in queue.borrow_mut().drain(..) {
+        let (changes, _) = edit(tree);
+        let kept = kept.min(changes.len());
+        *tree = mixes::carried_out(tree, &changes[..kept]);
+    }
+}
+
+fn set_mode(tree: &mut Node, output: usize, mode: i32) {
+    let (i, _) = tree.children_named("MIXMINUSES").nth(output).expect("output");
+    tree.children[i].set("outputMixMinus", Value::Int(mode));
+}
+
+fn set_cell(tree: &mut Node, source: i64, output: usize, key: &str, value: Value) {
+    let path = mixes::mix_path(tree, source, output).expect("cell");
+    tree.at_mut(&path).expect("cell").set(key, value);
+}
+
+fn level(text: &str) -> Value {
+    Value::String(text.into())
+}
+
+fn toast(ui: &AppWindow) -> String {
+    ui.global::<Ui>().get_toast_text().to_string()
 }
 
 fn names(changes: &[Change]) -> Vec<&str> {
@@ -195,30 +239,79 @@ fn turning_a_source_off_on_the_main_mix_gives_the_output_its_own_choice() {
 }
 
 #[test]
-fn im8_undo_leaves_a_mix_that_was_changed_since() {
+fn im8_undo_asks_before_it_touches_a_mix_that_was_changed_since() {
     let (ui, queue) = harness();
     let mut tree = console();
     page::apply(&ui, &tree);
     let g = ui.global::<MixesPage>();
     g.invoke_power(1, 1, false);
     run(&queue, &mut tree);
-    let (output, _) = tree.children_named("MIXMINUSES").nth(1).expect("output");
-    tree.children[output].set("outputMixMinus", Value::Int(1));
+    set_mode(&mut tree, 1, 1);
     page::apply(&ui, &tree);
     assert!(g.get_can_undo());
     g.invoke_undo();
-    let (changes, _) = run(&queue, &mut tree);
-    assert!(changes.is_empty(), "the newer choice stays");
-    assert!(ui.global::<Ui>().get_toast_text().contains("changed since"));
-    assert!(!g.get_can_undo());
+    assert!(g.get_asking() && g.get_ask_message().contains("changed meanwhile"));
+    g.invoke_ask_cancelled();
+    assert!(queue.borrow().is_empty(), "the newer choice stays");
+    page::apply(&ui, &tree);
+    assert!(g.get_can_undo(), "a step that was not sent is still there");
 
-    g.invoke_power(2, 1, false);
+    g.invoke_undo();
+    g.invoke_ask_accepted();
+    run(&queue, &mut tree);
+    assert_eq!(mixes::output_mode(&tree, 1), Some(OutputMode::MainMix));
+    assert!(!mixes::read(&tree).matrix[1].cells[1].disabled());
+    page::apply(&ui, &tree);
+    assert!(!g.get_can_undo(), "it leaves once it is sent");
+
+    g.invoke_power(0, 1, false);
     run(&queue, &mut tree);
     page::apply(&ui, &tree);
     g.invoke_undo();
+    assert!(!g.get_asking());
     let (changes, _) = run(&queue, &mut tree);
     assert!(!changes.is_empty(), "a mix nobody touched goes back");
-    assert_eq!(mixes::output_mode(&tree, 1), Some(OutputMode::MixMinus));
+    assert_eq!(mixes::output_mode(&tree, 1), Some(OutputMode::MainMix));
+}
+
+#[test]
+fn im8_a_step_that_was_put_back_by_hand_leaves_without_a_write() {
+    let (ui, queue) = harness();
+    let before = console();
+    let mut tree = before.clone();
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    g.invoke_power(1, 1, false);
+    run(&queue, &mut tree);
+    page::apply(&ui, &before);
+    g.invoke_undo();
+    assert!(!g.get_asking() && queue.borrow().is_empty());
+    assert!(toast(&ui).contains("changed since"));
+    assert!(!g.get_can_undo());
+}
+
+#[test]
+fn im8_a_fader_that_moved_does_not_stop_the_undo_and_its_source_is_left_alone() {
+    let (ui, queue) = harness();
+    let mut tree = console();
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    g.invoke_level(0, 1, 0.2);
+    carry_out(&queue, &mut tree);
+    page::apply(&ui, &tree);
+    g.invoke_power(1, 1, false);
+    carry_out(&queue, &mut tree);
+    for moved in ["0.6|0.9", "0.2|0.9"] {
+        let mut tree = tree.clone();
+        set_cell(&mut tree, 0, 1, "mixLevelWithAnchor", level(moved));
+        page::apply(&ui, &tree);
+        g.invoke_undo();
+        assert!(!g.get_asking(), "{moved}: only the fader moved");
+        let kept = queue.borrow_mut().split_off(1);
+        let (changes, _) = run(&queue, &mut tree);
+        assert_eq!(names(&changes), ["mixLinkRequest", "mixDisabled"], "{moved}: no level is written");
+        drop(kept);
+    }
 }
 
 #[test]
@@ -465,13 +558,24 @@ fn a_mix_kept_under_a_name_is_brought_back_after_the_question_and_can_be_undone(
     g.invoke_refresh();
     g.invoke_profile_applied(0);
     assert!(g.get_asking() && !g.get_ask_danger());
-    assert!(g.get_ask_message().contains("Turned off"), "{}", g.get_ask_message());
+    assert!(g.get_ask_message().contains("its own choice of sources"), "{}", g.get_ask_message());
+    let rows: Vec<_> =
+        g.get_ask_rows().iter().map(|r| (r.level.to_string(), r.detail.to_string(), r.louder)).collect();
+    assert_eq!(
+        rows,
+        [
+            ("-6.0 dB".to_string(), "Follows the fader".to_string(), false),
+            ("-6.0 dB → off".to_string(), "Off".to_string(), false)
+        ],
+        "every source on a fader with its level"
+    );
     assert!(queue.borrow().is_empty(), "nothing is sent before the answer");
     g.invoke_ask_cancelled();
     assert!(!g.get_asking() && queue.borrow().is_empty());
 
     g.invoke_profile_applied(0);
     g.invoke_ask_accepted();
+    assert!(!toast(&ui).contains("plays “Podcast”"), "nothing is sent yet");
     let (changes, _) = run(&queue, &mut tree);
     assert!(!changes.is_empty());
     assert_eq!(mixes::output_mode(&tree, 2), Some(OutputMode::Custom));
@@ -479,11 +583,129 @@ fn a_mix_kept_under_a_name_is_brought_back_after_the_question_and_can_be_undone(
     assert!(mixes::read(&tree).matrix[0].cells[2].linked(), "the other sources stay as they were");
 
     page::apply(&ui, &tree);
+    assert!(toast(&ui).contains("plays “Podcast”"), "{}", toast(&ui));
     assert!(g.get_can_undo());
     g.invoke_undo();
     run(&queue, &mut tree);
     assert_eq!(mixes::output_mode(&tree, 2), Some(OutputMode::MainMix));
     assert!(!mixes::read(&tree).matrix[1].cells[2].disabled());
+}
+
+/// A window with the profile "Loud", where source 0 has an own level of 0.8, ready to be brought
+/// back on Headphones 3, where the fader of that source is down.
+fn with_a_loud_profile() -> (AppWindow, Queue, Node) {
+    let (ui, queue) = harness();
+    let mut tree = console();
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    g.invoke_level(0, 1, 0.8);
+    carry_out(&queue, &mut tree);
+    set_cell(&mut tree, 0, 2, "mixLevelWithAnchor", level("0|0"));
+    page::apply(&ui, &tree);
+    g.set_selected_output(1);
+    g.invoke_profile_saved("Loud".into());
+    g.set_selected_output(2);
+    g.invoke_refresh();
+    (ui, queue, tree)
+}
+
+#[test]
+fn the_question_puts_what_becomes_louder_first_and_marks_it() {
+    let (ui, _, _) = with_a_loud_profile();
+    let g = ui.global::<MixesPage>();
+    g.invoke_profile_applied(0);
+    let rows = g.get_ask_rows();
+    let first = rows.row_data(0).expect("row");
+    assert!(first.louder);
+    assert_eq!((first.level.as_str(), first.detail.as_str()), ("-inf → +1.5 dB", "Own level"));
+    assert!(!rows.row_data(1).expect("row").louder);
+}
+
+#[test]
+fn a_mix_that_changes_under_the_question_is_asked_again_and_not_written() {
+    let (ui, queue, mut tree) = with_a_loud_profile();
+    let g = ui.global::<MixesPage>();
+    g.invoke_profile_applied(0);
+    assert!(!g.get_ask_again());
+    set_cell(&mut tree, 1, 2, "mixLevelWithAnchor", level("0.9|0.9"));
+    page::apply(&ui, &tree);
+    g.invoke_ask_accepted();
+    assert!(g.get_asking() && g.get_ask_again() && queue.borrow().is_empty());
+    assert!(g.get_ask_message().contains("changed meanwhile"));
+    assert!(g.get_ask_rows().iter().any(|r| r.level == "+3.0 dB"));
+
+    g.invoke_ask_accepted();
+    assert!(!g.get_asking());
+    set_cell(&mut tree, 1, 2, "mixLevelWithAnchor", level("0.5|0.5"));
+    assert!(carry_out(&queue, &mut tree).is_empty(), "it changed before the writes were made");
+    page::apply(&ui, &tree);
+    assert!(g.get_asking() && g.get_ask_again());
+    g.invoke_ask_accepted();
+    assert!(!carry_out(&queue, &mut tree).is_empty());
+    page::apply(&ui, &tree);
+    assert!(toast(&ui).contains("plays “Loud”"));
+}
+
+#[test]
+fn a_profile_that_got_there_in_part_is_told_and_can_be_undone() {
+    let (ui, queue, mut tree) = with_a_loud_profile();
+    let before = tree.clone();
+    let g = ui.global::<MixesPage>();
+    g.invoke_profile_applied(0);
+    g.invoke_ask_accepted();
+    carry_out_a_part(&queue, &mut tree, 1);
+    page::apply(&ui, &tree);
+    assert!(!toast(&ui).contains("Loud"), "the console may still answer: {}", toast(&ui));
+    mock_elapsed_time(Duration::from_millis(1100));
+    assert!(toast(&ui).contains("still plays what it played"), "{}", toast(&ui));
+    assert_eq!(ui.global::<Ui>().get_toast_action(), "Undo");
+    assert!(g.get_can_undo());
+    g.invoke_undo();
+    assert!(!g.get_asking(), "the step starts from what got there");
+    carry_out(&queue, &mut tree);
+    assert_eq!(mixes::output_memo(&tree, 2), mixes::output_memo(&before, 2));
+}
+
+#[test]
+fn a_profile_cut_by_a_disconnection_keeps_its_undo() {
+    let (ui, queue, mut tree) = with_a_loud_profile();
+    set_mode(&mut tree, 2, 2);
+    page::apply(&ui, &tree);
+    let g = ui.global::<MixesPage>();
+    g.invoke_profile_applied(0);
+    g.invoke_ask_accepted();
+    carry_out_a_part(&queue, &mut tree, 1);
+    page::forget(&ui);
+    assert!(!g.get_can_undo());
+    page::apply(&ui, &tree);
+    assert!(toast(&ui).contains("Only a part of “Loud”"), "{}", toast(&ui));
+    assert!(g.get_can_undo());
+    g.invoke_undo();
+    carry_out(&queue, &mut tree);
+    assert!(mixes::read(&tree).matrix[0].cells[2].linked());
+}
+
+#[test]
+fn a_profile_that_was_never_written_is_told() {
+    let (ui, queue, tree) = with_a_loud_profile();
+    let g = ui.global::<MixesPage>();
+    g.invoke_profile_applied(0);
+    g.invoke_ask_accepted();
+    queue.borrow_mut().clear();
+    page::apply(&ui, &tree);
+    assert!(toast(&ui).contains("was not brought back"), "{}", toast(&ui));
+}
+
+#[test]
+fn a_copy_to_a_caller_output_keeps_its_own_source_off_and_says_so() {
+    let (ui, queue) = harness();
+    let mut tree = console_with(9);
+    page::apply(&ui, &tree);
+    ui.global::<MixesPage>().invoke_copy_column(0, 8);
+    assert!(toast(&ui).contains("stays off"), "{}", toast(&ui));
+    run(&queue, &mut tree);
+    assert_eq!(mixes::output_mode(&tree, 8), Some(OutputMode::Custom));
+    assert!(mixes::read(&tree).matrix[8].cells[8].disabled());
 }
 
 #[test]

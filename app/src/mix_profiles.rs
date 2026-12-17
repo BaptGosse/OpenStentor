@@ -5,7 +5,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use openstentor_device::mix_profiles::{MixProfile, clean};
+use openstentor_device::mix_profiles::{MixProfile, clean, kept};
 use openstentor_device::mixes::{CellMemo, CellState};
 use openstentor_i18n::tr;
 use serde::{Deserialize, Serialize};
@@ -75,7 +75,8 @@ impl Saved {
                     .cells
                     .into_iter()
                     .filter_map(|c| {
-                        Some(CellMemo { source: c.source, state: state_of(&c.state)?, level: c.level })
+                        let state = state_of(&c.state)?;
+                        kept(CellMemo { source: c.source, state, level: c.level, anchor: None })
                     })
                     .collect();
                 (!name.is_empty()).then_some(MixProfile { name, cells })
@@ -105,7 +106,7 @@ impl Profiles {
                 Ok(saved) => (saved.profiles(), false),
                 Err(_) => (Vec::new(), true),
             },
-            Err(_) => (Vec::new(), false),
+            Err(e) => (Vec::new(), e.kind() != io::ErrorKind::NotFound),
         };
         Profiles { list, file: Some(file), damaged }
     }
@@ -166,9 +167,9 @@ mod tests {
         MixProfile {
             name: name.into(),
             cells: vec![
-                CellMemo { source: 0, state: CellState::Linked, level: None },
-                CellMemo { source: 3, state: CellState::Unlinked, level },
-                CellMemo { source: 4, state: CellState::Disabled, level: None },
+                CellMemo::plain(0, CellState::Linked),
+                CellMemo { source: 3, state: CellState::Unlinked, level, anchor: None },
+                CellMemo::plain(4, CellState::Disabled),
             ],
         }
     }
@@ -213,6 +214,31 @@ mod tests {
         assert!(kept.save(profile("A", None)).is_err());
         assert_eq!(fs::read_to_string(one.path().join(FILE)).expect("read"), "{ not json");
         assert!(Profiles::in_folder(two.path()).list().is_empty());
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_opened_is_not_taken_for_an_empty_one() {
+        let dir = tempfile::tempdir().expect("dir");
+        fs::create_dir(dir.path().join(FILE)).expect("something in the way");
+        let mut kept = Profiles::in_folder(dir.path());
+        assert!(kept.save(profile("A", None)).is_err());
+        assert!(dir.path().join(FILE).is_dir());
+    }
+
+    #[test]
+    fn a_level_of_the_file_stays_within_the_scale_and_an_own_level_needs_one() {
+        let dir = tempfile::tempdir().expect("dir");
+        fs::write(
+            dir.path().join(FILE),
+            r#"{ "profiles": [ { "name": "X", "cells": [
+                { "source": 1, "state": "own_level", "level": 40.0 },
+                { "source": 2, "state": "own_level" } ] } ] }"#,
+        )
+        .expect("write");
+        let kept = Profiles::in_folder(dir.path());
+        let cells = &kept.list()[0].cells;
+        assert_eq!(cells.len(), 1);
+        assert_eq!((cells[0].source, cells[0].level), (1, Some(1.0)));
     }
 
     #[test]
