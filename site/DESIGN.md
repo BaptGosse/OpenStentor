@@ -50,6 +50,19 @@ knob, their letters follow the pads.
 - `src/lib/home/film.ts` ties it to the page; `copy.ts` and `download.ts` hold the words.
 - Each language is written for itself. Neither is the translation of the other.
 
+### Light page, dark page
+
+The same film, the same camera, words and lengths. Only the light changes, at once and at any place of the scroll: `Stage.light()`.
+
+- By day the console is black on paper: large soft boxes, a shadow, a ring printed in ink.
+- At night it is a black object in a dark studio (`NIGHT` in `model.ts`, `STUDIOS.night` in `stage.ts`). Narrow strips behind it and on
+  its sides draw its edges; the sun is weak, so that its top stays black; the caps stay white. The lamps light more of the console, and
+  a little of the table close to it (`table.ts`): light on a surface, never a halo behind the object. The ground is `--stage`, #26262b, not black. The ring
+  is made of light.
+- An edge thinner than a pixel is not lit: it would be dotted.
+- Everything in the page takes its colours from `app.css`: `light-dark()` for a colour, `var(--day, …) var(--night, …)` for anything else.
+- The pictures without film have a dark set, `*-dark.webp`, made for that ground and no heavier than the light one. The social pictures have one look.
+
 ### Phones, tablets, narrow windows
 
 The home page is complete as its pictures, with or without scripts, and stays so at every moment. The
@@ -90,7 +103,7 @@ brought close to them but never behind:
 - The console is the design of its maker, shown to say what the software works with: no mark on it,
   theirs or ours, and the sentence under the opening says whose it is.
 - Its display shows our own picture, never the home screen of the console. Pictures of settings are
-  screenshots of the application. They are kept in `screenshots/`, as WebP at 2560 px, so that a publication does not build the application (a PNG put there wins); `bun run pictures`, which the
+  screenshots of the application. They go in `screenshots/`, as PNG; `bun run pictures`, which the
   build starts, makes the WebP files the pages serve. Drawings of the interface can stand in for them.
 - Their name appears in plain text only, never in a headline nor before our name in a title. No
   comparison with other software.
@@ -109,13 +122,39 @@ Save-Data and no JavaScript: the drawing, still.
 
 Same type, grounds and bar, no other animation. Features opens with five pages of the application,
 large, one idea for each, then goes point by point. The tests page is a log: one lamp for each check, by epic
-and kind, then the list. Light and dark; the home page is always light.
+and kind, then the list. Light and dark, like the home page.
 
 The legal notice, linked from the foot of every page, puts what the law asks for first. Who publishes
-the site, and what is shown of them, is decided in `src/lib/legal/publisher.ts` alone; `fr.ts` and
-`en.ts` hold the words. `/licences.txt` gathers the notices of the libraries and the typeface the pages
+the site, and what is shown of them, is decided in `src/lib/legal/publisher.ts` alone; each language folder
+(`src/lib/lang/<code>/legal.ts`) holds the words. `/licences.txt` gathers the notices of the libraries and the typeface the pages
 carry: add a line to `src/lib/server/licences.ts` with any new one. A new request, cookie or stored
 value changes the text of the notice too.
+
+## Theme
+
+System, light or dark (`ThemeMenu.svelte`). System is the default and follows the computer live; a computer that asks for nothing gets light
+pages. The choice is kept in `site-theme`, as the language is (`keep.ts`), and `theme.ts` holds the rule. The script of the head of every page
+(`src/lib/lang/inline.txt`, made by `campaign/language.ts`, its hash in the policy) writes `data-theme`, `color-scheme`, the two `theme-color` tags and the
+condition of the dark pictures before anything is painted, then asks for the first picture of the home page, once, in the right theme. The style
+sheet alone picks the word and the drawing of the switch, so that nothing moves when the scripts arrive.
+
+In the bar, the word of the switch leaves under 64rem, the links under 44rem, the word of the download button between 44 and 49rem and under 32rem, the name of the
+site under 23rem, the name of the language when the text is twice as large on a small phone. Each stays for screen readers.
+
+## Languages
+
+The site is written in English (`/`), French, German, Dutch, Italian, Spanish, Simplified Chinese, Russian
+and Danish (`/<code>/`). `src/lib/lang/languages.ts` is the only list: code, name in itself, flag, tag,
+`og:locale`, region of the formats, direction, script, typography. No component tests a language. The texts
+of a language are in its folder `src/lib/lang/<code>/`, typed: a missing text does not compile, a page not
+translated yet is named in `index.ts` and is not offered (no route, no `hreflang`, no sitemap line, links to it
+lead to the English page). The home page of a language it does not know is never a redirection: only `/`,
+at the first visit, goes to the language of the browser (the script of the head, made from
+`src/lib/lang/choose.ts`), and a choice made in the menu, kept in local storage, wins. Radio Canada has neither
+Cyrillic nor Chinese: Russian pages add Onest, Chinese pages Noto Sans SC cut to their characters
+(`bun run fonts`), under the same font name, so that the letters of the film and the names drawn in the 3D scene
+need nothing else. `PSEUDO=1 bun run build` adds `/qps/`, English longer by a third with accents, to try the
+layout; it is never published. How to translate: `docs/translating.md`.
 
 `?sample` on the home and downloads pages shows them with an invented release, with `bun run dev` only.
 
@@ -126,9 +165,9 @@ value changes the text of the notice too.
   has no slash, leads to no page, or when a French page links to an English-only page without saying so.
 - The first visit to `/` goes by itself to the language of the browser when the site has it, English otherwise. A language
   chosen by a click is remembered (`site-language`) and wins; an address that names a language is respected; a click
-  from inside the site is not a first visit. The decision is one function, `CHOOSE` in `src/lib/language.ts`, run by an
-  inline script of the head whose hash `vite.config.ts` puts in the policy. Never test the user agent. To add a language, add
-  its home page to `HOMES`.
+  from inside the site is not a first visit. The decision is one function, `chooseLanguage` in `src/lib/lang/choose.ts`,
+  run by an inline script of the head (`src/lib/lang/inline.txt`) whose hash `vite.config.ts` puts in the policy. Never test
+  the user agent. To add a language, follow `docs/translating.md`.
 - `SOURCE_PUBLIC` in `src/lib/config.ts` says whether the repository can be read. While it is false no page links to
   it, its releases, issues or files, nor shows `cargo install --git`: a sentence says that the source code comes with the
   first version. The legal notice then needs a contact: the `email` of `PUBLISHER`; the build of the workflow

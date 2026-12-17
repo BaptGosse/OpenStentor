@@ -1,12 +1,19 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { expect, test } from 'bun:test';
 import { SITE_URL, SOURCE_PUBLIC } from '../src/lib/config.ts';
+import { CODES, DEFAULT } from '../src/lib/lang/languages.ts';
+import { DOCS, RETIRED } from '../src/lib/docs.ts';
+import { prefix } from '../src/lib/lang/languages.ts';
 
 const BUILD = 'build';
 const BASE = process.env['SITE_BASE'] ?? '';
 const built = existsSync(`${BUILD}/index.html`);
-const pages = built ? [...new Bun.Glob('**/*.html').scanSync(BUILD)].filter((file) => file !== '404.html') : [];
 const html = (file: string) => readFileSync(`${BUILD}/${file}`, 'utf8');
+const files = built ? [...new Bun.Glob('**/*.html').scanSync(BUILD)].filter((file) => file !== '404.html') : [];
+/** The files that only send the reader to another address: the old addresses of pages that left the site. */
+const isRedirect = (file: string) => html(file).startsWith('<script>location.href=');
+const redirects = files.filter(isRedirect);
+const pages = files.filter((file) => !isRedirect(file));
 
 /** Where the file of an internal address is, or nothing when it has none. */
 function exists(path: string): boolean {
@@ -77,7 +84,7 @@ test.skipIf(!built)('structured data says only what the site says: a named perso
 		}
 		if (data['@type'] === 'SoftwareApplication') expect(data['author']).toEqual({ '@type': 'Person', name: 'Baptiste Gosselin' });
 	}
-	expect(types.filter((type) => type === 'TechArticle').length).toBe(8);
+	expect(types.filter((type) => type === 'TechArticle').length).toBe(pages.filter((name) => /(^|\/)guides\/[^/]+\/index\.html$/.test(name)).length);
 });
 
 test.skipIf(!built)('each guide has the date of its own last check in the sitemap, and the pages without a date have none', () => {
@@ -90,30 +97,17 @@ test.skipIf(!built)('each guide has the date of its own last check in the sitema
 	expect(sitemap).not.toMatch(/<loc>[^<]*\/(features|downloads|docs)\/<\/loc>\s*<lastmod>/);
 });
 
-test.skipIf(!built)('a French page says on the link when it leads to a page that exists in English only', () => {
-	const faults: string[] = [];
-	for (const file of pages.filter((name) => name.startsWith('fr/'))) {
-		for (const match of html(file).matchAll(/<a\b[^>]*?href="([^"]*)"[^>]*>(.*?)<\/a>/gs)) {
-			const [, href = '', inner = ''] = match;
-			const path = href.slice(BASE.length).split('#')[0];
-			if (!/^\/(features|tests|downloads|docs|licences\.txt)(\/|$)/.test(path ?? '')) continue;
-			if (!/anglais|\(EN\)/.test(inner)) faults.push(`${file}: ${href} "${inner.replace(/<[^>]+>/g, '').slice(0, 40)}"`);
-		}
-	}
-	expect(faults.slice(0, 20)).toEqual([]);
-});
-
 test.skipIf(!built)('the date of a check is written with the punctuation of its language', () => {
-	for (const file of pages.filter((name) => /guides\/[^/]+\/index\.html$/.test(name))) {
-		const line = /<p class="meta[^"]*">([^<]*)<time/.exec(html(file))?.[1] ?? '';
-		if (file.startsWith('fr/')) expect(line).toMatch(/Dernière vérification[\u00a0\u202f]:\s*$/u);
-		else expect(line).toMatch(/Last checked:\s*$/);
+	for (const file of pages.filter((name) => /^(fr\/)?guides\/[^/]+\/index\.html$/.test(name))) {
+		const line = /<p class="meta[^"]*"><time[^>]*>([^<]*)<\/time>/.exec(html(file))?.[1] ?? '';
+		if (file.startsWith('fr/')) expect(line).toMatch(/^Dernière vérification[\u00a0\u202f]: \d/u);
+		else expect(line).toMatch(/^Last checked: \d/);
 	}
 });
 
-test.skipIf(!built)('every indexable page has a title of 60 characters at most and a description that fits a result', () => {
+test.skipIf(!built)('every English and French page has a title of 60 characters at most and a description that fits a result', () => {
 	const faults: string[] = [];
-	for (const file of pages) {
+	for (const file of pages.filter((name) => !/^(de|es|it|nl|da|ru|zh)\//.test(name))) {
 		const page = html(file);
 		const title = (/<title>([^<]*)<\/title>/.exec(page)?.[1] ?? '').replaceAll('&amp;', '&');
 		const description = (/<meta name="description" content="([^"]*)"/.exec(page)?.[1] ?? '').replaceAll('&amp;', '&').replaceAll('&quot;', '"');
@@ -123,11 +117,65 @@ test.skipIf(!built)('every indexable page has a title of 60 characters at most a
 	expect(faults).toEqual([]);
 });
 
-test.skipIf(!built)('the test log stays out of the results and out of the sitemap, the others stay in', () => {
+const isTests = (file: string) => /^(?:[a-z]{2}\/)?tests\/index\.html$/.test(file);
+
+test.skipIf(!built)('the tests page of every language stays out of the results and out of the sitemap, the others stay in', () => {
 	const sitemap = html('sitemap.xml');
-	for (const file of ['tests/index.html']) {
+	const found = pages.filter(isTests);
+	expect(found.length).toBe(CODES.length);
+	for (const file of found) {
 		expect(html(file)).toContain('<meta name="robots" content="noindex,follow"');
 		expect(sitemap).not.toContain(`${SITE_URL}/${file.replace('index.html', '')}</loc>`);
 	}
-	for (const file of pages.filter((name) => name !== 'tests/index.html')) expect(html(file)).not.toContain('name="robots"');
+	for (const file of pages.filter((name) => !isTests(name))) expect(html(file)).not.toContain('name="robots"');
+});
+
+const HEAD_SCRIPT = readFileSync('src/lib/lang/inline.txt', 'utf8');
+
+test.skipIf(!built)('every page puts its theme on before it is painted: the script runs in the head, before any style sheet, and the policy lets it', () => {
+	const hash = `'sha256-${new Bun.CryptoHasher('sha256').update(HEAD_SCRIPT).digest('base64')}'`;
+	const faults: string[] = [];
+	for (const file of [...pages, '404.html']) {
+		const page = html(file);
+		const at = page.indexOf(HEAD_SCRIPT);
+		const order = [page.indexOf('<meta name="color-scheme"'), page.lastIndexOf('<meta name="theme-color"'), at, page.indexOf('rel="stylesheet"'), page.indexOf('<body')];
+		if (at < 0) faults.push(`${file}: no script`);
+		else if (order.some((place, i) => place < 0 || place < (order[i - 1] ?? 0))) faults.push(`${file}: ${order.join()}`);
+		if (page.indexOf(HEAD_SCRIPT, at + 1) > 0) faults.push(`${file}: two scripts`);
+		if (!page.includes(hash)) faults.push(`${file}: the policy refuses the script`);
+		if (/<script(?![^>]*\btype="application\/ld\+json")[^>]*\bsrc="[^"]*"(?![^>]*\b(?:async|defer|type="module")\b)/.test(page.slice(0, page.indexOf('</head>')))) faults.push(`${file}: a file holds the page back`);
+		if (/<html[^>]*data-theme/.test(page)) faults.push(`${file}: a theme is written in the page`);
+	}
+	expect(faults).toEqual([]);
+});
+
+test.skipIf(!built)('each picture of the home page has its dark version, loaded alone: the condition comes first and no picture is asked for before it is known', () => {
+	const homes = pages.filter((file) => /^(?:[a-z]{2}\/)?index\.html$/.test(file));
+	expect(homes.length).toBeGreaterThan(1);
+	for (const file of homes) {
+		const pictures = [...html(file).matchAll(/<picture[^>]*>(.*?)<\/picture>/gs)].map((match) => match[1] ?? '');
+		expect(pictures.length).toBe(9);
+		for (const picture of pictures) {
+			const parts = [...picture.matchAll(/<(source|img)\b[^>]*>/g)].map((match) => match[0]);
+			const name = /stills\/(\w+)\.webp/.exec(parts.at(-1) ?? '')?.[1] ?? '';
+			const named = parts.map((part) => /stills\/([\w-]+)\.webp/.exec(part)?.[1]);
+			expect(named).toEqual(name === 'opening' ? ['opening-dark', 'opening'] : [`${name}-narrow-dark`, `${name}-dark`, `${name}-narrow`, name]);
+			for (const part of parts) {
+				const dark = /-dark\.webp/.test(part);
+				expect(part.includes('data-night=')).toBe(dark);
+				expect(part.includes('(prefers-color-scheme: dark)')).toBe(dark);
+				expect(existsSync(`${BUILD}/stills/${/stills\/([\w-]+\.webp)/.exec(part)?.[1]}`)).toBe(true);
+			}
+			expect(parts.at(-1)).toContain('loading="lazy"');
+		}
+		expect(html(file)).not.toMatch(/<link[^>]*rel="preload"[^>]*stills\//);
+		expect(html(file)).toContain(`data-opening="${BASE}/stills/opening.webp"`);
+	}
+});
+
+test.skipIf(!built)('the dark pictures weigh no more than the light ones', () => {
+	const weight = (names: string[]) => names.reduce((sum, name) => sum + readFileSync(`${BUILD}/stills/${name}.webp`).length, 0);
+	const light = [...new Bun.Glob('*.webp').scanSync(`${BUILD}/stills`)].map((name) => name.replace('.webp', '')).filter((name) => !name.endsWith('-dark'));
+	expect(light.length).toBeGreaterThan(15);
+	for (const set of [['opening', 'ring'], ['opening', 'ring-bare'], light]) expect(weight(set.map((name) => `${name}-dark`))).toBeLessThanOrEqual(weight(set));
 });

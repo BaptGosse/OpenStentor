@@ -44,8 +44,8 @@
 		gap: 0.5rem;
 		padding: 0.4375rem 0.875rem 0.4375rem 1rem;
 		border-radius: 99px;
-		background: var(--os-paper);
-		color: var(--os-ink);
+		background: light-dark(var(--os-paper), #3a3a42);
+		color: var(--ink);
 		font-size: 0.9375rem;
 		font-weight: 600;
 		text-decoration: none;
@@ -61,7 +61,7 @@
 
 	@media (hover: hover) {
 		a:hover {
-			background: #e6e6ea;
+			background: light-dark(#e6e6ea, #4a4a54);
 		}
 	}
 

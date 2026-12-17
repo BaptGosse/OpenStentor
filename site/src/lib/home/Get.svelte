@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { formatSize } from '#lib/format.ts';
-	import type { Lang } from './copy.ts';
-	import { DOWNLOAD } from './download.ts';
+	import { page } from '$app/state';
+	import { fill } from '#lib/lang/plural.ts';
+	import { needed } from '#lib/lang/needed.ts';
 	import type { Machine } from './machine.svelte.ts';
 
-	let { machine, lang, large = false }: { machine: Machine; lang: Lang; large?: boolean } = $props();
+	let { machine, lang, large = false }: { machine: Machine; lang: string; large?: boolean } = $props();
 
-	const text = $derived(DOWNLOAD[lang]);
+	const text = $derived(needed(page.data.download));
 	const { system, family } = $derived(machine.choice);
 	const name = $derived(system === 'linux' ? (machine.sure && family !== 'other' ? text.families[family].split(',')[0] : 'Linux') : text.systems[system]);
 	const direct = $derived(machine.sure ? machine.file : null);
@@ -16,10 +17,10 @@
 {#if !machine.release}
 	<a class={['action', large && 'large']} href="#downloads">{text.button.soon}</a>
 {:else if direct}
-	<a class={['action', large && 'large']} href={direct.url} rel="external" onclick={() => setTimeout(() => document.getElementById('next')?.scrollIntoView(), 400)}>{text.button.file(name ?? '')}</a>
+	<a class={['action', large && 'large']} href={direct.url} rel="external" onclick={() => setTimeout(() => document.getElementById('next')?.scrollIntoView(), 400)}>{fill(text.button.file, { name: name ?? '' })}</a>
 	{#if large}<p>{detail}</p>{/if}
 {:else}
-	<a class={['action', large && 'large']} href="#downloads">{machine.file || !machine.sure ? text.button.file(name ?? '') : text.button.plain}</a>
+	<a class={['action', large && 'large']} href="#downloads">{machine.file || !machine.sure ? fill(text.button.file, { name: name ?? '' }) : text.button.plain}</a>
 {/if}
 
 <style>

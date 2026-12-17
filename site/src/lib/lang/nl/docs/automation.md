@@ -1,0 +1,381 @@
+# Automatisering en bediening op afstand
+
+Elke bediening van de console kan worden geautomatiseerd, en meerdere programma’s kunnen er tegelijk gebruik van maken.
+Slechts één proces praat met de console: de app. Zolang die draait, lopen de opdrachtregel en elk
+ander programma via zijn **lokale socket**; draait de app niet, dan opent de opdrachtregel de
+console zelf. Dezelfde opdrachten zijn beschikbaar, als je ze inschakelt, via **WebSocket** en
+**OSC**, en de **MIDI**-padtriggers van de console kunnen elk ervan starten.
+
+- Versie van de interface: **1** (`api.version`). Ze verandert alleen als er iets wordt verwijderd of
+  iets een andere betekenis krijgt; nieuwe methoden en nieuwe velden kunnen op elk moment verschijnen, dus clients moeten
+  velden die ze niet kennen negeren.
+- Opdrachten gebruiken namen die mensen begrijpen: een kanaal is een getal van 1 tot 9 of een naam, een pad is een bank en een
+  pad, geteld vanaf 1. Ruwe paden in de toestandsboom van de console zijn nooit nodig.
+
+## Opdrachtregel
+
+```
+openstentor                              # opent de toepassing (een tweede start toont het eerste venster)
+openstentor info | channels | pads | recordings
+openstentor channel 3 mute [on|off|toggle]      # kanaal 3, of V1, V2, "Combo 1"...
+openstentor channel 3 unmute
+openstentor channel 2 listen [on|off|toggle]    # alleen fysieke kanalen
+openstentor channel V2 level 80%                # alleen virtuele faders (7 tot en met 9); 0.8 werkt ook
+openstentor pad press BANK PAD
+openstentor pad save BANK PAD [--cut] [--output DIR]   # bewaart het geluid van een pad op deze computer
+openstentor bank select N | next | previous
+openstentor record start|pause|resume|stop|marker|status
+openstentor show list | save [--include-credentials] [--output DIR]   # (ook: save-show)
+openstentor param list | get NAME | set NAME VALUE
+openstentor watch [--topic T]... [--channel C]... [--meters [HZ]]
+openstentor midi devices | monitor | note CHANNEL NOTE [--velocity V] [--duration MS]
+openstentor consoles                                    # alle consoles, met de namen die --console aanneemt
+openstentor raise
+openstentor raw get|set PATH NAME [VALUE] --unsafe     # alleen voor ontwikkelaars
+openstentor raw watch                                   # elke wijziging van een eigenschap (console naar zichzelf)
+openstentor realign                                     # zegt welke niveaus niet die van de fader zijn
+openstentor completions bash|zsh|fish|elvish|powershell
+openstentor man                                         # manpagina op de standaarduitvoer
+```
+
+`--console NAME|KEY` kiest een console wanneer er meerdere zijn aangesloten, zie [Meerdere
+consoles](#several-consoles). `--json` toont het resultaat van elke opdracht als JSON, `--demo` gebruikt de gesimuleerde console (`--demo duo` de gesimuleerde RØDECaster Duo, `--demo pro-ii` of `--demo` alleen de Pro II) (en de
+demosocket van de app, als een demo-app draait). Herhaal `--demo` om meerdere
+consoles tegelijk te simuleren: `--demo pro-ii --demo duo`. Afsluitcodes: 0 gelukt, 1 mislukt, 2 verkeerd
+gebruik. `--page PAGE`, `--screenshot FILE` en `--theme light|dark|system` gelden nog steeds voor de app
+zonder opdracht. `--demo` en `--screenshot` zijn licht zonder `--theme`, wat de computer ook instelt.
+
+Installeer de shell-aanvullingen en de man-pagina bijvoorbeeld zo:
+
+```
+openstentor completions bash > ~/.local/share/bash-completion/completions/openstentor
+openstentor man > ~/.local/share/man/man1/openstentor.1
+```
+
+`set PATH NAME VALUE` is nu `raw set PATH NAME VALUE --unsafe`, en de oude uitvoer van `watch` is
+`raw watch`; `watch` toont de gebeurtenissen voor mensen hieronder.
+
+## Lokale socket
+
+`$XDG_RUNTIME_DIR/openstentor.sock` (`openstentor-demo.sock` voor `--demo`, `openstentor-demo-duo.sock` voor `--demo duo`, bij meerdere worden de namen aaneengevoegd; `OPENSTENTOR_SOCKET`
+overschrijft het pad). JSON-RPC 2.0, één JSON-bericht per regel, UTF-8. Regels zijn beperkt tot 64 KiB.
+Een client die te langzaam leest (256 berichten achter) of een te lange regel verstuurt, wordt losgekoppeld.
+Verzoeken zonder `id` zijn notificaties en krijgen geen antwoord.
+
+```
+-> {"jsonrpc":"2.0","id":1,"method":"channel.mute","params":{"channel":3,"muted":true}}
+<- {"jsonrpc":"2.0","id":1,"result":{"ok":true}}
+-> {"jsonrpc":"2.0","id":2,"method":"channel.mute","params":{"channel":42,"muted":true}}
+<- {"jsonrpc":"2.0","id":2,"error":{"code":-32001,"message":"channel 42 does not exist; channels are numbered 1 to 9","data":{"code":"unknown_channel"}}}
+```
+
+Schrijfopdrachten worden voor de console in de wachtrij gezet en meteen beantwoord; lees de toestand (of abonneer je op gebeurtenissen)
+om het effect te zien, dat de console enkele milliseconden later bevestigt. Batchverzoeken worden niet
+ondersteund.
+
+### Methoden
+
+| Methode | Parameters | Resultaat |
+|---|---|---|
+| `api.version` | geen | `{api_version, app, app_version}` |
+| `consoles.list` | geen | `[{number, name, model, state, shown}]`, met `key` op de lokale socket |
+| `state.get` | geen | verbinding, console, `channels[]`, huidige padbank, recorder |
+| `channels.list` | geen | `[{channel, label, name, virtual, muted, listening, level}]` |
+| `channel.mute` | `channel`, `muted` | `{ok}` |
+| `channel.listen` | `channel`, `on` (fysieke kanalen) | `{ok}` |
+| `channel.level` | `channel`, `level` 0 tot 1 (alleen virtuele faders) | `{ok}` |
+| `pads.list` | geen | `[{bank, pad, kind, name, active, file}]` |
+| `pad.press` | `bank` 1 tot 8, `pad` 1 tot 8 | `{ok}` |
+| `pad.save` | `bank`, `pad`, `cut` (false), `output` (alleen lokale socket) | `{folder, files[], skipped[]}`; bestandspaden alleen op de lokale socket |
+| `bank.select` / `bank.step` | `bank` / `step` (+1, -1) | `{ok}` |
+| `recorder.get` | geen | `{state, elapsed_ms, destination, remaining_s}` |
+| `recorder.start` `pause` `resume` `stop` `marker` | geen | `{ok}` |
+| `recordings.list` | geen | opslagvolumes, recorder, opnames |
+| `shows.list` | geen | `[{name, exported_at, firmware, credentials_removed, file, path}]` |
+| `show.save` | `include_credentials` (false), `output` (alleen lokale socket) | `{file, path}` |
+| `param.list` / `param.get` / `param.set` | `name` [, `value`] | zie hieronder |
+| `midi.note` | `channel` 1 tot 16, `note`, `velocity` (100), `duration_ms` (100, max 5000) | `{ok}` |
+| `app.show` | geen | `{ok}`, haalt het venster naar voren |
+| `events.subscribe` / `events.unsubscribe` | zie Gebeurtenissen | `{subscribed}` |
+| `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | alleen lokale socket |
+
+`channel` is een getal (`3`) of een naam: het label (`"V1"`) of wat het kanaal afspeelt (`"Combo 1"`);
+hoofdletters maken niet uit. Een naam die bij meerdere kanalen past, geeft `ambiguous_channel`.
+
+Een **niveau** kan alleen op virtuele faders worden ingesteld. Het niveau van een fysiek kanaal volgt zijn hardwarefader;
+het vanuit een programma schrijven bleek op een echte console het geluid af te kappen, dus het wordt geweigerd.
+`raw.set` weigert ook `mixLevelWithAnchor`.
+
+`recorder.start` vraagt een stilstaande recorder, `pause` een opnemende, `resume` een gepauzeerde, `stop`
+en `marker` een lopende; al het andere is `wrong_state` (geen schakelaar die het tegenovergestelde doet
+van wat je bedoelde). De recorderopdrachten drukken op de opnameknop zoals de console dat doet;
+hun effect op een echte console is nog niet gecontroleerd.
+
+### Meerdere consoles
+
+Elke methode die een console betreft, neemt naast haar eigen parameters ook `console` aan: de naam die de app toont
+(hoofdletters maken niet uit), het nummer uit `consoles.list`, de eerste tekens (minstens 4) van de
+sleutel, of een woord uit de naam dat geen enkele andere console heeft (`duo`). `param.set` met `"console": "studio"` geldt voor die ene, wat het venster ook toont.
+
+Zonder `console` gaat een opdracht naar de console die het hoofdvenster toont. Zijn er twee consoles aangesloten,
+dan wordt wat niet kan worden teruggedraaid (`recorder.*` die schrijven, `param.set`, `raw.set`, `realign`) geweigerd
+met `ambiguous_console` en de lijst met namen. Een naam die niemand heeft, geeft `unknown_console`.
+
+Gebeurtenissen dragen `console`, de naam van de console waar ze vandaan komen. `events.subscribe` volgt de getoonde
+console: na een wissel wordt de hele toestand ervan verstuurd. Met `"console": "studio"` volgt het die ene,
+met `"console": "*"` alle consoles.
+
+### Benoemde parameters
+
+`param.get`/`param.set` geven de nuttige waarden vaste namen. `param.list` somt ze op:
+
+| Naam | Type | Schrijfbaar |
+|---|---|---|
+| `console.device`, `console.firmware`, `console.show`, `connection.state` | tekst | nee |
+| `recorder.state`, `recorder.elapsed_ms` | tekst, geheel getal | nee |
+| `pads.bank` | geheel getal 1 tot 8 | ja |
+| `channel.<n>.label` | tekst | nee |
+| `channel.<n>.mute`, `channel.<n>.listen` | booleaanse waarde | ja |
+| `channel.<n>.level` | getal 0 tot 1 | ja, virtuele faders |
+| `pad.<bank>.<pad>.name`, `pad.<bank>.<pad>.active` | tekst, booleaanse waarde | nee |
+
+`<n>` is een getal of een naam zonder punt. Booleaanse waarden accepteren `true`/`false`, `on`/`off`, `1`/`0`.
+
+### Gebeurtenissen
+
+`events.subscribe` met `topics` (leeg: alles behalve niveaumeters), `channels` (leeg: alle) en
+`meters_hz` (1 tot 30, standaard 10) maakt van de verbinding een gebeurtenissenstroom. Gebeurtenissen zijn
+notificaties `{"jsonrpc":"2.0","method":"event","params":{"topic":...}}`:
+
+| Onderwerp | Velden | Wanneer |
+|---|---|---|
+| `connection` | `state`, `detail` | de verbinding met de console verandert: `searching`, `connecting`, `resyncing`, `connected`, `demo`, `no_access`, `busy`, `protection_needed`, `unsupported`, `failed` |
+| `channel` | het hele kanaal zoals in `channels.list` | mute, listen, niveau (wijzigingen boven 0,4 %) of naam |
+| `pad` | `bank`, `pad`, `name`, `active` | een pad start of stopt, of krijgt een andere naam |
+| `bank` | `bank` | de bank die de console toont, verandert |
+| `recorder` | als `recorder.get` | toestandswijziging, en elke seconde tijdens het opnemen |
+| `meters` | `channels[9]` en `main`, elk `{peak_db, rms_db, clip}` | alleen op verzoek, hoogstens `meters_hz` per seconde |
+
+De niveaumeters komen van de audio-opname van de console door de app; `watch` zonder de
+app kan ze niet tonen.
+
+### Foutcodes
+
+De tekenreeks `error.data.code` en het JSON-RPC-nummer veranderen nooit:
+
+De codes, elk met zijn nummer: `parse_error` -32700, `invalid_request` -32600,
+`method_not_found` -32601, `invalid_params` -32602, `internal` -32603, `not_connected` -32000,
+`unknown_channel` -32001, `ambiguous_channel` -32002, `unknown_pad` -32003, `unknown_parameter` -32004,
+`read_only` -32005, `not_allowed` -32006, `wrong_state` -32007, `timeout` -32008, `too_large` -32009,
+`unsupported` -32010, `failed` -32011, `not_running` -32012, `unknown_console` -32013 en
+`ambiguous_console` -32014.
+
+## Voorbeelden
+
+### Shell
+
+```bash
+sock="$XDG_RUNTIME_DIR/openstentor.sock"
+echo '{"jsonrpc":"2.0","id":1,"method":"channels.list"}' | socat - UNIX-CONNECT:"$sock" | jq '.result[] | select(.muted)'
+
+openstentor channel 3 mute toggle
+openstentor --json record status | jq -r .state
+openstentor watch --topic recorder | while read -r line; do notify-send "OpenStentor" "$line"; done
+```
+
+### Python (alleen de standaardbibliotheek)
+
+```python
+import json, os, socket
+
+class OpenStentor:
+    def __init__(self, path=None):
+        self.sock = socket.socket(socket.AF_UNIX)
+        self.sock.connect(path or os.path.join(os.environ["XDG_RUNTIME_DIR"], "openstentor.sock"))
+        self.file = self.sock.makefile("rw", encoding="utf-8", newline="\n")
+        self.next_id = 0
+
+    def call(self, method, **params):
+        self.next_id += 1
+        self.file.write(json.dumps({"jsonrpc": "2.0", "id": self.next_id, "method": method, "params": params}) + "\n")
+        self.file.flush()
+        while True:
+            message = json.loads(self.file.readline())
+            if message.get("id") == self.next_id:
+                if "error" in message:
+                    raise RuntimeError(message["error"]["data"]["code"] + ": " + message["error"]["message"])
+                return message["result"]
+
+oc = OpenStentor()
+oc.call("channel.mute", channel="V1", muted=True)
+oc.call("events.subscribe", topics=["pad", "recorder"])
+while True:                       # gebeurtenissen komen binnen als notificaties
+    message = json.loads(oc.file.readline())
+    print(message["params"])
+```
+
+### OBS
+
+Een browserdock (Weergave, Docks, Aangepaste browserdocks) dat deze pagina laadt uit een lokaal bestand, geserveerd met
+`python3 -m http.server --bind 127.0.0.1` (de oorsprong van de pagina moet `localhost`, `127.0.0.1` zijn of
+in de voorkeuren staan). Schakel eerst de WebSocket in en kopieer het token uit
+`~/.config/openstentor/api-token`:
+
+```html
+<button id="mute">Mute mic</button> <span id="state"></span>
+<script>
+  const ws = new WebSocket("ws://127.0.0.1:9171/?token=PASTE_THE_TOKEN");
+  const call = (method, params) => ws.send(JSON.stringify({jsonrpc: "2.0", id: 1, method, params}));
+  ws.onopen = () => call("events.subscribe", {topics: ["channel"], channels: [1]});
+  ws.onmessage = (m) => {
+    const e = JSON.parse(m.data).params;
+    if (e && e.topic === "channel") document.getElementById("state").textContent = e.muted ? "muted" : "live";
+  };
+  document.getElementById("mute").onclick = () => call("channel.mute", {channel: 1, muted: true});
+</script>
+```
+
+Start de recorder van de console met OBS, in een OBS-Python-script (Hulpmiddelen, Scripts):
+
+```python
+import subprocess
+import obspython as obs
+
+def on_event(event):
+    if event == obs.OBS_FRONTEND_EVENT_RECORDING_STARTED:
+        subprocess.Popen(["openstentor", "record", "start"])
+    elif event == obs.OBS_FRONTEND_EVENT_RECORDING_STOPPED:
+        subprocess.Popen(["openstentor", "record", "stop"])
+
+def script_load(settings):
+    obs.obs_frontend_add_event_callback(on_event)
+```
+
+### Stream Deck
+
+- Het eenvoudigst: de actie **System, Open** met `openstentor channel 3 mute toggle`, of
+  `openstentor pad press 1 4`. Elke druk start een korte opdracht die met de draaiende
+  app praat.
+- Met terugkoppeling (een toets die de mutestatus toont): Bitfocus Companion met een algemene OSC- of
+  WebSocket-verbinding, met de adressen en berichten hieronder.
+
+## WebSocket
+
+Standaard uit. Schakel hem in bij de voorkeuren (`websocket_enabled`); hij luistert op
+`bridge_listen` (standaard `127.0.0.1`) en `websocket_port` (standaard 9171).
+
+- JSON-RPC over tekstframes, dezelfde methoden en gebeurtenissen als de socket; één bericht per frame, hoogstens 64 KiB.
+- Het **token is verplicht**: `ws://127.0.0.1:9171/?token=...` of `Authorization: Bearer ...`. Het wordt
+  één keer aangemaakt, alleen door jou leesbaar, in `~/.config/openstentor/api-token`; verwijder het bestand en
+  start opnieuw om het te wijzigen.
+- Een verzoek met een `Origin`-header (een webpagina) wordt geweigerd, tenzij de host `localhost`,
+  `127.0.0.1` of `[::1]` is, of de oorsprong in `websocket_origins` staat.
+- Niet beschikbaar via het netwerk: `raw.*`, `show.save` met `output`, bestandspaden in antwoorden.
+
+## OSC
+
+Standaard uit (`osc_enabled`), UDP op `bridge_listen` en `osc_port` (standaard 9172). Adressen:
+
+| Adres | Argumenten | Effect |
+|---|---|---|
+| `/openstentor/channel/<n>/mute` | 1 of 0 (`i`, `T`, `F`) | muten, mute opheffen |
+| `/openstentor/channel/<n>/listen` | 1 of 0 | luisteren aan of uit |
+| `/openstentor/channel/<n>/level` | float 0 tot 1 | niveau van een virtuele fader |
+| `/openstentor/pad/<bank>/<pad>` | geen, of niet nul | een pad indrukken (het loslaten met 0 wordt genegeerd) |
+| `/openstentor/bank` | geheel getal 1 tot 8 | de bank kiezen |
+| `/openstentor/bank/next`, `/openstentor/bank/previous` | geen | een stap |
+| `/openstentor/recorder/start`, `pause`, `resume`, `stop`, `marker` | geen | recorder |
+| `/openstentor/show/save` | geen | de show opslaan |
+| `/openstentor/sync` | geen | elke waarde terugsturen naar de afzender |
+| `/openstentor/console/<name>/…` | zoals hierboven | dezelfde adressen voor één console, zoals `/openstentor/console/studio/channel/1/mute` |
+
+`<name>` is de naam van de console in kleine letters met `-` tussen de woorden, het nummer, of het
+begin van de sleutel. De adressen zonder naam zijn voor de getoonde console, behalve de recorder, die
+de naam nodig heeft als er meerdere consoles zijn aangesloten.
+
+Terugkoppeling gaat naar `osc_feedback` (`host:port`) of, als dat leeg is, naar elke afzender van de laatste minuut
+(hoogstens 8): `/openstentor/channel/<n>/mute|listen` (`i`), `/level` (`f`),
+`/openstentor/pad/<bank>/<pad>/active` (`i`), `/openstentor/bank` (`i`),
+`/openstentor/recorder/state` (`s`) en `/elapsed` (`i`, ms), `/openstentor/connection` (`s`).
+Een geweigerde opdracht wordt beantwoord met `/openstentor/error` en een tekst. Bundels worden geaccepteerd.
+
+## MIDI
+
+De console is een class-compliant USB-MIDI-apparaat ("RODECaster Pro II MIDI 1"). OpenStentor gebruikt
+rechtstreeks het ruwe ALSA-MIDI-apparaatbestand `/dev/snd/midiC<card>D0`, gevonden via
+`/proc/asound/cards`: geen bibliotheek, geen ALSA-headers bij het bouwen, geen `unsafe`, niets te installeren,
+en het vindt de console terug nadat hij is losgekoppeld. (Een koppeling met de crate `midir` is
+overwogen: die vraagt de ALSA-ontwikkelheaders en `pkg-config` om te bouwen.) Het apparaatbestand moet
+voor jou leesbaar zijn, wat bij een desktopsessie het geval is; de poort kan door één programma tegelijk worden gebruikt,
+dus `openstentor midi monitor` en de koppelingen sluiten elkaar uit.
+
+`openstentor midi monitor` toont wat de console verstuurt: stel de MIDI-trigger van een pad in op de console
+(of op de pagina Pads) zodat hij een noot verstuurt, druk erop en lees het kanaal en het nummer af. Voeg daarna koppelingen toe
+aan `~/.config/openstentor/preferences.json`:
+
+```json
+{
+  "midi_enabled": true,
+  "midi_bindings": [
+    { "name": "Mute the mic",
+      "trigger": { "kind": "note_on", "number": 36, "channel": 10 },
+      "action": { "type": "api",
+                  "command": { "method": "channel.mute", "params": { "channel": 1, "muted": true } } } },
+    { "name": "Notify",
+      "trigger": { "kind": "control_change", "number": 7, "value": 127 },
+      "action": { "type": "shell", "program": "notify-send", "args": ["Fader at the top"] } }
+  ]
+}
+```
+
+Een trigger is `note_on`, `note_off`, `control_change` of `program_change` met het `number`, en
+eventueel het `channel` (1 tot 16) en de `value` (velocity of waarde van de regelaar). `api` voert elke
+opdracht uit dit document uit. `shell` start `program` met `args` **zonder shell** (dus geen
+aanhalingstekens, geen `&&`, geen pipes: schrijf een script en roep dat aan), met het bericht in
+`OPENSTENTOR_MIDI_KIND`, `_CHANNEL`, `_NUMBER` en `_VALUE`; hoogstens 8 programma’s draaien tegelijk.
+Bij meerdere consoles werkt een koppeling op de console waar haar bericht vandaan kwam; `console`, een naam of een
+sleutel naast `trigger`, stuurt het naar een andere. `shell`-programma’s krijgen de naam in
+`OPENSTENTOR_CONSOLE`. Toetsenbordsneltoetsen zijn nog niet beschikbaar. `midi.note` stuurt noten naar de console, die alleen
+iets doet als de console is ingesteld om op MIDI-invoer te reageren.
+
+## Voorkeuren
+
+| Sleutel | Standaard | Betekenis |
+|---|---|---|
+| `api_socket` | `true` | de lokale socket (en enkele instantie) |
+| `bridge_listen` | `"127.0.0.1"` | adres van de WebSocket- en OSC-bruggen |
+| `websocket_enabled`, `websocket_port` | `false`, `9171` | WebSocket-brug |
+| `websocket_origins` | `[]` | oorsprongen van webpagina’s die naast localhost zijn toegestaan |
+| `osc_enabled`, `osc_port`, `osc_feedback` | `false`, `9172`, `""` | OSC-brug |
+| `midi_enabled`, `midi_bindings` | `false`, `[]` | MIDI-koppelingen |
+| `keep_in_background`, `start_hidden` | `false`, `false` | het venster sluiten laat de app draaien (pictogram in het systeemvak, Linux); openen zonder venster |
+| `physical_level`, `restore`, `board_import`, `unused_files` | `false` | gedrag dat nog wordt getest, zie hieronder |
+
+De pagina Settings van de app bewerkt dit alles, past het meteen toe (zonder herstart),
+toont het token op verzoek, kopieert of vervangt het, en heeft een editor voor de MIDI-koppelingen met
+een knop "Learn" die de trigger uit een druk op een pad afleest. `physical_level` (standaard `false`) schakelt
+het gedrag in dat nog wordt getest en het niveau van fysieke kanalen instelt; het bleek op een echte console
+het geluid af te kappen, dus laat het uit, tenzij je helpt het te testen. `restore` laat een opgeslagen show
+terugschrijven, `board_import` laat een boardbestand pads vervangen en `unused_files` laat geluiden
+van de console verwijderen. Alle drie zijn alleen op een gesimuleerde console geprobeerd: sla je show op
+de console zelf op voordat je er een inschakelt.
+
+Een brug die niet kan starten (poort bezet, ongeldig adres) wordt in de terminal gemeld en de
+app blijft draaien.
+
+## Beveiliging
+
+- De socket wordt in je runtime-map aangemaakt met modus 0600, en de gebruikers-id van elk
+  verbindend proces wordt gecontroleerd, dus alleen je eigen programma’s kunnen hem gebruiken. Elk programma dat als
+  jij draait, kan dus de console bedienen: dat is het doel van de interface.
+- Verouderde sockets na een crash worden vervangen; een socket die antwoordt, wordt nooit vervangen.
+- De netwerkbruggen staan **standaard uit** en zijn aan localhost gebonden. Als je `bridge_listen` op een
+  ander adres zet, heeft de WebSocket nog steeds zijn token nodig en heeft OSC helemaal geen authenticatie:
+  iedereen die de UDP-poort kan bereiken, kan op je pads drukken. Houd OSC op een vertrouwd netwerk.
+- Shell-opdrachten komen alleen uit de koppelingen in je eigen voorkeurenbestand. Geen enkele methode van enige
+  interface, lokaal of via het netwerk, kan er een aanmaken, wijzigen of uitvoeren.
+- Ontwikkelaarstoegang (`raw.*`) vraagt de lokale socket en een uitdrukkelijk `unsafe: true` (`--unsafe`).
+  Inloggegevens (wifi, accounts) maken nooit deel uit van de gewone antwoorden; een opgeslagen show laat ze weg,
+  tenzij je om `include_credentials` vraagt.
+- Verzoeken zijn in grootte beperkt en trage clients worden losgekoppeld; er is geen snelheidslimiet, dus geef
+  het token niet aan een programma dat je niet vertrouwt.

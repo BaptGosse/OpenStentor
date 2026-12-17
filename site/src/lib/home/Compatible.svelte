@@ -1,12 +1,13 @@
 <script lang="ts">
-	import { link } from '#lib/link.ts';
+	import { pathOf } from '#lib/lang/links.ts';
+	import { needed } from '#lib/lang/needed.ts';
+	import { href } from '#lib/lang/resolve.ts';
 	import { typo } from '#lib/i18n.ts';
-	import type { Lang } from './copy.ts';
-	import { DOWNLOAD } from './download.ts';
+	import { page } from '$app/state';
 
-	let { lang }: { lang: Lang } = $props();
+	let { lang }: { lang: string } = $props();
 
-	const text = $derived(DOWNLOAD[lang].compatible);
+	const text = $derived(needed(page.data.download).compatible);
 </script>
 
 <section aria-labelledby="compatible">
@@ -19,7 +20,7 @@
 		</tbody>
 	</table>
 	<p>{typo(text.state, lang)}</p>
-	<p class="links"><a href={link('/features')}>{text.features}</a> <a href={link('/tests')}>{text.tests}</a></p>
+	<p class="links"><a href={href(pathOf('features', lang, page.data.offered))}>{text.features}</a> <a href={href(pathOf('tests', lang, page.data.offered))}>{text.tests}</a></p>
 </section>
 
 <style>
@@ -55,6 +56,12 @@
 	}
 
 	@media (max-width: 36rem) {
+		table,
+		tbody,
+		tr {
+			display: block;
+		}
+
 		th,
 		td {
 			display: block;

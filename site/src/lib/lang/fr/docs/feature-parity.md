@@ -1,0 +1,283 @@
+# Parité fonctionnelle avec les outils officiels RØDECaster
+
+Cette page liste ce que la RØDECaster Pro II (et sa petite sœur, la RØDECaster Duo) sait faire, par son propre
+écran tactile et par le logiciel de bureau de RØDE, et la part qu’OpenStentor couvre aujourd’hui. Elle est écrite d’après
+les guides d’utilisation publics de RØDE, ses articles d’aide et les notes de version de son micrologiciel (sources et détails chiffrés dans
+[reference-values.md](reference-values.md)). Elle ne reproduit pas les textes de RØDE.
+
+Lecture des colonnes :
+
+- **Où, officiellement** : `console` (écran tactile et boutons seulement), `app` (l’application de bureau officielle seulement), `both`.
+- **Depuis le micrologiciel** : premier micrologiciel qui propose la fonction, quand RØDE le documente ; `1.0.0` signifie « dès le lancement » ;
+  un tiret signifie que les sources ne le disent pas.
+- **OpenStentor aujourd’hui** : `yes`, `yes (sim)`, `partial`, `no`, `out of scope` ou `n/a`, d’après le code et le cahier de tests.
+  `yes` signifie vu en fonctionnement sur une vraie console : pour l’instant seulement la lecture de la console en direct et l’enregistrement d’un show. `yes (sim)` signifie écrit
+  et utilisable avec la console simulée intégrée, mais pas encore confirmé sur une vraie. Les tests sont écrits mais n’ont pas encore été lancés,
+  donc `(sim)` ne veut pas dire testé. `partial` indique dans les Notes ce qui manque. Considérez cette colonne comme un instantané : le code
+  change vite.
+- Ce que seul l’outil officiel peut faire par nature est marqué **hors périmètre**, avec un renvoi vers l’outil officiel.
+
+Dénomination : RØDE appelle désormais son application de bureau la « RØDECaster App » (introduite avec l’application 2.0.94, en mai 2025). Les anciens guides
+et certaines pages disent encore « RØDE Central », qui est aujourd’hui le nom de l’application multiproduit distincte de RØDE.
+
+## 1. Entrées et microphones
+
+| Fonction | Où, officiellement | Depuis le micrologiciel | OpenStentor aujourd’hui | Notes |
+|---|---|---|---|---|
+| Quatre entrées combo XLR/TRS (micro, ligne, instrument) | both | 1.0.0 | yes (sim) | La liste des entrées et l’état de chacune sont lus ; voir les lignes suivantes pour ce qui peut être écrit. |
+| Gain du microphone en dB (pas + et -) | both | 1.0.0 | yes (sim) | La plage du préampli va de 0 à 76 dB. |
+| Alimentation fantôme (48 V) activée ou non | both | 1.0.0 | yes (sim) | |
+| Type de microphone (« mic locker » : niveau et rendu propres à chaque microphone) | both | 1.0.0 | yes (sim) | Les onze types que propose la console peuvent être choisis. |
+| Modes d’entrée universel dynamique / à condensateur, ligne (Line-in), instrument | both | 1.0.0 | yes (sim) | Le gain et l’état du traitement sont mémorisés par type d’entrée depuis 1.2.0. |
+| Inversion de phase (polarité) | console | - | yes (sim) | Non documenté dans le guide public. |
+| Liaison stéréo d’entrées voisines (1-2, 2-3, 3-4) | both | 1.0.0 | yes (sim) | La paire liée est panoramiquée à fond à gauche et à droite, avec deux vumètres par fader. |
+| Couleur de la voie | both | 1.0.0 | yes (sim) | |
+| Noms de voies personnalisés | console | - | no | Les voies portent le nom de la source qu’elles jouent. |
+| Voie Bluetooth (un appareil à la fois) | both | 1.0.0 | yes (sim) | Gain et réglage de niveau actifs depuis 1.1.2. |
+| Voies USB 1 Main, USB 1 Chat, USB 2 | both | 1.0.0 | yes (sim) | La source peut être choisie et son niveau réglé. |
+| Voies sans fil : récepteurs RØDE Series IV intégrés (deux sur la Pro II, un sur la Duo) | both | 1.2.0 | partial | Une voie sans fil peut être attribuée à un fader ; ses émetteurs ne sont pas affichés. |
+| Appairer ou dissocier un émetteur sans fil, état (connexion, enregistrement, coupure, batterie) | both | 1.2.0 | no | Les numéros de série sont sensibles : les masquer par défaut. |
+| Commande d’un émetteur Wireless PRO depuis la console | console | 1.3.2 | no | |
+| Récepteur Wireless GO II / GO (Gen 3) / ME / PRO sur USB 2 comme voie stéréo supplémentaire | both | 1.5.0 | no | |
+| Récepteur Wireless MICRO CAMERA sur USB 2 | both | 1.6.5 | no | |
+| Microphones USB RØDE hébergés sur USB 2 (PodMic USB, NT-USB+, NT-USB Mini, VideoMic NTG, VideoMic GO II, XCM-50, XDM-100) | both | 1.3.2 | no | Le traitement propre à la console ne leur est pas appliqué ; le traitement propre au microphone se commande depuis l’écran de la voie. Les microphones USB d’autres marques ne sont pas pris en charge par RØDE. |
+| Voies CallMe (invités à distance) comme entrées du mélangeur | both | 1.6.3 | partial | Les voies d’appel peuvent être attribuées à un fader et leur niveau réglé. Voir la section 9. |
+| Entrées de périphériques virtuels (Game, Music, A, B) | both | 1.3.4 / 1.4.4 | yes (sim) | Sous Linux, la page Computer y déplace les applications. |
+| Entrée casque TRRS 3,5 mm (Duo seulement) | console | Duo launch | yes (sim) | Partage le mixage Headphones 1. |
+
+## 2. Traitement des voies
+
+| Fonction | Où, officiellement | Depuis le micrologiciel | OpenStentor aujourd’hui | Notes |
+|---|---|---|---|---|
+| Traitement activé ou non par voie (toute voie sauf les pads SMART) | both | 1.0.0 | yes (sim) | Corrigé en 1.3.3 : le traitement restait activé après un redémarrage alors qu’il avait été désactivé. |
+| Éditeur simple (Depth, Sparkle, Punch) | both | 1.0.0 | yes (sim) | L’échelle affichée est supposée, à confirmer sur le matériel. |
+| Éditeur avancé, une page par processeur APHEX, visualiseur en direct | both | 1.0.0 | yes (sim) | Les courbes sont tracées pour l’égaliseur, le filtre, la porte, le de-esser et le compresseur ; la réduction de gain n’est pas affichée. |
+| Filtre passe-haut | both | 1.0.0 | yes (sim) | Certains indicateurs d’extension de plage ont un sens inconnu. |
+| Noise gate (seuil, attaque, maintien, relâchement, plage, hystérésis) | both | 1.0.0 | yes (sim) | Les unités d’affichage sont encore en cours d’étalonnage. Libellés corrigés en 1.0.6. |
+| Dé-esseur | both | 1.0.0 | yes (sim) | |
+| Compresseur | both | 1.0.0 | yes (sim) | Gestion du ratio corrigée en 1.6.3 et 1.7.0. Courbe d’affichage du ratio non confirmée. |
+| Égaliseur paramétrique à trois bandes (plateau grave, cloche médium, cloche aiguë, gain, Q) | both | 1.0.0 | yes (sim) | |
+| Aural Exciter | both | 1.0.0 | yes (sim) | Problème de bruit corrigé en 1.5.2. |
+| Big Bottom | both | 1.0.0 | yes (sim) | |
+| Panoramique | both | 1.0.0 | yes (sim) | Les voies liées en stéréo sont panoramiquées à fond. |
+| Préréglages de traitement : Neutral, Podcast Studio, Broadcast | both | 1.0.0 | yes (sim) | Le choix du préréglage est écrit ; les préréglages ne sont pas effacés à la création d’un show avant 1.0.8. |
+| Enregistrer et supprimer des préréglages de traitement personnels | console | 1.0.0 | partial | Vos préréglages sont enregistrés sur l’ordinateur, pas sur la console. |
+| Effets de voie toujours actifs : réverbération et écho | console | 1.0.0 | yes (sim) | La réverbération et l’écho se trouvent à l’étape Effects de la page Channels. |
+| Indicateur de réduction de gain affiché en mode de mesure Broadcast | console | 1.0.0 | no | Les vumètres sont tracés ; la réduction de gain ne l’est pas. |
+| Réglages fins des effets de voix | console | 1.0.9 | yes (sim) | L’étape Effects de la page Channels les propose. |
+
+## 3. Faders et mixages
+
+| Fonction | Où, officiellement | Depuis le micrologiciel | OpenStentor aujourd’hui | Notes |
+|---|---|---|---|---|
+| Six faders physiques et trois faders virtuels (Pro II) ; quatre plus trois (Duo) | both | 1.0.0 | yes | Les positions, les couleurs et les coupures en direct sont affichées. |
+| Affecter n’importe quelle entrée à n’importe quel fader ; disposition par glisser-déposer | both | 1.0.0 | partial | Affectation de la source écrite ; interface d’édition de la disposition incomplète. |
+| Réglage du niveau des faders depuis l’ordinateur | app | - | yes (sim) | Le niveau d’un fader physique ne peut être écrit qu’après l’avoir activé dans Settings. |
+| Coupure (mute) par voie | both | 1.0.0 | yes (sim) | Depuis la page Console, la page Mixes et la ligne de commande. |
+| Écoute (solo) par voie, en mode post-fader ou pré-fader | both | 1.0.0 | yes (sim) | Le solo ne s’entend que sur Headphones 1. |
+| Canal de retour en appuyant ensemble sur Listen et Mute | console | 1.0.0 | no | |
+| Vumètres : Default ou Broadcast (dBFS plus réduction de gain) | console | 1.0.0 | partial | Le style peut être choisi dans Settings ; la réduction de gain n’est pas affichée. |
+| Repères de gain unitaire, indication « fader à zéro » | console | 1.0.5 | no | |
+| Encodeur : un appui fait défiler les sorties de monitoring et les voies virtuelles, un appui long coupe la voie virtuelle sélectionnée | console | 1.0.5 / 1.0.6 | no | Action matérielle seulement. |
+| Sous-mixage personnalisé par sortie : niveau par voie, lien avec le mixage principal avec décalage, coupure | both | 1.0.8 | yes (sim) | Le niveau, le lien avec le mixage principal et la coupure se règlent dans la matrice de la page Mixes. |
+| Mix-minus par sortie (activé par défaut pour USB Chat, USB 2 et CallMe) | both | 1.0.0 | yes (sim) | Chaque sortie peut exclure sa propre source. |
+| Option Main Mix par sortie (par défaut pour les casques depuis 1.1.2) | both | 1.1.2 | yes (sim) | |
+| Routage personnalisé pour USB 1 Main, USB 1 Chat, USB 2 et Bluetooth | both | 1.0.5 | yes (sim) | |
+| Ducking (réglage de la profondeur, s’applique aussi aux voies de sons) | console | 1.3.2 / 1.3.3 | yes (sim) | La profondeur du ducker peut être réglée sur la page Mixes. |
+| Coupure d’urgence | console | - | partial | Lecture seule. |
+
+## 4. Sorties et monitoring
+
+| Fonction | Où, officiellement | Depuis le micrologiciel | OpenStentor aujourd’hui | Notes |
+|---|---|---|---|---|
+| Quatre sorties casque (Pro II), deux (Duo), boutons de niveau matériels indépendants | console | 1.0.0 | partial | Niveaux lus. |
+| Type de casque : haute ou basse sensibilité | both | 1.0.0 | yes (sim) | Optimise la structure de gain. |
+| Mode de mixage du casque (Main Mix par défaut ; personnalisé) | both | 1.1.2 | yes (sim) | |
+| Sortie de monitoring (enceintes) stéréo symétrique avec niveau réglé à l’encodeur | console | 1.0.0 | partial | Le niveau suit l’encodeur de la console ; la coupure, la coupure automatique et le niveau fixe peuvent être réglés. |
+| Coupure automatique du monitoring quand un fader de micro est monté | both | 1.0.0 | yes (sim) | La coupure automatique n’est déclenchée que par les faders de microphones depuis 1.0.4. |
+| Coupure automatique de la sortie Bluetooth | both | 1.0.4 | yes (sim) | |
+| Niveau fixe (niveau ligne) de la sortie de monitoring | both | 1.0.0 | yes (sim) | |
+| Réglage du niveau de sortie du monitoring et du Bluetooth sur l’écran de lecture des enregistrements | console | 1.0.5 | no | |
+| Master Compellor (compresseur sur les sorties du Main Mix) | both | 1.0.0 | yes (sim) | Appliqué aux fichiers d’enregistrement du mixage principal depuis 1.3.2. |
+| Retard de sortie, de 0 à 2 s, par pas de 1 ms (boutons de 100 ms) | both | 1.0.0 | partial | Seul le retard du mixage principal peut être réglé. |
+| Bascule USB 1 Main stéréo ou multipiste | both | 1.0.5 | yes (sim) | La console se déconnecte un instant quand ce réglage change ; OpenStentor demande d’abord. |
+| Mode d’entrée USB 1 étendu (périphérique virtuel) | both | 1.3.4 | no | Fonction du pilote Windows et macOS. |
+| Mode d’écoute (pré/post-fader) | both | 1.0.0 | yes (sim) | |
+
+## 5. Pads SMART (tous types)
+
+| Fonction | Où, officiellement | Depuis le micrologiciel | OpenStentor aujourd’hui | Notes |
+|---|---|---|---|---|
+| 8 pads par banque, 8 banques (64 actions) sur la Pro II ; 6 pads, 48 actions sur la Duo | both | 1.0.0 | yes | Changement de banque et liste des pads. |
+| Noms et couleurs des pads | both | 1.0.0 | yes (sim) | |
+| Vider un pad, changer le type d’un pad | both | 1.0.0 | yes (sim) | |
+| Options du pad effacées au changement de banque (comportement) | console | 1.0.5 | n/a | |
+| Pad de son : affecter un fichier WAV ou MP3 | both | 1.0.0 | yes (sim) | Par le mode de transfert ; conversion en WAV stéréo 48 kHz 24 bits avec ffmpeg. |
+| Pad de son : exporter l’audio vers l’ordinateur | app | 1.0.0 | yes (sim) | Enregistré en entier ou coupé à ses limites. |
+| Lecture d’un pad de son : Toggle / One Shot / Hold | both | 1.0.0 | yes (sim) | |
+| Pad de son : Loop (pas en One Shot) | both | 1.0.0 | yes (sim) | |
+| Pad de son : Replay ou Continue (en Toggle) | both | 1.0.2 | yes (sim) | |
+| Pad de son : début et fin de rognage, fondu d’entrée et de sortie, curseur de lecture | both | 1.0.0 | yes (sim) | Page à part. |
+| Pad de son : réglage de niveau (trim) par pad | both | 1.3.2 | yes (sim) | Trim conservé après un redémarrage depuis 1.4.4. |
+| Pad de son : enregistrer directement dans un pad depuis le mélangeur | console | 1.0.0 | no | |
+| Pad de son : routage du canal de retour, CallMe compris | both | 1.6.4 | no | |
+| Pad d’effets : choisir une voie de microphone (une par pad depuis 1.1.1) | both | 1.1.1 | yes (sim) | Quatre microphones et deux voies sans fil peuvent être choisis. |
+| Pad d’effets : à verrouillage (latching) ou momentané | both | 1.0.0 | yes (sim) | |
+| Pad d’effets : réverbération (coupe-bas, coupe-haut, taille/type) | both | 1.0.0 | partial | La quantité, la coupe-bas et la coupe-haut peuvent être réglées ; le type de réverbération, non. |
+| Pad d’effets : écho (niveau, coupe-bas, coupe-haut, retard jusqu’à 1 s, déclin) | both | 1.0.0 | yes (sim) | |
+| Pad d’effets : mégaphone (intensité) | both | 1.0.0 | yes (sim) | |
+| Pad d’effets : robot (trois types de voix, niveau), déguisement de voix, changement de hauteur (grossier et fin, plus ou moins 12 demi-tons) | both | 1.0.0 (more control 1.0.9) | partial | Le robot, le déguisement de voix et le changement de hauteur peuvent être réglés ; les types de voix du robot et le niveau, non. |
+| Pad de mixage : Censor (bip par défaut ou son enregistré personnalisé, à verrouillage ou momentané, réglage de niveau depuis 1.6.9) | both | 1.0.0 | partial | Le niveau et le mode du bip peuvent être réglés ; le son personnel se choisit sur la console. |
+| Pad de mixage : Trash Talk (coupe l’envoi vers les voies USB et Bluetooth en mix-minus) | both | 1.0.0 | yes (sim) | |
+| Pad de mixage : Fade In/Out (durées de fondu, option Exclude Host) | both | 1.0.0 | yes (sim) | |
+| Pad de mixage : Back Channel (choix des sources participantes) | both | 1.0.0 | yes (sim) | Les sources qui vous entendent pendant que le pad est maintenu peuvent être cochées. |
+| Pad de mixage : Ducking | both | 1.0.0 | yes (sim) | |
+| Pad de déclenchement : message MIDI (CC ou Note, numéro, canal, valeur, on / off / les deux) | both | 1.0.0 | yes (sim) | Le mappage MIDI commence au canal 1 depuis 1.0.8. |
+| Pad de déclenchement : raccourci clavier | none | - | no | Prévu. Ce n’est pas une fonction officielle. |
+| Pad Quick Dial (CallMe, avec indication de l’état de l’appel depuis 1.7.0) | both | 1.6.5 | partial | L’entrée du répertoire et l’emplacement d’appel peuvent être réglés. |
+| Pad vidéo (Input 1-4, Scene A-E, Media A-E, Overlay A-E, Auto, Cut, FTB) en mode Sync | console | 1.7.3 | yes (sim) | L’action et son entrée ou sa lettre peuvent être choisies. |
+| Progression de la lecture d’un pad affichée à l’écran | console | - | no | |
+| Copier, déplacer, importer et exporter une banque entière | none | - | yes (sim) | L’importation reste désactivée tant que vous ne l’activez pas dans Settings. |
+
+## 6. Enregistrement et stockage
+
+| Fonction | Où, officiellement | Depuis le micrologiciel | OpenStentor aujourd’hui | Notes |
+|---|---|---|---|---|
+| Enregistrer sur microSD (SDHC/SDXC) et sur un disque USB-C, simultanément | console | 1.0.0 | partial | Les volumes, l’espace libre et la destination sont lus. |
+| Formater / effacer une carte ou un disque | console, app | 1.0.0 | no | Laissé de côté volontairement tant que chaque écriture n’est pas comprise. |
+| Démarrer, arrêter, mettre en pause avec le bouton REC ; deux modes du bouton (pause sur un appui court, ou arrêt sur un appui court) | console | 1.0.0 | yes (sim) | Démarrer, mettre en pause, reprendre et arrêter depuis les pages Console et Recordings. |
+| Durée minimale d’enregistrement : 3 s | console | - | n/a | |
+| Poser un marqueur pendant l’enregistrement (toucher le minuteur ; la pause en pose aussi un depuis 1.0.2, dans les enregistrements faits en pause depuis 1.6.3) | console | 1.0.2 | yes (sim) | Des marqueurs peuvent être posés pendant l’enregistrement. |
+| Multipiste sur microSD / USB : désactivé, pré-fader ou post-fader | both | 1.0.0 | yes (sim) | |
+| Contourner le traitement dans les fichiers multipistes | console | 1.0.0 | yes (sim) | Le fichier du mixage principal reste traité. |
+| Le contenu multipiste suit la disposition des voies du mélangeur (CallMe et Wireless compris) | console | 1.7.3 | no | Les voies CallMe ne sont pas dans le multipiste USB. |
+| Liste des enregistrements et lecture sur l’appareil, sauts de 15 s et de 30 s, sauts de marqueur | console | 1.0.0 | partial | La liste ainsi que la lecture et l’arrêt sont là ; les sauts, non. |
+| Rognage et fondus non destructifs sur l’appareil | console | 1.0.0 | no | |
+| Supprimer des enregistrements (sur la console ou depuis l’application) | both | 1.0.0 | no | |
+| Télécharger les enregistrements de la carte SD | app | 1.0.0 | yes (sim) | Chaque fichier est vérifié après sa copie. |
+| Exporter avec des préréglages de plateforme ou un format, une fréquence d’échantillonnage, un débit et une sonie personnalisés ; rognage ; export par lot | app | - | partial | Export en WAV, FLAC, MP3, AAC ou Opus, seul ou mélangé dans un seul fichier ; ni sonie, ni préréglage, ni rognage. |
+| Multipiste USB vers une station de travail audio : 16 voies | both | 1.0.0 | no | Linux : PipeWire expose le périphérique. |
+| Le bouton REC envoie MIDI CC 17 (canal 1) pour démarrer une station de travail audio | console | 1.0.0 | no | |
+| Envoyer les enregistrements vers RØDECaster Studio | both | 1.8.0 beta | out of scope | Service en ligne de RØDE ; hors périmètre. |
+
+## 7. Shows (instantanés de configuration)
+
+| Fonction | Où, officiellement | Depuis le micrologiciel | OpenStentor aujourd’hui | Notes |
+|---|---|---|---|---|
+| Exporter toute la configuration sous forme de show vers une microSD ou un disque USB | console | 1.0.0 | yes | OpenStentor enregistre plutôt sur l’ordinateur, en masquant les identifiants. |
+| Importer un show | console | 1.0.0 | partial | OpenStentor restaure les shows qu’il a enregistrés lui-même ; la restauration reste désactivée tant que vous ne l’activez pas. |
+| Nouveau show avec l’assistant de configuration ; conserve la coupure et le solo (1.0.2) | console | 1.0.0 | no | |
+| Assistant de configuration (langue, heure, micrologiciel, casques, disposition du mélangeur) | console | 1.0.0 | no | |
+| Compatibilité avec les shows exportés depuis un ancien micrologiciel | console | 1.0.7, 1.6.4 | n/a | À gérer lors de la restauration d’anciens shows. |
+| Comparer, renommer, dupliquer des shows | none | - | yes (sim) | Fait sur les shows enregistrés sur cet ordinateur. |
+
+## 8. Soundboard et transfert de fichiers
+
+| Fonction | Où, officiellement | Depuis le micrologiciel | OpenStentor aujourd’hui | Notes |
+|---|---|---|---|---|
+| Mode de transfert (la console expose son stockage ; audio en pause) | app | 1.0.1 | yes (sim) | Toujours sorti du mode de transfert après usage. |
+| Glisser-déposer des fichiers de sons sur les pads | app | 1.0.0 | yes (sim) | Boîte de dialogue de fichiers (zenity ou kdialog) ou champ de chemin. |
+| Seuls les WAV et MP3 sont acceptés ; les fichiers corrompus sont retirés | both | 1.0.1 | yes (sim) | OpenStentor convertit dans le format WAV natif de la console. |
+| 4 Go de stockage interne pour les sons des pads | both | 1.0.0 | partial | L’espace est vérifié avant l’envoi ; les fichiers inutilisés peuvent être listés et supprimés. |
+| Soundboard sur le PC déclenché par les pads | none | - | no | Prévu. |
+
+## 9. Bluetooth, réseau et appels
+
+| Fonction | Où, officiellement | Depuis le micrologiciel | OpenStentor aujourd’hui | Notes |
+|---|---|---|---|---|
+| Appairage Bluetooth (Settings, System, Bluetooth) avec voix en bande large ; un appareil à la fois | console | 1.0.0 | partial | État lu. |
+| Prise en charge d’un casque Bluetooth en sortie, coupure automatique, gestion du bruit ambiant | console | 1.0.2 / 1.0.4 / 1.0.6 | no | |
+| Wi-Fi (2,4 et 5 GHz) et Ethernet, avec connexions simultanées | console | 1.6.3 | partial | État lu ; identifiants jamais écrits dans les journaux. WEP pris en charge depuis 1.0.4 ; réseaux WPA3 non listés (1.6.6). |
+| Date et heure, synchronisation NTP, fuseau horaire, affichage sur l’écran d’accueil | console | 1.0.7 | no | |
+| Langue (10 langues d’interface) | both | 1.0.0 | yes (sim) | Règle la langue de l’écran de la console. |
+| RØDE CallMe : appels de RØDECaster à RØDECaster par code | console | 1.6.3 (final 1.6.5) | no | Demande l’enregistrement de l’appareil sur le portail de RØDE. |
+| Invités CallMe par navigateur web (URL et code QR) | console | 1.6.3 | no | |
+| CallMe : activer l’hébergement, accepter ou refuser, file d’attente de deux appelants au plus | console | 1.6.3 | partial | L’interrupteur d’hébergement et les emplacements d’appel sont affichés, pas modifiés. |
+| Emplacements CallMe Quick Dial, confirmation de suppression (1.6.8) | console | 1.6.3 | no | |
+| CallMe Pro : SIP (UDP, TCP, TLS, réponse automatique), codecs (Opus, G.722, G.711, PCM), tampon de gigue, jusqu’à trois voies | console | 1.6.3 | partial | L’état du compte SIP est affiché, pas modifié. Les paiements sont hors périmètre. |
+| CallMe : sortie en streaming Icecast (« CALLME ICECAST ») | console | 1.7.4 beta | no | |
+| Chiffrement de bout en bout de l’audio CallMe | console | 1.6.3 | n/a | |
+| Usage de Tailscale ou d’un autre réseau privé | none | - | n/a | Pas une fonction officielle. |
+
+## 10. MIDI
+
+| Fonction | Où, officiellement | Depuis le micrologiciel | OpenStentor aujourd’hui | Notes |
+|---|---|---|---|---|
+| Périphérique USB MIDI (« RØDECaster Pro MIDI » sur USB 1), à activer dans les réglages système | both | 1.0.0 | yes (sim) | |
+| Messages par défaut des pads : CC sur le canal 1, numérotés selon la position | console | 1.0.0 | partial | Les pads de déclenchement sont modifiables. |
+| Messages de contrôle reçus par la console : REC (CC 17), banque de pads (CC 0), bouton de voie (CC 20), écoute (CC 24), coupure (CC 27), pad (CC 35), couleur du pad (CC 37) | console | - | no | D’après les articles d’aide de RØDE ; à vérifier avant de s’y fier. |
+| Corrections des messages en double et des Note On/Off | console | 1.0.6, 1.0.8 | n/a | |
+| Modèles de mappage MIDI pour une station de travail audio et le Stream Deck | none | - | no | RØDE ne publie que des articles pratiques. |
+
+## 11. RØDECaster Sync et Video
+
+| Fonction | Où, officiellement | Depuis le micrologiciel | OpenStentor aujourd’hui | Notes |
+|---|---|---|---|---|
+| Mode Sync : un seul câble USB-C vers une RØDECaster Video CORE ; mélangeur partagé à neuf voies | console | 1.7.3 | partial | L’état de Sync et les voies vidéo sont affichés ; Sync s’active sur la console. |
+| Compatibilité étendue avec RØDECaster Video et Video S (demande leur micrologiciel 1.4) | console | 1.7.6 | no | |
+| Correction de la coupure automatique avec le sans-fil et Sync | console | 1.7.7 | n/a | |
+| Pads vidéo (voir section 5), REC lance l’enregistrement vidéo | console | 1.7.3 | partial | Les pads vidéo peuvent être réglés, voir la section 5. |
+| Scene Builder, ISO, éléments de bascule et d’audio de scène | app | app 2.0.65 | out of scope | Hors périmètre : produit vidéo. |
+| Commander deux appareils RØDECaster depuis une seule application | app | 1.3.4 | yes (sim) | Plusieurs consoles peuvent être connectées en même temps. |
+
+## 12. Streamer X
+
+| Fonction | Où, officiellement | Depuis le micrologiciel | OpenStentor aujourd’hui | Notes |
+|---|---|---|---|---|
+| Faders de mixage du stream et de mixage de monitoring par voie | app | - | partial | Les préréglages du mixage du stream sont affichés et peuvent être choisis. |
+| Profils : Streaming, Presentation, Video Call, Gaming, Custom (enregistrés dans l’application) | app | app 2.0.62 | partial | Le préréglage du mixage du stream peut être choisi ; les profils ne sont pas enregistrés. |
+| Traitement APHEX par voie, alimentation fantôme, mode instrument, appairage sans fil | app | - | no | |
+| Mode présentation pour les pads | app | - | no | |
+| Micrologiciel du Streamer X | app | - | out of scope | Utilisez la RØDECaster App officielle. |
+
+## 13. Casques et écran de monitoring (console seulement)
+
+| Fonction | Où, officiellement | Depuis le micrologiciel | OpenStentor aujourd’hui | Notes |
+|---|---|---|---|---|
+| Icône du show sur l’écran d’accueil, accès aux enregistrements, icône de stockage | console | 1.0.0 | n/a | |
+| Anneau de LED indiquant le volume du casque sur la Duo | console | 1.3.3 | n/a | |
+| Niveaux des casques de la RØDECaster Duo enregistrés au démarrage | console | 1.5.0 | n/a | |
+| Écoute préalable des pads de son à partir de la banque 2 (Duo) | console | 1.5.0 | n/a | |
+
+## 14. Réglages système
+
+| Fonction | Où, officiellement | Depuis le micrologiciel | OpenStentor aujourd’hui | Notes |
+|---|---|---|---|---|
+| Luminosité de l’écran | both | 1.4.4 persistent | yes (sim) | |
+| Luminosité des LED des boutons | both | - | yes (sim) | |
+| Minuterie de mise en veille de l’écran | console | - | yes (sim) | Une liste fixe de durées est proposée. |
+| Thème | console | - | partial | Le numéro du thème est affiché mais ne peut pas être modifié. |
+| Style des vumètres (Default ou Broadcast) | both | 1.0.0 | yes (sim) | |
+| Comportement du bouton REC | console | 1.0.0 | yes (sim) | |
+| Informations sur l’appareil (numéro de série, micrologiciel, stockage) | both | 1.0.0 | partial | Le micrologiciel, le stockage et les détails de la version sont affichés ; le numéro de série est masqué. |
+| Retour aux réglages d’usine (« Erase and Reset Device ») | both | 1.0.0 | out of scope | La version de l’application réinstalle le micrologiciel (sert aussi à quitter la bêta). Hors périmètre pour OpenStentor : beaucoup d’écritures et destructif. |
+| Alimentation : USB-C PD 30 W (15 V, 2 A) ; avertissement de faible puissance | console | 1.0.0 | n/a | |
+| Arrêt par double appui sur le bouton d’alimentation | console | 1.0.6 | n/a | |
+| Fréquence d’échantillonnage, tampon, latence, nombre de voies USB | none | - | yes (sim) | Diagnostic en lecture seule. |
+| Nom de la console | both | - | partial | Le nom est affiché, pas modifié. |
+
+## 15. Micrologiciel
+
+| Fonction | Où, officiellement | Depuis le micrologiciel | OpenStentor aujourd’hui | Notes |
+|---|---|---|---|---|
+| Mise à jour du micrologiciel depuis la console (Wi-Fi ou Ethernet) | console | 1.0.0 | out of scope | Utilisez la console ou la RØDECaster App officielle. |
+| Mise à jour du micrologiciel par l’application de bureau en USB | app | 1.0.0 | out of scope | OpenStentor renvoie vers l’outil officiel. |
+| Canal bêta (toucher la zone d’infos dans Device Information une douzaine de fois) | console | - | out of scope | |
+| Retour à la version stable par un retour aux réglages d’usine dans l’application | app | - | out of scope | |
+| Comparaison de la version installée avec la dernière version publiée, avec un lien | none | - | partial | OpenStentor affiche l’état du micrologiciel et ouvre l’adresse de la mise à jour. |
+| Les mises à jour facultatives du micrologiciel peuvent être désactivées (RØDE Central) | app | app 2.0.110 | out of scope | |
+
+## 16. Raccourcis et automatisation
+
+| Fonction | Où, officiellement | Depuis le micrologiciel | OpenStentor aujourd’hui | Notes |
+|---|---|---|---|---|
+| Commande du Stream Deck par MIDI | none (help article) | - | partial | Un Stream Deck peut lancer des commandes d’OpenStentor ; il ne passe pas par MIDI. |
+| Raccourcis clavier et scripts déclenchés par les pads | none | - | partial | Les pads peuvent lancer des commandes par des liaisons MIDI ; les raccourcis clavier globaux n’existent pas. |
+| Ligne de commande : `save-show`, `info` | none | - | yes (sim) | Pas une fonction officielle. |
+| Zone de notification, lancement à l’ouverture de session, notifications de déconnexion | none | - | partial | Le lancement à l’ouverture de session est proposé sur tous les systèmes et l’icône de la zone de notification sous Linux ; les notifications du bureau, non. |
+| macOS et Windows | app | - | partial | Des versions existent pour les deux, mais elles n’ont jamais été lancées sur une vraie machine. |
+
+## Volontairement non reproduit
+
+RØDECaster Studio (envoi en ligne, connexion au compte), la gestion des abonnements CallMe et les paiements, la création d’un compte RØDE,
+et le côté vidéo de la RØDECaster Video sont hors périmètre : ils dépendent des services en ligne de RØDE ou d’un autre produit.

@@ -20,6 +20,7 @@ uniform float gather;
 uniform float lines;
 uniform float alpha;
 uniform float bold;
+uniform float night;
 const float PI = 3.14159265;
 const float FINE = 11.0;
 const float STEP = 0.4333;
@@ -77,6 +78,12 @@ void main() {
 	int j = min(i + 1, ${BARS - 1});
 	vec3 hue = mix(colours[i], colours[j], smoothstep(0.0, 1.0, c - float(i)));
 	float cover = ink(r, turn, px);
+	if (night > 0.5) {
+		/* Light, not ink. The deep blues and violets need a little white to shine as much as the others. */
+		float dim = 1.0 - dot(hue, vec3(0.2126, 0.7152, 0.0722));
+		paint = vec4(mix(hue, vec3(1.0), 0.06 + 0.2 * dim * dim) * cover, cover) * alpha;
+		return;
+	}
 	vec3 absorbed = cover * (1.0 - hue);
 	float a = max(absorbed.r, max(absorbed.g, absorbed.b));
 	vec3 premultiplied = a - absorbed;
@@ -117,7 +124,8 @@ export class Ring {
 			gather: { value: 0 },
 			lines: { value: 1 },
 			alpha: { value: 1 },
-			bold: { value: 0 }
+			bold: { value: 0 },
+			night: { value: 0 }
 		};
 		const material = new RawShaderMaterial({
 			glslVersion: GLSL3,
@@ -131,6 +139,11 @@ export class Ring {
 		});
 		this.mesh = new Mesh(new PlaneGeometry(3.4, 3.4), material);
 		this.mesh.frustumCulled = false;
+	}
+
+	/** On paper the ring is printed in ink. At night it is made of light. */
+	light(night: boolean) {
+		this.#uniforms.night.value = night ? 1 : 0;
 	}
 
 	set(values: { time: number; gather: number; lines: number; alpha: number; bold: number }) {

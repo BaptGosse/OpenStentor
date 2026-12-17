@@ -26,6 +26,7 @@ import { drawDisplay, GLASS, lampOf } from './paint.ts';
 import { Pace } from './pace.ts';
 import { Ring } from './ring.ts';
 import type { Shot } from './shot.ts';
+import { Table } from './table.ts';
 import { toX, toZ, UNIT, VIEW } from './shapes.ts';
 
 /** What the scroll makes the console do, over what the visitor does with it. */
@@ -46,6 +47,40 @@ interface Options {
 	light?: boolean;
 	/** Draws even without a real GPU. */
 	anyMachine?: boolean;
+	/** The dark studio. */
+	night?: boolean;
+}
+
+interface Studio {
+	/** The lamp that throws shadows, where it is, and the room with its soft boxes. */
+	sun: number;
+	at: [number, number, number];
+	room: number;
+	/** How much the lamps light the console around them, and how much the display reflects the room. */
+	glow: number;
+	glass: number;
+	/** The light of the narrow strips on its rounded edges. */
+	edges: number;
+	/** How much more light the white caps give back: they stay white where everything else is black. */
+	whites: number;
+	/** The shadow of the console on the table, and the light of its lamps there. */
+	shade: number;
+	spill: number;
+}
+
+const STUDIOS: Record<'day' | 'night', Studio> = {
+	day: { sun: 1.1, at: [-7, 20, -11], room: 1, glow: 1, glass: 1, edges: 0, whites: 1, shade: 1, spill: 0 },
+	night: { sun: 1, at: [-9, 18, -13], room: 1, glow: 1.35, glass: 0.6, edges: 1.15, whites: 3, shade: 0.8, spill: 0.04 }
+};
+
+/** The picture of a room that the materials reflect. */
+function surround(renderer: WebGLRenderer, night: boolean): WebGLRenderTarget {
+	const room = createRoom(night);
+	const generator = new PMREMGenerator(renderer);
+	const environment = generator.fromScene(room.scene, 0.02);
+	room.dispose();
+	generator.dispose();
+	return environment;
 }
 
 /** Lets the page answer before the next piece of work. */
@@ -104,24 +139,25 @@ export class Stage {
 	#ratio = 1;
 	#resized = false;
 	readonly #pace: Pace;
+	readonly #rooms: Partial<Record<keyof typeof STUDIOS, WebGLRenderTarget>> = {};
+	#table: Table | undefined;
+	#night: boolean | undefined;
+	/** The studio has changed since the last picture. */
+	#relit = false;
 
 	/** Builds everything a part at a time, so that the page keeps answering meanwhile. */
 	static async create(canvas: HTMLCanvasElement, desk: DeskState, names: string[] = [], options: Options = {}): Promise<Stage> {
-		const { light = false, anyMachine = false } = options;
+		const { light = false, anyMachine = false, night = false } = options;
 		const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: !anyMachine });
 		await pause();
 		const model = await createModel(Math.min(light ? 4 : 8, renderer.capabilities.getMaxAnisotropy()), names, light, pause);
 		await pause();
-		const room = createRoom();
-		const generator = new PMREMGenerator(renderer);
-		const environment = generator.fromScene(room.scene, 0.02);
-		room.dispose();
-		generator.dispose();
+		const environment = surround(renderer, night);
 		await pause();
 		return new Stage(renderer, model, environment, desk, names, options);
 	}
 
-	private constructor(renderer: WebGLRenderer, model: Model, environment: WebGLRenderTarget, desk: DeskState, names: string[], { maxRatio = 1.75, light = false }: Options) {
+	private constructor(renderer: WebGLRenderer, model: Model, environment: WebGLRenderTarget, desk: DeskState, names: string[], { maxRatio = 1.75, light = false, night = false }: Options) {
 		this.#desk = desk;
 		this.#names = names;
 		this.#pace = new Pace(maxRatio);
@@ -137,11 +173,9 @@ export class Stage {
 		this.#lamps.forEach((lamp, i) => this.#places[i]?.set(toX(lamp.x), toZ(lamp.y), lamp.w / 2 / UNIT, lamp.h / 2 / UNIT));
 		this.#scene.add(this.#model.root, this.ring.mesh);
 
-		this.#scene.environment = environment.texture;
-		lamps.display.material.envMap = environment.texture;
+		this.#rooms[night ? 'night' : 'day'] = environment;
 
 		const sun = this.#sun;
-		sun.position.set(-7, 20, -11);
 		sun.castShadow = true;
 		sun.shadow.mapSize.setScalar(light ? 1024 : 2048);
 		sun.shadow.radius = light ? 3 : 5;
@@ -159,10 +193,13 @@ export class Stage {
 			depthTest: false
 		});
 		this.#glowScene.add(new Mesh(quad, material));
-		this.#model.glow.value = this.#glowTarget.texture;
+		this.#model.lights.glow.value = this.#glowTarget.texture;
+
+		this.light(night);
 
 		this.#cleanup.push(() => {
-			environment.dispose();
+			for (const room of Object.values(this.#rooms)) room.dispose();
+			this.#table?.dispose();
 			quad.dispose();
 			material.dispose();
 			this.#glowTarget.dispose();
@@ -176,6 +213,26 @@ export class Stage {
 	/** Leaves the ring alone. */
 	hideConsole() {
 		this.#model.root.visible = false;
+	}
+
+	/** Lights the studio for a light or for a dark page. Nothing is built again but the room, the first time, and the next picture shows it. */
+	light(night: boolean) {
+		if (this.#night === night) return;
+		this.#night = night;
+		const name = night ? 'night' : 'day';
+		const { texture } = (this.#rooms[name] ??= surround(this.#renderer, night));
+		this.#scene.environment = this.#model.lamps.display.material.envMap = texture;
+		this.#sun.position.set(...STUDIOS[name].at);
+		this.#model.dress(night);
+		this.#model.lights.whites.value = STUDIOS[name].whites;
+		this.ring.light(night);
+		if (night && !this.#table) {
+			const { map } = this.#model.shadow.material as MeshBasicMaterial;
+			if (map) this.#model.root.add((this.#table = new Table(map, this.#places, this.#colours, this.#model.shadow.position.y)).mesh);
+		}
+		this.#model.shadow.visible = !night;
+		if (this.#table) this.#table.mesh.visible = night;
+		this.#renderer.shadowMap.needsUpdate = this.#relit = true;
 	}
 
 	/** Compiles the materials before the first frame, without blocking the page. */
@@ -221,7 +278,8 @@ export class Stage {
 		const { faders, press, knobs: angles, awake, lit, colours } = this.act;
 		const desk = this.#desk;
 		const ease = instant ? 1 : 1 - Math.exp(-elapsed * 14);
-		let moved = false;
+		let moved = this.#relit;
+		this.#relit = false;
 		const shade = () => (moved = this.#renderer.shadowMap.needsUpdate = true);
 		caps.forEach((cap, i) => {
 			const z = toZ(capY(faders[i] ?? desk.channels[i]?.fader ?? 0));
@@ -273,12 +331,16 @@ export class Stage {
 			this.#lamps.forEach((lamp, i) => {
 				lamp.material.emissive.copy(lamp.colour);
 				lamp.material.emissiveIntensity = lamp.shine * lamp.level;
-				const power = lamp.level * lamp.spill;
+				const power = lamp.level * lamp.spill * this.#studio.glow;
 				this.#colours[i]?.set(lamp.colour.r * power, lamp.colour.g * power, lamp.colour.b * power);
 			});
 			lamps.display.material.emissive.set('#ffffff');
 		}
 		return moved;
+	}
+
+	get #studio() {
+		return STUDIOS[this.#night ? 'night' : 'day'];
 	}
 
 	#paint(now: number, instant: boolean): boolean {
@@ -335,20 +397,23 @@ export class Stage {
 			this.#height,
 			this.#distance + 14
 		);
-		this.#model.lamps.display.material.envMapIntensity = (0.03 + 0.32 * Math.cos((shot.elevation * Math.PI) / 180) ** 2) * shot.studio;
+		this.#model.lamps.display.material.envMapIntensity = (0.03 + 0.32 * Math.cos((shot.elevation * Math.PI) / 180) ** 2) * shot.studio * this.#studio.glass;
 		this.#model.sound.move(shot.sound, now, { x: shot.comeX, y: shot.comeY, z: shot.comeZ, loud: shot.comeLoud });
 		for (const name of this.#model.names) {
 			(name.material as MeshBasicMaterial).opacity = shot.names;
 			name.scale.setScalar(this.lettering);
 		}
 		(this.#model.shadow.material as MeshBasicMaterial).opacity = 0.4 + 0.6 * Math.min(1, (90 - shot.elevation) / 30);
-		this.#scene.environmentIntensity = 0.02 + 0.98 * shot.studio;
+		this.#table?.set(this.#studio.shade, this.#studio.spill);
+		this.#scene.environmentIntensity = (0.02 + 0.98 * shot.studio) * this.#studio.room;
 		this.#scene.environmentRotation.y = this.#model.lamps.display.material.envMapRotation.y = (shot.sweep * Math.PI) / 180;
-		this.#sun.intensity = 1.1 * shot.studio;
+		this.#model.lights.edges.value = this.#studio.edges * shot.studio;
+		this.#sun.intensity = this.#studio.sun * shot.studio;
 		if (moved) {
 			this.#renderer.setRenderTarget(this.#glowTarget);
 			this.#renderer.render(this.#glowScene, this.#glowCamera);
 			this.#renderer.setRenderTarget(null);
+			if (this.#night) this.#table?.update(this.#renderer);
 		}
 		this.#renderer.render(this.#scene, this.#camera);
 		return true;

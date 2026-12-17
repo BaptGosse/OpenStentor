@@ -1,7 +1,8 @@
 import { NAME } from './brand.ts';
 import { author, sameAs } from './author.ts';
 import { LICENCE_URL, SOURCE, type Source } from './config.ts';
-import { address, type Language } from './seo.ts';
+import { address } from './seo.ts';
+import { CODES, language } from './lang/languages.ts';
 import { generated } from './generated.ts';
 
 interface Released {
@@ -10,14 +11,14 @@ interface Released {
 }
 
 /** The application, as the home page of each language describes it. */
-export function application(lang: Language, description: string, home: string, release?: Released, source: Source = SOURCE): object {
+export function application(lang: string, description: string, home: string, release?: Released, source: Source = SOURCE): object {
 	return {
 		'@context': 'https://schema.org',
 		'@type': 'SoftwareApplication',
 		name: NAME,
 		url: address(home),
 		description,
-		inLanguage: lang,
+		inLanguage: language(lang).tag,
 		applicationCategory: 'MultimediaApplication',
 		operatingSystem: 'Linux',
 		isAccessibleForFree: true,
@@ -30,9 +31,9 @@ export function application(lang: Language, description: string, home: string, r
 	};
 }
 
-/** The one description of the site as a whole, given on the English home page, which is the canonical home of the host. */
+/** The one description of the site as a whole, given on the home page of the default language, which is the canonical home of the host. */
 export function website(): object {
-	return { '@context': 'https://schema.org', '@type': 'WebSite', name: NAME, url: address('/'), inLanguage: ['en', 'fr'] };
+	return { '@context': 'https://schema.org', '@type': 'WebSite', name: NAME, url: address('/'), inLanguage: CODES.map((code) => language(code).tag) };
 }
 
 export interface Crumb {
@@ -48,13 +49,13 @@ export function breadcrumbs(trail: Crumb[]): object {
 	};
 }
 
-export function article(lang: Language, headline: string, description: string, path: string, published: string, modified: string): object {
+export function article(lang: string, headline: string, description: string, path: string, published: string, modified: string): object {
 	return {
 		'@context': 'https://schema.org',
 		'@type': 'TechArticle',
 		headline,
 		description,
-		inLanguage: lang,
+		inLanguage: language(lang).tag,
 		url: address(path),
 		mainEntityOfPage: address(path),
 		datePublished: published,

@@ -1,22 +1,8 @@
-import type { Language } from '../seo.ts';
-import { GUIDES_EN, WORDS_EN } from './en.ts';
-import { GUIDES_FR, WORDS_FR } from './fr.ts';
-import { GUIDES, type Guide, type GuideId, type Library, type Words } from './types.ts';
+import { GUIDES, type Block, type Guide, type GuideId, type Library, type Words } from './types.ts';
 
-export { GUIDES, type Guide, type GuideId, type Words };
+export { GUIDES, type Block, type Guide, type GuideId, type Library, type Words };
 
-const LIBRARY: Record<Language, Library> = { en: GUIDES_EN, fr: GUIDES_FR };
-const WORDS: Record<Language, Words> = { en: WORDS_EN, fr: WORDS_FR };
-
-export const guide = (lang: Language, id: GuideId): Guide => LIBRARY[lang][id];
-export const words = (lang: Language): Words => WORDS[lang];
-
-/** Path of a guide on the site, without the base path of a preview. */
-export const guidePath = (lang: Language, id: GuideId): string => `${lang === 'fr' ? '/fr' : ''}/guides/${guide(lang, id).slug}/`;
-export const indexPath = (lang: Language): string => `${lang === 'fr' ? '/fr' : ''}/guides/`;
-export const homePath = (lang: Language): string => (lang === 'fr' ? '/fr/' : '/');
-
-export const idOf = (lang: Language, slug: string): GuideId | undefined => GUIDES.find((id) => guide(lang, id).slug === slug);
+export const idOf = (library: Library, slug: string): GuideId | undefined => GUIDES.find((id) => library[id].slug === slug);
 
 /** The text of a line without its marks, as search engines and screen readers should have it. */
 export const plain = (text: string): string => text.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');

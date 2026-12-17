@@ -1,0 +1,11 @@
+import { translation } from '../types.ts';
+import { CHROME } from './chrome.ts';
+import { DOWNLOADS } from './downloads.ts';
+import { DOCS } from './docs.ts';
+import { FEATURES } from './features.ts';
+import { GUIDES } from './guides.ts';
+import { COPY, DOWNLOAD } from './home.ts';
+import { LEGAL } from './legal.ts';
+import { TESTS } from './tests.ts';
+
+export default translation({ chrome: CHROME, home: { copy: COPY, download: DOWNLOAD }, downloads: DOWNLOADS, guides: GUIDES, features: FEATURES, docs: DOCS, tests: TESTS, legal: LEGAL });

@@ -1,6 +1,6 @@
-import type { Lang } from '#lib/home/copy.ts';
 import { NAME } from '#lib/brand.ts';
 import { DeskState } from '#lib/desk.svelte.ts';
+import { DARK_GROUND } from './ground.ts';
 import { levels, play } from './journey.ts';
 import { KNOBS } from './model.ts';
 import { DISPLAY, fill, RECORD, STRIPS, VOICE, WHOLE, type Point } from './narrow.ts';
@@ -44,11 +44,11 @@ const VIEWS: Record<Pictured, View> = {
 /** The pictures serve both languages: these names are the same in English and in French. */
 const NAMES = ['Solo', 'Duo', 'Web', 'Chat', 'Arcade', 'Radio'];
 
-async function draw(width: number, height: number, shot: Shot, at: number, ringOnly = false): Promise<HTMLCanvasElement> {
+async function draw(width: number, height: number, shot: Shot, at: number, night = false, ringOnly = false): Promise<HTMLCanvasElement> {
 	await Promise.all([400, 500, 600].map((weight) => document.fonts.load(`${weight} 20px 'Radio Canada Variable'`)));
 	const canvas = document.createElement('canvas');
 	const desk = new DeskState();
-	const stage = await Stage.create(canvas, desk, NAMES, { maxRatio: 1, anyMachine: true });
+	const stage = await Stage.create(canvas, desk, NAMES, { maxRatio: 1, anyMachine: true, night });
 	if (at >= SCENES.indexOf('record') && at < SCENES.indexOf('app')) Object.assign(desk, { recorder: 'recording', recorded: 754 });
 	if (ringOnly) stage.hideConsole();
 	stage.lettering = width < 1200 ? 1.3 : 1;
@@ -83,10 +83,38 @@ function trim(canvas: HTMLCanvasElement): HTMLCanvasElement {
 	return out;
 }
 
+/** How much more the faint parts cover once they are settled. */
+const FIRM = 8;
+
+/**
+ * Faint light on the ground is nearly all transparency, and its colour nearly all noise, which weighs as much as the console.
+ * The same picture, once on its ground, is made with more cover and a smoother colour.
+ */
+function settle(canvas: HTMLCanvasElement): HTMLCanvasElement {
+	const c = canvas.getContext('2d');
+	if (!c) return canvas;
+	const image = c.getImageData(0, 0, canvas.width, canvas.height);
+	const { data } = image;
+	for (let i = 0; i < data.length; i += 4) {
+		const cover = data[i + 3] ?? 0;
+		if (cover === 0 || cover === 255) continue;
+		const firm = Math.min(255, cover * FIRM);
+		for (let k = 0; k < 3; k++) {
+			const ground = DARK_GROUND[k] ?? 0;
+			data[i + k] = Math.round(ground + (((data[i + k] ?? 0) - ground) * cover) / firm);
+		}
+		data[i + 3] = firm;
+	}
+	c.putImageData(image, 0, 0);
+	return canvas;
+}
+
+/** On a dark ground the marks of the compression show less: the set weighs as much as the light one. */
+const DARK_QUALITY = 0.7;
 const webp = (canvas: HTMLCanvasElement, quality = 0.82) => canvas.toDataURL('image/webp', quality);
 
 /** Draws a scene as a picture, without its ground. */
-export async function still(scene: Pictured, narrow = false): Promise<string> {
+export async function still(scene: Pictured, narrow = false, night = false): Promise<string> {
 	const { moment, wide, narrow: close, shot } = VIEWS[scene];
 	const width = narrow ? 1080 : 1800;
 	const height = 2400;
@@ -96,30 +124,32 @@ export async function still(scene: Pictured, narrow = false): Promise<string> {
 		const { zoom, left, top } = fill(pose, close.holds, { left: width * 0.04, top: 0, width: width * 0.92, height }, { w: width, h: height }, [0.5, 0.3]);
 		Object.assign(pose, { zoom, left, top });
 	}
-	return webp(trim(await draw(width, height, pose, SCENES.indexOf(scene) + moment)));
+	const picture = trim(await draw(width, height, pose, SCENES.indexOf(scene) + moment, night));
+	return night ? webp(settle(picture), DARK_QUALITY) : webp(picture);
 }
 
 /** The console of the opening, seen from above: 2100 units of the drawing across, its rear edge 250 under the top. */
-export async function rear(width: number): Promise<string> {
+export async function rear(width: number, night = false): Promise<string> {
 	const zoom = width / 2100;
 	const height = Math.round(1880 * zoom);
-	return webp(await draw(width, height, { ...STILL, y: 20, zoom, left: width / 2, top: 250 * zoom }, 0));
+	const picture = await draw(width, height, { ...STILL, y: 20, zoom, left: width / 2, top: 250 * zoom }, 0, night);
+	return night ? webp(settle(picture), DARK_QUALITY) : webp(picture);
 }
 
 /** The ring of the opening, in a square of 3.4 radii, with or without the circles around the headline. */
-export async function ring(lines: 0 | 1): Promise<string> {
+export async function ring(lines: 0 | 1, night = false): Promise<string> {
 	const size = 900;
 	const shot = { ...STILL, left: size / 2, top: size / 2, ringLeft: size / 2, ringTop: size / 2, ringRadius: size / 3.4, ringLines: lines, ringAlpha: 1 };
-	return webp(await draw(size, size, shot, 0, true), 0.8);
+	return webp(await draw(size, size, shot, 0, night, true), night ? DARK_QUALITY : 0.8);
 }
 
-/** The picture shown with a link to the site: the mark, the name, and the console rising from the edge. */
-export async function social(lang: Lang): Promise<string> {
+/** The picture shown with a link to the site: the mark, the name, whose console it is, and the console rising from the edge. */
+export async function social(byline: string): Promise<string> {
 	const scene = new Image();
 	scene.src = await still('setup');
 	const mark = new Image();
 	mark.src = '/icon.svg';
-	await Promise.all([scene.decode(), mark.decode(), document.fonts.load("700 20px 'Radio Canada Variable'")]);
+	await Promise.all([scene.decode(), mark.decode(), document.fonts.load("700 20px 'Radio Canada Variable'", byline)]);
 	const out = document.createElement('canvas');
 	out.width = 1200;
 	out.height = 630;
@@ -139,6 +169,6 @@ export async function social(lang: Lang): Promise<string> {
 	c.font = "400 32px 'Radio Canada Variable'";
 	c.textAlign = 'center';
 	c.fillStyle = '#6e6e73';
-	c.fillText(lang === 'fr' ? 'Pour la RØDECaster Pro II de RØDE. Projet indépendant.' : 'For the RØDECaster Pro II by RØDE. Independent project.', 600, 196);
+	c.fillText(byline, 600, 196);
 	return out.toDataURL('image/jpeg', 0.9);
 }

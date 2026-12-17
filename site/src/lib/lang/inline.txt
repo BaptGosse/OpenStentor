@@ -1,0 +1,86 @@
+/* Made by campaign/language.ts: do not edit by hand. */
+(() => {
+function kept(key) {
+  for (const store of ["localStorage", "sessionStorage"]) {
+    try {
+      const value = window[store].getItem(key);
+      if (value)
+        return value;
+    } catch {
+      continue;
+    }
+  }
+  return new RegExp(`(?:^|;)${key}=([a-z-]+)`).exec(window.name)?.[1] ?? null;
+}
+const THEME_KEY = "site-theme";
+const NIGHT = "(prefers-color-scheme: dark)";
+const BAR = { light: "#ffffff", dark: "#17171b" };
+const chooseTheme = (value) => value === "light" || value === "dark" ? value : "system";
+const isDark = (theme, asked) => theme === "system" ? asked : theme === "dark";
+const nightly = (theme, own = "") => [{ system: NIGHT, light: "(max-width: 0)", dark: "(min-width: 0)" }[theme], own].filter(Boolean).join(" and ");
+function wear(theme) {
+  const { documentElement: root } = document;
+  if (theme === "system")
+    root.removeAttribute("data-theme");
+  else
+    root.dataset["theme"] = theme;
+  document.querySelector("meta[name=color-scheme]")?.setAttribute("content", theme === "system" ? "light dark" : theme);
+  for (const bar of document.querySelectorAll("meta[name=theme-color]"))
+    bar.setAttribute("content", BAR[isDark(theme, bar.getAttribute("media") === NIGHT) ? "dark" : "light"]);
+}
+const LANGUAGE_KEY = "site-language";
+function matches(language, tag) {
+  return tag.toLowerCase().split(/[-_]/)[0] === language.code;
+}
+function chooseLanguage(preferences, offered, remembered, languages, fallback = "en") {
+  if (remembered && (remembered === fallback || offered.includes(remembered)))
+    return remembered;
+  for (const tag of preferences) {
+    const found = languages.find((language) => (language.code === fallback || offered.includes(language.code)) && matches(language, tag));
+    if (found)
+      return found.code;
+  }
+  return fallback;
+}
+const { base = '', offered = '', opening, missing } = document.currentScript?.dataset ?? {};
+const LANGUAGES = [{"code":"en","tag":"en"},{"code":"fr","tag":"fr"},{"code":"de","tag":"de"},{"code":"nl","tag":"nl"},{"code":"it","tag":"it"},{"code":"es","tag":"es"},{"code":"zh","tag":"zh-Hans"},{"code":"ru","tag":"ru"},{"code":"da","tag":"da"}];
+let dark = false;
+try {
+  const theme = chooseTheme(kept(THEME_KEY));
+  dark = isDark(theme, matchMedia(NIGHT).matches);
+  if (theme !== 'system') {
+    wear(theme);
+    /* The pictures of the page follow the choice as they are read, before any of them is asked for. */
+    const reader = new MutationObserver((changes) => {
+      for (const { addedNodes } of changes) for (const node of addedNodes) if (node.nodeName === 'SOURCE' && node.dataset.night !== undefined) node.media = nightly(theme, node.dataset.night);
+    });
+    reader.observe(document, { childList: true, subtree: true });
+    addEventListener('DOMContentLoaded', () => reader.disconnect());
+  }
+} catch {}
+try {
+  if (location.pathname === `${base}/`) {
+    const remembered = kept(LANGUAGE_KEY);
+    const preferences = navigator.languages?.length ? navigator.languages : [navigator.language];
+    const inside = document.referrer && new URL(document.referrer).origin === location.origin;
+    const code = !remembered && inside ? 'en' : chooseLanguage(preferences, offered.split(',').filter(Boolean), remembered, LANGUAGES, 'en');
+    if (code !== 'en') return location.replace(`${base}/${code}/${location.search}${location.hash}`);
+  }
+} catch {}
+try {
+  if (missing !== undefined) {
+    const live = offered.split(',').filter(Boolean);
+    const first = location.pathname.slice(base.length).split('/')[1];
+    const asked = LANGUAGES.find((language) => language.code === first && live.includes(language.code));
+    const preferences = navigator.languages?.length ? navigator.languages : [navigator.language];
+    const code = asked ? asked.code : chooseLanguage(preferences, live, kept(LANGUAGE_KEY), LANGUAGES, 'en');
+    document.documentElement.dataset['reader'] = code;
+    document.documentElement.lang = LANGUAGES.find((language) => language.code === code)?.tag ?? 'en';
+    addEventListener('DOMContentLoaded', () => {
+      const title = document.querySelector(`.miss[data-code="${code}"]`)?.dataset.title;
+      if (title) document.title = title;
+    });
+  }
+} catch {}
+if (opening) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'image', fetchPriority: 'high', href: dark ? opening.replace('.webp', '-dark.webp') : opening }));
+})();
