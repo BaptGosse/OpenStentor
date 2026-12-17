@@ -37,6 +37,10 @@ on:
           - macos
           - others
           - none
+      only:
+        description: "System 'more' only: build just these families, separated by spaces (fedora suse rhel apk void slackware snap flatpak nix). Empty: all"
+        required: false
+        type: string
       draft:
         description: "Prepare the draft release v<version> (needs every system)"
         type: boolean
@@ -96,6 +100,7 @@ jobs:
       systems: ${{ steps.v.outputs.systems }}
       draft: ${{ steps.v.outputs.draft }}
       more: ${{ steps.v.outputs.more }}
+      only: ${{ steps.v.outputs.only }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -107,6 +112,7 @@ jobs:
           INPUT_VERSION: ${{ inputs.version }}
           INPUT_SYSTEMS: ${{ inputs.systems }}
           INPUT_DRAFT: ${{ inputs.draft }}
+          INPUT_ONLY: ${{ inputs.only }}
           EVENT: ${{ github.event_name }}
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
@@ -134,6 +140,10 @@ jobs:
             echo "a draft release needs every system" >&2
             exit 1
           fi
+          only=${INPUT_ONLY:-}
+          case "$only" in
+            *[!a-z\ ]*) echo "invalid families: $only" >&2; exit 1 ;;
+          esac
           more=false
           case "$systems" in
             *linux* | *more*) more=true ;;
@@ -143,12 +153,13 @@ jobs:
             echo "systems=$systems"
             echo "draft=$draft"
             echo "more=$more"
+            echo "only=$only"
           } >> "$GITHUB_OUTPUT"
 
   sources:
     name: Source and vendored crates
     needs: meta
-    if: needs.meta.outputs.more == 'true'
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'fedora') || contains(needs.meta.outputs.only, 'suse') || contains(needs.meta.outputs.only, 'rhel') || contains(needs.meta.outputs.only, 'flatpak'))
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     steps:
@@ -172,7 +183,7 @@ jobs:
   linux:
     name: Linux ${{ matrix.arch }}
     needs: meta
-    if: needs.meta.outputs.more == 'true'
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'void') || contains(needs.meta.outputs.only, 'slackware'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     strategy:
@@ -282,7 +293,7 @@ jobs:
   linux-musl:
     name: Linux musl ${{ matrix.arch }}
     needs: meta
-    if: needs.meta.outputs.more == 'true'
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'apk') || contains(needs.meta.outputs.only, 'void'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     strategy:
@@ -348,7 +359,7 @@ jobs:
   rpm:
     name: RPM (${{ matrix.arch }})
     needs: [meta, sources]
-    if: needs.meta.outputs.more == 'true'
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'fedora'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     container: registry.fedoraproject.org/fedora:44
@@ -388,7 +399,7 @@ jobs:
   rpm-suse:
     name: RPM openSUSE (${{ matrix.arch }})
     needs: [meta, sources]
-    if: needs.meta.outputs.more == 'true'
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'suse'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     strategy:
@@ -464,7 +475,7 @@ jobs:
   rpm-rhel:
     name: RPM RHEL 10 family (${{ matrix.arch }})
     needs: [meta, sources]
-    if: needs.meta.outputs.more == 'true'
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'rhel'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     strategy:
@@ -481,6 +492,13 @@ jobs:
         with:
           name: dist-sources
           path: sources
+      - name: Add swap, the Slint crate needs more memory than the 16 GB of the machine on this Rust
+        run: |
+          sudo fallocate -l 8G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          free -m
       - name: Build on AlmaLinux 10 against its own libraries
         env:
           VERSION: ${{ needs.meta.outputs.version }}
@@ -540,51 +558,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  trial-mageia:
-    name: Trial Mageia 10 with the rpm of Fedora (${{ matrix.arch }})
-    needs: [meta, rpm]
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { arch: x86_64, runner: ubuntu-22.04 }
-          - { arch: aarch64, runner: ubuntu-22.04-arm }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: dist-rpm-${{ matrix.arch }}
-          path: dist
-      - name: Previous release, to try the update
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          VERSION: ${{ needs.meta.outputs.version }}
-          ARCH: ${{ matrix.arch }}
-        run: packaging/linux/trial/previous.sh "$VERSION" "openstentor-*.fc*.$ARCH.rpm" previous
-      - name: Install, run, open every page, update, remove
-        env:
-          VERSION: ${{ needs.meta.outputs.version }}
-          IMAGE: docker.io/library/mageia:10
-        run: |
-          docker run --rm -v "$PWD:/work" -w /work -e SOURCE=/work -e PICTURES=/work/pictures "$IMAGE" \
-            sh packaging/linux/trial/trial-rpm.sh mageia "$VERSION" dist previous
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: pages-proof-mageia-${{ matrix.arch }}
-          path: pictures
-          if-no-files-found: ignore
-          retention-days: 14
-
   apk:
     name: apk (${{ matrix.arch }})
     needs: [meta, linux-musl]
-    if: needs.meta.outputs.more == 'true'
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'apk'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     strategy:
@@ -683,7 +660,7 @@ jobs:
   void:
     name: Void ${{ matrix.libc }} (${{ matrix.arch }})
     needs: [meta, linux, linux-musl]
-    if: needs.meta.outputs.more == 'true'
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'void'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
@@ -745,7 +722,7 @@ jobs:
   slackware:
     name: Slackware (x86_64)
     needs: [meta, linux]
-    if: needs.meta.outputs.more == 'true'
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'slackware'))
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
@@ -786,7 +763,7 @@ jobs:
   snap:
     name: Snap (${{ matrix.arch }})
     needs: meta
-    if: needs.meta.outputs.more == 'true'
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'snap'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     strategy:
@@ -828,7 +805,7 @@ jobs:
   flatpak:
     name: Flatpak (${{ matrix.arch }})
     needs: [meta, sources]
-    if: needs.meta.outputs.more == 'true'
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'flatpak'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     strategy:
@@ -865,6 +842,12 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/dist"
           flatpak build-bundle repo "$GITHUB_WORKSPACE/dist/OpenStentor-$VERSION-$ARCH.flatpak" io.github.baptgosse.OpenStentor
           ls -l "$GITHUB_WORKSPACE/dist"
+      - name: What the AppStream compose reports, when the build failed
+        if: failure()
+        run: |
+          cd packaging/linux/flatpak
+          find . -path ./repo -prune -o \( -iname '*issue*' -o -iname '*report*' -o -iname '*.yml' -o -iname '*.xml.gz' \) -type f -print | head -n 40
+          find . -path ./repo -prune -o \( -iname '*issue*' -o -iname '*report*' \) -type f -exec sh -c 'echo "== $1"; head -c 4000 "$1"' _ {} \;
       - name: Trial. Install the bundle, run it, open the pages, remove it
         env:
           VERSION: ${{ needs.meta.outputs.version }}
@@ -890,7 +873,7 @@ jobs:
   nix:
     name: Nix (${{ matrix.arch }})
     needs: meta
-    if: needs.meta.outputs.more == 'true'
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'nix'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
     strategy:

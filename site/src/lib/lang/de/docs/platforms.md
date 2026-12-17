@@ -25,7 +25,6 @@ auf die Prüfungen aus [tests/15-platforms.md](tests/15-platforms.md).
 | Linux, Void (xbps) | x86-64 und ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | xbps aus den glibc- und musl-Archiven gemacht, in Void-Containern ausprobiert, ohne Mischpult |
 | Linux, Slackware -current | x86-64 | `x86_64-unknown-linux-gnu` | SlackBuild, der das glibc-Archiv neu verpackt (Slackware -current), nur installiert, aktualisiert und entfernt in einem Container |
 | Linux, Gentoo | x86-64 und ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | Overlay mit einem Quell- und einem Binär-Ebuild, nicht ausprobiert |
-| Linux, Mageia 10 | x86-64 und ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | das rpm für Fedora, in einem Mageia-10-Container ausprobiert, ohne Mischpult |
 | Snap | x86-64 und ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | snapcraft-Rezept, auf GitHub gebaut, auf dem Runner installiert und gestartet, ohne Mischpult |
 | Windows 10 und 11 | x86-64 | `x86_64-pc-windows-msvc` | auf Windows Server 2025 |
 | Windows 11 | ARM64 | `aarch64-pc-windows-msvc` | cross-kompiliert auf Windows Server 2025 |

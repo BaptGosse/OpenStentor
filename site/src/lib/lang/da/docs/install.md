@@ -229,8 +229,6 @@ AppImage, arkiver, Nix og Flatpak: se de næste afsnit.
 | Fedora | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
 | Nobara | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
 | Ultramarine | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
-| Mageia | Fedora | `sudo dnf install ./<file>` | Mageia 10+ |
-| OpenMandriva | Fedora | `sudo dnf install ./<file>` |  |
 | Bazzite | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
 | Fedora Silverblue | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
 | Fedora Kinoite | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
@@ -273,15 +271,13 @@ Rpm'en `openstentor-<version>-1.el10.<processor>.rpm` er bygget på AlmaLinux 10
 
 To apk-pakker pr. processor, lavet af musl-arkivet uden at kompilere igen: `openstentor` og `openstentor-openrc`, tjenesten til beskyttelsen mod fastfrysning, som installeres med OpenRC. Indtil det signerede arkiv findes: `sudo apk add --allow-untrusted ./openstentor-<version>-r0.x86_64.apk ./openstentor-openrc-<version>-r0.x86_64.apk`. De medbringer `ffmpeg`, `pipewire-tools`, `udisks2`, `xdg-utils` og `zenity`. Start vagten med `sudo rc-update add openstentor-guard default && sudo rc-service openstentor-guard start`: der kører en vagt for hver tilsluttet mixer, og hvis du stopper tjenesten, bliver de ved med at køre, til mixeren frakobles. Udev-reglen giver brugeren ved skærmen adgang til mixeren med udev (eudev) og elogind; med mdev alene kan kun root åbne den. Fjern: `sudo apk del openstentor-openrc openstentor`. postmarketOS bruger de samme pakker; ikke prøvet, prøven kører i Alpine.
 
-### Void, Gentoo, Slackware, Mageia, Snap
+### Void, Gentoo, Slackware, Snap
 
 **Void Linux.** `openstentor-<version>_1.<processor>.xbps` (`x86_64` eller `aarch64`, og `-musl` til musl-varianten), lavet af arkivet med den samme libc: `xbps-rindex -a ./openstentor-<version>_1.x86_64.xbps && sudo xbps-install --repository=. openstentor`. Den medbringer `ffmpeg`, `pipewire`, `udisks2`, `xdg-utils` og `zenity` samt en runit-tjeneste til vagten: `sudo ln -s /etc/sv/openstentor-guard /var/service/`. `packaging/linux/void/srcpkgs/openstentor/template` er skabelonen til void-packages, endnu ikke bygget. Xbps-pakkerne er prøvet i en container, uden mixer.
 
 **Gentoo.** Overlayet er mappen `packaging/gentoo`: `media-sound/openstentor` bygges fra kildekoden med de medfølgende crates (Rust 1.92), `media-sound/openstentor-bin` tager versionens arkiv. Læg mappen, hvor Portage læser et overlay, lav `Manifest` med `pkgdev manifest`, når versionen er udgivet, og kør derefter `sudo emerge media-sound/openstentor-bin`. Med OpenRC starter du vagten med `rc-update add openstentor-guard default`. Ikke prøvet: det kræver Portage-træet.
 
 **Slackware.** `openstentor-<version>-x86_64-1_bg.txz`, lavet af `packaging/slackware/openstentor.SlackBuild` ud fra glibc-arkivet. Den er til Slackware -current: programmet kræver glibc 2.35, og Slackware 15.0 har 2.33. `sudo upgradepkg --install-new ./<file>`, og start derefter `/etc/rc.d/rc.openstentor-guard` fra `rc.local`. Kun installation, opgradering og fjernelse er prøvet, i et basisbillede uden skrivebord, og programmet blev ikke kørt dér.
-
-**Mageia og OpenMandriva.** Fedoras rpm kan installeres uændret på Mageia 10, fordi de pakker, den har brug for, hedder det samme dér (prøvet i en container, uden mixer). På OpenMandriva er navnene kontrolleret, og rpm'en er ikke installeret.
 
 **Snap.** `snap/snapcraft.yaml` bygger `openstentor_<version>_<arch>.snap`: `sudo snap install --dangerous ./<file>`, og forbind derefter i hånden `sudo snap connect openstentor:raw-usb`, ellers er mixeren uden for rækkevidde. Vagten og mixerens lager virker ikke i en snap. Udgivelse i Snap Store kræver en konto og overlades til vedligeholderen.
 

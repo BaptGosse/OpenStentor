@@ -191,8 +191,6 @@ AppImage、压缩包、Nix 和 Flatpak：见后面几节。
 | Fedora | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
 | Nobara | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
 | Ultramarine | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
-| Mageia | Fedora | `sudo dnf install ./<file>` | Mageia 10+ |
-| OpenMandriva | Fedora | `sudo dnf install ./<file>` |  |
 | Bazzite | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
 | Fedora Silverblue | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
 | Fedora Kinoite | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
@@ -235,15 +233,13 @@ rpm `openstentor-<version>-1.el10.<processor>.rpm` 在 AlmaLinux 10 上构建，
 
 每种处理器有两个 apk 包，由 musl 压缩包制作，不重新编译：`openstentor` 和 `openstentor-openrc`（防冻结守护程序的服务，随 OpenRC 一起安装）。在签名的软件仓库出现之前：`sudo apk add --allow-untrusted ./openstentor-<version>-r0.x86_64.apk ./openstentor-openrc-<version>-r0.x86_64.apk`。它们会带上 `ffmpeg`、`pipewire-tools`、`udisks2`、`xdg-utils` 和 `zenity`。用 `sudo rc-update add openstentor-guard default && sudo rc-service openstentor-guard start` 启动守护程序：每台插着的调音台都有一个守护程序，停止服务后它们仍会运行，直到调音台被拔掉。udev 规则借助 udev（eudev）和 elogind 让坐在屏幕前的用户访问调音台；只有 mdev 时，只有 root 能打开它。卸载：`sudo apk del openstentor-openrc openstentor`。postmarketOS 使用同样的软件包；没有试过，试验在 Alpine 中运行。
 
-### Void, Gentoo, Slackware, Mageia, Snap
+### Void, Gentoo, Slackware, Snap
 
 **Void Linux。** `openstentor-<version>_1.<processor>.xbps`（`x86_64` 或 `aarch64`，musl 版本带 `-musl`），由相同 libc 的压缩包制作：`xbps-rindex -a ./openstentor-<version>_1.x86_64.xbps && sudo xbps-install --repository=. openstentor`。它会带上 `ffmpeg`、`pipewire`、`udisks2`、`xdg-utils` 和 `zenity`，以及守护程序的 runit 服务：`sudo ln -s /etc/sv/openstentor-guard /var/service/`。`packaging/linux/void/srcpkgs/openstentor/template` 是给 void-packages 的模板，还没有构建过。xbps 软件包已在容器中试过，没有调音台。
 
 **Gentoo。** overlay 就是文件夹 `packaging/gentoo`：`media-sound/openstentor` 用自带的 crate 从源代码构建（Rust 1.92），`media-sound/openstentor-bin` 使用该版本的压缩包。把文件夹放到 Portage 读取 overlay 的位置，版本发布后用 `pkgdev manifest` 生成 `Manifest`，然后执行 `sudo emerge media-sound/openstentor-bin`。使用 OpenRC 时，用 `rc-update add openstentor-guard default` 启动守护程序。没有试过：需要 Portage 树。
 
 **Slackware。** `openstentor-<version>-x86_64-1_bg.txz`，由 `packaging/slackware/openstentor.SlackBuild` 用 glibc 压缩包制作。它面向 Slackware -current：程序需要 glibc 2.35，而 Slackware 15.0 只有 2.33。执行 `sudo upgradepkg --install-new ./<file>`，然后在 `rc.local` 中启动 `/etc/rc.d/rc.openstentor-guard`。只在没有桌面的基础镜像中试过安装、升级和删除，程序没有在那里运行。
-
-**Mageia 和 OpenMandriva。** Fedora 的 rpm 可以原样安装在 Mageia 10 上，因为它需要的软件包在那里名称相同（已在容器中试过，没有调音台）。在 OpenMandriva 上只核对了名称，没有安装 rpm。
 
 **Snap。** `snap/snapcraft.yaml` 构建 `openstentor_<version>_<arch>.snap`：`sudo snap install --dangerous ./<file>`，然后手动连接 `sudo snap connect openstentor:raw-usb`，否则够不到调音台。守护程序和调音台的存储在 snap 中无法使用。发布到 Snap Store 需要账号，由维护者负责。
 

@@ -229,8 +229,6 @@ Eén pakket bedient een hele familie: Ubuntu, Zorin OS en Pop!_OS nemen dezelfde
 | Fedora | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
 | Nobara | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
 | Ultramarine | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
-| Mageia | Fedora | `sudo dnf install ./<file>` | Mageia 10+ |
-| OpenMandriva | Fedora | `sudo dnf install ./<file>` |  |
 | Bazzite | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
 | Fedora Silverblue | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
 | Fedora Kinoite | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
@@ -273,15 +271,13 @@ De rpm `openstentor-<version>-1.el10.<processor>.rpm` is gebouwd op AlmaLinux 10
 
 Twee apk-pakketten per processor, gemaakt van het musl-archief zonder opnieuw te compileren: `openstentor` en `openstentor-openrc`, de dienst van de bescherming tegen vastlopen, die met OpenRC wordt geïnstalleerd. Zolang de ondertekende repository er niet is: `sudo apk add --allow-untrusted ./openstentor-<version>-r0.x86_64.apk ./openstentor-openrc-<version>-r0.x86_64.apk`. Ze brengen `ffmpeg`, `pipewire-tools`, `udisks2`, `xdg-utils` en `zenity` mee. Start de bewaker met `sudo rc-update add openstentor-guard default && sudo rc-service openstentor-guard start`: voor elk aangesloten mengpaneel draait een bewaker, en de dienst stoppen laat ze draaien tot het mengpaneel wordt losgekoppeld. De udev-regel geeft de gebruiker achter het scherm toegang tot het mengpaneel met udev (eudev) en elogind; met alleen mdev kan alleen root het openen. Verwijderen: `sudo apk del openstentor-openrc openstentor`. postmarketOS neemt dezelfde pakketten; niet geprobeerd, de proef draait in Alpine.
 
-### Void, Gentoo, Slackware, Mageia, Snap
+### Void, Gentoo, Slackware, Snap
 
 **Void Linux.** `openstentor-<version>_1.<processor>.xbps` (`x86_64` of `aarch64`, en `-musl` voor de musl-variant), gemaakt van het archief van dezelfde libc: `xbps-rindex -a ./openstentor-<version>_1.x86_64.xbps && sudo xbps-install --repository=. openstentor`. Het brengt `ffmpeg`, `pipewire`, `udisks2`, `xdg-utils` en `zenity` mee, en een runit-dienst voor de bewaker: `sudo ln -s /etc/sv/openstentor-guard /var/service/`. `packaging/linux/void/srcpkgs/openstentor/template` is de sjabloon voor void-packages, nog niet gebouwd. De xbps-pakketten zijn geprobeerd in een container, zonder mengpaneel.
 
 **Gentoo.** De overlay is de map `packaging/gentoo`: `media-sound/openstentor` bouwt uit de broncode met de meegeleverde crates (Rust 1.92), `media-sound/openstentor-bin` neemt het archief van de versie. Zet de map waar Portage een overlay leest, maak de `Manifest` met `pkgdev manifest` zodra de versie is gepubliceerd, en dan `sudo emerge media-sound/openstentor-bin`. Met OpenRC start je de bewaker met `rc-update add openstentor-guard default`. Niet geprobeerd: het vraagt de Portage-boom.
 
 **Slackware.** `openstentor-<version>-x86_64-1_bg.txz`, gemaakt door `packaging/slackware/openstentor.SlackBuild` uit het glibc-archief. Het is voor Slackware -current: het programma heeft glibc 2.35 nodig en Slackware 15.0 heeft 2.33. `sudo upgradepkg --install-new ./<file>`, en start daarna `/etc/rc.d/rc.openstentor-guard` vanuit `rc.local`. Alleen het installeren, bijwerken en verwijderen zijn geprobeerd, in een basisimage zonder bureaublad, en het programma is daar niet gestart.
-
-**Mageia en OpenMandriva.** De rpm van Fedora installeert ongewijzigd op Mageia 10, omdat de pakketten die hij nodig heeft daar dezelfde namen hebben (geprobeerd in een container, zonder mengpaneel). Op OpenMandriva zijn de namen gecontroleerd en is de rpm niet geïnstalleerd.
 
 **Snap.** `snap/snapcraft.yaml` bouwt `openstentor_<version>_<arch>.snap`: `sudo snap install --dangerous ./<file>`, en verbind daarna met de hand `sudo snap connect openstentor:raw-usb`, anders blijft het mengpaneel onbereikbaar. De bewaker en de opslag van het mengpaneel werken niet in een snap. Publiceren in de Snap Store vraagt een account en is aan de maintainer.
 

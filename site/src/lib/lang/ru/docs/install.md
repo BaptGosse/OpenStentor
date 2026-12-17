@@ -229,8 +229,6 @@ AppImage, архивы, Nix и Flatpak: см. следующие разделы.
 | Fedora | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
 | Nobara | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
 | Ultramarine | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
-| Mageia | Fedora | `sudo dnf install ./<file>` | Mageia 10+ |
-| OpenMandriva | Fedora | `sudo dnf install ./<file>` |  |
 | Bazzite | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
 | Fedora Silverblue | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
 | Fedora Kinoite | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
@@ -273,15 +271,13 @@ rpm `openstentor-<version>-1.el10.<processor>.rpm` собран на AlmaLinux 1
 
 Два пакета apk на процессор, сделанные из архива musl без повторной компиляции: `openstentor` и `openstentor-openrc`, служба защиты от зависания, которая ставится вместе с OpenRC. Пока нет подписанного репозитория: `sudo apk add --allow-untrusted ./openstentor-<version>-r0.x86_64.apk ./openstentor-openrc-<version>-r0.x86_64.apk`. Они приносят `ffmpeg`, `pipewire-tools`, `udisks2`, `xdg-utils` и `zenity`. Запустите сторожа командой `sudo rc-update add openstentor-guard default && sudo rc-service openstentor-guard start`: для каждого подключённого пульта работает свой сторож, а остановка службы оставляет их работать, пока пульт не отключат. Правило udev даёт пользователю за экраном доступ к пульту с udev (eudev) и elogind; с одним mdev открыть его может только root. Удаление: `sudo apk del openstentor-openrc openstentor`. postmarketOS берёт те же пакеты; не проверялось, проверка идёт в Alpine.
 
-### Void, Gentoo, Slackware, Mageia, Snap
+### Void, Gentoo, Slackware, Snap
 
 **Void Linux.** `openstentor-<version>_1.<processor>.xbps` (`x86_64` или `aarch64`, и `-musl` для варианта с musl), сделан из архива с той же libc: `xbps-rindex -a ./openstentor-<version>_1.x86_64.xbps && sudo xbps-install --repository=. openstentor`. Он приносит `ffmpeg`, `pipewire`, `udisks2`, `xdg-utils` и `zenity`, а также службу runit для сторожа: `sudo ln -s /etc/sv/openstentor-guard /var/service/`. `packaging/linux/void/srcpkgs/openstentor/template` это шаблон для void-packages, пока не собранный. Пакеты xbps проверены в контейнере, без пульта.
 
 **Gentoo.** Оверлей это папка `packaging/gentoo`: `media-sound/openstentor` собирается из исходников с готовыми крейтами (Rust 1.92), `media-sound/openstentor-bin` берёт архив версии. Положите папку туда, где Portage читает оверлеи, сделайте `Manifest` командой `pkgdev manifest` после публикации версии, затем `sudo emerge media-sound/openstentor-bin`. С OpenRC запустите сторожа командой `rc-update add openstentor-guard default`. Не проверено: нужно дерево Portage.
 
 **Slackware.** `openstentor-<version>-x86_64-1_bg.txz`, сделан скриптом `packaging/slackware/openstentor.SlackBuild` из архива glibc. Он для Slackware -current: программе нужна glibc 2.35, а в Slackware 15.0 версия 2.33. `sudo upgradepkg --install-new ./<file>`, затем запустите `/etc/rc.d/rc.openstentor-guard` из `rc.local`. Проверены только установка, обновление и удаление, в базовом образе без рабочего стола, и программу там не запускали.
-
-**Mageia и OpenMandriva.** Rpm для Fedora ставится на Mageia 10 как есть, потому что нужные ему пакеты называются там так же (проверено в контейнере, без пульта). В OpenMandriva названия проверены, а rpm не устанавливали.
 
 **Snap.** `snap/snapcraft.yaml` собирает `openstentor_<version>_<arch>.snap`: `sudo snap install --dangerous ./<file>`, затем вручную подключите `sudo snap connect openstentor:raw-usb`, иначе пульт останется недоступным. Сторож и хранилище пульта в snap не работают. Для публикации в Snap Store нужна учётная запись, это остаётся за сопровождающим.
 

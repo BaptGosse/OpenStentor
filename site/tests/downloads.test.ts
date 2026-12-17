@@ -140,7 +140,6 @@ test('finds a distribution by its name, and gives the family of its package', ()
 	expect(find('NixOS')?.family).toBe('nix');
 	expect(find('Void')?.family).toBe('void');
 	expect(find('Slackware')?.family).toBe('slackware');
-	expect(find('Mageia')?.family).toBe('fedora');
 	expect(find('Gentoo')?.family).toBe('other');
 	expect(find('SteamOS')).toMatchObject({ family: 'other', way: 'readonly' });
 	expect(find('nothing of that name')).toBeNull();
