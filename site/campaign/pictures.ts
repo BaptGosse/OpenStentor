@@ -1,6 +1,7 @@
 /**
  * Makes the pictures of the application that the pages show, from the screenshots in `screenshots/`.
- * The screenshots themselves stay out of the site. Without them, the pictures already made are kept.
+ * The screenshots themselves stay out of the site. A new one is a `.png`, kept out of the repository; the one the repository
+ * carries is a `.webp`. A page without its pictures is not published: in a production build, a missing one is an error.
  */
 import { existsSync, mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -8,9 +9,10 @@ import { pictureFile, PICTURES, type Picture } from '../src/lib/screenshots.ts';
 
 mkdirSync('static/screenshots', { recursive: true });
 for (const [name, widths] of Object.entries(PICTURES) as [Picture, readonly number[]][]) {
-	const source = `screenshots/${name}.png`;
-	if (!existsSync(source)) {
-		console.warn(`No ${source}`);
+	const source = ['png', 'webp'].map((kind) => `screenshots/${name}.${kind}`).find((file) => existsSync(file));
+	if (!source) {
+		if (process.env['SITE_PRODUCTION'] === 'true') throw new Error(`No screenshots/${name}.png nor .webp: the pages would miss a picture of the application.`);
+		console.warn(`No screenshots/${name}.png nor .webp`);
 		continue;
 	}
 	for (const width of widths) {
