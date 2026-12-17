@@ -294,7 +294,7 @@ pub fn filter_graph(item: &Item, loudness: Loudness, pass: Pass) -> String {
             parts.push(format!("{source}aformat=channel_layouts=stereo[a{i}]"));
         }
         let labels: String = (0..n).map(|i| format!("[a{i}]")).collect();
-        parts.push(format!("{labels}amix=inputs={n}:normalize=0,alimiter=limit=0.95[mix]"));
+        parts.push(format!("{labels}amix=inputs={n}:normalize=0,alimiter=limit=0.95:level=false[mix]"));
     } else {
         parts.push(format!("{}anull[mix]", sources.first().map_or("[0:a]", String::as_str)));
     }
@@ -827,7 +827,7 @@ mod tests {
         two.inputs.push(vec![PathBuf::from("/r/Mic.wav")]);
         two.mix = true;
         let graph = filter_graph(&two, Loudness::PodcastMono, Pass::Measure);
-        assert!(graph.starts_with("[0:a]aformat=channel_layouts=stereo[a0];[1:a]aformat=channel_layouts=stereo[a1];[a0][a1]amix=inputs=2:normalize=0,alimiter=limit=0.95[mix]"), "{graph}");
+        assert!(graph.starts_with("[0:a]aformat=channel_layouts=stereo[a0];[1:a]aformat=channel_layouts=stereo[a1];[a0][a1]amix=inputs=2:normalize=0,alimiter=limit=0.95:level=false[mix]"), "{graph}");
         assert!(graph.contains("[mix]aformat=channel_layouts=mono[mono]"));
         assert!(graph.ends_with("[mono]loudnorm=I=-19:TP=-1:LRA=11:print_format=json[out]"), "{graph}");
     }
