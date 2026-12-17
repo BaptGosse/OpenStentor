@@ -569,8 +569,9 @@ pub struct FolderTrash(pub PathBuf);
 impl Trash for FolderTrash {
     fn trash(&self, path: &Path) -> io::Result<()> {
         fs::create_dir_all(&self.0)?;
-        let name =
-            path.file_name().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, tr!("no file name")))?;
+        let name = path
+            .file_name()
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, tr!("no file name")))?;
         for attempt in 0..100 {
             let target = if attempt == 0 {
                 self.0.join(name)
@@ -581,7 +582,10 @@ impl Trash for FolderTrash {
                 return fs::rename(path, target);
             }
         }
-        Err(io::Error::new(io::ErrorKind::AlreadyExists, tr!("the trash holds too many files with this name")))
+        Err(io::Error::new(
+            io::ErrorKind::AlreadyExists,
+            tr!("the trash holds too many files with this name"),
+        ))
     }
 }
 

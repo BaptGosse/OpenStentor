@@ -134,7 +134,9 @@ pub fn set_autostart(on: bool) -> io::Result<()> {
         return if state == StartupTaskState::Enabled {
             Ok(())
         } else {
-            Err(io::Error::other(tr!("Windows keeps OpenStentor out of the startup apps: change it in Settings, Apps, Startup")))
+            Err(io::Error::other(tr!(
+                "Windows keeps OpenStentor out of the startup apps: change it in Settings, Apps, Startup"
+            )))
         };
     }
     let key = CURRENT_USER.create(RUN_KEY)?;

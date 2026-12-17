@@ -10,9 +10,11 @@ pub use unix::is_executable;
 pub const ROUTING: Routing = Routing {
     by_openstentor: false,
     title: tr_noop!("macOS chooses where applications play"),
-    explanation: tr_noop!("macOS has one output for the whole computer and offers no way for a program to move the \
+    explanation: tr_noop!(
+        "macOS has one output for the whole computer and offers no way for a program to move the \
                   sound of another one, short of installing a virtual sound driver. OpenStentor does not \
-                  install one."),
+                  install one."
+    ),
     steps: &[
         tr_noop!("Choose the console as the output and the input of the computer in System Settings, Sound."),
         tr_noop!(

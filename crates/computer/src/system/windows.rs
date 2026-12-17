@@ -15,8 +15,10 @@ pub fn is_executable(path: &Path) -> bool {
 pub const ROUTING: Routing = Routing {
     by_openstentor: false,
     title: tr_noop!("Windows chooses where applications play"),
-    explanation: tr_noop!("Windows lets you give each application its own output and input, and remembers it, but \
-                  offers no documented way for a program to make that choice for you."),
+    explanation: tr_noop!(
+        "Windows lets you give each application its own output and input, and remembers it, but \
+                  offers no documented way for a program to make that choice for you."
+    ),
     steps: &[
         tr_noop!("Open the volume mixer of the Windows settings."),
         tr_noop!("Start the application and let it play something, so that it appears in the list."),

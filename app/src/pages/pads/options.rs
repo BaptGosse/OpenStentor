@@ -1,12 +1,12 @@
 //! The settings of the pads that are not sounds, described as rows so that one list of controls
 //! draws every type, and the writes each row makes.
 
+use openstentor_device::inputs::Source;
 use openstentor_device::pads::options::{
     self, CALL_TYPE, CallSlot, EffectsEdit, EffectsOptions, MixerAction, MixerEdit, MixerOptions, PadOptions,
     REVERB_SIZES, ROBOT_VOICES, SyncAction, TriggerEdit, TriggerMode, TriggerOptions, TriggerSend,
     TriggerType, Unknown,
 };
-use openstentor_device::inputs::Source;
 use openstentor_device::pads::{self, BackChannel, PadType};
 use openstentor_i18n::{self as i18n, tr};
 use openstentor_protocol::{Change, Node, Value};
@@ -393,24 +393,13 @@ fn trigger(o: &TriggerOptions, rows: &mut Vec<Row>) {
             .tip(&tr!("Off: the console sends its usual message for this pad. On: you choose it.")),
     );
     rows.push(
-        choice(
-            "midi.kind",
-            &tr!("Sends"),
-            vec![tr!("Control change"), note_word()],
-            usize::from(is_note),
-        )
-        .only_if(o.custom, &own),
+        choice("midi.kind", &tr!("Sends"), vec![tr!("Control change"), note_word()], usize::from(is_note))
+            .only_if(o.custom, &own),
     );
     rows.push(number("midi.channel", &tr!("MIDI" => "Channel"), o.channel, 1, 16).only_if(o.custom, &own));
     rows.push(
-        number(
-            "midi.control",
-            &if is_note { note_word() } else { tr!("Controller") },
-            o.control,
-            0,
-            127,
-        )
-        .only_if(o.custom, &own),
+        number("midi.control", &if is_note { note_word() } else { tr!("Controller") }, o.control, 0, 127)
+            .only_if(o.custom, &own),
     );
     rows.push(number("midi.on", &tr!("Value when pressed"), o.on, 0, 127).only_if(o.custom, &own));
     rows.push(number("midi.off", &tr!("Value when released"), o.off, 0, 127).only_if(o.custom, &own));
@@ -520,7 +509,13 @@ fn shown(value: &Value) -> String {
     match value {
         Value::Int(v) => v.to_string(),
         Value::Int64(v) => v.to_string(),
-        Value::Bool(v) => if *v { tr!("on") } else { tr!("off") },
+        Value::Bool(v) => {
+            if *v {
+                tr!("on")
+            } else {
+                tr!("off")
+            }
+        }
         Value::Double(v) => format!("{v}"),
         Value::String(v) => v.clone(),
         _ => "…".into(),
@@ -703,10 +698,18 @@ pub fn loss_text(old: PadType, has_file: bool) -> String {
         PadType::Mixer => tr!("The pad keeps its name and colour but loses its mixer action and settings."),
         PadType::Trigger => tr!("The pad keeps its name and colour but loses its MIDI message."),
         PadType::Video => tr!("The pad keeps its name and colour but loses its video action."),
-        PadType::Other(CALL_TYPE) => tr!("The pad keeps its name and colour but loses its contact and call slot."),
-        PadType::Other(_) | PadType::Empty => tr!("The pad keeps its name and colour but loses its settings."),
+        PadType::Other(CALL_TYPE) => {
+            tr!("The pad keeps its name and colour but loses its contact and call slot.")
+        }
+        PadType::Other(_) | PadType::Empty => {
+            tr!("The pad keeps its name and colour but loses its settings.")
+        }
     };
-    let kept = if has_file { format!(" {}", tr!("Its sound is copied to this computer first.")) } else { String::new() };
+    let kept = if has_file {
+        format!(" {}", tr!("Its sound is copied to this computer first."))
+    } else {
+        String::new()
+    };
     format!("{loss}{kept} {}", tr!("Undo brings them back."))
 }
 

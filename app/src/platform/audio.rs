@@ -205,7 +205,10 @@ pub fn play(file: &Path, seconds: f64) -> io::Result<()> {
         SampleFormat::I24 => speaker::<cpal::I24>(&device, &config, rx, over.clone()),
         SampleFormat::I32 => speaker::<i32>(&device, &config, rx, over.clone()),
         other => {
-            return Err(io::Error::other(tr!("the sound output uses {other}, which is not handled", other = other)));
+            return Err(io::Error::other(tr!(
+                "the sound output uses {other}, which is not handled",
+                other = other
+            )));
         }
     }?;
     stream.play().map_err(|e| failed(&e))?;

@@ -66,7 +66,9 @@ pub(crate) fn closed() -> String {
 /// Why no transfer starts while the console records, paused or not: its storage is being written
 /// to, and its own controls do not answer while it lends a volume.
 pub fn recording() -> String {
-    tr!("the console is recording, and its controls stop while it lends its storage. Stop the recording first")
+    tr!(
+        "the console is recording, and its controls stop while it lends its storage. Stop the recording first"
+    )
 }
 
 /// Failure messages that carry advice, by their text: the advice does not depend on the language of
@@ -804,8 +806,12 @@ impl Transfers {
                 Some(transfer::Advice::WaitForTransfer),
             ));
         }
-        let Some(tree) = backend.tree() else { return failed(&tr!("the console state is not available yet")) };
-        let Some(pad) = pads::find_pad(tree, pad_index) else { return failed(&tr!("this pad does not exist")) };
+        let Some(tree) = backend.tree() else {
+            return failed(&tr!("the console state is not available yet"));
+        };
+        let Some(pad) = pads::find_pad(tree, pad_index) else {
+            return failed(&tr!("this pad does not exist"));
+        };
         if pad.kind != PadType::Sound || pad.file_path.is_empty() {
             return failed(&tr!("this pad has no sound file"));
         }
@@ -853,8 +859,12 @@ impl Transfers {
                 Some(transfer::Advice::WaitForTransfer),
             ));
         }
-        let Some(tree) = backend.tree() else { return failed(&tr!("the console state is not available yet")) };
-        let Some(pad) = pads::find_pad(tree, pad_index) else { return failed(&tr!("this pad does not exist")) };
+        let Some(tree) = backend.tree() else {
+            return failed(&tr!("the console state is not available yet"));
+        };
+        let Some(pad) = pads::find_pad(tree, pad_index) else {
+            return failed(&tr!("this pad does not exist"));
+        };
         if pad.kind != PadType::Sound || pad.file_path.is_empty() {
             return failed(&tr!("this pad has no sound file"));
         }
