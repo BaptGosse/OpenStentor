@@ -52,11 +52,10 @@ const MOUNT: &str = "/sbin/mount";
 const UMOUNT: &str = "/sbin/umount";
 
 fn run(program: &str, args: &[&str]) -> Result<String, Error> {
-    let output = Command::new(program)
-        .args(args)
-        .stdin(Stdio::null())
-        .output()
-        .map_err(|e| Error::Command(tr!("cannot run {program}: {error}", program = program, error = e)))?;
+    let output =
+        Command::new(program).args(args).stdin(Stdio::null()).output().map_err(|e| {
+            Error::Command(tr!("cannot run {program}: {error}", program = program, error = e))
+        })?;
     if !output.status.success() {
         let why = String::from_utf8_lossy(&output.stderr);
         return Err(Error::Command(tr!("{program} failed: {error}", program = program, error = why.trim())));
