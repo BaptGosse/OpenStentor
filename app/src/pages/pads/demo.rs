@@ -1,6 +1,7 @@
 //! States of the page that a screenshot cannot reach on its own, chosen with the environment
 //! variable `OPENSTENTOR_PADS_STATE` (words separated by commas) in demo mode: `record`, `recording`
-//! and `recorded` open the panel that records a sound, start a take, and stop it.
+//! and `recorded` open the panel that records a sound, start a take, and stop it; `selected` keeps
+//! the pad of `OPENSTENTOR_SELECT_PAD` after the console has told which bank it shows.
 
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -32,6 +33,8 @@ pub fn settle() -> Duration {
     let states = std::env::var("OPENSTENTOR_PADS_STATE").unwrap_or_default();
     if states.split(',').any(|s| s.trim() == "recorded") {
         Duration::from_millis(3000)
+    } else if states.split(',').any(|s| s.trim() == "selected") {
+        Duration::from_millis(900)
     } else {
         Duration::ZERO
     }
@@ -51,6 +54,14 @@ pub fn apply(ui: &AppWindow, send: &Sender) {
     for state in states.split(',').map(str::trim) {
         match state {
             "library" => page.set_library_open(true),
+            "selected" => {
+                let weak = ui.as_weak();
+                slint::Timer::single_shot(Duration::from_millis(400), move || {
+                    if let Some(ui) = weak.upgrade() {
+                        super::preselect(&ui, &ui.global::<PadsPage>());
+                    }
+                });
+            }
             "tray" => {
                 let dir = std::env::var("OPENSTENTOR_PADS_SOUNDS").unwrap_or_default();
                 let files: Vec<PathBuf> =
