@@ -3,6 +3,7 @@
 //! the thing they control can change while the application runs.
 
 use std::cell::{Cell, RefCell};
+use std::io;
 use std::net::IpAddr;
 use std::ops::Deref;
 use std::path::PathBuf;
@@ -326,10 +327,16 @@ impl Shared {
         self.tray.clone()
     }
 
+    fn write(&self) -> io::Result<()> {
+        let mut prefs = self.prefs.borrow_mut();
+        prefs.take_shared(&self.path);
+        prefs.save(&self.path)
+    }
+
     /// The person chose the keys of the global shortcuts: they are registered again at each start.
     pub fn keys_chosen(&self) {
         self.prefs.borrow_mut().shortcuts_chosen = true;
-        if let Err(e) = self.prefs.borrow().save(&self.path) {
+        if let Err(e) = self.write() {
             eprintln!("openstentor: the settings could not be saved: {e}");
         }
     }
@@ -491,8 +498,7 @@ impl Panel {
     }
 
     fn save(&self) {
-        let result = self.prefs.borrow().save(&self.path);
-        if let Err(e) = result {
+        if let Err(e) = self.write() {
             self.with_ui(|ui| {
                 notify(ui, ToastKind::Warning, tr!("The settings could not be saved: {error}", error = e))
             });
