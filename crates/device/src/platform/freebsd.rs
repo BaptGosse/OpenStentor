@@ -9,7 +9,7 @@ use std::process::{Command, Stdio};
 use std::sync::Arc;
 use std::time::Duration;
 
-use openstentor_i18n::tr_noop;
+use openstentor_i18n::{tr, tr_noop};
 
 use super::volumes::{self, Found, VolumeStorage, VolumeSystem};
 use crate::discovery::Bus;
@@ -56,10 +56,10 @@ fn run(program: &str, args: &[&str]) -> Result<String, Error> {
         .args(args)
         .stdin(Stdio::null())
         .output()
-        .map_err(|e| Error::Command(format!("{program} failed: {e}")))?;
+        .map_err(|e| Error::Command(tr!("cannot run {program}: {error}", program = program, error = e)))?;
     if !output.status.success() {
         let why = String::from_utf8_lossy(&output.stderr);
-        return Err(Error::Command(format!("{program} failed: {}", why.trim())));
+        return Err(Error::Command(tr!("{program} failed: {error}", program = program, error = why.trim())));
     }
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
@@ -78,7 +78,7 @@ impl VolumeSystem for Mounted {
     }
 
     fn mount(&self, device: &str, _read_only: bool) -> Result<(), Error> {
-        Err(Error::Command(format!("{device} is not mounted: mount it, then try again")))
+        Err(Error::Command(tr!("{device} is not mounted: mount it, then try again", device = device)))
     }
 
     fn release(&self, volume: &Found) -> Result<(), Error> {
@@ -88,16 +88,15 @@ impl VolumeSystem for Mounted {
     }
 }
 
-const NOT_MOUNTED: &str = "the console's storage is not mounted. OpenStentor does not mount disks: mount it, \
-     for example with mount -t msdosfs /dev/da0s1 /mnt as root, or let your desktop do it, then try again";
-
 /// The pad storage, with the advice that FreeBSD needs when it did not appear mounted.
 struct ByHand(VolumeStorage<Mounted>);
 
 impl Storage for ByHand {
     fn attach(&mut self, timeout: Duration, cancelled: &dyn Fn() -> bool) -> Result<Volume, Error> {
         self.0.attach(timeout, cancelled).map_err(|e| match e {
-            Error::VolumeNotFound => Error::Command(NOT_MOUNTED.to_string()),
+            Error::VolumeNotFound => Error::Command(tr!(
+                "the console's storage is not mounted. OpenStentor does not mount disks: mount it, for example with mount -t msdosfs /dev/da0s1 /mnt as root, or let your desktop do it, then try again"
+            )),
             other => other,
         })
     }
