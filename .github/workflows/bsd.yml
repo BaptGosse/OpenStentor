@@ -4,11 +4,12 @@ name: BSD
 # files in the machine that made them, without a console: install, --version, the pages drawn with
 # the simulated console and no graphics card, update, remove.
 #
-# - FreeBSD 14 and 15 on x86-64: built in the machine, packaged as a .pkg with `pkg create`.
-# - FreeBSD 14 on ARM64: cross-compiled on Linux (a machine of this processor builds it too slowly),
-#   packaged and installed in an ARM64 machine, without the pages.
-# - OpenBSD, NetBSD and DragonFly on x86-64: an archive .tar.gz, tried as an extraction. They never
-#   had a console: see docs/platforms.md. A failure there does not stop the others.
+# - FreeBSD 14 and 15 on x86-64, FreeBSD 14 on ARM64: cross-compiled on Linux with swap (the interface
+#   needs about 12 GB of memory to build, more than a virtual machine has), then packaged as a .pkg with
+#   `pkg create` and tried in a virtual machine of the processor. The ARM64 one has no pages drawn.
+# - OpenBSD, NetBSD and DragonFly on x86-64: built in the machine, with a swap file and the build in the
+#   biggest filesystem, as an archive .tar.gz that is tried as an extraction. They never had a console:
+#   see docs/platforms.md. A failure there does not stop the others.
 #
 # Called by builds.yml, whose release job takes the files named dist-bsd-*. Started by hand, it keeps
 # them as artifacts of the run. Systems: any of freebsd freebsd-arm64 openbsd netbsd dragonfly,
@@ -104,20 +105,33 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build, package and try in FreeBSD
+      - name: Add swap
+        run: packaging/bsd/linux-swap.sh
+      - name: Compile on Linux for FreeBSD
+        env:
+          RELEASE: ${{ matrix.release }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld zstd pkg-config
+          rustup toolchain install stable --profile minimal --target x86_64-unknown-freebsd
+          rustup default stable
+          mkdir -p amd64
+          CARGO_BUILD_JOBS=2 packaging/bsd/cross-freebsd.sh amd64 "$RELEASE" "$RUNNER_TEMP/cross" "$PWD/amd64/openstentor"
+          packaging/third-party-notices.py "$PWD/amd64/notices.txt" x86_64-unknown-freebsd
+      - name: Package and try in FreeBSD
         uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
         env:
           VERSION: ${{ needs.meta.outputs.version }}
           PROOF: ${{ inputs.proof }}
         with:
           release: ${{ matrix.release }}
-          mem: 12288
-          cpu: 4
+          mem: 4096
+          cpu: 2
           envs: "VERSION PROOF"
           prepare: sh packaging/bsd/prepare.sh freebsd
           run: |
             set -eu
-            sh packaging/bsd/build.sh freebsd "$VERSION"
+            NOTICES="$PWD/amd64/notices.txt" sh packaging/bsd/build.sh freebsd "$VERSION" amd64/openstentor
             if [ "$PROOF" = true ]; then sh packaging/bsd/proof.sh freebsd "$VERSION"; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -143,6 +157,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Add swap
+        run: packaging/bsd/linux-swap.sh
       - name: Compile on Linux for FreeBSD
         run: |
           sudo apt-get update
@@ -150,7 +166,7 @@ jobs:
           rustup toolchain install stable --profile minimal --target aarch64-unknown-freebsd
           rustup default stable
           mkdir -p arm64
-          packaging/bsd/cross-arm64.sh 14.5 "$RUNNER_TEMP/cross" "$PWD/arm64/openstentor"
+          CARGO_BUILD_JOBS=2 packaging/bsd/cross-freebsd.sh arm64 14.5 "$RUNNER_TEMP/cross" "$PWD/arm64/openstentor"
           packaging/third-party-notices.py "$PWD/arm64/notices.txt" aarch64-unknown-freebsd
       - name: Package and try in FreeBSD on ARM64
         uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
@@ -162,7 +178,7 @@ jobs:
           arch: aarch64
           mem: 4096
           envs: "VERSION PROOF"
-          prepare: pkg install -y ca_root_nss
+          prepare: sh packaging/bsd/prepare.sh freebsd-nopages
           run: |
             set -eu
             NOTICES="$PWD/arm64/notices.txt" sh packaging/bsd/build.sh freebsd "$VERSION" arm64/openstentor

@@ -1,23 +1,42 @@
 #!/bin/sh
-# Compiles OpenStentor for FreeBSD on ARM64 from a Linux machine, with clang and the libraries
-# of the release: no virtual machine builds this in a reasonable time.
-# Usage: cross-arm64.sh RELEASE WORKDIR PROGRAM      (RELEASE: 14.5)
-# Needs clang, lld, curl, tar with xz and zstd, python3 and the Rust target aarch64-unknown-freebsd.
+# Compiles OpenStentor for FreeBSD from a Linux machine, with clang and the libraries of the
+# release: the interface needs about 12 GB of memory to build, which a virtual machine does not
+# have, and one of ARM64 would take hours.
+# Usage: cross-freebsd.sh ARCH RELEASE WORKDIR PROGRAM      (ARCH: amd64 or arm64; RELEASE: 14.5)
+# Needs clang, lld, curl, tar with xz and zstd, python3 and the Rust target of the processor.
 # The sysroot is the base system of the release plus the packages that the program links to.
 set -eu
 
-release=${1:?usage: cross-arm64.sh RELEASE WORKDIR PROGRAM}
-work=${2:?usage: cross-arm64.sh RELEASE WORKDIR PROGRAM}
-program=${3:?usage: cross-arm64.sh RELEASE WORKDIR PROGRAM}
+arch=${1:?usage: cross-freebsd.sh ARCH RELEASE WORKDIR PROGRAM}
+release=${2:?usage: cross-freebsd.sh ARCH RELEASE WORKDIR PROGRAM}
+work=${3:?usage: cross-freebsd.sh ARCH RELEASE WORKDIR PROGRAM}
+program=${4:?usage: cross-freebsd.sh ARCH RELEASE WORKDIR PROGRAM}
 root=$(cd "$(dirname "$0")/../.." && pwd)
 major=${release%%.*}
-target=aarch64-unknown-freebsd
+case $arch in
+    amd64)
+        target=x86_64-unknown-freebsd
+        isa=amd64/amd64
+        pkgarch=amd64
+        ;;
+    arm64)
+        target=aarch64-unknown-freebsd
+        isa=arm64/aarch64
+        pkgarch=aarch64
+        ;;
+    *)
+        echo "cross-freebsd.sh: unknown processor $arch" >&2
+        exit 2
+        ;;
+esac
 sysroot=$work/sysroot
-repo=https://pkg.freebsd.org/FreeBSD:$major:aarch64/latest
+repo=https://pkg.freebsd.org/FreeBSD:$major:$pkgarch/latest
+under=$(echo "$target" | tr '-' '_')
+upper=$(echo "$under" | tr '[:lower:]' '[:upper:]')
 
 mkdir -p "$sysroot" "$work/packages" "$(dirname "$program")"
-curl -fsSL -o "$work/base.txz" "https://download.freebsd.org/releases/arm64/aarch64/$release-RELEASE/base.txz"
-tar -xf "$work/base.txz" -C "$sysroot" ./lib ./usr/lib ./usr/include
+curl -fsSL -o "$work/base.txz" "https://download.freebsd.org/releases/$isa/$release-RELEASE/base.txz"
+tar -xf "$work/base.txz" -C "$sysroot" ./lib ./usr/lib ./usr/include ./usr/libdata
 
 curl -fsSL -o "$work/packagesite.pkg" "$repo/packagesite.pkg"
 tar -xf "$work/packagesite.pkg" -C "$work" packagesite.yaml
@@ -45,11 +64,11 @@ done < "$work/wanted"
 
 export PKG_CONFIG_ALLOW_CROSS=1
 export PKG_CONFIG_SYSROOT_DIR="$sysroot"
-export PKG_CONFIG_LIBDIR="$sysroot/usr/local/libdata/pkgconfig"
-export CC_aarch64_unknown_freebsd=clang
-export CFLAGS_aarch64_unknown_freebsd="--target=aarch64-unknown-freebsd$major --sysroot=$sysroot"
-export CARGO_TARGET_AARCH64_UNKNOWN_FREEBSD_LINKER=clang
-export CARGO_TARGET_AARCH64_UNKNOWN_FREEBSD_RUSTFLAGS="-C link-arg=--target=aarch64-unknown-freebsd$major -C link-arg=--sysroot=$sysroot -C link-arg=-fuse-ld=lld -L native=$sysroot/usr/local/lib"
+export PKG_CONFIG_LIBDIR="$sysroot/usr/local/libdata/pkgconfig:$sysroot/usr/local/lib/pkgconfig:$sysroot/usr/libdata/pkgconfig"
+export "CC_$under=clang"
+export "CFLAGS_$under=--target=${target}$major --sysroot=$sysroot"
+export "CARGO_TARGET_${upper}_LINKER=clang"
+export "CARGO_TARGET_${upper}_RUSTFLAGS=-C link-arg=--target=${target}$major -C link-arg=--sysroot=$sysroot -C link-arg=-fuse-ld=lld -L native=$sysroot/usr/local/lib"
 export CARGO_TARGET_DIR="$work/target"
 
 cd "$root"
