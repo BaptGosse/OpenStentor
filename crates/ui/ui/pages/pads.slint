@@ -364,19 +364,24 @@ export component PadsView inherits Rectangle {
         height: parent.height - self.y;
     }
 
-    Segmented {
+    HorizontalLayout {
         x: root.side;
         y: root.tabs-top;
-        label: @tr("Pads");
-        small: Ui.compact;
-        options: [@tr("On the console"), @tr("On this computer")];
-        current: Soundboard.open ? 1 : 0;
-        selected(i) => {
-            Soundboard.open = i == 1;
-            if i == 1 {
-                Soundboard.refresh();
-            } else {
-                keys.focus();
+        width: root.width - root.side - root.edge;
+        height: root.tabs-height;
+        alignment: start;
+        Segmented {
+            label: @tr("Pads");
+            small: Ui.compact;
+            options: [@tr("On the console"), @tr("On this computer")];
+            current: Soundboard.open ? 1 : 0;
+            selected(i) => {
+                Soundboard.open = i == 1;
+                if i == 1 {
+                    Soundboard.refresh();
+                } else {
+                    keys.focus();
+                }
             }
         }
     }
