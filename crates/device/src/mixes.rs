@@ -21,6 +21,7 @@ use crate::codes::{Certainty, Coded, coded_enum};
 use crate::controls::trigger_change;
 use crate::inputs;
 use crate::level::Anchored;
+use crate::mix_profiles::heard;
 
 /// Outputs per source on firmware 1.7.7.
 pub const OUTPUTS: usize = 13;
@@ -954,14 +955,28 @@ impl OutputMemo {
     }
 }
 
-/// Turns the source that comes from the output of `memo` off while that output is in mix-minus:
-/// whoever is there would hear themselves otherwise. Gives that source when `memo` had it on.
+/// Whether an output plays a source, at any level.
+pub fn source_on(tree: &Node, source: i64, output: usize) -> bool {
+    effective_memo(tree, output)
+        .is_some_and(|memo| memo.cells.iter().any(|c| c.source == source && c.state != CellState::Disabled))
+}
+
+/// The source that comes from `output`, when that output starts to play it between `before` and
+/// `after`, two states of the console: whoever is there starts to hear themselves.
+pub fn starts_echo(before: &Node, after: &Node, output: usize) -> Option<i64> {
+    let echo = OutputKind::from_index(output).echo_source()?;
+    let own = |tree: &Node| heard(tree, output).into_iter().find(|(source, _)| *source == echo);
+    let ((_, now), (_, then)) = (own(before)?, own(after)?);
+    now.starts(then).then_some(echo)
+}
+
+/// Turns the source that comes from the output of `memo` off when that output does not play it now,
+/// whatever its mode: whoever is there would start to hear themselves. Gives that source.
 pub fn keep_echo_out(tree: &Node, memo: &mut OutputMemo) -> Option<i64> {
-    if output_mode(tree, memo.output) != Some(OutputMode::MixMinus) {
-        return None;
-    }
     let echo = OutputKind::from_index(memo.output).echo_source()?;
-    let cell = memo.cells.iter_mut().find(|c| c.source == echo && c.state != CellState::Disabled)?;
+    let after = carried_out(tree, &restore_edit(tree, memo).changes);
+    starts_echo(tree, &after, memo.output)?;
+    let cell = memo.cells.iter_mut().find(|c| c.source == echo)?;
     *cell = CellMemo::plain(echo, CellState::Disabled);
     Some(echo)
 }
@@ -987,14 +1002,21 @@ pub fn copy_output_edit(tree: &Node, from: usize, to: usize) -> Option<MixEdit> 
     copy_memo(tree, from, to).map(|(memo, _)| restore_edit(tree, &memo))
 }
 
-/// Makes every cell of an output follow its fader again; the output keeps its mode.
-pub fn reset_output_edit(tree: &Node, output: usize) -> Option<MixEdit> {
+/// An output whose cells all follow their fader again and that keeps its mode, with the source that
+/// [`keep_echo_out`] turned off.
+pub fn reset_memo(tree: &Node, output: usize) -> Option<(OutputMemo, Option<i64>)> {
     let mut memo = output_memo(tree, output)?;
     memo.mode = None;
     for cell in &mut memo.cells {
         *cell = CellMemo::plain(cell.source, CellState::Linked);
     }
-    Some(restore_edit(tree, &memo))
+    let echo = keep_echo_out(tree, &mut memo);
+    Some((memo, echo))
+}
+
+/// Makes every cell of an output follow its fader again; the output keeps its mode.
+pub fn reset_output_edit(tree: &Node, output: usize) -> Option<MixEdit> {
+    reset_memo(tree, output).map(|(memo, _)| restore_edit(tree, &memo))
 }
 
 /// Writes `mode` to output `output`, keeping the number kind the console stores.
@@ -1618,6 +1640,70 @@ mod tests {
         assert_eq!(copy_memo(&tree, 0, 5).expect("recording").1, None, "nobody talks from there");
         set_mode(&mut tree, 8, 0);
         assert_eq!(copy_memo(&tree, 0, 8).expect("main mix").1, None, "no protection to keep");
+    }
+
+    #[test]
+    fn a_second_copy_to_the_same_caller_still_keeps_its_own_source_off() {
+        let mut tree = wide_tree(11, OUTPUTS);
+        set_mode(&mut tree, 8, 1);
+        let mut after = carried_out(&tree, &copy_output_edit(&tree, 0, 8).expect("copy").changes);
+        assert_eq!(output_mode(&after, 8), Some(OutputMode::Custom));
+        set_mode(&mut after, 0, 2);
+        set_cell_prop(&mut after, 3, 0, "mixDisabled", Value::Bool(true));
+        assert_eq!(copy_memo(&after, 0, 8).expect("copy").1, Some(8));
+        let again = carried_out(&after, &copy_output_edit(&after, 0, 8).expect("copy").changes);
+        let chat = output_memo(&again, 8).expect("chat");
+        let off: Vec<i64> =
+            chat.cells.iter().filter(|c| c.state == CellState::Disabled).map(|c| c.source).collect();
+        assert_eq!(off, [3, 8], "the new mix, without the voice of the caller");
+        set_cell_prop(&mut after, 8, 8, "mixDisabled", Value::Bool(false));
+        assert_eq!(copy_memo(&after, 0, 8).expect("copy").1, None, "it was put there on purpose");
+    }
+
+    #[test]
+    fn an_output_starts_to_play_its_own_source_when_it_was_off_or_silent() {
+        let mut tree = wide_tree(11, OUTPUTS);
+        set_mode(&mut tree, 8, 2);
+        let with = |disabled: bool, linked: bool, level: &str| {
+            let mut tree = tree.clone();
+            set_cell_prop(&mut tree, 8, 8, "mixDisabled", Value::Bool(disabled));
+            set_cell_prop(&mut tree, 8, 8, "mixLink", Value::Bool(linked));
+            set_cell_prop(&mut tree, 8, 8, "mixLevelWithAnchor", Value::String(level.into()));
+            tree
+        };
+        let (off, on) = (with(true, false, "0.5|0.5"), with(false, true, "0.5|0.5"));
+        let (down, quiet) = (with(false, true, "0|0"), with(false, false, "0|0.5"));
+        let own = with(false, false, "0.4|0");
+        for after in [&on, &down, &own, &quiet] {
+            assert_eq!(starts_echo(&off, after, 8), Some(8), "it was off");
+        }
+        for (before, after) in [(&quiet, &on), (&down, &own)] {
+            assert_eq!(starts_echo(before, after, 8), Some(8), "it was silent");
+        }
+        for (before, after) in [(&on, &off), (&on, &own), (&own, &on), (&down, &on), (&on, &quiet)] {
+            assert_eq!(starts_echo(before, after, 8), None);
+        }
+        assert!(source_on(&quiet, 8, 8) && source_on(&down, 8, 8) && !source_on(&off, 8, 8));
+        let mut minus = on.clone();
+        set_mode(&mut minus, 8, 1);
+        assert!(!source_on(&minus, 8, 8) && source_on(&minus, 3, 8));
+        assert_eq!(starts_echo(&minus, &on, 8), Some(8));
+        assert_eq!(starts_echo(&off, &on, 5), None, "nobody talks from the recording");
+    }
+
+    #[test]
+    fn a_reset_keeps_the_own_source_of_a_caller_off() {
+        let mut tree = wide_tree(11, OUTPUTS);
+        set_mode(&mut tree, 8, 2);
+        set_cell_prop(&mut tree, 3, 8, "mixDisabled", Value::Bool(true));
+        set_cell_prop(&mut tree, 8, 8, "mixDisabled", Value::Bool(true));
+        assert_eq!(reset_memo(&tree, 8).expect("reset").1, Some(8));
+        let after = carried_out(&tree, &reset_output_edit(&tree, 8).expect("reset").changes);
+        let chat = output_memo(&after, 8).expect("chat");
+        assert_eq!(chat.cells[3].state, CellState::Linked);
+        assert_eq!(chat.cells[8].state, CellState::Disabled);
+        set_mode(&mut tree, 8, 1);
+        assert_eq!(reset_memo(&tree, 8).expect("reset").1, None, "the mode keeps it out already");
     }
 
     #[test]
