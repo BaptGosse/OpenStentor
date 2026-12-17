@@ -81,7 +81,7 @@ fn freeze_command() -> String {
 /// What every window shows whatever its console: the fader scale, the version, the kernel parameter.
 pub fn dress(window: &Component) {
     wire_levels(window);
-    window.global::<Ui>().set_software(drawn_by_processor());
+    window.global::<Ui>().set_software(drawn_by_processor() || falls_back_to_processor(window));
     window.set_version(env!("CARGO_PKG_VERSION").into());
     window.set_kernel_parameter(KERNEL_PARAMETER.into());
     window.set_kernel_command(freeze_command().into());
@@ -252,6 +252,16 @@ static SOFTWARE_CHOSEN: std::sync::atomic::AtomicBool = std::sync::atomic::Atomi
 fn drawn_by_processor() -> bool {
     SOFTWARE_CHOSEN.load(std::sync::atomic::Ordering::Relaxed)
         || std::env::var("SLINT_BACKEND").is_ok_and(|name| name.contains("software"))
+}
+
+/// Whether this window is drawn by the processor although the graphics card was asked for: Slint then
+/// falls back by itself, without an error, and only the software renderer refuses a rendering notifier.
+fn falls_back_to_processor(window: &Component) -> bool {
+    refused_by_renderer(&window.window().set_rendering_notifier(|_, _| {}))
+}
+
+fn refused_by_renderer(result: &Result<(), slint::SetRenderingNotifierError>) -> bool {
+    matches!(result, Err(slint::SetRenderingNotifierError::Unsupported))
 }
 
 fn choose_renderer(renderer: Renderer) -> Result<(), slint::PlatformError> {
@@ -469,4 +479,16 @@ fn save_png(path: &Path, buffer: &SharedPixelBuffer<Rgba8Pixel>) -> io::Result<(
     encoder.set_depth(png::BitDepth::Eight);
     let mut writer = encoder.write_header().map_err(io::Error::other)?;
     writer.write_image_data(buffer.as_bytes()).map_err(io::Error::other)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_renderer_that_refuses_the_notifier_is_the_processor() {
+        assert!(refused_by_renderer(&Err(slint::SetRenderingNotifierError::Unsupported)));
+        assert!(!refused_by_renderer(&Err(slint::SetRenderingNotifierError::AlreadySet)));
+        assert!(!refused_by_renderer(&Ok(())));
+    }
 }
