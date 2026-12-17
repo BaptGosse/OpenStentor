@@ -12,7 +12,7 @@ All notable changes to this project are written here. The format follows
   Ctrl and plus, Ctrl and minus and Ctrl and 0 work from anywhere), applied to each window as a whole, and "More contrast"
   (System, On, Off): text at 7 to 1, edges and signs at 4.5 to 1, a 3 px focus ring. The system wish is read from the
   appearance portal on Linux, the high contrast mode on Windows and "Increase contrast" on macOS.
-- The application can be used with the keyboard alone: one Tab stop for each list and choice, then the arrows; a context
+- The application is made to be used with the keyboard alone (not yet tried that way by a person): one Tab stop for each list and choice, then the arrows; a context
   menu opens with the Menu key or Shift and F10; a tooltip shows on focus; dialogs and sheets keep the focus, close with Escape
   and give it back; a drag has a keyboard route (Alt and the arrows for pads and faders, a menu for applications). A key
   held down never unmutes, toggles twice, moves a fader by a jump or starts a recording.
