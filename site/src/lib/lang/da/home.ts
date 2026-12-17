@@ -75,7 +75,7 @@ export const DOWNLOAD: DownloadCopy = {
 	more: 'Andre filer til denne computer:',
 	processors: { 'x86-64': 'Intel eller AMD, 64 bit', arm64: 'ARM, 64 bit', armv7: 'ARM, 32 bit', riscv64: 'RISC-V', x86: 'Intel eller AMD, 32 bit' },
 	preparing: 'Filen til {name} er under forberedelse.',
-	repository: { title: 'Med din pakkehåndtering', text: `Det er den anbefalede måde. Disse kommandoer tilføjer det signerede arkiv for ${NAME} og installerer en færdig version. Opdateringer kommer derefter sammen med dem til dit system.` },
+	repository: { title: 'Med din pakkehåndtering', text: `Det er den anbefalede måde. Disse kommandoer tilføjer det signerede arkiv på packages.baptgosse.eu, som også har andre programmer, og installerer en færdig version. Opdateringer kommer derefter sammen med dem til dit system.` },
 	setup: 'Én fil til alle processorer',
 	portable: { exe: 'Bærbart program', exeText: 'Én fil til en USB-nøgle eller en computer, hvor du ikke må installere noget. Det gemmer sine indstillinger ved siden af sig selv.', zip: 'Arkiv', zipText: 'Der er heller intet at installere, og det indeholder også kommandolinjeprogrammet (bin\\openstentor.exe).' },
 	store: 'Hent det i Microsoft Store',

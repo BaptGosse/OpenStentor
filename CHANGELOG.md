@@ -180,6 +180,8 @@ All notable changes to this project are written here. The format follows
 
 ### Changed
 
+- The rpm, deb and Arch repository has a new address, `https://packages.baptgosse.eu`, shared with other programs. The
+  computers that added it for the 0.2.0 move there with their next update.
 - Settings: "Console name" is now "Console model", since the console only sends its model and not a name given
   by a person.
 

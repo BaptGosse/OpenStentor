@@ -75,7 +75,7 @@ export const DOWNLOAD: DownloadCopy = {
 	more: '适用于这台电脑的其他文件：',
 	processors: { 'x86-64': 'Intel 或 AMD，64 位', arm64: 'ARM，64 位', armv7: 'ARM，32 位', riscv64: 'RISC-V', x86: 'Intel 或 AMD，32 位' },
 	preparing: '{name} 的文件正在准备中。',
-	repository: { title: '使用软件包管理器', text: `这是推荐的方式。这些命令会添加 ${NAME} 的签名软件源，并安装编译好的版本。之后的更新会随系统更新一起到来。` },
+	repository: { title: '使用软件包管理器', text: `这是推荐的方式。这些命令会添加 packages.baptgosse.eu 上的签名软件源（里面也有其他程序），并安装编译好的版本。之后的更新会随系统更新一起到来。` },
 	setup: '一个文件，适用于所有处理器',
 	portable: { exe: '便携版程序', exeText: '一个文件，适合放在 U 盘里，或用在不能安装软件的电脑上。它把设置保存在自己旁边。', zip: '压缩包', zipText: '同样无需安装，并且还包含命令行程序（bin\\openstentor.exe）。' },
 	store: '从 Microsoft Store 获取',

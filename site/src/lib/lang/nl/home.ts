@@ -75,7 +75,7 @@ export const DOWNLOAD: DownloadCopy = {
 	more: 'Andere bestanden voor deze computer:',
 	processors: { 'x86-64': 'Intel of AMD, 64-bits', arm64: 'ARM, 64-bits', armv7: 'ARM, 32-bits', riscv64: 'RISC-V', x86: 'Intel of AMD, 32-bits' },
 	preparing: 'Het bestand voor {name} is in voorbereiding.',
-	repository: { title: 'Met je pakketbeheerder', text: `Dit is de aanbevolen manier. Deze opdrachten voegen de ondertekende repository van ${NAME} toe en installeren een kant-en-klare versie. Updates komen daarna mee met die van je systeem.` },
+	repository: { title: 'Met je pakketbeheerder', text: `Dit is de aanbevolen manier. Deze opdrachten voegen de ondertekende repository van packages.baptgosse.eu toe, waar ook andere programma’s in staan, en installeren een kant-en-klare versie. Updates komen daarna mee met die van je systeem.` },
 	setup: 'Eén bestand voor elke processor',
 	portable: { exe: 'Draagbaar programma', exeText: 'Eén bestand voor een USB-stick of een computer waarop je niets mag installeren. Het bewaart zijn instellingen naast zichzelf.', zip: 'Archief', zipText: 'Ook hier valt niets te installeren, en het bevat ook het opdrachtregelprogramma (bin\\openstentor.exe).' },
 	store: 'Ophalen in de Microsoft Store',

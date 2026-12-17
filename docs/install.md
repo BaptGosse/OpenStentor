@@ -166,56 +166,61 @@ repositories are signed. The key of the project has this fingerprint, to compare
 81F9713FF802032E525D7450016A27829811841F
 ```
 
-The packages in the repositories are named `openstentor`. The repository files are small: the address
-and the key are in a package, `openstentor-release`, that comes with the application, so a later change of
-address or key reaches you with a normal update. For how this is built and published, see
-[repositories.md](repositories.md).
+The repository is shared by the programs of BaptGosse: [BaptGosse/linux-packages](https://github.com/BaptGosse/linux-packages). The package of this one
+is named `openstentor`. The repository files are small: the address and the key are in a package, `baptgosse-release`, that
+the commands below install with the application, so a later change of address or key reaches you with a normal
+update. For how this is built and published, see [repositories.md](repositories.md).
+
+**If you added the repository of OpenStentor for the 0.2.0**, there is nothing to do: your next normal update moves the
+computer to this one. `dnf` asks once more to accept the key, which is the same, because it keeps one answer per address.
+On Debian and Arch, the package that carries the address keeps its name, `openstentor-release`, and so does the section
+`[openstentor]` of `pacman.conf`.
 
 ### Fedora, Nobara, Bazzite and other rpm systems (x86-64, ARM64)
 
 ```
-sudo dnf config-manager addrepo --from-repofile=https://openstentor.baptgosse.eu/rpm/openstentor.repo
-sudo dnf install openstentor
+sudo dnf config-manager addrepo --from-repofile=https://packages.baptgosse.eu/rpm/baptgosse.repo
+sudo dnf install baptgosse-release openstentor
 ```
 
 `dnf` shows the key and its fingerprint the first time and asks to import it: compare it with the one above.
 On dnf 4 (Fedora 40 and older, Red Hat family) the first command is
-`sudo dnf config-manager --add-repo https://openstentor.baptgosse.eu/rpm/openstentor.repo`.
+`sudo dnf config-manager --add-repo https://packages.baptgosse.eu/rpm/baptgosse.repo`.
 On Silverblue, Kinoite and Bazzite:
-`sudo curl -fsSLo /etc/yum.repos.d/openstentor.repo https://openstentor.baptgosse.eu/rpm/openstentor.repo && rpm-ostree install openstentor`,
+`sudo curl -fsSLo /etc/yum.repos.d/baptgosse.repo https://packages.baptgosse.eu/rpm/baptgosse.repo && rpm-ostree install baptgosse-release openstentor`,
 then restart.
 
 Check the key without installing anything:
-`curl -fsSL https://openstentor.baptgosse.eu/rpm/openstentor.asc | gpg --show-keys --fingerprint`.
+`curl -fsSL https://packages.baptgosse.eu/rpm/baptgosse.asc | gpg --show-keys --fingerprint`.
 
-Remove: `sudo dnf remove openstentor openstentor-release`. The key stays in the rpm database; to remove it too, find it
+Remove: `sudo dnf remove openstentor baptgosse-release`. The key stays in the rpm database; to remove it too, find it
 with `rpm -qa gpg-pubkey --qf '%{NAME}-%{VERSION}-%{RELEASE} %{SUMMARY}\n'` and give its name to `sudo rpm -e`.
 
 ### Debian, Ubuntu, Mint, Pop!_OS (amd64, arm64, armhf, riscv64, i386)
 
 ```
-sudo curl -fsSL --create-dirs -o /etc/apt/keyrings/openstentor.gpg https://openstentor.baptgosse.eu/deb/openstentor.gpg -o /etc/apt/sources.list.d/openstentor.sources https://openstentor.baptgosse.eu/deb/openstentor.sources
-sudo apt update && sudo apt install openstentor
+sudo curl -fsSL --create-dirs -o /etc/apt/keyrings/baptgosse.gpg https://packages.baptgosse.eu/deb/baptgosse.gpg -o /etc/apt/sources.list.d/baptgosse.sources https://packages.baptgosse.eu/deb/baptgosse.sources
+sudo apt update && sudo apt install baptgosse-release openstentor
 ```
 
 The key is used for this repository only (`Signed-By` in the `.sources` file), never `apt-key`. `curl` is
-`sudo apt install curl` if it is missing. Check the key: `gpg --show-keys --fingerprint /etc/apt/keyrings/openstentor.gpg`.
+`sudo apt install curl` if it is missing. Check the key: `gpg --show-keys --fingerprint /etc/apt/keyrings/baptgosse.gpg`.
 
-Remove: `sudo apt purge openstentor openstentor-release`. If `openstentor-release` was never installed, also
-`sudo rm /etc/apt/sources.list.d/openstentor.sources /etc/apt/keyrings/openstentor.gpg`.
+Remove: `sudo apt purge openstentor baptgosse-release`. If `baptgosse-release` was never installed, also
+`sudo rm /etc/apt/sources.list.d/baptgosse.sources /etc/apt/keyrings/baptgosse.gpg`.
 
 ### Arch, Manjaro, EndeavourOS (x86-64, ARM64)
 
 ```
-curl -fsSL https://openstentor.baptgosse.eu/arch/openstentor.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key 81F9713FF802032E525D7450016A27829811841F && sudo pacman -U https://openstentor.baptgosse.eu/arch/openstentor-release.pkg.tar.zst
-printf '\n[openstentor]\nInclude = /etc/pacman.d/openstentor-mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor
+curl -fsSL https://packages.baptgosse.eu/arch/baptgosse.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key 81F9713FF802032E525D7450016A27829811841F && sudo pacman -U https://packages.baptgosse.eu/arch/baptgosse-release.pkg.tar.zst
+printf '\n[baptgosse]\nInclude = /etc/pacman.d/baptgosse-mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor
 ```
 
 The first command trusts only the key whose fingerprint you give: it fails if the downloaded key is another one.
-`pacman.conf` cannot be changed by a package, so it only points to `/etc/pacman.d/openstentor-mirrorlist`, a file
-that `openstentor-release` owns and updates.
+`pacman.conf` cannot be changed by a package, so it only points to `/etc/pacman.d/baptgosse-mirrorlist`, a file
+that `baptgosse-release` owns and updates.
 
-Remove: `sudo pacman -Rns openstentor openstentor-release`, delete the two `[openstentor]` lines of
+Remove: `sudo pacman -Rns openstentor baptgosse-release`, delete the two `[baptgosse]` lines of
 `/etc/pacman.conf`, then `sudo pacman-key --delete 81F9713FF802032E525D7450016A27829811841F`.
 
 ### Other distributions

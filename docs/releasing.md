@@ -1,10 +1,10 @@
 # Making a release
 
-For the person who pushes the tag. The repositories, their key and their one-time setup are in
-[repositories.md](repositories.md).
+For the person who pushes the tag. The package repositories are explained in [repositories.md](repositories.md).
 
 ```
-tag v<version>  ->  Builds  ->  draft release  ->  you publish it  ->  Repositories  ->  Pages
+tag v<version>  ->  Builds  ->  draft release  ->  you publish it  ->  linux-packages (within the hour), Pages, AUR
+                                                                   ->  Repositories (the former address)  ->  Pages
 ```
 
 ## Before
@@ -13,7 +13,7 @@ tag v<version>  ->  Builds  ->  draft release  ->  you publish it  ->  Repositor
 2. `packaging/release-notes.md` is the text of the release: check the file names it shows, they carry the version.
 3. Everything is merged into `main`: `repositories.yml` and `pages.yml` read the scripts, the settings and the
    site of the default branch, not those of the tag.
-4. `packaging/repository/check-settings.sh --for-release` ends with "every file shows".
+4. `packaging/repository/check-settings.sh` ends with "every file shows".
 5. The secrets `REPOSITORY_SIGNING_KEY` and `REPOSITORY_SIGNING_PASSPHRASE` exist, and the variable `PUBLISH_SITE`
    is `true` (`gh secret list`, `gh variable list`).
 
@@ -30,13 +30,17 @@ tag v<version>  ->  Builds  ->  draft release  ->  you publish it  ->  Repositor
    every packaged system has passed.
 4. Open the draft, read the notes and the list of files. Leave "Set as a pre-release" **unticked**: the site and
    the "latest" link only see a release that is not a pre-release. Publish.
-5. Publishing starts two workflows. `Pages` rebuilds the site, which now finds the release and offers its files.
-   `Repositories` downloads the packages, checks `SHA256SUMS` and the attestations, builds and signs the rpm, deb
-   and Arch trees, stores them in the release `repository-tree`, then starts `Pages` again, which carries them. It also
-   calls `AUR`, which pushes `openstentor` and `openstentor-bin` to the AUR: it fails alone, and stays red until the
-   AUR account and its key exist (see [repositories.md](repositories.md#5-the-aur-account-optional)).
-6. Check: the release page, `https://openstentor.baptgosse.eu/downloads/`, then
-   `curl -fsSI https://openstentor.baptgosse.eu/rpm/openstentor.repo` and `.../deb/openstentor.sources`.
+5. Publishing starts four workflows:
+   - `Pages` rebuilds the site, which now finds the release and offers its files.
+   - `Shared repository` tells BaptGosse/linux-packages, the repository that users add, to look at once. Without its
+     optional token it does nothing, and linux-packages sees the release within the hour. It checks `SHA256SUMS` and the
+     attestations, signs the packages and serves them.
+   - `Repositories` does the same for the former address, which still serves those who added it for the 0.2.0, stores the tree
+     in the release `repository-tree`, then starts `Pages` again, which carries it.
+   - `AUR` pushes `openstentor` and `openstentor-bin` to the AUR: it fails alone, and stays red until the
+     AUR account and its key exist (see [repositories.md](repositories.md#the-aur-account-optional)).
+6. Check: the release page, `https://openstentor.baptgosse.eu/downloads/`, then, after an hour,
+   `curl -fsS https://packages.baptgosse.eu/programs.tsv | grep openstentor` shows the new version for every system.
 
 ## Looking at the site before a release exists
 
@@ -47,17 +51,18 @@ start on GitHub's machines with this variable set: such a site must never be pub
 
 ## When something fails
 
+- **linux-packages refused the release**: its run is red and says why
+  (`gh run list -R BaptGosse/linux-packages`). It goes on serving the previous version.
 - **Repositories failed**: read its summary, fix, then Actions, Repositories, Run workflow with the tag. The
-  release itself is not touched.
+  release itself is not touched, and the former address goes on serving the previous tree.
 - **The site did not change**: Actions, Pages, Run workflow.
 - **A package is wrong**: delete the release (keep the tag until you have a fixed build), fix, build again.
   Never replace a file of a published release: the checksums and the attestations would no longer match.
 
 ## What only a real run proves
 
-The signing of the three repositories with the real key, the size of the tree against the limits of Pages (1 GB per
-site, 900 MB for the tree), the first deployment that unpacks the tree, the installation from each repository on a
-clean system, the Windows and macOS packages with a console (they are only opened on test machines), and the provenance of a release
+The size of the former tree against the limits of Pages (1 GB per site, 900 MB for the tree), the installation from the
+shared repository on a clean system, the Windows and macOS packages with a console (they are only opened on test machines), and the provenance of a release
 published from a draft that the workflow created.
 
 ## Windows: signing and the Microsoft Store

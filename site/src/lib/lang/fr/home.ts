@@ -75,7 +75,7 @@ export const DOWNLOAD: DownloadCopy = {
 	more: 'Autres fichiers pour cette machine :',
 	processors: { 'x86-64': 'Intel ou AMD, 64 bits', arm64: 'ARM, 64 bits', armv7: 'ARM, 32 bits', riscv64: 'RISC-V', x86: 'Intel ou AMD, 32 bits' },
 	preparing: 'Le fichier pour {name} est en préparation.',
-	repository: { title: 'Avec votre gestionnaire de paquets', text: `C’est la façon conseillée. Ces commandes ajoutent le dépôt signé d’${NAME} et installent la version déjà compilée. Les mises à jour arrivent ensuite avec celles de votre système.` },
+	repository: { title: 'Avec votre gestionnaire de paquets', text: `C’est la façon conseillée. Ces commandes ajoutent le dépôt signé de packages.baptgosse.eu, qui sert aussi d’autres programmes, et installent la version déjà compilée. Les mises à jour arrivent ensuite avec celles de votre système.` },
 	setup: 'Un seul fichier pour tous les processeurs',
 	portable: { exe: 'Programme portable', exeText: 'Un seul fichier pour une clé USB ou un ordinateur où l’installation est interdite. Il garde ses réglages à côté de lui.', zip: 'Archive compressée', zipText: 'Rien à installer non plus, et elle contient aussi le programme en ligne de commande (bin\\openstentor.exe).' },
 	store: 'L’obtenir sur le Microsoft Store',

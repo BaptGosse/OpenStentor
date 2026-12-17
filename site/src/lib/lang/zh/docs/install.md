@@ -127,42 +127,44 @@ gh attestation verify <file> --repo BaptGosse/OpenStentor
 81F9713FF802032E525D7450016A27829811841F
 ```
 
-软件源里的包都叫 `openstentor`。软件源的配置文件很小：地址和密钥放在随应用一起安装的 `openstentor-release` 包里，所以以后地址或密钥有变动，会通过一次普通更新送到你手上。构建和发布的方式见 [repositories.md](repositories.md)。
+这个软件源由 BaptGosse 的各个程序共用：[BaptGosse/linux-packages](https://github.com/BaptGosse/linux-packages)。本程序的包叫 `openstentor`。软件源的配置文件很小：地址和密钥放在 `baptgosse-release` 包里，下面的命令会把它和应用一起装上，所以以后地址或密钥有变动，会通过一次普通更新送到你手上。构建和发布的方式见 [repositories.md](repositories.md)。
+
+**如果你为 0.2.0 添加过 OpenStentor 的软件源**，什么都不用做：下一次普通更新就会把电脑转到这个软件源。`dnf` 会再问一次是否接受密钥，密钥还是同一把，因为它按地址分别记住答案。在 Debian 和 Arch 上，存放地址的包仍叫 `openstentor-release`，`pacman.conf` 里的 `[openstentor]` 一节也保持原名。
 
 ### Fedora、Nobara、Bazzite 和其他 rpm 系统（x86-64、ARM64）
 
 ```
-sudo dnf config-manager addrepo --from-repofile=https://openstentor.baptgosse.eu/rpm/openstentor.repo
-sudo dnf install openstentor
+sudo dnf config-manager addrepo --from-repofile=https://packages.baptgosse.eu/rpm/baptgosse.repo
+sudo dnf install baptgosse-release openstentor
 ```
 
-第一次运行时，`dnf` 会显示密钥及其指纹，并询问是否导入：请和上面的指纹核对。在 dnf 4（Fedora 40 及更早版本，Red Hat 系）上，第一条命令是 `sudo dnf config-manager --add-repo https://openstentor.baptgosse.eu/rpm/openstentor.repo`。在 Silverblue、Kinoite 和 Bazzite 上：`sudo curl -fsSLo /etc/yum.repos.d/openstentor.repo https://openstentor.baptgosse.eu/rpm/openstentor.repo && rpm-ostree install openstentor`，然后重启。
+第一次运行时，`dnf` 会显示密钥及其指纹，并询问是否导入：请和上面的指纹核对。在 dnf 4（Fedora 40 及更早版本，Red Hat 系）上，第一条命令是 `sudo dnf config-manager --add-repo https://packages.baptgosse.eu/rpm/baptgosse.repo`。在 Silverblue、Kinoite 和 Bazzite 上：`sudo curl -fsSLo /etc/yum.repos.d/baptgosse.repo https://packages.baptgosse.eu/rpm/baptgosse.repo && rpm-ostree install baptgosse-release openstentor`，然后重启。
 
-不安装任何东西，也可以检查密钥：`curl -fsSL https://openstentor.baptgosse.eu/rpm/openstentor.asc | gpg --show-keys --fingerprint`。
+不安装任何东西，也可以检查密钥：`curl -fsSL https://packages.baptgosse.eu/rpm/baptgosse.asc | gpg --show-keys --fingerprint`。
 
-卸载：`sudo dnf remove openstentor openstentor-release`。密钥仍留在 rpm 数据库里；要把它也删掉，先用 `rpm -qa gpg-pubkey --qf '%{NAME}-%{VERSION}-%{RELEASE} %{SUMMARY}\n'` 找到它，再把它的名字交给 `sudo rpm -e`。
+卸载：`sudo dnf remove openstentor baptgosse-release`。密钥仍留在 rpm 数据库里；要把它也删掉，先用 `rpm -qa gpg-pubkey --qf '%{NAME}-%{VERSION}-%{RELEASE} %{SUMMARY}\n'` 找到它，再把它的名字交给 `sudo rpm -e`。
 
 ### Debian、Ubuntu、Mint、Pop!_OS（amd64、arm64、armhf、riscv64、i386）
 
 ```
-sudo curl -fsSL --create-dirs -o /etc/apt/keyrings/openstentor.gpg https://openstentor.baptgosse.eu/deb/openstentor.gpg -o /etc/apt/sources.list.d/openstentor.sources https://openstentor.baptgosse.eu/deb/openstentor.sources
-sudo apt update && sudo apt install openstentor
+sudo curl -fsSL --create-dirs -o /etc/apt/keyrings/baptgosse.gpg https://packages.baptgosse.eu/deb/baptgosse.gpg -o /etc/apt/sources.list.d/baptgosse.sources https://packages.baptgosse.eu/deb/baptgosse.sources
+sudo apt update && sudo apt install baptgosse-release openstentor
 ```
 
-这把密钥只用于这个软件源（在 `.sources` 文件里用 `Signed-By` 指定），绝不使用 `apt-key`。如果没有 `curl`，用 `sudo apt install curl` 安装。检查密钥：`gpg --show-keys --fingerprint /etc/apt/keyrings/openstentor.gpg`。
+这把密钥只用于这个软件源（在 `.sources` 文件里用 `Signed-By` 指定），绝不使用 `apt-key`。如果没有 `curl`，用 `sudo apt install curl` 安装。检查密钥：`gpg --show-keys --fingerprint /etc/apt/keyrings/baptgosse.gpg`。
 
-卸载：`sudo apt purge openstentor openstentor-release`。如果从来没有安装过 `openstentor-release`，还要执行 `sudo rm /etc/apt/sources.list.d/openstentor.sources /etc/apt/keyrings/openstentor.gpg`。
+卸载：`sudo apt purge openstentor baptgosse-release`。如果从来没有安装过 `baptgosse-release`，还要执行 `sudo rm /etc/apt/sources.list.d/baptgosse.sources /etc/apt/keyrings/baptgosse.gpg`。
 
 ### Arch、Manjaro、EndeavourOS（x86-64、ARM64）
 
 ```
-curl -fsSL https://openstentor.baptgosse.eu/arch/openstentor.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key 81F9713FF802032E525D7450016A27829811841F && sudo pacman -U https://openstentor.baptgosse.eu/arch/openstentor-release.pkg.tar.zst
-printf '\n[openstentor]\nInclude = /etc/pacman.d/openstentor-mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor
+curl -fsSL https://packages.baptgosse.eu/arch/baptgosse.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key 81F9713FF802032E525D7450016A27829811841F && sudo pacman -U https://packages.baptgosse.eu/arch/baptgosse-release.pkg.tar.zst
+printf '\n[baptgosse]\nInclude = /etc/pacman.d/baptgosse-mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor
 ```
 
-第一条命令只信任你给出指纹的那把密钥：如果下载到的是另一把，命令会失败。软件包不能修改 `pacman.conf`，所以这里只让它指向 `/etc/pacman.d/openstentor-mirrorlist`，这个文件归 `openstentor-release` 所有，也由它更新。
+第一条命令只信任你给出指纹的那把密钥：如果下载到的是另一把，命令会失败。软件包不能修改 `pacman.conf`，所以这里只让它指向 `/etc/pacman.d/baptgosse-mirrorlist`，这个文件归 `baptgosse-release` 所有，也由它更新。
 
-卸载：`sudo pacman -Rns openstentor openstentor-release`，删掉 `/etc/pacman.conf` 里 `[openstentor]` 的那两行，然后执行 `sudo pacman-key --delete 81F9713FF802032E525D7450016A27829811841F`。
+卸载：`sudo pacman -Rns openstentor baptgosse-release`，删掉 `/etc/pacman.conf` 里 `[baptgosse]` 的那两行，然后执行 `sudo pacman-key --delete 81F9713FF802032E525D7450016A27829811841F`。
 
 ### 其他发行版
 

@@ -1,6 +1,7 @@
 import { SLUG } from './brand.ts';
 import { SOURCE, type Source } from './config.ts';
 import type { Family, System } from './downloads.ts';
+import { repositoryGuide } from './repositories.ts';
 
 const LIBRARIES: Record<Family, string | null> = {
 	debian: 'sudo apt install cargo libfontconfig1-dev libxkbcommon-dev',
@@ -27,14 +28,5 @@ export function fromSource(family: Family, source: Source = SOURCE, system: Syst
 	return libraries === null ? null : `${libraries}\n${build}`;
 }
 
-/** The commands that add the signed repository of the project, the same as in docs/install.md. */
-const REPOSITORIES: Partial<Record<Family, string>> = {
-	fedora: `sudo dnf config-manager addrepo --from-repofile=https://openstentor.baptgosse.eu/rpm/openstentor.repo
-sudo dnf install openstentor`,
-	debian: `sudo curl -fsSL --create-dirs -o /etc/apt/keyrings/openstentor.gpg https://openstentor.baptgosse.eu/deb/openstentor.gpg -o /etc/apt/sources.list.d/openstentor.sources https://openstentor.baptgosse.eu/deb/openstentor.sources
-sudo apt update && sudo apt install openstentor`,
-	arch: `curl -fsSL https://openstentor.baptgosse.eu/arch/openstentor.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key 81F9713FF802032E525D7450016A27829811841F && sudo pacman -U https://openstentor.baptgosse.eu/arch/openstentor-release.pkg.tar.zst
-printf '\\n[openstentor]\\nInclude = /etc/pacman.d/openstentor-mirrorlist\\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor`
-};
-
-export const fromRepository = (family: Family): string | null => REPOSITORIES[family] ?? null;
+/** The commands that add the signed repository, the same as in docs/install.md. */
+export const fromRepository = (family: Family): string | null => repositoryGuide(family)?.steps.join('\n') ?? null;
