@@ -1,5 +1,6 @@
 //! The real PipeWire backend, and the conversion of the engine's overview into what the page shows.
 
+use openstentor_i18n::{self as i18n, tr, tr_noop, trn};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -81,12 +82,12 @@ impl Backend for RealBackend {
 
 pub(crate) fn kind_name(kind: AppKind) -> &'static str {
     match kind {
-        AppKind::Chat => "Chat",
-        AppKind::Music => "Music",
-        AppKind::Game => "Game",
-        AppKind::Browser => "Browser",
-        AppKind::System => "System sounds",
-        AppKind::Other => "Other",
+        AppKind::Chat => tr_noop!("Chat"),
+        AppKind::Music => tr_noop!("Music"),
+        AppKind::Game => tr_noop!("Game"),
+        AppKind::Browser => tr_noop!("Browser"),
+        AppKind::System => tr_noop!("System sounds"),
+        AppKind::Other => tr_noop!("Other"),
     }
 }
 
@@ -131,7 +132,7 @@ fn settings_path(app: &Application, capture: bool) -> String {
     } else if is(&["teamspeak", "ts3client"]) {
         ("Tools, Options, Playback", "Tools, Options, Capture")
     } else {
-        return format!("the audio settings of {}", app.display_name);
+        return tr!("the audio settings of {app}", app = app.display_name);
     };
     format!("{}: {}", app.display_name, if capture { input } else { output })
 }
@@ -144,13 +145,19 @@ fn own_device_text(app: &Application, capture: bool, graph: &Graph, console: Opt
         .map(|n| n.label().to_owned());
     let name = &app.display_name;
     if capture {
-        format!(
-            "{name} picks its own input, so it cannot be changed from here. Open {place} and choose the source you want."
+        tr!(
+            "{name} picks its own input, so it cannot be changed from here. Open {place} and choose the source you want.",
+            name = name,
+            place = place
         )
     } else {
-        let sample = example.map(|e| format!(" (for the Game channel: \"{e}\")")).unwrap_or_default();
-        format!(
-            "{name} picks its own output, so it cannot be moved from here. Open {place} and choose the console channel you want{sample}."
+        let sample =
+            example.map(|e| tr!(" (for the Game channel: \"{error}\")", error = e)).unwrap_or_default();
+        tr!(
+            "{name} picks its own output, so it cannot be moved from here. Open {place} and choose the console channel you want{sample}.",
+            name = name,
+            place = place,
+            sample = sample
         )
     }
 }
@@ -171,13 +178,13 @@ fn resolved_target(graph: &Graph, console: Option<&Console>, target: &TargetRef)
 fn lane_of(stream: &Stream, graph: &Graph, console: Option<&Console>) -> (Lane, String) {
     match &stream.destination {
         Destination::Console(ChannelRef::Playback(c)) => (Lane::Channel(*c), String::new()),
-        Destination::Console(ChannelRef::Capture(_)) => (Lane::Other, "A console input".to_owned()),
+        Destination::Console(ChannelRef::Capture(_)) => (Lane::Other, tr!("A console input")),
         Destination::Device { description, .. } => (Lane::Other, description.clone()),
         Destination::Unlinked => [stream.requested.as_ref(), stream.declared.as_ref()]
             .into_iter()
             .flatten()
             .find_map(|t| resolved_target(graph, console, t))
-            .unwrap_or((Lane::Other, "Not connected".to_owned())),
+            .unwrap_or((Lane::Other, tr!("Not connected"))),
     }
 }
 
@@ -218,10 +225,10 @@ fn playback_view(app: &Application, input: &mut Input<'_>) -> AppView {
 
 fn bus_text(device: &OtherDevice) -> &'static str {
     match device.bus.as_deref() {
-        Some("usb") => "USB device",
-        Some("bluetooth") => "Bluetooth device",
-        Some("pci") => "Built into the computer",
-        _ => "Sound input of the computer",
+        Some("usb") => tr_noop!("USB device"),
+        Some("bluetooth") => tr_noop!("Bluetooth device"),
+        Some("pci") => tr_noop!("Built into the computer"),
+        _ => tr_noop!("Sound input of the computer"),
     }
 }
 
@@ -231,13 +238,15 @@ fn describe_channels(channels: &std::collections::BTreeSet<CaptureChannel>) -> S
 
 fn describe_existing(source: &ExistingSource) -> String {
     match (source.filtered.is_empty(), source.unfiltered.is_empty()) {
-        (false, false) => format!(
-            "{} cleaned, then {} added as they are",
-            describe_channels(&source.filtered),
-            describe_channels(&source.unfiltered)
+        (false, false) => tr!(
+            "{filtered} cleaned, then {unfiltered} added as they are",
+            filtered = describe_channels(&source.filtered),
+            unfiltered = describe_channels(&source.unfiltered)
         ),
-        (false, true) => format!("{} cleaned", describe_channels(&source.filtered)),
-        (true, false) => format!("{} mixed as they are", describe_channels(&source.unfiltered)),
+        (false, true) => tr!("{filtered} cleaned", filtered = describe_channels(&source.filtered)),
+        (true, false) => {
+            tr!("{unfiltered} mixed as they are", unfiltered = describe_channels(&source.unfiltered))
+        }
         (true, true) => String::new(),
     }
 }
@@ -259,10 +268,10 @@ fn source_choices(input: &Input<'_>, existing: &[ExistingSource]) -> Vec<SourceC
         .and_then(|n| input.graph.node_by_name(&n).map(|n| n.label().to_owned()));
     let mut out = vec![SourceChoice {
         id: SourceId::Default,
-        name: "System default input".to_owned(),
+        name: tr!("System default input"),
         detail: match default_input {
-            Some(name) => format!("Follows the system's choice, now {name}."),
-            None => "Follows the system's choice.".to_owned(),
+            Some(name) => tr!("Follows the system's choice, now {name}.", name = name),
+            None => tr!("Follows the system's choice."),
         },
         kind: SourceKind::Default,
         recommended: false,
@@ -284,7 +293,7 @@ fn source_choices(input: &Input<'_>, existing: &[ExistingSource]) -> Vec<SourceC
             out.push(SourceChoice {
                 id: SourceId::Console(CaptureChannel::ChatSend),
                 name: CaptureChannel::ChatSend.display_name(),
-                detail: "The mix the console prepares for calls.".to_owned(),
+                detail: tr!("The mix the console prepares for calls."),
                 kind: SourceKind::Chat,
                 recommended: false,
             });
@@ -293,7 +302,7 @@ fn source_choices(input: &Input<'_>, existing: &[ExistingSource]) -> Vec<SourceC
             out.push(SourceChoice {
                 id: SourceId::Console(CaptureChannel::Main),
                 name: CaptureChannel::Main.display_name(),
-                detail: "Everything the console plays, music and games included.".to_owned(),
+                detail: tr!("Everything the console plays, music and games included."),
                 kind: SourceKind::Main,
                 recommended: false,
             });
@@ -303,7 +312,7 @@ fn source_choices(input: &Input<'_>, existing: &[ExistingSource]) -> Vec<SourceC
                 out.push(SourceChoice {
                     id: SourceId::Console(channel),
                     name: channel.display_name(),
-                    detail: "Only what comes in on this fader.".to_owned(),
+                    detail: tr!("Only what comes in on this fader."),
                     kind: SourceKind::Fader,
                     recommended: false,
                 });
@@ -319,9 +328,9 @@ fn source_choices(input: &Input<'_>, existing: &[ExistingSource]) -> Vec<SourceC
             id: SourceId::Node(device.name.clone()),
             name: device.description.clone(),
             detail: if device.is_virtual {
-                "A source made on this computer.".to_owned()
+                tr!("A source made on this computer.")
             } else {
-                bus_text(device).to_owned()
+                i18n::t(bus_text(device))
             },
             kind: SourceKind::Device,
             recommended: false,
@@ -355,14 +364,14 @@ fn listen_view(app: &Application, sources: &[SourceChoice], input: &mut Input<'_
     let listening = match (&stream.map(|s| &s.destination), choice) {
         (_, Some(c)) => c.name.clone(),
         (Some(Destination::Device { description, .. }), None) => description.clone(),
-        _ => "Nothing right now".to_owned(),
+        _ => tr!("Nothing right now"),
     };
     let explanation = match choice {
         Some(c) => c.detail.clone(),
         None => String::new(),
     };
     let warning = (kind == AppKind::Chat && choice.is_some_and(|c| c.kind == SourceKind::Main)).then(|| {
-        "Everyone on the call hears your music: the main mix carries everything the console plays.".to_owned()
+        tr!("Everyone on the call hears your music: the main mix carries everything the console plays.")
     });
     let rule = input.rules.rule_for(&app.identity, Direction::Capture);
     let remembered = rule.map(|r| match &r.target {
@@ -376,7 +385,7 @@ fn listen_view(app: &Application, sources: &[SourceChoice], input: &mut Input<'_
     let suggestion = (kind == AppKind::Chat).then_some(best).flatten().filter(|i| Some(*i) != current);
     let suggestion_text = suggestion
         .and_then(|i| sources.get(i))
-        .map(|s| format!("{} carries your microphones and pads, without the music.", s.name))
+        .map(|s| tr!("{name} carries your microphones and pads, without the music.", name = s.name))
         .unwrap_or_default();
     ListenView {
         key: app.key.clone(),
@@ -389,11 +398,11 @@ fn listen_view(app: &Application, sources: &[SourceChoice], input: &mut Input<'_
         warning,
         remembered,
         rule_id: rule.map(|r| r.id.clone()),
-        detail: format!(
-            "{} stream{}, node {}",
+        detail: trn!(
+            "{n} stream, node {node}",
+            "{n} streams, node {node}",
             app.capture.len(),
-            if app.capture.len() == 1 { "" } else { "s" },
-            app.capture.first().map_or(0, |s| s.node_id)
+            node = app.capture.first().map_or(0, |s| s.node_id)
         ),
         own_device: pinned(app, Direction::Capture).then(|| own_device_text(app, true, input.graph, console)),
         suggestion,
@@ -403,7 +412,7 @@ fn listen_view(app: &Application, sources: &[SourceChoice], input: &mut Input<'_
 }
 
 fn identity_name(identity: &AppIdentity) -> String {
-    identity.name.clone().or_else(|| identity.binary.clone()).unwrap_or_else(|| "An application".to_owned())
+    identity.name.clone().or_else(|| identity.binary.clone()).unwrap_or_else(|| tr!("An application"))
 }
 
 fn rule_views(input: &Input<'_>, sources: &[SourceChoice]) -> Vec<RuleView> {
@@ -434,7 +443,11 @@ fn rule_views(input: &Input<'_>, sources: &[SourceChoice]) -> Vec<RuleView> {
                 app: identity_name(&rule.app),
                 playback: rule.direction == Direction::Playback,
                 problem: conflict.unwrap_or_else(|| {
-                    if missing { format!("{target} is not available right now.") } else { String::new() }
+                    if missing {
+                        tr!("{target} is not available right now.", target = target)
+                    } else {
+                        String::new()
+                    }
                 }),
                 target,
             }
@@ -456,7 +469,7 @@ fn combined_views(input: &Input<'_>, existing: &[ExistingSource]) -> Vec<Combine
             ),
             None => (
                 slug.clone(),
-                "Written by OpenStentor; its description could not be read.".to_owned(),
+                tr!("Written by OpenStentor; its description could not be read."),
                 InstallStatus::PendingRestart,
             ),
         };
@@ -493,7 +506,7 @@ fn combined_views(input: &Input<'_>, existing: &[ExistingSource]) -> Vec<Combine
             name: source.description.clone(),
             summary: describe_existing(source),
             status: CombinedStatus::MadeByUser,
-            status_text: "Made by you. OpenStentor does not change it.".to_owned(),
+            status_text: tr!("Made by you. OpenStentor does not change it."),
             path: String::new(),
             recognised: true,
         });

@@ -229,7 +229,7 @@ export component RestoreView inherits Rectangle {
             spacing: Theme.s4;
             Text {
                 text: ShowRestore.undoing && (ShowRestore.pending || ShowRestore.finished) ? @tr("Undo the restore of {}", ShowRestore.show-name)
-                    : ShowRestore.show-name == "" ? @tr("Show")
+                    : ShowRestore.show-name == "" ? @tr("Restore a show")
                     : ShowRestore.can-apply || ShowRestore.pending || ShowRestore.finished ? @tr("Restore {}", ShowRestore.show-name)
                     : ShowRestore.with-console ? @tr("What changed since {}", ShowRestore.show-name)
                     : @tr("From {} to {}", ShowRestore.show-name, ShowRestore.other-name);

@@ -1,6 +1,8 @@
 //! The index behind the search of the Settings page: every setting with its name, a few
 //! keywords and the section that holds it.
 
+use openstentor_i18n::{self as i18n, tr_noop};
+
 /// Sections of the Settings page, in the order of the list on the left.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Section {
@@ -14,6 +16,8 @@ pub enum Section {
     Appearance,
     General,
     Background,
+    Notifications,
+    Shortcuts,
     Remote,
     Midi,
     Protection,
@@ -23,7 +27,7 @@ pub enum Section {
 }
 
 impl Section {
-    pub const ALL: [Section; 16] = [
+    pub const ALL: [Section; 18] = [
         Section::Screen,
         Section::Behaviour,
         Section::Storage,
@@ -34,6 +38,8 @@ impl Section {
         Section::Appearance,
         Section::General,
         Section::Background,
+        Section::Notifications,
+        Section::Shortcuts,
         Section::Remote,
         Section::Midi,
         Section::Protection,
@@ -42,25 +48,33 @@ impl Section {
         Section::About,
     ];
 
+    /// The English name, which is the key of its translation.
     pub fn name(self) -> &'static str {
         match self {
-            Section::Screen => "Screen and lights",
-            Section::Behaviour => "Behaviour",
-            Section::Storage => "Storage",
-            Section::Network => "Network and Bluetooth",
-            Section::Calls => "Calls",
-            Section::Sync => "RØDECaster Sync",
-            Section::Firmware => "Firmware",
-            Section::Appearance => "Appearance and language",
-            Section::General => "General",
-            Section::Background => "Background",
-            Section::Remote => "Remote control",
-            Section::Midi => "MIDI bindings",
-            Section::Protection => "Freeze protection",
-            Section::UnderTest => "Under test",
-            Section::Diagnostics => "Diagnostics",
-            Section::About => "About",
+            Section::Screen => tr_noop!("Screen and lights"),
+            Section::Behaviour => tr_noop!("Behaviour"),
+            Section::Storage => tr_noop!("Storage"),
+            Section::Network => tr_noop!("Network and Bluetooth"),
+            Section::Calls => tr_noop!("Calls"),
+            Section::Sync => tr_noop!("RØDECaster Sync"),
+            Section::Firmware => tr_noop!("Firmware"),
+            Section::Appearance => tr_noop!("Appearance and language"),
+            Section::General => tr_noop!("General"),
+            Section::Background => tr_noop!("Background"),
+            Section::Notifications => tr_noop!("Notifications"),
+            Section::Shortcuts => tr_noop!("Keyboard shortcuts"),
+            Section::Remote => tr_noop!("Remote control"),
+            Section::Midi => tr_noop!("MIDI bindings"),
+            Section::Protection => tr_noop!("Freeze protection"),
+            Section::UnderTest => tr_noop!("Under test"),
+            Section::Diagnostics => tr_noop!("Diagnostics"),
+            Section::About => tr_noop!("About"),
         }
+    }
+
+    /// The name in the language in force.
+    pub fn title(self) -> String {
+        i18n::t(self.name())
     }
 
     /// Settings of the console, as opposed to those of the application.
@@ -87,73 +101,206 @@ const fn entry(key: &'static str, name: &'static str, keywords: &'static str, se
 }
 
 pub const ENTRIES: &[Entry] = &[
-    entry("brightness", "Screen brightness", "dark night dim lower backlight", Section::Screen),
-    entry("auto-brightness", "Automatic brightness", "ambient light sensor night", Section::Screen),
-    entry("dim", "Dim the screen after", "timer sleep screensaver idle", Section::Screen),
-    entry("keys-inactive", "Unlit keys", "button lights brightness night", Section::Screen),
-    entry("keys-active", "Lit keys", "button lights brightness night", Section::Screen),
-    entry("theme", "Theme of the screen", "colour", Section::Screen),
-    entry("haptics", "Haptic feedback", "vibration touch", Section::Behaviour),
-    entry("meters", "Meters", "broadcast default level", Section::Behaviour),
-    entry("record-button", "Record key", "short press long press pause stop", Section::Behaviour),
-    entry("midi-control", "MIDI control", "usb midi pads", Section::Behaviour),
-    entry("language", "Language of the console", "english french deutsch", Section::Behaviour),
-    entry("timezone", "Time zone", "clock hour date", Section::Behaviour),
-    entry("clock", "Clock format", "24 hour 12 time", Section::Behaviour),
-    entry("locks", "Locked keys and silenced outputs", "disable buttons headphones line", Section::Behaviour),
-    entry("usb-mode", "USB mode", "transfer sd card pad storage", Section::Behaviour),
-    entry("recording", "Recording state", "record storage card", Section::Storage),
-    entry("volumes", "Storage volumes", "sd card usb drive internal space free", Section::Storage),
-    entry("ethernet", "Ethernet", "network cable wired internet", Section::Network),
-    entry("wifi", "Wi-Fi", "wifi wireless network internet", Section::Network),
-    entry("wifi-name", "Wi-Fi network name", "wifi ssid", Section::Network),
-    entry("addresses", "IP addresses", "ip address lan", Section::Network),
-    entry("bluetooth", "Bluetooth", "phone pair pairing connect wireless", Section::Network),
-    entry("callme", "CallMe", "call phone guest remote", Section::Calls),
-    entry("sip", "SIP account", "call register phone voip", Section::Calls),
-    entry("call-slots", "Call lines", "slot busy hang up answer dial", Section::Calls),
-    entry("sync", "RØDECaster Sync", "video paired", Section::Sync),
-    entry("firmware", "Firmware version", "update installed latest", Section::Firmware),
-    entry("updater", "Firmware update", "rode central install", Section::Firmware),
+    entry(
+        "brightness",
+        tr_noop!("Screen brightness"),
+        tr_noop!("dark night dim lower backlight"),
+        Section::Screen,
+    ),
+    entry(
+        "auto-brightness",
+        tr_noop!("Automatic brightness"),
+        tr_noop!("ambient light sensor night"),
+        Section::Screen,
+    ),
+    entry("dim", tr_noop!("Dim the screen after"), tr_noop!("timer sleep screensaver idle"), Section::Screen),
+    entry(
+        "keys-inactive",
+        tr_noop!("Unlit keys"),
+        tr_noop!("button lights brightness night"),
+        Section::Screen,
+    ),
+    entry("keys-active", tr_noop!("Lit keys"), tr_noop!("button lights brightness night"), Section::Screen),
+    entry("theme", tr_noop!("Theme of the screen"), tr_noop!("colour"), Section::Screen),
+    entry("haptics", tr_noop!("Haptic feedback"), tr_noop!("vibration touch"), Section::Behaviour),
+    entry("meters", tr_noop!("Meters"), tr_noop!("broadcast default level"), Section::Behaviour),
+    entry(
+        "record-button",
+        tr_noop!("Record key"),
+        tr_noop!("short press long press pause stop"),
+        Section::Behaviour,
+    ),
+    entry("midi-control", tr_noop!("MIDI control"), tr_noop!("usb midi pads"), Section::Behaviour),
+    entry(
+        "language",
+        tr_noop!("Language of the console"),
+        tr_noop!("english french deutsch"),
+        Section::Behaviour,
+    ),
+    entry("timezone", tr_noop!("Time zone"), tr_noop!("clock hour date"), Section::Behaviour),
+    entry("clock", tr_noop!("Clock format"), tr_noop!("24 hour 12 time"), Section::Behaviour),
+    entry(
+        "locks",
+        tr_noop!("Locked keys and silenced outputs"),
+        tr_noop!("disable buttons headphones line"),
+        Section::Behaviour,
+    ),
+    entry("usb-mode", tr_noop!("USB mode"), tr_noop!("transfer sd card pad storage"), Section::Behaviour),
+    entry("recording", tr_noop!("Recording state"), tr_noop!("record storage card"), Section::Storage),
+    entry(
+        "volumes",
+        tr_noop!("Storage volumes"),
+        tr_noop!("sd card usb drive internal space free"),
+        Section::Storage,
+    ),
+    entry("ethernet", tr_noop!("Ethernet"), tr_noop!("network cable wired internet"), Section::Network),
+    entry("wifi", tr_noop!("Wi-Fi"), tr_noop!("wifi wireless network internet"), Section::Network),
+    entry("wifi-name", tr_noop!("Wi-Fi network name"), tr_noop!("wifi ssid"), Section::Network),
+    entry("addresses", tr_noop!("IP addresses"), tr_noop!("ip address lan"), Section::Network),
+    entry(
+        "bluetooth",
+        tr_noop!("Bluetooth"),
+        tr_noop!("phone pair pairing connect wireless"),
+        Section::Network,
+    ),
+    entry("callme", tr_noop!("CallMe"), tr_noop!("call phone guest remote"), Section::Calls),
+    entry("sip", tr_noop!("SIP account"), tr_noop!("call register phone voip"), Section::Calls),
+    entry("call-slots", tr_noop!("Call lines"), tr_noop!("slot busy hang up answer dial"), Section::Calls),
+    entry("sync", tr_noop!("RØDECaster Sync"), tr_noop!("video paired"), Section::Sync),
+    entry("firmware", tr_noop!("Firmware version"), tr_noop!("update installed latest"), Section::Firmware),
+    entry("updater", tr_noop!("Firmware update"), tr_noop!("rode central install"), Section::Firmware),
     entry(
         "app-theme",
-        "Theme of OpenStentor",
-        "light dark white black night appearance colour system",
+        tr_noop!("Theme of OpenStentor"),
+        tr_noop!("light dark white black night appearance colour system"),
         Section::Appearance,
     ),
-    entry("app-language", "Language of OpenStentor", "english french system", Section::Appearance),
-    entry("interface-mode", "Interface mode", "simple advanced", Section::Appearance),
-    entry("auto-backup", "Automatic backups", "show save connect", Section::General),
-    entry("backups-kept", "Backups kept", "history trash", Section::General),
-    entry("folders", "Folders", "data config cache shows open", Section::General),
+    entry(
+        "app-language",
+        tr_noop!("Language of OpenStentor"),
+        tr_noop!("english french system"),
+        Section::Appearance,
+    ),
+    entry("interface-mode", tr_noop!("Interface mode"), tr_noop!("simple advanced"), Section::Appearance),
+    entry("auto-backup", tr_noop!("Automatic backups"), tr_noop!("show save connect"), Section::General),
+    entry("backups-kept", tr_noop!("Backups kept"), tr_noop!("history trash"), Section::General),
+    entry("folders", tr_noop!("Folders"), tr_noop!("data config cache shows open"), Section::General),
     entry(
         "keep-background",
-        "Keep running in the background",
-        "close window tray notification area",
+        tr_noop!("Keep running in the background"),
+        tr_noop!("close window tray notification area"),
         Section::Background,
     ),
-    entry("start-hidden", "Start hidden", "window tray", Section::Background),
-    entry("autostart", "Start at login", "autostart session boot", Section::Background),
-    entry("local-api", "Local control socket", "api cli stream deck unix", Section::Remote),
-    entry("websocket", "WebSocket", "obs browser dock web port", Section::Remote),
-    entry("listen-address", "Listen address", "network lan localhost ip", Section::Remote),
-    entry("origins", "Allowed origins", "web page cors browser", Section::Remote),
-    entry("token", "Access token", "secret password copy regenerate", Section::Remote),
-    entry("osc", "OSC", "open sound control udp port feedback", Section::Remote),
-    entry("midi-bindings", "MIDI bindings", "pad press learn action shortcut program", Section::Midi),
-    entry("midi-enabled", "Run MIDI bindings", "usb port", Section::Midi),
-    entry("protection", "Freeze protection", "guard kernel quirk freeze hang usbhid", Section::Protection),
+    entry("start-hidden", tr_noop!("Start hidden"), tr_noop!("window tray"), Section::Background),
+    entry("autostart", tr_noop!("Start at login"), tr_noop!("autostart session boot"), Section::Background),
+    entry(
+        "notify-service",
+        tr_noop!("Notifications of the desktop"),
+        tr_noop!("alert toast message desktop"),
+        Section::Notifications,
+    ),
+    entry(
+        "notify-lost",
+        tr_noop!("Console lost during a recording"),
+        tr_noop!("notification unplugged usb cable away"),
+        Section::Notifications,
+    ),
+    entry(
+        "notify-full",
+        tr_noop!("Recording space nearly full"),
+        tr_noop!("notification card sd storage minutes left"),
+        Section::Notifications,
+    ),
+    entry(
+        "notify-ended",
+        tr_noop!("Recording ended"),
+        tr_noop!("notification length copy stopped"),
+        Section::Notifications,
+    ),
+    entry(
+        "notify-copied",
+        tr_noop!("Long copy or export finished"),
+        tr_noop!("notification recordings transfer"),
+        Section::Notifications,
+    ),
+    entry(
+        "notify-back",
+        tr_noop!("Console is back"),
+        tr_noop!("notification reconnected plugged"),
+        Section::Notifications,
+    ),
+    entry(
+        "shortcuts",
+        tr_noop!("Global keyboard shortcuts"),
+        tr_noop!("keys hotkey mute record marker pad listen portal wayland"),
+        Section::Shortcuts,
+    ),
+    entry(
+        "shortcuts-command",
+        tr_noop!("Shortcut commands"),
+        tr_noop!("command line copy bind keyboard settings"),
+        Section::Shortcuts,
+    ),
+    entry(
+        "local-api",
+        tr_noop!("Local control socket"),
+        tr_noop!("api cli stream deck unix"),
+        Section::Remote,
+    ),
+    entry("websocket", tr_noop!("WebSocket"), tr_noop!("obs browser dock web port"), Section::Remote),
+    entry(
+        "listen-address",
+        tr_noop!("Listen address"),
+        tr_noop!("network lan localhost ip"),
+        Section::Remote,
+    ),
+    entry("origins", tr_noop!("Allowed origins"), tr_noop!("web page cors browser"), Section::Remote),
+    entry("token", tr_noop!("Access token"), tr_noop!("secret password copy regenerate"), Section::Remote),
+    entry("osc", tr_noop!("OSC"), tr_noop!("open sound control udp port feedback"), Section::Remote),
+    entry(
+        "midi-bindings",
+        tr_noop!("MIDI bindings"),
+        tr_noop!("pad press learn action shortcut program"),
+        Section::Midi,
+    ),
+    entry("midi-enabled", tr_noop!("Run MIDI bindings"), tr_noop!("usb port"), Section::Midi),
+    entry(
+        "protection",
+        tr_noop!("Freeze protection"),
+        tr_noop!("guard kernel quirk freeze hang usbhid"),
+        Section::Protection,
+    ),
     entry(
         "physical-level",
-        "Level of physical channels",
-        "fader experimental write unlink",
+        tr_noop!("Level of physical channels"),
+        tr_noop!("fader experimental write unlink"),
         Section::UnderTest,
     ),
-    entry("restore", "Restoring a show", "experimental undo backup write", Section::UnderTest),
-    entry("board-import", "Importing a board", "experimental pads bank file sounds", Section::UnderTest),
-    entry("unused-files", "Deleting unused files", "experimental sounds storage clean", Section::UnderTest),
-    entry("diagnostics", "Diagnostics report", "bug issue copy support", Section::Diagnostics),
-    entry("about", "About and licences", "version licence independence", Section::About),
+    entry(
+        "restore",
+        tr_noop!("Restoring a show"),
+        tr_noop!("experimental undo backup write"),
+        Section::UnderTest,
+    ),
+    entry(
+        "board-import",
+        tr_noop!("Importing a board"),
+        tr_noop!("experimental pads bank file sounds"),
+        Section::UnderTest,
+    ),
+    entry(
+        "unused-files",
+        tr_noop!("Deleting unused files"),
+        tr_noop!("experimental sounds storage clean"),
+        Section::UnderTest,
+    ),
+    entry(
+        "diagnostics",
+        tr_noop!("Diagnostics report"),
+        tr_noop!("bug issue copy support"),
+        Section::Diagnostics,
+    ),
+    entry("about", tr_noop!("About and licences"), tr_noop!("version licence independence"), Section::About),
 ];
 
 /// A found setting.
@@ -178,9 +325,9 @@ pub fn search(query: &str, console_visible: bool) -> Vec<Hit> {
         .enumerate()
         .filter(|(_, e)| console_visible || !e.section.is_console())
         .filter_map(|(i, e)| {
-            let name = fold(e.name);
-            let keywords = fold(e.keywords);
-            let section = fold(e.section.name());
+            let name = fold(&i18n::t(e.name));
+            let keywords = format!("{} {}", fold(&i18n::t(e.keywords)), fold(e.keywords));
+            let section = fold(&e.section.title());
             let mut score = 0;
             for w in &words {
                 score += if name.starts_with(w.as_str()) {

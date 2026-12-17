@@ -5,6 +5,7 @@
 //! console streams to the computer, measured at the output of the channel, so they include its
 //! processing and its fader.
 
+use openstentor_i18n::{self as i18n, tr};
 use std::ops::RangeInclusive;
 
 use openstentor_protocol::{Change, Node};
@@ -160,7 +161,7 @@ pub enum Severity {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Fix {
     /// Writes, with the risks to announce first.
-    Apply { label: &'static str, plan: Plan },
+    Apply { label: String, plan: Plan },
     /// Starts the gain assistant.
     MeasureGain,
 }
@@ -205,7 +206,10 @@ pub fn diagnose(tree: &Node, channel: usize, observation: &Observation) -> Vec<F
     if let Some(fader) = observation.fader_db.filter(|db| *db < -40.0) {
         found.push(Finding {
             severity: Severity::Problem,
-            text: format!("The fader is at {fader:.0} dB: this channel is almost inaudible."),
+            text: tr!(
+                "The fader is at {level} dB: this channel is almost inaudible.",
+                level = i18n::decimal(fader, 0)
+            ),
             fix: None,
         });
     }
@@ -214,16 +218,19 @@ pub fn diagnose(tree: &Node, channel: usize, observation: &Observation) -> Vec<F
         if kind.needs_phantom() && !input.phantom_on() {
             found.push(Finding {
                 severity: Severity::Problem,
-                text: format!("{} stays silent without 48 V.", kind.model()),
+                text: tr!("{model} stays silent without 48 V.", model = kind.model_shown()),
                 fix: inputs::phantom_power_plan(tree, id, true)
-                    .map(|plan| Fix::Apply { label: "Turn on 48 V", plan }),
+                    .map(|plan| Fix::Apply { label: tr!("Turn on 48 V"), plan }),
             });
         } else if kind.refuses_phantom() && input.phantom_on() {
             found.push(Finding {
                 severity: Severity::Warning,
-                text: format!("{} does not need 48 V, and some microphones are damaged by it.", kind.model()),
+                text: tr!(
+                    "{model} does not need 48 V, and some microphones are damaged by it.",
+                    model = kind.model_shown()
+                ),
                 fix: inputs::phantom_power_plan(tree, id, false)
-                    .map(|plan| Fix::Apply { label: "Turn off 48 V", plan }),
+                    .map(|plan| Fix::Apply { label: tr!("Turn off 48 V"), plan }),
             });
         }
     }
@@ -234,11 +241,11 @@ pub fn diagnose(tree: &Node, channel: usize, observation: &Observation) -> Vec<F
         let to = (current - 6).max(i64::from(*stage.range().start()));
         found.push(Finding {
             severity: Severity::Problem,
-            text: "The level reached full scale, which distorts the sound.".into(),
+            text: tr!("The level reached full scale, which distorts the sound."),
             fix: i32::try_from(to)
                 .ok()
                 .and_then(|db| inputs::gain_plan(tree, id, db))
-                .map(|plan| Fix::Apply { label: "Lower the gain by 6 dB", plan }),
+                .map(|plan| Fix::Apply { label: tr!("Lower the gain by 6 dB"), plan }),
         });
     }
 
@@ -246,15 +253,15 @@ pub fn diagnose(tree: &Node, channel: usize, observation: &Observation) -> Vec<F
         if measure.loudest_db <= SILENCE_DB {
             found.push(Finding {
                 severity: Severity::Problem,
-                text: "Nothing was heard on this channel while it was measured.".into(),
+                text: tr!("Nothing was heard on this channel while it was measured."),
                 fix: Some(Fix::MeasureGain),
             });
         } else if measure.peak_db < *TARGET_PEAK_DB.start() - 8.0 {
             found.push(Finding {
                 severity: Severity::Warning,
-                text: format!(
-                    "The voice peaks at {:.0} dB, which is quiet and noisy once amplified.",
-                    measure.peak_db
+                text: tr!(
+                    "The voice peaks at {level} dB, which is quiet and noisy once amplified.",
+                    level = i18n::decimal(measure.peak_db, 0)
                 ),
                 fix: Some(Fix::MeasureGain),
             });
@@ -266,9 +273,12 @@ pub fn diagnose(tree: &Node, channel: usize, observation: &Observation) -> Vec<F
     {
         found.push(Finding {
             severity: Severity::Hint,
-            text: "Voice processing is off: you hear the raw microphone.".into(),
+            text: tr!("Voice processing is off: you hear the raw microphone."),
             fix: processing_change(tree, channel, "channelBypassProcessing", false).map(|change| {
-                Fix::Apply { label: "Turn it on", plan: Plan { changes: vec![change], risks: Vec::new() } }
+                Fix::Apply {
+                    label: tr!("Turn it on"),
+                    plan: Plan { changes: vec![change], risks: Vec::new() },
+                }
             }),
         });
     }
@@ -280,9 +290,9 @@ pub fn diagnose(tree: &Node, channel: usize, observation: &Observation) -> Vec<F
             if state.gate.on && gate.threshold_db > -25.0 {
                 found.push(Finding {
                     severity: Severity::Warning,
-                    text: format!(
-                        "The noise gate opens only above {:.0} dB: quiet words can be cut.",
-                        gate.threshold_db
+                    text: tr!(
+                        "The noise gate opens only above {level} dB: quiet words can be cut.",
+                        level = i18n::decimal(gate.threshold_db, 0)
                     ),
                     fix: None,
                 });
@@ -291,9 +301,10 @@ pub fn diagnose(tree: &Node, channel: usize, observation: &Observation) -> Vec<F
             if state.compressor.on && compressor.threshold_db <= -30.0 && compressor.ratio >= 3.0 {
                 found.push(Finding {
                     severity: Severity::Hint,
-                    text: format!(
-                        "The compressor starts at {:.0} dB with a ratio of {:.1}:1: the voice may sound squashed.",
-                        compressor.threshold_db, compressor.ratio
+                    text: tr!(
+                        "The compressor starts at {level} dB with a ratio of {ratio}:1: the voice may sound squashed.",
+                        level = i18n::decimal(compressor.threshold_db, 0),
+                        ratio = i18n::decimal(compressor.ratio, 1)
                     ),
                     fix: None,
                 });
@@ -307,7 +318,7 @@ pub fn diagnose(tree: &Node, channel: usize, observation: &Observation) -> Vec<F
     {
         found.push(Finding {
             severity: Severity::Hint,
-            text: "The gain is very high: the background noise rises with it.".into(),
+            text: tr!("The gain is very high: the background noise rises with it."),
             fix: None,
         });
     }

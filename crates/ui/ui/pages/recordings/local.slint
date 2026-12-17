@@ -1,11 +1,12 @@
-import { Hardware, Theme, Ui, Button, ButtonKind, Icon, Icons, Touchable, ScrollArea, EmptyState, Segmented, Switch, Glass, Plate, Lamp, LitKey } from "../../components.slint";
-import { RecordingsPage, LocalRow, TrackRow } from "state.slint";
+import { Hardware, Theme, Ui, Button, ButtonKind, IconButton, Icon, Icons, Touchable, ScrollArea, EmptyState, Segmented, Switch, Glass, Plate, Lamp, LitKey, ProgressBar, TextField } from "../../components.slint";
+import { RecordingsPage, LocalRow, TrackRow, LoudnessRow } from "state.slint";
 import { Spectrum, Tick, PlayMark, RoomBar, Hint } from "parts.slint";
 
 /// A recording of this computer, on the shelf. The open one stands on a grey plate.
 component LocalLine inherits Touchable {
     in property <LocalRow> entry;
     in property <bool> open;
+    callback ticked();
     label: root.entry.name;
     accessible-role: list-item;
     accessible-item-selected: root.open;
@@ -13,11 +14,27 @@ component LocalLine inherits Touchable {
     height: Ui.compact ? 60px : 64px;
     border-radius: Theme.radius;
     background: root.open ? Theme.nav-plate : root.hovered ? Theme.nav-plate.with-alpha(0.5) : transparent;
-    VerticalLayout {
-        padding-left: Theme.s3;
+    HorizontalLayout {
+        padding-left: Theme.s2;
         padding-right: Theme.s3;
+        spacing: Theme.s2;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+            Tick {
+                side: 24px;
+                label: @tr("Include {} in the export", root.entry.name);
+                checked: root.entry.ticked;
+                toggled => {
+                    root.ticked();
+                }
+            }
+        }
+
+    VerticalLayout {
         alignment: center;
         spacing: 2px;
+        horizontal-stretch: 1;
         HorizontalLayout {
             spacing: Theme.s3;
             Text {
@@ -56,6 +73,7 @@ component LocalLine inherits Touchable {
                 horizontal-stretch: 0;
             }
         }
+    }
     }
 }
 
@@ -182,6 +200,9 @@ component Shelf inherits VerticalLayout {
         for file[i] in RecordingsPage.locals: LocalLine {
             entry: file;
             open: i == RecordingsPage.local-selected;
+            ticked => {
+                RecordingsPage.toggle-local(i);
+            }
             clicked => {
                 RecordingsPage.select-local(i);
                 root.picked();
@@ -244,13 +265,16 @@ component Shelf inherits VerticalLayout {
 }
 
 /// The sound of the open recording, in the colours of the Voice. Press or drag to move the head.
+/// The passages that are cut are veiled, the passage being chosen is framed, the markers stand on it.
 component Sound inherits Glass {
     property <bool> ready: RecordingsPage.wave-state == 2;
     property <bool> scrubbing;
     property <float> scrub;
     property <float> head: root.scrubbing ? root.scrub : RecordingsPage.play-fraction;
     property <bool> shows-head: root.ready && (RecordingsPage.play-active || root.scrubbing || RecordingsPage.play-fraction > 0.001);
-    height: Ui.compact ? 190px : 240px;
+    /// The export needs the room for its choices, the cuts need some of it.
+    height: RecordingsPage.detail-tab == 2 ? (Ui.compact ? 72px : 96px) : RecordingsPage.detail-tab == 1 ? (Ui.compact ? 110px : 170px) : (Ui.compact ? 140px : 220px);
+    animate height { duration: 160ms; easing: ease-out; }
     accessible-role: slider;
     accessible-label: @tr("Position in the recording");
     accessible-value: RecordingsPage.play-text;
@@ -283,6 +307,42 @@ component Sound inherits Glass {
         }
     }
 
+    if root.ready: Rectangle {
+        for zone in RecordingsPage.cut-zones: Rectangle {
+            x: host.x + zone.from * host.width;
+            y: host.y;
+            width: max(2px, (zone.to - zone.from) * host.width);
+            height: host.height;
+            background: Hardware.glass.with-alpha(0.86);
+            Rectangle {
+                y: 0px;
+                height: 2px;
+                background: Hardware.print.with-alpha(0.5);
+            }
+
+            Rectangle {
+                y: parent.height - 2px;
+                height: 2px;
+                background: Hardware.print.with-alpha(0.5);
+            }
+        }
+    }
+    if root.ready && RecordingsPage.passage-shown: Rectangle {
+        x: host.x + RecordingsPage.passage.from * host.width;
+        y: host.y;
+        width: max(3px, (RecordingsPage.passage.to - RecordingsPage.passage.from) * host.width);
+        height: host.height;
+        background: Hardware.print.with-alpha(0.2);
+        border-width: 1.5px;
+        border-color: Hardware.print;
+    }
+    for marker in RecordingsPage.markers: Rectangle {
+        x: host.x + marker.fraction * host.width - 0.75px;
+        y: host.y;
+        width: 1.5px;
+        height: host.height;
+        background: Hardware.print.with-alpha(0.55);
+    }
     if root.shows-head: Rectangle {
         x: host.x + root.head * host.width;
         width: parent.width - self.x;
@@ -320,6 +380,33 @@ component Sound inherits Glass {
         moved => {
             if root.scrubbing {
                 root.scrub = max(0, min(1, (self.mouse-x - host.x) / host.width));
+            }
+        }
+    }
+
+    for marker in RecordingsPage.markers: Rectangle {
+        x: host.x + marker.fraction * host.width - 14px;
+        y: parent.height - 34px;
+        width: 28px;
+        height: 28px;
+        accessible-role: button;
+        accessible-label: marker.name + ", " + marker.time;
+        accessible-action-default => {
+            RecordingsPage.seek(marker.fraction);
+        }
+        Icon {
+            x: 5px;
+            y: 5px;
+            glyph: Icons.marker;
+            size: 18px;
+            weight: 2.2;
+            tint: Hardware.print;
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                RecordingsPage.seek(marker.fraction);
             }
         }
     }
@@ -386,11 +473,59 @@ component TrackLine inherits Rectangle {
     }
 }
 
-/// The tracks of the open recording, in two columns that fill from the top.
+/// A marker of the open recording: press it to listen from there.
+component MarkerLine inherits Touchable {
+    in property <string> name;
+    in property <string> time;
+    in property <float> fraction;
+    height: 44px;
+    label: root.name + ", " + root.time;
+    tip: @tr("Listen from this marker");
+    border-radius: Theme.radius;
+    background: root.hovered ? Theme.nav-plate.with-alpha(0.5) : transparent;
+    clicked => {
+        RecordingsPage.seek(root.fraction);
+    }
+    HorizontalLayout {
+        padding-left: Theme.s2;
+        padding-right: Theme.s3;
+        spacing: Theme.s3;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                glyph: Icons.marker;
+                size: 20px;
+                weight: 2.2;
+                tint: Theme.legend;
+            }
+        }
+
+        Text {
+            text: root.name;
+            color: Theme.legend;
+            font-size: Theme.text-strong;
+            font-weight: Theme.bold;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+
+        Text {
+            text: root.time;
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            vertical-alignment: center;
+            horizontal-stretch: 0;
+        }
+    }
+}
+
+/// The tracks of the open recording, in two columns that fill from the top, then its markers.
 component Tracks inherits ScrollArea {
     property <int> half: Ui.compact ? RecordingsPage.tracks.length : floor((RecordingsPage.tracks.length + 1) / 2);
     space-right: 14px;
     space-below: 0px;
+    spacing: Theme.s4;
     HorizontalLayout {
         spacing: 48px;
         VerticalLayout {
@@ -411,22 +546,468 @@ component Tracks inherits ScrollArea {
             }
         }
     }
+
+    Text {
+        text: RecordingsPage.markers.length == 0 ? @tr("No markers in this recording.") : @tr("Markers");
+        color: Theme.legend-soft;
+        font-size: Theme.text-small;
+    }
+
+    VerticalLayout {
+        for marker in RecordingsPage.markers: MarkerLine {
+            name: marker.name;
+            time: marker.time;
+            fraction: marker.fraction;
+        }
+    }
 }
 
-/// The open recording: its sound, how to listen, its tracks, and what comes out of them.
+/// What the cuts of the open recording are, and how to make them.
+component Cuts inherits VerticalLayout {
+    spacing: Theme.s3;
+    ScrollArea {
+        vertical-stretch: 1;
+        space-right: 14px;
+        space-below: 0px;
+        spacing: Theme.s3;
+        Text {
+            text: @tr("Your copy is never changed: the cuts are kept beside it and applied when you export.");
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s3;
+            alignment: start;
+            Button {
+                text: @tr("Cut the start up to here");
+                tip: @tr("Removes everything before the line that shows where you are");
+                enabled: RecordingsPage.wave-state == 2;
+                clicked => {
+                    RecordingsPage.cut-before();
+                }
+            }
+
+            Button {
+                text: @tr("Cut the end from here");
+                tip: @tr("Removes everything after the line that shows where you are");
+                enabled: RecordingsPage.wave-state == 2;
+                clicked => {
+                    RecordingsPage.cut-after();
+                }
+            }
+        }
+
+        Text {
+            text: RecordingsPage.passage-text;
+            color: Theme.legend;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s3;
+            alignment: start;
+            Button {
+                text: @tr("From here");
+                tip: @tr("The passage to remove starts here");
+                enabled: RecordingsPage.wave-state == 2;
+                clicked => {
+                    RecordingsPage.passage-from();
+                }
+            }
+
+            Button {
+                text: @tr("To here");
+                tip: @tr("The passage to remove ends here");
+                enabled: RecordingsPage.wave-state == 2;
+                clicked => {
+                    RecordingsPage.passage-to();
+                }
+            }
+
+            Button {
+                text: @tr("Remove it");
+                tip: @tr("Takes the passage out of the exported sound");
+                kind: ButtonKind.main;
+                enabled: RecordingsPage.can-remove-passage;
+                clicked => {
+                    RecordingsPage.remove-passage();
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s3;
+            alignment: start;
+            Button {
+                text: @tr("Undo");
+                icon: Icons.undo;
+                kind: ButtonKind.quiet;
+                enabled: RecordingsPage.can-undo;
+                tip: @tr("Undo the last cut");
+                clicked => {
+                    RecordingsPage.undo-cut();
+                }
+            }
+
+            Button {
+                text: @tr("Redo");
+                kind: ButtonKind.quiet;
+                enabled: RecordingsPage.can-redo;
+                tip: @tr("Put the last undone cut back");
+                clicked => {
+                    RecordingsPage.redo-cut();
+                }
+            }
+        }
+
+        Text {
+            text: RecordingsPage.cut-summary;
+            color: Theme.legend;
+            font-size: Theme.text-strong;
+            font-weight: Theme.bold;
+            wrap: word-wrap;
+        }
+
+        for cut[i] in RecordingsPage.cuts: HorizontalLayout {
+            spacing: Theme.s3;
+            height: 48px;
+            Text {
+                text: cut.text;
+                color: Theme.legend;
+                font-size: Theme.text-body;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+
+            Text {
+                text: cut.length;
+                color: Theme.legend-soft;
+                font-size: Theme.text-body;
+                vertical-alignment: center;
+                horizontal-stretch: 0;
+            }
+
+            VerticalLayout {
+                alignment: center;
+                Button {
+                    text: @tr("Put back");
+                    small: true;
+                    kind: ButtonKind.quiet;
+                    label: @tr("Put back {}", cut.text);
+                    clicked => {
+                        RecordingsPage.restore-cut(i);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// One way to set the loudness, among a few that all show.
+component Choice inherits Touchable {
+    in property <LoudnessRow> entry;
+    in property <bool> chosen;
+    accessible-checkable: true;
+    accessible-checked: root.chosen;
+    label: root.entry.title;
+    accessible-description: root.entry.hint;
+    preferred-height: box.preferred-height + Theme.s3;
+    border-radius: Theme.radius;
+    background: root.hovered ? Theme.nav-plate.with-alpha(0.5) : transparent;
+    HorizontalLayout {
+        padding-left: Theme.s2;
+        padding-right: Theme.s2;
+        spacing: Theme.s3;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+            Rectangle {
+                width: 22px;
+                height: 22px;
+                border-radius: 11px;
+                border-width: 1.6px;
+                border-color: root.chosen ? Theme.legend : Theme.edge;
+                Rectangle {
+                    width: 10px;
+                    height: 10px;
+                    border-radius: 5px;
+                    background: root.chosen ? Theme.legend : transparent;
+                }
+            }
+        }
+
+        box := VerticalLayout {
+            alignment: center;
+            padding-top: Theme.s2;
+            padding-bottom: Theme.s2;
+            horizontal-stretch: 1;
+            Text {
+                text: root.entry.title;
+                color: Theme.legend;
+                font-size: Theme.text-strong;
+                font-weight: root.chosen ? Theme.heavy : Theme.bold;
+                wrap: word-wrap;
+            }
+
+            Text {
+                text: root.entry.hint;
+                color: Theme.legend-soft;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
+            }
+
+            if Ui.advanced: Text {
+                text: root.entry.numbers;
+                color: Theme.legend-soft;
+                font-size: Theme.text-small;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
+/// What comes out: the format, the loudness, the tags and the cover, then the key that writes the files.
+component Export inherits VerticalLayout {
+    spacing: Theme.s3;
+    ScrollArea {
+        vertical-stretch: 1;
+        space-right: 14px;
+        space-below: 0px;
+        spacing: Theme.s3;
+        HorizontalLayout {
+            spacing: Theme.s4;
+            alignment: start;
+            Segmented {
+                label: @tr("Export format");
+                options: RecordingsPage.formats;
+                current: RecordingsPage.format;
+                selected(i) => {
+                    RecordingsPage.set-format(i);
+                }
+            }
+
+            if RecordingsPage.can-mix: Switch {
+                text: @tr("One file");
+                tip: @tr("Mix the selected tracks into one file");
+                checked: RecordingsPage.mix;
+                enabled: RecordingsPage.export-count > 1;
+                toggled(on) => {
+                    RecordingsPage.set-mix(on);
+                }
+            }
+        }
+
+        Text {
+            text: @tr("Volume");
+            color: Theme.legend-soft;
+            font-size: Theme.text-small;
+        }
+
+        VerticalLayout {
+            for item[i] in RecordingsPage.loudness-rows: Choice {
+                entry: item;
+                chosen: i == RecordingsPage.loudness;
+                clicked => {
+                    RecordingsPage.set-loudness(i);
+                }
+            }
+        }
+
+        Text {
+            text: @tr("Written in the file");
+            color: Theme.legend-soft;
+            font-size: Theme.text-small;
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s3;
+            TextField {
+                label: @tr("Title");
+                placeholder: @tr("Title");
+                text: RecordingsPage.tag-title;
+                edited(t) => {
+                    RecordingsPage.set-tags(t, author.text, show.text);
+                }
+            }
+
+            author := TextField {
+                label: @tr("Author");
+                placeholder: @tr("Author");
+                text: RecordingsPage.tag-author;
+                edited(t) => {
+                    RecordingsPage.set-tags(RecordingsPage.tag-title, t, show.text);
+                }
+            }
+
+            show := TextField {
+                label: @tr("Show");
+                placeholder: @tr("Show");
+                text: RecordingsPage.tag-show;
+                edited(t) => {
+                    RecordingsPage.set-tags(RecordingsPage.tag-title, author.text, t);
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s3;
+            if RecordingsPage.has-cover: Image {
+                source: RecordingsPage.cover;
+                width: 64px;
+                height: 64px;
+                image-fit: cover;
+                horizontal-stretch: 0;
+                accessible-role: image;
+                accessible-label: @tr("Cover");
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: Theme.s2;
+                horizontal-stretch: 1;
+                HorizontalLayout {
+                    spacing: Theme.s2;
+                    alignment: start;
+                    Button {
+                        text: RecordingsPage.has-cover ? @tr("Change the cover") : @tr("Choose a cover");
+                        icon: Icons.upload;
+                        enabled: RecordingsPage.can-choose-cover;
+                        tip: RecordingsPage.can-choose-cover ? "" : @tr("Install zenity or kdialog to choose an image in a window.");
+                        clicked => {
+                            RecordingsPage.choose-cover();
+                        }
+                    }
+
+                    if RecordingsPage.has-cover: Button {
+                        text: @tr("No cover");
+                        kind: ButtonKind.quiet;
+                        clicked => {
+                            RecordingsPage.remove-cover();
+                        }
+                    }
+                }
+
+                Text {
+                    text: RecordingsPage.cover-note;
+                    color: Theme.legend-soft;
+                    font-size: Theme.text-small;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        if RecordingsPage.chapters-note != "": Text {
+            text: RecordingsPage.chapters-note;
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+        if RecordingsPage.export-blocker != "": Text {
+            text: RecordingsPage.export-blocker;
+            color: Theme.legend-soft;
+            font-size: Theme.text-small;
+            wrap: word-wrap;
+        }
+        if RecordingsPage.export-estimate != "": Text {
+            text: RecordingsPage.export-estimate;
+            color: Theme.legend-soft;
+            font-size: Theme.text-small;
+            wrap: word-wrap;
+        }
+        if RecordingsPage.export-summary != "": Text {
+            text: RecordingsPage.export-summary;
+            color: Theme.legend;
+            font-size: Theme.text-body;
+            font-weight: Theme.bold;
+            wrap: word-wrap;
+        }
+    }
+
+    if RecordingsPage.export-busy: VerticalLayout {
+        spacing: Theme.s2;
+        Text {
+            text: RecordingsPage.export-stage;
+            color: Theme.legend;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s4;
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                ProgressBar {
+                    value: RecordingsPage.export-progress;
+                    label: @tr("Export progress");
+                }
+            }
+
+            Button {
+                text: @tr("Cancel");
+                label: @tr("Cancel the export");
+                clicked => {
+                    RecordingsPage.cancel-export();
+                }
+            }
+        }
+    }
+    if !RecordingsPage.export-busy: VerticalLayout {
+        spacing: Theme.s2;
+        HorizontalLayout {
+            spacing: Theme.s3;
+            Text {
+                text: @tr("Exports go to {}/Exports.", RecordingsPage.folder);
+                color: Theme.legend-soft;
+                font-size: Theme.text-body;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+
+            Button {
+                kind: ButtonKind.quiet;
+                small: true;
+                text: @tr("Open exports");
+                icon: Icons.folder;
+                clicked => {
+                    RecordingsPage.open-exports();
+                }
+            }
+
+            Button {
+                height: Theme.control-main;
+                kind: ButtonKind.main;
+                text: RecordingsPage.export-recordings > 1 ? @tr("Export {} recordings", RecordingsPage.export-recordings) : RecordingsPage.export-count == 0 ? @tr("Export") : RecordingsPage.export-count == 1 ? @tr("Export 1 track") : @tr("Export {} tracks", RecordingsPage.export-count);
+                icon: Icons.upload;
+                enabled: (RecordingsPage.export-count > 0 || RecordingsPage.export-recordings > 1) && RecordingsPage.export-blocker == "";
+                clicked => {
+                    RecordingsPage.export-tracks();
+                }
+            }
+        }
+    }
+}
+
+/// The open recording: its sound, how to listen, then its tracks, its cuts or what comes out.
 component Detail inherits VerticalLayout {
-    spacing: Theme.s4;
+    callback rename-asked();
+    callback trash-asked();
+    spacing: Theme.s3;
     Sound { }
 
     HorizontalLayout {
         spacing: Theme.s4;
         Button {
-            width: 120px;
+            min-width: 120px;
             height: Theme.control-main;
             kind: ButtonKind.main;
-            text: RecordingsPage.play-active ? @tr("Stop") : @tr("Play");
-            label: RecordingsPage.play-active ? @tr("Stop playback") : @tr("Play");
-            icon: RecordingsPage.play-active ? Icons.stop : Icons.play;
+            text: RecordingsPage.play-active ? @tr("Pause") : @tr("Play");
+            label: RecordingsPage.play-active ? @tr("Pause playback") : @tr("Play");
+            icon: RecordingsPage.play-active ? Icons.pause : Icons.play;
             enabled: RecordingsPage.wave-state == 2 && RecordingsPage.player-missing == "";
             clicked => {
                 if RecordingsPage.play-active {
@@ -455,88 +1036,100 @@ component Detail inherits VerticalLayout {
                 overflow: elide;
             }
         }
+
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: Icons.edit;
+                label: @tr("Rename this recording");
+                clicked => {
+                    root.rename-asked();
+                }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: Icons.trash;
+                label: @tr("Move this recording to the trash");
+                clicked => {
+                    root.trash-asked();
+                }
+            }
+        }
     }
 
+    if RecordingsPage.detail-tab != 2: HorizontalLayout {
+        spacing: Theme.s2;
+        for jump in [-30, -15, 15, 30]: Button {
+            small: true;
+            text: (jump < 0 ? "\u{2212}" : "+") + @tr("{} s", abs(jump));
+            label: jump < 0 ? @tr("Back {} seconds", abs(jump)) : @tr("Forward {} seconds", abs(jump));
+            enabled: RecordingsPage.wave-state == 2;
+            clicked => {
+                RecordingsPage.jump(jump);
+            }
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+
+        if RecordingsPage.speed-available: Segmented {
+            small: true;
+            margin: 8px;
+            label: @tr("Playback speed");
+            options: RecordingsPage.speeds;
+            current: RecordingsPage.speed;
+            selected(i) => {
+                RecordingsPage.set-speed(i);
+            }
+        }
+    }
     if RecordingsPage.player-missing != "": Text {
         text: RecordingsPage.player-missing;
         color: Theme.legend-soft;
         font-size: Theme.text-small;
         wrap: word-wrap;
     }
-    Tracks {
-        vertical-stretch: 1;
-        min-height: 100px;
-    }
-
-    HorizontalLayout {
-        spacing: Theme.s4;
-        Segmented {
-            label: @tr("Export format");
-            options: RecordingsPage.formats;
-            current: RecordingsPage.format;
-            selected(i) => {
-                RecordingsPage.set-format(i);
-            }
-        }
-
-        if RecordingsPage.can-mix: Switch {
-            text: @tr("One file");
-            tip: @tr("Mix the selected tracks into one file");
-            checked: RecordingsPage.mix;
-            enabled: RecordingsPage.export-count > 1;
-            toggled(on) => {
-                RecordingsPage.set-mix(on);
-            }
-        }
-        Rectangle { }
-        Button {
-            height: Theme.control-main;
-            text: RecordingsPage.export-count == 0 ? @tr("Export") : RecordingsPage.export-count == 1 ? @tr("Export 1 track") : @tr("Export {} tracks", RecordingsPage.export-count);
-            icon: Icons.upload;
-            enabled: RecordingsPage.export-count > 0 && RecordingsPage.export-blocker == "" && !RecordingsPage.export-busy;
-            clicked => {
-                RecordingsPage.export-tracks();
-            }
-        }
-    }
-    if RecordingsPage.export-blocker != "": Text {
-        text: RecordingsPage.export-blocker;
+    if !RecordingsPage.speed-available && RecordingsPage.speed-note != "": Text {
+        text: RecordingsPage.speed-note;
         color: Theme.legend-soft;
         font-size: Theme.text-small;
         wrap: word-wrap;
     }
-    if RecordingsPage.export-summary != "": Text {
-        text: RecordingsPage.export-summary;
-        color: Theme.legend;
-        font-size: Theme.text-body;
-        wrap: word-wrap;
-    }
     HorizontalLayout {
-        spacing: Theme.s3;
-        Text {
-            text: @tr("Exports go to {}/Exports.", RecordingsPage.folder);
-            color: Theme.legend-soft;
-            font-size: Theme.text-body;
-            vertical-alignment: center;
-            overflow: elide;
-            horizontal-stretch: 1;
-        }
-
-        Button {
-            kind: ButtonKind.quiet;
+        alignment: start;
+        Segmented {
             small: true;
-            text: @tr("Open exports");
-            icon: Icons.folder;
-            clicked => {
-                RecordingsPage.open-exports();
+            label: @tr("What to do with this recording");
+            options: [@tr("Tracks"), @tr("Cuts"), @tr("Export")];
+            current: RecordingsPage.detail-tab;
+            selected(i) => {
+                RecordingsPage.detail-tab = i;
             }
         }
+    }
+    if RecordingsPage.detail-tab == 0: Tracks {
+        vertical-stretch: 1;
+        min-height: 100px;
+    }
+    if RecordingsPage.detail-tab == 1: Cuts {
+        vertical-stretch: 1;
+        min-height: 100px;
+    }
+    if RecordingsPage.detail-tab == 2: Export {
+        vertical-stretch: 1;
+        min-height: 100px;
     }
 }
 
 /// The page of this computer: the shelf, then the recording that is open.
 export component LocalSide inherits HorizontalLayout {
     in-out property <bool> shelf-open;
+    callback rename-asked();
+    callback trash-asked();
     spacing: 48px;
     if !Ui.compact || root.shelf-open: Shelf {
         width: Ui.compact ? 400px : 300px;
@@ -546,6 +1139,12 @@ export component LocalSide inherits HorizontalLayout {
     }
     if (!Ui.compact || !root.shelf-open) && RecordingsPage.local-selected >= 0: Detail {
         horizontal-stretch: 1;
+        rename-asked => {
+            root.rename-asked();
+        }
+        trash-asked => {
+            root.trash-asked();
+        }
     }
     if (!Ui.compact || !root.shelf-open) && RecordingsPage.local-selected < 0: EmptyState {
         horizontal-stretch: 1;

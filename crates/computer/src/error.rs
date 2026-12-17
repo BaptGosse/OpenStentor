@@ -1,5 +1,6 @@
 //! Errors of the crate, worded to tell the user what to do.
 
+use openstentor_i18n::tr;
 use std::fmt;
 use std::io;
 use std::path::PathBuf;
@@ -32,32 +33,22 @@ pub enum Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Error::MissingTool { tool } => write!(
-                f,
-                "`{}` was not found. Install the package that provides it: {}.",
-                tool.binary(),
-                tool.package_hint()
-            ),
-            Error::ToolTooOld { tool, found, required } => write!(
-                f,
-                "`{}` reports PipeWire {found}; OpenStentor needs {required} or newer. Update PipeWire ({}).",
-                tool.binary(),
-                tool.package_hint()
-            ),
-            Error::Spawn { tool, source } => write!(f, "`{}` could not be started: {source}", tool.binary()),
+            Error::MissingTool { tool } => f.write_str(&tr!("`{binary}` was not found. Install the package that provides it: {package_hint}.", binary = tool.binary(), package_hint = tool.package_hint())),
+            Error::ToolTooOld { tool, found, required } => f.write_str(&tr!("`{binary}` reports PipeWire {found}; OpenStentor needs {required} or newer. Update PipeWire ({package_hint}).", binary = tool.binary(), found = found, required = required, package_hint = tool.package_hint())),
+            Error::Spawn { tool, source } => f.write_str(&tr!("`{binary}` could not be started: {source}", binary = tool.binary(), source = source)),
             Error::Timeout { tool } => {
-                write!(f, "`{}` did not answer in time. Is PipeWire running?", tool.binary())
+                f.write_str(&tr!("`{binary}` did not answer in time. Is PipeWire running?", binary = tool.binary()))
             }
             Error::CommandFailed { tool, status, stderr } => {
                 let status =
-                    status.map_or_else(|| "was interrupted".to_owned(), |s| format!("exited with {s}"));
+                    status.map_or_else(|| tr!("was interrupted"), |s| tr!("exited with {status}", status = s));
                 write!(f, "`{}` {status}: {}", tool.binary(), stderr.trim())
             }
-            Error::Parse(what) => write!(f, "unexpected PipeWire output: {what}"),
-            Error::NotFound(what) => write!(f, "{what} is no longer in the audio graph"),
+            Error::Parse(what) => f.write_str(&tr!("unexpected PipeWire output: {what}", what = what)),
+            Error::NotFound(what) => f.write_str(&tr!("{what} is no longer in the audio graph", what = what)),
             Error::Invalid(what) => f.write_str(what),
             Error::ChannelUnavailable { channel, hint } => {
-                write!(f, "the console has no \"{channel}\" channel right now. {hint}")
+                f.write_str(&tr!("the console has no \"{channel}\" channel right now. {hint}", channel = channel, hint = hint))
             }
         }
     }
@@ -103,20 +94,12 @@ impl fmt::Display for FileError {
         match self {
             FileError::Io { path, source } => write!(f, "{}: {source}", path.display()),
             FileError::Json { path, source } => {
-                write!(f, "{} is not valid ({source}). Fix or move the file.", path.display())
+                f.write_str(&tr!("{file} is not valid ({source}). Fix or move the file.", file = path.display(), source = source))
             }
-            FileError::UnsupportedVersion { path, found } => write!(
-                f,
-                "{} uses format version {found}, which this OpenStentor does not know. Update OpenStentor.",
-                path.display()
-            ),
-            FileError::NotOurFile { path } => write!(
-                f,
-                "{} exists but was not written by OpenStentor; it was left untouched. Rename or remove it first.",
-                path.display()
-            ),
+            FileError::UnsupportedVersion { path, found } => f.write_str(&tr!("{file} uses format version {found}, which this OpenStentor does not know. Update OpenStentor.", file = path.display(), found = found)),
+            FileError::NotOurFile { path } => f.write_str(&tr!("{file} exists but was not written by OpenStentor; it was left untouched. Rename or remove it first.", file = path.display())),
             FileError::ForbiddenName { path } => {
-                write!(f, "{} is not an OpenStentor configuration file.", path.display())
+                f.write_str(&tr!("{file} is not an OpenStentor configuration file.", file = path.display()))
             }
         }
     }

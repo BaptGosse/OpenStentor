@@ -1,17 +1,19 @@
 import { Theme, Ui, Icon, Icons, Touchable, ScrollArea, EmptyState, Tabs, Dialog, TextField } from "../components.slint";
-import { RecordingsPage, RecordingVolume, RecordingRow, RecWarning, RecKey, CopyRow, LocalRow, TrackRow } from "recordings/state.slint";
+import { RecordingsPage, RecordingVolume, RecordingRow, RecWarning, RecKey, CopyRow, LocalRow, TrackRow, Zone, MarkerRow, CutRow, LoudnessRow } from "recordings/state.slint";
 import { ConsoleSide } from "recordings/console.slint";
 import { CopySide } from "recordings/copy.slint";
 import { LocalSide } from "recordings/local.slint";
 import { Advanced } from "recordings/advanced.slint";
 import { Notice } from "recordings/parts.slint";
 
-export { RecordingsPage, RecordingVolume, RecordingRow, RecWarning, RecKey, CopyRow, LocalRow, TrackRow }
+export { RecordingsPage, RecordingVolume, RecordingRow, RecWarning, RecKey, CopyRow, LocalRow, TrackRow, Zone, MarkerRow, CutRow, LoudnessRow }
 
 export component RecordingsView inherits Rectangle {
     property <bool> copying: RecordingsPage.copy-busy || RecordingsPage.copy-finished;
     property <bool> shelf-open;
     property <bool> asking-folder;
+    property <bool> renaming;
+    property <bool> trashing;
     property <length> margin: Ui.compact ? 20px : 28px;
     property <length> title-size: Ui.compact ? Theme.text-title-compact : Theme.text-title;
     property <string> title: root.copying
@@ -124,6 +126,12 @@ export component RecordingsView inherits Rectangle {
         if RecordingsPage.has-data && RecordingsPage.tab == 1: LocalSide {
             vertical-stretch: 1;
             shelf-open <=> root.shelf-open;
+            rename-asked => {
+                root.renaming = true;
+            }
+            trash-asked => {
+                root.trashing = true;
+            }
         }
     }
 
@@ -143,6 +151,46 @@ export component RecordingsView inherits Rectangle {
         path := TextField {
             label: @tr("Folder for the copies");
             text: RecordingsPage.folder;
+        }
+    }
+
+    if root.renaming || RecordingsPage.ask-rename: Dialog {
+        width: 100%;
+        height: 100%;
+        title: @tr("Rename this recording");
+        message: @tr("Its cuts and its cover keep following it.");
+        confirm-text: @tr("Rename");
+        confirm-enabled: new-name.text != "";
+        accepted => {
+            RecordingsPage.rename-local(new-name.text);
+            root.renaming = false;
+            RecordingsPage.ask-rename = false;
+        }
+        cancelled => {
+            root.renaming = false;
+            RecordingsPage.ask-rename = false;
+        }
+        new-name := TextField {
+            label: @tr("Name of the recording");
+            text: RecordingsPage.local-name;
+        }
+    }
+
+    if root.trashing || RecordingsPage.ask-trash: Dialog {
+        width: 100%;
+        height: 100%;
+        title: @tr("Move this recording to the trash?");
+        message: @tr("It goes to the trash of your desktop and can be put back from there. The recording on the console is not touched.");
+        confirm-text: @tr("Move to the trash");
+        danger: true;
+        accepted => {
+            RecordingsPage.trash-local();
+            root.trashing = false;
+            RecordingsPage.ask-trash = false;
+        }
+        cancelled => {
+            root.trashing = false;
+            RecordingsPage.ask-trash = false;
         }
     }
 }

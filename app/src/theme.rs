@@ -5,6 +5,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use clap::ValueEnum;
+use openstentor_i18n::tr_noop;
 use slint::ComponentHandle;
 use slint::winit_030::winit::window::{Theme as Frame, WindowId};
 use slint::winit_030::{EventResult, WinitWindowAccessor};
@@ -13,8 +14,11 @@ use crate::window::Component;
 use crate::{Theme, ThemeChoice};
 
 /// The choices in the order of the settings, with the word kept in the preferences.
-pub const CHOICES: [(Choice, &str, &str); 3] =
-    [(Choice::System, "", "System"), (Choice::Light, "light", "Light"), (Choice::Dark, "dark", "Dark")];
+pub const CHOICES: [(Choice, &str, &str); 3] = [
+    (Choice::System, "", tr_noop!("System")),
+    (Choice::Light, "light", tr_noop!("Light")),
+    (Choice::Dark, "dark", tr_noop!("Dark")),
+];
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
 pub enum Choice {

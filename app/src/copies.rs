@@ -4,6 +4,7 @@
 //! the copies readable, the note kept in each copied folder so that a recording is recognised
 //! next time, and the session that follows a batch from the worker (progress, speed, time left).
 
+use openstentor_i18n::tr;
 use std::collections::HashMap;
 use std::fs;
 use std::io;
@@ -90,11 +91,23 @@ pub struct Settings {
     pub format: String,
     /// Record every channel as its own track when recording on this computer.
     pub every_channel: bool,
+    /// How loud exports are, as `Loudness::code`.
+    pub loudness: String,
+    /// Written in the tags of the exported files.
+    pub author: String,
+    pub show: String,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { folder: None, format: "FLAC".into(), every_channel: false }
+        Settings {
+            folder: None,
+            format: "FLAC".into(),
+            every_channel: false,
+            loudness: "podcast".into(),
+            author: String::new(),
+            show: String::new(),
+        }
     }
 }
 
@@ -324,10 +337,14 @@ pub fn speed_text(bytes_per_second: f64) -> String {
 
 pub fn left_text(seconds: u64) -> String {
     match seconds {
-        0..=5 => "A few seconds left".to_string(),
-        6..=59 => format!("About {} s left", seconds.div_ceil(5) * 5),
-        60..=3599 => format!("About {} min left", seconds.div_ceil(60)),
-        _ => format!("About {} h {:02} min left", seconds / 3600, (seconds % 3600).div_ceil(60) % 60),
+        0..=5 => tr!("A few seconds left"),
+        6..=59 => tr!("About {s} s left", s = seconds.div_ceil(5) * 5),
+        60..=3599 => tr!("About {m} min left", m = seconds.div_ceil(60)),
+        _ => tr!(
+            "About {h} h {m} min left",
+            h = seconds / 3600,
+            m = format!("{:02}", (seconds % 3600).div_ceil(60) % 60)
+        ),
     }
 }
 
@@ -351,6 +368,7 @@ pub struct Session {
     pub estimator: Estimator,
     pub finished: Option<BatchStatus>,
     pub warning: Option<String>,
+    pub started: Instant,
 }
 
 impl Session {
@@ -380,6 +398,7 @@ impl Session {
             estimator: Estimator::default(),
             finished: None,
             warning: None,
+            started: Instant::now(),
         }
     }
 
@@ -746,7 +765,12 @@ mod tests {
         let dir = tempfile::tempdir().expect("temp dir");
         let path = dir.path().join("recordings.json");
         assert_eq!(Settings::load(&path), Settings::default());
-        let saved = Settings { folder: Some("/music/x".into()), format: "MP3".into(), every_channel: true };
+        let saved = Settings {
+            folder: Some("/music/x".into()),
+            format: "MP3".into(),
+            every_channel: true,
+            ..Settings::default()
+        };
         saved.save(&path).expect("save");
         assert_eq!(Settings::load(&path), saved);
         fs::write(&path, "{").expect("broken");

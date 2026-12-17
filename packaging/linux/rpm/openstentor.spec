@@ -28,6 +28,7 @@ Requires:       xdg-utils
 Requires:       (zenity or kdialog)
 Requires:       hicolor-icon-theme
 Recommends:     openstentor-release
+Recommends:     google-noto-sans-cjk-fonts
 # Only the versions of this program: an unrelated one has the same name, with higher versions.
 Obsoletes:      %{FORMER_NAME} < 0.2
 %{?systemd_requires}

@@ -1,6 +1,7 @@
 //! The other Unix systems (BSD, illumos): everything compiles and the demo console works, but
 //! there is no access to a real console yet.
 
+use openstentor_i18n::tr_noop;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Arc;
@@ -41,7 +42,7 @@ pub fn boot_env() -> BootEnv {
 /// Nothing here can say whether a volume of the console is in use, so it is never said to be free.
 struct NoStorage;
 
-const NO_STORAGE: &str = "reaching the console's storage is not available on this system";
+const NO_STORAGE: &str = tr_noop!("reaching the console's storage is not available on this system");
 
 impl Storage for NoStorage {
     fn attach(&mut self, _: Duration, _: &dyn Fn() -> bool) -> Result<Volume, Error> {

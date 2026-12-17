@@ -7,6 +7,7 @@
 //! stored number that the console would show as that value. The shapes to draw (EQ, compressor,
 //! gate, de-esser) are in [`crate::response`].
 
+use openstentor_i18n::tr_noop;
 use openstentor_protocol::{Change, Node, Value};
 
 use crate::codes::Certainty;
@@ -131,24 +132,24 @@ impl Section {
 
     pub fn label(self) -> &'static str {
         match self {
-            Section::General => "Processing",
-            Section::Pan => "Pan",
-            Section::Simple => "Simple",
-            Section::Hpf => "High-pass filter",
-            Section::NoiseGate => "Noise gate",
-            Section::DeEsser => "De-esser",
-            Section::Compressor => "Compressor",
-            Section::Eq => "EQ",
-            Section::Aphex => "APHEX",
-            Section::Compellor => "Compellor",
-            Section::MasterDelay => "Output delay",
-            Section::Ducker => "Ducker",
-            Section::Reverb => "Reverb",
-            Section::Echo => "Echo",
-            Section::PitchShift => "Pitch shift",
-            Section::Distortion => "Distortion",
-            Section::Robot => "Robot",
-            Section::VoiceDisguise => "Voice disguise",
+            Section::General => tr_noop!("Processing"),
+            Section::Pan => tr_noop!("Pan"),
+            Section::Simple => tr_noop!("Simple"),
+            Section::Hpf => tr_noop!("High-pass filter"),
+            Section::NoiseGate => tr_noop!("Noise gate"),
+            Section::DeEsser => tr_noop!("De-esser"),
+            Section::Compressor => tr_noop!("Compressor"),
+            Section::Eq => tr_noop!("EQ"),
+            Section::Aphex => tr_noop!("APHEX"),
+            Section::Compellor => tr_noop!("Compellor"),
+            Section::MasterDelay => tr_noop!("Output delay"),
+            Section::Ducker => tr_noop!("Ducker"),
+            Section::Reverb => tr_noop!("Reverb"),
+            Section::Echo => tr_noop!("Echo"),
+            Section::PitchShift => tr_noop!("Pitch shift"),
+            Section::Distortion => tr_noop!("Distortion"),
+            Section::Robot => tr_noop!("Robot"),
+            Section::VoiceDisguise => tr_noop!("Voice disguise"),
         }
     }
 }
@@ -832,12 +833,12 @@ impl FxPreset {
 
     pub fn label(self) -> &'static str {
         match self {
-            FxPreset::Modified => "Custom",
-            FxPreset::Neutral => "Neutral",
-            FxPreset::PodcastStudio => "Podcast Studio",
-            FxPreset::Broadcast => "Broadcast",
-            FxPreset::User(_) => "User preset",
-            FxPreset::Unknown(_) => "Unknown",
+            FxPreset::Modified => tr_noop!("Custom"),
+            FxPreset::Neutral => tr_noop!("Neutral"),
+            FxPreset::PodcastStudio => tr_noop!("Podcast Studio"),
+            FxPreset::Broadcast => tr_noop!("Broadcast"),
+            FxPreset::User(_) => tr_noop!("User preset"),
+            FxPreset::Unknown(_) => tr_noop!("Unknown"),
         }
     }
 

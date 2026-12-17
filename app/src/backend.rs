@@ -1,3 +1,4 @@
+use openstentor_i18n::tr;
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -362,19 +363,20 @@ impl<T: Transport> Backend<T> {
 
     /// Saves the current show into `dir` and returns the new file.
     pub fn export(&self, dir: &Path, include_sensitive: bool) -> Result<PathBuf, String> {
-        let mut show = self.snapshot(include_sensitive).ok_or("the console state is not available yet")?;
+        let mut show =
+            self.snapshot(include_sensitive).ok_or_else(|| tr!("the console state is not available yet"))?;
         shows::save(&mut show, dir).map_err(|e| e.to_string())
     }
 
     /// Compares the show saved at `path` with the console.
     pub fn compare(&self, path: &Path) -> Result<shows::Comparison, String> {
-        let tree = self.session.tree().ok_or("the console state is not available yet")?;
+        let tree = self.session.tree().ok_or_else(|| tr!("the console state is not available yet"))?;
         shows::compare(path, tree, self.firmware.as_deref())
     }
 
     /// What changed on the console since the show at `path` was saved.
     pub fn changes_since(&self, path: &Path) -> Result<shows::Comparison, String> {
-        let tree = self.session.tree().ok_or("the console state is not available yet")?;
+        let tree = self.session.tree().ok_or_else(|| tr!("the console state is not available yet"))?;
         shows::changes_since(path, tree, &self.device, self.firmware.as_deref())
     }
 
@@ -407,7 +409,7 @@ impl<T: Transport> Backend<T> {
                 settings,
                 trash,
             ),
-            None => crate::backups::AutoResult::Failed("the console state is not available yet".into()),
+            None => crate::backups::AutoResult::Failed(tr!("the console state is not available yet")),
         }
     }
 

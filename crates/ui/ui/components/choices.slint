@@ -17,6 +17,7 @@ export component Switch inherits Touchable {
     property <color> off: root.on-black ? Hardware.slot : Theme.trough;
     callback toggled(bool);
     label: root.text;
+    cut-text: root.text != "" && label-word.height + 0.5px < label-word.preferred-height ? root.text : "";
     accessible-role: checkbox;
     accessible-checkable: true;
     accessible-checked: root.checked;
@@ -26,7 +27,7 @@ export component Switch inherits Touchable {
         root.toggled(!root.checked);
     }
     HorizontalLayout {
-        spacing: 12px;
+        spacing: root.text == "" ? 0px : 12px;
         alignment: start;
         VerticalLayout {
             alignment: center;
@@ -59,11 +60,13 @@ export component Switch inherits Touchable {
             }
         }
 
-        if root.text != "": Text {
+        label-word := Text {
             text: root.text;
             color: !root.enabled ? Theme.legend-off : root.on-black ? Hardware.glass-text : Theme.legend;
             font-size: Theme.text-body;
             vertical-alignment: center;
+            wrap: word-wrap;
+            overflow: elide;
         }
     }
 }
@@ -107,7 +110,7 @@ export component Checkbox inherits Touchable {
             color: root.enabled ? Theme.legend : Theme.legend-off;
             font-size: Theme.text-body;
             vertical-alignment: center;
-            overflow: elide;
+            wrap: word-wrap;
             horizontal-stretch: 1;
         }
     }
@@ -117,7 +120,11 @@ component Segment inherits Touchable {
     in property <string> text;
     in property <bool> selected;
     in property <length> font-size: Theme.text-body;
+    in property <length> margin: 12px;
+    preferred-width: root.margin * 2 + word.preferred-width;
+    min-width: min(root.margin * 2 + word.preferred-width, 16px + word.preferred-width);
     label: root.text;
+    cut-text: root.text != "" && word.width + 0.5px < word.preferred-width ? root.text : "";
     accessible-checkable: true;
     accessible-checked: root.selected;
     horizontal-stretch: 1;
@@ -132,16 +139,15 @@ component Segment inherits Touchable {
         bevel: 1.2px;
     }
     HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
         alignment: center;
-        Text {
+        word := Text {
             text: root.text;
             color: !root.enabled ? Theme.legend-off : root.selected ? Theme.on-chosen : root.hovered ? Theme.legend : Theme.legend-soft;
             font-size: root.font-size;
             font-weight: root.selected ? Theme.heavy : Theme.regular;
             vertical-alignment: center;
             horizontal-alignment: center;
+            overflow: elide;
         }
     }
 }
@@ -161,6 +167,8 @@ export component Segmented inherits Rectangle {
     /// 38 high instead of 44.
     in property <bool> small;
     in property <length> font-size: root.small ? Theme.text-body - 1px : Theme.text-body;
+    /// Space on each side of the words of a segment.
+    in property <length> margin: 12px;
     callback selected(int);
     height: root.small ? 38px : 44px;
     horizontal-stretch: 0;
@@ -175,6 +183,7 @@ export component Segmented inherits Rectangle {
             text: option;
             label: i < root.item-labels.length ? root.item-labels[i] : option;
             font-size: root.font-size;
+            margin: root.margin;
             selected: i == root.current;
             enabled: root.enabled && (i >= root.item-enabled.length || root.item-enabled[i]);
             tip: i < root.item-tips.length ? root.item-tips[i] : "";

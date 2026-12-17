@@ -1,0 +1,17 @@
+[package]
+name = "openstentor-i18n"
+description = "Languages of OpenStentor and the texts that Rust makes, from the same catalogues as the interface"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+build = "build.rs"
+publish = false
+
+[dependencies]
+sys-locale = "0.3"
+
+[lints]
+workspace = true

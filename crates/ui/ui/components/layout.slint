@@ -175,7 +175,7 @@ export component Field inherits HorizontalLayout {
         color: root.enabled ? Theme.legend-soft : Theme.legend-off;
         font-size: Theme.text-body;
         vertical-alignment: center;
-        overflow: elide;
+        wrap: word-wrap;
     }
 
     @children
@@ -195,7 +195,7 @@ export component Fact inherits HorizontalLayout {
         color: Theme.legend-soft;
         font-size: Theme.text-body;
         vertical-alignment: center;
-        overflow: elide;
+        wrap: word-wrap;
     }
 
     Text {

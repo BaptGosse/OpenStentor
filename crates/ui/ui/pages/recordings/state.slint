@@ -54,6 +54,8 @@ export struct LocalRow {
     size: string,
     tracks: string,
     recovered: bool,
+    /// Ticked to be exported with the others.
+    ticked: bool,
 }
 
 export struct TrackRow {
@@ -64,6 +66,32 @@ export struct TrackRow {
     playing: bool,
     playable: bool,
     why: string,
+}
+
+/// A part of the waveform, as fractions of its width.
+export struct Zone {
+    from: float,
+    to: float,
+}
+
+/// A marker of the open recording: its name, where it is, and where it stands in the waveform.
+export struct MarkerRow {
+    name: string,
+    time: string,
+    fraction: float,
+}
+
+/// A passage taken out of the open recording.
+export struct CutRow {
+    text: string,
+    length: string,
+}
+
+/// A way to set the loudness: its name, what it does, and the numbers for the advanced mode.
+export struct LoudnessRow {
+    title: string,
+    hint: string,
+    numbers: string,
 }
 
 export global RecordingsPage {
@@ -142,6 +170,46 @@ export global RecordingsPage {
     in property <string> export-summary;
     in property <bool> export-busy;
 
+    // The open recording: listening.
+    /// 0 tracks and markers, 1 cuts, 2 export.
+    in-out property <int> detail-tab: 0;
+    in property <[string]> speeds;
+    in property <int> speed: 0;
+    in property <bool> speed-available;
+    in property <string> speed-note;
+    in property <[MarkerRow]> markers;
+    in property <[Zone]> cut-zones;
+    in property <Zone> passage;
+    in property <bool> passage-shown;
+
+    // The open recording: cuts.
+    in property <[CutRow]> cuts;
+    in property <bool> can-undo;
+    in property <bool> can-redo;
+    in property <string> cut-summary;
+    in property <string> passage-text;
+    in property <bool> can-remove-passage;
+
+    // The open recording: export, names.
+    in property <[LoudnessRow]> loudness-rows;
+    in property <int> loudness: 0;
+    in property <string> tag-title;
+    in property <string> tag-author;
+    in property <string> tag-show;
+    in property <image> cover;
+    in property <bool> has-cover;
+    in property <bool> can-choose-cover;
+    in property <string> cover-note;
+    in property <string> chapters-note;
+    in property <string> export-estimate;
+    in property <int> export-recordings: 0;
+    in property <float> export-progress;
+    in property <string> export-stage;
+    in property <string> local-name;
+    /// Opens the question of the name or of the trash, for pictures.
+    in-out property <bool> ask-rename;
+    in-out property <bool> ask-trash;
+
     // Recording on this computer.
     in property <bool> computer-available;
     in property <string> computer-blocker;
@@ -177,6 +245,24 @@ export global RecordingsPage {
     callback stop-playback();
     callback seek(float);
     callback toggle-track(int);
+    callback jump(float);
+    callback set-speed(int);
+    callback cut-before();
+    callback cut-after();
+    callback passage-from();
+    callback passage-to();
+    callback remove-passage();
+    callback restore-cut(int);
+    callback undo-cut();
+    callback redo-cut();
+    callback set-loudness(int);
+    callback set-tags(string, string, string);
+    callback choose-cover();
+    callback remove-cover();
+    callback cancel-export();
+    callback toggle-local(int);
+    callback rename-local(string);
+    callback trash-local();
     callback set-format(int);
     callback set-mix(bool);
     callback export-tracks();

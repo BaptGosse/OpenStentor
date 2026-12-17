@@ -4,6 +4,7 @@
 //! OpenStentor never runs these commands itself.
 
 use crate::platform;
+use openstentor_i18n::tr;
 
 /// The rule that gives the logged-in user access to the console's control interface.
 pub const UDEV_RULE: &str = include_str!("../../../packaging/linux/70-openstentor.rules");
@@ -63,7 +64,7 @@ impl Remedy {
             }
         }
         if !self.temporary.is_empty() {
-            out.push_str("Until the next restart only:\n");
+            out.push_str(&tr!("Until the next restart only:\n"));
             for step in &self.temporary {
                 out.push_str(&format!("- {}\n", step.text));
                 if let Some(command) = &step.command {
@@ -84,7 +85,7 @@ pub fn udev_rule_lines() -> Vec<&'static str> {
 pub fn no_access() -> Remedy {
     Remedy {
         problem: Problem::NoAccess,
-        title: "OpenStentor is not allowed to open the console".into(),
+        title: tr!("OpenStentor is not allowed to open the console"),
         steps: if platform::HAS_ACCESS_RULE { rule_steps() } else { account_steps() },
         temporary: Vec::new(),
     }
@@ -94,40 +95,42 @@ fn rule_steps() -> Vec<Step> {
     let rule = udev_rule_lines().join("\\n");
     vec![
         Step::run(
-            "Install the rule that gives your user access to the console.",
+            tr!("Install the rule that gives your user access to the console."),
             format!("printf '{rule}\\n' | sudo tee /etc/udev/rules.d/70-openstentor.rules"),
         ),
         Step::run(
-            "Apply it without restarting.",
+            tr!("Apply it without restarting."),
             "sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw --subsystem-match=usb",
         ),
-        Step::text("OpenStentor connects by itself as soon as the rule is active."),
+        Step::text(tr!("OpenStentor connects by itself as soon as the rule is active.")),
     ]
 }
 
 /// For the systems where every user may open a USB device that is not a keyboard or a mouse.
 fn account_steps() -> Vec<Step> {
     vec![
-        Step::text("Close the programs that use the console, for example the official RØDE application."),
-        Step::text("Unplug the console and plug it in again: OpenStentor connects by itself."),
-        Step::text(
-            "If it is refused again, a security program or the administrator of the computer may forbid it.",
-        ),
+        Step::text(tr!(
+            "Close the programs that use the console, for example the official RØDE application."
+        )),
+        Step::text(tr!("Unplug the console and plug it in again: OpenStentor connects by itself.")),
+        Step::text(tr!(
+            "If it is refused again, a security program or the administrator of the computer may forbid it."
+        )),
     ]
 }
 
 /// Busy: another program has the console. `holders` are the names of the programs, if known.
 pub fn busy(holders: &[String]) -> Remedy {
-    let who = match holders {
-        [] => "the program that uses it".to_string(),
-        names => names.join(", "),
+    let close = match holders {
+        [] => tr!("Close the program that uses it, for example the official RØDE application."),
+        names => tr!("Close {who}, for example the official RØDE application.", who = names.join(", ")),
     };
     Remedy {
         problem: Problem::Busy,
-        title: "Another program is using the console".into(),
+        title: tr!("Another program is using the console"),
         steps: vec![
-            Step::text(format!("Close {who}, for example the official RØDE application.")),
-            Step::text("OpenStentor connects by itself once the console is free."),
+            Step::text(close),
+            Step::text(tr!("OpenStentor connects by itself once the console is free.")),
         ],
         temporary: Vec::new(),
     }
@@ -137,13 +140,13 @@ pub fn busy(holders: &[String]) -> Remedy {
 pub fn gone() -> Remedy {
     Remedy {
         problem: Problem::Gone,
-        title: "No console found".into(),
+        title: tr!("No console found"),
         steps: vec![
-            Step::text("Check that the console is powered on and that its USB cable is plugged in."),
-            Step::text(
-                "Try another USB port, or plug the cable straight into the computer instead of a hub.",
-            ),
-            Step::text("A console restart takes about eight seconds: OpenStentor reconnects by itself."),
+            Step::text(tr!("Check that the console is powered on and that its USB cable is plugged in.")),
+            Step::text(tr!(
+                "Try another USB port, or plug the cable straight into the computer instead of a hub."
+            )),
+            Step::text(tr!("A console restart takes about eight seconds: OpenStentor reconnects by itself.")),
         ],
         temporary: Vec::new(),
     }

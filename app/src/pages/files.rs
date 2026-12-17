@@ -5,6 +5,7 @@
 //! reaches it through [`console_changed`], batches through [`batch_update`], meters through
 //! [`meters`]; a timer moves playback and the running recording along.
 
+use openstentor_i18n::{self as i18n, tr, trn};
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -25,9 +26,9 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMode, Vec
 use crate::capture::{self, AudioSource, Demo, Ended, Mode, PipeWire, Recorder, Spec};
 use crate::copies::{self, ID_BASE, Plan, RowState, Session, Settings, Status};
 use crate::dialogs::{Picker, Request};
-use crate::local::{self, ExportJob, LocalRecording, Playback};
+use crate::local::{self, LocalRecording, Playback};
 use crate::meters::{Capture, CaptureKind, Source as MeterSource};
-use crate::pages::recordings::{bars, clock_text, remaining_text, set_rows};
+use crate::pages::recordings::{bars, clock_text, remaining_on_disk_text, remaining_text, set_rows};
 use crate::pages::settings::size_text;
 use crate::transfers::{BatchStatus, BatchUpdate};
 use crate::window::At;
@@ -36,6 +37,9 @@ use crate::{
     AppWindow, CopyRow, LocalRow, RecKey, RecWarning, RecordingsPage, ToastKind, TrackRow, Ui, paths,
     platform,
 };
+
+mod demo;
+mod detail;
 
 pub type Sender = Arc<dyn Fn(Command) + Send + Sync>;
 
@@ -59,6 +63,10 @@ pub struct Env {
     pub sources: Sources,
     /// Reads waveforms and exports on other threads.
     pub background: bool,
+    /// Where the waveforms are kept once computed.
+    pub cache: Option<PathBuf>,
+    /// The demo console: a recording of this computer is made up for it.
+    pub demo: bool,
 }
 
 impl Env {
@@ -76,6 +84,8 @@ impl Env {
             captures,
             sources: Arc::new(|c| Ok(Box::new(PipeWire::start(c)?) as Box<dyn AudioSource>)),
             background: true,
+            cache: Some(paths::cache_dir().join("waveforms")),
+            demo: false,
         }
     }
 
@@ -84,6 +94,7 @@ impl Env {
         Env {
             default_folder: paths::data_dir().join("demo-recordings"),
             sources: Arc::new(|c| Ok(Box::new(Demo::new(c.channels, c.rate)) as Box<dyn AudioSource>)),
+            demo: true,
             ..Env::system(sender, config, Arc::new(|| vec![demo_capture()]))
         }
     }
@@ -128,14 +139,14 @@ pub fn key_of(r: &Recording) -> String {
 pub fn key_help(key: Option<RecordButton>) -> Vec<(String, String)> {
     let record = match key {
         Some(RecordButton::ShortStops) => {
-            "Starts a recording. While recording, a short press stops it and a long press pauses it."
+            tr!("Starts a recording. While recording, a short press stops it and a long press pauses it.")
         }
-        _ => "Starts a recording. While recording, a short press pauses it and a long press stops it.",
+        _ => tr!("Starts a recording. While recording, a short press pauses it and a long press stops it."),
     };
     vec![
-        ("Record".into(), record.into()),
-        ("Stop".into(), "Ends the recording and keeps it on the card.".into()),
-        ("Marker".into(), "Adds a marker at this moment, to find the spot again later.".into()),
+        (tr!("Record").into(), record.into()),
+        (tr!("Stop").into(), tr!("Ends the recording and keeps it on the card.").into()),
+        (tr!("Marker").into(), tr!("Adds a marker at this moment, to find the spot again later.").into()),
     ]
 }
 
@@ -143,7 +154,11 @@ pub fn key_help(key: Option<RecordButton>) -> Vec<(String, String)> {
 pub fn position_text(player: &Player, duration_s: Option<f64>) -> String {
     let at = player.position_s.unwrap_or_else(|| duration_s.map_or(0.0, |d| d * player.progress)).max(0.0);
     match duration_s {
-        Some(d) => format!("{} of {}", clock_text((at * 1000.0) as i64), clock_text((d * 1000.0) as i64)),
+        Some(d) => tr!(
+            "{position} of {duration}",
+            position = clock_text((at * 1000.0) as i64),
+            duration = clock_text((d * 1000.0) as i64)
+        ),
         None => clock_text((at * 1000.0) as i64),
     }
 }
@@ -174,27 +189,23 @@ pub fn warnings(f: &Facts) -> Vec<(i32, String)> {
     if f.card_lent {
         out.push((
             1,
-            "The card is lent to this computer: the console cannot record until the copy ends.".to_string(),
+            tr!("The card is lent to this computer: the console cannot record until the copy ends."),
         ));
     } else if !f.has_destination || f.recorder.state == RecorderState::Unavailable {
-        out.push((2, "No card in the console. Insert an SD card or a USB drive to record.".into()));
+        out.push((2, tr!("No card in the console. Insert an SD card or a USB drive to record.").into()));
     } else if let Some(left) = f.recorder.remaining_s {
         if left < VERY_LITTLE_ROOM {
             out.push((
                 2,
-                format!(
-                    "Almost no room left on the {}: {}. Copy recordings away and free the card on the console.",
-                    f.destination,
-                    remaining_text(left).to_lowercase()
-                ),
+                tr!("Almost no room left on the {destination}: {remaining}. Copy recordings away and free the card on the console.", destination = f.destination, remaining = remaining_text(left).to_lowercase()),
             ));
         } else if left < LITTLE_ROOM {
             out.push((
                 1,
-                format!(
-                    "Little room left on the {}: {}.",
-                    f.destination,
-                    remaining_text(left).to_lowercase()
+                tr!(
+                    "Little room left on the {destination}: {remaining}.",
+                    destination = f.destination,
+                    remaining = remaining_text(left).to_lowercase()
                 ),
             ));
         }
@@ -204,25 +215,21 @@ pub fn warnings(f: &Facts) -> Vec<(i32, String)> {
     {
         out.push((
             1,
-            format!(
-                "Nothing is heard on the main mix for {s} s. Check that the faders are up, the channels are not muted and the microphones are connected."
-            ),
+            tr!("Nothing is heard on the main mix for {s} s. Check that the faders are up, the channels are not muted and the microphones are connected.", s = s),
         ));
     }
     if let Some(c) = &f.computer {
         match &c.ended {
             Some(Ended::DiskFull) => out.push((
                 2,
-                "The recording on this computer stopped because the disk is almost full. What was recorded is saved."
-                    .into(),
+                tr!("The recording on this computer stopped because the disk is almost full. What was recorded is saved."),
             )),
             Some(Ended::SourceLost) => out.push((
                 2,
-                "The recording on this computer stopped: the console no longer sends audio. What was recorded is saved."
-                    .into(),
+                tr!("The recording on this computer stopped: the console no longer sends audio. What was recorded is saved."),
             )),
             Some(Ended::WriteFailed(why)) => {
-                out.push((2, format!("The recording on this computer stopped: {why}. What was recorded is saved.")));
+                out.push((2, tr!("The recording on this computer stopped: {why}. What was recorded is saved.", why = why)));
             }
             Some(Ended::Stopped) | None => {}
         }
@@ -230,16 +237,19 @@ pub fn warnings(f: &Facts) -> Vec<(i32, String)> {
             if let Some(left) = c.left_s.filter(|l| *l < 600) {
                 out.push((
                     1,
-                    format!(
-                        "The disk of this computer has room for about {} more min of recording.",
-                        left / 60
+                    tr!(
+                        "The disk of this computer has room for about {minutes} more min of recording.",
+                        minutes = left / 60
                     ),
                 ));
             }
             if c.silent_s >= SILENCE_AFTER {
                 out.push((
                     1,
-                    format!("Nothing is heard in the recording on this computer for {} s.", c.silent_s),
+                    tr!(
+                        "Nothing is heard in the recording on this computer for {silent_s} s.",
+                        silent_s = c.silent_s
+                    ),
                 ));
             }
         }
@@ -247,8 +257,9 @@ pub fn warnings(f: &Facts) -> Vec<(i32, String)> {
     for name in &f.recovered {
         out.push((
             0,
-            format!(
-                "\"{name}\" was cut short and has been put back in order: it plays up to its last second."
+            tr!(
+                "\"{name}\" was cut short and has been put back in order: it plays up to its last second.",
+                name = name
             ),
         ));
     }
@@ -259,17 +270,17 @@ pub fn warnings(f: &Facts) -> Vec<(i32, String)> {
 pub fn row_note(state: &RowState, plan: &Plan) -> String {
     match state {
         RowState::Waiting => match plan.status {
-            Status::New => "Waiting".into(),
-            Status::Resume => "Continues an earlier copy".into(),
-            Status::Renamed => "Waiting, new name".into(),
-            Status::Copied => "Already on this computer".into(),
+            Status::New => tr!("Waiting").into(),
+            Status::Resume => tr!("Continues an earlier copy").into(),
+            Status::Renamed => tr!("Waiting, new name").into(),
+            Status::Copied => tr!("Already on this computer").into(),
         },
-        RowState::Copying => "Copying".into(),
-        RowState::Verifying => "Checking".into(),
-        RowState::Done => "Copied and checked".into(),
-        RowState::Kept => "Already on this computer".into(),
-        RowState::Failed(why) => format!("Failed: {why}"),
-        RowState::Cancelled => "Stopped".into(),
+        RowState::Copying => tr!("Copying").into(),
+        RowState::Verifying => tr!("Checking").into(),
+        RowState::Done => tr!("Copied and checked").into(),
+        RowState::Kept => tr!("Already on this computer").into(),
+        RowState::Failed(why) => tr!("Failed: {why}", why = why),
+        RowState::Cancelled => tr!("Stopped").into(),
     }
 }
 
@@ -290,27 +301,48 @@ pub fn summary(session: &Session) -> (String, bool) {
     let done = session.done_count();
     let kept = session.rows.iter().filter(|r| r.state == RowState::Kept).count();
     let failed = session.rows.iter().filter(|r| matches!(r.state, RowState::Failed(_))).count();
-    let plural = |n: usize| if n == 1 { "recording" } else { "recordings" };
     match &session.finished {
-        Some(BatchStatus::Done) if done == 0 => {
-            (format!("Nothing to copy: {kept} {} already on this computer.", plural(kept)), false)
-        }
+        Some(BatchStatus::Done) if done == 0 => (
+            trn!(
+                "Nothing to copy: {n} recording is already on this computer.",
+                "Nothing to copy: {n} recordings are already on this computer.",
+                kept
+            ),
+            false,
+        ),
         Some(BatchStatus::Done) => {
-            let extra =
-                if kept > 0 { format!(" {kept} already here, not copied again.") } else { String::new() };
-            (format!("{done} {} copied and checked by size and SHA-256.{extra}", plural(done)), false)
+            let extra = if kept > 0 {
+                tr!(" {kept} already here, not copied again.", kept = kept)
+            } else {
+                String::new()
+            };
+            (
+                tr!(
+                    "{copied}{extra}",
+                    copied = trn!(
+                        "{n} recording copied and checked by size and SHA-256.",
+                        "{n} recordings copied and checked by size and SHA-256.",
+                        done
+                    ),
+                    extra = extra
+                ),
+                false,
+            )
         }
         Some(BatchStatus::Cancelled) => (
-            format!(
-                "Copy stopped. {done} {} copied; copying again continues where it stopped.",
-                plural(done)
+            trn!(
+                "Copy stopped. {n} recording copied; copying again continues where it stopped.",
+                "Copy stopped. {n} recordings copied; copying again continues where it stopped.",
+                done
             ),
             false,
         ),
         Some(BatchStatus::Failed(why)) => (
-            format!(
-                "{failed} {} not copied: {why}. Copying again continues where it stopped.",
-                plural(failed.max(1))
+            trn!(
+                "{n} recording not copied: {why}. Copying again continues where it stopped.",
+                "{n} recordings not copied: {why}. Copying again continues where it stopped.",
+                failed.max(1),
+                why = why
             ),
             true,
         ),
@@ -348,14 +380,11 @@ fn stamp(ms: Option<i64>, tz: &TimeZone) -> String {
 /// The local rows and what they say.
 pub fn local_row(r: &LocalRecording, tz: &TimeZone) -> LocalRow {
     let origin = match r.origin {
-        copies::Origin::Console => "From the console",
-        copies::Origin::Computer => "This computer",
-        copies::Origin::Unknown => "Other",
+        copies::Origin::Console => tr!("From the console"),
+        copies::Origin::Computer => tr!("This computer"),
+        copies::Origin::Unknown => tr!("Other"),
     };
-    let tracks = match r.tracks.len() {
-        1 => "1 track".to_string(),
-        n => format!("{n} tracks"),
-    };
+    let tracks = trn!("{n} track", "{n} tracks", r.tracks.len());
     LocalRow {
         name: r.name.as_str().into(),
         date: stamp(r.created_ms, tz).into(),
@@ -364,17 +393,23 @@ pub fn local_row(r: &LocalRecording, tz: &TimeZone) -> LocalRow {
         size: size_text(r.size).into(),
         tracks: tracks.into(),
         recovered: r.recovered,
+        ticked: false,
     }
 }
 
 fn channels_text(t: &Track, advanced: bool) -> String {
     let channels = match t.channels {
-        1 => "mono".to_string(),
-        2 => "stereo".to_string(),
-        n => format!("{n} channels"),
+        1 => tr!("mono"),
+        2 => tr!("stereo"),
+        n => tr!("{n} channels", n = n),
     };
     if advanced {
-        format!("{channels}, {} kHz, {} bit", t.sample_rate as f64 / 1000.0, t.bits)
+        tr!(
+            "{channels}, {rate} kHz, {bits} bit",
+            channels = channels,
+            rate = i18n::decimal(t.sample_rate as f64 / 1000.0, 1),
+            bits = t.bits
+        )
     } else {
         channels
     }
@@ -391,7 +426,7 @@ fn track_row(t: &Track, selected: bool, playing: bool, advanced: bool) -> TrackR
         why: if t.playable() {
             SharedString::new()
         } else {
-            format!("This file has {} channels: export it to listen to it", t.channels).into()
+            tr!("This file has {channels} channels: export it to listen to it", channels = t.channels).into()
         },
     }
 }
@@ -440,6 +475,7 @@ struct State {
     recovered: Vec<String>,
     timer: Timer,
     advanced: bool,
+    detail: detail::Detail,
 }
 
 type Shared = Rc<RefCell<State>>;
@@ -459,6 +495,7 @@ impl State {
         let formats = recfiles::available_formats(env.ffmpeg.as_deref());
         let format = formats.iter().position(|f| f.label() == settings.format).unwrap_or(0);
         State {
+            detail: detail::Detail::new(&settings),
             settings,
             view: ConsoleView::default(),
             selected: BTreeSet::new(),
@@ -507,13 +544,19 @@ impl State {
 
     fn rescan(&mut self) {
         let active = self.computer.as_ref().map(|c| c.recorder.folder().to_path_buf());
+        let open = self.selected_local().map(|l| l.dir.clone());
         self.locals = local::scan(&self.folder(), active.as_deref());
+        if let Some(dir) = open {
+            self.local_selected = self.locals.iter().position(|l| l.dir == dir);
+        }
+        self.detail.ticked.retain(|d| self.locals.iter().any(|l| &l.dir == d));
         self.recovered.extend(self.locals.iter().filter(|l| l.recovered).map(|l| l.name.clone()));
         self.recovered.sort();
         self.recovered.dedup();
         if self.local_selected.is_some_and(|i| i >= self.locals.len()) {
             self.local_selected = None;
         }
+        detail::open(self);
     }
 
     fn selected_local(&self) -> Option<&LocalRecording> {
@@ -529,11 +572,12 @@ impl State {
 
     fn copy_blocker(&self) -> String {
         if self.view.recorder.state.is_running() {
-            return "Stop the recording first: while the card is lent to the computer, the console cannot record."
-                .into();
+            return tr!(
+                "Stop the recording first: while the card is lent to the computer, the console cannot record."
+            );
         }
         match self.sd_volume() {
-            None => "There is no SD card in the console.".into(),
+            None => tr!("There is no SD card in the console.").into(),
             Some(_) => String::new(),
         }
     }
@@ -561,7 +605,7 @@ impl State {
             recorder: self.view.recorder.clone(),
             card_lent: self.view.volumes.iter().any(Volume::lent),
             has_destination: destination.is_some(),
-            destination: destination.map(|v| v.kind.label().to_string()).unwrap_or_default(),
+            destination: destination.map(|v| v.kind.shown()).unwrap_or_default(),
             console_silent: self.console_silent,
             computer,
             recovered: self.recovered.clone(),
@@ -609,7 +653,7 @@ fn decorate(st: &State, rows: &mut [crate::RecordingRow], recordings: &[Recordin
     for (row, r) in rows.iter_mut().zip(recordings) {
         row.selected = st.selected.contains(&key_of(r));
         row.copied = if r.uuid.as_ref().is_some_and(|u| st.copied.contains_key(u)) {
-            "On this computer".into()
+            tr!("On this computer").into()
         } else {
             SharedString::new()
         };
@@ -684,9 +728,8 @@ fn push_copy(ui: &AppWindow, st: &State) {
     page.set_copy_can_start(blocker.is_empty() && to_copy > 0 && !busy);
     page.set_copy_start_text(
         match to_copy {
-            0 => "Nothing to copy".to_string(),
-            1 => "Copy 1 recording".to_string(),
-            n => format!("Copy {n} recordings"),
+            0 => tr!("Nothing to copy"),
+            n => trn!("Copy {n} recording", "Copy {n} recordings", n),
         }
         .into(),
     );
@@ -709,17 +752,21 @@ fn outcome_code(session: &Session) -> i32 {
 fn stage_text(s: &Session) -> String {
     use crate::transfers::Stage;
     match s.stage {
-        Some(Stage::Entering) => "Asking the console to lend its card".into(),
-        Some(Stage::Waiting) => "Waiting for the card to appear on this computer".into(),
-        Some(Stage::Leaving) => "Giving the card back to the console".into(),
-        Some(Stage::Preparing) | None => "Preparing".into(),
-        _ => "Copying".into(),
+        Some(Stage::Entering) => tr!("Asking the console to lend its card").into(),
+        Some(Stage::Waiting) => tr!("Waiting for the card to appear on this computer").into(),
+        Some(Stage::Leaving) => tr!("Giving the card back to the console").into(),
+        Some(Stage::Preparing) | None => tr!("Preparing").into(),
+        _ => tr!("Copying").into(),
     }
 }
 
 fn push_local(ui: &AppWindow, st: &State) {
     let page = ui.global::<RecordingsPage>();
-    let rows: Vec<LocalRow> = st.locals.iter().map(|r| local_row(r, &st.env.tz)).collect();
+    let rows: Vec<LocalRow> = st
+        .locals
+        .iter()
+        .map(|r| LocalRow { ticked: st.detail.ticked.contains(&r.dir), ..local_row(r, &st.env.tz) })
+        .collect();
     set_rows(page.get_locals(), rows, |m| page.set_locals(m));
     page.set_local_selected(st.local_selected.map_or(-1, |i| i as i32));
     let playing = st.playback.as_ref().map(|p| p.path.clone());
@@ -751,7 +798,8 @@ fn push_local(ui: &AppWindow, st: &State) {
     page.set_export_busy(st.export_busy);
     page.set_export_blocker(export_blocker(st).into());
     page.set_player_missing(
-        if st.env.player.is_none() { platform::RECORDING_PLAYER_MISSING } else { "" }.into(),
+        if st.env.player.is_none() { i18n::t(platform::RECORDING_PLAYER_MISSING) } else { String::new() }
+            .into(),
     );
     page.set_wave_title(
         st.wave_path
@@ -769,14 +817,16 @@ fn push_local(ui: &AppWindow, st: &State) {
     });
     page.set_folder(shown(&st.folder()).into());
     page.set_folder_short(tail(&st.folder()).into());
+    detail::push(ui, st);
 }
 
 fn export_blocker(st: &State) -> String {
     if st.env.ffmpeg.is_none() {
         let how = openstentor_device::platform::install_hint("ffmpeg").unwrap_or("see ffmpeg.org");
-        return format!(
+        return tr!(
             "Install ffmpeg to export MP3, AAC, FLAC and Opus, or to mix tracks ({how}). WAV files are copied \
-             as they are."
+             as they are.",
+            how = how
         );
     }
     String::new()
@@ -795,10 +845,10 @@ fn push_position(ui: &AppWindow, st: &State) {
                 0.0
             });
             page.set_play_text(
-                format!(
-                    "{} of {}",
-                    clock_text((at * 1000.0) as i64),
-                    clock_text((st.wave_duration * 1000.0) as i64)
+                tr!(
+                    "{position} of {duration}",
+                    position = clock_text((at * 1000.0) as i64),
+                    duration = clock_text((st.wave_duration * 1000.0) as i64)
                 )
                 .into(),
             );
@@ -808,10 +858,10 @@ fn push_position(ui: &AppWindow, st: &State) {
             page.set_play_position(clock_text((st.play_from * 1000.0) as i64).into());
             page.set_play_text(
                 if st.wave_duration > 0.0 {
-                    format!(
-                        "{} of {}",
-                        clock_text((st.play_from * 1000.0) as i64),
-                        clock_text((st.wave_duration * 1000.0) as i64)
+                    tr!(
+                        "{position} of {duration}",
+                        position = clock_text((st.play_from * 1000.0) as i64),
+                        duration = clock_text((st.wave_duration * 1000.0) as i64)
                     )
                 } else {
                     String::new()
@@ -840,9 +890,9 @@ fn push_computer(ui: &AppWindow, st: &State) {
     } else if !st.computer_blocker.is_empty() {
         st.computer_blocker.clone()
     } else if capture.is_none() && !platform::RECORDS {
-        "Recording the console's sound on this computer needs PipeWire: OpenStentor does it on Linux only for now. The console can record on its card, and the files are copied from there.".into()
+        tr!("Recording the console's sound on this computer needs PipeWire: OpenStentor does it on Linux only for now. The console can record on its card, and the files are copied from there.").into()
     } else if capture.is_none() {
-        "The console's USB audio was not found. Connect the console with its USB 1 cable and check that PipeWire is running.".into()
+        tr!("The console's USB audio was not found. Connect the console with its USB 1 cable and check that PipeWire is running.").into()
     } else {
         String::new()
     };
@@ -856,10 +906,7 @@ fn push_computer(ui: &AppWindow, st: &State) {
             page.set_computer_level(crate::meters::Level::fraction(s.level_db, -60.0));
             page.set_computer_target(shown(c.recorder.folder()).into());
             page.set_computer_left(
-                s.time_left()
-                    .map(|d| remaining_text(d.as_secs()).replacen(" left", " on this disk", 1))
-                    .unwrap_or_default()
-                    .into(),
+                s.time_left().map(|d| remaining_on_disk_text(d.as_secs())).unwrap_or_default().into(),
             );
         }
         None => {
@@ -955,8 +1002,14 @@ pub fn batch_update(ui: &AppWindow, update: &BatchUpdate) -> bool {
             st.refresh_copied();
             st.rescan();
             if !problems.is_empty() {
-                notify(ui, ToastKind::Warning, format!("A copy could not be noted: {}", problems.join("; ")));
+                notify(
+                    ui,
+                    ToastKind::Warning,
+                    tr!("A copy could not be noted: {value}", value = problems.join("; ")),
+                );
             }
+            let took = st.session.as_ref().map(|s| s.started.elapsed()).unwrap_or_default();
+            crate::desktop::job_finished(&text, failed, took);
             notify(ui, if failed { ToastKind::Error } else { ToastKind::Success }, text);
             push_all(ui, &st);
         } else {
@@ -983,6 +1036,22 @@ fn start_copy(ui: &AppWindow) {
         (st.env.sender)(Command::Batch(request));
         push_copy(ui, &st);
     });
+}
+
+/// Selects the most recent recording of the console and opens the copy on it, which is not started.
+pub fn offer_latest(ui: &AppWindow) {
+    let chosen = with_state(ui, |shared| {
+        let mut st = shared.borrow_mut();
+        let latest = st.view.recordings.iter().max_by_key(|r| r.created_ms.unwrap_or(0)).map(key_of);
+        if let Some(key) = latest {
+            st.selected.clear();
+            st.selected.insert(key);
+            push_rows(ui, &st);
+        }
+    });
+    if chosen.is_some() {
+        open_copy(ui);
+    }
 }
 
 fn open_copy(ui: &AppWindow) {
@@ -1026,7 +1095,7 @@ fn set_folder(ui: &AppWindow, folder: &str) {
         }
         st.settings.folder = Some(PathBuf::from(folder));
         if let Err(e) = st.settings.save(&st.env.settings_path) {
-            notify(ui, ToastKind::Warning, format!("The folder could not be remembered: {e}"));
+            notify(ui, ToastKind::Warning, tr!("The folder could not be remembered: {error}", error = e));
         }
         st.session = None;
         st.refresh_copied();
@@ -1067,7 +1136,11 @@ fn load_wave(ui: &AppWindow, st: &mut State, path: PathBuf) {
     st.wave_state = Wave::Loading;
     page.set_wave_path(SharedString::new());
     let weak = ui.as_weak();
-    let read = move || audio::peaks(&path, OVERVIEW_COLUMNS).map(|w| (path.clone(), w));
+    let cache = st.env.cache.clone();
+    let read = move || {
+        crate::pages::recordings::wavecache::peaks(cache.as_deref(), &path, OVERVIEW_COLUMNS)
+            .map(|w| (path.clone(), w))
+    };
     let apply = move |ui: AppWindow, result: std::io::Result<(PathBuf, audio::Waveform)>| {
         with_state(&ui, |shared| {
             let mut st = shared.borrow_mut();
@@ -1104,6 +1177,7 @@ fn select_local(ui: &AppWindow, index: i32) {
         stop_playback(&mut st);
         st.local_selected = Some(i);
         st.export_summary.clear();
+        detail::open(&mut st);
         let local = st.locals[i].clone();
         st.track_selected = local
             .tracks
@@ -1136,7 +1210,9 @@ fn play_from(ui: &AppWindow, st: &mut State, path: PathBuf, from: f64) {
     if st.wave_path.as_ref() != Some(&path) {
         load_wave(ui, st, path.clone());
     }
-    match Playback::start(&player, &path, from) {
+    let from = st.detail.cuts.skip_to(from).unwrap_or(from);
+    let speed = detail::speed(st);
+    match Playback::start_at(&player, st.env.ffmpeg.as_deref(), &path, from, speed) {
         Ok(p) => {
             st.play_from = from;
             st.playback = Some(p);
@@ -1195,53 +1271,6 @@ fn toggle_track(ui: &AppWindow, index: i32) {
     });
 }
 
-fn export_tracks(ui: &AppWindow) {
-    with_state(ui, |shared| {
-        let mut st = shared.borrow_mut();
-        let Some(local) = st.selected_local().cloned() else { return };
-        let tracks: Vec<(PathBuf, String)> = local
-            .tracks
-            .iter()
-            .filter(|t| st.track_selected.contains(&t.relative))
-            .map(|t| (local.dir.join(&t.relative), t.title.clone()))
-            .collect();
-        if tracks.is_empty() || st.export_busy {
-            return;
-        }
-        let format = st.formats.get(st.format).copied().unwrap_or(Format::Wav);
-        let job = ExportJob {
-            recording: local.name.clone(),
-            tracks,
-            destination: exports_dir(&st.folder()),
-            format,
-            mix: st.mix,
-        };
-        st.export_busy = true;
-        st.export_summary = "Exporting…".into();
-        let ffmpeg = st.env.ffmpeg.clone();
-        let weak = ui.as_weak();
-        let finish = move |ui: AppWindow, result: local::ExportResult| {
-            with_state(&ui, |shared| {
-                let mut st = shared.borrow_mut();
-                st.export_busy = false;
-                st.export_summary = export_text(&result);
-                let kind = if result.failed.is_empty() { ToastKind::Success } else { ToastKind::Error };
-                notify(&ui, kind, st.export_summary.clone());
-                push_local(&ui, &st);
-            });
-        };
-        if st.env.background {
-            std::thread::spawn(move || {
-                let result = local::export(&job, ffmpeg.as_deref());
-                let _ = weak.upgrade_in_event_loop(move |ui| finish(ui, result));
-            });
-        } else if let Some(ui) = weak.upgrade() {
-            finish(ui, local::export(&job, ffmpeg.as_deref()));
-        }
-        push_local(ui, &st);
-    });
-}
-
 /// Where exports go: next to the recordings, not among them.
 pub fn exports_dir(base: &Path) -> PathBuf {
     base.join(local::EXPORTS_DIR)
@@ -1249,11 +1278,13 @@ pub fn exports_dir(base: &Path) -> PathBuf {
 
 fn export_text(r: &local::ExportResult) -> String {
     let n = r.written.len();
-    let files = if n == 1 { "1 file".to_string() } else { format!("{n} files") };
+    let files = trn!("{n} file", "{n} files", n);
     match (n, r.failed.first()) {
-        (0, Some(why)) => format!("Nothing exported: {why}"),
-        (_, Some(why)) => format!("{files} exported, {} failed: {why}", r.failed.len()),
-        _ => format!("{files} exported to the Exports folder."),
+        (0, Some(why)) => tr!("Nothing exported: {why}", why = why),
+        (_, Some(why)) => {
+            tr!("{files} exported, {count} failed: {why}", files = files, count = r.failed.len(), why = why)
+        }
+        _ => tr!("{files} exported to the Exports folder.", files = files),
     }
 }
 
@@ -1289,13 +1320,14 @@ fn computer_record(ui: &AppWindow) {
         };
         let base = st.folder();
         if let Err(e) = std::fs::create_dir_all(&base) {
-            st.computer_blocker = format!("The folder {} cannot be created: {e}", base.display());
+            st.computer_blocker =
+                tr!("The folder {file} cannot be created: {error}", file = base.display(), error = e);
             return push_computer(ui, &st);
         }
         if openstentor_device::transfer::free_space(&base).is_some_and(|f| f < capture::RESERVE * 2) {
-            st.computer_blocker =
+            st.computer_blocker = tr!(
                 "There is not enough room on this disk to record: free some space or choose another folder."
-                    .into();
+            );
             return push_computer(ui, &st);
         }
         let name = copies::readable_name(Some(local::now_ms()), "Computer recording", &st.env.tz);
@@ -1310,7 +1342,7 @@ fn computer_record(ui: &AppWindow) {
         let started = (st.env.sources)(&capture).and_then(|source| Recorder::start(spec, source));
         match started {
             Ok(recorder) => st.computer = Some(ComputerRun { recorder }),
-            Err(e) => st.computer_blocker = format!("The recording could not start: {e}"),
+            Err(e) => st.computer_blocker = tr!("The recording could not start: {error}", error = e),
         }
         push_computer(ui, &st);
         push_console(ui, &st);
@@ -1327,7 +1359,7 @@ fn computer_stop(ui: &AppWindow) {
             run.recorder.folder().file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         st.computer_end = ended;
         st.rescan();
-        notify(ui, ToastKind::Success, format!("Recording saved as {name}."));
+        notify(ui, ToastKind::Success, tr!("Recording saved as {name}.", name = name));
         push_all(ui, &st);
     });
 }
@@ -1342,6 +1374,7 @@ fn tick(ui: &AppWindow) {
             st.play_from = 0.0;
             push_local(ui, &st);
         }
+        detail::skip_cuts(ui, &mut st);
         if st.playback.is_some() || ui.global::<RecordingsPage>().get_play_active() {
             push_position(ui, &st);
         }
@@ -1396,6 +1429,7 @@ pub fn wire(ui: &AppWindow, env: Env) {
     page.on_stop_playback(on_ui.clone()(|ui| {
         with_state(ui, |s| {
             let mut st = s.borrow_mut();
+            st.play_from = detail::position(&st);
             stop_playback(&mut st);
             push_local(ui, &st);
             push_position(ui, &st);
@@ -1503,7 +1537,7 @@ pub fn wire(ui: &AppWindow, env: Env) {
     let w = ui.as_weak();
     page.on_export_tracks(move || {
         if let Some(ui) = w.upgrade() {
-            export_tracks(&ui);
+            detail::export_now(&ui);
         }
     });
     let w = ui.as_weak();
@@ -1522,10 +1556,16 @@ pub fn wire(ui: &AppWindow, env: Env) {
             tick(&ui);
         }
     });
+    detail::wire(ui);
     let mut st = shared.borrow_mut();
+    if st.env.demo && local::scan(&st.folder(), None).is_empty() {
+        demo::seed(&st.folder());
+    }
     st.refresh_copied();
     st.rescan();
     push_all(ui, &st);
+    drop(st);
+    demo::apply(ui);
 }
 
 /// Steps the page once: playback position, the running recording. The timer does it on its own

@@ -1,6 +1,7 @@
 //! Backups of the console made by the application itself, kept in a folder of their own next to
 //! the shows: one when a console connects, one before every restore.
 
+use openstentor_i18n::tr;
 use std::fs;
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
@@ -87,8 +88,8 @@ pub fn snapshot(tree: &Node, device: &str, firmware: Option<&str>, kind: Kind, r
     let mut show = Show::from_tree(tree, device, firmware, ExportOptions::default());
     show.tags = vec![kind.tag().to_string()];
     show.notes = match kind {
-        Kind::Auto => "Saved automatically when the console connected.".into(),
-        Kind::Safety => format!("Saved automatically before restoring \"{restoring}\"."),
+        Kind::Auto => tr!("Saved automatically when the console connected.").into(),
+        Kind::Safety => tr!("Saved automatically before restoring \"{restoring}\".", restoring = restoring),
     };
     show
 }
@@ -161,9 +162,10 @@ pub fn auto_backup(
     };
     match prune(vault, Kind::Auto, settings.kept, trash) {
         Ok(_) => AutoResult::Saved(path),
-        Err(e) => {
-            AutoResult::Failed(format!("saved, but older backups could not be moved to the trash: {e}"))
-        }
+        Err(e) => AutoResult::Failed(tr!(
+            "saved, but older backups could not be moved to the trash: {error}",
+            error = e
+        )),
     }
 }
 

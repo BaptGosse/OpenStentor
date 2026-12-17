@@ -1,0 +1,561 @@
+import { Theme, Hardware, Ui, Glass, Icon, Icons, Plate, Button, ButtonKind, IconButton, Touchable, ScrollArea, Legend, Note, Meter, TextField } from "../../components.slint";
+import { PadsPage, RecordSource } from "model.slint";
+
+/// One thing that can be recorded: a round mark that says whether it is the one, the colour of the
+/// channel, its name, and when it cannot be recorded, what to change.
+component SourceRow inherits VerticalLayout {
+    in property <RecordSource> source;
+    in property <bool> chosen;
+    callback pick();
+    spacing: 0px;
+    row := Touchable {
+        height: Ui.compact ? 46px : 52px;
+        enabled: root.source.available;
+        label: root.source.name;
+        accessible-description: root.source.available ? root.source.detail : root.source.why;
+        accessible-checkable: true;
+        accessible-checked: root.chosen;
+        border-radius: Theme.radius;
+        background: root.chosen ? Theme.plate : row.pressed ? Theme.plate-pressed : row.hovered ? Theme.plate.with-alpha(0.5) : transparent;
+        clicked => { root.pick(); }
+        HorizontalLayout {
+            padding-left: Theme.s3;
+            padding-right: Theme.s3;
+            spacing: Theme.s3;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 20px;
+                    height: 20px;
+                    border-radius: 10px;
+                    border-width: 2px;
+                    border-color: root.source.available ? Theme.legend : Theme.legend-off;
+                    Rectangle {
+                        x: 4px;
+                        y: 4px;
+                        width: 8px;
+                        height: 8px;
+                        border-radius: 4px;
+                        background: Theme.legend;
+                        visible: root.chosen;
+                    }
+                }
+            }
+            if root.source.has-colour: VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 14px;
+                    height: 14px;
+                    border-radius: 7px;
+                    background: root.source.colour;
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 1px;
+                Text {
+                    text: root.source.name;
+                    color: root.source.available ? Theme.legend : Theme.legend-off;
+                    font-size: Theme.text-body;
+                    font-weight: root.chosen ? Theme.heavy : Theme.regular;
+                    overflow: elide;
+                }
+                if root.source.available && root.source.detail != "": Text {
+                    text: root.source.detail;
+                    color: Theme.legend-soft;
+                    font-size: Theme.text-small;
+                    overflow: elide;
+                }
+            }
+        }
+    }
+    if !root.source.available: HorizontalLayout {
+        padding-left: 50px;
+        padding-right: Theme.s3;
+        padding-bottom: Theme.s2;
+        Text {
+            text: root.source.why;
+            color: Theme.legend-soft;
+            font-size: Theme.text-small;
+            wrap: word-wrap;
+        }
+    }
+}
+
+/// The sound on black glass. While it is recorded the bars grow from the left; once it is
+/// finished two white flags at the foot are the start and the end that are kept, and everything
+/// outside them is grey. Press anywhere and the nearest flag follows the pointer; with the
+/// keyboard, Up and Down choose a flag and Left and Right move it.
+component RecordWave inherits Glass {
+    in property <string> bars;
+    in property <bool> editable;
+    in property <color> tint: Theme.red;
+    in property <float> duration;
+    in-out property <float> lo: 0;
+    in-out property <float> hi: 1;
+    property <float> bar-count: 240;
+    property <length> margin: 12px;
+    property <length> plot-w: max(1px, root.width - 2 * root.margin);
+    property <length> flag-h: Ui.compact ? 26px : 30px;
+    property <length> flag-w: 24px;
+    property <length> wave-top: 14px;
+    property <length> wave-height: max(20px, root.height - root.wave-top - (root.editable ? root.flag-h + 14px : 14px));
+    property <length> flag-y: root.height - root.flag-h - 6px;
+    property <length> bar-w: max(1px, 0.62 * root.plot-w / root.bar-count);
+    property <float> shown-lo: root.editable ? root.lo : 0;
+    property <float> shown-hi: root.editable ? root.hi : 1;
+    property <int> grab: -1;
+    property <int> key-handle: 0;
+    property <int> hot: root.grab >= 0 ? root.grab : touch.has-hover && root.editable ? root.pick(clamp((touch.mouse-x - root.margin) / root.plot-w, 0, 1)) : -1;
+    property <int> ringed: root.hot >= 0 ? root.hot : scope.has-focus && root.editable ? root.key-handle : -1;
+    property <float> grab-value: root.grab == 0 ? root.lo : root.hi;
+    accessible-role: image;
+    accessible-label: @tr("Waveform");
+    accessible-description: root.editable ? @tr("Drag the two flags to cut the start and the end of the sound. With the keyboard, Up and Down choose a flag and Left and Right move it.") : "";
+
+    pure function pick(x: float) -> int {
+        if abs(x - root.lo) < abs(x - root.hi) { return 0; }
+        if abs(x - root.hi) < abs(x - root.lo) { return 1; }
+        return x < root.lo ? 0 : 1;
+    }
+
+    function drag(point: int, value: float) {
+        if point == 0 {
+            root.lo = clamp(value, 0, max(0, root.hi - 0.005));
+        } else {
+            root.hi = clamp(value, min(1, root.lo + 0.005), 1);
+        }
+    }
+
+    pure function px(fraction: float) -> length {
+        return fraction * root.plot-w;
+    }
+
+    plot := Rectangle {
+        x: root.margin;
+        width: root.plot-w;
+        if root.bars != "": Path {
+            y: root.wave-top;
+            width: parent.width;
+            height: root.wave-height;
+            viewbox-x: 0;
+            viewbox-y: 0;
+            viewbox-width: root.bar-count;
+            viewbox-height: 200;
+            fit: fill;
+            commands: root.bars;
+            stroke: Hardware.glass-wave-rest;
+            stroke-width: root.bar-w;
+        }
+        if root.bars != "": Rectangle {
+            x: root.px(root.shown-lo);
+            width: max(0px, root.px(root.shown-hi) - root.px(root.shown-lo));
+            clip: true;
+            Path {
+                x: -parent.x;
+                y: root.wave-top;
+                width: root.plot-w;
+                height: root.wave-height;
+                viewbox-x: 0;
+                viewbox-y: 0;
+                viewbox-width: root.bar-count;
+                viewbox-height: 200;
+                fit: fill;
+                commands: root.bars;
+                stroke: root.tint;
+                stroke-width: root.bar-w;
+            }
+        }
+        if root.bars == "": Rectangle {
+            y: root.wave-top + root.wave-height / 2;
+            height: 1px;
+            background: Hardware.glass-zero;
+        }
+        if root.editable: Rectangle {
+            x: root.px(root.lo) - 1.25px;
+            y: 6px;
+            width: 2.5px;
+            height: root.height - 12px;
+            background: Hardware.print;
+        }
+        if root.editable: Rectangle {
+            x: root.px(root.hi) - 1.25px;
+            y: 6px;
+            width: 2.5px;
+            height: root.height - 12px;
+            background: Hardware.print;
+        }
+        if root.editable: Rectangle {
+            x: root.px(root.lo) - 1px;
+            y: root.flag-y;
+            width: root.flag-w;
+            height: root.flag-h;
+            border-radius: 3px;
+            background: Hardware.print;
+            Icon {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                glyph: Icons.right;
+                size: 18px;
+                weight: 2.6;
+                tint: Hardware.key-ink;
+            }
+        }
+        if root.editable: Rectangle {
+            x: root.px(root.hi) + 1px - root.flag-w;
+            y: root.flag-y;
+            width: root.flag-w;
+            height: root.flag-h;
+            border-radius: 3px;
+            background: Hardware.print;
+            Icon {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                glyph: Icons.left;
+                size: 18px;
+                weight: 2.6;
+                tint: Hardware.key-ink;
+            }
+        }
+        if root.editable && root.ringed >= 0: Rectangle {
+            x: root.px(root.ringed == 0 ? root.lo : root.hi) - 18px + (root.ringed == 0 ? 11px : -11px);
+            y: root.flag-y - 5px;
+            width: 36px;
+            height: root.flag-h + 10px;
+            border-radius: 7px;
+            border-width: root.grab >= 0 ? 3px : 2px;
+            border-color: Hardware.print;
+        }
+        if root.grab >= 0: Plate {
+            large: true;
+            on-black: true;
+            text: PadsPage.position-text(root.grab-value, root.duration);
+            x: max(0px, min(parent.width - self.width, root.px(root.grab-value) - self.width / 2));
+            y: root.flag-y - self.height - 10px;
+        }
+    }
+
+    scope := FocusScope {
+        enabled: root.editable;
+        focus-on-click: false;
+        accessible-role: slider;
+        accessible-label: root.key-handle == 0 ? @tr("Start") : @tr("Stop");
+        accessible-value: PadsPage.position-text(root.key-handle == 0 ? root.lo : root.hi, root.duration);
+        key-pressed(event) => {
+            if event.modifiers.control || event.modifiers.alt || event.modifiers.meta {
+                return reject;
+            }
+            if event.text == Key.UpArrow {
+                root.key-handle = 0;
+                return accept;
+            }
+            if event.text == Key.DownArrow {
+                root.key-handle = 1;
+                return accept;
+            }
+            if event.text == Key.LeftArrow || event.text == Key.RightArrow {
+                let step = (event.modifiers.shift ? 0.001 : 0.01) * (event.text == Key.LeftArrow ? -1 : 1);
+                root.drag(root.key-handle, (root.key-handle == 0 ? root.lo : root.hi) + step);
+                return accept;
+            }
+            reject
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.editable;
+        mouse-cursor: root.editable ? ew-resize : default;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                scope.focus();
+                root.grab = root.pick(clamp((self.pressed-x - root.margin) / root.plot-w, 0, 1));
+                root.key-handle = root.grab;
+            } else if event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel {
+                root.grab = -1;
+            }
+        }
+        moved => {
+            if root.grab >= 0 {
+                root.drag(root.grab, clamp((self.mouse-x - root.margin) / root.plot-w, 0, 1));
+            }
+        }
+    }
+}
+
+/// The big round key: a red disc to start, a red square to stop.
+component RoundKey inherits Touchable {
+    in property <bool> recording;
+    in property <length> size: Ui.compact ? 64px : 76px;
+    width: root.size;
+    height: root.size;
+    ring-radius: root.size / 2;
+    border-radius: root.size / 2;
+    border-width: 3px;
+    border-color: root.enabled ? Theme.legend : Theme.legend-off;
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: root.recording ? root.size * 0.34 : root.size - 22px;
+        height: self.width;
+        border-radius: root.recording ? 6px : self.width / 2;
+        background: !root.enabled ? Theme.legend-off : root.pressed ? Theme.red.darker(0.25) : Theme.red;
+        animate width { duration: Theme.fast; }
+        animate border-radius { duration: Theme.fast; }
+    }
+}
+
+/// Records a sound on this computer from what the console sends, cuts it and puts it on a pad.
+/// Nothing reaches the console before the last key. It takes the place of the editor of the pad.
+export component RecordPanel inherits FocusScope {
+    in property <int> index;
+    in property <int> slot;
+    in property <bool> target-ok;
+    in property <bool> has-sound;
+    in property <color> tint: Theme.red;
+    property <bool> choosing: PadsPage.record-step == 1;
+    property <bool> recording: PadsPage.record-step == 2;
+    property <bool> reviewing: PadsPage.record-step == 3;
+    property <bool> unavailable: PadsPage.record-sources.length > 0 && !PadsPage.record-sources[0].available;
+    init => { self.focus(); }
+    key-pressed(event) => {
+        if event.text == " " && !event.repeat {
+            if root.choosing && PadsPage.record-can-record {
+                PadsPage.record-begin();
+            } else if root.recording {
+                PadsPage.record-stop();
+            } else if root.reviewing {
+                PadsPage.record-listen(PadsPage.record-cut-start, PadsPage.record-cut-stop);
+            }
+            return accept;
+        }
+        reject
+    }
+
+    VerticalLayout {
+        spacing: Theme.s3;
+        if PadsPage.record-problem != "": HorizontalLayout {
+            spacing: Theme.s3;
+            Text {
+                horizontal-stretch: 1;
+                text: PadsPage.record-problem;
+                color: Theme.red-text;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
+                vertical-alignment: center;
+                accessible-role: text;
+            }
+            if root.choosing: VerticalLayout {
+                alignment: center;
+                Button {
+                    small: true;
+                    text: @tr("Look again");
+                    label: @tr("Look again at what the console sends");
+                    clicked => { PadsPage.record-look-again(); }
+                }
+            }
+        }
+
+        if root.choosing: VerticalLayout {
+            vertical-stretch: 1;
+            spacing: Theme.s2;
+            HorizontalLayout {
+                spacing: Theme.s3;
+                Legend {
+                    horizontal-stretch: 1;
+                    text: @tr("What to record");
+                }
+                if root.unavailable && PadsPage.record-problem == "": Button {
+                    small: true;
+                    text: @tr("Look again");
+                    label: @tr("Look again at what the console sends");
+                    clicked => { PadsPage.record-look-again(); }
+                }
+            }
+            ScrollArea {
+                vertical-stretch: 1;
+                space-below: 0px;
+                space-right: 14px;
+                spacing: 2px;
+                for entry[i] in PadsPage.record-sources: SourceRow {
+                    source: entry;
+                    chosen: i == PadsPage.record-chosen;
+                    pick => { PadsPage.record-choose(i); }
+                }
+            }
+        }
+
+        if !root.choosing: RecordWave {
+            vertical-stretch: 1;
+            min-height: Ui.compact ? 120px : 160px;
+            bars: PadsPage.record-bars;
+            editable: root.reviewing;
+            tint: root.tint;
+            duration: PadsPage.record-duration;
+            lo <=> PadsPage.record-cut-start;
+            hi <=> PadsPage.record-cut-stop;
+        }
+
+        if !root.reviewing: HorizontalLayout {
+            spacing: Theme.s4;
+            VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                Text {
+                    text: PadsPage.record-time;
+                    color: Theme.legend;
+                    font-size: Theme.text-figure;
+                    font-weight: Theme.heavy;
+                    accessible-role: text;
+                    accessible-label: @tr("Time recorded on this computer");
+                    accessible-value: self.text;
+                }
+                if root.recording: Text {
+                    text: PadsPage.record-left;
+                    color: Theme.legend-soft;
+                    font-size: Theme.text-small;
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 4px;
+                Rectangle {
+                    height: 14px;
+                    accessible-role: progress-indicator;
+                    accessible-label: @tr("Level of the sound to record");
+                    accessible-value: round(PadsPage.record-level * 100) + "%";
+                    Meter {
+                        horizontal: true;
+                        thickness: 14px;
+                        level: PadsPage.record-level;
+                    }
+                }
+                if root.recording && PadsPage.record-silent: Text {
+                    text: @tr("No sound arrives from this source. Check that something plays on it.");
+                    color: Theme.orange-text;
+                    font-size: Theme.text-small;
+                    wrap: word-wrap;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                RoundKey {
+                    recording: root.recording;
+                    enabled: root.recording || (root.choosing && PadsPage.record-can-record);
+                    label: root.recording ? @tr("Stop recording") : @tr("Start recording");
+                    clicked => {
+                        if root.recording {
+                            PadsPage.record-stop();
+                        } else {
+                            PadsPage.record-begin();
+                        }
+                    }
+                }
+            }
+        }
+        if root.choosing: Text {
+            text: @tr("Press Space or the red key to start, and again to stop.") + " " + PadsPage.record-max-text;
+            color: Theme.legend-soft;
+            font-size: Theme.text-small;
+            wrap: word-wrap;
+        }
+
+        if root.reviewing: VerticalLayout {
+            spacing: Theme.s3;
+            Text {
+                text: @tr("Kept from {} to {}", PadsPage.position-text(PadsPage.record-cut-start, PadsPage.record-duration), PadsPage.position-text(PadsPage.record-cut-stop, PadsPage.record-duration));
+                color: Theme.legend-soft;
+                font-size: Theme.text-body;
+                accessible-role: text;
+            }
+            HorizontalLayout {
+                spacing: Theme.s2;
+                alignment: start;
+                Button {
+                    text: PadsPage.record-playing ? @tr("Stop") : @tr("Listen");
+                    icon: PadsPage.record-playing ? Icons.stop : Icons.play;
+                    label: PadsPage.record-playing ? @tr("Stop listening") : @tr("Listen to the part that is kept");
+                    clicked => { PadsPage.record-listen(PadsPage.record-cut-start, PadsPage.record-cut-stop); }
+                }
+                Button {
+                    text: @tr("Cut the silences");
+                    label: @tr("Cut the silence at the start and at the end");
+                    clicked => { PadsPage.record-trim-silence(); }
+                }
+                Button {
+                    text: @tr("Keep it all");
+                    label: @tr("Keep the whole recording");
+                    clicked => {
+                        PadsPage.record-cut-start = 0;
+                        PadsPage.record-cut-stop = 1;
+                    }
+                }
+            }
+            HorizontalLayout {
+                spacing: Theme.s3;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 2px;
+                    Legend {
+                        text: @tr("Name");
+                    }
+                    TextField {
+                        label: @tr("Name of the recording");
+                        placeholder: @tr("Recording");
+                        text <=> PadsPage.record-name;
+                    }
+                }
+            }
+            if !root.target-ok: Text {
+                text: @tr("Choose an empty pad or a sound pad.");
+                color: Theme.red-text;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
+            }
+            if root.target-ok && root.has-sound: Text {
+                text: @tr("This pad already has a sound. The recording takes its place; you can undo it right after.");
+                color: Theme.legend-soft;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
+            }
+            Text {
+                text: @tr("Nothing reaches the console before you press the last key. The console's controls pause for a few seconds while the sound is sent.");
+                color: Theme.legend-soft;
+                font-size: Theme.text-small;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: Theme.s2;
+                Button {
+                    text: @tr("Put on pad {}", root.slot + 1);
+                    icon: Icons.upload;
+                    kind: ButtonKind.main;
+                    label: @tr("Put the recording on pad {}", root.slot + 1);
+                    enabled: root.target-ok && !PadsPage.session-active;
+                    clicked => {
+                        if root.has-sound {
+                            PadsPage.record-confirm = 1;
+                        } else {
+                            PadsPage.record-send(root.index, PadsPage.record-cut-start, PadsPage.record-cut-stop, PadsPage.record-name);
+                        }
+                    }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+                Button {
+                    text: @tr("Record again");
+                    label: @tr("Throw this recording away and record again");
+                    clicked => { PadsPage.record-again(); }
+                }
+                Button {
+                    text: @tr("Throw away");
+                    label: @tr("Throw this recording away");
+                    kind: ButtonKind.danger;
+                    clicked => { PadsPage.record-confirm = 2; }
+                }
+            }
+        }
+    }
+}

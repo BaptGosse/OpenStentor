@@ -14,6 +14,7 @@
 //! [`cell_cycle_writes`] gives the requests of one press. A custom cell has no audible effect unless
 //! its output is in custom mode.
 
+use openstentor_i18n::{tr, tr_noop};
 use openstentor_protocol::{Change, Node, Value};
 
 use crate::codes::{Certainty, Coded, coded_enum};
@@ -33,21 +34,21 @@ pub const DUCKER_STEP_DB: f64 = 0.1;
 coded_enum! {
     /// `outputMixMinus`: what an output plays.
     pub enum OutputMode {
-        0 => MainMix, "Main mix", Confirmed;
-        1 => MixMinus, "Mix-minus", Confirmed;
-        2 => Custom, "Custom mix", Confirmed;
+        0 => MainMix, tr_noop!("Main mix"), Confirmed;
+        1 => MixMinus, tr_noop!("Mix-minus"), Confirmed;
+        2 => Custom, tr_noop!("Custom mix"), Confirmed;
     }
 }
 
 coded_enum! {
     /// `outputMultiMode`: USB 1 multitrack, with the standard or the expanded USB 1 input.
     pub enum MultitrackMode {
-        0 => Off, "Off", Confirmed;
-        1 => PreFader, "Pre-fader", Confirmed;
-        2 => PostFader, "Post-fader", Confirmed;
-        3 => OffExpanded, "Off, expanded inputs", Confirmed;
-        4 => PreFaderExpanded, "Pre-fader, expanded inputs", Confirmed;
-        5 => PostFaderExpanded, "Post-fader, expanded inputs", Confirmed;
+        0 => Off, tr_noop!("Off"), Confirmed;
+        1 => PreFader, tr_noop!("Pre-fader"), Confirmed;
+        2 => PostFader, tr_noop!("Post-fader"), Confirmed;
+        3 => OffExpanded, tr_noop!("Off, expanded inputs"), Confirmed;
+        4 => PreFaderExpanded, tr_noop!("Pre-fader, expanded inputs"), Confirmed;
+        5 => PostFaderExpanded, tr_noop!("Post-fader, expanded inputs"), Confirmed;
     }
 }
 
@@ -64,9 +65,9 @@ impl MultitrackMode {
 coded_enum! {
     /// `recordingMultitrackMode`: tracks recorded one by one.
     pub enum RecordingMultitrack {
-        0 => Off, "Off", Confirmed;
-        1 => PreFader, "Pre-fader", Confirmed;
-        2 => PostFader, "Post-fader", Confirmed;
+        0 => Off, tr_noop!("Off"), Confirmed;
+        1 => PreFader, tr_noop!("Pre-fader"), Confirmed;
+        2 => PostFader, tr_noop!("Post-fader"), Confirmed;
     }
 }
 
@@ -74,8 +75,8 @@ coded_enum! {
     /// `headphoneType`.
     pub enum HeadphoneType {
         0 => Nth100, "RØDE NTH-100", Confirmed;
-        1 => HighSensitivity, "High sensitivity", Confirmed;
-        2 => LowSensitivity, "Low sensitivity", Confirmed;
+        1 => HighSensitivity, tr_noop!("High sensitivity"), Confirmed;
+        2 => LowSensitivity, tr_noop!("Low sensitivity"), Confirmed;
     }
 }
 
@@ -133,18 +134,27 @@ impl OutputKind {
         }
     }
 
-    /// Name of the person or the place that listens, in plain words.
+    /// Name of the person or the place that listens, in plain words and in the language in force.
     pub fn plain_name(self) -> String {
         match self {
-            OutputKind::Headphones(n) => format!("Headphones {n}"),
-            OutputKind::Monitor => "Speakers".into(),
-            OutputKind::Recording => "Recording".into(),
-            OutputKind::Bluetooth => "Bluetooth".into(),
-            OutputKind::Usb1 => "Computer".into(),
-            OutputKind::Usb1Chat => "Chat".into(),
-            OutputKind::Usb2 => "Second computer".into(),
-            OutputKind::CallMe(n) => format!("Caller {n}"),
-            OutputKind::Other(i) => format!("Output {}", i + 1),
+            OutputKind::Headphones(n) => tr!("Headphones {number}", number = n),
+            OutputKind::Monitor => tr!("Speakers"),
+            OutputKind::Recording => tr!("Recording"),
+            OutputKind::Bluetooth => tr!("Bluetooth"),
+            OutputKind::Usb1 => tr!("Computer"),
+            OutputKind::Usb1Chat => tr!("Chat"),
+            OutputKind::Usb2 => tr!("Second computer"),
+            OutputKind::CallMe(n) => tr!("Caller {number}", number = n),
+            OutputKind::Other(i) => tr!("Output {number}", number = i + 1),
+        }
+    }
+
+    /// [`OutputKind::plain_name`] in few letters, to print under the key of the output.
+    pub fn key_name(self) -> String {
+        match self {
+            OutputKind::Recording => tr!("under an output key" => "Recording"),
+            OutputKind::Monitor => tr!("under an output key" => "Speakers"),
+            other => other.plain_name(),
         }
     }
 
@@ -240,10 +250,15 @@ pub enum CellState {
 impl CellState {
     pub fn label(self) -> &'static str {
         match self {
-            CellState::Linked => "Follows the fader",
-            CellState::Unlinked => "Own level",
-            CellState::Disabled => "Off",
+            CellState::Linked => tr_noop!("Follows the fader"),
+            CellState::Unlinked => tr_noop!("Own level"),
+            CellState::Disabled => tr_noop!("Off"),
         }
+    }
+
+    /// [`CellState::label`] in the language in force, for the screen.
+    pub fn shown(self) -> String {
+        openstentor_i18n::translate("", self.label())
     }
 
     /// The state after one press of the cell's button.

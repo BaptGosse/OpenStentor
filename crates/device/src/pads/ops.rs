@@ -17,6 +17,7 @@
 //! Replacing a pad by one of the same type edits its properties in place; a different type
 //! removes the node and adds a new one.
 
+use openstentor_i18n::tr;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::path::PathBuf;
@@ -157,12 +158,14 @@ pub enum OpError {
 impl fmt::Display for OpError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            OpError::OutOfRange(i) => write!(f, "there is no pad {i}"),
-            OpError::Empty(i) => write!(f, "pad {} has nothing in it", i64::from(*i) + 1),
-            OpError::SameSlot => f.write_str("the source and the destination are the same pad"),
-            OpError::Occupied(i) => write!(f, "pad {} is not empty", i64::from(*i) + 1),
-            OpError::NoFreeSlot => f.write_str("every pad is in use"),
-            OpError::NoSoundpads => f.write_str("the console state has no SOUNDPADS node"),
+            OpError::OutOfRange(i) => f.write_str(&tr!("there is no pad {i}", i = i)),
+            OpError::Empty(i) => {
+                f.write_str(&tr!("pad {value} has nothing in it", value = i64::from(*i) + 1))
+            }
+            OpError::SameSlot => f.write_str(&tr!("the source and the destination are the same pad")),
+            OpError::Occupied(i) => f.write_str(&tr!("pad {value} is not empty", value = i64::from(*i) + 1)),
+            OpError::NoFreeSlot => f.write_str(&tr!("every pad is in use")),
+            OpError::NoSoundpads => f.write_str(&tr!("the console state has no SOUNDPADS node")),
         }
     }
 }

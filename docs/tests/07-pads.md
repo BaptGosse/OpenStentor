@@ -132,3 +132,29 @@ or "Cut at its limits"; "Save the sounds to this computer" in the Board menu for
 | E07-98 | hardware | **care** On a pad whose sound was never loaded, "Save sound", "Whole sound", then "Cut at its limits" after setting its limits on the page | the console's controls pause for a few seconds once, the whole file is the file of the pad (same size, plays the same), the cut starts and ends where the two white flags are and has (stop minus start) times the length in frames, in the same format. The pad itself is not changed | to run |
 | E07-99 | hardware | Start a recording, then ask to save a sound that is not on this computer, then one that is | the first is refused with "Stop the recording first" and nothing is written; the second is saved without touching the console | to run |
 
+
+## Recording a sound for a pad
+
+The "Record" key beside "Add sounds" on an empty pad or a sound pad opens a panel in place of the waveform of the pad.
+The computer records what the console already sends over USB (the main mix, one channel, or on Linux the sound of the
+computer); nothing reaches the console before the key "Put on pad N". The console's own pad recorder
+(`padRecordStateRequest`) is never written. Ten minutes at most. `OPENSTENTOR_PADS_STATE=record`, `recording` or
+`recorded` in demo mode opens the panel, starts a take, or stops one.
+
+| Id | Kind | Check | Expected | Result |
+|----|------|-------|----------|--------|
+| E07-100 | unit | `cargo test -p openstentor pages::pads::record` | the sources are the main mix, each channel by the name and colour the console gives it, and the computer; a mono input is recorded as stereo; a console that sends only its main mix says to turn on the multitrack output; without the console every line says why and the computer stays available; the meter reads the track only; the waveform grows bar by bar then shrinks to fit; a name becomes a file the console accepts; a cut is a 48 kHz 24-bit stereo file of the part between the markers; a take is removed file by file | to run |
+| E07-101 | unit | `cargo test -p openstentor capture::tests` | the recorder keeps one column of peaks every 100 ms of the track it meters, the capture of the main mix is found when the console sends nothing else, the computer is recorded from the monitor of its output, a take can begin in silence | to run |
+| E07-102 | unit | `cargo test -p openstentor --test pad_record_page` | the panel lists eleven sources on a 20-channel console and one unavailable line with the reason on a stereo one; a take is recorded, its silences proposed, cut, named and sent to the pad in one batch as a console-format file; nothing is sent while recording or before the last key; a pad that does not exist gets nothing; no write of `padRecordStateRequest` | to run |
+| E07-103 | e2e | `openstentor --demo --page pads`, select an empty pad, "Record" | the key sits beside "Add sounds" with the room of nine languages (icon only when compact); the panel replaces the waveform with a back arrow and "Record a sound" in the title; the list names every source with its colour, the chosen one has a ring; the meter moves; Space starts | to run |
+| E07-104 | e2e | `OPENSTENTOR_PADS_STATE=recording` at 1280x800 and 900x600, both themes | one large round red key showing a square, the time, the time left, the level meter and the waveform growing on black glass; nothing is cut off | to run |
+| E07-105 | e2e | `OPENSTENTOR_PADS_STATE=recorded`, then drag the flags, "Cut the silences", "Keep it all", "Listen", change the name | the silence at the start is proposed, the two flags cut the start and the end, the text says from where to where, Listen plays only the kept part, "Put on pad N" is the white key | to run |
+| E07-106 | e2e | `--demo`, with `--language de`, `ru` and `zh`, at 900x600 | every text of the panel is translated, none is cut off, the key beside "Add sounds" still fits | to run |
+| E07-107 | e2e | Record on a sound pad, "Put on pad N" | a question warns that the sound is replaced before anything is sent; after it the usual sending panel appears with "Undo sending" | to run |
+| E07-108 | e2e | In the panel, press "Throw away", the back arrow and Escape once a take exists | a question comes first each time; "Record again" goes back to the list with the same source | to run |
+| E07-109 | e2e | On Windows or macOS (or with the capture not available) | the Record key is disabled and its tip says that recording needs PipeWire and that the file can be added with "Add sounds" | to run |
+| E07-110 | hardware | **care** Record the main mix of the console for ten seconds while music plays on its Music channel, cut, name, "Put on pad N" on an empty pad, then play the pad | the console's controls pause for a few seconds once; the pad is named after the recording and plays what was recorded without the silence cut at the ends. Undo: "Undo sending" clears the pad | to run |
+| E07-111 | hardware | With the multitrack output off, open the panel; turn it on in the Mixes page, press "Look again" | the first time the line for one microphone is unavailable and says to turn the multitrack output on; after "Look again" each microphone and channel is listed by name and colour and the meter follows the one chosen | to run |
+| E07-112 | hardware | Record "Sound of this computer" while a video plays on the computer | the meter moves, the take holds what the computer played, and the pad gets it | to run |
+| E07-113 | hardware | Unplug the USB cable while the panel is open, then while recording | the meter stops and the panel says the sound stopped arriving; a recording in progress ends with what was recorded kept | to run |
+| E07-114 | hardware | Record for more than ten minutes | the recording stops at ten minutes with a message, what was recorded is kept and can be cut and sent | to run |

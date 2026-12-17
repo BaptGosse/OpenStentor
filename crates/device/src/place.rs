@@ -12,6 +12,7 @@
 //! A [`Place`] is never guessed: what the system does not tell stays unknown, and an unknown disk
 //! is refused as soon as two consoles are connected.
 
+use openstentor_i18n::tr;
 use std::collections::HashMap;
 use std::fmt;
 use std::fs;
@@ -197,14 +198,16 @@ pub enum Doubt {
 }
 
 impl Doubt {
-    pub fn text(self) -> &'static str {
+    pub fn text(self) -> String {
         match self {
-            Doubt::OtherConsole => "it belongs to another console",
-            Doubt::Unknown => "several consoles are connected and nothing tells which one it belongs to",
-            Doubt::Former => "another console was connected before and it may come from that one",
-            Doubt::Gone => "the console is no longer connected",
+            Doubt::OtherConsole => tr!("it belongs to another console"),
+            Doubt::Unknown => tr!("several consoles are connected and nothing tells which one it belongs to"),
+            Doubt::Former => tr!("another console was connected before and it may come from that one"),
+            Doubt::Gone => tr!("the console is no longer connected"),
             Doubt::Untried => {
-                "several consoles are connected, and telling their disks apart was never tried on this system"
+                tr!(
+                    "several consoles are connected, and telling their disks apart was never tried on this system"
+                )
             }
         }
     }
@@ -212,7 +215,7 @@ impl Doubt {
 
 impl fmt::Display for Doubt {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.text())
+        f.write_str(&self.text())
     }
 }
 

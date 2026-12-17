@@ -175,11 +175,18 @@ export component PadPanel inherits Rectangle {
     callback bank-previous();
     callback bank-next();
     property <bool> cooling;
+    property <bool> bank-word-fits: bank-probe.preferred-width <= 100 * root.u + 4px && !(root.duo && root.u < 0.42px);
     width: (root.duo ? 432 : 370) * root.u;
     height: (root.duo ? 753 : 866) * root.u;
     border-radius: (root.duo ? 26 : 15) * root.u;
     border-width: max(1px, 3 * root.u);
     border-color: Hardware.print;
+
+    bank-probe := Text {
+        visible: false;
+        text: @tr("Bank {}", root.bank + 1);
+        font-size: max(13px, 22 * root.u);
+    }
 
     cool := Timer {
         interval: 300ms;
@@ -262,7 +269,7 @@ export component PadPanel inherits Rectangle {
         y: (root.duo ? 700 : 784) * root.u;
         width: 100 * root.u;
         height: (root.duo ? 50 : 34) * root.u;
-        text: root.duo && root.u < 0.42px ? "\{root.bank + 1}" : @tr("Bank {}", root.bank + 1);
+        text: root.bank-word-fits ? @tr("Bank {}", root.bank + 1) : "\{root.bank + 1}";
         color: Hardware.print;
         font-size: max(13px, 22 * root.u);
         horizontal-alignment: center;

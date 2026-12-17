@@ -1,6 +1,7 @@
 //! Why a connection ended, how long to wait before trying again, and how a silent console or a
 //! sleeping computer is noticed.
 
+use openstentor_i18n::tr;
 use std::fmt;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -36,21 +37,21 @@ impl Reason {
     }
 
     /// One sentence for the user.
-    pub fn text(self) -> &'static str {
+    pub fn text(self) -> String {
         match self {
-            Reason::Unplugged => "The console was unplugged or restarted.",
-            Reason::NoAnswer => "The console stopped answering.",
-            Reason::DecodeErrors => "The console sent messages that could not be understood.",
-            Reason::Slept => "The computer went to sleep.",
-            Reason::ModeChanged => "The console switched to another USB mode.",
-            Reason::Io => "The connection to the console was interrupted.",
+            Reason::Unplugged => tr!("The console was unplugged or restarted."),
+            Reason::NoAnswer => tr!("The console stopped answering."),
+            Reason::DecodeErrors => tr!("The console sent messages that could not be understood."),
+            Reason::Slept => tr!("The computer went to sleep."),
+            Reason::ModeChanged => tr!("The console switched to another USB mode."),
+            Reason::Io => tr!("The connection to the console was interrupted."),
         }
     }
 }
 
 impl fmt::Display for Reason {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        f.write_str(self.text())
+        f.write_str(&self.text())
     }
 }
 

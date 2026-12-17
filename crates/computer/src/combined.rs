@@ -9,6 +9,7 @@
 //! `node.dont-fallback` so that a missing device never falls back to the default source (a
 //! feedback loop), and the pads join after the noise filter so that they are not filtered.
 
+use openstentor_i18n::{self as i18n, tr, tr_noop};
 use std::fmt::Write as _;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
@@ -83,17 +84,17 @@ impl std::fmt::Display for RecipeError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             RecipeError::BadSlug => {
-                f.write_str("the source id must be 1 to 32 lower case letters, digits or dashes")
+                f.write_str(&tr!("the source id must be 1 to 32 lower case letters, digits or dashes"))
             }
             RecipeError::BadDescription => {
-                f.write_str("the source name must be 1 to 80 characters on one line")
+                f.write_str(&tr!("the source name must be 1 to 80 characters on one line"))
             }
-            RecipeError::NoMicrophone => f.write_str("choose at least one microphone channel"),
+            RecipeError::NoMicrophone => f.write_str(&tr!("choose at least one microphone channel")),
             RecipeError::UnsupportedChannel(c) => {
-                write!(f, "{c} cannot be mixed in: it carries the whole mix, not a fader")
+                f.write_str(&tr!("{c} cannot be mixed in: it carries the whole mix, not a fader", c = c))
             }
-            RecipeError::Duplicate(c) => write!(f, "{c} is chosen twice"),
-            RecipeError::BadAttenuation => f.write_str("the attenuation must be between 0 and 100 dB"),
+            RecipeError::Duplicate(c) => f.write_str(&tr!("{c} is chosen twice", c = c)),
+            RecipeError::BadAttenuation => f.write_str(&tr!("the attenuation must be between 0 and 100 dB")),
         }
     }
 }
@@ -195,9 +196,9 @@ impl CombinedSourceRecipe {
 
     /// Where users pick the source.
     pub fn usage_hint(&self) -> String {
-        format!(
-            "In Discord, OBS or your call application, choose \"{}\" as the microphone.",
-            self.description
+        tr!(
+            "In Discord, OBS or your call application, choose \"{source}\" as the microphone.",
+            source = self.description
         )
     }
 }
@@ -417,7 +418,9 @@ pub fn detect_deepfilter() -> Option<PathBuf> {
 }
 
 /// How to get the noise reduction plugin.
-pub const DEEPFILTER_HINT: &str = "Install the DeepFilterNet LADSPA plugin (libdeep_filter_ladspa.so, from the DeepFilterNet releases or your distribution) in /usr/lib64/ladspa or ~/.ladspa.";
+pub const DEEPFILTER_HINT: &str = tr_noop!(
+    "Install the DeepFilterNet LADSPA plugin (libdeep_filter_ladspa.so, from the DeepFilterNet releases or your distribution) in /usr/lib64/ladspa or ~/.ladspa."
+);
 
 /// Something that stops the installation.
 #[derive(Clone, Debug, PartialEq)]
@@ -444,26 +447,36 @@ impl Blocker {
         match self {
             Blocker::Invalid(e) => e.to_string(),
             Blocker::PluginMissing(p) => {
-                format!("The noise reduction plugin {} is missing. {DEEPFILTER_HINT}", p.display())
-            }
-            Blocker::ChannelUnavailable(c) => {
-                format!(
-                    "The console has no \"{c}\" capture channel right now; check its USB mode and card profile."
+                tr!(
+                    "The noise reduction plugin {plugin} is missing. {hint}",
+                    plugin = p.display(),
+                    hint = i18n::t(DEEPFILTER_HINT)
                 )
             }
-            Blocker::OtherConsole(c) => format!(
-                "Another console is connected, and the source would take \"{c}\" from it too. Unplug the other console, then create the source."
+            Blocker::ChannelUnavailable(c) => {
+                tr!(
+                    "The console has no \"{channel}\" capture channel right now; check its USB mode and card profile.",
+                    channel = c
+                )
+            }
+            Blocker::OtherConsole(c) => tr!(
+                "Another console is connected, and the source would take \"{channel}\" from it too. Unplug the other console, then create the source.",
+                channel = c
             ),
             Blocker::Loop(l) => l.message(),
-            Blocker::EquivalentExists(s) => format!(
-                "A source with the same role already exists: \"{}\" ({}). Use it in your applications instead of adding a second one, or pass the override to install anyway.",
-                s.description, s.node_name
+            Blocker::EquivalentExists(s) => tr!(
+                "A source with the same role already exists: \"{name}\" ({node}). Use it in your applications instead of adding a second one, or pass the override to install anyway.",
+                name = s.description,
+                node = s.node_name
             ),
             Blocker::NameTaken(n) => {
-                format!("Another source is already named \"{n}\"; choose a different source id.")
+                tr!("Another source is already named \"{name}\"; choose a different source id.", name = n)
             }
             Blocker::ForeignFile(p) => {
-                format!("{} exists and was not written by OpenStentor; it was left alone.", p.display())
+                tr!(
+                    "{file} exists and was not written by OpenStentor; it was left alone.",
+                    file = p.display()
+                )
             }
         }
     }
@@ -709,12 +722,12 @@ impl InstallStatus {
         }
     }
 
-    pub fn message(self) -> &'static str {
+    pub fn message(self) -> String {
         match self {
-            InstallStatus::NotInstalled => "Not installed.",
-            InstallStatus::PendingRestart => "Installed. It takes effect after PipeWire restarts.",
-            InstallStatus::Active { .. } => "Installed and running.",
-            InstallStatus::RemovalPendingRestart => "Removed. It disappears after PipeWire restarts.",
+            InstallStatus::NotInstalled => tr!("Not installed."),
+            InstallStatus::PendingRestart => tr!("Installed. It takes effect after PipeWire restarts."),
+            InstallStatus::Active { .. } => tr!("Installed and running."),
+            InstallStatus::RemovalPendingRestart => tr!("Removed. It disappears after PipeWire restarts."),
         }
     }
 }

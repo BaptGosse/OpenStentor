@@ -1,6 +1,7 @@
 //! Windows: `hid.dll` through `hidapi`, the console's storage through WMI and the documented
 //! volume controls.
 
+use openstentor_i18n::{tr, tr_noop};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io;
 use std::os::windows::process::CommandExt;
@@ -101,13 +102,14 @@ fn powershell(script: &str) -> Result<String, Error> {
     let program = system_root().join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
     let mut command = super::command(program);
     command.args(["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", script]).stdin(Stdio::null());
-    let output = command.output().map_err(|e| Error::Command(format!("cannot run PowerShell: {e}")))?;
+    let output =
+        command.output().map_err(|e| Error::Command(tr!("cannot run PowerShell: {error}", error = e)))?;
     if output.status.success() {
         return Ok(String::from_utf8_lossy(&output.stdout).into_owned());
     }
     let detail = String::from_utf8_lossy(&output.stderr);
     let line = detail.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("no detail");
-    Err(Error::Command(format!("Windows refused: {line}")))
+    Err(Error::Command(tr!("Windows refused: {line}", line = line)))
 }
 
 impl VolumeSystem for PowerShell {
@@ -118,12 +120,12 @@ impl VolumeSystem for PowerShell {
     }
 
     fn mount(&self, _device: &str, _read_only: bool) -> Result<(), Error> {
-        Err(Error::Unsupported("Windows gives the console's storage a drive letter by itself"))
+        Err(Error::Unsupported(tr_noop!("Windows gives the console's storage a drive letter by itself")))
     }
 
     fn release(&self, volume: &Found) -> Result<(), Error> {
         if !volumes::is_drive(&volume.device) {
-            return Err(Error::Command(format!("{} is not a drive letter", volume.device)));
+            return Err(Error::Command(tr!("{device} is not a drive letter", device = volume.device)));
         }
         powershell(&RELEASE.replace("DRIVE", &volume.device)).map(|_| ())
     }

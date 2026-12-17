@@ -1,6 +1,7 @@
 //! Show files saved on this computer: the library, its operations, comparisons and the glue
 //! that runs a restore on a connected console.
 
+use openstentor_i18n::{tr, trn};
 use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
@@ -90,7 +91,7 @@ impl Picture {
             };
             strips.push(PictureStrip {
                 label: channel_label_for(channel, physical),
-                name: input.label().text,
+                name: inputs::source_shown(input.id),
                 colour: tree
                     .at(&input.path)
                     .and_then(|n| n.prop("inputColour")?.as_str())
@@ -283,7 +284,7 @@ fn attach_within(show: &mut Show, cache_dir: &Path, largest: u64, mut room: u64)
     out.stored = show.sounds.len();
     if !out.too_large.is_empty() {
         let pads: Vec<String> = out.too_large.iter().map(|i| (i + 1).to_string()).collect();
-        let note = format!("Sounds too large for this file, not stored: pads {}.", pads.join(", "));
+        let note = tr!("Sounds too large for this file, not stored: pads {pads}.", pads = pads.join(", "));
         if !show.notes.contains(&note) {
             show.notes = if show.notes.is_empty() { note } else { format!("{}\n{note}", show.notes) };
         }
@@ -443,7 +444,7 @@ pub fn set_notes(path: &Path, notes: &str, tags: &[String]) -> io::Result<()> {
 /// Copies a show under a new file name; the copy is called "<name> copy".
 pub fn duplicate(path: &Path) -> io::Result<PathBuf> {
     let mut show = Show::load(path).map_err(io::Error::other)?;
-    show.name = format!("{} copy", show.name);
+    show.name = tr!("{name} copy", name = show.name);
     let dir = path.parent().unwrap_or(Path::new("."));
     let original_date = show.exported_at.clone();
     let written = write_new(&mut show, dir, None, container_of(path))?;
@@ -619,7 +620,7 @@ pub fn export(path: &Path, destination: &Path, archive: Option<bool>) -> Result<
         }
     };
     let mut file = File::create_new(destination).map_err(|e| match e.kind() {
-        io::ErrorKind::AlreadyExists => "a file with that name already exists".to_string(),
+        io::ErrorKind::AlreadyExists => tr!("a file with that name already exists"),
         _ => e.to_string(),
     })?;
     file.write_all(&bytes).and_then(|()| file.sync_all()).map_err(|e| e.to_string())
@@ -738,23 +739,30 @@ impl RestoreOutcome {
     /// The result in one or two sentences, without promising more than what was checked.
     pub fn headline(&self) -> String {
         let done = if self.undo {
-            format!("The restore of \"{}\" was undone", self.show)
+            tr!("The restore of \"{show}\" was undone", show = self.show)
         } else {
-            format!("\"{}\" was restored", self.show)
+            tr!("\"{show}\" was restored", show = self.show)
         };
         let first = match (&self.problem, self.checked) {
             (Some(problem), _) => return problem.clone(),
-            (None, false) => return format!("{done}, but the console could not be read to check it."),
-            (None, true) if !self.remaining.is_empty() => {
-                format!("The console did not take {} of the changes.", self.remaining.len())
+            (None, false) => {
+                return tr!("{done}, but the console could not be read to check it.", done = done);
             }
-            (None, true) if self.written == 0 => "There was nothing to write.".to_string(),
-            (None, true) => format!("{done}, and checked on the console."),
+            (None, true) if !self.remaining.is_empty() => {
+                trn!(
+                    "The console did not take {n} of the changes.",
+                    "The console did not take {n} of the changes.",
+                    self.remaining.len()
+                )
+            }
+            (None, true) if self.written == 0 => tr!("There was nothing to write."),
+            (None, true) => tr!("{done}, and checked on the console.", done = done),
         };
         match self.left() {
             0 => first,
-            1 => format!("{first} 1 difference is left."),
-            n => format!("{first} {n} differences are left."),
+            n => {
+                trn!("{first} {n} difference is left.", "{first} {n} differences are left.", n, first = first)
+            }
         }
     }
 }
@@ -812,7 +820,14 @@ fn summarise(
         by_hand: report
             .faders
             .iter()
-            .map(|f| format!("{}: move to {}, now at {}", f.label, decibels(f.target), decibels(f.current)))
+            .map(|f| {
+                tr!(
+                    "{label}: move to {target}, now at {now}",
+                    label = f.label,
+                    target = decibels(f.target),
+                    now = decibels(f.current)
+                )
+            })
             .collect(),
         not_restorable: report.not_restorable,
         verified: report.verified,
@@ -901,7 +916,7 @@ pub fn restore_show<T: Transport>(
     let show = match Show::load_state(&job.path) {
         Ok(show) => show,
         Err(e) => {
-            let outcome = failed("", false, format!("The show could not be read: {e}."));
+            let outcome = failed("", false, tr!("The show could not be read: {error}.", error = e));
             notify(RestoreEvent::Finished(Box::new(outcome)));
             return None;
         }
@@ -960,14 +975,15 @@ pub fn undo_restore<T: Transport>(
     meanwhile: Meanwhile,
 ) -> Option<Loss> {
     let Some(log) = backups::read_log(vault) else {
-        let outcome = failed("", true, "There is no restore to undo.".into());
+        let outcome = failed("", true, tr!("There is no restore to undo.").into());
         notify(RestoreEvent::Finished(Box::new(outcome)));
         return None;
     };
     let backup = match Show::load_state(&log.backup) {
         Ok(show) => show,
         Err(e) => {
-            let outcome = failed(&log.show, true, format!("The safety backup could not be read: {e}."));
+            let outcome =
+                failed(&log.show, true, tr!("The safety backup could not be read: {error}.", error = e));
             notify(RestoreEvent::Finished(Box::new(outcome)));
             return None;
         }

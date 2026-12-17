@@ -215,8 +215,15 @@ export component AllSources inherits Button {
     accessible-checkable: true;
     accessible-checked: MixesPage.show-all-sources;
     tip: @tr("Show the sources that are not on a fader");
+    min-width: 28px + all-probe.preferred-width;
     clicked => {
         MixesPage.show-all-sources = !MixesPage.show-all-sources;
         MixesPage.refresh();
+    }
+    all-probe := Text {
+        visible: false;
+        text: root.text;
+        font-size: Theme.text-body - 1px;
+        font-weight: Theme.bold;
     }
 }

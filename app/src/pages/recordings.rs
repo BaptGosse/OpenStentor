@@ -3,6 +3,7 @@ use jiff::tz::TimeZone;
 use openstentor_device::recordings::{
     self, Player, PlayerState, Recorder, RecorderState, Recording, Totals, Volume,
 };
+use openstentor_i18n::{self as i18n, tr, trn};
 use openstentor_protocol::{Change, Node};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
@@ -11,6 +12,10 @@ use crate::pages::settings::size_text;
 use crate::{AppWindow, RecordingRow, RecordingVolume, RecordingsPage};
 
 pub(crate) mod bars;
+pub mod cuts;
+pub mod export;
+pub mod markers;
+pub mod wavecache;
 
 /// `mm:ss`, or `h:mm:ss` from one hour.
 pub fn clock_text(ms: i64) -> String {
@@ -23,42 +28,61 @@ pub fn clock_text(ms: i64) -> String {
 pub fn remaining_text(seconds: u64) -> String {
     let (h, m) = (seconds / 3600, (seconds % 3600) / 60);
     match (h, m) {
-        (0, 0) => "Less than a minute left".into(),
-        (0, m) => format!("{m} min left"),
-        (h, m) => format!("{h} h {m:02} min left"),
+        (0, 0) => tr!("Less than a minute left"),
+        (0, m) => tr!("{m} min left", m = m),
+        (h, m) => tr!("{h} h {m} min left", h = h, m = format!("{m:02}")),
+    }
+}
+
+/// Recording time left, as a sentence about the disk of this computer.
+pub fn remaining_on_disk_text(seconds: u64) -> String {
+    let (h, m) = (seconds / 3600, (seconds % 3600) / 60);
+    match (h, m) {
+        (0, 0) => tr!("Less than a minute on this disk"),
+        (0, m) => tr!("{m} min on this disk", m = m),
+        (h, m) => tr!("{h} h {m} min on this disk", h = h, m = format!("{m:02}")),
     }
 }
 
 /// Recording time left in a few characters, such as `12 h` or `45 min`.
 pub fn remaining_short(seconds: u64) -> String {
-    if seconds >= 3600 { format!("{} h", seconds / 3600) } else { format!("{} min", seconds / 60) }
+    if seconds >= 3600 { tr!("{h} h", h = seconds / 3600) } else { tr!("{m} min", m = seconds / 60) }
 }
 
 /// Creation date in `tz`, such as `4 Nov 2026, 00:59`.
 pub fn date_text(created_ms: Option<i64>, tz: &TimeZone) -> String {
     created_ms
         .and_then(|ms| Timestamp::from_millisecond(ms).ok())
-        .map(|t| t.to_zoned(tz.clone()).strftime("%-d %b %Y, %H:%M").to_string())
+        .map(|t| t.to_zoned(tz.clone()))
+        .map(|z| {
+            i18n::date_time(
+                i32::from(z.year()),
+                u32::try_from(z.month()).unwrap_or(1),
+                u32::try_from(z.day()).unwrap_or(1),
+                u32::try_from(z.hour()).unwrap_or(0),
+                u32::try_from(z.minute()).unwrap_or(0),
+            )
+        })
         .unwrap_or_default()
 }
 
-fn state_text(r: &Recorder) -> &'static str {
+fn state_text(r: &Recorder) -> String {
     match r.state {
-        RecorderState::Idle => "Ready",
-        RecorderState::Recording => "Recording",
-        RecorderState::Paused => "Paused",
-        RecorderState::Unavailable => "No storage",
-        RecorderState::Unknown(_) => "State unknown",
+        RecorderState::Idle => tr!("Ready"),
+        RecorderState::Recording => tr!("Recording"),
+        RecorderState::Paused => tr!("Paused"),
+        RecorderState::Unavailable => tr!("No storage"),
+        RecorderState::Unknown(_) => tr!("State unknown"),
     }
 }
 
 fn volume_detail(v: &Volume) -> String {
-    format!("{} free of {}", size_text(v.free), size_text(v.capacity))
+    tr!("{free} free of {total}", free = size_text(v.free), total = size_text(v.capacity))
 }
 
 fn volume_row(v: &Volume) -> RecordingVolume {
     RecordingVolume {
-        name: v.kind.label().into(),
+        name: v.kind.shown().into(),
         detail: volume_detail(v).into(),
         used: v.used_fraction(),
         present: v.present,
@@ -92,8 +116,11 @@ fn recording_row(r: &Recording, tz: &TimeZone, player: &Player) -> RecordingRow 
 pub fn totals_text(totals: Totals, list: &[Recording]) -> String {
     let count = totals.count.unwrap_or(list.len() as i64);
     let seconds = totals.duration_s.unwrap_or_else(|| list.iter().filter_map(|r| r.duration_s).sum());
-    let noun = if count == 1 { "recording" } else { "recordings" };
-    format!("{count} {noun}, {}", clock_text((seconds * 1000.0) as i64))
+    tr!(
+        "{count}, {duration}",
+        count = trn!("{n} recording", "{n} recordings", count),
+        duration = clock_text((seconds * 1000.0) as i64)
+    )
 }
 
 pub(crate) fn set_rows<T: Clone + PartialEq + 'static>(
@@ -126,7 +153,7 @@ pub fn apply_in(ui: &AppWindow, tree: &Node, tz: &TimeZone) {
     page.set_elapsed(clock_text(recorder.elapsed_ms).into());
     let seconds = u64::try_from(recorder.elapsed_ms.max(0) / 1000).unwrap_or_default();
     page.set_elapsed_seconds(i32::try_from(seconds).unwrap_or(i32::MAX));
-    page.set_destination(recorder.destination.map(|k| k.label()).unwrap_or_default().into());
+    page.set_destination(recorder.destination.map(|k| k.shown()).unwrap_or_default().into());
     page.set_remaining_short(
         recorder.remaining_s.map(remaining_short).map(SharedString::from).unwrap_or_default(),
     );
@@ -138,7 +165,7 @@ pub fn apply_in(ui: &AppWindow, tree: &Node, tz: &TimeZone) {
     let destination = console_volumes.iter().find(|v| v.present && v.is_rec_destination);
     page.set_room_text(
         destination
-            .map(|v| format!("{}, {}", v.kind.label(), volume_detail(v)))
+            .map(|v| format!("{}, {}", v.kind.shown(), volume_detail(v)))
             .map(SharedString::from)
             .unwrap_or_default(),
     );

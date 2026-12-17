@@ -1,6 +1,7 @@
 //! The sound library of this computer on the Pads page: folders, search, tags, favourites and a
 //! preview, over [`crate::library`].
 
+use openstentor_i18n::tr;
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::process::Child;
@@ -170,7 +171,7 @@ fn scan(ui: &AppWindow) {
     let page = ui.global::<PadsPage>();
     page.set_library_scanning(true);
     page.set_library_error(SharedString::new());
-    page.set_library_status("Reading your folders…".into());
+    page.set_library_status(tr!("Reading your folders…").into());
     let weak = ui.as_weak();
     std::thread::spawn(move || {
         let progress_weak = weak.clone();
@@ -213,7 +214,7 @@ fn save_folders(ui: &AppWindow, folders: Vec<PathBuf>) {
     if let Err(e) = preferences.save(&path) {
         ui.global::<Ui>().invoke_notify(
             ToastKind::Warning,
-            format!("The list of folders could not be saved: {e}").as_str().into(),
+            tr!("The list of folders could not be saved: {error}", error = e).as_str().into(),
         );
     }
     open(&folders);
@@ -241,7 +242,7 @@ fn preview(ui: &AppWindow, path: &str) {
         return;
     }
     let Some(program) = library::player() else {
-        page.set_library_error(crate::platform::PLAYER_MISSING.into());
+        page.set_library_error(openstentor_i18n::t(crate::platform::PLAYER_MISSING).into());
         return;
     };
     page.set_library_playing(path.into());
@@ -265,7 +266,9 @@ fn preview(ui: &AppWindow, path: &str) {
         }
         match library::play(&program, &file) {
             Ok(child) => *lock(&playing.child) = Some(child),
-            Err(e) => return fail(format!("Cannot start {}: {e}", program.display())),
+            Err(e) => {
+                return fail(tr!("Cannot start {program}: {error}", program = program.display(), error = e));
+            }
         }
         loop {
             std::thread::sleep(Duration::from_millis(120));

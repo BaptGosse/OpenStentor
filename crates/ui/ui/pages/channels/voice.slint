@@ -35,7 +35,7 @@ export component PresetRow inherits HorizontalLayout {
         padding-bottom: 4px;
         Button {
             text: @tr("My presets");
-            width: 112px;
+            min-width: 112px;
             height: 42px;
             enabled: ChannelsPage.processing-known;
             clicked => {

@@ -10,6 +10,11 @@ use windows_registry::CURRENT_USER;
 
 use super::{Bases, PLAY_COMMAND};
 
+#[path = "notify_windows.rs"]
+pub mod notify;
+#[path = "no_shortcuts.rs"]
+pub mod shortcuts;
+
 pub use super::native::*;
 
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";

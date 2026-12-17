@@ -6,6 +6,7 @@
 //! so the table cannot be checked by reading it. Below the first point the curve is extended
 //! down to [`FLOOR_DB`] and position 0 is silence.
 
+use openstentor_i18n::{self as i18n, tr};
 use openstentor_protocol::{Node, Value};
 
 /// Position drawn as 0 dB, inside the flat part of the curve, which carries no gain.
@@ -109,18 +110,18 @@ pub fn format_db_value(db: f64) -> String {
     }
     let rounded = (db.clamp(FLOOR_DB, MAX_DB) * 10.0).round() / 10.0;
     if rounded == 0.0 {
-        "0.0".into()
+        i18n::decimal(0.0, 1)
     } else if rounded > 0.0 {
-        format!("+{rounded:.1}")
+        format!("+{}", i18n::decimal(rounded, 1))
     } else {
-        format!("{rounded:.1}")
+        i18n::decimal(rounded, 1)
     }
 }
 
 /// [`format_db_value`] followed by the unit, except for silence.
 pub fn format_db(db: f64) -> String {
     let value = format_db_value(db);
-    if value == "-inf" { value } else { format!("{value} dB") }
+    if value == "-inf" { value } else { tr!("{value} dB", value = value) }
 }
 
 /// Reads a typed gain: `-6`, `-6 dB`, `-6dB`, `+1,5`, `-inf`. Anything else is `None`.

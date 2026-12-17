@@ -4,6 +4,36 @@ All notable changes to this project are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - unreleased
+
+### Added
+
+- Desktop notifications, few and each with its switch in Settings, Notifications: the console went away during a
+  recording, the recording space is nearly full (less than 15 minutes, once), a recording ended (with its length
+  and a button that opens the copy), a long copy or export finished while the window is not in front, and the
+  console is back (off at first). Nothing is said about what you have just done in the window, and only the
+  first two speak while a recording runs. Linux uses the service of the desktop, which a Flatpak may call;
+  Windows shows a toast and macOS uses `osascript`.
+- Global keyboard shortcuts: start or stop recording, marker, mute everything (a second press puts back what
+  was muted), mute a channel, a pad of the bank shown, listen. Where the desktop has the GlobalShortcuts portal
+  (GNOME 48 and later, KDE) you choose the keys in its dialog; none is set at first. Elsewhere Settings says
+  so and gives the command of each action with a Copy key.
+- The command line: `record toggle`, `mute-all [on|off|toggle]` and `pad shown N`.
+- The icon of the notification area says a recording, everything muted or a console away, in the words of your
+  language, and its menu starts or stops the recording, mutes everything and adds a marker. Settings says plainly
+  that GNOME shows no icon without its extension.
+- Recordings on this computer open on a calm detail view: the waveform, computed once in the background and kept in
+  the cache folder, listening from any place, jumps of 15 and 30 seconds, a speed from 1x to 2x that keeps the pitch,
+  and the markers of the recording shown on the waveform and in a list.
+- Cuts that never touch the original: cut the start, the end, or a passage in the middle, with a short list kept
+  beside the copy, undo and redo; playback jumps over what is cut and the export applies the cuts with a short fade
+  at each join.
+- Export with a volume made for the place it goes to (podcast apps, mono podcast, video sites, or as recorded, with
+  the peaks under -1 dB, measured then applied in two passes), the title, author, show and cover written in the
+  file, the markers as chapters where the format has them, several recordings in one go, a progress bar, Cancel and
+  a check of the room left on the disk.
+- Rename a copy on the computer (its cuts and cover follow it) and move it to the desktop's trash.
+
 ## [0.1.0] - unreleased
 
 The first public version, a beta. It works with a RØDECaster Pro II on Linux first. Most of it is written and tested
@@ -12,13 +42,18 @@ against the built-in simulated console; what was tried on a real one is listed i
 
 ### Added
 
+- Nine languages for the application: it follows the language of the computer, which Settings, Appearance and
+  language can change at once; `--language CODE` sets it for one session. The texts are in `translations/`, the
+  translators' guide is [docs/translating-app.md](docs/translating-app.md).
 - The Console page: the RØDECaster Pro II drawn live, with faders, mutes, listen keys, pads, the record key and
   level meters, a simple mode and an advanced mode.
 - Channels: sources, microphone gain, 48 V with a warning, the gain assistant, and every voice processor with its
   curve, presets saved on the computer, and a comparison before and after.
 - Pads: every pad type, sounds sent from the computer and converted to the console's format, trim and fades,
   boards to copy, move, swap, import and export, a sound library with preview, and the sound of a pad, a bank or
-  the whole board saved to the computer, whole or cut at the limits of the pad (`openstentor pad save`).
+  the whole board saved to the computer, whole or cut at the limits of the pad (`openstentor pad save`), and a
+  sound recorded on the computer from what the console sends over USB (the main mix, one channel, or on Linux the
+  sound of the computer), cut, named and put on a pad.
 - Mixes: the routing of every output, custom mixes, headphones, monitor and Bluetooth, ducker, emergency mute,
   output delay and multitrack options, and a line that says when the listen mode may hide a mix from the
   headphones or the speakers, with a key to turn it off.

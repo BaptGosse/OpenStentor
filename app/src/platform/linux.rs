@@ -9,6 +9,10 @@ use crate::worker::{MeterFrame, meter_frame_for};
 
 #[path = "alsa_midi.rs"]
 pub mod midi;
+#[path = "notify_dbus.rs"]
+pub mod notify;
+#[path = "portal_shortcuts.rs"]
+pub mod shortcuts;
 #[path = "status_icon.rs"]
 pub mod tray;
 

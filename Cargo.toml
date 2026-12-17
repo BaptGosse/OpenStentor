@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/protocol", "crates/device", "crates/computer", "crates/ui", "app"]
+members = ["crates/protocol", "crates/device", "crates/computer", "crates/i18n", "crates/ui", "app"]
 
 [workspace.package]
 version = "0.1.0"
@@ -14,6 +14,7 @@ authors = ["BaptGosse"]
 openstentor-protocol = { path = "crates/protocol" }
 openstentor-device = { path = "crates/device" }
 openstentor-computer = { path = "crates/computer" }
+openstentor-i18n = { path = "crates/i18n" }
 openstentor-ui = { path = "crates/ui" }
 slint = { version = "1.18", default-features = false, features = [
     "std",

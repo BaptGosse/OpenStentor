@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 const CENTRE: f64 = 300.0;
 const FIRST_ANGLE: f64 = 135.0;
@@ -118,15 +118,40 @@ fn record_bars() -> String {
     )
 }
 
+/// Puts the catalogues where Slint looks for them: one folder per language, a file named after the
+/// crate.
+fn bundle(translations: &Path, out: &Path) -> PathBuf {
+    let domain = std::env::var("CARGO_PKG_NAME").unwrap_or_default();
+    let bundle = out.join("translations");
+    for language in std::fs::read_dir(translations).expect("the translations folder").flatten() {
+        let source = language.path().join("LC_MESSAGES").join("openstentor-ui.po");
+        if source.is_file() {
+            let target = bundle.join(language.file_name()).join("LC_MESSAGES");
+            std::fs::create_dir_all(&target).expect("the bundle folder must be made");
+            std::fs::copy(&source, target.join(format!("{domain}.po"))).expect("a catalogue must be copied");
+        }
+    }
+    bundle
+}
+
 fn main() {
     let out = PathBuf::from(std::env::var_os("OUT_DIR").expect("cargo sets OUT_DIR"));
     std::fs::write(out.join("dial_bars.slint"), dial_bars() + &record_bars())
         .expect("the dial bars must be written");
     std::fs::write(out.join("ring_bars.slint"), ring_bars()).expect("the ring bars must be written");
     let test_ids = std::env::var_os("CARGO_FEATURE_TEST_IDS").is_some();
+    let entry = "ui/app.slint";
+    let translations = std::fs::canonicalize(entry)
+        .ok()
+        .and_then(|path| path.ancestors().nth(4).map(|root| root.join("translations")))
+        .expect("the translations are in the folder above the crates");
+    println!("cargo::rerun-if-changed={}", translations.display());
+    let bundled = bundle(&translations, &out);
     let config = slint_build::CompilerConfiguration::new()
         .with_style("fluent".into())
         .with_debug_info(test_ids)
-        .with_include_paths(vec![out]);
-    slint_build::compile_with_config("ui/app.slint", config).expect("the Slint interface must compile");
+        .with_include_paths(vec![out])
+        .with_bundled_translations(bundled)
+        .with_default_translation_context(slint_build::DefaultTranslationContext::None);
+    slint_build::compile_with_config(entry, config).expect("the Slint interface must compile");
 }

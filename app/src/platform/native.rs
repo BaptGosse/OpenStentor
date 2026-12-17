@@ -1,5 +1,6 @@
 //! Shared by Windows and macOS: crates that speak to both systems.
 
+use openstentor_i18n::{tr, tr_noop};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -16,6 +17,12 @@ pub mod tray;
 
 /// Whether the console's USB audio can be recorded to files on this computer.
 pub const RECORDS: bool = false;
+
+/// The family the system uses for Simplified Chinese.
+pub fn chinese_font() -> Option<String> {
+    let family = if cfg!(target_os = "macos") { "PingFang SC" } else { "Microsoft YaHei UI" };
+    Some(family.to_string())
+}
 
 /// Moves a file to the trash of the system.
 pub fn trash(path: &Path) -> io::Result<()> {
@@ -38,9 +45,9 @@ impl Picker {
             dialog = dialog.set_directory(start);
         }
         if let Some(kind) = request.kind() {
-            dialog = dialog.add_filter(kind.name, kind.extensions);
+            dialog = dialog.add_filter(kind.label(), kind.extensions);
         }
-        let any = |dialog: rfd::FileDialog| dialog.add_filter("All files", &["*"]);
+        let any = |dialog: rfd::FileDialog| dialog.add_filter(tr!("All files"), &["*"]);
         match request.wanted() {
             Wanted::File => any(dialog).pick_file().into_iter().collect(),
             Wanted::Files => any(dialog).pick_files().unwrap_or_default(),
@@ -50,7 +57,7 @@ impl Picker {
     }
 }
 
-pub const PLAYER_MISSING: &str = "The program that plays sounds was not found on this computer.";
+pub const PLAYER_MISSING: &str = tr_noop!("The program that plays sounds was not found on this computer.");
 pub const RECORDING_PLAYER_MISSING: &str = PLAYER_MISSING;
 
 /// The program that plays recordings from any position: this very one.

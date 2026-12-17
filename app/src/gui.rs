@@ -1,3 +1,4 @@
+use openstentor_i18n::tr;
 use std::cell::RefCell;
 use std::error::Error;
 use std::fs::File;
@@ -20,8 +21,8 @@ use crate::prefs::{self, Preferences};
 use crate::window::{At, Component};
 use crate::worker::{Command, Source};
 use crate::{
-    AppWindow, ComputerPage, PadsPage, Selection, StorageQuestion, ToastKind, Ui, api, pages, paths,
-    platform, theme,
+    AppWindow, ComputerPage, PadsPage, Selection, StorageQuestion, ToastKind, Ui, api, language, pages,
+    paths, platform, theme,
 };
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -39,6 +40,8 @@ pub struct Options {
     pub advanced: bool,
     /// The theme of this session, whatever the saved one.
     pub theme: Option<crate::theme::Choice>,
+    /// The language of this session, whatever the saved one.
+    pub language: Option<String>,
     pub renderer: Renderer,
     /// Records, plays, listens and mutes on the demo console, to show its lamps lit.
     pub busy: bool,
@@ -148,8 +151,14 @@ pub fn wire_console(ui: &AppWindow, send: std::rc::Rc<dyn Fn(Command)>) {
         let Some(row) = row else { return };
         ui.state::<GivenBack>().borrow_mut().0 = Some((strip, row.level));
         s(Command::HandBack { strip });
-        let text = format!("Channel {} follows its fader again.", row.label);
-        pages::notify_action(&ui, pages::ToastOwner::Console, ToastKind::Success, &text, "Undo");
+        let text = tr!("Channel {label} follows its fader again.", label = row.label);
+        pages::notify_action(
+            &ui,
+            pages::ToastOwner::Console,
+            ToastKind::Success,
+            &text,
+            &pages::undo_action(),
+        );
     });
     pages::on_toast_action(ui, pages::ToastOwner::Console, move |ui| {
         let given_back = ui.state::<GivenBack>().borrow_mut().0.take();
@@ -179,7 +188,7 @@ pub fn wire_preferences(ui: &Component, path: PathBuf, force_advanced: bool) {
         if let Err(e) = preferences.save(&path)
             && let Some(ui) = weak.upgrade()
         {
-            let text = format!("The interface mode could not be saved: {e}");
+            let text = tr!("The interface mode could not be saved: {error}", error = e);
             ui.global::<Ui>().invoke_notify(ToastKind::Warning, text.into());
         }
         desk::with(|desk| desk.each_window(|window| window.global::<Ui>().set_advanced(advanced)));
@@ -250,6 +259,9 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
         paths::set_demo(true);
     }
     let prefs = Preferences::load(&prefs::path());
+    let pictured = demo || options.screenshot.is_some();
+    let wanted = language::at_start(options.language.as_deref(), pictured, &prefs.language).to_string();
+    language::choose(&wanted);
     let Ok(socket) = claim_socket(&options, &prefs) else { return Ok(()) };
     choose_renderer(options.renderer)?;
     let words: Vec<String> =
@@ -269,9 +281,9 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
             Sound::Real
         },
     })?;
+    language::choose(&wanted);
     // The desktop finds the name and the icon of the window through this identifier.
     slint::set_xdg_app_id(APP_ID)?;
-    let pictured = demo || options.screenshot.is_some();
     desk.set_theme(theme::Choice::at_start(options.theme, pictured, &prefs.theme));
     std::thread::spawn(|| {
         let reduced = platform::reduced_motion();
@@ -280,6 +292,7 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
         });
     });
 
+    let desktop = crate::desktop::Desktop::start(roster.clone(), &prefs, pictured);
     let post = Post::default();
     let (letters, record) = (post.clone(), roster.clone());
     let notify = move |id, event| {
@@ -299,7 +312,7 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
             Err(e) => eprintln!("openstentor: {e}"),
         }
     }
-    let ui = desk.main_window().ok_or("no window could be made for the consoles")?;
+    let ui = desk.main_window().ok_or_else(|| tr!("no window could be made for the consoles"))?;
     ui.set_page(options.page);
     let settle = show_states(&ui, &options, &words);
 
@@ -315,9 +328,12 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
     for warning in &service.warnings {
         eprintln!("openstentor: {warning}");
     }
+    desktop.attach(service.api().clone());
     let service = Rc::new(RefCell::new(Some(service)));
     let settings = pages::app_settings::open(prefs::path(), service.clone());
+    desktop.use_tray(settings.tray());
     desk.set_settings(settings.clone());
+    settings.force_language(&wanted);
     pages::app_settings::apply_state(&ui, &options.state);
 
     let interactive = options.screenshot.is_none();
@@ -330,7 +346,7 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
                 }
             });
         }
-        let wait = Duration::from_millis(1500) + settle;
+        let wait = Duration::from_millis(1500) + settle + pages::pads::demo::settle();
         slint::Timer::single_shot(wait, move || take_picture(path, if demo { PICTURE_TRIES } else { 0 }));
     }
 
@@ -347,6 +363,7 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
     if result.is_ok() {
         result = slint::run_event_loop_until_quit();
     }
+    desktop.stop();
     desk.stop();
     if let Some(service) = service.borrow_mut().take() {
         service.stop();

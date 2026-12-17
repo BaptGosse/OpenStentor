@@ -2,6 +2,7 @@
 
 use openstentor_device::processing::ChannelProcessing;
 use openstentor_device::response::{CompressorCurve, EqResponse, GateCurve, hpf_magnitude_db, log_axis};
+use openstentor_i18n as i18n;
 
 /// Lowest and highest frequency of the frequency plots, in Hz.
 pub const FREQUENCY_RANGE: (f64, f64) = (20.0, 20_000.0);
@@ -101,7 +102,7 @@ fn db_rows(values: &[f64], range: (f64, f64), strong_at: f64) -> Vec<Mark> {
         .iter()
         .map(|db| Mark {
             at: db_to_y(*db, range) as f32,
-            text: if *db > 0.0 { format!("+{db:.0}") } else { format!("{db:.0}") },
+            text: if *db > 0.0 { format!("+{}", i18n::decimal(*db, 0)) } else { i18n::decimal(*db, 0) },
             strong: (*db - strong_at).abs() < 1e-9,
         })
         .collect()
@@ -156,7 +157,7 @@ fn transfer_columns() -> Vec<Mark> {
         .into_iter()
         .map(|db| Mark {
             at: db_to_y(db, TRANSFER_INPUT_DB) as f32,
-            text: format!("{db:.0}"),
+            text: i18n::decimal(db, 0),
             strong: db == 0.0,
         })
         .collect()

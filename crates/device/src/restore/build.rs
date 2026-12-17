@@ -7,6 +7,7 @@
 //! `work` is the console as it will be once the structure steps are done, including what the
 //! console does by itself after them.
 
+use openstentor_i18n::tr;
 use std::collections::{BTreeMap, BTreeSet};
 
 use openstentor_protocol::{Node, Value, apply};
@@ -324,7 +325,7 @@ impl<'a> Builder<'a> {
     fn input_name(&self, id: i64) -> String {
         match self.input_channels(id).first() {
             Some(k) => channel_name(*k, self.physical),
-            None => inputs::source_label(id).text,
+            None => inputs::source_shown(id),
         }
     }
 
@@ -347,7 +348,7 @@ impl<'a> Builder<'a> {
         let saved_nodes: Vec<(usize, &Node)> = saved_list.children.iter().enumerate().collect();
         let live_nodes: Vec<(usize, &Node)> = live_list.children.iter().enumerate().collect();
         if has_duplicate_keys(&saved_nodes) || has_duplicate_keys(&live_nodes) {
-            self.skip("Pads", "two pads share the same position");
+            self.skip("Pads", tr!("two pads share the same position"));
             return false;
         }
         let live = pads::pads(work);
@@ -359,11 +360,11 @@ impl<'a> Builder<'a> {
                 continue;
             }
             if old.kind == PadType::Sound || self.keeps_file(old.index) {
-                self.skip(w.title, "not in the show; kept so that its sound file is not deleted");
+                self.skip(w.title, tr!("not in the show; kept so that its sound file is not deleted"));
                 continue;
             }
             if !self.structural(&w, "Removed", vec![Write::RemovePad { index: old.index, kind: old.kind }]) {
-                self.skip(w.title, "the pad could not be told from the others");
+                self.skip(w.title, tr!("the pad could not be told from the others"));
             }
         }
 
@@ -383,11 +384,11 @@ impl<'a> Builder<'a> {
                 continue;
             }
             if old.is_some_and(|o| o.kind == PadType::Sound || self.keeps_file(o.index)) {
-                self.skip(w.title, "replacing a sound pad would delete its sound file");
+                self.skip(w.title, tr!("replacing a sound pad would delete its sound file"));
                 continue;
             }
             if matches!(new.kind, PadType::Other(_)) {
-                self.skip(w.title, "unknown pad type");
+                self.skip(w.title, tr!("unknown pad type"));
                 continue;
             }
             let pad = NewPad { index: new.index, kind: new.kind, name: new.name.clone(), colour: new.colour };
@@ -398,7 +399,7 @@ impl<'a> Builder<'a> {
             writes.push(Write::AddPad(pad));
             let verb = if old.is_some() { "Type changed" } else { "Added" };
             if !self.structural(&w, verb, writes) {
-                self.skip(w.title, "the pad cannot be created at this position");
+                self.skip(w.title, tr!("the pad cannot be created at this position"));
             }
         }
         true
@@ -477,9 +478,9 @@ impl<'a> Builder<'a> {
             slots[k].wanted = slots[k].now;
             self.skip(
                 format!("{}: Source", channel_name(k, physical)),
-                format!(
-                    "{} already plays it, and a source cannot be on two channels",
-                    channel_name(other, physical)
+                tr!(
+                    "{channel} already plays it, and a source cannot be on two channels",
+                    channel = channel_name(other, physical)
                 ),
             );
         }
@@ -530,7 +531,7 @@ impl<'a> Builder<'a> {
             return;
         }
         if saved_strips.len() != live_strips.len() {
-            self.skip("Faders", "the console and the show have a different number of faders");
+            self.skip("Faders", tr!("the console and the show have a different number of faders"));
             return;
         }
         for (saved, current) in saved_strips.iter().zip(&live_strips) {
@@ -544,7 +545,10 @@ impl<'a> Builder<'a> {
                 continue;
             }
             if saved.is_virtual != current.is_virtual {
-                self.skip(format!("{}: Level", w.title), "its fader is not of the same kind on this console");
+                self.skip(
+                    format!("{}: Level", w.title),
+                    tr!("its fader is not of the same kind on this console"),
+                );
                 continue;
             }
             if saved.is_virtual {
@@ -636,14 +640,14 @@ impl<'a> Builder<'a> {
                     if differs {
                         self.unclassified(
                             format!("{}: {key}", w.title),
-                            "not restored: the effect of this setting is not known",
+                            tr!("not restored: the effect of this setting is not known"),
                         );
                     }
                 }
                 Verdict::Write => {
                     let what = format!("{}: {label}", w.title);
                     let Some(current) = current else {
-                        self.skip(what, "this console does not have this setting");
+                        self.skip(what, tr!("this console does not have this setting"));
                         continue;
                     };
                     let again = reset.contains(key.as_str()) && value.as_i64() != Some(NOT_APPLICABLE);
@@ -651,18 +655,18 @@ impl<'a> Builder<'a> {
                         continue;
                     }
                     if key == "inputMicrophoneType" && value.as_i64() == Some(WIRELESS_TYPE) {
-                        self.skip(what, "set by the console for wireless transmitters");
+                        self.skip(what, tr!("set by the console for wireless transmitters"));
                         continue;
                     }
                     if std::mem::discriminant(current) != std::mem::discriminant(value) {
-                        self.skip(what, "the console stores this setting differently");
+                        self.skip(what, tr!("the console stores this setting differently"));
                         continue;
                     }
                     if NEEDS_PREAMP.contains(&key.as_str())
                         && (current.as_i64() == Some(NOT_APPLICABLE)
                             || value.as_i64() == Some(NOT_APPLICABLE))
                     {
-                        self.skip(what, "this input has no preamp on the console or in the show");
+                        self.skip(what, tr!("this input has no preamp on the console or in the show"));
                         continue;
                     }
                     if let Err(reason) = ranges::check(&saved.name, key, value) {
@@ -672,17 +676,17 @@ impl<'a> Builder<'a> {
                     if ranges::check(&saved.name, key, current).is_err() {
                         self.skip(
                             what,
-                            "the console holds a value outside the known range, which could not be put back",
+                            tr!("the console holds a value outside the known range, which could not be put back"),
                         );
                         continue;
                     }
                     if key == "channelCurrentFxPreset" && !value.as_i64().is_some_and(|p| self.has_preset(p))
                     {
-                        self.skip(what, "this console does not have this effect preset");
+                        self.skip(what, tr!("this console does not have this effect preset"));
                         continue;
                     }
                     let Some(target) = target.clone() else {
-                        self.skip(what, "it cannot be told from others like it on the console");
+                        self.skip(what, tr!("it cannot be told from others like it on the console"));
                         continue;
                     };
                     let before = self.references.before(live, key, current);
@@ -726,11 +730,11 @@ impl<'a> Builder<'a> {
             };
             self.skip(
                 what,
-                format!(
-                    "the show has {} and the console {}; the first {} are restored",
-                    saved_nodes.len(),
-                    live_nodes.len(),
-                    saved_nodes.len().min(live_nodes.len())
+                tr!(
+                    "the show has {saved} and the console {live}; the first {both} are restored",
+                    saved = saved_nodes.len(),
+                    live = live_nodes.len(),
+                    both = saved_nodes.len().min(live_nodes.len())
                 ),
             );
         }
@@ -759,7 +763,7 @@ impl<'a> Builder<'a> {
             } else {
                 format!("{parent}, {}", pretty(name))
             };
-            self.skip(what, "two of them share the same position");
+            self.skip(what, tr!("two of them share the same position"));
             return Vec::new();
         }
         let mut pairs = Vec::new();
@@ -775,7 +779,7 @@ impl<'a> Builder<'a> {
             let list: Vec<String> = missing.iter().map(i64::to_string).collect();
             self.skip(
                 format!("{singular} {}", list.join(", ")),
-                "the show has it but this console does not; the layout differs",
+                tr!("the show has it but this console does not; the layout differs"),
             );
         }
         pairs
@@ -817,9 +821,7 @@ impl<'a> Builder<'a> {
             if per_saved != per_live {
                 self.skip(
                     "Mixes",
-                    format!(
-                        "the show has {per_saved} outputs per source and the console {per_live}; the common ones are restored"
-                    ),
+                    tr!("the show has {per_saved} outputs per source and the console {per_live}; the common ones are restored", per_saved = per_saved, per_live = per_live),
                 );
             }
             let sources = saved_cells.len() / per_saved;
@@ -827,7 +829,7 @@ impl<'a> Builder<'a> {
             if sources != live_sources {
                 self.skip(
                     "Mixes",
-                    format!("the show has {sources} sources and the console {live_sources}; the common ones are restored"),
+                    tr!("the show has {sources} sources and the console {live_sources}; the common ones are restored", sources = sources, live_sources = live_sources),
                 );
             }
             for b in 0..sources.min(live_sources) {
@@ -847,7 +849,12 @@ impl<'a> Builder<'a> {
             let id = b as i64;
             let mut items = vec![ItemRef::Output(o), ItemRef::Input(id)];
             items.extend(self.input_channels(id).into_iter().map(ItemRef::Channel));
-            let mut w = Where::new(mixes::output_info(o).name, items, Category::Mixes, Stage::Mixes);
+            let mut w = Where::new(
+                mixes::OutputKind::from_index(o).plain_name(),
+                items,
+                Category::Mixes,
+                Stage::Mixes,
+            );
             w.prefix = Some(self.input_name(id));
             match self.custom_cell(s, l, &[index], &w, mode(saved, o) == Some(CUSTOM_MIX)) {
                 Cell::Same | Cell::Planned => {}
@@ -860,8 +867,12 @@ impl<'a> Builder<'a> {
         }
         for (output, count) in unheard {
             self.skip(
-                format!("{}: custom levels of {count} sources", mixes::output_info(output).name),
-                "the output does not use its custom mix in the show, so they are not heard",
+                tr!(
+                    "{output}: custom levels of {count} sources",
+                    output = mixes::OutputKind::from_index(output).plain_name(),
+                    count = count
+                ),
+                tr!("the output does not use its custom mix in the show, so they are not heard"),
             );
         }
     }
@@ -898,7 +909,7 @@ impl<'a> Builder<'a> {
             ((decibels(now), follows), vec![Write::Relink(cell)])
         } else {
             let Some(wanted_level) = wanted else {
-                self.skip(format!("{}: {label}", w.title), "the show holds no level for it");
+                self.skip(format!("{}: {label}", w.title), tr!("the show holds no level for it"));
                 return Cell::Same;
             };
             let set = Write::CellLevel { cell: cell.clone(), level: wanted_level };
@@ -998,7 +1009,7 @@ impl<'a> Builder<'a> {
                     if !same {
                         self.unclassified(
                             name.to_string(),
-                            "not restored: this kind of setting is not known",
+                            tr!("not restored: this kind of setting is not known"),
                         );
                     }
                 }
@@ -1039,7 +1050,7 @@ impl<'a> Builder<'a> {
         }
         for (i, s, index, l) in self.positional("MIXMINUSES", saved, live, "") {
             let mut w = Where::new(
-                format!("{} mix-minus", mixes::output_info(i).name),
+                tr!("{output} mix-minus", output = mixes::OutputKind::from_index(i).plain_name()),
                 vec![ItemRef::Output(i)],
                 Category::Mixes,
                 Stage::Mixes,
@@ -1083,7 +1094,7 @@ impl<'a> Builder<'a> {
         );
         for (i, s, index, l) in self.positional("HEADPHONE", saved, live, "") {
             let w = Where::new(
-                format!("Headphones {}", i + 1),
+                tr!("Headphones {number}", number = i + 1),
                 vec![ItemRef::Headphone(i)],
                 Category::Mixes,
                 Stage::Mixes,
@@ -1148,7 +1159,7 @@ impl<'a> Builder<'a> {
             self.plan.firmware = Some(FirmwareMismatch { show, console });
         }
         if self.work.as_ref().is_none_or(|w| show.tree.name != w.name) {
-            self.skip("Show", "the show was saved from a different kind of device");
+            self.skip("Show", tr!("the show was saved from a different kind of device"));
             return self.plan;
         }
         let board =
@@ -1156,7 +1167,7 @@ impl<'a> Builder<'a> {
         if let (Some(theirs), Some(ours)) = (board(&show.tree), self.work.as_ref().and_then(board))
             && theirs != ours
         {
-            self.skip("Show", "it was saved on another model of console, so nothing of it is restored");
+            self.skip("Show", tr!("it was saved on another model of console, so nothing of it is restored"));
             return self.plan;
         }
         let pads_ok = self.pads();

@@ -29,16 +29,46 @@ pub fn set_autostart(on: bool) -> io::Result<()> {
     platform::set_autostart(on)
 }
 
+/// What to tell the person on GNOME, which draws no icon of the notification area without an extension.
+pub fn gnome_extension_hint() -> String {
+    openstentor_i18n::tr!(
+        "GNOME shows no icon without its extension “AppIndicator and KStatusNotifierItem Support”: closing the window quits OpenStentor."
+    )
+}
+
 /// What the icon of the notification area does when it is used.
 pub struct TrayActions {
     pub show: Arc<dyn Fn() + Send + Sync>,
     pub quit: Arc<dyn Fn() + Send + Sync>,
+    /// One of the three actions of its menu.
+    pub act: Arc<dyn Fn(TrayAction) + Send + Sync>,
+}
+
+/// The actions of the menu of the icon, besides showing the window and quitting.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TrayAction {
+    Record,
+    MuteAll,
+    Marker,
+}
+
+/// What the icon says at a glance.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct TrayState {
+    pub recording: bool,
+    pub paused: bool,
+    /// A console is known and does not answer.
+    pub away: bool,
+    /// Channels muted on the console shown, and whether that is all of them.
+    pub muted: usize,
+    pub all_muted: bool,
 }
 
 /// The icon of the notification area, once it exists.
 #[derive(Clone, Default)]
 pub struct Tray {
     icon: Arc<Mutex<Option<icon::Handle>>>,
+    state: Arc<Mutex<TrayState>>,
 }
 
 impl Tray {
@@ -54,15 +84,35 @@ impl Tray {
             done(Ok(()));
             return;
         }
-        let slot = self.icon.clone();
+        let (slot, state) = (self.icon.clone(), self.state.clone());
         std::thread::spawn(move || {
-            let outcome = icon::spawn(actions).map(|handle| {
+            let outcome = icon::spawn(actions, state).map(|handle| {
                 if let Ok(mut slot) = slot.lock() {
                     *slot = Some(handle);
                 }
             });
             done(outcome);
         });
+    }
+
+    /// Tells the icon what to say; it is written again when that changed.
+    pub fn set_state(&self, new: TrayState) {
+        let changed = match self.state.lock() {
+            Ok(mut state) => std::mem::replace(&mut *state, new) != new,
+            Err(_) => false,
+        };
+        if changed {
+            self.refresh();
+        }
+    }
+
+    /// Writes the menu of the icon again, in the language in force.
+    pub fn refresh(&self) {
+        if let Ok(icon) = self.icon.lock()
+            && let Some(handle) = icon.as_ref()
+        {
+            handle.refresh();
+        }
     }
 
     pub fn stop(&self) {

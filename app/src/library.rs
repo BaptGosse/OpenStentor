@@ -6,6 +6,7 @@
 //! the tags and favourites are the user's own data and live in a separate JSON file that a scan never
 //! touches. Files are only ever read.
 
+use openstentor_i18n::tr;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::fs;
@@ -44,8 +45,8 @@ impl fmt::Display for LibraryError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             LibraryError::Io(why) | LibraryError::Unreadable(why) => f.write_str(why),
-            LibraryError::MissingTool(tool) => write!(f, "{tool} is not installed"),
-            LibraryError::Cancelled => f.write_str("cancelled"),
+            LibraryError::MissingTool(tool) => f.write_str(&tr!("{tool} is not installed", tool = tool)),
+            LibraryError::Cancelled => f.write_str(&tr!("cancelled")),
         }
     }
 }
@@ -146,13 +147,16 @@ fn is_audio(path: &Path) -> bool {
 
 fn write_json(path: &Path, text: &str) -> Result<(), LibraryError> {
     if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir)
-            .map_err(|e| LibraryError::Io(format!("cannot create {}: {e}", dir.display())))?;
+        fs::create_dir_all(dir).map_err(|e| {
+            LibraryError::Io(tr!("cannot create {file}: {error}", file = dir.display(), error = e))
+        })?;
     }
     let partial = path.with_extension("json.part");
-    fs::write(&partial, text)
-        .map_err(|e| LibraryError::Io(format!("cannot write {}: {e}", partial.display())))?;
-    fs::rename(&partial, path).map_err(|e| LibraryError::Io(format!("cannot write {}: {e}", path.display())))
+    fs::write(&partial, text).map_err(|e| {
+        LibraryError::Io(tr!("cannot write {file}: {error}", file = partial.display(), error = e))
+    })?;
+    fs::rename(&partial, path)
+        .map_err(|e| LibraryError::Io(tr!("cannot write {file}: {error}", file = path.display(), error = e)))
 }
 
 impl Library {
@@ -414,17 +418,17 @@ fn read_sound(path: &Path) -> Result<Analysis, LibraryError> {
         .arg(path)
         .stdin(Stdio::null())
         .output()
-        .map_err(|e| LibraryError::Io(format!("cannot run ffprobe: {e}")))?;
+        .map_err(|e| LibraryError::Io(tr!("cannot run ffprobe: {error}", error = e)))?;
     if !output.status.success() {
-        return Err(LibraryError::Unreadable("this file is not an audio file ffmpeg can read".into()));
+        return Err(LibraryError::Unreadable(tr!("this file is not an audio file ffmpeg can read")));
     }
     let json: serde_json::Value = serde_json::from_slice(&output.stdout)
-        .map_err(|_| LibraryError::Unreadable("ffprobe gave an answer that cannot be read".into()))?;
+        .map_err(|_| LibraryError::Unreadable(tr!("ffprobe gave an answer that cannot be read")))?;
     let stream = json
         .get("streams")
         .and_then(|s| s.as_array())
         .and_then(|s| s.iter().find(|s| s.get("codec_type").and_then(|t| t.as_str()) == Some("audio")))
-        .ok_or_else(|| LibraryError::Unreadable("the file has no audio".into()))?;
+        .ok_or_else(|| LibraryError::Unreadable(tr!("the file has no audio")))?;
     let text = |v: &serde_json::Value, k: &str| v.get(k).and_then(|x| x.as_str()).map(str::to_string);
     let rate: u32 = text(stream, "sample_rate").and_then(|r| r.parse().ok()).unwrap_or(0);
     let channels =
@@ -461,7 +465,7 @@ fn decoded_peaks(path: &Path) -> Result<Vec<(f32, f32)>, LibraryError> {
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
-        .map_err(|e| LibraryError::Io(format!("cannot run ffmpeg: {e}")))?;
+        .map_err(|e| LibraryError::Io(tr!("cannot run ffmpeg: {error}", error = e)))?;
     let mut samples: Vec<f32> = Vec::new();
     if let Some(out) = child.stdout.take() {
         let limit = u64::from(PEAK_RATE) * PEAK_SECONDS * 4;
@@ -483,7 +487,7 @@ fn decoded_peaks(path: &Path) -> Result<Vec<(f32, f32)>, LibraryError> {
     let _ = child.kill();
     let _ = child.wait();
     if samples.is_empty() {
-        return Err(LibraryError::Unreadable("the file has no audio".into()));
+        return Err(LibraryError::Unreadable(tr!("the file has no audio")));
     }
     let columns = PEAK_COLUMNS.min(samples.len());
     let mut out = vec![(0f32, 0f32); columns];
@@ -519,7 +523,8 @@ pub fn prepare_preview(
     settings: &PreviewSettings,
     dir: &Path,
 ) -> Result<PathBuf, LibraryError> {
-    let failed = |e: &dyn fmt::Display| LibraryError::Io(format!("cannot prepare the preview: {e}"));
+    let failed =
+        |e: &dyn fmt::Display| LibraryError::Io(tr!("cannot prepare the preview: {error}", error = e));
     fs::create_dir_all(dir).map_err(|e| failed(&e))?;
     let readable = audio::info(source).is_ok();
     let base = if readable {
@@ -533,9 +538,9 @@ pub fn prepare_preview(
     let cut = dir.join(if process { PREVIEW_CUT } else { PREVIEW_FILE });
     match audio::write_section(&base, settings.points, &cut) {
         Ok(0) => {
-            return Err(LibraryError::Unreadable(
-                "start and stop are at the same place: nothing to play".into(),
-            ));
+            return Err(LibraryError::Unreadable(tr!(
+                "start and stop are at the same place: nothing to play"
+            )));
         }
         Ok(_) => {}
         Err(e) => return Err(failed(&e)),

@@ -136,6 +136,42 @@ fn the_page_shows_what_each_control_does() {
     assert_eq!(page.get_folders().row_count(), 5);
     assert!(!page.get_version().is_empty());
     assert!(page.get_protection_state().contains("once a console is connected"));
-    ui.global::<openstentor_app::SettingsPage>().set_section(14);
+    ui.global::<openstentor_app::SettingsPage>().set_section(16);
     assert!(ElementHandle::find_by_accessible_label(&*ui, "Prepare the report").next().is_some());
+}
+
+#[test]
+fn the_notifications_are_on_but_the_return_of_the_console_and_each_switch_is_saved() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let path = dir.path().join("preferences.json");
+    let (ui, _shared) = window(&path);
+    let page = ui.global::<PrefsPage>();
+    assert!(
+        page.get_notify_lost()
+            && page.get_notify_full()
+            && page.get_notify_ended()
+            && page.get_notify_copied()
+    );
+    assert!(!page.get_notify_back());
+
+    page.invoke_notify_toggled(2, false);
+    page.invoke_notify_toggled(4, true);
+    let saved = Preferences::load(&path);
+    assert!(saved.notify_lost && saved.notify_full && saved.notify_copied);
+    assert!(!saved.notify_ended && saved.notify_back);
+    assert!(!page.get_notify_ended() && page.get_notify_back());
+}
+
+#[test]
+fn every_shortcut_is_listed_with_the_command_that_does_the_same() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let (ui, _shared) = window(&dir.path().join("preferences.json"));
+    let page = ui.global::<PrefsPage>();
+    let rows = page.get_shortcuts();
+    assert_eq!(rows.row_count(), openstentor_app::shortcuts::Action::all().len());
+    assert_eq!(page.get_shortcut_names().row_count(), rows.row_count());
+    let first = rows.row_data(0).expect("first");
+    assert!(first.command.ends_with("record toggle"), "{}", first.command);
+    assert_eq!(first.key, "", "no key is set at first");
+    assert!(!page.get_keys_ok(), "nothing is registered before the person asks");
 }

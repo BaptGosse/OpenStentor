@@ -6,6 +6,7 @@
 //! monitor, applies the remembered rules (only when the user made some) and never writes
 //! anything else without a command. The demo mode replaces PipeWire by a simulated computer.
 
+use openstentor_i18n::tr;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -626,7 +627,10 @@ impl Worker<'_> {
                 self.rules_error = Some(e.to_string());
                 self.say(
                     Level::Warning,
-                    format!("Your remembered routing could not be read, so it is not applied. {e}"),
+                    tr!(
+                        "Your remembered routing could not be read, so it is not applied. {error}",
+                        error = e
+                    ),
                 );
             }
         }
@@ -634,13 +638,13 @@ impl Worker<'_> {
 
     fn save_rules(&mut self) -> bool {
         if let Some(problem) = &self.rules_error {
-            self.say(Level::Error, format!("Nothing was remembered: {problem}"));
+            self.say(Level::Error, tr!("Nothing was remembered: {problem}", problem = problem));
             return false;
         }
         match self.rules.save(&self.rules_path) {
             Ok(()) => true,
             Err(e) => {
-                self.say(Level::Error, format!("The rule could not be saved. {e}"));
+                self.say(Level::Error, tr!("The rule could not be saved. {error}", error = e));
                 false
             }
         }
@@ -723,7 +727,7 @@ impl Worker<'_> {
         let plan = self.reconciler.plan(overview, graph, &rules, Instant::now());
         for (app, result) in apply_plan(&controller, graph, &plan) {
             if let Err(e) = result {
-                self.say(Level::Warning, format!("{app} could not be moved: {e}"));
+                self.say(Level::Warning, tr!("{app} could not be moved: {error}", app = app, error = e));
             }
         }
         let present: Vec<NodeId> =
@@ -752,7 +756,7 @@ impl Worker<'_> {
         let overview = Overview::from_graph(&graph);
         let Some(controller) = self.backend.controller() else {
             if !matches!(command, Command::Refresh) {
-                self.say(Level::Error, "PipeWire's tools are missing, so nothing can be changed.");
+                self.say(Level::Error, tr!("PipeWire's tools are missing, so nothing can be changed."));
             }
             return;
         };
@@ -767,7 +771,10 @@ impl Worker<'_> {
             }
             Command::Forget { rule_id } => {
                 if self.rules.forget(&rule_id) && self.save_rules() {
-                    self.say(Level::Success, "Forgotten. The application goes where the system puts it.");
+                    self.say(
+                        Level::Success,
+                        tr!("Forgotten. The application goes where the system puts it."),
+                    );
                 }
             }
             Command::SetVolume { key, volume } => {
@@ -825,7 +832,7 @@ impl Worker<'_> {
         to: Option<PlaybackChannel>,
     ) {
         let Some(app) = overview.application(key) else {
-            self.say(Level::Warning, "That application is not playing any more.");
+            self.say(Level::Warning, tr!("That application is not playing any more."));
             return;
         };
         for stream in &app.playback {
@@ -839,26 +846,29 @@ impl Worker<'_> {
             }
         }
         let text = match to {
-            Some(channel) => format!("{} now plays on {}.", app.display_name, channel.display_name()),
-            None => format!("{} goes where the system puts it.", app.display_name),
+            Some(channel) => {
+                tr!("{app} now plays on {channel}.", app = app.display_name, channel = channel.display_name())
+            }
+            None => tr!("{app} goes where the system puts it.", app = app.display_name),
         };
         self.say(Level::Success, text);
     }
 
     fn remember(&mut self, overview: &Overview, key: &str, direction: Direction, target: RuleTarget) {
         let Some(app) = overview.application(key) else {
-            self.say(Level::Warning, "That application is not running any more.");
+            self.say(Level::Warning, tr!("That application is not running any more."));
             return;
         };
         let pinned = app.streams().any(|s| s.direction == direction && s.pin == Some(PinReason::DontMove));
         if pinned {
             self.say(
                 Level::Warning,
-                format!("{} chooses its own device, a rule cannot change that.", app.display_name),
+                tr!("{app} chooses its own device, a rule cannot change that.", app = app.display_name),
             );
             return;
         }
-        let text = format!("{} will always go to {}.", app.display_name, target.describe());
+        let text =
+            tr!("{app} will always go to {describe}.", app = app.display_name, describe = target.describe());
         self.rules.remember(&app.identity, direction, target);
         if self.save_rules() {
             (self.notify)(Update::Claimed(vec![(app.identity.clone(), direction)]));
@@ -875,7 +885,7 @@ impl Worker<'_> {
         source: &SourceId,
     ) {
         let Some(app) = overview.application(key) else {
-            self.say(Level::Warning, "That application is not running any more.");
+            self.say(Level::Warning, tr!("That application is not running any more."));
             return;
         };
         for stream in &app.capture {
@@ -894,17 +904,17 @@ impl Worker<'_> {
                 return;
             }
         }
-        self.say(Level::Success, format!("{} listens to the source you chose.", app.display_name));
+        self.say(Level::Success, tr!("{app} listens to the source you chose.", app = app.display_name));
     }
 
     fn switch_profile(&mut self, controller: &Controller, overview: &Overview) {
         let Some(card) = overview.console.as_ref().map(|c| &c.card) else { return };
         let Some(profile) = card.routing_profile() else {
-            self.say(Level::Error, "The console's sound card has no profile that exposes its channels.");
+            self.say(Level::Error, tr!("The console's sound card has no profile that exposes its channels."));
             return;
         };
         match controller.set_card_profile(card.device_id, profile.index) {
-            Ok(()) => self.say(Level::Success, "The console's sound card now exposes its channels."),
+            Ok(()) => self.say(Level::Success, tr!("The console's sound card now exposes its channels.")),
             Err(e) => self.say(Level::Error, e.to_string()),
         }
     }
@@ -914,8 +924,8 @@ impl Worker<'_> {
         let proposal = presets::propose(preset, overview);
         let preview = PresetPreview {
             id: preset.id.to_owned(),
-            name: preset.name.to_owned(),
-            description: preset.description.to_owned(),
+            name: openstentor_i18n::t(preset.name),
+            description: openstentor_i18n::t(preset.description),
             moves: proposal
                 .rules
                 .iter()
@@ -943,14 +953,19 @@ impl Worker<'_> {
             self.conflicts.clear();
             self.say(
                 Level::Success,
-                format!("{} applied: {count} applications remembered and moved.", preset.name),
+                tr!(
+                    "{name} applied: {count} applications remembered and moved.",
+                    name = openstentor_i18n::t(preset.name),
+                    count = count
+                ),
             );
         }
     }
 
     fn recipe(&self, request: &RecipeRequest) -> Result<CombinedSourceRecipe, String> {
         let noise = if request.noise_reduction {
-            let plugin = self.backend.noise_plugin().ok_or_else(|| combined::DEEPFILTER_HINT.to_owned())?;
+            let plugin =
+                self.backend.noise_plugin().ok_or_else(|| openstentor_i18n::t(combined::DEEPFILTER_HINT))?;
             NoiseReduction::deepfilter(plugin)
         } else {
             NoiseReduction::Off
@@ -1020,7 +1035,7 @@ impl Worker<'_> {
         let approved = match self.approved(request, graph, ignore_equivalent) {
             Ok(approved) => approved,
             Err(why) => {
-                self.say(Level::Error, format!("Nothing was written. {why}"));
+                self.say(Level::Error, tr!("Nothing was written. {why}", why = why));
                 return;
             }
         };
@@ -1033,7 +1048,7 @@ impl Worker<'_> {
                     restart_command: RESTART_COMMAND.to_owned(),
                 })));
             }
-            Err(e) => self.say(Level::Error, format!("Nothing was written. {e}")),
+            Err(e) => self.say(Level::Error, tr!("Nothing was written. {error}", error = e)),
         }
     }
 
@@ -1043,10 +1058,10 @@ impl Worker<'_> {
                 self.refresh_installed();
                 self.say(
                     Level::Success,
-                    "The file is removed. The source disappears the next time PipeWire restarts.",
+                    tr!("The file is removed. The source disappears the next time PipeWire restarts."),
                 );
             }
-            Ok(None) => self.say(Level::Info, "That source was not installed."),
+            Ok(None) => self.say(Level::Info, tr!("That source was not installed.")),
             Err(e) => self.say(Level::Error, e.to_string()),
         }
     }

@@ -1,5 +1,6 @@
 //! Applies worker updates to the Slint window.
 
+use openstentor_i18n::{tr, trn};
 use std::path::Path;
 use std::rc::Rc;
 
@@ -159,10 +160,11 @@ pub fn show_connection(ui: &AppWindow, info: &ConnectionInfo) {
     page.set_retry_seconds(info.retry_in.map_or(0, |d| d.as_secs_f32().ceil() as i32));
     crate::pages::app_settings::show_protection(ui, info.protection, info.remedy.as_ref());
     if info.dropped_commands > 0 && info.link == Link::Connected {
-        let text = match info.dropped_commands {
-            1 => "One change made while the console was away was not applied.".to_string(),
-            n => format!("{n} changes made while the console was away were not applied."),
-        };
+        let text = trn!(
+            "{n} change made while the console was away was not applied.",
+            "{n} changes made while the console was away were not applied.",
+            info.dropped_commands
+        );
         ui.global::<Ui>().invoke_notify(ToastKind::Warning, text.into());
     }
 }
@@ -181,11 +183,15 @@ fn show_event(ui: &AppWindow, event: &ShowsEvent, shows_dir: &Path) {
         }
         ShowsEvent::Restore(RestoreEvent::Progress(progress)) => pages::shows::show_progress(ui, progress),
         ShowsEvent::Ignored(count) => {
-            let text = format!("{count} changes asked during the restore were not made: try them again.");
+            let text = trn!(
+                "{n} change asked during the restore was not made: try it again.",
+                "{n} changes asked during the restore were not made: try them again.",
+                *count
+            );
             say(ui, ToastKind::Warning, text);
         }
         ShowsEvent::Backup(AutoResult::Failed(why)) => {
-            say(ui, ToastKind::Error, format!("The automatic backup failed: {why}"));
+            say(ui, ToastKind::Error, tr!("The automatic backup failed: {reason}", reason = why));
         }
         ShowsEvent::Backup(AutoResult::Saved(_)) => pages::shows::refresh(ui, shows_dir),
         ShowsEvent::Backup(AutoResult::Disabled | AutoResult::Unchanged) => {}
@@ -256,9 +262,9 @@ pub fn apply(ui: &AppWindow, update: Update, shows_dir: &Path) {
             Ok(path) => {
                 pages::shows::saved(ui, &path, shows_dir);
                 let name = ui.global::<ShowsPage>().get_selected().name;
-                say(ui, ToastKind::Success, format!("{name} saved."));
+                say(ui, ToastKind::Success, tr!("{name} saved.", name = name));
             }
-            Err(e) => say(ui, ToastKind::Error, format!("The show could not be saved: {e}")),
+            Err(e) => say(ui, ToastKind::Error, tr!("The show could not be saved: {error}", error = e)),
         },
         Update::Compared { path, purpose, result } => {
             pages::shows::show_comparison(ui, &path, purpose, result)
@@ -269,6 +275,6 @@ pub fn apply(ui: &AppWindow, update: Update, shows_dir: &Path) {
         Update::Batch(update) => crate::pages::pads::session::on_batch(ui, update),
         Update::Board(update) => crate::pages::pads::boards::on_board(ui, update),
         Update::StorageLent(lent) => storage_lent(ui, lent.as_ref()),
-        Update::Refused(why) => say(ui, ToastKind::Warning, format!("Not changed: {why}.")),
+        Update::Refused(why) => say(ui, ToastKind::Warning, tr!("Not changed: {reason}.", reason = why)),
     }
 }

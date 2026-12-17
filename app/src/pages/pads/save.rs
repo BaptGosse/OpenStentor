@@ -3,6 +3,7 @@
 //! The session of the console does the work ([`crate::pad_save`]); this part asks where the files
 //! go, shows the progress while sounds are read from the console, and tells the result.
 
+use openstentor_i18n::tr;
 use std::path::PathBuf;
 
 use slint::ComponentHandle;
@@ -18,7 +19,10 @@ use crate::worker::Command;
 use crate::{AppWindow, ToastKind, Ui};
 
 /// The action of the message that tells a save is done.
-pub const OPEN_FOLDER: &str = "Open folder";
+/// The button of the message that offers to show the folder.
+pub fn open_folder_action() -> String {
+    tr!("Open folder")
+}
 
 #[derive(Default)]
 struct State {
@@ -36,9 +40,9 @@ fn toast(ui: &AppWindow, kind: ToastKind, text: &str) {
 
 fn what(ui: &AppWindow, target: Target) -> String {
     match target {
-        Target::Pad(index) => format!("the sound of {}", pad_words(session::grid(ui), index)),
-        Target::Bank(bank) => format!("the sounds of bank {}", bank + 1),
-        Target::All => "the sounds of the whole board".to_string(),
+        Target::Pad(index) => tr!("the sound of {pad}", pad = pad_words(session::grid(ui), index)),
+        Target::Bank(bank) => tr!("the sounds of bank {bank}", bank = bank + 1),
+        Target::All => tr!("the sounds of the whole board"),
     }
 }
 
@@ -46,7 +50,11 @@ fn what(ui: &AppWindow, target: Target) -> String {
 /// folder, a new one named after the bank or the board when there are several.
 pub fn start(ui: &AppWindow, send: &Sender, target: Target, cut: bool) {
     if session::is_busy(ui) {
-        toast(ui, ToastKind::Warning, "Another transfer is running. Wait for it to end, then try again.");
+        toast(
+            ui,
+            ToastKind::Warning,
+            &tr!("Another transfer is running. Wait for it to end, then try again."),
+        );
         return;
     }
     let base = pad_save::default_folder();
@@ -63,7 +71,7 @@ pub fn start(ui: &AppWindow, send: &Sender, target: Target, cut: bool) {
 
 fn begin(ui: &AppWindow, send: &Sender, target: Target, cut: bool, folder: PathBuf) {
     let id = session::next_id(ui);
-    let title = format!("Reading {} from the console", what(ui, target));
+    let title = tr!("Reading {what} from the console", what = what(ui, target));
     let running = Running::new(id, Kind::Save, title, "", "");
     let request = pad_save::Request { id, target, cut, folder };
     session::start(ui, send, running, Vec::new(), Command::SavePadSounds(request));
@@ -74,7 +82,7 @@ pub fn on_saved(ui: &AppWindow, id: u64, result: Result<Saved, String>) {
     session::release(ui, id);
     match result {
         Err(why) => {
-            let text = format!("Not saved: {why}. {}", session::remedy(&why));
+            let text = tr!("Not saved: {why}. {remedy}", why = why, remedy = session::remedy(&why));
             toast(ui, ToastKind::Error, &text);
         }
         Ok(saved) => {
@@ -88,7 +96,7 @@ pub fn on_saved(ui: &AppWindow, id: u64, result: Result<Saved, String>) {
                 return toast(ui, kind, &text);
             }
             with(ui, |s| s.last = Some(saved.folder.clone()));
-            crate::pages::notify_action(ui, ToastOwner::Pads, kind, &text, OPEN_FOLDER);
+            crate::pages::notify_action(ui, ToastOwner::Pads, kind, &text, &open_folder_action());
             session::refresh_waveform(ui);
         }
     }
@@ -98,6 +106,10 @@ pub fn on_saved(ui: &AppWindow, id: u64, result: Result<Saved, String>) {
 pub fn open_folder(ui: &AppWindow) {
     let Some(folder) = with(ui, |s| s.last.clone()) else { return };
     if let Err(e) = crate::paths::open_folder(&folder) {
-        toast(ui, ToastKind::Error, &format!("{} could not be opened: {e}", folder.display()));
+        toast(
+            ui,
+            ToastKind::Error,
+            &tr!("{file} could not be opened: {error}", file = folder.display(), error = e),
+        );
     }
 }

@@ -119,7 +119,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Sound pad: Replay or Continue (in Toggle) | both | 1.0.2 | yes (sim) | |
 | Sound pad: trim start and end, fade in and out, scrubber | both | 1.0.0 | yes (sim) | Own page. |
 | Sound pad: per-pad trim (gain) | both | 1.3.2 | yes (sim) | Trim kept across reboots since 1.4.4. |
-| Sound pad: record straight into a pad from the mixer | console | 1.0.0 | no | |
+| Sound pad: record straight into a pad from the mixer | console | 1.0.0 | yes (sim) | The computer records, from the main mix, one channel or the computer’s own sound, then puts it on the pad. Linux first. |
 | Sound pad: back-channel routing, including CallMe | both | 1.6.4 | no | |
 | Effects pad: choose one microphone channel (one per pad since 1.1.1) | both | 1.1.1 | yes (sim) | Four microphones and two wireless channels can be chosen. |
 | Effects pad: Latching or momentary | both | 1.0.0 | yes (sim) | |
@@ -151,11 +151,11 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Multitrack on microSD / USB: off, pre-fader or post-fader | both | 1.0.0 | yes (sim) | |
 | Bypass processing in multitrack files | console | 1.0.0 | yes (sim) | Main mix file stays processed. |
 | Multitrack content follows mixer channel arrangement (CallMe and Wireless included) | console | 1.7.3 | no | CallMe channels are not in USB multitrack. |
-| Recording list and on-device playback, 15 s and 30 s jumps, marker jumps | console | 1.0.0 | partial | The list and play or stop are there; the jumps are not. |
-| On-device non-destructive trim and fades | console | 1.0.0 | no | |
-| Delete recordings (on console or from the app) | both | 1.0.0 | no | |
+| Recording list and on-device playback, 15 s and 30 s jumps, marker jumps | console | 1.0.0 | partial | On the console: the list, play and stop. On the copies: play from any place, jumps of 15 and 30 seconds, 1x to 2x, markers. |
+| On-device non-destructive trim and fades | console | 1.0.0 | partial | Done on the copies on the computer, which are never changed: the cuts are applied to the export. |
+| Delete recordings (on console or from the app) | both | 1.0.0 | partial | A copy on the computer goes to the trash; deleting on the console is done on the console. |
 | Download recordings from the SD card | app | 1.0.0 | yes (sim) | Each file is checked after it is copied. |
-| Export with platform presets or custom format, sample rate, bit rate, loudness; trim; batch export | app | - | partial | Export to WAV, FLAC, MP3, AAC or Opus, alone or mixed into one file; no loudness, preset or trim. |
+| Export with platform presets or custom format, sample rate, bit rate, loudness; trim; batch export | app | - | partial | WAV, FLAC, MP3, AAC or Opus, loud enough for podcasts or video sites, with cuts, cover and chapters; no choice of sample rate. |
 | USB multitrack to a DAW: 16 channels | both | 1.0.0 | no | Linux: PipeWire exposes the device. |
 | REC button sends MIDI CC 17 (channel 1) to start a DAW | console | 1.0.0 | no | |
 | Upload recordings to RØDECaster Studio | both | 1.8.0 beta | out of scope | Cloud service of RØDE; out of scope. |
@@ -272,9 +272,9 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Stream Deck control through MIDI | none (help article) | - | partial | A Stream Deck can run OpenStentor commands; it does not go through MIDI. |
-| Keyboard shortcuts and scripts triggered by pads | none | - | partial | Pads can run commands through MIDI bindings; global keyboard shortcuts are not there. |
+| Keyboard shortcuts and scripts triggered by pads | none | - | partial | Pads run commands through MIDI bindings. Global shortcuts work where the desktop offers them (GNOME 48 and later, KDE). |
 | Command line: `save-show`, `info` | none | - | yes (sim) | Not an official feature. |
-| System tray, start at login, disconnect notifications | none | - | partial | Start at login is offered on every system and the tray icon on Linux; desktop notifications are not. |
+| System tray, start at login, disconnect notifications | none | - | yes (sim) | Notifications each have their switch. GNOME shows no tray icon without its extension. |
 | macOS and Windows | app | - | partial | Builds exist for both and were never run on a real machine. |
 
 ## Not reproduced on purpose

@@ -3,6 +3,7 @@
 //! Handles PCM at 8, 16, 24 and 32 bits and IEEE float at 32 and 64 bits, plain or
 //! `WAVE_FORMAT_EXTENSIBLE`, with any extra chunks (`bext`, `JUNK`, `LIST`) around the samples.
 
+use openstentor_i18n::tr;
 use std::fs::File;
 use std::io::{self, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::Path;
@@ -73,23 +74,23 @@ pub fn read_info<R: Read + Seek>(reader: &mut R) -> io::Result<WavInfo> {
     let total = reader.seek(SeekFrom::End(0))?;
     reader.seek(SeekFrom::Start(0))?;
     let mut header = [0u8; 12];
-    reader.read_exact(&mut header).map_err(|_| invalid("not a WAV file"))?;
+    reader.read_exact(&mut header).map_err(|_| invalid(&tr!("not a WAV file")))?;
     if &header[..4] != b"RIFF" || &header[8..] != b"WAVE" {
-        return Err(invalid("not a WAV file"));
+        return Err(invalid(&tr!("not a WAV file")));
     }
     let mut format: Option<(Encoding, u16, u32, u16)> = None;
     let mut pos = 12u64;
     loop {
         let mut chunk = [0u8; 8];
         if reader.read_exact(&mut chunk).is_err() {
-            return Err(invalid("the WAV file has no samples"));
+            return Err(invalid(&tr!("the WAV file has no samples")));
         }
         pos += 8;
         let size = u64::from(u32_at(&chunk, 4));
         match &chunk[..4] {
             b"fmt " => {
                 if size < 16 {
-                    return Err(invalid("the WAV format chunk is too short"));
+                    return Err(invalid(&tr!("the WAV format chunk is too short")));
                 }
                 let mut fmt = vec![0u8; size.min(64) as usize];
                 reader.read_exact(&mut fmt)?;
@@ -100,7 +101,7 @@ pub fn read_info<R: Read + Seek>(reader: &mut R) -> io::Result<WavInfo> {
                 let encoding = match tag {
                     PCM => Encoding::Pcm,
                     FLOAT => Encoding::Float,
-                    _ => return Err(invalid("the WAV file is compressed")),
+                    _ => return Err(invalid(&tr!("the WAV file is compressed"))),
                 };
                 format = Some((encoding, u16_at(&fmt, 2), u32_at(&fmt, 4), u16_at(&fmt, 14)));
                 let next = pos + size + (size & 1);
@@ -109,21 +110,21 @@ pub fn read_info<R: Read + Seek>(reader: &mut R) -> io::Result<WavInfo> {
             }
             b"data" => {
                 let (encoding, channels, sample_rate, bits_per_sample) =
-                    format.ok_or_else(|| invalid("the WAV file has no format chunk"))?;
+                    format.ok_or_else(|| invalid(&tr!("the WAV file has no format chunk")))?;
                 let left = total.saturating_sub(pos);
                 let data_len =
                     if size == 0 || size == u64::from(u32::MAX) || size > left { left } else { size };
                 let info =
                     WavInfo { encoding, channels, sample_rate, bits_per_sample, data_offset: pos, data_len };
                 if !info.supported() {
-                    return Err(invalid("this WAV sample format is not supported"));
+                    return Err(invalid(&tr!("this WAV sample format is not supported")));
                 }
                 return Ok(info);
             }
             _ => {
                 let next = pos + size + (size & 1);
                 if next > total {
-                    return Err(invalid("the WAV file has no samples"));
+                    return Err(invalid(&tr!("the WAV file has no samples")));
                 }
                 reader.seek(SeekFrom::Start(next))?;
                 pos = next;
@@ -295,7 +296,7 @@ pub fn write_section(input: &Path, points: [f64; 4], output: &Path) -> io::Resul
         .checked_mul(u64::from(info.channels) * 4)
         .and_then(|n| u32::try_from(n).ok())
         .filter(|n| *n <= u32::MAX - 36)
-        .ok_or_else(|| invalid("the section is too long"))?;
+        .ok_or_else(|| invalid(&tr!("the section is too long")))?;
     let mut out = BufWriter::new(File::create(output)?);
     out.write_all(&float_header(info.channels, info.sample_rate, data_len))?;
     let mut failure = None;
@@ -327,7 +328,7 @@ pub fn cut_frames(frames: u64, start: f64, stop: f64) -> (u64, u64) {
 
 /// Header of a WAV file that has the channels, rate and depth of `info`, as PCM or as float.
 fn layout_header(info: &WavInfo, data_len: u32) -> io::Result<[u8; 44]> {
-    let block = u16::try_from(info.block_align()).map_err(|_| invalid("too many channels"))?;
+    let block = u16::try_from(info.block_align()).map_err(|_| invalid(&tr!("too many channels")))?;
     let tag = match info.encoding {
         Encoding::Pcm => PCM,
         Encoding::Float => FLOAT,
@@ -365,19 +366,19 @@ pub fn write_cut<W: Write>(input: &Path, start: f64, stop: f64, out: &mut W) -> 
     let (first, last) = cut_frames(info.frames(), start, stop);
     let frames = last - first;
     if frames == 0 {
-        return Err(invalid("the cut has no frame"));
+        return Err(invalid(&tr!("the cut has no frame")));
     }
     let block = info.block_align();
     let data_len = frames
         .checked_mul(block)
         .and_then(|n| u32::try_from(n).ok())
         .filter(|n| *n <= u32::MAX - 38)
-        .ok_or_else(|| invalid("the cut is too long for a WAV file"))?;
+        .ok_or_else(|| invalid(&tr!("the cut is too long for a WAV file")))?;
     out.write_all(&layout_header(&info, data_len)?)?;
     reader.seek(SeekFrom::Start(info.data_offset + first * block))?;
     let copied = io::copy(&mut reader.by_ref().take(u64::from(data_len)), out)?;
     if copied != u64::from(data_len) {
-        return Err(invalid("the sound file is shorter than its header says"));
+        return Err(invalid(&tr!("the sound file is shorter than its header says")));
     }
     if data_len % 2 == 1 {
         out.write_all(&[0])?;

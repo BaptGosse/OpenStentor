@@ -27,6 +27,7 @@ pub mod target;
 
 mod build;
 
+use openstentor_i18n::tr;
 use std::collections::{BTreeMap, BTreeSet};
 
 use openstentor_protocol::{Node, Value};
@@ -58,14 +59,14 @@ impl Category {
         Category::Other,
     ];
 
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         match self {
-            Category::Channels => "Channels and inputs",
-            Category::Processing => "Processing",
-            Category::Mixes => "Mixes and outputs",
-            Category::Pads => "Pads",
-            Category::Screen => "Screen and buttons",
-            Category::Other => "Other settings",
+            Category::Channels => tr!("Channels and inputs"),
+            Category::Processing => tr!("Processing"),
+            Category::Mixes => tr!("Mixes and outputs"),
+            Category::Pads => tr!("Pads"),
+            Category::Screen => tr!("Screen and buttons"),
+            Category::Other => tr!("Other settings"),
         }
     }
 }

@@ -9,6 +9,11 @@ use std::path::{Path, PathBuf};
 use super::Bases;
 use super::unix::{answer, home, launch, put_or_remove};
 
+#[path = "notify_macos.rs"]
+pub mod notify;
+#[path = "no_shortcuts.rs"]
+pub mod shortcuts;
+
 pub use super::native::*;
 pub use super::unix::{create_private, random, report_failure};
 

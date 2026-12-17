@@ -9,6 +9,7 @@
 //! kept in `pad-N.original.wav`, so that every new speed is rendered from it rather than from an
 //! earlier rendering.
 
+use openstentor_i18n::tr;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -181,19 +182,26 @@ pub fn record_pipeline(
 pub fn keep_original(dir: &Path, pad_index: i32, entry: &Entry) -> Result<PathBuf, Error> {
     let source = entry.speed_source();
     if !source.is_file() {
-        return Err(Error::Io(format!(
-            "the original sound ({}) is no longer on this computer: load the waveform from the console \
+        return Err(Error::Io(tr!(
+            "the original sound ({file}) is no longer on this computer: load the waveform from the console \
              again or assign the sound file again",
-            source.display()
+            file = source.display()
         )));
     }
     let target = original_file(dir, pad_index);
     if source == target {
         return Ok(target);
     }
-    fs::create_dir_all(dir).map_err(|e| Error::Io(format!("cannot create {}: {e}", dir.display())))?;
-    fs::copy(source, &target)
-        .map_err(|e| Error::Io(format!("cannot copy {} to {}: {e}", source.display(), target.display())))?;
+    fs::create_dir_all(dir)
+        .map_err(|e| Error::Io(tr!("cannot create {file}: {error}", file = dir.display(), error = e)))?;
+    fs::copy(source, &target).map_err(|e| {
+        Error::Io(tr!(
+            "cannot copy {source} to {target}: {error}",
+            source = source.display(),
+            target = target.display(),
+            error = e
+        ))
+    })?;
     Ok(target)
 }
 
@@ -235,7 +243,7 @@ fn render_from(
 /// no step at all the original itself is used when it is already in the console format.
 pub fn render_settings(dir: &Path, pad_index: i32, settings: RenderSettings) -> Result<SpeedRender, Error> {
     let entry = lookup(dir, pad_index)
-        .ok_or_else(|| Error::Io("there is no copy of this pad's sound on this computer".into()))?;
+        .ok_or_else(|| Error::Io(tr!("there is no copy of this pad's sound on this computer").into()))?;
     let original = keep_original(dir, pad_index, &entry)?;
     render_from(dir, pad_index, original, &entry.audio, entry.source_name, settings)
 }
@@ -256,11 +264,17 @@ pub fn render_new(
     settings: RenderSettings,
 ) -> Result<SpeedRender, Error> {
     let prepared = transfer::prepare_audio(source, dir, pad_index)?;
-    fs::create_dir_all(dir).map_err(|e| Error::Io(format!("cannot create {}: {e}", dir.display())))?;
+    fs::create_dir_all(dir)
+        .map_err(|e| Error::Io(tr!("cannot create {file}: {error}", file = dir.display(), error = e)))?;
     let original = original_file(dir, pad_index);
     if prepared != original {
         fs::copy(&prepared, &original).map_err(|e| {
-            Error::Io(format!("cannot copy {} to {}: {e}", prepared.display(), original.display()))
+            Error::Io(tr!(
+                "cannot copy {prepared} to {original}: {error}",
+                prepared = prepared.display(),
+                original = original.display(),
+                error = e
+            ))
         })?;
     }
     let name = source.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
@@ -275,22 +289,34 @@ pub fn copy_from_volume(
     dir: &Path,
     pad_index: i32,
 ) -> Result<PathBuf, Error> {
-    let source = transfer::volume_file(root, console_path)
-        .ok_or_else(|| Error::InvalidPad(format!("{console_path} is not in the console's pad storage")))?;
+    let source = transfer::volume_file(root, console_path).ok_or_else(|| {
+        Error::InvalidPad(tr!(
+            "{console_path} is not in the console's pad storage",
+            console_path = console_path
+        ))
+    })?;
     if !source.is_file() {
-        return Err(Error::Io(format!("{} was not found on the console's storage", source.display())));
+        return Err(Error::Io(tr!("{file} was not found on the console's storage", file = source.display())));
     }
-    fs::create_dir_all(dir).map_err(|e| Error::Io(format!("cannot create {}: {e}", dir.display())))?;
+    fs::create_dir_all(dir)
+        .map_err(|e| Error::Io(tr!("cannot create {file}: {error}", file = dir.display(), error = e)))?;
     let target = pad_file(dir, pad_index);
-    let expected =
-        fs::metadata(&source).map_err(|e| Error::Io(format!("cannot read {}: {e}", source.display())))?;
-    let copied = fs::copy(&source, &target)
-        .map_err(|e| Error::Io(format!("cannot copy {} to {}: {e}", source.display(), target.display())))?;
+    let expected = fs::metadata(&source)
+        .map_err(|e| Error::Io(tr!("cannot read {file}: {error}", file = source.display(), error = e)))?;
+    let copied = fs::copy(&source, &target).map_err(|e| {
+        Error::Io(tr!(
+            "cannot copy {source} to {target}: {error}",
+            source = source.display(),
+            target = target.display(),
+            error = e
+        ))
+    })?;
     if copied != expected.len() {
-        return Err(Error::Io(format!(
-            "{} is incomplete ({copied} of {} bytes)",
-            target.display(),
-            expected.len()
+        return Err(Error::Io(tr!(
+            "{file} is incomplete ({copied} of {count} bytes)",
+            file = target.display(),
+            copied = copied,
+            count = expected.len()
         )));
     }
     Ok(target)

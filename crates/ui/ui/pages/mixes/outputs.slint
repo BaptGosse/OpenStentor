@@ -103,7 +103,7 @@ component OutputCell inherits Touchable {
 
         Text {
             height: 36px;
-            text: root.numbered ? @tr("{}", root.output.index <= 3 ? root.output.index + 1 : root.output.index - 9) : root.output.name;
+            text: root.numbered ? @tr("{}", root.output.index <= 3 ? root.output.index + 1 : root.output.index - 9) : root.output.key-name;
             color: root.selected || root.numbered ? Theme.print : Theme.print-soft;
             font-size: root.numbered ? Theme.text-body : Theme.text-small;
             font-weight: root.selected ? Theme.heavy : root.numbered ? Theme.bold : Theme.regular;

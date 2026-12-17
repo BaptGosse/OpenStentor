@@ -4,6 +4,7 @@
 pub mod demo;
 mod marks;
 
+use openstentor_i18n::{self as i18n, tr, trn};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -32,7 +33,10 @@ use crate::{
 const SLOW: Pace = Pace { write_gap: Duration::from_millis(60), ..Pace::CAREFUL };
 
 /// Action of the message that announces the end of a restore.
-const UNDO: &str = "Undo…";
+/// The button of the message that offers to take a restore back.
+fn undo_action() -> String {
+    tr!("Undo…")
+}
 
 /// A change is listed under one of these: a channel, a pad, an output…
 type Subject = (Category, ItemRef);
@@ -93,17 +97,9 @@ fn strings(lines: impl IntoIterator<Item = String>) -> ModelRc<SharedString> {
     model(lines.into_iter().map(SharedString::from).collect())
 }
 
-fn count(n: usize, one: &str, many: &str) -> String {
-    format!("{n} {}", if n == 1 { one } else { many })
-}
-
 /// "a, b and c".
 fn joined(parts: &[String]) -> String {
-    match parts {
-        [] => String::new(),
-        [one] => one.clone(),
-        [first @ .., last] => format!("{} and {last}", first.join(", ")),
-    }
+    i18n::list(parts)
 }
 
 fn say(ui: &AppWindow, kind: ToastKind, text: impl Into<SharedString>) {
@@ -118,19 +114,21 @@ fn rgb(colour: u32) -> Color {
 
 fn size_text(bytes: u64) -> String {
     match bytes {
-        0..1_000_000 => format!("{} kB", bytes.div_ceil(1000)),
-        _ => format!("{:.1} MB", bytes as f64 / 1e6),
+        0..1_000_000 => tr!("{size} kB", size = bytes.div_ceil(1000)),
+        _ => tr!("{size} MB", size = i18n::decimal(bytes as f64 / 1e6, 1)),
     }
 }
 
 fn contents(show: &ShowInfo) -> String {
-    let Some(summary) = show.summary else { return "Every setting of the console".into() };
-    let mut text =
-        format!("{}, {}", count(summary.channels, "channel", "channels"), count(summary.pads, "pad", "pads"));
+    let Some(summary) = show.summary else { return tr!("Every setting of the console").into() };
+    let mut parts = vec![
+        trn!("{n} channel", "{n} channels", summary.channels),
+        trn!("{n} pad", "{n} pads", summary.pads),
+    ];
     if show.sounds > 0 {
-        text.push_str(&format!(", {}", count(show.sounds, "sound", "sounds")));
+        parts.push(trn!("{n} sound", "{n} sounds", show.sounds));
     }
-    text
+    parts.join(", ")
 }
 
 fn kind_of(show: &ShowInfo) -> ShowKind {
@@ -146,10 +144,13 @@ fn kind_of(show: &ShowInfo) -> ShowKind {
 fn title(show: &ShowInfo) -> String {
     match kind_of(show) {
         ShowKind::Show => show.name.clone(),
-        ShowKind::ConnectionBackup => format!("{}, when connected", show.name),
+        ShowKind::ConnectionBackup => tr!("{name}, when connected", name = show.name),
         ShowKind::SafetyBackup => {
             let restored = show.notes.split('"').nth(1);
-            restored.map_or_else(|| "Before a restore".into(), |name| format!("Before restoring {name}"))
+            restored.map_or_else(
+                || tr!("Before a restore").into(),
+                |name| tr!("Before restoring {name}", name = name),
+            )
         }
     }
 }
@@ -261,14 +262,12 @@ pub fn refresh(ui: &AppWindow, shows_dir: &Path) {
         let panel = ui.global::<ShowRestore>();
         panel.set_can_undo(log.is_some());
         if let Some(log) = log {
-            let date = state.find(&log.backup).map(|b| format!(" on {}", b.date())).unwrap_or_default();
+            let date =
+                state.find(&log.backup).map(|b| tr!(" on {date}", date = b.date())).unwrap_or_default();
             panel.set_undo_partial(!log.complete);
             panel.set_undo_text(match log.complete {
-                true => format!("{} was restored{date}.", log.show),
-                false => format!(
-                    "The restore of {}{date} stopped before its end. The console may hold a part of it only.",
-                    log.show
-                ),
+                true => tr!("{show} was restored{date}.", show = log.show, date = date),
+                false => tr!("The restore of {show}{date} stopped before its end. The console may hold a part of it only.", show = log.show, date = date),
             }
             .into());
         }
@@ -360,23 +359,23 @@ fn touch_of(step: &Step, strips: &[view::StripState]) -> RestoreTouch {
 fn breakdown(subjects: &BTreeSet<Subject>) -> String {
     let of = |category: Category| subjects.iter().filter(|(c, _)| *c == category).count();
     let mut parts = Vec::new();
-    for (category, one, many) in [
-        (Category::Channels, "channel", "channels"),
-        (Category::Pads, "pad", "pads"),
-        (Category::Mixes, "output", "outputs"),
-    ] {
-        if of(category) > 0 {
-            parts.push(count(of(category), one, many));
-        }
+    if of(Category::Channels) > 0 {
+        parts.push(trn!("{n} channel", "{n} channels", of(Category::Channels)));
     }
-    for (category, name) in [
-        (Category::Processing, "the effects"),
-        (Category::Screen, "the screen"),
-        (Category::Other, "the system settings"),
-    ] {
-        if of(category) > 0 {
-            parts.push(name.into());
-        }
+    if of(Category::Pads) > 0 {
+        parts.push(trn!("{n} pad", "{n} pads", of(Category::Pads)));
+    }
+    if of(Category::Mixes) > 0 {
+        parts.push(trn!("{n} output", "{n} outputs", of(Category::Mixes)));
+    }
+    if of(Category::Processing) > 0 {
+        parts.push(tr!("the effects"));
+    }
+    if of(Category::Screen) > 0 {
+        parts.push(tr!("the screen"));
+    }
+    if of(Category::Other) > 0 {
+        parts.push(tr!("the system settings"));
     }
     joined(&parts)
 }
@@ -458,7 +457,7 @@ impl State {
             .map(|(kind, d)| RestoreRisk {
                 kind: kind as i32,
                 title: d.label().into(),
-                reason: format!("{}.", capitalised(d.reason())).into(),
+                reason: tr!("{reason}.", reason = capitalised(&d.reason())).into(),
                 lines: strings(plan.raising(*d).map(|s| s.description.clone())),
                 touches: model(plan.raising(*d).map(|s| touch_of(s, &strips)).collect()),
                 allowed: self.allowed.contains(d),
@@ -489,39 +488,54 @@ impl State {
         let held =
             plan.dangerous.iter().filter(|s| s.dangers.iter().any(|d| !self.allowed.contains(d))).count();
         panel.set_change_count(writable as i32);
-        let changes = format!("{} on {}", count(writable, "change", "changes"), breakdown(&touched));
+        let changes = trn!(
+            "{n} change on {breakdown}.",
+            "{n} changes on {breakdown}.",
+            writable,
+            breakdown = breakdown(&touched)
+        );
         panel.set_summary(
             match (applying, writable) {
                 (_, 0) if plan.steps.is_empty() && plan.dangerous.is_empty() => {
                     if !plan.faders.is_empty() || plan.not_restorable.iter().any(|n| !n.unclassified) {
-                        "Nothing to write. What differs cannot be written from here."
+                        tr!("Nothing to write. What differs cannot be written from here.")
                     } else if panel.get_with_console() {
-                        "The console is as in this show."
+                        tr!("The console is as in this show.")
                     } else {
-                        "These two shows hold the same setup."
+                        tr!("These two shows hold the same setup.")
                     }
                     .into()
                 }
-                (true, 0) if held > 0 => "Nothing is restored without your agreement.".into(),
-                (true, 0) => "Nothing is chosen.".into(),
-                _ => format!("{changes}."),
+                (true, 0) if held > 0 => tr!("Nothing is restored without your agreement.").into(),
+                (true, 0) => tr!("Nothing is chosen.").into(),
+                _ => changes,
             }
             .into(),
         );
         let mut aside = Vec::new();
         if applying {
             if held > 0 {
-                aside.push(format!("{} your agreement", count(held, "change needs", "changes need")));
+                aside.push(trn!("{n} change needs your agreement", "{n} changes need your agreement", held));
             }
             if !plan.faders.is_empty() {
-                aside.push(format!("{} to move by hand", count(plan.faders.len(), "fader is", "faders are")));
+                aside.push(trn!(
+                    "{n} fader is to move by hand",
+                    "{n} faders are to move by hand",
+                    plan.faders.len()
+                ));
             }
             let known = plan.not_restorable.iter().filter(|n| !n.unclassified).count();
             if known > 0 {
-                aside.push(format!("{} as on the console", count(known, "thing stays", "things stay")));
+                aside.push(trn!(
+                    "{n} thing stays as on the console",
+                    "{n} things stay as on the console",
+                    known
+                ));
             }
         }
-        panel.set_aside(if aside.is_empty() { String::new() } else { format!("{}.", joined(&aside)) }.into());
+        panel.set_aside(
+            if aside.is_empty() { String::new() } else { tr!("{items}.", items = joined(&aside)) }.into(),
+        );
     }
 }
 
@@ -560,7 +574,7 @@ fn open_comparison(
         Ok(comparison) => (comparison, String::new()),
         Err(e) => {
             let nothing = Comparison { name: String::new(), plan: restore::Plan::default() };
-            (Box::new(nothing), format!("The show could not be compared: {e}."))
+            (Box::new(nothing), tr!("The show could not be compared: {error}.", error = e))
         }
     };
     panel.set_error(error.into());
@@ -568,7 +582,9 @@ fn open_comparison(
     panel.set_faders(strings(plan.faders.iter().map(|f| {
         let (now, target) = (shows::decibels(f.current), shows::decibels(f.target));
         match applying {
-            true => format!("{}: move to {target}, now at {now}", f.label),
+            true => {
+                tr!("{label}: move to {target}, now at {now}", label = f.label, target = target, now = now)
+            }
             false => labels::sentence(&f.label, &labels::change("Level", &now, &target)),
         }
     })));
@@ -703,20 +719,24 @@ pub fn show_outcome(ui: &AppWindow, outcome: &RestoreOutcome, shows_dir: &Path) 
     });
     let standing = match (stopped, outcome.checked) {
         (false, _) => String::new(),
-        (true, checked) => format!(
-            "{} of {planned} messages were sent. {} {}",
-            outcome.written,
-            if checked {
-                "What is listed below was read from the console after that."
+        (true, checked) => {
+            let read = if checked {
+                tr!("What is listed below was read from the console after that.")
             } else {
-                "The console could not be read after that, so the lists below may be out of date."
-            },
-            if outcome.can_undo {
-                "You can go back to how it was before, or restore again to finish."
+                tr!("The console could not be read after that, so the lists below may be out of date.")
+            };
+            let next = if outcome.can_undo {
+                tr!("You can go back to how it was before, or restore again to finish.")
             } else {
-                "You can restore again to finish."
-            }
-        ),
+                tr!("You can restore again to finish.")
+            };
+            let sent = tr!(
+                "{written} of {planned} messages were sent.",
+                written = outcome.written,
+                planned = planned
+            );
+            format!("{sent} {read} {next}")
+        }
     };
     panel.set_pending(false);
     panel.set_paused(false);
@@ -745,7 +765,13 @@ pub fn show_outcome(ui: &AppWindow, outcome: &RestoreOutcome, shows_dir: &Path) 
     let state = ui.global::<Ui>();
     ui.set_message(outcome.headline().into());
     if outcome.can_undo && !outcome.undo {
-        crate::pages::notify_action(ui, crate::pages::ToastOwner::Shows, kind, &outcome.headline(), UNDO);
+        crate::pages::notify_action(
+            ui,
+            crate::pages::ToastOwner::Shows,
+            kind,
+            &outcome.headline(),
+            &undo_action(),
+        );
     } else {
         state.invoke_notify(kind, outcome.headline().into());
     }
@@ -780,16 +806,16 @@ fn imported(ui: &AppWindow, shows_dir: &Path, result: Result<PathBuf, String>) {
         Ok(path) => {
             with_mut(ui, |s| s.selected = Some(path));
             refresh(ui, shows_dir);
-            say(ui, ToastKind::Success, "Show imported.");
+            say(ui, ToastKind::Success, tr!("Show imported."));
         }
-        Err(e) => say(ui, ToastKind::Error, format!("The file could not be imported: {e}.")),
+        Err(e) => say(ui, ToastKind::Error, tr!("The file could not be imported: {error}.", error = e)),
     }
 }
 
 fn exported(ui: &AppWindow, destination: &Path, result: Result<(), String>) {
     match result {
-        Ok(()) => say(ui, ToastKind::Success, format!("Show exported to {}.", destination.display())),
-        Err(e) => say(ui, ToastKind::Error, format!("The show could not be exported: {e}.")),
+        Ok(()) => say(ui, ToastKind::Success, tr!("Show exported to {file}.", file = destination.display())),
+        Err(e) => say(ui, ToastKind::Error, tr!("The show could not be exported: {error}.", error = e)),
     }
 }
 
@@ -862,7 +888,11 @@ fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
     page.on_open_folder(move || {
         let Some(ui) = weak.upgrade() else { return };
         if let Err(e) = crate::paths::open_folder(&dir) {
-            say(&ui, ToastKind::Error, format!("{} could not be opened: {e}", dir.display()));
+            say(
+                &ui,
+                ToastKind::Error,
+                tr!("{file} could not be opened: {error}", file = dir.display(), error = e),
+            );
         }
     });
 
@@ -879,9 +909,9 @@ fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
         Ok(copy) => {
             with_mut(ui, |s| s.selected = Some(copy));
             refresh(ui, &setup.shows_dir);
-            say(ui, ToastKind::Success, "Show duplicated.");
+            say(ui, ToastKind::Success, tr!("Show duplicated."));
         }
-        Err(e) => say(ui, ToastKind::Error, format!("The show could not be duplicated: {e}.")),
+        Err(e) => say(ui, ToastKind::Error, tr!("The show could not be duplicated: {error}.", error = e)),
     }));
     page.on_keep(on_selected(|ui, setup, path| {
         let name = with(ui, |s| {
@@ -892,23 +922,27 @@ fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
             Ok(kept) => {
                 with_mut(ui, |s| s.selected = Some(kept));
                 refresh(ui, &setup.shows_dir);
-                say(ui, ToastKind::Success, format!("Backup kept as {name}."));
+                say(ui, ToastKind::Success, tr!("Backup kept as {name}.", name = name));
             }
-            Err(e) => say(ui, ToastKind::Error, format!("The backup could not be kept: {e}.")),
+            Err(e) => say(ui, ToastKind::Error, tr!("The backup could not be kept: {error}.", error = e)),
         }
     }));
     page.on_trash(on_selected(|ui, setup, path| {
         let needed = backups::read_log(&vault(ui, &setup.shows_dir)).is_some_and(|l| l.backup == path);
         if needed {
-            return say(ui, ToastKind::Warning, "Undo goes back to this backup, so it stays here.");
+            return say(ui, ToastKind::Warning, tr!("Undo goes back to this backup, so it stays here."));
         }
         match shows::delete(path, setup.trash.as_ref()) {
             Ok(()) => {
                 with_mut(ui, |s| s.selected = None);
                 refresh(ui, &setup.shows_dir);
-                say(ui, ToastKind::Success, "Show moved to the trash.");
+                say(ui, ToastKind::Success, tr!("Show moved to the trash."));
             }
-            Err(e) => say(ui, ToastKind::Error, format!("The show could not be moved to the trash: {e}.")),
+            Err(e) => say(
+                ui,
+                ToastKind::Error,
+                tr!("The show could not be moved to the trash: {error}.", error = e),
+            ),
         }
     }));
     page.on_add_sounds(on_selected(|ui, setup, path| {
@@ -920,12 +954,13 @@ fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
             Ok((path, attached)) => {
                 let text = match (attached.stored, attached.too_large.len()) {
                     (n, 0) if n <= before => {
-                        "OpenStentor has no copy of the missing sounds. Open the pads on the Pads page first."
-                            .to_string()
+                        tr!(
+                            "OpenStentor has no copy of the missing sounds. Open the pads on the Pads page first."
+                        )
                     }
-                    (n, 0) => format!("{} in the file.", count(n, "sound is", "sounds are")),
+                    (n, 0) => trn!("{n} sound is in the file.", "{n} sounds are in the file.", n),
                     (_, large) => {
-                        format!("{} too large for a show file.", count(large, "sound is", "sounds are"))
+                        trn!("{n} sound is too large for a show file.", "{n} sounds are too large for a show file.", large)
                     }
                 };
                 let kind = if attached.stored > before { ToastKind::Success } else { ToastKind::Warning };
@@ -938,7 +973,7 @@ fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
                 refresh(ui, &dir);
                 say(ui, kind, text);
             }
-            Err(e) => say(ui, ToastKind::Error, format!("The sounds could not be stored: {e}.")),
+            Err(e) => say(ui, ToastKind::Error, tr!("The sounds could not be stored: {error}.", error = e)),
         };
         if setup.background {
             run(ui, true, move || work(&shows::DesktopTrash), done);
@@ -952,8 +987,10 @@ fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
         let result = shows::add_credentials(path, &tree);
         refresh(ui, &setup.shows_dir);
         match result {
-            Ok(_) => say(ui, ToastKind::Success, "Passwords kept in the file."),
-            Err(e) => say(ui, ToastKind::Error, format!("The passwords could not be stored: {e}.")),
+            Ok(_) => say(ui, ToastKind::Success, tr!("Passwords kept in the file.")),
+            Err(e) => {
+                say(ui, ToastKind::Error, tr!("The passwords could not be stored: {error}.", error = e))
+            }
         }
     }));
 
@@ -969,14 +1006,16 @@ fn wire_library(ui: &AppWindow, setup: &Rc<Setup>, send: &Rc<dyn Fn(Command)>) {
                     }
                     s.selected = Some(moved);
                 }),
-                Err(e) => say(&ui, ToastKind::Error, format!("The show could not be changed: {e}.")),
+                Err(e) => {
+                    say(&ui, ToastKind::Error, tr!("The show could not be changed: {error}.", error = e))
+                }
             }
             refresh(&ui, &setup.shows_dir);
         }
     };
     page.on_rename(edited(|_, path, name| shows::rename(path, name).map_err(|e| e.to_string())));
     fn of(at: &impl At, path: &Path) -> Result<ShowInfo, String> {
-        with(at, |s| s.find(path).cloned()).ok_or_else(|| "it is not there any more".into())
+        with(at, |s| s.find(path).cloned()).ok_or_else(|| tr!("it is not there any more").into())
     }
     page.on_annotate(edited(|at, path, notes| {
         let tags = of(at, path)?.tags;
@@ -1124,7 +1163,7 @@ fn wire_restore(ui: &AppWindow, send: &Rc<dyn Fn(Command)>) {
         panel.set_finished(false);
     });
     crate::pages::on_toast_action(ui, crate::pages::ToastOwner::Shows, move |ui| {
-        let ours = ui.global::<Ui>().get_toast_action() == UNDO;
+        let ours = ui.global::<Ui>().get_toast_action().as_str() == undo_action();
         if ours && ui.global::<ShowRestore>().get_can_undo() {
             ui.set_page(crate::cli::Page::Shows.index());
             ui.global::<ShowRestore>().set_ask_undo(true);
@@ -1148,7 +1187,6 @@ mod tests {
 
     #[test]
     fn counts_and_lists_read_like_sentences() {
-        assert_eq!(count(1, "channel", "channels"), "1 channel");
         assert_eq!(joined(&["a".into(), "b".into(), "c".into()]), "a, b and c");
         assert_eq!(capitalised("48 V can hurt"), "48 V can hurt");
         let subjects = BTreeSet::from([

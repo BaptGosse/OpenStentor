@@ -8,6 +8,7 @@
 //!
 //! Nothing here deletes files: a new file never replaces an existing one, it gets a free name.
 
+use openstentor_i18n::{self as i18n, tr, tr_noop};
 use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::fmt;
@@ -61,7 +62,7 @@ impl VolumeKind {
 pub fn enter_volume_writes(tree: &Node, volume: VolumeKind) -> Result<Vec<Change>, Error> {
     pads::transfer_mode_write(tree, volume.mode())
         .map(|w| vec![w])
-        .ok_or_else(|| Error::Console("the console state has no SYSTEM node".into()))
+        .ok_or_else(|| Error::Console(tr!("the console state has no SYSTEM node").into()))
 }
 
 /// Leaves the transfer mode of `volume`: the pad storage is remounted first, the SD card is
@@ -127,6 +128,44 @@ pub enum Error {
     Unsupported(&'static str),
 }
 
+/// What a person can do about a failure, as a code that does not depend on the language of the
+/// message that describes it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Advice {
+    /// Delete files or clear pads, then send again.
+    FreeSpace,
+    /// Check the USB cable, then try again.
+    CheckCable,
+    /// Install the program that converts sounds.
+    InstallConverter,
+    /// Convert the sound with another tool.
+    ConvertFirst,
+    /// Send again, and check the USB connection if it fails again.
+    SendAgain,
+    /// The file was moved or deleted: add it again.
+    FileMoved,
+    /// Choose an empty pad or a sound pad.
+    ChooseAnotherPad,
+    /// Try again later.
+    TryAgain,
+    /// Wait for the current transfer to end.
+    WaitForTransfer,
+}
+
+impl Error {
+    /// The advice that goes with this failure, when there is one.
+    pub fn advice(&self) -> Option<Advice> {
+        match self {
+            Error::NoSpace { .. } => Some(Advice::FreeSpace),
+            Error::VolumeNotFound | Error::CardNotFound => Some(Advice::CheckCable),
+            Error::MissingTool { .. } => Some(Advice::InstallConverter),
+            Error::Conversion(_) => Some(Advice::ConvertFirst),
+            Error::Verify(_) => Some(Advice::SendAgain),
+            _ => None,
+        }
+    }
+}
+
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -134,65 +173,69 @@ impl fmt::Display for Error {
                 f.write_str(why)
             }
             Error::MissingTool { tool, why } => {
-                write!(f, "{tool} is not installed: {why}")?;
+                f.write_str(&tr!("{tool} is not installed: {why}", tool = tool, why = i18n::t(why)))?;
                 match platform::install_hint(tool) {
                     Some(how) => write!(f, " ({how})"),
                     None => Ok(()),
                 }
             }
-            Error::Unsupported(what) => f.write_str(what),
-            Error::Conversion(why) => write!(f, "the file could not be converted: {why}"),
-            Error::VolumeNotFound => f.write_str(
+            Error::Unsupported(what) => f.write_str(&i18n::t(what)),
+            Error::Conversion(why) => f.write_str(&tr!("the file could not be converted: {why}", why = why)),
+            Error::VolumeNotFound => f.write_str(&tr!(
                 "the console's storage did not appear on this computer. Check the USB cable and that \
-                 the console is connected directly",
-            ),
-            Error::Ambiguous(devices) => {
-                write!(
-                    f,
-                    "several disks look like the storage of this console ({}); unplug the others",
-                    devices.join(", ")
-                )
-            }
-            Error::NotPadStorage(path) => {
-                write!(f, "{} does not look like the console's pad storage", path.display())
-            }
+                 the console is connected directly"
+            )),
+            Error::Ambiguous(devices) => f.write_str(&tr!(
+                "several disks look like the storage of this console ({disks}); unplug the others",
+                disks = devices.join(", ")
+            )),
+            Error::NotPadStorage(path) => f.write_str(&tr!(
+                "{path} does not look like the console's pad storage",
+                path = path.display()
+            )),
             Error::Refused(why) | Error::Verify(why) => f.write_str(why),
-            Error::NoSpace { needed, free } => write!(
-                f,
-                "the console's storage is too full: {} needed, {} free",
-                size_text(*needed),
-                size_text(*free)
-            ),
-            Error::Cancelled => f.write_str("cancelled"),
-            Error::CardNotFound => f.write_str(
+            Error::NoSpace { needed, free } => f.write_str(&tr!(
+                "the console's storage is too full: {needed} needed, {free} free",
+                needed = size_text(*needed),
+                free = size_text(*free)
+            )),
+            Error::Cancelled => f.write_str(&tr!("cancelled")),
+            Error::CardNotFound => f.write_str(&tr!(
                 "the console's SD card did not appear on this computer. Check that the card is in the \
-                 console, that the USB cable is connected directly, then try again",
-            ),
-            Error::NotRecordingCard(path) => write!(
-                f,
-                "{} has the card reader of the console but no RODECaster folder, so it was not touched",
-                path.display()
-            ),
+                 console, that the USB cable is connected directly, then try again"
+            )),
+            Error::NotRecordingCard(path) => f.write_str(&tr!(
+                "{path} has the card reader of the console but no RODECaster folder, so it was not touched",
+                path = path.display()
+            )),
             Error::NotOwned { volume, doubt } => {
-                let disk = match volume {
-                    VolumeKind::PadStorage => "pad storage",
-                    VolumeKind::SdCard => "SD card",
-                };
                 let advice = match doubt {
-                    Doubt::Gone => "Plug it in again, then try again",
-                    Doubt::OtherConsole => "The one of this console did not appear: check its USB cable",
-                    Doubt::Unknown | Doubt::Untried => {
-                        "Unplug the other console for this copy, then try again"
+                    Doubt::Gone => tr!("Plug it in again, then try again"),
+                    Doubt::OtherConsole => {
+                        tr!("The one of this console did not appear: check its USB cable")
                     }
-                    Doubt::Former => "Unplug this console, plug it in again, then try again",
+                    Doubt::Unknown | Doubt::Untried => {
+                        tr!("Unplug the other console for this copy, then try again")
+                    }
+                    Doubt::Former => tr!("Unplug this console, plug it in again, then try again"),
                 };
-                write!(f, "the {disk} that is there was not touched: {doubt}. {advice}")
+                f.write_str(&match volume {
+                    VolumeKind::PadStorage => tr!(
+                        "the pad storage that is there was not touched: {doubt}. {advice}",
+                        doubt = doubt,
+                        advice = advice
+                    ),
+                    VolumeKind::SdCard => tr!(
+                        "the SD card that is there was not touched: {doubt}. {advice}",
+                        doubt = doubt,
+                        advice = advice
+                    ),
+                })
             }
-            Error::Replaced(path) => write!(
-                f,
-                "{} is no longer the storage of this console, so the copy was stopped",
-                path.display()
-            ),
+            Error::Replaced(path) => f.write_str(&tr!(
+                "{path} is no longer the storage of this console, so the copy was stopped",
+                path = path.display()
+            )),
         }
     }
 }
@@ -202,11 +245,32 @@ impl std::error::Error for Error {}
 /// A size in bytes as megabytes or gigabytes, for messages.
 pub fn size_text(bytes: u64) -> String {
     let mb = bytes as f64 / 1_048_576.0;
-    if mb >= 1024.0 { format!("{:.1} GB", mb / 1024.0) } else { format!("{mb:.1} MB") }
+    if mb >= 1024.0 {
+        tr!("{size} GB", size = i18n::decimal(mb / 1024.0, 1))
+    } else {
+        tr!("{size} MB", size = i18n::decimal(mb, 1))
+    }
 }
 
-fn io_error(what: &str, path: &Path, e: &io::Error) -> Error {
-    Error::Io(format!("{what} {}: {e}", path.display()))
+/// What a file operation was doing when it failed.
+#[derive(Clone, Copy)]
+enum Doing {
+    Read,
+    Write,
+    Create,
+    Flush,
+    Delete,
+}
+
+fn io_error(doing: Doing, path: &Path, e: &io::Error) -> Error {
+    let (file, error) = (path.display(), e);
+    Error::Io(match doing {
+        Doing::Read => tr!("cannot read {file}: {error}", file = file, error = error),
+        Doing::Write => tr!("cannot write {file}: {error}", file = file, error = error),
+        Doing::Create => tr!("cannot create {file}: {error}", file = file, error = error),
+        Doing::Flush => tr!("cannot flush {file}: {error}", file = file, error = error),
+        Doing::Delete => tr!("cannot delete {file}: {error}", file = file, error = error),
+    })
 }
 
 /// `SYSTEM.transferModeType`.
@@ -219,11 +283,11 @@ pub fn transfer_mode(tree: &Node) -> Option<i32> {
 /// type and empty slots can receive a file.
 pub fn check_target(tree: &Node, pad_index: i32) -> Result<Option<Pad>, Error> {
     if !pads::Grid::of(tree).contains(pad_index) {
-        return Err(Error::InvalidPad(format!("there is no pad {pad_index}")));
+        return Err(Error::InvalidPad(tr!("there is no pad {pad_index}", pad_index = pad_index)));
     }
     match pads::find_pad(tree, pad_index) {
         Some(pad) if !matches!(pad.kind, PadType::Sound | PadType::Empty) => {
-            Err(Error::InvalidPad("only sound pads can play a file".into()))
+            Err(Error::InvalidPad(tr!("only sound pads can play a file").into()))
         }
         found => Ok(found),
     }
@@ -290,12 +354,14 @@ pub fn free_file_name(dir: &Path, stem: &str) -> Result<String, Error> {
             entries.filter_map(Result::ok).map(|e| e.file_name().to_string_lossy().to_lowercase()).collect()
         }
         Err(e) if e.kind() == io::ErrorKind::NotFound => Vec::new(),
-        Err(e) => return Err(io_error("cannot read", dir, &e)),
+        Err(e) => return Err(io_error(Doing::Read, dir, &e)),
     };
     (1..=MAX_COPIES)
         .map(|n| if n == 1 { format!("{stem}.wav") } else { format!("{stem}_{n}.wav") })
         .find(|name| !taken.contains(&name.to_lowercase()))
-        .ok_or_else(|| Error::Io(format!("too many files named {stem} in {}", dir.display())))
+        .ok_or_else(|| {
+            Error::Io(tr!("too many files named {stem} in {file}", stem = stem, file = dir.display()))
+        })
 }
 
 /// A file copied onto the console's volume.
@@ -322,24 +388,33 @@ pub fn looks_like_pad_storage(root: &Path) -> bool {
 /// derived from `stem`, then flushes it to the device. Existing files are never touched.
 pub fn copy_to_volume(root: &Path, pad_index: i32, source: &Path, stem: &str) -> Result<Placed, Error> {
     if pads::slot_of(pad_index).is_none() {
-        return Err(Error::InvalidPad(format!("there is no pad {pad_index}")));
+        return Err(Error::InvalidPad(tr!("there is no pad {pad_index}", pad_index = pad_index)));
     }
     if !looks_like_pad_storage(root) {
         return Err(Error::NotPadStorage(root.to_path_buf()));
     }
     let dir = volume_dir(root, pad_index);
     if !dir.is_dir() {
-        fs::create_dir(&dir).map_err(|e| io_error("cannot create", &dir, &e))?;
+        fs::create_dir(&dir).map_err(|e| io_error(Doing::Create, &dir, &e))?;
     }
     let file_name = free_file_name(&dir, &file_stem_for(stem))?;
     let target = dir.join(&file_name);
-    let expected = fs::metadata(source).map_err(|e| io_error("cannot read", source, &e))?.len();
+    let expected = fs::metadata(source).map_err(|e| io_error(Doing::Read, source, &e))?.len();
     let copied = fs::copy(source, &target).map_err(|e| {
-        Error::Io(format!("copy to {} failed (a partial file may remain): {e}", target.display()))
+        Error::Io(tr!(
+            "copy to {file} failed (a partial file may remain): {error}",
+            file = target.display(),
+            error = e
+        ))
     })?;
-    File::open(&target).and_then(|f| f.sync_all()).map_err(|e| io_error("cannot flush", &target, &e))?;
+    File::open(&target).and_then(|f| f.sync_all()).map_err(|e| io_error(Doing::Flush, &target, &e))?;
     if copied != expected {
-        return Err(Error::Io(format!("{} is incomplete ({copied} of {expected} bytes)", target.display())));
+        return Err(Error::Io(tr!(
+            "{file} is incomplete ({copied} of {expected} bytes)",
+            file = target.display(),
+            copied = copied,
+            expected = expected
+        )));
     }
     Ok(Placed {
         console_path: pads::storage_file_path(pad_index, &file_name),
@@ -367,12 +442,12 @@ pub fn creation_writes(tree: &Node, pad_index: i32, name: &str) -> Result<Vec<Ch
         Some(old) if old.kind == PadType::Empty => pads::replace_pad_writes(tree, old, &new),
         Some(_) => Some(Vec::new()),
     };
-    creation.ok_or_else(|| Error::Console("the console state has no SOUNDPADS node".into()))
+    creation.ok_or_else(|| Error::Console(tr!("the console state has no SOUNDPADS node").into()))
 }
 
 fn transfer_on(tree: &Node) -> Result<Change, Error> {
     pads::transfer_mode_write(tree, TRANSFER_ON)
-        .ok_or_else(|| Error::Console("the console state has no SYSTEM node".into()))
+        .ok_or_else(|| Error::Console(tr!("the console state has no SYSTEM node").into()))
 }
 
 /// Enters transfer mode, then creates a sound pad named `name` when the slot is empty or the
@@ -387,7 +462,8 @@ pub fn enter_batch_writes(tree: &Node, sounds: &[(i32, String)]) -> Result<Vec<C
     let mut out = vec![transfer_on(tree)?];
     let mut working = Some(tree.clone());
     for (pad_index, name) in sounds {
-        let current = working.as_ref().ok_or_else(|| Error::Console("the console state is gone".into()))?;
+        let current =
+            working.as_ref().ok_or_else(|| Error::Console(tr!("the console state is gone").into()))?;
         let writes = creation_writes(current, *pad_index, name)?;
         for change in &writes {
             apply(&mut working, change);
@@ -401,7 +477,7 @@ pub fn enter_batch_writes(tree: &Node, sounds: &[(i32, String)]) -> Result<Vec<C
 pub fn enter_read_writes(tree: &Node) -> Result<Vec<Change>, Error> {
     pads::transfer_mode_write(tree, TRANSFER_ON)
         .map(|w| vec![w])
-        .ok_or_else(|| Error::Console("the console state has no SYSTEM node".into()))
+        .ok_or_else(|| Error::Console(tr!("the console state has no SYSTEM node").into()))
 }
 
 /// Storage remount, then transfer mode off. Always safe to send.
@@ -613,7 +689,7 @@ pub fn convert_with(ffmpeg: &Path, input: &Path, output: &Path, filter: Option<&
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|e| Error::Conversion(format!("cannot start ffmpeg: {e}")))?;
+        .map_err(|e| Error::Conversion(tr!("cannot start ffmpeg: {error}", error = e)))?;
     let mut stderr = child.stderr.take();
     let errors = std::thread::spawn(move || {
         let mut text = String::new();
@@ -645,34 +721,35 @@ pub fn convert_with(ffmpeg: &Path, input: &Path, output: &Path, filter: Option<&
     }
     let n = written.map_err(|e| Error::Conversion(e.to_string()))?;
     if n == 0 {
-        return Err(Error::Conversion("the file has no audio".into()));
+        return Err(Error::Conversion(tr!("the file has no audio").into()));
     }
     if u32::try_from(n).map_or(true, |len| len > u32::MAX - 36) {
-        return Err(Error::Conversion("the sound is too long for a WAV file".into()));
+        return Err(Error::Conversion(tr!("the sound is too long for a WAV file").into()));
     }
     Ok(())
 }
 
-pub const FFMPEG_MISSING: &str = "the file must be converted to a 48 kHz 24-bit stereo WAV first. Install \
-     it or choose a WAV file in that format";
+pub const FFMPEG_MISSING: &str = tr_noop!(
+    "the file must be converted to a 48 kHz 24-bit stereo WAV first. Install it or choose a WAV file in that format"
+);
 
 /// The file to copy for `source`: the file itself when it already is a WAV in the console
 /// format, otherwise a conversion written to `cache_dir/pad-N.wav` (overwritten each time).
 pub fn prepare_audio(source: &Path, cache_dir: &Path, pad_index: i32) -> Result<PathBuf, Error> {
     if !source.is_file() {
-        return Err(Error::Io(format!("{} is not a file", source.display())));
+        return Err(Error::Io(tr!("{file} is not a file", file = source.display())));
     }
-    let format = wav_format(source).map_err(|e| io_error("cannot read", source, &e))?;
+    let format = wav_format(source).map_err(|e| io_error(Doing::Read, source, &e))?;
     if format.is_some_and(|f| f.is_console_format()) {
         return Ok(source.to_path_buf());
     }
-    fs::create_dir_all(cache_dir).map_err(|e| io_error("cannot create", cache_dir, &e))?;
+    fs::create_dir_all(cache_dir).map_err(|e| io_error(Doing::Create, cache_dir, &e))?;
     let output = cache_dir.join(format!("pad-{}.wav", i64::from(pad_index) + 1));
     render(source, &output, None)?;
     Ok(output)
 }
 
-pub const FFMPEG_SPEED_MISSING: &str = "changing the speed of a sound needs it";
+pub const FFMPEG_SPEED_MISSING: &str = tr_noop!("changing the speed of a sound needs it");
 
 /// Converts `source` with ffmpeg into a WAV file in the console format at `output`, played at
 /// `speed` when given. `output` is created or overwritten.
@@ -683,7 +760,7 @@ pub fn render(source: &Path, output: &Path, speed: Option<Speed>) -> Result<(), 
     convert_with(&ffmpeg, source, output, filter.as_deref())?;
     match wav_format(output) {
         Ok(Some(f)) if f.is_console_format() => Ok(()),
-        _ => Err(Error::Conversion("ffmpeg produced an unexpected file".into())),
+        _ => Err(Error::Conversion(tr!("ffmpeg produced an unexpected file").into())),
     }
 }
 
@@ -723,15 +800,14 @@ pub struct ConsoleFile {
 pub fn list_volume_files(root: &Path) -> Result<Vec<ConsoleFile>, Error> {
     let base = root.join(PADS_DIR);
     let mut out = Vec::new();
-    let entries = fs::read_dir(&base).map_err(|e| io_error("cannot read", &base, &e))?;
+    let entries = fs::read_dir(&base).map_err(|e| io_error(Doing::Read, &base, &e))?;
     for entry in entries.filter_map(Result::ok) {
         let Some(folder) = entry.file_name().to_str().and_then(|n| n.parse::<u32>().ok()) else { continue };
         if !(1..=pads::PAD_COUNT as u32).contains(&folder) || !entry.file_type().is_ok_and(|t| t.is_dir()) {
             continue;
         }
         let dir = entry.path();
-        for file in fs::read_dir(&dir).map_err(|e| io_error("cannot read", &dir, &e))?.filter_map(Result::ok)
-        {
+        for file in fs::read_dir(&dir).map_err(|e| io_error(Doing::Read, &dir, &e))?.filter_map(Result::ok) {
             let Some(name) = file.file_name().to_str().map(str::to_string) else { continue };
             let Ok(meta) = file.metadata() else { continue };
             if file.file_type().is_ok_and(|t| t.is_file()) {
@@ -767,10 +843,14 @@ fn pad_folder_file(console_path: &str) -> Option<(u32, &str)> {
 
 /// The refusal [`delete_volume_file`] would give for `console_path`, without touching any file.
 pub fn check_deletable(console_path: &str, referenced: &BTreeSet<String>) -> Result<(), Error> {
-    pad_folder_file(console_path)
-        .ok_or_else(|| Error::Refused(format!("{console_path} is not a file of a pads/N folder")))?;
+    pad_folder_file(console_path).ok_or_else(|| {
+        Error::Refused(tr!("{console_path} is not a file of a pads/N folder", console_path = console_path))
+    })?;
     if referenced.iter().any(|r| r.eq_ignore_ascii_case(console_path)) {
-        return Err(Error::Refused(format!("{console_path} is still used by a pad")));
+        return Err(Error::Refused(tr!(
+            "{console_path} is still used by a pad",
+            console_path = console_path
+        )));
     }
     Ok(())
 }
@@ -784,14 +864,15 @@ pub fn delete_volume_file(
     referenced: &BTreeSet<String>,
 ) -> Result<u64, Error> {
     check_deletable(console_path, referenced)?;
-    let (folder, name) = pad_folder_file(console_path)
-        .ok_or_else(|| Error::Refused(format!("{console_path} is not a file of a pads/N folder")))?;
+    let (folder, name) = pad_folder_file(console_path).ok_or_else(|| {
+        Error::Refused(tr!("{console_path} is not a file of a pads/N folder", console_path = console_path))
+    })?;
     let path = root.join(PADS_DIR).join(folder.to_string()).join(name);
-    let meta = fs::symlink_metadata(&path).map_err(|e| io_error("cannot read", &path, &e))?;
+    let meta = fs::symlink_metadata(&path).map_err(|e| io_error(Doing::Read, &path, &e))?;
     if !meta.is_file() {
-        return Err(Error::Refused(format!("{console_path} is not a regular file")));
+        return Err(Error::Refused(tr!("{console_path} is not a regular file", console_path = console_path)));
     }
-    fs::remove_file(&path).map_err(|e| io_error("cannot delete", &path, &e))?;
+    fs::remove_file(&path).map_err(|e| io_error(Doing::Delete, &path, &e))?;
     Ok(meta.len())
 }
 
@@ -802,7 +883,7 @@ pub fn discard_own_file(root: &Path, placed: &Placed) -> Result<(), Error> {
 }
 
 fn find_identical(dir: &Path, source: &Path) -> Result<Option<String>, Error> {
-    let size = fs::metadata(source).map_err(|e| io_error("cannot read", source, &e))?.len();
+    let size = fs::metadata(source).map_err(|e| io_error(Doing::Read, source, &e))?.len();
     let Ok(entries) = fs::read_dir(dir) else { return Ok(None) };
     let mut wanted: Option<String> = None;
     let mut names: Vec<(String, PathBuf)> = entries
@@ -815,12 +896,12 @@ fn find_identical(dir: &Path, source: &Path) -> Result<Option<String>, Error> {
         let hash = match &wanted {
             Some(h) => h.clone(),
             None => {
-                let h = sha256_hex(source).map_err(|e| io_error("cannot read", source, &e))?;
+                let h = sha256_hex(source).map_err(|e| io_error(Doing::Read, source, &e))?;
                 wanted = Some(h.clone());
                 h
             }
         };
-        if sha256_hex(&path).map_err(|e| io_error("cannot read", &path, &e))? == hash {
+        if sha256_hex(&path).map_err(|e| io_error(Doing::Read, &path, &e))? == hash {
             return Ok(Some(name));
         }
     }
@@ -861,14 +942,19 @@ pub fn place_file(
 
 /// Checks that `target` has the size and SHA-256 of `source`.
 pub fn verify_copy(source: &Path, target: &Path) -> Result<(), Error> {
-    let size = |p: &Path| fs::metadata(p).map(|m| m.len()).map_err(|e| io_error("cannot read", p, &e));
+    let size = |p: &Path| fs::metadata(p).map(|m| m.len()).map_err(|e| io_error(Doing::Read, p, &e));
     let (a, b) = (size(source)?, size(target)?);
     if a != b {
-        return Err(Error::Verify(format!("{} has {b} bytes instead of {a}", target.display())));
+        return Err(Error::Verify(tr!(
+            "{file} has {b} bytes instead of {a}",
+            file = target.display(),
+            b = b,
+            a = a
+        )));
     }
-    let hash = |p: &Path| sha256_hex(p).map_err(|e| io_error("cannot read", p, &e));
+    let hash = |p: &Path| sha256_hex(p).map_err(|e| io_error(Doing::Read, p, &e));
     if hash(source)? != hash(target)? {
-        return Err(Error::Verify(format!("{} differs from its source", target.display())));
+        return Err(Error::Verify(tr!("{file} differs from its source", file = target.display())));
     }
     Ok(())
 }
@@ -879,12 +965,15 @@ pub fn volume_relative(root: &Path, relative: &str) -> Result<PathBuf, Error> {
     let mut any = false;
     for part in relative.split('/') {
         if part.is_empty() || part == "." || part == ".." || part.contains(['\\', '\0']) {
-            return Err(Error::Refused(format!("{relative} is not a path inside the volume")));
+            return Err(Error::Refused(tr!(
+                "{relative} is not a path inside the volume",
+                relative = relative
+            )));
         }
         path.push(part);
         any = true;
     }
-    if any { Ok(path) } else { Err(Error::Refused("the path is empty".into())) }
+    if any { Ok(path) } else { Err(Error::Refused(tr!("the path is empty").into())) }
 }
 
 /// An entry of a folder of a volume.
@@ -899,7 +988,7 @@ pub struct DirEntry {
 pub fn list_dir(root: &Path, relative: &str) -> Result<Vec<DirEntry>, Error> {
     let dir = if relative.is_empty() { root.to_path_buf() } else { volume_relative(root, relative)? };
     let mut out = Vec::new();
-    for entry in fs::read_dir(&dir).map_err(|e| io_error("cannot read", &dir, &e))?.filter_map(Result::ok) {
+    for entry in fs::read_dir(&dir).map_err(|e| io_error(Doing::Read, &dir, &e))?.filter_map(Result::ok) {
         let Some(name) = entry.file_name().to_str().map(str::to_string) else { continue };
         let Ok(kind) = entry.file_type() else { continue };
         if !kind.is_dir() && !kind.is_file() {
@@ -977,10 +1066,10 @@ pub fn copy_out(
     progress: &mut dyn FnMut(u64, u64),
 ) -> Result<Copied, Error> {
     use sha2::{Digest, Sha256};
-    let mut input = File::open(source).map_err(|e| io_error("cannot read", source, &e))?;
-    let total = input.metadata().map_err(|e| io_error("cannot read", source, &e))?.len();
+    let mut input = File::open(source).map_err(|e| io_error(Doing::Read, source, &e))?;
+    let total = input.metadata().map_err(|e| io_error(Doing::Read, source, &e))?.len();
     if let Some(dir) = destination.parent() {
-        fs::create_dir_all(dir).map_err(|e| io_error("cannot create", dir, &e))?;
+        fs::create_dir_all(dir).map_err(|e| io_error(Doing::Create, dir, &e))?;
     }
     let partial = partial_path(destination);
     let mut hasher = Sha256::new();
@@ -989,13 +1078,13 @@ pub fn copy_out(
     if resume && let Ok(mut existing) = OpenOptions::new().read(true).write(true).open(&partial) {
         let have = existing.metadata().map(|m| m.len()).unwrap_or(0);
         if have > 0 && have <= total && window_matches(&mut existing, &mut input, have)? {
-            existing.seek(SeekFrom::Start(0)).map_err(|e| io_error("cannot read", &partial, &e))?;
+            existing.seek(SeekFrom::Start(0)).map_err(|e| io_error(Doing::Read, &partial, &e))?;
             let mut buffer = vec![0u8; COPY_CHUNK];
             let mut left = have;
             while left > 0 {
                 let n = existing
                     .read(&mut buffer[..left.min(COPY_CHUNK as u64) as usize])
-                    .map_err(|e| io_error("cannot read", &partial, &e))?;
+                    .map_err(|e| io_error(Doing::Read, &partial, &e))?;
                 if n == 0 {
                     break;
                 }
@@ -1003,8 +1092,8 @@ pub fn copy_out(
                 left -= n as u64;
             }
             if left == 0 {
-                input.seek(SeekFrom::Start(have)).map_err(|e| io_error("cannot read", source, &e))?;
-                existing.seek(SeekFrom::Start(have)).map_err(|e| io_error("cannot write", &partial, &e))?;
+                input.seek(SeekFrom::Start(have)).map_err(|e| io_error(Doing::Read, source, &e))?;
+                existing.seek(SeekFrom::Start(have)).map_err(|e| io_error(Doing::Write, &partial, &e))?;
                 done = have;
                 output = Some(existing);
             } else {
@@ -1016,8 +1105,8 @@ pub fn copy_out(
     let mut output = match output {
         Some(file) => file,
         None => {
-            input.seek(SeekFrom::Start(0)).map_err(|e| io_error("cannot read", source, &e))?;
-            File::create(&partial).map_err(|e| io_error("cannot write", &partial, &e))?
+            input.seek(SeekFrom::Start(0)).map_err(|e| io_error(Doing::Read, source, &e))?;
+            File::create(&partial).map_err(|e| io_error(Doing::Write, &partial, &e))?
         }
     };
     let mut buffer = vec![0u8; COPY_CHUNK];
@@ -1028,31 +1117,41 @@ pub fn copy_out(
             return Err(Error::Cancelled);
         }
         let want = (total - done).min(COPY_CHUNK as u64) as usize;
-        let n = input.read(&mut buffer[..want]).map_err(|e| io_error("cannot read", source, &e))?;
+        let n = input.read(&mut buffer[..want]).map_err(|e| io_error(Doing::Read, source, &e))?;
         if n == 0 {
-            return Err(Error::Io(format!("{} ended after {done} of {total} bytes", source.display())));
+            return Err(Error::Io(tr!(
+                "{file} ended after {done} of {total} bytes",
+                file = source.display(),
+                done = done,
+                total = total
+            )));
         }
         hasher.update(&buffer[..n]);
-        output.write_all(&buffer[..n]).map_err(|e| io_error("cannot write", &partial, &e))?;
+        output.write_all(&buffer[..n]).map_err(|e| io_error(Doing::Write, &partial, &e))?;
         done += n as u64;
         progress(done, total);
     }
-    output.sync_all().map_err(|e| io_error("cannot write", &partial, &e))?;
+    output.sync_all().map_err(|e| io_error(Doing::Write, &partial, &e))?;
     drop(output);
     let sha256: String = hasher.finalize().iter().map(|b| format!("{b:02x}")).collect();
-    let written = fs::metadata(&partial).map_err(|e| io_error("cannot read", &partial, &e))?.len();
+    let written = fs::metadata(&partial).map_err(|e| io_error(Doing::Read, &partial, &e))?.len();
     if written != total {
-        return Err(Error::Verify(format!("{} has {written} bytes instead of {total}", partial.display())));
+        return Err(Error::Verify(tr!(
+            "{file} has {written} bytes instead of {total}",
+            file = partial.display(),
+            written = written,
+            total = total
+        )));
     }
-    if sha256_hex(&partial).map_err(|e| io_error("cannot read", &partial, &e))? != sha256 {
-        return Err(Error::Verify(format!("{} was not written correctly", partial.display())));
+    if sha256_hex(&partial).map_err(|e| io_error(Doing::Read, &partial, &e))? != sha256 {
+        return Err(Error::Verify(tr!("{file} was not written correctly", file = partial.display())));
     }
     if let Some(expected) = expected_sha256
         && !expected.eq_ignore_ascii_case(&sha256)
     {
-        return Err(Error::Verify(format!("{} does not have the expected content", source.display())));
+        return Err(Error::Verify(tr!("{file} does not have the expected content", file = source.display())));
     }
-    fs::rename(&partial, destination).map_err(|e| io_error("cannot write", destination, &e))?;
+    fs::rename(&partial, destination).map_err(|e| io_error(Doing::Write, destination, &e))?;
     Ok(Copied { size: total, sha256, resumed_from })
 }
 
@@ -1060,7 +1159,7 @@ fn window_matches(partial: &mut File, source: &mut File, have: u64) -> Result<bo
     let start = have.saturating_sub(RESUME_WINDOW);
     let len = (have - start) as usize;
     let (mut a, mut b) = (vec![0u8; len], vec![0u8; len]);
-    let io = |e: io::Error| Error::Io(format!("cannot compare the partial copy: {e}"));
+    let io = |e: io::Error| Error::Io(tr!("cannot compare the partial copy: {error}", error = e));
     partial.seek(SeekFrom::Start(start)).map_err(io)?;
     partial.read_exact(&mut a).map_err(io)?;
     source.seek(SeekFrom::Start(start)).map_err(io)?;
@@ -1163,7 +1262,7 @@ pub fn loudness_filter(target: Loudness, measured: &LoudnessMeasure) -> String {
     )
 }
 
-pub const FFMPEG_LOUDNESS_MISSING: &str = "normalising the loudness of a sound needs it";
+pub const FFMPEG_LOUDNESS_MISSING: &str = tr_noop!("normalising the loudness of a sound needs it");
 
 /// Measures `input` (after `pre_filter`, if any) with the first `loudnorm` pass.
 pub fn measure_loudness(
@@ -1184,14 +1283,14 @@ pub fn measure_loudness(
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .output()
-        .map_err(|e| Error::Conversion(format!("cannot start ffmpeg: {e}")))?;
+        .map_err(|e| Error::Conversion(tr!("cannot start ffmpeg: {error}", error = e)))?;
     let text = String::from_utf8_lossy(&output.stderr);
     if !output.status.success() {
         let detail = text.lines().last().unwrap_or("ffmpeg failed").trim().to_string();
         return Err(Error::Conversion(detail));
     }
     parse_loudnorm(&text)
-        .ok_or_else(|| Error::Conversion("the sound is silent: its loudness cannot be measured".into()))
+        .ok_or_else(|| Error::Conversion(tr!("the sound is silent: its loudness cannot be measured").into()))
 }
 
 /// How a sound is rendered again from its original: the steps of the non-destructive
@@ -1229,7 +1328,7 @@ pub fn render_with(source: &Path, output: &Path, settings: &RenderSettings) -> R
     convert_with(&ffmpeg, source, output, filter.as_deref())?;
     match wav_format(output) {
         Ok(Some(f)) if f.is_console_format() => Ok(()),
-        _ => Err(Error::Conversion("ffmpeg produced an unexpected file".into())),
+        _ => Err(Error::Conversion(tr!("ffmpeg produced an unexpected file").into())),
     }
 }
 
@@ -1297,7 +1396,7 @@ fn gadget(device: &serde_json::Value) -> Gadget {
 /// for [`Owner`] to say.
 pub fn find_gadgets(lsblk_json: &str) -> Result<Vec<Gadget>, Error> {
     let json: serde_json::Value = serde_json::from_str(lsblk_json)
-        .map_err(|e| Error::Command(format!("cannot read the output of lsblk: {e}")))?;
+        .map_err(|e| Error::Command(tr!("cannot read the output of lsblk: {error}", error = e)))?;
     let mut found = Vec::new();
     for disk in json.get("blockdevices").and_then(serde_json::Value::as_array).into_iter().flatten() {
         if field(disk, "model") != GADGET_MODEL || field(disk, "vendor") != GADGET_VENDOR {
@@ -1323,18 +1422,17 @@ pub(crate) const DOUBT_GRACE: Duration = Duration::from_secs(5);
 pub(crate) fn run(program: &str, args: &[&str]) -> Result<String, Error> {
     let tool = find_program(program).ok_or(Error::MissingTool {
         tool: if program == "lsblk" { "lsblk" } else { "udisksctl" },
-        why: "it is needed to reach the console's storage (packages util-linux and udisks2)",
+        why: tr_noop!("it is needed to reach the console's storage (packages util-linux and udisks2)"),
     })?;
-    let output = Command::new(tool)
-        .args(args)
-        .stdin(Stdio::null())
-        .output()
-        .map_err(|e| Error::Command(format!("cannot run {program}: {e}")))?;
+    let output =
+        Command::new(tool).args(args).stdin(Stdio::null()).output().map_err(|e| {
+            Error::Command(tr!("cannot run {program}: {error}", program = program, error = e))
+        })?;
     if output.status.success() {
         Ok(String::from_utf8_lossy(&output.stdout).into_owned())
     } else {
         let err = String::from_utf8_lossy(&output.stderr);
-        Err(Error::Command(format!("{program} failed: {}", err.trim())))
+        Err(Error::Command(tr!("{program} failed: {error}", program = program, error = err.trim())))
     }
 }
 
@@ -1390,7 +1488,7 @@ pub mod plugs {
     use std::fs;
     use std::path::{Path, PathBuf};
 
-    use super::{Error, io_error};
+    use super::{Doing, Error, io_error};
     use crate::place::{Place, Thing};
 
     const SYSFS: &str = "/sys";
@@ -1454,7 +1552,7 @@ pub mod plugs {
         #[cfg(target_os = "linux")]
         fn mounted(root: &Path) -> Result<Mounted, Error> {
             use std::os::unix::fs::MetadataExt;
-            let number = fs::metadata(root).map_err(|e| io_error("cannot read", root, &e))?.dev();
+            let number = fs::metadata(root).map_err(|e| io_error(Doing::Read, root, &e))?.dev();
             let major = ((number >> 8) & 0xfff) | ((number >> 32) & 0xffff_f000);
             let minor = (number & 0xff) | ((number >> 12) & 0xffff_ff00);
             let link = Path::new(SYSFS).join("dev/block").join(format!("{major}:{minor}"));
@@ -1463,7 +1561,7 @@ pub mod plugs {
 
         #[cfg(not(target_os = "linux"))]
         fn mounted(root: &Path) -> Result<Mounted, Error> {
-            fs::metadata(root).map(|_| Mounted::default()).map_err(|e| io_error("cannot read", root, &e))
+            fs::metadata(root).map(|_| Mounted::default()).map_err(|e| io_error(Doing::Read, root, &e))
         }
     }
 }
@@ -1618,7 +1716,7 @@ pub(crate) fn unmount(mounted: impl Fn() -> Result<Vec<String>, Error>) -> Resul
     if mounted()?.is_empty() {
         return Ok(());
     }
-    last.and(Err(Error::Command("the volume is mounted again each time it is unmounted".into())))
+    last.and(Err(Error::Command(tr!("the volume is mounted again each time it is unmounted").into())))
 }
 
 #[cfg(test)]

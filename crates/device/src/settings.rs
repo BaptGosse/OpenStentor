@@ -7,6 +7,7 @@
 use std::cmp::Ordering;
 use std::fmt;
 
+use openstentor_i18n::tr_noop;
 use openstentor_protocol::{Change, Node, Value};
 
 use crate::codes::{Coded, coded_enum};
@@ -33,37 +34,37 @@ pub const THEME_COUNT: i32 = 2;
 coded_enum! {
     /// `systemHapticSetting`.
     pub enum Haptics {
-        0 => Off, "Off", Confirmed;
-        1 => OnLongPress, "On long press", Confirmed;
-        2 => Always, "Always", Confirmed;
+        0 => Off, tr_noop!("Off"), Confirmed;
+        1 => OnLongPress, tr_noop!("On long press"), Confirmed;
+        2 => Always, tr_noop!("Always"), Confirmed;
     }
 }
 
 coded_enum! {
     /// `metering` of the home screen.
     pub enum MeterMode {
-        0 => Default, "Default meters", Confirmed;
-        1 => Broadcast, "Broadcast meters", Confirmed;
+        0 => Default, tr_noop!("Default meters"), Confirmed;
+        1 => Broadcast, tr_noop!("Broadcast meters"), Confirmed;
     }
 }
 
 coded_enum! {
     /// `transferModeType`: what the console shows to the computer over USB.
     pub enum TransferMode {
-        0 => Normal, "Normal", Confirmed;
+        0 => Normal, tr_noop!("Normal"), Confirmed;
         /// The SD card, with the recordings, appears as a separate USB device.
-        1 => SdCard, "SD card", Confirmed;
+        1 => SdCard, tr_noop!("SD card"), Confirmed;
         /// The pad storage appears.
-        2 => PadStorage, "Pad storage", Confirmed;
+        2 => PadStorage, tr_noop!("Pad storage"), Confirmed;
         /// Publishes the list of shows and exposes no drive.
-        3 => ShowList, "Show list", Confirmed;
+        3 => ShowList, tr_noop!("Show list"), Confirmed;
     }
 }
 
 coded_enum! {
     /// `rcSyncState`.
     pub enum SyncState {
-        0 => NotPaired, "Not paired", Confirmed;
+        0 => NotPaired, tr_noop!("Not paired"), Confirmed;
     }
 }
 
@@ -72,8 +73,8 @@ coded_enum! {
     pub enum PresenterSoftware {
         0 => PowerPoint, "PowerPoint", Likely;
         1 => Keynote, "Keynote", Likely;
-        2 => GoogleSlidesMac, "Google Slides on Mac", Likely;
-        3 => GoogleSlidesWindows, "Google Slides on Windows", Likely;
+        2 => GoogleSlidesMac, tr_noop!("Google Slides on Mac"), Likely;
+        3 => GoogleSlidesWindows, tr_noop!("Google Slides on Windows"), Likely;
     }
 }
 
@@ -559,12 +560,17 @@ impl CallState {
 
     pub fn label(self) -> &'static str {
         match self {
-            CallState::Idle => "Free",
-            CallState::Connecting => "Connecting",
-            CallState::Active => "In a call",
-            CallState::Expiring => "Call about to end",
-            CallState::Unknown => "Unknown state",
+            CallState::Idle => tr_noop!("Free"),
+            CallState::Connecting => tr_noop!("Connecting"),
+            CallState::Active => tr_noop!("In a call"),
+            CallState::Expiring => tr_noop!("Call about to end"),
+            CallState::Unknown => tr_noop!("Unknown state"),
         }
+    }
+
+    /// [`CallState::label`] in the language in force, for the screen.
+    pub fn shown(self) -> String {
+        openstentor_i18n::translate("", self.label())
     }
 
     pub fn is_busy(self) -> bool {

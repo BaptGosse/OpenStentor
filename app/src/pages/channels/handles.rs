@@ -1,6 +1,7 @@
 //! The threshold handle that slides along the curve of the gate, the de-esser and the compressor.
 
 use openstentor_device::processing::{self, ParamValue, Section};
+use openstentor_i18n::tr;
 use openstentor_protocol::{Change, Node};
 use slint::ComponentHandle;
 
@@ -35,7 +36,11 @@ pub fn wire(ui: &AppWindow, edit: &Editor) {
     page.on_threshold_moved(move |channel, id, x| {
         let (Some(ch), Some(section)) = (channel_of(channel), section_by_id(id)) else { return };
         let x = f64::from(x);
-        let label = format!("{} of channel {}", super::render::title(section), name_of(&w, ch));
+        let label = tr!(
+            "{section} of channel {channel}",
+            section = super::render::title(section),
+            channel = name_of(&w, ch)
+        );
         record(&w, &e, format!("threshold:{ch}:{id}"), label, move |tree| {
             threshold_move(tree, ch, section, x)
         });

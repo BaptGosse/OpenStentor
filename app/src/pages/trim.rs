@@ -2,6 +2,7 @@
 //! playback speed. The console has no speed setting: a new speed is rendered on this computer
 //! with ffmpeg and the sound is sent to the pad again.
 
+use openstentor_i18n::{self as i18n, tr};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -132,13 +133,13 @@ pub fn position_text(fraction: f64, duration: f64) -> String {
     if duration > 0.0 {
         format_time(seconds(fraction, duration))
     } else {
-        format!("{:.1} %", fraction.clamp(0.0, 1.0) * 100.0)
+        tr!("{value} %", value = i18n::decimal(fraction.clamp(0.0, 1.0) * 100.0, 1))
     }
 }
 
 /// `1.25×`.
 pub fn speed_text(factor: f64) -> String {
-    format!("{:.2}×", if factor.is_finite() { factor } else { 1.0 })
+    tr!("{value}×", value = i18n::decimal(if factor.is_finite() { factor } else { 1.0 }, 2))
 }
 
 /// SVG path of the waveform: the highest samples left to right, then the lowest back, through
@@ -177,7 +178,7 @@ pub fn bars_paths(columns: &[(f32, f32)]) -> Vec<String> {
     BAR_LEVELS.iter().map(|bars| bars_path(columns, *bars, peak)).collect()
 }
 
-fn bars_path(columns: &[(f32, f32)], bars: usize, peak: f32) -> String {
+pub fn bars_path(columns: &[(f32, f32)], bars: usize, peak: f32) -> String {
     let n = columns.len();
     let mut out = String::with_capacity(bars * 24);
     for i in 0..bars {
@@ -336,13 +337,13 @@ pub fn prepare_preview(
     loudness: Option<Loudness>,
     dir: &Path,
 ) -> Result<PathBuf, String> {
-    let failed = |e: &dyn std::fmt::Display| format!("Cannot prepare the preview: {e}");
+    let failed = |e: &dyn std::fmt::Display| tr!("Cannot prepare the preview: {error}", error = e);
     std::fs::create_dir_all(dir).map_err(|e| failed(&e))?;
     let file = dir.join(PREVIEW_FILE);
     let process = !speed.is_normal() || loudness.is_some();
     let cut = if process { dir.join(PREVIEW_SOURCE_FILE) } else { file.clone() };
     match audio::write_section(audio, points(ordered(e)), &cut) {
-        Ok(0) => return Err("Start and stop are at the same place: nothing to play.".into()),
+        Ok(0) => return Err(tr!("Start and stop are at the same place: nothing to play.").into()),
         Ok(_) => {}
         Err(e) => return Err(failed(&e)),
     }
@@ -465,10 +466,10 @@ fn preview(
     }
     let audio = match &state.borrow().loaded {
         Some((pad, _, audio)) if *pad == index => audio.clone(),
-        _ => return page.set_preview_error("Load the waveform first.".into()),
+        _ => return page.set_preview_error(tr!("Load the waveform first.").into()),
     };
     let Some(program) = options.player.clone() else {
-        return page.set_preview_error(crate::platform::PLAYER_MISSING.into());
+        return page.set_preview_error(i18n::t(crate::platform::PLAYER_MISSING).into());
     };
     let token = lock(&player).begin(index);
     page.set_preview_pad(index);
@@ -477,7 +478,7 @@ fn preview(
         let result = prepare_preview(&audio, e, speed, loudness, &dir).and_then(|file| {
             lock(&shared)
                 .start(index, token, &mut preview_command(&program, &file))
-                .map_err(|e| format!("Cannot start {}: {e}", program.display()))
+                .map_err(|e| tr!("Cannot start {file}: {error}", file = program.display(), error = e))
         });
         match result {
             Err(_) if !lock(&shared).abandon(index, token) => Ok(()),
@@ -509,12 +510,12 @@ fn apply_sound(ui: &AppWindow, send: &Sender, dir: &Path, index: i32, speed: Spe
     let say = |text: &str| ui.global::<crate::Ui>().invoke_notify(crate::ToastKind::Warning, text.into());
     let Some(pad) = session::tree(ui).and_then(|t| pads::find_pad(&t, index)) else { return };
     if pad.kind != pads::PadType::Sound || pad.file_path.is_empty() {
-        return say("This pad has no sound to change.");
+        return say(&tr!("This pad has no sound to change."));
     }
     let Some(local) = audio_cache::find(dir, index, &pad.file_path) else {
-        return say(
-            "There is no copy of this sound on this computer. Load the waveform from the console first.",
-        );
+        return say(&tr!(
+            "There is no copy of this sound on this computer. Load the waveform from the console first."
+        ));
     };
     let loudness = (loud < 0.0).then(|| Loudness::new(f64::from(loud), Loudness::DEFAULT.true_peak_db));
     let item = Item::Send(SendItem {
@@ -530,9 +531,9 @@ fn apply_sound(ui: &AppWindow, send: &Sender, dir: &Path, index: i32, speed: Spe
     let running = Running::new(
         id,
         Kind::Send,
-        format!("Making the sound of {words} again"),
-        "Sound updated",
-        "Undo sound change",
+        tr!("Making the sound of {words} again", words = words),
+        tr!("Sound updated"),
+        tr!("Undo sound change"),
     );
     let lines = vec![(pad.name, moves::pad_label(grid, index))];
     session::start(ui, send, running, lines, WorkerCommand::Batch(BatchRequest::new(id, vec![item])));

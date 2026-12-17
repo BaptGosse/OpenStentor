@@ -1,5 +1,6 @@
 //! Applications and their audio streams, and the other audio devices of the computer.
 
+use openstentor_i18n::tr;
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
@@ -242,7 +243,7 @@ fn applications(graph: &Graph, console: Option<&Console>) -> Vec<Application> {
                 .name
                 .clone()
                 .or_else(|| identity.binary.clone())
-                .unwrap_or_else(|| "Unknown application".to_owned()),
+                .unwrap_or_else(|| tr!("Unknown application")),
             icon_name: icon_of(node, &identity),
             process_id: node.props.u64("application.process.id").and_then(|v| u32::try_from(v).ok()),
             identity,

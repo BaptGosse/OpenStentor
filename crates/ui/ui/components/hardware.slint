@@ -133,14 +133,18 @@ export component Key inherits LitKey {
     inset: 1.5px;
     heart: root.white && root.enabled ? Theme.main-heart : 0;
     face: !root.enabled ? Theme.key-disabled : root.white ? Theme.main-key : root.tone;
+    /// The words do not fit the key: they end with "…" and the tooltip gives them whole.
+    out property <bool> elided: root.text != "" && word.width + 0.5px < word.preferred-width;
     label: root.text;
+    cut-text: root.elided ? root.text : "";
     height: root.small ? Theme.control-small : Theme.control;
-    min-width: self.height;
+    min-width: root.text == "" ? self.height : min(row.preferred-width, max(self.height, 88px));
+    preferred-width: root.text == "" ? self.height : row.preferred-width;
     horizontal-stretch: 0;
-    HorizontalLayout {
+    row := HorizontalLayout {
         padding-left: root.text == "" ? 0px : root.small ? 14px : 18px;
         padding-right: self.padding-left;
-        spacing: 9px;
+        spacing: 0px;
         alignment: center;
         if root.icon.line != "" || root.icon.solid != "": VerticalLayout {
             alignment: center;
@@ -150,13 +154,17 @@ export component Key inherits LitKey {
                 tint: root.ink;
             }
         }
-        if root.text != "": Text {
+        if (root.icon.line != "" || root.icon.solid != "") && root.text != "": Rectangle {
+            width: 9px;
+        }
+        word := Text {
             text: root.text;
             color: root.ink;
             font-size: root.small ? Theme.text-body - 1px : Theme.text-body;
             font-weight: root.strong ? Theme.heavy : Theme.bold;
             vertical-alignment: center;
             horizontal-alignment: center;
+            overflow: elide;
         }
     }
 }

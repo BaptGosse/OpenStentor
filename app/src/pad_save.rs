@@ -6,6 +6,7 @@
 //! holds come from the cache of the pad editor; the others are read from the console in one
 //! session, as "Load waveform from console" does.
 
+use openstentor_i18n::{self as i18n, tr, tr_noop, trn};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
@@ -25,7 +26,9 @@ pub const FOLDER: &str = "Pad sounds";
 /// What is added to the name of a cut sound.
 pub const CUT_MARK: &str = " (cut)";
 /// Why a pad whose copy on this computer is another sound is not saved.
-pub const CHANGED: &str = "its sound changed on the console since this computer read it: load its waveform from the console again, then save it";
+pub const CHANGED: &str = tr_noop!(
+    "its sound changed on the console since this computer read it: load its waveform from the console again, then save it"
+);
 /// First number of the saves asked through the automation interface, apart from the ones of the
 /// pages of the application.
 pub const API_ID_BASE: u64 = 1 << 32;
@@ -98,24 +101,33 @@ impl Saved {
             .map_or_else(|| self.folder.display().to_string(), |name| name.to_string_lossy().into_owned());
         let saved = match self.files.as_slice() {
             [] => String::new(),
-            [one] => format!(
-                "Saved {} in {place}.",
-                one.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+            [one] => tr!(
+                "Saved {file} in {place}.",
+                file = one.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
+                place = place
             ),
-            many => format!("Saved {} sounds in {place}.", many.len()),
+            many => {
+                trn!("Saved {n} sound in {place}.", "Saved {n} sounds in {place}.", many.len(), place = place)
+            }
         };
         let left = match self.skipped.as_slice() {
             [] => String::new(),
-            [one] => format!("{}: {}.", one.name, one.why),
+            [one] => tr!("{name}: {why}.", name = one.name, why = one.why),
             [first, ..] => {
-                format!("{} sounds were not saved. {}: {}.", self.skipped.len(), first.name, first.why)
+                trn!(
+                    "{n} sound was not saved. {name}: {why}.",
+                    "{n} sounds were not saved. {name}: {why}.",
+                    self.skipped.len(),
+                    name = first.name,
+                    why = first.why
+                )
             }
         };
         match (saved.is_empty(), left.is_empty()) {
-            (true, true) => "There was no sound to save.".into(),
-            (true, false) => format!("Nothing was saved. {left}"),
+            (true, true) => tr!("There was no sound to save.").into(),
+            (true, false) => tr!("Nothing was saved. {left}", left = left),
             (false, true) => saved,
-            (false, false) => format!("{saved} Not saved: {left}"),
+            (false, false) => tr!("{saved} Not saved: {left}", saved = saved, left = left),
         }
     }
 }
@@ -143,8 +155,8 @@ pub struct Plan {
 
 fn label(grid: Grid, pad: i32) -> String {
     match grid.slot_of(pad) {
-        Some((bank, slot)) => format!("Bank {} pad {}", bank + 1, slot + 1),
-        None => format!("Pad {}", i64::from(pad) + 1),
+        Some((bank, slot)) => tr!("Bank {bank} pad {pad}", bank = bank + 1, pad = slot + 1),
+        None => tr!("Pad {number}", number = i64::from(pad) + 1),
     }
 }
 
@@ -155,7 +167,7 @@ pub fn plan(tree: &Node, request: &Request, cache: &Path) -> Result<Plan, String
     let single = matches!(request.target, Target::Pad(_));
     let indices: Vec<i32> = match request.target {
         Target::Pad(index) => vec![index],
-        Target::Bank(bank) if bank >= BANKS => return Err(format!("there is no bank {}", bank + 1)),
+        Target::Bank(bank) if bank >= BANKS => return Err(tr!("there is no bank {value}", value = bank + 1)),
         Target::Bank(bank) => grid.bank_indices(bank),
         Target::All => (0..grid.count()).filter_map(|i| i32::try_from(i).ok()).collect(),
     };
@@ -164,25 +176,25 @@ pub fn plan(tree: &Node, request: &Request, cache: &Path) -> Result<Plan, String
     for index in indices {
         let Some(pad) = pads::find_pad(tree, index).filter(|p| p.kind == PadType::Sound) else {
             if single {
-                return Err("this pad has no sound to save".into());
+                return Err(tr!("this pad has no sound to save").into());
             }
             continue;
         };
         if pad.file_path.is_empty() {
             if single {
-                return Err("this pad has no sound to save".into());
+                return Err(tr!("this pad has no sound to save").into());
             }
             continue;
         }
         let name = if pad.name.trim().is_empty() { label(grid, index) } else { pad.name.clone() };
         let mut skip = |why: &str| skipped.push(Skipped { pad: index, name: name.clone(), why: why.into() });
         if transfer::volume_file(Path::new("/"), &pad.file_path).is_none() {
-            skip("its sound file is not in the console's pad storage");
+            skip(&tr!("its sound file is not in the console's pad storage"));
             continue;
         }
         let local = match audio_cache::lookup(cache, index) {
             Some(entry) if entry.file_path != pad.file_path => {
-                skip(CHANGED);
+                skip(&i18n::t(CHANGED));
                 continue;
             }
             Some(_) => audio_cache::find(cache, index, &pad.file_path),
@@ -198,7 +210,7 @@ pub fn plan(tree: &Node, request: &Request, cache: &Path) -> Result<Plan, String
         });
     }
     if single && sounds.is_empty() {
-        return Err(skipped.pop().map_or_else(|| "this pad has no sound to save".into(), |s| s.why));
+        return Err(skipped.pop().map_or_else(|| tr!("this pad has no sound to save").into(), |s| s.why));
     }
     Ok(Plan { cut: request.cut, folder: request.folder.clone(), cache: cache.to_path_buf(), sounds, skipped })
 }
@@ -218,14 +230,15 @@ impl Plan {
         let Plan { cut, folder, cache, sounds, mut skipped } = self;
         let mut files = Vec::new();
         if !sounds.is_empty() {
-            fs::create_dir_all(&folder).map_err(|e| format!("cannot create {}: {e}", folder.display()))?;
+            fs::create_dir_all(&folder)
+                .map_err(|e| tr!("cannot create {file}: {error}", file = folder.display(), error = e))?;
         }
         for sound in sounds {
             let source =
                 sound.local.clone().or_else(|| audio_cache::find(&cache, sound.pad, &sound.file_path));
             let result = match source {
                 Some(source) => save_one(&source, &sound, cut, &folder),
-                None => Err("it was not read from the console".into()),
+                None => Err(tr!("it was not read from the console").into()),
             };
             match result {
                 Ok(path) => files.push(path),
@@ -241,7 +254,7 @@ fn save_one(source: &Path, sound: &Sound, cut: bool, folder: &Path) -> Result<Pa
     if cut {
         let (first, last) = audio::cut_range(source, sound.start, sound.stop).map_err(|e| e.to_string())?;
         if first == last {
-            return Err("its start and its stop are at the same place, so nothing would be left".into());
+            return Err(tr!("its start and its stop are at the same place, so nothing would be left").into());
         }
     }
     let (file, path) = create_new(folder, &file_stem(&sound.name, cut)).map_err(|e| e.to_string())?;
@@ -274,7 +287,11 @@ fn create_new(folder: &Path, stem: &str) -> io::Result<(File, PathBuf)> {
             Err(e) => return Err(e),
         }
     }
-    Err(io::Error::other(format!("there are too many files named {stem} in {}", folder.display())))
+    Err(io::Error::other(tr!(
+        "there are too many files named {stem} in {file}",
+        stem = stem,
+        file = folder.display()
+    )))
 }
 
 /// The name of a saved sound without its extension: the name of the pad, cleaned for every file

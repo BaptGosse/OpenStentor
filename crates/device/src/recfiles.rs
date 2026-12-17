@@ -5,6 +5,7 @@
 //! recording folder, at most three levels down, is a track. The stereo mix is the one named like
 //! one (`Stereo Mix.wav`); a file with more than two channels is listed as it is.
 
+use openstentor_i18n::{tr, tr_noop};
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -158,7 +159,7 @@ impl Format {
         }
     }
 
-    fn codec_args(self) -> &'static [&'static str] {
+    pub fn codec_args(self) -> &'static [&'static str] {
         match self {
             Format::Wav => &["-c:a", "pcm_s24le"],
             Format::Flac => &["-c:a", "flac"],
@@ -225,26 +226,26 @@ pub fn export(
     mix: bool,
 ) -> Result<(), Error> {
     if inputs.is_empty() {
-        return Err(Error::Refused("there is nothing to export".into()));
+        return Err(Error::Refused(tr!("there is nothing to export").into()));
     }
     if output.exists() {
-        return Err(Error::Refused(format!("{} already exists", output.display())));
+        return Err(Error::Refused(tr!("{file} already exists", file = output.display())));
     }
     if format == Format::Wav && inputs.len() == 1 {
-        fs::copy(&inputs[0], output)
-            .map(|_| ())
-            .map_err(|e| Error::Io(format!("cannot write {}: {e}", output.display())))?;
+        fs::copy(&inputs[0], output).map(|_| ()).map_err(|e| {
+            Error::Io(tr!("cannot write {file}: {error}", file = output.display(), error = e))
+        })?;
         return Ok(());
     }
     let ffmpeg = ffmpeg.ok_or(Error::MissingTool {
         tool: "ffmpeg",
-        why: "it converts recordings to MP3, AAC, FLAC and Opus and mixes tracks (Fedora: sudo dnf install ffmpeg-free)",
+        why: tr_noop!("it converts recordings to MP3, AAC, FLAC and Opus and mixes tracks (Fedora: sudo dnf install ffmpeg-free)"),
     })?;
     let result = Command::new(ffmpeg)
         .args(export_args(inputs, output, format, mix))
         .stdin(Stdio::null())
         .output()
-        .map_err(|e| Error::Command(format!("cannot run ffmpeg: {e}")))?;
+        .map_err(|e| Error::Command(tr!("cannot run ffmpeg: {error}", error = e)))?;
     if result.status.success() && output.is_file() {
         Ok(())
     } else {
