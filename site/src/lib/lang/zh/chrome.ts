@@ -12,7 +12,7 @@ export const CHROME: Chrome = {
 	more: '页脚',
 	motto: ['响亮，清晰', '像风一样自由'],
 	sourceSoon: '源代码将随第一个版本一起发布。',
-	story: '在《伊利亚特》里，斯滕托耳的嗓音抵得上五十个人。五十根线条，一个声音。',
+	story: '在《伊利亚特》里，斯滕托耳喊起来抵得上五十个人，所以这个图案有五十根线条。',
 	brandStory: '标志的由来',
 	brand: '标志与品牌素材',
 	skip: '跳到正文',
@@ -34,7 +34,7 @@ export const CHROME: Chrome = {
 		missing: {
 			title: '这个页面不存在',
 			seo: '找不到页面',
-			text: '文档更新之后，它可能换了地方。去[帮助文档](docs)里找找，或者从[首页](home)重新开始。'
+			text: '文档更新时，它的地址可能变了。可以去[帮助文档](docs)里找找，或者从[首页](home)重新开始。'
 		},
 		failed: '这个页面无法显示',
 		home: '回到首页'
