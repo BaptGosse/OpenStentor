@@ -14,7 +14,7 @@ export const CHROME: Chrome = {
 	story: 'Dans l’Iliade, Stentor avait la voix de cinquante hommes. Cinquante barres, une seule voix.',
 	skip: 'Aller au contenu',
 	legal:
-		`${NAME} est un projet indépendant. Il n’est ni affilié à RØDE Microphones, ni approuvé ou pris en charge par cette société. RØDE et RØDECaster sont des marques de leur propriétaire.`,
+		`${NAME} est un projet indépendant. Il n’est ni affilié à RØDE Microphones, ni approuvé ou pris en charge par cette société. RØDE et RØDECaster sont des marques de leur propriétaire. La console montrée sur ce site est la RØDECaster Pro II, conçue et fabriquée par RØDE.`,
 	licence: ['Logiciel libre sous', 'licence publique Mozilla 2.0'],
 	reserved: 'Le nom et le logo sont réservés.',
 	source: 'Code source',

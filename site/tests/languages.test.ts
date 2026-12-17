@@ -85,8 +85,9 @@ describe.each(ALL.map((code) => [code]))('language %s', (code) => {
 			expect(text).toContain(NAME);
 		}
 		expect(messages.home.copy.note).toContain('RØDE');
-		expect(messages.home.copy.pictured).toContain(NAME);
+		expect(messages.home.copy.pictured.replace(COMPATIBLE, '')).toContain('RØDE');
 		expect(messages.home.copy.pictured).toContain(COMPATIBLE);
+		expect(messages.chrome.legal).toContain('RØDECaster Pro II');
 		expect(messages.chrome.social).toContain(NAME);
 		expect(messages.chrome.social).toContain('RØDE');
 		expect(messages.chrome.byline).toContain('RØDECaster Pro II');

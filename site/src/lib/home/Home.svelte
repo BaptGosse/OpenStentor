@@ -38,7 +38,7 @@
 	const desk = new DeskState();
 	// svelte-ignore state_referenced_locally
 	const machine = new Machine(release);
-	/** The sentence that says it is a beta takes the place of the note under the first button, and the caption says the rest. */
+	/** Two words under the first button say that it is a beta, in place of the note. The whole sentence is with the files. */
 	const beta = $derived(release.status === 'released' && isBeta(release.release.version));
 	/** The film has taken the place of the pictures. */
 	let live = $state(false);
@@ -175,7 +175,7 @@
 
 	{#each SCENES as scene, index (scene)}
 		{@const { above, title, text } = copy.scenes[scene]}
-		<section id={scene} class:betaed={beta && scene === 'opening'} tabindex="-1" aria-labelledby={`title-${scene}`} style:--long={LENGTH[scene]} style:--short={SHORT[scene]} style:--ring-full={ring(scene, 'ring')} style:--ring-bare={ring(scene, 'ring-bare')}>
+		<section id={scene} tabindex="-1" aria-labelledby={`title-${scene}`} style:--long={LENGTH[scene]} style:--short={SHORT[scene]} style:--ring-full={ring(scene, 'ring')} style:--ring-bare={ring(scene, 'ring-bare')}>
 			<div class="frame">
 				{#if scene === 'download'}<div class="mark"><Mark bind:this={mark} /></div>{/if}
 				<Words id={`title-${scene}`} level={index ? 2 : 1} above={typo(above, lang)} title={typo(title, lang)} text={typo(text, lang)} gesture={GESTURES[scene] ?? 'light'}>
@@ -184,9 +184,8 @@
 						{#if scene === 'download' || !beta}<p class="note">{scene === 'download' ? copy.plain : copy.note}</p>{/if}
 					{/if}
 				</Words>
-				{#if scene === 'opening' && beta}<p class="ringside">{typo(needed(page.data.download).beta, lang)}</p>{/if}
 				{#if scene === 'opening'}
-					<p class="pictured">{#if beta}<span class="stacked">{typo(needed(page.data.download).beta, lang)}</span>{/if}{typo(copy.pictured, lang)}</p>
+					<p class="pictured">{typo(copy.pictured, lang)}</p>
 					<p class="met">{typo(copy.plain, lang).replaceAll('-', '-\u2060')}</p>
 				{/if}
 				{#if scene === 'app'}
@@ -320,11 +319,6 @@
 		display: none;
 	}
 
-	.ringside,
-	.stacked {
-		display: none;
-	}
-
 	/*
 	 * The opening: the ring around the headline, the console that waits under it. `--edge` is where it waits, `--unit`
 	 * the size of one unit of its drawing. The film follows the same rules, and starts from these very pictures.
@@ -356,7 +350,7 @@
 		}
 
 		& :global(h1) {
-			font-size: calc(var(--radius) * 0.27);
+			font-size: calc(var(--radius) * 0.24);
 		}
 
 		& .act {
@@ -395,51 +389,7 @@
 		}
 	}
 
-	/* The ring has no room for the sentence of the beta: it stands with the caption of the console, under the ring. */
-	@media (min-width: 44.0625rem) and (not ((max-height: 34rem) and (min-aspect-ratio: 5/4))) {
-		#opening :global(.beta) {
-			display: none;
-		}
-
-		#opening .stacked {
-			display: block;
-			margin-bottom: 0.5rem;
-			font-size: 0.875rem;
-		}
-	}
-
-	/* More room under the ring for the two sentences. */
-	@media (min-width: 44.0625rem) and (not ((max-height: 34rem) and (min-aspect-ratio: 5/4))) and (not ((min-width: 78rem) and (min-aspect-ratio: 8/5))) {
-		#opening.betaed {
-			--note: 6.25rem;
-		}
-	}
-
-	/* Wide enough for the caption to stand beside the console: the sentence stands under the ring, over the console. */
-	@media (min-width: 78rem) and (min-aspect-ratio: 8/5) {
-		#opening .stacked {
-			display: none;
-		}
-
-		#opening .ringside {
-			position: absolute;
-			z-index: 2;
-			top: calc(66px + (var(--edge) - var(--note) - 76px) / 2 + var(--radius) * 1.4 - 1.5rem);
-			left: 50%;
-			display: block;
-			width: min(52rem, calc(100% - 2 * var(--gutter)));
-			max-width: none;
-			margin: 0;
-			color: var(--quiet);
-			font-size: 0.875rem;
-			line-height: 1.4;
-			text-align: center;
-			text-wrap: balance;
-			transform: translateX(-50%);
-		}
-	}
-
-	/* Wide enough for the sentence to stand beside the console, over the button. */
+	/* Wide enough for the caption of the console to stand beside it, over the button. */
 	@media (min-width: 78rem) and (min-aspect-ratio: 8/5) {
 		#opening {
 			--note: 0px;
@@ -447,10 +397,8 @@
 			& .pictured {
 				inset: 0 var(--side) auto auto;
 				height: calc(100svh - 4.875rem);
-				width: 11rem;
 				padding: 0;
-				text-align: start;
-				text-wrap: pretty;
+				text-align: end;
 			}
 		}
 	}

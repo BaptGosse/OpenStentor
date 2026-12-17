@@ -101,7 +101,7 @@ brought close to them but never behind:
 
 - The name of the project is in `src/lib/brand.ts` and nowhere else.
 - The console is the design of its maker, shown to say what the software works with: no mark on it,
-  theirs or ours, and the sentence under the opening says whose it is.
+  theirs or ours, and the caption of the opening and the foot of every page say whose it is.
 - Its display shows our own picture, never the home screen of the console. Pictures of settings are
   screenshots of the application, in the language of the page. `bun campaign/screens.ts BINARY` takes
   them all in `screenshots/<language>/`; `bun run pictures`, which the build starts, makes the WebP

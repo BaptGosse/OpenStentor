@@ -14,7 +14,7 @@ export const CHROME: Chrome = {
 	story: 'I Iliaden havde Stentor en stemme som halvtreds mænd. Halvtreds streger, én stemme.',
 	skip: 'Gå til indholdet',
 	legal:
-		`${NAME} er et uafhængigt projekt. Det er ikke tilknyttet RØDE Microphones og er hverken godkendt eller understøttet af virksomheden. RØDE og RØDECaster er varemærker, der tilhører deres ejer.`,
+		`${NAME} er et uafhængigt projekt. Det er ikke tilknyttet RØDE Microphones og er hverken godkendt eller understøttet af virksomheden. RØDE og RØDECaster er varemærker, der tilhører deres ejer. Konsollen på dette websted er RØDECaster Pro II, udviklet og fremstillet af RØDE.`,
 	sourceSoon: 'Kildekoden udgives sammen med den første version.',
 	licence: ['Fri software under', 'Mozilla Public License, version 2.0'],
 	reserved: 'Alle rettigheder til navn og logo forbeholdes.',

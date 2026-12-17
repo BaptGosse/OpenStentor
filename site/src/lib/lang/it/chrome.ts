@@ -15,7 +15,7 @@ export const CHROME: Chrome = {
 	sourceSoon: 'Il codice sorgente sarà pubblicato con la prima versione.',
 	skip: 'Vai al contenuto',
 	legal:
-		`${NAME} è un progetto indipendente. Non è affiliato a RØDE Microphones, né approvato o sostenuto da questa società. RØDE e RØDECaster sono marchi del rispettivo titolare.`,
+		`${NAME} è un progetto indipendente. Non è affiliato a RØDE Microphones, né approvato o sostenuto da questa società. RØDE e RØDECaster sono marchi del rispettivo titolare. La console mostrata su questo sito è il RØDECaster Pro II, progettato e prodotto da RØDE.`,
 	licence: ['Software libero con', 'licenza Mozilla Public License 2.0'],
 	reserved: 'Il nome e il logo sono riservati.',
 	source: 'Codice sorgente',
