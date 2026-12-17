@@ -134,6 +134,16 @@ export struct MixProfileRow {
     detail: string,
 }
 
+/// One source in the question asked before a mix is brought back.
+export struct MixChangeRow {
+    name: string,
+    /// Its level then, after the one it has now when they differ.
+    level: string,
+    detail: string,
+    /// It plays louder than now.
+    louder: bool,
+}
+
 export struct MixInfoRow {
     label: string,
     value: string,
@@ -240,6 +250,10 @@ export global MixesPage {
     in property <string> ask-message;
     in property <string> ask-confirm;
     in property <bool> ask-danger;
+    /// Every source with its level, when the question is about a whole mix.
+    in property <[MixChangeRow]> ask-rows;
+    /// The question has just been asked again with other levels: for a moment it takes no answer.
+    in-out property <bool> ask-again;
 
     callback refresh();
     callback why(int, int);

@@ -6,9 +6,9 @@ import { SourceBar, SourcesBody } from "mixes/sources.slint";
 import { CheckTab } from "mixes/check.slint";
 import { MatrixTab } from "mixes/matrix.slint";
 import { SettingsTab } from "mixes/settings.slint";
-import { ProfilesSheet } from "mixes/profiles.slint";
+import { ProfilesSheet, ChangesDialog } from "mixes/profiles.slint";
 
-export { MixesPage, MixOutput, MixStrip, MixHearer, MixSourceItem, MixCheck, MixCellView, MixOutputColumn, MixSourceRow, MixCursor, MixHeadphone, MixPreset, MixInfoRow, MixProfileRow } from "mixes/state.slint";
+export { MixesPage, MixOutput, MixStrip, MixHearer, MixSourceItem, MixCheck, MixCellView, MixOutputColumn, MixSourceRow, MixCursor, MixHeadphone, MixPreset, MixInfoRow, MixProfileRow, MixChangeRow } from "mixes/state.slint";
 
 /// Who hears what: the people and places of the console, the question as the title, and one
 /// strip of the console for each source.
@@ -132,7 +132,16 @@ export component MixesView inherits Rectangle {
         }
     }
 
-    if MixesPage.asking: Dialog {
+    Timer {
+        interval: 700ms;
+        running: MixesPage.ask-again;
+        triggered => {
+            MixesPage.ask-again = false;
+        }
+    }
+
+    if MixesPage.asking && MixesPage.ask-rows.length > 0: ChangesDialog { }
+    if MixesPage.asking && MixesPage.ask-rows.length == 0: Dialog {
         title: MixesPage.ask-title;
         message: MixesPage.ask-message;
         confirm-text: MixesPage.ask-confirm;

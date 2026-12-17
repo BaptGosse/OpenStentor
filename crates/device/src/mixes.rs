@@ -28,6 +28,12 @@ pub const OUTPUTS: usize = 13;
 /// Range of `DUCKER.duckerDepth` offered, in dB. The console accepts lower values.
 pub const DUCKER_DEPTH_DB: (f64, f64) = (-12.0, 0.0);
 
+/// Half a step of a fader: levels closer than that are the same one.
+pub const HALF_STEP: f32 = 0.5 / 127.0;
+
+/// What the rounding of the console can change in a level.
+const ROUNDING: f32 = 1e-5;
+
 /// Step of the ducker depth, in dB.
 pub const DUCKER_STEP_DB: f64 = 0.1;
 
@@ -802,6 +808,35 @@ pub struct CellMemo {
     pub state: CellState,
     /// `level` of `mixLevelWithAnchor`, kept for an unlinked cell only.
     pub level: Option<f32>,
+    /// Position of the fader when that level was read; none for a level that stands by itself.
+    pub anchor: Option<f32>,
+}
+
+impl CellMemo {
+    /// A cell that follows its fader or is off.
+    pub fn plain(source: i64, state: CellState) -> CellMemo {
+        CellMemo { source, state, level: None, anchor: None }
+    }
+
+    /// Whether `now` is this own level within `step`: the same level, or the same distance from
+    /// the fader, which is what stays when the fader moves.
+    fn keeps(&self, now: Anchored, step: f32) -> bool {
+        let Some(level) = self.level else { return false };
+        (now.level - level).abs() < step
+            || self.anchor.is_some_and(|anchor| (now.offset() - (level - anchor)).abs() < step)
+    }
+
+    /// Whether `now`, as [`output_memo`] reads it, is still this cell. A fader that moved does not
+    /// count.
+    pub fn holds(&self, now: &CellMemo) -> bool {
+        let level = match (self.level, now.level) {
+            (Some(_), Some(level)) => {
+                self.keeps(Anchored::new(level, now.anchor.unwrap_or(level)), HALF_STEP)
+            }
+            (was, is) => was == is,
+        };
+        self.source == now.source && self.state == now.state && level
+    }
 }
 
 /// An output with its mode and cells: what a group of edits changes, to put back or to copy.
@@ -822,10 +857,12 @@ pub fn output_memo(tree: &Node, output: usize) -> Option<OutputMemo> {
         .iter()
         .filter_map(|block| {
             let cell = block.cells.get(output)?;
+            let own = cell.value.filter(|_| cell.state == CellState::Unlinked);
             Some(CellMemo {
                 source: block.source,
                 state: cell.state,
-                level: cell.value.filter(|_| cell.state == CellState::Unlinked).map(|v| v.level),
+                level: own.map(|v| v.level),
+                anchor: own.map(|v| v.anchor),
             })
         })
         .collect();
@@ -841,16 +878,13 @@ pub fn effective_memo(tree: &Node, output: usize) -> Option<OutputMemo> {
         Some(OutputMode::Custom) => {}
         Some(OutputMode::MixMinus) => {
             for cell in &mut memo.cells {
-                *cell = CellMemo {
-                    source: cell.source,
-                    state: if Some(cell.source) == echo { CellState::Disabled } else { CellState::Linked },
-                    level: None,
-                };
+                let state = if Some(cell.source) == echo { CellState::Disabled } else { CellState::Linked };
+                *cell = CellMemo::plain(cell.source, state);
             }
         }
         _ => {
             for cell in &mut memo.cells {
-                *cell = CellMemo { source: cell.source, state: CellState::Linked, level: None };
+                *cell = CellMemo::plain(cell.source, CellState::Linked);
             }
         }
     }
@@ -860,7 +894,8 @@ pub fn effective_memo(tree: &Node, output: usize) -> Option<OutputMemo> {
 
 /// Puts an output back as `memo` says: its mode, then each cell, then the own level of the
 /// unlinked ones. An output that starts to play its own mix does it last, once the cells are right:
-/// it would be heard with the mix that was kept in them otherwise.
+/// it would be heard with the mix that was kept in them otherwise. An own level that only went along
+/// with its fader is left alone; one that has to be written is written as it was heard.
 pub fn restore_edit(tree: &Node, memo: &OutputMemo) -> MixEdit {
     let mut edit = MixEdit::default();
     let mut mode = memo
@@ -876,7 +911,7 @@ pub fn restore_edit(tree: &Node, memo: &OutputMemo) -> MixEdit {
         let Some(node) = tree.at(&path) else { continue };
         if let (CellState::Unlinked, Some(level), Some(at)) =
             (cell.state, cell.level, Anchored::from_node(node))
-            && (cell_state(node) != CellState::Unlinked || (at.level - level).abs() > 1e-6)
+            && (cell_state(node) != CellState::Unlinked || !cell.keeps(at, ROUNDING))
         {
             edit.changes.push(property(&path, "mixLevelWithAnchor", at.with_level(level).value()));
             edit.cell_levels = true;
@@ -910,32 +945,46 @@ pub fn carried_out(tree: &Node, changes: &[Change]) -> Node {
 
 impl OutputMemo {
     /// Whether the output is still like this on `tree`: same mode, same cells, and own levels that
-    /// differ by less than half a step of a fader.
+    /// differ by less than half a step of a fader or went along with their fader.
     pub fn holds(&self, tree: &Node) -> bool {
         let Some(now) = output_memo(tree, self.output) else { return false };
-        let near = |a: Option<f32>, b: Option<f32>| match (a, b) {
-            (Some(a), Some(b)) => (a - b).abs() < 0.5 / 127.0,
-            (a, b) => a == b,
-        };
         now.mode == self.mode
             && now.cells.len() == self.cells.len()
-            && now
-                .cells
-                .iter()
-                .zip(&self.cells)
-                .all(|(a, b)| a.source == b.source && a.state == b.state && near(a.level, b.level))
+            && self.cells.iter().zip(&now.cells).all(|(was, is)| was.holds(is))
     }
 }
 
-/// Makes output `to` play what output `from` plays, as a custom mix.
-pub fn copy_output_edit(tree: &Node, from: usize, to: usize) -> Option<MixEdit> {
+/// Turns the source that comes from the output of `memo` off while that output is in mix-minus:
+/// whoever is there would hear themselves otherwise. Gives that source when `memo` had it on.
+pub fn keep_echo_out(tree: &Node, memo: &mut OutputMemo) -> Option<i64> {
+    if output_mode(tree, memo.output) != Some(OutputMode::MixMinus) {
+        return None;
+    }
+    let echo = OutputKind::from_index(memo.output).echo_source()?;
+    let cell = memo.cells.iter_mut().find(|c| c.source == echo && c.state != CellState::Disabled)?;
+    *cell = CellMemo::plain(echo, CellState::Disabled);
+    Some(echo)
+}
+
+/// What output `to` is to play to copy output `from`, with the source that [`keep_echo_out`] turned
+/// off.
+pub fn copy_memo(tree: &Node, from: usize, to: usize) -> Option<(OutputMemo, Option<i64>)> {
     if from == to {
         return None;
     }
     let mut memo = effective_memo(tree, from)?;
     output_memo(tree, to)?;
     memo.output = to;
-    Some(restore_edit(tree, &memo))
+    for cell in &mut memo.cells {
+        cell.anchor = None;
+    }
+    let echo = keep_echo_out(tree, &mut memo);
+    Some((memo, echo))
+}
+
+/// Makes output `to` play what output `from` plays, as a custom mix.
+pub fn copy_output_edit(tree: &Node, from: usize, to: usize) -> Option<MixEdit> {
+    copy_memo(tree, from, to).map(|(memo, _)| restore_edit(tree, &memo))
 }
 
 /// Makes every cell of an output follow its fader again; the output keeps its mode.
@@ -943,7 +992,7 @@ pub fn reset_output_edit(tree: &Node, output: usize) -> Option<MixEdit> {
     let mut memo = output_memo(tree, output)?;
     memo.mode = None;
     for cell in &mut memo.cells {
-        *cell = CellMemo { source: cell.source, state: CellState::Linked, level: None };
+        *cell = CellMemo::plain(cell.source, CellState::Linked);
     }
     Some(restore_edit(tree, &memo))
 }
@@ -1555,6 +1604,23 @@ mod tests {
     }
 
     #[test]
+    fn a_copy_to_an_output_in_mix_minus_keeps_its_own_source_off() {
+        let mut tree = wide_tree(11, OUTPUTS);
+        set_mode(&mut tree, 8, 1);
+        let (memo, echo) = copy_memo(&tree, 0, 8).expect("copy");
+        assert_eq!(echo, Some(8));
+        let after = carried_out(&tree, &copy_output_edit(&tree, 0, 8).expect("copy").changes);
+        assert!(memo.holds(&after));
+        let chat = output_memo(&after, 8).expect("chat");
+        assert_eq!(chat.mode, Some(OutputMode::Custom));
+        assert_eq!(chat.cells[8].state, CellState::Disabled);
+        assert!(chat.cells.iter().all(|c| c.source == 8 || c.state == CellState::Linked));
+        assert_eq!(copy_memo(&tree, 0, 5).expect("recording").1, None, "nobody talks from there");
+        set_mode(&mut tree, 8, 0);
+        assert_eq!(copy_memo(&tree, 0, 8).expect("main mix").1, None, "no protection to keep");
+    }
+
+    #[test]
     fn resetting_a_column_links_every_cell_and_keeps_the_mode() {
         let mut tree = wide_tree(4, OUTPUTS);
         set_mode(&mut tree, 2, 2);
@@ -1574,7 +1640,8 @@ mod tests {
         set_cell_prop(&mut tree, 2, 2, "mixLink", Value::Bool(false));
         set_cell_prop(&mut tree, 2, 2, "mixLevelWithAnchor", Value::String("0.2|0.5".into()));
         let memo = output_memo(&tree, 2).expect("memo");
-        assert_eq!(memo.cells[2], CellMemo { source: 2, state: CellState::Unlinked, level: Some(0.2) });
+        let own = CellMemo { source: 2, state: CellState::Unlinked, level: Some(0.2), anchor: Some(0.5) };
+        assert_eq!(memo.cells[2], own);
         assert!(restore_edit(&tree, &memo).is_empty(), "nothing changed, nothing to undo");
         let mut changed = tree.clone();
         set_mode(&mut changed, 2, 0);
@@ -1593,8 +1660,20 @@ mod tests {
         let mut later = tree.clone();
         set_cell_prop(&mut later, 2, 2, "mixLevelWithAnchor", Value::String("0.202|0.9".into()));
         assert!(memo.holds(&later), "the fader moved, the own level did not");
+        set_cell_prop(&mut later, 2, 2, "mixLevelWithAnchor", Value::String("0.6|0.9".into()));
+        assert!(memo.holds(&later), "the own level went along with the fader");
+        assert!(restore_edit(&later, &memo).is_empty(), "a source nobody touched is not written");
         set_cell_prop(&mut later, 2, 2, "mixLevelWithAnchor", Value::String("0.3|0.9".into()));
         assert!(!memo.holds(&later));
+        assert_eq!(
+            restore_edit(&later, &memo).changes,
+            vec![Change::PropertyChanged {
+                path: mix_path(&tree, 2, 2).expect("cell"),
+                name: "mixLevelWithAnchor".into(),
+                value: Value::String("0.2|0.9".into())
+            }],
+            "the level that was heard, wherever the fader is now"
+        );
         let to_main = OutputMemo { mode: Some(OutputMode::MainMix), ..memo };
         let back = restore_edit(&tree, &to_main);
         assert_eq!(names(&back.changes), ["outputMixMinus"], "leaving the own mix comes first");

@@ -33,6 +33,7 @@ pub enum ToastOwner {
     Console,
     Channels,
     Pads,
+    Mixes,
     Shows,
     /// The desk, for what happens on a console that is not shown.
     Desk,
