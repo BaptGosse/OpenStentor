@@ -17,6 +17,7 @@ pub mod roster;
 pub mod service;
 pub mod socket;
 pub mod sounds;
+pub mod tiles;
 pub mod token;
 pub mod types;
 pub mod ws;

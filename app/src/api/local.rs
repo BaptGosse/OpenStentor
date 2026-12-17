@@ -38,6 +38,15 @@ impl<T: Transport> Local<T> {
     }
 
     pub fn call(&mut self, command: &Command) -> Result<Json, ApiError> {
+        if matches!(command, Command::SoundPlay { .. } | Command::SoundStop { .. }) {
+            return Err(ApiError::new(
+                ErrorCode::NotRunning,
+                "the sounds of the soundboard play from the application, and it is not running: open OpenStentor first",
+            ));
+        }
+        if let Some(answer) = super::tiles::answer(command, Access::Local) {
+            return answer;
+        }
         let snap = self.snapshot();
         let ctx = Context { access: Access::Local, shows_dir: &self.shows_dir };
         match exec::run(command, &snap, &ctx)? {

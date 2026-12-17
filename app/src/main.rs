@@ -356,6 +356,9 @@ fn confirmation(command: &Command) -> String {
         Command::RawSet { .. } => "Written.".into(),
         Command::MidiNote { .. } => "Note played.".into(),
         Command::AppShow => "The window is shown.".into(),
+        Command::SoundPlay { name } => format!("{name} pressed."),
+        Command::SoundStop { name: Some(name) } => format!("{name} stopped."),
+        Command::SoundStop { name: None } => "Every sound is stopped.".into(),
         _ => "Done.".into(),
     }
 }
@@ -366,6 +369,30 @@ fn plain(value: &Json) -> String {
         Json::Null => "-".into(),
         other => other.to_string(),
     }
+}
+
+fn format_sounds(value: &Json) -> String {
+    let mut out = String::new();
+    for page in value["pages"].as_array().into_iter().flatten() {
+        let name = page["name"].as_str().filter(|n| !n.is_empty()).map_or_else(
+            || format!("Page {}", plain(&page["page"])),
+            str::to_string,
+        );
+        out.push_str(&format!("{name}\n"));
+        for tile in page["tiles"].as_array().into_iter().flatten() {
+            let state = flags(&[
+                (tile["playing"].as_bool() == Some(true), "playing"),
+                (tile["gone"].as_bool() == Some(true), "sound gone"),
+            ]);
+            out.push_str(&format!(
+                "  {:<28} {:<8} {:>3}%  {state}\n",
+                plain(&tile["name"]),
+                plain(&tile["mode"]),
+                plain(&tile["volume"])
+            ));
+        }
+    }
+    if out.is_empty() { "The soundboard is empty.\n".into() } else { out }
 }
 
 fn format_result(command: &Command, value: &Json) -> Result<String, String> {
@@ -399,6 +426,7 @@ fn format_result(command: &Command, value: &Json) -> Result<String, String> {
             }
             out
         }
+        Command::Sounds => format_sounds(value),
         Command::Shows => {
             let mut out = String::new();
             for show in typed::<Vec<ShowEntry>>(value)? {
@@ -503,6 +531,20 @@ fn execute(run: Run) -> Result<(), String> {
                 Err(_) => list_consoles(run)?,
             };
             print_value(run, &Command::Consoles, &value)
+        }
+        Task::Call(command) if openstentor_app::api::tiles::is_tile_command(command) => {
+            let value = match Client::connect(&socket_path(&run.demo)) {
+                Ok(mut client) => client.call(command).map_err(hint)?,
+                Err(_) if *command == Command::Sounds => {
+                    openstentor_app::api::tiles::answer(command, Access::Local)
+                        .unwrap_or(Ok(Json::Null))
+                        .map_err(hint)?
+                }
+                Err(_) => {
+                    return Err("the sounds of the soundboard play from the application, and it is not running: open OpenStentor first".into());
+                }
+            };
+            print_value(run, command, &value)
         }
         Task::Call(command) => {
             let mut caller = Caller::open(&Wanted::of(run))?;
