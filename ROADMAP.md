@@ -13,6 +13,10 @@ README says which: [what works today](README.md#what-works-today). What is not p
 Settings, "Under test": restoring a show, importing a board, deleting unused files and writing the level of a
 physical channel.
 
+Version 0.2.0, still a beta, adds the interface in nine languages, a recorder that puts a sound on a pad, editing and
+export of the recordings copied to the computer, desktop notifications and global keyboard shortcuts. All of it was
+written against the simulated console; none of it has been tried on a real one.
+
 ## Next: prove it
 
 This is the work that matters most. Each line of the [test book](docs/tests/README.md) gets its result, by the
@@ -34,7 +38,7 @@ settle). Anything that fails is fixed before anything new is added.
 | [#15 Every system, every processor](https://github.com/BaptGosse/OpenStentor/issues/15) | the first real runs on Windows and macOS, a freeze protection for them, signed installers, Homebrew and winget, a Raspberry Pi 4 |
 | [#20 RØDECaster Duo](https://github.com/BaptGosse/OpenStentor/issues/20) | every page checked with the simulated Duo, shows between a Pro II and a Duo, checks on a real Duo by someone who owns one |
 | [#21 Two consoles at the same time](https://github.com/BaptGosse/OpenStentor/issues/21) | the switcher, names, own windows, storage attached to the right console, checks on two real consoles |
-| [#16 Accessibility and languages](https://github.com/BaptGosse/OpenStentor/issues/16) | full keyboard use with visible focus, screen reader names, high contrast, reduced motion, text size, the translations, language taken from the system |
+| [#16 Accessibility and languages](https://github.com/BaptGosse/OpenStentor/issues/16) | full keyboard use with visible focus, screen reader names, high contrast, reduced motion, text size, a native speaker's reading of each of the nine translations |
 
 ## Later: the rest of the console
 
@@ -42,11 +46,11 @@ settle). Anything that fails is fixed before anything new is added.
 |------|--------------|
 | [#5 Inputs and microphones](https://github.com/BaptGosse/OpenStentor/issues/5) | line, instrument and wireless inputs, channel name and colour |
 | [#7 Pads and soundboard](https://github.com/BaptGosse/OpenStentor/issues/7) | drag and drop of several files onto pads |
-| [#8 Recordings](https://github.com/BaptGosse/OpenStentor/issues/8) | playing recordings on the console, rename and delete, storage health and safe eject |
+| [#8 Recordings](https://github.com/BaptGosse/OpenStentor/issues/8) | playing recordings on the console, deleting them there, storage health and safe eject |
 | [#9 Shows and backups](https://github.com/BaptGosse/OpenStentor/issues/9) | switching between the shows stored on the console, importing shows exported by the console |
 | [#11 Console settings, network and calls](https://github.com/BaptGosse/OpenStentor/issues/11) | Wi-Fi and Ethernet, Bluetooth pairing, CallMe and SIP, RØDECaster Sync, the firmware check |
 | [#12 Computer audio integration](https://github.com/BaptGosse/OpenStentor/issues/12) | playing pad sounds from the computer |
-| [#13 Automation and remote control](https://github.com/BaptGosse/OpenStentor/issues/13) | global shortcuts, actions triggered by pads, a tray icon with notifications |
+| [#13 Automation and remote control](https://github.com/BaptGosse/OpenStentor/issues/13) | global shortcuts on Windows, macOS and desktops without the portal, notifications with a button on Windows and macOS, all of it checked on real desktops |
 | [#3 Beautiful interface](https://github.com/BaptGosse/OpenStentor/issues/3) | undo for the settings changed from OpenStentor |
 | [#22 Android](https://github.com/BaptGosse/OpenStentor/issues/22) | a study on a real device, then a remote page for phones and tablets, or the console plugged into the device |
 

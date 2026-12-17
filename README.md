@@ -22,7 +22,7 @@
 OpenStentor is made for people who podcast and stream, and it is open to developers too. It runs on Linux
 first, where RØDE has no app. It is an independent project: see [Independence](#independence).
 
-**Status: first public version, a beta (0.1.0).** Read [what works today](#what-works-today) before you trust it with a show.
+**Status: a beta (0.2.0).** Read [what works today](#what-works-today) before you trust it with a show.
 Little of it has been checked on a real console yet, and that section says which.
 
 ## What it does
@@ -34,16 +34,19 @@ essential controls in plain words, or the advanced mode, which shows every param
   the record key and level meters follow the real one, and you can use them from the screen or the keyboard.
 - **Channels**: the source of each channel, microphone gain, 48 V with a warning, and the voice processing:
   depth, sparkle and punch, or the equaliser, compressor, gate, de-esser and the others one by one, with curves.
-- **Pads**: every pad type, sounds sent from your computer (converted for you), trim and fades, boards you can
-  copy, move, import and export, and a sound library with preview.
+- **Pads**: every pad type, sounds sent from your computer (converted for you), a recorder that puts what the
+  console sends on a pad, trim and fades, boards you can copy, move, import and export, and a sound library with
+  preview.
 - **Mixes**: who hears what. The routing of every output, custom mixes, headphones, monitor, Bluetooth, ducker
   and emergency mute.
-- **Recordings**: record, pause, mark and stop, then copy the files to your computer, checked file by file.
+- **Recordings**: record, pause, mark and stop, then copy the files to your computer, checked file by file. The
+  copies open on a waveform: listen from any place, cut the start, the end or a passage without touching the
+  original, and export for podcasts or video sites with a title, a cover and chapters.
 - **Shows**: save the whole console to a file, compare two shows, keep automatic backups, and restore with a
   preview of every change. A show holds no Wi-Fi password or account unless you ask.
 - **Computer**: which application plays on which console channel, and one click to move it (Linux).
-- **Settings**: the console menus, the application, remote control, MIDI bindings, the freeze guard and a
-  diagnostics report without personal data.
+- **Settings**: the console menus, the application and its language, desktop notifications, keyboard shortcuts,
+  remote control, MIDI bindings, the freeze guard and a diagnostics report without personal data.
 - **About**: version, licences and the independence notice.
 
 ## What works today
@@ -62,14 +65,15 @@ is in the [test book](docs/tests/README.md); two hardware lines of it have been 
 | Mute, listen, virtual faders and pads from the computer | Under test |
 | Sending sounds to pads, boards, sound library | Under test |
 | Recording control, copying recordings, multitrack export | Under test |
+| Recording a sound onto a pad, cutting and exporting recordings | Under test |
 | Backups, comparing shows, restoring a show | Under test, restoring is off until you switch it on |
 | Application routing, combined sources, noise reduction | Under test |
 | Command line, local socket, WebSocket, OSC, MIDI | Under test |
 | The freeze guard service of the packages | Under test |
 | Importing boards, deleting unused files | Under test, off until you switch them on |
 | Wi-Fi, Bluetooth, CallMe and SIP settings, firmware check | Planned |
-| Playing recordings on the console, rename and delete | Planned |
-| Global shortcuts, pad actions, tray icon | Planned |
+| Playing recordings on the console, deleting them there | Planned |
+| Notifications, global shortcuts, tray icon | Under test; the shortcuts need a desktop with the GlobalShortcuts portal (GNOME 48 and later, KDE) |
 | Full keyboard and screen reader use, text size | Planned |
 
 | System | State |
@@ -86,7 +90,7 @@ Details per system: [docs/platforms.md](docs/platforms.md). To make a release: [
 
 ## Install
 
-**This is a beta (0.1.0).** Little of it has been confirmed on a real console, and the Windows and macOS files have
+**This is a beta (0.2.0).** Little of it has been confirmed on a real console, and the Windows and macOS files have
 never been started on a real machine. Do not use it for the first time during a live show, and save your setup first.
 Every file is on the [releases page](https://github.com/BaptGosse/OpenStentor/releases), with `SHA256SUMS` to check
 them: `sha256sum -c SHA256SUMS --ignore-missing`.
@@ -134,8 +138,11 @@ number. Never share a show that you saved with credentials.
 ## Languages and themes
 
 The theme is System, Light or Dark (Settings, Appearance and language). System follows your desktop and is light
-when the desktop says nothing; your own choice wins and is kept. The interface is in English today. French, German,
-Dutch, Italian, Spanish, Simplified Chinese, Russian and Danish are in preparation, and will follow your system.
+when the desktop says nothing; your own choice wins and is kept. The interface speaks English, French, German,
+Dutch, Italian, Spanish, Simplified Chinese, Russian and Danish. It follows the language of your computer, and the
+same place changes it at once. A wrong word is worth an issue, and a native speaker's reading is welcome:
+[CONTRIBUTING.md](CONTRIBUTING.md#translations). The Chinese interface needs a font with the Han characters on the
+system.
 
 ## Help and contributing
 
