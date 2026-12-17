@@ -14,7 +14,6 @@ previous=${4:-}
 arch=$(uname -m)
 
 apk add --no-cache bash coreutils findutils grep xvfb xvfb-run xauth libx11 libxkbcommon-x11 libxcursor libxi libxrandr font-dejavu desktop-file-utils openrc >/dev/null
-cp "$key" /etc/apk/keys/
 
 main=$(ls "$packages"/openstentor-[0-9]*."$arch".apk)
 openrc=$(ls "$packages"/openstentor-openrc-[0-9]*."$arch".apk)
@@ -22,10 +21,13 @@ if [ -n "$previous" ] && old=$(ls "$previous"/openstentor-[0-9]*."$arch".apk 2>/
     step "install the previous version, then update to this one"
     apk add --allow-untrusted "$old"
     openstentor --version
+    # Each build signs with a key of its own under the same name: with this one in place, apk calls the previous package bad.
+    cp "$key" /etc/apk/keys/
     apk add --upgrade "$main" "$openrc"
     [ "$(apk info -e openstentor | wc -l)" -eq 1 ] || fail "two versions are installed"
 else
     step "no previous version of the apk exists: the update was not tried"
+    cp "$key" /etc/apk/keys/
     apk add "$main" "$openrc"
 fi
 installed "$version"
