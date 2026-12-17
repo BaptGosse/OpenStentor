@@ -15,7 +15,7 @@ use openstentor_device::Capability;
 use openstentor_device::remedy::{Problem, Remedy};
 use openstentor_device::safety::{self, Protection};
 use openstentor_i18n::{self as i18n, tr, tr_noop};
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::api::Service;
 use crate::api::midi::{self, Binding, Kind, Message};
@@ -393,7 +393,6 @@ impl Shared {
         let prefs = self.prefs.borrow().clone();
         let running = self.service.borrow().as_ref().map_or((false, false), Service::running);
         let warnings = self.service.borrow().as_ref().map(|s| s.warnings.join("\n")).unwrap_or_default();
-        let bindings = self.bindings_rows(&prefs);
         let deleted = self.deleted.borrow().as_ref().map(|(_, b)| binding_name(b)).unwrap_or_default();
         let midi_state = if !prefs.midi_enabled {
             String::new()
@@ -440,7 +439,7 @@ impl Shared {
             page.set_bridge_warning(warnings.as_str().into());
             page.set_midi_enabled(prefs.midi_enabled);
             page.set_midi_state(midi_state.as_str().into());
-            page.set_bindings(ModelRc::new(VecModel::from(bindings.clone())));
+            page.set_bindings(ModelRc::new(VecModel::from(Self::bindings_rows(&prefs, ui))));
             page.set_deleted_binding(deleted.as_str().into());
             page.set_physical_level(prefs.physical_level);
             let test = ui.global::<UnderTest>();
@@ -454,8 +453,9 @@ impl Shared {
         pad_link::show_everywhere(self);
     }
 
-    fn bindings_rows(&self, prefs: &Preferences) -> Vec<BindingRow> {
-        let given: Vec<Option<String>> = self.ui().map(|ui| given_names(&ui)).unwrap_or_default();
+    /// The bindings, with the names given to the channels of the console that this window shows.
+    fn bindings_rows(prefs: &Preferences, ui: &Component) -> Vec<BindingRow> {
+        let given = given_names(ui);
         let name_of = |n: i32| usize::try_from(n - 1).ok().and_then(|i| given.get(i).cloned().flatten());
         prefs
             .midi_bindings
@@ -470,7 +470,7 @@ impl Shared {
 }
 
 /// The names the person gave to the channels of the console shown, the physical faders first.
-fn given_names(ui: &AppWindow) -> Vec<Option<String>> {
+fn given_names(ui: &Component) -> Vec<Option<String>> {
     let named = |s: crate::Strip| s.given.then(|| s.name.to_string());
     let mut all: Vec<Option<String>> = ui.get_physical_strips().iter().map(named).collect();
     all.extend(ui.get_virtual_strips().iter().map(named));
