@@ -28,6 +28,10 @@ use crate::{ToastKind, Ui, desk};
 /// Name of the variable that brings the demo to a state for pictures: words separated by commas.
 /// `shortcuts-bound`, `shortcuts-none`, `shortcuts-failed`; `notifications-none`.
 pub const STATE_VARIABLE: &str = "OPENSTENTOR_DESKTOP_STATE";
+/// Time a portal that stopped has to be there again.
+const PORTAL_BACK: Duration = Duration::from_secs(2);
+/// A portal that stops again this soon is not asked by itself any more.
+const STEADY: Duration = Duration::from_secs(60);
 
 /// How the global shortcuts stand.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -43,6 +47,8 @@ pub enum Keys {
     /// The shortcuts are registered; each has the key the desktop gave it, or none.
     Bound,
     Failed(String),
+    /// The shortcuts answered, and the desktop ended them.
+    Stopped,
 }
 
 /// What the page of the shortcuts shows.
@@ -61,6 +67,16 @@ struct Seen {
     muted: HashMap<u8, bool>,
 }
 
+/// The session with the portal. Each time one is asked for has its number: what an earlier one still
+/// says is ignored.
+#[derive(Default)]
+struct Link {
+    serial: u32,
+    session: Option<Arc<platform::shortcuts::Session>>,
+    /// When the portal was last asked again because it had stopped.
+    again: Option<Instant>,
+}
+
 struct Inner {
     demo: bool,
     policy: Mutex<Policy>,
@@ -69,7 +85,7 @@ struct Inner {
     tray: Mutex<Option<Tray>>,
     sent: Mutex<Vec<Notice>>,
     keys: Mutex<(Keys, HashMap<String, String>)>,
-    session: Mutex<Option<platform::shortcuts::Session>>,
+    link: Mutex<Link>,
     /// 0 not known, 1 the desktop shows notifications, 2 it does not.
     service: AtomicU8,
 }
@@ -106,7 +122,7 @@ impl Inner {
             tray: Mutex::default(),
             sent: Mutex::default(),
             keys: Mutex::new((Keys::Asking, HashMap::new())),
-            session: Mutex::default(),
+            link: Mutex::default(),
             service: AtomicU8::new(0),
         }
     }
@@ -149,6 +165,7 @@ impl Inner {
     }
 
     fn tray_state(&self) -> TrayState {
+        let mut state = TrayState { emergency: shortcuts::runner().follow(), ..TrayState::default() };
         let seen = lock(&self.seen);
         for console in seen.values() {
             state.recording |= console.recording;
@@ -164,7 +181,6 @@ impl Inner {
     fn show_in_tray(&self) {
         let state = self.tray_state();
         if let Some(tray) = lock(&self.tray).as_ref() {
-        let mut state = TrayState { emergency: shortcuts::runner().follow(), ..TrayState::default() };
             tray.set_state(state);
         }
     }
@@ -205,42 +221,121 @@ impl Inner {
     fn heard(self: &Arc<Inner>, event: ShortcutEvent) {
         match event {
             ShortcutEvent::Pressed(id) => {
-                if let Some(action) = Action::from_id(&id) {
+                if let Some(action) = Action::from_id(&id)
+                    && shortcuts::runner().key_down(action, Instant::now())
+                {
                     run_and_tell(action);
+                }
+            }
+            ShortcutEvent::Released(id) => {
+                if let Some(action) = Action::from_id(&id) {
+                    shortcuts::runner().key_up(action);
                 }
             }
             ShortcutEvent::Keys(list) => {
                 lock(&self.keys).1 = list.into_iter().collect();
                 refresh_page();
             }
+            ShortcutEvent::Closed => self.ended(false),
+            ShortcutEvent::Restarted => self.ended(true),
         }
     }
 
-    /// Opens the session with the portal when there is none.
-    fn ensure_session(self: &Arc<Inner>) -> Result<(), String> {
-        let mut session = lock(&self.session);
-        if session.is_some() {
-            return Ok(());
+    /// Stops hearing the session, if there is one, and gives the number of the next one.
+    fn let_go(&self) -> (u32, Option<Arc<platform::shortcuts::Session>>) {
+        let mut link = lock(&self.link);
+        link.serial = link.serial.wrapping_add(1);
+        (link.serial, link.session.take())
+    }
+
+    /// [`Inner::let_go`], and tells the portal.
+    fn end_session(&self) -> u32 {
+        let (serial, session) = self.let_go();
+        if let Some(session) = session {
+            session.close();
         }
+        serial
+    }
+
+    fn is_current(&self, serial: u32) -> bool {
+        lock(&self.link).serial == serial
+    }
+
+    /// Whether a portal that stopped is worth asking again at `now`.
+    fn try_again(&self, now: Instant) -> bool {
+        let before = lock(&self.link).again.replace(now);
+        before.is_none_or(|at| now.saturating_duration_since(at) >= STEADY)
+    }
+
+    /// The session ended by itself. When the portal only started again, the shortcuts are registered
+    /// again, as at each start of the application; otherwise the person is told. A registration that
+    /// was waiting for its answer says by itself that it failed.
+    fn ended(self: &Arc<Inner>, restarted: bool) {
+        if lock(&self.keys).0 != Keys::Bound {
+            return;
+        }
+        let (serial, _) = self.let_go();
+        if !restarted || !self.try_again(Instant::now()) {
+            return self.stopped();
+        }
+        if self.demo {
+            return;
+        }
+        self.set_keys(Keys::Asking);
+        let inner = self.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(PORTAL_BACK);
+            if inner.is_current(serial) && !inner.bind() {
+                inner.stopped();
+            }
+        });
+    }
+
+    /// The shortcuts do not answer any more: says it in the settings and in the window.
+    fn stopped(&self) {
+        *lock(&self.keys) = (Keys::Stopped, HashMap::new());
+        refresh_page();
+        say_in_window(shortcuts_stopped());
+    }
+
+    /// Opens a session with the portal and registers the shortcuts in it. No lock is held while the
+    /// desktop and the person answer.
+    fn register(self: &Arc<Inner>, serial: u32) -> Result<Vec<(String, String)>, String> {
         let wanted: Vec<Shortcut> =
             Action::all().into_iter().map(|a| Shortcut { id: a.id(), description: a.name() }).collect();
         let weak: Weak<Inner> = Arc::downgrade(self);
         let heard = Arc::new(move |event| {
-            if let Some(inner) = weak.upgrade() {
+            if let Some(inner) = weak.upgrade().filter(|inner| inner.is_current(serial)) {
                 inner.heard(event);
             }
         });
-        *session = Some(platform::shortcuts::open(wanted, heard)?);
-        Ok(())
+        let session = Arc::new(platform::shortcuts::open(wanted, heard)?);
+        {
+            let mut link = lock(&self.link);
+            if link.serial == serial {
+                link.session = Some(session.clone());
+            }
+        }
+        if !self.is_current(serial) {
+            session.close();
+            return Err("cancelled".into());
+        }
+        session.bind()
     }
 
-    /// Registers the shortcuts, which makes the desktop ask for their keys; waits for the answer.
-    fn bind(self: &Arc<Inner>) {
+    /// Registers the shortcuts, which makes the desktop ask for their keys; waits for the answer. A
+    /// session takes them once, so that each time has its own, and a failure leaves none. False when
+    /// they are not registered, unless another request took the place of this one.
+    fn bind(self: &Arc<Inner>) -> bool {
         self.set_keys(Keys::Waiting);
-        let outcome = self.ensure_session().and_then(|()| match lock(&self.session).as_ref() {
-            Some(session) => session.bind(),
-            None => Err("no session".into()),
-        });
+        let serial = self.end_session();
+        let outcome = self.register(serial);
+        if !self.is_current(serial) {
+            return true;
+        }
+        if outcome.is_err() {
+            self.end_session();
+        }
         match outcome {
             Ok(list) => {
                 {
@@ -256,9 +351,12 @@ impl Inner {
                         }
                     });
                 });
+                true
             }
-            Err(why) if why == "cancelled" => self.set_keys(Keys::NotChosen),
-            Err(why) => self.set_keys(Keys::Failed(why)),
+            Err(why) => {
+                self.set_keys(if why == "cancelled" { Keys::NotChosen } else { Keys::Failed(why) });
+                false
+            }
         }
     }
 
@@ -411,7 +509,9 @@ pub fn choose_keys() {
     if inner.demo {
         return;
     }
-    std::thread::spawn(move || inner.bind());
+    std::thread::spawn(move || {
+        inner.bind();
+    });
 }
 
 /// The state of the tray, when a demonstration is asked for one.
@@ -423,6 +523,7 @@ pub fn tray_state_for_pictures(words: &[String]) -> TrayState {
         all_muted: has("tray-muted"),
         muted: usize::from(has("tray-muted")),
         paused: false,
+        emergency: if has("tray-muted") { Emergency::PutsBack } else { Emergency::Mutes },
     }
 }
 
@@ -484,11 +585,15 @@ impl Desktop {
 
     /// Closes what was opened with the desktop.
     pub fn stop(&self) {
-        let session = self.inner.session.try_lock().ok().and_then(|mut s| s.take());
-        if let Some(session) = session {
-            session.close();
-        }
+        self.inner.end_session();
     }
+}
+
+/// What the person reads when the desktop ended the shortcuts.
+pub fn shortcuts_stopped() -> String {
+    tr!(
+        "The global shortcuts stopped working: your desktop ended them. Choose the keys again in the settings."
+    )
 }
 
 /// What the person reads under the switches: where the notifications go.
@@ -522,7 +627,6 @@ mod tests {
             destination: None,
             remaining_s: Some(7200),
         })
-        emergency: if has("tray-muted") { Emergency::PutsBack } else { Emergency::Mutes },
     }
 
     fn channel(number: u8, muted: bool) -> Event {
@@ -569,6 +673,31 @@ mod tests {
         assert_eq!(told.len(), 1);
         inner.deliver(told);
         assert_eq!(lock(&inner.sent).len(), 1);
+    }
+
+    #[test]
+    fn shortcuts_the_desktop_ended_are_said_to_have_stopped() {
+        let inner = Arc::new(desktop());
+        inner.ended(false);
+        assert_eq!(lock(&inner.keys).0, Keys::Asking, "there were none");
+        inner.state_for_pictures(&["shortcuts-bound".into()]);
+        let before = lock(&inner.link).serial;
+        inner.ended(false);
+        assert_eq!(*lock(&inner.keys), (Keys::Stopped, HashMap::new()));
+        assert!(!inner.is_current(before), "the session that ended is not heard any more");
+        assert!(!shortcuts_stopped().is_empty());
+    }
+
+    #[test]
+    fn a_portal_that_starts_again_is_asked_again_unless_it_keeps_stopping() {
+        let inner = Arc::new(desktop());
+        let t = Instant::now();
+        assert!(inner.try_again(t));
+        assert!(!inner.try_again(t + Duration::from_secs(5)));
+        assert!(inner.try_again(t + Duration::from_secs(120)));
+        inner.state_for_pictures(&["shortcuts-bound".into()]);
+        inner.ended(true);
+        assert_eq!(lock(&inner.keys).0, Keys::Stopped, "it stopped twice in a row");
     }
 
     #[test]

@@ -163,6 +163,7 @@ fn shortcuts_text() -> ShortcutsText {
         Keys::Failed(why) => {
             (tr!("Not registered"), tr!("The desktop did not register the shortcuts: {why}", why = why))
         }
+        Keys::Stopped => (tr!("Not registered"), desktop::shortcuts_stopped()),
     };
     let rows = view
         .rows

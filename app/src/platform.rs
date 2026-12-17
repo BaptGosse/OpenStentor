@@ -83,10 +83,15 @@ pub struct Shortcut {
 /// What the desktop says of the shortcuts.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ShortcutEvent {
-    /// The shortcut of this name was pressed.
+    /// The shortcut of this name was pressed; a key held down may say it again.
     Pressed(String),
+    Released(String),
     /// The keys changed: each name with its key, empty when it has none.
     Keys(Vec<(String, String)>),
+    /// The desktop closed the session: no shortcut answers any more.
+    Closed,
+    /// The portal stopped or was replaced: the one that comes next knows none of the shortcuts.
+    Restarted,
 }
 
 /// An error for something this system does not offer.

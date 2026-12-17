@@ -3,10 +3,12 @@
 //! says what each shortcut does and is told when one is pressed.
 
 use std::collections::HashMap;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::mpsc::RecvTimeoutError;
+use std::sync::{Arc, mpsc};
+use std::time::Duration;
 
-use zbus::blocking::{Connection, Proxy};
+use zbus::blocking::{Connection, Proxy, connection};
 use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
 
 use crate::background::APP_ID;
@@ -16,6 +18,11 @@ const DESTINATION: &str = "org.freedesktop.portal.Desktop";
 const PATH: &str = "/org/freedesktop/portal/desktop";
 const INTERFACE: &str = "org.freedesktop.portal.GlobalShortcuts";
 const REQUEST: &str = "org.freedesktop.portal.Request";
+const SESSION: &str = "org.freedesktop.portal.Session";
+/// Time the portal has to answer what it answers by itself.
+const ANSWER: Duration = Duration::from_secs(20);
+/// Time the person has to choose the keys in the dialog of the desktop.
+const CHOICE: Duration = Duration::from_secs(10 * 60);
 
 static TOKENS: AtomicU32 = AtomicU32::new(1);
 
@@ -27,9 +34,14 @@ fn token(what: &str) -> String {
     format!("openstentor_{what}_{}", TOKENS.fetch_add(1, Ordering::Relaxed))
 }
 
+/// A connection of its own for each session: closing it ends everything that listens on it.
+fn connect() -> Result<Connection, String> {
+    connection::Builder::session().and_then(|b| b.method_timeout(ANSWER).build()).map_err(wrong)
+}
+
 /// Whether the desktop offers the portal.
 pub fn offered() -> bool {
-    let Ok(connection) = Connection::session() else { return false };
+    let Ok(connection) = connect() else { return false };
     Proxy::new(&connection, DESTINATION, PATH, INTERFACE)
         .and_then(|proxy| proxy.get_property::<u32>("version"))
         .is_ok()
@@ -50,13 +62,14 @@ fn request_path(connection: &Connection, token: &str) -> Result<String, String> 
     Ok(format!("/org/freedesktop/portal/desktop/request/{sender}/{token}"))
 }
 
-/// Calls `method` and waits for the `Response` that follows. The listener is ready before the call,
-/// so that a quick answer is not missed.
+/// Calls `method` and waits at most `limit` for the `Response` that follows. The listener is ready
+/// before the call, so that a quick answer is not missed.
 fn ask<B>(
     connection: &Connection,
     method: &str,
     token: &str,
     body: &B,
+    limit: Duration,
 ) -> Result<HashMap<String, OwnedValue>, String>
 where
     B: serde::Serialize + zbus::zvariant::DynamicType,
@@ -64,10 +77,20 @@ where
     let path = request_path(connection, token)?;
     let request = Proxy::new(connection, DESTINATION, path, REQUEST).map_err(wrong)?;
     let mut answers = request.receive_signal("Response").map_err(wrong)?;
+    let (tell, told) = mpsc::channel();
+    std::thread::spawn(move || {
+        if let Some(message) = answers.next() {
+            let _ = tell.send(message);
+        }
+    });
     let portal = Proxy::new(connection, DESTINATION, PATH, INTERFACE).map_err(wrong)?;
     let _: OwnedObjectPath = portal.call(method, body).map_err(wrong)?;
-    let message = answers.next().ok_or_else(|| wrong("the portal did not answer"))?;
-    drop(request);
+    let message = told.recv_timeout(limit).map_err(|e| {
+        if e == RecvTimeoutError::Timeout {
+            let _ = request.call_noreply("Close", &());
+        }
+        wrong("the portal did not answer")
+    })?;
     let (code, results): (u32, HashMap<String, OwnedValue>) = message.body().deserialize().map_err(wrong)?;
     match code {
         0 => Ok(results),
@@ -116,26 +139,69 @@ fn introduce(connection: &Connection) {
     }
 }
 
-/// Opens a session with the portal and listens to it. `on_event` runs on another thread.
-pub fn open(
-    wanted: Vec<Shortcut>,
-    on_event: Arc<dyn Fn(ShortcutEvent) + Send + Sync>,
-) -> Result<Session, String> {
-    let connection = Connection::session().map_err(wrong)?;
-    introduce(&connection);
-    let portal = Proxy::new(&connection, DESTINATION, PATH, INTERFACE).map_err(wrong)?;
+type OnEvent = Arc<dyn Fn(ShortcutEvent) + Send + Sync>;
+
+/// Opens a session with the portal and listens to it. `on_event` runs on another thread. A portal that
+/// does not answer, or a session that cannot be opened, leaves nothing behind.
+pub fn open(wanted: Vec<Shortcut>, on_event: OnEvent) -> Result<Session, String> {
+    let connection = connect()?;
+    match start(&connection, on_event) {
+        Ok(handle) => Ok(Session { connection, handle, wanted }),
+        Err(why) => {
+            let _ = connection.close();
+            Err(why)
+        }
+    }
+}
+
+/// Tells when the portal stops or is replaced: the sessions it had are gone with it.
+fn watch_portal(connection: &Connection, on_event: OnEvent) -> Result<(), String> {
+    let portal = Proxy::new(connection, DESTINATION, PATH, INTERFACE).map_err(wrong)?;
+    let mut owners = portal.receive_owner_changed().map_err(wrong)?;
+    let connection = connection.clone();
+    std::thread::spawn(move || {
+        if owners.next().is_some() {
+            on_event(ShortcutEvent::Restarted);
+            let _ = connection.close();
+        }
+    });
+    Ok(())
+}
+
+/// Tells when the desktop closes the session `handle`.
+fn watch_session(connection: &Connection, handle: &OwnedObjectPath, on_event: OnEvent) -> Result<(), String> {
+    let session = Proxy::new(connection, DESTINATION, handle.as_str().to_string(), SESSION).map_err(wrong)?;
+    let mut closed = session.receive_signal("Closed").map_err(wrong)?;
+    let connection = connection.clone();
+    std::thread::spawn(move || {
+        if closed.next().is_some() {
+            on_event(ShortcutEvent::Closed);
+            let _ = connection.close();
+        }
+    });
+    Ok(())
+}
+
+fn start(connection: &Connection, on_event: OnEvent) -> Result<OwnedObjectPath, String> {
+    introduce(connection);
+    let portal = Proxy::new(connection, DESTINATION, PATH, INTERFACE).map_err(wrong)?;
     let signals = portal.receive_all_signals().map_err(wrong)?;
+    let tell = on_event.clone();
     std::thread::spawn(move || {
         for message in signals {
             let header = message.header();
             let Some(member) = header.member() else { continue };
             match member.as_str() {
-                "Activated" => {
+                pressed @ ("Activated" | "Deactivated") => {
                     let body = message
                         .body()
                         .deserialize::<(OwnedObjectPath, String, u64, HashMap<String, OwnedValue>)>();
                     if let Ok((_, id, _, _)) = body {
-                        on_event(ShortcutEvent::Pressed(id));
+                        tell(if pressed == "Activated" {
+                            ShortcutEvent::Pressed(id)
+                        } else {
+                            ShortcutEvent::Released(id)
+                        });
                     }
                 }
                 "ShortcutsChanged" => {
@@ -143,7 +209,7 @@ pub fn open(
                         .body()
                         .deserialize::<(OwnedObjectPath, Vec<(String, HashMap<String, OwnedValue>)>)>();
                     if let Ok((_, list)) = body {
-                        on_event(ShortcutEvent::Keys(keys_of(list)));
+                        tell(ShortcutEvent::Keys(keys_of(list)));
                     }
                 }
                 _ => {}
@@ -154,19 +220,22 @@ pub fn open(
     let mut options: HashMap<&str, Value<'_>> = HashMap::new();
     options.insert("handle_token", Value::from(first.clone()));
     options.insert("session_handle_token", Value::from(second));
-    let results = ask(&connection, "CreateSession", &first, &(options,))?;
+    let results = ask(connection, "CreateSession", &first, &(options,), ANSWER)?;
     let handle: String = results
         .get("session_handle")
         .and_then(|v| v.try_clone().ok())
         .and_then(|v| String::try_from(v).ok())
         .ok_or_else(|| wrong("the portal gave no session"))?;
     let handle = OwnedObjectPath::try_from(handle).map_err(wrong)?;
-    Ok(Session { connection, handle, wanted })
+    watch_session(connection, &handle, on_event.clone())?;
+    watch_portal(connection, on_event)?;
+    Ok(handle)
 }
 
 impl Session {
     /// Tells the portal the shortcuts, which makes the desktop ask for the keys of those that have
-    /// none. Waits for the person to answer the dialog, so it is not for the interface thread.
+    /// none. A session takes them once. Waits for the person to answer the dialog, so it is not for
+    /// the interface thread; closing the session ends the wait.
     pub fn bind(&self) -> Result<Vec<(String, String)>, String> {
         let token = token("bind");
         let shortcuts: Vec<(String, HashMap<&str, Value<'_>>)> = self
@@ -181,18 +250,16 @@ impl Session {
         let mut options: HashMap<&str, Value<'_>> = HashMap::new();
         options.insert("handle_token", Value::from(token.clone()));
         let results =
-            ask(&self.connection, "BindShortcuts", &token, &(&self.handle, shortcuts, "", options))?;
+            ask(&self.connection, "BindShortcuts", &token, &(&self.handle, shortcuts, "", options), CHOICE)?;
         Ok(keys_in(&results))
     }
 
-    pub fn close(self) {
-        if let Ok(session) = Proxy::new(
-            &self.connection,
-            DESTINATION,
-            self.handle.as_str().to_string(),
-            "org.freedesktop.portal.Session",
-        ) {
-            let _ = session.call_method("Close", &());
+    /// Ends the session, and everything that listens to it.
+    pub fn close(&self) {
+        let session = Proxy::new(&self.connection, DESTINATION, self.handle.as_str().to_string(), SESSION);
+        if let Ok(session) = session {
+            let _ = session.call_noreply("Close", &());
         }
+        let _ = self.connection.clone().close();
     }
 }

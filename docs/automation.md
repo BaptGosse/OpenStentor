@@ -374,16 +374,22 @@ Settings, Keyboard shortcuts lists what each shortcut does:
 |---|---|
 | Start or stop recording | `openstentor record toggle` |
 | Add a marker | `openstentor record marker` |
-| Mute everything (emergency); a second press puts back what was muted before | `openstentor mute-all toggle` |
+| Mute everything (emergency); a second press unmutes the channels it muted | `openstentor mute-all toggle` |
 | Mute or unmute channel 1 to 9 | `openstentor channel N mute toggle` |
 | Press pad 1 to 8 of the bank shown | `openstentor pad shown N` |
 | Listen to channel 1 to 6 | `openstentor channel N listen toggle` |
+
+Mute everything remembers, for each console, the channels it mutes. While some of them are still muted, the next
+press unmutes those and nothing else: a channel you muted yourself stays muted, and one you opened since is not
+muted again. When you muted every channel yourself, a press does nothing. The command has no such memory: once every
+channel is muted, `mute-all toggle` unmutes them all.
 
 No key is set at first, and OpenStentor never picks one. Where the desktop offers the GlobalShortcuts portal
 (GNOME 48 and later, KDE, on Wayland and often on X11), the button "Choose the keys" registers the shortcuts and the
 desktop shows its own dialog, where you choose each key. The desktop keeps them and they are registered again at each
 start once chosen. Pressing a key is one action even if the window has the focus and hears it too: the same
-action heard twice within 0.4 s runs once.
+action heard twice within 0.4 s runs once, and a key held down acts once. When the portal starts again the shortcuts
+are registered again; when the desktop ends them, the window and the settings say so.
 
 On Windows, macOS and desktops without the portal, OpenStentor sets no shortcut by itself yet. The page says so and
 gives the exact command of each action with a Copy key: bind it in the keyboard settings of your system. With a
@@ -393,8 +399,8 @@ Flatpak the command is `flatpak run --command=openstentor io.github.baptgosse.Op
 
 While the application stays in the background (Settings, Background), its icon is a red disc while a recording
 runs, an orange one when every channel is muted and a grey one when a console is away; its tooltip says it in the
-words of your language. Its menu holds the state, Start or Stop recording, Mute or Unmute everything, Add a marker,
-Show OpenStentor and Quit.
+words of your language. Its menu holds the state, Start or Stop recording, Mute everything or Put the channels back,
+Add a marker, Show OpenStentor and Quit.
 
 GNOME draws no such icon without its extension "AppIndicator and KStatusNotifierItem Support". When none is
 found, Settings says so, and closing the window quits the application instead of hiding it in a tray that never

@@ -22,5 +22,5 @@ impl Session {
         Err(unavailable("A global shortcut").to_string())
     }
 
-    pub fn close(self) {}
+    pub fn close(&self) {}
 }
