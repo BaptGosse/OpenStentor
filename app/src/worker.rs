@@ -13,6 +13,7 @@ use openstentor_device::pads::ops::PadOperation;
 use openstentor_device::place::{Census, Owner, Thing};
 use openstentor_device::restore::execute::{Controls, Pace};
 use openstentor_device::safety::Protection;
+use openstentor_device::simulator::Quirks;
 use openstentor_device::transfer::{Speed, Storage, VolumeKind};
 use openstentor_device::transport::OpenError;
 use openstentor_device::{
@@ -232,12 +233,13 @@ impl Source {
     }
 
     fn console(self) -> SimulatedConsole {
-        match self {
-            Source::Demo => {
-                SimulatedConsole::realistic().with_demo_mixes().with_demo_connections(DemoScene::from_env())
-            }
-            Source::DemoDuo => SimulatedConsole::duo().with_demo_connections(DemoScene::from_env()),
-        }
+        let console = match self {
+            Source::Demo => SimulatedConsole::realistic().with_demo_mixes(),
+            Source::DemoDuo => SimulatedConsole::duo(),
+        };
+        console
+            .with_demo_connections(DemoScene::from_env())
+            .with_quirks(Quirks { places_sources: true, ..Quirks::default() })
     }
 }
 

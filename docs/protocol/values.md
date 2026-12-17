@@ -248,6 +248,11 @@ The console screen shows no number for a fader, so this table cannot be checked 
 
 Virtual faders are indices 6 to 8 on a Pro II and 4 to 8 on a Duo.
 
+The place of a physical fader is read from the anchor of the source it plays (section 4.3); a free one tells nothing.
+Not settled: whether the anchor changes as soon as a source arrives on another fader, or only when that fader moves.
+Until a check says so (E05-71 of the test book), OpenStentor does not trust an anchor that has not changed since its
+source arrived, and says that it does not know whether the fader is up.
+
 ### 4.3 `mixLevelWithAnchor`
 
 Text `"<level>|<anchor>"`.

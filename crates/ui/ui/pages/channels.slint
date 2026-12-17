@@ -8,7 +8,7 @@ import { SimpleColumn } from "channels/simple.slint";
 import { InputColumn } from "channels/advanced.slint";
 import { AdvancedPanel } from "channels/processors.slint";
 import { PresetsSheet } from "channels/presets.slint";
-import { ArrangeView } from "channels/arrange.slint";
+import { ArrangeView, LongQuestion } from "channels/arrange.slint";
 
 export { ChannelsPage, ChannelTab, ChannelParam, ChannelProcessor, ChannelPlot, ChannelFinding, OwnPreset } from "channels/state.slint";
 export { ArrangePage, ArrangeFader, ArrangeSource, ArrangeLayout } from "channels/arrange.slint";
@@ -220,20 +220,6 @@ export component ChannelsView inherits Rectangle {
         }
     }
 
-    if ChannelsPage.confirm-step: Dialog {
-        title: ChannelsPage.confirm-step-redo ? @tr("Redo this change?") : @tr("Undo this change?");
-        message: ChannelsPage.confirm-step-text;
-        confirm-text: ChannelsPage.confirm-step-redo ? @tr("Redo") : @tr("Undo");
-        danger: true;
-        cancelled => {
-            ChannelsPage.confirm-step = false;
-        }
-        accepted => {
-            ChannelsPage.confirm-step = false;
-            ChannelsPage.step-confirmed(ChannelsPage.confirm-step-redo);
-        }
-    }
-
     if ChannelsPage.confirm-delete >= 0: Dialog {
         title: @tr("Delete this preset?");
         message: @tr("The file is removed from the presets folder. It cannot be brought back.");
@@ -258,5 +244,19 @@ export component ChannelsView inherits Rectangle {
     if ArrangePage.open: ArrangeView {
         width: 100%;
         height: 100%;
+    }
+
+    if ChannelsPage.confirm-step: LongQuestion {
+        title: ChannelsPage.confirm-step-redo ? @tr("Redo this change?") : @tr("Undo this change?");
+        text: ChannelsPage.confirm-step-text;
+        confirm-text: ChannelsPage.confirm-step-redo ? @tr("Redo") : @tr("Undo");
+        danger: true;
+        cancelled => {
+            ChannelsPage.confirm-step = false;
+        }
+        accepted => {
+            ChannelsPage.confirm-step = false;
+            ChannelsPage.step-confirmed(ChannelsPage.confirm-step-redo);
+        }
     }
 }

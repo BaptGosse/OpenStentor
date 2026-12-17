@@ -45,10 +45,16 @@ export global ArrangePage {
     in property <[string]> changes;
     /// What is held, or how to begin.
     in property <string> status;
-    /// A fader that is up changes source: it will be heard at once.
+    /// The status only says how to go on, while something changes already.
+    in property <bool> under-way;
+    /// What goes with a source and what stays with the fader.
+    in property <string> stays;
+    /// A source will be heard as soon as it arrives.
     in property <string> warning;
     /// What an application that stopped half way did and did not do.
     in property <string> report;
+    /// The arrangement from before can be brought back.
+    in property <bool> has-former;
     in property <bool> can-apply;
     /// A fader that has a source is held: it can be freed.
     in property <bool> can-free;
@@ -78,6 +84,24 @@ export global ArrangePage {
     callback layout-applied(int);
     callback layout-deleted(int);
     callback factory-applied();
+    callback former-applied();
+}
+
+/// A question whose text may be long: it scrolls when the window is too low for it.
+export component LongQuestion inherits Dialog {
+    in property <string> text;
+    dialog-width: 560px;
+    ScrollArea {
+        height: min(words.preferred-height + 2px, max(96px, root.height - 188px));
+        space-below: 0px;
+        space-right: Theme.s4;
+        words := Text {
+            text: root.text;
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+    }
 }
 
 /// A fader: its colour and number, what it plays, and what the person called it. Drag it onto another
@@ -319,6 +343,7 @@ component LayoutsSheet inherits SideSheet {
 /// right. Drag, or press one and then where it goes. Nothing is written until "Apply".
 export component ArrangeView inherits Rectangle {
     property <length> pad: Ui.compact ? 20px : 28px;
+    property <bool> tight: Ui.compact && ArrangePage.report != "";
     background: Theme.deck;
     accessible-role: groupbox;
     accessible-label: @tr("Arrange the channels");
@@ -369,15 +394,31 @@ export component ArrangeView inherits Rectangle {
         }
 
         Text {
-            text: ArrangePage.status;
+            text: Ui.compact && ArrangePage.under-way ? ArrangePage.stays : ArrangePage.status;
             color: Theme.legend-soft;
             font-size: Theme.text-body;
             wrap: word-wrap;
         }
 
+        if !Ui.compact: Text {
+            text: ArrangePage.stays;
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
         if ArrangePage.report != "": Banner {
             kind: ToastKind.warning;
             text: ArrangePage.report;
+            if ArrangePage.has-former: VerticalLayout {
+                alignment: center;
+                Button {
+                    text: @tr("Bring the former arrangement back");
+                    small: true;
+                    clicked => {
+                        ArrangePage.former-applied();
+                    }
+                }
+            }
         }
         HorizontalLayout {
             spacing: Ui.compact ? Theme.s4 : Theme.s6;
@@ -439,7 +480,7 @@ export component ArrangeView inherits Rectangle {
 
                 free-zone := DropArea {
                     vertical-stretch: 3;
-                    min-height: 110px;
+                    min-height: root.tight ? 56px : 96px;
                     can-drop(event) => {
                         if ArrangePage.drag-kind(event.data) == 1 {
                             return DragAction.move;
@@ -482,7 +523,7 @@ export component ArrangeView inherits Rectangle {
 
                 Well {
                     vertical-stretch: 2;
-                    min-height: 64px;
+                    min-height: root.tight ? 40px : 56px;
                     if ArrangePage.changes.length == 0: Text {
                         x: Theme.s3;
                         y: Theme.s3;
@@ -576,9 +617,9 @@ export component ArrangeView inherits Rectangle {
         }
     }
 
-    if ArrangePage.confirm: Dialog {
-        title: @tr("A fader that is up changes source");
-        message: ArrangePage.confirm-text;
+    if ArrangePage.confirm: LongQuestion {
+        title: @tr("Some sources may be heard at once");
+        text: ArrangePage.confirm-text;
         confirm-text: @tr("Apply anyway");
         danger: true;
         cancelled => {

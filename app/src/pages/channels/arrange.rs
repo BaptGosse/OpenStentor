@@ -1,43 +1,51 @@
 //! Arrange the channels: which source plays on which fader, made as a draft that is written only
 //! when it is applied. The logic is in `openstentor_device::arrange`; this module shows the draft,
-//! answers the page, and writes the steps one at a time.
+//! answers the page, and writes the steps one at a time, for the draft as for its undo and its redo.
 
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use openstentor_device::arrange::{self, Arrangement, Done, Draft, Heard, Hold, Pick, Step};
+use openstentor_device::arrange::{
+    self, Arrangement, Cause, Done, Draft, Fitted, Heard, Hold, Pick, Places, Step,
+};
 use openstentor_device::channel_names::ChannelNames;
 use openstentor_device::inputs::Source;
 use openstentor_device::layout::Layout;
+use openstentor_device::mixes;
 use openstentor_i18n::{tr, trn};
 use openstentor_protocol::{Change, Node};
 use slint::{Color, ComponentHandle, SharedString, Timer, TimerMode};
 
 use super::render;
-use super::{last_tree, say, say_undoable, with, with_mut};
+use super::{ask_step, identity, last_tree, rerender, say, say_undoable, with, with_mut};
 use crate::fader_layouts::Layouts;
 use crate::pages::Editor;
 use crate::window::{At, WeakWindow};
 use crate::{AppWindow, ArrangeFader, ArrangeLayout, ArrangePage, ArrangeSource, ToastKind};
 
-/// How often the answer of the console is looked for while the steps are written.
+/// How often the console is looked at while the steps are written.
 const POLL: Duration = Duration::from_millis(100);
 
-/// How long the console is given to take every step.
-const PATIENCE: Duration = Duration::from_secs(20);
+/// Looks left to the console after a step, to refuse it or to tell what it changed, before the next one.
+const REST: u32 = 2;
 
-static STEPS_MADE: AtomicU64 = AtomicU64::new(0);
+/// Looks left to it after the last step, before anything is said to be done.
+const LAST_REST: u32 = 5;
+
+/// How long a step may wait for its turn on the connection thread.
+const PATIENCE: Duration = Duration::from_secs(20);
 
 /// What the connection thread tells while it writes the steps.
 #[derive(Default)]
 struct Progress {
-    /// A step did not find the console as the plan expected: nothing more is written.
+    /// Nothing more is written: a step did not find the console as the plan expected, or it is over.
     halted: bool,
+    /// The last step would have been heard at once, and nobody was told.
+    unforeseen: bool,
     /// Steps handed to the console.
     sent: usize,
-    /// Set by the last closure, after the last step: how far the console went.
-    ended: Option<End>,
+    /// Set by the last closure, after the last step: how far the console went and what it has.
+    ended: Option<(End, Arrangement)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -52,13 +60,42 @@ fn lock(progress: &Mutex<Progress>) -> MutexGuard<'_, Progress> {
     progress.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// The steps to write, and what was known when the person accepted them.
+struct Route {
+    steps: Vec<Step>,
+    /// The arrangement of the console before each step, then after the last one.
+    states: Vec<Arrangement>,
+    places: Places,
+    accepted: Vec<Heard>,
+}
+
+/// Where the steps come from.
+enum Origin {
+    Draft,
+    /// The history of the page: a step taken back, or made again.
+    History {
+        undo: bool,
+        label: String,
+    },
+}
+
 /// Steps being written to the console.
 struct Applying {
-    steps: Arc<Vec<Step>>,
-    /// The arrangement of the console before each step, then after the last one.
-    states: Arc<Vec<Arrangement>>,
+    route: Arc<Route>,
     progress: Arc<Mutex<Progress>>,
-    started: Instant,
+    origin: Origin,
+    /// Steps given to the connection thread; one more than there are once the last check is.
+    given: usize,
+    /// Looks since the last one was carried out.
+    rested: u32,
+    since: Instant,
+}
+
+/// The arrangement to come back to when the steps were not all written, and the console it is of.
+#[derive(Clone)]
+struct Former {
+    console: Option<String>,
+    arrangement: Arrangement,
 }
 
 /// What this page remembers while the arrangement is open.
@@ -71,11 +108,22 @@ pub(super) struct Working {
     notice: String,
     /// What an application that stopped half way did and did not do.
     report: String,
+    /// What the person was told would be heard at once.
+    asked: Vec<Heard>,
+    places: Places,
+    former: Option<Former>,
     applying: Option<Applying>,
     layouts: Layouts,
     loaded: bool,
     message: String,
     poll: Timer,
+}
+
+impl Working {
+    /// Takes note of what the console says of its faders.
+    pub(super) fn follow(&mut self, before: &Node, now: &Node) {
+        self.places.follow(before, now, self.applying.is_some());
+    }
 }
 
 /// The arrangements kept under a name, read from the folder of the console the first time.
@@ -159,43 +207,136 @@ fn change_lines(base: &Arrangement, now: &Arrangement, say_source: &dyn Fn(i64) 
         .collect()
 }
 
-/// What to say before a fader that is up changes source.
+/// What to say before a source arrives where it is heard at once.
 fn heard_lines(
     arrangement: &Arrangement,
     heard: &[Heard],
     say_source: &dyn Fn(i64) -> String,
 ) -> Vec<String> {
-    heard
+    let mut lines: Vec<String> = heard
         .iter()
         .map(|h| {
             let (fader, source) = (arrangement.label(h.fader), say_source(h.source));
-            if h.microphone {
-                tr!(
+            match &h.cause {
+                Cause::Up if h.microphone => tr!(
                     "Fader {fader} is up: {source} will be heard at once, and a microphone can feed back into the speakers or the headphones.",
                     fader = fader,
                     source = source
-                )
-            } else {
-                tr!("Fader {fader} is up: {source} will be heard at once.", fader = fader, source = source)
+                ),
+                Cause::Up => {
+                    tr!("Fader {fader} is up: {source} will be heard at once.", fader = fader, source = source)
+                }
+                Cause::Unknown => tr!(
+                    "The console does not tell whether fader {fader} is up: {source} may be heard at once.",
+                    fader = fader,
+                    source = source
+                ),
+                Cause::Listened => tr!(
+                    "Channel {fader} is in listen mode: {source} will be heard at once in the headphones or the speakers, even with the fader down.",
+                    fader = fader,
+                    source = source
+                ),
+                Cause::OwnLevel(outputs) => {
+                    let names: Vec<String> =
+                        outputs.iter().map(|o| mixes::output_info(*o).kind.plain_name()).collect();
+                    tr!(
+                        "{source} has its own level in these mixes: {mixes}. It will be heard there at once, even with fader {fader} down or muted.",
+                        source = source,
+                        mixes = names.join(", "),
+                        fader = fader
+                    )
+                }
             }
         })
-        .collect()
+        .collect();
+    if heard.iter().any(|h| h.microphone && h.cause != Cause::Up) {
+        lines.push(tr!("A microphone can feed back into the speakers or the headphones."));
+    }
+    lines
+}
+
+/// What goes with a source and what stays with the fader.
+fn stays() -> String {
+    tr!(
+        "The gate, EQ, compressor, de-esser, preset, pan, mute and listen mode stay with the fader. The gain, 48 V, microphone type, colour and mix levels go with the source."
+    )
+}
+
+/// The question asked before sources arrive where they are heard at once. With `again`, it is asked
+/// because something changed while it was on the screen.
+pub(super) fn question(
+    at: &AppWindow,
+    tree: &Node,
+    to: &Arrangement,
+    heard: &[Heard],
+    again: bool,
+) -> String {
+    let names = crate::channel_names::of(at).get();
+    let layout = Layout::of(tree);
+    let say_source = |id: i64| titles(&names, tree, &layout, id).0;
+    let mut text = String::new();
+    if again {
+        text.push_str(&tr!("Something changed since you were asked."));
+        text.push_str("\n\n");
+    }
+    text.push_str(&heard_lines(to, heard, &say_source).join("\n"));
+    text.push_str("\n\n");
+    text.push_str(&tr!("Lower those faders or the headphones first if you are not sure."));
+    text.push_str("\n\n");
+    text.push_str(&stays());
+    text
+}
+
+/// What would be heard at once between two arrangements of the console in `tree`.
+pub(super) fn heard(at: &AppWindow, tree: &Node, from: &Arrangement, to: &Arrangement) -> Vec<Heard> {
+    with(at, |s| arrange::heard(tree, &s.arrange.places, from, to))
+}
+
+/// Whether the person was told all of it and has just accepted; what has to be asked is noted.
+pub(super) fn accepted(at: &AppWindow, heard: &[Heard], answered: bool) -> bool {
+    let told = with(at, |s| heard.iter().all(|h| s.arrange.asked.contains(h)));
+    if heard.is_empty() || (answered && told) {
+        return true;
+    }
+    with_mut(at, |s| s.arrange.asked = heard.to_vec());
+    false
 }
 
 fn warning_text(heard: &[Heard]) -> String {
     if heard.is_empty() {
         return String::new();
     }
-    let first = trn!(
-        "{n} fader is up and not muted: the source that arrives there is heard at once.",
-        "{n} faders are up and not muted: the sources that arrive there are heard at once.",
-        heard.len()
-    );
+    let first = if heard.iter().all(|h| h.cause == Cause::Up) {
+        trn!(
+            "{n} fader is up and not muted: the source that arrives there is heard at once.",
+            "{n} faders are up and not muted: the sources that arrive there are heard at once.",
+            heard.len()
+        )
+    } else {
+        let mut sources: Vec<i64> = heard.iter().map(|h| h.source).collect();
+        sources.sort_unstable();
+        sources.dedup();
+        trn!(
+            "{n} source may be heard as soon as it arrives. You are told why before anything is written.",
+            "{n} sources may be heard as soon as they arrive. You are told why before anything is written.",
+            sources.len()
+        )
+    };
     if heard.iter().any(|h| h.microphone) {
         format!("{first}\n{}", tr!("A microphone can feed back into the speakers or the headphones."))
     } else {
         first
     }
+}
+
+/// The arrangement to come back to on this console, unless the faders are already arranged so.
+fn former(at: &AppWindow, tree: &Node) -> Option<Arrangement> {
+    let former = with(at, |s| s.arrange.former.clone())?;
+    let now = Arrangement::of(tree);
+    let same = former.console == identity(tree)
+        && former.arrangement.len() == now.len()
+        && former.arrangement.physical() == now.physical();
+    (same && former.arrangement != now).then_some(former.arrangement)
 }
 
 /// Shows the draft on the page.
@@ -313,8 +454,15 @@ fn show(ui: &AppWindow) {
         .collect();
     with_mut(ui, |s| s.arrange.pool = pool);
 
-    let heard = arrange::heard(&tree, base, now);
+    let heard = heard(ui, &tree, base, now);
     let plan = arrange::plan(&tree, base, now);
+    let under_way = !busy && notice.is_empty() && held.is_none() && plan.is_ok() && !changed.is_empty();
+    let has_former = !busy && former(ui, &tree).is_some_and(|former| former != *now);
+    let report = if report.is_empty() && has_former {
+        tr!("The arrangement of the faders from before the last one is kept. Bring it back here, then apply.")
+    } else {
+        report
+    };
     let status = if busy {
         tr!("Writing the changes to the console, one at a time.")
     } else if !notice.is_empty() {
@@ -355,6 +503,9 @@ fn show(ui: &AppWindow) {
     page.set_status(status.into());
     page.set_warning(warning_text(&heard).into());
     page.set_report(report.into());
+    page.set_stays(stays().into());
+    page.set_under_way(under_way);
+    page.set_has_former(has_former);
     page.set_can_apply(!changed.is_empty() && plan.is_ok());
     page.set_can_free(can_free);
     page.set_busy(busy);
@@ -444,6 +595,7 @@ pub fn on_state(ui: &AppWindow, tree: &Node) {
         draft.rebase(Arrangement::of(tree)) && had
     });
     if dropped {
+        ui.global::<ArrangePage>().set_confirm(false);
         with_mut(ui, |s| {
             s.arrange.report =
                 tr!("The console changed while you were arranging, so your changes were dropped.");
@@ -452,45 +604,62 @@ pub fn on_state(ui: &AppWindow, tree: &Node) {
     show(ui);
 }
 
+/// How to find the former arrangement again when the page is not open.
+fn way_back() -> String {
+    tr!("Open “Arrange the channels” to bring the former arrangement back.")
+}
+
 /// The connection was lost or changed: what was open ends, and what was being written is told as it
-/// stands.
+/// stands. A step that still waits for its turn writes nothing, on this console or on the next one.
 pub fn forgotten(ui: &AppWindow) {
     let writing = with_mut(ui, |s| {
         s.arrange.poll.stop();
+        s.arrange.places = Places::default();
+        s.arrange.asked.clear();
+        if s.arrange.former.as_ref().is_some_and(|former| former.console.is_none()) {
+            s.arrange.former = None;
+        }
         s.arrange.applying.take()
     });
     close(ui);
     ui.global::<ArrangePage>().set_busy(false);
     if let Some(applying) = writing {
-        let sent = lock(&applying.progress).sent;
-        say(
-            ui,
-            ToastKind::Warning,
-            tr!(
-                "The console was disconnected while the arrangement was written: {sent} of {total} changes were sent. Look at the faders, they may be half done.",
-                sent = sent,
-                total = applying.steps.len()
-            ),
+        let sent = {
+            let mut progress = lock(&applying.progress);
+            progress.halted = true;
+            progress.sent
+        };
+        let mut text = tr!(
+            "The console was disconnected while the arrangement was written: {sent} of {total} changes were sent. Look at the faders, they may be half done.",
+            sent = sent,
+            total = applying.route.steps.len()
         );
+        if sent > 0 && with(ui, |s| s.arrange.former.is_some()) {
+            text = format!("{text} {}", way_back());
+        }
+        say(ui, ToastKind::Warning, text);
     }
 }
 
-fn step_changes(
-    tree: &Node,
-    k: usize,
-    steps: &[Step],
-    states: &[Arrangement],
-    progress: &Mutex<Progress>,
-) -> Vec<Change> {
+/// The write of step `k`, when the console is as the plan expects it and nothing would be heard that the
+/// person was not told about. A fader that the steps before emptied tells its place no more: it was
+/// known when the person was asked.
+fn step_changes(tree: &Node, k: usize, route: &Route, progress: &Mutex<Progress>) -> Vec<Change> {
     let mut progress = lock(progress);
     if progress.halted {
         return Vec::new();
     }
-    let expected = states.get(k);
-    let changes = match steps.get(k) {
-        Some(step) if expected == Some(&Arrangement::of(tree)) => arrange::writes(tree, &[*step]),
-        _ => Vec::new(),
+    let (Some(step), Some(first), Some(next)) =
+        (route.steps.get(k), route.states.first(), route.states.get(k + 1))
+    else {
+        return Vec::new();
     };
+    let expected = route.states.get(k) == Some(&Arrangement::of(tree));
+    progress.unforeseen = expected
+        && arrange::heard(tree, &route.places, first, next)
+            .iter()
+            .any(|h| h.fader == step.fader && h.cause != Cause::Unknown && !route.accepted.contains(h));
+    let changes = if expected && !progress.unforeseen { arrange::writes(tree, &[*step]) } else { Vec::new() };
     if changes.is_empty() {
         progress.halted = true;
     } else {
@@ -502,18 +671,27 @@ fn step_changes(
 fn finish(tree: &Node, states: &[Arrangement], progress: &Mutex<Progress>) {
     let now = Arrangement::of(tree);
     let end = states.iter().rposition(|state| *state == now).map_or(End::Elsewhere, End::After);
-    lock(progress).ended = Some(end);
+    let mut progress = lock(progress);
+    progress.halted = true;
+    progress.ended = Some((end, now));
 }
 
-/// Writes the draft, one step at a time: each step finds the console as the plan expects it before it
-/// writes, so that a refusal, or a change made on the console meanwhile, stops everything after it.
-fn start(ui: &AppWindow, edit: &Editor) {
+/// Starts to write what leads from `from` to `to`, one step at a time: each step leaves once the console
+/// had time to answer the one before, and finds the console as the plan expects it, so that a refusal,
+/// or a change made on the console meanwhile, stops everything after it.
+fn start(
+    ui: &AppWindow,
+    edit: &Editor,
+    from: &Arrangement,
+    to: &Arrangement,
+    accepted: Vec<Heard>,
+    origin: Origin,
+) {
     let Some(tree) = last_tree(ui) else { return };
-    let Some(draft) = with(ui, |s| s.arrange.draft.clone()) else { return };
     if with(ui, |s| s.arrange.applying.is_some()) {
         return;
     }
-    let steps = match arrange::plan(&tree, draft.base(), draft.now()) {
+    let steps = match arrange::plan(&tree, from, to) {
         Ok(steps) if !steps.is_empty() => steps,
         Ok(_) => return,
         Err(fault) => {
@@ -521,162 +699,330 @@ fn start(ui: &AppWindow, edit: &Editor) {
             return show(ui);
         }
     };
-    let mut states = vec![draft.base().clone()];
+    let mut states = vec![from.clone()];
     for k in 0..steps.len() {
-        states.push(draft.base().after(&steps[..=k]));
+        states.push(from.after(&steps[..=k]));
     }
-    let (steps, states) = (Arc::new(steps), Arc::new(states));
-    let progress = Arc::new(Mutex::new(Progress::default()));
-    for k in 0..steps.len() {
-        let (steps, states, progress) = (steps.clone(), states.clone(), progress.clone());
-        edit(Box::new(move |tree| step_changes(tree, k, &steps, &states, &progress)));
-    }
-    let (closing_states, closing) = (states.clone(), progress.clone());
-    edit(Box::new(move |tree| {
-        finish(tree, &closing_states, &closing);
-        Vec::new()
-    }));
+    let console = identity(&tree);
     let weak = ui.as_weak();
+    let editor = edit.clone();
     with_mut(ui, |s| {
-        s.arrange.notice.clear();
-        s.arrange.report.clear();
-        s.arrange.applying = Some(Applying { steps, states, progress, started: Instant::now() });
-        s.arrange.poll.start(TimerMode::Repeated, POLL, move || poll(&weak));
+        let work = &mut s.arrange;
+        let keeps = work.former.as_ref().is_some_and(|f| f.console == console);
+        if matches!(origin, Origin::History { undo: true, .. }) {
+            work.former = Some(Former { console, arrangement: to.clone() });
+        } else if !keeps {
+            work.former = Some(Former { console, arrangement: from.clone() });
+        }
+        work.notice.clear();
+        work.report.clear();
+        let route = Arc::new(Route { steps, states, places: work.places.clone(), accepted });
+        let progress = Arc::default();
+        work.applying =
+            Some(Applying { route, progress, origin, given: 0, rested: 0, since: Instant::now() });
+        work.poll.start(TimerMode::Repeated, POLL, move || poll(&weak, &editor));
     });
+    give(ui, edit);
     show(ui);
 }
 
-/// Looks whether the console has gone through the steps.
-fn poll(weak: &WeakWindow) {
-    let Some(ui) = weak.upgrade() else { return };
-    let outcome = with(&ui, |s| {
-        let applying = s.arrange.applying.as_ref()?;
-        let end = lock(&applying.progress).ended;
-        match end {
-            Some(end) => Some(Some(end)),
-            None if applying.started.elapsed() > PATIENCE => Some(None),
-            None => None,
+/// Gives the next step to the connection thread, or the last check once every step was given.
+fn give(ui: &AppWindow, edit: &Editor) {
+    let turn = with_mut(ui, |s| {
+        let applying = s.arrange.applying.as_mut()?;
+        let k = applying.given;
+        applying.given += 1;
+        applying.rested = 0;
+        applying.since = Instant::now();
+        Some((k, applying.route.clone(), applying.progress.clone()))
+    });
+    let Some((k, route, progress)) = turn else { return };
+    edit(Box::new(move |tree| {
+        if k < route.steps.len() {
+            return step_changes(tree, k, &route, &progress);
         }
-    });
-    let Some(outcome) = outcome else { return };
-    let applying = with_mut(&ui, |s| {
-        s.arrange.poll.stop();
-        s.arrange.applying.take()
-    });
-    let (Some(applying), Some(tree)) = (applying, last_tree(&ui)) else { return };
-    finished(&ui, &tree, applying, outcome);
+        finish(tree, &route.states, &progress);
+        Vec::new()
+    }));
 }
 
-fn record(ui: &AppWindow, tree: &Node, applying: &Applying, upto: usize) {
-    let (steps, states) = (&applying.steps, &applying.states);
-    let Some(reached) = states.get(upto) else { return };
-    let Some(first) = states.first() else { return };
-    let (Ok(back), true) = (arrange::plan(tree, reached, first), upto > 0) else { return };
-    let forward = arrange::writes(tree, &steps[..upto]);
-    let inverse = arrange::writes(tree, &back);
+/// What to do after a look at the steps being written.
+enum Turn {
+    Wait,
+    Give,
+    /// It is over; `None` when the connection thread never came to it.
+    Over(Option<(End, Arrangement)>),
+}
+
+impl Applying {
+    fn look(&mut self) -> Turn {
+        let total = self.route.steps.len();
+        let mut progress = lock(&self.progress);
+        if let Some(ended) = progress.ended.take() {
+            return Turn::Over(Some(ended));
+        }
+        if self.since.elapsed() > PATIENCE {
+            progress.halted = true;
+            return Turn::Over(None);
+        }
+        if self.given > total {
+            return Turn::Wait;
+        }
+        if progress.halted {
+            self.given = total;
+            return Turn::Give;
+        }
+        if progress.sent < self.given {
+            return Turn::Wait;
+        }
+        self.rested += 1;
+        let rest = if self.given == total { LAST_REST } else { REST };
+        if self.rested < rest { Turn::Wait } else { Turn::Give }
+    }
+}
+
+/// Looks whether the console has taken the last step, then goes on.
+fn poll(weak: &WeakWindow, edit: &Editor) {
+    let Some(ui) = weak.upgrade() else { return };
+    match with_mut(&ui, |s| s.arrange.applying.as_mut().map(Applying::look)) {
+        None | Some(Turn::Wait) => {}
+        Some(Turn::Give) => give(&ui, edit),
+        Some(Turn::Over(ended)) => {
+            let applying = with_mut(&ui, |s| {
+                s.arrange.poll.stop();
+                s.arrange.applying.take()
+            });
+            if let (Some(applying), Some(tree)) = (applying, last_tree(&ui)) {
+                finished(&ui, &tree, &applying, ended);
+            }
+        }
+    }
+}
+
+fn record(ui: &AppWindow, applying: &Applying, upto: usize) {
+    let states = &applying.route.states;
+    let (Some(first), Some(reached)) = (states.first(), states.get(upto)) else { return };
+    if upto == 0 {
+        return;
+    }
     let history = with(ui, |s| s.history.clone());
     if let Ok(mut history) = history.lock() {
-        let key = format!("arrange:{}", STEPS_MADE.fetch_add(1, Ordering::Relaxed));
-        history.record(&key, &tr!("arrangement of the faders"), forward, inverse, Instant::now());
+        let label = tr!("arrangement of the faders");
+        history.record_faders(&label, first.clone(), reached.clone(), Instant::now());
     }
 }
 
 /// What the console did with the steps: done, stopped part of the way, or somewhere else.
-fn finished(ui: &AppWindow, tree: &Node, applying: Applying, outcome: Option<End>) {
-    let total = applying.steps.len();
+fn finished(ui: &AppWindow, tree: &Node, applying: &Applying, ended: Option<(End, Arrangement)>) {
+    let total = applying.route.steps.len();
+    let end = ended.as_ref().map(|(end, _)| *end);
+    let now = ended.map_or_else(|| Arrangement::of(tree), |(_, now)| now);
+    let complete = matches!(end, Some(End::After(done)) if done >= total);
+    ui.global::<ArrangePage>().set_busy(false);
+    if complete {
+        with_mut(ui, |s| s.arrange.former = None);
+    }
+    match &applying.origin {
+        Origin::Draft if complete => {
+            record(ui, applying, total);
+            close(ui);
+            rerender(ui);
+            say_undoable(ui, tr!("Channels arranged"));
+        }
+        Origin::Draft => stopped(ui, tree, applying, end, now),
+        Origin::History { undo, label } => {
+            if complete {
+                let text = if *undo {
+                    tr!("Undone: {label}", label = label)
+                } else {
+                    tr!("Redone: {label}", label = label)
+                };
+                say(ui, ToastKind::Info, text);
+            } else {
+                let (first, last) = (applying.route.states.first(), applying.route.states.last());
+                if let (Some(first), Some(last)) = (first, last) {
+                    let history = with(ui, |s| s.history.clone());
+                    if let Ok(mut history) = history.lock() {
+                        history.forget_faders(first, last);
+                    }
+                }
+                let mut text = match end {
+                    Some(End::After(done)) => how_far(applying, done),
+                    _ => tr!("The arrangement was not finished."),
+                };
+                if former(ui, tree).is_some() {
+                    text = format!("{text} {}", way_back());
+                }
+                say(ui, ToastKind::Warning, text);
+            }
+            with_mut(ui, |s| {
+                if let Some(draft) = s.arrange.draft.as_mut() {
+                    *draft = Draft::new(now);
+                }
+            });
+            rerender(ui);
+            show(ui);
+        }
+    }
+}
+
+/// Why the steps stopped after `done` of them.
+fn how_far(applying: &Applying, done: usize) -> String {
+    let total = applying.route.steps.len();
+    if lock(&applying.progress).unforeseen {
+        tr!(
+            "A fader was raised, or a channel unmuted or listened to, in the meantime. Nothing more was written after {done} of {total} changes.",
+            done = done,
+            total = total
+        )
+    } else if done == 0 {
+        tr!("Nothing was written: the console did not take the first change.")
+    } else {
+        tr!("The console stopped after {done} of {total} changes.", done = done, total = total)
+    }
+}
+
+/// Tells how far the draft was written, and keeps what is left of it when the console is where the steps
+/// left it.
+fn stopped(ui: &AppWindow, tree: &Node, applying: &Applying, end: Option<End>, now: Arrangement) {
+    let (total, states) = (applying.route.steps.len(), &applying.route.states);
     let names = crate::channel_names::of(ui).get();
     let layout = Layout::of(tree);
     let say_source = |id: i64| titles(&names, tree, &layout, id).0;
-    ui.global::<ArrangePage>().set_busy(false);
-    match outcome {
-        Some(End::After(done)) if done >= total => {
-            record(ui, tree, &applying, total);
-            close(ui);
-            say_undoable(ui, tr!("Channels arranged"));
-        }
+    let mut draft = Draft::new(now);
+    let (report, toast) = match end {
         Some(End::After(done)) => {
-            record(ui, tree, &applying, done);
-            let (first, reached, wanted) =
-                (&applying.states[0], &applying.states[done], &applying.states[total]);
+            record(ui, applying, done);
+            let (first, reached, wanted) = (&states[0], &states[done], &states[total]);
             let made = change_lines(first, reached, &say_source).join("; ");
             let left = change_lines(reached, wanted, &say_source).join("; ");
-            let head = if done == 0 {
-                tr!("Nothing was written: the console did not take the first change.")
-            } else {
-                tr!("The console stopped after {done} of {total} changes.", done = done, total = total)
-            };
-            let mut report = head;
+            draft.set(wanted.clone());
+            let mut report = how_far(applying, done);
             if !made.is_empty() {
                 report = format!("{report}\n{}", tr!("Done: {lines}", lines = made));
             }
             report = format!("{report}\n{}", tr!("Not done: {lines}", lines = left));
-            with_mut(ui, |s| {
-                let mut draft = Draft::new(Arrangement::of(tree));
-                draft.set(wanted.clone());
-                s.arrange.draft = Some(draft);
-                s.arrange.report = report;
-                s.arrange.notice.clear();
-            });
-            say(ui, ToastKind::Warning, tr!("The arrangement stopped half way. Nothing more was written."));
-            show(ui);
+            (report, tr!("The arrangement stopped half way. Nothing more was written."))
         }
-        Some(End::Elsewhere) | None => {
-            let report = if outcome.is_some() {
-                tr!(
-                    "The console changed while the arrangement was written, so the rest was not written. The faders are shown as they are now."
-                )
-            } else {
-                tr!(
-                    "The console did not answer in time: the changes may not have been written. The faders are shown as they are now."
-                )
-            };
-            with_mut(ui, |s| {
-                s.arrange.draft = Some(Draft::new(Arrangement::of(tree)));
-                s.arrange.report = report;
-                s.arrange.notice.clear();
-            });
-            say(ui, ToastKind::Warning, tr!("The arrangement was not finished."));
-            show(ui);
-        }
-    }
+        Some(End::Elsewhere) => (
+            tr!(
+                "The console changed while the arrangement was written, so the rest was not written. The faders are shown as they are now."
+            ),
+            tr!("The arrangement was not finished."),
+        ),
+        None => (
+            tr!(
+                "The console did not answer in time: the changes may not have been written. The faders are shown as they are now."
+            ),
+            tr!("The arrangement was not finished."),
+        ),
+    };
+    with_mut(ui, |s| {
+        s.arrange.draft = Some(draft);
+        s.arrange.report = report;
+        s.arrange.notice.clear();
+    });
+    say(ui, ToastKind::Warning, toast);
+    rerender(ui);
+    show(ui);
 }
 
-/// Applies, after saying so when a fader that is up changes source.
-fn apply_or_ask(ui: &AppWindow, edit: &Editor) {
+/// Applies the draft, after saying so when a source would be heard as soon as it arrives. The answer
+/// counts for what was told: what changed since is told in its turn.
+fn apply_or_ask(ui: &AppWindow, edit: &Editor, answered: bool) {
     let (Some(tree), Some(draft)) = (last_tree(ui), with(ui, |s| s.arrange.draft.clone())) else { return };
-    let heard = arrange::heard(&tree, draft.base(), draft.now());
-    if heard.is_empty() {
-        return start(ui, edit);
+    let heard = heard(ui, &tree, draft.base(), draft.now());
+    if accepted(ui, &heard, answered) {
+        return start(ui, edit, draft.base(), draft.now(), heard, Origin::Draft);
     }
-    let names = crate::channel_names::of(ui).get();
-    let layout = Layout::of(&tree);
-    let say_source = |id: i64| titles(&names, &tree, &layout, id).0;
-    let mut text = heard_lines(draft.now(), &heard, &say_source).join("\n");
-    text.push_str("\n\n");
-    text.push_str(&tr!("Lower those faders or the headphones first if you are not sure."));
     let page = ui.global::<ArrangePage>();
-    page.set_confirm_text(text.into());
+    page.set_confirm_text(question(ui, &tree, draft.now(), &heard, answered).into());
     page.set_confirm(true);
 }
 
-/// Brings an arrangement that was kept, or the factory one, into the draft.
-fn bring(ui: &AppWindow, fitted: arrange::Fitted) {
-    let left = fitted.left_out.len();
-    let message = if left == 0 {
-        String::new()
-    } else {
-        trn!(
+/// Forgets a step of the history that cannot be made any more, and says why.
+fn give_up(ui: &AppWindow, undo: bool, why: String) {
+    let history = with(ui, |s| s.history.clone());
+    if let Ok(mut history) = history.lock() {
+        history.discard(undo);
+    }
+    say(ui, ToastKind::Warning, why);
+    rerender(ui);
+}
+
+/// Leaves a step of the history alone, because the faders are not as it left them.
+pub(super) fn left_alone(ui: &AppWindow, undo: bool) {
+    give_up(ui, undo, not_as_left());
+}
+
+fn not_as_left() -> String {
+    tr!("The faders are no longer arranged as this step left them, so nothing was changed.")
+}
+
+/// Takes an arrangement of the faders back, or makes it again, when that is the next step of the
+/// history: planned from the console as it is now, with the same question as any arrangement. False when
+/// the step is another one.
+pub(super) fn retrace(ui: &AppWindow, edit: &Editor, undo: bool, answered: bool) -> bool {
+    let history = with(ui, |s| s.history.clone());
+    let next = history.lock().ok().and_then(|h| h.faders(undo).map(|(a, b)| (a.clone(), b.clone())));
+    let (Some((left, goal)), Some(tree)) = (next, last_tree(ui)) else { return false };
+    if with(ui, |s| s.arrange.applying.is_some()) {
+        return true;
+    }
+    let now = Arrangement::of(&tree);
+    if now != left {
+        if undo {
+            with_mut(ui, |s| {
+                s.arrange.former = Some(Former { console: identity(&tree), arrangement: goal });
+            });
+            give_up(ui, undo, format!("{} {}", not_as_left(), way_back()));
+        } else {
+            left_alone(ui, undo);
+        }
+        return true;
+    }
+    if let Err(fault) = arrange::plan(&tree, &now, &goal) {
+        give_up(ui, undo, fault.to_string());
+        return true;
+    }
+    let heard = heard(ui, &tree, &now, &goal);
+    if !accepted(ui, &heard, answered) {
+        ask_step(ui, undo, &question(ui, &tree, &goal, &heard, answered));
+        return true;
+    }
+    let step = history.lock().ok().and_then(|mut h| if undo { h.undo() } else { h.redo() });
+    let Some((_, label)) = step else { return true };
+    start(ui, edit, &now, &goal, heard, Origin::History { undo, label });
+    rerender(ui);
+    true
+}
+
+/// Brings an arrangement that was kept, the factory one or the former one, into the draft.
+fn bring(ui: &AppWindow, tree: &Node, fitted: Fitted) {
+    let mut left: Vec<String> = Vec::new();
+    if !fitted.left_out.is_empty() {
+        left.push(trn!(
             "{n} source of the arrangement is not on this console and is left out.",
             "{n} sources of the arrangement are not on this console and are left out.",
-            left
-        )
-    };
+            fitted.left_out.len()
+        ));
+    }
+    if !fitted.without_fader.is_empty() {
+        let names = crate::channel_names::of(ui).get();
+        let layout = Layout::of(tree);
+        let sources: Vec<String> =
+            fitted.without_fader.iter().map(|id| titles(&names, tree, &layout, *id).0).collect();
+        left.push(tr!(
+            "Left where it is, on a channel of the console that has no fader: {sources}.",
+            sources = sources.join(", ")
+        ));
+    }
     with_mut(ui, |s| {
         if let Some(draft) = s.arrange.draft.as_mut() {
             draft.set(fitted.arrangement);
         }
-        s.arrange.message = message;
-        s.arrange.notice.clear();
+        s.arrange.message.clear();
+        s.arrange.notice = left.join(" ");
         s.arrange.report.clear();
     });
     ui.global::<ArrangePage>().set_layouts_open(false);
@@ -747,14 +1093,14 @@ pub fn wire(ui: &AppWindow, edit: &Editor) {
     let (w, e) = (weak.clone(), edit.clone());
     page.on_applied(move || {
         if let Some(ui) = w.upgrade() {
-            apply_or_ask(&ui, &e);
+            apply_or_ask(&ui, &e, false);
         }
     });
 
     let (w, e) = (weak.clone(), edit.clone());
     page.on_apply_confirmed(move || {
         if let Some(ui) = w.upgrade() {
-            start(&ui, &e);
+            apply_or_ask(&ui, &e, true);
         }
     });
 
@@ -827,7 +1173,7 @@ pub fn wire(ui: &AppWindow, edit: &Editor) {
             return;
         };
         let wanted: Vec<Option<i64>> = wanted.into_iter().map(|id| Some(id).filter(|id| *id >= 0)).collect();
-        bring(&ui, arrange::fit(&tree, &base, &wanted));
+        bring(&ui, &tree, arrange::fit(&tree, &base, &wanted));
     });
 
     let w = weak.clone();
@@ -844,7 +1190,7 @@ pub fn wire(ui: &AppWindow, edit: &Editor) {
         show(&ui);
     });
 
-    let w = weak;
+    let w = weak.clone();
     page.on_factory_applied(move || {
         let Some(ui) = w.upgrade() else { return };
         let (Some(tree), Some(base)) =
@@ -853,21 +1199,45 @@ pub fn wire(ui: &AppWindow, edit: &Editor) {
             return;
         };
         if let Some(fitted) = arrange::as_new(&tree, &base) {
-            bring(&ui, fitted);
+            bring(&ui, &tree, fitted);
+        }
+    });
+
+    let w = weak;
+    page.on_former_applied(move || {
+        let Some(ui) = w.upgrade() else { return };
+        let (Some(tree), Some(base)) =
+            (last_tree(&ui), with(&ui, |s| s.arrange.draft.as_ref().map(|d| d.base().clone())))
+        else {
+            return;
+        };
+        if let Some(former) = former(&ui, &tree) {
+            let wanted: Vec<Option<i64>> = (0..former.len()).map(|f| former.get(f)).collect();
+            bring(&ui, &tree, arrange::fit(&tree, &base, &wanted));
         }
     });
 }
 
-/// For the pictures: opens the page with a change pending, and the saved arrangements when asked.
-pub fn demo(ui: &AppWindow, layouts: bool) {
-    demo_later(ui.as_weak(), layouts, 12);
+/// What the pictures show besides the page with a change pending.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Demo {
+    Page,
+    /// The saved arrangements.
+    Layouts,
+    /// The question asked before sources that are heard at once.
+    Question,
 }
 
-fn demo_later(weak: WeakWindow, layouts: bool, tries: u32) {
+/// For the pictures: opens the page with a change pending.
+pub fn demo(ui: &AppWindow, shown: Demo) {
+    demo_later(ui.as_weak(), shown, 12);
+}
+
+fn demo_later(weak: WeakWindow, shown: Demo, tries: u32) {
     let Some(ui) = weak.upgrade() else { return };
     let Some(tree) = last_tree(&ui) else {
         if tries > 0 {
-            Timer::single_shot(Duration::from_millis(300), move || demo_later(weak, layouts, tries - 1));
+            Timer::single_shot(Duration::from_millis(300), move || demo_later(weak, shown, tries - 1));
         }
         return;
     };
@@ -877,15 +1247,22 @@ fn demo_later(weak: WeakWindow, layouts: bool, tries: u32) {
             for pick in [Pick::Fader(4), Pick::Fader(6), Pick::Fader(5), Pick::Free] {
                 draft.press(pick);
             }
+            if shown == Demo::Question {
+                draft.press(Pick::Fader(0));
+                draft.press(Pick::Fader(1));
+            }
         }
     });
-    if layouts {
+    if shown == Demo::Layouts {
         let ids = Arrangement::of(&tree).ids();
         let reversed: Vec<i64> = ids.iter().rev().copied().collect();
         let _ = kept(&ui, |l| l.save("Stream night", reversed).and_then(|_| l.save("Two guests", ids)));
         ui.global::<ArrangePage>().set_layouts_open(true);
     }
     show(&ui);
+    if let Some(editor) = with(&ui, |s| s.editor.clone()).filter(|_| shown == Demo::Question) {
+        apply_or_ask(&ui, &editor, false);
+    }
 }
 
 #[cfg(test)]
@@ -939,7 +1316,7 @@ mod tests {
         let base = Arrangement::of(&tree);
         let mut now = base.clone();
         now.swap(0, 3).expect("swap");
-        let heard = arrange::heard(&tree, &base, &now);
+        let heard = arrange::heard(&tree, &Places::default(), &base, &now);
         let names = ChannelNames::default();
         let layout = Layout::of(&tree);
         let say_source = |id: i64| titles(&names, &tree, &layout, id).0;
@@ -952,25 +1329,71 @@ mod tests {
     }
 
     #[test]
+    fn each_reason_to_be_heard_is_told_and_a_microphone_is_never_forgotten() {
+        let tree = tree();
+        let base = Arrangement::of(&tree);
+        let layout = Layout::of(&tree);
+        let names = ChannelNames::default();
+        let say_source = |id: i64| titles(&names, &tree, &layout, id).0;
+        let of = |cause: Cause, source: i64| Heard { fader: 5, source, microphone: source < 4, cause };
+        let lines = |heard: &[Heard]| heard_lines(&base, heard, &say_source);
+        let unknown = lines(&[of(Cause::Unknown, 3)]);
+        assert_eq!(unknown.len(), 2);
+        assert!(unknown[0].contains("does not tell whether fader 6 is up"), "{}", unknown[0]);
+        assert!(unknown[1].contains("feed back"));
+        let listened = lines(&[of(Cause::Listened, 12)]);
+        assert_eq!(listened.len(), 1);
+        assert!(listened[0].contains("Channel 6 is in listen mode"), "{}", listened[0]);
+        let own = lines(&[of(Cause::OwnLevel(vec![0, 5]), 12)]);
+        assert!(own[0].contains("Headphones 1, Recording"), "{}", own[0]);
+        let warning = warning_text(&[of(Cause::Unknown, 3), of(Cause::Listened, 3), of(Cause::Up, 12)]);
+        assert!(warning.contains("2 sources may be heard") && warning.contains("feed back"), "{warning}");
+    }
+
+    fn route(tree: &Node, from: &Arrangement, to: &Arrangement, accepted: Vec<Heard>) -> Route {
+        let steps = arrange::plan(tree, from, to).expect("plan");
+        let mut states = vec![from.clone()];
+        for k in 0..steps.len() {
+            states.push(from.after(&steps[..=k]));
+        }
+        Route { steps, states, places: Places::default(), accepted }
+    }
+
+    #[test]
     fn the_steps_stop_at_the_first_one_that_does_not_find_the_console_as_expected() {
         let tree = tree();
         let base = Arrangement::of(&tree);
         let mut now = base.clone();
         now.swap(4, 6).expect("swap");
-        let steps = arrange::plan(&tree, &base, &now).expect("plan");
-        assert_eq!(steps.len(), 3);
-        let mut states = vec![base.clone()];
-        for k in 0..steps.len() {
-            states.push(base.after(&steps[..=k]));
-        }
+        let heard = arrange::heard(&tree, &Places::default(), &base, &now);
+        let route = route(&tree, &base, &now, heard);
+        assert_eq!(route.steps.len(), 3);
         let progress = Mutex::new(Progress::default());
-        let first = step_changes(&tree, 0, &steps, &states, &progress);
+        let first = step_changes(&tree, 0, &route, &progress);
         assert_eq!(first.len(), 1);
         assert_eq!(lock(&progress).sent, 1);
-        let skipped = step_changes(&tree, 2, &steps, &states, &progress);
+        let skipped = step_changes(&tree, 2, &route, &progress);
         assert!(skipped.is_empty(), "the console is not where the plan expects it before step 3");
         assert!(lock(&progress).halted);
-        assert!(step_changes(&tree, 1, &steps, &states, &progress).is_empty(), "nothing after a stop");
+        assert!(!lock(&progress).unforeseen);
+        assert!(step_changes(&tree, 1, &route, &progress).is_empty(), "nothing after a stop");
+    }
+
+    #[test]
+    fn a_step_that_would_be_heard_without_a_word_is_not_written() {
+        let tree = tree();
+        let base = Arrangement::of(&tree);
+        let mut now = base.clone();
+        now.place(3, 0).expect("place");
+        let silent = route(&tree, &base, &now, Vec::new());
+        let progress = Mutex::new(Progress::default());
+        assert!(step_changes(&tree, 0, &silent, &progress).is_empty(), "fader 1 is up and nobody was told");
+        assert!(lock(&progress).halted);
+        assert!(lock(&progress).unforeseen);
+        let heard = arrange::heard(&tree, &Places::default(), &base, &now);
+        let told = route(&tree, &base, &now, heard);
+        let progress = Mutex::new(Progress::default());
+        assert_eq!(step_changes(&tree, 0, &told, &progress).len(), 1);
     }
 
     #[test]
@@ -982,10 +1405,11 @@ mod tests {
         let states = vec![base.clone(), now.clone()];
         let progress = Mutex::new(Progress::default());
         finish(&tree, &states, &progress);
-        assert_eq!(lock(&progress).ended, Some(End::After(0)));
+        assert_eq!(lock(&progress).ended, Some((End::After(0), base.clone())));
+        assert!(lock(&progress).halted, "nothing is written after the last check");
         let other = vec![now];
         finish(&tree, &other, &progress);
-        assert_eq!(lock(&progress).ended, Some(End::Elsewhere));
+        assert_eq!(lock(&progress).ended, Some((End::Elsewhere, base)));
     }
 
     #[test]

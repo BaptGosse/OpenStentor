@@ -3,17 +3,23 @@
 //! An [`Arrangement`] is the source of every fader. A [`Draft`] is an arrangement being edited, from
 //! the one of the console, by dragging or by choosing. [`plan`] turns the difference into writes of
 //! `channelInputSource`, one at a time, in an order in which a source is never on two faders, not even
-//! for an instant. Nothing here reaches the console.
+//! for an instant. [`heard`] tells which sources would be heard as soon as they arrive. Nothing here
+//! reaches the console.
 
+use std::collections::BTreeMap;
 use std::fmt;
 
 use openstentor_i18n::tr;
 use openstentor_protocol::{Change, Node, Value};
 
-use crate::controls;
+use crate::controls::{self, Strip};
 use crate::inputs::{self, NO_SOURCE, Source, SourceKind};
 use crate::layout::{Layout, Model};
-use crate::level::FADER_STEPS;
+use crate::level::{self, Anchored};
+use crate::mixes::{self, OutputMode};
+
+/// Under this position, two hundredths of the travel (-57 dB), a fader counts as down.
+const DOWN: f32 = 0.02;
 
 /// Why an arrangement cannot be made or written.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -325,43 +331,159 @@ pub fn writes(tree: &Node, steps: &[Step]) -> Vec<Change> {
     steps.iter().filter_map(|s| inputs::channel_source_write(tree, s.fader, s.to)).collect()
 }
 
-/// A fader that is up and not muted, whose source changes: what arrives there is heard at once.
+/// The place of a fader, as the outputs of `source` tell it. `-1|0` is what the console gives for a
+/// source that was never on a fader.
+fn anchor(tree: &Node, source: i64) -> Option<f32> {
+    (0..mixes::outputs_per_source(tree))
+        .filter_map(|output| Anchored::from_node(tree.at(&mixes::mix_path(tree, source, output)?)?))
+        .filter(|at| *at != Anchored::new(-1.0, 0.0))
+        .map(|at| at.anchor)
+        .reduce(f32::max)
+}
+
+fn plays(strip: &Strip) -> Option<i64> {
+    strip.source.filter(|s| *s != NO_SOURCE)
+}
+
+/// What is known of the places of the faders. The console gives the one of a virtual fader. It never
+/// gives the one of a physical fader, which always reads 0: only the source that a physical fader plays
+/// shows its place. Whether a source that has just arrived shows it at once is not known. So its place
+/// is believed once the console has told it anew, or when it agrees with the one the fader had.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Places(BTreeMap<usize, Arrival>);
+
+/// A change of source on a physical fader, for which the console has told nothing since.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Arrival {
+    source: Option<i64>,
+    /// What the source said before it arrived.
+    told: Option<f32>,
+    /// Whether the fader was up, when it was known.
+    was_up: Option<bool>,
+}
+
+impl Places {
+    /// Takes note of what changed between two states of the console, one after the other. With
+    /// `at_once`, a fader that was emptied is thought to be still where it was: the arrangement being
+    /// written emptied it a moment ago.
+    pub fn follow(&mut self, before: &Node, now: &Node, at_once: bool) {
+        let then = controls::strips(before);
+        for strip in controls::strips(now).iter().filter(|s| !s.is_virtual) {
+            let source = plays(strip);
+            let old = then.get(strip.index);
+            if old.map(plays) != Some(source) {
+                let emptied = self.0.get(&strip.index).filter(|_| at_once).and_then(|a| a.was_up);
+                let was_up = old.and_then(|old| self.up(before, old)).or(emptied);
+                let told = source.and_then(|s| anchor(before, s));
+                self.0.insert(strip.index, Arrival { source, told, was_up });
+            }
+            let silent = |a: &Arrival| source.is_none_or(|s| anchor(now, s) == a.told);
+            if self.0.get(&strip.index).is_some_and(|a| !silent(a)) {
+                self.0.remove(&strip.index);
+            }
+        }
+    }
+
+    /// Whether the fader of `strip` is up; `None` when the console does not tell.
+    pub fn up(&self, tree: &Node, strip: &Strip) -> Option<bool> {
+        if strip.is_virtual {
+            let node = tree.at(&strip.fader)?;
+            let max = node.prop("faderMax").and_then(Value::as_i64).filter(|m| *m > 0);
+            let level = node.prop("faderLevel").and_then(Value::as_i64)?;
+            return Some(level::fader_position(level, max.unwrap_or(level::FADER_STEPS)) as f32 >= DOWN);
+        }
+        let source = plays(strip)?;
+        let place = anchor(tree, source)?;
+        let up = place >= DOWN;
+        match self.0.get(&strip.index) {
+            Some(a) if a.source == Some(source) && a.told == Some(place) && a.was_up != Some(up) => None,
+            _ => Some(up),
+        }
+    }
+}
+
+/// Why a source is heard as soon as it arrives on a fader.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Cause {
+    /// The fader is up and its channel is not muted.
+    Up,
+    /// The channel is not muted and the console does not tell where the fader is.
+    Unknown,
+    /// The channel is in listen mode: the headphones and the speakers play it whatever the fader.
+    Listened,
+    /// These outputs play the source at a level of its own, whatever the fader.
+    OwnLevel(Vec<usize>),
+}
+
+/// A source that is heard, or may be, as soon as it arrives on a fader.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Heard {
     pub fader: usize,
     pub source: i64,
     /// A microphone, which can feed back into the speakers or the headphones.
     pub microphone: bool,
+    pub cause: Cause,
 }
 
-/// Where the arrangement `to` brings a source to a fader that is up and not muted.
-pub fn heard(tree: &Node, from: &Arrangement, to: &Arrangement) -> Vec<Heard> {
+/// The outputs that play `source` with its fader down: in their own mix at a level of its own, or above
+/// its fader by a constant distance. With `known`, the ones that already play it are left out: the mute
+/// of a channel does not reach an own level, so nothing changes there. `muted` tells that the source
+/// goes to a muted channel, which only leaves the own levels.
+fn own_levels(tree: &Node, source: i64, known: bool, muted: bool) -> Vec<usize> {
+    let cell = |output: usize| {
+        let node = tree.at(&mixes::mix_path(tree, source, output)?)?;
+        let flag = |name: &str| node.prop(name).and_then(Value::as_bool) == Some(true);
+        let at = Anchored::from_node(node)?;
+        let follows =
+            matches!(mixes::output_mode(tree, output), Some(OutputMode::MainMix | OutputMode::MixMinus));
+        let unlinked = node.prop("mixLink").and_then(Value::as_bool) == Some(false);
+        let level = match (unlinked, follows) {
+            (true, true) => return None,
+            (true, false) => at.level,
+            (false, _) if muted => return None,
+            (false, _) => at.offset(),
+        };
+        let left_out = !follows && flag("mixDisabled");
+        let plays_it = known && !flag("mixMute");
+        (level >= DOWN && !left_out && !plays_it).then_some(output)
+    };
+    mixes::available_outputs(&Layout::of(tree)).iter().filter_map(|o| cell(o.index)).collect()
+}
+
+/// The sources that the arrangement `to` brings to a place where they are heard at once, or may be.
+pub fn heard(tree: &Node, places: &Places, from: &Arrangement, to: &Arrangement) -> Vec<Heard> {
     let strips = controls::strips(tree);
-    from.differs(to)
-        .into_iter()
-        .filter_map(|fader| {
-            let source = to.get(fader)?;
-            let strip = strips.get(fader)?;
-            let muted = strip
-                .channel
-                .as_ref()
-                .and_then(|c| tree.at(c))
-                .and_then(|c| c.prop("channelOutputMute"))
-                .and_then(Value::as_bool)
-                == Some(true);
-            let node = tree.at(&strip.fader)?;
-            let max = node.prop("faderMax").and_then(Value::as_i64).filter(|m| *m > 0).unwrap_or(FADER_STEPS);
-            let up = node.prop("faderLevel").and_then(Value::as_i64).is_some_and(|l| l * 50 >= max);
-            (up && !muted).then(|| Heard {
-                fader,
-                source,
-                microphone: matches!(
-                    Source::from_id(source).kind(),
-                    SourceKind::Microphone | SourceKind::Stereo | SourceKind::Wireless
-                ),
-            })
-        })
-        .collect()
+    let is = |strip: &Strip, name: &str| {
+        let channel = strip.channel.as_ref().and_then(|c| tree.at(c));
+        channel.and_then(|c| c.prop(name)).and_then(Value::as_bool) == Some(true)
+    };
+    let mut out = Vec::new();
+    for fader in from.differs(to) {
+        let (Some(source), Some(strip)) = (to.get(fader), strips.get(fader)) else { continue };
+        let microphone = matches!(
+            Source::from_id(source).kind(),
+            SourceKind::Microphone | SourceKind::Stereo | SourceKind::Wireless
+        );
+        let muted = is(strip, "channelOutputMute");
+        let mut causes = Vec::new();
+        match places.up(tree, strip) {
+            _ if muted => {}
+            Some(true) => causes.push(Cause::Up),
+            None => causes.push(Cause::Unknown),
+            Some(false) => {}
+        }
+        if is(strip, "channelCueEnable") {
+            causes.push(Cause::Listened);
+        }
+        let known =
+            from.holder(source).and_then(|f| strips.get(f)).is_some_and(|s| !is(s, "channelOutputMute"));
+        let own = own_levels(tree, source, known, muted);
+        if !own.is_empty() {
+            causes.push(Cause::OwnLevel(own));
+        }
+        out.extend(causes.into_iter().map(|cause| Heard { fader, source, microphone, cause }));
+    }
+    out
 }
 
 /// An arrangement that was brought back from a file or from the factory, as far as this console can
@@ -371,6 +493,8 @@ pub struct Fitted {
     pub arrangement: Arrangement,
     /// Sources that the console does not have, or that clash with another one, and were left out.
     pub left_out: Vec<i64>,
+    /// Sources left on a channel that no fader belongs to.
+    pub without_fader: Vec<i64>,
 }
 
 /// `wanted` as far as the console in `tree` can have it, from the arrangement `current`: a source the
@@ -383,13 +507,14 @@ pub fn fit(tree: &Node, current: &Arrangement, wanted: &[Option<i64>]) -> Fitted
     for slot in placed.iter_mut().take(current.faders) {
         *slot = None;
     }
-    let mut left_out = Vec::new();
+    let (mut left_out, mut without_fader) = (Vec::new(), Vec::new());
     let mut take = |fader: usize, source: i64, placed: &mut Vec<Option<i64>>| {
-        let clash = placed.iter().flatten().any(|p| overlap(*p, source));
-        if has(source) && !clash {
-            placed[fader] = Some(source);
-        } else {
-            left_out.push(source);
+        let clash = placed.iter().position(|p| p.is_some_and(|p| overlap(p, source)));
+        match clash {
+            _ if !has(source) => left_out.push(source),
+            None => placed[fader] = Some(source),
+            Some(channel) if channel >= current.faders => without_fader.push(source),
+            Some(_) => left_out.push(source),
         }
     };
     for fader in 0..current.faders {
@@ -407,6 +532,7 @@ pub fn fit(tree: &Node, current: &Arrangement, wanted: &[Option<i64>]) -> Fitted
     Fitted {
         arrangement: Arrangement { sources: placed, faders: current.faders, physical: current.physical },
         left_out,
+        without_fader,
     }
 }
 
@@ -745,46 +871,212 @@ mod tests {
         );
     }
 
+    fn heard_now(tree: &Node, from: &Arrangement, to: &Arrangement) -> Vec<Heard> {
+        heard(tree, &Places::default(), from, to)
+    }
+
+    /// Writes `text` in every output of `source`.
+    fn stand(tree: &mut Node, source: i64, text: &str) {
+        for output in 0..mixes::outputs_per_source(tree) {
+            set_cell(tree, source, output, "mixLevelWithAnchor", Value::String(text.into()));
+        }
+    }
+
+    fn set_cell(tree: &mut Node, source: i64, output: usize, name: &str, value: Value) {
+        let path = mixes::mix_path(tree, source, output).expect("cell");
+        tree.at_mut(&path).expect("cell").set(name, value);
+    }
+
+    fn set_channel(tree: &mut Node, fader: usize, name: &str, value: Value) {
+        let path = inputs::channel_path(tree, fader).expect("channel");
+        tree.at_mut(&path).expect("channel").set(name, value);
+    }
+
+    fn own_mix(tree: &mut Node, source: i64, output: usize, level: &str) {
+        let mode = mixes::output_mode_write(tree, output, OutputMode::Custom).expect("mode");
+        let Change::PropertyChanged { path, name, value } = mode else { panic!("a property") };
+        tree.at_mut(&path).expect("output").set(&name, value);
+        set_cell(tree, source, output, "mixLink", Value::Bool(false));
+        set_cell(tree, source, output, "mixLevelWithAnchor", Value::String(level.into()));
+    }
+
     #[test]
     fn a_source_that_arrives_on_a_fader_that_is_up_is_heard_at_once() {
         let tree = pro();
+        for strip in controls::strips(&tree).iter().filter(|s| !s.is_virtual) {
+            let level = tree.at(&strip.fader).and_then(|f| f.prop("faderLevel"));
+            assert_eq!(level, Some(&Value::Int(0)), "the console never tells the place of a physical fader");
+        }
         let from = Arrangement::of(&tree);
         let mut to = from.clone();
         to.swap(0, 1).expect("swap");
-        let warned = heard(&tree, &from, &to);
+        let warned = heard_now(&tree, &from, &to);
         assert_eq!(warned.len(), 2);
-        assert!(warned.iter().all(|h| h.microphone), "microphones arrive on faders that are up: {warned:?}");
+        assert!(warned.iter().all(|h| h.microphone && h.cause == Cause::Up), "{warned:?}");
         let mut game = from.clone();
         game.swap(6, 7).expect("swap");
-        assert!(heard(&tree, &from, &game).iter().all(|h| !h.microphone));
-        assert!(heard(&tree, &from, &from).is_empty());
+        let warned = heard_now(&tree, &from, &game);
+        assert_eq!(warned.len(), 2, "virtual faders tell their level themselves");
+        assert!(warned.iter().all(|h| !h.microphone && h.cause == Cause::Up));
+        assert!(heard_now(&tree, &from, &from).is_empty());
         let mut only_free = from.clone();
         only_free.free(0).expect("free");
-        assert!(heard(&tree, &from, &only_free).is_empty(), "a fader that is freed plays nothing");
+        assert!(heard_now(&tree, &from, &only_free).is_empty(), "a fader that is freed plays nothing");
     }
 
     #[test]
     fn a_muted_channel_or_a_fader_at_the_bottom_is_not_heard() {
         let mut tree = pro();
-        let strips = controls::strips(&tree);
         let from = Arrangement::of(&tree);
         let mut to = from.clone();
         to.swap(0, 1).expect("swap");
-        for strip in strips.iter().take(2) {
-            if let Some(c) = strip.channel.as_ref().and_then(|c| tree.at_mut(c)) {
-                c.set("channelOutputMute", Value::Bool(true));
-            }
+        for fader in [0, 1] {
+            set_channel(&mut tree, fader, "channelOutputMute", Value::Bool(true));
         }
-        assert!(heard(&tree, &from, &to).is_empty());
-        for strip in strips.iter().take(2) {
-            if let Some(c) = strip.channel.as_ref().and_then(|c| tree.at_mut(c)) {
-                c.set("channelOutputMute", Value::Bool(false));
-            }
-            if let Some(f) = tree.at_mut(&strip.fader) {
-                f.set("faderLevel", Value::Int(0));
-            }
+        assert!(heard_now(&tree, &from, &to).is_empty());
+        for fader in [0, 1] {
+            set_channel(&mut tree, fader, "channelOutputMute", Value::Bool(false));
+            stand(&mut tree, fader as i64, "0|0");
         }
-        assert!(heard(&tree, &from, &to).is_empty());
+        assert!(heard_now(&tree, &from, &to).is_empty());
+        stand(&mut tree, 1, "0.5|0.5");
+        let warned = heard_now(&tree, &from, &to);
+        assert_eq!(warned.len(), 1, "the anchor of the source a fader plays now is its place");
+        assert_eq!((warned[0].fader, warned[0].source), (1, 0));
+    }
+
+    #[test]
+    fn a_fader_whose_place_is_not_told_is_warned_about() {
+        let mut tree = pro();
+        set_channel(&mut tree, 5, "channelInputSource", Value::Int(-1));
+        let from = Arrangement::of(&tree);
+        let mut to = from.clone();
+        to.place(3, 5).expect("place");
+        let warned = heard_now(&tree, &from, &to);
+        assert_eq!(warned.len(), 1);
+        assert_eq!((warned[0].cause.clone(), warned[0].microphone), (Cause::Unknown, true));
+        let mut unplaced = pro();
+        let from = Arrangement::of(&unplaced);
+        let mut to = from.clone();
+        to.place(3, 0).expect("place");
+        stand(&mut unplaced, 0, "-1|0");
+        let warned = heard_now(&unplaced, &from, &to);
+        assert_eq!(warned[0].cause, Cause::Unknown, "a source that was never placed tells nothing");
+    }
+
+    #[test]
+    fn a_channel_in_listen_mode_is_heard_even_when_it_is_down_or_muted() {
+        let mut tree = pro();
+        stand(&mut tree, 0, "0|0");
+        stand(&mut tree, 1, "0|0");
+        set_channel(&mut tree, 0, "channelCueEnable", Value::Bool(true));
+        set_channel(&mut tree, 0, "channelOutputMute", Value::Bool(true));
+        let from = Arrangement::of(&tree);
+        let mut to = from.clone();
+        to.swap(0, 1).expect("swap");
+        let warned = heard_now(&tree, &from, &to);
+        assert_eq!(warned.len(), 1);
+        assert_eq!((warned[0].fader, warned[0].source), (0, 1));
+        assert_eq!(warned[0].cause, Cause::Listened);
+    }
+
+    #[test]
+    fn a_source_with_a_level_of_its_own_is_heard_whatever_the_fader() {
+        let mut tree = pro();
+        for source in [0, 1] {
+            stand(&mut tree, source, "0|0");
+        }
+        own_mix(&mut tree, 3, 0, "0.6|0");
+        let from = Arrangement::of(&tree);
+        let mut to = from.clone();
+        to.place(3, 0).expect("place");
+        let warned = heard_now(&tree, &from, &to);
+        assert_eq!(warned.len(), 1);
+        assert_eq!((warned[0].source, warned[0].microphone), (3, true));
+        assert_eq!(warned[0].cause, Cause::OwnLevel(vec![0]));
+        set_channel(&mut tree, 0, "channelOutputMute", Value::Bool(true));
+        assert_eq!(heard_now(&tree, &from, &to).len(), 1, "the mute of a channel does not reach it");
+        set_cell(&mut tree, 3, 0, "mixDisabled", Value::Bool(true));
+        assert!(heard_now(&tree, &from, &to).is_empty(), "the output leaves it out");
+        set_cell(&mut tree, 3, 0, "mixDisabled", Value::Bool(false));
+        let main = mixes::output_mode_write(&tree, 0, OutputMode::MainMix).expect("mode");
+        let mut after = Some(tree);
+        assert!(openstentor_protocol::apply(&mut after, &main));
+        let tree = after.expect("tree");
+        assert!(heard_now(&tree, &from, &to).is_empty(), "an output that plays the main mix ignores it");
+    }
+
+    #[test]
+    fn an_own_level_that_is_heard_already_is_not_news() {
+        let mut tree = pro();
+        for source in [0, 1] {
+            stand(&mut tree, source, "0|0");
+            own_mix(&mut tree, source, 0, "0.6|0");
+        }
+        let from = Arrangement::of(&tree);
+        let mut to = from.clone();
+        to.swap(0, 1).expect("swap");
+        assert!(heard_now(&tree, &from, &to).is_empty());
+        set_channel(&mut tree, 0, "channelOutputMute", Value::Bool(true));
+        let warned = heard_now(&tree, &from, &to);
+        assert_eq!(warned.len(), 1, "whether a muted channel was heard there is not sure");
+        assert_eq!((warned[0].source, warned[0].cause.clone()), (0, Cause::OwnLevel(vec![0])));
+    }
+
+    #[test]
+    fn a_source_above_its_fader_is_heard_with_the_fader_down() {
+        let mut tree = pro();
+        stand(&mut tree, 0, "0|0");
+        stand(&mut tree, 3, "0.3|0");
+        let from = Arrangement::of(&tree);
+        let mut to = from.clone();
+        to.place(3, 0).expect("place");
+        let warned = heard_now(&tree, &from, &to);
+        assert_eq!(warned.len(), 1);
+        assert!(matches!(&warned[0].cause, Cause::OwnLevel(outputs) if outputs.contains(&5)));
+        set_channel(&mut tree, 0, "channelOutputMute", Value::Bool(true));
+        assert!(heard_now(&tree, &from, &to).is_empty(), "the mute reaches an output that follows its fader");
+    }
+
+    #[test]
+    fn the_place_of_a_fader_is_believed_once_the_console_has_told_it() {
+        let before = pro();
+        let mut now = before.clone();
+        stand(&mut now, 3, "0|0");
+        let low = now.clone();
+        set_channel(&mut now, 0, "channelInputSource", Value::Int(3));
+        let mut places = Places::default();
+        places.follow(&low, &now, false);
+        let strip = |tree: &Node| controls::strips(tree)[0].clone();
+        assert_eq!(Places::default().up(&now, &strip(&now)), Some(false), "what the source said before");
+        assert_eq!(places.up(&now, &strip(&now)), None, "the fader was up a moment ago");
+
+        let mut told = now.clone();
+        stand(&mut told, 3, "0.75|0.75");
+        places.follow(&now, &told, false);
+        assert_eq!(places.up(&told, &strip(&told)), Some(true));
+        let mut lowered = told.clone();
+        stand(&mut lowered, 3, "0|0");
+        places.follow(&told, &lowered, false);
+        assert_eq!(places.up(&lowered, &strip(&lowered)), Some(false), "a fader that moved is believed");
+    }
+
+    #[test]
+    fn a_fader_emptied_by_the_steps_is_still_where_it_was_and_one_left_free_is_not() {
+        let mut full = pro();
+        stand(&mut full, 0, "0|0");
+        stand(&mut full, 1, "0|0");
+        let mut empty = full.clone();
+        set_channel(&mut empty, 0, "channelInputSource", Value::Int(-1));
+        let mut other = empty.clone();
+        set_channel(&mut other, 0, "channelInputSource", Value::Int(1));
+        for (at_once, expected) in [(true, Some(false)), (false, None)] {
+            let mut places = Places::default();
+            places.follow(&full, &empty, at_once);
+            assert_eq!(places.up(&empty, &controls::strips(&empty)[0]), None);
+            places.follow(&empty, &other, at_once);
+            assert_eq!(places.up(&other, &controls::strips(&other)[0]), expected);
+        }
     }
 
     #[test]
@@ -797,6 +1089,7 @@ mod tests {
         assert_eq!(fitted.arrangement.get(1), None, "a source the console lacks leaves its fader free");
         assert_eq!(fitted.arrangement.get(2), None, "a source is never on two faders");
         assert_eq!(fitted.left_out, [77, 12]);
+        assert!(fitted.without_fader.is_empty());
         assert!(fitted.arrangement.check().is_ok());
         let past_the_list = fit(&tree, &base, &[Some(12)]);
         assert_eq!(past_the_list.arrangement.get(8), base.get(8), "a fader the file does not speak of stays");
@@ -807,7 +1100,8 @@ mod tests {
         let tree = pro();
         let fitted = as_new(&tree, &Arrangement::of(&tree)).expect("known model");
         assert_eq!(fitted.arrangement.ids(), [0, 1, 2, 3, 10, 11, 7, 8, -1]);
-        assert_eq!(fitted.left_out, [9], "USB 2 plays on the channel that has no fader");
+        assert_eq!(fitted.without_fader, [9], "USB 2 plays on the channel that has no fader");
+        assert!(fitted.left_out.is_empty(), "every source of the guide is on the console");
         let tree = duo();
         let fitted = as_new(&tree, &Arrangement::of(&tree)).expect("known model");
         assert_eq!(&fitted.arrangement.ids()[..7], [0, 1, 10, 11, 7, 8, 9]);
