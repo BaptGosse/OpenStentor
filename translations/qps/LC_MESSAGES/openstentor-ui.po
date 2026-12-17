@@ -4803,8 +4803,8 @@ msgid "Reverb size and robot voice"
 msgstr "[Révérb šížé áñd röböt vöíçé ñöñöé ñöÿñ]"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "The reverb size and the robot voice of an effect pad have never been written to a real console. Try them on a pad you do not mind changing, and note what you hear."
-msgstr "[Thé révérb šížé áñd thé röböt vöíçé öf áñ éfféçt pád hávé ñévér bééñ wríttéñ tö á réál çöñšölé. Trý thém öñ á pád ýöü dö ñöt míñd çháñgíñg, áñd ñöté whát ýöü héár. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñ]"
+msgid "This switch only covers choosing the reverb size and the robot voice of an effect pad, which has never been tried on a real console. Try it on a pad you do not mind changing, and note what you hear."
+msgstr "[Thíš šwítçh öñlý çövérš çhööšíñg thé révérb šížé áñd thé röböt vöíçé öf áñ éfféçt pád, whíçh háš ñévér bééñ tríéd öñ á réál çöñšölé. Trý ít öñ á pád ýöü dö ñöt míñd çháñgíñg, áñd ñöté whát ýöü héár. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: app/src/pages/settings_index.rs

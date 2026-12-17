@@ -4802,7 +4802,7 @@ msgid "Reverb size and robot voice"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "The reverb size and the robot voice of an effect pad have never been written to a real console. Try them on a pad you do not mind changing, and note what you hear."
+msgid "This switch only covers choosing the reverb size and the robot voice of an effect pad, which has never been tried on a real console. Try it on a pad you do not mind changing, and note what you hear."
 msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint

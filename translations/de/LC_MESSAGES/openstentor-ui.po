@@ -4803,8 +4803,8 @@ msgid "Reverb size and robot voice"
 msgstr "Hallgröße und Roboterstimme"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "The reverb size and the robot voice of an effect pad have never been written to a real console. Try them on a pad you do not mind changing, and note what you hear."
-msgstr "Die Hallgröße und die Roboterstimme eines Effekt-Pads wurden noch nie auf eine echte Konsole geschrieben. Probiere sie an einem Pad aus, das du ruhig ändern darfst, und notiere, was du hörst."
+msgid "This switch only covers choosing the reverb size and the robot voice of an effect pad, which has never been tried on a real console. Try it on a pad you do not mind changing, and note what you hear."
+msgstr "Dieser Schalter betrifft nur die Wahl der Hallgröße und der Roboterstimme eines Effekt-Pads, die noch nie an einer echten Konsole ausprobiert wurde. Probiere es an einem Pad aus, dessen Änderung dir nichts ausmacht, und notiere, was du hörst."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: app/src/pages/settings_index.rs
@@ -13600,6 +13600,9 @@ msgstr "Dez"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day}. {month} {year}, {time}"
+
+#~ msgid "The reverb size and the robot voice of an effect pad have never been written to a real console. Try them on a pad you do not mind changing, and note what you hear."
+#~ msgstr "Die Hallgröße und die Roboterstimme eines Effekt-Pads wurden noch nie auf eine echte Konsole geschrieben. Probiere sie an einem Pad aus, das du ruhig ändern darfst, und notiere, was du hörst."
 
 #, rust-format
 #~ msgid "Console name"

@@ -4803,8 +4803,8 @@ msgid "Reverb size and robot voice"
 msgstr "Galmgrootte en robotstem"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "The reverb size and the robot voice of an effect pad have never been written to a real console. Try them on a pad you do not mind changing, and note what you hear."
-msgstr "De galmgrootte en de robotstem van een effectpad zijn nog nooit naar een echte console geschreven. Probeer ze uit op een pad dat je gerust mag wijzigen en noteer wat je hoort."
+msgid "This switch only covers choosing the reverb size and the robot voice of an effect pad, which has never been tried on a real console. Try it on a pad you do not mind changing, and note what you hear."
+msgstr "Deze schakelaar geldt alleen voor het kiezen van de galmgrootte en de robotstem van een effectpad, wat nog nooit op een echte console is geprobeerd. Probeer het op een pad dat je best mag veranderen en noteer wat je hoort."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: app/src/pages/settings_index.rs
@@ -13600,6 +13600,9 @@ msgstr "dec"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "The reverb size and the robot voice of an effect pad have never been written to a real console. Try them on a pad you do not mind changing, and note what you hear."
+#~ msgstr "De galmgrootte en de robotstem van een effectpad zijn nog nooit naar een echte console geschreven. Probeer ze uit op een pad dat je gerust mag wijzigen en noteer wat je hoort."
 
 #, rust-format
 #~ msgid "Console name"

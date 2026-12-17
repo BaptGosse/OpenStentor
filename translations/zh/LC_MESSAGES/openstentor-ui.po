@@ -4799,8 +4799,8 @@ msgid "Reverb size and robot voice"
 msgstr "混响大小和机器人声音"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "The reverb size and the robot voice of an effect pad have never been written to a real console. Try them on a pad you do not mind changing, and note what you hear."
-msgstr "音效垫的混响大小和机器人声音还从未写入过真实的调音台。请在一个你不介意改动的音效垫上试试，并记下你听到的声音。"
+msgid "This switch only covers choosing the reverb size and the robot voice of an effect pad, which has never been tried on a real console. Try it on a pad you do not mind changing, and note what you hear."
+msgstr "此开关只管音效垫的混响大小和机器人声音的选择，这一操作从未在真实的调音台上试过。请在一个你不介意改动的音效垫上试试，并记下你听到的内容。"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: app/src/pages/settings_index.rs
@@ -13550,6 +13550,9 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#~ msgid "The reverb size and the robot voice of an effect pad have never been written to a real console. Try them on a pad you do not mind changing, and note what you hear."
+#~ msgstr "音效垫的混响大小和机器人声音还从未写入过真实的调音台。请在一个你不介意改动的音效垫上试试，并记下你听到的声音。"
 
 #, rust-format
 #~ msgid "Console name"
