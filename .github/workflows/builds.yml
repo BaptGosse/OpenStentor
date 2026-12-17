@@ -285,8 +285,8 @@ jobs:
         run: |
           packaging/repository/build.sh package --packages archives --out arch
           ls -l arch
-          test -s "arch/openstentor-$VERSION-1-x86_64.pkg.tar.zst"
-          test -s "arch/openstentor-$VERSION-1-aarch64.pkg.tar.zst"
+          test -s "arch/openstentor-${VERSION//-/_}-1-x86_64.pkg.tar.zst"
+          test -s "arch/openstentor-${VERSION//-/_}-1-aarch64.pkg.tar.zst"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-arch

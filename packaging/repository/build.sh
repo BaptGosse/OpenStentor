@@ -529,7 +529,7 @@ step_package() {
     done
     arch_bin_packages "$hook"
     for arch in $REQUIRED_ARCH_ARCHES; do
-        compgen -G "$WORK/built/$PACKAGE_NAME-$NEWEST-*-$arch.pkg.tar.zst" >/dev/null || die "no package made for $arch"
+        compgen -G "$WORK/built/$PACKAGE_NAME-${NEWEST//-/_}-*-$arch.pkg.tar.zst" >/dev/null || die "no package made for $arch"
     done
     cp -n "$WORK"/built/*.pkg.tar.zst "$OUT/"
     note "package: $(find "$OUT" -name '*.pkg.tar.zst' | wc -l) files in $OUT"
