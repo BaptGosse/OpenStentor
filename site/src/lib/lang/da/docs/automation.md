@@ -1,0 +1,380 @@
+# Automatisering og fjernstyring
+
+Hver eneste funktion på konsollen kan styres med et script, og flere programmer kan bruge den på én gang.
+Kun én proces taler med konsollen: programmet. Mens det kører, går kommandolinjen og alle
+andre programmer gennem dets **lokale socket**; når det ikke kører, åbner kommandolinjen
+selv konsollen. De samme kommandoer er tilgængelige, når du slår dem til, over **WebSocket** og
+**OSC**, og konsollens **MIDI**-udløsere på padsene kan starte hver af dem.
+
+- Grænsefladens version: **1** (`api.version`). Den ændres kun, når noget fjernes eller
+  får en anden betydning; nye metoder og nye felter kan dukke op når som helst, så klienter skal ignorere
+  felter, de ikke kender.
+- Kommandoerne bruger navne, som mennesker bruger: en kanal er et tal fra 1 til 9 eller et navn, en pad er en bank og en
+  pad talt fra 1. Du får aldrig brug for de rå stier ind i konsollens tilstandstræ.
+
+## Kommandolinje
+
+```
+openstentor                              # åbner programmet (en ny start viser det første vindue)
+openstentor info | channels | pads | recordings
+openstentor channel 3 mute [on|off|toggle]      # kanal 3, eller V1, V2, "Combo 1"...
+openstentor channel 3 unmute
+openstentor channel 2 listen [on|off|toggle]    # kun fysiske kanaler
+openstentor channel V2 level 80%                # kun virtuelle fadere (7 til 9); 0.8 virker også
+openstentor pad press BANK PAD
+openstentor pad save BANK PAD [--cut] [--output DIR]   # gemmer lyden fra en pad på denne computer
+openstentor bank select N | next | previous
+openstentor record start|pause|resume|stop|marker|status
+openstentor show list | save [--include-credentials] [--output DIR]   # (også: save-show)
+openstentor param list | get NAME | set NAME VALUE
+openstentor watch [--topic T]... [--channel C]... [--meters [HZ]]
+openstentor midi devices | monitor | note CHANNEL NOTE [--velocity V] [--duration MS]
+openstentor consoles                                    # alle konsoller med de navne, som --console tager imod
+openstentor raise
+openstentor raw get|set PATH NAME [VALUE] --unsafe     # kun for udviklere
+openstentor raw watch                                   # hver ændring af en egenskab (konsollen til sig selv)
+openstentor realign                                     # viser, hvilke niveauer der ikke er faderens
+openstentor completions bash|zsh|fish|elvish|powershell
+openstentor man                                         # manualside på standardoutput
+```
+
+`--console NAME|KEY` vælger en konsol, når flere er tilsluttet, se [Flere
+konsoller](#several-consoles). `--json` skriver resultatet af enhver kommando som JSON, `--demo` bruger den simulerede konsol (`--demo duo` den simulerede RØDECaster Duo, `--demo pro-ii` eller `--demo` alene Pro II) (og
+programmets demosocket, hvis et demoprogram kører). Gentag `--demo` for at simulere flere
+konsoller på én gang: `--demo pro-ii --demo duo`. Afslutningskoder: 0 for succes, 1 for fejl, 2 for forkert
+brug. `--page PAGE`, `--screenshot FILE` og `--theme light|dark|system` gælder stadig for programmet
+uden en kommando. `--demo` og `--screenshot` er lyse uden `--theme`, uanset computeren.
+
+Installer fuldførelser og manualsiden, for eksempel:
+
+```
+openstentor completions bash > ~/.local/share/bash-completion/completions/openstentor
+openstentor man > ~/.local/share/man/man1/openstentor.1
+```
+
+`set PATH NAME VALUE` er nu `raw set PATH NAME VALUE --unsafe`, og det gamle output fra `watch` er
+`raw watch`; `watch` skriver nu de begivenheder, der er beskrevet nedenfor.
+
+## Lokal socket
+
+`$XDG_RUNTIME_DIR/openstentor.sock` (`openstentor-demo.sock` for `--demo`, `openstentor-demo-duo.sock` for `--demo duo`, med navnene sat sammen, når der er flere; `OPENSTENTOR_SOCKET`
+tilsidesætter stien). JSON-RPC 2.0, én JSON-meddelelse pr. linje, UTF-8. Linjer er begrænset til 64 KiB.
+En klient, der læser for langsomt (256 meddelelser bagud), eller som sender en for lang linje, bliver afbrudt.
+Forespørgsler uden `id` er notifikationer og får intet svar.
+
+```
+-> {"jsonrpc":"2.0","id":1,"method":"channel.mute","params":{"channel":3,"muted":true}}
+<- {"jsonrpc":"2.0","id":1,"result":{"ok":true}}
+-> {"jsonrpc":"2.0","id":2,"method":"channel.mute","params":{"channel":42,"muted":true}}
+<- {"jsonrpc":"2.0","id":2,"error":{"code":-32001,"message":"channel 42 does not exist; channels are numbered 1 to 9","data":{"code":"unknown_channel"}}}
+```
+
+Skrivninger stilles i kø til konsollen og besvares med det samme; læs tilstanden (eller abonner på begivenheder)
+for at se virkningen, som konsollen bekræfter nogle få millisekunder senere. Batchforespørgsler
+understøttes ikke.
+
+### Metoder
+
+| Metode | Parametre | Resultat |
+|---|---|---|
+| `api.version` | ingen | `{api_version, app, app_version}` |
+| `consoles.list` | ingen | `[{number, name, model, state, shown}]`, med `key` på den lokale socket |
+| `state.get` | ingen | forbindelse, konsol, `channels[]`, den aktuelle padbank, optager |
+| `channels.list` | ingen | `[{channel, label, name, virtual, muted, listening, level}]` |
+| `channel.mute` | `channel`, `muted` | `{ok}` |
+| `channel.listen` | `channel`, `on` (fysiske kanaler) | `{ok}` |
+| `channel.level` | `channel`, `level` 0 til 1 (kun virtuelle fadere) | `{ok}` |
+| `pads.list` | ingen | `[{bank, pad, kind, name, active, file}]` |
+| `pad.press` | `bank` 1 til 8, `pad` 1 til 8 | `{ok}` |
+| `pad.save` | `bank`, `pad`, `cut` (false), `output` (kun lokal socket) | `{folder, files[], skipped[]}`; stier kun på den lokale socket |
+| `bank.select` / `bank.step` | `bank` / `step` (+1, -1) | `{ok}` |
+| `recorder.get` | ingen | `{state, elapsed_ms, destination, remaining_s}` |
+| `recorder.start` `pause` `resume` `stop` `marker` | ingen | `{ok}` |
+| `recordings.list` | ingen | lagervolumener, optager, optagelser |
+| `shows.list` | ingen | `[{name, exported_at, firmware, credentials_removed, file, path}]` |
+| `show.save` | `include_credentials` (false), `output` (kun lokal socket) | `{file, path}` |
+| `param.list` / `param.get` / `param.set` | `name` [, `value`] | se nedenfor |
+| `midi.note` | `channel` 1 til 16, `note`, `velocity` (100), `duration_ms` (100, højst 5000) | `{ok}` |
+| `app.show` | ingen | `{ok}`, henter vinduet frem |
+| `events.subscribe` / `events.unsubscribe` | se Begivenheder | `{subscribed}` |
+| `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | kun lokal socket |
+
+`channel` er et tal (`3`) eller et navn: mærkaten (`"V1"`) eller det, kanalen afspiller (`"Combo 1"`);
+der skelnes ikke mellem store og små bogstaver. Et navn, der passer til flere kanaler, giver `ambiguous_channel`.
+
+Et **niveau** kan kun sættes på virtuelle fadere. En fysisk kanals niveau følger dens hardwarefader;
+da det viste sig at afbryde lyden på en rigtig konsol at skrive det fra et program, afvises det.
+`raw.set` afviser også `mixLevelWithAnchor`.
+
+`recorder.start` kræver en optager i hvile, `pause` en, der optager, `resume` en, der er sat på pause, og `stop`
+og `marker` en, der kører; alt andet giver `wrong_state` (der er ingen knap, der skifter og gør det modsatte
+af det, du mente). Optagerkommandoerne trykker på optageknappen, sådan som konsollen selv gør;
+deres virkning på en rigtig konsol er endnu ikke kontrolleret.
+
+### Flere konsoller
+
+Hver metode, der angår en konsol, tager `console` ud over sine egne parametre: det navn, programmet viser
+(der skelnes ikke mellem store og små bogstaver), nummeret fra `consoles.list`, nøglens første tegn (mindst 4)
+eller et ord i navnet, som ingen anden konsol har (`duo`). `param.set` med `"console": "studio"` gælder netop den, uanset hvad vinduet viser.
+
+Uden `console` går en kommando til den konsol, hovedvinduet viser. Når to konsoller er tilsluttet,
+afvises alt, der ikke kan fortrydes (`recorder.*`, der skriver, `param.set`, `raw.set`, `realign`),
+med `ambiguous_console` og listen over navne. Et navn, ingen har, giver `unknown_console`.
+
+Begivenheder bærer `console`, navnet på den konsol, de kommer fra. `events.subscribe` følger den konsol,
+der vises: efter et skift sendes hele dens tilstand. Med `"console": "studio"` følger den netop den, og
+med `"console": "*"` dem alle.
+
+### Navngivne parametre
+
+`param.get`/`param.set` giver faste navne til de nyttige værdier. `param.list` viser dem:
+
+| Navn | Type | Kan skrives |
+|---|---|---|
+| `console.device`, `console.firmware`, `console.show`, `connection.state` | tekst | nej |
+| `recorder.state`, `recorder.elapsed_ms` | tekst, heltal | nej |
+| `pads.bank` | heltal 1 til 8 | ja |
+| `channel.<n>.label` | tekst | nej |
+| `channel.<n>.mute`, `channel.<n>.listen` | boolesk | ja |
+| `channel.<n>.level` | tal 0 til 1 | ja, virtuelle fadere |
+| `pad.<bank>.<pad>.name`, `pad.<bank>.<pad>.active` | tekst, boolesk | nej |
+
+`<n>` er et tal eller et navn uden punktum. Booleske værdier accepterer `true`/`false`, `on`/`off`, `1`/`0`.
+
+### Begivenheder
+
+`events.subscribe` med `topics` (tom: alt undtagen målere), `channels` (tom: alle) og
+`meters_hz` (1 til 30, standard 10) gør forbindelsen til en strøm af begivenheder. Begivenhederne er
+notifikationer `{"jsonrpc":"2.0","method":"event","params":{"topic":...}}`:
+
+| Emne | Felter | Hvornår |
+|---|---|---|
+| `connection` | `state`, `detail` | forbindelsen til konsollen skifter: `searching`, `connecting`, `resyncing`, `connected`, `demo`, `no_access`, `busy`, `protection_needed`, `unsupported`, `failed` |
+| `channel` | hele kanalen som i `channels.list` | mute, listen, niveau (ændringer over 0,4 %) eller navn |
+| `pad` | `bank`, `pad`, `name`, `active` | en pad starter eller stopper eller får nyt navn |
+| `bank` | `bank` | den bank, der vises på konsollen, skifter |
+| `recorder` | som `recorder.get` | tilstanden skifter, og hvert sekund under optagelse |
+| `meters` | `channels[9]` og `main`, hver `{peak_db, rms_db, clip}` | kun når der bliver bedt om det, højst `meters_hz` pr. sekund |
+
+Målerne kommer fra programmets lydoptagelse af konsollen; `watch` uden
+programmet kan ikke vise dem.
+
+### Fejlkoder
+
+Strengen `error.data.code` og JSON-RPC-nummeret ændres aldrig:
+
+`parse_error` -32700, `invalid_request` -32600, `method_not_found` -32601, `invalid_params`
+-32602, `internal` -32603, `not_connected` -32000, `unknown_channel` -32001, `ambiguous_channel`
+-32002, `unknown_pad` -32003, `unknown_parameter` -32004, `read_only` -32005, `not_allowed`
+-32006, `wrong_state` -32007, `timeout` -32008, `too_large` -32009, `unsupported` -32010,
+`failed` -32011, `not_running` -32012, `unknown_console` -32013, `ambiguous_console` -32014.
+
+## Eksempler
+
+### Shell
+
+```bash
+sock="$XDG_RUNTIME_DIR/openstentor.sock"
+echo '{"jsonrpc":"2.0","id":1,"method":"channels.list"}' | socat - UNIX-CONNECT:"$sock" | jq '.result[] | select(.muted)'
+
+openstentor channel 3 mute toggle
+openstentor --json record status | jq -r .state
+openstentor watch --topic recorder | while read -r line; do notify-send "OpenStentor" "$line"; done
+```
+
+### Python (kun standardbiblioteket)
+
+```python
+import json, os, socket
+
+class OpenStentor:
+    def __init__(self, path=None):
+        self.sock = socket.socket(socket.AF_UNIX)
+        self.sock.connect(path or os.path.join(os.environ["XDG_RUNTIME_DIR"], "openstentor.sock"))
+        self.file = self.sock.makefile("rw", encoding="utf-8", newline="\n")
+        self.next_id = 0
+
+    def call(self, method, **params):
+        self.next_id += 1
+        self.file.write(json.dumps({"jsonrpc": "2.0", "id": self.next_id, "method": method, "params": params}) + "\n")
+        self.file.flush()
+        while True:
+            message = json.loads(self.file.readline())
+            if message.get("id") == self.next_id:
+                if "error" in message:
+                    raise RuntimeError(message["error"]["data"]["code"] + ": " + message["error"]["message"])
+                return message["result"]
+
+oc = OpenStentor()
+oc.call("channel.mute", channel="V1", muted=True)
+oc.call("events.subscribe", topics=["pad", "recorder"])
+while True:                       # begivenhederne kommer som notifikationer
+    message = json.loads(oc.file.readline())
+    print(message["params"])
+```
+
+### OBS
+
+Et browserpanel (View, Docks, Custom Browser Docks), der indlæser denne side fra en lokal fil, som serveres af
+`python3 -m http.server --bind 127.0.0.1` (sidens oprindelse skal være `localhost`, `127.0.0.1` eller
+stå i indstillingerne). Slå først WebSocket til, og kopier tokenet fra
+`~/.config/openstentor/api-token`:
+
+```html
+<button id="mute">Mute mic</button> <span id="state"></span>
+<script>
+  const ws = new WebSocket("ws://127.0.0.1:9171/?token=PASTE_THE_TOKEN");
+  const call = (method, params) => ws.send(JSON.stringify({jsonrpc: "2.0", id: 1, method, params}));
+  ws.onopen = () => call("events.subscribe", {topics: ["channel"], channels: [1]});
+  ws.onmessage = (m) => {
+    const e = JSON.parse(m.data).params;
+    if (e && e.topic === "channel") document.getElementById("state").textContent = e.muted ? "muted" : "live";
+  };
+  document.getElementById("mute").onclick = () => call("channel.mute", {channel: 1, muted: true});
+</script>
+```
+
+Start konsollens optager med OBS i et OBS-Python-script (Tools, Scripts):
+
+```python
+import subprocess
+import obspython as obs
+
+def on_event(event):
+    if event == obs.OBS_FRONTEND_EVENT_RECORDING_STARTED:
+        subprocess.Popen(["openstentor", "record", "start"])
+    elif event == obs.OBS_FRONTEND_EVENT_RECORDING_STOPPED:
+        subprocess.Popen(["openstentor", "record", "stop"])
+
+def script_load(settings):
+    obs.obs_frontend_add_event_callback(on_event)
+```
+
+### Stream Deck
+
+- Det enkleste: handlingen **System, Open** med `openstentor channel 3 mute toggle` eller
+  `openstentor pad press 1 4`. Hvert tryk starter en kort kommando, der taler med det kørende
+  program.
+- Med tilbagemelding (en tast, der viser mute-tilstanden): Bitfocus Companion med en generisk OSC- eller
+  WebSocket-forbindelse, med de adresser og meddelelser, der står nedenfor.
+
+## WebSocket
+
+Slået fra som standard. Slå den til i indstillingerne (`websocket_enabled`); den lytter på
+`bridge_listen` (standard `127.0.0.1`) og `websocket_port` (standard 9171).
+
+- JSON-RPC over tekstrammer, med de samme metoder og begivenheder som socketen; én meddelelse pr. ramme, højst 64 KiB.
+- **Tokenet er påkrævet**: `ws://127.0.0.1:9171/?token=...` eller `Authorization: Bearer ...`. Det
+  oprettes én gang, kan kun læses af dig, i `~/.config/openstentor/api-token`; slet filen og
+  genstart for at skifte det.
+- En forespørgsel med en `Origin`-header (en webside) afvises, medmindre værten er `localhost`,
+  `127.0.0.1` eller `[::1]`, eller oprindelsen står i `websocket_origins`.
+- Ikke tilgængeligt fra netværket: `raw.*`, `show.save` med `output` og filstier i svarene.
+
+## OSC
+
+Slået fra som standard (`osc_enabled`), UDP på `bridge_listen` og `osc_port` (standard 9172). Adresser:
+
+| Adresse | Argumenter | Virkning |
+|---|---|---|
+| `/openstentor/channel/<n>/mute` | 1 eller 0 (`i`, `T`, `F`) | mute, slå mute fra |
+| `/openstentor/channel/<n>/listen` | 1 eller 0 | listen til eller fra |
+| `/openstentor/channel/<n>/level` | kommatal 0 til 1 | virtuel faders niveau |
+| `/openstentor/pad/<bank>/<pad>` | ingen, eller forskellig fra nul | tryk på en pad (et slip med 0 ignoreres) |
+| `/openstentor/bank` | heltal 1 til 8 | vælg banken |
+| `/openstentor/bank/next`, `/openstentor/bank/previous` | ingen | ét skridt |
+| `/openstentor/recorder/start`, `pause`, `resume`, `stop`, `marker` | ingen | optager |
+| `/openstentor/show/save` | ingen | gem showet |
+| `/openstentor/sync` | ingen | send hver værdi tilbage til afsenderen |
+| `/openstentor/console/<name>/…` | som ovenfor | de samme adresser for én konsol, for eksempel `/openstentor/console/studio/channel/1/mute` |
+
+`<name>` er konsollens navn med små bogstaver og `-` mellem ordene, dens nummer eller
+begyndelsen af dens nøgle. Adresserne uden den gælder for den konsol, der vises, undtagen optageren, som
+kræver den, når flere konsoller er tilsluttet.
+
+Tilbagemeldingen går til `osc_feedback` (`host:port`) eller, når den er tom, til hver afsender det seneste minut
+(højst 8): `/openstentor/channel/<n>/mute|listen` (`i`), `/level` (`f`),
+`/openstentor/pad/<bank>/<pad>/active` (`i`), `/openstentor/bank` (`i`),
+`/openstentor/recorder/state` (`s`) og `/elapsed` (`i`, ms), `/openstentor/connection` (`s`).
+En afvist kommando besvares med `/openstentor/error` og en tekst. Bundter accepteres.
+
+## MIDI
+
+Konsollen er en USB MIDI-enhed efter klassestandarden (»RODECaster Pro II MIDI 1«). OpenStentor bruger
+ALSA's rå MIDI-enhedsfil `/dev/snd/midiC<card>D0` direkte, fundet gennem
+`/proc/asound/cards`: intet bibliotek, ingen ALSA-headere ved bygning, ingen `unsafe`, intet at installere, og
+den finder konsollen igen, efter at den har været taget ud. (En kobling til crate'en `midir` blev
+overvejet: den kræver ALSA's udviklingsfiler og `pkg-config` for at kunne bygges.) Enhedsfilen skal kunne
+læses af dig, og det kan den i en skrivebordssession; porten kan bruges af ét program ad gangen,
+så `openstentor midi monitor` og bindingerne udelukker hinanden.
+
+`openstentor midi monitor` skriver, hvad konsollen sender: sæt en pads MIDI-udløser på konsollen
+(eller på siden Pads) til at sende en node, tryk på den, og læs kanalen og nummeret. Tilføj så bindinger
+til `~/.config/openstentor/preferences.json`:
+
+```json
+{
+  "midi_enabled": true,
+  "midi_bindings": [
+    { "name": "Mute the mic",
+      "trigger": { "kind": "note_on", "number": 36, "channel": 10 },
+      "action": { "type": "api",
+                  "command": { "method": "channel.mute", "params": { "channel": 1, "muted": true } } } },
+    { "name": "Notify",
+      "trigger": { "kind": "control_change", "number": 7, "value": 127 },
+      "action": { "type": "shell", "program": "notify-send", "args": ["Fader at the top"] } }
+  ]
+}
+```
+
+En udløser er `note_on`, `note_off`, `control_change` eller `program_change` med `number` og
+eventuelt `channel` (1 til 16) og `value` (anslagsstyrke eller kontrolværdi). `api` kører enhver
+kommando i dette dokument. `shell` starter `program` med `args` **uden en shell** (altså ingen
+anførselstegn, ingen `&&`, ingen rør: skriv et script, og kald det), med meddelelsen i
+`OPENSTENTOR_MIDI_KIND`, `_CHANNEL`, `_NUMBER` og `_VALUE`; højst 8 programmer kører på én gang.
+Med flere konsoller virker en binding på den konsol, dens meddelelse kom fra; `console`, et navn eller en
+nøgle ved siden af `trigger`, sender den til en anden. `shell`-programmer får navnet i
+`OPENSTENTOR_CONSOLE`. Tastaturgenveje findes endnu ikke. `midi.note` sender noder til konsollen, hvilket kun
+virker, hvis konsollen er sat til at reagere på MIDI-indgang.
+
+## Indstillinger
+
+| Nøgle | Standard | Betydning |
+|---|---|---|
+| `api_socket` | `true` | den lokale socket (og kun én kørende udgave) |
+| `bridge_listen` | `"127.0.0.1"` | adresse for WebSocket- og OSC-broerne |
+| `websocket_enabled`, `websocket_port` | `false`, `9171` | WebSocket-bro |
+| `websocket_origins` | `[]` | oprindelser for websider, der tillades ud over localhost |
+| `osc_enabled`, `osc_port`, `osc_feedback` | `false`, `9172`, `""` | OSC-bro |
+| `midi_enabled`, `midi_bindings` | `false`, `[]` | MIDI-bindinger |
+| `keep_in_background`, `start_hidden` | `false`, `false` | når vinduet lukkes, kører programmet videre (ikon i meddelelsesfeltet, Linux); åbn uden et vindue |
+| `physical_level`, `restore`, `board_import`, `unused_files` | `false` | adfærd under test, se nedenfor |
+
+Programmets side Settings redigerer alle disse, tager dem i brug med det samme (ingen genstart),
+viser tokenet, når du beder om det, kopierer det eller erstatter det, og har en editor til MIDI-bindingerne med
+en knap, »Learn«, der aflæser udløseren fra et tryk på en pad. `physical_level` (standard `false`) slår
+den adfærd til, der er under test, og som sætter fysiske kanalers niveau; det viste sig at afbryde
+lyden på en rigtig konsol, så lad den være slået fra, medmindre du hjælper med at teste den. `restore` gør det muligt at skrive et gemt show
+tilbage, `board_import` gør det muligt for en boardfil at erstatte pads, og `unused_files` gør det muligt at slette lyde
+fra konsollen. De tre er kun prøvet på en simuleret konsol: gem dit show på
+selve konsollen, før du slår en af dem til.
+
+En bro, der ikke kan starte (porten er optaget, forkert adresse), meldes i terminalen, og
+programmet bliver ved med at køre.
+
+## Sikkerhed
+
+- Socketen oprettes i din kørselsmappe med tilstanden 0600, og bruger-id'et på hver
+  proces, der forbinder, kontrolleres, så kun dine egne programmer kan bruge den. Ethvert program, der kører som
+  dig, kan derfor styre konsollen: det er meningen med grænsefladen.
+- Forladte sockets efter et nedbrud erstattes; en socket, der svarer, erstattes aldrig.
+- Netværksbroerne er **slået fra som standard** og bundet til localhost. Hvis du sætter `bridge_listen` til
+  en anden adresse, kræver WebSocket stadig sit token, og OSC har slet ingen godkendelse:
+  enhver, der kan nå UDP-porten, kan trykke på dine pads. Brug kun OSC på et netværk, du stoler på.
+- Shell-kommandoer kommer kun fra bindingerne i din egen indstillingsfil. Ingen metode i nogen
+  grænseflade, lokal eller over netværk, kan oprette, ændre eller køre en.
+- Udviklingsadgang (`raw.*`) kræver den lokale socket og et udtrykkeligt `unsafe: true` (`--unsafe`).
+  Adgangsoplysninger (Wi-Fi, konti) er aldrig en del af de almindelige svar; et gemt show udelader dem,
+  medmindre du beder om `include_credentials`.
+- Forespørgsler har en størrelsesgrænse, og langsomme klienter afbrydes; der er ingen grænse for antallet, så giv
+  ikke tokenet til et program, du ikke stoler på.

@@ -5,17 +5,20 @@
 	import { updated } from '$app/state';
 	import Meta from '#lib/components/Meta.svelte';
 	import { DeskState } from '#lib/desk.svelte.ts';
+	import { page } from '$app/state';
 	import { generated } from '#lib/generated.ts';
-	import { inline } from '#lib/language.ts';
-	import { link } from '#lib/link.ts';
 	import { typo } from '#lib/i18n.ts';
+	import { DEFAULT } from '#lib/lang/languages.ts';
+	import { needed } from '#lib/lang/needed.ts';
+	import { homePath } from '#lib/lang/paths.ts';
 	import { application, website } from '#lib/structured.ts';
+	import { nightly } from '#lib/theme.ts';
+	import { theme } from '#lib/theme.svelte.ts';
 	import type { Picture } from '#lib/screenshots.ts';
 	import type { ReleaseState } from '#lib/server/releases.ts';
 	import { LENGTH, SCENES, SHORT, type Scene } from '#lib/studio/scenes.ts';
 	import Compatible from './Compatible.svelte';
 	import Controls from './Controls.svelte';
-	import { COPY, type Lang } from './copy.ts';
 	import Downloads from './Downloads.svelte';
 	import type { Step } from './film.ts';
 	import { Refusal } from './fault.ts';
@@ -27,9 +30,9 @@
 	import Skip from './Skip.svelte';
 	import Words from './Words.svelte';
 
-	let { lang, release, stills, views }: { lang: Lang; release: ReleaseState; stills: Record<string, { width: number; height: number }>; views: Picture[] } = $props();
+	let { lang, release, stills, views }: { lang: string; release: ReleaseState; stills: Record<string, { width: number; height: number }>; views: Picture[] } = $props();
 
-	const copy = $derived(COPY[lang]);
+	const copy = $derived(needed(page.data.copy));
 	const desk = new DeskState();
 	// svelte-ignore state_referenced_locally
 	const machine = new Machine(release);
@@ -43,7 +46,10 @@
 
 	/** The width the film gives to the window of the application. */
 	const WINDOW = '(max-width: 60rem) 920px, min(92vw, (100svh - 142px) * 1.6)';
-	const ring = (scene: Scene, name: string) => (scene === 'opening' && name in stills ? `url(${generated(`stills/${name}.webp`)})` : undefined);
+	/** The picture of a scene, for a light page or for a dark one. */
+	const file = (name: string) => generated(`stills/${name}.webp`);
+	const ring = (scene: Scene, name: string) => (scene === 'opening' && name in stills ? `var(--day, url(${file(name)})) var(--night, url(${file(`${name}-dark`)}))` : undefined);
+	const NARROW = '(max-width: 44rem)';
 	const GESTURES: Partial<Record<Scene, 'level' | 'press'>> = { faders: 'level', mixes: 'level', pads: 'press' };
 
 	const play: Attachment<HTMLElement> = (journey) => {
@@ -66,6 +72,7 @@
 					scenes: [...journey.querySelectorAll<HTMLElement>('section')],
 					names: copy.channels,
 					mark: { element: journey.querySelector<HTMLElement>('.mark'), turn: (volume, time) => mark?.turn(volume, time) },
+					night: () => theme.dark,
 					onstep: (value) => (step = value),
 					onfail
 				});
@@ -73,6 +80,12 @@
 		});
 		return () => show?.stop();
 	};
+
+	/* The film draws its next picture in the light of the page. */
+	$effect(() => {
+		void theme.dark;
+		show?.film()?.wake();
+	});
 
 	/* The page is not as tall with its pictures as with the film: the place is kept as a moment, not as a height. */
 	beforeNavigate(() => show?.keep());
@@ -97,19 +110,11 @@
 	};
 </script>
 
-<svelte:head>
-	{#if lang === 'en'}
-		<!-- eslint-disable-next-line svelte/no-at-html-tags -- the script is built here from the paths of the site, and its hash is in the policy -->
-		{@html `<script>${inline({ en: link('/'), fr: link('/fr') })}</script>`}
-	{/if}
-</svelte:head>
-
 <Meta
 	title={copy.title}
 	description={copy.description}
 	{lang}
-	alternates={{ en: '/', fr: '/fr/' }}
-	data={[application(lang, copy.description, lang === 'fr' ? '/fr/' : '/', release.status === 'released' ? { version: release.release.version, url: release.release.url } : undefined), ...(lang === 'en' ? [website()] : [])]}
+	data={[application(lang, copy.description, homePath(lang), release.status === 'released' ? { version: release.release.version, url: release.release.url } : undefined), ...(lang === DEFAULT ? [website()] : [])]}
 />
 
 <div class={['journey', live && 'live']} {@attach play}>
@@ -146,8 +151,12 @@
 					{/if}
 				{:else if scene in stills}
 					<picture>
-						{#if index}<source media="(max-width: 44rem)" srcset={generated(`stills/${scene}-narrow.webp`)} width={stills[`${scene}-narrow`]?.width} height={stills[`${scene}-narrow`]?.height} />{/if}
-						<img class={index ? 'still' : 'still console'} src={generated(`stills/${scene}.webp`)} alt="" width={stills[scene]?.width} height={stills[scene]?.height} loading={index ? 'lazy' : 'eager'} />
+						<!-- The script of the head rewrites the condition of each dark picture when a theme has been chosen, then this one does. -->
+						{#if index}<source data-night={NARROW} media={nightly(theme.choice, NARROW)} srcset={file(`${scene}-narrow-dark`)} width={stills[`${scene}-narrow-dark`]?.width} height={stills[`${scene}-narrow-dark`]?.height} />{/if}
+						<source data-night="" media={nightly(theme.choice)} srcset={file(`${scene}-dark`)} width={stills[`${scene}-dark`]?.width} height={stills[`${scene}-dark`]?.height} />
+						{#if index}<source media={NARROW} srcset={file(`${scene}-narrow`)} width={stills[`${scene}-narrow`]?.width} height={stills[`${scene}-narrow`]?.height} />{/if}
+						<!-- All of them wait until their place is known. The script of the head asks for the first one at once. -->
+						<img class={index ? 'still' : 'still console'} src={file(scene)} alt="" width={stills[scene]?.width} height={stills[scene]?.height} loading="lazy" />
 					</picture>
 				{/if}
 			</div>
@@ -159,10 +168,6 @@
 <Compatible {lang} />
 
 <style>
-	:global(html):has(.journey) {
-		color-scheme: light;
-	}
-
 	/*
 	 * The page is its pictures: each scene shows its words, then the console. The film takes their place when it can be
 	 * drawn (`live`), and gives it back. Nothing here waits for it.
@@ -175,8 +180,10 @@
 		margin-top: calc(-1 * var(--bar));
 		padding-bottom: 5rem;
 		overflow-x: clip;
-		background: linear-gradient(to top, var(--os-paper), var(--os-mist) 80svh);
-		color: var(--os-ink);
+		background: linear-gradient(to top, var(--ground), var(--stage) 80svh);
+		color: var(--ink);
+		/* Centred words are cut only where a very long one would not fit. */
+		hyphenate-limit-chars: 14 5 5;
 	}
 
 	.view {
@@ -187,7 +194,7 @@
 		position: fixed;
 		inset: var(--bar) 0 0;
 		z-index: 4;
-		background: var(--os-mist);
+		background: var(--stage);
 		opacity: 0;
 		pointer-events: none;
 	}
@@ -249,7 +256,7 @@
 	.note {
 		max-width: 34em;
 		margin-top: 0.875rem;
-		color: var(--os-graphite);
+		color: var(--quiet);
 		font-size: 0.9375rem;
 		text-wrap: balance;
 	}
@@ -258,7 +265,7 @@
 		max-width: 46em;
 		margin-inline: auto;
 		padding-inline: var(--gutter);
-		color: var(--os-graphite);
+		color: var(--quiet);
 		font-size: 0.8125rem;
 		line-height: 1.4;
 		text-align: center;
@@ -493,6 +500,7 @@
 			border-radius: 12px;
 			overflow: hidden;
 			background: #2a2a2a;
+			outline: var(--day, none) var(--night, #5a5a64 solid 1px);
 			pointer-events: none;
 			will-change: transform;
 		}
@@ -710,13 +718,13 @@
 		}
 	}
 
-	/* The pictures go out as the film comes in; the words slide to the place where it keeps them. */
-	:global(::view-transition) {
-		pointer-events: none;
+	/* The words slide to their place; the page stays out of the transition, because Chrome gives every click to the root element while it takes part. */
+	:global(:root) {
+		view-transition-name: none;
 	}
 
-	:global(::view-transition-old(root), ::view-transition-new(root)) {
-		animation-duration: 500ms;
+	:global(::view-transition) {
+		pointer-events: none;
 	}
 
 	:global(::view-transition-group(words)) {

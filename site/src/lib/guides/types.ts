@@ -1,7 +1,5 @@
-import type { Language } from '../seo.ts';
-
 /** The guides, in the order they are listed. */
-export const GUIDES = ['linux', 'pads', 'recordings', 'faders'] as const;
+export const GUIDES = ['linux', 'detect', 'pads', 'recordings', 'faders', 'obs'] as const;
 export type GuideId = (typeof GUIDES)[number];
 
 /**
@@ -35,8 +33,10 @@ export interface Guide {
 	lead: string;
 	sections: Section[];
 	questions: [string, string][];
-	/** Day the guide was first put online. */
-	published: string;
+	/** Who wrote the page, when and with what it was checked: only what the project can prove. Shown under the date. */
+	credit?: string;
+	/** Day the guide was first put online; without it, the day of the last check. */
+	published?: string;
 	/** Day of the last check against the console and the sources, as written in the structured data. */
 	modified: string;
 }
@@ -48,7 +48,8 @@ export interface Words {
 	onThisPage: string;
 	questions: string;
 	related: string;
-	checked: string;
+	/** The sentence that gives the day of the last check, as a long date. */
+	checkedOn: string;
 	independence: string;
 	more: string;
 	moreText: string;
@@ -57,4 +58,3 @@ export interface Words {
 }
 
 export type Library = Record<GuideId, Guide>;
-export type Languages<T> = Record<Language, T>;

@@ -1,0 +1,370 @@
+# OpenStentor installieren
+
+**Die Pakete sind noch nicht erschienen.** Diese Seite ist für die erste Version geschrieben: Bis dahin funktioniert nur das
+[Kompilieren aus dem Quellcode](#building-from-source), und die hier genannten Dateien und Repositorys gibt es noch nicht.
+
+[Windows](#windows), [macOS](#macos) oder Linux weiter unten. Was auf welchem System funktioniert, steht in
+[platforms.md](platforms.md).
+
+## Dateinamen
+
+Jede Version hat eine Datei pro System und Prozessor. Die Namen behalten immer dieselbe Form, damit sich ein Download-Button
+aus System und Prozessor berechnen lässt:
+
+| System | Prozessor | Bevorzugte Datei | Weitere Dateien |
+|--------|-----------|------------------|-----------------|
+| Windows 10, 11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `.zip`, ohne Installation |
+| Windows 11 | ARM64      | `openstentor-<version>-windows-aarch64.msi` | `.zip` |
+| Windows 10 | 32-Bit-x86 | `openstentor-<version>-windows-i686.msi` | `.zip` |
+| macOS 12 und neuer | Apple Silicon und Intel | `openstentor-<version>-macos-universal.dmg` | |
+| Linux, glibc 2.35 und neuer | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.*.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz` |
+| Linux, glibc 2.35 und neuer | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`, `openstentor-<version>-1.*.aarch64.rpm`, `openstentor-<version>-linux-aarch64.tar.gz` |
+| Linux, glibc 2.35 und neuer | ARMv7 mit Hardware-Gleitkommaeinheit | `openstentor_<version>_armhf.deb` | `openstentor-<version>-linux-armv7.tar.gz` |
+| Linux, glibc 2.35 und neuer | RISC-V 64 | `openstentor_<version>_riscv64.deb` | `openstentor-<version>-linux-riscv64.tar.gz` |
+| Linux, glibc 2.35 und neuer | 32-Bit-x86 | `openstentor_<version>_i386.deb` | `openstentor-<version>-linux-i686.tar.gz` |
+| Linux, musl (Alpine 3.24 und neuer) | x86-64 | `openstentor-<version>-linux-musl-x86_64.tar.gz` | |
+| Linux, musl (Alpine 3.24 und neuer) | ARM64 | `openstentor-<version>-linux-musl-aarch64.tar.gz` | |
+
+`<version>` hat kein vorangestelltes `v`. Die Archive für Linux enthalten einen Ordner `usr`, der im Wurzelverzeichnis entpackt wird:
+`sudo tar -xzf openstentor-<version>-linux-<processor>.tar.gz -C /`.
+
+## Windows
+
+Öffne die `.msi` und folge den Schritten. Sie legt OpenStentor im Startmenü ab und den Befehl `openstentor` in neuen Terminals an.
+Die Datei ist noch nicht signiert: Windows zeigt „Der Computer wurde durch Windows geschützt“. Wähle „Weitere Informationen“ und
+dann „Trotzdem ausführen“.
+
+Bei der `.zip` entpackst du die Datei an einem beliebigen Ort und öffnest `OpenStentor.exe`. Das Kommandozeilenprogramm ist
+`bin\openstentor.exe`. Einstellungen und Shows liegen in beiden Fällen in `%APPDATA%\openstentor`.
+
+Zum Umwandeln von Sounds braucht es ffmpeg: `winget install Gyan.FFmpeg`.
+
+## macOS
+
+Öffne die `.dmg` und ziehe OpenStentor in den Ordner „Programme“. Die Anwendung ist noch nicht notarisiert: Beim ersten Mal
+weigert sich macOS, sie zu öffnen. Gehe zu Systemeinstellungen, Datenschutz & Sicherheit und wähle „Trotzdem öffnen“.
+
+Die Pegelanzeigen hören den USB-Ton der Konsole mit, deshalb fragt macOS nach dem Zugriff auf das Mikrofon.
+Es wird nichts aufgenommen oder gesendet. Lehnst du ab, funktioniert alles außer den Pegelanzeigen. Zum Umwandeln von Sounds braucht es
+ffmpeg: `brew install ffmpeg`.
+
+## Linux
+
+Ziel: vom Download bis zur verbundenen Konsole in zwei Minuten. Zwei Schritte:
+
+1. das Paket installieren (kurzer Weg weiter unten);
+2. die Konsole anschließen und OpenStentor starten.
+
+Für das AppImage und das Flatpak kommt ein dritter Schritt dazu, siehe [Schutz vor dem Einfrieren](#freeze-protection).
+
+Die Pakete liegen auf der [Seite der Releases](https://github.com/BaptGosse/OpenStentor/releases). Für Fedora, Debian, Ubuntu und Arch
+gibt es auch ein [Repository](#repositories): Du fügst es einmal hinzu, und das System aktualisiert OpenStentor danach zusammen mit allem anderen.
+Jede Datei steht in `SHA256SUMS` und trägt eine Herkunftsbescheinigung des Builds (Build Provenance Attestation):
+
+```
+sha256sum -c SHA256SUMS --ignore-missing
+gh attestation verify <file> --repo BaptGosse/OpenStentor
+```
+
+## Repositorys
+
+Zwei Befehle pro System, danach halten `dnf upgrade`, `apt upgrade` oder `pacman -Syu` OpenStentor aktuell. Die
+Repositorys sind signiert. Der Schlüssel des Projekts hat diesen Fingerabdruck, den du vergleichen solltest, bevor du ihm vertraust:
+
+```
+NOT-SET-YET
+```
+
+Die Pakete in den Repositorys heißen `openstentor`. Die Repository-Dateien sind klein: Adresse und Schlüssel stehen
+in einem Paket namens `openstentor-release`, das mit der Anwendung kommt. So erreicht dich eine spätere Änderung von
+Adresse oder Schlüssel mit einem normalen Update. Wie das gebaut und veröffentlicht wird, steht in
+[repositories.md](repositories.md).
+
+### Fedora, Nobara, Bazzite und andere RPM-Systeme (x86-64, ARM64)
+
+```
+sudo dnf config-manager addrepo --from-repofile=https://openstentor.baptgosse.eu/rpm/openstentor.repo
+sudo dnf install openstentor
+```
+
+`dnf` zeigt den Schlüssel und seinen Fingerabdruck beim ersten Mal an und fragt, ob er importiert werden soll: Vergleiche ihn mit dem oben genannten.
+Mit dnf 4 (Fedora 40 und älter, Red-Hat-Familie) lautet der erste Befehl
+`sudo dnf config-manager --add-repo https://openstentor.baptgosse.eu/rpm/openstentor.repo`.
+Auf Silverblue, Kinoite und Bazzite: `sudo curl -fsSLo /etc/yum.repos.d/openstentor.repo https://openstentor.baptgosse.eu/rpm/openstentor.repo && rpm-ostree install openstentor`,
+danach neu starten.
+
+Den Schlüssel prüfen, ohne etwas zu installieren: `curl -fsSL https://openstentor.baptgosse.eu/rpm/openstentor.asc | gpg --show-keys --fingerprint`.
+
+Entfernen: `sudo dnf remove openstentor openstentor-release`. Der Schlüssel bleibt in der RPM-Datenbank. Um ihn ebenfalls zu entfernen, suche ihn
+mit `rpm -qa gpg-pubkey --qf '%{NAME}-%{VERSION}-%{RELEASE} %{SUMMARY}\n'` und gib seinen Namen an `sudo rpm -e` weiter.
+
+### Debian, Ubuntu, Mint und Pop!_OS (amd64, arm64, armhf, riscv64, i386)
+
+```
+sudo curl -fsSL --create-dirs -o /etc/apt/keyrings/openstentor.gpg https://openstentor.baptgosse.eu/deb/openstentor.gpg -o /etc/apt/sources.list.d/openstentor.sources https://openstentor.baptgosse.eu/deb/openstentor.sources
+sudo apt update && sudo apt install openstentor
+```
+
+Der Schlüssel gilt nur für dieses Repository (`Signed-By` in der Datei `.sources`), nie über `apt-key`. `curl` gibt es mit
+`sudo apt install curl`, falls es fehlt. Den Schlüssel prüfen: `gpg --show-keys --fingerprint /etc/apt/keyrings/openstentor.gpg`.
+
+Entfernen: `sudo apt purge openstentor openstentor-release`. Wurde `openstentor-release` nie installiert, dann zusätzlich
+`sudo rm /etc/apt/sources.list.d/openstentor.sources /etc/apt/keyrings/openstentor.gpg`.
+
+### Arch, Manjaro, EndeavourOS (x86-64, ARM64)
+
+```
+curl -fsSL https://openstentor.baptgosse.eu/arch/openstentor.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key NOT-SET-YET && sudo pacman -U https://openstentor.baptgosse.eu/arch/openstentor-release.pkg.tar.zst
+printf '\n[openstentor]\nInclude = /etc/pacman.d/openstentor-mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor
+```
+
+Der erste Befehl vertraut nur dem Schlüssel mit dem angegebenen Fingerabdruck: Er schlägt fehl, wenn der heruntergeladene Schlüssel ein anderer ist.
+Ein Paket kann `pacman.conf` nicht ändern, deshalb verweist die Datei nur auf `/etc/pacman.d/openstentor-mirrorlist`, eine Datei,
+die `openstentor-release` besitzt und aktualisiert. Das AUR-Paket `openstentor-bin` ist dasselbe Programm, vom AUR-Helfer
+aus den Release-Dateien gebaut.
+
+Entfernen: `sudo pacman -Rns openstentor openstentor-release`, die beiden Zeilen `[openstentor]` aus
+`/etc/pacman.conf` löschen, dann `sudo pacman-key --delete NOT-SET-YET`.
+
+### Andere Distributionen
+
+AppImage, Archive, Nix und Flatpak: siehe die nächsten Abschnitte.
+
+## Kurzer Weg pro Distribution
+
+Die Tabelle installiert eine Datei, die du heruntergeladen hast. Sie aktualisiert sich nicht selbst. Nimm lieber die Repositorys von oben, wenn dein System eines hat.
+
+| Distribution | Befehl |
+|--------------|--------|
+| Fedora, Nobara und Bazzite (RPM) | `sudo dnf install ./openstentor-<version>-1.*.rpm` |
+| Fedora Silverblue, Kinoite, Bazzite | `rpm-ostree install ./openstentor-<version>-1.*.rpm`, danach neu starten |
+| Debian, Ubuntu, Mint, Pop!_OS | `sudo apt install ./openstentor_<version>_amd64.deb` (`arm64` auf ARM) |
+| Arch, Manjaro, EndeavourOS | `packaging/linux/arch/PKGBUILD` herunterladen (oder `git/PKGBUILD` für die Entwicklungsversion), dann `makepkg -si` |
+| NixOS | siehe [Nix](#nix) |
+| Jede andere Distribution | AppImage: `chmod +x OpenStentor-<version>-x86_64.AppImage && ./OpenStentor-<version>-x86_64.AppImage` |
+| Alpine, postmarketOS | `sudo apk add fontconfig libxkbcommon mesa-gles ffmpeg pipewire-tools udisks2 xdg-utils zenity`, dann das Archiv `linux-musl` entpacken |
+| Unveränderlich oder nur Sandbox | Flatpak, mit Einschränkungen: siehe [Flatpak](#flatpak) |
+
+RPM und deb ziehen ihre Laufzeitwerkzeuge von selbst nach. Beim AppImage, beim Flatpak und bei Nix
+(außerhalb von NixOS) müssen die unten aufgeführten Werkzeuge auf dem Rechner vorhanden sein.
+
+## Von einer Version mit dem früheren Namen
+
+Die Anwendung hieß OpenCaster, bevor es ihre erste öffentliche Version gab. <!-- FORMER name -->
+
+1. Installiere OpenStentor. Seine RPM-, deb- und Arch-Pakete entfernen ein Paket mit dem früheren Namen von selbst. Unter
+   Windows ersetzt die neue `.msi` die alte. Unter macOS wirfst du die alte Anwendung in den Papierkorb.
+2. Wurde die alte Version von Hand installiert, führe `packaging/linux/remove-former.sh` aus dem Quellbaum aus, einmal
+   mit `sudo` für die Dateien des ganzen Systems und einmal ohne für die in deinem Home-Ordner. Das Skript zeigt die
+   Liste und fragt nach. Beide Versionen dürfen währenddessen installiert sein: Zwei Wächter, die dieselbe Konsole lesen, schaden nicht.
+3. Zieh die Konsole ab und steck sie wieder an, wenn du sie gerade nicht brauchst: Damit endet der alte Wächter. Halte ihn nicht an,
+   solange die Konsole angeschlossen ist.
+
+Beim ersten Start kopiert OpenStentor die Shows, Einstellungen und den Zustand der alten Version und lässt die Originale
+an ihrem Platz. Es öffnet Shows, Boards und Stimmvorgaben (Voice Presets), die damit gespeichert wurden. Ein Kernel-Parameter, den der alte Helfer gesetzt hat,
+wirkt weiter: `openstentor-protect` erkennt ihn. Zwei Dinge werden nicht übernommen: „Start at login“, das du in den Settings
+wieder einschalten musst, und die Mikrofonquellen, die auf der Seite Computer angelegt wurden. Sie funktionieren weiter, werden aber nicht mehr
+aufgelistet (Dateien `60-*.conf` in `~/.config/pipewire/pipewire.conf.d`, von Hand zu löschen).
+
+## Laufzeitwerkzeuge
+
+OpenStentor ruft diese Programme auf. Die nativen Pakete hängen von ihnen ab.
+
+| Werkzeug | Paket (Fedora / Debian / Arch) | Wofür |
+|----------|--------------------------------|-------|
+| `ffmpeg` | ffmpeg-free oder ffmpeg / ffmpeg / ffmpeg | Aufnahmen und Pad-Sounds umwandeln |
+| `pw-dump`, `pw-record`, `pw-play` | pipewire-utils / pipewire-bin / pipewire | Audiogeräte und Pegelanzeigen der Konsole |
+| `udisksctl` | udisks2 / udisks2 / udisks2 | den Speicher der Konsole einhängen |
+| `zenity` oder `kdialog` | zenity oder kdialog | Dateidialoge |
+| `xdg-open` | xdg-utils | Links und Ordner öffnen |
+
+## Zugriff auf die Konsole (udev)
+
+Die Pakete installieren `70-openstentor.rules`. Die Regel versieht den `hidraw`-Knoten der Konsole mit `uaccess`, damit
+der angemeldete Benutzer ihn ohne Root-Rechte öffnen kann. Das Paket wendet sie sofort an, auch auf eine Konsole,
+die schon angeschlossen ist. Beim AppImage und beim Flatpak installierst du sie einmal von Hand:
+
+```
+sudo install -Dm644 70-openstentor.rules /etc/udev/rules.d/70-openstentor.rules
+sudo udevadm control --reload-rules
+```
+
+(Die Datei liegt in `packaging/linux/` des Quellcodes und im Flatpak unter `share/openstentor/udev/`.)
+
+## Schutz vor dem Einfrieren
+
+Sobald ein Programm mit der Konsole gesprochen hat, meldet die Konsole dem Computer jede Änderung und wartet,
+bis die Meldung gelesen wurde. Liest nichts mehr ihre Steuerschnittstelle aus, wartet sie endlos: Fader und
+Tasten reagieren nicht mehr, bis sie neu gestartet wird. Etwas muss weiterlesen.
+
+### Der Wächter
+
+Die Pakete installieren ihn, und es ist nichts einzurichten: kein Befehl, kein Neustart, kein Boot-Parameter.
+
+1. `openstentor-guard` ist ein kleines Programm, das nur eines tut: Es liest die Steuerschnittstelle einer
+   Konsole und wirft alles weg. Es schreibt nie darauf.
+2. Eine udev-Regel startet es als Dienst, sobald eine RØDE-Konsole angeschlossen wird, gleich welches Modell und welcher USB-
+   Modus: `openstentor-guard@hidraw12.service`, einer pro Konsole.
+3. Linux gibt jedem Programm seine eigene Kopie dessen, was die Konsole sendet, der Wächter nimmt also nichts von
+   OpenStentor weg. Zwischen zwei Meldungen schläft er, ohne Timer.
+4. Er läuft ohne jede Befugnis von Root: kein Netzwerk, ein Gerät, nur lesend.
+5. Bevor OpenStentor eine Konsole öffnet, prüft es, ob ein Wächter genau diese Konsole abhört oder ob es der
+   Kernel tut (siehe unten). Andernfalls öffnet es sie nicht und sagt, was zu tun ist.
+6. Der Wächter endet, wenn die Konsole abgezogen wird, und nie vorher: Ein Update startet ihn nicht neu, und
+   das Entfernen des Pakets hält ihn nicht an.
+
+Worauf er sich stützt, Augenblick für Augenblick: [docs/architecture/freeze-guard.md](architecture/freeze-guard.md).
+
+Zum Prüfen:
+
+```
+openstentor info                                  # Protection:  active (the guard is listening to the console)
+systemctl list-units 'openstentor-guard@*'        # eine Zeile pro Konsole, active (running)
+```
+
+Zum Entfernen entfernst du das Paket und ziehst die Konsole einmal ab. Um das Paket ohne den Wächter zu behalten:
+`sudo systemctl mask openstentor-guard@.service`, dann die Konsole abziehen und wieder anstecken. Halte den
+Dienst nicht an, solange die Konsole angeschlossen ist: Hat ein Programm mit der Konsole gesprochen, friert sie bei der
+nächsten Änderung ein.
+
+| Installiert über | Wächter |
+|------------------|---------|
+| rpm, deb, Arch | ja, auch für eine Konsole, die schon angeschlossen ist |
+| NixOS-Modul | ja (`freezeProtection`) |
+| Archiv `openstentor-<version>-linux-<arch>.tar.gz` | `sudo tar -xzf openstentor-*-linux-*.tar.gz -C /`, dann `sudo /usr/libexec/openstentor/openstentor-guard-reload` |
+| Quellcode | `just install`, zum Entfernen `just uninstall` |
+| AppImage, Flatpak | nein: Sie können keinen Dienst installieren. Installiere das Archiv von oben daneben oder setze den Kernel-Parameter |
+
+### Ohne systemd
+
+udev kann kein dauerhaft laufendes Programm starten, deshalb muss dein Dienstmanager den Wächter starten. Am einfachsten ist
+der Kernel-Parameter weiter unten. Oder du nimmst den Wächter aus dem Archiv und führst dieses Skript als Dienst aus, der
+neu gestartet wird, wenn er endet, zum Beispiel als `/etc/sv/openstentor-guard/run` mit runit oder mit
+`supervisor=supervise-daemon` und `respawn_delay=2` bei OpenRC:
+
+```sh
+#!/bin/sh
+# Bewacht die erste gefundene RØDE-Konsole.
+for uevent in /sys/class/hidraw/hidraw*/device/uevent; do
+    grep -qs '^HID_ID=0003:000019F7:' "$uevent" || continue
+    node=${uevent#/sys/class/hidraw/}
+    exec /usr/libexec/openstentor/openstentor-guard "/dev/${node%%/*}"
+done
+sleep 2
+```
+
+OpenStentor erkennt diesen Wächter wie den anderen. Auf diesen Systemen hat es noch niemand ausprobiert.
+
+### Kernel-Parameter
+
+Der Kernel kann die Konsole selbst auslesen. Dafür braucht es einen Boot-Parameter und einen Neustart. Für einen Pro II:
+
+```
+usbhid.quirks=0x19f7:0x0094:0x00000400,0x19f7:0x0037:0x00000400,0x19f7:0x0092:0x00000400,0x19f7:0x0078:0x00000400
+```
+
+für einen Duo:
+
+```
+usbhid.quirks=0x19f7:0x0095:0x00000400,0x19f7:0x0050:0x00000400,0x19f7:0x0093:0x00000400,0x19f7:0x0079:0x00000400
+```
+
+und für beide an einem Computer, die sich die Plätze teilen, je zwei USB-Modi:
+
+```
+usbhid.quirks=0x19f7:0x0094:0x00000400,0x19f7:0x0095:0x00000400,0x19f7:0x0037:0x00000400,0x19f7:0x0050:0x00000400
+```
+
+Der Parameter ersetzt beim Setzen alles Bisherige: Nimm nie die Zeile eines Modells an einem Computer, der beide hat. Der
+Wächter deckt jeden Modus jeder Konsole ab.
+
+Der Kernel nimmt **insgesamt vier Einträge**, alle Geräte zusammen. Den Rest ignoriert er, und wo `usbhid` ein
+Modul ist (Debian, Ubuntu), verhindert eine längere Liste, dass der Treiber startet: USB-Tastaturen und -Mäuse funktionieren dann
+nicht mehr, mit oder ohne Wächter. Frühere Versionen dieser Seite nannten sieben bis vierzehn Einträge: Hast du sie
+kopiert, führe vor dem Neustart den Helfer unten aus. OpenStentor warnt vor einer solchen Liste. Ein zweites `usbhid.quirks` überschreibt das erste: Behalte nur eines.
+
+Die vier IDs sind die normalen USB-Modi des Modells. Der zweite USB-Anschluss, der keine Befehle annimmt, und der
+Modus eines Firmware-Updates fehlen.
+
+**Kein Paket ändert Boot-Parameter.** Das machst du selbst, bei angeschlossener Konsole und mit einem Helfer, der zuerst
+seinen Plan zeigt:
+
+```
+sudo /usr/libexec/openstentor/openstentor-protect            # den Plan zeigen, nichts ändern
+sudo /usr/libexec/openstentor/openstentor-protect apply      # den Plan zeigen, nachfragen, anwenden
+sudo /usr/libexec/openstentor/openstentor-protect undo       # nur unsere Einträge entfernen
+```
+
+Er behält die Einträge deiner anderen Geräte und gibt der Konsole die übrigen Plätze, ihre aktuelle USB-ID
+zuerst. Ein Pro II und ein Duo teilen sie sich, auch wenn eines davon abgezogen ist. Bei vier anderen Einträgen ist für die Konsole kein Platz, und er sagt es: Nimm dann den Wächter.
+
+Er erkennt rpm-ostree, grubby, GRUB (`/etc/default/grub`) und systemd-boot (`/etc/kernel/cmdline`),
+tut nichts, wenn der Parameter schon gesetzt ist, löscht nie eine Datei (geänderte Dateien bekommen eine Kopie `.openstentor.bak`)
+und fragt vor jeder Aktion nach (`--yes` überspringt die Frage, `--method` erzwingt eine Erkennung, `--console
+pro-ii` oder `--console duo`, wenn die Konsole nicht angeschlossen ist). Starte danach neu: Der Kernel liest den
+Parameter nur beim Start, und vorher wirkt nichts. `openstentor info` zeigt, ob der
+Schutz aktiv ist, und warnt, wenn der nächste Neustart ihn verlieren würde. Das Skript liegt auch im Quellbaum
+(`packaging/linux/openstentor-protect`), für das AppImage, das Flatpak und manuelle Installationen.
+
+Parameter und Wächter lassen sich zusammen verwenden. Hast du den Wächter, kannst du den Parameter mit
+`undo` entfernen.
+
+## Nix
+
+```
+nix run github:BaptGosse/OpenStentor          # ausprobieren
+nix develop github:BaptGosse/OpenStentor      # Entwicklungsumgebung
+```
+
+Unter NixOS fügst du den Flake als Eingabe hinzu und aktivierst das Modul. Es installiert das Paket, die udev-Regeln und
+den Wächter gegen das Einfrieren (abschaltbar mit `freezeProtection = false`). `kernelParameter = true` fügt den Kernel-
+Parameter hinzu, für einen Pro II, für einen Duo mit `console = "duo"` oder für beide mit `console = "both"`. Einträge anderer Geräte gehören dann in
+`otherQuirks`, nicht in ein zweites `usbhid.quirks`:
+
+```nix
+{
+  imports = [ openstentor.nixosModules.default ];
+  programs.openstentor.enable = true;
+}
+```
+
+## Flatpak
+
+Das Manifest ist `packaging/linux/flatpak/io.github.baptgosse.OpenStentor.yml`. Es wird vorerst lokal gebaut
+(die Liste der Crates wird erzeugt, nicht eingecheckt):
+
+```
+git clone https://github.com/flatpak/flatpak-builder-tools
+packaging/linux/flatpak/generate-sources.sh flatpak-builder-tools/cargo/flatpak-cargo-generator.py
+cd packaging/linux/flatpak
+flatpak-builder --user --install --force-clean build-dir io.github.baptgosse.OpenStentor.yml
+```
+
+Was die Sandbox erlaubt: `--device=all` (der einzige Weg zu `/dev/hidraw*`, und es legt alle
+Geräte offen), Wayland/X11, GPU, den PipeWire-Socket, den UDisks2-Systembus und `/run/media`.
+
+Was nicht funktioniert: Die Sandbox kann weder die udev-Regel noch den Wächter gegen das Einfrieren installieren (beides auf dem Rechner einrichten,
+siehe oben, und das Flatpak nach der Installation des Wächters neu starten). Außerdem fehlen in der Laufzeitumgebung `pw-dump`, `pw-record`, `pw-play`, `udisksctl`,
+`ffmpeg`, `zenity` und `kdialog`, sodass Audioaufnahme und -wiedergabe, der Import von Aufnahmen und die Dialoge,
+die auf diesen Werkzeugen beruhen, nicht verfügbar sind. Nimm wenn möglich ein natives Paket oder das AppImage.
+
+## Aus dem Quellcode kompilieren
+
+Rust 1.92 oder neuer sowie die Entwicklungsdateien von fontconfig und xkbcommon:
+
+```
+cargo build --release --locked -p openstentor -p openstentor-device
+packaging/linux/stage.sh target/release/openstentor "$PWD/stage" /usr   # optional, legt die Dateien aus
+```
+
+Das Release-Profil nutzt Fat LTO, eine Codegen-Unit und entfernte Symbole: Das Linken
+dauert einige Minuten bis eine halbe Stunde und braucht etwa 7 GB freien Arbeitsspeicher. Für schnelle lokale Builds nimm
+`cargo build -p openstentor`.
+
+## Deinstallieren
+
+Nutze deine Paketverwaltung (`dnf remove openstentor`, `apt remove openstentor`, `pacman -R openstentor`).
+Der Wächter einer angeschlossenen Konsole läuft weiter, bis du sie abziehst, damit die Konsole nicht
+einfriert. Hast du den Kernel-Parameter gesetzt, führe vor dem Entfernen des Pakets `openstentor-protect undo` aus, oder
+danach aus dem Quellbaum. Einstellungen und Shows bleiben in `~/.config/openstentor` und
+`~/.local/share/openstentor`. Entferne sie von Hand, wenn du möchtest.

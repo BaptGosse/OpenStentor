@@ -303,8 +303,8 @@ first. A Pro II and a Duo share them, also when one of them is unplugged. With f
 
 It detects rpm-ostree, grubby, GRUB (`/etc/default/grub`) and systemd-boot (`/etc/kernel/cmdline`),
 does nothing when already applied, never deletes a file (edited files get a `.openstentor.bak` copy),
-and asks before acting (`--yes` to skip the question, `--method` to force a detection, `--console
-pro-ii` or `--console duo` when the console is not plugged in). Restart afterwards: the kernel reads the
+and asks before acting (`--yes` to skip the question, `--method` to force a detection,
+`--console pro-ii` or `--console duo` when the console is not plugged in). Restart afterwards: the kernel reads the
 parameter only while it starts, and nothing applies it before. `openstentor info` reports whether the
 protection is active, and warns when the next restart would lose it. The script is also in the source
 tree (`packaging/linux/openstentor-protect`), for the AppImage, Flatpak and manual installs.

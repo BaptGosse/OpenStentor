@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { pieces } from '#lib/lang/segment.ts';
 
 	interface Props {
 		above: string;
@@ -14,7 +15,7 @@
 
 	let { above, title, text, level, id, gesture, children }: Props = $props();
 
-	const lines = $derived(title.split('\n').map((line) => line.split(' ')));
+	const lines = $derived(title.split('\n').map((line) => pieces(line)));
 </script>
 
 <div class="words">
@@ -73,7 +74,7 @@
 	.text {
 		max-width: 60ch;
 		margin-top: 1.125rem;
-		color: var(--os-graphite);
+		color: var(--quiet);
 		font-size: clamp(1.125rem, 0.95rem + 0.6vw, 1.5rem);
 		line-height: 1.36;
 		letter-spacing: -0.005em;

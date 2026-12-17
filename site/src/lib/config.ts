@@ -37,3 +37,7 @@ export function source(open: boolean): Source {
 }
 
 export const SOURCE = source(SOURCE_PUBLIC);
+
+/** The address of the repository, which the notices written before the switch still link to; `scrub` in `legal/scrub.ts` cleans them. */
+export const REPOSITORY_URL = `https://github.com/${REPOSITORY}`;
+export const fileUrl = (path: string) => `${REPOSITORY_URL}/blob/main/${path}`;

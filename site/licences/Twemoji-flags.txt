@@ -1,0 +1,9 @@
+Copyright 2019 Twitter, Inc. and other contributors
+Copyright 2024 and later, the contributors of the jdecked/twemoji repository
+
+The flags of the language menu are graphics of Twemoji, https://github.com/jdecked/twemoji (tag v17.0.3, assets/svg),
+used under the Creative Commons Attribution 4.0 International licence: https://creativecommons.org/licenses/by/4.0/
+
+Changes: the viewBox of each file is cropped to the flag, and a width and a height are added. Nothing else.
+
+The graphics are offered as they are and as available, without any representation or warranty of any kind.

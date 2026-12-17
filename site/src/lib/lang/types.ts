@@ -1,0 +1,248 @@
+import type { Plural } from './plural.ts';
+import type { AreaId } from '#lib/campaign/areas.ts';
+import type { CheckState, Kind } from '#lib/campaign/types.ts';
+import type { DocId } from '#lib/docs.ts';
+import type { Family, Processor, System } from '#lib/downloads.ts';
+import type { FeatureState } from '#lib/parity.ts';
+import type { Picture } from '#lib/screenshots.ts';
+import type { Scene } from '#lib/studio/scenes.ts';
+import type { Library, Words } from '#lib/guides/types.ts';
+import type { Write } from '#lib/legal/types.ts';
+import type { Theme } from '#lib/theme.ts';
+
+export type { Library, Words };
+
+/** Every page that a language can offer. A page is offered in a language when its texts are done. */
+export const PAGES = ['home', 'downloads', 'guides', 'features', 'docs', 'tests', 'legal'] as const;
+export type PageId = (typeof PAGES)[number];
+
+/** A page needs the texts of the pages it shows a part of. */
+export const NEEDS: Partial<Record<PageId, PageId>> = { downloads: 'home' };
+
+/** The words around every page: navigation, footer, language menu, errors, and the text of the picture shown with a link. */
+export interface Chrome {
+	features: string;
+	docs: string;
+	guides: string;
+	linux: string;
+	tests: string;
+	download: string;
+	main: string;
+	more: string;
+	motto: [string, string];
+	story: string;
+	skip: string;
+	legal: string;
+	/** The sentence about the licence, then its name, which is the link. */
+	licence: [string, string];
+	reserved: string;
+	source: string;
+	/** Said in the place of the link to the source code while it is not published. A language without it says it in English. */
+	sourceSoon?: string;
+	/** The link to the list of third-party works, in the footer. */
+	thirdParty: string;
+	/** Name of the menu of languages, and of the list of languages in the footer. */
+	language: string;
+	languages: string;
+	/** Name of the menu of themes, then its three choices, one short word each: what the computer asks for, light, dark. */
+	theme: string;
+	themes: Record<Theme, string>;
+	/** Name of the trail of links above a title. */
+	breadcrumb: string;
+	/** The link to the legal notice, when there is one. */
+	legalNotice: string;
+	/** Said of a link to a file of the repository, which is written in English. */
+	english: string;
+	/** What the picture shown with a link to the site says. */
+	social: string;
+	/** The line under the name on that picture: whose console it is. */
+	byline: string;
+	errors: {
+		missing: { title: string; seo: string; text: string };
+		failed: string;
+		home: string;
+	};
+}
+
+interface Chapter {
+	above: string;
+	title: string;
+	text: string;
+}
+
+export interface HomeCopy {
+	title: string;
+	description: string;
+	note: string;
+	/** Whose design the console is, said where it first appears. */
+	pictured: string;
+	/** What the software is, in plain words. */
+	plain: string;
+	console: string;
+	/** What the picture of the application shows. */
+	screen: string;
+	/** From one end of the film to the other. */
+	film: { skip: string; again: string };
+	/** The controls of the console for the keyboard and for screen readers. */
+	controls: { record: string; fader: string; pad: string };
+	scenes: Record<Scene, Chapter>;
+	/** Names of the six channels that have a fader. */
+	channels: string[];
+}
+
+export interface DownloadCopy {
+	button: { plain: string; soon: string; file: string };
+	title: string;
+	text: string;
+	soonText: string;
+	/** Said instead of it while the source repository is private. A language without it says it in English. */
+	soonPrivate?: string;
+	unknownText: string;
+	system: string;
+	family: string;
+	processor: string;
+	systems: Record<System, string>;
+	families: Record<Family, string>;
+	processors: Record<Processor, string>;
+	preparing: string;
+	mac: string;
+	arch: string;
+	source: string;
+	sourceText: string;
+	checksum: string;
+	copy: string;
+	copied: string;
+	next: string;
+	steps: { title: string; text: string; code?: string }[];
+	guide: string;
+	every: string;
+	needsScript: string;
+	compatible: { title: string; rows: [string, string][]; state: string; features: string; tests: string };
+}
+
+/** The page of the downloads, apart from what it shares with the home page. */
+export interface DownloadsPage {
+	title: string;
+	description: string;
+	every: string;
+	/** The line that names the release and its date. */
+	released: string;
+	notes: string;
+	file: string;
+	size: string;
+	/** Titles of the groups of files. */
+	groups: Record<'rpm' | 'deb' | 'any' | 'windows' | 'macos' | 'source' | 'other', string>;
+}
+
+export type LookId = Exclude<Picture, 'channels' | 'channels-advanced'>;
+
+export interface FeaturesCopy {
+	title: string;
+	description: string;
+	heading: string;
+	lead: string;
+	/** The pictures of the application, each with its text. */
+	looks: Record<LookId, { title: string; text: string; alt: string }>;
+	today: string;
+	point: string;
+	state: string;
+	all: string;
+	states: Record<FeatureState, string>;
+	search: string;
+	shown: Plural;
+	feature: string;
+	stateIn: string;
+	notes: string;
+	simulator: string;
+	/** Where the official tools offer a feature: the codes of the column are `console`, `app`, `both`, `none`, `state tree`, and `(help article)`. */
+	where: Record<'console' | 'app' | 'both' | 'none' | 'tree' | 'article', string>;
+	/** What the column of the firmware says, `{version}` standing for the number: a firmware, an app, the launch of the Duo, and the small notes. */
+	since: Record<'launch' | 'firmware' | 'app' | 'duo' | 'beta' | 'persistent' | 'moreControl' | 'final', string>;
+	nothing: string;
+	leftOut: string;
+}
+
+/** The help: its index, the words around a page, and what each page of it says of itself. */
+export interface DocsCopy {
+	title: string;
+	description: string;
+	heading: string;
+	guides: string;
+	using: string;
+	pages: Record<DocId, { description: string; summary: string }>;
+	search: string;
+	navigation: string;
+	onThisPage: string;
+	table: string;
+	/** Said under the title while the first version is not out. `{name}` stands for the name of the software. */
+	soon: string;
+	/** The link to the English file of the repository. `{file}` stands for its name. */
+	repository: string;
+	results: { title: string; found: Plural; none: string; failed: string; in: string };
+}
+
+/** The page of the tests: the words around the figures, and the names of the areas the test book is made of. */
+export interface TestsCopy {
+	title: string;
+	description: string;
+	heading: string;
+	/** The sentence under the title, by the number of checks. `{passed}`, `{failed}`, `{notRun}` and `{count}` stand for the figures. */
+	none: Plural;
+	overall: Plural;
+	/** The last campaign: `{date}` and `{commit}`, the commit being a link when there is one. */
+	last: string;
+	log: string;
+	areas: Record<AreaId, string>;
+	area: string;
+	table: string;
+	kinds: Record<Kind, string>;
+	states: Record<CheckState, string>;
+	/** One state in a count: `{count}` stands for the number. */
+	count: Record<CheckState, string>;
+	key: string;
+	noCheck: string;
+	total: string;
+	ofTotal: string;
+	book: string;
+	byKind: string;
+	campaigns: { title: string; date: string; commit: string; passed: string; failed: string; notRun: string; share: string; empty: string };
+	hardware: { title: string; text: string; date: string; console: string; firmware: string; passed: string; failed: string; skipped: string; empty: string };
+	coverage: { title: string; crate: string; lines: string; of: string; empty: string };
+}
+
+/** The legal notice: the last part of its address, and how it is written for a publisher. */
+export interface LegalCopy {
+	slug: string;
+	write: Write;
+}
+
+export interface GuidesBundle {
+	words: Words;
+	library: Library;
+	/** Heading of the list of guides, in a list of results. */
+	indexTitle: string;
+}
+
+/** Everything a language says. */
+export interface Messages {
+	chrome: Chrome;
+	home: { copy: HomeCopy; download: DownloadCopy };
+	downloads: DownloadsPage;
+	guides: GuidesBundle;
+	features: FeaturesCopy;
+	docs: DocsCopy;
+	tests: TestsCopy;
+	legal: LegalCopy | null;
+}
+
+export interface Translation {
+	messages: Messages;
+	/** The pages whose texts are not translated yet: they are not offered in this language. */
+	fallback: readonly PageId[];
+}
+
+/**
+ * A language is its `chrome` and the pages it has translated: a missing text is a compile error.
+ * A page not done yet is named in `fallback`: the texts of the folder stay as they were written in English, and the page is not offered.
+ */
+export const translation = (messages: Messages, fallback: readonly PageId[] = []): Translation => ({ messages, fallback });
