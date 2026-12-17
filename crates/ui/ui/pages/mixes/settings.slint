@@ -155,6 +155,24 @@ export component SettingsTab inherits ScrollArea {
                 }
             }
 
+            Button {
+                text: "-100 ms";
+                label: @tr("Take 100 ms off the output delay");
+                enabled: MixesPage.delay-on && MixesPage.delay-ms >= 0.5;
+                clicked => {
+                    MixesPage.delay-changed(max(0, round(MixesPage.delay-ms) - 100));
+                }
+            }
+
+            Button {
+                text: "+100 ms";
+                label: @tr("Add 100 ms to the output delay");
+                enabled: MixesPage.delay-on && MixesPage.delay-ms < 1999.5;
+                clicked => {
+                    MixesPage.delay-changed(min(2000, round(MixesPage.delay-ms) + 100));
+                }
+            }
+
             Rectangle { }
         }
         if MixesPage.has-delay: Legend {
