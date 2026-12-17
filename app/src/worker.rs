@@ -160,7 +160,7 @@ pub enum Command {
     StepBank(i32),
     Edit(crate::pages::EditFn),
     /// An edit that holds the consents it names while its writes are sent.
-    EditGuarded(crate::pages::GuardedEditFn),
+    EditGuarded(crate::pages::GuardedEdit),
     /// Pad slot of the selected bank, or physical strip for listen.
     Press(openstentor_device::controls::Button),
     AssignSound(AssignSound),
