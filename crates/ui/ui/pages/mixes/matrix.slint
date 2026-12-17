@@ -256,7 +256,7 @@ component MatrixView inherits VerticalLayout {
                             CutText {
                                 text: row.name;
                                 horizontal-stretch: 1;
-                                font-weight: r == root.mark-row ? Theme.bold : Theme.regular;
+                                weight: r == root.mark-row ? Theme.bold : Theme.regular;
                             }
 
                             if Ui.advanced: Legend {

@@ -257,10 +257,10 @@ export component OutputsBody inherits VerticalLayout {
                 CutText {
                     height: Ui.compact ? 20px : 24px;
                     text: strip.name;
-                    color: strip.state == 2 ? Theme.legend-faint : Theme.legend;
-                    font-size: Ui.compact ? Theme.text-small : Theme.text-strong;
-                    font-weight: Theme.heavy;
-                    horizontal-alignment: center;
+                    tint: strip.state == 2 ? Theme.legend-faint : Theme.legend;
+                    size: Ui.compact ? Theme.text-small : Theme.text-strong;
+                    weight: Theme.heavy;
+                    align: center;
                 }
             }
         }
