@@ -31,7 +31,7 @@ $failed = $false
 $server = $null
 . (Join-Path $PSScriptRoot '..\proof-common.ps1')
 
-function Choco([string] $Name, [string[]] $Arguments) {
+function Use-Choco([string] $Name, [string[]] $Arguments) {
     Run $Name 'choco' ($Arguments + @('--yes', '--no-progress', '--log-file', (Join-Path $logs "$Name.choco.log")))
 }
 
@@ -91,19 +91,19 @@ try {
 
     if ($Previous) {
         Package 'previous' $Previous @('--files', (Join-Path $work 'files-previous'), '--download', '--architectures', 'x64') | Out-Null
-        $install = Choco 'install-previous' @('install', 'openstentor', '--version', $Previous, '--source', $feed)
+        $install = Use-Choco 'install-previous' @('install', 'openstentor', '--version', $Previous, '--source', $feed)
         Check ($install.Code -eq 0) "choco installs $Previous"
         $entries = Entries
         Check ($entries.Count -eq 1 -and $entries[0].DisplayVersion -eq ($Previous -split '[-+~]')[0]) "Installed apps shows $Previous once"
 
-        $upgrade = Choco 'upgrade' @('upgrade', 'openstentor', '--version', $Version, '--source', $feed)
+        $upgrade = Use-Choco 'upgrade' @('upgrade', 'openstentor', '--version', $Version, '--source', $feed)
         Check ($upgrade.Code -eq 0) "choco moves from $Previous to $Version"
     } else {
         Write-Host '::warning::no earlier published version: the upgrade is not tried'
-        $install = Choco 'install' @('install', 'openstentor', '--version', $Version, '--source', $feed)
+        $install = Use-Choco 'install' @('install', 'openstentor', '--version', $Version, '--source', $feed)
         Check ($install.Code -eq 0) "choco installs $Version"
     }
-    $listed = Run 'list' 'choco' @('list', '--local-only', '--exact', 'openstentor', '--limit-output')
+    $listed = Run 'list' 'choco' @('list', '--exact', 'openstentor', '--limit-output')
     Check ($listed.Output.Trim() -eq "openstentor|$Version") "choco lists openstentor $Version"
 
     $entries = Entries
@@ -121,11 +121,11 @@ try {
     Check ($says -match [regex]::Escape($numeric)) "openstentor --version names $numeric"
     Check ((([Environment]::GetEnvironmentVariable('Path', 'Machine') -split ';') -like '*OpenStentor*').Count -gt 0) 'the command is in the PATH of the machine'
 
-    $remove = Choco 'uninstall' @('uninstall', 'openstentor')
+    $remove = Use-Choco 'uninstall' @('uninstall', 'openstentor')
     Check ($remove.Code -eq 0) 'choco uninstalls OpenStentor'
 
     Write-Host '== What is left'
-    $listed = Run 'list-after' 'choco' @('list', '--local-only', '--exact', 'openstentor', '--limit-output')
+    $listed = Run 'list-after' 'choco' @('list', '--exact', 'openstentor', '--limit-output')
     Check ($listed.Output.Trim() -eq '') 'choco no longer lists openstentor'
     Check (-not (Test-Path (Join-Path $env:ChocolateyInstall 'lib\openstentor'))) 'the package folder of Chocolatey is gone'
     Check ((Entries).Count -eq 0) 'no entry left in Installed apps'
@@ -140,14 +140,14 @@ try {
     }
 
     Write-Host '== The 32-bit installer, as the verifier of Chocolatey starts'
-    $x86 = Choco 'install-x86' @('install', 'openstentor', '--version', $Version, '--source', $feed, '--forcex86')
+    $x86 = Use-Choco 'install-x86' @('install', 'openstentor', '--version', $Version, '--source', $feed, '--forcex86')
     Check ($x86.Code -eq 0) 'choco installs the 32-bit installer'
     $x86Program = "${env:ProgramFiles(x86)}\OpenStentor\bin\openstentor.exe"
     Check (Test-Path $x86Program) 'the 32-bit command line program is installed'
     $says = if (Test-Path $x86Program) { (& $x86Program --version 2>&1 | Out-String).Trim() } else { '' }
     Write-Host "openstentor (32-bit) --version: $says"
     Check ($says -match [regex]::Escape($numeric)) "the 32-bit openstentor --version names $numeric"
-    $remove = Choco 'uninstall-x86' @('uninstall', 'openstentor')
+    $remove = Use-Choco 'uninstall-x86' @('uninstall', 'openstentor')
     Check ($remove.Code -eq 0) 'choco uninstalls the 32-bit installer'
     Check ((Entries).Count -eq 0) 'no entry left after the 32-bit proof'
     Check ((Program-Paths).Count -eq 0) 'no program left after the 32-bit proof'

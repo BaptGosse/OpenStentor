@@ -28,7 +28,7 @@ $failed = $false
 $server = $null
 . (Join-Path $PSScriptRoot '..\proof-common.ps1')
 
-function Winget([string] $Name, [string[]] $Arguments) {
+function Use-Winget([string] $Name, [string[]] $Arguments) {
     Run $Name 'winget' ($Arguments + @('--disable-interactivity', '--accept-source-agreements', '--log', (Join-Path $logs "$Name.winget.log")))
 }
 
@@ -86,20 +86,20 @@ try {
         $old = Manifests 'previous' $Previous @('--files', (Join-Path $work 'files-previous'), '--download', '--architectures', 'x64')
         $check = Run 'validate-previous' 'winget' @('validate', '--manifest', $old)
         Check ($check.Code -eq 0) "winget validate accepts the manifests of $Previous"
-        $install = Winget 'install-previous' @('install', '--manifest', $old, '--silent', '--accept-package-agreements')
+        $install = Use-Winget 'install-previous' @('install', '--manifest', $old, '--silent', '--accept-package-agreements')
         Check ($install.Code -eq 0) "winget installs $Previous"
         $entries = Entries
         Check ($entries.Count -eq 1 -and $entries[0].DisplayVersion -eq ($Previous -split '[-+~]')[0]) "Installed apps shows $Previous once"
 
-        $upgrade = Winget 'upgrade' @('upgrade', '--manifest', $new, '--silent', '--accept-package-agreements')
+        $upgrade = Use-Winget 'upgrade' @('upgrade', '--manifest', $new, '--silent', '--accept-package-agreements')
         if ($upgrade.Code -ne 0) {
             Write-Host "::warning::winget upgrade --manifest did not upgrade (exit code $($upgrade.Code)); trying install --manifest over the old version"
-            $upgrade = Winget 'upgrade-by-install' @('install', '--manifest', $new, '--silent', '--accept-package-agreements')
+            $upgrade = Use-Winget 'upgrade-by-install' @('install', '--manifest', $new, '--silent', '--accept-package-agreements')
         }
         Check ($upgrade.Code -eq 0) "winget moves from $Previous to $Version"
     } else {
         Write-Host '::warning::no earlier published version: the upgrade is not tried'
-        $install = Winget 'install' @('install', '--manifest', $new, '--silent', '--accept-package-agreements')
+        $install = Use-Winget 'install' @('install', '--manifest', $new, '--silent', '--accept-package-agreements')
         Check ($install.Code -eq 0) "winget installs $Version"
     }
 
@@ -119,10 +119,10 @@ try {
     Check ($says -match [regex]::Escape($numeric)) "openstentor --version names $numeric"
     Check ((([Environment]::GetEnvironmentVariable('Path', 'Machine') -split ';') -like '*OpenStentor*').Count -gt 0) 'the command is in the PATH of the machine'
 
-    $remove = Winget 'uninstall' @('uninstall', '--manifest', $new, '--silent')
+    $remove = Use-Winget 'uninstall' @('uninstall', '--manifest', $new, '--silent')
     if ($remove.Code -ne 0) {
         Write-Host "::warning::winget uninstall --manifest failed (exit code $($remove.Code)); trying the product code"
-        $remove = Winget 'uninstall-by-code' @('uninstall', '--product-code', $productCode, '--silent')
+        $remove = Use-Winget 'uninstall-by-code' @('uninstall', '--product-code', $productCode, '--silent')
     }
     Check ($remove.Code -eq 0) 'winget uninstalls OpenStentor'
 
