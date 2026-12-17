@@ -8,6 +8,11 @@ name: Builds
 # private repository and a Windows one twice: start with "checks others".
 # File names are documented in docs/install.md.
 #
+# The distributions beyond Fedora, Debian and Arch (openSUSE, RHEL 10 and its family, Alpine, Nix, Flatpak) have their
+# own jobs, each with a trial in a container of that system: install, run, every page without a graphics card,
+# update from the previous release when it has the same kind of file, remove. Start them alone with the system
+# "more".
+#
 # A push to the assembly branch only compiles for Windows and macOS, on Linux machines.
 on:
   push:
@@ -25,12 +30,17 @@ on:
         default: checks others
         options:
           - linux windows macos others
+          - more
           - checks others
           - linux
           - windows
           - macos
           - others
           - none
+      only:
+        description: "System 'more' only: build just these families, separated by spaces (fedora suse rhel apk void slackware snap flatpak nix). Empty: all"
+        required: false
+        type: string
       draft:
         description: "Prepare the draft release v<version> (needs every system)"
         type: boolean
@@ -47,6 +57,22 @@ on:
         description: "Windows proof only: id of an earlier run whose Windows files are tested (choose the system 'others' to build nothing else)"
         required: false
         type: string
+      winget:
+        description: "Winget proof: 'before' serves the MSI of this run (or of the run proof_run) to winget through local manifests; 'after' installs the published release v<version> from GitHub. Nothing is submitted to Microsoft"
+        type: choice
+        default: none
+        options:
+          - none
+          - before
+          - after
+      chocolatey:
+        description: "Chocolatey proof: 'before' serves the MSI of this run (or of the run proof_run) to choco through a local package; 'after' installs the published release v<version> from GitHub. Nothing is pushed to Chocolatey"
+        type: choice
+        default: none
+        options:
+          - none
+          - before
+          - after
       programs_run:
         description: "Windows packaging only: id of an earlier run whose compiled programs are packaged again, without compiling"
         required: false
@@ -73,6 +99,8 @@ jobs:
       version: ${{ steps.v.outputs.version }}
       systems: ${{ steps.v.outputs.systems }}
       draft: ${{ steps.v.outputs.draft }}
+      more: ${{ steps.v.outputs.more }}
+      only: ${{ steps.v.outputs.only }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -84,6 +112,7 @@ jobs:
           INPUT_VERSION: ${{ inputs.version }}
           INPUT_SYSTEMS: ${{ inputs.systems }}
           INPUT_DRAFT: ${{ inputs.draft }}
+          INPUT_ONLY: ${{ inputs.only }}
           EVENT: ${{ github.event_name }}
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
@@ -111,16 +140,26 @@ jobs:
             echo "a draft release needs every system" >&2
             exit 1
           fi
+          only=${INPUT_ONLY:-}
+          case "$only" in
+            *[!a-z\ ]*) echo "invalid families: $only" >&2; exit 1 ;;
+          esac
+          more=false
+          case "$systems" in
+            *linux* | *more*) more=true ;;
+          esac
           {
             echo "version=$version"
             echo "systems=$systems"
             echo "draft=$draft"
+            echo "more=$more"
+            echo "only=$only"
           } >> "$GITHUB_OUTPUT"
 
   sources:
     name: Source and vendored crates
     needs: meta
-    if: contains(needs.meta.outputs.systems, 'linux')
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'fedora') || contains(needs.meta.outputs.only, 'suse') || contains(needs.meta.outputs.only, 'rhel') || contains(needs.meta.outputs.only, 'flatpak'))
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     steps:
@@ -144,7 +183,7 @@ jobs:
   linux:
     name: Linux ${{ matrix.arch }}
     needs: meta
-    if: contains(needs.meta.outputs.systems, 'linux')
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'void') || contains(needs.meta.outputs.only, 'slackware'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     strategy:
@@ -254,7 +293,7 @@ jobs:
   linux-musl:
     name: Linux musl ${{ matrix.arch }}
     needs: meta
-    if: contains(needs.meta.outputs.systems, 'linux')
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'apk') || contains(needs.meta.outputs.only, 'void'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     strategy:
@@ -320,6 +359,7 @@ jobs:
   rpm:
     name: RPM (${{ matrix.arch }})
     needs: [meta, sources]
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'fedora'))
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     container: registry.fedoraproject.org/fedora:44
@@ -355,6 +395,534 @@ jobs:
           name: dist-rpm-${{ matrix.arch }}
           path: dist/*.rpm
           if-no-files-found: error
+
+  rpm-suse:
+    name: RPM openSUSE (${{ matrix.arch }})
+    needs: [meta, sources]
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'suse'))
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-22.04 }
+          - { arch: aarch64, runner: ubuntu-22.04-arm }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-sources
+          path: sources
+      - name: Build on Leap 16.0, the older of the two systems, so that the rpm installs on Tumbleweed too
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          IMAGE: registry.opensuse.org/opensuse/leap:16.0
+        run: |
+          mkdir -p dist
+          docker run --rm -v "$PWD:/work" -w /work -e VERSION "$IMAGE" sh packaging/linux/rpm/container-build.sh suse
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-rpm-suse-${{ matrix.arch }}
+          path: dist/*.rpm
+          if-no-files-found: error
+
+  trial-suse:
+    name: Trial ${{ matrix.system }} (${{ matrix.arch }})
+    needs: [meta, rpm-suse]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: openSUSE Leap 16.0, image: "registry.opensuse.org/opensuse/leap:16.0", arch: x86_64, runner: ubuntu-22.04 }
+          - { system: openSUSE Leap 16.0, image: "registry.opensuse.org/opensuse/leap:16.0", arch: aarch64, runner: ubuntu-22.04-arm }
+          - { system: openSUSE Tumbleweed, image: "registry.opensuse.org/opensuse/tumbleweed:latest", arch: x86_64, runner: ubuntu-22.04 }
+          - { system: openSUSE Tumbleweed, image: "registry.opensuse.org/opensuse/tumbleweed:latest", arch: aarch64, runner: ubuntu-22.04-arm }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-rpm-suse-${{ matrix.arch }}
+          path: dist
+      - name: Previous release, to try the update
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.meta.outputs.version }}
+          ARCH: ${{ matrix.arch }}
+        run: packaging/linux/trial/previous.sh "$VERSION" "openstentor-*.suse.$ARCH.rpm" previous
+      - name: Install, run, open every page, update, remove
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          IMAGE: ${{ matrix.image }}
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work -e SOURCE=/work -e PICTURES=/work/pictures "$IMAGE" \
+            sh packaging/linux/trial/trial-rpm.sh suse "$VERSION" dist previous
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-proof-suse-${{ matrix.image == 'registry.opensuse.org/opensuse/leap:16.0' && 'leap' || 'tumbleweed' }}-${{ matrix.arch }}
+          path: pictures
+          if-no-files-found: ignore
+          retention-days: 14
+
+  rpm-rhel:
+    name: RPM RHEL 10 family (${{ matrix.arch }})
+    needs: [meta, sources]
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'rhel'))
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-22.04 }
+          - { arch: aarch64, runner: ubuntu-22.04-arm }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-sources
+          path: sources
+      - name: Add swap, the Slint crate needs more memory than the 16 GB of the machine on this Rust
+        run: |
+          sudo fallocate -l 8G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          free -m
+      - name: Build on AlmaLinux 10 against its own libraries
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          IMAGE: docker.io/library/almalinux:10
+        run: |
+          mkdir -p dist
+          docker run --rm -v "$PWD:/work" -w /work -e VERSION "$IMAGE" sh packaging/linux/rpm/container-build.sh rhel
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-rpm-rhel-${{ matrix.arch }}
+          path: dist/*.rpm
+          if-no-files-found: error
+
+  trial-rhel:
+    name: Trial ${{ matrix.name }} (${{ matrix.arch }})
+    needs: [meta, rpm-rhel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64]
+        name: [AlmaLinux 10, Rocky Linux 10, CentOS Stream 10]
+        include:
+          - { arch: x86_64, runner: ubuntu-22.04 }
+          - { arch: aarch64, runner: ubuntu-22.04-arm }
+          - { name: AlmaLinux 10, image: "docker.io/library/almalinux:10", slug: alma }
+          - { name: Rocky Linux 10, image: "docker.io/rockylinux/rockylinux:10", slug: rocky }
+          - { name: CentOS Stream 10, image: "quay.io/centos/centos:stream10", slug: centos }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-rpm-rhel-${{ matrix.arch }}
+          path: dist
+      - name: Previous release, to try the update
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.meta.outputs.version }}
+          ARCH: ${{ matrix.arch }}
+        run: packaging/linux/trial/previous.sh "$VERSION" "openstentor-*.el10.$ARCH.rpm" previous
+      - name: Install, run, open every page, update, remove
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          IMAGE: ${{ matrix.image }}
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work -e SOURCE=/work -e PICTURES=/work/pictures "$IMAGE" \
+            sh packaging/linux/trial/trial-rpm.sh rhel "$VERSION" dist previous
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-proof-rhel-${{ matrix.slug }}-${{ matrix.arch }}
+          path: pictures
+          if-no-files-found: ignore
+          retention-days: 14
+
+  apk:
+    name: apk (${{ matrix.arch }})
+    needs: [meta, linux-musl]
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'apk'))
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-22.04 }
+          - { arch: aarch64, runner: ubuntu-22.04-arm }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-linux-musl-${{ matrix.arch }}
+          path: archives
+      - name: Make the packages from the musl archive, signed with the key of the project when the secret is there
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          ARCH: ${{ matrix.arch }}
+          IMAGE: docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+          APK_SIGNING_KEY: ${{ secrets.APK_SIGNING_KEY }}
+          APK_KEY_NAME: ${{ vars.APK_KEY_NAME }}
+        run: |
+          mkdir -p dist keys
+          archive=$(ls archives/openstentor-*-linux-musl-"$ARCH".tar.gz)
+          extra=
+          if [ -n "$APK_SIGNING_KEY" ] && [ -n "$APK_KEY_NAME" ]; then
+            printf '%s\n' "$APK_SIGNING_KEY" > keys/private.rsa
+            extra="-e APK_PRIVATE_KEY=/work/keys/private.rsa -e APK_KEY_NAME"
+          else
+            echo "No signing key: the packages are signed with a key of this run, only the trial trusts it." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          # shellcheck disable=SC2086
+          docker run --rm -v "$PWD:/work" -w /work $extra "$IMAGE" sh packaging/linux/alpine/apk-build.sh "$archive" "$VERSION" "$ARCH" dist
+          mv dist/*.rsa.pub keys/
+          rm -f keys/private.rsa
+          ls -l dist keys
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-apk-${{ matrix.arch }}
+          path: dist/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: parts-apk-key-${{ matrix.arch }}
+          path: keys/*.rsa.pub
+          if-no-files-found: error
+          retention-days: 3
+
+  trial-apk:
+    name: Trial Alpine (${{ matrix.arch }})
+    needs: [meta, apk]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-22.04 }
+          - { arch: aarch64, runner: ubuntu-22.04-arm }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-apk-${{ matrix.arch }}
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: parts-apk-key-${{ matrix.arch }}
+          path: keys
+      - name: Previous release, to try the update
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.meta.outputs.version }}
+          ARCH: ${{ matrix.arch }}
+        run: packaging/linux/trial/previous.sh "$VERSION" "openstentor-[0-9]*.$ARCH.apk" previous
+      - name: Install with the key, run, open every page, update, remove
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          IMAGE: docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work -e SOURCE=/work -e PICTURES=/work/pictures "$IMAGE" \
+            sh packaging/linux/trial/trial-apk.sh "$VERSION" dist "$(ls keys/*.rsa.pub)" previous
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-proof-alpine-${{ matrix.arch }}
+          path: pictures
+          if-no-files-found: ignore
+          retention-days: 14
+
+  void:
+    name: Void ${{ matrix.libc }} (${{ matrix.arch }})
+    needs: [meta, linux, linux-musl]
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'void'))
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, libc: glibc, xbps: x86_64, runner: ubuntu-22.04, image: "ghcr.io/void-linux/void-glibc:latest", artifact: dist-linux-x86_64, files: "openstentor-*-linux-x86_64.tar.gz" }
+          - { arch: aarch64, libc: glibc, xbps: aarch64, runner: ubuntu-22.04-arm, image: "ghcr.io/void-linux/void-glibc:latest", artifact: dist-linux-aarch64, files: "openstentor-*-linux-aarch64.tar.gz" }
+          - { arch: x86_64, libc: musl, xbps: x86_64-musl, runner: ubuntu-22.04, image: "ghcr.io/void-linux/void-musl:latest", artifact: dist-linux-musl-x86_64, files: "openstentor-*-linux-musl-x86_64.tar.gz" }
+          - { arch: aarch64, libc: musl, xbps: aarch64-musl, runner: ubuntu-22.04-arm, image: "ghcr.io/void-linux/void-musl:latest", artifact: dist-linux-musl-aarch64, files: "openstentor-*-linux-musl-aarch64.tar.gz" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ matrix.artifact }}
+          path: archives
+      - name: Make the xbps package from the archive of the same libc, signed with a key made for this run
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          XBPS: ${{ matrix.xbps }}
+          IMAGE: ${{ matrix.image }}
+          FILES: ${{ matrix.files }}
+        run: |
+          mkdir -p build
+          # shellcheck disable=SC2086
+          archive=$(ls archives/$FILES)
+          docker run --rm -v "$PWD:/work" -w /work "$IMAGE" sh packaging/linux/void/xbps-build.sh "$archive" "$VERSION" "$XBPS" build
+          mkdir -p dist
+          cp build/repo/*.xbps dist/
+      - name: Previous release, to try the update
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.meta.outputs.version }}
+          XBPS: ${{ matrix.xbps }}
+        run: packaging/linux/trial/previous.sh "$VERSION" "openstentor-*.$XBPS.xbps" previous
+      - name: Trial. Install from the signed repository, run, open every page, update, remove
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          IMAGE: ${{ matrix.image }}
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work -e SOURCE=/work -e PICTURES=/work/pictures "$IMAGE" \
+            sh packaging/linux/trial/trial-xbps.sh "$VERSION" build/repo previous
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-proof-void-${{ matrix.xbps }}
+          path: pictures
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-xbps-${{ matrix.xbps }}
+          path: dist/*.xbps
+          if-no-files-found: error
+
+  slackware:
+    name: Slackware (x86_64)
+    needs: [meta, linux]
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'slackware'))
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-linux-x86_64
+          path: archives
+      - name: Repackage the glibc archive (-current has glibc 2.35 or later, Slackware 15.0 has not)
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          IMAGE: docker.io/vbatts/slackware:current
+        run: |
+          mkdir -p dist
+          docker run --rm -v "$PWD:/work" -w /work/packaging/slackware -e VERSION -e ARCH=x86_64 \
+            -e "ARCHIVE=/work/archives/openstentor-$VERSION-linux-x86_64.tar.gz" -e OUTPUT=/work/dist "$IMAGE" ./openstentor.SlackBuild
+          ls -l dist
+      - name: Previous release, to try the upgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: packaging/linux/trial/previous.sh "$VERSION" "openstentor-*-x86_64-1_bg.txz" previous
+      - name: Trial. Install, check the files, upgrade, remove (the image has no desktop libraries, so the program is not run)
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          IMAGE: docker.io/vbatts/slackware:current
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work -e SOURCE=/work "$IMAGE" sh packaging/linux/trial/trial-slackware.sh "$VERSION" dist previous
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-slackware-x86_64
+          path: dist/*.txz
+          if-no-files-found: error
+
+  snap:
+    name: Snap (${{ matrix.arch }})
+    needs: meta
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'snap'))
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-22.04 }
+          - { arch: aarch64, runner: ubuntu-22.04-arm }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: canonical/action-build@3bdaa03e1ba6bf59a65f84a751d943d549a54e79 # v1.3.0
+        id: build
+      - name: Trial. Install the snap, run it, open every page, remove it
+        env:
+          SNAP_FILE: ${{ steps.build.outputs.snap }}
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          sudo apt-get install -y --no-install-recommends xvfb xauth libxkbcommon-x11-0
+          sudo snap install --dangerous "$SNAP_FILE"
+          snap run openstentor --version | grep -F "$VERSION"
+          sudo snap connect openstentor:raw-usb
+          snap connections openstentor
+          printf '#!/bin/sh\nexec snap run openstentor "$@"\n' > "$RUNNER_TEMP/openstentor-snap"
+          chmod 755 "$RUNNER_TEMP/openstentor-snap"
+          mkdir -p "$HOME/pictures"
+          xvfb-run -a -s "-screen 0 1920x1200x24" bash tools/software-pages.sh "$RUNNER_TEMP/openstentor-snap" "$HOME/pictures"
+          sudo snap remove --purge openstentor
+          if snap list openstentor; then exit 1; fi
+          mkdir -p dist
+          cp "$SNAP_FILE" "dist/openstentor_${VERSION}_$(dpkg --print-architecture).snap"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-snap-${{ matrix.arch }}
+          path: dist/*.snap
+          if-no-files-found: error
+
+  flatpak:
+    name: Flatpak (${{ matrix.arch }})
+    needs: [meta, sources]
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'flatpak'))
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-24.04 }
+          - { arch: aarch64, runner: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Flatpak, its builder, and the tools of the trial
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder python3-venv xvfb xauth dbus-x11 libxkbcommon-x11-0
+          # Ubuntu 24.04 forbids the user namespaces that the sandbox of Flatpak needs.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+      - name: List the crates from Cargo.lock, for the offline build
+        run: |
+          git clone --quiet https://github.com/flatpak/flatpak-builder-tools "$RUNNER_TEMP/builder-tools"
+          git -C "$RUNNER_TEMP/builder-tools" checkout --quiet 9d86d336a39b9af38b86f114b6ce5820fe260f91
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet aiohttp tomlkit
+          "$RUNNER_TEMP/venv/bin/python" "$RUNNER_TEMP/builder-tools/cargo/flatpak-cargo-generator.py" Cargo.lock -o packaging/linux/flatpak/cargo-sources.json
+      - name: Build, offline, and make the bundle
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          cd packaging/linux/flatpak
+          flatpak-builder --user --install-deps-from=flathub --force-clean --disable-rofiles-fuse --repo=repo build io.github.baptgosse.OpenStentor.yml
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          flatpak build-bundle repo "$GITHUB_WORKSPACE/dist/OpenStentor-$VERSION-$ARCH.flatpak" io.github.baptgosse.OpenStentor
+          ls -l "$GITHUB_WORKSPACE/dist"
+      - name: What the AppStream compose reports, when the build failed
+        if: failure()
+        run: |
+          cd packaging/linux/flatpak
+          find . -path ./repo -prune -o \( -iname '*issue*' -o -iname '*report*' -o -iname '*.yml' -o -iname '*.xml.gz' \) -type f -print | head -n 40
+          find . -path ./repo -prune -o \( -iname '*issue*' -o -iname '*report*' \) -type f -exec sh -c 'echo "== $1"; head -c 4000 "$1"' _ {} \;
+      - name: Trial. Install the bundle, run it, open the pages, remove it
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          ARCH: ${{ matrix.arch }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          packaging/linux/trial/previous.sh "$VERSION" "OpenStentor-*-$ARCH.flatpak" previous
+          packaging/linux/trial/trial-flatpak.sh "$VERSION" "$PWD/dist/OpenStentor-$VERSION-$ARCH.flatpak" "$PWD/previous" "$PWD/pictures"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-proof-flatpak-${{ matrix.arch }}
+          path: pictures
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-flatpak-${{ matrix.arch }}
+          path: dist/*.flatpak
+          if-no-files-found: error
+
+  nix:
+    name: Nix (${{ matrix.arch }})
+    needs: meta
+    if: needs.meta.outputs.more == 'true' && (needs.meta.outputs.only == '' || contains(needs.meta.outputs.only, 'nix'))
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-24.04, system: x86_64-linux }
+          - { arch: aarch64, runner: ubuntu-24.04-arm, system: aarch64-linux }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            accept-flake-config = false
+      - name: The lock is complete and up to date
+        run: nix flake metadata --no-update-lock-file
+      - name: Build the package
+        run: nix build --no-update-lock-file --print-build-logs .#openstentor
+      - name: Run it, with nix run and from the profile
+        run: |
+          result/bin/openstentor --version
+          nix run --no-update-lock-file .# -- --version
+          nix profile install --no-update-lock-file .#openstentor
+          "$HOME/.nix-profile/bin/openstentor" --version
+      - name: Every page, without a graphics card
+        run: |
+          nix shell --no-update-lock-file --inputs-from . nixpkgs#xvfb-run nixpkgs#xauth \
+            --command xvfb-run -a -s "-screen 0 1920x1200x24" bash tools/software-pages.sh result/bin/openstentor pictures
+      - name: Remove it
+        run: |
+          nix profile remove openstentor
+          test ! -e "$HOME/.nix-profile/bin/openstentor"
+      - name: The NixOS module in a virtual machine, with the udev rule and the unit of the guard
+        if: matrix.system == 'x86_64-linux'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          nix build --no-update-lock-file --print-build-logs .#checks.x86_64-linux.module
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-proof-nix-${{ matrix.arch }}
+          path: pictures
+          if-no-files-found: ignore
+          retention-days: 14
 
   windows:
     name: Windows ${{ matrix.arch }}
@@ -500,6 +1068,86 @@ jobs:
       version: ${{ needs.meta.outputs.version }}
       run-id: ${{ inputs.proof_run }}
       only: ${{ inputs.proof_only }}
+
+  winget-proof:
+    name: Winget proof (${{ inputs.winget }})
+    needs: [meta, windows-bundle]
+    if: ${{ !cancelled() && (inputs.winget == 'after' || (inputs.winget == 'before' && (needs.windows-bundle.result == 'success' || inputs.proof_run != ''))) }}
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      VERSION: ${{ needs.meta.outputs.version }}
+      STAGE: ${{ inputs.winget }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ inputs.winget == 'before' }}
+        with:
+          pattern: dist-windows-*
+          merge-multiple: true
+          path: files
+          run-id: ${{ inputs.proof_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Install winget when this machine has none
+        shell: powershell
+        run: |
+          $progressPreference = 'silentlyContinue'
+          if (-not (Get-Command winget -ErrorAction SilentlyContinue) -and -not (Get-ChildItem "$env:ProgramFiles\WindowsApps\Microsoft.DesktopAppInstaller_*\winget.exe" -ErrorAction SilentlyContinue)) {
+              Install-PackageProvider -Name NuGet -Force | Out-Null
+              Install-Module -Name Microsoft.WinGet.Client -Force -Repository PSGallery | Out-Null
+              Repair-WinGetPackageManager -AllUsers
+          }
+          $found = Get-ChildItem "$env:ProgramFiles\WindowsApps\Microsoft.DesktopAppInstaller_*\winget.exe" -ErrorAction SilentlyContinue | Select-Object -Last 1
+          if ($found) { Add-Content $env:GITHUB_PATH $found.DirectoryName }
+      - name: Validate, install, upgrade, remove
+        shell: pwsh
+        run: ./packaging/windows/winget/proof.ps1 -Version "$env:VERSION" -Stage "$env:STAGE" -Files files
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: winget-proof-${{ inputs.winget }}
+          path: |
+            winget-proof/new/manifests
+            winget-proof/logs
+          if-no-files-found: warn
+
+  chocolatey-proof:
+    name: Chocolatey proof (${{ inputs.chocolatey }})
+    needs: [meta, windows-bundle]
+    if: ${{ !cancelled() && (inputs.chocolatey == 'after' || (inputs.chocolatey == 'before' && (needs.windows-bundle.result == 'success' || inputs.proof_run != ''))) }}
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      VERSION: ${{ needs.meta.outputs.version }}
+      STAGE: ${{ inputs.chocolatey }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ inputs.chocolatey == 'before' }}
+        with:
+          pattern: dist-windows-*
+          merge-multiple: true
+          path: files
+          run-id: ${{ inputs.proof_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Pack, install, upgrade, remove
+        shell: pwsh
+        run: ./packaging/windows/chocolatey/proof.ps1 -Version "$env:VERSION" -Stage "$env:STAGE" -Files files
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: chocolatey-proof-${{ inputs.chocolatey }}
+          path: |
+            chocolatey-proof/feed
+            chocolatey-proof/new/openstentor
+            chocolatey-proof/logs
+          if-no-files-found: warn
 
   macos-parts:
     name: macOS ${{ matrix.target }}
@@ -705,10 +1353,31 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  bsd:
+    name: BSD
+    needs: meta
+    if: contains(needs.meta.outputs.systems, 'others') && !contains(needs.meta.outputs.systems, 'checks')
+    uses: ./.github/workflows/bsd.yml
+    with:
+      version: ${{ needs.meta.outputs.version }}
+
   release:
     name: Checksums, provenance, draft release
-    needs: [meta, sources, linux, linux-cross, linux-musl, arch, rpm, windows, windows-bundle, macos, pages]
-    if: needs.meta.outputs.draft == 'true'
+    # The systems of the first line must all pass. Those of the second are waited for; one that fails is left out.
+    needs: [meta, sources, linux, linux-cross, linux-musl, arch, rpm, windows, windows-bundle, macos, pages,
+      rpm-suse, trial-suse, rpm-rhel, trial-rhel, apk, trial-apk, void, slackware, snap, flatpak, nix, bsd]
+    if: >-
+      ${{ !cancelled() && needs.meta.outputs.draft == 'true'
+      && needs.sources.result == 'success'
+      && needs.linux.result == 'success'
+      && needs.linux-cross.result == 'success'
+      && needs.linux-musl.result == 'success'
+      && needs.arch.result == 'success'
+      && needs.rpm.result == 'success'
+      && needs.windows.result == 'success'
+      && needs.windows-bundle.result == 'success'
+      && needs.macos.result == 'success'
+      && needs.pages.result == 'success' }}
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     permissions:
@@ -726,6 +1395,30 @@ jobs:
           pattern: dist-*
           merge-multiple: true
           path: dist
+      # The other jobs only give their file once their own trial has passed.
+      - name: Leave out the packages whose trial did not pass
+        working-directory: dist
+        env:
+          SUSE: ${{ needs.trial-suse.result }}
+          RHEL: ${{ needs.trial-rhel.result }}
+          ALPINE: ${{ needs.trial-apk.result }}
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          mkdir ../left-out
+          shopt -s nullglob
+          [ "$SUSE" = success ] || for file in *suse*.rpm; do mv -- "$file" ../left-out/; done
+          [ "$RHEL" = success ] || for file in *.el10*.rpm; do mv -- "$file" ../left-out/; done
+          [ "$ALPINE" = success ] || for file in *.apk; do mv -- "$file" ../left-out/; done
+          {
+            echo "### Files of the release"
+            ls -1
+            echo
+            echo "### Jobs that did not pass"
+            jq -r 'to_entries[] | select(.value.result != "success") | "- \(.key): \(.value.result)"' <<< "$RESULTS"
+            echo
+            echo "### Left out"
+            ls -1 ../left-out
+          } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Checksums
         working-directory: dist
         run: sha256sum -- * > SHA256SUMS

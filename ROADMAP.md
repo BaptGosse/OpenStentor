@@ -13,7 +13,9 @@ README says which: [what works today](README.md#what-works-today). What is not p
 Settings, "Under test": restoring a show, importing a board, deleting unused files and writing the level of a
 physical channel.
 
-Version 0.3.0, still a beta, adds names for the channels, profiles of a mix, pads that play a sound, press a keyboard
+Version 0.4.0, a beta again, adds a soundboard on the computer, arranging the channels by dragging (with a question
+before anything that would be heard at once), a setup guide for a console that has just been plugged in, and a
+portable program for Windows. Version 0.3.0, still a beta, adds names for the channels, profiles of a mix, pads that play a sound, press a keyboard
 shortcut or run a command on the computer, wireless microphones, help for the network and the phone, a sample rate at
 export, the size of the reverb and the voice of the robot, and the look without a graphics card. Version 0.2.0 added
 the interface in nine languages, a recorder that puts a sound on a pad, editing and export of the recordings copied to
@@ -47,8 +49,8 @@ settle). Anything that fails is fixed before anything new is added.
 
 | Epic | What is left |
 |------|--------------|
-| [#5 Inputs and microphones](https://github.com/BaptGosse/OpenStentor/issues/5) | line and instrument inputs, pairing wireless transmitters, channel colour; the name of a channel is kept on the computer and not written to the console |
-| [#7 Pads and soundboard](https://github.com/BaptGosse/OpenStentor/issues/7) | drag and drop of several files onto pads |
+| [#5 Inputs and microphones](https://github.com/BaptGosse/OpenStentor/issues/5) | line and instrument inputs, pairing wireless transmitters, channel colour, arranging the channels and the setup guide checked on a real console; the name of a channel is kept on the computer and not written to the console |
+| [#7 Pads and soundboard](https://github.com/BaptGosse/OpenStentor/issues/7) | drag and drop of several files onto pads, the soundboard of the computer checked on a real console |
 | [#8 Recordings](https://github.com/BaptGosse/OpenStentor/issues/8) | playing recordings on the console, deleting them there, storage health and safe eject |
 | [#9 Shows and backups](https://github.com/BaptGosse/OpenStentor/issues/9) | switching between the shows stored on the console, importing shows exported by the console |
 | [#11 Console settings, network and calls](https://github.com/BaptGosse/OpenStentor/issues/11) | changing the Wi-Fi, Bluetooth, CallMe and SIP settings (they are shown today), RØDECaster Sync, the firmware check |

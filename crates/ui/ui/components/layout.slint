@@ -78,6 +78,9 @@ export component ScrollArea inherits Rectangle {
     in property <length> space-right: Theme.s6;
     /// Widest content, left aligned; 0 for no limit.
     in property <length> limit;
+    /// Draws a line along the foot while there is more below, so that a cut control shows that the
+    /// area scrolls.
+    in property <bool> more-rule;
     vertical-stretch: 1;
     horizontal-stretch: 1;
     min-height: 0px;
@@ -104,6 +107,12 @@ export component ScrollArea inherits Rectangle {
     public function show(absolute-y: length) {
         let top = absolute-y - root.absolute-position.y - flick.content-y;
         flick.content-y = -max(0px, min(flick.content-height - flick.height, top - 72px));
+    }
+
+    if root.more-rule && flick.content-height > flick.height + 1px && -flick.content-y < flick.content-height - flick.height - 1px: Rectangle {
+        y: parent.height - self.height;
+        height: 1px;
+        background: Theme.edge;
     }
 
     if flick.content-height > flick.height + 1px: bar := Rectangle {

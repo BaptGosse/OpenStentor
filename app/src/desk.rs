@@ -580,6 +580,9 @@ impl Desk {
         let s = send.clone();
         let guarded: pages::GuardedEditor = Rc::new(move |edit| s(Command::EditGuarded(edit)));
         pages::wire_guarded(ui, &editor, &guarded);
+        let s = send.clone();
+        let reader: pages::Reader = Rc::new(move |read| s(Command::ReadAgain(read)));
+        pages::wire_reader(ui, &reader);
 
         let r = remote.clone();
         let shared: pads::Sender = Arc::new(move |command| {
@@ -1127,6 +1130,7 @@ fn unfinished(ui: &AppWindow) -> Option<Unfinished> {
             page.get_confirm_model()
                 || page.get_confirm_phantom()
                 || page.get_confirm_step()
+                || page.get_confirm_source()
                 || page.get_confirm_fix() >= 0
                 || page.get_confirm_delete() >= 0
         }
@@ -1135,6 +1139,14 @@ fn unfinished(ui: &AppWindow) -> Option<Unfinished> {
             page.get_confirm() != PadConfirm::None || page.get_board_step() != BoardStep::None
         }
         Page::Mixes => ui.global::<MixesPage>().get_asking(),
+        Page::Guide => {
+            let page = ui.global::<ChannelsPage>();
+            page.get_confirm_model()
+                || page.get_confirm_phantom()
+                || page.get_confirm_step()
+                || page.get_confirm_source()
+                || ui.global::<MixesPage>().get_asking()
+        }
         Page::Shows => {
             let (page, restore) = (ui.global::<ShowsPage>(), ui.global::<ShowRestore>());
             page.get_ask_trash()

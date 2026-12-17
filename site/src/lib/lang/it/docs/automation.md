@@ -26,6 +26,9 @@ openstentor mute-all [on|off|toggle]            # tutti i canali insieme, per le
 openstentor pad press BANK PAD
 openstentor pad shown PAD                       # un pad del banco che la console mostra ora
 openstentor pad save BANK PAD [--cut] [--output DIR]   # salva il suono di un pad su questo computer
+openstentor sound play NAME                     # un riquadro del soundboard di questo computer, senza badare alle maiuscole
+openstentor sound stop [NAME]                   # un riquadro, o tutti i suoni di questo computer
+openstentor sound list                          # i riquadri, pagina per pagina
 openstentor bank select N | next | previous
 openstentor record start|pause|resume|stop|toggle|marker|status
 openstentor show list | save [--include-credentials] [--output DIR]   # (anche: save-show)
@@ -80,7 +83,7 @@ supportate.
 
 | Metodo | Parametri | Risultato |
 |---|---|---|
-| `api.version` | nessuno | `{api_version, app, app_version}` |
+| `api.version` | nessuno | `{api_version, app, app_version}`; sul socket locale anche `program`, la copia che risponde, e `folder`, dove tiene i suoi file |
 | `consoles.list` | nessuno | `[{number, name, model, state, shown}]`, con `key` sul socket locale |
 | `state.get` | nessuno | connessione, console, `channels[]`, banco di pad attuale, registratore |
 | `channels.list` | nessuno | `[{channel, label, name, title?, virtual, muted, listening, level}]`; `title` è il nome dato al canale, assente quando non ce n’è uno |
@@ -99,6 +102,9 @@ supportate.
 | `param.list` / `param.get` / `param.set` | `name` [, `value`] | vedi sotto |
 | `midi.note` | `channel` da 1 a 16, `note`, `velocity` (100), `duration_ms` (100, max 5000) | `{ok}` |
 | `app.show` | nessuno | `{ok}`, porta la finestra in primo piano |
+| `sounds.list` | nessuno | `{output, pages: [{page, name, tiles: [{name, mode, volume, playing, gone, file}]}]}`; `file` solo sul socket locale |
+| `sound.play` | `name` | `{ok}`: preme il riquadro del soundboard chiamato `name`; non serve alcuna console |
+| `sound.stop` | `name` (senza, tutti i suoni) | `{ok, stopped}` |
 | `events.subscribe` / `events.unsubscribe` | vedi Eventi | `{subscribed}` |
 | `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | solo socket locale |
 
@@ -113,6 +119,12 @@ contano (`--console`).
 Un **livello** si può impostare solo sui fader virtuali. Il livello di un canale fisico segue il suo fader
 hardware; scriverlo da un programma ha interrotto l’audio su una console vera, quindi viene rifiutato.
 Anche `raw.set` rifiuta `mixLevelWithAnchor`.
+
+Una scrittura grezza di `channelInputSource` viene controllata come la pagina Canali controlla la scelta di una
+sorgente. Senza `unsafe: true` (`--unsafe`), l’errore dice perché quando la sorgente sarebbe su due canali insieme o
+si sentirebbe appena arriva (fader alzato, canale in ascolto, un livello proprio in un mix, o un fader di cui la
+console non dice la posizione). Con l’opzione, la scrittura passa così com’è: l’accesso grezzo non toglie mai una
+sorgente da un altro canale.
 
 `recorder.start` richiede un registratore fermo, `pause` uno in registrazione, `resume` uno in pausa, `stop`
 e `marker` uno in funzione; qualsiasi altro caso dà `wrong_state` (non è un interruttore che fa il contrario
@@ -175,7 +187,8 @@ La stringa `error.data.code` e il numero JSON-RPC non cambiano mai:
 -32602, `internal` -32603, `not_connected` -32000, `unknown_channel` -32001, `ambiguous_channel`
 -32002, `unknown_pad` -32003, `unknown_parameter` -32004, `read_only` -32005, `not_allowed`
 -32006, `wrong_state` -32007, `timeout` -32008, `too_large` -32009, `unsupported` -32010,
-`failed` -32011, `not_running` -32012, `unknown_console` -32013, `ambiguous_console` -32014.
+`failed` -32011, `not_running` -32012, `unknown_console` -32013, `ambiguous_console` -32014,
+`unknown_sound` -32015.
 
 ## Esempi
 
@@ -417,6 +430,51 @@ Usarlo scrive `padTriggerCustom` e `padTriggerControl` di quel pad con la stessa
 proprio” e “Controller”. L’associazione di un pad segue il suo messaggio quando cambia nell’editor, a meno che un altro
 pad invii il vecchio o il nuovo, o che il nuovo abbia già un’associazione: allora resta sul vecchio messaggio, e la
 pagina lo dice con un tasto per rimuoverla.
+
+## Il soundboard di questo computer
+
+La pagina Pad ha due lati, «Sulla console» e «Su questo computer». Il secondo è una tavola di riquadri che riproducono
+suoni della libreria su questo computer: tutti i riquadri che vuoi, in pagine a cui dai un nome. Un riquadro ha un
+nome, un colore, un suono, un volume e un modo di agire: Alterna (una pressione avvia, un’altra ferma), Una volta
+(ogni pressione lo riproduce dall’inizio) o Tieni (suona finché lo tieni premuto). Un riquadro che suona mostra a che
+punto è e si ferma quando lo premi di nuovo; Esc, il tasto «Ferma tutti i suoni» e la scorciatoia globale con lo
+stesso nome fermano tutto. I file si aggiungono trascinandoli sulla tavola, dalla libreria o da un pad sonoro
+(«Aggiungi al soundboard» nel suo menu, quando il suono è nella libreria con lo stesso nome). I riquadri si spostano
+trascinandoli, o con Ctrl e le frecce. Un suono il cui file non c’è più è segnato «Mancante» e se ne può dare un
+altro.
+
+L’uscita si sceglie una volta per la tavola: l’uscita abituale del sistema, oppure un canale della console, che porta
+il suono nello stream attraverso il fader di quel canale. Sulla console non si scrive nulla. La tavola è conservata in
+`soundboard.json` nella cartella dei dati, scritto in un file temporaneo e poi rinominato. Porta una `version`; solo
+un file assente è una tavola vuota, un file che non si legge resta com’è, e un file con una versione più alta di
+quella che questo programma scrive viene mostrato per quanto si legge e mai riscritto, così che nulla di ciò che una
+versione più recente ha conservato vada perso.
+
+Un riquadro può essere riprodotto da:
+
+- un clic o un tocco sulla pagina;
+- un pad della console: nell’editor del riquadro, «Riprodotto da un pad della console» elenca i pad trigger MIDI, e la
+  scelta è l’associazione di Impostazioni, Associazioni MIDI, che risponde al messaggio del pad (vedi Da un pad), che
+  il riquadro tiene aggiornata quando cambiano il suo suono, il volume, il modo o l’uscita. Il riquadro tocca
+  quell’associazione solo finché è esattamente il suono che il riquadro vi ha messo: se nel frattempo il pad fa altro,
+  o se l’associazione è stata tolta in Impostazioni, il riquadro lascia il pad e dice che cosa fa ora il pad.
+  Scegliere un pad «già impostato» ne sostituisce l’azione, nomina l’azione che se ne va e offre «Annulla». Il
+  riquadro ricorda la console del suo pad, così una seconda console non riceve mai lo stesso numero; un pad appartiene
+  a un solo riquadro; un riquadro Tieni su un pad che non invia il rilascio lo dice: il suono suonerebbe fino alla
+  fine;
+- una scorciatoia da tastiera globale, in modalità avanzata: il riquadro compare allora in Impostazioni, Scorciatoie
+  da tastiera, come «Riproduci NAME sul soundboard», con il comando che fa la stessa cosa. Scegli di nuovo i tasti
+  perché il desktop lo chieda;
+- la riga di comando e l’API locale: `openstentor sound play NAME`, `sound.play` con `name`. Un nome sconosciuto è
+  `unknown_sound`, un nome che due riquadri condividono è `invalid_params`, un suono che non c’è più è `failed`, e
+  quando l’applicazione non è in esecuzione `sound play` è `not_running`, come gli altri comandi che ne hanno bisogno.
+  Un riquadro che suona finché è tenuto suona fino alla fine quando lo si chiede così. In rete (WebSocket, OSC) gli
+  errori non portano mai il percorso di un file: un suono che non c’è più è indicato solo dal nome del suo riquadro.
+
+Un suono fermato (Esc, un rilascio, `sound.stop`, la rimozione del riquadro) mentre il suo file era ancora in
+conversione non parte quando la conversione finisce. Al massimo 16 suoni suonano insieme. Un suono non parte mai da
+solo all’apertura dell’applicazione, né dopo un’importazione: solo una pressione, un pad, una scorciatoia o un comando
+ne avvia uno. In modalità dimostrazione non si sente nulla.
 
 ## Desktop: notifiche, scorciatoie da tastiera e area di notifica
 

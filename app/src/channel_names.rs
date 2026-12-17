@@ -13,6 +13,7 @@ use openstentor_protocol::Node;
 use serde::{Deserialize, Serialize};
 
 use crate::fleet::Seat;
+use crate::portable;
 use crate::window::At;
 
 pub const FILE: &str = "channel-names.json";
@@ -86,7 +87,7 @@ impl Names {
                 Ok(saved) => (saved.names(), false),
                 Err(_) => (ChannelNames::default(), true),
             },
-            Err(e) => (ChannelNames::default(), e.kind() != io::ErrorKind::NotFound),
+            Err(e) => (ChannelNames::default(), !portable::is_missing(&e)),
         };
         Names(Arc::new(Mutex::new(Inner { names, file: Some(file), damaged })))
     }

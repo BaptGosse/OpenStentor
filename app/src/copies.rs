@@ -134,8 +134,12 @@ impl Settings {
 }
 
 /// `Music/OpenStentor` of the user, or `OpenStentor recordings` in the home folder. The folder that
-/// had the former name of the application goes on being used where it is the only one.
+/// had the former name of the application goes on being used where it is the only one. In the
+/// portable mode: `Recordings` in the portable folder.
 pub fn default_folder() -> PathBuf {
+    if let Some(folder) = crate::paths::portable_files("Recordings") {
+        return folder;
+    }
     const FORMER_NAMES: [&str; 2] = ["OpenCaster", "OpenCaster recordings"];
     let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
     let music = home.join("Music");

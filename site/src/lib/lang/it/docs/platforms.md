@@ -17,11 +17,22 @@ le verifiche di [tests/15-platforms.md](tests/15-platforms.md).
 | Linux, glibc 2.35 | RISC-V 64 | `riscv64gc-unknown-linux-gnu` | compilato in modo incrociato, avviato con QEMU |
 | Linux, glibc 2.35 | x86 a 32 bit con SSE2 | `i686-unknown-linux-gnu` | compilato in modo incrociato, avviato sulla macchina di compilazione |
 | Linux, musl | x86-64 e ARM64 | quello proprio di Alpine | in modo nativo in Alpine 3.24 |
+| Linux, openSUSE Leap 16.0 e Tumbleweed | x86-64 e ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | rpm compilato in un container Leap 16.0, provato in container Leap e Tumbleweed, senza console |
+| Linux, RHEL 10 e la sua famiglia | x86-64 e ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | rpm compilato in un container AlmaLinux 10, provato in container AlmaLinux, Rocky Linux e CentOS Stream, senza console |
+| Linux, Alpine 3.24 (apk) | x86-64 e ARM64 | quello proprio di Alpine | apk fatto dalla versione musl, provato in un container Alpine, senza console |
+| NixOS, Nix | x86-64 e ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | compilato da Nix da `flake.nix`, provato su una macchina con Nix e in una macchina virtuale NixOS, senza console |
+| Flatpak | x86-64 e ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | compilato nella sandbox Flatpak da `Cargo.lock`, provato in quella sandbox, senza console |
+| Linux, Void (xbps) | x86-64 e ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | xbps fatto dagli archivi glibc e musl, provato in container Void, senza console |
+| Linux, Slackware -current | x86-64 | `x86_64-unknown-linux-gnu` | SlackBuild che reimpacchetta l’archivio glibc (Slackware -current), solo installato, aggiornato e rimosso in un container |
+| Linux, Gentoo | x86-64 e ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | overlay con un ebuild dai sorgenti e uno binario, non provato |
+| Snap | x86-64 e ARM64 | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | ricetta snapcraft compilata su GitHub, installata ed eseguita sulla macchina, senza console |
 | Windows 10 e 11 | x86-64 | `x86_64-pc-windows-msvc` | su Windows Server 2025 |
 | Windows 11 | ARM64 | `aarch64-pc-windows-msvc` | compilato in modo incrociato su Windows Server 2025 |
 | Windows 10 | x86 a 32 bit | `i686-pc-windows-msvc` | compilato in modo incrociato su Windows Server 2025 |
 | macOS 12 e successivi | Apple silicon e Intel | entrambi in un’unica applicazione | su macOS 15 |
-| FreeBSD, NetBSD | x86-64 | `x86_64-unknown-freebsd`, `x86_64-unknown-netbsd` | controllato solo dal compilatore, nessun pacchetto |
+| FreeBSD 14 e 15 | x86-64 | `x86_64-unknown-freebsd` | in una macchina virtuale di ogni versione, come `.pkg` |
+| FreeBSD 14 | ARM64 | `aarch64-unknown-freebsd` | compilato in modo incrociato su Linux, installato in una macchina virtuale ARM64 |
+| OpenBSD 8.0, NetBSD 11.1, DragonFly 6.4 | x86-64 | `x86_64-unknown-openbsd`, `-netbsd`, `-dragonfly` | in una macchina virtuale, come archivio; un errore lì non ferma nient’altro |
 | Linux | POWER, IBM Z (big-endian) | `powerpc64le-`, `s390x-unknown-linux-gnu` | controllato solo dal compilatore, nessun pacchetto |
 
 Nessun codice dipende da SSE, NEON o dall’ordine dei byte in memoria. I processori a 32 bit richiedono istruzioni
@@ -34,11 +45,11 @@ supportato.
 
 | | Linux | Windows | macOS | BSD |
 |-|-------|---------|-------|-----|
-| Console: fader, pad, impostazioni, show | funziona | scritto | scritto | nessun accesso alla console; la demo funziona |
-| Collegamento e scollegamento | segnalati dal sistema | cercati ogni secondo | cercati ogni secondo | no |
-| Protezione dai blocchi | guardiano o kernel, controllati prima dell’apertura | vedi [sotto](#freeze-protection) | vedi sotto | non applicabile |
-| Più console | sì | sì, memoria rifiutata finché ne sono collegate due | come Windows | no |
-| Memoria dei pad e scheda SD | udisks | scritto | scritto | no |
+| Console: fader, pad, impostazioni, show | funziona | scritto | scritto | FreeBSD: scritto. Gli altri: nessun accesso alla console, la demo funziona |
+| Collegamento e scollegamento | segnalati dal sistema | cercati ogni secondo | cercati ogni secondo | FreeBSD: cercati ogni due secondi. Gli altri: no |
+| Protezione dai blocchi | guardiano o kernel, controllati prima dell’apertura | vedi [sotto](#freeze-protection) | vedi sotto | FreeBSD: vedi sotto. Gli altri: nessuna console |
+| Più console | sì | sì, memoria rifiutata finché ne sono collegate due | come Windows | FreeBSD: sì, archiviazione rifiutata finché ce ne sono due collegate. Gli altri: no |
+| Memoria dei pad e scheda SD | udisks | scritto | scritto | FreeBSD: l’archiviazione dei pad quando è montata, non la scheda. Gli altri: no |
 | Indicatori di livello | PipeWire | WASAPI, scritto | Core Audio, scritto | no |
 | Registrare l’audio della console sul computer | PipeWire | no | no | no |
 | Riprodurre le registrazioni | `pw-play` | l’applicazione stessa | l’applicazione stessa | `pw-play` se installato |
@@ -80,6 +91,8 @@ Su Windows e macOS:
 La verifica E15-30 risolve la questione. Se la console si blocca dopo la chiusura di OpenStentor, il rimedio è tenere
 OpenStentor in esecuzione.
 
+Su FreeBSD `hidraw(4)` legge il canale a interruzione solo finché il suo nodo è aperto, e una seconda apertura è rifiutata (`EBUSY`). Non è stato osservato se la console si blocca quando nessuno la legge più. OpenStentor fa come su Windows e macOS: la prima connessione avvia un lettore che resta finché la console non viene scollegata o OpenStentor non esce, così nessun altro programma può aprire il nodo nel frattempo. La verifica E15-72 chiarisce la questione.
+
 ## Memoria della console
 
 La console mette a disposizione la memoria dei pad e la scheda SD come dischi USB. OpenStentor li riconosce dalla loro
@@ -91,6 +104,7 @@ identità e dalle loro cartelle, e non tocca mai un altro disco.
   memoria fa parte dello stesso dispositivo USB dell’interfaccia di controllo e della scheda audio, e Windows
   li spegnerebbe tutti. Il passaggio avviene tramite Windows PowerShell; un computer il cui criterio vieta
   `Add-Type` (modalità linguaggio vincolata, Windows in modalità S) non può usare i trasferimenti.
+- FreeBSD: `geom disk list` e `mount -p`; vedi [BSD](#bsd).
 - macOS: `diskutil`, e `system_profiler` per l’identità USB di ogni disco. Quando non dice nulla, la scheda SD
   viene riconosciuta solo dal nome e dalla cartella.
 
@@ -135,6 +149,30 @@ openstentor --renderer software
 
 `--renderer gpu` vieta il ripiego. La variabile `SLINT_BACKEND` (`winit-software`,
 `winit-femtovg`) fa lo stesso e disattiva il ripiego automatico.
+
+## BSD
+
+Ogni file BSD è stato provato in una macchina virtuale, senza console: installato, avviato con `--version`, tutte le pagine disegnate con la console simulata e senza scheda grafica, aggiornato e rimosso (`.github/workflows/bsd.yml`). Nessun BSD ha visto una console vera.
+
+### FreeBSD
+
+La console passa da `hidraw(4)`, letto in `sys/dev/hid/hidraw.c` di FreeBSD 15.
+
+- Il modulo `hidraw` deve essere caricato (`kldload hidraw`). Il kernel dalla 14.2 in poi contiene la parte USB dello stack HID (`usbhid`); le precedenti non sono state guardate.
+- `/dev/hidrawN` si apre una sola volta (una seconda apertura dà `EBUSY`) e appartiene a root, gruppo `operator`, modo 0600. Il pacchetto crea il gruppo `openstentor`, e una regola `devd` gli dà i nodi del produttore `19f7`. Uno script fa lo stesso per i nodi già presenti all’avvio della macchina ([install.md](install.md#freebsd)).
+- I report si leggono e si scrivono come su Linux: una `read(2)` per ogni report, e il primo byte di una scrittura è il numero del report. Le scritture verso la console sono quelle di Linux, dallo stesso codice, nello stesso ordine e allo stesso ritmo.
+- FreeBSD rifiuta una scrittura prima di inviarla quando ha più byte di quanti ne contenga il report di uscita (`ENOBUFS`) o quando l’interfaccia non ha un canale a interruzione in uscita (`ENODEV`); non ripiega su un trasferimento di controllo come fa Linux. Allora nulla arriva alla console, e OpenStentor lo dice.
+- Le console vengono dall’albero dei dispositivi (`sysctl dev.hidraw dev.hidbus dev.usbhid`): identificativo USB, numero di serie, versione e porta. Il descrittore di report non viene letto, cosa che richiede una `ioctl`: sono riconosciuti solo gli identificativi USB della tabella, e un dispositivo USB che mostra più interfacce HID è rifiutato invece di essere indovinato. I nodi di `/dev` sono guardati ogni due secondi. Lo scollegamento termina le letture con `EIO`; OpenStentor si ricollega quando la console torna.
+- Archiviazione dei pad: usata quando è montata, da te (`mount -t msdosfs`) o dal tuo desktop. OpenStentor non monta mai un disco, non ne formatta mai uno, e smonta solo il volume che gli è stato dato (`umount`, che richiede il permesso). Il disco è riconosciuto dalla sua descrizione in `geom disk list` e dalla sua cartella, mai dal suo identificativo USB: l’archiviazione è rifiutata finché due console sono collegate. La scheda SD è exFAT, che FreeBSD legge solo con un port, e non dà etichetta: non è proposta.
+- Suono: l’anteprima e i suoni dei pad passano da `pw-play` quando PipeWire è installato. Misuratori di livello, registrazione del suono della console e spostamento delle applicazioni tra i canali richiedono ciò che PipeWire dice solo con ALSA, su Linux: le pagine dicono che non è disponibile su questo sistema. Il plugin OSS di PipeWire non è stato provato.
+- Cartelle, cestino, notifiche e portali seguono le convenzioni freedesktop, tramite D-Bus dove il desktop lo offre.
+
+### OpenBSD, NetBSD e DragonFly
+
+Compilano, e la finestra si apre con la console simulata (`openstentor --demo`). La console vera e propria non è proposta; l’applicazione dice «Questo sistema non riesce ancora a raggiungere la console.» Non è stata iniziata, perché un’ipotesi sbagliata scrive su una console vera:
+
+- OpenBSD e NetBSD (`sys/dev/usb/uhid.c`, `sys/dev/hid/uhid.c`) collegano un nodo `uhid` per ogni numero di report di un’interfaccia. La console ne usa quattro (da 1 a 4): un trasporto aprirebbe quattro nodi e scriverebbe senza il numero del report, che il nodo aggiunge da sé. Niente di questo è stato provato, e senza `ioctl` nulla dice quale nodo sia quale console.
+- DragonFly conserva il vecchio `uhid(4)` di FreeBSD, che qui non è stato letto.
 
 ## Dove si trova il codice
 

@@ -1,5 +1,6 @@
 import { SoundColours, Theme, Ui, ScrollArea, Dialog } from "../components.slint";
 import { ChannelsPage, ChannelTab } from "channels/state.slint";
+import { ArrangePage } from "channels/arrange.slint";
 import { ChannelHeader } from "channels/header.slint";
 import { Findings } from "channels/findings.slint";
 import { GainBlock, GainSentence, LevelBlock } from "channels/gain.slint";
@@ -7,8 +8,10 @@ import { SimpleColumn } from "channels/simple.slint";
 import { InputColumn } from "channels/advanced.slint";
 import { AdvancedPanel } from "channels/processors.slint";
 import { PresetsSheet } from "channels/presets.slint";
+import { ArrangeView, LongQuestion } from "channels/arrange.slint";
 
 export { ChannelsPage, ChannelTab, ChannelParam, ChannelProcessor, ChannelPlot, ChannelFinding, OwnPreset } from "channels/state.slint";
+export { ArrangePage, ArrangeFader, ArrangeSource, ArrangeLayout } from "channels/arrange.slint";
 
 /// One channel: its key and name, then either the knob with the essentials (simple), or the knob
 /// in a narrow column beside the chain of processors on glass (advanced). In advanced mode under
@@ -217,20 +220,6 @@ export component ChannelsView inherits Rectangle {
         }
     }
 
-    if ChannelsPage.confirm-step: Dialog {
-        title: ChannelsPage.confirm-step-redo ? @tr("Redo this change?") : @tr("Undo this change?");
-        message: ChannelsPage.confirm-step-text;
-        confirm-text: ChannelsPage.confirm-step-redo ? @tr("Redo") : @tr("Undo");
-        danger: true;
-        cancelled => {
-            ChannelsPage.confirm-step = false;
-        }
-        accepted => {
-            ChannelsPage.confirm-step = false;
-            ChannelsPage.step-confirmed(ChannelsPage.confirm-step-redo);
-        }
-    }
-
     if ChannelsPage.confirm-delete >= 0: Dialog {
         title: @tr("Delete this preset?");
         message: @tr("The file is removed from the presets folder. It cannot be brought back.");
@@ -250,5 +239,38 @@ export component ChannelsView inherits Rectangle {
     PresetsSheet {
         width: 100%;
         height: 100%;
+    }
+
+    if ArrangePage.open: ArrangeView {
+        width: 100%;
+        height: 100%;
+    }
+
+    if ChannelsPage.confirm-source: LongQuestion {
+        title: @tr("Some sources may be heard at once");
+        text: ChannelsPage.confirm-source-text;
+        confirm-text: @tr("Apply anyway");
+        danger: true;
+        cancelled => {
+            ChannelsPage.confirm-source = false;
+        }
+        accepted => {
+            ChannelsPage.confirm-source = false;
+            ChannelsPage.source-confirmed();
+        }
+    }
+
+    if ChannelsPage.confirm-step: LongQuestion {
+        title: ChannelsPage.confirm-step-redo ? @tr("Redo this change?") : @tr("Undo this change?");
+        text: ChannelsPage.confirm-step-text;
+        confirm-text: ChannelsPage.confirm-step-redo ? @tr("Redo") : @tr("Undo");
+        danger: true;
+        cancelled => {
+            ChannelsPage.confirm-step = false;
+        }
+        accepted => {
+            ChannelsPage.confirm-step = false;
+            ChannelsPage.step-confirmed(ChannelsPage.confirm-step-redo);
+        }
     }
 }

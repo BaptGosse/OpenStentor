@@ -21,7 +21,7 @@ use openstentor_app::channel_names::Names;
 use openstentor_app::cli::{self, Action, Cli, DemoModel, Run, Task, Toggled};
 use openstentor_app::consoles::{self, Bases, Registry};
 use openstentor_app::worker::Link;
-use openstentor_app::{gui, paths, platform};
+use openstentor_app::{gui, paths, platform, portable};
 use openstentor_device::discovery::{self, Bus, Console};
 use openstentor_device::place::{Census, Owner};
 use openstentor_device::remedy;
@@ -37,6 +37,9 @@ const TIMEOUT: Duration = Duration::from_secs(5);
 pub fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     paths::set_demo(args.iter().any(|a| a == "--demo"));
+    if let Some(note) = portable::refusal() {
+        eprintln!("openstentor: {note}");
+    }
     for problem in paths::adopt_former_folders().into_iter().chain(paths::adopt_unpackaged_data()) {
         eprintln!("openstentor: the former folder could not be copied: {problem}");
     }
@@ -195,9 +198,22 @@ enum Caller {
     Direct { local: Box<Local<Box<dyn Transport>>>, report: String },
 }
 
+/// Connects to the running application, and says which copy it is when it keeps its files elsewhere than
+/// this program.
+fn reach(demo: &[DemoModel]) -> io::Result<Client> {
+    let mut client = Client::connect(&socket_path(demo))?;
+    if let Some(program) = client.other_copy() {
+        eprintln!(
+            "openstentor: another copy of OpenStentor answers, {program}; this one keeps its files in {}",
+            paths::data_dir().display()
+        );
+    }
+    Ok(client)
+}
+
 impl Caller {
     fn open(wanted: &Wanted) -> Result<Caller, String> {
-        match Client::connect(&socket_path(wanted.demo)) {
+        match reach(wanted.demo) {
             Ok(client) => Ok(Caller::Remote { client, console: wanted.console.map(str::to_string) }),
             Err(e) if matches!(e.kind(), io::ErrorKind::ConnectionRefused | io::ErrorKind::NotFound) => {
                 Caller::direct(wanted)
@@ -356,6 +372,9 @@ fn confirmation(command: &Command) -> String {
         Command::RawSet { .. } => "Written.".into(),
         Command::MidiNote { .. } => "Note played.".into(),
         Command::AppShow => "The window is shown.".into(),
+        Command::SoundPlay { name } => format!("{name} pressed."),
+        Command::SoundStop { name: Some(name) } => format!("{name} stopped."),
+        Command::SoundStop { name: None } => "Every sound is stopped.".into(),
         _ => "Done.".into(),
     }
 }
@@ -366,6 +385,30 @@ fn plain(value: &Json) -> String {
         Json::Null => "-".into(),
         other => other.to_string(),
     }
+}
+
+fn format_sounds(value: &Json) -> String {
+    let mut out = String::new();
+    for page in value["pages"].as_array().into_iter().flatten() {
+        let name = page["name"]
+            .as_str()
+            .filter(|n| !n.is_empty())
+            .map_or_else(|| format!("Page {}", plain(&page["page"])), str::to_string);
+        out.push_str(&format!("{name}\n"));
+        for tile in page["tiles"].as_array().into_iter().flatten() {
+            let state = flags(&[
+                (tile["playing"].as_bool() == Some(true), "playing"),
+                (tile["gone"].as_bool() == Some(true), "sound gone"),
+            ]);
+            out.push_str(&format!(
+                "  {:<28} {:<8} {:>3}%  {state}\n",
+                plain(&tile["name"]),
+                plain(&tile["mode"]),
+                plain(&tile["volume"])
+            ));
+        }
+    }
+    if out.is_empty() { "The soundboard is empty.\n".into() } else { out }
 }
 
 fn format_result(command: &Command, value: &Json) -> Result<String, String> {
@@ -399,6 +442,7 @@ fn format_result(command: &Command, value: &Json) -> Result<String, String> {
             }
             out
         }
+        Command::Sounds => format_sounds(value),
         Command::Shows => {
             let mut out = String::new();
             for show in typed::<Vec<ShowEntry>>(value)? {
@@ -498,11 +542,25 @@ fn execute(run: Run) -> Result<(), String> {
     let run = &run;
     match &run.task {
         Task::Call(Command::Consoles) => {
-            let value = match Client::connect(&socket_path(&run.demo)) {
+            let value = match reach(&run.demo) {
                 Ok(mut client) => client.call(&Command::Consoles).map_err(hint)?,
                 Err(_) => list_consoles(run)?,
             };
             print_value(run, &Command::Consoles, &value)
+        }
+        Task::Call(command) if openstentor_app::api::tiles::is_tile_command(command) => {
+            let value = match reach(&run.demo) {
+                Ok(mut client) => client.call(command).map_err(hint)?,
+                Err(_) if *command == Command::Sounds => {
+                    openstentor_app::api::tiles::answer(command, Access::Local)
+                        .unwrap_or(Ok(Json::Null))
+                        .map_err(hint)?
+                }
+                Err(_) => {
+                    return Err("the sounds of the soundboard play from the application, and it is not running: open OpenStentor first".into());
+                }
+            };
+            print_value(run, command, &value)
         }
         Task::Call(command) => {
             let mut caller = Caller::open(&Wanted::of(run))?;

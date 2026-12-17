@@ -70,7 +70,7 @@ og nogle sider siger stadig »RØDE Central«, som i dag er navnet på RØDEs se
 | Funktion | Hvor officielt | Siden FW | OpenStentor i dag | Noter |
 |---|---|---|---|---|
 | Seks fysiske fadere og tre virtuelle fadere (Pro II); fire plus tre (Duo) | both | 1.0.0 | yes | Faderes aktuelle placeringer, farver og mute vises. |
-| Tildel enhver indgang til enhver fader; opsætning med træk og slip | both | 1.0.0 | partial | Valg af kilde er skrevet; brugerfladen til at redigere opsætningen er ikke færdig. |
+| Tildel enhver indgang til enhver fader; opsætning med træk og slip | both | 1.0.0 | partial | Kilden til en kanal vælges på siden Kanaler. “Ordn kanalerne” (knappen øverst på siden) viser faderne i rækkefølge sammen med de kilder, der ikke ligger på nogen: Træk en kilde eller en fader hen på en fader for at lægge den dér eller bytte plads, slip en fader på listen for at frigøre den, eller vælg én og derefter, hvor den skal hen, også med tastaturet. Der skrives intet, mens du ordner: Ændringerne står på en liste (“Fader 3: Music i stedet for Game”), en kilde, der ville blive hørt, så snart den kommer, bliver varslet før anvendelsen (en fader, der er oppe, en hvis position konsollen ikke oplyser, en kanal i aflytning, en kilde med eget niveau i en mix), derefter skrives trinnene ét ad gangen i en rækkefølge, der aldrig beder om en kilde på to fadere; det stopper, hvis en kilde i mellemtiden ændres på konsollen, og resultatet sammenlignes med hele konsollens tilstand, før det meldes som udført. Kun kilden flytter sig: Siden siger, at gate, EQ, kompressor, de-esser, preset, pan og mute bliver hos faderen. Ét Fortryd med samme spørgsmål bringer den tidligere ordning tilbage, og efter et stop halvvejs kan den bringes tilbage i udkastet. Ordninger kan gemmes under et navn for hver konsol, og “som på en ny konsol” tilbydes til Pro II og Duo (vejledninger). Skrevet; endnu ikke prøvet i simulatoren eller på en rigtig konsol. |
 | Styring af faderniveau fra computeren | app | - | yes | Set på de virtuelle fadere. Niveauet på en fysisk fader kan først skrives, når du har slået det til i indstillingerne. |
 | Mute pr. kanal | both | 1.0.0 | yes | Fra siden Console, siden Mixes og kommandolinjen. |
 | Listen (solo) pr. kanal, efter eller før fader | both | 1.0.0 | yes | Solo høres kun på Headphones 1. |
@@ -167,8 +167,8 @@ og nogle sider siger stadig »RØDE Central«, som i dag er navnet på RØDEs se
 |---|---|---|---|---|
 | Eksporter hele opsætningen som et show til microSD eller USB-drev | console | 1.0.0 | yes | OpenStentor gemmer i stedet på computeren og fjerner adgangsoplysninger. |
 | Importer et show | console | 1.0.0 | partial | OpenStentor gendanner de shows, det selv har gemt; gendannelse forbliver slået fra, indtil du slår den til. |
-| Nyt show med opsætningsguiden; bevarer mute og solo (1.0.2) | console | 1.0.0 | no | |
-| Opsætningsguide (sprog, tid, firmware, hovedtelefoner, mixerens opsætning) | console | 1.0.0 | no | |
+| Nyt show med opsætningsguiden; bevarer mute og solo (1.0.2) | console | 1.0.0 | n/a | Sker på konsollen: OpenStentor opretter, sletter eller nulstiller aldrig et show dér. Opsætningsguiden siger det og tilbyder at gemme konsollen, som den er nu. |
+| Opsætningsguide (sprog, tid, firmware, hovedtelefoner, mixerens opsætning) | console | 1.0.0 | partial | En opsætningsguide i OpenStentor i seks trin, som hvert kan springes over: programmets sprog og tema, konsollen med model og firmware, mikrofonerne med 48 V og gain-assistenten, hovedtelefonmodellerne, ordningen af faderne, derefter det, der er indstillet, og et forslag om at gemme et show. Den åbner af sig selv én gang, ved første start med en konsol, som denne computer ikke har set, og fra Indstillinger og Om. Den skriver kun gennem de andre siders betjeningselementer med deres spørgsmål og deres Fortryd. Konsollens sprog og klokkeslæt indstiller den ikke. Endnu ikke set på en rigtig konsol. |
 | Kompatibilitet med shows eksporteret fra ældre firmware | console | 1.0.7, 1.6.4 | n/a | Skal håndteres, når gamle shows genskabes. |
 | Sammenlign, omdøb og dupliker shows | none | - | yes (sim) | Gøres på de shows, der er gemt på denne computer. |
 
@@ -180,7 +180,7 @@ og nogle sider siger stadig »RØDE Central«, som i dag er navnet på RØDEs se
 | Træk og slip lydfiler på pads | app | 1.0.0 | yes (sim) | Filvindue (zenity eller kdialog) eller felt til sti. |
 | Kun WAV og MP3 accepteres; ødelagte filer fjernes | both | 1.0.1 | yes (sim) | OpenStentor konverterer til konsollens eget WAV-format. |
 | 4 GB intern hukommelse til lyde på pads | both | 1.0.0 | partial | Pladsen kontrolleres før afsendelsen; ubrugte filer kan vises på en liste og slettes. |
-| Soundboard på pc'en, udløst af pads | none | - | no | Planlagt. |
+| Soundboard på pc'en, udløst af pads | none | - | yes (sim) | Siden Pads har en anden side, “På denne computer”: fliser på sider, som du selv navngiver, hver med et navn, en farve, en lyd fra biblioteket, en lydstyrke og Skift, Én gang eller Hold. En flise spiller ved et klik, fra en MIDI-udløser-pad på konsollen, fra en global tastaturgenvej, fra kommandolinjen (`openstentor sound play NAME`) eller fra den lokale API. Lydene spiller på computeren, gennem den sædvanlige udgang eller en kanal på konsollen, og der skrives intet til konsollen. En flise kan kopieres til en pad, og en pad, hvis lyd ligger i biblioteket, kan blive til en flise. |
 
 ## 9. Bluetooth, netværk og opkald
 

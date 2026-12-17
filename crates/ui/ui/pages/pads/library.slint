@@ -1,5 +1,5 @@
 import { Theme, Ui, Button, ButtonKind, IconButton, Icons, Icon, Touchable, Segmented, SearchField, TextField, ScrollArea, Legend, Note, EmptyState, Tray } from "../../components.slint";
-import { PadsPage, PadsComputer, LibrarySound } from "model.slint";
+import { PadsPage, PadsComputer, LibrarySound, Soundboard } from "model.slint";
 
 component SoundRow inherits DragArea {
     in property <LibrarySound> sound;
@@ -85,12 +85,18 @@ component SoundRow inherits DragArea {
 export component LibraryPanel inherits VerticalLayout {
     in property <int> target-pad: -1;
     in property <string> target-name;
+    /// The panel is the one of the soundboard: it adds tiles or chooses the sound of one.
+    in property <bool> for-board;
+    in property <int> board-tile: -1;
     property <bool> folders-open;
     property <bool> has-chosen: PadsPage.library-selected != "";
     spacing: Theme.s3;
 
-    if PadsComputer.picking: Note {
+    if PadsComputer.picking && !root.for-board: Note {
         text: @tr("Choose the sound this pad plays on the computer.");
+    }
+    if root.for-board && root.board-tile >= 0: Note {
+        text: @tr("Choose the sound this tile plays.");
     }
 
     if PadsPage.library-folders.length == 0: VerticalLayout {
@@ -175,7 +181,22 @@ export component LibraryPanel inherits VerticalLayout {
             HorizontalLayout {
                 spacing: Theme.s2;
                 alignment: start;
-                if PadsComputer.picking: Button {
+                if root.for-board && root.board-tile >= 0: Button {
+                    text: @tr("Use this sound for the tile");
+                    kind: ButtonKind.main;
+                    small: true;
+                    clicked => {
+                        Soundboard.sound-chosen(PadsPage.library-selected);
+                        Soundboard.library = false;
+                    }
+                }
+                if root.for-board && root.board-tile < 0: Button {
+                    text: @tr("Add to the soundboard");
+                    kind: ButtonKind.main;
+                    small: true;
+                    clicked => { Soundboard.add-sound(PadsPage.library-selected); }
+                }
+                if PadsComputer.picking && !root.for-board: Button {
                     text: @tr("Play this sound from the computer");
                     kind: ButtonKind.main;
                     small: true;
@@ -185,7 +206,7 @@ export component LibraryPanel inherits VerticalLayout {
                         PadsPage.library-open = false;
                     }
                 }
-                Button {
+                if !root.for-board: Button {
                     text: root.target-pad >= 0 ? @tr("Send to pad {}", mod(root.target-pad, PadsPage.pads-per-bank) + 1) : @tr("Send to a pad");
                     kind: PadsComputer.picking ? ButtonKind.normal : ButtonKind.main;
                     small: true;
@@ -193,7 +214,7 @@ export component LibraryPanel inherits VerticalLayout {
                     tip: root.target-pad >= 0 ? @tr("The console's controls pause for a few seconds while the sound is sent.") : @tr("Select a pad first, or drag the sound onto one.");
                     clicked => { PadsPage.library-send(PadsPage.library-selected, root.target-pad); }
                 }
-                Button {
+                if !root.for-board: Button {
                     text: @tr("Add to waiting sounds");
                     small: true;
                     clicked => { PadsPage.library-queue(PadsPage.library-selected); }

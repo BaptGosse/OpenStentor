@@ -16,7 +16,7 @@ pub use self::reader::SimulatedReader;
 
 use crate::controls::{self, Strip};
 use crate::layout::{Layout, Model};
-use crate::level::Anchored;
+use crate::level::{Anchored, FADER_STEPS};
 use crate::mixes;
 use crate::place::{Doubt, Owner, Thing};
 use crate::recordings::{self, RecorderState};
@@ -27,8 +27,10 @@ use crate::transport::Transport;
 /// strings by `tools/sanitize_state.py`.
 const FIXTURE: &str = include_str!("../fixtures/rodecaster-pro-ii-1.7.7.json");
 
-/// `faderLevel` of the physical faders in [`SimulatedConsole::realistic`].
-const PHYSICAL_LEVELS: [i32; controls::PHYSICAL_FADERS] = [96, 84, 78, 70, 58, 64];
+/// Where the sliders of the physical faders stand in [`SimulatedConsole::realistic`], in steps of a
+/// fader. Like a real console, the simulated one leaves their `faderLevel` at 0: their place only shows
+/// in the anchors of the source they play.
+const SLIDERS: [i32; controls::PHYSICAL_FADERS] = [96, 84, 78, 70, 58, 64];
 
 /// `faderLevel` of the two faders that are physical on a Pro II and virtual on a Duo.
 const DUO_VIRTUAL_LEVELS: [i32; 2] = [50, 72];
@@ -87,6 +89,8 @@ pub struct SimulatedConsole {
     card: Option<SimulatedVolume>,
     recording_since: Option<Instant>,
     markers: usize,
+    /// Where each physical fader stands, from 0 to 1.
+    sliders: Vec<f32>,
     /// Behaviour of a real console that is off by default.
     pub quirks: Quirks,
     /// What the console did by itself and has not told yet.
@@ -592,6 +596,12 @@ fn make_duo(root: &mut Node) {
     }
 }
 
+/// Place of a slider from its steps.
+fn slider(steps: i32) -> f32 {
+    steps as f32 / FADER_STEPS as f32
+}
+
+/// Position of a virtual fader.
 fn fader_position(tree: &Node, strip: &Strip) -> f32 {
     let fader = tree.at(&strip.fader);
     let read = |name: &str| fader.and_then(|f| f.prop(name)).and_then(Value::as_i64);
@@ -647,7 +657,13 @@ impl DemoScene {
 }
 
 impl SimulatedConsole {
+    /// A console with this state. Its physical faders stand where the sources they play say.
     pub fn new(name: impl Into<String>, tree: Node) -> Self {
+        let sliders = controls::strips(&tree)
+            .iter()
+            .filter(|strip| !strip.is_virtual)
+            .map(|strip| controls::mix_level(&tree, strip).map_or(0.0, |(_, anchor)| anchor))
+            .collect();
         SimulatedConsole {
             name: name.into(),
             tree: Some(tree),
@@ -661,6 +677,7 @@ impl SimulatedConsole {
             card: None,
             recording_since: None,
             markers: 0,
+            sliders,
             quirks: Quirks::default(),
             late: Vec::new(),
         }
@@ -712,7 +729,7 @@ impl SimulatedConsole {
     /// A small console with the same layout as a RØDECaster Pro II, including fake secrets.
     pub fn sample() -> Self {
         let mut panel = node("PHYSICALINTERFACE", vec![("onOffSw", int(1))]);
-        for level in [64, 80, 96, 100, 110, 127, 0, 50, 70] {
+        for level in [0, 0, 0, 0, 0, 0, 0, 50, 64] {
             panel.children.push(node(
                 "FADER",
                 vec![("faderMin", int(0)), ("faderMax", int(127)), ("faderLevel", int(level))],
@@ -831,6 +848,13 @@ impl SimulatedConsole {
         for (nth, source) in plays {
             if let Some(index) = channels.get(*nth) {
                 tree.children[*index].set("channelInputSource", int(*source));
+            }
+            let Some(place) = self.sliders.get(*nth).copied() else { continue };
+            let Some(strip) = controls::strips(tree).into_iter().nth(*nth) else { continue };
+            for path in &strip.mixes {
+                if let Some(mix) = tree.at_mut(path) {
+                    mix.set("mixLevelWithAnchor", mix_text(place, place));
+                }
             }
         }
         let flag = Value::Bool;
@@ -955,9 +979,6 @@ impl SimulatedConsole {
             && let Some(panel) = root.at_mut(&path)
         {
             let faders: Vec<usize> = panel.children_named("FADER").map(|(i, _)| i).collect();
-            for (index, level) in faders.iter().copied().zip(PHYSICAL_LEVELS).take(physical) {
-                panel.children[index].set("faderLevel", Value::Int(level));
-            }
             for (index, level) in faders.iter().copied().skip(physical).zip(DUO_VIRTUAL_LEVELS) {
                 if model == Model::Duo {
                     panel.children[index].set("faderLevel", Value::Int(level));
@@ -969,8 +990,12 @@ impl SimulatedConsole {
         {
             gui.set("selectedBank", Value::Int(0));
         }
+        let sliders: Vec<f32> = SLIDERS.into_iter().take(physical).map(slider).collect();
         for strip in controls::strips(&root) {
-            let anchor = fader_position(&root, &strip);
+            let anchor = match sliders.get(strip.index) {
+                Some(place) if !strip.is_virtual => *place,
+                _ => fader_position(&root, &strip),
+            };
             let level = if strip.index == OFFSET_STRIP && !strip.is_virtual { OFFSET_LEVEL } else { anchor };
             for path in &strip.mixes {
                 if let Some(mix) = root.at_mut(path) {
@@ -980,21 +1005,34 @@ impl SimulatedConsole {
         }
         seed_storage(&mut root);
         let name = if model == Model::Duo { "Simulated RØDECaster Duo" } else { "Simulated RØDECaster" };
-        SimulatedConsole::new(name, root)
+        SimulatedConsole { sliders, ..SimulatedConsole::new(name, root) }
     }
 
-    /// Moves fader `index` by hand: the console reports the fader and every linked output of
-    /// its strip, level and anchor alike.
+    /// Moves fader `index` by hand: the console reports every linked output of its strip, level and
+    /// anchor alike, and the fader itself only when it is virtual.
     pub fn move_fader(&mut self, index: usize, level: i32) {
         let Some(strip) = self.tree.as_ref().and_then(|t| controls::strips(t).into_iter().nth(index)) else {
             return;
         };
-        self.change(Change::PropertyChanged {
-            path: strip.fader.clone(),
-            name: "faderLevel".into(),
-            value: Value::Int(level),
-        });
+        if strip.is_virtual {
+            self.change(Change::PropertyChanged {
+                path: strip.fader.clone(),
+                name: "faderLevel".into(),
+                value: Value::Int(level),
+            });
+        } else if let Some(place) = self.sliders.get_mut(index) {
+            *place = slider(level);
+        }
         self.follow_fader(&strip);
+    }
+
+    /// Where the fader of `strip` stands, which the console knows even when it does not tell.
+    fn position(&self, strip: &Strip) -> f32 {
+        if strip.is_virtual {
+            self.tree.as_ref().map_or(0.0, |tree| fader_position(tree, strip))
+        } else {
+            self.sliders.get(strip.index).copied().unwrap_or(0.0)
+        }
     }
 
     /// Advances playing sound pads and the recorder to `now`, stopping pads that reached
@@ -1025,7 +1063,7 @@ impl SimulatedConsole {
 
     fn follow_fader(&mut self, strip: &Strip) {
         let Some(tree) = self.tree.as_ref() else { return };
-        let position = fader_position(tree, strip);
+        let position = self.position(strip);
         let linked: Vec<(Vec<usize>, f32)> = strip
             .mixes
             .iter()
@@ -1054,7 +1092,7 @@ impl SimulatedConsole {
         let anchor = controls::strips(tree)
             .iter()
             .find(|s| s.mixes.iter().any(|m| m == path))
-            .map(|s| fader_position(tree, s));
+            .map(|s| self.position(s));
         let written = value.as_str().and_then(Anchored::parse);
         match name {
             "mixUnlinkRequest" => self.set(path, "mixLink", Value::Bool(false)),

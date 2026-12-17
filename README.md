@@ -22,7 +22,7 @@
 OpenStentor is for people who podcast or stream with this console, and developers can script it. It is made for Linux
 first, because RØDE has no app there. It is an independent project: see [Independence](#independence).
 
-**Status: a beta (0.3.0).** Only part of it has been checked on a real console so far. Read
+**Status: a beta (0.4.0).** Only part of it has been checked on a real console so far. Read
 [what works today](#what-works-today) before you use it for a show.
 
 ## What it does
@@ -32,12 +32,15 @@ main controls in plain words, and the advanced mode, with every parameter and it
 
 - **Console**: a live drawing of the console, seen from above. Faders, mutes, listen keys, pads,
   the record key and level meters follow the real one, and you can use them from the screen or the keyboard.
-- **Channels**: the source of each channel, a name of your own for it, microphone gain, 48 V with a warning, the wireless
+- **Channels**: the source of each channel, a name of your own for it, a screen to arrange the channels by dragging
+  (it asks first when something would be heard at once), microphone gain, 48 V with a warning, the wireless
   microphones, and the voice processing: depth, sparkle and punch, or the equaliser, compressor, gate, de-esser and
   the others one by one, with curves.
 - **Pads**: every pad type, sounds sent from your computer (converted for you), a recorder that puts what the
   console sends on a pad, trim and fades, boards you can copy, move, import and export, and a sound library with
-  preview. A pad can also play a sound, press a keyboard shortcut or run a command on your computer.
+  preview. A pad can also play a sound, press a keyboard shortcut or run a command on your computer. A second side,
+  "On this computer", is a soundboard of tiles that play your sounds through the computer or through a channel of the
+  console.
 - **Mixes**: what each output plays: the routing, custom mixes you can save under a name, headphones, monitor,
   Bluetooth, ducker and emergency mute.
 - **Recordings**: record, pause, mark and stop, then copy the files to your computer, checked file by file. The
@@ -48,7 +51,8 @@ main controls in plain words, and the advanced mode, with every parameter and it
 - **Computer**: which application plays on which console channel, and one click to move it (Linux).
 - **Settings**: the console menus, the application and its language, desktop notifications, keyboard shortcuts,
   remote control, MIDI bindings, the freeze guard and a diagnostics report without personal data.
-- **About**: version, licences and the independence notice.
+- **About**: version, licences and the independence notice. A setup guide for a console that has just been plugged in
+  opens by itself once, and again from Settings or About.
 
 ## What works today
 
@@ -76,6 +80,10 @@ real console.
 | Names for the channels, mix profiles saved on the computer | Under test |
 | Pads that play a sound, press a keyboard shortcut or run a command on the computer | Under test; the shortcuts need a desktop with the RemoteDesktop portal (GNOME, KDE) |
 | Reverb size and robot voice of an effect pad | Under test, off until you switch it on |
+| Arranging the channels by dragging, a source chosen in the list of a channel, with the question when it would be heard at once | Under test, never run on a real console |
+| The soundboard of the computer: tiles played by a click, a trigger pad, a shortcut, the command line or the local API | Under test |
+| The setup guide of a new console | Under test, never run on a real console |
+| A portable program for Windows, in one file | Under test |
 | Wireless microphones, network, Bluetooth, calls and date shown, with what to do when nothing is connected | Under test, read only: nothing is changed |
 | Changing the Wi-Fi, Bluetooth, CallMe and SIP settings, firmware check | Planned |
 | The look without a graphics card | Under test |
@@ -89,6 +97,8 @@ real console.
 | Linux, ARM64, ARMv7, RISC-V, 32-bit x86, musl | Builds exist, never used with a console |
 | Windows 10 and 11 | Installed and opened on a test machine, never used with a console |
 | macOS 12 and later | Installed and opened on a test machine, never used with a console |
+| FreeBSD 14 and 15 | Tried in a virtual machine, without a console. The console goes through `hidraw(4)`, written and never tried |
+| OpenBSD, NetBSD, DragonFly | Tried in a virtual machine, without a console. They open with the simulated console only |
 | RØDECaster Duo | Drawn and supported in the code, never tried on a real one |
 | Two consoles at once | Written, never tried with two real consoles |
 | Phones and tablets | Planned: [Android](https://github.com/BaptGosse/OpenStentor/issues/22) |
@@ -97,7 +107,7 @@ Details per system: [docs/platforms.md](docs/platforms.md). To make a release: [
 
 ## Install
 
-**This is a beta (0.3.0).** Little of it has been confirmed on a real console, and the Windows and macOS files have
+**This is a beta (0.4.0).** Little of it has been confirmed on a real console, and the Windows, macOS and BSD files have
 only been opened on test machines, without a console. Do not use it for the first time during a live show, and save your setup first.
 
 **Linux, with your package manager.** This is the recommended way. The first command adds the signed repository, the second
@@ -106,32 +116,36 @@ installs the version that is already built. Updates then come with those of your
 Fedora, Nobara and other rpm systems:
 
 ```
-sudo dnf config-manager addrepo --from-repofile=https://openstentor.baptgosse.eu/rpm/openstentor.repo
-sudo dnf install openstentor
+sudo dnf config-manager addrepo --from-repofile=https://packages.baptgosse.eu/rpm/baptgosse.repo
+sudo dnf install baptgosse-release openstentor
 ```
 
 Debian, Ubuntu, Mint, Pop!_OS:
 
 ```
-sudo curl -fsSL --create-dirs -o /etc/apt/keyrings/openstentor.gpg https://openstentor.baptgosse.eu/deb/openstentor.gpg -o /etc/apt/sources.list.d/openstentor.sources https://openstentor.baptgosse.eu/deb/openstentor.sources
-sudo apt update && sudo apt install openstentor
+sudo curl -fsSL --create-dirs -o /etc/apt/keyrings/baptgosse.gpg https://packages.baptgosse.eu/deb/baptgosse.gpg -o /etc/apt/sources.list.d/baptgosse.sources https://packages.baptgosse.eu/deb/baptgosse.sources
+sudo apt update && sudo apt install baptgosse-release openstentor
 ```
 
 Arch, Manjaro, EndeavourOS:
 
 ```
-curl -fsSL https://openstentor.baptgosse.eu/arch/openstentor.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key 81F9713FF802032E525D7450016A27829811841F && sudo pacman -U https://openstentor.baptgosse.eu/arch/openstentor-release.pkg.tar.zst
-printf '\n[openstentor]\nInclude = /etc/pacman.d/openstentor-mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor
+curl -fsSL https://packages.baptgosse.eu/arch/baptgosse.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key 81F9713FF802032E525D7450016A27829811841F && sudo pacman -U https://packages.baptgosse.eu/arch/baptgosse-release.pkg.tar.zst
+printf '\n[baptgosse]\nInclude = /etc/pacman.d/baptgosse-mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor
 ```
 
-**Windows, macOS, or a single file.** Everything is on the
+**Windows, macOS, BSD, or a single file.** Everything is on the
 [releases page](https://github.com/BaptGosse/OpenStentor/releases), with `SHA256SUMS` to check it:
 `sha256sum -c SHA256SUMS --ignore-missing`.
 
-- **Windows**: the `.msi` of your processor, or `openstentor-*-windows-setup.exe` for any of them. They are not signed
+- **Windows**: the `.msi` of your processor, or `openstentor-*-windows-setup.exe` for any of them. For a USB stick or a computer where you may not install, take
+  `openstentor-*-windows-<processor>-portable.exe`, one file that keeps its settings beside itself, or the `.zip`, which
+  also holds the command line program. None of them is signed
   yet, so Windows says "Windows protected your PC": choose "More info", then "Run anyway".
 - **macOS**: open the `.dmg` and drag OpenStentor to Applications. It is not notarised yet: the first time, allow
   it in System Settings, Privacy and Security, "Open Anyway".
+- **FreeBSD**: `sudo pkg add ./openstentor-*-freebsd14-amd64.pkg` (or `freebsd15`), then the steps of
+  [docs/install.md](docs/install.md#freebsd). **OpenBSD, NetBSD, DragonFly**: the archive, unpacked at the root.
 - **Any other Linux**: the AppImage, after `chmod +x OpenStentor-*.AppImage`. It cannot install the freeze guard: see
   [first start](#first-start).
 

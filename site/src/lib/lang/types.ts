@@ -2,7 +2,7 @@ import type { Plural } from './plural.ts';
 import type { AreaId } from '#lib/campaign/areas.ts';
 import type { CheckState, Kind } from '#lib/campaign/types.ts';
 import type { DocId } from '#lib/docs.ts';
-import type { Family, Processor, System } from '#lib/downloads.ts';
+import type { Bsd, Family, Processor, System } from '#lib/downloads.ts';
 import type { FeatureState } from '#lib/parity.ts';
 import type { Picture } from '#lib/screenshots.ts';
 import type { AsideId } from '#lib/identity/sketches.ts';
@@ -108,18 +108,36 @@ export interface DownloadCopy {
 	betaShort: string;
 	system: string;
 	family: string;
+	/** The legend of the choice of a BSD system. */
+	bsd: string;
 	processor: string;
 	systems: Record<System, string>;
 	families: Record<Family, string>;
+	bsds: Record<Bsd, string>;
+	/** The field where a visitor types the name of the distribution. */
+	distribution: string;
+	distributionHint: string;
+	/** Said when the distribution needs a recent enough base: {base} and {from}. */
+	needsFrom: string;
+	/** The command that installs the downloaded file. */
+	install: { title: string; text: string };
+	/** Nix has no file: its command and what it does. */
+	nix: { title: string; text: string };
+	/** Introduces the other files that suit the same machine. */
+	more: string;
 	processors: Record<Processor, string>;
 	preparing: string;
 	/** The repository of the distribution, right under the file: the recommended way. */
 	repository: { title: string; text: string };
 	/** The setup program of Windows, that holds the installer of each processor. */
 	setup: string;
+	/** The portable program and the archive of Windows, each with the one sentence that says when to take it. */
+	portable: { exe: string; exeText: string; zip: string; zipText: string };
 	/** The button of the Microsoft Store, shown beside the installer once the listing exists. */
 	store: string;
 	mac: string;
+	/** Beside the command that installs a file for a BSD: what was tried, and with what. */
+	bsdNote: string;
 	arch: string;
 	source: string;
 	sourceText: string;
@@ -145,7 +163,7 @@ export interface DownloadsPage {
 	file: string;
 	size: string;
 	/** Titles of the groups of files. */
-	groups: Record<'rpm' | 'deb' | 'any' | 'windows' | 'macos' | 'source' | 'other', string>;
+	groups: Record<'rpm' | 'deb' | 'any' | 'windows' | 'macos' | 'bsd' | 'source' | 'other', string>;
 }
 
 export type LookId = Exclude<Picture, 'channels' | 'channels-advanced'>;

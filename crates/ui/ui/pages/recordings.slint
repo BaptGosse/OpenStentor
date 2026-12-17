@@ -5,6 +5,7 @@ import { CopySide } from "recordings/copy.slint";
 import { LocalSide } from "recordings/local.slint";
 import { Advanced } from "recordings/advanced.slint";
 import { Notice } from "recordings/parts.slint";
+import { PrefsPage } from "settings/state.slint";
 
 export { RecordingsPage, RecordingVolume, RecordingRow, RecWarning, RecKey, CopyRow, LocalRow, TrackRow, Zone, MarkerRow, CutRow, LoudnessRow }
 
@@ -180,7 +181,7 @@ export component RecordingsView inherits Rectangle {
         width: 100%;
         height: 100%;
         title: @tr("Move this recording to the trash?");
-        message: @tr("It goes to the trash of your desktop and can be put back from there. The recording on the console is not touched.");
+        message: PrefsPage.portable ? @tr("It goes to the Trash folder of OpenStentor-data and can be put back from there. The recording on the console is not touched.") : @tr("It goes to the trash of your desktop and can be put back from there. The recording on the console is not touched.");
         confirm-text: @tr("Move to the trash");
         danger: true;
         accepted => {

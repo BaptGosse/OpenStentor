@@ -15,6 +15,7 @@ export const DOWNLOADS: DownloadsPage = {
 		any: '任意 Linux 发行版',
 		windows: 'Windows',
 		macos: 'macOS',
+		bsd: 'BSD',
 		source: '源代码和压缩包',
 		other: '其他文件'
 	}

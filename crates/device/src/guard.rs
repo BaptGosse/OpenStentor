@@ -32,9 +32,9 @@ pub enum Capability {
     BoardImport,
     /// Deleting the sounds of the console that no pad of the current show plays.
     UnusedFiles,
-    /// Asking for the whole state again on an open connection, after a lost message. Off until the
-    /// check `E09-30` of the test book passed: the message was never sent to a console that had
-    /// already answered it.
+    /// Asking for the whole state again on an open connection, after a lost message. The question
+    /// itself passed the check `E09-30` of the test book on a RØDECaster Pro II; repairing a lost
+    /// message with it stays off until `E09-80` and `E09-41` passed too.
     StateRequest,
     /// Choosing the reverb size and the robot voice of an effect pad. Their values were seen in
     /// captures of other software but never written by OpenStentor to a console.

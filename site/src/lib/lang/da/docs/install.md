@@ -1,8 +1,8 @@
 # Installer OpenStentor
 
-**Dette er en betaversion (0.3.0).** Pakkerne er udgivet, men kun lidt er bekræftet på en rigtig konsol, og filerne til Windows og macOS er kun blevet åbnet på testmaskiner, uden konsol. Brug den ikke for første gang under en live-udsendelse, og gem først dine indstillinger. Den korteste vej er arkivet til rpm, deb eller Arch, som er beskrevet længere nede: OpenStentor opdateres så sammen med systemet. Alle filer ligger også på [siden med versioner](https://github.com/BaptGosse/OpenStentor/releases).
+**Dette er en betaversion (0.4.0).** Pakkerne er udgivet, men kun lidt er bekræftet på en rigtig konsol, og filerne til Windows, macOS og BSD er kun blevet åbnet på testmaskiner, uden konsol. Brug den ikke for første gang under en live-udsendelse, og gem først dine indstillinger. Den korteste vej er arkivet til rpm, deb eller Arch, som er beskrevet længere nede: OpenStentor opdateres så sammen med systemet. Alle filer ligger også på [siden med versioner](https://github.com/BaptGosse/OpenStentor/releases).
 
-[Windows](#windows), [macOS](#macos) eller Linux længere nede. Hvad der virker på hvert system, står i
+[Windows](#windows), [macOS](#macos), [FreeBSD](#freebsd), [OpenBSD, NetBSD og DragonFly](#openbsd-netbsd-and-dragonfly) eller Linux længere nede. Hvad der virker på hvert system, står i
 [platforms.md](platforms.md).
 
 ## Filnavne
@@ -12,18 +12,22 @@ udregnes ud fra system og processor:
 
 | System | Processor | Foretrukken fil | Andre filer |
 |--------|-----------|-----------------|-------------|
-| Windows 10, 11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `.zip`, intet at installere; `openstentor-<version>-windows-setup.exe`, enhver processor |
-| Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | `.zip`; den samme `-windows-setup.exe` |
-| Windows 10 | 32-bit x86 | `openstentor-<version>-windows-i686.msi` | `.zip`; den samme `-windows-setup.exe` |
+| Windows 10, 11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `openstentor-<version>-windows-setup.exe`, enhver processor; `openstentor-<version>-windows-x86_64-portable.exe` og `openstentor-<version>-windows-x86_64.zip`, intet at installere |
+| Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | den samme `-windows-setup.exe`; `-windows-aarch64-portable.exe` og `-windows-aarch64.zip` |
+| Windows 10 | 32-bit x86 | `openstentor-<version>-windows-i686.msi` | den samme `-windows-setup.exe`; `-windows-i686-portable.exe` og `-windows-i686.zip` |
 | Windows 10, 11 | alle tre | `openstentor-<version>-windows.msixbundle`, først når den er signeret | `openstentor-<version>-windows.appinstaller` ved siden af |
 | macOS 12 og nyere | Apple silicon og Intel | `openstentor-<version>-macos-universal.dmg` | |
-| Linux, glibc 2.35 og nyere | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.*.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz`, `openstentor-<version>-1-x86_64.pkg.tar.zst` |
-| Linux, glibc 2.35 og nyere | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`, `openstentor-<version>-1.*.aarch64.rpm`, `openstentor-<version>-linux-aarch64.tar.gz`, `openstentor-<version>-1-aarch64.pkg.tar.zst` |
+| Linux, glibc 2.35 og nyere | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.fc44.x86_64.rpm`, `openstentor-<version>-1.el10.x86_64.rpm`, `openstentor-<version>-1.suse.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz`, `openstentor-<version>-1-x86_64.pkg.tar.zst`, `OpenStentor-<version>-x86_64.flatpak`, `openstentor_<version>_amd64.snap`, `openstentor-<version>_1.x86_64.xbps`, `openstentor-<version>_1.x86_64-musl.xbps`, `openstentor-<version>-x86_64-1_bg.txz` |
+| Linux, glibc 2.35 og nyere | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`, `openstentor-<version>-1.fc44.aarch64.rpm`, `openstentor-<version>-1.el10.aarch64.rpm`, `openstentor-<version>-1.suse.aarch64.rpm`, `openstentor-<version>-linux-aarch64.tar.gz`, `openstentor-<version>-1-aarch64.pkg.tar.zst`, `OpenStentor-<version>-aarch64.flatpak`, `openstentor_<version>_arm64.snap`, `openstentor-<version>_1.aarch64.xbps`, `openstentor-<version>_1.aarch64-musl.xbps` |
 | Linux, glibc 2.35 og nyere | ARMv7 med hardware til flydende tal | `openstentor_<version>_armhf.deb` | `openstentor-<version>-linux-armv7.tar.gz` |
 | Linux, glibc 2.35 og nyere | RISC-V 64 | `openstentor_<version>_riscv64.deb` | `openstentor-<version>-linux-riscv64.tar.gz` |
 | Linux, glibc 2.35 og nyere | 32-bit x86 | `openstentor_<version>_i386.deb` | `openstentor-<version>-linux-i686.tar.gz` |
-| Linux, musl (Alpine 3.24 og nyere) | x86-64 | `openstentor-<version>-linux-musl-x86_64.tar.gz` | |
-| Linux, musl (Alpine 3.24 og nyere) | ARM64 | `openstentor-<version>-linux-musl-aarch64.tar.gz` | |
+| Linux, musl (Alpine 3.24 og nyere) | x86-64 | `openstentor-<version>-linux-musl-x86_64.tar.gz` | `openstentor-<version>-r0.x86_64.apk`, `openstentor-openrc-<version>-r0.x86_64.apk` |
+| Linux, musl (Alpine 3.24 og nyere) | ARM64 | `openstentor-<version>-linux-musl-aarch64.tar.gz` | `openstentor-<version>-r0.aarch64.apk`, `openstentor-openrc-<version>-r0.aarch64.apk` |
+| FreeBSD 14 | x86-64 | `openstentor-<version>-freebsd14-amd64.pkg` | |
+| FreeBSD 14 | ARM64 | `openstentor-<version>-freebsd14-aarch64.pkg` | |
+| FreeBSD 15 | x86-64 | `openstentor-<version>-freebsd15-amd64.pkg` | |
+| OpenBSD, NetBSD, DragonFly | x86-64 | `openstentor-<version>-openbsd-x86_64.tar.gz` | `-netbsd-` og `-dragonfly-` i stedet for `-openbsd-` |
 
 `<version>` har intet foranstillet `v`. Linux-arkiverne indeholder en mappe, `usr`, som skal pakkes ud i roden:
 `sudo tar -xzf openstentor-<version>-linux-<processor>.tar.gz -C /`.
@@ -42,7 +46,11 @@ Der er tre måder at installere det på, med samme udseende og samme resultat:
 - **`-windows-setup.exe`**: én fil til de tre processorer. Den vælger den rigtige MSI, viser de samme sider på de samme
   sprog og installerer den. Den fjernes i Installerede apps, ligesom MSI-filen, som forbliver den eneste post.
   Den er cirka tre gange så stor, fordi den indeholder alle tre.
-- **`.zip`-filen**: pak den ud, hvor du vil, og åbn `OpenStentor.exe`; kommandolinjeprogrammet er `bin\openstentor.exe`.
+
+To andre kræver ingen installation, til en USB-nøgle eller en computer, hvor du ikke må installere noget:
+
+- **Det bærbare program**, `openstentor-<version>-windows-<processor>-portable.exe`: én fil, til dig der ikke vil have andet. Åbn den, hvor den ligger. Den gemmer sine indstillinger, shows, optagelser og cache i en mappe `OpenStentor-data` ved siden af sig selv og skriver intet i `%APPDATA%`, `%LOCALAPPDATA%` eller registreringsdatabasen. Det, du sletter, havner i mappen `Trash` derinde, som du selv tømmer. Kan den ikke skrive der (skrivebeskyttet drev, Program Files), siger den det og bruger de sædvanlige mapper. Kører der allerede en anden kopi af OpenStentor, er det den, der svarer, og det bærbare program siger det: afslut den anden først. Den kan ikke starte med Windows, dens beskeder kommer under navnet Windows PowerShell, og Windows blokerer den som de andre filer, fordi den ikke er signeret (se nedenfor).
+- **`.zip`-filen**: pak den ud, hvor du vil, og åbn `OpenStentor.exe`; den indeholder også kommandolinjeprogrammet, `bin\openstentor.exe`. Den bruger `%APPDATA%\openstentor` som MSI-filen, medmindre en mappe ved navn `OpenStentor-data` ligger ved siden af `OpenStentor.exe`: opret en for at gøre den bærbar også, og kommandolinjeprogrammet følger den.
 
 Lydløse installationer, til scripts og til mange computere:
 
@@ -88,6 +96,32 @@ Niveaumålerne lytter til konsollens USB-lyd, så macOS spørger, om programmet 
 Intet bliver optaget eller sendt; siger du nej, virker alt undtagen målerne. Konvertering af lyde kræver
 ffmpeg: `brew install ffmpeg`.
 
+## FreeBSD
+
+Tag `.pkg` til din version, 14 eller 15: en pakke kan kun installeres på den version, den er lavet til.
+
+```
+sudo pkg add ./openstentor-<version>-freebsd14-amd64.pkg
+sudo pkg install libxkbcommon dejavu ffmpeg pipewire
+```
+
+Den opretter gruppen `openstentor`. For at nå en konsol skal du indlæse driveren, blive medlem af gruppen og lade reglen give den konsollen. En konsol, der sluttes til, får gruppen af sig selv; scriptet er til dem, der allerede var der, da maskinen startede:
+
+```
+sudo kldload hidraw
+sudo sysrc -f /boot/loader.conf hidraw_load=YES
+sudo pw groupmod openstentor -m "$USER"
+sudo sysrc openstentor_hidraw_enable=YES
+sudo service devd restart
+sudo service openstentor_hidraw start
+```
+
+Log ind igen, så gruppen tæller. Siger OpenStentor, at det ikke må åbne konsollen, står de samme trin på dets side. Vinduet har brug for en skrifttype, en X11- eller Wayland-session og `libxkbcommon`; konvertering af lyde kræver ffmpeg, og forhåndslytning kræver `pw-play`. Padlageret bruges, når du monterer det, for eksempel med `sudo mount -t msdosfs /dev/da0s1 /mnt`, eller når dit skrivebord gør det; OpenStentor monterer eller formaterer aldrig en disk. Prøvet i en virtuel maskine, uden konsol: [platforms.md](platforms.md#freebsd).
+
+## OpenBSD, NetBSD og DragonFly
+
+Pak arkivet ud i roden, så filerne havner i `/usr/local`: `sudo tar -xzf openstentor-<version>-openbsd-x86_64.tar.gz -C /`. Vinduet har brug for en skrifttype, libxkbcommon og en X11-session. Disse systemer åbner kun brugerfladen med den simulerede konsol (`openstentor --demo`): de har ingen adgang til konsollen, og [platforms.md](platforms.md#openbsd-netbsd-and-dragonfly) siger hvorfor. Prøvet i en virtuel maskine, uden konsol.
+
 ## Linux
 
 Mål: fra download til en tilsluttet konsol på to minutter. To trin:
@@ -115,59 +149,139 @@ er signerede. Projektets nøgle har dette fingeraftryk, som du skal sammenligne 
 81F9713FF802032E525D7450016A27829811841F
 ```
 
-Pakkerne i arkiverne hedder `openstentor`. Arkivfilerne er små: adressen og nøglen ligger i en pakke,
-`openstentor-release`, der følger med programmet, så en senere ændring af adresse eller nøgle når dig med en
-almindelig opdatering. Hvordan det bygges og udgives, står i
-[repositories.md](repositories.md).
+Arkivet deles af programmerne fra BaptGosse: [BaptGosse/linux-packages](https://github.com/BaptGosse/linux-packages). Pakken til dette program
+hedder `openstentor`. Arkivfilerne er små: adressen og nøglen ligger i en pakke, `baptgosse-release`, som
+kommandoerne herunder installerer sammen med programmet, så en senere ændring af adresse eller nøgle når dig med en
+almindelig opdatering. Hvordan det bygges og udgives, står i [repositories.md](repositories.md).
+
+**Hvis du tilføjede OpenStentors arkiv til 0.2.0**, skal du ikke gøre noget: din næste almindelige opdatering flytter
+computeren til dette. `dnf` beder én gang til om at godkende nøglen, som er den samme, fordi det husker ét svar pr. adresse.
+På Debian og Arch beholder pakken med adressen sit navn, `openstentor-release`, og det gør sektionen
+`[openstentor]` i `pacman.conf` også.
 
 ### Fedora, Nobara, Bazzite og andre rpm-systemer (x86-64, ARM64)
 
 ```
-sudo dnf config-manager addrepo --from-repofile=https://openstentor.baptgosse.eu/rpm/openstentor.repo
-sudo dnf install openstentor
+sudo dnf config-manager addrepo --from-repofile=https://packages.baptgosse.eu/rpm/baptgosse.repo
+sudo dnf install baptgosse-release openstentor
 ```
 
 `dnf` viser nøglen og dens fingeraftryk første gang og beder om lov til at importere den: sammenlign den med den ovenfor.
 På dnf 4 (Fedora 40 og ældre, Red Hat-familien) er den første kommando
-`sudo dnf config-manager --add-repo https://openstentor.baptgosse.eu/rpm/openstentor.repo`.
-På Silverblue, Kinoite og Bazzite er kommandoen `sudo curl -fsSLo /etc/yum.repos.d/openstentor.repo https://openstentor.baptgosse.eu/rpm/openstentor.repo && rpm-ostree install openstentor`,
+`sudo dnf config-manager --add-repo https://packages.baptgosse.eu/rpm/baptgosse.repo`.
+På Silverblue, Kinoite og Bazzite er kommandoen `sudo curl -fsSLo /etc/yum.repos.d/baptgosse.repo https://packages.baptgosse.eu/rpm/baptgosse.repo && rpm-ostree install baptgosse-release openstentor`,
 og genstart derefter.
 
-Kontroller nøglen uden at installere noget: `curl -fsSL https://openstentor.baptgosse.eu/rpm/openstentor.asc | gpg --show-keys --fingerprint`.
+Kontroller nøglen uden at installere noget: `curl -fsSL https://packages.baptgosse.eu/rpm/baptgosse.asc | gpg --show-keys --fingerprint`.
 
-Fjern: `sudo dnf remove openstentor openstentor-release`. Nøglen bliver i rpm-databasen; for at fjerne den også skal du finde den
+Fjern: `sudo dnf remove openstentor baptgosse-release`. Nøglen bliver i rpm-databasen; for at fjerne den også skal du finde den
 med `rpm -qa gpg-pubkey --qf '%{NAME}-%{VERSION}-%{RELEASE} %{SUMMARY}\n'` og give dens navn til `sudo rpm -e`.
 
 ### Debian, Ubuntu, Mint, Pop!_OS (amd64, arm64, armhf, riscv64, i386)
 
 ```
-sudo curl -fsSL --create-dirs -o /etc/apt/keyrings/openstentor.gpg https://openstentor.baptgosse.eu/deb/openstentor.gpg -o /etc/apt/sources.list.d/openstentor.sources https://openstentor.baptgosse.eu/deb/openstentor.sources
-sudo apt update && sudo apt install openstentor
+sudo curl -fsSL --create-dirs -o /etc/apt/keyrings/baptgosse.gpg https://packages.baptgosse.eu/deb/baptgosse.gpg -o /etc/apt/sources.list.d/baptgosse.sources https://packages.baptgosse.eu/deb/baptgosse.sources
+sudo apt update && sudo apt install baptgosse-release openstentor
 ```
 
 Nøglen bruges kun til dette arkiv (`Signed-By` i `.sources`-filen), aldrig `apt-key`. `curl` fås med
-`sudo apt install curl`, hvis det mangler. Kontroller nøglen: `gpg --show-keys --fingerprint /etc/apt/keyrings/openstentor.gpg`.
+`sudo apt install curl`, hvis det mangler. Kontroller nøglen: `gpg --show-keys --fingerprint /etc/apt/keyrings/baptgosse.gpg`.
 
-Fjern: `sudo apt purge openstentor openstentor-release`. Hvis `openstentor-release` aldrig blev installeret, så også
-`sudo rm /etc/apt/sources.list.d/openstentor.sources /etc/apt/keyrings/openstentor.gpg`.
+Fjern: `sudo apt purge openstentor baptgosse-release`. Hvis `baptgosse-release` aldrig blev installeret, så også
+`sudo rm /etc/apt/sources.list.d/baptgosse.sources /etc/apt/keyrings/baptgosse.gpg`.
 
 ### Arch, Manjaro, EndeavourOS (x86-64, ARM64)
 
 ```
-curl -fsSL https://openstentor.baptgosse.eu/arch/openstentor.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key 81F9713FF802032E525D7450016A27829811841F && sudo pacman -U https://openstentor.baptgosse.eu/arch/openstentor-release.pkg.tar.zst
-printf '\n[openstentor]\nInclude = /etc/pacman.d/openstentor-mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor
+curl -fsSL https://packages.baptgosse.eu/arch/baptgosse.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key 81F9713FF802032E525D7450016A27829811841F && sudo pacman -U https://packages.baptgosse.eu/arch/baptgosse-release.pkg.tar.zst
+printf '\n[baptgosse]\nInclude = /etc/pacman.d/baptgosse-mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor
 ```
 
 Den første kommando stoler kun på den nøgle, hvis fingeraftryk du angiver: den fejler, hvis den hentede nøgle er en anden.
-En pakke kan ikke ændre `pacman.conf`, så filen peger kun på `/etc/pacman.d/openstentor-mirrorlist`, en fil,
-som `openstentor-release` ejer og opdaterer.
+En pakke kan ikke ændre `pacman.conf`, så filen peger kun på `/etc/pacman.d/baptgosse-mirrorlist`, en fil,
+som `baptgosse-release` ejer og opdaterer.
 
-Fjern: `sudo pacman -Rns openstentor openstentor-release`, slet de to `[openstentor]`-linjer i
+Fjern: `sudo pacman -Rns openstentor baptgosse-release`, slet de to `[baptgosse]`-linjer i
 `/etc/pacman.conf`, og kør derefter `sudo pacman-key --delete 81F9713FF802032E525D7450016A27829811841F`.
 
 ### Andre distributioner
 
 AppImage, arkiver, Nix og Flatpak: se de næste afsnit.
+
+## Din distribution
+
+Én pakke dækker en hel familie: Ubuntu, Zorin OS og Pop!_OS bruger den samme deb, AlmaLinux og Rocky Linux den samme rpm. [Download-siden](https://openstentor.baptgosse.eu/downloads/) finder din distribution ud fra navnet og giver filen og kommandoen for dens familie; denne tabel er den samme liste. »Baseret på« er den ældste base, filen kan installeres på: deb kræver glibc 2.35 (Debian 12, Ubuntu 22.04), Fedora-rpm'en er bygget på Fedora 44, den til RHEL på RHEL 10, den til openSUSE på Leap 16.0. En ældre base kan ikke installere filen, og AppImage kræver den samme glibc: brug Flatpak, med dens begrænsninger, eller byg fra kildekoden.
+
+<!-- distributions -->
+| Distribution | Pakke | Installér filen | Baseret på |
+|--------------|---------|------------------|----------|
+| Debian | Debian | `sudo apt install ./<file>` | Debian 12+ |
+| Ubuntu | Debian | `sudo apt install ./<file>` | Ubuntu 22.04+ |
+| Linux Mint | Debian | `sudo apt install ./<file>` | Linux Mint 21+ |
+| Zorin OS | Debian | `sudo apt install ./<file>` | Zorin OS 17+ |
+| Pop!_OS | Debian | `sudo apt install ./<file>` | Ubuntu 22.04+ |
+| elementary OS | Debian | `sudo apt install ./<file>` | elementary OS 7+ |
+| KDE neon | Debian | `sudo apt install ./<file>` |  |
+| MX Linux | Debian | `sudo apt install ./<file>` | MX Linux 23+ |
+| Kali Linux | Debian | `sudo apt install ./<file>` |  |
+| Raspberry Pi OS | Debian | `sudo apt install ./<file>` | Raspberry Pi OS 12 (Bookworm)+ |
+| Deepin | Debian | `sudo apt install ./<file>` | Deepin 23+ |
+| Fedora | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
+| Nobara | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
+| Ultramarine | Fedora | `sudo dnf install ./<file>` | Fedora 44+ |
+| Bazzite | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
+| Fedora Silverblue | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
+| Fedora Kinoite | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
+| Bluefin | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
+| Aurora | Fedora | `rpm-ostree install ./<file>` | Fedora 44+ |
+| AlmaLinux | RHEL | `sudo dnf install ./<file>` | RHEL 10+ |
+| Rocky Linux | RHEL | `sudo dnf install ./<file>` | RHEL 10+ |
+| RHEL | RHEL | `sudo dnf install ./<file>` | RHEL 10+ |
+| CentOS Stream | RHEL | `sudo dnf install ./<file>` | RHEL 10+ |
+| openSUSE Tumbleweed | openSUSE | `sudo zypper install --allow-unsigned-rpm ./<file>` |  |
+| openSUSE Leap | openSUSE | `sudo zypper install --allow-unsigned-rpm ./<file>` | openSUSE Leap 16.0+ |
+| openSUSE MicroOS | openSUSE | `sudo transactional-update pkg install --allow-unsigned-rpm ./<file>` |  |
+| Arch Linux | Arch | `sudo pacman -U ./<file>` |  |
+| Manjaro | Arch | `sudo pacman -U ./<file>` |  |
+| EndeavourOS | Arch | `sudo pacman -U ./<file>` |  |
+| CachyOS | Arch | `sudo pacman -U ./<file>` |  |
+| Garuda Linux | Arch | `sudo pacman -U ./<file>` |  |
+| SteamOS | AppImage | `chmod +x ./<file>.AppImage && ./<file>.AppImage` |  |
+| Alpine Linux | Alpine | `sudo apk add --allow-untrusted ./<file>` | Alpine 3.24+ |
+| postmarketOS | Alpine | `sudo apk add --allow-untrusted ./<file>` | Alpine 3.24+ |
+| NixOS | Nix | `nix run github:BaptGosse/OpenStentor` |  |
+| Void Linux | Void | `xbps-rindex -a ./<file>.xbps && sudo xbps-install --repository=. openstentor` |  |
+| Gentoo | AppImage, overlay | `chmod +x ./<file>.AppImage && ./<file>.AppImage` |  |
+| Slackware | Slackware | `sudo upgradepkg --install-new ./<file>` | Slackware -current+ |
+<!-- /distributions -->
+
+På Bazzite, Silverblue, Kinoite, Bluefin og Aurora lægger kommandoen pakken oven på med `rpm-ostree`: genstart for at bruge den. På openSUSE MicroOS, Aeon og Kalpa kommer filen med i det næste snapshot, og systemet skal genstartes. På SteamOS er systemmapperne skrivebeskyttede, og en opdatering af SteamOS sletter det, der blev lagt dér: brug AppImage fra din hjemmemappe. Udev-reglen og beskyttelsen mod fastfrysning kræver systemet og er ikke prøvet dér.
+
+Prøvet i en container, uden mixer: openSUSE Leap og Tumbleweed (zypper), AlmaLinux, Rocky Linux og CentOS Stream (dnf), Alpine (apk), NixOS (en virtuel maskine) og Flatpak (dens egen sandkasse). Hver prøve installerer filen, kører `openstentor --version`, åbner hver side med den simulerede mixer uden grafikkort, opdaterer fra den forrige version, når den har samme slags fil, og fjerner den igen. Ikke prøvet: RHEL selv, postmarketOS, openSUSE MicroOS, SteamOS og de systemer, der bruger en andens pakke.
+
+### openSUSE (Tumbleweed, Leap, MicroOS)
+
+Rpm'en `openstentor-<version>-1.suse.<processor>.rpm` er bygget på Leap 16.0 og kan også installeres på Tumbleweed. `sudo zypper install --allow-unsigned-rpm ./<file>` installerer den sammen med det, den har brug for: `pipewire-tools`, `udisks2`, `xdg-utils`, en fildialog (`zenity` eller `kdialog`) og en `ffmpeg` (`ffmpeg-7` fra systemets kilder eller den fra Packman). Valgmuligheden er nødvendig, fordi pakken endnu ikke er signeret. Opdater ved at installere den næste fil på samme måde: vagten genstartes ikke. Fjern: `sudo zypper remove openstentor`. På MicroOS: `sudo transactional-update pkg install --allow-unsigned-rpm ./<file>`, og genstart derefter (ikke prøvet).
+
+### RHEL 10, AlmaLinux, Rocky Linux, CentOS Stream
+
+Rpm'en `openstentor-<version>-1.el10.<processor>.rpm` er bygget på AlmaLinux 10 med bibliotekerne fra RHEL 10. RHEL leveres uden ffmpeg, som konverterer lydene: den kommer fra EPEL (`sudo dnf install epel-release`, derefter `sudo dnf install ffmpeg-free`) eller fra RPM Fusion, så pakken anbefaler den kun, og alt virker uden den undtagen konvertering af lyde og optagelser. Installér: `sudo dnf install ./<file>`; fjern: `sudo dnf remove openstentor`. RHEL 9 og ældre (glibc 2.34) kan ikke køre filen: brug Flatpak eller byg fra kildekoden. RHEL selv er ikke prøvet: det kræver et abonnement, og filen er bygget med de samme kilder og biblioteker som den til AlmaLinux.
+
+### Alpine og postmarketOS
+
+To apk-pakker pr. processor, lavet af musl-arkivet uden at kompilere igen: `openstentor` og `openstentor-openrc`, tjenesten til beskyttelsen mod fastfrysning, som installeres med OpenRC. Indtil det signerede arkiv findes: `sudo apk add --allow-untrusted ./openstentor-<version>-r0.x86_64.apk ./openstentor-openrc-<version>-r0.x86_64.apk`. De medbringer `ffmpeg`, `pipewire-tools`, `udisks2`, `xdg-utils` og `zenity`. Start vagten med `sudo rc-update add openstentor-guard default && sudo rc-service openstentor-guard start`: der kører en vagt for hver tilsluttet mixer, og hvis du stopper tjenesten, bliver de ved med at køre, til mixeren frakobles. Udev-reglen giver brugeren ved skærmen adgang til mixeren med udev (eudev) og elogind; med mdev alene kan kun root åbne den. Fjern: `sudo apk del openstentor-openrc openstentor`. postmarketOS bruger de samme pakker; ikke prøvet, prøven kører i Alpine.
+
+### Void, Gentoo, Slackware, Snap
+
+**Void Linux.** `openstentor-<version>_1.<processor>.xbps` (`x86_64` eller `aarch64`, og `-musl` til musl-varianten), lavet af arkivet med den samme libc: `xbps-rindex -a ./openstentor-<version>_1.x86_64.xbps && sudo xbps-install --repository=. openstentor`. Den medbringer `ffmpeg`, `pipewire`, `udisks2`, `xdg-utils` og `zenity` samt en runit-tjeneste til vagten: `sudo ln -s /etc/sv/openstentor-guard /var/service/`. `packaging/linux/void/srcpkgs/openstentor/template` er skabelonen til void-packages, endnu ikke bygget. Xbps-pakkerne er prøvet i en container, uden mixer.
+
+**Gentoo.** Overlayet er mappen `packaging/gentoo`: `media-sound/openstentor` bygges fra kildekoden med de medfølgende crates (Rust 1.92), `media-sound/openstentor-bin` tager versionens arkiv. Læg mappen, hvor Portage læser et overlay, lav `Manifest` med `pkgdev manifest`, når versionen er udgivet, og kør derefter `sudo emerge media-sound/openstentor-bin`. Med OpenRC starter du vagten med `rc-update add openstentor-guard default`. Ikke prøvet: det kræver Portage-træet.
+
+**Slackware.** `openstentor-<version>-x86_64-1_bg.txz`, lavet af `packaging/slackware/openstentor.SlackBuild` ud fra glibc-arkivet. Den er til Slackware -current: programmet kræver glibc 2.35, og Slackware 15.0 har 2.33. `sudo upgradepkg --install-new ./<file>`, og start derefter `/etc/rc.d/rc.openstentor-guard` fra `rc.local`. Kun installation, opgradering og fjernelse er prøvet, i et basisbillede uden skrivebord, og programmet blev ikke kørt dér.
+
+**Snap.** `snap/snapcraft.yaml` bygger `openstentor_<version>_<arch>.snap`: `sudo snap install --dangerous ./<file>`, og forbind derefter i hånden `sudo snap connect openstentor:raw-usb`, ellers er mixeren uden for rækkevidde. Vagten og mixerens lager virker ikke i en snap. Udgivelse i Snap Store kræver en konto og overlades til vedligeholderen.
+
+**GNU Guix og Solus** har ingen pakke: begge bygger fra kildekoden i deres eget arkiv med deres egen Rust, og AppImage, Flatpak og arkivet kører allerede dér.
 
 ## Den korte vej for hver distribution
 
@@ -175,13 +289,15 @@ Tabellen installerer én fil, du har hentet; den opdaterer sig ikke selv. Brug h
 
 | Distribution | Kommando |
 |--------------|----------|
-| Fedora, Nobara, Bazzite (RPM) | `sudo dnf install ./openstentor-<version>-1.*.rpm` |
-| Fedora Silverblue, Kinoite, Bazzite | `rpm-ostree install ./openstentor-<version>-1.*.rpm`, og genstart derefter |
+| Fedora, Nobara, Bazzite (RPM) | `sudo dnf install ./openstentor-<version>-1.fc44.x86_64.rpm` |
+| Fedora Silverblue, Kinoite, Bazzite | `rpm-ostree install ./openstentor-<version>-1.fc44.x86_64.rpm`, og genstart derefter |
+| openSUSE Tumbleweed, Leap | `sudo zypper install --allow-unsigned-rpm ./openstentor-<version>-1.suse.x86_64.rpm` |
+| AlmaLinux, Rocky Linux, RHEL, CentOS Stream 10 | `sudo dnf install ./openstentor-<version>-1.el10.x86_64.rpm` |
 | Debian, Ubuntu, Mint, Pop!_OS | `sudo apt install ./openstentor_<version>_amd64.deb` (`arm64` på ARM) |
 | Arch, Manjaro, EndeavourOS | `sudo pacman -U ./openstentor-<version>-1-x86_64.pkg.tar.zst` (`aarch64` på ARM) |
 | NixOS | se [Nix](#nix) |
 | Enhver anden distribution | AppImage: `chmod +x OpenStentor-<version>-x86_64.AppImage && ./OpenStentor-<version>-x86_64.AppImage` |
-| Alpine, postmarketOS | `sudo apk add fontconfig libxkbcommon mesa-gles ffmpeg pipewire-tools udisks2 xdg-utils zenity`, og pak derefter `linux-musl`-arkivet ud |
+| Alpine, postmarketOS | `sudo apk add --allow-untrusted ./openstentor-<version>-r0.x86_64.apk ./openstentor-openrc-<version>-r0.x86_64.apk` |
 | Uforanderlige systemer eller kun sandkasse | Flatpak, med begrænsninger: se [Flatpak](#flatpak) |
 
 RPM- og deb-pakkerne henter selv de programmer, de skal bruge. AppImage, Flatpak og Nix
@@ -274,6 +390,7 @@ næste ændring.
 | NixOS-modul | ja (`freezeProtection`) |
 | arkivet `openstentor-<version>-linux-<arch>.tar.gz` | `sudo tar -xzf openstentor-*-linux-*.tar.gz -C /`, og kør derefter `sudo /usr/libexec/openstentor/openstentor-guard-reload` |
 | kildekode | `just install`, og `just uninstall` for at fjerne den |
+| apk (Alpine, postmarketOS) | med OpenRC: `rc-update add openstentor-guard default` (se ovenfor) |
 | AppImage, Flatpak | nej: de kan ikke installere en tjeneste. Installer arkivet ovenfor ved siden af, eller sæt kerneparameteren |
 
 ### Uden systemd
@@ -369,25 +486,15 @@ til en Pro II, til en Duo med `console = "duo"` eller til begge med `console = "
 }
 ```
 
+Flaken er låst: `flake.lock` fastlægger versionen af nixpkgs. Workflowet Builds bygger den på x86-64 og ARM64, kører den, åbner hver side, installerer og fjerner den fra en profil og starter en virtuel NixOS-maskine med modulet slået til, hvor programmet, udev-reglen og vagtens enhed eftersøges.
+
 ## Flatpak
 
-Manifestet er `packaging/linux/flatpak/io.github.baptgosse.OpenStentor.yml`. Indtil videre bygges det lokalt
-(listen over crates genereres, den ligger ikke i koden):
+Bundlen `OpenStentor-<version>-<processor>.flatpak` ligger i hver version: `flatpak install --user ./OpenStentor-<version>-x86_64.flatpak` (runtime hentes fra Flathub). Den bygges offline ud fra `Cargo.lock` med manifestet `packaging/linux/flatpak/io.github.baptgosse.OpenStentor.yml`. At indsende den til Flathub overlades til vedligeholderen: `packaging/linux/flatpak/flathub-manifest.sh` laver manifestet med versionens kildearkiv og listen over crates, som skal afleveres.
 
-```
-git clone https://github.com/flatpak/flatpak-builder-tools
-packaging/linux/flatpak/generate-sources.sh flatpak-builder-tools/cargo/flatpak-cargo-generator.py
-cd packaging/linux/flatpak
-flatpak-builder --user --install --force-clean build-dir io.github.baptgosse.OpenStentor.yml
-```
+Det får sandkassen, og intet andet: `--device=all` (den eneste vej til `/dev/hidraw*`, og den blotlægger alle enheder), vinduet (Wayland eller X11 og grafikkortet), PipeWire-socketten, skrivebeskyttede visninger af `/run/openstentor-guard` og `/sys/module/usbhid` samt tjenesterne til meddelelser og statusfeltet. Den har ikke adgang til dine filer, til usb-diske eller til systembussen: `flatpak override --user --filesystem=<folder>` giver den en mappe.
 
-Hvad sandkassen giver: `--device=all` (den eneste vej til `/dev/hidraw*`, og den åbner for alle
-enheder), Wayland/X11, grafikkort, PipeWire-socketen, UDisks2-systembussen og `/run/media`.
-
-Hvad der ikke virker: sandkassen kan hverken installere udev-reglen eller vagten mod frysning (gør begge dele på værten,
-se ovenfor; start Flatpak igen, når vagten er installeret), og kørselsmiljøet har ikke `pw-dump`, `pw-record`, `pw-play`, `udisksctl`,
-`ffmpeg`, `zenity` eller `kdialog`, så lydoptagelse og -afspilning, import af optagelser og de vinduer,
-der bygger på de programmer, er ikke tilgængelige. Brug hellere en indbygget pakke eller AppImage, når du kan.
+Det virker ikke indeni: sandkassen kan hverken installere udev-reglen eller beskyttelsen mod fastfrysning (gør begge dele på værten, se ovenfor, og start derefter Flatpak igen), og runtime har hverken `pw-dump`, `pw-record`, `pw-play`, `udisksctl`, `ffmpeg`, `zenity` eller `kdialog`. Mixerens lydenheder, optagelse og afspilning, overførsler fra SD-kortet og padlageret, konvertering af lyde og fildialogerne er ikke tilgængelige. Foretræk en native pakke eller AppImage, når du kan. Bundlen er prøvet i en Flatpak-sandkasse, uden mixer.
 
 ## Bygning fra kildekoden
 
@@ -404,7 +511,7 @@ tager fra nogle få minutter til en halv time og kræver omkring 7 GB ledig huko
 
 ## Afinstallation
 
-Brug din pakkehåndtering (`dnf remove openstentor`, `apt remove openstentor`, `pacman -R openstentor`).
+Brug din pakkehåndtering (`dnf remove openstentor`, `apt remove openstentor`, `pacman -R openstentor`, `zypper remove openstentor`, `apk del openstentor-openrc openstentor`, `pkg delete openstentor` på FreeBSD). Arkiverne til de andre BSD’er har intet afinstallationsprogram: slet de filer, som `tar -tzf` viser.
 Vagten for en konsol, der er tilsluttet, bliver ved, til du tager konsollen ud, så konsollen ikke
 fryser. Hvis du har sat kerneparameteren, så kør `openstentor-protect undo`, før du fjerner pakken, eller
 fra kildetræet bagefter. Indstillinger og shows bliver liggende i `~/.config/openstentor` og

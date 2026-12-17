@@ -22,6 +22,7 @@ use crate::pages::recordings::cuts::{self, Cuts, Place, Sidecar};
 use crate::pages::recordings::export::{self, Item, Job, Loudness, Outcome, Progress, Tags};
 use crate::pages::recordings::markers::{self, Marker};
 use crate::pages::recordings::{clock_text, set_rows};
+use crate::shows::{DesktopTrash, Trash};
 use crate::{AppWindow, CutRow, LoudnessRow, MarkerRow, RecordingsPage, ToastKind, Zone, dialogs, platform};
 
 /// The speeds of playback.
@@ -825,7 +826,7 @@ fn trash(ui: &AppWindow) {
             return;
         }
         stop_playback(&mut st);
-        match platform::trash(&local.dir) {
+        match DesktopTrash.trash(&local.dir) {
             Ok(()) => {
                 st.detail.ticked.remove(&local.dir);
                 st.detail.dir = None;

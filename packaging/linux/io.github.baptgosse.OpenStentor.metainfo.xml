@@ -63,6 +63,11 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.4.0" date="2026-12-17">
+      <description>
+        <p>A soundboard on the computer, channels arranged by dragging, a setup guide for a console that has just been plugged in, a portable program for Windows, more Linux distributions and the BSDs.</p>
+      </description>
+    </release>
     <release version="0.3.0" date="2026-12-17">
       <description>
         <p>Names for the channels, profiles of a mix, pads that play a sound or press a shortcut on the computer, wireless microphones, help for the network and the phone, and a sample rate at export.</p>

@@ -35,9 +35,10 @@ use crate::worker::Command;
 
 mod pad_link;
 use crate::{
-    AppWindow, BindingRow, FolderRow, PrefsPage, ShortcutRow, Theme, ThemeChoice, ToastKind, Ui, UnderTest,
-    paths, theme,
+    AppWindow, BindingRow, FolderRow, GuidePage, PrefsPage, ShortcutRow, Theme, ThemeChoice, ToastKind, Ui,
+    UnderTest, paths, portable, theme,
 };
+pub use pad_link::{Bound, bind_tile, give_back, shown_console, trigger_pads};
 
 /// Longest wait for a pad press while the editor learns a trigger.
 const LEARN_TIMEOUT: Duration = Duration::from_secs(20);
@@ -106,6 +107,8 @@ fn texts(ui: &Component) {
         std::iter::once(tr!("Any channel"))
             .chain((1..=16).map(|channel| tr!("Channel {channel}", channel = channel))),
     ));
+    page.set_portable(portable::root().is_some());
+    page.set_portable_note(portable::note().into());
     page.set_folders(ModelRc::new(VecModel::from(
         folder_list()
             .into_iter()
@@ -128,13 +131,17 @@ fn theme_index(ui: &Component) -> i32 {
 }
 
 fn folder_list() -> Vec<(&'static str, PathBuf)> {
-    vec![
+    let mut list = vec![
         (tr_noop!("Shows"), paths::shows_dir()),
         (tr_noop!("Data"), paths::data_dir()),
         (tr_noop!("Settings"), paths::config_dir()),
         (tr_noop!("Cache"), paths::cache_dir()),
         (tr_noop!("State"), paths::state_dir()),
-    ]
+    ];
+    if let Some(root) = portable::root() {
+        list.push((tr_noop!("Portable folder"), root.to_path_buf()));
+    }
+    list
 }
 
 /// What the page of the shortcuts says, in the language in force.
@@ -757,6 +764,13 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
         s.with_ui(|ui| theme::apply(ui, choice));
         crate::desk::with(|desk| desk.set_theme(choice));
         s.change(|p| p.theme = choice.saved().to_string());
+    });
+    let s = shared.clone();
+    ui.global::<GuidePage>().on_seen(move || {
+        if !s.prefs.borrow().guide_seen {
+            s.prefs.borrow_mut().guide_seen = true;
+            s.save();
+        }
     });
     let s = shared.clone();
     page.on_language_selected(move |i| {

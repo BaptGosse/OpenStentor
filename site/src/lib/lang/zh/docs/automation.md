@@ -20,6 +20,9 @@ openstentor mute-all [on|off|toggle]            # 一次静音所有通道，用
 openstentor pad press BANK PAD
 openstentor pad shown PAD                       # 当前调音台显示的那一组里的一个音效垫
 openstentor pad save BANK PAD [--cut] [--output DIR]   # 把音效垫的声音保存到这台电脑
+openstentor sound play NAME                     # 这台电脑的音效板上的一个音效键，不区分大小写
+openstentor sound stop [NAME]                   # 一个音效键，或这台电脑的所有声音
+openstentor sound list                          # 所有音效键，按页列出
 openstentor bank select N | next | previous
 openstentor record start|pause|resume|stop|toggle|marker|status
 openstentor show list | save [--include-credentials] [--output DIR]   # （也可以写：save-show）
@@ -63,7 +66,7 @@ openstentor man > ~/.local/share/man/man1/openstentor.1
 
 | 方法 | 参数 | 结果 |
 |---|---|---|
-| `api.version` | 无 | `{api_version, app, app_version}` |
+| `api.version` | 无 | `{api_version, app, app_version}`；在本地套接字上还有 `program`（作出应答的那个副本）和 `folder`（它存放文件的位置） |
 | `consoles.list` | 无 | `[{number, name, model, state, shown}]`，在本地套接字上还带有 `key` |
 | `state.get` | 无 | 连接状态、调音台、`channels[]`、当前音效垫组、录音器 |
 | `channels.list` | 无 | `[{channel, label, name, title?, virtual, muted, listening, level}]`; `title` 是给通道起的名字，没有名字时不出现 |
@@ -82,12 +85,17 @@ openstentor man > ~/.local/share/man/man1/openstentor.1
 | `param.list` / `param.get` / `param.set` | `name` [, `value`] | 见下文 |
 | `midi.note` | `channel` 1 到 16、`note`、`velocity`（100）、`duration_ms`（100，最大 5000） | `{ok}` |
 | `app.show` | 无 | `{ok}`，把窗口提到前面 |
+| `sounds.list` | 无 | `{output, pages: [{page, name, tiles: [{name, mode, volume, playing, gone, file}]}]}`；`file` 仅在本地套接字上 |
+| `sound.play` | `name` | `{ok}`：按下名为 `name` 的音效键；不需要调音台 |
+| `sound.stop` | `name`（不带则停止所有声音） | `{ok, stopped}` |
 | `events.subscribe` / `events.unsubscribe` | 见“事件”一节 | `{subscribed}` |
 | `raw.get` / `raw.set` | `path`、`name` [, `value`]、`unsafe: true` | 仅限本地套接字 |
 
 `channel` 是一个数字（`3`）或一个名称：标签（`"V1"`）、你在“通道”页面给通道起的名字（`"Alice"`），或者这个通道播放的内容（`"Combo 1"`），不区分大小写。数字始终表示位置，即使某个通道的名字恰好是这个数字。先看标签；标签没有匹配项时，给通道起的名字和通道播放的内容一并参与匹配：所以一个名字若是某个通道的自定义名字、同时又是另一个通道播放的内容，也会返回 `ambiguous_channel`，和对应多个通道的名称一样。给通道起的名字留在电脑上：它们从不写入调音台，而且由被询问的那台调音台决定哪些名字有效（`--console`）。
 
 **电平**只能在虚拟推子上设置。物理通道的电平跟随它的硬件推子；在真实的调音台上，由程序写入物理通道的电平曾导致声音被切断，所以这个操作会被拒绝。`raw.set` 同样拒绝 `mixLevelWithAnchor`。
+
+对 `channelInputSource` 的原始写入，会按“通道”页面检查音源选择的方式来检查。没有 `unsafe: true`（`--unsafe`）时，如果该音源会同时出现在两个通道上，或者一到达就会被听到（推子是推上去的、通道处于监听模式、某个混音中有它自己的电平，或者调音台没有告知推子的位置），错误信息会说明原因。带上它，写入就原样通过：原始访问从不把音源从另一个通道上拿走。
 
 `recorder.start` 要求录音器处于空闲状态，`pause` 要求正在录音，`resume` 要求已暂停，`stop` 和 `marker` 要求正在运行；其他情况都会返回 `wrong_state`（它不是一个开关，不会去做和你本意相反的事）。录音器的命令模拟的是调音台上按下录音键的动作；它们在真实调音台上的效果还没有验证过。
 
@@ -134,7 +142,7 @@ openstentor man > ~/.local/share/man/man1/openstentor.1
 
 `error.data.code` 字符串和 JSON-RPC 数字永远不会变：
 
-`parse_error` -32700、`invalid_request` -32600、`method_not_found` -32601、`invalid_params` -32602、`internal` -32603、`not_connected` -32000、`unknown_channel` -32001、`ambiguous_channel` -32002、`unknown_pad` -32003、`unknown_parameter` -32004、`read_only` -32005、`not_allowed` -32006、`wrong_state` -32007、`timeout` -32008、`too_large` -32009、`unsupported` -32010、`failed` -32011、`not_running` -32012、`unknown_console` -32013、`ambiguous_console` -32014。
+`parse_error` -32700、`invalid_request` -32600、`method_not_found` -32601、`invalid_params` -32602、`internal` -32603、`not_connected` -32000、`unknown_channel` -32001、`ambiguous_channel` -32002、`unknown_pad` -32003、`unknown_parameter` -32004、`read_only` -32005、`not_allowed` -32006、`wrong_state` -32007、`timeout` -32008、`too_large` -32009、`unsupported` -32010、`failed` -32011、`not_running` -32012、`unknown_console` -32013、`ambiguous_console` -32014、`unknown_sound` -32015。
 
 ## 示例
 
@@ -304,6 +312,21 @@ OpenStentor 没有运行时，这一切都不起作用：绑定由应用执行�
 选择某项绝不会打开“运行绑定”：它关闭时，音效垫会说明自己什么也不做，以及另外会有多少条绑定运行，并提供一个按键来打开它。不完整的选择会保留音效垫原来的动作，页面会说明那是什么。“无”会移除绑定，页面上可以撤销。按下或松开音效垫所运行的其他任何绑定也会列出：只属于这个音效垫的可以在那里移除；适用于任何通道、控制器的任何值，或在有多台调音台时适用于任何调音台的，只能在“设置”里更改。
 
 两个音效垫发送相同的消息，或某个音效垫发送录音键的消息（通道 1 上的控制器 17，先 1 后 0）时，编辑器会说明，并提供没有其他东西发送的最小编号。使用它会写入该音效垫的 `padTriggerCustom` 和 `padTriggerControl`，写入方式与“自有消息”和“控制器”两行相同。音效垫的消息在编辑器里改变时，它的绑定会跟着改变，除非另一个音效垫发送旧消息或新消息，或新消息已经有绑定：那时它会留在旧消息上，页面会说明，并提供一个按键来移除它。
+
+## 这台电脑的音效板
+
+“音效垫”页面有两面：“在调音台上”和“在这台电脑上”。第二面是一块由音效键组成的板，音效键在这台电脑上播放声音库里的声音：想要多少个就有多少个，分成你自己起名的页。一个音效键有名称、颜色、声音、音量和一种工作方式：“切换”（按一下播放，再按一下停止）、“单次播放”（每按一下都从头播放）或“按住”（按住时播放）。正在播放的音效键会显示播放到哪里，再按一下就停止；Esc、“停止所有声音”键以及同名的全局键盘快捷键都能停止一切。添加文件的方式是把文件拖到板上、从声音库里添加，或者从一个声音音效垫添加（当声音在声音库里有同名文件时，用它菜单里的“添加到音效板”）。音效键用拖动来移动，也可以用 Ctrl 加方向键。文件已经不在的声音会标为“缺失”，可以给它换一个。
+
+输出只需为整块板选一次：系统的常用输出，或调音台的一个通道，后者会通过该通道的推子把声音送进直播流。不会向调音台写入任何内容。这块板保存在数据文件夹的 `soundboard.json` 里，先写入临时文件，再改名。它带有 `version`；只有文件不存在才算空板，读不出来的文件会原样保留，版本比本程序所写版本更高的文件会在能读出的范围内显示，并且绝不会被覆盖，这样较新版本保存的内容就不会丢失。
+
+一个音效键可以由下面这些方式播放：
+
+- 在页面上点击或触摸；
+- 调音台的一个音效垫：在音效键的编辑器里，“由调音台上的音效垫播放”列出 MIDI 触发音效垫，所做的选择就是“设置”，“MIDI 绑定”里回应该音效垫消息的那条绑定（见“从音效垫出发”），当音效键的声音、音量、模式或输出变化时，音效键会让它保持最新。只有当这条绑定恰好还是音效键放进去的那个声音时，音效键才会动它：如果这期间音效垫改做了别的事，或者绑定已在“设置”里被删除，音效键就会放开这个音效垫，并说明这个音效垫现在做什么。选择一个“已有设置”的音效垫，会替换它的动作，说出被替换掉的动作，并提供“撤销”。音效键会记住它的音效垫所在的调音台，所以第二台调音台绝不会被写入同一个编号；一个音效垫只属于一个音效键；“按住”音效键如果放在不发送松开的音效垫上，会提示这一点：声音会一直播放到结束；
+- 全局键盘快捷键，在高级模式下：音效键随后会出现在“设置”，“键盘快捷键”里，名为“在音效板上播放 NAME”，并附有做同样事情的命令。请重新选择按键，让桌面来询问授权；
+- 命令行和本地 API：`openstentor sound play NAME`，以及带 `name` 的 `sound.play`。名称未知时返回 `unknown_sound`，两个音效键共用的名称返回 `invalid_params`，声音已不在时返回 `failed`，而应用没有运行时，`sound play` 返回 `not_running`，和其他需要应用运行的命令一样。按住时才播放的音效键，用这种方式请求时会一直播放到结束。通过网络（WebSocket、OSC）时，错误绝不带文件的路径：已不在的声音只用它音效键的名称来指明。
+
+一个声音如果在文件还在转换时就被停止（按 Esc、松开、`sound.stop`、移除音效键），转换结束后不会启动。最多同时播放 16 个声音。声音绝不会在应用打开时或导入之后自己启动：只有按键、音效垫、快捷键或命令才会启动。在演示模式下什么也听不到。
 
 ## 桌面：通知、键盘快捷键和通知区域
 

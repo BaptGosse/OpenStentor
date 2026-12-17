@@ -42,19 +42,20 @@ fn simulated_console_drives_the_window() {
 
     let physical = ui.get_physical_strips();
     assert_eq!(physical.row_count(), 6);
-    assert_eq!(ui.get_virtual_strips().row_count(), 3);
+    let virtual_strips = ui.get_virtual_strips();
+    assert_eq!(virtual_strips.row_count(), 3);
     assert!(physical.row_data(1).expect("strip").muted);
-    let fader = ElementHandle::find_by_accessible_label(&*ui, "Fader 1").next().expect("fader 1");
+    let fader = ElementHandle::find_by_accessible_label(&*ui, "Fader V3").next().expect("fader V3");
     assert_eq!(fader.accessible_value().as_deref(), Some(decibels(0.5).as_str()));
 
     backend.borrow_mut().transport_mut().change(Change::PropertyChanged {
-        path: vec![0, 0],
+        path: vec![0, 8],
         name: "faderLevel".into(),
         value: Value::Int(127),
     });
     assert!(backend.borrow_mut().pump(Duration::from_millis(5)).expect("pump"));
     bridge::apply(&ui, Update::State(backend.borrow().state()), &shows_dir);
-    let level = physical.row_data(0).expect("strip").level;
+    let level = virtual_strips.row_data(2).expect("strip").level;
     assert!((level - 1.0).abs() < f32::EPSILON, "rows are updated in place");
     assert_eq!(fader.accessible_value().as_deref(), Some(decibels(1.0).as_str()));
 

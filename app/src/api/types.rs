@@ -151,6 +151,19 @@ pub enum Command {
     /// Brings the application window to the front.
     #[serde(rename = "app.show")]
     AppShow,
+    /// The tiles of the soundboard of this computer, page by page.
+    #[serde(rename = "sounds.list")]
+    Sounds,
+    /// Presses the tile of the soundboard called `name`, whatever the case; a tile that plays while
+    /// held plays to its end.
+    #[serde(rename = "sound.play")]
+    SoundPlay { name: String },
+    /// Stops the tile called `name`, or every sound of this computer without `name`.
+    #[serde(rename = "sound.stop")]
+    SoundStop {
+        #[serde(default)]
+        name: Option<String>,
+    },
     #[serde(rename = "events.subscribe")]
     Subscribe(SubscribeParams),
     #[serde(rename = "events.unsubscribe")]
@@ -170,6 +183,7 @@ impl Command {
                 | Command::Recordings
                 | Command::Shows
                 | Command::Recorder
+                | Command::Sounds
                 | Command::ParamList
                 | Command::ParamGet { .. }
                 | Command::RawGet { .. }

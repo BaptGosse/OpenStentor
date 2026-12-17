@@ -218,6 +218,9 @@ impl Api {
         session: Option<&Session>,
         access: Access,
     ) -> Result<Json, ApiError> {
+        if let Some(answer) = super::tiles::answer(&command, access) {
+            return answer;
+        }
         let every = console == Some(EVERY_CONSOLE) && matches!(command, Command::Subscribe(_));
         let console = console.filter(|_| !every);
         let entry = self.roster.target(&command, console)?;

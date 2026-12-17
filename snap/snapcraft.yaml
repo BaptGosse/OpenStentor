@@ -1,0 +1,66 @@
+name: openstentor
+title: OpenStentor
+base: core24
+adopt-info: openstentor
+summary: Unofficial companion for the RODECaster Pro II
+description: |
+  OpenStentor controls a RODECaster Pro II from your Linux desktop: mixer, pads, recordings, backup and restore of your
+  shows. It talks to the console directly and does not need any other software. Independent project, not affiliated
+  with, endorsed by or sponsored by RODE.
+
+  Connect the plugs by hand after the installation, or the console stays out of reach:
+  snap connect openstentor:raw-usb
+
+  What does not work inside a snap: the udev rule and the freeze guard of the console (install the package or the
+  archive of the project on the host, see the installation guide), and the console storage, which needs the
+  system bus of UDisks2.
+license: MPL-2.0
+contact: https://github.com/BaptGosse/OpenStentor/issues
+issues: https://github.com/BaptGosse/OpenStentor/issues
+source-code: https://github.com/BaptGosse/OpenStentor
+website: https://github.com/BaptGosse/OpenStentor
+grade: devel
+confinement: strict
+platforms:
+  amd64:
+  arm64:
+
+apps:
+  openstentor:
+    command: usr/bin/openstentor
+    extensions: [gnome]
+    desktop: usr/share/applications/io.github.baptgosse.OpenStentor.desktop
+    plugs:
+      - audio-playback
+      - audio-record
+      - raw-usb
+      - removable-media
+      - network
+      - network-bind
+
+parts:
+  openstentor:
+    plugin: nil
+    source: .
+    build-packages:
+      - curl
+      - ca-certificates
+      - gcc
+      - pkg-config
+      - python3
+      - libfontconfig1-dev
+      - libxkbcommon-dev
+    stage-packages:
+      - ffmpeg
+      - pipewire-bin
+      - xdg-utils
+      - zenity
+      - libfontconfig1
+      - libxkbcommon0
+      - libxkbcommon-x11-0
+    override-build: |
+      curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
+      . "$HOME/.cargo/env"
+      cargo build --release --locked -p openstentor -p openstentor-device
+      GUARD=no packaging/linux/stage.sh target/release/openstentor "$CRAFT_PART_INSTALL" /usr
+      craftctl set version="$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"

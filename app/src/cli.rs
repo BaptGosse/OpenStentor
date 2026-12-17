@@ -21,6 +21,8 @@ Examples:
   openstentor channel V2 level 80%     Move a virtual fader
   openstentor pad press 1 4            Press pad 4 of bank 1
   openstentor pad save 1 4 --cut       Save the sound of pad 4 of bank 1, cut at its limits
+  openstentor sound play Airhorn       Play the tile Airhorn of the soundboard of this computer
+  openstentor sound stop               Stop every sound of this computer
   openstentor record start             Start recording
   openstentor record toggle            Start recording, or stop it when one runs
   openstentor mute-all                 Mute every channel at once
@@ -116,10 +118,13 @@ pub struct Cli {
     /// Light the lamps of the demo console, for screenshots
     #[arg(long, hide = true, requires = "demo")]
     pub busy: bool,
-    /// Settings page state for screenshots: section=N, search=TEXT, editor, report
+    /// Settings page state for screenshots: section=N, search=TEXT, editor, report; guide=N opens the setup
+    /// guide at step N, guide-absent shows its second step for a console that is refused
     #[arg(long, hide = true, value_name = "NAME")]
     pub state: Vec<String>,
-    /// What the demo computer shows on the Computer page: normal, basic, profile, absent or tools
+    /// What the demo computer shows on the Computer page: normal, basic, profile, absent or tools; on
+    /// Channels, `arrange` opens the arrangement of the faders with changes pending, `arrange-layouts` adds its saved
+    /// list, `arrange-question` the question asked before a source is heard at once
     #[arg(long, hide = true, requires = "demo", value_name = "NAME")]
     pub computer_state: Option<String>,
     /// Bring the Shows page of the demo console to a state, for screenshots
@@ -143,6 +148,8 @@ pub enum Page {
     /// Every component in every state, for screenshots
     #[value(hide = true)]
     Gallery,
+    /// The setup guide, as on a first start
+    Guide,
 }
 
 impl Page {
@@ -158,6 +165,7 @@ impl Page {
             Page::Recordings => 7,
             Page::Computer => 8,
             Page::Gallery => 100,
+            Page::Guide => 101,
         }
     }
 
@@ -195,6 +203,8 @@ pub enum Cmd {
     },
     /// Press a pad
     Pad(PadArgs),
+    /// The soundboard of this computer: play, stop or list its tiles
+    Sound(SoundArgs),
     /// Choose the pad bank shown on the console
     Bank(BankArgs),
     /// Control the recorder
@@ -306,6 +316,30 @@ pub enum PadAction {
         #[arg(long, value_name = "DIR")]
         output: Option<PathBuf>,
     },
+}
+
+#[derive(Args, Debug)]
+pub struct SoundArgs {
+    #[command(subcommand)]
+    pub action: SoundAction,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum SoundAction {
+    /// Press a tile of the soundboard by its name, whatever the case; a tile that plays while held plays
+    /// to its end
+    Play {
+        /// The name of the tile; several words are one name
+        #[arg(required = true, num_args = 1..)]
+        name: Vec<String>,
+    },
+    /// Stop a tile, or every sound of this computer without a name
+    Stop {
+        /// The name of the tile
+        name: Vec<String>,
+    },
+    /// List the tiles page by page
+    List,
 }
 
 #[derive(Args, Debug)]
@@ -607,6 +641,13 @@ fn task(command: Cmd) -> Result<Option<Task>, clap::Error> {
         Cmd::Pad(PadArgs { action: PadAction::Save { bank, pad, cut, output } }) => {
             call(Command::PadSave { bank, pad, cut, output })
         }
+        Cmd::Sound(SoundArgs { action }) => call(match action {
+            SoundAction::Play { name } => Command::SoundPlay { name: name.join(" ") },
+            SoundAction::Stop { name } => {
+                Command::SoundStop { name: (!name.is_empty()).then(|| name.join(" ")) }
+            }
+            SoundAction::List => Command::Sounds,
+        }),
         Cmd::Bank(BankArgs { action }) => call(match action {
             BankAction::Select { bank } => Command::BankSelect { bank },
             BankAction::Next => Command::BankStep { step: 1 },
@@ -873,6 +914,25 @@ mod tests {
             Task::Call(Command::ShowSave { include_credentials: true, output: None })
         );
         assert_eq!(run(&["raise"]).task, Task::Call(Command::AppShow));
+    }
+
+    #[test]
+    fn the_soundboard_plays_stops_and_lists() {
+        assert_eq!(
+            run(&["sound", "play", "Airhorn"]).task,
+            Task::Call(Command::SoundPlay { name: "Airhorn".into() })
+        );
+        assert_eq!(
+            run(&["sound", "play", "Sad", "trombone"]).task,
+            Task::Call(Command::SoundPlay { name: "Sad trombone".into() })
+        );
+        assert_eq!(run(&["sound", "stop"]).task, Task::Call(Command::SoundStop { name: None }));
+        assert_eq!(
+            run(&["sound", "stop", "Airhorn"]).task,
+            Task::Call(Command::SoundStop { name: Some("Airhorn".into()) })
+        );
+        assert_eq!(run(&["sound", "list"]).task, Task::Call(Command::Sounds));
+        assert!(parse(&["sound", "play"]).is_err());
     }
 
     #[test]

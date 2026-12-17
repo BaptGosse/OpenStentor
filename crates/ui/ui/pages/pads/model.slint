@@ -463,3 +463,93 @@ export global PadsComputer {
     callback allow-keys();
     callback action-selected(int);
 }
+
+export struct SoundTile {
+    id: int,
+    name: string,
+    colour: color,
+    colour-index: int,
+    file: string,
+    file-name: string,
+    volume: int,
+    /// 0 toggle, 1 one shot, 2 hold.
+    mode: int,
+    /// "Bank 2 pad 3" when a pad of the console plays this tile.
+    pad-text: string,
+    /// The file is not on this computer any more.
+    gone: bool,
+    playing: bool,
+    progress: float,
+    shortcut: bool,
+}
+
+export global Soundboard {
+    /// The soundboard is shown in place of the pads of the console.
+    in-out property <bool> open;
+    /// The tiles of the page shown.
+    in property <[SoundTile]> tiles;
+    in property <[string]> pages;
+    in-out property <int> page;
+    /// The name of the page shown, as it was typed; empty when it has none.
+    in property <string> page-name;
+    /// The tile the keys and the editor act on, or -1.
+    in property <int> selected: -1;
+    in property <SoundTile> chosen;
+    /// Clicking a tile chooses it instead of playing it.
+    in-out property <bool> editing;
+    /// The library is open in the side column.
+    in-out property <bool> library;
+    /// The tile the library chooses a sound for, or -1 to add tiles.
+    in-out property <int> library-tile: -1;
+    in property <[string]> outputs;
+    in-out property <int> output;
+    in property <bool> output-ok;
+    in property <bool> volume-ok;
+    /// The pads of the console that can play a tile, first "No pad".
+    in property <[string]> pad-choices;
+    in property <int> pad-choice;
+    in property <bool> pad-offered;
+    /// Says what a tile put its sound over on its pad, which `undo-pad` gives back; empty when it
+    /// replaced nothing.
+    in property <string> pad-taken;
+    /// The file of the soundboard cannot be read, so it is left alone.
+    in property <bool> damaged;
+    /// The file was written by a newer version, so it is shown and never written over.
+    in property <bool> newer;
+    in property <bool> any-playing;
+    /// 1 asks whether to remove the tile chosen, 2 the page shown.
+    in-out property <int> confirm;
+
+    callback refresh();
+    callback press(int);
+    callback release(int);
+    callback test(int);
+    callback stop-all();
+    callback select(int);
+    callback cursor(int, int, int);
+    callback step(int, int);
+    callback rename-tile(int, string);
+    callback set-colour(int, int);
+    callback set-volume(int, int);
+    callback set-mode(int, int);
+    callback set-shortcut(int, bool);
+    callback set-pad(int, int);
+    callback undo-pad();
+    /// A name is being typed, not confirmed yet: the tile or the page, and what is typed.
+    callback tile-name-typed(int, string);
+    callback page-name-typed(int, string);
+    /// Lets go of the tiles that a press holds down.
+    callback release-held();
+    callback move-to-page(int, int);
+    callback remove-tile(int);
+    callback sound-chosen(string);
+    callback add-sound(string);
+    callback dropped(data-transfer, int);
+    callback add-page();
+    callback select-page(int);
+    callback rename-page(int, string);
+    callback remove-page(int);
+    callback set-output(int);
+    callback add-from-pad(int);
+    pure callback drag-kind(data-transfer) -> int;
+}

@@ -26,6 +26,9 @@ openstentor mute-all [on|off|toggle]            # alle kanaler på én gang, til
 openstentor pad press BANK PAD
 openstentor pad shown PAD                       # en pad i den bank, som konsollen viser nu
 openstentor pad save BANK PAD [--cut] [--output DIR]   # gemmer lyden fra en pad på denne computer
+openstentor sound play NAME                     # en flise på soundboardet på denne computer, uanset store og små bogstaver
+openstentor sound stop [NAME]                   # én flise, eller alle lyde fra denne computer
+openstentor sound list                          # fliserne, side for side
 openstentor bank select N | next | previous
 openstentor record start|pause|resume|stop|toggle|marker|status
 openstentor show list | save [--include-credentials] [--output DIR]   # (også: save-show)
@@ -80,7 +83,7 @@ understøttes ikke.
 
 | Metode | Parametre | Resultat |
 |---|---|---|
-| `api.version` | ingen | `{api_version, app, app_version}` |
+| `api.version` | ingen | `{api_version, app, app_version}`; på den lokale socket også `program`, den kopi der svarer, og `folder`, hvor den har sine filer |
 | `consoles.list` | ingen | `[{number, name, model, state, shown}]`, med `key` på den lokale socket |
 | `state.get` | ingen | forbindelse, konsol, `channels[]`, den aktuelle padbank, optager |
 | `channels.list` | ingen | `[{channel, label, name, title?, virtual, muted, listening, level}]`; `title` er det navn, kanalen er givet, og mangler, når der ikke er noget |
@@ -99,6 +102,9 @@ understøttes ikke.
 | `param.list` / `param.get` / `param.set` | `name` [, `value`] | se nedenfor |
 | `midi.note` | `channel` 1 til 16, `note`, `velocity` (100), `duration_ms` (100, højst 5000) | `{ok}` |
 | `app.show` | ingen | `{ok}`, henter vinduet frem |
+| `sounds.list` | ingen | `{output, pages: [{page, name, tiles: [{name, mode, volume, playing, gone, file}]}]}`; `file` kun på den lokale socket |
+| `sound.play` | `name` | `{ok}`: trykker på soundboardets flise med navnet `name`; der skal ikke bruges nogen konsol |
+| `sound.stop` | `name` (uden det alle lyde) | `{ok, stopped}` |
 | `events.subscribe` / `events.unsubscribe` | se Begivenheder | `{subscribed}` |
 | `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | kun lokal socket |
 
@@ -112,6 +118,12 @@ computeren: de skrives aldrig til konsollen, og den konsol, der spørges, afgør
 Et **niveau** kan kun sættes på virtuelle fadere. En fysisk kanals niveau følger dens hardwarefader;
 da det viste sig at afbryde lyden på en rigtig konsol at skrive det fra et program, afvises det.
 `raw.set` afviser også `mixLevelWithAnchor`.
+
+En rå skrivning af `channelInputSource` kontrolleres på samme måde som siden Kanaler kontrollerer valget af en kilde.
+Uden `unsafe: true` (`--unsafe`) nævner fejlen årsagen, når kilden ville stå på to kanaler på én gang eller ville
+blive hørt, så snart den kommer (fader oppe, kanal i aflytning, et eget niveau i en mix eller en fader, hvis position
+konsollen ikke oplyser). Med flaget går skrivningen igennem uændret: rå adgang fjerner aldrig en kilde fra en anden
+kanal.
 
 `recorder.start` kræver en optager i hvile, `pause` en, der optager, `resume` en, der er sat på pause, og `stop`
 og `marker` en, der kører; alt andet giver `wrong_state` (der er ingen knap, der skifter og gør det modsatte
@@ -174,7 +186,8 @@ Strengen `error.data.code` og JSON-RPC-nummeret ændres aldrig:
 -32602, `internal` -32603, `not_connected` -32000, `unknown_channel` -32001, `ambiguous_channel`
 -32002, `unknown_pad` -32003, `unknown_parameter` -32004, `read_only` -32005, `not_allowed`
 -32006, `wrong_state` -32007, `timeout` -32008, `too_large` -32009, `unsupported` -32010,
-`failed` -32011, `not_running` -32012, `unknown_console` -32013, `ambiguous_console` -32014.
+`failed` -32011, `not_running` -32012, `unknown_console` -32013, `ambiguous_console` -32014,
+`unknown_sound` -32015.
 
 ## Eksempler
 
@@ -413,6 +426,47 @@ editoren det og tilbyder det laveste nummer, som intet andet sender. At bruge de
 “Egen meddelelse” og “Controller”. En pads binding følger dens meddelelse, når den ændres i editoren, medmindre en anden
 pad sender den gamle eller den nye, eller den nye allerede har en binding: Så bliver den på den gamle meddelelse, og
 siden siger det med en tast til at fjerne den.
+
+## Soundboardet på denne computer
+
+Siden Pads har to sider, “På konsollen” og “På denne computer”. Den anden er et bræt af fliser, der afspiller lyde fra
+lydbiblioteket på denne computer: så mange fliser, som du vil, på sider, som du selv navngiver. En flise har et navn,
+en farve, en lyd, en lydstyrke og en måde at virke på: Skift (ét tryk afspiller, endnu et stopper), Én gang (hvert
+tryk afspiller den fra begyndelsen) eller Hold (den spiller, så længe du holder den nede). En flise, der spiller,
+viser, hvor langt den er, og stopper, når du trykker på den igen; Esc, tasten “Stop alle lyde” og den globale
+tastaturgenvej med samme navn stopper alt. Filer tilføjer du ved at slippe dem på brættet, fra biblioteket eller fra
+en lyd-pad (“Føj til soundboardet” i dens menu, når lyden ligger i biblioteket under samme navn). Fliser flytter du
+ved at trække dem eller med Ctrl og piletasterne. En lyd, hvis fil er væk, markeres “Mangler” og kan få en anden.
+
+Udgangen vælges én gang for brættet: systemets sædvanlige udgang eller en kanal på konsollen, som fører lyden ind i
+streamen gennem den kanals fader. Der skrives intet til konsollen. Brættet gemmes i `soundboard.json` i datamappen,
+skrevet til en midlertidig fil og derefter omdøbt. Det har en `version`; kun en manglende fil er et tomt bræt, en fil,
+der ikke kan læses, lades urørt, og en fil med en højere version end den, dette program skriver, vises, så vidt den
+kan læses, og overskrives aldrig, så intet, som en nyere version har gemt, går tabt.
+
+En flise kan afspilles af:
+
+- et klik eller et tryk på siden;
+- en pad på konsollen: i flisens editor viser “Afspilles af en pad på konsollen” MIDI-udløserpads, og valget er
+  bindingen under Indstillinger, MIDI-bindinger, der svarer på padens meddelelse (se Fra en pad), som flisen holder
+  ajour, når dens lyd, lydstyrke, måde eller udgangen ændres. Flisen rører kun ved den binding, så længe den er præcis
+  den lyd, som flisen lagde i den: hvis padden i mellemtiden gør noget andet, eller bindingen er fjernet under
+  Indstillinger, giver flisen slip på padden og siger, hvad padden gør nu. Vælger du en pad, der er “allerede
+  indstillet”, erstatter det dens handling, nævner den handling, der forsvinder, og tilbyder “Fortryd”. Flisen husker
+  konsollen for sin pad, så en anden konsol aldrig får skrevet det samme nummer; en pad hører til én flise; en
+  Hold-flise på en pad, der ikke sender slip, siger det: Lyden ville spille til ende;
+- en global tastaturgenvej, i avanceret tilstand: Flisen står så under Indstillinger, Tastaturgenveje, som “Afspil
+  NAME på soundboardet”, med den kommando, der gør det samme. Vælg tasterne igen, så skrivebordet spørger om det;
+- kommandolinjen og den lokale API: `openstentor sound play NAME`, `sound.play` med `name`. Et ukendt navn er
+  `unknown_sound`, et navn, som to fliser deler, er `invalid_params`, en lyd, der er væk, er `failed`, og når
+  programmet ikke kører, er `sound play` `not_running` ligesom de andre kommandoer, der har brug for det. En flise,
+  der spiller, mens den holdes, spiller til ende, når den bliver bedt om det på denne måde. Over netværket (WebSocket,
+  OSC) indeholder fejlene aldrig stien til en fil: En lyd, der er væk, nævnes kun med navnet på sin flise.
+
+En lyd, der blev stoppet (Esc, et slip, `sound.stop`, fjernelse af flisen), mens dens fil stadig blev konverteret,
+starter ikke, når konverteringen er færdig. Højst 16 lyde spiller på én gang. En lyd starter aldrig af sig selv, når
+programmet åbnes, eller efter en import: Kun et tryk, en pad, en genvej eller en kommando starter en. I
+demonstrationstilstand høres intet.
 
 ## Skrivebord: beskeder, tastaturgenveje og meddelelsesfeltet
 

@@ -1,0 +1,718 @@
+/// The soundboard of this computer, reached from the Pads page as "On this computer": tiles of the
+/// look of the pads, each playing a sound of the library. Nothing here is written to the console.
+
+import { Theme, Ui, Button, ButtonKind, IconButton, Icons, Icon, Select, Segmented, Slider, TextField, Palette, ScrollArea, Legend, Note, Heading, EmptyState, Dialog, ContextMenu, MenuEntry, Switch } from "../../components.slint";
+import { PadsPage, Soundboard, SoundTile } from "model.slint";
+import { PadFace } from "tiles.slint";
+import { LibraryPanel } from "library.slint";
+
+/// One tile: a pad of the board, pressed to play. Drag it to move it, drop sounds on it.
+component TileCell inherits DropArea {
+    in property <SoundTile> tile;
+    in property <bool> selected;
+    callback clicked();
+    callback down();
+    callback up();
+    callback context(length, length);
+    callback dropped-here(data-transfer);
+    can-drop(event) => {
+        let kind = Soundboard.drag-kind(event.data);
+        if kind == 1 { return DragAction.move; }
+        if kind == 2 { return DragAction.copy; }
+        return DragAction.none;
+    }
+    dropped(event) => {
+        root.dropped-here(event.data);
+        return event.proposed-action;
+    }
+    drag := DragArea {
+        enabled: Soundboard.editing || root.tile.mode != 2;
+        data: PadsPage.make-drag("tile:" + root.tile.id);
+        allow-move: true;
+        allow-copy: false;
+        Rectangle {
+            face := PadFace {
+                width: 100%;
+                height: 100%;
+                pad: {
+                    present: true,
+                    name: root.tile.name,
+                    colour: root.tile.colour,
+                    active: root.tile.playing,
+                    progress: root.tile.progress
+                };
+                slot: 0;
+                spoken: root.tile.gone ? @tr("{}, its sound is gone", root.tile.name) : root.tile.name;
+                tip: root.tile.gone ? @tr("The sound is gone from this computer. Choose another one.") : "";
+                selected: root.selected;
+                target: root.has-drag;
+                lifted: drag.dragging;
+                clicked => { root.clicked(); }
+                changed pressed => {
+                    if self.pressed {
+                        root.down();
+                    } else {
+                        root.up();
+                    }
+                }
+                secondary-clicked(x, y) => {
+                    root.context(face.absolute-position.x + x, face.absolute-position.y + y);
+                }
+            }
+            if root.tile.gone && Ui.compact: Rectangle {
+                x: 6px;
+                y: 6px;
+                width: 24px;
+                height: 24px;
+                border-radius: 12px;
+                background: #000000b3;
+                HorizontalLayout {
+                    alignment: center;
+                    VerticalLayout {
+                        alignment: center;
+                        Icon {
+                            glyph: Icons.warning;
+                            size: 14px;
+                            tint: #ffffff;
+                        }
+                    }
+                }
+            }
+            if root.tile.gone && !Ui.compact: Rectangle {
+                x: 6px;
+                y: 6px;
+                width: parent.width - 12px;
+                height: 24px;
+                border-radius: 12px;
+                background: #000000b3;
+                HorizontalLayout {
+                    padding-left: 6px;
+                    padding-right: 8px;
+                    spacing: 4px;
+                    alignment: start;
+                    VerticalLayout {
+                        alignment: center;
+                        Icon {
+                            glyph: Icons.warning;
+                            size: 14px;
+                            tint: #ffffff;
+                        }
+                    }
+                    Text {
+                        text: @tr("Missing");
+                        color: #ffffff;
+                        font-size: Theme.text-small;
+                        font-weight: Theme.bold;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The tiles of the page, in rows that follow the width, with what is dropped on the board.
+component TileGrid inherits DropArea {
+    out property <int> columns: max(1, floor((root.width - Theme.s3 + root.gap) / (root.tile-size + root.gap)));
+    property <length> tile-size: Ui.compact ? 96px : 112px;
+    property <length> gap: Ui.compact ? 12px : 16px;
+    property <length> pitch: root.tile-size + root.gap;
+    property <int> rows: ceil(Soundboard.tiles.length / root.columns);
+    callback context(int, length, length);
+    can-drop(event) => {
+        let kind = Soundboard.drag-kind(event.data);
+        if kind == 1 { return DragAction.move; }
+        if kind == 2 { return DragAction.copy; }
+        return DragAction.none;
+    }
+    dropped(event) => {
+        Soundboard.dropped(event.data, -1);
+        return event.proposed-action;
+    }
+    if Soundboard.tiles.length == 0: VerticalLayout {
+        width: 100%;
+        height: 100%;
+        alignment: start;
+        spacing: Theme.s4;
+        EmptyState {
+            title: root.has-drag ? @tr("Drop the sounds here") : @tr("No tiles yet");
+            message: @tr("Drop sound files here, or add them from your library. Each one becomes a tile that plays it.");
+        }
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                text: @tr("Add from the library");
+                icon: Icons.folder;
+                kind: ButtonKind.main;
+                clicked => {
+                    Soundboard.library-tile = -1;
+                    Soundboard.library = true;
+                }
+            }
+        }
+    }
+    if Soundboard.tiles.length > 0: ScrollArea {
+        width: 100%;
+        height: 100%;
+        space-below: Theme.s4;
+        space-right: Theme.s3;
+        grid := Rectangle {
+            height: root.rows * root.pitch;
+            for tile[i] in Soundboard.tiles: TileCell {
+                x: mod(i, root.columns) * root.pitch;
+                y: floor(i / root.columns) * root.pitch;
+                width: root.tile-size;
+                height: root.tile-size;
+                tile: tile;
+                selected: Soundboard.selected == tile.id;
+                clicked => {
+                    Soundboard.select(tile.id);
+                    if !Soundboard.editing && tile.mode != 2 {
+                        Soundboard.press(tile.id);
+                    }
+                }
+                down => {
+                    if !Soundboard.editing && tile.mode == 2 {
+                        Soundboard.select(tile.id);
+                        Soundboard.press(tile.id);
+                    }
+                }
+                up => { Soundboard.release(tile.id); }
+                context(x, y) => {
+                    Soundboard.select(tile.id);
+                    root.context(i, x, y);
+                }
+                dropped-here(data) => { Soundboard.dropped(data, tile.id); }
+            }
+        }
+    }
+}
+
+/// A small caption above a control.
+component Part inherits VerticalLayout {
+    in property <string> label;
+    spacing: Theme.s1;
+    Legend {
+        text: root.label;
+    }
+
+    @children
+}
+
+/// The name of the page shown and its removal, in the editing of the board.
+component PageEditor inherits VerticalLayout {
+    property <string> name-now: Soundboard.page-name;
+    property <int> page-now: Soundboard.page;
+    spacing: Theme.s2;
+    init => { name.text = Soundboard.page-name; }
+    changed name-now => { name.text = root.name-now; }
+    changed page-now => { name.text = Soundboard.page-name; }
+
+    Part {
+        label: @tr("Name of the page");
+        name := TextField {
+            label: @tr("Name of the page");
+            placeholder: @tr("Page {}", Soundboard.page + 1);
+            edited(text) => { Soundboard.page-name-typed(Soundboard.page, text); }
+            accepted(text) => { Soundboard.rename-page(Soundboard.page, text); }
+            changed focused => {
+                if !self.focused {
+                    Soundboard.rename-page(Soundboard.page, self.text);
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        alignment: start;
+        Button {
+            text: @tr("Remove page");
+            kind: ButtonKind.quiet;
+            enabled: Soundboard.tiles.length > 0 || Soundboard.pages.length > 1;
+            clicked => { Soundboard.confirm = 2; }
+        }
+    }
+}
+
+/// What the tile chosen does and looks like.
+component TileEditor inherits VerticalLayout {
+    in property <SoundTile> tile;
+    property <string> name-now: root.tile.name;
+    property <int> tile-id: root.tile.id;
+    spacing: Theme.s4;
+    init => { name.text = root.tile.name; }
+    changed name-now => { name.text = root.name-now; }
+    changed tile-id => { name.text = root.tile.name; }
+
+    HorizontalLayout {
+        spacing: Theme.s2;
+        Heading {
+            text: @tr("Tile");
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        IconButton {
+            icon: Icons.close;
+            small: true;
+            label: @tr("Close the tile editor");
+            clicked => { Soundboard.editing = false; }
+        }
+    }
+
+    Part {
+        label: @tr("Name");
+        name := TextField {
+            label: @tr("Name");
+            edited(text) => { Soundboard.tile-name-typed(root.tile.id, text); }
+            accepted(text) => { Soundboard.rename-tile(root.tile.id, text); }
+            changed focused => {
+                if !self.focused {
+                    Soundboard.rename-tile(root.tile.id, self.text);
+                }
+            }
+        }
+    }
+
+    Part {
+        label: @tr("Sound");
+        spacing: Theme.s2;
+        Text {
+            text: root.tile.file-name;
+            color: root.tile.gone ? Theme.red-text : Theme.legend;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+        if root.tile.gone: Text {
+            text: @tr("The sound is gone from this computer. Choose another one.");
+            color: Theme.red-text;
+            font-size: Theme.text-small;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                text: root.tile.gone ? @tr("Choose another sound…") : @tr("Change the sound…");
+                clicked => {
+                    Soundboard.library-tile = root.tile.id;
+                    Soundboard.library = true;
+                }
+            }
+        }
+    }
+
+    Part {
+        label: @tr("Colour");
+        HorizontalLayout {
+            alignment: start;
+            Palette {
+                colours: PadsPage.palette;
+                names: PadsPage.palette-names;
+                columns: 6;
+                cell: 34px;
+                current: root.tile.colour-index;
+                selected(i) => { Soundboard.set-colour(root.tile.id, i); }
+            }
+        }
+    }
+
+    if Soundboard.volume-ok: Part {
+        label: @tr("Volume");
+        Slider {
+            label: @tr("Volume");
+            value: root.tile.volume;
+            minimum: 0;
+            maximum: 100;
+            step: 1;
+            unit: "%";
+            released(v) => { Soundboard.set-volume(root.tile.id, round(v)); }
+        }
+    }
+
+    Part {
+        label: @tr("Pressing it");
+        spacing: Theme.s2;
+        HorizontalLayout {
+            alignment: start;
+            Segmented {
+                label: @tr("Pressing it");
+                options: [@tr("Toggle"), @tr("One shot"), @tr("Hold")];
+                current: root.tile.mode;
+                selected(i) => { Soundboard.set-mode(root.tile.id, i); }
+            }
+        }
+        Legend {
+            text: root.tile.mode == 0 ? @tr("Press once to play, press again to stop.") : root.tile.mode == 1 ? @tr("Each press plays it from the start, to its end.") : @tr("Plays while the pad is held down.");
+            wrap: word-wrap;
+        }
+    }
+
+    HorizontalLayout {
+        spacing: Theme.s2;
+        alignment: start;
+        Button {
+            text: root.tile.playing ? @tr("Stop") : @tr("Play");
+            icon: root.tile.playing ? Icons.stop : Icons.play;
+            enabled: !root.tile.gone;
+            clicked => { Soundboard.test(root.tile.id); }
+        }
+    }
+
+    if Soundboard.pad-offered: VerticalLayout {
+        spacing: Theme.s2;
+        Select {
+            label: @tr("Played by a pad of the console");
+            options: Soundboard.pad-choices;
+            current: Soundboard.pad-choice;
+            selected(i) => { Soundboard.set-pad(root.tile.id, i); }
+        }
+        if Soundboard.pad-taken != "": Legend {
+            text: Soundboard.pad-taken;
+            wrap: word-wrap;
+        }
+        if Soundboard.pad-taken != "": HorizontalLayout {
+            alignment: start;
+            Button {
+                text: @tr("Undo");
+                icon: Icons.undo;
+                clicked => { Soundboard.undo-pad(); }
+            }
+        }
+    }
+    if !Soundboard.pad-offered: Part {
+        label: @tr("Played by a pad of the console");
+        Legend {
+            text: @tr("No pad of the console is a MIDI trigger yet. Give a pad that type to play this tile from it.");
+            wrap: word-wrap;
+        }
+    }
+
+    Part {
+        label: @tr("Copy to the console");
+        spacing: Theme.s2;
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                text: PadsPage.selected-slot >= 0 ? @tr("Send to pad {}", PadsPage.selected-slot + 1) : @tr("Send to a pad");
+                enabled: PadsPage.pads.length > 0 && PadsPage.selected-slot >= 0 && !PadsPage.session-active && !root.tile.gone;
+                tip: @tr("The console's controls pause for a few seconds while the sound is sent.");
+                clicked => { PadsPage.library-send(root.tile.file, PadsPage.bank * PadsPage.pads-per-bank + PadsPage.selected-slot); }
+            }
+        }
+        Legend {
+            text: @tr("Copies the sound to the pad chosen under “On the console”.");
+            wrap: word-wrap;
+        }
+    }
+
+    if Ui.advanced: Part {
+        label: @tr("Keyboard shortcut");
+        spacing: Theme.s2;
+        HorizontalLayout {
+            alignment: start;
+            Switch {
+                text: @tr("Keyboard shortcut");
+                checked: root.tile.shortcut;
+                toggled(on) => { Soundboard.set-shortcut(root.tile.id, on); }
+            }
+        }
+        Legend {
+            text: @tr("The key is chosen in Settings, with the other keyboard shortcuts. Choose the keys again there so that your desktop asks for this one.");
+            wrap: word-wrap;
+        }
+    }
+
+    if Ui.advanced && Soundboard.pages.length > 1: Select {
+        label: @tr("Page");
+        options: Soundboard.pages;
+        current: Soundboard.page;
+        selected(i) => { Soundboard.move-to-page(root.tile.id, i); }
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        Button {
+            text: @tr("Remove tile");
+            kind: ButtonKind.danger;
+            clicked => { Soundboard.confirm = 1; }
+        }
+    }
+
+    Rectangle {
+        height: 1px;
+        background: Theme.line;
+    }
+
+    PageEditor { }
+}
+
+/// Where the sounds of the board play.
+component BoardPanel inherits VerticalLayout {
+    spacing: Theme.s4;
+    if Soundboard.output-ok: Select {
+        label: @tr("Plays on");
+        options: Soundboard.outputs;
+        current: Soundboard.output;
+        tip: @tr("This sound plays from the computer, not from the console. To bring it to the stream, play it on a channel of the console: it reaches the mix through the fader of that channel.");
+        selected(i) => { Soundboard.set-output(i); }
+    }
+    if !Soundboard.output-ok: Part {
+        label: @tr("Plays on");
+        Legend {
+            text: @tr("The usual output of this system. It cannot be chosen here.");
+            wrap: word-wrap;
+        }
+    }
+}
+
+export component SoundboardView inherits Rectangle {
+    property <length> side: Ui.compact ? 20px : 28px;
+    property <length> edge: Ui.compact ? 20px : 32px;
+    property <length> bottom: Ui.compact ? 16px : 28px;
+    property <int> menu-index: -1;
+    property <SoundTile> menu-tile: Soundboard.tiles[max(0, root.menu-index)];
+    background: Theme.desk;
+    init => {
+        Soundboard.refresh();
+        keys.focus();
+    }
+
+    keys := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                if Soundboard.library {
+                    Soundboard.library = false;
+                } else {
+                    Soundboard.stop-all();
+                }
+                return accept;
+            }
+            if event.modifiers.control && !event.modifiers.alt && !event.modifiers.meta && Soundboard.selected >= 0 {
+                if event.text == Key.LeftArrow { Soundboard.step(Soundboard.selected, -1); return accept; }
+                if event.text == Key.RightArrow { Soundboard.step(Soundboard.selected, 1); return accept; }
+                if event.text == Key.UpArrow { Soundboard.step(Soundboard.selected, -grid.columns); return accept; }
+                if event.text == Key.DownArrow { Soundboard.step(Soundboard.selected, grid.columns); return accept; }
+            }
+            if event.modifiers.control || event.modifiers.alt || event.modifiers.meta {
+                return reject;
+            }
+            if event.text == Key.LeftArrow { Soundboard.cursor(-1, 0, grid.columns); return accept; }
+            if event.text == Key.RightArrow { Soundboard.cursor(1, 0, grid.columns); return accept; }
+            if event.text == Key.UpArrow { Soundboard.cursor(0, -1, grid.columns); return accept; }
+            if event.text == Key.DownArrow { Soundboard.cursor(0, 1, grid.columns); return accept; }
+            if event.text == Key.Delete && Soundboard.selected >= 0 {
+                Soundboard.confirm = 1;
+                return accept;
+            }
+            if event.text == "e" && !event.repeat {
+                Soundboard.release-held();
+                Soundboard.editing = !Soundboard.editing;
+                return accept;
+            }
+            reject
+        }
+
+        VerticalLayout {
+            padding-left: root.side;
+            padding-right: root.edge;
+            padding-top: Theme.s3;
+            padding-bottom: root.bottom;
+            spacing: Theme.s3;
+            HorizontalLayout {
+                spacing: Theme.s2;
+                VerticalLayout {
+                    alignment: center;
+                    Select {
+                        label: @tr("Page");
+                        options: Soundboard.pages;
+                        current: Soundboard.page;
+                        min-width: 200px;
+                        max-width: 280px;
+                        selected(i) => { Soundboard.select-page(i); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: Icons.plus;
+                        label: @tr("New page");
+                        clicked => { Soundboard.add-page(); }
+                    }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: @tr("Add");
+                        label: @tr("Add sounds");
+                        tip: @tr("Add sounds");
+                        icon: Icons.folder;
+                        on: Soundboard.library && Soundboard.library-tile < 0;
+                        clicked => {
+                            if Soundboard.library && Soundboard.library-tile < 0 {
+                                Soundboard.library = false;
+                            } else {
+                                Soundboard.library-tile = -1;
+                                Soundboard.library = true;
+                            }
+                        }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: @tr("Edit");
+                        label: @tr("Edit tiles");
+                        tip: @tr("Edit tiles");
+                        icon: Icons.edit;
+                        on: Soundboard.editing;
+                        clicked => {
+                            Soundboard.release-held();
+                            Soundboard.editing = !Soundboard.editing;
+                            if Soundboard.editing {
+                                Soundboard.library = false;
+                            }
+                        }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: @tr("Stop all");
+                        label: @tr("Stop all sounds");
+                        icon: Icons.stop;
+                        enabled: Soundboard.any-playing;
+                        tip: @tr("Stops every sound of this computer. The Escape key does the same.");
+                        clicked => { Soundboard.stop-all(); }
+                    }
+                }
+            }
+            if Soundboard.damaged: Text {
+                text: @tr("The file of the soundboard cannot be read, so it was left alone. Nothing you change here is kept.");
+                color: Theme.orange;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
+            }
+            if Soundboard.newer && !Soundboard.damaged: Text {
+                text: @tr("The soundboard was saved by a newer version of OpenStentor, so it was left alone. Nothing you change here is kept.");
+                color: Theme.orange;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: Ui.compact ? 20px : 28px;
+                grid := TileGrid {
+                    horizontal-stretch: 1;
+                    min-width: 200px;
+                    context(index, x, y) => {
+                        root.menu-index = index;
+                        menu.open(min(x - root.absolute-position.x, root.width - 248px), min(y - root.absolute-position.y, root.height - 260px));
+                    }
+                }
+                VerticalLayout {
+                    width: Ui.compact ? 300px : 340px;
+                    if Soundboard.library: VerticalLayout {
+                        vertical-stretch: 1;
+                        spacing: Theme.s3;
+                        HorizontalLayout {
+                            spacing: Theme.s2;
+                            Heading {
+                                text: Soundboard.library-tile >= 0 ? @tr("Choose a sound for the tile") : @tr("Sound library");
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                                wrap: word-wrap;
+                            }
+                            IconButton {
+                                icon: Icons.close;
+                                small: true;
+                                label: @tr("Close the library");
+                                clicked => { Soundboard.library = false; }
+                            }
+                        }
+                        LibraryPanel {
+                            vertical-stretch: 1;
+                            for-board: true;
+                            board-tile: Soundboard.library-tile;
+                        }
+                    }
+                    if !Soundboard.library && Soundboard.editing && Soundboard.selected >= 0: ScrollArea {
+                        vertical-stretch: 1;
+                        space-below: Theme.s2;
+                        space-right: Theme.s3;
+                        more-rule: true;
+                        TileEditor {
+                            tile: Soundboard.chosen;
+                        }
+                    }
+                    if !Soundboard.library && Soundboard.editing && Soundboard.selected < 0: ScrollArea {
+                        vertical-stretch: 1;
+                        space-below: Theme.s2;
+                        space-right: Theme.s3;
+                        spacing: Theme.s4;
+                        more-rule: true;
+                        Note {
+                            text: @tr("Choose a tile to change its name, colour and sound.");
+                        }
+                        PageEditor { }
+                    }
+                    if !Soundboard.library && !Soundboard.editing: VerticalLayout {
+                        vertical-stretch: 1;
+                        alignment: start;
+                        BoardPanel { }
+                    }
+                }
+            }
+        }
+    }
+
+    property <[MenuEntry]> entries: [
+        { id: 0, text: root.menu-tile.playing ? @tr("Stop") : @tr("Play"), glyph: root.menu-tile.playing ? Icons.stop : Icons.play, enabled: !root.menu-tile.gone, reason: @tr("The sound is gone from this computer. Choose another one.") },
+        { id: 1, text: @tr("Edit tile"), glyph: Icons.edit, enabled: true },
+        { id: 2, text: @tr("Move earlier"), glyph: Icons.left, enabled: root.menu-index > 0, rule: true },
+        { id: 3, text: @tr("Move later"), glyph: Icons.right, enabled: root.menu-index < Soundboard.tiles.length - 1 },
+        { id: 4, text: @tr("Remove tile"), glyph: Icons.trash, enabled: true, danger: true, rule: true },
+    ];
+
+    menu := ContextMenu {
+        x: 0px;
+        y: 0px;
+        entries: root.entries;
+        chosen(id) => {
+            if id == 0 { Soundboard.test(root.menu-tile.id); }
+            if id == 1 {
+                Soundboard.editing = true;
+                Soundboard.library = false;
+            }
+            if id == 2 { Soundboard.step(root.menu-tile.id, -1); }
+            if id == 3 { Soundboard.step(root.menu-tile.id, 1); }
+            if id == 4 { Soundboard.confirm = 1; }
+        }
+    }
+
+    if Soundboard.confirm == 1: Dialog {
+        title: @tr("Remove “{}”?", Soundboard.chosen.name);
+        message: @tr("The tile leaves the soundboard. The sound file stays where it is.");
+        confirm-text: @tr("Remove tile");
+        cancel-text: @tr("Keep tile");
+        danger: true;
+        accepted => {
+            Soundboard.confirm = 0;
+            Soundboard.remove-tile(Soundboard.chosen.id);
+        }
+        cancelled => { Soundboard.confirm = 0; }
+    }
+    if Soundboard.confirm == 2: Dialog {
+        title: @tr("Remove this page?");
+        message: @tr("Its tiles leave the soundboard. The sound files stay where they are.");
+        confirm-text: @tr("Remove page");
+        cancel-text: @tr("Keep page");
+        danger: true;
+        accepted => {
+            Soundboard.confirm = 0;
+            Soundboard.remove-page(Soundboard.page);
+        }
+        cancelled => { Soundboard.confirm = 0; }
+    }
+}

@@ -19,6 +19,7 @@ pub mod boards;
 pub mod demo;
 pub mod moves;
 pub mod options;
+pub mod pc_board;
 pub mod picker;
 pub mod record;
 pub mod save;
@@ -385,6 +386,7 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     if first_time(ui, |s| &mut s.page) {
         preselect(ui, &page);
     }
+    pc_board::wire(ui);
     let palette: Vec<Color> = PALETTE.iter().copied().map(color).collect();
     page.set_palette(ModelRc::from(Rc::new(VecModel::from(palette))));
     let names: Vec<SharedString> = PALETTE_NAMES.iter().map(|n| SharedString::from(i18n::t(n))).collect();

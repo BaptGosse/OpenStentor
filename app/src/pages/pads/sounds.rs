@@ -388,6 +388,13 @@ pub fn wire(ui: &AppWindow, send: Sender, picker: Option<Picker>) {
     });
 }
 
+/// The files of the sound library of this computer, as it holds them now.
+pub fn library_files() -> Vec<PathBuf> {
+    LIB.with_borrow(|l| {
+        l.as_ref().map(|l| lock(&l.library).sounds().iter().map(|s| s.path.clone()).collect()).unwrap_or_default()
+    })
+}
+
 /// Lists again what another console's page may have changed meanwhile: folders, tags, favourites.
 pub fn shown(ui: &AppWindow) {
     show_folders(ui, &Preferences::load(&prefs::path()).library_folders);

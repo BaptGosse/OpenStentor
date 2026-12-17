@@ -150,7 +150,8 @@ export const LIBRARY: Library = {
 			['Werkt de RODECaster Pro 2 met PipeWire?', 'Voor geluid wel. Op een console met firmware 1.7.7 in de multitrackmodus met uitgebreide ingang toont PipeWire zes stereo-uitgangen en tien stereo-ingangen. De andere modi zijn nog niet opgenomen.'],
 			['Mijn RODECaster Pro 2 verschijnt niet op Linux. Wat moet ik controleren?', 'Sluit een datakabel aan op de USB 1-poort en voer `lsusb -d 19f7:` uit om te zien of het systeem hem ziet. Kijk daarna naar `wpctl status`, werk PipeWire en de audioprofielen bij en probeer het profiel Pro Audio van de kaart. De USB 2-poort is een aparte, tweede geluidskaart. De handleiding over [de ontbrekende of stille console](guide:detect) loopt elke stap langs.'],
 			['Waarom lopen de faders van mijn console vast?', 'Een programma bestuurde de console en stopte toen met het uitlezen van wat hij stuurt, en de console wacht nog steeds. Start hem opnieuw op, dan werkt hij weer. De bewaker uit de OpenStentor-pakketten of de kernelparameter op deze pagina voorkomt dat het opnieuw gebeurt.'],
-			['Kan ik op Linux elke fader op een eigen spoor opnemen?', 'Ja. Met multitrack aan is elke fader een eigen ingang in PipeWire, en OBS, Ardour, Reaper of Audacity zouden ze apart moeten kunnen opnemen. [De OBS-handleiding](guide:obs) somt de ingangen op en zegt wat nog niet is geprobeerd.']
+			['Kan ik op Linux elke fader op een eigen spoor opnemen?', 'Ja. Met multitrack aan is elke fader een eigen ingang in PipeWire, en OBS, Ardour, Reaper of Audacity zouden ze apart moeten kunnen opnemen. [De OBS-handleiding](guide:obs) somt de ingangen op en zegt wat nog niet is geprobeerd.'],
+			['Ik heb de console net aangesloten. Waar begin ik?', 'Sluit hem aan op de USB 1-poort en open OpenStentor. Bij de eerste start, zodra een console antwoordt, gaat de installatiegids vanzelf open. Hij heeft zes stappen en je kunt elke stap overslaan: taal en thema, de console en haar firmware, de microfoons, de hoofdtelefoons, de indeling van de faders en wat is ingesteld. Je kunt hem opnieuw openen vanuit Instellingen en Info. Er wordt niets aangemaakt, gewist of hersteld op de console. Dit is nog niet op een echte console geprobeerd.']
 		]
 	},
 
@@ -216,7 +217,8 @@ export const LIBRARY: Library = {
 			['Hoeveel geluiden kan de RODECaster Pro 2 bevatten?', 'Vierenzestig, een per pad: acht pads in elk van de acht banken. Het interne geheugen is 4 GB.'],
 			['Kan ik pads laden zonder RØDE’s app?', 'Ja. Je kunt op de console op het pad opnemen, of een app gebruiken die de overdrachtsmodus aankan, zoals OpenStentor op Linux.'],
 			['Waarom valt het geluid weg terwijl ik een pad laad?', 'Om zijn geheugen aan de computer uit te lenen gaat de console in de overdrachtsmodus, en dan schakelt hij zijn geluid en bediening uit. Aan het eind van de overdracht is alles weer terug.'],
-			['Kan een pad een geluid afspelen dat op de computer staat?', 'Ja, met OpenStentor. In de editor van een triggerpad kan ‘Op deze computer’ een geluid afspelen, een sneltoets sturen of een opdracht uitvoeren. OpenStentor moet daarvoor openstaan. Dit is nog niet op een echte console geprobeerd.']
+			['Kan een pad een geluid afspelen dat op de computer staat?', 'Ja, met OpenStentor. In de editor van een triggerpad kan ‘Op deze computer’ een geluid afspelen, een sneltoets sturen of een opdracht uitvoeren. OpenStentor moet daarvoor openstaan. Dit is nog niet op een echte console geprobeerd.'],
+			['Hoe speel ik een geluid af dat niet op de console staat?', 'Op de pagina Pads van OpenStentor staat een tweede kant, ‘Op deze computer’. Die heeft tegels, en elke tegel speelt een geluid uit je bibliotheek af. Je kunt er zoveel maken als je wilt. Een tegel speelt na een klik, via een MIDI-triggerpad van de console, met een sneltoets of met de opdrachtregel. Het geluid gaat naar de gebruikelijke uitgang of naar een kanaal van de console, zodat het in de stream komt. Er wordt niets naar de console geschreven. Dit is nog niet op een echte console geprobeerd.']
 		]
 	},
 
@@ -340,7 +342,8 @@ export const LIBRARY: Library = {
 			['Heb ik RØDE’s driver voor virtuele apparaten nodig op Linux?', 'Nee. Die driver is voor Windows en macOS. Op Linux verschijnen de kanalen zodra de console in de juiste modus is aangesloten.'],
 			['Waarom gaat een app na een herstart terug naar de hoofduitgang?', 'Omdat een verplaatsing met pavucontrol of pactl niet wordt bewaard. In OpenStentor onthoudt ‘Altijd hier’ haar.'],
 			['Welke uitgang gebruik ik voor gesprekken?', 'Het Chat-paar, als uitgang en als ingang van de belapp. De console haalt de beller uit wat hij hoort.'],
-			['Kan ik een kanaal een eigen naam geven?', 'Op de console draagt een kanaal de naam van zijn bron. In OpenStentor kun je op de pagina Kanalen een andere naam intypen. Die verschijnt overal in de app, maar blijft op de computer, en de console weet er niets van.']
+			['Kan ik een kanaal een eigen naam geven?', 'Op de console draagt een kanaal de naam van zijn bron. In OpenStentor kun je op de pagina Kanalen een andere naam intypen. Die verschijnt overal in de app, maar blijft op de computer, en de console weet er niets van.'],
+			['Hoe zet ik een microfoon op een andere fader?', 'Druk in OpenStentor bovenaan de pagina Kanalen op ‘Kanalen indelen’ en sleep de bron naar de fader die je wilt. Je kunt ook op een bron drukken en dan op de plek waar hij heen moet. Tijdens het indelen wordt niets geschreven. Voordat iets wordt toegepast, vraagt de pagina het als een bron meteen te horen zou zijn, en bij een microfoon die kan terugkoppelen zegt ze dat erbij. Dit is nog niet op een echte console geprobeerd.']
 		]
 	},
 

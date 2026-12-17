@@ -5,6 +5,9 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use openstentor_device::arrange::{self, Cause, Fault, Places};
+use openstentor_device::inputs::Source;
+use openstentor_device::layout::Layout;
 use openstentor_device::recordings::{self, RecorderState};
 use openstentor_device::{controls, pads};
 use openstentor_protocol::{Change, Node, Value};
@@ -16,6 +19,7 @@ use super::hub::{Filter, Whose};
 use super::read;
 use super::types::{ChannelRef, Command, ParamDoc, ShowEntry, SubscribeParams, Topic, VERSION};
 use crate::pages::EditFn;
+use crate::paths;
 use crate::shows;
 use crate::view::ConsoleState;
 use crate::worker::Link;
@@ -313,7 +317,8 @@ fn plan_for(cmd: &Command, snap: &Snapshot, ctx: &Context) -> Result<Option<Plan
         Command::RecorderStop => record_plan(snap, Record::Stop)?,
         Command::RecorderMarker => record_plan(snap, Record::Marker)?,
         Command::RawSet { path, name, value, allow_unsafe } => {
-            raw_guard(ctx, *allow_unsafe)?;
+            let reason = snap.tree().ok().and_then(|tree| source_reason(tree, path, name, value));
+            raw_guard(ctx, *allow_unsafe, reason)?;
             let tree = snap.tree()?;
             if tree.at(path).is_none() {
                 return Err(invalid("no node at this path"));
@@ -386,17 +391,68 @@ const NEVER_RAW: &[&str] = &[
     "remountPadStorage",
 ];
 
-fn raw_guard(ctx: &Context, allow_unsafe: bool) -> Result<(), ApiError> {
+fn raw_guard(ctx: &Context, allow_unsafe: bool, reason: Option<String>) -> Result<(), ApiError> {
     if ctx.access != Access::Local {
         return Err(ApiError::new(ErrorCode::NotAllowed, "raw access is only available on the local socket"));
     }
     if !allow_unsafe {
+        let confirm =
+            "raw access can damage the console's configuration: pass \"unsafe\": true (--unsafe) to confirm";
         return Err(ApiError::new(
             ErrorCode::NotAllowed,
-            "raw access can damage the console's configuration: pass \"unsafe\": true (--unsafe) to confirm",
+            match reason {
+                Some(reason) => format!("{reason}; {confirm}"),
+                None => confirm.into(),
+            },
         ));
     }
     Ok(())
+}
+
+/// What the Channels page would ask about before a raw write of `channelInputSource`: a source that
+/// would be on two channels, or one that would be heard as soon as it arrives. `None` for any other
+/// write.
+fn source_reason(tree: &Node, path: &[usize], name: &str, value: &Json) -> Option<String> {
+    if name != "channelInputSource" {
+        return None;
+    }
+    let [index] = path else { return None };
+    tree.children_named("CHANNEL").find(|(at, _)| at == index)?;
+    let source = i32::try_from(value.as_i64()?).ok()?;
+    let change =
+        Change::PropertyChanged { path: path.to_vec(), name: name.into(), value: Value::Int(source) };
+    let choice = arrange::following(tree, &[change]);
+    let layout = Layout::of(tree);
+    let named = |id: i64| Source::from_id(id).shown_on(&layout);
+    if choice.from.check().is_ok()
+        && let Err(fault) = choice.to.check()
+    {
+        return Some(match fault {
+            Fault::Twice(source) => format!("{source} would be on two channels"),
+            Fault::Overlaps { fader } => {
+                format!("that source uses an input that channel {fader} already plays")
+            }
+            other => other.to_string(),
+        });
+    }
+    let heard = arrange::heard(tree, &Places::at_connection(tree), &choice.from, &choice.to);
+    let first = heard.first()?;
+    let cause = match &first.cause {
+        Cause::Up => "its fader is up and the channel is not muted",
+        Cause::Unknown => "the console does not tell whether its fader is up",
+        Cause::Listened => "the channel is in listen mode",
+        Cause::OwnLevel(_) => "some mixes play it at a level of its own",
+    };
+    let feedback = if first.microphone {
+        ", and a microphone can feed back into the speakers or the headphones"
+    } else {
+        ""
+    };
+    Some(format!(
+        "{} would be heard at once on channel {}: {cause}{feedback}",
+        named(first.source),
+        choice.to.label(first.fader)
+    ))
 }
 
 fn json_to_value(value: &Json) -> Result<Value, ApiError> {
@@ -418,11 +474,19 @@ pub fn run(cmd: &Command, snap: &Snapshot, ctx: &Context) -> Result<Outcome, Api
     }
     let done = |value: Json| Ok(Outcome::Done(value));
     match cmd {
-        Command::Version => done(json!({
-            "api_version": VERSION,
-            "app": "openstentor",
-            "app_version": env!("CARGO_PKG_VERSION"),
-        })),
+        Command::Version => {
+            let mut version = json!({
+                "api_version": VERSION,
+                "app": "openstentor",
+                "app_version": env!("CARGO_PKG_VERSION"),
+            });
+            if ctx.access == Access::Local {
+                let shown = |path: PathBuf| path.to_string_lossy().into_owned();
+                version["program"] = json!(std::env::current_exe().ok().map(shown));
+                version["folder"] = json!(shown(paths::data_dir()));
+            }
+            done(version)
+        }
         Command::Consoles => Ok(Outcome::Consoles),
         Command::State => done(to_json(&read::state(snap.link, &snap.detail, &snap.state))),
         Command::Channels => done(to_json(&read::channels(&snap.state))),
@@ -450,7 +514,7 @@ pub fn run(cmd: &Command, snap: &Snapshot, ctx: &Context) -> Result<Outcome, Api
             Ok(Outcome::SaveShow { include_credentials: *include_credentials, output: output.clone() })
         }
         Command::RawGet { path, name, allow_unsafe } => {
-            raw_guard(ctx, *allow_unsafe)?;
+            raw_guard(ctx, *allow_unsafe, None)?;
             let tree = snap.tree()?;
             let node = tree.at(path).ok_or_else(|| invalid("no node at this path"))?;
             let value =
@@ -817,6 +881,39 @@ mod tests {
             Ok(Command::ChannelMute { channel: ChannelRef::Number(2), muted: true })
         );
         assert_eq!(param_set("pads.bank", &json!(2)), Ok(Command::BankSelect { bank: 2 }));
+    }
+
+    fn raw_source(tree: &Node, channel: usize, value: i64, allow_unsafe: bool) -> Result<Outcome, ApiError> {
+        let mut snap = snap_with_strips();
+        snap.state.tree = Some(std::sync::Arc::new(tree.clone()));
+        let ctx = Context { access: Access::Local, shows_dir: Path::new("/nonexistent") };
+        let (at, _) = tree.children_named("CHANNEL").nth(channel).expect("channel");
+        let cmd = Command::RawSet {
+            path: vec![at],
+            name: "channelInputSource".into(),
+            value: json!(value),
+            allow_unsafe,
+        };
+        run(&cmd, &snap, &ctx)
+    }
+
+    #[test]
+    fn a_raw_source_that_would_be_on_two_channels_or_heard_at_once_names_its_reason() {
+        let tree = openstentor_device::SimulatedConsole::realistic().tree.expect("tree");
+        let other = controls::strips(&tree).get(1).and_then(|s| s.source).expect("source");
+        let Err(err) = raw_source(&tree, 0, other, false) else { panic!("expected a refusal") };
+        assert_eq!(err.code, ErrorCode::NotAllowed);
+        assert!(err.message.contains("would be on two channels"), "{}", err.message);
+        assert!(err.message.contains("--unsafe"), "{}", err.message);
+        assert!(
+            matches!(raw_source(&tree, 0, other, true), Ok(Outcome::Edit { .. })),
+            "the consent is given"
+        );
+        let Err(err) = raw_source(&tree, 0, -1, false) else { panic!("raw access needs its consent") };
+        assert!(!err.message.contains("would be"), "{}", err.message);
+        assert!(source_reason(&tree, &[0], "inputGain", &json!(1)).is_none());
+        let (at, _) = tree.children_named("CHANNEL").next().expect("channel");
+        assert!(source_reason(&tree, &[at], "channelInputSource", &json!(-1)).is_none(), "freeing is silent");
     }
 
     #[test]

@@ -24,8 +24,7 @@ use openstentor_protocol::{Change, Node};
 use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::mix_profiles::Profiles;
-use crate::pages::mixes_strips;
-use crate::pages::{Editor, Gesture, GuardedEdit, GuardedEditor, ToastOwner};
+use crate::pages::{Editor, Gesture, GuardedEdit, GuardedEditor, ToastOwner, channels, mixes_strips};
 use crate::window::{At, WeakWindow};
 use crate::{
     AppWindow, MixCellView, MixChangeRow, MixCheck, MixCursor, MixHeadphone, MixHearer, MixInfoRow,
@@ -1528,6 +1527,12 @@ fn names(given: &ChannelNames, tree: &Node, source: i64, output: usize) -> (Stri
 fn run_fix(ctx: &Ctx, source: i64, output: usize) {
     let Some(tree) = tree_now(&ctx.at) else { return };
     let Some(fix) = signal::check(&tree, source, output).fix else { return };
+    if let Fix::PutOnChannel { channel } = fix {
+        if let Some(ui) = ctx.at.upgrade() {
+            channels::put_source(&ui, &ctx.edit, channel, source);
+        }
+        return;
+    }
     let (src, out) = names(&crate::channel_names::of(&ctx.at).get(), &tree, source, output);
     let label = tr!("{fix}: {source} on {output}", fix = fix.label(), source = src, output = out);
     let undoable = matches!(fix, Fix::TurnOn | Fix::RaiseOwnLevel | Fix::HearEverything);

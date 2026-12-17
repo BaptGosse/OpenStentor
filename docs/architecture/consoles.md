@@ -91,6 +91,10 @@ The sound card, its meters and its MIDI port are found by the same place.
 | Sound | `device.sysfs.path` in PipeWire | container of the audio endpoint | location or serial number in the Core Audio identifier |
 | MIDI | sound card in sysfs | not told: refused with two consoles | not told: refused with two consoles |
 
+On FreeBSD the console's place is its port in the device tree (`bus-hub.port`, from `sysctl dev.usbhid`). Its disk
+has none, because `geom disk list` and `mount -p` say nothing of the USB device: the disk is recognised by its
+description and its folder, and storage is refused as soon as two consoles are connected.
+
 On Windows and macOS only "same device" can be proven: neither the other half of a USB 3 port nor a hub
 that holds nothing else. A card reader with a place of its own is therefore accepted there when it is the
 only explanation ("appeared", "only console"), never by its place.

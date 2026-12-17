@@ -71,7 +71,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Six physical faders and three virtual faders (Pro II); four plus three (Duo) | both | 1.0.0 | yes | Live positions, colours and mutes are displayed. |
-| Assign any input to any fader; drag-and-drop layout | both | 1.0.0 | partial | Source assignment written; layout editing UI not complete. |
+| Assign any input to any fader; drag-and-drop layout | both | 1.0.0 | partial | The source of a channel is chosen on the Channels page. "Arrange the channels" (the key at the top of that page) shows the faders in order with the sources that are on none: drag a source or a fader onto a fader to put it there or change places, drop a fader on the list to free it, or choose one and then choose where it goes, with the keyboard too. Nothing is written while arranging: the changes are listed ("Fader 3: Music instead of Game"), a source that would be heard as soon as it arrives is announced before applying (a fader that is up, one whose place the console does not tell, a channel in listen mode, a source with its own level in a mix), then the steps are written one at a time, in an order that never asks for a source on two faders, stopping if a source is changed on the console meanwhile, and the result is compared with the whole state of the console before it is said to be done. Only the source moves: the page says that the gate, the EQ, the compressor, the de-esser, the preset, the pan and the mute stay with the fader. One undo, with the same question, brings the former arrangement back, and after a stop half way it can be brought back into the draft. Arrangements can be kept under a name for each console, and "as on a new console" is offered for the Pro II and the Duo (guides). Written; not yet run on the simulator or on a real console. |
 | Fader level control from the computer | app | - | yes | Seen on the virtual faders. The level of a physical fader can be written only after you switch it on in Settings. |
 | Mute per channel | both | 1.0.0 | yes | From the Console page, the Mixes page and the command line. |
 | Listen (solo) per channel, after-fader or pre-fader mode | both | 1.0.0 | yes | Solo is heard only on Headphones 1. |
@@ -168,8 +168,8 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 |---|---|---|---|---|
 | Export the full configuration as a show to microSD or USB drive | console | 1.0.0 | yes | OpenStentor saves to the computer instead, redacting credentials. |
 | Import a show | console | 1.0.0 | partial | OpenStentor restores the shows it saved itself; restoring stays off until you switch it on. |
-| New show with the setup wizard; keeps mute and solo (1.0.2) | console | 1.0.0 | no | |
-| Setup wizard (language, time, firmware, headphones, mixer layout) | console | 1.0.0 | no | |
+| New show with the setup wizard; keeps mute and solo (1.0.2) | console | 1.0.0 | n/a | Done on the console: OpenStentor never creates, erases or resets a show there. The setup guide says so, and offers to save the console as it is now. |
+| Setup wizard (language, time, firmware, headphones, mixer layout) | console | 1.0.0 | partial | A setup guide of OpenStentor, in six skippable steps: language and theme of the application, the console with its model and firmware, the microphones with 48 V and the gain assistant, the headphone models, the arrangement of the faders, then what was set and a proposal to save a show. It opens by itself once, at the first start with a console this computer has not seen, and from Settings and About. It writes only through the controls of the other pages, with their questions and their undo. The language and the time of the console are not set by it. Not yet seen on a real console. |
 | Compatibility with shows exported from older firmware | console | 1.0.7, 1.6.4 | n/a | Must be handled when restoring old shows. |
 | Compare, rename, duplicate shows | none | - | yes (sim) | Done on the shows saved on this computer. |
 
@@ -181,7 +181,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Drag-and-drop sound files to pads | app | 1.0.0 | yes (sim) | File dialog (zenity or kdialog) or path field. |
 | Only WAV and MP3 accepted; corrupt files are removed | both | 1.0.1 | yes (sim) | OpenStentor converts to the console's native WAV format. |
 | 4 GB internal storage for pad sounds | both | 1.0.0 | partial | Space is checked before sending; unused files can be listed and deleted. |
-| Soundboard on the PC triggered by pads | none | - | no | Planned. |
+| Soundboard on the PC triggered by pads | none | - | yes (sim) | The Pads page has a second side, "On this computer": tiles in pages that you name, each with a name, a colour, a sound of the library, a volume and toggle, one shot or hold. A tile plays from a click, a MIDI trigger pad of the console, a global keyboard shortcut, the command line (`openstentor sound play NAME`) or the local API. The sounds play on the computer, through the usual output or a channel of the console, and nothing is written to the console. A tile can be copied to a pad, and a pad whose sound is in the library can become a tile. |
 
 ## 9. Bluetooth, network and calls
 

@@ -150,7 +150,8 @@ export const LIBRARY: Library = {
 			['Does the RODECaster Pro 2 work with PipeWire?', 'Yes for sound. On a console on firmware 1.7.7 in the multitrack and expanded mode, PipeWire lists six stereo outputs and ten stereo inputs. The other modes have not been recorded yet.'],
 			['My RODECaster Pro 2 does not show up on Linux. What should I check?', 'Connect a data cable to the USB 1 port, then run `lsusb -d 19f7:` to find out whether the system sees it. After that, look at `wpctl status`, update PipeWire and the audio profiles, and try the Pro Audio profile of the card. The USB 2 port is a second, separate sound card. The guide about [the missing or silent console](guide:detect) goes through each step.'],
 			['Why do the faders of my console freeze?', 'A program was controlling the console, then stopped reading what it sends, and the console is still waiting to be read. Restart it to get it going again. The guard in the OpenStentor packages or the kernel parameter on this page keeps it from happening again.'],
-			['Can I record every fader on its own track on Linux?', 'Yes. With multitrack on, each fader is its own input in PipeWire, and OBS, Ardour, Reaper or Audacity should be able to record them separately. [The OBS guide](guide:obs) lists the inputs and says what has not been tried yet.']
+			['Can I record every fader on its own track on Linux?', 'Yes. With multitrack on, each fader is its own input in PipeWire, and OBS, Ardour, Reaper or Audacity should be able to record them separately. [The OBS guide](guide:obs) lists the inputs and says what has not been tried yet.'],
+			['I have just plugged in the console. Where do I start?', 'Connect it to the USB 1 port and open OpenStentor. The first time, once a console answers, the setup guide opens by itself. It has six steps and you can skip any of them: language and theme, the console and its firmware, the microphones, the headphones, the arrangement of the faders, and what was set. You can open it again from Settings and About. Nothing is created, erased or reset on the console. This has not been tried on a real console yet.']
 		]
 	},
 
@@ -216,7 +217,8 @@ export const LIBRARY: Library = {
 			['How many sounds can the RODECaster Pro 2 hold?', 'Sixty-four, one per pad: eight pads in each of eight banks. The internal storage is 4 GB.'],
 			['Can I load pads without RØDE’s app?', 'Yes. You can record into the pad on the console, or use an application that handles its transfer mode, like OpenStentor on Linux.'],
 			['Why does the audio stop while I load a pad?', 'To lend its storage to the computer, the console goes into transfer mode, and it then cuts its audio and controls. Everything comes back at the end of the transfer.'],
-			['Can a pad play a sound that is on the computer?', 'Yes, with OpenStentor. In the editor of a trigger pad, “On this computer” can play a sound, send a keyboard shortcut or run a command. OpenStentor has to be open. This has not been tried on a real console yet.']
+			['Can a pad play a sound that is on the computer?', 'Yes, with OpenStentor. In the editor of a trigger pad, “On this computer” can play a sound, send a keyboard shortcut or run a command. OpenStentor has to be open. This has not been tried on a real console yet.'],
+			['How do I play a sound that is not on the console?', 'On the Pads page of OpenStentor, the second side is called “On this computer”. It holds tiles, and each tile plays one sound from your library. You can have as many as you want. A tile plays from a click, a MIDI trigger pad of the console, a keyboard shortcut or the command line. The sound goes to the usual output, or to a channel of the console so that it reaches the stream. Nothing is written to the console. This has not been tried on a real console yet.']
 		]
 	},
 
@@ -340,7 +342,8 @@ export const LIBRARY: Library = {
 			['Do I need RØDE’s virtual devices driver on Linux?', 'No. That driver is for Windows and macOS. On Linux the channels show up as soon as the console is connected in the right mode.'],
 			['Why does an application go back to the main output after a restart?', 'Because a move made with pavucontrol or pactl is not kept. In OpenStentor, “Always here” remembers it.'],
 			['Which output do I use for calls?', 'The Chat pair, as the output and the input of the call application. The console takes the caller out of what they hear.'],
-			['Can I give a channel a name of my own?', 'On the console, a channel carries the name of its source. In OpenStentor you can type another name on the Channels page. It shows everywhere in the application, but it stays on the computer and the console does not know about it.']
+			['Can I give a channel a name of my own?', 'On the console, a channel carries the name of its source. In OpenStentor you can type another name on the Channels page. It shows everywhere in the application, but it stays on the computer and the console does not know about it.'],
+			['How do I put a microphone on another fader?', 'In OpenStentor, press “Arrange the channels” at the top of the Channels page, then drag the source onto the fader you want. You can also press a source, then press where it goes. Nothing is written while you arrange. Before it applies anything, the page asks if a source would be heard at once, and it says so when a microphone could feed back. This has not been tried on a real console yet.']
 		]
 	},
 

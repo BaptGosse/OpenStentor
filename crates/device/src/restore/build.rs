@@ -201,13 +201,9 @@ fn child_names(node: &Node) -> Vec<&str> {
     names
 }
 
+/// The level of a physical strip. Without a source there is none: the fader itself always reads 0.
 fn heard_level(tree: &Node, strip: &Strip) -> Option<f32> {
-    if let Some((level, _)) = controls::mix_level(tree, strip) {
-        return Some(level);
-    }
-    let fader = tree.at(&strip.fader)?;
-    let max = fader.prop("faderMax").and_then(Value::as_i64).filter(|m| *m > 0).unwrap_or(127);
-    Some(fader.prop("faderLevel")?.as_i64()? as f32 / max as f32)
+    controls::mix_level(tree, strip).map(|(level, _)| level)
 }
 
 fn values_equal(a: &Value, b: &Value) -> bool {

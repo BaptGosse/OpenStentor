@@ -26,6 +26,9 @@ openstentor mute-all [on|off|toggle]            # todos los canales a la vez, pa
 openstentor pad press BANK PAD
 openstentor pad shown PAD                       # un pad del banco que la consola muestra ahora
 openstentor pad save BANK PAD [--cut] [--output DIR]   # guarda el sonido de un pad en este ordenador
+openstentor sound play NAME                     # un botón del soundboard de este PC, sin distinguir mayúsculas
+openstentor sound stop [NAME]                   # un botón, o todos los sonidos de este PC
+openstentor sound list                          # los botones, página por página
 openstentor bank select N | next | previous
 openstentor record start|pause|resume|stop|toggle|marker|status
 openstentor show list | save [--include-credentials] [--output DIR]   # (también: save-show)
@@ -80,7 +83,7 @@ las peticiones por lotes.
 
 | Método | Parámetros | Resultado |
 |---|---|---|
-| `api.version` | ninguno | `{api_version, app, app_version}` |
+| `api.version` | ninguno | `{api_version, app, app_version}`; en el socket local también `program`, la copia que responde, y `folder`, donde guarda sus archivos |
 | `consoles.list` | ninguno | `[{number, name, model, state, shown}]`, con `key` en el socket local |
 | `state.get` | ninguno | conexión, consola, `channels[]`, banco de pads actual, grabadora |
 | `channels.list` | ninguno | `[{channel, label, name, title?, virtual, muted, listening, level}]`; `title` es el nombre dado al canal, ausente cuando no hay ninguno |
@@ -99,6 +102,9 @@ las peticiones por lotes.
 | `param.list` / `param.get` / `param.set` | `name` [, `value`] | mira más abajo |
 | `midi.note` | `channel` de 1 a 16, `note`, `velocity` (100), `duration_ms` (100, máx. 5000) | `{ok}` |
 | `app.show` | ninguno | `{ok}`, trae la ventana al frente |
+| `sounds.list` | ninguno | `{output, pages: [{page, name, tiles: [{name, mode, volume, playing, gone, file}]}]}`; `file` solo en el socket local |
+| `sound.play` | `name` | `{ok}`: pulsa el botón del soundboard llamado `name`; no hace falta ninguna consola |
+| `sound.stop` | `name` (sin él, todos los sonidos) | `{ok, stopped}` |
 | `events.subscribe` / `events.unsubscribe` | mira Eventos | `{subscribed}` |
 | `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | solo socket local |
 
@@ -113,6 +119,11 @@ nombres cuentan (`--console`).
 Un **nivel** solo se puede fijar en los faders virtuales. El nivel de un canal físico sigue a su fader
 de hardware; escribirlo desde un programa cortó el sonido en una consola real, así que se rechaza.
 `raw.set` rechaza también `mixLevelWithAnchor`.
+
+Una escritura en bruto de `channelInputSource` se comprueba como la página Canales comprueba la elección de una
+fuente. Sin `unsafe: true` (`--unsafe`), el error dice el motivo cuando la fuente estaría en dos canales a la vez o se
+oiría nada más llegar (fader arriba, canal en escucha, un nivel propio en una mezcla, o un fader cuya posición la
+consola no indica). Con él, la escritura pasa tal cual: el acceso en bruto nunca quita una fuente de otro canal.
 
 `recorder.start` necesita una grabadora parada, `pause` una que esté grabando, `resume` una en pausa, `stop`
 y `marker` una en marcha; cualquier otro caso da `wrong_state` (no es un interruptor que haga lo contrario
@@ -175,7 +186,8 @@ La cadena `error.data.code` y el número de JSON-RPC nunca cambian:
 -32602, `internal` -32603, `not_connected` -32000, `unknown_channel` -32001, `ambiguous_channel`
 -32002, `unknown_pad` -32003, `unknown_parameter` -32004, `read_only` -32005, `not_allowed`
 -32006, `wrong_state` -32007, `timeout` -32008, `too_large` -32009, `unsupported` -32010,
-`failed` -32011, `not_running` -32012, `unknown_console` -32013, `ambiguous_console` -32014.
+`failed` -32011, `not_running` -32012, `unknown_console` -32013, `ambiguous_console` -32014,
+`unknown_sound` -32015.
 
 ## Ejemplos
 
@@ -418,6 +430,50 @@ Usarlo escribe `padTriggerCustom` y `padTriggerControl` de ese pad con la misma 
 propio» y «Controlador». La asignación de un pad sigue a su mensaje cuando cambia en el editor, salvo que otro pad envíe
 el antiguo o el nuevo, o que el nuevo ya tenga una asignación: entonces se queda en el mensaje antiguo, y la página lo
 dice con una tecla para quitarla.
+
+## El soundboard de este PC
+
+La página Pads tiene dos lados, «En la consola» y «En este PC». El segundo es un tablero de botones que reproducen
+sonidos de la biblioteca en este PC: tantos botones como quieras, en páginas a las que pones nombre. Un botón tiene un
+nombre, un color, un sonido, un volumen y una manera de actuar: Alternar (una pulsación lo reproduce, otra lo
+detiene), Un disparo (cada pulsación lo reproduce desde el principio) o Mantener (suena mientras lo mantienes
+pulsado). Un botón que suena muestra por dónde va y se detiene cuando lo pulsas de nuevo; Esc, la tecla «Detener todos
+los sonidos» y el atajo global del mismo nombre lo detienen todo. Los archivos se añaden soltándolos en el tablero,
+desde la biblioteca o desde un pad de sonido («Añadir al soundboard» en su menú, cuando el sonido está en la
+biblioteca con el mismo nombre). Los botones se mueven arrastrándolos, o con Ctrl y las flechas. Un sonido cuyo
+archivo ya no está se marca como «Falta» y se le puede dar otro.
+
+La salida se elige una vez para el tablero: la salida habitual del sistema, o un canal de la consola, que lleva el
+sonido al stream por el fader de ese canal. No se escribe nada en la consola. El tablero se guarda en
+`soundboard.json` de la carpeta de datos, escrito en un archivo temporal y luego renombrado. Lleva una `version`; solo
+un archivo ausente es un tablero vacío, un archivo que no se puede leer se deja como está, y un archivo con una
+versión más alta que la que escribe este programa se muestra hasta donde se puede leer y nunca se sobrescribe, para
+que no se pierda nada de lo que guardó una versión más reciente.
+
+Un botón puede reproducirse mediante:
+
+- un clic o un toque en la página;
+- un pad de la consola: en el editor del botón, «Reproducido por un pad de la consola» lista los pads disparadores
+  MIDI, y la elección es la asignación de Ajustes, Asignaciones MIDI, que responde al mensaje del pad (véase Desde un
+  pad), que el botón mantiene al día cuando cambian su sonido, su volumen, su modo o la salida. El botón solo toca esa
+  asignación mientras sea exactamente el sonido que el botón puso en ella: si entretanto el pad hace otra cosa, o si
+  la asignación se quitó en Ajustes, el botón suelta el pad y dice qué hace ahora el pad. Elegir un pad «ya
+  configurado» sustituye su acción, nombra la acción que se va y ofrece «Deshacer». El botón recuerda la consola de su
+  pad, de modo que una segunda consola nunca recibe el mismo número; un pad pertenece a un solo botón; un botón
+  Mantener en un pad que no envía la liberación lo dice: el sonido sonaría hasta el final;
+- un atajo de teclado global, en modo avanzado: el botón aparece entonces en Ajustes, Atajos de teclado, como
+  «Reproducir NAME en el soundboard», con el comando que hace lo mismo. Elige de nuevo las teclas para que el
+  escritorio lo pida;
+- la línea de comandos y la API local: `openstentor sound play NAME`, `sound.play` con `name`. Un nombre desconocido
+  es `unknown_sound`, un nombre que comparten dos botones es `invalid_params`, un sonido que ya no está es `failed`, y
+  cuando la aplicación no está en marcha `sound play` es `not_running`, como los demás comandos que la necesitan. Un
+  botón que suena mientras se mantiene pulsado suena hasta el final cuando se pide así. Por la red (WebSocket, OSC),
+  los errores nunca llevan la ruta de un archivo: un sonido que ya no está se indica solo por el nombre de su botón.
+
+Un sonido que se detuvo (Esc, una liberación, `sound.stop`, quitar el botón) mientras su archivo aún se estaba
+convirtiendo no arranca cuando termina la conversión. Suenan a la vez 16 sonidos como máximo. Un sonido nunca arranca
+solo al abrir la aplicación ni tras una importación: solo lo arranca una pulsación, un pad, un atajo o un comando. En
+modo demostración no se oye nada.
 
 ## Escritorio: notificaciones, atajos de teclado y área de notificación
 

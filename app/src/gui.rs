@@ -17,6 +17,7 @@ use crate::connection::Platform;
 use crate::consoles::{Bases, Registry};
 use crate::desk::{self, Desk, Post, Sound};
 use crate::fleet::Fleet;
+use crate::pages::channels::arrange::Demo;
 use crate::prefs::{self, Preferences};
 use crate::window::{At, Component};
 use crate::worker::{Command, Source};
@@ -217,6 +218,15 @@ fn claim_socket(
         Ok(listener) => Ok(Some((listener, path))),
         Err(api::socket::BindError::AlreadyRunning) => {
             let _ = api::socket::activate_existing(&path);
+            if let Some(program) = api::socket::copy_on(&path) {
+                let text = tr!(
+                    "Another copy of OpenStentor is already running, so its window is shown instead of this one: {program}. To use this copy, which keeps its files in {folder}, quit the other one first. With its window closed it may still run: its icon in the notification area quits it.",
+                    program = program,
+                    folder = paths::data_dir().display()
+                );
+                eprintln!("openstentor: {text}");
+                platform::report_failure(&text);
+            }
             Err(())
         }
         Err(e) => {
@@ -279,6 +289,15 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
     if demo {
         paths::set_demo(true);
     }
+    let first_start = !demo
+        && options.screenshot.is_none()
+        && pages::guide::is_first_start(
+            prefs::path().exists(),
+            Bases::system().config.join(crate::consoles::FILE).exists(),
+        );
+    if first_start {
+        pages::guide::expect_first_start();
+    }
     let prefs = Preferences::load(&prefs::path());
     let pictured = demo || options.screenshot.is_some();
     let wanted = language::at_start(options.language.as_deref(), pictured, &prefs.language).to_string();
@@ -335,6 +354,9 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
     }
     let ui = desk.main_window().ok_or_else(|| tr!("no window could be made for the consoles"))?;
     ui.set_page(options.page);
+    if let Some(note) = crate::portable::refusal() {
+        ui.global::<Ui>().invoke_notify(ToastKind::Warning, note.into());
+    }
     let settle = show_states(&ui, &options, &words);
 
     let service = api::Service::start(
@@ -356,6 +378,7 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
     desk.set_settings(settings.clone());
     settings.force_language(&wanted);
     pages::app_settings::apply_state(&ui, &options.state);
+    pages::guide::demo(&ui, &options.state);
 
     let interactive = options.screenshot.is_none();
     if let Some(path) = options.screenshot {
@@ -442,6 +465,16 @@ fn show_states(ui: &AppWindow, options: &Options, words: &[String]) -> Duration 
             if presets {
                 page.set_presets_open(true);
                 page.invoke_preview_preset("four-way".into());
+            }
+        });
+    }
+    let states =
+        [("arrange-layouts", Demo::Layouts), ("arrange-question", Demo::Question), ("arrange", Demo::Page)];
+    if let Some((_, shown)) = states.into_iter().find(|(name, _)| words.iter().any(|w| w == name)) {
+        let weak = ui.as_weak();
+        slint::Timer::single_shot(Duration::from_millis(500), move || {
+            if let Some(ui) = weak.upgrade() {
+                pages::channels::arrange::demo(&ui, shown);
             }
         });
     }

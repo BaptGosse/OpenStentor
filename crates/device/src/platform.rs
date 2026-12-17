@@ -7,7 +7,7 @@
 //! |------|------|
 //! | `bus` | where consoles come from |
 //! | `protection`, `holders`, `boot_env`, `running_quirks` | freeze protection |
-//! | `HAS_BOOT_PROTECTION`, `HAS_ACCESS_RULE` | what the advice may ask for |
+//! | `HAS_BOOT_PROTECTION`, `HAS_ACCESS_RULE`, `HAS_DEVD_RULE` | what the advice may ask for |
 //! | `storage`, `free_space`, `volume_mark` | the storage a console lends to the computer |
 //! | `console_place`, `port_name`, `sound_thing` | where things are plugged in, on Windows and macOS |
 //! | `program_file`, `program_dirs`, `quiet`, `install_hint` | helper programs such as ffmpeg |
@@ -17,8 +17,9 @@
 #[cfg_attr(target_os = "linux", path = "platform/linux.rs")]
 #[cfg_attr(target_os = "macos", path = "platform/macos.rs")]
 #[cfg_attr(target_os = "windows", path = "platform/windows.rs")]
+#[cfg_attr(target_os = "freebsd", path = "platform/freebsd.rs")]
 #[cfg_attr(
-    not(any(target_os = "linux", target_os = "macos", target_os = "windows")),
+    not(any(target_os = "linux", target_os = "macos", target_os = "windows", target_os = "freebsd")),
     path = "platform/other.rs"
 )]
 mod system;
@@ -26,10 +27,13 @@ mod system;
 #[cfg(unix)]
 mod unix;
 
-#[cfg(any(target_os = "macos", target_os = "windows", test))]
+#[cfg(any(target_os = "macos", target_os = "windows", target_os = "freebsd", test))]
 pub mod volumes;
 
 pub use system::*;
+
+/// Whether a `devd` rule and a group give the user access to the console.
+pub const HAS_DEVD_RULE: bool = cfg!(target_os = "freebsd");
 
 use std::path::PathBuf;
 use std::process::Command;

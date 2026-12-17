@@ -62,7 +62,7 @@ The same film, the same camera, words and lengths. Only the light changes, at on
   its sides draw its edges; the sun is weak, so that its top stays black; the caps stay white. The lamps light more of the console, and
   a little of the table close to it (`table.ts`): light on a surface, never a halo behind the object. The ground is `--stage`, #26262b, not black. The ring
   is made of light.
-- An edge thinner than a pixel is not lit: it would be dotted.
+- An edge thinner than a pixel is not lit: it would be dotted. On the body and the display, the line spreads and pales before that.
 - Everything in the page takes its colours from `app.css`: `light-dark()` for a colour, `var(--day, …) var(--night, …)` for anything else.
 - The pictures without film have a dark set, `*-dark.webp`, made for that ground and no heavier than the light one. The social pictures have one look.
 

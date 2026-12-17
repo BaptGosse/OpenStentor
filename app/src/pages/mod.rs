@@ -16,6 +16,7 @@ pub mod channels;
 pub mod computer;
 pub mod computer_sources;
 pub mod files;
+pub mod guide;
 pub mod midi_bindings;
 pub mod mixes;
 pub mod mixes_strips;
@@ -87,6 +88,14 @@ pub type EditFn = Box<dyn FnOnce(&Node) -> Vec<Change> + Send>;
 /// Queues an edit for the console.
 pub type Editor = Rc<dyn Fn(EditFn)>;
 
+/// Takes the whole state that the console gave again, or `None` when it did not answer. Runs on the
+/// connection thread.
+pub type ReadFn = Box<dyn FnOnce(Option<&Node>) + Send>;
+
+/// Asks the console for its whole state. What is known of it here after an edit is what was asked of it:
+/// it never answers a write.
+pub type Reader = Rc<dyn Fn(ReadFn)>;
+
 /// Like [`EditFn`], with the consents the writes need while they are sent.
 pub type GuardedEditFn =
     Box<dyn FnOnce(&Node) -> (Vec<Change>, Vec<openstentor_device::guard::Danger>) + Send>;
@@ -119,6 +128,7 @@ pub fn apply_all(ui: &AppWindow, tree: &Node) {
     settings::apply(ui, tree);
     recordings::apply(ui, tree);
     computer::apply(ui, tree);
+    guide::apply(ui, tree);
 }
 
 /// The link to the console changed: forgets every undo, question and value that was about the
@@ -129,6 +139,7 @@ pub fn forget_console(ui: &AppWindow) {
     channels::forget(ui);
     mixes::forget(ui);
     pads::session::forget(ui);
+    guide::forget(ui);
 }
 
 /// The window now shows this console: lists that another console may have changed are read again.
@@ -186,6 +197,12 @@ pub fn wire_all(ui: &AppWindow, edit: &Editor) {
     pads::wire(ui, edit.clone());
     settings::wire(ui, edit.clone());
     recordings::wire(ui, edit.clone());
+    guide::wire(ui);
+}
+
+/// Wires the pages that compare what they wrote with what the console has.
+pub fn wire_reader(ui: &AppWindow, reader: &Reader) {
+    channels::wire_reader(ui, reader);
 }
 
 /// Wires the pages whose edits hold consents.
