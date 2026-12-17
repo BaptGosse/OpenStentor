@@ -11,7 +11,7 @@ export const CHROME: Chrome = {
 	main: 'Main',
 	more: 'Footer',
 	motto: ['Loud, clear', 'and free as the air'],
-	story: 'In the Iliad, Stentor had the voice of fifty men. Fifty bars, one voice.',
+	story: 'In the Iliad, Stentor shouts as loud as fifty men, so the drawing has fifty bars.',
 	brandStory: 'How the logo was drawn',
 	brand: 'Logo and brand kit',
 	skip: 'Skip to the content',
@@ -35,7 +35,7 @@ export const CHROME: Chrome = {
 		missing: {
 			title: 'This page does not exist',
 			seo: 'Page not found',
-			text: 'It may have moved with a new version of the documentation. Look for it in the [docs](docs), or start again from the [home page](home).'
+			text: 'Its address may have changed when the documentation was updated. Look for it in the [docs](docs), or start again from the [home page](home).'
 		},
 		failed: 'This page could not be displayed',
 		home: 'Go to the home page'
