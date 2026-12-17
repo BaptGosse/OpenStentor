@@ -2,6 +2,7 @@
 //! a pad reads and writes the binding of Settings, MIDI bindings, that answers the pad's message;
 //! it never keeps a list of its own.
 
+use std::rc::Rc;
 use std::time::Duration;
 
 use openstentor_i18n::{self as i18n, tr};
@@ -55,6 +56,65 @@ fn current(ui: &AppWindow) -> Option<(PadTrigger, Vec<PadTrigger>)> {
     let all = pad_triggers(ui);
     let pad = all.iter().find(|p| p.index == index).copied()?;
     Some((pad, all))
+}
+
+fn settings() -> Option<Rc<Shared>> {
+    let mut found = None;
+    crate::desk::with(|desk| found = desk.settings());
+    found
+}
+
+/// The MIDI trigger pads of the console shown, by their index, with whether a binding of the
+/// settings already answers each. `own` is the pad of the tile being shown, which does not count as
+/// taken.
+pub fn trigger_pads(ui: &AppWindow, own: Option<i32>) -> Vec<(i32, bool)> {
+    let shared = settings();
+    pad_triggers(ui)
+        .into_iter()
+        .map(|pad| {
+            let busy = own != Some(pad.index)
+                && shared
+                    .as_ref()
+                    .is_some_and(|s| !pad_actions::bindings_for(&s.prefs.borrow().midi_bindings, &pad).is_empty());
+            (pad.index, busy)
+        })
+        .collect()
+}
+
+/// Makes the pad `pad` play `play` when it is pressed, through the binding of the settings that
+/// answers its message; without `play`, takes that binding away. Nothing is written to the console.
+pub fn bind_tile(ui: &AppWindow, pad: i32, play: Option<Play>) -> Result<(), String> {
+    let shared = settings().ok_or_else(|| tr!("The settings are not ready yet."))?;
+    let Some(pad) = pad_triggers(ui).into_iter().find(|p| p.index == pad) else {
+        return Err(tr!("This pad is not a MIDI trigger pad of the console shown."));
+    };
+    let component: &Component = ui;
+    let panel = Panel { shared, window: component.as_weak() };
+    let built = match play {
+        Some(play) => Built::Set(crate::api::midi::Action::Sound(play)),
+        None => Built::Remove,
+    };
+    let applied = {
+        let mut prefs = panel.prefs.borrow_mut();
+        let applied = pad_actions::apply(&mut prefs.midi_bindings, &pad, built);
+        if applied == Applied::Changed {
+            prefs.midi_enabled = true;
+        }
+        applied
+    };
+    match applied {
+        Applied::Unchanged => {}
+        Applied::Changed => {
+            panel.save();
+            panel.reconfigure();
+        }
+        Applied::Removed(index, binding) => {
+            *panel.deleted.borrow_mut() = Some((index, binding));
+            panel.save();
+            panel.reconfigure();
+        }
+    }
+    Ok(())
 }
 
 fn file_name(path: &str) -> String {

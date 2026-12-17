@@ -1,6 +1,6 @@
-import { Theme, Ui, Button, ButtonKind, IconButton, Icons, ScrollArea, Legend, Note, Dialog, ContextMenu, MenuEntry, Palette, Plate } from "../components.slint";
+import { Theme, Ui, Button, ButtonKind, IconButton, Icons, ScrollArea, Legend, Note, Dialog, ContextMenu, MenuEntry, Palette, Plate, Segmented } from "../components.slint";
 import { UnderTest } from "../state.slint";
-import { PadsPage, PadsComputer, PadInfo, PadConfirm, BoardStep } from "pads/model.slint";
+import { PadsPage, PadsComputer, PadInfo, PadConfirm, BoardStep, Soundboard, SoundTile } from "pads/model.slint";
 import { PadBoard } from "pads/tiles.slint";
 import { PadTitle, PadActions, OtherEditor, EmptyEditor, FitHeading } from "pads/editor.slint";
 import { TrimEditor } from "pads/trim.slint";
@@ -8,8 +8,9 @@ import { LibraryPanel } from "pads/library.slint";
 import { RecordPanel } from "pads/record.slint";
 import { SessionPanel, WaitingTray } from "pads/session.slint";
 import { ImportDialog, UnusedDialog } from "pads/board.slint";
+import { SoundboardView } from "pads/soundboard.slint";
 
-export { PadsPage, PadsComputer, PadInfo, PadConfirm }
+export { PadsPage, PadsComputer, PadInfo, PadConfirm, Soundboard, SoundTile }
 
 export component PadsView inherits Rectangle {
     property <int> selected-index: PadsPage.selected-slot < 0 ? -1 : PadsPage.bank * PadsPage.pads-per-bank + PadsPage.selected-slot;
@@ -26,7 +27,9 @@ export component PadsView inherits Rectangle {
     property <bool> has-waiting: PadsPage.waiting.length > 0;
     property <length> side: Ui.compact ? 20px : 28px;
     property <length> edge: Ui.compact ? 20px : 32px;
-    property <length> top: Ui.compact ? 16px : 26px;
+    property <length> tabs-top: Ui.compact ? 12px : 18px;
+    property <length> tabs-height: Ui.compact ? 38px : 44px;
+    property <length> top: root.tabs-top + root.tabs-height + Theme.s3;
     property <length> bottom: Ui.compact ? 16px : 28px;
     property <length> tray: Ui.compact ? 64px : 72px;
     property <length> title-height: Ui.compact ? 40px : 48px;
@@ -54,7 +57,9 @@ export component PadsView inherits Rectangle {
         if PadsPage.selected-slot < 0 {
             PadsPage.selected-slot = 0;
         }
-        keys.focus();
+        if !Soundboard.open {
+            keys.focus();
+        }
     }
 
     function select(slot: int) {
@@ -352,11 +357,36 @@ export component PadsView inherits Rectangle {
         }
     }
 
+    if Soundboard.open: SoundboardView {
+        x: 0px;
+        y: root.tabs-top + root.tabs-height;
+        width: parent.width;
+        height: parent.height - self.y;
+    }
+
+    Segmented {
+        x: root.side;
+        y: root.tabs-top;
+        label: @tr("Pads");
+        small: Ui.compact;
+        options: [@tr("On the console"), @tr("On this computer")];
+        current: Soundboard.open ? 1 : 0;
+        selected(i) => {
+            Soundboard.open = i == 1;
+            if i == 1 {
+                Soundboard.refresh();
+            } else {
+                keys.focus();
+            }
+        }
+    }
+
     property <[MenuEntry]> filled-entries: [
         { id: 0, text: root.menu-info.active ? @tr("Stop") : @tr("Play"), glyph: root.menu-info.active ? Icons.stop : Icons.play, enabled: true },
         { id: 1, text: @tr("Edit pad"), glyph: Icons.edit, enabled: true },
         { id: 2, text: root.menu-info.kind == 1 ? @tr("Replace the sound…") : @tr("Add a sound…"), glyph: Icons.upload, enabled: root.menu-info.kind == 1 && !PadsPage.session-active, reason: @tr("Only sound pads have a sound.") },
         { id: 3, text: @tr("Duplicate"), glyph: Icons.copy, enabled: true, rule: true },
+        { id: 5, text: @tr("Add to the soundboard"), glyph: Icons.plus, enabled: root.menu-info.kind == 1 && root.menu-info.file-path != "", reason: @tr("Only sound pads have a sound.") },
         { id: 4, text: @tr("Clear pad"), glyph: Icons.trash, enabled: true, danger: true },
     ];
     property <[MenuEntry]> empty-entries: [
@@ -386,6 +416,7 @@ export component PadsView inherits Rectangle {
             if id == 1 { PadsPage.library-open = false; }
             if id == 2 { PadsPage.browse(root.menu-pad, root.menu-info.name); }
             if id == 3 { PadsPage.duplicate(root.menu-pad); }
+            if id == 5 { Soundboard.add-from-pad(root.menu-pad); }
             if id == 4 {
                 PadsPage.confirm-index = root.menu-pad;
                 PadsPage.confirm = PadConfirm.clear;

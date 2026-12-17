@@ -33,6 +33,7 @@ use crate::window::{self, At, Component};
 use crate::worker::Command;
 
 mod pad_link;
+pub use pad_link::{bind_tile, trigger_pads};
 use crate::{
     AppWindow, BindingRow, FolderRow, PrefsPage, ShortcutRow, Theme, ThemeChoice, ToastKind, Ui, UnderTest,
     paths, theme,

@@ -3,9 +3,11 @@ import { PadInfo, BankInfo, PadsPage } from "model.slint";
 
 /// A pad as it is on the console: a key lit from behind in its own colour, with its name. It
 /// brightens as soon as it is pressed and while it plays, where a bar runs along its foot.
-component PadFace inherits LitKey {
+export component PadFace inherits LitKey {
     in property <PadInfo> pad;
     in property <int> slot;
+    /// What a screen reader says instead of "Pad N", for a tile of the soundboard.
+    in property <string> spoken;
     in property <bool> selected;
     in property <bool> target;
     in property <bool> lifted;
@@ -16,7 +18,7 @@ component PadFace inherits LitKey {
     heart: root.pad.present && (root.playing || root.pressed) ? 0.6 : 0;
     rim: root.pad.present ? 0.2 : 0;
     opacity: root.lifted ? 0.5 : 1;
-    label: @tr("Pad {}", root.slot + 1);
+    label: root.spoken != "" ? root.spoken : @tr("Pad {}", root.slot + 1);
     accessible-description: root.pad.present ? root.pad.name : @tr("Empty");
     accessible-checked: root.selected;
 

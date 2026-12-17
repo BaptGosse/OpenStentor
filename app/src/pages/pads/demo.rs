@@ -33,6 +33,8 @@ pub fn settle() -> Duration {
     let states = std::env::var("OPENSTENTOR_PADS_STATE").unwrap_or_default();
     if states.split(',').any(|s| s.trim() == "recorded") {
         Duration::from_millis(3000)
+    } else if states.split(',').any(|s| s.trim().starts_with("soundboard")) {
+        Duration::from_millis(900)
     } else if states.split(',').any(|s| s.trim() == "selected") {
         Duration::from_millis(900)
     } else {
@@ -54,6 +56,9 @@ pub fn apply(ui: &AppWindow, send: &Sender) {
     for state in states.split(',').map(str::trim) {
         match state {
             "library" => page.set_library_open(true),
+            "soundboard" | "soundboard-edit" | "soundboard-library" | "soundboard-empty" => {
+                super::pc_board::demo(ui, state);
+            }
             "selected" => {
                 let weak = ui.as_weak();
                 slint::Timer::single_shot(Duration::from_millis(400), move || {
