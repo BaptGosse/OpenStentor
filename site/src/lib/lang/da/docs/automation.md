@@ -17,7 +17,8 @@ selv konsollen. De samme kommandoer er tilgængelige, når du slår dem til, ove
 ```
 openstentor                              # åbner programmet (en ny start viser det første vindue)
 openstentor info | channels | pads | recordings
-openstentor channel 3 mute [on|off|toggle]      # kanal 3, eller V1, V2, "Combo 1"...
+openstentor channel 3 mute [on|off|toggle]      # kanal 3, eller V1, V2, "Combo 1", eller det navn, du gav den
+openstentor channel Alice mute                  # en kanal, du har kaldt Alice på siden Kanaler
 openstentor channel 3 unmute
 openstentor channel 2 listen [on|off|toggle]    # kun fysiske kanaler
 openstentor channel V2 level 80%                # kun virtuelle fadere (7 til 9); 0.8 virker også
@@ -82,7 +83,7 @@ understøttes ikke.
 | `api.version` | ingen | `{api_version, app, app_version}` |
 | `consoles.list` | ingen | `[{number, name, model, state, shown}]`, med `key` på den lokale socket |
 | `state.get` | ingen | forbindelse, konsol, `channels[]`, den aktuelle padbank, optager |
-| `channels.list` | ingen | `[{channel, label, name, virtual, muted, listening, level}]` |
+| `channels.list` | ingen | `[{channel, label, name, title?, virtual, muted, listening, level}]`; `title` er det navn, kanalen er givet, og mangler, når der ikke er noget |
 | `channel.mute` | `channel`, `muted` | `{ok}` |
 | `channel.listen` | `channel`, `on` (fysiske kanaler) | `{ok}` |
 | `channel.level` | `channel`, `level` 0 til 1 (kun virtuelle fadere) | `{ok}` |
@@ -101,8 +102,12 @@ understøttes ikke.
 | `events.subscribe` / `events.unsubscribe` | se Begivenheder | `{subscribed}` |
 | `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | kun lokal socket |
 
-`channel` er et tal (`3`) eller et navn: mærkaten (`"V1"`) eller det, kanalen afspiller (`"Combo 1"`);
-der skelnes ikke mellem store og små bogstaver. Hvis mærkaten ikke passer, tæller det navn, en kanal har fået, og det, en kanal afspiller, sammen: et navn, der er givet til én kanal og afspilles af en anden, giver `ambiguous_channel`, ligesom ethvert navn, der passer til flere kanaler.
+`channel` er et tal (`3`) eller et navn: mærkaten (`"V1"`), det navn, du gav kanalen på siden Kanaler (`"Alice"`),
+eller det, kanalen afspiller (`"Combo 1"`); store og små bogstaver er ligegyldige. Et tal betyder altid positionen,
+også når en kanal har fået det tal som navn. Mærkaten ses på først; passer den ikke til noget, tæller det navn, en
+kanal er givet, og det, en kanal afspiller, sammen: et navn givet til én kanal og afspillet af en anden giver derfor
+`ambiguous_channel`, som ethvert navn, der passer til flere kanaler. De navne, kanalerne er givet, bliver på
+computeren: de skrives aldrig til konsollen, og den konsol, der spørges, afgør, hvilke navne der tæller (`--console`).
 
 Et **niveau** kan kun sættes på virtuelle fadere. En fysisk kanals niveau følger dens hardwarefader;
 da det viste sig at afbryde lyden på en rigtig konsol at skrive det fra et program, afvises det.
@@ -338,6 +343,61 @@ Med flere konsoller virker en binding på den konsol, dens meddelelse kom fra; `
 nøgle ved siden af `trigger`, sender den til en anden. `shell`-programmer får navnet i
 `OPENSTENTOR_CONSOLE`. `midi.note` sender noder til konsollen, hvilket kun
 virker, hvis konsollen er sat til at reagere på MIDI-indgang.
+
+### Gøre noget på denne computer
+
+Tre handlinger mere virker på computeren og ikke på konsollen. De skrives af siden Pads (nedenfor) og kan skrives i
+hånden:
+
+```json
+{ "name": "Applause",
+  "trigger": { "kind": "note_on", "number": 40, "channel": 1 },
+  "action": { "type": "sound", "file": "/home/me/Sounds/applause.wav",
+              "output": "RODECaster Pro II Game", "volume": 80, "mode": "one_shot" } },
+{ "trigger": { "kind": "control_change", "number": 12, "channel": 1, "value": 127 },
+  "action": { "type": "keys", "keys": "Ctrl+Shift+M" } },
+{ "trigger": { "kind": "control_change", "number": 13, "channel": 1, "value": 127 },
+  "action": { "type": "stop_sounds" } }
+```
+
+- `sound` afspiller en fil med det program, der afspiller bibliotekets forhåndsvisninger (`pw-play` på Linux, `afplay`
+  på macOS, OpenStentor selv på Windows). `output` er navnet på en node i lydsystemet, som `pw-dump` giver det, og er den
+  sædvanlige udgang, når det mangler: kun Linux. `volume` er 0 til 100 (100, når det mangler), kun Linux og macOS.
+  `mode` er `toggle` (standarden: et tryk starter lyden, næste tryk stopper den), `one_shot` (hvert tryk afspiller den
+  fra begyndelsen til enden) eller `hold` (den spiller, mens padden holdes nede: padden skal også sende sin slip, hvad
+  en note gør med en note off og en controller ved at gå tilbage til 0). Flere lyde spiller sammen, højst seksten. En
+  fil, afspilleren ikke kan læse (en MP3, for eksempel), konverteres én gang med `ffmpeg`, og kopien gemmes i
+  cachemappen.
+- `keys` trykker en genvej: modifikatorerne `Ctrl`, `Alt`, `Shift` og `Super`, så én tast, som `F5`, `Space`,
+  `Page Down` eller et bogstav. Skrivebordet skal tillade det, se nedenfor.
+- `stop_sounds` stopper alle lyde, bindingerne har startet. Den samme handling står i listen i editoren af
+  Indstillinger, MIDI-bindinger, som “Stop alle lyde fra denne computer”.
+
+Lyden kommer ud af computeren, ikke af konsollen. For at få den ind i streamen skal du give `output` noden for en kanal
+på konsollen (siden Computer viser dem): den når så mixet gennem den fader, der bærer den kanal.
+
+På Linux går tastetryk gennem RemoteDesktop-portalen (`org.freedesktop.portal.RemoteDesktop`), som GNOME og KDE
+tilbyder: OpenStentor beder kun om tastaturet, med `persist_mode` 2 (til det trækkes tilbage), og gemmer
+gendannelsesnøglen i `keyboard-token` i tilstandsmappen, så skrivebordet kun spørger én gang. Så sender det
+tastesymbolerne med `NotifyKeyboardKeysym`, modifikatorerne først og sluppet sidst. Intet trykkes, før personen har
+valgt “Tillad tastetryk” i padeditoren; er tilladelsen trukket tilbage, afvises trykket. På Windows og macOS og på et
+skrivebord uden denne portal gør `keys` ingenting, og siden Pads siger det.
+
+Intet af dette virker, mens OpenStentor ikke kører: bindingerne køres af programmet, som skal køre, i baggrunden, når
+vinduet er lukket (Indstillinger, Baggrund, “Bliv ved med at køre i baggrunden”).
+
+### Fra en pad
+
+I editoren af en pad med MIDI-udløser vælger “På denne computer”, hvad padden gør her: intet, afspille en lyd, trykke
+en tastaturgenvej, køre en kommando eller en handling i OpenStentor. Valget er en binding i netop denne liste:
+editoren finder den binding, hvis udløser svarer på padens meddelelse (padens kanal og nodens eller controllerens
+nummer; for en pad uden egen meddelelse controller 0 til 63 på kanal 1, nummereret som padden), og opretter, ændrer
+eller fjerner den. Den vises i Indstillinger, MIDI-bindinger, hvor den kan omdøbes eller slettes, og en lyd eller en
+genvej gemmes der, som den er. At vælge noget slår “Kør bindingerne” til.
+
+Når to pads sender den samme meddelelse, siger editoren det og tilbyder det laveste nummer, som ingen anden pad
+sender. At bruge det skriver `padTriggerCustom` og `padTriggerControl` for den pad med den samme skrivning som rækkerne
+“Egen meddelelse” og “Controller”. Bindingen bliver på den gamle meddelelse.
 
 ## Skrivebord: beskeder, tastaturgenveje og meddelelsesfeltet
 
