@@ -167,7 +167,7 @@ sudo dnf install baptgosse-release openstentor
 ```
 
 `dnf` viser nøglen og dens fingeraftryk første gang og beder om lov til at importere den: sammenlign den med den ovenfor.
-På dnf 4 (Fedora 40 og ældre, Red Hat-familien) er den første kommando
+På dnf 4 (Fedora 40 og ældre) er den første kommando
 `sudo dnf config-manager --add-repo https://packages.baptgosse.eu/rpm/baptgosse.repo`.
 På Silverblue, Kinoite og Bazzite er kommandoen `sudo curl -fsSLo /etc/yum.repos.d/baptgosse.repo https://packages.baptgosse.eu/rpm/baptgosse.repo && rpm-ostree install baptgosse-release openstentor`,
 og genstart derefter.
@@ -203,6 +203,31 @@ som `baptgosse-release` ejer og opdaterer.
 
 Fjern: `sudo pacman -Rns openstentor baptgosse-release`, slet de to `[baptgosse]`-linjer i
 `/etc/pacman.conf`, og kør derefter `sudo pacman-key --delete 81F9713FF802032E525D7450016A27829811841F`.
+
+### openSUSE Leap 16.0, Tumbleweed (x86-64, ARM64)
+
+```
+sudo zypper addrepo https://packages.baptgosse.eu/rpm-suse/baptgosse.repo
+sudo zypper install baptgosse-release openstentor
+```
+
+Første gang viser `zypper` nøglen med dens fingeraftryk og spørger, om du stoler på den: sammenlign det med det ovenfor.
+Tjek nøglen uden at installere noget: `curl -fsSL https://packages.baptgosse.eu/rpm-suse/baptgosse.asc | gpg --show-keys --fingerprint`.
+
+Fjern: `sudo zypper remove openstentor baptgosse-release`.
+
+### AlmaLinux, Rocky Linux, CentOS Stream, RHEL 10 (x86-64, ARM64)
+
+```
+sudo dnf config-manager --add-repo https://packages.baptgosse.eu/rpm-el10/baptgosse.repo
+sudo dnf install baptgosse-release openstentor
+```
+
+Kender `dnf` ikke `config-manager`, så kør først `sudo dnf install dnf-plugins-core`. Derefter spørger `dnf`, om nøglen skal importeres:
+sammenlign dens fingeraftryk med det ovenfor. ffmpeg, som konverterer lydene, kommer fra EPEL: `sudo dnf install epel-release`
+før den anden kommando. Tjek nøglen uden at installere noget: `curl -fsSL https://packages.baptgosse.eu/rpm-el10/baptgosse.asc | gpg --show-keys --fingerprint`.
+
+Fjern: `sudo dnf remove openstentor baptgosse-release`.
 
 ### Andre distributioner
 

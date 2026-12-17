@@ -167,7 +167,7 @@ sudo dnf install baptgosse-release openstentor
 ```
 
 `dnf` muestra la clave y su huella digital la primera vez y pide importarla: compárala con la de arriba.
-Con dnf 4 (Fedora 40 y anteriores, familia Red Hat), el primer comando es
+Con dnf 4 (Fedora 40 y anteriores), el primer comando es
 `sudo dnf config-manager --add-repo https://packages.baptgosse.eu/rpm/baptgosse.repo`.
 En Silverblue, Kinoite y Bazzite:
 `sudo curl -fsSLo /etc/yum.repos.d/baptgosse.repo https://packages.baptgosse.eu/rpm/baptgosse.repo && rpm-ostree install baptgosse-release openstentor`,
@@ -205,6 +205,31 @@ que pertenece a `baptgosse-release` y que este paquete actualiza.
 
 Para desinstalar: `sudo pacman -Rns openstentor baptgosse-release`, borra las dos líneas `[baptgosse]` de
 `/etc/pacman.conf` y después `sudo pacman-key --delete 81F9713FF802032E525D7450016A27829811841F`.
+
+### openSUSE Leap 16.0, Tumbleweed (x86-64, ARM64)
+
+```
+sudo zypper addrepo https://packages.baptgosse.eu/rpm-suse/baptgosse.repo
+sudo zypper install baptgosse-release openstentor
+```
+
+La primera vez `zypper` muestra la clave con su huella y pregunta si confías en ella: compárala con la de arriba.
+Comprobar la clave sin instalar nada: `curl -fsSL https://packages.baptgosse.eu/rpm-suse/baptgosse.asc | gpg --show-keys --fingerprint`.
+
+Quitar: `sudo zypper remove openstentor baptgosse-release`.
+
+### AlmaLinux, Rocky Linux, CentOS Stream, RHEL 10 (x86-64, ARM64)
+
+```
+sudo dnf config-manager --add-repo https://packages.baptgosse.eu/rpm-el10/baptgosse.repo
+sudo dnf install baptgosse-release openstentor
+```
+
+Si `dnf` no conoce `config-manager`, ejecuta antes `sudo dnf install dnf-plugins-core`. Después `dnf` pide importar la clave:
+compara su huella con la de arriba. ffmpeg, que convierte los sonidos, viene de EPEL: `sudo dnf install epel-release`
+antes del segundo comando. Comprobar la clave sin instalar nada: `curl -fsSL https://packages.baptgosse.eu/rpm-el10/baptgosse.asc | gpg --show-keys --fingerprint`.
+
+Quitar: `sudo dnf remove openstentor baptgosse-release`.
 
 ### Otras distribuciones
 

@@ -15,6 +15,7 @@ independent project, not made by RØDE. Details: [README](https://github.com/Bap
 The application is the one of 0.4.0. This version adds the systems whose trial had not passed in time for it:
 
 - RHEL 10, AlmaLinux, Rocky Linux and CentOS Stream, with an rpm for x86-64 and ARM64.
+- A repository for these systems and one for openSUSE, so that OpenStentor is updated with the rest.
 - Flatpak for x86-64, beside the one for ARM64.
 - Nix and NixOS: `nix run github:BaptGosse/OpenStentor`, and a module for NixOS.
 - OpenBSD 8.0 and NetBSD 11.1, with an archive each. They open the interface with the simulated console only.
@@ -40,8 +41,8 @@ which is the same (`81F9713FF802032E525D7450016A27829811841F`). Not yet: Flathub
 | Fedora, Nobara, Bazzite | rpm repository | `openstentor-0.4.1-1.fc44.x86_64.rpm` (or `aarch64`), then `sudo dnf install ./<file>` |
 | Debian, Ubuntu, Mint, Pop!_OS | deb repository | `openstentor_0.4.1_amd64.deb` (`arm64`, `armhf`, `riscv64`, `i386`), then `sudo apt install ./<file>` |
 | Arch, Manjaro, EndeavourOS | Arch repository | `openstentor-0.4.1-1-x86_64.pkg.tar.zst` (`aarch64`), then `sudo pacman -U ./<file>` |
-| openSUSE Leap 16.0, Tumbleweed | none yet | `openstentor-0.4.1-1.suse.x86_64.rpm` (`aarch64`), then `sudo zypper install --allow-unsigned-rpm ./<file>`; tried in a container, without a console |
-| RHEL 10, AlmaLinux, Rocky Linux, CentOS Stream | none yet | `openstentor-0.4.1-1.el10.x86_64.rpm` (`aarch64`), then `sudo dnf install ./<file>`; ffmpeg comes from EPEL; tried in a container, without a console |
+| openSUSE Leap 16.0, Tumbleweed | rpm repository | `openstentor-0.4.1-1.suse.x86_64.rpm` (`aarch64`), then `sudo zypper install --allow-unsigned-rpm ./<file>`; tried in a container, without a console |
+| RHEL 10, AlmaLinux, Rocky Linux, CentOS Stream | rpm repository | `openstentor-0.4.1-1.el10.x86_64.rpm` (`aarch64`), then `sudo dnf install ./<file>`; ffmpeg comes from EPEL; tried in a container, without a console |
 | Any other Linux | none | `OpenStentor-0.4.1-x86_64.AppImage` (or `aarch64`): it cannot install the freeze guard, see the guide |
 | Alpine, postmarketOS | none yet | `openstentor-0.4.1-r0.x86_64.apk` and `openstentor-openrc-0.4.1-r0.x86_64.apk` (`aarch64`), then `sudo apk add --allow-untrusted ./<files>`; or `openstentor-0.4.1-linux-musl-<processor>.tar.gz`; tried in a container, without a console |
 | Void Linux | none yet | `openstentor-0.4.1_1.x86_64.xbps` (`aarch64`, `-musl`), see the guide; tried in a container, without a console |
@@ -92,6 +93,7 @@ OpenStentor est une application libre et gratuite pour la RØDECaster Pro II. C'
 L'application est celle de la 0.4.0. Cette version ajoute les systèmes dont l'essai n'était pas encore passé :
 
 - RHEL 10, AlmaLinux, Rocky Linux et CentOS Stream, avec un rpm pour x86-64 et ARM64 ;
+- un dépôt pour ces systèmes et un pour openSUSE, pour qu'OpenStentor se mette à jour avec le reste ;
 - Flatpak pour x86-64, à côté de celui pour ARM64 ;
 - Nix et NixOS : `nix run github:BaptGosse/OpenStentor`, et un module pour NixOS ;
 - OpenBSD 8.0 et NetBSD 11.1, avec une archive chacun. Ils ouvrent l'interface avec la console simulée seulement.

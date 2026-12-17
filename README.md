@@ -113,7 +113,7 @@ only been opened on test machines, without a console. Do not use it for the firs
 **Linux, with your package manager.** This is the recommended way. The first command adds the signed repository, the second
 installs the version that is already built. Updates then come with those of your system.
 
-Fedora, Nobara and other rpm systems:
+Fedora, Nobara:
 
 ```
 sudo dnf config-manager addrepo --from-repofile=https://packages.baptgosse.eu/rpm/baptgosse.repo
@@ -132,6 +132,20 @@ Arch, Manjaro, EndeavourOS:
 ```
 curl -fsSL https://packages.baptgosse.eu/arch/baptgosse.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key 81F9713FF802032E525D7450016A27829811841F && sudo pacman -U https://packages.baptgosse.eu/arch/baptgosse-release.pkg.tar.zst
 printf '\n[baptgosse]\nInclude = /etc/pacman.d/baptgosse-mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor
+```
+
+openSUSE Leap 16.0, Tumbleweed:
+
+```
+sudo zypper addrepo https://packages.baptgosse.eu/rpm-suse/baptgosse.repo
+sudo zypper install baptgosse-release openstentor
+```
+
+AlmaLinux, Rocky Linux, CentOS Stream, RHEL 10:
+
+```
+sudo dnf config-manager --add-repo https://packages.baptgosse.eu/rpm-el10/baptgosse.repo
+sudo dnf install baptgosse-release openstentor
 ```
 
 **Windows, macOS, BSD, or a single file.** Everything is on the

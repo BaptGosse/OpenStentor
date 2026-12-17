@@ -12,6 +12,7 @@ The application is the one of 0.4.0. This version adds the systems whose trial h
 
 - RHEL 10, AlmaLinux, Rocky Linux and CentOS Stream: `openstentor-<version>-1.el10.<processor>.rpm`, x86-64 and ARM64,
   built on AlmaLinux 10. RHEL has no ffmpeg: the package only recommends it (EPEL or RPM Fusion).
+- The repository `https://packages.baptgosse.eu` serves openSUSE and the RHEL 10 family too, each from a tree of its own.
 - Flatpak for x86-64, beside the one for ARM64.
 - Nix and NixOS: `flake.nix` is locked (`flake.lock`), has `nix run`, and a check that starts a NixOS machine with the
   module and looks for the program, the udev rule and the unit of the guard.
