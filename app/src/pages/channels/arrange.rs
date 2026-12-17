@@ -21,7 +21,7 @@ use super::{
     ask_source, ask_step, identity, last_tree, name_of, rerender, say, say_undoable, with, with_mut,
 };
 use crate::fader_layouts::Layouts;
-use crate::pages::Editor;
+use crate::pages::{Editor, Reader};
 use crate::window::{At, WeakWindow};
 use crate::{AppWindow, ArrangeFader, ArrangeLayout, ArrangePage, ArrangeSource, ToastKind};
 
@@ -46,8 +46,11 @@ struct Progress {
     unforeseen: bool,
     /// Steps handed to the console.
     sent: usize,
-    /// Set by the last closure, after the last step: how far the console went and what it has.
+    /// Set after the last step, from the whole state that the console gave again: how far it went and
+    /// what it has.
     ended: Option<(End, Arrangement)>,
+    /// The console did not give its state again.
+    unanswered: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -135,12 +138,22 @@ pub(super) struct Working {
     loaded: bool,
     message: String,
     poll: Timer,
+    /// Asks the console for its whole state.
+    reader: Option<Reader>,
 }
 
 impl Working {
-    /// Takes note of what the console says of its faders.
-    pub(super) fn follow(&mut self, before: &Node, now: &Node) {
-        self.places.follow(before, now, self.applying.is_some());
+    /// Takes note of what the console says of its faders, or of what it said first when there is no
+    /// `before`.
+    pub(super) fn follow(&mut self, before: Option<&Node>, now: &Node) {
+        match before {
+            Some(before) => self.places.follow(before, now, self.applying.is_some()),
+            None => self.places = Places::at_connection(now),
+        }
+    }
+
+    pub(super) fn read_with(&mut self, reader: Reader) {
+        self.reader = Some(reader);
     }
 }
 
@@ -687,17 +700,21 @@ fn step_changes(tree: &Node, k: usize, route: &Route, progress: &Mutex<Progress>
     changes
 }
 
-fn finish(tree: &Node, states: &[Arrangement], progress: &Mutex<Progress>) {
-    let now = Arrangement::of(tree);
-    let end = states.iter().rposition(|state| *state == now).map_or(End::Elsewhere, End::After);
+/// Compares the steps with `tree`, the whole state that the console gave again after them, or notes that
+/// it gave none. Nothing else tells what it did with them: it answers no write.
+fn finish(tree: Option<&Node>, states: &[Arrangement], progress: &Mutex<Progress>) {
+    let now = tree.map(Arrangement::of);
     let mut progress = lock(progress);
     progress.halted = true;
-    progress.ended = Some((end, now));
+    progress.unanswered = now.is_none();
+    progress.ended = now
+        .map(|now| (states.iter().rposition(|state| *state == now).map_or(End::Elsewhere, End::After), now));
 }
 
 /// Starts to write what leads from `from` to `to`, one step at a time: each step leaves once the console
-/// had time to answer the one before, and finds the console as the plan expects it, so that a refusal,
-/// or a change made on the console meanwhile, stops everything after it.
+/// had time to correct the one before, and finds the console as the plan expects it, so that a correction,
+/// or a change made on the console meanwhile, stops everything after it. A write that the console ignores
+/// is only seen at the end, when it is asked for its whole state.
 fn start(
     ui: &AppWindow,
     edit: &Editor,
@@ -738,6 +755,7 @@ fn start(
         }
         work.notice.clear();
         work.report.clear();
+        work.places.forget_free();
         let route = Arc::new(Route { steps, states, places: work.places.clone(), accepted });
         let progress = Arc::default();
         work.applying =
@@ -748,7 +766,7 @@ fn start(
     show(ui);
 }
 
-/// Gives the next step to the connection thread, or the last check once every step was given.
+/// Gives the next step to the connection thread, or asks the console what it has once every step was given.
 fn give(ui: &AppWindow, edit: &Editor) {
     let turn = with_mut(ui, |s| {
         let applying = s.arrange.applying.as_mut()?;
@@ -759,20 +777,20 @@ fn give(ui: &AppWindow, edit: &Editor) {
         Some((k, applying.route.clone(), applying.progress.clone()))
     });
     let Some((k, route, progress)) = turn else { return };
-    edit(Box::new(move |tree| {
-        if k < route.steps.len() {
-            return step_changes(tree, k, &route, &progress);
-        }
-        finish(tree, &route.states, &progress);
-        Vec::new()
-    }));
+    if k < route.steps.len() {
+        return edit(Box::new(move |tree| step_changes(tree, k, &route, &progress)));
+    }
+    match with(ui, |s| s.arrange.reader.clone()) {
+        Some(read) => read(Box::new(move |tree| finish(tree, &route.states, &progress))),
+        None => finish(None, &route.states, &progress),
+    }
 }
 
 /// What to do after a look at the steps being written.
 enum Turn {
     Wait,
     Give,
-    /// It is over; `None` when the connection thread never came to it.
+    /// It is over; `None` when the console did not say what it has.
     Over(Option<(End, Arrangement)>),
 }
 
@@ -782,6 +800,9 @@ impl Applying {
         let mut progress = lock(&self.progress);
         if let Some(ended) = progress.ended.take() {
             return Turn::Over(Some(ended));
+        }
+        if progress.unanswered {
+            return Turn::Over(None);
         }
         if self.since.elapsed() > PATIENCE {
             progress.halted = true;
@@ -843,6 +864,7 @@ fn finished(ui: &AppWindow, tree: &Node, applying: &Applying, ended: Option<(End
     let end = ended.as_ref().map(|(end, _)| *end);
     let now = ended.map_or_else(|| Arrangement::of(tree), |(_, now)| now);
     let complete = matches!(end, Some(End::After(done)) if done >= total);
+    let unsure = end.is_none() && lock(&applying.progress).sent >= total;
     ui.global::<ArrangePage>().set_busy(false);
     if complete && !matches!(applying.origin, Origin::Choice { .. }) {
         with_mut(ui, |s| s.arrange.former = None);
@@ -860,8 +882,11 @@ fn finished(ui: &AppWindow, tree: &Node, applying: &Applying, ended: Option<(End
                         record(ui, applying, done);
                         how_far(applying, done)
                     }
-                    _ => tr!("The arrangement was not finished."),
+                    end => astray(applying, end),
                 };
+                if unsure {
+                    record(ui, applying, total);
+                }
                 say(ui, ToastKind::Warning, text);
             }
             rerender(ui);
@@ -883,7 +908,7 @@ fn finished(ui: &AppWindow, tree: &Node, applying: &Applying, ended: Option<(End
                 say(ui, ToastKind::Info, text);
             } else {
                 let (first, last) = (applying.route.states.first(), applying.route.states.last());
-                if let (Some(first), Some(last)) = (first, last) {
+                if let (Some(first), Some(last), false) = (first, last, unsure) {
                     let history = with(ui, |s| s.history.clone());
                     if let Ok(mut history) = history.lock() {
                         history.forget_faders(first, last);
@@ -891,7 +916,7 @@ fn finished(ui: &AppWindow, tree: &Node, applying: &Applying, ended: Option<(End
                 }
                 let mut text = match end {
                     Some(End::After(done)) => how_far(applying, done),
-                    _ => tr!("The arrangement was not finished."),
+                    end => astray(applying, end),
                 };
                 if former(ui, tree).is_some() {
                     text = format!("{text} {}", way_back());
@@ -925,6 +950,25 @@ fn how_far(applying: &Applying, done: usize) -> String {
     }
 }
 
+/// What is known when the console has none of the states of the plan, or did not say what it has.
+fn astray(applying: &Applying, end: Option<End>) -> String {
+    let all_sent = lock(&applying.progress).sent >= applying.route.steps.len();
+    match (end, all_sent) {
+        (Some(_), true) => tr!(
+            "Every change was sent, but the console has another arrangement than the one you asked for. The faders are shown as the console says they are."
+        ),
+        (Some(_), false) => tr!(
+            "The console changed while the arrangement was written, so the rest was not written. The faders are shown as they are now."
+        ),
+        (None, true) => tr!(
+            "Every change was sent, but the console did not say what it has now, so nothing confirms them. Look at the faders on the console."
+        ),
+        (None, false) => tr!(
+            "The console did not answer in time: the changes may not have been written. The faders are shown as they are now."
+        ),
+    }
+}
+
 /// Tells how far the draft was written, and keeps what is left of it when the console is where the steps
 /// left it.
 fn stopped(ui: &AppWindow, tree: &Node, applying: &Applying, end: Option<End>, now: Arrangement) {
@@ -947,18 +991,15 @@ fn stopped(ui: &AppWindow, tree: &Node, applying: &Applying, end: Option<End>, n
             report = format!("{report}\n{}", tr!("Not done: {lines}", lines = left));
             (report, tr!("The arrangement stopped half way. Nothing more was written."))
         }
-        Some(End::Elsewhere) => (
-            tr!(
-                "The console changed while the arrangement was written, so the rest was not written. The faders are shown as they are now."
-            ),
-            tr!("The arrangement was not finished."),
-        ),
-        None => (
-            tr!(
-                "The console did not answer in time: the changes may not have been written. The faders are shown as they are now."
-            ),
-            tr!("The arrangement was not finished."),
-        ),
+        Some(End::Elsewhere) => {
+            (astray(applying, end), tr!("The console does not have the arrangement you asked for."))
+        }
+        None => {
+            if lock(&applying.progress).sent >= total {
+                record(ui, applying, total);
+            }
+            (astray(applying, end), tr!("The console did not confirm the arrangement."))
+        }
     };
     with_mut(ui, |s| {
         s.arrange.draft = Some(draft);
@@ -1531,12 +1572,16 @@ mod tests {
         now.free(0).expect("free");
         let states = vec![base.clone(), now.clone()];
         let progress = Mutex::new(Progress::default());
-        finish(&tree, &states, &progress);
+        finish(Some(&tree), &states, &progress);
         assert_eq!(lock(&progress).ended, Some((End::After(0), base.clone())));
         assert!(lock(&progress).halted, "nothing is written after the last check");
         let other = vec![now];
-        finish(&tree, &other, &progress);
+        finish(Some(&tree), &other, &progress);
         assert_eq!(lock(&progress).ended, Some((End::Elsewhere, base)));
+        let silent = Mutex::new(Progress::default());
+        finish(None, &other, &silent);
+        assert!(lock(&silent).unanswered && lock(&silent).halted);
+        assert_eq!(lock(&silent).ended, None, "a console that does not answer confirms nothing");
     }
 
     #[test]

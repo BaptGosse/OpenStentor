@@ -435,7 +435,7 @@ fn source_reason(tree: &Node, path: &[usize], name: &str, value: &Json) -> Optio
             other => other.to_string(),
         });
     }
-    let heard = arrange::heard(tree, &Places::default(), &choice.from, &choice.to);
+    let heard = arrange::heard(tree, &Places::at_connection(tree), &choice.from, &choice.to);
     let first = heard.first()?;
     let cause = match &first.cause {
         Cause::Up => "its fader is up and the channel is not muted",

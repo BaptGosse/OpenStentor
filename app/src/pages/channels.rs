@@ -18,7 +18,7 @@ use openstentor_protocol::{Change, Node};
 use slint::{ComponentHandle, Timer, TimerMode};
 
 use crate::dialogs::{Picker, Request};
-use crate::pages::Editor;
+use crate::pages::{Editor, Reader};
 use crate::window::{At, WeakWindow};
 use crate::worker::MeterFrame;
 use crate::{AppWindow, ChannelsPage, Pages, ToastKind, Ui};
@@ -124,9 +124,7 @@ pub fn last_tree(at: &impl At) -> Option<Node> {
 
 pub fn apply(ui: &AppWindow, tree: &Node) {
     let left = with_mut(ui, |s| {
-        if let Some(before) = &s.last {
-            s.arrange.follow(before, tree);
-        }
+        s.arrange.follow(s.last.as_ref(), tree);
         s.last = Some(tree.clone());
         s.left_before.take().zip(s.editor.clone())
     });
@@ -210,6 +208,11 @@ fn send(edit: &Editor, f: impl FnOnce(&Node) -> Vec<Change> + Send + 'static) {
 
 fn channel_of(channel: i32) -> Option<usize> {
     usize::try_from(channel).ok()
+}
+
+/// Gives the page the way to ask the console for its whole state, once its steps are written.
+pub fn wire_reader(ui: &AppWindow, reader: &Reader) {
+    with_mut(ui, |s| s.arrange.read_with(reader.clone()));
 }
 
 /// Puts `source` on the fader of `channel` from another page: the plan, the question and the steps are

@@ -88,6 +88,14 @@ pub type EditFn = Box<dyn FnOnce(&Node) -> Vec<Change> + Send>;
 /// Queues an edit for the console.
 pub type Editor = Rc<dyn Fn(EditFn)>;
 
+/// Takes the whole state that the console gave again, or `None` when it did not answer. Runs on the
+/// connection thread.
+pub type ReadFn = Box<dyn FnOnce(Option<&Node>) + Send>;
+
+/// Asks the console for its whole state. What is known of it here after an edit is what was asked of it:
+/// it never answers a write.
+pub type Reader = Rc<dyn Fn(ReadFn)>;
+
 /// Like [`EditFn`], with the consents the writes need while they are sent.
 pub type GuardedEditFn =
     Box<dyn FnOnce(&Node) -> (Vec<Change>, Vec<openstentor_device::guard::Danger>) + Send>;
@@ -190,6 +198,11 @@ pub fn wire_all(ui: &AppWindow, edit: &Editor) {
     settings::wire(ui, edit.clone());
     recordings::wire(ui, edit.clone());
     guide::wire(ui);
+}
+
+/// Wires the pages that compare what they wrote with what the console has.
+pub fn wire_reader(ui: &AppWindow, reader: &Reader) {
+    channels::wire_reader(ui, reader);
 }
 
 /// Wires the pages whose edits hold consents.

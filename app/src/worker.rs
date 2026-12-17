@@ -160,6 +160,8 @@ pub enum Command {
     },
     StepBank(i32),
     Edit(crate::pages::EditFn),
+    /// Asks the console for its whole state, for what has to be compared with what it really has.
+    ReadAgain(crate::pages::ReadFn),
     /// An edit that holds the consents it names while its writes are sent.
     EditGuarded(crate::pages::GuardedEdit),
     /// Pad slot of the selected bank, or physical strip for listen.
@@ -481,6 +483,7 @@ impl Held {
                         self.ignored += 1;
                     }
                 }
+                Ok(Command::ReadAgain(read)) => read(None),
                 Ok(Command::Restore(_) | Command::UndoRestore(_)) => self.ignored += 1,
                 Ok(
                     command @ (Command::SaveShow { .. }
@@ -592,6 +595,20 @@ fn serve_loop<T: Transport>(
                 }
                 Ok(command @ (Command::Restore(_) | Command::UndoRestore(_))) if transfers.is_busy() => {
                     connection::decline(notify, command, &tr!("a transfer is running; wait for its end"));
+                }
+                Ok(Command::ReadAgain(read)) if transfers.is_busy() => read(None),
+                Ok(Command::ReadAgain(read)) => {
+                    let answer = backend.read_again();
+                    notify(Update::State(backend.state()));
+                    (dirty, last) = (false, Instant::now());
+                    match answer {
+                        Ok(answered) => read(backend.tree().filter(|_| answered)),
+                        Err(e) => {
+                            if let Some(ended) = after_edit(notify, Err(e)) {
+                                return ended;
+                            }
+                        }
+                    }
                 }
                 Ok(Command::Restore(job)) => {
                     let controls = job.controls.clone();

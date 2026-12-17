@@ -580,6 +580,9 @@ impl Desk {
         let s = send.clone();
         let guarded: pages::GuardedEditor = Rc::new(move |edit| s(Command::EditGuarded(edit)));
         pages::wire_guarded(ui, &editor, &guarded);
+        let s = send.clone();
+        let reader: pages::Reader = Rc::new(move |read| s(Command::ReadAgain(read)));
+        pages::wire_reader(ui, &reader);
 
         let r = remote.clone();
         let shared: pads::Sender = Arc::new(move |command| {

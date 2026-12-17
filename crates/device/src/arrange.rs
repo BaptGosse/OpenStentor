@@ -348,7 +348,8 @@ fn plays(strip: &Strip) -> Option<i64> {
 /// What is known of the places of the faders. The console gives the one of a virtual fader. It never
 /// gives the one of a physical fader, which always reads 0: only the source that a physical fader plays
 /// shows its place. Whether a source that has just arrived shows it at once is not known. So its place
-/// is believed once the console has told it anew, or when it agrees with the one the fader had.
+/// is believed once the console has told it anew, or when it agrees with the one the fader had. What is
+/// read at the connection is not news: see [`Places::at_connection`].
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Places(BTreeMap<usize, Arrival>);
 
@@ -363,6 +364,25 @@ struct Arrival {
 }
 
 impl Places {
+    /// What is known when the console answers for the first time. A source may have arrived on its fader
+    /// before that, out of sight: a physical fader that reads down counts as unknown until the console
+    /// tells its place anew, and one that reads up counts as up.
+    pub fn at_connection(tree: &Node) -> Places {
+        let unseen = |strip: &Strip| {
+            let source = plays(strip);
+            let told = source.and_then(|s| anchor(tree, s));
+            (strip.index, Arrival { source, told, was_up: source.map(|_| true) })
+        };
+        Places(controls::strips(tree).iter().filter(|s| !s.is_virtual).map(unseen).collect())
+    }
+
+    /// Forgets where the faders that play nothing stood: nothing tells whether they were moved since.
+    pub fn forget_free(&mut self) {
+        for free in self.0.values_mut().filter(|a| a.source.is_none()) {
+            free.was_up = None;
+        }
+    }
+
     /// Takes note of what changed between two states of the console, one after the other. With
     /// `at_once`, a fader that was emptied is thought to be still where it was: the arrangement being
     /// written emptied it a moment ago.
@@ -1113,6 +1133,60 @@ mod tests {
         stand(&mut lowered, 3, "0|0");
         places.follow(&told, &lowered, false);
         assert_eq!(places.up(&lowered, &strip(&lowered)), Some(false), "a fader that moved is believed");
+    }
+
+    #[test]
+    fn a_fader_that_reads_down_at_the_connection_is_unknown_until_the_console_tells_its_place() {
+        let mut tree = pro();
+        stand(&mut tree, 0, "0|0");
+        stand(&mut tree, 1, "0.6|0.6");
+        let mut places = Places::at_connection(&tree);
+        let up = |places: &Places, tree: &Node, fader: usize| places.up(tree, &controls::strips(tree)[fader]);
+        assert_eq!(up(&places, &tree, 0), None, "its source may have arrived before the connection");
+        assert_eq!(up(&places, &tree, 1), Some(true));
+        assert_eq!(
+            up(&places, &tree, 6),
+            up(&Places::default(), &tree, 6),
+            "a virtual fader tells its level"
+        );
+        let from = Arrangement::of(&tree);
+        let mut to = from.clone();
+        to.place(3, 0).expect("place");
+        let asked = heard(&tree, &places, &from, &to);
+        assert_eq!((asked.len(), asked[0].cause.clone()), (1, Cause::Unknown));
+
+        let mut moved = tree.clone();
+        stand(&mut moved, 0, "0.1|0.1");
+        places.follow(&tree, &moved, false);
+        places.follow(&moved, &tree, false);
+        assert_eq!(up(&places, &tree, 0), Some(false), "moved and back: the console has told it");
+        assert!(heard(&tree, &places, &from, &to).is_empty());
+
+        let mut swapped = tree.clone();
+        set_channel(&mut swapped, 2, "channelInputSource", Value::Int(0));
+        set_channel(&mut swapped, 0, "channelInputSource", Value::Int(2));
+        places.follow(&tree, &swapped, true);
+        assert_eq!(up(&places, &swapped, 2), None, "fader 3 never told its place");
+    }
+
+    #[test]
+    fn a_fader_left_free_by_an_arrangement_is_unknown_in_the_next_one() {
+        let mut full = pro();
+        stand(&mut full, 0, "0|0");
+        stand(&mut full, 1, "0|0");
+        let mut empty = full.clone();
+        set_channel(&mut empty, 0, "channelInputSource", Value::Int(-1));
+        let mut other = empty.clone();
+        set_channel(&mut other, 0, "channelInputSource", Value::Int(1));
+        for (forgotten, expected) in [(false, Some(false)), (true, None)] {
+            let mut places = Places::default();
+            places.follow(&full, &empty, true);
+            if forgotten {
+                places.forget_free();
+            }
+            places.follow(&empty, &other, true);
+            assert_eq!(places.up(&other, &controls::strips(&other)[0]), expected);
+        }
     }
 
     #[test]
