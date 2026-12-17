@@ -342,11 +342,15 @@ fn user_dir(text: &str, key: &str, home: &Path) -> Option<PathBuf> {
     })
 }
 
-/// Where the sounds go when nobody chose: `OpenStentor/Pad sounds` in the music folder, or a folder
-/// of the application data in a demonstration, which never touches the files of the user.
+/// Where the sounds go when nobody chose: `OpenStentor/Pad sounds` in the music folder, a folder of
+/// the application data in a demonstration, which never touches the files of the user, or a folder
+/// of the portable folder.
 pub fn default_folder() -> PathBuf {
     if paths::is_demo() {
         return paths::data_dir().join(FOLDER);
+    }
+    if let Some(folder) = paths::portable_files(FOLDER) {
+        return folder;
     }
     music_dir().join("OpenStentor").join(FOLDER)
 }
