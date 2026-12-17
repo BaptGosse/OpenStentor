@@ -2108,7 +2108,7 @@ mod tests {
             let backend =
                 Backend::connect(SimulatedConsole::realistic(), None, CONNECT_TIMEOUT).expect("connect");
             let (jobs, rx) = mpsc::channel();
-            let ctx = Context { home: home(dir.path(), dir.path()), jobs };
+            let ctx = Context { home: home(dir.path(), dir.path()), jobs, names: Default::default() };
             Bench { backend, rx, ctx, transfers: Transfers::default(), updates: Arc::default(), _dir: dir }
         }
 
@@ -2230,7 +2230,7 @@ mod tests {
         let backend = Backend::connect(console, None, CONNECT_TIMEOUT).expect("connect");
         let (jobs, rx) = mpsc::channel();
         let cache = dir.path().join("cache");
-        let ctx = Context { home: home(dir.path(), &cache), jobs };
+        let ctx = Context { home: home(dir.path(), &cache), jobs, names: Default::default() };
         let mut bench =
             Bench { backend, rx, ctx, transfers: Transfers::default(), updates: Arc::default(), _dir: dir };
         let tree = bench.backend.tree().expect("tree");
@@ -2342,7 +2342,7 @@ mod tests {
             let backend = Backend::connect(console.with_volume(volume.clone()), None, CONNECT_TIMEOUT)
                 .expect("connect");
             let (jobs, rx) = mpsc::channel();
-            let ctx = Context { home: home(dir.path(), &dir.path().join("cache")), jobs };
+            let ctx = Context { home: home(dir.path(), &dir.path().join("cache")), jobs, names: Default::default() };
             Harness {
                 backend,
                 rx,

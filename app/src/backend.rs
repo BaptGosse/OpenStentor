@@ -12,6 +12,7 @@ use openstentor_device::{
 };
 use openstentor_protocol::{Change, Node};
 
+use crate::channel_names::Names;
 use crate::held::{Held, Next};
 use crate::shows;
 use crate::view::{self, ConsoleState};
@@ -25,6 +26,7 @@ pub struct Backend<T: Transport> {
     device: String,
     firmware: Option<String>,
     diagnose: Option<Diagnose>,
+    names: Names,
     capabilities: Capabilities,
     /// What [`Backend::set_level`] unlinked on the physical strips.
     detached: controls::Detached,
@@ -58,6 +60,7 @@ impl<T: Transport> Backend<T> {
             device,
             firmware,
             diagnose: None,
+            names: Names::memory(),
             capabilities: Capabilities::from_env(),
             detached: controls::Detached::default(),
             asked: None,
@@ -95,6 +98,15 @@ impl<T: Transport> Backend<T> {
 
     pub fn health(&self) -> Health {
         self.session.health()
+    }
+
+    /// The names the person gave to the channels, which the state shows instead of their sources.
+    pub fn set_names(&mut self, names: Names) {
+        self.names = names;
+    }
+
+    pub fn names(&self) -> &Names {
+        &self.names
     }
 
     /// Sets what [`Backend::diagnose`] answers with.
@@ -343,7 +355,7 @@ impl<T: Transport> Backend<T> {
     }
 
     fn strips(&self, tree: &Node) -> Vec<view::StripState> {
-        let mut strips = view::strips(tree);
+        let mut strips = view::strips_named(tree, &self.names.get());
         for (index, strip) in strips.iter_mut().enumerate() {
             strip.can_hand_back = self.detached.holds(tree, index);
             strip.detached |= strip.can_hand_back;

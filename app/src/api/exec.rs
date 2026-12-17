@@ -116,16 +116,17 @@ pub fn resolve_channel(snap: &Snapshot, channel: &ChannelRef) -> Result<usize, A
     }
     let names = snap.state.tree.as_deref().map(read::source_names).unwrap_or_default();
     let wanted = name.to_lowercase();
-    let matches: Vec<usize> = snap
-        .state
-        .strips
-        .iter()
-        .enumerate()
-        .filter(|(i, s)| {
-            s.label.to_lowercase() == wanted || names.get(*i).is_some_and(|n| n.to_lowercase() == wanted)
-        })
-        .map(|(i, _)| i)
-        .collect();
+    let by = |keep: &dyn Fn(usize, &crate::view::StripState) -> bool| -> Vec<usize> {
+        let rows = snap.state.strips.iter().enumerate();
+        rows.filter(|(i, s)| keep(*i, s)).map(|(i, _)| i).collect()
+    };
+    let mut matches = by(&|_, s| s.label.to_lowercase() == wanted);
+    if matches.is_empty() {
+        matches = by(&|_, s| s.given && s.name.to_lowercase() == wanted);
+    }
+    if matches.is_empty() {
+        matches = by(&|i, _| names.get(i).is_some_and(|n| n.to_lowercase() == wanted));
+    }
     match matches.as_slice() {
         [one] => Ok(*one),
         [] if snap.state.strips.is_empty() => Err(ApiError::new(
@@ -135,7 +136,7 @@ pub fn resolve_channel(snap: &Snapshot, channel: &ChannelRef) -> Result<usize, A
         [] => Err(ApiError::new(
             ErrorCode::UnknownChannel,
             format!(
-                "no channel is called \"{name}\"; use a number from 1 to {count}, a label such as V1, or a source name"
+                "no channel is called \"{name}\"; use a number from 1 to {count}, a label such as V1, the name given to the channel, or a source name"
             ),
         )),
         _ => Err(ApiError::new(
@@ -704,6 +705,7 @@ mod tests {
     fn snap_with_strips() -> Snapshot {
         let strip = |label: &str, is_virtual: bool| StripState {
             name: String::new(),
+            given: false,
             mic: false,
             detached: false,
             can_hand_back: false,
@@ -730,6 +732,25 @@ mod tests {
         assert_eq!(err.code, ErrorCode::UnknownChannel);
         let err = resolve_channel(&snap, &ChannelRef::from("guitar")).expect_err("unknown name");
         assert_eq!(err.code, ErrorCode::UnknownChannel);
+    }
+
+    #[test]
+    fn channels_resolve_by_the_name_given_to_them_and_a_number_always_wins() {
+        let mut snap = snap_with_strips();
+        snap.state.strips[1].name = "Alice".into();
+        snap.state.strips[1].given = true;
+        assert_eq!(resolve_channel(&snap, &ChannelRef::from("alice")), Ok(1));
+        assert_eq!(resolve_channel(&snap, &ChannelRef::from("  ALICE ")), Ok(1));
+        snap.state.strips[0].name = "3".into();
+        snap.state.strips[0].given = true;
+        assert_eq!(resolve_channel(&snap, &ChannelRef::from("3")), Ok(2), "a number is a position");
+        snap.state.strips[0].name = "Alice".into();
+        let err = resolve_channel(&snap, &ChannelRef::from("Alice")).expect_err("two channels");
+        assert_eq!(err.code, ErrorCode::AmbiguousChannel);
+        snap.state.strips[0].given = false;
+        snap.state.strips[2].name = "V1".into();
+        snap.state.strips[2].given = true;
+        assert_eq!(resolve_channel(&snap, &ChannelRef::from("v1")), Ok(2), "the label comes first");
     }
 
     #[test]

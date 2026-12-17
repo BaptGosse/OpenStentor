@@ -21,8 +21,10 @@ export enum ToastKind { info, success, warning, error }
 export struct Strip {
     /// "1" to "6", then "V1" to "V3".
     label: string,
-    /// Name of the source on this channel.
+    /// What the channel is called: the name given to it, else the name of its source.
     name: string,
+    /// The name is one the person gave.
+    given: bool,
     /// Whether the source is one of the four microphone inputs.
     mic: bool,
     colour: color,

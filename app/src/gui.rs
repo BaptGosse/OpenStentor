@@ -151,7 +151,8 @@ pub fn wire_console(ui: &AppWindow, send: std::rc::Rc<dyn Fn(Command)>) {
         let Some(row) = row else { return };
         ui.state::<GivenBack>().borrow_mut().0 = Some((strip, row.level));
         s(Command::HandBack { strip });
-        let text = tr!("Channel {label} follows its fader again.", label = row.label);
+        let label = if row.given { format!("{} ({})", row.label, row.name) } else { row.label.to_string() };
+        let text = tr!("Channel {label} follows its fader again.", label = label);
         pages::notify_action(
             &ui,
             pages::ToastOwner::Console,

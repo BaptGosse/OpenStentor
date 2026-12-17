@@ -11,6 +11,7 @@ pub mod backups;
 pub mod board;
 pub mod bridge;
 pub mod capture;
+pub mod channel_names;
 pub mod cli;
 pub mod computer;
 pub mod connection;

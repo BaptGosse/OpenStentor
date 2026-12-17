@@ -634,6 +634,7 @@ mod tests {
             channel: number,
             label: number.to_string(),
             name: String::new(),
+            title: String::new(),
             is_virtual: false,
             muted,
             listening: false,

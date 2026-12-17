@@ -21,6 +21,7 @@ use openstentor_device::{
 use openstentor_protocol::{Change, Node, Value};
 
 use crate::backend::Backend;
+use crate::channel_names::Names;
 use crate::board::{BoardUpdate, ImportOptions, Scope};
 use crate::connection::{self, ConnectionInfo, Loss, Platform, StorageLent, TransferMarker};
 use crate::consoles::{Bases, Home, Registry};
@@ -305,10 +306,11 @@ impl Worker {
         desk: DemoDesk,
         owner: Owner,
         home: Home,
+        names: Names,
         notify: impl Fn(Update) + Send + 'static,
     ) -> Worker {
         Worker::start(move |rx, jobs| {
-            let ctx = Context { home, jobs: jobs.clone() };
+            let ctx = Context { home, jobs: jobs.clone(), names };
             run_demo(rx, &notify, &ctx, source.console(), &desk, &owner);
         })
     }
@@ -326,7 +328,8 @@ impl Worker {
         Worker::start(move |rx, jobs| {
             let Some(owner) = desk.owner(0) else { return };
             let seat = Seat::new(SessionId::next(), Arc::new(Registry::open(bases)));
-            let ctx = Context { home: seat.occupy(owner.clone()), jobs: jobs.clone() };
+            let home = seat.occupy(owner.clone());
+            let ctx = Context { home, jobs: jobs.clone(), names: seat.names().unwrap_or_default() };
             run_demo(rx, &notify, &ctx, source.console(), &desk, &owner);
         })
     }
@@ -368,6 +371,8 @@ pub(crate) enum Ended {
 pub(crate) struct Context {
     pub(crate) home: Home,
     pub(crate) jobs: Sender<Command>,
+    /// The names the person gave to the channels of this console.
+    pub(crate) names: Names,
 }
 
 impl Context {
@@ -545,6 +550,7 @@ fn serve_loop<T: Transport>(
     mut tick: impl FnMut(&mut Backend<T>),
 ) -> Ended {
     let (shows_dir, vault) = (ctx.home.shows.as_path(), &ctx.home.vault);
+    backend.set_names(ctx.names.clone());
     notify(Update::State(backend.state()));
     let prefs = crate::prefs::Preferences::load(&crate::prefs::path());
     backend.set_capabilities(prefs.capabilities());

@@ -449,6 +449,7 @@ mod tests {
         ConsoleState {
             strips: vec![StripState {
                 name: String::new(),
+                given: false,
                 mic: false,
                 detached: false,
                 can_hand_back: false,
@@ -486,6 +487,7 @@ mod tests {
                 channel: n,
                 label: n.to_string(),
                 name: String::new(),
+                title: String::new(),
                 is_virtual: false,
                 muted: false,
                 listening: false,
