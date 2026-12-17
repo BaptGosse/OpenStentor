@@ -70,7 +70,7 @@ export const DOWNLOAD: DownloadCopy = {
 	distribution: 'Deine Distribution',
 	distributionHint: 'Gib den Namen ein, zum Beispiel Ubuntu oder Bazzite',
 	needsFrom: 'Mindestens {base} {from}.',
-	install: { title: 'Die Datei installieren', text: 'Führe dies in dem Ordner aus, in dem du die Datei gespeichert haben. Es installiert die Datei und das, was sie braucht, und aktualisiert sich nicht von selbst.' },
+	install: { title: 'Die Datei installieren', text: 'Führe dies in dem Ordner aus, in dem du die Datei gespeichert hast. Es installiert die Datei und das, was sie braucht, und aktualisiert sich nicht von selbst.' },
 	nix: { title: 'Mit Nix', text: 'Es gibt keine Datei zum Herunterladen: Nix baut das Programm aus dem Quellcode des Projekts. Die Anleitung zeigt das NixOS-Modul, das auch die Zugriffsregel und den Schutz vor dem Einfrieren installiert.' },
 	more: 'Weitere Dateien für diesen Rechner:',
 	processors: { 'x86-64': 'Intel oder AMD, 64 Bit', arm64: 'ARM, 64 Bit', armv7: 'ARM, 32 Bit', riscv64: 'RISC-V', x86: 'Intel oder AMD, 32 Bit' },
