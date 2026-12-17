@@ -342,9 +342,11 @@ commande de ce document. `shell` démarre `program` avec `args` **sans shell** (
 guillemets, ni `&&`, ni tubes : écrivez un script et appelez-le), avec le message dans
 `OPENSTENTOR_MIDI_KIND`, `_CHANNEL`, `_NUMBER` et `_VALUE` ; 8 programmes au plus tournent en même temps.
 Avec plusieurs consoles, une liaison agit sur la console dont son message est venu ; `console`, un nom ou une
-clé placé à côté de `trigger`, l’envoie à une autre. Les programmes `shell` reçoivent le nom dans
+clé placé à côté de `trigger`, l’envoie à une autre, et `source`, la clé entière d’une console, la fait répondre à
+cette console seulement. Les programmes `shell` reçoivent le nom dans
 `OPENSTENTOR_CONSOLE`. `midi.note` envoie des notes à la console, ce qui ne fait
-quelque chose que si la console est réglée pour réagir à l’entrée MIDI.
+quelque chose que si la console est réglée pour réagir à l’entrée MIDI. Une liaison qui appuie sur un pad ou envoie une
+note ne repart pas dans les 0,4 seconde qui suivent, pour que la réponse de la console ne la relance pas sans fin.
 
 ### Faire quelque chose sur cet ordinateur
 
@@ -367,8 +369,9 @@ et peuvent l’être à la main :
   tel que `pw-dump` le donne, et c’est la sortie habituelle en son absence : Linux seulement. `volume` va de 0 à 100
   (100 en son absence), Linux et macOS seulement. `mode` vaut `toggle` (par défaut : un appui le démarre, l’appui
   suivant l’arrête), `one_shot` (chaque appui le joue depuis le début, jusqu’à sa fin) ou `hold` (il joue tant que le
-  pad est tenu : le pad doit aussi envoyer son relâchement, ce qu’une note fait avec un note off et un contrôleur en
-  revenant à 0). Plusieurs sons jouent ensemble, seize au plus. Un fichier que le lecteur ne sait pas lire (un MP3,
+  pad est tenu : le pad doit aussi envoyer son relâchement, ce qu’une note fait avec un note off et un contrôleur avec
+  toute autre valeur que celle de l’appui, ou avec 0 quand le déclencheur n’a pas de `value` ; il s’arrête aussi quand
+  la console disparaît). Plusieurs sons jouent ensemble, seize au plus. Un fichier que le lecteur ne sait pas lire (un MP3,
   par exemple) est converti une fois avec `ffmpeg` et la copie est gardée dans le dossier de cache.
 - `keys` appuie sur un raccourci : les modificateurs `Ctrl`, `Alt`, `Shift` et `Super`, puis une touche, comme `F5`,
   `Space`, `Page Down` ou une lettre. Le bureau doit l’autoriser, voir plus bas.
@@ -382,8 +385,11 @@ Sous Linux, l’appui sur des touches passe par le portail RemoteDesktop (`org.f
 GNOME et KDE proposent : OpenStentor ne demande que le clavier, avec `persist_mode` 2 (jusqu’à révocation), et garde le
 jeton de restauration dans `keyboard-token` dans le dossier d’état, pour que le bureau ne demande qu’une fois. Il
 envoie ensuite les symboles de touches avec `NotifyKeyboardKeysym`, modificateurs d’abord et relâchés en dernier. Rien
-n’est pressé avant que la personne ait choisi « Autoriser l’appui sur les touches » dans l’éditeur du pad ; si la
-permission a été retirée, l’appui est refusé. Sous Windows et macOS, et sur un bureau sans ce portail, `keys` ne fait
+n’est pressé avant que la personne ait choisi « Autoriser l’appui sur les touches » dans l’éditeur du pad. Si la
+permission a été retirée, le bureau peut demander une fois lors d’un appui ; s’il refuse, ou si personne ne répond en
+20 secondes, le jeton est oublié et le pad propose de nouveau « Autoriser l’appui sur les touches ». Un raccourci qui
+ne peut pas être pressé en une seconde est abandonné, pour qu’il n’aille pas à une autre fenêtre. Vous seul pouvez lire
+le jeton. Sous Windows et macOS, et sur un bureau sans ce portail, `keys` ne fait
 rien et la page Pads le dit.
 
 Rien de tout cela ne marche tant qu’OpenStentor ne tourne pas : les liaisons sont exécutées par l’application, qui doit
@@ -396,11 +402,21 @@ appuyer sur un raccourci clavier, lancer une commande, ou une action d’OpenSte
 même liste : l’éditeur trouve la liaison dont le déclencheur répond au message du pad (le canal et le numéro de la
 note ou du contrôleur du pad ; pour un pad qui n’a pas de message à lui, le contrôleur 0 à 63 sur le canal 1, numéroté
 comme le pad) et la crée, la modifie ou la retire. Elle apparaît dans Réglages, Liaisons MIDI, où on peut la renommer
-ou la supprimer, et un son ou un raccourci y est gardé tel quel. Choisir quelque chose active « Exécuter les liaisons ».
+ou la supprimer, et un son ou un raccourci y est gardé tel quel. La liaison porte la clé de la console dans `source`.
+Dans les arguments d’une commande, celui qui contient des espaces se met entre guillemets droits.
 
-Quand deux pads envoient le même message, l’éditeur le dit et propose le plus petit numéro qu’aucun autre pad
-n’envoie. L’utiliser écrit `padTriggerCustom` et `padTriggerControl` de ce pad par la même écriture que les lignes
-« Message propre » et « Contrôleur ». La liaison reste sur l’ancien message.
+Choisir quelque chose n’active jamais « Exécuter les liaisons » : tant que c’est désactivé, le pad dit qu’il ne fait
+rien et combien d’autres liaisons seraient exécutées, avec une touche pour l’activer. Un choix incomplet laisse ce que
+le pad faisait, et la page dit ce que c’est. « Rien » retire la liaison, avec une annulation sur la page. Toute autre
+liaison qu’un appui ou un relâchement du pad exécute est listée aussi : celle qui est pour ce pad seul peut y être
+retirée ; celle qui vaut pour tout canal, toute valeur d’un contrôleur ou, avec plusieurs consoles, toute console, ne
+se modifie que dans les Réglages.
+
+Quand deux pads envoient le même message, ou un pad celui de la touche d’enregistrement (contrôleur 17 sur le canal 1,
+1 puis 0), l’éditeur le dit et propose le plus petit numéro que rien d’autre n’envoie. L’utiliser écrit `padTriggerCustom` et `padTriggerControl` de ce pad par la même écriture que les lignes
+« Message propre » et « Contrôleur ». La liaison d’un pad suit son message quand il change dans l’éditeur, sauf si un
+autre pad envoie l’ancien ou le nouveau, ou si le nouveau a déjà une liaison : elle reste alors sur l’ancien message, et
+la page le dit avec une touche pour la retirer.
 
 ## Bureau : notifications, raccourcis clavier et zone de notification
 
