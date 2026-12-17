@@ -158,7 +158,7 @@ export async function social(byline: string): Promise<string> {
 	c.fillStyle = '#f5f5f7';
 	c.fillRect(0, 0, 1200, 630);
 	const width = 1180;
-	c.drawImage(scene, (1200 - width) / 2, 190, width, (width * scene.height) / scene.width);
+	c.drawImage(scene, (1200 - width) / 2, 214, width, (width * scene.height) / scene.width);
 	c.font = "700 84px 'Radio Canada Variable'";
 	c.letterSpacing = '-2px';
 	const left = (1200 - c.measureText(NAME).width - 116) / 2;

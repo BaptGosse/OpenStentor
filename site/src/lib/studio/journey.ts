@@ -86,7 +86,7 @@ function keys({ w, h }: Size, { ring, rooms, edge = EDGE, unit }: Layout): Recor
 			[0.84, { x: 900, y: 760, zoom: whole * 1.9, azimuth: 24, elevation: 24 }]
 		],
 		apps: [
-			[0, { x: 790, y: 800, lift: 14, zoom: 1.6 * s, top: h * 0.94, elevation: 20, azimuth: 26, lens: 24, sweep: 24, names: 0 }],
+			[0, { x: 790, y: 800, lift: 14, zoom: 1.6 * s, top: h * 0.955, elevation: 20, azimuth: 26, lens: 24, sweep: 24, names: 0 }],
 			[0.18, { names: 1 }],
 			[0.6, { x: 800, zoom: 1.7 * s, azimuth: 10, elevation: 21, sweep: -20 }],
 			[0.72, { names: 0 }],

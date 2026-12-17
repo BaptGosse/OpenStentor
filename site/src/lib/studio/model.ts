@@ -220,15 +220,16 @@ const rearward = (ny: number) => (ny < 0 ? 1 - Math.acos(-ny) / (Math.PI / 2) : 
 
 /**
  * The edge of the face, the slope that goes round it and is wide at the rear, the walls, the joint and the tray under it.
- * The four corners of the face are equally round, and the slope turns with them.
+ * The four corners of the face are equally round. The slope turns with them, as far as the sides.
  */
 function bodySkin(): { shell: BufferGeometry; gap: BufferGeometry; top: Shape } {
 	const inside = 12;
-	const edge = rounded(95, 78, 1706, 1435, 70);
+	const round = 70;
+	const edge = rounded(95, 78, 1706, 1435, round);
 	const places = edge.map(({ x, y, nx, ny }) => {
 		const rear = rearward(ny);
 		const at = (out: number, lift: number, soft = 0): Bend => [x + nx * out, y + ny * out, lift, soft];
-		const wide = 8 + 50 * rear;
+		const wide = Math.min(8 + 50 * rear, (round + 8) / Math.abs(nx) - round);
 		const low = 62 - 18 * rear;
 		const line = joint(y + ny * wide);
 		const wall = wide + (line + low) * (0.096 - 0.066 * rear);
