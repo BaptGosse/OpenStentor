@@ -115,56 +115,61 @@ repositorios están firmados. La clave del proyecto tiene esta huella digital, q
 81F9713FF802032E525D7450016A27829811841F
 ```
 
-Los paquetes de los repositorios se llaman `openstentor`. Los archivos de repositorio son pequeños: la dirección
-y la clave están en un paquete, `openstentor-release`, que viene con la aplicación, de modo que un cambio posterior de
-dirección o de clave te llega con una actualización normal. Para saber cómo se construye y se publica esto, mira
-[repositories.md](repositories.md).
+El repositorio es común a los programas de BaptGosse: [BaptGosse/linux-packages](https://github.com/BaptGosse/linux-packages). El paquete de este
+se llama `openstentor`. Los archivos de repositorio son pequeños: la dirección y la clave están en un paquete, `baptgosse-release`, que
+los comandos de abajo instalan junto con la aplicación, de modo que un cambio posterior de dirección o de clave te llega con
+una actualización normal. Para saber cómo se construye y se publica esto, mira [repositories.md](repositories.md).
+
+**Si añadiste el repositorio de OpenStentor para la 0.2.0**, no tienes que hacer nada: tu próxima actualización normal pasa el
+ordenador a este. `dnf` pide una vez más que aceptes la clave, que es la misma, porque guarda una respuesta por dirección.
+En Debian y Arch, el paquete que lleva la dirección conserva su nombre, `openstentor-release`, igual que la sección
+`[openstentor]` de `pacman.conf`.
 
 ### Fedora, Nobara, Bazzite y otros sistemas rpm (x86-64, ARM64)
 
 ```
-sudo dnf config-manager addrepo --from-repofile=https://openstentor.baptgosse.eu/rpm/openstentor.repo
-sudo dnf install openstentor
+sudo dnf config-manager addrepo --from-repofile=https://packages.baptgosse.eu/rpm/baptgosse.repo
+sudo dnf install baptgosse-release openstentor
 ```
 
 `dnf` muestra la clave y su huella digital la primera vez y pide importarla: compárala con la de arriba.
 Con dnf 4 (Fedora 40 y anteriores, familia Red Hat), el primer comando es
-`sudo dnf config-manager --add-repo https://openstentor.baptgosse.eu/rpm/openstentor.repo`.
+`sudo dnf config-manager --add-repo https://packages.baptgosse.eu/rpm/baptgosse.repo`.
 En Silverblue, Kinoite y Bazzite:
-`sudo curl -fsSLo /etc/yum.repos.d/openstentor.repo https://openstentor.baptgosse.eu/rpm/openstentor.repo && rpm-ostree install openstentor`,
+`sudo curl -fsSLo /etc/yum.repos.d/baptgosse.repo https://packages.baptgosse.eu/rpm/baptgosse.repo && rpm-ostree install baptgosse-release openstentor`,
 y reinicia.
 
 Para comprobar la clave sin instalar nada:
-`curl -fsSL https://openstentor.baptgosse.eu/rpm/openstentor.asc | gpg --show-keys --fingerprint`.
+`curl -fsSL https://packages.baptgosse.eu/rpm/baptgosse.asc | gpg --show-keys --fingerprint`.
 
-Para desinstalar: `sudo dnf remove openstentor openstentor-release`. La clave se queda en la base de datos de rpm; para quitarla también, búscala
+Para desinstalar: `sudo dnf remove openstentor baptgosse-release`. La clave se queda en la base de datos de rpm; para quitarla también, búscala
 con `rpm -qa gpg-pubkey --qf '%{NAME}-%{VERSION}-%{RELEASE} %{SUMMARY}\n'` y pasa su nombre a `sudo rpm -e`.
 
 ### Debian, Ubuntu, Mint, Pop!_OS (amd64, arm64, armhf, riscv64, i386)
 
 ```
-sudo curl -fsSL --create-dirs -o /etc/apt/keyrings/openstentor.gpg https://openstentor.baptgosse.eu/deb/openstentor.gpg -o /etc/apt/sources.list.d/openstentor.sources https://openstentor.baptgosse.eu/deb/openstentor.sources
-sudo apt update && sudo apt install openstentor
+sudo curl -fsSL --create-dirs -o /etc/apt/keyrings/baptgosse.gpg https://packages.baptgosse.eu/deb/baptgosse.gpg -o /etc/apt/sources.list.d/baptgosse.sources https://packages.baptgosse.eu/deb/baptgosse.sources
+sudo apt update && sudo apt install baptgosse-release openstentor
 ```
 
 La clave se usa solo para este repositorio (`Signed-By` en el archivo `.sources`), nunca con `apt-key`. Si falta `curl`, se instala con
-`sudo apt install curl`. Para comprobar la clave: `gpg --show-keys --fingerprint /etc/apt/keyrings/openstentor.gpg`.
+`sudo apt install curl`. Para comprobar la clave: `gpg --show-keys --fingerprint /etc/apt/keyrings/baptgosse.gpg`.
 
-Para desinstalar: `sudo apt purge openstentor openstentor-release`. Si `openstentor-release` nunca se instaló, ejecuta también
-`sudo rm /etc/apt/sources.list.d/openstentor.sources /etc/apt/keyrings/openstentor.gpg`.
+Para desinstalar: `sudo apt purge openstentor baptgosse-release`. Si `baptgosse-release` nunca se instaló, ejecuta también
+`sudo rm /etc/apt/sources.list.d/baptgosse.sources /etc/apt/keyrings/baptgosse.gpg`.
 
 ### Arch, Manjaro, EndeavourOS (x86-64, ARM64)
 
 ```
-curl -fsSL https://openstentor.baptgosse.eu/arch/openstentor.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key 81F9713FF802032E525D7450016A27829811841F && sudo pacman -U https://openstentor.baptgosse.eu/arch/openstentor-release.pkg.tar.zst
-printf '\n[openstentor]\nInclude = /etc/pacman.d/openstentor-mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor
+curl -fsSL https://packages.baptgosse.eu/arch/baptgosse.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key 81F9713FF802032E525D7450016A27829811841F && sudo pacman -U https://packages.baptgosse.eu/arch/baptgosse-release.pkg.tar.zst
+printf '\n[baptgosse]\nInclude = /etc/pacman.d/baptgosse-mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor
 ```
 
 El primer comando confía solo en la clave cuya huella digital indicas: falla si la clave descargada es otra.
-Un paquete no puede modificar `pacman.conf`, así que este solo apunta a `/etc/pacman.d/openstentor-mirrorlist`, un archivo
-que pertenece a `openstentor-release` y que este paquete actualiza.
+Un paquete no puede modificar `pacman.conf`, así que este solo apunta a `/etc/pacman.d/baptgosse-mirrorlist`, un archivo
+que pertenece a `baptgosse-release` y que este paquete actualiza.
 
-Para desinstalar: `sudo pacman -Rns openstentor openstentor-release`, borra las dos líneas `[openstentor]` de
+Para desinstalar: `sudo pacman -Rns openstentor baptgosse-release`, borra las dos líneas `[baptgosse]` de
 `/etc/pacman.conf` y después `sudo pacman-key --delete 81F9713FF802032E525D7450016A27829811841F`.
 
 ### Otras distribuciones

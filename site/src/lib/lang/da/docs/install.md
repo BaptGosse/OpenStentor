@@ -115,54 +115,59 @@ er signerede. Projektets nøgle har dette fingeraftryk, som du skal sammenligne 
 81F9713FF802032E525D7450016A27829811841F
 ```
 
-Pakkerne i arkiverne hedder `openstentor`. Arkivfilerne er små: adressen og nøglen ligger i en pakke,
-`openstentor-release`, der følger med programmet, så en senere ændring af adresse eller nøgle når dig med en
-almindelig opdatering. Hvordan det bygges og udgives, står i
-[repositories.md](repositories.md).
+Arkivet deles af programmerne fra BaptGosse: [BaptGosse/linux-packages](https://github.com/BaptGosse/linux-packages). Pakken til dette program
+hedder `openstentor`. Arkivfilerne er små: adressen og nøglen ligger i en pakke, `baptgosse-release`, som
+kommandoerne herunder installerer sammen med programmet, så en senere ændring af adresse eller nøgle når dig med en
+almindelig opdatering. Hvordan det bygges og udgives, står i [repositories.md](repositories.md).
+
+**Hvis du tilføjede OpenStentors arkiv til 0.2.0**, skal du ikke gøre noget: din næste almindelige opdatering flytter
+computeren til dette. `dnf` beder én gang til om at godkende nøglen, som er den samme, fordi det husker ét svar pr. adresse.
+På Debian og Arch beholder pakken med adressen sit navn, `openstentor-release`, og det gør sektionen
+`[openstentor]` i `pacman.conf` også.
 
 ### Fedora, Nobara, Bazzite og andre rpm-systemer (x86-64, ARM64)
 
 ```
-sudo dnf config-manager addrepo --from-repofile=https://openstentor.baptgosse.eu/rpm/openstentor.repo
-sudo dnf install openstentor
+sudo dnf config-manager addrepo --from-repofile=https://packages.baptgosse.eu/rpm/baptgosse.repo
+sudo dnf install baptgosse-release openstentor
 ```
 
 `dnf` viser nøglen og dens fingeraftryk første gang og beder om lov til at importere den: sammenlign den med den ovenfor.
 På dnf 4 (Fedora 40 og ældre, Red Hat-familien) er den første kommando
-`sudo dnf config-manager --add-repo https://openstentor.baptgosse.eu/rpm/openstentor.repo`.
-På Silverblue, Kinoite og Bazzite er kommandoen `sudo curl -fsSLo /etc/yum.repos.d/openstentor.repo https://openstentor.baptgosse.eu/rpm/openstentor.repo && rpm-ostree install openstentor`,
+`sudo dnf config-manager --add-repo https://packages.baptgosse.eu/rpm/baptgosse.repo`.
+På Silverblue, Kinoite og Bazzite er kommandoen `sudo curl -fsSLo /etc/yum.repos.d/baptgosse.repo https://packages.baptgosse.eu/rpm/baptgosse.repo && rpm-ostree install baptgosse-release openstentor`,
 og genstart derefter.
 
-Kontroller nøglen uden at installere noget: `curl -fsSL https://openstentor.baptgosse.eu/rpm/openstentor.asc | gpg --show-keys --fingerprint`.
+Kontroller nøglen uden at installere noget: `curl -fsSL https://packages.baptgosse.eu/rpm/baptgosse.asc | gpg --show-keys --fingerprint`.
 
-Fjern: `sudo dnf remove openstentor openstentor-release`. Nøglen bliver i rpm-databasen; for at fjerne den også skal du finde den
+Fjern: `sudo dnf remove openstentor baptgosse-release`. Nøglen bliver i rpm-databasen; for at fjerne den også skal du finde den
 med `rpm -qa gpg-pubkey --qf '%{NAME}-%{VERSION}-%{RELEASE} %{SUMMARY}\n'` og give dens navn til `sudo rpm -e`.
 
 ### Debian, Ubuntu, Mint, Pop!_OS (amd64, arm64, armhf, riscv64, i386)
 
 ```
-sudo curl -fsSL --create-dirs -o /etc/apt/keyrings/openstentor.gpg https://openstentor.baptgosse.eu/deb/openstentor.gpg -o /etc/apt/sources.list.d/openstentor.sources https://openstentor.baptgosse.eu/deb/openstentor.sources
-sudo apt update && sudo apt install openstentor
+sudo curl -fsSL --create-dirs -o /etc/apt/keyrings/baptgosse.gpg https://packages.baptgosse.eu/deb/baptgosse.gpg -o /etc/apt/sources.list.d/baptgosse.sources https://packages.baptgosse.eu/deb/baptgosse.sources
+sudo apt update && sudo apt install baptgosse-release openstentor
 ```
 
 Nøglen bruges kun til dette arkiv (`Signed-By` i `.sources`-filen), aldrig `apt-key`. `curl` fås med
-`sudo apt install curl`, hvis det mangler. Kontroller nøglen: `gpg --show-keys --fingerprint /etc/apt/keyrings/openstentor.gpg`.
+`sudo apt install curl`, hvis det mangler. Kontroller nøglen: `gpg --show-keys --fingerprint /etc/apt/keyrings/baptgosse.gpg`.
 
-Fjern: `sudo apt purge openstentor openstentor-release`. Hvis `openstentor-release` aldrig blev installeret, så også
-`sudo rm /etc/apt/sources.list.d/openstentor.sources /etc/apt/keyrings/openstentor.gpg`.
+Fjern: `sudo apt purge openstentor baptgosse-release`. Hvis `baptgosse-release` aldrig blev installeret, så også
+`sudo rm /etc/apt/sources.list.d/baptgosse.sources /etc/apt/keyrings/baptgosse.gpg`.
 
 ### Arch, Manjaro, EndeavourOS (x86-64, ARM64)
 
 ```
-curl -fsSL https://openstentor.baptgosse.eu/arch/openstentor.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key 81F9713FF802032E525D7450016A27829811841F && sudo pacman -U https://openstentor.baptgosse.eu/arch/openstentor-release.pkg.tar.zst
-printf '\n[openstentor]\nInclude = /etc/pacman.d/openstentor-mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor
+curl -fsSL https://packages.baptgosse.eu/arch/baptgosse.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key 81F9713FF802032E525D7450016A27829811841F && sudo pacman -U https://packages.baptgosse.eu/arch/baptgosse-release.pkg.tar.zst
+printf '\n[baptgosse]\nInclude = /etc/pacman.d/baptgosse-mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor
 ```
 
 Den første kommando stoler kun på den nøgle, hvis fingeraftryk du angiver: den fejler, hvis den hentede nøgle er en anden.
-En pakke kan ikke ændre `pacman.conf`, så filen peger kun på `/etc/pacman.d/openstentor-mirrorlist`, en fil,
-som `openstentor-release` ejer og opdaterer.
+En pakke kan ikke ændre `pacman.conf`, så filen peger kun på `/etc/pacman.d/baptgosse-mirrorlist`, en fil,
+som `baptgosse-release` ejer og opdaterer.
 
-Fjern: `sudo pacman -Rns openstentor openstentor-release`, slet de to `[openstentor]`-linjer i
+Fjern: `sudo pacman -Rns openstentor baptgosse-release`, slet de to `[baptgosse]`-linjer i
 `/etc/pacman.conf`, og kør derefter `sudo pacman-key --delete 81F9713FF802032E525D7450016A27829811841F`.
 
 ### Andre distributioner
