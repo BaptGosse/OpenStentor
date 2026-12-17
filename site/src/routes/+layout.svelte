@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import type { Snippet } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import LanguageList from '#lib/components/LanguageList.svelte';
 	import LanguageMenu from '#lib/components/LanguageMenu.svelte';
@@ -9,9 +10,12 @@
 	import { NAME } from '#lib/brand.ts';
 	import { LICENCE_URL, SOURCE } from '#lib/config.ts';
 	import { generated } from '#lib/generated.ts';
-		import script from '#lib/lang/inline.txt?raw';
+	import script from '#lib/lang/inline.txt?raw';
+	import { keepLanguage, showNeutral } from '#lib/lang/bar.ts';
 	import { DEFAULT } from '#lib/lang/languages.ts';
+	import { ownHref } from '#lib/lang/here.ts';
 	import { pathOf } from '#lib/lang/links.ts';
+	import { tell } from '#lib/lang/neutral.ts';
 	import { guidesPath, homePath } from '#lib/lang/paths.ts';
 	import { basePath, href } from '#lib/lang/resolve.ts';
 	import { theme } from '#lib/theme.svelte.ts';
@@ -32,15 +36,19 @@
 	);
 	const fonts = $derived(page.data.fonts ? generated(`fonts/${lang}`) : '');
 
-	/** What the script of the head must know: the site's base, and on a home page the languages it can lead to and the first picture. It runs once, as the page is read. */
+	/** What the script of the head must know: the site's base, the languages that have this page when it is a neutral one (and where), and on a home page the first picture. It runs once, as the page is read. */
 	const told = (() => {
-		const { data, route } = page;
-		const others = route.id === '/[[lang=lang]]' && data.lang === DEFAULT ? Object.keys(data.alternates ?? {}).filter((code) => code !== DEFAULT) : data.missing ? data.live.filter((code) => code !== DEFAULT) : [];
-		return { base: basePath(), offered: others.join(','), opening: data.stills?.['opening'] ? generated('stills/opening.webp') : '', missing: data.missing ? '1' : '' };
+		const { data } = page;
+		const offered = data.missing ? data.live.filter((code) => code !== DEFAULT).join(',') : data.lang === DEFAULT ? tell(data.alternates ?? {}, DEFAULT) : '';
+		return { base: basePath(), offered, opening: data.stills?.['opening'] ? generated('stills/opening.webp') : '', missing: data.missing ? '1' : '' };
 	})();
 	const first = `<script ${Object.entries(told).map(([name, value]) => (value || name === 'base' ? `data-${name}="${value}"` : '')).filter(Boolean).join(' ')}>${script}</${'script'}>`;
 
-	const isCurrent = (target: string) => page.url.pathname.startsWith(target.replace(/\/$/, ''));
+	const isCurrent = (target: string) => ownHref().startsWith(target.replace(/\/$/, ''));
+
+	afterNavigate(({ type }) => {
+		if (type === 'enter') showNeutral();
+	});
 </script>
 
 <svelte:head>
@@ -54,6 +62,7 @@
 </svelte:head>
 
 <svelte:document {@attach theme.listen} />
+<svelte:window onpageshow={keepLanguage} />
 
 {#if page.data.missing}
 	{@render children()}

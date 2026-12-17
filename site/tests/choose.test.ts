@@ -48,8 +48,10 @@ test('a choice made in the menu wins over the browser, English too', () => {
 	expect(pick(['de'], 'fr')).toBe('fr');
 });
 
-test('a choice that is not offered any more is forgotten', () => {
-	expect(pick(['fr'], 'es')).toBe('fr');
+test('a choice of a language that lacks the page leads to English, a choice of a language the site no longer knows is forgotten', () => {
+	expect(pick(['fr'], 'es')).toBe('en');
+	expect(pick(['de'], 'fr', ['de'])).toBe('en');
+	expect(pick(['fr'], 'xx')).toBe('fr');
 	expect(pick([], 'xx')).toBe('en');
 });
 

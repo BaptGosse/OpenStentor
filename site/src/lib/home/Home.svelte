@@ -2,6 +2,7 @@
 	import { flushSync } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { afterNavigate, beforeNavigate } from '$app/navigation';
+	import { arrival } from '#lib/arrival.ts';
 	import { updated } from '$app/state';
 	import Meta from '#lib/components/Meta.svelte';
 	import { DeskState } from '#lib/desk.svelte.ts';
@@ -132,7 +133,7 @@
 	/* The page is not as tall with its pictures as with the film: the place is kept as a moment, not as a height. */
 	beforeNavigate(() => show?.keep());
 	afterNavigate(({ type }) => {
-		const { type: entry } = (performance.getEntriesByType('navigation')[0] ?? {}) as Partial<PerformanceNavigationTiming>;
+		const entry = arrival();
 		if (type === 'popstate' || (type === 'enter' && (entry === 'reload' || entry === 'back_forward'))) show?.land();
 	});
 

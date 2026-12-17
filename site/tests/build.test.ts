@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { expect, test } from 'bun:test';
 import { SITE_URL, SOURCE_PUBLIC } from '../src/lib/config.ts';
-import { CODES, DEFAULT } from '../src/lib/lang/languages.ts';
+import { CODES, DEFAULT, language } from '../src/lib/lang/languages.ts';
+import { addressIn, named } from '../src/lib/lang/neutral.ts';
 import { DOCS, RETIRED } from '../src/lib/docs.ts';
 import { prefix } from '../src/lib/lang/languages.ts';
 
@@ -178,4 +179,34 @@ test.skipIf(!built)('the dark pictures weigh no more than the light ones', () =>
 	const light = [...new Bun.Glob('*.webp').scanSync(`${BUILD}/stills`)].map((name) => name.replace('.webp', '')).filter((name) => !name.endsWith('-dark'));
 	expect(light.length).toBeGreaterThan(15);
 	for (const set of [['opening', 'ring'], ['opening', 'ring-bare'], light]) expect(weight(set.map((name) => `${name}-dark`))).toBeLessThanOrEqual(weight(set));
+});
+
+test.skipIf(!built)('every neutral page tells the head script where each language has it, and no other page tells anything', () => {
+	const faults: string[] = [];
+	for (const file of pages) {
+		const page = html(file);
+		const told = /<script data-base="[^"]*"(?: data-offered="([^"]*)")?/.exec(page)?.[1];
+		const neutral = !/^[a-z]{2}\//.test(file) || !CODES.includes(file.slice(0, 2));
+		const alternates = Object.fromEntries(
+			[...page.slice(0, page.indexOf('</head>')).matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)].map((match) => [match[1] ?? '', (match[2] ?? '').replace(SITE_URL, '').slice(BASE.length)])
+		);
+		if (!neutral) {
+			if (told) faults.push(`${file}: a page of a language tells the script something`);
+			continue;
+		}
+		const others = Object.entries(alternates).filter(([tag]) => tag !== 'x-default' && tag !== 'en');
+		if (others.length === 0) continue;
+		if (!told) {
+			faults.push(`${file}: tells nothing`);
+			continue;
+		}
+		const here = (file === 'index.html' ? '' : file.replace('index.html', '')) as string;
+		const codes = named(told);
+		if (codes.length !== others.length) faults.push(`${file}: ${codes.join()} against ${others.map(([tag]) => tag).join()}`);
+		for (const [tag, path] of others) {
+			const code = CODES.find((candidate) => language(candidate).tag === tag) ?? tag;
+			if (addressIn(told, code, here) !== path) faults.push(`${file}: ${code} leads to ${addressIn(told, code, here)}, not ${path}`);
+		}
+	}
+	expect(faults.slice(0, 20)).toEqual([]);
 });

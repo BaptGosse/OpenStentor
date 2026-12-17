@@ -66,7 +66,7 @@ export function projector({ journey, build, lay, outdated }: Booth) {
 	const view = journey.querySelector<HTMLElement>('.view');
 	const scenes = [...journey.querySelectorAll<HTMLElement>('section')];
 	const opened = performance.now();
-	const KEY = `place ${location.pathname}`;
+	const KEY = `place ${document.documentElement.lang}`;
 	let turn = 0;
 	let film: Film | undefined;
 	let tries = 0;

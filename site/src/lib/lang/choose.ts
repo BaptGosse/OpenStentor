@@ -12,11 +12,12 @@ export function matches(language: Choosable, tag: string): boolean {
 }
 
 /**
- * The language to show on the root address: the one the visitor chose, else the first of the browser's languages that the site offers, else the default.
- * `offered` lists the languages other than the default whose home page exists.
+ * The language to show on a neutral address: the one the visitor chose, else the first of the browser's languages that has the page, else the default.
+ * `offered` lists the languages other than the default that have this page. A chosen language that exists but lacks the page leads to the default one:
+ * only a code the site does not know any more is forgotten.
  */
 export function chooseLanguage(preferences: readonly string[], offered: readonly string[], remembered: string | null, languages: readonly Choosable[], fallback = 'en'): string {
-	if (remembered && (remembered === fallback || offered.includes(remembered))) return remembered;
+	if (remembered && languages.some(({ code }) => code === remembered)) return remembered === fallback || offered.includes(remembered) ? remembered : fallback;
 	for (const tag of preferences) {
 		const found = languages.find((language) => (language.code === fallback || offered.includes(language.code)) && matches(language, tag));
 		if (found) return found.code;

@@ -34,6 +34,14 @@ The folder is made with `bun run lang new <code>` (the language needs its line i
 
 The language shows in the menu and in the footer as soon as its home page is offered.
 
+### Which address a visitor reads your pages at
+
+The English address (`/guides/`, `/features/`, `/docs/install/`, the legal notice...) is the neutral one: it is shown to each visitor in their own language, the one they chose in the menu, else the first language of their browser that has the page, else English. Your pages keep their own address under `/<code>/` for search engines and for visitors without scripts, but a visitor does not see it: once your page is there, the bar shows the neutral address. Three things follow for you:
+
+- A page is offered to your readers only when it is entirely translated: a language that lacks a page keeps the English one there, even for someone who chose it.
+- The slug of a guide and of the legal notice (`slug` in `guides.ts` and `legal.ts`) is the address search engines know, in your language: make it short, lowercase, plain letters and digits and dashes, and never change it once published.
+- Nothing in your texts depends on the address. A link in your texts is written `[words](home)`, `[words](docs)`, `[words](guide:<id>)` or `[words](#anchor)`, never an address with `/<code>/`: the site adds your language itself.
+
 ## Tone
 
 Each language is written for itself. Never word for word: if the English sentence does not sound like a person from your country talking, rewrite it. Read the French and the English pages side by side: they do not translate each other.
