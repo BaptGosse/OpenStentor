@@ -1561,8 +1561,8 @@ msgid "Add a sound…"
 msgstr "添加声音…"
 
 #: crates/ui/ui/pages/console/pads.slint
+#: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/trim.slint
-#: crates/ui/ui/pages/pads.slint
 msgid "Play"
 msgstr "播放"
 
@@ -2295,6 +2295,173 @@ msgstr "只检查当前 Show 的音效垫。存放在调音台上的其他 Show 
 msgid "{} files chosen, {} to free."
 msgstr "已选择 {} 个文件，可释放 {}。"
 
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Press the keys…"
+msgstr "请按下按键…"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Record the keys"
+msgstr "录入按键"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Keyboard shortcut"
+msgstr "键盘快捷键"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Clear"
+msgstr "清除"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/recordings.slint
+#: app/src/pages/files.rs
+#, rust-format
+msgid "On this computer"
+msgstr "在这台电脑上"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "The pad sends: {}"
+msgstr "音效垫发送：{}"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Use number {}"
+msgstr "使用编号 {}"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "The pad sends its own message with this number, which no other pad sends."
+msgstr "音效垫会用这个编号发送自己的消息，其他音效垫都没有使用它。"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Do this"
+msgstr "执行"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/kinds.slint
+#: crates/ui/ui/pages/pads/model.slint
+msgid "Sound"
+msgstr "声音"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Choose a sound…"
+msgstr "选择声音…"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Change the sound…"
+msgstr "更换声音…"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Plays on"
+msgstr "播放到"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "The usual output of this system. It cannot be chosen here."
+msgstr "系统的默认输出，无法在这里选择。"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "This sound plays from the computer, not from the console. To bring it to the stream, play it on a channel of the console: it reaches the mix through the fader of that channel."
+msgstr "这个声音来自电脑，而不是调音台。要让它进入直播，请把它播放到调音台的某个通道：它会经由该通道的推子进入混音。"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/recordings/local.slint
+msgid "Volume"
+msgstr "音量"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Pressing it"
+msgstr "按下时"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/model.slint
+msgid "Toggle"
+msgstr "切换"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/model.slint
+msgid "One shot"
+msgstr "单次播放"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/model.slint
+msgid "Hold"
+msgstr "按住"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/model.slint
+msgid "Press once to play, press again to stop."
+msgstr "按一下播放，再按一下停止。"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Each press plays it from the start, to its end."
+msgstr "每次按下都会从头播放到结尾。"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/model.slint
+msgid "Plays while the pad is held down."
+msgstr "按住音效垫时播放。"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Stop all sounds"
+msgstr "停止所有声音"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Waiting for your desktop"
+msgstr "正在等待桌面"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Allow pressing keys"
+msgstr "允许按键"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Shortcut"
+msgstr "快捷键"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Some keys are kept by your desktop and cannot be recorded here."
+msgstr "有些按键由你的桌面占用，无法在这里录入。"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Program to run"
+msgstr "要运行的程序"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Arguments"
+msgstr "参数"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Arguments, separated by spaces"
+msgstr "参数，用空格分隔"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Started without a shell. For quotes or pipes, write a script and run it."
+msgstr "不经 shell 启动。需要引号或管道时，请写一个脚本再运行它。"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Action"
+msgstr "操作"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "A custom command written in the preferences file. It is kept as it is."
+msgstr "写在偏好设置文件里的自定义命令。它会原样保留。"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "This only works while OpenStentor is running."
+msgstr "只有在 OpenStentor 运行时才有效。"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Keep running in the background"
+msgstr "在后台保持运行"
+
 #: crates/ui/ui/pages/pads/editor.slint
 #: crates/ui/ui/pages/pads.slint
 msgid "Add sounds"
@@ -2392,11 +2559,6 @@ msgstr "或者让它变成别的"
 
 #: crates/ui/ui/pages/pads/kinds.slint
 #: crates/ui/ui/pages/pads/model.slint
-msgid "Sound"
-msgstr "声音"
-
-#: crates/ui/ui/pages/pads/kinds.slint
-#: crates/ui/ui/pages/pads/model.slint
 msgid "Mixer"
 msgstr "混音器"
 
@@ -2459,6 +2621,10 @@ msgid "Hear {}"
 msgstr "试听 {}"
 
 #: crates/ui/ui/pages/pads/library.slint
+msgid "Choose the sound this pad plays on the computer."
+msgstr "请选择这个音效垫在电脑上播放的声音。"
+
+#: crates/ui/ui/pages/pads/library.slint
 msgid "No sounds yet"
 msgstr "还没有声音"
 
@@ -2502,6 +2668,10 @@ msgstr "没有匹配的声音"
 #: crates/ui/ui/pages/pads/library.slint
 msgid "Change the words, or add a folder."
 msgstr "请换个关键词，或添加一个文件夹。"
+
+#: crates/ui/ui/pages/pads/library.slint
+msgid "Play this sound from the computer"
+msgstr "从电脑播放这个声音"
 
 #: crates/ui/ui/pages/pads/library.slint
 msgid "Send to pad {}"
@@ -2611,28 +2781,8 @@ msgid "Type {}"
 msgstr "类型 {}"
 
 #: crates/ui/ui/pages/pads/model.slint
-msgid "Toggle"
-msgstr "切换"
-
-#: crates/ui/ui/pages/pads/model.slint
-msgid "Hold"
-msgstr "按住"
-
-#: crates/ui/ui/pages/pads/model.slint
-msgid "One shot"
-msgstr "单次播放"
-
-#: crates/ui/ui/pages/pads/model.slint
 msgid "Mode {}"
 msgstr "模式 {}"
-
-#: crates/ui/ui/pages/pads/model.slint
-msgid "Press once to play, press again to stop."
-msgstr "按一下播放，再按一下停止。"
-
-#: crates/ui/ui/pages/pads/model.slint
-msgid "Plays while the pad is held down."
-msgstr "按住音效垫时播放。"
 
 #: crates/ui/ui/pages/pads/model.slint
 msgid "Each press plays it from the start. It cannot be stopped, and it does not loop."
@@ -3749,10 +3899,6 @@ msgid "Mix the selected tracks into one file"
 msgstr "把选中的音轨混成一个文件"
 
 #: crates/ui/ui/pages/recordings/local.slint
-msgid "Volume"
-msgstr "音量"
-
-#: crates/ui/ui/pages/recordings/local.slint
 #: app/src/pages/settings.rs
 #, rust-format
 msgid "Sample rate"
@@ -3901,12 +4047,6 @@ msgstr "复制失败"
 #: crates/ui/ui/pages/shows/library.slint
 msgid "On the console"
 msgstr "在调音台上"
-
-#: crates/ui/ui/pages/recordings.slint
-#: app/src/pages/files.rs
-#, rust-format
-msgid "On this computer"
-msgstr "在这台电脑上"
 
 #: crates/ui/ui/pages/recordings.slint
 msgid "Choose another recording"
@@ -4268,12 +4408,6 @@ msgid "Background"
 msgstr "后台"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Keep running in the background"
-msgstr "在后台保持运行"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "With the window closed, start OpenStentor again to bring the window back. Its icon in the notification area also opens it and quits it."
 msgstr "关闭窗口后，再次启动 OpenStentor 就能把窗口调回来。通知区域里的图标也能打开它和退出它。"
 
@@ -4404,10 +4538,6 @@ msgstr "命令行"
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "The same action as a command, for another program or a Stream Deck."
 msgstr "同一操作的命令形式，供其他程序或 Stream Deck 使用。"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Action"
-msgstr "操作"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/shell/connection.slint
@@ -4601,28 +4731,8 @@ msgid "Required value"
 msgstr "要求的值"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Do this"
-msgstr "执行"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "A custom command written in the preferences file. It is kept as it is."
-msgstr "写在偏好设置文件里的自定义命令。它会原样保留。"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Program to run"
-msgstr "要运行的程序"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Arguments"
-msgstr "参数"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Arguments, separated by spaces"
-msgstr "参数，用空格分隔"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Started without a shell. For quotes or pipes, write a script and run it."
-msgstr "不经 shell 启动。需要引号或管道时，请写一个脚本再运行它。"
+msgid "This action is set from its pad, on the Pads page. It is kept as it is here."
+msgstr "这项操作在“音效垫”页面中通过对应的音效垫设置，这里保持原样。"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Save binding"
@@ -5645,6 +5755,36 @@ msgstr "重命名调音台"
 msgid "Not proven on a real console yet. Turn it on in Settings, Under test."
 msgstr "还没有在真实的调音台上验证过。请在“设置”的“测试中”里打开它。"
 
+#: app/src/api/sounds.rs
+#, rust-format
+msgid "{count} sounds already play: stop one first"
+msgstr "已有 {count} 个声音在播放：请先停止一个"
+
+#: app/src/api/sounds.rs
+#: app/src/local.rs
+#, rust-format
+msgid "{file} cannot be read: {error}"
+msgstr "无法读取 {file}：{error}"
+
+#: app/src/api/sounds.rs
+#: app/src/library.rs
+#, rust-format
+msgid "cannot prepare the preview: {error}"
+msgstr "无法准备试听：{error}"
+
+#: app/src/api/sounds.rs
+#: app/src/platform/native.rs
+#, rust-format
+msgid "The program that plays sounds was not found on this computer."
+msgstr "这台电脑上没有找到播放声音的程序。"
+
+#: app/src/api/sounds.rs
+#: app/src/local.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "Cannot start {program}: {error}"
+msgstr "无法启动 {program}：{error}"
+
 #: app/src/backend.rs
 #: app/src/transfers.rs
 #: app/src/worker.rs
@@ -6371,25 +6511,8 @@ msgstr "无法运行 ffmpeg：{error}"
 
 #: app/src/library.rs
 #, rust-format
-msgid "cannot prepare the preview: {error}"
-msgstr "无法准备试听：{error}"
-
-#: app/src/library.rs
-#, rust-format
 msgid "start and stop are at the same place: nothing to play"
 msgstr "起点和终点在同一位置：没有可播放的内容"
-
-#: app/src/local.rs
-#, rust-format
-msgid "{file} cannot be read: {error}"
-msgstr "无法读取 {file}：{error}"
-
-#: app/src/local.rs
-#: app/src/pages/pads/record.rs
-#: app/src/pages/pads/sounds.rs
-#, rust-format
-msgid "Cannot start {program}: {error}"
-msgstr "无法启动 {program}：{error}"
 
 #: app/src/local.rs
 #, rust-format
@@ -6543,6 +6666,41 @@ msgstr "它的起点和终点在同一位置，所以不会留下任何内容"
 msgid "there are too many files named {stem} in {file}"
 msgstr "{file} 里有太多名为 {stem} 的文件"
 
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Your desktop asks once before OpenStentor can press keys. Nothing is pressed without your answer."
+msgstr "OpenStentor 按键之前，你的桌面会先询问一次。没有你的答复，不会按下任何键。"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "OpenStentor cannot press keys on Windows and macOS yet."
+msgstr "OpenStentor 目前还不能在 Windows 和 macOS 上按键。"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "This desktop does not let an application press keys. GNOME and KDE do, through their portal."
+msgstr "这个桌面不允许应用程序按下按键。GNOME 和 KDE 可以通过各自的门户实现。"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Pad {pad} of bank {bank} sends the same message."
+msgstr "第 {bank} 组的音效垫 {pad} 发送相同的消息。"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Other pads send the same message."
+msgstr "其他音效垫发送相同的消息。"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Hold needs the pad to send a message when it is released. Choose Both under Sends, above."
+msgstr "“按住”要求音效垫在松开时发送消息。请在上方的 Sends 中选择 Both。"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The desktop did not allow it: {why}"
+msgstr "桌面没有允许：{why}"
+
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Any channel"
@@ -6588,11 +6746,6 @@ msgstr "未设置快捷键"
 #, rust-format
 msgid "Choose the keys: your desktop shows its own dialog. OpenStentor never picks a key for you."
 msgstr "请选择按键：桌面会显示它自己的对话框。OpenStentor 不会替你选择按键。"
-
-#: app/src/pages/app_settings.rs
-#, rust-format
-msgid "Waiting for your desktop"
-msgstr "正在等待桌面"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -7438,6 +7591,16 @@ msgstr "已有一个功能相同的来源：“{name}”。请在你的应用里
 msgid "Left alone: {list}."
 msgstr "保持原样：{list}。"
 
+#: app/src/pages/computer.rs
+#, rust-format
+msgid "Usual output of the computer"
+msgstr "电脑的默认输出"
+
+#: app/src/pages/computer.rs
+#, rust-format
+msgid "Usual output of the computer ({name})"
+msgstr "电脑的默认输出（{name}）"
+
 #: app/src/pages/files/demo.rs
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -7989,6 +8152,23 @@ msgstr "运行程序"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
+msgid "Stop all sounds of this computer"
+msgstr "停止这台电脑上的所有声音"
+
+#: app/src/pages/midi_bindings.rs
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Play a sound"
+msgstr "播放声音"
+
+#: app/src/pages/midi_bindings.rs
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Press a keyboard shortcut"
+msgstr "按下键盘快捷键"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
 msgid "Custom command"
 msgstr "自定义命令"
 
@@ -8080,6 +8260,16 @@ msgstr "运行 {program}"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
+msgid "Play {sound}"
+msgstr "播放 {sound}"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Press {keys}"
+msgstr "按下 {keys}"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
 msgid "Command {name}"
 msgstr "命令 {name}"
 
@@ -8129,6 +8319,7 @@ msgid "The pad"
 msgstr "音效垫"
 
 #: app/src/pages/midi_bindings.rs
+#: app/src/pages/pad_actions.rs
 #, rust-format
 msgid "Enter the program to run"
 msgstr "请输入要运行的程序"
@@ -8525,6 +8716,46 @@ msgstr "更改 USB 模式？"
 #, rust-format
 msgid "Change USB mode"
 msgstr "更改 USB 模式"
+
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Nothing"
+msgstr "无"
+
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Run a command"
+msgstr "运行命令"
+
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Do an action of OpenStentor"
+msgstr "执行 OpenStentor 的一项操作"
+
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Choose the sound to play."
+msgstr "请选择要播放的声音。"
+
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Press the keys to use."
+msgstr "请按下要使用的按键。"
+
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "{keys} is not a keyboard shortcut"
+msgstr "{keys} 不是键盘快捷键"
+
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Choose the action to run."
+msgstr "请选择要执行的操作。"
+
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "{name} (not connected)"
+msgstr "{name}（未连接）"
 
 #: app/src/pages/pads/boards.rs
 #, rust-format
@@ -10636,10 +10867,25 @@ msgstr "没有安装 pw-play：试听需要 PipeWire（软件包 pipewire-utils�
 msgid "pw-play is not installed, so recordings cannot be played here (package pipewire-utils)."
 msgstr "没有安装 pw-play，所以这里无法播放录音（软件包 pipewire-utils）。"
 
-#: app/src/platform/native.rs
+#: app/src/platform/portal_keys.rs
 #, rust-format
-msgid "The program that plays sounds was not found on this computer."
-msgstr "这台电脑上没有找到播放声音的程序。"
+msgid "This desktop does not let an application press keys."
+msgstr "这个桌面不允许应用程序按下按键。"
+
+#: app/src/platform/portal_keys.rs
+#, rust-format
+msgid "The desktop did not allow the keyboard."
+msgstr "桌面没有允许使用键盘。"
+
+#: app/src/platform/portal_keys.rs
+#, rust-format
+msgid "The desktop did not answer."
+msgstr "桌面没有响应。"
+
+#: app/src/platform/portal_keys.rs
+#, rust-format
+msgid "The desktop was never asked: open the pad on the Pads page and choose Allow pressing keys."
+msgstr "还没有向桌面请求过权限：请在“音效垫”页面打开该音效垫，然后选择“允许按键”。"
 
 #: app/src/platform/status_icon.rs
 #, rust-format

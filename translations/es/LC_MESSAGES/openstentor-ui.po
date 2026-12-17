@@ -1561,8 +1561,8 @@ msgid "Add a sound…"
 msgstr "Añadir un sonido…"
 
 #: crates/ui/ui/pages/console/pads.slint
+#: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/trim.slint
-#: crates/ui/ui/pages/pads.slint
 msgid "Play"
 msgstr "Reproducir"
 
@@ -2297,6 +2297,173 @@ msgstr "Solo se miran los pads del show actual. Aquí pueden aparecer sonidos qu
 msgid "{} files chosen, {} to free."
 msgstr "{} archivos elegidos, {} por liberar."
 
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Press the keys…"
+msgstr "Pulsa las teclas…"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Record the keys"
+msgstr "Grabar las teclas"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Keyboard shortcut"
+msgstr "Atajo de teclado"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Clear"
+msgstr "Borrar"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/recordings.slint
+#: app/src/pages/files.rs
+#, rust-format
+msgid "On this computer"
+msgstr "En este PC"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "The pad sends: {}"
+msgstr "El pad envía: {}"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Use number {}"
+msgstr "Usar el número {}"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "The pad sends its own message with this number, which no other pad sends."
+msgstr "El pad envía su propio mensaje con este número, que ningún otro pad usa."
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Do this"
+msgstr "Hacer esto"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/kinds.slint
+#: crates/ui/ui/pages/pads/model.slint
+msgid "Sound"
+msgstr "Sonido"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Choose a sound…"
+msgstr "Elegir un sonido…"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Change the sound…"
+msgstr "Cambiar el sonido…"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Plays on"
+msgstr "Suena en"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "The usual output of this system. It cannot be chosen here."
+msgstr "La salida habitual del sistema. Aquí no se puede elegir."
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "This sound plays from the computer, not from the console. To bring it to the stream, play it on a channel of the console: it reaches the mix through the fader of that channel."
+msgstr "Este sonido sale del PC, no de la consola. Para llevarlo al stream, reprodúcelo en un canal de la consola: llega a la mezcla por el fader de ese canal."
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/recordings/local.slint
+msgid "Volume"
+msgstr "Volumen"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Pressing it"
+msgstr "Al pulsarlo"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/model.slint
+msgid "Toggle"
+msgstr "Alternar"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/model.slint
+msgid "One shot"
+msgstr "Un disparo"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/model.slint
+msgid "Hold"
+msgstr "Mantener"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/model.slint
+msgid "Press once to play, press again to stop."
+msgstr "Pulsa una vez para reproducir, pulsa otra vez para detener."
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Each press plays it from the start, to its end."
+msgstr "Cada pulsación lo reproduce desde el principio hasta el final."
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/pads/model.slint
+msgid "Plays while the pad is held down."
+msgstr "Suena mientras se mantiene pulsado el pad."
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Stop all sounds"
+msgstr "Detener todos los sonidos"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Waiting for your desktop"
+msgstr "Esperando a tu escritorio"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Allow pressing keys"
+msgstr "Permitir pulsar teclas"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Shortcut"
+msgstr "Atajo"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Some keys are kept by your desktop and cannot be recorded here."
+msgstr "Algunas teclas las reserva tu escritorio y no se pueden grabar aquí."
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Program to run"
+msgstr "Programa que ejecutar"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Arguments"
+msgstr "Argumentos"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Arguments, separated by spaces"
+msgstr "Argumentos, separados por espacios"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Started without a shell. For quotes or pipes, write a script and run it."
+msgstr "Se inicia sin shell. Para comillas o tuberías, escribe un script y ejecútalo."
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Action"
+msgstr "Acción"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "A custom command written in the preferences file. It is kept as it is."
+msgstr "Un comando personalizado escrito en el archivo de preferencias. Se conserva tal cual."
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "This only works while OpenStentor is running."
+msgstr "Solo funciona mientras OpenStentor está en ejecución."
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Keep running in the background"
+msgstr "Seguir ejecutándose en segundo plano"
+
 #: crates/ui/ui/pages/pads/editor.slint
 #: crates/ui/ui/pages/pads.slint
 msgid "Add sounds"
@@ -2394,11 +2561,6 @@ msgstr "O conviértelo en otra cosa"
 
 #: crates/ui/ui/pages/pads/kinds.slint
 #: crates/ui/ui/pages/pads/model.slint
-msgid "Sound"
-msgstr "Sonido"
-
-#: crates/ui/ui/pages/pads/kinds.slint
-#: crates/ui/ui/pages/pads/model.slint
 msgid "Mixer"
 msgstr "Mezclador"
 
@@ -2461,6 +2623,10 @@ msgid "Hear {}"
 msgstr "Oír {}"
 
 #: crates/ui/ui/pages/pads/library.slint
+msgid "Choose the sound this pad plays on the computer."
+msgstr "Elige el sonido que este pad reproduce en el PC."
+
+#: crates/ui/ui/pages/pads/library.slint
 msgid "No sounds yet"
 msgstr "Aún no hay sonidos"
 
@@ -2504,6 +2670,10 @@ msgstr "Ningún sonido coincide"
 #: crates/ui/ui/pages/pads/library.slint
 msgid "Change the words, or add a folder."
 msgstr "Cambia las palabras o añade una carpeta."
+
+#: crates/ui/ui/pages/pads/library.slint
+msgid "Play this sound from the computer"
+msgstr "Reproducir este sonido desde el PC"
 
 #: crates/ui/ui/pages/pads/library.slint
 msgid "Send to pad {}"
@@ -2613,28 +2783,8 @@ msgid "Type {}"
 msgstr "Tipo {}"
 
 #: crates/ui/ui/pages/pads/model.slint
-msgid "Toggle"
-msgstr "Alternar"
-
-#: crates/ui/ui/pages/pads/model.slint
-msgid "Hold"
-msgstr "Mantener"
-
-#: crates/ui/ui/pages/pads/model.slint
-msgid "One shot"
-msgstr "Un disparo"
-
-#: crates/ui/ui/pages/pads/model.slint
 msgid "Mode {}"
 msgstr "Modo {}"
-
-#: crates/ui/ui/pages/pads/model.slint
-msgid "Press once to play, press again to stop."
-msgstr "Pulsa una vez para reproducir, pulsa otra vez para detener."
-
-#: crates/ui/ui/pages/pads/model.slint
-msgid "Plays while the pad is held down."
-msgstr "Suena mientras se mantiene pulsado el pad."
 
 #: crates/ui/ui/pages/pads/model.slint
 msgid "Each press plays it from the start. It cannot be stopped, and it does not loop."
@@ -3751,10 +3901,6 @@ msgid "Mix the selected tracks into one file"
 msgstr "Mezclar las pistas seleccionadas en un solo archivo"
 
 #: crates/ui/ui/pages/recordings/local.slint
-msgid "Volume"
-msgstr "Volumen"
-
-#: crates/ui/ui/pages/recordings/local.slint
 #: app/src/pages/settings.rs
 #, rust-format
 msgid "Sample rate"
@@ -3905,12 +4051,6 @@ msgstr "Falló la copia"
 #: crates/ui/ui/pages/shows/library.slint
 msgid "On the console"
 msgstr "En la consola"
-
-#: crates/ui/ui/pages/recordings.slint
-#: app/src/pages/files.rs
-#, rust-format
-msgid "On this computer"
-msgstr "En este PC"
 
 #: crates/ui/ui/pages/recordings.slint
 msgid "Choose another recording"
@@ -4272,12 +4412,6 @@ msgid "Background"
 msgstr "Segundo plano"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-#: app/src/pages/settings_index.rs
-#, rust-format
-msgid "Keep running in the background"
-msgstr "Seguir ejecutándose en segundo plano"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "With the window closed, start OpenStentor again to bring the window back. Its icon in the notification area also opens it and quits it."
 msgstr "Con la ventana cerrada, inicia OpenStentor de nuevo para recuperar la ventana. Su icono en el área de notificación también la abre y cierra la aplicación."
 
@@ -4408,10 +4542,6 @@ msgstr "Línea de comandos"
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "The same action as a command, for another program or a Stream Deck."
 msgstr "La misma acción como comando, para otro programa o un Stream Deck."
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Action"
-msgstr "Acción"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/shell/connection.slint
@@ -4605,28 +4735,8 @@ msgid "Required value"
 msgstr "Valor requerido"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Do this"
-msgstr "Hacer esto"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "A custom command written in the preferences file. It is kept as it is."
-msgstr "Un comando personalizado escrito en el archivo de preferencias. Se conserva tal cual."
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Program to run"
-msgstr "Programa que ejecutar"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Arguments"
-msgstr "Argumentos"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Arguments, separated by spaces"
-msgstr "Argumentos, separados por espacios"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Started without a shell. For quotes or pipes, write a script and run it."
-msgstr "Se inicia sin shell. Para comillas o tuberías, escribe un script y ejecútalo."
+msgid "This action is set from its pad, on the Pads page. It is kept as it is here."
+msgstr "Esta acción se ajusta desde su pad, en la página Pads. Aquí se deja tal cual."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Save binding"
@@ -5653,6 +5763,36 @@ msgstr "Cambiar el nombre de la consola"
 msgid "Not proven on a real console yet. Turn it on in Settings, Under test."
 msgstr "Aún no probado en una consola real. Actívalo en Ajustes, En pruebas."
 
+#: app/src/api/sounds.rs
+#, rust-format
+msgid "{count} sounds already play: stop one first"
+msgstr "Ya suenan {count} sonidos: detén uno primero"
+
+#: app/src/api/sounds.rs
+#: app/src/local.rs
+#, rust-format
+msgid "{file} cannot be read: {error}"
+msgstr "no se puede leer {file}: {error}"
+
+#: app/src/api/sounds.rs
+#: app/src/library.rs
+#, rust-format
+msgid "cannot prepare the preview: {error}"
+msgstr "no se puede preparar la vista previa: {error}"
+
+#: app/src/api/sounds.rs
+#: app/src/platform/native.rs
+#, rust-format
+msgid "The program that plays sounds was not found on this computer."
+msgstr "No se encontró en este PC el programa que reproduce sonidos."
+
+#: app/src/api/sounds.rs
+#: app/src/local.rs
+#: app/src/pages/pads/record.rs
+#, rust-format
+msgid "Cannot start {program}: {error}"
+msgstr "No se puede iniciar {program}: {error}"
+
 #: app/src/backend.rs
 #: app/src/transfers.rs
 #: app/src/worker.rs
@@ -6382,25 +6522,8 @@ msgstr "no se puede ejecutar ffmpeg: {error}"
 
 #: app/src/library.rs
 #, rust-format
-msgid "cannot prepare the preview: {error}"
-msgstr "no se puede preparar la vista previa: {error}"
-
-#: app/src/library.rs
-#, rust-format
 msgid "start and stop are at the same place: nothing to play"
 msgstr "el inicio y el final están en el mismo punto: no hay nada que reproducir"
-
-#: app/src/local.rs
-#, rust-format
-msgid "{file} cannot be read: {error}"
-msgstr "no se puede leer {file}: {error}"
-
-#: app/src/local.rs
-#: app/src/pages/pads/record.rs
-#: app/src/pages/pads/sounds.rs
-#, rust-format
-msgid "Cannot start {program}: {error}"
-msgstr "No se puede iniciar {program}: {error}"
 
 #: app/src/local.rs
 #, rust-format
@@ -6557,6 +6680,41 @@ msgstr "su inicio y su final están en el mismo punto, así que no quedaría nad
 msgid "there are too many files named {stem} in {file}"
 msgstr "hay demasiados archivos llamados {stem} en {file}"
 
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Your desktop asks once before OpenStentor can press keys. Nothing is pressed without your answer."
+msgstr "Tu escritorio pregunta una vez antes de que OpenStentor pueda pulsar teclas. Sin tu respuesta no se pulsa nada."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "OpenStentor cannot press keys on Windows and macOS yet."
+msgstr "OpenStentor aún no puede pulsar teclas en Windows ni en macOS."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "This desktop does not let an application press keys. GNOME and KDE do, through their portal."
+msgstr "Este escritorio no permite que una aplicación pulse teclas. GNOME y KDE sí lo permiten, mediante su portal."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Pad {pad} of bank {bank} sends the same message."
+msgstr "El pad {pad} del banco {bank} envía el mismo mensaje."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Other pads send the same message."
+msgstr "Otros pads envían el mismo mensaje."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Hold needs the pad to send a message when it is released. Choose Both under Sends, above."
+msgstr "Mantener necesita que el pad envíe un mensaje al soltarlo. Elige Both en Sends, más arriba."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The desktop did not allow it: {why}"
+msgstr "El escritorio no lo permitió: {why}"
+
 #: app/src/pages/app_settings.rs
 #, rust-format
 msgid "Any channel"
@@ -6602,11 +6760,6 @@ msgstr "Ningún atajo definido"
 #, rust-format
 msgid "Choose the keys: your desktop shows its own dialog. OpenStentor never picks a key for you."
 msgstr "Elige las teclas: tu escritorio muestra su propio diálogo. OpenStentor nunca elige una tecla por ti."
-
-#: app/src/pages/app_settings.rs
-#, rust-format
-msgid "Waiting for your desktop"
-msgstr "Esperando a tu escritorio"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -7453,6 +7606,16 @@ msgstr "Ya existe una fuente que hace lo mismo: «{name}». Elígela en tus apli
 msgid "Left alone: {list}."
 msgstr "Sin tocar: {list}."
 
+#: app/src/pages/computer.rs
+#, rust-format
+msgid "Usual output of the computer"
+msgstr "Salida habitual del PC"
+
+#: app/src/pages/computer.rs
+#, rust-format
+msgid "Usual output of the computer ({name})"
+msgstr "Salida habitual del PC ({name})"
+
 #: app/src/pages/files/demo.rs
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -8012,6 +8175,23 @@ msgstr "Ejecutar un programa"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
+msgid "Stop all sounds of this computer"
+msgstr "Detener todos los sonidos de este PC"
+
+#: app/src/pages/midi_bindings.rs
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Play a sound"
+msgstr "Reproducir un sonido"
+
+#: app/src/pages/midi_bindings.rs
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Press a keyboard shortcut"
+msgstr "Pulsar un atajo de teclado"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
 msgid "Custom command"
 msgstr "Comando personalizado"
 
@@ -8103,6 +8283,16 @@ msgstr "Ejecutar {program}"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
+msgid "Play {sound}"
+msgstr "Reproducir {sound}"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Press {keys}"
+msgstr "Pulsar {keys}"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
 msgid "Command {name}"
 msgstr "Comando {name}"
 
@@ -8152,6 +8342,7 @@ msgid "The pad"
 msgstr "El pad"
 
 #: app/src/pages/midi_bindings.rs
+#: app/src/pages/pad_actions.rs
 #, rust-format
 msgid "Enter the program to run"
 msgstr "Indica el programa que se ejecutará"
@@ -8552,6 +8743,46 @@ msgstr "¿Cambiar el modo USB?"
 #, rust-format
 msgid "Change USB mode"
 msgstr "Cambiar modo USB"
+
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Nothing"
+msgstr "Nada"
+
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Run a command"
+msgstr "Ejecutar un comando"
+
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Do an action of OpenStentor"
+msgstr "Hacer una acción de OpenStentor"
+
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Choose the sound to play."
+msgstr "Elige el sonido que se reproducirá."
+
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Press the keys to use."
+msgstr "Pulsa las teclas que quieras usar."
+
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "{keys} is not a keyboard shortcut"
+msgstr "{keys} no es un atajo de teclado"
+
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "Choose the action to run."
+msgstr "Elige la acción que se ejecutará."
+
+#: app/src/pages/pad_actions.rs
+#, rust-format
+msgid "{name} (not connected)"
+msgstr "{name} (no conectado)"
 
 #: app/src/pages/pads/boards.rs
 #, rust-format
@@ -10682,10 +10913,25 @@ msgstr "pw-play no está instalado: la vista previa necesita PipeWire (paquete p
 msgid "pw-play is not installed, so recordings cannot be played here (package pipewire-utils)."
 msgstr "pw-play no está instalado, así que aquí no se pueden reproducir grabaciones (paquete pipewire-utils)."
 
-#: app/src/platform/native.rs
+#: app/src/platform/portal_keys.rs
 #, rust-format
-msgid "The program that plays sounds was not found on this computer."
-msgstr "No se encontró en este PC el programa que reproduce sonidos."
+msgid "This desktop does not let an application press keys."
+msgstr "Este escritorio no permite que una aplicación pulse teclas."
+
+#: app/src/platform/portal_keys.rs
+#, rust-format
+msgid "The desktop did not allow the keyboard."
+msgstr "El escritorio no permitió el teclado."
+
+#: app/src/platform/portal_keys.rs
+#, rust-format
+msgid "The desktop did not answer."
+msgstr "El escritorio no respondió."
+
+#: app/src/platform/portal_keys.rs
+#, rust-format
+msgid "The desktop was never asked: open the pad on the Pads page and choose Allow pressing keys."
+msgstr "Nunca se ha preguntado al escritorio: abre el pad en la página Pads y elige Permitir pulsar teclas."
 
 #: app/src/platform/status_icon.rs
 #, rust-format
