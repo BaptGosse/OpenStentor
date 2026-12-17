@@ -30,6 +30,30 @@ pub(super) fn wrong(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 
+/// Why a request gave nothing.
+#[derive(Debug)]
+pub(super) enum NoAnswer {
+    /// The person or the desktop said no.
+    Refused(String),
+    /// Nothing came back in the time given.
+    Late(String),
+    Broken(String),
+}
+
+impl From<String> for NoAnswer {
+    fn from(why: String) -> NoAnswer {
+        NoAnswer::Broken(why)
+    }
+}
+
+impl From<NoAnswer> for String {
+    fn from(why: NoAnswer) -> String {
+        match why {
+            NoAnswer::Refused(text) | NoAnswer::Late(text) | NoAnswer::Broken(text) => text,
+        }
+    }
+}
+
 pub(super) fn token(what: &str) -> String {
     format!("openstentor_{what}_{}", TOKENS.fetch_add(1, Ordering::Relaxed))
 }
@@ -71,7 +95,7 @@ pub(super) fn ask<B>(
     token: &str,
     body: &B,
     limit: Duration,
-) -> Result<HashMap<String, OwnedValue>, String>
+) -> Result<HashMap<String, OwnedValue>, NoAnswer>
 where
     B: serde::Serialize + zbus::zvariant::DynamicType,
 {
@@ -87,16 +111,18 @@ where
     let portal = Proxy::new(connection, DESTINATION, PATH, interface.to_string()).map_err(wrong)?;
     let _: OwnedObjectPath = portal.call(method, body).map_err(wrong)?;
     let message = told.recv_timeout(limit).map_err(|e| {
+        let text = wrong("the portal did not answer");
         if e == RecvTimeoutError::Timeout {
             let _ = request.call_noreply("Close", &());
+            return NoAnswer::Late(text);
         }
-        wrong("the portal did not answer")
+        NoAnswer::Broken(text)
     })?;
     let (code, results): (u32, HashMap<String, OwnedValue>) = message.body().deserialize().map_err(wrong)?;
     match code {
         0 => Ok(results),
-        1 => Err("cancelled".into()),
-        _ => Err("the desktop refused".into()),
+        1 => Err(NoAnswer::Refused("cancelled".into())),
+        _ => Err(NoAnswer::Refused("the desktop refused".into())),
     }
 }
 
