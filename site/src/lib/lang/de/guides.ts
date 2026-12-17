@@ -162,7 +162,7 @@ export const LIBRARY: Library = {
 		summary: 'Was die Pads annehmen, wie du sie belegst und wie das unter Linux geht.',
 		lead: `Die Pads des ${COMPATIBLE} spielen WAV- oder MP3-Dateien ab. RØDEs App lädt sie unter Windows und macOS per Drag and Drop. Unter Linux brauchst du einen anderen Weg, und es gibt einen. Die Konsole nimmt auch direkt auf ein Pad auf, ganz ohne Computer.`,
 		published: '2026-12-16',
-		modified: '2026-12-16',
+		modified: '2026-12-17',
 		sections: [
 			{
 				id: 'accepts',
@@ -215,7 +215,8 @@ export const LIBRARY: Library = {
 			['Welche Dateien kann ich auf die Pads legen?', 'WAV und MP3. Andere Formate müssen vorher umgewandelt werden; die Anwendung macht das mit ffmpeg.'],
 			['Wie viele Sounds fasst der RODECaster Pro 2?', 'Vierundsechzig, einen pro Pad: acht Pads in jeder der acht Bänke. Der interne Speicher hat 4 GB.'],
 			['Kann ich die Pads ohne RØDEs App belegen?', 'Ja. Nimm an der Konsole auf das Pad auf, oder nutze eine Anwendung, die den Übertragungsmodus der Konsole beherrscht, wie OpenStentor unter Linux.'],
-			['Warum ist der Ton weg, während ich ein Pad belege?', 'Im Übertragungsmodus pausiert die Konsole ihren Ton und ihre Bedienelemente: So stellt sie dem Computer ihren Speicher bereit. Alles kommt zurück, sobald die Übertragung endet.']
+			['Warum ist der Ton weg, während ich ein Pad belege?', 'Im Übertragungsmodus pausiert die Konsole ihren Ton und ihre Bedienelemente: So stellt sie dem Computer ihren Speicher bereit. Alles kommt zurück, sobald die Übertragung endet.'],
+			['Kann ein Pad einen Sound abspielen, der auf dem Computer liegt?', 'Ja, mit OpenStentor: Der Editor eines Trigger-Pads hat „Auf diesem Computer“, das beim Drücken des Pads einen Sound abspielt, ein Tastenkürzel drückt oder einen Befehl ausführt. OpenStentor muss dafür laufen. Das ist geschrieben und noch an keiner echten Konsole ausprobiert.']
 		]
 	},
 
@@ -292,7 +293,7 @@ export const LIBRARY: Library = {
 		summary: 'Spiel, Musik und Chat auf getrennten Fadern, mit PipeWire und ohne Treiber.',
 		lead: `Damit du das Spiel leiser stellen kannst und deine Freunde nicht, muss jede Anwendung auf einem eigenen Kanal liegen. Unter Windows und macOS sorgt RØDEs Treiber dafür. Unter Linux bietet der ${COMPATIBLE} die Kanäle schon als einfache USB-Ausgänge an, und PipeWire kann jede Anwendung auf einen davon schicken.`,
 		published: '2026-12-16',
-		modified: '2026-12-16',
+		modified: '2026-12-17',
 		sections: [
 			{
 				id: 'setup',
@@ -338,7 +339,8 @@ export const LIBRARY: Library = {
 			['Kann ich Discord, ein Spiel und Spotify unter Linux auf getrennte Fader legen?', 'Ja, mit der Konsole im erweiterten Multitrack-Modus: Ihre Ausgänge Chat, Game und Music sind gewöhnliche PipeWire-Ausgänge, und jede Anwendung lässt sich auf einen davon schicken.'],
 			['Brauche ich RØDEs Treiber für virtuelle Geräte unter Linux?', 'Nein. Der Treiber ist für Windows und macOS. Unter Linux erscheinen die Kanäle von selbst.'],
 			['Warum kehrt eine Anwendung nach einem Neustart auf den Hauptausgang zurück?', 'Eine Verschiebung in pavucontrol oder mit pactl wird nicht gespeichert. „Immer hier“ in OpenStentor merkt sie sich.'],
-			['Welchen Ausgang nutze ich für Anrufe?', 'Das Chat-Paar, als Ausgang und als Eingang der Anruf-App. Die Konsole nimmt den Anrufer aus seinem eigenen Rücksignal heraus.']
+			['Welchen Ausgang nutze ich für Anrufe?', 'Das Chat-Paar, als Ausgang und als Eingang der Anruf-App. Die Konsole nimmt den Anrufer aus seinem eigenen Rücksignal heraus.'],
+			['Kann ich einem Kanal einen eigenen Namen geben?', 'Die Konsole benennt einen Kanal nach seiner Quelle. In OpenStentor tippst du auf der Seite Kanäle einen Namen ein: Er erscheint überall, wo der Kanal genannt wird, bleibt auf dem Computer und wird nie in die Konsole geschrieben.']
 		]
 	},
 

@@ -162,7 +162,7 @@ export const LIBRARY: Library = {
 		summary: 'Wat de pads accepteren, de manieren om ze te vullen en hoe dat vanaf Linux kan.',
 		lead: `De pads van de ${COMPATIBLE} spelen WAV- of MP3-bestanden af. De app van RØDE zet ze erop door te slepen, op Windows en macOS. Op Linux heb je een andere manier nodig, en die is er. De console neemt ook rechtstreeks op een pad op, helemaal zonder computer.`,
 		published: '2026-12-16',
-		modified: '2026-12-16',
+		modified: '2026-12-17',
 		sections: [
 			{
 				id: 'accepts',
@@ -215,7 +215,8 @@ export const LIBRARY: Library = {
 			['Welke bestanden kan ik op de pads zetten?', 'WAV en MP3. Andere formaten moeten eerst worden omgezet; de app doet dat met ffmpeg.'],
 			['Hoeveel geluiden passen er op de RODECaster Pro 2?', 'Vierenzestig, één per pad: acht pads in elk van de acht banken. De interne opslag is 4 GB.'],
 			['Kan ik pads vullen zonder de app van RØDE?', 'Ja. Neem op de console rechtstreeks op de pad op, of gebruik een app die met de overdrachtsmodus van de console overweg kan, zoals OpenStentor dat op Linux doet.'],
-			['Waarom stopt het geluid terwijl ik een pad vul?', 'In overdrachtsmodus zet de console zijn audio en bediening op pauze: zo stelt hij zijn opslag beschikbaar aan de computer. Zodra de overdracht eindigt, is alles terug.']
+			['Waarom stopt het geluid terwijl ik een pad vul?', 'In overdrachtsmodus zet de console zijn audio en bediening op pauze: zo stelt hij zijn opslag beschikbaar aan de computer. Zodra de overdracht eindigt, is alles terug.'],
+			['Kan een pad een geluid afspelen dat op de computer staat?', 'Ja, met OpenStentor: de editor van een triggerpad heeft “Op deze computer”, dat bij een druk op het pad een geluid afspeelt, een sneltoets indrukt of een opdracht uitvoert. OpenStentor moet dan draaien. Het is geschreven en nog niet op een echte console geprobeerd.']
 		]
 	},
 
@@ -292,7 +293,7 @@ export const LIBRARY: Library = {
 		summary: 'Game, muziek en chat op aparte faders, met PipeWire en zonder driver.',
 		lead: `Om de game zachter te zetten zonder je vrienden zachter te zetten, moet elke app een eigen kanaal hebben. Op Windows en macOS zorgt de driver van RØDE daarvoor. Op Linux biedt de ${COMPATIBLE} de kanalen al aan als gewone USB-uitgangen, en PipeWire kan elke app naar een ervan sturen.`,
 		published: '2026-12-16',
-		modified: '2026-12-16',
+		modified: '2026-12-17',
 		sections: [
 			{
 				id: 'setup',
@@ -338,7 +339,8 @@ export const LIBRARY: Library = {
 			['Kan ik Discord, een game en Spotify op aparte faders zetten op Linux?', 'Ja, met de console in zijn uitgebreide multitrackmodus: zijn uitgangen Chat, Game en Music zijn gewone PipeWire-uitgangen en elke app kan naar een ervan worden gestuurd.'],
 			['Heb ik de driver voor virtuele apparaten van RØDE nodig op Linux?', 'Nee. De driver is voor Windows en macOS. Op Linux verschijnen de kanalen vanzelf.'],
 			['Waarom gaat een app na een herstart terug naar de hoofduitgang?', 'Een verplaatsing in pavucontrol of met pactl wordt niet bewaard. ‘Altijd hier’ van OpenStentor onthoudt die wel.'],
-			['Welke uitgang gebruik ik voor gesprekken?', 'Het paar Chat, als uitgang en als ingang van de app waarmee je belt. De console haalt de beller uit zijn eigen retoursignaal.']
+			['Welke uitgang gebruik ik voor gesprekken?', 'Het paar Chat, als uitgang en als ingang van de app waarmee je belt. De console haalt de beller uit zijn eigen retoursignaal.'],
+			['Kan ik een kanaal een eigen naam geven?', 'De console noemt een kanaal naar zijn bron. In OpenStentor typ je op de pagina Kanalen een naam: hij verschijnt overal waar het kanaal wordt genoemd, blijft op de computer en wordt nooit naar de console geschreven.']
 		]
 	},
 

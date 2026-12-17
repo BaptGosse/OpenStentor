@@ -162,7 +162,7 @@ export const LIBRARY: Library = {
 		summary: 'Ce que les pads acceptent, les façons de les charger, et comment faire sous Linux.',
 		lead: `Les pads de la ${COMPATIBLE} jouent des fichiers WAV ou MP3. L’application de RØDE les charge par glisser-déposer sous Windows et macOS. Sous Linux, il faut une autre voie, et elle existe. La console enregistre aussi directement dans un pad, sans ordinateur.`,
 		published: '2026-12-16',
-		modified: '2026-12-16',
+		modified: '2026-12-17',
 		sections: [
 			{
 				id: 'accepts',
@@ -215,7 +215,8 @@ export const LIBRARY: Library = {
 			['Quels fichiers puis-je mettre sur les pads ?', 'Du WAV et du MP3. Les autres formats doivent être convertis d’abord ; l’application le fait avec ffmpeg.'],
 			['Combien de sons la RODECaster Pro 2 peut-elle contenir ?', 'Soixante-quatre, un par pad : huit pads dans chacune des huit banques. Le stockage interne est de 4 Go.'],
 			['Puis-je charger les pads sans l’application de RØDE ?', 'Oui. Enregistrez dans le pad sur la console, ou utilisez une application qui gère le mode de transfert de la console, comme le fait OpenStentor sous Linux.'],
-			['Pourquoi le son s’arrête-t-il pendant que je charge un pad ?', 'La console suspend son audio et ses commandes en mode de transfert : c’est ainsi qu’elle prête son stockage à l’ordinateur. Tout revient dès la fin du transfert.']
+			['Pourquoi le son s’arrête-t-il pendant que je charge un pad ?', 'La console suspend son audio et ses commandes en mode de transfert : c’est ainsi qu’elle prête son stockage à l’ordinateur. Tout revient dès la fin du transfert.'],
+			['Un pad peut-il jouer un son qui se trouve sur l’ordinateur ?', 'Oui, avec OpenStentor : l’éditeur d’un pad à déclencheur a « Sur cet ordinateur », qui joue un son, appuie sur un raccourci ou lance une commande quand on appuie sur le pad. OpenStentor doit tourner. C’est écrit et pas encore essayé sur une vraie console.']
 		]
 	},
 
@@ -292,7 +293,7 @@ export const LIBRARY: Library = {
 		summary: 'Jeu, musique et discussion sur des faders séparés, avec PipeWire et sans pilote.',
 		lead: `Baisser le jeu sans baisser vos amis suppose une voie pour chaque application. Sous Windows et macOS, le pilote de RØDE la fournit. Sous Linux, la ${COMPATIBLE} propose déjà ces voies comme de simples sorties USB, et PipeWire sait envoyer chaque application sur l’une d’elles.`,
 		published: '2026-12-16',
-		modified: '2026-12-16',
+		modified: '2026-12-17',
 		sections: [
 			{
 				id: 'setup',
@@ -338,7 +339,8 @@ export const LIBRARY: Library = {
 			['Puis-je mettre Discord, un jeu et Spotify sur des faders séparés sous Linux ?', 'Oui, avec la console en mode multipiste étendu : ses sorties Chat, Game et Music sont de simples sorties PipeWire, et chaque application peut être envoyée sur l’une d’elles.'],
 			['Faut-il le pilote de périphériques virtuels de RØDE sous Linux ?', 'Non. Ce pilote concerne Windows et macOS. Sous Linux, les voies apparaissent d’elles-mêmes.'],
 			['Pourquoi une application revient-elle sur la sortie principale après un redémarrage ?', 'Un déplacement fait dans pavucontrol ou avec pactl n’est pas conservé. Le réglage « Toujours ici » d’OpenStentor le retient.'],
-			['Quelle sortie utiliser pour les appels ?', 'La paire Chat, en sortie et en entrée de l’application d’appel. La console retire l’interlocuteur de son propre retour.']
+			['Quelle sortie utiliser pour les appels ?', 'La paire Chat, en sortie et en entrée de l’application d’appel. La console retire l’interlocuteur de son propre retour.'],
+			['Puis-je donner à une voie un nom de mon choix ?', 'Sur la console, une voie porte le nom de sa source. OpenStentor vous laisse taper un nom sur la page Voies : il s’affiche partout où la voie est nommée, reste sur l’ordinateur et n’est jamais écrit sur la console.']
 		]
 	},
 
