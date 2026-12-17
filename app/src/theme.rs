@@ -86,7 +86,8 @@ fn wanted(ui: &Component) -> Option<Frame> {
 }
 
 /// Keeps the frame of the window in the theme shown: at each change, on each new window (hiding it
-/// and showing it again makes another one), and after Slint gave it back to the desktop.
+/// and showing it again makes another one), and after Slint gave it back to the desktop. The same
+/// hook keeps the size of the interface on top of the scale of the screen.
 pub fn keep_frame(ui: &Component) {
     let weak = ui.as_weak();
     ui.global::<Theme>().on_dressed(move || {
@@ -97,7 +98,9 @@ pub fn keep_frame(ui: &Component) {
     });
     let weak = ui.as_weak();
     let dressed: Rc<Cell<Option<WindowId>>> = Rc::default();
-    ui.window().on_winit_window_event(move |window, _| {
+    let zoomed = ui.as_weak();
+    ui.window().on_winit_window_event(move |window, event| {
+        crate::zoom::follow(&zoomed, window, event);
         if let Some(wanted) = weak.upgrade().and_then(|ui| wanted(&ui)) {
             window.with_winit_window(|frame| {
                 let other = frame.theme().is_some_and(|theme| theme != wanted);

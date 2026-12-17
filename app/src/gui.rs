@@ -80,6 +80,14 @@ fn freeze_command() -> String {
 }
 
 /// What every window shows whatever its console: the fader scale, the version, the kernel parameter.
+/// The size of the interface to start with: `--state size=130` over the saved one.
+fn size_at_start(states: &[String], prefs: &Preferences) -> u32 {
+    states
+        .iter()
+        .find_map(|state| state.strip_prefix("size=").and_then(crate::zoom::parse))
+        .unwrap_or(prefs.size)
+}
+
 pub fn dress(window: &Component) {
     wire_levels(window);
     window.global::<Ui>().set_software(drawn_by_processor() || falls_back_to_processor(window));
@@ -325,6 +333,7 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
     // The desktop finds the name and the icon of the window through this identifier.
     slint::set_xdg_app_id(APP_ID)?;
     desk.set_theme(theme::Choice::at_start(options.theme, pictured, &prefs.theme));
+    desk.set_size(size_at_start(&options.state, &prefs));
     std::thread::spawn(|| {
         let reduced = platform::reduced_motion();
         let _ = slint::invoke_from_event_loop(move || {
@@ -525,5 +534,14 @@ mod tests {
         assert!(refused_by_renderer(&Err(slint::SetRenderingNotifierError::Unsupported)));
         assert!(!refused_by_renderer(&Err(slint::SetRenderingNotifierError::AlreadySet)));
         assert!(!refused_by_renderer(&Ok(())));
+    }
+
+    #[test]
+    fn the_size_of_a_command_line_wins_over_the_saved_one() {
+        let saved = Preferences { size: 150, ..Preferences::default() };
+        assert_eq!(size_at_start(&[], &saved), 150);
+        assert_eq!(size_at_start(&["size=130".into()], &saved), 130);
+        assert_eq!(size_at_start(&["section=2".into(), "size=90".into()], &saved), 90);
+        assert_eq!(size_at_start(&["size=big".into()], &saved), 150);
     }
 }

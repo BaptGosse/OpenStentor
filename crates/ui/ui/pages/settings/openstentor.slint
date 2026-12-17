@@ -27,6 +27,20 @@ export component AppearanceSection inherits VerticalLayout {
     }
 
     Row {
+        key: "app-size";
+        label: @tr("Size of the interface");
+        tip: @tr("Makes everything larger or smaller, text included. Ctrl and plus, Ctrl and minus, and Ctrl and 0 do the same from anywhere.");
+        Segmented {
+            label: @tr("Size of the interface");
+            options: PrefsPage.size-choices;
+            current: PrefsPage.size;
+            selected(i) => {
+                PrefsPage.size-selected(i);
+            }
+        }
+    }
+
+    Row {
         key: "app-language";
         label: @tr("Language");
         tip: @tr("Follow the computer uses the language it asks for. A language you choose here applies at once.");
