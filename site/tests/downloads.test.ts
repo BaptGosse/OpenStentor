@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'bun:test';
-import { fileFor, storeFor, type Choice } from '../src/lib/downloads.ts';
+import { FAMILIES, fileFor, madeFor, storeFor, SYSTEMS, type Choice } from '../src/lib/downloads.ts';
+import { fromRepository } from '../src/lib/install.ts';
 
 const asset = (name: string) => ({ name, url: name, size: 1, sha256: null });
 const assets = ['a-1.x86_64.rpm', 'a-1.aarch64.rpm', 'a_1_amd64.deb', 'a_1_i386.deb', 'A-1-x86_64.AppImage', 'a-1-x64.msi', 'a-1-x86.msi', 'A-1.dmg', 'a-1-linux-x86_64.tar.gz', 'a-1-1-x86_64.pkg.tar.zst'].map(asset);
@@ -34,4 +36,23 @@ test('never offers the MSIX bundle or the setup program in place of the installe
 	const files = ['a-1-windows-x86_64.msi', 'a-1-windows-setup.exe', 'a-1-windows.msixbundle', 'a-1-windows.appinstaller'].map(asset);
 	expect(fileFor(files, { system: 'windows', family: 'fedora', processor: 'x86-64' })?.name).toBe('a-1-windows-x86_64.msi');
 	expect(fileFor(files, { system: 'windows', family: 'fedora', processor: 'arm64' })).toBeNull();
+});
+
+test('never offers a processor that the release has no file for', () => {
+	const files = [
+		'openstentor-0.2.0-1.fc44.x86_64.rpm', 'openstentor-0.2.0-1.fc44.aarch64.rpm', 'openstentor-0.2.0-1-x86_64.pkg.tar.zst', 'openstentor-0.2.0-1-aarch64.pkg.tar.zst',
+		...['amd64', 'arm64', 'armhf', 'riscv64', 'i386'].map((name) => `openstentor_0.2.0_${name}.deb`),
+		'OpenStentor-0.2.0-x86_64.AppImage', 'OpenStentor-0.2.0-aarch64.AppImage',
+		...['x86_64', 'aarch64', 'armv7', 'riscv64', 'i686'].map((name) => `openstentor-0.2.0-linux-${name}.tar.gz`),
+		...['x86_64', 'aarch64', 'i686'].map((name) => `openstentor-0.2.0-windows-${name}.msi`)
+	].map(asset);
+	for (const system of SYSTEMS) for (const family of FAMILIES) for (const processor of madeFor(system, family)) {
+		expect([system, family, processor, fileFor(files, { system, family, processor })?.name]).not.toContain(undefined);
+	}
+});
+
+test('gives the commands of the guide for each repository', () => {
+	const guide = readFileSync(new URL('../../docs/install.md', import.meta.url), 'utf8');
+	for (const family of ['fedora', 'debian', 'arch'] as const) expect(guide).toContain(`\`\`\`\n${fromRepository(family)}\n\`\`\``);
+	expect(fromRepository('other')).toBeNull();
 });

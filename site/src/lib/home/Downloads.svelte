@@ -3,10 +3,10 @@
 	import Choice from '#lib/components/Choice.svelte';
 	import Command from '#lib/components/Command.svelte';
 	import { SOURCE } from '#lib/config.ts';
-	import { FAMILIES, isBeta, MADE_FOR, storeFor, SYSTEMS } from '#lib/downloads.ts';
+	import { FAMILIES, isBeta, madeFor, storeFor, SYSTEMS } from '#lib/downloads.ts';
 	import { formatSize } from '#lib/format.ts';
 	import { typo } from '#lib/i18n.ts';
-	import { fromSource } from '#lib/install.ts';
+	import { fromRepository, fromSource } from '#lib/install.ts';
 	import { pathOf } from '#lib/lang/links.ts';
 	import { docPath } from '#lib/lang/paths.ts';
 	import { fill } from '#lib/lang/plural.ts';
@@ -19,14 +19,16 @@
 	const text = $derived(needed(page.data.download));
 	const choice = $derived(machine.choice);
 	const linux = $derived(choice.system === 'linux');
+	const processors = $derived(madeFor(choice.system, choice.family));
 	const name = $derived(linux ? text.families[choice.family] : text.systems[choice.system]);
 	const full = $derived([linux && choice.family === 'other' ? 'Linux' : name, choice.system === 'macos' ? '' : text.processors[choice.processor]].filter(Boolean).join(', '));
 	const source = $derived(linux ? fromSource(choice.family) : null);
+	const repository = $derived(linux && machine.file ? fromRepository(choice.family) : null);
 	const all = $derived(pathOf('downloads', lang, page.data.offered));
 	const store = $derived(storeFor(choice.system));
 
 	$effect(() => {
-		if (!MADE_FOR[choice.system].includes(choice.processor) && choice.system === 'windows') choice.processor = 'x86-64';
+		if (processors.length && !processors.includes(choice.processor)) choice.processor = 'x86-64';
 	});
 </script>
 
@@ -39,7 +41,7 @@
 		<Choice titled legend={text.system} options={SYSTEMS.map((value) => ({ value, label: text.systems[value] }))} bind:value={choice.system} />
 		{#if linux}<Choice titled legend={text.family} options={FAMILIES.map((value) => ({ value, label: text.families[value] }))} bind:value={choice.family} />{/if}
 		{#if choice.system !== 'macos'}
-			<Choice titled legend={text.processor} options={MADE_FOR[choice.system].map((value) => ({ value, label: text.processors[value] }))} bind:value={choice.processor} />
+			<Choice titled legend={text.processor} options={processors.map((value) => ({ value, label: text.processors[value] }))} bind:value={choice.processor} />
 		{/if}
 	</div>
 
@@ -66,6 +68,13 @@
 					<Command code={source} copy={text.copy} copied={text.copied} />
 				</details>
 			{/if}
+		{/if}
+		{#if repository}
+			<div class="repository">
+				<h3>{typo(text.repository.title, lang)}</h3>
+				<p>{typo(text.repository.text, lang)}</p>
+				<Command code={repository} copy={text.copy} copied={text.copied} />
+			</div>
 		{/if}
 		<noscript><p><a href={href(all)}>{text.needsScript}</a></p></noscript>
 	</div>
@@ -180,6 +189,25 @@
 
 	.source {
 		width: min(100%, 44rem);
+	}
+
+	.repository {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.75rem;
+		width: min(100%, 48rem);
+		margin-top: clamp(2.5rem, 5vw, 3.5rem);
+	}
+
+	.repository h3 {
+		font-size: 1.25rem;
+	}
+
+	.repository p {
+		max-width: 40rem;
+		margin-inline: auto;
+		margin-bottom: 0.5rem;
+		color: var(--ink-2);
 	}
 
 	.source p {

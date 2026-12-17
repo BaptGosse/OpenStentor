@@ -10,8 +10,12 @@ export type Processor = (typeof PROCESSORS)[number];
 export const FAMILIES = ['fedora', 'debian', 'arch', 'other'] as const;
 export type Family = (typeof FAMILIES)[number];
 
-/** Processors each system is made for. A Mac has a single application for both of its own. */
-export const MADE_FOR: Record<System, readonly Processor[]> = { linux: PROCESSORS, windows: ['x86-64', 'arm64', 'x86'], macos: [] };
+const COMMON: readonly Processor[] = ['x86-64', 'arm64'];
+const PACKAGED: Record<Family, readonly Processor[]> = { fedora: COMMON, debian: PROCESSORS, arch: COMMON, other: PROCESSORS };
+
+/** The processors a file is made for. A Mac has a single application for both of its own. */
+export const madeFor = (system: System, family: Family): readonly Processor[] =>
+	system === 'linux' ? PACKAGED[family] : system === 'windows' ? ['x86-64', 'arm64', 'x86'] : [];
 
 export interface Choice {
 	system: System;
@@ -76,7 +80,9 @@ export async function detect(): Promise<Machine> {
 		if (more?.architecture === 'x86') machine.processor = more.bitness === '32' ? 'x86' : 'x86-64';
 		if (more?.architecture === 'arm') machine.processor = more.bitness === '32' ? 'armv7' : 'arm64';
 	} catch {
-		return machine;
+		// The browser keeps it to itself.
 	}
+	// A rare processor on a system that has no package for it: the archive of any Linux is made for it.
+	if (machine.family && machine.processor && !madeFor('linux', machine.family).includes(machine.processor)) machine.family = 'other';
 	return machine;
 }
