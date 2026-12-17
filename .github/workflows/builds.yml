@@ -1363,8 +1363,21 @@ jobs:
 
   release:
     name: Checksums, provenance, draft release
-    needs: [meta, sources, linux, linux-cross, linux-musl, arch, rpm, windows, windows-bundle, macos, pages, bsd]
-    if: needs.meta.outputs.draft == 'true'
+    # The systems of the first line must all pass. Those of the second are waited for; one that fails is left out.
+    needs: [meta, sources, linux, linux-cross, linux-musl, arch, rpm, windows, windows-bundle, macos, pages,
+      rpm-suse, trial-suse, rpm-rhel, trial-rhel, apk, trial-apk, void, slackware, snap, flatpak, nix, bsd]
+    if: >-
+      ${{ !cancelled() && needs.meta.outputs.draft == 'true'
+      && needs.sources.result == 'success'
+      && needs.linux.result == 'success'
+      && needs.linux-cross.result == 'success'
+      && needs.linux-musl.result == 'success'
+      && needs.arch.result == 'success'
+      && needs.rpm.result == 'success'
+      && needs.windows.result == 'success'
+      && needs.windows-bundle.result == 'success'
+      && needs.macos.result == 'success'
+      && needs.pages.result == 'success' }}
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     permissions:
@@ -1382,6 +1395,30 @@ jobs:
           pattern: dist-*
           merge-multiple: true
           path: dist
+      # The other jobs only give their file once their own trial has passed.
+      - name: Leave out the packages whose trial did not pass
+        working-directory: dist
+        env:
+          SUSE: ${{ needs.trial-suse.result }}
+          RHEL: ${{ needs.trial-rhel.result }}
+          ALPINE: ${{ needs.trial-apk.result }}
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          mkdir ../left-out
+          shopt -s nullglob
+          [ "$SUSE" = success ] || for file in *suse*.rpm; do mv -- "$file" ../left-out/; done
+          [ "$RHEL" = success ] || for file in *.el10*.rpm; do mv -- "$file" ../left-out/; done
+          [ "$ALPINE" = success ] || for file in *.apk; do mv -- "$file" ../left-out/; done
+          {
+            echo "### Files of the release"
+            ls -1
+            echo
+            echo "### Jobs that did not pass"
+            jq -r 'to_entries[] | select(.value.result != "success") | "- \(.key): \(.value.result)"' <<< "$RESULTS"
+            echo
+            echo "### Left out"
+            ls -1 ../left-out
+          } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Checksums
         working-directory: dist
         run: sha256sum -- * > SHA256SUMS
