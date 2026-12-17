@@ -1218,6 +1218,7 @@ msgstr "监听"
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/console/strip.slint
+#, rust-format
 msgid "Mute"
 msgstr "静音"
 
@@ -9642,6 +9643,11 @@ msgstr "主题 {number}"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Stored as {value}, meaning not established"
+msgstr "存储为 {value}，含义尚未确定"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Amsterdam, Berlin, Rome"
 msgstr "阿姆斯特丹、柏林、罗马"
 
@@ -9655,6 +9661,11 @@ msgstr "在调音台上设置"
 #, rust-format
 msgid "Time zone"
 msgstr "时区"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Zone {zone} of {total}, from west to east"
+msgstr "第 {zone} 区，共 {total} 区，自西向东"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -9688,10 +9699,20 @@ msgid "The console does not send the date, the time or whether it sets them by i
 msgstr "调音台不会发送日期、时间，也不会说明它是否自动校时。请直接在调音台上查看。"
 
 #: app/src/pages/settings.rs
+#, rust-format
+msgid "The console has no setting that carries them"
+msgstr "调音台没有传送它们的设置"
+
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Daylight saving"
 msgstr "夏令时"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Read only: the console accepts a written value and leaves its clock alone"
+msgstr "只读：调音台接受写入的值，但不会改动自己的时钟"
 
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
@@ -9701,8 +9722,18 @@ msgstr "USB 模式"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Stored as {value}"
+msgstr "存储为 {value}"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Meters sent to the computer"
 msgstr "发送到电脑的电平表"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Probably the meters sent to the computer, to be confirmed"
+msgstr "可能是发送到电脑的电平表，有待确认"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -9922,6 +9953,16 @@ msgstr "无线 {number}"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Type {code}, probably {model}"
+msgstr "类型 {code}，可能是 {model}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Battery"
+msgstr "电池"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Battery, wireless {number}"
 msgstr "电池，无线 {number}"
 
@@ -9942,6 +9983,11 @@ msgstr "录音，无线 {number}"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Signal"
+msgstr "信号"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Signal, wireless {number}"
 msgstr "信号，无线 {number}"
 
@@ -9949,6 +9995,16 @@ msgstr "信号，无线 {number}"
 #, rust-format
 msgid "Quality {quality}, level {level}"
 msgstr "质量 {quality}，电平 {level}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Figures given by the console itself, scale and unit not established"
+msgstr "数值由调音台自身给出，刻度和单位尚未确定"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Serial number"
+msgstr "序列号"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -9970,6 +10026,11 @@ msgstr "可接入通话"
 #, rust-format
 msgid "Hosting off"
 msgstr "通话接入已关闭"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Version {version}, as sent by the console"
+msgstr "版本 {version}，由调音台原样发送"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -10011,6 +10072,26 @@ msgstr "SIP 传输"
 #, rust-format
 msgid "Call time left"
 msgstr "剩余通话时间"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Unit not established, shown as the console sends it"
+msgstr "单位尚未确定，按调音台发送的原样显示"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Quality {quality}, jitter {jitter}, bitrate {bitrate}, packet loss {loss}, as sent by the console"
+msgstr "质量 {quality}，抖动 {jitter}，码率 {bitrate}，丢包 {loss}，由调音台原样发送"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Probably started on the console"
+msgstr "可能由调音台发起"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Probably started by the other party"
+msgstr "可能由对方发起"
 
 #: app/src/pages/settings.rs
 #: crates/device/src/settings.rs
@@ -10250,18 +10331,78 @@ msgstr "手机 配对 连接 无线"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "Wireless 1"
+msgstr "无线 1"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "transmitter receiver battery mute recording lavalier"
 msgstr "发射器 接收器 电池 静音 录音 领夹"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
-msgid "Serial numbers of the transmitters"
-msgstr "发射器序列号"
+msgid "Battery, wireless 1"
+msgstr "电池，无线 1"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "charge level low"
+msgstr "电量 电平 低"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Mute, wireless 1"
+msgstr "静音，无线 1"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "silence muted"
+msgstr "静音 已静音"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Recording, wireless 1"
+msgstr "录音，无线 1"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "record transmitter"
+msgstr "录音 发射器"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Serial number, wireless 1"
+msgstr "序列号，无线 1"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "hidden reveal show identity"
 msgstr "隐藏 显示 身份"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Wireless 2"
+msgstr "无线 2"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Battery, wireless 2"
+msgstr "电池，无线 2"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Mute, wireless 2"
+msgstr "静音，无线 2"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Recording, wireless 2"
+msgstr "录音，无线 2"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Serial number, wireless 2"
+msgstr "序列号，无线 2"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -13574,6 +13715,10 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#, rust-format
+#~ msgid "Serial numbers of the transmitters"
+#~ msgstr "发射器序列号"
 
 #, rust-format
 #~ msgid "{names} and {n} more"

@@ -1218,6 +1218,7 @@ msgstr "Abhören"
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/console/strip.slint
+#, rust-format
 msgid "Mute"
 msgstr "Mute"
 
@@ -9678,6 +9679,11 @@ msgstr "Design {number}"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Stored as {value}, meaning not established"
+msgstr "Gespeichert als {value}, Bedeutung nicht geklärt"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Amsterdam, Berlin, Rome"
 msgstr "Amsterdam, Berlin, Rom"
 
@@ -9691,6 +9697,11 @@ msgstr "Am Gerät eingestellt"
 #, rust-format
 msgid "Time zone"
 msgstr "Zeitzone"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Zone {zone} of {total}, from west to east"
+msgstr "Zone {zone} von {total}, von West nach Ost"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -9724,10 +9735,20 @@ msgid "The console does not send the date, the time or whether it sets them by i
 msgstr "Die Konsole sendet weder Datum noch Uhrzeit noch, ob sie diese selbst einstellt. Lies sie an der Konsole ab."
 
 #: app/src/pages/settings.rs
+#, rust-format
+msgid "The console has no setting that carries them"
+msgstr "Die Konsole hat keine Einstellung, die sie übermittelt"
+
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Daylight saving"
 msgstr "Sommerzeit"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Read only: the console accepts a written value and leaves its clock alone"
+msgstr "Nur lesbar: Die Konsole nimmt einen geschriebenen Wert an und lässt ihre Uhr unverändert"
 
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
@@ -9737,8 +9758,18 @@ msgstr "USB-Modus"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Stored as {value}"
+msgstr "Gespeichert als {value}"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Meters sent to the computer"
 msgstr "An den Computer gesendete Pegelanzeigen"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Probably the meters sent to the computer, to be confirmed"
+msgstr "Wahrscheinlich die Pegelanzeigen, die an den Computer gehen, noch zu bestätigen"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -9958,6 +9989,16 @@ msgstr "Funk {number}"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Type {code}, probably {model}"
+msgstr "Typ {code}, wahrscheinlich {model}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Battery"
+msgstr "Akku"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Battery, wireless {number}"
 msgstr "Akku, Funk {number}"
 
@@ -9978,6 +10019,11 @@ msgstr "Aufnahme, Funk {number}"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Signal"
+msgstr "Signal"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Signal, wireless {number}"
 msgstr "Signal, Funk {number}"
 
@@ -9985,6 +10031,16 @@ msgstr "Signal, Funk {number}"
 #, rust-format
 msgid "Quality {quality}, level {level}"
 msgstr "Qualität {quality}, Pegel {level}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Figures given by the console itself, scale and unit not established"
+msgstr "Werte der Konsole selbst, Skala und Einheit nicht geklärt"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Serial number"
+msgstr "Seriennummer"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -10006,6 +10062,11 @@ msgstr "Bereit für Anrufe"
 #, rust-format
 msgid "Hosting off"
 msgstr "Anrufannahme aus"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Version {version}, as sent by the console"
+msgstr "Version {version}, so von der Konsole gesendet"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -10047,6 +10108,26 @@ msgstr "SIP-Transport"
 #, rust-format
 msgid "Call time left"
 msgstr "Verbleibende Gesprächszeit"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Unit not established, shown as the console sends it"
+msgstr "Einheit nicht geklärt, so angezeigt, wie die Konsole sie sendet"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Quality {quality}, jitter {jitter}, bitrate {bitrate}, packet loss {loss}, as sent by the console"
+msgstr "Qualität {quality}, Jitter {jitter}, Bitrate {bitrate}, Paketverlust {loss}, so von der Konsole gesendet"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Probably started on the console"
+msgstr "Wahrscheinlich an der Konsole gestartet"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Probably started by the other party"
+msgstr "Wahrscheinlich von der Gegenseite gestartet"
 
 #: app/src/pages/settings.rs
 #: crates/device/src/settings.rs
@@ -10286,18 +10367,78 @@ msgstr "telefon koppeln kopplung verbinden drahtlos"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "Wireless 1"
+msgstr "Funk 1"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "transmitter receiver battery mute recording lavalier"
 msgstr "sender empfänger akku stumm aufnahme ansteckmikrofon"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
-msgid "Serial numbers of the transmitters"
-msgstr "Seriennummern der Sender"
+msgid "Battery, wireless 1"
+msgstr "Akku, Funk 1"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "charge level low"
+msgstr "ladung stand niedrig akku"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Mute, wireless 1"
+msgstr "Stummschaltung, Funk 1"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "silence muted"
+msgstr "stumm stummgeschaltet"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Recording, wireless 1"
+msgstr "Aufnahme, Funk 1"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "record transmitter"
+msgstr "aufnehmen sender"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Serial number, wireless 1"
+msgstr "Seriennummer, Funk 1"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "hidden reveal show identity"
 msgstr "verborgen anzeigen aufdecken identität"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Wireless 2"
+msgstr "Funk 2"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Battery, wireless 2"
+msgstr "Akku, Funk 2"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Mute, wireless 2"
+msgstr "Stummschaltung, Funk 2"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Recording, wireless 2"
+msgstr "Aufnahme, Funk 2"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Serial number, wireless 2"
+msgstr "Seriennummer, Funk 2"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -13624,6 +13765,10 @@ msgstr "Dez"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day}. {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "Serial numbers of the transmitters"
+#~ msgstr "Seriennummern der Sender"
 
 #, rust-format
 #~ msgid "{names} and {n} more"

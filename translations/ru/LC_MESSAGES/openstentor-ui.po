@@ -1218,6 +1218,7 @@ msgstr "Прослушка"
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/console/strip.slint
+#, rust-format
 msgid "Mute"
 msgstr "Мьют"
 
@@ -9714,6 +9715,11 @@ msgstr "Тема {number}"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Stored as {value}, meaning not established"
+msgstr "Хранится как {value}, значение не установлено"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Amsterdam, Berlin, Rome"
 msgstr "Амстердам, Берлин, Рим"
 
@@ -9727,6 +9733,11 @@ msgstr "Задаётся на консоли"
 #, rust-format
 msgid "Time zone"
 msgstr "Часовой пояс"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Zone {zone} of {total}, from west to east"
+msgstr "Зона {zone} из {total}, с запада на восток"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -9760,10 +9771,20 @@ msgid "The console does not send the date, the time or whether it sets them by i
 msgstr "Консоль не передаёт ни дату, ни время, ни сведений о том, настраивает ли она их сама. Смотрите их на консоли."
 
 #: app/src/pages/settings.rs
+#, rust-format
+msgid "The console has no setting that carries them"
+msgstr "В консоли нет настройки, которая передавала бы их"
+
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Daylight saving"
 msgstr "Летнее время"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Read only: the console accepts a written value and leaves its clock alone"
+msgstr "Только чтение: консоль принимает записанное значение и не меняет свои часы"
 
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
@@ -9773,8 +9794,18 @@ msgstr "Режим USB"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Stored as {value}"
+msgstr "Хранится как {value}"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Meters sent to the computer"
 msgstr "Индикаторы уровня на компьютер"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Probably the meters sent to the computer, to be confirmed"
+msgstr "Вероятно, индикаторы уровня, отправляемые на компьютер, нужно подтвердить"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -9994,6 +10025,16 @@ msgstr "Беспроводной {number}"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Type {code}, probably {model}"
+msgstr "Тип {code}, вероятно {model}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Battery"
+msgstr "Батарея"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Battery, wireless {number}"
 msgstr "Батарея, беспроводной {number}"
 
@@ -10014,6 +10055,11 @@ msgstr "Запись, беспроводной {number}"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Signal"
+msgstr "Сигнал"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Signal, wireless {number}"
 msgstr "Сигнал, беспроводной {number}"
 
@@ -10021,6 +10067,16 @@ msgstr "Сигнал, беспроводной {number}"
 #, rust-format
 msgid "Quality {quality}, level {level}"
 msgstr "Качество {quality}, уровень {level}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Figures given by the console itself, scale and unit not established"
+msgstr "Значения даёт сама консоль, шкала и единица не установлены"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Serial number"
+msgstr "Серийный номер"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -10042,6 +10098,11 @@ msgstr "Готово принимать звонки"
 #, rust-format
 msgid "Hosting off"
 msgstr "Приём звонков выключен"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Version {version}, as sent by the console"
+msgstr "Версия {version}, как её присылает консоль"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -10083,6 +10144,26 @@ msgstr "Транспорт SIP"
 #, rust-format
 msgid "Call time left"
 msgstr "Осталось времени звонка"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Unit not established, shown as the console sends it"
+msgstr "Единица не установлена, показано так, как присылает консоль"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Quality {quality}, jitter {jitter}, bitrate {bitrate}, packet loss {loss}, as sent by the console"
+msgstr "Качество {quality}, джиттер {jitter}, битрейт {bitrate}, потеря пакетов {loss}, как их присылает консоль"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Probably started on the console"
+msgstr "Вероятно, начат с консоли"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Probably started by the other party"
+msgstr "Вероятно, начат другой стороной"
 
 #: app/src/pages/settings.rs
 #: crates/device/src/settings.rs
@@ -10322,18 +10403,78 @@ msgstr "телефон сопряжение подключить беспров�
 
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "Wireless 1"
+msgstr "Беспроводной 1"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "transmitter receiver battery mute recording lavalier"
 msgstr "передатчик приёмник батарея заглушение запись петличка"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
-msgid "Serial numbers of the transmitters"
-msgstr "Серийные номера передатчиков"
+msgid "Battery, wireless 1"
+msgstr "Батарея, беспроводной 1"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "charge level low"
+msgstr "заряд уровень низкий"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Mute, wireless 1"
+msgstr "Заглушение, беспроводной 1"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "silence muted"
+msgstr "тишина заглушен"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Recording, wireless 1"
+msgstr "Запись, беспроводной 1"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "record transmitter"
+msgstr "запись передатчик"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Serial number, wireless 1"
+msgstr "Серийный номер, беспроводной 1"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "hidden reveal show identity"
 msgstr "скрыт показать раскрыть идентификатор"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Wireless 2"
+msgstr "Беспроводной 2"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Battery, wireless 2"
+msgstr "Батарея, беспроводной 2"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Mute, wireless 2"
+msgstr "Заглушение, беспроводной 2"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Recording, wireless 2"
+msgstr "Запись, беспроводной 2"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Serial number, wireless 2"
+msgstr "Серийный номер, беспроводной 2"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -13674,6 +13815,10 @@ msgstr "дек."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "Serial numbers of the transmitters"
+#~ msgstr "Серийные номера передатчиков"
 
 #, rust-format
 #~ msgid "{names} and {n} more"

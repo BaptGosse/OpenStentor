@@ -1218,6 +1218,7 @@ msgstr "[Líštéñ ñöñöé]"
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/console/strip.slint
+#, rust-format
 msgid "Mute"
 msgstr "[Müté ñöñ]"
 
@@ -9678,6 +9679,11 @@ msgstr "[Thémé {number} ñöñö]"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Stored as {value}, meaning not established"
+msgstr "[Štöréd áš {value}, méáñíñg ñöt éštáblíšhéd ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Amsterdam, Berlin, Rome"
 msgstr "[Ámštérdám, Bérlíñ, Römé ñöñöé ñöÿ]"
 
@@ -9691,6 +9697,11 @@ msgstr "[Šét öñ thé çöñšölé ñöñöé ñ]"
 #, rust-format
 msgid "Time zone"
 msgstr "[Tímé žöñé ñöñöé ñ]"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Zone {zone} of {total}, from west to east"
+msgstr "[Žöñé {zone} öf {total}, fröm wéšt tö éášt ñöñöé ñöÿñö ñö]"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -9724,10 +9735,20 @@ msgid "The console does not send the date, the time or whether it sets them by i
 msgstr "[Thé çöñšölé döéš ñöt šéñd thé dáté, thé tímé ör whéthér ít šétš thém bý ítšélf. Réád thém öñ thé çöñšölé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñ]"
 
 #: app/src/pages/settings.rs
+#, rust-format
+msgid "The console has no setting that carries them"
+msgstr "[Thé çöñšölé háš ñö šéttíñg thát çárríéš thém ñöñöé ñöÿñö ñöéñö]"
+
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Daylight saving"
 msgstr "[Dáýlíght šávíñg ñöñöé ñ]"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Read only: the console accepts a written value and leaves its clock alone"
+msgstr "[Réád öñlý: thé çöñšölé áççéptš á wríttéñ válüé áñd léávéš ítš çlöçk álöñé ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿ]"
 
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
@@ -9737,8 +9758,18 @@ msgstr "[ÜŠB mödé ñöñöé ñ]"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Stored as {value}"
+msgstr "[Štöréd áš {value} ñöñöé]"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Meters sent to the computer"
 msgstr "[Métérš šéñt tö thé çömpütér ñöñöé ñöÿñ]"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Probably the meters sent to the computer, to be confirmed"
+msgstr "[Pröbáblý thé métérš šéñt tö thé çömpütér, tö bé çöñfírméd ñöñöé ñöÿñö ñöéñö ÿñöñ]"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -9958,6 +9989,16 @@ msgstr "[Wíréléšš {number} ñöñöé ñ]"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Type {code}, probably {model}"
+msgstr "[Týpé {code}, pröbáblý {model} ñöñöé ñöÿ]"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Battery"
+msgstr "[Báttérý ñöñöé ñ]"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Battery, wireless {number}"
 msgstr "[Báttérý, wíréléšš {number} ñöñöé ñöÿ]"
 
@@ -9978,6 +10019,11 @@ msgstr "[Réçördíñg, wíréléšš {number} ñöñöé ñöÿñ]"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Signal"
+msgstr "[Šígñál ñöñöé]"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Signal, wireless {number}"
 msgstr "[Šígñál, wíréléšš {number} ñöñöé ñöÿ]"
 
@@ -9985,6 +10031,16 @@ msgstr "[Šígñál, wíréléšš {number} ñöñöé ñöÿ]"
 #, rust-format
 msgid "Quality {quality}, level {level}"
 msgstr "[Qüálítý {quality}, lévél {level} ñöñöé ñöÿñö]"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Figures given by the console itself, scale and unit not established"
+msgstr "[Fígüréš gívéñ bý thé çöñšölé ítšélf, šçálé áñd üñít ñöt éštáblíšhéd ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Serial number"
+msgstr "[Šéríál ñümbér ñöñöé]"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -10006,6 +10062,11 @@ msgstr "[Réádý tö höšt çállš ñöñöé ñ]"
 #, rust-format
 msgid "Hosting off"
 msgstr "[Höštíñg öff ñöñöé ñöÿ]"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Version {version}, as sent by the console"
+msgstr "[Véršíöñ {version}, áš šéñt bý thé çöñšölé ñöñöé ñöÿñö ñöé]"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -10047,6 +10108,26 @@ msgstr "[ŠÍP tráñšpört ñöñöé]"
 #, rust-format
 msgid "Call time left"
 msgstr "[Çáll tímé léft ñöñöé]"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Unit not established, shown as the console sends it"
+msgstr "[Üñít ñöt éštáblíšhéd, šhöwñ áš thé çöñšölé šéñdš ít ñöñöé ñöÿñö ñöéñö ÿñ]"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Quality {quality}, jitter {jitter}, bitrate {bitrate}, packet loss {loss}, as sent by the console"
+msgstr "[Qüálítý {quality}, jíttér {jitter}, bítráté {bitrate}, páçkét löšš {loss}, áš šéñt bý thé çöñšölé ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöé]"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Probably started on the console"
+msgstr "[Pröbáblý štártéd öñ thé çöñšölé ñöñöé ñöÿñö ñ]"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Probably started by the other party"
+msgstr "[Pröbáblý štártéd bý thé öthér pártý ñöñöé ñöÿñö ñö]"
 
 #: app/src/pages/settings.rs
 #: crates/device/src/settings.rs
@@ -10286,18 +10367,78 @@ msgstr "[phöñé páír páíríñg çöññéçt wíréléšš ñöñöé ñö
 
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "Wireless 1"
+msgstr "[Wíréléšš 1 ñöñöé ñ]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "transmitter receiver battery mute recording lavalier"
 msgstr "[tráñšmíttér réçéívér báttérý müté réçördíñg láválíér ñöñöé ñöÿñö ñöéñö ÿñöñ]"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
-msgid "Serial numbers of the transmitters"
-msgstr "[Šéríál ñümbérš öf thé tráñšmíttérš ñöñöé ñöÿñö ñö]"
+msgid "Battery, wireless 1"
+msgstr "[Báttérý, wíréléšš 1 ñöñöé ñ]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "charge level low"
+msgstr "[çhárgé lévél löw ñöñöé ñ]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Mute, wireless 1"
+msgstr "[Müté, wíréléšš 1 ñöñöé]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "silence muted"
+msgstr "[šíléñçé mütéd ñöñöé]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Recording, wireless 1"
+msgstr "[Réçördíñg, wíréléšš 1 ñöñöé ñö]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "record transmitter"
+msgstr "[réçörd tráñšmíttér ñöñöé ñö]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Serial number, wireless 1"
+msgstr "[Šéríál ñümbér, wíréléšš 1 ñöñöé ñöÿ]"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "hidden reveal show identity"
 msgstr "[híddéñ révéál šhöw ídéñtítý ñöñöé ñöÿñö]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Wireless 2"
+msgstr "[Wíréléšš 2 ñöñöé ñ]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Battery, wireless 2"
+msgstr "[Báttérý, wíréléšš 2 ñöñöé ñ]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Mute, wireless 2"
+msgstr "[Müté, wíréléšš 2 ñöñöé]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Recording, wireless 2"
+msgstr "[Réçördíñg, wíréléšš 2 ñöñöé ñö]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Serial number, wireless 2"
+msgstr "[Šéríál ñümbér, wíréléšš 2 ñöñöé ñöÿ]"
 
 #: app/src/pages/settings_index.rs
 #, rust-format

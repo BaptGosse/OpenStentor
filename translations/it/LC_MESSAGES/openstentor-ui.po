@@ -1218,6 +1218,7 @@ msgstr "Ascolta"
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/console/strip.slint
+#, rust-format
 msgid "Mute"
 msgstr "Mute"
 
@@ -9678,6 +9679,11 @@ msgstr "Tema {number}"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Stored as {value}, meaning not established"
+msgstr "Memorizzato come {value}, significato non stabilito"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Amsterdam, Berlin, Rome"
 msgstr "Amsterdam, Berlino, Roma"
 
@@ -9691,6 +9697,11 @@ msgstr "Impostato sulla console"
 #, rust-format
 msgid "Time zone"
 msgstr "Fuso orario"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Zone {zone} of {total}, from west to east"
+msgstr "Fuso {zone} di {total}, da ovest a est"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -9724,10 +9735,20 @@ msgid "The console does not send the date, the time or whether it sets them by i
 msgstr "La console non invia né la data, né l’ora, né se le imposta da sola. Leggile sulla console."
 
 #: app/src/pages/settings.rs
+#, rust-format
+msgid "The console has no setting that carries them"
+msgstr "La console non ha alcuna impostazione che li trasmetta"
+
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Daylight saving"
 msgstr "Ora legale"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Read only: the console accepts a written value and leaves its clock alone"
+msgstr "Sola lettura: la console accetta un valore scritto e lascia invariato il suo orologio"
 
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
@@ -9737,8 +9758,18 @@ msgstr "Modalità USB"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Stored as {value}"
+msgstr "Memorizzato come {value}"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Meters sent to the computer"
 msgstr "Indicatori inviati al computer"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Probably the meters sent to the computer, to be confirmed"
+msgstr "Probabilmente i misuratori inviati al computer, da confermare"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -9958,6 +9989,16 @@ msgstr "Wireless {number}"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Type {code}, probably {model}"
+msgstr "Tipo {code}, probabilmente {model}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Battery"
+msgstr "Batteria"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Battery, wireless {number}"
 msgstr "Batteria, Wireless {number}"
 
@@ -9978,6 +10019,11 @@ msgstr "Registrazione, Wireless {number}"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Signal"
+msgstr "Segnale"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Signal, wireless {number}"
 msgstr "Segnale, Wireless {number}"
 
@@ -9985,6 +10031,16 @@ msgstr "Segnale, Wireless {number}"
 #, rust-format
 msgid "Quality {quality}, level {level}"
 msgstr "Qualità {quality}, livello {level}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Figures given by the console itself, scale and unit not established"
+msgstr "Valori forniti dalla console stessa, scala e unità non stabilite"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Serial number"
+msgstr "Numero di serie"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -10006,6 +10062,11 @@ msgstr "Pronto a ospitare chiamate"
 #, rust-format
 msgid "Hosting off"
 msgstr "Ospitazione disattivata"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Version {version}, as sent by the console"
+msgstr "Versione {version}, come inviata dalla console"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -10047,6 +10108,26 @@ msgstr "Trasporto SIP"
 #, rust-format
 msgid "Call time left"
 msgstr "Tempo di chiamata rimasto"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Unit not established, shown as the console sends it"
+msgstr "Unità non stabilita, mostrata come la invia la console"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Quality {quality}, jitter {jitter}, bitrate {bitrate}, packet loss {loss}, as sent by the console"
+msgstr "Qualità {quality}, jitter {jitter}, bitrate {bitrate}, perdita di pacchetti {loss}, come inviati dalla console"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Probably started on the console"
+msgstr "Probabilmente avviata dalla console"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Probably started by the other party"
+msgstr "Probabilmente avviata dall’altra parte"
 
 #: app/src/pages/settings.rs
 #: crates/device/src/settings.rs
@@ -10286,18 +10367,78 @@ msgstr "telefono abbinamento abbinare connettere wireless"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "Wireless 1"
+msgstr "Wireless 1"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "transmitter receiver battery mute recording lavalier"
 msgstr "trasmettitore ricevitore batteria mute registrazione lavalier"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
-msgid "Serial numbers of the transmitters"
-msgstr "Numeri di serie dei trasmettitori"
+msgid "Battery, wireless 1"
+msgstr "Batteria, Wireless 1"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "charge level low"
+msgstr "carica livello basso"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Mute, wireless 1"
+msgstr "Mute, Wireless 1"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "silence muted"
+msgstr "silenzio muto"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Recording, wireless 1"
+msgstr "Registrazione, Wireless 1"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "record transmitter"
+msgstr "registrare trasmettitore"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Serial number, wireless 1"
+msgstr "Numero di serie, Wireless 1"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "hidden reveal show identity"
 msgstr "nascosto rivelare mostra identità"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Wireless 2"
+msgstr "Wireless 2"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Battery, wireless 2"
+msgstr "Batteria, Wireless 2"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Mute, wireless 2"
+msgstr "Mute, Wireless 2"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Recording, wireless 2"
+msgstr "Registrazione, Wireless 2"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Serial number, wireless 2"
+msgstr "Numero di serie, Wireless 2"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -13624,6 +13765,10 @@ msgstr "dic"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "Serial numbers of the transmitters"
+#~ msgstr "Numeri di serie dei trasmettitori"
 
 #, rust-format
 #~ msgid "{names} and {n} more"

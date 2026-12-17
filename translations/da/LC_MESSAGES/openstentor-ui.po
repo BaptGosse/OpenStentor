@@ -1218,6 +1218,7 @@ msgstr "Lyt"
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/console/display.slint
 #: crates/ui/ui/pages/console/strip.slint
+#, rust-format
 msgid "Mute"
 msgstr "Mute"
 
@@ -9678,6 +9679,11 @@ msgstr "Tema {number}"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Stored as {value}, meaning not established"
+msgstr "Gemt som {value}, betydningen er ikke fastslået"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Amsterdam, Berlin, Rome"
 msgstr "Amsterdam, Berlin, Rom"
 
@@ -9691,6 +9697,11 @@ msgstr "Indstillet på konsollen"
 #, rust-format
 msgid "Time zone"
 msgstr "Tidszone"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Zone {zone} of {total}, from west to east"
+msgstr "Zone {zone} af {total}, fra vest mod øst"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -9724,10 +9735,20 @@ msgid "The console does not send the date, the time or whether it sets them by i
 msgstr "Konsollen sender hverken dato, klokkeslæt eller oplysning om, hvorvidt den indstiller dem selv. Læs dem på konsollen."
 
 #: app/src/pages/settings.rs
+#, rust-format
+msgid "The console has no setting that carries them"
+msgstr "Konsollen har ingen indstilling, der sender dem"
+
+#: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "Daylight saving"
 msgstr "Sommertid"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Read only: the console accepts a written value and leaves its clock alone"
+msgstr "Skrivebeskyttet: Konsollen accepterer en skrevet værdi og lader sit ur være i fred"
 
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
@@ -9737,8 +9758,18 @@ msgstr "USB-tilstand"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Stored as {value}"
+msgstr "Gemt som {value}"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Meters sent to the computer"
 msgstr "Niveaumålere sendt til computeren"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Probably the meters sent to the computer, to be confirmed"
+msgstr "Sandsynligvis niveaumålerne, der sendes til computeren, skal bekræftes"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -9958,6 +9989,16 @@ msgstr "Trådløs {number}"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Type {code}, probably {model}"
+msgstr "Type {code}, sandsynligvis {model}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Battery"
+msgstr "Batteri"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Battery, wireless {number}"
 msgstr "Batteri, trådløs {number}"
 
@@ -9978,6 +10019,11 @@ msgstr "Optagelse, trådløs {number}"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Signal"
+msgstr "Signal"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Signal, wireless {number}"
 msgstr "Signal, trådløs {number}"
 
@@ -9985,6 +10031,16 @@ msgstr "Signal, trådløs {number}"
 #, rust-format
 msgid "Quality {quality}, level {level}"
 msgstr "Kvalitet {quality}, niveau {level}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Figures given by the console itself, scale and unit not established"
+msgstr "Værdier fra konsollen selv, skala og enhed er ikke fastslået"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Serial number"
+msgstr "Serienummer"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -10006,6 +10062,11 @@ msgstr "Klar til at modtage opkald"
 #, rust-format
 msgid "Hosting off"
 msgstr "Værtsfunktion slået fra"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Version {version}, as sent by the console"
+msgstr "Version {version}, som konsollen sender den"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -10047,6 +10108,26 @@ msgstr "SIP-transport"
 #, rust-format
 msgid "Call time left"
 msgstr "Tilbageværende opkaldstid"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Unit not established, shown as the console sends it"
+msgstr "Enheden er ikke fastslået, vist som konsollen sender den"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Quality {quality}, jitter {jitter}, bitrate {bitrate}, packet loss {loss}, as sent by the console"
+msgstr "Kvalitet {quality}, jitter {jitter}, bitrate {bitrate}, pakketab {loss}, som konsollen sender dem"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Probably started on the console"
+msgstr "Sandsynligvis startet på konsollen"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Probably started by the other party"
+msgstr "Sandsynligvis startet af den anden part"
 
 #: app/src/pages/settings.rs
 #: crates/device/src/settings.rs
@@ -10286,18 +10367,78 @@ msgstr "telefon par parring tilslut trådløst"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "Wireless 1"
+msgstr "Trådløs 1"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "transmitter receiver battery mute recording lavalier"
 msgstr "sender modtager batteri mute optagelse lavalier"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
-msgid "Serial numbers of the transmitters"
-msgstr "Serienumre på senderne"
+msgid "Battery, wireless 1"
+msgstr "Batteri, trådløs 1"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "charge level low"
+msgstr "opladning niveau lav"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Mute, wireless 1"
+msgstr "Mute, trådløs 1"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "silence muted"
+msgstr "stille lydløs"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Recording, wireless 1"
+msgstr "Optagelse, trådløs 1"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "record transmitter"
+msgstr "optage sender"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Serial number, wireless 1"
+msgstr "Serienummer, trådløs 1"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
 msgid "hidden reveal show identity"
 msgstr "skjult vis afslør identitet"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Wireless 2"
+msgstr "Trådløs 2"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Battery, wireless 2"
+msgstr "Batteri, trådløs 2"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Mute, wireless 2"
+msgstr "Mute, trådløs 2"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Recording, wireless 2"
+msgstr "Optagelse, trådløs 2"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Serial number, wireless 2"
+msgstr "Serienummer, trådløs 2"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -13624,6 +13765,10 @@ msgstr "dec."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day}. {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "Serial numbers of the transmitters"
+#~ msgstr "Serienumre på senderne"
 
 #, rust-format
 #~ msgid "{names} and {n} more"
