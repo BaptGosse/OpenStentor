@@ -8,91 +8,72 @@ All notable changes to this project are written here. The format follows
 
 ### Added
 
-- A portable program for Windows: `openstentor-<version>-windows-<processor>-portable.exe`, the same program in one
-  file for each processor, for a USB stick or a computer where one may not install. When the name of the program ends
-  in `-portable.exe`, or when a folder `OpenStentor-data` stands beside it (also for the `.zip`, and for the command
-  line program in `bin`), everything it writes (settings, state, shows, recordings, pad sounds, cache, token) goes in
-  that folder, and nothing in `%APPDATA%`, `%LOCALAPPDATA%` or the registry. Start at login is off and says why, the
-  notifications borrow the identity of PowerShell instead of registering one, and the data of earlier versions is not
-  copied. When the folder cannot be written the program says so and keeps the usual folders. Settings lists the folder
-  and opens it. The `.zip` stays, with its command line program. The proof of the Windows files opens the portable
-  program from a folder of its own.
+- Arrange the channels by dragging. The key at the top of the Channels page opens the faders of the console in
+  their order, each with its number, colour, icon, source and the name you gave it, and beside them the sources that
+  are on no fader. Drag a source onto a fader, a fader onto another one to change places, or a fader onto the list
+  to free it. The same works by pressing one and then pressing where it goes, and with the keyboard.
+- Nothing is written while you arrange. The changes are listed ("Fader 3: Music instead of Game"), and when a source
+  would be heard as soon as it arrives, the page asks before it applies anything and says why: a fader that is up and
+  not muted, a fader whose place the console does not tell, a channel in listen mode, or a source with its own level
+  in a mix. A microphone is named as a risk of feedback. The page also says what stays with the fader (gate, EQ,
+  compressor, de-esser, preset, pan, mute) and what goes with the source (gain, 48 V, microphone type, colour, mix
+  levels).
+- The changes are then written one at a time, and a source is never on two faders. If the console refuses, changes
+  meanwhile or disconnects, the rest is not written and the page says what was done and what was not. One undo
+  brings the former arrangement back, with the same question.
+- Keep an arrangement of the faders under a name, for each console, and bring it back later. "As on a new console"
+  gives the assignment of the guides (Pro II: inputs 1 to 4, Bluetooth, pads, USB 1, USB 1 chat, USB 2; Duo: inputs
+  1 and 2, Bluetooth, pads, then the same three).
 - The soundboard of this computer. The Pads page has a second side, "On this computer", beside "On the console":
-  tiles of the look of the pads, as many as you want, in pages that you name. Each tile has a name, a colour, a
-  sound of the library, a volume, and toggle, one shot or hold. Click or touch plays it, a playing tile shows how
-  far it is and stops when pressed again, and Escape stops every sound. Sounds are added by dropping files on the
-  board or from the library, and tiles are moved by dragging or with Ctrl and the arrow keys. A sound whose file is
-  gone is marked and can be given another.
-- The output of the board is chosen once (the usual output of the system, or a channel of the console, so that the
-  sound reaches the stream). Nothing is written to the console.
-- A tile can be played by a MIDI trigger pad of the console (through the binding of Settings, MIDI bindings), by a
-  global keyboard shortcut where the desktop offers them, by the command line (`openstentor sound play NAME`, `sound
-  stop`, `sound list`) and by the local API (`sound.play`, `sound.stop`, `sounds.list`, error `unknown_sound`).
-- A tile can be sent to a pad of the console through the usual sending of sounds, and a sound pad whose sound is in
-  the library can be added to the board from its menu.
-- The board is kept in `soundboard.json` of the data folder, written to a temporary file then renamed. A file that
-  cannot be read, or that a newer version wrote, is shown as far as it can be read and never overwritten.
-- A tile only touches the binding of its pad while that binding is exactly the sound the tile put there. If the pad
-  does something else by then, or its binding was removed, the tile lets go of the pad and says which action it
-  does now. Taking a pad that already does something names the action that goes and offers "Undo". A pad is tied
-  to its console, and two tiles never share one. A Hold tile on a pad that sends no release says so.
-- A sound that was stopped while its file was still being converted does not start afterwards, and a held sound
-  always ends when it is let go. A held tile cannot be dragged outside editing, and the key E, closing the board or
-  editing lets it go. A name being typed is kept when another tile, the page or the board is opened. Dropping many
-  files converts them one at a time. An error told over the network (WebSocket, OSC) never carries the path of a
-  file.
-- Arrange the channels. The key at the top of the Channels page opens the faders of the console in their order,
-  physical then virtual, each with its number, colour, icon, source and the name you gave it, and beside them
-  the sources that are on no fader. Drag a source onto a fader, or a fader onto
-  another one to change places, or a fader onto the list of free sources to free it. The same works by pressing
-  one and then pressing where it goes, and by keyboard, with names for screen readers.
-- Nothing is written while you arrange. The changes are listed ("Fader 3: Music instead of Game"), and what would be
-  heard as soon as it arrives is announced before applying, a microphone with its risk of feedback: a fader that is
-  up and not muted, one whose place the console does not tell, a channel in listen mode, a source with its own level
-  in a mix. What changes while the question is open is asked in its turn. The page also says what stays with the
-  fader (gate, EQ, compressor, de-esser, preset, pan, mute) and what goes with the source (gain, 48 V, microphone
-  type, colour, mix levels).
-- The changes are then written one at a time, each once the console had time to answer the one before, in an order
-  where a source is never on two faders. If the console refuses, changes meanwhile or disconnects, the rest is not
-  written, the page says what was done and what was not, and the former arrangement can be brought back into the
-  draft. One undo brings it back too, with the same question, and does nothing when the faders changed since.
-- Keep an arrangement of the faders under a name, for each console (`fader-layouts.json` of the settings folder; a
-  damaged file or one of a newer version is never overwritten), and bring it back later into the draft. "As on a new
-  console" gives the assignment of the guides (Pro II: inputs 1 to 4, Bluetooth, pads, USB 1, USB 1 chat, USB 2; Duo:
-  inputs 1 and 2, Bluetooth, pads, then the same three), and leaves a source where it is when it plays on a channel
-  that has no fader.
-
-- A setup guide for a person who has just plugged the console in, in six steps that can each be skipped, with "Back"
-  and a way out at any time: the language and theme of the application; the console, its model and firmware and
-  whether it is the version OpenStentor knows (with the help that already exists when no console is found); the
-  microphones, with what is plugged into each input, the 48 V and the gain assistant; the headphone model of each
-  output; the arrangement of the faders; then what was set and what was left as it was, a proposal to save the
-  console as a show, and three places to go next. Each step writes through the controls of the page it borrows,
-  with their questions (48 V is never turned on without asking first), their limits and their undo, and nothing is
-  written by moving between steps. Starting a new show stays on the console: OpenStentor creates, erases and resets
-  nothing there.
-- The guide opens by itself once, at the first start on a computer with no preferences and no console ever met,
-  when the first console answers and nothing else is open. It never opens by itself for somebody who already uses
-  OpenStentor, nor again after it was shown. It opens again from Settings, Appearance and language, and from About.
+  tiles in pages that you name, as many as you want. Each tile has a name, a colour, a sound of the library, a volume,
+  and toggle, one shot or hold. Click or touch plays it, a playing tile shows how far it is and stops when pressed
+  again, and Escape stops every sound. Add sounds by dropping files on the board or from the library, and move tiles
+  by dragging or with Ctrl and the arrow keys. A sound whose file is gone is marked and can be given another.
+- The sound of the board is heard on the usual output of the system, or on a channel of the console so that it reaches
+  the stream. Nothing is written to the console.
+- A tile can be played by a MIDI trigger pad of the console, by a global keyboard shortcut where the desktop offers
+  them, by the command line (`openstentor sound play NAME`, `sound stop`, `sound list`) and by the local API
+  (`sound.play`, `sound.stop`, `sounds.list`). A tile can be sent to a pad of the console, and a sound pad whose sound
+  is in the library can be added to the board from its menu. If the pad already does something, the page names the
+  action that goes and offers "Undo".
+- A setup guide for a person who has just plugged the console in, in six steps that can each be skipped: the language
+  and theme of the application; the console, its model and firmware; the microphones, with the 48 V and the gain
+  assistant; the headphone model of each output; the arrangement of the faders; then what was set, a proposal to
+  save the console as a show, and three places to go next. It writes only through the controls of the other pages,
+  with their questions and their undo (48 V is never turned on without asking first), and nothing is written by
+  moving between steps. Starting a new show stays on the console: OpenStentor creates, erases and resets nothing
+  there.
+- The guide opens by itself once, at the first start on a computer with no preferences and no console ever met, when
+  the first console answers. It never opens by itself for somebody who already uses OpenStentor. It opens again from
+  Settings, Appearance and language, and from About.
+- A portable program for Windows, `openstentor-<version>-windows-<processor>-portable.exe`, in one file for each
+  processor, for a USB stick or a computer where one may not install. When its name ends in `-portable.exe`, or when
+  a folder `OpenStentor-data` stands beside it (also for the `.zip`), everything it writes (settings, shows,
+  recordings, pad sounds) goes in that folder, and nothing in `%APPDATA%`, `%LOCALAPPDATA%` or the registry. Start
+  at login is off and says why, and the data of earlier versions is not copied. When the folder cannot be written
+  the program says so and keeps the usual folders. Settings lists the folder and opens it.
+- None of the functions above that act on the console has been tried on a real console yet.
 
 ### Changed
 
-- The progress page of the MSI no longer cuts the foot of the line "Status: Creating shortcuts": its text lines are
-  taller and its bar sits lower, in every language.
-- The name you gave a channel now follows its source when that source is put on another channel, and comes back
-  with it when it returns. Renaming a channel, or emptying its name, only changes the name of the source it plays.
-- Taking back or making again a change of source on the Channels page asks first when the source would be heard at
-  once, and does nothing when it would put one source on two channels.
 - Choosing a source in the list of a channel, and linking or splitting a stereo pair, go through the same plan and the
-  same question as arranging the channels. Nothing is asked when nothing can be heard (fader down or channel
-  muted); when something can, the question names the source and the reason before anything is written, and is asked
-  again if the console changed meanwhile. A source that is on another channel leaves it, or changes places with the
-  one that was here, and the page says so, instead of playing on two channels. Undo goes through the arrangement.
+  same question as arranging the channels. Nothing is asked when nothing can be heard (fader down or channel muted);
+  when something can, the question names the source and the reason before anything is written. A source that is on
+  another channel leaves it, or changes places with the one that was here, and the page says so, instead of playing
+  on two channels.
+- Taking back or making again a change of source asks first when the source would be heard at once, and does nothing
+  when it would put one source on two channels.
+- The name you gave a channel now follows its source when that source is put on another channel, and comes back with
+  it when it returns. Renaming a channel, or emptying its name, only changes the name of the source it plays.
 - A raw write of `channelInputSource`, from the local API (`raw.set`) or the command line (`raw set`), says why it is
   refused without `unsafe` (`--unsafe`) when it would put a source on two channels or bring it where it is heard at
   once.
-- The demonstration console reads its physical faders as a real one does: their own level stays at 0 and their place
-  shows in the source they play.
+
+### Fixed
+
+- The progress page of the MSI no longer cuts the foot of the line "Status: Creating shortcuts".
+- A sound of the soundboard that was stopped while its file was still being converted no longer starts afterwards, and
+  a held sound always ends when it is let go.
 
 ## [0.3.0] - 2026-12-17
 
