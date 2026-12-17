@@ -672,6 +672,11 @@ fn rename(ui: &AppWindow, name: &str) {
     let renamed = with_state(ui, |shared| {
         let mut st = shared.borrow_mut();
         let local = st.selected_local().cloned()?;
+        if st.export_busy {
+            let text = tr!("Wait for the export to end before renaming this recording.");
+            notify(ui, ToastKind::Warning, text);
+            return None;
+        }
         if st.computer.as_ref().is_some_and(|c| c.recorder.folder() == local.dir) {
             notify(
                 ui,
@@ -724,6 +729,11 @@ fn trash(ui: &AppWindow) {
     with_state(ui, |shared| {
         let mut st = shared.borrow_mut();
         let Some(local) = st.selected_local().cloned() else { return };
+        if st.export_busy {
+            let text = tr!("Wait for the export to end before moving this recording to the trash.");
+            notify(ui, ToastKind::Warning, text);
+            return;
+        }
         if st.computer.as_ref().is_some_and(|c| c.recorder.folder() == local.dir) {
             notify(
                 ui,
