@@ -25,6 +25,7 @@ export const TESTS: TestsCopy = {
 		'13': 'Automatización y control remoto',
 		'14': 'Paquetes para Linux',
 		'15': 'Todos los sistemas, todos los procesadores',
+		'16': 'Idiomas de la aplicación',
 		'19': 'Sitio web y resultados de las pruebas',
 		'20': 'RØDECaster Duo',
 		'21': 'Dos consolas a la vez'
