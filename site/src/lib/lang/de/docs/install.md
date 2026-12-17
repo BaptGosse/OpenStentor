@@ -164,7 +164,7 @@ Die Anwendung hieß OpenCaster, bevor es ihre erste öffentliche Version gab. <!
 
 Beim ersten Start kopiert OpenStentor die Shows, Einstellungen und den Zustand der alten Version und lässt die Originale
 an ihrem Platz. Es öffnet Shows, Boards und Stimmvorgaben (Voice Presets), die damit gespeichert wurden. Ein Kernel-Parameter, den der alte Helfer gesetzt hat,
-wirkt weiter: `openstentor-protect` erkennt ihn. Zwei Dinge werden nicht übernommen: „Start at login“, das du in den Settings
+wirkt weiter: `openstentor-protect` erkennt ihn. Zwei Dinge werden nicht übernommen: „Bei der Anmeldung starten“, das du in den Einstellungen
 wieder einschalten musst, und die Mikrofonquellen, die auf der Seite Computer angelegt wurden. Sie funktionieren weiter, werden aber nicht mehr
 aufgelistet (Dateien `60-*.conf` in `~/.config/pipewire/pipewire.conf.d`, von Hand zu löschen).
 

@@ -167,8 +167,8 @@ La aplicación se llamaba OpenCaster antes de su primera versión pública. <!--
 
 En su primer arranque, OpenStentor copia los shows, los ajustes y el estado de la versión antigua, y deja los originales
 donde están. Abre los shows, tableros y ajustes de voz guardados por ella. Un parámetro del kernel establecido por el antiguo asistente
-sigue funcionando: `openstentor-protect` lo reconoce. Dos cosas no se traspasan: «Start at login», que hay que volver a
-activar en Settings, y las fuentes de micrófono creadas en la página Computer, que siguen funcionando pero ya no
+sigue funcionando: `openstentor-protect` lo reconoce. Dos cosas no se traspasan: «Iniciar al iniciar sesión», que hay que volver a
+activar en Ajustes, y las fuentes de micrófono creadas en la página PC, que siguen funcionando pero ya no
 aparecen en la lista (archivos `60-*.conf` de `~/.config/pipewire/pipewire.conf.d`, que hay que borrar a mano).
 
 ## Herramientas de ejecución

@@ -165,8 +165,8 @@ Programmet hed OpenCaster, før den første offentlige version udkom. <!-- FORME
 
 Ved første start kopierer OpenStentor den gamle versions shows, indstillinger og tilstand og lader originalerne
 ligge. Det åbner shows, boards og stemmeprofiler, som den gamle version har gemt. En kerneparameter, som det gamle hjælpeprogram har sat,
-virker stadig: `openstentor-protect` genkender den. To ting bliver ikke taget med: »Start at login«, som du
-skal slå til igen i Settings, og de mikrofonkilder, der blev lavet på siden Computer, og som bliver ved med at virke, men ikke
+virker stadig: `openstentor-protect` genkender den. To ting bliver ikke taget med: »Start ved login«, som du
+skal slå til igen i Indstillinger, og de mikrofonkilder, der blev lavet på siden Computer, og som bliver ved med at virke, men ikke
 længere står på listen (filerne `60-*.conf` i `~/.config/pipewire/pipewire.conf.d`, som skal slettes i hånden).
 
 ## Programmer, der skal bruges

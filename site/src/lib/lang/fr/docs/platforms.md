@@ -118,7 +118,7 @@ macOS demande à l’utilisateur avant qu’une application puisse écouter un p
   un autre périphérique. Il faudrait un pilote de son virtuel pour aller plus loin ; OpenStentor n’en installe pas.
 
 `openstentor_computer::system::ROUTING` contient ces explications, les étapes et l’adresse de la page
-de réglages, pour que la page Computer les affiche.
+de réglages, pour que la page Ordinateur les affiche.
 
 ## Dessin de la fenêtre
 

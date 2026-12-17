@@ -89,7 +89,7 @@
 - Windows：用户可以在“设置”，“系统”，“声音”，“音量合成器”里给每个应用指定自己的输出，Windows 会记住它。没有任何有文档记录的接口可以让程序来做这件事。
 - macOS：整台电脑只有一个输出。只有自带声音设置的应用才能使用别的设备。要做得更多，需要一个虚拟声音驱动；OpenStentor 不安装这样的驱动。
 
-`openstentor_computer::system::ROUTING` 保存着这些说明、操作步骤和设置页面的地址，供 Computer 页面显示。
+`openstentor_computer::system::ROUTING` 保存着这些说明、操作步骤和设置页面的地址，供“电脑”页面显示。
 
 ## 绘制窗口
 

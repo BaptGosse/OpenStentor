@@ -201,7 +201,7 @@ export const LIBRARY: Library = {
 						ol: [
 							'Schließ die Konsole über ihren USB-1-Anschluss an und öffne die Anwendung.',
 							'Öffne die Seite Pads und wähle ein Pad oder einen leeren Platz.',
-							'Klick auf „Assign sound file…“ und wähle deine Datei.'
+							'Klick auf „Sound hinzufügen“ und wähle deine Datei.'
 						]
 					},
 					{ p: 'Die Anwendung erledigt dann Folgendes von selbst. Sie schaltet die Konsole in den Übertragungsmodus, wartet, bis ihr Speicher als USB-Laufwerk erscheint (sie bindet ihn mit `udisksctl` ein, falls dein Desktop es nicht getan hat), kopiert die Datei in den Ordner des Pads, hängt das Laufwerk aus und nimmt die Konsole aus dem Übertragungsmodus.' },
@@ -258,9 +258,9 @@ export const LIBRARY: Library = {
 				blocks: [
 					{
 						ol: [
-							'Öffne die Seite Recordings.',
+							'Öffne die Seite Aufnahmen.',
 							'Hak die gewünschten Aufnahmen an.',
-							'Klick auf „Copy to this computer“ und wähle den Ordner.'
+							'Klick auf „Auf diesen Computer kopieren“ und wähle den Ordner.'
 						]
 					},
 					{
@@ -329,7 +329,7 @@ export const LIBRARY: Library = {
 				id: 'app',
 				title: `Mit ${NAME}`,
 				blocks: [
-					{ p: 'Die Seite Computer zeigt für jeden Ausgang der Konsole eine Spalte in den Farben ihrer Fader und jede laufende Anwendung als Karte mit Name, Lautstärke und Mute. Zieh eine Karte in eine andere Spalte oder nutze ihr Menü. „Always here“ merkt sich die Wahl, sodass die Anwendung nach einem Neustart auf denselben Fader zurückkehrt. Legt eine Anwendung ihr Gerät selbst fest, steht das auf ihrer Karte, samt der Einstellung, die du ändern musst.' },
+					{ p: 'Die Seite Computer zeigt für jeden Ausgang der Konsole eine Spalte in den Farben ihrer Fader und jede laufende Anwendung als Karte mit Name, Lautstärke und Mute. Zieh eine Karte in eine andere Spalte oder nutze ihr Menü. „Immer hier“ merkt sich die Wahl, sodass die Anwendung nach einem Neustart auf denselben Fader zurückkehrt. Legt eine Anwendung ihr Gerät selbst fest, steht das auf ihrer Karte, samt der Einstellung, die du ändern musst.' },
 					{ note: `Stand der Dinge: Die Seite ist geschrieben. Das Verschieben eines echten Streams an einem echten ${COMPATIBLE} muss noch geprüft werden, und nichts bewegt sich, bevor du es verlangst.` }
 				]
 			}
@@ -337,7 +337,7 @@ export const LIBRARY: Library = {
 		questions: [
 			['Kann ich Discord, ein Spiel und Spotify unter Linux auf getrennte Fader legen?', 'Ja, mit der Konsole im erweiterten Multitrack-Modus: Ihre Ausgänge Chat, Game und Music sind gewöhnliche PipeWire-Ausgänge, und jede Anwendung lässt sich auf einen davon schicken.'],
 			['Brauche ich RØDEs Treiber für virtuelle Geräte unter Linux?', 'Nein. Der Treiber ist für Windows und macOS. Unter Linux erscheinen die Kanäle von selbst.'],
-			['Warum kehrt eine Anwendung nach einem Neustart auf den Hauptausgang zurück?', 'Eine Verschiebung in pavucontrol oder mit pactl wird nicht gespeichert. „Always here“ in OpenStentor merkt sie sich.'],
+			['Warum kehrt eine Anwendung nach einem Neustart auf den Hauptausgang zurück?', 'Eine Verschiebung in pavucontrol oder mit pactl wird nicht gespeichert. „Immer hier“ in OpenStentor merkt sie sich.'],
 			['Welchen Ausgang nutze ich für Anrufe?', 'Das Chat-Paar, als Ausgang und als Eingang der Anruf-App. Die Konsole nimmt den Anrufer aus seinem eigenen Rücksignal heraus.']
 		]
 	},

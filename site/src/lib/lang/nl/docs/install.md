@@ -165,8 +165,8 @@ De app heette OpenCaster vóór de eerste openbare versie. <!-- FORMER name -->
 
 Bij de eerste start kopieert OpenStentor de shows, instellingen en status van de oude versie en laat de originelen
 staan waar ze zijn. Het opent shows, boards en stemvoorinstellingen die door de oude versie zijn opgeslagen. Een kernelparameter die door de oude helper is ingesteld,
-blijft werken: `openstentor-protect` herkent hem. Twee dingen worden niet overgenomen: "Start at login", dat je
-opnieuw aanzet bij de instellingen (Settings), en de microfoonbronnen die op de pagina Computer zijn gemaakt; die blijven werken, maar staan niet meer
+blijft werken: `openstentor-protect` herkent hem. Twee dingen worden niet overgenomen: "Starten bij het inloggen", dat je
+opnieuw aanzet bij de instellingen (Instellingen), en de microfoonbronnen die op de pagina Computer zijn gemaakt; die blijven werken, maar staan niet meer
 in de lijst (bestanden `60-*.conf` in `~/.config/pipewire/pipewire.conf.d`, met de hand te verwijderen).
 
 ## Hulpprogramma’s tijdens het draaien

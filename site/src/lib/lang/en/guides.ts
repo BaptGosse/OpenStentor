@@ -201,7 +201,7 @@ export const LIBRARY: Library = {
 						ol: [
 							'Connect the console to its USB 1 port and open the application.',
 							'Open the Pads page and choose a pad, or an empty slot.',
-							'Press “Assign sound file…” and pick your file.'
+							'Press “Add a sound” and pick your file.'
 						]
 					},
 					{ p: 'The application then does the following by itself. It puts the console in transfer mode, waits for its storage to appear as a USB drive (it mounts it with `udisksctl` if your desktop did not), copies the file into the pad’s folder, unmounts the drive and takes the console out of transfer mode.' },

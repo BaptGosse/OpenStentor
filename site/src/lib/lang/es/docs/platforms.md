@@ -118,7 +118,7 @@ macOS pregunta al usuario antes de que una aplicación pueda escuchar un disposi
   otro dispositivo. Para hacer más haría falta un controlador de sonido virtual; OpenStentor no instala ninguno.
 
 `openstentor_computer::system::ROUTING` contiene estas explicaciones, los pasos y la dirección de la página
-de ajustes, para que la página Computer las muestre.
+de ajustes, para que la página PC las muestre.
 
 ## Dibujar la ventana
 

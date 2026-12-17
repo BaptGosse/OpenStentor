@@ -201,7 +201,7 @@ export const LIBRARY: Library = {
 						ol: [
 							'Forbind konsollens USB 1-port med computeren, og åbn programmet.',
 							'Åbn siden Pads, og vælg en pad eller en tom plads.',
-							'Klik på »Assign sound file…«, og vælg din fil.'
+							'Klik på »Tilføj en lyd«, og vælg din fil.'
 						]
 					},
 					{ p: 'Programmet gør derefter selv følgende. Det sætter konsollen i overførselstilstand, venter på, at dens hukommelse dukker op som et USB-drev (og monterer det med `udisksctl`, hvis dit skrivebordsmiljø ikke gjorde det), kopierer filen til paddens mappe, afmonterer drevet og tager konsollen ud af overførselstilstand.' },
@@ -258,9 +258,9 @@ export const LIBRARY: Library = {
 				blocks: [
 					{
 						ol: [
-							'Åbn siden Recordings.',
+							'Åbn siden Optagelser.',
 							'Sæt kryds ved de optagelser, du vil have.',
-							'Klik på »Copy to this computer«, og vælg mappen.'
+							'Klik på »Kopiér til denne computer«, og vælg mappen.'
 						]
 					},
 					{
@@ -329,7 +329,7 @@ export const LIBRARY: Library = {
 				id: 'app',
 				title: `Med ${NAME}`,
 				blocks: [
-					{ p: 'Siden Computer viser én kolonne for hver af konsollens udgange, i farverne fra dens fadere, og hvert kørende program som et kort med navn, lydstyrke og mute. Træk et kort over i en anden kolonne, eller brug dets menu. »Always here« husker valget, så programmet kommer tilbage til den samme fader efter en genstart. Har et program selv låst sin enhed fast, står det på kortet sammen med den indstilling, der skal ændres.' },
+					{ p: 'Siden Computer viser én kolonne for hver af konsollens udgange, i farverne fra dens fadere, og hvert kørende program som et kort med navn, lydstyrke og mute. Træk et kort over i en anden kolonne, eller brug dets menu. »Altid her« husker valget, så programmet kommer tilbage til den samme fader efter en genstart. Har et program selv låst sin enhed fast, står det på kortet sammen med den indstilling, der skal ændres.' },
 					{ note: `Status: siden er skrevet. Det mangler stadig at blive kontrolleret, at en rigtig lydstrøm kan flyttes på en rigtig ${COMPATIBLE}, og intet flytter sig, før du beder om det.` }
 				]
 			}
@@ -337,7 +337,7 @@ export const LIBRARY: Library = {
 		questions: [
 			['Kan jeg lægge Discord, et spil og Spotify på hver sin fader på Linux?', 'Ja, med konsollen i sin udvidede multitrack-tilstand: dens udgange Chat, Game og Music er almindelige PipeWire-udgange, og hvert program kan sendes til en af dem.'],
 			['Skal jeg bruge RØDEs driver til virtuelle enheder på Linux?', 'Nej. Driveren er til Windows og macOS. På Linux dukker kanalerne op af sig selv.'],
-			['Hvorfor vender et program tilbage til hovedudgangen efter en genstart?', 'En flytning i pavucontrol eller med pactl bliver ikke husket. OpenStentors »Always here« husker den.'],
+			['Hvorfor vender et program tilbage til hovedudgangen efter en genstart?', 'En flytning i pavucontrol eller med pactl bliver ikke husket. OpenStentors »Altid her« husker den.'],
 			['Hvilken udgang bruger jeg til opkald?', 'Chat-parret, som både udgang og indgang i opkaldsprogrammet. Konsollen fjerner den, der ringer, fra vedkommendes eget retursignal.']
 		]
 	},
