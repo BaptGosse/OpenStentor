@@ -86,7 +86,7 @@ impl Names {
                 Ok(saved) => (saved.names(), false),
                 Err(_) => (ChannelNames::default(), true),
             },
-            Err(_) => (ChannelNames::default(), false),
+            Err(e) => (ChannelNames::default(), e.kind() != io::ErrorKind::NotFound),
         };
         Names(Arc::new(Mutex::new(Inner { names, file: Some(file), damaged })))
     }
@@ -167,6 +167,24 @@ mod tests {
         assert!(names.rename(&tree(), 0, "Alice").is_err());
         assert_eq!(fs::read_to_string(dir.path().join(FILE)).expect("read"), "{ not json");
         assert_eq!(names.get().name(&tree(), 0), Some("Alice"), "it still holds until the program ends");
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_read_is_never_replaced_either() {
+        let dir = tempfile::tempdir().expect("dir");
+        fs::create_dir(dir.path().join(FILE)).expect("dir in place of the file");
+        let names = Names::in_folder(dir.path());
+        assert!(names.rename(&tree(), 0, "Alice").is_err());
+        assert!(dir.path().join(FILE).is_dir());
+    }
+
+    #[test]
+    fn a_missing_file_means_no_names_and_can_be_written() {
+        let dir = tempfile::tempdir().expect("dir");
+        let names = Names::in_folder(dir.path());
+        assert!(names.get().is_empty());
+        assert!(names.rename(&tree(), 0, "Alice").expect("rename"));
+        assert!(dir.path().join(FILE).is_file());
     }
 
     #[test]
