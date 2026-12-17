@@ -13,6 +13,7 @@ use openstentor_protocol::{Change, Node, Value, apply};
 use slint::{ComponentHandle, Model};
 
 type Queue = Rc<RefCell<Vec<EditFn>>>;
+type Requests = Rc<RefCell<Vec<ReadFn>>>;
 
 const OUTPUTS: usize = 13;
 
@@ -426,9 +427,9 @@ fn a_step_the_console_takes_back_stops_everything_after_it() {
 
 /// [`window`], with the requests for the whole state kept apart: the computer only knows what it asked of
 /// the console, and a test answers them with what the console has.
-fn window_that_asks() -> (AppWindow, Queue, Rc<RefCell<Vec<ReadFn>>>) {
+fn window_that_asks() -> (AppWindow, Queue, Requests) {
     let (ui, queue) = window();
-    let asked: Rc<RefCell<Vec<ReadFn>>> = Rc::default();
+    let asked = Requests::default();
     let kept = asked.clone();
     let reader: Reader = Rc::new(move |read| kept.borrow_mut().push(read));
     channels::wire_reader(&ui, &reader);
@@ -439,7 +440,7 @@ fn window_that_asks() -> (AppWindow, Queue, Rc<RefCell<Vec<ReadFn>>>) {
 /// in `console` only those that `takes` keeps. The whole state is the one of `console`, or no answer
 /// without `answers`. Returns the writes and the requests.
 fn carry_out_behind(
-    (ui, queue, asked): &(AppWindow, Queue, Rc<RefCell<Vec<ReadFn>>>),
+    (ui, queue, asked): &(AppWindow, Queue, Requests),
     console: &mut Node,
     answers: bool,
     takes: impl Fn(usize) -> bool,
