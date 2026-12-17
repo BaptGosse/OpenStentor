@@ -88,6 +88,8 @@ msgid "Show the restore"
 msgstr ""
 
 #: crates/ui/ui/components/dial.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Microphone gain"
 msgstr ""
 
@@ -123,6 +125,8 @@ msgstr ""
 
 #: crates/ui/ui/components/fields.slint
 #: crates/ui/ui/pages/console/pads.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Colour"
 msgstr ""
 
@@ -237,12 +241,14 @@ msgstr ""
 
 #: crates/ui/ui/pages/channels/chain.slint
 #: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "De-esser"
 msgstr ""
 
 #: crates/ui/ui/pages/channels/chain.slint
 #: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Compressor"
 msgstr ""
@@ -255,6 +261,8 @@ msgid "EQ"
 msgstr ""
 
 #: crates/ui/ui/pages/channels/chain.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Aphex"
 msgstr ""
 
@@ -275,6 +283,7 @@ msgstr ""
 #: crates/ui/ui/pages/channels/chain.slint
 #: crates/ui/ui/pages/channels/processors.slint
 #: crates/ui/ui/pages/pads/kinds.slint
+#, rust-format
 msgid "Effects"
 msgstr ""
 
@@ -402,6 +411,7 @@ msgstr ""
 #: crates/ui/ui/pages/channels/header.slint
 #: crates/ui/ui/pages/shows/parts.slint
 #: crates/ui/ui/shell/navigation.slint
+#, rust-format
 msgid "Channels"
 msgstr ""
 
@@ -436,6 +446,7 @@ msgstr ""
 #: crates/ui/ui/pages/channels/input.slint
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/mixes/check.slint
+#, rust-format
 msgid "Source"
 msgstr ""
 
@@ -464,6 +475,8 @@ msgid "Phase"
 msgstr ""
 
 #: crates/ui/ui/pages/channels/input.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Phase flip"
 msgstr ""
 
@@ -504,10 +517,14 @@ msgid "Gain control"
 msgstr ""
 
 #: crates/ui/ui/pages/channels/input.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Digital gain"
 msgstr ""
 
 #: crates/ui/ui/pages/channels/input.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Instrument gain"
 msgstr ""
 
@@ -1507,22 +1524,27 @@ msgstr ""
 
 #: crates/ui/ui/pages/console/pads.slint
 #: app/src/pages/pads.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Lime"
 msgstr ""
 
 #: crates/ui/ui/pages/console/pads.slint
 #: app/src/pages/pads.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Green"
 msgstr ""
 
 #: crates/ui/ui/pages/console/pads.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Turquoise"
 msgstr ""
 
 #: crates/ui/ui/pages/console/pads.slint
 #: app/src/pages/channels/render.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Sky blue"
 msgstr ""
@@ -1543,6 +1565,7 @@ msgstr ""
 
 #: crates/ui/ui/pages/console/pads.slint
 #: app/src/pages/pads.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Purple"
 msgstr ""
@@ -1775,6 +1798,8 @@ msgstr ""
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 #: crates/ui/ui/pages/mixes/settings.slint
+#: crates/device/src/restore/build.rs
+#, rust-format
 msgid "Headphones"
 msgstr ""
 
@@ -2016,12 +2041,14 @@ msgstr ""
 
 #: crates/ui/ui/pages/mixes/settings.slint
 #: app/src/pages/channels/render.rs
-#: crates/device/src/inputs.rs
+#: app/src/pages/shows.rs
 #, rust-format
 msgid "Level"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/settings.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Bluetooth level"
 msgstr ""
 
@@ -2038,10 +2065,14 @@ msgid "Mute Bluetooth"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/settings.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Bluetooth mute"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/settings.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Bluetooth auto-mute"
 msgstr ""
 
@@ -2058,6 +2089,7 @@ msgstr ""
 
 #: crates/ui/ui/pages/mixes/settings.slint
 #: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Output delay"
 msgstr ""
@@ -2129,6 +2161,8 @@ msgid "Other sources drop by"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes/settings.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Ducker depth"
 msgstr ""
 
@@ -2214,6 +2248,8 @@ msgid "Undo {}"
 msgstr ""
 
 #: crates/ui/ui/pages/mixes.slint
+#: crates/device/src/restore/build.rs
+#, rust-format
 msgid "Outputs"
 msgstr ""
 
@@ -2397,16 +2433,22 @@ msgstr ""
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Toggle"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "One shot"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Hold"
 msgstr ""
 
@@ -2910,6 +2952,8 @@ msgstr ""
 
 #: crates/ui/ui/pages/pads/record.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Name"
 msgstr ""
 
@@ -3180,6 +3224,8 @@ msgid "When pressed"
 msgstr ""
 
 #: crates/ui/ui/pages/pads/trim.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Loop"
 msgstr ""
 
@@ -3188,6 +3234,8 @@ msgid "Plays again and again until it is stopped."
 msgstr ""
 
 #: crates/ui/ui/pages/pads/trim.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Replay"
 msgstr ""
 
@@ -3574,6 +3622,7 @@ msgstr ""
 
 #: crates/ui/ui/pages/recordings/advanced.slint
 #: crates/device/src/mixes.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Pre-fader"
 msgstr ""
@@ -4153,6 +4202,7 @@ msgstr ""
 
 #: crates/ui/ui/pages/settings/console.slint
 #: app/src/pages/settings_index.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Automatic brightness"
 msgstr ""
@@ -4186,6 +4236,7 @@ msgstr ""
 
 #: crates/ui/ui/pages/settings/console.slint
 #: app/src/pages/settings_index.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Meters"
 msgstr ""
@@ -4196,6 +4247,7 @@ msgstr ""
 
 #: crates/ui/ui/pages/settings/console.slint
 #: app/src/pages/settings_index.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "MIDI control"
 msgstr ""
@@ -4348,6 +4400,8 @@ msgid "Appearance and language"
 msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+#: crates/device/src/restore/build.rs
+#, rust-format
 msgid "Theme"
 msgstr ""
 
@@ -4356,6 +4410,8 @@ msgid "System follows the light or dark setting of this computer. When it has no
 msgstr ""
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Language"
 msgstr ""
 
@@ -5234,6 +5290,9 @@ msgid "Sources and pads of the board"
 msgstr ""
 
 #: crates/ui/ui/pages/shows/parts.slint
+#: crates/device/src/restore/build.rs
+#: crates/device/src/restore.rs
+#, rust-format
 msgid "Inputs"
 msgstr ""
 
@@ -5341,6 +5400,8 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: crates/ui/ui/pages/shows/restore.slint
+#: crates/device/src/restore/build.rs
+#, rust-format
 msgid "Faders"
 msgstr ""
 
@@ -5696,6 +5757,9 @@ msgid "In use elsewhere"
 msgstr ""
 
 #: crates/ui/ui/shell/navigation.slint
+#: crates/device/src/restore/build.rs
+#: crates/device/src/restore.rs
+#, rust-format
 msgid "Mixes"
 msgstr ""
 
@@ -6011,6 +6075,144 @@ msgstr ""
 #: app/src/mix_profiles.rs
 #, rust-format
 msgid "{file} cannot be read, so it was left alone"
+msgstr ""
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Space"
+msgstr ""
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Enter"
+msgstr ""
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Tab"
+msgstr ""
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Escape"
+msgstr ""
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Backspace"
+msgstr ""
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Delete"
+msgstr ""
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Insert"
+msgstr ""
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Home"
+msgstr ""
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "End"
+msgstr ""
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Page Up"
+msgstr ""
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Page Down"
+msgstr ""
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Left"
+msgstr ""
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Up"
+msgstr ""
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Right"
+msgstr ""
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Down"
+msgstr ""
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Menu"
+msgstr ""
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Pause"
+msgstr ""
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Scroll Lock"
+msgstr ""
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Print Screen"
+msgstr ""
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Ctrl"
+msgstr ""
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Alt"
+msgstr ""
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Shift"
+msgstr ""
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Super"
 msgstr ""
 
 #: app/src/computer/snapshot.rs
@@ -6677,6 +6879,7 @@ msgstr ""
 
 #: app/src/pad_save.rs
 #: app/src/pages/mixes.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Pad {number}"
 msgstr ""
@@ -6823,11 +7026,13 @@ msgstr ""
 
 #: app/src/pages/app_settings.rs
 #: app/src/pages/pads/record.rs
+#: crates/device/src/restore/build.rs
 #, rust-format
 msgid "Channel {channel}"
 msgstr ""
 
 #: app/src/pages/app_settings.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Data"
 msgstr ""
@@ -7192,6 +7397,7 @@ msgstr ""
 
 #: app/src/pages/channels/render.rs
 #: crates/device/src/level.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "{value} dB"
 msgstr ""
@@ -7217,16 +7423,19 @@ msgid "Right"
 msgstr ""
 
 #: app/src/pages/channels/render.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Depth"
 msgstr ""
 
 #: app/src/pages/channels/render.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Sparkle"
 msgstr ""
 
 #: app/src/pages/channels/render.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Punch"
 msgstr ""
@@ -7272,11 +7481,13 @@ msgid "High Q"
 msgstr ""
 
 #: app/src/pages/channels/render.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Big Bottom tune"
 msgstr ""
 
 #: app/src/pages/channels/render.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Big Bottom drive"
 msgstr ""
@@ -7497,7 +7708,6 @@ msgid "{action} on channel {channel}"
 msgstr ""
 
 #: app/src/pages/channels.rs
-#: app/src/pages/pads/session.rs
 #, rust-format
 msgid "Undone: {label}"
 msgstr ""
@@ -9189,6 +9399,7 @@ msgstr ""
 
 #: app/src/pages/pads/options.rs
 #: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Reverb"
 msgstr ""
@@ -9210,6 +9421,7 @@ msgstr ""
 
 #: app/src/pages/pads/options.rs
 #: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Echo"
 msgstr ""
@@ -9221,6 +9433,7 @@ msgstr ""
 
 #: app/src/pages/pads/options.rs
 #: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Pitch shift"
 msgstr ""
@@ -9272,11 +9485,13 @@ msgstr ""
 
 #: app/src/pages/pads/options.rs
 #: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Robot"
 msgstr ""
 
 #: app/src/pages/pads/options.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Robot type"
 msgstr ""
@@ -9298,6 +9513,7 @@ msgstr ""
 
 #: app/src/pages/pads/options.rs
 #: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Voice disguise"
 msgstr ""
@@ -9334,6 +9550,7 @@ msgid "Beep level"
 msgstr ""
 
 #: app/src/pages/pads/options.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Own sound"
 msgstr ""
@@ -9344,21 +9561,25 @@ msgid "Plays a sound of your own instead of the beep. Choose it on the console."
 msgstr ""
 
 #: app/src/pages/pads/options.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Sound file"
 msgstr ""
 
 #: app/src/pages/pads/options.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Fade in"
 msgstr ""
 
 #: app/src/pages/pads/options.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Fade out"
 msgstr ""
 
 #: app/src/pages/pads/options.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Leave the host alone"
 msgstr ""
@@ -9390,6 +9611,7 @@ msgid "Turn on “{own}” to change this."
 msgstr ""
 
 #: app/src/pages/pads/options.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Own message"
 msgstr ""
@@ -9416,11 +9638,13 @@ msgid "Channel"
 msgstr ""
 
 #: app/src/pages/pads/options.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Value when pressed"
 msgstr ""
 
 #: app/src/pages/pads/options.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Value when released"
 msgstr ""
@@ -9604,6 +9828,7 @@ msgstr ""
 
 #: app/src/pages/pads/record.rs
 #: app/src/theme.rs
+#: crates/device/src/restore/build.rs
 #, rust-format
 msgid "System"
 msgstr ""
@@ -9953,7 +10178,12 @@ msgstr ""
 
 #: app/src/pages/pads/session.rs
 #, rust-format
-msgid "Undoing {label}"
+msgid "{label}…"
+msgstr ""
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "Undone."
 msgstr ""
 
 #: app/src/pages/pads/session.rs
@@ -10258,6 +10488,7 @@ msgid "{value} {unit}"
 msgstr ""
 
 #: app/src/pages/settings.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Never"
 msgstr ""
@@ -10290,6 +10521,7 @@ msgstr ""
 
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Time zone"
 msgstr ""
@@ -10337,6 +10569,7 @@ msgstr ""
 
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Daylight saving"
 msgstr ""
@@ -12979,6 +13212,7 @@ msgid "Wireless transmitter"
 msgstr ""
 
 #: crates/device/src/mixes.rs
+#: crates/device/src/restore/build.rs
 #, rust-format
 msgid "Mix-minus"
 msgstr ""
@@ -13122,11 +13356,13 @@ msgid "{device} is not a drive letter"
 msgstr ""
 
 #: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "High-pass filter"
 msgstr ""
 
 #: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Noise gate"
 msgstr ""
@@ -13137,11 +13373,13 @@ msgid "APHEX"
 msgstr ""
 
 #: crates/device/src/processing.rs
+#: crates/device/src/restore/build.rs
 #, rust-format
 msgid "Ducker"
 msgstr ""
 
 #: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Distortion"
 msgstr ""
@@ -13324,6 +13562,81 @@ msgstr ""
 
 #: crates/device/src/restore/build.rs
 #, rust-format
+msgid "Channel V{channel}"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Master"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Effect presets"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Sync mixes"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Sync mix-minus"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Streamer X presets"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Streamer X mixes"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Audio"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Pad effects"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Screen"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Input {list}"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Effects {list}"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Pad {list}"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Preset {list}"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "{pad} effects"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
 msgid "two pads share the same position"
 msgstr ""
 
@@ -13334,7 +13647,22 @@ msgstr ""
 
 #: crates/device/src/restore/build.rs
 #, rust-format
+msgid "Removed"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
 msgid "the pad could not be told from the others"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "its sound is stored in the show; add it from the pad page, which sends the file"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "a sound pad cannot be created without its sound file"
 msgstr ""
 
 #: crates/device/src/restore/build.rs
@@ -13345,6 +13673,16 @@ msgstr ""
 #: crates/device/src/restore/build.rs
 #, rust-format
 msgid "unknown pad type"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Type changed"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Added"
 msgstr ""
 
 #: crates/device/src/restore/build.rs
@@ -13365,6 +13703,11 @@ msgstr ""
 #: crates/device/src/restore/build.rs
 #, rust-format
 msgid "its fader is not of the same kind on this console"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "{source} {property}"
 msgstr ""
 
 #: crates/device/src/restore/build.rs
@@ -13414,6 +13757,11 @@ msgstr ""
 
 #: crates/device/src/restore/build.rs
 #, rust-format
+msgid "{parent}, {kind}"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
 msgid "the show has {saved} and the console {live}; the first {both} are restored"
 msgstr ""
 
@@ -13425,6 +13773,11 @@ msgstr ""
 #: crates/device/src/restore/build.rs
 #, rust-format
 msgid "the show has it but this console does not; the layout differs"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "{title} {number}"
 msgstr ""
 
 #: crates/device/src/restore/build.rs
@@ -13448,8 +13801,34 @@ msgid "the output does not use its custom mix in the show, so they are not heard
 msgstr ""
 
 #: crates/device/src/restore/build.rs
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "none"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "follows the fader"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "{source} custom level"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
 #, rust-format
 msgid "the show holds no level for it"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Effects {number}"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Effect preset {number}"
 msgstr ""
 
 #: crates/device/src/restore/build.rs
@@ -13459,7 +13838,32 @@ msgstr ""
 
 #: crates/device/src/restore/build.rs
 #, rust-format
+msgid "Sync mix {number}"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
 msgid "{output} mix-minus"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Sync mix-minus {number}"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Streamer X preset {number}"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Streamer X mix {number}"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "The show"
 msgstr ""
 
 #: crates/device/src/restore/build.rs
@@ -13587,6 +13991,41 @@ msgstr ""
 msgid "writing these levels was never tried on a real console and may cut the sound"
 msgstr ""
 
+#: crates/device/src/restore/classify.rs
+#, rust-format
+msgid "change it on the console: it restarts its USB connection, which would stop the restore"
+msgstr ""
+
+#: crates/device/src/restore/classify.rs
+#, rust-format
+msgid "the format of effect presets is not confirmed; save it again on the console"
+msgstr ""
+
+#: crates/device/src/restore/classify.rs
+#, rust-format
+msgid "the file it points to is not stored in the show"
+msgstr ""
+
+#: crates/device/src/restore/console.rs
+#, rust-format
+msgid "no error"
+msgstr ""
+
+#: crates/device/src/restore/console.rs
+#, rust-format
+msgid "the console has no drive to export the show to"
+msgstr ""
+
+#: crates/device/src/restore/console.rs
+#, rust-format
+msgid "the console reported error {code}"
+msgstr ""
+
+#: crates/device/src/restore/console.rs
+#, rust-format
+msgid "switching shows from the computer is not supported: the console properties that do it are not confirmed and can make it stop answering"
+msgstr ""
+
 #: crates/device/src/restore/execute.rs
 #, rust-format
 msgid "The restore did not start: {why}."
@@ -13615,6 +14054,11 @@ msgstr ""
 #: crates/device/src/restore/execute.rs
 #, rust-format
 msgid "The console did not send its state, so the result could not be checked."
+msgstr ""
+
+#: crates/device/src/restore/execute.rs
+#, rust-format
+msgid "The console did not apply the structure changes, so the other stages were not attempted."
 msgstr ""
 
 #: crates/device/src/restore/execute.rs
@@ -13657,6 +14101,606 @@ msgstr ""
 msgid "the console is in transfer mode; leave it first"
 msgstr ""
 
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "reset by the console"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Effect preset"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Talkback"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Bypass processing"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Advanced processing"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "EQ low band"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "EQ mid band"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "EQ high band"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Pan position"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Left pan"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Right pan"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Aural Exciter tune"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Aural Exciter mix"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "EQ low gain"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "EQ low shelf"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "EQ low Q"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "EQ mid gain"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "EQ mid bell"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "EQ mid Q"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "EQ high gain"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "EQ high bell"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "EQ high Q"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "High-pass filter frequency"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "High-pass filter slope"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Noise gate threshold"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Noise gate attack"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Noise gate hold"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Noise gate release"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Noise gate range"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Noise gate hysteresis"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "De-esser threshold"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "De-esser ratio"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "De-esser attack"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "De-esser release"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "De-esser gain"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "De-esser frequency"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Compressor threshold"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Compressor ratio"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Compressor attack"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Compressor release"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Compressor gain"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Microphone type"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Phantom power (48 V)"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Disabled"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Mix mode"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Preset name"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Preset created"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Active preset"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Monitor level"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Monitor fixed level"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Monitor mute"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Monitor auto-mute"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Multitrack bypass"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Recording without processing"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Multitrack recording"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Type"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Compellor threshold"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Compellor attack"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Compellor release"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Compellor gain"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Output delay time"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Reverb mix"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Reverb low cut"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Reverb high cut"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Echo mix"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Echo decay"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Echo delay"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Echo low cut"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Echo high cut"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Distortion intensity"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Reverb model"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Pitch shift in semitones"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Delay before dimming"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Brightness"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Brightness of lit buttons"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Brightness of unlit buttons"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Record button"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Vibration"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Date and time on the home screen"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "24-hour clock"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Play mode"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Message sent"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Mixer action"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Call slot"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Effect trigger"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Mixer trigger"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Trigger mode"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Trigger type"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Effect input"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Sync pad type"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Trigger control"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "MIDI channel"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Sound start"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Sound end"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Mixer fade in"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Mixer fade out"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Back channel to microphone 2"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Back channel to microphone 3"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Back channel to microphone 4"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Back channel to USB 1 chat"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Back channel to USB 2 main"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Back channel to Bluetooth"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Back channel to caller 1"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Back channel to caller 2"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Back channel to caller 3"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "USB multitrack mode"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Effect preset contents"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Beep sound file"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "{title}: {what}"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "{label} set again to {after}"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "{label} turned on"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "{label} turned off"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "{label} changed"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "{label} from {before} to {after}"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "{percent}%"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "{minutes} min"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "{seconds} s"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "\"{text}\""
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "not available"
+msgstr ""
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Pad {number} \"{name}\""
+msgstr ""
+
 #: crates/device/src/restore/ranges.rs
 #, rust-format
 msgid "the value is outside the range the console accepts"
@@ -13675,6 +14719,11 @@ msgstr ""
 #: crates/device/src/restore.rs
 #, rust-format
 msgid "Channels and inputs"
+msgstr ""
+
+#: crates/device/src/restore.rs
+#, rust-format
+msgid "Structure"
 msgstr ""
 
 #: crates/device/src/safety.rs

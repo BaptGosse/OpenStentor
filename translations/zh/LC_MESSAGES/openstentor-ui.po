@@ -89,6 +89,8 @@ msgid "Show the restore"
 msgstr "显示还原情况"
 
 #: crates/ui/ui/components/dial.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Microphone gain"
 msgstr "麦克风增益"
 
@@ -124,6 +126,8 @@ msgstr "选择"
 
 #: crates/ui/ui/components/fields.slint
 #: crates/ui/ui/pages/console/pads.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Colour"
 msgstr "颜色"
 
@@ -238,12 +242,14 @@ msgstr "噪声门"
 
 #: crates/ui/ui/pages/channels/chain.slint
 #: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "De-esser"
 msgstr "去齿音"
 
 #: crates/ui/ui/pages/channels/chain.slint
 #: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Compressor"
 msgstr "压缩器"
@@ -256,6 +262,8 @@ msgid "EQ"
 msgstr "EQ"
 
 #: crates/ui/ui/pages/channels/chain.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Aphex"
 msgstr "Aphex"
 
@@ -276,6 +284,7 @@ msgstr "Compellor"
 #: crates/ui/ui/pages/channels/chain.slint
 #: crates/ui/ui/pages/channels/processors.slint
 #: crates/ui/ui/pages/pads/kinds.slint
+#, rust-format
 msgid "Effects"
 msgstr "效果"
 
@@ -403,6 +412,7 @@ msgstr "处理前"
 #: crates/ui/ui/pages/channels/header.slint
 #: crates/ui/ui/pages/shows/parts.slint
 #: crates/ui/ui/shell/navigation.slint
+#, rust-format
 msgid "Channels"
 msgstr "通道"
 
@@ -437,6 +447,7 @@ msgstr "还没有复制任何内容"
 #: crates/ui/ui/pages/channels/input.slint
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/mixes/check.slint
+#, rust-format
 msgid "Source"
 msgstr "来源"
 
@@ -465,6 +476,8 @@ msgid "Phase"
 msgstr "相位"
 
 #: crates/ui/ui/pages/channels/input.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Phase flip"
 msgstr "相位翻转"
 
@@ -505,10 +518,14 @@ msgid "Gain control"
 msgstr "增益控制"
 
 #: crates/ui/ui/pages/channels/input.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Digital gain"
 msgstr "数字增益"
 
 #: crates/ui/ui/pages/channels/input.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Instrument gain"
 msgstr "乐器增益"
 
@@ -1508,22 +1525,27 @@ msgstr "黄色"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: app/src/pages/pads.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Lime"
 msgstr "青柠色"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: app/src/pages/pads.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Green"
 msgstr "绿色"
 
 #: crates/ui/ui/pages/console/pads.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Turquoise"
 msgstr "绿松石色"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: app/src/pages/channels/render.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Sky blue"
 msgstr "天蓝色"
@@ -1544,6 +1566,7 @@ msgstr "紫罗兰色"
 
 #: crates/ui/ui/pages/console/pads.slint
 #: app/src/pages/pads.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Purple"
 msgstr "紫色"
@@ -1776,6 +1799,8 @@ msgstr "{}"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 #: crates/ui/ui/pages/mixes/settings.slint
+#: crates/device/src/restore/build.rs
+#, rust-format
 msgid "Headphones"
 msgstr "耳机"
 
@@ -2017,12 +2042,14 @@ msgstr "Bluetooth"
 
 #: crates/ui/ui/pages/mixes/settings.slint
 #: app/src/pages/channels/render.rs
-#: crates/device/src/inputs.rs
+#: app/src/pages/shows.rs
 #, rust-format
 msgid "Level"
 msgstr "电平"
 
 #: crates/ui/ui/pages/mixes/settings.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Bluetooth level"
 msgstr "Bluetooth 电平"
 
@@ -2039,10 +2066,14 @@ msgid "Mute Bluetooth"
 msgstr "将 Bluetooth 静音"
 
 #: crates/ui/ui/pages/mixes/settings.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Bluetooth mute"
 msgstr "Bluetooth 静音"
 
 #: crates/ui/ui/pages/mixes/settings.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Bluetooth auto-mute"
 msgstr "Bluetooth 自动静音"
 
@@ -2059,6 +2090,7 @@ msgstr "延迟主混音"
 
 #: crates/ui/ui/pages/mixes/settings.slint
 #: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Output delay"
 msgstr "输出延迟"
@@ -2130,6 +2162,8 @@ msgid "Other sources drop by"
 msgstr "其他来源降低"
 
 #: crates/ui/ui/pages/mixes/settings.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Ducker depth"
 msgstr "闪避深度"
 
@@ -2213,6 +2247,8 @@ msgid "Undo {}"
 msgstr "撤销 {}"
 
 #: crates/ui/ui/pages/mixes.slint
+#: crates/device/src/restore/build.rs
+#, rust-format
 msgid "Outputs"
 msgstr "输出"
 
@@ -2396,16 +2432,22 @@ msgstr "按下时"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Toggle"
 msgstr "切换"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "One shot"
 msgstr "单次播放"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/model.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Hold"
 msgstr "按住"
 
@@ -2909,6 +2951,8 @@ msgstr "保留整段录音"
 
 #: crates/ui/ui/pages/pads/record.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Name"
 msgstr "名称"
 
@@ -3179,6 +3223,8 @@ msgid "When pressed"
 msgstr "按下时"
 
 #: crates/ui/ui/pages/pads/trim.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Loop"
 msgstr "循环"
 
@@ -3187,6 +3233,8 @@ msgid "Plays again and again until it is stopped."
 msgstr "不断重复播放，直到被停止。"
 
 #: crates/ui/ui/pages/pads/trim.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Replay"
 msgstr "重播"
 
@@ -3573,6 +3621,7 @@ msgstr "仅混音"
 
 #: crates/ui/ui/pages/recordings/advanced.slint
 #: crates/device/src/mixes.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Pre-fader"
 msgstr "推子前"
@@ -4150,6 +4199,7 @@ msgstr "屏幕和灯光"
 
 #: crates/ui/ui/pages/settings/console.slint
 #: app/src/pages/settings_index.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Automatic brightness"
 msgstr "自动亮度"
@@ -4183,6 +4233,7 @@ msgstr "触感反馈"
 
 #: crates/ui/ui/pages/settings/console.slint
 #: app/src/pages/settings_index.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Meters"
 msgstr "电平表"
@@ -4193,6 +4244,7 @@ msgstr "调音台屏幕上的电平表"
 
 #: crates/ui/ui/pages/settings/console.slint
 #: app/src/pages/settings_index.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "MIDI control"
 msgstr "MIDI 控制"
@@ -4345,6 +4397,8 @@ msgid "Appearance and language"
 msgstr "外观和语言"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+#: crates/device/src/restore/build.rs
+#, rust-format
 msgid "Theme"
 msgstr "主题"
 
@@ -4353,6 +4407,8 @@ msgid "System follows the light or dark setting of this computer. When it has no
 msgstr "“系统”会跟随这台电脑的浅色或深色设置。如果它没有这类设置，主题就是浅色。"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
+#: crates/device/src/restore/labels.rs
+#, rust-format
 msgid "Language"
 msgstr "语言"
 
@@ -5231,6 +5287,9 @@ msgid "Sources and pads of the board"
 msgstr "音效板的来源和音效垫"
 
 #: crates/ui/ui/pages/shows/parts.slint
+#: crates/device/src/restore/build.rs
+#: crates/device/src/restore.rs
+#, rust-format
 msgid "Inputs"
 msgstr "输入"
 
@@ -5336,6 +5395,8 @@ msgid_plural "{n} changes above need your agreement"
 msgstr[0] "上面有 {n} 项更改需要你同意"
 
 #: crates/ui/ui/pages/shows/restore.slint
+#: crates/device/src/restore/build.rs
+#, rust-format
 msgid "Faders"
 msgstr "推子"
 
@@ -5689,6 +5750,9 @@ msgid "In use elsewhere"
 msgstr "在别处使用中"
 
 #: crates/ui/ui/shell/navigation.slint
+#: crates/device/src/restore/build.rs
+#: crates/device/src/restore.rs
+#, rust-format
 msgid "Mixes"
 msgstr "混音"
 
@@ -6003,6 +6067,144 @@ msgstr "没有可录制的内容"
 #, rust-format
 msgid "{file} cannot be read, so it was left alone"
 msgstr "无法读取 {file}，已保持原样"
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Space"
+msgstr "空格"
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Enter"
+msgstr "回车"
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Tab"
+msgstr "Tab"
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Escape"
+msgstr "Esc"
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Backspace"
+msgstr "退格"
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Delete"
+msgstr "Delete"
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Insert"
+msgstr "Insert"
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Home"
+msgstr "Home"
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "End"
+msgstr "End"
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Page Up"
+msgstr "Page Up"
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Page Down"
+msgstr "Page Down"
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Left"
+msgstr "左"
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Up"
+msgstr "上"
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Right"
+msgstr "右"
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Down"
+msgstr "下"
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Menu"
+msgstr "菜单"
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Pause"
+msgstr "Pause"
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Scroll Lock"
+msgstr "Scroll Lock"
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Print Screen"
+msgstr "Print Screen"
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Ctrl"
+msgstr "Ctrl"
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Alt"
+msgstr "Alt"
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Shift"
+msgstr "Shift"
+
+#: app/src/chord.rs
+#, rust-format
+msgctxt "key"
+msgid "Super"
+msgstr "Super"
 
 #: app/src/computer/snapshot.rs
 #: app/src/pages/pads/record.rs
@@ -6664,6 +6866,7 @@ msgstr "第 {bank} 组，音效垫 {pad}"
 
 #: app/src/pad_save.rs
 #: app/src/pages/mixes.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Pad {number}"
 msgstr "音效垫 {number}"
@@ -6809,11 +7012,13 @@ msgstr "任意通道"
 
 #: app/src/pages/app_settings.rs
 #: app/src/pages/pads/record.rs
+#: crates/device/src/restore/build.rs
 #, rust-format
 msgid "Channel {channel}"
 msgstr "通道 {channel}"
 
 #: app/src/pages/app_settings.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Data"
 msgstr "数据"
@@ -7178,6 +7383,7 @@ msgstr "代码 {code}"
 
 #: app/src/pages/channels/render.rs
 #: crates/device/src/level.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "{value} dB"
 msgstr "{value} dB"
@@ -7203,16 +7409,19 @@ msgid "Right"
 msgstr "右"
 
 #: app/src/pages/channels/render.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Depth"
 msgstr "深度"
 
 #: app/src/pages/channels/render.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Sparkle"
 msgstr "闪耀"
 
 #: app/src/pages/channels/render.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Punch"
 msgstr "冲击"
@@ -7258,11 +7467,13 @@ msgid "High Q"
 msgstr "高频 Q"
 
 #: app/src/pages/channels/render.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Big Bottom tune"
 msgstr "Big Bottom 调谐"
 
 #: app/src/pages/channels/render.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Big Bottom drive"
 msgstr "Big Bottom 驱动"
@@ -7483,7 +7694,6 @@ msgid "{action} on channel {channel}"
 msgstr "通道 {channel}：{action}"
 
 #: app/src/pages/channels.rs
-#: app/src/pages/pads/session.rs
 #, rust-format
 msgid "Undone: {label}"
 msgstr "已撤销：{label}"
@@ -9161,6 +9371,7 @@ msgstr "请先打开混响。"
 
 #: app/src/pages/pads/options.rs
 #: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Reverb"
 msgstr "混响"
@@ -9182,6 +9393,7 @@ msgstr "请先打开回声。"
 
 #: app/src/pages/pads/options.rs
 #: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Echo"
 msgstr "回声"
@@ -9193,6 +9405,7 @@ msgstr "重复次数"
 
 #: app/src/pages/pads/options.rs
 #: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Pitch shift"
 msgstr "变调"
@@ -9244,11 +9457,13 @@ msgstr "请先打开机器人。"
 
 #: app/src/pages/pads/options.rs
 #: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Robot"
 msgstr "机器人"
 
 #: app/src/pages/pads/options.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Robot type"
 msgstr "机器人类型"
@@ -9270,6 +9485,7 @@ msgstr "{value} %，仅显示"
 
 #: app/src/pages/pads/options.rs
 #: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Voice disguise"
 msgstr "变声"
@@ -9306,6 +9522,7 @@ msgid "Beep level"
 msgstr "哔声电平"
 
 #: app/src/pages/pads/options.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Own sound"
 msgstr "自己的声音"
@@ -9316,21 +9533,25 @@ msgid "Plays a sound of your own instead of the beep. Choose it on the console."
 msgstr "用你自己的声音代替哔声。请在调音台上选择。"
 
 #: app/src/pages/pads/options.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Sound file"
 msgstr "声音文件"
 
 #: app/src/pages/pads/options.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Fade in"
 msgstr "淡入"
 
 #: app/src/pages/pads/options.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Fade out"
 msgstr "淡出"
 
 #: app/src/pages/pads/options.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Leave the host alone"
 msgstr "不影响主持人"
@@ -9362,6 +9583,7 @@ msgid "Turn on “{own}” to change this."
 msgstr "打开“{own}”才能更改。"
 
 #: app/src/pages/pads/options.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Own message"
 msgstr "自定义消息"
@@ -9388,11 +9610,13 @@ msgid "Channel"
 msgstr "MIDI 通道"
 
 #: app/src/pages/pads/options.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Value when pressed"
 msgstr "按下时的值"
 
 #: app/src/pages/pads/options.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Value when released"
 msgstr "松开时的值"
@@ -9576,6 +9800,7 @@ msgstr "输入 {input}"
 
 #: app/src/pages/pads/record.rs
 #: app/src/theme.rs
+#: crates/device/src/restore/build.rs
 #, rust-format
 msgid "System"
 msgstr "系统"
@@ -9921,8 +10146,13 @@ msgstr "请等当前传输结束后再撤销。"
 
 #: app/src/pages/pads/session.rs
 #, rust-format
-msgid "Undoing {label}"
-msgstr "正在撤销 {label}"
+msgid "{label}…"
+msgstr "{label}…"
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "Undone."
+msgstr "已撤销。"
 
 #: app/src/pages/pads/session.rs
 #, rust-format
@@ -10225,6 +10455,7 @@ msgid "{value} {unit}"
 msgstr "{value} {unit}"
 
 #: app/src/pages/settings.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Never"
 msgstr "从不"
@@ -10257,6 +10488,7 @@ msgstr "在调音台上设置"
 
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Time zone"
 msgstr "时区"
@@ -10304,6 +10536,7 @@ msgstr "调音台没有传送它们的设置"
 
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Daylight saving"
 msgstr "夏令时"
@@ -12932,6 +13165,7 @@ msgid "Wireless transmitter"
 msgstr "无线发射器"
 
 #: crates/device/src/mixes.rs
+#: crates/device/src/restore/build.rs
 #, rust-format
 msgid "Mix-minus"
 msgstr "Mix-Minus"
@@ -13075,11 +13309,13 @@ msgid "{device} is not a drive letter"
 msgstr "{device} 不是盘符"
 
 #: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "High-pass filter"
 msgstr "高通滤波器"
 
 #: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Noise gate"
 msgstr "噪声门"
@@ -13090,11 +13326,13 @@ msgid "APHEX"
 msgstr "APHEX"
 
 #: crates/device/src/processing.rs
+#: crates/device/src/restore/build.rs
 #, rust-format
 msgid "Ducker"
 msgstr "闪避"
 
 #: crates/device/src/processing.rs
+#: crates/device/src/restore/labels.rs
 #, rust-format
 msgid "Distortion"
 msgstr "失真"
@@ -13277,6 +13515,81 @@ msgstr "调音台重启大约需要八秒：OpenStentor 会自动重新连接。
 
 #: crates/device/src/restore/build.rs
 #, rust-format
+msgid "Channel V{channel}"
+msgstr "通道 V{channel}"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Master"
+msgstr "主控"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Effect presets"
+msgstr "效果预设"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Sync mixes"
+msgstr "同步混音"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Sync mix-minus"
+msgstr "同步 Mix-minus"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Streamer X presets"
+msgstr "Streamer X 预设"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Streamer X mixes"
+msgstr "Streamer X 混音"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Audio"
+msgstr "音频"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Pad effects"
+msgstr "音效垫效果"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Screen"
+msgstr "屏幕"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Input {list}"
+msgstr "输入 {list}"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Effects {list}"
+msgstr "效果 {list}"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Pad {list}"
+msgstr "音效垫 {list}"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Preset {list}"
+msgstr "预设 {list}"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "{pad} effects"
+msgstr "{pad} 的效果"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
 msgid "two pads share the same position"
 msgstr "两个音效垫的位置相同"
 
@@ -13287,8 +13600,23 @@ msgstr "不在 Show 里；保留下来，是为了不删除它的声音文件"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
+msgid "Removed"
+msgstr "已移除"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
 msgid "the pad could not be told from the others"
 msgstr "无法把这个音效垫和其他音效垫区分开"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "its sound is stored in the show; add it from the pad page, which sends the file"
+msgstr "它的声音保存在 Show 中；请在音效垫页面添加，该页面会发送文件"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "a sound pad cannot be created without its sound file"
+msgstr "没有声音文件就无法创建声音音效垫"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
@@ -13299,6 +13627,16 @@ msgstr "替换声音类的音效垫会删除它的声音文件"
 #, rust-format
 msgid "unknown pad type"
 msgstr "未知的音效垫类型"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Type changed"
+msgstr "类型已更改"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Added"
+msgstr "已添加"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
@@ -13319,6 +13657,11 @@ msgstr "调音台和 Show 的推子数量不同"
 #, rust-format
 msgid "its fader is not of the same kind on this console"
 msgstr "它的推子在这台调音台上类型不同"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "{source} {property}"
+msgstr "{property}（{source}）"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
@@ -13367,6 +13710,11 @@ msgstr "无法把它和调音台上相似的项区分开"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
+msgid "{parent}, {kind}"
+msgstr "{parent}，{kind}"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
 msgid "the show has {saved} and the console {live}; the first {both} are restored"
 msgstr "Show 里有 {saved} 个，调音台上有 {live} 个；前 {both} 个会被还原"
 
@@ -13379,6 +13727,11 @@ msgstr "其中两个的位置相同"
 #, rust-format
 msgid "the show has it but this console does not; the layout differs"
 msgstr "Show 里有，但这台调音台没有；布局不同"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "{title} {number}"
+msgstr "{title} {number}"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
@@ -13401,9 +13754,35 @@ msgid "the output does not use its custom mix in the show, so they are not heard
 msgstr "在 Show 里，这个输出没有使用它的自定义混音，所以听不到它们"
 
 #: crates/device/src/restore/build.rs
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "none"
+msgstr "无"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "follows the fader"
+msgstr "跟随推子"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "{source} custom level"
+msgstr "自定义电平（{source}）"
+
+#: crates/device/src/restore/build.rs
 #, rust-format
 msgid "the show holds no level for it"
 msgstr "Show 里没有它的电平"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Effects {number}"
+msgstr "效果 {number}"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Effect preset {number}"
+msgstr "效果预设 {number}"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
@@ -13412,8 +13791,33 @@ msgstr "未还原：不认识这类设置"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
+msgid "Sync mix {number}"
+msgstr "同步混音 {number}"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
 msgid "{output} mix-minus"
 msgstr "{output} Mix-Minus"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Sync mix-minus {number}"
+msgstr "同步 Mix-minus {number}"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Streamer X preset {number}"
+msgstr "Streamer X 预设 {number}"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "Streamer X mix {number}"
+msgstr "Streamer X 混音 {number}"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "The show"
+msgstr "Show"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
@@ -13540,6 +13944,41 @@ msgstr "现在静音或很小的声音可能立刻被听到，直播时也一样
 msgid "writing these levels was never tried on a real console and may cut the sound"
 msgstr "写入这些电平从未在真实的调音台上试过，可能会让声音中断"
 
+#: crates/device/src/restore/classify.rs
+#, rust-format
+msgid "change it on the console: it restarts its USB connection, which would stop the restore"
+msgstr "请在调音台上修改：这会重启它的 USB 连接，从而中断还原"
+
+#: crates/device/src/restore/classify.rs
+#, rust-format
+msgid "the format of effect presets is not confirmed; save it again on the console"
+msgstr "效果预设的格式尚未确认；请在调音台上重新保存"
+
+#: crates/device/src/restore/classify.rs
+#, rust-format
+msgid "the file it points to is not stored in the show"
+msgstr "它指向的文件没有保存在 Show 中"
+
+#: crates/device/src/restore/console.rs
+#, rust-format
+msgid "no error"
+msgstr "没有错误"
+
+#: crates/device/src/restore/console.rs
+#, rust-format
+msgid "the console has no drive to export the show to"
+msgstr "调音台没有可导出 Show 的存储设备"
+
+#: crates/device/src/restore/console.rs
+#, rust-format
+msgid "the console reported error {code}"
+msgstr "调音台报告了错误 {code}"
+
+#: crates/device/src/restore/console.rs
+#, rust-format
+msgid "switching shows from the computer is not supported: the console properties that do it are not confirmed and can make it stop answering"
+msgstr "不支持从电脑切换 Show：负责切换的调音台属性尚未确认，可能导致调音台不再响应"
+
 #: crates/device/src/restore/execute.rs
 #, rust-format
 msgid "The restore did not start: {why}."
@@ -13569,6 +14008,11 @@ msgstr "调音台在 {stage} 阶段之后没有发回它的状态，所以还原
 #, rust-format
 msgid "The console did not send its state, so the result could not be checked."
 msgstr "调音台没有发回它的状态，所以无法核对结果。"
+
+#: crates/device/src/restore/execute.rs
+#, rust-format
+msgid "The console did not apply the structure changes, so the other stages were not attempted."
+msgstr "调音台没有应用结构更改，因此没有尝试其余阶段。"
 
 #: crates/device/src/restore/execute.rs
 #, rust-format
@@ -13610,6 +14054,606 @@ msgstr "调音台正忙于 Show 的导入、导出或创建"
 msgid "the console is in transfer mode; leave it first"
 msgstr "调音台处于传输模式；请先退出"
 
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "reset by the console"
+msgstr "已被调音台重置"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Effect preset"
+msgstr "效果预设"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Talkback"
+msgstr "对讲"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Bypass processing"
+msgstr "绕过处理"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Advanced processing"
+msgstr "高级处理"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "EQ low band"
+msgstr "EQ 低频段"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "EQ mid band"
+msgstr "EQ 中频段"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "EQ high band"
+msgstr "EQ 高频段"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Pan position"
+msgstr "声像位置"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Left pan"
+msgstr "左声像"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Right pan"
+msgstr "右声像"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Aural Exciter tune"
+msgstr "Aural Exciter 调谐"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Aural Exciter mix"
+msgstr "Aural Exciter 混合"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "EQ low gain"
+msgstr "EQ 低频增益"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "EQ low shelf"
+msgstr "EQ 低频搁架"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "EQ low Q"
+msgstr "EQ 低频 Q 值"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "EQ mid gain"
+msgstr "EQ 中频增益"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "EQ mid bell"
+msgstr "EQ 中频钟形"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "EQ mid Q"
+msgstr "EQ 中频 Q 值"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "EQ high gain"
+msgstr "EQ 高频增益"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "EQ high bell"
+msgstr "EQ 高频钟形"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "EQ high Q"
+msgstr "EQ 高频 Q 值"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "High-pass filter frequency"
+msgstr "高通滤波器频率"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "High-pass filter slope"
+msgstr "高通滤波器斜率"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Noise gate threshold"
+msgstr "噪声门阈值"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Noise gate attack"
+msgstr "噪声门启动时间"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Noise gate hold"
+msgstr "噪声门保持时间"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Noise gate release"
+msgstr "噪声门释放时间"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Noise gate range"
+msgstr "噪声门衰减范围"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Noise gate hysteresis"
+msgstr "噪声门滞后"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "De-esser threshold"
+msgstr "去齿音阈值"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "De-esser ratio"
+msgstr "去齿音压缩比"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "De-esser attack"
+msgstr "去齿音启动时间"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "De-esser release"
+msgstr "去齿音释放时间"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "De-esser gain"
+msgstr "去齿音增益"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "De-esser frequency"
+msgstr "去齿音频率"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Compressor threshold"
+msgstr "压缩器阈值"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Compressor ratio"
+msgstr "压缩器压缩比"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Compressor attack"
+msgstr "压缩器启动时间"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Compressor release"
+msgstr "压缩器释放时间"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Compressor gain"
+msgstr "压缩器增益"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Microphone type"
+msgstr "麦克风类型"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Phantom power (48 V)"
+msgstr "幻象电源（48 V）"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Disabled"
+msgstr "已停用"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Mix mode"
+msgstr "混音模式"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Preset name"
+msgstr "预设名称"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Preset created"
+msgstr "预设已创建"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Active preset"
+msgstr "当前预设"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Monitor level"
+msgstr "监听电平"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Monitor fixed level"
+msgstr "监听固定电平"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Monitor mute"
+msgstr "监听静音"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Monitor auto-mute"
+msgstr "监听自动静音"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Multitrack bypass"
+msgstr "多轨绕过"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Recording without processing"
+msgstr "不经处理录音"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Multitrack recording"
+msgstr "多轨录音"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Type"
+msgstr "类型"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Compellor threshold"
+msgstr "Compellor 阈值"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Compellor attack"
+msgstr "Compellor 启动时间"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Compellor release"
+msgstr "Compellor 释放时间"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Compellor gain"
+msgstr "Compellor 增益"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Output delay time"
+msgstr "输出延迟时间"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Reverb mix"
+msgstr "混响混合量"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Reverb low cut"
+msgstr "混响低切"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Reverb high cut"
+msgstr "混响高切"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Echo mix"
+msgstr "回声混合量"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Echo decay"
+msgstr "回声衰减"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Echo delay"
+msgstr "回声延迟"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Echo low cut"
+msgstr "回声低切"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Echo high cut"
+msgstr "回声高切"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Distortion intensity"
+msgstr "失真强度"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Reverb model"
+msgstr "混响模型"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Pitch shift in semitones"
+msgstr "变调（半音）"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Delay before dimming"
+msgstr "变暗前的延迟"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Brightness"
+msgstr "亮度"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Brightness of lit buttons"
+msgstr "点亮按钮的亮度"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Brightness of unlit buttons"
+msgstr "熄灭按钮的亮度"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Record button"
+msgstr "录音按钮"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Vibration"
+msgstr "振动"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Date and time on the home screen"
+msgstr "主屏幕上的日期和时间"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "24-hour clock"
+msgstr "24 小时制"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Play mode"
+msgstr "播放模式"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Message sent"
+msgstr "发送的消息"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Mixer action"
+msgstr "混音器动作"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Call slot"
+msgstr "通话插槽"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Effect trigger"
+msgstr "效果触发"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Mixer trigger"
+msgstr "混音器触发"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Trigger mode"
+msgstr "触发模式"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Trigger type"
+msgstr "触发类型"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Effect input"
+msgstr "效果输入"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Sync pad type"
+msgstr "同步音效垫类型"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Trigger control"
+msgstr "触发控制器"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "MIDI channel"
+msgstr "MIDI 通道"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Sound start"
+msgstr "声音起点"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Sound end"
+msgstr "声音终点"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Mixer fade in"
+msgstr "混音器淡入"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Mixer fade out"
+msgstr "混音器淡出"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Back channel to microphone 2"
+msgstr "回传到麦克风 2"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Back channel to microphone 3"
+msgstr "回传到麦克风 3"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Back channel to microphone 4"
+msgstr "回传到麦克风 4"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Back channel to USB 1 chat"
+msgstr "回传到 USB 1 聊天"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Back channel to USB 2 main"
+msgstr "回传到 USB 2 主混音"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Back channel to Bluetooth"
+msgstr "回传到 Bluetooth"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Back channel to caller 1"
+msgstr "回传到来电者 1"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Back channel to caller 2"
+msgstr "回传到来电者 2"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Back channel to caller 3"
+msgstr "回传到来电者 3"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "USB multitrack mode"
+msgstr "USB 多轨模式"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Effect preset contents"
+msgstr "效果预设内容"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Beep sound file"
+msgstr "提示音文件"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "{title}: {what}"
+msgstr "{title}：{what}"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "{label} set again to {after}"
+msgstr "{label}：已重新设为 {after}"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "{label} turned on"
+msgstr "{label}：已开启"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "{label} turned off"
+msgstr "{label}：已关闭"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "{label} changed"
+msgstr "{label}：已更改"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "{label} from {before} to {after}"
+msgstr "{label}：从 {before} 改为 {after}"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "{percent}%"
+msgstr "{percent}%"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "{minutes} min"
+msgstr "{minutes} 分钟"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "{seconds} s"
+msgstr "{seconds} 秒"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "\"{text}\""
+msgstr "“{text}”"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "not available"
+msgstr "不可用"
+
+#: crates/device/src/restore/labels.rs
+#, rust-format
+msgid "Pad {number} \"{name}\""
+msgstr "音效垫 {number}“{name}”"
+
 #: crates/device/src/restore/ranges.rs
 #, rust-format
 msgid "the value is outside the range the console accepts"
@@ -13629,6 +14673,11 @@ msgstr "这个值的类型与调音台使用的不同"
 #, rust-format
 msgid "Channels and inputs"
 msgstr "通道和输入"
+
+#: crates/device/src/restore.rs
+#, rust-format
+msgid "Structure"
+msgstr "结构"
 
 #: crates/device/src/safety.rs
 #, rust-format
@@ -14542,6 +15591,10 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#, rust-format
+#~ msgid "Undoing {label}"
+#~ msgstr "正在撤销 {label}"
 
 #, rust-format
 #~ msgid "Hold needs the pad to send a message when it is released. Choose Both under Sends, above."
