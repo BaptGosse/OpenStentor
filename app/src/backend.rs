@@ -510,12 +510,12 @@ mod tests {
         assert_eq!(backend.device(), "Simulated RØDECaster");
         assert!(!backend.pump(Duration::ZERO).expect("pump"));
         backend.transport_mut().change(Change::PropertyChanged {
-            path: vec![0, 0],
+            path: vec![0, 8],
             name: "faderLevel".into(),
             value: Value::Int(127),
         });
         assert!(backend.pump(Duration::from_millis(5)).expect("pump"));
-        assert!((backend.state().strips[0].level - 1.0).abs() < f32::EPSILON);
+        assert!((backend.state().strips[8].level - 1.0).abs() < f32::EPSILON);
     }
 
     /// A console that can stop answering when its state is asked again.

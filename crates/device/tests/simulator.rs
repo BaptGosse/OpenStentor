@@ -142,7 +142,12 @@ fn mix_blocks_follow_the_faders() {
         let fader = tree.at(&strip.fader).expect("fader");
         let position = fader.prop("faderLevel").and_then(Value::as_i64).expect("level") as f32 / 127.0;
         let (level, anchor) = controls::mix_level(&tree, strip).expect("mix");
-        assert!((anchor - position).abs() < 1e-5, "strip {}", strip.index);
+        if strip.is_virtual {
+            assert!((anchor - position).abs() < 1e-5, "strip {}", strip.index);
+        } else {
+            assert_eq!(position, 0.0, "a physical fader reads 0, whatever its place");
+            assert!(anchor > 0.4, "strip {}", strip.index);
+        }
         if strip.index != 4 {
             assert!((level - anchor).abs() < 1e-6, "strip {}", strip.index);
         }
@@ -214,14 +219,19 @@ fn virtual_fader_writes_update_the_mix_block_without_echo() {
 }
 
 #[test]
-fn physical_moves_report_the_fader_and_its_outputs() {
+fn physical_moves_report_the_outputs_of_the_fader_and_not_the_fader() {
     let mut session = connected();
     session.transport_mut().move_fader(0, 0);
     let changes = drain(&mut session);
-    assert_eq!(changes.len(), 14);
+    assert_eq!(changes.len(), 13);
     let tree = session.tree().expect("tree");
     let strip = &controls::strips(tree)[0];
     assert_eq!(controls::mix_level(tree, strip), Some((0.0, 0.0)));
+    session.transport_mut().move_fader(0, 127);
+    drain(&mut session);
+    let tree = session.tree().expect("tree");
+    assert_eq!(controls::mix_level(tree, strip), Some((1.0, 1.0)));
+    assert_eq!(tree.at(&strip.fader).and_then(|f| f.prop("faderLevel")), Some(&Value::Int(0)));
 }
 
 #[test]

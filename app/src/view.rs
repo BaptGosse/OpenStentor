@@ -203,7 +203,8 @@ mod tests {
         assert_eq!(strips[0].colour, Some(0xd43580));
         assert_eq!(strips[8].colour, None);
         assert!(strips[1].muted && !strips[0].muted);
-        assert!((strips[5].level - 1.0).abs() < f32::EPSILON);
+        assert!((strips[8].level - 64.0 / 127.0).abs() < f32::EPSILON);
+        assert_eq!(strips[5].level, 0.0, "a physical fader without its outputs says nothing of its place");
         assert_eq!(show_name(&tree), "Studio");
     }
 
