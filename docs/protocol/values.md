@@ -375,7 +375,7 @@ With preset 1 (Podcast Studio) the dump shows depth, sparkle and punch at 0.75, 
 
 | property | conversion | range | factory value | certainty | can be checked with |
 |---|---|---|---|---|---|
-| `masterDelaySeconds` | stored in seconds | 0 to 2 s, 0.5 ms steps | 0 | confirmed | [AC] for the unit, RØDE's guide for the range; not normalised |
+| `masterDelaySeconds` | stored in seconds | 0 to 2 s, 0.5 ms steps | 0 | confirmed | [AC] for the unit, RØDE's guide for the range; not normalised. It is the only delay of the state: one `MASTERCHANNEL` node, and no property of an output or of its `MIXMINUSES` node mentions a delay (dump) |
 | `duckerDepth` | stored in dB | -12 to 0 dB, 0.1 dB steps | -9 | decoded | [AC] heard the effect down to -90 |
 
 ## 6. Pads
@@ -405,6 +405,8 @@ With preset 1 (Podcast Studio) the dump shows depth, sparkle and punch at 0.75, 
 | `padTriggerCustom` | bool | own mapping. Writing false resets control, channel, on and off values | confirmed | [AC] |
 | `padTriggerControl`, `padTriggerOn`, `padTriggerOff` | 0 to 127 | controller or note number, values sent | confirmed | [LC]; defaults: `padIdx`, 127, 0 |
 | `padTriggerChannel` | 1 to 16 | MIDI channel | confirmed | [LC] |
+| `padActive` | bool | the pad plays | likely | dump: false at rest; the program's reading, not yet seen true on a console |
+| `padProgress` | 0 to 1 | position in the sound that plays | likely | dump: 0.0 at rest; name and type double. Not yet seen moving on a console |
 | `padSIPFlashState` | 0 observed | | unknown | name |
 
 `padRCVSyncPadType` (0 to 3, 6 to 10, 13 to 17, 20 to 24 and 27 to 29 captured by [LC]; the others follow the same order):
@@ -528,6 +530,7 @@ so find the date as the first 13-digit field. The flags are unknown. Empty slots
 | `autoBrightness` | 0, 1 | ambient light sensor | confirmed | [AC] |
 | `metering` | 0, 1 | default meters, broadcast meters | confirmed | [AC] |
 | `broadcastMeters` | bool | sends the meters to the computer | likely | [MCP]: no meter traffic while false |
+| gain reduction | none | what the compressor, the gate and the de-esser take away, drawn by the console in Broadcast metering: no property of the state carries it. The `METER` nodes hold `meterLevelL`, `meterLevelR`, `meterPeakL`, `meterPeakR` and `meterStereo` only | unknown | dump; no source names one |
 | `systemHapticSetting` | 0, 1, 2 | off, on long press, always | confirmed | [AC] |
 | `systemMidiControl` | 0, 1 | MIDI control off, on | confirmed | [AC] |
 | `systemChannelSelected` | -1, 0 to 9 | channel chosen on the console; -1 gives the encoder back to the virtual faders and the monitor | confirmed | capture, [AC] |
