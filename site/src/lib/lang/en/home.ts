@@ -1,11 +1,10 @@
-import { COMPATIBLE, NAME, SLUG } from '#lib/brand.ts';
+import { COMPATIBLE, NAME } from '#lib/brand.ts';
 import type { DownloadCopy, HomeCopy } from '../types.ts';
 
-const PROTECT = `sudo /usr/libexec/${SLUG}/${SLUG}-protect apply`;
 
 export const COPY: HomeCopy = {
 	title: `${NAME}: free, open-source app for the ${COMPATIBLE}`,
-	description: `Free, open-source app that controls the ${COMPATIBLE} from Linux: faders, mixes, pads, recordings and shows. Windows and macOS are in preparation.`,
+	description: `Free, open-source app that controls the ${COMPATIBLE} from Linux: faders, mixes, pads, recordings and shows. Not yet tried on Windows or macOS.`,
 	note: 'Independent project, not affiliated with RØDE.',
 	pictured: `Console pictured: ${COMPATIBLE}, designed and made by RØDE. ${NAME} is an independent project with no link to RØDE.`,
 	plain: `${NAME} is a free and open-source application to control your ${COMPATIBLE}.`,
@@ -67,6 +66,7 @@ export const DOWNLOAD: DownloadCopy = {
 	soonText: `The first packages are being prepared. Until then, ${NAME} builds from its source.`,
 	soonPrivate: 'The first packages are being prepared. The source code will be published with the first version.',
 	unknownText: 'GitHub did not answer when this page was made, so the files cannot be listed here.',
+	beta: 'This is a beta: little of it has been confirmed on a real console. Do not use it for the first time during a live show, and save your setup first.',
 	system: 'System',
 	family: 'Distribution',
 	processor: 'Processor',
@@ -83,7 +83,7 @@ export const DOWNLOAD: DownloadCopy = {
 	copied: 'Copied',
 	next: 'Then, two things',
 	steps: [
-		{ title: 'Protect the console', text: 'Without this setting, the console freezes when a program stops listening to it. Run this once, then restart the computer.', code: PROTECT },
+		{ title: 'Protect the console', text: 'The rpm, deb and Arch packages install a small guard that keeps the console from freezing when a program stops listening to it: nothing to set up. The AppImage cannot, so read the installation guide.' },
 		{ title: 'Plug it in', text: `Connect the USB 1 port of the console to the computer and open ${NAME}. It finds the console by itself.` }
 	],
 	guide: 'Installation guide',
@@ -93,8 +93,8 @@ export const DOWNLOAD: DownloadCopy = {
 		title: 'What it works with',
 		rows: [
 			['Console', `${COMPATIBLE}, studied on firmware 1.7.7. The Duo has not been tried.`],
-			['Linux', 'Intel, AMD and ARM, 64-bit. 32-bit and RISC-V are in preparation.'],
-			['Windows and macOS', 'In preparation.'],
+			['Linux', 'Intel and AMD, 64-bit, tried with a console. ARM, 32-bit and RISC-V: never tried.'],
+			['Windows and macOS', 'Never tried on a real machine.'],
 			['Applications on faders', 'Linux with PipeWire.'],
 			['Firmware updates', 'Still done on the console, or with the official application.']
 		],

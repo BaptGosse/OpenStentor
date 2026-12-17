@@ -3,7 +3,7 @@ import type { DownloadsPage } from '../types.ts';
 
 export const DOWNLOADS: DownloadsPage = {
 	title: `Скачать ${NAME} для Linux`,
-	description: `Скачайте ${NAME}, бесплатное приложение с открытым кодом, для своего дистрибутива Linux и процессора, с контрольными суммами. Версии для Windows и macOS готовятся.`,
+	description: `Скачайте ${NAME}, бесплатное приложение с открытым кодом, для своего дистрибутива Linux и процессора, с контрольными суммами. Windows и macOS ни разу не проверялись на настоящей машине.`,
 	every: 'Все файлы',
 	released: 'Версия {version}, выпущена {date}.',
 	notes: 'Примечания к выпуску',

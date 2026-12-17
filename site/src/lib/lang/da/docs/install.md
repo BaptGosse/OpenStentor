@@ -1,7 +1,6 @@
 # Installer OpenStentor
 
-**Pakkerne er der endnu ikke.** Siden er skrevet til den første version: indtil da virker kun
-[bygning fra kildekoden](#building-from-source), og de filer og arkiver, der nævnes her, findes ikke.
+**Dette er en betaversion (0.1.0).** Pakkerne er udgivet, men kun lidt er bekræftet på en rigtig konsol, og filerne til Windows og macOS er aldrig blevet startet på en rigtig maskine. Brug den ikke for første gang under en live-udsendelse, og gem først dine indstillinger. Arkiverne til rpm, deb og Arch, som er beskrevet længere nede, kommer i de næste dage: indtil da skal du installere filen fra den [udgivne version](https://github.com/BaptGosse/OpenStentor/releases).
 
 [Windows](#windows), [macOS](#macos) eller Linux længere nede. Hvad der virker på hvert system, står i
 [platforms.md](platforms.md).
@@ -69,11 +68,13 @@ gh attestation verify <file> --repo BaptGosse/OpenStentor
 
 ## Arkiver
 
+**Arkiverne kommer i de næste dage.** Så længe denne sætning står her, virker kommandoerne herunder endnu ikke: installer filen fra den udgivne version (se “Den korte vej for hver distribution”).
+
 To kommandoer pr. system, så holder `dnf upgrade`, `apt upgrade` eller `pacman -Syu` OpenStentor ajour. Arkiverne
 er signerede. Projektets nøgle har dette fingeraftryk, som du skal sammenligne med, før du stoler på den:
 
 ```
-NOT-SET-YET
+81F9713FF802032E525D7450016A27829811841F
 ```
 
 Pakkerne i arkiverne hedder `openstentor`. Arkivfilerne er små: adressen og nøglen ligger i en pakke,
@@ -115,7 +116,7 @@ Fjern: `sudo apt purge openstentor openstentor-release`. Hvis `openstentor-relea
 ### Arch, Manjaro, EndeavourOS (x86-64, ARM64)
 
 ```
-curl -fsSL https://openstentor.baptgosse.eu/arch/openstentor.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key NOT-SET-YET && sudo pacman -U https://openstentor.baptgosse.eu/arch/openstentor-release.pkg.tar.zst
+curl -fsSL https://openstentor.baptgosse.eu/arch/openstentor.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key 81F9713FF802032E525D7450016A27829811841F && sudo pacman -U https://openstentor.baptgosse.eu/arch/openstentor-release.pkg.tar.zst
 printf '\n[openstentor]\nInclude = /etc/pacman.d/openstentor-mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor
 ```
 
@@ -125,7 +126,7 @@ som `openstentor-release` ejer og opdaterer. AUR-pakken `openstentor-bin` er det
 ud fra udgivelsesfilerne.
 
 Fjern: `sudo pacman -Rns openstentor openstentor-release`, slet de to `[openstentor]`-linjer i
-`/etc/pacman.conf`, og kør derefter `sudo pacman-key --delete NOT-SET-YET`.
+`/etc/pacman.conf`, og kør derefter `sudo pacman-key --delete 81F9713FF802032E525D7450016A27829811841F`.
 
 ### Andre distributioner
 

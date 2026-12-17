@@ -1,11 +1,10 @@
-import { COMPATIBLE, NAME, SLUG } from '#lib/brand.ts';
+import { COMPATIBLE, NAME } from '#lib/brand.ts';
 import type { DownloadCopy, HomeCopy } from '../types.ts';
 
-const PROTECT = `sudo /usr/libexec/${SLUG}/${SLUG}-protect apply`;
 
 export const COPY: HomeCopy = {
 	title: `${NAME} : logiciel libre pour la ${COMPATIBLE}`,
-	description: `Application libre et gratuite pour piloter la ${COMPATIBLE} sous Linux : faders, mixages, pads, enregistrements, shows. Windows et macOS à venir.`,
+	description: `Application libre et gratuite pour piloter la ${COMPATIBLE} sous Linux : faders, mixages, pads, enregistrements, shows. Windows et macOS : jamais essayés.`,
 	note: 'Projet indépendant, non affilié à RØDE.',
 	pictured: `Console représentée : ${COMPATIBLE}, conçue et fabriquée par RØDE. ${NAME} est un projet indépendant, sans lien avec RØDE.`,
 	plain: `${NAME} est une application libre et gratuite pour contrôler votre ${COMPATIBLE}.`,
@@ -67,6 +66,7 @@ export const DOWNLOAD: DownloadCopy = {
 	soonText: `Les premiers paquets sont en préparation. D’ici là, ${NAME} se compile depuis son code source.`,
 	soonPrivate: 'Les premiers paquets sont en préparation. Le code source sera publié avec la première version.',
 	unknownText: 'GitHub n’a pas répondu quand cette page a été produite : les fichiers ne peuvent pas être listés ici.',
+	beta: 'C’est une version bêta : peu de choses ont été confirmées sur une vraie console. Ne l’utilisez pas pour la première fois pendant une émission en direct, et sauvegardez d’abord vos réglages.',
 	system: 'Système',
 	family: 'Distribution',
 	processor: 'Processeur',
@@ -83,23 +83,23 @@ export const DOWNLOAD: DownloadCopy = {
 	copied: 'Copié',
 	next: 'Ensuite, deux gestes',
 	steps: [
-		{ title: 'Protégez la console', text: 'Sans ce réglage, elle se fige dès qu’un programme cesse de l’écouter. Lancez cette commande une fois, puis redémarrez l’ordinateur.', code: PROTECT },
+		{ title: 'Protégez la console', text: 'Les paquets rpm, deb et Arch installent une petite garde qui évite que la console se fige quand un programme cesse de l’écouter : rien à régler. L’AppImage ne le peut pas : lisez le guide d’installation.' },
 		{ title: 'Branchez-la', text: `Reliez le port USB 1 de la console à l’ordinateur et ouvrez ${NAME}. Il la trouve tout seul.` }
 	],
-	guide: 'Guide d’installation (en anglais)',
+	guide: 'Guide d’installation',
 	every: 'Tous les fichiers',
 	needsScript: 'Tous les fichiers sont sur la page des téléchargements.',
 	compatible: {
 		title: 'Ce qui fonctionne avec',
 		rows: [
 			['Console', `${COMPATIBLE}, étudiée avec le firmware 1.7.7. La Duo n’a pas été essayée.`],
-			['Linux', 'Intel, AMD et ARM en 64 bits. Le 32 bits et RISC-V sont en préparation.'],
-			['Windows et macOS', 'En préparation.'],
+			['Linux', 'Intel et AMD, 64 bits, essayé avec une console. ARM, 32 bits et RISC-V : jamais essayés.'],
+			['Windows et macOS', 'Jamais essayé sur une vraie machine.'],
 			['Applications sur les faders', 'Linux avec PipeWire.'],
 			['Mises à jour du firmware', 'Toujours depuis la console ou avec l’application officielle.']
 		],
 		state: `${NAME} est jeune, et certains réglages n’ont été essayés que sur une console simulée. La liste des fonctions le précise, une par une.`,
-		features: 'Liste des fonctions (en anglais)',
-		tests: 'Résultats des tests (en anglais)'
+		features: 'Liste des fonctions',
+		tests: 'Résultats des tests'
 	}
 };

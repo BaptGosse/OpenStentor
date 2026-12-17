@@ -1,11 +1,10 @@
-import { COMPATIBLE, NAME, SLUG } from '#lib/brand.ts';
+import { COMPATIBLE, NAME } from '#lib/brand.ts';
 import type { DownloadCopy, HomeCopy } from '../types.ts';
 
-const PROTECT = `sudo /usr/libexec/${SLUG}/${SLUG}-protect apply`;
 
 export const COPY: HomeCopy = {
 	title: `${NAME}: app gratuita e open source per il ${COMPATIBLE}`,
-	description: `App gratuita e open source che controlla il ${COMPATIBLE} da Linux: fader, mix, pad, registrazioni e show. Windows e macOS sono in preparazione.`,
+	description: `App gratuita e open source che controlla il ${COMPATIBLE} da Linux: fader, mix, pad, registrazioni e show. Windows e macOS non sono mai stati provati su una macchina vera.`,
 	note: 'Progetto indipendente, non affiliato a RØDE.',
 	pictured: `Nell’immagine: ${COMPATIBLE}, progettato e prodotto da RØDE. ${NAME} è un progetto indipendente, senza alcun legame con RØDE.`,
 	plain: `${NAME} è un software libero e gratuito per controllare il tuo ${COMPATIBLE}.`,
@@ -67,6 +66,7 @@ export const DOWNLOAD: DownloadCopy = {
 	soonPrivate: 'I primi pacchetti sono in preparazione. Il codice sorgente sarà pubblicato con la prima versione.',
 	soonText: `I primi pacchetti sono in preparazione. Nel frattempo, ${NAME} si compila dal codice sorgente.`,
 	unknownText: 'GitHub non ha risposto quando è stata creata questa pagina, quindi i file non possono essere elencati qui.',
+	beta: 'Questa è una versione beta: poco è stato confermato su una console vera. Non usarla per la prima volta durante una diretta e salva prima le tue impostazioni.',
 	system: 'Sistema',
 	family: 'Distribuzione',
 	processor: 'Processore',
@@ -83,23 +83,23 @@ export const DOWNLOAD: DownloadCopy = {
 	copied: 'Copiato',
 	next: 'Poi, due cose',
 	steps: [
-		{ title: 'Proteggi la console', text: 'Senza questa impostazione, la console si blocca quando un programma smette di ascoltarla. Esegui il comando una volta sola, poi riavvia il computer.', code: PROTECT },
+		{ title: 'Proteggi la console', text: 'I pacchetti rpm, deb e Arch installano un piccolo guardiano che impedisce alla console di bloccarsi quando un programma smette di ascoltarla: non c’è nulla da impostare. L’AppImage non può farlo, quindi leggi la guida all’installazione.' },
 		{ title: 'Collegala', text: `Collega la porta USB 1 della console al computer e apri ${NAME}: la trova da solo.` }
 	],
-	guide: 'Guida all’installazione (in inglese)',
+	guide: 'Guida all’installazione',
 	every: 'Tutti i file',
 	needsScript: 'Tutti i file sono nella pagina dei download.',
 	compatible: {
 		title: 'Con cosa funziona',
 		rows: [
 			['Console', `${COMPATIBLE}, studiato con il firmware 1.7.7. Il Duo non è stato provato.`],
-			['Linux', 'Intel, AMD e ARM a 64 bit. I 32 bit e RISC-V sono in preparazione.'],
-			['Windows e macOS', 'In preparazione.'],
+			['Linux', 'Intel e AMD, 64 bit, provato con una console. ARM, 32 bit e RISC-V: mai provati.'],
+			['Windows e macOS', 'Mai provato su una macchina vera.'],
 			['Applicazioni sui fader', 'Linux con PipeWire.'],
 			['Aggiornamenti del firmware', 'Si fanno ancora dalla console o con l’applicazione ufficiale.']
 		],
 		state: `${NAME} è giovane e alcune impostazioni sono state provate solo su una console simulata. L’elenco delle funzioni dice quali, una per una.`,
 		features: 'Elenco delle funzioni',
-		tests: 'Risultati dei test (in inglese)'
+		tests: 'Risultati dei test'
 	}
 };
