@@ -1,4 +1,4 @@
-import { Theme, Hardware, Ui, Glass, Icon, Icons, Plate, Button, ButtonKind, IconButton, Touchable, ScrollArea, Legend, Note, Meter, TextField } from "../../components.slint";
+import { Theme, Hardware, Ui, ChoiceMark, Glass, Icon, Icons, Plate, Button, ButtonKind, IconButton, Touchable, ScrollArea, Legend, Note, Meter, TextField } from "../../components.slint";
 import { PadsPage, RecordSource } from "model.slint";
 
 /// One thing that can be recorded: a round mark that says whether it is the one, the colour of the
@@ -24,21 +24,9 @@ component SourceRow inherits VerticalLayout {
             spacing: Theme.s3;
             VerticalLayout {
                 alignment: center;
-                Rectangle {
-                    width: 20px;
-                    height: 20px;
-                    border-radius: 10px;
-                    border-width: 2px;
-                    border-color: root.source.available ? Theme.legend : Theme.legend-off;
-                    Rectangle {
-                        x: 4px;
-                        y: 4px;
-                        width: 8px;
-                        height: 8px;
-                        border-radius: 4px;
-                        background: Theme.legend;
-                        visible: root.chosen;
-                    }
+                ChoiceMark {
+                    chosen: root.chosen;
+                    enabled: root.source.available;
                 }
             }
             if root.source.has-colour: VerticalLayout {

@@ -1,9 +1,11 @@
 //! The settings of the pads that are not sounds, described as rows so that one list of controls
 //! draws every type, and the writes each row makes.
 
+use openstentor_device::inputs::Source;
 use openstentor_device::pads::options::{
     self, CALL_TYPE, CallSlot, EffectsEdit, EffectsOptions, MixerAction, MixerEdit, MixerOptions, PadOptions,
-    SyncAction, TriggerEdit, TriggerMode, TriggerOptions, TriggerSend, TriggerType, Unknown,
+    REVERB_SIZES, ROBOT_VOICES, SyncAction, TriggerEdit, TriggerMode, TriggerOptions, TriggerSend,
+    TriggerType, Unknown,
 };
 use openstentor_device::pads::{self, BackChannel, PadType};
 use openstentor_i18n::{self as i18n, tr};
@@ -31,6 +33,8 @@ pub struct Row {
     pub enabled: bool,
     pub reason: String,
     pub unsure: bool,
+    /// Never written to a real console: the control stays locked until "Under test" allows it.
+    pub test: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -63,7 +67,13 @@ impl Row {
             enabled: true,
             reason: String::new(),
             unsure: false,
+            test: false,
         }
+    }
+
+    fn under_test(mut self) -> Row {
+        self.test = true;
+        self
     }
 
     fn adv(mut self) -> Row {
@@ -112,6 +122,7 @@ impl Row {
             enabled: self.enabled,
             reason: self.reason.as_str().into(),
             unsure: self.unsure,
+            test: self.test,
         }
     }
 }
@@ -128,12 +139,8 @@ fn switch(key: &str, label: &str, on: bool) -> Row {
     Row { value: f64::from(u8::from(on)), ..Row::new(OptionKindName::Switch, key, label) }
 }
 
-fn choice(key: &str, label: &str, choices: &[&str], current: usize) -> Row {
-    Row {
-        value: current as f64,
-        choices: choices.iter().map(|c| (*c).to_string()).collect(),
-        ..Row::new(OptionKindName::Choice, key, label)
-    }
+fn choice(key: &str, label: &str, choices: Vec<String>, current: usize) -> Row {
+    Row { value: current as f64, choices, ..Row::new(OptionKindName::Choice, key, label) }
 }
 
 fn percent(key: &str, label: &str, fraction: f64) -> Row {
@@ -182,91 +189,134 @@ fn cut(key: &str, label: &str, fraction: f64, min: f64, max: f64) -> Row {
 }
 
 const EFFECT_INPUTS: [i32; 6] = [0, 1, 2, 3, 19, 20];
-const EFFECT_INPUT_NAMES: [&str; 6] = ["Mic 1", "Mic 2", "Mic 3", "Mic 4", "Wireless 1", "Wireless 2"];
 
 fn trigger_mode(key: &str, mode: TriggerMode) -> Row {
-    choice(key, "When pressed", &["Only while held", "Switches on and off"], usize::from(mode.raw() == 1))
-        .tip(
-            "Only while held: the effect lasts as long as the pad is down. Otherwise each press switches it.",
-        )
+    choice(
+        key,
+        &tr!("When pressed"),
+        vec![tr!("Only while held"), tr!("Switches on and off")],
+        usize::from(mode.raw() == 1),
+    )
+    .tip(&tr!(
+        "Only while held: the effect lasts as long as the pad is down. Otherwise each press switches it."
+    ))
+}
+
+fn effect_inputs() -> Vec<String> {
+    let mut names: Vec<String> = (1..=4u8).map(|n| Source::Combo(n).shown()).collect();
+    names.extend((1..=2u8).map(|n| Source::Wireless(n).shown()));
+    names
 }
 
 fn effects(o: &EffectsOptions, rows: &mut Vec<Row>) {
-    let mut names: Vec<String> = EFFECT_INPUT_NAMES.iter().map(|n| (*n).to_string()).collect();
+    let mut names = effect_inputs();
     let current = match EFFECT_INPUTS.iter().position(|i| *i == o.input) {
         Some(i) => i,
         None => {
-            names.push(format!("Source {}", o.input));
+            names.push(tr!("Source {number}", number = o.input));
             names.len() - 1
         }
     };
-    rows.push(Row {
-        value: current as f64,
-        choices: names,
-        ..Row::new(OptionKindName::Choice, "fx.input", "Applies to")
-    });
+    rows.push(choice("fx.input", &tr!("Applies to"), names, current));
     rows.push(trigger_mode("fx.mode", o.trigger_mode));
-    let reverb_off = "Turn the reverb on first.";
-    rows.push(heading("Reverb"));
-    rows.push(switch("reverb.on", "Reverb", o.reverb.on));
-    rows.push(percent("reverb.mix", "Amount", o.reverb.mix).only_if(o.reverb.on, reverb_off));
+    let reverb_off = tr!("Turn the reverb on first.");
+    rows.push(heading(&tr!("Reverb")));
+    rows.push(switch("reverb.on", &tr!("Reverb"), o.reverb.on));
+    rows.push(percent("reverb.mix", &tr!("Amount"), o.reverb.mix).only_if(o.reverb.on, &reverb_off));
     rows.push(
-        cut("reverb.low", "Low cut", o.reverb.low_cut, 20.0, 500.0).adv().only_if(o.reverb.on, reverb_off),
+        choice(
+            "reverb.size",
+            &tr!("Size"),
+            (1..=REVERB_SIZES).map(|n| n.to_string()).collect(),
+            o.reverb.size,
+        )
+        .under_test()
+        .only_if(o.reverb.on, &reverb_off),
     );
     rows.push(
-        cut("reverb.high", "High cut", o.reverb.high_cut, 1000.0, 20_000.0)
+        cut("reverb.low", &tr!("Low cut"), o.reverb.low_cut, 20.0, 500.0)
             .adv()
-            .only_if(o.reverb.on, reverb_off),
+            .only_if(o.reverb.on, &reverb_off),
     );
-    let echo_off = "Turn the echo on first.";
-    rows.push(heading("Echo"));
-    rows.push(switch("echo.on", "Echo", o.echo.on));
-    rows.push(percent("echo.mix", "Amount", o.echo.mix).only_if(o.echo.on, echo_off));
-    rows.push(percent("echo.decay", "Repeats", o.echo.decay).only_if(o.echo.on, echo_off));
-    rows.push(percent("echo.delay", "Delay", o.echo.delay).adv().only_if(o.echo.on, echo_off));
-    rows.push(cut("echo.low", "Low cut", o.echo.low_cut, 20.0, 500.0).adv().only_if(o.echo.on, echo_off));
     rows.push(
-        cut("echo.high", "High cut", o.echo.high_cut, 1000.0, 20_000.0).adv().only_if(o.echo.on, echo_off),
+        cut("reverb.high", &tr!("High cut"), o.reverb.high_cut, 1000.0, 20_000.0)
+            .adv()
+            .only_if(o.reverb.on, &reverb_off),
     );
-    rows.push(heading("Pitch"));
-    rows.push(switch("pitch.on", "Pitch shift", o.pitch_shift.on));
+    let echo_off = tr!("Turn the echo on first.");
+    rows.push(heading(&tr!("Echo")));
+    rows.push(switch("echo.on", &tr!("Echo"), o.echo.on));
+    rows.push(percent("echo.mix", &tr!("Amount"), o.echo.mix).only_if(o.echo.on, &echo_off));
+    rows.push(percent("echo.decay", &tr!("Repeats"), o.echo.decay).only_if(o.echo.on, &echo_off));
+    rows.push(percent("echo.delay", &tr!("Delay"), o.echo.delay).adv().only_if(o.echo.on, &echo_off));
+    rows.push(
+        cut("echo.low", &tr!("Low cut"), o.echo.low_cut, 20.0, 500.0).adv().only_if(o.echo.on, &echo_off),
+    );
+    rows.push(
+        cut("echo.high", &tr!("High cut"), o.echo.high_cut, 1000.0, 20_000.0)
+            .adv()
+            .only_if(o.echo.on, &echo_off),
+    );
+    rows.push(heading(&tr!("Pitch")));
+    rows.push(switch("pitch.on", &tr!("Pitch shift"), o.pitch_shift.on));
     rows.push(
         Row {
             value: o.pitch_shift.semitones.round(),
             minimum: -12.0,
             maximum: 12.0,
-            unit: "semitones".into(),
-            ..Row::new(OptionKindName::Slider, "pitch.semi", "Change")
+            unit: tr!("semitones"),
+            ..Row::new(OptionKindName::Slider, "pitch.semi", &tr!("Change"))
         }
-        .only_if(o.pitch_shift.on, "Turn the pitch shift on first."),
+        .only_if(o.pitch_shift.on, &tr!("Turn the pitch shift on first.")),
     );
-    rows.push(heading("Character"));
-    rows.push(switch("mega.on", "Megaphone", o.megaphone.on));
+    rows.push(heading(&tr!("Character")));
+    rows.push(switch("mega.on", &tr!("Megaphone"), o.megaphone.on));
     rows.push(
         Row {
             value: (o.megaphone.intensity * 9.0).round(),
             maximum: 9.0,
-            display: format!("{} of 10", (o.megaphone.intensity * 9.0).round() as i32 + 1),
-            ..Row::new(OptionKindName::Slider, "mega.level", "Strength")
+            display: tr!("{n} of 10", n = (o.megaphone.intensity * 9.0).round() as i32 + 1),
+            ..Row::new(OptionKindName::Slider, "mega.level", &tr!("Strength"))
         }
-        .only_if(o.megaphone.on, "Turn the megaphone on first."),
+        .only_if(o.megaphone.on, &tr!("Turn the megaphone on first.")),
     );
-    rows.push(switch("robot.on", "Robot", o.robot_on));
-    rows.push(switch("disguise.on", "Voice disguise", o.voice_disguise_on));
+    let robot_off = tr!("Turn the robot on first.");
+    rows.push(switch("robot.on", &tr!("Robot"), o.robot_on));
+    rows.push(
+        choice(
+            "robot.voice",
+            &tr!("Robot type"),
+            (1..=ROBOT_VOICES).map(|n| tr!("Type {n}", n = n)).collect(),
+            o.robot_voice,
+        )
+        .under_test()
+        .only_if(o.robot_on, &robot_off),
+    );
+    let mut level = Row::new(OptionKindName::Fact, "", &tr!("Robot level"));
+    level.display = tr!("{value} %, shown only", value = (o.robot_level * 100.0).round() as i32);
+    rows.push(level);
+    rows.push(switch("disguise.on", &tr!("Voice disguise"), o.voice_disguise_on));
 }
 
-const MIXER_ACTIONS: [&str; 5] = ["Censor", "Trash talk", "Fade", "Back channel", "Ducking"];
+fn mixer_actions() -> Vec<String> {
+    vec![tr!("Censor"), tr!("Trash talk"), tr!("Fade"), tr!("Back channel"), tr!("Ducking")]
+}
+
+fn seconds() -> String {
+    tr!("seconds, short" => "s")
+}
 
 fn mixer(o: &MixerOptions, rows: &mut Vec<Row>) {
+    let actions = mixer_actions();
     let action = match o.action {
-        MixerAction::Other(raw) => usize::try_from(raw).unwrap_or(0).min(MIXER_ACTIONS.len() - 1),
+        MixerAction::Other(raw) => usize::try_from(raw).unwrap_or(0).min(actions.len() - 1),
         known => usize::try_from(known.raw()).unwrap_or(0),
     };
-    rows.push(choice("mixer.action", "Action", &MIXER_ACTIONS, action));
+    rows.push(choice("mixer.action", &tr!("Action"), actions, action));
     rows.push(trigger_mode("mixer.mode", o.trigger_mode));
     match o.action {
         MixerAction::Censor => {
-            rows.push(heading("Censor"));
+            rows.push(heading(&tr!("Censor")));
             rows.push(Row {
                 value: o.gain_db,
                 minimum: -24.0,
@@ -274,116 +324,149 @@ fn mixer(o: &MixerOptions, rows: &mut Vec<Row>) {
                 step: 0.1,
                 decimals: 1,
                 unit: "dB".into(),
-                ..Row::new(OptionKindName::Slider, "mixer.gain", "Beep level")
+                ..Row::new(OptionKindName::Slider, "mixer.gain", &tr!("Beep level"))
             });
             rows.push(
-                switch("mixer.censor-custom", "Own sound", o.censor_custom)
-                    .tip("Plays a sound of your own instead of the beep. Choose it on the console."),
+                switch("mixer.censor-custom", &tr!("Own sound"), o.censor_custom)
+                    .tip(&tr!("Plays a sound of your own instead of the beep. Choose it on the console.")),
             );
             if o.censor_custom {
-                let mut fact = Row::new(OptionKindName::Fact, "", "Sound file");
+                let mut fact = Row::new(OptionKindName::Fact, "", &tr!("Sound file"));
                 fact.display = o.censor_file_path.rsplit('/').next().unwrap_or_default().to_string();
                 rows.push(fact.adv());
             }
         }
         MixerAction::Fade => {
-            rows.push(heading("Fade"));
-            for (key, label, seconds) in [
-                ("mixer.fade-in", "Fade in", o.fade_in_seconds),
-                ("mixer.fade-out", "Fade out", o.fade_out_seconds),
+            rows.push(heading(&tr!("Fade")));
+            for (key, label, value) in [
+                ("mixer.fade-in", tr!("Fade in"), o.fade_in_seconds),
+                ("mixer.fade-out", tr!("Fade out"), o.fade_out_seconds),
             ] {
                 rows.push(Row {
-                    value: seconds,
+                    value,
                     maximum: 5.0,
                     step: 0.1,
                     decimals: 1,
-                    unit: "s".into(),
-                    ..Row::new(OptionKindName::Slider, key, label)
+                    unit: seconds(),
+                    ..Row::new(OptionKindName::Slider, key, &label)
                 });
             }
             rows.push(
-                switch("mixer.exclude-host", "Leave the host alone", o.fade_exclude_host)
-                    .tip("The host's microphone is left out of the fade, so only the guests fade."),
+                switch("mixer.exclude-host", &tr!("Leave the host alone"), o.fade_exclude_host)
+                    .tip(&tr!("The host's microphone is left out of the fade, so only the guests fade.")),
             );
         }
         MixerAction::BackChannel => {
-            rows.push(heading("Back channel"));
-            rows.push(note("Choose who hears you while the pad is held."));
+            rows.push(heading(&tr!("Back channel")));
+            rows.push(note(&tr!("Choose who hears you while the pad is held.")));
             let b = o.back_channel;
-            for (key, label, on) in [
-                ("back.mic2", "Mic 2", b.mic2),
-                ("back.mic3", "Mic 3", b.mic3),
-                ("back.mic4", "Mic 4", b.mic4),
-                ("back.usb1", "USB 1 (comms)", b.usb1_comms),
-                ("back.usb2", "USB 2 (main)", b.usb2_main),
-                ("back.bluetooth", "Bluetooth", b.bluetooth),
-                ("back.call1", "Call me 1", b.call_me1),
-                ("back.call2", "Call me 2", b.call_me2),
-                ("back.call3", "Call me 3", b.call_me3),
+            for (key, source, on) in [
+                ("back.mic2", Source::Combo(2), b.mic2),
+                ("back.mic3", Source::Combo(3), b.mic3),
+                ("back.mic4", Source::Combo(4), b.mic4),
+                ("back.usb1", Source::Usb1Chat, b.usb1_comms),
+                ("back.usb2", Source::Usb2, b.usb2_main),
+                ("back.bluetooth", Source::Bluetooth, b.bluetooth),
+                ("back.call1", Source::CallMe(1), b.call_me1),
+                ("back.call2", Source::CallMe(2), b.call_me2),
+                ("back.call3", Source::CallMe(3), b.call_me3),
             ] {
-                rows.push(switch(key, label, on));
+                rows.push(switch(key, &source.shown(), on));
             }
         }
         MixerAction::TrashTalk | MixerAction::Ducking | MixerAction::Other(_) => {
-            rows.push(note("This action has no setting here."));
+            rows.push(note(&tr!("This action has no setting here.")));
         }
     }
 }
 
-const TRIGGER_KINDS: [&str; 2] = ["Control change", "Note"];
+fn note_word() -> String {
+    tr!("MIDI" => "Note")
+}
 
 fn trigger(o: &TriggerOptions, rows: &mut Vec<Row>) {
-    let own = "Turn on “Own message” to change this.";
+    let own = tr!("Turn on “{own}” to change this.", own = tr!("Own message"));
     let is_note = o.kind == TriggerType::Note;
-    rows.push(heading("Message"));
+    rows.push(heading(&tr!("Message")));
     rows.push(
-        switch("midi.custom", "Own message", o.custom)
-            .tip("Off: the console sends its usual message for this pad. On: you choose it."),
+        switch("midi.custom", &tr!("Own message"), o.custom)
+            .tip(&tr!("Off: the console sends its usual message for this pad. On: you choose it.")),
     );
-    rows.push(choice("midi.kind", "Sends", &TRIGGER_KINDS, usize::from(is_note)).only_if(o.custom, own));
-    rows.push(number("midi.channel", "Channel", o.channel, 1, 16).only_if(o.custom, own));
     rows.push(
-        number("midi.control", if is_note { "Note" } else { "Controller" }, o.control, 0, 127)
-            .only_if(o.custom, own),
+        choice("midi.kind", &tr!("Sends"), vec![tr!("Control change"), note_word()], usize::from(is_note))
+            .only_if(o.custom, &own),
     );
-    rows.push(number("midi.on", "Value when pressed", o.on, 0, 127).only_if(o.custom, own));
-    rows.push(number("midi.off", "Value when released", o.off, 0, 127).only_if(o.custom, own));
-    rows.push(heading("Behaviour"));
+    rows.push(number("midi.channel", &tr!("MIDI" => "Channel"), o.channel, 1, 16).only_if(o.custom, &own));
+    rows.push(
+        number("midi.control", &if is_note { note_word() } else { tr!("Controller") }, o.control, 0, 127)
+            .only_if(o.custom, &own),
+    );
+    rows.push(number("midi.on", &tr!("Value when pressed"), o.on, 0, 127).only_if(o.custom, &own));
+    rows.push(number("midi.off", &tr!("Value when released"), o.off, 0, 127).only_if(o.custom, &own));
+    rows.push(heading(&tr!("Behaviour")));
     let send = match o.send {
         TriggerSend::OnPress => 0,
         TriggerSend::OnRelease => 1,
         TriggerSend::OnBoth | TriggerSend::Other(_) => 2,
     };
-    rows.push(choice("midi.send", "Sends", &["When pressed", "When released", "Both"], send));
+    rows.push(choice(
+        "midi.send",
+        &tr!("Sends"),
+        vec![tr!("When pressed"), tr!("When released"), tr!("Both")],
+        send,
+    ));
     rows.push(
         choice(
             "midi.mode",
-            "Pad acts",
-            &["Momentary", "Latching"],
+            &tr!("Pad acts"),
+            vec![tr!("Momentary"), tr!("Latching")],
             usize::from(o.mode == TriggerMode::Latching),
         )
-        .tip("Momentary: on while held. Latching: each press switches between on and off."),
+        .tip(&tr!("Momentary: on while held. Latching: each press switches between on and off.")),
     );
 }
 
-const CALL_SLOTS: [&str; 5] = ["Slot 1", "Slot 2", "Slot 3", "Drop the call", "First free slot"];
-
-fn call(o: &options::CallOptions, rows: &mut Vec<Row>) {
-    let mut heading = heading("Quick dial");
-    heading.unsure = true;
-    rows.push(heading);
-    rows.push(number("call.entry", "Phone book entry", o.phone_book_entry, 0, 999));
-    let slot = match o.call_slot {
-        CallSlot::Other(raw) => usize::try_from(raw).unwrap_or(0).min(CALL_SLOTS.len() - 1),
-        known => usize::try_from(known.raw()).unwrap_or(0),
-    };
-    rows.push(choice("call.slot", "Uses", &CALL_SLOTS, slot));
+fn call_slots() -> Vec<String> {
+    vec![
+        tr!("Slot {n}", n = 1),
+        tr!("Slot {n}", n = 2),
+        tr!("Slot {n}", n = 3),
+        tr!("Drop the call"),
+        tr!("First free slot"),
+    ]
 }
 
-const SYNC_GROUPS: [&str; 7] =
-    ["Video input", "Media", "Scene", "Overlay", "Fade to black", "Automatic transition", "Cut"];
+fn call(o: &options::CallOptions, rows: &mut Vec<Row>) {
+    let mut heading = heading(&tr!("Quick dial"));
+    heading.unsure = true;
+    rows.push(heading);
+    rows.push(number("call.entry", &tr!("Phone book entry"), o.phone_book_entry, 0, 999));
+    let slots = call_slots();
+    let slot = match o.call_slot {
+        CallSlot::Other(raw) => usize::try_from(raw).unwrap_or(0).min(slots.len() - 1),
+        known => usize::try_from(known.raw()).unwrap_or(0),
+    };
+    rows.push(choice("call.slot", &tr!("Uses"), slots, slot));
+}
+
+fn sync_groups() -> Vec<String> {
+    vec![
+        tr!("Video input"),
+        tr!("Media"),
+        tr!("Scene"),
+        tr!("Overlay"),
+        tr!("Fade to black"),
+        tr!("Automatic transition"),
+        tr!("video action" => "Cut"),
+    ]
+}
+
 const SYNC_LETTERS: [&str; 7] = ["A", "B", "C", "D", "E", "F", "G"];
 const SYNC_INPUTS: [&str; 6] = ["1", "2", "3", "4", "5", "6"];
+
+fn strings(items: &[&str]) -> Vec<String> {
+    items.iter().map(|s| (*s).to_string()).collect()
+}
 
 fn sync_parts(action: SyncAction) -> (usize, usize) {
     match action {
@@ -412,10 +495,12 @@ fn sync_action(group: usize, which: usize) -> SyncAction {
 
 fn sync(o: &options::SyncOptions, rows: &mut Vec<Row>) {
     let (group, which) = sync_parts(o.action);
-    rows.push(choice("sync.group", "Does", &SYNC_GROUPS, group));
+    let groups = sync_groups();
+    let label = groups[group].clone();
+    rows.push(choice("sync.group", &tr!("Does"), groups, group));
     match group {
-        0 => rows.push(choice("sync.which", "Input", &SYNC_INPUTS, which)),
-        1..=3 => rows.push(choice("sync.which", SYNC_GROUPS[group], &SYNC_LETTERS, which)),
+        0 => rows.push(choice("sync.which", &tr!("Input"), strings(&SYNC_INPUTS), which)),
+        1..=3 => rows.push(choice("sync.which", &label, strings(&SYNC_LETTERS), which)),
         _ => {}
     }
 }
@@ -424,7 +509,13 @@ fn shown(value: &Value) -> String {
     match value {
         Value::Int(v) => v.to_string(),
         Value::Int64(v) => v.to_string(),
-        Value::Bool(v) => if *v { "on" } else { "off" }.into(),
+        Value::Bool(v) => {
+            if *v {
+                tr!("on")
+            } else {
+                tr!("off")
+            }
+        }
         Value::Double(v) => format!("{v}"),
         Value::String(v) => v.clone(),
         _ => "…".into(),
@@ -435,7 +526,7 @@ fn not_decoded(unknown: &[Unknown], rows: &mut Vec<Row>) {
     if unknown.is_empty() {
         return;
     }
-    rows.push(heading("Not decoded").adv());
+    rows.push(heading(&tr!("Not decoded")).adv());
     for u in unknown.iter().take(16) {
         let mut fact = Row::new(OptionKindName::Fact, "", &u.name);
         fact.display = shown(&u.value);
@@ -454,12 +545,13 @@ pub fn rows_for(tree: &Node, index: i32) -> Vec<Row> {
         PadOptions::Trigger(o) => trigger(o, &mut rows),
         PadOptions::Call(o) => call(o, &mut rows),
         PadOptions::Sync(o) => sync(o, &mut rows),
-        PadOptions::Icecast(_) => rows.push(note(
-            "This pad starts an Icecast stream. OpenStentor does not know its settings yet: change them on the console.",
-        )),
-        PadOptions::Other { kind, .. } => {
-            rows.push(note(&format!("Pad type {kind} is not known to OpenStentor. Its settings are left as they are.")));
-        }
+        PadOptions::Icecast(_) => rows.push(note(&tr!(
+            "This pad starts an Icecast stream. OpenStentor does not know its settings yet: change them on the console."
+        ))),
+        PadOptions::Other { kind, .. } => rows.push(note(&tr!(
+            "Pad type {kind} is not known to OpenStentor. Its settings are left as they are.",
+            kind = kind
+        ))),
     }
     if !matches!(options, PadOptions::Empty) {
         not_decoded(options.unknown(), &mut rows);
@@ -495,6 +587,12 @@ fn back(pad: &pads::Pad, key: &str, value: f64) -> Option<BackChannel> {
     };
     *flag = on(value);
     Some(b)
+}
+
+/// The settings that were never written to a real console: the interface refuses them until the
+/// switch "Under test" is on.
+pub fn needs_test(key: &str) -> bool {
+    matches!(key, "reverb.size" | "robot.voice")
 }
 
 /// The writes that give the setting `key` of pad `index` the value `value`; nothing for a key or a
@@ -540,6 +638,8 @@ pub fn set_option(tree: &Node, index: i32, key: &str, value: f64) -> Vec<Change>
             }
         }
         "robot.on" => fx(EffectsEdit { robot_on: Some(on(value)), ..d }),
+        "reverb.size" => fx(EffectsEdit { reverb_size: Some(index_of(value)), ..d }),
+        "robot.voice" => fx(EffectsEdit { robot_voice: Some(index_of(value)), ..d }),
         "disguise.on" => fx(EffectsEdit { voice_disguise_on: Some(on(value)), ..d }),
         "mixer.action" => mx(MixerEdit {
             action: Some(MixerAction::from_raw(index_of(value) as i32)),
@@ -589,18 +689,28 @@ pub fn set_option(tree: &Node, index: i32, key: &str, value: f64) -> Vec<Change>
 
 /// What a pad of type `old` loses when it becomes a pad of another type, in plain words.
 pub fn loss_text(old: PadType, has_file: bool) -> String {
-    let what = match old {
-        PadType::Sound if has_file => "its sound, trim and fades, play mode and gain",
-        PadType::Sound => "its play mode and gain",
-        PadType::Effect => "its effect settings",
-        PadType::Mixer => "its mixer action and settings",
-        PadType::Trigger => "its MIDI message",
-        PadType::Video => "its video action",
-        PadType::Other(CALL_TYPE) => "its contact and call slot",
-        PadType::Other(_) | PadType::Empty => "its settings",
+    let loss = match old {
+        PadType::Sound if has_file => {
+            tr!("The pad keeps its name and colour but loses its sound, trim and fades, play mode and gain.")
+        }
+        PadType::Sound => tr!("The pad keeps its name and colour but loses its play mode and gain."),
+        PadType::Effect => tr!("The pad keeps its name and colour but loses its effect settings."),
+        PadType::Mixer => tr!("The pad keeps its name and colour but loses its mixer action and settings."),
+        PadType::Trigger => tr!("The pad keeps its name and colour but loses its MIDI message."),
+        PadType::Video => tr!("The pad keeps its name and colour but loses its video action."),
+        PadType::Other(CALL_TYPE) => {
+            tr!("The pad keeps its name and colour but loses its contact and call slot.")
+        }
+        PadType::Other(_) | PadType::Empty => {
+            tr!("The pad keeps its name and colour but loses its settings.")
+        }
     };
-    let kept = if has_file { " Its sound is copied to this computer first." } else { "" };
-    format!("The pad keeps its name and colour but loses {what}.{kept} Undo brings them back.")
+    let kept = if has_file {
+        format!(" {}", tr!("Its sound is copied to this computer first."))
+    } else {
+        String::new()
+    };
+    format!("{loss}{kept} {}", tr!("Undo brings them back."))
 }
 
 #[cfg(test)]
@@ -676,6 +786,65 @@ mod tests {
         assert!(set_option(&tree, 0, "nothing", 1.0).is_empty());
         assert!(set_option(&tree, 0, "reverb.on", f64::NAN).is_empty());
         assert!(set_option(&tree, 63, "reverb.on", 1.0).is_empty());
+    }
+
+    fn effect_pad(tree: &Node) -> i32 {
+        typed_pads(tree).into_iter().find(|(_, k)| *k == PadType::Effect).map(|(i, _)| i).expect("effect pad")
+    }
+
+    #[test]
+    fn the_reverb_size_and_the_robot_voice_are_locked_rows_in_simple_mode() {
+        let tree = tree();
+        let index = effect_pad(&tree);
+        let rows = rows_for(&tree, index);
+        let find = |key: &str| rows.iter().find(|r| r.key == key).expect("row");
+        let (size, voice) = (find("reverb.size"), find("robot.voice"));
+        assert!(size.test && !size.advanced && size.choices.len() == REVERB_SIZES);
+        assert!(voice.test && !voice.advanced && voice.choices.len() == ROBOT_VOICES);
+        assert!(rows.iter().filter(|r| r.test).count() == 2);
+        assert!(rows.iter().all(|r| r.test == needs_test(&r.key)));
+    }
+
+    #[test]
+    fn choosing_a_size_or_a_voice_writes_one_property_each() {
+        let tree = tree();
+        let index = effect_pad(&tree);
+        let rows = rows_for(&tree, index);
+        let current = |key: &str| rows.iter().find(|r| r.key == key).expect("row").value as usize;
+        let written = |key: &str, to: usize| {
+            set_option(&tree, index, key, to as f64)
+                .into_iter()
+                .filter_map(|c| match c {
+                    Change::PropertyChanged { name, value, .. } => Some((name, value)),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+        let size = (current("reverb.size") + 1) % REVERB_SIZES;
+        let voice = (current("robot.voice") + 1) % ROBOT_VOICES;
+        assert_eq!(
+            written("reverb.size", size),
+            vec![("reverbModel".to_string(), Value::Double(options::reverb_model(size)))]
+        );
+        assert_eq!(
+            written("robot.voice", voice),
+            vec![("robotMix".to_string(), Value::Double(options::robot_mix(voice)))]
+        );
+        assert!(written("reverb.size", current("reverb.size")).is_empty());
+    }
+
+    #[test]
+    fn the_robot_level_is_shown_and_the_editor_never_changes_it() {
+        let tree = tree();
+        let index = effect_pad(&tree);
+        let rows = rows_for(&tree, index);
+        let level = rows.iter().find(|r| r.label == "Robot level").expect("robot level");
+        assert_eq!(level.kind, OptionKindName::Fact);
+        assert!(level.key.is_empty() && level.display.contains('%'));
+        for key in ["robot.level", "robot.mix", "robotLevel"] {
+            assert!(set_option(&tree, index, key, 1.0).is_empty(), "{key}");
+        }
+        assert!(!rows.iter().any(|r| r.label == "robotLevel"));
     }
 
     #[test]

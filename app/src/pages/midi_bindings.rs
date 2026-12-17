@@ -24,12 +24,18 @@ pub enum ActionKind {
     SaveShow,
     ShowWindow,
     Program,
+    StopSounds,
+    /// A sound played on this computer; it is set from the pad on the Pads page and kept as it is here.
+    PlaySound,
+    /// A keyboard shortcut pressed on this computer; set from the pad, kept as it is here.
+    PressKeys,
     Custom,
 }
 
 impl ActionKind {
-    /// The ones that can be chosen, in the order of the list.
-    pub const CHOICES: [ActionKind; 14] = [
+    /// The ones that can be chosen, in the order of the list. The program stays at index 13: the
+    /// editor of the settings knows it by that number.
+    pub const CHOICES: [ActionKind; 15] = [
         ActionKind::Mute,
         ActionKind::Unmute,
         ActionKind::PadPress,
@@ -44,7 +50,18 @@ impl ActionKind {
         ActionKind::SaveShow,
         ActionKind::ShowWindow,
         ActionKind::Program,
+        ActionKind::StopSounds,
     ];
+
+    /// The actions of OpenStentor itself, for the pad editor, where a program has a choice of its own.
+    pub fn of_openstentor() -> Vec<ActionKind> {
+        Self::CHOICES.iter().copied().filter(|k| *k != ActionKind::Program).collect()
+    }
+
+    /// Whether the editor of the settings only shows this action: the pad sets it.
+    pub fn from_pad(self) -> bool {
+        matches!(self, ActionKind::PlaySound | ActionKind::PressKeys)
+    }
 
     pub fn label(self) -> &'static str {
         match self {
@@ -62,6 +79,9 @@ impl ActionKind {
             ActionKind::SaveShow => tr_noop!("Save the show"),
             ActionKind::ShowWindow => tr_noop!("Show the OpenStentor window"),
             ActionKind::Program => tr_noop!("Run a program"),
+            ActionKind::StopSounds => tr_noop!("Stop all sounds of this computer"),
+            ActionKind::PlaySound => tr_noop!("Play a sound"),
+            ActionKind::PressKeys => tr_noop!("Press a keyboard shortcut"),
             ActionKind::Custom => tr_noop!("Custom command"),
         }
     }
@@ -126,6 +146,9 @@ fn number(c: &ChannelRef) -> Option<u8> {
 pub fn classify(action: &Action) -> (ActionKind, [i32; 2]) {
     match action {
         Action::Shell { .. } => (ActionKind::Program, [0, 0]),
+        Action::Sound(_) => (ActionKind::PlaySound, [0, 0]),
+        Action::Keys { .. } => (ActionKind::PressKeys, [0, 0]),
+        Action::StopSounds => (ActionKind::StopSounds, [0, 0]),
         Action::Api { command } => match command {
             Command::ChannelMute { channel, muted } => match number(channel) {
                 Some(n) => (if *muted { ActionKind::Mute } else { ActionKind::Unmute }, [i32::from(n), 0]),
@@ -149,13 +172,33 @@ pub fn classify(action: &Action) -> (ActionKind, [i32; 2]) {
 
 /// "Mute channel 1", "Run notify-send", for the list.
 pub fn action_summary(action: &Action) -> String {
+    action_summary_named(action, &|_| None)
+}
+
+/// [`action_summary`], with the name given to a channel after its number; `given` tells the name of
+/// the channel counted from 1.
+pub fn action_summary_named(action: &Action, given: &dyn Fn(i32) -> Option<String>) -> String {
     let (kind, n) = classify(action);
     match (kind, action) {
-        (ActionKind::Mute, _) => tr!("Mute channel {number}", number = n[0]),
-        (ActionKind::Unmute, _) => tr!("Unmute channel {number}", number = n[0]),
+        (ActionKind::Mute, _) => match given(n[0]) {
+            Some(name) => tr!("Mute channel {number} ({name})", number = n[0], name = name),
+            None => tr!("Mute channel {number}", number = n[0]),
+        },
+        (ActionKind::Unmute, _) => match given(n[0]) {
+            Some(name) => tr!("Unmute channel {number} ({name})", number = n[0], name = name),
+            None => tr!("Unmute channel {number}", number = n[0]),
+        },
         (ActionKind::PadPress, _) => tr!("Press pad {pad} of bank {bank}", pad = n[1], bank = n[0]),
         (ActionKind::BankSelect, _) => tr!("Select bank {bank}", bank = n[0]),
         (ActionKind::Program, Action::Shell { program, .. }) => tr!("Run {program}", program = program),
+        (ActionKind::PlaySound, Action::Sound(play)) => {
+            let name = play.file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            tr!("Play {sound}", sound = name)
+        }
+        (ActionKind::PressKeys, Action::Keys { keys }) => {
+            let shown = crate::chord::Chord::parse(keys).map_or_else(|_| keys.clone(), |c| c.shown());
+            tr!("Press {keys}", keys = shown)
+        }
         (ActionKind::Custom, Action::Api { command }) => {
             let text = serde_json::to_value(command).ok();
             let method = text.as_ref().and_then(|v| v.get("method")?.as_str().map(str::to_string));
@@ -163,6 +206,42 @@ pub fn action_summary(action: &Action) -> String {
         }
         _ => i18n::t(kind.label()),
     }
+}
+
+/// The arguments of a program as one line of text: one that is empty, or that has a space or a
+/// double quote, stands between double quotes.
+pub fn join_args(args: &[String]) -> String {
+    let written = |arg: &String| {
+        if arg.is_empty() || arg.contains(|c: char| c.is_whitespace() || c == '"') {
+            format!("\"{}\"", arg.replace('"', "\"\""))
+        } else {
+            arg.clone()
+        }
+    };
+    args.iter().map(written).collect::<Vec<_>>().join(" ")
+}
+
+/// The arguments written in a line of text, as [`join_args`] writes them: separated by spaces, but
+/// for those between double quotes, where two quotes in a row are one quote.
+pub fn split_args(text: &str) -> Result<Vec<String>, String> {
+    let (mut args, mut arg, mut quoted) = (Vec::new(), None::<String>, false);
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '"' if quoted && chars.next_if_eq(&'"').is_some() => arg.get_or_insert_default().push('"'),
+            '"' => {
+                quoted = !quoted;
+                arg.get_or_insert_default();
+            }
+            c if c.is_whitespace() && !quoted => args.extend(arg.take()),
+            c => arg.get_or_insert_default().push(c),
+        }
+    }
+    if quoted {
+        return Err(tr!("A double quote is not closed."));
+    }
+    args.extend(arg);
+    Ok(args)
 }
 
 /// Everything the editor holds for one binding.
@@ -201,8 +280,10 @@ impl Draft {
     pub fn of(binding: &Binding) -> Draft {
         let (action, params) = classify(&binding.action);
         let (program, args) = match &binding.action {
-            Action::Shell { program, args } => (program.clone(), args.join(" ")),
-            Action::Api { .. } => (String::new(), String::new()),
+            Action::Shell { program, args } => (program.clone(), join_args(args)),
+            Action::Api { .. } | Action::Sound(_) | Action::Keys { .. } | Action::StopSounds => {
+                (String::new(), String::new())
+            }
         };
         Draft {
             name: binding.name.clone(),
@@ -255,6 +336,7 @@ impl Draft {
         };
         let [p1, p2] = self.params;
         let console = original.and_then(|b| b.console.clone());
+        let source = original.and_then(|b| b.source.clone());
         let command = match self.action {
             ActionKind::Mute => Command::ChannelMute {
                 channel: ChannelRef::Number(range(p1, &tr!("The channel"), 9)?.into()),
@@ -278,38 +360,51 @@ impl Draft {
             ActionKind::RecordMarker => Command::RecorderMarker,
             ActionKind::SaveShow => Command::ShowSave { include_credentials: false, output: None },
             ActionKind::ShowWindow => Command::AppShow,
+            ActionKind::StopSounds => {
+                return Ok(Binding {
+                    name: self.name.trim().to_string(),
+                    console,
+                    source,
+                    trigger,
+                    action: Action::StopSounds,
+                });
+            }
             ActionKind::Program => {
                 let program = self.program.trim();
                 if program.is_empty() {
                     return Err(tr!("Enter the program to run").into());
                 }
-                let args = self.args.split_whitespace().map(str::to_string).collect();
+                let args = split_args(&self.args)?;
                 return Ok(Binding {
                     name: self.name.trim().to_string(),
                     console,
+                    source,
                     trigger,
                     action: Action::Shell { program: program.to_string(), args },
                 });
             }
-            ActionKind::Custom => {
+            ActionKind::Custom | ActionKind::PlaySound | ActionKind::PressKeys => {
                 let action = original
                     .map(|b| b.action.clone())
                     .ok_or_else(|| tr!("This action cannot be created here"))?;
-                return Ok(Binding { name: self.name.trim().to_string(), console, trigger, action });
+                return Ok(Binding { name: self.name.trim().to_string(), console, source, trigger, action });
             }
         };
-        Ok(Binding { name: self.name.trim().to_string(), console, trigger, action: Action::Api { command } })
+        let name = self.name.trim().to_string();
+        Ok(Binding { name, console, source, trigger, action: Action::Api { command } })
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::api::sounds::{Play, SoundMode};
 
     fn binding(action: Action) -> Binding {
         Binding {
             name: "Mic".into(),
             console: Some("Studio".into()),
+            source: Some("00000000000000ff".into()),
             trigger: Trigger { kind: Kind::NoteOn, number: 36, channel: Some(10), value: Some(100) },
             action,
         }
@@ -322,6 +417,9 @@ mod tests {
         });
         assert_eq!(trigger_summary(&b.trigger), "Note on 36 on channel 10, velocity 100");
         assert_eq!(action_summary(&b.action), "Mute channel 1");
+        let named = |n: i32| (n == 1).then(|| "Alice".to_string());
+        assert_eq!(action_summary_named(&b.action, &named), "Mute channel 1 (Alice)");
+        assert_eq!(action_summary_named(&b.action, &|_| None), "Mute channel 1");
         let cc = Trigger { kind: Kind::ControlChange, number: 7, channel: None, value: Some(127) };
         assert_eq!(trigger_summary(&cc), "Controller 7, value 127");
         assert_eq!(
@@ -329,6 +427,11 @@ mod tests {
             "Run notify-send"
         );
         assert_eq!(action_summary(&Action::Api { command: Command::Version }), "Command api.version");
+        assert_eq!(action_summary(&Action::Keys { keys: "Alt+F4".into() }), "Press Alt+F4");
+        assert_eq!(action_summary(&Action::StopSounds), "Stop all sounds of this computer");
+        let sound =
+            Play { file: "/sounds/horn.wav".into(), output: None, volume: 100, mode: SoundMode::Toggle };
+        assert_eq!(action_summary(&Action::Sound(sound)), "Play horn.wav");
     }
 
     #[test]
@@ -339,11 +442,39 @@ mod tests {
             Action::Api { command: Command::BankStep { step: -1 } },
             Action::Api { command: Command::RecorderMarker },
             Action::Shell { program: "notify-send".into(), args: vec!["Hello".into(), "world".into()] },
+            Action::Shell { program: "notify-send".into(), args: vec!["Fader at the top".into()] },
+            Action::StopSounds,
+            Action::Keys { keys: "Ctrl+Shift+M".into() },
+            Action::Sound(Play {
+                file: "/sounds/horn.wav".into(),
+                output: Some("game".into()),
+                volume: 60,
+                mode: SoundMode::Hold,
+            }),
         ] {
             let original = binding(action);
             let draft = Draft::of(&original);
             assert_eq!(draft.build(Some(&original)).expect("build"), original);
         }
+    }
+
+    #[test]
+    fn arguments_are_the_same_once_written_in_a_line_and_read_again() {
+        for args in [
+            vec![],
+            vec!["-l", "/home/me"],
+            vec!["Fader at the top", "-t", "10"],
+            vec!["", " ", "a\tb"],
+            vec![r#"say "hello""#, r#"5""#, r"C:\Program Files\x\", r#"""#],
+        ] {
+            let args: Vec<String> = args.into_iter().map(str::to_string).collect();
+            assert_eq!(split_args(&join_args(&args)), Ok(args));
+        }
+        assert_eq!(join_args(&["-t".into(), "Fader at the top".into()]), r#"-t "Fader at the top""#);
+        let read = |text| split_args(text).expect("read");
+        assert_eq!(read("  Hello   world "), ["Hello", "world"]);
+        assert_eq!(read(r#"--title="On air" it's"#), ["--title=On air", "it's"]);
+        assert!(split_args(r#"one "two three"#).is_err());
     }
 
     #[test]
@@ -378,6 +509,23 @@ mod tests {
         );
         draft.learn(&Message { kind: Kind::NoteOn, channel: 10, number: 36, value: 90 });
         assert_eq!((draft.kind, draft.number, draft.channel, draft.value), (Kind::NoteOn, 36, 10, None));
+    }
+
+    #[test]
+    fn the_actions_of_the_pad_are_shown_but_not_offered_in_the_settings() {
+        let sound = Action::Sound(Play {
+            file: "/a.wav".into(),
+            output: None,
+            volume: 100,
+            mode: SoundMode::OneShot,
+        });
+        assert_eq!(classify(&sound).0, ActionKind::PlaySound);
+        assert!(ActionKind::PlaySound.from_pad() && ActionKind::PressKeys.from_pad());
+        assert!(!ActionKind::Mute.from_pad());
+        assert_eq!(ActionKind::PlaySound.index(), -1);
+        let list = ActionKind::of_openstentor();
+        assert!(!list.contains(&ActionKind::Program) && list.contains(&ActionKind::StopSounds));
+        assert_eq!(ActionKind::Program.index(), 13);
     }
 
     #[test]

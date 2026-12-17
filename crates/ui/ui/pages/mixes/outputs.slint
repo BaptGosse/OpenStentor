@@ -1,4 +1,4 @@
-import { Theme, Hardware, Ui, Icon, Icons, Touchable, RingKnob, ChannelKey, Segmented, Legend } from "../../components.slint";
+import { Button, CutText, Theme, Hardware, Ui, Icon, Icons, Touchable, RingKnob, ChannelKey, Segmented, Legend } from "../../components.slint";
 import { FaderStrip } from "../strip.slint";
 import { MixesPage, MixOutput } from "state.slint";
 import { OutputLook, Bracket, StripScroller, ScrollKeys, AllSources, Unreported } from "parts.slint";
@@ -174,6 +174,18 @@ export component OutputsBody inherits VerticalLayout {
             }
         }
 
+        if !Ui.compact: VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+            Button {
+                text: @tr("Profiles");
+                tip: @tr("Keep the mix of this output under a name, and bring it back later or on another output");
+                clicked => {
+                    MixesPage.profiles-open = true;
+                }
+            }
+        }
+
         Rectangle {
             horizontal-stretch: 1;
         }
@@ -254,13 +266,13 @@ export component OutputsBody inherits VerticalLayout {
                     }
                 }
 
-                Text {
+                CutText {
+                    height: Ui.compact ? 20px : 24px;
                     text: strip.name;
-                    color: strip.state == 2 ? Theme.legend-faint : Theme.legend;
-                    font-size: Ui.compact ? Theme.text-small : Theme.text-strong;
-                    font-weight: Theme.heavy;
-                    horizontal-alignment: center;
-                    overflow: elide;
+                    tint: strip.state == 2 ? Theme.legend-faint : Theme.legend;
+                    size: Ui.compact ? Theme.text-small : Theme.text-strong;
+                    weight: Theme.heavy;
+                    align: center;
                 }
             }
         }

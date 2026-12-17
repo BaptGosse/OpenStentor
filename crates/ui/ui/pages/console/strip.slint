@@ -1,4 +1,4 @@
-import { Hardware, Theme, Icons, Touchable, Control, Meter, Ui, Pages, ToastKind } from "../../components.slint";
+import { CutText, Hardware, Theme, Icons, Touchable, Control, Meter, Ui, Pages, ToastKind } from "../../components.slint";
 import { Strip } from "../../state.slint";
 import { Print, LampKey, LitKey, Cap, Plate } from "../../components.slint";
 
@@ -33,6 +33,9 @@ export component HardwareStrip inherits Rectangle {
     property <float> heard: rail.shown;
     property <bool> apart: root.strip.has-anchor && (root.strip.detached || (rail.dragging && abs(root.heard - root.strip.anchor) > 0.02));
     property <bool> hinted;
+    /// The fader stands on unity (0 dB) to within half a step, or at its bottom.
+    property <bool> at-unity: abs(root.position - Ui.unity) < 0.004;
+    property <bool> at-zero: root.position < 0.001;
     width: 164 * root.u;
     height: (root.travel + 288) * root.u;
 
@@ -127,25 +130,26 @@ export component HardwareStrip inherits Rectangle {
             }
         }
 
-        Print {
-            u: root.u;
+        CutText {
             x: 6 * root.u;
             y: 78 * root.u;
             width: parent.width - 12 * root.u;
             height: 36 * root.u;
-            font-size: max(13px, 22 * root.u);
+            size: max(13px, 22 * root.u);
             text: root.strip.name;
-            overflow: elide;
+            tint: Hardware.print;
+            align: center;
         }
 
         for k in 11: Rectangle {
             property <bool> strong: k == 0 || k == 3 || k == 10;
+            property <bool> lit: (k == 3 && root.at-unity) || (k == 10 && root.at-zero);
             x: root.cx - (k == 3 ? 55 : 45) * root.u;
             y: root.top + root.run * k / 10 - self.height / 2;
-            width: (k == 3 ? 26 : 17) * root.u;
-            height: max(1px, (self.strong ? root.strong-mark : 2.6) * root.u);
+            width: (k == 3 || (k == 10 && root.at-zero) ? 26 : 17) * root.u;
+            height: max(self.lit ? 2px : 1px, (self.strong ? root.strong-mark * (self.lit ? 1.4 : 1) : 2.6) * root.u);
             border-radius: self.strong ? 2.5 * root.u : 1 * root.u;
-            background: Hardware.print;
+            background: k == 10 && root.at-zero ? Hardware.red : Hardware.print;
         }
 
         Rectangle {

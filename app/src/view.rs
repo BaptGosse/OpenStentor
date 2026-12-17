@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+use openstentor_device::channel_names::ChannelNames;
 use openstentor_device::controls;
 use openstentor_device::inputs::Source;
 use openstentor_device::layout::Layout;
@@ -10,8 +11,11 @@ use openstentor_protocol::{Node, Value};
 #[derive(Clone, Debug, PartialEq)]
 pub struct StripState {
     pub label: String,
-    /// Name of the source on this channel, empty without one.
+    /// What the channel is called: the name given to it, else the name of its source; empty
+    /// without a source.
     pub name: String,
+    /// The name is one the person gave.
+    pub given: bool,
     /// Whether the source is a combo input or a pair of them.
     pub mic: bool,
     /// `0xRRGGBB`, or `None` when the source has no colour.
@@ -108,6 +112,11 @@ pub fn parse_colour(argb: &str) -> Option<u32> {
 }
 
 pub fn strips(tree: &Node) -> Vec<StripState> {
+    strips_named(tree, &ChannelNames::default())
+}
+
+/// The strips, each called by the name given to its channel when there is one.
+pub fn strips_named(tree: &Node, names: &ChannelNames) -> Vec<StripState> {
     let colours: HashMap<i64, Option<u32>> = tree
         .children_named("INPUTSOURCE")
         .filter_map(|(_, n)| {
@@ -136,7 +145,10 @@ pub fn strips(tree: &Node) -> Vec<StripState> {
             let source = strip.source.map(Source::from_id).filter(|s| *s != Source::None);
             StripState {
                 label: if strip.is_virtual { format!("V{}", i - physical + 1) } else { (i + 1).to_string() },
-                name: source.map(|s| s.shown_on(&layout)).unwrap_or_default(),
+                name: source
+                    .map(|s| names.name(tree, i).map_or_else(|| s.shown_on(&layout), str::to_string))
+                    .unwrap_or_default(),
+                given: source.is_some_and(|_| names.name(tree, i).is_some()),
                 mic: source.is_some_and(Source::is_microphone_input),
                 detached: mix
                     .is_some_and(|(level, anchor)| !strip.is_virtual && (level - anchor).abs() > 0.02),
@@ -193,6 +205,23 @@ mod tests {
         assert!(strips[1].muted && !strips[0].muted);
         assert!((strips[5].level - 1.0).abs() < f32::EPSILON);
         assert_eq!(show_name(&tree), "Studio");
+    }
+
+    #[test]
+    fn a_channel_is_called_by_its_given_name_while_it_plays_the_source_the_name_was_given_for() {
+        let mut tree = SimulatedConsole::sample().tree.expect("sample tree");
+        let mut names = ChannelNames::default();
+        assert!(names.set(&tree, 0, "Alice"));
+        let strips = strips_named(&tree, &names);
+        assert_eq!((strips[0].name.as_str(), strips[0].given), ("Alice", true));
+        assert!(!strips[1].given);
+        assert_eq!(strips[1].name, Source::from_id(1).name());
+        let (i, _) = tree.children_named("CHANNEL").next().expect("channel");
+        tree.children[i].set("channelInputSource", Value::Int(1));
+        let strips = strips_named(&tree, &names);
+        assert!(!strips[0].given);
+        assert_ne!(strips[0].name, "Alice");
+        assert_eq!(super::strips(&tree)[0].name, strips[0].name);
     }
 
     #[test]

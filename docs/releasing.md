@@ -19,12 +19,12 @@ tag v<version>  ->  Builds  ->  draft release  ->  you publish it  ->  Repositor
 
 ## Steps
 
-1. `git tag v0.2.0 && git push origin v0.2.0`. Without a tag: Actions, Builds, Run workflow, version `0.2.0`,
+1. `git tag v0.3.0 && git push origin v0.3.0`. Without a tag: Actions, Builds, Run workflow, version `0.3.0`,
    systems `linux windows macos others`, draft ticked.
 2. Builds compiles every system (about 20 to 30 minutes, the longest is the 32-bit and cross builds), makes the Arch
    packages from the Linux archives, then the job
    `Checksums, provenance, draft release` adds `SHA256SUMS`, the provenance attestations and creates the
-   **draft** `v0.2.0`, titled "OpenStentor 0.2.0 (beta)", with `packaging/release-notes.md` as its text. The
+   **draft** `v0.3.0`, titled "OpenStentor 0.3.0 (beta)", with `packaging/release-notes.md` as its text. The
    compile-only jobs (BSD, POWER, IBM Z) do not block it.
 3. If one system failed, the draft is not created: Actions, the run, "Re-run failed jobs". The draft appears when
    every packaged system has passed.

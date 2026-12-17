@@ -20,6 +20,7 @@ use std::path::{Path, PathBuf};
 use openstentor_device::audio_cache;
 use openstentor_device::pads::ops::{self, FileSource, PadContent, PadOperation, Placement, Plan};
 use openstentor_device::pads::{self, BANKS, Grid, PadType};
+use openstentor_device::restore::ranges;
 use openstentor_device::transfer;
 use openstentor_protocol::{Node, Value};
 use serde::{Deserialize, Serialize};
@@ -418,6 +419,15 @@ fn check(m: &Manifest) -> Result<(), BoardError> {
     Ok(())
 }
 
+/// Whether a value of an effect pad lies in what the console accepts. `robotLevel` has no line in
+/// the table of a restore, which never writes it: its range is the unit interval.
+fn effect_in_range(name: &str, value: &Value) -> bool {
+    match name {
+        "robotLevel" => matches!(value, Value::Double(v) if (0.0..=1.0).contains(v)),
+        _ => ranges::check("EFFECTS_PARAMETERS", name, value).is_ok(),
+    }
+}
+
 fn content_of(pad: &PadEntry, board_files: &BTreeMap<&str, PathBuf>) -> (PadContent, Vec<String>) {
     let mut ignored = Vec::new();
     let known = pads::new_pad_properties(pad.index);
@@ -441,18 +451,19 @@ fn content_of(pad: &PadEntry, board_files: &BTreeMap<&str, PathBuf>) -> (PadCont
         }
     }
     ignored.extend(pad.properties.keys().filter(|k| !known.iter().any(|(n, _)| n == k)).cloned());
-    let effects = if pad.effects.is_empty() {
-        Vec::new()
-    } else {
-        pads::new_effects_properties(pad.index)
-            .into_iter()
-            .filter(|(k, _)| *k != "effectsIdx")
-            .map(|(k, default)| {
-                let value = pad.effects.get(k).and_then(|j| from_json(&default, j)).unwrap_or(default);
-                (k.to_string(), value)
-            })
-            .collect()
-    };
+    let mut effects = Vec::new();
+    if !pad.effects.is_empty() {
+        for (name, default) in
+            pads::new_effects_properties(pad.index).into_iter().filter(|(k, _)| *k != "effectsIdx")
+        {
+            let given = pad.effects.get(name);
+            let value = given.and_then(|j| from_json(&default, j)).filter(|v| effect_in_range(name, v));
+            if given.is_some() && value.is_none() {
+                ignored.push(name.to_string());
+            }
+            effects.push((name.to_string(), value.unwrap_or(default)));
+        }
+    }
     let files = ops::FILE_PROPERTIES
         .iter()
         .filter_map(|property| {
@@ -779,4 +790,51 @@ pub enum BoardUpdate {
         id: u64,
         result: Result<crate::pad_save::Saved, String>,
     },
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn effect_pad(effects: Json) -> PadEntry {
+        let Json::Object(effects) = effects else { panic!("an object") };
+        PadEntry { index: 3, properties: Map::new(), effects, files: Map::new() }
+    }
+
+    fn effect<'a>(content: &'a PadContent, name: &str) -> Option<&'a Value> {
+        content.effects.iter().find(|(k, _)| k == name).map(|(_, v)| v)
+    }
+
+    #[test]
+    fn an_effect_value_outside_its_range_is_replaced_by_the_default_and_reported() {
+        let pad = effect_pad(json!({
+            "reverbModel": 40.0,
+            "robotMix": 0.667,
+            "robotLevel": 3.0,
+            "pitchShiftSemitones": -30.0,
+            "echoMix": 0.25,
+            "robotOn": 1,
+        }));
+        let (content, ignored) = content_of(&pad, &BTreeMap::new());
+        let default = |name: &str| {
+            pads::new_effects_properties(3).into_iter().find(|(k, _)| *k == name).map(|(_, v)| v)
+        };
+        assert_eq!(effect(&content, "reverbModel"), default("reverbModel").as_ref());
+        assert_eq!(effect(&content, "robotLevel"), default("robotLevel").as_ref());
+        assert_eq!(effect(&content, "pitchShiftSemitones"), default("pitchShiftSemitones").as_ref());
+        assert_eq!(effect(&content, "robotOn"), default("robotOn").as_ref());
+        assert_eq!(effect(&content, "robotMix"), Some(&Value::Double(0.667)));
+        assert_eq!(effect(&content, "echoMix"), Some(&Value::Double(0.25)));
+        for name in ["reverbModel", "robotLevel", "pitchShiftSemitones", "robotOn"] {
+            assert!(ignored.iter().any(|i| i == name), "{name} in {ignored:?}");
+        }
+        assert!(!ignored.iter().any(|i| i == "robotMix" || i == "echoMix"));
+    }
+
+    #[test]
+    fn a_pad_without_effects_gets_none() {
+        let (content, ignored) = content_of(&effect_pad(json!({})), &BTreeMap::new());
+        assert!(content.effects.is_empty() && ignored.iter().all(|i| !i.starts_with("reverb")));
+    }
 }

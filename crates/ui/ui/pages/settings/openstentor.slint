@@ -835,8 +835,12 @@ export component BindingEditor inherits SideSheet {
             }
         }
 
-        if PrefsPage.e-custom: Legend {
+        if PrefsPage.e-custom && !PrefsPage.e-from-pad: Legend {
             text: @tr("A custom command written in the preferences file. It is kept as it is.");
+            wrap: word-wrap;
+        }
+        if PrefsPage.e-from-pad: Legend {
+            text: @tr("This action is set from its pad, on the Pads page. It is kept as it is here.");
             wrap: word-wrap;
         }
         if PrefsPage.e-p1-label != "": HorizontalLayout {
@@ -889,7 +893,7 @@ export component BindingEditor inherits SideSheet {
             }
 
             Legend {
-                text: @tr("Started without a shell. For quotes or pipes, write a script and run it.");
+                text: @tr("Started without a shell. Put an argument that has spaces between double quotes. For pipes, write a script and run it.");
                 wrap: word-wrap;
             }
         }
@@ -1048,6 +1052,44 @@ export component UnderTestSection inherits VerticalLayout {
         Warning {
             color: Theme.orange-text;
             text: @tr("These three write a lot to the console and have only been tried on a simulated one. Save your show on the console itself before you turn one on. Seeing what a restore or an import would change is always possible: it writes nothing.");
+        }
+    }
+
+    ToggleRow {
+        key: "voice-effects";
+        text: @tr("Reverb size and robot voice");
+        checked: UnderTest.voice-effects;
+        lamp: Theme.red;
+        toggled(on) => {
+            UnderTest.voice-effects-toggled(on);
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.s3;
+        padding-top: Theme.s2;
+        Warning {
+            color: Theme.orange-text;
+            text: @tr("This switch only covers choosing the reverb size and the robot voice of an effect pad, which has never been tried on a real console. Try it on a pad you do not mind changing, and note what you hear.");
+        }
+    }
+
+    ToggleRow {
+        key: "clock-display";
+        text: @tr("Clock format and home screen clock");
+        checked: UnderTest.clock-display;
+        lamp: Theme.red;
+        toggled(on) => {
+            UnderTest.clock-display-toggled(on);
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.s3;
+        padding-top: Theme.s2;
+        Warning {
+            color: Theme.orange-text;
+            text: @tr("The 24 hour clock and the clock on the home screen have never been written to a real console. Change one, then look at the console's screen and note what you see.");
         }
     }
 }

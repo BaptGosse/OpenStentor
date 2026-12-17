@@ -1,0 +1,486 @@
+import { Theme, Ui, Pages, Button, ButtonKind, Icons, Select, Segmented, Slider, TextField, NumberField, Legend, Note, Heading, Field } from "../../components.slint";
+import { PadInfo, PadsPage, PadsComputer } from "model.slint";
+import { SettingsPage } from "../settings/state.slint";
+
+/// A field that listens to the keys pressed while it is recording, and gives the shortcut back.
+component KeyRecorder inherits FocusScope {
+    property <bool> listening: PadsComputer.recording;
+    min-width: 270px;
+    preferred-width: 270px;
+    height: Theme.control;
+    horizontal-stretch: 0;
+    changed listening => {
+        if root.listening {
+            root.focus();
+        }
+    }
+    key-pressed(event) => {
+        if !PadsComputer.recording {
+            return reject;
+        }
+        if event.text == Key.Escape {
+            PadsComputer.recording = false;
+            return accept;
+        }
+        PadsComputer.keys-recorded(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta);
+        return accept;
+    }
+    changed has-focus => {
+        if !root.has-focus {
+            PadsComputer.recording = false;
+        }
+    }
+    HorizontalLayout {
+        spacing: Theme.s2;
+        alignment: start;
+        Button {
+            text: PadsComputer.recording ? @tr("Press the keys…") : PadsComputer.keys == "" ? @tr("Record the keys") : PadsComputer.keys-shown;
+            label: @tr("Keyboard shortcut");
+            on: PadsComputer.recording;
+            min-width: 190px;
+            enabled: PadsComputer.keys-allowed && !PadsComputer.demo;
+            clicked => {
+                PadsComputer.recording = !PadsComputer.recording;
+            }
+        }
+
+        if PadsComputer.keys != "": Button {
+            text: @tr("Clear");
+            kind: ButtonKind.quiet;
+            clicked => {
+                PadsComputer.keys-clear();
+            }
+        }
+    }
+}
+
+/// What this pad does on this computer: nothing, play a sound, press keys, run a command or do an
+/// action of OpenStentor. The choice is a binding of Settings, MIDI bindings.
+export component ComputerActions inherits VerticalLayout {
+    in property <PadInfo> pad;
+    property <string> signature: root.pad.index + ":" + (root.pad.trigger-custom ? 1 : 0) + ":" + root.pad.trigger-type + ":" + root.pad.trigger-control + ":" + root.pad.trigger-channel + ":" + root.pad.trigger-on + ":" + root.pad.trigger-off + ":" + root.pad.trigger-send;
+    property <bool> picking: PadsComputer.picking;
+    spacing: Theme.s3;
+    padding-top: Theme.s3;
+    init => {
+        PadsComputer.typing-done();
+        PadsComputer.refresh(root.pad.index);
+    }
+    changed signature => {
+        PadsComputer.refresh(root.pad.index);
+    }
+    Heading {
+        text: @tr("On this computer");
+        font-size: Theme.text-body;
+    }
+
+    Legend {
+        text: @tr("The pad sends: {}", PadsComputer.message);
+        wrap: word-wrap;
+    }
+
+    if PadsComputer.conflict != "": VerticalLayout {
+        spacing: Theme.s2;
+        Text {
+            text: PadsComputer.conflict;
+            color: Theme.orange-text;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+
+        if PadsComputer.free-number >= 0: HorizontalLayout {
+            alignment: start;
+            Button {
+                text: @tr("Use number {}", PadsComputer.free-number);
+                tip: @tr("The pad sends its own message with this number, which no other pad sends.");
+                clicked => {
+                    PadsPage.set-option(root.pad.index, "midi.custom", 1);
+                    PadsPage.set-option(root.pad.index, "midi.control", PadsComputer.free-number);
+                }
+            }
+        }
+    }
+    Field {
+        label: @tr("Do this");
+        HorizontalLayout {
+            alignment: start;
+            Select {
+                label: @tr("Do this");
+                min-width: 220px;
+                options: PadsComputer.kinds;
+                current <=> PadsComputer.kind;
+                selected(i) => {
+                    PadsComputer.kind-selected(i);
+                }
+            }
+        }
+    }
+
+    if PadsComputer.removed != "": VerticalLayout {
+        spacing: Theme.s2;
+        Note {
+            text: PadsComputer.removed;
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                text: @tr("Undo");
+                icon: Icons.undo;
+                clicked => {
+                    PadsComputer.undo-remove();
+                }
+            }
+        }
+    }
+    if PadsComputer.off-note != "": VerticalLayout {
+        spacing: Theme.s2;
+        Text {
+            text: PadsComputer.off-note;
+            color: Theme.orange-text;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                text: @tr("Run the bindings");
+                kind: ButtonKind.main;
+                clicked => {
+                    PadsComputer.run-bindings();
+                }
+            }
+        }
+    }
+    for other[i] in PadsComputer.others: VerticalLayout {
+        spacing: Theme.s2;
+        Text {
+            text: other.text;
+            color: Theme.orange-text;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+
+        Note {
+            text: other.detail;
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                text: other.removable ? @tr("Remove it") : @tr("Open the MIDI bindings");
+                clicked => {
+                    if other.removable {
+                        PadsComputer.remove-other(i);
+                    } else {
+                        SettingsPage.open-setting("midi-bindings");
+                        Ui.page = Pages.settings;
+                    }
+                }
+            }
+        }
+    }
+    if PadsComputer.kind == 1: VerticalLayout {
+        spacing: Theme.s3;
+        Field {
+            label: @tr("Sound");
+            VerticalLayout {
+                spacing: Theme.s2;
+                HorizontalLayout {
+                    alignment: start;
+                    Button {
+                        text: PadsComputer.sound-name == "" ? @tr("Choose a sound…") : @tr("Change the sound…");
+                        clicked => {
+                            PadsComputer.pick-sound();
+                        }
+                    }
+                }
+
+                if PadsComputer.sound-name != "": Text {
+                    text: PadsComputer.sound-name;
+                    color: Theme.legend;
+                    font-size: Theme.text-body;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
+        Field {
+            label: @tr("Plays on");
+            HorizontalLayout {
+                alignment: start;
+                if PadsComputer.output-ok: Select {
+                    label: @tr("Plays on");
+                    min-width: 220px;
+                    options: PadsComputer.outputs;
+                    current <=> PadsComputer.output;
+                    selected(i) => {
+                        PadsComputer.changed();
+                    }
+                }
+                if !PadsComputer.output-ok: Legend {
+                    text: @tr("The usual output of this system. It cannot be chosen here.");
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+            }
+        }
+
+        Note {
+            text: @tr("This sound plays from the computer, not from the console. To bring it to the stream, play it on a channel of the console: it reaches the mix through the fader of that channel.");
+            font-size: Theme.text-small;
+        }
+
+        if PadsComputer.volume-ok: Field {
+            label: @tr("Volume");
+            Slider {
+                max-width: 360px;
+                label: @tr("Volume");
+                value: PadsComputer.volume;
+                minimum: 0;
+                maximum: 100;
+                step: 1;
+                unit: "%";
+                moved(v) => {
+                    PadsComputer.volume = round(v);
+                }
+                released(v) => {
+                    PadsComputer.volume = round(v);
+                    PadsComputer.changed();
+                }
+            }
+        }
+        Field {
+            label: @tr("Pressing it");
+            HorizontalLayout {
+                alignment: start;
+                Segmented {
+                    label: @tr("Pressing it");
+                    options: [@tr("Toggle"), @tr("One shot"), @tr("Hold")];
+                    current: PadsComputer.mode;
+                    selected(i) => {
+                        PadsComputer.mode = i;
+                        PadsComputer.changed();
+                    }
+                }
+            }
+        }
+
+        Legend {
+            text: PadsComputer.mode == 0 ? @tr("Press once to play, press again to stop.") : PadsComputer.mode == 1 ? @tr("Each press plays it from the start, to its end.") : @tr("Plays while the pad is held down.");
+            wrap: word-wrap;
+        }
+
+        if PadsComputer.note != "": Text {
+            text: PadsComputer.note;
+            color: Theme.orange-text;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            spacing: Theme.s2;
+            alignment: start;
+            Button {
+                text: PadsComputer.playing ? @tr("Stop") : @tr("Play");
+                icon: PadsComputer.playing ? Icons.stop : Icons.play;
+                enabled: PadsComputer.sound-path != "" && !PadsComputer.demo;
+                clicked => {
+                    PadsComputer.test-sound();
+                }
+            }
+
+            Button {
+                text: @tr("Stop all sounds");
+                kind: ButtonKind.quiet;
+                enabled: !PadsComputer.demo;
+                clicked => {
+                    PadsComputer.stop-sounds();
+                }
+            }
+        }
+
+        if PadsComputer.sound-error != "": Text {
+            text: PadsComputer.sound-error;
+            color: Theme.red-text;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+    }
+    if PadsComputer.kind == 2: VerticalLayout {
+        spacing: Theme.s3;
+        if !PadsComputer.keys-offered: Note {
+            text: PadsComputer.keys-note;
+        }
+        if PadsComputer.keys-offered && !PadsComputer.keys-allowed: VerticalLayout {
+            spacing: Theme.s2;
+            Note {
+                text: PadsComputer.keys-note;
+            }
+
+            HorizontalLayout {
+                alignment: start;
+                Button {
+                    text: PadsComputer.keys-busy ? @tr("Waiting for your desktop") : @tr("Allow pressing keys");
+                    kind: ButtonKind.main;
+                    enabled: !PadsComputer.keys-busy && !PadsComputer.demo;
+                    clicked => {
+                        PadsComputer.allow-keys();
+                    }
+                }
+            }
+        }
+        if PadsComputer.keys-offered && PadsComputer.keys-allowed: VerticalLayout {
+            spacing: Theme.s2;
+            Field {
+                label: @tr("Shortcut");
+                KeyRecorder { }
+            }
+
+            Legend {
+                text: @tr("Some keys are kept by your desktop and cannot be recorded here.");
+                wrap: word-wrap;
+            }
+        }
+    }
+    if PadsComputer.kind == 3: VerticalLayout {
+        spacing: Theme.s2;
+        program-field := TextField {
+            label: @tr("Program to run");
+            text <=> PadsComputer.program;
+            placeholder: "notify-send";
+            edited(text) => {
+                PadsComputer.typed();
+            }
+            accepted(text) => {
+                PadsComputer.typing-done();
+            }
+            changed focused => {
+                if !self.focused {
+                    PadsComputer.typing-done();
+                }
+            }
+        }
+
+        args-field := TextField {
+            label: @tr("Arguments");
+            text <=> PadsComputer.args;
+            placeholder: @tr("Arguments, separated by spaces");
+            edited(text) => {
+                PadsComputer.typed();
+            }
+            accepted(text) => {
+                PadsComputer.typing-done();
+            }
+            changed focused => {
+                if !self.focused {
+                    PadsComputer.typing-done();
+                }
+            }
+        }
+
+        Legend {
+            text: @tr("Started without a shell. Put an argument that has spaces between double quotes. For pipes, write a script and run it.");
+            wrap: word-wrap;
+        }
+    }
+    if PadsComputer.kind == 4: VerticalLayout {
+        spacing: Theme.s2;
+        Field {
+            label: @tr("Action");
+            HorizontalLayout {
+                alignment: start;
+                Select {
+                    label: @tr("Action");
+                    min-width: 220px;
+                    list-height: 220px;
+                    options: PadsComputer.actions;
+                    current <=> PadsComputer.action;
+                    selected(i) => {
+                        PadsComputer.action-selected(i);
+                    }
+                }
+            }
+        }
+
+        if PadsComputer.custom: Legend {
+            text: @tr("A custom command written in the preferences file. It is kept as it is.");
+            wrap: word-wrap;
+        }
+        if PadsComputer.p1-label != "": HorizontalLayout {
+            spacing: Theme.s3;
+            alignment: start;
+            Legend {
+                width: 56px;
+                text: PadsComputer.p1-label;
+                vertical-alignment: center;
+            }
+
+            NumberField {
+                label: PadsComputer.p1-label;
+                minimum: 1;
+                maximum: PadsComputer.p1-max;
+                step: 1;
+                value: PadsComputer.p1;
+                committed(v) => {
+                    PadsComputer.p1 = round(v);
+                    PadsComputer.changed();
+                }
+            }
+
+            if PadsComputer.p2-label != "": Legend {
+                text: PadsComputer.p2-label;
+                vertical-alignment: center;
+            }
+            if PadsComputer.p2-label != "": NumberField {
+                label: PadsComputer.p2-label;
+                minimum: 1;
+                maximum: 8;
+                step: 1;
+                value: PadsComputer.p2;
+                committed(v) => {
+                    PadsComputer.p2 = round(v);
+                    PadsComputer.changed();
+                }
+            }
+        }
+    }
+    if PadsComputer.missing != "": Legend {
+        text: PadsComputer.missing;
+        wrap: word-wrap;
+    }
+    if PadsComputer.pending != "": Text {
+        text: PadsComputer.pending;
+        color: Theme.orange-text;
+        font-size: Theme.text-body;
+        wrap: word-wrap;
+    }
+    if PadsComputer.error != "": Text {
+        text: PadsComputer.error;
+        color: Theme.red-text;
+        font-size: Theme.text-body;
+        wrap: word-wrap;
+    }
+    if PadsComputer.kind != 0: HorizontalLayout {
+        spacing: Theme.s2;
+        Legend {
+            text: @tr("This only works while OpenStentor is running.");
+            vertical-alignment: center;
+        }
+
+        Button {
+            small: true;
+            kind: ButtonKind.quiet;
+            text: @tr("Keep running in the background");
+            clicked => {
+                SettingsPage.open-setting("keep-background");
+                Ui.page = Pages.settings;
+            }
+        }
+
+        Rectangle { }
+    }
+    Rectangle {
+        height: Theme.s4;
+    }
+}

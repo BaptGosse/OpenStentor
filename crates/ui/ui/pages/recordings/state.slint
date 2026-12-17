@@ -196,6 +196,9 @@ export global RecordingsPage {
     // The open recording: export, names.
     in property <[LoudnessRow]> loudness-rows;
     in property <int> loudness: 0;
+    /// The ways to choose the sample rate, advanced mode only: as recorded, then 44.1 and 48 kHz.
+    in property <[LoudnessRow]> rate-rows;
+    in property <int> rate: 0;
     in property <string> tag-title;
     in property <string> tag-author;
     in property <string> tag-show;
@@ -262,6 +265,7 @@ export global RecordingsPage {
     callback undo-cut();
     callback redo-cut();
     callback set-loudness(int);
+    callback set-rate(int);
     callback set-tags(string, string, string);
     callback choose-cover();
     callback remove-cover();

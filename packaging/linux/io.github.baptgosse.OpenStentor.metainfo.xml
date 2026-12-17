@@ -63,6 +63,11 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.3.0" date="2026-12-17">
+      <description>
+        <p>Names for the channels, profiles of a mix, pads that play a sound or press a shortcut on the computer, wireless microphones, help for the network and the phone, and a sample rate at export.</p>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-12-17">
       <description>
         <p>The application in nine languages, a recorder for pads, editing and export of recordings, desktop notifications and global shortcuts.</p>

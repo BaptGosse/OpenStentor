@@ -70,9 +70,9 @@ fn dynamic_mode_lists_six_playback_and_the_capture_channels() {
             "Fader 4",
             "Fader 5",
             "Fader 6",
-            "Virtual Fader 1",
-            "Virtual Fader 2",
-            "Virtual Fader 3",
+            "Virtual fader 1",
+            "Virtual fader 2",
+            "Virtual fader 3",
             "Chat send"
         ]
     );

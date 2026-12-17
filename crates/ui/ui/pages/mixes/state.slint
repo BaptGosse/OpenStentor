@@ -128,6 +128,22 @@ export struct MixPreset {
     active: bool,
 }
 
+/// A mix kept under a name.
+export struct MixProfileRow {
+    name: string,
+    detail: string,
+}
+
+/// One source in the question asked before a mix is brought back.
+export struct MixChangeRow {
+    name: string,
+    /// Its level then, after the one it has now when they differ.
+    level: string,
+    detail: string,
+    /// It plays louder than now.
+    louder: bool,
+}
+
 export struct MixInfoRow {
     label: string,
     value: string,
@@ -221,11 +237,23 @@ export global MixesPage {
     in property <string> sync-summary;
     in property <[MixInfoRow]> output-rows;
 
+    /// The sheet of the mixes kept under a name.
+    in-out property <bool> profiles-open;
+    in property <[MixProfileRow]> profiles;
+    in property <string> profiles-message;
+    /// Position, among `copy-targets`, of the output shown.
+    in property <int> profile-output: -1;
+    in-out property <int> profile-delete: -1;
+
     in property <bool> asking;
     in property <string> ask-title;
     in property <string> ask-message;
     in property <string> ask-confirm;
     in property <bool> ask-danger;
+    /// Every source with its level, when the question is about a whole mix.
+    in property <[MixChangeRow]> ask-rows;
+    /// The question has just been asked again with other levels: for a moment it takes no answer.
+    in-out property <bool> ask-again;
 
     callback refresh();
     callback why(int, int);
@@ -238,6 +266,13 @@ export global MixesPage {
     callback copy-column(int, int);
     callback reset-column(int);
     callback undo();
+    /// A name: keeps what the output shown plays.
+    callback profile-saved(string);
+    /// Position of a profile: brings it back on the output shown, after the question.
+    callback profile-applied(int);
+    callback profile-deleted(int);
+    /// Position, among `copy-targets`, of the output to show.
+    callback profile-output-picked(int);
     callback ask-accepted();
     callback ask-cancelled();
 

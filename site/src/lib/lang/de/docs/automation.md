@@ -17,7 +17,8 @@ Konsole selbst. Dieselben Befehle gibt es, wenn du sie einschaltest, auch über 
 ```
 openstentor                              # öffnet die Anwendung (ein zweiter Start zeigt das erste Fenster)
 openstentor info | channels | pads | recordings
-openstentor channel 3 mute [on|off|toggle]      # Kanal 3, oder V1, V2, "Combo 1"...
+openstentor channel 3 mute [on|off|toggle]      # Kanal 3, oder V1, V2, "Combo 1", oder der Name, den du ihm gegeben hast
+openstentor channel Alice mute                  # ein Kanal, den du auf der Seite Kanäle Alice genannt hast
 openstentor channel 3 unmute
 openstentor channel 2 listen [on|off|toggle]    # nur physische Kanäle
 openstentor channel V2 level 80%                # nur virtuelle Fader (7 bis 9); 0.8 geht auch
@@ -82,7 +83,7 @@ nicht unterstützt.
 | `api.version` | keine | `{api_version, app, app_version}` |
 | `consoles.list` | keine | `[{number, name, model, state, shown}]`, mit `key` am lokalen Socket |
 | `state.get` | keine | Verbindung, Konsole, `channels[]`, aktuelle Pad-Bank, Recorder |
-| `channels.list` | keine | `[{channel, label, name, virtual, muted, listening, level}]` |
+| `channels.list` | keine | `[{channel, label, name, title?, virtual, muted, listening, level}]`; `title` ist der dem Kanal gegebene Name, fehlt, wenn es keinen gibt |
 | `channel.mute` | `channel`, `muted`  | `{ok}` |
 | `channel.listen` | `channel`, `on` (physische Kanäle) | `{ok}` |
 | `channel.level` | `channel`, `level` 0 bis 1 (nur virtuelle Fader) | `{ok}` |
@@ -101,8 +102,14 @@ nicht unterstützt.
 | `events.subscribe` / `events.unsubscribe` | siehe Ereignisse | `{subscribed}` |
 | `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | nur lokaler Socket |
 
-`channel` ist eine Zahl (`3`) oder ein Name: das Label (`"V1"`) oder das, was der Kanal abspielt (`"Combo 1"`),
-Groß- und Kleinschreibung spielen keine Rolle. Ein Name, der auf mehrere Kanäle passt, ergibt `ambiguous_channel`.
+`channel` ist eine Zahl (`3`) oder ein Name: das Label (`"V1"`), der Name, den du dem Kanal auf der Seite
+Kanäle gegeben hast (`"Alice"`), oder das, was der Kanal abspielt (`"Combo 1"`); Groß- und Kleinschreibung
+spielen keine Rolle. Eine Zahl bedeutet immer die Position, auch wenn ein Kanal diese Zahl als Namen bekommen hat.
+Das Label wird zuerst angesehen; passt es auf nichts, zählen der einem Kanal gegebene Name und das, was ein Kanal
+abspielt, zusammen: Ein Name, den ein Kanal bekommen hat und den ein anderer abspielt, ergibt also
+`ambiguous_channel`, wie jeder Name, der auf mehrere Kanäle passt. Die den Kanälen gegebenen Namen bleiben auf dem
+Computer: Sie werden nie in die Konsole geschrieben, und die Konsole, nach der gefragt wird, entscheidet, welche
+Namen zählen (`--console`).
 
 Ein **Pegel** lässt sich nur an virtuellen Fadern setzen. Der Pegel eines physischen Kanals folgt seinem Hardware-
 Fader. Ihn aus einem Programm zu schreiben, hat an einer echten Konsole den Ton abgeschnitten, deshalb wird es abgelehnt.
@@ -335,9 +342,82 @@ Befehl dieses Dokuments aus. `shell` startet `program` mit `args` **ohne Shell**
 Quoting, kein `&&`, keine Pipes: schreibe ein Skript und rufe es auf), mit der Nachricht in
 `OPENSTENTOR_MIDI_KIND`, `_CHANNEL`, `_NUMBER` und `_VALUE`; höchstens 8 Programme laufen gleichzeitig.
 Bei mehreren Konsolen wirkt eine Bindung auf die Konsole, von der ihre Nachricht kam. Mit `console`, einem Namen oder einem
-Schlüssel neben `trigger`, schickst du sie an eine andere. `shell`-Programme bekommen den Namen in
+Schlüssel neben `trigger`, schickst du sie an eine andere, und mit `source`, dem ganzen Schlüssel einer Konsole,
+antwortet sie nur auf diese. `shell`-Programme bekommen den Namen in
 `OPENSTENTOR_CONSOLE`. `midi.note` sendet Noten an die Konsole, was nur
-etwas bewirkt, wenn die Konsole auf MIDI-Eingang reagieren soll.
+etwas bewirkt, wenn die Konsole auf MIDI-Eingang reagieren soll. Eine Zuordnung, die ein Pad drückt oder eine Note
+sendet, läuft innerhalb von 0,4 Sekunden nicht noch einmal, damit die Antwort der Konsole sie nicht endlos auslöst.
+
+### Etwas auf diesem Computer tun
+
+Drei weitere Aktionen wirken auf den Computer und nicht auf die Konsole. Sie werden von der Seite Pads (weiter unten)
+geschrieben und lassen sich von Hand schreiben:
+
+```json
+{ "name": "Applause",
+  "trigger": { "kind": "note_on", "number": 40, "channel": 1 },
+  "action": { "type": "sound", "file": "/home/me/Sounds/applause.wav",
+              "output": "RODECaster Pro II Game", "volume": 80, "mode": "one_shot" } },
+{ "trigger": { "kind": "control_change", "number": 12, "channel": 1, "value": 127 },
+  "action": { "type": "keys", "keys": "Ctrl+Shift+M" } },
+{ "trigger": { "kind": "control_change", "number": 13, "channel": 1, "value": 127 },
+  "action": { "type": "stop_sounds" } }
+```
+
+- `sound` spielt eine Datei mit dem Programm ab, das die Vorhören der Bibliothek spielt (`pw-play` unter Linux,
+  `afplay` unter macOS, OpenStentor selbst unter Windows). `output` ist der Name eines Knotens des Audiosystems, wie
+  `pw-dump` ihn angibt, und ist ohne Angabe der gewohnte Ausgang: nur Linux. `volume` geht von 0 bis 100 (100 ohne
+  Angabe), nur Linux und macOS. `mode` ist `toggle` (der Standard: ein Druck startet den Sound, der nächste stoppt ihn),
+  `one_shot` (jeder Druck spielt ihn von vorn bis zum Ende) oder `hold` (er spielt, solange das Pad gehalten wird: Das
+  Pad muss auch sein Loslassen senden, was eine Note mit einem Note-off und ein Controller mit jedem anderen Wert als
+  dem des Drucks tut, oder mit 0, wenn der Auslöser kein `value` hat; er stoppt auch, wenn die Konsole verschwindet).
+  Mehrere Sounds spielen gleichzeitig, höchstens sechzehn. Eine Datei, die der Player nicht lesen kann (zum
+  Beispiel MP3), wird einmal mit `ffmpeg` umgewandelt, und die Kopie bleibt im Cache-Ordner.
+- `keys` drückt ein Tastenkürzel: die Modifikatoren `Ctrl`, `Alt`, `Shift` und `Super`, dann eine Taste, etwa
+  `F5`, `Space`, `Page Down` oder ein Buchstabe. Der Desktop muss es erlauben, siehe unten.
+- `stop_sounds` stoppt jeden Sound, den die Zuordnungen gestartet haben. Dieselbe Aktion steht in der Liste des Editors
+  von Einstellungen, MIDI-Zuordnungen, als „Alle Sounds dieses Computers stoppen“.
+
+Der Sound kommt aus dem Computer, nicht aus der Konsole. Um ihn in den Stream zu holen, gib `output` den Knoten eines
+Kanals der Konsole (die Seite Computer listet sie): Er erreicht dann den Mix über den Fader, der diesen Kanal trägt.
+
+Unter Linux läuft das Drücken von Tasten über das RemoteDesktop-Portal (`org.freedesktop.portal.RemoteDesktop`), das
+GNOME und KDE anbieten: OpenStentor bittet nur um die Tastatur, mit `persist_mode` 2 (bis zum Widerruf), und behält
+das Wiederherstellungs-Token in `keyboard-token` im Zustandsordner, damit der Desktop nur einmal fragt. Es sendet dann
+die Tastensymbole mit `NotifyKeyboardKeysym`, Modifikatoren zuerst und zuletzt losgelassen. Nichts wird gedrückt, bevor
+die Person im Pad-Editor „Tastendrücke erlauben“ gewählt hat. Ist die Erlaubnis zurückgezogen, fragt der Desktop
+vielleicht einmal bei einem Druck; lehnt er ab oder antwortet 20 Sekunden lang niemand, wird das Token vergessen, und
+das Pad bietet wieder „Tastendrücke erlauben“ an. Ein Tastenkürzel, das nicht innerhalb einer Sekunde gedrückt werden
+kann, entfällt, damit es nicht in einem anderen Fenster landet. Nur du kannst das Token lesen. Unter Windows und macOS und auf einem Desktop ohne dieses Portal tut `keys` nichts, und die Seite Pads sagt es.
+
+Nichts davon funktioniert, solange OpenStentor nicht läuft: Die Zuordnungen werden von der Anwendung ausgeführt, die
+laufen muss, im Hintergrund, wenn das Fenster geschlossen ist (Einstellungen, Im Hintergrund, „Im Hintergrund
+weiterlaufen“).
+
+### Von einem Pad aus
+
+Im Editor eines MIDI-Trigger-Pads wählt „Auf diesem Computer“, was das Pad hier tut: nichts, einen Sound spielen,
+ein Tastenkürzel drücken, einen Befehl ausführen oder eine Aktion von OpenStentor. Die Wahl ist eine Zuordnung genau
+dieser Liste: Der Editor findet die Zuordnung, deren Auslöser auf die Nachricht des Pads antwortet (der Kanal und die
+Noten- oder Controller-Nummer des Pads; bei einem Pad ohne eigene Nachricht der Controller 0 bis 63 auf Kanal 1,
+nummeriert wie das Pad), und legt sie an, ändert oder entfernt sie. Sie erscheint in Einstellungen,
+MIDI-Zuordnungen, wo sie umbenannt oder gelöscht werden kann, und ein Sound oder ein Tastenkürzel bleibt dort
+so, wie sie ist. Die Zuordnung trägt den Schlüssel der Konsole in `source`. In den Argumenten eines Befehls steht eines
+mit Leerzeichen zwischen geraden Anführungszeichen.
+
+Etwas zu wählen schaltet „Die Zuordnungen ausführen“ nie ein: Solange es aus ist, sagt das Pad, dass es nichts tut und
+wie viele andere Zuordnungen laufen würden, mit einer Taste zum Einschalten. Eine unvollständige Wahl lässt, was das
+Pad vorher tat, und die Seite sagt, was das ist. „Nichts“ entfernt die Zuordnung, und die Seite kann es rückgängig
+machen. Jede andere Zuordnung, die ein Druck oder ein Loslassen des Pads auslöst, steht ebenfalls dort: Eine nur für
+dieses Pad lässt sich dort entfernen; eine für jeden Kanal, jeden Wert eines Controllers oder, bei mehreren Konsolen,
+jede Konsole wird nur in den Einstellungen geändert.
+
+Senden zwei Pads dieselbe Nachricht, oder ein Pad die der Aufnahmetaste (Controller 17 auf Kanal 1, 1, dann 0), sagt der
+Editor es und bietet die niedrigste Nummer an, die nichts anderes sendet.
+Sie zu benutzen schreibt `padTriggerCustom` und `padTriggerControl` dieses Pads mit demselben Schreiben wie die Zeilen
+„Eigene Nachricht“ und „Controller“. Die Zuordnung eines Pads folgt seiner Nachricht, wenn sie sich im Editor ändert,
+außer ein anderes Pad sendet die alte oder die neue, oder die neue hat schon eine Zuordnung: Dann bleibt sie auf der
+alten Nachricht, und die Seite sagt es mit einer Taste zum Entfernen.
 
 ## Desktop: Benachrichtigungen, Tastenkürzel und Infobereich
 

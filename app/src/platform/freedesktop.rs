@@ -71,7 +71,7 @@ pub fn trash_into(path: &Path, trash: &Path) -> io::Result<()> {
     let name = absolute
         .file_name()
         .and_then(|n| n.to_str())
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "no file name"))?
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, tr!("no file name")))?
         .to_string();
     let date = Zoned::now().strftime("%Y-%m-%dT%H:%M:%S").to_string();
     let record = format!("[Trash Info]\nPath={}\nDeletionDate={date}\n", percent_encode(&absolute));
@@ -90,7 +90,7 @@ pub fn trash_into(path: &Path, trash: &Path) -> io::Result<()> {
         record_file.write_all(record.as_bytes())?;
         return fs::rename(&absolute, &target);
     }
-    Err(io::Error::new(io::ErrorKind::AlreadyExists, "the trash holds too many files with this name"))
+    Err(io::Error::new(io::ErrorKind::AlreadyExists, tr!("the trash holds too many files with this name")))
 }
 
 /// A file dialog run as a separate program.
@@ -275,11 +275,28 @@ pub fn player_arguments(_program: &Path) -> &'static [&'static str] {
     &[]
 }
 
+/// Whether the volume of a sound played for a pad can be set.
+pub const SOUND_VOLUME: bool = true;
+
+/// Whether the output of a sound played for a pad can be chosen.
+pub const SOUND_OUTPUT: bool = true;
+
+/// What to give [`player`], after [`player_arguments`] and before the name of the file, to play at
+/// `volume` (0 to 1) on the output named `output`, the usual one when none.
+pub fn sound_arguments(volume: f32, output: Option<&str>) -> Vec<std::ffi::OsString> {
+    let mut args: Vec<std::ffi::OsString> =
+        vec!["--volume".into(), format!("{:.2}", volume.clamp(0.0, 1.0)).into()];
+    if let Some(name) = output {
+        args.extend(["--target".into(), name.into()]);
+    }
+    args
+}
+
 /// Plays a sound file from its start and returns when it ends.
 pub fn play(file: &Path, _seconds: f64) -> io::Result<()> {
-    let program = player().ok_or_else(|| super::unavailable("Playing sounds without pw-play"))?;
+    let program = player().ok_or_else(|| super::unavailable(&tr!("Playing sounds without pw-play")))?;
     let status = Command::new(program).arg(file).stdin(Stdio::null()).status()?;
-    if status.success() { Ok(()) } else { Err(io::Error::other("pw-play could not play the file")) }
+    if status.success() { Ok(()) } else { Err(io::Error::other(tr!("pw-play could not play the file"))) }
 }
 
 #[cfg(test)]

@@ -58,6 +58,8 @@ export struct OptionRow {
     enabled: bool,
     reason: string,
     unsure: bool,
+    /// Never written to a real console: locked until "Under test" allows it.
+    test: bool,
 }
 
 /// A sound file chosen on this computer and not sent yet.
@@ -370,4 +372,94 @@ export global PadsPage {
     public pure function slot-name(bank: int, slot: int) -> string {
         return @tr("Bank {} pad {}", bank + 1, slot + 1);
     }
+}
+
+/// A binding that has to do with the pad, besides the one its editor changes.
+export struct PadBinding {
+    text: string,
+    detail: string,
+    /// It can be removed here; otherwise it answers more than this pad and is changed in Settings.
+    removable: bool,
+}
+
+/// What a MIDI trigger pad does on this computer. The application fills it from the binding of
+/// the settings that answers the pad's message, and applies what the person changes.
+export global PadsComputer {
+    /// The pad the editor shows.
+    in-out property <int> pad: -1;
+    /// The library is open to choose the sound of this pad.
+    in-out property <bool> picking;
+    /// The message the pad sends, in words.
+    in property <string> message;
+    /// What is wrong with that message: another pad sends it too.
+    in property <string> conflict;
+    /// A number no other pad sends, or -1.
+    in property <int> free-number: -1;
+    in property <string> note;
+    in property <[string]> kinds;
+    in-out property <int> kind;
+    in-out property <bool> demo;
+    in property <string> error;
+    /// What the choice made lacks before it works.
+    in property <string> missing;
+    /// What the pad keeps doing until then.
+    in property <string> pending;
+    in property <[PadBinding]> others;
+    /// The bindings are switched off, so the pad does nothing; what switching them on runs besides.
+    in property <string> off-note;
+    /// What was just removed from the pad, to give back.
+    in property <string> removed;
+
+    in property <string> sound-name;
+    in-out property <string> sound-path;
+    in property <[string]> outputs;
+    in-out property <int> output;
+    in property <bool> output-ok;
+    in property <bool> volume-ok;
+    in-out property <int> volume: 100;
+    in-out property <int> mode;
+    in property <bool> playing;
+    in property <string> sound-error;
+
+    in-out property <string> keys;
+    /// `keys` with the names of the keys in the language of the program.
+    in property <string> keys-shown;
+    in property <bool> keys-offered;
+    in property <bool> keys-allowed;
+    in property <bool> keys-busy;
+    in-out property <bool> recording;
+    in property <string> keys-note;
+
+    in-out property <string> program;
+    in-out property <string> args;
+
+    in property <[string]> actions;
+    in-out property <int> action: -1;
+    in-out property <int> p1: 1;
+    in-out property <int> p2: 1;
+    in property <string> p1-label;
+    in property <string> p2-label;
+    in property <int> p1-max: 8;
+    in property <bool> custom;
+
+    /// The editor opens or the pad's message changed: fill everything again.
+    callback refresh(int);
+    /// The person chose what the pad does.
+    callback kind-selected(int);
+    /// The person changed a field: apply it.
+    callback changed();
+    /// Text is being typed: it is applied by Enter, or when the person goes elsewhere.
+    callback typed();
+    callback typing-done();
+    callback remove-other(int);
+    callback undo-remove();
+    callback run-bindings();
+    callback pick-sound();
+    callback sound-chosen(string);
+    callback test-sound();
+    callback stop-sounds();
+    callback keys-recorded(string, bool, bool, bool, bool);
+    callback keys-clear();
+    callback allow-keys();
+    callback action-selected(int);
 }

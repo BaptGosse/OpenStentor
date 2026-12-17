@@ -527,6 +527,14 @@ fn console_view(console: &Console) -> ConsoleView {
                 ChannelRef::Capture(_) => None,
             })
             .collect(),
+        nodes: console
+            .playback
+            .iter()
+            .filter_map(|c| match c.channel {
+                ChannelRef::Playback(p) => Some((p, c.node_name.clone())),
+                ChannelRef::Capture(_) => None,
+            })
+            .collect(),
     }
 }
 

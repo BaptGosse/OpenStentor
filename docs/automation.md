@@ -17,7 +17,8 @@ console itself. The same commands are available, when you turn them on, over **W
 ```
 openstentor                              # open the application (a second launch shows the first window)
 openstentor info | channels | pads | recordings
-openstentor channel 3 mute [on|off|toggle]      # channel 3, or V1, V2, "Combo 1"...
+openstentor channel 3 mute [on|off|toggle]      # channel 3, or V1, V2, "Combo 1", or the name you gave it
+openstentor channel Alice mute                  # a channel you named Alice on the Channels page
 openstentor channel 3 unmute
 openstentor channel 2 listen [on|off|toggle]    # physical channels only
 openstentor channel V2 level 80%                # virtual faders only (7 to 9); 0.8 works too
@@ -82,7 +83,7 @@ supported.
 | `api.version` | none | `{api_version, app, app_version}` |
 | `consoles.list` | none | `[{number, name, model, state, shown}]`, with `key` on the local socket |
 | `state.get` | none | connection, console, `channels[]`, current pad bank, recorder |
-| `channels.list` | none | `[{channel, label, name, virtual, muted, listening, level}]` |
+| `channels.list` | none | `[{channel, label, name, title?, virtual, muted, listening, level}]`; `title` is the name given to the channel, absent when there is none |
 | `channel.mute` | `channel`, `muted` | `{ok}` |
 | `channel.listen` | `channel`, `on` (physical channels) | `{ok}` |
 | `channel.level` | `channel`, `level` 0 to 1 (virtual faders only) | `{ok}` |
@@ -101,8 +102,13 @@ supported.
 | `events.subscribe` / `events.unsubscribe` | see Events | `{subscribed}` |
 | `raw.get` / `raw.set` | `path`, `name` [, `value`], `unsafe: true` | local socket only |
 
-`channel` is a number (`3`) or a name: the label (`"V1"`) or what the channel plays (`"Combo 1"`),
-case does not matter. A name that matches several channels is `ambiguous_channel`.
+`channel` is a number (`3`) or a name: the label (`"V1"`), the name given to the channel on the
+Channels page (`"Alice"`) or what the channel plays (`"Combo 1"`), case does not matter. A number
+always means the position, even when a channel was given that number as its name. The label is looked
+at first; when it matches nothing, the name given to a channel and what a channel plays count
+together, so a name given to one channel and played by another is `ambiguous_channel`, like any name
+that matches several channels. The names given to channels stay on the computer: they are
+never written to the console, and the console that is asked decides which names count (`--console`).
 
 A **level** can only be set on virtual faders. A physical channel's level follows its hardware
 fader; writing it from a program was found to cut the sound on a real console, so it is refused.
@@ -336,9 +342,82 @@ command of this document. `shell` starts `program` with `args` **without a shell
 quoting, no `&&`, no pipes: write a script and call it), with the message in
 `OPENSTENTOR_MIDI_KIND`, `_CHANNEL`, `_NUMBER` and `_VALUE`; at most 8 programs run at once.
 With several consoles, a binding acts on the console its message came from; `console`, a name or a
-key next to `trigger`, sends it to another one. `shell` programs get the name in
+key next to `trigger`, sends it to another one, and `source`, the whole key of a console, makes it answer
+that console only. `shell` programs get the name in
 `OPENSTENTOR_CONSOLE`. `midi.note` sends notes to the console, which only does
-something if the console is set to react to MIDI input.
+something if the console is set to react to MIDI input. A binding that presses a pad or sends a note does
+not run again within 0.4 seconds, so that what the console answers does not start it without end.
+
+### Doing something on this computer
+
+Three more actions act on the computer and not on the console. They are written by the Pads page (below)
+and can be written by hand:
+
+```json
+{ "name": "Applause",
+  "trigger": { "kind": "note_on", "number": 40, "channel": 1 },
+  "action": { "type": "sound", "file": "/home/me/Sounds/applause.wav",
+              "output": "RODECaster Pro II Game", "volume": 80, "mode": "one_shot" } },
+{ "trigger": { "kind": "control_change", "number": 12, "channel": 1, "value": 127 },
+  "action": { "type": "keys", "keys": "Ctrl+Shift+M" } },
+{ "trigger": { "kind": "control_change", "number": 13, "channel": 1, "value": 127 },
+  "action": { "type": "stop_sounds" } }
+```
+
+- `sound` plays a file with the program that plays the previews of the library (`pw-play` on Linux,
+  `afplay` on macOS, OpenStentor itself on Windows). `output` is the name of a node of the sound system,
+  as `pw-dump` gives it, and is the usual output when absent: Linux only. `volume` is 0 to 100 (100 when
+  absent), Linux and macOS only. `mode` is `toggle` (the default: a press starts it, the next press stops it),
+  `one_shot` (each press plays it from the start, to its end) or `hold` (it plays while the pad is held: the
+  pad has to send its release too, which a note does with a note off and a controller with any value but the
+  one of the press, or with 0 when the trigger has no `value`; it also stops when the console goes away).
+  Several sounds play together, sixteen at most. A file the player cannot read (MP3, for instance) is
+  converted once with `ffmpeg` and the copy is kept in the cache folder.
+- `keys` presses a shortcut: modifiers `Ctrl`, `Alt`, `Shift` and `Super`, then one key, such as `F5`,
+  `Space`, `Page Down` or a letter. The desktop has to allow it, see below.
+- `stop_sounds` stops every sound the bindings started. The same action is in the list of the editor of
+  Settings, MIDI bindings, as "Stop all sounds of this computer".
+
+The sound comes out of the computer, not of the console. To bring it into the stream, give `output` the
+node of a channel of the console (the Computer page lists them): it then reaches the mix through the fader that
+carries that channel.
+
+Pressing keys on Linux goes through the RemoteDesktop portal (`org.freedesktop.portal.RemoteDesktop`), which
+GNOME and KDE offer: OpenStentor asks for the keyboard only, with `persist_mode` 2 (until revoked), and keeps the
+restore token in `keyboard-token` in the state folder, so that the desktop asks once. It then sends the key
+symbols with `NotifyKeyboardKeysym`, modifiers first and released last. Nothing is pressed before the
+person chose "Allow pressing keys" in the pad editor. If the permission was withdrawn, the desktop may ask once at
+a press; when it is refused, or nobody answers within 20 seconds, the token is forgotten and the pad offers "Allow
+pressing keys" again. A shortcut that cannot be pressed within a second is dropped, so that it does not go to
+another window. The token is readable by you only. On
+Windows and macOS, and on a desktop without that portal, `keys` does nothing and the Pads page says so.
+
+None of this works while OpenStentor is not running: the bindings are run by the application, which has to
+be running, in the background when the window is closed (Settings, Background, "Keep running in the
+background").
+
+### From a pad
+
+In the editor of a MIDI trigger pad, "On this computer" chooses what the pad does here: nothing, play a sound,
+press a keyboard shortcut, run a command, or an action of OpenStentor. The choice is a binding of this very
+list: the editor finds the binding whose trigger answers the message of the pad (the channel and the note or
+controller number of the pad; for a pad that has no message of its own, controller 0 to 63 on channel 1, numbered
+like the pad) and creates, changes or removes it. It shows in Settings, MIDI bindings, where it can be renamed or
+deleted, and a sound or a shortcut is kept as it is there. The binding has the key of the console in `source`. In
+the arguments of a command, one that has spaces stands between double quotes.
+
+Choosing something never turns "Run the bindings" on: while it is off, the pad says that it does nothing and how
+many other bindings would run, with a key to turn it on. A choice that is not complete leaves what the pad did,
+and the page says what that is. "Nothing" removes the binding, with an undo on the page. Any other binding that a
+press or a release of the pad runs is listed too: one for this pad alone can be removed there; one for any
+channel, any value of a controller or, with several consoles, any console is only changed in Settings.
+
+When two pads send the same message, or a pad the one of the record key (controller 17 on channel 1, 1 then 0),
+the editor says so and offers the lowest number that nothing else sends.
+Using it writes `padTriggerCustom` and `padTriggerControl` of that pad through the same write as the "Own
+message" and "Controller" rows. The binding of a pad follows its message when it changes in the editor, unless
+another pad sends the old or the new one, or the new one has a binding already: then it stays on the old message,
+and the page says so with a key to remove it.
 
 ## Desktop: notifications, keyboard shortcuts and the tray
 

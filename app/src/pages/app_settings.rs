@@ -3,6 +3,7 @@
 //! the thing they control can change while the application runs.
 
 use std::cell::{Cell, RefCell};
+use std::io;
 use std::net::IpAddr;
 use std::ops::Deref;
 use std::path::PathBuf;
@@ -15,7 +16,7 @@ use openstentor_device::Capability;
 use openstentor_device::remedy::{Problem, Remedy};
 use openstentor_device::safety::{self, Protection};
 use openstentor_i18n::{self as i18n, tr, tr_noop};
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::api::Service;
 use crate::api::midi::{self, Binding, Kind, Message};
@@ -24,11 +25,15 @@ use crate::background::{self, Tray, TrayActions};
 use crate::desk;
 use crate::desktop::{self, Keys};
 use crate::language;
-use crate::pages::midi_bindings::{ActionKind, Draft, KINDS, action_summary, kind_label, trigger_summary};
+use crate::pages::midi_bindings::{
+    ActionKind, Draft, KINDS, action_summary, action_summary_named, classify, kind_label, trigger_summary,
+};
 use crate::pages::settings::open_url;
 use crate::prefs::Preferences;
 use crate::window::{self, At, Component};
 use crate::worker::Command;
+
+mod pad_link;
 use crate::{
     AppWindow, BindingRow, FolderRow, PrefsPage, ShortcutRow, Theme, ThemeChoice, ToastKind, Ui, UnderTest,
     paths, theme,
@@ -322,10 +327,16 @@ impl Shared {
         self.tray.clone()
     }
 
+    fn write(&self) -> io::Result<()> {
+        let mut prefs = self.prefs.borrow_mut();
+        prefs.take_shared(&self.path);
+        prefs.save(&self.path)
+    }
+
     /// The person chose the keys of the global shortcuts: they are registered again at each start.
     pub fn keys_chosen(&self) {
         self.prefs.borrow_mut().shortcuts_chosen = true;
-        if let Err(e) = self.prefs.borrow().save(&self.path) {
+        if let Err(e) = self.write() {
             eprintln!("openstentor: the settings could not be saved: {e}");
         }
     }
@@ -389,7 +400,6 @@ impl Shared {
         let prefs = self.prefs.borrow().clone();
         let running = self.service.borrow().as_ref().map_or((false, false), Service::running);
         let warnings = self.service.borrow().as_ref().map(|s| s.warnings.join("\n")).unwrap_or_default();
-        let bindings = self.bindings_rows(&prefs);
         let deleted = self.deleted.borrow().as_ref().map(|(_, b)| binding_name(b)).unwrap_or_default();
         let midi_state = if !prefs.midi_enabled {
             String::new()
@@ -436,7 +446,7 @@ impl Shared {
             page.set_bridge_warning(warnings.as_str().into());
             page.set_midi_enabled(prefs.midi_enabled);
             page.set_midi_state(midi_state.as_str().into());
-            page.set_bindings(ModelRc::new(VecModel::from(bindings.clone())));
+            page.set_bindings(ModelRc::new(VecModel::from(Self::bindings_rows(&prefs, ui))));
             page.set_deleted_binding(deleted.as_str().into());
             page.set_physical_level(prefs.physical_level);
             let test = ui.global::<UnderTest>();
@@ -445,20 +455,34 @@ impl Shared {
             test.set_restore(on.has(Capability::Restore));
             test.set_board_import(on.has(Capability::BoardImport));
             test.set_unused_files(on.has(Capability::UnusedFiles));
+            test.set_voice_effects(on.has(Capability::VoiceEffects));
+            test.set_clock_display(on.has(Capability::ClockDisplay));
         });
+        pad_link::show_everywhere(self);
     }
 
-    fn bindings_rows(&self, prefs: &Preferences) -> Vec<BindingRow> {
+    /// The bindings, with the names given to the channels of the console that this window shows.
+    fn bindings_rows(prefs: &Preferences, ui: &Component) -> Vec<BindingRow> {
+        let given = given_names(ui);
+        let name_of = |n: i32| usize::try_from(n - 1).ok().and_then(|i| given.get(i).cloned().flatten());
         prefs
             .midi_bindings
             .iter()
             .map(|b| BindingRow {
                 name: b.name.as_str().into(),
                 trigger: trigger_summary(&b.trigger).into(),
-                action: action_summary(&b.action).into(),
+                action: action_summary_named(&b.action, &name_of).into(),
             })
             .collect()
     }
+}
+
+/// The names the person gave to the channels of the console shown, the physical faders first.
+fn given_names(ui: &Component) -> Vec<Option<String>> {
+    let named = |s: crate::Strip| s.given.then(|| s.name.to_string());
+    let mut all: Vec<Option<String>> = ui.get_physical_strips().iter().map(named).collect();
+    all.extend(ui.get_virtual_strips().iter().map(named));
+    all
 }
 
 impl Panel {
@@ -474,8 +498,7 @@ impl Panel {
     }
 
     fn save(&self) {
-        let result = self.prefs.borrow().save(&self.path);
-        if let Err(e) = result {
+        if let Err(e) = self.write() {
             self.with_ui(|ui| {
                 notify(ui, ToastKind::Warning, tr!("The settings could not be saved: {error}", error = e))
             });
@@ -497,6 +520,9 @@ impl Panel {
             page.set_e_program(draft.program.as_str().into());
             page.set_e_args(draft.args.as_str().into());
             page.set_e_custom(custom);
+            let from_pad =
+                self.editor.borrow().original.as_ref().is_some_and(|b| classify(&b.action).0.from_pad());
+            page.set_e_from_pad(from_pad);
             page.set_e_error(SharedString::new());
             self.set_labels(&page, draft.action);
         });
@@ -581,6 +607,12 @@ impl Panel {
                 if let Some(ui) = this.ui() {
                     let mut draft = this.read_draft(&ui);
                     draft.learn(&message);
+                    let from = ui.session().seat().and_then(|seat| seat.key());
+                    if let Some(b) = this.editor.borrow_mut().original.as_mut()
+                        && b.source.is_some()
+                    {
+                        b.source = from.map(|key| key.to_hex());
+                    }
                     let custom = ui.global::<PrefsPage>().get_e_custom();
                     this.load_draft(&draft, custom);
                 }
@@ -606,7 +638,7 @@ impl Panel {
     fn open_editor(&self, index: Option<usize>) {
         let original = index.and_then(|i| self.prefs.borrow().midi_bindings.get(i).cloned());
         let draft = original.as_ref().map(Draft::of).unwrap_or_default();
-        let custom = draft.action == ActionKind::Custom;
+        let custom = draft.action == ActionKind::Custom || draft.action.from_pad();
         *self.editor.borrow_mut() = Editor { index, original };
         self.load_draft(&draft, custom);
         self.with_ui(|ui| {
@@ -716,6 +748,7 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
     page.set_notices(paths::notices().map(|f| f.display().to_string()).unwrap_or_default().into());
     show_protection(ui, None, None);
     shared.show();
+    pad_link::wire(ui, &shared);
     page.set_tray_ok(false);
 
     let s = shared.clone();
@@ -904,6 +937,10 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
     test.on_board_import_toggled(move |on| s.change(|p| p.board_import = on));
     let s = shared.clone();
     test.on_unused_files_toggled(move |on| s.change(|p| p.unused_files = on));
+    let s = shared.clone();
+    test.on_voice_effects_toggled(move |on| s.change(|p| p.voice_effects = on));
+    let s = shared.clone();
+    test.on_clock_display_toggled(move |on| s.change(|p| p.clock_display = on));
 
     let s = shared.clone();
     page.on_report_requested(move || {

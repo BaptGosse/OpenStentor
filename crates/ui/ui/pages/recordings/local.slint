@@ -1,4 +1,4 @@
-import { Hardware, Theme, Ui, Button, ButtonKind, IconButton, Icon, Icons, Touchable, ScrollArea, EmptyState, Segmented, Switch, Glass, Plate, Lamp, LitKey, ProgressBar, TextField } from "../../components.slint";
+import { Hardware, Theme, Ui, ChoiceMark, Button, ButtonKind, IconButton, Icon, Icons, Touchable, ScrollArea, EmptyState, Segmented, Switch, Glass, Plate, Lamp, LitKey, ProgressBar, TextField } from "../../components.slint";
 import { RecordingsPage, LocalRow, TrackRow, LoudnessRow } from "state.slint";
 import { Spectrum, Tick, PlayMark, RoomBar, Hint } from "parts.slint";
 
@@ -726,18 +726,9 @@ component Choice inherits Touchable {
         VerticalLayout {
             alignment: center;
             horizontal-stretch: 0;
-            Rectangle {
-                width: 22px;
-                height: 22px;
-                border-radius: 11px;
-                border-width: 1.6px;
-                border-color: root.chosen ? Theme.legend : Theme.edge;
-                Rectangle {
-                    width: 10px;
-                    height: 10px;
-                    border-radius: 5px;
-                    background: root.chosen ? Theme.legend : transparent;
-                }
+            ChoiceMark {
+                chosen: root.chosen;
+                enabled: root.enabled;
             }
         }
 
@@ -814,6 +805,22 @@ component Export inherits VerticalLayout {
                 chosen: i == RecordingsPage.loudness;
                 clicked => {
                     RecordingsPage.set-loudness(i);
+                }
+            }
+        }
+
+        if Ui.advanced: Text {
+            text: @tr("Sample rate");
+            color: Theme.legend-soft;
+            font-size: Theme.text-small;
+        }
+
+        if Ui.advanced: VerticalLayout {
+            for item[i] in RecordingsPage.rate-rows: Choice {
+                entry: item;
+                chosen: i == RecordingsPage.rate;
+                clicked => {
+                    RecordingsPage.set-rate(i);
                 }
             }
         }

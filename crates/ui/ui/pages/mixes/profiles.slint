@@ -1,0 +1,184 @@
+import { Theme, Button, ButtonKind, IconButton, Icon, Icons, SideSheet, TextField, ListRow, Legend, Note, Well, EmptyState, Select, Dialog, CutText, ScrollArea } from "../../components.slint";
+import { MixesPage, MixChangeRow } from "state.slint";
+
+/// One source of the question: its name, what it does then, and its level.
+component ChangeLine inherits Rectangle {
+    in property <MixChangeRow> line;
+    height: 48px;
+    accessible-role: list-item;
+    accessible-label: root.line.name + ", " + root.line.level;
+    accessible-description: root.line.louder ? @tr("Louder than now") + ", " + root.line.detail : root.line.detail;
+    HorizontalLayout {
+        padding-left: Theme.s2;
+        spacing: Theme.s2;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                glyph: root.line.louder ? Icons.up : Icons.none;
+                tint: Theme.orange-text;
+                weight: 2.6;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: 2px;
+            CutText {
+                height: 20px;
+                text: root.line.name;
+            }
+
+            HorizontalLayout {
+                spacing: Theme.s2;
+                if root.line.louder: Text {
+                    text: @tr("Louder than now");
+                    color: Theme.orange-text;
+                    font-size: Theme.text-small;
+                    font-weight: Theme.bold;
+                    horizontal-stretch: 0;
+                }
+                Text {
+                    text: root.line.detail;
+                    color: Theme.legend-soft;
+                    font-size: Theme.text-small;
+                    horizontal-stretch: 1;
+                }
+            }
+        }
+
+        Text {
+            text: root.line.level;
+            color: Theme.legend;
+            font-size: Theme.text-body;
+            font-weight: root.line.louder ? Theme.bold : Theme.regular;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+            horizontal-stretch: 0;
+        }
+    }
+}
+
+/// The question asked before a whole mix is brought back: what it means for the output, then every
+/// source with its level, those that become louder first.
+export component ChangesDialog inherits Dialog {
+    title: MixesPage.ask-title;
+    confirm-text: MixesPage.ask-confirm;
+    confirm-enabled: !MixesPage.ask-again;
+    danger: MixesPage.ask-danger;
+    dialog-width: 560px;
+    accepted => {
+        MixesPage.ask-accepted();
+    }
+    cancelled => {
+        MixesPage.ask-cancelled();
+    }
+    VerticalLayout {
+        spacing: Theme.s3;
+        notes := Note {
+            text: MixesPage.ask-message;
+        }
+
+        Well {
+            height: min(MixesPage.ask-rows.length * 48px + 8px, max(152px, root.height - 188px - notes.preferred-height));
+            ScrollArea {
+                width: 100%;
+                height: 100%;
+                space-below: Theme.s2;
+                space-right: Theme.s4;
+                for row in MixesPage.ask-rows: ChangeLine {
+                    line: row;
+                }
+            }
+        }
+    }
+}
+
+/// The mixes kept under a name: what the output shown plays is saved here, then brought back on
+/// that output or on another one, after a question that says what would change.
+export component ProfilesSheet inherits SideSheet {
+    open: MixesPage.profiles-open;
+    title: @tr("Mix profiles");
+    sheet-width: 400px;
+    closed => {
+        MixesPage.profiles-open = false;
+    }
+    VerticalLayout {
+        spacing: Theme.s3;
+        vertical-stretch: 1;
+        Legend {
+            text: @tr("Save what an output plays under a name, then bring it back on the same output or on another one.");
+            wrap: word-wrap;
+        }
+
+        Legend {
+            text: @tr("Output");
+        }
+
+        Select {
+            options: MixesPage.copy-targets;
+            current: MixesPage.profile-output;
+            accessible-label: @tr("Output of the profiles");
+            selected(i) => {
+                MixesPage.profile-output-picked(i);
+            }
+        }
+
+        HorizontalLayout {
+            spacing: Theme.s2;
+            name := TextField {
+                placeholder: @tr("Name of the profile");
+                label: @tr("Name of the profile");
+                accepted(text) => {
+                    MixesPage.profile-saved(text);
+                }
+            }
+
+            Button {
+                text: @tr("Save");
+                kind: ButtonKind.main;
+                enabled: name.text != "";
+                clicked => {
+                    MixesPage.profile-saved(name.text);
+                }
+            }
+        }
+
+        if MixesPage.profiles-message != "": Legend {
+            text: MixesPage.profiles-message;
+            wrap: word-wrap;
+            color: Theme.legend;
+        }
+        Well {
+            vertical-stretch: 1;
+            min-height: 120px;
+            if MixesPage.profiles.length == 0: EmptyState {
+                title: @tr("No profile yet");
+                message: @tr("Set an output the way you like, then save it here.");
+            }
+            VerticalLayout {
+                alignment: start;
+                for profile[i] in MixesPage.profiles: ListRow {
+                    text: profile.name;
+                    detail: profile.detail;
+                    clicked => {
+                        MixesPage.profile-applied(i);
+                    }
+                    IconButton {
+                        icon: Icons.trash;
+                        label: @tr("Delete {}", profile.name);
+                        small: true;
+                        clicked => {
+                            MixesPage.profile-delete = i;
+                        }
+                    }
+                }
+            }
+        }
+
+        Legend {
+            text: @tr("Pressing a profile asks first, and says what would change on the output above. Undo takes the mix back.");
+            wrap: word-wrap;
+        }
+    }
+}

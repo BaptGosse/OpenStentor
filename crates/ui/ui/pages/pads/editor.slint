@@ -2,6 +2,7 @@ import { Theme, Ui, Button, ButtonKind, IconButton, Icons, ChannelKey, Touchable
 import { PadInfo, PadsPage, PadConfirm } from "model.slint";
 import { OptionList } from "options.slint";
 import { TypeBar } from "kinds.slint";
+import { ComputerActions } from "computer.slint";
 
 /// The page's actions, always at the right of the title: sounds to send, the sound of the pad to
 /// take to this computer, and the board.
@@ -291,6 +292,9 @@ export component OtherEditor inherits VerticalLayout {
         space-below: Theme.s4;
         space-right: Theme.s4;
         limit: 620px;
+        if root.pad.kind == 4: ComputerActions {
+            pad: root.pad;
+        }
         OptionList {
             pad: root.pad.index;
             tint: root.pad.colour;

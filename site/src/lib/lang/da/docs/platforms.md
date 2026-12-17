@@ -54,6 +54,8 @@ ikke.
 | Ikon i meddelelsesfeltet, så programmet bliver åbent uden et vindue | ja | nej | nej | nej |
 | Beskeder på skrivebordet | skrivebordets tjeneste | en toast lavet af PowerShell, uden knap | `osascript`, uden knap | skrivebordets tjeneste |
 | Globale tastaturgenveje | portalen GlobalShortcuts, hvor skrivebordet har den | ingen: siden giver kommandoen, der skal knyttes | ingen: siden giver kommandoen, der skal knyttes | portalen GlobalShortcuts, hvor skrivebordet har den |
+| Lyde, en pad afspiller | `pw-play`, på den sædvanlige udgang eller en kanal på konsollen | selve programmet | `afplay` | `pw-play`, når det er installeret |
+| Tastaturgenveje, en pad trykker | portalen RemoteDesktop, hvor skrivebordet har den | ingen: siden siger det | ingen: siden siger det | portalen RemoteDesktop, hvor skrivebordet har den |
 | Konvertering af lyd | ffmpeg | ffmpeg | ffmpeg | ffmpeg |
 
 ## Beskyttelse mod, at konsollen fryser

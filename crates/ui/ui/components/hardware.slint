@@ -1,3 +1,4 @@
+import { Ui } from "../state.slint";
 import { Hardware, Theme } from "../theme.slint";
 import { Touchable, FocusRing } from "touch.slint";
 import { Icon, Glyph } from "icons.slint";
@@ -50,9 +51,9 @@ export component KeyFace inherits Rectangle {
         width: parent.width - 2 * root.inset;
         height: parent.height - 2 * root.inset;
         border-radius: max(0px, root.corner - root.u);
-        background: @radial-gradient(circle, root.face.mix(Hardware.white, 1 - root.heart) 0%, root.face.mix(Hardware.white, 1 - root.rim * 0.45) 50%, root.face.mix(Hardware.white, 1 - root.rim) 100%);
+        background: Ui.software ? root.face.mix(Hardware.white, 1 - root.heart * 0.5 - root.rim * 0.2) : @radial-gradient(circle, root.face.mix(Hardware.white, 1 - root.heart) 0%, root.face.mix(Hardware.white, 1 - root.rim * 0.45) 50%, root.face.mix(Hardware.white, 1 - root.rim) 100%);
         border-width: root.bevel;
-        border-color: @linear-gradient(180deg, root.face.mix(Hardware.white, 0.62) 0%, root.face.darker(0.1) 45%, root.face.darker(0.35) 100%);
+        border-color: Ui.software ? root.face.mix(Hardware.white, 0.4) : @linear-gradient(180deg, root.face.mix(Hardware.white, 0.62) 0%, root.face.darker(0.1) 45%, root.face.darker(0.35) 100%);
     }
 }
 

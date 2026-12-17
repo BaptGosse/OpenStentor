@@ -116,16 +116,17 @@ pub fn resolve_channel(snap: &Snapshot, channel: &ChannelRef) -> Result<usize, A
     }
     let names = snap.state.tree.as_deref().map(read::source_names).unwrap_or_default();
     let wanted = name.to_lowercase();
-    let matches: Vec<usize> = snap
-        .state
-        .strips
-        .iter()
-        .enumerate()
-        .filter(|(i, s)| {
-            s.label.to_lowercase() == wanted || names.get(*i).is_some_and(|n| n.to_lowercase() == wanted)
-        })
-        .map(|(i, _)| i)
-        .collect();
+    let by = |keep: &dyn Fn(usize, &crate::view::StripState) -> bool| -> Vec<usize> {
+        let rows = snap.state.strips.iter().enumerate();
+        rows.filter(|(i, s)| keep(*i, s)).map(|(i, _)| i).collect()
+    };
+    let mut matches = by(&|_, s| s.label.to_lowercase() == wanted);
+    if matches.is_empty() {
+        matches = by(&|i, s| {
+            (s.given && s.name.to_lowercase() == wanted)
+                || names.get(i).is_some_and(|n| n.to_lowercase() == wanted)
+        });
+    }
     match matches.as_slice() {
         [one] => Ok(*one),
         [] if snap.state.strips.is_empty() => Err(ApiError::new(
@@ -135,7 +136,7 @@ pub fn resolve_channel(snap: &Snapshot, channel: &ChannelRef) -> Result<usize, A
         [] => Err(ApiError::new(
             ErrorCode::UnknownChannel,
             format!(
-                "no channel is called \"{name}\"; use a number from 1 to {count}, a label such as V1, or a source name"
+                "no channel is called \"{name}\"; use a number from 1 to {count}, a label such as V1, the name given to the channel, or a source name"
             ),
         )),
         _ => Err(ApiError::new(
@@ -701,9 +702,10 @@ mod tests {
     use super::*;
     use crate::view::StripState;
 
-    fn snap_with_strips() -> Snapshot {
-        let strip = |label: &str, is_virtual: bool| StripState {
+    fn strip(label: &str, is_virtual: bool) -> StripState {
+        StripState {
             name: String::new(),
+            given: false,
             mic: false,
             detached: false,
             can_hand_back: false,
@@ -714,7 +716,10 @@ mod tests {
             muted: false,
             listening: false,
             is_virtual,
-        };
+        }
+    }
+
+    fn snap_with_strips() -> Snapshot {
         let mut snap = Snapshot::empty();
         snap.state.strips = vec![strip("1", false), strip("2", false), strip("V1", true)];
         snap
@@ -730,6 +735,53 @@ mod tests {
         assert_eq!(err.code, ErrorCode::UnknownChannel);
         let err = resolve_channel(&snap, &ChannelRef::from("guitar")).expect_err("unknown name");
         assert_eq!(err.code, ErrorCode::UnknownChannel);
+    }
+
+    #[test]
+    fn channels_resolve_by_the_name_given_to_them_and_a_number_always_wins() {
+        let mut snap = snap_with_strips();
+        snap.state.strips[1].name = "Alice".into();
+        snap.state.strips[1].given = true;
+        assert_eq!(resolve_channel(&snap, &ChannelRef::from("alice")), Ok(1));
+        assert_eq!(resolve_channel(&snap, &ChannelRef::from("  ALICE ")), Ok(1));
+        snap.state.strips[0].name = "3".into();
+        snap.state.strips[0].given = true;
+        assert_eq!(resolve_channel(&snap, &ChannelRef::from("3")), Ok(2), "a number is a position");
+        snap.state.strips[0].name = "Alice".into();
+        let err = resolve_channel(&snap, &ChannelRef::from("Alice")).expect_err("two channels");
+        assert_eq!(err.code, ErrorCode::AmbiguousChannel);
+        snap.state.strips[0].given = false;
+        snap.state.strips[2].name = "V1".into();
+        snap.state.strips[2].given = true;
+        assert_eq!(resolve_channel(&snap, &ChannelRef::from("v1")), Ok(2), "the label comes first");
+    }
+
+    #[test]
+    fn a_given_name_does_not_hide_the_same_name_played_by_another_channel() {
+        let tree = openstentor_device::SimulatedConsole::sample().tree.expect("sample tree");
+        let played = read::source_names(&tree);
+        let alone = |n: &String| {
+            !n.is_empty() && n.parse::<u32>().is_err() && played.iter().filter(|p| *p == n).count() == 1
+        };
+        let at = played.iter().position(alone).expect("a source name that only one channel plays");
+        let name = played[at].clone();
+        let other = (at + 1) % played.len();
+        let mut snap = Snapshot::empty();
+        snap.state.strips = (0..played.len()).map(|i| strip(&(i + 1).to_string(), false)).collect();
+        snap.state.tree = Some(std::sync::Arc::new(tree));
+        assert_eq!(resolve_channel(&snap, &ChannelRef::from(name.as_str())), Ok(at));
+        snap.state.strips[other].name = name.clone();
+        snap.state.strips[other].given = true;
+        let err = resolve_channel(&snap, &ChannelRef::from(name.as_str())).expect_err("two channels");
+        assert_eq!(err.code, ErrorCode::AmbiguousChannel);
+        snap.state.strips[at].name = name.clone();
+        snap.state.strips[at].given = true;
+        snap.state.strips[other].given = false;
+        assert_eq!(
+            resolve_channel(&snap, &ChannelRef::from(name.as_str())),
+            Ok(at),
+            "one channel, both ways"
+        );
     }
 
     #[test]

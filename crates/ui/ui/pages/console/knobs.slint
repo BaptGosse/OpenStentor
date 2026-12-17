@@ -101,7 +101,7 @@ export component RecordKey inherits Rectangle {
             cy: 56 * root.u;
             radius: (root.down ? 49 : 50) * root.u;
             opacity: root.beat;
-            background: @radial-gradient(circle, root.lamp.brighter(0.2) 50%, root.lamp 78%, root.lamp.darker(0.15) 100%);
+            background: Ui.software ? root.lamp.brighter(0.08) : @radial-gradient(circle, root.lamp.brighter(0.2) 50%, root.lamp 78%, root.lamp.darker(0.15) 100%);
         }
 
         Disc {
@@ -188,7 +188,7 @@ export component HeadphoneKnob inherits Rectangle {
         cx: 70 * root.u;
         cy: 70 * root.u;
         radius: 49 * root.u;
-        background: @radial-gradient(circle, root.ring.darker(0.25) 80%, root.ring.brighter(0.08) 90%, root.ring.darker(0.12) 100%);
+        background: Ui.software ? root.ring : @radial-gradient(circle, root.ring.darker(0.25) 80%, root.ring.brighter(0.08) 90%, root.ring.darker(0.12) 100%);
     }
 
     Disc {

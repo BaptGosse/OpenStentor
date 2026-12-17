@@ -5,6 +5,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use openstentor_device::{Capabilities, Capability};
+use openstentor_i18n::tr;
 use serde::{Deserialize, Serialize};
 
 use crate::api::midi::Binding;
@@ -57,11 +58,15 @@ pub struct Preferences {
     /// Folders of sounds the Pads page reads for its library; none until the user adds one.
     pub library_folders: Vec<PathBuf>,
     /// Behaviour that is still being checked on a console: the level of physical channels, writing
-    /// a saved show back, importing a board of pads, deleting the sounds no pad plays.
+    /// a saved show back, importing a board of pads, deleting the sounds no pad plays, choosing the
+    /// reverb size and the robot voice of an effect pad.
     pub physical_level: bool,
     pub restore: bool,
     pub board_import: bool,
     pub unused_files: bool,
+    pub voice_effects: bool,
+    /// The 24 hour clock and the clock on the home screen of the console.
+    pub clock_display: bool,
 }
 
 impl Default for Preferences {
@@ -95,6 +100,8 @@ impl Default for Preferences {
             restore: false,
             board_import: false,
             unused_files: false,
+            voice_effects: false,
+            clock_display: false,
         }
     }
 }
@@ -113,6 +120,8 @@ impl Preferences {
             (self.restore, Capability::Restore),
             (self.board_import, Capability::BoardImport),
             (self.unused_files, Capability::UnusedFiles),
+            (self.voice_effects, Capability::VoiceEffects),
+            (self.clock_display, Capability::ClockDisplay),
         ] {
             if chosen {
                 capabilities.set(capability, true);
@@ -121,14 +130,33 @@ impl Preferences {
         capabilities
     }
 
+    fn read(path: &Path) -> Option<Preferences> {
+        fs::read_to_string(path).ok().and_then(|text| serde_json::from_str(&text).ok())
+    }
+
     /// Reads the preferences; a missing or unreadable file gives the defaults.
     pub fn load(path: &Path) -> Preferences {
-        fs::read_to_string(path).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
+        Preferences::read(path).unwrap_or_default()
+    }
+
+    /// Takes from the file what other parts of the application write there on their own, so that a
+    /// copy read earlier does not undo it: the interface mode and the folders of sounds.
+    pub fn take_shared(&mut self, path: &Path) {
+        if let Some(file) = Preferences::read(path) {
+            self.advanced = file.advanced;
+            self.library_folders = file.library_folders;
+        }
     }
 
     /// Writes a temporary file next to `path`, then renames it, so that a crash never leaves a
-    /// truncated file.
+    /// truncated file. A file that cannot be read is left alone.
     pub fn save(&self, path: &Path) -> io::Result<()> {
+        if fs::read_to_string(path).is_ok_and(|t| serde_json::from_str::<Preferences>(&t).is_err()) {
+            return Err(io::Error::other(tr!(
+                "{file} cannot be read, so it was left alone",
+                file = path.display()
+            )));
+        }
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir)?;
         }
@@ -160,17 +188,47 @@ mod tests {
         assert_eq!(Preferences::load(&path), Preferences { advanced: true, ..Preferences::default() });
         fs::write(&path, "not json").expect("write");
         assert_eq!(Preferences::load(&path), Preferences::default());
+        assert!(prefs.save(&path).is_err(), "what the person wrote by hand is not erased");
+        assert_eq!(fs::read_to_string(&path).expect("read"), "not json");
+    }
+
+    #[test]
+    fn a_copy_read_earlier_keeps_what_others_wrote_since() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let path = dir.path().join(FILE);
+        let mut early = Preferences { library_folders: vec!["/old".into()], ..Preferences::default() };
+        early.take_shared(&path);
+        assert_eq!(early.library_folders, [PathBuf::from("/old")], "there is no file yet");
+        let since =
+            Preferences { advanced: true, library_folders: vec!["/sounds".into()], ..Preferences::default() };
+        since.save(&path).expect("save");
+        early.midi_enabled = true;
+        early.take_shared(&path);
+        early.save(&path).expect("save");
+        assert_eq!(Preferences::load(&path), Preferences { midi_enabled: true, ..since });
+        fs::write(&path, "not json").expect("write");
+        early.take_shared(&path);
+        assert_eq!(early.library_folders, [PathBuf::from("/sounds")]);
     }
 
     #[test]
     fn behaviour_under_test_is_off_unless_chosen() {
         let off = Preferences::default();
-        assert!(!off.physical_level && !off.restore && !off.board_import && !off.unused_files);
+        assert!(
+            !off.physical_level
+                && !off.restore
+                && !off.board_import
+                && !off.unused_files
+                && !off.voice_effects
+                && !off.clock_display
+        );
         for (prefs, capability) in [
             (Preferences { physical_level: true, ..off.clone() }, Capability::PhysicalLevel),
             (Preferences { restore: true, ..off.clone() }, Capability::Restore),
             (Preferences { board_import: true, ..off.clone() }, Capability::BoardImport),
             (Preferences { unused_files: true, ..off.clone() }, Capability::UnusedFiles),
+            (Preferences { voice_effects: true, ..off.clone() }, Capability::VoiceEffects),
+            (Preferences { clock_display: true, ..off.clone() }, Capability::ClockDisplay),
         ] {
             assert!(prefs.capabilities().has(capability), "{}", capability.name());
         }

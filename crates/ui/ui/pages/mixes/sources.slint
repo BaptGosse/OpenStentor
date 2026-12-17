@@ -8,6 +8,7 @@ component SourceCell inherits Touchable {
     in property <MixSourceItem> item;
     in property <bool> selected;
     label: @tr("{}, {}", root.item.name, root.item.status);
+    cut-text: root.item.name.character-count > 14 ? root.item.name : "";
     accessible-checkable: true;
     accessible-checked: root.selected;
     ring-radius: 10px;

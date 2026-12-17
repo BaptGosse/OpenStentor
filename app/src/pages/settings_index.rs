@@ -10,6 +10,7 @@ pub enum Section {
     Behaviour,
     Storage,
     Network,
+    Wireless,
     Calls,
     Sync,
     Firmware,
@@ -27,11 +28,12 @@ pub enum Section {
 }
 
 impl Section {
-    pub const ALL: [Section; 18] = [
+    pub const ALL: [Section; 19] = [
         Section::Screen,
         Section::Behaviour,
         Section::Storage,
         Section::Network,
+        Section::Wireless,
         Section::Calls,
         Section::Sync,
         Section::Firmware,
@@ -55,6 +57,7 @@ impl Section {
             Section::Behaviour => tr_noop!("Behaviour"),
             Section::Storage => tr_noop!("Storage"),
             Section::Network => tr_noop!("Network and Bluetooth"),
+            Section::Wireless => tr_noop!("Wireless microphones"),
             Section::Calls => tr_noop!("Calls"),
             Section::Sync => tr_noop!("RØDECaster Sync"),
             Section::Firmware => tr_noop!("Firmware"),
@@ -139,6 +142,14 @@ pub const ENTRIES: &[Entry] = &[
     ),
     entry("timezone", tr_noop!("Time zone"), tr_noop!("clock hour date"), Section::Behaviour),
     entry("clock", tr_noop!("Clock format"), tr_noop!("24 hour 12 time"), Section::Behaviour),
+    entry("clock-home", tr_noop!("Clock on the home screen"), tr_noop!("hour display"), Section::Behaviour),
+    entry("daylight", tr_noop!("Daylight saving"), tr_noop!("summer winter hour"), Section::Behaviour),
+    entry(
+        "datetime",
+        tr_noop!("Date and time"),
+        tr_noop!("clock ntp automatic internet"),
+        Section::Behaviour,
+    ),
     entry(
         "locks",
         tr_noop!("Locked keys and silenced outputs"),
@@ -162,6 +173,56 @@ pub const ENTRIES: &[Entry] = &[
         tr_noop!("Bluetooth"),
         tr_noop!("phone pair pairing connect wireless"),
         Section::Network,
+    ),
+    entry(
+        "wireless-1",
+        tr_noop!("Wireless 1"),
+        tr_noop!("transmitter receiver battery mute recording lavalier"),
+        Section::Wireless,
+    ),
+    entry(
+        "wireless-1-battery",
+        tr_noop!("Battery, wireless 1"),
+        tr_noop!("charge level low"),
+        Section::Wireless,
+    ),
+    entry("wireless-1-mute", tr_noop!("Mute, wireless 1"), tr_noop!("silence muted"), Section::Wireless),
+    entry(
+        "wireless-1-recording",
+        tr_noop!("Recording, wireless 1"),
+        tr_noop!("record transmitter"),
+        Section::Wireless,
+    ),
+    entry(
+        "wireless-1-serial",
+        tr_noop!("Serial number, wireless 1"),
+        tr_noop!("hidden reveal show identity"),
+        Section::Wireless,
+    ),
+    entry(
+        "wireless-2",
+        tr_noop!("Wireless 2"),
+        tr_noop!("transmitter receiver battery mute recording lavalier"),
+        Section::Wireless,
+    ),
+    entry(
+        "wireless-2-battery",
+        tr_noop!("Battery, wireless 2"),
+        tr_noop!("charge level low"),
+        Section::Wireless,
+    ),
+    entry("wireless-2-mute", tr_noop!("Mute, wireless 2"), tr_noop!("silence muted"), Section::Wireless),
+    entry(
+        "wireless-2-recording",
+        tr_noop!("Recording, wireless 2"),
+        tr_noop!("record transmitter"),
+        Section::Wireless,
+    ),
+    entry(
+        "wireless-2-serial",
+        tr_noop!("Serial number, wireless 2"),
+        tr_noop!("hidden reveal show identity"),
+        Section::Wireless,
     ),
     entry("callme", tr_noop!("CallMe"), tr_noop!("call phone guest remote"), Section::Calls),
     entry("sip", tr_noop!("SIP account"), tr_noop!("call register phone voip"), Section::Calls),
@@ -295,6 +356,18 @@ pub const ENTRIES: &[Entry] = &[
         Section::UnderTest,
     ),
     entry(
+        "voice-effects",
+        tr_noop!("Reverb size and robot voice"),
+        tr_noop!("experimental pads effects reverb robot level voice"),
+        Section::UnderTest,
+    ),
+    entry(
+        "clock-display",
+        tr_noop!("Clock format and home screen clock"),
+        tr_noop!("experimental time hours 24 12 clock home screen"),
+        Section::UnderTest,
+    ),
+    entry(
         "diagnostics",
         tr_noop!("Diagnostics report"),
         tr_noop!("bug issue copy support"),
@@ -311,6 +384,11 @@ pub struct Hit {
 
 fn fold(text: &str) -> String {
     text.to_lowercase().replace(['ø', 'Ø'], "o")
+}
+
+/// The setting whose line has this key.
+pub fn find(key: &str) -> Option<Entry> {
+    ENTRIES.iter().find(|entry| entry.key == key).copied()
 }
 
 /// Settings matching every word of `query`, best matches first. A match on the name beats one
@@ -363,6 +441,13 @@ mod tests {
         }
         assert!(Section::Firmware.is_console() && !Section::Appearance.is_console());
         assert!(Section::ALL.iter().all(|s| ENTRIES.iter().any(|e| e.section == *s)));
+    }
+
+    #[test]
+    fn the_settings_other_pages_lead_to_are_found_by_their_key() {
+        assert_eq!(find("keep-background").map(|e| e.section), Some(Section::Background));
+        assert_eq!(find("midi-bindings").map(|e| e.section), Some(Section::Midi));
+        assert_eq!(find("no-such-setting"), None);
     }
 
     #[test]

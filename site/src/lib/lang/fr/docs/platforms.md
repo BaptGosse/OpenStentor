@@ -54,6 +54,8 @@ pas pris en charge.
 | Icône dans la zone de notification, pour rester ouvert sans fenêtre | oui | non | non | non |
 | Notifications du bureau | le service du bureau | un toast fabriqué par PowerShell, sans bouton | `osascript`, sans bouton | le service du bureau |
 | Raccourcis clavier globaux | le portail GlobalShortcuts, là où le bureau l’a | aucun : la page donne la commande à associer | aucun : la page donne la commande à associer | le portail GlobalShortcuts, là où le bureau l’a |
+| Sons joués par un pad | `pw-play`, sur la sortie habituelle ou une voie de la console | l’application elle-même | `afplay` | `pw-play` s’il est installé |
+| Raccourcis clavier pressés par un pad | le portail RemoteDesktop, là où le bureau l’a | aucun : la page le dit | aucun : la page le dit | le portail RemoteDesktop, là où le bureau l’a |
 | Conversion des sons | ffmpeg | ffmpeg | ffmpeg | ffmpeg |
 
 ## Protection contre le blocage

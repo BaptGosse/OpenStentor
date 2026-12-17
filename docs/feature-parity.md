@@ -11,7 +11,7 @@ Reading the columns:
 - **Since FW**: first firmware that offers the feature, when RØDE documents it; `1.0.0` means "from launch";
   a dash means the sources do not say.
 - **OpenStentor today**: `yes`, `yes (sim)`, `partial`, `no`, `out of scope` or `n/a`, judged from the code and the test book.
-  `yes` means seen working on a real console: so far only reading the console live and saving a show. `yes (sim)` means written
+  `yes` means seen working on a real console. `yes (sim)` means written
   and usable with the built-in simulated console, but not yet confirmed on a real one. The tests are written but have not been run
   yet, so `(sim)` does not mean tested. `partial` says in the Notes what is missing. Treat this column as a snapshot: the code is
   changing fast.
@@ -32,11 +32,11 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Phase (polarity) flip | console | - | yes (sim) | Not documented in the public guide. |
 | Stereo linking of adjacent inputs (1-2, 2-3, 3-4) | both | 1.0.0 | yes (sim) | Linked pair is hard-panned left and right, two meters per fader. |
 | Channel colour | both | 1.0.0 | yes (sim) | |
-| Custom channel names | console | - | no | Channels are named after the source they play. |
+| Custom channel names | console | - | partial | You can name a channel from the title of the Channels page; the name stays on this computer, for each console and each channel, and is never written to the console. It shows while the channel plays the source it was given for; emptying it gives the name of the source back. |
 | Bluetooth channel (one device at a time) | both | 1.0.0 | yes (sim) | Gain/trim active since 1.1.2. |
 | USB 1 Main, USB 1 Chat, USB 2 channels | both | 1.0.0 | yes (sim) | The source can be chosen and its level set. |
-| Wireless channels: RØDE Series IV receivers built in (two on Pro II, one on Duo) | both | 1.2.0 | partial | A wireless channel can be given to a fader; its transmitters are not shown. |
-| Pair new / unpair a wireless transmitter, status (connection, recording, mute, battery) | both | 1.2.0 | no | Serial numbers are sensitive: hide by default. |
+| Wireless channels: RØDE Series IV receivers built in (two on Pro II, one on Duo) | both | 1.2.0 | partial | A wireless channel can be given to a fader. Settings, Wireless microphones, and the Channels page show each receiver's transmitter: connected or not, battery, mute and recording, as far as the console sends them. Nothing has been read from a real transmitter yet, so the meaning of these values is the best reading of their names (see [values.md](protocol/values.md), section 2.4). The name of a transmitter is not sent: only its model, which is a likely reading. |
+| Pair new / unpair a wireless transmitter, status (connection, recording, mute, battery) | both | 1.2.0 | partial | The status is read, never written. Pairing and unpairing are done on the console. Serial numbers are hidden until asked, and never logged or exported. The signal figures are shown as sent in advanced mode: their scale is not known. |
 | Wireless PRO transmitter control from the console | console | 1.3.2 | no | |
 | Wireless GO II / GO (Gen 3) / ME / PRO receiver on USB 2 as an extra stereo channel | both | 1.5.0 | no | |
 | Wireless MICRO CAMERA receiver on USB 2 | both | 1.6.5 | no | |
@@ -51,7 +51,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 |---|---|---|---|---|
 | Processing on/off per channel (any channel except SMART pads) | both | 1.0.0 | yes (sim) | Fixed in 1.3.3: processing stayed on after reboot when it had been turned off. |
 | Simple editor (Depth, Sparkle, Punch) | both | 1.0.0 | yes (sim) | Displayed scale is assumed, to confirm on hardware. |
-| Advanced editor, one page per APHEX processor, live visualiser | both | 1.0.0 | yes (sim) | Curves are drawn for the EQ, filter, gate, de-esser and compressor; gain reduction is not shown. |
+| Advanced editor, one page per APHEX processor, live visualiser | both | 1.0.0 | yes (sim) | Curves are drawn for the EQ, filter, gate, de-esser and compressor. Gain reduction is not shown: the console sends no value for it (see the Broadcast metering row). |
 | High-pass filter | both | 1.0.0 | yes (sim) | Some range extension flags have unknown meaning. |
 | Noise gate (threshold, attack, hold, release, range, hysteresis) | both | 1.0.0 | yes (sim) | Display units are still being calibrated. Labels corrected in 1.0.6. |
 | De-esser | both | 1.0.0 | yes (sim) | |
@@ -63,7 +63,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Processing presets: Neutral, Podcast Studio, Broadcast | both | 1.0.0 | yes (sim) | Preset selection is written; presets are not cleared on new show before 1.0.8. |
 | Save and delete user processing presets | console | 1.0.0 | partial | Your presets are saved on the computer, not on the console. |
 | Always-on channel effects: reverb and echo | console | 1.0.0 | yes (sim) | Reverb and echo are in the Effects step of the Channels page. |
-| Gain reduction meter shown in Broadcast metering mode | console | 1.0.0 | no | Level meters are drawn; gain reduction is not. |
+| Gain reduction meter shown in Broadcast metering mode | console | 1.0.0 | no | Nothing to draw: the state of the console has level and peak meters only, and no document of the protocol names a value for what the compressor, the gate or the de-esser take away. Not shown rather than invented. The test book (E05-40) asks a console for it. |
 | Voice effects fine controls | console | 1.0.9 | yes (sim) | The Effects step of the Channels page has them. |
 
 ## 3. Faders and mixes
@@ -72,12 +72,12 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 |---|---|---|---|---|
 | Six physical faders and three virtual faders (Pro II); four plus three (Duo) | both | 1.0.0 | yes | Live positions, colours and mutes are displayed. |
 | Assign any input to any fader; drag-and-drop layout | both | 1.0.0 | partial | Source assignment written; layout editing UI not complete. |
-| Fader level control from the computer | app | - | yes (sim) | A physical fader's level can be written only after you switch it on in Settings. |
-| Mute per channel | both | 1.0.0 | yes (sim) | From the Console page, the Mixes page and the command line. |
-| Listen (solo) per channel, after-fader or pre-fader mode | both | 1.0.0 | yes (sim) | Solo is heard only on Headphones 1. |
+| Fader level control from the computer | app | - | yes | Seen on the virtual faders. The level of a physical fader can be written only after you switch it on in Settings. |
+| Mute per channel | both | 1.0.0 | yes | From the Console page, the Mixes page and the command line. |
+| Listen (solo) per channel, after-fader or pre-fader mode | both | 1.0.0 | yes | Solo is heard only on Headphones 1. |
 | Back-channel by pressing Listen and Mute together | console | 1.0.0 | no | |
-| Level meters: Default or Broadcast (dBFS plus gain reduction) | console | 1.0.0 | partial | The style can be chosen in Settings; gain reduction is not shown. |
-| Unity gain markers, "fader at zero" indication | console | 1.0.5 | no | |
+| Level meters: Default or Broadcast (dBFS plus gain reduction) | console | 1.0.0 | partial | The style can be chosen in Settings; gain reduction is not shown, the console sends no value for it. |
+| Unity gain markers, "fader at zero" indication | console | 1.0.5 | yes (sim) | On the faders drawn in Mixes, Computer and on the Console page: the long mark stands at 0 dB and a second one faces it; both thicken when the cap is on 0 dB, and the lowest mark turns long and red when the fader is at the bottom. Nothing is written. |
 | Encoder: press cycles monitor outputs and virtual channels, hold mutes the selected virtual channel | console | 1.0.5 / 1.0.6 | no | Hardware action only. |
 | Custom sub-mix per output: per-channel level, link to main mix with offset, mute | both | 1.0.8 | yes (sim) | Level, link to the main mix and mute are set in the matrix of the Mixes page. |
 | Mix-minus per output (default on for USB Chat, USB 2 and CallMe) | both | 1.0.0 | yes (sim) | Each output can leave out its own source. |
@@ -99,7 +99,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Fixed (line-level) monitor output level | both | 1.0.0 | yes (sim) | |
 | Output level control for monitor and Bluetooth on the recording playback screen | console | 1.0.5 | no | |
 | Master Compellor (compressor on the Main Mix outputs) | both | 1.0.0 | yes (sim) | Applied to main-mix recording files since 1.3.2. |
-| Output delay, 0 to 2 s, 1 ms steps (100 ms buttons) | both | 1.0.0 | partial | Only the delay of the main mix can be set. |
+| Output delay, 0 to 2 s, 1 ms steps (100 ms buttons) | both | 1.0.0 | partial | The delay of the main mix goes by the millisecond or by 100 ms keys, from 0 to 2 s. The console keeps one delay (`masterDelayOn`, `masterDelaySeconds`) and no property of any other output is known, so there is no per-output delay to offer. |
 | USB 1 Main stereo or multitrack switch | both | 1.0.5 | yes (sim) | The console disconnects for a moment when it changes; OpenStentor asks first. |
 | Expanded (virtual device) USB 1 input mode | both | 1.3.4 | no | Windows and macOS driver feature. |
 | Listen mode (pre/post-fader) | both | 1.0.0 | yes (sim) | |
@@ -112,31 +112,33 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Pad names, colours | both | 1.0.0 | yes (sim) | |
 | Clear pad, change pad type | both | 1.0.0 | yes (sim) | |
 | Pad options cleared when switching bank (behaviour) | console | 1.0.5 | n/a | |
-| Sound pad: assign a WAV or MP3 file | both | 1.0.0 | yes (sim) | Via transfer mode; converts to 48 kHz 24-bit stereo WAV with ffmpeg. |
+| Sound pad: assign a WAV or MP3 file | both | 1.0.0 | yes | Via transfer mode; converts to 48 kHz 24-bit stereo WAV with ffmpeg. |
 | Sound pad: export the audio to the computer | app | 1.0.0 | yes (sim) | Saved whole or cut at its limits. |
 | Sound pad playback: Toggle / One Shot / Hold | both | 1.0.0 | yes (sim) | |
 | Sound pad: Loop (not in One Shot) | both | 1.0.0 | yes (sim) | |
 | Sound pad: Replay or Continue (in Toggle) | both | 1.0.2 | yes (sim) | |
 | Sound pad: trim start and end, fade in and out, scrubber | both | 1.0.0 | yes (sim) | Own page. |
 | Sound pad: per-pad trim (gain) | both | 1.3.2 | yes (sim) | Trim kept across reboots since 1.4.4. |
-| Sound pad: record straight into a pad from the mixer | console | 1.0.0 | yes (sim) | The computer records, from the main mix, one channel or the computer’s own sound, then puts it on the pad. Linux first. |
+| Sound pad: record straight into a pad from the mixer | console | 1.0.0 | yes | The computer records, from the main mix, one channel or the computer’s own sound, then puts it on the pad. Linux first. |
 | Sound pad: back-channel routing, including CallMe | both | 1.6.4 | no | |
 | Effects pad: choose one microphone channel (one per pad since 1.1.1) | both | 1.1.1 | yes (sim) | Four microphones and two wireless channels can be chosen. |
 | Effects pad: Latching or momentary | both | 1.0.0 | yes (sim) | |
-| Effects pad: reverb (low cut, high cut, size/type) | both | 1.0.0 | partial | Amount, low cut and high cut can be set; the reverb type cannot. |
+| Effects pad: reverb (low cut, high cut, size/type) | both | 1.0.0 | partial | Amount, low cut and high cut can be set. The size is chosen among the console's five, named 1 to 5 because the names are not known; it is behind Under test. |
 | Effects pad: echo (level, low cut, high cut, delay up to 1 s, decay) | both | 1.0.0 | yes (sim) | |
 | Effects pad: megaphone (intensity) | both | 1.0.0 | yes (sim) | |
-| Effects pad: robot (three voice types, level), voice disguise, pitch shift (coarse and fine, plus or minus 12 semitones) | both | 1.0.0 (more control 1.0.9) | partial | Robot, voice disguise and pitch shift can be set; the robot voice types and level cannot. |
+| Effects pad: robot (three voice types, level), voice disguise, pitch shift (coarse and fine, plus or minus 12 semitones) | both | 1.0.0 (more control 1.0.9) | partial | Robot, voice disguise and pitch shift can be set. The three robot types are chosen behind Under test, named 1 to 3 because the names are not known. The robot level is shown and the pad editor never changes it, because its meaning is only guessed; copying, moving or swapping a pad, a new effect pad, a board import and a restore carry its value along, and a board import refuses a value outside the range of its property. |
 | Mixer pad: Censor (default beep or custom recorded sound, latching or momentary, level trim since 1.6.9) | both | 1.0.0 | partial | The beep level and mode can be set; the own sound is chosen on the console. |
 | Mixer pad: Trash Talk (cuts the feed to mix-minus USB and Bluetooth channels) | both | 1.0.0 | yes (sim) | |
 | Mixer pad: Fade In/Out (fade times, Exclude Host option) | both | 1.0.0 | yes (sim) | |
 | Mixer pad: Back Channel (choose participating sources) | both | 1.0.0 | yes (sim) | The sources that hear you while the pad is held can be ticked. |
 | Mixer pad: Ducking | both | 1.0.0 | yes (sim) | |
 | Trigger pad: MIDI message (CC or Note, number, channel, value, on / off / both) | both | 1.0.0 | yes (sim) | MIDI mapping starts at channel 1 since 1.0.8. |
-| Trigger pad: keyboard shortcut | none | - | no | Planned. Not an official feature. |
+| Trigger pad: play a sound on the computer | none | - | partial | The editor of a trigger pad has "On this computer": a sound of the library, the output (the usual one or a channel of the console, Linux), the volume (Linux and macOS), toggle, one shot or hold, and stop all. Not an official feature. Never heard on a real console yet. |
+| Trigger pad: keyboard shortcut | none | - | partial | The shortcut is recorded by pressing it. It is pressed through the RemoteDesktop portal of the desktop (GNOME, KDE), which asks once; Windows, macOS and a desktop without the portal cannot press it, and the page says so. Not an official feature. |
+| Trigger pad: run a command or an action of OpenStentor | none | - | yes (sim) | Set from the pad; the binding is the one of Settings, MIDI bindings. It only works while OpenStentor runs. |
 | Quick Dial pad (CallMe, with call-state indication since 1.7.0) | both | 1.6.5 | partial | The phone book entry and the call slot can be set. |
 | Video pad (Input 1-4, Scene A-E, Media A-E, Overlay A-E, Auto, Cut, FTB) in Sync mode | console | 1.7.3 | yes (sim) | The action and its input or letter can be chosen. |
-| Pad playback progress shown on screen | console | - | no | |
+| Pad playback progress shown on screen | console | - | yes (sim) | A bar runs along the foot of the pad while its sound plays, on the Pads page and on the Console page, from `padProgress`. Nothing is written. It is not known whether a real console pushes that value while a sound plays: the test book (E07-116) looks. |
 | Copy, move, import and export a whole bank | none | - | yes (sim) | Importing stays off until you switch it on in Settings. |
 
 ## 6. Recording and storage
@@ -155,7 +157,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | On-device non-destructive trim and fades | console | 1.0.0 | partial | Done on the copies on the computer, which are never changed: the cuts are applied to the export. |
 | Delete recordings (on console or from the app) | both | 1.0.0 | partial | A copy on the computer goes to the trash; deleting on the console is done on the console. |
 | Download recordings from the SD card | app | 1.0.0 | yes (sim) | Each file is checked after it is copied. |
-| Export with platform presets or custom format, sample rate, bit rate, loudness; trim; batch export | app | - | partial | WAV, FLAC, MP3, AAC or Opus, at the volume that podcasts or video sites ask for, with cuts, cover and chapters; no choice of sample rate. |
+| Export with platform presets or custom format, sample rate, bit rate, loudness; trim; batch export | app | - | partial | WAV, FLAC, MP3, AAC or Opus, at the volume that podcasts or video sites ask for, with cuts, cover and chapters; in advanced mode the sample rate can be 44.1 or 48 kHz (as recorded by default; Opus is always 48 kHz and MP3 never above 48 kHz). |
 | USB multitrack to a DAW: 16 channels | both | 1.0.0 | no | Linux: PipeWire exposes the device. |
 | REC button sends MIDI CC 17 (channel 1) to start a DAW | console | 1.0.0 | no | |
 | Upload recordings to RØDECaster Studio | both | 1.8.0 beta | out of scope | Cloud service of RØDE; out of scope. |
@@ -175,7 +177,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 
 | Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
-| Transfer mode (console exposes storage; audio paused) | app | 1.0.1 | yes (sim) | Always taken out of transfer mode after use. |
+| Transfer mode (console exposes storage; audio paused) | app | 1.0.1 | yes | Always taken out of transfer mode after use. |
 | Drag-and-drop sound files to pads | app | 1.0.0 | yes (sim) | File dialog (zenity or kdialog) or path field. |
 | Only WAV and MP3 accepted; corrupt files are removed | both | 1.0.1 | yes (sim) | OpenStentor converts to the console's native WAV format. |
 | 4 GB internal storage for pad sounds | both | 1.0.0 | partial | Space is checked before sending; unused files can be listed and deleted. |
@@ -185,16 +187,16 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 
 | Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
-| Bluetooth pairing (Settings, System, Bluetooth) with wide-band speech; one device at a time | console | 1.0.0 | partial | Status read. |
+| Bluetooth pairing (Settings, System, Bluetooth) with wide-band speech; one device at a time | console | 1.0.0 | partial | Status read: connected or not, how many are paired, visible or not, with what to do when nothing is connected. The address of the phone is never shown and pairing is done on the console. |
 | Bluetooth headset output device support, auto-mute, ambient noise handling | console | 1.0.2 / 1.0.4 / 1.0.6 | no | |
-| Wi-Fi (2.4 and 5 GHz) and Ethernet, with simultaneous connections | console | 1.6.3 | partial | Status read; credentials never logged. WEP supported since 1.0.4; WPA3 networks not listed (1.6.6). |
-| Date and time, NTP sync, time zone, show on home screen | console | 1.0.7 | no | |
+| Wi-Fi (2.4 and 5 GHz) and Ethernet, with simultaneous connections | console | 1.6.3 | partial | Settings, Network and Bluetooth, says what is connected (Ethernet, Wi-Fi), with what to do when nothing is, and a refused Wi-Fi password is named. Names and addresses stay hidden until asked; passwords are never read, shown or logged. The signal strength is not sent by the console. WEP supported since 1.0.4; WPA3 networks not listed (1.6.6). |
+| Date and time, NTP sync, time zone, show on home screen | console | 1.0.7 | partial | Time zone, daylight saving, clock format and clock on the home screen are shown. The date, the time and the NTP setting are not in the console's state, so the application says so instead of showing a value. The clock format and the home-screen clock are written only behind Settings, Under test. The time zone is read, never written: only one zone is named and a write does not move the clock. |
 | Language (10 UI languages) | both | 1.0.0 | yes (sim) | Sets the language of the console screen. |
 | RØDE CallMe: RØDECaster-to-RØDECaster calls by code | console | 1.6.3 (final 1.6.5) | no | Needs device registration on RØDE's portal. |
 | CallMe web-browser guests (URL and QR code) | console | 1.6.3 | no | |
-| CallMe hosting toggle, accept or decline, queue up to two callers | console | 1.6.3 | partial | The hosting switch and the call slots are shown, not changed. |
+| CallMe hosting toggle, accept or decline, queue up to two callers | console | 1.6.3 | partial | The hosting switch and the state of each call slot (free, connecting, in a call, about to end) are shown in plain words, never changed. The other side of a call is never read. |
 | CallMe Quick Dial slots, delete confirmation (1.6.8) | console | 1.6.3 | no | |
-| CallMe Pro: SIP (UDP, TCP, TLS, auto-answer), codecs (Opus, G.722, G.711, PCM), jitter buffer, up to three channels | console | 1.6.3 | partial | The SIP account state is shown, not changed. Payments are out of scope. |
+| CallMe Pro: SIP (UDP, TCP, TLS, auto-answer), codecs (Opus, G.722, G.711, PCM), jitter buffer, up to three channels | console | 1.6.3 | partial | Whether an account is filled in and whether the console is registered are shown; the account name stays hidden until asked and the passwords are never read. Not changed. Payments are out of scope. |
 | CallMe: Icecast streaming output ("CALLME ICECAST") | console | 1.7.4 beta | no | |
 | End-to-end encryption of CallMe audio | console | 1.6.3 | n/a | |
 | Tailscale or other private-network use | none | - | n/a | Not an official feature. |
@@ -225,7 +227,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Stream mix and monitor mix faders per channel | app | - | partial | Stream mix presets are shown and can be chosen. |
-| Profiles: Streaming, Presentation, Video Call, Gaming, Custom (saved in the app) | app | app 2.0.62 | partial | The stream mix preset can be chosen; profiles are not saved. |
+| Profiles: Streaming, Presentation, Video Call, Gaming, Custom (saved in the app) | app | app 2.0.62 | partial | The stream mix preset can be chosen. Your own profiles of a mix are kept on this computer: what an output plays is saved under a name and brought back on any output, after a question that says what would change; the factory profiles are not reproduced. |
 | Per-channel APHEX processing, phantom power, instrument mode, wireless pairing | app | - | no | |
 | Presentation mode for pads | app | - | no | |
 | Firmware of the Streamer X | app | - | out of scope | Use the official RØDECaster App. |
@@ -246,7 +248,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Screen brightness | both | 1.4.4 persistent | yes (sim) | |
 | Button LED brightness | both | - | yes (sim) | |
 | Dim timer | console | - | yes (sim) | A fixed list of times is offered. |
-| Theme | console | - | partial | The theme number is shown but cannot be changed. |
+| Theme | console | - | partial | The theme number is shown in advanced mode. What each number looks like is not known, so it is not changed. |
 | Metering style (Default or Broadcast) | both | 1.0.0 | yes (sim) | |
 | REC button behaviour | console | 1.0.0 | yes (sim) | |
 | Device information (serial, firmware, storage) | both | 1.0.0 | partial | Firmware, storage and build details are shown; the serial number is hidden. |
@@ -254,7 +256,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Power: 30 W USB-C PD (15 V, 2 A); low-power warning | console | 1.0.0 | n/a | |
 | Power button double-press shutdown | console | 1.0.6 | n/a | |
 | Audio sample rate, buffer, latency, USB channel counts | none | - | yes (sim) | Read-only diagnostics. |
-| Console name | both | - | partial | The name is shown, not changed. |
+| Console name | both | - | partial | The console only sends its model ("RODECaster Pro II"), not a name that a person gave it, so Settings shows it as the model. |
 
 ## 15. Firmware
 
@@ -272,7 +274,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Stream Deck control through MIDI | none (help article) | - | partial | A Stream Deck can run OpenStentor commands; it does not go through MIDI. |
-| Keyboard shortcuts and scripts triggered by pads | none | - | partial | Pads run commands through MIDI bindings. Global shortcuts work where the desktop offers them (GNOME 48 and later, KDE). |
+| Keyboard shortcuts and scripts triggered by pads | none | - | partial | Pads run commands, sounds and shortcuts through MIDI bindings, set from the Pads page or from Settings. Global shortcuts work where the desktop offers them (GNOME 48 and later, KDE). |
 | Command line: `save-show`, `info` | none | - | yes (sim) | Not an official feature. |
 | System tray, start at login, disconnect notifications | none | - | yes (sim) | Notifications each have their switch. GNOME shows no tray icon without its extension. |
 | macOS and Windows | app | - | partial | Both install and open on test machines; neither was used with a console yet. |

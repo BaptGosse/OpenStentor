@@ -1,6 +1,6 @@
 # Installer OpenStentor
 
-**Dette er en betaversion (0.2.0).** Pakkerne er udgivet, men kun lidt er bekræftet på en rigtig konsol, og filerne til Windows og macOS er kun blevet åbnet på testmaskiner, uden konsol. Brug den ikke for første gang under en live-udsendelse, og gem først dine indstillinger. Den korteste vej er arkivet til rpm, deb eller Arch, som er beskrevet længere nede: OpenStentor opdateres så sammen med systemet. Alle filer ligger også på [siden med versioner](https://github.com/BaptGosse/OpenStentor/releases).
+**Dette er en betaversion (0.3.0).** Pakkerne er udgivet, men kun lidt er bekræftet på en rigtig konsol, og filerne til Windows og macOS er kun blevet åbnet på testmaskiner, uden konsol. Brug den ikke for første gang under en live-udsendelse, og gem først dine indstillinger. Den korteste vej er arkivet til rpm, deb eller Arch, som er beskrevet længere nede: OpenStentor opdateres så sammen med systemet. Alle filer ligger også på [siden med versioner](https://github.com/BaptGosse/OpenStentor/releases).
 
 [Windows](#windows), [macOS](#macos) eller Linux længere nede. Hvad der virker på hvert system, står i
 [platforms.md](platforms.md).
@@ -12,9 +12,10 @@ udregnes ud fra system og processor:
 
 | System | Processor | Foretrukken fil | Andre filer |
 |--------|-----------|-----------------|-------------|
-| Windows 10, 11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `.zip`, intet at installere |
-| Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | `.zip` |
-| Windows 10 | 32-bit x86 | `openstentor-<version>-windows-i686.msi` | `.zip` |
+| Windows 10, 11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `.zip`, intet at installere; `openstentor-<version>-windows-setup.exe`, enhver processor |
+| Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | `.zip`; den samme `-windows-setup.exe` |
+| Windows 10 | 32-bit x86 | `openstentor-<version>-windows-i686.msi` | `.zip`; den samme `-windows-setup.exe` |
+| Windows 10, 11 | alle tre | `openstentor-<version>-windows.msixbundle`, først når den er signeret | `openstentor-<version>-windows.appinstaller` ved siden af |
 | macOS 12 og nyere | Apple silicon og Intel | `openstentor-<version>-macos-universal.dmg` | |
 | Linux, glibc 2.35 og nyere | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.*.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz`, `openstentor-<version>-1-x86_64.pkg.tar.zst` |
 | Linux, glibc 2.35 og nyere | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`, `openstentor-<version>-1.*.aarch64.rpm`, `openstentor-<version>-linux-aarch64.tar.gz`, `openstentor-<version>-1-aarch64.pkg.tar.zst` |
@@ -29,12 +30,51 @@ udregnes ud fra system og processor:
 
 ## Windows
 
-Åbn `.msi`-filen, og følg guiden. Den lægger OpenStentor i Start-menuen og kommandoen `openstentor` i
-nye terminaler. Filen er endnu ikke signeret: Windows viser »Windows protected your PC«; vælg »More
+Windows 10 og 11 er de eneste Windows-versioner, OpenStentor bygges til: Rust kræver Windows 10 siden 1.78, og programmet er
+aldrig prøvet på noget ældre.
+
+Der er tre måder at installere det på, med samme udseende og samme resultat:
+
+- **`.msi`-filen** (anbefalet): åbn den, og følg guiden. Den spørger om mappen og om, der skal lægges en genvej i Start-menuen og
+  på skrivebordet og kommandoen `openstentor` i nye terminaler, og tilbyder til sidst at åbne OpenStentor.
+  Den taler Windows’ sprog: engelsk, fransk, tysk, spansk, italiensk, nederlandsk, russisk, kinesisk (forenklet) og
+  dansk. En ældre version, også 0.1.0, bliver erstattet, og Installerede apps beholder én post.
+- **`-windows-setup.exe`**: én fil til de tre processorer. Den vælger den rigtige MSI, viser de samme sider på de samme
+  sprog og installerer den. Den fjernes i Installerede apps, ligesom MSI-filen, som forbliver den eneste post.
+  Den er cirka tre gange så stor, fordi den indeholder alle tre.
+- **`.zip`-filen**: pak den ud, hvor du vil, og åbn `OpenStentor.exe`; kommandolinjeprogrammet er `bin\openstentor.exe`.
+
+Lydløse installationer, til scripts og til mange computere:
+
+```
+msiexec /i openstentor-<version>-windows-x86_64.msi /qn
+msiexec /i openstentor-<version>-windows-x86_64.msi /qn DESKTOPSHORTCUT=1 STARTMENUSHORTCUT=0 ADDTOPATH=0 INSTALLFOLDER="D:\OpenStentor"
+openstentor-<version>-windows-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /TASKS="desktop,startmenu,path" /DIR="D:\OpenStentor"
+msiexec /x openstentor-<version>-windows-x86_64.msi /qn
+```
+
+Når du fjerner OpenStentor, slettes dine shows, dine lyde og dine indstillinger aldrig: de bliver i `%APPDATA%\openstentor`,
+og guiden siger det, før den fjerner noget.
+
+Filerne er endnu ikke signeret: Windows viser »Windows protected your PC«; vælg »More
 info« og derefter »Run anyway«.
 
-Med `.zip`-filen pakker du ud, hvor du vil, og åbner `OpenStentor.exe`; kommandolinjeprogrammet er
-`bin\openstentor.exe`. Indstillinger og shows ligger i begge tilfælde i `%APPDATA%\openstentor`.
+**MSIX.** `.msixbundle` er formatet i Microsoft Store og i knappen »Installer« i Windows 11. Den
+tilbydes ingen, før den er signeret, fordi Windows afviser en pakke, der er usigneret eller signeret af en fremmed.
+Når der er et certifikat (hemmelighederne `MSIX_CERTIFICATE` og `MSIX_CERTIFICATE_PASSWORD`, variablerne `MSIX_IDENTITY_NAME`
+og `MSIX_PUBLISHER`), bliver pakken signeret og får en `.appinstaller`, som webstedet serverer; et dobbeltklik på den
+installerer pakken og holder den opdateret. I Store signerer Microsoft den. Det, der ændrer sig i forhold til MSI:
+
+| | MSI, setup, zip | MSIX |
+|-|-----------------|------|
+| Hvor programmet ligger | `C:\Program Files\OpenStentor` | `C:\Program Files\WindowsApps`, skrivebeskyttet |
+| Shows, lyde, bibliotek | `%APPDATA%\openstentor` | `Documents\openstentor`, så de bevares, når pakken fjernes |
+| Indstillinger og caches | `%APPDATA%`, `%LOCALAPPDATA%` | de samme mapper, men private for pakken og fjernet sammen med den |
+| Start ved login | nøglen `Run` i registreringsdatabasen | pakkens startopgave (Indstillinger, Apps, Start) |
+| Kommandoen `openstentor` | `PATH` | et kørselsalias, uden ændring af `PATH` |
+
+Første gang MSIX kører, kopierer den shows og bibliotek fra `%APPDATA%\openstentor` til `Documents\openstentor`
+og lader originalerne blive, hvor de var. De to formater kan installeres side om side; behold ét.
 
 Konvertering af lyde kræver ffmpeg: `winget install Gyan.FFmpeg`.
 

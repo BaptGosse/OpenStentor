@@ -13,6 +13,7 @@
 use openstentor_i18n::{self as i18n, tr};
 use openstentor_protocol::{Change, Node, Value};
 
+use crate::channel_names::ChannelNames;
 use crate::codes::Certainty;
 use crate::controls::{self, Button, Strip};
 use crate::guard::Danger;
@@ -229,9 +230,9 @@ impl Signal {
 /// Name of fader `index`: "Fader 3", "Virtual 1".
 pub fn fader_name(layout: &Layout, index: usize) -> String {
     if layout.is_virtual(index) {
-        format!("Virtual {}", index - layout.physical_faders + 1)
+        tr!("Virtual {number}", number = index - layout.physical_faders + 1)
     } else {
-        format!("Fader {}", index + 1)
+        tr!("Fader {fader}", fader = index + 1)
     }
 }
 
@@ -283,6 +284,7 @@ pub struct Reading<'a> {
     cued: Vec<usize>,
     muted: Vec<usize>,
     free_channel: Option<usize>,
+    names: ChannelNames,
 }
 
 impl<'a> Reading<'a> {
@@ -311,7 +313,15 @@ impl<'a> Reading<'a> {
                 c.prop("channelInputSource").and_then(Value::as_i64).is_none_or(|s| s == inputs::NO_SOURCE)
             }),
             strips,
+            names: ChannelNames::default(),
         }
+    }
+
+    /// Calls the sources by the names the person gave to their channels.
+    #[must_use]
+    pub fn with_names(mut self, names: &ChannelNames) -> Reading<'a> {
+        self.names = names.clone();
+        self
     }
 
     pub fn layout(&self) -> &Layout {
@@ -345,7 +355,10 @@ impl<'a> Reading<'a> {
 
     /// Name of a source: its label, or the console's name for the id.
     pub fn source_name(&self, source: i64) -> String {
-        source_name(self.tree, &self.layout, source)
+        match self.names.for_source(self.tree, source) {
+            Some(name) => name.to_string(),
+            None => source_name(self.tree, &self.layout, source),
+        }
     }
 
     /// The faders that carry `source`, in console order.
@@ -991,6 +1004,18 @@ mod tests {
             })
             .collect();
         assert_eq!(names, ["soloPressed", "soloPressed"]);
+    }
+
+    #[test]
+    fn the_sentences_call_a_source_by_the_name_given_to_its_channel() {
+        let tree = console();
+        let mut names = ChannelNames::default();
+        assert!(names.set(&tree, 1, "Alice"));
+        let plain = Reading::new(&tree).check(7, 0).sentence;
+        let named = Reading::new(&tree).with_names(&names).check(7, 0).sentence;
+        assert!(named.contains("Alice") && !plain.contains("Alice"));
+        assert_eq!(Reading::new(&tree).with_names(&names).source_name(7), "Alice");
+        assert_ne!(Reading::new(&tree).with_names(&names).source_name(0), "Alice");
     }
 
     #[test]

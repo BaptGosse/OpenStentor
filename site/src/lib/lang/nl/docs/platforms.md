@@ -54,6 +54,8 @@ niet ondersteund.
 | Pictogram in het systeemvak, om open te blijven zonder venster | ja | nee | nee | nee |
 | Bureaubladmeldingen | de dienst van het bureaublad | een toast gemaakt door PowerShell, zonder knop | `osascript`, zonder knop | de dienst van het bureaublad |
 | Globale sneltoetsen | het GlobalShortcuts-portaal, waar het bureaublad het heeft | geen: de pagina geeft de opdracht om te koppelen | geen: de pagina geeft de opdracht om te koppelen | het GlobalShortcuts-portaal, waar het bureaublad het heeft |
+| Door een pad afgespeelde geluiden | `pw-play`, op de gebruikelijke uitgang of een kanaal van de console | de app zelf | `afplay` | `pw-play` indien geïnstalleerd |
+| Door een pad ingedrukte sneltoetsen | het RemoteDesktop-portaal, waar het bureaublad het heeft | geen: de pagina zegt het | geen: de pagina zegt het | het RemoteDesktop-portaal, waar het bureaublad het heeft |
 | Geluid omzetten | ffmpeg | ffmpeg | ffmpeg | ffmpeg |
 
 ## Bescherming tegen vastlopen

@@ -16,12 +16,14 @@ use openstentor_device::safety::Protection;
 use openstentor_device::transfer::{Speed, Storage, VolumeKind};
 use openstentor_device::transport::OpenError;
 use openstentor_device::{
-    Capabilities, SessionError, SimulatedConsole, SimulatedDisks, SimulatedVolume, Transport, controls,
+    Capabilities, DemoScene, SessionError, SimulatedConsole, SimulatedDisks, SimulatedVolume, Transport,
+    controls,
 };
 use openstentor_protocol::{Change, Node, Value};
 
 use crate::backend::Backend;
 use crate::board::{BoardUpdate, ImportOptions, Scope};
+use crate::channel_names::Names;
 use crate::connection::{self, ConnectionInfo, Loss, Platform, StorageLent, TransferMarker};
 use crate::consoles::{Bases, Home, Registry};
 use crate::fleet::{Seat, SessionId};
@@ -158,7 +160,7 @@ pub enum Command {
     StepBank(i32),
     Edit(crate::pages::EditFn),
     /// An edit that holds the consents it names while its writes are sent.
-    EditGuarded(crate::pages::GuardedEditFn),
+    EditGuarded(crate::pages::GuardedEdit),
     /// Pad slot of the selected bank, or physical strip for listen.
     Press(openstentor_device::controls::Button),
     AssignSound(AssignSound),
@@ -231,8 +233,10 @@ impl Source {
 
     fn console(self) -> SimulatedConsole {
         match self {
-            Source::Demo => SimulatedConsole::realistic().with_demo_mixes(),
-            Source::DemoDuo => SimulatedConsole::duo(),
+            Source::Demo => {
+                SimulatedConsole::realistic().with_demo_mixes().with_demo_connections(DemoScene::from_env())
+            }
+            Source::DemoDuo => SimulatedConsole::duo().with_demo_connections(DemoScene::from_env()),
         }
     }
 }
@@ -305,10 +309,11 @@ impl Worker {
         desk: DemoDesk,
         owner: Owner,
         home: Home,
+        names: Names,
         notify: impl Fn(Update) + Send + 'static,
     ) -> Worker {
         Worker::start(move |rx, jobs| {
-            let ctx = Context { home, jobs: jobs.clone() };
+            let ctx = Context { home, jobs: jobs.clone(), names };
             run_demo(rx, &notify, &ctx, source.console(), &desk, &owner);
         })
     }
@@ -326,7 +331,8 @@ impl Worker {
         Worker::start(move |rx, jobs| {
             let Some(owner) = desk.owner(0) else { return };
             let seat = Seat::new(SessionId::next(), Arc::new(Registry::open(bases)));
-            let ctx = Context { home: seat.occupy(owner.clone()), jobs: jobs.clone() };
+            let home = seat.occupy(owner.clone());
+            let ctx = Context { home, jobs: jobs.clone(), names: seat.names().unwrap_or_default() };
             run_demo(rx, &notify, &ctx, source.console(), &desk, &owner);
         })
     }
@@ -368,6 +374,8 @@ pub(crate) enum Ended {
 pub(crate) struct Context {
     pub(crate) home: Home,
     pub(crate) jobs: Sender<Command>,
+    /// The names the person gave to the channels of this console.
+    pub(crate) names: Names,
 }
 
 impl Context {
@@ -417,7 +425,7 @@ pub(crate) fn serve<T: Transport>(
     for command in held.queue {
         let _ = ctx.jobs.send(command);
     }
-    let _ = transfers.abort_with(backend, storage, notify, crate::transfers::CLOSED);
+    let _ = transfers.abort_with(backend, storage, notify, &crate::transfers::closed());
     ended
 }
 
@@ -545,6 +553,7 @@ fn serve_loop<T: Transport>(
     mut tick: impl FnMut(&mut Backend<T>),
 ) -> Ended {
     let (shows_dir, vault) = (ctx.home.shows.as_path(), &ctx.home.vault);
+    backend.set_names(ctx.names.clone());
     notify(Update::State(backend.state()));
     let prefs = crate::prefs::Preferences::load(&crate::prefs::path());
     backend.set_capabilities(prefs.capabilities());

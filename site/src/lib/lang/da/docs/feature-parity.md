@@ -11,7 +11,7 @@ Sådan læses kolonnerne:
 - **Siden FW**: den første firmware, der har funktionen, når RØDE dokumenterer det; `1.0.0` betyder »fra lanceringen«;
   en bindestreg betyder, at kilderne ikke siger det.
 - **OpenStentor i dag**: `yes`, `yes (sim)`, `partial`, `no`, `out of scope` eller `n/a`, vurderet ud fra koden og testbogen.
-  `yes` betyder set virke på en rigtig konsol: indtil videre kun at læse konsollen live og at gemme et show. `yes (sim)` betyder skrevet
+  `yes` betyder set virke på en rigtig konsol. `yes (sim)` betyder skrevet
   og brugbart med den indbyggede simulerede konsol, men endnu ikke bekræftet på en rigtig. Testene er skrevet, men er endnu ikke
   kørt, så `(sim)` betyder ikke testet. `partial` siger i Noterne, hvad der mangler. Betragt denne kolonne som et øjebliksbillede: koden ændrer sig hurtigt.
 - Punkter, som kun det officielle værktøj kan klare af natur, er mærket **out of scope** med en henvisning til det officielle værktøj.
@@ -31,11 +31,11 @@ og nogle sider siger stadig »RØDE Central«, som i dag er navnet på RØDEs se
 | Vending af fase (polaritet) | console | - | yes (sim) | Ikke dokumenteret i den offentlige vejledning. |
 | Stereokobling af nabo-indgange (1-2, 2-3, 3-4) | both | 1.0.0 | yes (sim) | Det koblede par panoreres helt til venstre og højre, to målere pr. fader. |
 | Kanalfarve | both | 1.0.0 | yes (sim) | |
-| Egne kanalnavne | console | - | no | Kanalerne er opkaldt efter den kilde, de afspiller. |
+| Egne kanalnavne | console | - | partial | Du kan give en kanal et navn fra titlen på siden Kanaler; navnet bliver på denne computer, for hver konsol og hver kanal, og skrives aldrig til konsollen. Det vises, så længe kanalen afspiller den kilde, det blev givet til; tømmer du det, kommer kildens navn tilbage. |
 | Bluetooth-kanal (én enhed ad gangen) | both | 1.0.0 | yes (sim) | Gain/trim aktiv siden 1.1.2. |
 | Kanalerne USB 1 Main, USB 1 Chat og USB 2 | both | 1.0.0 | yes (sim) | Kilden kan vælges, og dens niveau kan indstilles. |
-| Trådløse kanaler: indbyggede RØDE Series IV-modtagere (to på Pro II, én på Duo) | both | 1.2.0 | partial | En trådløs kanal kan tildeles en fader; dens sendere vises ikke. |
-| Par en ny trådløs sender eller fjern parringen, status (forbindelse, optagelse, mute, batteri) | both | 1.2.0 | no | Serienumre er følsomme: skjul dem som standard. |
+| Trådløse kanaler: indbyggede RØDE Series IV-modtagere (to på Pro II, én på Duo) | both | 1.2.0 | partial | En trådløs kanal kan gives til en fader. Indstillinger, Trådløse mikrofoner, og siden Kanaler viser hver modtagers sender: forbundet eller ej, batteri, mutet og optagelse, så vidt konsollen sender dem. Der er endnu ikke læst noget fra en rigtig sender, så betydningen af disse værdier er den bedste læsning af deres navne (se [values.md](protocol/values.md), afsnit 2.4). Navnet på en sender sendes ikke: kun dens model, og det er en sandsynlig læsning. |
+| Par en ny trådløs sender eller fjern parringen, status (forbindelse, optagelse, mute, batteri) | both | 1.2.0 | partial | Status læses, aldrig skrives. Parring og afkobling sker på konsollen. Serienumre er skjult, til du beder om dem, og kommer aldrig i en log eller en eksport. Signalværdierne vises i avanceret tilstand, som de sendes: deres skala kendes ikke. |
 | Styring af en trådløs PRO-sender fra konsollen | console | 1.3.2 | no | |
 | Modtager til Wireless GO II / GO (Gen 3) / ME / PRO på USB 2 som en ekstra stereokanal | both | 1.5.0 | no | |
 | Modtager til Wireless MICRO CAMERA på USB 2 | both | 1.6.5 | no | |
@@ -50,7 +50,7 @@ og nogle sider siger stadig »RØDE Central«, som i dag er navnet på RØDEs se
 |---|---|---|---|---|
 | Behandling til og fra pr. kanal (alle kanaler undtagen SMART pads) | both | 1.0.0 | yes (sim) | Rettet i 1.3.3: behandlingen blev ved med at være slået til efter genstart, når den var slået fra. |
 | Enkel editor (Depth, Sparkle, Punch) | both | 1.0.0 | yes (sim) | Den viste skala er antaget og skal bekræftes på udstyret. |
-| Avanceret editor, én side pr. APHEX-processor, visning i realtid | both | 1.0.0 | yes (sim) | Der tegnes kurver for EQ, filter, gate, de-esser og kompressor; gain reduction vises ikke. |
+| Avanceret editor, én side pr. APHEX-processor, visning i realtid | both | 1.0.0 | yes (sim) | Der tegnes kurver for equalizeren, filteret, gaten, de-esseren og kompressoren. Gain reduction vises ikke: konsollen sender ingen værdi for den (se rækken om Broadcast-måling). |
 | Højpasfilter | both | 1.0.0 | yes (sim) | Nogle flag for udvidet område har ukendt betydning. |
 | Noise gate (threshold, attack, hold, release, range, hysteresis) | both | 1.0.0 | yes (sim) | Enhederne i visningen kalibreres stadig. Mærkater rettet i 1.0.6. |
 | De-esser (dæmper hvislelyde) | both | 1.0.0 | yes (sim) | |
@@ -62,7 +62,7 @@ og nogle sider siger stadig »RØDE Central«, som i dag er navnet på RØDEs se
 | Forudindstillinger for behandling: Neutral, Podcast Studio, Broadcast | both | 1.0.0 | yes (sim) | Valget af forudindstilling skrives; forudindstillinger bliver ikke nulstillet ved nyt show før 1.0.8. |
 | Gem og slet egne forudindstillinger for behandling | console | 1.0.0 | partial | Dine presets gemmes på computeren, ikke på konsollen. |
 | Effekter, der altid er slået til på kanalen: rumklang og ekko | console | 1.0.0 | yes (sim) | Rumklang og ekko findes i trinnet Effects på siden Channels. |
-| Måler for gain reduction, vist i målertilstanden Broadcast | console | 1.0.0 | no | Niveaumålerne tegnes; gain reduction tegnes ikke. |
+| Måler for gain reduction, vist i målertilstanden Broadcast | console | 1.0.0 | no | Intet at tegne: konsollens tilstand har kun niveau- og peakmålere, og intet dokument om protokollen nævner en værdi for det, kompressoren, gaten eller de-esseren tager væk. Vises ikke frem for at blive opfundet. Testbogen (E05-40) spørger en konsol om den. |
 | Finjustering af stemmeeffekter | console | 1.0.9 | yes (sim) | Trinnet Effects på siden Channels har dem. |
 
 ## 3. Fadere og mix
@@ -71,12 +71,12 @@ og nogle sider siger stadig »RØDE Central«, som i dag er navnet på RØDEs se
 |---|---|---|---|---|
 | Seks fysiske fadere og tre virtuelle fadere (Pro II); fire plus tre (Duo) | both | 1.0.0 | yes | Faderes aktuelle placeringer, farver og mute vises. |
 | Tildel enhver indgang til enhver fader; opsætning med træk og slip | both | 1.0.0 | partial | Valg af kilde er skrevet; brugerfladen til at redigere opsætningen er ikke færdig. |
-| Styring af faderniveau fra computeren | app | - | yes (sim) | Niveauet på en fysisk fader kan først skrives, når du har slået det til i Settings. |
-| Mute pr. kanal | both | 1.0.0 | yes (sim) | Fra siden Console, siden Mixes og kommandolinjen. |
-| Listen (solo) pr. kanal, efter eller før fader | both | 1.0.0 | yes (sim) | Solo høres kun på Headphones 1. |
+| Styring af faderniveau fra computeren | app | - | yes | Set på de virtuelle fadere. Niveauet på en fysisk fader kan først skrives, når du har slået det til i indstillingerne. |
+| Mute pr. kanal | both | 1.0.0 | yes | Fra siden Console, siden Mixes og kommandolinjen. |
+| Listen (solo) pr. kanal, efter eller før fader | both | 1.0.0 | yes | Solo høres kun på Headphones 1. |
 | Back-channel ved at trykke på Listen og Mute samtidig | console | 1.0.0 | no | |
-| Niveaumålere: Default eller Broadcast (dBFS plus gain reduction) | console | 1.0.0 | partial | Stilen kan vælges i Settings; gain reduction vises ikke. |
-| Markeringer for unity gain, visning af »fader på nul« | console | 1.0.5 | no | |
+| Niveaumålere: Default eller Broadcast (dBFS plus gain reduction) | console | 1.0.0 | partial | Stilen kan vælges i Indstillinger; gain reduction vises ikke, konsollen sender ingen værdi for den. |
+| Markeringer for unity gain, visning af »fader på nul« | console | 1.0.5 | yes (sim) | På de fadere, der er tegnet i Mix og Computer og på siden Konsol: det lange mærke står ved 0 dB og et andet står over for det; begge bliver tykkere, når faderknappen står på 0 dB, og det laveste mærke bliver langt og rødt, når faderen står i bund. Der skrives intet. |
 | Encoder: et tryk skifter mellem monitorudgange og virtuelle kanaler, et langt tryk mute'r den valgte virtuelle kanal | console | 1.0.5 / 1.0.6 | no | Kun en handling på selve udstyret. |
 | Eget undermix pr. udgang: niveau pr. kanal, kobling til hovedmixet med forskydning, mute | both | 1.0.8 | yes (sim) | Niveau, kobling til hovedmixet og mute indstilles i matrixen på siden Mixes. |
 | Mix-minus pr. udgang (slået til som standard for USB Chat, USB 2 og CallMe) | both | 1.0.0 | yes (sim) | Hver udgang kan udelade sin egen kilde. |
@@ -98,7 +98,7 @@ og nogle sider siger stadig »RØDE Central«, som i dag er navnet på RØDEs se
 | Fast monitorudgangsniveau (line-niveau) | both | 1.0.0 | yes (sim) | |
 | Styring af udgangsniveau for monitor og Bluetooth på skærmen til afspilning af optagelser | console | 1.0.5 | no | |
 | Master Compellor (kompressor på udgangene for Main Mix) | both | 1.0.0 | yes (sim) | Anvendt på hovedmixets optagelsesfiler siden 1.3.2. |
-| Forsinkelse af udgang, 0 til 2 s, i trin på 1 ms (knapper på 100 ms) | both | 1.0.0 | partial | Kun hovedmixets forsinkelse kan indstilles. |
+| Forsinkelse af udgang, 0 til 2 s, i trin på 1 ms (knapper på 100 ms) | both | 1.0.0 | partial | Forsinkelsen af hovedmixet går på millisekundet eller med taster på 100 ms, fra 0 til 2 s. Konsollen har kun én forsinkelse (`masterDelayOn`, `masterDelaySeconds`), og ingen egenskab for nogen anden udgang er kendt, så der er ingen forsinkelse pr. udgang at tilbyde. |
 | Skift mellem stereo og multitrack på USB 1 Main | both | 1.0.5 | yes (sim) | Konsollen afbrydes et øjeblik, når det ændres; OpenStentor spørger først. |
 | Udvidet USB 1-indgangstilstand (virtuel enhed) | both | 1.3.4 | no | En funktion i driveren til Windows og macOS. |
 | Listen-tilstand (pre/post-fader) | both | 1.0.0 | yes (sim) | |
@@ -111,31 +111,33 @@ og nogle sider siger stadig »RØDE Central«, som i dag er navnet på RØDEs se
 | Navne og farver på pads | both | 1.0.0 | yes (sim) | |
 | Ryd en pad, skift padtype | both | 1.0.0 | yes (sim) | |
 | Padindstillinger ryddes ved skift af bank (adfærd) | console | 1.0.5 | n/a | |
-| Lydpad: tildel en WAV- eller MP3-fil | both | 1.0.0 | yes (sim) | Via overførselstilstand; konverterer til 48 kHz 24-bit stereo-WAV med ffmpeg. |
+| Lydpad: tildel en WAV- eller MP3-fil | both | 1.0.0 | yes | Via overførselstilstand; konverterer til 48 kHz 24-bit stereo-WAV med ffmpeg. |
 | Lydpad: eksporter lyden til computeren | app | 1.0.0 | yes (sim) | Gemt helt eller beskåret ved sine grænser. |
 | Afspilning af lydpad: Toggle / One Shot / Hold | both | 1.0.0 | yes (sim) | |
 | Lydpad: Loop (ikke i One Shot) | both | 1.0.0 | yes (sim) | |
 | Lydpad: Replay eller Continue (i Toggle) | both | 1.0.2 | yes (sim) | |
 | Lydpad: beskær start og slut, ind- og udtoning, skubber | both | 1.0.0 | yes (sim) | Egen side. |
 | Lydpad: trim (gain) pr. pad | both | 1.3.2 | yes (sim) | Trim bevares over genstarter siden 1.4.4. |
-| Lydpad: optag direkte på en pad fra mixeren | console | 1.0.0 | yes (sim) | Computeren optager fra hovedmixet, én kanal eller computerens egen lyd og lægger det derefter på padden. Linux først. |
+| Lydpad: optag direkte på en pad fra mixeren | console | 1.0.0 | yes | Computeren optager fra hovedmixet, én kanal eller computerens egen lyd og lægger det derefter på padden. Linux først. |
 | Lydpad: routing til back-channel, også CallMe | both | 1.6.4 | no | |
 | Effektpad: vælg én mikrofonkanal (én pr. pad siden 1.1.1) | both | 1.1.1 | yes (sim) | Fire mikrofoner og to trådløse kanaler kan vælges. |
 | Effektpad: Latching eller momentary | both | 1.0.0 | yes (sim) | |
-| Effektpad: rumklang (low cut, high cut, størrelse/type) | both | 1.0.0 | partial | Mængde, low cut og high cut kan indstilles; rumklangstypen kan ikke. |
+| Effektpad: rumklang (low cut, high cut, størrelse/type) | both | 1.0.0 | partial | Mængde, low cut og high cut kan indstilles. Størrelsen vælges blandt konsollens fem, kaldt 1 til 5, fordi navnene ikke kendes; den ligger bag Under afprøvning. |
 | Effektpad: ekko (niveau, low cut, high cut, forsinkelse op til 1 s, decay) | both | 1.0.0 | yes (sim) | |
 | Effektpad: megafon (intensitet) | both | 1.0.0 | yes (sim) | |
-| Effektpad: robot (tre stemmetyper, niveau), stemmeforvrængning, pitch shift (grov og fin, plus eller minus 12 halvtoner) | both | 1.0.0 (more control 1.0.9) | partial | Robot, stemmeforvanskning og pitch shift kan indstilles; robottens stemmetyper og niveau kan ikke. |
+| Effektpad: robot (tre stemmetyper, niveau), stemmeforvrængning, pitch shift (grov og fin, plus eller minus 12 halvtoner) | both | 1.0.0 (more control 1.0.9) | partial | Robot, stemmeforvrængning og pitch shift kan indstilles. De tre robottyper vælges bag Under afprøvning, kaldt 1 til 3, fordi navnene ikke kendes. Robotniveauet vises, og padeditoren ændrer det aldrig, fordi dets betydning kun er gættet; at kopiere, flytte eller bytte en pad, en ny effektpad, en board-import og en gendannelse tager dets værdi med, og en board-import afviser en værdi uden for egenskabens område. |
 | Mixerpad: Censor (standardbip eller egen indspillet lyd, latching eller momentary, niveautrim siden 1.6.9) | both | 1.0.0 | partial | Bippets niveau og tilstand kan indstilles; din egen lyd vælges på konsollen. |
 | Mixerpad: Trash Talk (afbryder tilførslen til kanalerne for mix-minus USB og Bluetooth) | both | 1.0.0 | yes (sim) | |
 | Mixerpad: Fade In/Out (tider for udtoning, valget Exclude Host) | both | 1.0.0 | yes (sim) | |
 | Mixerpad: Back Channel (vælg de kilder, der deltager) | both | 1.0.0 | yes (sim) | De kilder, der hører dig, mens der holdes på paden, kan afkrydses. |
 | Mixerpad: Ducking | both | 1.0.0 | yes (sim) | |
 | Udløserpad: MIDI-meddelelse (CC eller Note, nummer, kanal, værdi, on / off / both) | both | 1.0.0 | yes (sim) | MIDI-tildelingen begynder på kanal 1 siden 1.0.8. |
-| Udløserpad: tastaturgenvej | none | - | no | Planlagt. Ikke en officiel funktion. |
+| Udløserpad: afspil en lyd på computeren | none | - | partial | Editoren af en udløserpad har “På denne computer”: en lyd fra biblioteket, udgangen (den sædvanlige eller en kanal på konsollen, Linux), lydstyrken (Linux og macOS), toggle, one shot eller hold, og stop alt. Ikke en officiel funktion. Endnu aldrig hørt på en rigtig konsol. |
+| Udløserpad: tastaturgenvej | none | - | partial | Genvejen optages ved at trykke på den. Den trykkes via skrivebordets RemoteDesktop-portal (GNOME, KDE), som spørger én gang; Windows, macOS og et skrivebord uden portalen kan ikke trykke den, og siden siger det. Ikke en officiel funktion. |
+| Udløserpad: kør en kommando eller en handling i OpenStentor | none | - | yes (sim) | Indstilles fra padden; bindingen er den fra Indstillinger, MIDI-bindinger. Virker kun, mens OpenStentor kører. |
 | Quick Dial-pad (CallMe, med visning af opkaldets tilstand siden 1.7.0) | both | 1.6.5 | partial | Telefonbogsposten og opkaldspladsen kan indstilles. |
 | Videopad (Input 1-4, Scene A-E, Media A-E, Overlay A-E, Auto, Cut, FTB) i Sync-tilstand | console | 1.7.3 | yes (sim) | Handlingen og dens indgang eller bogstav kan vælges. |
-| Afspilningens fremdrift for en pad vist på skærmen | console | - | no | |
+| Afspilningens fremdrift for en pad vist på skærmen | console | - | yes (sim) | En bjælke løber langs foden af padden, mens dens lyd afspilles, på siden Pads og på siden Konsol, fra `padProgress`. Der skrives intet. Det vides ikke, om en rigtig konsol sender denne værdi, mens en lyd afspilles: testbogen (E07-116) undersøger det. |
 | Kopier, flyt, importer og eksporter en hel bank | none | - | yes (sim) | Import forbliver slået fra, indtil du slår den til i Settings. |
 
 ## 6. Optagelse og lager
@@ -154,7 +156,7 @@ og nogle sider siger stadig »RØDE Central«, som i dag er navnet på RØDEs se
 | Ikke-destruktiv beskæring og ind- og udtoning på enheden | console | 1.0.0 | partial | Gøres på kopierne på computeren, som aldrig ændres: klippene anvendes ved eksporten. |
 | Slet optagelser (på konsollen eller fra programmet) | both | 1.0.0 | partial | En kopi på computeren kommer i papirkurven; sletning på konsollen sker på konsollen. |
 | Hent optagelser fra SD-kortet | app | 1.0.0 | yes (sim) | Hver fil kontrolleres, efter den er kopieret. |
-| Eksport med forudindstillinger til platforme eller eget format, samplingfrekvens, bitrate, lydstyrke; beskæring; eksport af mange filer | app | - | partial | WAV, FLAC, MP3, AAC eller Opus, i den lydstyrke, som podcasts eller videosider forlanger, med klip, cover og kapitler; intet valg af samplingfrekvens. |
+| Eksport med forudindstillinger til platforme eller eget format, samplingfrekvens, bitrate, lydstyrke; beskæring; eksport af mange filer | app | - | partial | WAV, FLAC, MP3, AAC eller Opus, med den lydstyrke, podcasts eller videosider beder om, med klip, cover og kapitler; i avanceret tilstand kan samplingfrekvensen være 44,1 eller 48 kHz (som optaget som standard; Opus er altid 48 kHz, og MP3 aldrig over 48 kHz). |
 | USB-multitrack til en DAW: 16 kanaler | both | 1.0.0 | no | Linux: PipeWire viser enheden. |
 | REC-knappen sender MIDI CC 17 (kanal 1) for at starte en DAW | console | 1.0.0 | no | |
 | Upload optagelser til RØDECaster Studio | both | 1.8.0 beta | out of scope | RØDEs skytjeneste; out of scope. |
@@ -174,7 +176,7 @@ og nogle sider siger stadig »RØDE Central«, som i dag er navnet på RØDEs se
 
 | Funktion | Hvor officielt | Siden FW | OpenStentor i dag | Noter |
 |---|---|---|---|---|
-| Overførselstilstand (konsollen viser sit lager; lyden er sat på pause) | app | 1.0.1 | yes (sim) | Tages altid ud af overførselstilstand efter brug. |
+| Overførselstilstand (konsollen viser sit lager; lyden er sat på pause) | app | 1.0.1 | yes | Tages altid ud af overførselstilstand efter brug. |
 | Træk og slip lydfiler på pads | app | 1.0.0 | yes (sim) | Filvindue (zenity eller kdialog) eller felt til sti. |
 | Kun WAV og MP3 accepteres; ødelagte filer fjernes | both | 1.0.1 | yes (sim) | OpenStentor konverterer til konsollens eget WAV-format. |
 | 4 GB intern hukommelse til lyde på pads | both | 1.0.0 | partial | Pladsen kontrolleres før afsendelsen; ubrugte filer kan vises på en liste og slettes. |
@@ -184,16 +186,16 @@ og nogle sider siger stadig »RØDE Central«, som i dag er navnet på RØDEs se
 
 | Funktion | Hvor officielt | Siden FW | OpenStentor i dag | Noter |
 |---|---|---|---|---|
-| Bluetooth-parring (Settings, System, Bluetooth) med bredbåndstale; én enhed ad gangen | console | 1.0.0 | partial | Status læses. |
+| Bluetooth-parring (Settings, System, Bluetooth) med bredbåndstale; én enhed ad gangen | console | 1.0.0 | partial | Status læst: forbundet eller ej, hvor mange enheder der er parret, synlig eller ej, med det, der skal gøres, når intet er forbundet. Telefonens adresse vises aldrig, og parringen sker på konsollen. |
 | Understøttelse af Bluetooth-headset som udgang, automatisk mute, håndtering af omgivende støj | console | 1.0.2 / 1.0.4 / 1.0.6 | no | |
-| Wi-Fi (2,4 og 5 GHz) og Ethernet, med samtidige forbindelser | console | 1.6.3 | partial | Status læses; adgangsoplysninger logges aldrig. WEP understøttet siden 1.0.4; WPA3-netværk vises ikke på listen (1.6.6). |
-| Dato og tid, NTP-synkronisering, tidszone, visning på startskærmen | console | 1.0.7 | no | |
+| Wi-Fi (2,4 og 5 GHz) og Ethernet, med samtidige forbindelser | console | 1.6.3 | partial | Indstillinger, Netværk og Bluetooth, siger, hvad der er forbundet (Ethernet, Wi-Fi), med det, der skal gøres, når intet er det, og en afvist Wi-Fi-adgangskode nævnes. Navne og adresser er skjult, til du beder om dem; adgangskoder læses, vises eller logges aldrig. Signalstyrken sender konsollen ikke. WEP understøttet siden 1.0.4; WPA3-netværk vises ikke (1.6.6). |
+| Dato og tid, NTP-synkronisering, tidszone, visning på startskærmen | console | 1.0.7 | partial | Tidszone, sommertid, klokkeformat og uret på startskærmen vises. Datoen, klokkeslættet og NTP-indstillingen er ikke i konsollens tilstand, så programmet siger det i stedet for at vise en værdi. Klokkeformatet og uret på startskærmen skrives kun bag Indstillinger, Under afprøvning. Tidszonen læses, aldrig skrives: kun én zone er navngivet, og en skrivning flytter ikke uret. |
 | Sprog (10 sprog i brugerfladen) | both | 1.0.0 | yes (sim) | Indstiller sproget på konsollens skærm. |
 | RØDE CallMe: opkald fra RØDECaster til RØDECaster med kode | console | 1.6.3 (final 1.6.5) | no | Kræver registrering af enheden på RØDEs portal. |
 | CallMe-gæster i en webbrowser (URL og QR-kode) | console | 1.6.3 | no | |
-| CallMe: slå værtsrollen til og fra, tag imod eller afvis, kø på op til to, der ringer | console | 1.6.3 | partial | Kontakten til hosting og opkaldspladserne vises, men ændres ikke. |
+| CallMe: slå værtsrollen til og fra, tag imod eller afvis, kø på op til to, der ringer | console | 1.6.3 | partial | Værtskontakten og tilstanden for hver opkaldsplads (ledig, forbinder, i samtale, samtalen slutter snart) vises med almindelige ord og ændres aldrig. Den anden side af et opkald læses aldrig. |
 | CallMe Quick Dial-pladser, bekræftelse af sletning (1.6.8) | console | 1.6.3 | no | |
-| CallMe Pro: SIP (UDP, TCP, TLS, automatisk svar), codecs (Opus, G.722, G.711, PCM), jitter buffer, op til tre kanaler | console | 1.6.3 | partial | SIP-kontoens tilstand vises, men ændres ikke. Betalinger er uden for omfanget. |
+| CallMe Pro: SIP (UDP, TCP, TLS, automatisk svar), codecs (Opus, G.722, G.711, PCM), jitter buffer, op til tre kanaler | console | 1.6.3 | partial | Det vises, om en konto er udfyldt, og om konsollen er registreret; kontoens navn er skjult, til du beder om det, og adgangskoderne læses aldrig. Ikke ændret. Betalinger er uden for omfanget. |
 | CallMe: udgang med Icecast-streaming (»CALLME ICECAST«) | console | 1.7.4 beta | no | |
 | Ende-til-ende-kryptering af CallMe-lyd | console | 1.6.3 | n/a | |
 | Brug af Tailscale eller et andet privat netværk | none | - | n/a | Ikke en officiel funktion. |
@@ -224,7 +226,7 @@ og nogle sider siger stadig »RØDE Central«, som i dag er navnet på RØDEs se
 | Funktion | Hvor officielt | Siden FW | OpenStentor i dag | Noter |
 |---|---|---|---|---|
 | Fadere til streammix og monitormix pr. kanal | app | - | partial | Presets til streammixet vises og kan vælges. |
-| Profiler: Streaming, Presentation, Video Call, Gaming, Custom (gemt i programmet) | app | app 2.0.62 | partial | Streammixets preset kan vælges; profiler gemmes ikke. |
+| Profiler: Streaming, Presentation, Video Call, Gaming, Custom (gemt i programmet) | app | app 2.0.62 | partial | Forvalget for streammixet kan vælges. Dine egne profiler af et mix gemmes på denne computer: det, en udgang afspiller, gemmes under et navn og kaldes frem på en hvilken som helst udgang, efter et spørgsmål, der siger, hvad der ville ændre sig; fabriksprofilerne gengives ikke. |
 | APHEX-behandling, fantomstrøm, instrumenttilstand og trådløs parring pr. kanal | app | - | no | |
 | Præsentationstilstand for pads | app | - | no | |
 | Firmware til Streamer X | app | - | out of scope | Brug den officielle RØDECaster App. |
@@ -245,7 +247,7 @@ og nogle sider siger stadig »RØDE Central«, som i dag er navnet på RØDEs se
 | Skærmens lysstyrke | both | 1.4.4 persistent | yes (sim) | |
 | Knappernes LED-lysstyrke | both | - | yes (sim) | |
 | Timer for dæmpning | console | - | yes (sim) | Der vælges fra en fast liste af tider. |
-| Tema | console | - | partial | Temaets nummer vises, men kan ikke ændres. |
+| Tema | console | - | partial | Temanummeret vises i avanceret tilstand. Hvordan hvert nummer ser ud, vides ikke, så det ændres ikke. |
 | Målerstil (Default eller Broadcast) | both | 1.0.0 | yes (sim) | |
 | REC-knappens adfærd | console | 1.0.0 | yes (sim) | |
 | Oplysninger om enheden (serienummer, firmware, lager) | both | 1.0.0 | partial | Firmware, lager og buildoplysninger vises; serienummeret er skjult. |
@@ -253,7 +255,7 @@ og nogle sider siger stadig »RØDE Central«, som i dag er navnet på RØDEs se
 | Strøm: 30 W USB-C PD (15 V, 2 A); advarsel om lav effekt | console | 1.0.0 | n/a | |
 | Slukning ved dobbelttryk på tænd/sluk-knappen | console | 1.0.6 | n/a | |
 | Samplingfrekvens, buffer, latenstid, antal USB-kanaler | none | - | yes (sim) | Diagnostik, kun læsning. |
-| Konsollens navn | both | - | partial | Navnet vises, men ændres ikke. |
+| Konsollens navn | both | - | partial | Konsollen sender kun sin model (“RODECaster Pro II”), ikke et navn, nogen har givet den; Indstillinger viser den derfor som modellen. |
 
 ## 15. Firmware
 
@@ -271,7 +273,7 @@ og nogle sider siger stadig »RØDE Central«, som i dag er navnet på RØDEs se
 | Funktion | Hvor officielt | Siden FW | OpenStentor i dag | Noter |
 |---|---|---|---|---|
 | Styring af Stream Deck gennem MIDI | none (help article) | - | partial | Et Stream Deck kan køre OpenStentors kommandoer; det går ikke gennem MIDI. |
-| Tastaturgenveje og scripts, der udløses af pads | none | - | partial | Pads kører kommandoer gennem MIDI-bindinger. Globale genveje virker, hvor skrivebordet tilbyder dem (GNOME 48 og nyere, KDE). |
+| Tastaturgenveje og scripts, der udløses af pads | none | - | partial | Pads starter kommandoer, lyde og genveje gennem MIDI-bindinger, indstillet fra siden Pads eller fra Indstillinger. Globale genveje virker, hvor skrivebordet tilbyder dem (GNOME 48 og senere, KDE). |
 | Kommandolinje: `save-show`, `info` | none | - | yes (sim) | Ikke en officiel funktion. |
 | Systembakke, start ved login, meddelelser om afbrudt forbindelse | none | - | yes (sim) | Hver besked har sin egen kontakt. GNOME viser intet ikon i meddelelsesfeltet uden sin udvidelse. |
 | macOS og Windows | app | - | partial | Begge kan installeres og åbnes på testmaskiner; ingen af dem er brugt med en konsol endnu. |

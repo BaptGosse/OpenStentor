@@ -120,7 +120,7 @@ component RecKey inherits Touchable {
         cx: 20px;
         cy: 20px;
         radius: root.hovered ? 18.4px : 17.8px;
-        background: @radial-gradient(circle, root.lamp.brighter(0.2) 50%, root.lamp 78%, root.lamp.darker(0.15) 100%);
+        background: Ui.software ? root.lamp.brighter(0.08) : @radial-gradient(circle, root.lamp.brighter(0.2) 50%, root.lamp 78%, root.lamp.darker(0.15) 100%);
     }
 
     Disc {

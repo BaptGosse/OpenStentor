@@ -21,8 +21,10 @@ export enum ToastKind { info, success, warning, error }
 export struct Strip {
     /// "1" to "6", then "V1" to "V3".
     label: string,
-    /// Name of the source on this channel.
+    /// What the channel is called: the name given to it, else the name of its source.
     name: string,
+    /// The name is one the person gave.
+    given: bool,
     /// Whether the source is one of the four microphone inputs.
     mic: bool,
     colour: color,
@@ -118,11 +120,15 @@ export global UnderTest {
     in property <bool> restore;
     in property <bool> board-import;
     in property <bool> unused-files;
+    in property <bool> voice-effects;
+    in property <bool> clock-display;
     /// Said where one of them would be used.
     out property <string> notice: @tr("Not proven on a real console yet. Turn it on in Settings, Under test.");
     callback restore-toggled(bool);
     callback board-import-toggled(bool);
     callback unused-files-toggled(bool);
+    callback voice-effects-toggled(bool);
+    callback clock-display-toggled(bool);
 }
 
 /// Page numbers. The gallery is only reachable with `--page gallery`.
@@ -148,6 +154,10 @@ export global Ui {
     /// Whether a console, real or simulated, answers.
     out property <bool> live: root.status == Status.connected || root.status == Status.demo;
     in-out property <bool> demo-notice: true;
+
+    /// Set at start: the processor draws the window, which cannot round a gradient, fill a shape
+    /// with one, blur a shadow or clip with a radius. Drawn parts then use flat colours.
+    in-out property <bool> software;
 
     /// Set by the window: the navigation shows icons only.
     in-out property <bool> compact;

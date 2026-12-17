@@ -9,6 +9,8 @@ use std::path::{Path, PathBuf};
 use super::Bases;
 use super::unix::{answer, home, launch, put_or_remove};
 
+#[path = "no_keys.rs"]
+pub mod keys;
 #[path = "notify_macos.rs"]
 pub mod notify;
 #[path = "no_shortcuts.rs"]
@@ -38,6 +40,17 @@ pub fn player() -> Option<PathBuf> {
 
 pub fn player_arguments(_program: &Path) -> &'static [&'static str] {
     &[]
+}
+
+/// Whether the volume of a sound played for a pad can be set.
+pub const SOUND_VOLUME: bool = true;
+
+/// Whether the output of a sound played for a pad can be chosen: it cannot, `afplay` uses the usual one.
+pub const SOUND_OUTPUT: bool = false;
+
+/// What to give [`player`] before the name of the file to play at `volume` (0 to 1).
+pub fn sound_arguments(volume: f32, _output: Option<&str>) -> Vec<std::ffi::OsString> {
+    vec!["-v".into(), format!("{:.2}", volume.clamp(0.0, 1.0)).into()]
 }
 
 /// "Reduce motion" of the accessibility settings.

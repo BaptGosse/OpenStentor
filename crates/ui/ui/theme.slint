@@ -1,3 +1,4 @@
+import { Ui } from "state.slint";
 import "fonts/RadioCanada.ttf";
 import { Palette } from "std-widgets.slint";
 import { Hardware } from "materials.slint";
@@ -54,7 +55,7 @@ export global Theme {
     /// Holds a list: black glass in the dark, paper in the light.
     out property <color> tray: root.light ? #ffffff : #060606;
     out property <color> tray-bezel: root.light ? #ffffff : #1a1a1a;
-    out property <brush> tray-edge: root.light ? #b9b9c0 : @linear-gradient(180deg, #6a6a6a 0%, #444444 12%, #333333 80%, #1c1c1c 100%);
+    out property <brush> tray-edge: root.light ? #b9b9c0 : Ui.software ? #3a3a3a : @linear-gradient(180deg, #6a6a6a 0%, #444444 12%, #333333 80%, #1c1c1c 100%);
     /// One step above a tray: a cell, or the line under the pointer.
     out property <color> tray-step: root.light ? #eeeef1 : #1f1f1f;
     /// Behind the level of a cell and the small pads of a bank, so that their colours stay true.

@@ -162,7 +162,7 @@ export const LIBRARY: Library = {
 		summary: 'Hvad padsene tager imod, måderne at fylde dem på, og hvordan du gør det fra Linux.',
 		lead: `Padsene i ${COMPATIBLE} afspiller WAV- eller MP3-filer. RØDEs program lægger dem på med træk og slip på Windows og macOS. På Linux skal du gøre det på en anden måde, og sådan en findes. Konsollen kan også optage direkte på en pad, helt uden computer.`,
 		published: '2026-12-16',
-		modified: '2026-12-16',
+		modified: '2026-12-17',
 		sections: [
 			{
 				id: 'accepts',
@@ -215,7 +215,8 @@ export const LIBRARY: Library = {
 			['Hvilke filer kan jeg lægge på padsene?', 'WAV og MP3. Andre formater skal konverteres først; programmet gør det med ffmpeg.'],
 			['Hvor mange lyde kan RODECaster Pro 2 rumme?', 'Fireogtres, én pr. pad: otte pads i hver af otte banker. Den interne hukommelse er på 4 GB.'],
 			['Kan jeg lægge lyde på padsene uden RØDEs program?', 'Ja. Optag direkte på padden på konsollen, eller brug et program, der håndterer konsollens overførselstilstand, som OpenStentor gør på Linux.'],
-			['Hvorfor stopper lyden, mens jeg lægger en lyd på en pad?', 'Konsollen sætter sin lyd og sin betjening på pause i overførselstilstand, og det er sådan, den stiller sin hukommelse til rådighed for computeren. Det hele kommer tilbage, så snart overførslen er slut.']
+			['Hvorfor stopper lyden, mens jeg lægger en lyd på en pad?', 'Konsollen sætter sin lyd og sin betjening på pause i overførselstilstand, og det er sådan, den stiller sin hukommelse til rådighed for computeren. Det hele kommer tilbage, så snart overførslen er slut.'],
+			['Kan en pad afspille en lyd, der ligger på computeren?', 'Ja, med OpenStentor: editoren af en udløserpad har “På denne computer”, som afspiller en lyd, trykker en genvej eller kører en kommando, når padden trykkes. OpenStentor skal køre. Det er skrevet og endnu ikke prøvet på en rigtig konsol.']
 		]
 	},
 
@@ -292,7 +293,7 @@ export const LIBRARY: Library = {
 		summary: 'Spil, musik og chat på hver sin fader, med PipeWire og uden nogen driver.',
 		lead: `Hvis du vil skrue ned for spillet, men ikke for vennerne, kræver det, at hvert program har sin egen kanal. På Windows og macOS sørger RØDEs driver for det. På Linux tilbyder ${COMPATIBLE} allerede kanalerne som almindelige USB-udgange, og PipeWire kan sende hvert program til en af dem.`,
 		published: '2026-12-16',
-		modified: '2026-12-16',
+		modified: '2026-12-17',
 		sections: [
 			{
 				id: 'setup',
@@ -338,7 +339,8 @@ export const LIBRARY: Library = {
 			['Kan jeg lægge Discord, et spil og Spotify på hver sin fader på Linux?', 'Ja, med konsollen i sin udvidede multitrack-tilstand: dens udgange Chat, Game og Music er almindelige PipeWire-udgange, og hvert program kan sendes til en af dem.'],
 			['Skal jeg bruge RØDEs driver til virtuelle enheder på Linux?', 'Nej. Driveren er til Windows og macOS. På Linux dukker kanalerne op af sig selv.'],
 			['Hvorfor vender et program tilbage til hovedudgangen efter en genstart?', 'En flytning i pavucontrol eller med pactl bliver ikke husket. OpenStentors »Altid her« husker den.'],
-			['Hvilken udgang bruger jeg til opkald?', 'Chat-parret, som både udgang og indgang i opkaldsprogrammet. Konsollen fjerner den, der ringer, fra vedkommendes eget retursignal.']
+			['Hvilken udgang bruger jeg til opkald?', 'Chat-parret, som både udgang og indgang i opkaldsprogrammet. Konsollen fjerner den, der ringer, fra vedkommendes eget retursignal.'],
+			['Kan jeg give en kanal et navn, jeg selv vælger?', 'På konsollen bærer en kanal navnet på sin kilde. I OpenStentor skriver du et navn på siden Kanaler: det vises overalt, hvor kanalen nævnes, bliver på computeren og skrives aldrig til konsollen.']
 		]
 	},
 

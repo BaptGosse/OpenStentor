@@ -19,6 +19,7 @@ pub mod files;
 pub mod midi_bindings;
 pub mod mixes;
 pub mod mixes_strips;
+pub mod pad_actions;
 pub mod pads;
 pub mod recordings;
 pub mod settings;
@@ -32,6 +33,7 @@ pub enum ToastOwner {
     Console,
     Channels,
     Pads,
+    Mixes,
     Shows,
     /// The desk, for what happens on a console that is not shown.
     Desk,
@@ -89,8 +91,26 @@ pub type Editor = Rc<dyn Fn(EditFn)>;
 pub type GuardedEditFn =
     Box<dyn FnOnce(&Node) -> (Vec<Change>, Vec<openstentor_device::guard::Danger>) + Send>;
 
+/// What an edit is a step of. Once a step is given up, those of the same gesture that wait behind it
+/// go with it: they would be given up in their turn, or count on what it was to leave.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Gesture {
+    /// The level of a source on an output.
+    Level { source: i64, output: usize },
+    /// The level of a physical strip.
+    Strip(usize),
+    /// Taking a step back.
+    Undo,
+}
+
+/// A guarded edit that is made when its turn comes.
+pub struct GuardedEdit {
+    pub make: GuardedEditFn,
+    pub gesture: Option<Gesture>,
+}
+
 /// Queues a guarded edit for the console.
-pub type GuardedEditor = Rc<dyn Fn(GuardedEditFn)>;
+pub type GuardedEditor = Rc<dyn Fn(GuardedEdit)>;
 
 pub fn apply_all(ui: &AppWindow, tree: &Node) {
     channels::apply(ui, tree);
@@ -169,6 +189,6 @@ pub fn wire_all(ui: &AppWindow, edit: &Editor) {
 }
 
 /// Wires the pages whose edits hold consents.
-pub fn wire_guarded(ui: &AppWindow, edit: &GuardedEditor) {
-    mixes::wire(ui, edit.clone());
+pub fn wire_guarded(ui: &AppWindow, edit: &Editor, guarded: &GuardedEditor) {
+    mixes::wire(ui, edit.clone(), guarded.clone());
 }

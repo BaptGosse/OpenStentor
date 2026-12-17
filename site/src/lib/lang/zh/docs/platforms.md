@@ -49,6 +49,8 @@
 | 通知区域的图标，用于没有窗口时保持运行 | 支持 | 不支持 | 不支持 | 不支持 |
 | 桌面通知 | 桌面的服务 | 由 PowerShell 生成的 toast，没有按钮 | `osascript`，没有按钮 | 桌面的服务 |
 | 全局键盘快捷键 | GlobalShortcuts 门户，桌面有它时可用 | 没有：页面给出要绑定的命令 | 没有：页面给出要绑定的命令 | GlobalShortcuts 门户，桌面有它时可用 |
+| 音效垫播放的声音 | `pw-play`，输出到常用输出或调音台的一个通道 | 应用自己播放 | `afplay` | 已安装时用 `pw-play` |
+| 音效垫按下的键盘快捷键 | RemoteDesktop 门户，桌面有它时可用 | 没有：页面会说明 | 没有：页面会说明 | RemoteDesktop 门户，桌面有它时可用 |
 | 声音转换 | ffmpeg | ffmpeg | ffmpeg | ffmpeg |
 
 ## 防卡死保护

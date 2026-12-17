@@ -4,6 +4,115 @@ All notable changes to this project are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-17
+
+### Confirmed on a real console
+
+- Muting, listening, the virtual faders, the pads, sending sounds to pads, boards, the sound library, recording a
+  sound onto a pad, and cutting and exporting recordings, with a RØDECaster Pro II on firmware 1.7.7.
+
+### Added
+
+- Names for the channels. Press the title of the Channels page, type "Alice" or "Guest", press Enter: the name
+  is shown wherever the channel is named (the bar at the top, the Console page, Channels, Mixes, the recorder of
+  the pads, the Computer page, the messages, the MIDI bindings, the command line and the files of a recording
+  made channel by channel). It is kept on this computer, for each console and each channel, and never written
+  to the console. Emptying it gives the name of the source back. The name belongs to the source the channel
+  played when you gave it: with another source on the channel the name waits (one line says so) and comes back
+  with the first source. A long name is cut with "…" and its tooltip tells it whole.
+- The command line and the local API find a channel by the name you gave it: `openstentor channel Alice mute`.
+  A number always means the position. `channels.list` has a `title` field with the name, and a name given to one
+  channel and played by another is `ambiguous_channel`.
+- Pads, MIDI trigger: a pad can act on this computer. The editor of the pad has "On this computer": nothing,
+  play a sound, press a keyboard shortcut, run a command, or do an action of OpenStentor. The choice is a
+  binding of Settings, MIDI bindings, found by the message of the pad, so it shows there and can be edited
+  there. A sound comes from the library, plays on the usual output or on a channel of the console (so that it
+  reaches the stream), with a volume, toggle, one shot or hold, and a key that stops every sound; several play
+  together. A shortcut is recorded by pressing it and pressed through the RemoteDesktop portal of the desktop,
+  which asks once. Two pads that send the same message are told, with a free number to use. The page says
+  everything the pad runs: the bindings that answer it besides its own, an action that stayed on the message it
+  sent before, and that nothing runs while "Run the bindings" is off, which only you turn on. "Nothing" has an
+  undo on the page. It only works while OpenStentor runs, and the editor says so with a link to the background
+  setting. None of it has been tried on a real console yet.
+- Settings, MIDI bindings: an action "Stop all sounds of this computer", and the sounds and shortcuts set from
+  a pad are listed and kept as they are. A binding made from a pad answers its console only.
+- Mix profiles on the Mixes page: save what an output plays under a name and bring it back on any output. A
+  question lists every source with its level in dB before anything is written, those that become louder than now
+  first and marked, and it is asked again if the mix changes meanwhile. Only values the page already writes are
+  written, with the same consents, and no own level goes past the top of the scale. The page says that the
+  output plays the profile once the console has it whole; when only a part got there it says which, and its Undo
+  takes the mix back in both cases, even after a disconnection.
+- Wireless microphones: Settings has a "Wireless microphones" section and the Channels page a card, for the
+  channel that plays Wireless 1 or 2. Each receiver says whether a transmitter is paired and connected, its
+  battery, whether it is muted and whether it records, as far as the console sends them, and what to do when none
+  is there. Nothing has been read from a real transmitter yet, so the meaning of these values is the best reading
+  of their names; the signal figures are shown as sent in advanced mode because their scale is not known. The
+  serial numbers stay hidden until "Show the serial numbers" is pressed, and never reach a log or an export.
+  Nothing is written, and pairing is left to the console.
+- Settings, Network and Bluetooth: a first line says what the console is connected through, a sentence says what
+  to do when nothing is (no cable and Wi-Fi off, Wi-Fi not joined, password refused, no phone connected), and
+  the Wi-Fi signal line says that the console does not send it. Names and addresses stay hidden until asked and
+  passwords are never read.
+- Settings, Calls: each line reads Free, Connecting, In a call or Call about to end, and the account says
+  "None" when none is filled in. In advanced mode the figures of a busy line are shown as the console sends them.
+  Nothing is written.
+- Settings, Behaviour: Date and time says that the console does not send the date, the time or whether it sets
+  them by itself; the daylight saving is shown in advanced mode. The 24 hour clock and the clock on the home
+  screen can be chosen, but have never been written to a real console: they stay locked until Settings, Under
+  test, "Clock format and home screen clock", is switched on, and until then the restore of a show leaves them as
+  they are and says so. The time zone and the theme are shown and not
+  changed, because only one zone is named and the theme numbers have no known meaning.
+- A sample rate for exports in advanced mode: as recorded (the default), 44.1 or 48 kHz. Opus is always written
+  at 48 kHz and MP3 never above it; a WAV is only copied as it is when its rate does not change.
+- Pads, effects: the reverb size (five, named 1 to 5) and the robot type (three, named 1 to 3) can be chosen, and
+  the robot level is shown. Choosing them has never been tried on a real console: it stays off until
+  Settings, Under test, "Reverb size and robot voice", is switched on. The robot level is only shown by the
+  pad editor, because what it does is not known; copying, moving or swapping a pad, a new effect pad and a board
+  import still carry its value along, and a board import refuses any value outside the range of its property.
+- Faders: a unity mark at 0 dB on the faders drawn in Mixes, Computer and the Console page, with a second one
+  facing it; both thicken when the cap is on it, and the lowest mark turns long and red when the fader is at
+  zero. Nothing is written.
+- Mixes, Settings: the output delay of the main mix has "-100 ms" and "+100 ms" keys beside the field, which
+  goes by the millisecond up to 2 seconds. The console keeps a single delay, so there is none per output.
+- Pads: the bar that shows how far a sound has played now has a track, so that it reads as progress on the
+  Pads page and on the Console page.
+
+### Changed
+
+- Settings: "Console name" is now "Console model", since the console only sends its model and not a name given
+  by a person.
+
+### Fixed
+
+- Settings: changing a setting no longer brings back the folders of sounds and the interface mode of when
+  OpenStentor was started. A preferences file that cannot be read is left alone, with a message, instead of being
+  replaced by the defaults at the next change.
+- Settings, MIDI bindings: opening and saving a binding no longer cuts the arguments of its program at every
+  space. An argument with spaces is written between double quotes.
+- Mixes, Undo: moving a fader no longer stops the undo of a source that has its own level. When a mix was really
+  changed since, Undo keeps the step and asks, with the levels it would bring back, instead of dropping it.
+- Mixes: nobody starts to hear themselves by surprise. Copying an output to one that leaves its own source out
+  (Chat, Bluetooth, a caller), in "everything except itself" or in its own choice, keeps that source off and says
+  so, and so do resetting it and bringing a profile back, however many times. Switching that source on,
+  "Everything", the button of the Check tab and an Undo that would bring it back ask first.
+- Mixes: when the console does not take a source off its fader, only the steps of that drag are dropped instead of
+  being sent at the next action. A source switched off meanwhile is switched off, and mutes, the ducker and the
+  other settings no longer wait behind it.
+- Mixes: "now has its own choice of sources" and "Listening is off" are said once the console has it, no longer
+  when the key is pressed.
+- Without a graphics card the drawn console, its knobs, its record key and its keys keep their round shape and
+  flat colours instead of square gradients.
+  On Windows without OpenGL 2 the flat colours are used too when the system itself draws the window with the
+  processor, not only after `--renderer software`.
+- The dot of the chosen source is in the centre of its circle in the pad recorder.
+- Pad recorder: when the console is read again, the source you chose stays chosen even if two channels have
+  the same name.
+
+### Known limits
+
+- Gain reduction is not shown, in Broadcast metering or elsewhere: the console sends no value for what the
+  compressor, the gate and the de-esser take away. The test book has a line that looks for one.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added

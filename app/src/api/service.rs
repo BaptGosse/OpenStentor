@@ -169,11 +169,17 @@ impl Service {
             }
         }
         if wanted.midi != self.applied.midi {
-            if let Some(s) = self.midi.take() {
-                s.stop();
-            }
-            if let Some(bindings) = &wanted.midi {
-                self.midi = Some(MidiService::start(bindings.clone(), self.api.clone()));
+            let before = self.midi.take();
+            match &wanted.midi {
+                Some(bindings) => {
+                    let (bindings, api) = (bindings.clone(), self.api.clone());
+                    self.midi = Some(MidiService::start_after(before, bindings, api));
+                }
+                None => {
+                    if let Some(s) = before {
+                        std::thread::spawn(move || s.stop());
+                    }
+                }
             }
         }
         self.applied = Bridges {
@@ -223,5 +229,6 @@ impl Service {
         if let Some(s) = self.midi {
             s.stop();
         }
+        super::sounds::board().stop_all();
     }
 }

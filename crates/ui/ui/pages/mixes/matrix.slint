@@ -1,4 +1,4 @@
-import { Theme, Ui, ToastKind, Button, ButtonKind, IconButton, Icons, Switch, Slider, NumberField, Reading, Touchable, Segmented, Tabs, Select, Lamp, Tag, Label, Legend, Note, Heading, Rule, Page, PageHeader, ScrollArea, Section, Field, Fact, EmptyState, Well, ListRow, Banner, Dialog } from "../../components.slint";
+import { CutText, Theme, Ui, ToastKind, Button, ButtonKind, IconButton, Icons, Switch, Slider, NumberField, Reading, Touchable, Segmented, Tabs, Select, Lamp, Tag, Label, Legend, Note, Heading, Rule, Page, PageHeader, ScrollArea, Section, Field, Fact, EmptyState, Well, ListRow, Banner, Dialog } from "../../components.slint";
 import { MixesPage, MixCellView } from "state.slint";
 import { Unreported } from "parts.slint";
 
@@ -253,11 +253,10 @@ component MatrixView inherits VerticalLayout {
                                 }
                             }
 
-                            Label {
+                            CutText {
                                 text: row.name;
-                                overflow: elide;
                                 horizontal-stretch: 1;
-                                font-weight: r == root.mark-row ? Theme.bold : Theme.regular;
+                                weight: r == root.mark-row ? Theme.bold : Theme.regular;
                             }
 
                             if Ui.advanced: Legend {

@@ -956,7 +956,11 @@ impl Loop<'_> {
         };
         let maker = self.platform.storage.clone();
         let storage = |kind: VolumeKind, read_only: bool| maker(owner, kind, read_only);
-        let ctx = Context { home: home.clone(), jobs: self.jobs.clone() };
+        let ctx = Context {
+            home: home.clone(),
+            jobs: self.jobs.clone(),
+            names: self.seat.names().unwrap_or_default(),
+        };
         let ended = serve(&mut backend, self.rx, self.notify, &ctx, &storage, transfers, tick);
         let health = backend.health();
         if !matches!(ended, Ended::Lost(_)) {

@@ -3,7 +3,8 @@ use std::rc::Rc;
 
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use openstentor_app::pages::{EditFn, Editor, settings};
-use openstentor_app::{AppWindow, SettingsPage, gui};
+use openstentor_app::{AppWindow, SettingsPage, UnderTest, gui};
+use openstentor_device::{DemoScene, SimulatedConsole};
 use openstentor_protocol::{Change, Node, Value};
 use slint::{ComponentHandle, Model};
 
@@ -117,7 +118,10 @@ fn settings_page_reads_and_writes_safely() {
     let firmware = rows_text(page.get_firmware_rows());
     assert!(firmware.contains("Installed=1.7.7|") && firmware.contains("Up to date"));
     assert!(rows_text(page.get_system_rows()).contains("Studio desk"));
-    assert!(rows_text(page.get_behaviour_rows()).contains("Time zone=Set on the console|zone 51 of 137"));
+    assert!(
+        rows_text(page.get_behaviour_rows())
+            .contains("Time zone=Set on the console|Zone 51 of 137, from west to east")
+    );
 
     let hidden = page_text(&page);
     for secret in ["198.51.100.7", "fake-network", "fake-wifi-key", "XX0000000"] {
@@ -214,7 +218,7 @@ fn search_finds_settings_and_jumps_to_their_section() {
     assert!(first.console);
     page.invoke_query_changed("obs".into());
     let obs: Vec<_> = page.get_hits().iter().collect();
-    assert!(obs.iter().any(|h| h.key == "websocket" && !h.console && h.section_index == 9));
+    assert!(obs.iter().any(|h| h.key == "websocket" && !h.console && h.section_index == 13));
     page.invoke_query_changed("zzzzz".into());
     assert_eq!(page.get_hits().row_count(), 0);
 }
@@ -258,7 +262,7 @@ fn the_first_result_of_the_search_opens_its_section() {
 fn only_the_group_of_the_open_section_lists_its_sections() {
     let ui = wired_window(1280.0, 800.0);
     let page = ui.global::<SettingsPage>();
-    page.set_section(12);
+    page.set_section(13);
     assert!(listed(&ui, "Diagnostics") && !listed(&ui, "Firmware"));
     page.set_section(0);
     assert!(listed(&ui, "Firmware") && !listed(&ui, "Diagnostics"));
@@ -268,7 +272,7 @@ fn only_the_group_of_the_open_section_lists_its_sections() {
 fn on_a_narrow_window_the_name_of_the_section_opens_the_list() {
     let ui = wired_window(900.0, 600.0);
     let page = ui.global::<SettingsPage>();
-    page.set_section(12);
+    page.set_section(13);
     assert!(!listed(&ui, "Diagnostics") && !listed(&ui, "Firmware"));
     click(&ui, "Section: Remote control");
     assert!(listed(&ui, "Diagnostics"));
@@ -284,4 +288,120 @@ fn the_about_page_says_the_licence_the_independence_and_where_to_ask() {
     for label in ["Read the licence", "Project page", "Report a problem"] {
         assert!(ElementHandle::find_by_accessible_label(&*ui, label).next().is_some(), "{label}");
     }
+}
+
+fn demo(scene: DemoScene) -> Node {
+    SimulatedConsole::realistic().with_demo_connections(scene).tree.expect("tree")
+}
+
+fn wired_page(queued: Option<Rc<RefCell<Vec<EditFn>>>>) -> AppWindow {
+    i_slint_backend_testing::init_no_event_loop();
+    let ui = AppWindow::new().expect("window");
+    let editor: Editor = match queued {
+        Some(sink) => Rc::new(move |edit| sink.borrow_mut().push(edit)),
+        None => Rc::new(|_| {}),
+    };
+    settings::wire(&ui, editor);
+    ui.set_page(6);
+    ui
+}
+
+#[test]
+fn wireless_microphones_show_their_state_and_hide_their_serials_until_asked() {
+    let ui = wired_page(None);
+    settings::apply(&ui, &demo(DemoScene::Connected));
+    let page = ui.global::<SettingsPage>();
+    assert!(page.get_wireless_known());
+    let rows = rows_text(page.get_wireless_rows());
+    assert!(rows.contains("Wireless 1=Transmitter connected") && rows.contains("Wireless 2="));
+    assert!(rows.contains("Battery=80 %") && rows.contains("Battery=12 %") && rows.contains("Mute=Muted"));
+    assert!(rows.contains("Recording=Recording") && rows.contains("Serial number=Hidden"));
+    assert!(!rows.contains("DEMO-TX") && !rows.contains("wireless 1=") && !rows.contains("wireless 2="));
+    let named: Vec<(String, String)> =
+        page.get_wireless_rows().iter().map(|r| (r.key.to_string(), r.full.to_string())).collect();
+    assert!(named.contains(&("wireless-1-battery".to_string(), "Battery, wireless 1".to_string())));
+    assert!(named.contains(&("wireless-2-mute".to_string(), "Mute, wireless 2".to_string())));
+    assert!(page.get_wireless_rows().iter().filter(|r| r.group).count() == 2);
+    page.set_section(4);
+    click(&ui, "Show the serial numbers");
+    assert!(page.get_reveal_serials());
+    assert!(rows_text(page.get_wireless_rows()).contains("DEMO-TX-0001"));
+    click(&ui, "Hide the serial numbers");
+    assert!(!rows_text(page.get_wireless_rows()).contains("DEMO-TX"));
+    assert!(!page_text(&page).contains("DEMO-TX"));
+}
+
+#[test]
+fn a_transmitter_that_is_away_or_missing_says_what_to_do() {
+    let ui = wired_page(None);
+    settings::apply(&ui, &demo(DemoScene::Offline));
+    let rows = rows_text(ui.global::<SettingsPage>().get_wireless_rows());
+    assert!(rows.contains("Wireless 1=Paired, not connected") && rows.contains("bring it close"));
+    assert!(rows.contains("Wireless 2=No transmitter paired") && rows.contains("Pair a transmitter"));
+    assert!(!rows.contains("Battery"), "a transmitter that is not connected has no battery to show");
+}
+
+#[test]
+fn a_console_on_no_network_is_told_what_to_do() {
+    let ui = wired_page(None);
+    let page = ui.global::<SettingsPage>();
+    settings::apply(&ui, &demo(DemoScene::Offline));
+    let rows = rows_text(page.get_network_rows());
+    assert!(rows.contains("Network=Not connected to any network"));
+    assert!(page.get_network_help().contains("Ethernet cable") && page.get_network_help().contains("phone"));
+    settings::apply(&ui, &demo(DemoScene::WifiRefused));
+    assert!(page.get_network_help().contains("password was refused"));
+    settings::apply(&ui, &demo(DemoScene::Connected));
+    assert!(page.get_network_help().is_empty());
+    assert!(rows_text(page.get_network_rows()).contains("Connected through Ethernet, Wi-Fi"));
+}
+
+#[test]
+fn each_call_line_is_said_in_plain_words_without_the_other_side() {
+    let ui = wired_page(None);
+    settings::apply(&ui, &demo(DemoScene::Connected));
+    let rows = rows_text(ui.global::<SettingsPage>().get_calls_rows());
+    for line in ["Line 1=In a call", "Line 2=Connecting", "Line 3=Call about to end"] {
+        assert!(rows.contains(line), "{line}");
+    }
+    assert!(!rows.contains("demo-user") && !rows.contains("sip.example"));
+}
+
+#[test]
+fn the_clock_stays_locked_until_it_is_switched_on_under_test() {
+    let queued: Rc<RefCell<Vec<EditFn>>> = Rc::default();
+    let ui = wired_page(Some(queued.clone()));
+    let mut tree = console();
+    tree.children[3].set("systemDateTime24h", Value::Bool(false));
+    tree.children[3].set("systemDateTimeOnHome", Value::Bool(true));
+    settings::apply(&ui, &tree);
+    let page = ui.global::<SettingsPage>();
+    assert!(page.get_clock_known() && page.get_clock_home_known() && !page.get_clock_24h());
+    page.invoke_clock_24h_selected(true);
+    page.invoke_clock_home_toggled(false);
+    assert!(queued.borrow().is_empty(), "nothing is written while the switch is off");
+    ui.global::<UnderTest>().set_clock_display(true);
+    page.invoke_clock_24h_selected(true);
+    page.invoke_clock_home_toggled(false);
+    let edits: Vec<EditFn> = queued.borrow_mut().drain(..).collect();
+    let names: Vec<String> = edits
+        .into_iter()
+        .flat_map(|edit| edit(&tree))
+        .map(|change| match change {
+            Change::PropertyChanged { name, .. } => name,
+            other => panic!("unexpected {other:?}"),
+        })
+        .collect();
+    assert_eq!(names, ["systemDateTime24h", "systemDateTimeOnHome"]);
+}
+
+#[test]
+fn what_the_console_cannot_say_about_its_clock_is_said_instead_of_guessed() {
+    let ui = wired_page(None);
+    let mut tree = console();
+    tree.children[3].set("systemDateTime24h", Value::Bool(true));
+    settings::apply(&ui, &tree);
+    let rows = rows_text(ui.global::<SettingsPage>().get_behaviour_rows());
+    assert!(rows.contains("Date and time=The console does not send the date"));
+    assert!(rows.contains("Time zone=Set on the console"));
 }

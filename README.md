@@ -22,7 +22,7 @@
 OpenStentor is made for people who podcast and stream, and it is open to developers too. It runs on Linux
 first, where RØDE has no app. It is an independent project: see [Independence](#independence).
 
-**Status: a beta (0.2.0).** Read [what works today](#what-works-today) before you trust it with a show.
+**Status: a beta (0.3.0).** Read [what works today](#what-works-today) before you trust it with a show.
 Little of it has been checked on a real console yet, and that section says which.
 
 ## What it does
@@ -32,13 +32,14 @@ essential controls in plain words, or the advanced mode, which shows every param
 
 - **Console**: the console drawn from above, with a display of our own, live. Faders, mutes, listen keys, pads,
   the record key and level meters follow the real one, and you can use them from the screen or the keyboard.
-- **Channels**: the source of each channel, microphone gain, 48 V with a warning, and the voice processing:
-  depth, sparkle and punch, or the equaliser, compressor, gate, de-esser and the others one by one, with curves.
+- **Channels**: the source of each channel, a name of your own for it, microphone gain, 48 V with a warning, the wireless
+  microphones, and the voice processing: depth, sparkle and punch, or the equaliser, compressor, gate, de-esser and
+  the others one by one, with curves.
 - **Pads**: every pad type, sounds sent from your computer (converted for you), a recorder that puts what the
   console sends on a pad, trim and fades, boards you can copy, move, import and export, and a sound library with
-  preview.
-- **Mixes**: who hears what. The routing of every output, custom mixes, headphones, monitor, Bluetooth, ducker
-  and emergency mute.
+  preview. A pad can also play a sound, press a keyboard shortcut or run a command on your computer.
+- **Mixes**: who hears what. The routing of every output, custom mixes you can save under a name, headphones, monitor,
+  Bluetooth, ducker and emergency mute.
 - **Recordings**: record, pause, mark and stop, then copy the files to your computer, checked file by file. The
   copies open on a waveform: listen from any place, cut the start, the end or a passage without touching the
   original, and export for podcasts or video sites with a title, a cover and chapters.
@@ -53,8 +54,8 @@ essential controls in plain words, or the advanced mode, which shows every param
 
 "Proven" means tried by hand on a real RØDECaster Pro II with firmware 1.7.7, on Linux. "Under test" means
 written, working against the built-in simulated console, and waiting for its check on a real one. Every check
-is in the [test book](docs/tests/README.md); two hardware lines of it have been run so far
-([results](docs/tests/results/hardware)).
+is in the [test book](docs/tests/README.md), with the [results](docs/tests/results/hardware) of those run on a
+real console.
 
 | Function | State |
 |----------|-------|
@@ -62,16 +63,22 @@ is in the [test book](docs/tests/README.md); two hardware lines of it have been 
 | Saving a show to your computer, credentials removed | Proven |
 | The freeze, and the kernel setting that stops it | Proven |
 | Channels, voice processing, mixes, headphones, ducker | Under test |
-| Mute, listen, virtual faders and pads from the computer | Under test |
-| Sending sounds to pads, boards, sound library | Under test |
+| Mute, listen, virtual faders and pads from the computer | Proven |
+| Sending sounds to pads, boards, sound library | Proven |
 | Recording control, copying recordings, multitrack export | Under test |
-| Recording a sound onto a pad, cutting and exporting recordings | Under test |
+| A sample rate for exports (44.1 or 48 kHz) | Under test |
+| Recording a sound onto a pad, cutting and exporting recordings | Proven |
 | Backups, comparing shows, restoring a show | Under test, restoring is off until you switch it on |
 | Application routing, combined sources, noise reduction | Under test |
 | Command line, local socket, WebSocket, OSC, MIDI | Under test |
 | The freeze guard service of the packages | Under test |
 | Importing boards, deleting unused files | Under test, off until you switch them on |
-| Wi-Fi, Bluetooth, CallMe and SIP settings, firmware check | Planned |
+| Names for the channels, mix profiles saved on the computer | Under test |
+| Pads that play a sound, press a keyboard shortcut or run a command on the computer | Under test; the shortcuts need a desktop with the RemoteDesktop portal (GNOME, KDE) |
+| Reverb size and robot voice of an effect pad | Under test, off until you switch it on |
+| Wireless microphones, network, Bluetooth, calls and date shown, with what to do when nothing is connected | Under test, read only: nothing is changed |
+| Changing the Wi-Fi, Bluetooth, CallMe and SIP settings, firmware check | Planned |
+| The look without a graphics card | Under test |
 | Playing recordings on the console, deleting them there | Planned |
 | Notifications, global shortcuts, tray icon | Under test; the shortcuts need a desktop with the GlobalShortcuts portal (GNOME 48 and later, KDE) |
 | Full keyboard and screen reader use, text size | Planned |
@@ -90,7 +97,7 @@ Details per system: [docs/platforms.md](docs/platforms.md). To make a release: [
 
 ## Install
 
-**This is a beta (0.2.0).** Little of it has been confirmed on a real console, and the Windows and macOS files have
+**This is a beta (0.3.0).** Little of it has been confirmed on a real console, and the Windows and macOS files have
 only been opened on test machines, without a console. Do not use it for the first time during a live show, and save your setup first.
 **Linux, with your package manager.** The recommended way: the first command adds the signed repository, the second
 installs the version that is already built. New versions then come with the updates of your system.

@@ -10,6 +10,7 @@ use std::time::{Duration, Instant};
 use openstentor_computer::combined::DEEPFILTER_HINT;
 use openstentor_computer::console::{CaptureChannel, PlaybackChannel};
 use openstentor_computer::system::Routing;
+use openstentor_device::channel_names::ChannelNames;
 use openstentor_device::controls;
 use openstentor_device::inputs::{self, Source};
 use openstentor_device::layout::Layout;
@@ -19,6 +20,7 @@ use slint::{
 };
 
 use super::computer_sources;
+use super::pad_actions::Output;
 use crate::computer::{
     AppView, CombinedStatus, Command, ComputerState, Installed, Lane, Level, ListenView, PresetPreview,
     RecipeCheck, RecipeRequest, SourceChoice, SourceId, SourceKind, Update,
@@ -78,7 +80,7 @@ fn colour_of(all: &[inputs::Input], id: i64) -> Option<u32> {
 }
 
 /// Which fader carries each playback channel, with the console's names and colours.
-pub fn layout_of(tree: &Node) -> ConsoleLayout {
+pub fn layout_of(tree: &Node, names: &ChannelNames) -> ConsoleLayout {
     let strips = controls::strips(tree);
     let layout = Layout::of(tree);
     let all = inputs::inputs(tree);
@@ -105,7 +107,7 @@ pub fn layout_of(tree: &Node) -> ConsoleLayout {
                 } else {
                     (strip.index + 1).to_string()
                 },
-                source: source.map(|s| s.shown_on(&layout)).unwrap_or_default(),
+                source: source.map(|_| names.shown(tree, &layout, strip.index)).unwrap_or_default(),
                 colour: strip.source.and_then(|id| colour_of(&all, id)),
                 microphone: source
                     .is_some_and(|s| s.is_microphone_input() || matches!(s, Source::Wireless(_))),
@@ -669,9 +671,39 @@ pub fn handle(ui: &AppWindow, update: Update) {
     }
 }
 
+/// The outputs a sound of this computer can play on, as this page knows them: the usual one of the
+/// system, then each channel of the console that can receive a sound, with the fader that carries it.
+pub fn outputs(at: &impl At) -> Vec<Output> {
+    with(at, |m| {
+        let name = m.state.as_ref().map(|s| s.default_output.clone()).unwrap_or_default();
+        let usual = if name.is_empty() {
+            tr!("Usual output of the computer")
+        } else {
+            tr!("Usual output of the computer ({name})", name = name)
+        };
+        let mut list = vec![Output { label: usual, node: None }];
+        let Some(console) = m.state.as_ref().and_then(|s| s.console.as_ref()).filter(|c| c.routing) else {
+            return list;
+        };
+        for channel in PlaybackChannel::ALL {
+            if !console.available.contains(&channel) {
+                continue;
+            }
+            let Some((_, node)) = console.nodes.iter().find(|(c, _)| *c == channel) else { continue };
+            let fader = m.layout.lanes.iter().find(|(c, _)| *c == channel).and_then(|(_, i)| i.fader.clone());
+            let label = match fader {
+                Some(f) => format!("{} ({})", channel.display_name(), tr!("Fader {fader}", fader = f)),
+                None => channel.display_name().to_string(),
+            };
+            list.push(Output { label, node: Some(node.clone()) });
+        }
+        list
+    })
+}
+
 /// Remembers the console's layout and shows it. Called whenever the console's state changes.
 pub fn apply(ui: &AppWindow, tree: &Node) {
-    let layout = layout_of(tree);
+    let layout = layout_of(tree, &crate::channel_names::of(ui).get());
     let changed = with(ui, |m| {
         let changed = m.layout != layout;
         if changed {
@@ -698,9 +730,9 @@ fn lane_of(index: i32) -> Option<Lane> {
 pub fn show_elsewhere(ui: &AppWindow, routing: &'static Routing) {
     let page = ui.global::<ComputerPage>();
     page.set_phase(ELSEWHERE);
-    page.set_elsewhere_title(routing.title.into());
-    page.set_elsewhere_text(routing.explanation.into());
-    let steps: Vec<SharedString> = routing.steps.iter().map(|s| SharedString::from(*s)).collect();
+    page.set_elsewhere_title(i18n::t(routing.title).into());
+    page.set_elsewhere_text(i18n::t(routing.explanation).into());
+    let steps: Vec<SharedString> = routing.steps.iter().map(|s| SharedString::from(i18n::t(s))).collect();
     page.set_elsewhere_steps(ModelRc::new(VecModel::from(steps)));
     page.set_elsewhere_settings(routing.settings.is_some());
     page.on_open_sound_settings(move || {
@@ -848,7 +880,7 @@ mod tests {
 
     #[test]
     fn each_channel_is_found_on_the_fader_that_carries_it() {
-        let layout = layout_of(&SimulatedConsole::realistic().tree.expect("tree"));
+        let layout = layout_of(&SimulatedConsole::realistic().tree.expect("tree"), &ChannelNames::default());
         let lane = |c| layout.lanes.iter().find(|(x, _)| *x == c).map(|(_, i)| i.clone()).expect("lane");
         assert_eq!(lane(PlaybackChannel::System).fader.as_deref(), Some("4"));
         assert_eq!(lane(PlaybackChannel::Music).fader.as_deref(), Some("5"));
@@ -860,7 +892,7 @@ mod tests {
 
     #[test]
     fn faders_are_named_after_what_the_console_puts_on_them() {
-        let layout = layout_of(&SimulatedConsole::realistic().tree.expect("tree"));
+        let layout = layout_of(&SimulatedConsole::realistic().tree.expect("tree"), &ChannelNames::default());
         let first = &layout.faders[0];
         assert_eq!(first.channel, CaptureChannel::Fader(1));
         assert_eq!(first.source, "Input 1");

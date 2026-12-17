@@ -11,7 +11,8 @@
 ```
 openstentor                              # 打开应用（再次启动会显示已有的窗口）
 openstentor info | channels | pads | recordings
-openstentor channel 3 mute [on|off|toggle]      # 通道 3，也可以写 V1、V2、"Combo 1"...
+openstentor channel 3 mute [on|off|toggle]      # 通道 3，也可以写 V1、V2、"Combo 1"，或者你给它起的名字
+openstentor channel Alice mute                  # 你在“通道”页面起名为 Alice 的通道
 openstentor channel 3 unmute
 openstentor channel 2 listen [on|off|toggle]    # 仅限物理通道
 openstentor channel V2 level 80%                # 仅限虚拟推子（7 到 9）；写 0.8 也可以
@@ -65,7 +66,7 @@ openstentor man > ~/.local/share/man/man1/openstentor.1
 | `api.version` | 无 | `{api_version, app, app_version}` |
 | `consoles.list` | 无 | `[{number, name, model, state, shown}]`，在本地套接字上还带有 `key` |
 | `state.get` | 无 | 连接状态、调音台、`channels[]`、当前音效垫组、录音器 |
-| `channels.list` | 无 | `[{channel, label, name, virtual, muted, listening, level}]` |
+| `channels.list` | 无 | `[{channel, label, name, title?, virtual, muted, listening, level}]`; `title` 是给通道起的名字，没有名字时不出现 |
 | `channel.mute` | `channel`、`muted` | `{ok}` |
 | `channel.listen` | `channel`、`on`（物理通道） | `{ok}` |
 | `channel.level` | `channel`、`level`，0 到 1（仅限虚拟推子） | `{ok}` |
@@ -84,7 +85,7 @@ openstentor man > ~/.local/share/man/man1/openstentor.1
 | `events.subscribe` / `events.unsubscribe` | 见“事件”一节 | `{subscribed}` |
 | `raw.get` / `raw.set` | `path`、`name` [, `value`]、`unsafe: true` | 仅限本地套接字 |
 
-`channel` 是一个数字（`3`）或一个名称：标签（`"V1"`），或者这个通道播放的内容（`"Combo 1"`），不区分大小写。一个名称如果对应多个通道，就会返回 `ambiguous_channel`。
+`channel` 是一个数字（`3`）或一个名称：标签（`"V1"`）、你在“通道”页面给通道起的名字（`"Alice"`），或者这个通道播放的内容（`"Combo 1"`），不区分大小写。数字始终表示位置，即使某个通道的名字恰好是这个数字。先看标签；标签没有匹配项时，给通道起的名字和通道播放的内容一并参与匹配：所以一个名字若是某个通道的自定义名字、同时又是另一个通道播放的内容，也会返回 `ambiguous_channel`，和对应多个通道的名称一样。给通道起的名字留在电脑上：它们从不写入调音台，而且由被询问的那台调音台决定哪些名字有效（`--console`）。
 
 **电平**只能在虚拟推子上设置。物理通道的电平跟随它的硬件推子；在真实的调音台上，由程序写入物理通道的电平曾导致声音被切断，所以这个操作会被拒绝。`raw.set` 同样拒绝 `mixLevelWithAnchor`。
 
@@ -269,7 +270,40 @@ def script_load(settings):
 }
 ```
 
-触发器是 `note_on`、`note_off`、`control_change` 或 `program_change`，带有 `number`，还可以带 `channel`（1 到 16）和 `value`（力度或控制器的值）。`api` 运行本文档里的任何命令。`shell` 用 `args` 启动 `program`，**不经过 shell**（所以没有引号处理，不能用 `&&`，也不能用管道：请写一个脚本再去调用它），并把消息放在 `OPENSTENTOR_MIDI_KIND`、`_CHANNEL`、`_NUMBER` 和 `_VALUE` 里；同时最多运行 8 个程序。连着多台调音台时，绑定作用于消息来自的那台调音台；在 `trigger` 旁边写上 `console`，可以是名称或密钥，就会把它发给另一台。`shell` 程序会在 `OPENSTENTOR_CONSOLE` 里得到调音台的名称。`midi.note` 会向调音台发送音符，只有调音台被设置为响应 MIDI 输入时，才会有效果。
+触发器是 `note_on`、`note_off`、`control_change` 或 `program_change`，带有 `number`，还可以带 `channel`（1 到 16）和 `value`（力度或控制器的值）。`api` 运行本文档里的任何命令。`shell` 用 `args` 启动 `program`，**不经过 shell**（所以没有引号处理，不能用 `&&`，也不能用管道：请写一个脚本再去调用它），并把消息放在 `OPENSTENTOR_MIDI_KIND`、`_CHANNEL`、`_NUMBER` 和 `_VALUE` 里；同时最多运行 8 个程序。连着多台调音台时，绑定作用于消息来自的那台调音台；在 `trigger` 旁边写上 `console`，可以是名称或密钥，就会把它发给另一台；写上 `source`，即某台调音台的完整密钥，它就只响应那台调音台。`shell` 程序会在 `OPENSTENTOR_CONSOLE` 里得到调音台的名称。`midi.note` 会向调音台发送音符，只有调音台被设置为响应 MIDI 输入时，才会有效果。会按下音效垫或发送音符的绑定在 0.4 秒内不会再次运行，这样调音台的回应就不会让它无休止地启动。
+
+### 在这台电脑上做点什么
+
+还有三个动作作用于电脑，而不是调音台。它们由“音效垫”页面（见下文）写入，也可以手写：
+
+```json
+{ "name": "Applause",
+  "trigger": { "kind": "note_on", "number": 40, "channel": 1 },
+  "action": { "type": "sound", "file": "/home/me/Sounds/applause.wav",
+              "output": "RODECaster Pro II Game", "volume": 80, "mode": "one_shot" } },
+{ "trigger": { "kind": "control_change", "number": 12, "channel": 1, "value": 127 },
+  "action": { "type": "keys", "keys": "Ctrl+Shift+M" } },
+{ "trigger": { "kind": "control_change", "number": 13, "channel": 1, "value": 127 },
+  "action": { "type": "stop_sounds" } }
+```
+
+- `sound` 用播放资料库试听的程序播放一个文件（Linux 上是 `pw-play`，macOS 上是 `afplay`，Windows 上是 OpenStentor 自己）。`output` 是声音系统中一个节点的名称，如 `pw-dump` 所给；省略时用常用输出：仅限 Linux。`volume` 为 0 到 100（省略时为 100），仅限 Linux 和 macOS。`mode` 是 `toggle`（默认：按一下开始，再按一下停止）、`one_shot`（每按一下从头播放到结束）或 `hold`（按住音效垫时播放：音效垫还要发送它的松开，note 用 note off，控制器用与按下时不同的任何值，触发器没有 `value` 时则用 0；调音台断开时也会停止）。多个声音可以同时播放，最多十六个。播放器读不了的文件（例如 MP3）会用 `ffmpeg` 转换一次，副本保存在缓存文件夹里。
+- `keys` 按下一个快捷键：修饰键 `Ctrl`、`Alt`、`Shift` 和 `Super`，再加一个键，比如 `F5`、`Space`、`Page Down` 或一个字母。桌面必须允许，见下文。
+- `stop_sounds` 停止绑定启动的所有声音。同一个动作也在“设置”里“MIDI 绑定”编辑器的列表中，名为“停止这台电脑上的所有声音”。
+
+声音从电脑发出，而不是从调音台发出。要把它送进直播，就给 `output` 填调音台某个通道的节点（“电脑”页面会列出它们）：声音随后通过承载该通道的推子进入混音。
+
+在 Linux 上，按键通过 RemoteDesktop 门户（`org.freedesktop.portal.RemoteDesktop`）完成，GNOME 和 KDE 都提供它：OpenStentor 只请求键盘，使用 `persist_mode` 2（直到撤销），并把还原令牌保存在状态文件夹的 `keyboard-token` 里，这样桌面只会询问一次。然后它用 `NotifyKeyboardKeysym` 发送按键符号，先按修饰键，最后松开。在用户于音效垫编辑器里选择“允许按键”之前，不会按下任何键。如果权限被撤回，桌面可能会在按下时询问一次；如果被拒绝，或 20 秒内无人回答，令牌就会被忘记，音效垫会重新提供“允许按键”。一秒内无法按下的快捷键会被丢弃，以免落到别的窗口。令牌只有你能读取。在 Windows 和 macOS 上，以及没有该门户的桌面上，`keys` 什么也不做，“音效垫”页面会说明。
+
+OpenStentor 没有运行时，这一切都不起作用：绑定由应用执行，应用必须在运行，窗口关闭后则在后台运行（“设置”，“后台”，“在后台保持运行”）。
+
+### 从音效垫出发
+
+在 MIDI 触发音效垫的编辑器里，“在这台电脑上”选择音效垫在这里做什么：什么也不做、播放声音、按下键盘快捷键、运行命令，或 OpenStentor 的动作。这个选择就是同一份列表里的一条绑定：编辑器会找到触发器与该音效垫的消息相符的绑定（音效垫的通道和音符或控制器编号；没有自己消息的音效垫，则是通道 1 上的控制器 0 到 63，编号与音效垫相同），并创建、修改或删除它。它会出现在“设置”的“MIDI 绑定”里，可以在那里重命名或删除，声音或快捷键在那里保持原样。绑定在 `source` 里带有调音台的密钥。在命令的参数里，带空格的参数要放在英文双引号之间。
+
+选择某项绝不会打开“运行绑定”：它关闭时，音效垫会说明自己什么也不做，以及另外会有多少条绑定运行，并提供一个按键来打开它。不完整的选择会保留音效垫原来的动作，页面会说明那是什么。“无”会移除绑定，页面上可以撤销。按下或松开音效垫所运行的其他任何绑定也会列出：只属于这个音效垫的可以在那里移除；适用于任何通道、控制器的任何值，或在有多台调音台时适用于任何调音台的，只能在“设置”里更改。
+
+两个音效垫发送相同的消息，或某个音效垫发送录音键的消息（通道 1 上的控制器 17，先 1 后 0）时，编辑器会说明，并提供没有其他东西发送的最小编号。使用它会写入该音效垫的 `padTriggerCustom` 和 `padTriggerControl`，写入方式与“自有消息”和“控制器”两行相同。音效垫的消息在编辑器里改变时，它的绑定会跟着改变，除非另一个音效垫发送旧消息或新消息，或新消息已经有绑定：那时它会留在旧消息上，页面会说明，并提供一个按键来移除它。
 
 ## 桌面：通知、键盘快捷键和通知区域
 

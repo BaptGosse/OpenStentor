@@ -1,5 +1,5 @@
-import { Theme, Ui, Button, ButtonKind, IconButton, Icons, Icon, Touchable, Segmented, SearchField, TextField, ScrollArea, Legend, EmptyState, Tray } from "../../components.slint";
-import { PadsPage, LibrarySound } from "model.slint";
+import { Theme, Ui, Button, ButtonKind, IconButton, Icons, Icon, Touchable, Segmented, SearchField, TextField, ScrollArea, Legend, Note, EmptyState, Tray } from "../../components.slint";
+import { PadsPage, PadsComputer, LibrarySound } from "model.slint";
 
 component SoundRow inherits DragArea {
     in property <LibrarySound> sound;
@@ -89,6 +89,10 @@ export component LibraryPanel inherits VerticalLayout {
     property <bool> has-chosen: PadsPage.library-selected != "";
     spacing: Theme.s3;
 
+    if PadsComputer.picking: Note {
+        text: @tr("Choose the sound this pad plays on the computer.");
+    }
+
     if PadsPage.library-folders.length == 0: VerticalLayout {
         alignment: start;
         spacing: Theme.s4;
@@ -171,9 +175,19 @@ export component LibraryPanel inherits VerticalLayout {
             HorizontalLayout {
                 spacing: Theme.s2;
                 alignment: start;
+                if PadsComputer.picking: Button {
+                    text: @tr("Play this sound from the computer");
+                    kind: ButtonKind.main;
+                    small: true;
+                    clicked => {
+                        PadsComputer.sound-chosen(PadsPage.library-selected);
+                        PadsComputer.picking = false;
+                        PadsPage.library-open = false;
+                    }
+                }
                 Button {
                     text: root.target-pad >= 0 ? @tr("Send to pad {}", mod(root.target-pad, PadsPage.pads-per-bank) + 1) : @tr("Send to a pad");
-                    kind: ButtonKind.main;
+                    kind: PadsComputer.picking ? ButtonKind.normal : ButtonKind.main;
                     small: true;
                     enabled: root.target-pad >= 0 && !PadsPage.session-active;
                     tip: root.target-pad >= 0 ? @tr("The console's controls pause for a few seconds while the sound is sent.") : @tr("Select a pad first, or drag the sound onto one.");

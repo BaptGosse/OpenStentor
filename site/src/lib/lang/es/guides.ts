@@ -164,7 +164,7 @@ export const LIBRARY: Library = {
 		summary: 'Qué aceptan los pads, las maneras de cargarlos y cómo hacerlo desde Linux.',
 		lead: `Los pads de la ${COMPATIBLE} reproducen archivos WAV o MP3. La aplicación de RØDE los carga arrastrándolos en Windows y macOS. En Linux hace falta otra vía, y existe. La consola también graba directamente en un pad, sin PC.`,
 		published: '2026-12-16',
-		modified: '2026-12-16',
+		modified: '2026-12-17',
 		sections: [
 			{
 				id: 'accepts',
@@ -217,7 +217,8 @@ export const LIBRARY: Library = {
 			['¿Qué archivos puedo poner en los pads?', 'WAV y MP3. Los demás formatos hay que convertirlos antes; la aplicación lo hace con ffmpeg.'],
 			['¿Cuántos sonidos puede guardar la RODECaster Pro 2?', 'Sesenta y cuatro, uno por pad: ocho pads en cada uno de ocho bancos. El almacenamiento interno es de 4 GB.'],
 			['¿Puedo cargar los pads sin la aplicación de RØDE?', 'Sí. Graba en el pad desde la consola, o usa una aplicación que gestione el modo de transferencia de la consola, como hace OpenStentor en Linux.'],
-			['¿Por qué se corta el audio mientras cargo un pad?', 'En modo de transferencia la consola pausa su audio y sus controles: así es como pone su almacenamiento a disposición del PC. Todo vuelve en cuanto termina la transferencia.']
+			['¿Por qué se corta el audio mientras cargo un pad?', 'En modo de transferencia la consola pausa su audio y sus controles: así es como pone su almacenamiento a disposición del PC. Todo vuelve en cuanto termina la transferencia.'],
+			['¿Puede un pad reproducir un sonido que está en el PC?', 'Sí, con OpenStentor: el editor de un pad de disparo tiene «En este PC», que al pulsar el pad reproduce un sonido, pulsa un atajo o ejecuta un comando. OpenStentor tiene que estar en marcha. Está escrito y todavía no se ha probado en una consola real.']
 		]
 	},
 
@@ -294,7 +295,7 @@ export const LIBRARY: Library = {
 		summary: 'Juego, música y chat en faders distintos, con PipeWire y sin ningún controlador.',
 		lead: `Bajar el juego sin bajar a tus amigos exige que cada aplicación tenga su propio canal. En Windows y macOS de eso se encarga el controlador (driver) de RØDE. En Linux, la ${COMPATIBLE} ya ofrece los canales como simples salidas USB, y PipeWire puede enviar cada aplicación a una de ellas.`,
 		published: '2026-12-16',
-		modified: '2026-12-16',
+		modified: '2026-12-17',
 		sections: [
 			{
 				id: 'setup',
@@ -340,7 +341,8 @@ export const LIBRARY: Library = {
 			['¿Puedo poner Discord, un juego y Spotify en faders distintos en Linux?', 'Sí, con la consola en modo multipista y con la entrada ampliada: sus salidas Chat, Game y Music son salidas corrientes de PipeWire, y cada aplicación se puede enviar a una de ellas.'],
 			['¿Necesito el controlador de dispositivos virtuales de RØDE en Linux?', 'No. El controlador es para Windows y macOS. En Linux los canales aparecen solos.'],
 			['¿Por qué una aplicación vuelve a la salida principal tras reiniciarse?', 'Un cambio hecho en pavucontrol o con pactl no se conserva. El «Siempre aquí» de OpenStentor lo recuerda.'],
-			['¿Qué salida uso para las llamadas?', 'El par Chat, como salida y como entrada de la aplicación de llamadas. La consola quita la voz de quien llama de su propio retorno.']
+			['¿Qué salida uso para las llamadas?', 'El par Chat, como salida y como entrada de la aplicación de llamadas. La consola quita la voz de quien llama de su propio retorno.'],
+			['¿Puedo ponerle a un canal un nombre propio?', 'En la consola, un canal lleva el nombre de su fuente. En OpenStentor escribes un nombre en la página Canales: aparece donde se nombra el canal, se queda en el PC y nunca se escribe en la consola.']
 		]
 	},
 

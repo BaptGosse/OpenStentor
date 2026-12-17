@@ -38,6 +38,7 @@ fn strip(s: &StripState) -> Strip {
     Strip {
         label: s.label.as_str().into(),
         name: s.name.as_str().into(),
+        given: s.given,
         mic: s.mic,
         colour: Color::from_rgb_u8((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8),
         has_colour: s.colour.is_some(),

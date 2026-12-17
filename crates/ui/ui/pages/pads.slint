@@ -1,6 +1,6 @@
 import { Theme, Ui, Button, ButtonKind, IconButton, Icons, ScrollArea, Legend, Note, Dialog, ContextMenu, MenuEntry, Palette, Plate } from "../components.slint";
 import { UnderTest } from "../state.slint";
-import { PadsPage, PadInfo, PadConfirm, BoardStep } from "pads/model.slint";
+import { PadsPage, PadsComputer, PadInfo, PadConfirm, BoardStep } from "pads/model.slint";
 import { PadBoard } from "pads/tiles.slint";
 import { PadTitle, PadActions, OtherEditor, EmptyEditor, FitHeading } from "pads/editor.slint";
 import { TrimEditor } from "pads/trim.slint";
@@ -9,7 +9,7 @@ import { RecordPanel } from "pads/record.slint";
 import { SessionPanel, WaitingTray } from "pads/session.slint";
 import { ImportDialog, UnusedDialog } from "pads/board.slint";
 
-export { PadsPage, PadInfo, PadConfirm }
+export { PadsPage, PadsComputer, PadInfo, PadConfirm }
 
 export component PadsView inherits Rectangle {
     property <int> selected-index: PadsPage.selected-slot < 0 ? -1 : PadsPage.bank * PadsPage.pads-per-bank + PadsPage.selected-slot;
@@ -42,6 +42,12 @@ export component PadsView inherits Rectangle {
     property <bool> iconic-actions: Ui.compact || root.actions-full + root.title-need + Theme.s4 > root.column-width;
     property <bool> sound-copied: PadsPage.wave-pad == root.selected-index && PadsPage.wave-state == 2;
     changed selected-index => { root.colour-open = false; }
+    property <bool> library-shown: PadsPage.library-open;
+    changed library-shown => {
+        if !root.library-shown {
+            PadsComputer.picking = false;
+        }
+    }
     changed height => { root.room-height = root.height; }
     init => {
         root.room-height = root.height;
