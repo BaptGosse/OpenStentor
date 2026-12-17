@@ -73,7 +73,9 @@ impl ChannelNames {
     fn left_behind(&self, tree: &Node, channel: usize, source: i64) -> Option<&Given> {
         self.given
             .iter()
-            .find(|(c, g)| **c != channel && g.source == source && inputs::channel_source(tree, **c) != Some(source))
+            .find(|(c, g)| {
+                **c != channel && g.source == source && inputs::channel_source(tree, **c) != Some(source)
+            })
             .map(|(_, g)| g)
     }
 

@@ -151,7 +151,7 @@ pub fn source_name(tree: &Node, id: i64) -> String {
     Source::from_id(id).shown_on(&Layout::of(tree))
 }
 
-fn kind_index(kind: SourceKind) -> i32 {
+pub fn kind_index(kind: SourceKind) -> i32 {
     match kind {
         SourceKind::None => 0,
         SourceKind::Microphone => 1,

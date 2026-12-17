@@ -43,10 +43,10 @@ impl fmt::Display for Fault {
                 "That source uses an input that fader {fader} already plays.",
                 fader = fader
             )),
-            Fault::Twice(source) => {
-                f.write_str(&tr!("{source} would be on two faders.", source = source))
+            Fault::Twice(source) => f.write_str(&tr!("{source} would be on two faders.", source = source)),
+            Fault::Size => {
+                f.write_str(&tr!("The faders of the console are not the ones of this arrangement."))
             }
-            Fault::Size => f.write_str(&tr!("The faders of the console are not the ones of this arrangement.")),
             Fault::Missing(source) => {
                 f.write_str(&tr!("The console has no source called {source}.", source = source))
             }
@@ -215,7 +215,8 @@ impl Arrangement {
 
     /// Takes the source off `fader` and returns it.
     pub fn free(&mut self, fader: usize) -> Result<Option<i64>, Fault> {
-        let slot = self.sources.get_mut(fader).filter(|_| fader < self.faders).ok_or(Fault::NoFader(fader))?;
+        let slot =
+            self.sources.get_mut(fader).filter(|_| fader < self.faders).ok_or(Fault::NoFader(fader))?;
         Ok(slot.take())
     }
 
@@ -288,10 +289,8 @@ pub fn plan(tree: &Node, from: &Arrangement, to: &Arrangement) -> Result<Vec<Ste
         let taken = |now: &[Option<i64>], fader: usize, source: i64| {
             now.iter().enumerate().any(|(j, s)| j != fader && s.is_some_and(|s| overlap(s, source)))
         };
-        let ready = pending
-            .iter()
-            .copied()
-            .find(|f| to.sources[*f].is_some_and(|source| !taken(&now, *f, source)));
+        let ready =
+            pending.iter().copied().find(|f| to.sources[*f].is_some_and(|source| !taken(&now, *f, source)));
         match ready {
             Some(fader) => {
                 let Some(source) = to.sources[fader] else { return Err(Fault::Stuck) };
@@ -405,7 +404,10 @@ pub fn fit(tree: &Node, current: &Arrangement, wanted: &[Option<i64>]) -> Fitted
             placed[fader] = Some(source);
         }
     }
-    Fitted { arrangement: Arrangement { sources: placed, faders: current.faders, physical: current.physical }, left_out }
+    Fitted {
+        arrangement: Arrangement { sources: placed, faders: current.faders, physical: current.physical },
+        left_out,
+    }
 }
 
 /// The assignment of a console that was never touched, after the guides: the four combo inputs, then

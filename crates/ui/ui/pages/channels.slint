@@ -1,5 +1,6 @@
 import { SoundColours, Theme, Ui, ScrollArea, Dialog } from "../components.slint";
 import { ChannelsPage, ChannelTab } from "channels/state.slint";
+import { ArrangePage } from "channels/arrange.slint";
 import { ChannelHeader } from "channels/header.slint";
 import { Findings } from "channels/findings.slint";
 import { GainBlock, GainSentence, LevelBlock } from "channels/gain.slint";
@@ -7,8 +8,10 @@ import { SimpleColumn } from "channels/simple.slint";
 import { InputColumn } from "channels/advanced.slint";
 import { AdvancedPanel } from "channels/processors.slint";
 import { PresetsSheet } from "channels/presets.slint";
+import { ArrangeView } from "channels/arrange.slint";
 
 export { ChannelsPage, ChannelTab, ChannelParam, ChannelProcessor, ChannelPlot, ChannelFinding, OwnPreset } from "channels/state.slint";
+export { ArrangePage, ArrangeFader, ArrangeSource, ArrangeLayout } from "channels/arrange.slint";
 
 /// One channel: its key and name, then either the knob with the essentials (simple), or the knob
 /// in a narrow column beside the chain of processors on glass (advanced). In advanced mode under
@@ -248,6 +251,11 @@ export component ChannelsView inherits Rectangle {
     }
 
     PresetsSheet {
+        width: 100%;
+        height: 100%;
+    }
+
+    if ArrangePage.open: ArrangeView {
         width: 100%;
         height: 100%;
     }
