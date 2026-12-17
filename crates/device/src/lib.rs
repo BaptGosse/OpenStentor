@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 
 pub mod advice;
+pub mod arrange;
 pub mod audio;
 pub mod audio_cache;
 pub mod channel_names;

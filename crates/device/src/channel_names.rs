@@ -1,9 +1,10 @@
 //! The names a person gives to the channels of a console.
 //!
-//! They live on the computer only: nothing here is written to the console. A name belongs to a
+//! They live on the computer only: nothing here is written to the console. A name is kept with the
 //! channel (the fader it is on) and remembers the source the channel played when it was given. While
 //! the channel plays another source the name is not shown, the name of that source is, and the name
-//! comes back with the source it was given for. Emptying a name gives the name of the source back.
+//! comes back with the source it was given for. When that source is put on another channel, the name
+//! goes with it. Emptying a name gives the name of the source back.
 
 use std::collections::BTreeMap;
 
@@ -58,16 +59,41 @@ impl ChannelNames {
         ChannelNames { given }
     }
 
-    /// The name of `channel`, while it plays the source the name was given for.
+    /// The name of `channel`: the one kept for it while it plays the source the name was given for,
+    /// else the one of that source, given on a channel it has left.
     pub fn name(&self, tree: &Node, channel: usize) -> Option<&str> {
-        let given = self.given.get(&channel)?;
-        (inputs::channel_source(tree, channel) == Some(given.source)).then_some(given.name.as_str())
+        let source = inputs::channel_source(tree, channel)?;
+        if let Some(given) = self.given.get(&channel).filter(|g| g.source == source) {
+            return Some(given.name.as_str());
+        }
+        self.left_behind(tree, channel, source).map(|g| g.name.as_str())
     }
 
-    /// The name kept for `channel` when its source is no longer the one it was given for.
+    /// The name given to `source` on another channel, which does not play it any more.
+    fn left_behind(&self, tree: &Node, channel: usize, source: i64) -> Option<&Given> {
+        self.given
+            .iter()
+            .find(|(c, g)| **c != channel && g.source == source && inputs::channel_source(tree, **c) != Some(source))
+            .map(|(_, g)| g)
+    }
+
+    /// The name given to `source`, wherever it was given, for a source that plays on no channel.
+    pub fn remembered(&self, source: i64) -> Option<&str> {
+        self.given.values().find(|g| g.source == source).map(|g| g.name.as_str())
+    }
+
+    /// The name of `source`: the one shown where it plays, else the one it was given.
+    pub fn of_source(&self, tree: &Node, source: i64) -> Option<&str> {
+        self.for_source(tree, source).or_else(|| self.remembered(source))
+    }
+
+    /// The name kept for `channel` when its source is no longer the one it was given for and that
+    /// source plays on no channel.
     pub fn waiting(&self, tree: &Node, channel: usize) -> Option<&Given> {
         let given = self.given.get(&channel)?;
-        (inputs::channel_source(tree, channel) != Some(given.source)).then_some(given)
+        let count = tree.children_named("CHANNEL").count();
+        let played = (0..count).any(|c| inputs::channel_source(tree, c) == Some(given.source));
+        (inputs::channel_source(tree, channel) != Some(given.source) && !played).then_some(given)
     }
 
     /// The name shown for the first channel that plays `source`, if it has one.
@@ -98,7 +124,18 @@ impl ChannelNames {
         }
         let Some(source) = inputs::channel_source(tree, channel) else { return false };
         let new = Given { name, source };
-        self.given.insert(channel, new.clone()).as_ref() != Some(&new)
+        let count = tree.children_named("CHANNEL").count();
+        let left: Vec<usize> = (0..count)
+            .filter(|c| {
+                *c != channel
+                    && self.given.get(c).is_some_and(|g| g.source == source)
+                    && inputs::channel_source(tree, *c) != Some(source)
+            })
+            .collect();
+        for c in &left {
+            self.given.remove(c);
+        }
+        self.given.insert(channel, new.clone()).as_ref() != Some(&new) || !left.is_empty()
     }
 
     /// The channels, by index, that carry `wanted` as their name, whatever the case.
@@ -222,6 +259,58 @@ mod tests {
         let mut other = tree.clone();
         move_to(&mut other, 0, 5);
         assert_eq!(names.channels_called(&other, "alice"), Vec::<usize>::new());
+    }
+
+    #[test]
+    fn a_name_goes_with_its_source_to_another_channel_and_comes_back_with_it() {
+        let mut tree = tree();
+        let layout = Layout::of(&tree);
+        let mut names = ChannelNames::default();
+        names.set(&tree, 0, "Alice");
+        move_to(&mut tree, 0, -1);
+        move_to(&mut tree, 8, 0);
+        assert_eq!(names.name(&tree, 8), Some("Alice"));
+        assert_eq!(names.shown(&tree, &layout, 8), "Alice");
+        assert_eq!(names.of_source(&tree, 0), Some("Alice"));
+        assert!(names.waiting(&tree, 0).is_none(), "a source that plays elsewhere does not wait");
+        move_to(&mut tree, 8, 8);
+        move_to(&mut tree, 0, 0);
+        assert_eq!(names.name(&tree, 0), Some("Alice"));
+        assert_eq!(names.name(&tree, 8), None);
+    }
+
+    #[test]
+    fn two_names_that_swap_places_follow_their_sources() {
+        let mut tree = tree();
+        let mut names = ChannelNames::default();
+        names.set(&tree, 0, "Alice");
+        names.set(&tree, 1, "Bob");
+        move_to(&mut tree, 0, 1);
+        move_to(&mut tree, 1, 0);
+        assert_eq!(names.name(&tree, 0), Some("Bob"));
+        assert_eq!(names.name(&tree, 1), Some("Alice"));
+    }
+
+    #[test]
+    fn a_source_that_plays_nowhere_keeps_its_name_for_the_lists() {
+        let mut tree = tree();
+        let mut names = ChannelNames::default();
+        names.set(&tree, 0, "Alice");
+        move_to(&mut tree, 0, -1);
+        assert_eq!(names.of_source(&tree, 0), Some("Alice"));
+        assert_eq!(names.remembered(5), None);
+    }
+
+    #[test]
+    fn naming_a_source_again_on_its_new_channel_drops_the_old_entry() {
+        let mut tree = tree();
+        let mut names = ChannelNames::default();
+        names.set(&tree, 0, "Alice");
+        move_to(&mut tree, 0, -1);
+        move_to(&mut tree, 8, 0);
+        assert!(names.set(&tree, 8, "Alicia"));
+        assert_eq!(names.entries().count(), 1);
+        assert_eq!(names.name(&tree, 8), Some("Alicia"));
     }
 
     #[test]
