@@ -13,6 +13,30 @@ All notable changes to this project are written here. The format follows
 
 ### Added
 
+- Names for the channels. Press the title of the Channels page, type "Alice" or "Guest", press Enter: the name
+  is shown wherever the channel is named (the bar at the top, the Console page, Channels, Mixes, the recorder of
+  the pads, the Computer page, the messages, the MIDI bindings, the command line and the files of a recording
+  made channel by channel). It is kept on this computer, for each console and each channel, and never written
+  to the console. Emptying it gives the name of the source back. The name belongs to the source the channel
+  played when you gave it: with another source on the channel the name waits (one line says so) and comes back
+  with the first source. A long name is cut with "…" and its tooltip tells it whole.
+- The command line and the local API find a channel by the name you gave it: `openstentor channel Alice mute`.
+  A number always means the position. `channels.list` has a `title` field with the name, and a name given to one
+  channel and played by another is `ambiguous_channel`.
+- Pads, MIDI trigger: a pad can act on this computer. The editor of the pad has "On this computer": nothing,
+  play a sound, press a keyboard shortcut, run a command, or do an action of OpenStentor. The choice is a
+  binding of Settings, MIDI bindings, found by the message of the pad, so it shows there and can be edited
+  there. A sound comes from the library, plays on the usual output or on a channel of the console (so that it
+  reaches the stream), with a volume, toggle, one shot or hold, and a key that stops every sound; several play
+  together. A shortcut is recorded by pressing it and pressed through the RemoteDesktop portal of the desktop,
+  which asks once. Two pads that send the same message are told, with a free number to use. It only works while
+  OpenStentor runs, and the editor says so with a link to the background setting. None of it has been tried on a
+  real console yet.
+- Settings, MIDI bindings: an action "Stop all sounds of this computer", and the sounds and shortcuts set from
+  a pad are listed and kept as they are.
+- Mix profiles on the Mixes page: save what an output plays under a name and bring it back on any output. A
+  question says what would change before anything is written, only values the page already writes are written,
+  with the same consents, and the Undo of the page takes the mix back.
 - Wireless microphones: Settings has a "Wireless microphones" section and the Channels page a card, for the
   channel that plays Wireless 1 or 2. Each receiver says whether a transmitter is paired and connected, its
   battery, whether it is muted and whether it records, as far as the console sends them, and what to do when none
@@ -32,12 +56,13 @@ All notable changes to this project are written here. The format follows
   screen can be chosen, but have never been written to a real console: they stay locked until Settings, Under
   test, "Clock format and home screen clock", is switched on. The time zone and the theme are shown and not
   changed, because only one zone is named and the theme numbers have no known meaning.
-- Settings: "Console name" is now "Console model", since the console only sends its model and not a name given
-  by a person. The section list gained "Wireless microphones" after "Network and Bluetooth", so the sections
-  after it moved down by one for `--state section=N`.
-- Demonstration: `OPENSTENTOR_DEMO_SCENE` set to `connected`, `offline` or `wifi-refused` shows the states that need an
-  explanation (a transmitter away or missing, no network, a refused password, a phone paired and not connected).
-
+- A sample rate for exports in advanced mode: as recorded (the default), 44.1 or 48 kHz. Opus is always written
+  at 48 kHz and MP3 never above it; a WAV is only copied as it is when its rate does not change.
+- Pads, effects: the reverb size (five, named 1 to 5) and the robot type (three, named 1 to 3) can be chosen, and
+  the robot level is shown. Choosing them has never been tried on a real console: it stays off until
+  Settings, Under test, "Reverb size and robot voice", is switched on. The robot level is only shown by the
+  pad editor, because what it does is not known; copying, moving or swapping a pad, a new effect pad and a board
+  import still carry its value along, and a board import refuses any value outside the range of its property.
 - Faders: a unity mark at 0 dB on the faders drawn in Mixes, Computer and the Console page, with a second one
   facing it; both thicken when the cap is on it, and the lowest mark turns long and red when the fader is at
   zero. Nothing is written.
@@ -45,50 +70,21 @@ All notable changes to this project are written here. The format follows
   goes by the millisecond up to 2 seconds. The console keeps a single delay, so there is none per output.
 - Pads: the bar that shows how far a sound has played now has a track, so that it reads as progress on the
   Pads page and on the Console page.
-- Pads, effects: the reverb size (five, named 1 to 5) and the robot type (three, named 1 to 3) can be chosen, and
-  the robot level is shown. Choosing them has never been tried on a real console: it stays off until
-  Settings, Under test, "Reverb size and robot voice", is switched on. The robot level is only shown by the
-  pad editor, because what it does is not known; copying, moving or swapping a pad, a new effect pad and a board
-  import still carry its value along, and a board import refuses any value outside the range of its property.
-- Names for the channels. Press the title of the Channels page, type "Alice" or "Guest", press Enter: the name
-  is shown wherever the channel is named (the bar at the top, the Console page, Channels, Mixes, the recorder of
-  the pads, the Computer page, the messages, the MIDI bindings, the command line and the files of a recording
-  made channel by channel). It is kept on this computer, for each console and each channel, and never written
-  to the console. Emptying it gives the name of the source back. The name belongs to the source the channel
-  played when you gave it: with another source on the channel the name waits (one line says so) and comes back
-  with the first source. A long name is cut with "…" and its tooltip tells it whole.
-- The command line and the local API find a channel by the name you gave it: `openstentor channel Alice mute`.
-  A number always means the position. `channels.list` has a `title` field with the name.
-- Mix profiles on the Mixes page: save what an output plays under a name and bring it back on any output. A
-  question says what would change before anything is written, only values the page already writes are written,
-  with the same consents, and the Undo of the page takes the mix back.
-- A sample rate for exports in advanced mode: as recorded (the default), 44.1 or 48 kHz. Opus is always written
-  at 48 kHz and MP3 never above it; a WAV is only copied as it is when its rate does not change.
-- Pads, MIDI trigger: a pad can act on this computer. The editor of the pad has "On this computer": nothing,
-  play a sound, press a keyboard shortcut, run a command, or do an action of OpenStentor. The choice is a
-  binding of Settings, MIDI bindings, found by the message of the pad, so it shows there and can be edited
-  there. A sound comes from the library, plays on the usual output or on a channel of the console (so that it
-  reaches the stream), with a volume, toggle, one shot or hold, and a key that stops every sound; several play
-  together. A shortcut is recorded by pressing it and pressed through the RemoteDesktop portal of the desktop,
-  which asks once. Two pads that send the same message are told, with a free number to use. It only works while
-  OpenStentor runs, and the editor says so with a link to the background setting. None of it has been tried on a
-  real console yet.
-- Settings, MIDI bindings: an action "Stop all sounds of this computer", and the sounds and shortcuts set from
-  a pad are listed and kept as they are.
+
+### Changed
+
+- Settings: "Console name" is now "Console model", since the console only sends its model and not a name given
+  by a person.
 
 ### Fixed
 
+- Without a graphics card the drawn console, its knobs, its record key and its keys keep their round shape and
+  flat colours instead of square gradients, and the installer's progress dialog no longer cuts its status line.
+  On Windows without OpenGL 2 the flat colours are used too when the system itself draws the window with the
+  processor, not only after `--renderer software`.
 - The dot of the chosen source is in the centre of its circle in the pad recorder.
 - Pad recorder: when the console is read again, the source you chose stays chosen even if two channels have
   the same name.
-- The names of the channels are never replaced by an empty list when their file cannot be read for another reason
-  than being absent: the file is left alone and the names stay in memory.
-- Channels: a name being typed is saved to its own channel when another channel is chosen, instead of being lost.
-- The command line and the local API: a name given to one channel and played by another is `ambiguous_channel`,
-  instead of the given name silently winning.
-- Without a graphics card the drawn console, its knobs, its record key and its keys keep their round shape and flat colours instead of square gradients, and the installer's progress dialog no longer cuts its status line.
-- Windows without OpenGL 2: when the system itself draws the window with the processor, the flat colours are used
-  too, not only after `--renderer software`.
 
 ### Known limits
 
