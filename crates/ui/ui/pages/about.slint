@@ -1,7 +1,8 @@
 import { AboutSlint } from "std-widgets.slint";
-import { Theme, Ui, ScrollArea, Button, ButtonKind, Icons } from "../components.slint";
+import { Theme, Ui, ScrollArea, Button, ButtonKind, Icons, Switch } from "../components.slint";
 import { Logo } from "../components/logo.slint";
-import { PrefsPage } from "settings/state.slint";
+import { PrefsPage, UpdatePage } from "settings/state.slint";
+import { UpdateLook } from "settings/update.slint";
 import { GuidePage } from "guide/state.slint";
 
 component Block inherits VerticalLayout {
@@ -78,6 +79,26 @@ export component AboutPage inherits Rectangle {
                 color: Theme.legend;
                 font-size: Theme.text-value;
                 wrap: word-wrap;
+            }
+
+            Block {
+                title: @tr("Updates");
+                UpdateLook { }
+
+                HorizontalLayout {
+                    alignment: start;
+                    Switch {
+                        text: @tr("Look once a day");
+                        checked: UpdatePage.daily;
+                        toggled(on) => {
+                            UpdatePage.daily-toggled(on);
+                        }
+                    }
+                }
+
+                Paragraph {
+                    text: UpdatePage.daily-note;
+                }
             }
 
             Block {

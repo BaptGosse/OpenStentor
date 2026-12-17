@@ -89,6 +89,15 @@ msgstr "Mostra"
 msgid "Show the restore"
 msgstr "Mostra il ripristino"
 
+#: crates/ui/ui/app.slint
+#: crates/ui/ui/pages/settings/update.slint
+msgid "Open the download page"
+msgstr "Apri la pagina di download"
+
+#: crates/ui/ui/app.slint
+msgid "Not now"
+msgstr "Non ora"
+
 #: crates/ui/ui/components/dial.slint
 #: crates/device/src/restore/labels.rs
 #, rust-format
@@ -152,6 +161,18 @@ msgstr "Versione {}"
 #: crates/ui/ui/pages/about.slint
 msgid "A native companion for the RØDECaster Pro II and Duo on Linux, made by its users."
 msgstr "Un’applicazione complementare nativa per RØDECaster Pro II e Duo su Linux, fatta dai suoi utenti."
+
+#: crates/ui/ui/pages/about.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Updates"
+msgstr "Aggiornamenti"
+
+#: crates/ui/ui/pages/about.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Look once a day"
+msgstr "Controlla una volta al giorno"
 
 #: crates/ui/ui/pages/about.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -5494,6 +5515,20 @@ msgstr "Cerca nelle impostazioni"
 msgid "92 h left"
 msgstr "92 h"
 
+#: crates/ui/ui/pages/settings/state.slint
+msgid "Sends nothing but an ordinary request to openstentor.baptgosse.eu, once a day at most. Says something only when there is a new version."
+msgstr "Invia soltanto una normale richiesta a openstentor.baptgosse.eu, al massimo una volta al giorno. Avvisa solo quando c’è una nuova versione."
+
+#: crates/ui/ui/pages/settings/update.slint
+msgid "Looking…"
+msgstr "Controllo in corso…"
+
+#: crates/ui/ui/pages/settings/update.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Look for a new version"
+msgstr "Cerca una nuova versione"
+
 #: crates/ui/ui/pages/settings.slint
 #: crates/ui/ui/shell/switcher.slint
 #: app/src/computer/snapshot.rs
@@ -7305,6 +7340,11 @@ msgstr "impossibile creare {folder}: {error}"
 #, rust-format
 msgid "{recording} (mix of {count} tracks)"
 msgstr "{recording} (mix di {count} tracce)"
+
+#: app/src/main.rs
+#, rust-format
+msgid "Download page: {address}"
+msgstr "Pagina di download: {address}"
 
 #: app/src/notices.rs
 #, rust-format
@@ -12450,6 +12490,16 @@ msgstr "Informazioni e licenze"
 msgid "version licence independence"
 msgstr "versione licenza indipendenza"
 
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "update upgrade release newer check download"
+msgstr "aggiornamento aggiornare nuova versione rilascio controllare download"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "update upgrade release newer automatic check network"
+msgstr "aggiornamento aggiornare nuova versione rilascio automatico controllare rete"
+
 #: app/src/pages/shows.rs
 #, rust-format
 msgid "{size} kB"
@@ -13308,6 +13358,36 @@ msgstr "il file scritto non ha un percorso"
 #, rust-format
 msgid "the local copy of the sound could not be indexed: {error}"
 msgstr "non è stato possibile indicizzare la copia locale del suono: {error}"
+
+#: app/src/update.rs
+#, rust-format
+msgid "You have the latest version."
+msgstr "Hai l’ultima versione."
+
+#: app/src/update.rs
+#, rust-format
+msgid "OpenStentor {version} is out. The package manager of your system will bring it."
+msgstr "È uscito OpenStentor {version}. Il gestore di pacchetti del tuo sistema lo porterà."
+
+#: app/src/update.rs
+#, rust-format
+msgid "OpenStentor {version} is out."
+msgstr "È uscito OpenStentor {version}."
+
+#: app/src/update.rs
+#, rust-format
+msgid "Could not look for a new version: there is no network."
+msgstr "Impossibile cercare una nuova versione: non c’è rete."
+
+#: app/src/update.rs
+#, rust-format
+msgid "Could not look for a new version: the site did not answer."
+msgstr "Impossibile cercare una nuova versione: il sito non ha risposto."
+
+#: app/src/update.rs
+#, rust-format
+msgid "Could not look for a new version: the answer of the site cannot be read."
+msgstr "Impossibile cercare una nuova versione: la risposta del sito non è leggibile."
 
 #: app/src/worker.rs
 #, rust-format

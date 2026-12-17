@@ -89,6 +89,15 @@ msgstr "Anzeigen"
 msgid "Show the restore"
 msgstr "Wiederherstellung anzeigen"
 
+#: crates/ui/ui/app.slint
+#: crates/ui/ui/pages/settings/update.slint
+msgid "Open the download page"
+msgstr "Download-Seite öffnen"
+
+#: crates/ui/ui/app.slint
+msgid "Not now"
+msgstr "Nicht jetzt"
+
 #: crates/ui/ui/components/dial.slint
 #: crates/device/src/restore/labels.rs
 #, rust-format
@@ -152,6 +161,18 @@ msgstr "Version {}"
 #: crates/ui/ui/pages/about.slint
 msgid "A native companion for the RØDECaster Pro II and Duo on Linux, made by its users."
 msgstr "Eine native Begleit-App für den RØDECaster Pro II und Duo unter Linux, gemacht von ihren Nutzern."
+
+#: crates/ui/ui/pages/about.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Updates"
+msgstr "Updates"
+
+#: crates/ui/ui/pages/about.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Look once a day"
+msgstr "Einmal am Tag nachsehen"
 
 #: crates/ui/ui/pages/about.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -5494,6 +5515,20 @@ msgstr "Einstellungen durchsuchen"
 msgid "92 h left"
 msgstr "92 h"
 
+#: crates/ui/ui/pages/settings/state.slint
+msgid "Sends nothing but an ordinary request to openstentor.baptgosse.eu, once a day at most. Says something only when there is a new version."
+msgstr "Sendet nur eine gewöhnliche Anfrage an openstentor.baptgosse.eu, höchstens einmal am Tag. Meldet sich nur, wenn es eine neue Version gibt."
+
+#: crates/ui/ui/pages/settings/update.slint
+msgid "Looking…"
+msgstr "Suche läuft…"
+
+#: crates/ui/ui/pages/settings/update.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Look for a new version"
+msgstr "Nach einer neuen Version suchen"
+
 #: crates/ui/ui/pages/settings.slint
 #: crates/ui/ui/shell/switcher.slint
 #: app/src/computer/snapshot.rs
@@ -7305,6 +7340,11 @@ msgstr "{folder} kann nicht erstellt werden: {error}"
 #, rust-format
 msgid "{recording} (mix of {count} tracks)"
 msgstr "{recording} (Mix aus {count} Spuren)"
+
+#: app/src/main.rs
+#, rust-format
+msgid "Download page: {address}"
+msgstr "Download-Seite: {address}"
 
 #: app/src/notices.rs
 #, rust-format
@@ -12450,6 +12490,16 @@ msgstr "Info und Lizenzen"
 msgid "version licence independence"
 msgstr "version lizenz unabhängigkeit"
 
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "update upgrade release newer check download"
+msgstr "Update Aktualisierung neue Version Veröffentlichung prüfen Download"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "update upgrade release newer automatic check network"
+msgstr "Update Aktualisierung neue Version Veröffentlichung automatisch prüfen Netzwerk"
+
 #: app/src/pages/shows.rs
 #, rust-format
 msgid "{size} kB"
@@ -13308,6 +13358,36 @@ msgstr "die geschriebene Datei hat keinen Pfad"
 #, rust-format
 msgid "the local copy of the sound could not be indexed: {error}"
 msgstr "die lokale Kopie des Sounds konnte nicht indiziert werden: {error}"
+
+#: app/src/update.rs
+#, rust-format
+msgid "You have the latest version."
+msgstr "Du hast die neueste Version."
+
+#: app/src/update.rs
+#, rust-format
+msgid "OpenStentor {version} is out. The package manager of your system will bring it."
+msgstr "OpenStentor {version} ist erschienen. Die Paketverwaltung deines Systems liefert sie nach."
+
+#: app/src/update.rs
+#, rust-format
+msgid "OpenStentor {version} is out."
+msgstr "OpenStentor {version} ist erschienen."
+
+#: app/src/update.rs
+#, rust-format
+msgid "Could not look for a new version: there is no network."
+msgstr "Die Suche nach einer neuen Version ist fehlgeschlagen: Es gibt kein Netzwerk."
+
+#: app/src/update.rs
+#, rust-format
+msgid "Could not look for a new version: the site did not answer."
+msgstr "Die Suche nach einer neuen Version ist fehlgeschlagen: Die Seite hat nicht geantwortet."
+
+#: app/src/update.rs
+#, rust-format
+msgid "Could not look for a new version: the answer of the site cannot be read."
+msgstr "Die Suche nach einer neuen Version ist fehlgeschlagen: Die Antwort der Seite ist nicht lesbar."
 
 #: app/src/worker.rs
 #, rust-format

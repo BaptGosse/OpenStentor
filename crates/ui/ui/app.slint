@@ -9,7 +9,7 @@ import { ConsolePage } from "pages/console.slint";
 import { ChannelsPage, ChannelsView, ArrangePage } from "pages/channels.slint";
 import { PadsPage, PadsComputer, PadsView, Soundboard } from "pages/pads.slint";
 import { MixesPage, MixesView } from "pages/mixes.slint";
-import { SettingsPage, PrefsPage, SettingsView } from "pages/settings.slint";
+import { SettingsPage, PrefsPage, UpdatePage, SettingsView } from "pages/settings.slint";
 import { RecordingsPage, RecordingsView } from "pages/recordings.slint";
 import { ShowsView, ShowsPage, ShowRestore, ShowEntry, ShowKind, RestoreItem, RestoreCategory, RestoreRisk, RestoreSkipped, RestoreStage, RestoreStageState, ShowPictureStrip, ShowPicturePad } from "pages/shows.slint";
 import { ComputerView, ComputerPage } from "pages/computer.slint";
@@ -18,7 +18,7 @@ import { GalleryPage } from "pages/gallery.slint";
 import { GuideView, GuidePage, GuideInput } from "pages/guide.slint";
 
 export { Theme, ThemeChoice, Ui, Pages, Connection, ConnectionStep, Status, Strip, Pad, ToastKind, Selection }
-export { ChannelsPage, ArrangePage, PadsPage, PadsComputer, Soundboard, MixesPage, SettingsPage, PrefsPage, RecordingsPage, StorageQuestion, UnderTest, ComputerPage }
+export { ChannelsPage, ArrangePage, PadsPage, PadsComputer, Soundboard, MixesPage, SettingsPage, PrefsPage, UpdatePage, RecordingsPage, StorageQuestion, UnderTest, ComputerPage }
 export { Consoles, ConsoleTab, ConsoleAlarm }
 export { GuidePage, GuideInput }
 export { ShowsPage, ShowRestore, ShowEntry, ShowKind, RestoreItem, RestoreCategory, RestoreRisk, RestoreSkipped, RestoreStage, RestoreStageState, ShowPictureStrip, ShowPicturePad }
@@ -234,6 +234,31 @@ export component AppWindow inherits Window {
                             label: @tr("Show the restore");
                             clicked => {
                                 Ui.page = Pages.shows;
+                            }
+                        }
+                    }
+                }
+                if UpdatePage.offered && !RecordingsPage.recording && Ui.page != Pages.gallery && Ui.page != Pages.guide: Banner {
+                    text: UpdatePage.notice;
+                    VerticalLayout {
+                        alignment: center;
+                        HorizontalLayout {
+                            spacing: Theme.s2;
+                            if UpdatePage.notice-download: Button {
+                                small: true;
+                                text: @tr("Open the download page");
+                                icon: Icons.external;
+                                clicked => {
+                                    UpdatePage.open-download();
+                                }
+                            }
+                            Button {
+                                small: true;
+                                kind: ButtonKind.quiet;
+                                text: @tr("Not now");
+                                clicked => {
+                                    UpdatePage.dismiss();
+                                }
                             }
                         }
                     }

@@ -30,6 +30,7 @@ Examples:
   openstentor consoles                 List the consoles that are connected
   openstentor --console studio info    Choose one of them by name, number or key
   openstentor --json state             Machine-readable state (also: --json on any command)
+  openstentor check-update             Say whether a newer version is out (also: --check-update)
   openstentor completions bash         Shell completions
 
 When the application is running, commands go through it; otherwise they open the console
@@ -228,6 +229,9 @@ pub enum Cmd {
         #[arg(long, default_value_t = 0.0)]
         from: f64,
     },
+    /// Look once for a newer version and say so; nothing is downloaded or installed
+    #[command(name = "check-update", long_flag = "check-update")]
+    CheckUpdate,
     /// Print shell completions
     Completions {
         /// Shell to generate completions for
@@ -531,6 +535,11 @@ pub enum Action {
         file: PathBuf,
         from: f64,
     },
+    /// Looks for a newer version; with `--demo` the look is simulated.
+    CheckUpdate {
+        simulation: Option<crate::update::Simulation>,
+        json: bool,
+    },
     Completions(Shell),
     Man,
 }
@@ -688,7 +697,7 @@ fn task(command: Cmd) -> Result<Option<Task>, clap::Error> {
             }
         },
         Cmd::Raise => call(Command::AppShow),
-        Cmd::Completions { .. } | Cmd::Man | Cmd::PlayFile { .. } => Ok(None),
+        Cmd::Completions { .. } | Cmd::Man | Cmd::PlayFile { .. } | Cmd::CheckUpdate => Ok(None),
     }
 }
 
@@ -754,6 +763,10 @@ pub fn parse<S: AsRef<str>>(args: &[S]) -> Result<Action, clap::Error> {
     match command {
         Cmd::Completions { shell } => Ok(Action::Completions(shell)),
         Cmd::Man => Ok(Action::Man),
+        Cmd::CheckUpdate => Ok(Action::CheckUpdate {
+            simulation: (!demo.is_empty()).then(|| crate::update::Simulation::from_states(&state)),
+            json,
+        }),
         Cmd::PlayFile { file, from } => Ok(Action::Play { file, from }),
         other => match task(other)? {
             Some(task) => Ok(Action::Run(Run { demo, console, json, task })),
@@ -789,6 +802,26 @@ mod tests {
         assert_eq!((asked.demo.as_slice(), asked.console.as_deref()), (&both[..], Some("2")));
         assert_eq!(run(&["consoles"]).task, Task::Call(Command::Consoles));
         assert_eq!(run(&["info"]).console, None);
+    }
+
+    #[test]
+    fn the_look_for_a_new_version_is_a_command_and_a_flag_and_is_simulated_in_a_demo() {
+        use crate::update::Simulation;
+        let plain = Action::CheckUpdate { simulation: None, json: false };
+        assert_eq!(parse(&["check-update"]).expect("parse"), plain);
+        assert_eq!(parse(&["--check-update"]).expect("parse"), plain);
+        assert_eq!(
+            parse(&["--json", "check-update"]).expect("parse"),
+            Action::CheckUpdate { simulation: None, json: true }
+        );
+        assert_eq!(
+            parse(&["--demo", "--state", "update=new", "check-update"]).expect("parse"),
+            Action::CheckUpdate { simulation: Some(Simulation::Newer), json: false }
+        );
+        assert_eq!(
+            parse(&["--demo", "check-update"]).expect("parse"),
+            Action::CheckUpdate { simulation: Some(Simulation::Latest), json: false }
+        );
     }
 
     #[test]

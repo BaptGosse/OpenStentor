@@ -21,6 +21,7 @@ allow = [
     "BSL-1.0",
     "LicenseRef-Slint-Royalty-free-2.0",
     "Unlicense",
+    "CDLA-Permissive-2.0",
 ]
 
 [bans]

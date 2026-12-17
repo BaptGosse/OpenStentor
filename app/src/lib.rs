@@ -43,6 +43,7 @@ pub mod shows;
 pub mod soundboard;
 pub mod theme;
 pub mod transfers;
+pub mod update;
 pub mod view;
 pub mod window;
 pub mod worker;

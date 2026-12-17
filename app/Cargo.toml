@@ -28,9 +28,11 @@ clap_complete = "4"
 clap_mangen = "0.2"
 jiff = "0.2"
 png = "0.18"
+rustls = { version = "0.23", default-features = false, features = ["std", "ring"] }
 serde.workspace = true
 serde_json.workspace = true
 slint.workspace = true
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
 zip.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]

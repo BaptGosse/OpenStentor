@@ -380,6 +380,18 @@ pub const ENTRIES: &[Entry] = &[
         Section::Diagnostics,
     ),
     entry("about", tr_noop!("About and licences"), tr_noop!("version licence independence"), Section::About),
+    entry(
+        "update-look",
+        tr_noop!("Look for a new version"),
+        tr_noop!("update upgrade release newer check download"),
+        Section::About,
+    ),
+    entry(
+        "update-daily",
+        tr_noop!("Look once a day"),
+        tr_noop!("update upgrade release newer automatic check network"),
+        Section::About,
+    ),
 ];
 
 /// A found setting.

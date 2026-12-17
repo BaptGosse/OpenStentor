@@ -89,6 +89,15 @@ msgstr "[Šhöw ñöñ]"
 msgid "Show the restore"
 msgstr "[Šhöw thé réštöré ñöñöé ñ]"
 
+#: crates/ui/ui/app.slint
+#: crates/ui/ui/pages/settings/update.slint
+msgid "Open the download page"
+msgstr "[Öpéñ thé döwñlöád págé ñöñöé ñöÿ]"
+
+#: crates/ui/ui/app.slint
+msgid "Not now"
+msgstr "[Ñöt ñöw ñöñöé]"
+
 #: crates/ui/ui/components/dial.slint
 #: crates/device/src/restore/labels.rs
 #, rust-format
@@ -152,6 +161,18 @@ msgstr "[Véršíöñ {} ñöñöé ñ]"
 #: crates/ui/ui/pages/about.slint
 msgid "A native companion for the RØDECaster Pro II and Duo on Linux, made by its users."
 msgstr "[Á ñátívé çömpáñíöñ för thé RØDÉÇáštér Prö ÍÍ áñd Düö öñ Líñüx, mádé bý ítš üšérš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ ö]"
+
+#: crates/ui/ui/pages/about.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Updates"
+msgstr "[Üpdátéš ñöñöé ñ]"
+
+#: crates/ui/ui/pages/about.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Look once a day"
+msgstr "[Löök öñçé á dáý ñöñöé]"
 
 #: crates/ui/ui/pages/about.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -5494,6 +5515,20 @@ msgstr "[Šéárçh šéttíñgš ñöñöé ñ]"
 msgid "92 h left"
 msgstr "[92 h léft ñöñö]"
 
+#: crates/ui/ui/pages/settings/state.slint
+msgid "Sends nothing but an ordinary request to openstentor.baptgosse.eu, once a day at most. Says something only when there is a new version."
+msgstr "[Šéñdš ñöthíñg büt áñ ördíñárý réqüéšt tö öpéñštéñtör.báptgöššé.éü, öñçé á dáý át möšt. Šáýš šöméthíñg öñlý whéñ théré íš á ñéw véršíöñ. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñö]"
+
+#: crates/ui/ui/pages/settings/update.slint
+msgid "Looking…"
+msgstr "[Löökíñg… ñöñöé ñ]"
+
+#: crates/ui/ui/pages/settings/update.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Look for a new version"
+msgstr "[Löök för á ñéw véršíöñ ñöñöé ñö]"
+
 #: crates/ui/ui/pages/settings.slint
 #: crates/ui/ui/shell/switcher.slint
 #: app/src/computer/snapshot.rs
@@ -7305,6 +7340,11 @@ msgstr "[çáññöt çréáté {folder}: {error} ñöñöé ñöÿñ]"
 #, rust-format
 msgid "{recording} (mix of {count} tracks)"
 msgstr "[{recording} (míx öf {count} tráçkš) ñöñöé ñöÿñö]"
+
+#: app/src/main.rs
+#, rust-format
+msgid "Download page: {address}"
+msgstr "[Döwñlöád págé: {address} ñöñöé ñöÿ]"
 
 #: app/src/notices.rs
 #, rust-format
@@ -12450,6 +12490,16 @@ msgstr "[Áböüt áñd líçéñçéš ñöñöé ñ]"
 msgid "version licence independence"
 msgstr "[véršíöñ líçéñçé íñdépéñdéñçé ñöñöé ñöÿñö]"
 
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "update upgrade release newer check download"
+msgstr "[üpdáté üpgrádé réléášé ñéwér çhéçk döwñlöád ñöñöé ñöÿñö ñöéñö]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "update upgrade release newer automatic check network"
+msgstr "[üpdáté üpgrádé réléášé ñéwér áütömátíç çhéçk ñétwörk ñöñöé ñöÿñö ñöéñö ÿñö]"
+
 #: app/src/pages/shows.rs
 #, rust-format
 msgid "{size} kB"
@@ -13308,6 +13358,36 @@ msgstr "[thé wríttéñ fílé háš ñö páth ñöñöé ñöÿñ]"
 #, rust-format
 msgid "the local copy of the sound could not be indexed: {error}"
 msgstr "[thé löçál çöpý öf thé šöüñd çöüld ñöt bé íñdéxéd: {error} ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: app/src/update.rs
+#, rust-format
+msgid "You have the latest version."
+msgstr "[Ýöü hávé thé látéšt véršíöñ. ñöñöé ñöÿñ]"
+
+#: app/src/update.rs
+#, rust-format
+msgid "OpenStentor {version} is out. The package manager of your system will bring it."
+msgstr "[ÖpéñŠtéñtör {version} íš öüt. Thé páçkágé máñágér öf ýöür šýštém wíll bríñg ít. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ]"
+
+#: app/src/update.rs
+#, rust-format
+msgid "OpenStentor {version} is out."
+msgstr "[ÖpéñŠtéñtör {version} íš öüt. ñöñöé ñöÿñ]"
+
+#: app/src/update.rs
+#, rust-format
+msgid "Could not look for a new version: there is no network."
+msgstr "[Çöüld ñöt löök för á ñéw véršíöñ: théré íš ñö ñétwörk. ñöñöé ñöÿñö ñöéñö ÿñ]"
+
+#: app/src/update.rs
+#, rust-format
+msgid "Could not look for a new version: the site did not answer."
+msgstr "[Çöüld ñöt löök för á ñéw véršíöñ: thé šíté díd ñöt áñšwér. ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: app/src/update.rs
+#, rust-format
+msgid "Could not look for a new version: the answer of the site cannot be read."
+msgstr "[Çöüld ñöt löök för á ñéw véršíöñ: thé áñšwér öf thé šíté çáññöt bé réád. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
 
 #: app/src/worker.rs
 #, rust-format

@@ -88,6 +88,15 @@ msgstr ""
 msgid "Show the restore"
 msgstr ""
 
+#: crates/ui/ui/app.slint
+#: crates/ui/ui/pages/settings/update.slint
+msgid "Open the download page"
+msgstr ""
+
+#: crates/ui/ui/app.slint
+msgid "Not now"
+msgstr ""
+
 #: crates/ui/ui/components/dial.slint
 #: crates/device/src/restore/labels.rs
 #, rust-format
@@ -150,6 +159,18 @@ msgstr ""
 
 #: crates/ui/ui/pages/about.slint
 msgid "A native companion for the RØDECaster Pro II and Duo on Linux, made by its users."
+msgstr ""
+
+#: crates/ui/ui/pages/about.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Updates"
+msgstr ""
+
+#: crates/ui/ui/pages/about.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Look once a day"
 msgstr ""
 
 #: crates/ui/ui/pages/about.slint
@@ -5493,6 +5514,20 @@ msgstr ""
 msgid "92 h left"
 msgstr ""
 
+#: crates/ui/ui/pages/settings/state.slint
+msgid "Sends nothing but an ordinary request to openstentor.baptgosse.eu, once a day at most. Says something only when there is a new version."
+msgstr ""
+
+#: crates/ui/ui/pages/settings/update.slint
+msgid "Looking…"
+msgstr ""
+
+#: crates/ui/ui/pages/settings/update.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Look for a new version"
+msgstr ""
+
 #: crates/ui/ui/pages/settings.slint
 #: crates/ui/ui/shell/switcher.slint
 #: app/src/computer/snapshot.rs
@@ -7303,6 +7338,11 @@ msgstr ""
 #: app/src/pages/files/detail.rs
 #, rust-format
 msgid "{recording} (mix of {count} tracks)"
+msgstr ""
+
+#: app/src/main.rs
+#, rust-format
+msgid "Download page: {address}"
 msgstr ""
 
 #: app/src/notices.rs
@@ -12446,6 +12486,16 @@ msgstr ""
 msgid "version licence independence"
 msgstr ""
 
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "update upgrade release newer check download"
+msgstr ""
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "update upgrade release newer automatic check network"
+msgstr ""
+
 #: app/src/pages/shows.rs
 #, rust-format
 msgid "{size} kB"
@@ -13303,6 +13353,36 @@ msgstr ""
 #: app/src/transfers.rs
 #, rust-format
 msgid "the local copy of the sound could not be indexed: {error}"
+msgstr ""
+
+#: app/src/update.rs
+#, rust-format
+msgid "You have the latest version."
+msgstr ""
+
+#: app/src/update.rs
+#, rust-format
+msgid "OpenStentor {version} is out. The package manager of your system will bring it."
+msgstr ""
+
+#: app/src/update.rs
+#, rust-format
+msgid "OpenStentor {version} is out."
+msgstr ""
+
+#: app/src/update.rs
+#, rust-format
+msgid "Could not look for a new version: there is no network."
+msgstr ""
+
+#: app/src/update.rs
+#, rust-format
+msgid "Could not look for a new version: the site did not answer."
+msgstr ""
+
+#: app/src/update.rs
+#, rust-format
+msgid "Could not look for a new version: the answer of the site cannot be read."
 msgstr ""
 
 #: app/src/worker.rs
