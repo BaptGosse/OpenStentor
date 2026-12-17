@@ -114,6 +114,11 @@ Un **nivel** solo se puede fijar en los faders virtuales. El nivel de un canal f
 de hardware; escribirlo desde un programa cortó el sonido en una consola real, así que se rechaza.
 `raw.set` rechaza también `mixLevelWithAnchor`.
 
+Una escritura en bruto de `channelInputSource` se comprueba como la página Canales comprueba la elección de una
+fuente. Sin `unsafe: true` (`--unsafe`), el error dice el motivo cuando la fuente estaría en dos canales a la vez o se
+oiría nada más llegar (fader arriba, canal en escucha, un nivel propio en una mezcla, o un fader cuya posición la
+consola no indica). Con él, la escritura pasa tal cual: el acceso en bruto nunca quita una fuente de otro canal.
+
 `recorder.start` necesita una grabadora parada, `pause` una que esté grabando, `resume` una en pausa, `stop`
 y `marker` una en marcha; cualquier otro caso da `wrong_state` (no es un interruptor que haga lo contrario
 de lo que querías). Los comandos de la grabadora pulsan el botón de grabar igual que la consola;

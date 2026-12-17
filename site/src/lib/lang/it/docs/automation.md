@@ -114,6 +114,12 @@ Un **livello** si può impostare solo sui fader virtuali. Il livello di un canal
 hardware; scriverlo da un programma ha interrotto l’audio su una console vera, quindi viene rifiutato.
 Anche `raw.set` rifiuta `mixLevelWithAnchor`.
 
+Una scrittura grezza di `channelInputSource` viene controllata come la pagina Canali controlla la scelta di una
+sorgente. Senza `unsafe: true` (`--unsafe`), l’errore dice perché quando la sorgente sarebbe su due canali insieme o
+si sentirebbe appena arriva (fader alzato, canale in ascolto, un livello proprio in un mix, o un fader di cui la
+console non dice la posizione). Con l’opzione, la scrittura passa così com’è: l’accesso grezzo non toglie mai una
+sorgente da un altro canale.
+
 `recorder.start` richiede un registratore fermo, `pause` uno in registrazione, `resume` uno in pausa, `stop`
 e `marker` uno in funzione; qualsiasi altro caso dà `wrong_state` (non è un interruttore che fa il contrario
 di ciò che intendevi). I comandi del registratore premono il pulsante di registrazione come fa la console;
