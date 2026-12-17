@@ -1,19 +1,9 @@
 import { KNOBS } from './model.ts';
-import { along, fine, project, type Key, type Layout, type Room, type Size } from './narrow.ts';
+import { fine, OUTLINE, project, type Key, type Layout, type Room, type Size } from './narrow.ts';
 import type { Scene } from './scenes.ts';
 import { STILL } from './shot.ts';
 
 const FULL: Room = { left: 0, top: 0, width: 1, height: 1 };
-
-/** The outline of the console, and what stands highest on it: the housing of the display and the four knobs. */
-const OUTLINE = [
-	...along(15, [100, 20], [1700, 20]),
-	...along(14, [88, 60], [88, 1400]),
-	...along(14, [1714, 60], [1714, 1400]),
-	...along(15, [100, 1440], [1700, 1440]),
-	...along(8, [337, 88], [1078, 88], 46),
-	...KNOBS.map(({ x }) => ({ x, y: 184, lift: 70 }))
-];
 
 /** Brings the console close to the words of its scene, never behind them, even if it has to be drawn smaller. */
 function clear(keys: Key[], size: Size, room: Room): Key[] {
@@ -98,9 +88,9 @@ export function squareKeys({ w, h }: Size, { ring, rooms, edge: waits = 0.88, un
 			[0.84, { x: 560, y: 330, zoom: fit('app', 900, 900), elevation: 42, azimuth: -6, lens: 20 }]
 		],
 		app: [
-			[0, { x: 707, y: 317, lift: 36, zoom: fit('app', 800, 620), ...at('app', 0.5, 0.5), elevation: 56, azimuth: -5, lens: 17, sweep: 0 }],
-			[0.3, { elevation: 60, azimuth: 0 }],
-			[0.78, { elevation: 64 }],
+			[0, { x: 707, y: 317, lift: 61, zoom: fit('app', 800, 620), ...at('app', 0.5, 0.5), elevation: 60, azimuth: -5, lens: 17, sweep: 0 }],
+			[0.3, { elevation: 68, azimuth: 0 }],
+			[0.78, { elevation: 74 }],
 			[0.92, { x: 901, y: 728, zoom: fit('setup', 1750, 1300), ...at('setup', 0.5, 0.5) }]
 		],
 		setup: [
