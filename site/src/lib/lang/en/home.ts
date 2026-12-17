@@ -20,7 +20,7 @@ export const COPY: HomeCopy = {
 		},
 		faders: {
 			title: 'Move the faders from either side',
-			text: 'Whatever you do on the console shows on screen, and the other way round. The three virtual faders are drawn next to the six real ones.'
+			text: 'Move a fader on the console and it moves on screen. Move it on screen and the sound follows. The three virtual faders are drawn next to the six real ones.'
 		},
 		mixes: {
 			title: 'Choose what each person hears',

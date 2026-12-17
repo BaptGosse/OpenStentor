@@ -19,8 +19,8 @@ export const COPY: HomeCopy = {
 			text: `Choisissez le modèle de votre micro et parlez : ${NAME} vous propose un gain. Le 48 V, les filtres et le compresseur sont sur la même page, avec les mêmes noms que sur la console.`
 		},
 		faders: {
-			title: 'Les faders bougent des deux côtés',
-			text: 'Ce que vous faites sur la console se voit à l’écran, et l’inverse. Les trois faders virtuels sont affichés à côté des six vrais.'
+			title: 'Réglez les faders d’un côté ou de l’autre',
+			text: 'Bougez un fader sur la console, il bouge à l’écran. Bougez-le à l’écran, le son suit. Les trois faders virtuels sont affichés à côté des six vrais.'
 		},
 		mixes: {
 			title: 'Choisissez ce que chacun entend',
