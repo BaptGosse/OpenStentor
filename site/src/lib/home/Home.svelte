@@ -174,11 +174,11 @@
 	<div class="curtain" bind:this={curtain}></div>
 
 	{#each SCENES as scene, index (scene)}
-		{@const { above, title, text } = copy.scenes[scene]}
+		{@const { title, text } = copy.scenes[scene]}
 		<section id={scene} tabindex="-1" aria-labelledby={`title-${scene}`} style:--long={LENGTH[scene]} style:--short={SHORT[scene]} style:--ring-full={ring(scene, 'ring')} style:--ring-bare={ring(scene, 'ring-bare')}>
 			<div class="frame">
 				{#if scene === 'download'}<div class="mark"><Mark bind:this={mark} /></div>{/if}
-				<Words id={`title-${scene}`} level={index ? 2 : 1} above={typo(above, lang)} title={typo(title, lang)} text={typo(text, lang)} gesture={GESTURES[scene] ?? 'light'}>
+				<Words id={`title-${scene}`} level={index ? 2 : 1} title={typo(title, lang)} text={typo(text, lang)} gesture={GESTURES[scene] ?? 'light'}>
 					{#if scene === 'opening' || scene === 'download'}
 						<div class="act"><Get {machine} {lang} large={scene === 'download'} /></div>
 						{#if scene === 'download' || !beta}<p class="note">{scene === 'download' ? copy.plain : copy.note}</p>{/if}
@@ -344,13 +344,16 @@
 			background: var(--ring-full) center / calc(var(--radius) * 3.4) no-repeat;
 		}
 
-		& :global(.above) {
-			max-width: 13em;
-			font-size: clamp(0.8125rem, var(--radius) * 0.085, 1.75rem);
-		}
-
 		& :global(h1) {
 			font-size: calc(var(--radius) * 0.24);
+		}
+
+		& :global(.text) {
+			max-width: 15em;
+			margin-top: calc(var(--radius) * 0.05);
+			color: inherit;
+			font-size: clamp(0.8125rem, var(--radius) * 0.075, 1.5rem);
+			font-weight: 600;
 		}
 
 		& .act {
@@ -419,18 +422,13 @@
 				background: none;
 			}
 
-			& :global(.above) {
-				max-width: none;
-				font-size: clamp(0.9375rem, 4.3vw, 1.25rem);
-			}
-
 			& :global(h1) {
 				position: relative;
 				display: grid;
 				place-content: center;
 				width: var(--ring);
 				height: var(--ring);
-				margin: 0.75rem 0 0;
+				margin: 0;
 				font-size: calc(var(--ring) * 0.12);
 			}
 
@@ -444,8 +442,14 @@
 			}
 
 			/* Clear of the longest bars of the ring. */
-			& .act {
+			& :global(.text) {
+				max-width: none;
 				margin-top: calc(var(--ring) * 0.04 + 0.625rem);
+				font-size: clamp(0.9375rem, 4.3vw, 1.25rem);
+			}
+
+			& .act {
+				margin-top: 0.875rem;
 			}
 
 			& .note {
@@ -481,8 +485,9 @@
 				text-align: start;
 			}
 
-			& :global(.above) {
+			& :global(.text) {
 				align-self: end;
+				margin: 0;
 				font-size: clamp(1.125rem, 2.8vw, 1.75rem);
 			}
 
@@ -696,10 +701,6 @@
 				font-size: clamp(1.625rem, min(4.2vw, 9.5svh), 3rem);
 			}
 
-			.frame :global(.above) {
-				font-size: 1rem;
-			}
-
 			.frame :global(.text) {
 				margin-top: 0.5rem;
 				font-size: clamp(0.9375rem, min(2.2vw, 4.4svh), 1.125rem);
@@ -751,10 +752,9 @@
 				font-size: 1.0625rem;
 			}
 
+			/* Already said over the whole console. */
 			#download .note {
-				max-width: none;
-				margin-top: 0.375rem;
-				font-size: 0.8125rem;
+				display: none;
 			}
 		}
 	}

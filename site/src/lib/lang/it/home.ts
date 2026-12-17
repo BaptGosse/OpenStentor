@@ -13,48 +13,40 @@ export const COPY: HomeCopy = {
 	film: { skip: 'Salta il filmato', again: 'Rivedi il filmato' },
 	controls: { record: 'Registra', fader: 'Fader {number}', pad: 'Pad {number}, {name}' },
 	scenes: {
-		opening: { above: 'Software libero per la tua console', title: 'Suona\nbene.', text: '' },
+		opening: { title: 'Suona\nbene.', text: 'Software libero per la tua console' },
 		voice: {
-			above: 'Microfoni',
 			title: 'Parla chiaro.',
 			text: `Scegli il microfono, comincia a parlare e ${NAME} ti dice quanto gain serve. Alimentazione phantom, filtri e compressore sono lì a portata di mano, con i nomi che usa la console.`
 		},
 		faders: {
-			above: 'Fader',
 			title: 'Sempre in sintonia.',
 			text: 'Alza un fader sulla console e si muove anche sullo schermo. Spostalo sullo schermo e il suono lo segue. Ci sono tutti e nove i canali, anche i tre che con la mano non raggiungi.'
 		},
 		mixes: {
-			above: 'Mix',
 			title: 'Ognuno sente il suo.',
 			text: 'Quattro cuffie, le casse, la diretta, la chiamata: ogni uscita ha il suo mix. Togli a chi è in chiamata il ritorno della sua voce e sparisce anche l’eco.'
 		},
 		pads: {
-			above: 'Sessantaquattro pad',
 			title: 'Un tocco e parte.',
 			text: `Assegna un file a un pad, taglialo, scegli il colore e decidi cosa succede quando lo premi. Va bene quasi ogni formato audio: ${NAME} lo converte per la console.`
 		},
 		record: {
-			above: 'Registrazione',
 			title: 'Buona la prima.',
 			text: 'Avvia e metti in pausa dalla console o dallo schermo, poi porta le registrazioni sul computer. La scheda resta dov’è.'
 		},
 		app: {
-			above: 'L’applicazione',
 			title: 'Pensa in grande.',
 			text: 'Ogni canale ha una pagina tutta sua, con il gain al centro. Semplice il primo giorno: quando ti servono l’equalizzatore e il resto, basta un interruttore.'
 		},
 		setup: {
-			above: 'Show',
 			title: 'Tutto come l’avevi lasciato.',
 			text: 'Tutta la console sta in un solo file. Prova tutto, cambia tutto, poi rimetti tutto com’era. Le password restano fuori, a meno che tu non chieda di includerle.'
 		},
 		apps: {
-			above: 'Audio del computer',
 			title: 'Abbassa il gioco, non gli amici.',
 			text: `Su Linux, ${NAME} manda ogni applicazione sul fader che scegli: la musica su uno, il gioco su un altro, la chat su un terzo.`
 		},
-		download: { above: '', title: 'Ora tocca a te.', text: '' }
+		download: { title: 'Ora tocca a te.', text: '' }
 	},
 	channels: ['Voce', 'Ospite', 'Web', 'Chat', 'Gioco', 'Musica']
 };

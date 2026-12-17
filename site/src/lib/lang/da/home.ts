@@ -13,48 +13,40 @@ export const COPY: HomeCopy = {
 	film: { skip: 'Spring filmen over', again: 'Se filmen igen' },
 	controls: { record: 'Optag', fader: 'Fader {number}', pad: 'Pad {number}, {name}' },
 	scenes: {
-		opening: { above: 'Fri software til din mixer', title: 'Det lyder\nsom en plan.', text: '' },
+		opening: { title: 'Det lyder\nsom en plan.', text: 'Fri software til din mixer' },
 		voice: {
-			above: 'Mikrofoner',
 			title: 'Sig det højt.',
 			text: `Vælg din mikrofon og begynd at tale, så fortæller ${NAME}, hvor meget gain den skal have. Fantomstrøm, filtre og kompressor er lige ved siden af, under samme navne som på konsollen.`
 		},
 		faders: {
-			above: 'Fadere',
 			title: 'Hånd i hånd.',
 			text: 'Skub til en fader på konsollen, og den flytter sig på skærmen. Skub til den på skærmen, og lyden følger med. Alle ni kanaler er der, også de tre, du ikke kan nå med hånden.'
 		},
 		mixes: {
-			above: 'Mix',
 			title: 'Hver sin lyd.',
 			text: 'Fire par hovedtelefoner, højttalerne, streamen, opkaldet: hver udgang har sit eget mix. Fjern den, der ringer ind, fra det mix, vedkommende selv hører, så forsvinder ekkoet også.'
 		},
 		pads: {
-			above: 'Fireogtres pads',
 			title: 'Slag i slag.',
 			text: `Giv en pad en fil, klip den til, vælg farven og bestem, hvad et tryk gør. De fleste lydformater virker: ${NAME} konverterer dem til konsollen.`
 		},
 		record: {
-			above: 'Optagelse',
 			title: 'Så er den i kassen.',
 			text: 'Start og sæt på pause fra konsollen eller computeren, og hent så dine optagelser over på computeren. Kortet bliver, hvor det er.'
 		},
 		app: {
-			above: 'Programmet',
 			title: 'Det store billede.',
 			text: 'Hver kanal får en hel side, med gainet i midten. Enkelt den første dag: slå én kontakt til, når du vil have EQ og alt det andet.'
 		},
 		setup: {
-			above: 'Shows',
 			title: 'Lige hvor du slap.',
 			text: 'Hele konsollen er i én fil. Prøv alt, ændr alt, og få så det hele tilbage igen. Adgangskoder er ikke med, medmindre du beder om det.'
 		},
 		apps: {
-			above: 'Computerlyd',
 			title: 'Skru ned for spillet, ikke for vennerne.',
 			text: `På Linux sender ${NAME} hvert program til den fader, du vælger: musikken på én, spillet på en anden, chatten på en tredje.`
 		},
-		download: { above: '', title: 'Over til dig.', text: '' }
+		download: { title: 'Over til dig.', text: '' }
 	},
 	channels: ['Stemme', 'Gæst', 'Web', 'Chat', 'Spil', 'Musik']
 };

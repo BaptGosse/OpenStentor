@@ -13,48 +13,40 @@ export const COPY: HomeCopy = {
 	film: { skip: 'Saltar la animación', again: 'Ver la animación otra vez' },
 	controls: { record: 'Grabar', fader: 'Fader {number}', pad: 'Pad {number}, {name}' },
 	scenes: {
-		opening: { above: 'Software libre para tu consola', title: 'Suena\na buen plan.', text: '' },
+		opening: { title: 'Suena\na buen plan.', text: 'Software libre para tu consola' },
 		voice: {
-			above: 'Micrófonos',
 			title: 'Que se te oiga.',
 			text: `Elige tu micrófono y habla: ${NAME} te dice cuánta ganancia necesita. La alimentación phantom, los filtros y el compresor están ahí mismo, con los nombres que les da la consola.`
 		},
 		faders: {
-			above: 'Faders',
 			title: 'Siempre en sintonía.',
 			text: 'Sube un fader en la consola y se mueve también en la pantalla. Muévelo en la pantalla y el sonido lo sigue. Están los nueve canales, incluso los tres que no alcanzas con la mano.'
 		},
 		mixes: {
-			above: 'Mezclas',
 			title: 'Cada oído, su mezcla.',
 			text: 'Cuatro pares de auriculares, los altavoces, el stream, la llamada: cada salida tiene su propia mezcla. Quítale a quien llama el retorno de su voz y desaparece también el eco.'
 		},
 		pads: {
-			above: 'Sesenta y cuatro pads',
 			title: 'Toca y suena.',
 			text: `Dale un archivo a un pad, recorta lo que sobre, elige su color y decide qué hace al pulsarlo. Sirven casi todos los formatos de audio: ${NAME} los convierte para la consola.`
 		},
 		record: {
-			above: 'Grabación',
 			title: 'Para que conste.',
 			text: 'Inicia y pausa desde la consola o desde la pantalla, y luego pasa las grabaciones a tu PC. La tarjeta se queda donde está.'
 		},
 		app: {
-			above: 'La aplicación',
 			title: 'A lo grande.',
 			text: 'Cada canal tiene una página entera, con su ganancia en el centro. Sencillo el primer día: activa un interruptor cuando quieras el ecualizador y todo lo demás.'
 		},
 		setup: {
-			above: 'Shows',
 			title: 'Todo como lo dejaste.',
 			text: 'Toda la consola cabe en un archivo. Prueba lo que quieras, cambia lo que quieras y luego recupéralo todo. Las contraseñas se quedan fuera, salvo que las pidas.'
 		},
 		apps: {
-			above: 'El sonido de tu PC',
 			title: 'Baja el juego, no a tus amigos.',
 			text: `En Linux, ${NAME} envía cada aplicación al fader que elijas: la música a uno, el juego a otro, el chat a un tercero.`
 		},
-		download: { above: '', title: 'Que suene.', text: '' }
+		download: { title: 'Que suene.', text: '' }
 	},
 	channels: ['Voz', 'Invitado', 'Web', 'Chat', 'Juego', 'Música']
 };

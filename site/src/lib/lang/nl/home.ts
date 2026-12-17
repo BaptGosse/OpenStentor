@@ -13,48 +13,40 @@ export const COPY: HomeCopy = {
 	film: { skip: 'Film overslaan', again: 'Film opnieuw bekijken' },
 	controls: { record: 'Opnemen', fader: 'Fader {number}', pad: 'Pad {number}, {name}' },
 	scenes: {
-		opening: { above: 'Vrije software voor je mengpaneel', title: 'Klinkt als\neen plan.', text: '' },
+		opening: { title: 'Klinkt als\neen plan.', text: 'Vrije software voor je mengpaneel' },
 		voice: {
-			above: 'Microfoons',
 			title: 'Zeg het maar.',
 			text: `Kies je microfoon en begin te praten: ${NAME} zegt hoeveel gain je nodig hebt. Fantoomvoeding, filters en compressor staan er direct naast, met dezelfde namen als op de console.`
 		},
 		faders: {
-			above: 'Faders',
 			title: 'Ze trekken samen op.',
 			text: 'Schuif een fader op de console en hij beweegt op het scherm. Schuif hem op het scherm en het geluid volgt. Alle negen kanalen staan erin, ook de drie die je niet met de hand kunt bereiken.'
 		},
 		mixes: {
-			above: 'Mixes',
 			title: 'Voor elk oor een mix.',
 			text: 'Vier koptelefoons, de speakers, de stream, het gesprek: elke uitgang heeft zijn eigen mix. Haal een beller uit de mix die hij zelf hoort, en zijn echo is ook weg.'
 		},
 		pads: {
-			above: 'Vierenzestig pads',
 			title: 'Hit na hit.',
 			text: `Geef een pad een bestand, knip het bij, kies de kleur en bepaal wat een druk op de pad doet. De meeste audioformaten zijn goed: ${NAME} zet ze om voor de console.`
 		},
 		record: {
-			above: 'Opname',
 			title: 'Staat erop.',
 			text: 'Start en pauzeer op de console of op de computer, en haal je opnames daarna naar de computer. De kaart blijft waar hij zit.'
 		},
 		app: {
-			above: 'De app',
 			title: 'Het grote plaatje.',
 			text: 'Elk kanaal krijgt een hele pagina, met de gain in het midden. De eerste dag blijft het simpel: zet één schakelaar om als je de EQ en al het andere erbij wilt.'
 		},
 		setup: {
-			above: 'Shows',
 			title: 'Zoals je het achterliet.',
 			text: 'De hele console past in één bestand. Probeer alles, verander alles en zet daarna alles terug. Wachtwoorden blijven erbuiten, tenzij je erom vraagt.'
 		},
 		apps: {
-			above: 'Geluid van de computer',
 			title: 'Zet de game zachter, niet je vrienden.',
 			text: `Op Linux stuurt ${NAME} elke app naar de fader die je kiest: de muziek naar de ene, de game naar een andere, de chat naar een derde.`
 		},
-		download: { above: '', title: 'Jouw beurt.', text: '' }
+		download: { title: 'Jouw beurt.', text: '' }
 	},
 	channels: ['Stem', 'Gast', 'Web', 'Chat', 'Game', 'Muziek']
 };

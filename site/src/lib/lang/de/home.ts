@@ -13,48 +13,40 @@ export const COPY: HomeCopy = {
 	film: { skip: 'Film überspringen', again: 'Film noch einmal ansehen' },
 	controls: { record: 'Aufnehmen', fader: 'Fader {number}', pad: 'Pad {number}, {name}' },
 	scenes: {
-		opening: { above: 'Freie Software für dein Mischpult', title: 'Klingt nach\neinem Plan.', text: '' },
+		opening: { title: 'Klingt nach\neinem Plan.', text: 'Freie Software für dein Mischpult' },
 		voice: {
-			above: 'Mikrofone',
 			title: 'Sprich dich aus.',
 			text: `Wähl dein Mikrofon, sprich los, und ${NAME} sagt dir, wie viel Gain es braucht. Phantomspeisung, Filter und Kompressor liegen gleich daneben, unter denselben Namen wie an der Konsole.`
 		},
 		faders: {
-			above: 'Fader',
 			title: 'Hand in Hand.',
 			text: 'Schieb einen Fader an der Konsole, und er bewegt sich auf dem Bildschirm. Schieb ihn auf dem Bildschirm, und der Ton folgt. Alle neun Kanäle sind da, auch die drei, die du nicht mit der Hand erreichst.'
 		},
 		mixes: {
-			above: 'Mixe',
 			title: 'Für jedes Ohr ein Mix.',
 			text: 'Vier Kopfhörer, die Lautsprecher, der Stream, der Anruf: Jeder Ausgang hat seinen eigenen Mix. Nimm die Person am Telefon aus dem Mix, den sie selbst hört, und ihr Echo ist auch weg.'
 		},
 		pads: {
-			above: 'Vierundsechzig Pads',
 			title: 'Schlag auf Schlag.',
 			text: `Gib einem Pad eine Datei, schneide sie zu, wähle die Farbe und lege fest, was ein Druck auslöst. Die meisten Audioformate funktionieren: ${NAME} wandelt sie für die Konsole um.`
 		},
 		record: {
-			above: 'Aufnahme',
 			title: 'Im Kasten.',
 			text: 'Starte und pausiere von beiden Seiten aus und hol deine Aufnahmen dann auf den Computer. Die Karte bleibt, wo sie ist.'
 		},
 		app: {
-			above: 'Die App',
 			title: 'Mehr Überblick.',
 			text: 'Jeder Kanal bekommt eine ganze Seite, mit dem Gain in der Mitte. Am ersten Tag ganz einfach: Mit einem Schalter holst du den Equalizer und alles andere dazu, wenn du es brauchst.'
 		},
 		setup: {
-			above: 'Shows',
 			title: 'Als wäre nichts gewesen.',
 			text: 'Die ganze Konsole passt in eine Datei. Probier alles aus, stell alles um und hol dann alles zurück. Passwörter sind nur dabei, wenn du es verlangst.'
 		},
 		apps: {
-			above: 'Ton vom Computer',
 			title: 'Das Spiel leiser, die Freunde nicht.',
 			text: `Unter Linux schickt ${NAME} jede Anwendung auf den Fader deiner Wahl: die Musik auf den einen, das Spiel auf den nächsten, den Chat auf den dritten.`
 		},
-		download: { above: '', title: 'Du bist dran.', text: '' }
+		download: { title: 'Du bist dran.', text: '' }
 	},
 	channels: ['Stimme', 'Gast', 'Web', 'Chat', 'Spiel', 'Musik']
 };
