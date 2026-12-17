@@ -19,6 +19,9 @@ use crate::api::sounds::{self, Play, SoundMode};
 use crate::paths;
 
 pub const FILE: &str = "soundboard.json";
+/// The version of the file this program writes. A file with a higher one is read as far as it can
+/// be and never written over.
+pub const VERSION: u32 = 1;
 /// The colours of a tile are the pad colours of the console, counted from 0.
 pub const COLOURS: u8 = 12;
 /// The kinds of file a tile can play: the ones of the library.
@@ -53,6 +56,10 @@ pub struct Tile {
     /// The pad of the console that plays this tile, by its index, all banks counted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pad: Option<i32>,
+    /// The console of that pad, by its key; a tile made before consoles were told apart has none and
+    /// is taken for the console shown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pad_console: Option<String>,
     /// A global keyboard shortcut plays it, when the desktop offers them: its key is chosen in the
     /// settings, with the others.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -80,6 +87,8 @@ pub enum Found<'a> {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Soundboard {
+    /// The version of the file; see [`VERSION`].
+    pub version: u32,
     /// The name of the output in the sound system; the usual output when absent.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub output: Option<String>,
@@ -89,7 +98,7 @@ pub struct Soundboard {
 
 impl Default for Soundboard {
     fn default() -> Self {
-        Soundboard { output: None, pages: vec![Page::default()], next_id: 1 }
+        Soundboard { version: VERSION, output: None, pages: vec![Page::default()], next_id: 1 }
     }
 }
 
@@ -240,6 +249,7 @@ impl Soundboard {
             volume: 100,
             mode: SoundMode::Toggle,
             pad: None,
+            pad_console: None,
             shortcut: false,
         };
         let list = &mut self.pages[page].tiles;
@@ -303,11 +313,13 @@ pub struct Store {
     board: Soundboard,
     file: Option<PathBuf>,
     damaged: bool,
+    /// The file was written by a newer version, which keeps more than this one reads.
+    newer: bool,
 }
 
 impl Store {
     pub fn memory(board: Soundboard) -> Store {
-        Store { board, file: None, damaged: false }
+        Store { board, file: None, damaged: false, newer: false }
     }
 
     /// The board kept in `dir`. A missing file is an empty board; a file that cannot be read is
@@ -321,7 +333,8 @@ impl Store {
             },
             Err(e) => (Soundboard::default(), e.kind() != io::ErrorKind::NotFound),
         };
-        Store { board, file: Some(file), damaged }
+        let newer = board.version > VERSION;
+        Store { board, file: Some(file), damaged, newer }
     }
 
     pub fn board(&self) -> &Soundboard {
@@ -333,8 +346,19 @@ impl Store {
         self.damaged
     }
 
+    /// Whether the file comes from a newer version: it is shown, and never written over.
+    pub fn newer(&self) -> bool {
+        self.newer
+    }
+
     fn keep(&self) -> io::Result<()> {
         let Some(file) = &self.file else { return Ok(()) };
+        if self.newer {
+            return Err(io::Error::other(tr!(
+                "{file} was saved by a newer version of OpenStentor, so it was left alone",
+                file = file.display()
+            )));
+        }
         if self.damaged {
             return Err(io::Error::other(tr!(
                 "{file} cannot be read, so it was left alone",
@@ -897,6 +921,44 @@ mod tests {
         let (_, problem) = store.edit(|b| b.add_page("x"));
         assert!(problem.is_some());
         assert_eq!(fs::read_to_string(dir.path().join(FILE)).expect("read"), "{ not json");
+    }
+
+    #[test]
+    fn a_file_of_a_newer_version_is_read_and_never_written_over() {
+        let dir = tempfile::tempdir().expect("dir");
+        let text = r#"{"version":9,"pages":[{"name":"A","tiles":[{"id":1,"name":"n","file":"/a.wav","later":1}]}],"next_id":2}"#;
+        fs::write(dir.path().join(FILE), text).expect("write");
+        let mut store = Store::in_folder(dir.path());
+        assert!(store.newer() && !store.damaged());
+        assert_eq!(store.board().tiles().count(), 1, "what it holds is shown");
+        let (_, problem) = store.edit(|b| b.add_page("x"));
+        assert!(problem.is_some_and(|p| p.contains(FILE)));
+        assert_eq!(fs::read_to_string(dir.path().join(FILE)).expect("read"), text);
+        assert!(!dir.path().join("soundboard.json.new").exists());
+    }
+
+    #[test]
+    fn a_board_is_written_with_its_version_and_an_older_file_is_current() {
+        let board = Soundboard::default();
+        assert!(board.to_text().expect("write").contains("\"version\": 1"));
+        let old = Soundboard::from_text(r#"{"pages":[]}"#).expect("read");
+        assert_eq!(old.version, VERSION);
+        let dir = tempfile::tempdir().expect("dir");
+        fs::write(dir.path().join(FILE), r#"{"pages":[]}"#).expect("write");
+        assert!(!Store::in_folder(dir.path()).newer());
+    }
+
+    #[test]
+    fn the_console_of_a_tile_pad_is_kept_when_it_is_known() {
+        let mut board = board_of(&["a"]);
+        let id = board.tile_by_name_id("a");
+        assert!(!board.to_text().expect("write").contains("pad_console"));
+        board.edit_tile(id, |t| {
+            t.pad = Some(3);
+            t.pad_console = Some("ab12".into());
+        });
+        let read = Soundboard::from_text(&board.to_text().expect("write")).expect("read");
+        assert_eq!(read.tile(id).and_then(|t| t.pad_console.as_deref()), Some("ab12"));
     }
 
     #[test]
