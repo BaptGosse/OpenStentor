@@ -15,7 +15,7 @@ use openstentor_device::audio;
 use openstentor_i18n::tr;
 use serde::{Deserialize, Serialize};
 
-use crate::api::sounds::{self, Play, SoundMode};
+use crate::api::sounds::{self, Moment, Play, SoundMode};
 use crate::{paths, portable};
 
 pub const FILE: &str = "soundboard.json";
@@ -548,10 +548,21 @@ fn demo_trigger(id: u32, gesture: Gesture, mode: SoundMode) {
     }
 }
 
+/// Now, for a press of the tile `id` that will be carried out later by [`trigger_since`].
+pub fn moment(id: u32) -> Option<Moment> {
+    with(|s| s.board().tile(id).map(|t| s.board().play_of(t))).map(|play| sounds::board().moment(&play))
+}
+
 /// Starts or stops the tile `id`. Starting a sound can take a moment, when its file has to be
 /// converted first: do not call this from the interface thread. In the demonstration nothing is
 /// heard.
 pub fn trigger(id: u32, gesture: Gesture) -> Result<(), Fault> {
+    trigger_since(id, gesture, moment(id))
+}
+
+/// [`trigger`] for a gesture made at `made`: a press is dropped when its sound, or every sound, was
+/// stopped since.
+pub fn trigger_since(id: u32, gesture: Gesture, made: Option<Moment>) -> Result<(), Fault> {
     let (tile, play) = with(|s| {
         let board = s.board();
         board.tile(id).map(|t| (t.clone(), board.play_of(t)))
@@ -577,7 +588,8 @@ pub fn trigger(id: u32, gesture: Gesture) -> Result<(), Fault> {
         demo_trigger(id, gesture, play.mode);
         return Ok(());
     }
-    sounds::board().press(&play).map_err(Fault::Refused)?;
+    let made = made.unwrap_or_else(|| sounds::board().moment(&play));
+    sounds::board().press_since(&play, &made).map_err(Fault::Refused)?;
     remember_duration(&play.file);
     Ok(())
 }
