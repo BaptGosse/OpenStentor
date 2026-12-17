@@ -155,7 +155,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | On-device non-destructive trim and fades | console | 1.0.0 | partial | Done on the copies on the computer, which are never changed: the cuts are applied to the export. |
 | Delete recordings (on console or from the app) | both | 1.0.0 | partial | A copy on the computer goes to the trash; deleting on the console is done on the console. |
 | Download recordings from the SD card | app | 1.0.0 | yes (sim) | Each file is checked after it is copied. |
-| Export with platform presets or custom format, sample rate, bit rate, loudness; trim; batch export | app | - | partial | WAV, FLAC, MP3, AAC or Opus, loud enough for podcasts or video sites, with cuts, cover and chapters; no choice of sample rate. |
+| Export with platform presets or custom format, sample rate, bit rate, loudness; trim; batch export | app | - | partial | WAV, FLAC, MP3, AAC or Opus, at the volume that podcasts or video sites ask for, with cuts, cover and chapters; no choice of sample rate. |
 | USB multitrack to a DAW: 16 channels | both | 1.0.0 | no | Linux: PipeWire exposes the device. |
 | REC button sends MIDI CC 17 (channel 1) to start a DAW | console | 1.0.0 | no | |
 | Upload recordings to RØDECaster Studio | both | 1.8.0 beta | out of scope | Cloud service of RØDE; out of scope. |
