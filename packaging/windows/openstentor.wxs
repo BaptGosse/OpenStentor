@@ -1,16 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="OpenStentor" Manufacturer="OpenStentor contributors" Version="$(Version)"
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="OpenStentor" Manufacturer="OpenStentor contributors" Version="$(Version)" ProductCode="$(ProductCode)" Language="0"
            UpgradeCode="6f0c7c1e-0f5b-4a53-9c55-3b1d1ac1f0a7" Scope="perMachine">
-    <SummaryInformation Description="Companion for RODECaster Pro II consoles" />
-    <MajorUpgrade AllowSameVersionUpgrades="yes"
-                  DowngradeErrorMessage="A newer version of OpenStentor is already installed." />
+    <SummaryInformation Description="!(loc.SummaryDescription)" />
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="!(loc.Downgrade)" />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Launch Condition="Installed OR VersionNT &gt;= 603" Message="!(loc.NeedsWindows10)" />
 
     <Icon Id="openstentor.ico" SourceFile="$(Icon)" />
     <Property Id="ARPPRODUCTICON" Value="openstentor.ico" />
     <Property Id="ARPURLINFOABOUT" Value="https://github.com/BaptGosse/OpenStentor" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/BaptGosse/OpenStentor/blob/main/SUPPORT.md" />
     <Property Id="ARPNOMODIFY" Value="1" />
+
+    <Property Id="STARTMENUSHORTCUT" Value="1" Secure="yes" />
+    <Property Id="ADDTOPATH" Value="1" Secure="yes" />
+    <Property Id="DESKTOPSHORTCUT" Secure="yes">
+      <RegistrySearch Id="DesktopShortcutBefore" Root="HKLM" Key="Software\OpenStentor\Setup" Name="DesktopShortcut" Type="raw" />
+    </Property>
+
+    <WixVariable Id="WixUIBannerBmp" Value="$(Art)/msi-banner.bmp" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(Art)/msi-dialog.bmp" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(License)" />
+
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="!(loc.LaunchText)" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <CustomAction Id="LaunchApplication" FileRef="DesktopProgram" ExeCommand="" Execute="immediate"
+                  Impersonate="yes" Return="asyncNoWait" />
+    <UI>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchApplication"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
+    <?if $(sys.BUILDARCH) = x64 ?>
+    <UIRef Id="OpenStentorUI_X64" />
+    <?elseif $(sys.BUILDARCH) = arm64 ?>
+    <UIRef Id="OpenStentorUI_A64" />
+    <?else?>
+    <UIRef Id="OpenStentorUI_X86" />
+    <?endif?>
 
     <StandardDirectory Id="ProgramFiles6432Folder">
       <Directory Id="INSTALLFOLDER" Name="OpenStentor">
@@ -18,27 +46,37 @@
       </Directory>
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="DesktopFolder" />
 
     <Feature Id="Main" Title="OpenStentor" AllowAbsent="no">
       <Component Directory="INSTALLFOLDER">
-        <File Id="Desktop" Source="$(Stage)\OpenStentor.exe" KeyPath="yes">
-          <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Name="OpenStentor"
-                    Description="Companion for RODECaster Pro II consoles" Icon="openstentor.ico"
-                    WorkingDirectory="INSTALLFOLDER" Advertise="yes" />
-        </File>
+        <File Id="DesktopProgram" Source="$(Stage)/OpenStentor.exe" KeyPath="yes" />
       </Component>
       <Component Directory="BINFOLDER">
-        <File Id="CommandLine" Source="$(Stage)\bin\openstentor.exe" KeyPath="yes" />
+        <File Id="CommandLine" Source="$(Stage)/bin\openstentor.exe" KeyPath="yes" />
+      </Component>
+      <Component Id="CommandLinePathEntry" Directory="BINFOLDER" Condition="ADDTOPATH = 1">
+        <RegistryValue Root="HKLM" Key="Software\OpenStentor\Setup" Name="CommandLinePath" Type="integer" Value="1" KeyPath="yes" />
         <Environment Id="CommandLinePath" Name="PATH" Action="set" Part="last" System="yes" Value="[BINFOLDER]" />
       </Component>
-      <Component Directory="INSTALLFOLDER">
-        <File Source="$(Stage)\LICENSE.txt" />
+      <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder" Condition="STARTMENUSHORTCUT = 1">
+        <Shortcut Id="StartMenu" Name="OpenStentor" Description="!(loc.SummaryDescription)"
+                  Target="[INSTALLFOLDER]OpenStentor.exe" Icon="openstentor.ico" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKLM" Key="Software\OpenStentor\Setup" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+      <Component Id="DesktopShortcutFile" Directory="DesktopFolder" Condition="DESKTOPSHORTCUT = 1">
+        <Shortcut Id="DesktopIcon" Name="OpenStentor" Description="!(loc.SummaryDescription)"
+                  Target="[INSTALLFOLDER]OpenStentor.exe" Icon="openstentor.ico" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKLM" Key="Software\OpenStentor\Setup" Name="DesktopShortcut" Type="string" Value="1" KeyPath="yes" />
       </Component>
       <Component Directory="INSTALLFOLDER">
-        <File Source="$(Stage)\TRADEMARKS.txt" />
+        <File Source="$(Stage)/LICENSE.txt" />
       </Component>
       <Component Directory="INSTALLFOLDER">
-        <File Source="$(Stage)\THIRD-PARTY-NOTICES.txt" />
+        <File Source="$(Stage)/TRADEMARKS.txt" />
+      </Component>
+      <Component Directory="INSTALLFOLDER">
+        <File Source="$(Stage)/THIRD-PARTY-NOTICES.txt" />
       </Component>
     </Feature>
   </Package>

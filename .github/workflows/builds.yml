@@ -30,13 +30,31 @@ on:
           - windows
           - macos
           - others
+          - none
       draft:
         description: "Prepare the draft release v<version> (needs every system)"
         type: boolean
         default: false
+      proof:
+        description: "Windows: install every format on a Windows machine and take pictures (needs the windows system, or a run id below)"
+        type: boolean
+        default: false
+      proof_only:
+        description: "Windows proof only: run just this scenario (app)"
+        required: false
+        type: string
+      proof_run:
+        description: "Windows proof only: id of an earlier run whose Windows files are tested (choose the system 'others' to build nothing else)"
+        required: false
+        type: string
+      programs_run:
+        description: "Windows packaging only: id of an earlier run whose compiled programs are packaged again, without compiling"
+        required: false
+        type: string
 
 permissions:
   contents: read
+  actions: read
 
 env:
   CARGO_TERM_COLOR: always
@@ -352,22 +370,45 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install the toolchain and WiX
+      - name: Install WiX
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add -g WixToolset.UI.wixext/5.0.2
+      - name: Install the toolchain
+        if: ${{ inputs.programs_run == '' }}
         env:
           TARGET: ${{ matrix.target }}
         run: |
           rustup toolchain install stable --profile minimal --target "$TARGET"
           rustup default stable
-          dotnet tool install --global wix --version 5.0.2
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: ${{ inputs.programs_run == '' }}
         with:
           shared-key: builds-windows-${{ matrix.arch }}
+          cache-on-failure: true
       - name: Build
+        if: ${{ inputs.programs_run == '' }}
         env:
           TARGET: ${{ matrix.target }}
           # The C runtime goes into the program: nothing else to install.
           RUSTFLAGS: -C target-feature=+crt-static
         run: cargo build --release --locked -p openstentor --features desktop-executable --target "$TARGET"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ inputs.programs_run == '' }}
+        with:
+          name: programs-windows-${{ matrix.arch }}
+          path: |
+            target/${{ matrix.target }}/release/openstentor.exe
+            target/${{ matrix.target }}/release/openstentor-desktop.exe
+          retention-days: 3
+          if-no-files-found: error
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ inputs.programs_run != '' }}
+        with:
+          name: programs-windows-${{ matrix.arch }}
+          path: target/${{ matrix.target }}/release
+          run-id: ${{ inputs.programs_run }}
+          github-token: ${{ github.token }}
       - name: Package
         env:
           VERSION: ${{ needs.meta.outputs.version }}
@@ -375,11 +416,98 @@ jobs:
           ARCH: ${{ matrix.arch }}
           MSI_ARCH: ${{ matrix.msi }}
         run: packaging/windows/package.sh "target/$TARGET/release" "$VERSION" "$ARCH" "$MSI_ARCH" dist
+      - name: Make the MSIX package
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          ARCH: ${{ matrix.arch }}
+          MSIX_ARCH: ${{ matrix.msi }}
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
+        run: packaging/windows/msix/build.sh "target/package/openstentor-$VERSION-windows-$ARCH" "$VERSION" "$ARCH" "$MSIX_ARCH" msix
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist-windows-${{ matrix.arch }}
           path: dist/*
           if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: parts-msix-${{ matrix.arch }}
+          path: msix/*
+          if-no-files-found: error
+
+  windows-bundle:
+    name: Windows installer and MSIX bundle
+    needs: [meta, windows]
+    if: contains(needs.meta.outputs.systems, 'windows')
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist-windows-*
+          merge-multiple: true
+          path: parts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: parts-msix-*
+          merge-multiple: true
+          path: parts
+      - name: Upgrade tables, for the proof
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          mkdir -p old
+          gh release download v0.1.0 --repo "$GITHUB_REPOSITORY" --pattern 'openstentor-0.1.0-windows-x86_64.msi' --dir old
+          wix msi decompile -x old/x "$(cygpath -w old/openstentor-0.1.0-windows-x86_64.msi)" -o old/old.wxs
+          wix msi decompile -x old/y "$(cygpath -w parts/openstentor-$VERSION-windows-x86_64.msi)" -o old/new.wxs
+          for f in old/openstentor-0.1.0-windows-x86_64.msi "parts/openstentor-$VERSION-windows-x86_64.msi"; do
+            echo "---- $f"
+            powershell -NoProfile -File "$(cygpath -w packaging/windows/proof/table.ps1)" "$(cygpath -w "$f")" Upgrade
+          done
+      - name: One-file installer, bundle, and signature when the secrets are there
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          MSIX_CERTIFICATE: ${{ secrets.MSIX_CERTIFICATE }}
+          MSIX_CERTIFICATE_PASSWORD: ${{ secrets.MSIX_CERTIFICATE_PASSWORD }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+        run: |
+          mkdir -p dist store
+          packaging/windows/setup/build.sh parts "$VERSION" dist
+          packaging/windows/msix/bundle.sh parts "$VERSION" dist store
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-windows-setup
+          path: dist/*
+          if-no-files-found: error
+      - name: Unsigned bundle, for the Microsoft Store only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: store-windows
+          path: store/*
+          if-no-files-found: ignore
+
+  windows-proof:
+    name: Windows proof
+    needs: [meta, windows-bundle]
+    if: ${{ !cancelled() && (inputs.proof || inputs.proof_run != '') && (needs.windows-bundle.result == 'success' || inputs.proof_run != '') }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/windows-proof.yml
+    with:
+      version: ${{ needs.meta.outputs.version }}
+      run-id: ${{ inputs.proof_run }}
+      only: ${{ inputs.proof_only }}
 
   macos-parts:
     name: macOS ${{ matrix.target }}
@@ -549,7 +677,7 @@ jobs:
 
   release:
     name: Checksums, provenance, draft release
-    needs: [meta, sources, linux, linux-cross, linux-musl, arch, rpm, windows, macos]
+    needs: [meta, sources, linux, linux-cross, linux-musl, arch, rpm, windows, windows-bundle, macos]
     if: needs.meta.outputs.draft == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 20

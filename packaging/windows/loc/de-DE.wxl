@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization Culture="de-DE" Codepage="1252" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="WelcomeDlgTitle" Value="{\WixUI_Font_Bigger}OpenStentor" />
+  <String Id="ExitDialogTitle" Value="{\WixUI_Font_Bigger}OpenStentor" />
+  <String Id="SummaryDescription" Value="Begleiter für RØDECaster Pro II Mischpulte" />
+  <String Id="Downgrade" Value="Eine neuere Version von OpenStentor ist bereits installiert." />
+  <String Id="NeedsWindows10" Value="OpenStentor benötigt Windows 10 oder neuer." />
+  <String Id="LaunchText" Value="OpenStentor öffnen" />
+  <String Id="WelcomeDlgDescription" Value="Installiert OpenStentor, den freien und inoffiziellen Begleiter für RØDECaster Pro II Mischpulte. Klicken Sie auf Weiter, um fortzufahren, oder auf Abbrechen, um zu beenden." />
+  <String Id="OptionsDlgTitle" Value="{\WixUI_Font_Title}Installationsoptionen" />
+  <String Id="OptionsDlgDescription" Value="Wählen Sie den Ordner und was hinzugefügt wird." />
+  <String Id="OptionsDlgFolderLabel" Value="OpenStentor installieren in:" />
+  <String Id="OptionsDlgShortcutsLabel" Value="Verknüpfungen und Befehl:" />
+  <String Id="OptionsDlgStartMenu" Value="Eine Verknüpfung im Startmenü" />
+  <String Id="OptionsDlgDesktop" Value="Eine Verknüpfung auf dem Desktop" />
+  <String Id="OptionsDlgPath" Value="Der Befehl openstentor in neuen Terminals" />
+  <String Id="OptionsDlgNote" Value="Beim Entfernen bleiben Ihre Shows und Einstellungen in %APPDATA%\openstentor erhalten." />
+  <String Id="ExitDialogDescription" Value="Klicken Sie auf Fertig stellen, um den Assistenten zu schließen. Das Setup löscht nie Ihre Shows und Einstellungen." />
+  <String Id="VerifyReadyDlgRemoveText" Value="Klicken Sie auf Entfernen, um OpenStentor von diesem Computer zu entfernen. Ihre Shows und Einstellungen in %APPDATA%\openstentor bleiben erhalten. Klicken Sie auf Zurück, um Ihre Auswahl zu prüfen, oder auf Abbrechen, um zu beenden." />
+  <String Id="MaintenanceTypeDlgRemoveText" Value="Entfernt OpenStentor von diesem Computer. Ihre Shows und Einstellungen bleiben erhalten." />
+</WixLocalization>

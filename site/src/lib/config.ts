@@ -38,6 +38,12 @@ export function source(open: boolean): Source {
 
 export const SOURCE = source(SOURCE_PUBLIC);
 
+/**
+ * The page of the application in the Microsoft Store. `null` until the listing exists: nothing of the Store shows on the site
+ * before then, and the MSIX bundle is never offered to anyone while it cannot be installed (it is unsigned until a certificate exists).
+ */
+export const STORE_URL: string | null = null;
+
 /** The address of the repository, which the notices written before the switch still link to; `scrub` in `legal/scrub.ts` cleans them. */
 export const REPOSITORY_URL = `https://github.com/${REPOSITORY}`;
 export const fileUrl = (path: string) => `${REPOSITORY_URL}/blob/main/${path}`;

@@ -1,0 +1,115 @@
+name: Windows proof
+
+# Installs every Windows format on a Windows machine, with and without its interface, takes pictures
+# of each page and of the program, upgrades over the published 0.1.0, removes, and lists what is left.
+# Called by the builds workflow; the pictures and the logs are kept as an artifact.
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+      only:
+        description: "Only this scenario: app (empty for all)"
+        type: string
+        default: ""
+      run-id:
+        description: "Run of the builds workflow that made the files (the current run when empty)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  prove:
+    name: Install, open, upgrade, remove
+    runs-on: windows-2025
+    timeout-minutes: 75
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist-windows-*
+          merge-multiple: true
+          path: files
+          run-id: ${{ inputs.run-id || github.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: store-windows
+          path: files
+          run-id: ${{ inputs.run-id || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Published 0.1.0
+        run: gh release download v0.1.0 --repo "$env:GITHUB_REPOSITORY" --pattern 'openstentor-0.1.0-windows-x86_64.msi' --dir published
+      - name: Files
+        run: |
+          Get-ChildItem files, published | Format-Table Name, Length
+          Get-CimInstance Win32_VideoController | Format-List Name, CurrentHorizontalResolution, CurrentVerticalResolution
+          Get-CimInstance Win32_OperatingSystem | Format-List Caption, Version
+      - name: The program, its window and its own picture
+        id: app
+        if: ${{ inputs.only == '' || contains(inputs.only, 'app') }}
+        continue-on-error: true
+        run: ./packaging/windows/proof/app.ps1 -Msi "$PWD\files\openstentor-$env:VERSION-windows-x86_64.msi"
+      - name: MSI, silent, upgrade over 0.1.0, removal
+        id: silent
+        if: ${{ inputs.only == '' || contains(inputs.only, 'silent') }}
+        continue-on-error: true
+        run: ./packaging/windows/proof/msi-silent.ps1 -Msi "$PWD\files\openstentor-$env:VERSION-windows-x86_64.msi" -Published "$PWD\published\openstentor-0.1.0-windows-x86_64.msi"
+      - name: MSI, wizard
+        id: wizard
+        if: ${{ inputs.only == '' || contains(inputs.only, 'wizard') }}
+        continue-on-error: true
+        run: ./packaging/windows/proof/msi-ui.ps1 -Msi "$PWD\files\openstentor-$env:VERSION-windows-x86_64.msi"
+      - name: MSI, nine languages
+        id: languages
+        if: ${{ inputs.only == '' || contains(inputs.only, 'languages') }}
+        continue-on-error: true
+        run: ./packaging/windows/proof/msi-languages.ps1 -Msi "$PWD\files\openstentor-$env:VERSION-windows-x86_64.msi"
+      - name: One-file installer
+        id: setup
+        if: ${{ inputs.only == '' || contains(inputs.only, 'setup') }}
+        continue-on-error: true
+        run: ./packaging/windows/proof/setup-exe.ps1 -Setup "$PWD\files\openstentor-$env:VERSION-windows-setup.exe"
+      - name: MSIX
+        id: msix
+        if: ${{ inputs.only == '' || contains(inputs.only, 'msix') }}
+        continue-on-error: true
+        run: ./packaging/windows/proof/msix.ps1 -Bundle "$PWD\files\openstentor-$env:VERSION-windows.msixbundle"
+      - name: Pictures that must exist
+        id: pictures
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          $only = '${{ inputs.only }}'
+          $all = $only -eq ''
+          $names = @()
+          if ($all -or $only.Contains('app')) { $names += 'app-own-picture', 'app-window-demo' }
+          if ($all -or $only.Contains('silent')) { $names += 'app-demo-msi' }
+          if ($all -or $only.Contains('msix')) { $names += 'msix-01-program-opened' }
+          if ($all -or $only.Contains('wizard')) { $names += (1..9 | ForEach-Object { 'msi-0{0}-{1}' -f $_, ('welcome','licence','licence-accepted','options','options-desktop-ticked','ready','progress','finished','program-opened')[$_ - 1] }) }
+          if ($all -or $only.Contains('setup')) { $names += (1..10 | ForEach-Object { 'setup-{0:00}-{1}' -f $_, ('welcome','licence','licence-accepted','folder','shortcuts','shortcuts-desktop-ticked','ready','installing','finished','program-opened')[$_ - 1] }) }
+          if ($all -or $only.Contains('languages')) { foreach ($code in 'en','fr','de','es','it','nl','ru','zh','da') { $names += "lang-$code-1-welcome", "lang-$code-2-options" } }
+          ./packaging/windows/proof/verify.ps1 -Names $names
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: windows-proof
+          path: |
+            shots
+            logs
+          if-no-files-found: warn
+      - name: Red when something was not seen
+        if: ${{ !cancelled() && contains(join(steps.*.outcome, ','), 'failure') }}
+        run: exit 1

@@ -40,6 +40,28 @@ pub fn adopt_former_folders() -> Vec<String> {
         .collect()
 }
 
+/// In an MSIX package the data lives in Documents: copies once what the MSI or the archive kept
+/// in the roaming AppData folder, which the package can read but never writes. The earlier folder
+/// is left as it is. Returns what could not be copied.
+#[cfg(windows)]
+pub fn adopt_unpackaged_data() -> Vec<String> {
+    if is_demo() || !platform::packaged() {
+        return Vec::new();
+    }
+    let (dir, earlier) = (data_dir(), platform::unpackaged_data().join(APP));
+    if dir.exists() || !earlier.is_dir() {
+        return Vec::new();
+    }
+    let partial = dir.with_extension("partial");
+    let copied = copy_folder(&earlier, &partial).and_then(|()| std::fs::rename(&partial, &dir));
+    copied.err().map(|e| format!("{}: {e}", dir.display())).into_iter().collect()
+}
+
+#[cfg(not(windows))]
+pub fn adopt_unpackaged_data() -> Vec<String> {
+    Vec::new()
+}
+
 fn adopt(dir: &Path) -> io::Result<()> {
     let former = dir.with_file_name(FORMER_NAME);
     if dir.exists() || !former.is_dir() {

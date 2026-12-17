@@ -50,7 +50,7 @@ not supported.
 | WebSocket and OSC | yes | yes | yes | yes |
 | File dialog | zenity or kdialog | Windows | macOS | zenity or kdialog |
 | Trash | freedesktop | Recycle Bin | Trash | freedesktop |
-| Start at login | desktop entry | registry `Run` key | launch agent | desktop entry |
+| Start at login | desktop entry | registry `Run` key, the startup task of the package in an MSIX | launch agent | desktop entry |
 | Icon in the notification area, to stay open without a window | yes | no | no | no |
 | Sound conversion | ffmpeg | ffmpeg | ffmpeg | ffmpeg |
 

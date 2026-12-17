@@ -253,8 +253,17 @@ fn describe_executables() {
         .expect("the Windows resources must compile");
 }
 
+/// The window system of Windows builds the whole interface on the main thread, whose stack is 1 MiB by
+/// default: the program ended with a stack overflow before showing anything.
+fn enlarge_stack() {
+    if env::var("CARGO_CFG_TARGET_OS").is_ok_and(|os| os == "windows") && env::var("CARGO_CFG_TARGET_ENV").is_ok_and(|e| e == "msvc") {
+        println!("cargo::rustc-link-arg-bins=/STACK:16777216");
+    }
+}
+
 fn main() {
     println!("cargo::rerun-if-changed=build.rs");
+    enlarge_stack();
     println!("cargo::rerun-if-changed=../assets/icons/openstentor.ico");
     #[cfg(windows)]
     describe_executables();

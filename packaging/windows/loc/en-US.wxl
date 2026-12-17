@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization Culture="en-US" Codepage="1252" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="WelcomeDlgTitle" Value="{\WixUI_Font_Bigger}OpenStentor" />
+  <String Id="ExitDialogTitle" Value="{\WixUI_Font_Bigger}OpenStentor" />
+  <String Id="SummaryDescription" Value="Companion for RØDECaster Pro II consoles" />
+  <String Id="Downgrade" Value="A newer version of OpenStentor is already installed." />
+  <String Id="NeedsWindows10" Value="OpenStentor needs Windows 10 or later." />
+  <String Id="LaunchText" Value="Open OpenStentor" />
+  <String Id="WelcomeDlgDescription" Value="Install OpenStentor, the free and unofficial companion for RØDECaster Pro II consoles. Click Next to continue or Cancel to quit." />
+  <String Id="OptionsDlgTitle" Value="{\WixUI_Font_Title}Installation options" />
+  <String Id="OptionsDlgDescription" Value="Choose the folder and what to add." />
+  <String Id="OptionsDlgFolderLabel" Value="Install OpenStentor to:" />
+  <String Id="OptionsDlgShortcutsLabel" Value="Shortcuts and command:" />
+  <String Id="OptionsDlgStartMenu" Value="A shortcut in the Start menu" />
+  <String Id="OptionsDlgDesktop" Value="A shortcut on the desktop" />
+  <String Id="OptionsDlgPath" Value="The openstentor command in new terminals" />
+  <String Id="OptionsDlgNote" Value="Removing OpenStentor keeps your shows and settings, which stay in %APPDATA%\openstentor." />
+  <String Id="ExitDialogDescription" Value="Click Finish to close the Setup Wizard. Setup never deletes your shows and settings." />
+  <String Id="VerifyReadyDlgRemoveText" Value="Click Remove to remove OpenStentor from this computer. Your shows and settings in %APPDATA%\openstentor are kept. Click Back to review your choices or Cancel to exit." />
+  <String Id="MaintenanceTypeDlgRemoveText" Value="Removes OpenStentor from this computer. Your shows and settings are kept." />
+</WixLocalization>

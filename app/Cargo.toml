@@ -61,6 +61,7 @@ trash = { version = "5.4", default-features = false, features = ["coinit_apartme
 getrandom = "0.4"
 interprocess = { version = "2.4", default-features = false }
 widestring = "1"
+windows = { version = "0.62", features = ["ApplicationModel", "Foundation", "Storage"] }
 windows-registry = "0.6"
 
 [target.'cfg(windows)'.build-dependencies]

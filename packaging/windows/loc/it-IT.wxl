@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization Culture="it-IT" Codepage="1252" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="WelcomeDlgTitle" Value="{\WixUI_Font_Bigger}OpenStentor" />
+  <String Id="ExitDialogTitle" Value="{\WixUI_Font_Bigger}OpenStentor" />
+  <String Id="SummaryDescription" Value="Compagno per le console RØDECaster Pro II" />
+  <String Id="Downgrade" Value="Una versione più recente di OpenStentor è già installata." />
+  <String Id="NeedsWindows10" Value="OpenStentor richiede Windows 10 o successivo." />
+  <String Id="LaunchText" Value="Apri OpenStentor" />
+  <String Id="WelcomeDlgDescription" Value="Installa OpenStentor, il compagno libero e non ufficiale delle console RØDECaster Pro II. Fai clic su Avanti per continuare o su Annulla per uscire." />
+  <String Id="OptionsDlgTitle" Value="{\WixUI_Font_Title}Opzioni di installazione" />
+  <String Id="OptionsDlgDescription" Value="Scegli la cartella e cosa aggiungere." />
+  <String Id="OptionsDlgFolderLabel" Value="Installa OpenStentor in:" />
+  <String Id="OptionsDlgShortcutsLabel" Value="Collegamenti e comando:" />
+  <String Id="OptionsDlgStartMenu" Value="Un collegamento nel menu Start" />
+  <String Id="OptionsDlgDesktop" Value="Un collegamento sul desktop" />
+  <String Id="OptionsDlgPath" Value="Il comando openstentor nei nuovi terminali" />
+  <String Id="OptionsDlgNote" Value="La rimozione di OpenStentor conserva i tuoi show e le impostazioni, che restano in %APPDATA%\openstentor." />
+  <String Id="ExitDialogDescription" Value="Fai clic su Fine per chiudere la procedura guidata. L’installazione non cancella mai i tuoi show e le impostazioni." />
+  <String Id="VerifyReadyDlgRemoveText" Value="Fai clic su Rimuovi per rimuovere OpenStentor da questo computer. I tuoi show e le impostazioni in %APPDATA%\openstentor vengono conservati. Fai clic su Indietro per rivedere le scelte o su Annulla per uscire." />
+  <String Id="MaintenanceTypeDlgRemoveText" Value="Rimuove OpenStentor da questo computer. I tuoi show e le impostazioni vengono conservati." />
+</WixLocalization>
