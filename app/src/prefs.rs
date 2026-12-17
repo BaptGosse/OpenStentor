@@ -66,6 +66,8 @@ pub struct Preferences {
     pub voice_effects: bool,
     /// The 24 hour clock and the clock on the home screen of the console.
     pub clock_display: bool,
+    /// The setup guide was shown: it never opens by itself again.
+    pub guide_seen: bool,
 }
 
 impl Default for Preferences {
@@ -101,6 +103,7 @@ impl Default for Preferences {
             unused_files: false,
             voice_effects: false,
             clock_display: false,
+            guide_seen: false,
         }
     }
 }
@@ -191,6 +194,15 @@ mod tests {
         ] {
             assert!(prefs.capabilities().has(capability), "{}", capability.name());
         }
+    }
+
+    #[test]
+    fn the_guide_is_not_seen_until_it_was_shown() {
+        assert!(!Preferences::default().guide_seen);
+        let loaded: Preferences = serde_json::from_str(r#"{ "advanced": true }"#).expect("parse");
+        assert!(!loaded.guide_seen);
+        let seen: Preferences = serde_json::from_str(r#"{ "guide_seen": true }"#).expect("parse");
+        assert!(seen.guide_seen);
     }
 
     #[test]

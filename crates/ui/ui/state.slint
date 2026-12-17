@@ -131,7 +131,7 @@ export global UnderTest {
     callback clock-display-toggled(bool);
 }
 
-/// Page numbers. The gallery is only reachable with `--page gallery`.
+/// Page numbers. The gallery is only reachable with `--page gallery`, the guide has no key in the navigation.
 export global Pages {
     out property <int> console: 0;
     out property <int> shows: 1;
@@ -143,6 +143,8 @@ export global Pages {
     out property <int> recordings: 7;
     out property <int> computer: 8;
     out property <int> gallery: 100;
+    /// The setup guide: not in the navigation, opened by itself once and from Settings and About.
+    out property <int> guide: 101;
 }
 
 export global Ui {

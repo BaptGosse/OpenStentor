@@ -32,7 +32,7 @@ mod render;
 
 use climb::Climb;
 use history::History;
-pub use render::{channel_label_for, param_label, preset_entries};
+pub use render::{channel_label_for, param_label, preset_entries, sync};
 
 /// Largest gain change sent in one write, whatever the slider asks for.
 pub const GAIN_STEP_LIMIT_DB: i64 = 6;
@@ -116,7 +116,7 @@ fn with_mut<R>(at: &impl At, f: impl FnOnce(&mut State) -> R) -> R {
     f(&mut at.state::<State>().borrow_mut())
 }
 
-fn last_tree(at: &impl At) -> Option<Node> {
+pub fn last_tree(at: &impl At) -> Option<Node> {
     with(at, |s| s.last.clone())
 }
 

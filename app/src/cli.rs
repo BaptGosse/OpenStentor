@@ -118,7 +118,8 @@ pub struct Cli {
     /// Light the lamps of the demo console, for screenshots
     #[arg(long, hide = true, requires = "demo")]
     pub busy: bool,
-    /// Settings page state for screenshots: section=N, search=TEXT, editor, report
+    /// Settings page state for screenshots: section=N, search=TEXT, editor, report; guide=N opens the setup
+    /// guide at step N, guide-absent shows its second step for a console that is refused
     #[arg(long, hide = true, value_name = "NAME")]
     pub state: Vec<String>,
     /// What the demo computer shows on the Computer page: normal, basic, profile, absent or tools; on
@@ -146,6 +147,8 @@ pub enum Page {
     /// Every component in every state, for screenshots
     #[value(hide = true)]
     Gallery,
+    /// The setup guide, as on a first start
+    Guide,
 }
 
 impl Page {
@@ -161,6 +164,7 @@ impl Page {
             Page::Recordings => 7,
             Page::Computer => 8,
             Page::Gallery => 100,
+            Page::Guide => 101,
         }
     }
 

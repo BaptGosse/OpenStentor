@@ -15,10 +15,12 @@ import { ShowsView, ShowsPage, ShowRestore, ShowEntry, ShowKind, RestoreItem, Re
 import { ComputerView, ComputerPage } from "pages/computer.slint";
 import { AboutPage } from "pages/about.slint";
 import { GalleryPage } from "pages/gallery.slint";
+import { GuideView, GuidePage, GuideInput } from "pages/guide.slint";
 
 export { Theme, ThemeChoice, Ui, Pages, Connection, ConnectionStep, Status, Strip, Pad, ToastKind, Selection }
 export { ChannelsPage, ArrangePage, PadsPage, PadsComputer, Soundboard, MixesPage, SettingsPage, PrefsPage, RecordingsPage, StorageQuestion, UnderTest, ComputerPage }
 export { Consoles, ConsoleTab, ConsoleAlarm }
+export { GuidePage, GuideInput }
 export { ShowsPage, ShowRestore, ShowEntry, ShowKind, RestoreItem, RestoreCategory, RestoreRisk, RestoreSkipped, RestoreStage, RestoreStageState, ShowPictureStrip, ShowPicturePad }
 
 /// The window: navigation, banner, meter bridge, then the current page.
@@ -171,7 +173,7 @@ export component AppWindow inherits Window {
                         }
                     }
                 }
-                if !Ui.live && (Ui.page != Pages.console || Ui.status == Status.resyncing) && Ui.page != Pages.about && Ui.page != Pages.gallery && Ui.page != Pages.computer: Banner {
+                if !Ui.live && (Ui.page != Pages.console || Ui.status == Status.resyncing) && Ui.page != Pages.about && Ui.page != Pages.gallery && Ui.page != Pages.guide && Ui.page != Pages.computer: Banner {
                     kind: Ui.status == Status.searching || Ui.status == Status.connecting || Ui.status == Status.resyncing ? ToastKind.warning : ToastKind.error;
                     text: Ui.status == Status.resyncing ? (Connection.reason != "" ? Connection.reason + " " + @tr("Reading it again, the controls are paused.") : @tr("Reading the console again, the controls are paused."))
                         : Ui.status == Status.connecting ? @tr("Reading the console…")
@@ -232,7 +234,7 @@ export component AppWindow inherits Window {
                         }
                     }
                 }
-                if Ui.page != Pages.console && Ui.page != Pages.gallery && ChannelsPage.tabs.length > 0: Bridge {
+                if Ui.page != Pages.console && Ui.page != Pages.gallery && Ui.page != Pages.guide && ChannelsPage.tabs.length > 0: Bridge {
                     physical-strips: root.physical-strips;
                     virtual-strips: root.virtual-strips;
                     mute-toggled(strip) => {
@@ -307,6 +309,13 @@ export component AppWindow inherits Window {
                 if Ui.page == Pages.about: AboutPage {
                     vertical-stretch: 1;
                     version: root.version;
+                }
+                if Ui.page == Pages.guide: GuideView {
+                    vertical-stretch: 1;
+                    device-name: root.device-name;
+                    firmware: root.firmware;
+                    kernel-parameter: root.kernel-parameter;
+                    kernel-command: root.kernel-command;
                 }
                 if Ui.page == Pages.gallery: GalleryPage {
                     vertical-stretch: 1;

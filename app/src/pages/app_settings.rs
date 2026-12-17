@@ -35,7 +35,7 @@ use crate::worker::Command;
 mod pad_link;
 pub use pad_link::{bind_tile, trigger_pads};
 use crate::{
-    AppWindow, BindingRow, FolderRow, PrefsPage, ShortcutRow, Theme, ThemeChoice, ToastKind, Ui, UnderTest,
+    AppWindow, BindingRow, FolderRow, GuidePage, PrefsPage, ShortcutRow, Theme, ThemeChoice, ToastKind, Ui, UnderTest,
     paths, theme,
 };
 
@@ -746,6 +746,13 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
         s.with_ui(|ui| theme::apply(ui, choice));
         crate::desk::with(|desk| desk.set_theme(choice));
         s.change(|p| p.theme = choice.saved().to_string());
+    });
+    let s = shared.clone();
+    ui.global::<GuidePage>().on_seen(move || {
+        if !s.prefs.borrow().guide_seen {
+            s.prefs.borrow_mut().guide_seen = true;
+            s.save();
+        }
     });
     let s = shared.clone();
     page.on_language_selected(move |i| {
