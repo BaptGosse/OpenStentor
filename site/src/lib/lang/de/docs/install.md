@@ -1,8 +1,8 @@
 # OpenStentor installieren
 
-**Dies ist eine Beta-Version (0.3.0).** Die Pakete sind erschienen, aber nur wenig davon wurde an einer echten Konsole bestätigt, und die Windows- und macOS-Dateien wurden bisher nur auf Testrechnern geöffnet, ohne Konsole. Benutze sie nicht zum ersten Mal während einer Live-Sendung, und sichere zuerst deine Einstellungen. Am kürzesten geht es mit dem unten beschriebenen Repository für rpm, deb oder Arch: OpenStentor wird dann mit dem System aktualisiert. Alle Dateien liegen auch auf der [Seite der Versionen](https://github.com/BaptGosse/OpenStentor/releases).
+**Dies ist eine Beta-Version (0.3.0).** Die Pakete sind erschienen, aber nur wenig davon wurde an einer echten Konsole bestätigt, und die Windows-, macOS- und BSD-Dateien wurden bisher nur auf Testrechnern geöffnet, ohne Konsole. Benutze sie nicht zum ersten Mal während einer Live-Sendung, und sichere zuerst deine Einstellungen. Am kürzesten geht es mit dem unten beschriebenen Repository für rpm, deb oder Arch: OpenStentor wird dann mit dem System aktualisiert. Alle Dateien liegen auch auf der [Seite der Versionen](https://github.com/BaptGosse/OpenStentor/releases).
 
-[Windows](#windows), [macOS](#macos) oder Linux weiter unten. Was auf welchem System funktioniert, steht in
+[Windows](#windows), [macOS](#macos), [FreeBSD](#freebsd), [OpenBSD, NetBSD und DragonFly](#openbsd-netbsd-and-dragonfly) oder Linux weiter unten. Was auf welchem System funktioniert, steht in
 [platforms.md](platforms.md).
 
 ## Dateinamen
@@ -17,6 +17,10 @@ aus System und Prozessor berechnen lässt:
 | Windows 10 | 32-Bit-x86 | `openstentor-<version>-windows-i686.msi` | dieselbe `-windows-setup.exe`; `-windows-i686-portable.exe` und `-windows-i686.zip` |
 | Windows 10, 11 | alle drei | `openstentor-<version>-windows.msixbundle`, erst wenn sie signiert ist | `openstentor-<version>-windows.appinstaller` daneben |
 | macOS 12 und neuer | Apple Silicon und Intel | `openstentor-<version>-macos-universal.dmg` | |
+| FreeBSD 14 | x86-64 | `openstentor-<version>-freebsd14-amd64.pkg` | |
+| FreeBSD 14 | ARM64 | `openstentor-<version>-freebsd14-aarch64.pkg` | |
+| FreeBSD 15 | x86-64 | `openstentor-<version>-freebsd15-amd64.pkg` | |
+| OpenBSD, NetBSD, DragonFly | x86-64 | `openstentor-<version>-openbsd-x86_64.tar.gz` | `-netbsd-` und `-dragonfly-` statt `-openbsd-` |
 | Linux, glibc 2.35 und neuer | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.*.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz`, `openstentor-<version>-1-x86_64.pkg.tar.zst` |
 | Linux, glibc 2.35 und neuer | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`, `openstentor-<version>-1.*.aarch64.rpm`, `openstentor-<version>-linux-aarch64.tar.gz`, `openstentor-<version>-1-aarch64.pkg.tar.zst` |
 | Linux, glibc 2.35 und neuer | ARMv7 mit Hardware-Gleitkommaeinheit | `openstentor_<version>_armhf.deb` | `openstentor-<version>-linux-armv7.tar.gz` |
@@ -90,6 +94,32 @@ weigert sich macOS, sie zu öffnen. Gehe zu Systemeinstellungen, Datenschutz & S
 Die Pegelanzeigen hören den USB-Ton der Konsole mit, deshalb fragt macOS nach dem Zugriff auf das Mikrofon.
 Es wird nichts aufgenommen oder gesendet. Lehnst du ab, funktioniert alles außer den Pegelanzeigen. Zum Umwandeln von Sounds braucht es
 ffmpeg: `brew install ffmpeg`.
+
+## FreeBSD
+
+Nimm das `.pkg` deiner Version, 14 oder 15: Ein Paket lässt sich nur auf der Version installieren, für die es gebaut wurde.
+
+```
+sudo pkg add ./openstentor-<version>-freebsd14-amd64.pkg
+sudo pkg install libxkbcommon dejavu ffmpeg pipewire
+```
+
+Es legt die Gruppe `openstentor` an. Um eine Konsole zu erreichen, lade den Treiber, tritt der Gruppe bei und lass die Regel ihr die Konsole geben. Eine angeschlossene Konsole bekommt die Gruppe von selbst; das Skript ist für die Konsolen, die beim Start des Rechners schon da waren:
+
+```
+sudo kldload hidraw
+sudo sysrc -f /boot/loader.conf hidraw_load=YES
+sudo pw groupmod openstentor -m "$USER"
+sudo sysrc openstentor_hidraw_enable=YES
+sudo service devd restart
+sudo service openstentor_hidraw start
+```
+
+Melde dich neu an, damit die Gruppe zählt. Sagt OpenStentor, dass es die Konsole nicht öffnen darf, stehen dieselben Schritte auf seiner Seite. Das Fenster braucht eine Schriftart, eine X11- oder Wayland-Sitzung und `libxkbcommon`; zum Umwandeln von Klängen braucht es ffmpeg, für die Vorschau `pw-play`. Der Pad-Speicher wird benutzt, wenn du ihn einhängst, zum Beispiel mit `sudo mount -t msdosfs /dev/da0s1 /mnt`, oder wenn dein Desktop es tut; OpenStentor hängt nie einen Datenträger ein und formatiert nie einen. In einer virtuellen Maschine ausprobiert, ohne Konsole: [platforms.md](platforms.md#freebsd).
+
+## OpenBSD, NetBSD und DragonFly
+
+Entpacke das Archiv im Wurzelverzeichnis, wodurch die Dateien in `/usr/local` landen: `sudo tar -xzf openstentor-<version>-openbsd-x86_64.tar.gz -C /`. Das Fenster braucht eine Schriftart, libxkbcommon und eine X11-Sitzung. Diese Systeme öffnen die Oberfläche nur mit der simulierten Konsole (`openstentor --demo`): Sie haben keinen Zugang zur Konsole, und [platforms.md](platforms.md#openbsd-netbsd-and-dragonfly) sagt, warum. In einer virtuellen Maschine ausprobiert, ohne Konsole.
 
 ## Linux
 
@@ -407,7 +437,7 @@ dauert einige Minuten bis eine halbe Stunde und braucht etwa 7 GB freien Arbeits
 
 ## Deinstallieren
 
-Nutze deine Paketverwaltung (`dnf remove openstentor`, `apt remove openstentor`, `pacman -R openstentor`).
+Nutze deine Paketverwaltung (`dnf remove openstentor`, `apt remove openstentor`, `pacman -R openstentor`, unter FreeBSD `pkg delete openstentor`). Die Archive der anderen BSD haben kein Deinstallationsprogramm: Lösche die Dateien, die `tar -tzf` auflistet.
 Der Wächter einer angeschlossenen Konsole läuft weiter, bis du sie abziehst, damit die Konsole nicht
 einfriert. Hast du den Kernel-Parameter gesetzt, führe vor dem Entfernen des Pakets `openstentor-protect undo` aus, oder
 danach aus dem Quellbaum. Einstellungen und Shows bleiben in `~/.config/openstentor` und

@@ -14341,6 +14341,11 @@ msgstr "консоль больше не подключена"
 msgid "several consoles are connected, and telling their disks apart was never tried on this system"
 msgstr "подключено несколько консолей, а различать их диски в этой системе ещё не пробовали"
 
+#: crates/device/src/platform/freebsd.rs
+#, rust-format
+msgid "reaching the console's SD card is not available on this system"
+msgstr "доступ к SD-карте консоли в этой системе недоступен"
+
 #: crates/device/src/platform/other.rs
 #, rust-format
 msgid "reaching the console's storage is not available on this system"
@@ -14513,6 +14518,26 @@ msgstr "Только до следующей перезагрузки:\n"
 
 #: crates/device/src/remedy.rs
 #, rust-format
+msgid "Load the driver that gives programs raw access to USB HID devices, now and at every start."
+msgstr "Загрузите драйвер, который даёт программам прямой доступ к USB-устройствам HID, сейчас и при каждом запуске."
+
+#: crates/device/src/remedy.rs
+#, rust-format
+msgid "Join the group that may open the console, then log in again."
+msgstr "Войдите в группу, которой разрешено открывать консоль, затем войдите в систему заново."
+
+#: crates/device/src/remedy.rs
+#, rust-format
+msgid "Give that group the console that is plugged in now."
+msgstr "Отдайте этой группе консоль, подключённую сейчас."
+
+#: crates/device/src/remedy.rs
+#, rust-format
+msgid "OpenStentor connects by itself as soon as the rule is active."
+msgstr "OpenStentor подключится сам, как только правило заработает."
+
+#: crates/device/src/remedy.rs
+#, rust-format
 msgid "Install the rule that gives your user access to the console."
 msgstr "Установите правило, которое даёт вашему пользователю доступ к консоли."
 
@@ -14520,11 +14545,6 @@ msgstr "Установите правило, которое даёт вашем�
 #, rust-format
 msgid "Apply it without restarting."
 msgstr "Примените его без перезагрузки."
-
-#: crates/device/src/remedy.rs
-#, rust-format
-msgid "OpenStentor connects by itself as soon as the rule is active."
-msgstr "OpenStentor подключится сам, как только правило заработает."
 
 #: crates/device/src/remedy.rs
 #, rust-format

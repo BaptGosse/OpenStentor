@@ -53,6 +53,10 @@ All notable changes to this project are written here. The format follows
   at login is off and says why, and the data of earlier versions is not copied. When the folder cannot be written
   the program says so and keeps the usual folders. Settings lists the folder and opens it.
 - None of the functions above that act on the console has been tried on a real console yet.
+- FreeBSD and the other BSDs. FreeBSD 14 and 15 have a package (`.pkg`) for x86-64, and FreeBSD 14 for ARM64; OpenBSD,
+  NetBSD and DragonFly have an archive. On FreeBSD the console is controlled as on Linux; the level meters, recording,
+  the SD card and moving applications between channels are not offered there. OpenBSD, NetBSD and DragonFly open with
+  the simulated console only: `docs/platforms.md` says why. Everything was tried in a virtual machine, without a console.
 
 ### Changed
 

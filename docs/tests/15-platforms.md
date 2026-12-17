@@ -27,7 +27,7 @@ E15-25 to E15-30, in that order: they tell whether the console is safe there.
 | E15-17 | e2e | RISC-V board or QEMU machine with a desktop: `openstentor --demo` | opens | to run |
 | E15-18 | e2e | Alpine desktop: `linux-musl` archive, `openstentor --demo` | opens, fonts visible | to run |
 | E15-19 | e2e | Debian 12 32-bit x86: `.deb`, `openstentor --demo` | opens | to run |
-| E15-20 | e2e | FreeBSD: `cargo build -p openstentor`, `openstentor --demo`, then without `--demo` | the demo works; without it the page says that the console is not reachable on this system | to run |
+| E15-20 | e2e | FreeBSD: `cargo build -p openstentor`, `openstentor --demo`, then without `--demo` and without a console | the demo works; without it the page says that no console was found | to run |
 | E15-21 | e2e | Windows and macOS: start OpenStentor twice | the first window comes to the front, no second one | to run |
 | E15-22 | e2e | Windows: from another account of the same computer, `openstentor --demo info` with `OPENSTENTOR_SOCKET` set to the pipe of the first account | access denied | to run |
 | E15-23 | e2e | Windows and macOS: Computer page | says what the system allows; its button opens the sound settings | to run |
@@ -95,3 +95,23 @@ with a build whose `TRIED_WITH_SEVERAL` is `true` for that system, and publish t
 |----|------|-------|----------|--------|
 | E15-42 | hardware | Raspberry Pi 4 or 5 with the `.deb`: E15-25 to E15-28, then E15-34 | same as on x86-64; note the processor use while the meters move | to run |
 | E15-43 | hardware | Alpine with the udev rule installed: E15-25 to E15-28 | same | to run |
+
+## BSD, tried in a virtual machine, without a console
+
+The virtual machines of `.github/workflows/bsd.yml` do E15-70 to E15-80 that need no console. The lines with a
+console need a computer with FreeBSD 14.2 or later, or 15, and nothing has been tried yet: see
+[platforms.md](../platforms.md#bsd).
+
+| Id | Kind | Check | Expected | Result |
+|----|------|-------|----------|--------|
+| E15-70 | static | `actionlint .github/workflows/bsd.yml .github/workflows/builds.yml`, then `shellcheck -s sh packaging/bsd/*.sh packaging/freebsd/stage.sh packaging/freebsd/pkg.sh packaging/freebsd/openstentor-hidraw-access` | no warning | to run |
+| E15-71 | unit | `cargo test -p openstentor-device bsd`, `cargo test -p openstentor-device volumes`, `cargo test -p openstentor-device remedy` | the device tree of FreeBSD read from samples, a device with two HID interfaces refused, refused writes told apart from an unplugging, disks and mounts of FreeBSD read, the steps of the remedy | to run |
+| E15-72 | hardware | **care** FreeBSD 14 and 15, console plugged in: `kldload hidraw`, join the group, start OpenStentor, open a session, quit OpenStentor, wait a minute, start it again | the console keeps answering the faders and pads all along; if it freezes after OpenStentor quits, say so, the remedy is to keep OpenStentor running | to run |
+| E15-73 | hardware | FreeBSD: with the console in each USB mode, `sysctl dev.hidraw dev.hidbus dev.usbhid` and `usbconfig -d ugenN.M dump_all_config_desc` | one HID interface of vendor `19f7` for each USB device, and whether it has an interrupt output endpoint | to run |
+| E15-74 | hardware | **care** FreeBSD: `openstentor info` against the console, the first write of every session | the answer comes; if FreeBSD refuses the write, OpenStentor says "FreeBSD refused to write to the console" and the console is not disturbed | to run |
+| E15-75 | hardware | FreeBSD: unplug the console while OpenStentor runs, plug it back | disconnected within two seconds, then connected again by itself, the console answering | to run |
+| E15-76 | hardware | FreeBSD: `ls -l /dev/hidraw*` before and after plugging the console, with the package installed and the rule active | the node of the console is group `openstentor`, mode 0660; the other HID nodes are unchanged | to run |
+| E15-77 | hardware | **care** FreeBSD: mount the pad storage by hand, send a sound to a spare pad, let OpenStentor give it back. Undo: clear the pad | the volume is used, `umount` works or OpenStentor says to unmount by hand, nothing is formatted | to run |
+| E15-78 | e2e | Start `bsd.yml` by hand on every system | a `.pkg` for FreeBSD 14 and 15 on x86-64, one for ARM64, an archive for each of the three others, and the pictures of the pages | to run |
+| E15-79 | e2e | Each virtual machine: install, `--version`, the pages, update, remove | all pass; OpenBSD, NetBSD and DragonFly may fail without stopping the others | to run |
+| E15-80 | e2e | OpenBSD, NetBSD, DragonFly: `openstentor --demo`, then without `--demo` | the demo works; without it the page says "This system cannot reach the console yet." | to run |

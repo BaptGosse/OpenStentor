@@ -1,8 +1,8 @@
 # 安装 OpenStentor
 
-**这是测试版（0.3.0）。** 安装包已经发布，但只有很少的功能在真实的调音台上得到确认，Windows 和 macOS 的文件只在测试机器上打开过，没有连接调音台。请不要第一次就在直播中使用，并先备份你的设置。最简单的方式是使用下面介绍的 rpm、deb 或 Arch 软件源：OpenStentor 会随系统一起更新。所有文件也都在[版本页面](https://github.com/BaptGosse/OpenStentor/releases)。
+**这是测试版（0.3.0）。** 安装包已经发布，但只有很少的功能在真实的调音台上得到确认，Windows、macOS 和 BSD 的文件只在测试机器上打开过，没有连接调音台。请不要第一次就在直播中使用，并先备份你的设置。最简单的方式是使用下面介绍的 rpm、deb 或 Arch 软件源：OpenStentor 会随系统一起更新。所有文件也都在[版本页面](https://github.com/BaptGosse/OpenStentor/releases)。
 
-下面分别介绍 [Windows](#windows)、[macOS](#macos) 和 Linux。各个系统上哪些功能可用，见 [platforms.md](platforms.md)。
+下面分别介绍 [Windows](#windows)、[macOS](#macos)、[FreeBSD](#freebsd)、[OpenBSD、NetBSD 和 DragonFly](#openbsd-netbsd-and-dragonfly) 和 Linux。各个系统上哪些功能可用，见 [platforms.md](platforms.md)。
 
 ## 文件名
 
@@ -15,6 +15,10 @@
 | Windows 10 | 32 位 x86 | `openstentor-<version>-windows-i686.msi` | 同一个 `-windows-setup.exe`；`-windows-i686-portable.exe` 和 `-windows-i686.zip` |
 | Windows 10、11 | 三种都适用 | `openstentor-<version>-windows.msixbundle`，签名之后才提供 | 旁边的 `openstentor-<version>-windows.appinstaller` |
 | macOS 12 及更高版本 | Apple 芯片和 Intel | `openstentor-<version>-macos-universal.dmg` | |
+| FreeBSD 14 | x86-64 | `openstentor-<version>-freebsd14-amd64.pkg` | |
+| FreeBSD 14 | ARM64 | `openstentor-<version>-freebsd14-aarch64.pkg` | |
+| FreeBSD 15 | x86-64 | `openstentor-<version>-freebsd15-amd64.pkg` | |
+| OpenBSD, NetBSD, DragonFly | x86-64 | `openstentor-<version>-openbsd-x86_64.tar.gz` | 用 `-netbsd-` 和 `-dragonfly-` 代替 `-openbsd-` |
 | Linux，glibc 2.35 及更高版本 | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`、`openstentor-<version>-1.*.x86_64.rpm`、`openstentor-<version>-linux-x86_64.tar.gz`、`openstentor-<version>-1-x86_64.pkg.tar.zst` |
 | Linux，glibc 2.35 及更高版本 | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`、`openstentor-<version>-1.*.aarch64.rpm`、`openstentor-<version>-linux-aarch64.tar.gz`、`openstentor-<version>-1-aarch64.pkg.tar.zst` |
 | Linux，glibc 2.35 及更高版本 | ARMv7，带硬件浮点 | `openstentor_<version>_armhf.deb` | `openstentor-<version>-linux-armv7.tar.gz` |
@@ -72,6 +76,32 @@ MSIX 第一次运行时，会把 `%APPDATA%\openstentor` 里的 Show 和资料�
 打开 `.dmg`，把 OpenStentor 拖到“应用程序”文件夹。这个应用还没有经过公证：第一次打开时，macOS 会拒绝运行；请进入“系统设置”，选择“隐私与安全性”，然后点按“仍要打开”。
 
 电平表监听的是调音台的 USB 音频，所以 macOS 会请求使用麦克风的权限。什么都不会被录下来，也不会被发送出去；拒绝的话，除了电平表，其余功能都照常使用。转换声音需要 ffmpeg：`brew install ffmpeg`。
+
+## FreeBSD
+
+选择与你的版本对应的 `.pkg`，14 或 15：软件包只能安装在它所针对的版本上。
+
+```
+sudo pkg add ./openstentor-<version>-freebsd14-amd64.pkg
+sudo pkg install libxkbcommon dejavu ffmpeg pipewire
+```
+
+它会创建 `openstentor` 组。要连接调音台，先加载驱动，加入这个组，再让规则把调音台交给它。已插上的调音台会自动获得该组；脚本用于机器启动时就已经在的调音台：
+
+```
+sudo kldload hidraw
+sudo sysrc -f /boot/loader.conf hidraw_load=YES
+sudo pw groupmod openstentor -m "$USER"
+sudo sysrc openstentor_hidraw_enable=YES
+sudo service devd restart
+sudo service openstentor_hidraw start
+```
+
+重新登录，让组生效。如果 OpenStentor 提示无权打开调音台，它的页面上有同样的步骤。窗口需要一种字体、一个 X11 或 Wayland 会话和 `libxkbcommon`；转换声音需要 ffmpeg，试听需要 `pw-play`。你挂载了音效垫存储（例如 `sudo mount -t msdosfs /dev/da0s1 /mnt`）或桌面替你挂载时，才会用到它；OpenStentor 从不挂载或格式化磁盘。在虚拟机里试过，没有连接调音台：[platforms.md](platforms.md#freebsd)。
+
+## OpenBSD、NetBSD 和 DragonFly
+
+在根目录解压压缩包，文件会放进 `/usr/local`：`sudo tar -xzf openstentor-<version>-openbsd-x86_64.tar.gz -C /`。窗口需要一种字体、libxkbcommon 和一个 X11 会话。这些系统只能用模拟调音台打开界面（`openstentor --demo`）：它们无法访问调音台，原因见 [platforms.md](platforms.md#openbsd-netbsd-and-dragonfly)。在虚拟机里试过，没有连接调音台。
 
 ## Linux
 
@@ -327,4 +357,4 @@ packaging/linux/stage.sh target/release/openstentor "$PWD/stage" /usr   # 可选
 
 ## 卸载
 
-使用你的包管理器（`dnf remove openstentor`、`apt remove openstentor`、`pacman -R openstentor`）。插着的调音台所对应的守护程序会一直运行，直到你把调音台拔掉，免得调音台卡死。如果你设置过内核参数，请在卸载软件包之前运行 `openstentor-protect undo`，或者在卸载之后从源代码目录里运行。偏好设置和 Show 仍留在 `~/.config/openstentor` 和 `~/.local/share/openstentor` 里；想删除的话，请手动删除。
+使用你的包管理器（`dnf remove openstentor`、`apt remove openstentor`、`pacman -R openstentor`，FreeBSD 上用 `pkg delete openstentor`）。其他 BSD 的压缩包没有卸载程序：删除 `tar -tzf` 列出的文件。插着的调音台所对应的守护程序会一直运行，直到你把调音台拔掉，免得调音台卡死。如果你设置过内核参数，请在卸载软件包之前运行 `openstentor-protect undo`，或者在卸载之后从源代码目录里运行。偏好设置和 Show 仍留在 `~/.config/openstentor` 和 `~/.local/share/openstentor` 里；想删除的话，请手动删除。

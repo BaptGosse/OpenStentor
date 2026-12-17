@@ -1,8 +1,8 @@
 # Установка OpenStentor
 
-**Это бета-версия (0.3.0).** Пакеты вышли, но на настоящей консоли подтверждено немногое, а файлы для Windows и macOS открывались только на тестовых машинах, без консоли. Не пользуйтесь ею впервые во время прямого эфира и сначала сохраните свои настройки. Проще всего подключить репозиторий rpm, deb или Arch, описанный ниже: тогда OpenStentor обновляется вместе с системой. Все файлы есть и на [странице выпусков](https://github.com/BaptGosse/OpenStentor/releases).
+**Это бета-версия (0.3.0).** Пакеты вышли, но на настоящей консоли подтверждено немногое, а файлы для Windows, macOS и BSD открывались только на тестовых машинах, без консоли. Не пользуйтесь ею впервые во время прямого эфира и сначала сохраните свои настройки. Проще всего подключить репозиторий rpm, deb или Arch, описанный ниже: тогда OpenStentor обновляется вместе с системой. Все файлы есть и на [странице выпусков](https://github.com/BaptGosse/OpenStentor/releases).
 
-[Windows](#windows), [macOS](#macos) или Linux, см. ниже. Что работает в каждой системе, описано в
+[Windows](#windows), [macOS](#macos), [FreeBSD](#freebsd), [OpenBSD, NetBSD и DragonFly](#openbsd-netbsd-and-dragonfly) или Linux, см. ниже. Что работает в каждой системе, описано в
 [platforms.md](platforms.md).
 
 ## Имена файлов
@@ -17,6 +17,10 @@
 | Windows 10 | 32-разрядный x86 | `openstentor-<version>-windows-i686.msi` | тот же `-windows-setup.exe`; `-windows-i686-portable.exe` и `-windows-i686.zip` |
 | Windows 10, 11 | все три | `openstentor-<version>-windows.msixbundle`, только после подписи | `openstentor-<version>-windows.appinstaller` рядом |
 | macOS 12 и новее | Apple silicon и Intel | `openstentor-<version>-macos-universal.dmg` | |
+| FreeBSD 14 | x86-64 | `openstentor-<version>-freebsd14-amd64.pkg` | |
+| FreeBSD 14 | ARM64 | `openstentor-<version>-freebsd14-aarch64.pkg` | |
+| FreeBSD 15 | x86-64 | `openstentor-<version>-freebsd15-amd64.pkg` | |
+| OpenBSD, NetBSD, DragonFly | x86-64 | `openstentor-<version>-openbsd-x86_64.tar.gz` | `-netbsd-` и `-dragonfly-` вместо `-openbsd-` |
 | Linux, glibc 2.35 и новее | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.*.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz`, `openstentor-<version>-1-x86_64.pkg.tar.zst` |
 | Linux, glibc 2.35 и новее | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`, `openstentor-<version>-1.*.aarch64.rpm`, `openstentor-<version>-linux-aarch64.tar.gz`, `openstentor-<version>-1-aarch64.pkg.tar.zst` |
 | Linux, glibc 2.35 и новее | ARMv7 с аппаратной плавающей запятой | `openstentor_<version>_armhf.deb` | `openstentor-<version>-linux-armv7.tar.gz` |
@@ -89,6 +93,32 @@ msiexec /x openstentor-<version>-windows-x86_64.msi /qn
 
 Индикаторы уровня слушают звук USB консоли, поэтому macOS спросит доступ к микрофону. Ничего не записывается и не
 отправляется. Если отказать, всё работает, кроме индикаторов. Для преобразования звуков нужен ffmpeg: `brew install ffmpeg`.
+
+## FreeBSD
+
+Возьмите `.pkg` своей версии, 14 или 15: пакет устанавливается только в ту версию, для которой он собран.
+
+```
+sudo pkg add ./openstentor-<version>-freebsd14-amd64.pkg
+sudo pkg install libxkbcommon dejavu ffmpeg pipewire
+```
+
+Он создаёт группу `openstentor`. Чтобы подключиться к консоли, загрузите драйвер, войдите в группу и позвольте правилу отдать ей консоль. Подключённая консоль получает группу сама; скрипт нужен для консолей, которые были на месте при запуске машины:
+
+```
+sudo kldload hidraw
+sudo sysrc -f /boot/loader.conf hidraw_load=YES
+sudo pw groupmod openstentor -m "$USER"
+sudo sysrc openstentor_hidraw_enable=YES
+sudo service devd restart
+sudo service openstentor_hidraw start
+```
+
+Войдите в систему заново, чтобы группа начала действовать. Если OpenStentor сообщает, что ему не разрешено открывать консоль, те же шаги описаны на его странице. Окну нужны шрифт, сеанс X11 или Wayland и `libxkbcommon`; для преобразования звуков нужен ffmpeg, для предпрослушивания нужен `pw-play`. Хранилище пэдов используется, когда вы его смонтируете, например командой `sudo mount -t msdosfs /dev/da0s1 /mnt`, или когда это делает ваш рабочий стол; OpenStentor никогда не монтирует и не форматирует диски. Проверено в виртуальной машине, без консоли: [platforms.md](platforms.md#freebsd).
+
+## OpenBSD, NetBSD и DragonFly
+
+Распакуйте архив в корень, и файлы окажутся в `/usr/local`: `sudo tar -xzf openstentor-<version>-openbsd-x86_64.tar.gz -C /`. Окну нужны шрифт, libxkbcommon и сеанс X11. Эти системы открывают интерфейс только с имитацией консоли (`openstentor --demo`): доступа к консоли у них нет, а причину объясняет [platforms.md](platforms.md#openbsd-netbsd-and-dragonfly). Проверено в виртуальной машине, без консоли.
 
 ## Linux
 
@@ -408,7 +438,7 @@ packaging/linux/stage.sh target/release/openstentor "$PWD/stage" /usr   # нео
 
 ## Удаление
 
-Воспользуйтесь менеджером пакетов (`dnf remove openstentor`, `apt remove openstentor`, `pacman -R openstentor`).
+Воспользуйтесь менеджером пакетов (`dnf remove openstentor`, `apt remove openstentor`, `pacman -R openstentor`, `pkg delete openstentor` во FreeBSD). У архивов остальных BSD нет программы удаления: удалите файлы, которые перечисляет `tar -tzf`.
 Сторож подключённой консоли работает, пока вы не отключите консоль, чтобы она
 не зависла. Если вы задавали параметр ядра, выполните `openstentor-protect undo` до удаления пакета или
 после него из дерева исходного кода. Настройки и шоу остаются в `~/.config/openstentor` и

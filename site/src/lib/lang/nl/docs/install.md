@@ -1,8 +1,8 @@
 # OpenStentor installeren
 
-**Dit is een bètaversie (0.3.0).** De pakketten zijn uit, maar er is weinig bevestigd op een echte console, en de bestanden voor Windows en macOS zijn alleen op testmachines geopend, zonder console. Gebruik haar niet voor het eerst tijdens een live-uitzending en bewaar eerst je instellingen. De kortste weg is de repository voor rpm, deb of Arch die hieronder staat: OpenStentor wordt dan met het systeem bijgewerkt. Alle bestanden staan ook op de [pagina met versies](https://github.com/BaptGosse/OpenStentor/releases).
+**Dit is een bètaversie (0.3.0).** De pakketten zijn uit, maar er is weinig bevestigd op een echte console, en de bestanden voor Windows, macOS en BSD zijn alleen op testmachines geopend, zonder console. Gebruik haar niet voor het eerst tijdens een live-uitzending en bewaar eerst je instellingen. De kortste weg is de repository voor rpm, deb of Arch die hieronder staat: OpenStentor wordt dan met het systeem bijgewerkt. Alle bestanden staan ook op de [pagina met versies](https://github.com/BaptGosse/OpenStentor/releases).
 
-[Windows](#windows), [macOS](#macos) of Linux hieronder. Wat op welk systeem werkt, staat in
+[Windows](#windows), [macOS](#macos), [FreeBSD](#freebsd), [OpenBSD, NetBSD en DragonFly](#openbsd-netbsd-and-dragonfly) of Linux hieronder. Wat op welk systeem werkt, staat in
 [platforms.md](platforms.md).
 
 ## Bestandsnamen
@@ -17,6 +17,10 @@ downloadknop kan worden berekend uit het systeem en de processor:
 | Windows 10 | 32-bit x86 | `openstentor-<version>-windows-i686.msi` | dezelfde `-windows-setup.exe`; `-windows-i686-portable.exe` en `-windows-i686.zip` |
 | Windows 10, 11 | alle drie | `openstentor-<version>-windows.msixbundle`, pas als het ondertekend is | `openstentor-<version>-windows.appinstaller` ernaast |
 | macOS 12 en nieuwer | Apple silicon en Intel | `openstentor-<version>-macos-universal.dmg` | |
+| FreeBSD 14 | x86-64 | `openstentor-<version>-freebsd14-amd64.pkg` | |
+| FreeBSD 14 | ARM64 | `openstentor-<version>-freebsd14-aarch64.pkg` | |
+| FreeBSD 15 | x86-64 | `openstentor-<version>-freebsd15-amd64.pkg` | |
+| OpenBSD, NetBSD, DragonFly | x86-64 | `openstentor-<version>-openbsd-x86_64.tar.gz` | `-netbsd-` en `-dragonfly-` in plaats van `-openbsd-` |
 | Linux, glibc 2.35 en nieuwer | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.*.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz`, `openstentor-<version>-1-x86_64.pkg.tar.zst` |
 | Linux, glibc 2.35 en nieuwer | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`, `openstentor-<version>-1.*.aarch64.rpm`, `openstentor-<version>-linux-aarch64.tar.gz`, `openstentor-<version>-1-aarch64.pkg.tar.zst` |
 | Linux, glibc 2.35 en nieuwer | ARMv7 met hardwarematige floating point | `openstentor_<version>_armhf.deb` | `openstentor-<version>-linux-armv7.tar.gz` |
@@ -91,6 +95,32 @@ toch".
 De niveaumeters luisteren naar de USB-audio van de console, dus macOS vraagt toegang tot de microfoon.
 Er wordt niets opgenomen of verstuurd; weiger je de toegang, dan werkt alles behalve de meters. Voor het omzetten van geluiden is
 ffmpeg nodig: `brew install ffmpeg`.
+
+## FreeBSD
+
+Neem de `.pkg` van je versie, 14 of 15: een pakket installeert alleen op de versie waarvoor het is gemaakt.
+
+```
+sudo pkg add ./openstentor-<version>-freebsd14-amd64.pkg
+sudo pkg install libxkbcommon dejavu ffmpeg pipewire
+```
+
+Het maakt de groep `openstentor` aan. Om een console te bereiken laad je het stuurprogramma, word je lid van de groep en laat je de regel haar de console geven. Een console die wordt aangesloten krijgt de groep vanzelf; het script is voor de consoles die er al waren toen de machine startte:
+
+```
+sudo kldload hidraw
+sudo sysrc -f /boot/loader.conf hidraw_load=YES
+sudo pw groupmod openstentor -m "$USER"
+sudo sysrc openstentor_hidraw_enable=YES
+sudo service devd restart
+sudo service openstentor_hidraw start
+```
+
+Log opnieuw in zodat de groep meetelt. Zegt OpenStentor dat het de console niet mag openen, dan staan dezelfde stappen op zijn pagina. Het venster heeft een lettertype, een X11- of Wayland-sessie en `libxkbcommon` nodig; geluiden omzetten vraagt om ffmpeg en voorbeluisteren om `pw-play`. De padopslag wordt gebruikt als je hem koppelt, bijvoorbeeld met `sudo mount -t msdosfs /dev/da0s1 /mnt`, of als je bureaublad dat doet; OpenStentor koppelt of formatteert nooit een schijf. Uitgeprobeerd in een virtuele machine, zonder console: [platforms.md](platforms.md#freebsd).
+
+## OpenBSD, NetBSD en DragonFly
+
+Pak het archief uit in de root, waardoor de bestanden in `/usr/local` komen: `sudo tar -xzf openstentor-<version>-openbsd-x86_64.tar.gz -C /`. Het venster heeft een lettertype, libxkbcommon en een X11-sessie nodig. Deze systemen openen de interface alleen met de gesimuleerde console (`openstentor --demo`): ze hebben geen toegang tot de console, en [platforms.md](platforms.md#openbsd-netbsd-and-dragonfly) zegt waarom. Uitgeprobeerd in een virtuele machine, zonder console.
 
 ## Linux
 
@@ -408,7 +438,7 @@ duurt van enkele minuten tot een half uur en vraagt ongeveer 7 GB vrij geheugen.
 
 ## Verwijderen
 
-Gebruik je pakketbeheerder (`dnf remove openstentor`, `apt remove openstentor`, `pacman -R openstentor`).
+Gebruik je pakketbeheerder (`dnf remove openstentor`, `apt remove openstentor`, `pacman -R openstentor`, `pkg delete openstentor` op FreeBSD). De archieven van de andere BSD’s hebben geen verwijderprogramma: verwijder de bestanden die `tar -tzf` toont.
 De bewaker van een aangesloten console blijft draaien tot je de console loskoppelt, zodat de console niet
 vastloopt. Als je de kernelparameter hebt ingesteld, voer dan `openstentor-protect undo` uit voordat je het pakket verwijdert, of
 daarna vanuit de bronmap. Voorkeuren en shows blijven staan in `~/.config/openstentor` en

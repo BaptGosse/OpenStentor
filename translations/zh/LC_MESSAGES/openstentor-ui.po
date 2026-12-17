@@ -14225,6 +14225,11 @@ msgstr "调音台已不再连接"
 msgid "several consoles are connected, and telling their disks apart was never tried on this system"
 msgstr "连接了多台调音台，而且在这个系统上还没试过如何区分它们的磁盘"
 
+#: crates/device/src/platform/freebsd.rs
+#, rust-format
+msgid "reaching the console's SD card is not available on this system"
+msgstr "这个系统无法访问调音台的 SD 卡"
+
 #: crates/device/src/platform/other.rs
 #, rust-format
 msgid "reaching the console's storage is not available on this system"
@@ -14397,6 +14402,26 @@ msgstr "仅在下次重启前有效：\n"
 
 #: crates/device/src/remedy.rs
 #, rust-format
+msgid "Load the driver that gives programs raw access to USB HID devices, now and at every start."
+msgstr "加载让程序直接访问 USB HID 设备的驱动，立即加载，并在每次启动时加载。"
+
+#: crates/device/src/remedy.rs
+#, rust-format
+msgid "Join the group that may open the console, then log in again."
+msgstr "加入有权打开调音台的组，然后重新登录。"
+
+#: crates/device/src/remedy.rs
+#, rust-format
+msgid "Give that group the console that is plugged in now."
+msgstr "把现在已连接的调音台交给这个组。"
+
+#: crates/device/src/remedy.rs
+#, rust-format
+msgid "OpenStentor connects by itself as soon as the rule is active."
+msgstr "规则生效后，OpenStentor 会自动连接。"
+
+#: crates/device/src/remedy.rs
+#, rust-format
 msgid "Install the rule that gives your user access to the console."
 msgstr "安装让你的用户可以访问调音台的规则。"
 
@@ -14404,11 +14429,6 @@ msgstr "安装让你的用户可以访问调音台的规则。"
 #, rust-format
 msgid "Apply it without restarting."
 msgstr "无需重启即可应用。"
-
-#: crates/device/src/remedy.rs
-#, rust-format
-msgid "OpenStentor connects by itself as soon as the rule is active."
-msgstr "规则生效后，OpenStentor 会自动连接。"
 
 #: crates/device/src/remedy.rs
 #, rust-format

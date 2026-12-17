@@ -14283,6 +14283,11 @@ msgstr "de console is niet meer verbonden"
 msgid "several consoles are connected, and telling their disks apart was never tried on this system"
 msgstr "er zijn meerdere consoles verbonden en hun schijven uit elkaar houden is op dit systeem nooit geprobeerd"
 
+#: crates/device/src/platform/freebsd.rs
+#, rust-format
+msgid "reaching the console's SD card is not available on this system"
+msgstr "de SD-kaart van de console bereiken is op dit systeem niet beschikbaar"
+
 #: crates/device/src/platform/other.rs
 #, rust-format
 msgid "reaching the console's storage is not available on this system"
@@ -14455,6 +14460,26 @@ msgstr "Alleen tot de volgende herstart:\n"
 
 #: crates/device/src/remedy.rs
 #, rust-format
+msgid "Load the driver that gives programs raw access to USB HID devices, now and at every start."
+msgstr "Laad het stuurprogramma dat programma’s rechtstreeks toegang geeft tot USB-HID-apparaten, nu en bij elke start."
+
+#: crates/device/src/remedy.rs
+#, rust-format
+msgid "Join the group that may open the console, then log in again."
+msgstr "Word lid van de groep die de console mag openen en log daarna opnieuw in."
+
+#: crates/device/src/remedy.rs
+#, rust-format
+msgid "Give that group the console that is plugged in now."
+msgstr "Geef die groep de console die nu is aangesloten."
+
+#: crates/device/src/remedy.rs
+#, rust-format
+msgid "OpenStentor connects by itself as soon as the rule is active."
+msgstr "OpenStentor verbindt zelf zodra de regel actief is."
+
+#: crates/device/src/remedy.rs
+#, rust-format
 msgid "Install the rule that gives your user access to the console."
 msgstr "Installeer de regel die jouw gebruiker toegang tot de console geeft."
 
@@ -14462,11 +14487,6 @@ msgstr "Installeer de regel die jouw gebruiker toegang tot de console geeft."
 #, rust-format
 msgid "Apply it without restarting."
 msgstr "Pas hem toe zonder te herstarten."
-
-#: crates/device/src/remedy.rs
-#, rust-format
-msgid "OpenStentor connects by itself as soon as the rule is active."
-msgstr "OpenStentor verbindt zelf zodra de regel actief is."
 
 #: crates/device/src/remedy.rs
 #, rust-format

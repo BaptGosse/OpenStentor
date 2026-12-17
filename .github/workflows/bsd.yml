@@ -1,0 +1,250 @@
+name: BSD
+
+# Builds OpenStentor for the BSDs in virtual machines (vmactions, pinned by commit), then tries the
+# files in the machine that made them, without a console: install, --version, the pages drawn with
+# the simulated console and no graphics card, update, remove.
+#
+# - FreeBSD 14 and 15 on x86-64: built in the machine, packaged as a .pkg with `pkg create`.
+# - FreeBSD 14 on ARM64: cross-compiled on Linux (a machine of this processor builds it too slowly),
+#   packaged and installed in an ARM64 machine, without the pages.
+# - OpenBSD, NetBSD and DragonFly on x86-64: an archive .tar.gz, tried as an extraction. They never
+#   had a console: see docs/platforms.md. A failure there does not stop the others.
+#
+# Called by builds.yml, whose release job takes the files named dist-bsd-*. Started by hand, it keeps
+# them as artifacts of the run. Systems: any of freebsd freebsd-arm64 openbsd netbsd dragonfly,
+# separated by spaces.
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Version in the file names, without the leading v (default: the one of Cargo.toml)"
+        required: false
+        type: string
+        default: ""
+      systems:
+        description: "Systems to build, separated by spaces"
+        required: false
+        type: string
+        default: "freebsd freebsd-arm64 openbsd netbsd dragonfly"
+      proof:
+        description: "Try the files in the machine"
+        required: false
+        type: boolean
+        default: true
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version in the file names, without the leading v (default: the one of Cargo.toml)"
+        required: false
+        type: string
+      systems:
+        description: "Systems to build: freebsd freebsd-arm64 openbsd netbsd dragonfly, separated by spaces"
+        required: false
+        type: string
+        default: "freebsd freebsd-arm64 openbsd netbsd dragonfly"
+      proof:
+        description: "Try the files in the machine"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  meta:
+    name: Version
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      systems: ${{ steps.v.outputs.systems }}
+      others: ${{ steps.v.outputs.others }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: Cargo.toml
+          sparse-checkout-cone-mode: false
+      - id: v
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_SYSTEMS: ${{ inputs.systems }}
+        run: |
+          version=${INPUT_VERSION:-$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)}
+          case "$version" in
+            *[!0-9A-Za-z.+~-]* | "") echo "invalid version: $version" >&2; exit 1 ;;
+          esac
+          systems=" ${INPUT_SYSTEMS:-freebsd freebsd-arm64 openbsd netbsd dragonfly} "
+          others=""
+          for os in openbsd netbsd dragonfly; do
+            case "$systems" in *" $os "*) others="$others${others:+,}\"$os\"" ;; esac
+          done
+          {
+            echo "version=$version"
+            echo "systems=$systems"
+            echo "others=[$others]"
+          } >> "$GITHUB_OUTPUT"
+
+  freebsd:
+    name: FreeBSD ${{ matrix.release }} x86-64
+    needs: meta
+    if: contains(needs.meta.outputs.systems, ' freebsd ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        release: ["14.5", "15.2"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build, package and try in FreeBSD
+        uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          PROOF: ${{ inputs.proof }}
+        with:
+          release: ${{ matrix.release }}
+          mem: 12288
+          cpu: 4
+          envs: "VERSION PROOF"
+          prepare: sh packaging/bsd/prepare.sh freebsd
+          run: |
+            set -eu
+            sh packaging/bsd/build.sh freebsd "$VERSION"
+            if [ "$PROOF" = true ]; then sh packaging/bsd/proof.sh freebsd "$VERSION"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-bsd-freebsd${{ startsWith(matrix.release, '14') && '14' || '15' }}-amd64
+          path: dist/*
+          if-no-files-found: error
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bsd-pages-freebsd${{ matrix.release }}
+          path: pictures
+          if-no-files-found: ignore
+          retention-days: 14
+
+  freebsd-arm64:
+    name: FreeBSD 14 ARM64
+    needs: meta
+    if: contains(needs.meta.outputs.systems, ' freebsd-arm64 ')
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compile on Linux for FreeBSD
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld zstd pkg-config
+          rustup toolchain install stable --profile minimal --target aarch64-unknown-freebsd
+          rustup default stable
+          mkdir -p arm64
+          packaging/bsd/cross-arm64.sh 14.5 "$RUNNER_TEMP/cross" "$PWD/arm64/openstentor"
+          packaging/third-party-notices.py "$PWD/arm64/notices.txt" aarch64-unknown-freebsd
+      - name: Package and try in FreeBSD on ARM64
+        uses: vmactions/freebsd-vm@ce0e1b31d546d0c27ad43c9ec18f10bca2487915 # v1.6.1
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          PROOF: ${{ inputs.proof }}
+        with:
+          release: "14.5"
+          arch: aarch64
+          mem: 4096
+          envs: "VERSION PROOF"
+          prepare: pkg install -y ca_root_nss
+          run: |
+            set -eu
+            NOTICES="$PWD/arm64/notices.txt" sh packaging/bsd/build.sh freebsd "$VERSION" arm64/openstentor
+            if [ "$PROOF" = true ]; then sh packaging/bsd/proof.sh freebsd "$VERSION" --no-pages; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-bsd-freebsd14-arm64
+          path: dist/*
+          if-no-files-found: error
+
+  others:
+    name: ${{ matrix.os }} x86-64
+    needs: meta
+    if: needs.meta.outputs.others != '[]'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(needs.meta.outputs.others) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build, package and try in OpenBSD
+        if: matrix.os == 'openbsd'
+        uses: vmactions/openbsd-vm@f1ca8bc8ecc5b6ef7218e5b914836e067e1546d3 # v1.4.9
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          PROOF: ${{ inputs.proof }}
+        with:
+          release: "8.0"
+          mem: 12288
+          cpu: 4
+          envs: "VERSION PROOF"
+          prepare: sh packaging/bsd/prepare.sh openbsd
+          run: |
+            set -eu
+            sh packaging/bsd/build.sh openbsd "$VERSION"
+            if [ "$PROOF" = true ]; then sh packaging/bsd/proof.sh openbsd "$VERSION"; fi
+      - name: Build, package and try in NetBSD
+        if: matrix.os == 'netbsd'
+        uses: vmactions/netbsd-vm@5957cf330aef2e6ddc63c604364c99ce2e02b91d # v1.5.3
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          PROOF: ${{ inputs.proof }}
+        with:
+          release: "11.1"
+          mem: 12288
+          cpu: 4
+          envs: "VERSION PROOF"
+          prepare: sh packaging/bsd/prepare.sh netbsd
+          run: |
+            set -eu
+            sh packaging/bsd/build.sh netbsd "$VERSION"
+            if [ "$PROOF" = true ]; then sh packaging/bsd/proof.sh netbsd "$VERSION"; fi
+      - name: Build, package and try in DragonFly
+        if: matrix.os == 'dragonfly'
+        uses: vmactions/dragonflybsd-vm@84881684c8771163f1dd37820a358aa3cd8bc2f2 # v1.3.5
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          PROOF: ${{ inputs.proof }}
+        with:
+          release: "6.4.2"
+          mem: 12288
+          cpu: 4
+          envs: "VERSION PROOF"
+          prepare: sh packaging/bsd/prepare.sh dragonfly
+          run: |
+            set -eu
+            sh packaging/bsd/build.sh dragonfly "$VERSION"
+            if [ "$PROOF" = true ]; then sh packaging/bsd/proof.sh dragonfly "$VERSION"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-bsd-${{ matrix.os }}-x86_64
+          path: dist/*
+          if-no-files-found: error
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bsd-pages-${{ matrix.os }}
+          path: pictures
+          if-no-files-found: ignore
+          retention-days: 14

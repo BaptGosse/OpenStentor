@@ -21,7 +21,9 @@ de las comprobaciones de [tests/15-platforms.md](tests/15-platforms.md).
 | Windows 11 | ARM64 | `aarch64-pc-windows-msvc` | compilación cruzada en Windows Server 2025 |
 | Windows 10 | x86 de 32 bits | `i686-pc-windows-msvc` | compilación cruzada en Windows Server 2025 |
 | macOS 12 y posteriores | Apple silicon e Intel | los dos en una sola aplicación | en macOS 15 |
-| FreeBSD, NetBSD | x86-64 | `x86_64-unknown-freebsd`, `x86_64-unknown-netbsd` | solo comprobado por el compilador, sin paquete |
+| FreeBSD 14 y 15 | x86-64 | `x86_64-unknown-freebsd` | en una máquina virtual de cada versión, como `.pkg` |
+| FreeBSD 14 | ARM64 | `aarch64-unknown-freebsd` | compilado de forma cruzada en Linux, instalado en una máquina virtual ARM64 |
+| OpenBSD 8.0, NetBSD 11.1, DragonFly 6.4 | x86-64 | `x86_64-unknown-openbsd`, `-netbsd`, `-dragonfly` | en una máquina virtual, como archivo comprimido; un fallo ahí no detiene nada más |
 | Linux | POWER, IBM Z (big-endian) | `powerpc64le-`, `s390x-unknown-linux-gnu` | solo comprobado por el compilador, sin paquete |
 
 Ningún código depende de SSE, de NEON ni del orden de los bytes en la memoria. Los procesadores de 32 bits necesitan instrucciones
@@ -34,11 +36,11 @@ es compatible.
 
 | | Linux | Windows | macOS | BSD |
 |-|-------|---------|-------|-----|
-| Consola: faders, pads, ajustes, shows | funciona | escrito | escrito | sin acceso a la consola; la demostración funciona |
-| Conectar y desconectar | lo avisa el sistema | se consulta cada segundo | se consulta cada segundo | no |
-| Protección contra bloqueos | guardián o kernel, se comprueba antes de abrir | mira [más abajo](#freeze-protection) | mira más abajo | no procede |
-| Varias consolas | sí | sí, se rechaza el almacenamiento mientras haya dos conectadas | igual que Windows | no |
-| Almacenamiento de pads y tarjeta SD | udisks | escrito | escrito | no |
+| Consola: faders, pads, ajustes, shows | funciona | escrito | escrito | FreeBSD: escrito. Los demás: sin acceso a la consola, la demo funciona |
+| Conectar y desconectar | lo avisa el sistema | se consulta cada segundo | se consulta cada segundo | FreeBSD: buscado cada dos segundos. Los demás: no |
+| Protección contra bloqueos | guardián o kernel, se comprueba antes de abrir | mira [más abajo](#freeze-protection) | mira más abajo | FreeBSD: véase más abajo. Los demás: sin consola |
+| Varias consolas | sí | sí, se rechaza el almacenamiento mientras haya dos conectadas | igual que Windows | FreeBSD: sí, almacenamiento rechazado mientras haya dos conectadas. Los demás: no |
+| Almacenamiento de pads y tarjeta SD | udisks | escrito | escrito | FreeBSD: el almacenamiento de los pads cuando está montado, no la tarjeta. Los demás: no |
 | Medidores de nivel | PipeWire | WASAPI, escrito | Core Audio, escrito | no |
 | Grabar en el ordenador el sonido de la consola | PipeWire | no | no | no |
 | Reproducir grabaciones | `pw-play` | la propia aplicación | la propia aplicación | `pw-play` si está instalado |
@@ -80,6 +82,8 @@ En Windows y macOS:
 La comprobación E15-30 resolverá la cuestión. Si la consola se bloquea cuando se cierra OpenStentor, el remedio es mantener
 OpenStentor en ejecución.
 
+En FreeBSD, `hidraw(4)` solo lee la tubería de interrupciones mientras su nodo está abierto, y se rechaza una segunda apertura (`EBUSY`). No se observó allí si la consola se congela cuando nada la lee. OpenStentor hace lo que en Windows y macOS: la primera conexión arranca un lector que se queda hasta que se desconecta la consola o se cierra OpenStentor, de modo que ningún otro programa puede abrir el nodo entretanto. La comprobación E15-72 resuelve la cuestión.
+
 ## Almacenamiento de la consola
 
 La consola presta su almacenamiento de pads y su tarjeta SD como discos USB. OpenStentor los reconoce por su
@@ -91,6 +95,7 @@ identidad y por sus carpetas, y nunca toca otro disco.
   almacenamiento forma parte del mismo dispositivo USB que la interfaz de control y la tarjeta de sonido, y Windows
   lo apagaría todo. Esto pasa por Windows PowerShell; un ordenador cuya política prohíba
   `Add-Type` (modo de lenguaje restringido, Windows en modo S) no puede usar las transferencias.
+- FreeBSD: `geom disk list` y `mount -p`; véase [BSD](#bsd).
 - macOS: `diskutil`, y `system_profiler` para la identidad USB de cada disco. Cuando no dice nada, la tarjeta
   SD se reconoce solo por su nombre y su carpeta.
 
@@ -135,6 +140,30 @@ openstentor --renderer software
 
 `--renderer gpu` prohíbe la alternativa. La variable `SLINT_BACKEND` (`winit-software`,
 `winit-femtovg`) hace lo mismo y desactiva la alternativa automática.
+
+## BSD
+
+Cada archivo BSD se probó en una máquina virtual, sin consola: instalado, iniciado con `--version`, todas las páginas dibujadas con la consola simulada y sin tarjeta gráfica, actualizado y retirado (`.github/workflows/bsd.yml`). Ningún BSD ha visto una consola real.
+
+### FreeBSD
+
+La consola pasa por `hidraw(4)`, leído en `sys/dev/hid/hidraw.c` de FreeBSD 15.
+
+- El módulo `hidraw` debe estar cargado (`kldload hidraw`). El núcleo de la 14.2 en adelante incluye la parte USB de la pila HID (`usbhid`); los anteriores no se miraron.
+- `/dev/hidrawN` se abre una sola vez (una segunda apertura da `EBUSY`) y pertenece a root, grupo `operator`, modo 0600. El paquete crea el grupo `openstentor`, y una regla `devd` le da los nodos del fabricante `19f7`. Un script hace lo mismo con los nodos que ya están cuando arranca la máquina ([install.md](install.md#freebsd)).
+- Los informes se leen y se escriben como en Linux: un `read(2)` por informe, y el primer byte de una escritura es el número del informe. Las escrituras hacia la consola son las de Linux, del mismo código, en el mismo orden y al mismo ritmo.
+- FreeBSD rechaza una escritura antes de enviarla cuando tiene más bytes de los que cabe en el informe de salida (`ENOBUFS`) o cuando la interfaz no tiene tubería de interrupciones de salida (`ENODEV`); no recurre a una transferencia de control como hace Linux. Entonces nada llega a la consola, y OpenStentor lo dice.
+- Las consolas salen del árbol de dispositivos (`sysctl dev.hidraw dev.hidbus dev.usbhid`): identificador USB, número de serie, versión y puerto. El descriptor de informe no se lee, lo que exige una `ioctl`: solo se reconocen los identificadores USB de la tabla, y un dispositivo USB que muestra varias interfaces HID se rechaza en lugar de adivinarse. Los nodos de `/dev` se miran cada dos segundos. Desconectar termina las lecturas con `EIO`; OpenStentor se reconecta cuando la consola vuelve.
+- Almacenamiento de los pads: se usa cuando está montado, por ti (`mount -t msdosfs`) o por tu escritorio. OpenStentor nunca monta un disco, nunca formatea ninguno, y solo desmonta el volumen que se le dio (`umount`, que exige el permiso). El disco se reconoce por su descripción en `geom disk list` y por su carpeta, nunca por su identificador USB: el almacenamiento se rechaza mientras haya dos consolas conectadas. La tarjeta SD es exFAT, que FreeBSD solo lee con un port, y no da etiqueta: no se ofrece.
+- Sonido: la escucha previa y los sonidos de los pads pasan por `pw-play` cuando PipeWire está instalado. Los medidores de nivel, la grabación del sonido de la consola y el traslado de aplicaciones entre canales exigen lo que PipeWire solo dice con ALSA, en Linux: las páginas dicen que no está disponible en este sistema. El complemento OSS de PipeWire no se probó.
+- Carpetas, papelera, notificaciones y portales siguen las convenciones de freedesktop, por D-Bus donde el escritorio lo ofrece.
+
+### OpenBSD, NetBSD y DragonFly
+
+Compilan, y la ventana se abre con la consola simulada (`openstentor --demo`). La consola en sí no se ofrece; la aplicación dice «Este sistema todavía no puede acceder a la consola.» No se empezó, porque una suposición errónea escribe en una consola real:
+
+- OpenBSD y NetBSD (`sys/dev/usb/uhid.c`, `sys/dev/hid/uhid.c`) conectan un nodo `uhid` por cada número de informe de una interfaz. La consola usa cuatro (de 1 a 4): un transporte abriría cuatro nodos y escribiría sin el número del informe, que el nodo añade por sí mismo. Nada de esto se probó, y sin `ioctl` nada dice qué nodo es qué consola.
+- DragonFly conserva el antiguo `uhid(4)` de FreeBSD, que aquí no se leyó.
 
 ## Dónde está el código
 

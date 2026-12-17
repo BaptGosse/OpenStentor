@@ -14279,6 +14279,11 @@ msgstr ""
 msgid "several consoles are connected, and telling their disks apart was never tried on this system"
 msgstr ""
 
+#: crates/device/src/platform/freebsd.rs
+#, rust-format
+msgid "reaching the console's SD card is not available on this system"
+msgstr ""
+
 #: crates/device/src/platform/other.rs
 #, rust-format
 msgid "reaching the console's storage is not available on this system"
@@ -14451,17 +14456,32 @@ msgstr ""
 
 #: crates/device/src/remedy.rs
 #, rust-format
+msgid "Load the driver that gives programs raw access to USB HID devices, now and at every start."
+msgstr ""
+
+#: crates/device/src/remedy.rs
+#, rust-format
+msgid "Join the group that may open the console, then log in again."
+msgstr ""
+
+#: crates/device/src/remedy.rs
+#, rust-format
+msgid "Give that group the console that is plugged in now."
+msgstr ""
+
+#: crates/device/src/remedy.rs
+#, rust-format
+msgid "OpenStentor connects by itself as soon as the rule is active."
+msgstr ""
+
+#: crates/device/src/remedy.rs
+#, rust-format
 msgid "Install the rule that gives your user access to the console."
 msgstr ""
 
 #: crates/device/src/remedy.rs
 #, rust-format
 msgid "Apply it without restarting."
-msgstr ""
-
-#: crates/device/src/remedy.rs
-#, rust-format
-msgid "OpenStentor connects by itself as soon as the rule is active."
 msgstr ""
 
 #: crates/device/src/remedy.rs

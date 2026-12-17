@@ -3,7 +3,7 @@
 	import Choice from '#lib/components/Choice.svelte';
 	import Command from '#lib/components/Command.svelte';
 	import { SOURCE } from '#lib/config.ts';
-	import { archiveFor, FAMILIES, isBeta, madeFor, portableFor, setupFor, storeFor, SYSTEMS } from '#lib/downloads.ts';
+	import { archiveFor, BSDS, FAMILIES, isBeta, madeFor, portableFor, setupFor, storeFor, SYSTEMS } from '#lib/downloads.ts';
 	import { formatSize } from '#lib/format.ts';
 	import { typo } from '#lib/i18n.ts';
 	import { fromRepository, fromSource } from '#lib/install.ts';
@@ -19,8 +19,9 @@
 	const text = $derived(needed(page.data.download));
 	const choice = $derived(machine.choice);
 	const linux = $derived(choice.system === 'linux');
-	const processors = $derived(madeFor(choice.system, choice.family));
-	const name = $derived(linux ? text.families[choice.family] : text.systems[choice.system]);
+	const bsd = $derived(choice.system === 'bsd');
+	const processors = $derived(madeFor(choice.system, choice.family, choice.bsd));
+	const name = $derived(linux ? text.families[choice.family] : bsd ? text.bsds[choice.bsd] : text.systems[choice.system]);
 	const full = $derived([linux && choice.family === 'other' ? 'Linux' : name, choice.system === 'macos' ? '' : text.processors[choice.processor]].filter(Boolean).join(', '));
 	const source = $derived(fromSource(choice.family, SOURCE, choice.system));
 	const setup = $derived(machine.release ? setupFor(machine.release.assets, choice.system) : null);
@@ -29,6 +30,7 @@
 	const repository = $derived(linux && machine.file ? fromRepository(choice.family) : null);
 	const all = $derived(pathOf('downloads', lang, page.data.offered));
 	const store = $derived(storeFor(choice.system));
+	const bsdInstall = $derived(bsd && machine.file ? (machine.file.name.endsWith('.pkg') ? `sudo pkg add ./${machine.file.name}` : `sudo tar -xzf ${machine.file.name} -C /`) : null);
 
 	$effect(() => {
 		if (processors.length && !processors.includes(choice.processor)) choice.processor = 'x86-64';
@@ -43,6 +45,7 @@
 	<div class="chooser">
 		<Choice titled legend={text.system} options={SYSTEMS.map((value) => ({ value, label: text.systems[value] }))} bind:value={choice.system} />
 		{#if linux}<Choice titled legend={text.family} options={FAMILIES.map((value) => ({ value, label: text.families[value] }))} bind:value={choice.family} />{/if}
+		{#if bsd}<Choice titled legend={text.bsd} options={BSDS.map((value) => ({ value, label: text.bsds[value] }))} bind:value={choice.bsd} />{/if}
 		{#if choice.system !== 'macos'}
 			<Choice titled legend={text.processor} options={processors.map((value) => ({ value, label: text.processors[value] }))} bind:value={choice.processor} />
 		{/if}
@@ -73,6 +76,12 @@
 				<h3>{typo(text.repository.title, lang)}</h3>
 				<p>{typo(text.repository.text, lang)}</p>
 				<Command code={repository} copy={text.copy} copied={text.copied} />
+			</div>
+		{/if}
+		{#if bsdInstall}
+			<div class="way">
+				<p>{typo(text.bsdNote, lang)}</p>
+				<Command code={bsdInstall} copy={text.copy} copied={text.copied} />
 			</div>
 		{/if}
 		{#if source}

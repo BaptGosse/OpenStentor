@@ -10,7 +10,7 @@ import { pieces } from '../src/lib/guides/index.ts';
 import { ALL, done, leaves, load, modelPath, part, shape, type Messages, type PageId } from './support.ts';
 
 /** Words that are the same in every language of sound people, or that no one translates. */
-const KEPT = [HOST.name, HOST.street, PUBLISHER.form === 'named' ? PUBLISHER.name : '', NAME, COMPATIBLE, 'RØDECaster', 'RØDE', 'Linux', 'Windows', 'macOS', 'Fedora', 'Debian', 'Ubuntu', 'Arch', 'Intel', 'AMD', 'ARM', 'RISC-V', 'PipeWire', 'GitHub', 'USB', 'SHA-256', 'PKGBUILD', 'Rust', 'Pro', 'II', 'Duo', 'EQ'];
+const KEPT = [HOST.name, HOST.street, PUBLISHER.form === 'named' ? PUBLISHER.name : '', NAME, COMPATIBLE, 'RØDECaster', 'RØDE', 'Linux', 'Windows', 'macOS', 'BSD', 'FreeBSD', 'OpenBSD', 'NetBSD', 'DragonFly', 'Fedora', 'Debian', 'Ubuntu', 'Arch', 'Intel', 'AMD', 'ARM', 'RISC-V', 'PipeWire', 'GitHub', 'USB', 'SHA-256', 'PKGBUILD', 'Rust', 'Pro', 'II', 'Duo', 'EQ'];
 /** Loanwords that stay the same where the sound people of a country use them. A translator may add one here, with a reason in the commit. */
 const LOANWORDS = new Set(['web', 'tests', 'test', 'guides', 'guide', 'shows', 'show', 'fader', 'faders', 'pad', 'pads', 'mix', 'mixes', 'chat', 'gain', 'firmware', 'mute', 'download', 'distribution', 'contact', 'console', 'source', 'version', 'no', 'ok', 'vu', 'file', 'beta', 'commit', 'crate', 'hardware', 'total']);
 

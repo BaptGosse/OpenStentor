@@ -705,9 +705,17 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  bsd:
+    name: BSD
+    needs: meta
+    if: contains(needs.meta.outputs.systems, 'others') && !contains(needs.meta.outputs.systems, 'checks')
+    uses: ./.github/workflows/bsd.yml
+    with:
+      version: ${{ needs.meta.outputs.version }}
+
   release:
     name: Checksums, provenance, draft release
-    needs: [meta, sources, linux, linux-cross, linux-musl, arch, rpm, windows, windows-bundle, macos, pages]
+    needs: [meta, sources, linux, linux-cross, linux-musl, arch, rpm, windows, windows-bundle, macos, pages, bsd]
     if: needs.meta.outputs.draft == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 20

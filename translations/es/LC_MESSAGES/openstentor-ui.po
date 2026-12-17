@@ -14283,6 +14283,11 @@ msgstr "la consola ya no está conectada"
 msgid "several consoles are connected, and telling their disks apart was never tried on this system"
 msgstr "hay varias consolas conectadas y nunca se probó distinguir sus discos en este sistema"
 
+#: crates/device/src/platform/freebsd.rs
+#, rust-format
+msgid "reaching the console's SD card is not available on this system"
+msgstr "el acceso a la tarjeta SD de la consola no está disponible en este sistema"
+
 #: crates/device/src/platform/other.rs
 #, rust-format
 msgid "reaching the console's storage is not available on this system"
@@ -14455,6 +14460,26 @@ msgstr "Solo hasta el próximo reinicio:\n"
 
 #: crates/device/src/remedy.rs
 #, rust-format
+msgid "Load the driver that gives programs raw access to USB HID devices, now and at every start."
+msgstr "Carga el controlador que da a los programas acceso directo a los dispositivos USB HID, ahora y en cada arranque."
+
+#: crates/device/src/remedy.rs
+#, rust-format
+msgid "Join the group that may open the console, then log in again."
+msgstr "Únete al grupo que puede abrir la consola y vuelve a iniciar sesión."
+
+#: crates/device/src/remedy.rs
+#, rust-format
+msgid "Give that group the console that is plugged in now."
+msgstr "Da a ese grupo la consola que está conectada ahora."
+
+#: crates/device/src/remedy.rs
+#, rust-format
+msgid "OpenStentor connects by itself as soon as the rule is active."
+msgstr "OpenStentor se conecta solo en cuanto la regla esté activa."
+
+#: crates/device/src/remedy.rs
+#, rust-format
 msgid "Install the rule that gives your user access to the console."
 msgstr "Instala la regla que da a tu usuario acceso a la consola."
 
@@ -14462,11 +14487,6 @@ msgstr "Instala la regla que da a tu usuario acceso a la consola."
 #, rust-format
 msgid "Apply it without restarting."
 msgstr "Aplícala sin reiniciar."
-
-#: crates/device/src/remedy.rs
-#, rust-format
-msgid "OpenStentor connects by itself as soon as the rule is active."
-msgstr "OpenStentor se conecta solo en cuanto la regla esté activa."
 
 #: crates/device/src/remedy.rs
 #, rust-format

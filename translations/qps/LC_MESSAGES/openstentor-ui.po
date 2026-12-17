@@ -14283,6 +14283,11 @@ msgstr "[thé çöñšölé íš ñö löñgér çöññéçtéd ñöñöé ñö
 msgid "several consoles are connected, and telling their disks apart was never tried on this system"
 msgstr "[šévérál çöñšöléš áré çöññéçtéd, áñd téllíñg théír díškš ápárt wáš ñévér tríéd öñ thíš šýštém ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ ö]"
 
+#: crates/device/src/platform/freebsd.rs
+#, rust-format
+msgid "reaching the console's SD card is not available on this system"
+msgstr "[réáçhíñg thé çöñšölé'š ŠD çárd íš ñöt áváíláblé öñ thíš šýštém ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
 #: crates/device/src/platform/other.rs
 #, rust-format
 msgid "reaching the console's storage is not available on this system"
@@ -14457,6 +14462,26 @@ msgstr ""
 
 #: crates/device/src/remedy.rs
 #, rust-format
+msgid "Load the driver that gives programs raw access to USB HID devices, now and at every start."
+msgstr "[Löád thé drívér thát gívéš prögrámš ráw áççéšš tö ÜŠB HÍD dévíçéš, ñöw áñd át évérý štárt. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöé]"
+
+#: crates/device/src/remedy.rs
+#, rust-format
+msgid "Join the group that may open the console, then log in again."
+msgstr "[Jöíñ thé gröüp thát máý öpéñ thé çöñšölé, théñ lög íñ ágáíñ. ñöñöé ñöÿñö ñöéñö ÿñöñ]"
+
+#: crates/device/src/remedy.rs
+#, rust-format
+msgid "Give that group the console that is plugged in now."
+msgstr "[Gívé thát gröüp thé çöñšölé thát íš plüggéd íñ ñöw. ñöñöé ñöÿñö ñöéñö ÿ]"
+
+#: crates/device/src/remedy.rs
+#, rust-format
+msgid "OpenStentor connects by itself as soon as the rule is active."
+msgstr "[ÖpéñŠtéñtör çöññéçtš bý ítšélf áš šööñ áš thé rülé íš áçtívé. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: crates/device/src/remedy.rs
+#, rust-format
 msgid "Install the rule that gives your user access to the console."
 msgstr "[Íñštáll thé rülé thát gívéš ýöür üšér áççéšš tö thé çöñšölé. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
 
@@ -14464,11 +14489,6 @@ msgstr "[Íñštáll thé rülé thát gívéš ýöür üšér áççéšš tö
 #, rust-format
 msgid "Apply it without restarting."
 msgstr "[Ápplý ít wíthöüt réštártíñg. ñöñöé ñöÿñö]"
-
-#: crates/device/src/remedy.rs
-#, rust-format
-msgid "OpenStentor connects by itself as soon as the rule is active."
-msgstr "[ÖpéñŠtéñtör çöññéçtš bý ítšélf áš šööñ áš thé rülé íš áçtívé. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
 
 #: crates/device/src/remedy.rs
 #, rust-format
