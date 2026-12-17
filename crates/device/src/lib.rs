@@ -8,6 +8,7 @@
 pub mod advice;
 pub mod audio;
 pub mod audio_cache;
+pub mod channel_names;
 pub mod channel_state;
 pub mod codes;
 pub mod controls;
