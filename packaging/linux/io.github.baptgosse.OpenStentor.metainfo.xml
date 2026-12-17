@@ -63,6 +63,11 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.2.0" date="2026-12-17">
+      <description>
+        <p>The application in nine languages, a recorder for pads, editing and export of recordings, desktop notifications and global shortcuts.</p>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-16">
       <description>
         <p>First public version: live mixer, pads, recordings and show backup.</p>

@@ -8,6 +8,11 @@ All notable changes to this project are written here. The format follows
 
 ### Added
 
+- Nine languages for the application: it follows the language of the computer, which Settings, Appearance and
+  language can change at once; `--language CODE` sets it for one session. The texts are in `translations/`, the
+  translators' guide is [docs/translating-app.md](docs/translating-app.md).
+- Pads: record a sound on the computer from what the console sends over USB (the main mix, one channel, or on Linux
+  the sound of the computer), cut it, name it and put it on a pad.
 - Desktop notifications, few and each with its switch in Settings, Notifications: the console went away during a
   recording, the recording space is nearly full (less than 15 minutes, once), a recording ended (with its length
   and a button that opens the copy), a long copy or export finished while the window is not in front, and the
@@ -34,7 +39,20 @@ All notable changes to this project are written here. The format follows
   a check of the room left on the disk.
 - Rename a copy on the computer (its cuts and cover follow it) and move it to the desktop's trash.
 
-## [0.1.0] - unreleased
+### Changed
+
+- The rpm, deb and Arch packages recommend or suggest a font with the Chinese characters (`noto-fonts-cjk` and the like),
+  and the Flatpak may talk to the desktop's notification and tray services.
+
+### Known limits
+
+- Still a beta. Pad recording, editing and export, notifications and shortcuts were written and tried against the
+  simulated console; none of it has been seen on a real console yet.
+- GNOME shows the icon of the notification area only with its extension "AppIndicator and KStatusNotifierItem
+  Support"; the global shortcuts need the GlobalShortcuts portal (GNOME 48 and later, KDE).
+- The Chinese interface needs a font with the Han characters on the system.
+
+## [0.1.0] - 2026-12-17
 
 The first public version, a beta. It works with a RØDECaster Pro II on Linux first. Most of it is written and tested
 against the built-in simulated console; what was tried on a real one is listed in the
@@ -42,18 +60,13 @@ against the built-in simulated console; what was tried on a real one is listed i
 
 ### Added
 
-- Nine languages for the application: it follows the language of the computer, which Settings, Appearance and
-  language can change at once; `--language CODE` sets it for one session. The texts are in `translations/`, the
-  translators' guide is [docs/translating-app.md](docs/translating-app.md).
 - The Console page: the RØDECaster Pro II drawn live, with faders, mutes, listen keys, pads, the record key and
   level meters, a simple mode and an advanced mode.
 - Channels: sources, microphone gain, 48 V with a warning, the gain assistant, and every voice processor with its
   curve, presets saved on the computer, and a comparison before and after.
 - Pads: every pad type, sounds sent from the computer and converted to the console's format, trim and fades,
   boards to copy, move, swap, import and export, a sound library with preview, and the sound of a pad, a bank or
-  the whole board saved to the computer, whole or cut at the limits of the pad (`openstentor pad save`), and a
-  sound recorded on the computer from what the console sends over USB (the main mix, one channel, or on Linux the
-  sound of the computer), cut, named and put on a pad.
+  the whole board saved to the computer, whole or cut at the limits of the pad (`openstentor pad save`).
 - Mixes: the routing of every output, custom mixes, headphones, monitor and Bluetooth, ducker, emergency mute,
   output delay and multitrack options, and a line that says when the listen mode may hide a mix from the
   headphones or the speakers, with a key to turn it off.
