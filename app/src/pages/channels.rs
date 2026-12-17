@@ -212,6 +212,12 @@ fn channel_of(channel: i32) -> Option<usize> {
     usize::try_from(channel).ok()
 }
 
+/// Puts `source` on the fader of `channel` from another page: the plan, the question and the steps are
+/// those of a choice made here.
+pub fn put_source(ui: &AppWindow, edit: &Editor, channel: usize, source: i64) {
+    arrange::make(ui, edit, arrange::Pending::Source { channel, source: Some(source) }, false);
+}
+
 /// Moves the gain of the channel's source towards `db`, at most [`GAIN_STEP_LIMIT_DB`] away from
 /// its current value.
 pub fn gain_change(tree: &Node, channel: usize, db: i32) -> Option<Change> {

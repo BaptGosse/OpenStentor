@@ -102,7 +102,8 @@ pub enum Fix {
     StopListening {
         strips: Vec<usize>,
     },
-    /// Puts the source on a free channel.
+    /// Puts the source on a free fader, where it may be heard as soon as it arrives: it is planned and
+    /// asked about as any change of source, with [`choose`](crate::arrange::choose).
     PutOnChannel {
         channel: usize,
     },
@@ -126,7 +127,8 @@ impl Fix {
         }
     }
 
-    /// The writes of the button, from the current state. Empty when there is nothing to do.
+    /// The writes of the button, from the current state. Empty when there is nothing to do, and for
+    /// [`Fix::PutOnChannel`], which is never written without its plan.
     pub fn edit(&self, tree: &Node, source: i64, output: usize) -> MixEdit {
         let plain = |changes: Vec<Change>| MixEdit { changes, cell_levels: false };
         match self {
@@ -166,9 +168,7 @@ impl Fix {
                 }
                 plain(changes)
             }
-            Fix::PutOnChannel { channel } => {
-                plain(inputs::channel_source_write(tree, *channel, Some(source)).into_iter().collect())
-            }
+            Fix::PutOnChannel { .. } => MixEdit::default(),
         }
     }
 
@@ -309,9 +309,10 @@ impl<'a> Reading<'a> {
             headphones_off: mixes::headphones_disabled(tree) == Some(true),
             cued: flagged("channelCueEnable"),
             muted: flagged("channelOutputMute"),
-            free_channel: tree.children_named("CHANNEL").position(|(_, c)| {
-                c.prop("channelInputSource").and_then(Value::as_i64).is_none_or(|s| s == inputs::NO_SOURCE)
-            }),
+            free_channel: strips
+                .iter()
+                .find(|s| s.channel.is_some() && s.source.is_none_or(|s| s == inputs::NO_SOURCE))
+                .map(|s| s.index),
             strips,
             names: ChannelNames::default(),
         }
@@ -616,7 +617,7 @@ mod tests {
     use openstentor_protocol::apply;
 
     use super::*;
-    use crate::guard;
+    use crate::{arrange, guard};
 
     const SOURCES: i64 = 14;
 
@@ -788,12 +789,18 @@ mod tests {
         assert!(s.sentence.contains("not on a fader"));
         let fix = s.fix.clone().expect("a free channel exists");
         assert_eq!(fix, Fix::PutOnChannel { channel: 8 });
-        let edit = fix.edit(&tree, 5, 0);
+        assert!(fix.edit(&tree, 5, 0).is_empty(), "never written without its plan");
+        let choice = arrange::choose(&tree, 8, Some(5)).expect("choice");
+        let steps = arrange::plan(&tree, &choice.from, &choice.to).expect("plan");
+        let edit = MixEdit { changes: arrange::writes(&tree, &steps), cell_levels: false };
         run(&mut tree, &edit);
         let channel = tree.children_named("CHANNEL").nth(8).expect("channel").1;
         assert_eq!(channel.prop("channelInputSource").and_then(Value::as_i64), Some(5));
         set(&mut tree, "CHANNEL", 8, "channelInputSource", Value::Int(1));
         assert_eq!(check(&tree, 6, 0).fix, None, "no free channel left");
+        let at = tree.children_named("CHANNEL").last().expect("channel").0;
+        tree.children.insert(at + 1, node("CHANNEL", &[("channelInputSource", Value::Int(-1))]));
+        assert_eq!(check(&tree, 6, 0).fix, None, "a channel without a fader is not one");
     }
 
     #[test]
