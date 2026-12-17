@@ -1223,6 +1223,8 @@ msgstr "[Müté ñöñ]"
 
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/console/display.slint
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Muted"
 msgstr "[Mütéd ñöñö]"
 
@@ -4051,6 +4053,26 @@ msgid "Other"
 msgstr "[Öthér ñöñö]"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Clock format"
+msgstr "[Çlöçk förmát ñöñö]"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "12 hours"
+msgstr "[12 höürš ñöñö]"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "24 hours"
+msgstr "[24 höürš ñöñö]"
+
+#: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Clock on the home screen"
+msgstr "[Çlöçk öñ thé hömé šçrééñ ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/settings/console.slint
 msgid "Recorder"
 msgstr "[Réçördér ñöñöé ñ]"
 
@@ -4084,6 +4106,29 @@ msgstr "[Šhöw thé ñétwörk ñámé áñd áddréššéš ñöñöé ñöÿ�
 #: crates/ui/ui/pages/settings/console.slint
 msgid "To connect a phone, open Bluetooth in the console's own settings, then choose the console on the phone. The Wi-Fi password is never read."
 msgstr "[Tö çöññéçt á phöñé, öpéñ Blüétööth íñ thé çöñšölé'š öwñ šéttíñgš, théñ çhööšé thé çöñšölé öñ thé phöñé. Thé Wí-Fí páššwörd íš ñévér réád. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñ]"
+
+#: crates/ui/ui/pages/settings/console.slint
+#: crates/ui/ui/pages/settings.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Wireless microphones"
+msgstr "[Wíréléšš míçröphöñéš ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "The console has not reported wireless microphones."
+msgstr "[Thé çöñšölé háš ñöt répörtéd wíréléšš míçröphöñéš. ñöñöé ñöÿñö ñöéñö ÿñ]"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "Transmitters are paired and unpaired on the console. Serial numbers stay hidden until you ask for them."
+msgstr "[Tráñšmíttérš áré páíréd áñd üñpáíréd öñ thé çöñšölé. Šéríál ñümbérš štáý híddéñ üñtíl ýöü ášk för thém. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "Hide the serial numbers"
+msgstr "[Hídé thé šéríál ñümbérš ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "Show the serial numbers"
+msgstr "[Šhöw thé šéríál ñümbérš ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/settings/console.slint
 #: crates/ui/ui/pages/settings.slint
@@ -4650,6 +4695,16 @@ msgstr "[Révérb šížé áñd röböt vöíçé ñöñöé ñöÿñ]"
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "The reverb size and the robot voice of an effect pad have never been written to a real console. Try them on a pad you do not mind changing, and note what you hear."
 msgstr "[Thé révérb šížé áñd thé röböt vöíçé öf áñ éfféçt pád hávé ñévér bééñ wríttéñ tö á réál çöñšölé. Trý thém öñ á pád ýöü dö ñöt míñd çháñgíñg, áñd ñöté whát ýöü héár. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñ]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Clock format and home screen clock"
+msgstr "[Çlöçk förmát áñd hömé šçrééñ çlöçk ñöñöé ñöÿñö ñö]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "The 24 hour clock and the clock on the home screen have never been written to a real console. Change one, then look at the console's screen and note what you see."
+msgstr "[Thé 24 höür çlöçk áñd thé çlöçk öñ thé hömé šçrééñ hávé ñévér bééñ wríttéñ tö á réál çöñšölé. Çháñgé öñé, théñ löök át thé çöñšölé'š šçrééñ áñd ñöté whát ýöü šéé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö]"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -9405,18 +9460,19 @@ msgstr "[Löçkš ñöñö]"
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
-msgid "Clock format"
-msgstr "[Çlöçk förmát ñöñö]"
+msgid "Date and time"
+msgstr "[Dáté áñd tímé ñöñö]"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "24 hours"
-msgstr "[24 höürš ñöñö]"
+msgid "The console does not send the date, the time or whether it sets them by itself. Read them on the console."
+msgstr "[Thé çöñšölé döéš ñöt šéñd thé dáté, thé tímé ör whéthér ít šétš thém bý ítšélf. Réád thém öñ thé çöñšölé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñ]"
 
 #: app/src/pages/settings.rs
+#: app/src/pages/settings_index.rs
 #, rust-format
-msgid "12 hours"
-msgstr "[12 höürš ñöñö]"
+msgid "Daylight saving"
+msgstr "[Dáýlíght šávíñg ñöñöé ñ]"
 
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
@@ -9508,8 +9564,8 @@ msgstr "[Üpdáté íñ prögréšš ñöñöé ñ]"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "Console name"
-msgstr "[Çöñšölé ñámé ñöñö]"
+msgid "Console model"
+msgstr "[Çöñšölé mödél ñöñöé]"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -9570,6 +9626,21 @@ msgstr "[víšíblé tö öthér dévíçéš ñöñöé ñöÿ]"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Network"
+msgstr "[Ñétwörk ñöñöé ñ]"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Not connected to any network"
+msgstr "[Ñöt çöññéçtéd tö áñý ñétwörk ñöñöé ñöÿñö]"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Connected through {links}"
+msgstr "[Çöññéçtéd thröügh {links} ñöñöé ñöÿ]"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "No cable"
 msgstr "[Ñö çáblé ñöñöé ñ]"
 
@@ -9595,6 +9666,16 @@ msgstr "[Wí-Fí ñétwörk ñöñö]"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Wi-Fi signal"
+msgstr "[Wí-Fí šígñál ñöñöé ñöÿ]"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Not sent by the console"
+msgstr "[Ñöt šéñt bý thé çöñšölé ñöñöé ñöÿ]"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "IP address"
 msgstr "[ÍP áddréšš ñöñöé ñö]"
 
@@ -9613,6 +9694,47 @@ msgstr "[ÍP áddréšš, {link} ñöñöé]"
 #, rust-format
 msgid "IP addresses"
 msgstr "[ÍP áddréššéš ñöñö]"
+
+#: app/src/pages/settings.rs
+#: crates/device/src/inputs.rs
+#, rust-format
+msgid "Wireless {number}"
+msgstr "[Wíréléšš {number} ñöñöé ñ]"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Battery, wireless {number}"
+msgstr "[Báttérý, wíréléšš {number} ñöñöé ñöÿ]"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Not muted"
+msgstr "[Ñöt mütéd ñöñöé ñ]"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Mute, wireless {number}"
+msgstr "[Müté, wíréléšš {number} ñöñöé ñö]"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Recording, wireless {number}"
+msgstr "[Réçördíñg, wíréléšš {number} ñöñöé ñöÿñ]"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Signal, wireless {number}"
+msgstr "[Šígñál, wíréléšš {number} ñöñöé ñöÿ]"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Quality {quality}, level {level}"
+msgstr "[Qüálítý {quality}, lévél {level} ñöñöé ñöÿñö]"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Serial number, wireless {number}"
+msgstr "[Šéríál ñümbér, wíréléšš {number} ñöñöé ñöÿñö]"
 
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
@@ -9829,6 +9951,21 @@ msgstr "[24 höür 12 tímé ñöñöé ñ]"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "hour display"
+msgstr "[höür díšpláý ñöñö]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "summer winter hour"
+msgstr "[šümmér wíñtér höür ñöñöé ñ]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "clock ntp automatic internet"
+msgstr "[çlöçk ñtp áütömátíç íñtérñét ñöñöé ñöÿñö]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "Locked keys and silenced outputs"
 msgstr "[Löçkéd kéýš áñd šíléñçéd öütpütš ñöñöé ñöÿñö ñ]"
 
@@ -9891,6 +10028,21 @@ msgstr "[íp áddréšš láñ ñöñöé]"
 #, rust-format
 msgid "phone pair pairing connect wireless"
 msgstr "[phöñé páír páíríñg çöññéçt wíréléšš ñöñöé ñöÿñö ñö]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "transmitter receiver battery mute recording lavalier"
+msgstr "[tráñšmíttér réçéívér báttérý müté réçördíñg láválíér ñöñöé ñöÿñö ñöéñö ÿñöñ]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Serial numbers of the transmitters"
+msgstr "[Šéríál ñümbérš öf thé tráñšmíttérš ñöñöé ñöÿñö ñö]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "hidden reveal show identity"
+msgstr "[híddéñ révéál šhöw ídéñtítý ñöñöé ñöÿñö]"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -10146,6 +10298,11 @@ msgstr "[éxpéríméñtál šöüñdš štörágé çléáñ ñöñöé ñöÿ�
 #, rust-format
 msgid "experimental pads effects reverb robot level voice"
 msgstr "[éxpéríméñtál pádš éfféçtš révérb röböt lévél vöíçé ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "experimental time hours 24 12 clock home screen"
+msgstr "[éxpéríméñtál tímé höürš 24 12 çlöçk hömé šçrééñ ñöñöé ñöÿñö ñöéñ]"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -11368,6 +11525,11 @@ msgstr "[Çhööšé thé révérb šížé áñd thé röböt vöíçé öf á�
 
 #: crates/device/src/guard.rs
 #, rust-format
+msgid "Choose the 24 hour clock and show the clock on the console's home screen"
+msgstr "[Çhööšé thé 24 höür çlöçk áñd šhöw thé çlöçk öñ thé çöñšölé'š hömé šçrééñ ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+
+#: crates/device/src/guard.rs
+#, rust-format
 msgid "wipes the console"
 msgstr "[wípéš thé çöñšölé ñöñöé ñ]"
 
@@ -11545,11 +11707,6 @@ msgstr "[ÜŠB 1 çhát ñöñöé ñ]"
 #, rust-format
 msgid "Sound pads"
 msgstr "[Šöüñd pádš ñöñöé ñö]"
-
-#: crates/device/src/inputs.rs
-#, rust-format
-msgid "Wireless {number}"
-msgstr "[Wíréléšš {number} ñöñöé ñ]"
 
 #: crates/device/src/inputs.rs
 #, rust-format
@@ -12484,6 +12641,31 @@ msgstr "[Gööglé Šlídéš öñ Wíñdöwš ñöñöé ñöÿ]"
 
 #: crates/device/src/settings.rs
 #, rust-format
+msgid "Plug an Ethernet cable into the console, or turn Wi-Fi on and join a network in the console's own settings."
+msgstr "[Plüg áñ Éthérñét çáblé íñtö thé çöñšölé, ör türñ Wí-Fí öñ áñd jöíñ á ñétwörk íñ thé çöñšölé'š öwñ šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
+
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "Wi-Fi is on but the console has no address. Join your network again in the console's own settings, and check that it is in range."
+msgstr "[Wí-Fí íš öñ büt thé çöñšölé háš ñö áddréšš. Jöíñ ýöür ñétwörk ágáíñ íñ thé çöñšölé'š öwñ šéttíñgš, áñd çhéçk thát ít íš íñ ráñgé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ]"
+
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "The console says the Wi-Fi password was refused. Enter it again in the console's own settings."
+msgstr "[Thé çöñšölé šáýš thé Wí-Fí páššwörd wáš réfüšéd. Éñtér ít ágáíñ íñ thé çöñšölé'š öwñ šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
+
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "To connect a phone, open Bluetooth in the console's own settings, then choose the console on the phone."
+msgstr "[Tö çöññéçt á phöñé, öpéñ Blüétööth íñ thé çöñšölé'š öwñ šéttíñgš, théñ çhööšé thé çöñšölé öñ thé phöñé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñ]"
+
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "A phone is paired but not connected. Switch Bluetooth on in the phone, then choose the console in its list."
+msgstr "[Á phöñé íš páíréd büt ñöt çöññéçtéd. Šwítçh Blüétööth öñ íñ thé phöñé, théñ çhööšé thé çöñšölé íñ ítš líšt. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
+
+#: crates/device/src/settings.rs
+#, rust-format
 msgid "Free"
 msgstr "[Fréé ñöñ]"
 
@@ -13051,6 +13233,46 @@ msgstr "[{program} fáíléd: {error} ñöñöé ñö]"
 #, rust-format
 msgid "the volume is mounted again each time it is unmounted"
 msgstr "[thé völümé íš möüñtéd ágáíñ éáçh tímé ít íš üñmöüñtéd ñöñöé ñöÿñö ñöéñö ÿñö]"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "No transmitter paired"
+msgstr "[Ñö tráñšmíttér páíréd ñöñöé ñöÿ]"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Paired, not connected"
+msgstr "[Páíréd, ñöt çöññéçtéd ñöñöé ñö]"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Transmitter connected"
+msgstr "[Tráñšmíttér çöññéçtéd ñöñöé ñöÿ]"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Pair a transmitter on the console."
+msgstr "[Páír á tráñšmíttér öñ thé çöñšölé. ñöñöé ñöÿñö ñ]"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Switch the transmitter on and bring it close to the console."
+msgstr "[Šwítçh thé tráñšmíttér öñ áñd bríñg ít çlöšé tö thé çöñšölé. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "{percent} %, charging"
+msgstr "[{percent} %, çhárgíñg ñöñöé ñ]"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "{percent} %"
+msgstr "[{percent} % ñöñöé ñ]"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Battery: {level}"
+msgstr "[Báttérý: {level} ñöñöé]"
 
 #: crates/i18n/src/lib.rs
 #, rust-format

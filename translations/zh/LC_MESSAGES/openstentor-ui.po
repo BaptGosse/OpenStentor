@@ -1223,6 +1223,8 @@ msgstr "静音"
 
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/console/display.slint
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Muted"
 msgstr "已静音"
 
@@ -4047,6 +4049,26 @@ msgid "Other"
 msgstr "其他"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Clock format"
+msgstr "时间格式"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "12 hours"
+msgstr "12 小时制"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "24 hours"
+msgstr "24 小时制"
+
+#: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Clock on the home screen"
+msgstr "在主屏幕上显示时钟"
+
+#: crates/ui/ui/pages/settings/console.slint
 msgid "Recorder"
 msgstr "录音机"
 
@@ -4080,6 +4102,29 @@ msgstr "显示网络名称和地址"
 #: crates/ui/ui/pages/settings/console.slint
 msgid "To connect a phone, open Bluetooth in the console's own settings, then choose the console on the phone. The Wi-Fi password is never read."
 msgstr "要连接手机，请在调音台自己的设置里打开 Bluetooth，然后在手机上选择这台调音台。Wi-Fi 密码从不会被读取。"
+
+#: crates/ui/ui/pages/settings/console.slint
+#: crates/ui/ui/pages/settings.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Wireless microphones"
+msgstr "无线麦克风"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "The console has not reported wireless microphones."
+msgstr "调音台没有报告无线麦克风。"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "Transmitters are paired and unpaired on the console. Serial numbers stay hidden until you ask for them."
+msgstr "发射器的配对和取消配对都在调音台上进行。你没有要求查看时，序列号一直隐藏。"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "Hide the serial numbers"
+msgstr "隐藏序列号"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "Show the serial numbers"
+msgstr "显示序列号"
 
 #: crates/ui/ui/pages/settings/console.slint
 #: crates/ui/ui/pages/settings.slint
@@ -4646,6 +4691,16 @@ msgstr "混响大小和机器人声音"
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "The reverb size and the robot voice of an effect pad have never been written to a real console. Try them on a pad you do not mind changing, and note what you hear."
 msgstr "音效垫的混响大小和机器人声音还从未写入过真实的调音台。请在一个你不介意改动的音效垫上试试，并记下你听到的声音。"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Clock format and home screen clock"
+msgstr "时间格式和主屏幕时钟"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "The 24 hour clock and the clock on the home screen have never been written to a real console. Change one, then look at the console's screen and note what you see."
+msgstr "24 小时制和主屏幕时钟从未写入过真实的调音台。改动其中一项，然后看看调音台的屏幕，并记下你看到的情况。"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -9369,18 +9424,19 @@ msgstr "锁定"
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
-msgid "Clock format"
-msgstr "时间格式"
+msgid "Date and time"
+msgstr "日期和时间"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "24 hours"
-msgstr "24 小时制"
+msgid "The console does not send the date, the time or whether it sets them by itself. Read them on the console."
+msgstr "调音台不会发送日期、时间，也不会说明它是否自动校时。请直接在调音台上查看。"
 
 #: app/src/pages/settings.rs
+#: app/src/pages/settings_index.rs
 #, rust-format
-msgid "12 hours"
-msgstr "12 小时制"
+msgid "Daylight saving"
+msgstr "夏令时"
 
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
@@ -9472,8 +9528,8 @@ msgstr "正在更新"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "Console name"
-msgstr "调音台名称"
+msgid "Console model"
+msgstr "调音台型号"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -9534,6 +9590,21 @@ msgstr "其他设备可见"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Network"
+msgstr "网络"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Not connected to any network"
+msgstr "没有连接到任何网络"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Connected through {links}"
+msgstr "通过 {links} 连接"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "No cable"
 msgstr "没有接网线"
 
@@ -9559,6 +9630,16 @@ msgstr "Wi-Fi 网络"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Wi-Fi signal"
+msgstr "Wi-Fi 信号"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Not sent by the console"
+msgstr "调音台不提供"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "IP address"
 msgstr "IP 地址"
 
@@ -9577,6 +9658,47 @@ msgstr "IP 地址，{link}"
 #, rust-format
 msgid "IP addresses"
 msgstr "IP 地址"
+
+#: app/src/pages/settings.rs
+#: crates/device/src/inputs.rs
+#, rust-format
+msgid "Wireless {number}"
+msgstr "无线 {number}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Battery, wireless {number}"
+msgstr "电池，无线 {number}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Not muted"
+msgstr "未静音"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Mute, wireless {number}"
+msgstr "静音，无线 {number}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Recording, wireless {number}"
+msgstr "录音，无线 {number}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Signal, wireless {number}"
+msgstr "信号，无线 {number}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Quality {quality}, level {level}"
+msgstr "质量 {quality}，电平 {level}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Serial number, wireless {number}"
+msgstr "序列号，无线 {number}"
 
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
@@ -9793,6 +9915,21 @@ msgstr "24 小时 12 小时 时间"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "hour display"
+msgstr "时间 显示"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "summer winter hour"
+msgstr "夏季 冬季 时间"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "clock ntp automatic internet"
+msgstr "时钟 ntp 自动 互联网"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "Locked keys and silenced outputs"
 msgstr "按键已锁定和输出已静音"
 
@@ -9855,6 +9992,21 @@ msgstr "IP 地址 局域网"
 #, rust-format
 msgid "phone pair pairing connect wireless"
 msgstr "手机 配对 连接 无线"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "transmitter receiver battery mute recording lavalier"
+msgstr "发射器 接收器 电池 静音 录音 领夹"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Serial numbers of the transmitters"
+msgstr "发射器序列号"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "hidden reveal show identity"
+msgstr "隐藏 显示 身份"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -10110,6 +10262,11 @@ msgstr "实验性 声音 存储 清理"
 #, rust-format
 msgid "experimental pads effects reverb robot level voice"
 msgstr "实验 音效垫 效果 混响 机器人 电平 人声"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "experimental time hours 24 12 clock home screen"
+msgstr "实验 时间 小时 24 12 时钟 主屏幕"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -11318,6 +11475,11 @@ msgstr "选择音效垫的混响大小和机器人声音"
 
 #: crates/device/src/guard.rs
 #, rust-format
+msgid "Choose the 24 hour clock and show the clock on the console's home screen"
+msgstr "选择 24 小时制并在调音台的主屏幕上显示时钟"
+
+#: crates/device/src/guard.rs
+#, rust-format
 msgid "wipes the console"
 msgstr "清空调音台"
 
@@ -11495,11 +11657,6 @@ msgstr "USB 1 聊天"
 #, rust-format
 msgid "Sound pads"
 msgstr "音效垫"
-
-#: crates/device/src/inputs.rs
-#, rust-format
-msgid "Wireless {number}"
-msgstr "无线 {number}"
 
 #: crates/device/src/inputs.rs
 #, rust-format
@@ -12432,6 +12589,31 @@ msgstr "Windows 上的 Google Slides"
 
 #: crates/device/src/settings.rs
 #, rust-format
+msgid "Plug an Ethernet cable into the console, or turn Wi-Fi on and join a network in the console's own settings."
+msgstr "请把网线插到调音台上，或者在调音台自己的设置里打开 Wi-Fi 并连接一个网络。"
+
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "Wi-Fi is on but the console has no address. Join your network again in the console's own settings, and check that it is in range."
+msgstr "Wi-Fi 已打开，但调音台没有获得地址。请在调音台自己的设置里重新连接你的网络，并确认它在信号范围内。"
+
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "The console says the Wi-Fi password was refused. Enter it again in the console's own settings."
+msgstr "调音台提示 Wi-Fi 密码被拒绝。请在调音台自己的设置里重新输入。"
+
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "To connect a phone, open Bluetooth in the console's own settings, then choose the console on the phone."
+msgstr "要连接手机，请先在调音台自己的设置里打开 Bluetooth，再在手机上选择这台调音台。"
+
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "A phone is paired but not connected. Switch Bluetooth on in the phone, then choose the console in its list."
+msgstr "有一部手机已配对但未连接。请在手机上打开 Bluetooth，然后在它的列表里选择这台调音台。"
+
+#: crates/device/src/settings.rs
+#, rust-format
 msgid "Free"
 msgstr "空闲"
 
@@ -13000,6 +13182,46 @@ msgstr "{program} 失败：{error}"
 msgid "the volume is mounted again each time it is unmounted"
 msgstr "这个卷每次被卸载后都会再次挂载"
 
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "No transmitter paired"
+msgstr "没有配对的发射器"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Paired, not connected"
+msgstr "已配对，未连接"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Transmitter connected"
+msgstr "发射器已连接"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Pair a transmitter on the console."
+msgstr "请在调音台上配对一个发射器。"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Switch the transmitter on and bring it close to the console."
+msgstr "打开发射器，并让它靠近调音台。"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "{percent} %, charging"
+msgstr "{percent} %，充电中"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "{percent} %"
+msgstr "{percent} %"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Battery: {level}"
+msgstr "电池：{level}"
+
 #: crates/i18n/src/lib.rs
 #, rust-format
 msgid "{head} and {last}"
@@ -13082,6 +13304,10 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#, rust-format
+#~ msgid "Console name"
+#~ msgstr "调音台名称"
 
 #~ msgid "This pad already has a sound. The recording takes its place; you can undo it right after."
 #~ msgstr "这个音效垫已经有声音。录音会取代它；之后可以立即撤销。"

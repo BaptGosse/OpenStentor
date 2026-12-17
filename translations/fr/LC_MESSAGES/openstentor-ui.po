@@ -1223,6 +1223,8 @@ msgstr "Muet"
 
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/console/display.slint
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Muted"
 msgstr "Muet"
 
@@ -4051,6 +4053,26 @@ msgid "Other"
 msgstr "Autres"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Clock format"
+msgstr "Format de l’heure"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "12 hours"
+msgstr "12 heures"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "24 hours"
+msgstr "24 heures"
+
+#: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Clock on the home screen"
+msgstr "Horloge sur l’écran d’accueil"
+
+#: crates/ui/ui/pages/settings/console.slint
 msgid "Recorder"
 msgstr "Enregistreur"
 
@@ -4084,6 +4106,29 @@ msgstr "Afficher le nom du réseau et les adresses"
 #: crates/ui/ui/pages/settings/console.slint
 msgid "To connect a phone, open Bluetooth in the console's own settings, then choose the console on the phone. The Wi-Fi password is never read."
 msgstr "Pour connecter un téléphone, ouvrez Bluetooth dans les réglages de la console, puis choisissez la console sur le téléphone. Le mot de passe Wi-Fi n’est jamais lu."
+
+#: crates/ui/ui/pages/settings/console.slint
+#: crates/ui/ui/pages/settings.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Wireless microphones"
+msgstr "Micros sans fil"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "The console has not reported wireless microphones."
+msgstr "La console n’a pas indiqué de micros sans fil."
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "Transmitters are paired and unpaired on the console. Serial numbers stay hidden until you ask for them."
+msgstr "Les émetteurs s’appairent et se désappairent sur la console. Les numéros de série restent masqués tant que vous ne les demandez pas."
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "Hide the serial numbers"
+msgstr "Masquer les numéros de série"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "Show the serial numbers"
+msgstr "Afficher les numéros de série"
 
 #: crates/ui/ui/pages/settings/console.slint
 #: crates/ui/ui/pages/settings.slint
@@ -4650,6 +4695,16 @@ msgstr "Taille de la réverbération et voix de robot"
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "The reverb size and the robot voice of an effect pad have never been written to a real console. Try them on a pad you do not mind changing, and note what you hear."
 msgstr "La taille de la réverbération et la voix de robot d’un pad d’effet n’ont jamais été écrites sur une vraie console. Essayez-les sur un pad que vous pouvez modifier sans regret, et notez ce que vous entendez."
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Clock format and home screen clock"
+msgstr "Format de l’heure et horloge de l’écran d’accueil"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "The 24 hour clock and the clock on the home screen have never been written to a real console. Change one, then look at the console's screen and note what you see."
+msgstr "L’horloge 24 heures et l’horloge de l’écran d’accueil n’ont jamais été écrites sur une vraie console. Changez-en une, puis regardez l’écran de la console et notez ce que vous voyez."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -9405,18 +9460,19 @@ msgstr "Verrous"
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
-msgid "Clock format"
-msgstr "Format de l’heure"
+msgid "Date and time"
+msgstr "Date et heure"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "24 hours"
-msgstr "24 heures"
+msgid "The console does not send the date, the time or whether it sets them by itself. Read them on the console."
+msgstr "La console n’envoie ni la date, ni l’heure, ni l’indication qu’elle les règle toute seule. Lisez-les sur la console."
 
 #: app/src/pages/settings.rs
+#: app/src/pages/settings_index.rs
 #, rust-format
-msgid "12 hours"
-msgstr "12 heures"
+msgid "Daylight saving"
+msgstr "Heure d’été"
 
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
@@ -9508,8 +9564,8 @@ msgstr "Mise à jour en cours"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "Console name"
-msgstr "Nom de la console"
+msgid "Console model"
+msgstr "Modèle de la console"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -9570,6 +9626,21 @@ msgstr "visible par les autres appareils"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Network"
+msgstr "Réseau"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Not connected to any network"
+msgstr "La console n’est connectée à aucun réseau"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Connected through {links}"
+msgstr "Connectée par {links}"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "No cable"
 msgstr "Pas de câble"
 
@@ -9595,6 +9666,16 @@ msgstr "Réseau Wi-Fi"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Wi-Fi signal"
+msgstr "Signal Wi-Fi"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Not sent by the console"
+msgstr "Non envoyé par la console"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "IP address"
 msgstr "Adresse IP"
 
@@ -9613,6 +9694,47 @@ msgstr "Adresse IP, {link}"
 #, rust-format
 msgid "IP addresses"
 msgstr "Adresses IP"
+
+#: app/src/pages/settings.rs
+#: crates/device/src/inputs.rs
+#, rust-format
+msgid "Wireless {number}"
+msgstr "Sans fil {number}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Battery, wireless {number}"
+msgstr "Batterie, sans fil {number}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Not muted"
+msgstr "Pas muet"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Mute, wireless {number}"
+msgstr "Muet, sans fil {number}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Recording, wireless {number}"
+msgstr "Enregistrement, sans fil {number}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Signal, wireless {number}"
+msgstr "Signal, sans fil {number}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Quality {quality}, level {level}"
+msgstr "Qualité {quality}, niveau {level}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Serial number, wireless {number}"
+msgstr "Numéro de série, sans fil {number}"
 
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
@@ -9829,6 +9951,21 @@ msgstr "24 heures 12 heures"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "hour display"
+msgstr "heure affichage"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "summer winter hour"
+msgstr "été hiver heure"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "clock ntp automatic internet"
+msgstr "horloge ntp automatique internet"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "Locked keys and silenced outputs"
 msgstr "Touches verrouillées et sorties coupées"
 
@@ -9891,6 +10028,21 @@ msgstr "adresse ip réseau local"
 #, rust-format
 msgid "phone pair pairing connect wireless"
 msgstr "téléphone appairer appairage connexion sans fil"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "transmitter receiver battery mute recording lavalier"
+msgstr "émetteur récepteur batterie muet enregistrement cravate"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Serial numbers of the transmitters"
+msgstr "Numéros de série des émetteurs"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "hidden reveal show identity"
+msgstr "masqué révéler afficher identité"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -10146,6 +10298,11 @@ msgstr "expérimental sons stockage nettoyer"
 #, rust-format
 msgid "experimental pads effects reverb robot level voice"
 msgstr "expérimental pads effets réverbération robot niveau voix"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "experimental time hours 24 12 clock home screen"
+msgstr "expérimental heure heures 24 12 horloge écran d’accueil"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -11368,6 +11525,11 @@ msgstr "Choisir la taille de la réverbération et la voix de robot d’un pad d
 
 #: crates/device/src/guard.rs
 #, rust-format
+msgid "Choose the 24 hour clock and show the clock on the console's home screen"
+msgstr "Choisir l’horloge 24 heures et afficher l’horloge sur l’écran d’accueil de la console"
+
+#: crates/device/src/guard.rs
+#, rust-format
 msgid "wipes the console"
 msgstr "efface la console"
 
@@ -11545,11 +11707,6 @@ msgstr "USB 1 chat"
 #, rust-format
 msgid "Sound pads"
 msgstr "Pads sonores"
-
-#: crates/device/src/inputs.rs
-#, rust-format
-msgid "Wireless {number}"
-msgstr "Sans fil {number}"
 
 #: crates/device/src/inputs.rs
 #, rust-format
@@ -12482,6 +12639,31 @@ msgstr "Google Slides sur Windows"
 
 #: crates/device/src/settings.rs
 #, rust-format
+msgid "Plug an Ethernet cable into the console, or turn Wi-Fi on and join a network in the console's own settings."
+msgstr "Branchez un câble Ethernet à la console, ou activez le Wi-Fi et rejoignez un réseau dans les réglages de la console elle-même."
+
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "Wi-Fi is on but the console has no address. Join your network again in the console's own settings, and check that it is in range."
+msgstr "Le Wi-Fi est activé mais la console n’a pas d’adresse. Rejoignez de nouveau votre réseau dans les réglages de la console elle-même et vérifiez qu’il est à portée."
+
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "The console says the Wi-Fi password was refused. Enter it again in the console's own settings."
+msgstr "La console indique que le mot de passe du Wi-Fi a été refusé. Saisissez-le de nouveau dans les réglages de la console elle-même."
+
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "To connect a phone, open Bluetooth in the console's own settings, then choose the console on the phone."
+msgstr "Pour connecter un téléphone, ouvrez Bluetooth dans les réglages de la console elle-même, puis choisissez la console sur le téléphone."
+
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "A phone is paired but not connected. Switch Bluetooth on in the phone, then choose the console in its list."
+msgstr "Un téléphone est appairé mais pas connecté. Activez le Bluetooth sur le téléphone, puis choisissez la console dans sa liste."
+
+#: crates/device/src/settings.rs
+#, rust-format
 msgid "Free"
 msgstr "Libre"
 
@@ -13050,6 +13232,46 @@ msgstr "{program} a échoué : {error}"
 msgid "the volume is mounted again each time it is unmounted"
 msgstr "le volume est remonté chaque fois qu’il est démonté"
 
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "No transmitter paired"
+msgstr "Aucun émetteur appairé"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Paired, not connected"
+msgstr "Appairé, non connecté"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Transmitter connected"
+msgstr "Émetteur connecté"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Pair a transmitter on the console."
+msgstr "Appairez un émetteur sur la console."
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Switch the transmitter on and bring it close to the console."
+msgstr "Allumez l’émetteur et rapprochez-le de la console."
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "{percent} %, charging"
+msgstr "{percent} %, en charge"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "{percent} %"
+msgstr "{percent} %"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Battery: {level}"
+msgstr "Batterie : {level}"
+
 #: crates/i18n/src/lib.rs
 #, rust-format
 msgid "{head} and {last}"
@@ -13132,6 +13354,10 @@ msgstr "déc."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "Console name"
+#~ msgstr "Nom de la console"
 
 #~ msgid "This pad already has a sound. The recording takes its place; you can undo it right after."
 #~ msgstr "Ce pad a déjà un son. L’enregistrement prend sa place ; vous pouvez annuler juste après."
