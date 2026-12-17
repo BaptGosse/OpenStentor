@@ -13,6 +13,7 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 
 #: crates/ui/ui/app.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "This is a demo console. Try anything: no real hardware is touched."
 msgstr "这是一台演示调音台。随便试：不会碰任何真实硬件。"
 
@@ -209,6 +210,13 @@ msgid "Project page"
 msgstr "项目页面"
 
 #: crates/ui/ui/pages/about.slint
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+#, rust-format
+msgid "Setup guide"
+msgstr "设置向导"
+
+#: crates/ui/ui/pages/about.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Report a problem"
 msgstr "报告问题"
@@ -260,6 +268,7 @@ msgstr "删除 {}"
 
 #: crates/ui/ui/pages/channels/arrange.slint
 #: crates/ui/ui/pages/channels/header.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Arrange the channels"
 msgstr "整理通道"
 
@@ -494,8 +503,8 @@ msgid "Before"
 msgstr "处理前"
 
 #: crates/ui/ui/pages/channels/header.slint
+#: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/shows/parts.slint
-#: crates/ui/ui/shell/navigation.slint
 msgid "Channels"
 msgstr "通道"
 
@@ -541,11 +550,13 @@ msgstr "没有来源"
 
 #: crates/ui/ui/pages/channels/input.slint
 #: crates/ui/ui/pages/console/detail.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "48 V on"
 msgstr "48 V 已开"
 
 #: crates/ui/ui/pages/channels/input.slint
 #: crates/ui/ui/pages/console/detail.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "48 V off"
 msgstr "48 V 已关"
 
@@ -738,25 +749,30 @@ msgstr "调音台没有报告这个通道的处理。"
 
 #: crates/ui/ui/pages/channels.slint
 #: crates/ui/ui/pages/console.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Turn on phantom power?"
 msgstr "打开幻象电源？"
 
 #: crates/ui/ui/pages/channels.slint
 #: crates/ui/ui/pages/console.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "48 V can damage ribbon microphones and makes a loud pop. Lower the channel first, and check that the microphone needs it."
 msgstr "48 V 可能损坏带式麦克风，还会发出很响的爆音。请先把通道调低，并确认这支麦克风需要它。"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
 #: crates/device/src/advice.rs
 #, rust-format
 msgid "Turn on 48 V"
 msgstr "打开 48 V"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Change the microphone?"
 msgstr "更换麦克风？"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Change microphone"
 msgstr "更换麦克风"
 
@@ -765,21 +781,24 @@ msgid "Apply this fix?"
 msgstr "应用这个修复？"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Redo this change?"
 msgstr "重做这项更改？"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Undo this change?"
 msgstr "撤销这项更改？"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Redo"
 msgstr "重做"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/pads/computer.slint
-#: crates/ui/ui/pages/pads/session.slint
 #, rust-format
 msgid "Undo"
 msgstr "撤销"
@@ -1073,6 +1092,7 @@ msgid "Applying moves them now and remembers it: each one goes there every time 
 msgstr "应用后它们会立刻移动，并被记住：每个应用每次启动都会去那里。"
 
 #: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Back"
 msgstr "返回"
 
@@ -1086,6 +1106,7 @@ msgstr "来源已写入"
 
 #: crates/ui/ui/pages/computer/sheets.slint
 #: crates/ui/ui/pages/computer.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Microphones"
 msgstr "麦克风"
 
@@ -1102,8 +1123,8 @@ msgid "Remove background noise from the microphones"
 msgstr "去除麦克风的背景噪声"
 
 #: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/pads/tiles.slint
-#: crates/ui/ui/pages/pads.slint
 #, rust-format
 msgid "Pads"
 msgstr "音效垫"
@@ -1177,8 +1198,8 @@ msgid "Command copied"
 msgstr "命令已复制"
 
 #: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/pads/model.slint
-#: crates/ui/ui/pages/pads/session.slint
 msgid "Done"
 msgstr "完成"
 
@@ -1746,6 +1767,247 @@ msgstr "取消音箱静音？"
 msgid "The speakers play at the level of the monitor knob, which can be loud. Check the knob on the console first."
 msgstr "音箱会以监听旋钮的电平播放，可能很响。请先检查调音台上的旋钮。"
 
+#: crates/ui/ui/pages/guide.slint
+msgid "This step needs the console. Connect it, or go on to the next step."
+msgstr "这一步需要调音台。请连接它，或直接进入下一步。"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Choose the language and the theme of OpenStentor. This only changes the application, never the console."
+msgstr "选择 OpenStentor 的语言和主题。这只会改变应用本身，不会改动调音台。"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Theme"
+msgstr "主题"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Language"
+msgstr "语言"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Follow the computer uses the language it asks for. A language you choose here applies at once."
+msgstr "“跟随电脑”会使用电脑要求的语言。你在这里选择的语言会立即生效。"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "OpenStentor has not found a console yet. You can go on without it: the steps that need it stay empty, and this guide opens again from Settings."
+msgstr "OpenStentor 还没有找到调音台。你可以先不管它：需要调音台的步骤会保持为空，之后可以在“设置”中重新打开本向导。"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "OpenStentor found your console."
+msgstr "OpenStentor 已找到你的调音台。"
+
+#: crates/ui/ui/pages/guide.slint
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Console model"
+msgstr "调音台型号"
+
+#: crates/ui/ui/pages/guide.slint
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Installed"
+msgstr "已安装"
+
+#: crates/ui/ui/pages/guide.slint
+#: app/src/pages/settings.rs
+#: crates/device/src/codes.rs
+#, rust-format
+msgid "Unknown"
+msgstr "未知"
+
+#: crates/ui/ui/pages/guide.slint
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Latest known"
+msgstr "已知最新"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "This is the firmware OpenStentor was made and tried with."
+msgstr "这正是 OpenStentor 开发和测试时使用的固件版本。"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "A newer firmware is known: {}. The console works as it is, and updating is up to you."
+msgstr "已知有更新的固件：{}。调音台保持现状也能正常使用，是否更新由你决定。"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "This firmware is newer than the latest one OpenStentor knows: {}. It should work, but something may not show up yet."
+msgstr "这个固件比 OpenStentor 已知的最新版本更新：{}。它应该能正常使用，但有些内容可能还不会显示。"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "OpenStentor could not read the firmware version."
+msgstr "OpenStentor 无法读取固件版本。"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Open the firmware settings"
+msgstr "打开固件设置"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "To start from a blank show, use New show on the console itself. OpenStentor never erases or resets the console."
+msgstr "如需从空白 Show 开始，请在调音台上使用“新建 Show”。OpenStentor 绝不会清除或重置调音台。"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "The console reports no microphone input."
+msgstr "调音台没有报告任何麦克风输入。"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Choose an input, then say which microphone is plugged into it. Nothing is written to the console until you choose something here."
+msgstr "先选一个输入，再指明接在上面的是哪支麦克风。在你于此处做出选择之前，不会向调音台写入任何内容。"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Type unknown"
+msgstr "类型未知"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "48 V powers condenser microphones. It stays off until you turn it on here, and you are asked first."
+msgstr "48 V 为电容麦克风供电。在你于此处打开之前它保持关闭，打开前还会先询问你。"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "{} dB"
+msgstr "{} dB"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Choose the model of the headphones plugged into each output."
+msgstr "为每个输出选择所接耳机的型号。"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/mixes/settings.slint
+#: crates/device/src/signal.rs
+#, rust-format
+msgid "Every headphone output is turned off on the console."
+msgstr "调音台上所有耳机输出都已关闭。"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "The console does not report its headphone outputs."
+msgstr "调音台没有报告耳机输出。"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/mixes/settings.slint
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Not reported"
+msgstr "未报告"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/mixes/settings.slint
+msgid "{} type"
+msgstr "{} 类型"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/mixes/settings.slint
+msgid "The type sets the output gain. A more sensitive type plays louder."
+msgstr "类型决定输出增益。越灵敏的类型，声音越大。"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "These are the sources on the faders of the console. Arrange them to your liking: nothing is written until you apply."
+msgstr "这些是调音台各推子上的音源。可按你的喜好整理：在你点击应用之前不会写入任何内容。"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Set"
+msgstr "已设置"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "As it was"
+msgstr "未改动"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Here is what this guide set, and what it left as it was."
+msgstr "以下是本向导设置了什么，以及保持原样的内容。"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Language and theme"
+msgstr "语言和主题"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "{n} input changed"
+msgid_plural "{n} inputs changed"
+msgstr[0] "已修改 {n} 个输入"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes/settings.slint
+msgid "Headphones"
+msgstr "耳机"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "{n} output changed"
+msgid_plural "{n} outputs changed"
+msgstr[0] "已修改 {n} 个输出"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "{n} fader changed"
+msgid_plural "{n} faders changed"
+msgstr[0] "已修改 {n} 个推子"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Keep a copy"
+msgstr "保留一份副本"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Save the console as it is now, so that you can bring it back later. The copy stays on this computer, and the Shows page lists it."
+msgstr "把调音台当前的状态保存下来，以后可以恢复。副本保存在这台电脑上，可在“Show”页面中看到。"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Save show"
+msgstr "保存 Show"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "The show is saved. It is on the Shows page."
+msgstr "Show 已保存，可在“Show”页面中找到。"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Where to go next"
+msgstr "接下来去哪里"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Shape each voice: gain, compressor and equaliser."
+msgstr "塑造每个人的声音：增益、压缩器和均衡器。"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/shell/navigation.slint
+msgid "Mixes"
+msgstr "混音"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Choose what each person hears."
+msgstr "选择每个人听到的内容。"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Put sounds on the pads and play them."
+msgstr "把音效放到音效垫上并播放。"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/settings.slint
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Console"
+msgstr "调音台"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Your console"
+msgstr "你的调音台"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "All set"
+msgstr "一切就绪"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Setup guide, step {} of {}"
+msgstr "设置向导，第 {} 步，共 {} 步"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Leave the guide"
+msgstr "退出向导"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Skip this step"
+msgstr "跳过此步"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Next"
+msgstr "下一步"
+
 #: crates/ui/ui/pages/mixes/check.slint
 msgid "Source to check"
 msgstr "要检查的来源"
@@ -1854,11 +2116,6 @@ msgstr "REC"
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "{}"
 msgstr "{}"
-
-#: crates/ui/ui/pages/mixes/outputs.slint
-#: crates/ui/ui/pages/mixes/settings.slint
-msgid "Headphones"
-msgstr "耳机"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "Callers"
@@ -2023,29 +2280,8 @@ msgid "Pressing a profile asks first, and says what would change on the output a
 msgstr "点按配置时会先询问，并说明上方输出会有什么变化。撤销可恢复原来的混音。"
 
 #: crates/ui/ui/pages/mixes/settings.slint
-#: crates/device/src/signal.rs
-#, rust-format
-msgid "Every headphone output is turned off on the console."
-msgstr "调音台上所有耳机输出都已关闭。"
-
-#: crates/ui/ui/pages/mixes/settings.slint
-#: app/src/pages/settings.rs
-#: crates/device/src/signal.rs
-#, rust-format
-msgid "Not reported"
-msgstr "未报告"
-
-#: crates/ui/ui/pages/mixes/settings.slint
-msgid "{} type"
-msgstr "{} 类型"
-
-#: crates/ui/ui/pages/mixes/settings.slint
 msgid "knob at {}%"
 msgstr "旋钮在 {}%"
-
-#: crates/ui/ui/pages/mixes/settings.slint
-msgid "The type sets the output gain. A more sensitive type plays louder."
-msgstr "类型决定输出增益。越灵敏的类型，声音越大。"
 
 #: crates/ui/ui/pages/mixes/settings.slint
 msgid "Hear a channel before its fader when listening"
@@ -4603,20 +4839,8 @@ msgid "Appearance and language"
 msgstr "外观和语言"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Theme"
-msgstr "主题"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "System follows the light or dark setting of this computer. When it has none, the theme is light."
 msgstr "“系统”会跟随这台电脑的浅色或深色设置。如果它没有这类设置，主题就是浅色。"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Language"
-msgstr "语言"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Follow the computer uses the language it asks for. A language you choose here applies at once."
-msgstr "“跟随电脑”会使用电脑要求的语言。你在这里选择的语言会立即生效。"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: app/src/pages/settings_index.rs
@@ -4639,6 +4863,14 @@ msgstr "简单"
 #: crates/ui/ui/shell/navigation.slint
 msgid "Advanced"
 msgstr "高级"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "A walk through the language, the console, the microphones, the headphones and the faders. Nothing is changed unless you choose it."
+msgstr "带你依次看一遍语言、调音台、麦克风、耳机和推子。除非你选择，否则不会更改任何内容。"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Open the setup guide"
+msgstr "打开设置向导"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -5170,12 +5402,6 @@ msgid "92 h left"
 msgstr "92 小时"
 
 #: crates/ui/ui/pages/settings.slint
-#: crates/ui/ui/pages/shows/library.slint
-#: crates/ui/ui/shell/navigation.slint
-msgid "Console"
-msgstr "调音台"
-
-#: crates/ui/ui/pages/settings.slint
 #: crates/ui/ui/shell/switcher.slint
 #: app/src/computer/snapshot.rs
 #, rust-format
@@ -5241,10 +5467,6 @@ msgstr "{} 的调音台"
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Passwords"
 msgstr "密码"
-
-#: crates/ui/ui/pages/shows/library.slint
-msgid "Save show"
-msgstr "保存 Show"
 
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Copies every setting of the console to a file on this computer."
@@ -5945,10 +6167,6 @@ msgstr "访问被拒绝"
 #: crates/ui/ui/shell/switcher.slint
 msgid "In use elsewhere"
 msgstr "在别处使用中"
-
-#: crates/ui/ui/shell/navigation.slint
-msgid "Mixes"
-msgstr "混音"
 
 #: crates/ui/ui/shell/navigation.slint
 msgid "Recordings"
@@ -10401,13 +10619,6 @@ msgid "Newer than the latest known release"
 msgstr "比已知的最新版本更新"
 
 #: app/src/pages/settings.rs
-#: crates/device/src/codes.rs
-#: crates/device/src/processing.rs
-#, rust-format
-msgid "Unknown"
-msgstr "未知"
-
-#: app/src/pages/settings.rs
 #, rust-format
 msgid "The console cannot reach the update server"
 msgstr "调音台无法连接更新服务器"
@@ -10429,23 +10640,8 @@ msgstr "正在安装，请勿关闭调音台"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "Installed"
-msgstr "已安装"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "Latest known"
-msgstr "已知最新"
-
-#: app/src/pages/settings.rs
-#, rust-format
 msgid "Update in progress"
 msgstr "正在更新"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "Console model"
-msgstr "调音台型号"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -11103,6 +11299,11 @@ msgstr "英语 法语 系统"
 #, rust-format
 msgid "simple advanced"
 msgstr "简单 高级"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "welcome wizard first start help"
+msgstr "欢迎 向导 首次启动 帮助"
 
 #: app/src/pages/settings_index.rs
 #, rust-format

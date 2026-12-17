@@ -13,6 +13,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: crates/ui/ui/app.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "This is a demo console. Try anything: no real hardware is touched."
 msgstr "Dit is een democonsole. Probeer wat je wilt: er wordt geen echte hardware aangeraakt."
 
@@ -209,6 +210,13 @@ msgid "Project page"
 msgstr "Projectpagina"
 
 #: crates/ui/ui/pages/about.slint
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+#, rust-format
+msgid "Setup guide"
+msgstr "Installatiegids"
+
+#: crates/ui/ui/pages/about.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Report a problem"
 msgstr "Een probleem melden"
@@ -260,6 +268,7 @@ msgstr "{} verwijderen"
 
 #: crates/ui/ui/pages/channels/arrange.slint
 #: crates/ui/ui/pages/channels/header.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Arrange the channels"
 msgstr "Kanalen indelen"
 
@@ -494,8 +503,8 @@ msgid "Before"
 msgstr "Vóór"
 
 #: crates/ui/ui/pages/channels/header.slint
+#: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/shows/parts.slint
-#: crates/ui/ui/shell/navigation.slint
 msgid "Channels"
 msgstr "Kanalen"
 
@@ -541,11 +550,13 @@ msgstr "Geen bron"
 
 #: crates/ui/ui/pages/channels/input.slint
 #: crates/ui/ui/pages/console/detail.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "48 V on"
 msgstr "48 V aan"
 
 #: crates/ui/ui/pages/channels/input.slint
 #: crates/ui/ui/pages/console/detail.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "48 V off"
 msgstr "48 V uit"
 
@@ -738,25 +749,30 @@ msgstr "De console meldt geen verwerking voor dit kanaal."
 
 #: crates/ui/ui/pages/channels.slint
 #: crates/ui/ui/pages/console.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Turn on phantom power?"
 msgstr "Fantoomvoeding aanzetten?"
 
 #: crates/ui/ui/pages/channels.slint
 #: crates/ui/ui/pages/console.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "48 V can damage ribbon microphones and makes a loud pop. Lower the channel first, and check that the microphone needs it."
 msgstr "48 V kan lintmicrofoons beschadigen en geeft een harde plop. Zet het kanaal eerst zachter en controleer of de microfoon het nodig heeft."
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
 #: crates/device/src/advice.rs
 #, rust-format
 msgid "Turn on 48 V"
 msgstr "48 V aanzetten"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Change the microphone?"
 msgstr "De microfoon wijzigen?"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Change microphone"
 msgstr "Microfoon wijzigen"
 
@@ -765,21 +781,24 @@ msgid "Apply this fix?"
 msgstr "Deze oplossing toepassen?"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Redo this change?"
 msgstr "Deze wijziging opnieuw doen?"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Undo this change?"
 msgstr "Deze wijziging ongedaan maken?"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/recordings/local.slint
 msgid "Redo"
 msgstr "Opnieuw"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/pads/computer.slint
-#: crates/ui/ui/pages/pads/session.slint
 #, rust-format
 msgid "Undo"
 msgstr "Ongedaan"
@@ -1073,6 +1092,7 @@ msgid "Applying moves them now and remembers it: each one goes there every time 
 msgstr "Toepassen verplaatst ze nu en onthoudt het: elke toepassing gaat er telkens heen als hij start."
 
 #: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Back"
 msgstr "Terug"
 
@@ -1086,6 +1106,7 @@ msgstr "Bron geschreven"
 
 #: crates/ui/ui/pages/computer/sheets.slint
 #: crates/ui/ui/pages/computer.slint
+#: crates/ui/ui/pages/guide.slint
 msgid "Microphones"
 msgstr "Microfoons"
 
@@ -1102,8 +1123,8 @@ msgid "Remove background noise from the microphones"
 msgstr "Achtergrondruis uit de microfoons halen"
 
 #: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/pads/tiles.slint
-#: crates/ui/ui/pages/pads.slint
 #, rust-format
 msgid "Pads"
 msgstr "Pads"
@@ -1177,8 +1198,8 @@ msgid "Command copied"
 msgstr "Commando gekopieerd"
 
 #: crates/ui/ui/pages/computer/sheets.slint
+#: crates/ui/ui/pages/guide.slint
 #: crates/ui/ui/pages/pads/model.slint
-#: crates/ui/ui/pages/pads/session.slint
 msgid "Done"
 msgstr "Klaar"
 
@@ -1746,6 +1767,250 @@ msgstr "De speakers unmuten?"
 msgid "The speakers play at the level of the monitor knob, which can be loud. Check the knob on the console first."
 msgstr "De speakers spelen op het niveau van de monitorknop, en dat kan hard zijn. Controleer eerst de knop op de console."
 
+#: crates/ui/ui/pages/guide.slint
+msgid "This step needs the console. Connect it, or go on to the next step."
+msgstr "Deze stap heeft de console nodig. Sluit hem aan of ga naar de volgende stap."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Choose the language and the theme of OpenStentor. This only changes the application, never the console."
+msgstr "Kies de taal en het thema van OpenStentor. Dit verandert alleen de app, nooit de console."
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Theme"
+msgstr "Thema"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Language"
+msgstr "Taal"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Follow the computer uses the language it asks for. A language you choose here applies at once."
+msgstr "De computer volgen gebruikt de taal die hij opgeeft. Een taal die je hier kiest, geldt meteen."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "OpenStentor has not found a console yet. You can go on without it: the steps that need it stay empty, and this guide opens again from Settings."
+msgstr "OpenStentor heeft nog geen console gevonden. Je kunt zonder verdergaan: de stappen die haar nodig hebben blijven leeg, en deze gids opent opnieuw via de Instellingen."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "OpenStentor found your console."
+msgstr "OpenStentor heeft je console gevonden."
+
+#: crates/ui/ui/pages/guide.slint
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Console model"
+msgstr "Model van de console"
+
+#: crates/ui/ui/pages/guide.slint
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Installed"
+msgstr "Geïnstalleerd"
+
+#: crates/ui/ui/pages/guide.slint
+#: app/src/pages/settings.rs
+#: crates/device/src/codes.rs
+#, rust-format
+msgid "Unknown"
+msgstr "Onbekend"
+
+#: crates/ui/ui/pages/guide.slint
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Latest known"
+msgstr "Laatst bekend"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "This is the firmware OpenStentor was made and tried with."
+msgstr "Dit is de firmware waarmee OpenStentor is gemaakt en getest."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "A newer firmware is known: {}. The console works as it is, and updating is up to you."
+msgstr "Er is een nieuwere firmware bekend: {}. De console werkt zoals ze is; bijwerken is aan jou."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "This firmware is newer than the latest one OpenStentor knows: {}. It should work, but something may not show up yet."
+msgstr "Deze firmware is nieuwer dan de nieuwste die OpenStentor kent: {}. Ze zou moeten werken, maar misschien wordt nog niet alles getoond."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "OpenStentor could not read the firmware version."
+msgstr "OpenStentor kon de firmwareversie niet lezen."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Open the firmware settings"
+msgstr "Firmware-instellingen openen"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "To start from a blank show, use New show on the console itself. OpenStentor never erases or resets the console."
+msgstr "Wil je met een lege show beginnen, gebruik dan „Nieuwe show” op de console zelf. OpenStentor wist of reset de console nooit."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "The console reports no microphone input."
+msgstr "De console meldt geen microfooningang."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Choose an input, then say which microphone is plugged into it. Nothing is written to the console until you choose something here."
+msgstr "Kies een ingang en geef dan aan welke microfoon erop is aangesloten. Er wordt niets naar de console geschreven zolang je hier niets kiest."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Type unknown"
+msgstr "Type onbekend"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "48 V powers condenser microphones. It stays off until you turn it on here, and you are asked first."
+msgstr "48 V voedt condensatormicrofoons. Het blijft uit tot je het hier inschakelt, en je wordt eerst gevraagd."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "{} dB"
+msgstr "{} dB"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Choose the model of the headphones plugged into each output."
+msgstr "Kies het model van de koptelefoon die op elke uitgang is aangesloten."
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/mixes/settings.slint
+#: crates/device/src/signal.rs
+#, rust-format
+msgid "Every headphone output is turned off on the console."
+msgstr "Elke koptelefoonuitgang staat op de console uit."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "The console does not report its headphone outputs."
+msgstr "De console meldt haar koptelefoonuitgangen niet."
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/mixes/settings.slint
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Not reported"
+msgstr "Niet gemeld"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/mixes/settings.slint
+msgid "{} type"
+msgstr "Type {}"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/mixes/settings.slint
+msgid "The type sets the output gain. A more sensitive type plays louder."
+msgstr "Het type bepaalt de uitgangsgain. Een gevoeliger type speelt luider."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "These are the sources on the faders of the console. Arrange them to your liking: nothing is written until you apply."
+msgstr "Dit zijn de bronnen op de faders van de console. Deel ze in naar wens: er wordt niets geschreven tot je het toepast."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Set"
+msgstr "Ingesteld"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "As it was"
+msgstr "Ongewijzigd"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Here is what this guide set, and what it left as it was."
+msgstr "Dit heeft deze gids ingesteld, en dit heeft hij laten zoals het was."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Language and theme"
+msgstr "Taal en thema"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "{n} input changed"
+msgid_plural "{n} inputs changed"
+msgstr[0] "{n} ingang gewijzigd"
+msgstr[1] "{n} ingangen gewijzigd"
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes/settings.slint
+msgid "Headphones"
+msgstr "Koptelefoons"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "{n} output changed"
+msgid_plural "{n} outputs changed"
+msgstr[0] "{n} uitgang gewijzigd"
+msgstr[1] "{n} uitgangen gewijzigd"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "{n} fader changed"
+msgid_plural "{n} faders changed"
+msgstr[0] "{n} fader gewijzigd"
+msgstr[1] "{n} faders gewijzigd"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Keep a copy"
+msgstr "Een kopie bewaren"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Save the console as it is now, so that you can bring it back later. The copy stays on this computer, and the Shows page lists it."
+msgstr "Sla de console op zoals ze nu is, zodat je haar later kunt terughalen. De kopie blijft op deze computer en de pagina Shows toont haar."
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Save show"
+msgstr "Show opslaan"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "The show is saved. It is on the Shows page."
+msgstr "De show is opgeslagen. Hij staat op de pagina Shows."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Where to go next"
+msgstr "Waar nu naartoe"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Shape each voice: gain, compressor and equaliser."
+msgstr "Vorm elke stem: gain, compressor en equalizer."
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/shell/navigation.slint
+msgid "Mixes"
+msgstr "Mixes"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Choose what each person hears."
+msgstr "Bepaal wat ieder hoort."
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Put sounds on the pads and play them."
+msgstr "Zet geluiden op de pads en speel ze af."
+
+#: crates/ui/ui/pages/guide.slint
+#: crates/ui/ui/pages/settings.slint
+#: crates/ui/ui/pages/shows/library.slint
+msgid "Console"
+msgstr "Console"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Your console"
+msgstr "Je console"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "All set"
+msgstr "Alles klaar"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Setup guide, step {} of {}"
+msgstr "Installatiegids, stap {} van {}"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Leave the guide"
+msgstr "De gids verlaten"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Skip this step"
+msgstr "Deze stap overslaan"
+
+#: crates/ui/ui/pages/guide.slint
+msgid "Next"
+msgstr "Volgende"
+
 #: crates/ui/ui/pages/mixes/check.slint
 msgid "Source to check"
 msgstr "Te controleren bron"
@@ -1854,11 +2119,6 @@ msgstr "REC"
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "{}"
 msgstr "{}"
-
-#: crates/ui/ui/pages/mixes/outputs.slint
-#: crates/ui/ui/pages/mixes/settings.slint
-msgid "Headphones"
-msgstr "Koptelefoons"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
 msgid "Callers"
@@ -2023,29 +2283,8 @@ msgid "Pressing a profile asks first, and says what would change on the output a
 msgstr "Als je een profiel kiest, wordt eerst gevraagd en gezegd wat er op de uitgang hierboven zou veranderen. Met Ongedaan maken komt de mix terug."
 
 #: crates/ui/ui/pages/mixes/settings.slint
-#: crates/device/src/signal.rs
-#, rust-format
-msgid "Every headphone output is turned off on the console."
-msgstr "Elke koptelefoonuitgang staat op de console uit."
-
-#: crates/ui/ui/pages/mixes/settings.slint
-#: app/src/pages/settings.rs
-#: crates/device/src/signal.rs
-#, rust-format
-msgid "Not reported"
-msgstr "Niet gemeld"
-
-#: crates/ui/ui/pages/mixes/settings.slint
-msgid "{} type"
-msgstr "Type {}"
-
-#: crates/ui/ui/pages/mixes/settings.slint
 msgid "knob at {}%"
 msgstr "knop op {} %"
-
-#: crates/ui/ui/pages/mixes/settings.slint
-msgid "The type sets the output gain. A more sensitive type plays louder."
-msgstr "Het type bepaalt de uitgangsgain. Een gevoeliger type speelt luider."
 
 #: crates/ui/ui/pages/mixes/settings.slint
 msgid "Hear a channel before its fader when listening"
@@ -4607,20 +4846,8 @@ msgid "Appearance and language"
 msgstr "Uiterlijk en taal"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Theme"
-msgstr "Thema"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
 msgid "System follows the light or dark setting of this computer. When it has none, the theme is light."
 msgstr "Systeem volgt de lichte of donkere instelling van deze computer. Heeft die er geen, dan is het thema licht."
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Language"
-msgstr "Taal"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Follow the computer uses the language it asks for. A language you choose here applies at once."
-msgstr "De computer volgen gebruikt de taal die hij opgeeft. Een taal die je hier kiest, geldt meteen."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: app/src/pages/settings_index.rs
@@ -4643,6 +4870,14 @@ msgstr "Basis"
 #: crates/ui/ui/shell/navigation.slint
 msgid "Advanced"
 msgstr "Expert"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "A walk through the language, the console, the microphones, the headphones and the faders. Nothing is changed unless you choose it."
+msgstr "Een rondgang langs taal, console, microfoons, koptelefoons en faders. Er verandert niets tenzij je het kiest."
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Open the setup guide"
+msgstr "Installatiegids openen"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -5174,12 +5409,6 @@ msgid "92 h left"
 msgstr "92 u"
 
 #: crates/ui/ui/pages/settings.slint
-#: crates/ui/ui/pages/shows/library.slint
-#: crates/ui/ui/shell/navigation.slint
-msgid "Console"
-msgstr "Console"
-
-#: crates/ui/ui/pages/settings.slint
 #: crates/ui/ui/shell/switcher.slint
 #: app/src/computer/snapshot.rs
 #, rust-format
@@ -5245,10 +5474,6 @@ msgstr "Console van {}"
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Passwords"
 msgstr "Wachtwoorden"
-
-#: crates/ui/ui/pages/shows/library.slint
-msgid "Save show"
-msgstr "Show opslaan"
 
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Copies every setting of the console to a file on this computer."
@@ -5953,10 +6178,6 @@ msgstr "Toegang geweigerd"
 #: crates/ui/ui/shell/switcher.slint
 msgid "In use elsewhere"
 msgstr "Elders in gebruik"
-
-#: crates/ui/ui/shell/navigation.slint
-msgid "Mixes"
-msgstr "Mixes"
 
 #: crates/ui/ui/shell/navigation.slint
 msgid "Recordings"
@@ -10441,13 +10662,6 @@ msgid "Newer than the latest known release"
 msgstr "Nieuwer dan de laatst bekende release"
 
 #: app/src/pages/settings.rs
-#: crates/device/src/codes.rs
-#: crates/device/src/processing.rs
-#, rust-format
-msgid "Unknown"
-msgstr "Onbekend"
-
-#: app/src/pages/settings.rs
 #, rust-format
 msgid "The console cannot reach the update server"
 msgstr "De console kan de updateserver niet bereiken"
@@ -10469,23 +10683,8 @@ msgstr "Installeren, zet de console niet uit"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "Installed"
-msgstr "Geïnstalleerd"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "Latest known"
-msgstr "Laatst bekend"
-
-#: app/src/pages/settings.rs
-#, rust-format
 msgid "Update in progress"
 msgstr "Update bezig"
-
-#: app/src/pages/settings.rs
-#, rust-format
-msgid "Console model"
-msgstr "Model van de console"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -11143,6 +11342,11 @@ msgstr "engels frans systeem nederlands"
 #, rust-format
 msgid "simple advanced"
 msgstr "eenvoudig geavanceerd"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "welcome wizard first start help"
+msgstr "welkom gids eerste start hulp"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
