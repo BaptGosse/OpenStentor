@@ -30,8 +30,8 @@ All notable changes to this project are written here. The format follows
 - A sound that was stopped while its file was still being converted does not start afterwards, and a held sound
   always ends when it is let go. A held tile cannot be dragged outside editing, and the key E, closing the board or
   editing lets it go. A name being typed is kept when another tile, the page or the board is opened. Dropping many
-  files converts them one at a time. The tool, the local API and WebSocket clients never get the path of a file in an
-  error told over the network.
+  files converts them one at a time. An error told over the network (WebSocket, OSC) never carries the path of a
+  file.
 - Arrange the channels. The key at the top of the Channels page opens the faders of the console in their order,
   physical then virtual, each with its number, colour, icon, source and the name you gave it, and beside them
   the sources that are on no fader. Drag a source onto a fader, or a fader onto
