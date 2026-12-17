@@ -818,6 +818,22 @@ component Export inherits VerticalLayout {
             }
         }
 
+        if Ui.advanced: Text {
+            text: @tr("Sample rate");
+            color: Theme.legend-soft;
+            font-size: Theme.text-small;
+        }
+
+        if Ui.advanced: VerticalLayout {
+            for item[i] in RecordingsPage.rate-rows: Choice {
+                entry: item;
+                chosen: i == RecordingsPage.rate;
+                clicked => {
+                    RecordingsPage.set-rate(i);
+                }
+            }
+        }
+
         Text {
             text: @tr("Written in the file");
             color: Theme.legend-soft;

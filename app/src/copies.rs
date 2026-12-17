@@ -93,6 +93,8 @@ pub struct Settings {
     pub every_channel: bool,
     /// How loud exports are, as `Loudness::code`.
     pub loudness: String,
+    /// Sample rate of exports in hertz; 0 keeps the one of the recording.
+    pub sample_rate: u32,
     /// Written in the tags of the exported files.
     pub author: String,
     pub show: String,
@@ -105,6 +107,7 @@ impl Default for Settings {
             format: "FLAC".into(),
             every_channel: false,
             loudness: "podcast".into(),
+            sample_rate: 0,
             author: String::new(),
             show: String::new(),
         }

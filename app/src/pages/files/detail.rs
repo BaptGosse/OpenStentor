@@ -42,6 +42,8 @@ pub struct Detail {
     pub start: Option<f64>,
     pub end: Option<f64>,
     pub loudness: Loudness,
+    /// The sample rate to export at, in hertz; none keeps the one of the recording.
+    pub rate: Option<u32>,
     /// Recordings ticked on the shelf to be exported together.
     pub ticked: BTreeSet<PathBuf>,
     pub cancel: Option<Arc<AtomicBool>>,
@@ -63,6 +65,7 @@ impl Detail {
             start: None,
             end: None,
             loudness: Loudness::from_code(&settings.loudness),
+            rate: Some(settings.sample_rate).filter(|r| export::RATES.contains(r)),
             ticked: BTreeSet::new(),
             cancel: None,
             writer: None,
@@ -218,6 +221,47 @@ fn loudness_of(st: &State) -> Loudness {
     if st.env.ffmpeg.is_some() { st.detail.loudness } else { Loudness::AsRecorded }
 }
 
+/// The sample rate of the exports: the one that was chosen, in the advanced mode, if this computer can
+/// convert and the format writes it.
+fn rate_of(st: &State) -> Option<u32> {
+    let format = format_of(st);
+    st.detail.rate.filter(|r| st.advanced && st.env.ffmpeg.is_some() && export::allows_rate(format, *r))
+}
+
+/// The ways to choose the sample rate: as recorded, then each of [`export::RATES`].
+fn rate_rows(st: &State) -> Vec<LoudnessRow> {
+    let format = format_of(st);
+    let converts = st.env.ffmpeg.is_some();
+    let kept = LoudnessRow {
+        title: tr!("As recorded").into(),
+        hint: tr!("The sample rate of the recording is kept.").into(),
+        numbers: tr!("No change of sample rate").into(),
+        enabled: true,
+    };
+    let rows = export::RATES.iter().map(|rate| {
+        let allowed = export::allows_rate(format, *rate);
+        let (title, hint) = if *rate == 44_100 {
+            (tr!("44.1 kHz"), tr!("The rate of CDs and of many music services."))
+        } else {
+            (tr!("48 kHz"), tr!("The rate of video and of most podcasts."))
+        };
+        let hint = if !converts {
+            tr!("Install ffmpeg to change the sample rate.")
+        } else if !allowed {
+            tr!("Opus is always written at 48 kHz.")
+        } else {
+            hint
+        };
+        LoudnessRow {
+            title: title.into(),
+            hint: hint.into(),
+            numbers: format!("{rate} Hz").into(),
+            enabled: converts && allowed,
+        }
+    });
+    std::iter::once(kept).chain(rows).collect()
+}
+
 /// What the page shows of the open recording beyond the waveform.
 pub fn push(ui: &AppWindow, st: &State) {
     let page = ui.global::<RecordingsPage>();
@@ -297,6 +341,8 @@ pub fn push(ui: &AppWindow, st: &State) {
         .collect();
     set_rows(page.get_loudness_rows(), loud, |m| page.set_loudness_rows(m));
     page.set_loudness(Loudness::ALL.iter().position(|l| *l == loudness_of(st)).unwrap_or(0) as i32);
+    set_rows(page.get_rate_rows(), rate_rows(st), |m| page.set_rate_rows(m));
+    page.set_rate(rate_of(st).and_then(|r| export::RATES.iter().position(|x| *x == r)).map_or(0, |i| i as i32 + 1));
     page.set_tag_title(effective_title(st).into());
     page.set_tag_author(st.settings.author.as_str().into());
     page.set_tag_show(st.settings.show.as_str().into());
@@ -432,6 +478,22 @@ fn set_loudness(ui: &AppWindow, index: i32) {
     });
 }
 
+fn set_rate(ui: &AppWindow, index: i32) {
+    with_state(ui, |shared| {
+        let mut st = shared.borrow_mut();
+        let rate = match index {
+            0 => Some(None),
+            n => usize::try_from(n - 1).ok().and_then(|i| export::RATES.get(i)).map(|r| Some(*r)),
+        };
+        if let Some(rate) = rate {
+            st.detail.rate = rate;
+            st.settings.sample_rate = rate.unwrap_or(0);
+            let _ = st.settings.save(&st.env.settings_path);
+        }
+        push_local(ui, &st);
+    });
+}
+
 fn choose_cover(ui: &AppWindow) {
     let Some(picker) = with_state(ui, |s| s.borrow().env.picker.clone()).flatten() else { return };
     let weak = ui.as_weak();
@@ -549,6 +611,7 @@ pub fn job(st: &State) -> Option<Job> {
         destination: exports_dir(&st.folder()),
         format: format_of(st),
         loudness: loudness_of(st),
+        rate: rate_of(st),
     })
 }
 
@@ -853,6 +916,12 @@ pub fn wire(ui: &AppWindow) {
     page.on_set_loudness(move |i| {
         if let Some(ui) = weak.upgrade() {
             set_loudness(&ui, i);
+        }
+    });
+    let weak = ui.as_weak();
+    page.on_set_rate(move |i| {
+        if let Some(ui) = weak.upgrade() {
+            set_rate(&ui, i);
         }
     });
     let weak = ui.as_weak();

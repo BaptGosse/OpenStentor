@@ -159,6 +159,16 @@ pub struct Job {
     pub destination: PathBuf,
     pub format: Format,
     pub loudness: Loudness,
+    /// The sample rate to write, in hertz; none to keep the one of the recording.
+    pub rate: Option<u32>,
+}
+
+/// The sample rates an export may be asked for, in hertz.
+pub const RATES: [u32; 2] = [44_100, 48_000];
+
+/// Whether `format` writes at `rate` as asked: Opus takes 48000 only, MP3 48000 at most.
+pub fn allows_rate(format: Format, rate: u32) -> bool {
+    format.rate(rate) == rate
 }
 
 /// Formats that carry a cover.
@@ -172,8 +182,22 @@ pub fn carries_chapters(format: Format) -> bool {
 }
 
 impl Job {
+    /// The sample rate `item` is written at.
+    pub fn rate_for(&self, item: &Item) -> u32 {
+        self.format.rate(self.rate.unwrap_or(item.rate))
+    }
+
+    /// The file is not written at the rate of the recording, so the sound has to be converted.
+    pub fn changes_rate(&self, item: &Item) -> bool {
+        self.rate.is_some() && self.rate_for(item) != item.rate
+    }
+
     fn copies_plainly(&self, item: &Item) -> bool {
-        self.format == Format::Wav && item.inputs.len() == 1 && item.whole() && self.loudness.lufs().is_none()
+        self.format == Format::Wav
+            && item.inputs.len() == 1
+            && item.whole()
+            && self.loudness.lufs().is_none()
+            && !self.changes_rate(item)
     }
 
     /// Passes over the sound that an item takes: loudness is measured, then applied.
@@ -195,8 +219,8 @@ impl Job {
                 let seconds = if self.copies_plainly(item) { item.duration } else { item.length() };
                 let channels = if self.loudness.mono() { 1 } else { u64::from(item.channels.max(1)) };
                 let per_second = match self.format {
-                    Format::Wav => u64::from(item.rate) * channels * 3,
-                    Format::Flac => u64::from(item.rate) * channels * 2,
+                    Format::Wav => u64::from(self.rate_for(item)) * channels * 3,
+                    Format::Flac => u64::from(self.rate_for(item)) * channels * 2,
                     Format::Mp3 | Format::Aac => 24_000,
                     Format::Opus => 16_000,
                 };
@@ -466,8 +490,8 @@ pub fn ffmpeg_args(job: &Job, item: &Item, output: &Path, pass: Pass, meta: Opti
         }
     }
     args.extend(job.format.codec_args().iter().copied().map(arg));
-    if job.loudness.lufs().is_some() {
-        args.extend(["-ar".to_string(), job.format.rate(item.rate).to_string()].map(arg));
+    if job.loudness.lufs().is_some() || job.rate.is_some() {
+        args.extend(["-ar".to_string(), job.rate_for(item).to_string()].map(arg));
     }
     args.extend(["-f", job.format.muxer()].map(arg));
     args.push(arg(output));
@@ -644,6 +668,9 @@ fn write_item(
             report,
         );
     }
+    if ffmpeg.is_none() && job.changes_rate(item) {
+        return Err(Stop::Failed(tr!("ffmpeg is needed to change the sample rate")));
+    }
     let ffmpeg = ffmpeg.ok_or_else(|| {
         Stop::Failed(tr!(
             "ffmpeg is needed to cut, to set the loudness and to write MP3, AAC, FLAC and Opus files"
@@ -768,7 +795,7 @@ mod tests {
     }
 
     fn job(item: Item, format: Format, loudness: Loudness) -> Job {
-        Job { items: vec![item], destination: PathBuf::from("/out"), format, loudness }
+        Job { items: vec![item], destination: PathBuf::from("/out"), format, loudness, rate: None }
     }
 
     fn words(args: &[OsString]) -> Vec<String> {
@@ -997,6 +1024,74 @@ mod tests {
             !job(item(vec![(1.0, 100.0)]), Format::Wav, Loudness::AsRecorded)
                 .copies_plainly(&item(vec![(1.0, 100.0)]))
         );
+    }
+
+    #[test]
+    fn a_sample_rate_is_asked_with_ar_and_the_encoder_has_the_last_word() {
+        let it = item(vec![(0.0, 100.0)]);
+        let rate = |format, asked: Option<u32>, loudness| {
+            let mut j = job(it.clone(), format, loudness);
+            j.rate = asked;
+            let args = words(&ffmpeg_args(&j, &it, Path::new("/out/E.part"), Pass::Plain, None));
+            let at = args.iter().position(|a| a == "-ar").map(|i| args[i + 1].clone());
+            (at, j.rate_for(&it))
+        };
+        assert_eq!(rate(Format::Flac, Some(44_100), Loudness::AsRecorded), (Some("44100".into()), 44_100));
+        assert_eq!(rate(Format::Mp3, Some(48_000), Loudness::AsRecorded), (Some("48000".into()), 48_000));
+        assert_eq!(rate(Format::Opus, Some(44_100), Loudness::AsRecorded), (Some("48000".into()), 48_000));
+        assert_eq!(rate(Format::Flac, None, Loudness::AsRecorded), (None, 48_000), "as recorded asks nothing");
+        assert_eq!(rate(Format::Flac, None, Loudness::Podcast).0, Some("48000".into()));
+        let mut high = item(vec![(0.0, 100.0)]);
+        high.rate = 96_000;
+        let mut mp3 = job(high.clone(), Format::Mp3, Loudness::AsRecorded);
+        assert_eq!(mp3.rate_for(&high), 48_000, "MP3 goes to 48000 at most");
+        mp3.rate = Some(44_100);
+        assert_eq!(mp3.rate_for(&high), 44_100);
+    }
+
+    #[test]
+    fn only_the_rates_a_format_writes_are_allowed() {
+        assert!(allows_rate(Format::Wav, 44_100) && allows_rate(Format::Wav, 48_000));
+        assert!(allows_rate(Format::Mp3, 44_100) && allows_rate(Format::Mp3, 48_000));
+        assert!(!allows_rate(Format::Opus, 44_100) && allows_rate(Format::Opus, 48_000));
+        assert!(RATES.iter().all(|r| allows_rate(Format::Aac, *r) && allows_rate(Format::Flac, *r)));
+    }
+
+    #[test]
+    fn a_plain_wav_is_only_copied_when_the_rate_does_not_change() {
+        let whole = item(vec![(0.0, 100.0)]);
+        let mut wav = job(whole.clone(), Format::Wav, Loudness::AsRecorded);
+        wav.rate = Some(48_000);
+        assert!(wav.copies_plainly(&whole), "the recording is at 48000 already");
+        wav.rate = Some(44_100);
+        assert!(!wav.copies_plainly(&whole) && wav.changes_rate(&whole));
+        wav.rate = None;
+        assert!(wav.copies_plainly(&whole));
+    }
+
+    #[test]
+    fn the_room_needed_follows_the_rate_that_is_written() {
+        let whole = item(vec![(0.0, 100.0)]);
+        let mut wav = job(whole.clone(), Format::Wav, Loudness::AsRecorded);
+        let at_48 = wav.estimate();
+        wav.rate = Some(44_100);
+        assert!(wav.estimate() < at_48);
+    }
+
+    #[test]
+    fn a_rate_that_needs_converting_is_refused_without_ffmpeg_and_nothing_is_left_behind() {
+        let dir = tempfile::tempdir().expect("dir");
+        let input = dir.path().join("in.wav");
+        fs::write(&input, b"RIFF").expect("write");
+        let mut it = item(vec![(0.0, 100.0)]);
+        it.inputs = vec![vec![input]];
+        let mut wav = job(it, Format::Wav, Loudness::AsRecorded);
+        wav.destination = dir.path().join("out");
+        wav.rate = Some(44_100);
+        let outcome = run(&wav, None, &AtomicBool::new(false), |_| {});
+        assert!(outcome.written.is_empty() && !outcome.cancelled);
+        assert_eq!(outcome.failed.len(), 1);
+        assert_eq!(fs::read_dir(&wav.destination).expect("folder").count(), 0, "no file, not even a partial one");
     }
 
     #[test]
