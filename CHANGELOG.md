@@ -38,6 +38,17 @@ All notable changes to this project are written here. The format follows
   with the same consents, and the Undo of the page takes the mix back.
 - A sample rate for exports in advanced mode: as recorded (the default), 44.1 or 48 kHz. Opus is always written
   at 48 kHz and MP3 never above it; a WAV is only copied as it is when its rate does not change.
+- Pads, MIDI trigger: a pad can act on this computer. The editor of the pad has "On this computer": nothing,
+  play a sound, press a keyboard shortcut, run a command, or do an action of OpenStentor. The choice is a
+  binding of Settings, MIDI bindings, found by the message of the pad, so it shows there and can be edited
+  there. A sound comes from the library, plays on the usual output or on a channel of the console (so that it
+  reaches the stream), with a volume, toggle, one shot or hold, and a key that stops every sound; several play
+  together. A shortcut is recorded by pressing it and pressed through the RemoteDesktop portal of the desktop,
+  which asks once. Two pads that send the same message are told, with a free number to use. It only works while
+  OpenStentor runs, and the editor says so with a link to the background setting. None of it has been tried on a
+  real console yet.
+- Settings, MIDI bindings: an action "Stop all sounds of this computer", and the sounds and shortcuts set from
+  a pad are listed and kept as they are.
 
 ### Fixed
 

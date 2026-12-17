@@ -133,7 +133,9 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Mixer pad: Back Channel (choose participating sources) | both | 1.0.0 | yes (sim) | The sources that hear you while the pad is held can be ticked. |
 | Mixer pad: Ducking | both | 1.0.0 | yes (sim) | |
 | Trigger pad: MIDI message (CC or Note, number, channel, value, on / off / both) | both | 1.0.0 | yes (sim) | MIDI mapping starts at channel 1 since 1.0.8. |
-| Trigger pad: keyboard shortcut | none | - | no | Planned. Not an official feature. |
+| Trigger pad: play a sound on the computer | none | - | partial | The editor of a trigger pad has "On this computer": a sound of the library, the output (the usual one or a channel of the console, Linux), the volume (Linux and macOS), toggle, one shot or hold, and stop all. Not an official feature. Never heard on a real console yet. |
+| Trigger pad: keyboard shortcut | none | - | partial | The shortcut is recorded by pressing it. It is pressed through the RemoteDesktop portal of the desktop (GNOME, KDE), which asks once; Windows, macOS and a desktop without the portal cannot press it, and the page says so. Not an official feature. |
+| Trigger pad: run a command or an action of OpenStentor | none | - | yes (sim) | Set from the pad; the binding is the one of Settings, MIDI bindings. It only works while OpenStentor runs. |
 | Quick Dial pad (CallMe, with call-state indication since 1.7.0) | both | 1.6.5 | partial | The phone book entry and the call slot can be set. |
 | Video pad (Input 1-4, Scene A-E, Media A-E, Overlay A-E, Auto, Cut, FTB) in Sync mode | console | 1.7.3 | yes (sim) | The action and its input or letter can be chosen. |
 | Pad playback progress shown on screen | console | - | yes (sim) | A bar runs along the foot of the pad while its sound plays, on the Pads page and on the Console page, from `padProgress`. Nothing is written. It is not known whether a real console pushes that value while a sound plays: The test book (E07-116) looks. |
@@ -272,7 +274,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
 | Stream Deck control through MIDI | none (help article) | - | partial | A Stream Deck can run OpenStentor commands; it does not go through MIDI. |
-| Keyboard shortcuts and scripts triggered by pads | none | - | partial | Pads run commands through MIDI bindings. Global shortcuts work where the desktop offers them (GNOME 48 and later, KDE). |
+| Keyboard shortcuts and scripts triggered by pads | none | - | partial | Pads run commands, sounds and shortcuts through MIDI bindings, set from the Pads page or from Settings. Global shortcuts work where the desktop offers them (GNOME 48 and later, KDE). |
 | Command line: `save-show`, `info` | none | - | yes (sim) | Not an official feature. |
 | System tray, start at login, disconnect notifications | none | - | yes (sim) | Notifications each have their switch. GNOME shows no tray icon without its extension. |
 | macOS and Windows | app | - | partial | Both install and open on test machines; neither was used with a console yet. |

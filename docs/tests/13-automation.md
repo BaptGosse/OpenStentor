@@ -51,3 +51,9 @@ Issue #13. Code: `app/src/api/`, `app/src/cli.rs`, `app/src/main.rs`, preference
 | E13-66 | hardware | on Windows 11 and macOS: trigger a notification | it shows under the name OpenStentor on Windows, under the Script Editor on macOS; no button | to run |
 | E13-67 | hardware | with a key on Marker, `systemctl --user restart xdg-desktop-portal`, wait five seconds, press the key; then keep the key of Mute everything down for two seconds | the key still works and no dialog opened; everything is muted once and stays muted | to run |
 | E13-68 | hardware | press the key of Mute everything, unmute one channel by hand, press again; then mute every channel by hand and press once | the channels it muted come back, the one opened by hand stays open; the last press changes nothing | to run |
+
+| Id | Kind | Check | Expected | Result |
+|----|------|-------|----------|--------|
+| E13-69 | unit | `cargo test -p openstentor api::midi` | the `sound`, `keys` and `stop_sounds` actions are read and written by the preferences file with their defaults, and the release of a held pad stops a held sound | to run |
+| E13-70 | e2e | `--demo --page settings --state section=13` after a sound and a shortcut were chosen on a pad | the list shows "Play <file>" and "Press <keys>" with the message of the pad; the editor of such a line says that it is set from its pad on the Pads page and keeps it as it is; "Stop all sounds of this computer" is in the list of actions; the program is still the last choice but one | to run |
+| E13-71 | hardware | Edit the message of the pad on the console after choosing a sound for it | the old binding keeps the old message and stays in Settings; the pad shows nothing for its new message until one is chosen | to run |
