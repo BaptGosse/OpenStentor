@@ -1,7 +1,7 @@
 #!/bin/sh
 # Adds a swap file in a BSD virtual machine: building the interface needs about 12 GB of memory.
 # Usage: swap.sh OS        (openbsd, netbsd or dragonfly)
-# The file takes a third of the room left on the biggest filesystem, 10 GB at most.
+# The file takes a third of the room left on the biggest filesystem, 20 GB at most.
 set -eu
 
 os=${1:?usage: swap.sh OS}
@@ -15,8 +15,8 @@ sysctl hw.physmem hw.ncpu 2> /dev/null || true
 dir=$(big_dir)
 kb=$(df -Pk "$dir" | awk 'NR == 2 { print $4 }')
 mb=$((kb / 1024 / 3))
-if [ "$mb" -gt 10240 ]; then
-    mb=10240
+if [ "$mb" -gt 20480 ]; then
+    mb=20480
 fi
 if [ "$mb" -lt 1024 ]; then
     echo "swap.sh: only $mb MB to give to the swap on $dir, none added" >&2
