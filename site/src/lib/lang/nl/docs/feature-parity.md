@@ -11,7 +11,7 @@ Zo lees je de kolommen:
 - **Sinds FW**: de eerste firmware die de functie biedt, wanneer RØDE dat documenteert; `1.0.0` betekent "vanaf de lancering";
   een streepje betekent dat de bronnen het niet zeggen.
 - **OpenStentor nu**: `yes`, `yes (sim)`, `partial`, `no`, `out of scope` of `n/a`, beoordeeld op basis van de code en het testboek.
-  `yes` betekent dat het op een echte console werkend is gezien: tot nu toe alleen het live uitlezen van de console en het opslaan van een show. `yes (sim)` betekent geschreven
+  `yes` betekent dat het op een echte console werkend is gezien. `yes (sim)` betekent geschreven
   en bruikbaar met de ingebouwde gesimuleerde console, maar nog niet bevestigd op een echte. De tests zijn geschreven maar nog niet
   uitgevoerd, dus `(sim)` betekent niet getest. Bij `partial` staat in de Opmerkingen wat ontbreekt. Beschouw deze kolom als een momentopname: de code verandert snel.
 - Items die van nature alleen met de officiële tool kunnen, zijn gemarkeerd als **buiten bereik** met een verwijzing naar de officiële tool.
@@ -71,9 +71,9 @@ en sommige pagina’s zeggen nog "RØDE Central", wat nu de naam is van de apart
 |---|---|---|---|---|
 | Zes fysieke faders en drie virtuele faders (Pro II); vier plus drie (Duo) | both | 1.0.0 | yes | Live standen, kleuren en mutes worden getoond. |
 | Elke ingang aan elke fader toewijzen; indeling met slepen en neerzetten | both | 1.0.0 | partial | Toewijzing van de bron geschreven; de gebruikersinterface voor het bewerken van de indeling is niet compleet. |
-| Niveau van een fader regelen vanaf de computer | app | - | yes (sim) | Het niveau van een fysieke fader kan pas worden geschreven nadat je die in Settings hebt ingeschakeld. |
-| Mute per kanaal | both | 1.0.0 | yes (sim) | Vanaf de Console-pagina, de Mixes-pagina en de opdrachtregel. |
-| Listen (solo) per kanaal, na de fader of vóór de fader | both | 1.0.0 | yes (sim) | Solo is alleen te horen op Headphones 1. |
+| Niveau van een fader regelen vanaf de computer | app | - | yes | Gezien op de virtuele faders. Het niveau van een fysieke fader kan pas worden geschreven nadat je dat in de instellingen hebt ingeschakeld. |
+| Mute per kanaal | both | 1.0.0 | yes | Vanaf de Console-pagina, de Mixes-pagina en de opdrachtregel. |
+| Listen (solo) per kanaal, na de fader of vóór de fader | both | 1.0.0 | yes | Solo is alleen te horen op Headphones 1. |
 | Back-channel door Listen en Mute samen in te drukken | console | 1.0.0 | no | |
 | Niveaumeters: Default of Broadcast (dBFS plus gain reduction) | console | 1.0.0 | partial | De stijl kan in Settings worden gekozen; gain reduction wordt niet getoond. |
 | Markeringen voor unity gain, aanduiding "fader op nul" | console | 1.0.5 | no | |
@@ -111,14 +111,14 @@ en sommige pagina’s zeggen nog "RØDE Central", wat nu de naam is van de apart
 | Padnamen, kleuren | both | 1.0.0 | yes (sim) | |
 | Pad wissen, padtype wijzigen | both | 1.0.0 | yes (sim) | |
 | Padopties gewist bij het wisselen van bank (gedrag) | console | 1.0.5 | n/a | |
-| Geluidspad: een WAV- of MP3-bestand toewijzen | both | 1.0.0 | yes (sim) | Via de overdrachtsmodus; converteert met ffmpeg naar stereo-WAV van 48 kHz en 24 bit. |
+| Geluidspad: een WAV- of MP3-bestand toewijzen | both | 1.0.0 | yes | Via de overdrachtsmodus; converteert met ffmpeg naar stereo-WAV van 48 kHz en 24 bit. |
 | Geluidspad: de audio naar de computer exporteren | app | 1.0.0 | yes (sim) | Volledig opgeslagen of bijgesneden op zijn grenzen. |
 | Afspelen van een geluidspad: Toggle / One Shot / Hold | both | 1.0.0 | yes (sim) | |
 | Geluidspad: Loop (niet in One Shot) | both | 1.0.0 | yes (sim) | |
 | Geluidspad: Replay of Continue (in Toggle) | both | 1.0.2 | yes (sim) | |
 | Geluidspad: begin en einde bijsnijden, in- en uitfaden, scrubber | both | 1.0.0 | yes (sim) | Eigen pagina. |
 | Geluidspad: trim (gain) per pad | both | 1.3.2 | yes (sim) | Trim blijft sinds 1.4.4 behouden na herstarts. |
-| Geluidspad: rechtstreeks in een pad opnemen vanuit de mixer | console | 1.0.0 | yes (sim) | De computer neemt op uit de main mix, uit één kanaal of uit het eigen geluid van de computer en zet het dan op het pad. Eerst op Linux. |
+| Geluidspad: rechtstreeks in een pad opnemen vanuit de mixer | console | 1.0.0 | yes | De computer neemt op uit de main mix, uit één kanaal of uit het eigen geluid van de computer en zet het dan op het pad. Eerst op Linux. |
 | Geluidspad: back-channel-routing, inclusief CallMe | both | 1.6.4 | no | |
 | Effectpad: één microfoonkanaal kiezen (één per pad sinds 1.1.1) | both | 1.1.1 | yes (sim) | Vier microfoons en twee draadloze kanalen kunnen worden gekozen. |
 | Effectpad: vergrendelend (latching) of kortstondig | both | 1.0.0 | yes (sim) | |
@@ -174,7 +174,7 @@ en sommige pagina’s zeggen nog "RØDE Central", wat nu de naam is van de apart
 
 | Functie | Waar officieel | Sinds FW | OpenStentor nu | Opmerkingen |
 |---|---|---|---|---|
-| Overdrachtsmodus (de console maakt de opslag beschikbaar; audio gepauzeerd) | app | 1.0.1 | yes (sim) | Wordt na gebruik altijd uit de overdrachtsmodus gehaald. |
+| Overdrachtsmodus (de console maakt de opslag beschikbaar; audio gepauzeerd) | app | 1.0.1 | yes | Wordt na gebruik altijd uit de overdrachtsmodus gehaald. |
 | Geluidsbestanden naar pads slepen en neerzetten | app | 1.0.0 | yes (sim) | Bestandsdialoog (zenity of kdialog) of veld voor het bestandspad. |
 | Alleen WAV en MP3 geaccepteerd; beschadigde bestanden worden verwijderd | both | 1.0.1 | yes (sim) | OpenStentor converteert naar het eigen WAV-formaat van de console. |
 | 4 GB interne opslag voor padgeluiden | both | 1.0.0 | partial | De ruimte wordt gecontroleerd voordat er wordt verzonden; ongebruikte bestanden kunnen worden opgesomd en verwijderd. |
