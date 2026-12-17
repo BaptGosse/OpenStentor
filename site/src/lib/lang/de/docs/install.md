@@ -508,6 +508,14 @@ Das Release-Profil nutzt Fat LTO, eine Codegen-Unit und entfernte Symbole: Das L
 dauert einige Minuten bis eine halbe Stunde und braucht etwa 7 GB freien Arbeitsspeicher. Für schnelle lokale Builds nimm
 `cargo build -p openstentor`.
 
+## Aktualisieren
+
+Ein Paket aus einem Repository, das Flatpak und Nix werden mit dem System aktualisiert. Eine Datei, die du von Hand installiert hast (rpm, deb, AppImage, Archiv, Installer für Windows oder macOS), nicht: Installiere die nächste Version darüber. Deine Shows und Einstellungen bleiben.
+
+OpenStentor kann dir sagen, dass eine neue Version erschienen ist. Unter Einstellungen, Info fragt **Nach einer neuen Version suchen** einmal nach und nennt das Ergebnis in einem Satz: Du hast die neueste Version, eine Version ist erschienen, oder warum die Suche nicht möglich war. **Einmal am Tag nachsehen** ist aus, bis du es einschaltest. Eine Suche ist eine gewöhnliche Anfrage an `openstentor.baptgosse.eu` nach einer Datei von wenigen Bytes, die das neueste Release nennt (`https://openstentor.baptgosse.eu/version.json`). Sie trägt den Namen `OpenStentor` und sonst nichts: keine Version, kein System, keine Kennung. Nichts wird heruntergeladen oder installiert.
+
+Bei eingeschaltetem Schalter sucht die Anwendung höchstens einmal am Tag, eine Minute oder mehr nach dem Start, nie während einer Aufnahme, und meldet sich nur bei einer neuen Version: eine ruhige Zeile, einmal pro Version, die „Nicht jetzt“ ausblendet. Hat eine Paketverwaltung deines Systems OpenStentor installiert (rpm, deb, pacman, apk, xbps, snap, Flatpak, Homebrew oder Nix), sagt die Zeile, dass sie die neue Version liefert; sonst öffnet sie die Download-Seite. Ohne Fenster gibt `openstentor check-update` (oder `openstentor --check-update`) das Ergebnis aus und endet mit 0, ob es etwas Neues gibt oder nicht, und nur mit einem Fehler, wenn die Suche nicht möglich war. Das Flatpak hat keinen Netzzugriff und kann deshalb nicht suchen: Nimm `flatpak update`.
+
 ## Deinstallieren
 
 Nutze deine Paketverwaltung (`dnf remove openstentor`, `apt remove openstentor`, `pacman -R openstentor`, `zypper remove openstentor`, `apk del openstentor-openrc openstentor`, unter FreeBSD `pkg delete openstentor`). Die Archive der anderen BSD haben kein Deinstallationsprogramm: Lösche die Dateien, die `tar -tzf` auflistet.

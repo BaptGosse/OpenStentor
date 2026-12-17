@@ -85,7 +85,8 @@ const write: Write = (publisher, held, source) => {
 					{
 						p: `What you write to the project ${mail ? `by e-mail stays between you and the publisher, who uses it to answer you and improve the application, in their legitimate interest in keeping the project alive. To see it, correct it, have it erased or object to this use, write to ${mailto(mail)}. No account is needed.` : 'is used to answer you and improve the application, in the publisher’s legitimate interest in keeping the project alive.'}${source.issues ? ' What you write on GitHub is public and carries the name of your account; you can edit your messages, or ask for one to be removed.' : ''}`
 					},
-					{ p: 'The application works on your computer. It sends the publisher neither usage statistics nor error reports.' }
+					{ p: 'The application works on your computer. It sends the publisher neither usage statistics nor error reports.' },
+					{ p: 'The application contacts the site only when you ask it to: the button “Look for a new version” does it once, and the switch “Look once a day”, off until you turn it on, does it once a day at most while the application runs. A look is one ordinary request to openstentor.baptgosse.eu for the file `version.json`, which names the latest version. It carries the name OpenStentor and nothing else: no version, no system, no identifier. Like any visit to the site, it leaves the trace of the host described above, your IP address in the logs of GitHub. Nothing is downloaded or installed.' }
 				]
 			},
 			{

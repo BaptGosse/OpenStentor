@@ -511,6 +511,14 @@ El perfil release usa LTO completo, una sola unidad de generación de código y 
 tarda de unos minutos a media hora y necesita unos 7 GB de memoria libre. Para compilaciones locales rápidas usa
 `cargo build -p openstentor`.
 
+## Actualizar
+
+Un paquete de un repositorio, el Flatpak y Nix se actualizan con el sistema. Un archivo instalado a mano (rpm, deb, AppImage, archivo comprimido, instalador de Windows o macOS) no: instala la versión siguiente encima. Tus shows y tus ajustes se quedan.
+
+OpenStentor puede avisarte de que hay una versión nueva. En Ajustes, Acerca de, **Buscar una versión nueva** pregunta una vez y da el resultado en una frase: tienes la última versión, hay una versión disponible, o por qué no pudo buscar. **Buscar una vez al día** está desactivado hasta que lo actives. Una búsqueda es una petición normal a `openstentor.baptgosse.eu`, para un archivo de unos pocos bytes que nombra la última versión publicada (`https://openstentor.baptgosse.eu/version.json`). Lleva el nombre `OpenStentor` y nada más: ni versión, ni sistema, ni identificador. No se descarga ni se instala nada.
+
+Con el interruptor activado, la aplicación busca como máximo una vez al día, un minuto o más después de arrancar, nunca mientras se graba, y solo dice algo cuando hay una versión nueva: una línea discreta, una vez por versión, que «Ahora no» oculta. Si un gestor de paquetes de tu sistema instaló OpenStentor (rpm, deb, pacman, apk, xbps, snap, Flatpak, Homebrew o Nix), la línea dice que él traerá la versión nueva; si no, abre la página de descargas. Sin ventana, `openstentor check-update` (o `openstentor --check-update`) muestra el resultado y termina con 0 haya o no algo nuevo, y con un error solo si no pudo buscar. El Flatpak no tiene acceso a la red, así que no puede buscar: usa `flatpak update`.
+
 ## Desinstalar
 
 Usa tu gestor de paquetes (`dnf remove openstentor`, `apt remove openstentor`, `pacman -R openstentor`, `zypper remove openstentor`, `apk del openstentor-openrc openstentor`, `pkg delete openstentor` en FreeBSD). Los archivos comprimidos de los demás BSD no tienen desinstalador: borra los archivos que lista `tar -tzf`.

@@ -509,6 +509,14 @@ Udgivelsesprofilen bruger fuld LTO, én codegen-enhed og fjernede symboler: samm
 tager fra nogle få minutter til en halv time og kræver omkring 7 GB ledig hukommelse. Til hurtige lokale builds bruger du
 `cargo build -p openstentor`.
 
+## Opdatering
+
+En pakke fra et arkiv, Flatpak og Nix opdateres sammen med systemet. En fil, du har installeret i hånden (rpm, deb, AppImage, arkiv, installationsprogram til Windows eller macOS), gør det ikke: installer den næste version oven på. Dine shows og indstillinger bliver liggende.
+
+OpenStentor kan fortælle dig, at der er en ny version. Under Indstillinger, Om spørger **Søg efter en ny version** én gang og giver resultatet i én sætning: du har den nyeste version, der er en ny version, eller hvorfor den ikke kunne søge. **Søg én gang om dagen** er slået fra, til du slår det til. En søgning er én almindelig forespørgsel til `openstentor.baptgosse.eu` efter en fil på nogle få bytes, som nævner den seneste udgivelse (`https://openstentor.baptgosse.eu/version.json`). Den bærer navnet `OpenStentor` og intet andet: ingen version, intet system, intet id. Der hentes og installeres ingenting.
+
+Når kontakten er slået til, søger programmet højst én gang om dagen, et minut eller mere efter start, aldrig mens en optagelse kører, og siger kun noget, når der er en ny version: én rolig linje, én gang for hver version, som „Ikke nu“ skjuler. Hvis en pakkehåndtering på dit system har installeret OpenStentor (rpm, deb, pacman, apk, xbps, snap, Flatpak, Homebrew eller Nix), siger linjen, at den bringer den nye version; ellers åbner den downloadsiden. Uden vindue udskriver `openstentor check-update` (eller `openstentor --check-update`) resultatet og slutter med 0, uanset om der er noget nyt, og kun med en fejl, hvis den ikke kunne søge. Flatpak har ikke adgang til netværket og kan derfor ikke søge: brug `flatpak update`.
+
 ## Afinstallation
 
 Brug din pakkehåndtering (`dnf remove openstentor`, `apt remove openstentor`, `pacman -R openstentor`, `zypper remove openstentor`, `apk del openstentor-openrc openstentor`, `pkg delete openstentor` på FreeBSD). Arkiverne til de andre BSD’er har intet afinstallationsprogram: slet de filer, som `tar -tzf` viser.
