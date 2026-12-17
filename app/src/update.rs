@@ -35,9 +35,10 @@ pub const DAY: u64 = 24 * 60 * 60;
 pub const WAIT: u64 = 60;
 /// The files that add the package repositories of OpenStentor to a system: without one of them, a
 /// package was installed from its file and nothing brings the next one.
-const REPOSITORIES: [&str; 6] = [
+const REPOSITORIES: [&str; 7] = [
     "/etc/yum.repos.d/baptgosse.repo",
     "/etc/yum.repos.d/openstentor.repo",
+    "/etc/zypp/repos.d/baptgosse.repo",
     "/etc/apt/sources.list.d/baptgosse.sources",
     "/etc/apt/sources.list.d/openstentor.sources",
     "/etc/pacman.d/baptgosse-mirrorlist",
