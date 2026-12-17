@@ -22,6 +22,7 @@ build() {
   export RUSTUP_TOOLCHAIN=stable
   export CARGO_HOME="$srcdir/cargo-home"
   export CARGO_TARGET_DIR=target
+  export RUSTFLAGS="$RUSTFLAGS --remap-path-prefix=$srcdir=/build"
   cargo build --release --frozen --offline -p openstentor -p openstentor-device
 }
 
