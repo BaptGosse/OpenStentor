@@ -107,6 +107,8 @@ export interface DownloadCopy {
 	families: Record<Family, string>;
 	processors: Record<Processor, string>;
 	preparing: string;
+	/** The button of the Microsoft Store, shown beside the installer once the listing exists. */
+	store: string;
 	mac: string;
 	arch: string;
 	source: string;

@@ -36,7 +36,7 @@ const TIMEOUT: Duration = Duration::from_secs(5);
 pub fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     paths::set_demo(args.iter().any(|a| a == "--demo"));
-    for problem in paths::adopt_former_folders() {
+    for problem in paths::adopt_former_folders().into_iter().chain(paths::adopt_unpackaged_data()) {
         eprintln!("openstentor: the former folder could not be copied: {problem}");
     }
     let result = match cli::parse(&args) {

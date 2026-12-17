@@ -59,3 +59,27 @@ The signing of the three repositories with the real key, the size of the tree ag
 site, 900 MB for the tree), the first deployment that unpacks the tree, the installation from each repository on a
 clean system, the Windows and macOS packages with a console (they are only opened on test machines), and the provenance of a release
 published from a draft that the workflow created.
+
+## Windows: signing and the Microsoft Store
+
+Every Windows file is unsigned until a certificate exists. The job `Windows installer and MSIX bundle` makes the
+`-windows-setup.exe` and the MSIX bundle after the three `Windows` jobs.
+
+- **Unsigned bundle.** With no certificate, `openstentor-<version>-windows.msixbundle` goes to the artifact
+  `store-windows`, never to the release, because Windows cannot install it. It is the file to upload to the Store.
+- **Store identity.** Reserve the name in Partner Center, then copy three values from "Product identity" into the
+  repository variables `MSIX_IDENTITY_NAME`, `MSIX_PUBLISHER` (the `CN=...` line) and `MSIX_PUBLISHER_DISPLAY_NAME`.
+  The Store signs the package itself. The capability `runFullTrust` needs the Store's approval at submission; it is the
+  only one the package declares.
+- **Signed bundle.** With the secrets `MSIX_CERTIFICATE` (a `.pfx`, base64) and `MSIX_CERTIFICATE_PASSWORD`, and the
+  two variables above matching the subject of the certificate, the bundle is signed, joins the release and comes with
+  `openstentor-<version>-windows.appinstaller`, to publish at `https://openstentor.baptgosse.eu/windows/openstentor.appinstaller`.
+  The same certificate can sign the MSI and the setup program with `signtool`.
+- **The site.** Set `STORE_URL` in `site/src/lib/config.ts` once the listing exists; the button shows in nine languages.
+  Nothing of the MSIX shows on the site before.
+- **Opened before it is published.** On a tag, the Windows files are installed and opened on a Windows machine, and the
+  macOS disk image on a Mac, for Apple and Intel processors. Look at the pictures of the artifacts `windows-proof` and
+  `macos-proof` before publishing the draft.
+- **Proof.** Actions, Builds, Run workflow, system `windows`, "proof" ticked: installs every format on a Windows machine,
+  with and without interface, and keeps the pictures in the artifact `windows-proof`. `programs_run` packages again the
+  programs of an earlier run without compiling.

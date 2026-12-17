@@ -3748,6 +3748,7 @@ dependencies = [
  "tempfile",
  "trash",
  "widestring",
+ "windows",
  "windows-registry",
  "winresource",
  "zbus",

@@ -74,6 +74,7 @@ export const DOWNLOAD: DownloadCopy = {
 	families: { fedora: 'Fedora', debian: 'Debian, Ubuntu', arch: 'Arch', other: 'Een andere' },
 	processors: { 'x86-64': 'Intel of AMD, 64-bits', arm64: 'ARM, 64-bits', armv7: 'ARM, 32-bits', riscv64: 'RISC-V', x86: 'Intel of AMD, 32-bits' },
 	preparing: 'Het bestand voor {name} is in voorbereiding.',
+	store: 'Ophalen in de Microsoft Store',
 	mac: 'Eén app voor Apple silicon en Intel.',
 	arch: 'Op Arch bouw je het pakket met het recept uit de repository.',
 	source: 'Bouwen vanuit de broncode',

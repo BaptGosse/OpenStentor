@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization Culture="zh-CN" Codepage="936" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="WelcomeDlgTitle" Value="{\WixUI_Font_Bigger}OpenStentor" />
+  <String Id="ExitDialogTitle" Value="{\WixUI_Font_Bigger}OpenStentor" />
+  <String Id="SummaryDescription" Value="RODECaster Pro II 调音台的配套软件" />
+  <String Id="Downgrade" Value="已安装更新版本的 OpenStentor。" />
+  <String Id="NeedsWindows10" Value="OpenStentor 需要 Windows 10 或更高版本。" />
+  <String Id="LaunchText" Value="打开 OpenStentor" />
+  <String Id="WelcomeDlgDescription" Value="安装 OpenStentor，RODECaster Pro II 调音台的自由、非官方配套软件。单击“下一步”继续，或单击“取消”退出。" />
+  <String Id="OptionsDlgTitle" Value="{\WixUI_Font_Title}安装选项" />
+  <String Id="OptionsDlgDescription" Value="选择文件夹和要添加的内容。" />
+  <String Id="OptionsDlgFolderLabel" Value="将 OpenStentor 安装到：" />
+  <String Id="OptionsDlgShortcutsLabel" Value="快捷方式和命令：" />
+  <String Id="OptionsDlgStartMenu" Value="“开始”菜单中的快捷方式" />
+  <String Id="OptionsDlgDesktop" Value="桌面快捷方式" />
+  <String Id="OptionsDlgPath" Value="新终端中的 openstentor 命令" />
+  <String Id="OptionsDlgNote" Value="卸载 OpenStentor 时，您的 Show 和设置会保留在 %APPDATA%\openstentor 中。" />
+  <String Id="ExitDialogDescription" Value="单击“完成”关闭向导。安装程序从不删除您的 Show 和设置。" />
+  <String Id="VerifyReadyDlgRemoveText" Value="单击“删除”从此计算机删除 OpenStentor。%APPDATA%\openstentor 中的 Show 和设置将保留。单击“上一步”检查所做的选择，或单击“取消”退出。" />
+  <String Id="MaintenanceTypeDlgRemoveText" Value="从此计算机删除 OpenStentor。您的 Show 和设置会保留。" />
+</WixLocalization>

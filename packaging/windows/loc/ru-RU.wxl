@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization Culture="ru-RU" Codepage="1251" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="WelcomeDlgTitle" Value="{\WixUI_Font_Bigger}OpenStentor" />
+  <String Id="ExitDialogTitle" Value="{\WixUI_Font_Bigger}OpenStentor" />
+  <String Id="SummaryDescription" Value="Спутник для консолей RODECaster Pro II" />
+  <String Id="Downgrade" Value="Более новая версия OpenStentor уже установлена." />
+  <String Id="NeedsWindows10" Value="Для OpenStentor нужна Windows 10 или новее." />
+  <String Id="LaunchText" Value="Открыть OpenStentor" />
+  <String Id="WelcomeDlgDescription" Value="Установка OpenStentor, свободного неофициального спутника для консолей RODECaster Pro II. Нажмите «Далее», чтобы продолжить, или «Отмена», чтобы выйти." />
+  <String Id="OptionsDlgTitle" Value="{\WixUI_Font_Title}Параметры установки" />
+  <String Id="OptionsDlgDescription" Value="Выберите папку и что добавить." />
+  <String Id="OptionsDlgFolderLabel" Value="Установить OpenStentor в:" />
+  <String Id="OptionsDlgShortcutsLabel" Value="Ярлыки и команда:" />
+  <String Id="OptionsDlgStartMenu" Value="Ярлык в меню «Пуск»" />
+  <String Id="OptionsDlgDesktop" Value="Ярлык на рабочем столе" />
+  <String Id="OptionsDlgPath" Value="Команда openstentor в новых терминалах" />
+  <String Id="OptionsDlgNote" Value="При удалении ваши шоу и настройки сохраняются в %APPDATA%\openstentor." />
+  <String Id="ExitDialogDescription" Value="Нажмите «Готово», чтобы закрыть мастер. Программа установки никогда не удаляет ваши шоу и настройки." />
+  <String Id="VerifyReadyDlgRemoveText" Value="Нажмите «Удалить», чтобы удалить OpenStentor с этого компьютера. Ваши шоу и настройки в %APPDATA%\openstentor сохранятся. Нажмите «Назад», чтобы проверить выбор, или «Отмена», чтобы выйти." />
+  <String Id="MaintenanceTypeDlgRemoveText" Value="Удаляет OpenStentor с этого компьютера. Ваши шоу и настройки сохраняются." />
+</WixLocalization>

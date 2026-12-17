@@ -74,6 +74,7 @@ export const DOWNLOAD: DownloadCopy = {
 	families: { fedora: 'Fedora', debian: 'Debian、Ubuntu', arch: 'Arch', other: '其他发行版' },
 	processors: { 'x86-64': 'Intel 或 AMD，64 位', arm64: 'ARM，64 位', armv7: 'ARM，32 位', riscv64: 'RISC-V', x86: 'Intel 或 AMD，32 位' },
 	preparing: '{name} 的文件正在准备中。',
+	store: '从 Microsoft Store 获取',
 	mac: '一个应用，同时支持 Apple 芯片和 Intel。',
 	arch: '在 Arch 上，请用仓库里的 PKGBUILD 自己构建软件包。',
 	source: '从源代码编译',

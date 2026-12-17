@@ -74,6 +74,7 @@ export const DOWNLOAD: DownloadCopy = {
 	families: { fedora: 'Fedora', debian: 'Debian, Ubuntu', arch: 'Arch', other: 'Другой' },
 	processors: { 'x86-64': 'Intel или AMD, 64 бита', arm64: 'ARM, 64 бита', armv7: 'ARM, 32 бита', riscv64: 'RISC-V', x86: 'Intel или AMD, 32 бита' },
 	preparing: 'Файл для {name} готовится.',
+	store: 'Скачать в Microsoft Store',
 	mac: 'Одно приложение для Mac с чипом Apple и с процессором Intel.',
 	arch: 'В Arch соберите пакет по файлу PKGBUILD из репозитория.',
 	source: 'Собрать из исходного кода',
