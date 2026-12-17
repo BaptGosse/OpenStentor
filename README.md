@@ -32,12 +32,14 @@ essential controls in plain words, or the advanced mode, which shows every param
 
 - **Console**: the console drawn from above, with a display of our own, live. Faders, mutes, listen keys, pads,
   the record key and level meters follow the real one, and you can use them from the screen or the keyboard.
-- **Channels**: the source of each channel, a name of your own for it, microphone gain, 48 V with a warning, the wireless
+- **Channels**: the source of each channel, a name of your own for it, a screen to arrange the channels by dragging
+  (it asks first when something would be heard at once), microphone gain, 48 V with a warning, the wireless
   microphones, and the voice processing: depth, sparkle and punch, or the equaliser, compressor, gate, de-esser and
   the others one by one, with curves.
 - **Pads**: every pad type, sounds sent from your computer (converted for you), a recorder that puts what the
   console sends on a pad, trim and fades, boards you can copy, move, import and export, and a sound library with
-  preview. A pad can also play a sound, press a keyboard shortcut or run a command on your computer.
+  preview. A pad can also play a sound, press a keyboard shortcut or run a command on your computer. A second side,
+  "On this computer", is a soundboard of tiles that play your sounds through the computer or a channel of the console.
 - **Mixes**: who hears what. The routing of every output, custom mixes you can save under a name, headphones, monitor,
   Bluetooth, ducker and emergency mute.
 - **Recordings**: record, pause, mark and stop, then copy the files to your computer, checked file by file. The
@@ -48,7 +50,8 @@ essential controls in plain words, or the advanced mode, which shows every param
 - **Computer**: which application plays on which console channel, and one click to move it (Linux).
 - **Settings**: the console menus, the application and its language, desktop notifications, keyboard shortcuts,
   remote control, MIDI bindings, the freeze guard and a diagnostics report without personal data.
-- **About**: version, licences and the independence notice.
+- **About**: version, licences and the independence notice. A setup guide for a console that has just been plugged in
+  opens by itself once, and again from Settings or About.
 
 ## What works today
 
@@ -76,6 +79,10 @@ real console.
 | Names for the channels, mix profiles saved on the computer | Under test |
 | Pads that play a sound, press a keyboard shortcut or run a command on the computer | Under test; the shortcuts need a desktop with the RemoteDesktop portal (GNOME, KDE) |
 | Reverb size and robot voice of an effect pad | Under test, off until you switch it on |
+| Arranging the channels by dragging, a source chosen in the list of a channel, with the question when it would be heard at once | Under test, never run on a real console |
+| The soundboard of the computer: tiles played by a click, a trigger pad, a shortcut, the command line or the local API | Under test |
+| The setup guide of a new console | Under test, never run on a real console |
+| A portable program for Windows, in one file | Under test |
 | Wireless microphones, network, Bluetooth, calls and date shown, with what to do when nothing is connected | Under test, read only: nothing is changed |
 | Changing the Wi-Fi, Bluetooth, CallMe and SIP settings, firmware check | Planned |
 | The look without a graphics card | Under test |
