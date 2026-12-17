@@ -11,7 +11,7 @@ use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Stdio};
 use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
-use std::time::UNIX_EPOCH;
+use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use openstentor_device::audio;
 use openstentor_device::transfer;
@@ -82,6 +82,7 @@ impl Play {
 struct Running {
     id: String,
     child: Child,
+    started: Instant,
 }
 
 /// The sounds that play now.
@@ -122,6 +123,11 @@ impl Board {
         self.list().len()
     }
 
+    /// What plays now: the identity of each sound (see [`Play::id`]) and how long it has played.
+    pub fn playing(&self) -> Vec<(String, Duration)> {
+        self.list().iter().map(|r| (r.id.clone(), r.started.elapsed())).collect()
+    }
+
     pub fn is_playing(&self, play: &Play) -> bool {
         let id = play.id();
         self.list().iter().any(|r| r.id == id)
@@ -154,7 +160,7 @@ impl Board {
             }
         }
         let child = spawn(play)?;
-        self.list().push(Running { id, child });
+        self.list().push(Running { id, child, started: Instant::now() });
         Ok(())
     }
 
