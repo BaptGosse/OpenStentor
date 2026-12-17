@@ -1,6 +1,6 @@
-**OpenStentor 0.4.0 is a beta.** Muting, listening, the virtual faders, the pads, sending sounds to pads, recording a
+**OpenStentor 0.4.1 is a beta.** Muting, listening, the virtual faders, the pads, sending sounds to pads, recording a
 sound onto a pad, and cutting and exporting recordings were tried by hand with a RØDECaster Pro II on firmware 1.7.7, on
-Linux x86-64. Nothing that is new in this version has been tried on a real console yet. The files for the other Linux
+Linux x86-64. Nothing that came with 0.4.0 has been tried on a real console yet. The files for the other Linux
 distributions and for the BSDs were tried in containers or virtual machines, and the Windows and macOS files on test
 machines, all without a console. The Windows and macOS files are not signed. Do not use it for the first time during a
 live show, and save your setup first (Shows page, "Save the console as it is now").
@@ -12,33 +12,20 @@ independent project, not made by RØDE. Details: [README](https://github.com/Bap
 
 ## What is new
 
-The main additions:
+The application is the one of 0.4.0. This version adds the systems whose trial had not passed in time for it:
 
-- A soundboard on your computer. The Pads page has a second side, "On this computer": tiles that each play a sound
-  from your library, through the usual output or through a channel of the console so that it reaches the stream. A
-  click, a MIDI trigger pad of the console, a keyboard shortcut or the command line (`openstentor sound play NAME`)
-  plays a tile. Nothing is written to the console.
-- Channels arranged by dragging. The key at the top of the Channels page opens the faders of the console: drag a
-  source onto the fader you want. Nothing is written while you arrange, and before it applies anything the page asks
-  when a source would be heard at once.
-- A setup guide. The first time a console answers, a guide in six steps opens by itself, and you can skip any step:
-  language and theme, the console and its firmware, the microphones, the headphones, the arrangement of the faders,
-  and what was set.
-- Windows without installing. `openstentor-<version>-windows-<processor>-portable.exe` is one file for a USB stick or
-  a computer where you may not install. It keeps its settings in an `OpenStentor-data` folder beside itself.
+- RHEL 10, AlmaLinux, Rocky Linux and CentOS Stream, with an rpm for x86-64 and ARM64.
+- Flatpak for x86-64, beside the one for ARM64.
+- Nix and NixOS: `nix run github:BaptGosse/OpenStentor`, and a module for NixOS.
+- OpenBSD 8.0 and NetBSD 11.1, with an archive each. They open the interface with the simulated console only.
 
-Also new:
+If 0.4.0 is already on your computer, there is nothing new for you here: your package manager will update it with the
+rest.
 
-- Packages for openSUSE, Alpine, postmarketOS, Void, Slackware, Gentoo, Snap and Flatpak (ARM64), and for FreeBSD and
-  DragonFly. Only FreeBSD can reach a console: DragonFly opens the interface with the simulated console. The download
-  page finds your distribution by its name.
-- Not in this version, because their own trial did not pass yet: RHEL 10 and the systems built on it, Nix, Flatpak on
-  x86-64, OpenBSD and NetBSD.
-- Choosing a source in the list of a channel, linking a stereo pair and "Put it on a fader" on the Mixes page now ask
-  first when the source would be heard at once, as the arrangement does.
-- The repository for rpm, deb and Arch has a new address, shared with other programs (see below).
-
-The full list is in [CHANGELOG.md](https://github.com/BaptGosse/OpenStentor/blob/main/CHANGELOG.md).
+What 0.4.0 brought, for those who come from an earlier version: a soundboard on your computer, channels arranged by
+dragging, a setup guide, and a portable program for Windows. The
+[notes of 0.4.0](https://github.com/BaptGosse/OpenStentor/releases/tag/v0.4.0) tell the rest, and the full list is in
+[CHANGELOG.md](https://github.com/BaptGosse/OpenStentor/blob/main/CHANGELOG.md).
 
 ## Which file
 
@@ -50,20 +37,22 @@ which is the same (`81F9713FF802032E525D7450016A27829811841F`). Not yet: Flathub
 
 | System | Repository | File of this release |
 |--------|------------|----------------------|
-| Fedora, Nobara, Bazzite | rpm repository | `openstentor-0.4.0-1.fc44.x86_64.rpm` (or `aarch64`), then `sudo dnf install ./<file>` |
-| Debian, Ubuntu, Mint, Pop!_OS | deb repository | `openstentor_0.4.0_amd64.deb` (`arm64`, `armhf`, `riscv64`, `i386`), then `sudo apt install ./<file>` |
-| Arch, Manjaro, EndeavourOS | Arch repository | `openstentor-0.4.0-1-x86_64.pkg.tar.zst` (`aarch64`), then `sudo pacman -U ./<file>` |
-| openSUSE Leap 16.0, Tumbleweed | none yet | `openstentor-0.4.0-1.suse.x86_64.rpm` (`aarch64`), then `sudo zypper install --allow-unsigned-rpm ./<file>`; tried in a container, without a console |
-| Any other Linux | none | `OpenStentor-0.4.0-x86_64.AppImage` (or `aarch64`): it cannot install the freeze guard, see the guide |
-| Alpine, postmarketOS | none yet | `openstentor-0.4.0-r0.x86_64.apk` and `openstentor-openrc-0.4.0-r0.x86_64.apk` (`aarch64`), then `sudo apk add --allow-untrusted ./<files>`; or `openstentor-0.4.0-linux-musl-<processor>.tar.gz`; tried in a container, without a console |
-| Void Linux | none yet | `openstentor-0.4.0_1.x86_64.xbps` (`aarch64`, `-musl`), see the guide; tried in a container, without a console |
-| Slackware -current, Gentoo, Snap | none | `openstentor-0.4.0-x86_64-1_bg.txz`, the overlay `packaging/gentoo`, `openstentor_0.4.0_amd64.snap`: see the guide |
-| Flatpak, ARM64 only | none | `OpenStentor-0.4.0-aarch64.flatpak`, with limits: see the guide |
-| Windows 10, 11 | none | `openstentor-0.4.0-windows-setup.exe` for any processor, or the smaller `openstentor-0.4.0-windows-x86_64.msi` (`aarch64`, `i686`) |
-| Windows 10, 11, without installing | none | for a USB stick or a computer where you may not install: `openstentor-0.4.0-windows-x86_64-portable.exe` (`aarch64`, `i686`), one file that keeps its settings in an `OpenStentor-data` folder beside itself, or `openstentor-0.4.0-windows-x86_64.zip`, which also holds the command line program (`bin\openstentor.exe`) |
-| macOS 12 and later | none | `openstentor-0.4.0-macos-universal.dmg` |
-| FreeBSD 14, 15 | none | `openstentor-0.4.0-freebsd14-amd64.pkg` (`freebsd14-aarch64`, `freebsd15-amd64`), then `sudo pkg add ./<file>`; tried in a virtual machine, without a console |
-| DragonFly | none | `openstentor-0.4.0-dragonfly-x86_64.tar.gz`, unpacked at the root with `sudo tar -xzf <file> -C /`; the interface opens with the simulated console only; tried in a virtual machine |
+| Fedora, Nobara, Bazzite | rpm repository | `openstentor-0.4.1-1.fc44.x86_64.rpm` (or `aarch64`), then `sudo dnf install ./<file>` |
+| Debian, Ubuntu, Mint, Pop!_OS | deb repository | `openstentor_0.4.1_amd64.deb` (`arm64`, `armhf`, `riscv64`, `i386`), then `sudo apt install ./<file>` |
+| Arch, Manjaro, EndeavourOS | Arch repository | `openstentor-0.4.1-1-x86_64.pkg.tar.zst` (`aarch64`), then `sudo pacman -U ./<file>` |
+| openSUSE Leap 16.0, Tumbleweed | none yet | `openstentor-0.4.1-1.suse.x86_64.rpm` (`aarch64`), then `sudo zypper install --allow-unsigned-rpm ./<file>`; tried in a container, without a console |
+| RHEL 10, AlmaLinux, Rocky Linux, CentOS Stream | none yet | `openstentor-0.4.1-1.el10.x86_64.rpm` (`aarch64`), then `sudo dnf install ./<file>`; ffmpeg comes from EPEL; tried in a container, without a console |
+| Any other Linux | none | `OpenStentor-0.4.1-x86_64.AppImage` (or `aarch64`): it cannot install the freeze guard, see the guide |
+| Alpine, postmarketOS | none yet | `openstentor-0.4.1-r0.x86_64.apk` and `openstentor-openrc-0.4.1-r0.x86_64.apk` (`aarch64`), then `sudo apk add --allow-untrusted ./<files>`; or `openstentor-0.4.1-linux-musl-<processor>.tar.gz`; tried in a container, without a console |
+| Void Linux | none yet | `openstentor-0.4.1_1.x86_64.xbps` (`aarch64`, `-musl`), see the guide; tried in a container, without a console |
+| Slackware -current, Gentoo, Snap | none | `openstentor-0.4.1-x86_64-1_bg.txz`, the overlay `packaging/gentoo`, `openstentor_0.4.1_amd64.snap`: see the guide |
+| NixOS, Nix | the flake | `nix run github:BaptGosse/OpenStentor`, and a module for NixOS in the guide |
+| Flatpak, any distribution | none | `OpenStentor-0.4.1-x86_64.flatpak` (`aarch64`), with limits: see the guide |
+| Windows 10, 11 | none | `openstentor-0.4.1-windows-setup.exe` for any processor, or the smaller `openstentor-0.4.1-windows-x86_64.msi` (`aarch64`, `i686`) |
+| Windows 10, 11, without installing | none | for a USB stick or a computer where you may not install: `openstentor-0.4.1-windows-x86_64-portable.exe` (`aarch64`, `i686`), one file that keeps its settings in an `OpenStentor-data` folder beside itself, or `openstentor-0.4.1-windows-x86_64.zip`, which also holds the command line program (`bin\openstentor.exe`) |
+| macOS 12 and later | none | `openstentor-0.4.1-macos-universal.dmg` |
+| FreeBSD 14, 15 | none | `openstentor-0.4.1-freebsd14-amd64.pkg` (`freebsd14-aarch64`, `freebsd15-amd64`), then `sudo pkg add ./<file>`; tried in a virtual machine, without a console |
+| OpenBSD, NetBSD, DragonFly | none | `openstentor-0.4.1-openbsd-x86_64.tar.gz` (`-netbsd-`, `-dragonfly-`), unpacked at the root with `sudo tar -xzf <file> -C /`; the interface opens with the simulated console only; tried in a virtual machine |
 
 Check the files: `sha256sum -c SHA256SUMS --ignore-missing`. Each one also carries a build provenance
 attestation: `gh attestation verify <file> --repo BaptGosse/OpenStentor`.
@@ -88,9 +77,9 @@ problems are reported in private: see SECURITY.md.
 
 ## En français
 
-**OpenStentor 0.4.0 est une bêta.** Couper le son, écouter, les faders virtuels, les pads, envoyer des sons sur les
+**OpenStentor 0.4.1 est une bêta.** Couper le son, écouter, les faders virtuels, les pads, envoyer des sons sur les
 pads, enregistrer un son sur un pad, et couper et exporter des enregistrements ont été essayés à la main avec une
-RØDECaster Pro II en firmware 1.7.7, sous Linux x86-64. Rien de ce qui est nouveau dans cette version n'a encore été
+RØDECaster Pro II en firmware 1.7.7, sous Linux x86-64. Rien de ce qui est arrivé avec la 0.4.0 n'a encore été
 essayé sur une vraie console. Les fichiers des autres distributions Linux et des BSD ont été essayés dans des
 conteneurs ou des machines virtuelles, et ceux de Windows et macOS sur des machines d'essai, tous sans console. Les
 fichiers Windows et macOS ne sont pas signés (Windows et macOS les refusent d'abord : « Informations complémentaires »
@@ -100,29 +89,17 @@ la console dans un fichier).
 
 OpenStentor est une application libre et gratuite pour la RØDECaster Pro II. C'est un projet indépendant de RØDE.
 
-Les principales nouveautés :
+L'application est celle de la 0.4.0. Cette version ajoute les systèmes dont l'essai n'était pas encore passé :
 
-- une table de sons sur votre ordinateur : la page Pads a un second côté, « Sur cet ordinateur », avec des touches qui
-  jouent chacune un son de votre bibliothèque, sur la sortie habituelle ou sur une voie de la console pour que le son
-  arrive dans le stream. Un clic, un pad déclencheur MIDI de la console, un raccourci clavier ou la ligne de commande
-  (`openstentor sound play NOM`) joue une touche. Rien n'est écrit sur la console ;
-- des voies organisées en les faisant glisser : la touche en haut de la page Voies ouvre les faders de la console, et
-  vous faites glisser une source sur le fader voulu. Rien n'est écrit pendant que vous organisez, et avant d'appliquer
-  quoi que ce soit la page demande confirmation quand une source serait entendue aussitôt ;
-- un guide de configuration : la première fois qu'une console répond, un guide en six étapes s'ouvre tout seul, et
-  vous pouvez passer chaque étape : langue et thème, la console et son micrologiciel, les microphones, les casques,
-  l'agencement des faders, et ce qui a été réglé ;
-- Windows sans installation : `openstentor-<version>-windows-<processeur>-portable.exe` est un seul fichier pour une clé
-  USB ou un ordinateur où vous ne pouvez pas installer. Il garde ses réglages dans un dossier `OpenStentor-data` à côté
-  de lui.
+- RHEL 10, AlmaLinux, Rocky Linux et CentOS Stream, avec un rpm pour x86-64 et ARM64 ;
+- Flatpak pour x86-64, à côté de celui pour ARM64 ;
+- Nix et NixOS : `nix run github:BaptGosse/OpenStentor`, et un module pour NixOS ;
+- OpenBSD 8.0 et NetBSD 11.1, avec une archive chacun. Ils ouvrent l'interface avec la console simulée seulement.
 
-Et aussi : des paquets pour openSUSE, Alpine, postmarketOS, Void, Slackware, Gentoo, Snap et Flatpak (ARM64), et pour
-FreeBSD et DragonFly (seul FreeBSD peut joindre une console, DragonFly ouvre l'interface avec la console simulée).
-RHEL 10 et ses dérivées, Nix, Flatpak sur x86-64, OpenBSD et NetBSD viendront plus tard : leur essai n'est pas encore
-passé ; la page de téléchargement trouve votre distribution par son nom ; choisir une
-source dans la liste d'une voie, lier une paire stéréo et « La placer sur un fader » demandent maintenant confirmation
-quand la source serait entendue aussitôt ; et le dépôt rpm, deb et Arch a une nouvelle adresse, partagée avec d'autres
-programmes.
+Si vous avez déjà la 0.4.0, il n'y a rien de nouveau pour vous ici : votre gestionnaire de paquets la mettra à jour
+avec le reste. Ce que la 0.4.0 a apporté (une table de sons sur l'ordinateur, des voies à glisser, un guide de
+configuration, un programme portable pour Windows) est décrit dans
+[ses notes](https://github.com/BaptGosse/OpenStentor/releases/tag/v0.4.0).
 
 Prenez le fichier de votre système dans le tableau ci-dessus, en commençant par les dépôts, qui mettent OpenStentor à
 jour avec le système ; vérifiez-le avec `sha256sum -c SHA256SUMS --ignore-missing`. Les dépôts rpm, deb et Arch sont

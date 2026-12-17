@@ -1,6 +1,6 @@
 # 安装 OpenStentor
 
-**这是测试版（0.4.0）。** 安装包已经发布，但只有很少的功能在真实的调音台上得到确认，Windows、macOS 和 BSD 的文件只在测试机器上打开过，没有连接调音台。请不要第一次就在直播中使用，并先备份你的设置。最简单的方式是使用下面介绍的 rpm、deb 或 Arch 软件源：OpenStentor 会随系统一起更新。所有文件也都在[版本页面](https://github.com/BaptGosse/OpenStentor/releases)。
+**这是测试版（0.4.1）。** 安装包已经发布，但只有很少的功能在真实的调音台上得到确认，Windows、macOS 和 BSD 的文件只在测试机器上打开过，没有连接调音台。请不要第一次就在直播中使用，并先备份你的设置。最简单的方式是使用下面介绍的 rpm、deb 或 Arch 软件源：OpenStentor 会随系统一起更新。所有文件也都在[版本页面](https://github.com/BaptGosse/OpenStentor/releases)。
 
 下面分别介绍 [Windows](#windows)、[macOS](#macos)、[FreeBSD](#freebsd)、[OpenBSD、NetBSD 和 DragonFly](#openbsd-netbsd-and-dragonfly) 和 Linux。各个系统上哪些功能可用，见 [platforms.md](platforms.md)。
 

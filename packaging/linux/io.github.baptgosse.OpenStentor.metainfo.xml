@@ -63,6 +63,11 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.4.1" date="2026-12-18">
+      <description>
+        <p>Files for AlmaLinux, Rocky Linux, CentOS Stream, OpenBSD and NetBSD, and the Flatpak for x86-64.</p>
+      </description>
+    </release>
     <release version="0.4.0" date="2026-12-17">
       <description>
         <p>A soundboard on the computer, channels arranged by dragging, a setup guide for a console that has just been plugged in, a portable program for Windows, more Linux distributions and the BSDs.</p>
