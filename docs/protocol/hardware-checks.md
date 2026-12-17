@@ -50,7 +50,7 @@ Before starting: save the current show on the console, and turn the monitors dow
 - [ ] Apply the Neutral preset, then Broadcast, to an input set to Dynamic, then to one set to Condenser: note Depth,
       Sparkle and Punch each time.
 - [ ] Channel echo delay at its maximum: expect `echoDelay` = 1.0, and note the time shown or heard (expected: 1 second).
-- [ ] Robot level of an effect pad: move it on the console and note `robotLevel` and what it does. The application shows it and never writes it.
+- [ ] Robot level of an effect pad: move it on the console and note `robotLevel` and what it does. The pad editor shows it and never changes it; copying, moving, swapping and importing a pad carry its value along.
 - [ ] Robot voice pad, step through its three choices: expect `robotMix` = 0, 0.333, 0.667, and note the names. Same for the
       five reverb sizes with `reverbModel` = 0, 0.2, 0.4, 0.6, 0.8.
 

@@ -770,7 +770,7 @@ mod tests {
     }
 
     #[test]
-    fn the_robot_level_is_shown_and_never_written() {
+    fn the_robot_level_is_shown_and_the_editor_never_changes_it() {
         let tree = tree();
         let index = effect_pad(&tree);
         let rows = rows_for(&tree, index);

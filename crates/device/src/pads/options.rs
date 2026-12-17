@@ -303,7 +303,7 @@ pub struct EffectsOptions {
     pub robot_on: bool,
     /// Position of `robotMix` among [`ROBOT_VOICES`].
     pub robot_voice: usize,
-    /// `robotLevel`, 0 to 1. Its meaning is a guess: it is shown and never written.
+    /// `robotLevel`, 0 to 1. Its meaning is a guess: it is shown and the pad editor never changes it.
     pub robot_level: f64,
     pub voice_disguise_on: bool,
     /// Source id the effect applies to: 0 to 3 inputs, 19 and 20 wireless.
