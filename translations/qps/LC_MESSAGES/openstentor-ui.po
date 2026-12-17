@@ -407,6 +407,14 @@ msgid "Channels"
 msgstr "[Çháññélš ñöñöé ñ]"
 
 #: crates/ui/ui/pages/channels/header.slint
+msgid "Rename channel"
+msgstr "[Réñámé çháññél ñöñöé]"
+
+#: crates/ui/ui/pages/channels/header.slint
+msgid "Channel name"
+msgstr "[Çháññél ñámé ñöñö]"
+
+#: crates/ui/ui/pages/channels/header.slint
 msgid "Nothing to undo"
 msgstr "[Ñöthíñg tö üñdö ñöñöé]"
 
@@ -518,6 +526,7 @@ msgid "Name of the preset"
 msgstr "[Ñámé öf thé préšét ñöñöé ñ]"
 
 #: crates/ui/ui/pages/channels/presets.slint
+#: crates/ui/ui/pages/mixes/profiles.slint
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Save"
 msgstr "[Šávé ñöñ]"
@@ -537,6 +546,7 @@ msgid "Export {}"
 msgstr "[Éxpört {} ñöñöé]"
 
 #: crates/ui/ui/pages/channels/presets.slint
+#: crates/ui/ui/pages/mixes/profiles.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Delete {}"
 msgstr "[Délété {} ñöñöé]"
@@ -1657,6 +1667,7 @@ msgid "Source to check"
 msgstr "[Šöürçé tö çhéçk ñöñöé]"
 
 #: crates/ui/ui/pages/mixes/check.slint
+#: crates/ui/ui/pages/mixes/profiles.slint
 msgid "Output"
 msgstr "[Öütpüt ñöñöé]"
 
@@ -1885,6 +1896,34 @@ msgstr "[Šhöw áll šöürçéš ñöñöé ñ]"
 msgid "Show the sources that are not on a fader"
 msgstr "[Šhöw thé šöürçéš thát áré ñöt öñ á fádér ñöñöé ñöÿñö ñöé]"
 
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Mix profiles"
+msgstr "[Míx pröfíléš ñöñö]"
+
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Save what an output plays under a name, then bring it back on the same output or on another one."
+msgstr "[Šávé whát áñ öütpüt pláýš üñdér á ñámé, théñ bríñg ít báçk öñ thé šámé öütpüt ör öñ áñöthér öñé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
+
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Output of the profiles"
+msgstr "[Öütpüt öf thé pröfíléš ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Name of the profile"
+msgstr "[Ñámé öf thé pröfílé ñöñöé ñ]"
+
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "No profile yet"
+msgstr "[Ñö pröfílé ýét ñöñöé]"
+
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Set an output the way you like, then save it here."
+msgstr "[Šét áñ öütpüt thé wáý ýöü líké, théñ šávé ít héré. ñöñöé ñöÿñö ñöéñö]"
+
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Pressing a profile asks first, and says what would change on the output above. Undo takes the mix back."
+msgstr "[Préššíñg á pröfílé áškš fíršt, áñd šáýš whát wöüld çháñgé öñ thé öütpüt ábövé. Üñdö tákéš thé míx báçk. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñ]"
+
 #: crates/ui/ui/pages/mixes/settings.slint
 #: crates/device/src/signal.rs
 #, rust-format
@@ -2019,6 +2058,14 @@ msgid "Output delay up"
 msgstr "[Öütpüt déláý üp ñöñöé]"
 
 #: crates/ui/ui/pages/mixes/settings.slint
+msgid "Take 100 ms off the output delay"
+msgstr "[Táké 100 mš öff thé öütpüt déláý ñöñöé ñöÿñ]"
+
+#: crates/ui/ui/pages/mixes/settings.slint
+msgid "Add 100 ms to the output delay"
+msgstr "[Ádd 100 mš tö thé öütpüt déláý ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/mixes/settings.slint
 msgid "Waits before sending the main mix out, to line the sound up with a picture."
 msgstr "[Wáítš béföré šéñdíñg thé máíñ míx öüt, tö líñé thé šöüñd üp wíth á píçtüré. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿ]"
 
@@ -2144,6 +2191,14 @@ msgid "Its mixes appear here once it is connected."
 msgstr "[Ítš míxéš áppéár héré öñçé ít íš çöññéçtéd. ñöñöé ñöÿñö ñöéñ]"
 
 #: crates/ui/ui/pages/mixes.slint
+msgid "Profiles"
+msgstr "[Pröfíléš ñöñöé ñ]"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Keep the mix of this output under a name, and bring it back later or on another output"
+msgstr "[Kéép thé míx öf thíš öütpüt üñdér á ñámé, áñd bríñg ít báçk látér ör öñ áñöthér öütpüt ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñ]"
+
+#: crates/ui/ui/pages/mixes.slint
 msgid "Undo {}"
 msgstr "[Üñdö {} ñöñ]"
 
@@ -2169,6 +2224,22 @@ msgstr "[Šéttíñgš ñöñöé ñ]"
 #: crates/ui/ui/pages/mixes.slint
 msgid "Matrix"
 msgstr "[Mátríx ñöñöé]"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Delete this profile?"
+msgstr "[Délété thíš pröfílé? ñöñöé ñö]"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "The mix kept under this name is forgotten. The outputs do not change."
+msgstr "[Thé míx képt üñdér thíš ñámé íš förgöttéñ. Thé öütpütš dö ñöt çháñgé. ñöñöé ñöÿñö ñöéñö ÿñöñö éñ]"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Delete profile"
+msgstr "[Délété pröfílé ñöñöé]"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Keep profile"
+msgstr "[Kéép pröfílé ñöñö]"
 
 #: crates/ui/ui/pages/pads/board.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -3682,6 +3753,12 @@ msgid "Volume"
 msgstr "[Völümé ñöñöé]"
 
 #: crates/ui/ui/pages/recordings/local.slint
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Sample rate"
+msgstr "[Šámplé ráté ñöñöé ñöÿ]"
+
+#: crates/ui/ui/pages/recordings/local.slint
 msgid "Written in the file"
 msgstr "[Wríttéñ íñ thé fílé ñöñöé ñ]"
 
@@ -4563,6 +4640,16 @@ msgstr "[Délété üñüšéd fíléš fröm thé çöñšölé ñöñöé ñö
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "These three write a lot to the console and have only been tried on a simulated one. Save your show on the console itself before you turn one on. Seeing what a restore or an import would change is always possible: it writes nothing."
 msgstr "[Théšé thréé wríté á löt tö thé çöñšölé áñd hávé öñlý bééñ tríéd öñ á šímülátéd öñé. Šávé ýöür šhöw öñ thé çöñšölé ítšélf béföré ýöü türñ öñé öñ. Šééíñg whát á réštöré ör áñ ímpört wöüld çháñgé íš álwáýš pöššíblé: ít wrítéš ñöthíñg. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñö]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Reverb size and robot voice"
+msgstr "[Révérb šížé áñd röböt vöíçé ñöñöé ñöÿñ]"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "The reverb size and the robot voice of an effect pad have never been written to a real console. Try them on a pad you do not mind changing, and note what you hear."
+msgstr "[Thé révérb šížé áñd thé röböt vöíçé öf áñ éfféçt pád hávé ñévér bééñ wríttéñ tö á réál çöñšölé. Trý thém öñ á pád ýöü dö ñöt míñd çháñgíñg, áñd ñöté whát ýöü héár. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñ]"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -5698,6 +5785,13 @@ msgstr "[Thé šhöw çöüld ñöt bé šávéd: {error} ñöñöé ñöÿñö 
 msgid "Not changed: {reason}."
 msgstr "[Ñöt çháñgéd: {reason}. ñöñöé ñ]"
 
+#: app/src/channel_names.rs
+#: app/src/consoles.rs
+#: app/src/mix_profiles.rs
+#, rust-format
+msgid "{file} cannot be read, so it was left alone"
+msgstr "[{file} çáññöt bé réád, šö ít wáš léft álöñé ñöñöé ñöÿñö ñöé]"
+
 #: app/src/computer/snapshot.rs
 #: app/src/pages/pads/record.rs
 #: crates/device/src/mixes.rs
@@ -6016,11 +6110,6 @@ msgstr "[üñmöüñtíñg štöppéd üñéxpéçtédlý ñöñöé ñöÿñö 
 #, rust-format
 msgid "the console is not connected"
 msgstr "[thé çöñšölé íš ñöt çöññéçtéd ñöñöé ñöÿñö]"
-
-#: app/src/consoles.rs
-#, rust-format
-msgid "{file} cannot be read, so it was left alone"
-msgstr "[{file} çáññöt bé réád, šö ít wáš léft álöñé ñöñöé ñöÿñö ñöé]"
 
 #: app/src/copies.rs
 #, rust-format
@@ -6992,6 +7081,11 @@ msgstr "[{count} šéttíñgš ñöñöé]"
 
 #: app/src/pages/channels.rs
 #, rust-format
+msgid "The name could not be kept: {error}"
+msgstr "[Thé ñámé çöüld ñöt bé képt: {error} ñöñöé ñöÿñö]"
+
+#: app/src/pages/channels.rs
+#, rust-format
 msgid "source of channel {channel}"
 msgstr "[šöürçé öf çháññél {channel} ñöñöé ñöÿñ]"
 
@@ -7349,6 +7443,52 @@ msgstr "[Thé páššágé éñdš át {to}. Líštéñ tö whéré ít štárt�
 #, rust-format
 msgid "The passage goes from {from} to {to}, {length} in all."
 msgstr "[Thé páššágé göéš fröm {from} tö {to}, {length} íñ áll. ñöñöé ñöÿñö ñöéñö]"
+
+#: app/src/pages/files/detail.rs
+#: app/src/pages/recordings/export.rs
+#, rust-format
+msgid "As recorded"
+msgstr "[Áš réçördéd ñöñöé ñöÿ]"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "The sample rate of the recording is kept."
+msgstr "[Thé šámplé ráté öf thé réçördíñg íš képt. ñöñöé ñöÿñö ñöé]"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "No change of sample rate"
+msgstr "[Ñö çháñgé öf šámplé ráté ñöñöé ñöÿ]"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "44.1 kHz"
+msgstr "[44.1 kHž ñö]"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "The rate of CDs and of many music services."
+msgstr "[Thé ráté öf ÇDš áñd öf máñý müšíç šérvíçéš. ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "48 kHz"
+msgstr "[48 kHž ñö]"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "The rate of video and of most podcasts."
+msgstr "[Thé ráté öf vídéö áñd öf möšt pödçáštš. ñöñöé ñöÿñö ñö]"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "Install ffmpeg to change the sample rate."
+msgstr "[Íñštáll ffmpég tö çháñgé thé šámplé ráté. ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "Opus is always written at 48 kHz."
+msgstr "[Öpüš íš álwáýš wríttéñ át 48 kHž. ñöñöé ñöÿñö]"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -7871,10 +8011,20 @@ msgid ", value {value}"
 msgstr "[, válüé {value} ñöñöé ñöÿ]"
 
 #: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute channel {number} ({name})"
+msgstr "[Müté çháññél {number} ({name}) ñöñöé ñöÿ]"
+
+#: app/src/pages/midi_bindings.rs
 #: app/src/shortcuts.rs
 #, rust-format
 msgid "Mute channel {number}"
 msgstr "[Müté çháññél {number} ñöñöé ñö]"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Unmute channel {number} ({name})"
+msgstr "[Üñmüté çháññél {number} ({name}) ñöñöé ñöÿñ]"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
@@ -8024,6 +8174,50 @@ msgstr "[Pláýš {mode} ñöñöé ñö]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "{n} source"
+msgid_plural "{n} sources"
+msgstr[0] "[{n} šöürçé ñöñöé ñ]"
+msgstr[1] "[{n} šöürçéš ñöñöé ñ]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{names} and {n} more"
+msgstr "[{names} áñd {n} möré ñöñöé]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{output} will play its own choice of sources."
+msgstr "[{output} wíll pláý ítš öwñ çhöíçé öf šöürçéš. ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Turned on: {sources}"
+msgstr "[Türñéd öñ: {sources} ñöñöé ñ]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Turned off: {sources}"
+msgstr "[Türñéd öff: {sources} ñöñöé ñ]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Own level: {sources}"
+msgstr "[Öwñ lévél: {sources} ñöñöé ñ]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Follows its fader again: {sources}"
+msgstr "[Föllöwš ítš fádér ágáíñ: {sources} ñöñöé ñöÿñö ñ]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{n} source of the profile is not on this console and is left out."
+msgid_plural "{n} sources of the profile are not on this console and are left out."
+msgstr[0] "[{n} šöürçé öf thé pröfílé íš ñöt öñ thíš çöñšölé áñd íš léft öüt. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+msgstr[1] "[{n} šöürçéš öf thé pröfílé áré ñöt öñ thíš çöñšölé áñd áré léft öüt. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "{output} plays {mode}: give it its own choice to set a source apart."
 msgstr "[{output} pláýš {mode}: gívé ít ítš öwñ çhöíçé tö šét á šöürçé ápárt. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
 
@@ -8138,6 +8332,46 @@ msgstr "[{fix}: {source} öñ {output} ñöñöé ñö]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "Give the mix a name first."
+msgstr "[Gívé thé míx á ñámé fíršt. ñöñöé ñöÿ]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Saved “{name}” from {output}."
+msgstr "[Šávéd “{name}” fröm {output}. ñöñöé ñöÿ]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Replaced “{name}” by what {output} plays now."
+msgstr "[Répláçéd “{name}” bý whát {output} pláýš ñöw. ñöñöé ñöÿñö ñöé]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "The mix could not be kept: {error}"
+msgstr "[Thé míx çöüld ñöt bé képt: {error} ñöñöé ñöÿñö]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Nothing to change: {output} already plays “{name}”."
+msgstr "[Ñöthíñg tö çháñgé: {output} álréádý pláýš “{name}”. ñöñöé ñöÿñö ñöéñö]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Bring back “{name}” on {output}?"
+msgstr "[Bríñg báçk “{name}” öñ {output}? ñöñöé ñöÿ]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Bring it back"
+msgstr "[Bríñg ít báçk ñöñö]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Deleted “{name}”."
+msgstr "[Délétéd “{name}”. ñöñö]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "{output}: {mode}"
 msgstr "[{output}: {mode} ñöñöé ñöÿ]"
 
@@ -8202,6 +8436,16 @@ msgstr[1] "[Líštéñíñg íš öff för {n} çháññélš. Üñdö bríñgš
 #, rust-format
 msgid "Not undone: the mix was changed since. ({label})"
 msgstr "[Ñöt üñdöñé: thé míx wáš çháñgéd šíñçé. ({label}) ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "“{name}” on {output}"
+msgstr "[“{name}” öñ {output} ñöñöé]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{output} plays “{name}”. Undo brings the mix back."
+msgstr "[{output} pláýš “{name}”. Üñdö bríñgš thé míx báçk. ñöñöé ñöÿñö ñöéñ]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -8913,11 +9157,6 @@ msgstr "[Vídéö plátförmš ñöñöé ñ]"
 
 #: app/src/pages/recordings/export.rs
 #, rust-format
-msgid "As recorded"
-msgstr "[Áš réçördéd ñöñöé ñöÿ]"
-
-#: app/src/pages/recordings/export.rs
-#, rust-format
 msgid "Loud enough for podcast apps."
 msgstr "[Löüd éñöügh för pödçášt áppš. ñöñöé ñöÿñö]"
 
@@ -8971,6 +9210,11 @@ msgstr "[théré íš ñöthíñg tö éxpört ñöñöé ñöÿñ]"
 #, rust-format
 msgid "nothing is left once the cuts are applied"
 msgstr "[ñöthíñg íš léft öñçé thé çütš áré ápplíéd ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/pages/recordings/export.rs
+#, rust-format
+msgid "ffmpeg is needed to change the sample rate"
+msgstr "[ffmpég íš ñéédéd tö çháñgé thé šámplé ráté ñöñöé ñöÿñö ñöéñ]"
 
 #: app/src/pages/recordings/export.rs
 #, rust-format
@@ -9450,11 +9694,6 @@ msgstr "[Páíréd dévíçé ñöñöé]"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "Sample rate"
-msgstr "[Šámplé ráté ñöñöé ñöÿ]"
-
-#: app/src/pages/settings.rs
-#, rust-format
 msgid "{rate} kHz"
 msgstr "[{rate} kHž ñöñöé ñ]"
 
@@ -9902,6 +10141,11 @@ msgstr "[Délétíñg üñüšéd fíléš ñöñöé ñöÿ]"
 #, rust-format
 msgid "experimental sounds storage clean"
 msgstr "[éxpéríméñtál šöüñdš štörágé çléáñ ñöñöé ñöÿñö ñö]"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "experimental pads effects reverb robot level voice"
+msgstr "[éxpéríméñtál pádš éfféçtš révérb röböt lévél vöíçé ñöñöé ñöÿñö ñöéñö ÿñö]"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -11087,6 +11331,11 @@ msgstr "[{file} wáš ñöt föüñd öñ thé çöñšölé'š štörágé ñö
 msgid "{file} is incomplete ({copied} of {count} bytes)"
 msgstr "[{file} íš íñçömplété ({copied} öf {count} býtéš) ñöñöé ñöÿñö ñöéñ]"
 
+#: crates/device/src/channel_names.rs
+#, rust-format
+msgid "The name {name} belongs to {source}: it shows again with that source."
+msgstr "[Thé ñámé {name} bélöñgš tö {source}: ít šhöwš ágáíñ wíth thát šöürçé. ñöñöé ñöÿñö ñöéñö ÿñöñö é]"
+
 #: crates/device/src/guard.rs
 #, rust-format
 msgid "Set the level of physical channels from the computer"
@@ -11111,6 +11360,11 @@ msgstr "[Délété thé šöüñdš ñö pád pláýš fröm thé çöñšölé 
 #, rust-format
 msgid "Ask the console for its whole state again after a lost message"
 msgstr "[Ášk thé çöñšölé för ítš whölé štáté ágáíñ áftér á löšt méššágé ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: crates/device/src/guard.rs
+#, rust-format
+msgid "Choose the reverb size and the robot voice of an effect pad"
+msgstr "[Çhööšé thé révérb šížé áñd thé röböt vöíçé öf áñ éfféçt pád ñöñöé ñöÿñö ñöéñö ÿñöñ]"
 
 #: crates/device/src/guard.rs
 #, rust-format

@@ -407,6 +407,14 @@ msgid "Channels"
 msgstr "通道"
 
 #: crates/ui/ui/pages/channels/header.slint
+msgid "Rename channel"
+msgstr "重命名通道"
+
+#: crates/ui/ui/pages/channels/header.slint
+msgid "Channel name"
+msgstr "通道名称"
+
+#: crates/ui/ui/pages/channels/header.slint
 msgid "Nothing to undo"
 msgstr "没有可撤销的内容"
 
@@ -518,6 +526,7 @@ msgid "Name of the preset"
 msgstr "预设名称"
 
 #: crates/ui/ui/pages/channels/presets.slint
+#: crates/ui/ui/pages/mixes/profiles.slint
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Save"
 msgstr "保存"
@@ -537,6 +546,7 @@ msgid "Export {}"
 msgstr "导出 {}"
 
 #: crates/ui/ui/pages/channels/presets.slint
+#: crates/ui/ui/pages/mixes/profiles.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Delete {}"
 msgstr "删除 {}"
@@ -1657,6 +1667,7 @@ msgid "Source to check"
 msgstr "要检查的来源"
 
 #: crates/ui/ui/pages/mixes/check.slint
+#: crates/ui/ui/pages/mixes/profiles.slint
 msgid "Output"
 msgstr "输出"
 
@@ -1885,6 +1896,34 @@ msgstr "显示所有来源"
 msgid "Show the sources that are not on a fader"
 msgstr "显示不在推子上的来源"
 
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Mix profiles"
+msgstr "混音配置"
+
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Save what an output plays under a name, then bring it back on the same output or on another one."
+msgstr "用一个名字保存某个输出正在播放的内容，之后可在同一输出或其他输出上恢复。"
+
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Output of the profiles"
+msgstr "配置所用的输出"
+
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Name of the profile"
+msgstr "配置名称"
+
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "No profile yet"
+msgstr "还没有配置"
+
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Set an output the way you like, then save it here."
+msgstr "按你的喜好设置好一个输出，然后在这里保存。"
+
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Pressing a profile asks first, and says what would change on the output above. Undo takes the mix back."
+msgstr "点按配置时会先询问，并说明上方输出会有什么变化。撤销可恢复原来的混音。"
+
 #: crates/ui/ui/pages/mixes/settings.slint
 #: crates/device/src/signal.rs
 #, rust-format
@@ -2019,6 +2058,14 @@ msgid "Output delay up"
 msgstr "增大输出延迟"
 
 #: crates/ui/ui/pages/mixes/settings.slint
+msgid "Take 100 ms off the output delay"
+msgstr "将输出延迟减少 100 毫秒"
+
+#: crates/ui/ui/pages/mixes/settings.slint
+msgid "Add 100 ms to the output delay"
+msgstr "将输出延迟增加 100 毫秒"
+
+#: crates/ui/ui/pages/mixes/settings.slint
 msgid "Waits before sending the main mix out, to line the sound up with a picture."
 msgstr "先等一会儿再送出主混音，使声音与画面对齐。"
 
@@ -2142,6 +2189,14 @@ msgid "Its mixes appear here once it is connected."
 msgstr "连接后，它的混音会出现在这里。"
 
 #: crates/ui/ui/pages/mixes.slint
+msgid "Profiles"
+msgstr "配置"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Keep the mix of this output under a name, and bring it back later or on another output"
+msgstr "用一个名字保存这个输出的混音，之后可在此输出或其他输出上恢复"
+
+#: crates/ui/ui/pages/mixes.slint
 msgid "Undo {}"
 msgstr "撤销 {}"
 
@@ -2167,6 +2222,22 @@ msgstr "设置"
 #: crates/ui/ui/pages/mixes.slint
 msgid "Matrix"
 msgstr "矩阵"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Delete this profile?"
+msgstr "要删除这个配置吗？"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "The mix kept under this name is forgotten. The outputs do not change."
+msgstr "以这个名字保存的混音将被忘记，输出不会改变。"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Delete profile"
+msgstr "删除配置"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Keep profile"
+msgstr "保留配置"
 
 #: crates/ui/ui/pages/pads/board.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -3680,6 +3751,12 @@ msgid "Volume"
 msgstr "音量"
 
 #: crates/ui/ui/pages/recordings/local.slint
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Sample rate"
+msgstr "采样率"
+
+#: crates/ui/ui/pages/recordings/local.slint
 msgid "Written in the file"
 msgstr "写入文件的内容"
 
@@ -4559,6 +4636,16 @@ msgstr "从调音台删除未使用的文件"
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "These three write a lot to the console and have only been tried on a simulated one. Save your show on the console itself before you turn one on. Seeing what a restore or an import would change is always possible: it writes nothing."
 msgstr "这三项会向调音台大量写入，而且只在模拟的调音台上试过。打开其中任何一项之前，请先在调音台本身上保存你的 Show。查看还原或导入会改变什么，随时都可以：它不会写入任何内容。"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Reverb size and robot voice"
+msgstr "混响大小和机器人声音"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "The reverb size and the robot voice of an effect pad have never been written to a real console. Try them on a pad you do not mind changing, and note what you hear."
+msgstr "音效垫的混响大小和机器人声音还从未写入过真实的调音台。请在一个你不介意改动的音效垫上试试，并记下你听到的声音。"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -5688,6 +5775,13 @@ msgstr "无法保存 Show：{error}"
 msgid "Not changed: {reason}."
 msgstr "未更改：{reason}。"
 
+#: app/src/channel_names.rs
+#: app/src/consoles.rs
+#: app/src/mix_profiles.rs
+#, rust-format
+msgid "{file} cannot be read, so it was left alone"
+msgstr "无法读取 {file}，已保持原样"
+
 #: app/src/computer/snapshot.rs
 #: app/src/pages/pads/record.rs
 #: crates/device/src/mixes.rs
@@ -6005,11 +6099,6 @@ msgstr "卸载意外中止"
 #, rust-format
 msgid "the console is not connected"
 msgstr "调音台未连接"
-
-#: app/src/consoles.rs
-#, rust-format
-msgid "{file} cannot be read, so it was left alone"
-msgstr "无法读取 {file}，已保持原样"
 
 #: app/src/copies.rs
 #, rust-format
@@ -6978,6 +7067,11 @@ msgstr "{count} 项设置"
 
 #: app/src/pages/channels.rs
 #, rust-format
+msgid "The name could not be kept: {error}"
+msgstr "无法保存名称：{error}"
+
+#: app/src/pages/channels.rs
+#, rust-format
 msgid "source of channel {channel}"
 msgstr "通道 {channel} 的来源"
 
@@ -7334,6 +7428,52 @@ msgstr "这一段到 {to} 结束。播放到它开始的位置，然后点“从
 #, rust-format
 msgid "The passage goes from {from} to {to}, {length} in all."
 msgstr "这一段从 {from} 到 {to}，共 {length}。"
+
+#: app/src/pages/files/detail.rs
+#: app/src/pages/recordings/export.rs
+#, rust-format
+msgid "As recorded"
+msgstr "原样"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "The sample rate of the recording is kept."
+msgstr "保持录音原有的采样率。"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "No change of sample rate"
+msgstr "不改变采样率"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "44.1 kHz"
+msgstr "44.1 kHz"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "The rate of CDs and of many music services."
+msgstr "CD 和许多音乐服务使用的采样率。"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "48 kHz"
+msgstr "48 kHz"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "The rate of video and of most podcasts."
+msgstr "视频和大多数播客使用的采样率。"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "Install ffmpeg to change the sample rate."
+msgstr "安装 ffmpeg 后才能更改采样率。"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "Opus is always written at 48 kHz."
+msgstr "Opus 始终以 48 kHz 写入。"
 
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -7848,10 +7988,20 @@ msgid ", value {value}"
 msgstr "，值 {value}"
 
 #: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute channel {number} ({name})"
+msgstr "将通道 {number}（{name}）静音"
+
+#: app/src/pages/midi_bindings.rs
 #: app/src/shortcuts.rs
 #, rust-format
 msgid "Mute channel {number}"
 msgstr "静音通道 {number}"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Unmute channel {number} ({name})"
+msgstr "取消通道 {number}（{name}）静音"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
@@ -8001,6 +8151,48 @@ msgstr "播放：{mode}"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "{n} source"
+msgid_plural "{n} sources"
+msgstr[0] "{n} 个音源"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{names} and {n} more"
+msgstr "{names} 等另外 {n} 个"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{output} will play its own choice of sources."
+msgstr "{output} 将播放它自己选定的音源。"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Turned on: {sources}"
+msgstr "打开：{sources}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Turned off: {sources}"
+msgstr "关闭：{sources}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Own level: {sources}"
+msgstr "独立电平：{sources}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Follows its fader again: {sources}"
+msgstr "重新跟随推子：{sources}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{n} source of the profile is not on this console and is left out."
+msgid_plural "{n} sources of the profile are not on this console and are left out."
+msgstr[0] "配置中有 {n} 个音源不在这台控制台上，将被跳过。"
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "{output} plays {mode}: give it its own choice to set a source apart."
 msgstr "{output} 播放：{mode}。要单独设置某个来源，请先让它自选。"
 
@@ -8114,6 +8306,46 @@ msgstr "{fix}：{output} 上的 {source}"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "Give the mix a name first."
+msgstr "请先为混音起个名字。"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Saved “{name}” from {output}."
+msgstr "已从 {output} 保存“{name}”。"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Replaced “{name}” by what {output} plays now."
+msgstr "已用 {output} 当前播放的内容替换“{name}”。"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "The mix could not be kept: {error}"
+msgstr "无法保存混音：{error}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Nothing to change: {output} already plays “{name}”."
+msgstr "无需更改：{output} 已在播放“{name}”。"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Bring back “{name}” on {output}?"
+msgstr "要在 {output} 上恢复“{name}”吗？"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Bring it back"
+msgstr "恢复"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Deleted “{name}”."
+msgstr "已删除“{name}”。"
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "{output}: {mode}"
 msgstr "{output}：{mode}"
 
@@ -8177,6 +8409,16 @@ msgstr[0] "已关闭 {n} 个通道的监听。撤销可恢复。"
 #, rust-format
 msgid "Not undone: the mix was changed since. ({label})"
 msgstr "未撤销：混音在此之后已被更改。（{label}）"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "“{name}” on {output}"
+msgstr "“{name}”用于 {output}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{output} plays “{name}”. Undo brings the mix back."
+msgstr "{output} 正在播放“{name}”。撤销可恢复原来的混音。"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -8880,11 +9122,6 @@ msgstr "视频平台"
 
 #: app/src/pages/recordings/export.rs
 #, rust-format
-msgid "As recorded"
-msgstr "原样"
-
-#: app/src/pages/recordings/export.rs
-#, rust-format
 msgid "Loud enough for podcast apps."
 msgstr "音量足够，适合播客应用。"
 
@@ -8938,6 +9175,11 @@ msgstr "没有可导出的内容"
 #, rust-format
 msgid "nothing is left once the cuts are applied"
 msgstr "应用裁剪后什么都不剩"
+
+#: app/src/pages/recordings/export.rs
+#, rust-format
+msgid "ffmpeg is needed to change the sample rate"
+msgstr "更改采样率需要 ffmpeg"
 
 #: app/src/pages/recordings/export.rs
 #, rust-format
@@ -9416,11 +9658,6 @@ msgstr "已配对设备"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "Sample rate"
-msgstr "采样率"
-
-#: app/src/pages/settings.rs
-#, rust-format
 msgid "{rate} kHz"
 msgstr "{rate} kHz"
 
@@ -9868,6 +10105,11 @@ msgstr "删除未使用的文件"
 #, rust-format
 msgid "experimental sounds storage clean"
 msgstr "实验性 声音 存储 清理"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "experimental pads effects reverb robot level voice"
+msgstr ""
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -11039,6 +11281,11 @@ msgstr "在调音台的存储里没有找到 {file}"
 msgid "{file} is incomplete ({copied} of {count} bytes)"
 msgstr "{file} 不完整（{copied} / {count} 字节）"
 
+#: crates/device/src/channel_names.rs
+#, rust-format
+msgid "The name {name} belongs to {source}: it shows again with that source."
+msgstr "名称 {name} 属于 {source}：换回该音源后会再次显示。"
+
 #: crates/device/src/guard.rs
 #, rust-format
 msgid "Set the level of physical channels from the computer"
@@ -11063,6 +11310,11 @@ msgstr "从调音台删除没有音效垫播放的声音"
 #, rust-format
 msgid "Ask the console for its whole state again after a lost message"
 msgstr "消息丢失后，重新向调音台索取它的全部状态"
+
+#: crates/device/src/guard.rs
+#, rust-format
+msgid "Choose the reverb size and the robot voice of an effect pad"
+msgstr "选择音效垫的混响大小和机器人声音"
 
 #: crates/device/src/guard.rs
 #, rust-format

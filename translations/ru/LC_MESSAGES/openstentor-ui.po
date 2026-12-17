@@ -407,6 +407,14 @@ msgid "Channels"
 msgstr "Каналы"
 
 #: crates/ui/ui/pages/channels/header.slint
+msgid "Rename channel"
+msgstr "Переименовать канал"
+
+#: crates/ui/ui/pages/channels/header.slint
+msgid "Channel name"
+msgstr "Имя канала"
+
+#: crates/ui/ui/pages/channels/header.slint
 msgid "Nothing to undo"
 msgstr "Нечего отменять"
 
@@ -518,6 +526,7 @@ msgid "Name of the preset"
 msgstr "Имя пресета"
 
 #: crates/ui/ui/pages/channels/presets.slint
+#: crates/ui/ui/pages/mixes/profiles.slint
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Save"
 msgstr "Сохранить"
@@ -537,6 +546,7 @@ msgid "Export {}"
 msgstr "Экспорт: {}"
 
 #: crates/ui/ui/pages/channels/presets.slint
+#: crates/ui/ui/pages/mixes/profiles.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Delete {}"
 msgstr "Удалить: {}"
@@ -1657,6 +1667,7 @@ msgid "Source to check"
 msgstr "Источник для проверки"
 
 #: crates/ui/ui/pages/mixes/check.slint
+#: crates/ui/ui/pages/mixes/profiles.slint
 msgid "Output"
 msgstr "Выход"
 
@@ -1885,6 +1896,34 @@ msgstr "Показать все источники"
 msgid "Show the sources that are not on a fader"
 msgstr "Показать источники, которых нет на фейдере"
 
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Mix profiles"
+msgstr "Профили микса"
+
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Save what an output plays under a name, then bring it back on the same output or on another one."
+msgstr "Сохраните то, что играет выход, под именем, а потом верните это на том же или на другом выходе."
+
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Output of the profiles"
+msgstr "Выход для профилей"
+
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Name of the profile"
+msgstr "Имя профиля"
+
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "No profile yet"
+msgstr "Профилей пока нет"
+
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Set an output the way you like, then save it here."
+msgstr "Настройте выход как вам нужно, затем сохраните его здесь."
+
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Pressing a profile asks first, and says what would change on the output above. Undo takes the mix back."
+msgstr "Нажатие на профиль сначала задаёт вопрос и сообщает, что изменится на выходе выше. Отмена вернёт прежний микс."
+
 #: crates/ui/ui/pages/mixes/settings.slint
 #: crates/device/src/signal.rs
 #, rust-format
@@ -2019,6 +2058,14 @@ msgid "Output delay up"
 msgstr "Задержка выхода больше"
 
 #: crates/ui/ui/pages/mixes/settings.slint
+msgid "Take 100 ms off the output delay"
+msgstr "Уменьшить задержку выхода на 100 мс"
+
+#: crates/ui/ui/pages/mixes/settings.slint
+msgid "Add 100 ms to the output delay"
+msgstr "Увеличить задержку выхода на 100 мс"
+
+#: crates/ui/ui/pages/mixes/settings.slint
 msgid "Waits before sending the main mix out, to line the sound up with a picture."
 msgstr "Ждёт перед отправкой основного микса, чтобы совместить звук с картинкой."
 
@@ -2146,6 +2193,14 @@ msgid "Its mixes appear here once it is connected."
 msgstr "Её миксы появятся здесь после подключения."
 
 #: crates/ui/ui/pages/mixes.slint
+msgid "Profiles"
+msgstr "Профили"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Keep the mix of this output under a name, and bring it back later or on another output"
+msgstr "Сохраните микс этого выхода под именем и верните его позже или на другом выходе"
+
+#: crates/ui/ui/pages/mixes.slint
 msgid "Undo {}"
 msgstr "Отменить: {}"
 
@@ -2171,6 +2226,22 @@ msgstr "Настройки"
 #: crates/ui/ui/pages/mixes.slint
 msgid "Matrix"
 msgstr "Матрица"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Delete this profile?"
+msgstr "Удалить этот профиль?"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "The mix kept under this name is forgotten. The outputs do not change."
+msgstr "Микс, сохранённый под этим именем, будет забыт. Выходы не изменятся."
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Delete profile"
+msgstr "Удалить профиль"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Keep profile"
+msgstr "Оставить профиль"
 
 #: crates/ui/ui/pages/pads/board.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -3684,6 +3755,12 @@ msgid "Volume"
 msgstr "Громкость"
 
 #: crates/ui/ui/pages/recordings/local.slint
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Sample rate"
+msgstr "Частота дискретизации"
+
+#: crates/ui/ui/pages/recordings/local.slint
 msgid "Written in the file"
 msgstr "Записывается в файл"
 
@@ -4567,6 +4644,16 @@ msgstr "Удаление неиспользуемых файлов с консо
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "These three write a lot to the console and have only been tried on a simulated one. Save your show on the console itself before you turn one on. Seeing what a restore or an import would change is always possible: it writes nothing."
 msgstr "Эти три функции много пишут на консоль и проверялись только на симуляторе. Сохраните шоу на самой консоли, прежде чем включать любую из них. Посмотреть, что изменили бы восстановление или импорт, можно всегда: при этом ничего не записывается."
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Reverb size and robot voice"
+msgstr "Размер реверберации и голос робота"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "The reverb size and the robot voice of an effect pad have never been written to a real console. Try them on a pad you do not mind changing, and note what you hear."
+msgstr "Размер реверберации и голос робота на пэде эффектов ещё ни разу не записывались на настоящую консоль. Попробуйте их на пэде, который не жалко менять, и запишите, что вы слышите."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -5708,6 +5795,13 @@ msgstr "Не удалось сохранить шоу: {error}"
 msgid "Not changed: {reason}."
 msgstr "Не изменено: {reason}."
 
+#: app/src/channel_names.rs
+#: app/src/consoles.rs
+#: app/src/mix_profiles.rs
+#, rust-format
+msgid "{file} cannot be read, so it was left alone"
+msgstr "{file} не удаётся прочитать, поэтому он оставлен как есть"
+
 #: app/src/computer/snapshot.rs
 #: app/src/pages/pads/record.rs
 #: crates/device/src/mixes.rs
@@ -6027,11 +6121,6 @@ msgstr "отключение неожиданно прервалось"
 #, rust-format
 msgid "the console is not connected"
 msgstr "консоль не подключена"
-
-#: app/src/consoles.rs
-#, rust-format
-msgid "{file} cannot be read, so it was left alone"
-msgstr "{file} не удаётся прочитать, поэтому он оставлен как есть"
 
 #: app/src/copies.rs
 #, rust-format
@@ -7006,6 +7095,11 @@ msgstr "Настроек: {count}"
 
 #: app/src/pages/channels.rs
 #, rust-format
+msgid "The name could not be kept: {error}"
+msgstr "Не удалось сохранить имя: {error}"
+
+#: app/src/pages/channels.rs
+#, rust-format
 msgid "source of channel {channel}"
 msgstr "источник канала {channel}"
 
@@ -7364,6 +7458,52 @@ msgstr "Фрагмент заканчивается на {to}. Дойдите д
 #, rust-format
 msgid "The passage goes from {from} to {to}, {length} in all."
 msgstr "Фрагмент идёт с {from} до {to}, всего {length}."
+
+#: app/src/pages/files/detail.rs
+#: app/src/pages/recordings/export.rs
+#, rust-format
+msgid "As recorded"
+msgstr "Как записано"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "The sample rate of the recording is kept."
+msgstr "Частота дискретизации записи сохраняется."
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "No change of sample rate"
+msgstr "Частота дискретизации не меняется"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "44.1 kHz"
+msgstr "44,1 кГц"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "The rate of CDs and of many music services."
+msgstr "Частота компакт-дисков и многих музыкальных сервисов."
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "48 kHz"
+msgstr "48 кГц"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "The rate of video and of most podcasts."
+msgstr "Частота видео и большинства подкастов."
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "Install ffmpeg to change the sample rate."
+msgstr "Установите ffmpeg, чтобы менять частоту дискретизации."
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "Opus is always written at 48 kHz."
+msgstr "Opus всегда записывается с частотой 48 кГц."
 
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -7894,10 +8034,20 @@ msgid ", value {value}"
 msgstr ", значение {value}"
 
 #: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute channel {number} ({name})"
+msgstr "Отключить звук канала {number} ({name})"
+
+#: app/src/pages/midi_bindings.rs
 #: app/src/shortcuts.rs
 #, rust-format
 msgid "Mute channel {number}"
 msgstr "Мьют канала {number}"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Unmute channel {number} ({name})"
+msgstr "Включить звук канала {number} ({name})"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
@@ -8047,6 +8197,52 @@ msgstr "Играет: {mode}"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "{n} source"
+msgid_plural "{n} sources"
+msgstr[0] "{n} источник"
+msgstr[1] "{n} источника"
+msgstr[2] "{n} источников"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{names} and {n} more"
+msgstr "{names} и ещё {n}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{output} will play its own choice of sources."
+msgstr "{output} будет воспроизводить собственный выбор источников."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Turned on: {sources}"
+msgstr "Включаются: {sources}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Turned off: {sources}"
+msgstr "Отключаются: {sources}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Own level: {sources}"
+msgstr "Свой уровень: {sources}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Follows its fader again: {sources}"
+msgstr "Снова следуют за своим фейдером: {sources}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{n} source of the profile is not on this console and is left out."
+msgid_plural "{n} sources of the profile are not on this console and are left out."
+msgstr[0] "{n} источник профиля отсутствует на этой консоли и будет пропущен."
+msgstr[1] "{n} источника профиля отсутствуют на этой консоли и будут пропущены."
+msgstr[2] "{n} источников профиля отсутствуют на этой консоли и будут пропущены."
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "{output} plays {mode}: give it its own choice to set a source apart."
 msgstr "{output}, режим «{mode}»: задайте ему собственный выбор, чтобы выделить источник."
 
@@ -8162,6 +8358,46 @@ msgstr "{fix}: {source} на {output}"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "Give the mix a name first."
+msgstr "Сначала дайте миксу имя."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Saved “{name}” from {output}."
+msgstr "«{name}» сохранён с {output}."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Replaced “{name}” by what {output} plays now."
+msgstr "«{name}» заменён тем, что сейчас воспроизводит {output}."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "The mix could not be kept: {error}"
+msgstr "Не удалось сохранить микс: {error}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Nothing to change: {output} already plays “{name}”."
+msgstr "Менять нечего: {output} уже воспроизводит «{name}»."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Bring back “{name}” on {output}?"
+msgstr "Вернуть «{name}» на {output}?"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Bring it back"
+msgstr "Вернуть"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Deleted “{name}”."
+msgstr "«{name}» удалён."
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "{output}: {mode}"
 msgstr "{output}: {mode}"
 
@@ -8227,6 +8463,16 @@ msgstr[2] "Прослушка выключена для {n} каналов. От
 #, rust-format
 msgid "Not undone: the mix was changed since. ({label})"
 msgstr "Не отменено: микс с тех пор изменился. ({label})"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "“{name}” on {output}"
+msgstr "«{name}» на {output}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{output} plays “{name}”. Undo brings the mix back."
+msgstr "{output} воспроизводит «{name}». Отмена вернёт прежний микс."
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -8946,11 +9192,6 @@ msgstr "Видеоплатформы"
 
 #: app/src/pages/recordings/export.rs
 #, rust-format
-msgid "As recorded"
-msgstr "Как записано"
-
-#: app/src/pages/recordings/export.rs
-#, rust-format
 msgid "Loud enough for podcast apps."
 msgstr "Достаточно громко для приложений подкастов."
 
@@ -9004,6 +9245,11 @@ msgstr "экспортировать нечего"
 #, rust-format
 msgid "nothing is left once the cuts are applied"
 msgstr "после обрезки ничего не остаётся"
+
+#: app/src/pages/recordings/export.rs
+#, rust-format
+msgid "ffmpeg is needed to change the sample rate"
+msgstr "Для смены частоты дискретизации нужен ffmpeg"
 
 #: app/src/pages/recordings/export.rs
 #, rust-format
@@ -9484,11 +9730,6 @@ msgstr "Сопряжённое устройство"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "Sample rate"
-msgstr "Частота дискретизации"
-
-#: app/src/pages/settings.rs
-#, rust-format
 msgid "{rate} kHz"
 msgstr "{rate} кГц"
 
@@ -9936,6 +10177,11 @@ msgstr "Удаление неиспользуемых файлов"
 #, rust-format
 msgid "experimental sounds storage clean"
 msgstr "экспериментально звуки память очистка"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "experimental pads effects reverb robot level voice"
+msgstr ""
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -11135,6 +11381,11 @@ msgstr "{file} не найден в памяти консоли"
 msgid "{file} is incomplete ({copied} of {count} bytes)"
 msgstr "{file} неполный ({copied} из {count} байт)"
 
+#: crates/device/src/channel_names.rs
+#, rust-format
+msgid "The name {name} belongs to {source}: it shows again with that source."
+msgstr "Имя {name} относится к источнику {source}: оно снова появится вместе с ним."
+
 #: crates/device/src/guard.rs
 #, rust-format
 msgid "Set the level of physical channels from the computer"
@@ -11159,6 +11410,11 @@ msgstr "Удалить с консоли звуки, которые не вос�
 #, rust-format
 msgid "Ask the console for its whole state again after a lost message"
 msgstr "Заново запросить у консоли всё её состояние после потери сообщения"
+
+#: crates/device/src/guard.rs
+#, rust-format
+msgid "Choose the reverb size and the robot voice of an effect pad"
+msgstr "Выбрать размер реверберации и голос робота для пэда эффектов"
 
 #: crates/device/src/guard.rs
 #, rust-format

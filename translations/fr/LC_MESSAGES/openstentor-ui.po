@@ -407,6 +407,14 @@ msgid "Channels"
 msgstr "Voies"
 
 #: crates/ui/ui/pages/channels/header.slint
+msgid "Rename channel"
+msgstr "Renommer la voie"
+
+#: crates/ui/ui/pages/channels/header.slint
+msgid "Channel name"
+msgstr "Nom de la voie"
+
+#: crates/ui/ui/pages/channels/header.slint
 msgid "Nothing to undo"
 msgstr "Rien à annuler"
 
@@ -518,6 +526,7 @@ msgid "Name of the preset"
 msgstr "Nom du préréglage"
 
 #: crates/ui/ui/pages/channels/presets.slint
+#: crates/ui/ui/pages/mixes/profiles.slint
 #: crates/ui/ui/pages/shows/library.slint
 msgid "Save"
 msgstr "Enregistrer"
@@ -537,6 +546,7 @@ msgid "Export {}"
 msgstr "Exporter {}"
 
 #: crates/ui/ui/pages/channels/presets.slint
+#: crates/ui/ui/pages/mixes/profiles.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Delete {}"
 msgstr "Supprimer {}"
@@ -1657,6 +1667,7 @@ msgid "Source to check"
 msgstr "Source à vérifier"
 
 #: crates/ui/ui/pages/mixes/check.slint
+#: crates/ui/ui/pages/mixes/profiles.slint
 msgid "Output"
 msgstr "Sortie"
 
@@ -1885,6 +1896,34 @@ msgstr "Afficher toutes les sources"
 msgid "Show the sources that are not on a fader"
 msgstr "Afficher les sources qui ne sont pas sur un fader"
 
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Mix profiles"
+msgstr "Profils de mixage"
+
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Save what an output plays under a name, then bring it back on the same output or on another one."
+msgstr "Enregistrez ce que joue une sortie sous un nom, puis rétablissez-le sur la même sortie ou sur une autre."
+
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Output of the profiles"
+msgstr "Sortie des profils"
+
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Name of the profile"
+msgstr "Nom du profil"
+
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "No profile yet"
+msgstr "Aucun profil pour l’instant"
+
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Set an output the way you like, then save it here."
+msgstr "Réglez une sortie comme vous le souhaitez, puis enregistrez-la ici."
+
+#: crates/ui/ui/pages/mixes/profiles.slint
+msgid "Pressing a profile asks first, and says what would change on the output above. Undo takes the mix back."
+msgstr "Appuyer sur un profil pose d’abord la question et dit ce qui changerait sur la sortie ci-dessus. Annuler rétablit le mixage."
+
 #: crates/ui/ui/pages/mixes/settings.slint
 #: crates/device/src/signal.rs
 #, rust-format
@@ -2019,6 +2058,14 @@ msgid "Output delay up"
 msgstr "Augmenter le retard de sortie"
 
 #: crates/ui/ui/pages/mixes/settings.slint
+msgid "Take 100 ms off the output delay"
+msgstr "Retirer 100 ms du retard de sortie"
+
+#: crates/ui/ui/pages/mixes/settings.slint
+msgid "Add 100 ms to the output delay"
+msgstr "Ajouter 100 ms au retard de sortie"
+
+#: crates/ui/ui/pages/mixes/settings.slint
 msgid "Waits before sending the main mix out, to line the sound up with a picture."
 msgstr "Attend avant d’envoyer le mixage principal, pour aligner le son sur une image."
 
@@ -2144,6 +2191,14 @@ msgid "Its mixes appear here once it is connected."
 msgstr "Ses mixages apparaîtront ici une fois connectée."
 
 #: crates/ui/ui/pages/mixes.slint
+msgid "Profiles"
+msgstr "Profils"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Keep the mix of this output under a name, and bring it back later or on another output"
+msgstr "Garder le mixage de cette sortie sous un nom, puis le rétablir plus tard ou sur une autre sortie"
+
+#: crates/ui/ui/pages/mixes.slint
 msgid "Undo {}"
 msgstr "Annuler {}"
 
@@ -2169,6 +2224,22 @@ msgstr "Réglages"
 #: crates/ui/ui/pages/mixes.slint
 msgid "Matrix"
 msgstr "Matrice"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Delete this profile?"
+msgstr "Supprimer ce profil ?"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "The mix kept under this name is forgotten. The outputs do not change."
+msgstr "Le mixage gardé sous ce nom est oublié. Les sorties ne changent pas."
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Delete profile"
+msgstr "Supprimer le profil"
+
+#: crates/ui/ui/pages/mixes.slint
+msgid "Keep profile"
+msgstr "Garder le profil"
 
 #: crates/ui/ui/pages/pads/board.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -3682,6 +3753,12 @@ msgid "Volume"
 msgstr "Volume"
 
 #: crates/ui/ui/pages/recordings/local.slint
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Sample rate"
+msgstr "Fréquence d’échantillonnage"
+
+#: crates/ui/ui/pages/recordings/local.slint
 msgid "Written in the file"
 msgstr "Écrit dans le fichier"
 
@@ -4563,6 +4640,16 @@ msgstr "Supprimer de la console les fichiers inutilisés"
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "These three write a lot to the console and have only been tried on a simulated one. Save your show on the console itself before you turn one on. Seeing what a restore or an import would change is always possible: it writes nothing."
 msgstr "Ces trois fonctions écrivent beaucoup sur la console et n’ont été essayées que sur une console simulée. Enregistrez votre show sur la console elle-même avant d’en activer une. Voir ce qu’une restauration ou un import changerait reste toujours possible : cela n’écrit rien."
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Reverb size and robot voice"
+msgstr "Taille de la réverbération et voix de robot"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "The reverb size and the robot voice of an effect pad have never been written to a real console. Try them on a pad you do not mind changing, and note what you hear."
+msgstr "La taille de la réverbération et la voix de robot d’un pad d’effet n’ont jamais été écrites sur une vraie console. Essayez-les sur un pad que vous pouvez modifier sans regret, et notez ce que vous entendez."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -5698,6 +5785,13 @@ msgstr "Le show n’a pas pu être enregistré : {error}"
 msgid "Not changed: {reason}."
 msgstr "Rien n’a changé : {reason}."
 
+#: app/src/channel_names.rs
+#: app/src/consoles.rs
+#: app/src/mix_profiles.rs
+#, rust-format
+msgid "{file} cannot be read, so it was left alone"
+msgstr "{file} est illisible : il a été laissé tel quel"
+
 #: app/src/computer/snapshot.rs
 #: app/src/pages/pads/record.rs
 #: crates/device/src/mixes.rs
@@ -6016,11 +6110,6 @@ msgstr "le démontage s’est arrêté de façon inattendue"
 #, rust-format
 msgid "the console is not connected"
 msgstr "la console n’est pas connectée"
-
-#: app/src/consoles.rs
-#, rust-format
-msgid "{file} cannot be read, so it was left alone"
-msgstr "{file} est illisible : il a été laissé tel quel"
 
 #: app/src/copies.rs
 #, rust-format
@@ -6992,6 +7081,11 @@ msgstr "{count} réglages"
 
 #: app/src/pages/channels.rs
 #, rust-format
+msgid "The name could not be kept: {error}"
+msgstr "Le nom n’a pas pu être conservé : {error}"
+
+#: app/src/pages/channels.rs
+#, rust-format
 msgid "source of channel {channel}"
 msgstr "source de la voie {channel}"
 
@@ -7349,6 +7443,52 @@ msgstr "Le passage finit à {to}. Écoutez jusqu’à son début, puis appuyez s
 #, rust-format
 msgid "The passage goes from {from} to {to}, {length} in all."
 msgstr "Le passage va de {from} à {to}, soit {length} en tout."
+
+#: app/src/pages/files/detail.rs
+#: app/src/pages/recordings/export.rs
+#, rust-format
+msgid "As recorded"
+msgstr "Tel qu’enregistré"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "The sample rate of the recording is kept."
+msgstr "La fréquence d’échantillonnage de l’enregistrement est conservée."
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "No change of sample rate"
+msgstr "Aucun changement de fréquence d’échantillonnage"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "44.1 kHz"
+msgstr "44,1 kHz"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "The rate of CDs and of many music services."
+msgstr "La fréquence des CD et de nombreux services de musique."
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "48 kHz"
+msgstr "48 kHz"
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "The rate of video and of most podcasts."
+msgstr "La fréquence de la vidéo et de la plupart des podcasts."
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "Install ffmpeg to change the sample rate."
+msgstr "Installez ffmpeg pour changer la fréquence d’échantillonnage."
+
+#: app/src/pages/files/detail.rs
+#, rust-format
+msgid "Opus is always written at 48 kHz."
+msgstr "L’Opus est toujours écrit à 48 kHz."
 
 #: app/src/pages/files/detail.rs
 #, rust-format
@@ -7871,10 +8011,20 @@ msgid ", value {value}"
 msgstr ", valeur {value}"
 
 #: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Mute channel {number} ({name})"
+msgstr "Couper la voie {number} ({name})"
+
+#: app/src/pages/midi_bindings.rs
 #: app/src/shortcuts.rs
 #, rust-format
 msgid "Mute channel {number}"
 msgstr "Couper le son de la voie {number}"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "Unmute channel {number} ({name})"
+msgstr "Rétablir la voie {number} ({name})"
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
@@ -8024,6 +8174,50 @@ msgstr "Joue {mode}"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "{n} source"
+msgid_plural "{n} sources"
+msgstr[0] "{n} source"
+msgstr[1] "{n} sources"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{names} and {n} more"
+msgstr "{names} et {n} autres"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{output} will play its own choice of sources."
+msgstr "{output} jouera son propre choix de sources."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Turned on: {sources}"
+msgstr "Activées : {sources}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Turned off: {sources}"
+msgstr "Coupées : {sources}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Own level: {sources}"
+msgstr "Niveau propre : {sources}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Follows its fader again: {sources}"
+msgstr "Suivent à nouveau leur potentiomètre : {sources}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{n} source of the profile is not on this console and is left out."
+msgid_plural "{n} sources of the profile are not on this console and are left out."
+msgstr[0] "{n} source du profil n’est pas sur cette console et est ignorée."
+msgstr[1] "{n} sources du profil ne sont pas sur cette console et sont ignorées."
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "{output} plays {mode}: give it its own choice to set a source apart."
 msgstr "{output} joue {mode} : donnez-lui son propre choix pour mettre une source à part."
 
@@ -8138,6 +8332,46 @@ msgstr "{fix} : {source} sur {output}"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "Give the mix a name first."
+msgstr "Donnez d’abord un nom au mixage."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Saved “{name}” from {output}."
+msgstr "« {name} » enregistré depuis {output}."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Replaced “{name}” by what {output} plays now."
+msgstr "« {name} » remplacé par ce que joue {output} maintenant."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "The mix could not be kept: {error}"
+msgstr "Le mixage n’a pas pu être conservé : {error}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Nothing to change: {output} already plays “{name}”."
+msgstr "Rien à changer : {output} joue déjà « {name} »."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Bring back “{name}” on {output}?"
+msgstr "Rétablir « {name} » sur {output} ?"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Bring it back"
+msgstr "Le rétablir"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Deleted “{name}”."
+msgstr "« {name} » supprimé."
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "{output}: {mode}"
 msgstr "{output} : {mode}"
 
@@ -8202,6 +8436,16 @@ msgstr[1] "L’écoute est désactivée pour {n} voies. Annuler la rétablit."
 #, rust-format
 msgid "Not undone: the mix was changed since. ({label})"
 msgstr "Non annulé : le mixage a changé depuis. ({label})"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "“{name}” on {output}"
+msgstr "« {name} » sur {output}"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{output} plays “{name}”. Undo brings the mix back."
+msgstr "{output} joue « {name} ». Annuler rétablit le mixage."
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -8913,11 +9157,6 @@ msgstr "Plateformes vidéo"
 
 #: app/src/pages/recordings/export.rs
 #, rust-format
-msgid "As recorded"
-msgstr "Tel qu’enregistré"
-
-#: app/src/pages/recordings/export.rs
-#, rust-format
 msgid "Loud enough for podcast apps."
 msgstr "Assez fort pour les applications de podcast."
 
@@ -8971,6 +9210,11 @@ msgstr "il n’y a rien à exporter"
 #, rust-format
 msgid "nothing is left once the cuts are applied"
 msgstr "il ne reste rien une fois les coupes appliquées"
+
+#: app/src/pages/recordings/export.rs
+#, rust-format
+msgid "ffmpeg is needed to change the sample rate"
+msgstr "ffmpeg est nécessaire pour changer la fréquence d’échantillonnage"
 
 #: app/src/pages/recordings/export.rs
 #, rust-format
@@ -9450,11 +9694,6 @@ msgstr "Appareil appairé"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "Sample rate"
-msgstr "Fréquence d’échantillonnage"
-
-#: app/src/pages/settings.rs
-#, rust-format
 msgid "{rate} kHz"
 msgstr "{rate} kHz"
 
@@ -9902,6 +10141,11 @@ msgstr "Suppression des fichiers inutilisés"
 #, rust-format
 msgid "experimental sounds storage clean"
 msgstr "expérimental sons stockage nettoyer"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "experimental pads effects reverb robot level voice"
+msgstr ""
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -11087,6 +11331,11 @@ msgstr "{file} est introuvable dans le stockage de la console"
 msgid "{file} is incomplete ({copied} of {count} bytes)"
 msgstr "{file} est incomplet ({copied} octets sur {count})"
 
+#: crates/device/src/channel_names.rs
+#, rust-format
+msgid "The name {name} belongs to {source}: it shows again with that source."
+msgstr "Le nom {name} appartient à {source} : il revient avec cette source."
+
 #: crates/device/src/guard.rs
 #, rust-format
 msgid "Set the level of physical channels from the computer"
@@ -11111,6 +11360,11 @@ msgstr "Supprimer de la console les sons qu’aucun pad ne joue"
 #, rust-format
 msgid "Ask the console for its whole state again after a lost message"
 msgstr "Redemander à la console tout son état après un message perdu"
+
+#: crates/device/src/guard.rs
+#, rust-format
+msgid "Choose the reverb size and the robot voice of an effect pad"
+msgstr "Choisir la taille de la réverbération et la voix de robot d’un pad d’effet"
 
 #: crates/device/src/guard.rs
 #, rust-format
