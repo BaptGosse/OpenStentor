@@ -2,24 +2,30 @@
 # Builds OpenStentor in a BSD virtual machine and makes its package.
 # Usage: build.sh OS VERSION [PROGRAM]
 # FreeBSD gets a pkg, the others an archive of the tree that stage.sh makes. PROGRAM is a program
-# that was compiled elsewhere, for a processor that no virtual machine builds in a reasonable time.
+# that was compiled elsewhere (FreeBSD: see cross-freebsd.sh). Without it, the program is built here,
+# in the biggest filesystem of the machine and with two jobs, because the interface needs memory.
 # The files are left in dist/.
 set -eu
 
 os=${1:?usage: build.sh OS VERSION [PROGRAM]}
 version=${2:?usage: build.sh OS VERSION [PROGRAM]}
 program=${3:-}
-root=$(cd "$(dirname "$0")/../.." && pwd)
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/../.." && pwd)
+. "$here/env.sh"
 cd "$root"
-if [ -f "$HOME/.cargo/env" ]; then
-    . "$HOME/.cargo/env"
-fi
 
 uname -a
 if [ -z "$program" ]; then
+    space=$(big_dir)/openstentor-build
+    mkdir -p "$space"
+    export CARGO_HOME="$space/cargo"
+    export CARGO_BUILD_JOBS=2
+    df -h "$space"
     cargo --version
-    cargo build --locked --profile fast -p openstentor --target-dir "$HOME/target"
-    program=$HOME/target/fast/openstentor
+    cargo build --locked --profile fast -p openstentor --target-dir "$space/target"
+    program=$space/target/fast/openstentor
+    df -h "$space"
 fi
 "$program" --version
 
