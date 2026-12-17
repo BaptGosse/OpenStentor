@@ -697,8 +697,8 @@ msgid "Redo"
 msgstr "Rehacer"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/session.slint
-#: crates/ui/ui/pages/recordings/local.slint
 #, rust-format
 msgid "Undo"
 msgstr "Deshacer"
@@ -2345,6 +2345,20 @@ msgid "Do this"
 msgstr "Hacer esto"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Run the bindings"
+msgstr "Ejecutar las asignaciones"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/recordings/local.slint
+msgid "Remove it"
+msgstr "Quitar"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Open the MIDI bindings"
+msgstr "Abrir las asignaciones MIDI"
+
+#: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/kinds.slint
 #: crates/ui/ui/pages/pads/model.slint
 msgid "Sound"
@@ -2447,8 +2461,8 @@ msgstr "Argumentos, separados por espacios"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Started without a shell. For quotes or pipes, write a script and run it."
-msgstr "Se inicia sin shell. Para comillas o tuberías, escribe un script y ejecútalo."
+msgid "Started without a shell. Put an argument that has spaces between double quotes. For pipes, write a script and run it."
+msgstr "Se inicia sin shell. Pon entre comillas rectas (\") un argumento que tenga espacios. Para tuberías, escribe un script y ejecútalo."
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -3872,10 +3886,6 @@ msgid "The passage to remove ends here"
 msgstr "El pasaje que se quita acaba aquí"
 
 #: crates/ui/ui/pages/recordings/local.slint
-msgid "Remove it"
-msgstr "Quitar"
-
-#: crates/ui/ui/pages/recordings/local.slint
 msgid "Takes the passage out of the exported sound"
 msgstr "Saca el pasaje del sonido exportado"
 
@@ -4672,10 +4682,6 @@ msgstr "Editar {}"
 #, rust-format
 msgid "MIDI bindings"
 msgstr "Asignaciones MIDI"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Run the bindings"
-msgstr "Ejecutar las asignaciones"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "No binding yet. A pad press on the console can mute a channel, start the recorder or run a program."
@@ -6698,9 +6704,20 @@ msgid "OpenStentor cannot press keys on Windows and macOS yet."
 msgstr "OpenStentor aún no puede pulsar teclas en Windows ni en macOS."
 
 #: app/src/pages/app_settings/pad_link.rs
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Looking for the portal of your desktop"
+msgstr "Buscando el portal de tu escritorio"
+
+#: app/src/pages/app_settings/pad_link.rs
 #, rust-format
 msgid "This desktop does not let an application press keys. GNOME and KDE do, through their portal."
 msgstr "Este escritorio no permite que una aplicación pulse teclas. GNOME y KDE sí lo permiten, mediante su portal."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The record key of the console sends the same message."
+msgstr "La tecla de grabación de la consola envía el mismo mensaje."
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -6716,6 +6733,53 @@ msgstr "Otros pads envían el mismo mensaje."
 #, rust-format
 msgid "Hold needs the pad to send a message when it is released. Choose Both under Sends, above."
 msgstr "Mantener necesita que el pad envíe un mensaje al soltarlo. Elige Both en Sends, más arriba."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Hold needs the value when released to differ from the value when pressed. Change one, above."
+msgstr "Mantener necesita que el valor al soltar sea distinto del valor al pulsar. Cambia uno de los dos, más arriba."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "This pad also does this: {action}"
+msgstr "Este pad también hace esto: {action}"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "{message}: it can answer other pads too, so it is changed in Settings."
+msgstr "{message}: esta asignación también puede responder a otros pads, por eso se cambia en Ajustes."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "This stays on the message the pad sent before: {action}"
+msgstr "Esto se queda en el mensaje que el pad enviaba antes: {action}"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "{message}: another pad still sends it."
+msgstr "{message}: otro pad todavía lo envía."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The bindings are switched off, so this pad does nothing on the computer."
+msgstr "Las asignaciones están desactivadas, así que este pad no hace nada en el PC."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The bindings are switched off, so this pad does nothing on the computer. Running them also runs {n} other binding of Settings."
+msgid_plural "The bindings are switched off, so this pad does nothing on the computer. Running them also runs {n} other bindings of Settings."
+msgstr[0] "Las asignaciones están desactivadas, así que este pad no hace nada en el PC. Al ejecutarlas también se ejecuta {n} asignación más de Ajustes."
+msgstr[1] "Las asignaciones están desactivadas, así que este pad no hace nada en el PC. Al ejecutarlas también se ejecutan {n} asignaciones más de Ajustes."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Removed from this pad: {action}"
+msgstr "Quitado de este pad: {action}"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Until then, this pad still does this: {action}"
+msgstr "Hasta entonces, este pad sigue haciendo esto: {action}"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -6742,11 +6806,6 @@ msgstr "Datos"
 #, rust-format
 msgid "Cache"
 msgstr "Caché"
-
-#: app/src/pages/app_settings.rs
-#, rust-format
-msgid "Looking for the portal of your desktop"
-msgstr "Buscando el portal de tu escritorio"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -8307,6 +8366,11 @@ msgstr "Comando {name}"
 #, rust-format
 msgid "unknown"
 msgstr "desconocido"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "A double quote is not closed."
+msgstr "Falta cerrar unas comillas (\")."
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
@@ -13787,6 +13851,9 @@ msgstr "dic"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "Started without a shell. For quotes or pipes, write a script and run it."
+#~ msgstr "Se inicia sin shell. Para comillas o tuberías, escribe un script y ejecútalo."
 
 #, rust-format
 #~ msgid "Serial numbers of the transmitters"

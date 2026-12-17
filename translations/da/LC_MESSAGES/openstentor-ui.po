@@ -697,8 +697,8 @@ msgid "Redo"
 msgstr "Gentag"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/session.slint
-#: crates/ui/ui/pages/recordings/local.slint
 #, rust-format
 msgid "Undo"
 msgstr "Fortryd"
@@ -2345,6 +2345,20 @@ msgid "Do this"
 msgstr "Gør dette"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Run the bindings"
+msgstr "Kør bindingerne"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/recordings/local.slint
+msgid "Remove it"
+msgstr "Fjern den"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Open the MIDI bindings"
+msgstr "Åbn MIDI-bindingerne"
+
+#: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/kinds.slint
 #: crates/ui/ui/pages/pads/model.slint
 msgid "Sound"
@@ -2447,8 +2461,8 @@ msgstr "Argumenter, adskilt af mellemrum"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Started without a shell. For quotes or pipes, write a script and run it."
-msgstr "Startes uden en shell. Til citationstegn eller pipes skal du skrive et script og køre det."
+msgid "Started without a shell. Put an argument that has spaces between double quotes. For pipes, write a script and run it."
+msgstr "Startes uden shell. Sæt et argument med mellemrum mellem lige anførselstegn (\"). Til pipes skal du skrive et script og køre det."
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -3872,10 +3886,6 @@ msgid "The passage to remove ends here"
 msgstr "Passagen, der fjernes, slutter her"
 
 #: crates/ui/ui/pages/recordings/local.slint
-msgid "Remove it"
-msgstr "Fjern den"
-
-#: crates/ui/ui/pages/recordings/local.slint
 msgid "Takes the passage out of the exported sound"
 msgstr "Tager passagen ud af den eksporterede lyd"
 
@@ -4672,10 +4682,6 @@ msgstr "Redigér {}"
 #, rust-format
 msgid "MIDI bindings"
 msgstr "MIDI-bindinger"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Run the bindings"
-msgstr "Kør bindingerne"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "No binding yet. A pad press on the console can mute a channel, start the recorder or run a program."
@@ -6698,9 +6704,20 @@ msgid "OpenStentor cannot press keys on Windows and macOS yet."
 msgstr "OpenStentor kan endnu ikke trykke på taster på Windows og macOS."
 
 #: app/src/pages/app_settings/pad_link.rs
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Looking for the portal of your desktop"
+msgstr "Leder efter skrivebordets portal"
+
+#: app/src/pages/app_settings/pad_link.rs
 #, rust-format
 msgid "This desktop does not let an application press keys. GNOME and KDE do, through their portal."
 msgstr "Dette skrivebord lader ikke et program trykke på taster. GNOME og KDE gør det via deres portal."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The record key of the console sends the same message."
+msgstr "Konsollens optagetast sender den samme besked."
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -6716,6 +6733,53 @@ msgstr "Andre pads sender den samme besked."
 #, rust-format
 msgid "Hold needs the pad to send a message when it is released. Choose Both under Sends, above."
 msgstr "Hold kræver, at padden sender en besked, når den slippes. Vælg Both under Sends ovenfor."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Hold needs the value when released to differ from the value when pressed. Change one, above."
+msgstr "Hold kræver, at værdien ved slip er en anden end værdien ved tryk. Skift en af dem ovenfor."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "This pad also does this: {action}"
+msgstr "Denne pad gør også dette: {action}"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "{message}: it can answer other pads too, so it is changed in Settings."
+msgstr "{message}: Denne binding kan også svare på andre pads, så den ændres i Indstillinger."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "This stays on the message the pad sent before: {action}"
+msgstr "Dette bliver på den besked, padden sendte før: {action}"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "{message}: another pad still sends it."
+msgstr "{message}: En anden pad sender den stadig."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The bindings are switched off, so this pad does nothing on the computer."
+msgstr "Bindingerne er slået fra, så denne pad gør ingenting på computeren."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The bindings are switched off, so this pad does nothing on the computer. Running them also runs {n} other binding of Settings."
+msgid_plural "The bindings are switched off, so this pad does nothing on the computer. Running them also runs {n} other bindings of Settings."
+msgstr[0] "Bindingerne er slået fra, så denne pad gør ingenting på computeren. Når du kører dem, kører også {n} anden binding fra Indstillinger."
+msgstr[1] "Bindingerne er slået fra, så denne pad gør ingenting på computeren. Når du kører dem, kører også {n} andre bindinger fra Indstillinger."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Removed from this pad: {action}"
+msgstr "Fjernet fra denne pad: {action}"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Until then, this pad still does this: {action}"
+msgstr "Indtil da gør denne pad stadig dette: {action}"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -6742,11 +6806,6 @@ msgstr "Data"
 #, rust-format
 msgid "Cache"
 msgstr "Cache"
-
-#: app/src/pages/app_settings.rs
-#, rust-format
-msgid "Looking for the portal of your desktop"
-msgstr "Leder efter skrivebordets portal"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -8307,6 +8366,11 @@ msgstr "Kommando {name}"
 #, rust-format
 msgid "unknown"
 msgstr "ukendt"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "A double quote is not closed."
+msgstr "Et anførselstegn (\") er ikke lukket."
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
@@ -13787,6 +13851,9 @@ msgstr "dec."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day}. {month} {year}, {time}"
+
+#~ msgid "Started without a shell. For quotes or pipes, write a script and run it."
+#~ msgstr "Startes uden en shell. Til citationstegn eller pipes skal du skrive et script og køre det."
 
 #, rust-format
 #~ msgid "Serial numbers of the transmitters"

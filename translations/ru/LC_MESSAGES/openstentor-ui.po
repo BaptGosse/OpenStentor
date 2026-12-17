@@ -697,8 +697,8 @@ msgid "Redo"
 msgstr "Повторить"
 
 #: crates/ui/ui/pages/channels.slint
+#: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/session.slint
-#: crates/ui/ui/pages/recordings/local.slint
 #, rust-format
 msgid "Undo"
 msgstr "Отменить"
@@ -2347,6 +2347,20 @@ msgid "Do this"
 msgstr "Выполнить"
 
 #: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "Run the bindings"
+msgstr "Запускать привязки"
+
+#: crates/ui/ui/pages/pads/computer.slint
+#: crates/ui/ui/pages/recordings/local.slint
+msgid "Remove it"
+msgstr "Убрать"
+
+#: crates/ui/ui/pages/pads/computer.slint
+msgid "Open the MIDI bindings"
+msgstr "Открыть привязки MIDI"
+
+#: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/pads/kinds.slint
 #: crates/ui/ui/pages/pads/model.slint
 msgid "Sound"
@@ -2449,8 +2463,8 @@ msgstr "Аргументы через пробел"
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Started without a shell. For quotes or pipes, write a script and run it."
-msgstr "Запускается без оболочки. Для кавычек или конвейеров напишите скрипт и запустите его."
+msgid "Started without a shell. Put an argument that has spaces between double quotes. For pipes, write a script and run it."
+msgstr "Запускается без оболочки. Аргумент с пробелами заключите в прямые кавычки (\"). Для конвейеров напишите скрипт и запустите его."
 
 #: crates/ui/ui/pages/pads/computer.slint
 #: crates/ui/ui/pages/settings/openstentor.slint
@@ -3874,10 +3888,6 @@ msgid "The passage to remove ends here"
 msgstr "Удаляемый фрагмент заканчивается здесь"
 
 #: crates/ui/ui/pages/recordings/local.slint
-msgid "Remove it"
-msgstr "Убрать"
-
-#: crates/ui/ui/pages/recordings/local.slint
 msgid "Takes the passage out of the exported sound"
 msgstr "Убирает фрагмент из экспортируемого звука"
 
@@ -4676,10 +4686,6 @@ msgstr "Изменить: {}"
 #, rust-format
 msgid "MIDI bindings"
 msgstr "Привязки MIDI"
-
-#: crates/ui/ui/pages/settings/openstentor.slint
-msgid "Run the bindings"
-msgstr "Запускать привязки"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "No binding yet. A pad press on the console can mute a channel, start the recorder or run a program."
@@ -6712,9 +6718,20 @@ msgid "OpenStentor cannot press keys on Windows and macOS yet."
 msgstr "OpenStentor пока не умеет нажимать клавиши в Windows и macOS."
 
 #: app/src/pages/app_settings/pad_link.rs
+#: app/src/pages/app_settings.rs
+#, rust-format
+msgid "Looking for the portal of your desktop"
+msgstr "Поиск портала рабочего стола"
+
+#: app/src/pages/app_settings/pad_link.rs
 #, rust-format
 msgid "This desktop does not let an application press keys. GNOME and KDE do, through their portal."
 msgstr "Этот рабочий стол не позволяет приложению нажимать клавиши. GNOME и KDE позволяют это через свой портал."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The record key of the console sends the same message."
+msgstr "Кнопка записи консоли отправляет то же сообщение."
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -6730,6 +6747,54 @@ msgstr "Другие пэды отправляют то же сообщение.
 #, rust-format
 msgid "Hold needs the pad to send a message when it is released. Choose Both under Sends, above."
 msgstr "Для режима «Удержание» пэд должен отправлять сообщение при отпускании. Выберите Both в поле Sends выше."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Hold needs the value when released to differ from the value when pressed. Change one, above."
+msgstr "Для режима «Удержание» значение при отпускании должно отличаться от значения при нажатии. Измените одно из них выше."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "This pad also does this: {action}"
+msgstr "Этот пэд делает ещё и это: {action}"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "{message}: it can answer other pads too, so it is changed in Settings."
+msgstr "{message}: эта привязка может отвечать и другим пэдам, поэтому она меняется в настройках."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "This stays on the message the pad sent before: {action}"
+msgstr "Это осталось на сообщении, которое пэд отправлял раньше: {action}"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "{message}: another pad still sends it."
+msgstr "{message}: его всё ещё отправляет другой пэд."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The bindings are switched off, so this pad does nothing on the computer."
+msgstr "Привязки выключены, поэтому на компьютере этот пэд ничего не делает."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "The bindings are switched off, so this pad does nothing on the computer. Running them also runs {n} other binding of Settings."
+msgid_plural "The bindings are switched off, so this pad does nothing on the computer. Running them also runs {n} other bindings of Settings."
+msgstr[0] "Привязки выключены, поэтому на компьютере этот пэд ничего не делает. Вместе с ними заработает ещё {n} привязка из настроек."
+msgstr[1] "Привязки выключены, поэтому на компьютере этот пэд ничего не делает. Вместе с ними заработают ещё {n} привязки из настроек."
+msgstr[2] "Привязки выключены, поэтому на компьютере этот пэд ничего не делает. Вместе с ними заработают ещё {n} привязок из настроек."
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Removed from this pad: {action}"
+msgstr "Убрано с этого пэда: {action}"
+
+#: app/src/pages/app_settings/pad_link.rs
+#, rust-format
+msgid "Until then, this pad still does this: {action}"
+msgstr "До тех пор этот пэд по-прежнему делает это: {action}"
 
 #: app/src/pages/app_settings/pad_link.rs
 #, rust-format
@@ -6756,11 +6821,6 @@ msgstr "Данные"
 #, rust-format
 msgid "Cache"
 msgstr "Кэш"
-
-#: app/src/pages/app_settings.rs
-#, rust-format
-msgid "Looking for the portal of your desktop"
-msgstr "Поиск портала рабочего стола"
 
 #: app/src/pages/app_settings.rs
 #, rust-format
@@ -8330,6 +8390,11 @@ msgstr "Команда {name}"
 #, rust-format
 msgid "unknown"
 msgstr "неизвестно"
+
+#: app/src/pages/midi_bindings.rs
+#, rust-format
+msgid "A double quote is not closed."
+msgstr "Кавычка (\") не закрыта."
 
 #: app/src/pages/midi_bindings.rs
 #, rust-format
@@ -13837,6 +13902,9 @@ msgstr "дек."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "Started without a shell. For quotes or pipes, write a script and run it."
+#~ msgstr "Запускается без оболочки. Для кавычек или конвейеров напишите скрипт и запустите его."
 
 #, rust-format
 #~ msgid "Serial numbers of the transmitters"
