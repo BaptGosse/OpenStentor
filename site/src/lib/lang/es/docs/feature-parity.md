@@ -70,7 +70,7 @@ y algunas páginas aún dicen «RØDE Central», que hoy es el nombre de la apli
 | Función | Dónde, oficialmente | Desde FW | OpenStentor hoy | Notas |
 |---|---|---|---|---|
 | Seis faders físicos y tres virtuales (Pro II); cuatro más tres (Duo) | both | 1.0.0 | yes | Se muestran las posiciones, los colores y los mutes en directo. |
-| Asignar cualquier entrada a cualquier fader; disposición con arrastrar y soltar | both | 1.0.0 | partial | La asignación de la fuente está escrita; la interfaz para editar la disposición no está completa. |
+| Asignar cualquier entrada a cualquier fader; disposición con arrastrar y soltar | both | 1.0.0 | partial | La fuente de un canal se elige en la página Canales. «Ordenar los canales» (el botón de la parte superior de esa página) muestra los faders en orden con las fuentes que no están en ninguno: arrastra una fuente o un fader sobre un fader para ponerla allí o cambiar de sitio, suelta un fader sobre la lista para liberarlo, o elige uno y luego elige adónde va, también con el teclado. No se escribe nada mientras se ordena: los cambios se listan («Fader 3: Music en lugar de Game»), una fuente que se oiría nada más llegar se anuncia antes de aplicar (un fader arriba, uno cuya posición la consola no indica, un canal en escucha, una fuente con nivel propio en una mezcla), y luego los pasos se escriben uno a uno, una fuente nunca en dos faders, parando si la consola rechaza o cambia entretanto. Solo se mueve la fuente: la página dice que el gate, el EQ, el compresor, el de-esser, el preajuste, el pan y el silencio se quedan con el fader. Un solo Deshacer, con la misma pregunta, devuelve la disposición anterior, y tras una parada a medias se puede devolver al borrador. Las disposiciones se pueden guardar con un nombre para cada consola, y «como en una consola nueva» se ofrece para la Pro II y la Duo (guías). Escrito; aún no probado en el simulador ni en una consola real. |
 | Control del nivel de los faders desde el ordenador | app | - | yes | Visto en los faders virtuales. El nivel de un fader físico solo se puede escribir después de activarlo en los ajustes. |
 | Mute por canal | both | 1.0.0 | yes | Desde la página Console, la página Mixes y la línea de comandos. |
 | Escucha (solo) por canal, en modo post-fader o pre-fader | both | 1.0.0 | yes | El solo solo se oye en Headphones 1. |
@@ -167,8 +167,8 @@ y algunas páginas aún dicen «RØDE Central», que hoy es el nombre de la apli
 |---|---|---|---|---|
 | Exportar toda la configuración como un show a una microSD o a una unidad USB | console | 1.0.0 | yes | OpenStentor la guarda en el ordenador, eliminando las credenciales. |
 | Importar un show | console | 1.0.0 | partial | OpenStentor restaura los shows que guardó él mismo; la restauración sigue desactivada hasta que la actives. |
-| Show nuevo con el asistente de configuración; conserva el mute y el solo (1.0.2) | console | 1.0.0 | no | |
-| Asistente de configuración (idioma, hora, firmware, auriculares, disposición del mezclador) | console | 1.0.0 | no | |
+| Show nuevo con el asistente de configuración; conserva el mute y el solo (1.0.2) | console | 1.0.0 | n/a | Se hace en la consola: OpenStentor nunca crea, borra ni restablece un show allí. La guía de configuración lo dice y ofrece guardar la consola tal como está ahora. |
+| Asistente de configuración (idioma, hora, firmware, auriculares, disposición del mezclador) | console | 1.0.0 | partial | Una guía de configuración de OpenStentor, en seis pasos que se pueden omitir: idioma y tema de la aplicación, la consola con su modelo y su firmware, los micrófonos con los 48 V y el asistente de ganancia, los modelos de auriculares, la disposición de los faders, y luego lo que se ha ajustado con la propuesta de guardar un show. Se abre sola una vez, en el primer arranque con una consola que este PC no ha visto, y desde Ajustes y desde Acerca de. Solo escribe mediante los controles de las otras páginas, con sus preguntas y su Deshacer. El idioma y la hora de la consola no los ajusta. Aún no vista en una consola real. |
 | Compatibilidad con los shows exportados desde un firmware más antiguo | console | 1.0.7, 1.6.4 | n/a | Hay que tenerlo en cuenta al restaurar shows antiguos. |
 | Comparar, renombrar y duplicar shows | none | - | yes (sim) | Se hace con los shows guardados en este PC. |
 
@@ -180,7 +180,7 @@ y algunas páginas aún dicen «RØDE Central», que hoy es el nombre de la apli
 | Arrastrar y soltar archivos de sonido en los pads | app | 1.0.0 | yes (sim) | Cuadro de diálogo de archivos (zenity o kdialog) o campo de ruta. |
 | Solo se aceptan WAV y MP3; los archivos dañados se eliminan | both | 1.0.1 | yes (sim) | OpenStentor convierte al formato WAV nativo de la consola. |
 | 4 GB de almacenamiento interno para los sonidos de los pads | both | 1.0.0 | partial | Se comprueba el espacio antes de enviar; los archivos sin usar se pueden listar y eliminar. |
-| Soundboard en el PC activado con los pads | none | - | no | Previsto. |
+| Soundboard en el PC activado con los pads | none | - | yes (sim) | La página Pads tiene un segundo lado, «En este PC»: botones en páginas a las que pones nombre, cada uno con un nombre, un color, un sonido de la biblioteca, un volumen y Alternar, Un disparo o Mantener. Un botón suena con un clic, con un pad disparador MIDI de la consola, con un atajo de teclado global, con la línea de comandos (`openstentor sound play NAME`) o con la API local. Los sonidos suenan en el PC, por la salida habitual o por un canal de la consola, y no se escribe nada en la consola. Un botón se puede copiar en un pad, y un pad cuyo sonido está en la biblioteca puede convertirse en botón. |
 
 ## 9. Bluetooth, red y llamadas
 
