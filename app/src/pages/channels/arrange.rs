@@ -258,7 +258,7 @@ fn heard_lines(
 /// What goes with a source and what stays with the fader.
 fn stays() -> String {
     tr!(
-        "The gate, EQ, compressor, de-esser, preset, pan and mute stay with the fader. The gain, 48 V, microphone type, colour and mix levels go with the source."
+        "The gate, EQ, compressor, de-esser, preset, pan, mute and listen mode stay with the fader. The gain, 48 V, microphone type, colour and mix levels go with the source."
     )
 }
 

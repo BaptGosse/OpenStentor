@@ -412,8 +412,7 @@ export component ArrangeView inherits Rectangle {
             if ArrangePage.has-former: VerticalLayout {
                 alignment: center;
                 Button {
-                    text: @tr("Bring it back");
-                    label: @tr("Bring the former arrangement back");
+                    text: @tr("Bring the former arrangement back");
                     small: true;
                     clicked => {
                         ArrangePage.former-applied();
