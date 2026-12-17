@@ -459,20 +459,6 @@ jobs:
           pattern: parts-msix-*
           merge-multiple: true
           path: parts
-      - name: Upgrade tables, for the proof
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.meta.outputs.version }}
-        run: |
-          dotnet tool install --global wix --version 5.0.2
-          mkdir -p old
-          gh release download v0.1.0 --repo "$GITHUB_REPOSITORY" --pattern 'openstentor-0.1.0-windows-x86_64.msi' --dir old
-          wix msi decompile -x old/x "$(cygpath -w old/openstentor-0.1.0-windows-x86_64.msi)" -o old/old.wxs
-          wix msi decompile -x old/y "$(cygpath -w parts/openstentor-$VERSION-windows-x86_64.msi)" -o old/new.wxs
-          for f in old/openstentor-0.1.0-windows-x86_64.msi "parts/openstentor-$VERSION-windows-x86_64.msi"; do
-            echo "---- $f"
-            powershell -NoProfile -File "$(cygpath -w packaging/windows/proof/table.ps1)" "$(cygpath -w "$f")" Upgrade
-          done
       - name: One-file installer, bundle, and signature when the secrets are there
         env:
           VERSION: ${{ needs.meta.outputs.version }}

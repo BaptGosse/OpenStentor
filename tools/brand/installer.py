@@ -136,5 +136,4 @@ if __name__ == "__main__":
     save(banner(2), "msi-banner.bmp")
     inno()
     msix()
-    save(mark(256), "mark-256.png")
     print(sorted(p.name for p in OUT.iterdir()))
