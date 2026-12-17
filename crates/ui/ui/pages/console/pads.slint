@@ -206,7 +206,7 @@ export component PadPanel inherits Rectangle {
     callback bank-previous();
     callback bank-next();
     property <bool> cooling;
-    property <bool> bank-word-fits: bank-probe.preferred-width <= 100 * root.u + 4px && !(root.duo && root.u < 0.42px);
+    property <bool> bank-word-fits: bank-probe.preferred-width <= 100 * root.u - 8px && !(root.duo && root.u < 0.42px);
     width: (root.duo ? 432 : 370) * root.u;
     height: (root.duo ? 753 : 866) * root.u;
     border-radius: (root.duo ? 26 : 15) * root.u;

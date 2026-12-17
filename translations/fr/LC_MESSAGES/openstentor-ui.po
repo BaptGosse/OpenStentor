@@ -260,7 +260,7 @@ msgstr "Cette source n’a pas de traitement de la voix."
 
 #: crates/ui/ui/pages/channels/arrange.slint
 msgid "Alt with the up or down arrow swaps it with the fader above or below."
-msgstr "Alt avec la flèche haut ou bas l'échange avec le fader du dessus ou du dessous."
+msgstr "Alt avec la flèche haut ou bas l’échange avec le fader du dessus ou du dessous."
 
 #: crates/ui/ui/pages/channels/arrange.slint
 msgid "Changed"
@@ -2164,7 +2164,7 @@ msgstr "Mixages : qui entend quoi"
 
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "Arrow keys move between cells, Space turns a cell on or off, Enter types a level."
-msgstr "Les flèches passent d'une case à l'autre, Espace allume ou éteint une case, Entrée saisit un niveau."
+msgstr "Les flèches passent d’une case à l’autre, Espace allume ou éteint une case, Entrée saisit un niveau."
 
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "A bar under the value follows the fader. An outlined value is its own level. Off and cut are written out."
@@ -3491,7 +3491,7 @@ msgstr "Envoyer {} au pad {}"
 
 #: crates/ui/ui/pages/pads/session.slint
 msgid "Select a pad first."
-msgstr "Choisissez d'abord un pad."
+msgstr "Choisissez d’abord un pad."
 
 #: crates/ui/ui/pages/pads/session.slint
 msgid "Forget {}"
@@ -5015,11 +5015,11 @@ msgstr "Texte, bords et marque du focus plus nets. Système suit le réglage de 
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Size of the interface"
-msgstr "Taille de l'interface"
+msgstr "Taille de l’interface"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Makes everything larger or smaller, text included. Ctrl and plus, Ctrl and minus, and Ctrl and 0 do the same from anywhere."
-msgstr "Agrandit ou réduit tout, texte compris. Ctrl et plus, Ctrl et moins, et Ctrl et 0 font de même depuis n'importe où."
+msgstr "Agrandit ou réduit tout, texte compris. Ctrl et plus, Ctrl et moins, et Ctrl et 0 font de même depuis n’importe où."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: app/src/pages/settings_index.rs

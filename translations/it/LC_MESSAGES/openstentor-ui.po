@@ -2164,7 +2164,7 @@ msgstr "Mix: chi sente cosa"
 
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "Arrow keys move between cells, Space turns a cell on or off, Enter types a level."
-msgstr "Le frecce passano da una cella all'altra, Spazio accende o spegne una cella, Invio inserisce un livello."
+msgstr "Le frecce passano da una cella all’altra, Spazio accende o spegne una cella, Invio inserisce un livello."
 
 #: crates/ui/ui/pages/mixes/matrix.slint
 msgid "A bar under the value follows the fader. An outlined value is its own level. Off and cut are written out."
@@ -5011,11 +5011,11 @@ msgstr "Più contrasto"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Firmer text, edges and focus mark. System follows the setting of this computer."
-msgstr "Testo, bordi e segno del focus più netti. Sistema segue l'impostazione di questo computer."
+msgstr "Testo, bordi e segno del focus più netti. Sistema segue l’impostazione di questo computer."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Size of the interface"
-msgstr "Dimensione dell'interfaccia"
+msgstr "Dimensione dell’interfaccia"
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "Makes everything larger or smaller, text included. Ctrl and plus, Ctrl and minus, and Ctrl and 0 do the same from anywhere."
