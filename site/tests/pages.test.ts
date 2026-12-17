@@ -73,8 +73,8 @@ test.skipIf(!built)('no internal link of a language leads to another language, e
 	expect(faults.slice(0, 20)).toEqual([]);
 });
 
-/** Names printed on the console, which no language changes. */
-const PRINTED = /^System, Chat, Game, Music, Virtual A, Virtual B/;
+/** Names printed on the console and names of distributions, which no language changes. */
+const PRINTED = /^(System, Chat, Game, Music, Virtual A, Virtual B|Fedora, Nobara, |AlmaLinux, Rocky Linux, RHEL)/;
 
 /** The sentences of a page: what stands in its paragraphs, items and cells, without code. */
 function sentences(file: string): string[] {
