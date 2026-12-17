@@ -46,6 +46,9 @@ export function fileFor(assets: Asset[], { system, family, processor }: Choice):
 	return null;
 }
 
+/** The setup program of Windows, one file for every processor. */
+export const setupFor = (assets: Asset[], system: System): Asset | null => (system === 'windows' ? (assets.find((a) => /-windows-setup\.exe$/i.test(a.name)) ?? null) : null);
+
 /** The Microsoft Store page, for a Windows machine, once the listing exists. */
 export const storeFor = (system: System, url: string | null = STORE_URL): string | null => (system === 'windows' ? url : null);
 

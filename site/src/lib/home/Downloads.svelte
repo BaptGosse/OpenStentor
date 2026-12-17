@@ -3,7 +3,7 @@
 	import Choice from '#lib/components/Choice.svelte';
 	import Command from '#lib/components/Command.svelte';
 	import { SOURCE } from '#lib/config.ts';
-	import { FAMILIES, isBeta, madeFor, storeFor, SYSTEMS } from '#lib/downloads.ts';
+	import { FAMILIES, isBeta, madeFor, setupFor, storeFor, SYSTEMS } from '#lib/downloads.ts';
 	import { formatSize } from '#lib/format.ts';
 	import { typo } from '#lib/i18n.ts';
 	import { fromRepository, fromSource } from '#lib/install.ts';
@@ -22,7 +22,8 @@
 	const processors = $derived(madeFor(choice.system, choice.family));
 	const name = $derived(linux ? text.families[choice.family] : text.systems[choice.system]);
 	const full = $derived([linux && choice.family === 'other' ? 'Linux' : name, choice.system === 'macos' ? '' : text.processors[choice.processor]].filter(Boolean).join(', '));
-	const source = $derived(linux ? fromSource(choice.family) : null);
+	const source = $derived(fromSource(choice.family, SOURCE, choice.system));
+	const setup = $derived(machine.release ? setupFor(machine.release.assets, choice.system) : null);
 	const repository = $derived(linux && machine.file ? fromRepository(choice.family) : null);
 	const all = $derived(pathOf('downloads', lang, page.data.offered));
 	const store = $derived(storeFor(choice.system));
@@ -56,24 +57,25 @@
 					<code>{machine.file.sha256}</code>
 				</details>
 			{/if}
+			{#if setup}<p class="file"><a href={setup.url} rel="external">{text.setup}</a> (.exe, {formatSize(setup.size, lang)})</p>{/if}
 		{:else}
 			<p class="wait">
 				{#if linux && choice.family === 'arch' && SOURCE.file('packaging/linux/arch/PKGBUILD')}<a href={SOURCE.file('packaging/linux/arch/PKGBUILD')}>{typo(text.arch, lang)}</a>{:else}{typo(fill(text.preparing, { name: full }), lang)}{/if}
 			</p>
 			{#if choice.system === 'macos'}<p class="file">{text.mac}</p>{/if}
-			{#if source}
-				<details class="source" open={!machine.release}>
-					<summary>{text.source}</summary>
-					<p>{typo(text.sourceText, lang)}</p>
-					<Command code={source} copy={text.copy} copied={text.copied} />
-				</details>
-			{/if}
 		{/if}
 		{#if repository}
-			<div class="repository">
+			<div class="way">
 				<h3>{typo(text.repository.title, lang)}</h3>
 				<p>{typo(text.repository.text, lang)}</p>
 				<Command code={repository} copy={text.copy} copied={text.copied} />
+			</div>
+		{/if}
+		{#if source}
+			<div class="way">
+				<h3>{text.source}</h3>
+				<p>{typo(text.sourceText, lang)}</p>
+				<Command code={source} copy={text.copy} copied={text.copied} />
 			</div>
 		{/if}
 		<noscript><p><a href={href(all)}>{text.needsScript}</a></p></noscript>
@@ -187,11 +189,7 @@
 		margin-top: 0.5rem;
 	}
 
-	.source {
-		width: min(100%, 44rem);
-	}
-
-	.repository {
+	.way {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: 0.75rem;
@@ -199,19 +197,14 @@
 		margin-top: clamp(2.5rem, 5vw, 3.5rem);
 	}
 
-	.repository h3 {
+	.way h3 {
 		font-size: 1.25rem;
 	}
 
-	.repository p {
+	.way p {
 		max-width: 40rem;
 		margin-inline: auto;
 		margin-bottom: 0.5rem;
-		color: var(--ink-2);
-	}
-
-	.source p {
-		margin: 0.75rem auto;
 		color: var(--ink-2);
 	}
 

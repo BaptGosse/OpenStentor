@@ -1,6 +1,6 @@
 import { SLUG } from './brand.ts';
 import { SOURCE, type Source } from './config.ts';
-import type { Family } from './downloads.ts';
+import type { Family, System } from './downloads.ts';
 
 const LIBRARIES: Record<Family, string> = {
 	fedora: 'sudo dnf install cargo fontconfig-devel libxkbcommon-devel',
@@ -9,10 +9,12 @@ const LIBRARIES: Record<Family, string> = {
 	other: '# First install Rust and the development files of fontconfig and xkbcommon'
 };
 
-const build = (libraries: string, url: string) => `${libraries}\ncargo install --locked --git ${url} ${SLUG}`;
-
-/** The shortest way to build and run the application, for each family of distributions; nothing while the source is private. */
-export const fromSource = (family: Family, source: Source = SOURCE): string | null => (source.url ? build(LIBRARIES[family], source.url) : null);
+/** The shortest way to build and run the application on each system; nothing while the source is private. */
+export function fromSource(family: Family, source: Source = SOURCE, system: System = 'linux'): string | null {
+	if (!source.url) return null;
+	const build = `cargo install --locked --git ${source.url} ${SLUG}`;
+	return system === 'linux' ? `${LIBRARIES[family]}\n${build}` : build;
+}
 
 /** The commands that add the signed repository of the project, the same as in docs/install.md. */
 const REPOSITORIES: Partial<Record<Family, string>> = {
