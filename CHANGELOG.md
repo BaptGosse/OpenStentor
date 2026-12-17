@@ -4,10 +4,22 @@ All notable changes to this project are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.4.0] - unreleased
+## [0.4.0] - 2026-12-17
 
 ### Added
 
+- The soundboard of this computer. The Pads page has a second side, "On this computer", beside "On the console":
+  tiles in pages that you name, as many as you want. Each tile has a name, a colour, a sound of the library, a volume,
+  and toggle, one shot or hold. Click or touch plays it, a playing tile shows how far it is and stops when pressed
+  again, and Escape stops every sound. Add sounds by dropping files on the board or from the library, and move tiles
+  by dragging or with Ctrl and the arrow keys. A sound whose file is gone is marked and can be given another.
+- The sound of the board is heard on the usual output of the system, or on a channel of the console so that it reaches
+  the stream. Nothing is written to the console.
+- A tile can be played by a MIDI trigger pad of the console, by a global keyboard shortcut where the desktop offers
+  them, by the command line (`openstentor sound play NAME`, `sound stop`, `sound list`) and by the local API
+  (`sound.play`, `sound.stop`, `sounds.list`). A tile can be sent to a pad of the console, and a sound pad whose sound
+  is in the library can be added to the board from its menu. If the pad already does something, the page names the
+  action that goes and offers "Undo".
 - Arrange the channels by dragging. The key at the top of the Channels page opens the faders of the console in
   their order, each with its number, colour, icon, source and the name you gave it, and beside them the sources that
   are on no fader. Drag a source onto a fader, a fader onto another one to change places, or a fader onto the list
@@ -26,18 +38,6 @@ All notable changes to this project are written here. The format follows
 - Keep an arrangement of the faders under a name, for each console, and bring it back later. "As on a new console"
   gives the assignment of the guides (Pro II: inputs 1 to 4, Bluetooth, pads, USB 1, USB 1 chat, USB 2; Duo: inputs
   1 and 2, Bluetooth, pads, then the same three).
-- The soundboard of this computer. The Pads page has a second side, "On this computer", beside "On the console":
-  tiles in pages that you name, as many as you want. Each tile has a name, a colour, a sound of the library, a volume,
-  and toggle, one shot or hold. Click or touch plays it, a playing tile shows how far it is and stops when pressed
-  again, and Escape stops every sound. Add sounds by dropping files on the board or from the library, and move tiles
-  by dragging or with Ctrl and the arrow keys. A sound whose file is gone is marked and can be given another.
-- The sound of the board is heard on the usual output of the system, or on a channel of the console so that it reaches
-  the stream. Nothing is written to the console.
-- A tile can be played by a MIDI trigger pad of the console, by a global keyboard shortcut where the desktop offers
-  them, by the command line (`openstentor sound play NAME`, `sound stop`, `sound list`) and by the local API
-  (`sound.play`, `sound.stop`, `sounds.list`). A tile can be sent to a pad of the console, and a sound pad whose sound
-  is in the library can be added to the board from its menu. If the pad already does something, the page names the
-  action that goes and offers "Undo".
 - A setup guide for a person who has just plugged the console in, in six steps that can each be skipped: the language
   and theme of the application; the console, its model and firmware; the microphones, with the 48 V and the gain
   assistant; the headphone model of each output; the arrangement of the faders; then what was set, a proposal to
@@ -48,6 +48,14 @@ All notable changes to this project are written here. The format follows
 - The guide opens by itself once, at the first start on a computer with no preferences and no console ever met, when
   the first console answers. It never opens by itself for somebody who already uses OpenStentor. It opens again from
   Settings, Appearance and language, and from About.
+- A portable program for Windows, `openstentor-<version>-windows-<processor>-portable.exe`, in one file for each
+  processor, for a USB stick or a computer where one may not install. When its name ends in `-portable.exe`, or when
+  a folder `OpenStentor-data` stands beside it (also for the `.zip`), everything it writes (settings, shows,
+  recordings, pad sounds) goes in that folder, and nothing in `%APPDATA%`, `%LOCALAPPDATA%` or the registry. Start
+  at login is off and says why, and the data of earlier versions is not copied. What you delete goes to a `Trash`
+  folder in it. When the folder cannot be written the program says so and keeps the usual folders. Settings lists the
+  folder and opens it. When another copy of OpenStentor is already running, that one answers, and the portable program
+  or the command line says which.
 - More Linux distributions, each tried in a container of its system on GitHub (install, `openstentor --version`, every
   page with the simulated console without a graphics card, update from the previous release, removal), without a
   console:
@@ -59,7 +67,7 @@ All notable changes to this project are written here. The format follows
     for each console that is plugged in.
   - Void Linux: `openstentor-<version>_1.<processor>.xbps` for glibc and musl, with a runit service for the guard, and a
     template for void-packages. Slackware -current: a SlackBuild. Gentoo: an overlay with a source and a binary
-    ebuild. Mageia 10: the rpm of Fedora installs as it is.
+    ebuild.
   - Nix: `flake.nix` is locked (`flake.lock`), has `nix run`, and a check that starts a NixOS machine with the module
     and looks for the program, the udev rule and the unit of the guard.
   - Flatpak: `OpenStentor-<version>-<processor>.flatpak` in each release, built offline from `Cargo.lock`, with only
@@ -72,18 +80,13 @@ All notable changes to this project are written here. The format follows
   NetBSD and DragonFly have an archive. On FreeBSD the console is controlled as on Linux; the level meters, recording,
   the SD card and moving applications between channels are not offered there. OpenBSD, NetBSD and DragonFly open with
   the simulated console only: `docs/platforms.md` says why. Everything was tried in a virtual machine, without a console.
-- A portable program for Windows, `openstentor-<version>-windows-<processor>-portable.exe`, in one file for each
-  processor, for a USB stick or a computer where one may not install. When its name ends in `-portable.exe`, or when
-  a folder `OpenStentor-data` stands beside it (also for the `.zip`), everything it writes (settings, shows,
-  recordings, pad sounds) goes in that folder, and nothing in `%APPDATA%`, `%LOCALAPPDATA%` or the registry. Start
-  at login is off and says why, and the data of earlier versions is not copied. What you delete goes to a `Trash`
-  folder in it. When the folder cannot be written the program says so and keeps the usual folders. Settings lists the
-  folder and opens it. When another copy of OpenStentor is already running, that one answers, and the portable program
-  or the command line says which.
 - None of the functions of this version that act on the console has been tried on a real console yet.
 
 ### Changed
 
+- The rpm, deb and Arch repository has a new address, `https://packages.baptgosse.eu`, shared with other programs, and
+  the installation commands changed with it: `baptgosse-release` for the rpm, `[baptgosse]` for pacman. The computers
+  that added the former one for the 0.2.0 move there with their next update.
 - Choosing a source in the list of a channel, linking or splitting a stereo pair, and "Put it on a fader" on the Mixes
   page go through the same plan, the same question and the same last check as arranging the channels. Nothing is asked
   when nothing can be heard (fader known to be down, or channel muted); when something can, the question names the
@@ -100,10 +103,6 @@ All notable changes to this project are written here. The format follows
 ### Fixed
 
 - The progress page of the MSI no longer cuts the foot of the line "Status: Creating shortcuts".
-- A sound of the soundboard that was stopped while its file was still being converted, or while it waited behind
-  another one, no longer starts afterwards, and a held sound always ends when it is let go.
-- A list whose choice was refused or cancelled (source, microphone type, headphones, USB mode) shows again what is in
-  force, and follows the channel you select next.
 
 ## [0.3.0] - 2026-12-17
 
@@ -180,8 +179,6 @@ All notable changes to this project are written here. The format follows
 
 ### Changed
 
-- The rpm, deb and Arch repository has a new address, `https://packages.baptgosse.eu`, shared with other programs. The
-  computers that added it for the 0.2.0 move there with their next update.
 - Settings: "Console name" is now "Console model", since the console only sends its model and not a name given
   by a person.
 

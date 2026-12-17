@@ -8,7 +8,7 @@
 %{!?_udevrulesdir:%global _udevrulesdir %{_prefix}/lib/udev/rules.d}
 
 Name:           openstentor
-Version:        0.3.0
+Version:        0.4.0
 Release:        1%{?dist}
 Summary:        Unofficial desktop companion for RØDECaster Pro II consoles
 
