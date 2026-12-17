@@ -1808,10 +1808,12 @@ msgid "Only an output that leads to someone or something that is also a source c
 msgstr "Исключить источник может только выход, который ведёт к тому, кто сам тоже источник."
 
 #: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes.slint
 msgid "Profiles"
 msgstr "Профили"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes.slint
 msgid "Keep the mix of this output under a name, and bring it back later or on another output"
 msgstr "Сохраните микс этого выхода под именем и верните его позже или на другом выходе"
 

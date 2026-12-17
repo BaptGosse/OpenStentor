@@ -1808,10 +1808,12 @@ msgid "Only an output that leads to someone or something that is also a source c
 msgstr "Kun en udgang, der fører til en person eller noget, som også er en kilde, kan udelade den."
 
 #: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes.slint
 msgid "Profiles"
 msgstr "Profiler"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes.slint
 msgid "Keep the mix of this output under a name, and bring it back later or on another output"
 msgstr "Gem mixet fra denne udgang under et navn, og gendan det senere eller på en anden udgang"
 

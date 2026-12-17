@@ -1808,10 +1808,12 @@ msgid "Only an output that leads to someone or something that is also a source c
 msgstr "[Öñlý áñ öütpüt thát léádš tö šöméöñé ör šöméthíñg thát íš álšö á šöürçé çáñ léávé ít öüt. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñö]"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes.slint
 msgid "Profiles"
 msgstr "[Pröfíléš ñöñöé ñ]"
 
 #: crates/ui/ui/pages/mixes/outputs.slint
+#: crates/ui/ui/pages/mixes.slint
 msgid "Keep the mix of this output under a name, and bring it back later or on another output"
 msgstr "[Kéép thé míx öf thíš öütpüt üñdér á ñámé, áñd bríñg ít báçk látér ör öñ áñöthér öütpüt ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñ]"
 
