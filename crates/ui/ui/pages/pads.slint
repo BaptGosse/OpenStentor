@@ -563,10 +563,11 @@ export component PadsView inherits Rectangle {
     }
     if PadsPage.record-confirm == 1: Dialog {
         title: @tr("Replace the sound of pad {}?", PadsPage.selected-slot + 1);
-        message: @tr("The recording takes the place of the sound of this pad. The console's controls pause for a few seconds while it is sent. You can undo it right after.");
+        message: @tr("The recording takes the place of the sound of this pad, and this cannot be undone: save that sound to this computer first if you want to keep it. The console's controls pause for a few seconds while the recording is sent.");
         confirm-text: @tr("Replace the sound");
         confirm-label: @tr("Replace the sound of pad {} now", PadsPage.selected-slot + 1);
         cancel-text: @tr("Keep the sound");
+        danger: true;
         accepted => {
             PadsPage.record-confirm = 0;
             PadsPage.record-send(root.selected-index, PadsPage.record-cut-start, PadsPage.record-cut-stop, PadsPage.record-name);
