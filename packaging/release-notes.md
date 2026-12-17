@@ -29,9 +29,11 @@ The main additions:
 
 Also new:
 
-- Packages for openSUSE, RHEL 10 and the systems built on it, Alpine, postmarketOS, Void, Slackware, Gentoo, Flatpak and
-  Snap, and for FreeBSD, OpenBSD, NetBSD and DragonFly. Only FreeBSD can reach a console: the other three open the
-  interface with the simulated console. The download page finds your distribution by its name.
+- Packages for openSUSE, Alpine, postmarketOS, Void, Slackware, Gentoo, Snap and Flatpak (ARM64), and for FreeBSD and
+  DragonFly. Only FreeBSD can reach a console: DragonFly opens the interface with the simulated console. The download
+  page finds your distribution by its name.
+- Not in this version, because their own trial did not pass yet: RHEL 10 and the systems built on it, Nix, Flatpak on
+  x86-64, OpenBSD and NetBSD.
 - Choosing a source in the list of a channel, linking a stereo pair and "Put it on a fader" on the Mixes page now ask
   first when the source would be heard at once, as the arrangement does.
 - The repository for rpm, deb and Arch has a new address, shared with other programs (see below).
@@ -43,7 +45,7 @@ The full list is in [CHANGELOG.md](https://github.com/BaptGosse/OpenStentor/blob
 Use a repository if there is one for your system: it updates OpenStentor with the rest. The commands are in the
 [installation guide](https://github.com/BaptGosse/OpenStentor/blob/main/docs/install.md). The repositories have a new
 address, [packages.baptgosse.eu](https://packages.baptgosse.eu), shared with other programs. If you added the
-repository for the 0.2.0, your next update moves the computer there by itself; `dnf` asks once more to accept the key,
+repository for an earlier version, your next update moves the computer there by itself; `dnf` asks once more to accept the key,
 which is the same (`81F9713FF802032E525D7450016A27829811841F`). Not yet: Flathub, AUR, Homebrew, winget.
 
 | System | Repository | File of this release |
@@ -52,18 +54,16 @@ which is the same (`81F9713FF802032E525D7450016A27829811841F`). Not yet: Flathub
 | Debian, Ubuntu, Mint, Pop!_OS | deb repository | `openstentor_0.4.0_amd64.deb` (`arm64`, `armhf`, `riscv64`, `i386`), then `sudo apt install ./<file>` |
 | Arch, Manjaro, EndeavourOS | Arch repository | `openstentor-0.4.0-1-x86_64.pkg.tar.zst` (`aarch64`), then `sudo pacman -U ./<file>` |
 | openSUSE Leap 16.0, Tumbleweed | none yet | `openstentor-0.4.0-1.suse.x86_64.rpm` (`aarch64`), then `sudo zypper install --allow-unsigned-rpm ./<file>`; tried in a container, without a console |
-| RHEL 10, AlmaLinux, Rocky Linux, CentOS Stream | none yet | `openstentor-0.4.0-1.el10.x86_64.rpm` (`aarch64`), then `sudo dnf install ./<file>`; ffmpeg comes from EPEL; tried in a container, without a console |
 | Any other Linux | none | `OpenStentor-0.4.0-x86_64.AppImage` (or `aarch64`): it cannot install the freeze guard, see the guide |
 | Alpine, postmarketOS | none yet | `openstentor-0.4.0-r0.x86_64.apk` and `openstentor-openrc-0.4.0-r0.x86_64.apk` (`aarch64`), then `sudo apk add --allow-untrusted ./<files>`; or `openstentor-0.4.0-linux-musl-<processor>.tar.gz`; tried in a container, without a console |
 | Void Linux | none yet | `openstentor-0.4.0_1.x86_64.xbps` (`aarch64`, `-musl`), see the guide; tried in a container, without a console |
 | Slackware -current, Gentoo, Snap | none | `openstentor-0.4.0-x86_64-1_bg.txz`, the overlay `packaging/gentoo`, `openstentor_0.4.0_amd64.snap`: see the guide |
-| NixOS, Nix | the flake | `nix run github:BaptGosse/OpenStentor`, and a module for NixOS in the guide |
-| Flatpak, any distribution | none | `OpenStentor-0.4.0-x86_64.flatpak` (`aarch64`), with limits: see the guide |
+| Flatpak, ARM64 only | none | `OpenStentor-0.4.0-aarch64.flatpak`, with limits: see the guide |
 | Windows 10, 11 | none | `openstentor-0.4.0-windows-setup.exe` for any processor, or the smaller `openstentor-0.4.0-windows-x86_64.msi` (`aarch64`, `i686`) |
 | Windows 10, 11, without installing | none | for a USB stick or a computer where you may not install: `openstentor-0.4.0-windows-x86_64-portable.exe` (`aarch64`, `i686`), one file that keeps its settings in an `OpenStentor-data` folder beside itself, or `openstentor-0.4.0-windows-x86_64.zip`, which also holds the command line program (`bin\openstentor.exe`) |
 | macOS 12 and later | none | `openstentor-0.4.0-macos-universal.dmg` |
 | FreeBSD 14, 15 | none | `openstentor-0.4.0-freebsd14-amd64.pkg` (`freebsd14-aarch64`, `freebsd15-amd64`), then `sudo pkg add ./<file>`; tried in a virtual machine, without a console |
-| OpenBSD, NetBSD, DragonFly | none | `openstentor-0.4.0-openbsd-x86_64.tar.gz` (`-netbsd-`, `-dragonfly-`), unpacked at the root with `sudo tar -xzf <file> -C /`; the interface opens with the simulated console only; tried in a virtual machine |
+| DragonFly | none | `openstentor-0.4.0-dragonfly-x86_64.tar.gz`, unpacked at the root with `sudo tar -xzf <file> -C /`; the interface opens with the simulated console only; tried in a virtual machine |
 
 Check the files: `sha256sum -c SHA256SUMS --ignore-missing`. Each one also carries a build provenance
 attestation: `gh attestation verify <file> --repo BaptGosse/OpenStentor`.
@@ -116,9 +116,10 @@ Les principales nouveautés :
   USB ou un ordinateur où vous ne pouvez pas installer. Il garde ses réglages dans un dossier `OpenStentor-data` à côté
   de lui.
 
-Et aussi : des paquets pour openSUSE, RHEL 10 et ses dérivées, Alpine, postmarketOS, Void, Slackware, Gentoo, Flatpak et
-Snap, et pour FreeBSD, OpenBSD, NetBSD et DragonFly (seul FreeBSD peut joindre une console, les trois autres ouvrent
-l'interface avec la console simulée) ; la page de téléchargement trouve votre distribution par son nom ; choisir une
+Et aussi : des paquets pour openSUSE, Alpine, postmarketOS, Void, Slackware, Gentoo, Snap et Flatpak (ARM64), et pour
+FreeBSD et DragonFly (seul FreeBSD peut joindre une console, DragonFly ouvre l'interface avec la console simulée).
+RHEL 10 et ses dérivées, Nix, Flatpak sur x86-64, OpenBSD et NetBSD viendront plus tard : leur essai n'est pas encore
+passé ; la page de téléchargement trouve votre distribution par son nom ; choisir une
 source dans la liste d'une voie, lier une paire stéréo et « La placer sur un fader » demandent maintenant confirmation
 quand la source serait entendue aussitôt ; et le dépôt rpm, deb et Arch a une nouvelle adresse, partagée avec d'autres
 programmes.
