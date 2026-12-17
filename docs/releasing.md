@@ -204,3 +204,105 @@ create a GitHub environment `winget` with the secret in it and yourself as requi
 commit (the repository pins all of its actions), and trigger it on the published release only. Better still, put the
 fork and the token on a separate account that has no access to this repository, and set `fork-user` to it. Delete the
 token when the automation is dropped.
+
+## Chocolatey
+
+`choco install openstentor` works once the moderators of the community repository have approved the package. Nothing
+is pushed yet and nothing announces Chocolatey: `docs/install.md`, the README, the release notes and the site stay
+silent until the first version is approved. The package is `openstentor` (title `OpenStentor`) and, like the winget
+one, downloads the MSI of the release: it embeds no program, so no right of distribution has to be proved.
+
+What is in the repository, all in `packaging/windows/chocolatey/`:
+
+- `make.py`: writes the package of one version (`openstentor.nuspec` and `tools/chocolateyInstall.ps1`) from the MSI
+  of a release. It reuses `winget/make.py` for the texts (English only here), the checks of each MSI (platform,
+  version, product name, SHA-256 against `SHA256SUMS`) and the download, so the two packages cannot disagree. The
+  script picks the x86, x64 or ARM64 MSI, with `/qn /norestart` and the SHA-256 of each file. Chocolatey knows only two
+  addresses, so the ARM64 one is chosen by the script, from the architecture of the machine in the registry (an
+  emulated x64 Chocolatey would otherwise see AMD64); `--forcex86` selects the 32-bit MSI, which is how the verifier
+  of Chocolatey starts. There is no uninstall script: Chocolatey's automatic uninstaller removes an MSI by itself.
+- `validate.py`: the rules of the package validator that can run offline (requirements CPMR0001 to CPMR0032 and
+  CPMR0071 to CPMR0076 that apply, and the guidelines), on a folder or a `.nupkg`. The validator of
+  community.chocolatey.org stays the reference.
+- `proof.ps1`, called by the job `Chocolatey proof` of `builds.yml`: see below.
+- `../proof-common.ps1`, shared with the winget proof.
+
+### Each version
+
+| Step | Who | How |
+|------|-----|-----|
+| 1. Publish the GitHub release | you | the steps above; the package downloads the files at their public address |
+| 2. Write the package | you or the proof | `python3 packaging/windows/chocolatey/make.py --version 0.3.0 --files /tmp/msi --download --out /tmp/choco` writes `/tmp/choco/openstentor/` |
+| 3. Check it | you, optional | `python3 packaging/windows/chocolatey/validate.py /tmp/choco/openstentor` |
+| 4. Prove it on Windows | the workflow, started by you | Actions, Builds, Run workflow: version `0.3.0`, systems `none`, chocolatey `after` |
+| 5. Push it | you (the first time), then the owner of the key | `choco pack` in the folder, then `choco push openstentor.0.3.0.nupkg --source https://push.chocolatey.org/` |
+| 6. Wait for the moderators | Chocolatey | automated validator, verifier and scanner, then a human; answer on the package page |
+
+**The proof (`Chocolatey proof`).** Started by hand only: no tag and no schedule starts it. It runs on `windows-2025`,
+which has Chocolatey. The local folder is the only source, so nothing leaves the machine:
+
+1. writes the package, runs `validate.py`, `choco pack`, and checks that the `.nupkg` is small (no program inside);
+2. installs the last published version from its own package, then `choco upgrade` to the new one;
+3. checks Installed apps (one entry, the right version and publisher), the two programs, `openstentor --version`,
+   `choco list` and the `PATH` of the machine;
+4. `choco uninstall`, then lists what is left: no entry, no program, no shortcut, no registry key, no `PATH` entry, no
+   folder in `lib`;
+5. installs again with `--forcex86`, checks the 32-bit program and removes it.
+
+The two stages are the ones of winget: **`before`** (systems `windows`, or `proof_run`) serves the three MSI of the run
+on `http://127.0.0.1:8080`; **`after`** (systems `none`, once the release is public) downloads the real files. Only the
+package of the `after` run (artifact `chocolatey-proof-after`, folder `new/openstentor` and the `.nupkg` in `feed`) is
+the one to push. Not done yet: the job has never run on a real machine.
+
+### First push (you, by hand)
+
+1. Create an account at <https://community.chocolatey.org/account/Register>, confirm the e-mail, and keep the
+   notifications of the site on: the moderators write there.
+2. Copy the API key of the account page (`Your API Key`) into a password manager, and nowhere else.
+3. `choco apikey --api-key <key> --source https://push.chocolatey.org/` on your computer, or add `--key` to the push.
+4. Push the `.nupkg` of the `after` proof (step 5 above). The first version of a new package always goes to a human.
+5. Watch the package page (status Pending, Ready, Waiting, Responded). Answer there, or fix and push the same version
+   again while it is not approved. A package left in Waiting for 20 days gets a reminder and is rejected 15 days
+   later (it can be reopened within a year).
+
+What the moderators may refuse or question:
+
+- **The icon.** `iconUrl` is `https://openstentor.baptgosse.eu/icon.svg`: an address the project controls, not a raw
+  GitHub address (CPMR0076, refused). It is an SVG, which the rules allow; PNG is "strongly preferred" and at least
+  128 px. If asked, publish a PNG on the site and change `make.py`.
+- **The publisher.** `authors` is `OpenStentor contributors`, as in the MSI; the rule that author and maintainer should
+  match is only a note (CPMR0068).
+- **The RØDE name.** The title, summary and description say that the project is independent and not affiliated with RØDE,
+  and name the console only to say what the software works with. The tag `rodecaster` is the one most likely to be
+  questioned: remove it from `TAGS` in `winget/make.py` (shared) if it is.
+- **Unsigned MSI.** Neither the requirements nor the guidelines ask for a signature. A detection by the scanner is
+  another matter: answer on the page with the VirusTotal results and the source.
+- **Download and checksum.** Files come from the project's official address, the version in the address is the version of
+  the package, and every file has a SHA-256 (CPMR0027, CPMR0073). Silent by default.
+- **Uninstall without a script.** The verifier installs (32-bit, then 64-bit), upgrades and uninstalls; the automatic
+  uninstaller needs no script for an MSI. If a moderator insists on a `chocolateyUninstall.ps1`, write one with
+  `Uninstall-ChocolateyPackage` and the product code read from the registry.
+- **Reboot codes.** `3010` and `1641` are accepted as success.
+- **Naming.** `openstentor` is lowercase, 11 characters, without a dot or the word chocolatey, as the rules ask.
+
+Sources: <https://docs.chocolatey.org/en-us/create/create-packages/>,
+<https://docs.chocolatey.org/en-us/community-repository/moderation/>,
+<https://docs.chocolatey.org/en-us/community-repository/moderation/package-validator/rules/>,
+<https://docs.chocolatey.org/en-us/community-repository/moderation/package-verifier>,
+<https://docs.chocolatey.org/en-us/create/commands/push/>.
+
+### Later versions on their own
+
+After the first approval, a job can push each release: in a Windows job after the release, run `make.py --download`,
+`choco pack`, then `choco push <file> --source https://push.chocolatey.org/ --api-key "$env:CHOCOLATEY_API_KEY"`
+with the key in a secret of a GitHub environment `chocolatey` (never in the command line of a log, and never in the
+general secrets). Each new version still goes through the automated checks and, until the package is a
+[trusted package](https://docs.chocolatey.org/en-us/faqs#what-is-a-trusted-package), through a human, so it can wait
+for days: keep watching the e-mails. Chocolatey does not publish before approval, so a failed push or a refused version
+never reaches users.
+
+**The risk of the key.** The API key of an account can push any version of any package of that account, with scripts
+that run as administrator on every computer that installs it. Whoever steals it can publish a program under the name
+of OpenStentor. Put it in an environment with yourself as required reviewer, trigger the job on the published release
+only, pin every action to a commit (the repository does), keep the account for this one package, and regenerate the
+key (account page, `Regenerate API Key`) if in doubt or when the automation is dropped.
