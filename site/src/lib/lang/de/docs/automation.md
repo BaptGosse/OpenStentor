@@ -432,6 +432,51 @@ Sie zu benutzen schreibt `padTriggerCustom` und `padTriggerControl` dieses Pads 
 außer ein anderes Pad sendet die alte oder die neue, oder die neue hat schon eine Zuordnung: Dann bleibt sie auf der
 alten Nachricht, und die Seite sagt es mit einer Taste zum Entfernen.
 
+## Das Soundboard dieses Computers
+
+Die Seite Pads hat zwei Seiten, „Auf der Konsole“ und „Auf diesem Computer“. Die zweite ist ein Board aus Kacheln, die
+Sounds der Bibliothek auf diesem Computer abspielen: so viele Kacheln, wie du willst, in Seiten, die du benennst. Eine
+Kachel hat einen Namen, eine Farbe, einen Sound, eine Lautstärke und eine Art zu wirken: Umschalten (ein Druck spielt,
+ein weiterer stoppt), Einmal (jeder Druck spielt von vorn) oder Halten (spielt, solange du drückst). Eine spielende
+Kachel zeigt, wie weit sie ist, und stoppt, wenn du sie noch einmal drückst; Esc, die Taste „Alle Sounds stoppen“ und
+das globale Tastenkürzel gleichen Namens stoppen alles. Dateien kommen hinzu, indem du sie auf das Board ziehst, aus
+der Bibliothek oder von einem Sound-Pad („Zum Soundboard hinzufügen“ in seinem Menü, wenn der Sound unter demselben
+Namen in der Bibliothek liegt). Kacheln verschiebst du per Ziehen oder mit Strg und den Pfeiltasten. Ein Sound, dessen
+Datei weg ist, wird als „Fehlt“ markiert und kann durch einen anderen ersetzt werden.
+
+Der Ausgang wird einmal für das Board gewählt: der gewohnte Ausgang des Systems oder ein Kanal der Konsole, der den
+Sound über den Fader dieses Kanals in den Stream bringt. Auf die Konsole wird nichts geschrieben. Das Board liegt in
+`soundboard.json` im Datenordner, geschrieben in eine temporäre Datei und dann umbenannt. Es trägt eine `version`; nur
+eine fehlende Datei ist ein leeres Board, eine nicht lesbare Datei bleibt unangetastet, und eine Datei mit höherer
+Version, als dieses Programm schreibt, wird so weit gezeigt, wie sie sich lesen lässt, und nie überschrieben, damit
+nichts verloren geht, was eine neuere Version gespeichert hat.
+
+Eine Kachel kann gespielt werden durch:
+
+- einen Klick oder eine Berührung auf der Seite;
+- ein Pad der Konsole: Im Editor der Kachel listet „Von einem Pad der Konsole abgespielt“ die MIDI-Trigger-Pads, und
+  die Wahl ist die Zuordnung unter Einstellungen, MIDI-Zuordnungen, die auf die Nachricht des Pads antwortet (siehe
+  Von einem Pad aus). Die Kachel hält sie auf dem neuesten Stand, wenn sich ihr Sound, die Lautstärke, die Art oder
+  der Ausgang ändert. Die Kachel rührt diese Zuordnung nur an, solange sie genau der Sound ist, den die Kachel dort
+  eingetragen hat: Tut das Pad inzwischen etwas anderes, oder wurde die Zuordnung in den Einstellungen entfernt, lässt
+  die Kachel das Pad los und sagt, was das Pad jetzt tut. Wählst du ein Pad, das „schon belegt“ ist, ersetzt das seine
+  Aktion, nennt die Aktion, die wegfällt, und bietet „Rückgängig“ an. Die Kachel merkt sich die Konsole ihres Pads,
+  damit eine zweite Konsole nie dieselbe Nummer geschrieben bekommt; ein Pad gehört zu einer einzigen Kachel; eine
+  Kachel mit „Halten“ auf einem Pad, das kein Loslassen sendet, sagt das: Der Sound würde bis zum Ende spielen;
+- ein globales Tastenkürzel, im erweiterten Modus: Die Kachel steht dann unter Einstellungen, Tastenkürzel, als „NAME
+  auf dem Soundboard abspielen“, mit dem Befehl, der dasselbe tut. Wähle die Tasten noch einmal, damit der Desktop
+  danach fragt;
+- die Kommandozeile und die lokale API: `openstentor sound play NAME`, `sound.play` mit `name`. Ein unbekannter Name
+  ist `unknown_sound`, ein Name, den zwei Kacheln teilen, ist `invalid_params`, ein fehlender Sound ist `failed`, und
+  läuft die Anwendung nicht, ist `sound play` `not_running` wie die anderen Befehle, die sie brauchen. Eine Kachel,
+  die nur beim Halten spielt, spielt auf diese Weise angefordert bis zum Ende. Über das Netzwerk (WebSocket, OSC)
+  enthalten die Fehler nie den Pfad einer Datei: Ein fehlender Sound wird nur mit dem Namen seiner Kachel genannt.
+
+Ein Sound, der gestoppt wurde (Esc, ein Loslassen, `sound.stop`, das Entfernen der Kachel), während seine Datei noch
+umgewandelt wurde, startet nicht, wenn die Umwandlung endet. Höchstens 16 Sounds spielen zugleich. Ein Sound startet
+nie von selbst beim Öffnen der Anwendung oder nach einem Import: Nur ein Druck, ein Pad, ein Tastenkürzel oder ein
+Befehl startet einen. Im Demonstrationsmodus ist nichts zu hören.
+
 ## Desktop: Benachrichtigungen, Tastenkürzel und Infobereich
 
 Diese drei leben in der Anwendung, nicht in einem eigenen Programm, und sie wirken nur über die obigen Befehle, mit
@@ -505,51 +550,6 @@ Für Bilder nimmt `OPENSTENTOR_DESKTOP_STATE` im Demomodus Wörter an: `shortcut
 `shortcuts-none` (kein Portal), `shortcuts-failed`, `notifications-none`; die Zustände `tray-gnome` und `tray-ok` der
 Einstellungen kommen mit `--state`. Eine Demonstration sendet nie eine Benachrichtigung an den Desktop und
 registriert nie ein Kürzel bei ihm.
-
-## Das Soundboard dieses Computers
-
-Die Seite Pads hat zwei Seiten, „Auf der Konsole“ und „Auf diesem Computer“. Die zweite ist ein Board aus Kacheln, die
-Sounds der Bibliothek auf diesem Computer abspielen: so viele Kacheln, wie du willst, in Seiten, die du benennst. Eine
-Kachel hat einen Namen, eine Farbe, einen Sound, eine Lautstärke und eine Art zu wirken: Umschalten (ein Druck spielt,
-ein weiterer stoppt), Einmal (jeder Druck spielt von vorn) oder Halten (spielt, solange du drückst). Eine spielende
-Kachel zeigt, wie weit sie ist, und stoppt, wenn du sie noch einmal drückst; Esc, die Taste „Alle Sounds stoppen“ und
-das globale Tastenkürzel gleichen Namens stoppen alles. Dateien kommen hinzu, indem du sie auf das Board ziehst, aus
-der Bibliothek oder von einem Sound-Pad („Zum Soundboard hinzufügen“ in seinem Menü, wenn der Sound unter demselben
-Namen in der Bibliothek liegt). Kacheln verschiebst du per Ziehen oder mit Strg und den Pfeiltasten. Ein Sound, dessen
-Datei weg ist, wird als „Fehlt“ markiert und kann durch einen anderen ersetzt werden.
-
-Der Ausgang wird einmal für das Board gewählt: der gewohnte Ausgang des Systems oder ein Kanal der Konsole, der den
-Sound über den Fader dieses Kanals in den Stream bringt. Auf die Konsole wird nichts geschrieben. Das Board liegt in
-`soundboard.json` im Datenordner, geschrieben in eine temporäre Datei und dann umbenannt. Es trägt eine `version`; nur
-eine fehlende Datei ist ein leeres Board, eine nicht lesbare Datei bleibt unangetastet, und eine Datei mit höherer
-Version, als dieses Programm schreibt, wird so weit gezeigt, wie sie sich lesen lässt, und nie überschrieben, damit
-nichts verloren geht, was eine neuere Version gespeichert hat.
-
-Eine Kachel kann gespielt werden durch:
-
-- einen Klick oder eine Berührung auf der Seite;
-- ein Pad der Konsole: Im Editor der Kachel listet „Von einem Pad der Konsole abgespielt“ die MIDI-Trigger-Pads, und
-  die Wahl ist die Zuordnung unter Einstellungen, MIDI-Zuordnungen, die auf die Nachricht des Pads antwortet (siehe
-  Von einem Pad aus). Die Kachel hält sie auf dem neuesten Stand, wenn sich ihr Sound, die Lautstärke, die Art oder
-  der Ausgang ändert. Die Kachel rührt diese Zuordnung nur an, solange sie genau der Sound ist, den die Kachel dort
-  eingetragen hat: Tut das Pad inzwischen etwas anderes, oder wurde die Zuordnung in den Einstellungen entfernt, lässt
-  die Kachel das Pad los und sagt, was das Pad jetzt tut. Wählst du ein Pad, das „schon belegt“ ist, ersetzt das seine
-  Aktion, nennt die Aktion, die wegfällt, und bietet „Rückgängig“ an. Die Kachel merkt sich die Konsole ihres Pads,
-  damit eine zweite Konsole nie dieselbe Nummer geschrieben bekommt; ein Pad gehört zu einer einzigen Kachel; eine
-  Kachel mit „Halten“ auf einem Pad, das kein Loslassen sendet, sagt das: Der Sound würde bis zum Ende spielen;
-- ein globales Tastenkürzel, im erweiterten Modus: Die Kachel steht dann unter Einstellungen, Tastenkürzel, als „NAME
-  auf dem Soundboard abspielen“, mit dem Befehl, der dasselbe tut. Wähle die Tasten noch einmal, damit der Desktop
-  danach fragt;
-- die Kommandozeile und die lokale API: `openstentor sound play NAME`, `sound.play` mit `name`. Ein unbekannter Name
-  ist `unknown_sound`, ein Name, den zwei Kacheln teilen, ist `invalid_params`, ein fehlender Sound ist `failed`, und
-  läuft die Anwendung nicht, ist `sound play` `not_running` wie die anderen Befehle, die sie brauchen. Eine Kachel,
-  die nur beim Halten spielt, spielt auf diese Weise angefordert bis zum Ende. Über das Netzwerk (WebSocket, OSC)
-  enthalten die Fehler nie den Pfad einer Datei: Ein fehlender Sound wird nur mit dem Namen seiner Kachel genannt.
-
-Ein Sound, der gestoppt wurde (Esc, ein Loslassen, `sound.stop`, das Entfernen der Kachel), während seine Datei noch
-umgewandelt wurde, startet nicht, wenn die Umwandlung endet. Höchstens 16 Sounds spielen zugleich. Ein Sound startet
-nie von selbst beim Öffnen der Anwendung oder nach einem Import: Nur ein Druck, ein Pad, ein Tastenkürzel oder ein
-Befehl startet einen. Im Demonstrationsmodus ist nichts zu hören.
 
 ## Einstellungen
 

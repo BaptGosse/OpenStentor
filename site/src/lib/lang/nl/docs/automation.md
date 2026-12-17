@@ -433,6 +433,52 @@ Het gebruiken schrijft `padTriggerCustom` en `padTriggerControl` van dat pad met
 ander pad het oude of het nieuwe stuurt, of het nieuwe al een koppeling heeft: dan blijft ze op het oude bericht, en de
 pagina zegt dat met een toets om haar te verwijderen.
 
+## Het soundboard van deze computer
+
+De pagina Pads heeft twee kanten, „Op de console” en „Op deze computer”. De tweede is een bord met tegels die geluiden
+uit de bibliotheek op deze computer afspelen: zoveel tegels als je wilt, in pagina’s die je zelf een naam geeft. Een
+tegel heeft een naam, een kleur, een geluid, een volume en een manier van werken: Schakelen (indrukken speelt, nog
+eens indrukken stopt), Eenmalig (elke druk speelt het van het begin) of Vasthouden (speelt zolang je indrukt). Een
+tegel die speelt, laat zien hoe ver hij is en stopt als je er nog eens op drukt; Esc, de toets „Alle geluiden stoppen”
+en de globale sneltoets met dezelfde naam stoppen alles. Bestanden voeg je toe door ze op het bord te slepen, vanuit
+de bibliotheek, of vanaf een geluidspad („Aan het soundboard toevoegen” in het menu, als het geluid onder dezelfde
+naam in de bibliotheek staat). Tegels verplaats je door ze te slepen, of met Ctrl en de pijltoetsen. Een geluid
+waarvan het bestand weg is, wordt gemarkeerd met „Ontbreekt” en kan door een ander worden vervangen.
+
+De uitgang kies je één keer voor het bord: de gebruikelijke uitgang van het systeem, of een kanaal van de console, dat
+het geluid via de fader van dat kanaal in de stream brengt. Er wordt niets naar de console geschreven. Het bord wordt
+bewaard in `soundboard.json` in de gegevensmap, geschreven naar een tijdelijk bestand en daarna hernoemd. Het heeft
+een `version`; alleen een ontbrekend bestand is een leeg bord, een bestand dat niet te lezen is blijft ongemoeid, en
+een bestand met een hogere versie dan dit programma schrijft wordt getoond voor zover het leesbaar is en nooit
+overschreven, zodat niets verloren gaat wat een nieuwere versie bewaarde.
+
+Een tegel kan worden afgespeeld door:
+
+- een klik of aanraking op de pagina;
+- een pad van de console: in de editor van de tegel toont „Afgespeeld door een pad van de console” de
+  MIDI-triggerpads, en de keuze is de koppeling onder Instellingen, MIDI-koppelingen, die op het bericht van het pad
+  antwoordt (zie Vanaf een pad). De tegel houdt die bij als zijn geluid, volume, manier van werken of de uitgang
+  verandert. De tegel raakt die koppeling alleen aan zolang ze precies het geluid is dat de tegel erin zette: doet het
+  pad inmiddels iets anders, of is de koppeling in Instellingen verwijderd, dan laat de tegel het pad los en zegt wat
+  het pad nu doet. Kies je een pad dat „al ingesteld” is, dan vervangt dat zijn actie, noemt de tegel de actie die
+  verdwijnt en biedt hij „Ongedaan” aan. De tegel onthoudt de console van zijn pad, zodat een tweede console nooit
+  hetzelfde nummer krijgt; een pad hoort bij één tegel; een tegel met Vasthouden op een pad dat geen loslaten
+  verstuurt, zegt dat: het geluid zou tot het einde spelen;
+- een globale sneltoets, in de geavanceerde modus: de tegel staat dan onder Instellingen, Sneltoetsen, als „NAME
+  afspelen op het soundboard”, met de opdracht die hetzelfde doet. Kies de toetsen opnieuw, zodat het bureaublad erom
+  vraagt;
+- de opdrachtregel en de lokale API: `openstentor sound play NAME`, `sound.play` met `name`. Een onbekende naam is
+  `unknown_sound`, een naam die twee tegels delen is `invalid_params`, een geluid dat weg is is `failed`, en als de
+  toepassing niet draait is `sound play` `not_running`, zoals de andere opdrachten die haar nodig hebben. Een tegel
+  die speelt zolang hij wordt vastgehouden, speelt op deze manier gevraagd tot het einde. Over het netwerk (WebSocket,
+  OSC) bevatten de fouten nooit het pad van een bestand: een geluid dat weg is, wordt alleen met de naam van zijn
+  tegel gemeld.
+
+Een geluid dat is gestopt (Esc, een loslaten, `sound.stop`, het verwijderen van de tegel) terwijl zijn bestand nog
+werd omgezet, start niet als de omzetting klaar is. Er spelen hooguit 16 geluiden tegelijk. Een geluid start nooit uit
+zichzelf bij het openen van de toepassing of na een import: alleen een druk, een pad, een sneltoets of een opdracht
+start er een. In demonstratiemodus is niets te horen.
+
 ## Bureaublad: meldingen, sneltoetsen en het systeemvak
 
 Deze drie leven in de app, niet in een eigen programma, en ze werken alleen via de opdrachten hierboven, met dezelfde
@@ -505,52 +551,6 @@ Voor afbeeldingen neemt `OPENSTENTOR_DESKTOP_STATE` in de demomodus woorden aan:
 `shortcuts-none` (geen portaal), `shortcuts-failed`, `notifications-none`; de toestanden `tray-gnome` en `tray-ok` van
 Instellingen komen met `--state`. Een demonstratie stuurt nooit een melding naar het bureaublad en registreert er nooit
 een sneltoets.
-
-## Het soundboard van deze computer
-
-De pagina Pads heeft twee kanten, „Op de console” en „Op deze computer”. De tweede is een bord met tegels die geluiden
-uit de bibliotheek op deze computer afspelen: zoveel tegels als je wilt, in pagina’s die je zelf een naam geeft. Een
-tegel heeft een naam, een kleur, een geluid, een volume en een manier van werken: Schakelen (indrukken speelt, nog
-eens indrukken stopt), Eenmalig (elke druk speelt het van het begin) of Vasthouden (speelt zolang je indrukt). Een
-tegel die speelt, laat zien hoe ver hij is en stopt als je er nog eens op drukt; Esc, de toets „Alle geluiden stoppen”
-en de globale sneltoets met dezelfde naam stoppen alles. Bestanden voeg je toe door ze op het bord te slepen, vanuit
-de bibliotheek, of vanaf een geluidspad („Aan het soundboard toevoegen” in het menu, als het geluid onder dezelfde
-naam in de bibliotheek staat). Tegels verplaats je door ze te slepen, of met Ctrl en de pijltoetsen. Een geluid
-waarvan het bestand weg is, wordt gemarkeerd met „Ontbreekt” en kan door een ander worden vervangen.
-
-De uitgang kies je één keer voor het bord: de gebruikelijke uitgang van het systeem, of een kanaal van de console, dat
-het geluid via de fader van dat kanaal in de stream brengt. Er wordt niets naar de console geschreven. Het bord wordt
-bewaard in `soundboard.json` in de gegevensmap, geschreven naar een tijdelijk bestand en daarna hernoemd. Het heeft
-een `version`; alleen een ontbrekend bestand is een leeg bord, een bestand dat niet te lezen is blijft ongemoeid, en
-een bestand met een hogere versie dan dit programma schrijft wordt getoond voor zover het leesbaar is en nooit
-overschreven, zodat niets verloren gaat wat een nieuwere versie bewaarde.
-
-Een tegel kan worden afgespeeld door:
-
-- een klik of aanraking op de pagina;
-- een pad van de console: in de editor van de tegel toont „Afgespeeld door een pad van de console” de
-  MIDI-triggerpads, en de keuze is de koppeling onder Instellingen, MIDI-koppelingen, die op het bericht van het pad
-  antwoordt (zie Vanaf een pad). De tegel houdt die bij als zijn geluid, volume, manier van werken of de uitgang
-  verandert. De tegel raakt die koppeling alleen aan zolang ze precies het geluid is dat de tegel erin zette: doet het
-  pad inmiddels iets anders, of is de koppeling in Instellingen verwijderd, dan laat de tegel het pad los en zegt wat
-  het pad nu doet. Kies je een pad dat „al ingesteld” is, dan vervangt dat zijn actie, noemt de tegel de actie die
-  verdwijnt en biedt hij „Ongedaan” aan. De tegel onthoudt de console van zijn pad, zodat een tweede console nooit
-  hetzelfde nummer krijgt; een pad hoort bij één tegel; een tegel met Vasthouden op een pad dat geen loslaten
-  verstuurt, zegt dat: het geluid zou tot het einde spelen;
-- een globale sneltoets, in de geavanceerde modus: de tegel staat dan onder Instellingen, Sneltoetsen, als „NAME
-  afspelen op het soundboard”, met de opdracht die hetzelfde doet. Kies de toetsen opnieuw, zodat het bureaublad erom
-  vraagt;
-- de opdrachtregel en de lokale API: `openstentor sound play NAME`, `sound.play` met `name`. Een onbekende naam is
-  `unknown_sound`, een naam die twee tegels delen is `invalid_params`, een geluid dat weg is is `failed`, en als de
-  toepassing niet draait is `sound play` `not_running`, zoals de andere opdrachten die haar nodig hebben. Een tegel
-  die speelt zolang hij wordt vastgehouden, speelt op deze manier gevraagd tot het einde. Over het netwerk (WebSocket,
-  OSC) bevatten de fouten nooit het pad van een bestand: een geluid dat weg is, wordt alleen met de naam van zijn
-  tegel gemeld.
-
-Een geluid dat is gestopt (Esc, een loslaten, `sound.stop`, het verwijderen van de tegel) terwijl zijn bestand nog
-werd omgezet, start niet als de omzetting klaar is. Er spelen hooguit 16 geluiden tegelijk. Een geluid start nooit uit
-zichzelf bij het openen van de toepassing of na een import: alleen een druk, een pad, een sneltoets of een opdracht
-start er een. In demonstratiemodus is niets te horen.
 
 ## Voorkeuren
 
