@@ -167,8 +167,8 @@ msgid "Version {}"
 msgstr "Versione {}"
 
 #: crates/ui/ui/pages/about.slint
-msgid "A native companion for the RØDECaster Pro II and Duo on Linux, made by its users."
-msgstr "Un’applicazione complementare nativa per RØDECaster Pro II e Duo su Linux, fatta dai suoi utenti."
+msgid "A native companion for the RØDECaster Pro II and Duo, made by its users."
+msgstr "Un’applicazione complementare nativa per RØDECaster Pro II e Duo, fatta dai suoi utenti."
 
 #: crates/ui/ui/pages/about.slint
 #: crates/ui/ui/pages/settings/openstentor.slint

@@ -85,7 +85,8 @@ export global Connection {
 /// Where the keyboard focus goes back to when a question is closed: the element that opened it with
 /// a key.
 export global Keyboard {
-    property <int> counter;
+    /// The last number given.
+    in-out property <int> counter;
     /// The number of the element that last opened something with a key; 0 for none.
     in-out property <int> opener;
     /// Rises each time a question closes.

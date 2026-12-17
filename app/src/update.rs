@@ -250,6 +250,9 @@ fn secure(address: &str) -> bool {
     address.get(..8).is_some_and(|scheme| scheme.eq_ignore_ascii_case("https://"))
 }
 
+/// `ring` has no post-quantum algorithms, hence the deprecation, but builds on every system served here
+/// without cmake or nasm.
+#[allow(deprecated)]
 fn agent() -> ureq::Agent {
     let tls = ureq::tls::TlsConfig::builder()
         .provider(ureq::tls::TlsProvider::Rustls)

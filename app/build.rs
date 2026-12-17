@@ -12,7 +12,7 @@ use std::{env, fs};
 const UI: &str = "../crates/ui/ui";
 
 /// Globals that belong to the window or to the application, whatever the console.
-const COMMON: &[&str] = &["Theme", "Hardware", "SoundColours", "Pages", "Consoles", "UnderTest"];
+const COMMON: &[&str] = &["Theme", "Hardware", "SoundColours", "Pages", "Consoles", "UnderTest", "Keyboard"];
 
 /// Parts of the other globals that belong to the window.
 const COMMON_PARTS: &[(&str, &[&str])] = &[

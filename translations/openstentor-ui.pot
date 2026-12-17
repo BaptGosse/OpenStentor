@@ -166,7 +166,7 @@ msgid "Version {}"
 msgstr ""
 
 #: crates/ui/ui/pages/about.slint
-msgid "A native companion for the RØDECaster Pro II and Duo on Linux, made by its users."
+msgid "A native companion for the RØDECaster Pro II and Duo, made by its users."
 msgstr ""
 
 #: crates/ui/ui/pages/about.slint
