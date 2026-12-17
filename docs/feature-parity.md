@@ -138,7 +138,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Trigger pad: run a command or an action of OpenStentor | none | - | yes (sim) | Set from the pad; the binding is the one of Settings, MIDI bindings. It only works while OpenStentor runs. |
 | Quick Dial pad (CallMe, with call-state indication since 1.7.0) | both | 1.6.5 | partial | The phone book entry and the call slot can be set. |
 | Video pad (Input 1-4, Scene A-E, Media A-E, Overlay A-E, Auto, Cut, FTB) in Sync mode | console | 1.7.3 | yes (sim) | The action and its input or letter can be chosen. |
-| Pad playback progress shown on screen | console | - | yes (sim) | A bar runs along the foot of the pad while its sound plays, on the Pads page and on the Console page, from `padProgress`. Nothing is written. It is not known whether a real console pushes that value while a sound plays: The test book (E07-116) looks. |
+| Pad playback progress shown on screen | console | - | yes (sim) | A bar runs along the foot of the pad while its sound plays, on the Pads page and on the Console page, from `padProgress`. Nothing is written. It is not known whether a real console pushes that value while a sound plays: the test book (E07-116) looks. |
 | Copy, move, import and export a whole bank | none | - | yes (sim) | Importing stays off until you switch it on in Settings. |
 
 ## 6. Recording and storage
