@@ -78,7 +78,7 @@ is in the [test book](docs/tests/README.md); two hardware lines of it have been 
 
 | System | State |
 |--------|-------|
-| Linux, x86-64 | The console was proven here. Packages are built, not yet installed from the repositories |
+| Linux, x86-64 | The console was proven here. Installed from the repositories on Fedora, Debian and Arch |
 | Linux, ARM64, ARMv7, RISC-V, 32-bit x86, musl | Builds exist, never used with a console |
 | Windows 10 and 11 | Installed and opened on a test machine, never used with a console |
 | macOS 12 and later | Installed and opened on a test machine, never used with a console |

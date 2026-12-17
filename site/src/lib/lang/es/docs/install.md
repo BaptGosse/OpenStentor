@@ -1,6 +1,6 @@
 # Instalar OpenStentor
 
-**Esta es una versión beta (0.2.0).** Los paquetes ya han salido, pero se ha confirmado poco en una consola real, y los archivos de Windows y macOS solo se han abierto en máquinas de prueba, sin consola. No la uses por primera vez durante un directo, y guarda antes tu configuración. Los repositorios rpm, deb y Arch descritos más abajo llegarán en los próximos días: hasta entonces, instala el archivo de la [versión publicada](https://github.com/BaptGosse/OpenStentor/releases).
+**Esta es una versión beta (0.2.0).** Los paquetes ya han salido, pero se ha confirmado poco en una consola real, y los archivos de Windows y macOS solo se han abierto en máquinas de prueba, sin consola. No la uses por primera vez durante un directo, y guarda antes tu configuración. Lo más corto es el repositorio rpm, deb o Arch descrito más abajo: OpenStentor se actualiza entonces con el sistema. Todos los archivos están también en la [página de versiones](https://github.com/BaptGosse/OpenStentor/releases).
 
 [Windows](#windows), [macOS](#macos) o Linux, más abajo. Lo que funciona en cada sistema está en
 [platforms.md](platforms.md).
