@@ -258,6 +258,41 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  arch:
+    name: Arch packages
+    needs: [meta, linux]
+    if: contains(needs.meta.outputs.systems, 'linux')
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    container: docker.io/library/archlinux:base-devel
+    steps:
+      - name: Install tools
+        run: pacman -Syu --noconfirm --needed git zstd
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-linux-x86_64
+          path: archives
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-linux-aarch64
+          path: archives
+      - name: Make the packages from the Linux archives, no compilation
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          packaging/repository/build.sh package --packages archives --out arch
+          ls -l arch
+          test -s "arch/openstentor-$VERSION-1-x86_64.pkg.tar.zst"
+          test -s "arch/openstentor-$VERSION-1-aarch64.pkg.tar.zst"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-arch
+          path: arch/*.pkg.tar.zst
+          if-no-files-found: error
+
   rpm:
     name: RPM (${{ matrix.arch }})
     needs: [meta, sources]
@@ -514,7 +549,7 @@ jobs:
 
   release:
     name: Checksums, provenance, draft release
-    needs: [meta, sources, linux, linux-cross, linux-musl, rpm, windows, macos]
+    needs: [meta, sources, linux, linux-cross, linux-musl, arch, rpm, windows, macos]
     if: needs.meta.outputs.draft == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 20

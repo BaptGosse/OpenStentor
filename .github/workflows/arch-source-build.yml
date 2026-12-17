@@ -1,0 +1,55 @@
+name: Arch source build
+
+# Builds the AUR package openstentor from the PKGBUILD of the repository and the source archive of
+# the published release, in an Arch container, then checks it with namcap and installs it. The build
+# needs about 7 GB of memory: a machine of GitHub has 16 GB, a laptop may not. Started by hand before
+# the first push of a new version to the AUR.
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/arch-packages]
+    paths:
+      - packaging/linux/arch/**
+      - .github/workflows/arch-source-build.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: openstentor from source
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    container: docker.io/library/archlinux:base-devel
+    steps:
+      - name: Install tools
+        run: pacman -Syu --noconfirm --needed git namcap rust python
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build as an unprivileged user
+        run: |
+          useradd --create-home builder
+          install -d -o builder /home/builder/aur
+          cp packaging/linux/arch/PKGBUILD /home/builder/aur/PKGBUILD
+          chown builder /home/builder/aur/PKGBUILD
+          free -g
+          . /home/builder/aur/PKGBUILD
+          pacman -S --noconfirm --needed "${depends[@]}"
+          runuser -u builder -- bash -c 'cd ~/aur && makepkg --noconfirm --nodeps --cleanbuild'
+          ls -l /home/builder/aur/*.pkg.tar.zst
+      - name: Check, install and start it
+        run: |
+          package=$(ls /home/builder/aur/openstentor-*.pkg.tar.zst | head -n 1)
+          namcap /home/builder/aur/PKGBUILD "$package" || true
+          pacman -U --noconfirm "$package"
+          openstentor --version
+          openstentor --demo channels
+          pacman -Qip "$package"
+          pacman -Qlp "$package" | grep -E 'licenses|libalpm|bin/'
+          pacman -Rns --noconfirm openstentor
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: arch-source-package
+          path: /home/builder/aur/openstentor-*.pkg.tar.zst
+          if-no-files-found: error

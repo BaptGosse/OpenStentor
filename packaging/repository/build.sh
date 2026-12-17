@@ -2,11 +2,11 @@
 # Builds one part of the static package repositories, signed, from a folder of packages.
 #
 # Usage: build.sh STEP --packages DIR --previous DIR --out DIR [--site DIR]
-#   STEP      rpm, deb, arch or check
+#   STEP      rpm, deb, arch, package, aur or check
 #   --packages  folder (searched recursively) with the packages of one release
 #   --previous  tree of the last publication, with rpm/, deb/ and arch/; may be missing or empty
-#   --out       empty folder where the step writes its part (rpm/, deb/ or arch/, plus aur/ for arch);
-#               check reads the assembled tree here
+#   --out       empty folder where the step writes its part (rpm/, deb/ or arch/; package: the .pkg.tar.zst
+#               files of the release; aur: one folder per AUR package); check reads the assembled tree here
 #   --site      check only: the rest of the site, counted in the size limit of GitHub Pages
 #
 # Environment:
@@ -15,11 +15,13 @@
 #   GNUPGHOME                       an empty folder for the keyring; a new one is made when unset
 #   RESIGN_OLD=yes                  sign again the packages of the previous tree (after a change of key)
 #   ARCH_GUARD_HOOK                 the pacman hook of the freeze guard (default: packaging/linux/arch/)
+#                                   the aur step also reads the source and vendored-crates archives of the release
 #   every name of settings.env      overrides the value of that file
 #
 # Tools: rpm step: createrepo_c rpm rpm-build rpm-sign gnupg2 (Fedora).
 #        deb step: apt-utils dpkg gnupg gpgv gzip xz-utils (Debian, Ubuntu).
 #        arch step: pacman makepkg repo-add zstd gnupg util-linux (Arch Linux).
+#        package and aur steps: makepkg (Arch Linux); they need no key and do not compile anything.
 #        check: gnupg, coreutils, and rpm to look inside the rpm packages.
 # The steps do not need each other: run each one where its tools are, then assemble the folders.
 set -euo pipefail
@@ -386,12 +388,12 @@ render_bin_pkgbuild() {
         echo "arch=(${arches[*]})"
         echo "url='https://github.com/$GITHUB_REPOSITORY'"
         echo "license=('$PACKAGE_LICENSE')"
-        echo "depends=(fontconfig libxkbcommon ffmpeg pipewire udisks2 xdg-utils hicolor-icon-theme)"
+        echo "depends=(glibc gcc-libs fontconfig libxkbcommon ffmpeg pipewire udisks2 xdg-utils hicolor-icon-theme)"
         echo "optdepends=('zenity: file dialogs on GNOME and others'"
         echo "            'kdialog: file dialogs on KDE'"
         echo "            'pipewire-pulse: audio for applications that expect PulseAudio')"
         if [ "$variant" = aur ]; then
-            echo "provides=($PACKAGE_NAME)"
+            echo "provides=($PACKAGE_NAME=$pkgver)"
             echo "conflicts=($PACKAGE_NAME $former)"
         else
             echo "replaces=($former)"
@@ -451,61 +453,99 @@ arch_makepkg() {
         || die "makepkg failed in $folder for $carch"
 }
 
-step_arch() {
-    need makepkg repo-add zstd gpg sha256sum bsdtar
-    setup_gpg
-    prepare_out arch
-    mkdir -p "$OUT/aur"
-    local dir=$OUT/arch work arch path name version hook
-    work=$(mktemp -d)
-    chmod 755 "$work"
+guard_hook() {
+    local hook=${ARCH_GUARD_HOOK:-$here/../linux/arch/90-openstentor-guard.hook}
+    [ -s "$hook" ] || die "the pacman hook of the freeze guard is missing ($hook): the package would not start the guard"
+    printf '%s\n' "$hook"
+}
+
+# Sets WORK (a scratch folder the builder can write) and CONF (a makepkg.conf that stores packages in WORK/built).
+arch_workspace() {
+    WORK=$(mktemp -d)
+    chmod 755 "$WORK"
     if [ "$(id -u)" = 0 ]; then
         id builder >/dev/null 2>&1 || useradd --create-home builder
-        chown builder "$work"
+        chown builder "$WORK"
     fi
-    export_public_key "$dir"
-    hook=${ARCH_GUARD_HOOK:-$here/../linux/arch/90-openstentor-guard.hook}
-    [ -s "$hook" ] || die "the pacman hook of the freeze guard is missing ($hook): the package would not start the guard"
-
-    local conf=$work/makepkg.conf
-    mkdir -p "$work/built"
-    chmod 777 "$work/built"
+    CONF=$WORK/makepkg.conf
+    mkdir -p "$WORK/built"
+    chmod 777 "$WORK/built"
     {
         cat /etc/makepkg.conf
-        echo "PKGDEST=$work/built"
+        echo "PKGDEST=$WORK/built"
         echo "PACKAGER='OpenStentor repositories <baptgosse@users.noreply.github.com>'"
-    } >"$conf"
-    chmod 644 "$conf"
+    } >"$CONF"
+    chmod 644 "$CONF"
+}
 
+# Fills VERSIONS (version to processors) from the Linux archives of PACKAGES, and NEWEST with the highest version.
+arch_versions() {
     local -a tarballs=()
     mapfile -t tarballs < <(list_files "$PACKAGES" -name "$PACKAGE_NAME-*-linux-*.tar.gz" ! -name "*-linux-musl-*")
     [ ${#tarballs[@]} -gt 0 ] || die "no $PACKAGE_NAME-VERSION-linux-ARCH.tar.gz in $PACKAGES"
-
-    local -A versions=()
-    local tarball base
+    declare -gA VERSIONS=()
+    local tarball base arch version
     for tarball in "${tarballs[@]}"; do
         base=$(basename "$tarball" .tar.gz)
         base=${base#"$PACKAGE_NAME"-}
         arch=${base##*-linux-}
         version=${base%-linux-*}
-        versions[$version]+="$arch "
+        case $arch in x86_64 | aarch64) VERSIONS[$version]+="$arch " ;; esac
     done
+    [ ${#VERSIONS[@]} -gt 0 ] || die "no x86_64 or aarch64 archive in $PACKAGES"
+    NEWEST=$(printf '%s\n' "${!VERSIONS[@]}" | sort -V | tail -n 1)
+}
 
-    local newest
-    newest=$(printf '%s\n' "${!versions[@]}" | sort -V | tail -n 1)
-    for version in "${!versions[@]}"; do
-        for arch in ${versions[$version]}; do
-            local build=$work/build-$version-$arch
+# Makes the package of every version and processor of VERSIONS into WORK/built.
+arch_bin_packages() {
+    local hook=$1 version arch build
+    for version in "${!VERSIONS[@]}"; do
+        for arch in ${VERSIONS[$version]}; do
+            build=$WORK/build-$version-$arch
             mkdir -p "$build"
             cp "$(find_tarball "$version" "$arch")" "$build/"
             cp "$hook" "$build/$PACKAGE_NAME-$version-guard.hook"
             render_bin_pkgbuild repo "$version" "$hook" "$arch" >"$build/PKGBUILD"
-            sed "s/^CARCH=.*/CARCH=\"$arch\"/" "$conf" >"$build/makepkg.conf"
+            sed "s/^CARCH=.*/CARCH=\"$arch\"/" "$CONF" >"$build/makepkg.conf"
             chmod -R a+rX "$build"
             chown -R builder "$build" 2>/dev/null || true
             arch_makepkg "$build" "$arch" "$build/makepkg.conf"
         done
     done
+}
+
+# The package of the release, unsigned, for each processor: what Builds attaches to the release.
+step_package() {
+    need makepkg bsdtar sha256sum zstd
+    [ -z "$(ls -A "$OUT" 2>/dev/null)" ] || die "$OUT must be empty"
+    mkdir -p "$OUT"
+    local hook arch
+    hook=$(guard_hook)
+    arch_workspace
+    arch_versions
+    VERSIONS=([$NEWEST]="${VERSIONS[$NEWEST]}")
+    for arch in $REQUIRED_ARCH_ARCHES; do
+        case " ${VERSIONS[$NEWEST]}" in *" $arch "*) ;; *) die "no $PACKAGE_NAME-$NEWEST-linux-$arch.tar.gz in $PACKAGES" ;; esac
+    done
+    arch_bin_packages "$hook"
+    for arch in $REQUIRED_ARCH_ARCHES; do
+        compgen -G "$WORK/built/$PACKAGE_NAME-$NEWEST-*-$arch.pkg.tar.zst" >/dev/null || die "no package made for $arch"
+    done
+    cp -n "$WORK"/built/*.pkg.tar.zst "$OUT/"
+    note "package: $(find "$OUT" -name '*.pkg.tar.zst' | wc -l) files in $OUT"
+}
+
+step_arch() {
+    need makepkg repo-add zstd gpg sha256sum bsdtar
+    setup_gpg
+    prepare_out arch
+    local dir=$OUT/arch arch path name version hook
+    export_public_key "$dir"
+    hook=$(guard_hook)
+    arch_workspace
+    local work=$WORK conf=$CONF
+    arch_versions
+    arch_bin_packages "$hook"
 
     local release=$work/build-release
     mkdir -p "$release"
@@ -594,14 +634,54 @@ EOF
         echo "Include = /etc/pacman.d/$REPOSITORY_ID-mirrorlist"
     } >"$dir/pacman.conf"
 
-    local aur=$OUT/aur
-    # shellcheck disable=SC2206
-    local -a aur_arches=(${versions[$newest]})
-    render_bin_pkgbuild aur "$newest" "$hook" "${aur_arches[@]}" >"$aur/PKGBUILD"
-    chmod 777 "$aur"
-    chmod 666 "$aur/PKGBUILD"
-    arch_as_builder bash -c 'cd "$1" && makepkg --printsrcinfo > .SRCINFO' _ "$aur" || die "cannot write .SRCINFO"
     note "arch: $(find "$dir" -name '*.pkg.tar.zst' | wc -l) packages in $dir"
+}
+
+find_asset() {
+    local found
+    found=$(find "$PACKAGES" -type f -name "$1" | head -n 1)
+    [ -n "$found" ] || die "no $1 in $PACKAGES"
+    printf '%s\n' "$found"
+}
+
+# The PKGBUILD of the source package: the committed one, with the version and the checksums of the release.
+render_source_pkgbuild() {
+    local version=$1 sums=$2 template=$here/../linux/arch/PKGBUILD
+    [ -s "$template" ] || die "$template is missing"
+    [[ $version != *-* ]] || die "the PKGBUILD of the source package does not handle the pre-release version $version"
+    awk -v version="$version" -v sums="$sums" '
+        /^pkgver=/ { print "pkgver=" version; n++; next }
+        /^pkgrel=/ { print "pkgrel=1"; next }
+        /^sha256sums=/ { print "sha256sums=(" sums ")"; s++; next }
+        { print }
+        END { if (n != 1 || s != 1) exit 1 }' "$template" || die "$template must hold one pkgver= and one sha256sums= line"
+}
+
+# The two AUR packages of the newest release, one folder each: PKGBUILD, .SRCINFO and the licence files.
+# No key is needed: nothing is signed, nothing is pushed here (aur-publish.sh does that).
+step_aur() {
+    need makepkg sha256sum awk
+    prepare_out aur
+    local aur=$OUT/aur arch hook version sums folder
+    hook=$(guard_hook)
+    arch_workspace
+    arch_versions
+    version=$NEWEST
+    for arch in $REQUIRED_ARCH_ARCHES; do
+        case " ${VERSIONS[$version]}" in *" $arch "*) ;; *) die "no $PACKAGE_NAME-$version-linux-$arch.tar.gz in $PACKAGES" ;; esac
+    done
+    sums="'$(sha256sum "$(find_asset "$PACKAGE_NAME-$version.tar.gz")" | cut -d' ' -f1)' '$(sha256sum "$(find_asset "$PACKAGE_NAME-$version-vendor.tar.gz")" | cut -d' ' -f1)'"
+    mkdir -p "$aur/$PACKAGE_NAME" "$aur/$PACKAGE_NAME-bin"
+    render_source_pkgbuild "$version" "$sums" >"$aur/$PACKAGE_NAME/PKGBUILD"
+    # shellcheck disable=SC2086
+    render_bin_pkgbuild aur "$version" "$hook" $REQUIRED_ARCH_ARCHES >"$aur/$PACKAGE_NAME-bin/PKGBUILD"
+    for folder in "$aur/$PACKAGE_NAME" "$aur/$PACKAGE_NAME-bin"; do
+        cp -r "$here/../linux/arch/aur/." "$folder/"
+        chmod 777 "$folder"
+        chmod 666 "$folder/PKGBUILD"
+        arch_as_builder bash -c 'cd "$1" && makepkg --printsrcinfo > .SRCINFO' _ "$folder" || die "cannot write .SRCINFO in $folder"
+    done
+    note "aur: $PACKAGE_NAME and $PACKAGE_NAME-bin $version in $aur"
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -696,6 +776,8 @@ case $STEP in
     rpm) step_rpm ;;
     deb) step_deb ;;
     arch) step_arch ;;
+    package) step_package ;;
+    aur) step_aur ;;
     check) step_check ;;
     *) usage ;;
 esac
