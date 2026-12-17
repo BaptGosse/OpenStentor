@@ -124,15 +124,21 @@ const canvasTexture = (canvas: HTMLCanvasElement, anisotropy: number) => {
 const THICK = (bevel: number) => `float thick() { return smoothstep(0.7, 2.2, ${bevel.toFixed(3)} / max(length(fwidth(vPlace)), 0.00001)); }
 float bend() { return 1.0; }
 float edge(float up) { return exp(-pow((up - 0.8) / 0.13, 2.0)); }`;
-/** The same for a surface that has wide slopes: its edges are where it turns outwards, and wide enough where it does not turn at once. */
+/**
+ * The same for a surface that has wide slopes: its edges are where it turns outwards, and wide enough where it does not turn at once.
+ * The line spreads, and pales, as it nears the width of a pixel.
+ */
 const SLOPED = `float turning() { return length(fwidth(normalize(vFacing))); }
-float thick() { return 1.0 - smoothstep(0.4, 1.1, turning()); }
+float thick() { return 1.0 - smoothstep(0.6, 1.6, turning()); }
 float bend() {
 	vec3 facing = normalize(vFacing);
 	float outwards = dot(dFdx(facing), dFdx(vPlace)) + dot(dFdy(facing), dFdy(vPlace));
 	return smoothstep(0.7, 2.0, outwards / max(dot(dFdx(vPlace), dFdx(vPlace)) + dot(dFdy(vPlace), dFdy(vPlace)), 0.0000001));
 }
-float edge(float up) { return max(exp(-pow((up - 0.8) / 0.13, 2.0)) * bend(), 0.094 * smoothstep(0.0, 0.8, up)); }`;
+float edge(float up) {
+	float wide = length(vec2(0.13, 0.6 * turning()));
+	return max(exp(-pow((up - 0.8) / wide, 2.0)) * 0.13 / wide * bend(), 0.094 * smoothstep(0.0, 0.8, up));
+}`;
 
 /**
  * Lets a surface receive the light of the lamps around it, read from their map a little in front of it,
@@ -233,7 +239,7 @@ function bodySkin(): { shell: BufferGeometry; gap: BufferGeometry; top: Shape } 
 		const belt = widest[i] ?? face;
 		const at = ({ x, y, nx, ny }: Edge, out: number, lift: number, soft = 0): Bend => [x + nx * out, y + ny * out, lift, soft];
 		const [rear, front] = [Math.max(0, -belt.ny) ** 2, Math.max(0, belt.ny) ** 2];
-		const low = -62 + 24 * rear ** 0.7;
+		const low = -50 + 14 * rear ** 0.6;
 		const line = joint(belt.y);
 		const wall = (line - low) * (0.096 - 0.066 * rear);
 		return { face, belt, at, low, line, wall, tray: wall + 2 * front };
