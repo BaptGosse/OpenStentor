@@ -53,8 +53,23 @@
         <Control Id="KeepNote" Type="Text" X="20" Y="196" Width="330" Height="28" NoPrefix="yes" Text="!(loc.OptionsDlgNote)" />
       </Dialog>
 
+      <!-- A check box is never transparent: it stands in the grey strip of the keys, not on the white page. -->
+      <Dialog Id="FinishedDlg" Width="370" Height="270" Title="!(loc.ExitDialog_Title)">
+        <Control Id="Finish" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Cancel="yes" Text="!(loc.WixUIFinish)" />
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Disabled="yes" Text="!(loc.WixUICancel)" />
+        <Control Id="Open" Type="CheckBox" X="14" Y="243" Width="160" Height="17" Hidden="yes" CheckBoxValue="1" Property="OPENPROGRAM" Text="!(loc.LaunchText)" ShowCondition="NOT Installed" />
+        <Control Id="Bitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="234" TabSkip="no" Text="!(loc.ExitDialogBitmap)" />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Disabled="yes" Text="!(loc.WixUIBack)" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Description" Type="Text" X="135" Y="70" Width="220" Height="80" Transparent="yes" NoPrefix="yes" Text="!(loc.ExitDialogDescription)" />
+        <Control Id="Title" Type="Text" X="135" Y="20" Width="220" Height="60" Transparent="yes" NoPrefix="yes" Text="!(loc.ExitDialogTitle)" />
+      </Dialog>
+      <InstallUISequence>
+        <Show Dialog="FinishedDlg" OnExit="success" />
+      </InstallUISequence>
+
       <Publish Dialog="BrowseDlg" Control="OK" Event="SpawnDialog" Value="InvalidDirDlg" Order="4" Condition="NOT WIXUI_DONTVALIDATEPATH AND WIXUI_INSTALLDIR_VALID&lt;&gt;&quot;1&quot;" />
-      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return" Order="999" />
+      <Publish Dialog="FinishedDlg" Control="Finish" Event="EndDialog" Value="Return" Order="999" />
 
       <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="LicenseAgreementDlg" Condition="NOT Installed" />
       <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Condition="Installed AND PATCH" />
@@ -80,5 +95,7 @@
     </UI>
 
     <UIRef Id="WixUI_Common" />
+    <!-- The names of the steps in each language. Without them Windows Installer shows its raw templates. -->
+    <UIRef Id="WixUI_ErrorProgressText" />
   </Fragment>
 </Wix>

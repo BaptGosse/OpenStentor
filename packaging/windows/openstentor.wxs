@@ -24,13 +24,12 @@
     <WixVariable Id="WixUILicenseRtf" Value="$(License)" />
 
     <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
-    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="!(loc.LaunchText)" />
-    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <Property Id="OPENPROGRAM" Value="1" />
     <CustomAction Id="LaunchApplication" FileRef="DesktopProgram" ExeCommand="" Execute="immediate"
                   Impersonate="yes" Return="asyncNoWait" />
     <UI>
-      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchApplication"
-               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+      <Publish Dialog="FinishedDlg" Control="Finish" Event="DoAction" Value="LaunchApplication"
+               Condition="OPENPROGRAM = 1 AND NOT Installed" />
     </UI>
     <?if $(sys.BUILDARCH) = x64 ?>
     <UIRef Id="OpenStentorUI_X64" />
