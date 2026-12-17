@@ -433,6 +433,40 @@ pub fn apply(bindings: &mut Vec<Binding>, pad: &PadTrigger, built: Built) -> App
     }
 }
 
+/// What a tile of the soundboard may do to the binding of its pad.
+#[derive(Debug, PartialEq)]
+pub enum TilePlan {
+    /// Nothing to do.
+    Nothing,
+    /// Create, change or remove the binding: it is the tile's own, or there is none.
+    Apply(Built),
+    /// Put the sound over another action of the person, which is given here to be named and given
+    /// back.
+    Replace(Built, Binding),
+    /// The binding is gone or does something else than what the tile put there: it is left alone
+    /// and the tile lets go of the pad.
+    Lost(Option<Binding>),
+}
+
+/// How a tile deals with the binding `found` of its pad. `play` is the sound it plays now, `None`
+/// to let go of the pad. `was` is the sound it put there before: a tile that follows its own
+/// binding only touches it while it is exactly that; a tile that takes a pad (`was` is `None`)
+/// puts its sound over whatever is there.
+pub fn plan_tile(found: Option<&Binding>, play: Option<&Play>, was: Option<&Play>) -> TilePlan {
+    let built = || play.map_or(Built::Remove, |p| Built::Set(Action::Sound(p.clone())));
+    match (was, found) {
+        (Some(_), None) => TilePlan::Lost(None),
+        (Some(was), Some(b)) if b.action == Action::Sound(was.clone()) => TilePlan::Apply(built()),
+        (Some(_), Some(b)) => TilePlan::Lost(Some(b.clone())),
+        (None, _) if play.is_none() => TilePlan::Nothing,
+        (None, None) => TilePlan::Apply(built()),
+        (None, Some(b)) if play.is_some_and(|p| b.action == Action::Sound(p.clone())) => {
+            TilePlan::Apply(built())
+        }
+        (None, Some(b)) => TilePlan::Replace(built(), b.clone()),
+    }
+}
+
 /// An output a sound can play on: the label of the list, and the name the sound system knows it by.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Output {
@@ -741,6 +775,50 @@ mod tests {
         let missing = Built::Incomplete("a sound is missing".into());
         assert_eq!(apply(&mut list, &p, missing), Applied::Unchanged);
         assert_eq!(list[0].action, sound("/b.wav"), "what the pad does stays until the choice is complete");
+    }
+
+    #[test]
+    fn a_tile_follows_its_own_binding_and_leaves_the_persons_alone() {
+        let mine = sound("/a.wav");
+        let play =
+            |file: &str| Play { file: file.into(), output: None, volume: 100, mode: SoundMode::Toggle };
+        let louder = Play { volume: 60, ..play("/a.wav") };
+        let on = |action: Action| binding(pad(3).trigger(), action);
+        let (own, other) = (on(mine.clone()), on(Action::StopSounds));
+        let set = |p: &Play| Built::Set(Action::Sound(p.clone()));
+
+        assert_eq!(
+            plan_tile(Some(&own), Some(&louder), Some(&play("/a.wav"))),
+            TilePlan::Apply(set(&louder))
+        );
+        assert_eq!(plan_tile(Some(&own), None, Some(&play("/a.wav"))), TilePlan::Apply(Built::Remove));
+        assert_eq!(
+            plan_tile(Some(&other), Some(&louder), Some(&play("/a.wav"))),
+            TilePlan::Lost(Some(other.clone())),
+            "an action of the person is never replaced by a tile that follows its pad"
+        );
+        assert_eq!(plan_tile(Some(&other), None, Some(&play("/a.wav"))), TilePlan::Lost(Some(other.clone())));
+        assert_eq!(
+            plan_tile(None, Some(&louder), Some(&play("/a.wav"))),
+            TilePlan::Lost(None),
+            "a binding the person removed is not made again"
+        );
+        assert_eq!(
+            plan_tile(Some(&on(sound("/b.wav"))), Some(&louder), Some(&play("/a.wav"))),
+            TilePlan::Lost(Some(on(sound("/b.wav"))))
+        );
+
+        assert_eq!(plan_tile(None, Some(&louder), None), TilePlan::Apply(set(&louder)));
+        assert_eq!(
+            plan_tile(Some(&other), Some(&louder), None),
+            TilePlan::Replace(set(&louder), other.clone())
+        );
+        assert_eq!(
+            plan_tile(Some(&on(sound("/a.wav"))), Some(&play("/a.wav")), None),
+            TilePlan::Apply(set(&play("/a.wav")))
+        );
+        assert_eq!(plan_tile(Some(&other), None, None), TilePlan::Nothing);
+        assert_eq!(plan_tile(None, None, None), TilePlan::Nothing);
     }
 
     #[test]

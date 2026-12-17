@@ -26,6 +26,7 @@ component TileCell inherits DropArea {
         return event.proposed-action;
     }
     drag := DragArea {
+        enabled: Soundboard.editing || root.tile.mode != 2;
         data: PadsPage.make-drag("tile:" + root.tile.id);
         allow-move: true;
         allow-copy: false;
@@ -42,6 +43,7 @@ component TileCell inherits DropArea {
                 };
                 slot: 0;
                 spoken: root.tile.gone ? @tr("{}, its sound is gone", root.tile.name) : root.tile.name;
+                tip: root.tile.gone ? @tr("The sound is gone from this computer. Choose another one.") : "";
                 selected: root.selected;
                 target: root.has-drag;
                 lifted: drag.dragging;
@@ -57,7 +59,26 @@ component TileCell inherits DropArea {
                     root.context(face.absolute-position.x + x, face.absolute-position.y + y);
                 }
             }
-            if root.tile.gone: Rectangle {
+            if root.tile.gone && Ui.compact: Rectangle {
+                x: 6px;
+                y: 6px;
+                width: 24px;
+                height: 24px;
+                border-radius: 12px;
+                background: #000000b3;
+                HorizontalLayout {
+                    alignment: center;
+                    VerticalLayout {
+                        alignment: center;
+                        Icon {
+                            glyph: Icons.warning;
+                            size: 14px;
+                            tint: #ffffff;
+                        }
+                    }
+                }
+            }
+            if root.tile.gone && !Ui.compact: Rectangle {
                 x: 6px;
                 y: 6px;
                 width: parent.width - 12px;
@@ -157,11 +178,7 @@ component TileGrid inherits DropArea {
                         Soundboard.press(tile.id);
                     }
                 }
-                up => {
-                    if !Soundboard.editing && tile.mode == 2 {
-                        Soundboard.release(tile.id);
-                    }
-                }
+                up => { Soundboard.release(tile.id); }
                 context(x, y) => {
                     Soundboard.select(tile.id);
                     root.context(i, x, y);
@@ -181,6 +198,40 @@ component Part inherits VerticalLayout {
     }
 
     @children
+}
+
+/// The name of the page shown and its removal, in the editing of the board.
+component PageEditor inherits VerticalLayout {
+    property <string> name-now: Soundboard.page-name;
+    property <int> page-now: Soundboard.page;
+    spacing: Theme.s2;
+    init => { name.text = Soundboard.page-name; }
+    changed name-now => { name.text = root.name-now; }
+    changed page-now => { name.text = Soundboard.page-name; }
+
+    Part {
+        label: @tr("Name of the page");
+        name := TextField {
+            label: @tr("Name of the page");
+            placeholder: @tr("Page {}", Soundboard.page + 1);
+            edited(text) => { Soundboard.page-name-typed(Soundboard.page, text); }
+            accepted(text) => { Soundboard.rename-page(Soundboard.page, text); }
+            changed focused => {
+                if !self.focused {
+                    Soundboard.rename-page(Soundboard.page, self.text);
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        alignment: start;
+        Button {
+            text: @tr("Remove page");
+            kind: ButtonKind.quiet;
+            enabled: Soundboard.tiles.length > 0 || Soundboard.pages.length > 1;
+            clicked => { Soundboard.confirm = 2; }
+        }
+    }
 }
 
 /// What the tile chosen does and looks like.
@@ -212,6 +263,7 @@ component TileEditor inherits VerticalLayout {
         label: @tr("Name");
         name := TextField {
             label: @tr("Name");
+            edited(text) => { Soundboard.tile-name-typed(root.tile.id, text); }
             accepted(text) => { Soundboard.rename-tile(root.tile.id, text); }
             changed focused => {
                 if !self.focused {
@@ -305,16 +357,30 @@ component TileEditor inherits VerticalLayout {
         }
     }
 
-    Part {
-        label: @tr("Played by a pad of the console");
+    if Soundboard.pad-offered: VerticalLayout {
         spacing: Theme.s2;
-        if Soundboard.pad-offered: Select {
-            label: @tr("Pad of the console");
+        Select {
+            label: @tr("Played by a pad of the console");
             options: Soundboard.pad-choices;
             current: Soundboard.pad-choice;
             selected(i) => { Soundboard.set-pad(root.tile.id, i); }
         }
-        if !Soundboard.pad-offered: Legend {
+        if Soundboard.pad-taken != "": Legend {
+            text: Soundboard.pad-taken;
+            wrap: word-wrap;
+        }
+        if Soundboard.pad-taken != "": HorizontalLayout {
+            alignment: start;
+            Button {
+                text: @tr("Undo");
+                icon: Icons.undo;
+                clicked => { Soundboard.undo-pad(); }
+            }
+        }
+    }
+    if !Soundboard.pad-offered: Part {
+        label: @tr("Played by a pad of the console");
+        Legend {
             text: @tr("No pad of the console is a MIDI trigger yet. Give a pad that type to play this tile from it.");
             wrap: word-wrap;
         }
@@ -355,14 +421,11 @@ component TileEditor inherits VerticalLayout {
         }
     }
 
-    if Ui.advanced && Soundboard.pages.length > 1: Part {
+    if Ui.advanced && Soundboard.pages.length > 1: Select {
         label: @tr("Page");
-        Select {
-            label: @tr("Page");
-            options: Soundboard.pages;
-            current: Soundboard.page;
-            selected(i) => { Soundboard.move-to-page(root.tile.id, i); }
-        }
+        options: Soundboard.pages;
+        current: Soundboard.page;
+        selected(i) => { Soundboard.move-to-page(root.tile.id, i); }
     }
 
     HorizontalLayout {
@@ -373,63 +436,31 @@ component TileEditor inherits VerticalLayout {
             clicked => { Soundboard.confirm = 1; }
         }
     }
-}
 
-/// The page shown and where the sounds of the board play.
-component BoardPanel inherits VerticalLayout {
-    property <string> name-now: Soundboard.page-name;
-    property <int> page-now: Soundboard.page;
-    spacing: Theme.s4;
-    init => { name.text = Soundboard.page-name; }
-    changed name-now => { name.text = root.name-now; }
-    changed page-now => { name.text = Soundboard.page-name; }
-
-    Part {
-        label: @tr("Name of the page");
-        spacing: Theme.s2;
-        name := TextField {
-            label: @tr("Name of the page");
-            placeholder: @tr("Page {}", Soundboard.page + 1);
-            accepted(text) => { Soundboard.rename-page(Soundboard.page, text); }
-            changed focused => {
-                if !self.focused {
-                    Soundboard.rename-page(Soundboard.page, self.text);
-                }
-            }
-        }
-        HorizontalLayout {
-            alignment: start;
-            Button {
-                text: @tr("Remove page");
-                kind: ButtonKind.quiet;
-                enabled: Soundboard.tiles.length > 0 || Soundboard.pages.length > 1;
-                clicked => { Soundboard.confirm = 2; }
-            }
-        }
+    Rectangle {
+        height: 1px;
+        background: Theme.line;
     }
 
-    Part {
+    PageEditor { }
+}
+
+/// Where the sounds of the board play.
+component BoardPanel inherits VerticalLayout {
+    spacing: Theme.s4;
+    if Soundboard.output-ok: Select {
         label: @tr("Plays on");
-        spacing: Theme.s2;
-        if Soundboard.output-ok: Select {
-            label: @tr("Plays on");
-            options: Soundboard.outputs;
-            current: Soundboard.output;
-            selected(i) => { Soundboard.set-output(i); }
-        }
-        if !Soundboard.output-ok: Legend {
+        options: Soundboard.outputs;
+        current: Soundboard.output;
+        tip: @tr("This sound plays from the computer, not from the console. To bring it to the stream, play it on a channel of the console: it reaches the mix through the fader of that channel.");
+        selected(i) => { Soundboard.set-output(i); }
+    }
+    if !Soundboard.output-ok: Part {
+        label: @tr("Plays on");
+        Legend {
             text: @tr("The usual output of this system. It cannot be chosen here.");
             wrap: word-wrap;
         }
-        Note {
-            text: @tr("This sound plays from the computer, not from the console. To bring it to the stream, play it on a channel of the console: it reaches the mix through the fader of that channel.");
-            font-size: Theme.text-small;
-        }
-    }
-
-    Legend {
-        text: @tr("Press a tile to play it. Escape stops every sound. Nothing here is written to the console.");
-        wrap: word-wrap;
     }
 }
 
@@ -473,7 +504,8 @@ export component SoundboardView inherits Rectangle {
                 Soundboard.confirm = 1;
                 return accept;
             }
-            if (event.text == "e" || event.text == Key.F2) && !event.repeat {
+            if event.text == "e" && !event.repeat {
+                Soundboard.release-held();
                 Soundboard.editing = !Soundboard.editing;
                 return accept;
             }
@@ -513,7 +545,9 @@ export component SoundboardView inherits Rectangle {
                 VerticalLayout {
                     alignment: center;
                     Button {
-                        text: @tr("Add sounds");
+                        text: @tr("Add");
+                        label: @tr("Add sounds");
+                        tip: @tr("Add sounds");
                         icon: Icons.folder;
                         on: Soundboard.library && Soundboard.library-tile < 0;
                         clicked => {
@@ -529,10 +563,13 @@ export component SoundboardView inherits Rectangle {
                 VerticalLayout {
                     alignment: center;
                     Button {
-                        text: @tr("Edit tiles");
+                        text: @tr("Edit");
+                        label: @tr("Edit tiles");
+                        tip: @tr("Edit tiles");
                         icon: Icons.edit;
                         on: Soundboard.editing;
                         clicked => {
+                            Soundboard.release-held();
                             Soundboard.editing = !Soundboard.editing;
                             if Soundboard.editing {
                                 Soundboard.library = false;
@@ -543,7 +580,8 @@ export component SoundboardView inherits Rectangle {
                 VerticalLayout {
                     alignment: center;
                     Button {
-                        text: @tr("Stop all sounds");
+                        text: @tr("Stop all");
+                        label: @tr("Stop all sounds");
                         icon: Icons.stop;
                         enabled: Soundboard.any-playing;
                         tip: @tr("Stops every sound of this computer. The Escape key does the same.");
@@ -553,6 +591,12 @@ export component SoundboardView inherits Rectangle {
             }
             if Soundboard.damaged: Text {
                 text: @tr("The file of the soundboard cannot be read, so it was left alone. Nothing you change here is kept.");
+                color: Theme.orange;
+                font-size: Theme.text-body;
+                wrap: word-wrap;
+            }
+            if Soundboard.newer && !Soundboard.damaged: Text {
+                text: @tr("The soundboard was saved by a newer version of OpenStentor, so it was left alone. Nothing you change here is kept.");
                 color: Theme.orange;
                 font-size: Theme.text-body;
                 wrap: word-wrap;
@@ -597,21 +641,25 @@ export component SoundboardView inherits Rectangle {
                         vertical-stretch: 1;
                         space-below: Theme.s2;
                         space-right: Theme.s3;
+                        more-rule: true;
                         TileEditor {
                             tile: Soundboard.chosen;
                         }
                     }
-                    if !Soundboard.library && Soundboard.editing && Soundboard.selected < 0: VerticalLayout {
-                        vertical-stretch: 1;
-                        alignment: start;
-                        Note {
-                            text: @tr("Choose a tile to change its name, colour and sound.");
-                        }
-                    }
-                    if !Soundboard.library && !Soundboard.editing: ScrollArea {
+                    if !Soundboard.library && Soundboard.editing && Soundboard.selected < 0: ScrollArea {
                         vertical-stretch: 1;
                         space-below: Theme.s2;
                         space-right: Theme.s3;
+                        spacing: Theme.s4;
+                        more-rule: true;
+                        Note {
+                            text: @tr("Choose a tile to change its name, colour and sound.");
+                        }
+                        PageEditor { }
+                    }
+                    if !Soundboard.library && !Soundboard.editing: VerticalLayout {
+                        vertical-stretch: 1;
+                        alignment: start;
                         BoardPanel { }
                     }
                 }

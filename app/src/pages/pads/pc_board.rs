@@ -14,8 +14,10 @@ use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, Timer, TimerMo
 
 use super::moves::Payload;
 use super::sounds::library_files;
+use crate::api::midi::Binding;
 use crate::api::sounds::{self, Play, SoundMode};
-use crate::pages::app_settings;
+use crate::pages::app_settings::{self, Bound};
+use crate::pages::midi_bindings::action_summary;
 use crate::pages::pad_actions::{self, Output};
 use crate::soundboard::{self, Gesture, Soundboard as Board, Tile};
 use crate::window::{At, WeakWindow};
@@ -37,8 +39,44 @@ struct Shown {
     output: Option<String>,
     /// The pad of the console that each choice of the list stands for, after "No pad".
     pads: Vec<i32>,
+    /// The last choice of the list is the pad of the tile on a console that is not shown.
+    stale: bool,
+    /// An action of the person that a tile replaced on its pad, to say and to give back.
+    taken: Option<Taken>,
+    /// A name being typed that was not confirmed yet.
+    typed: Option<Typed>,
+    /// The tiles that a press holds down, until they are let go.
+    held: Vec<u32>,
     seen: u64,
     timer: Option<Timer>,
+}
+
+/// What a tile put its sound over when it took a pad.
+struct Taken {
+    tile: u32,
+    pad: i32,
+    console: Option<String>,
+    previous: Binding,
+    /// The pad the tile had before, which it goes back to.
+    before: (Option<i32>, Option<String>),
+    text: String,
+}
+
+/// A name that is being typed in a field of the editor.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Typed {
+    Tile(u32, String),
+    Page(usize, String),
+}
+
+impl Typed {
+    fn same_field(&self, other: &Typed) -> bool {
+        match (self, other) {
+            (Typed::Tile(a, _), Typed::Tile(b, _)) => a == b,
+            (Typed::Page(a, _), Typed::Page(b, _)) => a == b,
+            _ => false,
+        }
+    }
 }
 
 struct Job {
@@ -141,11 +179,19 @@ fn current_page(board: &Board, page: i32) -> usize {
     usize::try_from(page).unwrap_or(0).min(board.pages.len().saturating_sub(1))
 }
 
+/// Whether the pad of `tile` is one of the console shown. A tile made before consoles were told
+/// apart has no console and is taken for the one shown.
+fn on_console(tile: &Tile, shown: Option<&str>) -> bool {
+    tile.pad_console.is_none() || tile.pad_console.as_deref() == shown
+}
+
 /// The list of the pads that can play the tile `tile`, and which is its own.
 fn show_pads(ui: &AppWindow, tile: Option<&Tile>) {
     let page = ui.global::<Soundboard>();
     let per_bank = ui.global::<PadsPage>().get_pads_per_bank().max(1);
-    let own = tile.and_then(|t| t.pad);
+    let shown = app_settings::shown_console(ui);
+    let held = tile.and_then(|t| t.pad);
+    let own = tile.filter(|t| on_console(t, shown.as_deref())).and_then(|t| t.pad);
     let pads = app_settings::trigger_pads(ui, own);
     let mut labels = vec![tr!("No pad")];
     let mut indexes: Vec<i32> = Vec::new();
@@ -155,7 +201,8 @@ fn show_pads(ui: &AppWindow, tile: Option<&Tile>) {
         indexes.push(*index);
     }
     let mut chosen = own.and_then(|p| indexes.iter().position(|i| *i == p)).map_or(0, |i| i + 1);
-    if let Some(p) = own.filter(|p| !indexes.contains(p)) {
+    let stale = held.filter(|p| own != Some(*p) || !indexes.contains(p));
+    if let Some(p) = stale {
         labels.push(tr!("{name} (not connected)", name = soundboard::pad_words(p, per_bank)));
         indexes.push(p);
         chosen = labels.len() - 1;
@@ -163,13 +210,18 @@ fn show_pads(ui: &AppWindow, tile: Option<&Tile>) {
     page.set_pad_offered(!pads.is_empty());
     page.set_pad_choices(strings(labels));
     page.set_pad_choice(i32::try_from(chosen).unwrap_or(0));
-    ui.state::<Shown>().borrow_mut().pads = indexes;
+    let state = ui.state::<Shown>();
+    let mut state = state.borrow_mut();
+    let taken = state.taken.as_ref().filter(|t| tile.is_some_and(|x| x.id == t.tile));
+    page.set_pad_taken(taken.map(|t| t.text.clone()).unwrap_or_default().into());
+    state.pads = indexes;
+    state.stale = stale.is_some();
 }
 
 /// Shows the whole board again, from the file.
 pub fn refresh(ui: &AppWindow) {
     let page = ui.global::<Soundboard>();
-    let (board, damaged) = soundboard::with(|s| (s.board().clone(), s.damaged()));
+    let (board, damaged, newer) = soundboard::with(|s| (s.board().clone(), s.damaged(), s.newer()));
     let generation = GENERATION.load(Ordering::Relaxed);
     let per_bank = ui.global::<PadsPage>().get_pads_per_bank().max(1);
     let at = current_page(&board, page.get_page());
@@ -177,6 +229,7 @@ pub fn refresh(ui: &AppWindow) {
     page.set_pages(strings(board.pages.iter().enumerate().map(|(i, p)| page_label(i, &p.name))));
     page.set_page_name(board.pages[at].name.as_str().into());
     page.set_damaged(damaged);
+    page.set_newer(newer);
 
     let running = soundboard::running();
     let tiles = &board.pages[at].tiles;
@@ -222,6 +275,7 @@ pub fn refresh(ui: &AppWindow) {
 /// window or a command changed it.
 pub fn tick(ui: &AppWindow) {
     let page = ui.global::<Soundboard>();
+    settle(ui);
     if !page.get_open() {
         return;
     }
@@ -259,6 +313,80 @@ pub fn tick(ui: &AppWindow) {
     }
 }
 
+/// Lets go of what the view can no longer let go of itself: a tile held while the board is closed or
+/// being edited, and a name typed in an editor that is no longer there.
+fn settle(ui: &AppWindow) {
+    let page = ui.global::<Soundboard>();
+    let editor = page.get_open() && page.get_editing() && !page.get_library();
+    if !page.get_open() || page.get_editing() {
+        release_held(ui);
+    }
+    if !editor {
+        flush_typed(ui);
+    }
+}
+
+fn release_held(ui: &AppWindow) {
+    let held = std::mem::take(&mut ui.state::<Shown>().borrow_mut().held);
+    for id in held {
+        trigger(ui, id_of(id), Gesture::Release);
+    }
+}
+
+/// Keeps the name that is being typed, if it is not the name the tile or the page has.
+fn flush_typed(ui: &AppWindow) {
+    let typed = ui.state::<Shown>().borrow_mut().typed.take();
+    match typed {
+        Some(Typed::Tile(id, name)) => rename_tile(ui, id, &name),
+        Some(Typed::Page(at, name)) => rename_page(ui, at, &name),
+        None => {}
+    }
+}
+
+/// Remembers a name that is being typed. The one that was being typed in another field is kept now.
+fn remember_typed(ui: &AppWindow, typed: Typed) {
+    let before = ui.state::<Shown>().borrow_mut().typed.replace(typed.clone());
+    match before {
+        Some(old) if !old.same_field(&typed) => match old {
+            Typed::Tile(id, name) => rename_tile(ui, id, &name),
+            Typed::Page(at, name) => rename_page(ui, at, &name),
+        },
+        _ => {}
+    }
+}
+
+fn rename_tile(ui: &AppWindow, id: u32, name: &str) {
+    {
+        let state = ui.state::<Shown>();
+        let mut state = state.borrow_mut();
+        if matches!(&state.typed, Some(Typed::Tile(t, _)) if *t == id) {
+            state.typed = None;
+        }
+    }
+    let same = soundboard::with(|s| s.board().tile(id).is_none_or(|t| t.name == name.trim()));
+    if same {
+        return;
+    }
+    edit(ui, |b| b.rename_tile(id, name));
+    refresh(ui);
+}
+
+fn rename_page(ui: &AppWindow, at: usize, name: &str) {
+    {
+        let state = ui.state::<Shown>();
+        let mut state = state.borrow_mut();
+        if matches!(&state.typed, Some(Typed::Page(p, _)) if *p == at) {
+            state.typed = None;
+        }
+    }
+    let same = soundboard::with(|s| s.board().pages.get(at).is_none_or(|p| p.name == name.trim()));
+    if same {
+        return;
+    }
+    edit(ui, |b| b.rename_page(at, name));
+    refresh(ui);
+}
+
 /// Applies `change` to the board and keeps it; says why when it could not be kept.
 fn edit<R>(ui: &AppWindow, change: impl FnOnce(&mut Board) -> R) -> R {
     let (result, problem) = soundboard::with(|s| s.edit(change));
@@ -278,6 +406,7 @@ fn trigger(ui: &AppWindow, id: i32, gesture: Gesture) {
 /// Chooses the tile `id`, without showing the whole board again: a tile that is pressed is chosen
 /// while the finger is still on it.
 fn choose(ui: &AppWindow, id: i32) {
+    flush_typed(ui);
     let page = ui.global::<Soundboard>();
     let board = soundboard::snapshot();
     let at = current_page(&board, page.get_page());
@@ -286,46 +415,193 @@ fn choose(ui: &AppWindow, id: i32) {
     let per_bank = ui.global::<PadsPage>().get_pads_per_bank().max(1);
     let running = soundboard::running();
     page.set_chosen(tile.map_or_else(none_chosen, |t| row(t, &board, &running, per_bank)));
+    {
+        let state = ui.state::<Shown>();
+        let mut state = state.borrow_mut();
+        if state.taken.as_ref().is_some_and(|t| tile.is_none_or(|x| x.id != t.tile)) {
+            state.taken = None;
+        }
+    }
     show_pads(ui, tile);
 }
 
-/// Makes the pad of the tile `id` play what the tile plays now, or stops it from doing so.
-fn follow_pad(ui: &AppWindow, id: u32) {
-    let Some((pad, play)) = soundboard::with(|s| {
+/// The sound tile `id` plays now.
+fn play_of(id: u32) -> Option<Play> {
+    soundboard::with(|s| s.board().tile(id).map(|t| s.board().play_of(t)))
+}
+
+/// What the person is told when a pad no longer does what its tile put there.
+fn lost_text(ui: &AppWindow, name: &str, pad: i32, other: Option<&Binding>) -> String {
+    let words = soundboard::pad_words(pad, ui.global::<PadsPage>().get_pads_per_bank().max(1));
+    match other {
+        Some(binding) => tr!(
+            "The tile {name} no longer plays from {pad}, which now does this: {action}",
+            name = name,
+            pad = words,
+            action = action_summary(&binding.action)
+        ),
+        None => tr!(
+            "The tile {name} no longer plays from {pad}: its binding was removed.",
+            name = name,
+            pad = words
+        ),
+    }
+}
+
+/// Makes the pad of the tile `id` play what the tile plays now, where `was` is what it played
+/// before: a pad that does something else by now, or that has nothing, is left alone and the tile
+/// lets go of it, with a word to the person. `say` also tells what the person has to know about the
+/// pad, such as a release that it does not send.
+fn follow_pad(ui: &AppWindow, id: u32, was: &Play, say: bool) {
+    let Some((pad, console, name, play)) = soundboard::with(|s| {
         let board = s.board();
-        board.tile(id).and_then(|t| t.pad.map(|p| (p, board.play_of(t))))
+        board
+            .tile(id)
+            .and_then(|t| t.pad.map(|p| (p, t.pad_console.clone(), t.name.clone(), board.play_of(t))))
     }) else {
         return;
     };
-    if let Err(why) = app_settings::bind_tile(ui, pad, Some(play)) {
-        notify(ui, why);
+    match app_settings::bind_tile(ui, pad, console.as_deref(), Some(play), Some(was)) {
+        Ok(Bound::Done(Some(note))) if say => notify(ui, note),
+        Ok(Bound::Lost(other)) => {
+            edit(ui, |b| {
+                b.edit_tile(id, |t| {
+                    t.pad = None;
+                    t.pad_console = None;
+                })
+            });
+            notify(ui, lost_text(ui, &name, pad, other.as_ref()));
+        }
+        Err(why) => notify(ui, why),
+        Ok(_) => {}
     }
 }
 
-fn follow_every_pad(ui: &AppWindow) {
-    let ids: Vec<u32> =
-        soundboard::with(|s| s.board().tiles().filter(|t| t.pad.is_some()).map(|t| t.id).collect());
-    for id in ids {
-        follow_pad(ui, id);
-    }
-}
-
-fn let_go_of_pad(ui: &AppWindow, pad: Option<i32>) {
+/// Lets a tile that is gone, or has changed pad, give its pad up: the binding goes only if it is
+/// still the sound the tile put there.
+fn let_go_of_pad(ui: &AppWindow, pad: Option<i32>, console: Option<&str>, was: &Play) {
     if let Some(pad) = pad
-        && let Err(why) = app_settings::bind_tile(ui, pad, None)
+        && let Err(why) = app_settings::bind_tile(ui, pad, console, None, Some(was))
     {
         notify(ui, why);
     }
+}
+
+/// Gives the tile `id` the pad `wanted` of the console shown, or none. What the pad did already is
+/// named, and given back by [`undo_pad`]; another tile that had that pad loses it.
+fn give_pad(ui: &AppWindow, id: u32, wanted: Option<i32>) {
+    let shown = app_settings::shown_console(ui);
+    let Some((was_pad, was_console, play)) = soundboard::with(|s| {
+        let board = s.board();
+        board.tile(id).map(|t| (t.pad, t.pad_console.clone(), board.play_of(t)))
+    }) else {
+        return;
+    };
+    let here = was_pad.is_some() && (was_console.is_none() || was_console == shown);
+    if wanted == was_pad && (here || wanted.is_none()) {
+        return;
+    }
+    let mut replaced = None;
+    if let Some(pad) = wanted {
+        match app_settings::bind_tile(ui, pad, shown.as_deref(), Some(play.clone()), None) {
+            Ok(Bound::Done(note)) => {
+                if let Some(note) = note {
+                    notify(ui, note);
+                }
+            }
+            Ok(Bound::Replaced(previous, note)) => {
+                replaced = Some(previous);
+                if let Some(note) = note {
+                    notify(ui, note);
+                }
+            }
+            Ok(Bound::Lost(_) | Bound::Elsewhere) => return,
+            Err(why) => return notify(ui, why),
+        }
+    }
+    let_go_of_pad(ui, was_pad, was_console.as_deref(), &play);
+    let others: Vec<u32> = soundboard::with(|s| {
+        s.board()
+            .tiles()
+            .filter(|t| t.id != id && wanted.is_some() && t.pad == wanted && on_console(t, shown.as_deref()))
+            .map(|t| t.id)
+            .collect()
+    });
+    edit(ui, |b| {
+        b.edit_tile(id, |t| {
+            t.pad = wanted;
+            t.pad_console = wanted.and(shown.clone());
+        });
+        for other in &others {
+            b.edit_tile(*other, |t| {
+                t.pad = None;
+                t.pad_console = None;
+            });
+        }
+    });
+    let taken = match (replaced, wanted) {
+        (Some(previous), Some(pad)) => {
+            let words = soundboard::pad_words(pad, ui.global::<PadsPage>().get_pads_per_bank().max(1));
+            let text = tr!(
+                "The sound took the place of this action of {pad}: {action}",
+                pad = words,
+                action = action_summary(&previous.action)
+            );
+            Some(Taken { tile: id, pad, console: shown, previous, before: (was_pad, was_console), text })
+        }
+        _ => None,
+    };
+    ui.state::<Shown>().borrow_mut().taken = taken;
+}
+
+/// Gives the action that a tile replaced back to its pad, and the tile its former pad.
+fn undo_pad(ui: &AppWindow) {
+    let Some(taken) = ui.state::<Shown>().borrow_mut().taken.take() else { return };
+    let Some(play) = play_of(taken.tile) else { return };
+    match app_settings::give_back(ui, taken.pad, taken.console.as_deref(), &taken.previous, &play) {
+        Ok(true) => {}
+        Ok(false) => notify(ui, tr!("The pad does something else by now, so it was left as it is.")),
+        Err(why) => notify(ui, why),
+    }
+    let shown = app_settings::shown_console(ui);
+    let (before, console) = taken.before;
+    let back = before.filter(|_| console.is_none() || console == shown);
+    give_pad(ui, taken.tile, back);
+}
+
+/// Makes every tile that has a pad follow the output of the board, where `before` is what each
+/// played before.
+fn follow_every_pad(ui: &AppWindow, before: &[(u32, Play)]) {
+    for (id, was) in before {
+        follow_pad(ui, *id, was, false);
+    }
+}
+
+/// Converts the sounds that need it, one at a time and away from the interface: dropping many
+/// files at once must not start as many conversions.
+static WARM: LazyLock<Mutex<mpsc::Sender<PathBuf>>> = LazyLock::new(|| {
+    Mutex::new(worker(|file: PathBuf| {
+        let _ = sounds::playable(&file);
+    }))
+});
+
+/// Starts the one thread that does `work` on what is sent, in order.
+fn worker<T: Send + 'static>(mut work: impl FnMut(T) + Send + 'static) -> mpsc::Sender<T> {
+    let (sender, queue) = mpsc::channel::<T>();
+    std::thread::spawn(move || {
+        for item in queue {
+            work(item);
+        }
+    });
+    sender
 }
 
 fn warm_up(file: &Path) {
     if crate::paths::is_demo() || !file.is_file() {
         return;
     }
-    let file = file.to_path_buf();
-    std::thread::spawn(move || {
-        let _ = sounds::playable(&file);
-    });
+    let sender = WARM.lock().unwrap_or_else(PoisonError::into_inner);
+    let _ = sender.send(file.to_path_buf());
 }
 
 fn add_files(ui: &AppWindow, files: &[PathBuf], before: Option<u32>) {
@@ -462,14 +738,32 @@ pub fn wire(ui: &AppWindow) {
     });
     let weak = ui.as_weak();
     page.on_press(move |id| {
-        if let Some(ui) = weak.upgrade() {
-            trigger(&ui, id, Gesture::Press);
+        let Some(ui) = weak.upgrade() else { return };
+        let holds = tile_id(id)
+            .filter(|t| soundboard::with(|s| s.board().tile(*t).is_some_and(|x| x.mode == SoundMode::Hold)));
+        if let Some(tile) = holds {
+            ui.state::<Shown>().borrow_mut().held.push(tile);
         }
+        trigger(&ui, id, Gesture::Press);
     });
     let weak = ui.as_weak();
     page.on_release(move |id| {
-        if let Some(ui) = weak.upgrade() {
+        let (Some(ui), Some(tile)) = (weak.upgrade(), tile_id(id)) else { return };
+        let state = ui.state::<Shown>();
+        let held = {
+            let mut state = state.borrow_mut();
+            let before = state.held.len();
+            state.held.retain(|t| *t != tile);
+            state.held.len() != before
+        };
+        if held {
             trigger(&ui, id, Gesture::Release);
+        }
+    });
+    let weak = ui.as_weak();
+    page.on_release_held(move || {
+        if let Some(ui) = weak.upgrade() {
+            release_held(&ui);
         }
     });
     let weak = ui.as_weak();
@@ -526,13 +820,15 @@ pub fn wire(ui: &AppWindow) {
     });
     let weak = ui.as_weak();
     page.on_rename_tile(move |id, name| {
-        let (Some(ui), Some(id)) = (weak.upgrade(), tile_id(id)) else { return };
-        let same = soundboard::with(|s| s.board().tile(id).is_none_or(|t| t.name == name.trim()));
-        if same {
-            return;
+        if let (Some(ui), Some(id)) = (weak.upgrade(), tile_id(id)) {
+            rename_tile(&ui, id, name.as_str());
         }
-        edit(&ui, |b| b.rename_tile(id, &name));
-        refresh(&ui);
+    });
+    let weak = ui.as_weak();
+    page.on_tile_name_typed(move |id, name| {
+        if let (Some(ui), Some(id)) = (weak.upgrade(), tile_id(id)) {
+            remember_typed(&ui, Typed::Tile(id, name.to_string()));
+        }
     });
     let weak = ui.as_weak();
     page.on_set_colour(move |id, index| {
@@ -548,16 +844,22 @@ pub fn wire(ui: &AppWindow) {
     page.on_set_volume(move |id, volume| {
         let (Some(ui), Some(id)) = (weak.upgrade(), tile_id(id)) else { return };
         let volume = u8::try_from(volume.clamp(0, 100)).unwrap_or(100);
+        let was = play_of(id);
         edit(&ui, |b| b.edit_tile(id, |t| t.volume = volume));
-        follow_pad(&ui, id);
+        if let Some(was) = was {
+            follow_pad(&ui, id, &was, false);
+        }
         refresh(&ui);
     });
     let weak = ui.as_weak();
     page.on_set_mode(move |id, mode| {
         let (Some(ui), Some(id)) = (weak.upgrade(), tile_id(id)) else { return };
         let mode = SoundMode::from_index(mode);
+        let was = play_of(id);
         edit(&ui, |b| b.edit_tile(id, |t| t.mode = mode));
-        follow_pad(&ui, id);
+        if let Some(was) = was {
+            follow_pad(&ui, id, &was, mode == SoundMode::Hold);
+        }
         refresh(&ui);
     });
     let weak = ui.as_weak();
@@ -569,31 +871,24 @@ pub fn wire(ui: &AppWindow) {
     let weak = ui.as_weak();
     page.on_set_pad(move |id, choice| {
         let (Some(ui), Some(id)) = (weak.upgrade(), tile_id(id)) else { return };
-        let wanted: Option<i32> = usize::try_from(choice)
-            .ok()
-            .and_then(|c| c.checked_sub(1))
-            .and_then(|c| ui.state::<Shown>().borrow().pads.get(c).copied());
-        let before = soundboard::with(|s| s.board().tile(id).and_then(|t| t.pad));
-        if before == wanted {
-            refresh(&ui);
-            return;
+        let (wanted, stale_pick) = {
+            let state = ui.state::<Shown>();
+            let state = state.borrow();
+            let at = usize::try_from(choice).ok().and_then(|c| c.checked_sub(1));
+            let stale = state.stale && at.is_some_and(|a| a + 1 == state.pads.len());
+            (at.and_then(|a| state.pads.get(a).copied()), stale)
+        };
+        if !stale_pick {
+            give_pad(&ui, id, wanted);
         }
-        if let Some(pad) = wanted {
-            let play = soundboard::with(|s| s.board().tile(id).map(|t| s.board().play_of(t)));
-            let Some(play) = play else { return };
-            match app_settings::bind_tile(&ui, pad, Some(play)) {
-                Ok(None) => {}
-                Ok(Some(note)) => notify(&ui, note),
-                Err(why) => {
-                    notify(&ui, why);
-                    refresh(&ui);
-                    return;
-                }
-            }
-        }
-        let_go_of_pad(&ui, before);
-        edit(&ui, |b| b.edit_tile(id, |t| t.pad = wanted));
         refresh(&ui);
+    });
+    let weak = ui.as_weak();
+    page.on_undo_pad(move || {
+        if let Some(ui) = weak.upgrade() {
+            undo_pad(&ui);
+            refresh(&ui);
+        }
     });
     let weak = ui.as_weak();
     page.on_move_to_page(move |id, to| {
@@ -605,9 +900,13 @@ pub fn wire(ui: &AppWindow) {
     let weak = ui.as_weak();
     page.on_remove_tile(move |id| {
         let (Some(ui), Some(id)) = (weak.upgrade(), tile_id(id)) else { return };
+        flush_typed(&ui);
+        let was = play_of(id);
         soundboard::stop(Some(id));
         let gone = edit(&ui, |b| b.remove_tile(id));
-        let_go_of_pad(&ui, gone.and_then(|t| t.pad));
+        if let (Some(tile), Some(was)) = (gone, was) {
+            let_go_of_pad(&ui, tile.pad, tile.pad_console.as_deref(), &was);
+        }
         refresh(&ui);
     });
     let weak = ui.as_weak();
@@ -616,9 +915,12 @@ pub fn wire(ui: &AppWindow) {
         let Some(id) = tile_id(ui.global::<Soundboard>().get_library_tile()) else { return };
         let file = PathBuf::from(path.as_str());
         warm_up(&file);
+        let was = play_of(id);
         soundboard::stop(Some(id));
         edit(&ui, |b| b.edit_tile(id, |t| t.file = file.clone()));
-        follow_pad(&ui, id);
+        if let Some(was) = was {
+            follow_pad(&ui, id, &was, false);
+        }
         refresh(&ui);
     });
     let weak = ui.as_weak();
@@ -636,6 +938,7 @@ pub fn wire(ui: &AppWindow) {
     let weak = ui.as_weak();
     page.on_add_page(move || {
         let Some(ui) = weak.upgrade() else { return };
+        flush_typed(&ui);
         let at = edit(&ui, |b| b.add_page(""));
         let page = ui.global::<Soundboard>();
         page.set_page(i32::try_from(at).unwrap_or(0));
@@ -645,6 +948,7 @@ pub fn wire(ui: &AppWindow) {
     let weak = ui.as_weak();
     page.on_select_page(move |at| {
         let Some(ui) = weak.upgrade() else { return };
+        flush_typed(&ui);
         let page = ui.global::<Soundboard>();
         page.set_page(at);
         page.set_selected(-1);
@@ -652,26 +956,36 @@ pub fn wire(ui: &AppWindow) {
     });
     let weak = ui.as_weak();
     page.on_rename_page(move |at, name| {
-        let (Some(ui), Ok(at)) = (weak.upgrade(), usize::try_from(at)) else { return };
-        let same = soundboard::with(|s| s.board().pages.get(at).is_none_or(|p| p.name == name.trim()));
-        if same {
-            return;
+        if let (Some(ui), Ok(at)) = (weak.upgrade(), usize::try_from(at)) {
+            rename_page(&ui, at, name.as_str());
         }
-        edit(&ui, |b| b.rename_page(at, &name));
-        refresh(&ui);
+    });
+    let weak = ui.as_weak();
+    page.on_page_name_typed(move |at, name| {
+        if let (Some(ui), Ok(at)) = (weak.upgrade(), usize::try_from(at)) {
+            remember_typed(&ui, Typed::Page(at, name.to_string()));
+        }
     });
     let weak = ui.as_weak();
     page.on_remove_page(move |at| {
         let (Some(ui), Ok(at)) = (weak.upgrade(), usize::try_from(at)) else { return };
-        let ids: Vec<u32> = soundboard::with(|s| {
-            s.board().pages.get(at).map(|p| p.tiles.iter().map(|t| t.id).collect()).unwrap_or_default()
+        flush_typed(&ui);
+        let plays: Vec<(u32, Play)> = soundboard::with(|s| {
+            let board = s.board();
+            board
+                .pages
+                .get(at)
+                .map(|p| p.tiles.iter().map(|t| (t.id, board.play_of(t))).collect())
+                .unwrap_or_default()
         });
-        for id in ids {
-            soundboard::stop(Some(id));
+        for (id, _) in &plays {
+            soundboard::stop(Some(*id));
         }
         let gone = edit(&ui, |b| b.remove_page(at));
         for tile in gone.iter().flat_map(|p| p.tiles.iter()) {
-            let_go_of_pad(&ui, tile.pad);
+            if let Some((_, was)) = plays.iter().find(|(id, _)| *id == tile.id) {
+                let_go_of_pad(&ui, tile.pad, tile.pad_console.as_deref(), was);
+            }
         }
         let page = ui.global::<Soundboard>();
         page.set_selected(-1);
@@ -684,8 +998,12 @@ pub fn wire(ui: &AppWindow) {
             .ok()
             .and_then(|c| ui.state::<Shown>().borrow().outputs.get(c).map(|o| o.node.clone()));
         let Some(node) = node else { return };
+        let before: Vec<(u32, Play)> = soundboard::with(|s| {
+            let board = s.board();
+            board.tiles().filter(|t| t.pad.is_some()).map(|t| (t.id, board.play_of(t))).collect()
+        });
         edit(&ui, |b| b.output = node);
-        follow_every_pad(&ui);
+        follow_every_pad(&ui, &before);
         refresh(&ui);
     });
     let weak = ui.as_weak();
@@ -747,5 +1065,45 @@ mod tests {
         assert_eq!(model.row_data(0).map(|t| t.id), Some(2));
         sync(&model, Vec::new());
         assert_eq!(model.row_count(), 0);
+    }
+
+    #[test]
+    fn a_pad_belongs_to_the_console_it_was_chosen_on() {
+        let mut board = Board::default();
+        let id = board.add_tile(0, None, Path::new("/s/a.wav")).expect("added");
+        let mut tile = board.tile(id).cloned().expect("tile");
+        assert!(
+            on_console(&tile, Some("a1")) && on_console(&tile, None),
+            "made before consoles were told apart"
+        );
+        tile.pad_console = Some("a1".into());
+        assert!(on_console(&tile, Some("a1")));
+        assert!(!on_console(&tile, Some("b2")));
+        assert!(!on_console(&tile, None));
+    }
+
+    #[test]
+    fn a_name_being_typed_is_told_apart_by_the_field() {
+        let tile = Typed::Tile(3, "Horn".into());
+        assert!(tile.same_field(&Typed::Tile(3, "Horn 2".into())));
+        assert!(!tile.same_field(&Typed::Tile(4, "Horn".into())));
+        assert!(!tile.same_field(&Typed::Page(3, "Horn".into())));
+        assert!(Typed::Page(1, "a".into()).same_field(&Typed::Page(1, "b".into())));
+    }
+
+    #[test]
+    fn queued_work_is_done_by_one_thread_in_order() {
+        let (done, results) = mpsc::channel();
+        let sender = worker(move |n: u32| {
+            let _ = done.send((n, std::thread::current().id()));
+        });
+        for n in 0..50 {
+            sender.send(n).expect("queued");
+        }
+        let seen: Vec<_> =
+            (0..50).map(|_| results.recv_timeout(Duration::from_secs(5)).expect("done")).collect();
+        assert!(seen.iter().map(|(n, _)| *n).eq(0..50));
+        assert!(seen.iter().all(|(_, thread)| *thread == seen[0].1));
+        assert_ne!(seen[0].1, std::thread::current().id());
     }
 }

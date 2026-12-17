@@ -22,7 +22,16 @@ All notable changes to this project are written here. The format follows
 - A tile can be sent to a pad of the console through the usual sending of sounds, and a sound pad whose sound is in
   the library can be added to the board from its menu.
 - The board is kept in `soundboard.json` of the data folder, written to a temporary file then renamed. A file that
-  cannot be read is never overwritten.
+  cannot be read, or that a newer version wrote, is shown as far as it can be read and never overwritten.
+- A tile only touches the binding of its pad while that binding is exactly the sound the tile put there. If the pad
+  does something else by then, or its binding was removed, the tile lets go of the pad and says which action it
+  does now. Taking a pad that already does something names the action that goes and offers "Undo". A pad is tied
+  to its console, and two tiles never share one. A Hold tile on a pad that sends no release says so.
+- A sound that was stopped while its file was still being converted does not start afterwards, and a held sound
+  always ends when it is let go. A held tile cannot be dragged outside editing, and the key E, closing the board or
+  editing lets it go. A name being typed is kept when another tile, the page or the board is opened. Dropping many
+  files converts them one at a time. An error told over the network (WebSocket, OSC) never carries the path of a
+  file.
 - Arrange the channels. The key at the top of the Channels page opens the faders of the console in their order,
   physical then virtual, each with its number, colour, icon, source and the name you gave it, and beside them
   the sources that are on no fader. Drag a source onto a fader, or a fader onto
