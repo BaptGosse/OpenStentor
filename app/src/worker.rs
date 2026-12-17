@@ -21,8 +21,8 @@ use openstentor_device::{
 use openstentor_protocol::{Change, Node, Value};
 
 use crate::backend::Backend;
-use crate::channel_names::Names;
 use crate::board::{BoardUpdate, ImportOptions, Scope};
+use crate::channel_names::Names;
 use crate::connection::{self, ConnectionInfo, Loss, Platform, StorageLent, TransferMarker};
 use crate::consoles::{Bases, Home, Registry};
 use crate::fleet::{Seat, SessionId};

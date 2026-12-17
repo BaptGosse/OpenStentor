@@ -123,7 +123,8 @@ mod tests {
     fn what_an_output_plays_is_kept_cell_by_cell_whatever_its_mode() {
         let tree = tree();
         let own = MixProfile::capture(&tree, 1, "Podcast").expect("profile");
-        let state = |p: &MixProfile, source: i64| p.cells.iter().find(|c| c.source == source).map(|c| c.state);
+        let state =
+            |p: &MixProfile, source: i64| p.cells.iter().find(|c| c.source == source).map(|c| c.state);
         assert_eq!(state(&own, 12), Some(CellState::Disabled));
         assert_eq!(state(&own, 13), Some(CellState::Unlinked));
         let main = MixProfile::capture(&tree, 0, "All").expect("profile");

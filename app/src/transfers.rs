@@ -2342,7 +2342,11 @@ mod tests {
             let backend = Backend::connect(console.with_volume(volume.clone()), None, CONNECT_TIMEOUT)
                 .expect("connect");
             let (jobs, rx) = mpsc::channel();
-            let ctx = Context { home: home(dir.path(), &dir.path().join("cache")), jobs, names: Default::default() };
+            let ctx = Context {
+                home: home(dir.path(), &dir.path().join("cache")),
+                jobs,
+                names: Default::default(),
+            };
             Harness {
                 backend,
                 rx,

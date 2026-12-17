@@ -1026,7 +1026,9 @@ fn wire_profiles(g: &MixesPage<'_>, weak: &WeakWindow) {
                 let shown = profile.name.clone();
                 match with_kept(&ui, |k| k.profiles.save(profile)) {
                     Ok(false) => tr!("Saved “{name}” from {output}.", name = shown, output = out),
-                    Ok(true) => tr!("Replaced “{name}” by what {output} plays now.", name = shown, output = out),
+                    Ok(true) => {
+                        tr!("Replaced “{name}” by what {output} plays now.", name = shown, output = out)
+                    }
                     Err(e) => tr!("The mix could not be kept: {error}", error = e),
                 }
             }
@@ -1057,7 +1059,11 @@ fn wire_profiles(g: &MixesPage<'_>, weak: &WeakWindow) {
         let out = OutputKind::from_index(output).plain_name();
         let Some(preview) = profile.preview(&tree, output).filter(|p| !p.is_empty()) else {
             with_kept(&ui, |k| {
-                k.message = tr!("Nothing to change: {output} already plays “{name}”.", output = out, name = profile.name)
+                k.message = tr!(
+                    "Nothing to change: {output} already plays “{name}”.",
+                    output = out,
+                    name = profile.name
+                )
             });
             render(&ui);
             return;

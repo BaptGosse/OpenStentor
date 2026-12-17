@@ -17,8 +17,8 @@ use openstentor_app::api::types::{
     StateInfo,
 };
 use openstentor_app::backend::Backend;
-use openstentor_app::cli::{self, Action, Cli, DemoModel, Run, Task, Toggled};
 use openstentor_app::channel_names::Names;
+use openstentor_app::cli::{self, Action, Cli, DemoModel, Run, Task, Toggled};
 use openstentor_app::consoles::{self, Bases, Registry};
 use openstentor_app::worker::Link;
 use openstentor_app::{gui, paths, platform};

@@ -73,7 +73,9 @@ impl ChannelNames {
     /// The name shown for the first channel that plays `source`, if it has one.
     pub fn for_source(&self, tree: &Node, source: i64) -> Option<&str> {
         let count = tree.children_named("CHANNEL").count();
-        (0..count).filter(|c| inputs::channel_source(tree, *c) == Some(source)).find_map(|c| self.name(tree, c))
+        (0..count)
+            .filter(|c| inputs::channel_source(tree, *c) == Some(source))
+            .find_map(|c| self.name(tree, c))
     }
 
     /// What `channel` is called on screen: its name, else the name of its source. Empty when it
@@ -228,6 +230,9 @@ mod tests {
             (0, Given { name: "  Alice  ".into(), source: 0 }),
             (1, Given { name: "   ".into(), source: 1 }),
         ]);
-        assert_eq!(names.entries().map(|(c, g)| (c, g.name.clone())).collect::<Vec<_>>(), [(0, "Alice".into())]);
+        assert_eq!(
+            names.entries().map(|(c, g)| (c, g.name.clone())).collect::<Vec<_>>(),
+            [(0, "Alice".into())]
+        );
     }
 }

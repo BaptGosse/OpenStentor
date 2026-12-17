@@ -1039,7 +1039,11 @@ mod tests {
         assert_eq!(rate(Format::Flac, Some(44_100), Loudness::AsRecorded), (Some("44100".into()), 44_100));
         assert_eq!(rate(Format::Mp3, Some(48_000), Loudness::AsRecorded), (Some("48000".into()), 48_000));
         assert_eq!(rate(Format::Opus, Some(44_100), Loudness::AsRecorded), (Some("48000".into()), 48_000));
-        assert_eq!(rate(Format::Flac, None, Loudness::AsRecorded), (None, 48_000), "as recorded asks nothing");
+        assert_eq!(
+            rate(Format::Flac, None, Loudness::AsRecorded),
+            (None, 48_000),
+            "as recorded asks nothing"
+        );
         assert_eq!(rate(Format::Flac, None, Loudness::Podcast).0, Some("48000".into()));
         let mut high = item(vec![(0.0, 100.0)]);
         high.rate = 96_000;
@@ -1091,7 +1095,11 @@ mod tests {
         let outcome = run(&wav, None, &AtomicBool::new(false), |_| {});
         assert!(outcome.written.is_empty() && !outcome.cancelled);
         assert_eq!(outcome.failed.len(), 1);
-        assert_eq!(fs::read_dir(&wav.destination).expect("folder").count(), 0, "no file, not even a partial one");
+        assert_eq!(
+            fs::read_dir(&wav.destination).expect("folder").count(),
+            0,
+            "no file, not even a partial one"
+        );
     }
 
     #[test]

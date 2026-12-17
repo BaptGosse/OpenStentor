@@ -342,7 +342,9 @@ pub fn push(ui: &AppWindow, st: &State) {
     set_rows(page.get_loudness_rows(), loud, |m| page.set_loudness_rows(m));
     page.set_loudness(Loudness::ALL.iter().position(|l| *l == loudness_of(st)).unwrap_or(0) as i32);
     set_rows(page.get_rate_rows(), rate_rows(st), |m| page.set_rate_rows(m));
-    page.set_rate(rate_of(st).and_then(|r| export::RATES.iter().position(|x| *x == r)).map_or(0, |i| i as i32 + 1));
+    page.set_rate(
+        rate_of(st).and_then(|r| export::RATES.iter().position(|x| *x == r)).map_or(0, |i| i as i32 + 1),
+    );
     page.set_tag_title(effective_title(st).into());
     page.set_tag_author(st.settings.author.as_str().into());
     page.set_tag_show(st.settings.show.as_str().into());

@@ -452,9 +452,7 @@ impl Shared {
 
     fn bindings_rows(&self, prefs: &Preferences) -> Vec<BindingRow> {
         let given: Vec<Option<String>> = self.ui().map(|ui| given_names(&ui)).unwrap_or_default();
-        let name_of = |n: i32| {
-            usize::try_from(n - 1).ok().and_then(|i| given.get(i).cloned().flatten())
-        };
+        let name_of = |n: i32| usize::try_from(n - 1).ok().and_then(|i| given.get(i).cloned().flatten());
         prefs
             .midi_bindings
             .iter()
