@@ -1,0 +1,163 @@
+{
+ "tag_name": "v0.1.0",
+ "published_at": "2026-12-18T09:00:00Z",
+ "html_url": "https://github.com/BaptGosse/OpenStentor/releases/tag/v0.1.0",
+ "assets": [
+  {
+   "name": "openstentor-0.1.0-1.fc44.x86_64.rpm",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor-0.1.0-1.fc44.x86_64.rpm",
+   "size": 3000000,
+   "digest": "sha256:aa8b6996b5de20cd27410176852499bbddc1e7878519de5e767d891de28886d7"
+  },
+  {
+   "name": "openstentor-0.1.0-1.fc44.aarch64.rpm",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor-0.1.0-1.fc44.aarch64.rpm",
+   "size": 4007919,
+   "digest": "sha256:7ce9b726d604f4462ec3dcc9ea254fa01f5856ce0ab93a64f9f78b767e9f5adf"
+  },
+  {
+   "name": "openstentor_0.1.0_amd64.deb",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor_0.1.0_amd64.deb",
+   "size": 5015838,
+   "digest": "sha256:9747fe027471a9127aa3cebebf1234d432b5a02b80e0969d24a4ed81ad5dca22"
+  },
+  {
+   "name": "openstentor_0.1.0_arm64.deb",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor_0.1.0_arm64.deb",
+   "size": 6023757,
+   "digest": "sha256:38fa522fe79eb15cca6b93f2fb6b2de1bde097d9e53cc0625cabcb7c30d03a2d"
+  },
+  {
+   "name": "openstentor_0.1.0_armhf.deb",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor_0.1.0_armhf.deb",
+   "size": 7031676,
+   "digest": "sha256:67e43342c8c1361c6cdac8920b2f1ce87db1d51bf46acf225c29efc4775f3981"
+  },
+  {
+   "name": "openstentor_0.1.0_riscv64.deb",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor_0.1.0_riscv64.deb",
+   "size": 8039595,
+   "digest": "sha256:69c28269fb2524d1bf274920053629d38f74eb07d3c3098bdac5e0b9e6f0bee4"
+  },
+  {
+   "name": "openstentor_0.1.0_i386.deb",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor_0.1.0_i386.deb",
+   "size": 9047514,
+   "digest": "sha256:ed0b6d887f78c9f59a3afc1699ec2107d1c2dc710432de3b947dad36f5a6dec5"
+  },
+  {
+   "name": "OpenStentor-0.1.0-x86_64.AppImage",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/OpenStentor-0.1.0-x86_64.AppImage",
+   "size": 10055433,
+   "digest": "sha256:78bde3a6f4d4cf68597d63b16f7110c4d1c63de203de0cb31de27f7688b9ac46"
+  },
+  {
+   "name": "OpenStentor-0.1.0-aarch64.AppImage",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/OpenStentor-0.1.0-aarch64.AppImage",
+   "size": 11063352,
+   "digest": "sha256:6a91ce954b63293a84345cd0846f1e2aed45a656904f545f4dc338e3174e7dee"
+  },
+  {
+   "name": "openstentor-0.1.0-linux-x86_64.tar.gz",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor-0.1.0-linux-x86_64.tar.gz",
+   "size": 12071271,
+   "digest": "sha256:86c025ba6b68ae2e3eb8d6663be7ec0e388e332836cacd3e82ab444b6b1bca91"
+  },
+  {
+   "name": "openstentor-0.1.0-linux-aarch64.tar.gz",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor-0.1.0-linux-aarch64.tar.gz",
+   "size": 13079190,
+   "digest": "sha256:f5a101b65b9e8bddc2d13df738833e8eccd70932de62f012ac2a2aefdc9f0b56"
+  },
+  {
+   "name": "openstentor-0.1.0-linux-armv7.tar.gz",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor-0.1.0-linux-armv7.tar.gz",
+   "size": 14087109,
+   "digest": "sha256:984c28f8c4633f9f8402e65777fde32a06c89dc3e362113a0cb36be95ae2dab9"
+  },
+  {
+   "name": "openstentor-0.1.0-linux-riscv64.tar.gz",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor-0.1.0-linux-riscv64.tar.gz",
+   "size": 15095028,
+   "digest": "sha256:1e5e86a4383521aa717812b172cf4233c3ad0b7b3dd701de3dacb563436101e2"
+  },
+  {
+   "name": "openstentor-0.1.0-linux-i686.tar.gz",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor-0.1.0-linux-i686.tar.gz",
+   "size": 16102947,
+   "digest": "sha256:4b3eea958515469f17a4e0923d433e21c3a7cd9923416a772305dbb92e1cbdef"
+  },
+  {
+   "name": "openstentor-0.1.0-linux-musl-x86_64.tar.gz",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor-0.1.0-linux-musl-x86_64.tar.gz",
+   "size": 17110866,
+   "digest": "sha256:21bc4e7810abc6e7a26330028806e2e24d0b8e600edbcd1ad9d5dcf7f95dcd8d"
+  },
+  {
+   "name": "openstentor-0.1.0-linux-musl-aarch64.tar.gz",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor-0.1.0-linux-musl-aarch64.tar.gz",
+   "size": 18118785,
+   "digest": "sha256:8a1b624e0cf34cb3d291728f6985140bbdcef164653279bb336d35714e2c408f"
+  },
+  {
+   "name": "openstentor-0.1.0-windows-x86_64.msi",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor-0.1.0-windows-x86_64.msi",
+   "size": 19126704,
+   "digest": "sha256:e55eaa3643345e02953350bcda9a9f2e3f61ed0448eb612bc224a0402f8f83b5"
+  },
+  {
+   "name": "openstentor-0.1.0-windows-x86_64.zip",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor-0.1.0-windows-x86_64.zip",
+   "size": 20134623,
+   "digest": "sha256:6c750af33188579e5d99a05c2e8c48c118e662a6071a31fc407bab8cce8f1e6e"
+  },
+  {
+   "name": "openstentor-0.1.0-windows-aarch64.msi",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor-0.1.0-windows-aarch64.msi",
+   "size": 21142542,
+   "digest": "sha256:aab0ccfe775550213b4da24183959979c53298f266cf5f66326bfcfc1e4a455b"
+  },
+  {
+   "name": "openstentor-0.1.0-windows-aarch64.zip",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor-0.1.0-windows-aarch64.zip",
+   "size": 22150461,
+   "digest": "sha256:074694f529d45112b3d3f8a687f2b5e22ec36ea1106627942a1ac67d2b2c264f"
+  },
+  {
+   "name": "openstentor-0.1.0-windows-i686.msi",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor-0.1.0-windows-i686.msi",
+   "size": 23158380,
+   "digest": "sha256:fcd2eee093b75aebc2eae93f604f98543bacb7e4fe4df1c73eec84c47451ca6e"
+  },
+  {
+   "name": "openstentor-0.1.0-windows-i686.zip",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor-0.1.0-windows-i686.zip",
+   "size": 24166299,
+   "digest": "sha256:863f3345e294358a309c3d54a52d65a13f2c10180265167a416e8156cbfff7aa"
+  },
+  {
+   "name": "openstentor-0.1.0-macos-universal.dmg",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor-0.1.0-macos-universal.dmg",
+   "size": 25174218,
+   "digest": "sha256:d3f366e4b3a5cd7f7531f43b2e46666b913102ea238f70b21953291f372eb691"
+  },
+  {
+   "name": "openstentor-0.1.0.tar.gz",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor-0.1.0.tar.gz",
+   "size": 26182137,
+   "digest": "sha256:a851b2b41d7744adbd0352402a021d0dfda7e8c34d20d692a9051073f18d115f"
+  },
+  {
+   "name": "openstentor-0.1.0-vendor.tar.gz",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/openstentor-0.1.0-vendor.tar.gz",
+   "size": 27190056,
+   "digest": "sha256:e0831c1ca7a43f9a38fd047bd7b3b3bf8379b0e4f88f3cc820e96c0939edcc66"
+  },
+  {
+   "name": "SHA256SUMS",
+   "browser_download_url": "https://github.com/BaptGosse/OpenStentor/releases/download/v0.1.0/SHA256SUMS",
+   "size": 28197975,
+   "digest": "sha256:e6351d3766186d2b4d187ee3c1613bf7516a35fd9b3207d9bf72fc7c2576e076"
+  }
+ ]
+}

@@ -1,11 +1,10 @@
-import { COMPATIBLE, NAME, SLUG } from '#lib/brand.ts';
+import { COMPATIBLE, NAME } from '#lib/brand.ts';
 import type { DownloadCopy, HomeCopy } from '../types.ts';
 
-const PROTECT = `sudo /usr/libexec/${SLUG}/${SLUG}-protect apply`;
 
 export const COPY: HomeCopy = {
 	title: `${NAME}: kostenlose Open-Source-App für den ${COMPATIBLE}`,
-	description: `Kostenlose Open-Source-App, die den ${COMPATIBLE} unter Linux steuert: Fader, Mixe, Pads, Aufnahmen und Shows. Windows und macOS sind in Vorbereitung.`,
+	description: `Kostenlose Open-Source-App, die den ${COMPATIBLE} unter Linux steuert: Fader, Mixe, Pads, Aufnahmen und Shows. Windows und macOS wurden noch nie auf einem echten Rechner erprobt.`,
 	note: 'Unabhängiges Projekt, nicht mit RØDE verbunden.',
 	pictured: `Abgebildete Konsole: ${COMPATIBLE}, entwickelt und hergestellt von RØDE. ${NAME} ist ein unabhängiges Projekt ohne Verbindung zu RØDE.`,
 	plain: `${NAME} ist eine kostenlose Open-Source-App zur Steuerung deines ${COMPATIBLE}.`,
@@ -67,6 +66,7 @@ export const DOWNLOAD: DownloadCopy = {
 	soonText: `Die ersten Pakete sind in Vorbereitung. Bis dahin lässt sich ${NAME} aus dem Quellcode bauen.`,
 	soonPrivate: 'Die ersten Pakete sind in Vorbereitung. Der Quellcode wird mit der ersten Version veröffentlicht.',
 	unknownText: 'GitHub hat nicht geantwortet, als diese Seite erstellt wurde, deshalb lassen sich die Dateien hier nicht auflisten.',
+	beta: 'Dies ist eine Beta-Version: Nur wenig davon wurde an einer echten Konsole bestätigt. Benutze sie nicht zum ersten Mal während einer Live-Sendung, und sichere zuerst deine Einstellungen.',
 	system: 'Betriebssystem',
 	family: 'Distribution',
 	processor: 'Prozessor',
@@ -83,23 +83,23 @@ export const DOWNLOAD: DownloadCopy = {
 	copied: 'Kopiert',
 	next: 'Danach zwei Dinge',
 	steps: [
-		{ title: 'Konsole schützen', text: 'Ohne diese Einstellung friert die Konsole ein, sobald ein Programm ihr nicht mehr zuhört. Führ den Befehl einmal aus und starte den Computer danach neu.', code: PROTECT },
+		{ title: 'Konsole schützen', text: 'Die Pakete für rpm, deb und Arch installieren einen kleinen Wächter, der die Konsole vor dem Einfrieren bewahrt, wenn ihr kein Programm mehr zuhört: Du musst nichts einstellen. Das AppImage kann das nicht, lies die Installationsanleitung.' },
 		{ title: 'Anschließen', text: `Verbinde den USB-1-Anschluss der Konsole mit dem Computer und öffne ${NAME}. Die Konsole wird von selbst gefunden.` }
 	],
-	guide: 'Installationsanleitung (auf Englisch)',
+	guide: 'Installationsanleitung',
 	every: 'Alle Dateien',
 	needsScript: 'Alle Dateien findest du auf der Download-Seite.',
 	compatible: {
 		title: 'Womit es funktioniert',
 		rows: [
 			['Konsole', `${COMPATIBLE}, untersucht mit der Firmware 1.7.7. Der Duo wurde nicht ausprobiert.`],
-			['Linux', 'Intel, AMD und ARM, 64 Bit. 32 Bit und RISC-V sind in Vorbereitung.'],
-			['Windows und macOS', 'In Vorbereitung.'],
+			['Linux', 'Intel und AMD, 64 Bit, mit einer Konsole erprobt. ARM, 32 Bit und RISC-V: noch nie erprobt.'],
+			['Windows und macOS', 'Noch nie auf einem echten Rechner erprobt.'],
 			['Anwendungen auf Fadern', 'Linux mit PipeWire.'],
 			['Firmware-Updates', 'Weiterhin an der Konsole oder mit der offiziellen App.']
 		],
 		state: `${NAME} ist noch jung, und manche Einstellungen wurden bisher nur an einer simulierten Konsole ausprobiert. Welche das sind, sagt die Liste der Funktionen, Punkt für Punkt.`,
 		features: 'Liste der Funktionen',
-		tests: 'Testergebnisse (auf Englisch)'
+		tests: 'Testergebnisse'
 	}
 };

@@ -1,11 +1,10 @@
-import { COMPATIBLE, NAME, SLUG } from '#lib/brand.ts';
+import { COMPATIBLE, NAME } from '#lib/brand.ts';
 import type { DownloadCopy, HomeCopy } from '../types.ts';
 
-const PROTECT = `sudo /usr/libexec/${SLUG}/${SLUG}-protect apply`;
 
 export const COPY: HomeCopy = {
 	title: `${NAME}：${COMPATIBLE} 开源控制软件`,
-	description: `免费开源的应用，在 Linux 上控制 ${COMPATIBLE}：推子、混音、音效垫、录音和 Show。Windows 和 macOS 版本正在准备中。`,
+	description: `免费开源的应用，在 Linux 上控制 ${COMPATIBLE}：推子、混音、音效垫、录音和 Show。Windows 和 macOS 从未在真实的机器上试过。`,
 	note: '独立项目，与 RØDE 没有关联。',
 	pictured: `图中的调音台：${COMPATIBLE}，由 RØDE 设计和制造。${NAME} 是独立项目，与 RØDE 没有任何关系。`,
 	plain: `${NAME} 是一款免费开源的应用，用来控制你的 ${COMPATIBLE}。`,
@@ -67,6 +66,7 @@ export const DOWNLOAD: DownloadCopy = {
 	soonText: `第一批安装包正在准备中。在那之前，可以从源代码编译 ${NAME}。`,
 	soonPrivate: '第一批安装包正在准备中。源代码将随第一个版本一起发布。',
 	unknownText: '生成这个页面时 GitHub 没有响应，所以这里列不出文件。',
+	beta: '这是测试版：只有很少的功能在真实的调音台上得到确认。请不要第一次就在直播中使用，并先备份你的设置。',
 	system: '系统',
 	family: '发行版',
 	processor: '处理器',
@@ -83,7 +83,7 @@ export const DOWNLOAD: DownloadCopy = {
 	copied: '已复制',
 	next: '接下来两件事',
 	steps: [
-		{ title: '保护调音台', text: '不做这项设置的话，程序一旦停止读取调音台的数据，调音台就会卡死。只需运行一次，然后重启电脑。', code: PROTECT },
+		{ title: '保护调音台', text: 'rpm、deb 和 Arch 的安装包会装上一个小小的守护程序，防止程序停止读取调音台的数据时调音台卡死：不需要任何设置。AppImage 做不到这一点，请阅读安装指南。' },
 		{ title: '接上电脑', text: `把调音台的 USB 1 接口连到电脑上，再打开 ${NAME}。它会自己找到调音台。` }
 	],
 	guide: '安装指南',
@@ -93,8 +93,8 @@ export const DOWNLOAD: DownloadCopy = {
 		title: '适用范围',
 		rows: [
 			['调音台', `${COMPATIBLE}，在固件 1.7.7 上研究过。Duo 还没有试过。`],
-			['Linux', 'Intel、AMD 和 ARM，64 位。32 位和 RISC-V 版本正在准备中。'],
-			['Windows 和 macOS', '正在准备中。'],
+			['Linux', 'Intel 和 AMD，64 位，已用调音台试过。ARM、32 位和 RISC-V：从未试过。'],
+			['Windows 和 macOS', '从未在真实的机器上试过。'],
 			['把应用分到推子上', '需要 Linux 和 PipeWire。'],
 			['固件更新', '仍然在调音台上完成，或者用官方应用。']
 		],

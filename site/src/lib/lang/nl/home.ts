@@ -1,11 +1,10 @@
-import { COMPATIBLE, NAME, SLUG } from '#lib/brand.ts';
+import { COMPATIBLE, NAME } from '#lib/brand.ts';
 import type { DownloadCopy, HomeCopy } from '../types.ts';
 
-const PROTECT = `sudo /usr/libexec/${SLUG}/${SLUG}-protect apply`;
 
 export const COPY: HomeCopy = {
 	title: `${NAME}: gratis opensource-app voor de ${COMPATIBLE}`,
-	description: `Gratis opensource-app die de ${COMPATIBLE} vanaf Linux bedient: faders, mixes, pads, opnames en shows. Windows en macOS zijn in voorbereiding.`,
+	description: `Gratis opensource-app die de ${COMPATIBLE} vanaf Linux bedient: faders, mixes, pads, opnames en shows. Windows en macOS zijn nooit op een echte machine geprobeerd.`,
 	note: 'Onafhankelijk project, niet gelieerd aan RØDE.',
 	pictured: `Afgebeelde console: ${COMPATIBLE}, ontworpen en gemaakt door RØDE. ${NAME} is een onafhankelijk project zonder enige band met RØDE.`,
 	plain: `${NAME} is een gratis opensource-app om je ${COMPATIBLE} te bedienen.`,
@@ -67,6 +66,7 @@ export const DOWNLOAD: DownloadCopy = {
 	soonText: `De eerste pakketten worden voorbereid. Tot die tijd bouw je ${NAME} zelf vanuit de broncode.`,
 	soonPrivate: 'De eerste pakketten worden voorbereid. De broncode wordt met de eerste versie gepubliceerd.',
 	unknownText: 'GitHub gaf geen antwoord toen deze pagina werd gemaakt, dus de bestanden kunnen hier niet worden getoond.',
+	beta: 'Dit is een bètaversie: er is weinig bevestigd op een echte console. Gebruik haar niet voor het eerst tijdens een live-uitzending en bewaar eerst je instellingen.',
 	system: 'Systeem',
 	family: 'Distributie',
 	processor: 'Processor',
@@ -83,23 +83,23 @@ export const DOWNLOAD: DownloadCopy = {
 	copied: 'Gekopieerd',
 	next: 'Daarna nog twee dingen',
 	steps: [
-		{ title: 'Bescherm de console', text: 'Zonder deze instelling loopt de console vast zodra een programma er niet meer naar luistert. Voer dit één keer uit en start daarna de computer opnieuw op.', code: PROTECT },
+		{ title: 'Bescherm de console', text: 'De rpm-, deb- en Arch-pakketten installeren een kleine bewaker die voorkomt dat de console vastloopt zodra een programma er niet meer naar luistert: er valt niets in te stellen. De AppImage kan dat niet, lees dus de installatiegids.' },
 		{ title: 'Sluit hem aan', text: `Verbind de USB 1-poort van de console met de computer en open ${NAME}. De app vindt de console vanzelf.` }
 	],
-	guide: 'Installatiehandleiding (in het Engels)',
+	guide: 'Installatiehandleiding',
 	every: 'Alle bestanden',
 	needsScript: 'Alle bestanden staan op de downloadpagina.',
 	compatible: {
 		title: 'Waarmee het werkt',
 		rows: [
 			['Console', `${COMPATIBLE}, onderzocht met firmware 1.7.7. De Duo is niet uitgeprobeerd.`],
-			['Linux', 'Intel, AMD en ARM, 64-bits. 32-bits en RISC-V zijn in voorbereiding.'],
-			['Windows en macOS', 'In voorbereiding.'],
+			['Linux', 'Intel en AMD, 64-bit, met een console geprobeerd. ARM, 32-bit en RISC-V: nooit geprobeerd.'],
+			['Windows en macOS', 'Nooit op een echte machine geprobeerd.'],
 			['Apps op faders', 'Linux met PipeWire.'],
 			['Firmware-updates', 'Nog steeds op de console zelf, of met de officiële app.']
 		],
 		state: `${NAME} is jong en sommige instellingen zijn tot nu toe alleen op een gesimuleerde console geprobeerd. Welke dat zijn, staat punt voor punt in de lijst met functies.`,
 		features: 'Lijst met functies',
-		tests: 'Testresultaten (in het Engels)'
+		tests: 'Testresultaten'
 	}
 };
