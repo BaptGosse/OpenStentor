@@ -451,7 +451,7 @@ impl Shared {
     }
 
     /// The bindings, with the names given to the channels of the console that this window shows.
-    fn bindings_rows(prefs: &Preferences, ui: &AppWindow) -> Vec<BindingRow> {
+    fn bindings_rows(prefs: &Preferences, ui: &Component) -> Vec<BindingRow> {
         let given = given_names(ui);
         let name_of = |n: i32| usize::try_from(n - 1).ok().and_then(|i| given.get(i).cloned().flatten());
         prefs
@@ -467,7 +467,7 @@ impl Shared {
 }
 
 /// The names the person gave to the channels of the console shown, the physical faders first.
-fn given_names(ui: &AppWindow) -> Vec<Option<String>> {
+fn given_names(ui: &Component) -> Vec<Option<String>> {
     let named = |s: crate::Strip| s.given.then(|| s.name.to_string());
     let mut all: Vec<Option<String>> = ui.get_physical_strips().iter().map(named).collect();
     all.extend(ui.get_virtual_strips().iter().map(named));
