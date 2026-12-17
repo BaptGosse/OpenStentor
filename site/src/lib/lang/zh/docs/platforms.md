@@ -18,7 +18,9 @@
 | Windows 11 | ARM64 | `aarch64-pc-windows-msvc` | 在 Windows Server 2025 上交叉编译 |
 | Windows 10 | 32 位 x86 | `i686-pc-windows-msvc` | 在 Windows Server 2025 上交叉编译 |
 | macOS 12 及更高版本 | Apple 芯片和 Intel | 两种合在一个应用里 | 在 macOS 15 上构建 |
-| FreeBSD、NetBSD | x86-64 | `x86_64-unknown-freebsd`、`x86_64-unknown-netbsd` | 只由编译器检查，没有软件包 |
+| FreeBSD 14 和 15 | x86-64 | `x86_64-unknown-freebsd` | 在各个版本的虚拟机中，生成 `.pkg` |
+| FreeBSD 14 | ARM64 | `aarch64-unknown-freebsd` | 在 Linux 上交叉编译，安装在 ARM64 虚拟机中 |
+| OpenBSD 8.0, NetBSD 11.1, DragonFly 6.4 | x86-64 | `x86_64-unknown-openbsd`, `-netbsd`, `-dragonfly` | 在虚拟机中，生成压缩包；这里失败不会影响其他部分 |
 | Linux | POWER、IBM Z（大端序） | `powerpc64le-`、`s390x-unknown-linux-gnu` | 只由编译器检查，没有软件包 |
 
 没有任何代码依赖 SSE、NEON 或内存中的字节顺序。32 位处理器需要 64 位原子指令，ARMv7 和奔腾之后的所有 x86 都有；ARMv6（Raspberry Pi 1 和 Zero）不受支持。
@@ -29,11 +31,11 @@
 
 | 功能 | Linux | Windows | macOS | BSD |
 |-|-------|---------|-------|-----|
-| 调音台：推子、音效垫、设置、Show | 可用 | written | written | 无法访问调音台；演示模式可用 |
-| 插入和拔出 | 由系统通知 | 每秒查询一次 | 每秒查询一次 | 不支持 |
-| 防卡死保护 | 守护程序或内核，打开之前会检查 | 见[下文](#freeze-protection) | 见下文 | 不适用 |
-| 多台调音台 | 支持 | 支持，连着两台时拒绝使用存储 | 与 Windows 相同 | 不支持 |
-| 音效垫存储和 SD 卡 | udisks | written | written | 不支持 |
+| 调音台：推子、音效垫、设置、Show | 可用 | written | written | FreeBSD：已编写。其他：无法访问调音台，演示可用 |
+| 插入和拔出 | 由系统通知 | 每秒查询一次 | 每秒查询一次 | FreeBSD：每两秒查找一次。其他：否 |
+| 防卡死保护 | 守护程序或内核，打开之前会检查 | 见[下文](#freeze-protection) | 见下文 | FreeBSD：见下文。其他：没有调音台 |
+| 多台调音台 | 支持 | 支持，连着两台时拒绝使用存储 | 与 Windows 相同 | FreeBSD：是，连接两台时拒绝使用存储。其他：否 |
+| 音效垫存储和 SD 卡 | udisks | written | written | FreeBSD：已挂载时可用音效垫存储，不支持存储卡。其他：否 |
 | 电平表 | PipeWire | WASAPI，written | Core Audio，written | 不支持 |
 | 在电脑上录制调音台的声音 | PipeWire | 不支持 | 不支持 | 不支持 |
 | 播放录音 | `pw-play` | 应用自己播放 | 应用自己播放 | 已安装时用 `pw-play` |
@@ -67,12 +69,15 @@
 
 检查项 E15-30 会解决这个问题。如果 OpenStentor 退出后调音台卡死，补救办法是让 OpenStentor 一直运行。
 
+在 FreeBSD 上，`hidraw(4)` 只在其节点打开期间读取中断管道，第二次打开会被拒绝（`EBUSY`）。没有观察过调音台在无人读取时是否会卡死。OpenStentor 的做法与 Windows 和 macOS 相同：第一次连接会启动一个读取器，一直保留到调音台被拔出或 OpenStentor 退出，因此其间没有别的程序能打开该节点。检查 E15-72 可以回答这个问题。
+
 ## 调音台存储
 
 调音台把它的音效垫存储和它的 SD 卡作为 USB 磁盘借给电脑。OpenStentor 根据它们的标识和文件夹来识别，绝不会碰其他任何磁盘。
 
 - Linux：`lsblk` 和 `udisksctl`。
 - Windows：通过 WMI 找到磁盘。然后用有文档记录的卷控制功能锁定并卸载它，如果还有程序打开着文件，这些操作就会失败。OpenStentor 不使用“弹出”：这个存储和控制接口、声卡属于同一个 USB 设备，Windows 会把它们全部关掉。这一步经过 Windows PowerShell；如果电脑的策略禁止 `Add-Type`（受限语言模式，S 模式的 Windows），就不能传输。
+- FreeBSD：`geom disk list` 和 `mount -p`；见 [BSD](#bsd)。
 - macOS：用 `diskutil`，并用 `system_profiler` 得到每个磁盘的 USB 标识。它没有给出信息时，就只靠名称和文件夹来识别 SD 卡。
 
 只要这台电脑还在使用调音台的存储，调音台就不会把它收回去：OpenStentor 会先把它卸载，即使是之前运行的程序或系统挂载了它，也一样；卸载不了时会询问。macOS 会以可写方式挂载 SD 卡；OpenStentor 在读取之前，会把它重新以只读方式挂载。Windows 做不到这一点：在那里，复制期间这张卡对其他程序仍然是可写的，OpenStentor 只读取它。
@@ -102,6 +107,30 @@ openstentor --renderer software
 ```
 
 `--renderer gpu` 禁止回退。变量 `SLINT_BACKEND`（`winit-software`、`winit-femtovg`）效果相同，并且会关闭自动回退。
+
+## BSD
+
+每个 BSD 文件都在虚拟机里试过，没有连接调音台：安装、用 `--version` 启动、用模拟调音台且无显卡绘制每个页面、更新、卸载（`.github/workflows/bsd.yml`）。没有任何 BSD 见过真实的调音台。
+
+### FreeBSD
+
+调音台通过 `hidraw(4)` 连接，依据 FreeBSD 15 的 `sys/dev/hid/hidraw.c` 阅读所得。
+
+- 必须加载模块 `hidraw`（`kldload hidraw`）。14.2 及以后的内核包含 HID 堆栈的 USB 部分（`usbhid`）；更早的版本没有查看过。
+- `/dev/hidrawN` 只能打开一次（第二次打开返回 `EBUSY`），属于 root、`operator` 组，权限 0600。软件包创建 `openstentor` 组，并用一条 `devd` 规则把厂商为 `19f7` 的节点交给它。一个脚本对机器启动时已存在的节点做同样的事（[install.md](install.md#freebsd)）。
+- 报告的读写方式与 Linux 相同：每个报告一次 `read(2)`，写入的第一个字节是报告编号。写往调音台的内容就是 Linux 上的那些，出自同一段代码，顺序和节奏都一样。
+- 当写入的字节数超过输出报告所能容纳的（`ENOBUFS`），或接口没有中断输出管道（`ENODEV`）时，FreeBSD 在发送之前就拒绝写入；它不会像 Linux 那样退回到控制传输。这时调音台什么也收不到，OpenStentor 会说明这一点。
+- 调音台来自设备树（`sysctl dev.hidraw dev.hidbus dev.usbhid`）：USB 标识、序列号、版本和端口。读取报告描述符需要 `ioctl`，所以不读取：只识别表中的 USB 标识，显示多个 HID 接口的 USB 设备会被拒绝，而不是靠猜。`/dev` 里的节点每两秒查看一次。拔出会使读取以 `EIO` 结束；调音台回来时 OpenStentor 会重新连接。
+- 音效垫存储：在已挂载时使用，由你（`mount -t msdosfs`）或你的桌面挂载。OpenStentor 从不挂载磁盘，从不格式化磁盘，只卸载交给它的那个卷（`umount`，需要相应权限）。磁盘靠 `geom disk list` 里的描述和它的文件夹识别，从不靠 USB 标识：连接两台调音台时拒绝使用存储。SD 卡是 exFAT，FreeBSD 只能通过 port 读取，而且它不给出卷标：不提供。
+- 声音：安装了 PipeWire 时，试听和音效垫的声音通过 `pw-play` 播放。电平表、录制调音台的声音以及在通道之间移动应用，需要 PipeWire 在 Linux 上才通过 ALSA 提供的信息：页面会提示此系统不支持。PipeWire 的 OSS 插件没有试过。
+- 文件夹、回收站、通知和门户遵循 freedesktop 的约定，桌面提供 D-Bus 时通过它实现。
+
+### OpenBSD、NetBSD 和 DragonFly
+
+它们可以编译，窗口能用模拟调音台打开（`openstentor --demo`）。调音台本身不提供；应用会提示“这个系统暂时还无法访问调音台。”没有动手实现，因为猜错会写到真实的调音台上：
+
+- OpenBSD 和 NetBSD（`sys/dev/usb/uhid.c`、`sys/dev/hid/uhid.c`）为接口的每个报告编号挂一个 `uhid` 节点。调音台用了四个（1 到 4）：传输层要打开四个节点，并且写入时不带报告编号，由节点自己加上。这些都没有试过，而且没有 `ioctl` 就无从得知哪个节点对应哪台调音台。
+- DragonFly 沿用 FreeBSD 以前的 `uhid(4)`，这里没有阅读过。
 
 ## 代码在哪里
 
