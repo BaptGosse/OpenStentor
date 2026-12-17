@@ -10,9 +10,10 @@
 
 | 系统 | 处理器 | 首选文件 | 其他文件 |
 |------|--------|----------|----------|
-| Windows 10、11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `.zip`，无需安装 |
-|Windows 11|ARM64|`openstentor-<version>-windows-aarch64.msi`|`.zip`|
-| Windows 10 | 32 位 x86 | `openstentor-<version>-windows-i686.msi` | `.zip` |
+| Windows 10、11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `.zip`，无需安装；`openstentor-<version>-windows-setup.exe`，适用于任何处理器 |
+| Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | `.zip`；同一个 `-windows-setup.exe` |
+| Windows 10 | 32 位 x86 | `openstentor-<version>-windows-i686.msi` | `.zip`；同一个 `-windows-setup.exe` |
+| Windows 10、11 | 三种都适用 | `openstentor-<version>-windows.msixbundle`，签名之后才提供 | 旁边的 `openstentor-<version>-windows.appinstaller` |
 | macOS 12 及更高版本 | Apple 芯片和 Intel | `openstentor-<version>-macos-universal.dmg` | |
 | Linux，glibc 2.35 及更高版本 | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`、`openstentor-<version>-1.*.x86_64.rpm`、`openstentor-<version>-linux-x86_64.tar.gz`、`openstentor-<version>-1-x86_64.pkg.tar.zst` |
 | Linux，glibc 2.35 及更高版本 | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`、`openstentor-<version>-1.*.aarch64.rpm`、`openstentor-<version>-linux-aarch64.tar.gz`、`openstentor-<version>-1-aarch64.pkg.tar.zst` |
@@ -26,9 +27,39 @@
 
 ## Windows
 
-打开 `.msi`，按提示操作。安装后，OpenStentor 会出现在开始菜单里，`openstentor` 命令则可以在新打开的终端中使用。这个文件还没有签名：Windows 会显示“Windows 已保护你的电脑”，请选择“更多信息”，再选择“仍要运行”。
+OpenStentor 只为 Windows 10 和 11 构建：Rust 从 1.78 起要求 Windows 10，而且这个程序从未在更旧的系统上试过。
 
-如果用 `.zip`，解压到任意位置，打开 `OpenStentor.exe` 即可；命令行程序是 `bin\openstentor.exe`。两种方式下，设置和 Show 都保存在 `%APPDATA%\openstentor` 中。
+有三种安装方式，外观和结果都一样：
+
+- **`.msi`**（推荐）：打开它，按向导操作。向导会询问安装文件夹，询问是否在开始菜单和桌面上添加快捷方式、是否让 `openstentor` 命令在新终端中可用，最后还会提示打开 OpenStentor。向导使用 Windows 的语言：英语、法语、德语、西班牙语、意大利语、荷兰语、俄语、简体中文和丹麦语。旧版本（包括 0.1.0）会被替换，“已安装的应用”里只保留一个条目。
+- **`-windows-setup.exe`**：一个文件适用于三种处理器。它会选出合适的 MSI，以同样的语言显示同样的页面，并完成安装。卸载同样在“已安装的应用”里进行，和 MSI 一样，那里只留下 MSI 这一个条目。它的体积约为 MSI 的三倍，因为三个 MSI 都在里面。
+- **`.zip`**：解压到任意位置，打开 `OpenStentor.exe`；命令行程序是 `bin\openstentor.exe`。
+
+静默安装，适用于脚本和成批的电脑：
+
+```
+msiexec /i openstentor-<version>-windows-x86_64.msi /qn
+msiexec /i openstentor-<version>-windows-x86_64.msi /qn DESKTOPSHORTCUT=1 STARTMENUSHORTCUT=0 ADDTOPATH=0 INSTALLFOLDER="D:\OpenStentor"
+openstentor-<version>-windows-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /TASKS="desktop,startmenu,path" /DIR="D:\OpenStentor"
+msiexec /x openstentor-<version>-windows-x86_64.msi /qn
+```
+
+卸载 OpenStentor 绝不会删除你的 Show、声音和设置：它们仍保存在 `%APPDATA%\openstentor` 中，向导会在删除任何内容之前说明这一点。
+
+这些文件还没有签名：Windows 会显示“Windows 已保护你的电脑”，请选择“更多信息”，再选择“仍要运行”。
+
+**MSIX。** `.msixbundle` 是 Microsoft Store 以及 Windows 11 中“安装”按钮所用的格式。签名之前不会提供给任何人，因为 Windows 会拒绝未签名或由陌生人签名的包。
+一旦有了证书（密钥 `MSIX_CERTIFICATE` 和 `MSIX_CERTIFICATE_PASSWORD`，变量 `MSIX_IDENTITY_NAME` 和 `MSIX_PUBLISHER`），这个包就会被签名，并附带一个由网站提供的 `.appinstaller`；双击它就会安装这个包并保持更新。在 Store 里，由 Microsoft 签名。与 MSI 相比有这些变化：
+
+| | MSI、setup、zip | MSIX |
+|-|-----------------|------|
+| 程序所在位置 | `C:\Program Files\OpenStentor` | `C:\Program Files\WindowsApps`，只读 |
+| Show、声音、资料库 | `%APPDATA%\openstentor` | `Documents\openstentor`，这样删除包时它们会保留 |
+| 设置和缓存 | `%APPDATA%`、`%LOCALAPPDATA%` | 同样的文件夹，但归该包私有，随包一起删除 |
+| 登录时启动 | 注册表的 `Run` 键 | 该包的启动任务（设置、应用、启动） |
+| `openstentor` 命令 | `PATH` | 一个执行别名，不修改 `PATH` |
+
+MSIX 第一次运行时，会把 `%APPDATA%\openstentor` 里的 Show 和资料库复制到 `Documents\openstentor`，原件留在原处。两种格式可以并排安装；只保留一种即可。
 
 转换声音需要 ffmpeg：`winget install Gyan.FFmpeg`。
 

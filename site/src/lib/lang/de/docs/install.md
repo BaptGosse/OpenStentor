@@ -12,9 +12,10 @@ aus System und Prozessor berechnen lässt:
 
 | System | Prozessor | Bevorzugte Datei | Weitere Dateien |
 |--------|-----------|------------------|-----------------|
-| Windows 10, 11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `.zip`, ohne Installation |
-| Windows 11 | ARM64      | `openstentor-<version>-windows-aarch64.msi` | `.zip` |
-| Windows 10 | 32-Bit-x86 | `openstentor-<version>-windows-i686.msi` | `.zip` |
+| Windows 10, 11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `.zip`, ohne Installation; `openstentor-<version>-windows-setup.exe`, jeder Prozessor |
+| Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | `.zip`; dieselbe `-windows-setup.exe` |
+| Windows 10 | 32-Bit-x86 | `openstentor-<version>-windows-i686.msi` | `.zip`; dieselbe `-windows-setup.exe` |
+| Windows 10, 11 | alle drei | `openstentor-<version>-windows.msixbundle`, erst wenn sie signiert ist | `openstentor-<version>-windows.appinstaller` daneben |
 | macOS 12 und neuer | Apple Silicon und Intel | `openstentor-<version>-macos-universal.dmg` | |
 | Linux, glibc 2.35 und neuer | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.*.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz`, `openstentor-<version>-1-x86_64.pkg.tar.zst` |
 | Linux, glibc 2.35 und neuer | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`, `openstentor-<version>-1.*.aarch64.rpm`, `openstentor-<version>-linux-aarch64.tar.gz`, `openstentor-<version>-1-aarch64.pkg.tar.zst` |
@@ -29,12 +30,51 @@ aus System und Prozessor berechnen lässt:
 
 ## Windows
 
-Öffne die `.msi` und folge den Schritten. Sie legt OpenStentor im Startmenü ab und den Befehl `openstentor` in neuen Terminals an.
-Die Datei ist noch nicht signiert: Windows zeigt „Der Computer wurde durch Windows geschützt“. Wähle „Weitere Informationen“ und
+Windows 10 und 11 sind die einzigen Windows-Versionen, für die OpenStentor gebaut wird: Rust braucht seit 1.78 Windows 10, und das
+Programm wurde nie auf etwas Älterem getestet.
+
+Es gibt drei Wege der Installation, mit gleichem Aussehen und gleichem Ergebnis:
+
+- **Die `.msi`** (empfohlen): Öffne sie und folge dem Assistenten. Er fragt nach dem Ordner und danach, ob eine Verknüpfung im
+  Startmenü und auf dem Desktop sowie der Befehl `openstentor` in neuen Terminals angelegt werden sollen, und bietet am Ende an,
+  OpenStentor zu öffnen. Er spricht die Sprache von Windows: Englisch, Französisch, Deutsch, Spanisch, Italienisch, Niederländisch,
+  Russisch, Chinesisch (vereinfacht) und Dänisch. Eine ältere Version, auch 0.1.0, wird ersetzt, und unter Installierte Apps bleibt ein Eintrag.
+- **Die `-windows-setup.exe`**: eine Datei für alle drei Prozessoren. Sie wählt die passende MSI, zeigt dieselben Seiten in denselben
+  Sprachen und installiert sie. Entfernt wird sie unter Installierte Apps, wie die MSI, die dort der einzige Eintrag bleibt.
+  Sie ist etwa dreimal so groß, weil sie alle drei enthält.
+- **Die `.zip`**: Entpacke sie an einem beliebigen Ort und öffne `OpenStentor.exe`; das Kommandozeilenprogramm ist `bin\openstentor.exe`.
+
+Stille Installationen, für Skripte und für viele Rechner:
+
+```
+msiexec /i openstentor-<version>-windows-x86_64.msi /qn
+msiexec /i openstentor-<version>-windows-x86_64.msi /qn DESKTOPSHORTCUT=1 STARTMENUSHORTCUT=0 ADDTOPATH=0 INSTALLFOLDER="D:\OpenStentor"
+openstentor-<version>-windows-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /TASKS="desktop,startmenu,path" /DIR="D:\OpenStentor"
+msiexec /x openstentor-<version>-windows-x86_64.msi /qn
+```
+
+Beim Entfernen von OpenStentor werden deine Shows, deine Sounds und deine Einstellungen nie gelöscht: Sie bleiben in `%APPDATA%\openstentor`,
+und der Assistent sagt das, bevor er etwas entfernt.
+
+Die Dateien sind noch nicht signiert: Windows zeigt „Der Computer wurde durch Windows geschützt“. Wähle „Weitere Informationen“ und
 dann „Trotzdem ausführen“.
 
-Bei der `.zip` entpackst du die Datei an einem beliebigen Ort und öffnest `OpenStentor.exe`. Das Kommandozeilenprogramm ist
-`bin\openstentor.exe`. Einstellungen und Shows liegen in beiden Fällen in `%APPDATA%\openstentor`.
+**MSIX.** Die `.msixbundle` ist das Format des Microsoft Store und der Schaltfläche „Installieren“ von Windows 11. Sie wird
+niemandem angeboten, bevor sie signiert ist, denn Windows lehnt ein Paket ab, das nicht oder von einem Unbekannten signiert ist.
+Sobald es ein Zertifikat gibt (Secrets `MSIX_CERTIFICATE` und `MSIX_CERTIFICATE_PASSWORD`, Variablen `MSIX_IDENTITY_NAME`
+und `MSIX_PUBLISHER`), wird das Bundle signiert und kommt mit einer `.appinstaller`, die die Website ausliefert; ein Doppelklick darauf
+installiert das Bundle und hält es aktuell. Im Store signiert Microsoft es. Was sich gegenüber der MSI ändert:
+
+| | MSI, Setup, Zip | MSIX |
+|-|-----------------|------|
+| Wo das Programm liegt | `C:\Program Files\OpenStentor` | `C:\Program Files\WindowsApps`, schreibgeschützt |
+| Shows, Sounds, Bibliothek | `%APPDATA%\openstentor` | `Documents\openstentor`, damit sie beim Entfernen des Pakets erhalten bleiben |
+| Einstellungen und Caches | `%APPDATA%`, `%LOCALAPPDATA%` | dieselben Ordner, aber privat für das Paket und mit ihm entfernt |
+| Start bei der Anmeldung | Schlüssel `Run` der Registry | der Autostart-Task des Pakets (Einstellungen, Apps, Autostart) |
+| Befehl `openstentor` | `PATH` | ein Ausführungsalias, ohne Änderung von `PATH` |
+
+Beim ersten Start kopiert das MSIX die Shows und die Bibliothek aus `%APPDATA%\openstentor` nach `Documents\openstentor`
+und lässt die Originale, wo sie waren. Beide Formate lassen sich nebeneinander installieren; behalte nur eines.
 
 Zum Umwandeln von Sounds braucht es ffmpeg: `winget install Gyan.FFmpeg`.
 
