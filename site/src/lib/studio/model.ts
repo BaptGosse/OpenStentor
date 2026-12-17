@@ -31,7 +31,7 @@ import { FACE } from '#lib/desk.ts';
 import { GLASS, grain, groundShadow, iconKey, keyLight, lettering, nameplate, recordLight, sheet } from './paint.ts';
 import { createSound, type Sound } from './sound.ts';
 import { TABLE } from './table.ts';
-import { box, flat, fromZ, hole, lay, loft, path, project, rounded, skin, solid, toX, toZ, UNIT, type Bend } from './shapes.ts';
+import { box, flat, fromZ, hole, lay, loft, path, project, rounded, skin, solid, toX, toZ, UNIT, type Bend, type Edge } from './shapes.ts';
 
 export const centre = (index: number) => 297 + 164 * index;
 export const padX = (index: number) => (index < 4 ? 1280 : 1467);
@@ -122,11 +122,17 @@ const canvasTexture = (canvas: HTMLCanvasElement, anisotropy: number) => {
 
 /** Whether an edge is wide enough on screen to be drawn: thinner than a pixel, a bright line would be dotted. */
 const THICK = (bevel: number) => `float thick() { return smoothstep(0.7, 2.2, ${bevel.toFixed(3)} / max(length(fwidth(vPlace)), 0.00001)); }
-float bend() { return 1.0; }`;
-/** The same for a surface that has wide slopes: its edges are where it turns, and wide enough where it does not turn at once. */
+float bend() { return 1.0; }
+float edge(float up) { return exp(-pow((up - 0.8) / 0.13, 2.0)); }`;
+/** The same for a surface that has wide slopes: its edges are where it turns outwards, and wide enough where it does not turn at once. */
 const SLOPED = `float turning() { return length(fwidth(normalize(vFacing))); }
 float thick() { return 1.0 - smoothstep(0.4, 1.1, turning()); }
-float bend() { return smoothstep(2.0, 6.0, turning() / max(length(fwidth(vPlace)), 0.00001)); }`;
+float bend() {
+	vec3 facing = normalize(vFacing);
+	float outwards = dot(dFdx(facing), dFdx(vPlace)) + dot(dFdy(facing), dFdy(vPlace));
+	return smoothstep(0.7, 2.0, outwards / max(dot(dFdx(vPlace), dFdx(vPlace)) + dot(dFdy(vPlace), dFdy(vPlace)), 0.0000001));
+}
+float edge(float up) { return max(exp(-pow((up - 0.8) / 0.13, 2.0)) * bend(), 0.094 * smoothstep(0.0, 0.8, up)); }`;
 
 /**
  * Lets a surface receive the light of the lamps around it, read from their map a little in front of it,
@@ -169,7 +175,7 @@ function receive(material: MeshStandardMaterial, { glow, edges, whites }: Lights
 					float near = exp(-max(vPlace.y, 0.0) * 1.1) * smoothstep(-1.2, 0.0, vPlace.y);
 					float side = 0.55 + 0.75 * length(facing.xz);
 					totalEmissiveRadiance += (diffuseColor.rgb + 0.045) * texture2D(glowMap, at).rgb * near * side * ${strength.toFixed(2)};
-					float round = mix(0.094, min(exp(-pow((facing.y - 0.8) / 0.13, 2.0)), max(bend(), 0.094)), drawn);
+					float round = mix(0.094, edge(facing.y), drawn);
 					float strips = 0.3 + 0.45 * max(-facing.z, 0.0) + 0.5 * abs(facing.x);
 					totalEmissiveRadiance += vec3(0.94, 0.95, 1.0) * round * strips * edges;
 				}`
@@ -215,41 +221,38 @@ function lit(material: MeshStandardMaterial, keep: <T extends { dispose(): void 
 	return keep(material);
 }
 
-/** How much a point of an outline looks at the rear, from 0 to 1: all along it, then less and less around its corners. */
-const rearward = (ny: number) => (ny < 0 ? 1 - Math.acos(-ny) / (Math.PI / 2) : 0);
-
 /**
- * The edge of the face, the slope that goes round it and is wide at the rear, the walls, the joint and the tray under it.
- * The four corners of the face are equally round. The slope turns with them, as far as the sides.
+ * The edge of the face, the same all around; the slope behind it, 8 units wide on the sides and in front, 58 at the rear;
+ * the walls, the joint and the tray under it. The slope has corners of its own, longer than those of the face.
  */
 function bodySkin(): { shell: BufferGeometry; gap: BufferGeometry; top: Shape } {
 	const inside = 12;
-	const round = 70;
-	const edge = rounded(95, 78, 1706, 1435, round);
-	const places = edge.map(({ x, y, nx, ny }) => {
-		const rear = rearward(ny);
-		const at = (out: number, lift: number, soft = 0): Bend => [x + nx * out, y + ny * out, lift, soft];
-		const wide = Math.min(8 + 50 * rear, (round + 8) / Math.abs(nx) - round);
-		const low = 62 - 18 * rear;
-		const line = joint(y + ny * wide);
-		const wall = wide + (line + low) * (0.096 - 0.066 * rear);
-		const tray = wall + 2 * Math.max(0, ny);
-		return { at, wide, low, line, wall, tray, foot: underside(y + ny * wide) };
+	const edge = rounded(95, 78, 1706, 1435, 70);
+	const widest = rounded(87, 20, 1714, 1443, 78, [89, 98]);
+	const places = edge.map((face, i) => {
+		const belt = widest[i] ?? face;
+		const at = ({ x, y, nx, ny }: Edge, out: number, lift: number, soft = 0): Bend => [x + nx * out, y + ny * out, lift, soft];
+		const [rear, front] = [Math.max(0, -belt.ny) ** 2, Math.max(0, belt.ny) ** 2];
+		const low = -62 + 24 * rear ** 0.7;
+		const line = joint(belt.y);
+		const wall = (line - low) * (0.096 - 0.066 * rear);
+		return { face, belt, at, low, line, wall, tray: wall + 2 * front };
 	});
 	const shell = loft(
-		places.map(({ at, wide, low, line, wall, tray, foot }) => [
-			at(-70, foot),
-			at(tray - 2, foot, 18),
-			at(tray, line - 2.5, 2.5),
-			at(tray - 8, line - 2.5),
-			at(wall - 8, line + 2.5),
-			at(wall, line + 2.5, 2.5),
-			at(wide, -low, 6),
-			at(0, -2, 9),
-			at(-inside, -2)
+		places.map(({ face, belt, at, low, line, wall, tray }) => [
+			at(belt, -78, underside(belt.y)),
+			at(belt, tray - 2, underside(belt.y), 18),
+			at(belt, tray, line - 2.5, 2.5),
+			at(belt, tray - 8, line - 2.5),
+			at(belt, wall - 8, line + 2.5),
+			at(belt, wall, line + 2.5, 2.5),
+			at(belt, 0, low, 6),
+			at(face, 1.2, -11, 2),
+			at(face, 0, -2, 9),
+			at(face, -inside, -2)
 		])
 	);
-	const gap = loft(places.map(({ at, line, wall }) => [at(wall - 5, line - 4), at(wall - 5, line + 4)]));
+	const gap = loft(places.map(({ belt, at, line, wall }) => [at(belt, wall - 5, line - 4), at(belt, wall - 5, line + 4)]));
 	const top = new Shape(edge.map(({ x, y, nx, ny }) => new Vector2(toX(x - nx * inside), -toZ(y - ny * inside))));
 	return { shell, gap, top };
 }
@@ -262,7 +265,7 @@ function housing(): BufferGeometry {
 			const [rim, hole] = [frame[i] ?? { x, y }, glass[i] ?? { x, y }];
 			return [
 				[x, y, -2],
-				[rim.x, rim.y, lean(rim.y), 5 + 4 * Math.max(0, ny)],
+				[rim.x, rim.y, lean(rim.y), 5 + 4 * Math.max(0, ny) ** 2],
 				[hole.x, hole.y, lean(hole.y)]
 			];
 		})
