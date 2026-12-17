@@ -609,6 +609,9 @@ fn mix_text(level: f32, anchor: f32) -> Value {
     Value::String(format!("{}|{}", number(level), number(anchor)))
 }
 
+/// `padIdx` of the MIDI trigger pad of the demonstration: first pad of the third bank.
+const DEMO_TRIGGER_PAD: i64 = 16;
+
 /// What a demonstration console says about its transmitters, network, phone and calls.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum DemoScene {
@@ -834,6 +837,18 @@ impl SimulatedConsole {
         match scene {
             DemoScene::Quiet => {}
             DemoScene::Connected => {
+                if let Some(pads) = tree.children.iter_mut().find(|n| n.name == "SOUNDPADS")
+                    && let Some(pad) = pads
+                        .children
+                        .iter_mut()
+                        .find(|p| p.prop("padIdx").and_then(Value::as_i64) == Some(DEMO_TRIGGER_PAD))
+                {
+                    pad.set("padType", int(4));
+                    pad.set("padName", text("Jingle"));
+                    pad.set("padColourIndex", int(5));
+                    pad.set("padTriggerCustom", flag(true));
+                    pad.set("padTriggerControl", int(40));
+                }
                 tx(
                     tree,
                     0,
