@@ -118,7 +118,10 @@ fn settings_page_reads_and_writes_safely() {
     let firmware = rows_text(page.get_firmware_rows());
     assert!(firmware.contains("Installed=1.7.7|") && firmware.contains("Up to date"));
     assert!(rows_text(page.get_system_rows()).contains("Studio desk"));
-    assert!(rows_text(page.get_behaviour_rows()).contains("Time zone=Set on the console|zone 51 of 137"));
+    assert!(
+        rows_text(page.get_behaviour_rows())
+            .contains("Time zone=Set on the console|Zone 51 of 137, from west to east")
+    );
 
     let hidden = page_text(&page);
     for secret in ["198.51.100.7", "fake-network", "fake-wifi-key", "XX0000000"] {
@@ -310,10 +313,15 @@ fn wireless_microphones_show_their_state_and_hide_their_serials_until_asked() {
     let page = ui.global::<SettingsPage>();
     assert!(page.get_wireless_known());
     let rows = rows_text(page.get_wireless_rows());
-    assert!(rows.contains("Wireless 1=Transmitter connected") && rows.contains("Battery, wireless 1=80 %"));
-    assert!(rows.contains("Battery, wireless 2=12 %") && rows.contains("Mute, wireless 2=Muted"));
-    assert!(rows.contains("Recording, wireless 1=Recording"));
-    assert!(rows.contains("Serial number, wireless 1=Hidden") && !rows.contains("DEMO-TX"));
+    assert!(rows.contains("Wireless 1=Transmitter connected") && rows.contains("Wireless 2="));
+    assert!(rows.contains("Battery=80 %") && rows.contains("Battery=12 %") && rows.contains("Mute=Muted"));
+    assert!(rows.contains("Recording=Recording") && rows.contains("Serial number=Hidden"));
+    assert!(!rows.contains("DEMO-TX") && !rows.contains("wireless 1=") && !rows.contains("wireless 2="));
+    let named: Vec<(String, String)> =
+        page.get_wireless_rows().iter().map(|r| (r.key.to_string(), r.full.to_string())).collect();
+    assert!(named.contains(&("wireless-1-battery".to_string(), "Battery, wireless 1".to_string())));
+    assert!(named.contains(&("wireless-2-mute".to_string(), "Mute, wireless 2".to_string())));
+    assert!(page.get_wireless_rows().iter().filter(|r| r.group).count() == 2);
     page.set_section(4);
     click(&ui, "Show the serial numbers");
     assert!(page.get_reveal_serials());

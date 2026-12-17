@@ -7,6 +7,10 @@ export struct SettingsRow {
     raw: string,
     warn: bool,
     raw-only: bool,
+    /// The line is the heading of a group of lines.
+    group: bool,
+    /// The complete name, when `label` is short because a heading says the rest.
+    full: string,
 }
 
 export struct SettingsVolume {

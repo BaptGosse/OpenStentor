@@ -416,9 +416,13 @@ export component WirelessSection inherits VerticalLayout {
         text: @tr("The console has not reported wireless microphones.");
         height: Theme.control;
     }
-    for row[i] in SettingsPage.wireless-rows: ReadRow {
-        entry: row;
-        tip: i != 0 ? "" : @tr("Transmitters are paired and unpaired on the console. Serial numbers stay hidden until you ask for them.");
+    for row[i] in SettingsPage.wireless-rows: VerticalLayout {
+        padding-top: row.group && i != 0 ? Theme.s8 : 0px;
+        ReadRow {
+            entry: row;
+            label-tint: row.group || row.label == "" ? Theme.legend : Theme.legend-soft;
+            tip: i != 0 ? "" : @tr("Transmitters are paired and unpaired on the console. Serial numbers stay hidden until you ask for them.");
+        }
     }
     if SettingsPage.wireless-known: HorizontalLayout {
         padding-top: Theme.s4;
