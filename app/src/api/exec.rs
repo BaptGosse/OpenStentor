@@ -123,7 +123,8 @@ pub fn resolve_channel(snap: &Snapshot, channel: &ChannelRef) -> Result<usize, A
     let mut matches = by(&|_, s| s.label.to_lowercase() == wanted);
     if matches.is_empty() {
         matches = by(&|i, s| {
-            (s.given && s.name.to_lowercase() == wanted) || names.get(i).is_some_and(|n| n.to_lowercase() == wanted)
+            (s.given && s.name.to_lowercase() == wanted)
+                || names.get(i).is_some_and(|n| n.to_lowercase() == wanted)
         });
     }
     match matches.as_slice() {
@@ -759,7 +760,9 @@ mod tests {
     fn a_given_name_does_not_hide_the_same_name_played_by_another_channel() {
         let tree = openstentor_device::SimulatedConsole::sample().tree.expect("sample tree");
         let played = read::source_names(&tree);
-        let alone = |n: &String| !n.is_empty() && n.parse::<u32>().is_err() && played.iter().filter(|p| *p == n).count() == 1;
+        let alone = |n: &String| {
+            !n.is_empty() && n.parse::<u32>().is_err() && played.iter().filter(|p| *p == n).count() == 1
+        };
         let at = played.iter().position(alone).expect("a source name that only one channel plays");
         let name = played[at].clone();
         let other = (at + 1) % played.len();
@@ -774,7 +777,11 @@ mod tests {
         snap.state.strips[at].name = name.clone();
         snap.state.strips[at].given = true;
         snap.state.strips[other].given = false;
-        assert_eq!(resolve_channel(&snap, &ChannelRef::from(name.as_str())), Ok(at), "one channel, both ways");
+        assert_eq!(
+            resolve_channel(&snap, &ChannelRef::from(name.as_str())),
+            Ok(at),
+            "one channel, both ways"
+        );
     }
 
     #[test]

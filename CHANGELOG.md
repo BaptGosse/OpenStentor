@@ -47,8 +47,9 @@ All notable changes to this project are written here. The format follows
   Pads page and on the Console page.
 - Pads, effects: the reverb size (five, named 1 to 5) and the robot type (three, named 1 to 3) can be chosen, and
   the robot level is shown. Choosing them has never been tried on a real console: it stays off until
-  Settings, Under test, "Reverb size and robot voice", is switched on. The robot level is only shown, because
-  what it does is not known.
+  Settings, Under test, "Reverb size and robot voice", is switched on. The robot level is only shown by the
+  pad editor, because what it does is not known; copying, moving or swapping a pad, a new effect pad and a board
+  import still carry its value along, and a board import refuses any value outside the range of its property.
 - Names for the channels. Press the title of the Channels page, type "Alice" or "Guest", press Enter: the name
   is shown wherever the channel is named (the bar at the top, the Console page, Channels, Mixes, the recorder of
   the pads, the Computer page, the messages, the MIDI bindings, the command line and the files of a recording
@@ -78,7 +79,16 @@ All notable changes to this project are written here. The format follows
 ### Fixed
 
 - The dot of the chosen source is in the centre of its circle in the pad recorder.
+- Pad recorder: when the console is read again, the source you chose stays chosen even if two channels have
+  the same name.
+- The names of the channels are never replaced by an empty list when their file cannot be read for another reason
+  than being absent: the file is left alone and the names stay in memory.
+- Channels: a name being typed is saved to its own channel when another channel is chosen, instead of being lost.
+- The command line and the local API: a name given to one channel and played by another is `ambiguous_channel`,
+  instead of the given name silently winning.
 - Without a graphics card the drawn console, its knobs, its record key and its keys keep their round shape and flat colours instead of square gradients, and the installer's progress dialog no longer cuts its status line.
+- Windows without OpenGL 2: when the system itself draws the window with the processor, the flat colours are used
+  too, not only after `--renderer software`.
 
 ### Known limits
 
