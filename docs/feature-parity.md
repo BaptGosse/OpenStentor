@@ -35,8 +35,8 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Custom channel names | console | - | partial | You can name a channel from the title of the Channels page; the name stays on this computer, for each console and each channel, and is never written to the console. It shows while the channel plays the source it was given for; emptying it gives the name of the source back. |
 | Bluetooth channel (one device at a time) | both | 1.0.0 | yes (sim) | Gain/trim active since 1.1.2. |
 | USB 1 Main, USB 1 Chat, USB 2 channels | both | 1.0.0 | yes (sim) | The source can be chosen and its level set. |
-| Wireless channels: RØDE Series IV receivers built in (two on Pro II, one on Duo) | both | 1.2.0 | partial | A wireless channel can be given to a fader; its transmitters are not shown. |
-| Pair new / unpair a wireless transmitter, status (connection, recording, mute, battery) | both | 1.2.0 | no | Serial numbers are sensitive: hide by default. |
+| Wireless channels: RØDE Series IV receivers built in (two on Pro II, one on Duo) | both | 1.2.0 | partial | A wireless channel can be given to a fader. Settings, Wireless microphones, and the Channels page show each receiver's transmitter: connected or not, battery, mute and recording, as far as the console sends them. Nothing has been read from a real transmitter yet, so the meaning of these values is the best reading of their names (see [values.md](protocol/values.md), section 2.4). The name of a transmitter is not sent: only its model, which is a likely reading. |
+| Pair new / unpair a wireless transmitter, status (connection, recording, mute, battery) | both | 1.2.0 | partial | The status is read, never written. Pairing and unpairing are done on the console. Serial numbers are hidden until asked, and never logged or exported. The signal figures are shown as sent in advanced mode: their scale is not known. |
 | Wireless PRO transmitter control from the console | console | 1.3.2 | no | |
 | Wireless GO II / GO (Gen 3) / ME / PRO receiver on USB 2 as an extra stereo channel | both | 1.5.0 | no | |
 | Wireless MICRO CAMERA receiver on USB 2 | both | 1.6.5 | no | |
@@ -187,16 +187,16 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 
 | Feature | Where officially | Since FW | OpenStentor today | Notes |
 |---|---|---|---|---|
-| Bluetooth pairing (Settings, System, Bluetooth) with wide-band speech; one device at a time | console | 1.0.0 | partial | Status read. |
+| Bluetooth pairing (Settings, System, Bluetooth) with wide-band speech; one device at a time | console | 1.0.0 | partial | Status read: connected or not, how many are paired, visible or not, with what to do when nothing is connected. The address of the phone is never shown and pairing is done on the console. |
 | Bluetooth headset output device support, auto-mute, ambient noise handling | console | 1.0.2 / 1.0.4 / 1.0.6 | no | |
-| Wi-Fi (2.4 and 5 GHz) and Ethernet, with simultaneous connections | console | 1.6.3 | partial | Status read; credentials never logged. WEP supported since 1.0.4; WPA3 networks not listed (1.6.6). |
-| Date and time, NTP sync, time zone, show on home screen | console | 1.0.7 | no | |
+| Wi-Fi (2.4 and 5 GHz) and Ethernet, with simultaneous connections | console | 1.6.3 | partial | Settings, Network and Bluetooth, says what is connected (Ethernet, Wi-Fi), with what to do when nothing is, and a refused Wi-Fi password is named. Names and addresses stay hidden until asked; passwords are never read, shown or logged. The signal strength is not sent by the console. WEP supported since 1.0.4; WPA3 networks not listed (1.6.6). |
+| Date and time, NTP sync, time zone, show on home screen | console | 1.0.7 | partial | Time zone, daylight saving, clock format and clock on the home screen are shown. The date, the time and the NTP setting are not in the console's state, so the application says so instead of showing a value. The clock format and the home-screen clock are written only behind Settings, Under test. The time zone is read, never written: only one zone is named and a write does not move the clock. |
 | Language (10 UI languages) | both | 1.0.0 | yes (sim) | Sets the language of the console screen. |
 | RØDE CallMe: RØDECaster-to-RØDECaster calls by code | console | 1.6.3 (final 1.6.5) | no | Needs device registration on RØDE's portal. |
 | CallMe web-browser guests (URL and QR code) | console | 1.6.3 | no | |
-| CallMe hosting toggle, accept or decline, queue up to two callers | console | 1.6.3 | partial | The hosting switch and the call slots are shown, not changed. |
+| CallMe hosting toggle, accept or decline, queue up to two callers | console | 1.6.3 | partial | The hosting switch and the state of each call slot (free, connecting, in a call, about to end) are shown in plain words, never changed. The other side of a call is never read. |
 | CallMe Quick Dial slots, delete confirmation (1.6.8) | console | 1.6.3 | no | |
-| CallMe Pro: SIP (UDP, TCP, TLS, auto-answer), codecs (Opus, G.722, G.711, PCM), jitter buffer, up to three channels | console | 1.6.3 | partial | The SIP account state is shown, not changed. Payments are out of scope. |
+| CallMe Pro: SIP (UDP, TCP, TLS, auto-answer), codecs (Opus, G.722, G.711, PCM), jitter buffer, up to three channels | console | 1.6.3 | partial | Whether an account is filled in and whether the console is registered are shown; the account name stays hidden until asked and the passwords are never read. Not changed. Payments are out of scope. |
 | CallMe: Icecast streaming output ("CALLME ICECAST") | console | 1.7.4 beta | no | |
 | End-to-end encryption of CallMe audio | console | 1.6.3 | n/a | |
 | Tailscale or other private-network use | none | - | n/a | Not an official feature. |
@@ -248,7 +248,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Screen brightness | both | 1.4.4 persistent | yes (sim) | |
 | Button LED brightness | both | - | yes (sim) | |
 | Dim timer | console | - | yes (sim) | A fixed list of times is offered. |
-| Theme | console | - | partial | The theme number is shown but cannot be changed. |
+| Theme | console | - | partial | The theme number is shown in advanced mode. What each number looks like is not known, so it is not changed. |
 | Metering style (Default or Broadcast) | both | 1.0.0 | yes (sim) | |
 | REC button behaviour | console | 1.0.0 | yes (sim) | |
 | Device information (serial, firmware, storage) | both | 1.0.0 | partial | Firmware, storage and build details are shown; the serial number is hidden. |
@@ -256,7 +256,7 @@ and some pages still say "RØDE Central", which today is the name of RØDE's sep
 | Power: 30 W USB-C PD (15 V, 2 A); low-power warning | console | 1.0.0 | n/a | |
 | Power button double-press shutdown | console | 1.0.6 | n/a | |
 | Audio sample rate, buffer, latency, USB channel counts | none | - | yes (sim) | Read-only diagnostics. |
-| Console name | both | - | partial | The name is shown, not changed. |
+| Console name | both | - | partial | The console only sends its model ("RODECaster Pro II"), not a name that a person gave it, so Settings shows it as the model. |
 
 ## 15. Firmware
 

@@ -1223,6 +1223,8 @@ msgstr "Mute"
 
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/console/display.slint
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Muted"
 msgstr "Gemute"
 
@@ -4051,6 +4053,26 @@ msgid "Other"
 msgstr "Overige"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Clock format"
+msgstr "Klokformaat"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "12 hours"
+msgstr "12 uur"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "24 hours"
+msgstr "24 uur"
+
+#: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Clock on the home screen"
+msgstr "Klok op het startscherm"
+
+#: crates/ui/ui/pages/settings/console.slint
 msgid "Recorder"
 msgstr "Recorder"
 
@@ -4084,6 +4106,29 @@ msgstr "De netwerknaam en adressen tonen"
 #: crates/ui/ui/pages/settings/console.slint
 msgid "To connect a phone, open Bluetooth in the console's own settings, then choose the console on the phone. The Wi-Fi password is never read."
 msgstr "Om een telefoon te verbinden open je Bluetooth in de eigen instellingen van de console en kies je de console op de telefoon. Het wifiwachtwoord wordt nooit gelezen."
+
+#: crates/ui/ui/pages/settings/console.slint
+#: crates/ui/ui/pages/settings.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Wireless microphones"
+msgstr "Draadloze microfoons"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "The console has not reported wireless microphones."
+msgstr "De console heeft geen draadloze microfoons gemeld."
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "Transmitters are paired and unpaired on the console. Serial numbers stay hidden until you ask for them."
+msgstr "Zenders worden op de console gekoppeld en ontkoppeld. Serienummers blijven verborgen tot je erom vraagt."
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "Hide the serial numbers"
+msgstr "De serienummers verbergen"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "Show the serial numbers"
+msgstr "De serienummers tonen"
 
 #: crates/ui/ui/pages/settings/console.slint
 #: crates/ui/ui/pages/settings.slint
@@ -4650,6 +4695,16 @@ msgstr "Galmgrootte en robotstem"
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "The reverb size and the robot voice of an effect pad have never been written to a real console. Try them on a pad you do not mind changing, and note what you hear."
 msgstr "De galmgrootte en de robotstem van een effectpad zijn nog nooit naar een echte console geschreven. Probeer ze uit op een pad dat je gerust mag wijzigen en noteer wat je hoort."
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Clock format and home screen clock"
+msgstr "Klokformaat en klok op het startscherm"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "The 24 hour clock and the clock on the home screen have never been written to a real console. Change one, then look at the console's screen and note what you see."
+msgstr "De 24-uursklok en de klok op het startscherm zijn nog nooit naar een echte console geschreven. Wijzig er een, kijk dan naar het scherm van de console en noteer wat je ziet."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -9405,18 +9460,19 @@ msgstr "Vergrendelingen"
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
-msgid "Clock format"
-msgstr "Klokformaat"
+msgid "Date and time"
+msgstr "Datum en tijd"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "24 hours"
-msgstr "24 uur"
+msgid "The console does not send the date, the time or whether it sets them by itself. Read them on the console."
+msgstr "De console stuurt de datum en de tijd niet door, en ook niet of ze die zelf instelt. Lees ze af op de console."
 
 #: app/src/pages/settings.rs
+#: app/src/pages/settings_index.rs
 #, rust-format
-msgid "12 hours"
-msgstr "12 uur"
+msgid "Daylight saving"
+msgstr "Zomertijd"
 
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
@@ -9508,8 +9564,8 @@ msgstr "Update bezig"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "Console name"
-msgstr "Naam van de console"
+msgid "Console model"
+msgstr "Model van de console"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -9570,6 +9626,21 @@ msgstr "zichtbaar voor andere apparaten"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Network"
+msgstr "Netwerk"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Not connected to any network"
+msgstr "Met geen enkel netwerk verbonden"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Connected through {links}"
+msgstr "Verbonden via {links}"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "No cable"
 msgstr "Geen kabel"
 
@@ -9595,6 +9666,16 @@ msgstr "Wifinetwerk"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Wi-Fi signal"
+msgstr "Wifisignaal"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Not sent by the console"
+msgstr "Niet verstuurd door de console"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "IP address"
 msgstr "IP-adres"
 
@@ -9613,6 +9694,47 @@ msgstr "IP-adres, {link}"
 #, rust-format
 msgid "IP addresses"
 msgstr "IP-adressen"
+
+#: app/src/pages/settings.rs
+#: crates/device/src/inputs.rs
+#, rust-format
+msgid "Wireless {number}"
+msgstr "Draadloos {number}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Battery, wireless {number}"
+msgstr "Batterij, draadloos {number}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Not muted"
+msgstr "Niet gemute"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Mute, wireless {number}"
+msgstr "Mute, draadloos {number}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Recording, wireless {number}"
+msgstr "Opname, draadloos {number}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Signal, wireless {number}"
+msgstr "Signaal, draadloos {number}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Quality {quality}, level {level}"
+msgstr "Kwaliteit {quality}, niveau {level}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Serial number, wireless {number}"
+msgstr "Serienummer, draadloos {number}"
 
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
@@ -9829,6 +9951,21 @@ msgstr "24 uur 12 tijd"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "hour display"
+msgstr "uur weergave"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "summer winter hour"
+msgstr "zomer winter uur"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "clock ntp automatic internet"
+msgstr "klok ntp automatisch internet"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "Locked keys and silenced outputs"
 msgstr "Vergrendelde toetsen en gemute uitgangen"
 
@@ -9891,6 +10028,21 @@ msgstr "ip-adres lan"
 #, rust-format
 msgid "phone pair pairing connect wireless"
 msgstr "telefoon koppelen koppeling verbinden draadloos"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "transmitter receiver battery mute recording lavalier"
+msgstr "zender ontvanger batterij mute opname dasspeld"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Serial numbers of the transmitters"
+msgstr "Serienummers van de zenders"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "hidden reveal show identity"
+msgstr "verborgen tonen onthullen identiteit"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -10146,6 +10298,11 @@ msgstr "experimenteel geluiden opslag opruimen"
 #, rust-format
 msgid "experimental pads effects reverb robot level voice"
 msgstr "experimenteel pads effecten galm robot niveau stem"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "experimental time hours 24 12 clock home screen"
+msgstr "experimenteel tijd uren 24 12 klok startscherm"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -11368,6 +11525,11 @@ msgstr "De galmgrootte en de robotstem van een effectpad kiezen"
 
 #: crates/device/src/guard.rs
 #, rust-format
+msgid "Choose the 24 hour clock and show the clock on the console's home screen"
+msgstr "De 24-uursklok kiezen en de klok op het startscherm van de console tonen"
+
+#: crates/device/src/guard.rs
+#, rust-format
 msgid "wipes the console"
 msgstr "wist de console"
 
@@ -11545,11 +11707,6 @@ msgstr "USB 1 chat"
 #, rust-format
 msgid "Sound pads"
 msgstr "Soundpads"
-
-#: crates/device/src/inputs.rs
-#, rust-format
-msgid "Wireless {number}"
-msgstr "Draadloos {number}"
 
 #: crates/device/src/inputs.rs
 #, rust-format
@@ -12482,6 +12639,31 @@ msgstr "Google Slides op Windows"
 
 #: crates/device/src/settings.rs
 #, rust-format
+msgid "Plug an Ethernet cable into the console, or turn Wi-Fi on and join a network in the console's own settings."
+msgstr "Steek een ethernetkabel in de console, of zet wifi aan en maak verbinding met een netwerk in de eigen instellingen van de console."
+
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "Wi-Fi is on but the console has no address. Join your network again in the console's own settings, and check that it is in range."
+msgstr "Wifi staat aan, maar de console heeft geen adres. Maak in de eigen instellingen van de console opnieuw verbinding met je netwerk en controleer of het binnen bereik is."
+
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "The console says the Wi-Fi password was refused. Enter it again in the console's own settings."
+msgstr "De console meldt dat het wifiwachtwoord is geweigerd. Voer het opnieuw in via de eigen instellingen van de console."
+
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "To connect a phone, open Bluetooth in the console's own settings, then choose the console on the phone."
+msgstr "Om een telefoon te verbinden open je Bluetooth in de eigen instellingen van de console en kies je daarna de console op de telefoon."
+
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "A phone is paired but not connected. Switch Bluetooth on in the phone, then choose the console in its list."
+msgstr "Er is een telefoon gekoppeld maar niet verbonden. Zet Bluetooth aan op de telefoon en kies daarna de console in de lijst."
+
+#: crates/device/src/settings.rs
+#, rust-format
 msgid "Free"
 msgstr "Vrij"
 
@@ -13050,6 +13232,46 @@ msgstr "{program} is mislukt: {error}"
 msgid "the volume is mounted again each time it is unmounted"
 msgstr "het volume wordt telkens opnieuw gekoppeld zodra het wordt ontkoppeld"
 
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "No transmitter paired"
+msgstr "Geen zender gekoppeld"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Paired, not connected"
+msgstr "Gekoppeld, niet verbonden"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Transmitter connected"
+msgstr "Zender verbonden"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Pair a transmitter on the console."
+msgstr "Koppel een zender op de console."
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Switch the transmitter on and bring it close to the console."
+msgstr "Zet de zender aan en breng hem dicht bij de console."
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "{percent} %, charging"
+msgstr "{percent} %, wordt opgeladen"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "{percent} %"
+msgstr "{percent} %"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Battery: {level}"
+msgstr "Batterij: {level}"
+
 #: crates/i18n/src/lib.rs
 #, rust-format
 msgid "{head} and {last}"
@@ -13132,6 +13354,10 @@ msgstr "dec"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "Console name"
+#~ msgstr "Naam van de console"
 
 #~ msgid "This pad already has a sound. The recording takes its place; you can undo it right after."
 #~ msgstr "Deze pad heeft al een geluid. De opname neemt zijn plaats in; je kunt het meteen daarna ongedaan maken."

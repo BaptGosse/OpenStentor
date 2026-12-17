@@ -96,6 +96,50 @@ export component PhantomAdvice inherits HorizontalLayout {
     }
 }
 
+/// The transmitter of a wireless channel: connected or not, then what it says about itself.
+export component WirelessCard inherits VerticalLayout {
+    spacing: Theme.s1;
+    HorizontalLayout {
+        spacing: Theme.s2;
+        VerticalLayout {
+            alignment: start;
+            padding-top: 7px;
+            Rectangle {
+                width: 9px;
+                height: 9px;
+                border-radius: 5px;
+                background: ChannelsPage.wireless-state == 2 ? Theme.green : ChannelsPage.wireless-state == 1 ? Theme.orange : Theme.lamp-unlit;
+                border-width: ChannelsPage.wireless-state == 0 ? 1px : 0px;
+                border-color: Theme.edge;
+            }
+        }
+
+        Text {
+            text: ChannelsPage.wireless-status;
+            color: Theme.legend;
+            font-size: Theme.text-strong;
+            font-weight: Theme.heavy;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+        }
+    }
+
+    if ChannelsPage.wireless-detail != "": Text {
+        text: ChannelsPage.wireless-detail;
+        color: ChannelsPage.wireless-low ? Theme.orange-text : Theme.legend-soft;
+        font-size: Theme.text-body;
+        wrap: word-wrap;
+    }
+    if ChannelsPage.wireless-advice != "": Note {
+        text: ChannelsPage.wireless-advice;
+    }
+    if Ui.advanced && ChannelsPage.wireless-raw != "": Legend {
+        text: ChannelsPage.wireless-raw;
+        wrap: word-wrap;
+        vertical-alignment: top;
+    }
+}
+
 /// Sentence for a channel that has no source, or no channel at all.
 export component NoSourceNote inherits Note {
     text: ChannelsPage.has-channel ? @tr("Choose a source to hear something on this channel.") : @tr("The console reports no channel.");

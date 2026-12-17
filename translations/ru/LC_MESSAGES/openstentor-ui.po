@@ -1223,6 +1223,8 @@ msgstr "Мьют"
 
 #: crates/ui/ui/pages/console/detail.slint
 #: crates/ui/ui/pages/console/display.slint
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "Muted"
 msgstr "Заглушён"
 
@@ -4055,6 +4057,26 @@ msgid "Other"
 msgstr "Прочее"
 
 #: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Clock format"
+msgstr "Формат часов"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "12 hours"
+msgstr "12 часов"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "24 hours"
+msgstr "24 часа"
+
+#: crates/ui/ui/pages/settings/console.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Clock on the home screen"
+msgstr "Часы на главном экране"
+
+#: crates/ui/ui/pages/settings/console.slint
 msgid "Recorder"
 msgstr "Рекордер"
 
@@ -4088,6 +4110,29 @@ msgstr "Показать имя сети и адреса"
 #: crates/ui/ui/pages/settings/console.slint
 msgid "To connect a phone, open Bluetooth in the console's own settings, then choose the console on the phone. The Wi-Fi password is never read."
 msgstr "Чтобы подключить телефон, откройте Bluetooth в настройках самой консоли, затем выберите консоль на телефоне. Пароль Wi-Fi никогда не читается."
+
+#: crates/ui/ui/pages/settings/console.slint
+#: crates/ui/ui/pages/settings.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Wireless microphones"
+msgstr "Беспроводные микрофоны"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "The console has not reported wireless microphones."
+msgstr "Консоль не сообщила о беспроводных микрофонах."
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "Transmitters are paired and unpaired on the console. Serial numbers stay hidden until you ask for them."
+msgstr "Передатчики сопрягаются и разъединяются на консоли. Серийные номера скрыты, пока вы их не запросите."
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "Hide the serial numbers"
+msgstr "Скрыть серийные номера"
+
+#: crates/ui/ui/pages/settings/console.slint
+msgid "Show the serial numbers"
+msgstr "Показать серийные номера"
 
 #: crates/ui/ui/pages/settings/console.slint
 #: crates/ui/ui/pages/settings.slint
@@ -4654,6 +4699,16 @@ msgstr "Размер реверберации и голос робота"
 #: crates/ui/ui/pages/settings/openstentor.slint
 msgid "The reverb size and the robot voice of an effect pad have never been written to a real console. Try them on a pad you do not mind changing, and note what you hear."
 msgstr "Размер реверберации и голос робота на пэде эффектов ещё ни разу не записывались на настоящую консоль. Попробуйте их на пэде, который не жалко менять, и запишите, что вы слышите."
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Clock format and home screen clock"
+msgstr "Формат часов и часы на главном экране"
+
+#: crates/ui/ui/pages/settings/openstentor.slint
+msgid "The 24 hour clock and the clock on the home screen have never been written to a real console. Change one, then look at the console's screen and note what you see."
+msgstr "Формат 24 часа и часы на главном экране ещё ни разу не записывались на настоящую консоль. Измените один из них, посмотрите на экран консоли и запишите, что вы увидели."
 
 #: crates/ui/ui/pages/settings/openstentor.slint
 #: crates/ui/ui/pages/settings.slint
@@ -9441,18 +9496,19 @@ msgstr "Блокировки"
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
 #, rust-format
-msgid "Clock format"
-msgstr "Формат часов"
+msgid "Date and time"
+msgstr "Дата и время"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "24 hours"
-msgstr "24 часа"
+msgid "The console does not send the date, the time or whether it sets them by itself. Read them on the console."
+msgstr "Консоль не передаёт ни дату, ни время, ни сведений о том, настраивает ли она их сама. Смотрите их на консоли."
 
 #: app/src/pages/settings.rs
+#: app/src/pages/settings_index.rs
 #, rust-format
-msgid "12 hours"
-msgstr "12 часов"
+msgid "Daylight saving"
+msgstr "Летнее время"
 
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
@@ -9544,8 +9600,8 @@ msgstr "Идёт обновление"
 
 #: app/src/pages/settings.rs
 #, rust-format
-msgid "Console name"
-msgstr "Имя консоли"
+msgid "Console model"
+msgstr "Модель консоли"
 
 #: app/src/pages/settings.rs
 #, rust-format
@@ -9606,6 +9662,21 @@ msgstr "видна другим устройствам"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Network"
+msgstr "Сеть"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Not connected to any network"
+msgstr "Не подключена ни к одной сети"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Connected through {links}"
+msgstr "Подключена через: {links}"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "No cable"
 msgstr "Нет кабеля"
 
@@ -9631,6 +9702,16 @@ msgstr "Сеть Wi-Fi"
 
 #: app/src/pages/settings.rs
 #, rust-format
+msgid "Wi-Fi signal"
+msgstr "Сигнал Wi-Fi"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Not sent by the console"
+msgstr "Консоль это не передаёт"
+
+#: app/src/pages/settings.rs
+#, rust-format
 msgid "IP address"
 msgstr "Адрес IP"
 
@@ -9649,6 +9730,47 @@ msgstr "Адрес IP, {link}"
 #, rust-format
 msgid "IP addresses"
 msgstr "Адреса IP"
+
+#: app/src/pages/settings.rs
+#: crates/device/src/inputs.rs
+#, rust-format
+msgid "Wireless {number}"
+msgstr "Беспроводной {number}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Battery, wireless {number}"
+msgstr "Батарея, беспроводной {number}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Not muted"
+msgstr "Не заглушён"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Mute, wireless {number}"
+msgstr "Заглушение, беспроводной {number}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Recording, wireless {number}"
+msgstr "Запись, беспроводной {number}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Signal, wireless {number}"
+msgstr "Сигнал, беспроводной {number}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Quality {quality}, level {level}"
+msgstr "Качество {quality}, уровень {level}"
+
+#: app/src/pages/settings.rs
+#, rust-format
+msgid "Serial number, wireless {number}"
+msgstr "Серийный номер, беспроводной {number}"
 
 #: app/src/pages/settings.rs
 #: app/src/pages/settings_index.rs
@@ -9865,6 +9987,21 @@ msgstr "24 часа 12 время"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
+msgid "hour display"
+msgstr "час отображение"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "summer winter hour"
+msgstr "лето зима час"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "clock ntp automatic internet"
+msgstr "часы ntp автоматически интернет"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
 msgid "Locked keys and silenced outputs"
 msgstr "Заблокированные кнопки и отключённые выходы"
 
@@ -9927,6 +10064,21 @@ msgstr "адрес ip локальная сеть"
 #, rust-format
 msgid "phone pair pairing connect wireless"
 msgstr "телефон сопряжение подключить беспроводной"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "transmitter receiver battery mute recording lavalier"
+msgstr "передатчик приёмник батарея заглушение запись петличка"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "Serial numbers of the transmitters"
+msgstr "Серийные номера передатчиков"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "hidden reveal show identity"
+msgstr "скрыт показать раскрыть идентификатор"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -10182,6 +10334,11 @@ msgstr "экспериментально звуки память очистка"
 #, rust-format
 msgid "experimental pads effects reverb robot level voice"
 msgstr "экспериментально пэды эффекты реверберация робот уровень голос"
+
+#: app/src/pages/settings_index.rs
+#, rust-format
+msgid "experimental time hours 24 12 clock home screen"
+msgstr "эксперимент время часы 24 12 часы главный экран"
 
 #: app/src/pages/settings_index.rs
 #, rust-format
@@ -11418,6 +11575,11 @@ msgstr "Выбрать размер реверберации и голос ро�
 
 #: crates/device/src/guard.rs
 #, rust-format
+msgid "Choose the 24 hour clock and show the clock on the console's home screen"
+msgstr "Выбрать формат 24 часа и показывать часы на главном экране консоли"
+
+#: crates/device/src/guard.rs
+#, rust-format
 msgid "wipes the console"
 msgstr "стирает консоль"
 
@@ -11595,11 +11757,6 @@ msgstr "USB 1 чат"
 #, rust-format
 msgid "Sound pads"
 msgstr "Звуковые пэды"
-
-#: crates/device/src/inputs.rs
-#, rust-format
-msgid "Wireless {number}"
-msgstr "Беспроводной {number}"
 
 #: crates/device/src/inputs.rs
 #, rust-format
@@ -12532,6 +12689,31 @@ msgstr "Google Slides на Windows"
 
 #: crates/device/src/settings.rs
 #, rust-format
+msgid "Plug an Ethernet cable into the console, or turn Wi-Fi on and join a network in the console's own settings."
+msgstr "Подключите кабель Ethernet к консоли или включите Wi-Fi и подключитесь к сети в настройках самой консоли."
+
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "Wi-Fi is on but the console has no address. Join your network again in the console's own settings, and check that it is in range."
+msgstr "Wi-Fi включён, но у консоли нет адреса. Подключитесь к своей сети заново в настройках самой консоли и проверьте, что она в зоне действия."
+
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "The console says the Wi-Fi password was refused. Enter it again in the console's own settings."
+msgstr "Консоль сообщает, что пароль Wi-Fi отклонён. Введите его заново в настройках самой консоли."
+
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "To connect a phone, open Bluetooth in the console's own settings, then choose the console on the phone."
+msgstr "Чтобы подключить телефон, откройте Bluetooth в настройках самой консоли, затем выберите консоль на телефоне."
+
+#: crates/device/src/settings.rs
+#, rust-format
+msgid "A phone is paired but not connected. Switch Bluetooth on in the phone, then choose the console in its list."
+msgstr "Телефон сопряжён, но не подключён. Включите Bluetooth на телефоне, затем выберите консоль в его списке."
+
+#: crates/device/src/settings.rs
+#, rust-format
 msgid "Free"
 msgstr "Свободна"
 
@@ -13100,6 +13282,46 @@ msgstr "{program} завершилась ошибкой: {error}"
 msgid "the volume is mounted again each time it is unmounted"
 msgstr "том монтируется заново каждый раз после отключения"
 
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "No transmitter paired"
+msgstr "Передатчик не сопряжён"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Paired, not connected"
+msgstr "Сопряжён, не подключён"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Transmitter connected"
+msgstr "Передатчик подключён"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Pair a transmitter on the console."
+msgstr "Сопрягите передатчик на консоли."
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Switch the transmitter on and bring it close to the console."
+msgstr "Включите передатчик и поднесите его ближе к консоли."
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "{percent} %, charging"
+msgstr "{percent} %, заряжается"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "{percent} %"
+msgstr "{percent} %"
+
+#: crates/device/src/wireless.rs
+#, rust-format
+msgid "Battery: {level}"
+msgstr "Батарея: {level}"
+
 #: crates/i18n/src/lib.rs
 #, rust-format
 msgid "{head} and {last}"
@@ -13182,6 +13404,10 @@ msgstr "дек."
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#, rust-format
+#~ msgid "Console name"
+#~ msgstr "Имя консоли"
 
 #~ msgid "This pad already has a sound. The recording takes its place; you can undo it right after."
 #~ msgstr "На этом пэде уже есть звук. Запись займёт его место; сразу после этого можно отменить."

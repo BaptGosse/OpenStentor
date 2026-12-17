@@ -121,12 +121,14 @@ export global UnderTest {
     in property <bool> board-import;
     in property <bool> unused-files;
     in property <bool> voice-effects;
+    in property <bool> clock-display;
     /// Said where one of them would be used.
     out property <string> notice: @tr("Not proven on a real console yet. Turn it on in Settings, Under test.");
     callback restore-toggled(bool);
     callback board-import-toggled(bool);
     callback unused-files-toggled(bool);
     callback voice-effects-toggled(bool);
+    callback clock-display-toggled(bool);
 }
 
 /// Page numbers. The gallery is only reachable with `--page gallery`.

@@ -1073,6 +1073,25 @@ export component UnderTestSection inherits VerticalLayout {
             text: @tr("The reverb size and the robot voice of an effect pad have never been written to a real console. Try them on a pad you do not mind changing, and note what you hear.");
         }
     }
+
+    ToggleRow {
+        key: "clock-display";
+        text: @tr("Clock format and home screen clock");
+        checked: UnderTest.clock-display;
+        lamp: Theme.red;
+        toggled(on) => {
+            UnderTest.clock-display-toggled(on);
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.s3;
+        padding-top: Theme.s2;
+        Warning {
+            color: Theme.orange-text;
+            text: @tr("The 24 hour clock and the clock on the home screen have never been written to a real console. Change one, then look at the console's screen and note what you see.");
+        }
+    }
 }
 
 export component DiagnosticsSection inherits VerticalLayout {

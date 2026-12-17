@@ -97,6 +97,17 @@ export global SettingsPage {
     in property <string> network-warning;
     in-out property <bool> reveal-names;
     in property <[SettingsRow]> network-rows;
+    /// What to do when nothing is connected; empty when something is.
+    in property <string> network-help;
+
+    in property <bool> wireless-known;
+    in property <[SettingsRow]> wireless-rows;
+    in-out property <bool> reveal-serials;
+
+    in property <bool> clock-known;
+    in property <bool> clock-24h;
+    in property <bool> clock-home-known;
+    in property <bool> clock-home;
 
     in property <[SettingsRow]> calls-rows;
     in property <[SettingsRow]> sync-rows;
@@ -116,6 +127,9 @@ export global SettingsPage {
     callback midi-control-toggled(bool);
     callback language-selected(int);
     callback reveal-toggled(bool);
+    callback reveal-serials-toggled(bool);
+    callback clock-24h-selected(bool);
+    callback clock-home-toggled(bool);
     callback open-updater();
 }
 

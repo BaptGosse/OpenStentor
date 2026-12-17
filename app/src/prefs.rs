@@ -64,6 +64,8 @@ pub struct Preferences {
     pub board_import: bool,
     pub unused_files: bool,
     pub voice_effects: bool,
+    /// The 24 hour clock and the clock on the home screen of the console.
+    pub clock_display: bool,
 }
 
 impl Default for Preferences {
@@ -98,6 +100,7 @@ impl Default for Preferences {
             board_import: false,
             unused_files: false,
             voice_effects: false,
+            clock_display: false,
         }
     }
 }
@@ -117,6 +120,7 @@ impl Preferences {
             (self.board_import, Capability::BoardImport),
             (self.unused_files, Capability::UnusedFiles),
             (self.voice_effects, Capability::VoiceEffects),
+            (self.clock_display, Capability::ClockDisplay),
         ] {
             if chosen {
                 capabilities.set(capability, true);
@@ -175,6 +179,7 @@ mod tests {
                 && !off.board_import
                 && !off.unused_files
                 && !off.voice_effects
+                && !off.clock_display
         );
         for (prefs, capability) in [
             (Preferences { physical_level: true, ..off.clone() }, Capability::PhysicalLevel),
@@ -182,6 +187,7 @@ mod tests {
             (Preferences { board_import: true, ..off.clone() }, Capability::BoardImport),
             (Preferences { unused_files: true, ..off.clone() }, Capability::UnusedFiles),
             (Preferences { voice_effects: true, ..off.clone() }, Capability::VoiceEffects),
+            (Preferences { clock_display: true, ..off.clone() }, Capability::ClockDisplay),
         ] {
             assert!(prefs.capabilities().has(capability), "{}", capability.name());
         }

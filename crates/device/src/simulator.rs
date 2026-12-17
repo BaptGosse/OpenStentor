@@ -15,7 +15,7 @@ pub use self::quirks::Quirks;
 pub use self::reader::SimulatedReader;
 
 use crate::controls::{self, Strip};
-use crate::layout::Model;
+use crate::layout::{Layout, Model};
 use crate::level::Anchored;
 use crate::mixes;
 use crate::place::{Doubt, Owner, Thing};
@@ -609,6 +609,40 @@ fn mix_text(level: f32, anchor: f32) -> Value {
     Value::String(format!("{}|{}", number(level), number(anchor)))
 }
 
+/// What a demonstration console says about its transmitters, network, phone and calls.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum DemoScene {
+    /// Nothing more than the console itself.
+    #[default]
+    Quiet,
+    /// Two transmitters, Ethernet and Wi-Fi, a phone, three busy call lines.
+    Connected,
+    /// A transmitter that is away and none paired, no network, a phone paired but not connected.
+    Offline,
+    /// Wi-Fi on and refused, no phone paired.
+    WifiRefused,
+}
+
+impl DemoScene {
+    pub fn from_name(name: &str) -> Option<DemoScene> {
+        match name.trim().to_ascii_lowercase().as_str() {
+            "quiet" => Some(DemoScene::Quiet),
+            "connected" => Some(DemoScene::Connected),
+            "offline" => Some(DemoScene::Offline),
+            "wifi-refused" => Some(DemoScene::WifiRefused),
+            _ => None,
+        }
+    }
+
+    /// The scene named by `OPENSTENTOR_DEMO_SCENE`: `quiet` (the default), `connected`, `offline` or `wifi-refused`.
+    pub fn from_env() -> DemoScene {
+        std::env::var("OPENSTENTOR_DEMO_SCENE")
+            .ok()
+            .and_then(|name| Self::from_name(&name))
+            .unwrap_or_default()
+    }
+}
+
 impl SimulatedConsole {
     pub fn new(name: impl Into<String>, tree: Node) -> Self {
         SimulatedConsole {
@@ -758,6 +792,129 @@ impl SimulatedConsole {
                 let anchor = Anchored::from_node(node).map_or(0.5, |a| a.anchor);
                 node.set(key, Value::Bool(false));
                 node.set("mixLevelWithAnchor", Anchored::new(level, anchor).value());
+            }
+        }
+        self
+    }
+
+    /// Gives the demonstration console something to say about its transmitters, its network, its
+    /// phone and its calls, so that each state of the pages can be seen. The values are made up:
+    /// the scales of the signal figures are not established.
+    pub fn with_demo_connections(mut self, scene: DemoScene) -> Self {
+        if scene == DemoScene::Quiet {
+            return self;
+        }
+        let Some(tree) = self.tree.as_mut() else { return self };
+        let tx = |tree: &mut Node, nth: usize, props: Vec<(&str, Value)>| {
+            if let Some(radio) = tree.children.iter_mut().find(|n| n.name == "RADIO")
+                && let Some(slot) = radio.children.iter_mut().filter(|n| n.name == "RADIOTX").nth(nth)
+            {
+                for (key, value) in props {
+                    slot.set(key, value);
+                }
+            }
+        };
+        let put = |tree: &mut Node, name: &str, props: Vec<(&str, Value)>| {
+            if let Some(n) = tree.children.iter_mut().find(|n| n.name == name) {
+                for (key, value) in props {
+                    n.set(key, value);
+                }
+            }
+        };
+        let duo = Layout::of(tree).model == Model::Duo;
+        let plays: &[(usize, i32)] = if duo { &[(2, 19)] } else { &[(2, 19), (9, 20)] };
+        let channels: Vec<usize> =
+            tree.children.iter().enumerate().filter(|(_, n)| n.name == "CHANNEL").map(|(i, _)| i).collect();
+        for (nth, source) in plays {
+            if let Some(index) = channels.get(*nth) {
+                tree.children[*index].set("channelInputSource", int(*source));
+            }
+        }
+        let flag = Value::Bool;
+        match scene {
+            DemoScene::Quiet => {}
+            DemoScene::Connected => {
+                tx(
+                    tree,
+                    0,
+                    vec![
+                        ("txDeviceType", int(1)),
+                        ("txConnected", flag(true)),
+                        ("txBatteryLevel", int(80)),
+                        ("txSignalQuality", int(3)),
+                        ("txRssi", int(-52)),
+                        ("txRecord", flag(true)),
+                        ("txDeviceSN", text("DEMO-TX-0001")),
+                    ],
+                );
+                tx(
+                    tree,
+                    1,
+                    vec![
+                        ("txDeviceType", int(0)),
+                        ("txConnected", flag(true)),
+                        ("txBatteryLevel", int(12)),
+                        ("txSignalQuality", int(2)),
+                        ("txRssi", int(-71)),
+                        ("txRemoteMute", flag(true)),
+                        ("txDeviceSN", text("DEMO-TX-0002")),
+                    ],
+                );
+                put(
+                    tree,
+                    "NETWORK",
+                    vec![
+                        ("wiredConnected", flag(true)),
+                        ("wifi", flag(true)),
+                        ("btConnectedAddress", text("00:00:5E:00:53:01")),
+                        ("btPairedNumber1", text("00:00:5E:00:53:01")),
+                        ("btVisible", flag(false)),
+                    ],
+                );
+                let states = [
+                    r#"{"state":"Active","reason":""}"#,
+                    r#"{"state":"Connecting","reason":""}"#,
+                    r#"{"state":"Expiring","reason":""}"#,
+                ];
+                for (nth, state) in states.into_iter().enumerate() {
+                    if let Some(slot) = tree.children.iter_mut().filter(|n| n.name == "SIPCALLSLOTS").nth(nth)
+                    {
+                        slot.set("sipSlotCallState", text(state));
+                        if nth == 0 {
+                            slot.set("sipSlotCallQuality", int(4));
+                            slot.set("sipSlotCallJitter", Value::Double(8.5));
+                            slot.set("sipSlotCallBitrate", Value::Double(64000.0));
+                            slot.set("sipSlotCallPacketLoss", Value::Double(0.5));
+                            slot.set("sipSlotCallIsHost", flag(true));
+                        }
+                    }
+                }
+            }
+            DemoScene::Offline | DemoScene::WifiRefused => {
+                tx(
+                    tree,
+                    0,
+                    vec![
+                        ("txDeviceType", int(0)),
+                        ("txConnected", flag(false)),
+                        ("txDeviceSN", text("DEMO-TX-0001")),
+                    ],
+                );
+                let refused = scene == DemoScene::WifiRefused;
+                put(
+                    tree,
+                    "NETWORK",
+                    vec![
+                        ("wiredConnected", flag(false)),
+                        ("wifi", flag(refused)),
+                        ("wifiIpAddress", text("")),
+                        ("ipAddress", text("")),
+                        ("wifiIncorrectPSK", flag(refused)),
+                        ("btConnectedAddress", text("")),
+                        ("btPairedNumber1", text(if refused { "" } else { "00:00:5E:00:53:01" })),
+                    ],
+                );
+                put(tree, "SIPCALLING", vec![("sipCallHostingEnabled", flag(false))]);
             }
         }
         self

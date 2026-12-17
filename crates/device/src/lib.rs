@@ -43,11 +43,12 @@ pub mod snapshot;
 pub mod transfer;
 pub mod transport;
 pub mod wavwriter;
+pub mod wireless;
 
 pub use codes::{Certainty, Coded};
 pub use guard::{Capabilities, Capability, Plan, Risk};
 pub use layout::{Layout, Model};
 pub use session::{Event, Health, Session, SessionError};
-pub use simulator::{SimulatedConsole, SimulatedDisks, SimulatedVolume};
+pub use simulator::{DemoScene, SimulatedConsole, SimulatedDisks, SimulatedVolume};
 pub use snapshot::{ExportOptions, Show, is_sensitive};
 pub use transport::Transport;

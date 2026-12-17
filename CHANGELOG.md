@@ -13,6 +13,31 @@ All notable changes to this project are written here. The format follows
 
 ### Added
 
+- Wireless microphones: Settings has a "Wireless microphones" section and the Channels page a card, for the
+  channel that plays Wireless 1 or 2. Each receiver says whether a transmitter is paired and connected, its
+  battery, whether it is muted and whether it records, as far as the console sends them, and what to do when none
+  is there. Nothing has been read from a real transmitter yet, so the meaning of these values is the best reading
+  of their names; the signal figures are shown as sent in advanced mode because their scale is not known. The
+  serial numbers stay hidden until "Show the serial numbers" is pressed, and never reach a log or an export.
+  Nothing is written, and pairing is left to the console.
+- Settings, Network and Bluetooth: a first line says what the console is connected through, a sentence says what
+  to do when nothing is (no cable and Wi-Fi off, Wi-Fi not joined, password refused, no phone connected), and
+  the Wi-Fi signal line says that the console does not send it. Names and addresses stay hidden until asked and
+  passwords are never read.
+- Settings, Calls: each line reads Free, Connecting, In a call or Call about to end, and the account says
+  "None" when none is filled in. In advanced mode the figures of a busy line are shown as the console sends them.
+  Nothing is written.
+- Settings, Behaviour: Date and time says that the console does not send the date, the time or whether it sets
+  them by itself; the daylight saving is shown in advanced mode. The 24 hour clock and the clock on the home
+  screen can be chosen, but have never been written to a real console: they stay locked until Settings, Under
+  test, "Clock format and home screen clock", is switched on. The time zone and the theme are shown and not
+  changed, because only one zone is named and the theme numbers have no known meaning.
+- Settings: "Console name" is now "Console model", since the console only sends its model and not a name given
+  by a person. The section list gained "Wireless microphones" after "Network and Bluetooth", so the sections
+  after it moved down by one for `--state section=N`.
+- Demonstration: `OPENSTENTOR_DEMO_SCENE` set to `connected`, `offline` or `wifi-refused` shows the states that need an
+  explanation (a transmitter away or missing, no network, a refused password, a phone paired and not connected).
+
 - Faders: a unity mark at 0 dB on the faders drawn in Mixes, Computer and the Console page, with a second one
   facing it; both thicken when the cap is on it, and the lowest mark turns long and red when the fader is at
   zero. Nothing is written.

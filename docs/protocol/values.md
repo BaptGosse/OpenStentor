@@ -118,7 +118,23 @@ Duo the type also sets phantom power.
 | property | code | meaning | certainty | can be checked with |
 |---|---|---|---|---|
 | `txDeviceType` | -1 | none | confirmed | dump |
+| `txDeviceType` | 0, 1, 2, 3, 4 | Wireless GO II, Wireless PRO, Wireless ME, Interview PRO, Wireless GO | likely | order of RØDE's product list; never seen with a transmitter |
 | `txGainAssist` | 0, 1, 2 | Auto, Dynamic, Off | decoded | dump: 2 when nothing is paired |
+| `txConnected` | bool | the transmitter is connected now | likely | name; false in the dump. Whether `txDeviceType` keeps its value while the transmitter is away is unknown |
+| `txBatteryLevel` | integer | battery of a connected transmitter, read as 1 to 100 percent | likely | name; 0 in the dump and read as "not reported". The scale is not established |
+| `txChargingState` | bool | the transmitter is charging | likely | name |
+| `txRecord` | bool | the transmitter records on its own memory | likely | name |
+| `txRemoteMute` | bool | the transmitter is muted from the console | likely | name |
+| `txSignalQuality`, `txRssi` | integers | quality and level of the radio link | unknown | names; 0 in the dump. Scale and unit unknown: shown as sent in advanced mode, never turned into bars or a verdict |
+| `txPad` | bool | unknown | unknown | name; false in the dump |
+| `txDeviceSN` | text | serial number of the transmitter | confirmed | [MCP]: redacted by the server; sensitive, read only after the user asks, never logged or exported |
+| `txConnectionId` | 0, 1 | slot, in the order of the sources: slot 0 is `inputId` 19 and slot 1 is `inputId` 20 | likely | dump |
+| `radioPair`, `radioPaired`, `radioUnpair`, `rxRadioId` | -1, 0, "" , "" | pairing and unpairing, and the id of the built-in receiver | unknown | dump. Never written by OpenStentor: pairing is done on the console |
+| `channelWirelessMute` (`CHANNEL`) | bool | the console asks the transmitter paired to this channel to stop sending | decoded | [AC]; read only here, never written by OpenStentor, never seen with a transmitter |
+
+The Pro II has two receivers (slots 0 and 1) and the Duo one; the state lists two `RADIOTX` nodes on both, so the
+application shows the number its model has. No property carries a name of the transmitter that a person gave it: the
+model is the only name the console can send.
 
 ## 3. Outputs and routing
 
@@ -534,12 +550,18 @@ so find the date as the first 13-digit field. The flags are unknown. Empty slots
 | `systemHapticSetting` | 0, 1, 2 | off, on long press, always | confirmed | [AC] |
 | `systemMidiControl` | 0, 1 | MIDI control off, on | confirmed | [AC] |
 | `systemChannelSelected` | -1, 0 to 9 | channel chosen on the console; -1 gives the encoder back to the virtual faders and the monitor | confirmed | capture, [AC] |
+| `systemDateTime24h` | bool | 24 hour clock; 12 hours with am and pm when false | decoded | [AC] offers it as a switch; written by OpenStentor only behind Settings, Under test |
+| `systemDateTimeOnHome` | bool | the clock is shown on the home screen | decoded | [AC]; same condition |
+| `systemDateTimeDaylightSavings` | bool | daylight saving | decoded | [AC]: a write is stored and the clock does not move, because the touchscreen applies it. Read only |
+| date, time, automatic setting (NTP) | none | the current date and time and whether the console sets them from the network | unknown | no property of the state carries them (dump, every source); the application says so instead of showing a value |
 | `systemDateTimezone` | 0 to 136 | position in a list of 137 time zones, west to east; 49 is Amsterdam, Berlin, Rome | confirmed | x1h0/rcp2-cli `settings_labels.rs`. Writing it does not move the clock ([AC]) |
 | `lang` | en, es, fr, it, pt, de, ru, ko, zh, ja | language | confirmed | x1h0/rcp2-cli |
 | `boardType` | 0, 1 | Pro II, Duo | confirmed | dump, [MCP] |
 | `boardType` | others | other models have their own code | unknown | |
 | `disableAllPhysicalButtons`, `disableAllHeadphoneOutputs`, `disableAllLineoutOutputs` | bool | lock the buttons, silence the headphones, silence the line outputs | confirmed | [AC] |
-| `themeId`, `assignableMeterSource`, `channelListenSource`, `engineMode`, `unifyMode`, `playerSpeed`, `systemMixSelected` | 0, 0, 1, 0, false, 0, 13 observed | | unknown | dump |
+| `systemName` | text | the model name (`RODECaster Pro II`), the one device detection reads | confirmed | [AC], dump. It is not a name a person gives: no property holds one, so the application calls it the model |
+| `themeId` | 0 | theme of the screen; what each number looks like is unknown | unknown | dump: 0. Shown as "Theme 1" in advanced mode, never written |
+| `assignableMeterSource`, `channelListenSource`, `engineMode`, `unifyMode`, `playerSpeed`, `systemMixSelected` | 0, 1, 0, false, 0, 13 observed | | unknown | dump |
 | `eqParamModeLow`, `eqParamModeMid`, `eqParamModeHigh`, `appOutputDevice`, `appMonitorMix`, `appRecording`, `appCompression` | | preferences of RØDE's application kept in the console; no effect on sound seen | confirmed | [AC] |
 | `shareAnom`, `shareResource` | bool | probably usage statistics | unknown | [AC] |
 
@@ -565,8 +587,38 @@ RØDECaster Sync (`rcSync*`, `RCSYNCMIX`, `RCSYNCMIXMINUES`):
 | `rcSyncDeviceModel` | -1 | no device | confirmed | dump; other codes unknown |
 | `RCSYNCMIX` | 17 outputs of 9 sources | mix towards the paired device; grows with the number of supported devices | likely | dump: 153 = 17 x 9; [AC] |
 
-CallMe: `sipSlotCallState` is `Idle` or a small JSON text with `state` (`Connecting`, `Active`, `Expiring`, `Idle`) and
-`reason` (confirmed, [AC]). `btConnectedType` (3 with nothing connected) is unknown.
+Network and Bluetooth (`NETWORK`). Credentials, names and addresses are sensitive: the application reads them only
+after the user asks, and never logs, exports or shows a password.
+
+| property | meaning | certainty | can be checked with |
+|---|---|---|---|
+| `wiredConnected` | a cable is connected | likely | name; [AC] reads "online" from it and from `wifiIpAddress` |
+| `wifi` | Wi-Fi is on | likely | dump |
+| `wifiIpAddress` | filled once Wi-Fi has joined a network: the application counts that as connected | decoded | [AC] (`online()`: "a wifi address means joined; the radio being on does not") |
+| `wifiIncorrectPSK` | the console refused the password | likely | name |
+| `wifiSSID`, `ipAddress`, `wifiIpAddress`, `cellIpAddress`, `wifiPSK` | network name, addresses, password | confirmed | dump; hidden until asked, and the password is never read |
+| signal strength of Wi-Fi, quality of Ethernet | none | unknown | no property of `NETWORK` carries them (dump): the application says "not sent by the console" |
+| `btConnectedAddress` | filled while a phone is connected; its content is an address and is never shown | likely | name |
+| `btPairedNumber1` to `btPairedNumber5` | one entry per paired phone; the application only counts them | likely | name |
+| `btVisible` | the console is visible to other devices | likely | name |
+| `btConnectedType` | 3 with nothing connected; the other values are unknown | unknown | dump |
+| `btDoPair`, `btDoUnPair`, `btDoConnect`, `btDoDisconnect`, `btDoScan`, `wifiScan`, `staticIpSet` | pairing, connecting and scanning | unknown | dump. Never written by OpenStentor; `staticIpSet` is a flag with no operands ([AC]) |
+
+CallMe and SIP (`SIPCALLSLOTS`, `SIPCALLING`, `SIPADVANCED`):
+
+| property | meaning | certainty | can be checked with |
+|---|---|---|---|
+| `sipSlotCallState` | `Idle` or a small JSON text with `state` (`Connecting`, `Active`, `Expiring`, `Idle`) and `reason` | confirmed | [AC]. The application says "Free", "Connecting", "In a call", "Call about to end"; the last reading of `Expiring` is likely |
+| `sipSlotCallQuality`, `sipSlotCallJitter`, `sipSlotCallBitrate`, `sipSlotCallPacketLoss` | figures of the line while it is busy | unknown | names; 0 in the dump. Scale and unit unknown: shown as sent in advanced mode |
+| `sipSlotCallIsHost` | this console started the call | likely | name |
+| `sipSlotCallAddress`, `sipSlotCallUUID`, `sipIncomingCallDetails`, `sipOutgoingCallDetails`, `sipRegistrationDetails` | who is on the line | confirmed | dump; sensitive, never read |
+| `sipCallHostingEnabled` | the console accepts CallMe calls | likely | name |
+| `sipRegistrationIsRegistered` (two `SIPREGISTRATION` nodes) | registered with a server | likely | dump: true then false. Which service each node is for is unknown, so the application counts them |
+| `sipAccountUsername`, `sipAccountDomain` | the SIP account | confirmed | dump; hidden until asked. The passwords (`sipAccountPassword`, `sipWebPassword`) are never read |
+| `sipUnitName`, `sipAccountTransport` | name of the unit and transport (`UDP`) | confirmed | dump |
+| `sipRemainingCalltime` | time left; unit unknown | unknown | dump: 600 |
+
+The state of a call is only read: placing, answering and ending a call are never written.
 
 ## 9. Trigger values
 

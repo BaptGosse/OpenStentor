@@ -449,6 +449,7 @@ impl Shared {
             test.set_board_import(on.has(Capability::BoardImport));
             test.set_unused_files(on.has(Capability::UnusedFiles));
             test.set_voice_effects(on.has(Capability::VoiceEffects));
+            test.set_clock_display(on.has(Capability::ClockDisplay));
         });
         pad_link::show_everywhere(self);
     }
@@ -926,6 +927,8 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
     test.on_unused_files_toggled(move |on| s.change(|p| p.unused_files = on));
     let s = shared.clone();
     test.on_voice_effects_toggled(move |on| s.change(|p| p.voice_effects = on));
+    let s = shared.clone();
+    test.on_clock_display_toggled(move |on| s.change(|p| p.clock_display = on));
 
     let s = shared.clone();
     page.on_report_requested(move || {
