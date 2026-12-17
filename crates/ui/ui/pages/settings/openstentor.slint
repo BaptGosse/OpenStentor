@@ -2,6 +2,7 @@ import { Theme, Ui, Pages, Button, ButtonKind, IconButton, Icons, Segmented, Swi
 import { PrefsPage, BindingRow, FolderRow } from "state.slint";
 import { Findable, Row, ToggleRow, SectionTitle, Warning } from "parts.slint";
 import { UnderTest } from "../../state.slint";
+import { GuidePage } from "../guide/state.slint";
 
 /// How OpenStentor looks and speaks. Both follow the computer until something else is chosen here.
 export component AppearanceSection inherits VerticalLayout {
@@ -50,6 +51,18 @@ export component AppearanceSection inherits VerticalLayout {
             current: Ui.advanced ? 1 : 0;
             selected(i) => {
                 Ui.set-advanced(i == 1);
+            }
+        }
+    }
+
+    Row {
+        key: "setup-guide";
+        label: @tr("Setup guide");
+        tip: @tr("A walk through the language, the console, the microphones, the headphones and the faders. Nothing is changed unless you choose it.");
+        Button {
+            text: @tr("Open the setup guide");
+            clicked => {
+                GuidePage.begin();
             }
         }
     }

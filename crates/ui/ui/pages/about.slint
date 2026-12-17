@@ -2,6 +2,7 @@ import { AboutSlint } from "std-widgets.slint";
 import { Theme, Ui, ScrollArea, Button, ButtonKind, Icons } from "../components.slint";
 import { Logo } from "../components/logo.slint";
 import { PrefsPage } from "settings/state.slint";
+import { GuidePage } from "guide/state.slint";
 
 component Block inherits VerticalLayout {
     in property <string> title;
@@ -144,6 +145,14 @@ export component AboutPage inherits Rectangle {
                         icon: Icons.external;
                         clicked => {
                             PrefsPage.open-link(PrefsPage.repository);
+                        }
+                    }
+
+                    Button {
+                        text: @tr("Setup guide");
+                        kind: ButtonKind.quiet;
+                        clicked => {
+                            GuidePage.begin();
                         }
                     }
 

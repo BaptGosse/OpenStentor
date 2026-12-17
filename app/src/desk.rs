@@ -1135,6 +1135,13 @@ fn unfinished(ui: &AppWindow) -> Option<Unfinished> {
             page.get_confirm() != PadConfirm::None || page.get_board_step() != BoardStep::None
         }
         Page::Mixes => ui.global::<MixesPage>().get_asking(),
+        Page::Guide => {
+            let page = ui.global::<ChannelsPage>();
+            page.get_confirm_model()
+                || page.get_confirm_phantom()
+                || page.get_confirm_step()
+                || ui.global::<MixesPage>().get_asking()
+        }
         Page::Shows => {
             let (page, restore) = (ui.global::<ShowsPage>(), ui.global::<ShowRestore>());
             page.get_ask_trash()

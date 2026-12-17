@@ -243,6 +243,12 @@ pub const ENTRIES: &[Entry] = &[
         Section::Appearance,
     ),
     entry("interface-mode", tr_noop!("Interface mode"), tr_noop!("simple advanced"), Section::Appearance),
+    entry(
+        "setup-guide",
+        tr_noop!("Setup guide"),
+        tr_noop!("welcome wizard first start help"),
+        Section::Appearance,
+    ),
     entry("auto-backup", tr_noop!("Automatic backups"), tr_noop!("show save connect"), Section::General),
     entry("backups-kept", tr_noop!("Backups kept"), tr_noop!("history trash"), Section::General),
     entry("folders", tr_noop!("Folders"), tr_noop!("data config cache shows open"), Section::General),
@@ -463,6 +469,7 @@ mod tests {
         assert!(keys("   ").is_empty());
         assert!(keys("obs").contains(&"websocket"));
         assert_eq!(keys("dark theme").first(), Some(&"app-theme"));
+        assert!(keys("wizard").contains(&"setup-guide"));
     }
 
     #[test]

@@ -38,6 +38,19 @@ All notable changes to this project are written here. The format follows
   assignment of the guides (Pro II: inputs 1 to 4, Bluetooth, pads, USB 1, USB 1 chat, USB 2; Duo: inputs 1 and 2,
   Bluetooth, pads, then the same three).
 
+- A setup guide for a person who has just plugged the console in, in six steps that can each be skipped, with "Back"
+  and a way out at any time: the language and theme of the application; the console, its model and firmware and
+  whether it is the version OpenStentor knows (with the help that already exists when no console is found); the
+  microphones, with what is plugged into each input, the 48 V and the gain assistant; the headphone model of each
+  output; the arrangement of the faders; then what was set and what was left as it was, a proposal to save the
+  console as a show, and three places to go next. Each step writes through the controls of the page it borrows,
+  with their questions (48 V is never turned on without asking first), their limits and their undo, and nothing is
+  written by moving between steps. Starting a new show stays on the console: OpenStentor creates, erases and resets
+  nothing there.
+- The guide opens by itself once, at the first start on a computer with no preferences and no console ever met,
+  when the first console answers and nothing else is open. It never opens by itself for somebody who already uses
+  OpenStentor, nor again after it was shown. It opens again from Settings, Appearance and language, and from About.
+
 ### Changed
 
 - The name you gave a channel now follows its source when that source is put on another channel, and comes back

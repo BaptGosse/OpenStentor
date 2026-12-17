@@ -279,6 +279,15 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
     if demo {
         paths::set_demo(true);
     }
+    let first_start = !demo
+        && options.screenshot.is_none()
+        && pages::guide::is_first_start(
+            prefs::path().exists(),
+            Bases::system().config.join(crate::consoles::FILE).exists(),
+        );
+    if first_start {
+        pages::guide::expect_first_start();
+    }
     let prefs = Preferences::load(&prefs::path());
     let pictured = demo || options.screenshot.is_some();
     let wanted = language::at_start(options.language.as_deref(), pictured, &prefs.language).to_string();
@@ -356,6 +365,7 @@ fn open_window(options: Options) -> Result<(), Box<dyn Error>> {
     desk.set_settings(settings.clone());
     settings.force_language(&wanted);
     pages::app_settings::apply_state(&ui, &options.state);
+    pages::guide::demo(&ui, &options.state);
 
     let interactive = options.screenshot.is_none();
     if let Some(path) = options.screenshot {

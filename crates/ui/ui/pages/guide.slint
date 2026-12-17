@@ -1,0 +1,602 @@
+import { Theme, Ui, Pages, Status, Connection, Button, ButtonKind, IconButton, Icons, Segmented, Select, Tabs, Field, Fact, Well, Heading, Rule, Tag, ScrollArea, Dialog, Banner, ListRow, ToastKind } from "../components.slint";
+import { ConnectionView } from "../shell/connection.slint";
+import { GuidePage } from "guide/state.slint";
+import { ChannelsPage } from "channels/state.slint";
+import { MicrophoneRow, PhantomAdvice } from "channels/input.slint";
+import { GainSentenceStacked } from "channels/gain.slint";
+import { ArrangePage, ArrangeView } from "channels/arrange.slint";
+import { MixesPage } from "mixes/state.slint";
+import { PrefsPage, SettingsPage } from "settings/state.slint";
+import { ShowsPage, ShowRestore } from "shows/state.slint";
+
+export { GuidePage, GuideInput } from "guide/state.slint";
+
+/// The sentence that opens a screen.
+component Intro inherits Text {
+    color: Theme.legend-soft;
+    font-size: Theme.text-strong;
+    wrap: word-wrap;
+}
+
+/// What a screen says when it needs the console and there is none.
+component NeedsConsole inherits Text {
+    color: Theme.legend-soft;
+    font-size: Theme.text-body;
+    wrap: word-wrap;
+    text: @tr("This step needs the console. Connect it, or go on to the next step.");
+}
+
+component Body inherits Text {
+    color: Theme.legend-soft;
+    font-size: Theme.text-body;
+    wrap: word-wrap;
+}
+
+component LanguageStep inherits VerticalLayout {
+    spacing: Theme.s4;
+    Intro {
+        text: @tr("Choose the language and the theme of OpenStentor. This only changes the application, never the console.");
+    }
+
+    Field {
+        label: @tr("Theme");
+        Segmented {
+            label: @tr("Theme");
+            options: PrefsPage.theme-choices;
+            current: PrefsPage.theme;
+            selected(i) => {
+                PrefsPage.theme-selected(i);
+            }
+        }
+    }
+
+    Field {
+        label: @tr("Language");
+        Select {
+            preferred-width: 260px;
+            max-width: 260px;
+            accessible-label: @tr("Language");
+            options: PrefsPage.language-choices;
+            current: PrefsPage.language;
+            selected(i) => {
+                PrefsPage.language-selected(i);
+            }
+        }
+    }
+
+    Body {
+        text: @tr("Follow the computer uses the language it asks for. A language you choose here applies at once.");
+    }
+}
+
+component ConsoleStep inherits VerticalLayout {
+    in property <string> device-name;
+    in property <string> firmware;
+    in property <string> kernel-parameter;
+    in property <string> kernel-command;
+    property <bool> found: Ui.live && !GuidePage.absent;
+    spacing: Theme.s4;
+    if !root.found: VerticalLayout {
+        spacing: Theme.s4;
+        Intro {
+            text: @tr("OpenStentor has not found a console yet. You can go on without it: the steps that need it stay empty, and this guide opens again from Settings.");
+        }
+
+        ConnectionView {
+            status: GuidePage.absent ? Status.no-access : Ui.status;
+            title: GuidePage.absent ? GuidePage.absent-title : Connection.title;
+            steps: GuidePage.absent ? GuidePage.absent-steps : Connection.steps;
+            kernel-parameter: root.kernel-parameter;
+            kernel-command: root.kernel-command;
+        }
+    }
+    if root.found: VerticalLayout {
+        spacing: Theme.s4;
+        Intro {
+            text: @tr("OpenStentor found your console.");
+        }
+
+        if Ui.status == Status.demo: Body {
+            text: @tr("This is a demo console. Try anything: no real hardware is touched.");
+        }
+        VerticalLayout {
+            spacing: Theme.s1;
+            Fact {
+                label: @tr("Console model");
+                value: root.device-name;
+            }
+
+            Fact {
+                label: @tr("Installed");
+                value: root.firmware != "" ? root.firmware : @tr("Unknown");
+            }
+
+            Fact {
+                label: @tr("Latest known");
+                value: GuidePage.firmware-latest;
+            }
+        }
+
+        Text {
+            text: GuidePage.firmware-state == 1 ? @tr("This is the firmware OpenStentor was made and tried with.")
+                : GuidePage.firmware-state == 2 ? @tr("A newer firmware is known: {}. The console works as it is, and updating is up to you.", GuidePage.firmware-latest)
+                : GuidePage.firmware-state == 3 ? @tr("This firmware is newer than the latest one OpenStentor knows: {}. It should work, but something may not show up yet.", GuidePage.firmware-latest)
+                : @tr("OpenStentor could not read the firmware version.");
+            color: GuidePage.firmware-state >= 2 ? Theme.orange-text : Theme.legend-soft;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+
+        if GuidePage.firmware-state != 1: HorizontalLayout {
+            alignment: start;
+            Button {
+                text: @tr("Open the firmware settings");
+                clicked => {
+                    SettingsPage.section = 7;
+                    Ui.page = Pages.settings;
+                }
+            }
+        }
+        Body {
+            text: @tr("To start from a blank show, use New show on the console itself. OpenStentor never erases or resets the console.");
+        }
+    }
+}
+
+component MicrophonesStep inherits VerticalLayout {
+    spacing: Theme.s4;
+    init => {
+        if GuidePage.inputs.length > 0 && !ChannelsPage.has-preamp {
+            ChannelsPage.select(GuidePage.inputs[0].channel);
+        }
+    }
+    if !Ui.live: NeedsConsole { }
+    if Ui.live && GuidePage.inputs.length == 0: Intro {
+        text: @tr("The console reports no microphone input.");
+    }
+    if Ui.live && GuidePage.inputs.length > 0: Intro {
+        text: @tr("Choose an input, then say which microphone is plugged into it. Nothing is written to the console until you choose something here.");
+    }
+    if Ui.live && GuidePage.inputs.length > 0: Well {
+        height: list.preferred-height;
+        list := VerticalLayout {
+            padding: Theme.s1;
+            for input in GuidePage.inputs: ListRow {
+                text: input.name;
+                detail: (input.model != "" ? input.model : @tr("Type unknown")) + (input.phantom-available ? ", " + (input.phantom ? @tr("48 V on") : @tr("48 V off")) : "");
+                selected: input.channel == ChannelsPage.selected;
+                clicked => {
+                    ChannelsPage.select(input.channel);
+                }
+            }
+        }
+    }
+    if Ui.live && GuidePage.inputs.length > 0 && ChannelsPage.has-preamp: VerticalLayout {
+        spacing: Theme.s3;
+        Text {
+            text: ChannelsPage.title;
+            color: Theme.legend;
+            font-size: Theme.text-strong;
+            font-weight: Theme.bold;
+            wrap: word-wrap;
+        }
+
+        MicrophoneRow { }
+        if ChannelsPage.phantom-available && ChannelsPage.phantom-caution: PhantomAdvice { }
+        if ChannelsPage.phantom-available: Body {
+            text: @tr("48 V powers condenser microphones. It stays off until you turn it on here, and you are asked first.");
+        }
+        if ChannelsPage.gain-known: Fact {
+            label: ChannelsPage.gain-label;
+            value: @tr("{} dB", ChannelsPage.gain);
+        }
+        if ChannelsPage.gain-known: GainSentenceStacked { }
+    }
+}
+
+component HeadphonesStep inherits VerticalLayout {
+    spacing: Theme.s4;
+    if !Ui.live: NeedsConsole { }
+    if Ui.live: Intro {
+        text: @tr("Choose the model of the headphones plugged into each output.");
+    }
+    if Ui.live && MixesPage.headphones-disabled: Banner {
+        kind: ToastKind.warning;
+        text: @tr("Every headphone output is turned off on the console.");
+    }
+    if Ui.live && MixesPage.headphones.length == 0 && !MixesPage.headphones-disabled: Body {
+        text: @tr("The console does not report its headphone outputs.");
+    }
+    if Ui.live: VerticalLayout {
+        spacing: Theme.s2;
+        for phone[i] in MixesPage.headphones: Field {
+            label: phone.name;
+            Select {
+                options: MixesPage.headphone-types;
+                current: phone.type-index;
+                placeholder: @tr("Not reported");
+                min-width: 220px;
+                horizontal-stretch: 0;
+                accessible-label: @tr("{} type", phone.name);
+                selected(t) => {
+                    MixesPage.headphone-type(i, t);
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+    }
+    if Ui.live && MixesPage.headphones.length > 0: Body {
+        text: @tr("The type sets the output gain. A more sensitive type plays louder.");
+    }
+}
+
+component ChannelsStep inherits VerticalLayout {
+    spacing: Theme.s4;
+    if !Ui.live: NeedsConsole { }
+    if Ui.live: Intro {
+        text: @tr("These are the sources on the faders of the console. Arrange them to your liking: nothing is written until you apply.");
+    }
+    if Ui.live: Well {
+        height: faders.preferred-height;
+        faders := VerticalLayout {
+            padding: Theme.s3;
+            spacing: 2px;
+            for tab in ChannelsPage.tabs: Fact {
+                label: tab.label;
+                label-width: 44px;
+                value: tab.source;
+            }
+        }
+    }
+    if Ui.live: HorizontalLayout {
+        alignment: start;
+        Button {
+            text: @tr("Arrange the channels");
+            clicked => {
+                ArrangePage.requested();
+            }
+        }
+    }
+}
+
+/// One line of what the guide did: a plate that says whether it was set, then what it is about.
+component Outcome inherits HorizontalLayout {
+    in property <string> what;
+    in property <string> detail;
+    in property <bool> was-set;
+    spacing: Theme.s3;
+    VerticalLayout {
+        width: 128px;
+        alignment: start;
+        Tag {
+            text: root.was-set ? @tr("Set") : @tr("As it was");
+            fill: root.was-set ? Theme.green : Theme.plate;
+        }
+    }
+
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: 2px;
+        Text {
+            text: root.what;
+            color: Theme.legend;
+            font-size: Theme.text-body;
+            font-weight: Theme.bold;
+            wrap: word-wrap;
+        }
+
+        if root.was-set && root.detail != "": Text {
+            text: root.detail;
+            color: Theme.legend-soft;
+            font-size: Theme.text-body;
+            wrap: word-wrap;
+        }
+    }
+}
+
+/// A place to go next, with one sentence on what it is for.
+component Place inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> text;
+    in property <int> target;
+    spacing: Theme.s4;
+    VerticalLayout {
+        width: 140px;
+        alignment: center;
+        Button {
+            text: root.title;
+            clicked => {
+                Ui.page = root.target;
+            }
+        }
+    }
+
+    Text {
+        text: root.text;
+        color: Theme.legend-soft;
+        font-size: Theme.text-body;
+        wrap: word-wrap;
+        vertical-alignment: center;
+        horizontal-stretch: 1;
+    }
+}
+
+component EndStep inherits VerticalLayout {
+    spacing: Theme.s4;
+    Intro {
+        text: @tr("Here is what this guide set, and what it left as it was.");
+    }
+
+    VerticalLayout {
+        spacing: Theme.s3;
+        Outcome {
+            what: @tr("Language and theme");
+            was-set: PrefsPage.theme != GuidePage.started-theme || PrefsPage.language != GuidePage.started-language;
+        }
+
+        Outcome {
+            what: @tr("Microphones");
+            was-set: GuidePage.mics-changed > 0;
+            detail: @tr("{n} input changed" | "{n} inputs changed" % GuidePage.mics-changed);
+        }
+
+        Outcome {
+            what: @tr("Headphones");
+            was-set: GuidePage.phones-changed > 0;
+            detail: @tr("{n} output changed" | "{n} outputs changed" % GuidePage.phones-changed);
+        }
+
+        Outcome {
+            what: @tr("Channels");
+            was-set: GuidePage.faders-changed > 0;
+            detail: @tr("{n} fader changed" | "{n} faders changed" % GuidePage.faders-changed);
+        }
+    }
+
+    Rule { }
+    VerticalLayout {
+        spacing: Theme.s3;
+        Heading {
+            text: @tr("Keep a copy");
+        }
+
+        Body {
+            text: @tr("Save the console as it is now, so that you can bring it back later. The copy stays on this computer, and the Shows page lists it.");
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                text: @tr("Save show");
+                kind: ButtonKind.main;
+                enabled: Ui.live && !ShowRestore.pending;
+                clicked => {
+                    ShowsPage.save();
+                }
+            }
+        }
+
+        if ShowsPage.just-saved: Body {
+            text: @tr("The show is saved. It is on the Shows page.");
+        }
+    }
+
+    Rule { }
+    VerticalLayout {
+        spacing: Theme.s3;
+        Heading {
+            text: @tr("Where to go next");
+        }
+
+        Place {
+            title: @tr("Channels");
+            text: @tr("Shape each voice: gain, compressor and equaliser.");
+            target: Pages.channels;
+        }
+
+        Place {
+            title: @tr("Mixes");
+            text: @tr("Choose what each person hears.");
+            target: Pages.mixes;
+        }
+
+        Place {
+            title: @tr("Pads");
+            text: @tr("Put sounds on the pads and play them.");
+            target: Pages.pads;
+        }
+    }
+}
+
+/// The guide: a screen for each of the six steps, each of which can be skipped. It writes through the
+/// controls of the pages it borrows, which keep their questions and their undo; leaving it at any time
+/// loses nothing.
+export component GuideView inherits Rectangle {
+    in property <string> device-name;
+    in property <string> firmware;
+    in property <string> kernel-parameter;
+    in property <string> kernel-command;
+    property <int> step: GuidePage.step;
+    property <int> last: 5;
+    property <[string]> tabs: [@tr("Language"), @tr("Console"), @tr("Microphones"), @tr("Headphones"), @tr("Channels"), @tr("Done")];
+    property <[string]> titles: [@tr("Language and theme"), @tr("Your console"), @tr("Microphones"), @tr("Headphones"), @tr("Arrange the channels"), @tr("All set")];
+    property <length> pad: Ui.compact ? 20px : 28px;
+    background: Theme.deck;
+    accessible-role: groupbox;
+    accessible-label: @tr("Setup guide");
+    TouchArea { }
+
+    FocusScope {
+        focus-on-tab-navigation: false;
+        init => {
+            self.focus();
+        }
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                GuidePage.leave();
+                return accept;
+            }
+            reject
+        }
+
+        VerticalLayout {
+            padding-left: root.pad;
+            padding-right: root.pad;
+            padding-top: Ui.compact ? 18px : 26px;
+            padding-bottom: Ui.compact ? 16px : 24px;
+            spacing: Theme.s3;
+            HorizontalLayout {
+                spacing: Theme.s2;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 2px;
+                    Text {
+                        text: @tr("Setup guide, step {} of {}", root.step + 1, root.last + 1);
+                        color: Theme.legend-soft;
+                        font-size: Theme.text-small;
+                    }
+
+                    Text {
+                        text: root.titles[root.step];
+                        color: Theme.legend;
+                        font-size: Ui.compact ? Theme.text-section-compact : Theme.text-section;
+                        font-weight: Theme.bold;
+                        wrap: word-wrap;
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        icon: Icons.close;
+                        label: @tr("Leave the guide");
+                        clicked => {
+                            GuidePage.leave();
+                        }
+                    }
+                }
+            }
+
+            Tabs {
+                options: root.tabs;
+                current: root.step;
+                selected(i) => {
+                    GuidePage.step = i;
+                }
+            }
+
+            ScrollArea {
+                limit: 760px;
+                spacing: Theme.s4;
+                space-right: 12px;
+                space-below: Theme.s4;
+                if root.step == 0: LanguageStep { }
+                if root.step == 1: ConsoleStep {
+                    device-name: root.device-name;
+                    firmware: root.firmware;
+                    kernel-parameter: root.kernel-parameter;
+                    kernel-command: root.kernel-command;
+                }
+                if root.step == 2: MicrophonesStep { }
+                if root.step == 3: HeadphonesStep { }
+                if root.step == 4: ChannelsStep { }
+                if root.step == 5: EndStep { }
+            }
+
+            HorizontalLayout {
+                spacing: Theme.s2;
+                if root.step > 0: Button {
+                    text: @tr("Back");
+                    clicked => {
+                        GuidePage.step = root.step - 1;
+                    }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+
+                if root.step < root.last: Button {
+                    text: @tr("Skip this step");
+                    kind: ButtonKind.quiet;
+                    clicked => {
+                        GuidePage.step = root.step + 1;
+                    }
+                }
+                Button {
+                    text: root.step < root.last ? @tr("Next") : @tr("Done");
+                    kind: ButtonKind.main;
+                    clicked => {
+                        if root.step < root.last {
+                            GuidePage.step = root.step + 1;
+                        } else {
+                            GuidePage.leave();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if ChannelsPage.confirm-phantom: Dialog {
+        title: @tr("Turn on phantom power?");
+        message: @tr("48 V can damage ribbon microphones and makes a loud pop. Lower the channel first, and check that the microphone needs it.");
+        confirm-text: @tr("Turn on 48 V");
+        danger: true;
+        cancelled => {
+            ChannelsPage.confirm-phantom = false;
+        }
+        accepted => {
+            ChannelsPage.confirm-phantom = false;
+            ChannelsPage.phantom-changed(ChannelsPage.selected, true);
+        }
+    }
+
+    if ChannelsPage.confirm-model: Dialog {
+        title: @tr("Change the microphone?");
+        message: ChannelsPage.confirm-model-text;
+        confirm-text: @tr("Change microphone");
+        danger: true;
+        cancelled => {
+            ChannelsPage.confirm-model = false;
+        }
+        accepted => {
+            ChannelsPage.confirm-model = false;
+            ChannelsPage.model-confirmed(ChannelsPage.selected, ChannelsPage.model-pending);
+        }
+    }
+
+    if ChannelsPage.confirm-step: Dialog {
+        title: ChannelsPage.confirm-step-redo ? @tr("Redo this change?") : @tr("Undo this change?");
+        message: ChannelsPage.confirm-step-text;
+        confirm-text: ChannelsPage.confirm-step-redo ? @tr("Redo") : @tr("Undo");
+        danger: true;
+        cancelled => {
+            ChannelsPage.confirm-step = false;
+        }
+        accepted => {
+            ChannelsPage.confirm-step = false;
+            ChannelsPage.step-confirmed(ChannelsPage.confirm-step-redo);
+        }
+    }
+
+    if MixesPage.asking && MixesPage.ask-rows.length == 0: Dialog {
+        title: MixesPage.ask-title;
+        message: MixesPage.ask-message;
+        confirm-text: MixesPage.ask-confirm;
+        danger: MixesPage.ask-danger;
+        accepted => {
+            MixesPage.ask-accepted();
+        }
+        cancelled => {
+            MixesPage.ask-cancelled();
+        }
+    }
+
+    if ArrangePage.open: ArrangeView {
+        width: 100%;
+        height: 100%;
+    }
+}

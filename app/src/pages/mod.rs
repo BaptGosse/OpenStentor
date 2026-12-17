@@ -16,6 +16,7 @@ pub mod channels;
 pub mod computer;
 pub mod computer_sources;
 pub mod files;
+pub mod guide;
 pub mod midi_bindings;
 pub mod mixes;
 pub mod mixes_strips;
@@ -119,6 +120,7 @@ pub fn apply_all(ui: &AppWindow, tree: &Node) {
     settings::apply(ui, tree);
     recordings::apply(ui, tree);
     computer::apply(ui, tree);
+    guide::apply(ui, tree);
 }
 
 /// The link to the console changed: forgets every undo, question and value that was about the
@@ -129,6 +131,7 @@ pub fn forget_console(ui: &AppWindow) {
     channels::forget(ui);
     mixes::forget(ui);
     pads::session::forget(ui);
+    guide::forget(ui);
 }
 
 /// The window now shows this console: lists that another console may have changed are read again.
@@ -186,6 +189,7 @@ pub fn wire_all(ui: &AppWindow, edit: &Editor) {
     pads::wire(ui, edit.clone());
     settings::wire(ui, edit.clone());
     recordings::wire(ui, edit.clone());
+    guide::wire(ui);
 }
 
 /// Wires the pages whose edits hold consents.
