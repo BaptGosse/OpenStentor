@@ -53,7 +53,7 @@ e alcune pagine dicono ancora «RØDE Central», che oggi è il nome dell’app 
 | Editor avanzato, una pagina per ogni processore APHEX, visualizzatore in tempo reale | both | 1.0.0 | yes (sim) | Le curve sono disegnate per l’EQ, il filtro, il gate, il de-esser e il compressore; la riduzione di guadagno non viene mostrata. |
 | Filtro passa-alto | both | 1.0.0 | yes (sim) | Alcuni flag di estensione dell’intervallo hanno un significato sconosciuto. |
 | Noise gate (soglia, attacco, hold, rilascio, range, isteresi) | both | 1.0.0 | yes (sim) | Le unità visualizzate sono ancora in fase di calibrazione. Etichette corrette nel 1.0.6. |
-| De-esser | both | 1.0.0 | yes (sim) | |
+| De-esser (attenua le sibilanti) | both | 1.0.0 | yes (sim) | |
 | Compressore | both | 1.0.0 | yes (sim) | Gestione del rapporto corretta nel 1.6.3 e nel 1.7.0. Curva di visualizzazione del rapporto non confermata. |
 | EQ parametrico a tre bande (shelf basso, campana media, campana alta, gain, Q) | both | 1.0.0 | yes (sim) | |
 | Aural Exciter | both | 1.0.0 | yes (sim) | Problema di rumore corretto nel 1.5.2. |
@@ -118,7 +118,7 @@ e alcune pagine dicono ancora «RØDE Central», che oggi è il nome dell’app 
 | Pad di suono: Replay o Continue (in Toggle) | both | 1.0.2 | yes (sim) | |
 | Pad di suono: taglio di inizio e fine, dissolvenze in entrata e in uscita, cursore di scorrimento | both | 1.0.0 | yes (sim) | Pagina a parte. |
 | Pad di suono: trim (gain) per pad | both | 1.3.2 | yes (sim) | Il trim viene conservato dopo il riavvio dal 1.4.4. |
-| Pad di suono: registrare direttamente su un pad dal mixer | console | 1.0.0 | no | |
+| Pad di suono: registrare direttamente su un pad dal mixer | console | 1.0.0 | yes (sim) | Il computer registra, dal mix principale, un canale o il suono del computer stesso, poi lo mette sul pad. Prima Linux. |
 | Pad di suono: routing del back-channel, CallMe compreso | both | 1.6.4 | no | |
 | Pad di effetti: scegliere un canale microfono (uno per pad dal 1.1.1) | both | 1.1.1 | yes (sim) | Si possono scegliere quattro microfoni e due canali wireless. |
 | Pad di effetti: con blocco (latching) o momentaneo | both | 1.0.0 | yes (sim) | |
@@ -150,11 +150,11 @@ e alcune pagine dicono ancora «RØDE Central», che oggi è il nome dell’app 
 | Multitraccia su microSD / USB: disattivato, pre-fader o post-fader | both | 1.0.0 | yes (sim) | |
 | Escludere l’elaborazione nei file multitraccia | console | 1.0.0 | yes (sim) | Il file del mix principale resta elaborato. |
 | Il contenuto multitraccia segue la disposizione dei canali del mixer (CallMe e wireless compresi) | console | 1.7.3 | no | I canali CallMe non sono nel multitraccia USB. |
-| Elenco delle registrazioni e riproduzione sul dispositivo, salti di 15 s e 30 s, salti tra marcatori | console | 1.0.0 | partial | Ci sono l’elenco e la riproduzione o l’arresto; i salti no. |
-| Taglio e dissolvenze non distruttivi sul dispositivo | console | 1.0.0 | no | |
-| Eliminare registrazioni (sulla console o dall’app) | both | 1.0.0 | no | |
+| Elenco delle registrazioni e riproduzione sul dispositivo, salti di 15 s e 30 s, salti tra marcatori | console | 1.0.0 | partial | Sulla console: l’elenco, la riproduzione e lo stop. Sulle copie: riproduzione da qualsiasi punto, salti di 15 e 30 secondi, da 1x a 2x, marker. |
+| Taglio e dissolvenze non distruttivi sul dispositivo | console | 1.0.0 | partial | Si fa sulle copie sul computer, che non vengono mai modificate: i tagli sono applicati all’esportazione. |
+| Eliminare registrazioni (sulla console o dall’app) | both | 1.0.0 | partial | Una copia sul computer va nel cestino; l’eliminazione sulla console si fa sulla console. |
 | Scaricare le registrazioni dalla scheda SD | app | 1.0.0 | yes (sim) | Ogni file viene controllato dopo la copia. |
-| Esportazione con preset per piattaforma o formato, frequenza di campionamento, bitrate e loudness personalizzati; taglio; esportazione in blocco | app | - | partial | Esportazione in WAV, FLAC, MP3, AAC o Opus, da soli o mixati in un unico file; niente loudness, preset o taglio. |
+| Esportazione con preset per piattaforma o formato, frequenza di campionamento, bitrate e loudness personalizzati; taglio; esportazione in blocco | app | - | partial | WAV, FLAC, MP3, AAC o Opus, al volume richiesto da podcast o siti di video, con tagli, copertina e capitoli; nessuna scelta della frequenza di campionamento. |
 | Multitraccia USB verso una DAW: 16 canali | both | 1.0.0 | no | Linux: PipeWire espone il dispositivo. |
 | Il pulsante REC invia MIDI CC 17 (canale 1) per avviare una DAW | console | 1.0.0 | no | |
 | Caricare le registrazioni su RØDECaster Studio | both | 1.8.0 beta | out of scope | Servizio cloud di RØDE; fuori ambito. |
@@ -271,10 +271,10 @@ e alcune pagine dicono ancora «RØDE Central», che oggi è il nome dell’app 
 | Funzione | Dove, ufficialmente | Da FW | OpenStentor oggi | Note |
 |---|---|---|---|---|
 | Controllo di Stream Deck tramite MIDI | none (help article) | - | partial | Uno Stream Deck può eseguire i comandi di OpenStentor; non passa da MIDI. |
-| Scorciatoie da tastiera e script attivati dai pad | none | - | partial | I pad possono eseguire comandi tramite associazioni MIDI; le scorciatoie da tastiera globali non ci sono. |
+| Scorciatoie da tastiera e script attivati dai pad | none | - | partial | I pad eseguono comandi tramite associazioni MIDI. Le scorciatoie globali funzionano dove il desktop le offre (GNOME 48 e successivi, KDE). |
 | Riga di comando: `save-show`, `info` | none | - | yes (sim) | Non è una funzione ufficiale. |
-| Area di notifica, avvio all’accesso, notifiche di disconnessione | none | - | partial | L’avvio all’accesso è offerto su ogni sistema e l’icona nell’area di notifica su Linux; le notifiche del desktop no. |
-| macOS e Windows | app | - | partial | Esistono build per entrambi, ma non sono mai state eseguite su una macchina reale. |
+| Area di notifica, avvio all’accesso, notifiche di disconnessione | none | - | yes (sim) | Ogni notifica ha il suo interruttore. GNOME non mostra alcuna icona nell’area di notifica senza la sua estensione. |
+| macOS e Windows | app | - | partial | Entrambi si installano e si aprono su macchine di prova; nessuno è ancora stato usato con una console. |
 
 ## Non riprodotto di proposito
 

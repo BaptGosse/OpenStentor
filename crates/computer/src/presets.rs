@@ -4,6 +4,7 @@ use crate::apps::Direction;
 use crate::apps::{AppIdentity, Application, Destination, Overview, normalise};
 use crate::console::{ChannelRef, PlaybackChannel};
 use crate::rules::{RuleStore, RuleTarget};
+use openstentor_i18n::{tr, tr_noop};
 
 /// What an application mostly does, from its role, name and binary.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -154,8 +155,10 @@ impl RoutingPreset {
 pub const PRESETS: [RoutingPreset; 3] = [
     RoutingPreset {
         id: "four-way",
-        name: "Game, music, chat and system apart",
-        description: "Each kind of application gets its own fader; browsers and everything else stay on System.",
+        name: tr_noop!("Game, music, chat and system apart"),
+        description: tr_noop!(
+            "Each kind of application gets its own fader; browsers and everything else stay on System."
+        ),
         assignments: &[
             (AppKind::Chat, PlaybackChannel::Chat),
             (AppKind::Music, PlaybackChannel::Music),
@@ -164,14 +167,16 @@ pub const PRESETS: [RoutingPreset; 3] = [
     },
     RoutingPreset {
         id: "chat-apart",
-        name: "Chat apart",
-        description: "Voice chat on its own fader so you can lower it without touching the rest.",
+        name: tr_noop!("Chat apart"),
+        description: tr_noop!("Voice chat on its own fader so you can lower it without touching the rest."),
         assignments: &[(AppKind::Chat, PlaybackChannel::Chat)],
     },
     RoutingPreset {
         id: "music-off-air",
-        name: "Music on a spare fader",
-        description: "Like the four-way split, with music on Virtual A so that it can be kept out of the stream or recording mix on the console.",
+        name: tr_noop!("Music on a spare fader"),
+        description: tr_noop!(
+            "Like the four-way split, with music on Virtual A so that it can be kept out of the stream or recording mix on the console."
+        ),
         assignments: &[
             (AppKind::Chat, PlaybackChannel::Chat),
             (AppKind::Music, PlaybackChannel::VirtualA),
@@ -234,7 +239,10 @@ pub fn propose(preset: &RoutingPreset, overview: &Overview) -> Proposal {
         if !available {
             proposal.skipped.push(Skipped {
                 display_name: app.display_name.clone(),
-                reason: format!("the console has no {} channel in its current mode", channel.display_name()),
+                reason: tr!(
+                    "the console has no {channel} channel in its current mode",
+                    channel = channel.display_name()
+                ),
             });
             continue;
         }

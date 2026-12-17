@@ -141,7 +141,7 @@ export const LIBRARY: Library = {
 				id: 'where',
 				title: `Where ${NAME} fits`,
 				blocks: [
-					{ p: `${NAME} reads the console live and sets it from the computer: voices, faders, mixes, pads, recordings and shows. It runs on Linux first, with Windows and macOS builds that nobody has tried on a real machine yet. It is MPL-2.0 software and costs nothing. [Download it](downloads) or read [what it does](features).` }
+					{ p: `${NAME} reads the console live and sets it from the computer: voices, faders, mixes, pads, recordings and shows. It runs on Linux first, with Windows and macOS builds that nobody has tried with a console yet. It is MPL-2.0 software and costs nothing. [Download it](downloads) or read [what it does](features).` }
 				]
 			}
 		],
@@ -201,7 +201,7 @@ export const LIBRARY: Library = {
 						ol: [
 							'Connect the console to its USB 1 port and open the application.',
 							'Open the Pads page and choose a pad, or an empty slot.',
-							'Press “Assign sound file…” and pick your file.'
+							'Press “Add a sound” and pick your file.'
 						]
 					},
 					{ p: 'The application then does the following by itself. It puts the console in transfer mode, waits for its storage to appear as a USB drive (it mounts it with `udisksctl` if your desktop did not), copies the file into the pad’s folder, unmounts the drive and takes the console out of transfer mode.' },

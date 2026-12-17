@@ -4,7 +4,65 @@ All notable changes to this project are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.0] - unreleased
+## [0.2.0] - 2026-12-17
+
+### Added
+
+- Nine languages for the application: it follows the language of the computer, which Settings, Appearance and
+  language can change at once; `--language CODE` sets it for one session. The texts are in `translations/`, the
+  translators' guide is [docs/translating-app.md](docs/translating-app.md).
+- Pads: record a sound on the computer from what the console sends over USB (the main mix, one channel, or on Linux
+  the sound of the computer), cut it, name it and put it on a pad.
+- Desktop notifications, few and each with its switch in Settings, Notifications: the console went away during a
+  recording, the recording space is nearly full (less than 15 minutes, once), a recording ended (with its length
+  and a button that opens the copy), a long copy or export finished while the window is not in front, and the
+  console is back (off at first). Nothing is said about what you have just done in the window, and only the
+  first two speak while a recording runs. Linux uses the service of the desktop, which a Flatpak may call;
+  Windows shows a toast and macOS uses `osascript`.
+- Global keyboard shortcuts: start or stop recording, marker, mute everything (a second press puts back what
+  was muted), mute a channel, a pad of the bank shown, listen. Where the desktop has the GlobalShortcuts portal
+  (GNOME 48 and later, KDE) you choose the keys in its dialog; none is set at first. Elsewhere Settings says
+  so and gives the command of each action with a Copy key.
+- The command line: `record toggle`, `mute-all [on|off|toggle]` and `pad shown N`.
+- The icon of the notification area says a recording, everything muted or a console away, in the words of your
+  language, and its menu starts or stops the recording, mutes everything and adds a marker. Settings says plainly
+  that GNOME shows no icon without its extension.
+- Recordings on this computer open on a calm detail view: the waveform, computed once in the background and kept in
+  the cache folder, listening from any place, jumps of 15 and 30 seconds, a speed from 1x to 2x that keeps the pitch,
+  and the markers of the recording shown on the waveform and in a list.
+- Cuts that never touch the original: cut the start, the end, or a passage in the middle, with a short list kept
+  beside the copy, undo and redo; playback jumps over what is cut and the export applies the cuts with a short fade
+  at each join.
+- Export with a volume made for the place it goes to (podcast apps, mono podcast, video sites, or as recorded, with
+  the peaks under -1 dB, measured then applied in two passes), the title, author, show and cover written in the
+  file, the markers as chapters where the format has them, several recordings in one go, a progress bar, Cancel and
+  a check of the room left on the disk.
+- Rename a copy on the computer (its cuts and cover follow it) and move it to the desktop's trash.
+
+- Windows: an installer with an interface of its own in nine languages, which replaces 0.1.0 and keeps your shows, and
+  `openstentor-<version>-windows-setup.exe`, one file for x86-64, ARM64 and 32-bit computers. MSIX packages are ready
+  for the Microsoft Store and not published yet.
+
+### Changed
+
+- The rpm, deb and Arch packages suggest a font with the Chinese characters, without installing it,
+  and the Flatpak may talk to the desktop's notification and tray services.
+
+### Fixed
+
+- Windows: the application of 0.1.0 closed as soon as it was opened. Its main thread now has the room it needs.
+- The recordings already on the computer can be opened, cut and exported while no console is connected.
+- The name of an empty pad is no longer cut.
+
+### Known limits
+
+- Still a beta. Pad recording, editing and export, notifications and shortcuts were written and tried against the
+  simulated console; none of it has been seen on a real console yet.
+- GNOME shows the icon of the notification area only with its extension "AppIndicator and KStatusNotifierItem
+  Support"; the global shortcuts need the GlobalShortcuts portal (GNOME 48 and later, KDE).
+- The Chinese interface needs a font with the Han characters on the system.
+
+## [0.1.0] - 2026-12-17
 
 The first public version, a beta. It works with a RØDECaster Pro II on Linux first. Most of it is written and tested
 against the built-in simulated console; what was tried on a real one is listed in the

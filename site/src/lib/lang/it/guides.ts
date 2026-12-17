@@ -141,7 +141,7 @@ export const LIBRARY: Library = {
 				id: 'where',
 				title: `Dove entra in gioco ${NAME}`,
 				blocks: [
-					{ p: `${NAME} legge la console in tempo reale e la regola dal computer: voci, fader, mix, pad, registrazioni e show. Funziona prima di tutto su Linux; le versioni per Windows e macOS non sono ancora state provate su un computer reale. È software MPL-2.0 e non costa nulla. [Scaricalo](downloads) o leggi [cosa fa](features).` }
+					{ p: `${NAME} legge la console in tempo reale e la regola dal computer: voci, fader, mix, pad, registrazioni e show. Funziona prima di tutto su Linux; le versioni per Windows e macOS non sono ancora state provate con una console. È software MPL-2.0 e non costa nulla. [Scaricalo](downloads) o leggi [cosa fa](features).` }
 				]
 			}
 		],
@@ -187,7 +187,7 @@ export const LIBRARY: Library = {
 						ul: [
 							'**Sulla console.** Registra una sorgente qualsiasi su un pad dal mixer. Non serve alcun computer. Vedi la [guida di RØDE agli SMART pad](https://rode.com/en/user-guides/rodecaster-pro-ii/using-the-smart-pads).',
 							'**Con l’app di RØDE,** su Windows o macOS: collega la porta USB 1 della console e trascina un file sul pad.',
-							`**Con ${NAME},** su Linux: la stessa cosa, dalla pagina Pads.`
+							`**Con ${NAME},** su Linux: la stessa cosa, dalla pagina Pad.`
 						]
 					},
 					{ p: 'In teoria qualsiasi gestore di file può copiare sulla console, perché in modalità trasferimento la console mette a disposizione la memoria dei pad come disco USB. In pratica RØDE non pubblica com’è organizzata quella memoria, quindi sconsigliamo di copiare a mano.' }
@@ -200,8 +200,8 @@ export const LIBRARY: Library = {
 					{
 						ol: [
 							'Collega al computer la porta USB 1 della console e apri l’applicazione.',
-							'Apri la pagina Pads e scegli un pad, anche vuoto.',
-							'Premi «Assign sound file…» e scegli il tuo file.'
+							'Apri la pagina Pad e scegli un pad, anche vuoto.',
+							'Premi «Aggiungi un suono» e scegli il tuo file.'
 						]
 					},
 					{ p: 'Al resto pensa l’applicazione. Mette la console in modalità trasferimento, aspetta che la sua memoria compaia come unità USB (la monta con `udisksctl` se il tuo desktop non l’ha fatto), copia il file nella cartella del pad, smonta l’unità e fa uscire la console dalla modalità trasferimento.' },
@@ -258,9 +258,9 @@ export const LIBRARY: Library = {
 				blocks: [
 					{
 						ol: [
-							'Apri la pagina Recordings.',
+							'Apri la pagina Registrazioni.',
 							'Spunta le registrazioni che vuoi.',
-							'Premi «Copy to this computer» e scegli la cartella.'
+							'Premi «Copia su questo computer» e scegli la cartella.'
 						]
 					},
 					{
@@ -329,7 +329,7 @@ export const LIBRARY: Library = {
 				id: 'app',
 				title: `Con ${NAME}`,
 				blocks: [
-					{ p: 'La pagina Computer mostra una colonna per ogni uscita della console, nei colori dei suoi fader, e ogni applicazione in esecuzione come un riquadro con nome, volume e mute. Trascina un riquadro su un’altra colonna, oppure usa il suo menu. «Always here» ricorda la scelta, così l’applicazione torna sullo stesso fader dopo un riavvio. Se un’applicazione impone il proprio dispositivo, il suo riquadro lo spiega e indica l’impostazione da cambiare.' },
+					{ p: 'La pagina Computer mostra una colonna per ogni uscita della console, nei colori dei suoi fader, e ogni applicazione in esecuzione come un riquadro con nome, volume e mute. Trascina un riquadro su un’altra colonna, oppure usa il suo menu. «Sempre qui» ricorda la scelta, così l’applicazione torna sullo stesso fader dopo un riavvio. Se un’applicazione impone il proprio dispositivo, il suo riquadro lo spiega e indica l’impostazione da cambiare.' },
 					{ note: `A che punto siamo: la pagina è scritta. Resta da verificare lo spostamento di un flusso vero su un ${COMPATIBLE} vero, e niente si sposta finché non lo chiedi tu.` }
 				]
 			}
@@ -337,7 +337,7 @@ export const LIBRARY: Library = {
 		questions: [
 			['Posso mettere Discord, un gioco e Spotify su fader separati su Linux?', 'Sì, con la console in modalità multitraccia e con l’ingresso espanso: le sue uscite Chat, Game e Music sono normali uscite PipeWire, e ogni applicazione può essere mandata su una di esse.'],
 			['Mi serve il driver dei dispositivi virtuali di RØDE su Linux?', 'No. Il driver è per Windows e macOS. Su Linux i canali compaiono da soli.'],
-			['Perché un’applicazione torna all’uscita principale dopo un riavvio?', 'Uno spostamento fatto in pavucontrol o con pactl non viene conservato. «Always here» di OpenStentor lo ricorda.'],
+			['Perché un’applicazione torna all’uscita principale dopo un riavvio?', 'Uno spostamento fatto in pavucontrol o con pactl non viene conservato. «Sempre qui» di OpenStentor lo ricorda.'],
 			['Quale uscita uso per le chiamate?', 'La coppia Chat, come uscita e come ingresso dell’applicazione di chiamata. La console toglie la voce di chi chiama dal suo ritorno.']
 		]
 	},

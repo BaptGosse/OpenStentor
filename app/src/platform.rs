@@ -15,8 +15,11 @@
 //! | `recording_player`, `play_from` | recordings played from any position |
 //! | `midi` | the MIDI ports of the consoles |
 //! | `tray` | the icon in the notification area |
+//! | `notify` | notifications of the desktop |
+//! | `shortcuts` | global keyboard shortcuts, through the desktop's portal |
 //! | `autostart_enabled`, `set_autostart` | start at login |
 //! | `reduced_motion`, `language` | preferences of the system |
+//! | `chinese_font` | the family that draws Simplified Chinese |
 //! | `report_failure` | an error that prevents the window from opening |
 
 use std::io;
@@ -58,6 +61,38 @@ pub struct Bases {
 
 /// Name of the hidden command that plays a sound file and quits when it ends.
 pub const PLAY_COMMAND: &str = "play-file";
+
+/// A notification of the desktop: what it says, the words of its button when it has one, and
+/// whether it has to stay until it is read.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Toast {
+    pub title: String,
+    pub body: String,
+    pub button: Option<String>,
+    pub urgent: bool,
+}
+
+/// A global shortcut the desktop is told about: a name that comes back when it is pressed, and what
+/// it does, which the desktop shows when it asks for the keys.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Shortcut {
+    pub id: String,
+    pub description: String,
+}
+
+/// What the desktop says of the shortcuts.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ShortcutEvent {
+    /// The shortcut of this name was pressed; a key held down may say it again.
+    Pressed(String),
+    Released(String),
+    /// The keys changed: each name with its key, empty when it has none.
+    Keys(Vec<(String, String)>),
+    /// The desktop closed the session: no shortcut answers any more.
+    Closed,
+    /// The portal stopped or was replaced: the one that comes next knows none of the shortcuts.
+    Restarted,
+}
 
 /// An error for something this system does not offer.
 pub fn unavailable(what: &str) -> io::Error {

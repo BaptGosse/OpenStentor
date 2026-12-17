@@ -10,22 +10,27 @@ export const FEATURES: FeaturesCopy = {
 		pads: {
 			title: 'Geef elk geluid vorm.',
 			text: 'Knip de stilte weg, fade in, fade uit en kies wat een druk op de pad doet. De pads zitten waar je vingers ze verwachten, met de kleuren van de console.',
-			alt: 'De pagina Pads: de acht gekleurde pads van een bank en de golfvorm van ‘Applause’ met de knipgrepen en de fades.'
+			alt: 'De pagina Pads: de acht gekleurde pads van een bank en het geluid ‘Applause’ met de grepen voor knippen en faden, de gain en wat een druk doet.'
 		},
 		mixes: {
 			title: 'Bepaal wie wat hoort.',
 			text: 'Kies een uitgang en stel dan de mix in. Een faderknop met alleen een omtrek volgt zijn fader. Een witte heeft een eigen niveau, alleen voor deze oren.',
-			alt: 'De pagina Mixes: bovenaan de koptelefoons, de speakers en de gesprekken, en voor elke bron die ‘Headphones 2’ hoort een fader.'
+			alt: 'De pagina Mixes: bovenaan de koptelefoons, de speakers en de gesprekken, en een fader voor elke bron die de eerste koptelefoon hoort.'
 		},
 		recordings: {
 			title: 'Zie dat de opname loopt.',
 			text: 'De tijd, groot, in een ring die de seconden telt, en hoeveel uur er nog op de kaart past. Vink de opnames aan die je wilt hebben en kopieer ze.',
-			alt: 'De pagina Recordings: een rode ring om de tijd, 47:12, met Stop en Marker, en de lijst met opnames op de kaart.'
+			alt: 'De pagina Opnames terwijl de console opneemt: een rode ring om de tijd, met Stop en Marker, en de lijst met opnames op de kaart.'
+		},
+		cuts: {
+			title: 'Haal eruit wat misging.',
+			text: 'Luister je kopie terug, knip het begin, het eind of een stuk ertussen weg en exporteer haar op het volume dat podcasts vragen. De kopie zelf verandert nooit.',
+			alt: 'Een aflevering open op de pagina Opnames: de golfvorm in kleur, met de markers, de stukken die al weg zijn en één die op het punt staat te verdwijnen.'
 		},
 		computer: {
 			title: 'Zet elke app op een fader.',
 			text: 'Sleep de muziek, de game of het gesprek naar de fader die je wilt. Elke app houdt een eigen volume. Voor Linux, met PipeWire.',
-			alt: 'De pagina Computer: één strook voor elke fader, en de muziekapp die naar de strook Music wordt gesleept.'
+			alt: 'De pagina Computer: één strook voor elke fader, met de apps die daar spelen en het volume van elke app.'
 		},
 		shows: {
 			title: 'Bekijk een show voordat je hem terugzet.',

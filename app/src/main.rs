@@ -36,7 +36,7 @@ const TIMEOUT: Duration = Duration::from_secs(5);
 pub fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     paths::set_demo(args.iter().any(|a| a == "--demo"));
-    for problem in paths::adopt_former_folders() {
+    for problem in paths::adopt_former_folders().into_iter().chain(paths::adopt_unpackaged_data()) {
         eprintln!("openstentor: the former folder could not be copied: {problem}");
     }
     let result = match cli::parse(&args) {
@@ -91,7 +91,7 @@ impl<'a> Wanted<'a> {
     fn of(run: &'a Run) -> Wanted<'a> {
         let cannot_be_undone = match &run.task {
             Task::Call(command) => command.cannot_be_undone(),
-            Task::Realign => true,
+            Task::Realign | Task::RecordToggle => true,
             _ => false,
         };
         Wanted { demo: &run.demo, console: run.console.as_deref(), cannot_be_undone }
@@ -516,6 +516,45 @@ fn execute(run: Run) -> Result<(), String> {
                     Command::ChannelListen { channel: channel.clone(), on: !current.listening }
                 }
             };
+            let value = caller.call(&command).map_err(hint)?;
+            print_value(run, &command, &value)
+        }
+        Task::RecordToggle => {
+            let mut caller = Caller::open(&Wanted::of(run))?;
+            let recorder: RecorderInfo = typed(&caller.call(&Command::Recorder).map_err(hint)?)?;
+            let command = match recorder.state.as_str() {
+                "idle" => Command::RecorderStart,
+                "recording" | "paused" => Command::RecorderStop,
+                other => return Err(format!("the recorder cannot be toggled while it is {other}")),
+            };
+            let value = caller.call(&command).map_err(hint)?;
+            print_value(run, &command, &value)
+        }
+        Task::MuteAll(state) => {
+            let mut caller = Caller::open(&Wanted::of(run))?;
+            let channels: Vec<ChannelInfo> = typed(&caller.call(&Command::Channels).map_err(hint)?)?;
+            let muted = match state {
+                cli::Switch::On => true,
+                cli::Switch::Off => false,
+                cli::Switch::Toggle => !channels.iter().all(|c| c.muted),
+            };
+            let mut last = None;
+            for channel in channels.iter().filter(|c| c.muted != muted) {
+                let command =
+                    Command::ChannelMute { channel: ChannelRef::Number(u32::from(channel.channel)), muted };
+                last = Some((caller.call(&command).map_err(hint)?, command));
+            }
+            match last {
+                Some((value, command)) => print_value(run, &command, &value),
+                None => {
+                    say(if muted { "Every channel is muted already.\n" } else { "No channel is muted.\n" })
+                }
+            }
+        }
+        Task::PressShown { pad } => {
+            let mut caller = Caller::open(&Wanted::of(run))?;
+            let state: StateInfo = typed(&caller.call(&Command::State).map_err(hint)?)?;
+            let command = Command::PadPress { bank: state.pads.bank, pad: *pad };
             let value = caller.call(&command).map_err(hint)?;
             print_value(run, &command, &value)
         }

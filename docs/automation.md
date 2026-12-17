@@ -21,10 +21,12 @@ openstentor channel 3 mute [on|off|toggle]      # channel 3, or V1, V2, "Combo 1
 openstentor channel 3 unmute
 openstentor channel 2 listen [on|off|toggle]    # physical channels only
 openstentor channel V2 level 80%                # virtual faders only (7 to 9); 0.8 works too
+openstentor mute-all [on|off|toggle]            # every channel at once, for an emergency
 openstentor pad press BANK PAD
+openstentor pad shown PAD                       # a pad of the bank the console shows now
 openstentor pad save BANK PAD [--cut] [--output DIR]   # save the sound of a pad to this computer
 openstentor bank select N | next | previous
-openstentor record start|pause|resume|stop|marker|status
+openstentor record start|pause|resume|stop|toggle|marker|status
 openstentor show list | save [--include-credentials] [--output DIR]   # (also: save-show)
 openstentor param list | get NAME | set NAME VALUE
 openstentor watch [--topic T]... [--channel C]... [--meters [HZ]]
@@ -335,8 +337,79 @@ quoting, no `&&`, no pipes: write a script and call it), with the message in
 `OPENSTENTOR_MIDI_KIND`, `_CHANNEL`, `_NUMBER` and `_VALUE`; at most 8 programs run at once.
 With several consoles, a binding acts on the console its message came from; `console`, a name or a
 key next to `trigger`, sends it to another one. `shell` programs get the name in
-`OPENSTENTOR_CONSOLE`. Key shortcuts are not available yet. `midi.note` sends notes to the console, which only does
+`OPENSTENTOR_CONSOLE`. `midi.note` sends notes to the console, which only does
 something if the console is set to react to MIDI input.
+
+## Desktop: notifications, keyboard shortcuts and the tray
+
+These three live in the application, not in a program of its own, and they act only through the commands
+above, with the same guards: nothing is written to the console that the command line could not write.
+
+### Notifications
+
+Settings, Notifications has one switch for each. All are on except the last.
+
+| Notification | When | Button |
+|---|---|---|
+| Console lost during a recording | a console that was recording stops answering | |
+| Recording space nearly full | less than 15 minutes of recording are left, once per recording | |
+| Recording ended | a recording ends: its length is told | Copy it: opens the Recordings page on the newest recording, the copy is not started |
+| Long copy or export finished | it took more than 20 seconds and the window is not in front | |
+| Console is back | the console answers again after it went away | |
+
+The rules: while a recording runs, only the first two speak. Nothing is said about what you have just
+done in the window (a recording ended or a copy finished while the window is in front stays silent), and a
+single event gives a single notification. A console that is only read again after a hiccup is not "away".
+
+Linux and the BSDs use the service of the desktop, `org.freedesktop.Notifications`, which GNOME, KDE and the other
+desktops answer and which a Flatpak may call (its manifest allows it). Windows shows a toast made by PowerShell,
+under the name OpenStentor, and macOS uses `osascript`; both show no button for now. When the system refuses, the
+message stays in the window.
+
+### Global keyboard shortcuts
+
+Settings, Keyboard shortcuts lists what each shortcut does:
+
+| Action | Command line |
+|---|---|
+| Start or stop recording | `openstentor record toggle` |
+| Add a marker | `openstentor record marker` |
+| Mute everything (emergency); a second press unmutes the channels it muted | `openstentor mute-all toggle` |
+| Mute or unmute channel 1 to 9 | `openstentor channel N mute toggle` |
+| Press pad 1 to 8 of the bank shown | `openstentor pad shown N` |
+| Listen to channel 1 to 6 | `openstentor channel N listen toggle` |
+
+Mute everything remembers, for each console, the channels it mutes. While some of them are still muted, the next
+press unmutes those and nothing else: a channel you muted yourself stays muted, and one you opened since is not
+muted again. When you muted every channel yourself, a press does nothing. The command has no such memory: once every
+channel is muted, `mute-all toggle` unmutes them all.
+
+No key is set at first, and OpenStentor never picks one. Where the desktop offers the GlobalShortcuts portal
+(GNOME 48 and later, KDE, on Wayland and often on X11), the button "Choose the keys" registers the shortcuts and the
+desktop shows its own dialog, where you choose each key. The desktop keeps them and they are registered again at each
+start once chosen. Pressing a key is one action even if the window has the focus and hears it too: the same
+action heard twice within 0.4 s runs once, and a key held down acts once. When the portal starts again the shortcuts
+are registered again; when the desktop ends them, the window and the settings say so.
+
+On Windows, macOS and desktops without the portal, OpenStentor sets no shortcut by itself yet. The page says so and
+gives the exact command of each action with a Copy key: bind it in the keyboard settings of your system. With a
+Flatpak the command is `flatpak run --command=openstentor io.github.baptgosse.OpenStentor ...`.
+
+### The icon of the notification area
+
+While the application stays in the background (Settings, Background), its icon is a red disc while a recording
+runs, an orange one when every channel is muted and a grey one when a console is away; its tooltip says it in the
+words of your language. Its menu holds the state, Start or Stop recording, Mute everything or Put the channels back,
+Add a marker, Show OpenStentor and Quit.
+
+GNOME draws no such icon without its extension "AppIndicator and KStatusNotifierItem Support". When none is
+found, Settings says so, and closing the window quits the application instead of hiding it in a tray that never
+appears.
+
+For pictures, `OPENSTENTOR_DESKTOP_STATE` takes words in demo mode: `shortcuts-bound` (sample keys),
+`shortcuts-none` (no portal), `shortcuts-failed`, `notifications-none`; the Settings states `tray-gnome` and
+`tray-ok` come with `--state`. A demonstration never sends a notification to the desktop and never registers a
+shortcut with it.
 
 ## Preferences
 
@@ -349,6 +422,8 @@ something if the console is set to react to MIDI input.
 | `osc_enabled`, `osc_port`, `osc_feedback` | `false`, `9172`, `""` | OSC bridge |
 | `midi_enabled`, `midi_bindings` | `false`, `[]` | MIDI bindings |
 | `keep_in_background`, `start_hidden` | `false`, `false` | closing the window keeps the application running (icon in the notification area, Linux); open without a window |
+| `notify_lost`, `notify_full`, `notify_ended`, `notify_copied`, `notify_back` | `true` for the first four, `false` | the five notifications |
+| `shortcuts_chosen` | `false` | the global shortcuts were chosen once: the portal is asked for them at each start |
 | `physical_level`, `restore`, `board_import`, `unused_files` | `false` | behaviour under test, see below |
 
 The Settings page of the application edits all of these, applies them at once (no restart),

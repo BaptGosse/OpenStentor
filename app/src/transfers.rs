@@ -16,6 +16,7 @@
 //! thread has stopped writing and the volume is no longer mounted here. When one of the two cannot
 //! be had in time, the console keeps lending it and the interface gets a [`StorageLent`].
 
+use openstentor_i18n::tr;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -64,6 +65,41 @@ pub(crate) const CLOSED: &str = "the connection was closed during the transfer";
 /// to, and its own controls do not answer while it lends a volume.
 pub const RECORDING: &str =
     "the console is recording, and its controls stop while it lends its storage. Stop the recording first";
+
+/// Failure messages that carry advice, by their text: the advice does not depend on the language of
+/// the message. The oldest are forgotten.
+static ADVICE: std::sync::Mutex<Vec<(String, transfer::Advice)>> = std::sync::Mutex::new(Vec::new());
+
+/// Remembers the advice that goes with a failure message, and gives the message back.
+pub fn advised(text: String, advice: Option<transfer::Advice>) -> String {
+    if let Some(advice) = advice {
+        let mut known = ADVICE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        known.retain(|(t, _)| *t != text);
+        if known.len() >= 64 {
+            known.remove(0);
+        }
+        known.push((text.clone(), advice));
+    }
+    text
+}
+
+/// The text of a failure of a transfer, with its advice remembered.
+pub fn failure_text(error: &transfer::Error) -> String {
+    advised(error.to_string(), error.advice())
+}
+
+/// The advice remembered for a failure message, or the one the console's recording asks for.
+pub fn advice_for(text: &str) -> Option<transfer::Advice> {
+    if text == RECORDING {
+        return Some(transfer::Advice::TryAgain);
+    }
+    ADVICE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .iter()
+        .find(|(t, _)| t == text)
+        .map(|(_, a)| *a)
+}
 
 /// Progress of a sound file assignment.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -535,7 +571,7 @@ fn carry_out<T: Transport>(
         };
     }
     let Some(tree) = backend.tree() else {
-        return Ok(Err("the console state is not available yet".into()));
+        return Ok(Err(tr!("the console state is not available yet").into()));
     };
     match plan.writes(tree, placed) {
         Ok(writes) => send_all(backend, writes.changes.clone()).map(|()| Ok(writes)),
@@ -574,6 +610,32 @@ fn finish_batch(notify: &dyn Fn(Update), report: BatchReport) {
     notify(Update::Batch(BatchUpdate::Finished(report)));
 }
 
+/// Fails the sounds whose pad was not told about them, though their file was copied: they are on no
+/// pad. Returns why for the first one; without `why`, the pad itself is missing.
+fn fail_untold(
+    items: &mut [ItemReport],
+    sends: &[SendMeta],
+    tree: Option<&Node>,
+    why: Option<&str>,
+) -> Option<String> {
+    let mut first = None;
+    for send in sends {
+        let Some(item) = items.get_mut(send.item).filter(|item| item.state == ItemState::Done) else {
+            continue;
+        };
+        let ItemOutput::Placed { placed, .. } = &item.output else { continue };
+        let pad = tree.and_then(|t| pads::find_pad(t, send.pad_index));
+        if pad.is_some_and(|pad| pad.file_path == placed.console_path) {
+            continue;
+        }
+        let why = why
+            .map_or_else(|| tr!("there is no pad {pad_index}", pad_index = send.pad_index), str::to_string);
+        item.state = ItemState::Failed(why.clone());
+        first.get_or_insert(why);
+    }
+    first
+}
+
 fn file_name_of(path: &str) -> String {
     path.rsplit(['/', '\\']).next().unwrap_or_default().to_string()
 }
@@ -592,13 +654,13 @@ fn validate(
     for (i, item) in items.iter().enumerate() {
         let in_storage = |p: &str| transfer::volume_file(Path::new("/"), p).is_some();
         let reason = if item.writes() && !volume.writable() {
-            Some("the SD card is only read, never written".to_string())
+            Some(tr!("the SD card is only read, never written"))
         } else {
             match item {
                 Item::Send(send) => match transfer::check_target(tree, send.pad_index) {
                     Err(e) => Some(e.to_string()),
                     Ok(_) if !sends.insert(send.pad_index) => {
-                        Some("another file of this batch goes to the same pad".to_string())
+                        Some(tr!("another file of this batch goes to the same pad"))
                     }
                     Ok(_) => {
                         names[i] = transfer::pad_name(send.pad_index, &send.typed_name, &send.source);
@@ -607,10 +669,11 @@ fn validate(
                 },
                 Item::Fetch { console_path, .. }
                 | Item::FetchTo { console_path, .. }
-                | Item::Keep { console_path, .. } => (!in_storage(console_path))
-                    .then(|| "the file is not in the console's pad storage".to_string()),
+                | Item::Keep { console_path, .. } => {
+                    (!in_storage(console_path)).then(|| tr!("the file is not in the console's pad storage"))
+                }
                 Item::Place(copy) => (!pads::Grid::of(tree).contains(copy.to_pad))
-                    .then(|| format!("there is no pad {}", copy.to_pad)),
+                    .then(|| tr!("there is no pad {to_pad}", to_pad = copy.to_pad)),
                 Item::Delete { console_path } => {
                     transfer::check_deletable(console_path, referenced).err().map(|e| e.to_string())
                 }
@@ -623,8 +686,9 @@ fn validate(
                 Item::ListDir { relative } => (!relative.is_empty())
                     .then(|| transfer::volume_relative(Path::new("/"), relative).err().map(|e| e.to_string()))
                     .flatten(),
-                Item::ListFiles => (volume != VolumeKind::PadStorage)
-                    .then(|| "only the pad storage has pad folders".to_string()),
+                Item::ListFiles => {
+                    (volume != VolumeKind::PadStorage).then(|| tr!("only the pad storage has pad folders"))
+                }
             }
         };
         reasons.push(reason);
@@ -698,7 +762,13 @@ impl Transfers {
         let index = request.pad_index;
         let kind = TransferKind::Assign;
         if self.active.is_some() {
-            return report(notify, index, kind, Stage::Failed, "another sound file is being sent");
+            return report(
+                notify,
+                index,
+                kind,
+                Stage::Failed,
+                &advised(tr!("another sound file is being sent"), Some(transfer::Advice::WaitForTransfer)),
+            );
         }
         let Some(tree) = backend.tree() else {
             return report(notify, index, kind, Stage::Failed, "the console state is not available yet");
@@ -726,7 +796,10 @@ impl Transfers {
         let kind = TransferKind::Assign;
         let failed = |why: &str| report(notify, pad_index, kind, Stage::Failed, why);
         if self.active.is_some() {
-            return failed("another transfer is running");
+            return failed(&advised(
+                tr!("another transfer is running"),
+                Some(transfer::Advice::WaitForTransfer),
+            ));
         }
         let Some(tree) = backend.tree() else { return failed("the console state is not available yet") };
         let Some(pad) = pads::find_pad(tree, pad_index) else { return failed("this pad does not exist") };
@@ -772,7 +845,10 @@ impl Transfers {
         let kind = TransferKind::Fetch;
         let failed = |why: &str| report(notify, pad_index, kind, Stage::Failed, why);
         if self.active.is_some() {
-            return failed("another transfer is running");
+            return failed(&advised(
+                tr!("another transfer is running"),
+                Some(transfer::Advice::WaitForTransfer),
+            ));
         }
         let Some(tree) = backend.tree() else { return failed("the console state is not available yet") };
         let Some(pad) = pads::find_pad(tree, pad_index) else { return failed("this pad does not exist") };
@@ -824,7 +900,10 @@ impl Transfers {
             finish_batch(notify, failed_report(id, why));
         };
         if self.active.is_some() {
-            return fail("another transfer is running");
+            return fail(&advised(
+                tr!("another transfer is running"),
+                Some(transfer::Advice::WaitForTransfer),
+            ));
         }
         if items.is_empty() {
             return fail("there is nothing to do");
@@ -944,7 +1023,7 @@ impl Transfers {
     ) {
         let failed = |why: String| notify(Update::Board(BoardUpdate::Exported { id, result: Err(why) }));
         let Some(tree) = backend.tree() else {
-            return failed("the console state is not available yet".into());
+            return failed(tr!("the console state is not available yet").into());
         };
         let staging = ctx.home.cache.join(BOARD_DIR).join("export");
         let plan = match board::plan_export(tree, scope, &ctx.convert_dir(), &staging) {
@@ -952,10 +1031,10 @@ impl Transfers {
             Err(e) => return failed(e.to_string()),
         };
         if plan.pad_count() == 0 {
-            return failed("there is no pad to export".into());
+            return failed(tr!("there is no pad to export").into());
         }
         if let Err(e) = std::fs::create_dir_all(&staging) {
-            return failed(format!("cannot create {}: {e}", staging.display()));
+            return failed(tr!("cannot create {file}: {error}", file = staging.display(), error = e));
         }
         let items = plan.fetch_items();
         let job = ExportJob { plan, destination };
@@ -985,7 +1064,7 @@ impl Transfers {
         let id = request.id;
         let failed = |why: String| notify(Update::Board(BoardUpdate::PadsSaved { id, result: Err(why) }));
         let Some(tree) = backend.tree() else {
-            return failed("the console state is not available yet".into());
+            return failed(tr!("the console state is not available yet").into());
         };
         let plan = match pad_save::plan(tree, &request, &ctx.convert_dir()) {
             Ok(plan) => plan,
@@ -1015,7 +1094,7 @@ impl Transfers {
     ) {
         let result = backend
             .tree()
-            .ok_or_else(|| "the console state is not available yet".to_string())
+            .ok_or_else(|| tr!("the console state is not available yet"))
             .and_then(|tree| {
                 board::read(path).and_then(|b| b.preview(tree, options)).map_err(|e| e.to_string())
             })
@@ -1097,7 +1176,7 @@ impl Transfers {
         }
         let Some(active) = self.active.as_mut() else {
             if let JobMessage::Enter(reply) = message {
-                let _ = reply.send(Err("the transfer was stopped".into()));
+                let _ = reply.send(Err(tr!("the transfer was stopped").into()));
             }
             return Ok(());
         };
@@ -1130,7 +1209,7 @@ impl Transfers {
                 let referenced = backend.tree().map(|t| Arc::new(pads::referenced_paths(t)));
                 let writes = backend
                     .tree()
-                    .ok_or_else(|| "the console state is not available".to_string())
+                    .ok_or_else(|| tr!("the console state is not available"))
                     .and_then(|t| if recordings::is_recording(t) { Err(RECORDING.into()) } else { Ok(t) })
                     .and_then(|t| {
                         if active.sends.is_empty() {
@@ -1156,7 +1235,7 @@ impl Transfers {
                         let _ = reply.send(Err(e));
                     }
                     (Ok(_), None) => {
-                        let _ = reply.send(Err("the console state is not available".into()));
+                        let _ = reply.send(Err(tr!("the console state is not available").into()));
                     }
                 }
             }
@@ -1199,9 +1278,9 @@ impl Transfers {
         storage: StorageFactory,
         notify: &dyn Fn(Update),
     ) -> Result<(), SessionError> {
-        let Outcome { mut status, items, mut warning } = outcome;
+        let Outcome { mut status, mut items, mut warning } = outcome;
         if active.overdue && status == BatchStatus::Cancelled {
-            status = BatchStatus::Failed("the transfer stopped moving".into());
+            status = BatchStatus::Failed(tr!("the transfer stopped moving").into());
         }
         let (mut applied, mut skipped, mut inverse) = (Vec::new(), Vec::new(), None);
         let sure = match backend.be_sure() {
@@ -1212,6 +1291,7 @@ impl Transfers {
             if !active.sends.is_empty() || active.plan.is_some() {
                 status = BatchStatus::Failed(why.to_string());
             }
+            fail_untold(&mut items, &active.sends, backend.tree(), Some(&why.to_string()));
             self.give_back(backend, storage, false)?;
         } else if active.entered.is_some()
             && let Some(tree) = backend.tree()
@@ -1232,9 +1312,13 @@ impl Transfers {
                     }
                 }
             }
-            match send_all(backend, changes) {
-                Err(SessionError::Refused(why)) => status = BatchStatus::Failed(why.to_string()),
-                sent => sent?,
+            let refused = match send_all(backend, changes) {
+                Err(SessionError::Refused(why)) => Some(why.to_string()),
+                sent => sent.map(|()| None)?,
+            };
+            let untold = fail_untold(&mut items, &active.sends, backend.tree(), refused.as_deref());
+            if let Some(why) = refused.or(untold) {
+                status = BatchStatus::Failed(why);
             }
             let copied = |(item, report): (&Item, &ItemReport)| match (item, &report.output) {
                 (Item::Keep { console_path, .. }, ItemOutput::Copied { path, .. }) => {
@@ -1398,7 +1482,7 @@ impl Drop for Finisher {
     fn drop(&mut self) {
         if !self.sent {
             self.finish(Outcome {
-                status: BatchStatus::Failed("the transfer stopped unexpectedly".into()),
+                status: BatchStatus::Failed(tr!("the transfer stopped unexpectedly").into()),
                 items: Vec::new(),
                 warning: None,
             });
@@ -1415,7 +1499,7 @@ fn run_job(mut job: JobContext, mut storage: Box<dyn Storage>) {
         let result = if done {
             export.run().map_err(|e| e.to_string())
         } else {
-            Err("the sounds could not all be read from the console".to_string())
+            Err(tr!("the sounds could not all be read from the console"))
         };
         let _ =
             job.jobs.send(Command::Job(Job(JobMessage::Board(BoardUpdate::Exported { id: job.id, result }))));
@@ -1530,7 +1614,12 @@ impl Run<'_> {
         } else if total == 1 {
             BatchStatus::Failed(failed[0].to_string())
         } else {
-            BatchStatus::Failed(format!("{} of {total} operations failed: {}", failed.len(), failed[0]))
+            BatchStatus::Failed(tr!(
+                "{count} of {total} operations failed: {value}",
+                count = failed.len(),
+                total = total,
+                value = failed[0]
+            ))
         };
         Outcome { status, items: self.reports, warning }
     }
@@ -1565,7 +1654,7 @@ fn run_batch(job: &JobContext, storage: &mut dyn Storage) -> Outcome {
                     run.reports[i].state = ItemState::Pending;
                 }
                 Err(transfer::Error::Cancelled) => run.set(i, ItemState::Cancelled),
-                Err(e) => run.set(i, ItemState::Failed(e.to_string())),
+                Err(e) => run.set(i, ItemState::Failed(failure_text(&e))),
             }
         }
     }
@@ -1609,7 +1698,7 @@ fn run_batch(job: &JobContext, storage: &mut dyn Storage) -> Outcome {
             let _ = storage.detach();
             match e {
                 transfer::Error::Cancelled => run.cancel_pending(),
-                e => run.fail_pending(&e.to_string()),
+                e => run.fail_pending(&failure_text(&e)),
             }
             return run.outcome(None);
         }
@@ -1625,14 +1714,16 @@ fn run_batch(job: &JobContext, storage: &mut dyn Storage) -> Outcome {
     };
     match free {
         Some(free) if needed > 0 && needed.saturating_add(FREE_SPACE_MARGIN) > free => {
-            let why = transfer::Error::NoSpace { needed, free }.to_string();
+            let why = failure_text(&transfer::Error::NoSpace { needed, free });
             for i in run.pending() {
                 if matches!(job.items[i], Item::Send(_) | Item::Place(_)) {
                     run.set(i, ItemState::Failed(why.clone()));
                 }
             }
         }
-        None if needed > 0 => warning = Some("the free space of the console's storage is unknown".into()),
+        None if needed > 0 => {
+            warning = Some(tr!("the free space of the console's storage is unknown").into())
+        }
         _ => {}
     }
 
@@ -1649,7 +1740,7 @@ fn run_batch(job: &JobContext, storage: &mut dyn Storage) -> Outcome {
                 run.set(i, ItemState::Done);
             }
             Err(transfer::Error::Cancelled) => run.set(i, ItemState::Cancelled),
-            Err(e) => run.set(i, ItemState::Failed(e.to_string())),
+            Err(e) => run.set(i, ItemState::Failed(failure_text(&e))),
         }
     }
 
@@ -1724,9 +1815,12 @@ fn execute(
             Ok(ItemOutput::Placed { placed, reused })
         }
         Item::Place(copy) => {
-            let source = console_source(root, &copy.source)
-                .filter(|p| p.is_file())
-                .ok_or_else(|| transfer::Error::Io("the file to copy was not found".into()))?;
+            let source = console_source(root, &copy.source).filter(|p| p.is_file()).ok_or_else(|| {
+                transfer::Error::Io(advised(
+                    tr!("the file to copy was not found"),
+                    Some(transfer::Advice::FileMoved),
+                ))
+            })?;
             let stem = source.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
             let (placed, reused) = transfer::place_file(root, copy.to_pad, &source, &stem, true)?;
             volume.root()?;
@@ -1741,7 +1835,10 @@ fn execute(
         }
         Item::FetchTo { console_path, destination } => {
             let source = transfer::volume_file(root, console_path).ok_or_else(|| {
-                transfer::Error::InvalidPad(format!("{console_path} is not in the pad storage"))
+                transfer::Error::InvalidPad(tr!(
+                    "{console_path} is not in the pad storage",
+                    console_path = console_path
+                ))
             })?;
             let copied = transfer::copy_out(&source, destination, false, None, &cancelled, &mut progress)?;
             Ok(ItemOutput::Copied { path: destination.clone(), copied })
@@ -1789,7 +1886,7 @@ fn copy_tree(
 ) -> Result<Vec<TreeCopy>, transfer::Error> {
     let files = transfer::walk_files(volume.root()?, &tree.source)?;
     if files.is_empty() {
-        return Err(transfer::Error::Io(format!("{} holds no file", tree.source)));
+        return Err(transfer::Error::Io(tr!("{source} holds no file", source = tree.source)));
     }
     let total: u64 = files.iter().map(|f| f.size).sum();
     let present: u64 = files
@@ -1814,22 +1911,26 @@ fn copy_tree(
         let kept = target.is_file() && std::fs::metadata(&target).is_ok_and(|m| m.len() == file.size);
         let copied = if kept {
             let hash = |p: &Path| {
-                transfer::sha256_hex(p)
-                    .map_err(|e| transfer::Error::Io(format!("cannot read {}: {e}", p.display())))
+                transfer::sha256_hex(p).map_err(|e| {
+                    transfer::Error::Io(advised(
+                        tr!("cannot read {file}: {error}", file = p.display(), error = e),
+                        Some(transfer::Advice::FileMoved),
+                    ))
+                })
             };
             let (theirs, ours) = (hash(&source)?, hash(&target)?);
             if theirs != ours {
-                return Err(transfer::Error::Verify(format!(
-                    "{} already exists with other content: choose another folder",
-                    target.display()
+                return Err(transfer::Error::Verify(tr!(
+                    "{file} already exists with other content: choose another folder",
+                    file = target.display()
                 )));
             }
             progress(base + file.size, total);
             Copied { size: file.size, sha256: ours, resumed_from: file.size }
         } else if target.exists() {
-            return Err(transfer::Error::Refused(format!(
-                "{} already exists and is not the same file: choose another folder",
-                target.display()
+            return Err(transfer::Error::Refused(tr!(
+                "{file} already exists and is not the same file: choose another folder",
+                file = target.display()
             )));
         } else {
             let offset = base;
@@ -1862,13 +1963,16 @@ fn verify_written(
         match again {
             Ok(again) => volume = again,
             Err(e) => {
-                let why = format!("could not be verified: {e}");
+                let why = advised(
+                    tr!("could not be verified: {error}", error = e),
+                    Some(transfer::Advice::SendAgain),
+                );
                 for (i, source) in sources.iter().enumerate() {
                     if source.is_some() && run.reports[i].state == ItemState::Done {
                         run.set(i, ItemState::Failed(why.clone()));
                     }
                 }
-                *warning = Some(format!("the files written could not be read back: {e}"));
+                *warning = Some(tr!("the files written could not be read back: {error}", error = e));
                 return;
             }
         }
@@ -1884,7 +1988,7 @@ fn verify_written(
         run.set(i, ItemState::Verifying);
         let result = volume.root().and_then(|root| {
             let target = transfer::volume_file(root, &placed.console_path)
-                .ok_or_else(|| transfer::Error::Verify("the written file has no path".into()))?;
+                .ok_or_else(|| transfer::Error::Verify(tr!("the written file has no path").into()))?;
             transfer::verify_copy(source, &target)
         });
         match result {
@@ -1893,7 +1997,7 @@ fn verify_written(
                 if let Ok(root) = volume.root() {
                     let _ = transfer::discard_own_file(root, &placed);
                 }
-                run.set(i, ItemState::Failed(e.to_string()));
+                run.set(i, ItemState::Failed(failure_text(&e)));
             }
         }
     }
@@ -1931,7 +2035,7 @@ fn record_local_copies(run: &mut Run, prepared: &[Option<Prepared>]) -> Option<S
             _ => None,
         };
         if let Some(Err(e)) = recorded {
-            warning = Some(format!("the local copy of the sound could not be indexed: {e}"));
+            warning = Some(tr!("the local copy of the sound could not be indexed: {error}", error = e));
         }
     }
     warning
@@ -2381,8 +2485,80 @@ mod tests {
         let report = h.run(request);
         let ItemState::Failed(why) = &report.items[0].state else { panic!("expected a failure") };
         assert!(why.contains("too full"), "{why}");
+        assert_eq!(
+            advice_for(why),
+            Some(transfer::Advice::FreeSpace),
+            "whatever the language of the message"
+        );
         assert!(std::fs::read_dir(h.volume.root().join("pads").join("21")).map_or(true, |d| d.count() == 0));
         assert_eq!(h.mode(), Some(transfer::TRANSFER_OFF));
+    }
+
+    /// A storage that never appears on this computer.
+    struct Absent;
+
+    impl Storage for Absent {
+        fn attach(&mut self, _: Duration, _: &dyn Fn() -> bool) -> Result<Volume, transfer::Error> {
+            Err(transfer::Error::VolumeNotFound)
+        }
+
+        fn detach(&mut self) -> Result<(), transfer::Error> {
+            Ok(())
+        }
+
+        fn release(&mut self) -> Result<(), transfer::Error> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_storage_that_does_not_appear_says_to_look_at_the_cable() {
+        let mut h = Harness::new();
+        let file = h.ctx.home.shows.join("s.wav");
+        wav(&file, 100, 7);
+        let factory = |_: VolumeKind, _: bool| -> Box<dyn Storage> { Box::new(Absent) };
+        let notify = h.notify();
+        let request = BatchRequest::new(5, vec![Item::Send(SendItem::new(20, file, ""))]);
+        h.transfers.run_batch(&h.backend, request, &h.ctx, &factory, &notify);
+        while h.finished(5).is_none() {
+            if let Ok(Command::Job(Job(message))) = h.rx.recv_timeout(Duration::from_secs(5)) {
+                h.transfers.handle(&mut h.backend, message, &h.ctx, &factory, &notify).expect("handle");
+            }
+        }
+        let report = h.finished(5).expect("report");
+        let ItemState::Failed(why) = &report.items[0].state else { panic!("expected a failure") };
+        assert_eq!(advice_for(why), Some(transfer::Advice::CheckCable));
+        assert_eq!(h.mode(), Some(transfer::TRANSFER_OFF));
+    }
+
+    #[test]
+    fn a_sound_whose_pad_was_not_told_is_not_sent() {
+        let h = Harness::new();
+        let tree = h.backend.tree().expect("tree");
+        let path = h.pad(0).expect("pad 0").file_path;
+        let item = |console_path: &str| ItemReport {
+            state: ItemState::Done,
+            output: ItemOutput::Placed {
+                placed: Placed {
+                    file_name: "s.wav".into(),
+                    volume_path: PathBuf::new(),
+                    console_path: console_path.into(),
+                },
+                reused: false,
+            },
+        };
+        let send = |item: usize, pad_index: i32| SendMeta { item, pad_index, name: "s".into() };
+        let mut items = vec![item(&path), item("/Application/emmc-data/pads/1/new.wav")];
+        let told = [send(0, 0)];
+        assert_eq!(fail_untold(&mut items, &told, Some(tree), None), None);
+        assert_eq!(items[0].state, ItemState::Done, "its pad plays it");
+        let both = [send(0, 0), send(1, 0)];
+        assert_eq!(fail_untold(&mut items, &both, Some(tree), Some("refused")), Some("refused".into()));
+        assert_eq!(items[0].state, ItemState::Done);
+        assert_eq!(items[1].state, ItemState::Failed("refused".into()));
+        let mut items = vec![item(&path)];
+        assert!(fail_untold(&mut items, &[send(0, 999)], Some(tree), None).is_some(), "no such pad");
+        assert!(matches!(items[0].state, ItemState::Failed(_)));
     }
 
     #[test]

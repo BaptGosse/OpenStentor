@@ -30,6 +30,11 @@
 			part: [210, 152, 532, 588]
 		},
 		{
+			name: 'cuts',
+			group: 'recording-and-storage',
+			part: [544, 146, 708, 640]
+		},
+		{
 			name: 'computer',
 			part: [506, 206, 500, 500]
 		},

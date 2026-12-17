@@ -14,6 +14,7 @@ use std::time::{Duration, Instant};
 use openstentor_device::Capability;
 use openstentor_device::remedy::{Problem, Remedy};
 use openstentor_device::safety::{self, Protection};
+use openstentor_i18n::{self as i18n, tr, tr_noop};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::api::Service;
@@ -21,19 +22,20 @@ use crate::api::midi::{self, Binding, Kind, Message};
 use crate::api::token;
 use crate::background::{self, Tray, TrayActions};
 use crate::desk;
+use crate::desktop::{self, Keys};
+use crate::language;
 use crate::pages::midi_bindings::{ActionKind, Draft, KINDS, action_summary, kind_label, trigger_summary};
 use crate::pages::settings::open_url;
 use crate::prefs::Preferences;
 use crate::window::{self, At, Component};
 use crate::worker::Command;
 use crate::{
-    AppWindow, BindingRow, FolderRow, PrefsPage, Theme, ThemeChoice, ToastKind, Ui, UnderTest, paths, theme,
+    AppWindow, BindingRow, FolderRow, PrefsPage, ShortcutRow, Theme, ThemeChoice, ToastKind, Ui, UnderTest,
+    paths, theme,
 };
 
 /// Longest wait for a pad press while the editor learns a trigger.
 const LEARN_TIMEOUT: Duration = Duration::from_secs(20);
-
-const LANGUAGES: [(&str, &str); 2] = [("", "Follow the system"), ("en", "English")];
 
 #[derive(Default)]
 struct Editor {
@@ -60,6 +62,8 @@ pub struct Shared {
     deleted: RefCell<Option<(usize, Binding)>>,
     learning: RefCell<Option<Learning>>,
     windows: RefCell<Vec<slint::Weak<Component>>>,
+    /// What the language choice is now: the saved word, or the one of a command line.
+    language: RefCell<String>,
 }
 
 /// The page in one window. The preferences are the same in all of them; the editor, the messages
@@ -86,8 +90,26 @@ fn strings(items: impl IntoIterator<Item = String>) -> ModelRc<SharedString> {
     ModelRc::new(VecModel::from(items.into_iter().map(SharedString::from).collect::<Vec<_>>()))
 }
 
-fn language_index(language: &str) -> i32 {
-    LANGUAGES.iter().position(|(code, _)| *code == language).map_or(0, |i| i as i32)
+/// The texts of the page that Rust makes for each window: the names of the choices and of the folders.
+fn texts(ui: &Component) {
+    let page = ui.global::<PrefsPage>();
+    page.set_theme_choices(strings(theme::CHOICES.iter().map(|(_, _, name)| i18n::t(name))));
+    page.set_language_choices(strings(language::choices()));
+    page.set_kind_choices(strings(KINDS.iter().map(|k| i18n::t(kind_label(*k)))));
+    page.set_action_choices(strings(ActionKind::CHOICES.iter().map(|k| i18n::t(k.label()))));
+    page.set_channel_choices(strings(
+        std::iter::once(tr!("Any channel"))
+            .chain((1..=16).map(|channel| tr!("Channel {channel}", channel = channel))),
+    ));
+    page.set_folders(ModelRc::new(VecModel::from(
+        folder_list()
+            .into_iter()
+            .map(|(label, dir)| FolderRow {
+                label: i18n::t(label).into(),
+                path: dir.to_string_lossy().as_ref().into(),
+            })
+            .collect::<Vec<_>>(),
+    )));
 }
 
 /// The choice in force, which a command line may have set over the saved one.
@@ -102,12 +124,63 @@ fn theme_index(ui: &Component) -> i32 {
 
 fn folder_list() -> Vec<(&'static str, PathBuf)> {
     vec![
-        ("Shows", paths::shows_dir()),
-        ("Data", paths::data_dir()),
-        ("Settings", paths::config_dir()),
-        ("Cache", paths::cache_dir()),
-        ("State", paths::state_dir()),
+        (tr_noop!("Shows"), paths::shows_dir()),
+        (tr_noop!("Data"), paths::data_dir()),
+        (tr_noop!("Settings"), paths::config_dir()),
+        (tr_noop!("Cache"), paths::cache_dir()),
+        (tr_noop!("State"), paths::state_dir()),
     ]
+}
+
+/// What the page of the shortcuts says, in the language in force.
+struct ShortcutsText {
+    keys_portal: bool,
+    ok: bool,
+    state: String,
+    note: String,
+    rows: Vec<ShortcutRow>,
+}
+
+fn shortcuts_text() -> ShortcutsText {
+    let view = desktop::shortcut_view();
+    let (state, note) = match &view.keys {
+        Keys::Asking => (tr!("Looking for the portal of your desktop"), String::new()),
+        Keys::NoPortal => (
+            tr!("No portal for shortcuts"),
+            tr!(
+                "This desktop has no portal for global shortcuts, and OpenStentor sets none by itself yet on Windows and macOS. Bind the commands below in the keyboard settings of your system."
+            ),
+        ),
+        Keys::NotChosen => (
+            tr!("No shortcut set"),
+            tr!("Choose the keys: your desktop shows its own dialog. OpenStentor never picks a key for you."),
+        ),
+        Keys::Waiting => (tr!("Waiting for your desktop"), tr!("Answer the dialog of your desktop.")),
+        Keys::Bound => (
+            tr!("Shortcuts registered"),
+            tr!("Your desktop keeps the keys. Change them in its dialog or in its keyboard settings."),
+        ),
+        Keys::Failed(why) => {
+            (tr!("Not registered"), tr!("The desktop did not register the shortcuts: {why}", why = why))
+        }
+        Keys::Stopped => (tr!("Not registered"), desktop::shortcuts_stopped()),
+    };
+    let rows = view
+        .rows
+        .iter()
+        .map(|(action, key)| ShortcutRow {
+            name: action.name().into(),
+            key: key.as_str().into(),
+            command: action.command().into(),
+        })
+        .collect();
+    ShortcutsText {
+        keys_portal: !matches!(view.keys, Keys::Asking | Keys::NoPortal),
+        ok: view.keys == Keys::Bound,
+        state,
+        note,
+        rows,
+    }
 }
 
 /// A web page origin as the WebSocket compares it: scheme, host and port, no path.
@@ -116,9 +189,9 @@ pub fn clean_origin(text: &str) -> Result<String, String> {
     let rest = text
         .strip_prefix("https://")
         .or_else(|| text.strip_prefix("http://"))
-        .ok_or("An origin starts with http:// or https://")?;
+        .ok_or_else(|| tr!("An origin starts with http:// or https://"))?;
     if rest.is_empty() || rest.contains(['/', ' ', '?', '#']) {
-        return Err("An origin is a scheme, a host and perhaps a port, without a path".into());
+        return Err(tr!("An origin is a scheme, a host and perhaps a port, without a path").into());
     }
     Ok(text.to_string())
 }
@@ -132,22 +205,24 @@ fn repository() -> String {
     env!("CARGO_PKG_REPOSITORY").trim_end_matches('/').trim_end_matches(".git").to_string()
 }
 
-pub fn protection_text(protection: Option<Protection>) -> (&'static str, bool) {
+pub fn protection_text(protection: Option<Protection>) -> (String, bool) {
     match protection {
-        Some(Protection::KernelQuirk) => ("Protected by the kernel setting", true),
-        Some(Protection::Guarded) => ("Protected: its guard is listening", true),
+        Some(Protection::KernelQuirk) => (tr!("Protected by the kernel setting"), true),
+        Some(Protection::Guarded) => (tr!("Protected: its guard is listening"), true),
         Some(Protection::GuardStopped) => {
-            ("Not protected: its guard is installed but is not listening", false)
+            (tr!("Not protected: its guard is installed but is not listening"), false)
         }
-        Some(Protection::Incomplete) => ("Protected in this USB mode, but not in every other one", false),
+        Some(Protection::Incomplete) => {
+            (tr!("Protected in this USB mode, but not in every other one"), false)
+        }
         Some(Protection::SharedReader) => {
-            ("Not protected: another program listens to the console, and may stop", false)
+            (tr!("Not protected: another program listens to the console, and may stop"), false)
         }
-        Some(Protection::HeldOpen) => ("OpenStentor listens to the console until it quits", true),
+        Some(Protection::HeldOpen) => (tr!("OpenStentor listens to the console until it quits"), true),
         Some(Protection::Unprotected) => {
-            ("Not protected: closing OpenStentor could freeze the console", false)
+            (tr!("Not protected: closing OpenStentor could freeze the console"), false)
         }
-        None => ("Known once a console is connected", false),
+        None => (tr!("Known once a console is connected"), false),
     }
 }
 
@@ -157,7 +232,7 @@ pub fn show_protection(ui: &AppWindow, protection: Option<Protection>, remedy: O
     let page = ui.global::<PrefsPage>();
     let remedy = remedy.filter(|r| r.problem == Problem::Unprotected);
     let (text, ok) = match remedy {
-        Some(r) if protection_text(protection).1 => (r.title.as_str(), false),
+        Some(r) if protection_text(protection).1 => (r.title.clone(), false),
         _ => protection_text(protection),
     };
     page.set_protection_state(text.into());
@@ -165,7 +240,7 @@ pub fn show_protection(ui: &AppWindow, protection: Option<Protection>, remedy: O
     page.set_protection_command(remedy.map(|r| r.commands().join(" && ")).unwrap_or_default().into());
     let held = match openstentor_device::platform::HAS_BOOT_PROTECTION {
         true => kernel_list(&safety::running_quirks()),
-        false => "This system has no such setting".into(),
+        false => tr!("This system has no such setting").into(),
     };
     page.set_protection_parameter(held.into());
 }
@@ -173,20 +248,31 @@ pub fn show_protection(ui: &AppWindow, protection: Option<Protection>, remedy: O
 /// The entries the running kernel holds, for the advanced view.
 fn kernel_list(list: &str) -> String {
     let entries: Vec<&str> = list.trim().split(',').filter(|e| !e.is_empty() && *e != "(null)").collect();
-    if entries.is_empty() { "Not set".into() } else { entries.join(", ") }
+    if entries.is_empty() { tr!("Not set").into() } else { entries.join(", ") }
 }
 
 /// Puts the page in a state named on the command line, for screenshots: `section=N`,
-/// `search=TEXT`, `editor`, `report`.
+/// `search=TEXT`, `editor`, `report`, and `mixes-tab=N` for the tab of the Mixes page.
 pub fn apply_state(ui: &AppWindow, states: &[String]) {
     let page = ui.global::<crate::SettingsPage>();
     let prefs = ui.global::<PrefsPage>();
     for state in states {
         match state.split_once('=') {
             Some(("section", n)) => page.set_section(n.parse().unwrap_or(0)),
+            Some(("mixes-tab", n)) => ui.global::<crate::MixesPage>().set_tab(n.parse().unwrap_or(0)),
             Some(("search", text)) => {
                 page.set_query(text.into());
                 page.invoke_query_changed(text.into());
+            }
+            _ if state == "tray-gnome" => {
+                prefs.set_keep_background(true);
+                prefs.set_tray_ok(false);
+                prefs.set_tray_state(background::gnome_extension_hint().into());
+            }
+            _ if state == "tray-ok" => {
+                prefs.set_keep_background(true);
+                prefs.set_tray_ok(true);
+                prefs.set_tray_state(tr!("Icon shown in the notification area").into());
             }
             _ if state == "editor" => prefs.invoke_binding_new(),
             _ if state == "report" => prefs.invoke_report_requested(),
@@ -203,6 +289,19 @@ pub fn show_report(ui: &AppWindow, text: &str) {
 }
 
 impl Shared {
+    /// Takes the language of a command line as the choice in force.
+    pub fn force_language(&self, word: &str) {
+        self.language.replace(word.to_string());
+        self.show();
+    }
+
+    /// Writes again, in the language in force, the texts of the page that Rust made once for each window.
+    pub fn retext(&self) {
+        self.everywhere(|ui| texts(ui));
+        self.tray.refresh();
+        self.show();
+    }
+
     fn everywhere(&self, f: impl Fn(&Component)) {
         for window in self.windows.borrow().iter().filter_map(slint::Weak::upgrade) {
             f(&window);
@@ -211,10 +310,24 @@ impl Shared {
 
     fn reconfigure(&self) {
         let prefs = self.prefs.borrow().clone();
+        crate::desktop::prefs_changed(&prefs);
         if let Some(service) = self.service.borrow_mut().as_mut() {
             service.reconfigure(&prefs);
         }
         self.show();
+    }
+
+    /// The icon of the notification area, which says what the application is doing.
+    pub fn tray(&self) -> Tray {
+        self.tray.clone()
+    }
+
+    /// The person chose the keys of the global shortcuts: they are registered again at each start.
+    pub fn keys_chosen(&self) {
+        self.prefs.borrow_mut().shortcuts_chosen = true;
+        if let Err(e) = self.prefs.borrow().save(&self.path) {
+            eprintln!("openstentor: the settings could not be saved: {e}");
+        }
     }
 
     /// Whether closing the window leaves the application running.
@@ -245,21 +358,24 @@ impl Shared {
                     let _ = slint::quit_event_loop();
                 });
             }),
+            act: Arc::new(crate::desktop::tray_action),
         };
         self.everywhere(|ui| {
-            ui.global::<PrefsPage>().set_tray_state("Looking for the notification area".into())
+            ui.global::<PrefsPage>().set_tray_state(tr!("Looking for the notification area").into())
         });
         let windows = self.windows.borrow().clone();
         self.tray.start(actions, move |outcome| {
             let _ = slint::invoke_from_event_loop(move || {
                 let text = match outcome {
-                    Ok(()) => "Icon shown in the notification area",
-                    Err(_) => "No notification area found: closing the window quits OpenStentor",
+                    Ok(()) => tr!("Icon shown in the notification area"),
+                    Err(_) => crate::platform::tray::missing_host_hint().unwrap_or_else(|| {
+                        tr!("No notification area found: closing the window quits OpenStentor")
+                    }),
                 };
                 for ui in windows.iter().filter_map(slint::Weak::upgrade) {
                     let page = ui.global::<PrefsPage>();
                     page.set_tray_ok(outcome.is_ok());
-                    page.set_tray_state(text.into());
+                    page.set_tray_state(text.as_str().into());
                 }
                 if outcome.is_err() && open_on_failure {
                     desk::raise();
@@ -276,23 +392,37 @@ impl Shared {
         let bindings = self.bindings_rows(&prefs);
         let deleted = self.deleted.borrow().as_ref().map(|(_, b)| binding_name(b)).unwrap_or_default();
         let midi_state = if !prefs.midi_enabled {
-            ""
+            String::new()
         } else if prefs.midi_bindings.is_empty() {
-            "No binding to run yet"
+            tr!("No binding to run yet")
         } else if midi::any_device() {
-            "Listening to the console"
+            tr!("Listening to the console")
         } else {
-            "Waiting for the console's MIDI port"
+            tr!("Waiting for the console's MIDI port")
         };
+        let keys = shortcuts_text();
         self.everywhere(|ui| {
             let page = ui.global::<PrefsPage>();
             page.set_theme(theme_index(ui));
-            page.set_language(language_index(&prefs.language));
+            page.set_language(language::index(&self.language.borrow()));
             page.set_auto_backup(prefs.auto_backup);
             page.set_backups_kept(prefs.backups_kept as i32);
             page.set_keep_background(prefs.keep_in_background);
             page.set_start_hidden(prefs.start_hidden);
             page.set_autostart(background::autostart_enabled());
+            page.set_notify_lost(prefs.notify_lost);
+            page.set_notify_full(prefs.notify_full);
+            page.set_notify_ended(prefs.notify_ended);
+            page.set_notify_copied(prefs.notify_copied);
+            page.set_notify_back(prefs.notify_back);
+            page.set_notify_ok(desktop::notifications_available() == Some(true));
+            page.set_notify_note(desktop::notifications_note().into());
+            page.set_keys_portal(keys.keys_portal);
+            page.set_keys_ok(keys.ok);
+            page.set_keys_state(keys.state.as_str().into());
+            page.set_keys_note(keys.note.as_str().into());
+            page.set_shortcuts(ModelRc::new(VecModel::from(keys.rows.clone())));
+            page.set_shortcut_names(strings(keys.rows.iter().map(|row| row.name.to_string())));
             page.set_ws_enabled(prefs.websocket_enabled);
             page.set_ws_running(running.0);
             page.set_ws_port(i32::from(prefs.websocket_port));
@@ -305,7 +435,7 @@ impl Shared {
             page.set_osc_feedback(prefs.osc_feedback.as_str().into());
             page.set_bridge_warning(warnings.as_str().into());
             page.set_midi_enabled(prefs.midi_enabled);
-            page.set_midi_state(midi_state.into());
+            page.set_midi_state(midi_state.as_str().into());
             page.set_bindings(ModelRc::new(VecModel::from(bindings.clone())));
             page.set_deleted_binding(deleted.as_str().into());
             page.set_physical_level(prefs.physical_level);
@@ -347,7 +477,7 @@ impl Panel {
         let result = self.prefs.borrow().save(&self.path);
         if let Err(e) = result {
             self.with_ui(|ui| {
-                notify(ui, ToastKind::Warning, format!("The settings could not be saved: {e}"))
+                notify(ui, ToastKind::Warning, tr!("The settings could not be saved: {error}", error = e))
             });
         }
     }
@@ -419,7 +549,7 @@ impl Panel {
         let Some(path) = midi::find_device(owner.as_ref()) else {
             self.with_ui(|ui| {
                 ui.global::<PrefsPage>()
-                    .set_e_error("The console's MIDI port was not found. Is it plugged in?".into());
+                    .set_e_error(tr!("The console's MIDI port was not found. Is it plugged in?").into());
             });
             return;
         };
@@ -459,7 +589,7 @@ impl Panel {
                 this.stop_learning();
                 this.with_ui(|ui| {
                     ui.global::<PrefsPage>().set_e_error(
-                        "Nothing was received. Set a pad of the console to send a MIDI note, then try again."
+                        tr!("Nothing was received. Set a pad of the console to send a MIDI note, then try again.")
                             .into(),
                     );
                 });
@@ -560,6 +690,7 @@ fn binding_name(b: &Binding) -> String {
 pub fn open(path: PathBuf, service: Rc<RefCell<Option<Service>>>) -> Rc<Shared> {
     let prefs = Preferences::load(&path);
     Rc::new(Shared {
+        language: RefCell::new(prefs.language.clone()),
         path,
         keep: Cell::new(prefs.keep_in_background),
         prefs: RefCell::new(prefs),
@@ -578,22 +709,7 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
     shared.windows.borrow_mut().push(component.as_weak());
     let shared = Panel { shared: shared.clone(), window: component.as_weak() };
     let page = ui.global::<PrefsPage>();
-    page.set_theme_choices(strings(theme::CHOICES.iter().map(|(_, _, name)| (*name).to_string())));
-    page.set_language_choices(strings(LANGUAGES.iter().map(|(_, name)| (*name).to_string())));
-    page.set_kind_choices(strings(KINDS.iter().map(|k| kind_label(*k).to_string())));
-    page.set_action_choices(strings(ActionKind::CHOICES.iter().map(|k| k.label().to_string())));
-    page.set_channel_choices(strings(
-        std::iter::once("Any channel".to_string()).chain((1..=16).map(|c| format!("Channel {c}"))),
-    ));
-    page.set_folders(ModelRc::new(VecModel::from(
-        folder_list()
-            .into_iter()
-            .map(|(label, dir)| FolderRow {
-                label: label.into(),
-                path: dir.to_string_lossy().as_ref().into(),
-            })
-            .collect::<Vec<_>>(),
-    )));
+    texts(component);
     page.set_socket_path(crate::api::socket::socket_path(&[]).to_string_lossy().as_ref().into());
     page.set_version(env!("CARGO_PKG_VERSION").into());
     page.set_repository(repository().into());
@@ -611,8 +727,10 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
     });
     let s = shared.clone();
     page.on_language_selected(move |i| {
-        let code = usize::try_from(i).ok().and_then(|i| LANGUAGES.get(i)).map_or("", |(c, _)| *c);
-        s.change(|p| p.language = code.to_string());
+        let word = language::saved(i);
+        s.language.replace(word.to_string());
+        crate::desk::with(|desk| desk.set_language(word));
+        s.change(|p| p.language = word.to_string());
     });
     let s = shared.clone();
     page.on_auto_backup_toggled(move |on| s.change(|p| p.auto_backup = on));
@@ -646,10 +764,25 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
     let s = shared.clone();
     page.on_hidden_toggled(move |on| s.change(|p| p.start_hidden = on));
     let s = shared.clone();
+    page.on_notify_toggled(move |which, on| {
+        s.change(|p| match which {
+            0 => p.notify_lost = on,
+            1 => p.notify_full = on,
+            2 => p.notify_ended = on,
+            3 => p.notify_copied = on,
+            _ => p.notify_back = on,
+        });
+    });
+    page.on_keys_choose(desktop::choose_keys);
+    let s = shared.clone();
     page.on_autostart_toggled(move |on| {
         if let Err(e) = background::set_autostart(on) {
             s.with_ui(|ui| {
-                notify(ui, ToastKind::Error, format!("Starting at login could not be changed: {e}"))
+                notify(
+                    ui,
+                    ToastKind::Error,
+                    tr!("Starting at login could not be changed: {error}", error = e),
+                )
             });
         }
         s.show();
@@ -669,7 +802,10 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
     page.on_listen_applied(move |text| {
         let text = text.trim().to_string();
         if text.parse::<IpAddr>().is_err() {
-            s.bad_input(&format!("\"{text}\" is not an IP address. Use 127.0.0.1 for this computer only."));
+            s.bad_input(&tr!(
+                "\"{text}\" is not an IP address. Use 127.0.0.1 for this computer only.",
+                text = text
+            ));
             return;
         }
         s.change(|p| p.bridge_listen = text);
@@ -703,9 +839,9 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
     page.on_token_forget(move || s.with_ui(|ui| ui.global::<PrefsPage>().set_token(SharedString::new())));
     let s = shared.clone();
     page.on_token_regenerated(move || match token::regenerate(&token::path()) {
-        Err(e) => {
-            s.with_ui(|ui| notify(ui, ToastKind::Error, format!("The token could not be replaced: {e}")))
-        }
+        Err(e) => s.with_ui(|ui| {
+            notify(ui, ToastKind::Error, tr!("The token could not be replaced: {error}", error = e))
+        }),
         Ok(new) => {
             let prefs = s.prefs.borrow().clone();
             if let Some(service) = s.service.borrow_mut().as_mut() {
@@ -716,7 +852,11 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
                 if page.get_token_shown() {
                     page.set_token(new.into());
                 }
-                notify(ui, ToastKind::Success, "New token created. Give it to the programs that need it.");
+                notify(
+                    ui,
+                    ToastKind::Success,
+                    tr!("New token created. Give it to the programs that need it."),
+                );
             });
             s.show();
         }
@@ -814,7 +954,5 @@ mod tests {
         assert!(!protection_text(None).1);
         assert_eq!(kernel_list("a,b,(null),(null)\n"), "a, b");
         assert_eq!(kernel_list("(null),(null),(null),(null)\n"), "Not set");
-        assert_eq!(language_index("en"), 1);
-        assert_eq!(language_index("fr"), 0);
     }
 }

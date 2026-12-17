@@ -3,7 +3,7 @@
 	import Choice from '#lib/components/Choice.svelte';
 	import Command from '#lib/components/Command.svelte';
 	import { SOURCE } from '#lib/config.ts';
-	import { FAMILIES, isBeta, MADE_FOR, SYSTEMS } from '#lib/downloads.ts';
+	import { FAMILIES, isBeta, MADE_FOR, storeFor, SYSTEMS } from '#lib/downloads.ts';
 	import { formatSize } from '#lib/format.ts';
 	import { typo } from '#lib/i18n.ts';
 	import { fromSource } from '#lib/install.ts';
@@ -23,6 +23,7 @@
 	const full = $derived([linux && choice.family === 'other' ? 'Linux' : name, choice.system === 'macos' ? '' : text.processors[choice.processor]].filter(Boolean).join(', '));
 	const source = $derived(linux ? fromSource(choice.family) : null);
 	const all = $derived(pathOf('downloads', lang, page.data.offered));
+	const store = $derived(storeFor(choice.system));
 
 	$effect(() => {
 		if (!MADE_FOR[choice.system].includes(choice.processor) && choice.system === 'windows') choice.processor = 'x86-64';
@@ -43,6 +44,7 @@
 	</div>
 
 	<div class="answer" aria-live="polite">
+		{#if store}<a class="action large" href={store} rel="external">{text.store}</a>{/if}
 		{#if machine.file}
 			<a class="action large" href={machine.file.url} rel="external">{fill(text.button.file, { name: full })}</a>
 			<p class="file">{machine.file.name}, {formatSize(machine.file.size, lang)}</p>
@@ -132,6 +134,10 @@
 		justify-items: center;
 		width: 100%;
 		margin-top: 2.75rem;
+	}
+
+	.answer > :global(.action + .action) {
+		margin-top: 1rem;
 	}
 
 	.file {

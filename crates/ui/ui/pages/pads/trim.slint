@@ -34,6 +34,8 @@ export component TrimEditor inherits VerticalLayout {
     in property <PadInfo> pad;
     /// True when a scroll area holds the editor: the glass then keeps its height.
     in property <bool> scrolls;
+    /// Width of the column the editor is in, to decide whether the keys under it keep their words.
+    in property <length> room: 10000px;
     property <int> index: root.pad.index;
     property <string> key: root.pad.index + "|" + root.pad.file-path;
     property <bool> ready: wave.ready;
@@ -55,6 +57,9 @@ export component TrimEditor inherits VerticalLayout {
         || root.level-on != (root.applied-level < 0)
         || (root.level-on && abs(root.level-target - root.applied-level) > 0.05);
     property <bool> pending: root.ready && root.sound-changed;
+    property <length> bottom-full: root.type-bar-width + 3 * Theme.s2 + 72px + Theme.s2 + replace-probe.preferred-width + library-probe.preferred-width;
+    property <bool> keys-iconic: root.bottom-full > root.room - (root.scrolls ? 14px : 0px);
+    property <length> type-bar-width: types.natural;
     property <float> speed-duration: root.duration * root.applied-speed / max(root.speed, 0.01);
     property <float> level-value: root.level-on ? root.level-target : 0;
     property <float> played: (root.e - root.s) * root.duration;
@@ -146,7 +151,7 @@ export component TrimEditor inherits VerticalLayout {
                 text: root.pad.active ? @tr("Stop") : @tr("Play");
                 icon: root.pad.active ? Icons.stop : Icons.play;
                 kind: root.pending ? ButtonKind.normal : ButtonKind.main;
-                width: Ui.compact ? 112px : 132px;
+                min-width: Ui.compact ? 112px : 132px;
                 height: Ui.compact ? 44px : Theme.control-main;
                 clicked => { PadsPage.press(root.pad.index); }
             }
@@ -238,7 +243,7 @@ export component TrimEditor inherits VerticalLayout {
             Button {
                 text: @tr("Cut the silence");
                 tip: @tr("Moves the start and the stop to where the sound begins and ends.");
-                width: Ui.compact ? 140px : 160px;
+                min-width: Ui.compact ? 140px : 160px;
                 height: Ui.compact ? 40px : 44px;
                 enabled: root.ready;
                 clicked => { PadsPage.trim-silence(root.index); }
@@ -262,6 +267,7 @@ export component TrimEditor inherits VerticalLayout {
         padding-top: Theme.s2;
         spacing: Theme.s2;
         Switch {
+            max-width: Ui.compact ? 190px : 300px;
             text: @tr("Snap to quiet places");
             checked: wave.snap;
             toggled(v) => { wave.snap = v; }
@@ -308,46 +314,48 @@ export component TrimEditor inherits VerticalLayout {
                     options: [PadsPage.play-mode-name(0), PadsPage.play-mode-name(1), PadsPage.play-mode-name(2)];
                     item-tips: [PadsPage.play-mode-hint(0), PadsPage.play-mode-hint(1), PadsPage.play-mode-hint(2)];
                     current: root.pad.play-mode;
-                    width: Ui.compact ? 282px : 354px;
+                    min-width: Ui.compact ? 282px : 354px;
                     height: Ui.compact ? 40px : 44px;
                     selected(mode) => { PadsPage.set-play-mode(root.pad.index, mode); }
                 }
             }
-            VerticalLayout {
-                spacing: 4px;
-                HorizontalLayout {
-                    alignment: start;
-                    Switch {
-                        text: @tr("Loop");
-                        checked: root.pad.looped;
-                        width: Ui.compact ? 140px : 172px;
-                        tip: @tr("Plays again and again until it is stopped.");
-                        toggled(v) => { PadsPage.set-loop(root.pad.index, v); }
+            HorizontalLayout {
+                alignment: start;
+                GridLayout {
+                    spacing-vertical: 4px;
+                    spacing-horizontal: 0px;
+                    Row {
+                        Switch {
+                            text: @tr("Loop");
+                            checked: root.pad.looped;
+                            min-width: Ui.compact ? 140px : 188px;
+                            tip: @tr("Plays again and again until it is stopped.");
+                            toggled(v) => { PadsPage.set-loop(root.pad.index, v); }
+                        }
+                        Switch {
+                            text: @tr("Replay");
+                            checked: root.pad.replay;
+                            tip: @tr("On: each press starts from the beginning. Off: a press pauses, the next one resumes.");
+                            toggled(v) => { PadsPage.set-replay(root.pad.index, v); }
+                        }
                     }
-                    Switch {
-                        text: @tr("Replay");
-                        checked: root.pad.replay;
-                        tip: @tr("On: each press starts from the beginning. Off: a press pauses, the next one resumes.");
-                        toggled(v) => { PadsPage.set-replay(root.pad.index, v); }
-                    }
-                }
-                HorizontalLayout {
-                    alignment: start;
-                    Switch {
-                        text: @tr("Keep pitch");
-                        checked: root.keep-pitch;
-                        width: Ui.compact ? 140px : 172px;
-                        enabled: root.ready;
-                        tip: @tr("On: the pitch stays the same when the speed changes. Off: it follows the speed.");
-                        toggled(v) => { root.keep-pitch = v; }
-                    }
-                    Switch {
-                        text: @tr("Even loudness");
-                        label: @tr("Normalise loudness");
-                        checked: root.level-on;
-                        enabled: root.ready;
-                        tip: root.level-on ? @tr("Evened out to {} LUFS", round(root.level-target)) : @tr("Makes the sound as loud as the others: the pad is made again from the original.");
-                        toggled(v) => { root.level-on = v; }
+                    Row {
+                        Switch {
+                            text: @tr("Keep pitch");
+                            checked: root.keep-pitch;
+                            min-width: Ui.compact ? 140px : 188px;
+                            enabled: root.ready;
+                            tip: @tr("On: the pitch stays the same when the speed changes. Off: it follows the speed.");
+                            toggled(v) => { root.keep-pitch = v; }
+                        }
+                        Switch {
+                            text: @tr("Even loudness");
+                            label: @tr("Normalise loudness");
+                            checked: root.level-on;
+                            enabled: root.ready;
+                            tip: root.level-on ? @tr("Evened out to {} LUFS", round(root.level-target)) : @tr("Makes the sound as loud as the others: the pad is made again from the original.");
+                            toggled(v) => { root.level-on = v; }
+                        }
                     }
                 }
             }
@@ -409,19 +417,36 @@ export component TrimEditor inherits VerticalLayout {
         height: Ui.compact ? 38px : 42px;
         VerticalLayout {
             alignment: center;
-            TypeBar {
+            types := TypeBar {
                 index: root.pad.index;
                 kind: root.pad.kind;
             }
         }
         Rectangle {
             horizontal-stretch: 1;
+            min-width: 0px;
+            preferred-width: 0px;
+            replace-probe := Text {
+                visible: false;
+                text: root.pad.file-name == "" ? @tr("Add a sound") : @tr("Replace");
+                font-size: Theme.text-body;
+                font-weight: Theme.bold;
+            }
+            library-probe := Text {
+                visible: false;
+                text: Ui.compact ? @tr("Library") : @tr("From the library");
+                font-size: Theme.text-body;
+                font-weight: Theme.bold;
+            }
         }
         VerticalLayout {
             alignment: center;
             Button {
-                text: root.pad.file-name == "" ? @tr("Add a sound") : @tr("Replace");
+                text: root.keys-iconic ? "" : root.pad.file-name == "" ? @tr("Add a sound") : @tr("Replace");
+                icon: root.keys-iconic ? Icons.swap : Icons.none;
                 label: root.pad.file-name == "" ? @tr("Add a sound") : @tr("Replace the sound");
+                cut-text: root.keys-iconic ? (root.pad.file-name == "" ? @tr("Add a sound") : @tr("Replace")) : "";
+                min-width: root.keys-iconic ? Theme.control : replace-probe.preferred-width + 36px;
                 height: Ui.compact ? Theme.control-compact : Theme.control;
                 enabled: !PadsPage.session-active;
                 tip: @tr("The console's controls pause for a few seconds while the sound is sent.");
@@ -431,8 +456,11 @@ export component TrimEditor inherits VerticalLayout {
         VerticalLayout {
             alignment: center;
             Button {
-                text: Ui.compact ? @tr("Library") : @tr("From the library");
+                text: root.keys-iconic ? "" : Ui.compact ? @tr("Library") : @tr("From the library");
+                icon: root.keys-iconic ? Icons.folder : Icons.none;
                 label: @tr("From the library");
+                cut-text: root.keys-iconic ? @tr("From the library") : "";
+                min-width: root.keys-iconic ? Theme.control : library-probe.preferred-width + 36px;
                 height: Ui.compact ? Theme.control-compact : Theme.control;
                 clicked => { PadsPage.library-open = true; }
             }

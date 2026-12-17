@@ -6,6 +6,7 @@ use openstentor_device::pads::options::{
     SyncAction, TriggerEdit, TriggerMode, TriggerOptions, TriggerSend, TriggerType, Unknown,
 };
 use openstentor_device::pads::{self, BackChannel, PadType};
+use openstentor_i18n::{self as i18n, tr};
 use openstentor_protocol::{Change, Node, Value};
 use slint::{ModelRc, SharedString, VecModel};
 
@@ -164,7 +165,11 @@ fn unsquare(hz: f64, min: f64, max: f64) -> f64 {
 }
 
 fn hertz(hz: f64) -> String {
-    if hz >= 1000.0 { format!("{:.1} kHz", hz / 1000.0) } else { format!("{} Hz", hz.round()) }
+    if hz >= 1000.0 {
+        tr!("{value} kHz", value = i18n::decimal(hz / 1000.0, 1))
+    } else {
+        tr!("{value} Hz", value = hz.round())
+    }
 }
 
 fn cut(key: &str, label: &str, fraction: f64, min: f64, max: f64) -> Row {

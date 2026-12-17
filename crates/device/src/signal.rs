@@ -10,6 +10,7 @@
 //! headphones and speakers. A report that rests on one of those says so in
 //! [`Signal::certainty`].
 
+use openstentor_i18n::{self as i18n, tr};
 use openstentor_protocol::{Change, Node, Value};
 
 use crate::codes::Certainty;
@@ -55,22 +56,22 @@ pub enum Cause {
 
 impl Cause {
     /// A few words, for a row of a list.
-    pub fn short(self) -> &'static str {
+    pub fn short(self) -> String {
         match self {
-            Cause::EmergencyMute => "Emergency mute",
-            Cause::NotReported => "Not reported",
-            Cause::SourceWithoutFader => "Not on a fader",
-            Cause::ChannelMuted { .. } => "Channel muted",
-            Cause::FaderDown { .. } => "Fader down",
-            Cause::LevelBelowZero { .. } => "Level below zero",
-            Cause::CutHere => "Cut here",
-            Cause::OffHere => "Off here",
-            Cause::OwnLevelSilent => "Own level at zero",
-            Cause::OutputMuted(_) => "Output muted",
-            Cause::OutputAutoMuted(_) => "Muted by a live mic",
-            Cause::HeadphonesOff => "Headphones off",
-            Cause::LeftOutAgainstEcho => "Left out against echo",
-            Cause::ListeningElsewhere => "Listening elsewhere",
+            Cause::EmergencyMute => tr!("Emergency mute"),
+            Cause::NotReported => tr!("Not reported"),
+            Cause::SourceWithoutFader => tr!("Not on a fader"),
+            Cause::ChannelMuted { .. } => tr!("Channel muted"),
+            Cause::FaderDown { .. } => tr!("Fader down"),
+            Cause::LevelBelowZero { .. } => tr!("Level below zero"),
+            Cause::CutHere => tr!("Cut here"),
+            Cause::OffHere => tr!("Off here"),
+            Cause::OwnLevelSilent => tr!("Own level at zero"),
+            Cause::OutputMuted(_) => tr!("Output muted"),
+            Cause::OutputAutoMuted(_) => tr!("Muted by a live mic"),
+            Cause::HeadphonesOff => tr!("Headphones off"),
+            Cause::LeftOutAgainstEcho => tr!("Left out against echo"),
+            Cause::ListeningElsewhere => tr!("Listening elsewhere"),
         }
     }
 }
@@ -108,19 +109,19 @@ pub enum Fix {
 
 impl Fix {
     /// What the button says.
-    pub fn label(&self) -> &'static str {
+    pub fn label(&self) -> String {
         match self {
-            Fix::UnmuteChannel { .. } => "Unmute channel",
-            Fix::RaiseVirtualFader { .. } => "Raise to 0 dB",
-            Fix::TurnOn => "Turn on here",
-            Fix::StopCutting => "Stop cutting",
-            Fix::RaiseOwnLevel => "Set to 0 dB",
-            Fix::UnmuteOutput(OutputSwitch::MonitorMute) => "Unmute speakers",
-            Fix::UnmuteOutput(_) => "Unmute output",
-            Fix::KeepOutputOpen(_) => "Turn auto-mute off",
-            Fix::HearEverything => "Hear everything",
-            Fix::StopListening { .. } => "Stop listening",
-            Fix::PutOnChannel { .. } => "Put it on a fader",
+            Fix::UnmuteChannel { .. } => tr!("Unmute channel"),
+            Fix::RaiseVirtualFader { .. } => tr!("Raise to 0 dB"),
+            Fix::TurnOn => tr!("Turn on here"),
+            Fix::StopCutting => tr!("Stop cutting"),
+            Fix::RaiseOwnLevel => tr!("Set to 0 dB"),
+            Fix::UnmuteOutput(OutputSwitch::MonitorMute) => tr!("Unmute speakers"),
+            Fix::UnmuteOutput(_) => tr!("Unmute output"),
+            Fix::KeepOutputOpen(_) => tr!("Turn auto-mute off"),
+            Fix::HearEverything => tr!("Hear everything"),
+            Fix::StopListening { .. } => tr!("Stop listening"),
+            Fix::PutOnChannel { .. } => tr!("Put it on a fader"),
         }
     }
 
@@ -218,9 +219,9 @@ impl Signal {
     pub fn short(&self) -> String {
         match (self.heard, self.level_db, self.cause) {
             (true, Some(db), _) => level::format_db(db),
-            (true, None, _) => "Heard".into(),
-            (false, _, Some(cause)) => cause.short().into(),
-            (false, _, None) => "Silent".into(),
+            (true, None, _) => tr!("Heard"),
+            (false, _, Some(cause)) => cause.short(),
+            (false, _, None) => tr!("Silent"),
         }
     }
 }
@@ -236,8 +237,8 @@ pub fn fader_name(layout: &Layout, index: usize) -> String {
 
 fn source_name(tree: &Node, layout: &Layout, source: i64) -> String {
     match inputs::input(tree, source) {
-        Some(input) => input.label().text,
-        None => Source::from_id(source).name_on(layout),
+        Some(input) => inputs::source_shown(input.id),
+        None => Source::from_id(source).shown_on(layout),
     }
 }
 
@@ -363,9 +364,9 @@ impl<'a> Reading<'a> {
                 Cause::EmergencyMute,
                 None,
                 sure,
-                "Nothing is heard on any output: emergency mute is on.".into(),
+                tr!("Nothing is heard on any output: emergency mute is on.").into(),
             );
-            return with_hint(s, "Release it with the emergency mute button on the console.");
+            return with_hint(s, tr!("Release it with the emergency mute button on the console."));
         }
         let cell = self.matrix.iter().find(|b| b.source == source).and_then(|b| b.cells.get(output)).cloned();
         let Some(cell) = cell else {
@@ -373,7 +374,11 @@ impl<'a> Reading<'a> {
                 Cause::NotReported,
                 None,
                 Certainty::Unknown,
-                format!("The console does not report how {src_name} reaches {out_name}."),
+                tr!(
+                    "The console does not report how {src_name} reaches {out_name}.",
+                    src_name = src_name,
+                    out_name = out_name
+                ),
             );
         };
 
@@ -388,7 +393,11 @@ impl<'a> Reading<'a> {
                 Cause::SourceWithoutFader,
                 fix,
                 sure,
-                format!("{src_name} is not on a fader, so nothing of it reaches {out_name}."),
+                tr!(
+                    "{src_name} is not on a fader, so nothing of it reaches {out_name}.",
+                    src_name = src_name,
+                    out_name = out_name
+                ),
             );
         }
         if let Some(strip) = strips.iter().find(|s| self.muted.contains(&s.index)) {
@@ -397,7 +406,11 @@ impl<'a> Reading<'a> {
                 Cause::ChannelMuted { strip: strip.index },
                 Some(Fix::UnmuteChannel { strip: strip.index }),
                 sure,
-                format!("{src_name} is muted: the channel on {fader} is muted."),
+                tr!(
+                    "{src_name} is muted: the channel on {fader} is muted.",
+                    src_name = src_name,
+                    fader = fader
+                ),
             );
         }
         if mode == Some(OutputMode::MixMinus) && kind.echo_source() == Some(source) {
@@ -405,8 +418,10 @@ impl<'a> Reading<'a> {
                 Cause::LeftOutAgainstEcho,
                 Some(Fix::HearEverything),
                 Certainty::Likely,
-                format!(
-                    "{out_name} leaves {src_name} out on purpose, so that nobody hears their own voice back."
+                tr!(
+                    "{out_name} leaves {src_name} out on purpose, so that nobody hears their own voice back.",
+                    out_name = out_name,
+                    src_name = src_name
                 ),
             );
         }
@@ -415,14 +430,18 @@ impl<'a> Reading<'a> {
                 Cause::OffHere,
                 custom.then_some(Fix::TurnOn),
                 sure,
-                format!("{src_name} is left out of {out_name}."),
+                tr!("{src_name} is left out of {out_name}.", src_name = src_name, out_name = out_name),
             );
             return if custom {
                 s
             } else {
                 with_hint(
                     s,
-                    format!("Give {out_name} its own choice of sources to turn {src_name} back on there."),
+                    tr!(
+                        "Give {out_name} its own choice of sources to turn {src_name} back on there.",
+                        out_name = out_name,
+                        src_name = src_name
+                    ),
                 )
             };
         }
@@ -431,7 +450,7 @@ impl<'a> Reading<'a> {
                 Cause::CutHere,
                 Some(Fix::StopCutting),
                 sure,
-                format!("{src_name} is cut from {out_name} only."),
+                tr!("{src_name} is cut from {out_name} only.", src_name = src_name, out_name = out_name),
             );
         }
 
@@ -446,14 +465,17 @@ impl<'a> Reading<'a> {
                 Cause::FaderDown { strip: strip.index },
                 fix,
                 sure,
-                format!("{src_name} is silent: {fader} is all the way down."),
+                tr!("{src_name} is silent: {fader} is all the way down.", src_name = src_name, fader = fader),
             );
             return if strip.is_virtual {
                 s
             } else {
                 with_hint(
                     s,
-                    format!("Raise {fader} on the console: a physical fader cannot be moved from here."),
+                    tr!(
+                        "Raise {fader} on the console: a physical fader cannot be moved from here.",
+                        fader = fader
+                    ),
                 )
             };
         }
@@ -463,7 +485,11 @@ impl<'a> Reading<'a> {
                     Cause::OwnLevelSilent,
                     Some(Fix::RaiseOwnLevel),
                     sure,
-                    format!("{out_name} has its own level for {src_name} and it is turned all the way down."),
+                    tr!(
+                        "{out_name} has its own level for {src_name} and it is turned all the way down.",
+                        out_name = out_name,
+                        src_name = src_name
+                    ),
                 );
             }
             let strip = strips.first().map_or(0, |s| s.index);
@@ -471,9 +497,13 @@ impl<'a> Reading<'a> {
                 Cause::LevelBelowZero { strip },
                 None,
                 sure,
-                format!("{src_name} is silent on {out_name}: its level in this mix sits below zero."),
+                tr!(
+                    "{src_name} is silent on {out_name}: its level in this mix sits below zero.",
+                    src_name = src_name,
+                    out_name = out_name
+                ),
             );
-            return with_hint(s, "Move its fader a little to bring it back.");
+            return with_hint(s, tr!("Move its fader a little to bring it back."));
         }
         if let Some(s) = self.output_side(kind, &out_name, &strips) {
             return s;
@@ -490,9 +520,7 @@ impl<'a> Reading<'a> {
             certainty = Certainty::Likely;
         }
         let note = (cell.state == CellState::Unlinked && !custom).then(|| {
-            format!(
-                "{src_name} has its own level in {out_name}, but {out_name} does not play a custom mix, so that level is not used."
-            )
+            tr!("{src_name} has its own level in {out_name}, but {out_name} does not play a custom mix, so that level is not used.", src_name = src_name, out_name = out_name)
         });
         Signal {
             heard: true,
@@ -500,7 +528,12 @@ impl<'a> Reading<'a> {
             fix: None,
             level_db: Some(heard_db),
             certainty,
-            sentence: format!("{src_name} is heard on {out_name} at {}.", level::format_db(heard_db)),
+            sentence: tr!(
+                "{src_name} is heard on {out_name} at {level}.",
+                src_name = src_name,
+                out_name = out_name,
+                level = level::format_db(heard_db)
+            ),
             hint: None,
             note,
         }
@@ -512,9 +545,9 @@ impl<'a> Reading<'a> {
                 Cause::HeadphonesOff,
                 None,
                 Certainty::Confirmed,
-                "Every headphone output is turned off on the console.".into(),
+                tr!("Every headphone output is turned off on the console.").into(),
             );
-            return Some(with_hint(s, "Turn them back on in the console's own settings."));
+            return Some(with_hint(s, tr!("Turn them back on in the console's own settings.")));
         }
         let o = &self.outputs;
         let switches = match kind {
@@ -532,7 +565,7 @@ impl<'a> Reading<'a> {
                     Cause::OutputMuted(switch),
                     Some(Fix::UnmuteOutput(switch)),
                     Certainty::Confirmed,
-                    format!("{out_name} is muted."),
+                    tr!("{out_name} is muted.", out_name = out_name),
                 ));
             }
             if auto == Some(true) {
@@ -541,7 +574,7 @@ impl<'a> Reading<'a> {
                     Cause::OutputAutoMuted(auto_switch),
                     Some(Fix::KeepOutputOpen(auto_switch)),
                     Certainty::Confirmed,
-                    format!("{out_name} is muted while a microphone is live."),
+                    tr!("{out_name} is muted while a microphone is live.", out_name = out_name),
                 ));
             }
         }
@@ -554,9 +587,10 @@ impl<'a> Reading<'a> {
                 Cause::ListeningElsewhere,
                 Some(Fix::StopListening { strips: self.cued.clone() }),
                 Certainty::Likely,
-                format!(
-                    "{out_name} plays only what is being listened to, and that is {}.",
-                    names.join(" and ")
+                tr!(
+                    "{out_name} plays only what is being listened to, and that is {names}.",
+                    out_name = out_name,
+                    names = i18n::list(&names)
                 ),
             ));
         }

@@ -14,14 +14,15 @@ export component BridgeChannel inherits Touchable {
     callback mute-toggled();
     property <color> tint: root.channel.has-colour ? root.channel.colour : Theme.blank-key;
     property <bool> named: root.width >= 84px;
+    property <bool> name-cut: root.named && name-probe.preferred-width > root.width - 26px;
     property <length> key-x: root.named ? 22px : 19px;
     property <length> key-width: root.named ? 30px : 27px;
     property <length> key-y: root.named ? 31px : 20px;
-    label: "Channel " + root.channel.label;
+    label: @tr("Channel {}", root.channel.label);
     accessible-role: AccessibleRole.tab;
     accessible-item-selected: root.selected;
     accessible-description: root.strip.muted ? @tr("{}, muted", root.channel.source) : root.channel.source;
-    tip: root.named ? "" : root.channel.source;
+    tip: root.named && !root.name-cut ? "" : root.channel.source;
     min-width: 66px;
     horizontal-stretch: 1;
     background: root.selected ? Theme.bar-selected : root.hovered ? Theme.bar-hover : transparent;
@@ -36,6 +37,13 @@ export component BridgeChannel inherits Touchable {
         hold: root.strip.meter-hold;
         clipping: root.strip.meter-clip;
         muted: root.strip.muted;
+    }
+
+    name-probe := Text {
+        visible: false;
+        text: root.channel.source;
+        font-size: Theme.text-small;
+        font-weight: root.selected ? Theme.heavy : Theme.regular;
     }
 
     if root.named: Text {

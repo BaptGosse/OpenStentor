@@ -5,6 +5,7 @@ use openstentor_device::settings::{
     KNOWN_LATEST_FIRMWARE, Language, Link, MAX_BRIGHTNESS, MIN_SCREEN_BRIGHTNESS, MeterMode, Network,
     RecordState, Revealed, Settings, SyncState, TransferMode, UPDATER_URL,
 };
+use openstentor_i18n::{self as i18n, tr, tr_noop};
 use openstentor_protocol::Node;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
@@ -38,23 +39,27 @@ fn from_percent(percent: i32) -> i32 {
 
 pub fn duration_text(seconds: i64) -> String {
     match seconds {
-        s if s <= 0 => "off".into(),
-        s if s < 60 => format!("{s} s"),
-        s if s < 3600 && s % 60 == 0 => format!("{} min", s / 60),
-        s if s < 3600 => format!("{} min {} s", s / 60, s % 60),
-        s => format!("{} h {:02} min", s / 3600, (s % 3600) / 60),
+        s if s <= 0 => tr!("off"),
+        s if s < 60 => tr!("{s} s", s = s),
+        s if s < 3600 && s % 60 == 0 => tr!("{m} min", m = s / 60),
+        s if s < 3600 => tr!("{m} min {s} s", m = s / 60, s = s % 60),
+        s => tr!("{h} h {m} min", h = s / 3600, m = format!("{:02}", (s % 3600) / 60)),
     }
 }
 
 pub fn size_text(bytes: u64) -> String {
-    const UNITS: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
+    const UNITS: [&str; 5] = [tr_noop!("B"), tr_noop!("KB"), tr_noop!("MB"), tr_noop!("GB"), tr_noop!("TB")];
     let mut v = bytes as f64;
     let mut unit = 0;
     while v >= 1000.0 && unit < UNITS.len() - 1 {
         v /= 1000.0;
         unit += 1;
     }
-    if unit == 0 { format!("{bytes} B") } else { format!("{v:.1} {}", UNITS[unit]) }
+    if unit == 0 {
+        tr!("{bytes} B", bytes = bytes)
+    } else {
+        tr!("{value} {unit}", value = i18n::decimal(v, 1), unit = i18n::t(UNITS[unit]))
+    }
 }
 
 pub fn build_label(key: &str) -> String {
@@ -73,12 +78,12 @@ pub fn build_label(key: &str) -> String {
 fn dim_choices() -> Vec<SharedString> {
     DIM_CHOICES
         .iter()
-        .map(|s| if *s == 0 { "Never".into() } else { duration_text(i64::from(*s)).into() })
+        .map(|s| if *s == 0 { tr!("Never").into() } else { duration_text(i64::from(*s)).into() })
         .collect()
 }
 
 fn labels<T: Coded>() -> Vec<SharedString> {
-    T::known().iter().map(|c| c.label().into()).collect()
+    T::known().iter().map(|c| c.shown().into()).collect()
 }
 
 fn code_index<T: Coded>(value: Option<T>) -> i32 {
@@ -139,15 +144,15 @@ fn locked(on: bool) -> &'static str {
     if on { "yes" } else { "no" }
 }
 
-fn yes_no(on: bool) -> &'static str {
-    if on { "On" } else { "Off" }
+fn yes_no(on: bool) -> String {
+    if on { tr!("On") } else { tr!("Off") }
 }
 
 fn screen_rows(s: &Settings) -> Vec<SettingsRow> {
     s.screen
         .theme
         .map(|t| {
-            row("theme", "Theme of the screen", format!("Theme {}", t + 1))
+            row("theme", &tr!("Theme of the screen"), tr!("Theme {number}", number = t + 1))
                 .raw(format!("themeId {t}, meaning not established"))
                 .advanced()
         })
@@ -156,24 +161,21 @@ fn screen_rows(s: &Settings) -> Vec<SettingsRow> {
 }
 
 fn zone_row(zone: i64) -> SettingsRow {
-    let value = if zone == CENTRAL_EUROPE {
-        "Amsterdam, Berlin, Rome".to_string()
-    } else {
-        "Set on the console".to_string()
-    };
-    row("timezone", "Time zone", value).raw(format!("zone {zone} of {TIME_ZONES}, west to east"))
+    let value =
+        if zone == CENTRAL_EUROPE { tr!("Amsterdam, Berlin, Rome") } else { tr!("Set on the console") };
+    row("timezone", &tr!("Time zone"), value).raw(format!("zone {zone} of {TIME_ZONES}, west to east"))
 }
 
 fn lock_row(b: &Behaviour) -> SettingsRow {
     let mut active = Vec::new();
     if b.buttons_locked == Some(true) {
-        active.push("keys locked");
+        active.push(tr!("keys locked"));
     }
     if b.headphones_silenced == Some(true) {
-        active.push("headphones silenced");
+        active.push(tr!("headphones silenced"));
     }
     if b.line_outputs_silenced == Some(true) {
-        active.push("line outputs silenced");
+        active.push(tr!("line outputs silenced"));
     }
     let raw = format!(
         "keys locked {}, headphones silenced {}, line outputs silenced {}",
@@ -182,11 +184,12 @@ fn lock_row(b: &Behaviour) -> SettingsRow {
         b.line_outputs_silenced.map_or("-", |v| locked(v)),
     );
     if active.is_empty() {
-        row("locks", "Locks", "None").raw(raw).advanced()
+        row("locks", &tr!("Locks"), tr!("None")).raw(raw).advanced()
     } else {
-        let mut text = active.join(", ");
-        text[..1].make_ascii_uppercase();
-        row("locks", "Locks", text).raw(raw).warn(true)
+        let text = active.join(", ");
+        let mut chars = text.chars();
+        let text: String = chars.next().map(|c| c.to_uppercase().chain(chars).collect()).unwrap_or_default();
+        row("locks", &tr!("Locks"), text).raw(raw).warn(true)
     }
 }
 
@@ -197,14 +200,14 @@ fn behaviour_rows(b: &Behaviour) -> Vec<SettingsRow> {
     }
     if let Some(on) = b.clock_24h {
         rows.push(
-            row("clock", "Clock format", if on { "24 hours" } else { "12 hours" })
+            row("clock", &tr!("Clock format"), if on { tr!("24 hours") } else { tr!("12 hours") })
                 .raw(format!("systemDateTime24h {on}, to be confirmed"))
                 .advanced(),
         );
     }
     if let Some(mode) = b.transfer_mode {
         rows.push(
-            row("usb-mode", "USB mode", mode.label())
+            row("usb-mode", &tr!("USB mode"), mode.shown())
                 .raw(format!("transferModeType {}", mode.code()))
                 .warn(mode != TransferMode::Normal),
         );
@@ -214,17 +217,20 @@ fn behaviour_rows(b: &Behaviour) -> Vec<SettingsRow> {
     }
     if let Some(on) = b.broadcast_meters {
         rows.push(
-            row("meters-broadcast", "Meters sent to the computer", yes_no(on))
+            row("meters-broadcast", &tr!("Meters sent to the computer"), yes_no(on))
                 .raw("broadcastMeters, likely, to be confirmed")
                 .advanced(),
         );
     }
     if let Some(c) = b.selected_channel {
-        rows.push(row("selected-channel", "Channel selected on the console", (c + 1).to_string()).advanced());
+        rows.push(
+            row("selected-channel", &tr!("Channel selected on the console"), (c + 1).to_string()).advanced(),
+        );
     }
     if let Some(on) = b.usb1_connected {
         rows.push(
-            row("usb1", "Computer on USB 1", if on { "Connected" } else { "Not connected" }).advanced(),
+            row("usb1", &tr!("Computer on USB 1"), if on { tr!("Connected") } else { tr!("Not connected") })
+                .advanced(),
         );
     }
     rows
@@ -233,28 +239,28 @@ fn behaviour_rows(b: &Behaviour) -> Vec<SettingsRow> {
 fn firmware_text(status: FirmwareStatus, s: &Settings) -> (String, bool) {
     if s.system.update_available {
         let text = match &s.system.update_version {
-            Some(v) => format!("Update {v} available"),
-            None => "Update available".into(),
+            Some(v) => tr!("Update {version} available", version = v),
+            None => tr!("Update available"),
         };
         return (text, true);
     }
     match status {
-        FirmwareStatus::UpToDate => ("Up to date".into(), false),
-        FirmwareStatus::Older => ("A newer firmware exists".into(), true),
-        FirmwareStatus::Newer => ("Newer than the latest known release".into(), false),
-        FirmwareStatus::Unknown => ("Unknown".into(), false),
+        FirmwareStatus::UpToDate => (tr!("Up to date"), false),
+        FirmwareStatus::Older => (tr!("A newer firmware exists"), true),
+        FirmwareStatus::Newer => (tr!("Newer than the latest known release"), false),
+        FirmwareStatus::Unknown => (tr!("Unknown"), false),
     }
 }
 
 fn updater_text(u: &FirmwareUpdate) -> Option<String> {
     if u.no_internet == Some(true) {
-        Some("The console cannot reach the update server".into())
+        Some(tr!("The console cannot reach the update server"))
     } else if u.checking == Some(true) {
-        Some("Checking for an update".into())
+        Some(tr!("Checking for an update"))
     } else if let Some(p) = u.download_progress.filter(|p| *p > 0.0 && *p < 100.0) {
-        Some(format!("Downloading {p:.0} %"))
+        Some(tr!("Downloading {percent} %", percent = i18n::decimal(p, 0)))
     } else if u.install_progress.is_some_and(|p| p == 5000) {
-        Some("Installing, do not switch the console off".into())
+        Some(tr!("Installing, do not switch the console off"))
     } else {
         None
     }
@@ -263,21 +269,21 @@ fn updater_text(u: &FirmwareUpdate) -> Option<String> {
 fn firmware_rows(s: &Settings, update: &FirmwareUpdate) -> Vec<SettingsRow> {
     let status = settings::firmware_status(s.system.firmware.as_deref());
     let (text, attention) = firmware_text(status, s);
-    let installed = s.system.firmware.clone().unwrap_or_else(|| "Unknown".into());
+    let installed = s.system.firmware.clone().unwrap_or_else(|| tr!("Unknown"));
     let mut rows = vec![
-        row("firmware", "Installed", installed),
-        row("firmware-latest", "Latest known", KNOWN_LATEST_FIRMWARE),
-        row("firmware-status", "Status", text).warn(attention),
+        row("firmware", &tr!("Installed"), installed),
+        row("firmware-latest", &tr!("Latest known"), KNOWN_LATEST_FIRMWARE),
+        row("firmware-status", &tr!("Status"), text).warn(attention),
     ];
     if let Some(text) = updater_text(update) {
-        rows.push(row("firmware-updater", "Update in progress", text).warn(true));
+        rows.push(row("firmware-updater", &tr!("Update in progress"), text).warn(true));
     }
     rows
 }
 
 fn system_rows(s: &Settings) -> Vec<SettingsRow> {
     let mut rows: Vec<SettingsRow> =
-        s.system.name.iter().map(|name| row("console-name", "Console name", name.as_str())).collect();
+        s.system.name.iter().map(|name| row("console-name", &tr!("Console name"), name.as_str())).collect();
     rows.extend(s.system.build.iter().map(|(k, v)| row("", &build_label(k), v.as_str()).advanced()));
     rows
 }
@@ -285,32 +291,32 @@ fn system_rows(s: &Settings) -> Vec<SettingsRow> {
 fn recording_text(s: &Settings) -> (String, bool) {
     let r = &s.recording;
     match r.state {
-        RecordState::Recording => (format!("Recording, {}", duration_text(r.time_ms / 1000)), true),
-        RecordState::Paused => (format!("Paused at {}", duration_text(r.time_ms / 1000)), false),
-        RecordState::Idle => ("Not recording".into(), false),
-        RecordState::Unavailable => ("No storage to record to".into(), false),
-        RecordState::Unknown(_) => ("Recording state unknown".into(), false),
+        RecordState::Recording => (tr!("Recording, {time}", time = duration_text(r.time_ms / 1000)), true),
+        RecordState::Paused => (tr!("Paused at {time}", time = duration_text(r.time_ms / 1000)), false),
+        RecordState::Idle => (tr!("Not recording"), false),
+        RecordState::Unavailable => (tr!("No storage to record to"), false),
+        RecordState::Unknown(_) => (tr!("Recording state unknown"), false),
     }
 }
 
-fn link_label(link: Link) -> &'static str {
+fn link_label(link: Link) -> String {
     match link {
-        Link::Wired => "Ethernet",
-        Link::Wifi => "Wi-Fi",
-        Link::Cellular => "Cellular",
+        Link::Wired => tr!("Ethernet"),
+        Link::Wifi => tr!("Wi-Fi"),
+        Link::Cellular => tr!("Cellular"),
     }
 }
 
 fn bluetooth_text(b: &Bluetooth) -> String {
     if !b.present {
-        return "Not reported".into();
+        return tr!("Not reported");
     }
-    let mut parts = vec![if b.connected { "Device connected" } else { "No device connected" }.to_string()];
+    let mut parts = vec![if b.connected { tr!("Device connected") } else { tr!("No device connected") }];
     if b.paired > 0 {
-        parts.push(format!("{} paired", b.paired));
+        parts.push(tr!("{count} paired", count = b.paired));
     }
     if b.visible {
-        parts.push("visible to other devices".into());
+        parts.push(tr!("visible to other devices"));
     }
     parts.join(", ")
 }
@@ -321,43 +327,49 @@ fn network_rows(held: &Held, reveal: bool) -> Vec<SettingsRow> {
         return Vec::new();
     }
     let mut rows = vec![
-        row("ethernet", "Ethernet", if n.wired_connected { "Connected" } else { "No cable" })
+        row("ethernet", &tr!("Ethernet"), if n.wired_connected { tr!("Connected") } else { tr!("No cable") })
             .raw(format!("wiredConnected {}", n.wired_connected)),
     ];
     let wifi = if !n.wifi_enabled {
-        "Off"
+        tr!("Off")
     } else if n.wifi_connected {
-        "Connected"
+        tr!("Connected")
     } else if n.wifi_key_rejected {
-        "Wrong password"
+        tr!("Wrong password")
     } else {
-        "On, not connected"
+        tr!("On, not connected")
     };
-    rows.push(row("wifi", "Wi-Fi", wifi).raw(format!("wifi {}", n.wifi_enabled)).warn(n.wifi_key_rejected));
+    rows.push(
+        row("wifi", &tr!("Wi-Fi"), wifi).raw(format!("wifi {}", n.wifi_enabled)).warn(n.wifi_key_rejected),
+    );
     if n.wifi_enabled {
         let name = match (&held.wifi_name, reveal) {
             (Some(name), true) => name.as_str().to_string(),
-            (None, true) => "No network chosen".into(),
-            (_, false) => "Hidden".into(),
+            (None, true) => tr!("No network chosen"),
+            (_, false) => tr!("Hidden"),
         };
-        rows.push(row("wifi-name", "Wi-Fi network", name));
+        rows.push(row("wifi-name", &tr!("Wi-Fi network"), name));
     }
     if reveal {
         if held.addresses.is_empty() {
-            rows.push(row("addresses", "IP address", "None assigned"));
+            rows.push(row("addresses", &tr!("IP address"), tr!("None assigned")));
         }
         for (i, a) in held.addresses.iter().enumerate() {
             let key = if i == 0 { "addresses" } else { "" };
-            rows.push(row(key, &format!("IP address, {}", link_label(a.link)), a.ip.as_str()));
+            rows.push(row(key, &tr!("IP address, {link}", link = link_label(a.link)), a.ip.as_str()));
         }
     } else {
-        rows.push(row("addresses", "IP addresses", "Hidden"));
+        rows.push(row("addresses", &tr!("IP addresses"), tr!("Hidden")));
     }
-    rows.push(row("bluetooth", "Bluetooth", bluetooth_text(&held.bluetooth)));
+    rows.push(row("bluetooth", &tr!("Bluetooth"), bluetooth_text(&held.bluetooth)));
     if n.cellular_enabled || n.cellular_connected {
         rows.push(
-            row("cellular", "Cellular", if n.cellular_connected { "Connected" } else { "On, not connected" })
-                .advanced(),
+            row(
+                "cellular",
+                &tr!("Cellular"),
+                if n.cellular_connected { tr!("Connected") } else { tr!("On, not connected") },
+            )
+            .advanced(),
         );
     }
     rows
@@ -370,8 +382,9 @@ fn call_rows(held: &Held, reveal: bool) -> Vec<SettingsRow> {
     }
     let mut rows = Vec::new();
     if let Some(on) = c.hosting {
-        let mut r = row("callme", "CallMe", if on { "Ready to host calls" } else { "Hosting off" })
-            .raw(format!("sipCallHostingEnabled {on}"));
+        let mut r =
+            row("callme", &tr!("CallMe"), if on { tr!("Ready to host calls") } else { tr!("Hosting off") })
+                .raw(format!("sipCallHostingEnabled {on}"));
         if let Some(version) = &c.callme_version {
             r.raw = format!("{}, version {version}", r.raw).into();
         }
@@ -380,7 +393,7 @@ fn call_rows(held: &Held, reveal: bool) -> Vec<SettingsRow> {
     for slot in &c.slots {
         let key = if slot.index == 0 { "call-slots" } else { "" };
         rows.push(
-            row(key, &format!("Line {}", slot.index + 1), slot.state.label())
+            row(key, &tr!("Line {number}", number = slot.index + 1), slot.state.shown())
                 .warn(slot.state.is_busy())
                 .raw(format!("slot {}", slot.index)),
         );
@@ -388,28 +401,30 @@ fn call_rows(held: &Held, reveal: bool) -> Vec<SettingsRow> {
     if !c.registrations.is_empty() {
         let ok = c.registrations.iter().filter(|r| **r).count();
         let text = match (ok, c.registrations.len()) {
-            (0, _) => "Not registered".to_string(),
-            (n, t) if n == t => "Registered".to_string(),
-            (n, t) => format!("{n} of {t} registered"),
+            (0, _) => tr!("Not registered"),
+            (n, t) if n == t => tr!("Registered"),
+            (n, t) => tr!("{ok} of {total} registered", ok = n, total = t),
         };
-        rows.push(row("sip", "SIP", text));
+        rows.push(row("sip", &tr!("SIP"), text));
     }
     if c.has_account {
         let account = match (&held.account, reveal) {
             (Some(a), true) => a.as_str().to_string(),
-            _ => "Hidden".into(),
+            _ => tr!("Hidden"),
         };
-        rows.push(row("", "SIP account", account));
+        rows.push(row("", &tr!("SIP account"), account));
     }
     if let Some(name) = &c.unit_name {
-        rows.push(row("", "Unit name", name.as_str()));
+        rows.push(row("", &tr!("Unit name"), name.as_str()));
     }
     if let Some(t) = &c.transport {
-        rows.push(row("", "SIP transport", t.as_str()).advanced());
+        rows.push(row("", &tr!("SIP transport"), t.as_str()).advanced());
     }
     if let Some(t) = c.remaining_call_time {
         rows.push(
-            row("", "Call time left", t.to_string()).raw("sipRemainingCalltime, unit unknown").advanced(),
+            row("", &tr!("Call time left"), t.to_string())
+                .raw("sipRemainingCalltime, unit unknown")
+                .advanced(),
         );
     }
     rows
@@ -419,15 +434,14 @@ fn sync_rows(b: &Behaviour) -> Vec<SettingsRow> {
     let mut rows = Vec::new();
     if let Some(state) = b.sync_state {
         let (text, raw) = match state {
-            SyncState::Unknown(code) => ("Unknown state".to_string(), format!("rcSyncState {code}")),
-            known => (known.label().to_string(), format!("rcSyncState {}", known.code())),
+            SyncState::Unknown(code) => (tr!("Unknown state"), format!("rcSyncState {code}")),
+            known => (known.shown(), format!("rcSyncState {}", known.code())),
         };
-        rows.push(row("sync", "RØDECaster Sync", text).raw(raw));
+        rows.push(row("sync", &tr!("RØDECaster Sync"), text).raw(raw));
     }
     if let Some(model) = b.sync_device_model {
-        let text =
-            if model == -1 { "No device paired".to_string() } else { "A device is paired".to_string() };
-        rows.push(row("", "Paired device", text).raw(format!("rcSyncDeviceModel {model}")));
+        let text = if model == -1 { tr!("No device paired") } else { tr!("A device is paired") };
+        rows.push(row("", &tr!("Paired device"), text).raw(format!("rcSyncDeviceModel {model}")));
     }
     rows
 }
@@ -436,18 +450,35 @@ fn audio_rows(s: &Settings) -> Vec<SettingsRow> {
     let a = &s.audio;
     let mut rows = Vec::new();
     if let Some(rate) = a.sample_rate {
-        rows.push(row("", "Sample rate", format!("{:.1} kHz", rate / 1000.0)).advanced());
+        rows.push(
+            row("", &tr!("Sample rate"), tr!("{rate} kHz", rate = i18n::decimal(rate / 1000.0, 1)))
+                .advanced(),
+        );
     }
     if let Some(v) = a.buffer_size {
-        rows.push(row("", "Buffer size", format!("{v} samples")).advanced());
+        rows.push(row("", &tr!("Buffer size"), tr!("{count} samples", count = v)).advanced());
     }
     if let (Some(i), Some(o)) = (a.input_channels, a.output_channels) {
-        rows.push(row("", "USB audio channels", format!("{i} in, {o} out")).advanced());
+        rows.push(
+            row("", &tr!("USB audio channels"), tr!("{inputs} in, {outputs} out", inputs = i, outputs = o))
+                .advanced(),
+        );
     }
     if let (Some(rate), Some(o)) = (a.sample_rate, a.output_latency) {
         let i = a.input_latency.unwrap_or(0);
         let ms = |samples: i64| samples as f64 * 1000.0 / rate;
-        rows.push(row("", "Latency", format!("{:.1} ms in, {:.1} ms out", ms(i), ms(o))).advanced());
+        rows.push(
+            row(
+                "",
+                &tr!("Latency"),
+                tr!(
+                    "{input} ms in, {output} ms out",
+                    input = i18n::decimal(ms(i), 1),
+                    output = i18n::decimal(ms(o), 1)
+                ),
+            )
+            .advanced(),
+        );
     }
     rows
 }
@@ -456,17 +487,18 @@ fn volume_rows(s: &Settings) -> Vec<SettingsVolume> {
     s.volumes
         .iter()
         .map(|v| {
-            let name = v.name.clone().unwrap_or_else(|| format!("Volume {}", v.index + 1));
+            let name = v.name.clone().unwrap_or_else(|| tr!("Volume {number}", number = v.index + 1));
             let detail = if !v.inserted {
-                "Empty".to_string()
+                tr!("Empty")
             } else if v.capacity > 0 {
-                let mut text = format!("{} free of {}", size_text(v.free), size_text(v.capacity));
+                let mut text =
+                    tr!("{free} free of {total}", free = size_text(v.free), total = size_text(v.capacity));
                 if v.record_destination {
-                    text.push_str(", recording target");
+                    text.push_str(&tr!(", recording target"));
                 }
                 text
             } else {
-                "Inserted".to_string()
+                tr!("Inserted")
             };
             SettingsVolume {
                 name: name.into(),
@@ -481,13 +513,14 @@ fn volume_rows(s: &Settings) -> Vec<SettingsVolume> {
 
 fn recording_rows(s: &Settings) -> Vec<SettingsRow> {
     let r = &s.recording;
-    let mut rows = vec![row("", "Recordings on the console", r.count.to_string()).advanced()];
+    let mut rows = vec![row("", &tr!("Recordings on the console"), r.count.to_string()).advanced()];
     if r.total_duration > 0 {
-        rows.push(row("", "Total duration", duration_text(r.total_duration)).advanced());
+        rows.push(row("", &tr!("Total duration"), duration_text(r.total_duration)).advanced());
     }
     if r.bytes_per_second > 0 {
         rows.push(
-            row("", "Data rate", format!("{}/s", size_text(r.bytes_per_second.unsigned_abs()))).advanced(),
+            row("", &tr!("Data rate"), tr!("{size}/s", size = size_text(r.bytes_per_second.unsigned_abs())))
+                .advanced(),
         );
     }
     rows.extend(audio_rows(s));
@@ -545,7 +578,12 @@ pub fn apply(ui: &AppWindow, tree: &Node) {
 
     page.set_network_known(s.network.present);
     page.set_network_warning(
-        if s.network.wifi_key_rejected { "The console reports a wrong Wi-Fi password." } else { "" }.into(),
+        if s.network.wifi_key_rejected {
+            tr!("The console reports a wrong Wi-Fi password.")
+        } else {
+            String::new()
+        }
+        .into(),
     );
     ui.state::<Held>().replace(Held {
         network: s.network,
@@ -575,23 +613,28 @@ fn hits(query: &str) -> Vec<SearchHit> {
         .into_iter()
         .map(|h| SearchHit {
             key: h.entry.key.into(),
-            name: h.entry.name.into(),
-            section: h.entry.section.name().into(),
+            name: i18n::t(h.entry.name).into(),
+            section: h.entry.section.title().into(),
             section_index: h.entry.section as i32,
             console: h.entry.section.is_console(),
         })
         .collect()
 }
 
+/// Writes again, in the language in force, the choices that Rust names.
+pub fn retext(ui: &AppWindow) {
+    ui.global::<SettingsPage>().set_dim_choices(ModelRc::new(VecModel::from(dim_choices())));
+}
+
 pub fn wire(ui: &AppWindow, edit: Editor) {
     let page = ui.global::<SettingsPage>();
-    page.set_dim_choices(ModelRc::new(VecModel::from(dim_choices())));
+    retext(ui);
     page.set_haptics_choices(ModelRc::new(VecModel::from(labels::<Haptics>())));
     page.set_meters_choices(ModelRc::new(VecModel::from(labels::<MeterMode>())));
     page.set_record_choices(ModelRc::new(VecModel::from(labels::<RecordButton>())));
     page.set_language_choices(ModelRc::new(VecModel::from(language_choices())));
     page.set_brightness_minimum(to_percent(MIN_SCREEN_BRIGHTNESS));
-    debug_assert_eq!(Section::ALL.len(), 16);
+    debug_assert_eq!(Section::ALL.len(), 18);
 
     let weak = ui.as_weak();
     page.on_query_changed(move |query| {

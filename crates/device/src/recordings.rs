@@ -6,6 +6,7 @@
 //! formatting and the transfer modes are deliberately absent (the guard refuses them without a
 //! permit).
 
+use openstentor_i18n::tr_noop;
 use openstentor_protocol::{Change, Node, Value};
 
 use crate::codes::{Coded, coded_enum};
@@ -31,11 +32,16 @@ impl VolumeKind {
 
     pub fn label(self) -> &'static str {
         match self {
-            VolumeKind::Sd => "SD card",
-            VolumeKind::Usb => "USB drive",
-            VolumeKind::Internal => "Internal",
-            VolumeKind::Unknown => "Storage",
+            VolumeKind::Sd => tr_noop!("SD card"),
+            VolumeKind::Usb => tr_noop!("USB drive"),
+            VolumeKind::Internal => tr_noop!("Internal"),
+            VolumeKind::Unknown => tr_noop!("Storage"),
         }
+    }
+
+    /// [`VolumeKind::label`] in the language in force, for the screen.
+    pub fn shown(self) -> String {
+        openstentor_i18n::translate("", self.label())
     }
 }
 
@@ -258,11 +264,11 @@ pub fn totals(tree: &Node) -> Totals {
 coded_enum! {
     /// `recordState`.
     pub enum RecorderState {
-        0 => Idle, "Stopped", Confirmed;
-        1 => Paused, "Paused", Confirmed;
-        2 => Recording, "Recording", Confirmed;
+        0 => Idle, tr_noop!("Stopped"), Confirmed;
+        1 => Paused, tr_noop!("Paused"), Confirmed;
+        2 => Recording, tr_noop!("Recording"), Confirmed;
         /// There is no storage to record to, for example after the card was ejected.
-        3 => Unavailable, "No storage", Confirmed;
+        3 => Unavailable, tr_noop!("No storage"), Confirmed;
     }
 }
 
@@ -289,19 +295,19 @@ coded_enum! {
     /// `requestRecordState`: what the host asks of the recorder. The console puts it back to
     /// [`RecordRequest::Idle`] within 5 ms.
     pub enum RecordRequest {
-        0 => Stop, "Stop", Confirmed;
-        1 => Pause, "Pause", Confirmed;
-        2 => Record, "Record", Confirmed;
-        3 => Idle, "Idle", Confirmed;
-        255 => NoRequest, "No request yet", Confirmed;
+        0 => Stop, tr_noop!("Stop"), Confirmed;
+        1 => Pause, tr_noop!("Pause"), Confirmed;
+        2 => Record, tr_noop!("Record"), Confirmed;
+        3 => Idle, tr_noop!("Idle"), Confirmed;
+        255 => NoRequest, tr_noop!("No request yet"), Confirmed;
     }
 }
 
 coded_enum! {
     /// `systemRecButtonSetting`.
     pub enum RecordButton {
-        0 => ShortPauses, "Short press pauses, long press stops", Confirmed;
-        1 => ShortStops, "Short press stops, long press pauses", Confirmed;
+        0 => ShortPauses, tr_noop!("Short press pauses, long press stops"), Confirmed;
+        1 => ShortStops, tr_noop!("Short press stops, long press pauses"), Confirmed;
     }
 }
 
@@ -346,10 +352,10 @@ fn same_kind(current: Option<&Value>, on: bool) -> Value {
 coded_enum! {
     /// `playerState`. Only 0 and 2 have a visible effect; 1 and 3 are stored without one.
     pub enum PlayerState {
-        0 => Stopped, "Stopped", Confirmed;
+        0 => Stopped, tr_noop!("Stopped"), Confirmed;
         /// Probably a pause, not seen to do anything.
-        1 => Paused, "Paused", Unknown;
-        2 => Playing, "Playing", Confirmed;
+        1 => Paused, tr_noop!("Paused"), Unknown;
+        2 => Playing, tr_noop!("Playing"), Confirmed;
         3 => Stored, "Unknown (3)", Unknown;
     }
 }
@@ -528,9 +534,9 @@ pub fn bypass_write(tree: &Node, on: bool) -> Option<Change> {
 coded_enum! {
     /// `showControlLastError`.
     pub enum ShowError {
-        0 => None, "No error", Confirmed;
+        0 => None, tr_noop!("No error"), Confirmed;
         /// Export impossible: no drive to write to.
-        8 => NoDrive, "No drive to write to", Likely;
+        8 => NoDrive, tr_noop!("No drive to write to"), Likely;
     }
 }
 

@@ -10,7 +10,8 @@ depends=(glibc gcc-libs fontconfig libxkbcommon ffmpeg pipewire udisks2 xdg-util
 makedepends=(cargo python)
 optdepends=('zenity: file dialogs on GNOME and others'
             'kdialog: file dialogs on KDE'
-            'pipewire-pulse: audio for applications that expect PulseAudio')
+            'pipewire-pulse: audio for applications that expect PulseAudio'
+            'noto-fonts-cjk: the characters of the Chinese interface')
 conflicts=('opencaster<0.2')
 options=(!debug)
 source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz"

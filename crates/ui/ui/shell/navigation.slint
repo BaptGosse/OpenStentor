@@ -195,7 +195,7 @@ export component Navigation inherits Rectangle {
         if Consoles.list.length <= 1: Touchable {
             height: 44px;
             label: root.state;
-            tip: Ui.compact ? root.state : "";
+            tip: root.state;
             clicked => {
                 Ui.page = Pages.console;
             }

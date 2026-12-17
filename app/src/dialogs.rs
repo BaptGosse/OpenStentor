@@ -1,6 +1,7 @@
 //! What OpenStentor asks for with a file dialog. The dialog itself is the one of the system, or a
 //! program of the desktop: see `platform::Picker`.
 
+use openstentor_i18n::{self as i18n, tr, tr_noop};
 use std::path::PathBuf;
 
 use openstentor_device::snapshot::FORMER_ARCHIVE_EXTENSION;
@@ -29,6 +30,8 @@ pub enum Request {
     PadSounds {
         start: PathBuf,
     },
+    /// The picture that goes with a recording.
+    Cover,
     OpenShow,
     SaveShow {
         name: String,
@@ -58,6 +61,11 @@ pub struct FileKind {
 
 impl FileKind {
     /// `*.wav *.WAV *.mp3 …`, as the programs of the desktops expect them.
+    /// The name of the kind in the language in force.
+    pub fn label(&self) -> String {
+        i18n::t(self.name)
+    }
+
     pub fn patterns(&self) -> String {
         let of = |e: &&str| format!("*.{e} *.{}", e.to_uppercase());
         self.extensions.iter().map(of).collect::<Vec<_>>().join(" ")
@@ -65,25 +73,30 @@ impl FileKind {
 }
 
 impl Request {
-    pub fn title(&self) -> &'static str {
+    pub fn title(&self) -> String {
         match self {
-            Request::Sound => "Choose a sound file",
-            Request::Sounds => "Choose sound files",
-            Request::Folder => "Choose a folder of sounds",
-            Request::SaveBoard { .. } => "Save the board",
-            Request::OpenBoard => "Choose a board file",
-            Request::RecordingsFolder { .. } => "Choose a folder for the recordings",
-            Request::PadSounds { .. } => "Choose a folder for the pad sounds",
-            Request::OpenShow => "Import a show",
-            Request::SaveShow { .. } => "Export the show",
-            Request::OpenPreset => "Import a voice preset",
-            Request::SavePreset { .. } => "Export a voice preset",
+            Request::Sound => tr!("Choose a sound file"),
+            Request::Sounds => tr!("Choose sound files"),
+            Request::Folder => tr!("Choose a folder of sounds"),
+            Request::SaveBoard { .. } => tr!("Save the board"),
+            Request::OpenBoard => tr!("Choose a board file"),
+            Request::RecordingsFolder { .. } => tr!("Choose a folder for the recordings"),
+            Request::PadSounds { .. } => tr!("Choose a folder for the pad sounds"),
+            Request::Cover => tr!("Choose a cover"),
+            Request::OpenShow => tr!("Import a show"),
+            Request::SaveShow { .. } => tr!("Export the show"),
+            Request::OpenPreset => tr!("Import a voice preset"),
+            Request::SavePreset { .. } => tr!("Export a voice preset"),
         }
     }
 
     pub fn wanted(&self) -> Wanted<'_> {
         match self {
-            Request::Sound | Request::OpenBoard | Request::OpenShow | Request::OpenPreset => Wanted::File,
+            Request::Sound
+            | Request::OpenBoard
+            | Request::OpenShow
+            | Request::OpenPreset
+            | Request::Cover => Wanted::File,
             Request::Sounds => Wanted::Files,
             Request::Folder | Request::RecordingsFolder { .. } | Request::PadSounds { .. } => Wanted::Folder,
             Request::SaveBoard { name } | Request::SaveShow { name } | Request::SavePreset { name } => {
@@ -94,12 +107,13 @@ impl Request {
 
     pub fn kind(&self) -> Option<FileKind> {
         let (name, extensions): (_, &'static [&'static str]) = match self {
-            Request::Sound | Request::Sounds => ("Audio files", AUDIO),
-            Request::SaveBoard { .. } => ("OpenStentor boards", &["osboard"]),
-            Request::OpenBoard => ("OpenStentor boards", &["osboard", board::FORMER_EXTENSION]),
-            Request::SaveShow { .. } => ("Shows", &["osshow", "json"]),
-            Request::OpenShow => ("Shows", &["osshow", "json", FORMER_ARCHIVE_EXTENSION]),
-            Request::OpenPreset | Request::SavePreset { .. } => ("Voice presets", &["json"]),
+            Request::Sound | Request::Sounds => (tr_noop!("Audio files"), AUDIO),
+            Request::Cover => (tr_noop!("Images"), &["png", "jpg", "jpeg"]),
+            Request::SaveBoard { .. } => (tr_noop!("OpenStentor boards"), &["osboard"]),
+            Request::OpenBoard => (tr_noop!("OpenStentor boards"), &["osboard", board::FORMER_EXTENSION]),
+            Request::SaveShow { .. } => (tr_noop!("Shows"), &["osshow", "json"]),
+            Request::OpenShow => (tr_noop!("Shows"), &["osshow", "json", FORMER_ARCHIVE_EXTENSION]),
+            Request::OpenPreset | Request::SavePreset { .. } => (tr_noop!("Voice presets"), &["json"]),
             Request::Folder | Request::RecordingsFolder { .. } | Request::PadSounds { .. } => return None,
         };
         Some(FileKind { name, extensions })

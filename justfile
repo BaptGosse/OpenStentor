@@ -36,8 +36,17 @@ lint:
     cargo fmt --all -- --check
     cargo clippy --workspace --all-targets --locked -- -D warnings
 
+# The tests read English texts: the computer must not ask for another language.
 test:
-    cargo test --workspace --all-targets --locked
+    LC_ALL=C LANGUAGE= cargo test --workspace --all-targets --locked
+
+# Finds every text of the sources and brings the template and each language up to date, keeping what is translated.
+translations:
+    python3 -B tools/translations.py update
+
+# Says what is missing or wrong in the translations: placeholders, plural forms, out-of-date files.
+translations-check:
+    python3 -B tools/translations.py check
 
 coverage:
     cargo llvm-cov --workspace --html --open

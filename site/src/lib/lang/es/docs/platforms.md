@@ -52,6 +52,8 @@ es compatible.
 | Papelera | freedesktop | Papelera de reciclaje | Papelera | freedesktop |
 | Iniciar al abrir sesión | entrada de escritorio | clave `Run` del registro | agente de arranque | entrada de escritorio |
 | Icono en el área de notificación, para seguir abierta sin ventana | sí | no | no | no |
+| Notificaciones del escritorio | el servicio del escritorio | un toast hecho por PowerShell, sin botón | `osascript`, sin botón | el servicio del escritorio |
+| Atajos de teclado globales | el portal GlobalShortcuts, donde el escritorio lo tiene | ninguno: la página da el comando que hay que asociar | ninguno: la página da el comando que hay que asociar | el portal GlobalShortcuts, donde el escritorio lo tiene |
 | Conversión de sonido | ffmpeg | ffmpeg | ffmpeg | ffmpeg |
 
 ## Protección contra bloqueos
@@ -116,7 +118,7 @@ macOS pregunta al usuario antes de que una aplicación pueda escuchar un disposi
   otro dispositivo. Para hacer más haría falta un controlador de sonido virtual; OpenStentor no instala ninguno.
 
 `openstentor_computer::system::ROUTING` contiene estas explicaciones, los pasos y la dirección de la página
-de ajustes, para que la página Computer las muestre.
+de ajustes, para que la página PC las muestre.
 
 ## Dibujar la ventana
 

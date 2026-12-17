@@ -41,16 +41,37 @@ component ChainCell inherits Touchable {
     in property <bool> selected;
     in property <bool> off;
     in property <bool> show-name: true;
+    /// Space on each side of the drawing; a word takes more room than a curve.
+    in property <length> inset: 14px;
+    /// A word drawn inside the cell, which needs room as well as the name.
+    in property <string> extra;
+    property <length> need: root.show-name ? max(name-probe.preferred-width + 8px, extra-probe.preferred-width + 2 * root.inset + 2px) : 0px;
+    min-width: root.need;
+    preferred-width: root.need;
     label: root.off ? @tr("{}, off", root.name) : root.name;
     tip: root.name;
     accessible-checkable: true;
     accessible-checked: root.selected;
     horizontal-stretch: 1;
+    name-probe := Text {
+        visible: false;
+        text: root.name;
+        font-size: Theme.text-small;
+        font-weight: Theme.heavy;
+    }
+
+    extra-probe := Text {
+        visible: false;
+        text: root.extra;
+        font-size: Theme.text-small;
+        font-weight: Theme.bold;
+    }
+
     background: root.selected ? Hardware.glass-plate : root.hovered ? Hardware.glass-hover : transparent;
     Rectangle {
-        x: 14px;
+        x: root.inset;
         y: root.show-name ? 16px : 14px;
-        width: parent.width - 28px;
+        width: parent.width - 2 * root.inset;
         height: 34px;
         clip: true;
         @children
@@ -67,6 +88,7 @@ component ChainCell inherits Touchable {
         font-weight: root.selected ? Theme.heavy : Theme.regular;
         horizontal-alignment: center;
         vertical-alignment: center;
+        overflow: elide;
     }
 }
 
@@ -237,6 +259,8 @@ export component ChainStrip inherits HorizontalLayout {
         name: @tr("Effects");
         selected: ChannelsPage.stage == 9;
         off: root.effects-on == 0;
+        inset: 3px;
+        extra: root.effects-on > 0 ? @tr("{} on", root.effects-on) : @tr("Off");
         show-name: root.names;
         clicked => {
             ChannelsPage.stage = 9;
@@ -248,6 +272,7 @@ export component ChainStrip inherits HorizontalLayout {
             font-weight: Theme.bold;
             horizontal-alignment: center;
             vertical-alignment: center;
+            overflow: elide;
         }
     }
 }

@@ -141,7 +141,7 @@ export const LIBRARY: Library = {
 				id: 'where',
 				title: `Où se place ${NAME}`,
 				blocks: [
-					{ p: `${NAME} lit la console en direct et la règle depuis l’ordinateur : voix, faders, mixages, pads, enregistrements et shows. Il fonctionne d’abord sous Linux ; les versions Windows et macOS n’ont encore été essayées sur aucune vraie machine. C’est un logiciel sous licence MPL 2.0, et il est gratuit. [Téléchargez-le](downloads) ou lisez [ce qu’il fait](features).` }
+					{ p: `${NAME} lit la console en direct et la règle depuis l’ordinateur : voix, faders, mixages, pads, enregistrements et shows. Il fonctionne d’abord sous Linux ; les versions Windows et macOS n’ont pas encore été essayées avec une console. C’est un logiciel sous licence MPL 2.0, et il est gratuit. [Téléchargez-le](downloads) ou lisez [ce qu’il fait](features).` }
 				]
 			}
 		],
@@ -201,7 +201,7 @@ export const LIBRARY: Library = {
 						ol: [
 							'Reliez la console à son port USB 1 et ouvrez l’application.',
 							'Ouvrez la page Pads et choisissez un pad, ou un emplacement vide.',
-							'Appuyez sur « Assign sound file… » et choisissez votre fichier.'
+							'Appuyez sur « Ajouter un son » et choisissez votre fichier.'
 						]
 					},
 					{ p: 'L’application fait ensuite tout seule ce qui suit. Elle met la console en mode de transfert, attend que son stockage apparaisse comme un disque USB (elle le monte avec `udisksctl` si votre bureau ne l’a pas fait), copie le fichier dans le dossier du pad, démonte le disque et sort la console du mode de transfert.' },
@@ -258,9 +258,9 @@ export const LIBRARY: Library = {
 				blocks: [
 					{
 						ol: [
-							'Ouvrez la page Recordings.',
+							'Ouvrez la page Enregistrements.',
 							'Cochez les enregistrements voulus.',
-							'Appuyez sur « Copy to this computer » et choisissez le dossier.'
+							'Appuyez sur « Copier sur cet ordinateur » et choisissez le dossier.'
 						]
 					},
 					{
@@ -329,7 +329,7 @@ export const LIBRARY: Library = {
 				id: 'app',
 				title: `Avec ${NAME}`,
 				blocks: [
-					{ p: 'La page Computer montre une colonne par sortie de la console, aux couleurs de ses faders, et chaque application en cours comme une carte avec son nom, son volume et sa coupure. Glissez une carte vers une autre colonne, ou utilisez son menu. « Always here » retient le choix : l’application revient sur le même fader après un redémarrage. Une application qui impose son périphérique est expliquée sur sa carte, avec le réglage à changer.' },
+					{ p: 'La page Ordinateur montre une colonne par sortie de la console, aux couleurs de ses faders, et chaque application en cours comme une carte avec son nom, son volume et sa coupure. Glissez une carte vers une autre colonne, ou utilisez son menu. « Toujours ici » retient le choix : l’application revient sur le même fader après un redémarrage. Une application qui impose son périphérique est expliquée sur sa carte, avec le réglage à changer.' },
 					{ note: `Où en est le travail : la page est écrite. Déplacer un vrai flux sur une vraie ${COMPATIBLE} reste à vérifier, et rien ne bouge tant que vous ne le demandez pas.` }
 				]
 			}
@@ -337,7 +337,7 @@ export const LIBRARY: Library = {
 		questions: [
 			['Puis-je mettre Discord, un jeu et Spotify sur des faders séparés sous Linux ?', 'Oui, avec la console en mode multipiste étendu : ses sorties Chat, Game et Music sont de simples sorties PipeWire, et chaque application peut être envoyée sur l’une d’elles.'],
 			['Faut-il le pilote de périphériques virtuels de RØDE sous Linux ?', 'Non. Ce pilote concerne Windows et macOS. Sous Linux, les voies apparaissent d’elles-mêmes.'],
-			['Pourquoi une application revient-elle sur la sortie principale après un redémarrage ?', 'Un déplacement fait dans pavucontrol ou avec pactl n’est pas conservé. Le réglage « Always here » d’OpenStentor le retient.'],
+			['Pourquoi une application revient-elle sur la sortie principale après un redémarrage ?', 'Un déplacement fait dans pavucontrol ou avec pactl n’est pas conservé. Le réglage « Toujours ici » d’OpenStentor le retient.'],
 			['Quelle sortie utiliser pour les appels ?', 'La paire Chat, en sortie et en entrée de l’application d’appel. La console retire l’interlocuteur de son propre retour.']
 		]
 	},

@@ -1,6 +1,6 @@
 # Installer OpenStentor
 
-**C’est une version bêta (0.1.0).** Les paquets sont publiés, mais peu de choses ont été confirmées sur une vraie console, et les fichiers Windows et macOS n’ont jamais été lancés sur une vraie machine. Ne l’utilisez pas pour la première fois pendant une émission en direct, et sauvegardez d’abord vos réglages. Les dépôts rpm, deb et Arch décrits plus bas arrivent dans les prochains jours : d’ici là, installez le fichier de la [version publiée](https://github.com/BaptGosse/OpenStentor/releases).
+**C’est une version bêta (0.2.0).** Les paquets sont publiés, mais peu de choses ont été confirmées sur une vraie console, et les fichiers Windows et macOS n’ont été ouverts que sur des machines d’essai, sans console. Ne l’utilisez pas pour la première fois pendant une émission en direct, et sauvegardez d’abord vos réglages. Les dépôts rpm, deb et Arch décrits plus bas arrivent dans les prochains jours : d’ici là, installez le fichier de la [version publiée](https://github.com/BaptGosse/OpenStentor/releases).
 
 [Windows](#windows), [macOS](#macos), ou Linux plus bas. Ce qui fonctionne sur chaque système est dans
 [platforms.md](platforms.md).
@@ -151,6 +151,8 @@ Ce tableau installe un fichier que vous avez téléchargé ; il ne se met pas à
 Le RPM et le deb installent d’eux-mêmes les outils dont ils ont besoin. L’AppImage, le Flatpak et Nix
 (hors NixOS) demandent les outils listés plus bas sur l’hôte.
 
+L’application parle neuf langues. Le chinois demande une police avec les caractères han sur le système : la plupart des bureaux en ont déjà une, et les paquets ne font que la suggérer. Sans police de ce genre, les caractères chinois peuvent s’afficher comme des carrés vides : installez-en une, par exemple Noto Sans CJK.
+
 ## Depuis une version sous l’ancien nom
 
 L’application s’appelait OpenCaster avant sa première version publique. <!-- FORMER name -->
@@ -165,8 +167,8 @@ L’application s’appelait OpenCaster avant sa première version publique. <!-
 
 Au premier lancement, OpenStentor copie les shows, les réglages et l’état de l’ancienne version, et laisse les originaux
 où ils sont. Il ouvre les shows, les tableaux et les préréglages de voix qu’elle a enregistrés. Un paramètre du noyau posé par l’ancien assistant
-continue de fonctionner : `openstentor-protect` le reconnaît. Deux choses ne sont pas reprises : « Start at login », à réactiver
-dans Settings, et les sources de microphone créées sur la page Computer, qui continuent de fonctionner mais ne sont plus
+continue de fonctionner : `openstentor-protect` le reconnaît. Deux choses ne sont pas reprises : « Démarrer à l’ouverture de session », à réactiver
+dans Réglages, et les sources de microphone créées sur la page Ordinateur, qui continuent de fonctionner mais ne sont plus
 listées (fichiers `60-*.conf` de `~/.config/pipewire/pipewire.conf.d`, à supprimer à la main).
 
 ## Outils d’exécution

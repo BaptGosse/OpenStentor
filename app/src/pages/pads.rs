@@ -1,3 +1,4 @@
+use openstentor_i18n::{self as i18n, tr, tr_noop};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -15,10 +16,11 @@ use crate::worker::{Command as WorkerCommand, Stage, TransferKind, TransferUpdat
 use crate::{AppWindow, BankInfo, PadConfirm, PadInfo, PadsPage, Ui};
 
 pub mod boards;
-mod demo;
+pub mod demo;
 pub mod moves;
 pub mod options;
 pub mod picker;
+pub mod record;
 pub mod save;
 pub mod session;
 pub mod sounds;
@@ -30,8 +32,20 @@ pub const PALETTE: [u32; 12] = crate::bridge::PAD_PALETTE;
 
 const UNCOLOURED: u32 = 0x5a5a64;
 
-const PALETTE_NAMES: [&str; 12] =
-    ["Red", "Orange", "Amber", "Yellow", "Lime", "Green", "Mint", "Cyan", "Blue", "Violet", "Purple", "Pink"];
+const PALETTE_NAMES: [&str; 12] = [
+    tr_noop!("Red"),
+    tr_noop!("Orange"),
+    tr_noop!("Amber"),
+    tr_noop!("Yellow"),
+    tr_noop!("Lime"),
+    tr_noop!("Green"),
+    tr_noop!("Mint"),
+    tr_noop!("Cyan"),
+    tr_noop!("Blue"),
+    tr_noop!("Violet"),
+    tr_noop!("Purple"),
+    tr_noop!("Pink"),
+];
 
 /// Envelope points, in the order of `set-envelope`'s second argument.
 const ENV_START: i32 = 0;
@@ -373,7 +387,7 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
     }
     let palette: Vec<Color> = PALETTE.iter().copied().map(color).collect();
     page.set_palette(ModelRc::from(Rc::new(VecModel::from(palette))));
-    let names: Vec<SharedString> = PALETTE_NAMES.iter().map(|n| SharedString::from(*n)).collect();
+    let names: Vec<SharedString> = PALETTE_NAMES.iter().map(|n| SharedString::from(i18n::t(n))).collect();
     page.set_palette_names(ModelRc::from(Rc::new(VecModel::from(names))));
 
     let e = edit.clone();
@@ -475,7 +489,7 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
         {
             session::push_undo(
                 &ui,
-                "Undo type change",
+                &tr!("Undo type change"),
                 PadOperation::Restore { placements: vec![placement] },
             );
         }
@@ -512,7 +526,7 @@ pub fn wire(ui: &AppWindow, edit: Editor) {
             if let Some(ui) = weak.upgrade() {
                 ui.global::<Ui>().invoke_notify(
                     crate::ToastKind::Info,
-                    "Load the waveform first, then the silence can be cut.".into(),
+                    tr!("Load the waveform first, then the silence can be cut.").into(),
                 );
             }
             return;
@@ -586,6 +600,12 @@ pub fn wire_transfer(ui: &AppWindow, send: Sender, picker: Option<Picker>) {
     page.on_forget_sounds(move || {
         if let Some(ui) = weak.upgrade() {
             session::forget_all(&ui);
+        }
+    });
+    let weak = ui.as_weak();
+    page.on_throw_waiting(move || {
+        if let Some(ui) = weak.upgrade() {
+            session::throw_away(&ui);
         }
     });
     let (weak, s) = (ui.as_weak(), send.clone());

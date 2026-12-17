@@ -143,7 +143,7 @@ export const LIBRARY: Library = {
 				id: 'where',
 				title: `Dónde encaja ${NAME}`,
 				blocks: [
-					{ p: `${NAME} lee la consola en tiempo real y la ajusta desde el PC: voces, faders, mezclas, pads, grabaciones y shows. Funciona primero en Linux; las versiones para Windows y macOS aún no se han probado en un equipo real. Es software MPL-2.0 y no cuesta nada. [Descárgalo](downloads) o lee [qué hace](features).` }
+					{ p: `${NAME} lee la consola en tiempo real y la ajusta desde el PC: voces, faders, mezclas, pads, grabaciones y shows. Funciona primero en Linux; las versiones para Windows y macOS aún no se han probado con una consola. Es software MPL-2.0 y no cuesta nada. [Descárgalo](downloads) o lee [qué hace](features).` }
 				]
 			}
 		],
@@ -203,7 +203,7 @@ export const LIBRARY: Library = {
 						ol: [
 							'Conecta el puerto USB 1 de la consola a tu PC y abre la aplicación.',
 							'Abre la página Pads y elige un pad, aunque esté vacío.',
-							'Pulsa «Assign sound file…» y elige tu archivo.'
+							'Pulsa «Añadir un sonido» y elige tu archivo.'
 						]
 					},
 					{ p: 'Del resto se encarga la aplicación. Pone la consola en modo de transferencia, espera a que su almacenamiento aparezca como una unidad USB (la monta con `udisksctl` si tu escritorio no lo hizo), copia el archivo en la carpeta del pad, desmonta la unidad y saca la consola del modo de transferencia.' },
@@ -260,9 +260,9 @@ export const LIBRARY: Library = {
 				blocks: [
 					{
 						ol: [
-							'Abre la página Recordings.',
+							'Abre la página Grabaciones.',
 							'Marca las grabaciones que quieras.',
-							'Pulsa «Copy to this computer» y elige la carpeta.'
+							'Pulsa «Copiar a este PC» y elige la carpeta.'
 						]
 					},
 					{
@@ -331,7 +331,7 @@ export const LIBRARY: Library = {
 				id: 'app',
 				title: `Con ${NAME}`,
 				blocks: [
-					{ p: 'La página Computer muestra una columna por cada salida de la consola, con los colores de sus faders, y cada aplicación en marcha como un recuadro con su nombre, su volumen y su mute. Arrastra un recuadro a otra columna o usa su menú. «Always here» recuerda la elección, así que la aplicación vuelve al mismo fader tras reiniciarse. Si una aplicación impone su propio dispositivo, su recuadro lo explica e indica el ajuste que hay que cambiar.' },
+					{ p: 'La página PC muestra una columna por cada salida de la consola, con los colores de sus faders, y cada aplicación en marcha como un recuadro con su nombre, su volumen y su mute. Arrastra un recuadro a otra columna o usa su menú. «Siempre aquí» recuerda la elección, así que la aplicación vuelve al mismo fader tras reiniciarse. Si una aplicación impone su propio dispositivo, su recuadro lo explica e indica el ajuste que hay que cambiar.' },
 					{ note: `En qué punto está: la página está escrita. Aún falta comprobar que mueve un flujo real en una ${COMPATIBLE} real, y nada se mueve hasta que tú lo pides.` }
 				]
 			}
@@ -339,7 +339,7 @@ export const LIBRARY: Library = {
 		questions: [
 			['¿Puedo poner Discord, un juego y Spotify en faders distintos en Linux?', 'Sí, con la consola en modo multipista y con la entrada ampliada: sus salidas Chat, Game y Music son salidas corrientes de PipeWire, y cada aplicación se puede enviar a una de ellas.'],
 			['¿Necesito el controlador de dispositivos virtuales de RØDE en Linux?', 'No. El controlador es para Windows y macOS. En Linux los canales aparecen solos.'],
-			['¿Por qué una aplicación vuelve a la salida principal tras reiniciarse?', 'Un cambio hecho en pavucontrol o con pactl no se conserva. El «Always here» de OpenStentor lo recuerda.'],
+			['¿Por qué una aplicación vuelve a la salida principal tras reiniciarse?', 'Un cambio hecho en pavucontrol o con pactl no se conserva. El «Siempre aquí» de OpenStentor lo recuerda.'],
 			['¿Qué salida uso para las llamadas?', 'El par Chat, como salida y como entrada de la aplicación de llamadas. La consola quita la voz de quien llama de su propio retorno.']
 		]
 	},

@@ -1,3 +1,4 @@
+use openstentor_i18n::{tr, trn};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
@@ -85,8 +86,8 @@ fn color(argb: u32) -> Color {
 
 fn on_off(v: Option<bool>) -> String {
     match v {
-        Some(true) => "on".into(),
-        Some(false) => "off".into(),
+        Some(true) => tr!("on"),
+        Some(false) => tr!("off"),
         None => "–".into(),
     }
 }
@@ -128,21 +129,21 @@ fn mode_index(mode: Option<OutputMode>) -> i32 {
     }
 }
 
-fn mode_word(mode: Option<OutputMode>) -> &'static str {
+fn mode_word(mode: Option<OutputMode>) -> String {
     match mode {
-        Some(OutputMode::MainMix) => "all",
-        Some(OutputMode::MixMinus) => "no echo",
-        Some(OutputMode::Custom) => "own",
-        _ => "?",
+        Some(OutputMode::MainMix) => tr!("all"),
+        Some(OutputMode::MixMinus) => tr!("no echo"),
+        Some(OutputMode::Custom) => tr!("own"),
+        _ => tr!("?"),
     }
 }
 
-fn mode_phrase(mode: Option<OutputMode>) -> &'static str {
+fn mode_phrase(mode: Option<OutputMode>) -> String {
     match mode {
-        Some(OutputMode::MainMix) => "everything",
-        Some(OutputMode::MixMinus) => "everything except itself",
-        Some(OutputMode::Custom) => "its own choice",
-        _ => "not reported",
+        Some(OutputMode::MainMix) => tr!("everything"),
+        Some(OutputMode::MixMinus) => tr!("everything except itself"),
+        Some(OutputMode::Custom) => tr!("its own choice"),
+        _ => tr!("not reported"),
     }
 }
 
@@ -213,23 +214,23 @@ fn facts(reading: &Reading, source: i64, output: usize, with_fader: bool) -> Row
     };
     let level_text = match (sig.heard, sig.level_db) {
         (true, Some(db)) => level::format_db(db),
-        _ if off => "off".to_owned(),
+        _ if off => tr!("off"),
         _ => "–".to_owned(),
     };
     let sub = if off {
         match sig.cause {
-            Some(Cause::LeftOutAgainstEcho) => "Left out to avoid echo".to_owned(),
-            _ => "Left out".to_owned(),
+            Some(Cause::LeftOutAgainstEcho) => tr!("Left out to avoid echo"),
+            _ => tr!("Left out"),
         }
     } else if !sig.heard {
-        sig.cause.map_or("Silent", Cause::short).to_owned()
+        sig.cause.map_or_else(|| tr!("Silent"), Cause::short)
     } else if custom {
-        if state == 1 { "Own level" } else { "Follows the fader" }.to_owned()
+        if state == 1 { tr!("Own level") } else { tr!("Follows the fader") }
     } else if with_fader {
         reading
             .strips_of(source)
             .next()
-            .map_or_else(|| "Not on a fader".to_owned(), |s| signal::fader_name(reading.layout(), s.index))
+            .map_or_else(|| tr!("Not on a fader"), |s| signal::fader_name(reading.layout(), s.index))
     } else {
         String::new()
     };
@@ -353,16 +354,17 @@ fn render(ui: &AppWindow) {
         } else if count == 0 {
             let first = signals.first().and_then(|s| s.cause);
             if signals.iter().all(|s| s.cause == first) {
-                first.map_or("Silent", Cause::short).to_owned()
+                first.map_or_else(|| tr!("Silent"), Cause::short)
             } else {
-                "Nothing heard".to_owned()
+                tr!("Nothing heard")
             }
         } else {
-            format!("{count} of {}", signals.len())
+            tr!("{count} of {total}", count = count, total = signals.len())
         };
         MixOutput {
             index: info.index as i32,
             name: info.kind.plain_name().into(),
+            key_name: info.kind.key_name().into(),
             device: info.name.into(),
             colour: color(headphone_colour(info.index)),
             status: status.into(),
@@ -422,7 +424,7 @@ fn render(ui: &AppWindow) {
                 label: label_of(*s),
                 name: reading.source_name(*s).into(),
                 colour: color(colour_of(tree, *s)),
-                status: format!("{heard} of {}", outputs.len()).into(),
+                status: tr!("{count} of {total}", count = heard, total = outputs.len()).into(),
             }
         })
         .collect();
@@ -440,7 +442,7 @@ fn render(ui: &AppWindow) {
                 let f = facts(&reading, s, o.index, false);
                 let mode = reading.mode(o.index);
                 let sub = if f.heard || !f.on || f.sub.is_empty() {
-                    format!("Plays {}", mode_phrase(mode))
+                    tr!("Plays {mode}", mode = mode_phrase(mode))
                 } else {
                     f.sub
                 };
@@ -533,7 +535,7 @@ fn render(ui: &AppWindow) {
             detail: reading
                 .strips_of(*s)
                 .next()
-                .map_or_else(|| "No fader".to_owned(), |st| signal::fader_name(&layout, st.index))
+                .map_or_else(|| tr!("No fader"), |st| signal::fader_name(&layout, st.index))
                 .into(),
             colour: color(colour_of(tree, *s)),
             cells: outputs.iter().map(|o| cell_view(&reading, *s, o.index)).collect(),
@@ -563,9 +565,9 @@ fn cell_view(reading: &Reading, source: i64, output: usize) -> MixCellView {
     let custom = reading.mode(output) == Some(OutputMode::Custom);
     let cut = c.muted && c.state != CellState::Disabled;
     let text = if cut {
-        "cut".to_owned()
+        tr!("cut")
     } else if c.state == CellState::Disabled {
-        "off".to_owned()
+        tr!("off")
     } else {
         level::format_db_value(c.db())
     };
@@ -598,17 +600,22 @@ fn cursor_view(
     let hint = if custom {
         sig.hint.clone().unwrap_or_default()
     } else {
-        format!(
-            "{} plays {}: give it its own choice to set a source apart.",
-            output.kind.plain_name(),
-            mode_phrase(reading.mode(output.index))
+        tr!(
+            "{output} plays {mode}: give it its own choice to set a source apart.",
+            output = output.kind.plain_name(),
+            mode = mode_phrase(reading.mode(output.index))
         )
     };
     MixCursor {
         valid: true,
         source: source as i32,
         output: output.index as i32,
-        title: format!("{} to {}", reading.source_name(source), output.kind.plain_name()).into(),
+        title: tr!(
+            "{source} to {output}",
+            source = reading.source_name(source),
+            output = output.kind.plain_name()
+        )
+        .into(),
         sentence: sig.sentence.clone().into(),
         hint: hint.into(),
         note: sig.note.clone().unwrap_or_default().into(),
@@ -621,28 +628,30 @@ fn cursor_view(
 }
 
 fn multitrack_note(mode: Option<MultitrackMode>) -> String {
-    let Some(mode) = mode else { return "The console does not report its USB mode.".into() };
+    let Some(mode) = mode else { return tr!("The console does not report its USB mode.") };
     let base = match mode.code() {
-        0 | 3 => "USB 1 sends the main mix only, without separate tracks.",
-        1 | 4 => "USB 1 also sends every channel as its own track, before its fader.",
-        2 | 5 => "USB 1 also sends every channel as its own track, after its fader.",
-        _ => "This mode is not known.",
+        0 | 3 => tr!("USB 1 sends the main mix only, without separate tracks."),
+        1 | 4 => tr!("USB 1 also sends every channel as its own track, before its fader."),
+        2 | 5 => tr!("USB 1 also sends every channel as its own track, after its fader."),
+        _ => tr!("This mode is not known."),
     };
     if mode.is_expanded() {
-        format!("{base} The virtual devices (Game, Music, A and B) become separate inputs on the computer.")
+        format!(
+            "{base} {}",
+            tr!("The virtual devices (Game, Music, A and B) become separate inputs on the computer.")
+        )
     } else {
-        base.to_owned()
+        base
     }
 }
 
 fn recording_note(mode: Option<RecordingMultitrack>) -> String {
     match mode.map(|m| m.code()) {
-        Some(0) => "The recording is the stereo mix only.",
-        Some(1) => "Each channel is also recorded as its own file, before its fader.",
-        Some(2) => "Each channel is also recorded as its own file, after its fader.",
-        _ => "The console does not report it.",
+        Some(0) => tr!("The recording is the stereo mix only."),
+        Some(1) => tr!("Each channel is also recorded as its own file, before its fader."),
+        Some(2) => tr!("Each channel is also recorded as its own file, after its fader."),
+        _ => tr!("The console does not report it."),
     }
-    .to_owned()
 }
 
 fn position_in<T: Coded>(known: &[T], value: Option<T>) -> i32 {
@@ -656,7 +665,7 @@ fn settings(
     layout: &Layout,
     outputs: &[mixes::OutputInfo],
 ) {
-    let types = texts(HeadphoneType::known().iter().map(|t| t.label().to_owned()).collect());
+    let types = texts(HeadphoneType::known().iter().map(|t| t.shown()).collect());
     if let Some(v) = update(g.get_headphone_types(), types) {
         g.set_headphone_types(v);
     }
@@ -665,7 +674,7 @@ fn settings(
         .iter()
         .filter(|h| h.index < layout.headphones.clamp(1, 4))
         .map(|h| MixHeadphone {
-            name: format!("Headphones {}", h.index + 1).into(),
+            name: tr!("Headphones {number}", number = h.index + 1).into(),
             colour: color(h.colour.unwrap_or(NEUTRAL)),
             type_index: position_in(HeadphoneType::known(), h.kind),
             knob: h.knob.map_or(-1.0, |k| k as f32),
@@ -696,7 +705,7 @@ fn settings(
     g.set_delay_on(master.as_ref().is_some_and(|p| p.delay_on));
     g.set_delay_ms(master.as_ref().map_or(0.0, |p| (p.delay_seconds * 1000.0) as f32));
 
-    let usb = texts(MultitrackMode::known().iter().map(|k| k.label().to_owned()).collect());
+    let usb = texts(MultitrackMode::known().iter().map(|k| k.shown()).collect());
     if let Some(v) = update(g.get_usb_modes(), usb) {
         g.set_usb_modes(v);
     }
@@ -704,7 +713,7 @@ fn settings(
     g.set_usb_note(multitrack_note(o.multitrack).into());
     g.set_usb_bypass(o.multitrack_bypass == Some(true));
     g.set_usb_bypass_enabled(o.multitrack.is_some_and(MultitrackMode::is_pre_fader));
-    let rec = texts(RecordingMultitrack::known().iter().map(|k| k.label().to_owned()).collect());
+    let rec = texts(RecordingMultitrack::known().iter().map(|k| k.shown()).collect());
     if let Some(v) = update(g.get_recording_modes(), rec) {
         g.set_recording_modes(v);
     }
@@ -716,11 +725,10 @@ fn settings(
     let ducking: Vec<String> = pads::pads(tree)
         .into_iter()
         .filter(|p| p.kind == pads::PadType::Mixer && p.mixer.mode == 4)
-        .map(|p| if p.name.is_empty() { format!("Pad {}", p.index + 1) } else { p.name })
+        .map(|p| if p.name.is_empty() { tr!("Pad {number}", number = p.index + 1) } else { p.name })
         .collect();
     g.set_ducker_pads(
-        if ducking.is_empty() { "No pad is set to duck the others.".to_owned() } else { ducking.join(", ") }
-            .into(),
+        if ducking.is_empty() { tr!("No pad is set to duck the others.") } else { ducking.join(", ") }.into(),
     );
 
     let sx = &m.streamer_x;
@@ -743,7 +751,7 @@ fn settings(
     }
     g.set_streamer_summary(
         if show_presets {
-            format!("{} source send levels, read only.", sx.levels.len())
+            trn!("{n} source send level, read only.", "{n} source send levels, read only.", sx.levels.len())
         } else {
             String::new()
         }
@@ -755,12 +763,12 @@ fn settings(
         if rc.blocks.is_empty() {
             String::new()
         } else {
-            format!(
-                "Console sync mirror: {} sources by {} outputs, {} with mix-minus, state {}.",
-                rc.blocks.len(),
-                rc.mix_minuses.len(),
-                rc.mix_minuses.iter().filter(|x| x.is_mix_minus()).count(),
-                rc.state.map_or("–".to_owned(), |s| s.to_string())
+            tr!(
+                "Console sync mirror: {sources} sources by {outputs} outputs, {mix_minus} with mix-minus, state {state}.",
+                sources = rc.blocks.len(),
+                outputs = rc.mix_minuses.len(),
+                mix_minus = rc.mix_minuses.iter().filter(|x| x.is_mix_minus()).count(),
+                state = rc.state.map_or("–".to_owned(), |s| s.to_string())
             )
         }
         .into(),
@@ -769,20 +777,20 @@ fn settings(
     if o.path.is_some() {
         let codes: Vec<String> =
             m.mix_minuses.iter().map(|x| x.mode.map_or("–".to_owned(), |k| k.code().to_string())).collect();
-        rows.push(("Output modes".into(), codes.join(" ")));
-        rows.push(("USB multitrack code".into(), o.multitrack.map_or("–".into(), |k| k.code().to_string())));
+        rows.push((tr!("Output modes"), codes.join(" ")));
+        rows.push((tr!("USB multitrack code"), o.multitrack.map_or("–".into(), |k| k.code().to_string())));
         rows.push((
-            "Recording tracks code".into(),
+            tr!("Recording tracks code"),
             o.recording_multitrack.map_or("–".into(), |k| k.code().to_string()),
         ));
-        rows.push(("Recording processing bypass".into(), on_off(o.recording_processing_bypass)));
+        rows.push((tr!("Recording processing bypass"), on_off(o.recording_processing_bypass)));
         rows.push((
-            "Recording compression".into(),
+            tr!("Recording compression"),
             o.recording_compression_quality.map_or("–".into(), |v| v.to_string()),
         ));
     }
     if outputs.iter().any(|x| x.certainty != Certainty::Confirmed) {
-        rows.push(("To be confirmed".into(), "The order of CallMe 2 and 3".into()));
+        rows.push((tr!("To be confirmed"), tr!("The order of CallMe 2 and 3")));
     }
     let rows: Vec<MixInfoRow> = rows
         .into_iter()
@@ -893,8 +901,8 @@ fn notify(ui: &AppWindow, kind: ToastKind, text: String) {
 fn names(tree: &Node, source: i64, output: usize) -> (String, String) {
     let layout = Layout::of(tree);
     let source_name = inputs::input(tree, source)
-        .map(|i| i.label().text)
-        .unwrap_or_else(|| inputs::Source::from_id(source).name_on(&layout));
+        .map(|i| inputs::source_shown(i.id))
+        .unwrap_or_else(|| inputs::Source::from_id(source).shown_on(&layout));
     (source_name, OutputKind::from_index(output).plain_name())
 }
 
@@ -906,7 +914,7 @@ fn run_fix(ctx: &Ctx, source: i64, output: usize) {
         let edit = fix.edit(tree, source, output);
         if matches!(fix, Fix::TurnOn | Fix::RaiseOwnLevel | Fix::HearEverything) {
             let (src, out) = names(tree, source, output);
-            let label = format!("{}: {src} on {out}", fix.label());
+            let label = tr!("{fix}: {source} on {output}", fix = fix.label(), source = src, output = out);
             push_undo(&undo, tree, UndoEntry::of(label, tree, &[output], &edit.changes));
         }
         let dangers = edit.dangers();
@@ -954,7 +962,11 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
         else {
             return;
         };
-        let label = format!("{}: {}", OutputKind::from_index(output).plain_name(), mode_phrase(Some(mode)));
+        let label = tr!(
+            "{output}: {mode}",
+            output = OutputKind::from_index(output).plain_name(),
+            mode = mode_phrase(Some(mode))
+        );
         c.group(label, vec![output], move |tree| {
             if mixes::output_mode(tree, output) == Some(mode) {
                 return None;
@@ -983,12 +995,18 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
             notify(
                 &ui,
                 ToastKind::Info,
-                format!("{out} now has its own choice of sources. Undo brings it back."),
+                tr!("{output} now has its own choice of sources. Undo brings it back.", output = out),
             );
         }
-        c.group(format!("{src} {} {out}", if on { "on" } else { "off" }), vec![output], move |tree| {
-            mixes::source_power_edit(tree, source, output, on)
-        });
+        c.group(
+            if on {
+                tr!("{source} on {output}", source = src, output = out)
+            } else {
+                tr!("{source} off {output}", source = src, output = out)
+            },
+            vec![output],
+            move |tree| mixes::source_power_edit(tree, source, output, on),
+        );
     });
 
     let (w, c) = (weak.clone(), ctx.clone());
@@ -1002,15 +1020,17 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
         if mixes::output_mode(&tree, output) != Some(OutputMode::Custom)
             && let Some(ui) = w.upgrade()
         {
-            let text = format!("{out} now has its own choice of sources. Undo brings it back.");
+            let text = tr!("{output} now has its own choice of sources. Undo brings it back.", output = out);
             let ui_state = ui.global::<Ui>();
             if !(ui_state.get_toast_open() && ui_state.get_toast_text() == text.as_str()) {
                 notify(&ui, ToastKind::Info, text);
             }
         }
-        c.group(format!("Level of {src} on {out}"), vec![output], move |tree| {
-            mixes_strips::own_level_edit(tree, source, output, position)
-        });
+        c.group(
+            tr!("Level of {source} on {output}", source = src, output = out),
+            vec![output],
+            move |tree| mixes_strips::own_level_edit(tree, source, output, position),
+        );
     });
 
     let c = ctx.clone();
@@ -1018,9 +1038,11 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
         let (Ok(output), source) = (usize::try_from(output), i64::from(source)) else { return };
         let Some(tree) = tree_now(&c.at) else { return };
         let (src, out) = names(&tree, source, output);
-        c.group(format!("{src} follows its fader on {out}"), vec![output], move |tree| {
-            mixes::cell_follow_edit(tree, source, output)
-        });
+        c.group(
+            tr!("{source} follows its fader on {output}", source = src, output = out),
+            vec![output],
+            move |tree| mixes::cell_follow_edit(tree, source, output),
+        );
     });
 
     let (w, c) = (weak.clone(), ctx.clone());
@@ -1033,22 +1055,30 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
                 notify(
                     &ui,
                     ToastKind::Info,
-                    format!("Give {out} its own choice of sources to set a source apart."),
+                    tr!("Give {output} its own choice of sources to set a source apart.", output = out),
                 );
             }
             return;
         }
         match state {
-            0 => c.group(format!("{src} follows its fader on {out}"), vec![output], move |tree| {
-                mixes::cell_follow_edit(tree, source, output)
-            }),
-            1 => c.group(format!("Own level of {src} on {out}"), vec![output], move |tree| {
-                let at = Reading::new(tree).cell(source, output)?.position();
-                mixes::cell_level_edit(tree, source, output, at)
-            }),
-            _ => c.group(format!("{src} off on {out}"), vec![output], move |tree| {
-                mixes::cell_power_edit(tree, source, output, false)
-            }),
+            0 => c.group(
+                tr!("{source} follows its fader on {output}", source = src, output = out),
+                vec![output],
+                move |tree| mixes::cell_follow_edit(tree, source, output),
+            ),
+            1 => c.group(
+                tr!("Own level of {source} on {output}", source = src, output = out),
+                vec![output],
+                move |tree| {
+                    let at = Reading::new(tree).cell(source, output)?.position();
+                    mixes::cell_level_edit(tree, source, output, at)
+                },
+            ),
+            _ => c.group(
+                tr!("{source} off on {output}", source = src, output = out),
+                vec![output],
+                move |tree| mixes::cell_power_edit(tree, source, output, false),
+            ),
         }
     });
 
@@ -1068,10 +1098,10 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
         ) else {
             return;
         };
-        let label = format!(
-            "Copy {} to {}",
-            OutputKind::from_index(from).plain_name(),
-            OutputKind::from_index(to).plain_name()
+        let label = tr!(
+            "Copy {from} to {to}",
+            from = OutputKind::from_index(from).plain_name(),
+            to = OutputKind::from_index(to).plain_name()
         );
         c.group(label, vec![to], move |tree| mixes::copy_output_edit(tree, from, to));
     });
@@ -1080,7 +1110,7 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
     g.on_reset_column(move |column| {
         let outputs = c.at.state::<State>().borrow().column_outputs.clone();
         let Some(output) = usize::try_from(column).ok().and_then(|i| outputs.get(i).copied()) else { return };
-        let label = format!("Reset {}", OutputKind::from_index(output).plain_name());
+        let label = tr!("Reset {output}", output = OutputKind::from_index(output).plain_name());
         c.group(label, vec![output], move |tree| mixes::reset_output_edit(tree, output));
     });
 
@@ -1099,12 +1129,19 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
             if changes.is_empty() {
                 return (Vec::new(), Vec::new());
             }
-            let entry = UndoEntry::listening_off("Turn listening off".into(), listened);
+            let entry = UndoEntry::listening_off(tr!("Turn listening off"), listened);
             push_undo(&undo, tree, entry);
             (changes, Vec::new())
         });
-        let channels = if count == 1 { "1 channel".to_string() } else { format!("{count} channels") };
-        notify(&ui, ToastKind::Info, format!("Listening is off for {channels}. Undo brings it back."));
+        notify(
+            &ui,
+            ToastKind::Info,
+            trn!(
+                "Listening is off for {n} channel. Undo brings it back.",
+                "Listening is off for {n} channels. Undo brings it back.",
+                count
+            ),
+        );
         render(&ui);
     });
 
@@ -1116,7 +1153,7 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
             notify(
                 &ui,
                 ToastKind::Warning,
-                format!("Not undone: the mix was changed since. ({})", entry.label),
+                tr!("Not undone: the mix was changed since. ({label})", label = entry.label),
             );
         }
         if let Some(entry) = entry.filter(|_| current) {
@@ -1172,9 +1209,9 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
             let message = describe(&plan);
             ask(
                 &ui,
-                format!("Use {} on Headphones {}?", kind.label(), index + 1),
+                tr!("Use {kind} on Headphones {number}?", kind = kind.shown(), number = index + 1),
                 message,
-                format!("Use {}", kind.label()),
+                tr!("Use {kind}", kind = kind.shown()),
                 true,
                 Pending { changes: plan.changes, dangers: Vec::new() },
             );
@@ -1198,15 +1235,15 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
         let Some(plan) = mixes::monitor_fixed_plan(&tree, !fixed) else { return };
         let message = describe(&plan);
         let (title, confirm) = if fixed {
-            ("Give the speaker level back to the knob?", "Release the level")
+            (tr!("Give the speaker level back to the knob?"), tr!("Release the level"))
         } else {
-            ("Fix the speaker level?", "Fix the level")
+            (tr!("Fix the speaker level?"), tr!("Fix the level"))
         };
         ask(
             &ui,
-            title.into(),
+            title,
             message,
-            confirm.into(),
+            confirm,
             true,
             Pending { changes: plan.changes, dangers: vec![Danger::LoudOutput] },
         );
@@ -1246,12 +1283,13 @@ pub fn wire(ui: &AppWindow, edit: GuardedEditor) {
             return;
         };
         let Some(plan) = mixes::multitrack_plan(&tree, mode) else { return };
-        let message = format!("{}\n\nNew mode: {}.", describe(&plan), mode.label());
+        let message =
+            tr!("{description}\n\nNew mode: {mode}.", description = describe(&plan), mode = mode.shown());
         ask(
             &ui,
-            "Change the USB mode?".into(),
+            tr!("Change the USB mode?"),
             message,
-            "Change USB mode".into(),
+            tr!("Change USB mode"),
             true,
             Pending { changes: plan.changes, dangers: vec![Danger::UsbReenumerate] },
         );

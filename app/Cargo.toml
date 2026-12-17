@@ -19,6 +19,7 @@ path = "src/main.rs"
 [dependencies]
 openstentor-computer.workspace = true
 openstentor-device.workspace = true
+openstentor-i18n.workspace = true
 openstentor-protocol.workspace = true
 openstentor-ui.workspace = true
 base64.workspace = true
@@ -48,6 +49,11 @@ required-features = ["desktop-executable"]
 [target.'cfg(unix)'.dependencies]
 rustix = { version = "1", default-features = false, features = ["std", "fs", "net", "process"] }
 
+# The notifications of the desktop and its global shortcuts are calls on the session bus. zbus is
+# already there for the icon of the notification area; its blocking layer is the only addition.
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
+
 [target.'cfg(all(unix, not(target_os = "linux")))'.dependencies]
 nix = { version = "0.31", default-features = false, features = ["socket", "user"] }
 
@@ -61,6 +67,7 @@ trash = { version = "5.4", default-features = false, features = ["coinit_apartme
 getrandom = "0.4"
 interprocess = { version = "2.4", default-features = false }
 widestring = "1"
+windows = { version = "0.62", features = ["ApplicationModel", "Foundation", "Storage"] }
 windows-registry = "0.6"
 
 [target.'cfg(windows)'.build-dependencies]

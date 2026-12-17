@@ -246,6 +246,8 @@ fn files_env(dir: &std::path::Path) -> openstentor_app::pages::files::Env {
         captures: std::sync::Arc::new(|| Vec::new()),
         sources: std::sync::Arc::new(|_| Err(std::io::Error::other("no audio in tests"))),
         background: false,
+        cache: None,
+        demo: false,
     }
 }
 

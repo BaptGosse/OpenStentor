@@ -1,6 +1,6 @@
 # Installing OpenStentor
 
-**This is a beta (0.1.0).** The packages are out, but little of the application has been confirmed on a real console, and the Windows and macOS files have never been started on a real machine. Do not use it for the first time during a live show, and save your setup first. The rpm, deb and Arch repositories described below are coming in the next days: until then, install the file of the [published release](https://github.com/BaptGosse/OpenStentor/releases).
+**This is a beta (0.2.0).** The packages are out, but little of the application has been confirmed on a real console, and the Windows and macOS files have only been opened on test machines, without a console. Do not use it for the first time during a live show, and save your setup first. The rpm, deb and Arch repositories described below are coming in the next days: until then, install the file of the [published release](https://github.com/BaptGosse/OpenStentor/releases).
 
 [Windows](#windows), [macOS](#macos), or Linux below. What works on each system is in
 [platforms.md](platforms.md).
@@ -12,9 +12,10 @@ button can be computed from the system and the processor:
 
 | System | Processor | Preferred file | Other files |
 |--------|-----------|----------------|-------------|
-| Windows 10, 11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `.zip`, nothing to install |
-| Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | `.zip` |
-| Windows 10 | 32-bit x86 | `openstentor-<version>-windows-i686.msi` | `.zip` |
+| Windows 10, 11 | x86-64 | `openstentor-<version>-windows-x86_64.msi` | `.zip`, nothing to install; `openstentor-<version>-windows-setup.exe`, any processor |
+| Windows 11 | ARM64 | `openstentor-<version>-windows-aarch64.msi` | `.zip`; the same `-windows-setup.exe` |
+| Windows 10 | 32-bit x86 | `openstentor-<version>-windows-i686.msi` | `.zip`; the same `-windows-setup.exe` |
+| Windows 10, 11 | all three | `openstentor-<version>-windows.msixbundle`, only once it is signed | `openstentor-<version>-windows.appinstaller` beside it |
 | macOS 12 and later | Apple silicon and Intel | `openstentor-<version>-macos-universal.dmg` | |
 | Linux, glibc 2.35 and later | x86-64 | `OpenStentor-<version>-x86_64.AppImage` | `openstentor_<version>_amd64.deb`, `openstentor-<version>-1.*.x86_64.rpm`, `openstentor-<version>-linux-x86_64.tar.gz`, `openstentor-<version>-1-x86_64.pkg.tar.zst` |
 | Linux, glibc 2.35 and later | ARM64 | `OpenStentor-<version>-aarch64.AppImage` | `openstentor_<version>_arm64.deb`, `openstentor-<version>-1.*.aarch64.rpm`, `openstentor-<version>-linux-aarch64.tar.gz`, `openstentor-<version>-1-aarch64.pkg.tar.zst` |
@@ -29,12 +30,50 @@ button can be computed from the system and the processor:
 
 ## Windows
 
-Open the `.msi` and follow it. It adds OpenStentor to the Start menu and the `openstentor` command to
-new terminals. The file is not signed yet: Windows shows "Windows protected your PC"; choose "More
-info", then "Run anyway".
+Windows 10 and 11 are the only Windows versions OpenStentor is built for: Rust has needed Windows 10 since 1.78, and the
+program has never been tried on anything older.
 
-With the `.zip`, unpack it anywhere and open `OpenStentor.exe`; the command line program is
-`bin\openstentor.exe`. Settings and shows live in `%APPDATA%\openstentor` in both cases.
+Three ways to install it, with the same look and the same result:
+
+- **The `.msi`** (preferred): open it and follow the wizard. It asks for the folder, whether to add a shortcut in the
+  Start menu and on the desktop and the `openstentor` command in new terminals, and offers to open OpenStentor at the
+  end. It speaks the language of Windows: English, French, German, Spanish, Italian, Dutch, Russian, Chinese
+  (simplified) and Danish. An older version, the 0.1.0 included, is replaced and Installed apps keeps one entry.
+- **The `-windows-setup.exe`**: one file for the three processors. It picks the right MSI, shows the same pages in the
+  same languages, and installs it. Removing it is done in Installed apps, like the MSI, which it leaves as the only entry.
+  It is about three times heavier, because it carries all three.
+- **The `.zip`**: unpack it anywhere and open `OpenStentor.exe`; the command line program is `bin\openstentor.exe`.
+
+Silent installs, for scripts and for a fleet of computers:
+
+```
+msiexec /i openstentor-<version>-windows-x86_64.msi /qn
+msiexec /i openstentor-<version>-windows-x86_64.msi /qn DESKTOPSHORTCUT=1 STARTMENUSHORTCUT=0 ADDTOPATH=0 INSTALLFOLDER="D:\OpenStentor"
+openstentor-<version>-windows-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /TASKS="desktop,startmenu,path" /DIR="D:\OpenStentor"
+msiexec /x openstentor-<version>-windows-x86_64.msi /qn
+```
+
+Removing OpenStentor never deletes your shows, your sounds and your settings: they stay in `%APPDATA%\openstentor`, and the
+wizard says so before it removes anything.
+
+The files are not signed yet: Windows shows "Windows protected your PC"; choose "More info", then "Run anyway".
+
+**MSIX.** The `.msixbundle` is the format of the Microsoft Store and of the "Install" button of Windows 11. It is not
+offered to anybody until it is signed, because Windows refuses a package that is unsigned or signed by a stranger.
+Once there is a certificate (secrets `MSIX_CERTIFICATE` and `MSIX_CERTIFICATE_PASSWORD`, variables `MSIX_IDENTITY_NAME`
+and `MSIX_PUBLISHER`), the bundle is signed and comes with an `.appinstaller` that the site serves; a double click on it
+installs the bundle and keeps it up to date. In the Store, Microsoft signs it. What changes against the MSI:
+
+| | MSI, setup, zip | MSIX |
+|-|-----------------|------|
+| Where the program lives | `C:\Program Files\OpenStentor` | `C:\Program Files\WindowsApps`, read-only |
+| Shows, sounds, library | `%APPDATA%\openstentor` | `Documents\openstentor`, so that removing the package keeps them |
+| Settings and caches | `%APPDATA%`, `%LOCALAPPDATA%` | the same folders, but private to the package and removed with it |
+| Start at login | `Run` key of the registry | the startup task of the package (Settings, Apps, Startup) |
+| `openstentor` command | `PATH` | an execution alias, no `PATH` change |
+
+The first time the MSIX runs, it copies the shows and the library of `%APPDATA%\openstentor` into `Documents\openstentor`,
+and leaves the originals where they were. Both formats can be installed side by side; keep one.
 
 Converting sounds needs ffmpeg: `winget install Gyan.FFmpeg`.
 
@@ -150,6 +189,10 @@ The table installs one file you downloaded; it does not update itself. Prefer th
 
 The RPM and the deb pull their runtime tools in by themselves. The AppImage, Flatpak and Nix
 (outside NixOS) need the tools listed below on the host.
+
+The application speaks nine languages. The Chinese one needs a font with the Han characters on the system: most
+desktops already have one, and the packages only suggest it. Without such a font, the Chinese characters may show as
+empty squares: install one, for example Noto Sans CJK.
 
 ## From a version with the former name
 

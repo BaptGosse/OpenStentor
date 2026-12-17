@@ -22,6 +22,8 @@ export component ChannelDetail inherits Rectangle {
     property <color> tint: root.strip.has-colour ? root.strip.colour : SoundColours.colourless;
     property <bool> by-hand: !root.is-virtual && !root.can-move;
     property <bool> lying: root.is-virtual || root.can-move;
+    property <length> key-room: ((root.width - 40px) - (root.is-virtual ? 0px : 10px)) / (root.is-virtual ? 1 : 2) - 55px;
+    property <bool> words-fit: root.key-room >= max(listen-probe.preferred-width, max(mute-probe.preferred-width, muted-probe.preferred-width));
     property <bool> dial: ChannelsPage.has-input && ChannelsPage.has-preamp && ChannelsPage.gain-known;
     width: 272px;
     background: Theme.cheek;
@@ -33,6 +35,27 @@ export component ChannelDetail inherits Rectangle {
 
     accessible-role: groupbox;
     accessible-label: @tr("Details of channel {}", root.strip.label);
+    listen-probe := Text {
+        visible: false;
+        text: @tr("Listen");
+        font-size: Theme.text-body - 1px;
+        font-weight: Theme.heavy;
+    }
+
+    mute-probe := Text {
+        visible: false;
+        text: @tr("Mute");
+        font-size: Theme.text-body - 1px;
+        font-weight: Theme.heavy;
+    }
+
+    muted-probe := Text {
+        visible: false;
+        text: @tr("Muted");
+        font-size: Theme.text-body - 1px;
+        font-weight: Theme.heavy;
+    }
+
     VerticalLayout {
         padding-top: 22px;
         padding-bottom: 24px;
@@ -175,7 +198,9 @@ export component ChannelDetail inherits Rectangle {
                     if !root.is-virtual: Button {
                         horizontal-stretch: 1;
                         height: 46px;
-                        text: @tr("Listen");
+                        small: true;
+                        text: root.words-fit ? @tr("Listen") : "";
+                        cut-text: root.words-fit ? "" : @tr("Listen");
                         label: @tr("Listen to channel {}", root.strip.label);
                         icon: Icons.listen;
                         on: root.listening;
@@ -188,7 +213,9 @@ export component ChannelDetail inherits Rectangle {
                     Button {
                         horizontal-stretch: 1;
                         height: 46px;
-                        text: root.strip.muted ? @tr("Muted") : @tr("Mute");
+                        small: true;
+                        text: root.words-fit ? (root.strip.muted ? @tr("Muted") : @tr("Mute")) : "";
+                        cut-text: root.words-fit ? "" : root.strip.muted ? @tr("Muted") : @tr("Mute");
                         label: @tr("Mute channel {}", root.strip.label);
                         icon: Icons.muted;
                         on: root.strip.muted;
@@ -288,7 +315,7 @@ export component ChannelDetail inherits Rectangle {
                     height: 46px;
                     spacing: 12px;
                     if ChannelsPage.has-input && ChannelsPage.phantom-available: Button {
-                        width: 111px;
+                        min-width: 111px;
                         height: 42px;
                         text: ChannelsPage.phantom ? @tr("48 V on") : @tr("48 V off");
                         label: @tr("Phantom power");

@@ -108,6 +108,39 @@ pub fn choose(captures: &[Capture]) -> Option<&Capture> {
     captures.iter().find(|c| c.kind == CaptureKind::Multitrack)
 }
 
+/// The capture to take the main mix from: the multitrack one when the console sends several, else
+/// the first stereo main mix. A recording of one sound needs no more.
+pub fn choose_main(captures: &[Capture]) -> Option<&Capture> {
+    choose(captures)
+        .or_else(|| captures.iter().find(|c| c.tracks().iter().any(|t| t.source == Source::MainMix)))
+}
+
+/// Rate and channels of [`computer_command`].
+pub const COMPUTER_RATE: u32 = 48_000;
+pub const COMPUTER_CHANNELS: usize = 2;
+
+/// `pw-record` as a command that writes what this computer plays, as stereo float samples, to its
+/// standard output: the monitor of the default output.
+pub fn computer_command() -> Command {
+    let mut command = Command::new("pw-record");
+    command.args([
+        "--raw",
+        "--rate",
+        &COMPUTER_RATE.to_string(),
+        "--channels",
+        &COMPUTER_CHANNELS.to_string(),
+        "--format",
+        SampleFormat::F32.pipewire_name(),
+        "--latency",
+        "2048",
+        "-P",
+        "{ application.name = \"OpenStentor\" node.name = \"openstentor-recorder\" \
+         media.name = \"Recording on this computer\" stream.capture.sink = true }",
+        "-",
+    ]);
+    command
+}
+
 /// `pw-record` as a command that writes raw float samples of `capture` to its standard output.
 pub fn record_command(capture: &Capture) -> Command {
     let mut command = Command::new("pw-record");
@@ -159,7 +192,11 @@ pub struct PipeWire {
 
 impl PipeWire {
     pub fn start(capture: &Capture) -> io::Result<PipeWire> {
-        let mut command = record_command(capture);
+        PipeWire::start_command(record_command(capture))
+    }
+
+    /// Reads the raw samples `command` writes to its standard output.
+    pub fn start_command(mut command: Command) -> io::Result<PipeWire> {
         let mut child = command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn()?;
         let Some(mut stdout) = child.stdout.take() else {
             let _ = child.kill();
@@ -202,11 +239,18 @@ pub struct Demo {
     rate: u32,
     frame: u64,
     last: Instant,
+    quiet_frames: u64,
 }
 
 impl Demo {
     pub fn new(channels: usize, rate: u32) -> Demo {
-        Demo { channels, rate, frame: 0, last: Instant::now() }
+        Demo { channels, rate, frame: 0, last: Instant::now(), quiet_frames: 0 }
+    }
+
+    /// The same signal, silent for its first `seconds`, as a take that starts before the voice.
+    pub fn after_silence(mut self, seconds: f64) -> Demo {
+        self.quiet_frames = (seconds.max(0.0) * f64::from(self.rate)) as u64;
+        self
     }
 }
 
@@ -221,7 +265,11 @@ impl AudioSource for Demo {
             for c in 0..self.channels {
                 let pair = (c / 2) as f64;
                 let swell = 0.25 + 0.2 * (t * (0.7 + pair * 0.13)).sin();
-                let v = swell * (t * 220.0 * (1.0 + pair * 0.25) * std::f64::consts::TAU).sin();
+                let v = if self.frame < self.quiet_frames {
+                    0.0
+                } else {
+                    swell * (t * 220.0 * (1.0 + pair * 0.25) * std::f64::consts::TAU).sin()
+                };
                 bytes.extend_from_slice(&(v as f32).to_le_bytes());
             }
             self.frame += 1;
@@ -264,6 +312,40 @@ impl Status {
     pub fn time_left(&self) -> Option<Duration> {
         let usable = self.free?.saturating_sub(RESERVE);
         (self.bytes_per_second > 0).then(|| Duration::from_secs(usable / self.bytes_per_second))
+    }
+}
+
+/// How much sound one column of [`Recorder::wave`] stands for.
+pub const WAVE_MS: u64 = 100;
+
+/// Lowest and highest sample of each [`WAVE_MS`] of the track that is metered.
+struct Overview {
+    span: u64,
+    seen: u64,
+    low: f32,
+    high: f32,
+    done: Vec<(f32, f32)>,
+}
+
+impl Overview {
+    fn new(rate: u32) -> Overview {
+        Overview {
+            span: (u64::from(rate) * WAVE_MS / 1000).max(1),
+            seen: 0,
+            low: 0.0,
+            high: 0.0,
+            done: Vec::new(),
+        }
+    }
+
+    fn add(&mut self, low: f32, high: f32) {
+        self.low = self.low.min(low);
+        self.high = self.high.max(high);
+        self.seen += 1;
+        if self.seen == self.span {
+            self.done.push((self.low, self.high));
+            (self.seen, self.low, self.high) = (0, 0.0, 0.0);
+        }
     }
 }
 
@@ -354,6 +436,7 @@ pub struct Spec {
 /// A recording on this computer, running on its own thread.
 pub struct Recorder {
     shared: Arc<Mutex<Status>>,
+    wave: Arc<Mutex<Vec<(f32, f32)>>>,
     stop: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
     folder: PathBuf,
@@ -390,10 +473,11 @@ impl Recorder {
             files: writers.files.clone(),
         }));
         let stop = Arc::new(AtomicBool::new(false));
+        let wave = Arc::new(Mutex::new(Vec::new()));
         let folder = spec.folder.clone();
-        let (s, f) = (shared.clone(), stop.clone());
-        let thread = thread::spawn(move || run(spec, source, writers, &s, &f));
-        Ok(Recorder { shared, stop, thread: Some(thread), folder })
+        let (s, f, w) = (shared.clone(), stop.clone(), wave.clone());
+        let thread = thread::spawn(move || run(spec, source, writers, &s, &f, &w));
+        Ok(Recorder { shared, wave, stop, thread: Some(thread), folder })
     }
 
     pub fn folder(&self) -> &Path {
@@ -402,6 +486,11 @@ impl Recorder {
 
     pub fn status(&self) -> Status {
         self.shared.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+
+    /// Peaks of the first track so far, one column every [`WAVE_MS`].
+    pub fn wave(&self) -> Vec<(f32, f32)> {
+        self.wave.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
 
     /// Ends the recording and waits until its files are closed.
@@ -426,8 +515,11 @@ fn run(
     mut writers: Writers,
     shared: &Mutex<Status>,
     stop: &AtomicBool,
+    wave: &Mutex<Vec<(f32, f32)>>,
 ) {
     let frame_bytes = spec.channels * 4;
+    let metered = spec.tracks.first().map_or((0, Some(1)), |p| (p.track.left, p.track.right));
+    let mut overview = Overview::new(spec.rate);
     let mut pending: Vec<u8> = Vec::new();
     let mut samples: Vec<f32> = Vec::new();
     let (mut frames, mut audible_at) = (0u64, Instant::now());
@@ -446,10 +538,17 @@ fn run(
                 samples.clear();
                 decode(SampleFormat::F32, &pending[..whole], &mut samples);
                 pending.drain(..whole);
-                let peak = samples
-                    .chunks_exact(spec.channels)
-                    .flat_map(|f| f.iter().take(2))
-                    .fold(0.0f32, |m, s| m.max(s.abs()));
+                let clean = |s: f32| if s.is_finite() { s.clamp(-1.0, 1.0) } else { 0.0 };
+                let mut peak = 0.0f32;
+                for frame in samples.chunks_exact(spec.channels) {
+                    let left = clean(frame.get(metered.0).copied().unwrap_or(0.0));
+                    let right = metered.1.and_then(|r| frame.get(r)).copied().map_or(left, clean);
+                    peak = peak.max(left.abs()).max(right.abs());
+                    overview.add(left.min(right), left.max(right));
+                }
+                if !overview.done.is_empty() {
+                    wave.lock().unwrap_or_else(PoisonError::into_inner).append(&mut overview.done);
+                }
                 if let Err(e) = writers.write(&samples, spec.channels) {
                     ended = Some(Ended::WriteFailed(e.to_string()));
                 }
@@ -649,6 +748,59 @@ mod tests {
         assert_eq!(done.ended, Some(Ended::SourceLost), "{status:?}");
         assert_eq!(audio::info(&done.files[0]).expect("info").frames(), 2400);
         assert!(done.silent_for >= Duration::ZERO && done.level_db <= SILENCE_DB);
+    }
+
+    #[test]
+    fn the_main_mix_is_found_even_when_the_console_sends_nothing_else() {
+        let stereo = capture(2, CaptureKind::Multitrack);
+        let many = capture(20, CaptureKind::Multitrack);
+        assert_eq!(choose_main(&[stereo.clone()]).map(|c| c.channels), Some(2));
+        assert_eq!(choose_main(&[stereo, many]).map(|c| c.channels), Some(20));
+        assert!(choose_main(&[capture(2, CaptureKind::Chat)]).is_none());
+        assert!(choose_main(&[]).is_none());
+    }
+
+    #[test]
+    fn the_computer_is_recorded_from_the_monitor_of_its_output() {
+        let command = computer_command();
+        let args: Vec<_> = command.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
+        assert_eq!(command.get_program(), "pw-record");
+        assert!(args.windows(2).any(|w| w == ["--channels", "2"]));
+        assert!(!args.iter().any(|a| a == "--target"));
+        assert!(args.iter().any(|a| a.contains("stream.capture.sink = true")));
+        assert_eq!(args.last().map(String::as_str), Some("-"));
+    }
+
+    #[test]
+    fn the_overview_has_one_column_for_each_hundred_milliseconds() {
+        let mut overview = Overview::new(1000);
+        for i in 0..250 {
+            let v = if i < 100 { 0.5 } else { 0.1 };
+            overview.add(-v, v);
+        }
+        assert_eq!(overview.done, vec![(-0.5, 0.5), (-0.1, 0.1)]);
+    }
+
+    #[test]
+    fn a_take_that_starts_in_silence_is_silent_at_first_and_has_a_wave() {
+        let base = tempfile::tempdir().expect("temp dir");
+        let c = capture(2, CaptureKind::Multitrack);
+        let spec = Spec {
+            name: "Wave".into(),
+            folder: base.path().join("wave"),
+            channels: 2,
+            rate: 48_000,
+            tracks: plan_tracks(&c, Mode::MainMix, &HashMap::new()),
+        };
+        let mut recorder =
+            Recorder::start(spec, Box::new(Demo::new(2, 48_000).after_silence(0.3))).expect("start");
+        thread::sleep(Duration::from_millis(900));
+        let done = recorder.stop();
+        let wave = recorder.wave();
+        assert!(wave.len() >= 4, "{} columns", wave.len());
+        assert_eq!(wave[0], (0.0, 0.0));
+        assert!(wave.iter().any(|c| c.1 > 0.05));
+        assert!(!done.running);
     }
 
     #[test]

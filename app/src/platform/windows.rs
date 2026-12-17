@@ -6,22 +6,52 @@ use std::fs::{File, OpenOptions};
 use std::io;
 use std::path::{Path, PathBuf};
 
+use windows::ApplicationModel::{Package, StartupTask, StartupTaskState};
+use windows::Storage::UserDataPaths;
+use windows::core::HSTRING;
 use windows_registry::CURRENT_USER;
 
 use super::{Bases, PLAY_COMMAND};
+
+#[path = "notify_windows.rs"]
+pub mod notify;
+#[path = "no_shortcuts.rs"]
+pub mod shortcuts;
 
 pub use super::native::*;
 
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const RUN_NAME: &str = "OpenStentor";
+/// The start-at-login task the MSIX manifest declares.
+const STARTUP_TASK: &str = "OpenStentorStartup";
 
 fn folder(variable: &str) -> PathBuf {
     std::env::var_os(variable).map(PathBuf::from).unwrap_or_else(std::env::temp_dir)
 }
 
+/// Whether this program runs from an MSIX package. Windows gives such a program private registry
+/// and AppData folders and removes them with the package.
+pub fn packaged() -> bool {
+    Package::Current().is_ok()
+}
+
+/// Where the MSI and the archive keep their data: the roaming AppData folder.
+pub fn unpackaged_data() -> PathBuf {
+    folder("APPDATA")
+}
+
+/// The Documents folder of the user, wherever Windows or OneDrive put it.
+fn documents() -> Option<PathBuf> {
+    let path = UserDataPaths::GetDefault().ok()?.Documents().ok()?;
+    Some(PathBuf::from(path.to_string()))
+}
+
+/// In a package the shows and the library go to Documents, which the package does not own and so
+/// never removes. Settings and caches stay in the private AppData folders.
 pub fn bases() -> Bases {
     let (roaming, local) = (folder("APPDATA"), folder("LOCALAPPDATA"));
-    Bases { data: roaming.clone(), cache: local.clone(), config: roaming, state: local }
+    let data = if packaged() { documents().unwrap_or_else(|| roaming.clone()) } else { roaming.clone() };
+    Bases { data, cache: local.clone(), config: roaming, state: local }
 }
 
 /// Opens a file, a folder or a link with the program the user chose for it.
@@ -62,12 +92,38 @@ pub fn language() -> Option<String> {
     super::language_tag(&name)
 }
 
+fn startup_task() -> io::Result<StartupTask> {
+    StartupTask::GetAsync(&HSTRING::from(STARTUP_TASK))
+        .and_then(|operation| operation.join())
+        .map_err(|e| io::Error::other(e.to_string()))
+}
+
 pub fn autostart_enabled() -> bool {
+    if packaged() {
+        return startup_task()
+            .and_then(|task| task.State().map_err(|e| io::Error::other(e.to_string())))
+            .is_ok_and(|state| state == StartupTaskState::Enabled || state == StartupTaskState::EnabledByPolicy);
+    }
     CURRENT_USER.open(RUN_KEY).and_then(|key| key.get_string(RUN_NAME)).is_ok()
 }
 
 /// Adds or removes the program that is running now among those Windows starts at login.
 pub fn set_autostart(on: bool) -> io::Result<()> {
+    if packaged() {
+        let task = startup_task()?;
+        if !on {
+            return task.Disable().map_err(|e| io::Error::other(e.to_string()));
+        }
+        let state = task
+            .RequestEnableAsync()
+            .and_then(|operation| operation.join())
+            .map_err(|e| io::Error::other(e.to_string()))?;
+        return if state == StartupTaskState::Enabled {
+            Ok(())
+        } else {
+            Err(io::Error::other("Windows keeps OpenStentor out of the startup apps: change it in Settings, Apps, Startup"))
+        };
+    }
     let key = CURRENT_USER.create(RUN_KEY)?;
     if on {
         let program = std::env::current_exe()?;

@@ -10,6 +10,7 @@
 //! command that enables it. It never runs that command. What fits in the kernel parameter, and
 //! what the kernel keeps of it, is worked out in [`crate::quirks`].
 
+use openstentor_i18n::tr;
 use std::path::Path;
 
 use crate::discovery::{VENDOR_ID, protection_ids, usb_id};
@@ -182,17 +183,20 @@ pub fn refusal_remedy(env: &BootEnv, protection: Protection, node: &Path, connec
 fn start_remedy(unit: &str) -> Remedy {
     Remedy {
         problem: Problem::Unprotected,
-        title: "Start the guard of the console".into(),
+        title: tr!("Start the guard of the console"),
         steps: vec![
             Step::run(
-                "The guard that keeps the console from freezing is installed, but it is not listening to this \
-                 console. Start it.",
+                tr!(
+                    "The guard that keeps the console from freezing is installed, but it is not listening to this \
+                 console. Start it."
+                ),
                 format!("sudo systemctl start {unit}"),
             ),
-            Step::text("Or unplug the console and plug it in again: the guard starts with it."),
-            Step::text(format!(
+            Step::text(tr!("Or unplug the console and plug it in again: the guard starts with it.")),
+            Step::text(tr!(
                 "OpenStentor connects by itself as soon as the guard listens. If it does not, `systemctl status \
-                 {unit}` says why."
+                 {unit}` says why.",
+                unit = unit
             )),
         ],
         temporary: Vec::new(),
@@ -200,11 +204,11 @@ fn start_remedy(unit: &str) -> Remedy {
 }
 
 fn install_step() -> Step {
-    Step::text(
+    Step::text(tr!(
         "Install OpenStentor from a package for your system: rpm, deb, Arch or NixOS. It brings a guard that \
          keeps listening to the console, at once and in every USB mode, without a restart. An AppImage or a \
-         Flatpak cannot install it.",
-    )
+         Flatpak cannot install it."
+    ))
 }
 
 /// The kernel parameter for all the consoles of this computer together: setting it replaces all of it,
@@ -223,14 +227,15 @@ pub fn freeze_remedy(env: &BootEnv, connected: &[u16]) -> Remedy {
         all.extend(shorten_steps(env, line, None, connected));
     } else {
         if plan.fits() {
-            let text = "If you cannot, a kernel parameter does the same after a restart, as follows.";
-            all.push(Step::text(text));
+            all.push(Step::text(tr!(
+                "If you cannot, a kernel parameter does the same after a restart, as follows."
+            )));
         }
         all.extend(steps(env, &plan));
     }
     Remedy {
         problem: Problem::Unprotected,
-        title: "Protect the console from freezing".into(),
+        title: tr!("Protect the console from freezing"),
         steps: all,
         temporary: Vec::new(),
     }
@@ -240,31 +245,43 @@ pub fn freeze_remedy(env: &BootEnv, connected: &[u16]) -> Remedy {
 fn steps(env: &BootEnv, plan: &Plan) -> Vec<Step> {
     if !plan.fits() {
         return vec![
-            Step::text(format!(
-                "The kernel takes {PLACES} usbhid.quirks entries in all, and other devices use them all: {}. \
+            Step::text(tr!(
+                "The kernel takes {places} usbhid.quirks entries in all, and other devices use them all: {others}. \
                  There is no place for the console: use the guard.",
-                plan.others.join(", ")
+                places = PLACES,
+                others = plan.others.join(", ")
             )),
-            Step::text(
+            Step::text(tr!(
                 "Or remove an entry you no longer need from your boot configuration, restart the computer, \
-                 then come back here.",
-            ),
+                 then come back here."
+            )),
         ];
     }
     let mut steps = parameter_steps(env, &plan.parameter());
-    let why = match (plan.others.is_empty(), plan.is_shared()) {
-        (false, _) => "your other devices keep theirs",
-        (true, true) => "your consoles share them",
+    let others_keep = match (plan.others.is_empty(), plan.is_shared()) {
+        (false, _) => true,
+        (true, true) => false,
         (true, false) => return steps,
     };
     let left_out: Vec<u16> =
         plan.left_out.iter().copied().filter(|id| usb_id(*id).is_none_or(|k| k.mode.is_usual())).collect();
     if !left_out.is_empty() {
-        steps.push(Step::text(format!(
-            "The kernel takes {PLACES} entries in all and {why}, so these USB modes are not covered: {}. After \
-             a change to one of them, OpenStentor waits for the protection again. The guard has no such limit.",
-            id_list(&left_out)
-        )));
+        let modes = id_list(&left_out);
+        steps.push(Step::text(if others_keep {
+            tr!(
+                "The kernel takes {places} entries in all and your other devices keep theirs, so these USB modes are not covered: {modes}. After \
+                 a change to one of them, OpenStentor waits for the protection again. The guard has no such limit.",
+                places = PLACES,
+                modes = modes
+            )
+        } else {
+            tr!(
+                "The kernel takes {places} entries in all and your consoles share them, so these USB modes are not covered: {modes}. After \
+                 a change to one of them, OpenStentor waits for the protection again. The guard has no such limit.",
+                places = PLACES,
+                modes = modes
+            )
+        }));
     }
     steps
 }
@@ -275,10 +292,10 @@ fn id_list(ids: &[u16]) -> String {
 
 /// The steps that leave `parameter` as the only `usbhid.quirks` of the kernel command line.
 fn parameter_steps(env: &BootEnv, parameter: &str) -> Vec<Step> {
-    let reboot = Step::text(
+    let reboot = Step::text(tr!(
         "Restart the computer: the kernel reads this setting only while it starts. Then plug the console in \
-         again if it does not reconnect.",
-    );
+         again if it does not reconnect."
+    ));
     let mut old: Vec<String> = env.lines.iter().flat_map(BootLine::parameters).collect();
     old.retain(|p| p != parameter);
     old.sort();
@@ -288,7 +305,7 @@ fn parameter_steps(env: &BootEnv, parameter: &str) -> Vec<Step> {
             let deleted: String = old.iter().map(|p| format!(" --delete-if-present='{p}'")).collect();
             vec![
                 Step::run(
-                    "Set the kernel parameter for the next deployment.",
+                    tr!("Set the kernel parameter for the next deployment."),
                     format!("sudo rpm-ostree kargs{deleted} --append-if-missing='{parameter}'"),
                 ),
                 reboot,
@@ -296,7 +313,7 @@ fn parameter_steps(env: &BootEnv, parameter: &str) -> Vec<Step> {
         }
         BootLoader::Grubby => vec![
             Step::run(
-                "Set the kernel parameter for every installed kernel.",
+                tr!("Set the kernel parameter for every installed kernel."),
                 format!("sudo grubby --update-kernel=ALL --args='{parameter}'"),
             ),
             reboot,
@@ -305,13 +322,13 @@ fn parameter_steps(env: &BootEnv, parameter: &str) -> Vec<Step> {
             .iter()
             .map(|p| {
                 Step::run(
-                    "Remove the previous kernel parameter.",
+                    tr!("Remove the previous kernel parameter."),
                     format!("sudo kernelstub --delete-options '{p}'"),
                 )
             })
             .chain([
                 Step::run(
-                    "Add the kernel parameter with kernelstub.",
+                    tr!("Add the kernel parameter with kernelstub."),
                     format!("sudo kernelstub --add-options '{parameter}'"),
                 ),
                 reboot,
@@ -319,19 +336,20 @@ fn parameter_steps(env: &BootEnv, parameter: &str) -> Vec<Step> {
             .collect(),
         BootLoader::SystemdBoot if env.kernel_cmdline_file => vec![
             Step::run(
-                "Set the kernel parameter in the command line used when kernels are installed.",
+                tr!("Set the kernel parameter in the command line used when kernels are installed."),
                 format!("sudo sed -i 's| *usbhid[.]quirks=[^ ]*||g; 1s|$| {parameter}|' /etc/kernel/cmdline"),
             ),
-            Step::text(
+            Step::text(tr!(
                 "Reinstall the kernel entries so that they pick it up (for example `sudo reinstall-kernels` \
-                 or `sudo kernel-install add-all`, depending on your distribution).",
-            ),
+                 or `sudo kernel-install add-all`, depending on your distribution)."
+            )),
             reboot,
         ],
         BootLoader::SystemdBoot => vec![
-            Step::text(format!(
+            Step::text(tr!(
                 "Add `{parameter}` to the `options` line of your boot entry in /boot/loader/entries/ (or \
-                 /efi/loader/entries/), in place of any other usbhid.quirks."
+                 /efi/loader/entries/), in place of any other usbhid.quirks.",
+                parameter = parameter
             )),
             reboot,
         ],
@@ -348,12 +366,12 @@ fn parameter_steps(env: &BootEnv, parameter: &str) -> Vec<Step> {
             };
             vec![
                 Step::run(
-                    "Set the kernel parameter in GRUB_CMDLINE_LINUX_DEFAULT, in /etc/default/grub.",
+                    tr!("Set the kernel parameter in GRUB_CMDLINE_LINUX_DEFAULT, in /etc/default/grub."),
                     format!(
                         "sudo sed -i 's| *usbhid[.]quirks=[^ \"]*||g; s|^GRUB_CMDLINE_LINUX_DEFAULT=\"|&{parameter} |' /etc/default/grub"
                     ),
                 ),
-                Step::run("Regenerate the GRUB configuration.", regenerate),
+                Step::run(tr!("Regenerate the GRUB configuration."), regenerate),
                 reboot,
             ]
         }
@@ -373,27 +391,30 @@ fn parameter_steps(env: &BootEnv, parameter: &str) -> Vec<Step> {
 pub fn completion_remedy(env: &BootEnv, connected: &[u16], missing: &[u16]) -> Remedy {
     let plan = plan(env, connected);
     let gains = missing.iter().any(|id| plan.console.iter().any(|e| e.product == *id));
-    let mut all = vec![Step::text(format!(
-        "The kernel protects the current USB mode of the console, but not every other one: {}. After a \
+    let mut all = vec![Step::text(tr!(
+        "The kernel protects the current USB mode of the console, but not every other one: {modes}. After a \
          change to one of these modes, OpenStentor waits for the protection again.",
-        id_list(missing)
+        modes = id_list(missing)
     ))];
     if gains {
         all.extend(steps(env, &plan));
     } else {
-        let users = if plan.others.is_empty() {
-            "your consoles share them"
+        all.push(Step::text(if plan.others.is_empty() {
+            tr!(
+                "The kernel takes {places} usbhid.quirks entries in all and your consoles share them: nothing more can be added.",
+                places = PLACES
+            )
         } else {
-            "your other devices use the rest"
-        };
-        all.push(Step::text(format!(
-            "The kernel takes {PLACES} usbhid.quirks entries in all and {users}: nothing more can be added."
-        )));
+            tr!(
+                "The kernel takes {places} usbhid.quirks entries in all and your other devices use the rest: nothing more can be added.",
+                places = PLACES
+            )
+        }));
         all.push(install_step());
     }
     Remedy {
         problem: Problem::Unprotected,
-        title: "Complete the protection of the console against freezing".into(),
+        title: tr!("Complete the protection of the console against freezing"),
         steps: all,
         temporary: Vec::new(),
     }
@@ -402,27 +423,38 @@ pub fn completion_remedy(env: &BootEnv, connected: &[u16], missing: &[u16]) -> R
 /// Why a `line` with more entries than the kernel takes is a danger, and how to leave four of them:
 /// those of the consoles and of the other devices when they fit, else the four the kernel takes today.
 fn shorten_steps(env: &BootEnv, line: &BootLine, product_id: Option<u16>, connected: &[u16]) -> Vec<Step> {
-    let lost = if product_id.is_some_and(|id| line.mentions(id) && !line.protects(id)) {
-        "it ignores the rest, this console included"
+    let console_included = product_id.is_some_and(|id| line.mentions(id) && !line.protects(id));
+    let (path, count) = (line.origin.path(), line.entries().len());
+    let mut all = vec![Step::text(if console_included {
+        tr!(
+            "{path} holds {count} usbhid.quirks entries. The kernel takes {places} in all: it ignores the rest, this console included. On systems where the \
+             driver of USB keyboards is a module, such as Debian and Ubuntu, it does not start at all with a \
+             longer list: USB keyboards and mice stop working. Shorten it before the next restart, whether the \
+             guard of the console runs or not.",
+            path = path,
+            count = count,
+            places = PLACES
+        )
     } else {
-        "it ignores the rest"
-    };
-    let mut all = vec![Step::text(format!(
-        "{} holds {} usbhid.quirks entries. The kernel takes {PLACES} in all: {lost}. On systems where the \
-         driver of USB keyboards is a module, such as Debian and Ubuntu, it does not start at all with a \
-         longer list: USB keyboards and mice stop working. Shorten it before the next restart, whether the \
-         guard of the console runs or not.",
-        line.origin.path(),
-        line.entries().len(),
-    ))];
+        tr!(
+            "{path} holds {count} usbhid.quirks entries. The kernel takes {places} in all: it ignores the rest. On systems where the \
+             driver of USB keyboards is a module, such as Debian and Ubuntu, it does not start at all with a \
+             longer list: USB keyboards and mice stop working. Shorten it before the next restart, whether the \
+             guard of the console runs or not.",
+            path = path,
+            count = count,
+            places = PLACES
+        )
+    })];
     let plan = plan(env, connected);
     if plan.fits() {
         all.extend(steps(env, &plan));
     } else {
-        all.push(Step::text(format!(
-            "Your other devices use every place: {}. What follows leaves the {PLACES} entries the kernel takes \
-             today. Put others in their place if you need them, and never more than {PLACES}.",
-            plan.others.join(", ")
+        all.push(Step::text(tr!(
+            "Your other devices use every place: {others}. What follows leaves the {places} entries the kernel takes \
+             today. Put others in their place if you need them, and never more than {places}.",
+            others = plan.others.join(", "),
+            places = PLACES
         )));
         all.extend(parameter_steps(env, &line.kept_parameter()));
     }
@@ -435,7 +467,7 @@ pub fn shorten_remedy(env: &BootEnv, product_id: u16, connected: &[u16]) -> Opti
     let line = quirks::too_long(&env.lines)?;
     Some(Remedy {
         problem: Problem::Unprotected,
-        title: "Shorten the kernel setting before the next restart".into(),
+        title: tr!("Shorten the kernel setting before the next restart"),
         steps: shorten_steps(env, line, Some(product_id), connected),
         temporary: Vec::new(),
     })

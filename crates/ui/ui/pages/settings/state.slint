@@ -36,6 +36,13 @@ export struct FolderRow {
     path: string,
 }
 
+/// A global shortcut: what it does, the key the desktop gave it, and the command line that does the same.
+export struct ShortcutRow {
+    name: string,
+    key: string,
+    command: string,
+}
+
 /// Settings of the console, the list of sections and the search.
 export global SettingsPage {
     /// Section shown; -1 lets the page choose.
@@ -129,6 +136,23 @@ export global PrefsPage {
     in property <string> tray-state;
     in property <bool> tray-ok;
 
+    in property <bool> notify-lost;
+    in property <bool> notify-full;
+    in property <bool> notify-ended;
+    in property <bool> notify-copied;
+    in property <bool> notify-back;
+    in property <bool> notify-ok;
+    in property <string> notify-note;
+
+    /// The desktop has a portal for global shortcuts.
+    in property <bool> keys-portal;
+    in property <bool> keys-ok;
+    in property <string> keys-state;
+    in property <string> keys-note;
+    in property <[ShortcutRow]> shortcuts;
+    in property <[string]> shortcut-names;
+    in-out property <int> shortcut-pick;
+
     in property <string> socket-path;
     in property <bool> ws-enabled;
     in property <bool> ws-running;
@@ -194,6 +218,8 @@ export global PrefsPage {
     callback open-folder(int);
     callback keep-toggled(bool);
     callback hidden-toggled(bool);
+    callback notify-toggled(int, bool);
+    callback keys-choose();
     callback autostart-toggled(bool);
     callback ws-toggled(bool);
     callback ws-port-changed(int);

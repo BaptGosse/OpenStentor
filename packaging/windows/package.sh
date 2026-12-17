@@ -14,8 +14,9 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd "$here/../.." && pwd)
 name="openstentor-$version-windows-$arch"
 stage="$root/target/package/$name"
+work="$root/target/package/$name-msi"
 
-mkdir -p "$stage/bin" "$out"
+mkdir -p "$stage/bin" "$out" "$work"
 cp "$binaries/openstentor-desktop.exe" "$stage/OpenStentor.exe"
 cp "$binaries/openstentor.exe" "$stage/bin/openstentor.exe"
 cp "$root/LICENSE" "$stage/LICENSE.txt"
@@ -26,9 +27,33 @@ ls -l "$stage" "$stage/bin"
 
 7z a -tzip -mx=9 "$out/$name.zip" "$(cygpath -w "$stage")" >/dev/null
 
-# An MSI version is made of numbers only: 1.2.0-beta.1 becomes 1.2.0.
-wix build "$(cygpath -w "$here/openstentor.wxs")" -arch "$msi_arch" \
-    -d "Version=${version%%[-+~]*}" -d "Stage=$(cygpath -w "$stage")" \
-    -d "Icon=$(cygpath -w "$root/assets/icons/openstentor.ico")" \
-    -pdbtype none -o "$(cygpath -w "$out/$name.msi")"
+"$python" "$here/license-rtf.py" "$root/LICENSE" "$work/license.rtf"
+
+# Languages of the installer: the nine of the site. Each one is built from the same files and the
+# same pictures, then put in the English package as a transform that Windows picks by itself.
+# The nine builds share one product code, or the transforms would change which product it is.
+product_code=$("$python" -c "import sys, uuid; print(uuid.uuid5(uuid.NAMESPACE_URL, 'openstentor/' + sys.argv[1]).urn[9:].upper())" "$name-${GITHUB_SHA:-local}")
+cultures="en-US:1033 fr-FR:1036 de-DE:1031 es-ES:3082 it-IT:1040 nl-NL:1043 ru-RU:1049 zh-CN:2052 da-DK:1030"
+others=()
+for entry in $cultures; do
+    culture=${entry%%:*}
+    lcid=${entry##*:}
+    mkdir -p "$work/$culture"
+    # An MSI version is made of numbers only: 1.2.0-beta.1 becomes 1.2.0.
+    wix build "$(cygpath -w "$here/openstentor.wxs")" "$(cygpath -w "$here/ui.wxs")" \
+        -arch "$msi_arch" -ext WixToolset.UI.wixext -culture "$culture" \
+        -loc "$(cygpath -w "$here/loc/$culture.wxl")" \
+        -d "Version=${version%%[-+~]*}" -d "ProductCode=$product_code" -d "Stage=$(cygpath -w "$stage")" \
+        -d "Icon=$(cygpath -w "$root/assets/icons/openstentor.ico")" \
+        -d "Art=$(cygpath -w "$here/art")" -d "License=$(cygpath -w "$work/license.rtf")" \
+        -cc "$(cygpath -w "$work/cabs")" -pdbtype none -o "$(cygpath -w "$work/$culture/openstentor.msi")"
+    if [ "$culture" != en-US ]; then
+        wix msi transform -t language -o "$(cygpath -w "$work/$culture.mst")" \
+            "$(cygpath -w "$work/en-US/openstentor.msi")" "$(cygpath -w "$work/$culture/openstentor.msi")"
+        others+=("$lcid=$(cygpath -w "$work/$culture.mst")")
+    fi
+done
+powershell -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$here/embed-languages.ps1")" \
+    -Base "$(cygpath -w "$work/en-US/openstentor.msi")" -Output "$(cygpath -w "$out/$name.msi")" \
+    -Transforms "$(IFS=,; echo "${others[*]}")"
 ls -l "$out"

@@ -53,7 +53,7 @@ en sommige pagina’s zeggen nog "RØDE Central", wat nu de naam is van de apart
 | Geavanceerde editor, één pagina per APHEX-processor, live visualisatie | both | 1.0.0 | yes (sim) | Curven worden getekend voor de EQ, het filter, de gate, de de-esser en de compressor; gain reduction wordt niet getoond. |
 | Hoogdoorlaatfilter | both | 1.0.0 | yes (sim) | De betekenis van sommige vlaggen voor bereikuitbreiding is onbekend. |
 | Noise gate (threshold, attack, hold, release, range, hysteresis) | both | 1.0.0 | yes (sim) | De weergegeven eenheden worden nog gekalibreerd. Labels gecorrigeerd in 1.0.6. |
-| De-esser | both | 1.0.0 | yes (sim) | |
+| De-esser (tegen scherpe s-klanken) | both | 1.0.0 | yes (sim) | |
 | Compressor | both | 1.0.0 | yes (sim) | Behandeling van de ratio opgelost in 1.6.3 en 1.7.0. Weergavecurve van de ratio niet bevestigd. |
 | Parametrische EQ met drie banden (low shelf, mid bell, high bell, gain, Q) | both | 1.0.0 | yes (sim) | |
 | Aural Exciter | both | 1.0.0 | yes (sim) | Ruisprobleem opgelost in 1.5.2. |
@@ -118,7 +118,7 @@ en sommige pagina’s zeggen nog "RØDE Central", wat nu de naam is van de apart
 | Geluidspad: Replay of Continue (in Toggle) | both | 1.0.2 | yes (sim) | |
 | Geluidspad: begin en einde bijsnijden, in- en uitfaden, scrubber | both | 1.0.0 | yes (sim) | Eigen pagina. |
 | Geluidspad: trim (gain) per pad | both | 1.3.2 | yes (sim) | Trim blijft sinds 1.4.4 behouden na herstarts. |
-| Geluidspad: rechtstreeks in een pad opnemen vanuit de mixer | console | 1.0.0 | no | |
+| Geluidspad: rechtstreeks in een pad opnemen vanuit de mixer | console | 1.0.0 | yes (sim) | De computer neemt op uit de main mix, uit één kanaal of uit het eigen geluid van de computer en zet het dan op het pad. Eerst op Linux. |
 | Geluidspad: back-channel-routing, inclusief CallMe | both | 1.6.4 | no | |
 | Effectpad: één microfoonkanaal kiezen (één per pad sinds 1.1.1) | both | 1.1.1 | yes (sim) | Vier microfoons en twee draadloze kanalen kunnen worden gekozen. |
 | Effectpad: vergrendelend (latching) of kortstondig | both | 1.0.0 | yes (sim) | |
@@ -150,11 +150,11 @@ en sommige pagina’s zeggen nog "RØDE Central", wat nu de naam is van de apart
 | Multitrack op microSD / USB: uit, pre-fader of post-fader | both | 1.0.0 | yes (sim) | |
 | Processing omzeilen in multitrackbestanden | console | 1.0.0 | yes (sim) | Het bestand met de hoofdmix blijft bewerkt. |
 | Multitrackinhoud volgt de indeling van de mixerkanalen (CallMe en Wireless inbegrepen) | console | 1.7.3 | no | CallMe-kanalen zitten niet in de USB-multitrack. |
-| Opnamelijst en afspelen op het apparaat, sprongen van 15 s en 30 s, sprongen naar markeringen | console | 1.0.0 | partial | De lijst en afspelen of stoppen zijn er; de sprongen niet. |
-| Niet-destructief bijsnijden en faden op het apparaat | console | 1.0.0 | no | |
-| Opnames verwijderen (op de console of vanuit de app) | both | 1.0.0 | no | |
+| Opnamelijst en afspelen op het apparaat, sprongen van 15 s en 30 s, sprongen naar markeringen | console | 1.0.0 | partial | Op de console: de lijst, afspelen en stoppen. Op de kopieën: afspelen vanaf elke plek, sprongen van 15 en 30 seconden, 1x tot 2x, markers. |
+| Niet-destructief bijsnijden en faden op het apparaat | console | 1.0.0 | partial | Gebeurt op de kopieën op de computer, die nooit worden gewijzigd: de sneden worden bij het exporteren toegepast. |
+| Opnames verwijderen (op de console of vanuit de app) | both | 1.0.0 | partial | Een kopie op de computer gaat naar de prullenbak; verwijderen op de console doe je op de console. |
 | Opnames downloaden van de SD-kaart | app | 1.0.0 | yes (sim) | Elk bestand wordt na het kopiëren gecontroleerd. |
-| Exporteren met platformpresets of eigen formaat, samplefrequentie, bitrate, loudness; bijsnijden; batchexport | app | - | partial | Exporteren naar WAV, FLAC, MP3, AAC of Opus, apart of gemengd in één bestand; geen loudness, preset of bijsnijden. |
+| Exporteren met platformpresets of eigen formaat, samplefrequentie, bitrate, loudness; bijsnijden; batchexport | app | - | partial | WAV, FLAC, MP3, AAC of Opus, met het volume dat podcasts of videosites vragen, met sneden, hoes en hoofdstukken; geen keuze van de samplefrequentie. |
 | USB-multitrack naar een DAW: 16 kanalen | both | 1.0.0 | no | Linux: PipeWire maakt het apparaat zichtbaar. |
 | REC-knop stuurt MIDI CC 17 (kanaal 1) om een DAW te starten | console | 1.0.0 | no | |
 | Opnames uploaden naar RØDECaster Studio | both | 1.8.0 beta | out of scope | Clouddienst van RØDE; buiten bereik. |
@@ -271,10 +271,10 @@ en sommige pagina’s zeggen nog "RØDE Central", wat nu de naam is van de apart
 | Functie | Waar officieel | Sinds FW | OpenStentor nu | Opmerkingen |
 |---|---|---|---|---|
 | Stream Deck-bediening via MIDI | none (help article) | - | partial | Een Stream Deck kan opdrachten van OpenStentor uitvoeren; het loopt niet via MIDI. |
-| Sneltoetsen en scripts die door pads worden geactiveerd | none | - | partial | Pads kunnen opdrachten uitvoeren via MIDI-koppelingen; globale sneltoetsen zijn er niet. |
+| Sneltoetsen en scripts die door pads worden geactiveerd | none | - | partial | Pads voeren opdrachten uit via MIDI-koppelingen. Globale sneltoetsen werken waar het bureaublad ze aanbiedt (GNOME 48 en nieuwer, KDE). |
 | Opdrachtregel: `save-show`, `info` | none | - | yes (sim) | Geen officiële functie. |
-| Systeemvak, starten bij inloggen, meldingen bij loskoppelen | none | - | partial | Starten bij het inloggen wordt op elk systeem aangeboden en het systeemvakpictogram op Linux; bureaubladmeldingen niet. |
-| macOS en Windows | app | - | partial | Er zijn builds voor beide, maar ze zijn nooit op een echte machine uitgevoerd. |
+| Systeemvak, starten bij inloggen, meldingen bij loskoppelen | none | - | yes (sim) | Elke melding heeft haar eigen schakelaar. GNOME toont zonder zijn extensie geen pictogram in het systeemvak. |
+| macOS en Windows | app | - | partial | Beide worden op testmachines geïnstalleerd en geopend; geen van beide is al met een console gebruikt. |
 
 ## Bewust niet overgenomen
 

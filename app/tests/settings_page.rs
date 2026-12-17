@@ -258,7 +258,7 @@ fn the_first_result_of_the_search_opens_its_section() {
 fn only_the_group_of_the_open_section_lists_its_sections() {
     let ui = wired_window(1280.0, 800.0);
     let page = ui.global::<SettingsPage>();
-    page.set_section(10);
+    page.set_section(12);
     assert!(listed(&ui, "Diagnostics") && !listed(&ui, "Firmware"));
     page.set_section(0);
     assert!(listed(&ui, "Firmware") && !listed(&ui, "Diagnostics"));
@@ -268,12 +268,12 @@ fn only_the_group_of_the_open_section_lists_its_sections() {
 fn on_a_narrow_window_the_name_of_the_section_opens_the_list() {
     let ui = wired_window(900.0, 600.0);
     let page = ui.global::<SettingsPage>();
-    page.set_section(10);
+    page.set_section(12);
     assert!(!listed(&ui, "Diagnostics") && !listed(&ui, "Firmware"));
     click(&ui, "Section: Remote control");
     assert!(listed(&ui, "Diagnostics"));
     click(&ui, "Diagnostics");
-    assert_eq!(page.get_section(), 14);
+    assert_eq!(page.get_section(), 16);
     assert!(!listed(&ui, "Diagnostics"));
 }
 

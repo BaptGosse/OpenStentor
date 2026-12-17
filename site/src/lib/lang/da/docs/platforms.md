@@ -52,6 +52,8 @@ ikke.
 | Papirkurv | freedesktop | Papirkurv | Papirkurv | freedesktop |
 | Start ved login | skrivebordsfil | registreringsdatabasens nøgle `Run` | startagent | skrivebordsfil |
 | Ikon i meddelelsesfeltet, så programmet bliver åbent uden et vindue | ja | nej | nej | nej |
+| Beskeder på skrivebordet | skrivebordets tjeneste | en toast lavet af PowerShell, uden knap | `osascript`, uden knap | skrivebordets tjeneste |
+| Globale tastaturgenveje | portalen GlobalShortcuts, hvor skrivebordet har den | ingen: siden giver kommandoen, der skal knyttes | ingen: siden giver kommandoen, der skal knyttes | portalen GlobalShortcuts, hvor skrivebordet har den |
 | Konvertering af lyd | ffmpeg | ffmpeg | ffmpeg | ffmpeg |
 
 ## Beskyttelse mod, at konsollen fryser

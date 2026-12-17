@@ -42,7 +42,17 @@ export component Row inherits Findable {
     in property <length> label-width: Ui.compact ? 200px : 248px;
     in property <length> row-height: 56px;
     property <bool> stack: self.width < 620px;
+    /// Height of the name when it sits beside the control and takes more than one line.
+    out property <length> label-need: root.stack ? 0px : label-probe.preferred-height + 4px;
     min-height: root.row-height;
+    label-probe := Text {
+        visible: false;
+        width: root.label-width;
+        text: root.label;
+        font-size: Theme.text-strong;
+        font-weight: Theme.heavy;
+        wrap: word-wrap;
+    }
     if root.tip != "": Rectangle {
         Tooltip {
             Tip {
@@ -131,7 +141,7 @@ export component ReadRow inherits Row {
     key: root.entry.key;
     label: root.entry.label;
     visible: !root.entry.raw-only || Ui.advanced;
-    height: self.visible ? self.preferred-height : 0px;
+    height: self.visible ? max(self.preferred-height, self.label-need) : 0px;
     VerticalLayout {
         alignment: center;
         spacing: 2px;

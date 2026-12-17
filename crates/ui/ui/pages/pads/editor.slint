@@ -8,6 +8,10 @@ import { TypeBar } from "kinds.slint";
 export component PadActions inherits HorizontalLayout {
     /// The pad open has a sound that can be saved.
     in property <bool> can-save: false;
+    /// The pad open is empty or a sound pad, so a recording can be put on it.
+    in property <bool> can-record: false;
+    /// Icons with their tooltips instead of words, when the title needs the room.
+    in property <bool> iconic: Ui.compact;
     /// Where the board menu should open: the bottom left corner of its key, in window coordinates.
     callback board-pressed(length, length);
     /// Where the menu of the save should open, as for the board.
@@ -16,36 +20,109 @@ export component PadActions inherits HorizontalLayout {
     VerticalLayout {
         alignment: center;
         Button {
-            text: Ui.compact ? "" : @tr("Add sounds");
+            text: root.iconic ? "" : @tr("Add sounds");
             icon: Icons.plus;
             label: @tr("Add sounds");
+            cut-text: root.iconic ? @tr("Add sounds") : "";
             height: Ui.compact ? Theme.control-compact : Theme.control;
             enabled: !PadsPage.session-active;
             tip: @tr("Choose several sound files at once. The console's controls pause for a few seconds when they are sent.");
             clicked => { PadsPage.add-sounds(); }
         }
     }
+    if root.can-record: VerticalLayout {
+        alignment: center;
+        Button {
+            text: root.iconic ? "" : @tr("Record");
+            icon: Icons.record;
+            label: @tr("Record a sound for this pad");
+            cut-text: root.iconic ? @tr("Record") : "";
+            height: Ui.compact ? Theme.control-compact : Theme.control;
+            enabled: !PadsPage.session-active && PadsPage.record-supported;
+            tip: PadsPage.record-supported ? @tr("Record a sound from the console or from this computer, then put it on this pad.") : PadsPage.record-blocked;
+            clicked => { PadsPage.open-record(); }
+        }
+    }
     if root.can-save: VerticalLayout {
         alignment: center;
         save := Button {
-            text: Ui.compact ? "" : @tr("Save sound");
+            text: root.iconic ? "" : @tr("Save sound");
             icon: Icons.download;
             label: @tr("Save to this computer");
             height: Ui.compact ? Theme.control-compact : Theme.control;
-            tip: Ui.compact ? @tr("Save to this computer") : @tr("Save the sound of this pad to this computer, whole or cut at its limits.");
+            tip: root.iconic ? @tr("Save to this computer") : @tr("Save the sound of this pad to this computer, whole or cut at its limits.");
             clicked => { root.save-pressed(save.absolute-position.x, save.absolute-position.y + save.height + 4px); }
         }
     }
     VerticalLayout {
         alignment: center;
         board := Button {
-            text: Ui.compact ? "" : @tr("Board");
-            icon: Ui.compact ? Icons.more : Icons.none;
+            text: root.iconic ? "" : @tr("Board");
+            icon: root.iconic ? Icons.more : Icons.none;
             label: @tr("Board");
             height: Ui.compact ? Theme.control-compact : Theme.control;
-            tip: Ui.compact ? @tr("Board") : "";
+            tip: root.iconic ? @tr("Board") : "";
             clicked => { root.board-pressed(board.absolute-position.x, board.absolute-position.y + board.height + 4px); }
         }
+    }
+}
+
+/// A title that takes the room it has: whole in three sizes, then on two lines in a small one.
+export component FitHeading inherits Rectangle {
+    in property <string> text;
+    property <length> big: Ui.compact ? Theme.text-title-compact : Theme.text-title;
+    property <length> room;
+    property <bool> big-fits: probe-big.preferred-width <= root.room;
+    property <bool> mid-fits: probe-mid.preferred-width <= root.room;
+    property <bool> small-fits: probe-small.preferred-width <= root.room;
+    horizontal-stretch: 1;
+    min-width: 0px;
+    changed width => { root.room = root.width; }
+    init => { root.room = root.width; }
+    probe-big := Text {
+        visible: false;
+        text: root.text;
+        font-size: root.big;
+        font-weight: Theme.heavy;
+        letter-spacing: Theme.tracking-title * self.font-size;
+    }
+
+    probe-mid := Text {
+        visible: false;
+        text: root.text;
+        font-size: root.big * 0.77;
+        font-weight: Theme.heavy;
+        letter-spacing: Theme.tracking-title * self.font-size;
+    }
+
+    probe-small := Text {
+        visible: false;
+        text: root.text;
+        font-size: root.big * 0.6;
+        font-weight: Theme.heavy;
+        letter-spacing: Theme.tracking-title * self.font-size;
+    }
+
+    if root.small-fits: Text {
+        width: 100%;
+        height: 100%;
+        text: root.text;
+        color: Theme.legend;
+        font-size: root.big-fits ? root.big : root.mid-fits ? root.big * 0.77 : root.big * 0.6;
+        font-weight: Theme.heavy;
+        letter-spacing: Theme.tracking-title * self.font-size;
+        vertical-alignment: center;
+    }
+    if !root.small-fits: Text {
+        width: 100%;
+        height: 100%;
+        text: root.text;
+        color: Theme.legend;
+        font-size: root.big * 0.45;
+        font-weight: Theme.heavy;
+        letter-spacing: Theme.tracking-title * self.font-size;
+        vertical-alignment: center;
+        wrap: word-wrap;
     }
 }
 
@@ -59,10 +136,11 @@ export component PadTitle inherits Rectangle {
     property <bool> renaming: false;
     property <bool> edit-focused: name-edit.focused;
     property <length> big: Ui.compact ? Theme.text-title-compact : Theme.text-title;
-    property <length> room: name-box.width - (root.pad.present ? 84px : 0px);
+    /// A width equal to the text to the pixel can cut its last word: 4px are kept aside.
+    property <length> room: name-box.width - (root.pad.present ? 84px : 0px) - 4px;
     property <length> name-size: probe-big.preferred-width <= root.room ? root.big : probe-mid.preferred-width <= root.room ? root.big * 0.77 : root.big * 0.6;
     property <length> text-width: root.name-size == root.big ? probe-big.preferred-width : root.name-size == root.big * 0.77 ? probe-mid.preferred-width : probe-small.preferred-width;
-    property <length> fit-width: min(root.text-width, max(0px, root.room));
+    property <length> fit-width: min(root.text-width, max(0px, root.room)) + 4px;
     property <string> shown: root.pad.present ? (root.pad.name == "" ? @tr("Untitled") : root.pad.name) : @tr("Empty pad");
     height: Ui.compact ? 40px : 48px;
     changed index => { root.renaming = false; }

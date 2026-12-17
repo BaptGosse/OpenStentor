@@ -4,6 +4,7 @@
 //! session manager honours the way volume controls do. Nothing here restarts or reconfigures
 //! PipeWire.
 
+use openstentor_i18n::tr;
 use std::sync::Arc;
 
 use crate::apps::{Direction, PinReason, Stream};
@@ -46,14 +47,14 @@ impl Controller {
     pub fn playback_node<'g>(graph: &'g Graph, channel: PlaybackChannel) -> Result<&'g Node, Error> {
         let console = Console::detect(graph).ok_or_else(|| Error::ChannelUnavailable {
             channel: channel.display_name().to_owned(),
-            hint: "PipeWire does not see the console.".to_owned(),
+            hint: tr!("PipeWire does not see the console."),
         })?;
         let channel_node = console.playback_node(channel).ok_or_else(|| Error::ChannelUnavailable {
             channel: channel.display_name().to_owned(),
             hint: if console.card.mode.supports_channel_routing() {
-                "Check the card profile.".to_owned()
+                tr!("Check the card profile.")
             } else {
-                "The console is not in dynamic multitrack mode; see the diagnosis.".to_owned()
+                tr!("The console is not in dynamic multitrack mode; see the diagnosis.")
             },
         })?;
         graph.node(channel_node.node_id).ok_or_else(|| Error::NotFound(channel.display_name().to_owned()))
@@ -63,11 +64,11 @@ impl Controller {
     pub fn capture_node<'g>(graph: &'g Graph, channel: CaptureChannel) -> Result<&'g Node, Error> {
         let console = Console::detect(graph).ok_or_else(|| Error::ChannelUnavailable {
             channel: channel.display_name(),
-            hint: "PipeWire does not see the console.".to_owned(),
+            hint: tr!("PipeWire does not see the console."),
         })?;
         let channel_node = console.capture_node(channel).ok_or_else(|| Error::ChannelUnavailable {
             channel: channel.display_name(),
-            hint: "Check the card profile and the console's USB mode.".to_owned(),
+            hint: tr!("Check the card profile and the console's USB mode."),
         })?;
         graph.node(channel_node.node_id).ok_or_else(|| Error::NotFound(channel.display_name()))
     }
@@ -96,24 +97,27 @@ impl Controller {
 
     /// Moves a stream to a sink (playback) or a source (capture) node.
     pub fn move_stream(&self, graph: &Graph, stream: &Stream, target: NodeId) -> Result<MoveOutcome, Error> {
-        let stream_node =
-            graph.node(stream.node_id).ok_or_else(|| Error::NotFound("the stream".to_owned()))?;
+        let stream_node = graph.node(stream.node_id).ok_or_else(|| Error::NotFound(tr!("the stream")))?;
         if stream_node.serial != Some(stream.serial) {
-            return Err(Error::NotFound("the stream".to_owned()));
+            return Err(Error::NotFound(tr!("the stream")));
         }
-        let target_node =
-            graph.node(target).ok_or_else(|| Error::NotFound("the target device".to_owned()))?;
+        let target_node = graph.node(target).ok_or_else(|| Error::NotFound(tr!("the target device")))?;
         let compatible = match stream.direction {
             Direction::Playback => target_node.is_sink(),
             Direction::Capture => target_node.is_source(),
         };
         if !compatible {
-            return Err(Error::Invalid(format!(
-                "\"{}\" cannot receive this stream: a {} stream needs a {}.",
-                target_node.label(),
-                if stream.direction == Direction::Playback { "playback" } else { "capture" },
-                if stream.direction == Direction::Playback { "sink" } else { "source" },
-            )));
+            return Err(Error::Invalid(if stream.direction == Direction::Playback {
+                tr!(
+                    "\"{label}\" cannot receive this stream: a playback stream needs a sink.",
+                    label = target_node.label()
+                )
+            } else {
+                tr!(
+                    "\"{label}\" cannot receive this stream: a capture stream needs a source.",
+                    label = target_node.label()
+                )
+            }));
         }
         let serial = target_node.serial.ok_or_else(|| Error::NotFound(target_node.label().to_owned()))?;
         let id = stream.node_id.to_string();
@@ -132,7 +136,7 @@ impl Controller {
     /// Sets a stream's volume on the scale volume controls show (1.0 is 100 %).
     pub fn set_stream_volume(&self, stream: &Stream, perceptual: f32) -> Result<(), Error> {
         if !perceptual.is_finite() {
-            return Err(Error::Invalid("the volume is not a number".to_owned()));
+            return Err(Error::Invalid(tr!("the volume is not a number")));
         }
         let value = perceptual.clamp(0.0, MAX_VOLUME);
         self.run(Tool::Wpctl, &["set-volume", &stream.node_id.to_string(), &format!("{value:.3}")])

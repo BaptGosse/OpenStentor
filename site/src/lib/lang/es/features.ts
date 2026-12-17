@@ -10,22 +10,27 @@ export const FEATURES: FeaturesCopy = {
 		pads: {
 			title: 'Dale forma a cada sonido.',
 			text: 'Corta el silencio, aplica fundidos de entrada y de salida y decide qué hace cada pulsación. Los pads están donde tus dedos los esperan, con los colores de la consola.',
-			alt: 'La página Pads: los ocho pads de colores de un banco y la forma de onda de «Applause», con sus tiradores de recorte y sus fundidos.'
+			alt: 'La página Pads: los ocho pads de colores de un banco y el sonido «Applause», con sus tiradores de recorte y de fundido, su ganancia y lo que hace cada pulsación.'
 		},
 		mixes: {
 			title: 'Decide qué oye cada uno.',
 			text: 'Elige una salida y ajusta su mezcla. Un cursor dibujado solo con el contorno sigue a su fader. Uno blanco tiene un nivel propio, solo para esos oídos.',
-			alt: 'La página Mixes: los auriculares, los altavoces y las llamadas arriba, y un fader por cada fuente que se oye en «Headphones 2».'
+			alt: 'La página Mezclas: los auriculares, los altavoces y las llamadas arriba, y un fader por cada fuente que se oye en los primeros auriculares.'
 		},
 		recordings: {
 			title: 'Comprueba que está grabando.',
 			text: 'El tiempo, en grande, dentro de un anillo que cuenta los segundos, y las horas que aún le caben a la tarjeta. Marca las grabaciones que quieras y cópialas.',
-			alt: 'La página Recordings: un anillo rojo alrededor del tiempo, 47:12, con Stop y Marker, y la lista de las grabaciones de la tarjeta.'
+			alt: 'La página Grabaciones mientras la consola graba: un anillo rojo alrededor del tiempo, con los botones de detener y de marcador, y la lista de las grabaciones de la tarjeta.'
+		},
+		cuts: {
+			title: 'Quita lo que salió mal.',
+			text: 'Escucha tu copia, corta el inicio, el final o un pasaje y expórtala al volumen que piden los pódcast. La copia en sí no cambia nunca.',
+			alt: 'Un episodio abierto en la página Grabaciones: su forma de onda en colores, con los marcadores, los pasajes ya cortados y otro a punto de desaparecer.'
 		},
 		computer: {
 			title: 'Pon cada aplicación en un fader.',
 			text: 'Arrastra la música, el juego o la llamada al fader que quieras. Cada una conserva su propio volumen. Para Linux, con PipeWire.',
-			alt: 'La página Computer: una columna por cada fader y la aplicación de música arrastrada hacia la columna Music.'
+			alt: 'La página PC: una columna por cada fader, con las aplicaciones que suenan en él y el volumen de cada una.'
 		},
 		shows: {
 			title: 'Mira un show antes de recuperarlo.',

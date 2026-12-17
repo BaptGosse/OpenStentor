@@ -1,5 +1,6 @@
 //! Background thread that finds the console, keeps the session alive and runs commands.
 
+use openstentor_i18n::tr;
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -386,8 +387,9 @@ fn save_show_with<T: Transport>(
     sounds: &std::path::Path,
     request: SaveShow,
 ) -> Result<PathBuf, String> {
-    let mut show =
-        backend.snapshot(request.include_sensitive).ok_or("the console state is not available yet")?;
+    let mut show = backend
+        .snapshot(request.include_sensitive)
+        .ok_or_else(|| tr!("the console state is not available yet"))?;
     if let Some(name) = request.name.filter(|n| !n.trim().is_empty()) {
         show.name = name.trim().to_string();
     }
@@ -482,7 +484,8 @@ impl Held {
                     | Command::Allow(_)),
                 ) => self.queue.push_back(command),
                 Ok(other) => {
-                    self.ignored += usize::from(connection::decline(notify, other, "a restore is running"));
+                    self.ignored +=
+                        usize::from(connection::decline(notify, other, &tr!("a restore is running")));
                 }
             }
         }
@@ -577,7 +580,7 @@ fn serve_loop<T: Transport>(
                     notify(Update::Saved(save_show_with(backend, shows_dir, &ctx.convert_dir(), request)));
                 }
                 Ok(command @ (Command::Restore(_) | Command::UndoRestore(_))) if transfers.is_busy() => {
-                    connection::decline(notify, command, "a transfer is running; wait for its end");
+                    connection::decline(notify, command, &tr!("a transfer is running; wait for its end"));
                 }
                 Ok(Command::Restore(job)) => {
                     let controls = job.controls.clone();

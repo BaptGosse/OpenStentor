@@ -30,6 +30,15 @@ pub struct Preferences {
     /// Keeps running in the background when the window is closed.
     pub keep_in_background: bool,
     pub start_hidden: bool,
+    /// Notifications of the desktop: the console went away during a recording, the recording space
+    /// is nearly full, a recording ended, a long copy or export finished, the console is back.
+    pub notify_lost: bool,
+    pub notify_full: bool,
+    pub notify_ended: bool,
+    pub notify_copied: bool,
+    pub notify_back: bool,
+    /// The global shortcuts were chosen once: the portal is asked for them again at each start.
+    pub shortcuts_chosen: bool,
     /// Serves the local control socket, which also keeps the application to one instance.
     pub api_socket: bool,
     /// Address the network bridges listen on; only this computer by default.
@@ -65,6 +74,12 @@ impl Default for Preferences {
             backups_kept: 20,
             keep_in_background: false,
             start_hidden: false,
+            notify_lost: true,
+            notify_full: true,
+            notify_ended: true,
+            notify_copied: true,
+            notify_back: false,
+            shortcuts_chosen: false,
             api_socket: true,
             bridge_listen: "127.0.0.1".into(),
             websocket_enabled: false,
@@ -159,6 +174,18 @@ mod tests {
         ] {
             assert!(prefs.capabilities().has(capability), "{}", capability.name());
         }
+    }
+
+    #[test]
+    fn only_the_return_of_the_console_is_silent_at_first() {
+        let defaults = Preferences::default();
+        assert!(
+            defaults.notify_lost && defaults.notify_full && defaults.notify_ended && defaults.notify_copied
+        );
+        assert!(!defaults.notify_back);
+        assert!(!defaults.shortcuts_chosen);
+        let loaded: Preferences = serde_json::from_str(r#"{ "advanced": true }"#).expect("parse");
+        assert!(loaded.notify_lost && !loaded.notify_back);
     }
 
     #[test]

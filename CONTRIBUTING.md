@@ -128,9 +128,11 @@ console in a state that only a restart cures. So:
 
 ## Translations
 
-The website is being translated into nine languages, and the interface comes next. The guide for translators arrives
-with them. A native
-speaker who reads a translation is worth more than a new language.
+The website is being translated into nine languages, and so is the application: English, French, German, Dutch,
+Italian, Spanish, Simplified Chinese, Russian and Danish. One file per language holds every text of the
+application, and `just translations` keeps them in step with the code. The guide for translators is
+[docs/translating-app.md](docs/translating-app.md). A native speaker who reads a translation is worth more
+than a new language.
 
 ## Licence of your contribution
 

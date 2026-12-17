@@ -5,6 +5,7 @@
 //! nothing). Preamp settings live on the source, not on the channel. Inputs are always located
 //! by `inputId`, never by position among the root's children.
 
+use openstentor_i18n::{tr, tr_noop};
 use std::ops::RangeInclusive;
 
 use openstentor_protocol::{Change, Node, Value};
@@ -42,10 +43,10 @@ pub const NOT_APPLICABLE: i64 = -1;
 coded_enum! {
     /// `inputMicrophoneType`: the setting the user chooses. `inputType` follows from it.
     pub enum MicrophoneType {
-        0 => LineIn, "Line in", Confirmed;
-        1 => Instrument, "Instrument", Confirmed;
-        2 => Dynamic, "Dynamic", Confirmed;
-        3 => Condenser, "Condenser", Confirmed;
+        0 => LineIn, tr_noop!("Line in"), Confirmed;
+        1 => Instrument, tr_noop!("Instrument"), Confirmed;
+        2 => Dynamic, tr_noop!("Dynamic"), Confirmed;
+        3 => Condenser, tr_noop!("Condenser"), Confirmed;
         4 => PodMic, "PodMic", Confirmed;
         5 => Broadcaster, "Broadcaster", Confirmed;
         6 => Procaster, "Procaster", Confirmed;
@@ -54,7 +55,7 @@ coded_enum! {
         9 => Re20, "RE20", Confirmed;
         10 => Sm7b, "SM7B", Confirmed;
         /// Set by the console for a paired transmitter, never offered.
-        11 => Wireless, "Wireless", Confirmed;
+        11 => Wireless, tr_noop!("Wireless"), Confirmed;
     }
 }
 
@@ -112,19 +113,19 @@ impl MicrophoneType {
 coded_enum! {
     /// `inputType`: the signal path the console derived from the microphone type. Never written.
     pub enum SignalPath {
-        -1 => None, "No preamp", Confirmed;
-        0 => Microphone, "Microphone", Confirmed;
-        1 => Instrument, "Instrument", Confirmed;
-        2 => Line, "Line", Confirmed;
-        3 => Wireless, "Wireless", Confirmed;
+        -1 => None, tr_noop!("No preamp"), Confirmed;
+        0 => Microphone, tr_noop!("Microphone"), Confirmed;
+        1 => Instrument, tr_noop!("Instrument"), Confirmed;
+        2 => Line, tr_noop!("Line"), Confirmed;
+        3 => Wireless, tr_noop!("Wireless"), Confirmed;
     }
 }
 
 coded_enum! {
     /// `inputPower`: 48 V phantom power.
     pub enum Phantom {
-        -1 => Unavailable, "Not available", Confirmed;
-        0 => Off, "Off", Confirmed;
+        -1 => Unavailable, tr_noop!("Not available"), Confirmed;
+        0 => Off, tr_noop!("Off"), Confirmed;
         1 => On, "48 V", Confirmed;
     }
 }
@@ -132,16 +133,16 @@ coded_enum! {
 coded_enum! {
     /// `txGainAssist` of a wireless transmitter.
     pub enum GainAssist {
-        0 => Auto, "Auto", Decoded;
-        1 => Dynamic, "Dynamic", Decoded;
-        2 => Off, "Off", Decoded;
+        0 => Auto, tr_noop!("Auto"), Decoded;
+        1 => Dynamic, tr_noop!("Dynamic"), Decoded;
+        2 => Off, tr_noop!("Off"), Decoded;
     }
 }
 
 coded_enum! {
     /// `txDeviceType`: the model of a paired wireless transmitter.
     pub enum TransmitterModel {
-        -1 => None, "None", Confirmed;
+        -1 => None, tr_noop!("None"), Confirmed;
         0 => WirelessGoII, "Wireless GO II", Likely;
         1 => WirelessPro, "Wireless PRO", Likely;
         2 => WirelessMe, "Wireless ME", Likely;
@@ -251,6 +252,33 @@ impl Source {
         }
     }
 
+    /// [`Source::name`] in the language in force, for the screen. The names of the virtual
+    /// channels (Game, Music, Virtual A and B) are the console's own and stay as they are.
+    pub fn shown(self) -> String {
+        match self {
+            Source::None => tr!("None"),
+            Source::Combo(n) => tr!("Input {number}", number = n),
+            Source::Pair(n) => tr!("Inputs {first}+{second}", first = n, second = n + 1),
+            Source::Usb1 => tr!("USB 1"),
+            Source::Usb1Chat => tr!("USB 1 chat"),
+            Source::Usb2 => tr!("USB 2"),
+            Source::Bluetooth => tr!("Bluetooth"),
+            Source::Pads => tr!("Sound pads"),
+            Source::Wireless(n) => tr!("Wireless {number}", number = n),
+            Source::Video(n) => tr!("Video channel {number}", number = n),
+            Source::Unknown(id) => tr!("Source {number}", number = id + 1),
+            other => other.name(),
+        }
+    }
+
+    /// [`Source::shown`], with the headset input of a Duo named as such.
+    pub fn shown_on(self, layout: &Layout) -> String {
+        match self {
+            Source::Combo(2) if layout.model == crate::layout::Model::Duo => tr!("Headset"),
+            other => other.shown(),
+        }
+    }
+
     /// [`Source::name`], with the headset input of a Duo named as such.
     pub fn name_on(self, layout: &Layout) -> String {
         match self {
@@ -282,6 +310,11 @@ pub struct SourceLabel {
 pub fn source_label(id: i64) -> SourceLabel {
     let source = Source::from_id(id);
     SourceLabel { text: source.name(), certainty: source.certainty() }
+}
+
+/// The name of an input id in the language in force, for the screen.
+pub fn source_shown(id: i64) -> String {
+    Source::from_id(id).shown()
 }
 
 /// A typed view of one `INPUTSOURCE` node. Missing properties are `None`.
@@ -672,10 +705,10 @@ impl MicrophoneType {
     /// The microphone, as a person names it. Generic types say what they are.
     pub fn model(self) -> &'static str {
         match self {
-            MicrophoneType::LineIn => "Line in",
-            MicrophoneType::Instrument => "Instrument",
-            MicrophoneType::Dynamic => "Dynamic microphone",
-            MicrophoneType::Condenser => "Condenser microphone",
+            MicrophoneType::LineIn => tr_noop!("Line in"),
+            MicrophoneType::Instrument => tr_noop!("Instrument"),
+            MicrophoneType::Dynamic => tr_noop!("Dynamic microphone"),
+            MicrophoneType::Condenser => tr_noop!("Condenser microphone"),
             MicrophoneType::PodMic => "RØDE PodMic",
             MicrophoneType::Broadcaster => "RØDE Broadcaster",
             MicrophoneType::Procaster => "RØDE Procaster",
@@ -683,9 +716,14 @@ impl MicrophoneType {
             MicrophoneType::Nt1A => "RØDE NT1-A",
             MicrophoneType::Re20 => "Electro-Voice RE20",
             MicrophoneType::Sm7b => "Shure SM7B",
-            MicrophoneType::Wireless => "Wireless transmitter",
-            MicrophoneType::Unknown(_) => "Unknown type",
+            MicrophoneType::Wireless => tr_noop!("Wireless transmitter"),
+            MicrophoneType::Unknown(_) => tr_noop!("Unknown type"),
         }
+    }
+
+    /// [`MicrophoneType::model`] in the language in force; the names of models stay as they are printed.
+    pub fn model_shown(self) -> String {
+        openstentor_i18n::translate("", self.model())
     }
 
     pub fn family(self) -> MicrophoneFamily {
@@ -755,8 +793,8 @@ impl GainStage {
 
     pub fn label(self) -> &'static str {
         match self {
-            GainStage::Microphone | GainStage::Line | GainStage::Instrument => "Gain",
-            GainStage::Digital => "Level",
+            GainStage::Microphone | GainStage::Line | GainStage::Instrument => tr_noop!("Gain"),
+            GainStage::Digital => tr_noop!("Level"),
         }
     }
 

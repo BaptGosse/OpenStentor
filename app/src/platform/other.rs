@@ -7,6 +7,10 @@ use openstentor_device::place::Owner;
 
 use crate::worker::MeterFrame;
 
+#[path = "notify_dbus.rs"]
+pub mod notify;
+#[path = "portal_shortcuts.rs"]
+pub mod shortcuts;
 #[path = "no_icon.rs"]
 pub mod tray;
 

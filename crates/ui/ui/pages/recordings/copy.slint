@@ -86,7 +86,7 @@ export component CopySide inherits HorizontalLayout {
             alignment: center;
             spacing: Theme.s4;
             if RecordingsPage.copy-busy: Button {
-                width: 170px;
+                min-width: 170px;
                 text: @tr("Cancel");
                 label: @tr("Cancel the copy");
                 tip: @tr("What was copied stays; copying again continues where it stopped");
@@ -95,7 +95,7 @@ export component CopySide inherits HorizontalLayout {
                 }
             }
             if RecordingsPage.copy-finished: Button {
-                width: 170px;
+                min-width: 170px;
                 text: @tr("Open folder");
                 icon: Icons.folder;
                 clicked => {
@@ -103,7 +103,7 @@ export component CopySide inherits HorizontalLayout {
                 }
             }
             if RecordingsPage.copy-finished: Button {
-                width: 170px;
+                min-width: 170px;
                 text: @tr("Done");
                 kind: ButtonKind.main;
                 clicked => {

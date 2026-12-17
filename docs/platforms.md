@@ -50,8 +50,10 @@ not supported.
 | WebSocket and OSC | yes | yes | yes | yes |
 | File dialog | zenity or kdialog | Windows | macOS | zenity or kdialog |
 | Trash | freedesktop | Recycle Bin | Trash | freedesktop |
-| Start at login | desktop entry | registry `Run` key | launch agent | desktop entry |
+| Start at login | desktop entry | registry `Run` key, the startup task of the package in an MSIX | launch agent | desktop entry |
 | Icon in the notification area, to stay open without a window | yes | no | no | no |
+| Desktop notifications | the service of the desktop | a toast made by PowerShell, no button | `osascript`, no button | the service of the desktop |
+| Global keyboard shortcuts | the GlobalShortcuts portal, where the desktop has it | none: the page gives the command to bind | none: the page gives the command to bind | the GlobalShortcuts portal, where the desktop has it |
 | Sound conversion | ffmpeg | ffmpeg | ffmpeg | ffmpeg |
 
 ## Freeze protection

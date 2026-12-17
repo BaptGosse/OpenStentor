@@ -4,7 +4,7 @@ import type { DownloadCopy, HomeCopy } from '../types.ts';
 
 export const COPY: HomeCopy = {
 	title: `${NAME}: свободное приложение для ${COMPATIBLE}`,
-	description: `Свободное приложение с открытым кодом: управляйте ${COMPATIBLE} из Linux. Фейдеры, миксы, пэды, записи и сохранённые шоу. Windows и macOS ни разу не проверялись на настоящей машине.`,
+	description: `Свободное приложение с открытым кодом: управляйте ${COMPATIBLE} из Linux. Фейдеры, миксы, пэды, записи и сохранённые шоу. Windows и macOS: тестируются.`,
 	note: 'Независимый проект, не связан с RØDE.',
 	pictured: `На рисунке консоль ${COMPATIBLE}, разработанная и выпускаемая компанией RØDE. ${NAME} — независимый проект, не связанный с RØDE.`,
 	plain: `${NAME} — свободное приложение с открытым кодом для управления вашей консолью ${COMPATIBLE}.`,
@@ -74,6 +74,7 @@ export const DOWNLOAD: DownloadCopy = {
 	families: { fedora: 'Fedora', debian: 'Debian, Ubuntu', arch: 'Arch', other: 'Другой' },
 	processors: { 'x86-64': 'Intel или AMD, 64 бита', arm64: 'ARM, 64 бита', armv7: 'ARM, 32 бита', riscv64: 'RISC-V', x86: 'Intel или AMD, 32 бита' },
 	preparing: 'Файл для {name} готовится.',
+	store: 'Скачать в Microsoft Store',
 	mac: 'Одно приложение для Mac с чипом Apple и с процессором Intel.',
 	arch: 'В Arch соберите пакет по файлу PKGBUILD из репозитория.',
 	source: 'Собрать из исходного кода',
@@ -94,7 +95,7 @@ export const DOWNLOAD: DownloadCopy = {
 		rows: [
 			['Консоль', `${COMPATIBLE}, изучена на прошивке 1.7.7. Модель Duo мы не пробовали.`],
 			['Linux', 'Intel и AMD, 64 бита, проверено с консолью. ARM, 32 бита и RISC-V: ни разу не проверялись.'],
-			['Windows и macOS', 'Ни разу не проверялось на настоящей машине.'],
+			['Windows и macOS', 'Открывалось на тестовых машинах, ни разу с консолью.'],
 			['Приложения на фейдерах', 'Linux с PipeWire.'],
 			['Обновление прошивки', 'По-прежнему на самой консоли или в официальном приложении.']
 		],

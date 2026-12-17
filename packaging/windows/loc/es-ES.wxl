@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization Culture="es-ES" Codepage="1252" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="WelcomeDlgTitle" Value="{\WixUI_Font_Bigger}OpenStentor" />
+  <String Id="ExitDialogTitle" Value="{\WixUI_Font_Bigger}OpenStentor" />
+  <String Id="SummaryDescription" Value="Compañero para las consolas RØDECaster Pro II" />
+  <String Id="Downgrade" Value="Ya hay una versión más reciente de OpenStentor instalada." />
+  <String Id="NeedsWindows10" Value="OpenStentor necesita Windows 10 o posterior." />
+  <String Id="LaunchText" Value="Abrir OpenStentor" />
+  <String Id="WelcomeDlgDescription" Value="Instala OpenStentor, el compañero libre y no oficial de las consolas RØDECaster Pro II. Haga clic en Siguiente para continuar o en Cancelar para salir." />
+  <String Id="OptionsDlgTitle" Value="{\WixUI_Font_Title}Opciones de instalación" />
+  <String Id="OptionsDlgDescription" Value="Elija la carpeta y lo que se añade." />
+  <String Id="OptionsDlgFolderLabel" Value="Instalar OpenStentor en:" />
+  <String Id="OptionsDlgShortcutsLabel" Value="Accesos directos y comando:" />
+  <String Id="OptionsDlgStartMenu" Value="Un acceso directo en el menú Inicio" />
+  <String Id="OptionsDlgDesktop" Value="Un acceso directo en el escritorio" />
+  <String Id="OptionsDlgPath" Value="El comando openstentor en las terminales nuevas" />
+  <String Id="OptionsDlgNote" Value="Al desinstalar OpenStentor se conservan sus shows y ajustes, que siguen en %APPDATA%\openstentor." />
+  <String Id="ExitDialogDescription" Value="Haga clic en Finalizar para cerrar el asistente. La instalación nunca borra sus shows ni sus ajustes." />
+  <String Id="VerifyReadyDlgRemoveText" Value="Haga clic en Quitar para quitar OpenStentor de este equipo. Sus shows y ajustes en %APPDATA%\openstentor se conservan. Haga clic en Atrás para revisar sus opciones o en Cancelar para salir." />
+  <String Id="MaintenanceTypeDlgRemoveText" Value="Quita OpenStentor de este equipo. Sus shows y ajustes se conservan." />
+</WixLocalization>

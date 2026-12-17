@@ -33,6 +33,7 @@ use openstentor_device::safety::{self, BootEnv, Protection};
 use openstentor_device::transfer::{self, Storage, VolumeKind};
 use openstentor_device::transport::{OpenError, is_disconnect};
 use openstentor_device::{Health, SessionError, Transport};
+use openstentor_i18n::tr;
 
 use crate::backend::Backend;
 use crate::board::BoardUpdate;
@@ -215,24 +216,44 @@ pub struct StorageLent {
 impl StorageLent {
     /// What to ask the user before [`Command::TakeStorageBack`].
     pub fn question(&self) -> String {
-        let (volume, them) = match self.volume {
-            Some(VolumeKind::PadStorage) => ("pad sounds", "them"),
-            Some(VolumeKind::SdCard) => ("SD card", "it"),
-            None => ("storage", "it"),
-        };
-        match &self.why {
-            LentWhy::NotOurs => format!(
-                "The console is lending its {volume} to a computer, and OpenStentor did not ask for it. \
-                 If no other program is copying files, give {them} back to the console?"
+        match (&self.why, self.volume) {
+            (LentWhy::NotOurs, Some(VolumeKind::PadStorage)) => tr!(
+                "The console is lending its pad sounds to a computer, and OpenStentor did not ask for it. \
+                 If no other program is copying files, give them back to the console?"
             ),
-            LentWhy::StillMounted(detail) => format!(
-                "The console's {volume} could not be unmounted from this computer ({detail}). \
-                 Close what uses {them}, then give {them} back to the console?"
+            (LentWhy::NotOurs, Some(VolumeKind::SdCard)) => {
+                tr!("The console is lending its SD card to a computer, and OpenStentor did not ask for it. \
+                 If no other program is copying files, give it back to the console?")
+            }
+            (LentWhy::NotOurs, None) => {
+                tr!("The console is lending its storage to a computer, and OpenStentor did not ask for it. \
+                 If no other program is copying files, give it back to the console?")
+            }
+            (LentWhy::StillMounted(detail), Some(VolumeKind::PadStorage)) => tr!(
+                "The console's pad sounds could not be unmounted from this computer ({detail}). \
+                 Close what uses them, then give them back to the console?",
+                detail = detail
             ),
-            LentWhy::StillWriting => format!(
-                "A copy to the console's {volume} did not stop in time. \
-                 Once it is over, give {them} back to the console?"
+            (LentWhy::StillMounted(detail), Some(VolumeKind::SdCard)) => tr!(
+                "The console's SD card could not be unmounted from this computer ({detail}). \
+                 Close what uses it, then give it back to the console?",
+                detail = detail
             ),
+            (LentWhy::StillMounted(detail), None) => tr!(
+                "The console's storage could not be unmounted from this computer ({detail}). \
+                 Close what uses it, then give it back to the console?",
+                detail = detail
+            ),
+            (LentWhy::StillWriting, Some(VolumeKind::PadStorage)) => {
+                tr!("A copy to the console's pad sounds did not stop in time. \
+                 Once it is over, give them back to the console?")
+            }
+            (LentWhy::StillWriting, Some(VolumeKind::SdCard)) => {
+                tr!("A copy to the console's SD card did not stop in time. \
+                 Once it is over, give it back to the console?")
+            }
+            (LentWhy::StillWriting, None) => tr!("A copy to the console's storage did not stop in time. \
+                 Once it is over, give it back to the console?"),
         }
     }
 }
@@ -366,7 +387,7 @@ impl Ledger {
             .map(|(at, reason)| ErrorEntry { reason: *reason, ago: at.elapsed() })
             .collect();
         d.set_errors(&entries);
-        d.render()
+        openstentor_i18n::in_english(|| d.render())
     }
 }
 
@@ -435,7 +456,7 @@ fn release<T: Transport>(
     }
     unmounting
         .join()
-        .unwrap_or_else(|_| Err(transfer::Error::Command("unmounting stopped unexpectedly".into())))
+        .unwrap_or_else(|_| Err(transfer::Error::Command(tr!("unmounting stopped unexpectedly"))))
 }
 
 /// Reads what the console sends for a short while, whatever the state of the connection.
@@ -641,7 +662,7 @@ impl Loop<'_> {
             let text = lock(&self.ledger).report(None);
             return (self.notify)(Update::Diagnostics(text));
         }
-        self.dropped += u32::from(decline(self.notify, command, "the console is not connected"));
+        self.dropped += u32::from(decline(self.notify, command, &tr!("the console is not connected")));
     }
 
     /// Waits up to `delay` for something that matters, answering commands meant for a console.

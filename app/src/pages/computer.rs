@@ -1,6 +1,7 @@
 //! The Computer page: what the computer's audio worker reports, shown against the console's own
 //! channels, and what the user does about it.
 
+use openstentor_i18n::{self as i18n, tr, trn};
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
@@ -104,7 +105,7 @@ pub fn layout_of(tree: &Node) -> ConsoleLayout {
                 } else {
                     (strip.index + 1).to_string()
                 },
-                source: source.map(|s| s.name_on(&layout)).unwrap_or_default(),
+                source: source.map(|s| s.shown_on(&layout)).unwrap_or_default(),
                 colour: strip.source.and_then(|id| colour_of(&all, id)),
                 microphone: source
                     .is_some_and(|s| s.is_microphone_input() || matches!(s, Source::Wireless(_))),
@@ -190,18 +191,18 @@ fn letter(name: &str) -> SharedString {
         .into()
 }
 
-fn lane_note(state: &ComputerState) -> &'static str {
+fn lane_note(state: &ComputerState) -> String {
     match &state.console {
-        None => "No console",
-        Some(c) if !c.routing && c.mode != "dynamic multitrack" => "Not in this mode",
-        Some(c) if !c.routing => "Card profile",
-        Some(_) => "Not listed",
+        None => tr!("No console"),
+        Some(c) if !c.routing && c.mode != "dynamic multitrack" => tr!("Not in this mode"),
+        Some(c) if !c.routing => tr!("Card profile"),
+        Some(_) => tr!("Not listed"),
     }
 }
 
 fn lanes(memory: &Memory, state: &ComputerState) -> Vec<crate::Lane> {
     let mut out = vec![crate::Lane {
-        name: "Other outputs".into(),
+        name: tr!("Other outputs").into(),
         fader: state.default_output.as_str().into(),
         label: SharedString::default(),
         colour: Color::default(),
@@ -220,7 +221,7 @@ fn lanes(memory: &Memory, state: &ComputerState) -> Vec<crate::Lane> {
         let available = state.console.as_ref().is_some_and(|c| c.routing && c.available.contains(&channel));
         out.push(crate::Lane {
             name: channel.display_name().into(),
-            fader: info.fader.as_ref().map(|f| format!("Fader {f}")).unwrap_or_default().into(),
+            fader: info.fader.as_ref().map(|f| tr!("Fader {fader}", fader = f)).unwrap_or_default().into(),
             label: info.fader.clone().unwrap_or_default().into(),
             colour: info.colour.map(rgb).unwrap_or_default(),
             has_colour: info.colour.is_some(),
@@ -268,12 +269,12 @@ fn app_item(memory: &mut Memory, app: &AppView) -> AppItem {
         own_device: app.own_device.clone().unwrap_or_default().into(),
         conflict: app.conflict.clone().unwrap_or_default().into(),
         split: app.split,
-        detail: format!(
-            "{} stream{}, node {}, {}",
+        detail: trn!(
+            "{n} stream, node {node}, {kind}",
+            "{n} streams, node {node}, {kind}",
             app.streams,
-            if app.streams == 1 { "" } else { "s" },
-            app.node,
-            app.kind.to_lowercase()
+            node = app.node,
+            kind = i18n::t(app.kind).to_lowercase()
         )
         .into(),
     }
@@ -290,7 +291,7 @@ fn fader_name(layout: &ConsoleLayout, channel: CaptureChannel) -> Option<(String
     let detail = if info.source.is_empty() {
         String::new()
     } else {
-        format!("Only {}, as it comes in on this fader.", info.source)
+        tr!("Only {source}, as it comes in on this fader.", source = info.source)
     };
     Some((name, detail))
 }
@@ -310,7 +311,7 @@ fn source_texts(layout: &ConsoleLayout, sources: &[SourceChoice]) -> (Vec<Shared
                 }
             }
             if s.recommended {
-                detail = format!("Recommended. {detail}");
+                detail = tr!("Recommended. {detail}", detail = detail);
             }
             (SharedString::from(name), SharedString::from(detail))
         })
@@ -341,7 +342,7 @@ fn listen_item(memory: &mut Memory, view: &ListenView) -> ListenItem {
         own_device: view.own_device.clone().unwrap_or_default().into(),
         suggestion: view.suggestion.map_or(-1, |i| i as i32),
         suggestion_text: view.suggestion_text.as_str().into(),
-        detail: format!("{}, {}", view.detail, view.kind.to_lowercase()).into(),
+        detail: format!("{}, {}", view.detail, i18n::t(view.kind).to_lowercase()).into(),
     }
 }
 
@@ -541,10 +542,9 @@ fn render_form(ui: &AppWindow) {
         page.set_pads_on(form.pads_on && form.pads.is_some());
         page.set_pads_note(
             match form.pads {
-                Some(c) => format!("{} carries the sound pads.", c.display_name()),
+                Some(c) => tr!("{channel} carries the sound pads.", channel = c.display_name()),
                 None => {
-                    "No fader carries the sound pads. Put Sound pads on a fader on the Channels page first."
-                        .to_owned()
+                    tr!("No fader carries the sound pads. Put Sound pads on a fader on the Channels page first.")
                 }
             }
             .into(),
@@ -554,7 +554,7 @@ fn render_form(ui: &AppWindow) {
         page.set_noise_note(if form.noise_available {
             SharedString::default()
         } else {
-            DEEPFILTER_HINT.into()
+            i18n::t(DEEPFILTER_HINT).into()
         });
     });
 }
@@ -568,9 +568,9 @@ fn start_check(ui: &AppWindow, send: &Sender<Command>) {
         page.set_check_installable(false);
         page.set_check_summary(SharedString::default());
         page.set_check_contents(SharedString::default());
-        page.set_check_blockers(ModelRc::new(VecModel::from(vec![SharedString::from(
-            "Choose at least one microphone.",
-        )])));
+        page.set_check_blockers(ModelRc::new(VecModel::from(vec![SharedString::from(tr!(
+            "Choose at least one microphone."
+        ))])));
         page.set_check_warnings(ModelRc::default());
         page.set_check_equivalent(SharedString::default());
         return;
@@ -602,9 +602,7 @@ fn show_check(ui: &AppWindow, check: &RecipeCheck) {
             .equivalent
             .as_ref()
             .map(|(name, _)| {
-                format!(
-                    "A source that does the same already exists: \"{name}\". Choose it in your applications instead of adding a second noise filter."
-                )
+                tr!("A source that does the same already exists: \"{name}\". Choose it in your applications instead of adding a second noise filter.", name = name)
             })
             .unwrap_or_default()
             .into(),
@@ -621,7 +619,7 @@ fn show_preview(ui: &AppWindow, preview: &PresetPreview) {
         .iter()
         .map(|r| PreviewItem {
             app: r.app.as_str().into(),
-            kind: r.kind.into(),
+            kind: i18n::t(r.kind).into(),
             lane: Lane::Channel(r.channel).index() as i32,
             already: r.already_there,
         })
@@ -631,7 +629,7 @@ fn show_preview(ui: &AppWindow, preview: &PresetPreview) {
         String::new()
     } else {
         let list: Vec<String> = preview.skipped.iter().map(|(app, why)| format!("{app}: {why}")).collect();
-        format!("Left alone: {}.", list.join("; "))
+        tr!("Left alone: {list}.", list = list.join("; "))
     };
     page.set_preview_skipped(skipped.into());
     page.set_preview_open(true);

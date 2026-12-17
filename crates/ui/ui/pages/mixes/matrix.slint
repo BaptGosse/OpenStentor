@@ -140,7 +140,7 @@ component MatrixView inherits VerticalLayout {
         }
 
         Select {
-            min-width: 200px;
+            min-width: 280px;
             horizontal-stretch: 0;
             enabled: MixesPage.cursor-col >= 0;
             options: MixesPage.copy-targets;
@@ -210,7 +210,7 @@ component MatrixView inherits VerticalLayout {
                 padding: Theme.s2;
                 HorizontalLayout {
                     Rectangle {
-                        width: 136px;
+                        width: 176px;
                     }
 
                     for column[col] in MixesPage.columns: Rectangle {
@@ -239,7 +239,7 @@ component MatrixView inherits VerticalLayout {
 
                 for row[r] in MixesPage.rows: HorizontalLayout {
                     Rectangle {
-                        width: 136px;
+                        width: 176px;
                         background: r == root.mark-row ? Theme.plate.with-alpha(0.35) : transparent;
                         HorizontalLayout {
                             padding-left: Theme.s1;

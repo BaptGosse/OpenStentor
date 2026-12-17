@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization Culture="da-DK" Codepage="1252" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="WelcomeDlgTitle" Value="{\WixUI_Font_Bigger}OpenStentor" />
+  <String Id="ExitDialogTitle" Value="{\WixUI_Font_Bigger}OpenStentor" />
+  <String Id="SummaryDescription" Value="Følgesvend til RØDECaster Pro II-konsoller" />
+  <String Id="Downgrade" Value="Der er allerede installeret en nyere version af OpenStentor." />
+  <String Id="NeedsWindows10" Value="OpenStentor kræver Windows 10 eller nyere." />
+  <String Id="LaunchText" Value="Åbn OpenStentor" />
+  <String Id="WelcomeDlgDescription" Value="Installerer OpenStentor, den frie og uofficielle følgesvend til RØDECaster Pro II-konsoller. Klik på Næste for at fortsætte eller på Annuller for at afslutte." />
+  <String Id="OptionsDlgTitle" Value="{\WixUI_Font_Title}Installationsindstillinger" />
+  <String Id="OptionsDlgDescription" Value="Vælg mappen og hvad der skal tilføjes." />
+  <String Id="OptionsDlgFolderLabel" Value="Installer OpenStentor i:" />
+  <String Id="OptionsDlgShortcutsLabel" Value="Genveje og kommando:" />
+  <String Id="OptionsDlgStartMenu" Value="En genvej i Start-menuen" />
+  <String Id="OptionsDlgDesktop" Value="En genvej på skrivebordet" />
+  <String Id="OptionsDlgPath" Value="Kommandoen openstentor i nye terminaler" />
+  <String Id="OptionsDlgNote" Value="Når OpenStentor fjernes, beholdes dine shows og indstillinger i %APPDATA%\openstentor." />
+  <String Id="ExitDialogDescription" Value="Klik på Udfør for at lukke guiden. Installationen sletter aldrig dine shows og indstillinger." />
+  <String Id="VerifyReadyDlgRemoveText" Value="Klik på Fjern for at fjerne OpenStentor fra denne computer. Dine shows og indstillinger i %APPDATA%\openstentor beholdes. Klik på Tilbage for at gennemgå dine valg eller på Annuller for at afslutte." />
+  <String Id="MaintenanceTypeDlgRemoveText" Value="Fjerner OpenStentor fra denne computer. Dine shows og indstillinger beholdes." />
+</WixLocalization>

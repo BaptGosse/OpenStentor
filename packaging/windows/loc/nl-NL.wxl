@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization Culture="nl-NL" Codepage="1252" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="WelcomeDlgTitle" Value="{\WixUI_Font_Bigger}OpenStentor" />
+  <String Id="ExitDialogTitle" Value="{\WixUI_Font_Bigger}OpenStentor" />
+  <String Id="SummaryDescription" Value="Companion voor RØDECaster Pro II-consoles" />
+  <String Id="Downgrade" Value="Er is al een nieuwere versie van OpenStentor geïnstalleerd." />
+  <String Id="NeedsWindows10" Value="OpenStentor vereist Windows 10 of nieuwer." />
+  <String Id="LaunchText" Value="OpenStentor openen" />
+  <String Id="WelcomeDlgDescription" Value="Installeert OpenStentor, de vrije en onofficiële companion voor RØDECaster Pro II-consoles. Klik op Volgende om door te gaan of op Annuleren om te stoppen." />
+  <String Id="OptionsDlgTitle" Value="{\WixUI_Font_Title}Installatieopties" />
+  <String Id="OptionsDlgDescription" Value="Kies de map en wat er wordt toegevoegd." />
+  <String Id="OptionsDlgFolderLabel" Value="OpenStentor installeren in:" />
+  <String Id="OptionsDlgShortcutsLabel" Value="Snelkoppelingen en opdracht:" />
+  <String Id="OptionsDlgStartMenu" Value="Een snelkoppeling in het Startmenu" />
+  <String Id="OptionsDlgDesktop" Value="Een snelkoppeling op het bureaublad" />
+  <String Id="OptionsDlgPath" Value="De opdracht openstentor in nieuwe terminals" />
+  <String Id="OptionsDlgNote" Value="Bij het verwijderen blijven uw shows en instellingen bewaard in %APPDATA%\openstentor." />
+  <String Id="ExitDialogDescription" Value="Klik op Voltooien om de wizard te sluiten. De installatie verwijdert nooit uw shows en instellingen." />
+  <String Id="VerifyReadyDlgRemoveText" Value="Klik op Verwijderen om OpenStentor van deze computer te verwijderen. Uw shows en instellingen in %APPDATA%\openstentor blijven bewaard. Klik op Vorige om uw keuzes te bekijken of op Annuleren om te stoppen." />
+  <String Id="MaintenanceTypeDlgRemoveText" Value="Verwijdert OpenStentor van deze computer. Uw shows en instellingen blijven bewaard." />
+</WixLocalization>

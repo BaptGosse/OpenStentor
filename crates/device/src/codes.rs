@@ -4,7 +4,11 @@
 //! Every coded enum has an `Unknown(i64)` variant, so a code added by a newer firmware is kept
 //! and written back unchanged, never refused and never a panic.
 
+use openstentor_i18n::tr_noop;
 use openstentor_protocol::{Node, Value};
+
+/// What a code this version does not know is called.
+pub(crate) const UNKNOWN_CODE: &str = tr_noop!("Unknown");
 
 /// How well a fact is established, in the sense of `docs/protocol/values.md`.
 ///
@@ -44,8 +48,10 @@ impl Certainty {
 pub trait Coded: Copy + Sized + 'static {
     fn from_code(code: i64) -> Self;
     fn code(self) -> i64;
-    /// Short name for an interface.
+    /// Short name, in English: the key of the catalogues, the command line and the API.
     fn label(self) -> &'static str;
+    /// [`Coded::label`] in the language of the person, for the screen.
+    fn shown(self) -> String;
     fn certainty(self) -> Certainty;
     /// Every code with a name, in code order.
     fn known() -> &'static [Self];
@@ -73,7 +79,7 @@ macro_rules! coded_enum {
     (
         $(#[$meta:meta])*
         $vis:vis enum $name:ident {
-            $( $(#[$vmeta:meta])* $code:literal => $variant:ident, $label:literal, $certainty:ident; )+
+            $( $(#[$vmeta:meta])* $code:literal => $variant:ident, $label:expr, $certainty:ident; )+
         }
     ) => {
         $(#[$meta])*
@@ -105,8 +111,13 @@ macro_rules! coded_enum {
             pub fn label(self) -> &'static str {
                 match self {
                     $( $name::$variant => $label, )+
-                    $name::Unknown(_) => "Unknown",
+                    $name::Unknown(_) => $crate::codes::UNKNOWN_CODE,
                 }
+            }
+
+            /// The label in the language of the person, for the screen.
+            pub fn shown(self) -> String {
+                ::openstentor_i18n::translate("", self.label())
             }
 
             pub fn certainty(self) -> $crate::codes::Certainty {
@@ -126,6 +137,9 @@ macro_rules! coded_enum {
             }
             fn label(self) -> &'static str {
                 $name::label(self)
+            }
+            fn shown(self) -> String {
+                $name::shown(self)
             }
             fn certainty(self) -> $crate::codes::Certainty {
                 $name::certainty(self)

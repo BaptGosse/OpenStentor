@@ -1,5 +1,6 @@
 //! What is missing or wrong between the computer and the console, in words a user can act on.
 
+use openstentor_i18n::{tr, trn};
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -92,19 +93,21 @@ impl Finding {
     pub fn title(&self) -> String {
         match self {
             Finding::Ready { channels } => {
-                format!("The console is ready: {channels} playback channels available")
+                tr!("The console is ready: {channels} playback channels available", channels = channels)
             }
-            Finding::ToolMissing { binary, .. } => format!("`{binary}` is not installed"),
-            Finding::PipeWireUnreachable => "PipeWire does not answer".to_owned(),
-            Finding::ConsoleAbsent => "No console found".to_owned(),
+            Finding::ToolMissing { binary, .. } => tr!("`{binary}` is not installed", binary = binary),
+            Finding::PipeWireUnreachable => tr!("PipeWire does not answer"),
+            Finding::ConsoleAbsent => tr!("No console found"),
             Finding::ConsoleNotSeen { .. } => {
-                "The console is connected but PipeWire does not see it".to_owned()
+                tr!("The console is connected but PipeWire does not see it")
             }
             Finding::WrongProfile { current, .. } => {
-                format!("The console's sound card uses the \"{current}\" profile")
+                tr!("The console's sound card uses the \"{current}\" profile", current = current)
             }
-            Finding::NotDynamic { mode, .. } => format!("The console is in {} mode", mode.name()),
-            Finding::ChannelsMissing { missing } => format!("{} console channels are missing", missing.len()),
+            Finding::NotDynamic { mode, .. } => tr!("The console is in {name} mode", name = mode.name()),
+            Finding::ChannelsMissing { missing } => {
+                trn!("{n} console channel is missing", "{n} console channels are missing", missing.len())
+            }
         }
     }
 
@@ -112,41 +115,55 @@ impl Finding {
     pub fn fix(&self) -> Option<String> {
         Some(match self {
             Finding::Ready { .. } => return None,
-            Finding::ToolMissing { package, .. } => format!("Install {package}."),
+            Finding::ToolMissing { package, .. } => tr!("Install {package}.", package = package),
             Finding::PipeWireUnreachable => {
-                "Start the PipeWire session (`systemctl --user start pipewire pipewire-pulse wireplumber`).".to_owned()
+                tr!(
+                    "Start the PipeWire session (`systemctl --user start pipewire pipewire-pulse wireplumber`)."
+                )
             }
-            Finding::ConsoleAbsent => "Connect the console's USB 1 port to the computer and switch it on.".to_owned(),
+            Finding::ConsoleAbsent => {
+                tr!("Connect the console's USB 1 port to the computer and switch it on.")
+            }
             Finding::ConsoleNotSeen { .. } => {
-                "Check that WirePlumber is running and that no other program holds the sound card, then replug the USB cable."
-                    .to_owned()
+                tr!(
+                    "Check that WirePlumber is running and that no other program holds the sound card, then replug the USB cable."
+                )
             }
             Finding::WrongProfile { routing_index: Some(_), .. } => {
-                "Switch the card to the \"HiFi\" profile; OpenStentor can do it for you.".to_owned()
+                tr!("Switch the card to the \"HiFi\" profile; OpenStentor can do it for you.")
             }
             Finding::WrongProfile { routing_index: None, .. } => {
-                "The card offers no \"HiFi\" profile: the ALSA UCM configuration for the console is missing; update alsa-ucm-conf."
-                    .to_owned()
+                tr!(
+                    "The card offers no \"HiFi\" profile: the ALSA UCM configuration for the console is missing; update alsa-ucm-conf."
+                )
             }
             Finding::NotDynamic { mode: UsbMode::Basic, .. } => {
-                "On the console, open Settings > Outputs > Multitrack, set the USB output to Post-fader and USB 1 Contribution to Extended (menu names as of firmware 1.7.x). The console then reconnects in dynamic multitrack mode."
-                    .to_owned()
+                tr!(
+                    "On the console, open Settings > Outputs > Multitrack, set the USB output to Post-fader and USB 1 Contribution to Extended (menu names as of firmware 1.7.x). The console then reconnects in dynamic multitrack mode."
+                )
             }
             Finding::NotDynamic { mode: UsbMode::LegacyMultitrack, .. } => {
-                "This mode ties channels to the inputs and offers no per-application playback channels. Switch to dynamic multitrack (firmware 1.7.3 or later) to route applications."
-                    .to_owned()
+                tr!(
+                    "This mode ties channels to the inputs and offers no per-application playback channels. Switch to dynamic multitrack (firmware 1.7.3 or later) to route applications."
+                )
             }
             Finding::NotDynamic { mode: UsbMode::CaptureMultitrack, .. } => {
-                "Only the console's output reaches the computer per channel: applications can only play into the stereo System and Chat channels. On the console, set the USB 1 input to the expanded (virtual devices) layout to route applications."
-                    .to_owned()
+                tr!(
+                    "Only the console's output reaches the computer per channel: applications can only play into the stereo System and Chat channels. On the console, set the USB 1 input to the expanded (virtual devices) layout to route applications."
+                )
             }
             Finding::NotDynamic { mode: UsbMode::PlaybackMultitrack, .. } => {
-                "Applications can play into their own channels, but the faders cannot be recorded one by one. On the console, set the USB output to Post-fader (or Pre-fader) to record them."
-                    .to_owned()
+                tr!(
+                    "Applications can play into their own channels, but the faders cannot be recorded one by one. On the console, set the USB output to Post-fader (or Pre-fader) to record them."
+                )
             }
-            Finding::NotDynamic { .. } => "Update the console firmware, then check its USB output settings.".to_owned(),
+            Finding::NotDynamic { .. } => {
+                tr!("Update the console firmware, then check its USB output settings.")
+            }
             Finding::ChannelsMissing { .. } => {
-                "Check the card profile, then replug the console; if they are still missing, update alsa-ucm-conf.".to_owned()
+                tr!(
+                    "Check the card profile, then replug the console; if they are still missing, update alsa-ucm-conf."
+                )
             }
         })
     }

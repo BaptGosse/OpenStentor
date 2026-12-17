@@ -10,22 +10,27 @@ export const FEATURES: FeaturesCopy = {
 		pads: {
 			title: 'Form hver lyd.',
 			text: 'Klip stilheden væk, fade ind, fade ud, og bestem, hvad et tryk gør. Padsene sidder, hvor fingrene venter dem, med konsollens farver.',
-			alt: 'Siden Pads: de otte farvede pads i en bank og bølgeformen for »Applause« med håndtag til beskæring og fades.'
+			alt: 'Siden Pads: de otte farvede pads i en bank og lyden »Applause« med håndtag til klip og fades, dens gain og det, et tryk gør.'
 		},
 		mixes: {
 			title: 'Bestem, hvem der hører hvad.',
 			text: 'Vælg en udgang, og indstil så dens mix. En faderknap, der kun er et omrids, følger sin fader. En hvid har sit eget niveau, kun til de ører.',
-			alt: 'Siden Mixes: hovedtelefoner, højttalere og opkald øverst og én fader til hver kilde, som »Headphones 2« hører.'
+			alt: 'Siden Mix: hovedtelefoner, højttalere og opkald øverst og én fader til hver kilde, som de første hovedtelefoner hører.'
 		},
 		recordings: {
 			title: 'Se, at der bliver optaget.',
 			text: 'Tiden i stor skrift, i en ring, der tæller sekunderne, og hvor mange timer der stadig er plads til på kortet. Sæt kryds ved de optagelser, du vil have, og kopier dem.',
-			alt: 'Siden Recordings: en rød ring om tiden, 47:12, med Stop og Marker og listen over optagelserne på kortet.'
+			alt: 'Siden Optagelser, mens konsollen optager: en rød ring om tiden, med Stop og Markør, og listen over optagelserne på kortet.'
+		},
+		cuts: {
+			title: 'Fjern det, der gik galt.',
+			text: 'Lyt til din kopi, klip starten, slutningen eller et stykke væk, og eksportér den med den lydstyrke, podcasts kræver. Selve kopien ændres aldrig.',
+			alt: 'Et afsnit åbent på siden Optagelser: dets bølgeform i farver, med markørerne, de stykker, der allerede er klippet væk, og et, der er på vej ud.'
 		},
 		computer: {
 			title: 'Læg hvert program på en fader.',
 			text: 'Træk musikken, spillet eller opkaldet hen på den fader, du vil have det på. Hvert program beholder sin egen lydstyrke. Til Linux, med PipeWire.',
-			alt: 'Siden Computer: én kolonne til hver fader, og musikprogrammet, der bliver trukket hen på kolonnen Music.'
+			alt: 'Siden Computer: én kolonne til hver fader, med de programmer, der spiller der, og lydstyrken for hvert af dem.'
 		},
 		shows: {
 			title: 'Se et show, før du henter det tilbage.',

@@ -21,10 +21,10 @@ recording 2, as real short WAV files made when the demo starts.
 |----|------|-------|----------|--------|
 | E08-01 | unit | `cargo test -p openstentor-device sdcard` | only a USB disk with identity 05e3:0764 is a candidate; an unmounted disk is mounted only when labelled RodeCaster; mounting is `ro`; a card the desktop mounted for writing is mounted again read-only, unless another program uses it; the card is released whoever mounted it, also when it is mounted during the release, and an error says when it stays mounted; the card is recognised by its `RODECaster` folder; the USB identity is read from sysfs | to run |
 | E08-02 | unit | `cargo test -p openstentor-device wavwriter` | file valid from creation, header kept up to date, a stale header repaired to whole frames, samples clip, headers for 20 channels | to run |
-| E08-03 | unit | `cargo test -p openstentor-device recfiles` | tracks found with the mix first, names safe on any file system, existing names never reused, formats follow ffmpeg encoders, WAV copied without ffmpeg, FLAC conversion when ffmpeg is installed | to run |
+| E08-03 | unit | `cargo test -p openstentor-device recfiles` | tracks found with the mix first, the files of a long recording (`Main mix part 2.wav`) joined in one track in the order of their numbers, the rate and the container each encoder takes, names safe on any file system, existing names never reused, formats follow ffmpeg encoders, WAV copied without ffmpeg, FLAC conversion when ffmpeg is installed | to run |
 | E08-04 | unit | `cargo test -p openstentor-device recordings` | recording options read and written in their stored type, a card lent to the computer is detected | to run |
 | E08-05 | unit | `cargo test -p openstentor copies` | readable names, copies recognised even in a renamed folder, names taken are never reused, interrupted copy continues, speed and time left, session follows a batch, notes written, settings round trip | to run |
-| E08-06 | unit | `cargo test -p openstentor local` | local list newest first, crash recovery spares the recording in progress, raw playback command, playback from a position, waveform path, exports never overwrite | to run |
+| E08-06 | unit | `cargo test -p openstentor local` | local list newest first, crash recovery spares the recording in progress and repairs every file of a long one, the file that holds a moment is found, a file of another length does not share the cuts of the mix, raw playback command, playback from a position, waveform path, exports never overwrite | to run |
 | E08-07 | unit | `cargo test -p openstentor capture` | tracks planned from the capture, pw-record command does not move other streams, files valid while recording and after stop, lost source ends cleanly, time left stops at the reserve | to run |
 | E08-08 | unit | `cargo test -p openstentor pages::files` | warnings (no card, lent card, little room, silence, disk full, source lost), key help follows the record key setting, positions, export summaries | to run |
 | E08-09 | unit | `cargo test -p openstentor transfers::tests::a_folder_copy` | folder copy keeps identical files, refuses different ones, never writes to the card, refuses paths that leave the volume | to run |
@@ -44,7 +44,7 @@ recording 2, as real short WAV files made when the demo starts.
 | E08-22 | e2e | Copy, cancel in the middle, copy again | what was copied stays, the second run continues | to run |
 | E08-23 | e2e | Change the folder, quit, start again | the folder is remembered | to run |
 | E08-24 | e2e | "On this computer", pick a recording | waveform drawn, tracks listed (recording 2 has three), play, click the waveform to seek, position moves | to run |
-| E08-25 | e2e | Tick two tracks, format FLAC or MP3, "Export" | files in the Exports folder named after the recording and the track; a second export gets `(2)` names | to run |
+| E08-25 | e2e | Tick two tracks, format FLAC or MP3, "Export" | files in the Exports folder named after the recording and the track (a recording that gives one file is named after the recording alone); a second export gets `(2)` names | to run |
 | E08-26 | e2e | "Every channel", "Record", wait, "Stop" | a folder with ten WAV files, listed with its duration | to run |
 | E08-27 | e2e | Record on the console in the demo, advanced mode | multitrack, bypass and record key choices shown; bypass disabled unless pre-fader | to run |
 | E08-28 | e2e | Look for delete, rename, format | the sentence "Deleting is done on the console." explains it, with the reason as its tooltip; no delete, rename or format control | to run |
@@ -75,3 +75,49 @@ Read the notes first: **care** marks what lends the card to the computer.
 | E08-51 | hardware | **care** Open a terminal in the folder of the card during a copy and let the copy end | the console keeps lending the card and OpenStentor asks; close the terminal, "Give it back to the console": the card is unmounted, then the console comes back | to run |
 | E08-52 | hardware | with the record key set so that a short press stops ("What the record key does" in advanced mode), start a throwaway recording, press F12 twice, then Stop | F12 pauses then resumes, the recording goes on after it, Stop ends it; do it again with the other setting | to run |
 | E08-53 | hardware | **care** Copy a multitrack recording that takes more than 15 minutes | it goes on to the end and is verified; a copy that stops moving is cancelled after 15 minutes | to run |
+
+## Detail, cuts, export and names
+
+Rendering for the e2e lines: demo mode, `OPENSTENTOR_RECORDINGS_STATE` takes `tracks`, `cuts`, `export`,
+`exporting`, `ticked`, `rename` or `trash` (words separated by commas) and opens the page on "On this computer" with
+the invented recording "Episode 12, rough cut" (two minutes, a mix with four markers, two microphones, a cover).
+Pictures at 1280x800 and 900x600, then with `--advanced`.
+
+### Unit tests
+
+| Id | Kind | Check | Expected | Result |
+|----|------|-------|----------|--------|
+| E08-60 | unit | `cargo test -p openstentor pages::recordings::cuts` | passages that touch become one, short ones are refused, what stays is the rest in order, undo and redo walk the history and a new cut ends the redo, a passage is put back, playback skips what is out, times follow the cuts, the sidecar is kept beside the copy and keeps apart the cuts of a file of another length | to run |
+| E08-61 | unit | `cargo test -p openstentor pages::recordings::markers` | cue points and their labels are read back from a WAV file whatever follows the samples, also in an RF64 file; those of a second file count from the start of the first; a file without markers or not a WAV gives none | to run |
+| E08-62 | unit | `cargo test -p openstentor pages::recordings::wavecache` | a waveform is read once then found in the cache; a file that changed is read again; every file of a long recording counts | to run |
+| E08-63 | unit | `cargo test -p openstentor pages::recordings::export` | filter graph with the files of a long track joined first, trims, fades at the joins, mix before cuts, one channel before loudness, two passes of loudnorm (-16, -19, -14, peaks under -1 dB), measure read from ffmpeg and told from silence, 48 kHz for Opus, tags, cover and chapters only where the format has them, chapters placed after the cuts, estimate of the room, written under a `.part` name until complete, never overwrites, a stopped export leaves nothing and does not touch the files of others; with ffmpeg installed, a real cut and normalised FLAC is written and a cut over the join of two files is exact to the sample | to run |
+| E08-64 | unit | `cargo test -p openstentor local::tests::another_speed` | the speed goes through ffmpeg `atempo` and keeps the pitch | to run |
+| E08-65 | unit | `cargo test -p openstentor --test recordings_detail` | the detail view of a recording: markers and waveform zones, jumps, speed, cuts with undo and redo kept beside the copy and the original untouched, an export that needs ffmpeg says so, a plain export never overwrites, a recording in two files is one sound with its length and its markers, without ffmpeg a WAV is written and the volume stays as recorded, a file of another length keeps its own cuts, one ticked recording is named, several are exported together, rename with cuts and cover following | to run |
+
+### Demo mode scenarios
+
+| Id | Kind | Check | Expected | Result |
+|----|------|-------|----------|--------|
+| E08-70 | e2e | `OPENSTENTOR_RECORDINGS_STATE=tracks` at 1280x800 and 900x600 | calm detail view: waveform with four markers (flags and lines), Play, position, jumps of 15 and 30 seconds, speed from 1x to 2x, then the tracks and the markers; nothing cut | to run |
+| E08-71 | e2e | Press a marker (on the waveform or in the list), a jump, then another speed while it plays | playback starts at the marker, jumps move the head, the new speed applies from where it is | to run |
+| E08-72 | e2e | `OPENSTENTOR_RECORDINGS_STATE=cuts` | the two cut passages are veiled in the waveform, the passage being chosen is framed, the list says "The start, up to 00:04" and "From 01:10 to 01:18", the summary gives the length after the cuts, Undo and Redo work | to run |
+| E08-73 | e2e | Cuts: move the head, "Cut the start up to here", "Cut the end from here", then "From here", "To here", "Remove it" | each cut appears in the list and in the waveform; "Put back" removes one; playback jumps over what is out | to run |
+| E08-74 | e2e | `OPENSTENTOR_RECORDINGS_STATE=export`, advanced mode too | format, four ways to set the volume in plain words ("Loud enough for podcast apps"), the numbers only in advanced mode, title, author, show, cover, chapters note, room needed, "Open exports" | to run |
+| E08-75 | e2e | Export with "Podcast" volume and FLAC or MP3, with a cut | the file is named after the recording, shorter by the cuts, with a short fade at each join, title, author, show and cover in its tags, chapters at the markers that were kept (MP3 only: ffmpeg writes none in FLAC, and the page says so), loudness near -16 LUFS | to run |
+| E08-76 | e2e | `OPENSTENTOR_RECORDINGS_STATE=ticked,export`, then "Export 2 recordings" | progress bar with "Exporting 1 of 2: ...", Cancel stops it and removes the file being written, a second run finishes with the summary | to run |
+| E08-77 | e2e | `OPENSTENTOR_RECORDINGS_STATE=rename`, then rename | the folder is renamed, the cuts and the cover follow, the recording stays open | to run |
+| E08-78 | e2e | `OPENSTENTOR_RECORDINGS_STATE=trash`, then confirm | the recording goes to the desktop's trash and can be put back from there; nothing is erased; the console is not touched | to run |
+| E08-79 | e2e | Open a recording, quit, start again, open it | the waveform appears at once (cache folder), the cuts are still there | to run |
+| E08-80 | e2e | 900x600 and 1280x800, English, German and Russian, simple and advanced | nothing cut, no sideways scroll, every key keeps its words or ends with an ellipsis and a tooltip | to run |
+| E08-81 | e2e | Export a long recording and, meanwhile, rename it, move it to the trash, then quit | rename and trash are refused with the reason; after quitting, the Exports folder holds neither the file nor its `.part` | to run |
+| E08-82 | e2e | Open a recording, tick another one, "Export" | a line names the ticked one and the key says "Export 1 recording"; that one is written, not the open one | to run |
+| E08-83 | e2e | Start without ffmpeg in the path, "Export" | only WAV is offered, "As recorded" is chosen and the other volumes are off with the reason; a recording without cuts is exported | to run |
+
+### Hardware
+
+| Id | Kind | Check | Expected | Result |
+|----|------|-------|----------|--------|
+| E08-90 | hardware | Copy a recording on which markers were dropped, open it | the markers dropped on the console show on the waveform and in the list; if none shows, the console does not write them as WAV cue points and the reading must follow what it writes | to run |
+| E08-91 | hardware | Export a cut recording as MP3 and as AAC, open the files in a podcast app | title, author, show, cover and chapters show; the volume is the same as other podcasts | to run |
+| E08-92 | hardware | Record on this computer for more than 3 h 40, open it, listen over the join, cut a passage around it, export as WAV and as MP3 | one track with the whole length, playback goes on in the second file, the exports are as long as the summary says and the passage is out | to run |
+| E08-93 | hardware | Copy a recording of the console of more than 4 GB, open it | it is listed with its whole length; if the console made several files, note their names here: they are shown as separate tracks | to run |

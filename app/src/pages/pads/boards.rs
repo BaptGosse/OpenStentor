@@ -1,6 +1,7 @@
 //! Taking a bank or the whole board to another computer, and the files of the console that no
 //! pad plays.
 
+use openstentor_i18n::{tr, trn};
 use std::path::{Path, PathBuf};
 
 use openstentor_device::pads;
@@ -57,9 +58,9 @@ pub fn export(ui: &AppWindow, send: &Sender, all: bool) {
             let scope = if all { Scope::All } else { Scope::Bank { bank } };
             let id = session::next_id(&ui);
             let title = if all {
-                "Exporting the whole board".to_string()
+                tr!("Exporting the whole board")
             } else {
-                format!("Exporting bank {}", bank + 1)
+                tr!("Exporting bank {number}", number = bank + 1)
             };
             let running = Running::new(id, Kind::Export, title, "", "");
             session::start(&ui, &send, running, Vec::new(), Command::ExportBoard { id, scope, destination });
@@ -141,8 +142,13 @@ pub fn confirm(ui: &AppWindow, send: &Sender) {
     let page = ui.global::<PadsPage>();
     let id = session::next_id(ui);
     let name = page.get_import_name().to_string();
-    let running =
-        Running::new(id, Kind::Import, format!("Importing {name}"), "Board imported", "Undo import");
+    let running = Running::new(
+        id,
+        Kind::Import,
+        tr!("Importing {name}", name = name),
+        tr!("Board imported"),
+        tr!("Undo import"),
+    );
     if session::start(ui, send, running, Vec::new(), Command::ImportBoard { id, path, options: options(ui) })
     {
         page.set_board_step(BoardStep::None);
@@ -165,7 +171,7 @@ fn summary_of(name: &str, kind: pads::PadType) -> String {
         pads::PadType::Other(_) => "other",
         pads::PadType::Empty => "empty",
     };
-    if name.is_empty() { format!("Untitled ({label})") } else { format!("{name} ({label})") }
+    if name.is_empty() { tr!("Untitled ({label})", label = label) } else { format!("{name} ({label})") }
 }
 
 fn preview_rows(at: &impl At, preview: &ImportPreview) -> Vec<ImportRow> {
@@ -197,24 +203,25 @@ pub fn preview_text(preview: &ImportPreview) -> String {
         (count(SlotAction::Add), count(SlotAction::Replace), count(SlotAction::Clear));
     let mut parts = Vec::new();
     if add > 0 {
-        parts.push(format!("{add} added"));
+        parts.push(tr!("{add} added", add = add));
     }
     if replace > 0 {
-        parts.push(format!("{replace} replaced"));
+        parts.push(tr!("{replace} replaced", replace = replace));
     }
     if clear > 0 {
-        parts.push(format!("{clear} emptied"));
+        parts.push(tr!("{clear} emptied", clear = clear));
     }
-    let mut text = format!(
-        "{} pads: {}. {} sounds, {}.",
-        add + replace + clear,
-        parts.join(", "),
-        preview.sounds,
-        transfer::size_text(preview.bytes)
+    let mut text = tr!(
+        "{pads} pads: {changes}. {sounds} sounds, {size}.",
+        pads = add + replace + clear,
+        changes = parts.join(", "),
+        sounds = preview.sounds,
+        size = transfer::size_text(preview.bytes)
     );
     if !preview.ignored.is_empty() {
-        text.push_str(&format!(
-            " {} settings of the file are not applied by this version.",
+        text.push_str(&trn!(
+            " {n} setting of the file is not applied by this version.",
+            " {n} settings of the file are not applied by this version.",
             preview.ignored.len()
         ));
     }
@@ -228,12 +235,12 @@ pub fn on_board(ui: &AppWindow, update: BoardUpdate) {
             session::release(ui, id);
             match result {
                 Ok((path, summary)) => {
-                    let text = format!(
-                        "Exported {} pads and {} sounds ({}) to {}",
-                        summary.pads,
-                        summary.sounds,
-                        transfer::size_text(summary.bytes),
-                        file_name(&path)
+                    let text = tr!(
+                        "Exported {pads} pads and {sounds} sounds ({size}) to {file}",
+                        pads = summary.pads,
+                        sounds = summary.sounds,
+                        size = transfer::size_text(summary.bytes),
+                        file = file_name(&path)
                     );
                     toast(ui, ToastKind::Success, &text);
                 }
@@ -241,8 +248,9 @@ pub fn on_board(ui: &AppWindow, update: BoardUpdate) {
                     toast(
                         ui,
                         ToastKind::Error,
-                        &format!(
-                            "The board was not exported: {why}. Check that the folder can be written to, and try again."
+                        &tr!(
+                            "The board was not exported: {why}. Check that the folder can be written to, and try again.",
+                            why = why
                         ),
                     );
                 }
@@ -261,7 +269,7 @@ pub fn on_board(ui: &AppWindow, update: BoardUpdate) {
                     page.set_import_error(SharedString::new());
                     page.set_import_ready(!preview.slots.is_empty());
                     if preview.slots.is_empty() {
-                        page.set_import_error("This board has nothing to import.".into());
+                        page.set_import_error(tr!("This board has nothing to import.").into());
                     }
                 }
                 Err(why) => {
@@ -281,14 +289,16 @@ pub fn list_unused(ui: &AppWindow, send: &Sender) {
     }
     let page = ui.global::<PadsPage>();
     let id = session::next_id(ui);
-    let running = Running::new(id, Kind::ListUnused, "Reading the console's storage", "", "");
+    let running = Running::new(id, Kind::ListUnused, tr!("Reading the console's storage"), "", "");
     if !session::start(ui, send, running, Vec::new(), Command::Batch(list_unused_request(id))) {
         return;
     }
     with(ui, |s| s.unused.clear());
     page.set_unused_rows(rows(Vec::new()));
     page.set_unused_chosen(0);
-    page.set_unused_status("Reading the console's storage. Its controls pause for a few seconds.".into());
+    page.set_unused_status(
+        tr!("Reading the console's storage. Its controls pause for a few seconds.").into(),
+    );
     page.set_board_step(BoardStep::Unused);
 }
 
@@ -328,13 +338,13 @@ pub fn unused_listed(ui: &AppWindow, report: &BatchReport) {
             let bytes: u64 = unused.iter().map(|f| f.size).sum();
             with(ui, |s| s.unused = unused.iter().cloned().map(|f| (f, false)).collect());
             let status = if unused.is_empty() {
-                "Nothing to delete: every file in the pad folders is played by a pad.".to_string()
+                tr!("Nothing to delete: every file in the pad folders is played by a pad.")
             } else {
-                format!(
-                    "{} of {} files are played by no pad ({}). Tick the ones to delete: nothing is deleted before you confirm.",
-                    unused.len(),
-                    files.len(),
-                    transfer::size_text(bytes)
+                tr!(
+                    "{count} of {total} files are played by no pad ({size}). Tick the ones to delete: nothing is deleted before you confirm.",
+                    count = unused.len(),
+                    total = files.len(),
+                    size = transfer::size_text(bytes)
                 )
             };
             page.set_unused_status(status.as_str().into());
@@ -344,7 +354,7 @@ pub fn unused_listed(ui: &AppWindow, report: &BatchReport) {
             let text = format!("{} {}", why, session::remedy(why));
             page.set_unused_status(text.as_str().into());
         }
-        _ => page.set_unused_status("The list was not read.".into()),
+        _ => page.set_unused_status(tr!("The list was not read.").into()),
     }
 }
 
@@ -378,8 +388,8 @@ pub fn unused_delete(ui: &AppWindow, send: &Sender) {
     let running = Running::new(
         id,
         Kind::DeleteUnused,
-        format!("Deleting {n} unused files"),
-        format!("Deleted {n} files"),
+        trn!("Deleting {n} unused file", "Deleting {n} unused files", n),
+        trn!("Deleted {n} file", "Deleted {n} files", n),
         "",
     );
     if session::start(ui, send, running, lines, Command::Batch(delete_unused_request(id, chosen))) {
@@ -397,7 +407,16 @@ pub fn unused_deleted(ui: &AppWindow, report: &BatchReport) {
         })
         .sum();
     let n = report.items.len();
-    toast(ui, ToastKind::Success, &format!("Deleted {n} files, {} freed.", transfer::size_text(freed)));
+    toast(
+        ui,
+        ToastKind::Success,
+        &trn!(
+            "Deleted {n} file, {size} freed.",
+            "Deleted {n} files, {size} freed.",
+            n,
+            size = transfer::size_text(freed)
+        ),
+    );
 }
 
 pub fn is_board_file(path: &Path) -> bool {

@@ -4,12 +4,13 @@
 //! The state lives on the interface thread; commands go to the connection thread and the answers
 //! come back through [`on_batch`] and [`on_board`].
 
+use openstentor_i18n::{tr, trn};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use openstentor_device::pads::ops::{Placement, capture};
 use openstentor_device::pads::{self, Grid, NewPad, PadType};
-use openstentor_device::transfer;
+use openstentor_device::transfer::{self, Advice};
 use openstentor_protocol::Node;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
@@ -28,7 +29,6 @@ use openstentor_device::pads::ops::PadOperation;
 const FIRST_ID: u64 = 1_000_000;
 const SOUND_EXTENSIONS: [&str; 10] =
     ["wav", "flac", "mp3", "ogg", "opus", "m4a", "aac", "aif", "aiff", "wma"];
-const UNDO_ACTION: &str = "Undo";
 const UNDO_DEPTH: usize = 20;
 
 /// What a running transfer is, for the words around it.
@@ -84,7 +84,7 @@ impl Running {
         kind: Kind,
         title: impl Into<String>,
         done: impl Into<String>,
-        undo: &str,
+        undo: impl Into<String>,
     ) -> Running {
         Running {
             id,
@@ -122,6 +122,8 @@ struct State {
     next_id: u64,
     picker: Option<Picker>,
     sender: Option<Sender>,
+    /// Recordings that are on no pad, until the user says whether they are thrown away.
+    doomed: Vec<PathBuf>,
 }
 
 impl Default for State {
@@ -134,6 +136,7 @@ impl Default for State {
             next_id: FIRST_ID,
             picker: None,
             sender: None,
+            doomed: Vec::new(),
         }
     }
 }
@@ -204,7 +207,13 @@ fn toast(ui: &AppWindow, kind: ToastKind, text: &str) {
 }
 
 fn toast_undo(ui: &AppWindow, text: &str) {
-    crate::pages::notify_action(ui, crate::pages::ToastOwner::Pads, ToastKind::Success, text, UNDO_ACTION);
+    crate::pages::notify_action(
+        ui,
+        crate::pages::ToastOwner::Pads,
+        ToastKind::Success,
+        text,
+        &crate::pages::undo_action(),
+    );
 }
 
 fn update_rows<T: Clone + PartialEq + 'static>(current: ModelRc<T>, rows: Vec<T>) -> Option<ModelRc<T>> {
@@ -247,12 +256,12 @@ fn describe(path: &Path) -> Waiting {
             let problem = if SOUND_EXTENSIONS.contains(&extension.as_str()) {
                 String::new()
             } else {
-                "Not an audio file".into()
+                tr!("Not an audio file").into()
             };
             (format!("{}, {}", extension.to_uppercase(), transfer::size_text(m.len())), problem)
         }
-        Ok(_) => (String::new(), "Not a file".into()),
-        Err(_) => (String::new(), "Cannot be read".into()),
+        Ok(_) => (String::new(), tr!("Not a file").into()),
+        Err(_) => (String::new(), tr!("Cannot be read").into()),
     };
     Waiting { path: path.to_path_buf(), name, detail, problem }
 }
@@ -271,7 +280,7 @@ pub fn add_waiting(ui: &AppWindow, paths: Vec<PathBuf>) {
     });
     show_waiting(ui);
     if added == 0 {
-        toast(ui, ToastKind::Info, "These sounds are already waiting.");
+        toast(ui, ToastKind::Info, &tr!("These sounds are already waiting."));
     }
 }
 
@@ -279,46 +288,75 @@ fn waiting_paths(at: &impl At) -> Vec<PathBuf> {
     with(at, |s| s.waiting.iter().filter(|w| w.problem.is_empty()).map(|w| w.path.clone()).collect())
 }
 
-/// A short remedy for a failure the console or the files can cause.
-pub fn remedy(why: &str) -> &'static str {
+/// The advice for a failure that was not made with one, read from the English words of its message.
+fn advice_from_words(why: &str) -> Option<Advice> {
     let why = why.to_lowercase();
     let has = |words: &[&str]| words.iter().any(|w| why.contains(w));
     if has(&["too full", "no space", "free space"]) {
-        "Delete unused files (Board menu) or clear pads you no longer need, then send again."
+        Some(Advice::FreeSpace)
     } else if has(&["did not appear", "storage did not", "volume"]) {
-        "Check the USB cable and that the console is connected directly, then try again."
+        Some(Advice::CheckCable)
     } else if has(&["ffmpeg", "not installed"]) {
-        "Install ffmpeg (Fedora: sudo dnf install ffmpeg-free), then try again."
+        Some(Advice::InstallConverter)
     } else if has(&["could not be converted", "conversion"]) {
-        "Export the sound as a WAV or MP3 file from an audio editor, then add it again."
+        Some(Advice::ConvertFirst)
     } else if has(&["verified", "does not match", "damaged"]) {
-        "Send it again. If it fails again, check the USB connection of the console."
+        Some(Advice::SendAgain)
     } else if has(&["no such file", "cannot read", "was not found", "cannot open"]) {
-        "The file was moved or deleted. Add it again from where it is now."
+        Some(Advice::FileMoved)
     } else if has(&["not a sound pad", "same pad", "not empty"]) {
-        "Choose an empty pad or a sound pad."
+        Some(Advice::ChooseAnotherPad)
     } else if has(&["is recording", "message of the console was lost"]) {
-        "Then try again."
+        Some(Advice::TryAgain)
     } else if has(&["another transfer", "another sound"]) {
-        "Wait for the current transfer to end, then try again."
+        Some(Advice::WaitForTransfer)
     } else {
-        "Try again. If it keeps failing, run the diagnostics from the Console page."
+        None
+    }
+}
+
+/// A short remedy for a failure the console or the files can cause. The failure carries its advice
+/// as a code, so that it does not depend on the language of its message.
+pub fn remedy(why: &str) -> String {
+    match crate::transfers::advice_for(why).or_else(|| advice_from_words(why)) {
+        Some(Advice::FreeSpace) => {
+            tr!("Delete unused files (Board menu) or clear pads you no longer need, then send again.")
+        }
+        Some(Advice::CheckCable) => {
+            tr!("Check the USB cable and that the console is connected directly, then try again.")
+        }
+        Some(Advice::InstallConverter) => {
+            tr!("Install ffmpeg (Fedora: sudo dnf install ffmpeg-free), then try again.")
+        }
+        Some(Advice::ConvertFirst) => {
+            tr!("Export the sound as a WAV or MP3 file from an audio editor, then add it again.")
+        }
+        Some(Advice::SendAgain) => {
+            tr!("Send it again. If it fails again, check the USB connection of the console.")
+        }
+        Some(Advice::FileMoved) => tr!("The file was moved or deleted. Add it again from where it is now."),
+        Some(Advice::ChooseAnotherPad) => tr!("Choose an empty pad or a sound pad."),
+        Some(Advice::TryAgain) => tr!("Then try again."),
+        Some(Advice::WaitForTransfer) => tr!("Wait for the current transfer to end, then try again."),
+        None => tr!("Try again. If it keeps failing, run the diagnostics from the Console page."),
     }
 }
 
 fn stage_text(running: &Running) -> String {
     if running.cancelling {
-        return "Cancelling after the sound being copied…".into();
+        return tr!("Cancelling after the sound being copied…").into();
     }
     let total = running.lines.len();
     let current = running.lines.iter().position(|l| !matches!(l.state, 4..=6)).map_or(total, |i| i + 1);
     match running.stage {
         None | Some(Stage::Preparing) => "Preparing…".into(),
-        Some(Stage::Entering) => "Putting the console in transfer mode. Its controls pause.".into(),
-        Some(Stage::Waiting) => "Waiting for the console's storage to appear…".into(),
-        Some(Stage::Copying) if total > 1 => format!("Copying sound {} of {total}…", current.min(total)),
+        Some(Stage::Entering) => tr!("Putting the console in transfer mode. Its controls pause.").into(),
+        Some(Stage::Waiting) => tr!("Waiting for the console's storage to appear…").into(),
+        Some(Stage::Copying) if total > 1 => {
+            tr!("Copying sound {current} of {total}…", current = current.min(total), total = total)
+        }
         Some(Stage::Copying) => "Copying…".into(),
-        Some(Stage::Leaving) => "Giving the console back…".into(),
+        Some(Stage::Leaving) => tr!("Giving the console back…").into(),
         Some(Stage::Done) => "Done.".into(),
         Some(Stage::Failed) => "Failed.".into(),
         Some(Stage::Cancelled) => "Cancelled.".into(),
@@ -390,7 +428,11 @@ pub fn start(
     command: Command,
 ) -> bool {
     if is_busy(ui) {
-        toast(ui, ToastKind::Warning, "Another transfer is running. Wait for it to end, then try again.");
+        toast(
+            ui,
+            ToastKind::Warning,
+            &tr!("Another transfer is running. Wait for it to end, then try again."),
+        );
         return false;
     }
     running.lines = lines.into_iter().map(|(name, target)| Line::waiting(name, target)).collect();
@@ -407,22 +449,22 @@ fn send_items(at: &impl At, sends: &[(i32, PathBuf)]) -> (Vec<Item>, Vec<(String
     (items, lines)
 }
 
-/// Sends sound files to pads, in one session.
-pub fn begin_send(ui: &AppWindow, send: &Sender, sends: Vec<(i32, PathBuf)>, from_tray: bool) {
+/// Sends sound files to pads, in one session. False when it did not start.
+pub fn begin_send(ui: &AppWindow, send: &Sender, sends: Vec<(i32, PathBuf)>, from_tray: bool) -> bool {
     if sends.is_empty() {
-        return;
+        return false;
     }
     let count = sends.len();
     let first = sends.first().map(|(p, _)| *p).unwrap_or_default();
     let title = if count == 1 {
-        format!("Sending a sound to {}", pad_words(grid(ui), first))
+        tr!("Sending a sound to {pad}", pad = pad_words(grid(ui), first))
     } else {
-        format!("Sending {count} sounds")
+        trn!("Sending {n} sound", "Sending {n} sounds", count)
     };
     let done = if count == 1 {
-        format!("Sound sent to {}", pad_words(grid(ui), first))
+        tr!("Sound sent to {pad}", pad = pad_words(grid(ui), first))
     } else {
-        format!("{count} sounds sent")
+        trn!("{n} sound sent", "{n} sounds sent", count)
     };
     let id = next_id(ui);
     let mut running = Running::new(
@@ -430,20 +472,24 @@ pub fn begin_send(ui: &AppWindow, send: &Sender, sends: Vec<(i32, PathBuf)>, fro
         Kind::Send,
         title,
         done,
-        if count == 1 { "Undo sending" } else { "Undo sending the sounds" },
+        if count == 1 { tr!("Undo sending") } else { tr!("Undo sending the sounds") },
     );
     running.sources = sends.clone();
     let (items, lines) = send_items(ui, &sends);
-    if start(ui, send, running, lines, Command::Batch(BatchRequest::new(id, items))) && from_tray {
+    let started = start(ui, send, running, lines, Command::Batch(BatchRequest::new(id, items)));
+    if started && from_tray {
         with(ui, |s| s.waiting.retain(|w| !sends.iter().any(|(_, p)| *p == w.path)));
         show_waiting(ui);
     }
+    started
 }
 
 /// Runs a plan made by [`moves`].
 pub fn run_plan(ui: &AppWindow, send: &Sender, plan: Plan) {
     match plan {
-        Plan::Send { sends, from_tray } => begin_send(ui, send, sends, from_tray),
+        Plan::Send { sends, from_tray } => {
+            begin_send(ui, send, sends, from_tray);
+        }
         Plan::Operation { operation, done, undo } => {
             let id = next_id(ui);
             let running = Running::new(id, Kind::Operation, done.clone(), done, &undo);
@@ -509,9 +555,9 @@ pub fn clear_pad(ui: &AppWindow, send: &Sender, index: i32) {
     let running = Running::new(
         id,
         Kind::Operation,
-        format!("Clearing {words}"),
-        format!("Cleared {words}"),
-        "Undo clear",
+        tr!("Clearing {words}", words = words),
+        tr!("Cleared {words}", words = words),
+        tr!("Undo clear"),
     );
     start(
         ui,
@@ -528,9 +574,9 @@ pub fn duplicate_pad(ui: &AppWindow, send: &Sender, from: i32) {
     let running = Running::new(
         id,
         Kind::Operation,
-        format!("Duplicating {words}"),
-        format!("Duplicated {words}"),
-        "Undo duplicate",
+        tr!("Duplicating {words}", words = words),
+        tr!("Duplicated {words}", words = words),
+        tr!("Undo duplicate"),
     );
     start(
         ui,
@@ -548,14 +594,20 @@ pub fn move_to_bank(ui: &AppWindow, send: &Sender, pad: i32, bank: i32, copy: bo
 /// Puts back what the last undoable action changed.
 pub fn undo(ui: &AppWindow, send: &Sender) {
     if is_busy(ui) {
-        toast(ui, ToastKind::Warning, "Wait for the current transfer to end before undoing.");
+        toast(ui, ToastKind::Warning, &tr!("Wait for the current transfer to end before undoing."));
         return;
     }
     let Some(entry) = with(ui, |s| s.undo.pop()) else { return };
     show_undo(ui);
     let id = next_id(ui);
     let label = entry.label.trim_start_matches("Undo ").to_string();
-    let running = Running::new(id, Kind::Undo, format!("Undoing {label}"), format!("Undone: {label}"), "");
+    let running = Running::new(
+        id,
+        Kind::Undo,
+        tr!("Undoing {label}", label = label),
+        tr!("Undone: {label}", label = label),
+        "",
+    );
     start(ui, send, running, Vec::new(), Command::PadOperation { id, operation: entry.operation });
 }
 
@@ -590,7 +642,7 @@ pub fn no_dialog(ui: &AppWindow) {
     toast(
         ui,
         ToastKind::Warning,
-        "No file dialog is installed. Install zenity (Fedora: sudo dnf install zenity) and try again.",
+        &tr!("No file dialog is installed. Install zenity (Fedora: sudo dnf install zenity) and try again."),
     );
 }
 
@@ -643,7 +695,7 @@ pub fn on_batch(ui: &AppWindow, update: BatchUpdate) {
                 if let Some(r) = s.running.as_mut().filter(|r| r.id == id) {
                     while r.lines.len() < total {
                         let n = r.lines.len() + 1;
-                        r.lines.push(Line::waiting(format!("Sound {n}"), String::new()));
+                        r.lines.push(Line::waiting(tr!("Sound {n}", n = n), String::new()));
                     }
                     if let Some(line) = r.lines.get_mut(index) {
                         apply_item(line, &state);
@@ -703,8 +755,13 @@ fn finish(ui: &AppWindow, report: BatchReport) {
         if matches!(item.state, ItemState::Done) {
             line.progress = 1.0;
             if let ItemOutput::Placed { reused: true, .. } = item.output {
-                line.message = "Already there".into();
+                line.message = tr!("Already there").into();
             }
+        }
+    }
+    if let (Kind::Send, BatchStatus::Failed(why)) = (running.kind, &report.status) {
+        for line in running.lines.iter_mut().skip(report.items.len()) {
+            apply_item(line, &ItemState::Failed(why.clone()));
         }
     }
     let failed = failed_count(&report);
@@ -717,31 +774,19 @@ fn finish(ui: &AppWindow, report: BatchReport) {
         reset_waveform_of(ui, *pad);
     }
     if running.kind == Kind::Send {
-        let back: Vec<Waiting> = running
-            .sources
-            .iter()
-            .zip(&running.lines)
-            .filter(|(_, l)| matches!(l.state, 5 | 6))
-            .map(|((_, path), l)| {
-                let mut w = describe(path);
-                if w.problem.is_empty() {
-                    w.detail = if l.state == 5 { "Failed, send it again".into() } else { "Not sent".into() };
-                }
-                w
-            })
-            .collect();
-        if !back.is_empty() {
-            with(ui, |s| s.waiting.extend(back));
-            show_waiting(ui);
-        }
+        settle_sources(ui, &running, &report);
     }
     let summary = match &report.status {
         BatchStatus::Done => running.done.clone(),
         BatchStatus::Cancelled => {
-            format!("Cancelled. {} of {total} done.", running.lines.iter().filter(|l| l.state == 4).count())
+            tr!(
+                "Cancelled. {done} of {total} done.",
+                done = running.lines.iter().filter(|l| l.state == 4).count(),
+                total = total
+            )
         }
         BatchStatus::Failed(why) if total > 1 && failed > 0 => {
-            format!("{failed} of {total} failed. {why}")
+            tr!("{failed} of {total} failed. {why}", failed = failed, total = total, why = why)
         }
         BatchStatus::Failed(why) => why.clone(),
     };
@@ -785,14 +830,20 @@ fn finish(ui: &AppWindow, report: BatchReport) {
                 toast(
                     ui,
                     ToastKind::Error,
-                    &failure_text.unwrap_or_else(|| "The export did not finish.".into()),
+                    &failure_text.unwrap_or_else(|| tr!("The export did not finish.").into()),
                 );
             }
         }
         (BatchStatus::Done, Kind::Save) => {}
-        (BatchStatus::Cancelled, Kind::Save) => toast(ui, ToastKind::Info, "Cancelled. Nothing was saved."),
+        (BatchStatus::Cancelled, Kind::Save) => {
+            toast(ui, ToastKind::Info, &tr!("Cancelled. Nothing was saved."))
+        }
         (BatchStatus::Failed(_), Kind::Save) => {
-            toast(ui, ToastKind::Error, &failure_text.unwrap_or_else(|| "The sounds were not saved.".into()));
+            toast(
+                ui,
+                ToastKind::Error,
+                &failure_text.unwrap_or_else(|| tr!("The sounds were not saved.").into()),
+            );
         }
         (BatchStatus::Done, Kind::DeleteUnused) => super::boards::unused_deleted(ui, &report),
         (BatchStatus::Done, _) if undoable => toast_undo(ui, &summary),
@@ -801,11 +852,41 @@ fn finish(ui: &AppWindow, report: BatchReport) {
         (BatchStatus::Failed(_), _) => {
             let mut text = failure_text.unwrap_or_default();
             if undoable {
-                text = format!("{} {} of {total} done.", text, report.applied.len());
+                text = tr!(
+                    "{text} {count} of {total} done.",
+                    text = text,
+                    count = report.applied.len(),
+                    total = total
+                );
             }
             toast(ui, ToastKind::Error, &text);
         }
     }
+}
+
+/// Puts every sound that did not reach its pad back among the waiting ones, however the transfer
+/// ended: only an item reported done has reached it. A recording that did stops waiting.
+fn settle_sources(ui: &AppWindow, running: &Running, report: &BatchReport) {
+    let (mut back, mut settled): (Vec<Waiting>, Vec<&PathBuf>) = (Vec::new(), Vec::new());
+    for (i, ((_, path), line)) in running.sources.iter().zip(&running.lines).enumerate() {
+        if report.items.get(i).is_some_and(|item| item.state == ItemState::Done) {
+            if super::record::reached(path) {
+                settled.push(path);
+            }
+            continue;
+        }
+        let mut w = describe(path);
+        if w.problem.is_empty() {
+            w.detail = if line.state == 5 { tr!("Failed, send it again") } else { tr!("Not sent") };
+        }
+        settled.push(path);
+        back.push(w);
+    }
+    with(ui, |s| {
+        s.waiting.retain(|w| !settled.contains(&&w.path));
+        s.waiting.extend(back);
+    });
+    show_waiting(ui);
 }
 
 fn sentence(why: &str) -> String {
@@ -854,9 +935,9 @@ pub fn replace_sound_pad(ui: &AppWindow, new: NewPad) -> bool {
     let running = Running::new(
         id,
         Kind::Operation,
-        format!("Changing the type of {words}"),
-        format!("Changed the type of {words}"),
-        "Undo type change",
+        tr!("Changing the type of {words}", words = words),
+        tr!("Changed the type of {words}", words = words),
+        tr!("Undo type change"),
     );
     start(ui, &send, running, Vec::new(), Command::PadOperation { id, operation: PadOperation::Make(new) });
     true
@@ -867,16 +948,47 @@ pub fn set_picker(at: &impl At, picker: Option<Picker>) {
 }
 
 pub fn forget_sound(ui: &AppWindow, index: usize) {
-    with(ui, |s| {
-        if index < s.waiting.len() {
-            s.waiting.remove(index);
-        }
-    });
-    show_waiting(ui);
+    let path = with(ui, |s| s.waiting.get(index).map(|w| w.path.clone()));
+    leave_out(ui, path.into_iter().collect());
 }
 
 pub fn forget_all(ui: &AppWindow) {
-    with(ui, |s| s.waiting.clear());
+    let paths = with(ui, |s| s.waiting.iter().map(|w| w.path.clone()).collect());
+    leave_out(ui, paths);
+}
+
+/// Takes sounds off the waiting ones. A recording that is on no pad exists nowhere else: the page asks
+/// before it goes.
+fn leave_out(ui: &AppWindow, paths: Vec<PathBuf>) {
+    let (unsent, others): (Vec<PathBuf>, Vec<PathBuf>) =
+        paths.into_iter().partition(|path| super::record::is_unsent(path));
+    let count = i32::try_from(unsent.len()).unwrap_or(i32::MAX);
+    with(ui, |s| {
+        s.waiting.retain(|w| !others.contains(&w.path));
+        s.doomed = unsent;
+    });
+    show_waiting(ui);
+    if count > 0 {
+        let page = ui.global::<PadsPage>();
+        page.set_record_thrown(count);
+        page.set_record_confirm(3);
+    }
+}
+
+/// The user agreed to throw the recordings away. The one that is being sent only leaves the waiting
+/// sounds: the transfer needs its file, and puts it back when it fails.
+pub fn throw_away(ui: &AppWindow) {
+    let gone: Vec<PathBuf> = with(ui, |s| {
+        let mut doomed = std::mem::take(&mut s.doomed);
+        s.waiting.retain(|w| !doomed.contains(&w.path));
+        if let Some(running) = &s.running {
+            doomed.retain(|path| !running.sources.iter().any(|(_, sent)| sent == path));
+        }
+        doomed
+    });
+    for path in &gone {
+        super::record::throw_away(path);
+    }
     show_waiting(ui);
 }
 
@@ -902,9 +1014,9 @@ pub fn close_panel(ui: &AppWindow) {
 /// `Undo` on the message that offers it.
 pub fn toast_action(ui: &AppWindow, send: &Sender) {
     let action = ui.global::<Ui>().get_toast_action();
-    if action == UNDO_ACTION {
+    if action.as_str() == crate::pages::undo_action() {
         undo(ui, send);
-    } else if action == super::save::OPEN_FOLDER {
+    } else if action.as_str() == super::save::open_folder_action() {
         super::save::open_folder(ui);
     }
 }

@@ -25,6 +25,7 @@ export const TESTS: TestsCopy = {
 		'13': 'Automatisering og fjernstyring',
 		'14': 'Linux-pakker',
 		'15': 'Alle systemer, alle processorer',
+		'16': 'Programmets sprog',
 		'19': 'Websted og testresultater',
 		'20': 'RØDECaster Duo',
 		'21': 'To konsoller på samme tid'

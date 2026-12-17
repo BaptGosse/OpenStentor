@@ -21,6 +21,8 @@ Examples:
   openstentor pad press 1 4            Press pad 4 of bank 1
   openstentor pad save 1 4 --cut       Save the sound of pad 4 of bank 1, cut at its limits
   openstentor record start             Start recording
+  openstentor record toggle            Start recording, or stop it when one runs
+  openstentor mute-all                 Mute every channel at once
   openstentor watch --topic pad        Print pad events as they happen
   openstentor consoles                 List the consoles that are connected
   openstentor --console studio info    Choose one of them by name, number or key
@@ -96,6 +98,11 @@ pub struct Cli {
     /// Theme of this session, whatever the saved one; `--demo` and `--screenshot` are light without it
     #[arg(long, value_enum, value_name = "THEME")]
     pub theme: Option<crate::theme::Choice>,
+    /// Language of this session, whatever the saved one: en, fr, de, nl, it, es, zh, ru or da; `qps` is
+    /// English with longer words and accents, to see what does not fit. `--demo` and `--screenshot` are in
+    /// English without it
+    #[arg(long, value_name = "CODE", value_parser = crate::language::parse)]
+    pub language: Option<String>,
     /// Window size as WIDTHxHEIGHT, for screenshots
     #[arg(long, hide = true, value_parser = window_size)]
     pub size: Option<(u32, u32)>,
@@ -180,6 +187,11 @@ pub enum Cmd {
     Watch(WatchArgs),
     /// Mute, listen to or set the level of a channel
     Channel(ChannelArgs),
+    /// Mute every channel (an emergency), unmute them with `off`, or flip them all with `toggle`
+    MuteAll {
+        #[arg(value_enum, default_value_t = Switch::On)]
+        state: Switch,
+    },
     /// Press a pad
     Pad(PadArgs),
     /// Choose the pad bank shown on the console
@@ -280,6 +292,8 @@ pub struct PadArgs {
 pub enum PadAction {
     /// Press a pad; bank and pad count from 1
     Press { bank: u8, pad: u8 },
+    /// Press a pad of the bank shown on the console now; the pad counts from 1
+    Shown { pad: u8 },
     /// Save the sound of a pad to this computer, reading it from the console when needed
     Save {
         bank: u8,
@@ -317,6 +331,8 @@ pub struct RecordArgs {
 
 #[derive(Subcommand, Debug)]
 pub enum RecordAction {
+    /// Start recording, or stop it when one runs
+    Toggle,
     Start,
     Pause,
     Resume,
@@ -445,6 +461,13 @@ pub enum Task {
         what: Toggled,
     },
     Realign,
+    /// Starts a recording, or stops the one that runs: the state has to be read first.
+    RecordToggle,
+    MuteAll(Switch),
+    /// Presses a pad of the bank shown, which has to be read first.
+    PressShown {
+        pad: u8,
+    },
     Watch(SubscribeParams),
     RawWatch,
     RawResync {
@@ -576,6 +599,9 @@ fn task(command: Cmd) -> Result<Option<Task>, clap::Error> {
                 level: parse_level(&value)?,
             }),
         })),
+        Cmd::MuteAll { state } => Ok(Some(Task::MuteAll(state))),
+        Cmd::Pad(PadArgs { action: PadAction::Shown { pad } }) => Ok(Some(Task::PressShown { pad })),
+        Cmd::Record(RecordArgs { action: RecordAction::Toggle }) => Ok(Some(Task::RecordToggle)),
         Cmd::Pad(PadArgs { action: PadAction::Press { bank, pad } }) => call(Command::PadPress { bank, pad }),
         Cmd::Pad(PadArgs { action: PadAction::Save { bank, pad, cut, output } }) => {
             call(Command::PadSave { bank, pad, cut, output })
@@ -586,12 +612,12 @@ fn task(command: Cmd) -> Result<Option<Task>, clap::Error> {
             BankAction::Previous => Command::BankStep { step: -1 },
         }),
         Cmd::Record(RecordArgs { action }) => call(match action {
+            RecordAction::Toggle | RecordAction::Status => Command::Recorder,
             RecordAction::Start => Command::RecorderStart,
             RecordAction::Pause => Command::RecorderPause,
             RecordAction::Resume => Command::RecorderResume,
             RecordAction::Stop => Command::RecorderStop,
             RecordAction::Marker => Command::RecorderMarker,
-            RecordAction::Status => Command::Recorder,
         }),
         Cmd::Show(ShowArgs { action: ShowAction::List }) => call(Command::Shows),
         Cmd::Param(ParamArgs { action }) => call(match action {
@@ -650,6 +676,7 @@ pub fn parse<S: AsRef<str>>(args: &[S]) -> Result<Action, clap::Error> {
         page,
         screenshot,
         theme,
+        language,
         size,
         advanced,
         renderer,
@@ -668,6 +695,7 @@ pub fn parse<S: AsRef<str>>(args: &[S]) -> Result<Action, clap::Error> {
             size,
             advanced,
             theme,
+            language,
             renderer,
             busy,
             state,
@@ -763,6 +791,22 @@ mod tests {
     }
 
     #[test]
+    fn the_language_of_a_session_is_named_on_the_command_line() {
+        for word in ["en", "fr", "de", "nl", "it", "es", "zh", "ru", "da", "qps"] {
+            assert_eq!(
+                parse(&["--demo", "--language", word]).expect("parse"),
+                Action::Gui(gui::Options {
+                    demo: vec![DemoModel::ProII],
+                    language: Some(word.to_string()),
+                    ..Default::default()
+                })
+            );
+        }
+        assert!(parse(&["--language", "klingon"]).is_err());
+        assert!(parse(&["--language", "fr-FR"]).is_err());
+    }
+
+    #[test]
     fn the_existing_commands_still_work() {
         assert_eq!(
             run(&["save-show", "--include-credentials", "--output", "/tmp/x"]).task,
@@ -797,6 +841,10 @@ mod tests {
             run(&["channel", "2", "listen", "toggle"]).task,
             Task::Toggle { channel: ChannelRef::Number(2), what: Toggled::Listen }
         );
+        assert_eq!(run(&["record", "toggle"]).task, Task::RecordToggle);
+        assert_eq!(run(&["mute-all"]).task, Task::MuteAll(Switch::On));
+        assert_eq!(run(&["mute-all", "toggle"]).task, Task::MuteAll(Switch::Toggle));
+        assert_eq!(run(&["pad", "shown", "4"]).task, Task::PressShown { pad: 4 });
         assert_eq!(
             run(&["channel", "8", "level", "80%"]).task,
             Task::Call(Command::ChannelLevel { channel: ChannelRef::Number(8), level: 0.8 })

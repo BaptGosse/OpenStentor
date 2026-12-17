@@ -5,6 +5,7 @@
 //! so that nothing that exists is moved, copied or lost. It is the last console used by then, or the
 //! first one ever connected. The others have folders named after their key.
 
+use openstentor_i18n::tr;
 use std::collections::BTreeMap;
 use std::fs;
 use std::io;
@@ -143,7 +144,10 @@ impl Registry {
     fn write(&self, saved: &Saved) -> io::Result<()> {
         let file = self.bases.config.join(FILE);
         if fs::read_to_string(&file).is_ok_and(|t| serde_json::from_str::<Saved>(&t).is_err()) {
-            return Err(io::Error::other(format!("{} cannot be read, so it was left alone", file.display())));
+            return Err(io::Error::other(tr!(
+                "{file} cannot be read, so it was left alone",
+                file = file.display()
+            )));
         }
         fs::create_dir_all(&self.bases.config)?;
         let text = serde_json::to_string_pretty(saved).map_err(io::Error::other)?;

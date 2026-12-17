@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 
 use openstentor_computer::system::ROUTING;
 use openstentor_device::{Capabilities, Capability};
+use openstentor_i18n::tr;
 use slint::{
     CloseRequestResponse, ComponentHandle, Model, ModelRc, PlatformError, SharedString, Timer, TimerMode,
     VecModel,
@@ -23,6 +24,7 @@ use slint::{
 
 use crate::api::Roster;
 use crate::computer::{self, Claim, ComputerWorker, Mode, RULES_FILE, Scenario, Shares};
+use crate::connection::ConnectionInfo;
 use crate::consoles::{Home, Registry};
 use crate::fleet::{self, Remote, SessionEvent, SessionId};
 use crate::pages::app_settings::Shared as Settings;
@@ -35,7 +37,7 @@ use crate::worker::{Command, Link, Update};
 use crate::{
     AppWindow, BoardStep, ChannelsPage, ComputerPage, Connection, ConsoleAlarm, ConsoleTab, Consoles,
     MixesPage, PadConfirm, PadsPage, RecordingsPage, ShowRestore, ShowsPage, StorageQuestion, Theme,
-    ToastKind, Ui, bridge, cli, gui, meters, platform, theme,
+    ToastKind, Ui, bridge, cli, gui, language, meters, platform, theme,
 };
 
 #[allow(clippy::all)]
@@ -53,7 +55,16 @@ type Step = Box<dyn Fn(&Component)>;
 const GLANCE: Duration = Duration::from_millis(500);
 
 /// Button of a message about a console that is not shown.
-const SHOW: &str = "Show";
+fn show_action() -> String {
+    tr!("Show")
+}
+
+/// What the user has not finished on the page shown.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Unfinished {
+    Typing,
+    Question,
+}
 
 /// The audio of the computer the Computer page works with.
 #[derive(Clone, Debug, PartialEq)]
@@ -92,6 +103,9 @@ struct View {
     /// The sound card its worker was told to follow.
     card: Option<Option<String>>,
     computer: Option<ComputerWorker>,
+    /// The last state and the last account of the connection, to write again when the language changes.
+    last: Option<ConsoleState>,
+    explained: Option<ConnectionInfo>,
 }
 
 struct Pane {
@@ -215,6 +229,7 @@ impl Desk {
         gui::dress(&window);
         window.global::<Theme>().set_reduced_motion(self.still.get());
         theme::apply(&window, self.theme.get());
+        language::dress(&window);
         theme::keep_frame(&window);
         gui::wire_preferences(&window, self.setup.preferences.clone(), self.setup.advanced);
         if let Some((w, h)) = self.setup.size {
@@ -236,6 +251,11 @@ impl Desk {
     }
 
     /// Connects the settings of the application to every window, now and later.
+    /// The settings of the application, once they are connected.
+    pub fn settings(&self) -> Option<Rc<Settings>> {
+        self.settings.borrow().clone()
+    }
+
     pub fn set_settings(&self, settings: Rc<Settings>) {
         let windows: Vec<AppWindow> = self.ids().into_iter().filter_map(|id| self.window_of(id)).collect();
         for ui in &windows {
@@ -284,6 +304,34 @@ impl Desk {
         self.each_window(|window| window.global::<Theme>().set_reduced_motion(reduced));
     }
 
+    /// Puts the program in a language, `saved` being a code or empty for the one of the computer: the
+    /// interface switches at once, and what Rust made of the last state of each console is made again.
+    pub fn set_language(&self, saved: &str) {
+        language::choose(saved);
+        self.each_window(language::dress);
+        let again: Vec<_> = self
+            .state
+            .borrow()
+            .views
+            .iter()
+            .map(|v| (v.session.id(), v.last.clone(), v.explained.clone(), v.home.shows.clone()))
+            .collect();
+        for (id, state, info, shows_dir) in again {
+            let Some(ui) = self.window_of(id) else { continue };
+            if let Some(info) = info {
+                bridge::show_connection(&ui, &ConnectionInfo { dropped_commands: 0, ..info });
+            }
+            if let Some(state) = state {
+                bridge::apply(&ui, Update::State(state), &shows_dir);
+            }
+            pages::shows::refresh(&ui, &shows_dir);
+            pages::settings::retext(&ui);
+        }
+        if let Some(settings) = self.settings.borrow().clone() {
+            settings.retext();
+        }
+    }
+
     /// Light, dark or as the desktop, in every window to come as well.
     pub fn set_theme(&self, choice: theme::Choice) {
         self.theme.set(choice);
@@ -325,6 +373,8 @@ impl Desk {
             late: None,
             card: None,
             computer: None,
+            last: None,
+            explained: None,
         };
         self.state.borrow_mut().views.push(view);
         let settings = self.settings.borrow().clone();
@@ -360,6 +410,13 @@ impl Desk {
 
     fn update(&self, id: SessionId, update: Update) {
         let Some(ui) = self.window_of(id) else { return };
+        if let Some(view) = self.state.borrow_mut().view_mut(id) {
+            match &update {
+                Update::State(state) => view.last = Some(state.clone()),
+                Update::Connection(info) => view.explained = Some(info.clone()),
+                _ => {}
+            }
+        }
         let watched = {
             let state = self.state.borrow();
             state.view(id).is_some_and(|v| state.is_watched(v))
@@ -528,7 +585,9 @@ impl Desk {
         let shared: pads::Sender = Arc::new(move |command| {
             r.send(command);
         });
-        files::wire(ui, self.files_env(shared.clone(), &remote, &home));
+        let recording = self.files_env(shared.clone(), &remote, &home);
+        pads::record::wire(ui, shared.clone(), &recording, self.setup.demo);
+        files::wire(ui, recording);
         let options = trim::Options {
             dir: home.sounds(),
             player: platform::player().filter(|_| real),
@@ -609,7 +668,7 @@ impl Desk {
             if let Some(ui) =
                 asked_in.filter(|asked| own_window && *asked != id).and_then(|a| desk.window_of(a))
             {
-                let text = format!("{} is in its own window.", desk.label(id));
+                let text = tr!("{console} is in its own window.", console = desk.label(id));
                 ui.global::<Ui>().invoke_notify(ToastKind::Info, text.into());
             }
         });
@@ -629,7 +688,19 @@ impl Desk {
         match unfinished(&main) {
             Some(why) => {
                 self.reveal(id);
-                let text = format!("{} opened in its own window: {why} here.", self.label(id));
+                let console = self.label(id);
+                let text = match why {
+                    Unfinished::Typing => {
+                        tr!(
+                            "{console} opened in its own window: a text is being typed here.",
+                            console = console
+                        )
+                    }
+                    Unfinished::Question => tr!(
+                        "{console} opened in its own window: a question waits for an answer here.",
+                        console = console
+                    ),
+                };
                 main.global::<Ui>().invoke_notify(ToastKind::Info, text.into());
             }
             None => self.change(id, None),
@@ -714,16 +785,19 @@ impl Desk {
         if !messages.get_toast_open() {
             return;
         }
-        if messages.get_toast_action() == SHOW && pages::toast_owner(leaving) == Some(ToastOwner::Desk) {
+        if messages.get_toast_action().as_str() == show_action()
+            && pages::toast_owner(leaving) == Some(ToastOwner::Desk)
+        {
             messages.set_toast_open(false);
             return;
         }
-        let text = format!("{}: {}", self.label(from), messages.get_toast_text());
+        let text =
+            tr!("{console}: {message}", console = self.label(from), message = messages.get_toast_text());
         if messages.get_toast_action().is_empty() {
             messages.set_toast_text(text.into());
         } else {
             self.state.borrow_mut().announced = Some(from);
-            pages::notify_action(coming, ToastOwner::Desk, messages.get_toast_kind(), &text, SHOW);
+            pages::notify_action(coming, ToastOwner::Desk, messages.get_toast_kind(), &text, &show_action());
         }
     }
 
@@ -750,12 +824,17 @@ impl Desk {
         };
         match (other, unfinished(&main)) {
             (None, _) => {
-                let text = format!("{} already has this window for itself.", self.label(id));
+                let text = tr!("{console} already has this window for itself.", console = self.label(id));
                 main.global::<Ui>().invoke_notify(ToastKind::Info, text.into());
             }
             (Some(_), Some(why)) => {
-                let text = format!("{why} here. Finish it, then open the window.");
-                main.global::<Ui>().invoke_notify(ToastKind::Warning, capitalised(&text).into());
+                let text = match why {
+                    Unfinished::Typing => tr!("A text is being typed here. Finish it, then open the window."),
+                    Unfinished::Question => {
+                        tr!("A question waits for an answer here. Finish it, then open the window.")
+                    }
+                };
+                main.global::<Ui>().invoke_notify(ToastKind::Warning, text.into());
             }
             (Some(other), None) => self.change(other, Some(id)),
         }
@@ -878,7 +957,7 @@ impl Desk {
         if let Err(e) = self.setup.registry.rename(key, name)
             && let Some(ui) = self.main_window()
         {
-            let text = format!("The name could not be saved: {e}");
+            let text = tr!("The name could not be saved: {error}", error = e);
             ui.global::<Ui>().invoke_notify(ToastKind::Warning, text.into());
         }
         self.setup.roster.relabel();
@@ -916,7 +995,7 @@ impl Desk {
                 seat.key().and_then(|key| self.setup.registry.given_name(key))
             });
             let title = match here.filter(|_| tabs.len() > 1) {
-                Some(i) => format!("{}, OpenStentor", labels[i]),
+                Some(i) => tr!("{console}, OpenStentor", console = labels[i]),
                 None => "OpenStentor".to_string(),
             };
             consoles.set_name(given.unwrap_or_default().into());
@@ -961,9 +1040,9 @@ impl Desk {
             heard.pop_front()
         };
         if let (Some(heard), Some(ui)) = (next, self.main_window()) {
-            let text = format!("{}: {}", self.label(heard.from), heard.text);
+            let text = tr!("{console}: {message}", console = self.label(heard.from), message = heard.text);
             self.state.borrow_mut().announced = Some(heard.from);
-            pages::notify_action(&ui, ToastOwner::Desk, heard.kind, &text, SHOW);
+            pages::notify_action(&ui, ToastOwner::Desk, heard.kind, &text, &show_action());
         }
     }
 
@@ -974,7 +1053,7 @@ impl Desk {
             let mut state = self.state.borrow_mut();
             state.views.iter_mut().map(|v| (v.session.clone(), v.computer.take())).unzip()
         };
-        sessions.iter().for_each(files::shutdown);
+        sessions.iter().for_each(files::quit);
         workers.into_iter().flatten().for_each(ComputerWorker::stop);
         for pane in &self.state.borrow().panes {
             let _ = pane.window.hide();
@@ -987,11 +1066,6 @@ impl Desk {
 fn sound_card(remote: &Remote, alone: bool) -> Option<String> {
     let place = |o: openstentor_device::place::Owner| Some(o.console().place.as_ref()?.device().to_string());
     (!alone).then(|| remote.seat().owner().and_then(place).unwrap_or_default())
-}
-
-fn capitalised(text: &str) -> String {
-    let mut chars = text.chars();
-    chars.next().map(|c| c.to_uppercase().chain(chars).collect()).unwrap_or_default()
 }
 
 fn put(steps: &[Step], window: &Component) {
@@ -1041,11 +1115,11 @@ fn put_tabs(consoles: &Consoles<'_>, tabs: &[ConsoleTab]) {
 
 /// What the user has not finished on the page shown, which would go with another console: a text
 /// being typed, or a question that waits for an answer.
-fn unfinished(ui: &AppWindow) -> Option<&'static str> {
+fn unfinished(ui: &AppWindow) -> Option<Unfinished> {
     use cli::Page;
     let page = ui.get_page();
     if ui.global::<Consoles>().get_typed_on() == page {
-        return Some("a text is being typed");
+        return Some(Unfinished::Typing);
     }
     let asked = match Page::of(page)? {
         Page::Channels => {
@@ -1080,5 +1154,5 @@ fn unfinished(ui: &AppWindow) -> Option<&'static str> {
         }
         _ => false,
     };
-    asked.then_some("a question waits for an answer")
+    asked.then_some(Unfinished::Question)
 }

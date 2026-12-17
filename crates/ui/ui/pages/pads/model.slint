@@ -90,6 +90,17 @@ export struct LibrarySound {
     problem: string,
 }
 
+/// One thing that can be recorded: the main mix, a channel of the console, or the computer.
+export struct RecordSource {
+    name: string,
+    detail: string,
+    colour: color,
+    has-colour: bool,
+    available: bool,
+    /// What to change to record it, when it is not available.
+    why: string,
+}
+
 export struct ImportRow {
     slot: string,
     /// 0 added, 1 replaced, 2 emptied.
@@ -161,6 +172,33 @@ export global PadsPage {
     in-out property <string> library-selected;
     in property <[string]> library-selected-tags;
 
+    /// The panel that records a sound in place of the editor of the pad.
+    in-out property <bool> record-open: false;
+    /// 0 closed, 1 choosing what to record, 2 recording, 3 listening to the take and cutting it.
+    in property <int> record-step: 0;
+    in property <bool> record-supported: true;
+    in property <string> record-blocked;
+    in property <string> record-max-text;
+    in property <[RecordSource]> record-sources;
+    in property <int> record-chosen: 0;
+    in property <bool> record-can-record: false;
+    in property <string> record-problem;
+    in property <string> record-time: "00:00";
+    in property <string> record-left;
+    in property <float> record-level: 0;
+    in property <bool> record-silent: false;
+    in property <string> record-bars;
+    in property <float> record-duration: 0;
+    in-out property <float> record-cut-start: 0;
+    in-out property <float> record-cut-stop: 1;
+    in property <bool> record-playing: false;
+    in-out property <string> record-name;
+    /// A question before something is lost: 1 replace the sound of the pad, 2 throw the take away,
+    /// 3 throw away waiting recordings that are on no pad.
+    in-out property <int> record-confirm: 0;
+    /// How many recordings question 3 is about.
+    in property <int> record-thrown: 1;
+
     in-out property <BoardStep> board-step: BoardStep.none;
     in property <string> import-name;
     in property <string> import-summary;
@@ -229,6 +267,7 @@ export global PadsPage {
     callback add-path(string);
     callback forget-sound(int);
     callback forget-sounds();
+    callback throw-waiting();
     callback send-waiting(int);
     callback close-session();
     callback cancel-session();
@@ -251,6 +290,17 @@ export global PadsPage {
     callback library-preview(string);
     callback library-send(string, int);
     callback library-queue(string);
+
+    callback open-record();
+    callback record-close();
+    callback record-choose(int);
+    callback record-begin();
+    callback record-stop();
+    callback record-listen(float, float);
+    callback record-trim-silence();
+    callback record-again();
+    callback record-look-again();
+    callback record-send(int, float, float, string);
 
     callback export-board(bool);
     /// Saves the sound of a pad to this computer, whole or cut at its limits.

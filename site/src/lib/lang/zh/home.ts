@@ -4,7 +4,7 @@ import type { DownloadCopy, HomeCopy } from '../types.ts';
 
 export const COPY: HomeCopy = {
 	title: `${NAME}：${COMPATIBLE} 开源控制软件`,
-	description: `免费开源的应用，在 Linux 上控制 ${COMPATIBLE}：推子、混音、音效垫、录音和 Show。Windows 和 macOS 从未在真实的机器上试过。`,
+	description: `免费开源的应用，在 Linux 上控制 ${COMPATIBLE}：推子、混音、音效垫、录音和 Show。Windows 和 macOS 版还没有连接调音台试用过。`,
 	note: '独立项目，与 RØDE 没有关联。',
 	pictured: `图中的调音台：${COMPATIBLE}，由 RØDE 设计和制造。${NAME} 是独立项目，与 RØDE 没有任何关系。`,
 	plain: `${NAME} 是一款免费开源的应用，用来控制你的 ${COMPATIBLE}。`,
@@ -74,6 +74,7 @@ export const DOWNLOAD: DownloadCopy = {
 	families: { fedora: 'Fedora', debian: 'Debian、Ubuntu', arch: 'Arch', other: '其他发行版' },
 	processors: { 'x86-64': 'Intel 或 AMD，64 位', arm64: 'ARM，64 位', armv7: 'ARM，32 位', riscv64: 'RISC-V', x86: 'Intel 或 AMD，32 位' },
 	preparing: '{name} 的文件正在准备中。',
+	store: '从 Microsoft Store 获取',
 	mac: '一个应用，同时支持 Apple 芯片和 Intel。',
 	arch: '在 Arch 上，请用仓库里的 PKGBUILD 自己构建软件包。',
 	source: '从源代码编译',
@@ -94,7 +95,7 @@ export const DOWNLOAD: DownloadCopy = {
 		rows: [
 			['调音台', `${COMPATIBLE}，在固件 1.7.7 上研究过。Duo 还没有试过。`],
 			['Linux', 'Intel 和 AMD，64 位，已用调音台试过。ARM、32 位和 RISC-V：从未试过。'],
-			['Windows 和 macOS', '从未在真实的机器上试过。'],
+			['Windows 和 macOS', '在测试机器上打开过，从未连接调音台。'],
 			['把应用分到推子上', '需要 Linux 和 PipeWire。'],
 			['固件更新', '仍然在调音台上完成，或者用官方应用。']
 		],

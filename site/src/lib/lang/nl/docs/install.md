@@ -1,6 +1,6 @@
 # OpenStentor installeren
 
-**Dit is een bètaversie (0.1.0).** De pakketten zijn uit, maar er is weinig bevestigd op een echte console, en de bestanden voor Windows en macOS zijn nooit op een echte machine gestart. Gebruik haar niet voor het eerst tijdens een live-uitzending en bewaar eerst je instellingen. De hieronder beschreven repositories voor rpm, deb en Arch komen in de komende dagen: installeer tot dan het bestand van de [uitgebrachte versie](https://github.com/BaptGosse/OpenStentor/releases).
+**Dit is een bètaversie (0.2.0).** De pakketten zijn uit, maar er is weinig bevestigd op een echte console, en de bestanden voor Windows en macOS zijn alleen op testmachines geopend, zonder console. Gebruik haar niet voor het eerst tijdens een live-uitzending en bewaar eerst je instellingen. De hieronder beschreven repositories voor rpm, deb en Arch komen in de komende dagen: installeer tot dan het bestand van de [uitgebrachte versie](https://github.com/BaptGosse/OpenStentor/releases).
 
 [Windows](#windows), [macOS](#macos) of Linux hieronder. Wat op welk systeem werkt, staat in
 [platforms.md](platforms.md).
@@ -149,6 +149,8 @@ Met de tabel installeer je één bestand dat je hebt gedownload; het werkt zichz
 De RPM en de deb halen de benodigde hulpprogramma’s zelf binnen. Voor de AppImage, de Flatpak en Nix
 (buiten NixOS) moeten de hieronder genoemde hulpprogramma’s op de host staan.
 
+De app spreekt negen talen. Het Chinees heeft op het systeem een lettertype met de Han-tekens nodig: de meeste bureaubladen hebben er al een, en de pakketten stellen het alleen voor. Zonder zo’n lettertype kunnen de Chinese tekens als lege vierkantjes verschijnen: installeer er een, bijvoorbeeld Noto Sans CJK.
+
 ## Vanaf een versie met de vroegere naam
 
 De app heette OpenCaster vóór de eerste openbare versie. <!-- FORMER name -->
@@ -163,8 +165,8 @@ De app heette OpenCaster vóór de eerste openbare versie. <!-- FORMER name -->
 
 Bij de eerste start kopieert OpenStentor de shows, instellingen en status van de oude versie en laat de originelen
 staan waar ze zijn. Het opent shows, boards en stemvoorinstellingen die door de oude versie zijn opgeslagen. Een kernelparameter die door de oude helper is ingesteld,
-blijft werken: `openstentor-protect` herkent hem. Twee dingen worden niet overgenomen: "Start at login", dat je
-opnieuw aanzet bij de instellingen (Settings), en de microfoonbronnen die op de pagina Computer zijn gemaakt; die blijven werken, maar staan niet meer
+blijft werken: `openstentor-protect` herkent hem. Twee dingen worden niet overgenomen: "Starten bij het inloggen", dat je
+opnieuw aanzet bij de instellingen (Instellingen), en de microfoonbronnen die op de pagina Computer zijn gemaakt; die blijven werken, maar staan niet meer
 in de lijst (bestanden `60-*.conf` in `~/.config/pipewire/pipewire.conf.d`, met de hand te verwijderen).
 
 ## Hulpprogramma’s tijdens het draaien

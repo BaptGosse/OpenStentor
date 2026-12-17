@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization Culture="fr-FR" Codepage="1252" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="WelcomeDlgTitle" Value="{\WixUI_Font_Bigger}OpenStentor" />
+  <String Id="ExitDialogTitle" Value="{\WixUI_Font_Bigger}OpenStentor" />
+  <String Id="SummaryDescription" Value="Compagnon pour les consoles RØDECaster Pro II" />
+  <String Id="Downgrade" Value="Une version plus récente d’OpenStentor est déjà installée." />
+  <String Id="NeedsWindows10" Value="OpenStentor demande Windows 10 ou plus récent." />
+  <String Id="LaunchText" Value="Ouvrir OpenStentor" />
+  <String Id="WelcomeDlgDescription" Value="Installe OpenStentor, le compagnon libre et non officiel des consoles RØDECaster Pro II. Cliquez sur Suivant pour continuer ou sur Annuler pour quitter." />
+  <String Id="OptionsDlgTitle" Value="{\WixUI_Font_Title}Options d’installation" />
+  <String Id="OptionsDlgDescription" Value="Choisissez le dossier et ce qu’il faut ajouter." />
+  <String Id="OptionsDlgFolderLabel" Value="Installer OpenStentor dans :" />
+  <String Id="OptionsDlgShortcutsLabel" Value="Raccourcis et commande :" />
+  <String Id="OptionsDlgStartMenu" Value="Un raccourci dans le menu Démarrer" />
+  <String Id="OptionsDlgDesktop" Value="Un raccourci sur le Bureau" />
+  <String Id="OptionsDlgPath" Value="La commande openstentor dans les nouveaux terminaux" />
+  <String Id="OptionsDlgNote" Value="La désinstallation conserve vos shows et vos réglages, qui restent dans %APPDATA%\openstentor." />
+  <String Id="ExitDialogDescription" Value="Cliquez sur Terminer pour fermer l’assistant. L’installation ne supprime jamais vos shows ni vos réglages." />
+  <String Id="VerifyReadyDlgRemoveText" Value="Cliquez sur Supprimer pour retirer OpenStentor de cet ordinateur. Vos shows et vos réglages, dans %APPDATA%\openstentor, sont conservés. Cliquez sur Précédent pour revoir vos choix ou sur Annuler pour quitter." />
+  <String Id="MaintenanceTypeDlgRemoveText" Value="Retire OpenStentor de cet ordinateur. Vos shows et vos réglages sont conservés." />
+</WixLocalization>

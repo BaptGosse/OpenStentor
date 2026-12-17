@@ -136,7 +136,7 @@ pub fn strips(tree: &Node) -> Vec<StripState> {
             let source = strip.source.map(Source::from_id).filter(|s| *s != Source::None);
             StripState {
                 label: if strip.is_virtual { format!("V{}", i - physical + 1) } else { (i + 1).to_string() },
-                name: source.map(|s| s.name_on(&layout)).unwrap_or_default(),
+                name: source.map(|s| s.shown_on(&layout)).unwrap_or_default(),
                 mic: source.is_some_and(Source::is_microphone_input),
                 detached: mix
                     .is_some_and(|(level, anchor)| !strip.is_virtual && (level - anchor).abs() > 0.02),

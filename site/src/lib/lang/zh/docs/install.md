@@ -1,6 +1,6 @@
 # 安装 OpenStentor
 
-**这是测试版（0.1.0）。** 安装包已经发布，但只有很少的功能在真实的调音台上得到确认，Windows 和 macOS 的文件也从未在真实的机器上运行过。请不要第一次就在直播中使用，并先备份你的设置。下面介绍的 rpm、deb 和 Arch 软件源将在接下来几天上线：在那之前，请安装[已发布版本](https://github.com/BaptGosse/OpenStentor/releases)的文件。
+**这是测试版（0.2.0）。** 安装包已经发布，但只有很少的功能在真实的调音台上得到确认，Windows 和 macOS 的文件只在测试机器上打开过，没有连接调音台。请不要第一次就在直播中使用，并先备份你的设置。下面介绍的 rpm、deb 和 Arch 软件源将在接下来几天上线：在那之前，请安装[已发布版本](https://github.com/BaptGosse/OpenStentor/releases)的文件。
 
 下面分别介绍 [Windows](#windows)、[macOS](#macos) 和 Linux。各个系统上哪些功能可用，见 [platforms.md](platforms.md)。
 
@@ -122,6 +122,8 @@ AppImage、压缩包、Nix 和 Flatpak：见后面几节。
 
 RPM 和 deb 会自动带上它们运行时需要的工具。AppImage、Flatpak 和 Nix（在 NixOS 之外）则需要在主机上装好下面列出的工具。
 
+应用支持九种语言。中文界面需要系统里有包含汉字的字体：大多数桌面系统已经自带，软件包只会建议安装。没有这样的字体时，中文字符可能显示为空方块：请安装一个，例如 Noto Sans CJK。
+
 ## 从使用旧名称的版本升级
 
 这个应用在第一个公开版本之前叫 OpenCaster。 <!-- FORMER name -->
@@ -130,7 +132,7 @@ RPM 和 deb 会自动带上它们运行时需要的工具。AppImage、Flatpak �
 2. 如果旧版本是手动安装的，请在源代码目录里运行 `packaging/linux/remove-former.sh`，一次用 `sudo`，处理整个系统的文件，一次不用，处理你主目录里的文件。它会列出清单并询问你。新旧两个版本可以暂时同时装着：两个守护程序读取同一台调音台，并不会出问题。
 3. 在不需要用调音台的时候，拔掉调音台再重新插上：旧的守护程序就在这时结束。调音台连着的时候，不要手动停掉它。
 
-OpenStentor 第一次启动时，会复制旧版本的 Show、设置和状态，原件留在原处。旧版本保存的 Show、面板（board）和语音预设，它都能打开。旧的辅助程序设置的内核参数仍然有效：`openstentor-protect` 认得它。有两样东西不会带过来：“开机自动启动”，要在设置里重新打开；以及在 Computer 页面上创建的麦克风音源，它们还能继续用，但不再出现在列表里（对应 `~/.config/pipewire/pipewire.conf.d` 里的 `60-*.conf` 文件，需要手动删除）。
+OpenStentor 第一次启动时，会复制旧版本的 Show、设置和状态，原件留在原处。旧版本保存的 Show、面板（board）和语音预设，它都能打开。旧的辅助程序设置的内核参数仍然有效：`openstentor-protect` 认得它。有两样东西不会带过来：“登录时启动”，要在设置里重新打开；以及在“电脑”页面上创建的麦克风音源，它们还能继续用，但不再出现在列表里（对应 `~/.config/pipewire/pipewire.conf.d` 里的 `60-*.conf` 文件，需要手动删除）。
 
 ## 运行时工具
 

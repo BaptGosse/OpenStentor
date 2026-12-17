@@ -1,6 +1,7 @@
 //! Pages that read the console tree and send edits. Each page owns one module and one
 //! `ui/pages/*.slint` file with its own global.
 
+use openstentor_i18n::tr;
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
@@ -34,6 +35,11 @@ pub enum ToastOwner {
     Shows,
     /// The desk, for what happens on a console that is not shown.
     Desk,
+}
+
+/// The button of a message that can be taken back.
+pub fn undo_action() -> String {
+    tr!("Undo")
 }
 
 type ToastHandler = Rc<dyn Fn(&AppWindow)>;

@@ -10,6 +10,7 @@
 //! that moment ([`Write::compile`]), and any change of structure ends the current plan: the whole
 //! state is read again and the stage is planned from it.
 
+use openstentor_i18n::tr;
 use std::collections::BTreeSet;
 use std::fmt;
 use std::sync::Arc;
@@ -215,45 +216,31 @@ impl Interruption {
 impl fmt::Display for Interruption {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
-            Interruption::Refused(why) => write!(f, "The restore did not start: {why}."),
+            Interruption::Refused(why) => f.write_str(&tr!("The restore did not start: {why}.", why = why)),
             Interruption::BackupFailed(why) => {
-                write!(f, "The safety backup could not be saved ({why}), so nothing was changed.")
+                f.write_str(&tr!("The safety backup could not be saved ({why}), so nothing was changed.", why = why))
             }
             Interruption::Cancelled => {
-                f.write_str("The restore was cancelled. What was already sent stays on the console.")
+                f.write_str(&tr!("The restore was cancelled. What was already sent stays on the console."))
             }
-            Interruption::ConnectionLost { detail, .. } => write!(
-                f,
-                "The connection to the console was lost ({detail}). What was sent before that is not checked."
-            ),
-            Interruption::NotVerified(Some(stage)) => write!(
-                f,
-                "The console did not send its state after the {} stage, so the restore stopped there.",
-                stage.label().to_lowercase()
-            ),
+            Interruption::ConnectionLost { detail, .. } => f.write_str(&tr!("The connection to the console was lost ({detail}). What was sent before that is not checked.", detail = detail)),
+            Interruption::NotVerified(Some(stage)) => f.write_str(&tr!("The console did not send its state after the {stage} stage, so the restore stopped there.", stage = stage.label().to_lowercase())),
             Interruption::NotVerified(None) => {
-                f.write_str("The console did not send its state, so the result could not be checked.")
+                f.write_str(&tr!("The console did not send its state, so the result could not be checked."))
             }
             Interruption::StructureNotApplied => f.write_str(
                 "The console did not apply the structure changes, so the other stages were not attempted.",
             ),
-            Interruption::Unsettled(stage) => write!(
-                f,
-                "The console kept being changed during the {} stage, so the restore stopped there.",
-                stage.label().to_lowercase()
-            ),
-            Interruption::Busy(why) => write!(f, "The restore stopped: {why}."),
+            Interruption::Unsettled(stage) => f.write_str(&tr!("The console kept being changed during the {stage} stage, so the restore stopped there.", stage = stage.label().to_lowercase())),
+            Interruption::Busy(why) => f.write_str(&tr!("The restore stopped: {why}.", why = why)),
             Interruption::JournalFailed(why) => {
-                write!(f, "The restore stopped because its undo could not be saved ({why}).")
+                f.write_str(&tr!("The restore stopped because its undo could not be saved ({why}).", why = why))
             }
             Interruption::Forbidden(what) => {
-                write!(f, "The restore stopped before writing {what}, which must never be written.")
+                f.write_str(&tr!("The restore stopped before writing {what}, which must never be written.", what = what))
             }
-            Interruption::Guarded(refusal) => write!(
-                f,
-                "The restore stopped before a setting it may not write without your consent: {refusal}. \
-                 What was already sent stays on the console."
-            ),
+            Interruption::Guarded(refusal) => f.write_str(&tr!("The restore stopped before a setting it may not write without your consent: {refusal}. \
+                 What was already sent stays on the console.", refusal = refusal)),
         }
     }
 }
@@ -355,18 +342,18 @@ pub fn resync<T: Transport>(session: &mut Session<T>, timeout: Duration) -> Resu
 }
 
 /// Why the console must be left alone now.
-fn busy_reason(tree: &Node) -> Option<&'static str> {
+fn busy_reason(tree: &Node) -> Option<String> {
     let value = |node: &str, key: &str| {
         tree.find(node).and_then(|(_, n)| n.prop(key)).and_then(Value::as_i64).unwrap_or(0)
     };
     if recordings::is_recording(tree) {
-        return Some("a recording is in progress; stop it first");
+        return Some(tr!("a recording is in progress; stop it first"));
     }
     if super::console::read(tree).and_then(|s| s.control).is_some_and(|c| c.is_busy()) {
-        return Some("the console is busy with a show import, export or creation");
+        return Some(tr!("the console is busy with a show import, export or creation"));
     }
     if value("SYSTEM", "transferModeType") != 0 {
-        return Some("the console is in transfer mode; leave it first");
+        return Some(tr!("the console is in transfer mode; leave it first"));
     }
     None
 }
@@ -612,7 +599,7 @@ impl<T: Transport> Run<'_, T> {
         self.sync(None)?;
         let tree = self.tree()?;
         if let Some(reason) = busy_reason(tree) {
-            return Err(Interruption::Refused(reason.into()));
+            return Err(Interruption::Refused(reason));
         }
         let mut backup = Show::from_tree(
             tree,
@@ -648,7 +635,7 @@ impl<T: Transport> Run<'_, T> {
                 }
             }
             if let Some(reason) = busy_reason(self.tree()?) {
-                return Err(Interruption::Busy(reason.into()));
+                return Err(Interruption::Busy(reason));
             }
             if stage != Stage::Structure && !self.pending(Stage::Structure)?.is_empty() {
                 restarts += 1;

@@ -1,5 +1,6 @@
 //! States of the page that a screenshot cannot reach on its own, chosen with the environment
-//! variable `OPENSTENTOR_PADS_STATE` (words separated by commas) in demo mode.
+//! variable `OPENSTENTOR_PADS_STATE` (words separated by commas) in demo mode: `record`, `recording`
+//! and `recorded` open the panel that records a sound, start a take, and stop it.
 
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -7,7 +8,7 @@ use std::time::Duration;
 
 use slint::{ComponentHandle, ModelRc, VecModel};
 
-use super::session;
+use super::{record, session};
 use crate::pages::pads::Sender;
 use crate::{AppWindow, BoardStep, ImportRow, PadConfirm, PadsPage, SessionItem, UnderTest, UnusedRow};
 
@@ -23,6 +24,16 @@ fn item(name: &str, target: &str, state: i32, progress: f32, message: &str, reme
         progress,
         message: message.into(),
         remedy: remedy.into(),
+    }
+}
+
+/// How long a picture has to wait for the states named in the variable to be reached.
+pub fn settle() -> Duration {
+    let states = std::env::var("OPENSTENTOR_PADS_STATE").unwrap_or_default();
+    if states.split(',').any(|s| s.trim() == "recorded") {
+        Duration::from_millis(3000)
+    } else {
+        Duration::ZERO
     }
 }
 
@@ -136,6 +147,21 @@ pub fn apply(ui: &AppWindow, send: &Sender) {
                 page.set_confirm_kind(2);
                 page.set_confirm_loss("The pad keeps its name and colour but loses its sound, trim and fades, play mode and gain. Undo brings them back.".into());
                 page.set_confirm(PadConfirm::ChangeType);
+            }
+            "record" | "recording" | "recorded" => {
+                let steps: &[(u64, fn(&AppWindow))] = match state {
+                    "record" => &[(500, record::open)],
+                    "recording" => &[(500, record::open), (900, record::begin)],
+                    _ => &[(500, record::open), (900, record::begin), (3600, record::stop)],
+                };
+                for (wait, step) in steps.iter().copied() {
+                    let weak = ui.as_weak();
+                    slint::Timer::single_shot(Duration::from_millis(wait), move || {
+                        if let Some(ui) = weak.upgrade() {
+                            step(&ui);
+                        }
+                    });
+                }
             }
             "fetch" => {
                 let weak = ui.as_weak();

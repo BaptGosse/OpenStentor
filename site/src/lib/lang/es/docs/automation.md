@@ -21,10 +21,12 @@ openstentor channel 3 mute [on|off|toggle]      # canal 3, o V1, V2, "Combo 1"..
 openstentor channel 3 unmute
 openstentor channel 2 listen [on|off|toggle]    # solo canales físicos
 openstentor channel V2 level 80%                # solo faders virtuales (7 a 9); 0.8 también vale
+openstentor mute-all [on|off|toggle]            # todos los canales a la vez, para una emergencia
 openstentor pad press BANK PAD
+openstentor pad shown PAD                       # un pad del banco que la consola muestra ahora
 openstentor pad save BANK PAD [--cut] [--output DIR]   # guarda el sonido de un pad en este ordenador
 openstentor bank select N | next | previous
-openstentor record start|pause|resume|stop|marker|status
+openstentor record start|pause|resume|stop|toggle|marker|status
 openstentor show list | save [--include-credentials] [--output DIR]   # (también: save-show)
 openstentor param list | get NAME | set NAME VALUE
 openstentor watch [--topic T]... [--channel C]... [--meters [HZ]]
@@ -335,8 +337,80 @@ comillas, sin `&&`, sin tuberías: escribe un script y llámalo), con el mensaje
 `OPENSTENTOR_MIDI_KIND`, `_CHANNEL`, `_NUMBER` y `_VALUE`; se ejecutan como máximo 8 programas a la vez.
 Con varias consolas, una asignación actúa sobre la consola de la que vino su mensaje; `console`, un nombre o una
 clave junto a `trigger`, la envía a otra. Los programas `shell` reciben el nombre en
-`OPENSTENTOR_CONSOLE`. Los atajos de teclado aún no están disponibles. `midi.note` envía notas a la consola, que solo hace
+`OPENSTENTOR_CONSOLE`. `midi.note` envía notas a la consola, que solo hace
 algo si está configurada para reaccionar a la entrada MIDI.
+
+## Escritorio: notificaciones, atajos de teclado y área de notificación
+
+Estas tres cosas viven en la aplicación, no en un programa aparte, y solo actúan mediante los comandos de arriba, con las
+mismas salvaguardas: no se escribe en la consola nada que la línea de comandos no pudiera escribir.
+
+### Notificaciones
+
+Ajustes, Notificaciones tiene un interruptor para cada una. Todas están activadas salvo la última.
+
+| Notificación | Cuándo | Botón |
+|---|---|---|
+| Consola perdida durante una grabación | una consola que estaba grabando deja de responder | |
+| Espacio de grabación casi lleno | quedan menos de 15 minutos de grabación, una vez por grabación | |
+| Grabación terminada | una grabación termina: se dice su duración | Copiarla: abre la página Grabaciones en la grabación más reciente, la copia no se inicia |
+| Copia o exportación larga terminada | la operación tardó más de 20 segundos y la ventana no está en primer plano | |
+| Consola de vuelta | la consola responde de nuevo después de haber desaparecido | |
+
+Las reglas: mientras una grabación está en curso, solo hablan las dos primeras. No se dice nada de lo que acabas de
+hacer en la ventana (una grabación terminada o una copia acabada mientras la ventana está en primer plano se queda en
+silencio), y un solo suceso da una sola notificación. Una consola que solo se vuelve a leer tras un tropiezo no está
+«ausente».
+
+Linux y los BSD usan el servicio del escritorio, `org.freedesktop.Notifications`, al que responden GNOME, KDE y los
+demás escritorios y al que un Flatpak puede llamar (su manifiesto lo permite). Windows muestra un toast hecho por
+PowerShell, con el nombre OpenStentor, y macOS usa `osascript`; por ahora ninguno de los dos muestra un botón. Cuando
+el sistema lo rechaza, el mensaje se queda en la ventana.
+
+### Atajos de teclado globales
+
+Ajustes, Atajos de teclado indica lo que hace cada atajo:
+
+| Acción | Línea de comandos |
+|---|---|
+| Iniciar o detener la grabación | `openstentor record toggle` |
+| Añadir un marcador | `openstentor record marker` |
+| Silenciar todo (emergencia); una segunda pulsación reactiva los canales que había silenciado | `openstentor mute-all toggle` |
+| Silenciar o reactivar el canal 1 a 9 | `openstentor channel N mute toggle` |
+| Pulsar el pad 1 a 8 del banco mostrado | `openstentor pad shown N` |
+| Escuchar el canal 1 a 6 | `openstentor channel N listen toggle` |
+
+Silenciar todo recuerda, para cada consola, los canales que silencia. Mientras algunos sigan silenciados, la siguiente
+pulsación reactiva esos y nada más: un canal que silenciaste tú sigue silenciado, y uno que has abierto desde entonces
+no se vuelve a silenciar. Si silenciaste tú todos los canales, una pulsación no hace nada. El comando no tiene esa
+memoria: cuando todos los canales están silenciados, `mute-all toggle` los reactiva todos.
+
+Al principio no hay ninguna tecla definida, y OpenStentor nunca elige una. Donde el escritorio ofrece el portal
+GlobalShortcuts (GNOME 48 y posteriores, KDE, en Wayland y a menudo en X11), el botón «Elegir las teclas» registra los
+atajos y el escritorio muestra su propio diálogo, donde eliges cada tecla. El escritorio las conserva y, una vez
+elegidas, se registran de nuevo en cada inicio. Pulsar una tecla es una sola acción, aunque la ventana tenga el foco y
+también la oiga: la misma acción oída dos veces en menos de 0,4 s se ejecuta una sola vez, y una tecla mantenida
+pulsada actúa una sola vez. Cuando el portal se reinicia, los atajos se registran de nuevo; cuando el escritorio los
+cierra, la ventana y los ajustes lo dicen.
+
+En Windows, macOS y en los escritorios sin el portal, OpenStentor todavía no define ningún atajo por sí mismo. La página
+lo dice y da el comando exacto de cada acción con un botón Copiar: asócialo en los ajustes de teclado de tu sistema. Con
+un Flatpak, el comando es `flatpak run --command=openstentor io.github.baptgosse.OpenStentor ...`.
+
+### El icono del área de notificación
+
+Mientras la aplicación se queda en segundo plano (Ajustes, Segundo plano), su icono es un disco rojo durante una
+grabación, naranja cuando todos los canales están silenciados y gris cuando una consola está ausente; su información
+emergente lo dice en tu idioma. Su menú contiene el estado, Iniciar grabación o Detener la grabación, Silenciar todo o
+Reactivar los canales, Añadir un marcador, Mostrar OpenStentor y Salir.
+
+GNOME no dibuja ningún icono de ese tipo sin su extensión «AppIndicator and KStatusNotifierItem Support». Cuando no
+encuentra ninguna, Ajustes lo dice, y cerrar la ventana cierra la aplicación en lugar de esconderla en un área de
+notificación que nunca aparece.
+
+Para las imágenes, `OPENSTENTOR_DESKTOP_STATE` acepta palabras en modo demo: `shortcuts-bound` (teclas de ejemplo),
+`shortcuts-none` (sin portal), `shortcuts-failed`, `notifications-none`; los estados `tray-gnome` y `tray-ok` de Ajustes
+llegan con `--state`. Una demostración nunca envía una notificación al escritorio ni registra nunca un atajo en él.
 
 ## Preferencias
 
@@ -349,11 +423,13 @@ algo si está configurada para reaccionar a la entrada MIDI.
 | `osc_enabled`, `osc_port`, `osc_feedback` | `false`, `9172`, `""` | puente OSC |
 | `midi_enabled`, `midi_bindings` | `false`, `[]` | asignaciones MIDI |
 | `keep_in_background`, `start_hidden` | `false`, `false` | cerrar la ventana mantiene la aplicación en ejecución (icono en el área de notificación, Linux); abrir sin ventana |
+| `notify_lost`, `notify_full`, `notify_ended`, `notify_copied`, `notify_back` | `true` las cuatro primeras, `false` | las cinco notificaciones |
+| `shortcuts_chosen` | `false` | los atajos globales se eligieron una vez: se pregunta por ellos al portal en cada inicio |
 | `physical_level`, `restore`, `board_import`, `unused_files` | `false` | comportamientos en pruebas, mira más abajo |
 
-La página Settings de la aplicación edita todos estos valores, los aplica al instante (sin reiniciar),
+La página Ajustes de la aplicación edita todos estos valores, los aplica al instante (sin reiniciar),
 muestra el token a petición, lo copia o lo sustituye, y tiene un editor de asignaciones MIDI con
-un botón «Learn» que lee el disparador al pulsar un pad. `physical_level` (por defecto `false`) activa
+un botón «Aprender» que lee el disparador al pulsar un pad. `physical_level` (por defecto `false`) activa
 el comportamiento en pruebas que fija el nivel de los canales físicos; cortó el
 sonido en una consola real, así que déjalo desactivado salvo que ayudes a probarlo. `restore` permite volver a escribir
 en la consola un show guardado, `board_import` permite que un archivo de tablero sustituya los pads y `unused_files` permite borrar sonidos

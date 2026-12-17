@@ -2,7 +2,7 @@
 %global FORMER_NAME opencaster
 
 Name:           openstentor
-Version:        0.1.0
+Version:        0.2.0
 Release:        1%{?dist}
 Summary:        Unofficial desktop companion for RØDECaster Pro II consoles
 
@@ -28,6 +28,7 @@ Requires:       xdg-utils
 Requires:       (zenity or kdialog)
 Requires:       hicolor-icon-theme
 Recommends:     openstentor-release
+Suggests:       google-noto-sans-cjk-vf-fonts
 # Only the versions of this program: an unrelated one has the same name, with higher versions.
 Obsoletes:      %{FORMER_NAME} < 0.2
 %{?systemd_requires}
@@ -94,5 +95,9 @@ fi
 %{_datadir}/icons/hicolor/symbolic/apps/io.github.baptgosse.OpenStentor-symbolic.svg
 
 %changelog
+* Thu Dec 17 2026 BaptGosse <baptgosse@users.noreply.github.com> - 0.2.0-1
+- Nine languages, pad recorder, editing and export of recordings, notifications, global shortcuts
+- Recommends a font with the Chinese characters
+
 * Wed Dec 16 2026 BaptGosse <baptgosse@users.noreply.github.com> - 0.1.0-1
 - First package

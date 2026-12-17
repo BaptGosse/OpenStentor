@@ -21,10 +21,12 @@ openstentor channel 3 mute [on|off|toggle]      # kanaal 3, of V1, V2, "Combo 1"
 openstentor channel 3 unmute
 openstentor channel 2 listen [on|off|toggle]    # alleen fysieke kanalen
 openstentor channel V2 level 80%                # alleen virtuele faders (7 tot en met 9); 0.8 werkt ook
+openstentor mute-all [on|off|toggle]            # alle kanalen tegelijk, voor een noodgeval
 openstentor pad press BANK PAD
+openstentor pad shown PAD                       # een pad van de bank die de console nu toont
 openstentor pad save BANK PAD [--cut] [--output DIR]   # bewaart het geluid van een pad op deze computer
 openstentor bank select N | next | previous
-openstentor record start|pause|resume|stop|marker|status
+openstentor record start|pause|resume|stop|toggle|marker|status
 openstentor show list | save [--include-credentials] [--output DIR]   # (ook: save-show)
 openstentor param list | get NAME | set NAME VALUE
 openstentor watch [--topic T]... [--channel C]... [--meters [HZ]]
@@ -335,8 +337,81 @@ aanhalingstekens, geen `&&`, geen pipes: schrijf een script en roep dat aan), me
 `OPENSTENTOR_MIDI_KIND`, `_CHANNEL`, `_NUMBER` en `_VALUE`; hoogstens 8 programma’s draaien tegelijk.
 Bij meerdere consoles werkt een koppeling op de console waar haar bericht vandaan kwam; `console`, een naam of een
 sleutel naast `trigger`, stuurt het naar een andere. `shell`-programma’s krijgen de naam in
-`OPENSTENTOR_CONSOLE`. Toetsenbordsneltoetsen zijn nog niet beschikbaar. `midi.note` stuurt noten naar de console, die alleen
+`OPENSTENTOR_CONSOLE`. `midi.note` stuurt noten naar de console, die alleen
 iets doet als de console is ingesteld om op MIDI-invoer te reageren.
+
+## Bureaublad: meldingen, sneltoetsen en het systeemvak
+
+Deze drie leven in de app, niet in een eigen programma, en ze werken alleen via de opdrachten hierboven, met dezelfde
+beveiligingen: er wordt niets naar de console geschreven wat de opdrachtregel niet zou kunnen schrijven.
+
+### Meldingen
+
+Instellingen, Meldingen heeft voor elke melding een schakelaar. Alle staan aan, behalve de laatste.
+
+| Melding | Wanneer | Knop |
+|---|---|---|
+| Console weg tijdens opname | een console die aan het opnemen was, antwoordt niet meer | |
+| Opnameruimte bijna vol | er is minder dan 15 minuten opnameruimte over, eenmaal per opname | |
+| Opname beëindigd | een opname eindigt: de lengte wordt genoemd | Kopiëren: opent de pagina Opnames bij de nieuwste opname, de kopie wordt niet gestart |
+| Lange kopie of export klaar | het duurde langer dan 20 seconden en het venster staat niet vooraan | |
+| Console is terug | de console antwoordt weer nadat ze weg was | |
+
+De regels: zolang een opname loopt, laten alleen de eerste twee zich horen. Over wat je net in het venster hebt gedaan
+wordt niets gezegd (een opname die eindigt of een kopie die klaar is terwijl het venster vooraan staat, blijft stil),
+en één gebeurtenis geeft één melding. Een console die na een haperinkje alleen opnieuw wordt uitgelezen, is niet
+"weg".
+
+Linux en de BSD's gebruiken de dienst van het bureaublad, `org.freedesktop.Notifications`, waarop GNOME, KDE en de
+andere bureaubladen antwoorden en die een Flatpak mag aanroepen (het manifest staat dat toe). Windows toont een toast
+die PowerShell maakt, onder de naam OpenStentor, en macOS gebruikt `osascript`; beide tonen voorlopig geen knop. Als
+het systeem weigert, blijft de melding in het venster.
+
+### Globale sneltoetsen
+
+Instellingen, Sneltoetsen toont wat elke sneltoets doet:
+
+| Actie | Opdrachtregel |
+|---|---|
+| Opname starten of stoppen | `openstentor record toggle` |
+| Marker toevoegen | `openstentor record marker` |
+| Alles op mute (noodgeval); een tweede druk zet de kanalen die hij gemute heeft weer aan | `openstentor mute-all toggle` |
+| Kanaal 1 tot en met 9 muten of weer aanzetten | `openstentor channel N mute toggle` |
+| Pad 1 tot en met 8 van de getoonde bank indrukken | `openstentor pad shown N` |
+| Kanaal 1 tot en met 6 beluisteren | `openstentor channel N listen toggle` |
+
+Alles op mute onthoudt per console welke kanalen het mutet. Zolang er daarvan nog gemute zijn, zet de volgende druk
+alleen die weer aan en verder niets: een kanaal dat je zelf gemute hebt, blijft gemute, en een kanaal dat je sindsdien
+hebt geopend, wordt niet opnieuw gemute. Heb je alle kanalen zelf gemute, dan doet een druk niets. De opdracht heeft
+dat geheugen niet: zijn alle kanalen gemute, dan zet `mute-all toggle` ze allemaal weer aan.
+
+In het begin is er geen toets ingesteld, en OpenStentor kiest er nooit een. Waar het bureaublad het
+GlobalShortcuts-portaal aanbiedt (GNOME 48 en nieuwer, KDE, onder Wayland en vaak ook onder X11), registreert de knop
+"Toetsen kiezen" de sneltoetsen en toont het bureaublad zijn eigen dialoog, waarin je elke toets kiest. Het bureaublad
+onthoudt ze, en eenmaal gekozen worden ze bij elke start opnieuw geregistreerd. Een toetsdruk is één actie, ook als
+het venster de focus heeft en hem ook hoort: dezelfde actie die binnen 0,4 s twee keer gehoord wordt, wordt één keer
+uitgevoerd, en een ingedrukt gehouden toets werkt één keer. Start het portaal opnieuw, dan worden de sneltoetsen
+opnieuw geregistreerd; beëindigt het bureaublad ze, dan zeggen het venster en de instellingen dat.
+
+Op Windows, macOS en bureaubladen zonder het portaal stelt OpenStentor zelf nog geen sneltoets in. De pagina zegt dat en
+geeft de exacte opdracht van elke actie met een knop Kopiëren: koppel hem in de toetsenbordinstellingen van je systeem.
+Bij een Flatpak is de opdracht `flatpak run --command=openstentor io.github.baptgosse.OpenStentor ...`.
+
+### Het pictogram in het systeemvak
+
+Zolang de app op de achtergrond blijft (Instellingen, Op de achtergrond), is het pictogram een rode schijf tijdens een
+opname, een oranje als alle kanalen gemute zijn en een grijze als een console weg is; de tooltip zegt het in je eigen
+taal. Het menu bevat de toestand, Opname starten of Opname stoppen, Alles op mute of Kanalen weer aanzetten, Marker
+toevoegen, OpenStentor tonen en Afsluiten.
+
+GNOME tekent zonder zijn extensie "AppIndicator and KStatusNotifierItem Support" geen pictogram. Wordt er geen gevonden,
+dan zegt Instellingen dat, en het sluiten van het venster sluit de app af in plaats van haar te verbergen in een
+systeemvak dat nooit verschijnt.
+
+Voor afbeeldingen neemt `OPENSTENTOR_DESKTOP_STATE` in de demomodus woorden aan: `shortcuts-bound` (voorbeeldtoetsen),
+`shortcuts-none` (geen portaal), `shortcuts-failed`, `notifications-none`; de toestanden `tray-gnome` en `tray-ok` van
+Instellingen komen met `--state`. Een demonstratie stuurt nooit een melding naar het bureaublad en registreert er nooit
+een sneltoets.
 
 ## Voorkeuren
 
@@ -349,11 +424,13 @@ iets doet als de console is ingesteld om op MIDI-invoer te reageren.
 | `osc_enabled`, `osc_port`, `osc_feedback` | `false`, `9172`, `""` | OSC-brug |
 | `midi_enabled`, `midi_bindings` | `false`, `[]` | MIDI-koppelingen |
 | `keep_in_background`, `start_hidden` | `false`, `false` | het venster sluiten laat de app draaien (pictogram in het systeemvak, Linux); openen zonder venster |
+| `notify_lost`, `notify_full`, `notify_ended`, `notify_copied`, `notify_back` | `true` voor de eerste vier, `false` | de vijf meldingen |
+| `shortcuts_chosen` | `false` | de globale sneltoetsen zijn eenmaal gekozen: het portaal wordt er bij elke start naar gevraagd |
 | `physical_level`, `restore`, `board_import`, `unused_files` | `false` | gedrag dat nog wordt getest, zie hieronder |
 
-De pagina Settings van de app bewerkt dit alles, past het meteen toe (zonder herstart),
+De pagina Instellingen van de app bewerkt dit alles, past het meteen toe (zonder herstart),
 toont het token op verzoek, kopieert of vervangt het, en heeft een editor voor de MIDI-koppelingen met
-een knop "Learn" die de trigger uit een druk op een pad afleest. `physical_level` (standaard `false`) schakelt
+een knop "Leren" die de trigger uit een druk op een pad afleest. `physical_level` (standaard `false`) schakelt
 het gedrag in dat nog wordt getest en het niveau van fysieke kanalen instelt; het bleek op een echte console
 het geluid af te kappen, dus laat het uit, tenzij je helpt het te testen. `restore` laat een opgeslagen show
 terugschrijven, `board_import` laat een boardbestand pads vervangen en `unused_files` laat geluiden

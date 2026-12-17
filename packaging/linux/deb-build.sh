@@ -30,6 +30,7 @@ Priority: optional
 Homepage: https://github.com/BaptGosse/OpenStentor
 Depends: libc6, libfontconfig1, libxkbcommon0, ffmpeg, pipewire-bin, udisks2, xdg-utils, zenity | kdialog, hicolor-icon-theme
 Recommends: pipewire-pulse, openstentor-release
+Suggests: fonts-noto-cjk
 Conflicts: $FORMER
 Replaces: $FORMER
 Description: Unofficial desktop companion for RODECaster Pro II consoles

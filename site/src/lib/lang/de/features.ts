@@ -10,22 +10,27 @@ export const FEATURES: FeaturesCopy = {
 		pads: {
 			title: 'Forme jeden Sound.',
 			text: 'Schneide die Stille weg, blende ein und aus und lege fest, was ein Druck auslöst. Die Pads liegen dort, wo deine Finger sie erwarten, in den Farben der Konsole.',
-			alt: 'Die Seite Pads: die acht farbigen Pads einer Bank und die Wellenform von „Applause“ mit ihren Schnittgriffen und ihren Blenden.'
+			alt: 'Die Seite Pads: die acht farbigen Pads einer Bank und der Sound „Applause“ mit seinen Griffen für Schnitt und Blende, seinem Gain und dem, was ein Druck auslöst.'
 		},
 		mixes: {
 			title: 'Bestimme, wer was hört.',
 			text: 'Wähle einen Ausgang und stell seinen Mix ein. Eine umrandete Faderkappe folgt ihrem Fader. Eine weiße hat einen eigenen Pegel, nur für diese Ohren.',
-			alt: 'Die Seite Mixes: oben die Kopfhörer, die Lautsprecher und die Anrufe, darunter ein Fader für jede Quelle, die „Headphones 2“ hört.'
+			alt: 'Die Seite Mixe: oben die Kopfhörer, die Lautsprecher und die Anrufe, darunter ein Fader für jede Quelle, die der erste Kopfhörer hört.'
 		},
 		recordings: {
 			title: 'Sieh, dass die Aufnahme läuft.',
 			text: 'Die Zeit, groß in einem Ring, der die Sekunden zählt, und die Stunden, die noch auf die Karte passen. Hak die gewünschten Aufnahmen an und kopiere sie.',
-			alt: 'Die Seite Recordings: ein roter Ring um die Zeit 47:12, mit Stop und Marker, und die Liste der Aufnahmen auf der Karte.'
+			alt: 'Die Seite Aufnahmen, während die Konsole aufnimmt: ein roter Ring um die Zeit, mit Stopp und Marker, und die Liste der Aufnahmen auf der Karte.'
+		},
+		cuts: {
+			title: 'Nimm heraus, was danebenging.',
+			text: 'Hör dir deine Kopie an, schneide den Anfang, das Ende oder eine Stelle heraus und exportiere sie in der Lautstärke, die Podcasts verlangen. Die Kopie selbst ändert sich nie.',
+			alt: 'Eine Folge auf der Seite Aufnahmen: ihre Wellenform in Farben, mit den Markern, den schon geschnittenen Stellen und einer, die gleich wegfällt.'
 		},
 		computer: {
 			title: 'Lege jede Anwendung auf einen Fader.',
 			text: 'Zieh die Musik, das Spiel oder den Anruf auf den Fader deiner Wahl. Jede Anwendung behält ihre eigene Lautstärke. Für Linux, mit PipeWire.',
-			alt: 'Die Seite Computer: ein Streifen für jeden Fader, und die Musik-Anwendung wird auf den Streifen Music gezogen.'
+			alt: 'Die Seite Computer: ein Streifen für jeden Fader, mit den Anwendungen, die dort spielen, und der Lautstärke jeder einzelnen.'
 		},
 		shows: {
 			title: 'Sieh dir eine Show an, bevor du sie zurückholst.',

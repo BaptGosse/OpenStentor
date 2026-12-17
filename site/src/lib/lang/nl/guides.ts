@@ -141,7 +141,7 @@ export const LIBRARY: Library = {
 				id: 'where',
 				title: `Waar ${NAME} in beeld komt`,
 				blocks: [
-					{ p: `${NAME} leest de console live uit en stelt hem in vanaf de computer: stemmen, faders, mixes, pads, opnames en shows. Linux komt eerst, de versies voor Windows en macOS zijn nog op geen enkele echte computer geprobeerd. De software valt onder de MPL-2.0 en kost niets. [Download de app](downloads) of lees [wat hij doet](features).` }
+					{ p: `${NAME} leest de console live uit en stelt hem in vanaf de computer: stemmen, faders, mixes, pads, opnames en shows. Linux komt eerst, de versies voor Windows en macOS zijn nog niet met een console geprobeerd. De software valt onder de MPL-2.0 en kost niets. [Download de app](downloads) of lees [wat hij doet](features).` }
 				]
 			}
 		],
@@ -201,7 +201,7 @@ export const LIBRARY: Library = {
 						ol: [
 							'Sluit de console aan via zijn USB 1-poort en open de app.',
 							'Open de pagina Pads en kies een pad of een lege plek.',
-							'Klik op ‘Assign sound file…’ en kies je bestand.'
+							'Klik op ‘Een geluid toevoegen’ en kies je bestand.'
 						]
 					},
 					{ p: 'De app doet dan zelf het volgende. Hij zet de console in overdrachtsmodus, wacht tot de opslag als USB-schijf verschijnt (en koppelt die aan met `udisksctl` als je bureaublad dat niet deed), kopieert het bestand naar de map van de pad, koppelt de schijf af en haalt de console uit de overdrachtsmodus.' },
@@ -258,9 +258,9 @@ export const LIBRARY: Library = {
 				blocks: [
 					{
 						ol: [
-							'Open de pagina Recordings.',
+							'Open de pagina Opnames.',
 							'Vink de opnames aan die je wilt hebben.',
-							'Klik op ‘Copy to this computer’ en kies de map.'
+							'Klik op ‘Naar deze computer kopiëren’ en kies de map.'
 						]
 					},
 					{
@@ -329,7 +329,7 @@ export const LIBRARY: Library = {
 				id: 'app',
 				title: `Met ${NAME}`,
 				blocks: [
-					{ p: 'De pagina Computer toont een kolom voor elke uitgang van de console, in de kleuren van zijn faders, en elke draaiende app als een kaart met naam, volume en mute. Sleep een kaart naar een andere kolom, of gebruik het menu. ‘Always here’ onthoudt de keuze, zodat de app na een herstart weer op dezelfde fader terechtkomt. Legt een app zelf zijn apparaat vast, dan staat dat op de kaart, met de instelling die je moet wijzigen.' },
+					{ p: 'De pagina Computer toont een kolom voor elke uitgang van de console, in de kleuren van zijn faders, en elke draaiende app als een kaart met naam, volume en mute. Sleep een kaart naar een andere kolom, of gebruik het menu. ‘Altijd hier’ onthoudt de keuze, zodat de app na een herstart weer op dezelfde fader terechtkomt. Legt een app zelf zijn apparaat vast, dan staat dat op de kaart, met de instelling die je moet wijzigen.' },
 					{ note: `Stand van zaken: de pagina is geschreven. Een echte stream verplaatsen op een echte ${COMPATIBLE} moet nog worden gecontroleerd, en er wordt niets verplaatst totdat jij erom vraagt.` }
 				]
 			}
@@ -337,7 +337,7 @@ export const LIBRARY: Library = {
 		questions: [
 			['Kan ik Discord, een game en Spotify op aparte faders zetten op Linux?', 'Ja, met de console in zijn uitgebreide multitrackmodus: zijn uitgangen Chat, Game en Music zijn gewone PipeWire-uitgangen en elke app kan naar een ervan worden gestuurd.'],
 			['Heb ik de driver voor virtuele apparaten van RØDE nodig op Linux?', 'Nee. De driver is voor Windows en macOS. Op Linux verschijnen de kanalen vanzelf.'],
-			['Waarom gaat een app na een herstart terug naar de hoofduitgang?', 'Een verplaatsing in pavucontrol of met pactl wordt niet bewaard. ‘Always here’ van OpenStentor onthoudt die wel.'],
+			['Waarom gaat een app na een herstart terug naar de hoofduitgang?', 'Een verplaatsing in pavucontrol of met pactl wordt niet bewaard. ‘Altijd hier’ van OpenStentor onthoudt die wel.'],
 			['Welke uitgang gebruik ik voor gesprekken?', 'Het paar Chat, als uitgang en als ingang van de app waarmee je belt. De console haalt de beller uit zijn eigen retoursignaal.']
 		]
 	},

@@ -11,5 +11,5 @@ export const load: PageServerLoad = async ({ params }) => {
 	const lang = params.lang ?? DEFAULT;
 	if (!(await offers(lang, 'home'))) error(404, 'No such page');
 	const { copy, download } = (await messagesOf(lang)).home;
-	return { ...(await home()), copy, download, alternates: await alternates('home', homePath) };
+	return { ...(await home(lang)), copy, download, alternates: await alternates('home', homePath) };
 };

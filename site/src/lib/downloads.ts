@@ -1,3 +1,4 @@
+import { STORE_URL } from './config.ts';
 import type { Asset } from './server/releases.ts';
 
 export const SYSTEMS = ['linux', 'windows', 'macos'] as const;
@@ -40,6 +41,9 @@ export function fileFor(assets: Asset[], { system, family, processor }: Choice):
 	if (system === 'linux' && family === 'other') return assets.find((a) => /-linux-(?!musl)[^/]*\.tar\.gz$/i.test(a.name) && NAMES[processor].test(a.name)) ?? null;
 	return null;
 }
+
+/** The Microsoft Store page, for a Windows machine, once the listing exists. */
+export const storeFor = (system: System, url: string | null = STORE_URL): string | null => (system === 'windows' ? url : null);
 
 /** What the browser says of the machine. Anything it keeps to itself is left out. */
 export interface Machine {

@@ -27,7 +27,7 @@ export component AppearanceSection inherits VerticalLayout {
     Row {
         key: "app-language";
         label: @tr("Language");
-        tip: @tr("French is being prepared.");
+        tip: @tr("Follow the computer uses the language it asks for. A language you choose here applies at once.");
         Select {
             preferred-width: 260px;
             max-width: 260px;
@@ -167,6 +167,181 @@ export component BackgroundSection inherits VerticalLayout {
     }
 }
 
+/// What the desktop is told of: the five things worth a notification, each with its switch.
+export component NotificationsSection inherits VerticalLayout {
+    spacing: 0px;
+    SectionTitle {
+        text: @tr("Notifications");
+    }
+
+    Row {
+        key: "notify-service";
+        label: @tr("Service");
+        Lamp {
+            lit: PrefsPage.notify-ok;
+            lamp: PrefsPage.notify-ok ? Theme.green : Theme.orange;
+            text: PrefsPage.notify-note;
+            text-size: Theme.text-value;
+            lettering: Theme.legend;
+        }
+    }
+
+    ToggleRow {
+        key: "notify-lost";
+        text: @tr("Console lost during a recording");
+        checked: PrefsPage.notify-lost;
+        tip: @tr("Says that the console went away while it was recording, so that you look at the cable.");
+        toggled(on) => {
+            PrefsPage.notify-toggled(0, on);
+        }
+    }
+
+    ToggleRow {
+        key: "notify-full";
+        text: @tr("Recording space nearly full");
+        checked: PrefsPage.notify-full;
+        tip: @tr("Says once, when less than 15 minutes of recording are left.");
+        toggled(on) => {
+            PrefsPage.notify-toggled(1, on);
+        }
+    }
+
+    ToggleRow {
+        key: "notify-ended";
+        text: @tr("Recording ended");
+        checked: PrefsPage.notify-ended;
+        tip: @tr("Gives its length and offers to copy it. Silent when you stopped it in the window.");
+        toggled(on) => {
+            PrefsPage.notify-toggled(2, on);
+        }
+    }
+
+    ToggleRow {
+        key: "notify-copied";
+        text: @tr("Long copy or export finished");
+        checked: PrefsPage.notify-copied;
+        tip: @tr("Only when it took more than 20 seconds and the window is not in front.");
+        toggled(on) => {
+            PrefsPage.notify-toggled(3, on);
+        }
+    }
+
+    ToggleRow {
+        key: "notify-back";
+        text: @tr("Console is back");
+        checked: PrefsPage.notify-back;
+        tip: @tr("Says that the console answers again after it went away.");
+        toggled(on) => {
+            PrefsPage.notify-toggled(4, on);
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.s3;
+        padding-top: Theme.s2;
+        Warning {
+            text: @tr("While a recording runs, only the first two speak. Nothing is said about what you have just done in the window.");
+        }
+    }
+}
+
+/// Keys that work whatever program is in front. The desktop keeps them: the person chooses them in
+/// its dialog, and none is set at first.
+export component ShortcutsSection inherits VerticalLayout {
+    spacing: 0px;
+    SectionTitle {
+        text: @tr("Keyboard shortcuts");
+    }
+
+    Row {
+        key: "shortcuts";
+        label: @tr("State");
+        Lamp {
+            lit: PrefsPage.keys-ok;
+            lamp: PrefsPage.keys-ok ? Theme.green : Theme.orange;
+            text: PrefsPage.keys-state;
+            text-size: Theme.text-value;
+            lettering: Theme.legend;
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.s3;
+        padding-bottom: Theme.s2;
+        Warning {
+            text: PrefsPage.keys-note;
+        }
+    }
+
+    if PrefsPage.keys-portal: Row {
+        label: @tr("Keys");
+        Button {
+            text: PrefsPage.keys-ok ? @tr("Change the keys") : @tr("Choose the keys");
+            clicked => {
+                PrefsPage.keys-choose();
+            }
+        }
+    }
+    if PrefsPage.keys-portal: VerticalLayout {
+        spacing: 0px;
+        for shortcut in PrefsPage.shortcuts: Row {
+            label: shortcut.name;
+            row-height: 40px;
+            Text {
+                text: shortcut.key != "" ? shortcut.key : @tr("No key");
+                color: shortcut.key != "" ? Theme.legend : Theme.legend-soft;
+                font-size: Theme.text-body;
+                font-weight: shortcut.key != "" ? Theme.heavy : Theme.regular;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    Row {
+        key: "shortcuts-command";
+        label: @tr("Command line");
+        VerticalLayout {
+            spacing: Theme.s2;
+            padding-top: Theme.s2;
+            padding-bottom: Theme.s2;
+            if PrefsPage.keys-portal: Warning {
+                text: @tr("The same action as a command, for another program or a Stream Deck.");
+            }
+
+            Select {
+                preferred-width: 300px;
+                max-width: 360px;
+                accessible-label: @tr("Action");
+                options: PrefsPage.shortcut-names;
+                current: PrefsPage.shortcut-pick;
+                selected(i) => {
+                    PrefsPage.shortcut-pick = i;
+                }
+            }
+
+            HorizontalLayout {
+                spacing: Theme.s2;
+                command := TextField {
+                    preferred-width: 360px;
+                    label: @tr("the command");
+                    text: PrefsPage.shortcuts[PrefsPage.shortcut-pick].command;
+                    read-only: true;
+                }
+
+                Button {
+                    text: @tr("Copy");
+                    icon: Icons.copy;
+                    clicked => {
+                        command.copy-all();
+                        Ui.notify(ToastKind.success, @tr("Copied"));
+                    }
+                }
+            }
+        }
+    }
+}
+
 export component RemoteSection inherits VerticalLayout {
     in-out property <string> listen-draft: PrefsPage.listen;
     in-out property <string> origin-draft;
@@ -179,18 +354,22 @@ export component RemoteSection inherits VerticalLayout {
     Row {
         key: "local-api";
         label: @tr("Local socket");
-        Lamp {
-            lit: true;
-            text: @tr("Always on, for you only");
-            text-size: Theme.text-value;
-        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            Lamp {
+                lit: true;
+                text: @tr("Always on, for you only");
+                text-size: Theme.text-value;
+            }
 
-        Text {
-            text: PrefsPage.socket-path;
-            color: Theme.legend-soft;
-            font-size: Theme.text-small;
-            vertical-alignment: center;
-            wrap: word-wrap;
+            Text {
+                text: PrefsPage.socket-path;
+                color: Theme.legend-soft;
+                font-size: Theme.text-small;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
         }
     }
 

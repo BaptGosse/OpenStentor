@@ -1,11 +1,13 @@
 //! Reading WAV files: format, duration, a peak overview for drawing, and trimmed extracts.
 //!
 //! Handles PCM at 8, 16, 24 and 32 bits and IEEE float at 32 and 64 bits, plain or
-//! `WAVE_FORMAT_EXTENSIBLE`, with any extra chunks (`bext`, `JUNK`, `LIST`) around the samples.
+//! `WAVE_FORMAT_EXTENSIBLE`, with any extra chunks (`bext`, `JUNK`, `LIST`) around the samples,
+//! and the RF64 and BW64 files that go past 4 GiB.
 
+use openstentor_i18n::tr;
 use std::fs::File;
 use std::io::{self, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 const PCM: u16 = 1;
 const FLOAT: u16 = 3;
@@ -30,6 +32,9 @@ pub struct WavInfo {
     pub bits_per_sample: u16,
     pub data_offset: u64,
     pub data_len: u64,
+    /// The file goes past 4 GiB and its header only gives what is left of the length after as many
+    /// times 4 GiB: a program that trusts it stops early.
+    pub wrapped: bool,
 }
 
 impl WavInfo {
@@ -68,28 +73,31 @@ fn u32_at(b: &[u8], i: usize) -> u32 {
 }
 
 /// Reads the header of a RIFF/WAVE stream. A `data` size of 0, `0xFFFFFFFF` or past the end of
-/// the stream (files written while recording) stands for "up to the end".
+/// the stream (files written while recording) stands for "up to the end"; in an RF64 or BW64 file
+/// `0xFFFFFFFF` stands for the size in its `ds64` chunk. A size that went round past 4 GiB counts
+/// for what the stream really holds.
 pub fn read_info<R: Read + Seek>(reader: &mut R) -> io::Result<WavInfo> {
     let total = reader.seek(SeekFrom::End(0))?;
     reader.seek(SeekFrom::Start(0))?;
     let mut header = [0u8; 12];
-    reader.read_exact(&mut header).map_err(|_| invalid("not a WAV file"))?;
-    if &header[..4] != b"RIFF" || &header[8..] != b"WAVE" {
-        return Err(invalid("not a WAV file"));
+    reader.read_exact(&mut header).map_err(|_| invalid(&tr!("not a WAV file")))?;
+    if !matches!(&header[..4], b"RIFF" | b"RF64" | b"BW64") || &header[8..] != b"WAVE" {
+        return Err(invalid(&tr!("not a WAV file")));
     }
+    let mut long_len: Option<u64> = None;
     let mut format: Option<(Encoding, u16, u32, u16)> = None;
     let mut pos = 12u64;
     loop {
         let mut chunk = [0u8; 8];
         if reader.read_exact(&mut chunk).is_err() {
-            return Err(invalid("the WAV file has no samples"));
+            return Err(invalid(&tr!("the WAV file has no samples")));
         }
         pos += 8;
         let size = u64::from(u32_at(&chunk, 4));
         match &chunk[..4] {
             b"fmt " => {
                 if size < 16 {
-                    return Err(invalid("the WAV format chunk is too short"));
+                    return Err(invalid(&tr!("the WAV format chunk is too short")));
                 }
                 let mut fmt = vec![0u8; size.min(64) as usize];
                 reader.read_exact(&mut fmt)?;
@@ -100,30 +108,47 @@ pub fn read_info<R: Read + Seek>(reader: &mut R) -> io::Result<WavInfo> {
                 let encoding = match tag {
                     PCM => Encoding::Pcm,
                     FLOAT => Encoding::Float,
-                    _ => return Err(invalid("the WAV file is compressed")),
+                    _ => return Err(invalid(&tr!("the WAV file is compressed"))),
                 };
                 format = Some((encoding, u16_at(&fmt, 2), u32_at(&fmt, 4), u16_at(&fmt, 14)));
                 let next = pos + size + (size & 1);
                 reader.seek(SeekFrom::Start(next))?;
                 pos = next;
             }
+            b"ds64" if size >= 16 => {
+                let mut sizes = [0u8; 16];
+                reader.read_exact(&mut sizes)?;
+                long_len = Some(u64::from(u32_at(&sizes, 8)) | u64::from(u32_at(&sizes, 12)) << 32);
+                let next = pos + size + (size & 1);
+                reader.seek(SeekFrom::Start(next))?;
+                pos = next;
+            }
             b"data" => {
                 let (encoding, channels, sample_rate, bits_per_sample) =
-                    format.ok_or_else(|| invalid("the WAV file has no format chunk"))?;
+                    format.ok_or_else(|| invalid(&tr!("the WAV file has no format chunk")))?;
                 let left = total.saturating_sub(pos);
-                let data_len =
-                    if size == 0 || size == u64::from(u32::MAX) || size > left { left } else { size };
-                let info =
-                    WavInfo { encoding, channels, sample_rate, bits_per_sample, data_offset: pos, data_len };
+                let declared = if size == u64::from(u32::MAX) { long_len.unwrap_or(0) } else { size };
+                let lost = left.saturating_sub(declared) >> 32 << 32;
+                let wrapped = declared > 0 && lost > 0;
+                let data_len = if declared == 0 || declared > left { left } else { declared + lost };
+                let info = WavInfo {
+                    encoding,
+                    channels,
+                    sample_rate,
+                    bits_per_sample,
+                    data_offset: pos,
+                    data_len,
+                    wrapped,
+                };
                 if !info.supported() {
-                    return Err(invalid("this WAV sample format is not supported"));
+                    return Err(invalid(&tr!("this WAV sample format is not supported")));
                 }
                 return Ok(info);
             }
             _ => {
                 let next = pos + size + (size & 1);
                 if next > total {
-                    return Err(invalid("the WAV file has no samples"));
+                    return Err(invalid(&tr!("the WAV file has no samples")));
                 }
                 reader.seek(SeekFrom::Start(next))?;
                 pos = next;
@@ -198,15 +223,16 @@ impl Waveform {
     }
 }
 
-/// Splits the frames into at most `columns` equal parts and keeps the extremes of each.
-pub fn peaks_of<R: Read + Seek>(reader: &mut R, columns: usize) -> io::Result<Waveform> {
-    let info = read_info(reader)?;
-    let frames = info.frames();
+fn peaks_in<R: Read + Seek>(parts: &mut [(R, WavInfo)], columns: usize) -> io::Result<Waveform> {
+    let Some((_, first)) = parts.first() else { return Err(invalid(&tr!("the WAV file has no samples"))) };
+    let (sample_rate, channels) = (first.sample_rate, first.channels);
+    let frames: u64 = parts.iter().map(|(_, info)| info.frames()).sum();
     let count = (columns as u64).min(frames) as usize;
     let mut out = vec![(0f32, 0f32); count];
-    if count > 0 {
-        for_each_frame(reader, &info, 0, frames, |i, samples| {
-            let column = ((u128::from(i) * count as u128) / u128::from(frames)) as usize;
+    let mut before = 0;
+    for (reader, info) in parts.iter_mut().filter(|_| count > 0) {
+        for_each_frame(reader, info, 0, info.frames(), |i, samples| {
+            let column = ((u128::from(before + i) * count as u128) / u128::from(frames)) as usize;
             let cell = &mut out[column.min(count - 1)];
             for &s in samples {
                 let s = if s.is_finite() { s.clamp(-1.0, 1.0) } else { 0.0 };
@@ -214,12 +240,30 @@ pub fn peaks_of<R: Read + Seek>(reader: &mut R, columns: usize) -> io::Result<Wa
                 cell.1 = cell.1.max(s);
             }
         })?;
+        before += info.frames();
     }
-    Ok(Waveform { sample_rate: info.sample_rate, channels: info.channels, frames, columns: out })
+    Ok(Waveform { sample_rate, channels, frames, columns: out })
+}
+
+/// Splits the frames into at most `columns` equal parts and keeps the extremes of each.
+pub fn peaks_of<R: Read + Seek>(reader: &mut R, columns: usize) -> io::Result<Waveform> {
+    let info = read_info(reader)?;
+    peaks_in(&mut [(reader, info)], columns)
 }
 
 pub fn peaks(path: &Path, columns: usize) -> io::Result<Waveform> {
     peaks_of(&mut BufReader::new(File::open(path)?), columns)
+}
+
+/// The overview of one sound that goes on from each of `files` to the next.
+pub fn peaks_joined(files: &[PathBuf], columns: usize) -> io::Result<Waveform> {
+    let mut parts = Vec::with_capacity(files.len());
+    for file in files {
+        let mut reader = BufReader::new(File::open(file)?);
+        let info = read_info(&mut reader)?;
+        parts.push((reader, info));
+    }
+    peaks_in(&mut parts, columns)
 }
 
 /// Calls `f` with the samples of each frame of a WAV file, from the frame `first` to the last one.
@@ -295,7 +339,7 @@ pub fn write_section(input: &Path, points: [f64; 4], output: &Path) -> io::Resul
         .checked_mul(u64::from(info.channels) * 4)
         .and_then(|n| u32::try_from(n).ok())
         .filter(|n| *n <= u32::MAX - 36)
-        .ok_or_else(|| invalid("the section is too long"))?;
+        .ok_or_else(|| invalid(&tr!("the section is too long")))?;
     let mut out = BufWriter::new(File::create(output)?);
     out.write_all(&float_header(info.channels, info.sample_rate, data_len))?;
     let mut failure = None;
@@ -327,7 +371,7 @@ pub fn cut_frames(frames: u64, start: f64, stop: f64) -> (u64, u64) {
 
 /// Header of a WAV file that has the channels, rate and depth of `info`, as PCM or as float.
 fn layout_header(info: &WavInfo, data_len: u32) -> io::Result<[u8; 44]> {
-    let block = u16::try_from(info.block_align()).map_err(|_| invalid("too many channels"))?;
+    let block = u16::try_from(info.block_align()).map_err(|_| invalid(&tr!("too many channels")))?;
     let tag = match info.encoding {
         Encoding::Pcm => PCM,
         Encoding::Float => FLOAT,
@@ -365,21 +409,78 @@ pub fn write_cut<W: Write>(input: &Path, start: f64, stop: f64, out: &mut W) -> 
     let (first, last) = cut_frames(info.frames(), start, stop);
     let frames = last - first;
     if frames == 0 {
-        return Err(invalid("the cut has no frame"));
+        return Err(invalid(&tr!("the cut has no frame")));
     }
     let block = info.block_align();
     let data_len = frames
         .checked_mul(block)
         .and_then(|n| u32::try_from(n).ok())
         .filter(|n| *n <= u32::MAX - 38)
-        .ok_or_else(|| invalid("the cut is too long for a WAV file"))?;
+        .ok_or_else(|| invalid(&tr!("the cut is too long for a WAV file")))?;
     out.write_all(&layout_header(&info, data_len)?)?;
     reader.seek(SeekFrom::Start(info.data_offset + first * block))?;
     let copied = io::copy(&mut reader.by_ref().take(u64::from(data_len)), out)?;
     if copied != u64::from(data_len) {
-        return Err(invalid("the sound file is shorter than its header says"));
+        return Err(invalid(&tr!("the sound file is shorter than its header says")));
     }
     if data_len % 2 == 1 {
+        out.write_all(&[0])?;
+    }
+    Ok(frames)
+}
+
+/// Header of an RF64 file that has the channels, rate and depth of `info`, for more samples than
+/// the 32 bits of a WAV size can tell.
+fn long_header(info: &WavInfo, data_len: u64) -> io::Result<[u8; 80]> {
+    let mut h = [0u8; 80];
+    h[..8].copy_from_slice(b"RF64\xff\xff\xff\xff");
+    h[8..16].copy_from_slice(b"WAVEds64");
+    h[16..20].copy_from_slice(&28u32.to_le_bytes());
+    h[20..28].copy_from_slice(&(data_len + (data_len & 1) + 72).to_le_bytes());
+    h[28..36].copy_from_slice(&data_len.to_le_bytes());
+    h[36..44].copy_from_slice(&(data_len / info.block_align().max(1)).to_le_bytes());
+    h[48..80].copy_from_slice(&layout_header(info, u32::MAX)?[12..]);
+    Ok(h)
+}
+
+/// Writes the samples of `files`, one file after the other and as they are, to `out` as one WAV
+/// file of the same layout, or as an RF64 file past 4 GiB. `go_on` hears the share that is done and
+/// ends the copy with an error by answering false. Returns the number of frames written.
+pub fn write_joined<W: Write>(
+    files: &[PathBuf],
+    out: &mut W,
+    mut go_on: impl FnMut(f64) -> bool,
+) -> io::Result<u64> {
+    let infos = files.iter().map(|f| info(f)).collect::<io::Result<Vec<WavInfo>>>()?;
+    let first = infos.first().ok_or_else(|| invalid(&tr!("the WAV file has no samples")))?;
+    let layout = |i: &WavInfo| (i.encoding, i.channels, i.sample_rate, i.bits_per_sample);
+    if infos.iter().any(|i| layout(i) != layout(first)) {
+        return Err(invalid(&tr!("the files of this recording do not have the same format")));
+    }
+    let frames: u64 = infos.iter().map(WavInfo::frames).sum();
+    let total = frames * first.block_align();
+    match u32::try_from(total).ok().filter(|n| *n <= u32::MAX - 38) {
+        Some(len) => out.write_all(&layout_header(first, len)?)?,
+        None => out.write_all(&long_header(first, total)?)?,
+    }
+    let mut buffer = vec![0u8; 1 << 20];
+    let mut done = 0u64;
+    for (path, info) in files.iter().zip(&infos) {
+        let mut file = File::open(path)?;
+        file.seek(SeekFrom::Start(info.data_offset))?;
+        let mut left = info.frames() * info.block_align();
+        while left > 0 {
+            let want = left.min(buffer.len() as u64) as usize;
+            file.read_exact(&mut buffer[..want])?;
+            out.write_all(&buffer[..want])?;
+            left -= want as u64;
+            done += want as u64;
+            if !go_on(done as f64 / total as f64) {
+                return Err(io::ErrorKind::Interrupted.into());
+            }
+        }
+    }
+    if total % 2 == 1 {
         out.write_all(&[0])?;
     }
     Ok(frames)
@@ -482,6 +583,89 @@ mod tests {
         let info = read_info(&mut Cursor::new(&bytes)).expect("info");
         assert_eq!(info.encoding, Encoding::Float);
         assert_eq!(info.frames(), 10);
+    }
+
+    /// A header followed by silence up to `len`, without the gigabytes.
+    struct Long {
+        head: Vec<u8>,
+        len: u64,
+        pos: u64,
+    }
+
+    impl Read for Long {
+        fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+            let n = (self.len - self.pos.min(self.len)).min(buf.len() as u64) as usize;
+            for (i, b) in buf[..n].iter_mut().enumerate() {
+                *b = self.head.get(self.pos as usize + i).copied().unwrap_or(0);
+            }
+            self.pos += n as u64;
+            Ok(n)
+        }
+    }
+
+    impl Seek for Long {
+        fn seek(&mut self, to: SeekFrom) -> io::Result<u64> {
+            self.pos = match to {
+                SeekFrom::Start(n) => n,
+                SeekFrom::End(n) => self.len.saturating_add_signed(n),
+                SeekFrom::Current(n) => self.pos.saturating_add_signed(n),
+            };
+            Ok(self.pos)
+        }
+    }
+
+    #[test]
+    fn files_past_four_gigabytes_give_their_whole_length() {
+        let frames = 900_000_000u64;
+        let base = WavInfo {
+            encoding: Encoding::Pcm,
+            channels: 2,
+            sample_rate: 48_000,
+            bits_per_sample: 24,
+            data_offset: 80,
+            data_len: frames * 6,
+            wrapped: false,
+        };
+        let head = long_header(&base, base.data_len).expect("header").to_vec();
+        for tag in [b"RF64", b"BW64"] {
+            let mut head = head.clone();
+            head[..4].copy_from_slice(tag);
+            let info = read_info(&mut Long { head, len: 80 + frames * 6 + 400, pos: 0 }).expect("info");
+            assert_eq!(info, base, "what follows the samples is not sound");
+        }
+        let short = (frames * 6) as u32;
+        let head = layout_header(&base, short).expect("header").to_vec();
+        let info = read_info(&mut Long { head, len: 44 + frames * 6 + 400, pos: 0 }).expect("info");
+        assert_eq!((info.frames(), info.wrapped), (frames, true), "the size in the header went round");
+        let head = layout_header(&base, 600).expect("header").to_vec();
+        let info = read_info(&mut Long { head, len: 44 + 600 + 5000, pos: 0 }).expect("info");
+        assert_eq!((info.frames(), info.wrapped), (100, false));
+    }
+
+    #[test]
+    fn a_sound_in_two_files_is_drawn_and_written_as_one() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let files = [dir.path().join("a.wav"), dir.path().join("b.wav")];
+        let sound: Vec<(i32, i32)> = (1..=10).map(|i| (i * 1000, -i * 1000)).collect();
+        std::fs::write(&files[0], console_file(&sound[..7])).expect("write");
+        std::fs::write(&files[1], console_file(&sound[7..])).expect("write");
+        let whole = peaks_of(&mut Cursor::new(console_file(&sound)), 5).expect("peaks");
+        assert_eq!(peaks_joined(&files, 5).expect("joined"), whole);
+        let (mut out, mut seen) = (Vec::new(), Vec::new());
+        let frames = write_joined(&files, &mut out, |share| {
+            seen.push(share);
+            true
+        });
+        assert_eq!(frames.expect("written"), 10);
+        assert_eq!(seen.last().copied(), Some(1.0));
+        let samples: Vec<u8> = sound.iter().flat_map(|(l, r)| [s24(*l), s24(*r)].concat()).collect();
+        assert_eq!(&out[44..], samples);
+        assert_eq!(read_info(&mut Cursor::new(&out)).expect("info").frames(), 10);
+        assert!(write_joined(&files, &mut Vec::new(), |_| false).is_err(), "stopped");
+        std::fs::write(&files[1], wav(&[chunk(b"fmt ", &fmt(PCM, 1, 48_000, 24)), chunk(b"data", &[0; 6])]))
+            .expect("write");
+        assert!(write_joined(&files, &mut Vec::new(), |_| true).is_err(), "another format");
+        assert!(write_joined(&[], &mut Vec::new(), |_| true).is_err());
     }
 
     #[test]

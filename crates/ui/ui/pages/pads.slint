@@ -2,9 +2,10 @@ import { Theme, Ui, Button, ButtonKind, IconButton, Icons, ScrollArea, Legend, N
 import { UnderTest } from "../state.slint";
 import { PadsPage, PadInfo, PadConfirm, BoardStep } from "pads/model.slint";
 import { PadBoard } from "pads/tiles.slint";
-import { PadTitle, PadActions, OtherEditor, EmptyEditor } from "pads/editor.slint";
+import { PadTitle, PadActions, OtherEditor, EmptyEditor, FitHeading } from "pads/editor.slint";
 import { TrimEditor } from "pads/trim.slint";
 import { LibraryPanel } from "pads/library.slint";
+import { RecordPanel } from "pads/record.slint";
 import { SessionPanel, WaitingTray } from "pads/session.slint";
 import { ImportDialog, UnusedDialog } from "pads/board.slint";
 
@@ -32,6 +33,13 @@ export component PadsView inherits Rectangle {
     property <bool> sound-open: root.selected-index >= 0 && root.selected-pad.present && root.selected-pad.kind == 1;
     property <bool> other-open: root.selected-index >= 0 && root.selected-pad.present && root.selected-pad.kind > 1;
     property <bool> empty-open: root.selected-index >= 0 && !(root.selected-pad.present && root.selected-pad.kind != 0);
+    property <bool> plain: !PadsPage.library-open && !PadsPage.record-open;
+    property <bool> can-record: root.selected-index >= 0 && (root.sound-open || root.empty-open);
+    property <string> shown-name: root.selected-pad.present ? (root.selected-pad.name == "" ? @tr("Untitled") : root.selected-pad.name) : @tr("Empty pad");
+    property <length> title-need: root.plain && root.selected-index >= 0 ? (Ui.compact ? 54px : 66px) + 4px + min(name-probe.preferred-width, root.selected-pad.present ? 150px : 260px) + (root.selected-pad.present ? 84px : 0px) : 200px;
+    property <length> actions-full: 65px + add-probe.preferred-width + (root.can-record ? 65px + record-probe.preferred-width + Theme.s2 : 0px) + (root.plain && root.sound-open && root.selected-pad.file-path != "" ? 65px + save-probe.preferred-width + Theme.s2 : 0px) + Theme.s2 + 36px + board-probe.preferred-width;
+    property <length> column-width: root.width - root.side - root.edge - board.width - (Ui.compact ? 36px : 42px);
+    property <bool> iconic-actions: Ui.compact || root.actions-full + root.title-need + Theme.s4 > root.column-width;
     property <bool> sound-copied: PadsPage.wave-pad == root.selected-index && PadsPage.wave-state == 2;
     changed selected-index => { root.colour-open = false; }
     changed height => { root.room-height = root.height; }
@@ -69,6 +77,14 @@ export component PadsView inherits Rectangle {
             let slot = PadsPage.selected-slot;
             if event.text == Key.Escape && root.colour-open {
                 root.colour-open = false;
+                return accept;
+            }
+            if event.text == Key.Escape && PadsPage.record-open && PadsPage.record-step != 2 && PadsPage.record-confirm == 0 {
+                if PadsPage.record-step == 3 {
+                    PadsPage.record-confirm = 2;
+                } else {
+                    PadsPage.record-close();
+                }
                 return accept;
             }
             if event.text == Key.Escape && PadsPage.library-open {
@@ -124,7 +140,7 @@ export component PadsView inherits Rectangle {
                 spacing: Ui.compact ? 36px : 42px;
                 VerticalLayout {
                     alignment: start;
-                    PadBoard {
+                    board := PadBoard {
                         available-height: root.room-height - root.top - root.bottom - (root.has-waiting ? root.tray + Theme.s3 : 0px);
                         chosen(slot) => {
                             root.select(slot);
@@ -159,36 +175,47 @@ export component PadsView inherits Rectangle {
                                         clicked => { PadsPage.library-open = false; }
                                     }
                                 }
-                                Text {
+                                FitHeading {
                                     text: @tr("Sound library");
-                                    color: Theme.legend;
-                                    font-size: Ui.compact ? Theme.text-title-compact : Theme.text-title;
-                                    font-weight: Theme.heavy;
-                                    letter-spacing: Theme.tracking-title * self.font-size;
-                                    vertical-alignment: center;
-                                    overflow: elide;
-                                    horizontal-stretch: 1;
                                 }
                             }
-                            if !PadsPage.library-open && root.selected-index >= 0: PadTitle {
+                            if PadsPage.record-open && !PadsPage.library-open: HorizontalLayout {
+                                horizontal-stretch: 1;
+                                spacing: Ui.compact ? 14px : 18px;
+                                VerticalLayout {
+                                    alignment: center;
+                                    IconButton {
+                                        icon: Icons.left;
+                                        kind: ButtonKind.normal;
+                                        label: @tr("Back to the pad");
+                                        enabled: PadsPage.record-step != 2;
+                                        clicked => {
+                                            if PadsPage.record-step == 3 {
+                                                PadsPage.record-confirm = 2;
+                                            } else {
+                                                PadsPage.record-close();
+                                            }
+                                        }
+                                    }
+                                }
+                                FitHeading {
+                                    text: @tr("Record a sound");
+                                }
+                            }
+                            if root.plain && root.selected-index >= 0: PadTitle {
                                 horizontal-stretch: 1;
                                 pad: root.selected-pad;
                                 index: root.selected-index;
                                 slot: PadsPage.selected-slot;
                                 colour-pressed => { root.colour-open = !root.colour-open; }
                             }
-                            if !PadsPage.library-open && root.selected-index < 0: Text {
+                            if root.plain && root.selected-index < 0: FitHeading {
                                 text: PadsPage.pads.length == 0 ? @tr("Waiting for the console") : @tr("Choose a pad");
-                                color: Theme.legend;
-                                font-size: Ui.compact ? Theme.text-title-compact : Theme.text-title;
-                                font-weight: Theme.heavy;
-                                letter-spacing: Theme.tracking-title * self.font-size;
-                                vertical-alignment: center;
-                                overflow: elide;
-                                horizontal-stretch: 1;
                             }
                             PadActions {
-                                can-save: !PadsPage.library-open && root.sound-open && root.selected-pad.file-path != "";
+                                iconic: root.iconic-actions;
+                                can-save: root.plain && root.sound-open && root.selected-pad.file-path != "";
+                                can-record: root.plain && root.can-record;
                                 board-pressed(x, y) => {
                                     board-menu.open(min(x - root.absolute-position.x, root.width - 336px), y - root.absolute-position.y);
                                 }
@@ -205,36 +232,77 @@ export component PadsView inherits Rectangle {
                             target-pad: root.selected-index;
                             target-name: root.selected-pad.name;
                         }
-                        if !PadsPage.library-open && root.selected-index < 0: VerticalLayout {
+                        if PadsPage.record-open && !PadsPage.library-open: RecordPanel {
+                            vertical-stretch: 1;
+                            index: root.selected-index;
+                            slot: PadsPage.selected-slot;
+                            target-ok: root.selected-index >= 0 && root.can-record;
+                            has-sound: root.sound-open && root.selected-pad.file-path != "";
+                            tint: root.selected-pad.present ? root.selected-pad.colour : Theme.red;
+                        }
+                        if root.plain && root.selected-index < 0: VerticalLayout {
                             vertical-stretch: 1;
                             alignment: start;
                             Note {
                                 text: PadsPage.pads.length == 0 ? @tr("Its pads appear here once it is connected.") : @tr("Press a pad to play it. Its sound, colour and behaviour open here.");
                             }
                         }
-                        if !PadsPage.library-open && root.sound-open && !Ui.advanced: TrimEditor {
+                        if root.plain && root.sound-open && !Ui.advanced: TrimEditor {
                             vertical-stretch: 1;
+                            room: root.column-width;
                             pad: root.selected-pad;
                         }
-                        if !PadsPage.library-open && root.sound-open && Ui.advanced: ScrollArea {
+                        if root.plain && root.sound-open && Ui.advanced: ScrollArea {
                             vertical-stretch: 1;
                             space-below: 0px;
                             space-right: 14px;
                             TrimEditor {
                                 scrolls: true;
+                                room: root.column-width;
                                 pad: root.selected-pad;
                             }
                         }
-                        if !PadsPage.library-open && root.other-open: OtherEditor {
+                        if root.plain && root.other-open: OtherEditor {
                             vertical-stretch: 1;
                             pad: root.selected-pad;
                         }
-                        if !PadsPage.library-open && root.empty-open: EmptyEditor {
+                        if root.plain && root.empty-open: EmptyEditor {
                             vertical-stretch: 1;
                             pad: root.selected-pad;
                             index: root.selected-index;
                             slot: PadsPage.selected-slot;
                         }
+                    }
+                    name-probe := Text {
+                        visible: false;
+                        text: root.shown-name;
+                        font-size: Ui.compact ? Theme.text-title-compact : Theme.text-title;
+                        font-weight: Theme.heavy;
+                        letter-spacing: Theme.tracking-title * self.font-size;
+                    }
+                    add-probe := Text {
+                        visible: false;
+                        text: @tr("Add sounds");
+                        font-size: Theme.text-body;
+                        font-weight: Theme.bold;
+                    }
+                    record-probe := Text {
+                        visible: false;
+                        text: @tr("Record");
+                        font-size: Theme.text-body;
+                        font-weight: Theme.bold;
+                    }
+                    save-probe := Text {
+                        visible: false;
+                        text: @tr("Save sound");
+                        font-size: Theme.text-body;
+                        font-weight: Theme.bold;
+                    }
+                    board-probe := Text {
+                        visible: false;
+                        text: @tr("Board");
+                        font-size: Theme.text-body;
+                        font-weight: Theme.bold;
                     }
                     if root.colour-open && root.selected-pad.present: TouchArea {
                         clicked => { root.colour-open = false; }
@@ -492,6 +560,45 @@ export component PadsView inherits Rectangle {
             PadsPage.clear(PadsPage.confirm-index);
         }
         cancelled => { PadsPage.confirm = PadConfirm.none; }
+    }
+    if PadsPage.record-confirm == 1: Dialog {
+        title: @tr("Replace the sound of pad {}?", PadsPage.selected-slot + 1);
+        message: @tr("The recording takes the place of the sound of this pad, and this cannot be undone: save that sound to this computer first if you want to keep it. The console's controls pause for a few seconds while the recording is sent.");
+        confirm-text: @tr("Replace the sound");
+        confirm-label: @tr("Replace the sound of pad {} now", PadsPage.selected-slot + 1);
+        cancel-text: @tr("Keep the sound");
+        danger: true;
+        accepted => {
+            PadsPage.record-confirm = 0;
+            PadsPage.record-send(root.selected-index, PadsPage.record-cut-start, PadsPage.record-cut-stop, PadsPage.record-name);
+        }
+        cancelled => { PadsPage.record-confirm = 0; }
+    }
+    if PadsPage.record-confirm == 2: Dialog {
+        title: @tr("Throw this recording away?");
+        message: @tr("It is not on any pad yet. Once thrown away it cannot be brought back.");
+        confirm-text: @tr("Throw away");
+        confirm-label: @tr("Throw this recording away now");
+        cancel-text: @tr("Keep it");
+        danger: true;
+        accepted => {
+            PadsPage.record-confirm = 0;
+            PadsPage.record-close();
+        }
+        cancelled => { PadsPage.record-confirm = 0; }
+    }
+    if PadsPage.record-confirm == 3: Dialog {
+        title: PadsPage.record-thrown == 1 ? @tr("Throw this recording away?") : @tr("Throw these recordings away?");
+        message: PadsPage.record-thrown == 1 ? @tr("It is not on any pad yet. Once thrown away it cannot be brought back.") : @tr("They are not on any pad yet. Once thrown away they cannot be brought back.");
+        confirm-text: @tr("Throw away");
+        confirm-label: PadsPage.record-thrown == 1 ? @tr("Throw this recording away now") : @tr("Throw these recordings away now");
+        cancel-text: PadsPage.record-thrown == 1 ? @tr("Keep it") : @tr("Keep them");
+        danger: true;
+        accepted => {
+            PadsPage.record-confirm = 0;
+            PadsPage.throw-waiting();
+        }
+        cancelled => { PadsPage.record-confirm = 0; }
     }
     if PadsPage.confirm == PadConfirm.change-type: Dialog {
         title: @tr("Make it a {} pad?", PadsPage.kind-name(PadsPage.confirm-kind));

@@ -4,7 +4,7 @@ import type { DownloadCopy, HomeCopy } from '../types.ts';
 
 export const COPY: HomeCopy = {
 	title: `${NAME}: free, open-source app for the ${COMPATIBLE}`,
-	description: `Free, open-source app that controls the ${COMPATIBLE} from Linux: faders, mixes, pads, recordings and shows. Not yet tried on Windows or macOS.`,
+	description: `Free, open-source app that controls the ${COMPATIBLE} from Linux: faders, mixes, pads, recordings and shows. Windows and macOS: not tried with a console.`,
 	note: 'Independent project, not affiliated with RØDE.',
 	pictured: `Console pictured: ${COMPATIBLE}, designed and made by RØDE. ${NAME} is an independent project with no link to RØDE.`,
 	plain: `${NAME} is a free and open-source application to control your ${COMPATIBLE}.`,
@@ -74,6 +74,7 @@ export const DOWNLOAD: DownloadCopy = {
 	families: { fedora: 'Fedora', debian: 'Debian, Ubuntu', arch: 'Arch', other: 'Another one' },
 	processors: { 'x86-64': 'Intel or AMD, 64-bit', arm64: 'ARM, 64-bit', armv7: 'ARM, 32-bit', riscv64: 'RISC-V', x86: 'Intel or AMD, 32-bit' },
 	preparing: 'The file for {name} is in preparation.',
+	store: 'Get it from the Microsoft Store',
 	mac: 'One application for Apple silicon and Intel.',
 	arch: 'On Arch, build the package from the recipe in the repository.',
 	source: 'Build it from source',
@@ -94,7 +95,7 @@ export const DOWNLOAD: DownloadCopy = {
 		rows: [
 			['Console', `${COMPATIBLE}, studied on firmware 1.7.7. The Duo has not been tried.`],
 			['Linux', 'Intel and AMD, 64-bit, tried with a console. ARM, 32-bit and RISC-V: never tried.'],
-			['Windows and macOS', 'Never tried on a real machine.'],
+			['Windows and macOS', 'Opened on test machines, never with a console.'],
 			['Applications on faders', 'Linux with PipeWire.'],
 			['Firmware updates', 'Still done on the console, or with the official application.']
 		],

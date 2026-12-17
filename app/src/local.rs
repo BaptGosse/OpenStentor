@@ -1,5 +1,6 @@
 //! Recordings that are on this computer: the list, their waveform, playback and export.
 
+use openstentor_i18n::tr;
 use std::fmt::Write as _;
 use std::fs::{self, File};
 use std::io::{Read, Seek, SeekFrom, Write};
@@ -35,6 +36,47 @@ pub struct LocalRecording {
     pub recovered: bool,
 }
 
+/// Tracks whose lengths differ by less than this were recorded together, even when a crash ended
+/// each of them at another moment.
+const TOGETHER_S: f64 = 2.0;
+
+impl LocalRecording {
+    /// The files of `track` in order, each with its length in seconds.
+    pub fn files(&self, track: &Track) -> Vec<(PathBuf, f64)> {
+        track.parts.iter().map(|p| (self.dir.join(&p.relative), p.duration_s)).collect()
+    }
+
+    /// The track whose first file is `path`.
+    pub fn track_at(&self, path: &Path) -> Option<&Track> {
+        self.tracks.iter().find(|t| self.dir.join(&t.relative) == path)
+    }
+
+    /// The tracks that stand for the recording when none is chosen: its mixes, else the first one.
+    pub fn main_tracks(&self) -> Vec<&Track> {
+        let mixes: Vec<&Track> = self.tracks.iter().filter(|t| t.is_mix).collect();
+        if mixes.is_empty() { self.tracks.first().into_iter().collect() } else { mixes }
+    }
+
+    /// The track whose cuts and markers also go with `track`: the first one that lasts as long. A
+    /// file of another length was not recorded at the same time and has its own.
+    pub fn leader<'a>(&'a self, track: &'a Track) -> &'a Track {
+        let together = |t: &&Track| (t.duration_s - track.duration_s).abs() < TOGETHER_S;
+        self.tracks.iter().find(together).unwrap_or(track)
+    }
+}
+
+/// The file that holds the moment `at` of a sound kept in `files`, and the moment it starts at.
+pub fn part_at(files: &[(PathBuf, f64)], at: f64) -> Option<(&Path, f64)> {
+    let mut start = 0.0;
+    for (i, (file, length)) in files.iter().enumerate() {
+        if at < start + length || i + 1 == files.len() {
+            return Some((file, start));
+        }
+        start += length;
+    }
+    None
+}
+
 fn modified_ms(path: &Path) -> Option<i64> {
     let time = fs::metadata(path).ok()?.modified().ok()?;
     i64::try_from(time.duration_since(UNIX_EPOCH).ok()?.as_millis()).ok()
@@ -43,8 +85,8 @@ fn modified_ms(path: &Path) -> Option<i64> {
 fn recover(dir: &Path) -> bool {
     let tracks = recfiles::scan_tracks(dir);
     let mut changed = false;
-    for track in &tracks {
-        changed |= wavwriter::repair(&dir.join(&track.relative)).unwrap_or(false);
+    for part in tracks.iter().flat_map(|t| &t.parts) {
+        changed |= wavwriter::repair(&dir.join(&part.relative)).unwrap_or(false);
     }
     let _ = fs::remove_file(dir.join(OPEN_FILE));
     changed
@@ -130,28 +172,104 @@ pub fn play_command(program: &Path, info: &WavInfo) -> Option<Command> {
     Some(command)
 }
 
-/// A recording file that plays, started at any position.
+/// A recording file that plays, started at any position and at any speed.
 pub struct Playback {
     child: Child,
+    /// The program that changes the speed and feeds the player, at any speed but the normal one.
+    source: Option<Child>,
     stop: Arc<AtomicBool>,
     feeder: Option<JoinHandle<()>>,
     started: Instant,
+    /// Where the file that plays starts in the sound it is a part of.
+    start_s: f64,
     offset_s: f64,
+    speed: f64,
     duration_s: f64,
+    /// The sound that plays, named by its first file.
     pub path: PathBuf,
+}
+
+/// The arguments of the ffmpeg that gives `file` from `from` seconds, `speed` times as fast with
+/// the same pitch, as raw 16-bit samples on its standard output.
+pub fn speed_args(file: &Path, from: f64, speed: f64, info: &WavInfo) -> Vec<std::ffi::OsString> {
+    let mut args: Vec<std::ffi::OsString> =
+        ["-hide_banner", "-nostdin", "-loglevel", "error", "-ss"].iter().map(Into::into).collect();
+    args.push(format!("{from:.3}").into());
+    args.push("-i".into());
+    args.push(file.into());
+    args.extend(["-af".to_string(), format!("atempo={speed:.3}")].map(Into::into));
+    args.extend(["-f", "s16le", "-ac"].map(Into::into));
+    args.push(info.channels.to_string().into());
+    args.extend(["-ar".to_string(), info.sample_rate.to_string(), "-".to_string()].map(Into::into));
+    args
 }
 
 impl Playback {
     /// Starts playing `file` from `from_s` seconds.
     pub fn start(program: &Path, file: &Path, from_s: f64) -> Result<Playback, String> {
-        let info = audio::info(file).map_err(|e| format!("{} cannot be read: {e}", file.display()))?;
-        let fed = play_command(program, &info).ok_or_else(|| {
-            "this file has more than two channels or an unusual format: export it to listen to it".to_string()
-        })?;
+        Playback::start_at(program, None, file, from_s, 1.0)
+    }
+
+    /// Starts playing `file` from `from_s` seconds, `speed` times as fast. A speed other than 1
+    /// needs `ffmpeg` and a player that takes samples on its standard input.
+    pub fn start_at(
+        program: &Path,
+        ffmpeg: Option<&Path>,
+        file: &Path,
+        from_s: f64,
+        speed: f64,
+    ) -> Result<Playback, String> {
+        let info = audio::info(file)
+            .map_err(|e| tr!("{file} cannot be read: {error}", file = file.display(), error = e))?;
+        let raw = WavInfo { encoding: Encoding::Pcm, bits_per_sample: 16, ..info };
         let from = from_s.clamp(0.0, info.duration());
-        let mut command = platform::play_from(program, file, from).unwrap_or(fed);
-        let mut child = command.spawn().map_err(|e| format!("Cannot start {}: {e}", program.display()))?;
+        let changed = (speed - 1.0).abs() > 0.001;
         let stop = Arc::new(AtomicBool::new(false));
+        if let (true, Some(ffmpeg), Some(mut command)) = (changed, ffmpeg, play_command(program, &raw)) {
+            let mut source = Command::new(ffmpeg)
+                .args(speed_args(file, from, speed.clamp(0.5, 2.0), &info))
+                .stdin(Stdio::null())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::null())
+                .spawn()
+                .map_err(|e| tr!("Cannot start {program}: {error}", program = "ffmpeg", error = e))?;
+            let Some(pipe) = source.stdout.take() else {
+                let _ = source.kill();
+                let _ = source.wait();
+                return Err(tr!("Cannot start {program}: {error}", program = "ffmpeg", error = "no output"));
+            };
+            let child = match command.stdin(Stdio::from(pipe)).spawn() {
+                Ok(child) => child,
+                Err(e) => {
+                    let _ = source.kill();
+                    let _ = source.wait();
+                    return Err(tr!(
+                        "Cannot start {program}: {error}",
+                        program = program.display(),
+                        error = e
+                    ));
+                }
+            };
+            return Ok(Playback {
+                child,
+                source: Some(source),
+                stop,
+                feeder: None,
+                started: Instant::now(),
+                start_s: 0.0,
+                offset_s: from,
+                speed,
+                duration_s: info.duration(),
+                path: file.to_path_buf(),
+            });
+        }
+        let fed = play_command(program, &info).ok_or_else(|| {
+            tr!("this file has more than two channels or an unusual format: export it to listen to it")
+        })?;
+        let mut command = platform::play_from(program, file, from).unwrap_or(fed);
+        let mut child = command
+            .spawn()
+            .map_err(|e| tr!("Cannot start {program}: {error}", program = program.display(), error = e))?;
         let (flag, path) = (stop.clone(), file.to_path_buf());
         let first = (from * f64::from(info.sample_rate)) as u64;
         let feeder = child.stdin.take().map(|mut stdin| {
@@ -161,18 +279,34 @@ impl Playback {
         });
         Ok(Playback {
             child,
+            source: None,
             stop,
             feeder,
             started: Instant::now(),
+            start_s: 0.0,
             offset_s: from,
+            speed: 1.0,
             duration_s: info.duration(),
             path: file.to_path_buf(),
         })
     }
 
-    /// Where playback is, in seconds.
+    /// The same playback, as that of one file of `sound`, in which the file starts at `start_s`.
+    pub fn part_of(mut self, sound: &Path, start_s: f64) -> Playback {
+        self.path = sound.to_path_buf();
+        self.start_s = start_s;
+        self
+    }
+
+    /// Where playback is, in seconds of the recording.
     pub fn position(&self) -> f64 {
-        (self.offset_s + self.started.elapsed().as_secs_f64()).min(self.duration_s)
+        let heard = self.started.elapsed().as_secs_f64() * self.speed;
+        self.start_s + (self.offset_s + heard).min(self.duration_s)
+    }
+
+    /// Where the file that plays ends, in seconds of the recording.
+    pub fn end(&self) -> f64 {
+        self.start_s + self.duration_s
     }
 
     /// Whether the player has finished or was closed.
@@ -182,6 +316,10 @@ impl Playback {
 
     pub fn stop(&mut self) {
         self.stop.store(true, Ordering::SeqCst);
+        if let Some(mut source) = self.source.take() {
+            let _ = source.kill();
+            let _ = source.wait();
+        }
         let _ = self.child.kill();
         let _ = self.child.wait();
         if let Some(feeder) = self.feeder.take() {
@@ -244,7 +382,11 @@ pub struct ExportResult {
 pub fn export(job: &ExportJob, ffmpeg: Option<&Path>) -> ExportResult {
     let mut result = ExportResult::default();
     if let Err(e) = fs::create_dir_all(&job.destination) {
-        result.failed.push(format!("cannot create {}: {e}", job.destination.display()));
+        result.failed.push(tr!(
+            "cannot create {folder}: {error}",
+            folder = job.destination.display(),
+            error = e
+        ));
         return result;
     }
     let ext = Some(job.format.extension());
@@ -258,7 +400,12 @@ pub fn export(job: &ExportJob, ffmpeg: Option<&Path>) -> ExportResult {
     };
     if job.mix && job.tracks.len() > 1 {
         let inputs = job.tracks.iter().map(|(p, _)| p.clone()).collect();
-        one(format!("{} (mix of {} tracks)", job.recording, job.tracks.len()), inputs, true, &mut result);
+        one(
+            tr!("{recording} (mix of {count} tracks)", recording = job.recording, count = job.tracks.len()),
+            inputs,
+            true,
+            &mut result,
+        );
     } else {
         for (path, title) in &job.tracks {
             one(format!("{} - {title}", job.recording), vec![path.clone()], false, &mut result);
@@ -337,6 +484,43 @@ mod tests {
     }
 
     #[test]
+    fn a_recording_in_several_files_is_as_long_as_all_of_them_and_each_is_recovered() {
+        let base = tempfile::tempdir().expect("temp dir");
+        let names = ["Main mix.wav", "Main mix part 2.wav", "Fader 1.wav", "Fader 1 part 2.wav"];
+        let dir = folder(base.path(), "long", &names.map(|n| (n, 2)));
+        for name in ["Main mix part 2.wav", "Fader 1 part 2.wav"] {
+            let mut bytes = fs::read(dir.join(name)).expect("read");
+            bytes[40..44].copy_from_slice(&600u32.to_le_bytes());
+            fs::write(dir.join(name), bytes).expect("stale header");
+        }
+        fs::write(dir.join(OPEN_FILE), "").expect("marker");
+        let list = scan(base.path(), None);
+        let r = &list[0];
+        assert!(r.recovered);
+        assert_eq!(r.tracks.len(), 2);
+        assert!((r.duration_s - 2.0).abs() < 1e-6, "{}", r.duration_s);
+        let files = r.files(&r.tracks[0]);
+        assert_eq!(part_at(&files, 0.5), Some((dir.join("Main mix.wav").as_path(), 0.0)));
+        assert_eq!(part_at(&files, 1.0), Some((dir.join("Main mix part 2.wav").as_path(), 1.0)));
+        assert_eq!(part_at(&files, 9.0), Some((dir.join("Main mix part 2.wav").as_path(), 1.0)));
+        assert_eq!(part_at(&[], 0.0), None);
+        assert_eq!(r.track_at(&dir.join("Main mix.wav")), Some(&r.tracks[0]));
+        assert_eq!(r.track_at(&dir.join("Main mix part 2.wav")), None);
+    }
+
+    #[test]
+    fn a_file_of_another_length_does_not_share_the_cuts_of_the_mix() {
+        let base = tempfile::tempdir().expect("temp dir");
+        let dir = folder(base.path(), "r", &[("Mix.wav", 2), ("Mic 1.wav", 1)]);
+        fs::write(dir.join("Other.wav"), demo_recording(2, 6.0, 1)).expect("wav");
+        let list = scan(base.path(), None);
+        let r = &list[0];
+        assert_eq!(r.main_tracks().iter().map(|t| t.title.as_str()).collect::<Vec<_>>(), ["Mix"]);
+        let leaders: Vec<&str> = r.tracks.iter().map(|t| r.leader(t).title.as_str()).collect();
+        assert_eq!(leaders, ["Mix", "Mix", "Other"]);
+    }
+
+    #[test]
     fn the_player_gets_raw_samples_in_their_own_format() {
         let info = WavInfo {
             encoding: Encoding::Pcm,
@@ -345,6 +529,7 @@ mod tests {
             bits_per_sample: 24,
             data_offset: 44,
             data_len: 0,
+            wrapped: false,
         };
         let command = play_command(Path::new("/usr/bin/pw-play"), &info).expect("command");
         let args: Vec<_> = command.get_args().filter_map(|a| a.to_str()).collect();
@@ -357,6 +542,27 @@ mod tests {
             Some("f32")
         );
         assert_eq!(raw_format(&WavInfo { bits_per_sample: 12, ..info }), None);
+    }
+
+    #[test]
+    fn another_speed_goes_through_ffmpeg_keeping_the_pitch() {
+        let info = WavInfo {
+            encoding: Encoding::Pcm,
+            channels: 2,
+            sample_rate: 48_000,
+            bits_per_sample: 24,
+            data_offset: 44,
+            data_len: 0,
+            wrapped: false,
+        };
+        let args: Vec<String> = speed_args(Path::new("/r/a.wav"), 12.5, 1.5, &info)
+            .iter()
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect();
+        assert!(args.windows(2).any(|w| w == ["-ss", "12.500"]));
+        assert!(args.windows(2).any(|w| w == ["-af", "atempo=1.500"]));
+        assert!(args.windows(2).any(|w| w == ["-f", "s16le"]));
+        assert_eq!(args.last().map(String::as_str), Some("-"));
     }
 
     #[test]

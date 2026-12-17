@@ -21,10 +21,12 @@ openstentor channel 3 mute [on|off|toggle]      # canale 3, oppure V1, V2, "Comb
 openstentor channel 3 unmute
 openstentor channel 2 listen [on|off|toggle]    # solo canali fisici
 openstentor channel V2 level 80%                # solo fader virtuali (da 7 a 9); va bene anche 0.8
+openstentor mute-all [on|off|toggle]            # tutti i canali insieme, per le emergenze
 openstentor pad press BANK PAD
+openstentor pad shown PAD                       # un pad del banco che la console mostra ora
 openstentor pad save BANK PAD [--cut] [--output DIR]   # salva il suono di un pad su questo computer
 openstentor bank select N | next | previous
-openstentor record start|pause|resume|stop|marker|status
+openstentor record start|pause|resume|stop|toggle|marker|status
 openstentor show list | save [--include-credentials] [--output DIR]   # (anche: save-show)
 openstentor param list | get NAME | set NAME VALUE
 openstentor watch [--topic T]... [--channel C]... [--meters [HZ]]
@@ -334,8 +336,80 @@ virgolette da gestire, niente `&&`, niente pipe: scrivi uno script e richiamalo)
 `OPENSTENTOR_MIDI_KIND`, `_CHANNEL`, `_NUMBER` e `_VALUE`; al massimo 8 programmi in esecuzione contemporaneamente.
 Con più console, un binding agisce sulla console da cui è arrivato il suo messaggio; `console`, un nome o una
 chiave accanto a `trigger`, lo manda a un’altra. I programmi `shell` ricevono il nome in
-`OPENSTENTOR_CONSOLE`. Le scorciatoie da tastiera non sono ancora disponibili. `midi.note` invia note alla console, che fa
+`OPENSTENTOR_CONSOLE`. `midi.note` invia note alla console, che fa
 qualcosa solo se è impostata per reagire all’ingresso MIDI.
+
+## Desktop: notifiche, scorciatoie da tastiera e area di notifica
+
+Queste tre cose vivono nell’applicazione, non in un programma a parte, e agiscono solo tramite i comandi qui sopra, con
+le stesse protezioni: sulla console non viene scritto nulla che la riga di comando non potrebbe scrivere.
+
+### Notifiche
+
+Impostazioni, Notifiche ha un interruttore per ciascuna. Sono tutte attive tranne l’ultima.
+
+| Notifica | Quando | Pulsante |
+|---|---|---|
+| Console persa durante la registrazione | una console che stava registrando non risponde più | |
+| Spazio di registrazione quasi pieno | restano meno di 15 minuti di registrazione, una volta per registrazione | |
+| Registrazione terminata | una registrazione finisce: ne viene detta la durata | Copiala: apre la pagina Registrazioni sulla registrazione più recente, la copia non viene avviata |
+| Copia o esportazione lunga finita | l’operazione è durata più di 20 secondi e la finestra non è in primo piano | |
+| Console tornata | la console risponde di nuovo dopo essere sparita | |
+
+Le regole: mentre una registrazione è in corso, parlano solo le prime due. Non si dice nulla di ciò che hai appena
+fatto nella finestra (una registrazione terminata o una copia finita mentre la finestra è in primo piano resta
+silenziosa), e un solo evento dà una sola notifica. Una console che viene solo riletta dopo un intoppo non è «sparita».
+
+Linux e i BSD usano il servizio del desktop, `org.freedesktop.Notifications`, a cui rispondono GNOME, KDE e gli altri
+desktop e che un Flatpak può chiamare (il suo manifesto lo permette). Windows mostra un toast creato da PowerShell, con
+il nome OpenStentor, e macOS usa `osascript`; per ora nessuno dei due mostra un pulsante. Quando il sistema rifiuta, il
+messaggio resta nella finestra.
+
+### Scorciatoie da tastiera globali
+
+Impostazioni, Scorciatoie da tastiera elenca che cosa fa ogni scorciatoia:
+
+| Azione | Riga di comando |
+|---|---|
+| Avvia o ferma la registrazione | `openstentor record toggle` |
+| Aggiungi un marker | `openstentor record marker` |
+| Tutto in mute (emergenza); una seconda pressione riattiva i canali che aveva messo in mute | `openstentor mute-all toggle` |
+| Metti in mute o riattiva il canale da 1 a 9 | `openstentor channel N mute toggle` |
+| Premi il pad da 1 a 8 del banco mostrato | `openstentor pad shown N` |
+| Ascolta il canale da 1 a 6 | `openstentor channel N listen toggle` |
+
+Tutto in mute ricorda, per ogni console, i canali che mette in mute. Finché alcuni sono ancora in mute, la pressione
+successiva riattiva quelli e nient’altro: un canale che hai messo in mute tu resta in mute, e uno che hai riaperto nel
+frattempo non torna in mute. Se hai messo in mute tutti i canali tu, una pressione non fa nulla. Il comando non ha
+questa memoria: quando tutti i canali sono in mute, `mute-all toggle` li riattiva tutti.
+
+All’inizio nessun tasto è impostato, e OpenStentor non ne sceglie mai uno. Dove il desktop offre il portale
+GlobalShortcuts (GNOME 48 e successivi, KDE, su Wayland e spesso su X11), il pulsante «Scegli i tasti» registra le
+scorciatoie e il desktop mostra una finestra tutta sua, in cui scegli ogni tasto. Il desktop le conserva e, una volta
+scelti, i tasti vengono registrati di nuovo a ogni avvio. La pressione di un tasto è una sola azione, anche se la
+finestra ha il focus e la sente a sua volta: la stessa azione sentita due volte entro 0,4 s viene eseguita una volta
+sola, e un tasto tenuto premuto agisce una volta sola. Quando il portale si riavvia, le scorciatoie vengono registrate
+di nuovo; quando il desktop le chiude, la finestra e le impostazioni lo dicono.
+
+Su Windows, su macOS e sui desktop senza il portale, OpenStentor non imposta ancora alcuna scorciatoia da sé. La pagina
+lo dice e dà il comando esatto di ogni azione con un pulsante Copia: associalo nelle impostazioni della tastiera del
+tuo sistema. Con un Flatpak il comando è `flatpak run --command=openstentor io.github.baptgosse.OpenStentor ...`.
+
+### L’icona dell’area di notifica
+
+Finché l’applicazione resta in background (Impostazioni, In background), la sua icona è un disco rosso durante una
+registrazione, arancione quando tutti i canali sono in mute e grigio quando una console è assente; il suggerimento
+dice la stessa cosa nella tua lingua. Il suo menu contiene lo stato, Avvia la registrazione o Ferma la registrazione,
+Tutto in mute o Riattiva i canali, Aggiungi un marker, Mostra OpenStentor ed Esci.
+
+GNOME non disegna alcuna icona del genere senza la sua estensione «AppIndicator and KStatusNotifierItem Support».
+Quando non ne trova nessuna, Impostazioni lo dice, e chiudere la finestra chiude l’applicazione invece di nasconderla
+in un’area di notifica che non compare mai.
+
+Per le immagini, `OPENSTENTOR_DESKTOP_STATE` accetta parole in modalità demo: `shortcuts-bound` (tasti di esempio),
+`shortcuts-none` (nessun portale), `shortcuts-failed`, `notifications-none`; gli stati `tray-gnome` e `tray-ok` di
+Impostazioni arrivano con `--state`. Una dimostrazione non invia mai una notifica al desktop e non vi registra mai una
+scorciatoia.
 
 ## Preferenze
 
@@ -348,11 +422,13 @@ qualcosa solo se è impostata per reagire all’ingresso MIDI.
 | `osc_enabled`, `osc_port`, `osc_feedback` | `false`, `9172`, `""` | ponte OSC |
 | `midi_enabled`, `midi_bindings` | `false`, `[]` | binding MIDI |
 | `keep_in_background`, `start_hidden` | `false`, `false` | chiudere la finestra lascia l’applicazione in esecuzione (icona nell’area di notifica, Linux); apertura senza finestra |
+| `notify_lost`, `notify_full`, `notify_ended`, `notify_copied`, `notify_back` | `true` per le prime quattro, `false` | le cinque notifiche |
+| `shortcuts_chosen` | `false` | le scorciatoie globali sono state scelte una volta: il portale viene interpellato a ogni avvio |
 | `physical_level`, `restore`, `board_import`, `unused_files` | `false` | comportamenti in fase di test, vedi sotto |
 
-La pagina Settings dell’applicazione modifica tutte queste preferenze, le applica subito (senza riavvio),
+La pagina Impostazioni dell’applicazione modifica tutte queste preferenze, le applica subito (senza riavvio),
 mostra il token su richiesta, lo copia o lo sostituisce, e ha un editor per i binding MIDI con
-un pulsante «Learn» che legge il trigger da una pressione di un pad. `physical_level` (predefinito `false`) attiva
+un pulsante «Impara» che legge il trigger da una pressione di un pad. `physical_level` (predefinito `false`) attiva
 il comportamento in fase di test che imposta il livello dei canali fisici; ha interrotto l’audio su una console vera,
 quindi lascialo disattivato, a meno che tu non partecipi ai test. `restore` permette di riscrivere uno show salvato,
 `board_import` permette a un file di lavagna di sostituire i pad e `unused_files` permette di cancellare suoni

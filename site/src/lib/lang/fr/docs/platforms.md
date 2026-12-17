@@ -52,6 +52,8 @@ pas pris en charge.
 | Corbeille | freedesktop | Corbeille | Corbeille | freedesktop |
 | Lancement à l’ouverture de session | entrée de bureau | clé de registre `Run` | agent de lancement | entrée de bureau |
 | Icône dans la zone de notification, pour rester ouvert sans fenêtre | oui | non | non | non |
+| Notifications du bureau | le service du bureau | un toast fabriqué par PowerShell, sans bouton | `osascript`, sans bouton | le service du bureau |
+| Raccourcis clavier globaux | le portail GlobalShortcuts, là où le bureau l’a | aucun : la page donne la commande à associer | aucun : la page donne la commande à associer | le portail GlobalShortcuts, là où le bureau l’a |
 | Conversion des sons | ffmpeg | ffmpeg | ffmpeg | ffmpeg |
 
 ## Protection contre le blocage
@@ -116,7 +118,7 @@ macOS demande à l’utilisateur avant qu’une application puisse écouter un p
   un autre périphérique. Il faudrait un pilote de son virtuel pour aller plus loin ; OpenStentor n’en installe pas.
 
 `openstentor_computer::system::ROUTING` contient ces explications, les étapes et l’adresse de la page
-de réglages, pour que la page Computer les affiche.
+de réglages, pour que la page Ordinateur les affiche.
 
 ## Dessin de la fenêtre
 

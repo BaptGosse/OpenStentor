@@ -9,6 +9,7 @@
 //! - [`Risk`] and [`Plan`] let a write that is allowed but audible or dangerous (phantom power,
 //!   a big gain increase) be announced so that the interface can ask first.
 
+use openstentor_i18n::tr;
 use std::cell::Cell;
 use std::fmt;
 use std::marker::PhantomData;
@@ -57,13 +58,13 @@ impl Capability {
         }
     }
 
-    pub fn describe(self) -> &'static str {
+    pub fn describe(self) -> String {
         match self {
-            Capability::PhysicalLevel => "Set the level of physical channels from the computer",
-            Capability::Restore => "Restore a saved show on the console",
-            Capability::BoardImport => "Import a board of pads from a file",
-            Capability::UnusedFiles => "Delete the sounds no pad plays from the console",
-            Capability::StateRequest => "Ask the console for its whole state again after a lost message",
+            Capability::PhysicalLevel => tr!("Set the level of physical channels from the computer"),
+            Capability::Restore => tr!("Restore a saved show on the console"),
+            Capability::BoardImport => tr!("Import a board of pads from a file"),
+            Capability::UnusedFiles => tr!("Delete the sounds no pad plays from the console"),
+            Capability::StateRequest => tr!("Ask the console for its whole state again after a lost message"),
         }
     }
 }
@@ -173,19 +174,19 @@ impl Danger {
         }
     }
 
-    pub fn describe(self) -> &'static str {
+    pub fn describe(self) -> String {
         match self {
-            Danger::FactoryReset => "wipes the console",
-            Danger::FactoryShow => "replaces the current show with the factory show",
-            Danger::Format => "formats a storage volume",
-            Danger::ShowTransfer => "can make the console stop answering",
-            Danger::DeleteRecording => "deletes a recording",
-            Danger::Restart => "restarts the console",
-            Danger::LoudOutput => "can open the speakers",
-            Danger::PadStorage => "the internal storage holds the pad sounds",
-            Danger::CellLevel => "sets a mix level that may still follow its fader",
+            Danger::FactoryReset => tr!("wipes the console"),
+            Danger::FactoryShow => tr!("replaces the current show with the factory show"),
+            Danger::Format => tr!("formats a storage volume"),
+            Danger::ShowTransfer => tr!("can make the console stop answering"),
+            Danger::DeleteRecording => tr!("deletes a recording"),
+            Danger::Restart => tr!("restarts the console"),
+            Danger::LoudOutput => tr!("can open the speakers"),
+            Danger::PadStorage => tr!("the internal storage holds the pad sounds"),
+            Danger::CellLevel => tr!("sets a mix level that may still follow its fader"),
             Danger::UsbReenumerate => {
-                "makes the console leave the USB bus and come back, which ends the session"
+                tr!("makes the console leave the USB bus and come back, which ends the session")
             }
         }
     }
@@ -248,30 +249,36 @@ pub enum Refusal {
 impl fmt::Display for Refusal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Refusal::NeedsPermit { property, danger } => {
-                write!(f, "writing {property} {}: it needs the user's explicit consent", danger.describe())
-            }
+            Refusal::NeedsPermit { property, danger } => f.write_str(&tr!(
+                "writing {property} {danger}: it needs the user's explicit consent",
+                property = property,
+                danger = danger.describe()
+            )),
             Refusal::ConsoleOwned { property } => {
-                write!(f, "{property} is set by the console and is never written")
+                f.write_str(&tr!("{property} is set by the console and is never written", property = property))
             }
-            Refusal::UnknownEffect { property } => {
-                write!(f, "the effect of writing {property} is unknown, so it is not written")
+            Refusal::UnknownEffect { property } => f.write_str(&tr!(
+                "the effect of writing {property} is unknown, so it is not written",
+                property = property
+            )),
+            Refusal::LinkedCell { property } => f.write_str(&tr!(
+                "{property} was written on a mix cell that follows its fader: unlink it first, or write the fader position",
+                property = property
+            )),
+            Refusal::CapabilityOff(c) => f.write_str(&tr!(
+                "'{name}' is switched off until it has been checked on a console",
+                name = c.name()
+            )),
+            Refusal::NotPhysical => {
+                f.write_str(&tr!("this fader is virtual: move it by writing its position"))
             }
-            Refusal::LinkedCell { property } => write!(
-                f,
-                "{property} was written on a mix cell that follows its fader: unlink it first, or write the fader position"
-            ),
-            Refusal::CapabilityOff(c) => {
-                write!(f, "'{}' is switched off until it has been checked on a console", c.name())
-            }
-            Refusal::NotPhysical => f.write_str("this fader is virtual: move it by writing its position"),
-            Refusal::StillLinked => f.write_str(
-                "the console did not take the source off its fader, so its level was left as it is",
-            ),
-            Refusal::OutOfStep => f.write_str(
+            Refusal::StillLinked => f.write_str(&tr!(
+                "the console did not take the source off its fader, so its level was left as it is"
+            )),
+            Refusal::OutOfStep => f.write_str(&tr!(
                 "a message of the console was lost, so the place of this pad is not sure. Unplug the console \
-                 and plug it back, or start OpenStentor again",
-            ),
+                 and plug it back, or start OpenStentor again"
+            )),
         }
     }
 }
@@ -381,33 +388,29 @@ pub enum Risk {
 impl Risk {
     pub fn describe(&self) -> String {
         match self {
-            Risk::PhantomPowerOn { input } => {
-                format!("Input {}: 48 V phantom power goes on. It can damage ribbon microphones.", input + 1)
-            }
-            Risk::GainIncrease { input, from_db, to_db } => {
-                format!(
-                    "Input {}: the gain rises from {from_db} dB to {to_db} dB. It will be much louder.",
-                    input + 1
-                )
-            }
-            Risk::LouderHeadphones { output } => {
-                format!(
-                    "Headphones {}: this type raises the output level. Turn the knob down first.",
-                    output + 1
-                )
-            }
-            Risk::OpensSpeakers { fixed: true } => {
+            Risk::PhantomPowerOn { input } => tr!(
+                "Input {number}: 48 V phantom power goes on. It can damage ribbon microphones.",
+                number = input + 1
+            ),
+            Risk::GainIncrease { input, from_db, to_db } => tr!(
+                "Input {number}: the gain rises from {from_db} dB to {to_db} dB. It will be much louder.",
+                number = input + 1,
+                from_db = from_db,
+                to_db = to_db
+            ),
+            Risk::LouderHeadphones { output } => tr!(
+                "Headphones {number}: this type raises the output level. Turn the knob down first.",
+                number = output + 1
+            ),
+            Risk::OpensSpeakers { fixed: true } => tr!(
                 "Speakers: the level becomes fixed and the knob stops controlling it. The speakers can suddenly play loud."
-                    .to_owned()
-            }
-            Risk::OpensSpeakers { fixed: false } => {
+            ),
+            Risk::OpensSpeakers { fixed: false } => tr!(
                 "Speakers: the knob controls the level again, wherever it stands now. The speakers can suddenly play loud."
-                    .to_owned()
-            }
-            Risk::UsbReconnect => {
+            ),
+            Risk::UsbReconnect => tr!(
                 "The console disconnects from the computer for a moment. Anything using its USB audio stops, and the application reconnects when it is back."
-                    .to_owned()
-            }
+            ),
         }
     }
 }

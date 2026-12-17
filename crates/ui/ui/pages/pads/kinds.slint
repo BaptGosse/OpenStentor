@@ -10,18 +10,23 @@ export component TypeBar inherits Rectangle {
     in property <int> kind;
     property <[string]> names: [@tr("Sound"), @tr("Effects"), @tr("Mixer"), @tr("MIDI"), @tr("Call"), @tr("Sync")];
     property <[string]> labels: [@tr("Sound pad"), @tr("Effects pad"), @tr("Mixer pad"), @tr("MIDI trigger pad"), @tr("Call pad"), @tr("Sync pad")];
-    property <length> gutter: Ui.compact ? 7px : 12px;
+    out property <length> natural: row.preferred-width;
+    property <length> gutter: Ui.compact ? 7px : 10px;
     height: Ui.compact ? 38px : 42px;
     horizontal-stretch: 0;
+    min-width: root.natural;
     border-radius: 6px;
     background: Theme.trough;
     accessible-role: radio-group;
     accessible-label: @tr("Pad type");
-    HorizontalLayout {
+    row := HorizontalLayout {
         padding: 3px;
         spacing: 0px;
         for name[i] in root.names: Touchable {
             label: root.labels[i];
+            preferred-width: 2 * root.gutter + word.preferred-width;
+            min-width: 2 * root.gutter + word.preferred-width;
+            cut-text: word.width + 0.5px < word.preferred-width ? name : "";
             accessible-checkable: true;
             accessible-checked: i + 1 == root.kind;
             border-radius: 3px;
@@ -39,8 +44,9 @@ export component TypeBar inherits Rectangle {
                 padding-left: root.gutter;
                 padding-right: root.gutter;
                 alignment: center;
-                Text {
+                word := Text {
                     text: name;
+                    overflow: elide;
                     color: i + 1 == root.kind ? Theme.on-chosen : Theme.legend-soft;
                     font-size: Ui.compact ? Theme.text-body - 1px : Theme.text-body;
                     font-weight: i + 1 == root.kind ? Theme.heavy : Theme.regular;

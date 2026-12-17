@@ -10,6 +10,7 @@
 //! then are the sounds extracted (checked against their hash) and sent. A sound already in the
 //! folder of its pad on the console is not sent again.
 
+use openstentor_i18n::tr;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::fs::{self, File};
@@ -58,18 +59,34 @@ impl fmt::Display for BoardError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             BoardError::Io(why) | BoardError::Format(why) | BoardError::Operation(why) => f.write_str(why),
-            BoardError::TooNew { found } => write!(
-                f,
-                "this board file uses format {found}, newer than the {VERSION} this version of OpenStentor reads: update OpenStentor"
-            ),
+            BoardError::TooNew { found } => f.write_str(&tr!(
+                "this board file uses format {found}, newer than the {version} this version of OpenStentor reads: update OpenStentor",
+                found = found,
+                version = VERSION
+            )),
         }
     }
 }
 
 impl std::error::Error for BoardError {}
 
-fn io_error(what: &str, path: &Path, e: &dyn fmt::Display) -> BoardError {
-    BoardError::Io(format!("{what} {}: {e}", path.display()))
+/// What a file operation was doing when it failed.
+#[derive(Clone, Copy)]
+enum Doing {
+    Read,
+    Write,
+    Open,
+    Create,
+}
+
+fn io_error(doing: Doing, path: &Path, e: &dyn fmt::Display) -> BoardError {
+    let (file, error) = (path.display(), e);
+    BoardError::Io(match doing {
+        Doing::Read => tr!("cannot read {file}: {error}", file = file, error = error),
+        Doing::Write => tr!("cannot write {file}: {error}", file = file, error = error),
+        Doing::Open => tr!("cannot open {file}: {error}", file = file, error = error),
+        Doing::Create => tr!("cannot create {file}: {error}", file = file, error = error),
+    })
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -202,7 +219,7 @@ pub fn plan_export(
     if let Scope::Bank { bank } = scope
         && bank >= BANKS
     {
-        return Err(BoardError::Operation(format!("there is no bank {}", bank + 1)));
+        return Err(BoardError::Operation(tr!("there is no bank {bank}", bank = bank + 1)));
     }
     let grid = Grid::of(tree);
     let mut pads_out = Vec::new();
@@ -250,8 +267,8 @@ impl ExportPlan {
         let mut by_path: BTreeMap<&str, String> = BTreeMap::new();
         for file in &self.files {
             let source = file.local.as_ref().unwrap_or(&file.staged);
-            let size = fs::metadata(source).map_err(|e| io_error("cannot read", source, &e))?.len();
-            let sha = transfer::sha256_hex(source).map_err(|e| io_error("cannot read", source, &e))?;
+            let size = fs::metadata(source).map_err(|e| io_error(Doing::Read, source, &e))?.len();
+            let sha = transfer::sha256_hex(source).map_err(|e| io_error(Doing::Read, source, &e))?;
             let name = file.console_path.rsplit('/').next().unwrap_or("sound.wav").to_string();
             members.entry(sha.clone()).or_insert_with(|| (source.clone(), size, name));
             by_path.insert(file.console_path.as_str(), sha);
@@ -295,7 +312,7 @@ impl ExportPlan {
             let _ = fs::remove_file(&partial);
             return Err(e);
         }
-        fs::rename(&partial, destination).map_err(|e| io_error("cannot write", destination, &e))?;
+        fs::rename(&partial, destination).map_err(|e| io_error(Doing::Write, destination, &e))?;
         Ok(ExportSummary {
             pads: self.pads.len(),
             sounds: members.len(),
@@ -311,7 +328,7 @@ fn write_archive(
 ) -> Result<(), BoardError> {
     use zip::CompressionMethod;
     use zip::write::SimpleFileOptions;
-    let fail = |e: &dyn fmt::Display| io_error("cannot write", path, e);
+    let fail = |e: &dyn fmt::Display| io_error(Doing::Write, path, e);
     let file = File::create(path).map_err(|e| fail(&e))?;
     let mut zip = zip::ZipWriter::new(io::BufWriter::new(file));
     let text = serde_json::to_vec_pretty(manifest).map_err(|e| fail(&e))?;
@@ -325,7 +342,7 @@ fn write_archive(
     for (sha, (source, _, _)) in members {
         zip.start_file(member_name(sha), audio).map_err(|e| fail(&e))?;
         let mut reader =
-            io::BufReader::new(File::open(source).map_err(|e| io_error("cannot read", source, &e))?);
+            io::BufReader::new(File::open(source).map_err(|e| io_error(Doing::Read, source, &e))?);
         io::copy(&mut reader, &mut zip).map_err(|e| fail(&e))?;
     }
     let out = zip.finish().map_err(|e| fail(&e))?;
@@ -341,19 +358,19 @@ pub struct Board {
 
 /// Reads and checks the manifest of the board file at `path`. The sounds are not read.
 pub fn read(path: &Path) -> Result<Board, BoardError> {
-    let file = File::open(path).map_err(|e| io_error("cannot open", path, &e))?;
+    let file = File::open(path).map_err(|e| io_error(Doing::Open, path, &e))?;
     let mut zip = zip::ZipArchive::new(io::BufReader::new(file))
-        .map_err(|_| BoardError::Format(format!("{} is not a board file", path.display())))?;
+        .map_err(|_| BoardError::Format(tr!("{file} is not a board file", file = path.display())))?;
     let mut text = String::new();
     zip.by_name(MANIFEST)
-        .map_err(|_| BoardError::Format("the file has no manifest: it is not a board file".into()))?
+        .map_err(|_| BoardError::Format(tr!("the file has no manifest: it is not a board file").into()))?
         .take(MAX_MANIFEST)
         .read_to_string(&mut text)
-        .map_err(|e| BoardError::Format(format!("the manifest cannot be read: {e}")))?;
+        .map_err(|e| BoardError::Format(tr!("the manifest cannot be read: {error}", error = e)))?;
     let manifest: Manifest = serde_json::from_str(&text)
-        .map_err(|e| BoardError::Format(format!("the manifest is not valid: {e}")))?;
+        .map_err(|e| BoardError::Format(tr!("the manifest is not valid: {error}", error = e)))?;
     if ![FORMAT, FORMER_FORMAT].contains(&manifest.format.as_str()) {
-        return Err(BoardError::Format("the file is not an OpenStentor board".into()));
+        return Err(BoardError::Format(tr!("the file is not an OpenStentor board").into()));
     }
     if manifest.version > VERSION {
         return Err(BoardError::TooNew { found: manifest.version });
@@ -365,37 +382,37 @@ pub fn read(path: &Path) -> Result<Board, BoardError> {
 fn check(m: &Manifest) -> Result<(), BoardError> {
     let bad = |why: &str| Err(BoardError::Format(why.to_string()));
     if !(1..=pads::PADS_PER_BANK).contains(&m.pads_per_bank) {
-        return bad("the board has an invalid number of pads per bank");
+        return bad(&tr!("the board has an invalid number of pads per bank"));
     }
     let grid = Grid::new(m.pads_per_bank);
     if m.pads.len() > grid.count() || m.files.len() > MAX_FILES {
-        return bad("the board holds too many pads or sounds");
+        return bad(&tr!("the board holds too many pads or sounds"));
     }
     if let Scope::Bank { bank } = m.scope
         && bank >= BANKS
     {
-        return bad("the board names a bank that does not exist");
+        return bad(&tr!("the board names a bank that does not exist"));
     }
     let mut seen = BTreeSet::new();
     for pad in &m.pads {
         if grid.slot_of(pad.index).is_none() || !seen.insert(pad.index) {
-            return bad("the board has a pad with an invalid or repeated number");
+            return bad(&tr!("the board has a pad with an invalid or repeated number"));
         }
         if let Scope::Bank { bank } = m.scope
             && grid.slot_of(pad.index).map(|(b, _)| b) != Some(bank)
         {
-            return bad("a pad of the board is outside its bank");
+            return bad(&tr!("a pad of the board is outside its bank"));
         }
         for member in pad.files.values() {
             let listed = member.as_str().is_some_and(|name| m.files.iter().any(|f| f.member == name));
             if !listed {
-                return bad("a pad refers to a sound that the board does not list");
+                return bad(&tr!("a pad refers to a sound that the board does not list"));
             }
         }
     }
     for file in &m.files {
         if !valid_hash(&file.sha256) || file.member != member_name(&file.sha256) || file.size > MAX_SOUND {
-            return bad("the sound list of the board is not valid");
+            return bad(&tr!("the sound list of the board is not valid"));
         }
     }
     Ok(())
@@ -571,10 +588,10 @@ impl Board {
     fn target_bank(&self, options: &ImportOptions) -> Result<Option<usize>, BoardError> {
         match (self.manifest.scope, options.target_bank) {
             (Scope::All, Some(_)) => {
-                Err(BoardError::Operation("a board of all banks cannot be sent to a single bank".into()))
+                Err(BoardError::Operation(tr!("a board of all banks cannot be sent to a single bank").into()))
             }
             (Scope::Bank { .. }, Some(target)) if target < BANKS => Ok(Some(target)),
-            (_, Some(_)) => Err(BoardError::Operation("there is no such bank".into())),
+            (_, Some(_)) => Err(BoardError::Operation(tr!("there is no such bank").into())),
             (_, None) => Ok(None),
         }
     }
@@ -671,34 +688,35 @@ impl Board {
 
     fn extract(&self, member: &str, staging: &Path) -> Result<PathBuf, BoardError> {
         let entry = self.manifest.files.iter().find(|f| f.member == member).ok_or_else(|| {
-            BoardError::Format("a pad refers to a sound that the board does not list".into())
+            BoardError::Format(tr!("a pad refers to a sound that the board does not list").into())
         })?;
-        let file = File::open(&self.path).map_err(|e| io_error("cannot open", &self.path, &e))?;
+        let file = File::open(&self.path).map_err(|e| io_error(Doing::Open, &self.path, &e))?;
         let mut zip = zip::ZipArchive::new(io::BufReader::new(file))
-            .map_err(|_| BoardError::Format("the board file cannot be read".into()))?;
-        let mut source = zip
-            .by_name(member)
-            .map_err(|_| BoardError::Format(format!("the board file lacks the sound {}", entry.name)))?;
+            .map_err(|_| BoardError::Format(tr!("the board file cannot be read").into()))?;
+        let mut source = zip.by_name(member).map_err(|_| {
+            BoardError::Format(tr!("the board file lacks the sound {name}", name = entry.name))
+        })?;
         let dir = staging.join(&entry.sha256[..16]);
-        fs::create_dir_all(&dir).map_err(|e| io_error("cannot create", &dir, &e))?;
+        fs::create_dir_all(&dir).map_err(|e| io_error(Doing::Create, &dir, &e))?;
         let stem = entry.name.rsplit_once('.').map_or(entry.name.as_str(), |(s, _)| s);
         let target = dir.join(format!("{}.wav", transfer::file_stem_for(stem)));
-        let mut out = File::create(&target).map_err(|e| io_error("cannot write", &target, &e))?;
+        let mut out = File::create(&target).map_err(|e| io_error(Doing::Write, &target, &e))?;
         let copied = io::copy(&mut (&mut source).take(entry.size.saturating_add(1)), &mut out)
-            .map_err(|e| io_error("cannot write", &target, &e))?;
-        out.sync_all().map_err(|e| io_error("cannot write", &target, &e))?;
-        let damaged = || BoardError::Format(format!("the sound {} is damaged in the board file", entry.name));
+            .map_err(|e| io_error(Doing::Write, &target, &e))?;
+        out.sync_all().map_err(|e| io_error(Doing::Write, &target, &e))?;
+        let damaged =
+            || BoardError::Format(tr!("the sound {name} is damaged in the board file", name = entry.name));
         if copied != entry.size {
             return Err(damaged());
         }
-        if transfer::sha256_hex(&target).map_err(|e| io_error("cannot read", &target, &e))? != entry.sha256 {
+        if transfer::sha256_hex(&target).map_err(|e| io_error(Doing::Read, &target, &e))? != entry.sha256 {
             return Err(damaged());
         }
         match transfer::wav_format(&target) {
             Ok(Some(f)) if f.is_console_format() => Ok(target),
-            _ => Err(BoardError::Format(format!(
-                "the sound {} is not a 48 kHz 24-bit stereo WAV file, which the console needs",
-                entry.name
+            _ => Err(BoardError::Format(tr!(
+                "the sound {name} is not a 48 kHz 24-bit stereo WAV file, which the console needs",
+                name = entry.name
             ))),
         }
     }

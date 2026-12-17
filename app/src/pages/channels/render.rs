@@ -1,5 +1,6 @@
 //! Puts the state of the selected channel on the page.
 
+use openstentor_i18n::{self as i18n, tr, tr_noop};
 use std::rc::Rc;
 
 use openstentor_device::advice::{self, Finding, Observation, Severity};
@@ -22,17 +23,17 @@ use crate::{
 
 /// Colours offered first, with their names.
 pub const PALETTE: [(u32, &str); 11] = [
-    (0xffd4_3580, "Pink"),
-    (0xffff_e600, "Yellow"),
-    (0xff00_c0e0, "Cyan"),
-    (0xfffd_ba0e, "Amber"),
-    (0xffdd_1919, "Red"),
-    (0xff70_00ff, "Violet"),
-    (0xff00_47ff, "Blue"),
-    (0xff00_cbf8, "Sky blue"),
-    (0xffff_b800, "Orange"),
-    (0xffff_00e5, "Magenta"),
-    (0xffff_ffff, "White"),
+    (0xffd4_3580, tr_noop!("Pink")),
+    (0xffff_e600, tr_noop!("Yellow")),
+    (0xff00_c0e0, tr_noop!("Cyan")),
+    (0xfffd_ba0e, tr_noop!("Amber")),
+    (0xffdd_1919, tr_noop!("Red")),
+    (0xff70_00ff, tr_noop!("Violet")),
+    (0xff00_47ff, tr_noop!("Blue")),
+    (0xff00_cbf8, tr_noop!("Sky blue")),
+    (0xffff_b800, tr_noop!("Orange")),
+    (0xffff_00e5, tr_noop!("Magenta")),
+    (0xffff_ffff, tr_noop!("White")),
 ];
 
 /// Signal chain in the order of the console, then pan and the shared compellor.
@@ -64,7 +65,7 @@ pub const BANDS: [(&str, &str, &str, &str); 3] = [
 ];
 
 const BAND_LABELS: [&str; 3] = ["L", "M", "H"];
-const BAND_NAMES: [&str; 3] = ["Low band", "Mid band", "High band"];
+const BAND_NAMES: [&str; 3] = [tr_noop!("Low band"), tr_noop!("Mid band"), tr_noop!("High band")];
 
 pub fn section_id(section: Section) -> i32 {
     Section::ALL.iter().position(|s| *s == section).map_or(-1, |p| p as i32)
@@ -146,7 +147,7 @@ pub fn source_choices(tree: &Node, channel: usize) -> Vec<i64> {
 }
 
 pub fn source_name(tree: &Node, id: i64) -> String {
-    Source::from_id(id).name_on(&Layout::of(tree))
+    Source::from_id(id).shown_on(&Layout::of(tree))
 }
 
 fn kind_index(kind: SourceKind) -> i32 {
@@ -188,8 +189,8 @@ pub fn render(ui: &AppWindow, tree: &Node) {
                 node.prop("channelInputSource").and_then(Value::as_i64).filter(|s| *s != inputs::NO_SOURCE);
             let input = source.and_then(|id| all.iter().find(|x| x.id == id));
             let name = match source {
-                None => "No source".to_string(),
-                Some(id) => Source::from_id(id).name_on(&layout),
+                None => tr!("No source"),
+                Some(id) => Source::from_id(id).shown_on(&layout),
             };
             let argb = input.and_then(|x| x.colour);
             ChannelTab {
@@ -214,7 +215,7 @@ pub fn render(ui: &AppWindow, tree: &Node) {
     let input = source.and_then(|id| all.iter().find(|i| i.id == id));
     let title = match source {
         Some(id) => source_name(tree, id),
-        None if node.is_some() => format!("Channel {}", channel_label_for(selected, physical)),
+        None if node.is_some() => tr!("Channel {label}", label = channel_label_for(selected, physical)),
         None => String::new(),
     };
     put!(page, get_title, set_title, text(title));
@@ -226,13 +227,13 @@ pub fn render(ui: &AppWindow, tree: &Node) {
     );
 
     let ids = source_choices(tree, selected);
-    let mut sources = vec![text("None")];
+    let mut sources = vec![text(tr!("None"))];
     for id in &ids {
         let user =
             (0..channels.len()).find(|c| *c != selected && inputs::channel_source(tree, *c) == Some(*id));
         let name = source_name(tree, *id);
         sources.push(text(match user {
-            Some(c) => format!("{name} (channel {})", channel_label_for(c, physical)),
+            Some(c) => tr!("{name} (channel {label})", name = name, label = channel_label_for(c, physical)),
             None => name,
         }));
     }
@@ -251,10 +252,10 @@ pub fn render(ui: &AppWindow, tree: &Node) {
 
 /// The colours of the page's palette: the usual ones, then those already used.
 pub fn palette(all: &[Input]) -> Vec<(u32, String)> {
-    let mut palette: Vec<(u32, String)> = PALETTE.iter().map(|(c, n)| (*c, (*n).to_string())).collect();
+    let mut palette: Vec<(u32, String)> = PALETTE.iter().map(|(c, n)| (*c, i18n::t(n))).collect();
     for c in all.iter().filter_map(|i| i.colour) {
         if !palette.iter().any(|(p, _)| *p == c) && palette.len() < 16 {
-            palette.push((c, format!("Colour {}", palette.len() + 1)));
+            palette.push((c, tr!("Colour {number}", number = palette.len() + 1)));
         }
     }
     palette
@@ -271,23 +272,23 @@ fn render_input(page: &ChannelsPage<'_>, tree: &Node, channel: usize, input: Opt
     put!(page, get_pair_split, set_pair_split, split);
     let (pair_text, pair_detail) = match (offer, input.map(Input::source)) {
         (Some(o), _) => (
-            format!("Link inputs {} and {} as a stereo pair", o.first, o.first + 1),
+            tr!("Link inputs {first} and {second} as a stereo pair", first = o.first, second = o.first + 1),
             if o.displaces_neighbour {
-                format!(
-                    "Input {} leaves channel {} and plays here.",
-                    o.first + 1,
-                    channel_label_for(channel + 1, physical)
+                tr!(
+                    "Input {input} leaves channel {channel} and plays here.",
+                    input = o.first + 1,
+                    channel = channel_label_for(channel + 1, physical)
                 )
             } else {
                 String::new()
             },
         ),
         (None, Some(Source::Pair(n))) => (
-            format!("Split into inputs {} and {}", n, n + 1),
-            format!(
-                "Input {} goes to channel {} if it is free.",
-                n + 1,
-                channel_label_for(channel + 1, physical)
+            tr!("Split into inputs {first} and {second}", first = n, second = n + 1),
+            tr!(
+                "Input {input} goes to channel {channel} if it is free.",
+                input = n + 1,
+                channel = channel_label_for(channel + 1, physical)
             ),
         ),
         _ => (String::new(), String::new()),
@@ -314,15 +315,15 @@ fn render_input(page: &ChannelsPage<'_>, tree: &Node, channel: usize, input: Opt
     put!(page, get_has_preamp, set_has_preamp, preamp);
     let mic = input.and_then(|i| i.microphone_type).filter(|t| preamp && t.is_offered());
     put!(page, get_model_known, set_model_known, mic.is_some());
-    let models: Vec<SharedString> = MicrophoneType::OFFERED.iter().map(|t| text(t.model())).collect();
+    let models: Vec<SharedString> = MicrophoneType::OFFERED.iter().map(|t| text(t.model_shown())).collect();
     put_rows!(page, get_models, set_models, models);
     let model_index =
         mic.and_then(|t| MicrophoneType::OFFERED.iter().position(|o| *o == t)).map_or(-1, |p| p as i32);
     put!(page, get_model_index, set_model_index, model_index);
     let hint = match mic.map(MicrophoneType::family) {
-        Some(MicrophoneFamily::Dynamic) => "Dynamic",
-        Some(MicrophoneFamily::Condenser) => "Condenser",
-        _ => "",
+        Some(MicrophoneFamily::Dynamic) => tr!("Dynamic"),
+        Some(MicrophoneFamily::Condenser) => tr!("Condenser"),
+        _ => String::new(),
     };
     put!(page, get_model_hint, set_model_hint, text(hint));
 
@@ -334,18 +335,27 @@ fn render_input(page: &ChannelsPage<'_>, tree: &Node, channel: usize, input: Opt
     put!(page, get_gain_maximum, set_gain_maximum, *range.end());
     let shown = value.unwrap_or(0).clamp(i64::from(*range.start()), i64::from(*range.end()));
     put!(page, get_gain, set_gain, shown as i32);
-    put!(page, get_gain_label, set_gain_label, text(stage.map_or("Gain", GainStage::label)));
+    put!(
+        page,
+        get_gain_label,
+        set_gain_label,
+        text(stage.map_or_else(|| tr!("Gain"), |s| i18n::t(s.label())))
+    );
     put!(page, get_gain_range_known, set_gain_range_known, stage.is_none_or(GainStage::range_known));
     let stage_name = stage.map_or_else(String::new, |s| {
         let name = match s {
-            GainStage::Microphone => "Microphone preamp",
-            GainStage::Instrument => "Instrument input",
-            GainStage::Line => "Line input",
-            GainStage::Digital => "Digital input level",
+            GainStage::Microphone => tr!("Microphone preamp"),
+            GainStage::Instrument => tr!("Instrument input"),
+            GainStage::Line => tr!("Line input"),
+            GainStage::Digital => tr!("Digital input level"),
         };
         let range = s.range();
-        let tbc = if s.range_known() && s.certainty().is_established() { "" } else { ", to be confirmed" };
-        format!("{name}, {} to {} dB{tbc}", range.start(), range.end())
+        let (from, to) = (range.start(), range.end());
+        if s.range_known() && s.certainty().is_established() {
+            tr!("{name}, {from} to {to} dB", name = name, from = from, to = to)
+        } else {
+            tr!("{name}, {from} to {to} dB, to be confirmed", name = name, from = from, to = to)
+        }
     });
     put!(page, get_gain_stage, set_gain_stage, text(stage_name));
 
@@ -355,10 +365,10 @@ fn render_input(page: &ChannelsPage<'_>, tree: &Node, channel: usize, input: Opt
         page,
         get_zone_text,
         set_zone_text,
-        text(format!(
-            "Aim for peaks between {:.0} and {:.0} dB while you speak.",
-            advice::TARGET_PEAK_DB.start(),
-            advice::TARGET_PEAK_DB.end()
+        text(tr!(
+            "Aim for peaks between {from} and {to} dB while you speak.",
+            from = i18n::decimal(*advice::TARGET_PEAK_DB.start(), 0),
+            to = i18n::decimal(*advice::TARGET_PEAK_DB.end(), 0)
         ))
     );
 
@@ -371,10 +381,12 @@ fn render_input(page: &ChannelsPage<'_>, tree: &Node, channel: usize, input: Opt
     }
     let (advice_text, caution) = match mic {
         Some(t) if t.needs_phantom() && !phantom_on => {
-            (format!("{} stays silent without 48 V.", t.model()), true)
+            (tr!("{model} stays silent without 48 V.", model = t.model_shown()), true)
         }
-        Some(t) if t.refuses_phantom() && phantom_on => (format!("{} does not need 48 V.", t.model()), true),
-        _ => ("Condenser microphones need it. Ribbon microphones can be damaged by it.".to_string(), false),
+        Some(t) if t.refuses_phantom() && phantom_on => {
+            (tr!("{model} does not need 48 V.", model = t.model_shown()), true)
+        }
+        _ => (tr!("Condenser microphones need it. Ribbon microphones can be damaged by it."), false),
     };
     put!(page, get_phantom_advice, set_phantom_advice, text(advice_text));
     put!(page, get_phantom_caution, set_phantom_caution, caution);
@@ -384,11 +396,11 @@ fn render_input(page: &ChannelsPage<'_>, tree: &Node, channel: usize, input: Opt
     put!(page, get_phase, set_phase, phase.unwrap_or(false));
     let input_type = match input.and_then(|i| i.signal_path) {
         None => String::new(),
-        Some(inputs::SignalPath::Unknown(code)) => format!("Code {code}"),
-        Some(path) => path.label().to_string(),
+        Some(inputs::SignalPath::Unknown(code)) => tr!("Code {code}", code = code),
+        Some(path) => path.shown(),
     };
     put!(page, get_input_type, set_input_type, text(input_type));
-    let raw = |v: Option<i64>| text(v.map_or_else(String::new, |v| format!("{v} dB")));
+    let raw = |v: Option<i64>| text(v.map_or_else(String::new, |v| tr!("{value} dB", value = v)));
     let digital = if stage == Some(GainStage::Digital) || stage == Some(GainStage::Line) {
         None
     } else {
@@ -404,19 +416,19 @@ fn render_input(page: &ChannelsPage<'_>, tree: &Node, channel: usize, input: Opt
 }
 
 /// Display name of a processor.
-pub fn title(section: Section) -> &'static str {
+pub fn title(section: Section) -> String {
     match section {
-        Section::Aphex => "Aphex Aural Exciter and Big Bottom",
-        Section::Eq => "EQ",
-        Section::Compellor => "Compellor",
-        other => other.label(),
+        Section::Aphex => tr!("Aphex Aural Exciter and Big Bottom"),
+        Section::Eq => tr!("EQ"),
+        Section::Compellor => tr!("Compellor"),
+        other => i18n::t(other.label()),
     }
 }
 
 /// Entries of the console's own preset list: `(fxPresetIdx, name)`.
 pub fn preset_entries(tree: &Node, current: Option<i64>) -> Vec<(i64, String)> {
     let mut entries: Vec<(i64, String)> =
-        (0..3).map(|i| (i, processing::FxPreset::from_code(i).label().to_string())).collect();
+        (0..3).map(|i| (i, i18n::t(processing::FxPreset::from_code(i).label()))).collect();
     if let Some((_, node)) = tree.find("FXPRESETS") {
         for (_, p) in node.children_named("FXPRESET") {
             let Some(idx) = p.prop("fxPresetIdx").and_then(Value::as_i64).filter(|i| *i >= 3) else {
@@ -428,14 +440,14 @@ pub fn preset_entries(tree: &Node, current: Option<i64>) -> Vec<(i64, String)> {
                 .and_then(|c| c.split('|').next())
                 .map(str::trim)
                 .filter(|n| !n.is_empty())
-                .map_or_else(|| format!("User preset {}", idx - 2), str::to_string);
+                .map_or_else(|| tr!("User preset {number}", number = idx - 2), str::to_string);
             entries.push((idx, name));
         }
     }
     if let Some(idx) = current.filter(|i| *i >= 3)
         && !entries.iter().any(|(i, _)| *i == idx)
     {
-        entries.push((idx, format!("User preset {}", idx - 2)));
+        entries.push((idx, tr!("User preset {number}", number = idx - 2)));
     }
     entries.sort_by_key(|(i, _)| *i);
     entries.dedup_by_key(|(i, _)| *i);
@@ -457,41 +469,41 @@ fn stored_step(param: &Param) -> f64 {
 /// Human label of a processing property.
 pub fn param_label(name: &str) -> String {
     let fixed = match name {
-        "channelPanOn" => "Pan",
-        "channelPan" => "Position",
-        "channelPanL" => "Left",
-        "channelPanR" => "Right",
-        "channelDepth" => "Depth",
-        "channelSparkle" => "Sparkle",
-        "channelPunch" => "Punch",
-        "hpfHigherOn" => "Higher range",
-        "hpfLowerOn" => "Lower range",
-        "eqLowOn" => "Low band",
-        "eqMidOn" => "Mid band",
-        "eqHighOn" => "High band",
-        "eqLowShelf" => "Low frequency",
-        "eqMidBell" => "Mid frequency",
-        "eqHighBell" => "High frequency",
-        "eqLowQ" => "Low Q",
-        "eqMidQ" => "Mid Q",
-        "eqHighQ" => "High Q",
-        "aphexBBTune" => "Big Bottom tune",
-        "aphexBBDrive" => "Big Bottom drive",
-        "aphexAETune" => "Exciter tune",
-        "aphexAEMix" => "Exciter mix",
-        "compressorGain" | "deesserGain" | "masterCompellorGain" => "Make-up gain",
-        "masterDelaySeconds" => "Delay",
-        "reverbModel" => "Room size",
-        "reverbLowCut" | "echoLowCut" => "Low cut",
-        "reverbHighCut" | "echoHighCut" => "High cut",
-        "pitchShiftSemitones" => "Pitch",
-        "distortionIntensity" => "Intensity",
-        "robotMix" => "Voice",
-        "robotLevel" => "Level",
-        _ => "",
+        "channelPanOn" => tr!("Pan"),
+        "channelPan" => tr!("Position"),
+        "channelPanL" => tr!("Left"),
+        "channelPanR" => tr!("Right"),
+        "channelDepth" => tr!("Depth"),
+        "channelSparkle" => tr!("Sparkle"),
+        "channelPunch" => tr!("Punch"),
+        "hpfHigherOn" => tr!("Higher range"),
+        "hpfLowerOn" => tr!("Lower range"),
+        "eqLowOn" => tr!("Low band"),
+        "eqMidOn" => tr!("Mid band"),
+        "eqHighOn" => tr!("High band"),
+        "eqLowShelf" => tr!("Low frequency"),
+        "eqMidBell" => tr!("Mid frequency"),
+        "eqHighBell" => tr!("High frequency"),
+        "eqLowQ" => tr!("Low Q"),
+        "eqMidQ" => tr!("Mid Q"),
+        "eqHighQ" => tr!("High Q"),
+        "aphexBBTune" => tr!("Big Bottom tune"),
+        "aphexBBDrive" => tr!("Big Bottom drive"),
+        "aphexAETune" => tr!("Exciter tune"),
+        "aphexAEMix" => tr!("Exciter mix"),
+        "compressorGain" | "deesserGain" | "masterCompellorGain" => tr!("Make-up gain"),
+        "masterDelaySeconds" => tr!("Delay"),
+        "reverbModel" => tr!("Room size"),
+        "reverbLowCut" | "echoLowCut" => tr!("Low cut"),
+        "reverbHighCut" | "echoHighCut" => tr!("High cut"),
+        "pitchShiftSemitones" => tr!("Pitch"),
+        "distortionIntensity" => tr!("Intensity"),
+        "robotMix" => tr!("Voice"),
+        "robotLevel" => tr!("Level"),
+        _ => String::new(),
     };
     if !fixed.is_empty() {
-        return fixed.to_string();
+        return fixed;
     }
     let rest = [
         "masterCompellor",
@@ -510,7 +522,7 @@ pub fn param_label(name: &str) -> String {
     .find_map(|prefix| name.strip_prefix(prefix))
     .unwrap_or(name);
     if rest == "On" {
-        return "Enabled".to_string();
+        return tr!("Enabled");
     }
     let mut words = String::new();
     for (i, c) in rest.chars().enumerate() {
@@ -532,14 +544,17 @@ pub fn param_row(section: Section, param: &Param, node: Option<&Node>) -> Channe
     let raw = value.as_f64();
     let is_bool = param.kind == Kind::Bool;
     let shown = if !present {
-        "not reported".to_string()
+        tr!("not reported")
     } else if is_bool {
-        if value.as_bool() { "On" } else { "Off" }.to_string()
+        if value.as_bool() { tr!("On") } else { tr!("Off") }
     } else {
         param.format(raw)
     };
-    let hint =
-        if param.certainty == openstentor_device::Certainty::Unknown { "meaning not known" } else { "" };
+    let hint = if param.certainty == openstentor_device::Certainty::Unknown {
+        tr!("meaning not known")
+    } else {
+        String::new()
+    };
     ChannelParam {
         name: param.name.into(),
         label: param_label(param.name).into(),
@@ -600,15 +615,15 @@ fn processor(
         Section::DeEsser => 5,
         _ => 0,
     };
-    let mut notes: Vec<&str> = Vec::new();
+    let mut notes: Vec<String> = Vec::new();
     if section.scope() == Scope::Master {
-        notes.push("Main output, shared by all channels");
+        notes.push(tr!("Main output, shared by all channels"));
     }
     if plot != 0 {
-        notes.push("The curve is drawn from the settings, not measured");
+        notes.push(tr!("The curve is drawn from the settings, not measured"));
     }
     if doubtful {
-        notes.push("To be confirmed");
+        notes.push(tr!("To be confirmed"));
     }
     let names: Vec<&str> = processing::section_params(section).map(|p| p.name).collect();
     ChannelProcessor {
@@ -690,9 +705,11 @@ fn render_processing(
     let possible = known && (before || !bypass);
     put!(page, get_before_possible, set_before_possible, possible);
     let tip = if possible {
-        "Hold to hear the channel without its processing. A short press keeps it on until the next press."
+        tr!(
+            "Hold to hear the channel without its processing. A short press keeps it on until the next press."
+        )
     } else {
-        "Voice processing is off, so you already hear the channel as it is."
+        tr!("Voice processing is off, so you already hear the channel as it is.")
     };
     put!(page, get_before_tip, set_before_tip, text(tip));
     put!(page, get_editor_custom, set_editor_custom, advanced.unwrap_or(false));
@@ -759,7 +776,14 @@ fn eq_points(state: &processing::ChannelProcessing) -> Vec<CurvePoint> {
                 x: plots::frequency_to_x(f) as f32,
                 y: plots::db_to_y(g, plots::EQ_DB).clamp(0.0, 1.0) as f32,
                 label: BAND_LABELS[i].into(),
-                value: format!("{}, {:.0} Hz, {:+.1} dB, Q {:.1}", BAND_NAMES[i], f, g, q).into(),
+                value: tr!(
+                    "{band}, {frequency} Hz, {gain} dB, Q {q}",
+                    band = i18n::t(BAND_NAMES[i]),
+                    frequency = i18n::decimal(f, 0),
+                    gain = i18n::decimal_signed(g, 1),
+                    q = i18n::decimal(q, 1)
+                )
+                .into(),
                 colour: Color::default(),
                 enabled: band[i].on,
             }
@@ -788,17 +812,20 @@ fn render_chrome(ui: &AppWindow, page: &ChannelsPage<'_>) {
         page,
         get_undo_text,
         set_undo_text,
-        text(if can_undo { format!("Undo: {undo}") } else { String::new() })
+        text(if can_undo { tr!("Undo: {action}", action = undo) } else { String::new() })
     );
     put!(
         page,
         get_redo_text,
         set_redo_text,
-        text(if can_redo { format!("Redo: {redo}") } else { String::new() })
+        text(if can_redo { tr!("Redo: {action}", action = redo) } else { String::new() })
     );
     let rows: Vec<OwnPreset> = own
         .iter()
-        .map(|e| OwnPreset { name: e.name.as_str().into(), detail: format!("{} settings", e.values).into() })
+        .map(|e| OwnPreset {
+            name: e.name.as_str().into(),
+            detail: tr!("{count} settings", count = e.values).into(),
+        })
         .collect();
     put_rows!(page, get_own_presets, set_own_presets, rows);
     put!(page, get_own_presets_message, set_own_presets_message, text(message));
@@ -830,8 +857,8 @@ pub fn render_findings(ui: &AppWindow, page: &ChannelsPage<'_>, tree: &Node, cha
             },
             text: f.text.as_str().into(),
             action: match &f.fix {
-                Some(advice::Fix::Apply { label, .. }) => (*label).into(),
-                Some(advice::Fix::MeasureGain) => "Set the gain".into(),
+                Some(advice::Fix::Apply { label, .. }) => label.as_str().into(),
+                Some(advice::Fix::MeasureGain) => tr!("Set the gain").into(),
                 None => SharedString::default(),
             },
         })

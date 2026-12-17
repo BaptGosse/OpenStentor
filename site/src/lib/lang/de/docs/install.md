@@ -1,6 +1,6 @@
 # OpenStentor installieren
 
-**Dies ist eine Beta-Version (0.1.0).** Die Pakete sind erschienen, aber nur wenig davon wurde an einer echten Konsole bestätigt, und die Windows- und macOS-Dateien wurden noch nie auf einem echten Rechner gestartet. Benutze sie nicht zum ersten Mal während einer Live-Sendung, und sichere zuerst deine Einstellungen. Die unten beschriebenen Repositorys für rpm, deb und Arch folgen in den nächsten Tagen: Bis dahin installierst du die Datei der [veröffentlichten Version](https://github.com/BaptGosse/OpenStentor/releases).
+**Dies ist eine Beta-Version (0.2.0).** Die Pakete sind erschienen, aber nur wenig davon wurde an einer echten Konsole bestätigt, und die Windows- und macOS-Dateien wurden bisher nur auf Testrechnern geöffnet, ohne Konsole. Benutze sie nicht zum ersten Mal während einer Live-Sendung, und sichere zuerst deine Einstellungen. Die unten beschriebenen Repositorys für rpm, deb und Arch folgen in den nächsten Tagen: Bis dahin installierst du die Datei der [veröffentlichten Version](https://github.com/BaptGosse/OpenStentor/releases).
 
 [Windows](#windows), [macOS](#macos) oder Linux weiter unten. Was auf welchem System funktioniert, steht in
 [platforms.md](platforms.md).
@@ -148,6 +148,8 @@ Die Tabelle installiert eine Datei, die du heruntergeladen hast. Sie aktualisier
 RPM und deb ziehen ihre Laufzeitwerkzeuge von selbst nach. Beim AppImage, beim Flatpak und bei Nix
 (außerhalb von NixOS) müssen die unten aufgeführten Werkzeuge auf dem Rechner vorhanden sein.
 
+Die Anwendung spricht neun Sprachen. Chinesisch braucht auf dem System eine Schrift mit den Han-Zeichen: Die meisten Desktops haben schon eine, und die Pakete schlagen sie nur vor. Ohne eine solche Schrift können die chinesischen Zeichen als leere Kästchen erscheinen: Installiere eine, zum Beispiel Noto Sans CJK.
+
 ## Von einer Version mit dem früheren Namen
 
 Die Anwendung hieß OpenCaster, bevor es ihre erste öffentliche Version gab. <!-- FORMER name -->
@@ -162,7 +164,7 @@ Die Anwendung hieß OpenCaster, bevor es ihre erste öffentliche Version gab. <!
 
 Beim ersten Start kopiert OpenStentor die Shows, Einstellungen und den Zustand der alten Version und lässt die Originale
 an ihrem Platz. Es öffnet Shows, Boards und Stimmvorgaben (Voice Presets), die damit gespeichert wurden. Ein Kernel-Parameter, den der alte Helfer gesetzt hat,
-wirkt weiter: `openstentor-protect` erkennt ihn. Zwei Dinge werden nicht übernommen: „Start at login“, das du in den Settings
+wirkt weiter: `openstentor-protect` erkennt ihn. Zwei Dinge werden nicht übernommen: „Bei der Anmeldung starten“, das du in den Einstellungen
 wieder einschalten musst, und die Mikrofonquellen, die auf der Seite Computer angelegt wurden. Sie funktionieren weiter, werden aber nicht mehr
 aufgelistet (Dateien `60-*.conf` in `~/.config/pipewire/pipewire.conf.d`, von Hand zu löschen).
 

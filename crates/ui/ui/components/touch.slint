@@ -49,7 +49,10 @@ export component Touchable inherits Rectangle {
     in property <bool> enabled: true;
     in property <string> label;
     in property <string> tip;
+    /// The whole text, set by a control that had to cut it with "…": it comes first in the tooltip.
+    in property <string> cut-text;
     in property <length> ring-radius: Theme.radius;
+    property <string> shown-tip: root.cut-text == "" ? root.tip : root.tip == "" ? root.cut-text : root.cut-text + ": " + root.tip;
     out property <bool> hovered: touch.has-hover && root.enabled;
     out property <bool> pressed: (touch.pressed || root.held) && root.enabled;
     out property <bool> focused: scope.has-focus;
@@ -107,10 +110,10 @@ export component Touchable inherits Rectangle {
     if root.focused: FocusRing {
         radius: root.ring-radius;
     }
-    if root.tip != "": Rectangle {
+    if root.shown-tip != "": Rectangle {
         Tooltip {
             Tip {
-                text: root.tip;
+                text: root.shown-tip;
             }
         }
     }

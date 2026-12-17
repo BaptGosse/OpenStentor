@@ -4,6 +4,7 @@
 use crate::api::Command;
 use crate::api::midi::{Action, Binding, Kind, Message, Trigger};
 use crate::api::types::ChannelRef;
+use openstentor_i18n::{self as i18n, tr, tr_noop};
 
 /// What a binding does, as the editor lists it. `Custom` is an action the editor cannot show
 /// as fields (written in the preferences file); it is kept as it is.
@@ -47,30 +48,30 @@ impl ActionKind {
 
     pub fn label(self) -> &'static str {
         match self {
-            ActionKind::Mute => "Mute a channel",
-            ActionKind::Unmute => "Unmute a channel",
-            ActionKind::PadPress => "Press a pad",
-            ActionKind::BankSelect => "Select a pad bank",
-            ActionKind::BankNext => "Next pad bank",
-            ActionKind::BankPrevious => "Previous pad bank",
-            ActionKind::RecordStart => "Start recording",
-            ActionKind::RecordPause => "Pause recording",
-            ActionKind::RecordResume => "Resume recording",
-            ActionKind::RecordStop => "Stop recording",
-            ActionKind::RecordMarker => "Drop a marker",
-            ActionKind::SaveShow => "Save the show",
-            ActionKind::ShowWindow => "Show the OpenStentor window",
-            ActionKind::Program => "Run a program",
-            ActionKind::Custom => "Custom command",
+            ActionKind::Mute => tr_noop!("Mute a channel"),
+            ActionKind::Unmute => tr_noop!("Unmute a channel"),
+            ActionKind::PadPress => tr_noop!("Press a pad"),
+            ActionKind::BankSelect => tr_noop!("Select a pad bank"),
+            ActionKind::BankNext => tr_noop!("Next pad bank"),
+            ActionKind::BankPrevious => tr_noop!("Previous pad bank"),
+            ActionKind::RecordStart => tr_noop!("Start recording"),
+            ActionKind::RecordPause => tr_noop!("Pause recording"),
+            ActionKind::RecordResume => tr_noop!("Resume recording"),
+            ActionKind::RecordStop => tr_noop!("Stop recording"),
+            ActionKind::RecordMarker => tr_noop!("Drop a marker"),
+            ActionKind::SaveShow => tr_noop!("Save the show"),
+            ActionKind::ShowWindow => tr_noop!("Show the OpenStentor window"),
+            ActionKind::Program => tr_noop!("Run a program"),
+            ActionKind::Custom => tr_noop!("Custom command"),
         }
     }
 
     /// Names of the numbers the action takes: none, one or two.
     pub fn parameters(self) -> &'static [&'static str] {
         match self {
-            ActionKind::Mute | ActionKind::Unmute => &["Channel"],
-            ActionKind::PadPress => &["Bank", "Pad"],
-            ActionKind::BankSelect => &["Bank"],
+            ActionKind::Mute | ActionKind::Unmute => &[tr_noop!("Channel")],
+            ActionKind::PadPress => &[tr_noop!("Bank"), tr_noop!("Pad")],
+            ActionKind::BankSelect => &[tr_noop!("Bank")],
             _ => &[],
         }
     }
@@ -88,10 +89,10 @@ pub const KINDS: [Kind; 4] = [Kind::NoteOn, Kind::NoteOff, Kind::ControlChange, 
 
 pub fn kind_label(kind: Kind) -> &'static str {
     match kind {
-        Kind::NoteOn => "Note on",
-        Kind::NoteOff => "Note off",
-        Kind::ControlChange => "Controller",
-        Kind::ProgramChange => "Program change",
+        Kind::NoteOn => tr_noop!("Note on"),
+        Kind::NoteOff => tr_noop!("Note off"),
+        Kind::ControlChange => tr_noop!("Controller"),
+        Kind::ProgramChange => tr_noop!("Program change"),
     }
 }
 
@@ -101,16 +102,15 @@ pub fn kind_index(kind: Kind) -> i32 {
 
 /// "Note on 36 on channel 10, velocity 100", for the list.
 pub fn trigger_summary(t: &Trigger) -> String {
-    let mut text = format!("{} {}", kind_label(t.kind), t.number);
+    let mut text = format!("{} {}", i18n::t(kind_label(t.kind)), t.number);
     if let Some(c) = t.channel {
-        text.push_str(&format!(" on channel {c}"));
+        text.push_str(&tr!(" on channel {c}", c = c));
     }
     if let Some(v) = t.value {
-        let name = match t.kind {
-            Kind::NoteOn | Kind::NoteOff => "velocity",
-            _ => "value",
-        };
-        text.push_str(&format!(", {name} {v}"));
+        text.push_str(&match t.kind {
+            Kind::NoteOn | Kind::NoteOff => tr!(", velocity {value}", value = v),
+            _ => tr!(", value {value}", value = v),
+        });
     }
     text
 }
@@ -151,17 +151,17 @@ pub fn classify(action: &Action) -> (ActionKind, [i32; 2]) {
 pub fn action_summary(action: &Action) -> String {
     let (kind, n) = classify(action);
     match (kind, action) {
-        (ActionKind::Mute, _) => format!("Mute channel {}", n[0]),
-        (ActionKind::Unmute, _) => format!("Unmute channel {}", n[0]),
-        (ActionKind::PadPress, _) => format!("Press pad {} of bank {}", n[1], n[0]),
-        (ActionKind::BankSelect, _) => format!("Select bank {}", n[0]),
-        (ActionKind::Program, Action::Shell { program, .. }) => format!("Run {program}"),
+        (ActionKind::Mute, _) => tr!("Mute channel {number}", number = n[0]),
+        (ActionKind::Unmute, _) => tr!("Unmute channel {number}", number = n[0]),
+        (ActionKind::PadPress, _) => tr!("Press pad {pad} of bank {bank}", pad = n[1], bank = n[0]),
+        (ActionKind::BankSelect, _) => tr!("Select bank {bank}", bank = n[0]),
+        (ActionKind::Program, Action::Shell { program, .. }) => tr!("Run {program}", program = program),
         (ActionKind::Custom, Action::Api { command }) => {
             let text = serde_json::to_value(command).ok();
             let method = text.as_ref().and_then(|v| v.get("method")?.as_str().map(str::to_string));
-            format!("Command {}", method.unwrap_or_else(|| "unknown".into()))
+            tr!("Command {name}", name = method.unwrap_or_else(|| tr!("unknown")))
         }
-        _ => kind.label().to_string(),
+        _ => i18n::t(kind.label()),
     }
 }
 
@@ -234,40 +234,41 @@ impl Draft {
             u8::try_from(v)
                 .ok()
                 .filter(|v| *v <= 127)
-                .ok_or_else(|| format!("{what} must be between 0 and 127"))
+                .ok_or_else(|| tr!("{what} must be between 0 and 127", what = what))
         };
         let channel = match self.channel {
             0 => None,
             c if (1..=16).contains(&c) => Some(c as u8),
-            _ => return Err("The MIDI channel must be between 1 and 16".into()),
+            _ => return Err(tr!("The MIDI channel must be between 1 and 16").into()),
         };
         let trigger = Trigger {
             kind: self.kind,
-            number: byte(self.number, "The note or controller number")?,
+            number: byte(self.number, &tr!("The note or controller number"))?,
             channel,
-            value: self.value.map(|v| byte(v, "The value")).transpose()?,
+            value: self.value.map(|v| byte(v, &tr!("The value"))).transpose()?,
         };
         let range = |v: i32, what: &str, max: i32| {
             u8::try_from(v)
                 .ok()
                 .filter(|v| (1..=max as u8).contains(v))
-                .ok_or_else(|| format!("{what} must be between 1 and {max}"))
+                .ok_or_else(|| tr!("{what} must be between 1 and {max}", what = what, max = max))
         };
         let [p1, p2] = self.params;
         let console = original.and_then(|b| b.console.clone());
         let command = match self.action {
             ActionKind::Mute => Command::ChannelMute {
-                channel: ChannelRef::Number(range(p1, "The channel", 9)?.into()),
+                channel: ChannelRef::Number(range(p1, &tr!("The channel"), 9)?.into()),
                 muted: true,
             },
             ActionKind::Unmute => Command::ChannelMute {
-                channel: ChannelRef::Number(range(p1, "The channel", 9)?.into()),
+                channel: ChannelRef::Number(range(p1, &tr!("The channel"), 9)?.into()),
                 muted: false,
             },
-            ActionKind::PadPress => {
-                Command::PadPress { bank: range(p1, "The bank", 8)?, pad: range(p2, "The pad", 8)? }
-            }
-            ActionKind::BankSelect => Command::BankSelect { bank: range(p1, "The bank", 8)? },
+            ActionKind::PadPress => Command::PadPress {
+                bank: range(p1, &tr!("The bank"), 8)?,
+                pad: range(p2, &tr!("The pad"), 8)?,
+            },
+            ActionKind::BankSelect => Command::BankSelect { bank: range(p1, &tr!("The bank"), 8)? },
             ActionKind::BankNext => Command::BankStep { step: 1 },
             ActionKind::BankPrevious => Command::BankStep { step: -1 },
             ActionKind::RecordStart => Command::RecorderStart,
@@ -280,7 +281,7 @@ impl Draft {
             ActionKind::Program => {
                 let program = self.program.trim();
                 if program.is_empty() {
-                    return Err("Enter the program to run".into());
+                    return Err(tr!("Enter the program to run").into());
                 }
                 let args = self.args.split_whitespace().map(str::to_string).collect();
                 return Ok(Binding {
@@ -291,8 +292,9 @@ impl Draft {
                 });
             }
             ActionKind::Custom => {
-                let action =
-                    original.map(|b| b.action.clone()).ok_or("This action cannot be created here")?;
+                let action = original
+                    .map(|b| b.action.clone())
+                    .ok_or_else(|| tr!("This action cannot be created here"))?;
                 return Ok(Binding { name: self.name.trim().to_string(), console, trigger, action });
             }
         };

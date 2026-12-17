@@ -189,7 +189,9 @@ export global Theme {
     out property <length> nav-brand: 15px;
 
     // Type.
-    out property <string> font: "Radio Canada";
+    /// A family that replaces Radio Canada for a language it has no letters for.
+    in property <string> font-override;
+    out property <string> font: root.font-override != "" ? root.font-override : "Radio Canada";
     out property <length> text-small: 13px;
     out property <length> text-body: 15px;
     /// Names under knobs and faders, in bold.

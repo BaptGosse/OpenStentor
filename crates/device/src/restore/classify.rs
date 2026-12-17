@@ -5,6 +5,7 @@
 //! and never written, so a property added by a newer firmware cannot be written by accident.
 //! [`risks`] names the dangers of a change, judged on the values at the moment it is sent.
 
+use openstentor_i18n::tr;
 use openstentor_protocol::{Node, Value};
 
 use super::{Category, Stage, ranges};
@@ -42,19 +43,19 @@ pub enum Denied {
 }
 
 impl Denied {
-    pub fn reason(self) -> &'static str {
+    pub fn reason(self) -> String {
         match self {
-            Denied::LiveState => "live state of the console",
-            Denied::Request => "a command to the console, not a setting",
-            Denied::Credential => "credentials and identifying data are never restored",
-            Denied::HardwarePosition => "set by the physical control",
-            Denied::PhysicalLevel => "a physical level, written by the console itself",
-            Denied::Identity => "identifies the console or the show",
-            Denied::Network => "network and account settings are not part of a show restore",
-            Denied::Hardware => "describes this hardware",
-            Denied::Structure => "changed by the structure stage",
-            Denied::Storage => "recordings and storage are not part of a show",
-            Denied::Derived => "the console derives it from another setting",
+            Denied::LiveState => tr!("live state of the console"),
+            Denied::Request => tr!("a command to the console, not a setting"),
+            Denied::Credential => tr!("credentials and identifying data are never restored"),
+            Denied::HardwarePosition => tr!("set by the physical control"),
+            Denied::PhysicalLevel => tr!("a physical level, written by the console itself"),
+            Denied::Identity => tr!("identifies the console or the show"),
+            Denied::Network => tr!("network and account settings are not part of a show restore"),
+            Denied::Hardware => tr!("describes this hardware"),
+            Denied::Structure => tr!("changed by the structure stage"),
+            Denied::Storage => tr!("recordings and storage are not part of a show"),
+            Denied::Derived => tr!("the console derives it from another setting"),
         }
     }
 }
@@ -89,26 +90,30 @@ impl Danger {
         Danger::CustomLevels,
     ];
 
-    pub fn label(self) -> &'static str {
+    pub fn label(self) -> String {
         match self {
-            Danger::Phantom => "48 V phantom power",
-            Danger::GainRaise => "Gains raised by more than 6 dB",
-            Danger::MonitorLevel => "Headphones and outputs made louder",
-            Danger::Speakers => "Speakers opened",
-            Danger::Louder => "Channels unmuted or turned up",
-            Danger::CustomLevels => "Levels of custom mixes (experimental)",
+            Danger::Phantom => tr!("48 V phantom power"),
+            Danger::GainRaise => tr!("Gains raised by more than 6 dB"),
+            Danger::MonitorLevel => tr!("Headphones and outputs made louder"),
+            Danger::Speakers => tr!("Speakers opened"),
+            Danger::Louder => tr!("Channels unmuted or turned up"),
+            Danger::CustomLevels => tr!("Levels of custom mixes (experimental)"),
         }
     }
 
-    pub fn reason(self) -> &'static str {
+    pub fn reason(self) -> String {
         match self {
-            Danger::Phantom => "48 V can damage ribbon and some dynamic microphones plugged into the input",
-            Danger::GainRaise => "a large gain increase can cause feedback, clipping or a sudden loud sound",
-            Danger::MonitorLevel => "a higher level can be loud in the headphones or on the output",
-            Danger::Speakers => "the speakers can play at once, with a risk of feedback",
-            Danger::Louder => "something that is silent or low now can be heard at once, also live",
+            Danger::Phantom => {
+                tr!("48 V can damage ribbon and some dynamic microphones plugged into the input")
+            }
+            Danger::GainRaise => {
+                tr!("a large gain increase can cause feedback, clipping or a sudden loud sound")
+            }
+            Danger::MonitorLevel => tr!("a higher level can be loud in the headphones or on the output"),
+            Danger::Speakers => tr!("the speakers can play at once, with a risk of feedback"),
+            Danger::Louder => tr!("something that is silent or low now can be heard at once, also live"),
             Danger::CustomLevels => {
-                "writing these levels was never tried on a real console and may cut the sound"
+                tr!("writing these levels was never tried on a real console and may cut the sound")
             }
         }
     }

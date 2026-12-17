@@ -1,6 +1,7 @@
 //! Linux and the other systems that follow the freedesktop.org conventions: XDG folders, desktop
 //! entries, the trash specification, and the helper programs of GNOME and KDE.
 
+use openstentor_i18n::{tr, tr_noop};
 use std::ffi::{OsStr, OsString};
 use std::fs::{self, File};
 use std::io::{self, Write};
@@ -155,9 +156,9 @@ fn zenity_arguments(request: &Request, home: &Path) -> Vec<OsString> {
         out.push(format!("--filename={}/", start.display()).into());
     }
     if let Some(kind) = request.kind() {
-        out.push(format!("--file-filter={} | {}", kind.name, kind.patterns()).into());
+        out.push(format!("--file-filter={} | {}", kind.label(), kind.patterns()).into());
         if matches!(request.wanted(), Wanted::File | Wanted::Files) {
-            out.push("--file-filter=All files | *".into());
+            out.push(format!("--file-filter={} | *", tr!("All files")).into());
         }
     }
     out
@@ -172,7 +173,7 @@ fn kdialog_arguments(request: &Request, home: &Path) -> Vec<OsString> {
         Wanted::NewFile(name) => out.extend([OsString::from("--getsavefilename"), start.join(name).into()]),
     }
     if let Some(kind) = request.kind() {
-        out.push(format!("{}|{}", kind.patterns(), kind.name).into());
+        out.push(format!("{}|{}", kind.patterns(), kind.label()).into());
     }
     if request.wanted() == Wanted::Files {
         out.extend(["--multiple", "--separate-output"].map(OsString::from));
@@ -195,6 +196,12 @@ pub fn language() -> Option<String> {
         .filter_map(|key| std::env::var(key).ok())
         .find(|value| !value.is_empty())
         .and_then(|value| super::language_tag(&value))
+}
+
+/// The family the desktop uses for Simplified Chinese, which has the Han characters of that style.
+pub fn chinese_font() -> Option<String> {
+    answer("fc-match", &["-f", "%{family[0]}", "sans-serif:lang=zh-cn:charset=4e2d"])
+        .filter(|f| !f.is_empty())
 }
 
 fn autostart_file() -> PathBuf {
@@ -243,9 +250,9 @@ fn exec_quote(program: &str) -> String {
 }
 
 pub const PLAYER_MISSING: &str =
-    "pw-play is not installed: the preview needs PipeWire (package pipewire-utils).";
+    tr_noop!("pw-play is not installed: the preview needs PipeWire (package pipewire-utils).");
 pub const RECORDING_PLAYER_MISSING: &str =
-    "pw-play is not installed, so recordings cannot be played here (package pipewire-utils).";
+    tr_noop!("pw-play is not installed, so recordings cannot be played here (package pipewire-utils).");
 
 /// The program that plays previews (`pw-play`), when installed.
 pub fn player() -> Option<PathBuf> {

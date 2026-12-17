@@ -92,80 +92,92 @@ component SaveKey inherits Button {
     }
 }
 
-component Now inherits VerticalLayout {
+component Now inherits Rectangle {
     in-out property <bool> editing;
-    spacing: Theme.s3;
-    HorizontalLayout {
+    property <bool> stacked: Ui.compact || root.width - 36px - save-probe.preferred-width - Theme.s3 < 160px;
+    min-height: lay.min-height;
+    preferred-height: lay.preferred-height;
+    max-height: lay.max-height;
+    save-probe := Text {
+        visible: false;
+        text: @tr("Save show");
+        font-size: Theme.text-body;
+        font-weight: Theme.bold;
+    }
+    lay := VerticalLayout {
         spacing: Theme.s3;
-        VerticalLayout {
-            alignment: center;
-            horizontal-stretch: 1;
-            spacing: 2px;
-            Text {
-                text: root.editing ? @tr("Save as") : @tr("On the console now");
-                color: Theme.legend-soft;
-                font-size: Theme.text-small;
-            }
-
-            if !root.editing: HorizontalLayout {
-                spacing: Theme.s2;
+        HorizontalLayout {
+            spacing: Theme.s3;
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                spacing: 2px;
                 Text {
-                    text: !Ui.live ? @tr("No console") : ShowsPage.console-show != "" ? ShowsPage.console-show : ShowsPage.new-name;
-                    color: Theme.legend;
-                    font-size: Theme.text-section-compact;
-                    font-weight: Theme.heavy;
-                    vertical-alignment: center;
-                    overflow: elide;
-                    horizontal-stretch: 0;
+                    text: root.editing ? @tr("Save as") : @tr("On the console now");
+                    color: Theme.legend-soft;
+                    font-size: Theme.text-small;
                 }
 
-                VerticalLayout {
-                    alignment: center;
-                    Touchable {
-                        label: @tr("Change the name of the next show");
-                        tip: self.label;
-                        width: 36px;
-                        height: 36px;
-                        enabled: Ui.live && !ShowRestore.pending;
-                        clicked => {
-                            root.editing = true;
-                        }
-                        Icon {
-                            x: (parent.width - self.width) / 2;
-                            y: (parent.height - self.height) / 2;
-                            glyph: Icons.edit;
-                            size: 17px;
-                            tint: parent.enabled ? Theme.legend-soft : Theme.legend-off;
+                if !root.editing: HorizontalLayout {
+                    spacing: Theme.s2;
+                    Text {
+                        text: !Ui.live ? @tr("No console") : ShowsPage.console-show != "" ? ShowsPage.console-show : ShowsPage.new-name;
+                        color: Theme.legend;
+                        font-size: Theme.text-section-compact;
+                        font-weight: Theme.heavy;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        horizontal-stretch: 0;
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        Touchable {
+                            label: @tr("Change the name of the next show");
+                            tip: self.label;
+                            width: 36px;
+                            height: 36px;
+                            enabled: Ui.live && !ShowRestore.pending;
+                            clicked => {
+                                root.editing = true;
+                            }
+                            Icon {
+                                x: (parent.width - self.width) / 2;
+                                y: (parent.height - self.height) / 2;
+                                glyph: Icons.edit;
+                                size: 17px;
+                                tint: parent.enabled ? Theme.legend-soft : Theme.legend-off;
+                            }
                         }
                     }
+                    Rectangle { }
                 }
-                Rectangle { }
+                if root.editing: TextField {
+                    label: @tr("Name of the new show");
+                    placeholder: @tr("Name of the new show");
+                    text <=> ShowsPage.new-name;
+                    edited(text) => {
+                        ShowsPage.name-edited(text);
+                    }
+                    accepted => {
+                        root.editing = false;
+                        ShowsPage.save();
+                    }
+                }
             }
-            if root.editing: TextField {
-                label: @tr("Name of the new show");
-                placeholder: @tr("Name of the new show");
-                text <=> ShowsPage.new-name;
-                edited(text) => {
-                    ShowsPage.name-edited(text);
-                }
-                accepted => {
-                    root.editing = false;
-                    ShowsPage.save();
+
+            if !root.stacked: VerticalLayout {
+                alignment: center;
+                SaveKey {
+                    saved => { root.editing = false; }
                 }
             }
         }
-
-        if !Ui.compact: VerticalLayout {
-            alignment: center;
+        if root.stacked: HorizontalLayout {
+            alignment: start;
             SaveKey {
                 saved => { root.editing = false; }
             }
-        }
-    }
-    if Ui.compact: HorizontalLayout {
-        alignment: start;
-        SaveKey {
-            saved => { root.editing = false; }
         }
     }
 }
@@ -232,6 +244,7 @@ component Shelf inherits VerticalLayout {
                     font-weight: Theme.bold;
                     vertical-alignment: center;
                     horizontal-stretch: 1;
+                    wrap: word-wrap;
                 }
 
                 Text {
@@ -261,12 +274,12 @@ component Shelf inherits VerticalLayout {
 
             Label {
                 text: @tr("{}, in use", ShowsPage.console-show);
-                overflow: elide;
+                wrap: word-wrap;
             }
 
             for name in ShowsPage.console-shows: Label {
                 text: name;
-                overflow: elide;
+                wrap: word-wrap;
             }
             Legend {
                 text: ShowsPage.console-shows.length == 0
@@ -671,7 +684,7 @@ export component LibraryView inherits Rectangle {
             vertical-stretch: 1;
             spacing: Ui.compact ? 28px : 48px;
             Shelf {
-                width: Ui.compact ? 220px : 300px;
+                width: Ui.compact ? 280px : 300px;
             }
 
             if ShowsPage.has-selected: Detail {

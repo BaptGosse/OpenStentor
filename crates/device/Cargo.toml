@@ -9,6 +9,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+openstentor-i18n.workspace = true
 openstentor-protocol.workspace = true
 serde_json.workspace = true
 base64.workspace = true
