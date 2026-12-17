@@ -439,6 +439,15 @@ fn show_choices(ui: &AppWindow) {
     page.set_record_chosen(i32::try_from(chosen).unwrap_or(0));
 }
 
+/// The line to keep chosen in `list`: the one with the same origin as `before`, else the first
+/// that can be recorded. Two channels can carry the same name; their origins differ.
+fn kept_choice(list: &[Choice], before: Option<Origin>) -> usize {
+    list.iter()
+        .position(|c| before.is_some() && c.origin == before)
+        .or_else(|| list.iter().position(|c| c.origin.is_some()))
+        .unwrap_or(0)
+}
+
 /// Looks at what the console sends now and lists it again, keeping the source that was chosen when
 /// it is still there.
 fn refresh(ui: &AppWindow) {
@@ -448,12 +457,8 @@ fn refresh(ui: &AppWindow) {
     let capture = capture::choose_main(&captures).cloned();
     let list = choices(capture.as_ref(), &names, env.records, env.computer.is_some());
     with(ui, |s| {
-        let before = s.choices.get(s.chosen).map(|c| c.name.clone());
-        s.chosen = list
-            .iter()
-            .position(|c| Some(&c.name) == before.as_ref() && c.origin.is_some())
-            .or_else(|| list.iter().position(|c| c.origin.is_some()))
-            .unwrap_or(0);
+        let before = s.choices.get(s.chosen).and_then(|c| c.origin);
+        s.chosen = kept_choice(&list, before);
         s.choices = list;
         s.capture = capture;
     });
@@ -1109,6 +1114,29 @@ mod tests {
             (Source::Fader(1), Named { name: "Bruno".into(), colour: Some(Color::from_rgb_u8(1, 2, 3)) }),
             (Source::Fader(2), Named { name: " ".into(), colour: None }),
         ])
+    }
+
+    #[test]
+    fn the_chosen_source_is_kept_by_its_origin_not_by_its_name() {
+        let line = |name: &str, origin: Option<Origin>| Choice {
+            name: name.into(),
+            detail: String::new(),
+            colour: None,
+            origin,
+            why: String::new(),
+        };
+        let first = Origin::Console(Track::stereo(Source::Fader(1), 2));
+        let second = Origin::Console(Track::stereo(Source::Fader(2), 4));
+        let list = [
+            line("Everything you hear", Some(Origin::Console(Track::stereo(Source::MainMix, 0)))),
+            line("Mic", Some(first)),
+            line("Mic", Some(second)),
+        ];
+        assert_eq!(kept_choice(&list, Some(second)), 2);
+        assert_eq!(kept_choice(&list, Some(first)), 1);
+        assert_eq!(kept_choice(&list, Some(Origin::Computer)), 0);
+        assert_eq!(kept_choice(&list, None), 0);
+        assert_eq!(kept_choice(&[line("Gone", None)], None), 0);
     }
 
     #[test]
