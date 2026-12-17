@@ -4,6 +4,23 @@ All notable changes to this project are written here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1] - 2026-12-18
+
+The application is the one of 0.4.0. This version adds the systems whose trial had not passed in time for it.
+
+### Added
+
+- RHEL 10, AlmaLinux, Rocky Linux and CentOS Stream: `openstentor-<version>-1.el10.<processor>.rpm`, x86-64 and ARM64,
+  built on AlmaLinux 10. RHEL has no ffmpeg: the package only recommends it (EPEL or RPM Fusion).
+- The repository `https://packages.baptgosse.eu` serves openSUSE and the RHEL 10 family too, each from a tree of its own.
+- Flatpak for x86-64, beside the one for ARM64.
+- Nix and NixOS: `flake.nix` is locked (`flake.lock`), has `nix run`, and a check that starts a NixOS machine with the
+  module and looks for the program, the udev rule and the unit of the guard.
+- OpenBSD 8.0 and NetBSD 11.1 have an archive, as DragonFly does. They open with the simulated console only:
+  `docs/platforms.md` says why.
+- Each of them was installed, opened on every page with the simulated console and removed on GitHub, in a container or a
+  virtual machine, without a console.
+
 ## [0.4.0] - 2026-12-17
 
 ### Added

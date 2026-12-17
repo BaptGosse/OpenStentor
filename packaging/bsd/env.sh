@@ -8,11 +8,14 @@ for dir in /usr/local/bin /usr/local/sbin /usr/pkg/bin /usr/pkg/sbin /usr/X11R6/
     esac
 done
 export PATH
+LD_LIBRARY_PATH=/usr/X11R7/lib:/usr/X11R6/lib:/usr/local/lib:/usr/pkg/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+export LD_LIBRARY_PATH
 
 if [ -f "$HOME/.cargo/env" ]; then
     . "$HOME/.cargo/env"
 fi
 
+ulimit -H -d unlimited 2> /dev/null || ulimit -H -d 33554432 2> /dev/null || true
 ulimit -d "$(ulimit -H -d)" 2> /dev/null || true
 ulimit -s "$(ulimit -H -s)" 2> /dev/null || true
 ulimit -n "$(ulimit -H -n)" 2> /dev/null || true

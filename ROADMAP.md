@@ -13,7 +13,7 @@ README says which: [what works today](README.md#what-works-today). What is not p
 Settings, "Under test": restoring a show, importing a board, deleting unused files and writing the level of a
 physical channel.
 
-Version 0.4.0, a beta again, adds a soundboard on the computer, arranging the channels by dragging (with a question
+Version 0.4.1 adds files for the systems that 0.4.0 left out. Version 0.4.0, a beta again, adds a soundboard on the computer, arranging the channels by dragging (with a question
 before anything that would be heard at once), a setup guide for a console that has just been plugged in, and a
 portable program for Windows. Version 0.3.0, still a beta, adds names for the channels, profiles of a mix, pads that play a sound, press a keyboard
 shortcut or run a command on the computer, wireless microphones, help for the network and the phone, a sample rate at

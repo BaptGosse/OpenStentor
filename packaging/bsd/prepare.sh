@@ -39,13 +39,13 @@ case $os in
         try sh "$here/swap.sh" openbsd
         ;;
     netbsd)
+        try pkg_add curl
         release=$(uname -r)
         machine=$(uname -m)
-        for set in xbase xserver xfont; do
+        for set in xbase xcomp xserver xfont; do
             try sh -c "curl -fsSL https://cdn.netbsd.org/pub/NetBSD/NetBSD-$release/$machine/binary/sets/$set.tar.xz | tar -xpf - -C /"
         done
-        for name in rust bash python312 pkgconf fontconfig libxkbcommon xkeyboard-config dejavu-ttf \
-            curl; do
+        for name in rust bash python312 pkgconf fontconfig libxkbcommon xkeyboard-config dejavu-ttf; do
             try pkg_add "$name"
         done
         try ln -sf /usr/pkg/bin/python3.12 /usr/pkg/bin/python3

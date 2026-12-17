@@ -84,6 +84,8 @@ removed() {
     for f in $prefix/libexec/openstentor/openstentor-guard-supervisor /etc/init.d/openstentor-guard /etc/sv/openstentor-guard/run; do
         [ ! -e "$f" ] || fail "left behind: $f"
     done
+    # The shell remembers where it found the program when the previous version was run.
+    hash -r
     if command -v openstentor >/dev/null 2>&1; then fail "the program is still on the PATH"; fi
     echo "clean"
 }

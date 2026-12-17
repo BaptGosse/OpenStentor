@@ -2,7 +2,7 @@ import { COMPATIBLE, NAME } from '#lib/brand.ts';
 import type { FeaturesCopy } from '../types.ts';
 
 export const FEATURES: FeaturesCopy = {
-	title: `Fonctions de ${NAME} pour la ${COMPATIBLE}`,
+	title: `Fonctions d’${NAME} pour la ${COMPATIBLE}`,
 	description: `La liste des fonctions de la ${COMPATIBLE}, avec ce qui marche aujourd’hui dans ${NAME} sous Linux, ce qui est en test et ce qui reste sur la console.`,
 	heading: 'Fonctions',
 	lead: `Quelques pages de l’application, puis la liste de tout ce que fait la console, avec ce qu’${NAME} en couvre. « Simulateur » veut dire que la fonction marche avec la console simulée intégrée et qu’il reste à la confirmer sur une vraie. « Console seulement » veut dire qu’un ordinateur n’a rien à y faire.`,

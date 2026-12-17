@@ -1,6 +1,6 @@
 # Установка OpenStentor
 
-**Это бета-версия (0.4.0).** Пакеты вышли, но на настоящей консоли подтверждено немногое, а файлы для Windows, macOS и BSD открывались только на тестовых машинах, без консоли. Не пользуйтесь ею впервые во время прямого эфира и сначала сохраните свои настройки. Проще всего подключить репозиторий rpm, deb или Arch, описанный ниже: тогда OpenStentor обновляется вместе с системой. Все файлы есть и на [странице выпусков](https://github.com/BaptGosse/OpenStentor/releases).
+**Это бета-версия (0.4.1).** Пакеты вышли, но на настоящей консоли подтверждено немногое, а файлы для Windows, macOS и BSD открывались только на тестовых машинах, без консоли. Не пользуйтесь ею впервые во время прямого эфира и сначала сохраните свои настройки. Проще всего подключить репозиторий rpm, deb или Arch, описанный ниже: тогда OpenStentor обновляется вместе с системой. Все файлы есть и на [странице выпусков](https://github.com/BaptGosse/OpenStentor/releases).
 
 [Windows](#windows), [macOS](#macos), [FreeBSD](#freebsd), [OpenBSD, NetBSD и DragonFly](#openbsd-netbsd-and-dragonfly) или Linux, см. ниже. Что работает в каждой системе, описано в
 [platforms.md](platforms.md).
@@ -165,7 +165,7 @@ sudo dnf install baptgosse-release openstentor
 ```
 
 `dnf` при первом запуске покажет ключ и его отпечаток и предложит импортировать ключ: сверьте отпечаток с указанным выше.
-В dnf 4 (Fedora 40 и старше, семейство Red Hat) первая команда выглядит так:
+В dnf 4 (Fedora 40 и старше) первая команда выглядит так:
 `sudo dnf config-manager --add-repo https://packages.baptgosse.eu/rpm/baptgosse.repo`.
 В Silverblue, Kinoite и Bazzite:
 `sudo curl -fsSLo /etc/yum.repos.d/baptgosse.repo https://packages.baptgosse.eu/rpm/baptgosse.repo && rpm-ostree install baptgosse-release openstentor`,
@@ -203,6 +203,31 @@ printf '\n[baptgosse]\nInclude = /etc/pacman.d/baptgosse-mirrorlist\n' | sudo te
 
 Удаление: `sudo pacman -Rns openstentor baptgosse-release`, затем удалите две строки `[baptgosse]` в
 `/etc/pacman.conf` и выполните `sudo pacman-key --delete 81F9713FF802032E525D7450016A27829811841F`.
+
+### openSUSE Leap 16.0, Tumbleweed (x86-64, ARM64)
+
+```
+sudo zypper addrepo https://packages.baptgosse.eu/rpm-suse/baptgosse.repo
+sudo zypper install baptgosse-release openstentor
+```
+
+В первый раз `zypper` показывает ключ с отпечатком и спрашивает, доверять ли ему: сравните отпечаток с указанным выше.
+Проверить ключ, ничего не устанавливая: `curl -fsSL https://packages.baptgosse.eu/rpm-suse/baptgosse.asc | gpg --show-keys --fingerprint`.
+
+Удалить: `sudo zypper remove openstentor baptgosse-release`.
+
+### AlmaLinux, Rocky Linux, CentOS Stream, RHEL 10 (x86-64, ARM64)
+
+```
+sudo dnf config-manager --add-repo https://packages.baptgosse.eu/rpm-el10/baptgosse.repo
+sudo dnf install baptgosse-release openstentor
+```
+
+Если `dnf` не знает команды `config-manager`, сначала выполните `sudo dnf install dnf-plugins-core`. Затем `dnf` предложит импортировать
+ключ: сравните его отпечаток с указанным выше. ffmpeg, который преобразует звуки, берётся из EPEL: `sudo dnf install epel-release`
+перед второй командой. Проверить ключ, ничего не устанавливая: `curl -fsSL https://packages.baptgosse.eu/rpm-el10/baptgosse.asc | gpg --show-keys --fingerprint`.
+
+Удалить: `sudo dnf remove openstentor baptgosse-release`.
 
 ### Другие дистрибутивы
 

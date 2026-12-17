@@ -4,7 +4,7 @@
 # FreeBSD gets a pkg, the others an archive of the tree that stage.sh makes. PROGRAM is a program
 # that was compiled elsewhere (FreeBSD: see cross-freebsd.sh). Without it, the program is built here,
 # in the biggest filesystem of the machine and with two jobs, because the interface needs memory
-# (DragonFly does without).
+# (one on OpenBSD, DragonFly does without).
 # The files are left in dist/.
 set -eu
 
@@ -23,11 +23,24 @@ if [ -z "$program" ]; then
     export CARGO_HOME="$space/cargo"
     case $os in
         dragonfly) ;;
+        openbsd) export CARGO_BUILD_JOBS=1 ;;
         *) export CARGO_BUILD_JOBS=2 ;;
     esac
     df -h "$space"
+    ulimit -a
+    ulimit -H -a
     cargo --version
+    (
+        while :; do
+            date
+            swapctl -s 2> /dev/null || swapinfo -k 2> /dev/null || true
+            sleep 120
+        done
+    ) &
+    watcher=$!
+    trap 'kill "$watcher" 2> /dev/null || true' EXIT
     cargo build --locked --profile fast -p openstentor --target-dir "$space/target"
+    kill "$watcher" 2> /dev/null || true
     program=$space/target/fast/openstentor
     df -h "$space"
 fi

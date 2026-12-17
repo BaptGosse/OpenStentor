@@ -26,6 +26,8 @@ case $system in
     rhel)
         # RHEL 10 has no X server: the pages open on a window of Xwayland in a headless weston, both from EPEL and the system.
         dnf install -y epel-release >/dev/null
+        # weston comes from EPEL, and what it needs (turbojpeg) from CRB, which Rocky Linux and CentOS Stream leave disabled.
+        dnf config-manager --set-enabled crb
         export TRIAL_FFMPEG=optional
         dnf install -y --setopt=install_weak_deps=False xwayland-run weston xorg-x11-xauth libX11 libxkbcommon-x11 libXcursor libXi libXrandr dejavu-sans-fonts desktop-file-utils libappstream-glib findutils tar >/dev/null
         add() { dnf install -y --nogpgcheck --setopt=install_weak_deps=False "$@"; }

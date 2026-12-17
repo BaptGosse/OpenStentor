@@ -194,6 +194,7 @@
 
 	.finder {
 		display: grid;
+		width: 100%;
 		justify-items: center;
 		gap: 0.5rem;
 	}
@@ -203,7 +204,7 @@
 	}
 
 	.finder input {
-		width: min(100%, 22rem);
+		width: min(100%, 27rem);
 		padding: 0.5rem 1rem;
 		border: 1px solid var(--ink-2);
 		border-radius: 99px;

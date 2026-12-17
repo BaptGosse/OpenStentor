@@ -4,11 +4,11 @@ import { REPOSITORY_BASE_URL, REPOSITORY_ID, REPOSITORY_KEY_FINGERPRINT, reposit
 
 const root = new URL('../../', import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), 'utf8');
-const families = ['fedora', 'debian', 'arch'] as const;
+const families = ['fedora', 'debian', 'arch', 'suse', 'rhel'] as const;
 const languages = ['fr', 'de', 'nl', 'it', 'es', 'zh', 'ru', 'da'];
 
 describe('repository commands', () => {
-	test('the three families have two commands that use the one address', () => {
+	test('every family has two commands that use the one address', () => {
 		for (const family of families) {
 			const guide = repositoryGuide(family);
 			expect(guide?.steps).toHaveLength(2);
@@ -22,6 +22,11 @@ describe('repository commands', () => {
 
 	test('no repository for the other distributions', () => {
 		expect(repositoryGuide('other')).toBeNull();
+	});
+
+	test('each rpm family has a tree of its own', () => {
+		const trees = (['fedora', 'suse', 'rhel'] as const).map((family) => /eu\/([a-z0-9-]+)\//.exec(repositoryGuide(family)?.steps[0] ?? '')?.[1]);
+		expect(trees).toEqual(['rpm', 'rpm-suse', 'rpm-el10']);
 	});
 
 	test('Arch trusts the fingerprint of the project', () => {

@@ -22,7 +22,7 @@
 OpenStentor is for people who podcast or stream with this console, and developers can script it. It is made for Linux
 first, because RØDE has no app there. It is an independent project: see [Independence](#independence).
 
-**Status: a beta (0.4.0).** Only part of it has been checked on a real console so far. Read
+**Status: a beta (0.4.1).** Only part of it has been checked on a real console so far. Read
 [what works today](#what-works-today) before you use it for a show.
 
 ## What it does
@@ -107,13 +107,13 @@ Details per system: [docs/platforms.md](docs/platforms.md). To make a release: [
 
 ## Install
 
-**This is a beta (0.4.0).** Little of it has been confirmed on a real console, and the Windows, macOS and BSD files have
+**This is a beta (0.4.1).** Little of it has been confirmed on a real console, and the Windows, macOS and BSD files have
 only been opened on test machines, without a console. Do not use it for the first time during a live show, and save your setup first.
 
 **Linux, with your package manager.** This is the recommended way. The first command adds the signed repository, the second
 installs the version that is already built. Updates then come with those of your system.
 
-Fedora, Nobara and other rpm systems:
+Fedora, Nobara:
 
 ```
 sudo dnf config-manager addrepo --from-repofile=https://packages.baptgosse.eu/rpm/baptgosse.repo
@@ -132,6 +132,20 @@ Arch, Manjaro, EndeavourOS:
 ```
 curl -fsSL https://packages.baptgosse.eu/arch/baptgosse.asc | sudo pacman-key --add - && sudo pacman-key --lsign-key 81F9713FF802032E525D7450016A27829811841F && sudo pacman -U https://packages.baptgosse.eu/arch/baptgosse-release.pkg.tar.zst
 printf '\n[baptgosse]\nInclude = /etc/pacman.d/baptgosse-mirrorlist\n' | sudo tee -a /etc/pacman.conf >/dev/null && sudo pacman -Syu openstentor
+```
+
+openSUSE Leap 16.0, Tumbleweed:
+
+```
+sudo zypper addrepo https://packages.baptgosse.eu/rpm-suse/baptgosse.repo
+sudo zypper install baptgosse-release openstentor
+```
+
+AlmaLinux, Rocky Linux, CentOS Stream, RHEL 10:
+
+```
+sudo dnf config-manager --add-repo https://packages.baptgosse.eu/rpm-el10/baptgosse.repo
+sudo dnf install baptgosse-release openstentor
 ```
 
 **Windows, macOS, BSD, or a single file.** Everything is on the

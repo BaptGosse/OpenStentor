@@ -15,7 +15,7 @@ export const REPOSITORY_KEY_FINGERPRINT = '81F9713FF802032E525D7450016A278298118
 export const REPOSITORY_ID = 'baptgosse';
 export const REPOSITORY_PACKAGE = 'openstentor';
 
-export type RepositoryFamily = 'fedora' | 'debian' | 'arch';
+export type RepositoryFamily = 'fedora' | 'debian' | 'arch' | 'suse' | 'rhel';
 
 export interface RepositoryGuide {
 	family: RepositoryFamily;
@@ -66,6 +66,28 @@ const GUIDES: Record<RepositoryFamily, RepositoryGuide> = {
 		],
 		check: `curl -fsSL ${base}/arch/${id}.asc | gpg --show-keys --fingerprint`,
 		remove: `sudo pacman -Rns ${REPOSITORY_PACKAGE} ${release}`,
+		processors: ['x86-64', 'arm64'],
+		guide: 'install#repositories'
+	},
+	suse: {
+		family: 'suse',
+		steps: [
+			`sudo zypper addrepo ${base}/rpm-suse/${id}.repo`,
+			`sudo zypper install ${release} ${REPOSITORY_PACKAGE}`
+		],
+		check: `curl -fsSL ${base}/rpm-suse/${id}.asc | gpg --show-keys --fingerprint`,
+		remove: `sudo zypper remove ${REPOSITORY_PACKAGE} ${release}`,
+		processors: ['x86-64', 'arm64'],
+		guide: 'install#repositories'
+	},
+	rhel: {
+		family: 'rhel',
+		steps: [
+			`sudo dnf config-manager --add-repo ${base}/rpm-el10/${id}.repo`,
+			`sudo dnf install ${release} ${REPOSITORY_PACKAGE}`
+		],
+		check: `curl -fsSL ${base}/rpm-el10/${id}.asc | gpg --show-keys --fingerprint`,
+		remove: `sudo dnf remove ${REPOSITORY_PACKAGE} ${release}`,
 		processors: ['x86-64', 'arm64'],
 		guide: 'install#repositories'
 	}

@@ -19,12 +19,12 @@ tag v<version>  ->  Builds  ->  draft release  ->  you publish it  ->  linux-pac
 
 ## Steps
 
-1. `git tag v0.4.0 && git push origin v0.4.0`. Without a tag: Actions, Builds, Run workflow, version `0.4.0`,
+1. `git tag v0.4.1 && git push origin v0.4.1`. Without a tag: Actions, Builds, Run workflow, version `0.4.1`,
    systems `linux windows macos others`, draft ticked.
 2. Builds compiles every system (about 20 to 30 minutes, the longest is the 32-bit and cross builds), makes the Arch
    packages from the Linux archives, then the job
    `Checksums, provenance, draft release` adds `SHA256SUMS`, the provenance attestations and creates the
-   **draft** `v0.4.0`, titled "OpenStentor 0.4.0 (beta)", with `packaging/release-notes.md` as its text. The
+   **draft** `v0.4.1`, titled "OpenStentor 0.4.1 (beta)", with `packaging/release-notes.md` as its text. The
    compile-only jobs (BSD, POWER, IBM Z) do not block it.
 3. If one system failed, the draft is not created: Actions, the run, "Re-run failed jobs". The draft appears when
    every packaged system has passed.
@@ -115,9 +115,9 @@ What is in the repository, all in `packaging/windows/winget/`:
 | Step | Who | How |
 |------|-----|-----|
 | 1. Publish the GitHub release | you | the steps above; winget reads the files at their public address |
-| 2. Write the manifests | you or the proof | `python3 packaging/windows/winget/make.py --version 0.4.0 --files /tmp/msi --download --out /tmp/winget` writes `/tmp/winget/manifests/b/BaptGosse/OpenStentor/0.4.0/` (11 files) |
-| 3. Check them | you, optional | `python3 packaging/windows/winget/validate.py /tmp/winget/manifests/b/BaptGosse/OpenStentor/0.4.0` |
-| 4. Prove them on Windows | the workflow, started by you | Actions, Builds, Run workflow: version `0.4.0`, systems `none`, winget `after` |
+| 2. Write the manifests | you or the proof | `python3 packaging/windows/winget/make.py --version 0.4.1 --files /tmp/msi --download --out /tmp/winget` writes `/tmp/winget/manifests/b/BaptGosse/OpenStentor/0.4.1/` (11 files) |
+| 3. Check them | you, optional | `python3 packaging/windows/winget/validate.py /tmp/winget/manifests/b/BaptGosse/OpenStentor/0.4.1` |
+| 4. Prove them on Windows | the workflow, started by you | Actions, Builds, Run workflow: version `0.4.1`, systems `none`, winget `after` |
 | 5. Submit them | you (the first time), then the owner of the token | see "First submission" |
 | 6. Wait for Microsoft | Microsoft's pipeline and a moderator | labels on the pull request; answer within 5 days when `Needs-Author-Feedback` shows |
 
@@ -158,9 +158,9 @@ Only you can do these: they need your GitHub account and your agreement.
 2. Fork `microsoft/winget-pkgs` under your account.
 3. Clone it sparsely (the repository is huge):
    `git clone --filter=blob:none --no-checkout https://github.com/<you>/winget-pkgs && cd winget-pkgs && git sparse-checkout set manifests/b/BaptGosse && git checkout`.
-4. `git checkout -b BaptGosse.OpenStentor-0.4.0`, copy the folder `manifests/b/BaptGosse/OpenStentor/0.4.0` made by
+4. `git checkout -b BaptGosse.OpenStentor-0.4.1`, copy the folder `manifests/b/BaptGosse/OpenStentor/0.4.1` made by
    step 2 (from the `after` proof) into the same place, commit, push the branch.
-5. Open the pull request towards `microsoft/winget-pkgs`, title `New package: BaptGosse.OpenStentor version 0.4.0`,
+5. Open the pull request towards `microsoft/winget-pkgs`, title `New package: BaptGosse.OpenStentor version 0.4.1`,
    and tick the checklist of the template (CLA, one manifest only, validated and tested locally, schema 1.28).
    One package version per pull request, manifest files only, no second pull request for the same version.
 6. Follow the labels (`Azure-Pipeline-Passed`, `Validation-Completed`, or an error label: the guide is
@@ -191,7 +191,7 @@ Two tools can send the pull request after each release. Both need a **classic** 
 already merged once.
 
 - **`wingetcreate` (Microsoft).** In a Windows job after the release:
-  `wingetcreate update BaptGosse.OpenStentor --version 0.4.0 --submit --urls <the three MSI addresses, each followed by |x64, |arm64 or |x86>`
+  `wingetcreate update BaptGosse.OpenStentor --version 0.4.1 --submit --urls <the three MSI addresses, each followed by |x64, |arm64 or |x86>`
   with the token in the environment variable `WINGET_CREATE_GITHUB_TOKEN` (never in the command line, where it may be
   logged). It creates the fork and the pull request itself. Documentation: `doc/update.md` and `doc/token.md` of
   `microsoft/winget-create`.
@@ -239,10 +239,10 @@ What is in the repository, all in `packaging/windows/chocolatey/`:
 | Step | Who | How |
 |------|-----|-----|
 | 1. Publish the GitHub release | you | the steps above; the package downloads the files at their public address |
-| 2. Write the package | you or the proof | `python3 packaging/windows/chocolatey/make.py --version 0.4.0 --files /tmp/msi --download --out /tmp/choco` writes `/tmp/choco/openstentor/` |
+| 2. Write the package | you or the proof | `python3 packaging/windows/chocolatey/make.py --version 0.4.1 --files /tmp/msi --download --out /tmp/choco` writes `/tmp/choco/openstentor/` |
 | 3. Check it | you, optional | `python3 packaging/windows/chocolatey/validate.py /tmp/choco/openstentor` |
-| 4. Prove it on Windows | the workflow, started by you | Actions, Builds, Run workflow: version `0.4.0`, systems `none`, chocolatey `after` |
-| 5. Push it | you (the first time), then the owner of the key | `choco pack` in the folder, then `choco push openstentor.0.4.0.nupkg --source https://push.chocolatey.org/` |
+| 4. Prove it on Windows | the workflow, started by you | Actions, Builds, Run workflow: version `0.4.1`, systems `none`, chocolatey `after` |
+| 5. Push it | you (the first time), then the owner of the key | `choco pack` in the folder, then `choco push openstentor.0.4.1.nupkg --source https://push.chocolatey.org/` |
 | 6. Wait for the moderators | Chocolatey | automated validator, verifier and scanner, then a human; answer on the package page |
 
 **The proof (`Chocolatey proof`).** Started by hand only: no tag and no schedule starts it. It runs on `windows-2025`,

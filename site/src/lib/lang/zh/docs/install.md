@@ -1,6 +1,6 @@
 # 安装 OpenStentor
 
-**这是测试版（0.4.0）。** 安装包已经发布，但只有很少的功能在真实的调音台上得到确认，Windows、macOS 和 BSD 的文件只在测试机器上打开过，没有连接调音台。请不要第一次就在直播中使用，并先备份你的设置。最简单的方式是使用下面介绍的 rpm、deb 或 Arch 软件源：OpenStentor 会随系统一起更新。所有文件也都在[版本页面](https://github.com/BaptGosse/OpenStentor/releases)。
+**这是测试版（0.4.1）。** 安装包已经发布，但只有很少的功能在真实的调音台上得到确认，Windows、macOS 和 BSD 的文件只在测试机器上打开过，没有连接调音台。请不要第一次就在直播中使用，并先备份你的设置。最简单的方式是使用下面介绍的 rpm、deb 或 Arch 软件源：OpenStentor 会随系统一起更新。所有文件也都在[版本页面](https://github.com/BaptGosse/OpenStentor/releases)。
 
 下面分别介绍 [Windows](#windows)、[macOS](#macos)、[FreeBSD](#freebsd)、[OpenBSD、NetBSD 和 DragonFly](#openbsd-netbsd-and-dragonfly) 和 Linux。各个系统上哪些功能可用，见 [platforms.md](platforms.md)。
 
@@ -138,7 +138,7 @@ sudo dnf config-manager addrepo --from-repofile=https://packages.baptgosse.eu/rp
 sudo dnf install baptgosse-release openstentor
 ```
 
-第一次运行时，`dnf` 会显示密钥及其指纹，并询问是否导入：请和上面的指纹核对。在 dnf 4（Fedora 40 及更早版本，Red Hat 系）上，第一条命令是 `sudo dnf config-manager --add-repo https://packages.baptgosse.eu/rpm/baptgosse.repo`。在 Silverblue、Kinoite 和 Bazzite 上：`sudo curl -fsSLo /etc/yum.repos.d/baptgosse.repo https://packages.baptgosse.eu/rpm/baptgosse.repo && rpm-ostree install baptgosse-release openstentor`，然后重启。
+第一次运行时，`dnf` 会显示密钥及其指纹，并询问是否导入：请和上面的指纹核对。在 dnf 4（Fedora 40 及更早版本）上，第一条命令是 `sudo dnf config-manager --add-repo https://packages.baptgosse.eu/rpm/baptgosse.repo`。在 Silverblue、Kinoite 和 Bazzite 上：`sudo curl -fsSLo /etc/yum.repos.d/baptgosse.repo https://packages.baptgosse.eu/rpm/baptgosse.repo && rpm-ostree install baptgosse-release openstentor`，然后重启。
 
 不安装任何东西，也可以检查密钥：`curl -fsSL https://packages.baptgosse.eu/rpm/baptgosse.asc | gpg --show-keys --fingerprint`。
 
@@ -165,6 +165,28 @@ printf '\n[baptgosse]\nInclude = /etc/pacman.d/baptgosse-mirrorlist\n' | sudo te
 第一条命令只信任你给出指纹的那把密钥：如果下载到的是另一把，命令会失败。软件包不能修改 `pacman.conf`，所以这里只让它指向 `/etc/pacman.d/baptgosse-mirrorlist`，这个文件归 `baptgosse-release` 所有，也由它更新。
 
 卸载：`sudo pacman -Rns openstentor baptgosse-release`，删掉 `/etc/pacman.conf` 里 `[baptgosse]` 的那两行，然后执行 `sudo pacman-key --delete 81F9713FF802032E525D7450016A27829811841F`。
+
+### openSUSE Leap 16.0、Tumbleweed（x86-64、ARM64）
+
+```
+sudo zypper addrepo https://packages.baptgosse.eu/rpm-suse/baptgosse.repo
+sudo zypper install baptgosse-release openstentor
+```
+
+第一次运行时，`zypper` 会显示密钥及其指纹，并询问是否信任：请和上面的指纹核对。不安装任何东西也能检查密钥：`curl -fsSL https://packages.baptgosse.eu/rpm-suse/baptgosse.asc | gpg --show-keys --fingerprint`。
+
+卸载：`sudo zypper remove openstentor baptgosse-release`。
+
+### AlmaLinux、Rocky Linux、CentOS Stream、RHEL 10（x86-64、ARM64）
+
+```
+sudo dnf config-manager --add-repo https://packages.baptgosse.eu/rpm-el10/baptgosse.repo
+sudo dnf install baptgosse-release openstentor
+```
+
+如果 `dnf` 不认识 `config-manager`，请先运行 `sudo dnf install dnf-plugins-core`。随后 `dnf` 会询问是否导入密钥：请和上面的指纹核对。用来转换声音的 ffmpeg 来自 EPEL：在第二条命令之前运行 `sudo dnf install epel-release`。不安装任何东西也能检查密钥：`curl -fsSL https://packages.baptgosse.eu/rpm-el10/baptgosse.asc | gpg --show-keys --fingerprint`。
+
+卸载：`sudo dnf remove openstentor baptgosse-release`。
 
 ### 其他发行版
 

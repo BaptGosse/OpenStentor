@@ -1,6 +1,6 @@
 # Installer OpenStentor
 
-**C’est une version bêta (0.4.0).** Les paquets sont publiés, mais peu de choses ont été confirmées sur une vraie console, et les fichiers Windows, macOS et BSD n’ont été ouverts que sur des machines d’essai, sans console. Ne l’utilisez pas pour la première fois pendant une émission en direct, et sauvegardez d’abord vos réglages. Le plus court est le dépôt rpm, deb ou Arch décrit plus bas : OpenStentor se met alors à jour avec le système. Tous les fichiers sont aussi sur la [page des versions](https://github.com/BaptGosse/OpenStentor/releases).
+**C’est une version bêta (0.4.1).** Les paquets sont publiés, mais peu de choses ont été confirmées sur une vraie console, et les fichiers Windows, macOS et BSD n’ont été ouverts que sur des machines d’essai, sans console. Ne l’utilisez pas pour la première fois pendant une émission en direct, et sauvegardez d’abord vos réglages. Le plus court est le dépôt rpm, deb ou Arch décrit plus bas : OpenStentor se met alors à jour avec le système. Tous les fichiers sont aussi sur la [page des versions](https://github.com/BaptGosse/OpenStentor/releases).
 
 [Windows](#windows), [macOS](#macos), [FreeBSD](#freebsd), [OpenBSD, NetBSD et DragonFly](#openbsd-netbsd-and-dragonfly), ou Linux plus bas. Ce qui fonctionne sur chaque système est dans
 [platforms.md](platforms.md).
@@ -166,7 +166,7 @@ sudo dnf install baptgosse-release openstentor
 ```
 
 `dnf` affiche la clé et son empreinte la première fois et demande de l’importer : comparez-la avec celle ci-dessus.
-Avec dnf 4 (Fedora 40 et antérieures, famille Red Hat), la première commande est
+Avec dnf 4 (Fedora 40 et antérieures), la première commande est
 `sudo dnf config-manager --add-repo https://packages.baptgosse.eu/rpm/baptgosse.repo`.
 Sur Silverblue, Kinoite et Bazzite :
 `sudo curl -fsSLo /etc/yum.repos.d/baptgosse.repo https://packages.baptgosse.eu/rpm/baptgosse.repo && rpm-ostree install baptgosse-release openstentor`,
@@ -204,6 +204,31 @@ que `baptgosse-release` possède et met à jour.
 
 Désinstaller : `sudo pacman -Rns openstentor baptgosse-release`, supprimez les deux lignes `[baptgosse]` de
 `/etc/pacman.conf`, puis `sudo pacman-key --delete 81F9713FF802032E525D7450016A27829811841F`.
+
+### openSUSE Leap 16.0, Tumbleweed (x86-64, ARM64)
+
+```
+sudo zypper addrepo https://packages.baptgosse.eu/rpm-suse/baptgosse.repo
+sudo zypper install baptgosse-release openstentor
+```
+
+`zypper` montre la clé et son empreinte la première fois et demande s’il faut lui faire confiance : comparez-la avec celle ci-dessus.
+Vérifier la clé sans rien installer : `curl -fsSL https://packages.baptgosse.eu/rpm-suse/baptgosse.asc | gpg --show-keys --fingerprint`.
+
+Tout enlever : `sudo zypper remove openstentor baptgosse-release`.
+
+### AlmaLinux, Rocky Linux, CentOS Stream, RHEL 10 (x86-64, ARM64)
+
+```
+sudo dnf config-manager --add-repo https://packages.baptgosse.eu/rpm-el10/baptgosse.repo
+sudo dnf install baptgosse-release openstentor
+```
+
+Si `dnf` ne connaît pas `config-manager`, lancez d’abord `sudo dnf install dnf-plugins-core`. `dnf` demande ensuite d’importer la clé :
+comparez son empreinte avec celle ci-dessus. ffmpeg, qui convertit les sons, vient d’EPEL : `sudo dnf install epel-release`
+avant la seconde commande. Vérifier la clé sans rien installer : `curl -fsSL https://packages.baptgosse.eu/rpm-el10/baptgosse.asc | gpg --show-keys --fingerprint`.
+
+Tout enlever : `sudo dnf remove openstentor baptgosse-release`.
 
 ### Autres distributions
 
