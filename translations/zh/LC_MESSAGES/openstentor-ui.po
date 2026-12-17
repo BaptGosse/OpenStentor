@@ -2674,8 +2674,8 @@ msgid "Choose an empty pad or a sound pad."
 msgstr "请选择一个空的音效垫或声音类的音效垫。"
 
 #: crates/ui/ui/pages/pads/record.slint
-msgid "This pad already has a sound. The recording takes its place; you can undo it right after."
-msgstr "这个音效垫已经有声音。录音会取代它；之后可以立即撤销。"
+msgid "This pad already has a sound. The recording takes its place, and this cannot be undone: save that sound to this computer first if you want to keep it."
+msgstr "这个音效垫已经有声音。录音会取代它，而且无法撤销：如果想保留原来的声音，请先把它保存到这台电脑。"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Nothing reaches the console before you press the last key. The console's controls pause for a few seconds while the sound is sent."
@@ -3200,8 +3200,8 @@ msgid "Replace the sound of pad {}?"
 msgstr "替换音效垫 {} 的声音？"
 
 #: crates/ui/ui/pages/pads.slint
-msgid "The recording takes the place of the sound of this pad. The console's controls pause for a few seconds while it is sent. You can undo it right after."
-msgstr "录音将取代这个音效垫的声音。发送时，调音台的控件会暂停几秒钟。之后可以立即撤销。"
+msgid "The recording takes the place of the sound of this pad, and this cannot be undone: save that sound to this computer first if you want to keep it. The console's controls pause for a few seconds while the recording is sent."
+msgstr "录音将取代这个音效垫的声音，而且无法撤销：如果想保留原来的声音，请先把它保存到这台电脑。发送录音时，调音台的控件会暂停几秒钟。"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Replace the sound of pad {} now"
@@ -3225,6 +3225,22 @@ msgstr "立即丢弃这段录音"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Keep it"
+msgstr "保留"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Throw these recordings away?"
+msgstr "丢弃这些录音？"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "They are not on any pad yet. Once thrown away they cannot be brought back."
+msgstr "它们还不在任何音效垫上。丢弃后无法找回。"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Throw these recordings away now"
+msgstr "立即丢弃这些录音"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Keep them"
 msgstr "保留"
 
 #: crates/ui/ui/pages/pads.slint
@@ -6054,6 +6070,11 @@ msgstr "{console} - OpenStentor"
 
 #: app/src/desktop.rs
 #, rust-format
+msgid "The global shortcuts stopped working: your desktop ended them. Choose the keys again in the settings."
+msgstr "全局快捷键已停止工作：你的桌面结束了它们。请在设置中重新选择按键。"
+
+#: app/src/desktop.rs
+#, rust-format
 msgid "Through your desktop"
 msgstr "通过你的桌面环境"
 
@@ -8745,16 +8766,6 @@ msgstr "已存在"
 
 #: app/src/pages/pads/session.rs
 #, rust-format
-msgid "Failed, send it again"
-msgstr "失败，请重新发送"
-
-#: app/src/pages/pads/session.rs
-#, rust-format
-msgid "Not sent"
-msgstr "未发送"
-
-#: app/src/pages/pads/session.rs
-#, rust-format
 msgid "Cancelled. {done} of {total} done."
 msgstr "已取消。已完成 {done} 个，共 {total} 个。"
 
@@ -8782,6 +8793,16 @@ msgstr "声音没有保存。"
 #, rust-format
 msgid "{text} {count} of {total} done."
 msgstr "{text} 已完成 {count} 个，共 {total} 个。"
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "Failed, send it again"
+msgstr "失败，请重新发送"
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "Not sent"
+msgstr "未发送"
 
 #: app/src/pages/pads/session.rs
 #, rust-format
@@ -10211,8 +10232,8 @@ msgstr[0] "{n} 个通道已静音"
 
 #: app/src/platform/status_icon.rs
 #, rust-format
-msgid "Unmute everything"
-msgstr "取消全部静音"
+msgid "Put the channels back"
+msgstr "恢复通道"
 
 #: app/src/platform/status_icon.rs
 #, rust-format
@@ -10351,6 +10372,12 @@ msgstr "浅色"
 #, rust-format
 msgid "Dark"
 msgstr "深色"
+
+#: app/src/transfers.rs
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "there is no pad {pad_index}"
+msgstr "没有音效垫 {pad_index}"
 
 #: app/src/transfers.rs
 #, rust-format
@@ -12535,11 +12562,6 @@ msgstr "无法删除 {file}：{error}"
 
 #: crates/device/src/transfer.rs
 #, rust-format
-msgid "there is no pad {pad_index}"
-msgstr "没有音效垫 {pad_index}"
-
-#: crates/device/src/transfer.rs
-#, rust-format
 msgid "only sound pads can play a file"
 msgstr "只有声音类的音效垫能播放文件"
 
@@ -12770,3 +12792,13 @@ msgstr "12月"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{year}年{month}{day}日 {time}"
+
+#~ msgid "This pad already has a sound. The recording takes its place; you can undo it right after."
+#~ msgstr "这个音效垫已经有声音。录音会取代它；之后可以立即撤销。"
+
+#~ msgid "The recording takes the place of the sound of this pad. The console's controls pause for a few seconds while it is sent. You can undo it right after."
+#~ msgstr "录音将取代这个音效垫的声音。发送时，调音台的控件会暂停几秒钟。之后可以立即撤销。"
+
+#, rust-format
+#~ msgid "Unmute everything"
+#~ msgstr "取消全部静音"

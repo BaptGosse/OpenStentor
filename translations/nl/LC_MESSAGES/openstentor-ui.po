@@ -2676,8 +2676,8 @@ msgid "Choose an empty pad or a sound pad."
 msgstr "Kies een lege pad of een soundpad."
 
 #: crates/ui/ui/pages/pads/record.slint
-msgid "This pad already has a sound. The recording takes its place; you can undo it right after."
-msgstr "Deze pad heeft al een geluid. De opname neemt zijn plaats in; je kunt het meteen daarna ongedaan maken."
+msgid "This pad already has a sound. The recording takes its place, and this cannot be undone: save that sound to this computer first if you want to keep it."
+msgstr "Deze pad heeft al een geluid. De opname neemt zijn plaats in, en dat kun je niet ongedaan maken: sla dat geluid eerst op deze computer op als je het wilt houden."
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Nothing reaches the console before you press the last key. The console's controls pause for a few seconds while the sound is sent."
@@ -3202,8 +3202,8 @@ msgid "Replace the sound of pad {}?"
 msgstr "Het geluid van pad {} vervangen?"
 
 #: crates/ui/ui/pages/pads.slint
-msgid "The recording takes the place of the sound of this pad. The console's controls pause for a few seconds while it is sent. You can undo it right after."
-msgstr "De opname neemt de plaats in van het geluid van deze pad. De bediening van de console pauzeert een paar seconden terwijl ze wordt verstuurd. Je kunt het meteen daarna ongedaan maken."
+msgid "The recording takes the place of the sound of this pad, and this cannot be undone: save that sound to this computer first if you want to keep it. The console's controls pause for a few seconds while the recording is sent."
+msgstr "De opname neemt de plaats in van het geluid van deze pad, en dat kun je niet ongedaan maken: sla dat geluid eerst op deze computer op als je het wilt houden. De bediening van de console pauzeert een paar seconden terwijl de opname wordt verstuurd."
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Replace the sound of pad {} now"
@@ -3227,6 +3227,22 @@ msgstr "Deze opname nu weggooien"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Keep it"
+msgstr "Houden"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Throw these recordings away?"
+msgstr "Deze opnamen weggooien?"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "They are not on any pad yet. Once thrown away they cannot be brought back."
+msgstr "Ze staan nog op geen enkele pad. Eenmaal weggegooid krijg je ze niet terug."
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Throw these recordings away now"
+msgstr "Deze opnamen nu weggooien"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Keep them"
 msgstr "Houden"
 
 #: crates/ui/ui/pages/pads.slint
@@ -6065,6 +6081,11 @@ msgstr "{console}, OpenStentor"
 
 #: app/src/desktop.rs
 #, rust-format
+msgid "The global shortcuts stopped working: your desktop ended them. Choose the keys again in the settings."
+msgstr "De globale sneltoetsen werken niet meer: je bureaublad heeft ze beëindigd. Kies de toetsen opnieuw in de instellingen."
+
+#: app/src/desktop.rs
+#, rust-format
 msgid "Through your desktop"
 msgstr "Via je bureaublad"
 
@@ -8778,16 +8799,6 @@ msgstr "Staat er al"
 
 #: app/src/pages/pads/session.rs
 #, rust-format
-msgid "Failed, send it again"
-msgstr "Mislukt, verstuur het opnieuw"
-
-#: app/src/pages/pads/session.rs
-#, rust-format
-msgid "Not sent"
-msgstr "Niet verstuurd"
-
-#: app/src/pages/pads/session.rs
-#, rust-format
 msgid "Cancelled. {done} of {total} done."
 msgstr "Geannuleerd. {done} van {total} klaar."
 
@@ -8815,6 +8826,16 @@ msgstr "De geluiden zijn niet opgeslagen."
 #, rust-format
 msgid "{text} {count} of {total} done."
 msgstr "{text} {count} van {total} klaar."
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "Failed, send it again"
+msgstr "Mislukt, verstuur het opnieuw"
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "Not sent"
+msgstr "Niet verstuurd"
 
 #: app/src/pages/pads/session.rs
 #, rust-format
@@ -10256,8 +10277,8 @@ msgstr[1] "{n} kanalen gemute"
 
 #: app/src/platform/status_icon.rs
 #, rust-format
-msgid "Unmute everything"
-msgstr "Alles unmuten"
+msgid "Put the channels back"
+msgstr "Kanalen weer aanzetten"
 
 #: app/src/platform/status_icon.rs
 #, rust-format
@@ -10398,6 +10419,12 @@ msgstr "Licht"
 #, rust-format
 msgid "Dark"
 msgstr "Donker"
+
+#: app/src/transfers.rs
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "there is no pad {pad_index}"
+msgstr "pad {pad_index} bestaat niet"
 
 #: app/src/transfers.rs
 #, rust-format
@@ -12583,11 +12610,6 @@ msgstr "{file} kan niet worden verwijderd: {error}"
 
 #: crates/device/src/transfer.rs
 #, rust-format
-msgid "there is no pad {pad_index}"
-msgstr "pad {pad_index} bestaat niet"
-
-#: crates/device/src/transfer.rs
-#, rust-format
 msgid "only sound pads can play a file"
 msgstr "alleen soundpads kunnen een bestand afspelen"
 
@@ -12818,3 +12840,13 @@ msgstr "dec"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "This pad already has a sound. The recording takes its place; you can undo it right after."
+#~ msgstr "Deze pad heeft al een geluid. De opname neemt zijn plaats in; je kunt het meteen daarna ongedaan maken."
+
+#~ msgid "The recording takes the place of the sound of this pad. The console's controls pause for a few seconds while it is sent. You can undo it right after."
+#~ msgstr "De opname neemt de plaats in van het geluid van deze pad. De bediening van de console pauzeert een paar seconden terwijl ze wordt verstuurd. Je kunt het meteen daarna ongedaan maken."
+
+#, rust-format
+#~ msgid "Unmute everything"
+#~ msgstr "Alles unmuten"

@@ -374,17 +374,24 @@ Unter Einstellungen, Tastenkürzel steht, was jedes Kürzel tut:
 |---|---|
 | Aufnahme starten oder beenden | `openstentor record toggle` |
 | Marker setzen | `openstentor record marker` |
-| Alles stummschalten (Notfall); ein zweiter Druck stellt wieder her, was vorher stumm war | `openstentor mute-all toggle` |
+| Alles stummschalten (Notfall); ein zweiter Druck hebt die Stummschaltung der Kanäle auf, die er stummgeschaltet hat | `openstentor mute-all toggle` |
 | Kanal 1 bis 9 stummschalten oder wieder einschalten | `openstentor channel N mute toggle` |
 | Pad 1 bis 8 der angezeigten Bank drücken | `openstentor pad shown N` |
 | Kanal 1 bis 6 abhören | `openstentor channel N listen toggle` |
+
+Alles stummschalten merkt sich für jede Konsole die Kanäle, die es stummschaltet. Solange einige davon noch stumm
+sind, schaltet der nächste Druck genau diese wieder ein und sonst nichts: Ein Kanal, den du selbst stummgeschaltet
+hast, bleibt stumm, und einer, den du seitdem geöffnet hast, wird nicht erneut stummgeschaltet. Hast du alle Kanäle
+selbst stummgeschaltet, bewirkt ein Druck nichts. Der Befehl hat kein solches Gedächtnis: Sind alle Kanäle stumm,
+schaltet `mute-all toggle` sie alle wieder ein.
 
 Zu Anfang ist keine Taste gesetzt, und OpenStentor wählt nie eine aus. Wo der Desktop das GlobalShortcuts-Portal
 anbietet (GNOME 48 und neuer, KDE, unter Wayland und oft auch unter X11), registriert die Schaltfläche „Tasten wählen“
 die Kürzel, und der Desktop zeigt seinen eigenen Dialog, in dem du jede Taste wählst. Der Desktop merkt sie sich, und
 einmal gewählt, werden sie bei jedem Start neu registriert. Ein Tastendruck ist eine einzige Aktion, auch wenn das
-Fenster den Fokus hat und ihn ebenfalls hört: Dieselbe Aktion, die innerhalb von 0,4 s zweimal gehört wird, läuft
-nur einmal.
+Fenster den Fokus hat und ihn ebenfalls hört: Dieselbe Aktion, die innerhalb von 0,4 s zweimal gehört wird, läuft nur
+einmal, und eine gehaltene Taste wirkt nur einmal. Startet das Portal neu, werden die Kürzel neu registriert; beendet
+der Desktop sie, sagen es das Fenster und die Einstellungen.
 
 Unter Windows, macOS und auf Desktops ohne das Portal setzt OpenStentor noch kein Kürzel selbst. Die Seite sagt das
 und nennt den genauen Befehl jeder Aktion mit einer Schaltfläche Kopieren: Binde ihn in den Tastatureinstellungen
@@ -393,9 +400,9 @@ deines Systems. Bei einem Flatpak lautet der Befehl `flatpak run --command=opens
 ### Das Symbol im Benachrichtigungsbereich
 
 Solange die Anwendung im Hintergrund bleibt (Einstellungen, Im Hintergrund), ist ihr Symbol eine rote Scheibe, während
-eine Aufnahme läuft, eine orange, wenn alle Kanäle stummgeschaltet sind, und eine graue, wenn eine Konsole weg ist; der
-Tooltip sagt es in deiner Sprache. Das Menü enthält den Zustand, Aufnahme starten oder Aufnahme beenden, Alles
-stummschalten oder Alles wieder einschalten, Marker setzen, OpenStentor anzeigen und Beenden.
+eine Aufnahme läuft, eine orange, wenn alle Kanäle stummgeschaltet sind, und eine graue, wenn eine Konsole weg ist;
+der Tooltip sagt es in deiner Sprache. Das Menü enthält den Zustand, Aufnahme starten oder Aufnahme beenden, Alles
+stummschalten oder Kanäle wieder einschalten, Marker setzen, OpenStentor anzeigen und Beenden.
 
 GNOME zeichnet ohne seine Erweiterung „AppIndicator and KStatusNotifierItem Support“ kein solches Symbol. Wird keine
 gefunden, sagen das die Einstellungen, und das Schließen des Fensters beendet die Anwendung, statt sie in einem

@@ -2676,8 +2676,8 @@ msgid "Choose an empty pad or a sound pad."
 msgstr "[Çhööšé áñ émptý pád ör á šöüñd pád. ñöñöé ñöÿñö ñ]"
 
 #: crates/ui/ui/pages/pads/record.slint
-msgid "This pad already has a sound. The recording takes its place; you can undo it right after."
-msgstr "[Thíš pád álréádý háš á šöüñd. Thé réçördíñg tákéš ítš pláçé; ýöü çáñ üñdö ít ríght áftér. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñö]"
+msgid "This pad already has a sound. The recording takes its place, and this cannot be undone: save that sound to this computer first if you want to keep it."
+msgstr "[Thíš pád álréádý háš á šöüñd. Thé réçördíñg tákéš ítš pláçé, áñd thíš çáññöt bé üñdöñé: šávé thát šöüñd tö thíš çömpütér fíršt íf ýöü wáñt tö kéép ít. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñö]"
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Nothing reaches the console before you press the last key. The console's controls pause for a few seconds while the sound is sent."
@@ -3202,8 +3202,8 @@ msgid "Replace the sound of pad {}?"
 msgstr "[Répláçé thé šöüñd öf pád {}? ñöñöé ñöÿ]"
 
 #: crates/ui/ui/pages/pads.slint
-msgid "The recording takes the place of the sound of this pad. The console's controls pause for a few seconds while it is sent. You can undo it right after."
-msgstr "[Thé réçördíñg tákéš thé pláçé öf thé šöüñd öf thíš pád. Thé çöñšölé'š çöñtrölš páüšé för á féw šéçöñdš whílé ít íš šéñt. Ýöü çáñ üñdö ít ríght áftér. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñö]"
+msgid "The recording takes the place of the sound of this pad, and this cannot be undone: save that sound to this computer first if you want to keep it. The console's controls pause for a few seconds while the recording is sent."
+msgstr "[Thé réçördíñg tákéš thé pláçé öf thé šöüñd öf thíš pád, áñd thíš çáññöt bé üñdöñé: šávé thát šöüñd tö thíš çömpütér fíršt íf ýöü wáñt tö kéép ít. Thé çöñšölé'š çöñtrölš páüšé för á féw šéçöñdš whílé thé réçördíñg íš šéñt. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñöñ öéñöÿ ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ]"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Replace the sound of pad {} now"
@@ -3228,6 +3228,22 @@ msgstr "[Thröw thíš réçördíñg áwáý ñöw ñöñöé ñöÿñö]"
 #: crates/ui/ui/pages/pads.slint
 msgid "Keep it"
 msgstr "[Kéép ít ñöñöé]"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Throw these recordings away?"
+msgstr "[Thröw théšé réçördíñgš áwáý? ñöñöé ñöÿñö]"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "They are not on any pad yet. Once thrown away they cannot be brought back."
+msgstr "[Théý áré ñöt öñ áñý pád ýét. Öñçé thröwñ áwáý théý çáññöt bé bröüght báçk. ñöñöé ñöÿñö ñöéñö ÿñöñö éñö]"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Throw these recordings away now"
+msgstr "[Thröw théšé réçördíñgš áwáý ñöw ñöñöé ñöÿñö ñ]"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Keep them"
+msgstr "[Kéép thém ñöñöé ñ]"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Make it a {} pad?"
@@ -6065,6 +6081,11 @@ msgstr "[{console}, ÖpéñŠtéñtör ñöñöé ñö]"
 
 #: app/src/desktop.rs
 #, rust-format
+msgid "The global shortcuts stopped working: your desktop ended them. Choose the keys again in the settings."
+msgstr "[Thé glöbál šhörtçütš štöppéd wörkíñg: ýöür déšktöp éñdéd thém. Çhööšé thé kéýš ágáíñ íñ thé šéttíñgš. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöéñ öÿñ]"
+
+#: app/src/desktop.rs
+#, rust-format
 msgid "Through your desktop"
 msgstr "[Thröügh ýöür déšktöp ñöñöé ñö]"
 
@@ -8778,16 +8799,6 @@ msgstr "[Álréádý théré ñöñöé]"
 
 #: app/src/pages/pads/session.rs
 #, rust-format
-msgid "Failed, send it again"
-msgstr "[Fáíléd, šéñd ít ágáíñ ñöñöé ñö]"
-
-#: app/src/pages/pads/session.rs
-#, rust-format
-msgid "Not sent"
-msgstr "[Ñöt šéñt ñöñöé ñ]"
-
-#: app/src/pages/pads/session.rs
-#, rust-format
 msgid "Cancelled. {done} of {total} done."
 msgstr "[Çáñçélléd. {done} öf {total} döñé. ñöñöé ñöÿñö]"
 
@@ -8815,6 +8826,16 @@ msgstr "[Thé šöüñdš wéré ñöt šávéd. ñöñöé ñöÿ]"
 #, rust-format
 msgid "{text} {count} of {total} done."
 msgstr "[{text} {count} öf {total} döñé. ñöñöé ñöÿ]"
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "Failed, send it again"
+msgstr "[Fáíléd, šéñd ít ágáíñ ñöñöé ñö]"
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "Not sent"
+msgstr "[Ñöt šéñt ñöñöé ñ]"
 
 #: app/src/pages/pads/session.rs
 #, rust-format
@@ -10256,8 +10277,8 @@ msgstr[1] "[{n} çháññélš mütéd ñöñöé ñ]"
 
 #: app/src/platform/status_icon.rs
 #, rust-format
-msgid "Unmute everything"
-msgstr "[Üñmüté évérýthíñg ñöñöé ñ]"
+msgid "Put the channels back"
+msgstr "[Püt thé çháññélš báçk ñöñöé ñö]"
 
 #: app/src/platform/status_icon.rs
 #, rust-format
@@ -10398,6 +10419,12 @@ msgstr "[Líght ñöñö]"
 #, rust-format
 msgid "Dark"
 msgstr "[Dárk ñöñ]"
+
+#: app/src/transfers.rs
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "there is no pad {pad_index}"
+msgstr "[théré íš ñö pád {pad_index} ñöñöé ñöÿ]"
 
 #: app/src/transfers.rs
 #, rust-format
@@ -12582,11 +12609,6 @@ msgstr "[çáññöt flüšh {file}: {error} ñöñöé ñöÿ]"
 #, rust-format
 msgid "cannot delete {file}: {error}"
 msgstr "[çáññöt délété {file}: {error} ñöñöé ñöÿ]"
-
-#: crates/device/src/transfer.rs
-#, rust-format
-msgid "there is no pad {pad_index}"
-msgstr "[théré íš ñö pád {pad_index} ñöñöé ñöÿ]"
 
 #: crates/device/src/transfer.rs
 #, rust-format

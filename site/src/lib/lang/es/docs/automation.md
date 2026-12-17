@@ -375,16 +375,23 @@ Ajustes, Atajos de teclado indica lo que hace cada atajo:
 |---|---|
 | Iniciar o detener la grabación | `openstentor record toggle` |
 | Añadir un marcador | `openstentor record marker` |
-| Silenciar todo (emergencia); una segunda pulsación devuelve lo que estaba silenciado antes | `openstentor mute-all toggle` |
+| Silenciar todo (emergencia); una segunda pulsación reactiva los canales que había silenciado | `openstentor mute-all toggle` |
 | Silenciar o reactivar el canal 1 a 9 | `openstentor channel N mute toggle` |
 | Pulsar el pad 1 a 8 del banco mostrado | `openstentor pad shown N` |
 | Escuchar el canal 1 a 6 | `openstentor channel N listen toggle` |
+
+Silenciar todo recuerda, para cada consola, los canales que silencia. Mientras algunos sigan silenciados, la siguiente
+pulsación reactiva esos y nada más: un canal que silenciaste tú sigue silenciado, y uno que has abierto desde entonces
+no se vuelve a silenciar. Si silenciaste tú todos los canales, una pulsación no hace nada. El comando no tiene esa
+memoria: cuando todos los canales están silenciados, `mute-all toggle` los reactiva todos.
 
 Al principio no hay ninguna tecla definida, y OpenStentor nunca elige una. Donde el escritorio ofrece el portal
 GlobalShortcuts (GNOME 48 y posteriores, KDE, en Wayland y a menudo en X11), el botón «Elegir las teclas» registra los
 atajos y el escritorio muestra su propio diálogo, donde eliges cada tecla. El escritorio las conserva y, una vez
 elegidas, se registran de nuevo en cada inicio. Pulsar una tecla es una sola acción, aunque la ventana tenga el foco y
-también la oiga: la misma acción oída dos veces en menos de 0,4 s se ejecuta una sola vez.
+también la oiga: la misma acción oída dos veces en menos de 0,4 s se ejecuta una sola vez, y una tecla mantenida
+pulsada actúa una sola vez. Cuando el portal se reinicia, los atajos se registran de nuevo; cuando el escritorio los
+cierra, la ventana y los ajustes lo dicen.
 
 En Windows, macOS y en los escritorios sin el portal, OpenStentor todavía no define ningún atajo por sí mismo. La página
 lo dice y da el comando exacto de cada acción con un botón Copiar: asócialo en los ajustes de teclado de tu sistema. Con
@@ -395,7 +402,7 @@ un Flatpak, el comando es `flatpak run --command=openstentor io.github.baptgosse
 Mientras la aplicación se queda en segundo plano (Ajustes, Segundo plano), su icono es un disco rojo durante una
 grabación, naranja cuando todos los canales están silenciados y gris cuando una consola está ausente; su información
 emergente lo dice en tu idioma. Su menú contiene el estado, Iniciar grabación o Detener la grabación, Silenciar todo o
-Reactivar todo, Añadir un marcador, Mostrar OpenStentor y Salir.
+Reactivar los canales, Añadir un marcador, Mostrar OpenStentor y Salir.
 
 GNOME no dibuja ningún icono de ese tipo sin su extensión «AppIndicator and KStatusNotifierItem Support». Cuando no
 encuentra ninguna, Ajustes lo dice, y cerrar la ventana cierra la aplicación en lugar de esconderla en un área de

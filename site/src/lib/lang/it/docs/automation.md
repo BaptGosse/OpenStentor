@@ -373,17 +373,23 @@ Impostazioni, Scorciatoie da tastiera elenca che cosa fa ogni scorciatoia:
 |---|---|
 | Avvia o ferma la registrazione | `openstentor record toggle` |
 | Aggiungi un marker | `openstentor record marker` |
-| Tutto in mute (emergenza); una seconda pressione rimette ciò che prima era in mute | `openstentor mute-all toggle` |
+| Tutto in mute (emergenza); una seconda pressione riattiva i canali che aveva messo in mute | `openstentor mute-all toggle` |
 | Metti in mute o riattiva il canale da 1 a 9 | `openstentor channel N mute toggle` |
 | Premi il pad da 1 a 8 del banco mostrato | `openstentor pad shown N` |
 | Ascolta il canale da 1 a 6 | `openstentor channel N listen toggle` |
+
+Tutto in mute ricorda, per ogni console, i canali che mette in mute. Finché alcuni sono ancora in mute, la pressione
+successiva riattiva quelli e nient’altro: un canale che hai messo in mute tu resta in mute, e uno che hai riaperto nel
+frattempo non torna in mute. Se hai messo in mute tutti i canali tu, una pressione non fa nulla. Il comando non ha
+questa memoria: quando tutti i canali sono in mute, `mute-all toggle` li riattiva tutti.
 
 All’inizio nessun tasto è impostato, e OpenStentor non ne sceglie mai uno. Dove il desktop offre il portale
 GlobalShortcuts (GNOME 48 e successivi, KDE, su Wayland e spesso su X11), il pulsante «Scegli i tasti» registra le
 scorciatoie e il desktop mostra una finestra tutta sua, in cui scegli ogni tasto. Il desktop le conserva e, una volta
 scelti, i tasti vengono registrati di nuovo a ogni avvio. La pressione di un tasto è una sola azione, anche se la
 finestra ha il focus e la sente a sua volta: la stessa azione sentita due volte entro 0,4 s viene eseguita una volta
-sola.
+sola, e un tasto tenuto premuto agisce una volta sola. Quando il portale si riavvia, le scorciatoie vengono registrate
+di nuovo; quando il desktop le chiude, la finestra e le impostazioni lo dicono.
 
 Su Windows, su macOS e sui desktop senza il portale, OpenStentor non imposta ancora alcuna scorciatoia da sé. La pagina
 lo dice e dà il comando esatto di ogni azione con un pulsante Copia: associalo nelle impostazioni della tastiera del
@@ -394,7 +400,7 @@ tuo sistema. Con un Flatpak il comando è `flatpak run --command=openstentor io.
 Finché l’applicazione resta in background (Impostazioni, In background), la sua icona è un disco rosso durante una
 registrazione, arancione quando tutti i canali sono in mute e grigio quando una console è assente; il suggerimento
 dice la stessa cosa nella tua lingua. Il suo menu contiene lo stato, Avvia la registrazione o Ferma la registrazione,
-Tutto in mute o Riattiva tutto, Aggiungi un marker, Mostra OpenStentor ed Esci.
+Tutto in mute o Riattiva i canali, Aggiungi un marker, Mostra OpenStentor ed Esci.
 
 GNOME non disegna alcuna icona del genere senza la sua estensione «AppIndicator and KStatusNotifierItem Support».
 Quando non ne trova nessuna, Impostazioni lo dice, e chiudere la finestra chiude l’applicazione invece di nasconderla

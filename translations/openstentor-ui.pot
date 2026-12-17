@@ -2675,7 +2675,7 @@ msgid "Choose an empty pad or a sound pad."
 msgstr ""
 
 #: crates/ui/ui/pages/pads/record.slint
-msgid "This pad already has a sound. The recording takes its place; you can undo it right after."
+msgid "This pad already has a sound. The recording takes its place, and this cannot be undone: save that sound to this computer first if you want to keep it."
 msgstr ""
 
 #: crates/ui/ui/pages/pads/record.slint
@@ -3201,7 +3201,7 @@ msgid "Replace the sound of pad {}?"
 msgstr ""
 
 #: crates/ui/ui/pages/pads.slint
-msgid "The recording takes the place of the sound of this pad. The console's controls pause for a few seconds while it is sent. You can undo it right after."
+msgid "The recording takes the place of the sound of this pad, and this cannot be undone: save that sound to this computer first if you want to keep it. The console's controls pause for a few seconds while the recording is sent."
 msgstr ""
 
 #: crates/ui/ui/pages/pads.slint
@@ -3226,6 +3226,22 @@ msgstr ""
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Keep it"
+msgstr ""
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Throw these recordings away?"
+msgstr ""
+
+#: crates/ui/ui/pages/pads.slint
+msgid "They are not on any pad yet. Once thrown away they cannot be brought back."
+msgstr ""
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Throw these recordings away now"
+msgstr ""
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Keep them"
 msgstr ""
 
 #: crates/ui/ui/pages/pads.slint
@@ -6064,6 +6080,11 @@ msgstr ""
 
 #: app/src/desktop.rs
 #, rust-format
+msgid "The global shortcuts stopped working: your desktop ended them. Choose the keys again in the settings."
+msgstr ""
+
+#: app/src/desktop.rs
+#, rust-format
 msgid "Through your desktop"
 msgstr ""
 
@@ -8774,16 +8795,6 @@ msgstr ""
 
 #: app/src/pages/pads/session.rs
 #, rust-format
-msgid "Failed, send it again"
-msgstr ""
-
-#: app/src/pages/pads/session.rs
-#, rust-format
-msgid "Not sent"
-msgstr ""
-
-#: app/src/pages/pads/session.rs
-#, rust-format
 msgid "Cancelled. {done} of {total} done."
 msgstr ""
 
@@ -8810,6 +8821,16 @@ msgstr ""
 #: app/src/pages/pads/session.rs
 #, rust-format
 msgid "{text} {count} of {total} done."
+msgstr ""
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "Failed, send it again"
+msgstr ""
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "Not sent"
 msgstr ""
 
 #: app/src/pages/pads/session.rs
@@ -10252,7 +10273,7 @@ msgstr[1] ""
 
 #: app/src/platform/status_icon.rs
 #, rust-format
-msgid "Unmute everything"
+msgid "Put the channels back"
 msgstr ""
 
 #: app/src/platform/status_icon.rs
@@ -10393,6 +10414,12 @@ msgstr ""
 #: app/src/theme.rs
 #, rust-format
 msgid "Dark"
+msgstr ""
+
+#: app/src/transfers.rs
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "there is no pad {pad_index}"
 msgstr ""
 
 #: app/src/transfers.rs
@@ -12575,11 +12602,6 @@ msgstr ""
 #: crates/device/src/transfer.rs
 #, rust-format
 msgid "cannot delete {file}: {error}"
-msgstr ""
-
-#: crates/device/src/transfer.rs
-#, rust-format
-msgid "there is no pad {pad_index}"
 msgstr ""
 
 #: crates/device/src/transfer.rs

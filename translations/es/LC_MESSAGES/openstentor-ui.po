@@ -2676,8 +2676,8 @@ msgid "Choose an empty pad or a sound pad."
 msgstr "Elige un pad vacío o un pad de sonido."
 
 #: crates/ui/ui/pages/pads/record.slint
-msgid "This pad already has a sound. The recording takes its place; you can undo it right after."
-msgstr "Este pad ya tiene un sonido. La grabación ocupa su lugar; puedes deshacerlo justo después."
+msgid "This pad already has a sound. The recording takes its place, and this cannot be undone: save that sound to this computer first if you want to keep it."
+msgstr "Este pad ya tiene un sonido. La grabación ocupa su lugar y esto no se puede deshacer: guarda antes ese sonido en este PC si quieres conservarlo."
 
 #: crates/ui/ui/pages/pads/record.slint
 msgid "Nothing reaches the console before you press the last key. The console's controls pause for a few seconds while the sound is sent."
@@ -3202,8 +3202,8 @@ msgid "Replace the sound of pad {}?"
 msgstr "¿Sustituir el sonido del pad {}?"
 
 #: crates/ui/ui/pages/pads.slint
-msgid "The recording takes the place of the sound of this pad. The console's controls pause for a few seconds while it is sent. You can undo it right after."
-msgstr "La grabación ocupa el lugar del sonido de este pad. Los controles de la consola se pausan unos segundos mientras se envía. Puedes deshacerlo justo después."
+msgid "The recording takes the place of the sound of this pad, and this cannot be undone: save that sound to this computer first if you want to keep it. The console's controls pause for a few seconds while the recording is sent."
+msgstr "La grabación ocupa el lugar del sonido de este pad y esto no se puede deshacer: guarda antes ese sonido en este PC si quieres conservarlo. Los controles de la consola se pausan unos segundos mientras se envía la grabación."
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Replace the sound of pad {} now"
@@ -3228,6 +3228,22 @@ msgstr "Descartar ahora esta grabación"
 #: crates/ui/ui/pages/pads.slint
 msgid "Keep it"
 msgstr "Conservarla"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Throw these recordings away?"
+msgstr "¿Descartar estas grabaciones?"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "They are not on any pad yet. Once thrown away they cannot be brought back."
+msgstr "Todavía no están en ningún pad. Una vez descartadas, no se pueden recuperar."
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Throw these recordings away now"
+msgstr "Descartar ahora estas grabaciones"
+
+#: crates/ui/ui/pages/pads.slint
+msgid "Keep them"
+msgstr "Conservarlas"
 
 #: crates/ui/ui/pages/pads.slint
 msgid "Make it a {} pad?"
@@ -6065,6 +6081,11 @@ msgstr "{console}, OpenStentor"
 
 #: app/src/desktop.rs
 #, rust-format
+msgid "The global shortcuts stopped working: your desktop ended them. Choose the keys again in the settings."
+msgstr "Los atajos globales han dejado de funcionar: tu escritorio los ha cerrado. Elige de nuevo las teclas en los ajustes."
+
+#: app/src/desktop.rs
+#, rust-format
 msgid "Through your desktop"
 msgstr "A través de tu escritorio"
 
@@ -8778,16 +8799,6 @@ msgstr "Ya estaba ahí"
 
 #: app/src/pages/pads/session.rs
 #, rust-format
-msgid "Failed, send it again"
-msgstr "Falló, envíalo de nuevo"
-
-#: app/src/pages/pads/session.rs
-#, rust-format
-msgid "Not sent"
-msgstr "No enviado"
-
-#: app/src/pages/pads/session.rs
-#, rust-format
 msgid "Cancelled. {done} of {total} done."
 msgstr "Cancelado. {done} de {total} hechos."
 
@@ -8815,6 +8826,16 @@ msgstr "Los sonidos no se guardaron."
 #, rust-format
 msgid "{text} {count} of {total} done."
 msgstr "{text} {count} de {total} hechos."
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "Failed, send it again"
+msgstr "Falló, envíalo de nuevo"
+
+#: app/src/pages/pads/session.rs
+#, rust-format
+msgid "Not sent"
+msgstr "No enviado"
 
 #: app/src/pages/pads/session.rs
 #, rust-format
@@ -10256,8 +10277,8 @@ msgstr[1] "{n} canales silenciados"
 
 #: app/src/platform/status_icon.rs
 #, rust-format
-msgid "Unmute everything"
-msgstr "Quitar el silencio de todo"
+msgid "Put the channels back"
+msgstr "Reactivar los canales"
 
 #: app/src/platform/status_icon.rs
 #, rust-format
@@ -10398,6 +10419,12 @@ msgstr "Claro"
 #, rust-format
 msgid "Dark"
 msgstr "Oscuro"
+
+#: app/src/transfers.rs
+#: crates/device/src/transfer.rs
+#, rust-format
+msgid "there is no pad {pad_index}"
+msgstr "no existe el pad {pad_index}"
 
 #: app/src/transfers.rs
 #, rust-format
@@ -12583,11 +12610,6 @@ msgstr "no se puede eliminar {file}: {error}"
 
 #: crates/device/src/transfer.rs
 #, rust-format
-msgid "there is no pad {pad_index}"
-msgstr "no existe el pad {pad_index}"
-
-#: crates/device/src/transfer.rs
-#, rust-format
 msgid "only sound pads can play a file"
 msgstr "solo los pads de sonido pueden reproducir un archivo"
 
@@ -12818,3 +12840,13 @@ msgstr "dic"
 msgctxt "date and time"
 msgid "{day} {month} {year}, {time}"
 msgstr "{day} {month} {year}, {time}"
+
+#~ msgid "This pad already has a sound. The recording takes its place; you can undo it right after."
+#~ msgstr "Este pad ya tiene un sonido. La grabación ocupa su lugar; puedes deshacerlo justo después."
+
+#~ msgid "The recording takes the place of the sound of this pad. The console's controls pause for a few seconds while it is sent. You can undo it right after."
+#~ msgstr "La grabación ocupa el lugar del sonido de este pad. Los controles de la consola se pausan unos segundos mientras se envía. Puedes deshacerlo justo después."
+
+#, rust-format
+#~ msgid "Unmute everything"
+#~ msgstr "Quitar el silencio de todo"

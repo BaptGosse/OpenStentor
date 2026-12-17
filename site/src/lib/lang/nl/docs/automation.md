@@ -375,16 +375,23 @@ Instellingen, Sneltoetsen toont wat elke sneltoets doet:
 |---|---|
 | Opname starten of stoppen | `openstentor record toggle` |
 | Marker toevoegen | `openstentor record marker` |
-| Alles op mute (noodgeval); een tweede druk zet terug wat eerst gemute was | `openstentor mute-all toggle` |
+| Alles op mute (noodgeval); een tweede druk zet de kanalen die hij gemute heeft weer aan | `openstentor mute-all toggle` |
 | Kanaal 1 tot en met 9 muten of weer aanzetten | `openstentor channel N mute toggle` |
 | Pad 1 tot en met 8 van de getoonde bank indrukken | `openstentor pad shown N` |
 | Kanaal 1 tot en met 6 beluisteren | `openstentor channel N listen toggle` |
 
-In het begin is er geen toets ingesteld, en OpenStentor kiest er nooit een. Waar het bureaublad het GlobalShortcuts-portaal
-aanbiedt (GNOME 48 en nieuwer, KDE, onder Wayland en vaak ook onder X11), registreert de knop "Toetsen kiezen" de
-sneltoetsen en toont het bureaublad zijn eigen dialoog, waarin je elke toets kiest. Het bureaublad onthoudt ze, en eenmaal
-gekozen worden ze bij elke start opnieuw geregistreerd. Een toetsdruk is één actie, ook als het venster de focus heeft en
-hem ook hoort: dezelfde actie die binnen 0,4 s twee keer gehoord wordt, wordt één keer uitgevoerd.
+Alles op mute onthoudt per console welke kanalen het mutet. Zolang er daarvan nog gemute zijn, zet de volgende druk
+alleen die weer aan en verder niets: een kanaal dat je zelf gemute hebt, blijft gemute, en een kanaal dat je sindsdien
+hebt geopend, wordt niet opnieuw gemute. Heb je alle kanalen zelf gemute, dan doet een druk niets. De opdracht heeft
+dat geheugen niet: zijn alle kanalen gemute, dan zet `mute-all toggle` ze allemaal weer aan.
+
+In het begin is er geen toets ingesteld, en OpenStentor kiest er nooit een. Waar het bureaublad het
+GlobalShortcuts-portaal aanbiedt (GNOME 48 en nieuwer, KDE, onder Wayland en vaak ook onder X11), registreert de knop
+"Toetsen kiezen" de sneltoetsen en toont het bureaublad zijn eigen dialoog, waarin je elke toets kiest. Het bureaublad
+onthoudt ze, en eenmaal gekozen worden ze bij elke start opnieuw geregistreerd. Een toetsdruk is één actie, ook als
+het venster de focus heeft en hem ook hoort: dezelfde actie die binnen 0,4 s twee keer gehoord wordt, wordt één keer
+uitgevoerd, en een ingedrukt gehouden toets werkt één keer. Start het portaal opnieuw, dan worden de sneltoetsen
+opnieuw geregistreerd; beëindigt het bureaublad ze, dan zeggen het venster en de instellingen dat.
 
 Op Windows, macOS en bureaubladen zonder het portaal stelt OpenStentor zelf nog geen sneltoets in. De pagina zegt dat en
 geeft de exacte opdracht van elke actie met een knop Kopiëren: koppel hem in de toetsenbordinstellingen van je systeem.
@@ -394,7 +401,7 @@ Bij een Flatpak is de opdracht `flatpak run --command=openstentor io.github.bapt
 
 Zolang de app op de achtergrond blijft (Instellingen, Op de achtergrond), is het pictogram een rode schijf tijdens een
 opname, een oranje als alle kanalen gemute zijn en een grijze als een console weg is; de tooltip zegt het in je eigen
-taal. Het menu bevat de toestand, Opname starten of Opname stoppen, Alles op mute of Alles weer aanzetten, Marker
+taal. Het menu bevat de toestand, Opname starten of Opname stoppen, Alles op mute of Kanalen weer aanzetten, Marker
 toevoegen, OpenStentor tonen en Afsluiten.
 
 GNOME tekent zonder zijn extensie "AppIndicator and KStatusNotifierItem Support" geen pictogram. Wordt er geen gevonden,

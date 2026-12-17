@@ -373,16 +373,22 @@ Indstillinger, Tastaturgenveje viser, hvad hver genvej gør:
 |---|---|
 | Start eller stop optagelse | `openstentor record toggle` |
 | Tilføj en markør | `openstentor record marker` |
-| Mute alt (nødsituation); et andet tryk sætter tilbage, hvad der var mutet før | `openstentor mute-all toggle` |
+| Mute alt (nødsituation); et andet tryk slår lyden til igen på de kanaler, det mutede | `openstentor mute-all toggle` |
 | Mute eller slå lyden til på kanal 1 til 9 | `openstentor channel N mute toggle` |
 | Tryk på pad 1 til 8 i den viste bank | `openstentor pad shown N` |
 | Lyt til kanal 1 til 6 | `openstentor channel N listen toggle` |
 
-Først er ingen tast sat, og OpenStentor vælger aldrig en. Hvor skrivebordet tilbyder portalen GlobalShortcuts (GNOME 48
-og nyere, KDE, under Wayland og ofte under X11), registrerer knappen »Vælg taster« genvejene, og skrivebordet viser sin
-egen dialog, hvor du vælger hver tast. Skrivebordet husker dem, og når de er valgt, registreres de igen ved hver start.
-Et tastetryk er én handling, også selv om vinduet har fokus og hører det med: den samme handling, der høres to gange
-inden for 0,4 s, udføres én gang.
+Mute alt husker for hver konsol de kanaler, det muter. Så længe nogle af dem stadig er mutet, slår det næste tryk
+lyden til på dem og intet andet: en kanal, du selv har mutet, forbliver mutet, og en, du har åbnet siden, mutes ikke
+igen. Har du selv mutet alle kanaler, gør et tryk ingenting. Kommandoen har ikke den hukommelse: når alle kanaler er
+mutet, slår `mute-all toggle` lyden til på dem alle.
+
+Først er ingen tast sat, og OpenStentor vælger aldrig en. Hvor skrivebordet tilbyder portalen GlobalShortcuts (GNOME
+48 og nyere, KDE, under Wayland og ofte under X11), registrerer knappen »Vælg taster« genvejene, og skrivebordet viser
+sin egen dialog, hvor du vælger hver tast. Skrivebordet husker dem, og når de er valgt, registreres de igen ved hver
+start. Et tastetryk er én handling, også selv om vinduet har fokus og hører det med: den samme handling, der høres to
+gange inden for 0,4 s, udføres én gang, og en tast, der holdes nede, virker én gang. Når portalen starter igen,
+registreres genvejene igen; når skrivebordet afslutter dem, siger vinduet og indstillingerne det.
 
 På Windows, macOS og skriveborde uden portalen sætter OpenStentor endnu ingen genvej selv. Siden siger det og giver den
 præcise kommando for hver handling med en knap, Kopiér: knyt den til en tast i dit systems tastaturindstillinger. Med en
@@ -392,7 +398,7 @@ Flatpak er kommandoen `flatpak run --command=openstentor io.github.baptgosse.Ope
 
 Så længe programmet bliver i baggrunden (Indstillinger, Baggrund), er dets ikon en rød skive, mens en optagelse kører,
 en orange, når alle kanaler er mutet, og en grå, når en konsol er væk; værktøjstippet siger det på dit sprog. Menuen
-rummer tilstanden, Start optagelse eller Stop optagelsen, Mute alt eller Slå lyden til overalt, Tilføj en markør, Vis
+rummer tilstanden, Start optagelse eller Stop optagelsen, Mute alt eller Slå kanalerne til igen, Tilføj en markør, Vis
 OpenStentor og Afslut.
 
 GNOME tegner intet sådant ikon uden sin udvidelse »AppIndicator and KStatusNotifierItem Support«. Når ingen findes,

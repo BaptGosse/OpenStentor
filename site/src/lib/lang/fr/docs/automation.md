@@ -375,17 +375,24 @@ Réglages, Raccourcis clavier indique ce que fait chaque raccourci :
 |---|---|
 | Démarrer ou arrêter l’enregistrement | `openstentor record toggle` |
 | Ajouter un marqueur | `openstentor record marker` |
-| Tout mettre en muet (urgence) ; un second appui remet ce qui était en muet avant | `openstentor mute-all toggle` |
+| Tout mettre en muet (urgence) ; un second appui réactive les voies qu’il avait coupées | `openstentor mute-all toggle` |
 | Couper ou réactiver le son de la voie 1 à 9 | `openstentor channel N mute toggle` |
 | Appuyer sur le pad 1 à 8 de la banque affichée | `openstentor pad shown N` |
 | Écouter la voie 1 à 6 | `openstentor channel N listen toggle` |
 
+Tout mettre en muet retient, pour chaque console, les voies qu’il coupe. Tant que certaines sont encore en muet,
+l’appui suivant réactive celles-là et rien d’autre : une voie que vous avez coupée vous-même reste en muet, et une
+voie que vous avez rouverte depuis n’est pas coupée de nouveau. Quand vous avez coupé toutes les voies vous-même, un
+appui ne fait rien. La commande n’a pas cette mémoire : une fois toutes les voies en muet, `mute-all toggle` les
+réactive toutes.
+
 Aucune touche n’est définie au départ, et OpenStentor n’en choisit jamais. Là où le bureau propose le portail
 GlobalShortcuts (GNOME 48 et suivants, KDE, sous Wayland et souvent sous X11), le bouton « Choisir les touches »
-enregistre les raccourcis et le bureau affiche sa propre fenêtre, où vous choisissez chaque touche. Le bureau les garde
-et, une fois choisis, ils sont enregistrés de nouveau à chaque démarrage. Un appui sur une touche est une seule action,
-même si la fenêtre a le focus et l’entend aussi : la même action entendue deux fois en moins de 0,4 s ne s’exécute
-qu’une fois.
+enregistre les raccourcis et le bureau affiche sa propre fenêtre, où vous choisissez chaque touche. Le bureau les
+garde et, une fois choisis, ils sont enregistrés de nouveau à chaque démarrage. Un appui sur une touche est une seule
+action, même si la fenêtre a le focus et l’entend aussi : la même action entendue deux fois en moins de 0,4 s ne
+s’exécute qu’une fois, et une touche maintenue enfoncée n’agit qu’une fois. Quand le portail redémarre, les raccourcis
+sont enregistrés de nouveau ; quand le bureau y met fin, la fenêtre et les réglages le disent.
 
 Sous Windows, macOS et sur les bureaux sans portail, OpenStentor ne définit pas encore de raccourci lui-même. La page
 le dit et donne la commande exacte de chaque action avec un bouton Copier : associez-la dans les réglages du clavier de
@@ -394,9 +401,9 @@ votre système. Avec un Flatpak, la commande est `flatpak run --command=opensten
 ### L’icône de la zone de notification
 
 Tant que l’application reste en arrière-plan (Réglages, Arrière-plan), son icône est un disque rouge pendant un
-enregistrement, orange quand toutes les voies sont en muet et gris quand une console est absente ; son infobulle le dit
-dans votre langue. Son menu contient l’état, Démarrer ou Arrêter l’enregistrement, Tout mettre en muet ou Tout
-réactiver, Ajouter un marqueur, Afficher OpenStentor et Quitter.
+enregistrement, orange quand toutes les voies sont en muet et gris quand une console est absente ; son infobulle le
+dit dans votre langue. Son menu contient l’état, Démarrer ou Arrêter l’enregistrement, Tout mettre en muet ou
+Réactiver les voies, Ajouter un marqueur, Afficher OpenStentor et Quitter.
 
 GNOME ne dessine aucune icône de ce genre sans son extension « AppIndicator and KStatusNotifierItem Support ». Quand
 aucune n’est trouvée, Réglages le dit, et fermer la fenêtre quitte l’application au lieu de la cacher dans une zone de
