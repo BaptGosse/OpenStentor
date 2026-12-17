@@ -8361,6 +8361,18 @@ msgstr "Cette action ne peut pas être créée ici"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "{output} now has its own choice of sources. Undo brings it back."
+msgstr "{output} a maintenant son propre choix de sources. Annuler le rétablit."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Listening is off for {n} channel. Undo brings it back."
+msgid_plural "Listening is off for {n} channels. Undo brings it back."
+msgstr[0] "L’écoute est désactivée pour {n} voie. Annuler la rétablit."
+msgstr[1] "L’écoute est désactivée pour {n} voies. Annuler la rétablit."
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "on"
 msgstr "on"
 
@@ -8458,6 +8470,11 @@ msgstr[1] "{n} sources du profil ne sont pas sur cette console et sont ignorées
 #, rust-format
 msgid "{source} stays off: {output} would hear itself."
 msgstr "{source} reste coupée : {output} s’entendrait soi-même."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{source} is on: {output} will hear itself. Whoever speaks from there gets their own voice back."
+msgstr "{source} est activée : {output} s’entendra soi-même. La personne qui parle de là-bas reçoit sa propre voix en retour."
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -8575,6 +8592,16 @@ msgstr "L’ordre de CallMe 2 et 3"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "Let {output} hear itself?"
+msgstr "Laisser {output} s’entendre soi-même ?"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Let it hear itself"
+msgstr "Laisser s’entendre"
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "Nothing to change: {output} already plays “{name}”."
 msgstr "Rien à changer : {output} joue déjà « {name} »."
 
@@ -8665,11 +8692,6 @@ msgstr "« {name} » supprimé."
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "{output} now has its own choice of sources. Undo brings it back."
-msgstr "{output} a maintenant son propre choix de sources. Annuler le rétablit."
-
-#: app/src/pages/mixes.rs
-#, rust-format
 msgid "{source} on {output}"
 msgstr "Ajout de {source} à {output}"
 
@@ -8712,13 +8734,6 @@ msgstr "Copier {from} vers {to}"
 #, rust-format
 msgid "Reset {output}"
 msgstr "Réinitialiser {output}"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Listening is off for {n} channel. Undo brings it back."
-msgid_plural "Listening is off for {n} channels. Undo brings it back."
-msgstr[0] "L’écoute est désactivée pour {n} voie. Annuler la rétablit."
-msgstr[1] "L’écoute est désactivée pour {n} voies. Annuler la rétablit."
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -12569,6 +12584,11 @@ msgstr "non restauré : l’effet de ce réglage est inconnu"
 #, rust-format
 msgid "this console does not have this setting"
 msgstr "cette console n’a pas ce réglage"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "switched off in Settings, Under test"
+msgstr "désactivé dans Réglages, En test"
 
 #: crates/device/src/restore/build.rs
 #, rust-format

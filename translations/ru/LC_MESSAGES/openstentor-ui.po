@@ -8384,6 +8384,19 @@ msgstr "Здесь это действие создать нельзя"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "{output} now has its own choice of sources. Undo brings it back."
+msgstr "У {output} теперь собственный выбор источников. Отмена вернёт прежний."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Listening is off for {n} channel. Undo brings it back."
+msgid_plural "Listening is off for {n} channels. Undo brings it back."
+msgstr[0] "Прослушка выключена для {n} канала. Отмена вернёт её."
+msgstr[1] "Прослушка выключена для {n} каналов. Отмена вернёт её."
+msgstr[2] "Прослушка выключена для {n} каналов. Отмена вернёт их."
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "on"
 msgstr "вкл."
 
@@ -8483,6 +8496,11 @@ msgstr[2] "{n} источников профиля отсутствуют на �
 #, rust-format
 msgid "{source} stays off: {output} would hear itself."
 msgstr "{source} остаётся выключенным: иначе {output} услышит сам себя."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{source} is on: {output} will hear itself. Whoever speaks from there gets their own voice back."
+msgstr "Источник {source} включён: {output} услышит сам себя. Тот, кто говорит оттуда, услышит свой голос обратно."
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -8601,6 +8619,16 @@ msgstr "Порядок CallMe 2 и 3"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "Let {output} hear itself?"
+msgstr "Разрешить, чтобы {output} слышал сам себя?"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Let it hear itself"
+msgstr "Разрешить"
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "Nothing to change: {output} already plays “{name}”."
 msgstr "Менять нечего: {output} уже воспроизводит «{name}»."
 
@@ -8691,11 +8719,6 @@ msgstr "«{name}» удалён."
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "{output} now has its own choice of sources. Undo brings it back."
-msgstr "У {output} теперь собственный выбор источников. Отмена вернёт прежний."
-
-#: app/src/pages/mixes.rs
-#, rust-format
 msgid "{source} on {output}"
 msgstr "{source} на {output}"
 
@@ -8738,14 +8761,6 @@ msgstr "Копировать {from} в {to}"
 #, rust-format
 msgid "Reset {output}"
 msgstr "Сбросить {output}"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Listening is off for {n} channel. Undo brings it back."
-msgid_plural "Listening is off for {n} channels. Undo brings it back."
-msgstr[0] "Прослушка выключена для {n} канала. Отмена вернёт её."
-msgstr[1] "Прослушка выключена для {n} каналов. Отмена вернёт её."
-msgstr[2] "Прослушка выключена для {n} каналов. Отмена вернёт их."
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -12619,6 +12634,11 @@ msgstr "не восстановлено: действие этой настро�
 #, rust-format
 msgid "this console does not have this setting"
 msgstr "у этой консоли нет такой настройки"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "switched off in Settings, Under test"
+msgstr "выключено в «Настройках», раздел «На проверке»"
 
 #: crates/device/src/restore/build.rs
 #, rust-format

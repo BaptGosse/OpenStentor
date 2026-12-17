@@ -8361,6 +8361,18 @@ msgstr "Denne handling kan ikke oprettes her"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "{output} now has its own choice of sources. Undo brings it back."
+msgstr "{output} har nu sit eget valg af kilder. Fortryd bringer det tilbage."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Listening is off for {n} channel. Undo brings it back."
+msgid_plural "Listening is off for {n} channels. Undo brings it back."
+msgstr[0] "Lytning er slået fra for {n} kanal. Fortryd bringer den tilbage."
+msgstr[1] "Lytning er slået fra for {n} kanaler. Fortryd bringer dem tilbage."
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "on"
 msgstr "til"
 
@@ -8458,6 +8470,11 @@ msgstr[1] "{n} kilder fra profilen findes ikke på denne konsol og springes over
 #, rust-format
 msgid "{source} stays off: {output} would hear itself."
 msgstr "{source} forbliver slået fra: Ellers ville {output} høre sig selv."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{source} is on: {output} will hear itself. Whoever speaks from there gets their own voice back."
+msgstr "{source} er slået til: {output} hører så sig selv. Den, der taler derfra, hører sin egen stemme igen."
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -8575,6 +8592,16 @@ msgstr "Rækkefølgen af CallMe 2 og 3"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "Let {output} hear itself?"
+msgstr "Skal {output} høre sig selv?"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Let it hear itself"
+msgstr "Lad den høre sig selv"
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "Nothing to change: {output} already plays “{name}”."
 msgstr "Intet at ændre: {output} afspiller allerede “{name}”."
 
@@ -8665,11 +8692,6 @@ msgstr "“{name}” slettet."
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "{output} now has its own choice of sources. Undo brings it back."
-msgstr "{output} har nu sit eget valg af kilder. Fortryd bringer det tilbage."
-
-#: app/src/pages/mixes.rs
-#, rust-format
 msgid "{source} on {output}"
 msgstr "{source} på {output}"
 
@@ -8712,13 +8734,6 @@ msgstr "Kopiér {from} til {to}"
 #, rust-format
 msgid "Reset {output}"
 msgstr "Nulstil {output}"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Listening is off for {n} channel. Undo brings it back."
-msgid_plural "Listening is off for {n} channels. Undo brings it back."
-msgstr[0] "Lytning er slået fra for {n} kanal. Fortryd bringer den tilbage."
-msgstr[1] "Lytning er slået fra for {n} kanaler. Fortryd bringer dem tilbage."
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -12569,6 +12584,11 @@ msgstr "ikke gendannet: virkningen af denne indstilling er ikke kendt"
 #, rust-format
 msgid "this console does not have this setting"
 msgstr "denne konsol har ikke denne indstilling"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "switched off in Settings, Under test"
+msgstr "slået fra i Indstillinger, Under afprøvning"
 
 #: crates/device/src/restore/build.rs
 #, rust-format

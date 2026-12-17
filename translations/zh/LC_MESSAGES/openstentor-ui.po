@@ -8338,6 +8338,17 @@ msgstr "这里不能创建这个动作"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "{output} now has its own choice of sources. Undo brings it back."
+msgstr "{output} 现在可以自选来源。撤销可恢复原状。"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Listening is off for {n} channel. Undo brings it back."
+msgid_plural "Listening is off for {n} channels. Undo brings it back."
+msgstr[0] "已关闭 {n} 个通道的监听。撤销可恢复。"
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "on"
 msgstr "开"
 
@@ -8433,6 +8444,11 @@ msgstr[0] "配置中有 {n} 个音源不在这台控制台上，将被跳过。"
 #, rust-format
 msgid "{source} stays off: {output} would hear itself."
 msgstr "{source} 保持关闭：否则 {output} 会听到自己的声音。"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{source} is on: {output} will hear itself. Whoever speaks from there gets their own voice back."
+msgstr "{source} 已打开：{output} 会听到自己的声音。从那边说话的人会听到自己的声音传回来。"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -8549,6 +8565,16 @@ msgstr "CallMe 2 和 3 的顺序"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "Let {output} hear itself?"
+msgstr "要让 {output} 听到自己的声音吗？"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Let it hear itself"
+msgstr "允许听到自己"
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "Nothing to change: {output} already plays “{name}”."
 msgstr "无需更改：{output} 已在播放“{name}”。"
 
@@ -8639,11 +8665,6 @@ msgstr "已删除“{name}”。"
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "{output} now has its own choice of sources. Undo brings it back."
-msgstr "{output} 现在可以自选来源。撤销可恢复原状。"
-
-#: app/src/pages/mixes.rs
-#, rust-format
 msgid "{source} on {output}"
 msgstr "在 {output} 上开启 {source}"
 
@@ -8686,12 +8707,6 @@ msgstr "把 {from} 复制到 {to}"
 #, rust-format
 msgid "Reset {output}"
 msgstr "重置 {output}"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Listening is off for {n} channel. Undo brings it back."
-msgid_plural "Listening is off for {n} channels. Undo brings it back."
-msgstr[0] "已关闭 {n} 个通道的监听。撤销可恢复。"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -12519,6 +12534,11 @@ msgstr "未还原：不知道这项设置的效果"
 #, rust-format
 msgid "this console does not have this setting"
 msgstr "这台调音台没有这项设置"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "switched off in Settings, Under test"
+msgstr "已在“设置”的“测试中”里关闭"
 
 #: crates/device/src/restore/build.rs
 #, rust-format

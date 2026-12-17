@@ -8360,6 +8360,18 @@ msgstr ""
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "{output} now has its own choice of sources. Undo brings it back."
+msgstr ""
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Listening is off for {n} channel. Undo brings it back."
+msgid_plural "Listening is off for {n} channels. Undo brings it back."
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "on"
 msgstr ""
 
@@ -8456,6 +8468,11 @@ msgstr[1] ""
 #: app/src/pages/mixes.rs
 #, rust-format
 msgid "{source} stays off: {output} would hear itself."
+msgstr ""
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{source} is on: {output} will hear itself. Whoever speaks from there gets their own voice back."
 msgstr ""
 
 #: app/src/pages/mixes.rs
@@ -8574,6 +8591,16 @@ msgstr ""
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "Let {output} hear itself?"
+msgstr ""
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Let it hear itself"
+msgstr ""
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "Nothing to change: {output} already plays “{name}”."
 msgstr ""
 
@@ -8664,11 +8691,6 @@ msgstr ""
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "{output} now has its own choice of sources. Undo brings it back."
-msgstr ""
-
-#: app/src/pages/mixes.rs
-#, rust-format
 msgid "{source} on {output}"
 msgstr ""
 
@@ -8711,13 +8733,6 @@ msgstr ""
 #, rust-format
 msgid "Reset {output}"
 msgstr ""
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Listening is off for {n} channel. Undo brings it back."
-msgid_plural "Listening is off for {n} channels. Undo brings it back."
-msgstr[0] ""
-msgstr[1] ""
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -12564,6 +12579,11 @@ msgstr ""
 #: crates/device/src/restore/build.rs
 #, rust-format
 msgid "this console does not have this setting"
+msgstr ""
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "switched off in Settings, Under test"
 msgstr ""
 
 #: crates/device/src/restore/build.rs

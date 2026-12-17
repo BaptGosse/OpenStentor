@@ -8361,6 +8361,18 @@ msgstr "[Thíš áçtíöñ çáññöt bé çréátéd héré ñöñöé ñöÿ
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "{output} now has its own choice of sources. Undo brings it back."
+msgstr "[{output} ñöw háš ítš öwñ çhöíçé öf šöürçéš. Üñdö bríñgš ít báçk. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Listening is off for {n} channel. Undo brings it back."
+msgid_plural "Listening is off for {n} channels. Undo brings it back."
+msgstr[0] "[Líštéñíñg íš öff för {n} çháññél. Üñdö bríñgš ít báçk. ñöñöé ñöÿñö ñöéñö ÿ]"
+msgstr[1] "[Líštéñíñg íš öff för {n} çháññélš. Üñdö bríñgš ít báçk. ñöñöé ñöÿñö ñöéñö ÿñ]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "on"
 msgstr "[öñ ñö]"
 
@@ -8458,6 +8470,11 @@ msgstr[1] "[{n} šöürçéš öf thé pröfílé áré ñöt öñ thíš çöñ
 #, rust-format
 msgid "{source} stays off: {output} would hear itself."
 msgstr "[{source} štáýš öff: {output} wöüld héár ítšélf. ñöñöé ñöÿñö ñöéñ]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{source} is on: {output} will hear itself. Whoever speaks from there gets their own voice back."
+msgstr "[{source} íš öñ: {output} wíll héár ítšélf. Whöévér špéákš fröm théré gétš théír öwñ vöíçé báçk. ñöñöé ñöÿñö ñöéñö ÿñöñö éñöÿñ öñöé]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -8575,6 +8592,16 @@ msgstr "[Thé ördér öf ÇállMé 2 áñd 3 ñöñöé ñöÿ]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "Let {output} hear itself?"
+msgstr "[Lét {output} héár ítšélf? ñöñöé ñöÿ]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Let it hear itself"
+msgstr "[Lét ít héár ítšélf ñöñöé ñ]"
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "Nothing to change: {output} already plays “{name}”."
 msgstr "[Ñöthíñg tö çháñgé: {output} álréádý pláýš “{name}”. ñöñöé ñöÿñö ñöéñö]"
 
@@ -8665,11 +8692,6 @@ msgstr "[Délétéd “{name}”. ñöñö]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "{output} now has its own choice of sources. Undo brings it back."
-msgstr "[{output} ñöw háš ítš öwñ çhöíçé öf šöürçéš. Üñdö bríñgš ít báçk. ñöñöé ñöÿñö ñöéñö ÿñöñö]"
-
-#: app/src/pages/mixes.rs
-#, rust-format
 msgid "{source} on {output}"
 msgstr "[{source} öñ {output} ñöñöé ñ]"
 
@@ -8712,13 +8734,6 @@ msgstr "[Çöpý {from} tö {to} ñöñöé]"
 #, rust-format
 msgid "Reset {output}"
 msgstr "[Réšét {output} ñöñö]"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Listening is off for {n} channel. Undo brings it back."
-msgid_plural "Listening is off for {n} channels. Undo brings it back."
-msgstr[0] "[Líštéñíñg íš öff för {n} çháññél. Üñdö bríñgš ít báçk. ñöñöé ñöÿñö ñöéñö ÿ]"
-msgstr[1] "[Líštéñíñg íš öff för {n} çháññélš. Üñdö bríñgš ít báçk. ñöñöé ñöÿñö ñöéñö ÿñ]"
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -12571,6 +12586,11 @@ msgstr "[ñöt réštöréd: thé éfféçt öf thíš šéttíñg íš ñöt k�
 #, rust-format
 msgid "this console does not have this setting"
 msgstr "[thíš çöñšölé döéš ñöt hávé thíš šéttíñg ñöñöé ñöÿñö ñöé]"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "switched off in Settings, Under test"
+msgstr "[šwítçhéd öff íñ Šéttíñgš, Üñdér téšt ñöñöé ñöÿñö ñö]"
 
 #: crates/device/src/restore/build.rs
 #, rust-format

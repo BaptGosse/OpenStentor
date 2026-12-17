@@ -8361,6 +8361,18 @@ msgstr "Deze actie kan hier niet worden aangemaakt"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "{output} now has its own choice of sources. Undo brings it back."
+msgstr "{output} heeft nu een eigen keuze aan bronnen. Ongedaan maken brengt het terug."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Listening is off for {n} channel. Undo brings it back."
+msgid_plural "Listening is off for {n} channels. Undo brings it back."
+msgstr[0] "Luisteren staat uit voor {n} kanaal. Ongedaan maken brengt het terug."
+msgstr[1] "Luisteren staat uit voor {n} kanalen. Ongedaan maken brengt het terug."
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "on"
 msgstr "aan"
 
@@ -8458,6 +8470,11 @@ msgstr[1] "{n} bronnen van het profiel zijn er niet op deze console en worden ov
 #, rust-format
 msgid "{source} stays off: {output} would hear itself."
 msgstr "{source} blijft uit: {output} zou anders zichzelf horen."
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "{source} is on: {output} will hear itself. Whoever speaks from there gets their own voice back."
+msgstr "{source} staat aan: {output} hoort dan zichzelf. Wie van daar spreekt, krijgt de eigen stem terug."
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -8575,6 +8592,16 @@ msgstr "De volgorde van CallMe 2 en 3"
 
 #: app/src/pages/mixes.rs
 #, rust-format
+msgid "Let {output} hear itself?"
+msgstr "Mag {output} zichzelf horen?"
+
+#: app/src/pages/mixes.rs
+#, rust-format
+msgid "Let it hear itself"
+msgstr "Zichzelf laten horen"
+
+#: app/src/pages/mixes.rs
+#, rust-format
 msgid "Nothing to change: {output} already plays “{name}”."
 msgstr "Niets te wijzigen: {output} speelt “{name}” al."
 
@@ -8665,11 +8692,6 @@ msgstr "“{name}” verwijderd."
 
 #: app/src/pages/mixes.rs
 #, rust-format
-msgid "{output} now has its own choice of sources. Undo brings it back."
-msgstr "{output} heeft nu een eigen keuze aan bronnen. Ongedaan maken brengt het terug."
-
-#: app/src/pages/mixes.rs
-#, rust-format
 msgid "{source} on {output}"
 msgstr "{source} aan op {output}"
 
@@ -8712,13 +8734,6 @@ msgstr "{from} kopiëren naar {to}"
 #, rust-format
 msgid "Reset {output}"
 msgstr "{output} resetten"
-
-#: app/src/pages/mixes.rs
-#, rust-format
-msgid "Listening is off for {n} channel. Undo brings it back."
-msgid_plural "Listening is off for {n} channels. Undo brings it back."
-msgstr[0] "Luisteren staat uit voor {n} kanaal. Ongedaan maken brengt het terug."
-msgstr[1] "Luisteren staat uit voor {n} kanalen. Ongedaan maken brengt het terug."
 
 #: app/src/pages/mixes.rs
 #, rust-format
@@ -12569,6 +12584,11 @@ msgstr "niet teruggezet: het effect van deze instelling is niet bekend"
 #, rust-format
 msgid "this console does not have this setting"
 msgstr "deze console heeft deze instelling niet"
+
+#: crates/device/src/restore/build.rs
+#, rust-format
+msgid "switched off in Settings, Under test"
+msgstr "uitgeschakeld bij Instellingen, In test"
 
 #: crates/device/src/restore/build.rs
 #, rust-format
