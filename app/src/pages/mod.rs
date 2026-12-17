@@ -19,6 +19,7 @@ pub mod files;
 pub mod midi_bindings;
 pub mod mixes;
 pub mod mixes_strips;
+pub mod pad_actions;
 pub mod pads;
 pub mod recordings;
 pub mod settings;

@@ -20,6 +20,7 @@ use slint::{
 };
 
 use super::computer_sources;
+use super::pad_actions::Output;
 use crate::computer::{
     AppView, CombinedStatus, Command, ComputerState, Installed, Lane, Level, ListenView, PresetPreview,
     RecipeCheck, RecipeRequest, SourceChoice, SourceId, SourceKind, Update,
@@ -668,6 +669,36 @@ pub fn handle(ui: &AppWindow, update: Update) {
         Update::Installed(installed) => show_installed(ui, &installed),
         Update::Claimed(_) => {}
     }
+}
+
+/// The outputs a sound of this computer can play on, as this page knows them: the usual one of the
+/// system, then each channel of the console that can receive a sound, with the fader that carries it.
+pub fn outputs(at: &impl At) -> Vec<Output> {
+    with(at, |m| {
+        let name = m.state.as_ref().map(|s| s.default_output.clone()).unwrap_or_default();
+        let usual = if name.is_empty() {
+            tr!("Usual output of the computer")
+        } else {
+            tr!("Usual output of the computer ({name})", name = name)
+        };
+        let mut list = vec![Output { label: usual, node: None }];
+        let Some(console) = m.state.as_ref().and_then(|s| s.console.as_ref()).filter(|c| c.routing) else {
+            return list;
+        };
+        for channel in PlaybackChannel::ALL {
+            if !console.available.contains(&channel) {
+                continue;
+            }
+            let Some((_, node)) = console.nodes.iter().find(|(c, _)| *c == channel) else { continue };
+            let fader = m.layout.lanes.iter().find(|(c, _)| *c == channel).and_then(|(_, i)| i.fader.clone());
+            let label = match fader {
+                Some(f) => format!("{} ({})", channel.display_name(), tr!("Fader {fader}", fader = f)),
+                None => channel.display_name().to_string(),
+            };
+            list.push(Output { label, node: Some(node.clone()) });
+        }
+        list
+    })
 }
 
 /// Remembers the console's layout and shows it. Called whenever the console's state changes.

@@ -835,8 +835,12 @@ export component BindingEditor inherits SideSheet {
             }
         }
 
-        if PrefsPage.e-custom: Legend {
+        if PrefsPage.e-custom && !PrefsPage.e-from-pad: Legend {
             text: @tr("A custom command written in the preferences file. It is kept as it is.");
+            wrap: word-wrap;
+        }
+        if PrefsPage.e-from-pad: Legend {
+            text: @tr("This action is set from its pad, on the Pads page. It is kept as it is here.");
             wrap: word-wrap;
         }
         if PrefsPage.e-p1-label != "": HorizontalLayout {

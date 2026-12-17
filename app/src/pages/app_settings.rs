@@ -25,12 +25,14 @@ use crate::desk;
 use crate::desktop::{self, Keys};
 use crate::language;
 use crate::pages::midi_bindings::{
-    ActionKind, Draft, KINDS, action_summary, action_summary_named, kind_label, trigger_summary,
+    ActionKind, Draft, KINDS, action_summary, action_summary_named, classify, kind_label, trigger_summary,
 };
 use crate::pages::settings::open_url;
 use crate::prefs::Preferences;
 use crate::window::{self, At, Component};
 use crate::worker::Command;
+
+mod pad_link;
 use crate::{
     AppWindow, BindingRow, FolderRow, PrefsPage, ShortcutRow, Theme, ThemeChoice, ToastKind, Ui, UnderTest,
     paths, theme,
@@ -449,6 +451,7 @@ impl Shared {
             test.set_unused_files(on.has(Capability::UnusedFiles));
             test.set_voice_effects(on.has(Capability::VoiceEffects));
         });
+        pad_link::show_everywhere(self);
     }
 
     fn bindings_rows(&self, prefs: &Preferences) -> Vec<BindingRow> {
@@ -510,6 +513,9 @@ impl Panel {
             page.set_e_program(draft.program.as_str().into());
             page.set_e_args(draft.args.as_str().into());
             page.set_e_custom(custom);
+            let from_pad =
+                self.editor.borrow().original.as_ref().is_some_and(|b| classify(&b.action).0.from_pad());
+            page.set_e_from_pad(from_pad);
             page.set_e_error(SharedString::new());
             self.set_labels(&page, draft.action);
         });
@@ -619,7 +625,7 @@ impl Panel {
     fn open_editor(&self, index: Option<usize>) {
         let original = index.and_then(|i| self.prefs.borrow().midi_bindings.get(i).cloned());
         let draft = original.as_ref().map(Draft::of).unwrap_or_default();
-        let custom = draft.action == ActionKind::Custom;
+        let custom = draft.action == ActionKind::Custom || draft.action.from_pad();
         *self.editor.borrow_mut() = Editor { index, original };
         self.load_draft(&draft, custom);
         self.with_ui(|ui| {
@@ -729,6 +735,7 @@ pub fn wire(ui: &AppWindow, shared: &Rc<Shared>) {
     page.set_notices(paths::notices().map(|f| f.display().to_string()).unwrap_or_default().into());
     show_protection(ui, None, None);
     shared.show();
+    pad_link::wire(ui, &shared);
     page.set_tray_ok(false);
 
     let s = shared.clone();

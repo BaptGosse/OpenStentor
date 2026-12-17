@@ -236,6 +236,8 @@ pub struct ConsoleView {
     pub profile: String,
     /// Channels PipeWire lists, which can receive an application.
     pub available: Vec<PlaybackChannel>,
+    /// The name each of them has in PipeWire, which a sound is aimed at.
+    pub nodes: Vec<(PlaybackChannel, String)>,
 }
 
 /// Everything the page shows, rebuilt whenever the computer's audio changes.
