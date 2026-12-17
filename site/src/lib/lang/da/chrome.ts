@@ -11,7 +11,7 @@ export const CHROME: Chrome = {
 	main: 'Hovedmenu',
 	more: 'Sidefod',
 	motto: ['Højt, klart', 'og frit som en fugl'],
-	story: 'I Iliaden havde Stentor en stemme som halvtreds mænd. Halvtreds streger, én stemme.',
+	story: 'I Iliaden råber Stentor lige så højt som halvtreds mænd, derfor har tegningen halvtreds streger.',
 	brandStory: 'Sådan blev logoet til',
 	brand: 'Logo og designguide',
 	skip: 'Gå til indholdet',
@@ -35,7 +35,7 @@ export const CHROME: Chrome = {
 		missing: {
 			title: 'Siden findes ikke',
 			seo: 'Siden blev ikke fundet',
-			text: 'Den er måske flyttet med en ny version af dokumentationen. Led efter den i [hjælpen](docs), eller begynd forfra på [forsiden](home).'
+			text: 'Adressen kan være ændret, da dokumentationen blev opdateret. Led efter siden i [hjælpen](docs), eller begynd forfra på [forsiden](home).'
 		},
 		failed: 'Siden kunne ikke vises',
 		home: 'Gå til forsiden'
