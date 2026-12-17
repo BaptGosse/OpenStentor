@@ -34,11 +34,11 @@ use crate::window::{self, At, Component};
 use crate::worker::Command;
 
 mod pad_link;
-pub use pad_link::{Bound, bind_tile, give_back, shown_console, trigger_pads};
 use crate::{
-    AppWindow, BindingRow, FolderRow, GuidePage, PrefsPage, ShortcutRow, Theme, ThemeChoice, ToastKind, Ui, UnderTest,
-    paths, portable, theme,
+    AppWindow, BindingRow, FolderRow, GuidePage, PrefsPage, ShortcutRow, Theme, ThemeChoice, ToastKind, Ui,
+    UnderTest, paths, portable, theme,
 };
+pub use pad_link::{Bound, bind_tile, give_back, shown_console, trigger_pads};
 
 /// Longest wait for a pad press while the editor learns a trigger.
 const LEARN_TIMEOUT: Duration = Duration::from_secs(20);
