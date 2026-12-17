@@ -15,7 +15,7 @@ out=${4:?usage: apk-build.sh ARCHIVE VERSION ARCH OUTPUT_DIR}
 here=$(cd "$(dirname "$0")" && pwd)
 apkver=$(printf '%s' "$version" | sed -E 's/-(alpha|beta|rc)\.?/_\1/')
 
-apk add --no-cache alpine-sdk >/dev/null
+apk add --no-cache alpine-sdk fontconfig libgcc >/dev/null
 adduser -D builder
 addgroup builder abuild
 home=/home/builder

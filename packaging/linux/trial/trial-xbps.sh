@@ -14,7 +14,7 @@ previous=${3:-}
 export TRIAL_NOEXTRACT=/usr/lib/udev TRIAL_LIST="xbps-query -f openstentor"
 xbps-install -Sy xbps >/dev/null 2>&1 || :
 xbps-install -Syu >/dev/null 2>&1 || :
-xbps-install -Sy bash xvfb-run xorg-server-xvfb xauth libX11 libxkbcommon-x11 libXcursor libXi libXrandr dejavu-fonts-ttf desktop-file-utils findutils >/dev/null
+xbps-install -Sy bash util-linux xvfb-run xorg-server-xvfb xauth libX11 libxkbcommon-x11 libXcursor libXi libXrandr dejavu-fonts-ttf desktop-file-utils findutils >/dev/null
 if [ -n "$previous" ] && ls "$previous"/openstentor-*.xbps >/dev/null 2>&1; then
     step "install the previous version, then update to this one"
     xbps-rindex -a "$previous"/openstentor-*.xbps

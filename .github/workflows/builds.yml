@@ -826,6 +826,12 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/dist"
           flatpak build-bundle repo "$GITHUB_WORKSPACE/dist/OpenStentor-$VERSION-$ARCH.flatpak" io.github.baptgosse.OpenStentor
           ls -l "$GITHUB_WORKSPACE/dist"
+      - name: What the AppStream compose reports, when the build failed
+        if: failure()
+        run: |
+          cd packaging/linux/flatpak
+          find . -path ./repo -prune -o \( -iname '*issue*' -o -iname '*report*' -o -iname '*.yml' -o -iname '*.xml.gz' \) -type f -print | head -n 40
+          find . -path ./repo -prune -o \( -iname '*issue*' -o -iname '*report*' \) -type f -exec sh -c 'echo "== $1"; head -c 4000 "$1"' _ {} \;
       - name: Trial. Install the bundle, run it, open the pages, remove it
         env:
           VERSION: ${{ needs.meta.outputs.version }}
